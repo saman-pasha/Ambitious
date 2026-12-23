@@ -27,7 +27,14 @@
 %%   NAME = case(CASE)         answered by another member's case, of this area or another
 %%   NAME = same               its C is asked once an object, and its answer kept
 %%   NAME = promise            a method that returns a promise: a wrong receiver or too few arguments reject it
-%%   NAME = field(DEFAULT)     a value the object holds (idl_set_field), DEFAULT until it is given
+%%   NAME = field(TYPE), field(TYPE, DEFAULT)
+%%                             a value the object holds (idl_set_field), DEFAULT until it is given; an init dictionary's
+%%                             member of the name gives it (idl_init), converted to TYPE: any (null until given), boolean,
+%%                             string, nullable (a string or null), double, float, long, ulong, short, ushort, or an interface's
+%%                             name (an object of it, or null). DEFAULT required: a dictionary must give it
+%%   NAME = field(VALUE)       the same: a number (a double), a text (a string), true or false, null (any)
+%%   NAME = kept(TYPE), kept(TYPE, DEFAULT)
+%%                             a field a dictionary gives, but read by the unit's C (idl_field(vm, o, IDL_KEPT(AREA, CASE)))
 %%   NAME = reflect(TYPE), reflect(TYPE, ATTRIBUTE), reflect(TYPE, ATTRIBUTE, DEFAULT)
 %%                             a content attribute read and written, no C (src/script/reflect.c); ATTRIBUTE '' is NAME
 %%                             in lower case. TYPE, in HTML's words (2.6.1): string, legacy (a string whose null is ''),
@@ -37,7 +44,8 @@
 %%                             both; ~ is null)
 %%   NAME = engine(WHAT)       a function of the engine's (values, forEach ...: Array.prototype's)
 %%   static(NAME)              a function of the interface object
-%%   constructor               new Interface(...), the case Interface_new
+%%   constructor               new Interface(...), the case Interface_new; constructor = case('Event_new') another's: an
+%%                             event interface that is only its fields needs no C
 %%   htmlconstructor           HTML's constructor of elements, which a class of a custom element calls: the case
 %%                             Interface_new, asked by every interface below it too
 %%   handlers                  every on* attribute of the interface's not named otherwise
@@ -45,7 +53,7 @@
 
 :- dynamic d_iface/5, d_window/1, d_own/2, d_space/2, d_alias/2.
 :- dynamic given/2, f_properties/3, area_file/2, f_interface/3, f_mixin/3, f_own/3, f_tags/3, f_replaceable/2, f_named/3, f_native/2.
-:- dynamic name_no/2, num/2, case_no/3, case_kind/3, member/7, handler_no/2.
+:- dynamic shared_new/2, name_no/2, num/2, case_no/3, case_kind/3, member/7, handler_no/2.
 
 main :-
     current_prolog_flag(argv, [_|Args]),
@@ -66,6 +74,7 @@ idl_main([Dir, Dump|Files]) :-
     idl_given,
     findall(I, ( f_interface(I, _, _) ; f_own(I, _, _) ; member(I, Names) ), Is0), list_to_set(Is0, Is),
     forall(member(I, Is), idl_members(I)),
+    forall(shared_new(I, C), idl_shared_new(I, C)),
     idl_mixed,
     idl_write_interfaces(Dir, Names),
     forall(area_file(A, _), idl_write_area(Dir, A)),
@@ -209,6 +218,12 @@ idl_members(I) :-
     idl_consts(I, Ds),
     forall(( nth1(K, Ss, m(N, const, V, Fl)), integer(V) ), assertz(member(static(I), K, N, const, V, Fl, value))).
 
+%% a constructor another interface's case answers
+idl_shared_new(I, C) :-
+    ( case_no(A, C, K), case_kind(A, C, new) -> true ; refuse(I, 'no interface gives the case ~w', [C]) ),
+    ( num(ctor(I), _) -> refuse(I, 'its constructor is given twice', []) ; true ),
+    area_file(A, AN), assertz(num(ctor(I), AN-K)).
+
 %% the constants, all of them
 idl_consts(I, Ds) :- forall(( nth1(K, Ds, m(N, const, V, Fl)), integer(V) ), assertz(member(I, K, N, const, V, Fl, value))).
 
@@ -222,6 +237,9 @@ idl_item(constructor, Of, Pre, A, _, _) :- !,
     atom_concat(Pre, '_new', C), idl_case(A, C, new, K),
     ( num(ctor(Of), _) -> refuse(Of, 'its constructor is given twice', []) ; true ),
     area_file(A, AN), assertz(num(ctor(Of), AN-K)).
+idl_item(constructor = case(C), Of, _, _, _, _) :- !,
+    ( d_iface(Of, _, none, _, _) -> refuse(Of, 'Chromium has no constructor of it', []) ; true ),
+    assertz(shared_new(Of, C)).
 idl_item(htmlconstructor, Of, Pre, A, _, _) :- !,
     atom_concat(Pre, '_new', C), idl_case(A, C, new, K), area_file(A, AN),
     num(Of, First), num(last(Of), Last),
@@ -276,20 +294,38 @@ idl_answer(promise, Kind, A, C, case(AN, K, promise)) :- idl_kind(Kind, Q), idl_
 idl_answer(case(C), Kind, A, _, How) :-
     ( given(C, B) -> true ; refuse(A, 'no member gives the case ~w', [C]) ),
     area_file(B, AN),
-    (   idl_given_field(C, B, D) -> idl_case(B, C, field, K), How = field(AN, K, D)
+    (   idl_given_field(C, B, T, D) -> idl_case(B, C, field, K), How = field(AN, K, T, D)
     ;   idl_kind(Kind, Q), idl_case(B, C, Q, K), How = case(AN, K, none)
     ).
-idl_answer(field, Kind, A, C, How) :- idl_answer(field(undefined), Kind, A, C, How).
-idl_answer(field(D), _, A, C, field(AN, K, D)) :- idl_case(A, C, field, K), area_file(A, AN).
+idl_answer(field, Kind, A, C, How) :- idl_answer(field(any, undefined), Kind, A, C, How).
+idl_answer(field(X), _, A, C, field(AN, K, T, D)) :- idl_typed(X, T, D), idl_case(A, C, field, K), area_file(A, AN).
+idl_answer(field(T, D), _, A, C, field(AN, K, T, D)) :- idl_typed(T, _, _), idl_case(A, C, field, K), area_file(A, AN).
+idl_answer(kept(X), Kind, A, C, kept(AN, K, T, D)) :- idl_typed(X, T, D), idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
+idl_answer(kept(T, D), Kind, A, C, kept(AN, K, T, D)) :- idl_typed(T, _, _), idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
 idl_answer(engine(W), _, _, _, engine(W)).
 idl_answer(reflect(T), Kind, A, C, How) :- idl_answer(reflect(T, ''), Kind, A, C, How).
 idl_answer(reflect(T, At), Kind, A, C, How) :- idl_answer(reflect(T, At, none), Kind, A, C, How).
 idl_answer(reflect(T, At, D), _, _, _, reflect(T, At, D)).
 
-%% a shared case that is a field: its default
-idl_given_field(C, A, D) :-
+%% a field's type and its value until it is given: a type's own, or a value whose type is its kind
+idl_typed(any, any, null) :- !.
+idl_typed(boolean, boolean, false) :- !.
+idl_typed(string, string, '') :- !.
+idl_typed(nullable, nullable, null) :- !.
+idl_typed(T, T, 0) :- memberchk(T, [double, float, long, ulong, short, ushort]), !.
+idl_typed(T, T, null) :- atom(T), d_iface(T, _, _, _, _), !.
+idl_typed(N, double, N) :- integer(N), !.
+idl_typed(D, any, D) :- memberchk(D, [undefined, null]), !.
+idl_typed(D, boolean, D) :- memberchk(D, [true, false]), !.
+idl_typed(D, string, D) :- atom(D).
+idl_type_no(T, N) :- nth1(N, [any, boolean, string, nullable, double, long, ulong, short, ushort, float], T), !.
+idl_type_no(T, N) :- ( num(T, K) -> N is K + 16 ; refuse(T, 'an interface no area has', []) ).
+
+%% a shared case that is a field: its type and default
+idl_given_field(C, A, T, D) :-
     ( f_interface(I, A, Items) ; f_mixin(I, A, Items) ; f_own(I0, A, Items), ( I0 == 'Window' -> I = window ; I = I0 ) ),
-    atom_concat(I, R, C), atom_concat('_', N, R), memberchk(N = F, Items), ( F = field(D) ; F == field, D = undefined ), !.
+    atom_concat(I, R, C), atom_concat('_', N, R), memberchk(N = F, Items),
+    ( F = field(X) -> idl_typed(X, T, D) ; F = field(T, D) -> true ; F == field, T = any, D = undefined ), !.
 
 idl_kind(get, get). idl_kind(set, get). idl_kind(set, set) :- fail. idl_kind(method, call). idl_kind(const, get).
 
@@ -353,7 +389,7 @@ idl_unit_fn(A, Q, A) :- member(Q, [get, set, call, new]), once(idl_asked(A, Q)).
 idl_unit_fn(A, native, A) :- once(f_native(_, A)).
 idl_unit_fn(A, Q, A) :- once(f_properties(_, A, _)), member(Q, [own, names, put, delete]).
 idl_asked(A, get) :- case_kind(A, _, get).
-idl_asked(A, set) :- area_file(A, AN), member(_, _, _, set, _, _, case(AN, _, _)).
+idl_asked(A, set) :- area_file(A, AN), ( member(_, _, _, set, _, _, case(AN, _, _)) ; member(_, _, _, set, _, _, kept(AN, _, _, _)) ).
 idl_asked(A, call) :- case_kind(A, _, call).
 idl_asked(A, new) :- case_kind(A, _, new).
 
@@ -374,8 +410,8 @@ idl_write_table(Dir, Names) :-
     findall(N-I, ( member(I, Names), num(I, N) ), Ps0), msort(Ps0, Ps),
     idl_rows(S, Ps),
     nb_getval(next, Next),
-    format(S, '/* an interface: its name, the one above, the last below, its members\' rows (its prototype\'s, its instances\'\n   own, its interface object\'s: the first, how many), its constructor\'s length, unit and case, its tag, its\n   unscopables, its iterator, its flags, the unit of its objects\' properties */\n', []),
-    format(S, 'const idl_iface IDL_IFACES[~w] = {\n    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },\n', [Next]),
+    format(S, '/* an interface: its name, the one above, the last below, its members\' rows (its prototype\'s, its instances\'\n   own, its interface object\'s: the first, how many), its constructor\'s length, unit and case, its tag, its\n   unscopables, its iterator, its flags, the unit of its objects\' properties, its dictionary\'s rows */\n', []),
+    format(S, 'const idl_iface IDL_IFACES[~w] = {\n    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },\n', [Next]),
     forall(member(N-I, Ps), idl_write_iface(S, N, I)),
     format(S, '};\n', []),
     idl_write_tags(S),
@@ -389,7 +425,25 @@ idl_rows(S, Ps) :-
     nb_setval(row, 1),
     forall(member(N-I, Ps), ( idl_rows_of(S, I, N), idl_rows_of(S, own(I), N), idl_rows_of(S, static(I), N) )),
     nb_getval(row, R),
-    format(S, '};\nconst uint32_t IDL_NROWS = ~w;\n', [R]).
+    format(S, '};\nconst uint32_t IDL_NROWS = ~w;\n', [R]),
+    idl_write_inits(S, Ps).
+
+%% the fields an init dictionary gives, each interface's by their names (a mixin's before them, as its dictionary is above
+%% the interface's): the order Web IDL reads a dictionary's members in
+idl_write_inits(S, Ps) :-
+    format(S, '/* the rows an init dictionary gives, each interface\'s in the order Web IDL reads them */\nconst uint16_t IDL_INITS[] = {', []),
+    nb_setval(init, 0),
+    forall(member(_-I, Ps),
+           ( findall(X-N, idl_init_member(I, N, X), Ms0), sort(Ms0, Ms),
+             nb_getval(init, F), length(Ms, C), E is F + C, nb_setval(init, E),
+             assertz(num(inits(I), F-C)),
+             ( Ms == [] -> true ; format(S, '\n   ', []) ),
+             forall(member(_-N, Ms), ( num(row(I, N), R), format(S, ' ~w,', [R]) )) )),
+    format(S, ' 0\n};\n', []).
+idl_init_member(I, N, X) :-
+    member(I, _, N, _, _, _, How), ( How = field(AN, K, _, _) ; How = kept(AN, K, _, _) ),
+    area_file(A, AN), case_no(A, C, K),
+    ( atom_concat(I, '_', P), atom_concat(P, _, C) -> X = 1 ; X = 0 ).
 
 idl_rows_of(S, Of, IN) :-
     nb_getval(row, First),
@@ -436,7 +490,8 @@ idl_flags(Kind, Fl, F) :-
 %% 6 an interface, 7 a constructor of another name
 idl_row_how(value, _, V, F, F, 5, 0, 0, V, 0).
 idl_row_how(case(A, M, W), _, _, F0, F, 0, A, M, 0, 0) :- ( W == promise -> F is F0 \/ 256 ; W == same -> F is F0 \/ 512 ; F = F0 ).
-idl_row_how(field(A, M, D), _, _, F, F, 1, A, M, Arg1, Arg2) :- idl_default(D, Arg1, Arg2).
+idl_row_how(field(A, M, T, D), _, _, F, F, 1, A, M, Arg1, Arg2) :- idl_default(D, K, Arg2), idl_type_no(T, N), Arg1 is K + N * 256.
+idl_row_how(kept(A, M, T, D), _, _, F, F, 0, A, M, Arg1, Arg2) :- idl_default(D, K, Arg2), idl_type_no(T, N), Arg1 is K + N * 256.
 idl_row_how(engine(W), _, _, F, F, 3, 0, 0, At, 0) :- idl_name(W, At).
 idl_row_how(handler(T), _, _, F, F, 4, 0, M, At, 0) :- idl_name(T, At), idl_handler(T, M).
 idl_row_how(reflect(T, A0, D), _, _, F, F, 2, 0, M, At, DA) :- idl_reflected(T, M, X), idl_name(A0, At), idl_reflect_default(X, D, DA).
@@ -446,6 +501,7 @@ idl_default(undefined, 0, 0) :- !.
 idl_default(null, 1, 0) :- !.
 idl_default(false, 2, 0) :- !.
 idl_default(true, 3, 0) :- !.
+idl_default(required, 6, 0) :- !.
 idl_default(N, 4, N) :- integer(N), !.
 idl_default(A, 5, At) :- idl_name(A, At).
 
@@ -468,7 +524,7 @@ idl_write_iface(S, N, I) :-
     ( idl_parent(P) -> num(P, PN) ; PN = 0 ),
     ( P == 'Error' -> Fl = 2 ; Fl = Sp ),
     ( num(last(I), L) -> true ; L = N ),
-    num(rows(I), F-C), num(rows(static(I)), SF-SC), idl_own_rows(I, OF-OC),
+    num(rows(I), F-C), num(rows(static(I)), SF-SC), idl_own_rows(I, OF-OC), num(inits(I), IF-IC),
     ( num(ctor(I), CA-CM) -> true ; CA = 0, CM = 0 ),
     ( integer(Ctor) -> Len = Ctor ; Len = 0 ),
     ( num(html(I), Html) -> true ; Html = 0 ),
@@ -478,8 +534,8 @@ idl_write_iface(S, N, I) :-
     ( memberchk(m('@@toStringTag', _, Tag, _), Ds) -> idl_name(Tag, TagAt) ; TagAt = 0 ),
     ( memberchk(m('@@unscopables', _, Un, _), Ds) -> idl_unscopables(I, Un, Un1), idl_name(Un1, UnAt) ; UnAt = 0 ),
     ( num(iter(I), values) -> It = 65535 ; num(iter(I), row(M)) -> num(row(I, M), It) ; It = 0 ),
-    format(S, '    { ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w }, /* ~w: ~w */\n',
-           [At, PN, L, F, C, OF, OC, SF, SC, Len, CA, CM, TagAt, UnAt, It, Fl1, Pr, N, I]).
+    format(S, '    { ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w }, /* ~w: ~w */\n',
+           [At, PN, L, F, C, OF, OC, SF, SC, Len, CA, CM, TagAt, UnAt, It, Fl1, Pr, IF, IC, N, I]).
 
 %% the unit that answers its objects' properties by index and name (256 more: before their others), its own or the one
 %% above's

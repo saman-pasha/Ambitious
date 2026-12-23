@@ -81,7 +81,6 @@ uint32_t script_view_runs(const struct js_host *h);
 uint32_t script_view_props(void);
 
 /* the natives of the units whose members are not in the interfaces' table yet: a style's */
-enum { H_ST_SET = JS_HOST_NATIVES, H_ST_GET, H_ST_REMOVE, H_ILLEGAL };
 
 /* ---- text: the engine's strings and the DOM's UTF-8 ---- */
 
@@ -266,7 +265,7 @@ static uint32_t sh_arg_node(js_vm *vm, jv v, int n) {
     return 0;
 }
 /* the element of a host object that is one's (a class list's, a style's, a dataset's) */
-static uint32_t sh_owner(js_vm *vm, uint32_t o) {
+uint32_t sh_owner(js_vm *vm, uint32_t o) {
     dom_document *d = vm->host->d;
     uint32_t x = vm->objs[o].a;
     if (x < d->node_len && d->node[x].live && d->node[x].gen == vm->objs[o].b) return x;
@@ -633,16 +632,6 @@ static int sh_token_ok(js_vm *vm, const vector<char> *t) {
     return 1;
 }
 
-/* a style property's name as CSS writes it: camelCase to kebab-case (cssFloat: float) */
-static void sh_css_name(const vector<char> *js, vector<char> *css) {
-    clear(*css);
-    if (len(*js) == 8 && memcmp(data(*js), "cssFloat", 8) == 0) { append_range(*css, "float", 5); return; }
-    for (size_t i = 0; i < len(*js); i++) {
-        char c = (*js)[i];
-        if (c >= 'A' && c <= 'Z') { push(*css, '-'); push(*css, (char)(c + 32)); }
-        else push(*css, c);
-    }
-}
 int sh_ci_eq(const char *a, const char *b, size_t n) {
     for (size_t i = 0; i < n; i++) {
         char x = a[i] >= 'A' && a[i] <= 'Z' ? (char)(a[i] + 32) : a[i];
@@ -737,8 +726,6 @@ jv sh_event_of(js_vm *vm, uint32_t iface, uint32_t type, uint32_t flags) {
     vm->objs[e].b = type;
     vm->objs[e].x = JV_UNDEF;
     idl_set_field(vm, e, Event_type, jv_str(type));
-    idl_set_field(vm, e, Event_target, JV_NULL);
-    idl_set_field(vm, e, Event_currentTarget, JV_NULL);
     idl_set_field(vm, e, Event_timeStamp, jv_num(vm->now));
     return jv_obj(e);
 }
@@ -1654,7 +1641,6 @@ static jv sh_event_get(js_vm *vm, uint32_t m, uint32_t e) {
     case Event_cancelable: return jv_bool(f & EV_CANCELABLE);
     case Event_composed: return jv_bool(f & EV_COMPOSED);
     case Event_defaultPrevented: return jv_bool(f & EV_PREVENTED);
-    case CustomEvent_detail: return vm->objs[e].x;
     default: return JV_UNDEF;
     }
 }
@@ -1666,8 +1652,7 @@ static jv sh_navigator_get(js_vm *vm, uint32_t m) {
     case Navigator_languages: {
         uint32_t a = js_array_new(vm, 0);
         js_array_push(vm, a, sh_cstr(vm, "en-US"));
-        vm->objs[a].flags = (uint16_t)((vm->objs[a].flags & ~JO_EXTENSIBLE) | JO_FROZEN);
-        return jv_obj(a);
+        return idl_frozen(vm, a);
     }
     case Navigator_platform: return sh_cstr(vm, "Linux x86_64");
     case Navigator_vendor: return sh_cstr(vm, "Google Inc.");
@@ -1926,16 +1911,14 @@ int script_nodes_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int 
     char m[300];
     for (size_t q = 0; q + 1 < len(name); q++)
         if (name[q] == '-' && name[q + 1] >= 'a' && name[q + 1] <= 'z') {
-            snprintf(m, sizeof m, "Failed to set a named property '%.*s' on 'DOMStringMap': '%.*s' is not a valid property name.", (int)len(name) < 80 ? (int)len(name) : 80,
-                     data(name), (int)len(name) < 80 ? (int)len(name) : 80, data(name));
-            sh_dom_error(vm, "SyntaxError", m);
+            snprintf(m, sizeof m, "'%.*s' is not a valid property name.", (int)len(name) < 80 ? (int)len(name) : 80, data(name));
+            idl_throw_dom(vm, "SyntaxError", m);
             return 0;
         }
     sh_data_name(&name, &attr);
     if (dom_set_attribute(d, node_handle(d, x), data(attr), len(attr), data(t), len(t)) == DOM_OK) return 1;
-    snprintf(m, sizeof m, "Failed to set a named property '%.*s' on 'DOMStringMap': 'data-%.*s' is not a valid attribute name.", (int)len(name) < 80 ? (int)len(name) : 80,
-             data(name), (int)len(name) < 80 ? (int)len(name) : 80, data(name));
-    sh_dom_error(vm, "InvalidCharacterError", m);
+    snprintf(m, sizeof m, "'data-%.*s' is not a valid attribute name.", (int)len(name) < 80 ? (int)len(name) : 80, data(name));
+    idl_throw_dom(vm, "InvalidCharacterError", m);
     return 0;
 }
 int script_nodes_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
@@ -1962,32 +1945,7 @@ int script_unlisted_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v) {
     uint32_t kind = idl_kind(vm->objs[o].c);
     int handled = 0;
     jv r = JV_UNDEF;
-    if (kind == HK_NODE) {
-        /* an iframe's frame: its window and document (src/script/frames.c) */
-        uint32_t x = sh_node(vm, jv_obj(o), 0);
-        if (x && h->fr) r = script_frames_get(vm, x, atom, &handled);
-    } else if (kind == HK_EVENT) {
-        if (vm->objs[o].a & (EV_LAZYPOINT | EV_LAZYOFFSET)) r = script_event_point(vm, o, atom, &handled);
-    } else if (kind == HK_STYLE || (kind >= HK_SHEET && kind <= HK_SHEETS)) r = script_cssom_get(vm, o, atom, &handled);
-    else if (kind >= HK_RESPONSE && kind <= HK_XHR) r = script_fetch_get(vm, o, atom, &handled);
-    else if (kind == HK_STORAGE) r = script_storage_named(vm, o, atom, &handled);
-    else if (kind == HK_COMPUTED) {
-        /* a computed style's property: its resolved value, by its name camel-cased or as CSS
-           writes it; the empty string for a property the cascade does not compute */
-        uint32_t x = sh_owner(vm, o), idx;
-        if (!x || js_key_is_sym(atom) || js_atom_index(vm, atom, &idx) || js_has(vm, vm->objs[o].proto, atom)) return 0;
-        handled = 1;
-        vector<char> name, prop, t;
-        js_str_to_utf8(vm, atom, &name);
-        if (len(name) == 7 && memcmp(data(name), "cssText", 7) == 0) r = jv_str(A_EMPTY);
-        else if (len(name) == 6 && memcmp(data(name), "length", 6) == 0) r = jv_num(script_view_props());
-        else {
-            sh_css_name(&name, &prop);
-            sh_view(vm);
-            script_view_style(h, x, data(prop), len(prop), &t);
-            r = sh_str(vm, data(t), len(t));
-        }
-    }
+    if (kind >= HK_RESPONSE && kind <= HK_XHR) r = script_fetch_get(vm, o, atom, &handled);
     *v = r;
     return handled && !vm->throwing;
 }
@@ -1996,22 +1954,6 @@ int script_unlisted_put(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled
     *handled = 0;
     if (!vm->host->ready) return 1;
     if (kind >= HK_RESPONSE && kind <= HK_XHR) return script_fetch_set(vm, o, atom, v, handled);
-    /* an element's style and a rule's (src/script/cssom.c) */
-    if (kind == HK_STYLE || kind == HK_DECL) return script_cssom_set(vm, o, atom, v, handled);
-    if (kind == HK_STORAGE) return script_storage_set(vm, o, atom, v, handled);
-    /* a computed style is read-only */
-    if (kind == HK_COMPUTED) {
-        uint32_t idx;
-        if (js_key_is_sym(atom) || js_atom_index(vm, atom, &idx) || js_has(vm, vm->objs[o].proto, atom)) return 1;
-        vector<char> name;
-        js_str_to_utf8(vm, atom, &name);
-        push(name, 0);
-        char msg[300];
-        snprintf(msg, sizeof msg, "Failed to set the '%s' property on 'CSSStyleDeclaration': These styles are computed, and therefore the '%s' property is read-only.", data(name), data(name));
-        *handled = 1;
-        sh_dom_error(vm, "NoModificationAllowedError", msg);
-        return 0;
-    }
     return 1;
 }
 
@@ -2461,12 +2403,7 @@ static jv sh_window_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) {
         uint32_t x = sh_node(vm, a0, 0);
         if (vm->throwing) return JV_HOLE;
         if (!x || !sh_is_elem(vm->host->d, x)) return idl_throw(vm, "parameter 1 is not of type 'Element'.");
-        uint32_t o = js_obj_new(vm, JK_HOST, vm->host->protos[HP_STYLE]);
-        vm->objs[o].c = HK_COMPUTED;
-        vm->objs[o].flags |= JO_EXOTIC | JO_NAMES_FIRST;
-        vm->objs[o].a = x;
-        vm->objs[o].b = vm->host->d->node[x].gen;
-        return jv_obj(o);
+        return sh_host_obj(vm, IDL_CSSStyleDeclaration, HK_COMPUTED, x);
     }
     default: {
         /* alert: a message of the console's */
@@ -2529,22 +2466,15 @@ static int sh_event_init(js_vm *vm, jv init, uint32_t *flags) {
     }
     return 1;
 }
+/* new of any event's interface that is what its dictionary gives (the facts' constructor = case('Event_new')) */
 jv script_nodes_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
+    (void)m;
     (void)newt;
-    jv a1 = js_arg(vm, args, argc, 1), det = JV_NULL;
+    jv init = js_arg(vm, args, argc, 1);
     uint32_t ts = js_to_string(vm, js_arg(vm, args, argc, 0)), f;
-    if (!ts) return JV_HOLE;
-    if (!jv_is_nullish(a1) && !jv_is_obj(a1)) return idl_throw(vm, m == Event_new ? "The provided value is not of type 'EventInit'." : "The provided value is not of type 'CustomEventInit'.");
-    if (!sh_event_init(vm, a1, &f)) return JV_HOLE;
-    if (m == CustomEvent_new && jv_is_obj(a1)) {
-        /* its detail, null unless given */
-        det = js_get(vm, a1, js_atom_ascii(vm, "detail"));
-        if (vm->throwing) return JV_HOLE;
-        if (det == JV_UNDEF) det = JV_NULL;
-    }
+    if (!ts || !idl_is_init(vm, iface, init) || !sh_event_init(vm, init, &f)) return JV_HOLE;
     jv ev = sh_event_of(vm, iface, js_atom(vm, ts), f);
-    if (m == CustomEvent_new) vm->objs[jv_idx(ev)].x = det;
-    return ev;
+    return idl_init(vm, jv_idx(ev), init) ? ev : JV_HOLE;
 }
 
 static void sh_run_pending(js_vm *vm, uint32_t i);
@@ -2563,37 +2493,12 @@ jv script_nodes_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
 
 /* ---- the natives of the units whose members are not in the table yet ---- */
 
-/* a computed style's setProperty, getPropertyValue, removeProperty */
-static jv sh_computed_call(js_vm *vm, uint32_t id, uint32_t o, jv a0) {
-    uint32_t x = sh_owner(vm, o);
-    vector<char> name, v;
-    if (!x || !sh_utf8(vm, a0, &name)) return JV_HOLE;
-    if (id != H_ST_GET) {
-        push(name, 0);
-        char msg[300];
-        snprintf(msg, sizeof msg, "Failed to execute '%s' on 'CSSStyleDeclaration': These styles are computed, and therefore the '%s' property is read-only.",
-                 id == H_ST_SET ? "setProperty" : "removeProperty", data(name));
-        return sh_dom_error(vm, "NoModificationAllowedError", msg);
-    }
-    for (size_t i = 0; i < len(name); i++) if (name[i] >= 'A' && name[i] <= 'Z') name[i] = (char)(name[i] + 32);
-    sh_view(vm);
-    script_view_style(vm->host, x, data(name), len(name), &v);
-    return sh_str(vm, data(v), len(v));
-}
 jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
     *handled = 1;
     if (!vm->host->ready) { *handled = 0; return JV_UNDEF; }
     if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) return script_fetch_call(vm, id, callee, thisv, args, argc, newt, handled);
-    if (id >= SH_INPUT_FIRST && id < SH_INPUT_END) return script_input_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_OBSERVE_FIRST && id < SH_OBSERVE_END) return script_observe_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_WINDOW_FIRST && id < SH_WINDOW_END) return script_window_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_FRAMES_FIRST && id < SH_FRAMES_END) return script_frames_call(vm, id, callee, thisv, args, argc, newt, handled);
-    if (id >= SH_CSSOM_FIRST && id < SH_CSSOM_END) return script_cssom_call(vm, id, callee, thisv, args, argc, handled);
-    if (id == H_ILLEGAL) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
-    if (jv_is_obj(thisv) && vm->objs[jv_idx(thisv)].kind == JK_HOST && idl_kind(vm->objs[jv_idx(thisv)].c) == HK_COMPUTED)
-        return sh_computed_call(vm, id, jv_idx(thisv), js_arg(vm, args, argc, 0));
-    /* an element's style's and a rule's (src/script/cssom.c) */
-    return script_cssom_style(vm, id == H_ST_GET ? 0 : id == H_ST_SET ? 1 : 2, thisv, args, argc);
+    *handled = 0;
+    return JV_UNDEF;
 }
 
 /* the page's methods and interfaces made by hand, by those units */
@@ -2767,8 +2672,6 @@ static void sh_ready(js_vm *vm) {
     static const uint32_t hp[] = { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_SHADOWROOT, HP_EVENT, HP_NODELIST };
     static const uint32_t ip[] = { IDL_Node, IDL_Element, IDL_CharacterData, IDL_Document, IDL_ShadowRoot, IDL_Event, IDL_NodeList };
     for (size_t i = 0; i < sizeof hp / sizeof hp[0]; i++) h->protos[hp[i]] = idl_proto(vm, ip[i]);
-    uint32_t sp = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_STYLE] = sp;
     /* the window: the global object, the table's members put on it; the engine's performance its performance member's
        value, the viewport's size its innerWidth and innerHeight */
     uint32_t g = vm->global, pa = js_atom_ascii(vm, "performance"), pf = 0;
@@ -2778,21 +2681,14 @@ static void sh_ready(js_vm *vm) {
     idl_set_same(vm, g, AREA_nodes, window_performance, perf);
     idl_set_field(vm, g, window_innerWidth, jv_num(h->view_w));
     idl_set_field(vm, g, window_innerHeight, jv_num(h->view_h));
-    sh_method(vm, sp, "setProperty", H_ST_SET, 2);
-    sh_method(vm, sp, "getPropertyValue", H_ST_GET, 1);
-    sh_method(vm, sp, "removeProperty", H_ST_REMOVE, 1);
-    sh_interface(vm, "CSSStyleDeclaration", H_ILLEGAL, sp);
     h->ready = 1;
     sh_wrap(vm, 1);
     /* the host's task runner, and the units' own parts */
     h->task_fn = idl_native(vm, NATIVE_task, JV_UNDEF);
     script_fetch_setup(vm);
-    script_input_setup(vm);
     script_observe_setup(vm);
     script_custom_setup(vm);
     script_window_setup(vm);
-    script_cssom_setup(vm);
-    if (h->fr) script_frames_setup(vm);
 }
 
 /* ---- the page's scripts ---- */
@@ -3787,11 +3683,14 @@ static void sh_attr_handlers(js_vm *vm) {
     dom_document *d = h->d;
     for (uint32_t x = 1; x < d->node_len; x++) {
         if (!d->node[x].live || d->node[x].kind != DOM_NODE_KIND_ELEMENT) continue;
+        int body_ = sh_named(d, x, "body") || sh_named(d, x, "frameset");
         for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
             uint32_t na = d->attr[at].name;
             size_t nl = names_len(d, na);
             if (nl < 3 || names_ptr(d, na)[0] != 'o' || names_ptr(d, na)[1] != 'n') continue;
             if (!sh_connected(d, x)) break;     /* a template's contents are inert */
+            /* a body's onload, onresize, onhashchange ... are the window's */
+            uint32_t target = body_ && idl_window_handler(names_ptr(d, na), nl) ? JS_WINDOW : x;
             vector<char> type, body;
             append_range(type, names_ptr(d, na) + 2, nl - 2);
             append_range(body, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
@@ -3807,14 +3706,14 @@ static void sh_attr_handlers(js_vm *vm) {
             uint32_t c = js_closure_new(vm, func, 0, JV_UNDEF);
             js_listener l;
             memset(&l, 0, sizeof l);
-            l.target = x;
+            l.target = target;
             l.type = js_atom(vm, js_str_utf8(vm, data(type), len(type)));
             l.fn = c;
             l.live = 1;
             l.attr = 1;
             l.run = run;
             vm->cur_run = run;
-            l.rec = sh_listener_rec(vm, x, l.type, 0);
+            l.rec = sh_listener_rec(vm, target, l.type, 0);
             vm->cur_run = 0;
             push(vm->listeners, l);
         }

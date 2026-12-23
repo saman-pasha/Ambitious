@@ -485,7 +485,7 @@ static int sf_body(js_vm *vm, jv v, vector<char> *out, char *ct, size_t cap) {
             for (uint32_t i = 0; i < vm->objs[o].b; i++) push(*out, (char)vm->bytes[vm->objs[o].a + i]);
             return 1;
         }
-        if (k == JK_HOST && vm->objs[o].c == HK_FORMDATA) { script_formdata_body(vm, vm->objs[o].a, out, ct, cap); return 1; }
+        if (k == JK_HOST && idl_kind(vm->objs[o].c) == HK_FORMDATA) { script_formdata_body(vm, vm->objs[o].a, out, ct, cap); return 1; }
         if (k == JK_TYPEDARRAY || k == JK_DATAVIEW) {
             uint32_t buf = vm->objs[o].a, at = vm->objs[o].c;
             uint32_t n = k == JK_DATAVIEW ? vm->objs[o].b : (uint32_t)jv_dbl(js_get(vm, v, js_atom_ascii(vm, "byteLength")));

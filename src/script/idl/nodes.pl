@@ -81,7 +81,7 @@ interface('Event', [
     eventPhase = field(0), bubbles, cancelable, defaultPrevented, composed, timeStamp = field(0), preventDefault, stopPropagation,
     stopImmediatePropagation]).
 own('Event', [isTrusted]).
-interface('CustomEvent', [constructor, detail]).
+interface('CustomEvent', [constructor = case('Event_new'), detail = field(any)]).
 
 interface('Window', []).
 own('Window', [

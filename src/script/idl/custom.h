@@ -4,24 +4,24 @@
 #ifndef AMB_IDL_CUSTOM_H
 #define AMB_IDL_CUSTOM_H
 enum {
-    KEPT_ei_value = 65537,   /* a field */
-    KEPT_ei_flags = 65538,   /* a field */
-    KEPT_ei_message = 65539,   /* a field */
-    KEPT_state_set = 65540,   /* a field */
-    HTMLElement_new = 5,
-    HTMLElement_attachInternals = 6,
-    Element_attachShadow = 7,
-    Element_shadowRoot = 8,
-    Element_assignedSlot = 9,
-    HTMLSlotElement_assignedNodes = 10,
-    HTMLSlotElement_assignedElements = 11,
-    HTMLSlotElement_assign = 12,
-    ShadowRoot_host = 13,
-    ShadowRoot_mode = 14,
-    ShadowRoot_delegatesFocus = 15,
-    ShadowRoot_slotAssignment = 16,
-    ShadowRoot_clonable = 17,
-    ShadowRoot_serializable = 18,
+    KEPT_ei_value = 131073,   /* a field */
+    KEPT_ei_flags = 131074,   /* a field */
+    KEPT_ei_message = 131075,   /* a field */
+    KEPT_state_set = 131076,   /* a field */
+    ShadowRoot_host = 5,
+    ShadowRoot_mode = 6,
+    ShadowRoot_delegatesFocus = 7,
+    ShadowRoot_slotAssignment = 8,
+    ShadowRoot_clonable = 9,
+    ShadowRoot_serializable = 10,
+    HTMLElement_new = 11,
+    HTMLElement_attachInternals = 12,
+    Element_attachShadow = 13,
+    Element_shadowRoot = 14,
+    Element_assignedSlot = 15,
+    HTMLSlotElement_assignedNodes = 16,
+    HTMLSlotElement_assignedElements = 17,
+    HTMLSlotElement_assign = 18,
     ElementInternals_shadowRoot = 19,
     ElementInternals_form = 20,
     ElementInternals_willValidate = 21,
@@ -47,7 +47,7 @@ enum {
     CustomElementRegistry_upgrade = 41,
     Event_composedPath = 42,
     window_customElements = 43,
-    AREA_custom = 1
+    AREA_custom = 2
 };
 jv script_custom_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_custom_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
