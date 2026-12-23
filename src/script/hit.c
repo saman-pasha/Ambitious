@@ -12,8 +12,7 @@
    A POINT is a pixel, one by one from it, as Chromium tests it: mapped back through an entry's transform it is a quad,
    which must meet the entry's rectangle, inside its rounded corners, and each clip about it. The last entry it meets is
    what is hit: a text's is its parent element's. Of the list, elementsFromPoint gives each element once, a text none; an
-   inline element a line shows no box of is met from its first fragment there to its last, and a line where nothing on it
-   is, its block's.
+   inline element a line shows no box of is met from its first fragment there to its last, an anonymous box is its parent's.
 
    NOT HERE: the shapes of an inline SVG (the svg element answers for them), an image map's areas, the depth of planes that
    share a 3D space (the tree's order stands for it), an element scrolled (none is). */
@@ -241,9 +240,12 @@ static void ht_push(struct js_host *h, const ht_work *w, uint32_t b, uint32_t no
     for (int k = 0; k < 4; k++) e.r[k] = r[k];
     push(h->hits, e);
 }
-/* a box's own entry; rows, row groups and columns have none (Chromium's: a point between two cells is the table's) */
+/* a box's own entry, an anonymous one's its parent's; rows, row groups and columns have none (Chromium's: a point between
+   two cells is the table's) */
 static void ht_self(HTP, uint32_t b) {
-    uint32_t x = t->box[b].node.index, k = (uint32_t)t->box[b].kind;
+    uint32_t c = b, k = (uint32_t)t->box[b].kind;
+    while (t->box[c].parent && !t->box[c].node.index) c = t->box[c].parent;
+    uint32_t x = t->box[c].node.index;
     if (!x || x >= h->d->node_len || t->box[b].hidden || k == LAYOUT_BOX_KIND_VIEWPORT || k == LAYOUT_BOX_KIND_ROW || k == LAYOUT_BOX_KIND_ROW_GROUP ||
         k == LAYOUT_BOX_KIND_COLUMN || k == LAYOUT_BOX_KIND_INLINE || !ht_open(h, w, x)) return;
     double r[4] = { ht_lu(t->box[b].x - t->box[b].pl - t->box[b].bl), ht_lu(t->box[b].y - t->box[b].pt - t->box[b].bt),
@@ -337,19 +339,10 @@ static void ht_floats(HTP, uint32_t b) {
         else if (!(w->how[ch] & (HT_ATOMIC | HT_ITEM | HT_CONTEXT | HT_POSITIONED))) ht_group(HTA, ch);
     }
 }
-/* a line of box b: its line box, which its block answers for (from its first fragment to its last, as high as the line),
-   then what is on it */
+/* what is on a line of box b (the line itself is nobody's: beside its texts the block's own box is met, or nothing) */
 static void ht_line(HTP, uint32_t b, uint32_t ln) {
     const dom_document *d = h->d;
-    uint32_t c = b, x, had = 0;
-    while (c && !t->box[c].node.index) c = t->box[c].parent;
-    x = c ? t->box[c].node.index : 0;
-    if (x && x < d->node_len && sh_is_elem(d, x) && !t->box[b].hidden && ht_open(h, w, x)) {
-        double x0 = INFINITY, x1 = -INFINITY, y = t->line[ln].y;
-        for (uint32_t fr = t->line[ln].first_frag; fr; fr = t->frag[fr].next) { x0 = fmin(x0, t->frag[fr].x); x1 = fmax(x1, t->frag[fr].x + t->frag[fr].w); }
-        double r[4] = { ht_lu(x0), ht_lu(y), ht_lu(x1), ht_lu(y + t->line[ln].h) };
-        if (x1 > x0) ht_push(h, w, b, x, 0, r, 0, w->fx[b]);
-    }
+    uint32_t had = 0;
     for (uint32_t fr = t->line[ln].first_frag; fr; fr = t->frag[fr].next) {
         if (ht_out(HTA, b, fr)) { had = 0; continue; }
         ht_frag(HTA, b, fr, had, 0);

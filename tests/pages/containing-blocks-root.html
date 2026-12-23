@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html id="root" style="filter:contrast(1)">
+<meta charset="utf-8">
+<title>A filter of the root element's makes it no containing block</title>
+<style>
+body { margin: 0; height: 900px; font: 16px/20px "DejaVu Sans", sans-serif }
+</style>
+<body id="body">
+<div id="abs" style="position:absolute;right:10px;bottom:10px;width:50%;height:40px"></div>
+<div id="fix" style="position:fixed;right:10px;bottom:10px;width:50%;height:30px"></div>
+<div id="in" style="filter:contrast(1);width:400px;height:100px"><div id="fix2" style="position:fixed;right:10px;bottom:10px;width:50%;height:30px"></div></div>
+</html>
