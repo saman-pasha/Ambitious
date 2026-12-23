@@ -5,8 +5,8 @@ nothing is developed here, and this branch can be deleted once its packages are 
 
 As of 2026-12-23 19:47 UTC, main at `8d75429`:
 
-- 12at-events: `929195be4598dabb1c217985beeffd9f09b76b54` (its commits and what is not committed yet; 4 commits past main)
-- 12at-platform: `548bfca3ef05a46ccf5504fc2d7cafbd401cb8da` (its commits and what is not committed yet; 4 commits past main)
+- 12at-events: `2553cee26a069217bb4448a99072a92456fd3c0d` (its commits and what is not committed yet; 4 commits past main)
+- 12at-platform: `8f6c172f43637601c3b991f2368de75637cb5832` (its commits and what is not committed yet; 4 commits past main)
 - 12at-interfaces: `c5f9593eacf38a6c00ade7a1b7fdde618533cf75` (its commits and what is not committed yet; 6 commits past main)
 - 12bo-web-apps: `697011e988f6a1ec5e805e0ce437bd1bc6764d4a` (its commits, nothing beside them; 7 commits past main)
 - 12bt-conditions: `3293a8fd9cab4dc3653ab28ef4a3b131914dfce7` (its commits and what is not committed yet; 7 commits past main)
