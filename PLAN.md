@@ -2133,6 +2133,31 @@ be built side by side and merged without touching each other's.
   `ulimit -v`; `cors-local.html` (an http: page naming local files every way it can: none opened); again with a
   collection at every chance (`tests/integ/script-gc.sh`). A page of the disk costs what it did (`docs/performance.md`):
   callgrind's instructions of `ambitious render` 0.3% more on news.html, 0.1% on the large page.
+- **12bt What a style sheet may say** (being built item by item; each part measured in Chromium 159 first; what is
+  still to come of it is under "Packages to come"):
+  - one evaluator of media queries (Media Queries 4 and 5; `src/css/media.c` and `media.h`, `src/css/cssmath.c` and
+    `cssmath.h`, new), asked by the cascade's `@media` and `@import`, by `media` attributes, `<picture>` and `sizes`
+    (`src/net/net.c`), by `matchMedia` (`src/script/window.c`) and by the CSSOM's media lists. Before it a query with a
+    unit but px and em, a range, an `or`, or one of most features held of nothing: a page made with Tailwind or
+    Bootstrap had its telephone layout. The whole grammar: ranges from either side (`40rem <= width < 64rem`), `and`,
+    `or` and `not` nested in parentheses, `only`, what is unknown neither true nor false (Kleene's logic), `not all`
+    for a query that is none; every feature Chromium 159 has, with its answer when it runs without a screen
+    (`hover: hover`, `pointer: fine`, `scripting: enabled`, ...), the reader's preferences and the scale of `--scale`
+    deciding theirs; lengths in every unit (`rem` and `em` of the initial font, never the root's), ratios as numbers,
+    resolutions, `calc()`, `min()`, `round()`, `sin()` and the rest of CSS Values 4's math, read and simplified as
+    Blink does it, for the text of a query is what Chromium writes of it;
+  - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
+    scripts shows its `<noscript>`.
+
+    Gate: `media-query.html`, 907 queries through `matchMedia`, media lists and sheets, line for line Chromium's
+    (`tests/integ/script-cssom.sh`); `sizes.html`, 283 of 283 images as wide as Chromium's (`boxes.sh`);
+    `media-frames.html`, the queries of five frames, of their own size, drawn as Chromium draws them (`paintref.sh`).
+    A query a million parentheses deep, one of a million `and`s and a list of a million queries end in 2.8 s of CPU.
+    valgrind finds nothing in either page.
+
+    Cost (callgrind's instructions of `ambitious render` against main's build): none a page without media queries pays;
+    the cascade of news.html 4.217M and 4.229M, of layout.html 5.425M and 5.418M, of the large page 55.28M and 55.22M,
+    the pages in all within 0.01%, their pixels the same.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2151,6 +2176,14 @@ be built side by side and merged without touching each other's.
   12at's first item (how: the head of `src/script/idl.h`).
 
   What scripts use, in this order:
+  - **12bw a script sees the page as far as the parser has read it** (being built): 67% of page loads have a script
+    the parser stops for, 31% one in the page's own text. Today every script finds the whole page there (an element
+    below the script, `document.body` in the head, a `MutationObserver` that never sees the page come). With it the
+    custom elements the parser makes (`customElements.define` 21%): their constructors run before the element has
+    attributes, children or a parent, and every reaction waits in its element's own queue. Then **12bx**: what
+    `document.write` writes goes through the page's own parser, a written external script holds it back;
+  - **12bv names** (next, on the same branch): elements as names of the window (`<div id=menu>`: `menu`, 10.4%) and of
+    the document (3.8%), `getElementById` by an index, the console's nineteen missing methods (each call throws now);
   - **12bo apps drawn in the browser, and a page's text** (being built, for an agent
     that reads pages through Ambitious; CORS is done, above): `<base href>`, `URL` and
     `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
@@ -2175,13 +2208,15 @@ be built side by side and merged without touching each other's.
   - **12ay canvas 2D** (50%) with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
   - **12bp what a browser refuses**: `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `integrity`, mixed
     content, Chromium's 19 redirects, a limit on a script's time and memory (`docs/security.md`);
+  - **12bb fonts**: `document.fonts` (32%, undefined here: a page that waits for `document.fonts.ready` stops),
+    `FontFace` (11%), preloaded fonts (14%);
   - then 12ba IndexedDB (27%) and caches (20%), 12ar Web Crypto (24%), 12av streams (18%), 12az `WebSocket` (11%) and
-    `EventSource`, 12bb `FontFace` (11%), 12bc `Temporal` (7%), 12as WebAssembly (7%), 12bn the SVG DOM and CSS Typed OM.
+    `EventSource`, 12bc `Temporal` (7%), 12as WebAssembly (7%; its official tests are ready to run: node 22's V8 passes
+    36,846), 12bn the SVG DOM and CSS Typed OM.
 
   What style sheets use, beside them:
   - **12be's tables** (being built);
-  - **12bt what a sheet may say** (being built): one evaluator of media queries (`rem`, ranges, `or`: a page made with
-    Tailwind or Bootstrap has its telephone layout here without them), `ch`, `ex`, `lh` and their kin, the
+  - **12bt what a sheet may say** (being built; its media queries are done, above): `ch`, `ex`, `lh` and their kin, the
     pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
     `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
   - **12bs today's colours and images**: `oklch()`, `lab()`, `color()`, `color-mix()` (26%), relative colours (13%),
@@ -2196,7 +2231,13 @@ be built side by side and merged without touching each other's.
   missing here (`Temporal`'s 727 and WebAssembly's 100 among them) and 145 have other flags or lengths: `RegExp.$1` and
   its kin, constants that can be overwritten (`Math.PI`), the generators' and async functions' own constructors,
   `Promise.try`, `Array.fromAsync`, `Float16Array`, `Uint8Array.fromBase64`, `using` with its stacks,
-  `Intl.DurationFormat`. `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
+  `Intl.DurationFormat`. The language's official tests (test262, all 52,505 of them, 2026-12-23): 39,119 pass here;
+  half of the others are `Temporal`'s; of the rest 5,089 pass in Chromium 159, and those are 12bu's work, few causes
+  making most of them: an anonymous function as a pattern's or a parameter's default has no name (851), built-in
+  functions that `new` takes (440), functions in blocks (407, 12bf has them), `using` and its stacks (354), `Intl`
+  (360), `Array.prototype` on array-likes with effects (291), typed arrays that shrink meanwhile (243), iterator
+  helpers (205), early errors not raised (184), 27 that never end.
+  `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
 
