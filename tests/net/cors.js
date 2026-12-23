@@ -5,7 +5,7 @@
 //
 // The files are ROOT's, the first that has the path, typed by their extension; in an .html, .js,
 // .mjs or .css file PORTA, PORTB and PORTC are replaced by the ports (and with --tls the http: of a
-// URL at A or B by https:). FILE.headers beside a file holds header lines its response adds. Besides the files, /r/NAME answers as its query says:
+// URL at A or B by https:), ROOT by the first ROOT. FILE.headers beside a file holds header lines its response adds. Besides the files, /r/NAME answers as its query says:
 //   s=NNN        its status (200), st=WORDS its reason phrase (HTTP/1.1)
 //   h=LINE       a header line it has (repeated: one more), ORIGIN in it the request's Origin
 //   b=TEXT       its body (the path's name), t=TYPE its Content-Type (text/plain)
@@ -14,7 +14,8 @@
 //   count        its body is how many requests the path had: "got N"
 //   echo         its body is the request: its method, its body and its headers, as JSON
 // and an OPTIONS that asks for a method (a preflight), unless there is nopre, by ps=, ph= and pb=:
-// the status (204), the header lines and the body of the preflight's answer.
+// the status (204), the header lines and the body of the preflight's answer. /raw/NAME answers with
+// bytes no honest server sends (RAW, below), over HTTP/1.1 alone.
 //
 // --log appends a line a request: the server (A or B), the method, the path, then those of its
 // headers that a page has a part in, and its body.
@@ -83,7 +84,7 @@ function file(req, res, name) {
     if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) continue;
     const ext = path.extname(f);
     let body = fs.readFileSync(f);
-    if (['.html', '.js', '.mjs', '.css'].includes(ext)) body = Buffer.from(fill(body.toString('latin1')), 'latin1');
+    if (['.html', '.js', '.mjs', '.css'].includes(ext)) body = Buffer.from(fill(body.toString('latin1')).replace(/\bROOT\b/g, args.roots[0]), 'latin1');
     const head = { 'content-type': TYPES[ext] || 'application/octet-stream' };
     if (fs.existsSync(f + '.headers'))
       for (const l of fs.readFileSync(f + '.headers', 'utf8').split('\n')) {
@@ -98,13 +99,36 @@ function file(req, res, name) {
   res.end('not found');
 }
 
+// hostile answers: a head of a megabyte, tens of thousands of lines, lists as long, redirects
+// without end, control bytes in the headers CORS reads
+const names = (n) => Array.from({ length: n }, (_, i) => 'x-' + i).join(', ');
+const RAW = {
+  head: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nX-Long: ' + 'x'.repeat(1 << 20) + '\r\nContent-Length: 1\r\n\r\na',
+  lines: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: *\r\n' +
+    Array.from({ length: 20000 }, (_, i) => 'x-' + i + ': 1\r\n').join('') + 'Content-Length: 1\r\n\r\na',
+  same: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: x-a\r\n' +
+    'x-a: 1\r\n'.repeat(25000) + 'Content-Length: 1\r\n\r\na',
+  expose: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Expose-Headers: ' + names(25000) +
+    '\r\nx-24999: last\r\nx-z: none\r\nContent-Length: 1\r\n\r\na',
+  allow: (req) => req.method === 'OPTIONS'
+    ? 'HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Headers: ' + names(25000) + '\r\nAccess-Control-Max-Age: 99999999999999999999\r\n\r\n'
+    : 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 1\r\n\r\na',
+  origin: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: ' + 'z'.repeat(100000) + '\r\nContent-Length: 1\r\n\r\na',
+  control: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\x01\r\nContent-Length: 1\r\n\r\na',
+  loop: (req) => 'HTTP/1.1 302 Found\r\nAccess-Control-Allow-Origin: *\r\nLocation: /raw/loop?' + (+(req.url.split('?')[1] || 0) + 1) + '\r\nContent-Length: 0\r\n\r\n',
+  short: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 100\r\n\r\nabc',
+  chunks: () => 'HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nTransfer-Encoding: chunked\r\n\r\nfffffffffffffffff\r\nabc',
+  empty: () => '',
+};
+
 const site = (which) => (req, res) => {
   const parts = [];
   req.on('data', (d) => parts.push(d));
   req.on('end', () => {
     const body = Buffer.concat(parts), q = req.url.indexOf('?'), name = q < 0 ? req.url : req.url.slice(0, q);
     log(which, req, body);
-    if (name.startsWith('/r/')) answer(req, res, body, name, new URLSearchParams(q < 0 ? '' : req.url.slice(q + 1)));
+    if (name.startsWith('/raw/')) { req.socket.write((RAW[name.slice(5)] || RAW.empty)(req)); req.socket.end(); }
+    else if (name.startsWith('/r/')) answer(req, res, body, name, new URLSearchParams(q < 0 ? '' : req.url.slice(q + 1)));
     else file(req, res, name);
   });
 };

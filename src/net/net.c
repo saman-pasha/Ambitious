@@ -358,6 +358,23 @@ int net_url_resolve_enc(const char *base, const char *ref, int enc, char *out, s
     return 1;
 }
 
+/* a data: URL serialized without its fragment, into out with a NUL at its end: megabytes of it
+   are carried whole, where any other URL past a net_url's 8,191 bytes is refused; 0 when the text
+   is no data: URL */
+static int net_data_text(const char *in, vector<char> *out) {
+    clear(*out);
+    while (*in && (unsigned char)*in <= ' ') in++;
+    if (strncasecmp(in, "data:", 5) != 0) return 0;
+    size_t n = strlen(in);
+    url_parts p;
+    resize(out, 3 * n + 16);
+    if (!url_parse(in, n, 0, 0, data(*out), len(*out), &p)) { clear(out); return 0; }
+    size_t end = p.fragment_start != URL_NONE ? p.fragment_start - 1 : p.len;
+    resize(out, end);
+    push(*out, 0);
+    return 1;
+}
+
 int net_url_origin(const char *url, char *out, size_t cap) {
     net_url u;
     if (!net_parse_abs(url, &u)) return 0;
@@ -752,11 +769,10 @@ static net_outcome net_get_file(const net_url *u, vector<char> *body, char *type
 }
 
 /* a data: URL's body (Fetch's data: URL processor): the URL serialized without its
-   fragment, past "data:" -- its path and its query */
-static net_outcome net_get_data(const net_url *u, vector<char> *body, char *type, size_t tcap, char *why, size_t wcap) {
-    uint32_t end = u->p.fragment_start != URL_NONE ? u->p.fragment_start - 1 : u->p.len;
-    const char *s = u->href + u->p.scheme_end + 1;
-    size_t n = end - u->p.scheme_end - 1, comma = 0;
+   fragment (net_data_text), un bytes of it, past "data:" -- its path and its query */
+static net_outcome net_get_data(const char *url, size_t un, vector<char> *body, char *type, size_t tcap, char *why, size_t wcap) {
+    const char *s = url + 5;
+    size_t n = un - 5, comma = 0;
     while (comma < n && s[comma] != ',') comma++;
     if (comma >= n) { snprintf(why, wcap, "a data: URL without its comma"); return NET_OUTCOME_MALFORMED; }
     int b64 = comma >= 7 && strncmp(s + comma - 7, ";base64", 7) == 0;
@@ -2423,6 +2439,7 @@ typedef struct net_job {
     int nav;                       /* a navigation: a document asked for at the top */
     int state, hop;
     net_url u;                     /* where it is now */
+    size_t whole, whole_n;         /* a data: URL's text, in the arena: u is `data:,' then */
     char meth[64];
     size_t sent, sent_n;           /* the request's body, in the arena */
     size_t hdrs, hdrs_n;           /* the caller's header lines, in the arena */
@@ -4225,7 +4242,7 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
         vector<char> body;
         int file = strcmp(u->scheme, "file") == 0;
         if (file) j->out = net_get_file(u, &body, j->type, sizeof j->type, j->rt.reason, sizeof j->rt.reason);
-        else j->out = net_get_data(u, &body, j->type, sizeof j->type, j->rt.reason, sizeof j->rt.reason);
+        else j->out = net_get_data(data(*arena) + j->whole, j->whole_n, &body, j->type, sizeof j->type, j->rt.reason, sizeof j->rt.reason);
         if (file) j->status = j->out == NET_OUTCOME_OK ? 200 : 404;
         else j->status = j->out == NET_OUTCOME_OK ? 200 : 0;
         j->body = len(*arena);
@@ -4508,7 +4525,7 @@ static void net_job_record(net_loader *l, net_job *j, const net_url *page, const
     uint32_t r = j->r;
     char text[8192], origin[512];
     net_url_text(&j->u, text, sizeof text);
-    l->resource[r].final_url = net_text(l, text);
+    l->resource[r].final_url = j->whole_n ? text_add(l, data(*arena) + j->whole, j->whole_n) : net_text(l, text);
     net_origin_text(&j->u, origin, sizeof origin);
     l->resource[r].origin = net_text(l, origin);
     l->resource[r].outcome = j->out;
@@ -4613,6 +4630,13 @@ static void net_job_new(net_loader *l, vector<net_job> *jobs, vector<char> *aren
     j->priority = urgency[kk];
     j->incremental = incr[kk];
     j->state = J_HOP;
+    vector<char> whole;
+    if (net_data_text(url, &whole)) {
+        j->whole = len(*arena);
+        j->whole_n = len(whole) - 1;
+        append_range(arena, data(whole), len(whole));
+        url = "data:,";
+    }
     if (!net_parse_abs(url, &j->u)) {
         l->resource[j->r].outcome = NET_OUTCOME_BAD_URL;
         l->resource[j->r].origin = net_text(l, "null");
@@ -4666,8 +4690,10 @@ static uint32_t net_get_by(net_loader *l, const char *url, net_kind kind, const 
 
 net_resource_h net_fetch_as(net_loader *l, const char *url, size_t url_len, net_kind kind, const net_ask *ask, const char *method,
                             const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from, const char *referrer) {
-    char u[8192], pu[8192];
-    snprintf(u, sizeof u, "%.*s", (int)url_len, url);
+    char pu[8192];
+    vector<char> u;
+    append_range(u, url, url_len);
+    push(u, 0);
     dom_node_h none = { 0, 0, 0 };
     /* the page that asked: its URL for the same-site rules and for what it may read */
     net_url page;
@@ -4679,7 +4705,7 @@ net_resource_h net_fetch_as(net_loader *l, const char *url, size_t url_len, net_
     }
     const net_url *asker = 0;
     if (has_page) asker = &page;
-    uint32_t r = net_get_by(l, u, kind, ask, has_page ? from : 0, none, asker, &net_tls_proc, method, sent, sent_n, hdrs, hdrs_n, referrer);
+    uint32_t r = net_get_by(l, data(u), kind, ask, has_page ? from : 0, none, asker, &net_tls_proc, method, sent, sent_n, hdrs, hdrs_n, referrer);
     net_jar_write(l);
     l->revision++;
     return resource_handle(l, r);
@@ -5186,15 +5212,15 @@ static double net_sizes(const char *s, size_t n) {
    source size of sizes), its src a 1x one when no candidate is 1x and none has a
    width; sorted by density, the first of equal ones kept; then as Blink picks at
    the environment's device pixel ratio (net_set_env).
-   The URL into url; 0 when the img has no srcset, or no candidate in it */
+   The URL into url, a NUL at its end; 0 when the img has no srcset, or no candidate in it */
 typedef struct net_pick { double density, source_size; int candidates; char desc[32]; } net_pick;
 
-static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset, uint32_t src, char *url, size_t cap, net_pick *pk) {
-    char text[8192], sizes[2048];
-    amb_span v = d->attr[srcset].value;
-    snprintf(text, sizeof text, "%.*s", (int)v.len, text_ptr(d, v));
+static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset, uint32_t src, vector<char> *url, net_pick *pk) {
+    char sizes[2048];
+    amb_span v = d->attr[srcset].value, one = { 0, 0 };
+    const char *text = text_ptr(d, v);
     net_candidate c[64];
-    int k = net_srcset_parse(text, strlen(text), c, 63);
+    int k = net_srcset_parse(text, v.len, c, 63);
     if (k == 0) return 0;
     uint32_t sz = net_attr(d, x, "sizes");
     double source = net_view_w;
@@ -5211,11 +5237,8 @@ static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset,
         if (density[i] == 1) any_1x = 1;
     }
     int with_src = 0;
-    char srcurl[4096];
-    srcurl[0] = 0;
     if (src && d->attr[src].value.len && !any_1x && !any_w) {
-        amb_span sv = d->attr[src].value;
-        snprintf(srcurl, sizeof srcurl, "%.*s", (int)sv.len, text_ptr(d, sv));
+        one = d->attr[src].value;
         density[k] = 1;
         memset(&c[k], 0, sizeof c[k]);
         with_src = 1;
@@ -5242,8 +5265,10 @@ static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset,
             break;
         }
     int pick = uniq[w];
-    if (pick == k) snprintf(url, cap, "%s", srcurl);
-    else snprintf(url, cap, "%.*s", (int)c[pick].url_len, text + c[pick].url);
+    clear(*url);
+    if (pick == k) append_range(url, text_ptr(d, one), one.len);
+    else append_range(url, text + c[pick].url, c[pick].url_len);
+    push(*url, 0);
     pk->density = density[pick];
     pk->source_size = source;
     pk->candidates = total;
@@ -5277,7 +5302,7 @@ static int net_image_type(const char *s, size_t n) {
    (in the environment net_set_env sets) or none; its candidate as net_srcset_choose picks
    one, by the source's own sizes. That source, or 0 when none is taken and the img's
    own srcset and src give its image */
-static uint32_t net_picture_choose(const dom_document *d, uint32_t picture, uint32_t img, char *url, size_t cap, net_pick *pk) {
+static uint32_t net_picture_choose(const dom_document *d, uint32_t picture, uint32_t img, vector<char> *url, net_pick *pk) {
     char text[2048];
     for (uint32_t c = d->node[picture].first_child; c && c != img; c = d->node[c].next_sibling) {
         if (!net_is(d, c, "source")) continue;
@@ -5295,7 +5320,7 @@ static uint32_t net_picture_choose(const dom_document *d, uint32_t picture, uint
             snprintf(text, sizeof text, "%.*s", (int)v.len, text_ptr(d, v));
             if (!net_media_list(text, strlen(text))) continue;
         }
-        if (net_srcset_choose(d, c, ss, 0, url, cap, pk)) return c;
+        if (net_srcset_choose(d, c, ss, 0, url, pk)) return c;
     }
     return 0;
 }
@@ -5401,14 +5426,14 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
        batch, a part the profile denies, an img whose src is empty, or a URL asked for twice
        (its record filled from the first's after) */
     vector<net_job> jobs;
-    vector<char> arena;
+    vector<char> arena, ref, url;
     vector<net_part> parts;
     uint32_t images = 0;
     uint32_t x = doc->node_len > 1 ? doc->node[1].first_child : 0;
     while (x) {
         net_kind kind = NET_KIND_OTHER;
         uint32_t a = 0;
-        char ref[8192], abs[8192];
+        char abs[8192];
         net_part pt;
         memset(&pt, 0, sizeof pt);
         uint32_t srcset = 0;
@@ -5421,13 +5446,13 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                outside a picture, an img with a srcset the candidate chosen for the viewport */
             uint32_t pa = doc->node[x].parent;
             if (pa && net_is(doc, pa, "picture")) {
-                pt.source = net_picture_choose(doc, pa, x, ref, sizeof ref, &pt.pk);
+                pt.source = net_picture_choose(doc, pa, x, &ref, &pt.pk);
                 in_picture = 1;
             }
             pt.picked = pt.source != 0;
             uint32_t ss = net_attr(doc, x, "srcset");
             srcset = ss;
-            if (!pt.picked && ss && doc->attr[ss].value.len) pt.picked = net_srcset_choose(doc, x, ss, a, ref, sizeof ref, &pt.pk);
+            if (!pt.picked && ss && doc->attr[ss].value.len) pt.picked = net_srcset_choose(doc, x, ss, a, &ref, &pt.pk);
         } else if (net_is(doc, x, "script")) { kind = NET_KIND_SCRIPT; a = net_attr(doc, x, "src"); }
         else if (doc->node[x].kind == DOM_NODE_KIND_ELEMENT && doc->node[x].ns == DOM_NAMESPACE_SVG &&
                  (names_is(doc, doc->node[x].name, "image", 5) || names_is(doc, doc->node[x].name, "feImage", 7))) {
@@ -5443,9 +5468,19 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
         if (pt.picked || (a && doc->attr[a].value.len > 0)) {
             if (!pt.picked) {
                 amb_span v = doc->attr[a].value;
-                snprintf(ref, sizeof ref, "%.*s", (int)v.len, text_ptr(doc, v));
+                clear(ref);
+                append_range(ref, text_ptr(doc, v), v.len);
+                push(ref, 0);
             }
+            /* its URL as the loader keeps one: a data: one's text whole */
             net_url u;
+            int is_url = net_data_text(data(ref), &url);
+            if (!is_url && net_resolve_enc(&base, data(ref), net_doc_enc, &u)) {
+                net_url_text(&u, abs, sizeof abs);
+                append_range(url, abs, strlen(abs) + 1);
+                is_url = 1;
+            }
+            if (!is_url) append_range(url, data(ref), len(ref));
             net_ask ask;
             net_ask_of(doc, x, &ask);
             dom_node_h eh = node_handle(doc, x);
@@ -5458,9 +5493,7 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                 l->resource[r].kind = kind;
                 l->resource[r].from = pg;
                 l->resource[r].elem = eh;
-                if (net_resolve_enc(&base, ref, net_doc_enc, &u)) net_url_text(&u, abs, sizeof abs);
-                else snprintf(abs, sizeof abs, "%s", ref);
-                l->resource[r].url = net_text(l, abs);
+                l->resource[r].url = net_text(l, data(url));
                 l->resource[r].final_url = l->resource[r].url;
                 l->resource[r].outcome = NET_OUTCOME_BLOCKED;
                 l->resource[r].origin = net_text(l, "null");
@@ -5469,24 +5502,24 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                 snprintf(why, sizeof why, "the profile denies the site's %ss", net_kind_name(kind));
                 l->resource[r].reason = net_text(l, why);
                 pt.r = r;
-            } else if (!net_resolve_enc(&base, ref, net_doc_enc, &u)) {
-                net_job_new(l, &jobs, &arena, ref, kind, &ask, pg, eh, "GET", "", 0, "", 0, 0);
+            } else if (!is_url) {
+                net_job_new(l, &jobs, &arena, data(url), kind, &ask, pg, eh, "GET", "", 0, "", 0, 0);
                 pt.r = jobs[len(jobs) - 1].r;
             } else {
-                net_url_text(&u, abs, sizeof abs);
                 /* each URL fetched once: a second element asking for it, in the same mode with the same
                    cookies, shares the first's body */
                 uint32_t same = 0;
+                size_t un = len(url) - 1;
                 for (uint32_t r = 1; r < l->resource_len && !same; r++)
-                    if (l->resource[r].live && r != pg && l->resource[r].from == pg && l->resource[r].url.len == strlen(abs) &&
+                    if (l->resource[r].live && r != pg && l->resource[r].from == pg && l->resource[r].url.len == un &&
                         l->resource[r].mode == ask.mode && l->resource[r].credentials == ask.credentials &&
-                        memcmp(text_ptr(l, l->resource[r].url), abs, strlen(abs)) == 0) same = r;
+                        memcmp(text_ptr(l, l->resource[r].url), data(url), un) == 0) same = r;
                 if (same) {
                     net_resource_h h = resource_new(l);
                     pt.r = h.index;
                     pt.dup = same;
                 } else {
-                    net_job_new(l, &jobs, &arena, abs, kind, &ask, pg, eh, "GET", "", 0, "", 0, 0);
+                    net_job_new(l, &jobs, &arena, data(url), kind, &ask, pg, eh, "GET", "", 0, "", 0, 0);
                     pt.r = jobs[len(jobs) - 1].r;
                     /* Chromium's priorities: the first five images LOW, later ones LOWEST,
                        both incremental; a script async or deferred LOWEST, else MEDIUM, or
