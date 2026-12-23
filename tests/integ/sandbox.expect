@@ -24,28 +24,40 @@ reason: error(resource_error(memory),_)
 I = _, L = _, N = 120
 -- CPU time past its limit (1 s):
 ambitious: the reasoner ended, killed by its CPU time limit (SIGXCPU) (signal 24), asked to query
--- in a session: the reasoner ended, then started again; one that does not answer in time:
+-- in a session: the reasoner ended, then started again:
 > open ROOT/tests/pages/counter.html
 tab 1: file://ROOT/tests/pages/counter.html  'Counter'
 > query dom_attr(N, id, count), dom_text_content(N, T)
 N = n(1,20,0), T = '0'
 > query repeat, fail
 ambitious: the reasoner ended, killed by its CPU time limit (SIGXCPU) (signal 24), asked to query
+> reasoner
+reasoner: not running; 1 start(s), 3 requests: 1 whole snapshot(s), 0 delta(s) (0 predicates edited, 0 rebuilt); 0 facts held
+reasoner: the last snapshot that changed reached it as a whole snapshot: 0 facts retracted, 1642 added
+reasoner: the last one ended: killed by its CPU time limit (SIGXCPU) (signal 24)
 > query dom_attr(N, id, count), dom_text_content(N, T)
 N = n(1,20,0), T = '0'
-> query sleep(10)
-ambitious: the reasoner ended, no answer in 3 s: the engine ended it, asked to query
 > reasoner
-reasoner: not running; 2 start(s), 6 requests: 2 whole snapshot(s), 0 delta(s) (0 predicates edited, 0 rebuilt); 0 facts held
+reasoner: running; 2 start(s), 5 requests: 2 whole snapshot(s), 0 delta(s) (0 predicates edited, 0 rebuilt); 1642 facts held
 reasoner: the last snapshot that changed reached it as a whole snapshot: 0 facts retracted, 1642 added
-reasoner: the last one ended: no answer in 3 s: the engine ended it
+reasoner: the last one ended: killed by its CPU time limit (SIGXCPU) (signal 24)
+> quit
+-- in another: one that does not answer in time, then started again:
+> open ROOT/tests/pages/counter.html
+tab 1: file://ROOT/tests/pages/counter.html  'Counter'
+> query sleep(100)
+ambitious: the reasoner ended, no answer in 10 s: the engine ended it, asked to query
+> reasoner
+reasoner: not running; 1 start(s), 2 requests: 1 whole snapshot(s), 0 delta(s) (0 predicates edited, 0 rebuilt); 0 facts held
+reasoner: the last snapshot that changed reached it as a whole snapshot: 0 facts retracted, 1642 added
+reasoner: the last one ended: no answer in 10 s: the engine ended it
 > advise
 amb_diag(unused_rule, ru(1,213,0), 'the rule .done matches no element (at rest: no hover, focus or other state)').
 amb_diag(click_not_focusable, n(1,26,0), 'the <div> \'Reset\' has a click listener but takes no focus: a keyboard cannot use it (a button, or tabindex and a key listener)').
 > reasoner
-reasoner: running; 3 start(s), 8 requests: 3 whole snapshot(s), 0 delta(s) (0 predicates edited, 0 rebuilt); 1642 facts held
+reasoner: running; 2 start(s), 4 requests: 2 whole snapshot(s), 0 delta(s) (0 predicates edited, 0 rebuilt); 1642 facts held
 reasoner: the last snapshot that changed reached it as a whole snapshot: 0 facts retracted, 1642 added
-reasoner: the last one ended: no answer in 3 s: the engine ended it
+reasoner: the last one ended: no answer in 10 s: the engine ended it
 > quit
 -- advice with the sandbox and without it:
 news.html: the same 8 lines

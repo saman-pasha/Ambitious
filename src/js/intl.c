@@ -174,7 +174,9 @@ static int str_ascii(js_vm *vm, uint32_t s, char *buf, size_t cap) {
 /* a tag read: its language (lowercase, "" for und), script (titlecase), region
    (uppercase), variants (lowercase), the Unicode extension's attributes and keywords
    (each a key and its value, the types joined by '-', "" for none), the transformed
-   extension's text, the other extensions (a singleton, its text), the private use */
+   extension's text, the other extensions (a singleton, its text), the private use. A copy
+   of one is a memcpy: an assignment's is a load and a store of 4,679 scalars, which LLVM
+   compiled in minutes */
 typedef struct itag {
     char lang[9], script[5], region[4];
     char var[T_VARS][9];
@@ -1139,7 +1141,7 @@ static jv locale_ctor(js_vm *vm, jv tagv, jv options, jv newt) {
         tag_write(&t, w, sizeof w);
         itag txb;
         if (tag_from_text(w, strlen(w), &txb)) return js_throw_msg(vm, vm->range_error_proto, "Incorrect locale information provided");
-        t = txb;
+        memcpy(&t, &txb, sizeof t);
     }
     /* the keywords the options give */
     static const char *const hcs[] = { "h11", "h12", "h23", "h24", 0 };
@@ -1271,11 +1273,12 @@ static jv locale_maximize(js_vm *vm, itag *t) {
     char l[9], s[5], r[4];
     int before = icu_name_len(t);
     if (icu_likely(t, l, s, r)) {
-        itag m = *t;
+        itag m;
+        memcpy(&m, t, sizeof m);
         copyz(m.lang, 9, l);
         copyz(m.script, 5, s);
         copyz(m.region, 4, r);
-        if (before < 0 || before != icu_name_len(&m)) *t = m;
+        if (before < 0 || before != icu_name_len(&m)) memcpy(t, &m, sizeof m);
     }
     return new_locale_from(vm, t);
 }
@@ -1285,7 +1288,8 @@ static jv locale_minimize(js_vm *vm, itag *t) {
     char ml[9], ms[5], mr[4];
     int before = icu_name_len(t);
     if (!icu_likely(t, ml, ms, mr)) return new_locale_from(vm, t);
-    itag res = *t;
+    itag res;
+    memcpy(&res, t, sizeof res);
     int done = 0;
     for (int trial = 0; trial < 3 && !done; trial++) {
         char l[9], s[5], r[4], ts[5], tr[4];
@@ -1305,7 +1309,7 @@ static jv locale_minimize(js_vm *vm, itag *t) {
         copyz(res.region, 4, mr);
     }
     if (!strcmp(res.lang, "und")) res.lang[0] = 0;
-    if (before < 0 || before != icu_name_len(&res)) *t = res;
+    if (before < 0 || before != icu_name_len(&res)) memcpy(t, &res, sizeof res);
     return new_locale_from(vm, t);
 }
 
@@ -2423,7 +2427,8 @@ static void nf_render(const nfo *o, dec *x, int force_plural, vector<uint16_t> *
        its chain, so they see the number rounded but not scaled; after scientific, its mantissa */
     int outer_plural = -1;
     if (o->notation == NN_COMPACT) {
-        dec c = *x;
+        dec c;
+        memcpy(&c, x, sizeof c);
         int mf = 0;
         nf_round(o, &c, &mf);
         outer_plural = plural_of(pset, &c, mf, 0);
@@ -2465,7 +2470,8 @@ static void nf_render(const nfo *o, dec *x, int force_plural, vector<uint16_t> *
     if (cldr_unit) {
         inf->outer = 1;
         if (o->style == ST_PERCENT) {
-            nfo po = *o;
+            nfo po;
+            memcpy(&po, o, sizeof po);
             po.unit = db_index(IDB_UNITS, IDB_UNITS_N, "percent");
             po.per = -1;
             po.unit_display = UD_SHORT;
@@ -2727,7 +2733,8 @@ static jv nf_format_range(js_vm *vm, uint32_t nf, jv start, jv end, int to_parts
     vector<uint16_t> txa, txb, ot;
     vector<uint8_t> y1, y2, oy, os;
     nfinfo i1, i2;
-    dec xs = x;
+    dec xs;
+    memcpy(&xs, &x, sizeof xs);
     nf_render(&o, &x, -1, &txa, &y1, &i1);
     nf_render(&o, &y, -1, &txb, &y2, &i2);
     /* the modifiers alike: the middle's and inner's text, one outer handler */
@@ -2738,7 +2745,8 @@ static jv nf_format_range(js_vm *vm, uint32_t nf, jv start, jv end, int to_parts
     int equal_after = dec_same(&x, &y) && i1.mult == i2.mult;
     if (mid_eq && inner_eq && outer_eq && (equal_before || equal_after)) {
         /* the approximately form of the first, as given */
-        nfo oa = o;
+        nfo oa;
+        memcpy(&oa, &o, sizeof oa);
         oa.approx = 1;
         vector<uint16_t> ta;
         vector<uint8_t> ya;
@@ -2760,7 +2768,8 @@ static jv nf_format_range(js_vm *vm, uint32_t nf, jv start, jv end, int to_parts
         vector<uint8_t> yq;
         nfinfo iq;
         int rplural = plural_range(o.tag, i1.plural, i2.plural);
-        dec yq0 = y;
+        dec yq0;
+        memcpy(&yq0, &y, sizeof yq0);
         if (c_outer && i2.outer) nf_render(&o, &yq0, rplural, &tq, &yq, &iq);
         else nf_render(&o, &yq0, -1, &tq, &yq, &iq);
         uint16_t rp[64];
