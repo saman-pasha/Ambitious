@@ -266,7 +266,10 @@ static int sh_is_kind(const dom_document *d, uint32_t x, dom_node_kind k) { retu
 int sh_is_elem(const dom_document *d, uint32_t x) { return sh_is_kind(d, x, DOM_NODE_KIND_ELEMENT); }
 /* the HTML element of that name (an SVG or MathML element of the name is none) */
 int sh_named(const dom_document *d, uint32_t x, const char *name) {
-    return sh_is_elem(d, x) && d->node[x].ns == DOM_NAMESPACE_HTML && names_is(d, d->node[x].name, name, strlen(name));
+    if (!sh_is_elem(d, x) || d->node[x].ns != DOM_NAMESPACE_HTML) return 0;
+    uint32_t nm = d->node[x].name;
+    /* (most names differ at their first letter) */
+    return *names_ptr(d, nm) == *name && names_is(d, nm, name, strlen(name));
 }
 /* a script element: HTML's, or SVG's, which runs too */
 int sh_script_elem(const dom_document *d, uint32_t x) {

@@ -58,3 +58,8 @@ an assigned rename:    at m7 infernext.js:125:24
 a default's function:    at dflt infernext.js:127:32
 a shorthand's function:    at m9 infernext.js:127:91
 an arrow in a nested default:    at m11 infernext.js:129:28
+an empty pattern:    at a infernext.js:130:24
+an empty array pattern:    at a infernext.js:133:24
+a pattern's value:    at a infernext.js:136:24
+in a pattern's value:    at a infernext.js:137:28
+a pattern's call:    at infernext.js:140:24

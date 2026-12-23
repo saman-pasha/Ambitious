@@ -175,7 +175,11 @@ static int ha_formed(const struct js_host *h, uint32_t x) {
 /* the page's URL when attribute at was set: what it came as for the parser's, whatever its fragment and history are now */
 static void ha_url(js_vm *vm, uint32_t at, char *out, size_t cap) {
     struct js_host *h = vm->host;
-    if (h->ha_from[at] || !h->page || h->page >= h->nt->resource_len) { sh_page_url(vm, out, cap); return; }
+    sh_page_url(vm, out, cap);
+    if (h->ha_from[at]) return;
+    /* (a frame's document of no address of its own: about:srcdoc) */
+    if (strncmp(out, "about:", 6) == 0) { out[strcspn(out, "#")] = 0; return; }
+    if (!h->page || h->page >= h->nt->resource_len) return;
     amb_span u = h->nt->resource[h->page].final_url;
     snprintf(out, cap, "%.*s", (int)u.len, text_ptr(h->nt, u));
 }

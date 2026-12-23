@@ -1,10 +1,66 @@
 -- the events-target page's console, against Chromium's:
-the same 44 lines
+the same 66 lines
 -- the events-path page's console, against Chromium's:
 the same 16 lines
 -- the events-exception page's console, against Chromium's:
-the same 32 lines
+the same 33 lines
 -- the events-abort page's console, against Chromium's:
-the same 17 lines
+the same 22 lines
+-- the events-create page's console, against Chromium's:
+the same 14 lines
+-- the events-init page's console, against Chromium's:
+the same 61 lines
+-- the events-made page's console, against Chromium's:
+the same 126 lines
+-- the events-given page's console, against Chromium's:
+the same 118 lines
+-- the events-angles page's console, against Chromium's:
+the same 100 lines
+-- the events-types page's console, against Chromium's:
+the same 72 lines
+-- the events-enums page's console, against Chromium's:
+the same 12 lines
+-- the events-inits page's console, against Chromium's:
+the same 159 lines
+-- the events-handlers page's console, against Chromium's:
+the same 33 lines
+-- the events-scope page's console, against Chromium's:
+the same 88 lines
+-- the events-names page's console, against Chromium's:
+the same 39 lines
+-- the events-inert page's console, against Chromium's:
+the same 23 lines
+-- the events-broken page's console, against Chromium's:
+the same 33 lines
+-- the events-errors page's console, against Chromium's:
+the same 148 lines
+-- the events-thrown page's console, against Chromium's:
+the same 208 lines
+-- the events-rejected page's console, against Chromium's:
+the same 63 lines
+-- the events-places page's console, against Chromium's:
+the same 65 lines
+-- the events-texts page's console, against Chromium's:
+the same 35 lines
+-- the events-inserted page's console, against Chromium's:
+the same 48 lines
+-- the events-modules page's console, against Chromium's:
+the same 20 lines
+-- the events-stacks page's console, against Chromium's:
+the same 36 lines
+-- the events-click page's console, against Chromium's:
+the same 34 lines
+-- the events-acts page's console, against Chromium's:
+the same 43 lines
+-- the events-disabled page's console, against Chromium's:
+the same 33 lines
+-- the events-loads page's console, against Chromium's:
+the same 15 lines
+-- the events-message page's console, against Chromium's:
+the same 44 lines
 -- the events-net page's console, against Chromium's:
 the same 47 lines
+-- the events-cross page's console, against Chromium's:
+the same 25 lines
+-- the events-stops page's console, against Chromium's:
+the same 18 lines
