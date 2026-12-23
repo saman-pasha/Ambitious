@@ -1,0 +1,79 @@
+<!DOCTYPE html><title>Each kind of object: its interfaces, its tag, its own names</title>
+<style id=st media=print>@media screen { a { color: red } } b { color: blue }</style>
+<body><div id=a class="x y" data-n=1 style="color: red">x</div><form id=f><input name=q><select id=s><option>1</select><fieldset></fieldset></form><datalist id=dl></datalist><iframe id=fr srcdoc="x"></iframe>
+<script>
+function chain(o) { var c = []; for (var p = Object.getPrototypeOf(o); p && p !== Object.prototype; p = Object.getPrototypeOf(p)) c.push(p.constructor.name); return c.join(' < '); }
+function show(n, f) {
+  var o; try { o = f(); } catch (e) { console.log(n + ' threw ' + e.name + ': ' + e.message); return; }
+  if (o === null || o === undefined) { console.log(n + ' ' + o); return; }
+  console.log(n + ': ' + Object.prototype.toString.call(o) + ' ' + chain(o) + ' | own ' + Object.getOwnPropertyNames(o).filter(function (k) { return !/^(additiveSymbols|alignmentBaseline|valueOf|ancestorOrigins)$/.test(k); }).slice(0, 5).join());
+}
+var $ = function (i) { return document.getElementById(i); };
+// the elements, by their names
+var tags = 'a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em embed fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark marquee menu meta meter nav noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script search section select slot small source span strike strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track tt u ul var video wbr applet bgsound blink isindex keygen listing nextid spacer xmp image foo x-y'.split(' ');
+console.log(tags.map(function (t) { return t + ' ' + document.createElement(t).constructor.name; }).join(', '));
+var svg = 'svg g path rect circle ellipse line polyline polygon text tspan textPath defs symbol use image marker mask pattern clipPath linearGradient radialGradient stop filter feGaussianBlur feOffset feBlend feMerge feMergeNode feFlood feImage title desc a switch foreignObject style script view metadata animate set animateTransform animateMotion mpath foo'.split(' ');
+var parsed = function (html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstChild; };
+console.log(svg.map(function (t) { return t + ' ' + (t === 'svg' ? parsed('<svg></svg>') : parsed('<svg><' + t + '></' + t + '></svg>').firstChild).constructor.name; }).join(', '));
+console.log(parsed('<math><mi>x</mi></math>').firstChild.constructor.name, document.createElement('DIV').constructor.name);
+show('window', function () { return Object.create(Object.getPrototypeOf(window)); });
+show('div', function () { return $('a'); });
+show('input', function () { return $('f').q; });
+show('form', function () { return $('f'); });
+show('unknown', function () { return document.createElement('foo'); });
+show('dashed', function () { return document.createElement('x-y'); });
+show('svg path', function () { return parsed('<svg><path></path></svg>').firstChild; });
+show('text', function () { return $('a').firstChild; });
+show('comment', function () { return document.createComment('c'); });
+show('document', function () { return document; });
+show('shadow root', function () { return document.createElement('div').attachShadow({ mode: 'open' }); });
+show('childNodes', function () { return $('a').childNodes; });
+show('querySelectorAll', function () { return document.querySelectorAll('input'); });
+show('getElementsByName', function () { return document.getElementsByName('q'); });
+show('getElementsByTagName', function () { return document.getElementsByTagName('b'); });
+show('children', function () { return document.documentElement.children; });
+show('forms', function () { return document.forms; });
+show('form elements', function () { return $('f').elements; });
+show('options', function () { return $('s').options; });
+show('classList', function () { return $('a').classList; });
+show('dataset', function () { return $('a').dataset; });
+show('style', function () { return $('a').style; });
+show('computed style', function () { return getComputedStyle($('a')); });
+show('rect', function () { return $('a').getBoundingClientRect(); });
+show('rects', function () { return $('a').getClientRects(); });
+show('Event', function () { return new Event('x'); });
+show('CustomEvent', function () { return new CustomEvent('x', { detail: 1 }); });
+show('UIEvent', function () { return new UIEvent('x'); });
+show('MouseEvent', function () { return new MouseEvent('x'); });
+show('PointerEvent', function () { return new PointerEvent('x'); });
+show('KeyboardEvent', function () { return new KeyboardEvent('x'); });
+show('FocusEvent', function () { return new FocusEvent('x'); });
+show('InputEvent', function () { return new InputEvent('x'); });
+show('SubmitEvent', function () { return new SubmitEvent('x'); });
+show('PopStateEvent', function () { return new PopStateEvent('x'); });
+show('HashChangeEvent', function () { return new HashChangeEvent('x'); });
+show('StorageEvent', function () { return new StorageEvent('x'); });
+show('MessageEvent', function () { return new MessageEvent('x'); });
+show('FormData', function () { return new FormData($('f')); });
+show('validity', function () { return $('s').validity; });
+show('MutationObserver', function () { return new MutationObserver(function () {}); });
+show('navigator', function () { return navigator; });
+show('location', function () { return location; });
+show('history', function () { return history; });
+show('screen', function () { return screen; });
+show('orientation', function () { return screen.orientation; });
+show('customElements', function () { return customElements; });
+show('localStorage', function () { return localStorage; });
+show('matchMedia', function () { return matchMedia('(min-width: 1px)'); });
+show('styleSheets', function () { return document.styleSheets; });
+show('sheet', function () { return $('st').sheet; });
+show('rules', function () { return $('st').sheet.cssRules; });
+show('media rule', function () { return $('st').sheet.cssRules[0]; });
+show('style rule', function () { return $('st').sheet.cssRules[1]; });
+show('rule style', function () { return $('st').sheet.cssRules[1].style; });
+show('media', function () { return $('st').sheet.media; });
+show('constructed sheet', function () { return new CSSStyleSheet(); });
+var ob = new MutationObserver(function (l) { show('record', function () { return l[0]; }); show('addedNodes', function () { return l[0].addedNodes; }); });
+ob.observe($('a'), { childList: true });
+$('a').append('z');
+</script>

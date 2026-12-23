@@ -90,14 +90,14 @@ int main(void) {
     for (size_t i = 0; i < sizeof predefined / sizeof predefined[0]; i++)
         for (size_t k = 0; k < sizeof pre_values / sizeof pre_values[0]; k++) {
             vector<char> t;
-            css_counter_text(&plain, predefined[i], strlen(predefined[i]), pre_values[k], 0, &t);
+            css_counter_text(&plain, 0, 0, predefined[i], strlen(predefined[i]), pre_values[k], 0, &t);
             put("c", predefined[i], pre_values[k], &t);
         }
     for (int marker = 0; marker < 2; marker++)
         for (size_t i = 0; i < sizeof mine / sizeof mine[0]; i++)
             for (size_t k = 0; k < sizeof mine_values / sizeof mine_values[0]; k++) {
                 vector<char> t;
-                css_counter_text(&st, mine[i], strlen(mine[i]), mine_values[k], marker, &t);
+                css_counter_text(&st, 0, 0, mine[i], strlen(mine[i]), mine_values[k], marker, &t);
                 put(marker ? "m" : "c", mine[i], mine_values[k], &t);
             }
     return 0;

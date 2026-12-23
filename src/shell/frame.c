@@ -517,7 +517,6 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     fn->resource[pr].origin = text_add(fn, f->origin_text, strlen(f->origin_text));
     f->state = fi->outcome == NET_FRAME_OUTCOME_FAILED ? SH_FRAME_FAILED : blank ? SH_FRAME_BLANK : SH_FRAME_LOADED;
     /* named on its parent's window */
-    script_frame_made(fs->tab.vm[pk], k);
     /* a document an HTTP error brought: Chromium's console line for it */
     if (http_status) script_status_note(&fs->vm[i], tnt, fi->record);
     /* its parts, then its parse's scripts (or the sandbox's refusals) */

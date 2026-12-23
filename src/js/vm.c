@@ -567,10 +567,12 @@ int js_get_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v, uint32_t *flags) {
             return 1;
         }
     }
+    if ((vm->objs[o].flags & JO_EXOTIC) && js_host_own(vm, o, atom, v, flags)) return 1;
     uint32_t e = js_shape_find(vm, vm->objs[o].shape, atom);
     if (!e) return 0;
     jv x = vm->slots[vm->objs[o].slots + vm->shapes[e].slot];
     if (x == JV_HOLE) return 0;
+    if (jv_is_lazy(x)) x = js_host_make(vm, o, e);
     *v = x;
     *flags = vm->shapes[e].flags;
     return 1;
@@ -584,11 +586,22 @@ int js_shape_entry(js_vm *vm, uint32_t o, uint32_t key, uint32_t *flags, int *li
     return 1;
 }
 
+void js_touch(js_vm *vm) {
+    if (!vm->ic_host) return;
+    js_ic z = { 0, 0, 0, 0 };
+    for (size_t i = 0; i < len(vm->ics); i++) vm->ics[i] = z;
+    vm->ic_host = 0;
+}
+
 void js_define(js_vm *vm, uint32_t o, uint32_t atom, jv v, uint32_t flags) {
     uint32_t sh = vm->objs[o].shape;
     uint32_t e = js_shape_find(vm, sh, atom);
     /* a key deleted (its slot a hole) is a new one: added at the end, where the order of keys has it */
     if (e && vm->slots[vm->objs[o].slots + vm->shapes[e].slot] == JV_HOLE) e = 0;
+    /* an accessor made a value, or a value an accessor: the shape made again (the slot's reader goes by its flags) */
+    if (e && ((vm->shapes[e].flags ^ flags) & JS_SHAPE_ACCESSOR)) { js_redefine(vm, o, atom, v, flags); return; }
+    /* a watched prototype: a new key on it, or another accessor (the global's new names shadow nothing cached) */
+    if ((vm->objs[o].flags & JO_WATCHED) && (e ? (flags & JS_SHAPE_ACCESSOR) != 0 : o != vm->global)) js_touch(vm);
     if (e && vm->shapes[e].flags == flags) { vm->slots[vm->objs[o].slots + vm->shapes[e].slot] = v; return; }
     if (e) {
         /* the same key with other flags: the slot kept, the shape's where left as it was (rare) */
@@ -600,6 +613,47 @@ void js_define(js_vm *vm, uint32_t o, uint32_t atom, jv v, uint32_t flags) {
     js_obj_room(vm, o, slot);
     vm->objs[o].shape = ns;
     vm->slots[vm->objs[o].slots + slot] = v;
+}
+
+/* the property's flags and value (an accessor pair when the flags say so), the others' places kept: the shape is made
+   again, the keys in their order. A member of the host's not yet made is made first, but for an accessor: only on a
+   shape of its object's own may a slot hold one that is read as it is */
+void js_redefine(js_vm *vm, uint32_t o, uint32_t key, jv nv, uint32_t nf) {
+    if (vm->objs[o].flags & JO_WATCHED) js_touch(vm);
+    vector<uint32_t> es;
+    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push(es, x);
+    vector<uint32_t> keys, flags;
+    vector<jv> vals;
+    int there = 0;
+    for (size_t q = len(es); q > 0; q--) {
+        uint32_t e = es[q - 1];
+        jv v = vm->slots[vm->objs[o].slots + vm->shapes[e].slot];
+        if (v == JV_HOLE) continue;
+        uint32_t k = vm->shapes[e].atom, f = vm->shapes[e].flags;
+        if (k == key) { v = nv; f = nf; there = 1; }
+        else if (jv_is_lazy(v) && !(f & JS_SHAPE_ACCESSOR)) v = js_host_make(vm, o, e);
+        push(keys, k);
+        push(flags, f);
+        push(vals, v);
+    }
+    if (!there) { push(keys, key); push(flags, nf); push(vals, nv); }
+    vm->objs[o].shape = js_shape_of(vm, vm->objs[o].proto);
+    vm->objs[o].cap = 0;
+    for (size_t i = 0; i < len(keys); i++) js_define(vm, o, keys[i], vals[i], flags[i]);
+}
+
+void js_define_all(js_vm *vm, uint32_t o, const js_prop *p, uint32_t n) {
+    uint32_t sh = vm->objs[o].shape, first = vm->shapes[sh].count, proto = vm->shapes[sh].proto;
+    if (!n) return;
+    js_obj_room(vm, o, first + n - 1);
+    uint32_t base = vm->objs[o].slots + first;
+    for (uint32_t i = 0; i < n; i++) {
+        js_shape s = { sh, p[i].key, first + i, first + i + 1, proto, p[i].flags };
+        uint32_t same = first ? js_shape_find(vm, vm->objs[o].shape, p[i].key) : 0;
+        sh = js_shape_push(vm, s, same);
+        vm->slots[base + i] = p[i].v;
+    }
+    vm->objs[o].shape = sh;
 }
 
 /* a native getter's or setter's name as V8 gives it ("get size", "get [Symbol.toStringTag]"),
@@ -622,8 +676,10 @@ void js_define_accessor(js_vm *vm, uint32_t o, uint32_t atom, jv getter, jv sett
     uint32_t acc;
     js_accessor_name(vm, getter, atom, 0);
     js_accessor_name(vm, setter, atom, 1);
-    if (js_get_own(vm, o, atom, &cur, &cf) && (cf & JS_SHAPE_ACCESSOR)) acc = jv_idx(cur);
-    else {
+    if (js_get_own(vm, o, atom, &cur, &cf) && (cf & JS_SHAPE_ACCESSOR)) {
+        acc = jv_idx(cur);
+        if (vm->objs[o].flags & JO_WATCHED) js_touch(vm);
+    } else {
         acc = js_obj_new(vm, JK_ACCESSOR, 0);
         vm->objs[acc].x = JV_UNDEF;
         vm->objs[acc].a = 0;
@@ -725,11 +781,16 @@ int js_delete(js_vm *vm, uint32_t o, uint32_t atom) {
     uint32_t k = vm->objs[o].kind, i;
     if ((k == JK_ARRAY || k == JK_ARGUMENTS) && js_atom_index(vm, atom, &i)) return js_elem_delete(vm, o, i, atom);
     if (k == JK_ARRAY && atom == A_LENGTH) return 0;
+    if (vm->objs[o].flags & JO_EXOTIC) {
+        int hr = js_host_delete(vm, o, atom);
+        if (hr >= 0) return hr;
+    }
     int fnk = (k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND) && (atom == A_LENGTH || atom == A_NAME);
     uint32_t e = js_shape_find(vm, vm->objs[o].shape, atom);
     if (e && vm->slots[vm->objs[o].slots + vm->shapes[e].slot] != JV_HOLE) {
         /* a property not configurable (defineProperty's, a sealed or frozen object's) stays */
         if ((vm->shapes[e].flags & JS_SHAPE_FIXED) || (vm->objs[o].flags & (JO_SEALED | JO_FROZEN))) return 0;
+        if (vm->objs[o].flags & JO_WATCHED) js_touch(vm);
         vm->slots[vm->objs[o].slots + vm->shapes[e].slot] = JV_HOLE;
         js_shape_trim(vm, o);
         /* a function's length or name gone: not the engine's again */
@@ -943,7 +1004,8 @@ static jv js_data_prop(js_vm *vm, uint32_t o, uint32_t key) {
         if (!e) continue;
         jv v = vm->slots[vm->objs[x].slots + vm->shapes[e].slot];
         if (v == JV_HOLE) continue;
-        return (vm->shapes[e].flags & JS_SHAPE_ACCESSOR) ? JV_UNDEF : v;
+        if (vm->shapes[e].flags & JS_SHAPE_ACCESSOR) return JV_UNDEF;
+        return jv_is_lazy(v) ? js_host_make(vm, x, e) : v;
     }
     return JV_UNDEF;
 }
@@ -1599,14 +1661,29 @@ int js_fn_lazy(js_vm *vm, uint32_t o, uint32_t atom, jv *out) {
 }
 static int js_func_lazy(js_vm *vm, uint32_t o, uint32_t atom, jv *out) { return js_fn_lazy(vm, o, atom, out); }
 
+/* the row of the host's table that answers an accessor (a member not yet made, or one whose getter (put: setter) is
+   still the table's own): 0 for none */
+static uint32_t js_acc_row(js_vm *vm, jv acc, int put) {
+    if (jv_is_lazy(acc)) return jv_idx(acc);
+    jv g = put ? (vm->objs[jv_idx(acc)].a ? jv_obj(vm->objs[jv_idx(acc)].a) : JV_UNDEF) : vm->objs[jv_idx(acc)].x;
+    if (!jv_is_obj(g) || vm->objs[jv_idx(g)].kind != JK_NATIVE) return 0;
+    uint32_t id = vm->objs[jv_idx(g)].a;
+    if (!(id & JS_HOST_TABLE) || (id & 7) != (put ? JHT_SET : JHT_GET)) return 0;
+    return (id & ~JS_HOST_TABLE) >> 3;
+}
+
 static jv js_call_getter(js_vm *vm, jv acc, jv receiver) {
+    uint32_t row = js_acc_row(vm, acc, 0);
+    if (row) return js_host_read(vm, row, receiver);
     jv g = vm->objs[jv_idx(acc)].x;
     if (!js_is_callable(vm, g)) return JV_UNDEF;
     return js_call(vm, g, receiver, 0, 0);
 }
 
 /* o's property atom, from o up its prototypes, with receiver as a getter's this; holder
-   and where say where a plain data property was found (for the caches) */
+   and where say where a plain data property was found (for the caches), or an accessor of the
+   host's table (where its row, with JS_WHERE_ROW) */
+#define JS_WHERE_ROW 0x80000000u
 static jv js_obj_get(js_vm *vm, uint32_t o, uint32_t atom, jv receiver, uint32_t *holder, uint32_t *where) {
     uint32_t x = o;
     for (int depth = 0; x && depth < 10000; depth++) {
@@ -1638,16 +1715,25 @@ static jv js_obj_get(js_vm *vm, uint32_t o, uint32_t atom, jv receiver, uint32_t
                     return cell ? vm->slots[cell - 1] : vm->slots[vm->objs[arr].a + i];
                 }
             }
-        } else if (k == JK_HOST) {
-            int handled = 0;
-            jv r = js_host_get(vm, x, atom, &handled);
-            if (handled) return r;
+        } else if (vm->objs[x].flags & JO_EXOTIC) {
+            jv v;
+            uint32_t f;
+            if (js_host_own(vm, x, atom, &v, &f)) return v;
+            if (vm->throwing) return JV_HOLE;
         }
         uint32_t e = js_shape_find(vm, vm->objs[x].shape, atom);
         if (e) {
             jv v = vm->slots[vm->objs[x].slots + vm->shapes[e].slot];
             if (v != JV_HOLE) {
-                if (vm->shapes[e].flags & JS_SHAPE_ACCESSOR) return js_call_getter(vm, v, receiver);
+                if (vm->shapes[e].flags & JS_SHAPE_ACCESSOR) {
+                    uint32_t row = js_acc_row(vm, v, 0);
+                    if (!row) return js_call_getter(vm, v, receiver);
+                    v = js_host_read(vm, row, receiver);
+                    *holder = x;
+                    *where = JS_WHERE_ROW | row;
+                    return v;
+                }
+                if (jv_is_lazy(v)) v = js_host_make(vm, x, e);
                 *holder = x;
                 *where = e;
                 return v;
@@ -1695,30 +1781,73 @@ jv js_get(js_vm *vm, jv obj, uint32_t atom) {
     return js_get_from(vm, obj, atom, &h, &e);
 }
 
+/* the prototypes of o watched up to the holder h (0: every one), so that a cache may look past them: 0 when one of
+   them answers for itself */
+static int js_watch(js_vm *vm, uint32_t o, uint32_t h) {
+    for (uint32_t p = vm->objs[o].proto, d = 0; p && d < 10000; p = vm->objs[p].proto, d++) {
+        uint32_t k = vm->objs[p].kind;
+        if ((k != JK_PLAIN && k != JK_HOST) || (vm->objs[p].flags & JO_NAMES_FIRST)) return 0;
+        vm->objs[p].flags |= JO_WATCHED;
+        if (p == h) return 1;
+    }
+    return !h;
+}
+
+/* a host object's property cached at ic (sh its shape before it was read): its own, or its prototypes', however far
+   up (each then watched: js_touch), a value's slot or the row of the host's table that answers it, a field's its
+   value's own slot. An accessor of the object's own only when it stays (not configurable, or the global's, watched) */
+static void js_ic_fill(js_vm *vm, uint32_t ic, uint32_t o, uint32_t sh, uint32_t atom, uint32_t h, uint32_t e, int put) {
+    uint32_t fl = vm->objs[o].flags, i;
+    js_ic c = { sh, 0, 0, 0 };
+    if (vm->objs[o].shape != sh || (fl & JO_NAMES_FIRST) || js_atom_index(vm, atom, &i)) return;
+    uint32_t mine = js_shape_find(vm, sh, atom);
+    if (h == o ? (e & JS_WHERE_ROW) && !((vm->shapes[mine].flags & JS_SHAPE_FIXED) || o == vm->global)
+               : mine || !js_watch(vm, o, h)) return;
+    if (e & JS_WHERE_ROW) {
+        uint32_t row = e & ~JS_WHERE_ROW, key = put ? 0 : js_host_field(vm, row);
+        uint32_t f = key ? js_shape_find(vm, sh, key) : 0;
+        if (f) c.slot = vm->shapes[f].slot;
+        else { c.holder = JS_IC_HOST; c.slot = row; }
+        if (o == vm->global) vm->objs[o].flags |= JO_WATCHED;
+    } else {
+        if (h != o) { c.holder = h; c.hshape = vm->objs[h].shape; }
+        c.slot = vm->shapes[e].slot;
+    }
+    vm->ics[ic] = c;
+    vm->ic_host = 1;
+}
+
 /* a get, the cache at ic filled when a plain data property of the receiver or of its
    own prototype was found */
 jv js_get_ic(js_vm *vm, jv obj, uint32_t atom, uint32_t ic) {
     uint32_t h = 0, e = 0;
+    uint32_t sh0 = jv_is_obj(obj) ? vm->objs[jv_idx(obj)].shape : 0;
     jv v = js_get_from(vm, obj, atom, &h, &e);
     if (h && e && jv_is_obj(obj) && !vm->throwing) {
         uint32_t o = jv_idx(obj);
         uint32_t k = vm->objs[o].kind;
+        if (k == JK_HOST || (e & JS_WHERE_ROW)) {
+            if (k == JK_HOST || o == vm->global) js_ic_fill(vm, ic, o, sh0, atom, h, e, 0);
+            return v;
+        }
         /* an array's (a string's, an arguments') named property is in its shape like any
            object's: cached; its elements and length are not, and never reach here */
         uint32_t idx;
         int named = atom != A_LENGTH && !js_atom_index(vm, atom, &idx);
-        if (k != JK_HOST && (named || (k != JK_ARRAY && k != JK_STRING && k != JK_ARGUMENTS))) {
+        if (named || (k != JK_ARRAY && k != JK_STRING && k != JK_ARGUMENTS)) {
             js_ic c;
             c.shape = vm->objs[o].shape;
             c.slot = vm->shapes[e].slot;
             if (h == o) { c.holder = 0; c.hshape = 0; vm->ics[ic] = c; }
-            else if (h == vm->objs[o].proto && vm->objs[h].kind != JK_HOST) { c.holder = h; c.hshape = vm->objs[h].shape; vm->ics[ic] = c; }
+            else if (h == vm->objs[o].proto && !(vm->objs[h].flags & JO_EXOTIC) && !js_shape_find(vm, c.shape, atom)) { c.holder = h; c.hshape = vm->objs[h].shape; vm->ics[ic] = c; }
         }
     }
     return v;
 }
 
 static int js_call_setter(js_vm *vm, jv acc, jv receiver, jv v) {
+    uint32_t row = js_acc_row(vm, acc, 1);
+    if (row) return js_host_write(vm, row, receiver, v);
     uint32_t s = vm->objs[jv_idx(acc)].a;
     if (!s) return 2;
     jv args[1] = { v };
@@ -1727,16 +1856,11 @@ static int js_call_setter(js_vm *vm, jv acc, jv receiver, jv v) {
 }
 
 /* a [[Set]] o has no own property for, up its prototypes: a setter there called, a
-   read-only property refusing (2), a proxy's or a host's own; -1 when none decides (the
-   receiver's own property is then made) */
-static int js_proto_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, jv objv) {
+   read-only property refusing (2), a proxy's own; -1 when none decides (the receiver's own
+   property is then made). holder and where, when not 0, say which setter of the host's table it was */
+static int js_proto_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, jv objv, uint32_t *holder, uint32_t *where) {
     for (uint32_t p = vm->objs[o].proto, depth = 0; p && depth < 10000; p = vm->objs[p].proto, depth++) {
         if (vm->objs[p].kind == JK_PROXY) return js_proxy_set(vm, p, atom, v, objv);
-        if (vm->objs[p].kind == JK_HOST) {
-            int handled = 0;
-            int ok = js_host_set(vm, p, atom, v, &handled);
-            if (handled) return ok;
-        }
         if ((vm->objs[p].kind == JK_CLOSURE || vm->objs[p].kind == JK_NATIVE) && js_fn_virtual(vm, p, atom))
             return atom == A_PROTOTYPE && !(vm->objs[p].flags & JO_FROZEN) ? -1 : js_refuse(vm, JSR_READONLY, atom);
         uint32_t pe = js_shape_find(vm, vm->objs[p].shape, atom);
@@ -1744,7 +1868,9 @@ static int js_proto_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, jv objv) {
         jv pv = vm->slots[vm->objs[p].slots + vm->shapes[pe].slot];
         if (pv == JV_HOLE) continue;                       /* deleted: not there */
         if (vm->shapes[pe].flags & JS_SHAPE_ACCESSOR) {
+            uint32_t row = js_acc_row(vm, pv, 1);
             int r = js_call_setter(vm, pv, objv, v);
+            if (row && holder) { *holder = p; *where = JS_WHERE_ROW | row; }
             return r == 2 ? js_refuse(vm, JSR_GETTER, atom) : r;
         }
         if ((vm->shapes[pe].flags & JS_SHAPE_READONLY) || (vm->objs[p].flags & JO_FROZEN)) return js_refuse(vm, JSR_READONLY, atom);
@@ -1778,7 +1904,7 @@ static int js_elem_set(js_vm *vm, uint32_t o, uint32_t i, uint32_t atom, jv v, j
         vm->slots[vm->objs[o].slots + vm->shapes[e].slot] = v;
         return 1;
     }
-    int r = js_proto_set(vm, o, atom, v, objv);
+    int r = js_proto_set(vm, o, atom, v, objv, 0, 0);
     if (r >= 0) return r;
     if (!(fl & JO_EXTENSIBLE)) return js_refuse(vm, JSR_NOT_EXTENSIBLE, atom);
     if (vm->objs[o].kind == JK_ARRAY && i >= vm->objs[o].b && (fl & JO_LENGTH_RO)) return js_refuse(vm, JSR_LENGTH, A_LENGTH);
@@ -1822,10 +1948,11 @@ int js_set_ic(js_vm *vm, jv objv, uint32_t atom, jv v, uint32_t ic) {
             int r = js_elem_set(vm, o, i, atom, v, objv);
             if (r >= 0) return r;
         }
-    } else if (k == JK_HOST) {
+    } else if (vm->objs[o].flags & JO_EXOTIC) {
         int handled = 0;
-        int ok = js_host_set(vm, o, atom, v, &handled);
+        int ok = js_host_put(vm, o, atom, v, &handled);
         if (handled) return ok;
+        ic = 0;
     } else if ((k == JK_CLOSURE || k == JK_NATIVE) && js_fn_virtual(vm, o, atom)) {
         /* a function's own the engine keeps: read-only but its prototype, which is made (into the shape) and written */
         if (atom != A_PROTOTYPE) return js_refuse(vm, JSR_READONLY, atom);
@@ -1841,21 +1968,29 @@ int js_set_ic(js_vm *vm, jv objv, uint32_t atom, jv v, uint32_t ic) {
         else if (((vm->shapes[e].flags & JS_SHAPE_READONLY) || (vm->objs[o].flags & JO_FROZEN)) && cur != JV_HOLE) return 2;
         else if (cur != JV_HOLE) {
             vm->slots[vm->objs[o].slots + slot] = v;
-            /* a host object's writes are not cached: the host sees each one */
-            if (ic && k != JK_HOST) { js_ic c = { sh, 0, 0, slot }; vm->ics[ic] = c; }
+            if (ic) { js_ic c = { sh, 0, 0, slot }; vm->ics[ic] = c; }
             return 1;
         }
         /* deleted (its slot a hole): a new key, its prototypes' setters and read-only keys asked, added at the end */
     }
-    int pr = js_proto_set(vm, o, atom, v, objv);
-    if (pr >= 0) return pr;
+    uint32_t ph = 0, pw = 0;
+    int pr = js_proto_set(vm, o, atom, v, objv, &ph, &pw);
+    if (pr >= 0) {
+        if (ic && pr == 1 && pw && k == JK_HOST) js_ic_fill(vm, ic, o, sh, atom, ph, pw, 1);
+        return pr;
+    }
     if (!(vm->objs[o].flags & JO_EXTENSIBLE)) return 2;
+    if ((vm->objs[o].flags & JO_WATCHED) && o != vm->global) js_touch(vm);
     uint32_t ns = js_shape_add(vm, sh, atom, 0);
     uint32_t slot = vm->shapes[ns].slot;
     js_obj_room(vm, o, slot);
     vm->objs[o].shape = ns;
     vm->slots[vm->objs[o].slots + slot] = v;
-    if (ic && k != JK_HOST) { js_ic c = { sh, 0xFFFFFFFFu, ns, slot }; vm->ics[ic] = c; }
+    if (ic && (k != JK_HOST || js_watch(vm, o, 0))) {
+        js_ic c = { sh, 0xFFFFFFFFu, ns, slot };
+        vm->ics[ic] = c;
+        if (k == JK_HOST) vm->ic_host = 1;
+    }
     return 1;
 }
 
@@ -1879,6 +2014,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
        prototypes, or the object frozen), only a getter's, or a new one on an object not
        extensible -- each in V8's words, the object as V8 writes it ([object Array], #<Object>) */
     uint32_t o = jv_idx(obj), why = vm->refused;
+    if (!why && (vm->objs[o].flags & JO_EXOTIC) && js_host_refused(vm, o, key, 0)) return;
     if (why) { key = vm->refused_key; name = js_key_name(vm, key); }
     vm->refused = JSR_NONE;
     jv named = obj;
@@ -1920,6 +2056,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
 
 /* strict code's delete the object refused (a property not configurable): V8's TypeError */
 static void js_delete_refused(js_vm *vm, jv obj, uint32_t key) {
+    if ((vm->objs[jv_idx(obj)].flags & JO_EXOTIC) && js_host_refused(vm, jv_idx(obj), key, 1)) return;
     uint32_t name = js_key_name(vm, key);
     vector<char> t;
     js_value_text(vm, obj, &t);
@@ -1979,6 +2116,9 @@ jv js_get_value(js_vm *vm, jv obj, jv key) {
             }
             /* a typed array's element, or nothing past its end (no prototype has its indexes) */
             if (vm->objs[o].kind == JK_TYPEDARRAY) return index < vm->objs[o].b ? js_ta_get(vm, o, index) : JV_UNDEF;
+            /* a host's list's item */
+            jv item;
+            if ((vm->objs[o].flags & (JO_EXOTIC | JO_NAMES_FIRST)) == JO_EXOTIC && js_host_item(vm, o, index, &item)) return item;
         } else if (jv_is_str(obj)) {
             uint32_t s = jv_idx(obj);
             return index < vm->strs[s].len ? jv_str(js_str_sub(vm, s, index, index + 1)) : JV_UNDEF;
@@ -2023,14 +2163,10 @@ int js_has(js_vm *vm, uint32_t o, uint32_t atom) {
             if (atom == A_LENGTH) return 1;
             if (js_atom_index(vm, atom, &i) && i < vm->strs[jv_idx(vm->objs[x].x)].len) return 1;
         }
-        if (k == JK_HOST) {
-            int handled = 0;
-            jv r = js_host_get(vm, x, atom, &handled);
-            if (handled && r != JV_UNDEF) return 1;
-        }
         jv v;
         uint32_t f;
-        if (js_get_own(vm, x, atom, &v, &f)) return 1;
+        if ((vm->objs[x].flags & JO_EXOTIC) && js_host_own(vm, x, atom, &v, &f)) return 1;
+        if (js_shape_live(vm, x, atom)) return 1;
         if ((k == JK_CLOSURE || k == JK_NATIVE) && js_fn_virtual(vm, x, atom)) return 1;
     }
     return 0;
@@ -2059,6 +2195,7 @@ static void js_sort_u64(vector<uint64_t> *v) {
 void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
     uint32_t k = vm->objs[o].kind;
     if (k == JK_PROXY) { js_proxy_own_keys(vm, o, 1, 0, enumerable_only, arr); return; }
+    if (vm->objs[o].flags & JO_EXOTIC) js_host_names(vm, o, enumerable_only, 0, arr);
     /* the shape's entries, newest first: collected, then reversed. The integer keys come
        first, ascending (index << 32 | atom, sorted), then the names as they were added */
     vector<uint32_t> es;
@@ -2113,6 +2250,7 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
         if (fnk && a == A_NAME && !(fn_moved & JO_FN_NONAME)) continue;
         js_array_push(vm, arr, jv_str(a));
     }
+    if (vm->objs[o].flags & JO_EXOTIC) js_host_names(vm, o, enumerable_only, 1, arr);
 }
 
 void js_own_symbols(js_vm *vm, uint32_t o, uint32_t arr) {
@@ -2143,7 +2281,10 @@ int js_instance_of(js_vm *vm, jv v, jv ctor) {
     if (!js_is_callable(vm, ctor)) { js_throw_msg(vm, vm->type_error_proto, "Right-hand side of 'instanceof' is not callable"); return 0; }
     if (vm->objs[jv_idx(ctor)].kind == JK_BOUND) ctor = jv_obj(vm->objs[jv_idx(ctor)].a);
     if (!jv_is_obj(v)) return 0;
-    jv p = js_get(vm, ctor, A_PROTOTYPE);
+    /* its prototype, nearly always a value of its own */
+    uint32_t ci = jv_idx(ctor), pe = vm->objs[ci].kind == JK_PROXY ? 0 : js_shape_find(vm, vm->objs[ci].shape, A_PROTOTYPE);
+    jv p = pe && !(vm->shapes[pe].flags & JS_SHAPE_ACCESSOR) ? vm->slots[vm->objs[ci].slots + vm->shapes[pe].slot] : JV_HOLE;
+    if (p == JV_HOLE || jv_is_lazy(p)) p = js_get(vm, ctor, A_PROTOTYPE);
     if (vm->throwing) return 0;
     if (!jv_is_obj(p)) {
         vector<char> m;
@@ -2960,14 +3101,6 @@ static jv js_new_fail(js_vm *vm, jv fn) {
     return JV_HOLE;
 }
 
-/* what a native constructor made, for the class that extends it (super() reaching Error, Array, Map, URL): the object
-   takes new.target's prototype */
-static jv js_new_derived(js_vm *vm, jv fn, jv newt, jv r) {
-    if (!jv_is_obj(newt) || newt == fn || !jv_is_obj(r) || vm->throwing) return r;
-    jv p = js_ctor_proto(vm, newt);
-    if (!vm->throwing && jv_is_obj(p) && vm->objs[jv_idx(r)].proto != jv_idx(p)) js_set_proto(vm, jv_idx(r), jv_idx(p));
-    return r;
-}
 /* a call of a function that is not a closure: a native's, or a bound one's */
 static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc, jv newt) {
     uint32_t o = jv_idx(fn);
@@ -2979,11 +3112,17 @@ static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc
         uint32_t id = vm->objs[o].a;
         if (id >= JS_HOST_NATIVES) {
             int handled = 0;
-            vm->host_new = newt;
-            jv r = js_host_call(vm, id, fn, thisv, args, argc, &handled);
-            if (handled) return js_new_derived(vm, fn, newt, r);
+            jv r = js_host_call(vm, id, fn, thisv, args, argc, newt, &handled);
+            if (handled) return r;
         }
-        return js_new_derived(vm, fn, newt, js_native_call(vm, id, fn, thisv, args, argc, newt));
+        jv r = js_native_call(vm, id, fn, thisv, args, argc, newt);
+        /* a class extending a native (super() reaching Error, Array, Map): the object the
+           native made takes new.target's prototype */
+        if (jv_is_obj(newt) && newt != fn && jv_is_obj(r) && !vm->throwing) {
+            jv p = js_ctor_proto(vm, newt);
+            if (!vm->throwing && jv_is_obj(p) && vm->objs[jv_idx(r)].proto != jv_idx(p)) js_set_proto(vm, jv_idx(r), jv_idx(p));
+        }
+        return r;
     }
     return js_call_bound(vm, o, args, argc, newt, newt != JV_UNDEF);
 }
@@ -3139,11 +3278,42 @@ static jv js_global_get(js_vm *vm, uint32_t atom, uint32_t ic, int *found) {
     if (js_has(vm, g, atom)) {
         uint32_t h = 0, e = 0;
         jv r = js_obj_get(vm, g, atom, jv_obj(g), &h, &e);
-        if (ic && h == g && e) { js_ic c = { 0, g, vm->objs[g].shape, vm->shapes[e].slot }; vm->ics[ic] = c; }
+        if (ic && h == g && e && !vm->throwing) {
+            uint32_t at = e;
+            if (e & JS_WHERE_ROW) {
+                /* an attribute whose value is a field: its value's own slot */
+                uint32_t key = js_host_field(vm, e & ~JS_WHERE_ROW);
+                at = key ? js_shape_find(vm, vm->objs[g].shape, key) : 0;
+                if (at) { vm->objs[g].flags |= JO_WATCHED; vm->ic_host = 1; }
+            }
+            if (at) { js_ic c = { 0, g, vm->objs[g].shape, vm->shapes[at].slot }; vm->ics[ic] = c; }
+        }
         return r;
     }
     *found = 0;
     return JV_UNDEF;
+}
+
+/* a script's var and function declared on the global object (ECMA-262 CreateGlobalVarBinding, CreateGlobalFunctionBinding;
+   an eval's configurable, a script's not): a var's property there already stays as it is; a function's takes the place
+   of a configurable one, sets the value of one that is not, and is refused by one that is read-only or an accessor. A
+   let or const of the name of a property not configurable is refused too */
+static int js_global_fixed(js_vm *vm, uint32_t atom) {
+    uint32_t e = js_shape_find(vm, vm->objs[vm->global].shape, atom);
+    return e && (vm->shapes[e].flags & JS_SHAPE_FIXED) && vm->slots[vm->objs[vm->global].slots + vm->shapes[e].slot] != JV_HOLE;
+}
+static void js_global_var(js_vm *vm, uint32_t atom, int eval) {
+    if (!js_shape_live(vm, vm->global, atom)) js_define(vm, vm->global, atom, JV_UNDEF, eval ? 0 : JS_SHAPE_FIXED);
+}
+static void js_global_func(js_vm *vm, uint32_t atom, jv f, int eval) {
+    uint32_t g = vm->global, flags = eval ? 0 : JS_SHAPE_FIXED;
+    if (!js_shape_live(vm, g, atom)) { js_define(vm, g, atom, f, flags); return; }
+    uint32_t have = vm->shapes[js_shape_find(vm, vm->objs[g].shape, atom)].flags;
+    if ((have & JS_SHAPE_FIXED) && (have & (JS_SHAPE_ACCESSOR | JS_SHAPE_READONLY | JS_SHAPE_HIDDEN))) {
+        uint32_t m = js_str_concat(vm, js_str_ascii(vm, "Identifier '"), js_str_concat(vm, atom, js_str_ascii(vm, "' has already been declared")));
+        js_throw(vm, jv_obj(js_error_new(vm, vm->syntax_error_proto, m)));
+    } else if ((have & JS_SHAPE_FIXED) || have == flags) js_define(vm, g, atom, f, have);
+    else js_redefine(vm, g, atom, f, flags);
 }
 
 /* the operators' slow paths, shared by their instructions: the operands converted
@@ -3416,15 +3586,14 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                 int known = js_has(vm, vm->global, atom); RELOAD();
                 if (!known) { js_ref_error(vm, atom, " is not defined"); RELOAD(); break; }
             }
-            js_set(vm, jv_obj(vm->global), atom, v); RELOAD();
+            int sr = js_set(vm, jv_obj(vm->global), atom, v); RELOAD();
+            if (sr == 2 && (funcs[frames[fi].func].flags & JF_STRICT)) { js_set_refused(vm, jv_obj(vm->global), atom); RELOAD(); }
             break;
         }
         case OP_DEF_VAR: {
             uint32_t atom = RD32(pc);
             pc += 4;
-            int hv = js_has(vm, vm->global, atom);
-            RELOAD();
-            if (!hv) { js_define(vm, vm->global, atom, JV_UNDEF, 0); RELOAD(); }
+            js_global_var(vm, atom & ~JS_SYM_KEY, (atom & JS_SYM_KEY) != 0); RELOAD();
             break;
         }
         case OP_DEF_LEX: {
@@ -3432,7 +3601,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             pc += 4;
             jv cur;
             uint32_t f;
-            int has_lex = js_get_own(vm, vm->global_lex, atom, &cur, &f);
+            int has_lex = js_get_own(vm, vm->global_lex, atom, &cur, &f) || js_global_fixed(vm, atom);
             RELOAD();
             if (has_lex) {
                 SYNC();
@@ -3446,7 +3615,9 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
         case OP_DEF_FUNC: {
             uint32_t atom = RD32(pc);
             pc += 4;
-            js_define(vm, vm->global, atom, stack[--sp], 0); RELOAD();
+            sp--;
+            SYNC();
+            js_global_func(vm, atom & ~JS_SYM_KEY, stack[sp], (atom & JS_SYM_KEY) != 0); RELOAD();
             break;
         }
         case OP_ENTER_ENV: {
@@ -3581,7 +3752,12 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                 if (sh == c.shape) {
                     jv v = JV_HOLE;
                     if (c.holder == 0) v = slots[objs[o].slots + c.slot];
-                    else if (c.holder != 0xFFFFFFFFu && objs[c.holder].shape == c.hshape) v = slots[objs[c.holder].slots + c.slot];
+                    else if (c.holder == JS_IC_HOST) {
+                        /* an attribute of the host's table: asked by its row */
+                        SYNC();
+                        v = js_host_read(vm, c.slot, ov); RELOAD();
+                        if (vm->throwing) break;
+                    } else if (c.holder != 0xFFFFFFFFu && objs[c.holder].shape == c.hshape) v = slots[objs[c.holder].slots + c.slot];
                     if (v != JV_HOLE) {
                         if (op == OP_GET_PROP) stack[sp - 1] = v;
                         else stack[sp++] = v;
@@ -3619,7 +3795,15 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                         sp--;
                         goto next;
                     }
-                    if (c.holder == 0xFFFFFFFFu && (objs[o].flags & JO_EXTENSIBLE)) {
+                    if (c.holder == JS_IC_HOST) {
+                        SYNC();
+                        js_host_write(vm, c.slot, ov, v); RELOAD();
+                        if (vm->throwing) break;
+                        stack[sp - 2] = v;
+                        sp--;
+                        break;
+                    }
+                    if (c.holder == 0xFFFFFFFFu && (objs[o].flags & (JO_EXTENSIBLE | JO_WATCHED)) == JO_EXTENSIBLE) {
                         js_obj_room(vm, o, c.slot); RELOAD();
                         objs[o].shape = c.hshape;
                         slots[objs[o].slots + c.slot] = v;
