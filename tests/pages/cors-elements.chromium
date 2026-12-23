@@ -1,0 +1,114 @@
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Access to CSS stylesheet at 'http://127.0.0.1:PORTB/r/c2?t=text/css&b=%23d{color:blue}' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+Access to CSS stylesheet at 'http://127.0.0.1:PORTB/r/c4?t=text/css&b=%23d{color:blue}&h=Access-Control-Allow-Origin:%20*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: The value of the 'Access-Control-Allow-Origin' header in the response must not be the wildcard '*' when the request's credentials mode is 'include'.
+Failed to load resource: net::ERR_FAILED
+ran s1
+script plain: load
+Access to script at 'http://127.0.0.1:PORTB/r/s2?t=text%2Fjavascript&b=console.log(%22ran%20s2%22)' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+script crossorigin none: error
+ran s3
+script crossorigin star: load
+Access to script at 'http://127.0.0.1:PORTB/r/s4?t=text%2Fjavascript&b=console.log(%22ran%20s4%22)&h=Access-Control-Allow-Origin%3A%20*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: The value of the 'Access-Control-Allow-Origin' header in the response must not be the wildcard '*' when the request's credentials mode is 'include'.
+Failed to load resource: net::ERR_FAILED
+script use-credentials star: error
+ran s5
+script use-credentials ok: load
+Failed to load resource: the server responded with a status of 404 (Not Found)
+script 404: error
+Failed to load resource: the server responded with a status of 404 (Not Found)
+script crossorigin 404: error
+Access to script at 'http://127.0.0.1:PORTB/r/s10e?t=text%2Fjavascript&b=console.log(%22ran%20s10e%22)' (redirected from 'http://127.0.0.1:PORTA/r/s10?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Fs10e%3Ft%3Dtext%252Fjavascript%26b%3Dconsole.log(%2522ran%2520s10e%2522)') from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+script redirect cross: error
+Failed to load resource: net::ERR_UNSAFE_REDIRECT
+{"src":"http://127.0.0.1:PORTB/r/s1?s=302&to=data:text/javascript,1"}: error
+Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME
+{"src":"http://127.0.0.1:PORTB/r/s1?s=302&to=foo:bar"}: error
+Access to script at 'http://127.0.0.1:PORTB/r/s1?s=302&to=foo:bar' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+{"src":"http://127.0.0.1:PORTB/r/s1?s=302&to=foo:bar","crossorigin":""}: error
+Failed to load resource: net::ERR_UNSAFE_PORT
+{"src":"http://127.0.0.1:1/x"}: error
+Failed to load resource: net::ERR_CONNECTION_REFUSED
+{"src":"http://127.0.0.1:PORTC/x"}: error
+Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME
+{"src":"foo:bar"}: error
+Access to script at 'foo:bar' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+Failed to load resource: net::ERR_FAILED
+{"src":"foo:bar","crossorigin":""}: error
+sheets: rgb(0, 255, 0)
+rules inline 1
+rules http://127.0.0.1:PORTB/r/c1 SecurityError: Failed to read the 'cssRules' property from 'CSSStyleSheet': Cannot access rules
+rules http://127.0.0.1:PORTB/r/c2 SecurityError: Failed to read the 'cssRules' property from 'CSSStyleSheet': Cannot access rules
+rules http://127.0.0.1:PORTB/r/c3 1
+rules http://127.0.0.1:PORTB/r/c4 SecurityError: Failed to read the 'cssRules' property from 'CSSStyleSheet': Cannot access rules
+rules http://127.0.0.1:PORTA/r/c5 0
+Access to script at 'http://127.0.0.1:PORTB/r/m1?t=text%2Fjavascript&b=console.log(%22ran%20m1%22)' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+module none: error
+ran m2
+module star: load
+Access to script at 'http://127.0.0.1:PORTB/r/m3?t=text%2Fjavascript&b=console.log(%22ran%20m3%22)&h=Access-Control-Allow-Origin%3A%20*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: The value of the 'Access-Control-Allow-Origin' header in the response must not be the wildcard '*' when the request's credentials mode is 'include'.
+Failed to load resource: net::ERR_FAILED
+module use-credentials star: error
+ran m4
+module use-credentials: load
+Failed to load resource: the server responded with a status of 404 (Not Found)
+module 404: error
+Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/plain". Strict MIME type checking is enforced for module scripts per HTML spec.
+module type: error
+http://127.0.0.1:PORTB/r/m8e
+module redirect: load
+Access to script at 'http://127.0.0.1:PORTB/r/m9e?t=text%2Fjavascript&b=console.log(%22ran%20m9e%22)' (redirected from 'http://127.0.0.1:PORTA/r/m9?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Fm9e%3Ft%3Dtext%252Fjavascript%26b%3Dconsole.log(%2522ran%2520m9e%2522)') from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+module redirect none: error
+dep ran
+v 7
+module imports: load
+import() 3
+Access to script at 'http://127.0.0.1:PORTB/r/i2?t=text%2Fjavascript&b=export%20default%203' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+TypeError: Failed to fetch dynamically imported module: http://127.0.0.1:PORTB/r/i2?
+Access to font at 'http://127.0.0.1:PORTB/r/f1.ttf?t=font%2Fttf' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+Failed to decode downloaded font: http://127.0.0.1:PORTB/r/f2.ttf?t=font%2Fttf&h=Access-Control-Allow-Origin%3A%20*
+OTS parsing error: invalid sfntVersion: 1651467385
+done
+-- requests
+A GET /cors-elements.html
+A GET /cors-lib.js | accept: */* | referer: http://127.0.0.1:PORTA/cors-elements.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/c5?t=text/css&s=404 | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/cors-elements.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/m8?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Fm8e%3Ft%3Dtext%252Fjavascript%26b%3Dconsole.log(import.meta.url.replace(%252F%255C%253F.*%252F%252C%2520%2522%2522))%26h%3DAccess-Control-Allow-Origin%253A%2520* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/cors-elements.html | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/m9?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Fm9e%3Ft%3Dtext%252Fjavascript%26b%3Dconsole.log(%2522ran%2520m9e%2522) | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/cors-elements.html | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/s10?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Fs10e%3Ft%3Dtext%252Fjavascript%26b%3Dconsole.log(%2522ran%2520s10e%2522) | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/cors-elements.html | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+B GET /r/c1?t=text/css&b=%23d{color:red} | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-site
+B GET /r/c2?t=text/css&b=%23d{color:blue} | accept: text/css,*/*;q=0.1 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: style | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/c3?t=text/css&b=%23d{color:lime}&h=Access-Control-Allow-Origin:%20* | accept: text/css,*/*;q=0.1 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: style | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/c4?t=text/css&b=%23d{color:blue}&h=Access-Control-Allow-Origin:%20* | accept: text/css,*/*;q=0.1 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: style | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/dep?t=text%2Fjavascript&b=console.log(%22dep%20ran%22)%3B%20export%20const%20v%20%3D%207%3B&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTB/r/m10?t=text%2Fjavascript&b=import%20%7B%20v%20%7D%20from%20%22http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Fdep%3Ft%3Dtext%252Fjavascript%26b%3Dconsole.log(%2522dep%2520ran%2522)%253B%2520export%2520const%2520v%2520%253D%25207%253B%26h%3DAccess-Control-Allow-Origin%253A%2520*%22%3B%20console.log(%22v%22%2C%20v)%3B&h=Access-Control-Allow-Origin%3A%20* | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/f1.ttf?t=font%2Fttf | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: font | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/f2.ttf?t=font%2Fttf&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: font | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/i1?t=text%2Fjavascript&b=export%20default%203&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/i2?t=text%2Fjavascript&b=export%20default%203 | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m10?t=text%2Fjavascript&b=import%20%7B%20v%20%7D%20from%20%22http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Fdep%3Ft%3Dtext%252Fjavascript%26b%3Dconsole.log(%2522dep%2520ran%2522)%253B%2520export%2520const%2520v%2520%253D%25207%253B%26h%3DAccess-Control-Allow-Origin%253A%2520*%22%3B%20console.log(%22v%22%2C%20v)%3B&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m1?t=text%2Fjavascript&b=console.log(%22ran%20m1%22) | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m2?t=text%2Fjavascript&b=console.log(%22ran%20m2%22)&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m3?t=text%2Fjavascript&b=console.log(%22ran%20m3%22)&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m4?t=text%2Fjavascript&b=console.log(%22ran%20m4%22)&h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m5?t=text%2Fjavascript&b=console.log(%22ran%20m5%22)&s=404&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m6?t=text%2Fplain&b=console.log(%22ran%20m6%22)&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m8e?t=text%2Fjavascript&b=console.log(import.meta.url.replace(%2F%5C%3F.*%2F%2C%20%22%22))&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/m9e?t=text%2Fjavascript&b=console.log(%22ran%20m9e%22) | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/s10e?t=text%2Fjavascript&b=console.log(%22ran%20s10e%22) | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/s1?s=302&to=data:text/javascript,1 | accept: */* | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-site
+B GET /r/s1?s=302&to=foo:bar | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/s1?s=302&to=foo:bar | accept: */* | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-site
+B GET /r/s1?t=text%2Fjavascript&b=console.log(%22ran%20s1%22) | accept: */* | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-site
+B GET /r/s2?t=text%2Fjavascript&b=console.log(%22ran%20s2%22) | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/s3?t=text%2Fjavascript&b=console.log(%22ran%20s3%22)&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/s4?t=text%2Fjavascript&b=console.log(%22ran%20s4%22)&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/s5?t=text%2Fjavascript&b=console.log(%22ran%20s5%22)&h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/s8?t=text%2Fjavascript&b=console.log(%22ran%20s8%22)&s=404 | accept: */* | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-site
+B GET /r/s9?t=text%2Fjavascript&b=console.log(%22ran%20s9%22)&s=404&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-site

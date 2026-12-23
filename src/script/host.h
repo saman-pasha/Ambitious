@@ -15,13 +15,13 @@
 /* a host object's kind, in its c slot (0: the global's prototype, which the engine makes for
    a VM with a host, src/js/builtins.c) */
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
-       HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS };
+       HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_UPLOAD };
 /* its prototypes, in the host's protos */
 enum { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_CLASSLIST, HP_STYLE, HP_DATASET, HP_EVENT, HP_NODELIST,
        HP_HTMLCOLLECTION, HP_DOMRECT, HP_RECTLIST, HP_RESPONSE, HP_REQUEST, HP_HEADERS, HP_XHR, HP_PROGRESS, HP_UIEVENT,
        HP_MOUSEEVENT, HP_POINTEREVENT, HP_KEYBOARDEVENT, HP_FOCUSEVENT, HP_INPUTEVENT, HP_SUBMITEVENT, HP_FORMDATAEVENT,
        HP_POPSTATEEVENT, HP_HASHCHANGEEVENT, HP_BEFOREUNLOADEVENT, HP_FORMDATA, HP_MUTATIONOBSERVER, HP_MUTATIONRECORD, HP_SHADOWROOT,
-       HP_STORAGE, HP_STORAGEEVENT, HP_MEDIAQUERYLIST, HP_VALIDITYSTATE, HP_INTERNALS, HP_CUSTOMSTATESET, HP_N };
+       HP_STORAGE, HP_STORAGEEVENT, HP_MEDIAQUERYLIST, HP_VALIDITYSTATE, HP_INTERNALS, HP_CUSTOMSTATESET, HP_UPLOAD, HP_N };
 
 /* the natives' numbers: script.c's from JS_HOST_NATIVES (1000), fetch.c's from SH_FETCH_FIRST,
    input.c's from SH_INPUT_FIRST, observe.c's from SH_OBSERVE_FIRST, custom.c's from
@@ -116,8 +116,26 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
 jv script_fetch_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled);
 int script_fetch_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled);
 void script_fetch_task(js_vm *vm, uint32_t kind, uint32_t arg);
-/* HTTP's reason phrase for a status, into out */
-void script_reason(uint32_t status, char *out, size_t cap);
+
+/* ---- cors.c's: what the units share of a request's rules (src/net/cors.c's, as a page sees them) ----
+   the browser's own message on the console, an error; the lines for a resource that was not got
+   (0 for none: net::ERR_FAILED), what the word Chromium has for what asked (fetch,
+   XMLHttpRequest, script, CSS stylesheet, image, font): why it was refused, the network's, or
+   both; whether a redirect came before a resource; a header given to a list of a guard (1 taken,
+   0 left out, -1 a TypeError thrown: what the method's name); one a script may never set; one of
+   another origin's response its page may read; the next of a head's lines */
+enum { NL_REFUSAL = 1, NL_NETWORK = 2, NL_BOTH = 3 };
+enum { HG_NONE, HG_IMMUTABLE, HG_REQUEST, HG_NO_CORS, HG_RESPONSE };
+void script_console_error(js_vm *vm, const char *msg, size_t n);
+void script_net_lines(js_vm *vm, uint32_t res, const char *what, uint32_t lines);
+/* the network's line for a frame's document that an HTTP error brought, l's resource res, noted
+   on the frame's console before its scripts run */
+void script_status_note(js_vm *vm, const net_loader *l, uint32_t res);
+int script_redirected(const net_loader *l, uint32_t res);
+int script_header_guard(js_vm *vm, uint32_t guard, const char *name, size_t nn, const char *value, size_t vn, const char *what);
+int script_forbidden_header(const char *name, size_t nn, const char *value, size_t vn);
+int script_header_exposed(const net_loader *l, uint32_t res, const char *name, size_t nn);
+int script_line_next(const char *head, size_t n, size_t *at, size_t *name, size_t *name_n, size_t *value, size_t *value_n);
 
 /* ---- input.c's: events of the user's, focus, forms, navigation ---- */
 void script_input_setup(js_vm *vm);
