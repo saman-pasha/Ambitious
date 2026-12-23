@@ -35,7 +35,7 @@ interface('HTMLIFrameElement', [align = reflect(string), name = reflect(string),
 interface('HTMLImageElement', [align = reflect(string), alt = reflect(string), name = reflect(string), src = reflect(url)]).
 interface('HTMLInputElement', [
     align = reflect(string), alt = reflect(string), checked, defaultChecked = reflect(boolean, checked), disabled = reflect(boolean),
-    maxLength = reflect(limited, '', -1), minLength = reflect(limited, '', -1), name = reflect(string), placeholder = reflect(string),
+    indeterminate, maxLength = reflect(limited, '', -1), minLength = reflect(limited, '', -1), name = reflect(string), placeholder = reflect(string),
     readOnly = reflect(boolean), required = reflect(boolean), size = reflect(positive, '', 20), src = reflect(url),
     type = reflect(enum([text, hidden, search, tel, url, email, password, date, month, week, time, 'datetime-local', number, range, color,
                          checkbox, radio, file, submit, image, reset, button]), '', text),

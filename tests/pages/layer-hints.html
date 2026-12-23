@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang=en>
+<meta charset=utf-8>
+<title>presentation attributes come before every cascade layer</title>
+<style>
+@layer reset, base, theme;
+@layer base {
+  *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+  img, svg { display: block; } img { max-width: 100%; height: auto; }
+  td { padding: 0; text-align: right; } td b { display: inline-block; width: 10px; height: 5px; vertical-align: top; }
+  rect { width: 30px; }
+}
+@layer reset { table { width: 120px; border-spacing: 0; } hr { width: 50px; height: 3px; } td { height: 9px; } }
+@layer theme { #c4 { width: 33px; } }
+body { margin: 0; font: 10px/12px sans-serif; width: 300px; }
+#i5 { width: 25px; } #c5 { width: 44px; }
+</style>
+<body>
+<!-- as Tailwind's and other resets have it: height: auto in a layer beats height= -->
+<img id=i1 width=40 height=40 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='20'/>">
+<img id=i2 width=400 height=100 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='20'/>">
+<img id=i3 height=40 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='20'/>">
+<img id=i4 width=40 height=40 style="height: 11px" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='20'/>">
+<img id=i5 width=40 height=40 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='20'/>">
+<table id=t1 width=200 cellpadding=5 cellspacing=4 border=3><tr><td id=c1 align=left height=40><b id=b1></b><td id=c2 align=center width=60><b id=b2></b><tr><td id=c3><b id=b3></b><td id=c4 width=70><b id=b4></b></table>
+<table id=t2 width=200 cellpadding=5><tr><td id=c5 width=70><b id=b5></b><td id=c6 height=2><b id=b6></b></table>
+<hr id=h1 width=100 size=9><hr id=h2 align=left width="50%">
+<svg id=s1 width=50 height=20><rect width=10 height=10 /><rect x=5 width=10 height=12 style="width: 7px" /></svg>

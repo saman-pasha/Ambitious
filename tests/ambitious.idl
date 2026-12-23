@@ -81,7 +81,7 @@ HTMLHeadingElement : HTMLElement | none |  | align= @@toStringTag:HTMLHeadingEle
 HTMLHtmlElement : HTMLElement | none |  | @@toStringTag:HTMLHtmlElement
 HTMLIFrameElement : HTMLElement | none |  | src= name= contentDocument contentWindow align= @@toStringTag:HTMLIFrameElement
 HTMLImageElement : HTMLElement | none |  | alt= src= name= align= @@toStringTag:HTMLImageElement
-HTMLInputElement : HTMLElement | none |  | alt= defaultChecked= checked= disabled= maxLength= minLength= name= placeholder= readOnly= required= size= src= type= value= willValidate validity validationMessage align= checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLInputElement
+HTMLInputElement : HTMLElement | none |  | alt= defaultChecked= checked= disabled= indeterminate= maxLength= minLength= name= placeholder= readOnly= required= size= src= type= value= willValidate validity validationMessage align= checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLInputElement
 HTMLLIElement : HTMLElement | none |  | value= type= @@toStringTag:HTMLLIElement
 HTMLLabelElement : HTMLElement | none |  | htmlFor= @@toStringTag:HTMLLabelElement
 HTMLLegendElement : HTMLElement | none |  | align= @@toStringTag:HTMLLegendElement

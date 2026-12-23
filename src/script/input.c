@@ -91,6 +91,7 @@ amb_interface(script);
 #include "../js/js.h"
 #include "../dom/dom.h"
 #include "../html/forms.h"
+#include "../css/pseudo.h"
 #include "host.h"
 #include "script.h"
 #include "idl.h"
@@ -185,6 +186,7 @@ int script_listed(const dom_document *d, uint32_t x) {
     for (size_t i = 0; i < sizeof listed / sizeof listed[0]; i++) if (si_is(d, x, listed[i])) return 1;
     return 0;
 }
+static int si_custom(js_vm *vm, uint32_t x, vector<char> *out);
 /* a value the host keeps on x's wrapper (JV_HOLE for none, or no wrapper) */
 static jv si_state(js_vm *vm, uint32_t x, uint32_t field) {
     return x < len(vm->wrappers) && vm->wrappers[x] ? idl_field(vm, vm->wrappers[x], field) : JV_HOLE;
@@ -198,11 +200,26 @@ int script_field_raw(js_vm *vm, uint32_t x, vector<char> *out) {
     js_str_to_utf8(vm, jv_idx(cur), out);
     return 1;
 }
+/* what the host keeps of the control x's value told to the cascade, whose :valid, :placeholder-shown and their kin ask it
+   (src/css/pseudo.h) */
+void script_told_value(js_vm *vm, uint32_t x) {
+    struct js_host *h = vm->host;
+    vector<char> v, c;
+    int own_value = script_field_raw(vm, x, &v);
+    uint32_t how = 0;
+    if (si_state(vm, x, KEPT_edited) == JV_TRUE) how |= FORM_HOW_EDITED;
+    if (si_custom(vm, x, &c)) how |= FORM_HOW_CUSTOM;
+    if (own_value && !len(v)) push(v, 0);
+    css_live_value(h->d, x, h->d->node[x].gen, own_value ? data(v) : NULL, own_value && !(len(v) == 1 && !v[0]) ? len(v) : 0, how);
+    h->view_ok = 0;
+}
 /* the user's edit changed x's value last: its dirty value flag set and its last change the
    user's, which too long and too short wait for (a script's set clears it) */
 static void si_edited(js_vm *vm, uint32_t x) {
     jv w = sh_wrap(vm, x);
     if (jv_is_obj(w)) idl_set_field(vm, jv_idx(w), KEPT_edited, JV_TRUE);
+    vm->host->ftyped = 1;
+    script_told_value(vm, x);
 }
 /* x's custom validity message (setCustomValidity's): 1 when one is set (not empty), its text in out */
 static int si_custom(js_vm *vm, uint32_t x, vector<char> *out) {
@@ -578,11 +595,19 @@ static void si_focus_event(js_vm *vm, uint32_t target, const char *type, uint32_
     if (related) si_set(vm, ev, FocusEvent_relatedTarget, sh_wrap(vm, related));
     sh_dispatch(vm, target, ev);
 }
-/* a field that leaves focus with its value changed since it took it: its change event */
+/* the user has changed the control x and gone on, or its form was to be sent: :user-valid and :user-invalid may hold of it
+   from now on; a reset ends that (done 0) */
+void script_user_done(dom_document *d, uint32_t x, int done) {
+    dom_set_state(d, node_handle(d, x), (uint8_t)((d->node[x].state & ~DOM_STATE_EDITED) | (done ? DOM_STATE_EDITED : 0)));
+}
+/* a field that leaves focus with its value changed since it took it: its change event; one typed in at all is one its user
+   has changed */
 static void si_change_check(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     if (!si_editable(d, x)) return;
+    if (h->ftyped) script_user_done(h->d, x, 1);
+    h->ftyped = 0;
     vector<char> v;
     si_value(vm, x, &v);
     if (len(v) == len(h->fvalue) && memcmp(data(v), data(h->fvalue), len(v)) == 0) return;
@@ -599,6 +624,7 @@ static void si_focus_move(js_vm *vm, uint32_t from, uint32_t to) {
     h->focus = to;
     h->focus_gen = to ? h->d->node[to].gen : 0;
     clear(h->fvalue);
+    h->ftyped = 0;
     if (to) {
         if (si_editable(h->d, to)) si_value(vm, to, &h->fvalue);
         si_focus_event(vm, to, "focus", from);
@@ -1064,6 +1090,8 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
     const dom_document *d = h->d;
     if (h->navigated || !sh_connected(d, form)) return;
     if (!via_submit) {
+        for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1))
+            if (sh_is_elem(d, c) && script_listed(d, c) && form_owner(d, c) == form) script_user_done(h->d, c, 1);
         if (!(submitter && sh_attr_z(d, submitter, "formnovalidate")) && !sh_attr_z(d, form, "novalidate") && !si_form_valid(vm, form, 1)) return;
         jv ev = si_event(vm, "submit", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE, IDL_SubmitEvent, 0);
         if (submitter) si_set(vm, ev, SubmitEvent_submitter, sh_wrap(vm, submitter));
@@ -1139,6 +1167,8 @@ static void si_reset(js_vm *vm, uint32_t form) {
         jv w = sh_wrap(vm, c);
         if (idl_field(vm, jv_idx(w), KEPT_value) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_value, JV_HOLE);
         if (idl_field(vm, jv_idx(w), KEPT_edited) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_edited, JV_HOLE);
+        script_told_value(vm, c);
+        script_user_done(h->d, c, 0);
         if (si_is(h->d, c, "input")) form_reset_checked(h->d, c);
     }
     script_custom_reset(vm, form);
@@ -1722,6 +1752,7 @@ jv script_input_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
         uint32_t t = js_to_string(vm, a0);
         if (!t) return JV_HOLE;
         idl_set_field(vm, o, KEPT_custom, jv_str(t));
+        if (x) script_told_value(vm, x);
         return JV_UNDEF;
     }
     case HTMLFormElement_submit: si_submit(vm, x, 0, 1); return JV_UNDEF;
