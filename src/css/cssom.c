@@ -336,6 +336,7 @@ void css_omt_tokens(const char *p, size_t n, vector<css_omt> *out) {
         int match = (t == OT_RPAREN && (ot == OT_LPAREN || ot == OT_FUNC)) || (t == OT_RBRACK && ot == OT_LBRACK) || (t == OT_RBRACE && ot == OT_LBRACE);
         if (!match) continue;
         (*out)[top].m = (uint32_t)k;
+        (*out)[k].f |= OTF_PAIR;
         resize(stack, len(stack) - 1);
     }
 }
@@ -723,7 +724,7 @@ static int om_element_after(int pe, const char *n, size_t l, int fn) {
 /* the selector parser's state: the sheet whose @namespace prefixes it may use, and where in a selector it is */
 typedef struct om_sel {
     uint32_t sheet;
-    int in_has;        /* inside a :has(), where another :has() is none */
+    int in_has;        /* inside a :has(), :host(), :host-context(), ::slotted(), ::cue() or :-webkit-any(), where a :has() is none */
     int compound;      /* inside a :host(), :host-context() or ::slotted(): compound selectors alone */
     int after;         /* inside a :is(), :where() or :not() after a pseudo-element, its kind (om_compound's): what may follow that */
     int pel;           /* pseudo-elements: 0 outside functions alone, 1 in this list too (an :nth-child()'s), -1 none (an @scope's) */
@@ -1012,7 +1013,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                         /* a compound selector */
                         uint32_t a2 = css_omt_skip(tk, k + 1, e), j = a2;
                         om_sel hc = *sc;
-                        hc.compound = 1;
+                        hc.compound = hc.in_has = 1;
                         hc.pel = 0;
                         if (a2 >= e || !om_compound(m, &hc, p, tk, &j, e, depth + 1, out)) return 0;
                         if (css_omt_skip(tk, j, e) != e) return 0;
@@ -1034,6 +1035,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     } else if (css_omx_eq(ln, ll, "cue", 3)) {
                         om_sel hc = *sc;
                         hc.pel = 0;
+                        hc.in_has = 1;
                         if (!om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, 0, depth + 1, out)) return 0;
                     } else css_omx_tokens(p, tk, k + 1, e, 0, out);
                     push(*out, ')');
@@ -1062,7 +1064,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     if (css_omt_skip(tk, k + 1, e) == e || !om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, 0, depth + 1, out)) return 0;
                 } else if (css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5) || css_omx_eq(ln, ll, "-webkit-any", 11)) {
                     int forgiving = !css_omx_eq(ln, ll, "-webkit-any", 11);
-                    if (!forgiving) hc.compound = 1;
+                    if (!forgiving) hc.compound = hc.in_has = 1;
                     if (!om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, forgiving, depth + 1, out)) return 0;
                 } else if (css_omx_eq(ln, ll, "has", 3)) {
                     /* a :has() in a :has() is none (Selectors 4, 14.1) */
@@ -1083,7 +1085,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     }
                 } else if (css_omx_eq(ln, ll, "host", 4) || css_omx_eq(ln, ll, "host-context", 12)) {
                     uint32_t a2 = css_omt_skip(tk, k + 1, e), j = a2;
-                    hc.compound = 1;
+                    hc.compound = hc.in_has = 1;
                     if (a2 >= e || !om_compound(m, &hc, p, tk, &j, e, depth + 1, out)) return 0;
                     if (css_omt_skip(tk, j, e) != e) return 0;
                 } else if (css_omx_eq(ln, ll, "lang", 4) || css_omx_eq(ln, ll, "active-view-transition-type", 27)) {
@@ -1117,13 +1119,13 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                 i = e + 1;
             } else i = k + 1;
             any = 1;
-            univ_only = univ_only ? 2 : 0;
+            univ_only = !univ_only || (univ_only == 1 && (css_omx_eq(ln, ll, "host", 4) || css_omx_eq(ln, ll, "host-context", 12))) ? 0 : 2;
             continue;
         }
         break;
     }
     if (!any) return 0;
-    /* a universal selector before others of the compound is not written (Chromium's) */
+    /* a universal selector before others of the compound is not written, but before a :host pseudo-class (Chromium's) */
     if (univ_only == 2) {
         size_t n = len(*out);
         for (size_t q = univ_at; q + 1 < n; q++) (*out)[q] = (*out)[q + 1];
@@ -1682,13 +1684,16 @@ static void om_dl_append(css_om_dl *dl, const css_om_dl *part) {
 
 static void om_rules(css_om *m, om_ps *ps, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, uint32_t parent, uint32_t level, uint32_t in_style);
 
-/* a token's end of an at-rule's prelude from i: the ; or { at its level, or b */
+/* a token's end of an at-rule's prelude from i: the ; or { at its level, or b (a bracket left open holds all that follows) */
 static uint32_t om_prelude_end(const vector<css_omt> *tk, uint32_t i, uint32_t b, int stop_semi) {
     while (i < b) {
         css_omt t = (*tk)[i];
         if (t.t == OT_LBRACE) return i;
         if (stop_semi && t.t == OT_SEMI) return i;
-        if ((t.t == OT_FUNC || t.t == OT_LPAREN || t.t == OT_LBRACK) && t.m < b) i = t.m;
+        if (t.t == OT_FUNC || t.t == OT_LPAREN || t.t == OT_LBRACK) {
+            if (t.m >= b) return b;
+            i = t.m;
+        }
         i++;
     }
     return b;
@@ -2109,7 +2114,7 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
                     ds = k;
                     continue;
                 }
-                if ((q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) && q.m < bb) k = q.m;
+                if (q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) k = q.m < bb ? q.m : bb - 1;
                 k++;
             }
             if (bb > ds) {
@@ -2304,7 +2309,7 @@ static uint32_t om_decl_end(const char *p, const vector<css_omt> *tk, uint32_t i
     while (e < b && (*tk)[e].t != OT_SEMI) {
         css_omt q = (*tk)[e];
         if (q.t == OT_LBRACE && !custom) return 0;
-        if ((q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) && q.m < b) e = q.m;
+        if (q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) e = q.m < b ? q.m : b - 1;
         e++;
     }
     return e;

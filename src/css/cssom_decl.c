@@ -1622,6 +1622,20 @@ static void od_pushv(vector<od_lv> *ls, vector<char> *txt, const char *name, uin
 
 static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<od_lv> *ls, vector<char> *txt);
 
+/* the tokens [a, b) may be a value (CSS Syntax 3, 8.2): no string its line's end broke, no bad url(), no closing bracket
+   without its opening one, no ! at their level */
+static int od_sound(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b) {
+    int deep = 0;
+    for (uint32_t k = a; k < b; k++) {
+        css_omt q = (*tk)[k];
+        if (q.t == OT_BADSTR || q.t == OT_BADURL || (q.t == OT_DELIM && !deep && p[q.s] == '!')) return 0;
+        if (q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) deep++;
+        if (q.t != OT_RPAREN && q.t != OT_RBRACK && q.t != OT_RBRACE) continue;
+        if (!(q.f & OTF_PAIR)) return 0;
+        deep--;
+    }
+    return 1;
+}
 /* a declaration [a, b) (its name first) of a block of kind: its longhands appended to ls; 0 when it
    is no declaration (an unknown name, a value the property does not take) */
 static int od_decl(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, uint32_t kind, vector<od_lv> *ls, vector<char> *txt,
@@ -1646,8 +1660,7 @@ static int od_decl(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
             while (vb > va && (*tk)[vb - 1].t == OT_WS) vb--;
         }
     }
-    /* a stray ! is no value */
-    for (uint32_t k = va; k < vb; k++) if ((*tk)[k].t == OT_DELIM && p[(*tk)[k].s] == '!') return 0;
+    if (!od_sound(p, tk, va, vb)) return 0;
     if (kind == CSS_OM_B_KEYFRAME && (flags & CSS_OM_IMPORTANT)) return 0;
     if (len(name) >= 2 && name[0] == '-' && name[1] == '-') {
         if (kind != CSS_OM_B_STYLE && kind != CSS_OM_B_KEYFRAME && kind != CSS_OM_B_PAGE && kind != CSS_OM_B_TRY) return 0;
@@ -1780,7 +1793,7 @@ void css_om_decls_tokens(css_om_dl *dl, const char *p, const vector<css_omt> *tk
         uint32_t e = i;
         while (e < b && (*tk)[e].t != OT_SEMI) {
             css_omt q = (*tk)[e];
-            if ((q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) && q.m < b) e = q.m;
+            if (q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) e = q.m < b ? q.m : b - 1;
             e++;
         }
         size_t n0 = len(ls);

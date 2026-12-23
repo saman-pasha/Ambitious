@@ -8,7 +8,8 @@
    first compound of a selector that is relative to nothing (.a .b { & > .c { } } .a .b > .c, but
    .a .b { .q & { } } .q :is(.a .b)); a list alone in a :is(), :where() or :not() given as a list. A
    type selector stands first in its compound, and two of them do not join (div { span& { } }
-   span:is(div)).
+   span:is(div)), nor do a :host pseudo-class and a :has(), which would then ask of the shadow tree what
+   Chromium asks of the host's own (:host { &:has(p) { } } :is(:host):has(p)).
    The selector lists are read by the CSSOM's parser (css_om_selector, src/css/cssom.c), Chromium's
    canonical text of them being what is resolved here. */
 #include <stddef.h>
@@ -216,6 +217,19 @@ static int nest_pseudo(const char *s, size_t n) {
     return 0;
 }
 
+/* what of a compound selector's own simple selectors (none in a function's argument) tells how a host's :has() is asked:
+   1, a :host pseudo-class; 2, a :has() */
+static int nest_hosts(const char *s, size_t n) {
+    int got = 0, closed;
+    for (size_t i = 0; i < n; i = nest_past(s, n, i, &closed)) {
+        if (s[i] != ':') continue;
+        size_t e = nest_word(s, n, i + 1);
+        if (nest_is(s + i + 1, e - i - 1, "host") || nest_is(s + i + 1, e - i - 1, "host-context")) got |= 1;
+        else if (nest_is(s + i + 1, e - i - 1, "has")) got |= 2;
+    }
+    return got;
+}
+
 void css_nest_add(css_nest *p, const char *s, size_t n) {
     if (nest_pseudo(s, n)) return;
     append_range(p->t, s, n);
@@ -314,7 +328,8 @@ static void nest_compound(const css_nest *p, const char *s, size_t n, int first,
     }
     const char *q = data(p->t);
     size_t qn = p->ends[0], last, k = nest_parts(q, qn, &last), qt = nest_type(q + last, qn - last);
-    if ((k > 1 && (!first || k - 1 > room)) || (tl && qt)) {
+    int mine = nest_hosts(s, n), its = nest_hosts(q + last, qn - last);
+    if ((k > 1 && (!first || k - 1 > room)) || (tl && qt) || (mine & 1 && its & 2) || (mine & 2 && its & 1)) {
         append_range(*out, s, tl);
         nest_rest(p, s, tl, n, 0, 0, 0, depth, out);
         return;
