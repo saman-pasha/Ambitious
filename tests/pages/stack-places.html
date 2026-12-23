@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html onclick="console.log('html', new Error('h'))">
+<title>where the errors of a page's scripts are</title>
+<body onload="console.log('load', new Error('l'))" onclick='
+  function inner() { return new Error("i"); }
+  console.log("body", inner())'>
+<script>class Sub extends Error { } console.log(new Sub('sub')); class Sub2 extends TypeError { } console.log(new Sub2('sub2')); console.log(new Sub());</script>
+<p id=p onclick="undefinedFn()">x</p><p id=q
+   onclick="throw new Error('q')"     title="a&amp;b" onfocus = "console.log('f', new Error('f'))" >y</p>
+<p id=r onclick="a&lt;b; console.log(new Error('ent'))">z</p>
+	<script>	console.log(new Error('tab'));</script><script>console.log(new Error('same line'));</script>
+<p id=u>é日本😀<b id=b onclick="console.log('uni', new Error('uni'))">x</b><script>document.getElementById('b').click(); console.log(new Error('uni script'));</script>
+<script>
+    console.log(new Error('indented'));
+    const [p, q, r] = ['p', 'q', 'r'].map((i) => document.getElementById(i));
+    p.click(); q.click(); r.click(); document.body.click(); q.onfocus();
+    p.onclick = function () { console.log('prop', new Error('prop')); }; p.click();
+    const s = document.createElement('script'); s.textContent = 'console.log("ins", new Error("ins"))'; document.body.append(s);
+    const s2 = document.createElement('script'); s2.textContent = '\n  throw new Error("ins2")'; document.body.append(s2);
+    addEventListener('load', () => {
+      setTimeout('console.log("st", new Error("st"))', 5);
+      setTimeout(function () { throw new TypeError('tmo'); }, 6);
+      setTimeout('undefinedInTimer.x', 7); setTimeout('syntax error', 8);
+      setTimeout({ toString() { return 'console.log("obj timer", new Error("ot"))'; } }, 9);
+      setTimeout('function tf() { return new Error("tf"); }\nconsole.log("tf", tf())', 10);
+      iv = setInterval('console.log("iv", new Error("iv")); clearInterval(iv)', 11);
+    });
+    document.addEventListener('foo', function (e) { throw new RangeError('lis'); }); document.dispatchEvent(new Event('foo'));
+    queueMicrotask(function mt() { throw new Error('mt'); });
+    Promise.resolve().then(function then() { throw new Error('then'); });
+    (async function af() { await null; throw new Error('af'); })();
+</script>
+<script type=module>console.log(new Error('module')); function inmod() { throw new Error('modthrow'); } inmod();</script>
+<script type=module>
+  let a = nosuch.c;
+</script>
+<script src=stack-ext.js></script>
+<script>
+  let z = ;
+</script>
+<script>document.write('<script>console.log(new Error("written"))</' + 'script>');</script>
+<script>new Function('throw new Error("nf")')();</script>
+<script>eval('throw new Error("ev")');</script>
+<script>const o = { m() { throw new Error('om'); } }; o.m();</script>
+<script>JSON.parse('{bad');</script>
+<script>[1].forEach(function cb() { null.foo; });</script>
+<script>function deep() { deep(); } deep();</script>
+<script>console.log(document.currentScript.text.length, (() => { try { null.x } catch (e) { return e; } })());
+//# sourceURL=named.js
+</script>

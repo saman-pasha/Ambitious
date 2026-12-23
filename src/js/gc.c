@@ -5,17 +5,19 @@
    collection (32 MB at least); AMB_GC_STRESS=1 makes it run at every such moment.
 
    What is live is what the roots reach: the global object and the prototypes, the
-   value stack and the frames on it, the code's constants, the jobs, timers, listeners
-   and console messages, the regular expressions, the modules, the host's wrappers, the
-   symbols, every atom, every prototype a shape names (shapes are never freed, and
-   theirs stay with them), and every value the host says it holds (vm->host_roots: a
-   page's prototypes, its records' objects, its tasks' functions ...; each of the page's
-   units names its own, src/script/). An object reaches its prototype, its properties and
+   value stack and the frames on it, the code's constants, the jobs, timers and console
+   messages, the regular expressions, the modules, the host's wrappers, the symbols,
+   every atom, every prototype a shape names (shapes are never freed, and theirs stay
+   with them), and every value the host says it holds (vm->host_roots: a page's
+   prototypes, its records' objects, its tasks' functions, its nodes' listeners ...; each
+   of the page's units names its own, src/script/). An object reaches its prototype, its properties and
    what its kind holds (an array's elements, a closure's environment, home and this, a
    bound function's arguments, a promise's result and reactions, a generator's saved
    frame, a host object's value, ...). A WeakMap's or a WeakSet's entry is live only
-   while its key is (its value then marked: ephemerons, to a fixpoint); a WeakRef's
-   target is cleared once nothing else reaches it.
+   while its key is (its value then marked: ephemerons, to a fixpoint), and so is what the
+   host holds by an object that lives (vm->host_held: an event target's listeners); a
+   WeakRef's target is cleared once nothing else reaches it. The host then forgets what it
+   kept of the dead (vm->host_dead).
 
    An object, a string and a BigInt keep their index while they live (the host and the
    values hold them by it); a dead one's record goes to a free list its kind's
@@ -98,6 +100,9 @@ static void visit_obj(js_vm *vm, gc_state *g, uint32_t o) {
     case JK_PROXY: mark_obj(vm, g, x.a); mark_obj(vm, g, x.b); break;
     case JK_TYPEDARRAY: case JK_DATAVIEW: mark_obj(vm, g, x.a); break;
     case JK_RECORD: mark_obj(vm, g, x.a); mark_val(vm, g, x.x); break;
+    /* an error's message when it was made, its calls or its stack's text; a CallSite's error's calls */
+    case JK_ERROR: mark_str(vm, g, x.a); mark_val(vm, g, x.x); break;
+    case JK_CALLSITE: mark_obj(vm, g, x.a); break;
     /* a host object: a, b and c the host's numbers (a node, a record), x a value (an event's detail) */
     case JK_HOST: mark_val(vm, g, x.x); break;
     default:
@@ -150,7 +155,9 @@ static void mark_roots(js_vm *vm, gc_state *g) {
         vm->dataview_proto, vm->textenc_proto, vm->textdec_proto, vm->bigint_proto, vm->error_ctor, vm->type_error_ctor,
         vm->range_error_ctor, vm->syntax_error_ctor, vm->reference_error_ctor, vm->eval_error_proto, vm->root_proto, vm->throw_te, vm->uri_error_proto, vm->array_values, vm->pr_species_acc, vm->pr_species_get, vm->regexp_ctor, vm->kept,
         vm->array_iter_proto, vm->map_iter_proto, vm->set_iter_proto, vm->string_iter_proto, vm->regexp_iter_proto,
-        vm->helper_proto, vm->wrap_proto, vm->iterator_ctor };
+        vm->helper_proto, vm->wrap_proto, vm->iterator_ctor, vm->stack_acc, vm->stack_prepare, vm->callsite_proto,
+        vm->fn_protos[1], vm->fn_protos[2], vm->fn_protos[3],
+        vm->gen_fns[0], vm->gen_fns[1], vm->gen_fns[2] };
     for (size_t i = 0; i < sizeof named / sizeof named[0]; i++) mark_obj(vm, g, named[i]);
     for (uint32_t i = 0; i < JTA_N; i++) mark_obj(vm, g, vm->ta_protos[i]);
     /* the regexp protector's values (src/js/regexp.c) */
@@ -174,7 +181,7 @@ static void mark_roots(js_vm *vm, gc_state *g) {
     }
     for (uint32_t i = 0; i < vm->nhandlers; i++) mark_obj(vm, g, vm->handlers[i].env);
     if (vm->throwing) mark_val(vm, g, vm->exception);
-    /* the jobs to run, the promises rejected, the live timers and listeners, the console */
+    /* the jobs to run, the promises rejected, the live timers, the console */
     mark_val(vm, g, vm->job_running.fn);
     mark_val(vm, g, vm->job_running.arg);
     mark_val(vm, g, vm->job_running.target);
@@ -189,10 +196,6 @@ static void mark_roots(js_vm *vm, gc_state *g) {
         if (!vm->timers[i].live) continue;
         mark_val(vm, g, vm->timers[i].fn);
         mark_obj(vm, g, vm->timers[i].args);
-    }
-    for (size_t i = 0; i < len(vm->listeners); i++) {
-        mark_str(vm, g, vm->listeners[i].type);
-        if (vm->listeners[i].live) mark_obj(vm, g, vm->listeners[i].fn);
     }
     for (size_t i = 0; i < len(vm->msgs); i++) mark_str(vm, g, vm->msgs[i].text);
     /* the symbols' descriptions, the regular expressions' sources and names */
@@ -245,6 +248,20 @@ static int mark_ephemerons(js_vm *vm, gc_state *g) {
             else if (jv_is_str(v) && !g->sm[jv_idx(v)]) { mark_val(vm, g, v); more = 1; }
             else if (jv_is_big(v) && !g->bm[jv_idx(v)]) { mark_val(vm, g, v); more = 1; }
         }
+    }
+    return more;
+}
+
+/* what the host holds for the objects marked so far, marked: 1 when some was not yet */
+static int mark_held(js_vm *vm, gc_state *g) {
+    if (!vm->host_held) return 0;
+    vector<jv> held;
+    vm->host_held(vm, data(g->om), &held);
+    int more = 0;
+    for (size_t i = 0; i < len(held); i++) {
+        if (jv_is_obj(held[i]) && g->om[jv_idx(held[i])]) continue;
+        mark_val(vm, g, held[i]);
+        more = 1;
     }
     return more;
 }
@@ -493,13 +510,17 @@ void js_gc(js_vm *vm) {
     resize(g.bm, len(vm->bigs), 0);
     mark_roots(vm, &g);
     drain(vm, &g);
-    while (mark_ephemerons(vm, &g)) drain(vm, &g);
+    for (int more = 1; more;) {
+        more = mark_ephemerons(vm, &g);
+        more |= mark_held(vm, &g);
+        drain(vm, &g);
+    }
     finalize(vm, &g);
     clear_weak(vm, &g);
     prune_views(vm, &g);
-    /* the timers and listeners no longer live let go of their functions */
+    /* the timers no longer live let go of their functions, the host of what it kept of the objects that died */
     for (size_t i = 0; i < len(vm->timers); i++) if (!vm->timers[i].live) { vm->timers[i].fn = JV_UNDEF; vm->timers[i].args = 0; }
-    for (size_t i = 0; i < len(vm->listeners); i++) if (!vm->listeners[i].live) vm->listeners[i].fn = 0;
+    if (vm->host_dead) vm->host_dead(vm, data(g.om));
     sweep(vm, &g);
     compact_slots(vm);
     compact_units(vm);

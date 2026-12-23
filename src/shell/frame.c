@@ -460,6 +460,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
         html_set_scripting(scripts);
         html_set_srcdoc(srcdoc);
         html_parse_bytes(&fs->p[i], &fs->d[i], data(body), len(body), type, strlen(type), is_file);
+        script_places(&fs->vm[i]);
         html_set_srcdoc(0);
         html_set_scripting(1);
         if (fs->p[i].encoding_len > 1 && scripts) {
@@ -508,9 +509,9 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     /* named on its parent's window */
     /* a document an HTTP error brought: Chromium's console line for it */
     if (http_status) script_status_note(&fs->vm[i], tnt, fi->record);
-    /* its parts, then its parse's scripts (or the sandbox's refusals) */
-    if (f->state != SH_FRAME_FAILED) net_fetch_subresources(fn, &fs->d[i], ph, denied);
+    /* its parts (its images' sources chosen in its viewport), then its parse's scripts (or the sandbox's refusals) */
     fr_env(fs, k, W, H);
+    if (f->state != SH_FRAME_FAILED) net_fetch_subresources(fn, &fs->d[i], ph, denied);
     css_set_scripting(1);
     if (scripts && f->state == SH_FRAME_LOADED) script_run_parse(&fs->vm[i]);
     else if (allowed && f->state == SH_FRAME_LOADED) {

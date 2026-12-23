@@ -1,0 +1,91 @@
+<!DOCTYPE html><title>Aborted and timed out requests</title>
+<body>
+<script>
+// served by tests/integ/script-serve.py: fetch and XMLHttpRequest ended by an AbortSignal, by abort(), by a timeout
+var S = Object.prototype.toString;
+function say(e) { return e && typeof e == 'object' ? S.call(e) + ' ' + e.name + ': ' + e.message : String(e); }
+async function A(n, f) { try { var v = await f(); console.log(n, '->', String(v)); } catch (e) { console.log(n, 'refused', say(e)); } }
+function wait(ms) { return new Promise(function (f) { setTimeout(f, ms); }); }
+function after(ms, c, why) { setTimeout(function () { if (arguments.length && why === undefined) c.abort(); else c.abort(why); }, ms); return c.signal; }
+var kinds = ['readystatechange', 'loadstart', 'progress', 'load', 'error', 'abort', 'timeout', 'loadend'];
+function run(n, set, after) {
+  var x = new XMLHttpRequest(), l = [];
+  kinds.forEach(function (t) {
+    x.addEventListener(t, function (e) { l.push(t == 'readystatechange' ? 'rs' + x.readyState : t + '(' + e.loaded + '/' + e.total + '/' + e.lengthComputable + ')'); });
+    x.upload.addEventListener(t, function (e) { l.push('up-' + t); });
+  });
+  set(x, l);
+  return wait(after || 400).then(function () { console.log(n, l.join(' '), 'state', x.readyState, 'status', x.status, JSON.stringify(x.responseText)); });
+}
+(async function () {
+  await A('already', function () { return fetch('/slow/5', { signal: AbortSignal.abort() }); });
+  await A('already, a reason', function () { return fetch('/slow/5', { signal: AbortSignal.abort('why') }); });
+  await A('before the answer', function () { return fetch('/slow/300', { signal: after(40, new AbortController()) }); });
+  await A('before the answer, a reason', function () { return fetch('/slow/300', { signal: after(40, new AbortController(), { toString: function () { return 'mine'; } }) }); });
+  await A('at once', function () { var c = new AbortController(), p = fetch('/slow/30', { signal: c.signal }); c.abort(); return p; });
+  await A('a time out', function () { return fetch('/slow/300', { signal: AbortSignal.timeout(40) }); });
+  await A('a time out not reached', function () { return fetch('/slow/60', { signal: AbortSignal.timeout(2000) }).then(function (r) { return r.text(); }); });
+  await A('any of two', function () { return fetch('/slow/300', { signal: AbortSignal.any([new AbortController().signal, AbortSignal.timeout(40)]) }); });
+  await A('after the headers', async function () { var c = new AbortController(), r = await fetch('/drip/8/50', { signal: c.signal }); after(60, c); return r.text(); });
+  await A('after the headers, before the read', async function () { var c = new AbortController(), r = await fetch('/drip/8/50', { signal: c.signal }); c.abort('stop'); return r.text(); });
+  await A('after the whole', async function () { var c = new AbortController(), r = await fetch('/slow/5', { signal: c.signal }); var t = await r.text(); c.abort(); return t + r.bodyUsed; });
+  await A('after the whole came, before the read', async function () { var c = new AbortController(), r = await fetch('/slow/5', { signal: c.signal }); await wait(150); c.abort(); return r.text(); });
+  await A('null', function () { return fetch('/slow/5', { signal: null }).then(function (r) { return r.status; }); });
+  await A('undefined', function () { return fetch('/slow/5', { signal: undefined }).then(function (r) { return r.status; }); });
+  await A('5', function () { return fetch('/slow/5', { signal: 5 }); });
+  await A('{}', function () { return fetch('/slow/5', { signal: {} }); });
+  await A('request.signal', async function () {
+    var c = new AbortController(), r = new Request('/slow/5', { signal: c.signal }), l = [S.call(r.signal), r.signal === c.signal, r.signal === r.signal, r.signal.aborted, new Request('/x').signal.aborted];
+    r.signal.onabort = function () { l.push('request aborted'); };
+    c.signal.onabort = function () { l.push('controller aborted'); };
+    c.abort('R');
+    l.push(r.signal.aborted, r.signal.reason);
+    return l.join();
+  });
+  await A('fetch of a request with a signal', function () { return fetch(new Request('/slow/300', { signal: after(40, new AbortController(), 'later') })); });
+  await A('fetch of a request with another', function () { return fetch(new Request('/slow/100', { signal: after(40, new AbortController(), 'later') }), { signal: new AbortController().signal }).then(function (q) { return q.status; }); });
+  await A('its clone', async function () { var c = new AbortController(), r = new Request('/slow/300', { signal: c.signal }), q = r.clone(); c.abort('cl'); return [q.signal.aborted, q.signal.reason, q.signal === r.signal].join(); });
+  await A('a request of a request', async function () { var c = new AbortController(), r = new Request('/slow/300', { signal: c.signal }), q = new Request(r), w = new Request(r, { signal: null }); c.abort('rr'); return [q.signal.aborted, q.signal.reason, w.signal.aborted].join(); });
+  await A('order of the rejection', async function () {
+    var c = new AbortController(), l = [], p = fetch('/slow/300', { signal: c.signal });
+    p.catch(function () { l.push('rejected'); });
+    c.signal.addEventListener('abort', function () { l.push('listener'); Promise.resolve().then(function () { l.push('micro'); }); });
+    setTimeout(function () { c.abort(); l.push('after'); }, 40);
+    await wait(100);
+    return l.join();
+  });
+  await A('a clone of the response', async function () { var c = new AbortController(), r = await fetch('/slow/5', { signal: c.signal }), q = r.clone(), l = []; c.abort('c'); await r.text().catch(function (e) { l.push(say(e)); }); await q.text().catch(function (e) { l.push(say(e)); }); return l.join(); });
+  await A('of a data URL', async function () { return fetch('data:,x', { signal: AbortSignal.abort('d') }); });
+  await A('a bad URL and an abort', async function () { return fetch('http://[', { signal: AbortSignal.abort('d') }); });
+  await A('a bad mode and an abort', async function () { return fetch('/x', { signal: AbortSignal.abort('d'), mode: 'navigate' }); });
+  await A('null, its reason', async function () { var c = new AbortController(), p = fetch('/slow/300', { signal: c.signal }); await wait(40); c.abort(null); return p; });
+  await A('Request signal bad', async function () { return new Request('/x', { signal: 5 }); });
+
+  await run('timeout', function (x, l) { l.push(x.timeout, typeof x.timeout); x.open('GET', '/slow/300'); x.timeout = 40; l.push(x.timeout); x.ontimeout = function (e) { l.push('on', this === x, e.type); }; x.send(); });
+  await run('timeout before open', function (x, l) { x.timeout = 40; x.open('GET', '/slow/300'); l.push(x.timeout); x.send(); });
+  await run('timeout not reached', function (x, l) { x.open('GET', '/slow/10'); x.timeout = 5000; x.send(); });
+  await run('timeout after send', function (x, l) { x.open('GET', '/slow/300'); x.send(); x.timeout = 40; });
+  await run('timeout post', function (x, l) { x.open('POST', '/slow/300'); x.timeout = 40; x.send('abc'); });
+  await run('timeout values', function (x, l) { x.timeout = '12'; l.push(x.timeout); x.timeout = -1; l.push(x.timeout); x.timeout = 'x'; l.push(x.timeout); x.timeout = 1.9; l.push(x.timeout); }, 5);
+  await run('timeout sync', function (x, l) { x.open('GET', '/slow/5', false); try { x.timeout = 5; l.push(x.timeout); } catch (e) { l.push(say(e)); } var y = new XMLHttpRequest(); y.timeout = 5; try { y.open('GET', '/slow/5', false); } catch (e) { l.push(say(e)); } }, 5);
+  await run('abort sent', function (x, l) { x.open('GET', '/slow/300'); x.send(); setTimeout(function () { x.abort(); l.push('after', x.readyState); }, 40); });
+  await run('abort at once', function (x, l) { x.open('GET', '/slow/30'); x.send(); x.abort(); l.push('after', x.readyState); });
+  await run('abort unsent', function (x, l) { x.abort(); l.push('after', x.readyState); x.open('GET', '/slow/5'); x.abort(); l.push('after', x.readyState); }, 50);
+  await run('abort done', function (x, l) { x.open('GET', '/slow/5'); x.onload = function () { x.abort(); l.push('after', x.readyState, x.status); }; x.send(); });
+  await run('abort as it comes', function (x, l) { x.open('GET', '/slow/5'); x.onreadystatechange = function () { if (x.readyState == 3) { x.abort(); l.push('after', x.readyState, x.status); } }; x.send(); });
+  await run('abort at its end', function (x, l) { x.open('GET', '/slow/5'); x.onreadystatechange = function () { if (x.readyState == 4) { x.abort(); l.push('after', x.readyState, x.status); } }; x.send(); });
+  await run('abort post', function (x, l) { x.open('POST', '/slow/300'); x.send('abc'); setTimeout(function () { x.abort(); }, 40); });
+  await run('open again', function (x, l) { x.open('GET', '/slow/300'); x.send(); setTimeout(function () { x.open('GET', '/slow/5'); l.push('opened', x.readyState); }, 40); });
+  await run('open again in abort', function (x, l) { x.open('GET', '/slow/300'); x.send(); x.onabort = function () { x.open('GET', '/slow/5'); x.send(); }; setTimeout(function () { x.abort(); l.push('after', x.readyState); }, 40); });
+  await run('open again in load', function (x, l) { var n = 0; x.open('GET', '/slow/5'); x.onload = function () { if (!n++) { x.open('GET', '/slow/5'); x.send(); } }; x.send(); });
+  await run('shape', function (x, l) {
+    var P = XMLHttpRequest.prototype;
+    l.push(S.call(x), S.call(x.upload), x instanceof EventTarget, x.upload instanceof EventTarget, Object.getPrototypeOf(P) === XMLHttpRequestEventTarget.prototype, P.hasOwnProperty('addEventListener'), 'ontimeout' in x, 'onload' in P, x.onload,
+      Object.getOwnPropertyNames(x).join('+'), Object.keys(P).filter(function (k) { return k != 'setPrivateToken'; }).join('+'), Object.getOwnPropertyNames(XMLHttpRequestEventTarget.prototype).join('+'), x.upload === x.upload);
+    x.onload = 5; l.push(x.onload); x.onload = l; l.push(x.onload === l);
+    try { XMLHttpRequest(); } catch (e) { l.push(say(e)); } try { new XMLHttpRequestUpload(); } catch (e) { l.push(say(e)); } try { x.open('GET'); } catch (e) { l.push(say(e)); }
+    var e = new ProgressEvent('p', { loaded: 5, total: '7', lengthComputable: 1 }); l.push(S.call(e), e.loaded, e.total, e.lengthComputable, new ProgressEvent('p').loaded);
+  }, 5);
+  console.log('done');
+})();
+</script>

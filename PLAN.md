@@ -2103,6 +2103,46 @@ be built side by side and merged without touching each other's.
   Two of Chromium's ways seen on those pages are still to come with the DOM's tree (12au): `<` and `>` in an
   attribute's value are written `&lt;` and `&gt;` by `innerHTML`, and a `style` attribute made by `el.style` takes its
   place among the attributes when they are next read, not when the style was set.
+- **12at The core platform, item 2: event targets, exceptions and aborting** (`src/script/events.c`,
+  `src/script/exception.c`, `src/script/abort.c`, the requests they end in `src/script/fetch.c`; the first three of the
+  item's seven parts, the others under "Packages to come"), each case measured in Chromium 159 first:
+  - `EventTarget` as a constructor and a base class (`class Store extends EventTarget`), any such object's listeners as
+    a node's: `addEventListener`'s options (`capture`, `once`, `passive` with its default for touches and wheels at the
+    window, the document, its element and its body, `signal`) read in Web IDL's order and refused in Chromium's words;
+    `handleEvent` looked up at each call; at the target the capturing listeners first; one added meanwhile not called
+    before the next dispatch, one removed no more; what a listener throws reported, the rest called;
+  - an event's path made before its first listener runs, through the shadow trees, with the target and the related target
+    as each step sees them; `composedPath()`, `eventPhase`, `srcElement`, `returnValue`, `cancelBubble`,
+    `window.event`, `initEvent()`, `initCustomEvent()`; `dispatchEvent()` of an event under way refused;
+  - `DOMException`, its codes and constants, and `QuotaExceededError`, an interface of its own as in Chromium: errors
+    of the engine's, under `Error`. Every refusal of the DOM and the bindings is one (`e instanceof DOMException`,
+    `e.code`), the member's name before its words. `localStorage` and `sessionStorage` hold 5 Mi code units an origin;
+  - `AbortController` and `AbortSignal` (`abort()`, `timeout()`, `any()`, `reason`, `throwIfAborted()`, `onabort`) in
+    `addEventListener`, in `fetch`, `Request` and a body's read, before, while and after the answer comes;
+    `XMLHttpRequest` and `ProgressEvent` members of the interfaces' table, with `timeout`, `abort()`, an upload's
+    events and the order of them all when a listener opens or sends the request again.
+
+  How it works: the listeners of one target and type are a group, found through a hash, so that a dispatch asks once a
+  node of its path and pays nothing for what listens to something else; a listener is found through a second hash, of
+  its target, type, callback and capture, so that adding and removing one asks no other. What an event says of its
+  target, its phase and its path is read from the dispatch under way, not written into it at each step. The loader
+  answers a request at once, in real time; the time it took is kept, and an answer that took 20 ms or more waits in the
+  page's time behind a timer or a timeout due before it, which may end the request.
+
+  Gates: `tests/integ/script-events.sh`, five pages' consoles against Chromium's line for line (156 lines:
+  `events-target`, `events-path`, `events-exception`, `events-abort`, and `events-net`, served), again with a
+  collection at every chance and under valgrind (`tests/integ/script-gc.sh`). Counted by `tools/bench/idl.js -d`: 702
+  interfaces were not there, now 696; 1,339 members of the others lacked, now 1,318; 3 were beyond Chromium's, now none;
+  56 of another kind, now 34, all of `Headers`, `Request` and `Response`.
+
+  Cost (user time, the least of three runs; callgrind's instructions, a loop's own subtracted), main's build before:
+  100,000 elements given a listener each 9.09 s, now 0.09 s; 100,000 listeners on one element 11.2 s, now 0.05 s, of a
+  thousand types 12.1 s, now 0.07 s; one added and removed 100,000 times 16.9 s, now 0.03 s; 10,000 dispatches 30 deep
+  past a thousand listeners of other types 0.98 s, now 0.013 s, with ten listeners on the path 0.042 s, now 0.012 s,
+  with none 0.027 s, now 0.016 s. A dispatch to one listener 5,270 instructions, now 2,422; to none 4,494, now 1,647;
+  `click()` 12,791, now 7,088; `new Event()` 1,605, now 1,393; the same listener added again 773, now 807; an event's
+  `type`, read from the event and no longer from a slot of its own, 127, now 255. A page of one line of script 12.17
+  million, now 12.03 million.
 - **12bo Apps drawn in the browser** (what a page of the network, a React app among them, needs before it
   draws), each part measured in Chromium first; what is still to come of it is under "Packages to come":
   - what another origin's server permits, as Fetch has it (`src/net/cors.c`, `src/net/cors.h`: the CORS
@@ -2133,6 +2173,60 @@ be built side by side and merged without touching each other's.
   `ulimit -v`; `cors-local.html` (an http: page naming local files every way it can: none opened); again with a
   collection at every chance (`tests/integ/script-gc.sh`). A page of the disk costs what it did (`docs/performance.md`):
   callgrind's instructions of `ambitious render` 0.3% more on news.html, 0.1% on the large page.
+- **12bt What a style sheet may say** (being built item by item; each part measured in Chromium 159 first; what is
+  still to come of it is under "Packages to come"):
+  - one evaluator of media queries (Media Queries 4 and 5; `src/css/media.c` and `media.h`, `src/css/cssmath.c` and
+    `cssmath.h`, new), asked by the cascade's `@media` and `@import`, by `media` attributes, `<picture>` and `sizes`
+    (`src/net/net.c`), by `matchMedia` (`src/script/window.c`) and by the CSSOM's media lists. Before it a query with a
+    unit but px and em, a range, an `or`, or one of most features held of nothing: a page made with Tailwind or
+    Bootstrap had its telephone layout. The whole grammar: ranges from either side (`40rem <= width < 64rem`), `and`,
+    `or` and `not` nested in parentheses, `only`, what is unknown neither true nor false (Kleene's logic), `not all`
+    for a query that is none; every feature Chromium 159 has, with its answer when it runs without a screen
+    (`hover: hover`, `pointer: fine`, `scripting: enabled`, ...), the reader's preferences and the scale of `--scale`
+    deciding theirs; lengths in every unit (`rem` and `em` of the initial font, never the root's), ratios as numbers,
+    resolutions, `calc()`, `min()`, `round()`, `sin()` and the rest of CSS Values 4's math, read and simplified as
+    Blink does it, for the text of a query is what Chromium writes of it;
+  - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
+    scripts shows its `<noscript>`.
+
+    Gate: `media-query.html`, 907 queries through `matchMedia`, media lists and sheets, line for line Chromium's
+    (`tests/integ/script-cssom.sh`); `sizes.html`, 283 of 283 images as wide as Chromium's (`boxes.sh`);
+    `media-frames.html`, the queries of five frames, of their own size, drawn as Chromium draws them (`paintref.sh`).
+    A query a million parentheses deep, one of a million `and`s and a list of a million queries end in 2.8 s of CPU.
+    valgrind finds nothing in either page.
+
+    Cost (callgrind's instructions of `ambitious render` against main's build): none a page without media queries pays;
+    the cascade of news.html 4.217M and 4.229M, of layout.html 5.425M and 5.418M, of the large page 55.28M and 55.22M,
+    the pages in all within 0.01%, their pixels the same.
+- **12bf Errors' stacks and deep recursion, as V8 has them** (`src/js/stack.c`, new: what an error keeps of the
+  calls it was made in, their text, the call sites, what a console says of a value nothing caught; `src/js/json.c`,
+  `src/js/fromasync.c` and `src/html/place.c`, new; the places in `src/js/compile.c`, the calls in `src/js/vm.c`),
+  measured in node 22 (V8 12.4) and Chromium 159 first: `ambitious js` answers as node, a page as Chromium where
+  the two differ:
+  - an error's `stack`: the header as V8 builds it, then a line a call with V8's names (`Object.m`, `Class.m`,
+    `Function.from`, `new C`, `get x [as y]`, `async f`, `Promise.all (index 1)`, `Array.map (<anonymous>)`, an
+    eval's origin) at V8's line and column: a call's, an operator's, a property's, a pattern's, a `throw`'s place. It
+    is the accessor V8 has; `Error.stackTraceLimit`, `Error.captureStackTrace`, `Error.prepareStackTrace` with a call
+    site's 23 methods, `//# sourceURL=`. In a page the places are the document's, an `on*` attribute's counted from
+    its element's start tag's end. The places are kept beside the code, one for each third instruction, some two bytes
+    each, and read only when a stack is;
+  - V8's words for what cannot be called, constructed, iterated or taken apart, the expression named as V8 prints it;
+    an error's own message and name as the console has them, whatever was thrown;
+  - recursion through the engine's own functions as deep as V8's or deeper (a `map` callback to 12,000 levels, node's
+    3,394; a getter, `sort`, `toJSON`, `valueOf`, a proxy's traps likewise): what bounds it is the machine's stack, of
+    which the process asks for 64 MB, and past it stands V8's RangeError. The parser, JSON, regular expressions,
+    proxies over proxies and arrays in arrays are bounded by the same measure: no page ends the process by nesting;
+  - `Array.fromAsync`; the parser's early errors as V8 has them, its words with them; sloppy code's functions in blocks
+    and as an `if`'s branch (Annex B.3.3 and B.3.4), `super()`, `this` and `new.target` in arrow functions and evals,
+    the scope of parameters with defaults, the generators' and async functions' own constructors, the names functions
+    are given, `JSON.stringify`'s replacers and `toJSON`, typed arrays' `from` and `of` by subclasses,
+    `Function.prototype[Symbol.hasInstance]`.
+
+  Gate: 51 scripts of `tests/js`, 9,793 lines, each as node's; four pages, 507 lines, as Chromium's console has them
+  (`tests/integ/script-stack.sh`; `tools/bench/console.js --stacks`); of test262-parser-tests' 1,399 programs that must
+  not parse the 1,384 node refuses, and its 3,962 that must all parse; every kind of recursion to its RangeError and
+  chains of 200,000 proxies, prototypes, bound functions and nested arrays, under stack limits from 1 MB up, with no
+  crash. The cost: `docs/performance.md`.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2146,11 +2240,19 @@ be built side by side and merged without touching each other's.
   kinds of value and 966 keywords, Chromium takes 46,857 pairs; 3,835 of them are refused here, 4,880 are written and
   22,571 computed otherwise. **The order goes by use**, by the share of page loads Chrome counts for a feature
   (chromestatus.com, 2026-12-21). `tools/bench/used.html` asks for the 132 script features most pages run into, each
-  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 49 and 9 (48.0% of the use
+  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 52 and 11 (50.0% of the use
   counted; 47 and 8 before the interface table). Each package of the scripts' adds its members to the one table of
   12at's first item (how: the head of `src/script/idl.h`).
 
   What scripts use, in this order:
+  - **12bw a script sees the page as far as the parser has read it** (being built): 67% of page loads have a script
+    the parser stops for, 31% one in the page's own text. Today every script finds the whole page there (an element
+    below the script, `document.body` in the head, a `MutationObserver` that never sees the page come). With it the
+    custom elements the parser makes (`customElements.define` 21%): their constructors run before the element has
+    attributes, children or a parent, and every reaction waits in its element's own queue. Then **12bx**: what
+    `document.write` writes goes through the page's own parser, a written external script holds it back;
+  - **12bv names** (next, on the same branch): elements as names of the window (`<div id=menu>`: `menu`, 10.4%) and of
+    the document (3.8%), `getElementById` by an index, the console's nineteen missing methods (each call throws now);
   - **12bo apps drawn in the browser, and a page's text** (being built, for an agent
     that reads pages through Ambitious; CORS is done, above): `<base href>`, `URL` and
     `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
@@ -2159,12 +2261,12 @@ be built side by side and merged without touching each other's.
     TodoMVC 14 of 105, a React shop 0 of 299, docsify 0 of 651 (drawn by scripts, which stop at `URL`,
     `document.location` or `IntersectionObserver`); React 19 from a module CDN 0 of 22, then 22 of 22 with CORS,
     and a React 18 page whose `fetch` asks another host 45 of 49, then 49;
-  - **12at the core platform**: item 1, the interfaces, is done (above) but for `fetch`'s five, which join the
-    table now that 12bo's permissions are in; item 2, events (`EventTarget`, every event's constructor, `on*` handlers,
-    `ErrorEvent`, `unhandledrejection`), `DOMException`, `AbortController` (55%); item 3, `document.cookie` (78%),
-    `performance`'s entries (66%) and `timing` (56%), `requestIdleCallback` (57%), `navigator.sendBeacon` (53%), random
-    values (49%), `getRootNode` (45%), `Blob` and `File` (42%), `URLSearchParams` (24%), `structuredClone` (21%),
-    `atob`, `CSS.supports`;
+  - **12at the core platform**: item 1, the interfaces, is done (above) but for `Headers`, `Request` and `Response`,
+    which join the table with their bodies' other members (item 3, 12av); of item 2 `EventTarget`, `DOMException`
+    and `AbortController` (55%) are done (above), and every event's constructor, `on*` handlers, `ErrorEvent`,
+    `unhandledrejection` being built; item 3, `document.cookie` (78%), `performance`'s entries (66%) and `timing`
+    (56%), `requestIdleCallback` (57%), `navigator.sendBeacon` (53%), random values (49%), `getRootNode` (45%),
+    `Blob` and `File` (42%), `URLSearchParams` (24%), `structuredClone` (21%), `atob`, `CSS.supports`;
   - **12ax observers**: `IntersectionObserver` (56%), `ResizeObserver` (48%), Web Animations (12%); **12aw messages and
     workers**: `MessageChannel` (57%), `BroadcastChannel` (27%), `Worker` (21%);
   - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content` (41%), further documents, `Attr`,
@@ -2175,13 +2277,15 @@ be built side by side and merged without touching each other's.
   - **12ay canvas 2D** (50%) with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
   - **12bp what a browser refuses**: `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `integrity`, mixed
     content, Chromium's 19 redirects, a limit on a script's time and memory (`docs/security.md`);
+  - **12bb fonts**: `document.fonts` (32%, undefined here: a page that waits for `document.fonts.ready` stops),
+    `FontFace` (11%), preloaded fonts (14%);
   - then 12ba IndexedDB (27%) and caches (20%), 12ar Web Crypto (24%), 12av streams (18%), 12az `WebSocket` (11%) and
-    `EventSource`, 12bb `FontFace` (11%), 12bc `Temporal` (7%), 12as WebAssembly (7%), 12bn the SVG DOM and CSS Typed OM.
+    `EventSource`, 12bc `Temporal` (7%), 12as WebAssembly (7%; its official tests are ready to run: node 22's V8 passes
+    36,846), 12bn the SVG DOM and CSS Typed OM.
 
   What style sheets use, beside them:
   - **12be's tables** (being built);
-  - **12bt what a sheet may say** (being built): one evaluator of media queries (`rem`, ranges, `or`: a page made with
-    Tailwind or Bootstrap has its telephone layout here without them), `ch`, `ex`, `lh` and their kin, the
+  - **12bt what a sheet may say** (being built; its media queries are done, above): `ch`, `ex`, `lh` and their kin, the
     pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
     `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
   - **12bs today's colours and images**: `oklch()`, `lab()`, `color()`, `color-mix()` (26%), relative colours (13%),
@@ -2191,12 +2295,17 @@ be built side by side and merged without touching each other's.
     `accent-color`, `corner-shape`; **12bk** what Chromium 159 changed since 153; **12bj** anchors (10%), scroll-driven
     animations and view transitions (11%).
 
-  Of JavaScript: 12bf errors' stacks (`Error.captureStackTrace` 21%) and deep recursion (being built); then **12bu the
-  language as Chromium's V8 has it**. Of the 3,117 names under the language's own built-ins in Chromium 159, 1,283 are
-  missing here (`Temporal`'s 727 and WebAssembly's 100 among them) and 145 have other flags or lengths: `RegExp.$1` and
-  its kin, constants that can be overwritten (`Math.PI`), the generators' and async functions' own constructors,
-  `Promise.try`, `Array.fromAsync`, `Float16Array`, `Uint8Array.fromBase64`, `using` with its stacks,
-  `Intl.DurationFormat`. `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
+  Of JavaScript: **12bu the language as Chromium's V8 has it**. Of the 3,117 names under the language's own built-ins in
+  Chromium 159, 1,283 were missing here before 12bf (`Temporal`'s 727 and WebAssembly's 100 among them) and 145 had
+  other flags or lengths: `RegExp.$1` and its kin, constants that can be overwritten (`Math.PI`), `Promise.try`,
+  `Float16Array`, `Uint8Array.fromBase64`, `using` with its stacks, `Intl.DurationFormat`. The language's official tests
+  (test262, all 52,505 of them, 2026-12-23): 39,119 passed here before 12bf; half of the others are `Temporal`'s; of the
+  rest 5,089 pass in Chromium 159. Few causes made most of them, some gone with 12bf (an anonymous function as a
+  pattern's or a parameter's default had no name, 851; functions in blocks, 407; `Array.fromAsync`); the others are
+  12bu's work: built-in functions that `new` takes (440), `using` and its stacks (354), `Intl` (360), `Array.prototype`
+  on array-likes with effects (291), typed arrays that shrink meanwhile (243), iterator helpers (205), early errors not
+  raised (184).
+  `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
 

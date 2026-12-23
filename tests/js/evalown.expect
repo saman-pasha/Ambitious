@@ -1,0 +1,9 @@
+1
+7
+4
+5
+6
+{"p":1,"q":2}
+ReferenceError: Super constructor may only be called once
+{"p":1,"z":3}
+1 2

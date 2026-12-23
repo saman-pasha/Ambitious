@@ -46,8 +46,8 @@ enum { SP_IN = 1, SP_OUT, SP_TEXT, SP_ATTR, SP_ROOT };
 static int sp_there(const dom_document *d, uint32_t x, uint32_t gen) { return x && x < d->node_len && d->node[x].live && d->node[x].gen == gen; }
 
 /* a step's nodes and their generations: node, in parent, before before (0: at its end) */
-static sh_step sp_step(const dom_document *d, uint32_t what, uint32_t parent, uint32_t node, uint32_t before) {
-    sh_step s;
+static sh_pstep sp_step(const dom_document *d, uint32_t what, uint32_t parent, uint32_t node, uint32_t before) {
+    sh_pstep s;
     memset(&s, 0, sizeof s);
     s.what = what;
     s.parent = parent;
@@ -83,39 +83,39 @@ static void sp_undo(struct js_host *h, size_t i, vector<uint8_t> *later) {
     if (node && (c >= d->node_len || !d->node[c].live || (*later)[c])) return;
     if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE) {
         if (d->node[c].parent != x) return;
-        push(h->steps, sp_step(d, SP_IN, x, c, d->node[c].next_sibling));
+        push(h->psteps, sp_step(d, SP_IN, x, c, d->node[c].next_sibling));
         dom_remove_child(d, node_handle(d, x), node_handle(d, c));
     } else if (e.op == DOM_OP_REMOVE_CHILD) {
         if (d->node[c].parent) return;
         uint32_t next = e.detail && e.detail < d->detail_len ? d->detail[e.detail].next : 0;
         if (next && (next >= d->node_len || !d->node[next].live || d->node[next].parent != x)) next = 0;
-        push(h->steps, sp_step(d, SP_OUT, x, c, 0));
+        push(h->psteps, sp_step(d, SP_OUT, x, c, 0));
         if (next) dom_insert_before(d, node_handle(d, x), node_handle(d, c), node_handle(d, next));
         else dom_append_child(d, node_handle(d, x), node_handle(d, c));
     } else if (e.op == DOM_OP_ATTACH_SHADOW) {
         uint32_t t = sp_template(d, i);
         if (!t || c >= d->node_len || !d->node[c].live || (*later)[c] || d->node[x].shadow != c) return;
-        sh_step s = sp_step(d, SP_ROOT, x, c, t);
+        sh_pstep s = sp_step(d, SP_ROOT, x, c, t);
         s.name = dom_hide_root(d, c);
-        push(h->steps, s);
+        push(h->psteps, s);
     } else if (e.op == DOM_OP_SET_DATA) {
         /* characters joined to a text node: the ones added */
         if (!d->node[x].parent || !e.detail || e.detail >= d->detail_len) return;
         amb_span old = d->detail[e.detail].old, now = d->node[x].data;
         if (now.len < old.len) return;
-        sh_step s = sp_step(d, SP_TEXT, d->node[x].parent, x, d->node[x].next_sibling);
+        sh_pstep s = sp_step(d, SP_TEXT, d->node[x].parent, x, d->node[x].next_sibling);
         s.text.off = now.off + old.len;
         s.text.len = now.len - old.len;
-        push(h->steps, s);
+        push(h->psteps, s);
         vector<char> t;
         append_range(t, text_ptr(d, old), old.len);
         dom_set_data(d, node_handle(d, x), data(t), len(t));
     } else if (e.op == DOM_OP_SET_ATTRIBUTE && d->node[x].parent && c < d->attr_len && d->attr[c].live && d->attr[c].owner == x) {
         /* a second html or body tag's attributes, given to the element there is */
-        sh_step s = sp_step(d, SP_ATTR, 0, x, 0);
+        sh_pstep s = sp_step(d, SP_ATTR, 0, x, 0);
         s.name = d->attr[c].name;
         s.text = d->attr[c].value;
-        push(h->steps, s);
+        push(h->psteps, s);
         vector<char> n;
         append_range(n, names_ptr(d, s.name), names_len(d, s.name));
         dom_remove_attribute(d, node_handle(d, x), data(n), len(n));
@@ -135,7 +135,7 @@ static int sp_stops(const dom_document *d, uint32_t x, int kind) {
 void script_rewind(struct js_host *h, vector<uint32_t> *xs, vector<uint32_t> *kinds, vector<uint32_t> *rest, vector<uint32_t> *par) {
     dom_document *d = h->d;
     size_t m = len(*xs), n = d->mutation_len;
-    clear(h->steps);
+    clear(h->psteps);
     resize(*rest, m, 0u);
     resize(*par, m, 0u);
     /* where the log is at each one's end tag: after what put it, or its text, into the tree */
@@ -166,11 +166,11 @@ void script_rewind(struct js_host *h, vector<uint32_t> *xs, vector<uint32_t> *ki
     size_t first = n, k = m;
     for (size_t j = m; j > 0; j--) if (sp_stops(d, (*xs)[j - 1], (int)(*kinds)[j - 1])) first = end[j - 1];
     for (size_t i = n; ; i--) {
-        while (k > 0 && end[k - 1] >= i) { (*rest)[k - 1] = (uint32_t)len(h->steps); k--; }
+        while (k > 0 && end[k - 1] >= i) { (*rest)[k - 1] = (uint32_t)len(h->psteps); k--; }
         if (i <= first) break;
         sp_undo(h, i - 1, &later);
     }
-    for (; k > 0; k--) (*rest)[k - 1] = (uint32_t)len(h->steps);
+    for (; k > 0; k--) (*rest)[k - 1] = (uint32_t)len(h->psteps);
 }
 
 /* ---- made again ---- */
@@ -204,7 +204,7 @@ static void sp_refused(js_vm *vm, uint32_t p, uint32_t t) {
     script_console_error(vm, w, strlen(w));
 }
 /* a root declared: its host's, unless that has one of its own by now */
-static void sp_root(js_vm *vm, sh_step s) {
+static void sp_root(js_vm *vm, sh_pstep s) {
     dom_document *d = vm->host->d;
     uint32_t p = s.parent, t = s.before;
     if (!sp_there(d, p, s.pgen) || !sp_there(d, t, s.bgen)) return;
@@ -218,7 +218,7 @@ static void sp_root(js_vm *vm, sh_step s) {
     sp_refused(vm, p, t);
 }
 
-static void sp_redo(js_vm *vm, sh_step s) {
+static void sp_redo(js_vm *vm, sh_pstep s) {
     dom_document *d = vm->host->d;
     uint32_t p = s.parent, c = s.node, b = s.before;
     if (!sp_there(d, c, s.ngen)) return;
@@ -260,11 +260,11 @@ static void sp_redo(js_vm *vm, sh_step s) {
    script the parser runs. Once the page's document has been opened anew, the parser's steps are no more */
 void script_arrive(js_vm *vm, uint32_t rest) {
     struct js_host *h = vm->host;
-    if (len(h->steps) <= rest) return;
-    while (len(h->steps) > rest) {
-        if (h->opened) { clear(h->steps); return; }
-        sh_step s = back(h->steps);
-        pop(h->steps);
+    if (len(h->psteps) <= rest) return;
+    while (len(h->psteps) > rest) {
+        if (h->opened) { clear(h->psteps); return; }
+        sh_pstep s = back(h->psteps);
+        pop(h->psteps);
         const dom_document *d = h->d;
         int made = len(h->cdefs) && s.what == SP_IN && sp_there(d, s.node, s.ngen) && d->node[s.node].kind == DOM_NODE_KIND_ELEMENT;
         if (made && !vm->throwing) script_custom_parsed(vm, s.node, s.parent);

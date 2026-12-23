@@ -1,0 +1,6 @@
+# tests/pages/media-frames.html in Chromium (tools/bench/shot.js): id, x0, y0, x1, y1 of each element with an id
+own 10 10 110 50
+own2 120 10 220 50
+f1 10 60 310 180
+f2 320 60 800 180
+f3 10 200 250 500
