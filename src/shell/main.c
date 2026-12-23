@@ -813,7 +813,7 @@ static uint32_t open_page(const session *s, const char *page, net_loader *nt) {
     net_init(nt, 1);
     loader_keep(s, nt);
     net_resource_h ph = net_fetch(nt, url, strlen(url), NET_KIND_DOCUMENT);
-    if (nt->resource[ph.index].outcome == NET_OUTCOME_OK) return ph.index;
+    if (net_document_comes(nt, ph.index)) return ph.index;
     fprintf(stderr, "ambitious: cannot load %s: %s (status %u)\n", url, net_outcome_name(nt->resource[ph.index].outcome), nt->resource[ph.index].status);
     return 0;
 }
@@ -836,20 +836,18 @@ static uint32_t show_page(const session *s, uint32_t pr, dom_document *d, html_p
     vector<char> src;
     append_range(src, bytes_ptr(nt, nt->resource[pr].body), nt->resource[pr].body.len);
     char final[4200], site[512], answer[700], type[300];
-    amb_span fu = nt->resource[pr].final_url, ty = nt->resource[pr].type, cs = nt->resource[pr].charset;
+    amb_span fu = nt->resource[pr].final_url;
     snprintf(final, sizeof final, "%.*s", (int)fu.len, text_ptr(nt, fu));
-    /* the type with the charset its server named, as the sniffer reads a Content-Type */
-    if (cs.len) snprintf(type, sizeof type, "%.*s;charset=%.*s", (int)ty.len, text_ptr(nt, ty), (int)cs.len, text_ptr(nt, cs));
-    else snprintf(type, sizeof type, "%.*s", (int)ty.len, text_ptr(nt, ty));
+    int saved = !net_document_type(nt, pr, type, sizeof type);
     /* the bytes decoded in the encoding sniffed from them, the type they were served as
        and whether they are a local file's (src/html/encoding.h) */
     html_set_scripting(1);   /* the page's scripts run */
     char found[200];
     double z = s->prefs.zoom > 0 ? s->prefs.zoom : 1;
-    int what = amb_document_make(p, d, len(src) ? data(src) : "", len(src), type, final, VIEW_W / z, VIEW_H / z, found, sizeof found);
+    int what = saved ? AMB_DOC_NONE : amb_document_make(p, d, len(src) ? data(src) : "", len(src), type, final, VIEW_W / z, VIEW_H / z, found, sizeof found);
     if (what == AMB_DOC_NONE) {
         /* what a browser saves and shows no page of */
-        fprintf(stderr, "ambitious: %s is no page: %s\n", final, found);
+        fprintf(stderr, "ambitious: %s is no page: %s%s\n", final, saved ? type : found, saved ? ", to be saved (Content-Disposition)" : "");
         page_is_none = 1;
         return 0;
     }
@@ -958,12 +956,11 @@ static uint32_t page_next(uint32_t pr, const dom_document *d, net_loader *nt, co
         net_resource_h r = net_fetch_request(nt, data(url), len(url), NET_KIND_DOCUMENT, "GET", "", 0, "", 0, pr);
         next = r.index;
     }
-    if (!next || nt->resource[next].outcome != NET_OUTCOME_OK) return 0;
+    if (!next || !net_document_comes(nt, next)) return 0;
     char type[300], at[4200];
-    amb_span ty = nt->resource[next].type, b = nt->resource[next].body, u = nt->resource[next].final_url;
-    snprintf(type, sizeof type, "%.*s", (int)ty.len, text_ptr(nt, ty));
+    amb_span b = nt->resource[next].body, u = nt->resource[next].final_url;
     snprintf(at, sizeof at, "%.*s", (int)u.len, text_ptr(nt, u));
-    if (!amb_document_shown(b.len ? bytes_ptr(nt, b) : "", b.len, type, at)) return 0;
+    if (!net_document_type(nt, next, type, sizeof type) || !amb_document_shown(b.len ? bytes_ptr(nt, b) : "", b.len, type, at)) return 0;
     /* the parts of the page left are no element's of the next */
     dom_node_h none = { 0, 0, 0 };
     for (uint32_t r = 1; r < nt->resource_len; r++) nt->resource[r].elem = none;
@@ -1162,9 +1159,8 @@ static int cmd_bench(const char *page, int n) {
         vector<char> src;
         append_range(src, bytes_ptr(&nt, nt.resource[ph.index].body), nt.resource[ph.index].body.len);
         char type[300];
-        amb_span ty = nt.resource[ph.index].type, fu = nt.resource[ph.index].final_url, cs = nt.resource[ph.index].charset;
-        if (cs.len) snprintf(type, sizeof type, "%.*s;charset=%.*s", (int)ty.len, text_ptr(&nt, ty), (int)cs.len, text_ptr(&nt, cs));
-        else snprintf(type, sizeof type, "%.*s", (int)ty.len, text_ptr(&nt, ty));
+        amb_span fu = nt.resource[ph.index].final_url;
+        net_document_type(&nt, ph.index, type, sizeof type);
         char final[4200], found[200];
         snprintf(final, sizeof final, "%.*s", (int)fu.len, text_ptr(&nt, fu));
         html_set_scripting(1);

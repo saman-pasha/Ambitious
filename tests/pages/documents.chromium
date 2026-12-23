@@ -213,6 +213,32 @@ title: A page
 a page
 == /text/html/page.html?attach
 no page
+== /text/html/page.html?status=404
+title: A page
+<html><head><title>A page</title></head><body><p>a <b>page</b>
+</p></body></html>
+-- text
+a page
+== /text/plain/note.txt?status=503
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
+  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
+second	line
+third, cafÃ© â€” aÂ&nbsp;b
+
+</pre></body></html>
+-- text
+
+  First line, its  spaces kept & <b>no bold</b>
+second	line
+third, cafÃ© â€” aÂ b
+
+
+== /image/png/tall.png?status=404
+title: tall.png (300×1200)
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>tall.png (300×1200)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/tall.png?status=404" width="150" height="600"></body></html>
+-- text
+
 == /none/none/page.html
 title: A page
 <html><head><title>A page</title></head><body><p>a <b>page</b>

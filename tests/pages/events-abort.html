@@ -1,0 +1,83 @@
+<!DOCTYPE html><title>AbortController, AbortSignal</title>
+<body>
+<script>
+// aborting: controllers, signals, signals made of others, time outs, listeners added with one
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return (e && e.name) + ': ' + (e && e.message); } }
+function L(n) { var l = []; for (var i = 1; i < arguments.length; i++) l.push(T(arguments[i])); console.log(n + ' = ' + l.join(' | ')); }
+var S = Object.prototype.toString;
+function D(o, k) {
+  var d = Object.getOwnPropertyDescriptor(o, k);
+  return d ? Object.keys(d).map(function (q) { return q + ':' + (typeof d[q] == 'function' ? 'f(' + d[q].name + ',' + d[q].length + ')' : d[q]); }).join() : 'none';
+}
+function controller() { return new AbortController(); }
+function fire(t) { return t.dispatchEvent(new Event('x')); }
+
+L('controller', function () { var c = controller(); return [S.call(c), S.call(c.signal), c.signal === c.signal, c.signal.aborted, c.signal.reason, c.signal.onabort, Object.getOwnPropertyNames(c), Object.getOwnPropertyNames(c.signal)].join(); },
+  function () { return AbortController(); }, function () { return new AbortSignal(); }, function () { return AbortSignal(); }, function () { return AbortController.length + '' + AbortSignal.length; }, function () { return Object.getPrototypeOf(AbortSignal) === EventTarget; },
+  function () { return [AbortSignal, AbortSignal.prototype, AbortController.prototype].map(function (o) { return Object.getOwnPropertyNames(o).join(); }).join(' '); },
+  function () { return [D(AbortSignal, 'any'), D(AbortSignal.prototype, 'reason'), D(AbortSignal.prototype, 'onabort'), D(AbortController.prototype, 'abort'), D(AbortController.prototype, 'signal')].join(' '); });
+L('abort', function () {
+  var c = controller(), l = [], s = c.signal;
+  s.onabort = function (e) { l.push('on', this === s, S.call(e), e.isTrusted, e.type, e.bubbles, e.cancelable, e.target === s, s.aborted, e.eventPhase); };
+  s.addEventListener('abort', function () { l.push('listener'); });
+  var r = c.abort();
+  c.abort('again');
+  return [r, l, s.aborted, s.reason, s.reason.constructor === DOMException, s.reason.code, Object.getOwnPropertyNames(s.reason), s.reason === s.reason].join();
+}, function () { var c = controller(); c.abort(5); return c.signal.reason; }, function () { var c = controller(); c.abort(undefined); return c.signal.reason; }, function () { var c = controller(); c.abort(null); return c.signal.reason; },
+  function () { AbortController.prototype.abort.call({}); }, function () { var c = controller(); c.signal.reason = 5; c.signal.aborted = 7; return c.signal.reason + '' + c.signal.aborted; }, function () { var c = controller(), l = []; c.signal.onabort = function () { l.push(this === c.signal); }; c.signal.onabort = null; c.abort(); return l.join() + c.signal.onabort; });
+L('statics', function () { var s = AbortSignal.abort(); return [S.call(s), s.aborted, s.reason].join(); }, function () { return AbortSignal.abort('why').reason; }, function () { return AbortSignal.abort(undefined).reason; }, function () { return AbortSignal.abort(null).reason; }, function () { var f = AbortSignal.abort; return S.call(f()); });
+L('timeout', function () { return AbortSignal.timeout(); }, function () { return AbortSignal.timeout(-1); }, function () { return AbortSignal.timeout('x'); }, function () { return AbortSignal.timeout(undefined); }, function () { return AbortSignal.timeout(Infinity); }, function () { return AbortSignal.timeout(1e20); },
+  function () { return AbortSignal.timeout(Symbol()); }, function () { return S.call(AbortSignal.timeout(9007199254740991)); }, function () { return S.call(AbortSignal.timeout('500000')); }, function () { return S.call(AbortSignal.timeout(500000.9)); });
+L('any', function () { return AbortSignal.any(); }, function () { return AbortSignal.any(5); }, function () { return AbortSignal.any(null); }, function () { return AbortSignal.any({}); }, function () { return AbortSignal.any('ab'); }, function () { return AbortSignal.any([5]); }, function () { return AbortSignal.any([{}]); },
+  function () { return AbortSignal.any([null]); }, function () { return AbortSignal.any([controller()]); }, function () { return AbortSignal.any({ get [Symbol.iterator]() { throw new Error('its iterator'); } }); }, function () { var s = AbortSignal.any([]); return S.call(s) + s.aborted; },
+  function () { var s = AbortSignal.any([AbortSignal.abort('one'), AbortSignal.abort('two')]); return s.aborted + s.reason; }, function () { return S.call(AbortSignal.any(new Set([controller().signal]))); });
+L('any, aborted', function () {
+  var c = controller(), d = controller(), l = [], s = AbortSignal.any([c.signal, d.signal]), u = AbortSignal.any([s, controller().signal]);
+  [c.signal, d.signal, s, u].forEach(function (q, i) { q.addEventListener('abort', function (e) { l.push(i, c.signal.aborted, s.aborted, u.aborted); }); });
+  d.abort('d'); l.push(s.reason, u.reason, c.signal.aborted); c.abort('c'); l.push(s.reason);
+  return l.join();
+}, function () { var c = controller(), l = [], s = AbortSignal.any([c.signal, c.signal]); s.onabort = function () { l.push('s'); }; c.abort(); return l.join() + (s.reason === c.signal.reason); }, function () {
+  // made of others in the listeners of an abort
+  var c = controller(), l = [];
+  c.signal.onabort = function () { var s = AbortSignal.any([c.signal]); l.push(s.aborted, s.reason === c.signal.reason); s.onabort = function () { l.push('never'); }; };
+  c.abort();
+  return l.join();
+}, function () {
+  // each in the order they were made, whatever listens first
+  var c = controller(), l = [], ss = [1, 2, 3].map(function () { return AbortSignal.any([c.signal]); });
+  [2, 0, 1].forEach(function (i) { ss[i].onabort = function () { l.push(i); }; });
+  c.signal.onabort = function () { l.push('c'); };
+  c.abort();
+  return l.join();
+});
+L('throwIfAborted', function () { return controller().signal.throwIfAborted(); }, function () { AbortSignal.abort().throwIfAborted(); }, function () { try { AbortSignal.abort('why').throwIfAborted(); } catch (e) { return 'threw ' + e; } }, function () { try { AbortSignal.abort(null).throwIfAborted(); } catch (e) { return 'threw ' + e; } });
+function noop() {}
+L('refused signals', function () { return new EventTarget().addEventListener('a', noop, { signal: 5 }); }, function () { return new EventTarget().addEventListener('a', noop, { signal: null }); }, function () { return new EventTarget().addEventListener('a', noop, { signal: undefined }); },
+  function () { return new EventTarget().addEventListener('a', noop, { signal: {} }); }, function () { return new EventTarget().addEventListener('a', null, { signal: {} }); }, function () { return new EventTarget().addEventListener('a', 5, { signal: {} }); }, function () { return new EventTarget().removeEventListener('a', noop, { signal: 5 }); });
+L('listeners', function () { var c = controller(), t = new EventTarget(), n = 0; t.addEventListener('x', function () { n++; }, { signal: c.signal }); fire(t); c.abort(); fire(t); return n; },
+  function () { var t = new EventTarget(), n = 0; t.addEventListener('x', function () { n++; }, { signal: AbortSignal.abort() }); fire(t); return n; }, function () {
+    var c = controller(), t = new EventTarget(), l = [];
+    t.addEventListener('x', function () { l.push(1); c.abort(); }, { signal: c.signal }); t.addEventListener('x', function () { l.push(2); }, { signal: c.signal }); t.addEventListener('x', function () { l.push(3); });
+    fire(t);
+    return l.join();
+  }, function () {
+    var c = controller(), l = [], t = new EventTarget();
+    t.addEventListener('x', function () { l.push('x'); }, { signal: c.signal }); c.signal.addEventListener('abort', function () { l.push('abort'); fire(t); }); c.abort();
+    return l.join();
+  }, function () { var c = controller(), t = new EventTarget(), n = 0; function f() { n++; } t.addEventListener('x', f, { signal: c.signal }); t.removeEventListener('x', f); t.addEventListener('x', f); c.abort(); fire(t); return n; },
+  function () { var c = controller(), t = new EventTarget(), n = 0; function f() { n++; } t.addEventListener('x', f); t.addEventListener('x', f, { signal: c.signal }); c.abort(); fire(t); return n; },
+  function () { var c = controller(), n = 0; c.signal.addEventListener('abort', function () { n++; }, { signal: c.signal }); c.abort(); return n; },
+  function () { var c = controller(), d = controller(), n = 0, t = new EventTarget(); t.addEventListener('x', function () { n++; }, { signal: AbortSignal.any([c.signal, d.signal]) }); fire(t); d.abort(); fire(t); return n; },
+  function () { var c = controller(), n = 0; for (var i = 0; i < 300; i++) document.body.addEventListener('x', function () { n++; }, { signal: c.signal, capture: i % 2 == 0 }); fire(document.body); c.abort(); fire(document.body); return n; });
+L('an error in a listener', function () { var c = controller(), l = []; c.signal.addEventListener('abort', function () { l.push(1); throw new Error('in abort'); }); c.signal.addEventListener('abort', function () { l.push(2); }); c.abort(); return l.join(); },
+  function () { var c = controller(), l = []; c.signal.addEventListener('abort', function () { l.push(1, c.signal.aborted); c.abort('inner'); l.push(c.signal.reason.name); }); c.abort(); return l.join(); });
+class M extends AbortController { constructor() { super(); this.q = 1; } }
+L('extended', function () { var m = new M(); m.abort(); return m.signal.aborted + '' + m.q + S.call(m); });
+var s = AbortSignal.timeout(30), l = [], w = AbortSignal.any([s]);
+s.onabort = function (e) { console.log('timed out', e.isTrusted, s.aborted, s.reason, S.call(s.reason), s.reason.code, Object.getOwnPropertyNames(s.reason).join(), l.join(), w.aborted, w.reason === s.reason); };
+w.onabort = function () { console.log('what is made of it', w.reason); };
+setTimeout(function () { l.push(29); }, 29); setTimeout(function () { l.push('30b'); }, 30); setTimeout(function () { l.push(20); }, 20);
+AbortSignal.timeout(0).onabort = function () { console.log('zero'); };
+setTimeout(function () { console.log('timer 0'); }, 0);
+Promise.resolve().then(function () { console.log('microtask'); });
+</script>

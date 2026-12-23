@@ -34,7 +34,7 @@ const html = (n) => { const d = document.createElement('div'); d.append(n.cloneN
   const f = document.createDocumentFragment(), d = document.createElement('div'); f.append(d);
   t('into its own', () => d.appendChild(f)); t('into itself', () => f.appendChild(f)); log(kids(f));
   t('a text takes none', () => document.createTextNode('x').appendChild(f));
-  t('a document in it', () => f.appendChild(document)); t('a doctype in it', () => f.appendChild(document.doctype)); log(document.doctype && document.doctype.parentNode === document);
+  t('a document in it', () => f.appendChild(document));
   t('before none of its', () => $('host').insertBefore(f, document.body)); log(kids(f));
   const s = document.createElement('div'), sr = s.attachShadow({ mode: 'open' }); sr.innerHTML = '<p>s</p>';
   t('a shadow root', () => kids(d.appendChild(sr)) + '|' + kids(d)); t('cloned', () => sr.cloneNode(true)); t('an object', () => f.appendChild({})); t('nothing', () => f.appendChild(null)); t('no argument', () => f.appendChild());

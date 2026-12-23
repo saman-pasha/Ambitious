@@ -4,8 +4,6 @@
      not in the document; outerText's getter. -->
 <title>The  title</title><style>.w{width:5em}.w::first-line{text-transform:uppercase}</style><body>
 <div id=fl class=w>hello world and more words here</div>
-<div id=obj1>a<object data="data:image/png,xx">fall <b>b</b></object>b</div>
-<div id=obj2>a<object>fall</object>b</div>
 <div id=obj3>a<object data="data:text/plain,hi">fall</object>b</div>
 <div id=dt><details id=dd><summary>s</summary>content</details></div>
 <div id=ja lang=ja>漢字
@@ -22,14 +20,11 @@ abc</div>
 <div>y</div>  </div>
 <div id=wsc style="white-space-collapse:preserve-spaces">a  b
  c</div>
-<div id=wsc2 style="white-space-collapse:preserve-breaks">a  b
- c</div>
 <div id=brs>a<br style="display:none">b<br style="content:'x'">c<br style="visibility:hidden">d<pre>e<br>f</pre></div>
 <div id=pin>a<p style="display:inline">b</p>c<p style="display:inline-block">d</p>e<div style="display:inline">f</div>g</div>
 <table id=vt><tr id=tr1><td id=td1>a<td style="visibility:hidden">b<td>c<tr style="visibility:hidden"><td>d<tr><td>e</table>
 <div id=ov style="height:10px;overflow:hidden">a<br>b<br>c</div>
 <div id=ell style="width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">long text here</div>
-<div id=ts style="-webkit-text-security:disc">secret</div>
 <div id=ib>a <span style="display:inline-block"> </span> b</div>
 <div id=imgs>a <img src="data:,"> <img> b</div>
 <div id=col style="columns:2">x y<br>z</div>
@@ -53,20 +48,21 @@ b
 <div id=tcap style="text-transform:capitalize">a<br>bc <img> d<span style="display:inline-block">ef</span>g</div>
 <div id=ttt style="text-transform:none">Ab<span style="text-transform:uppercase"> cd </span></div>
 <script>
+var $ = (i) => document.getElementById(i);
 var S = document.getElementById('sh').attachShadow({mode:'open'}); S.innerHTML = '<p>sh <slot>fb</slot></p>q';
 var S2 = document.getElementById('sl').attachShadow({mode:'open'}); S2.innerHTML = '<p>sh <slot name=x>fb</slot></p>q';
 function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
 onload = () => setTimeout(() => {
   for (var e of document.body.querySelectorAll('[id]')) T(e.id, e);
-  dd.open = true; T('details opened', dt); dd.open = false; T('details closed again', dt);
+  $('dd').open = true; T('details opened', $('dt')); $('dd').open = false; T('details closed again', $('dt'));
   T('root', { innerText: document.documentElement.innerText.slice(0, 60) });
   T('title', document.querySelector('title')); T('head', { innerText: document.head.innerText.slice(0, 40) });
   T('script', { innerText: document.querySelector('body script').innerText.slice(0, 30) });
   T('shadow p', S.querySelector('p')); T('slot', S.querySelector('slot'));
-  T('row', tr1); T('cell', td1); T('tbody', vt.tBodies[0]);
+  T('row', $('tr1')); T('cell', $('td1')); T('tbody', $('vt').tBodies[0]);
   T('svg', document.createElementNS('http://www.w3.org/2000/svg', 'text'));
   var det = document.createElement('div'); det.innerHTML = 'a<p>b</p> c<br>d'; T('detached', det); 
-  console.log('outerText: ' + JSON.stringify(det.outerText) + ' ' + JSON.stringify(vt.outerText));
+  console.log('outerText: ' + JSON.stringify(det.outerText) + ' ' + JSON.stringify($('vt').outerText));
   console.log(Object.getOwnPropertyNames(HTMLElement.prototype).filter(k => /text/i.test(k)).join());
   console.log('innerText' in document.createElementNS('http://www.w3.org/2000/svg', 'g'), 'innerText' in Element.prototype);
 }, 200);

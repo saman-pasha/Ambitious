@@ -1,0 +1,64 @@
+<!DOCTYPE html><title>DOMException</title>
+<body><div id=a><p id=b><i id=c>x</i></p></div><input id=n>
+<script>
+// DOMException and QuotaExceededError: made by a script, thrown by the browser, uncaught
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
+function L(n) { var l = []; for (var i = 1; i < arguments.length; i++) l.push(T(arguments[i])); console.log(n + ' = ' + l.join(' | ')); }
+var S = Object.prototype.toString;
+function D(o, k) {
+  var d = Object.getOwnPropertyDescriptor(o, k);
+  return d ? Object.keys(d).map(function (q) { return q + ':' + (typeof d[q] == 'function' ? 'f(' + d[q].name + ',' + d[q].length + ')' : d[q]); }).join() : 'none';
+}
+function all(e) { return [e.name, e.message, e.code, String(e)].join(); }
+
+L('made', function () { var e = new DOMException(); return [S.call(e), all(e), e instanceof Error, e instanceof DOMException].join(); }, function () { return all(new DOMException('m')); }, function () { return all(new DOMException('m', 'NotFoundError')); },
+  function () { return all(new DOMException('m', 'Mine')); }, function () { return all(new DOMException(undefined, undefined)); }, function () { return all(new DOMException(null, null)); },
+  function () { var e = new DOMException(5, { name: 'QuotaExceededError', cause: 7 }); return [all(e), e.cause, 'cause' in e].join(); }, function () { return DOMException('m'); });
+L('codes', function () {
+  return ['IndexSizeError', 'HierarchyRequestError', 'WrongDocumentError', 'InvalidCharacterError', 'NoModificationAllowedError', 'NotFoundError', 'NotSupportedError', 'InUseAttributeError', 'InvalidStateError', 'SyntaxError',
+    'InvalidModificationError', 'NamespaceError', 'InvalidAccessError', 'TypeMismatchError', 'SecurityError', 'NetworkError', 'AbortError', 'URLMismatchError', 'QuotaExceededError', 'TimeoutError', 'InvalidNodeTypeError', 'DataCloneError',
+    'EncodingError', 'NotReadableError', 'UnknownError', 'ConstraintError', 'DataError', 'TransactionInactiveError', 'ReadOnlyError', 'VersionError', 'OperationError', 'NotAllowedError', 'OptOutError', 'Error', ''
+  ].map(function (n) { return n + ':' + new DOMException('', n).code; }).join(' ');
+});
+L('shape', function () { return Object.getOwnPropertyNames(new DOMException('a')).join(); }, function () { return Object.getOwnPropertyNames(DOMException.prototype).join(); }, function () { return Object.getOwnPropertyNames(DOMException).join(); },
+  function () { return Object.getPrototypeOf(DOMException.prototype) === Error.prototype; }, function () { return Object.getPrototypeOf(DOMException) === Function.prototype; }, function () { return DOMException.length + DOMException.name; },
+  function () { return ['ABORT_ERR', 'name', 'message', 'code', 'toString'].map(function (k) { return D(DOMException.prototype, k); }).join(' ') + ' ' + D(DOMException, 'ABORT_ERR'); },
+  function () { return DOMException.prototype.toString === Error.prototype.toString; }, function () { return DOMException.prototype.name; }, function () { return String(DOMException.prototype); }, function () { return Object.keys(new DOMException('m')).length + JSON.stringify(new DOMException('m')); });
+L('stack', function () { return 'stack' in new DOMException('m'); }, function () { var e = new DOMException('m'); e.stack = 5; return D(e, 'stack'); }, function () { return 'stack' in DOMException.prototype; });
+class Mine extends DOMException { constructor(m) { super(m, 'AbortError'); this.x = 1; } }
+L('extended', function () { var e = new Mine('hi'); return [String(e), e instanceof Mine, e.code, S.call(e), Object.getOwnPropertyNames(e), e.constructor.name].join(); }, function () { return Object.create(DOMException.prototype).name; },
+  function () { var e = new DOMException('m'); e.name = 'x'; e.message = 'y'; e.code = 1; return e.name + e.message + e.code; },
+  function () { var e = new DOMException('m'); Object.defineProperty(e, 'message', { value: 'other' }); return e.message + String(e); }, function () { var e = new DOMException('m', 'N'); Object.setPrototypeOf(e, null); return S.call(e); });
+L('arguments', function () { return new DOMException(Symbol()); }, function () { return new DOMException('a', Symbol()); }, function () {
+  var l = [];
+  new DOMException({ toString: function () { l.push('m'); return ''; } }, { toString: function () { l.push('n'); return ''; } });
+  return l.join();
+}, function () { return new DOMException('a\u0000b', 'c\u00e9').name; }, function () { return new DOMException('a', { name: undefined }).name; }, function () { return new DOMException('a', { get name() { throw new Error('g'); } }).name; }, function () { return new DOMException('a', function () {}).name; },
+  function () { return new DOMException('a', []).name; }, function () { return new DOMException('a', { toString: function () { throw new Error('its toString'); } }).name; });
+
+function E(f) {
+  try { f(); return 'none'; } catch (e) {
+    return [S.call(e), e.constructor.name, e.name, e.code, e.message, Object.getOwnPropertyNames(e).join('+'), e instanceof DOMException, e.constructor === DOMException, String(e) === e.name + ': ' + e.message].join(', ');
+  }
+}
+[function () { a.appendChild(document); }, function () { c.appendChild(a); }, function () { document.querySelector('a['); }, function () { a.insertBefore(c, n); }, function () { a.removeChild(n); },
+  function () { a.classList.add(''); }, function () { a.classList.add('a b'); }, function () { new XMLHttpRequest().send(); }, function () { a.attachShadow({ mode: 'open' }); a.attachShadow({ mode: 'open' }); }, function () { customElements.define('x', class extends HTMLElement {}); },
+  function () { document.querySelectorAll(''); }, function () { new XMLHttpRequest().setRequestHeader('a', 'b'); }, function () { history.pushState(null, '', 'http://other.example/'); }, function () { a.append(document); }].forEach(function (f) { console.log('refused', E(f)); });
+
+L('quota', function () { var e = new QuotaExceededError(); return [S.call(e), all(e), e.quota, e.requested, e instanceof DOMException, e instanceof Error].join(); }, function () { var e = new QuotaExceededError('m', { quota: 5, requested: 7.5 }); return [all(e), e.quota, e.requested].join(); },
+  function () { return new QuotaExceededError('m', { quota: -1 }).quota; }, function () { return new QuotaExceededError('m', { quota: NaN }).quota; }, function () { return new QuotaExceededError('m', { requested: Infinity }).quota; }, function () { return new QuotaExceededError('m', { quota: '12' }).quota; },
+  function () { return new QuotaExceededError('m', 5).quota; }, function () { return new QuotaExceededError('m', null).quota; }, function () { return QuotaExceededError('m').quota; },
+  function () { return Object.getOwnPropertyNames(QuotaExceededError.prototype).join() + QuotaExceededError.length + Object.getPrototypeOf(QuotaExceededError).name; }, function () { return Object.getOwnPropertyNames(QuotaExceededError).join(); });
+L('order', function () { var l = []; new QuotaExceededError('m', new Proxy({}, { get: function (t, k) { l.push(String(k)); } })); return l.join(); });
+try { localStorage.setItem('q', new Array(6000000).join('x')); } catch (e) { console.log('storage', S.call(e), all(e), e.quota, e.requested, e.constructor.name); }
+console.log(new DOMException('logged', 'AbortError'));
+console.log('%s', new DOMException('logged', 'AbortError'));
+console.error(new DOMException('an error', 'AbortError'), new Mine('mine'));
+setTimeout(function () { throw new DOMException('from a timer', 'AbortError'); });
+setTimeout(function () { throw new QuotaExceededError('a quota', { quota: 1 }); });
+setTimeout(function () { document.body.appendChild(document); });
+setTimeout(function () { Promise.reject(new DOMException('rejected', 'AbortError')); });
+new Promise(function (f, r) { r(new DOMException('caught', 'AbortError')); }).catch(function (e) { console.log('caught', String(e)); });
+throw new DOMException('from the script', 'SyntaxError');
+</script>

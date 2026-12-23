@@ -164,11 +164,20 @@ static uint32_t sg_depth(const dom_document *d, uint32_t x) {
     for (uint32_t y = x; y && n <= d->node_len; y = dom_flat_parent(d, y)) n++;
     return n;
 }
-static uint32_t sg_size_entry(js_vm *vm, uint32_t x) {
+/* which two of an element's boxes' measures an observation of a box is of */
+static int sg_which(uint32_t box) { return box == SG_BORDER ? 4 : box == SG_DEVICE ? 6 : 2; }
+/* the entry of the i-th, told now: its element's boxes as they were last laid out, though a callback before this one changed
+   the page; the size it was told last is then this one */
+static uint32_t sg_size_entry(js_vm *vm, uint32_t i) {
     struct js_host *h = vm->host;
+    uint32_t x = h->sights[i].node;
     double v[8];
+    h->view_held = 1;
     sg_boxes(h, x, v);
-    int vertical = script_view_vertical(h, x);
+    int vertical = script_view_vertical(h, x), told = sg_which(h->sights[i].box);
+    h->view_held = 0;
+    h->sights[i].w = v[told];
+    h->sights[i].h = v[told + 1];
     uint32_t e = idl_new(vm, IDL_ResizeObserverEntry, 0);
     idl_set_field(vm, e, ResizeObserverEntry_target, sh_wrap(vm, x));
     idl_set_field(vm, e, ResizeObserverEntry_contentRect, sg_rect(vm, v));
@@ -199,14 +208,12 @@ static int sg_sizes_told(js_vm *vm) {
             sh_sight s = h->sights[i];
             double v[8];
             sg_boxes(h, s.node, v);
-            int k = s.box == SG_BORDER ? 4 : s.box == SG_DEVICE ? 6 : 2;
+            int k = sg_which(s.box);
             if (v[k] == s.w && v[k + 1] == s.h) continue;
             uint32_t depth = sg_depth(h->d, s.node);
             if (depth <= least) { more = 1; continue; }
             if (depth < shallow) shallow = depth;
             h->sights[i].due = 1;
-            h->sights[i].w = v[k];
-            h->sights[i].h = v[k + 1];
         }
         if (shallow == ~0u) return more;
         /* each observer's, in the order the observers were made */
@@ -224,7 +231,7 @@ static int sg_sizes_told(js_vm *vm) {
             for (size_t i = 0; i < len(h->sights); i++) {
                 if (!h->sights[i].due || !h->sights[i].live || h->sights[i].serial != next) continue;
                 h->sights[i].due = 0;
-                js_array_push(vm, es, jv_obj(sg_size_entry(vm, h->sights[i].node)));
+                js_array_push(vm, es, jv_obj(sg_size_entry(vm, (uint32_t)i)));
             }
             sg_call(vm, obs, run, es);
             if (vm->throwing) return 0;
@@ -255,7 +262,12 @@ static void sg_seen(js_vm *vm, uint32_t i) {
         script_bounding(vm, s.node, box);
         memcpy(seen, box, sizeof seen);
         hit = script_view_clip(h, s.node, rx == 1 ? 0 : rx, margin, percent, seen, bounds);
-        if (hit < 0) { memset(box, 0, sizeof box); hit = 0; }
+        if (hit < 0) {
+            memset(box, 0, sizeof box);
+            memset(seen, 0, sizeof seen);
+            memset(bounds, 0, sizeof bounds);
+            hit = 0;
+        }
     }
     if (hit) {
         double area = box[2] * box[3];

@@ -15,8 +15,11 @@ AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 pages=$AMB_ROOT/tests/pages
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-refs.XXXXXX")
 unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
-for p in lists geometry thrash inserted inserted-order write-async observer observer-unsettled custom shadow gc-host custom-forms clock timers ns ns-attrs ns-markup attrs fragments walkers intersect resize; do
+for p in lists geometry thrash inserted inserted-order write-async observer observer-unsettled custom shadow gc-host custom-forms clock timers ns ns-attrs ns-markup attrs fragments walkers intersect resize caret; do
   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
+done
+for p in events-target events-path events-exception events-abort; do
+  node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" | sed "s|$AMB_ROOT|ROOT|g" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
 # the module page read from its file: every module's fetch refused (a file's origin is
 # opaque), in the order the network's timing sets: the order most of nine runs give
@@ -28,7 +31,7 @@ cp "$work/mf.$most" "$pages/modules-file.chromium" && echo "wrote modules-file.c
 for p in write-dom; do
   node "$AMB_ROOT/tools/bench/serialize.js" "$pages/$p.html" > "$pages/$p.serialized" && echo "wrote $p.serialized"
 done
-for p in events keys validity checked click-point; do
+for p in events keys caret-keys validity checked click-point; do
   eval "set -- $(cat "$pages/$p.actions")"
   node "$AMB_ROOT/tools/bench/console-actions.js" "$pages/$p.html" "$@" < /dev/null > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
@@ -39,6 +42,7 @@ while [ ! -s "$work/port" ] && [ $i -lt 40 ]; do sleep 0.25; i=$((i + 1)); done
 port=$(head -1 "$work/port")
 served() { name=$1; shift; node "$AMB_ROOT/tools/bench/console-actions.js" "http://127.0.0.1:$port/$name.html" "$@" | sed "s/:$port\b/:PORT/g" > "$pages/$name.chromium" && echo "wrote $name.chromium"; }
 served fetch
+served events-net --until done
 served window
 served modules
 served modules-cross

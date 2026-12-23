@@ -140,10 +140,7 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
    JV_HOLE */
 jv idl_throw(js_vm *vm, const char *what);
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
-/* an event type's handler attributes (on<type>): their private key, 0 when no interface has one; o's value of it (a
-   script's function, or null: removed), JV_HOLE when none was given */
-uint32_t idl_handler_key(js_vm *vm, uint32_t type);
-jv idl_handler(js_vm *vm, uint32_t o, uint32_t key);
+jv idl_throw_dom_n(js_vm *vm, const char *name, const char *what, size_t n);
 /* whether a body's content attribute named so (onload) is the window's handler (HTML 8.1.8.2.1) */
 int idl_window_handler(const char *name, size_t len);
 /* an atom of the table's names, by its number */

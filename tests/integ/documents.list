@@ -32,6 +32,9 @@
 /application/x-sh/note.txt
 /text/html/page.html
 /text/html/page.html?attach
+/text/html/page.html?status=404
+/text/plain/note.txt?status=503
+/image/png/tall.png?status=404
 /none/none/page.html
 /none/none/looks-html
 /none/none/note.txt
