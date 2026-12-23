@@ -1,0 +1,308 @@
+diff --git b/src/js/js.h a/src/js/js.h
+index 7169cc3..34b5f38 100644
+--- b/src/js/js.h
++++ a/src/js/js.h
+@@ -511,6 +511,10 @@ typedef struct js_vm {
+     vector<uint32_t> tab_shapes;
+     uint32_t nstab, ntabs;
+     uint32_t ic_host;                 /* a cache of a host object's property was filled since the caches were last cleared */
++    /* the one object that typeof, ==, a condition and ! take for undefined (ECMA-262 B.3.6, [[IsHTMLDDA]]: a page's
++       document.all), 0 for none, and the host's native that a call of it runs; the host keeps it among its roots */
++    jv undetect;
++    uint32_t undetect_call;
+ } js_vm;
+ 
+ 
+diff --git b/src/js/vm.c a/src/js/vm.c
+index 5520b1f..2003299 100644
+--- b/src/js/vm.c
++++ a/src/js/vm.c
+@@ -1259,8 +1259,8 @@ int js_truthy(js_vm *vm, jv v) {
+     if (jv_is_num(v)) { double d = jv_dbl(v); return d == d && d != 0; }
+     if (jv_is_str(v)) return vm->strs[jv_idx(v)].len > 0;
+     if (jv_is_big(v)) return !js_big_is_zero(vm, v);
+-    if (jv_is_obj(v) || jv_is_sym(v)) return 1;
+-    return v == JV_TRUE;
++    if (jv_is_obj(v)) return v != vm->undetect;
++    return jv_is_sym(v) || v == JV_TRUE;
+ }
+ 
+ /* ---- symbols ---- */
+@@ -1505,7 +1505,7 @@ jv js_to_object(js_vm *vm, jv v) {
+ int js_is_callable(js_vm *vm, jv v) {
+     if (!jv_is_obj(v)) return 0;
+     uint32_t k = vm->objs[jv_idx(v)].kind;
+-    return k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND || (k == JK_PROXY && vm->objs[jv_idx(v)].c);
++    return k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND || (k == JK_PROXY && vm->objs[jv_idx(v)].c) || v == vm->undetect;
+ }
+ 
+ int js_is_constructor(js_vm *vm, jv v) {
+@@ -1529,6 +1529,7 @@ uint32_t js_typeof(js_vm *vm, jv v) {
+     if (v == JV_NULL) return A_OBJECT;
+     if (jv_is_sym(v)) return A_SYMBOL;
+     if (jv_is_big(v)) return A_BIGINT;
++    if (v == vm->undetect) return A_UNDEFINED;
+     return js_is_callable(vm, v) ? A_FUNCTION : A_OBJECT;
+ }
+ 
+@@ -1547,11 +1548,13 @@ int js_same_value_zero(js_vm *vm, jv a, jv b) {
+     return js_strict_eq(vm, a, b);
+ }
+ 
++/* what == takes for null and undefined: them, and document.all */
++static int js_none(js_vm *vm, jv v) { return jv_is_nullish(v) || (jv_is_obj(v) && v == vm->undetect); }
+ int js_loose_eq(js_vm *vm, jv a, jv b) {
+     for (int guard = 0; guard < 4; guard++) {
+         if ((jv_is_num(a) && jv_is_num(b)) || (jv_is_str(a) && jv_is_str(b)) || (jv_is_obj(a) && jv_is_obj(b))) return js_strict_eq(vm, a, b);
+         if (jv_is_sym(a) && jv_is_sym(b)) return a == b;
+-        if (jv_is_nullish(a) || jv_is_nullish(b)) return jv_is_nullish(a) && jv_is_nullish(b);
++        if (jv_is_nullish(a) || jv_is_nullish(b)) return js_none(vm, a) && js_none(vm, b);
+         /* a BigInt against a BigInt, a number (by value), a string (its digits, else unequal) */
+         if (jv_is_big(a) && jv_is_big(b)) return js_big_eq(vm, a, b);
+         if (jv_is_big(a) && jv_is_num(b)) return js_big_cmp_num(vm, a, jv_dbl(b)) == 0;
+@@ -3108,8 +3111,8 @@ static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc
+        interpreter's new and super() ask here, out of js_run's hot path */
+     if (newt != JV_UNDEF && !js_is_constructor(vm, fn)) return js_new_fail(vm, fn);
+     if (vm->objs[o].kind == JK_PROXY) return js_proxy_call(vm, o, thisv, args, argc, newt);
+-    if (vm->objs[o].kind == JK_NATIVE) {
+-        uint32_t id = vm->objs[o].a;
++    if (vm->objs[o].kind == JK_NATIVE || fn == vm->undetect) {
++        uint32_t id = fn == vm->undetect ? vm->undetect_call : vm->objs[o].a;
+         if (id >= JS_HOST_NATIVES) {
+             int handled = 0;
+             jv r = js_host_call(vm, id, fn, thisv, args, argc, newt, &handled);
+@@ -3237,7 +3240,7 @@ static uint32_t js_rd32(const uint8_t *c, uint32_t p) { uint32_t v; memcpy(&v, c
+ #define RD16(p) js_rd16(code, p)
+ #define RD32(p) js_rd32(code, p)
+ #define CALLABLE(v) (jv_is_obj(v) && (objs[jv_idx(v)].kind == JK_CLOSURE || objs[jv_idx(v)].kind == JK_NATIVE || objs[jv_idx(v)].kind == JK_BOUND || \
+-                     (objs[jv_idx(v)].kind == JK_PROXY && objs[jv_idx(v)].c)))
++                     (objs[jv_idx(v)].kind == JK_PROXY && objs[jv_idx(v)].c) || (v) == vm->undetect))
+ #define RELOAD() (code = data(vm->code), stack = data(vm->stack), objs = data(vm->objs), funcs = data(vm->funcs), frames = data(vm->frames), slots = data(vm->slots))
+ #define SYNC() (vm->sp = sp)
+ 
+@@ -4360,7 +4363,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
+             else if (jv_is_num(c)) { double d = jv_dbl(c); t = d == d && d != 0; }
+             else if (jv_is_str(c)) t = vm->strs[jv_idx(c)].len > 0;
+             else if (jv_is_big(c)) { t = !js_big_is_zero(vm, c); RELOAD(); }
+-            else t = jv_is_obj(c) || jv_is_sym(c);
++            else t = (jv_is_obj(c) && c != vm->undetect) || jv_is_sym(c);
+             if (t == (op == OP_JT)) {
+                 int32_t off = (int32_t)RD32(pc);
+                 pc = (uint32_t)((int32_t)pc + 4 + off);
+diff --git b/src/script/host.h a/src/script/host.h
+index 3ad5325..5786738 100644
+--- b/src/script/host.h
++++ a/src/script/host.h
+@@ -99,8 +99,10 @@ uint32_t sh_owner(js_vm *vm, uint32_t o);
+ /* the live collections (src/script/script.c): one of a kind under a node, new; a list of the items of an array (its
+    interface NodeList's, DOMRectList's), which stays as it is */
+ enum { LC_CHILD_NODES = 1, LC_CHILDREN, LC_BY_TAG, LC_BY_CLASS, LC_BY_NAME, LC_FORMS, LC_IMAGES, LC_LINKS, LC_ANCHORS,
+-       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES };
++       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES, LC_ALL, LC_ALL_NAMED };
+ jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind);
++/* ... one whose key is a value's text (LC_BY_TAG's, LC_BY_NAME's, LC_ALL_NAMED's): the same object for the same key */
++jv sh_collection_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv key);
+ jv sh_fixed_list(js_vm *vm, uint32_t iface, uint32_t arr);
+ uint32_t sh_list_item(js_vm *vm, uint32_t list, uint32_t i);
+ uint32_t sh_list_length(js_vm *vm, uint32_t list);
+@@ -265,6 +267,9 @@ uint32_t script_url_resource(const net_loader *nt, const char *url);
+ int script_media_holds(const char *q, size_t n);
+ /* ---- hit.c's: the element at a point of the viewport, 0 for none (a click's: src/script/input.c) ---- */
+ uint32_t script_hit_element(struct js_host *h, double x, double y);
++/* ---- platform.c's ----
++   whether document.all has the element x under a name: its id, or the name of one of the elements HTML names there */
++int script_all_named(const dom_document *d, uint32_t x, const char *name, size_t n);
+ /* ---- frames.c's: a page's frames, their windows and the membrane between their realms ----
+    a message's dispatch (SH_TASK_MESSAGE) */
+ void script_frames_task(js_vm *vm, uint32_t kind, uint32_t arg);
+diff --git b/src/script/script.c a/src/script/script.c
+index 9f9643c..7b734b0 100644
+--- b/src/script/script.c
++++ a/src/script/script.c
+@@ -1284,7 +1284,7 @@ static jv sh_node_array(js_vm *vm, const vector<uint32_t> *xs) {
+ static int sh_lc_shallow(uint32_t k) { return k == LC_CHILD_NODES || k == LC_CHILDREN || k == LC_CELLS || k == LC_TBODIES; }
+ /* those whose items an attribute decides */
+ static int sh_lc_by_attr(uint32_t k) {
+-    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS;
++    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS || k == LC_ALL_NAMED;
+ }
+ 
+ /* the DOM's versions brought up to its mutation log */
+@@ -1339,7 +1339,8 @@ static int sh_lc_holds(const struct js_host *h, const sh_list *l, uint32_t c) {
+     if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) return l->kind == LC_CHILD_NODES;
+     const char *key = data(h->keys) + l->koff;
+     switch (l->kind) {
+-    case LC_CHILD_NODES: case LC_CHILDREN: return 1;
++    case LC_CHILD_NODES: case LC_CHILDREN: case LC_ALL: return 1;
++    case LC_ALL_NAMED: return script_all_named(d, c, key, l->klen);
+     case LC_BY_TAG:
+         if (l->klen == 1 && key[0] == '*') return 1;
+         /* an HTML element by its name lower-cased, a foreign one by the name as given */
+@@ -1509,7 +1510,7 @@ static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
+     l.n = ~0u;
+     uint32_t id = (uint32_t)len(h->lists);
+     uint32_t i = kind == LC_CHILD_NODES || kind == LC_BY_NAME ? IDL_NodeList : kind == LC_FORM_ELEMENTS && sh_named(d, root, "form") ? IDL_HTMLFormControlsCollection :
+-                 kind == LC_OPTIONS && sh_named(d, root, "select") ? IDL_HTMLOptionsCollection : IDL_HTMLCollection;
++                 kind == LC_OPTIONS && sh_named(d, root, "select") ? IDL_HTMLOptionsCollection : kind == LC_ALL ? IDL_HTMLAllCollection : IDL_HTMLCollection;
+     uint32_t o = idl_new(vm, i, HK_LIST);
+     vm->objs[o].a = id;
+     l.obj = o;
+@@ -1519,7 +1520,7 @@ static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
+ jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind) { return sh_lc_new(vm, root, kind, "", 0); }
+ /* a collection whose key is a script's value, its text: the one made before for the kind and the key under root (kept on
+    its wrapper, in an object by the two), or a new one */
+-static jv sh_lc_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
++jv sh_collection_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
+     vector<char> key, name;
+     if (!sh_utf8(vm, arg, &key)) return JV_HOLE;
+     jv w = sh_wrap(vm, root);
+@@ -2319,7 +2320,7 @@ static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uin
+         dom_node_h h = m == Document_createTextNode ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
+         return sh_wrap(vm, h.index);
+     }
+-    case Document_getElementsByName: return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
++    case Document_getElementsByName: return sh_collection_keyed(vm, x, LC_BY_NAME, a0);
+     case Document_write: case Document_writeln: return sh_write(vm, args, argc, m == Document_writeln);
+     case Document_open: sh_open(vm); return sh_wrap(vm, x);
+     case Document_close:
+@@ -2473,8 +2474,8 @@ jv script_nodes_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t
+         if (m == ParentNode_querySelectorAll) return sh_node_array(vm, &xs);
+         return len(xs) ? sh_wrap(vm, xs[0]) : JV_NULL;
+     }
+-    case GetElements_getElementsByTagName: return sh_lc_keyed(vm, x, LC_BY_TAG, a0);
+-    case GetElements_getElementsByClassName: return sh_lc_keyed(vm, x, LC_BY_CLASS, a0);
++    case GetElements_getElementsByTagName: return sh_collection_keyed(vm, x, LC_BY_TAG, a0);
++    case GetElements_getElementsByClassName: return sh_collection_keyed(vm, x, LC_BY_CLASS, a0);
+     case Element_closest: case Element_getAttribute: case Element_getAttributeNS: case Element_getAttributeNames: case Element_getBoundingClientRect:
+     case Element_getClientRects: case Element_hasAttribute: case Element_insertAdjacentHTML: case Element_matches: case Element_removeAttribute:
+     case Element_setAttribute: case Element_setAttributeNS: case Element_toggleAttribute: return sh_element_call(vm, m, x, args, argc);
+--- /dev/null	2026-12-23 00:38:09.160619353 +0000
++++ docall.c	2026-12-23 18:46:50.644062815 +0000
+@@ -0,0 +1,117 @@
++/* src/script/docall.c -- document.all (HTML 7.3.4; Phase 12at, item 3): a live collection of the document's elements
++   (script.c's LC_ALL) that typeof, ==, a condition and ! take for undefined, so that a page that asks for it, to see an
++   old Internet Explorer, takes its other way: the engine knows the one object that is so (js_vm's undetect) and calls it
++   as the function it also is. It gives an element by its number, its id, or the name of one of the elements HTML names
++   there; several of one name are a live collection of theirs. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "idl/docall.h"
++
++int script_all_named(const dom_document *d, uint32_t x, const char *name, size_t n) {
++    static const char *const kinds[] = { "a", "button", "embed", "form", "frame", "frameset", "iframe", "img", "input", "map", "meta",
++                                         "object", "select", "textarea" };
++    uint32_t at = sh_attr_z(d, x, "id");
++    if (at && d->attr[at].value.len == n && memcmp(text_ptr(d, d->attr[at].value), name, n) == 0) return 1;
++    at = sh_attr_z(d, x, "name");
++    if (!at || d->attr[at].value.len != n || memcmp(text_ptr(d, d->attr[at].value), name, n) != 0) return 0;
++    for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++) if (sh_named(d, x, kinds[i])) return 1;
++    return 0;
++}
++/* what a name gives: the element of it, the collection of them when they are more, JV_UNDEF for none */
++static jv da_named(js_vm *vm, uint32_t name) {
++    const dom_document *d = vm->host->d;
++    vector<char> t;
++    uint32_t first = 0;
++    js_str_to_utf8(vm, name, &t);
++    if (!len(t)) return JV_UNDEF;
++    for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1)) {
++        if (d->node[c].kind != DOM_NODE_KIND_ELEMENT || !script_all_named(d, c, data(t), len(t))) continue;
++        if (first) return sh_collection_keyed(vm, 1, LC_ALL_NAMED, jv_str(name));
++        first = c;
++    }
++    return first ? sh_wrap(vm, first) : JV_UNDEF;
++}
++/* item(what) and a call: a number, or a string that is one, by the place, any other by the name; null for none */
++static jv da_item(js_vm *vm, uint32_t o, jv what, int by_place) {
++    uint32_t i = 0, s;
++    if (what == JV_UNDEF && by_place) return JV_NULL;
++    if (by_place && jv_is_num(what) && jv_dbl(what) >= 0 && jv_dbl(what) < 4294967295.0 && jv_dbl(what) == (double)(uint32_t)jv_dbl(what))
++        return sh_wrap(vm, sh_list_item(vm, o, (uint32_t)jv_dbl(what)));
++    s = js_to_string(vm, what);
++    if (!s) return JV_HOLE;
++    if (by_place && js_atom_index(vm, js_atom(vm, s), &i)) return sh_wrap(vm, sh_list_item(vm, o, i));
++    jv v = da_named(vm, s);
++    return v == JV_UNDEF ? JV_NULL : v;
++}
++int script_docall_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags) {
++    *flags = JS_SHAPE_READONLY | (i == IDL_NAME ? JS_SHAPE_HIDDEN : 0);
++    if (i == IDL_NAME) *v = da_named(vm, key);
++    else {
++        uint32_t c = sh_list_item(vm, o, i);
++        *v = c ? sh_wrap(vm, c) : JV_UNDEF;
++    }
++    return *v != JV_UNDEF;
++}
++/* the places, then the ids and the names of the elements, each once */
++void script_docall_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
++    const dom_document *d = vm->host->d;
++    uint32_t n = sh_list_length(vm, o), f;
++    for (uint32_t i = 0; i < n; i++) js_array_push(vm, arr, jv_str(js_num_to_str(vm, (double)i)));
++    if (enumerable) return;
++    uint32_t seen = js_obj_new(vm, JK_PLAIN, 0);
++    for (uint32_t i = 0; i < n; i++) {
++        uint32_t c = sh_list_item(vm, o, i);
++        for (int k = 0; k < 2 && c; k++) {
++            uint32_t at = sh_attr_z(d, c, k ? "name" : "id");
++            jv was;
++            if (!at || !d->attr[at].value.len) continue;
++            vector<char> t;
++            append_range(t, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
++            if (k && !script_all_named(d, c, data(t), len(t))) continue;
++            uint32_t a = js_atom(vm, js_str_utf8(vm, data(t), len(t)));
++            if (js_get_own(vm, seen, a, &was, &f)) continue;
++            js_define(vm, seen, a, JV_TRUE, 0);
++            js_array_push(vm, arr, jv_str(a));
++        }
++    }
++}
++int script_docall_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled) {
++    jv cur;
++    uint32_t f;
++    (void)v;
++    *handled = i != IDL_NAME || script_docall_own(vm, o, key, i, &cur, &f);
++    return *handled ? 2 : 1;
++}
++int script_docall_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
++    jv cur;
++    uint32_t f;
++    return script_docall_own(vm, o, key, i, &cur, &f) ? 0 : i != IDL_NAME ? 1 : -1;
++}
++
++jv script_docall_get(js_vm *vm, uint32_t m, uint32_t o) {
++    (void)m; (void)o;
++    jv all = sh_collection(vm, 1, LC_ALL);          /* (the host keeps its collections: a root) */
++    vm->undetect = all;
++    vm->undetect_call = NATIVE_all;
++    return all;
++}
++/* document.all set is let be */
++void script_docall_set(js_vm *vm, uint32_t m, uint32_t o, jv v) { (void)vm; (void)m; (void)o; (void)v; }
++jv script_docall_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
++    return da_item(vm, o, js_arg(vm, args, argc, 0), m == HTMLAllCollection_item);
++}
++/* the collection called */
++jv script_docall_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
++    (void)id; (void)thisv;
++    return da_item(vm, jv_idx(callee), js_arg(vm, args, argc, 0), 1);
++}
+--- /dev/null	2026-12-23 00:38:09.160619353 +0000
++++ docall.pl	2026-12-23 18:46:50.644096149 +0000
+@@ -0,0 +1,7 @@
++%% document.all (src/script/docall.c).
++area(docall).
++interface('Document', [all = same]).
++interface('HTMLAllCollection', [length = case('NodeList_length'), item, namedItem, iterator]).
++properties('HTMLAllCollection', last).
++%% it called as a function
++natives([all]).

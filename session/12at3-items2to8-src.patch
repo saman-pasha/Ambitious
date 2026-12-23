@@ -1,0 +1,2258 @@
+diff --git a/Makefile b/Makefile
+index 2d4b331..f4dc5c2 100644
+--- a/Makefile
++++ b/Makefile
+@@ -29,10 +29,11 @@ GEN := include/amb.pl include/amb.pl.h prolog/amb/gen_c.pl prolog/amb/contract.p
+ 
+ # the units of the engine: the runtime, then each module's own; the tests link
+ # these, and the command adds the shell's own
+-UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms html/place css/css css/nesting css/cssom css/cssom_decl css/cssmath css/media css/tableattr layout/layout layout/linebreak layout/ratio layout/floats layout/tablerows paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/net a11y/a11y \
++UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms html/place css/css css/nesting css/cssom css/cssom_decl css/cssmath css/media css/tableattr layout/layout layout/linebreak layout/ratio layout/floats layout/tablerows paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/jar net/net a11y/a11y \
+          js/vm js/compile js/builtins js/regexp js/normalize js/proxy js/typed js/bigint js/intl js/intl_data js/intl_tz js/tz_data js/module js/gc js/stack js/json js/fromasync script/script script/view script/cors script/fetch script/input script/observe \
+          script/custom script/window script/frames script/cssom script/events script/exception script/abort script/idl script/idl_table script/reflect script/elements \
+-         script/platform script/idle script/policy script/hit script/iterate script/fonts shell/frame
++         script/platform script/idle script/policy script/hit script/iterate script/fonts \
++         script/cookies script/clone script/crypto script/cssns script/performance script/agent script/scheduler script/trusted script/locks script/blob shell/frame
+ OBJS := $(UNITS:%=build/obj/%.o)
+ # the system libraries the units link with: OpenSSL's, for https: (src/net/net.c);
+ # the tests' links take them after the units
+diff --git a/contracts/net.pl b/contracts/net.pl
+index 172ab98..b9df4fb 100644
+--- a/contracts/net.pl
++++ b/contracts/net.pl
+@@ -172,20 +172,22 @@ net_contract(record(frame, [
+ %% SameSite=None (none is the empty ref's word)
+ net_contract(enum(same_site, [unset, lax, strict, no_restriction])).
+ %% what became of a cookie: kept in the jar; replaced by a newer one of its name,
+-%% domain and path; expired, or deleted by its server; refused when it was set
+-net_contract(enum(cookie_state, [kept, replaced, expired, refused])).
++%% domain and path; expired, or deleted by its server or a script; evicted, to make room (a
++%% site keeps 180, the jar 3300); refused when it was set
++net_contract(enum(cookie_state, [kept, replaced, expired, evicted, refused])).
+ %% why a Set-Cookie was refused (RFC 6265bis 5.6, 5.7): malformed, too_large (name
+-%% and value past 4096 bytes), secure_over_http (Secure from a response not over
+-%% TLS), domain_mismatch (a Domain the host is not in), public_suffix (a Domain of
+-%% a public suffix), prefix (a __Secure- or __Host- name without what the prefix
+-%% asks), cross_site (SameSite other than None from a response to another site's
+-%% page), none_insecure (SameSite=None without Secure), overwrites_secure (over
+-%% http:, a name a Secure cookie of the domain holds), too_many (past 3000)
++%% and value past 4096 bytes), secure_over_http (Secure from a response neither over
++%% TLS nor of this machine), domain_mismatch (a Domain the host is not in), public_suffix
++%% (a Domain of a public suffix), prefix (a __Secure-, __Host-, __Http- or __Host-Http-
++%% name without what the prefix asks), cross_site (SameSite other than None from a response
++%% to another site's page), none_insecure (SameSite=None without Secure),
++%% partitioned_insecure (Partitioned without Secure), overwrites_secure (over http:, a name
++%% a Secure cookie of the domain holds)
+ net_contract(enum(refusal, [accepted, malformed, too_large, secure_over_http, domain_mismatch, public_suffix, prefix,
+-    cross_site, none_insecure, overwrites_secure, too_many])).
++    cross_site, none_insecure, partitioned_insecure, overwrites_secure])).
+ 
+-%% a cookie of the jar (RFC 6265bis): those kept in the jar's file between runs,
+-%% and those the page's responses set or tried to
++%% a cookie of the jar (RFC 6265bis; src/net/jar.c): those kept in the jar's file between
++%% runs, those the page's responses set or tried to, and those its scripts set
+ net_contract(record(cookie, [
+     field(name,       span(text)),
+     field(value,      span(text)),           % never a fact: a value may be a secret
+@@ -197,17 +199,27 @@ net_contract(record(cookie, [
+     field(same_site,  enum(same_site)),
+     field(persistent, bool),                 % it has an expiry, and is kept in the jar's file
+     field(expires,    i64),                  % that expiry, seconds since the epoch, at most 400 days on
++    field(until,      i64),                  % the same in ms, as its time is held to
+     field(created,    i64),
++    field(turn,       u32),                  % its place in the order they were made, which a new value makes the last
++    field(partition,  span(text)),           % a Partitioned one's: the site of the page at the top it is kept for, and whether it is another's; else empty
+     field(state,      enum(cookie_state)),
+     field(refusal,    enum(refusal)),
+     field(set_by,     ref(resource)),        % the response that set it in this run; none for one from the jar's file
+-    field(seen,       bool)                  % set, or sent, while the page loaded: its facts are the snapshot's
++    field(seen,       bool),                 % set, or sent, while the page loaded: its facts are the snapshot's
++    field(by_script,  bool),                 % set by document.cookie or cookieStore, or in another document of the page
++    field(went,       bool),                 % sent with a request: its record stays when it goes
++    field(block,      u32),                  % where its texts lie, one after another, and what room they have there: the next
++    field(room,       u32)                   % of this record's place use it again
+ ])).
+ %% a cookie sent with a request for a resource
+ net_contract(record(sent, [field(resource, ref(resource)), field(cookie, ref(cookie))])).
+ %% where the loader keeps what outlives a run: the cookie jar's file and the
+-%% cache's directory, either empty for none; whether the jar changed since read
+-net_contract(record(keeping, [field(jar, span(text)), field(cache, span(text)), field(dirty, bool)])).
++%% cache's directory, either empty for none; whether the jar changed since read; for a
++%% frame's loader (and the page's while it fetches a frame's document) the site of the page
++%% at the top, and whether a document from there down is of another
++net_contract(record(keeping, [field(jar, span(text)), field(cache, span(text)), field(dirty, bool), field(top, span(text)),
++    field(cross, bool)])).
+ 
+ net_contract(handle(resource, rs)).
+ net_contract(handle(hop, hp)).
+diff --git a/prolog/amb/rules/net.pl b/prolog/amb/rules/net.pl
+index af2ab8d..3dc3497 100644
+--- a/prolog/amb/rules/net.pl
++++ b/prolog/amb/rules/net.pl
+@@ -102,13 +102,13 @@ net_frame_iframe_name(I, Name) :-
+ net_refusal_words(malformed, 'it is malformed').
+ net_refusal_words(too_large, 'its name and value pass 4096 bytes').
+ net_refusal_words(secure_over_http, 'it is Secure but came over http:').
++net_refusal_words(partitioned_insecure, 'it is Partitioned but not Secure').
+ net_refusal_words(domain_mismatch, 'its Domain does not hold the host').
+ net_refusal_words(public_suffix, 'its Domain is a public suffix').
+ net_refusal_words(prefix, 'its name''s prefix asks for what it lacks').
+ net_refusal_words(cross_site, 'it came from another site''s response and is not SameSite=None').
+ net_refusal_words(none_insecure, 'it is SameSite=None but not Secure').
+ net_refusal_words(overwrites_secure, 'it would take the place of a Secure cookie over http:').
+-net_refusal_words(too_many, 'the jar holds 3000 cookies').
+ 
+ %% the outcomes that do not say why by themselves: their diagnostic adds the reason
+ %% (net_failure/2 has every failure's)
+diff --git a/src/css/css.c b/src/css/css.c
+index 5076847..d209c2f 100644
+--- a/src/css/css.c
++++ b/src/css/css.c
+@@ -4161,20 +4161,24 @@ static int css_value_broken(const char *v, size_t n, size_t end) {
+     }
+     return 0;
+ }
++/* a value's !important and the white space about it off its end: 1 when it has one */
++static int css_important_off(const char *val, size_t *n) {
++    size_t vn = *n;
++    while (vn && css_ws(val[vn - 1])) vn--;
++    *n = vn;
++    if (vn < 9 || !css_eq_ci(val + vn - 9, 9, "important")) return 0;
++    vn -= 9;
++    while (vn && css_ws(val[vn - 1])) vn--;
++    if (!vn || val[vn - 1] != '!') return 0;
++    vn--;
++    while (vn && css_ws(val[vn - 1])) vn--;
++    *n = vn;
++    return 1;
++}
+ /* a declaration: its name and value, its shorthand expanded */
+ static void css_declaration(css_style *s, uint32_t rule, const char *name, size_t nn, const char *val, size_t vn) {
+-    int important = 0;
+     size_t end = vn;
+-    while (vn && css_ws(val[vn - 1])) vn--;
+-    if (vn >= 9 && css_eq_ci(val + vn - 9, 9, "important")) {
+-        size_t b = vn - 9;
+-        while (b && css_ws(val[b - 1])) b--;
+-        if (b && val[b - 1] == '!') {
+-            important = 1;
+-            vn = b - 1;
+-            while (vn && css_ws(val[vn - 1])) vn--;
+-        }
+-    }
++    int important = css_important_off(val, &vn);
+     size_t vs = css_skip_ws(val, vn, 0);
+     val += vs;
+     vn -= vs;
+@@ -4570,32 +4574,50 @@ static int css_selector_ok(const char *s, size_t n, int depth, int has) {
+ }
+ 
+ static int css_supports(const char *s, size_t n, int depth);
+-
++static int css_important_off(const char *val, size_t *n);
++static int css_value_broken(const char *v, size_t n, size_t end);
++
++/* a declaration this reads: its name, a value without !important and without white space about it */
++static int css_reads(const char *name, size_t nn, const char *val, size_t vn) {
++    if (nn > 2 && name[0] == '-' && name[1] == '-') return !css_value_broken(val, vn, vn);   /* a custom property takes any value */
++    if (!vn) return 0;
++    if (css_has_var(val, vn)) return !css_value_broken(val, vn, vn) && (css_short_of(name, nn) >= 0 || css_prop_of(name, nn) >= 0);
++    css_items it;
++    return css_expand(name, nn, val, vn, &it);
++}
+ /* what a test's parentheses hold: a declaration the module reads, or a condition */
+ static int css_supports_test(const char *in, size_t inn, int depth) {
+-    {
+-        size_t colon = 0;
+-        while (colon < inn && in[colon] != ':' && in[colon] != '(') colon++;
+-        if (colon < inn && in[colon] == ':') {
+-            size_t a = css_skip_ws(in, colon, 0), b = colon;
+-            while (b > a && css_ws(in[b - 1])) b--;
+-            if (b - a > 2 && in[a] == '-' && in[a + 1] == '-') return 1;   /* a custom property takes any value */
+-            size_t va = css_skip_ws(in, inn, colon + 1), vb = inn;
+-            while (vb > va && css_ws(in[vb - 1])) vb--;
+-            if (vb == va) return 0;
+-            if (css_has_var(in + va, vb - va)) return css_short_of(in + a, b - a) >= 0 || css_prop_of(in + a, b - a) >= 0;
+-            css_items it;
+-            return css_expand(in + a, b - a, in + va, vb - va, &it);
+-        }
+-        return css_supports(in, inn, depth + 1);
+-    }
++    size_t colon = 0;
++    while (colon < inn && in[colon] != ':' && in[colon] != '(') colon++;
++    if (colon >= inn || in[colon] != ':') return css_supports(in, inn, depth + 1);
++    size_t a = css_skip_ws(in, colon, 0), b = colon, va = css_skip_ws(in, inn, colon + 1), vn = inn - va;
++    while (b > a && css_ws(in[b - 1])) b--;
++    css_important_off(in + va, &vn);
++    return css_reads(in + a, b - a, in + va, vn);
+ }
+ 
+-/* one parenthesized test, or selector() */
++/* one parenthesized test, or a function's: selector(); at-rule(), of the rules that are read; font-format() and font-tech(),
++   of what a face here may be (its outlines as they are, shaped by its OpenType tables) */
+ static int css_supports_in(const char *s, size_t n, int depth) {
+     if (n >= 2 && s[0] == '(' && s[n - 1] == ')') return css_supports_test(s + 1, n - 2, depth);
+-    if (css_is_fn(s, n, "selector")) return css_selector_ok(s + 9, n - 10, 0, 0);
+-    return 0;               /* font-tech(), font-format() and what else: not known, false */
++    size_t f = 0, e = n ? n - 1 : 0;
++    while (f < n && s[f] != '(') f++;
++    if (f >= e || s[e] != ')') return 0;
++    size_t a = css_skip_ws(s, e, f + 1);
++    while (e > a && css_ws(s[e - 1])) e--;
++    if (css_eq_ci(s, f, "selector")) return css_selector_ok(s + a, e - a, 0, 0);
++    static const char *const known[] = {
++        "at-rule", "@media @supports @import @layer @keyframes @-webkit-keyframes @font-face @namespace @property @counter-style @container @scope @starting-style",
++        "font-format", "truetype opentype woff woff2", "font-tech", "features-opentype" };
++    char w[24];
++    if (e - a >= sizeof w) return 0;
++    for (size_t k = 0; k < e - a; k++) {
++        w[k] = css_lower(s[a + k]);
++        if (css_ws(w[k])) return 0;
++    }
++    w[e - a] = 0;
++    for (int k = 0; k < 6; k += 2) if (css_eq_ci(s, f, known[k])) return w[0] && css_word_in(w, known[k + 1]);
++    return 0;
+ }
+ 
+ static int css_supports(const char *s, size_t n, int depth) {
+@@ -4629,6 +4651,41 @@ static int css_supports(const char *s, size_t n, int depth) {
+     return k % 2 == 1 ? v : 0;
+ }
+ 
++/* what a text leaves open at its end, closed there: a string, an escape, brackets */
++void css_text_closed(const char *s, size_t n, vector<char> *out) {
++    vector<char> open;
++    append_range(*out, s, n);
++    for (size_t i = 0; i < n; i++) {
++        char c = s[i];
++        if (c == '\\') { if (++i >= n) push(*out, ' '); }
++        else if (c == '"' || c == '\'') {
++            i = css_string_end(s, n, i);
++            if (i >= n) push(*out, c);
++        } else if (c == '(' || c == '[' || c == '{') push(open, c == '(' ? ')' : c == '[' ? ']' : '}');
++        else if (len(open) && at(open, len(open) - 1) == c) pop(open);
++    }
++    for (size_t k = len(open); k-- > 0;) push(*out, at(open, k));
++}
++int css_supports_pair(const char *name, size_t nn, const char *val, size_t vn) {
++    size_t a = css_skip_ws(val, vn, 0);
++    while (vn > a && css_ws(val[vn - 1])) vn--;
++    for (size_t i = 0; i < nn; i++) if (css_ws(name[i])) return 0;
++    if (nn > 2 && name[0] == '-' && name[1] == '-' && a >= vn) return 0;
++    vector<char> t;
++    css_strip_comments(val + a, vn - a, &t);
++    return css_reads(name, nn, data(t), len(t));
++}
++int css_supports_text(const char *cond, size_t n) {
++    vector<char> t, w;
++    css_strip_comments(cond, n, &t);
++    push(w, '(');
++    css_text_closed(data(t), len(t), &w);
++    push(w, ')');
++    size_t a = css_skip_ws(data(w), len(w) - 1, 1), b = len(w) - 1;
++    while (b > a && css_ws(w[b - 1])) b--;
++    return b > a && (css_supports(data(w) + a, b - a, 0) || css_supports_in(data(w), len(w), 0));
++}
++
+ /* ---- @layer (CSS Cascade 5) ---- */
+ 
+ /* the tree the sheets being read are in (CSS Scoping 1): a shadow root's node and its depth; 0, the document. A name a
+@@ -9408,8 +9465,8 @@ static int css_syntax_type(const char *ty, size_t tn, const char *p, size_t pn,
+ }
+ 
+ /* a registered property's syntax (the text of its string) is valid: * alone, or its
+-   components (a type in angle brackets that this reads, with + or # after it but for
+-   transform-list, or an identifier) with | between them */
++   components (a type in angle brackets that this reads, in lower case, with + or # after it
++   but for transform-list, or a custom identifier) with | between them */
+ static int css_syntax_ok(const char *syn, size_t sn) {
+     static const char *const types = "length number percentage length-percentage color image url integer angle time resolution "
+                                      "transform-function transform-list custom-ident string";
+@@ -9426,15 +9483,19 @@ static int css_syntax_ok(const char *syn, size_t sn) {
+         if (syn[ca] == '<') {
+             if (cb - ca < 3 || syn[cb - 1] != '>' || cb - ca - 2 >= 24) return 0;
+             char w[24];
+-            for (size_t k = 0; k < cb - ca - 2; k++) w[k] = css_lower(syn[ca + 1 + k]);
++            for (size_t k = 0; k < cb - ca - 2; k++) w[k] = syn[ca + 1 + k];
+             w[cb - ca - 2] = 0;
+             if (!css_word_in(w, types)) return 0;
+             if (strcmp(w, "transform-list") == 0 && cb < b && (syn[cb] == '+' || syn[cb] == '#')) return 0;
+-        } else if (!css_is_ident(syn + ca, cb - ca)) return 0;
+-        if (b >= z) break;
++        } else {
++            css_val v;
++            if (!css_is_ident(syn + ca, cb - ca) || (cb - ca > 1 && syn[ca] == '-' && syn[ca + 1] == '-')) return 0;
++            if (css_parse_val(syn + ca, cb - ca, &v) && css_is_global(&v)) return 0;
++        }
++        if (b >= z) return 1;
+         a = b + 1;
+     }
+-    return 1;
++    return 0;
+ }
+ 
+ /* a registered property's value v (its var()s replaced) against its syntax syn: 1 when a
+@@ -9507,11 +9568,42 @@ static uint32_t css_regprop_of(const css_style *s, uint32_t name) {
+     return best;
+ }
+ 
+-/* an @property rule (CSS Properties and Values 1, 3): its name (a custom property's) and
+-   its descriptors: syntax (a string this reads), inherits (true or false), initial-value
+-   (which the syntax must take, computationally independent: no font- or viewport-relative
+-   length, no var(), no currentcolor; it may be left out for *). A rule without them, or
+-   with one this does not take, is dropped */
++/* what is wrong with a registration's syntax and initial value (iv 0: none), as Chromium has it: a value that depends on a
++   font or a container is not computationally independent; one on the viewport, or currentcolor, is taken (measured). The
++   initial value computed into init when it is given */
++static int css_property_check(const char *syn, size_t sn, const char *iv, size_t ivn, vector<char> *init) {
++    if (!css_syntax_ok(syn, sn)) return 1;
++    size_t a = css_skip_ws(syn, sn, 0), z = sn;
++    while (z > a && css_ws(syn[z - 1])) z--;
++    int universal = z - a == 1 && syn[a] == '*';
++    if (!iv) return universal ? 0 : 2;
++    vector<css_tok> tk;
++    css_val g;
++    css_tokens(iv, ivn, &tk);
++    if (css_value_broken(iv, ivn, ivn) || (css_parse_val(iv, ivn, &g) && css_is_global(&g))) return 3;
++    for (size_t k = 0; !universal && k < len(tk); k++) {
++        css_tok t = at(tk, k);
++        if (!t.num && (css_eq_ci(iv + t.s, t.n, "var") || css_eq_ci(iv + t.s, t.n, "env"))) return 3;
++    }
++    css_senv e0 = { 16, 16, 0x000000ff, 0 };
++    if (!css_syntax_match(syn, sn, iv, ivn, &e0, init)) return 3;
++    for (size_t k = 0; !universal && k < len(tk); k++) {
++        css_tok t = at(tk, k);
++        const char *u = iv + t.u;
++        size_t un = t.s + t.n - t.u;
++        if (t.num && css_is_relative_unit(u, un) && css_lower(u[0]) != 'v' && !(un > 2 && css_lower(u[1]) == 'v')) return 4;
++    }
++    return 0;
++}
++int css_property_wrong(const char *syn, size_t sn, const char *iv, size_t ivn) {
++    vector<char> closed, init;
++    if (iv) css_text_closed(iv, ivn, &closed);
++    return css_property_check(syn, sn, iv ? data(closed) : 0, len(closed), &init);
++}
++
++/* an @property rule (CSS Properties and Values 1, 3): its name (a custom property's) and its descriptors: syntax (a string
++   this reads), inherits (true or false), initial-value (which the syntax must take; it may be left out for *). A rule without
++   them, or with one this does not take, is dropped */
+ static int css_property_rule(css_style *s, const css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
+     size_t a = css_skip_ws(pre, pn, 0), b = pn;
+     while (b > a && css_ws(pre[b - 1])) b--;
+@@ -9541,26 +9633,11 @@ static int css_property_rule(css_style *s, const css_pctx *cx, const char *pre,
+         }
+         i = e + 1;
+     }
+-    if (sy0 < 0 || inh < 0 || !css_syntax_ok(blk + sy0, (size_t)(sy1 - sy0))) return 0;
++    if (sy0 < 0 || inh < 0) return 0;
+     const char *syn = blk + sy0;
+     size_t sn = (size_t)(sy1 - sy0);
+-    int universal = sn == 1 && syn[0] == '*';
+     vector<char> init;
+-    if (iv0 < 0) { if (!universal) return 0; }
+-    else {
+-        const char *iv = blk + iv0;
+-        size_t ivn = (size_t)(iv1 - iv0);
+-        /* computationally independent: no relative length, var(), env() or currentcolor */
+-        vector<css_tok> tk;
+-        css_tokens(iv, ivn, &tk);
+-        for (size_t k = 0; k < len(tk); k++) {
+-            css_tok t = at(tk, k);
+-            if (t.num && css_is_relative_unit(iv + t.u, t.s + t.n - t.u)) return 0;
+-            if (!t.num && (css_eq_ci(iv + t.s, t.n, "var") || css_eq_ci(iv + t.s, t.n, "env") || css_eq_ci(iv + t.s, t.n, "currentcolor"))) return 0;
+-        }
+-        css_senv e0 = { 16, 16, 0x000000ff, 0 };
+-        if (!css_syntax_match(syn, sn, iv, ivn, &e0, &init)) return 0;
+-    }
++    if (css_property_check(syn, sn, iv0 < 0 ? 0 : blk + iv0, iv0 < 0 ? 0 : (size_t)(iv1 - iv0), &init)) return 0;
+     css_regprop_h h = regprop_new(s);
+     s->regprop[h.index].name = names_intern(s, pre + a, b - a);
+     s->regprop[h.index].syntax = text_add(s, syn, sn);
+diff --git a/src/css/css.h b/src/css/css.h
+index efdcd95..5faa00d 100644
+--- a/src/css/css.h
++++ b/src/css/css.h
+@@ -49,6 +49,16 @@ void css_set_scripting(int on);
+ /* a script's selector list against the element x (src/script): 1 when x matches */
+ int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n);
+ 
++/* CSS.supports() (CSS Conditional 3, 7.5; src/script/cssns.c): a property and a value the cascade reads (a value alone: no
++   !important); a condition, a declaration without its parentheses too */
++int css_supports_pair(const char *name, size_t nn, const char *val, size_t vn);
++int css_supports_text(const char *cond, size_t n);
++/* what is wrong with a custom property's registration (CSS Properties and Values 1, 2 and 3; iv 0: no initial value): 0
++   nothing, 1 its syntax, 2 an initial value is missing, 3 that does not parse, 4 it is not computationally independent */
++int css_property_wrong(const char *syn, size_t sn, const char *iv, size_t ivn);
++/* a text appended to out with what it leaves open closed (CSS Syntax 3: the end of the text closes strings and blocks) */
++void css_text_closed(const char *s, size_t n, vector<char> *out);
++
+ /* ---- container queries (CSS Conditional 5): what layout tells the cascade ----
+    The cascade answers a query that asks a container whose size it does not know as
+    false, and measures container units against the small viewport. Layout, at each query
+diff --git a/src/css/cssom.h b/src/css/cssom.h
+index ae7a4ba..ba2a625 100644
+--- a/src/css/cssom.h
++++ b/src/css/cssom.h
+@@ -234,7 +234,8 @@ typedef struct css_om_dl {
+    styles, inl_at: each element's place in inl plus one, by its NODE. dom_rev and log_pos: the
+    DOM's revision and its mutation log's length when the sheets were last checked against
+    it; rev, the model's revision, which each change moves; told, the revision the cascade
+-   was last told; on, a script reached CSSOM; warn, a read's @import rules refused */
++   was last told; on, a script reached CSSOM; warn, a read's @import rules refused;
++   registered, the @property rules CSS.registerProperty() made, over every sheet's */
+ typedef struct css_om {
+     vector<css_om_sheet> sheets;
+     vector<css_om_rule> rules;
+@@ -247,6 +248,7 @@ typedef struct css_om {
+     vector<uint32_t> aux;
+     vector<css_om_inline> inl;
+     vector<uint32_t> inl_at;
++    vector<char> registered;
+     uint64_t dom_rev;
+     uint32_t log_pos, rev, told, on;
+     uint32_t warn, spare1, spare2, spare3;
+diff --git a/src/js/typed.c b/src/js/typed.c
+index 093ff84..f76d967 100644
+--- a/src/js/typed.c
++++ b/src/js/typed.c
+@@ -24,6 +24,7 @@
+ #include <stdlib.h>
+ #include <math.h>
+ #include "js.h"
++#include "buffers.h"
+ 
+ static const uint32_t ta_size[JTA_N] = { 1, 1, 1, 2, 2, 4, 4, 4, 8, 8, 8 };
+ static const char *const ta_name[JTA_N] = { "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array",
+@@ -1688,3 +1689,34 @@ void js_typed_shared(js_vm *vm) {
+     if (values != JV_UNDEF) js_define(vm, tp, JS_SYM_KEY | JSYM_ITERATOR, values, JS_SHAPE_HIDDEN);
+     vm->throwing = 0;
+ }
++
++/* ---- for the host (buffers.h) ---- */
++
++uint32_t js_ab_make(js_vm *vm, uint32_t n, double max) { return max < 0 ? ab_new(vm, n) : ab_new_resizable(vm, n, max); }
++int js_ab_state(js_vm *vm, uint32_t o, double *max) {
++    if (ab_detached(vm, o)) return 2;
++    if (!ab_resizable(vm, o)) return 0;
++    *max = ab_max(vm, o);
++    return 1;
++}
++void js_ab_detach(js_vm *vm, uint32_t o) { if (!ab_detached(vm, o)) ab_detach(vm, o); }
++int js_view_state(js_vm *vm, uint32_t o, js_view *w) {
++    uint32_t k = vm->objs[o].kind;
++    if (k != JK_TYPEDARRAY && k != JK_DATAVIEW) return 0;
++    w->buf = vm->objs[o].a;
++    w->off = vm->objs[o].c;
++    w->type = k == JK_DATAVIEW ? JTA_N : ta_type(vm, o);
++    w->d = vw_declared(vm, o);
++    w->tracks = w->d == TA_TRACK;
++    w->out = vw_oob(vm, o);
++    w->bytes = w->out ? 0 : vw_length(vm, o) * vw_size(vm, o);
++    return 1;
++}
++uint32_t js_view_make(js_vm *vm, const js_view *w) {
++    uint32_t d = w->tracks ? TA_TRACK : w->d;
++    if (w->type < JTA_N) return ta_new(vm, w->type, d, w->buf, w->off, 0);
++    uint32_t o = js_obj_new(vm, JK_DATAVIEW, vm->dataview_proto);
++    vm->objs[o].c = w->off;
++    vw_link(vm, o, w->buf, d, 0);
++    return o;
++}
+diff --git a/src/net/net.c b/src/net/net.c
+index 45d6ea2..e9318c6 100644
+--- a/src/net/net.c
++++ b/src/net/net.c
+@@ -140,6 +140,7 @@
+ amb_interface(dom);
+ amb_implementation(net);
+ #include "ask.h"
++#include "jar.h"
+ #include "cors.h"
+ #include "../css/media.h"
+ 
+@@ -1040,11 +1041,15 @@ static net_outcome net_parse_response(const char *p, size_t n, int *status, vect
+ 
+ /* ---- the clock and dates ---- */
+ 
+-/* the session's clock: AMB_NOW (for tests), or the time; seconds since the epoch */
+-static int64_t net_now(void) {
++/* the session's clock: AMB_NOW (for tests), or the time; ms since 1970 (jar.h), and seconds */
++int64_t net_time(void) {
+     const char *n = getenv("AMB_NOW");
+-    return n && *n ? (int64_t)atoll(n) : (int64_t)time(0);
++    if (n && *n) return (int64_t)atoll(n) * 1000;
++    struct timespec t;
++    clock_gettime(CLOCK_REALTIME, &t);
++    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+ }
++static int64_t net_now(void) { return net_time() / 1000; }
+ 
+ /* the days from 1970-01-01 to a date of the proleptic Gregorian calendar */
+ static int64_t net_days_from_civil(int64_t y, int64_t m, int64_t d) {
+@@ -1142,12 +1147,26 @@ static const char *const net_suffixes2[] = {
+ };
+ 
+ /* a domain that is a public suffix: one label, or one of the list's two */
+-static int net_public_suffix(const char *d) {
++int net_public_suffix(const char *d) {
+     if (!strchr(d, '.')) return 1;
+     for (size_t i = 0; i < sizeof net_suffixes2 / sizeof net_suffixes2[0]; i++) if (strcmp(d, net_suffixes2[i]) == 0) return 1;
+     return 0;
+ }
+ 
++/* where a host's registrable domain begins: its last two labels, or three under a two-label suffix; the whole of an
++   address, or of a suffix */
++size_t net_registrable(const char *host) {
++    size_t dots[3] = { 0, 0, 0 }, from = 0;
++    int nd = 0;
++    if (host[0] == '[' || net_is_address(host)) return 0;
++    for (size_t i = strlen(host); i > 0 && nd < 3; i--) if (host[i - 1] == '.') dots[nd++] = i - 1;
++    if (nd >= 2) {
++        from = dots[1] + 1;
++        if (net_public_suffix(host + from)) from = nd >= 3 ? dots[2] + 1 : 0;
++    }
++    return from;
++}
++
+ /* a URL's site, the scheme and the registrable domain (an address, or one label,
+    for itself), serialized: https://example.com; null for an opaque URL */
+ static void net_site_of(const net_url *u, char *out, size_t cap) {
+@@ -1156,17 +1175,8 @@ static void net_site_of(const net_url *u, char *out, size_t cap) {
+     net_bare_host(u->host, host, sizeof host);
+     size_t hn = strlen(host);
+     if (hn && host[hn - 1] == '.') host[--hn] = 0;
+-    if (net_is_address(host)) { snprintf(out, cap, "%s://%s", u->scheme, u->host); return; }
+-    /* the last two labels, or three under a two-label suffix */
+-    size_t dots[3] = { 0, 0, 0 };
+-    int nd = 0;
+-    for (size_t i = hn; i > 0 && nd < 3; i--) if (host[i - 1] == '.') dots[nd++] = i - 1;
+-    size_t from = 0;
+-    if (nd >= 2) {
+-        from = dots[1] + 1;
+-        if (net_public_suffix(host + from)) from = nd >= 3 ? dots[2] + 1 : 0;
+-    }
+-    snprintf(out, cap, "%s://%s", u->scheme, host + from);
++    if (net_is_address(host)) snprintf(out, cap, "%s://%s", u->scheme, u->host);
++    else snprintf(out, cap, "%s://%s", u->scheme, host + net_registrable(host));
+ }
+ 
+ /* whether a request for u, from a page at pu, is same-site (5.2): their sites the same */
+@@ -1184,35 +1194,9 @@ int net_url_site(const char *url, char *out, size_t cap) {
+     return 1;
+ }
+ 
+-/* ---- cookies (RFC 6265bis) ---- */
+-
+-#define NET_COOKIE_MAX 3000
+-#define NET_COOKIE_AGE_LIMIT (400 * 86400)
+-
+-/* 5.1.3: a host in a domain: the same, or a name ending in "." and the domain */
+-static int net_domain_match(const char *host, const char *dom) {
+-    size_t hn = strlen(host), dn = strlen(dom);
+-    if (hn == dn) return strcmp(host, dom) == 0;
+-    if (dn == 0 || hn < dn + 1 || host[hn - dn - 1] != '.' || strcmp(host + hn - dn, dom) != 0) return 0;
+-    char bare[256];
+-    net_bare_host(host, bare, sizeof bare);
+-    return !net_is_address(bare);
+-}
+-
+-/* 5.1.4: a request's path in a cookie's path */
+-static int net_path_match(const char *req, const char *cp, size_t cn) {
+-    size_t rn = strlen(req);
+-    if (rn < cn || strncmp(req, cp, cn) != 0) return 0;
+-    return rn == cn || (cn > 0 && cp[cn - 1] == '/') || req[cn] == '/';
+-}
+-
+-/* 5.1.4: the default path, the request's path to its last "/" */
+-static void net_default_path(const char *path, char *out, size_t cap) {
+-    size_t n = strlen(path), last = 0;
+-    for (size_t i = 0; i < n; i++) if (path[i] == '/') last = i;
+-    if (n == 0 || path[0] != '/' || last == 0) snprintf(out, cap, "/");
+-    else snprintf(out, cap, "%.*s", (int)last, path);
+-}
++void net_jar_pick(net_loader *l, const char *host, const char *path, const char *top, uint32_t flags, int64_t now, vector<uint32_t> *out);
++void net_jar_text(const net_loader *l, const vector<uint32_t> *pick, vector<char> *out);
++/* ---- cookies (RFC 6265bis): the jar is src/net/jar.c's; what a request and a response say to it ---- */
+ 
+ static int net_ci_prefix(const char *s, size_t n, const char *p) {
+     size_t pn = strlen(p);
+@@ -1221,244 +1205,59 @@ static int net_ci_prefix(const char *s, size_t n, const char *p) {
+     return 1;
+ }
+ static int net_ci_is(const char *s, size_t n, const char *w) { return strlen(w) == n && net_ci_prefix(s, n, w); }
+-
+ /* the cookie's text field as a C string */
+ static void net_span_text(const net_loader *l, amb_span sp, char *out, size_t cap) {
+     if (sp.len == 0) { out[0] = 0; return; }
+     snprintf(out, cap, "%.*s", (int)sp.len, text_ptr(l, sp));
+ }
+ 
+-/* the jar's live cookies, past their expiry, expired */
+-static void net_cookies_expire(net_loader *l, int64_t now) {
+-    for (uint32_t c = 1; c < l->cookie_len; c++) {
+-        if (!l->cookie[c].live || l->cookie[c].state != NET_COOKIE_STATE_KEPT || !l->cookie[c].persistent) continue;
+-        if (l->cookie[c].expires <= now) {
+-            l->cookie[c].state = NET_COOKIE_STATE_EXPIRED;
+-            if (l->keeping_len > 1) l->keeping[1].dirty = 1;
+-        }
+-    }
+-}
+-
+-/* a Set-Cookie value from the response for u, stored in the jar or refused, as the
+-   storage model says (5.6, 5.7). The request was same-site with its page, or a
+-   top-level navigation, when same is 1; r the resource whose response it is */
+-static void net_cookie_set(net_loader *l, const net_url *u, const char *s, size_t n, int same, uint32_t r) {
+-    int64_t now = net_now();
+-    char host[256];
+-    snprintf(host, sizeof host, "%s", u->host);
+-    int secure = strcmp(u->scheme, "https") == 0 || strcmp(u->scheme, "wss") == 0;
+-    net_refusal why = NET_REFUSAL_ACCEPTED;
+-    for (size_t i = 0; i < n; i++) {
+-        unsigned char c = (unsigned char)s[i];
+-        if ((c < 0x20 && c != '\t') || c == 0x7f) why = NET_REFUSAL_MALFORMED;
+-    }
+-    /* the name and value */
+-    size_t semi = 0;
+-    while (semi < n && s[semi] != ';') semi++;
+-    size_t eq = 0;
+-    while (eq < semi && s[eq] != '=') eq++;
+-    size_t na = 0, nb = 0, va = 0, vb = semi;
+-    if (eq < semi) { nb = eq; va = eq + 1; }
+-    while (na < nb && net_wsp(s[na])) na++;
+-    while (nb > na && net_wsp(s[nb - 1])) nb--;
+-    while (va < vb && net_wsp(s[va])) va++;
+-    while (vb > va && net_wsp(s[vb - 1])) vb--;
+-    if (why == NET_REFUSAL_ACCEPTED && nb == na && vb == va) why = NET_REFUSAL_MALFORMED;
+-    if (why == NET_REFUSAL_ACCEPTED && (nb - na) + (vb - va) > 4096) why = NET_REFUSAL_TOO_LARGE;
+-    /* the attributes, each the last of its name */
+-    int has_max_age = 0, has_expires = 0, has_domain = 0, has_path = 0, csecure = 0, http_only = 0;
+-    int64_t max_age = 0, expires = 0;
+-    net_same_site ss = NET_SAME_SITE_UNSET;
+-    char domain[256], path[1100];
+-    domain[0] = 0;
+-    net_default_path(u->path, path, sizeof path);
+-    size_t i = semi;
+-    while (i < n) {
+-        i++;
+-        size_t e = i;
+-        while (e < n && s[e] != ';') e++;
+-        size_t q = i;
+-        while (q < e && s[q] != '=') q++;
+-        size_t an = i, ab = q, aa = q < e ? q + 1 : e, ae = e;
+-        while (an < ab && net_wsp(s[an])) an++;
+-        while (ab > an && net_wsp(s[ab - 1])) ab--;
+-        while (aa < ae && net_wsp(s[aa])) aa++;
+-        while (ae > aa && net_wsp(s[ae - 1])) ae--;
+-        const char *nm = s + an, *v = s + aa;
+-        size_t nl = ab - an, vl = ae - aa;
+-        if (vl <= 1024) {
+-            int64_t t = 0;
+-            if (net_ci_is(nm, nl, "expires")) {
+-                if (net_parse_date(v, vl, &t)) { has_expires = 1; expires = t; }
+-            } else if (net_ci_is(nm, nl, "max-age")) {
+-                int ok = vl > 0 && ((v[0] >= '0' && v[0] <= '9') || v[0] == '-');
+-                for (size_t k = 1; k < vl && ok; k++) if (v[k] < '0' || v[k] > '9') ok = 0;
+-                if (ok && vl == 1 && v[0] == '-') ok = 0;
+-                if (ok) {
+-                    int64_t d = 0;
+-                    for (size_t k = v[0] == '-' ? 1 : 0; k < vl; k++) { d = d * 10 + (v[k] - '0'); if (d > (int64_t)1 << 40) d = (int64_t)1 << 40; }
+-                    if (v[0] == '-') d = -d;
+-                    has_max_age = 1;
+-                    max_age = d <= 0 ? 0 : now + d;
+-                }
+-            } else if (net_ci_is(nm, nl, "domain")) {
+-                if (vl > 0) {
+-                    size_t k = v[0] == '.' ? 1 : 0, o = 0;
+-                    for (; k < vl && o + 1 < sizeof domain; k++) domain[o++] = net_lower(v[k]);
+-                    domain[o] = 0;
+-                    has_domain = 1;
+-                }
+-            } else if (net_ci_is(nm, nl, "path")) {
+-                has_path = 1;
+-                if (vl > 0 && v[0] == '/') snprintf(path, sizeof path, "%.*s", (int)vl, v);
+-                else net_default_path(u->path, path, sizeof path);
+-            } else if (net_ci_is(nm, nl, "secure")) csecure = 1;
+-            else if (net_ci_is(nm, nl, "httponly")) http_only = 1;
+-            else if (net_ci_is(nm, nl, "samesite")) {
+-                if (net_ci_is(v, vl, "strict")) ss = NET_SAME_SITE_STRICT;
+-                else if (net_ci_is(v, vl, "lax")) ss = NET_SAME_SITE_LAX;
+-                else if (net_ci_is(v, vl, "none")) ss = NET_SAME_SITE_NO_RESTRICTION;
+-                else ss = NET_SAME_SITE_UNSET;
+-            }
+-        }
+-        i = e;
+-    }
+-    int persistent = has_max_age || has_expires;
+-    int64_t exp = has_max_age ? max_age : expires;
+-    if (persistent && exp > now + NET_COOKIE_AGE_LIMIT) exp = now + NET_COOKIE_AGE_LIMIT;
+-    /* the domain: a public suffix only as the host itself; else the host must be in it */
+-    int host_only = 1;
+-    char dom[256];
+-    snprintf(dom, sizeof dom, "%s", host);
+-    if (has_domain && why == NET_REFUSAL_ACCEPTED) {
+-        for (size_t k = 0; domain[k]; k++) if ((unsigned char)domain[k] >= 0x80) why = NET_REFUSAL_MALFORMED;
+-        if (why != NET_REFUSAL_ACCEPTED) {}
+-        else if (net_public_suffix(domain) && strcmp(domain, host) != 0) why = NET_REFUSAL_PUBLIC_SUFFIX;
+-        else if (net_public_suffix(domain)) {}
+-        else if (!net_domain_match(host, domain)) why = NET_REFUSAL_DOMAIN_MISMATCH;
+-        else { host_only = 0; snprintf(dom, sizeof dom, "%s", domain); }
+-    }
+-    if (why == NET_REFUSAL_ACCEPTED && csecure && !secure) why = NET_REFUSAL_SECURE_OVER_HTTP;
+-    if (why == NET_REFUSAL_ACCEPTED && !csecure && !secure) {
+-        /* leave Secure cookies alone: none of their name over http: in their domain and path */
+-        for (uint32_t c = 1; c < l->cookie_len && why == NET_REFUSAL_ACCEPTED; c++) {
+-            if (!l->cookie[c].live || l->cookie[c].state != NET_COOKIE_STATE_KEPT || !l->cookie[c].secure) continue;
+-            if (!text_eq(l, l->cookie[c].name, s + na, nb - na)) continue;
+-            char cd[256], cp[1100];
+-            net_span_text(l, l->cookie[c].domain, cd, sizeof cd);
+-            net_span_text(l, l->cookie[c].path, cp, sizeof cp);
+-            if ((net_domain_match(cd, dom) || net_domain_match(dom, cd)) && net_path_match(path, cp, strlen(cp))) why = NET_REFUSAL_OVERWRITES_SECURE;
+-        }
+-    }
+-    if (why == NET_REFUSAL_ACCEPTED && ss != NET_SAME_SITE_NO_RESTRICTION && !same) why = NET_REFUSAL_CROSS_SITE;
+-    if (why == NET_REFUSAL_ACCEPTED && ss == NET_SAME_SITE_NO_RESTRICTION && !csecure) why = NET_REFUSAL_NONE_INSECURE;
+-    if (why == NET_REFUSAL_ACCEPTED && net_ci_prefix(s + na, nb - na, "__Secure-") && !csecure) why = NET_REFUSAL_PREFIX;
+-    if (why == NET_REFUSAL_ACCEPTED && net_ci_prefix(s + na, nb - na, "__Host-") && (!csecure || !host_only || !has_path || strcmp(path, "/") != 0))
+-        why = NET_REFUSAL_PREFIX;
+-    if (why == NET_REFUSAL_ACCEPTED && nb == na && (net_ci_prefix(s + va, vb - va, "__Secure-") || net_ci_prefix(s + va, vb - va, "__Host-")))
+-        why = NET_REFUSAL_PREFIX;
+-    if (why == NET_REFUSAL_ACCEPTED) {
+-        size_t kept = 0;
+-        for (uint32_t c = 1; c < l->cookie_len; c++) if (l->cookie[c].live && l->cookie[c].state == NET_COOKIE_STATE_KEPT) kept++;
+-        if (kept >= NET_COOKIE_MAX) why = NET_REFUSAL_TOO_MANY;
+-    }
+-    /* the record, kept or refused */
+-    int64_t created = now;
+-    if (why == NET_REFUSAL_ACCEPTED)
+-        for (uint32_t c = 1; c < l->cookie_len; c++) {
+-            if (!l->cookie[c].live || l->cookie[c].state != NET_COOKIE_STATE_KEPT || l->cookie[c].host_only != host_only) continue;
+-            if (!text_eq(l, l->cookie[c].name, s + na, nb - na) || !text_eq(l, l->cookie[c].domain, dom, strlen(dom)) ||
+-                !text_eq(l, l->cookie[c].path, path, strlen(path))) continue;
+-            created = l->cookie[c].created;
+-            l->cookie[c].state = NET_COOKIE_STATE_REPLACED;
+-            l->cookie[c].seen = 1;
+-        }
+-    char name[4200], value[4200];
+-    snprintf(name, sizeof name, "%.*s", (int)(nb - na), s + na);
+-    snprintf(value, sizeof value, "%.*s", (int)(vb - va), s + va);
+-    net_cookie_h h = cookie_new(l);
+-    uint32_t c = h.index;
+-    l->cookie[c].name = text_add(l, name, strlen(name));
+-    l->cookie[c].value = text_add(l, value, strlen(value));
+-    l->cookie[c].domain = text_add(l, dom, strlen(dom));
+-    l->cookie[c].path = text_add(l, path, strlen(path));
+-    l->cookie[c].host_only = (uint8_t)host_only;
+-    l->cookie[c].secure = (uint8_t)csecure;
+-    l->cookie[c].http_only = (uint8_t)http_only;
+-    l->cookie[c].same_site = ss;
+-    l->cookie[c].persistent = (uint8_t)persistent;
+-    l->cookie[c].expires = persistent ? exp : 0;
+-    l->cookie[c].created = created;
+-    l->cookie[c].refusal = why;
+-    l->cookie[c].set_by = r;
+-    l->cookie[c].seen = 1;
+-    if (why != NET_REFUSAL_ACCEPTED) l->cookie[c].state = NET_COOKIE_STATE_REFUSED;
+-    else if (persistent && exp <= now) l->cookie[c].state = NET_COOKIE_STATE_EXPIRED;
+-    else l->cookie[c].state = NET_COOKIE_STATE_KEPT;
+-    if (why == NET_REFUSAL_ACCEPTED && l->keeping_len > 1) l->keeping[1].dirty = 1;
++static int net_trustworthy(const net_url *u);
++int net_jar_place(const char *url, char *host, size_t host_cap, char *path, size_t path_cap) {
++    net_url u;
++    if (!net_parse_abs(url, &u) || (strcmp(u.scheme, "http") != 0 && strcmp(u.scheme, "https") != 0)) return -1;
++    snprintf(host, host_cap, "%s", u.host);
++    snprintf(path, path_cap, "%s", u.path);
++    return net_trustworthy(&u) ? JAR_SECURE : 0;
++}
++/* a request for u from the page (none: a navigation, or a frame's document): the site at the top into top, and the jar's
++   flags for it: to be trusted with Secure cookies; of the top's site, as every document from its page to the top is */
++static uint32_t net_cookie_flags(const net_loader *l, const net_url *u, const net_url *page, char *top, size_t cap) {
++    char site[600];
++    uint32_t f = net_trustworthy(u) ? JAR_SECURE : 0;
++    int told = l->keeping_len > 1 && l->keeping[1].top.len, same = 1;
++    net_site_of(u, site, sizeof site);
++    if (told) same = net_jar_top(l, 0, top, cap);
++    else if (page) net_site_of(page, top, cap);
++    else snprintf(top, cap, "%s", site);
++    if (!page && !told) return f | JAR_SAME;
++    return f | (same && strcmp(site, "null") != 0 && strcmp(site, top) == 0 ? JAR_SAME : 0);
+ }
+-
+ /* each Set-Cookie line of a response's head, stored or refused */
+-static void net_cookies_from(net_loader *l, const net_url *u, const char *head, size_t hn, int same, uint32_t r) {
++static void net_cookies_from(net_loader *l, const net_url *u, const char *top, uint32_t flags, const char *head, size_t hn, uint32_t r) {
+     size_t i = 0;
+     while (i < hn) {
+         size_t e = i;
+         while (e < hn && head[e] != '\n') e++;
+         if (e - i > 11 && net_ci_prefix(head + i, e - i, "set-cookie:")) {
+             size_t a = i + 11, b = e;
+-            while (a < b && net_wsp(head[a])) a++;
+-            while (b > a && (head[b - 1] == '\r' || net_wsp(head[b - 1]))) b--;
+-            net_cookie_set(l, u, head + a, b - a, same, r);
++            if (b > a && head[b - 1] == '\r') b--;
++            net_jar_set(l, u->host, u->path, top, flags, net_jar_now(), head + a, b - a, 0, r);
+         }
+         i = e + 1;
+     }
+ }
+-
+-/* the Cookie header for a request for u (5.8.3): the jar's cookies for its host and
+-   path, Secure ones over TLS alone, SameSite ones on a same-site request (a
+-   top-level navigation is one); longest paths first, then the oldest; each sent
+-   recorded for resource r. Its header line into out, when there is a cookie */
+-static void net_cookie_header(net_loader *l, const net_url *u, int same, uint32_t r, vector<char> *out) {
+-    int64_t now = net_now();
+-    net_cookies_expire(l, now);
+-    char host[256];
+-    snprintf(host, sizeof host, "%s", u->host);
+-    int secure = strcmp(u->scheme, "https") == 0 || strcmp(u->scheme, "wss") == 0;
++/* the Cookie header for a request for u (5.8.3), its line into out when there is a cookie; each sent recorded for resource r */
++static void net_cookie_header(net_loader *l, const net_url *u, const char *top, uint32_t flags, uint32_t r, vector<char> *out) {
+     vector<uint32_t> pick;
+-    for (uint32_t c = 1; c < l->cookie_len; c++) {
+-        if (!l->cookie[c].live || l->cookie[c].state != NET_COOKIE_STATE_KEPT) continue;
+-        char cd[256], cp[1100];
+-        net_span_text(l, l->cookie[c].domain, cd, sizeof cd);
+-        net_span_text(l, l->cookie[c].path, cp, sizeof cp);
+-        if (l->cookie[c].host_only ? strcmp(host, cd) != 0 : !net_domain_match(host, cd)) continue;
+-        if (!net_path_match(u->path, cp, strlen(cp))) continue;
+-        if (l->cookie[c].secure && !secure) continue;
+-        if (l->cookie[c].same_site != NET_SAME_SITE_NO_RESTRICTION && !same) continue;
+-        push(pick, c);
+-    }
++    net_jar_pick(l, u->host, u->path, top, flags, net_jar_now(), &pick);
+     if (len(pick) == 0) return;
+-    /* longest path first, then the oldest, then the first made (an insertion sort: a request's few) */
+-    for (size_t a = 1; a < len(pick); a++) {
+-        uint32_t x = pick[a];
+-        size_t b = a;
+-        while (b > 0) {
+-            uint32_t y = pick[b - 1];
+-            uint32_t px = l->cookie[x].path.len, py = l->cookie[y].path.len;
+-            int before = px > py || (px == py && (l->cookie[x].created < l->cookie[y].created || (l->cookie[x].created == l->cookie[y].created && x < y)));
+-            if (!before) break;
+-            pick[b] = y;
+-            b--;
+-        }
+-        pick[b] = x;
+-    }
+     append_range(out, "Cookie: ", 8);
++    net_jar_text(l, &pick, out);
++    append_range(out, "\r\n", 2);
+     for (size_t k = 0; k < len(pick); k++) {
+         uint32_t c = pick[k];
+-        if (k) append_range(out, "; ", 2);
+-        amb_span nm = l->cookie[c].name, v = l->cookie[c].value;
+-        if (nm.len) { append_range(out, text_ptr(l, nm), nm.len); push(out, '='); }
+-        if (v.len) append_range(out, text_ptr(l, v), v.len);
+         l->cookie[c].seen = 1;
++        l->cookie[c].went = 1;
+         int had = 0;
+         for (uint32_t q = 1; q < l->sent_len && !had; q++) if (l->sent[q].live && l->sent[q].resource == r && l->sent[q].cookie == c) had = 1;
+         if (!had) {
+@@ -1467,123 +1266,6 @@ static void net_cookie_header(net_loader *l, const net_url *u, int same, uint32_
+             l->sent[sh.index].cookie = c;
+         }
+     }
+-    append_range(out, "\r\n", 2);
+-}
+-
+-/* ---- the jar's file: a cookie a line, its fields between tabs ---- */
+-
+-/* a field written with %, tab, CR and LF as %XX */
+-static void net_jar_put(FILE *f, const char *p, size_t n) {
+-    for (size_t i = 0; i < n; i++) {
+-        if (p[i] == '%' || p[i] == '\t' || p[i] == '\n' || p[i] == '\r') fprintf(f, "%%%02X", (unsigned)(unsigned char)p[i]);
+-        else fputc(p[i], f);
+-    }
+-}
+-
+-/* the jar's persistent cookies, written to its file through a new file renamed over it */
+-static void net_jar_write(net_loader *l) {
+-    if (l->keeping_len < 2 || l->keeping[1].jar.len == 0 || !l->keeping[1].dirty) return;
+-    char path[1100], tmp[1200], dir[1100];
+-    net_span_text(l, l->keeping[1].jar, path, sizeof path);
+-    snprintf(tmp, sizeof tmp, "%s.new", path);
+-    snprintf(dir, sizeof dir, "%s", path);
+-    char *slash = strrchr(dir, '/');
+-    if (slash && slash != dir) { *slash = 0; mkdir(dir, 0700); }
+-    int64_t now = net_now();
+-    {
+-        /* readable by its owner alone: a cookie's value may be a secret */
+-        mode_t mask = umask(077);
+-        own FILE *f = fopen(tmp, "w");
+-        umask(mask);
+-        if (!f) return;
+-        defer(f) { fclose(f); }
+-        fprintf(f, "# Ambitious's cookie jar: a cookie a line -- domain, host-only, path, secure, http-only, same-site, expires, created, name, value\n");
+-        for (uint32_t c = 1; c < l->cookie_len; c++) {
+-            if (!l->cookie[c].live || l->cookie[c].state != NET_COOKIE_STATE_KEPT || !l->cookie[c].persistent || l->cookie[c].expires <= now) continue;
+-            amb_span d = l->cookie[c].domain, p = l->cookie[c].path, nm = l->cookie[c].name, v = l->cookie[c].value;
+-            if (d.len) net_jar_put(f, text_ptr(l, d), d.len);
+-            fprintf(f, "\t%d\t", l->cookie[c].host_only);
+-            if (p.len) net_jar_put(f, text_ptr(l, p), p.len);
+-            fprintf(f, "\t%d\t%d\t%s\t%lld\t%lld\t", l->cookie[c].secure, l->cookie[c].http_only, net_same_site_name(l->cookie[c].same_site),
+-                    (long long)l->cookie[c].expires, (long long)l->cookie[c].created);
+-            if (nm.len) net_jar_put(f, text_ptr(l, nm), nm.len);
+-            fputc('\t', f);
+-            if (v.len) net_jar_put(f, text_ptr(l, v), v.len);
+-            fputc('\n', f);
+-        }
+-    }
+-    if (rename(tmp, path) == 0) l->keeping[1].dirty = 0;
+-}
+-
+-/* a field of a line read, its %XX undone */
+-static void net_jar_field(const char *p, size_t n, char *out, size_t cap) {
+-    size_t k = 0;
+-    for (size_t i = 0; i < n && k + 1 < cap; i++) {
+-        if (p[i] == '%' && i + 2 < n && net_hexval(p[i + 1]) >= 0 && net_hexval(p[i + 2]) >= 0) {
+-            out[k++] = (char)(net_hexval(p[i + 1]) * 16 + net_hexval(p[i + 2]));
+-            i += 2;
+-        } else out[k++] = p[i];
+-    }
+-    out[k] = 0;
+-}
+-
+-/* the jar's file read: each cookie not yet expired, kept, unseen until sent */
+-static void net_jar_read(net_loader *l, const char *path) {
+-    vector<char> text;
+-    {
+-        own FILE *f = fopen(path, "rb");
+-        if (!f) return;
+-        defer(f) { fclose(f); }
+-        char buf[8192];
+-        size_t k;
+-        while ((k = fread(buf, 1, sizeof buf, f)) > 0) append_range(text, buf, k);
+-    }
+-    int64_t now = net_now();
+-    size_t i = 0, n = len(text);
+-    while (i < n) {
+-        size_t e = i;
+-        while (e < n && text[e] != '\n') e++;
+-        size_t f[11], nf = 0;
+-        f[nf++] = i;
+-        for (size_t k = i; k < e && nf < 11; k++) if (text[k] == '\t') f[nf++] = k + 1;
+-        if (e > i && text[i] != '#' && nf == 10) {
+-            char dom[256], path[1100], ss[32], exps[32], cr[32], name[4200], value[4200], ho[8], sec[8], ho2[8];
+-            const char *t = data(text);
+-            net_jar_field(t + f[0], f[1] - 1 - f[0], dom, sizeof dom);
+-            net_jar_field(t + f[1], f[2] - 1 - f[1], ho, sizeof ho);
+-            net_jar_field(t + f[2], f[3] - 1 - f[2], path, sizeof path);
+-            net_jar_field(t + f[3], f[4] - 1 - f[3], sec, sizeof sec);
+-            net_jar_field(t + f[4], f[5] - 1 - f[4], ho2, sizeof ho2);
+-            net_jar_field(t + f[5], f[6] - 1 - f[5], ss, sizeof ss);
+-            net_jar_field(t + f[6], f[7] - 1 - f[6], exps, sizeof exps);
+-            net_jar_field(t + f[7], f[8] - 1 - f[7], cr, sizeof cr);
+-            net_jar_field(t + f[8], f[9] - 1 - f[8], name, sizeof name);
+-            net_jar_field(t + f[9], e - f[9], value, sizeof value);
+-            int64_t expires = atoll(exps);
+-            if (expires > now && dom[0] && path[0] == '/') {
+-                net_same_site s = NET_SAME_SITE_UNSET;
+-                if (strcmp(ss, "lax") == 0) s = NET_SAME_SITE_LAX;
+-                else if (strcmp(ss, "strict") == 0) s = NET_SAME_SITE_STRICT;
+-                else if (strcmp(ss, "no_restriction") == 0) s = NET_SAME_SITE_NO_RESTRICTION;
+-                net_cookie_h h = cookie_new(l);
+-                uint32_t c = h.index;
+-                l->cookie[c].name = text_add(l, name, strlen(name));
+-                l->cookie[c].value = text_add(l, value, strlen(value));
+-                l->cookie[c].domain = text_add(l, dom, strlen(dom));
+-                l->cookie[c].path = text_add(l, path, strlen(path));
+-                l->cookie[c].host_only = (uint8_t)(ho[0] == '1');
+-                l->cookie[c].secure = (uint8_t)(sec[0] == '1');
+-                l->cookie[c].http_only = (uint8_t)(ho2[0] == '1');
+-                l->cookie[c].same_site = s;
+-                l->cookie[c].persistent = 1;
+-                l->cookie[c].expires = expires;
+-                l->cookie[c].created = atoll(cr);
+-                l->cookie[c].state = NET_COOKIE_STATE_KEPT;
+-                l->cookie[c].refusal = NET_REFUSAL_ACCEPTED;
+-            }
+-        }
+-        i = e + 1;
+-    }
+ }
+ 
+ net_status net_keep(net_loader *l, const char *jar, size_t jar_len, const char *cache, size_t cache_len) {
+@@ -1594,7 +1276,7 @@ net_status net_keep(net_loader *l, const char *jar, size_t jar_len, const char *
+     if (jar_len) {
+         char path[1100];
+         snprintf(path, sizeof path, "%.*s", (int)jar_len, jar);
+-        net_jar_read(l, path);
++        net_jar_read(l, path, net_jar_now());
+     }
+     l->revision++;
+     return NET_OK;
+@@ -2465,7 +2147,8 @@ typedef struct net_job {
+     size_t sent, sent_n;           /* the request's body, in the arena */
+     size_t hdrs, hdrs_n;           /* the caller's header lines, in the arena */
+     uint32_t priority, incremental;   /* Chromium's priority for it: 0 (highest) to 4; RFC 9218's i */
+-    int same;                      /* same-site with its page, or a navigation */
++    uint32_t jar;                  /* its cookies' flags (jar.h), and the site of the page at the top */
++    char top[600];
+     net_outcome out;
+     int status;
+     net_route rt;
+@@ -4299,8 +3982,7 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
+             net_job_end(j, NET_OUTCOME_CACHE_MISS, "only the cache was asked, and it has no copy");
+             return 0;
+         }
+-        /* a navigation is same-site with itself; a page's part is when its site is the page's */
+-        j->same = !page || net_is_same_site(u, page);
++        j->jar = net_cookie_flags(l, u, page, j->top, sizeof j->top);
+         /* the compression dictionary it offers, if one is kept for it */
+         j->dict = 0;
+         j->dict_kept = 0;
+@@ -4311,7 +3993,7 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
+             snprintf(j->dict_sf, sizeof j->dict_sf, "%s", net_dicts[dk].sf);
+             snprintf(j->dict_id, sizeof j->dict_id, "%s", net_dicts[dk].f.id);
+         }
+-        if (j->creds) net_cookie_header(l, u, j->same, j->r, &cookie);
++        if (j->creds) net_cookie_header(l, u, j->top, j->jar, j->r, &cookie);
+         char vv[1024];
+         if (j->cached && net_header(data(*arena) + j->c_head, j->c_head_n, "etag", vv, sizeof vv)) net_line(&valid, "If-None-Match", vv);
+         if (j->cached && net_header(data(*arena) + j->c_head, j->c_head_n, "last-modified", vv, sizeof vv)) net_line(&valid, "If-Modified-Since", vv);
+@@ -4533,7 +4215,7 @@ static void net_job_answer(net_loader *l, net_job *j, const net_url *page, vecto
+         return;
+     }
+     for (int32_t p = j->x_first; p >= 0; p = (*pieces)[p].next) append_range(body, data(*arena) + (*pieces)[p].off, (*pieces)[p].len);
+-    if (j->creds) net_cookies_from(l, &j->u, data(head), len(head), j->same, j->r);
++    if (j->creds) net_cookies_from(l, &j->u, j->top, j->jar, data(head), len(head), j->r);
+     if (j->status == 304 && j->cached) {
+         net_job_revalidated(j, &head, arena);
+         return;
+@@ -4735,7 +4417,7 @@ net_resource_h net_fetch_as(net_loader *l, const char *url, size_t url_len, net_
+     const net_url *asker = 0;
+     if (has_page) asker = &page;
+     uint32_t r = net_get_by(l, data(u), kind, ask, has_page ? from : 0, none, asker, &net_tls_proc, method, sent, sent_n, hdrs, hdrs_n, referrer);
+-    net_jar_write(l);
++    net_jar_write(l, net_jar_now());
+     l->revision++;
+     return resource_handle(l, r);
+ }
+@@ -5298,7 +4980,7 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
+             l->resource[fetched].source = node_handle(doc, pt.source);
+         }
+     }
+-    net_jar_write(l);
++    net_jar_write(l, net_jar_now());
+     l->revision++;
+     return NET_OK;
+ }
+diff --git a/src/script/abort.c b/src/script/abort.c
+index fac28ec..bde0733 100644
+--- a/src/script/abort.c
++++ b/src/script/abort.c
+@@ -6,7 +6,8 @@
+                     type, callback and capture, for one removed and added again since is taken away too, as in Chromium;
+      AB_REQUEST     a request of src/script/fetch.c, or a body's read: its record, which the abort ends;
+      AB_DEPENDENT   a signal made of this one (AbortSignal.any's, a Request's), aborted with it, its reason the same;
+-     AB_SOURCE      on a signal made of others: one of those; none of them is made of others itself.
++     AB_SOURCE      on a signal made of others: one of those; none of them is made of others itself;
++     AB_CALL        a unit's function (the scheduler's, the locks'), which the abort calls with the reason.
+    An abort gives every signal its reason first; then each one's records run and its event is fired: its own, then those
+    made of it, in the order they were made.
+ 
+@@ -26,7 +27,7 @@ amb_interface(script);
+ #include "idl.h"
+ #include "idl/abort.h"
+ 
+-enum { AB_LISTENER = 1, AB_REQUEST, AB_DEPENDENT, AB_SOURCE };
++enum { AB_LISTENER = 1, AB_REQUEST, AB_DEPENDENT, AB_SOURCE, AB_CALL };
+ 
+ /* ---- a signal's records ---- */
+ 
+@@ -59,12 +60,13 @@ static void ab_take(js_vm *vm, uint32_t i) {
+ 
+ /* ---- signals ---- */
+ 
+-uint32_t script_signal_new(js_vm *vm) {
+-    uint32_t s = idl_new(vm, IDL_AbortSignal, 0);
++uint32_t script_signal_make(js_vm *vm, uint32_t iface) {
++    uint32_t s = idl_new(vm, iface, 0);
+     vm->objs[s].a = vm->objs[s].b = 0;
+     vm->objs[s].x = JV_UNDEF;
+     return s;
+ }
++uint32_t script_signal_new(js_vm *vm) { return script_signal_make(vm, IDL_AbortSignal); }
+ uint32_t script_signal(js_vm *vm, jv v) { return idl_is(vm, v, IDL_AbortSignal); }
+ jv script_signal_reason(js_vm *vm, uint32_t s) { return s ? vm->objs[s].x : JV_UNDEF; }
+ 
+@@ -79,6 +81,7 @@ void script_signal_listener(js_vm *vm, uint32_t s, uint32_t l) {
+     h->algos[i].flags = r.flags;
+ }
+ void script_signal_request(js_vm *vm, uint32_t s, uint32_t id) { ab_add(vm, s, AB_REQUEST, id); }
++void script_signal_call(js_vm *vm, uint32_t s, uint32_t fn) { ab_add(vm, s, AB_CALL, fn); }
+ 
+ /* r made of s, once: the last of s's records says whether it is already */
+ static void ab_link(js_vm *vm, uint32_t r, uint32_t s) {
+@@ -90,9 +93,9 @@ static void ab_link(js_vm *vm, uint32_t r, uint32_t s) {
+ }
+ /* a signal that follows those of the array (DOM 3.2.2): aborted as the first of them that is; one made of others gives its
+    sources */
+-static uint32_t ab_made_of(js_vm *vm, uint32_t arr) {
++uint32_t script_signal_any(js_vm *vm, uint32_t arr, uint32_t iface) {
+     struct js_host *h = vm->host;
+-    uint32_t r = script_signal_new(vm), n = vm->objs[arr].b;
++    uint32_t r = script_signal_make(vm, iface), n = vm->objs[arr].b;
+     for (uint32_t i = 0; i < n; i++) {
+         jv why = vm->objs[jv_idx(js_array_get(vm, arr, i))].x;
+         if (why == JV_UNDEF) continue;
+@@ -113,7 +116,7 @@ static uint32_t ab_made_of(js_vm *vm, uint32_t arr) {
+ uint32_t script_signal_follow(js_vm *vm, uint32_t s) {
+     uint32_t a = js_array_new(vm, 0);
+     js_array_push(vm, a, jv_obj(s));
+-    return ab_made_of(vm, a);
++    return script_signal_any(vm, a, IDL_AbortSignal);
+ }
+ 
+ /* an aborted signal's records run, then its event */
+@@ -122,10 +125,14 @@ static void ab_run(js_vm *vm, uint32_t s) {
+     for (uint32_t i = vm->objs[s].a, next; i; i = next) {
+         sh_algo r = h->algos[i];
+         next = r.next;
+-        if (r.kind != AB_LISTENER && r.kind != AB_REQUEST) continue;
++        if (r.kind != AB_LISTENER && r.kind != AB_REQUEST && r.kind != AB_CALL) continue;
+         ab_take(vm, i);
+         if (r.kind == AB_LISTENER) script_listener_off(vm, r.a, r.b, r.target, r.type, r.fn, r.flags);
+-        else script_fetch_abort(vm, r.a, vm->objs[s].x);
++        else if (r.kind == AB_REQUEST) script_fetch_abort(vm, r.a, vm->objs[s].x);
++        else {
++            jv why = vm->objs[s].x;
++            js_call(vm, jv_obj(r.a), JV_UNDEF, &why, 1);
++        }
+     }
+     jv ev = sh_event_new(vm, js_atom_ascii(vm, "abort"), EV_TRUSTED);
+     sh_dispatch(vm, SH_OBJECT_TARGET | s, ev);
+@@ -176,19 +183,20 @@ static jv ab_timeout(js_vm *vm, jv v) {
+     if (d > 0) vm->timers[len(vm->timers) - 1].seq |= 0x80000000u;
+     return jv_obj(s);
+ }
+-static jv ab_any(js_vm *vm, jv v) {
+-    if (!jv_is_obj(v)) return idl_throw(vm, "The provided value cannot be converted to a sequence.");
++/* an argument's sequence of signals as an array of them; 0 when it threw */
++uint32_t script_signal_list(js_vm *vm, jv v) {
++    if (!jv_is_obj(v)) { idl_throw(vm, "The provided value cannot be converted to a sequence."); return 0; }
+     jv it = js_get(vm, v, JS_KEY_ITERATOR);
+-    if (vm->throwing) return JV_HOLE;
+-    if (!js_is_callable(vm, it)) return idl_throw(vm, "The object must have a callable @@iterator property.");
++    if (vm->throwing) return 0;
++    if (!js_is_callable(vm, it)) { idl_throw(vm, "The object must have a callable @@iterator property."); return 0; }
+     uint32_t all = js_array_new(vm, 0);
+     jv rec = js_iter_of(vm, v), x;
+-    if (vm->throwing) return JV_HOLE;
++    if (vm->throwing) return 0;
+     while (js_iter_step(vm, jv_idx(rec), &x)) {
+-        if (!script_signal(vm, x)) return idl_throw(vm, "Failed to convert value to 'AbortSignal'.");
++        if (!script_signal(vm, x)) { idl_throw(vm, "Failed to convert value to 'AbortSignal'."); return 0; }
+         js_array_push(vm, all, x);
+     }
+-    return vm->throwing ? JV_HOLE : jv_obj(ab_made_of(vm, all));
++    return vm->throwing ? 0 : all;
+ }
+ jv script_abort_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+     jv a0 = js_arg(vm, args, argc, 0);
+@@ -205,7 +213,10 @@ jv script_abort_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t
+         return jv_obj(s);
+     }
+     case AbortSignal_static_timeout: return ab_timeout(vm, a0);
+-    default: return ab_any(vm, a0);
++    default: {
++        uint32_t all = script_signal_list(vm, a0);
++        return all ? jv_obj(script_signal_any(vm, all, IDL_AbortSignal)) : JV_HOLE;
++    }
+     }
+ }
+ 
+@@ -219,7 +230,7 @@ void script_abort_roots(js_vm *vm, vector<jv> *out) {
+ static int ab_heard(js_vm *vm, uint32_t s) {
+     struct js_host *h = vm->host;
+     if (script_listens(vm, SH_OBJECT_TARGET | s, js_atom_ascii(vm, "abort"))) return 1;
+-    for (uint32_t i = vm->objs[s].a; i; i = h->algos[i].next) if (h->algos[i].kind == AB_LISTENER || h->algos[i].kind == AB_REQUEST) return 1;
++    for (uint32_t i = vm->objs[s].a; i; i = h->algos[i].next) if (h->algos[i].kind == AB_LISTENER || h->algos[i].kind == AB_REQUEST || h->algos[i].kind == AB_CALL) return 1;
+     return 0;
+ }
+ void script_abort_held(js_vm *vm, const uint8_t *live, vector<jv> *out) {
+diff --git a/src/script/cssom.c b/src/script/cssom.c
+index a10e3b8..b9120aa 100644
+--- a/src/script/cssom.c
++++ b/src/script/cssom.c
+@@ -1599,6 +1599,14 @@ void script_cssom_sync(struct js_host *h) {
+         uint32_t flags = (x.disabled ? CSS_OMR_DISABLED : 0) | CSS_OMR_MEDIA | CSS_OMR_TEXT;
+         css_om_reg_adopted(d, root, flags, data(med), len(med), data(base), len(base), data(t), len(t));
+     }
++    if (len(m->registered)) css_om_reg_adopted(d, 1, CSS_OMR_MEDIA | CSS_OMR_TEXT, "", 0, "", 0, data(m->registered), len(m->registered));
++}
++/* an @property rule of CSS.registerProperty()'s (src/script/cssns.c) */
++void script_cssom_register(js_vm *vm, const char *rule, size_t n) {
++    css_om *m = &vm->host->om;
++    append_range(m->registered, rule, n);
++    m->on = 1;
++    co_changed(vm->host);
+ }
+ 
+ /* ---- the collector's roots ---- */
+diff --git a/src/script/fetch.c b/src/script/fetch.c
+index 5bd5e97..713367e 100644
+--- a/src/script/fetch.c
++++ b/src/script/fetch.c
+@@ -910,11 +910,14 @@ static void sf_send(js_vm *vm, uint32_t id) {
+         ask.cache = q.cache;
+         if (q.flags & SRF_UPLOAD) ask.flags = ASK_PREFLIGHT;
+         int64_t began = sf_ms();
++        script_cookies_lend(vm);
+         net_resource_h r = net_fetch_as(h->nt, data(url), len(url) - 1, NET_KIND_OTHER, &ask, data(method), data(body), len(body), data(hdrs), len(hdrs), h->page, "");
++        script_cookies_return(vm);
+         int64_t first = net_answer_began(), ended = sf_ms();
+         h->reqs[id].took = (uint32_t)(ended - began);
+         h->reqs[id].head = (uint32_t)((first >= began ? first : ended) - began);
+         res = r.index;
++        script_performance_asked(vm, res, xhr ? SP_XHR : SP_FETCH);
+         net_outcome no = h->nt->resource[res].outcome;
+         net_tainting taint = h->nt->resource[res].tainting;
+         if (taint != NET_TAINTING_BASIC) same = 0;
+@@ -1070,6 +1073,7 @@ static void sf_xhr_done(js_vm *vm, uint32_t id) {
+     sh_req q = h->reqs[id];
+     if (q.flags & (SRF_ABORTED | SRF_DONE)) return;
+     sf_messages(vm, id, 0);
++    if (sf_failed(&q) || q.sync) script_performance_came(vm, q.resource, 0);
+     if (sf_failed(&q)) {
+         h->reqs[id].flags |= SRF_DONE;
+         h->reqs[id].status = 0;
+@@ -1093,6 +1097,7 @@ static void sf_xhr_done(js_vm *vm, uint32_t id) {
+     if (told) sf_xhr_fire(vm, id, "progress", 1);      /* one that state 3's listener aborted, too */
+     if (h->reqs[id].flags & SRF_ABORTED) return;
+     h->reqs[id].flags |= SRF_DONE;
++    script_performance_came(vm, q.resource, 0);
+     sf_xhr_state(vm, id, 4);
+     if ((h->reqs[id].flags & SRF_ABORTED) || h->reqs[id].state != 4) return;
+     sf_xhr_fire(vm, id, "load", 1);
+@@ -1670,6 +1675,7 @@ void script_fetch_task(js_vm *vm, uint32_t kind, uint32_t id) {
+     sf_messages(vm, id, 0);
+     /* fetch's promise settled now: the host no longer holds it */
+     h->reqs[id].obj = h->reqs[id].signal = 0;
++    script_performance_came(vm, q.resource, 1);
+     if (sf_failed(&q)) {
+         uint32_t e = js_error_new(vm, vm->type_error_proto, js_str_ascii(vm, "Failed to fetch"));
+         js_promise_settle(vm, q.obj, 1, jv_obj(e));
+diff --git a/src/script/frames.c b/src/script/frames.c
+index 9a9a930..bdfde3e 100644
+--- a/src/script/frames.c
++++ b/src/script/frames.c
+@@ -32,13 +32,12 @@
+    "Failed to read a named property 'x' from 'Window': Blocked a frame with origin "o"
+    from accessing a cross-origin frame." (o the script's origin).
+ 
+-   MESSAGES. postMessage(message, targetOrigin) copies the message into the target's realm
+-   as the structured clone algorithm does (primitives, strings, plain objects, arrays,
+-   dates, errors; their sharing and cycles kept; a function or a node a DataCloneError),
+-   and queues a task there that fires a MessageEvent at its window: data, origin (the
+-   sender's), source (the sender's window), lastEventId, ports. A targetOrigin that is not
+-   "*" must be the target's origin ("/": the sender's), else the message is dropped, as
+-   Chromium drops it, with its console error.
++   MESSAGES. postMessage(message, targetOrigin, transfer), or with an options object: the
++   message is written by HTML's structured cloning (src/script/clone.c) and made anew in
++   the target's realm, and a task queued there that fires a MessageEvent at its window:
++   data, origin (the sender's), source (the sender's window), lastEventId, ports. A
++   targetOrigin that is not "*" must be the target's origin ("/": the sender's), else the
++   message is dropped, as Chromium drops it, with its console error.
+ 
+    THE EVENT LOOP. The timers and tasks of every frame's VM run as one loop in virtual
+    time (script_frames_run): the earliest due first, then in the order they were made,
+@@ -60,8 +59,10 @@ amb_interface(script);
+ #include "idl.h"
+ #include "idl/nodes.h"
+ #include "idl/frames.h"
++#include "clone.h"
+ 
+ void sh_page_url_v(js_vm *vm, vector<char> *out);
++int sh_utf8(js_vm *vm, jv v, vector<char> *out);
+ 
+ /* the cascade's viewport and the reader's settings (src/css/css.c) */
+ void css_set_env(double view_w, double view_h, double font_size, int dark, int reduced_motion);
+@@ -498,123 +499,96 @@ static jv fr_trap_call(js_vm *vm, uint32_t id, uint32_t args, uint32_t argc) {
+ 
+ /* ---- messages ---- */
+ 
+-/* a structured clone of from's value v (from the VM of frame ff) made in to: memo pairs
+-   from's objects with their copies (shared objects and cycles kept). 0 when it cannot be
+-   cloned: a DataCloneError thrown in from */
+-static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> *memo, jv *out, int depth) {
+-    if (!jv_is_obj(v)) { *out = fr_value(to, from, ff, v); return 1; }
+-    uint32_t o = jv_idx(v), k, obj;
+-    if (fr_proxied(from, o, &k, &obj)) {
+-        js_vm *ov = from->host->fr->vm[k];
+-        return fr_clone(to, ov, k, jv_obj(obj), memo, out, depth);
+-    }
+-    for (size_t i = 0; i + 2 < len(*memo); i += 3)
+-        if (at(*memo, i) == ff && at(*memo, i + 1) == o) { *out = jv_obj(at(*memo, i + 2)); return 1; }
+-    if (depth > 200) { sh_dom_error(from, "DataCloneError", "Failed to execute 'postMessage' on 'Window': the message is nested too deep."); return 0; }
+-    uint32_t kind = from->objs[o].kind;
+-    if (kind == JK_ERROR) { *out = fr_error(to, from, o); return 1; }
+-    if (kind == JK_DATE) {
+-        uint32_t d = js_obj_new(to, JK_DATE, to->date_proto);
+-        to->objs[d].x = from->objs[o].x;
+-        *out = jv_obj(d);
+-        return 1;
+-    }
+-    if (kind == JK_ARRAY) {
+-        uint32_t a = js_array_new(to, 0);
+-        push(*memo, ff);
+-        push(*memo, o);
+-        push(*memo, a);
+-        uint32_t n = from->objs[o].b;
+-        for (uint32_t i = 0; i < n; i++) {
+-            jv e;
+-            if (!fr_clone(to, from, ff, js_array_get(from, o, i), memo, &e, depth + 1)) return 0;
+-            js_array_push(to, a, e);
+-        }
+-        *out = jv_obj(a);
+-        return 1;
+-    }
+-    if (kind != JK_PLAIN) {
+-        const char *what = js_is_callable(from, v) ? "function" : kind == JK_HOST ? "the node" : "the object";
+-        char msg[256];
+-        snprintf(msg, sizeof msg, "Failed to execute 'postMessage' on 'Window': %s could not be cloned.", what);
+-        sh_dom_error(from, "DataCloneError", msg);
++int script_frames_proxied(js_vm *vm, uint32_t p, uint32_t *k, uint32_t *obj) { return fr_proxied(vm, p, k, obj); }
++
++/* what postMessage is given beside its message, in the order Chromium reads it: the origin it is for into target (a NUL at
++   its end), the transfer list as an array (0 for none). 0 when it threw */
++static int fr_post_options(js_vm *vm, uint32_t args, uint32_t argc, vector<char> *target, uint32_t *list) {
++    jv to = js_arg(vm, args, argc, 1), t = js_arg(vm, args, argc, 2);
++    const char *before = "";
++    int options = argc < 3 && (jv_is_nullish(to) || jv_is_obj(to));
++    if (options) {
++        before = "Failed to read the 'transfer' property from 'StructuredSerializeOptions': ";
++        t = jv_is_obj(to) ? js_get(vm, to, js_atom_ascii(vm, "transfer")) : JV_UNDEF;
++    } else if (!sh_utf8(vm, to, target)) return 0;
++    if (vm->throwing) return 0;
++    if (t != JV_UNDEF) {
++        *list = js_array_new(vm, 0);
++        if (!sh_sequence(vm, t, *list, SH_OBJECTS, before)) return 0;
++    }
++    if (options) {
++        jv origin = JV_UNDEF;
++        if (jv_is_obj(to)) js_get(vm, to, js_atom_ascii(vm, "includeUserActivation"));
++        if (!vm->throwing && jv_is_obj(to)) origin = js_get(vm, to, js_atom_ascii(vm, "targetOrigin"));
++        if (vm->throwing) return 0;
++        if (jv_is_sym(origin)) { idl_throw(vm, "Failed to read the 'targetOrigin' property from 'WindowPostMessageOptions': Cannot convert a Symbol value to a string"); return 0; }
++        if (origin == JV_UNDEF) push(*target, '/');
++        else if (!sh_utf8(vm, origin, target)) return 0;
++    }
++    push(*target, 0);
++    return 1;
++}
++/* whether a message for the origin target may reach frame k from frame me: "" when it may, else the error the console has
++   when it would come. 0 when target names no origin, and that threw */
++static int fr_post_target(js_vm *vm, uint32_t me, uint32_t k, const char *target, char *mismatch, size_t cap) {
++    const sh_frames *fr = vm->host->fr;
++    char og[600], want[600];
++    int mine = strcmp(target, "/") == 0, may = strcmp(target, "*") == 0;
++    mismatch[0] = 0;
++    if (may) return 1;
++    sh_origin(fr ? fr->vm[k] : vm, want, sizeof want);
++    if (mine) sh_origin(vm, og, sizeof og);
++    else if (!net_url_origin(target, og, sizeof og)) {
++        vector<char> m;
++        append_range(m, "Invalid target origin '", 23);
++        append_range(m, target, strlen(target));
++        append_range(m, "' in a call to 'postMessage'.", 30);
++        idl_throw_dom(vm, "SyntaxError", data(m));
+         return 0;
+     }
+-    uint32_t c = js_obj_new(to, JK_PLAIN, to->object_proto);
+-    push(*memo, ff);
+-    push(*memo, o);
+-    push(*memo, c);
+-    uint32_t keys = js_array_new(from, 0);
+-    js_own_keys(from, o, 1, keys);
+-    uint32_t n = from->objs[keys].b;
+-    for (uint32_t i = 0; i < n; i++) {
+-        jv s = js_array_get(from, keys, i);
+-        if (!jv_is_str(s)) continue;
+-        uint32_t ka = js_atom(from, jv_idx(s));
+-        jv e;
+-        if (!fr_clone(to, from, ff, js_get(from, v, ka), memo, &e, depth + 1)) return 0;
+-        js_define(to, c, fr_key(to, from, ka), e, 0);
+-    }
+-    *out = jv_obj(c);
++    /* the sender's own, an opaque one too, is its realms'; a URL names no opaque one */
++    if (mine) may = me == k || (fr->f[me].origin && fr->f[me].origin == fr->f[k].origin);
++    else may = strcmp(og, "null") != 0 && strcmp(og, want) == 0;
++    if (!may)
++        snprintf(mismatch, cap, "Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('%s') does not match the recipient window's origin ('%s').", og, want);
+     return 1;
+ }
+-
+-/* the VM's frame sends message msg to frame k's window, for targetOrigin to (a string, or
+-   an options object's targetOrigin): a MessageEvent queued there */
+-static jv fr_post(js_vm *vm, uint32_t k, jv msg, jv to_) {
++/* the VM's frame sends a message to frame k's window: a MessageEvent queued there */
++static jv fr_post(js_vm *vm, uint32_t k, uint32_t args, uint32_t argc) {
+     sh_frames *fr = vm->host->fr;
+-    uint32_t me = vm->host->frame;
+-    if (k > fr->n || fr->f[k].state == SH_FRAME_NONE) return JV_UNDEF;
+-    jv tov = to_;
+-    if (jv_is_obj(to_)) tov = js_get(vm, to_, js_atom_ascii(vm, "targetOrigin"));
++    uint32_t me = vm->host->frame, list = 0;
+     vector<char> target;
+-    if (jv_is_str(tov)) js_str_to_utf8(vm, jv_idx(tov), &target);
+-    else if (tov == JV_UNDEF) push(target, '/');
+-    else {
+-        uint32_t s = js_to_string(vm, tov);
+-        if (!s) return JV_HOLE;
+-        js_str_to_utf8(vm, s, &target);
+-    }
+-    push(target, 0);
+-    const char *want = fr->f[k].origin_text;
+-    char mismatch[1200];
+-    mismatch[0] = 0;
+-    if (strcmp(data(target), "*") != 0) {
+-        char og[512];
+-        if (strcmp(data(target), "/") == 0) snprintf(og, sizeof og, "%s", fr->f[me].origin_text);
+-        else if (!net_url_origin(data(target), og, sizeof og)) {
+-            char m[700];
+-            snprintf(m, sizeof m, "Failed to execute 'postMessage' on 'Window': Invalid target origin '%s' in a call to 'postMessage'.", data(target));
+-            return sh_dom_error(vm, "SyntaxError", m);
+-        }
+-        /* an opaque origin is no other's, its own included, as a URL names none: the message
+-           dropped when it would be dispatched, with Chromium's console error then */
+-        if (strcmp(og, "null") == 0 || strcmp(og, want) != 0 || !fr->f[k].origin)
+-            snprintf(mismatch, sizeof mismatch,
+-                     "Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('%s') does not match the recipient window's origin ('%s').",
+-                     og, want);
+-    }
+-    js_vm *tv = fr->vm[k];
+-    fr_ready(tv);
+-    vector<uint32_t> memo;
+-    jv data_ = JV_UNDEF;
+-    fr_enter(vm, tv);
+-    int ok = fr_clone(tv, vm, me, msg, &memo, &data_, 0);
+-    fr_leave(vm, tv);
+-    if (!ok) return JV_HOLE;
++    sh_cloned c;
++    char mismatch[1400], from[600];
++    if (!argc) return idl_throw(vm, "1 argument required, but only 0 present.");
++    if (!fr_post_options(vm, args, argc, &target, &list)) return JV_HOLE;
++    if (!sh_clone_write(vm, js_arg(vm, args, argc, 0), list, 0, &c)) return JV_HOLE;
++    if (fr && (k > fr->n || fr->f[k].state == SH_FRAME_NONE)) return JV_UNDEF;
++    if (!fr_post_target(vm, me, k, data(target), mismatch, sizeof mismatch)) return JV_HOLE;
++    js_vm *tv = fr ? fr->vm[k] : vm;
++    if (fr) { fr_ready(tv); fr_enter(vm, tv); }
++    jv data_ = sh_clone_read(tv, &c);
++    if (fr) fr_leave(vm, tv);
++    sh_origin(vm, from, sizeof from);
+     jv ev = sh_event_of(tv, IDL_MessageEvent, js_atom_ascii(tv, "message"), EV_TRUSTED);
+     uint32_t e = jv_idx(ev);
+     idl_set_field(tv, e, MessageEvent_data, data_);
+-    idl_set_field(tv, e, MessageEvent_origin, sh_cstr(tv, fr->f[me].origin_text));
+-    idl_set_field(tv, e, MessageEvent_source, fr_window(tv, me));
++    idl_set_field(tv, e, MessageEvent_origin, sh_cstr(tv, from));
++    idl_set_field(tv, e, MessageEvent_source, fr ? fr_window(tv, me) : jv_obj(tv->global));
+     if (mismatch[0]) tv->objs[e].x = jv_str(js_str_utf8(tv, mismatch, strlen(mismatch)));
+     if (tv->now < vm->now) tv->now = vm->now;
+     if (tv->timer_seq < vm->timer_seq) tv->timer_seq = vm->timer_seq;
+     sh_task_obj(tv, 0, SH_TASK_MESSAGE, e);
+     if (vm->timer_seq < tv->timer_seq) vm->timer_seq = tv->timer_seq;
+-    fr_env(vm);
++    if (fr) fr_env(vm);
+     return JV_UNDEF;
+ }
++/* the window's own postMessage, whose words another frame's window's has too */
++static uint32_t fr_post_row(void) {
++    uint32_t r = IDL_IFACES[IDL_Window].ofirst, n = IDL_IFACES[IDL_Window].on;
++    while (n > 0 && strcmp(IDL_NAMES + IDL_NAME_AT[IDL_ROWS[r].name], "postMessage") != 0) { r++; n--; }
++    return JS_HOST_TABLE | r << 3 | JHT_CALL;
++}
+ 
+ void script_frames_task(js_vm *vm, uint32_t kind, uint32_t arg) {
+     if (kind != SH_TASK_MESSAGE) return;
+@@ -714,13 +688,17 @@ void script_frames_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+ jv script_frames_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+     (void)m;
+     (void)o;
+-    return fr_post(vm, vm->host->frame, js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
++    return fr_post(vm, vm->host->frame, args, argc);
+ }
+ jv script_frames_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
+     (void)thisv;
+     if (id >= NATIVE_trap_get && id <= NATIVE_trap_construct) return fr_trap_call(vm, id, args, argc);
+     if (id != NATIVE_forward) return JV_UNDEF;
+-    return fr_post(vm, (uint32_t)jv_dbl(vm->objs[jv_idx(callee)].x), js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
++    uint32_t was = vm->host->idl_now;
++    vm->host->idl_now = fr_post_row();
++    jv r = fr_post(vm, (uint32_t)jv_dbl(vm->objs[jv_idx(callee)].x), args, argc);
++    vm->host->idl_now = was;
++    return r;
+ }
+ 
+ /* the window's frames, by their place in the document and by their names */
+diff --git a/src/script/host.h b/src/script/host.h
+index 6036dbe..a1a24dd 100644
+--- a/src/script/host.h
++++ b/src/script/host.h
+@@ -153,9 +153,15 @@ uint32_t script_signal(js_vm *vm, jv v);
+ jv script_signal_reason(js_vm *vm, uint32_t s);
+ uint32_t script_signal_new(js_vm *vm);
+ uint32_t script_signal_follow(js_vm *vm, uint32_t s);
++/* a signal of an interface; an argument's sequence of signals as an array (0: it threw), one made of those of an array */
++uint32_t script_signal_make(js_vm *vm, uint32_t iface);
++uint32_t script_signal_list(js_vm *vm, jv v);
++uint32_t script_signal_any(js_vm *vm, uint32_t arr, uint32_t iface);
+ /* what its abort does: a listener (its place in the store) removed, a request (fetch.c's record) ended */
+ void script_signal_listener(js_vm *vm, uint32_t s, uint32_t place);
+ void script_signal_request(js_vm *vm, uint32_t s, uint32_t id);
++/* ... a unit's function called with the reason, as long as something else holds it */
++void script_signal_call(js_vm *vm, uint32_t s, uint32_t fn);
+ void script_abort_task(js_vm *vm, uint32_t s);
+ void script_abort_dead(js_vm *vm, const uint8_t *live);
+ /* a value as a string in the words of the member that runs: 0 when it threw */
+@@ -189,7 +195,16 @@ void sh_task_obj(js_vm *vm, double delay, uint32_t kind, uint32_t o);
+ void sh_task_call(js_vm *vm, double delay, jv fn, jv arg);
+ void sh_checkpoint(js_vm *vm);
+ void sh_page_url(js_vm *vm, char *out, size_t cap);
+-/* the document's origin as it is written, "null" an opaque one's (src/script/platform.c) */
++/* ---- scheduler.c's: an idle period's callback runs, or has: what it yields goes on in the background ---- */
++void script_scheduler_idle(js_vm *vm, int on);
++/* ---- crypto.c's: a random UUID, as a string; JV_HOLE when the kernel had no randomness ---- */
++jv script_uuid(js_vm *vm);
++/* ---- platform.c's: the names of the window (0) or of an interface that a secure context alone has, taken off a page that is
++   none (the window's as it begins, an interface's as its object is made); a promise of v, kept in a task SH_ANSWERS ms on,
++   after the timeouts of 0 set by now; the document's origin as it is written, "null" an opaque one's ---- */
++#define SH_ANSWERS 0.5
++void script_secure_off(js_vm *vm, uint32_t iface);
++jv sh_answer(js_vm *vm, jv v);
+ void sh_origin(js_vm *vm, char *out, size_t cap);
+ /* the document's URL changed (a fragment's navigation, history's): location's parts again */
+ void sh_location_set(js_vm *vm, const char *url);
+@@ -290,6 +305,29 @@ void script_policy_setup(js_vm *vm);
+ void script_window_task(js_vm *vm, uint32_t kind, uint32_t arg);
+ /* localStorage written back to the profile's storage file, when it changed */
+ void script_storage_save(js_vm *vm);
++/* src/script/cookies.c: before a request of the VM's document and after it (a frame has the page's jar, and its time is the
++   page's); the jar changed; what only a secure context has, taken off another's window */
++void script_cookies_lend(js_vm *vm);
++void script_cookies_return(js_vm *vm);
++void script_cookies_changed(js_vm *vm);
++/* src/script/iterate.c: v as a sequence of objects, of strings, or of whatever it has, each pushed onto the array arr; before,
++   what a refusal says first. 0 when it threw */
++enum { SH_OBJECTS, SH_STRINGS, SH_VALUES };
++int sh_sequence(js_vm *vm, jv v, uint32_t arr, int what, const char *before);
++/* src/script/clone.c: a table of numbers by numbers (0: none) */
++uint32_t sh_ids_get(const sh_ids *m, uint32_t key);
++void sh_ids_set(sh_ids *m, uint32_t key, uint32_t v);
++/* src/script/frames.c: p is a proxy for the object *obj of another realm of the page, frame *k's */
++int script_frames_proxied(js_vm *vm, uint32_t p, uint32_t *k, uint32_t *obj);
++/* src/script/performance.c: a moment of the page's load; something asked for (0: by an element), and come (later: in a task
++   of its own) */
++enum { SP_INTERACTIVE, SP_PARSED, SP_PARSED_END, SP_COMPLETE, SP_LOAD, SP_LOAD_END };
++enum { SP_ELEMENT, SP_FETCH, SP_XHR, SP_BEACON };
++void script_performance_moment(js_vm *vm, int at);
++void script_performance_asked(js_vm *vm, uint32_t r, int how);
++void script_performance_came(js_vm *vm, uint32_t r, int later);
++/* src/script/cssom.c: an @property rule CSS.registerProperty() makes (src/script/cssns.c) */
++void script_cssom_register(js_vm *vm, const char *rule, size_t n);
+ /* a form's named property: the element it owns of that id or name (handled), else none */
+ jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled);
+ /* the input unit's host tasks: hashchange, a form's planned navigation */
+diff --git a/src/script/idl.c b/src/script/idl.c
+index 246deef..fd4bab2 100644
+--- a/src/script/idl.c
++++ b/src/script/idl.c
+@@ -312,9 +312,6 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
+     push(t, 0);
+     return sh_dom_error(vm, name, data(t));
+ }
+-uint32_t idl_string(js_vm *vm, jv v) {
+-    if (jv_is_str(v)) return jv_idx(v);
+-    if (jv_is_sym(v)) { idl_throw(vm, "Cannot convert a Symbol value to a string"); return 0; }
+     return js_to_string(vm, v);
+ }
+ /* a receiver of another interface: the bare words, but where they reject a promise */
+diff --git a/src/script/idl.h b/src/script/idl.h
+index 13cb615..15a629c 100644
+--- a/src/script/idl.h
++++ b/src/script/idl.h
+@@ -140,8 +140,6 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
+    JV_HOLE */
+ jv idl_throw(js_vm *vm, const char *what);
+ jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
+-/* an argument or a value as Web IDL's strings are: its string, 0 when it threw (a symbol, in the words of the member) */
+-uint32_t idl_string(js_vm *vm, jv v);
+ /* whether a body's content attribute named so (onload) is the window's handler (HTML 8.1.8.2.1) */
+ int idl_window_handler(const char *name, size_t len);
+ /* an atom of the table's names, by its number */
+diff --git a/src/script/idl/nodes.pl b/src/script/idl/nodes.pl
+index bf65118..a2a6a43 100644
+--- a/src/script/idl/nodes.pl
++++ b/src/script/idl/nodes.pl
+@@ -76,18 +76,18 @@ properties('DOMRectList', last).
+ 
+ interface('Window', []).
+ own('Window', [
+-    handlers, window = same, self = same, document = same, location = same, navigator = same, performance = same,
++    handlers, window = same, self = same, document = same, location = same, navigator = same,
+     innerWidth = field(0), innerHeight = field(0), scrollX = field(0), scrollY = field(0), pageXOffset = field(0), pageYOffset = field(0),
+     devicePixelRatio = field(1), requestAnimationFrame, cancelAnimationFrame, getComputedStyle, alert,
+     setTimeout = engine(setTimeout), setInterval = engine(setInterval), clearTimeout = engine(clearTimeout),
+     clearInterval = engine(clearInterval)]).
+-replaceable('Window', [self, performance, innerWidth, innerHeight, scrollX, scrollY, pageXOffset, pageYOffset, devicePixelRatio]).
++replaceable('Window', [self, innerWidth, innerHeight, scrollX, scrollY, pageXOffset, pageYOffset, devicePixelRatio]).
+ 
+ interface('Location', []).
+ own('Location', [href, origin, protocol, host, hostname, port, pathname, search, hash, assign, reload, replace, toString]).
+ 
+ interface('Navigator', [
+-    userAgent, language, languages = same, platform, vendor, vendorSub, product, productSub, appName, appCodeName, cookieEnabled,
++    userAgent, language, languages = same, platform, vendor, vendorSub, product, productSub, appName, appCodeName,
+     onLine, pdfViewerEnabled, maxTouchPoints, hardwareConcurrency, doNotTrack]).
+ 
+ %% the page's tasks, run from the timers' queue
+diff --git a/src/script/idl/platform.pl b/src/script/idl/platform.pl
+index 336f173..e69e3aa 100644
+--- a/src/script/idl/platform.pl
++++ b/src/script/idl/platform.pl
+@@ -39,5 +39,5 @@ interface('Plugin', [name = field(''), filename = field(''), description = field
+ interface('MimeType', [type = field(''), suffixes = field(''), description = field(''), enabledPlugin = field(null)]).
+ 
+ hidden([status]).
+-%% screen.orientation.lock()'s promise kept
+-natives([locked]).
++%% screen.orientation.lock()'s promise kept; an answer's (sh_answer)
++natives([locked, answered]).
+diff --git a/src/script/idle.c b/src/script/idle.c
+index 043d394..19df0fc 100644
+--- a/src/script/idle.c
++++ b/src/script/idle.c
+@@ -94,6 +94,7 @@ static int id_call(js_vm *vm, jv fn, uint32_t run, int late, double end) {
+     idl_set_field(vm, dl, KEPT_idle_end, jv_num(late ? vm->now : end));
+     jv arg = jv_obj(dl);
+     vm->cur_run = run;
++    script_scheduler_idle(vm, 1);
+     js_call(vm, fn, JV_UNDEF, &arg, 1);
+     if (vm->throwing == 1) {
+         jv e = vm->exception;
+@@ -104,6 +105,7 @@ static int id_call(js_vm *vm, jv fn, uint32_t run, int late, double end) {
+     vm->cur_run = saved;
+     if (vm->throwing) return 0;
+     sh_checkpoint(vm);
++    script_scheduler_idle(vm, 0);
+     return !vm->throwing;
+ }
+ /* the callback at a place of the list, taken off it: 0 when there is none there any more */
+diff --git a/src/script/input.c b/src/script/input.c
+index ead0d40..263c46e 100644
+--- a/src/script/input.c
++++ b/src/script/input.c
+@@ -896,8 +896,10 @@ static void si_go(js_vm *vm, uint32_t n) {
+     snprintf(method, sizeof method, "%.*s", (int)ms.len, text_ptr(h->rt, ms));
+     hdrs[0] = 0;
+     if (len(h->nav_ctype)) snprintf(hdrs, sizeof hdrs, "Content-Type: %.*s\r\n", (int)len(h->nav_ctype), data(h->nav_ctype));
++    script_cookies_lend(vm);
+     net_resource_h r = net_fetch_request(h->nt, data(h->nav_url), len(h->nav_url), NET_KIND_DOCUMENT, method, data(h->nav_body),
+                                          len(h->nav_body), hdrs, strlen(hdrs), h->page);
++    script_cookies_return(vm);
+     h->rt->navigation[n].resource = r;
+     h->rt->navigation[n].status = h->nt->resource[r.index].status;
+     h->navigated = 1;
+@@ -1477,7 +1479,7 @@ int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t
+     script_ready(vm);
+     h->phase = SCRIPT_PHASE_EVENT;
+     /* a press or a key activates the page (HTML 6.4.1's sticky activation); focus given alone does not */
+-    if (kind != SCRIPT_ACT_FOCUS) h->activated = 1;
++    if (kind != SCRIPT_ACT_FOCUS) { h->activated = 1; h->activated_at = vm->now; }
+     int ok = 1;
+     if (kind == SCRIPT_ACT_CLICK || kind == SCRIPT_ACT_DBLCLICK) ok = sh_is_elem(h->d, x) && si_click(vm, x, kind == SCRIPT_ACT_DBLCLICK ? 2 : 1);
+     else if (kind == SCRIPT_ACT_FOCUS) { ok = sh_is_elem(h->d, x); if (ok) script_focus(vm, x); }
+diff --git a/src/script/iterate.c b/src/script/iterate.c
+index c6660ab..7394405 100644
+--- a/src/script/iterate.c
++++ b/src/script/iterate.c
+@@ -80,3 +80,28 @@ jv sh_for_each(js_vm *vm, uint32_t iface, uint32_t o, jv fn, jv self) {
+     }
+     return vm->throwing ? JV_HOLE : JV_UNDEF;
+ }
++
++/* ---- a sequence a page gives (Web IDL 3.2.21) ---- */
++
++int sh_sequence(js_vm *vm, jv v, uint32_t arr, int what, const char *before) {
++    char m[240];
++    jv step = jv_is_obj(v) ? js_get(vm, v, JS_KEY_ITERATOR) : JV_UNDEF, x;
++    if (vm->throwing) return 0;
++    if (!js_is_callable(vm, step)) {
++        snprintf(m, sizeof m, "%s%s", before, jv_is_obj(v) ? "The object must have a callable @@iterator property." : "The provided value cannot be converted to a sequence.");
++        idl_throw(vm, m);
++        return 0;
++    }
++    jv it = js_iter_of(vm, v);
++    while (!vm->throwing && js_iter_step(vm, jv_idx(it), &x)) {
++        if (what == SH_STRINGS) {
++            uint32_t s = sh_to_string(vm, x);
++            if (s) js_array_push(vm, arr, jv_str(s));
++        } else if (what == SH_VALUES || jv_is_obj(x)) js_array_push(vm, arr, x);
++        else {
++            snprintf(m, sizeof m, "%sFailed to convert value to 'object'.", before);
++            idl_throw(vm, m);
++        }
++    }
++    return !vm->throwing;
++}
+diff --git a/src/script/platform.c b/src/script/platform.c
+index cd6881a..df49587 100644
+--- a/src/script/platform.c
++++ b/src/script/platform.c
+@@ -166,7 +166,7 @@ static jv pf_option_index(js_vm *vm, uint32_t x) {
+ 
+ static jv pf_btoa(js_vm *vm, jv v) {
+     static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+-    uint32_t s = idl_string(vm, v);
++    uint32_t s = sh_to_string(vm, v);
+     if (!s) return JV_HOLE;
+     js_str_flatten(vm, s);
+     size_t n = vm->strs[s].len, from = vm->strs[s].off;
+@@ -192,7 +192,7 @@ static uint32_t pf_digit(uint32_t c) {
+     return c == '+' ? 62 : c == '/' ? 63 : 64;
+ }
+ static jv pf_atob(js_vm *vm, jv v) {
+-    uint32_t s = idl_string(vm, v), bits = 0, have = 0;
++    uint32_t s = sh_to_string(vm, v), bits = 0, have = 0;
+     if (!s) return JV_HOLE;
+     js_str_flatten(vm, s);
+     size_t n = vm->strs[s].len, from = vm->strs[s].off, digits = 0, pads = 0, q = 0;
+@@ -255,6 +255,24 @@ static int pf_secure(js_vm *vm) {
+     }
+ }
+ 
++/* what a secure context alone has: a name of the window's (interface 0), or a member of an interface's prototype */
++typedef struct pf_secured { uint32_t iface; const char *name; } pf_secured;
++static const pf_secured pf_secrets[] = {
++    { 0, "cookieStore" }, { 0, "CookieStore" }, { 0, "CookieChangeEvent" }, { 0, "StorageManager" }, { 0, "LockManager" }, { 0, "Lock" },
++    { IDL_Crypto, "randomUUID" }, { IDL_Navigator, "deviceMemory" }, { IDL_Navigator, "userAgentData" }, { IDL_Navigator, "storage" },
++    { IDL_Navigator, "locks" } };
++void script_secure_off(js_vm *vm, uint32_t iface) {
++    if (pf_secure(vm)) return;
++    for (size_t i = 0; i < sizeof pf_secrets / sizeof pf_secrets[0]; i++)
++        if (pf_secrets[i].iface == iface) js_delete(vm, iface ? idl_proto(vm, iface) : vm->global, js_atom_ascii(vm, pf_secrets[i].name));
++}
++/* a promise of v, kept in a task that comes after the timeouts of 0 set by now, as an answer from Chromium's other processes does */
++jv sh_answer(js_vm *vm, jv v) {
++    uint32_t p = js_promise_new(vm);
++    sh_task_call(vm, SH_ANSWERS, jv_obj(idl_native(vm, NATIVE_answered, jv_obj(p))), v);
++    return jv_obj(p);
++}
++
+ jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o) {
+     struct js_host *h = vm->host;
+     char t[512];
+@@ -295,7 +313,7 @@ jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o) {
+ }
+ /* window.status, a string; an option's text and label */
+ void script_platform_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+-    uint32_t s = idl_string(vm, v);
++    uint32_t s = sh_to_string(vm, v);
+     if (!s) return;
+     if (m == window_status) idl_set_field(vm, o, KEPT_status, jv_str(s));
+     else if (m == HTMLOptionElement_text) script_nodes_set(vm, Node_textContent, o, jv_str(s));
+@@ -339,9 +357,11 @@ jv script_platform_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uin
+     (void)iface; (void)newt;
+     return m == Image_new ? pf_image(vm, args, argc) : pf_option(vm, args, argc);
+ }
+-/* a lock's promise kept, in a task of its own */
++/* a promise kept, in a task of its own: a lock's with nothing, an answer's with what the task was given */
+ jv script_platform_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
+-    (void)id; (void)thisv; (void)args; (void)argc;
+-    js_promise_settle(vm, jv_idx(vm->objs[jv_idx(callee)].x), 0, JV_UNDEF);
++    (void)thisv;
++    uint32_t p = jv_idx(vm->objs[jv_idx(callee)].x);
++    if (id == NATIVE_answered) js_promise_resolve_with(vm, p, js_arg(vm, args, argc, 0));
++    else js_promise_settle(vm, p, 0, JV_UNDEF);
+     return JV_UNDEF;
+ }
+diff --git a/src/script/script.c b/src/script/script.c
+index 1bc2d15..919b411 100644
+--- a/src/script/script.c
++++ b/src/script/script.c
+@@ -59,6 +59,7 @@ amb_implementation(script);
+ #include "../js/js.h"
+ #include "../net/url.h"
+ #include "../net/ask.h"
++#include "../net/jar.h"
+ #include "../dom/dom.h"
+ #include "../html/forms.h"
+ #include "../html/place.h"
+@@ -93,7 +94,7 @@ jv sh_cstr(js_vm *vm, const char *p) { return jv_str(js_str_utf8(vm, p, strlen(p
+ /* a value's string as UTF-8 into out (cleared first): 0 when its conversion threw */
+ int sh_utf8(js_vm *vm, jv v, vector<char> *out) {
+     clear(*out);
+-    uint32_t s = idl_string(vm, v);
++    uint32_t s = sh_to_string(vm, v);
+     if (!s) return 0;
+     js_str_to_utf8(vm, s, out);
+     return 1;
+@@ -1471,7 +1472,7 @@ static jv sh_navigator_get(js_vm *vm, uint32_t m) {
+     case Navigator_productSub: return sh_cstr(vm, "20030107");
+     case Navigator_appName: return sh_cstr(vm, "Netscape");
+     case Navigator_appCodeName: return sh_cstr(vm, "Mozilla");
+-    case Navigator_cookieEnabled: case Navigator_onLine: return JV_TRUE;
++    case Navigator_onLine: return JV_TRUE;
+     case Navigator_pdfViewerEnabled: return JV_FALSE;
+     case Navigator_maxTouchPoints: return jv_num(0);
+     case Navigator_hardwareConcurrency: return jv_num(4);
+@@ -1505,8 +1506,9 @@ jv script_nodes_get(js_vm *vm, uint32_t m, uint32_t o) {
+     switch (m) {
+     case window_document: return sh_wrap(vm, 1);
+     case window_location: return sh_location(vm);
+-    case window_navigator: return jv_obj(idl_new(vm, IDL_Navigator, 0));
+-    case window_performance: return JV_UNDEF;      /* the engine's, given at the set-up */
++    case window_navigator:
++        script_secure_off(vm, IDL_Navigator);
++        return jv_obj(idl_new(vm, IDL_Navigator, 0));
+     default: return jv_obj(vm->global);
+     }
+ }
+@@ -2396,6 +2398,7 @@ void sh_location_set(js_vm *vm, const char *url) {
+ /* each unit's: the engine's values its part of the host holds (script.h says, field by
+    field, which are roots) */
+ void script_fetch_roots(js_vm *vm, vector<jv> *out);
++void script_performance_roots(js_vm *vm, vector<jv> *out);
+ void script_input_roots(js_vm *vm, vector<jv> *out);
+ void script_observe_roots(js_vm *vm, vector<jv> *out);
+ void script_events_roots(js_vm *vm, vector<jv> *out);
+@@ -2430,6 +2433,7 @@ static void sh_roots(js_vm *vm, vector<jv> *out) {
+     script_window_roots(vm, out);
+     script_frames_roots(vm, out);
+     script_cssom_roots(vm, out);
++    script_performance_roots(vm, out);
+ }
+ 
+ /* what lives by the objects marked so far, and what the dead ones left (js.h's host_held, host_dead) */
+@@ -2466,13 +2470,11 @@ static void sh_ready(js_vm *vm) {
+     static const uint32_t hp[] = { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_SHADOWROOT, HP_EVENT, HP_NODELIST };
+     static const uint32_t ip[] = { IDL_Node, IDL_Element, IDL_CharacterData, IDL_Document, IDL_ShadowRoot, IDL_Event, IDL_NodeList };
+     for (size_t i = 0; i < sizeof hp / sizeof hp[0]; i++) h->protos[hp[i]] = idl_proto(vm, ip[i]);
+-    /* the window: the global object, the table's members put on it; the engine's performance its performance member's
+-       value, the viewport's size its innerWidth and innerHeight */
+-    uint32_t g = vm->global, pa = js_atom_ascii(vm, "performance"), pf = 0;
+-    jv perf = JV_UNDEF;
+-    if (js_get_own(vm, g, pa, &perf, &pf)) js_delete(vm, g, pa);
++    /* the window: the global object, the table's members put on it (performance in place of the engine's own, a benchmark's);
++       the viewport's size its innerWidth and innerHeight */
++    uint32_t g = vm->global;
++    js_delete(vm, g, js_atom_ascii(vm, "performance"));
+     idl_window(vm);
+-    idl_set_same(vm, g, AREA_nodes, window_performance, perf);
+     idl_set_field(vm, g, window_innerWidth, jv_num(h->view_w));
+     idl_set_field(vm, g, window_innerHeight, jv_num(h->view_h));
+     h->ready = 1;
+@@ -2484,6 +2486,7 @@ static void sh_ready(js_vm *vm) {
+     script_custom_setup(vm);
+     script_window_setup(vm);
+     script_policy_setup(vm);
++    script_secure_off(vm, 0);
+ }
+ 
+ /* ---- the page's scripts ---- */
+@@ -2847,8 +2850,11 @@ static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, const char *refe
+         ask.mode = NET_MODE_CORS;
+         ask.credentials = cred;
+         ask.flags = ASK_ORIGIN;
++        script_cookies_lend(vm);
+         net_resource_h r = net_fetch_as(h->nt, url, strlen(url), NET_KIND_SCRIPT, &ask, "GET", "", 0, "", 0, h->page, referrer);
++        script_cookies_return(vm);
+         res = r.index;
++        script_performance_asked(vm, res, SP_ELEMENT);
+     }
+     int ok = h->nt->resource[res].outcome == NET_OUTCOME_OK;
+     if (!ok) script_net_lines(vm, res, "script", NL_BOTH);
+@@ -3177,8 +3183,11 @@ static uint32_t sh_fetch_script(js_vm *vm, uint32_t x) {
+     if (!sh_src_url(vm, x, &abs)) return 0;
+     net_ask ask;
+     net_ask_of(h->d, x, &ask);
++    script_cookies_lend(vm);
+     net_resource_h r = net_fetch_as(h->nt, data(abs), len(abs) - 1, NET_KIND_SCRIPT, &ask, "GET", "", 0, "", 0, h->page, "");
++    script_cookies_return(vm);
+     h->nt->resource[r.index].elem = node_handle(h->d, x);
++    script_performance_asked(vm, r.index, SP_ELEMENT);
+     return r.index;
+ }
+ /* what waits to run as a host task: an external classic script, a module script (its graph
+@@ -3652,6 +3661,7 @@ uint32_t script_run_parse(js_vm *vm) {
+        order), then DOMContentLoaded at the document; the waiting scripts, then the
+        document complete and load at the window */
+     h->ready = 2;
++    script_performance_moment(vm, SP_INTERACTIVE);
+     for (size_t i = 0, k = 0; i + 1 < len(deferred) && vm->throwing != 2; i += 2, k++) {
+         if (!d->node[deferred[i]].live) continue;
+         if (dmod[k]) {
+@@ -3670,7 +3680,9 @@ uint32_t script_run_parse(js_vm *vm) {
+         sh_between(vm);
+     }
+     h->phase = SCRIPT_PHASE_EVENT;
++    script_performance_moment(vm, SP_PARSED);
+     sh_fire(vm, 1, "DOMContentLoaded", EV_BUBBLES);
++    script_performance_moment(vm, SP_PARSED_END);
+     vm->throwing = 0;
+     sh_between(vm);
+     sh_run_pending_all(vm);
+@@ -3688,7 +3700,10 @@ void script_run_load(js_vm *vm, double horizon) {
+     if (!h->ready) return;
+     h->phase = SCRIPT_PHASE_EVENT;
+     h->ready = 3;
++    script_performance_moment(vm, SP_COMPLETE);
++    script_performance_moment(vm, SP_LOAD);
+     sh_fire(vm, JS_WINDOW, "load", 0);
++    script_performance_moment(vm, SP_LOAD_END);
+     vm->throwing = 0;
+     if (horizon >= 0) js_run_timers(vm, vm->now + horizon, 100000);
+     vm->throwing = 0;
+@@ -3747,8 +3762,9 @@ void script_settle(js_vm *vm) {
+         h->rt->timer[t.rec].fired = t.fired;
+         h->rt->timer[t.rec].state = t.live ? SCRIPT_TIMER_STATE_PENDING : (t.fired && t.interval < 0 ? SCRIPT_TIMER_STATE_FIRED : SCRIPT_TIMER_STATE_CLEARED);
+     }
+-    /* localStorage kept in the profile */
++    /* localStorage kept in the profile, and the cookies its scripts set */
+     script_storage_save(vm);
++    if (!h->fr || !h->frame) net_jar_write(h->nt, net_jar_now());
+     /* the nodes no tree holds: destroyed, their subtrees with them */
+     dom_document *d = h->d;
+     for (uint32_t x = 2; x < d->node_len; x++) {
+diff --git a/src/script/script.h b/src/script/script.h
+index 8cd9950..7f4a26f 100644
+--- a/src/script/script.h
++++ b/src/script/script.h
+@@ -141,8 +141,9 @@ typedef struct sh_cel { uint32_t node, gen, def, state, conn, internals, isoff,
+    a column from 1). No root */
+ typedef struct sh_place { uint32_t node, gen, line, col; } sh_place;
+ /* a session history entry (src/script/window.c): its URL, TEXT in the host's history text,
+-   whether it is the page's document's (the blank entry is not), its state, a ROOT */
+-typedef struct sh_hent { uint32_t uoff, ulen, doc, spare; jv state; } sh_hent;
++   whether it is the page's document's (the blank entry is not); its state as the page has it now, and the ArrayBuffer of
++   the bytes it is made anew from when the page comes back to the entry (0: it is no object), ROOTS */
++typedef struct sh_hent { uint32_t uoff, ulen, doc, kept; jv state; } sh_hent;
+ /* a stored item: its area (1 local, 2 session), origin, key and value, TEXT in the storage
+    text, whether it is live. No root */
+ typedef struct sh_item { uint32_t area, ooff, olen, koff, klen, voff, vlen, live; } sh_item;
+@@ -268,6 +269,26 @@ typedef struct sh_frames {
+     int dark, reduced;
+ } sh_frames;
+ 
++/* a table of numbers by numbers (sh_ids_get and sh_ids_set, src/script/clone.c) */
++typedef struct sh_ids { vector<uint32_t> at; uint32_t n; } sh_ids;
++/* an entry of the page's timeline (src/script/performance.c): its start; its object, a ROOT, its name's atom, the entry before
++   it of its name (its place plus one, 0 none); its type; whether it waits for room among the resources'. And what a script
++   asked the loader for: when, when it had come (-1: not yet), its RECORD, how */
++typedef struct sh_perf_entry { double start; uint32_t o, name, prev; uint16_t type, held; } sh_perf_entry;
++typedef struct sh_perf_ask { double start, end; uint32_t resource, how; } sh_perf_ask;
++/* a page's times: the timeline and its names' newest entries; its observers, those with something to be told (ROOTs), what
++   was asked for and has not come; the six moments of its load (SP_*, 0 not yet), its first paint; whether a script has
++   looked, how many entries are cleared, the resources' room, whether a script set it, whether the page is being told that it
++   is full; the loader's records and the asked for seen; the nodes and records there were as the parse ended; whether the
++   first paint is told */
++typedef struct sh_perf {
++    vector<sh_perf_entry> line;
++    sh_ids names;
++    vector<uint32_t> observers, waiting, late;
++    vector<sh_perf_ask> asked;
++    double at[6], painted;
++    uint32_t begun, gone, room, room_set, full, seen, told, parsed, parsed_res, paint_told;
++} sh_perf;
+ struct js_host {
+     dom_document *d;
+     net_loader *nt;
+@@ -363,6 +384,7 @@ struct js_host {
+        had when it was last looked for; whether a user's gesture (a click, a key) has
+        activated the page (HTML's sticky activation, which beforeunload's question needs) */
+     uint32_t focus, focus_gen, mouse_in, hover, navigated, building, nav_planned, unloading, pt_lazy, form_nm, names_seen, activated;
++    double activated_at;                    /* when it did last, in the page's time: the activation is a moment's, too */
+     int charset, spare2;
+     vector<char> nav_url, nav_body, nav_ctype;
+     /* the MutationObservers, their registrations (how many live), their records' queues
+@@ -397,12 +419,12 @@ struct js_host {
+     vector<uint32_t> iface;
+     vector<uint32_t> iproto;
+     /* the window (src/script/window.c): the session history, its URLs (TEXT), the current
+-       entry (its place) and the array that keeps the states, a ROOT; the stored items,
++       entry (its place); the stored items,
+        their text, the profile's storage file, whether it was read and whether localStorage
+        changed since */
+     vector<sh_hent> hents;
+     vector<char> htext;
+-    uint32_t hcur, hstates, sloaded, sdirty;
++    uint32_t hcur, sloaded, sdirty;
+     vector<sh_item> items;
+     vector<char> stext, spath;
+     double mouse_x, mouse_y;
+@@ -456,6 +478,9 @@ struct js_host {
+        scripts reach them (src/css/cssom.h says each field), their wrappers ROOTs while the page
+        lives */
+     css_om om;
++    sh_perf perf;
++    /* the custom properties CSS.registerProperty() registered, by their names' atoms */
++    sh_ids regs;
+ };
+ 
+ /* the host beside the stores d, nt and sr, and the VM vm pointed at it. The host is
+diff --git a/src/script/window.c b/src/script/window.c
+index 5e7183d..da1a09d 100644
+--- a/src/script/window.c
++++ b/src/script/window.c
+@@ -5,8 +5,8 @@
+    HISTORY is the session history of a tab opened blank and navigated to the page, as
+    Playwright's is: about:blank, then the page. pushState(state, title, url) adds an entry
+    after the current one (those after it dropped), replaceState replaces the current one:
+-   the state a structured clone (primitives, arrays and plain objects; a function refused),
+-   the URL resolved against the document's and of its origin, location changed with it, no
++   the state a structured clone (src/script/clone.c), kept as bytes and made anew when the page
++   comes back to its entry, the URL resolved against the document's and of its origin, location changed with it, no
+    request made. back(), forward() and go(n) traverse in a task: the entry's state and URL
+    the document's, popstate fired, and hashchange when only the fragment changed; to the
+    blank entry, or go(0), the page navigates away. Each pushState and replaceState is a
+@@ -35,11 +35,13 @@ amb_interface(dom);
+ amb_interface(net);
+ amb_interface(script);
+ #include "../js/js.h"
++#include "../js/buffers.h"
+ #include "host.h"
+ #include "script.h"
+ #include "idl.h"
+ #include "idl/nodes.h"
+ #include "idl/window.h"
++#include "clone.h"
+ #include "../css/media.h"
+ 
+ int sh_utf8(js_vm *vm, jv v, vector<char> *out);
+@@ -51,32 +53,6 @@ static uint32_t sw_atom(js_vm *vm, const char *s) { return js_atom_ascii(vm, s);
+ 
+ /* ---- history ---- */
+ 
+-/* a structured clone (HTML 2.7.3) of what JSON's data can be: primitives, arrays, plain
+-   objects (own enumerable string keys); a function or a host object refused, *bad the
+-   value refused (its string is the refusal's) */
+-static jv sw_clone(js_vm *vm, jv v, int depth, jv *bad) {
+-    if (!jv_is_obj(v)) return v;
+-    if (depth > 100) return js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
+-    uint32_t o = jv_idx(v);
+-    if (js_is_callable(vm, v) || vm->objs[o].kind == JK_HOST) {
+-        *bad = v;
+-        return sh_dom_error(vm, "DataCloneError", "could not be cloned.");
+-    }
+-    jv keys = js_call(vm, js_get(vm, js_get(vm, jv_obj(vm->global), sw_atom(vm, "Object")), sw_atom(vm, "keys")), JV_UNDEF, &v, 1);
+-    if (vm->throwing) return JV_HOLE;
+-    int arr = js_truthy(vm, js_call(vm, js_get(vm, js_get(vm, jv_obj(vm->global), sw_atom(vm, "Array")), sw_atom(vm, "isArray")), JV_UNDEF, &v, 1));
+-    uint32_t c = arr ? js_array_new(vm, 0) : js_obj_new(vm, JK_PLAIN, vm->object_proto);
+-    jv lv = js_get(vm, keys, sw_atom(vm, "length"));
+-    uint32_t n = jv_is_num(lv) ? (uint32_t)jv_dbl(lv) : 0;
+-    for (uint32_t i = 0; i < n && !vm->throwing; i++) {
+-        jv k = js_array_get(vm, jv_idx(keys), i);
+-        uint32_t ka = js_atom(vm, js_to_string(vm, k));
+-        jv x = sw_clone(vm, js_get(vm, v, ka), depth + 1, bad);
+-        if (vm->throwing) return JV_HOLE;
+-        js_set(vm, jv_obj(c), ka, x);
+-    }
+-    return vm->throwing ? JV_HOLE : jv_obj(c);
+-}
+ /* the URL of an entry, from the host's history text */
+ static void sw_entry_url(struct js_host *h, uint32_t i, vector<char> *out) {
+     clear(*out);
+@@ -114,26 +90,24 @@ static void sw_record(js_vm *vm, const char *method, const char *url, size_t n)
+     nv->method = text_add(h->rt, method, strlen(method));
+     nv->url = text_add(h->rt, url, n);
+ }
++/* a state kept: its bytes, in a buffer no script has; 0 for one that is no object, its own copy */
++static uint32_t sw_state_keep(js_vm *vm, jv v, const sh_cloned *c) {
++    if (!jv_is_obj(v)) return 0;
++    uint32_t b = js_ab_make(vm, (uint32_t)len(c->value), -1);
++    if (!vm->throwing) memcpy(data(vm->bytes) + vm->objs[b].a, data(c->value), len(c->value));
++    return b;
++}
++static jv sw_state_again(js_vm *vm, uint32_t kept) {
++    sh_cloned c;
++    append_range(c.value, data(vm->bytes) + vm->objs[kept].a, vm->objs[kept].b);
++    return sh_clone_read(vm, &c);
++}
+ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
+     struct js_host *h = vm->host;
+     sw_history_start(vm);
+     static const char *const pre[] = { "Failed to execute 'pushState' on 'History': ", "Failed to execute 'replaceState' on 'History': " };
+-    jv bad = JV_UNDEF;
+-    jv cl = sw_clone(vm, state, 0, &bad);
+-    if (vm->throwing) {
+-        /* the clone's refusal, said as Chromium's: the value refused, as its string */
+-        if (bad == JV_UNDEF) return JV_HOLE;
+-        vm->throwing = 0;
+-        vm->exception = JV_UNDEF;
+-        vector<char> what;
+-        if (!sh_utf8(vm, bad, &what)) return JV_HOLE;
+-        vector<char> msg;
+-        append_range(msg, pre[replace], strlen(pre[replace]));
+-        append_range(msg, data(what), len(what));
+-        append_range(msg, " could not be cloned.", 21);
+-        push(msg, 0);
+-        return sh_dom_error(vm, "DataCloneError", data(msg));
+-    }
++    sh_cloned bytes;
++    if (!sh_clone_write(vm, state, 0, 0, &bytes)) return JV_HOLE;
+     vector<char> page, ref;
+     sh_page_url_v(vm, &page);
+     char abs[8400];
+@@ -161,15 +135,15 @@ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
+             return sh_dom_error(vm, "SecurityError", msg);
+         }
+     } else snprintf(abs, sizeof abs, "%s", data(page));
+-    /* the states kept: the history object holds them */
+-    js_array_push(vm, h->hstates, cl);
+     sh_hent e;
+     memset(&e, 0, sizeof e);
+     e.uoff = (uint32_t)len(h->htext);
+     append_range(h->htext, abs, strlen(abs));
+     e.ulen = (uint32_t)strlen(abs);
+-    e.state = cl;
++    e.state = sh_clone_read(vm, &bytes);
++    e.kept = sw_state_keep(vm, e.state, &bytes);
+     e.doc = 1;
++    if (vm->throwing) return JV_HOLE;
+     if (replace) h->hents[h->hcur] = e;
+     else {
+         while (len(h->hents) > (size_t)h->hcur + 1) pop(h->hents);
+@@ -207,7 +181,8 @@ void script_window_task(js_vm *vm, uint32_t kind, uint32_t arg) {
+     push(url, 0);
+     push(old, 0);
+     sh_location_set(vm, data(url));
+-    script_state_event(vm, e.state);
++    if (e.kept) h->hents[arg].state = sw_state_again(vm, e.kept);
++    script_state_event(vm, h->hents[arg].state);
+     /* only the fragment changed: hashchange too, in a task */
+     size_t a = 0, b = 0;
+     while (url[a] && url[a] != '#') a++;
+@@ -606,18 +581,17 @@ jv script_window_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t
+     }
+ }
+ 
+-/* the collector's roots of this unit (script.h's sh_hent, the host's hstates): each
+-   history entry's state, and the array that keeps every state pushed (the stored items are
+-   text, no value) */
++/* the collector's roots of this unit (script.h's sh_hent): each history entry's state and its bytes (the stored items
++   are text, no value) */
+ void script_window_roots(js_vm *vm, vector<jv> *out) {
+     struct js_host *h = vm->host;
+-    for (size_t i = 0; i < len(h->hents); i++) push(*out, h->hents[i].state);
+-    if (h->hstates) push(*out, jv_obj(h->hstates));
++    for (size_t i = 0; i < len(h->hents); i++) {
++        push(*out, h->hents[i].state);
++        if (h->hents[i].kept) push(*out, jv_obj(h->hents[i].kept));
++    }
+ }
+ 
+ void script_window_setup(js_vm *vm) {
+-    struct js_host *h = vm->host;
+-    h->hstates = js_array_new(vm, 0);
+     /* the window itself, as large as its screen, and the px of the device to one of the page's */
+     css_menv e;
+     css_media_env(&e);
+diff --git a/src/shell/frame.c b/src/shell/frame.c
+index c945c32..40ccee7 100644
+--- a/src/shell/frame.c
++++ b/src/shell/frame.c
+@@ -54,6 +54,7 @@ amb_interface(layout);
+ amb_interface(a11y);
+ amb_interface(script);
+ 
++#include "../net/jar.h"
+ #include "../paint/paint.h"
+ #include "../css/css.h"
+ #include "../js/js.h"
+@@ -386,6 +387,9 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
+     snprintf(final, sizeof final, "%s", pbase);
+     int srcdoc = 0, is_file = 0;
+     uint32_t http_status = 0;
++    /* whose cookies it has: the site at the top, and whether a document from there to its parent is of another */
++    char top[600], site[600];
++    int cross = !net_jar_top(pk ? &fs->nt[pk - 1] : tnt, pk ? 0 : page, top, sizeof top);
+     if (sd) {
+         srcdoc = 1;
+         fi->source = NET_FRAME_SOURCE_SRCDOC;
+@@ -432,7 +436,9 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
+         if (same >= 2 || local) fi->outcome = NET_FRAME_OUTCOME_BLOCKED;
+         else if (lazy) fi->outcome = NET_FRAME_OUTCOME_LAZY;
+         else {
++            net_jar_frame(tnt, top, cross);
+             net_resource_h rh = net_fetch(tnt, abs, strlen(abs), NET_KIND_DOCUMENT);
++            net_jar_frame(tnt, "", 0);
+             uint32_t r = rh.index;
+             fi->record = r;
+             tnt->resource[r].from = page;
+@@ -505,13 +511,19 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
+         f->origin = fr_origin_key(fs, org);
+     }
+     fn->resource[pr].origin = text_add(fn, f->origin_text, strlen(f->origin_text));
++    if (strcmp(f->origin_text, "null") == 0 || !net_url_site(final, site, sizeof site) || strcmp(site, top) != 0) cross = 1;
++    net_jar_frame(fn, top, cross);
+     f->state = fi->outcome == NET_FRAME_OUTCOME_FAILED ? SH_FRAME_FAILED : blank ? SH_FRAME_BLANK : SH_FRAME_LOADED;
+     /* named on its parent's window */
+     /* a document an HTTP error brought: Chromium's console line for it */
+     if (http_status) script_status_note(&fs->vm[i], tnt, fi->record);
+     /* its parts (its images' sources chosen in its viewport), then its parse's scripts (or the sandbox's refusals) */
+     fr_env(fs, k, W, H);
+-    if (f->state != SH_FRAME_FAILED) net_fetch_subresources(fn, &fs->d[i], ph, denied);
++    if (f->state != SH_FRAME_FAILED) {
++        net_jar_share(tnt, fn);
++        net_fetch_subresources(fn, &fs->d[i], ph, denied);
++        net_jar_share(fn, tnt);
++    }
+     css_set_scripting(1);
+     if (scripts && f->state == SH_FRAME_LOADED) script_run_parse(&fs->vm[i]);
+     else if (allowed && f->state == SH_FRAME_LOADED) {
+diff --git a/tools/bench/platform-references.sh b/tools/bench/platform-references.sh
+index 18cd354..b03216e 100644
+--- a/tools/bench/platform-references.sh
++++ b/tools/bench/platform-references.sh
+@@ -1,8 +1,8 @@
+ #!/bin/sh
+-# tools/bench/platform-references.sh [NAME...] -- the Chromium references of tests/integ/script-platform.sh's pages written
+-# again, all of them or those named: each tests/pages/NAME.chromium, the page's console (tools/bench/console.js for one read
+-# from its file, tools/bench/console-actions.js for one tests/net/platform.js serves, the port written PORT). Review the
+-# diff before keeping it.
++# tools/bench/platform-references.sh [NAME...] -- the Chromium references of the pages of tests/integ/script-platform.sh and
++# script-cookies.sh written again, all of them or those named: each tests/pages/NAME.chromium, the page's console
++# (tools/bench/console.js for one read from its file, tools/bench/console-actions.js for one tests/net/platform.js serves, the
++# port written PORT). Review the diff before keeping it.
+ AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ pages=$AMB_ROOT/tests/pages
+ work=$(mktemp -d "${TMPDIR:-/tmp}/amb-prefs.XXXXXX")
+@@ -10,7 +10,8 @@ unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
+ want=" $* "
+ asked() { [ "$want" = "  " ] || case "$want" in *" $1 "*) true ;; *) false ;; esac; }
+ wrote() { cp "$work/out" "$pages/$1.chromium" && echo "wrote $1.chromium"; }
+-for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit; do
++for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit platform-clone platform-marks platform-css \
++    platform-scheduler platform-trusted platform-locks platform-blob; do
+   asked "$p" || continue
+   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" | grep -v '^Failed to load resource: net::ERR_FILE_NOT_FOUND$\|^Failed to decode downloaded font: \|^OTS parsing error: ' > "$work/out"
+   wrote "$p"
+@@ -20,12 +21,22 @@ pid=$!
+ i=0
+ while [ ! -s "$work/port" ] && [ $i -lt 40 ]; do sleep 0.25; i=$((i + 1)); done
+ port=$(head -1 "$work/port")
+-served() {   # its name, the page's path and query
++served() {   # its name, the page's path and query; the host it is asked for at; how long it is waited for, ms
+   asked "$1" || return 0
+-  node "$AMB_ROOT/tools/bench/console-actions.js" "http://127.0.0.1:$port/$2" | sed -e "s/:$port\b/:PORT/g" > "$work/out"
++  node "$AMB_ROOT/tools/bench/console-actions.js" "http://${3:-127.0.0.1}:$port/$2" ${4:+--wait $4} | sed -e "s/:$port\b/:PORT/g" > "$work/out"
+   wrote "$1"
+ }
+ served platform-policy platform-policy.html
+ served platform-policy-header "$(cat "$pages/platform-policy-header.query")"
++served platform-post platform-post.html 127.0.0.1 1500
++served platform-states platform-states.html 127.0.0.1 2000
++served platform-timing platform-timing.html 127.0.0.1 4000
++served platform-agent platform-agent.html 127.0.0.1 3000
++served platform-cookie platform-cookie.html 127.0.0.1 1700
++served platform-cookiestore platform-cookiestore.html 127.0.0.1 3500
++served platform-cookie-domain platform-cookie-domain.html x.a.localhost
++served platform-cookie-domain-plain platform-cookie-domain.html 0.0.0.0
++served platform-cookie-frames platform-cookie-frames.html x.a.localhost 3000
++served platform-cookie-response platform-cookie-response.html 127.0.0.1 3000
+ kill $pid
+ rm -rf "$work"
