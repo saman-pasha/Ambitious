@@ -1,0 +1,8 @@
+steps: 12000, slots told: 1587, nodes in slots over all steps: 208731, nodes at the end: 257
+  ok               9947
+  stale_handle     1447
+  wrong_kind       425
+  would_cycle      17
+  not_found        164
+links left behind after 0 steps, other than flatten's after 0; slots changed and not told: 0; invariants broken after 0
+GREEN: the nodes of slots

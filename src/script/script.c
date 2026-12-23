@@ -487,16 +487,14 @@ static uint32_t sh_import(dom_document *to, const dom_document *from, uint32_t x
             dom_set_attribute_ns(to, h, from->attr[at].ns, data(an), len(an), data(av), len(av));
         }
         /* a clonable shadow root cloned with its host, its children whole (DOM 4.5, clone a node), deep or not */
-        uint32_t sr = from->node[x].shadow;
-        for (uint32_t q = 1; sr && q < from->shadow_len; q++) {
-            if (!from->shadow[q].live || from->shadow[q].host != x || !from->shadow[q].clonable) continue;
+        uint32_t sr = from->node[x].shadow, q = dom_shadow_of(from, sr);
+        if (q && from->shadow[q].clonable) {
             dom_shadow o = from->shadow[q];
             dom_node_h r = dom_attach_shadow(to, h, o.mode, o.assignment, o.delegates_focus, o.clonable, o.serializable, o.declarative);
             for (uint32_t c = r.index ? from->node[sr].first_child : 0; c; c = from->node[c].next_sibling) {
                 uint32_t y = sh_import(to, from, c, 1);
                 if (y) dom_append_child(to, r, node_handle(to, y));
             }
-            break;
         }
         uint32_t fc = from->node[x].content, tc = to->node[h.index].content;
         if (deep && fc && tc)
@@ -1825,7 +1823,7 @@ void script_after_call(js_vm *vm) {
         if (h->mreg_live) script_observe_flush(vm);
     }
     /* the slots whose nodes the call changed, signalled */
-    if (h->sl_on && !vm->throwing) script_slots_check(vm);
+    if (!vm->throwing) script_slots_check(vm);
 }
 
 /* ---- the members called (src/script/idl/nodes.pl) ---- */
@@ -2491,7 +2489,6 @@ static void sh_ready(js_vm *vm) {
     h->task_fn = idl_native(vm, NATIVE_task, JV_UNDEF);
     script_fetch_setup(vm);
     script_observe_setup(vm);
-    script_custom_setup(vm);
     script_window_setup(vm);
 }
 
@@ -3575,6 +3572,7 @@ uint32_t script_run_parse(js_vm *vm) {
         else if (sh_named(d, x, "link")) sh_sheet_failed(h, x, (uint32_t)len(xs), &bad);
     }
     script_rewind(vm, &xs, &kinds, &rest, &par);
+    script_slots_begin(vm);
     uint32_t ran = 0;
     h->parsing = 1;
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
