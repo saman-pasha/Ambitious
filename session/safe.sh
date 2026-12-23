@@ -5,6 +5,7 @@
 S=/tmp/claude-0/s/892025117140/scratchpad; M=/home/user/Ambitious; B=claude/lucid-keller-u34ns3; D=$S/safe; cd $M || exit 1
 TRAILER="Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_014LqU6oyCmjAL8b2Q2nTMP6"
+exec 9> "$D/lock"; flock -w 300 9 || { echo "safety copy: another one has been running for five minutes"; exit 1; }
 now=$(date -u +'%Y-%m-%d %H:%M UTC'); last=$(cat $D/last 2>/dev/null)
 remote=$(timeout 60 git ls-remote origin "refs/heads/$B" 2>/dev/null) || { echo "safety copy: GitHub did not answer"; exit 1; }
 if [ -z "$remote" ] && [ -n "$last" ]; then echo "safety copy: the branch $B was deleted on GitHub: not made again"; exit 3; fi
@@ -25,7 +26,7 @@ while read -r w; do
 - $p: \`$c\` ($what; $(git rev-list --count main.."$h") commits past main)"
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
 # the briefs and scripts: text, of the scratchpad's top and of the probes' folders
-rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f45b/*.py f45b/*.sh f47/*.py f47/*.sh inv/gen.js inv/ask.js inv/missing.txt inv/claims.html inv/shadow.html briefs/*; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed '/^ *Co-Authored-By:/d' "$f" > "$D/tree/session/$f"; done; cd $M
+rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f45b/*.py f45b/*.sh f47/*.py f47/*.sh inv/gen.js inv/ask.js inv/missing.txt inv/claims.html inv/shadow.html briefs/* fetch/*.sh fetch/*.js fetch/*.py fetch/*.html fetch/react/r1?.html sec/*.py sec/*.html; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed '/^ *Co-Authored-By:/d' "$f" > "$D/tree/session/$f"; done; cd $M
 sum=$(cd $D/tree && find . -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-40)
 [ "$state $sum" = "$(cat $D/state 2>/dev/null)" ] && { echo "safety copy: nothing new since the last"; exit 0; }
 cat > $D/tree/README.md <<EOT

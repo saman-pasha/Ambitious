@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset=utf-8><title>React 19</title>
+<script type="importmap">{"imports":{"react":"https://esm.sh/react@19.2.0","react-dom/client":"https://esm.sh/react-dom@19.2.0/client?external=react"}}</script></head><body><div id=root></div>
+<script type=module>
+import React, { useState, useEffect, use, useActionState, useOptimistic, useTransition, useId, useSyncExternalStore, useDeferredValue, Suspense, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+const h = React.createElement; const Ctx = React.createContext('none');
+const data = new Promise((r) => setTimeout(() => r(['one', 'two']), 80));
+function Used() { const d = use(data), c = use(Ctx); return h('ul', null, d.map((x) => h('li', { key: x }, x, ' from use, ', c))); }
+let store = 1; const subs = new Set(); const sub = (f) => (subs.add(f), () => subs.delete(f));
+function Store() { const v = useSyncExternalStore(sub, () => store); useEffect(() => { store = 2; subs.forEach((f) => f()); }, []); return h('p', null, 'Store ', v); }
+function Trans() { const [p, start] = useTransition(), [v, set] = useState('before'); useEffect(() => { start(async () => { await new Promise((r) => setTimeout(r, 30)); start(() => set('after')); }); }, []); return h('p', null, 'Transition ', v, p ? ' pending' : ''); }
+function Form() { const [s, act] = useActionState(async (p, f) => 'sent', 'not sent'); const [o] = useOptimistic('optimistic'); const id = useId(); return h('form', { action: act }, h('label', { htmlFor: id }, 'Field '), h('input', { id, defaultValue: 'x' }), h('button', null, 'Send'), ' ', s, ' ', o, ' ', useDeferredValue('deferred')); }
+function App() { return h(Ctx, { value: 'context' }, h('title', null, 'Title from React'), h('h1', { ref: (n) => () => {} }, 'React ', React.version), h(Suspense, { fallback: 'Waiting' }, h(Used)), h(Store), h(Trans), h(Form)); }
+createRoot(document.getElementById('root')).render(h(StrictMode, null, h(App)));
+</script></body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset=utf-8><title>React 18</title></head><body><div id=root></div><div id=portal></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h = React.createElement, { useState, useEffect, useReducer, useContext, useMemo, useRef, useLayoutEffect, createContext, memo, Suspense, lazy, Component } = React;
+const Theme = createContext('light');
+function Count() { const [n, set] = useState(0); useEffect(() => { if (n < 3) { const t = setTimeout(() => set(n + 1), 50); return () => clearTimeout(t); } }, [n]); return h('p', null, 'Counted to ', n, '.'); }
+function reduce(s, a) { return a.type === 'add' ? { items: [...s.items, a.text] } : s; }
+function Todos() { const [s, d] = useReducer(reduce, { items: ['first'] }); useEffect(() => { d({ type: 'add', text: 'second' }); d({ type: 'add', text: 'third' }); }, []);
+  return h('ul', null, s.items.map((x, i) => h('li', { key: i }, x, ' item'))); }
+const Themed = memo(function Themed() { return h('p', { className: 'themed' }, 'Theme is ', useContext(Theme), '.'); });
+function Input() { const [v, set] = useState('typed value'); return h('label', null, 'Name ', h('input', { value: v, onChange: (e) => set(e.target.value) }), ' has ', v.length, ' letters'); }
+class Boundary extends Component { constructor(p) { super(p); this.state = { bad: null }; } static getDerivedStateFromError(e) { return { bad: e.message }; } render() { return this.state.bad ? h('p', null, 'Caught: ', this.state.bad) : this.props.children; } }
+function Bad() { throw new Error('a component failed'); }
+const Late = lazy(() => new Promise((r) => setTimeout(() => r({ default: () => h('p', null, 'A lazy component arrived.') }), 100)));
+function Portal() { return ReactDOM.createPortal(h('p', null, 'Drawn through a portal.'), document.getElementById('portal')); }
+function Measured() { const r = useRef(null), [w, set] = useState(null); useLayoutEffect(() => { set(Math.round(r.current.getBoundingClientRect().height) > 0 ? 'some' : 'no'); }, []); return h('p', { ref: r }, 'A ref measured ', w, ' height.'); }
+function Data() { const [d, set] = useState(null); useEffect(() => { fetch('https://unpkg.com/react@18.3.1/package.json').then((r) => r.json()).then((j) => set(j.name + ' ' + j.version)).catch((e) => set('failed: ' + e.message)); }, []); return h('p', null, 'Fetched: ', d || '...'); }
+function App() { const sum = useMemo(() => [1, 2, 3].reduce((a, b) => a + b), []); return h(Theme.Provider, { value: 'dark' }, h('h1', null, 'React ', React.version), h('p', { style: { color: 'green', marginTop: 4 }, dangerouslySetInnerHTML: { __html: 'Set as <b>HTML</b>.' } }), h(Count), h(Todos), h(Themed), h(Input), h(Boundary, null, h(Bad)), h(Suspense, { fallback: h('p', null, 'Loading...') }, h(Late)), h(Portal), h(Measured), h(Data), h('p', null, 'Sum ', sum, false, null, ' and ', [1, 2].map((x) => h('b', { key: x }, x)))); }
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>
