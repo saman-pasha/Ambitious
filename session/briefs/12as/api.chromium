@@ -1,0 +1,130 @@
+names ["compile","validate","instantiate","Module","Instance","Table","Memory","Global","Tag","JSTag","Exception","CompileError","LinkError","RuntimeError","compileStreaming","instantiateStreaming","Suspending","promising","SuspendError"]
+string [object WebAssembly][object WebAssembly.Module][object WebAssembly.Instance]
+add [5,-2147483648,8,0,2,"0","function 0() { [native code] }",true,true,["add"]]
+describe [[{"module":"m","name":"f","kind":"function"},{"module":"m","name":"mem","kind":"memory"},{"module":"m","name":"t","kind":"table"},{"module":"m","name":"g","kind":"global"}],[{"name":"out","kind":"function"}],[[7]]]
+compile empty throws CompileError: WebAssembly.Module(): BufferSource argument is empty
+validate empty false
+compile bad magic throws CompileError: WebAssembly.Module(): expected magic word 00 61 73 6d, found 01 02 03 04 @+0
+validate bad magic false
+compile bad version throws CompileError: WebAssembly.Module(): expected version 01 00 00 00, found 02 00 00 00 @+4
+validate bad version false
+compile short section throws CompileError: WebAssembly.Module(): section (code 1, "Type") extends past end of the module (length 9, remaining bytes 1) @+8
+validate short section false
+compile unknown section throws CompileError: WebAssembly.Module(): unknown section code #0x4d @+10
+validate unknown section false
+compile type error throws CompileError: WebAssembly.Module(): Compiling function #0 failed: expected 1 elements on the stack for fallthru, found 0 @+24
+validate type error false
+compile wrong type throws CompileError: WebAssembly.Module(): Compiling function #0 failed: type error in fallthru[0] (expected i32, got i64) @+26
+validate wrong type false
+compile bad opcode throws CompileError: WebAssembly.Module(): Compiling function #0 failed: Invalid opcode 0xff @+23
+validate bad opcode false
+compile no code throws CompileError: WebAssembly.Module(): function count is 1, but code section is absent @+18
+validate no code false
+compile order throws CompileError: WebAssembly.Module(): unexpected section <Type> @+13
+validate order false
+compile same export throws CompileError: WebAssembly.Module(): Duplicate export name 'a' for function 0 and function 0 @+26
+validate same export false
+Module() throws TypeError: WebAssembly.Module(): WebAssembly.Module must be invoked with 'new'
+new Module() throws TypeError: WebAssembly.Module(): Argument 0 must be a buffer source
+new Module(5) throws TypeError: WebAssembly.Module(): Argument 0 must be a buffer source
+new Instance() throws TypeError: WebAssembly.Instance(): Argument 0 must be a WebAssembly.Module
+validate() throws TypeError: WebAssembly.validate(): Argument 0 must be a buffer source
+link no imports throws TypeError: WebAssembly.Instance(): Imports argument must be present and must be an object
+link no module throws TypeError: WebAssembly.Instance(): Import #0 "env": module is not an object or function
+link no function throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": function import requires a callable
+link not callable throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": function import requires a callable
+link memory throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": memory import must be a WebAssembly.Memory object
+link small memory throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": memory import has 1 pages which is smaller than the declared initial of 3
+link max memory throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": memory import has no maximum limit, expected at most 4294967295
+link table throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": table import requires a WebAssembly.Table
+link small table throws LinkError: WebAssembly.Instance(): table import 0 is smaller than initial 9, got 1
+link global throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": global import must be a number, valid Wasm reference, or WebAssembly.Global object
+link global i64 throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": global import must be a number, valid Wasm reference, or WebAssembly.Global object
+link mutable global throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": imported mutable global must be a WebAssembly.Global object
+link imports number throws TypeError: WebAssembly.Instance(): Argument 1 must be an object
+wrong signature throws LinkError: WebAssembly.Instance(): Import #0 "env" "x": imported function does not match the expected type
+Memory ["[object WebAssembly.Memory]",0,1,131072,false,true,"[object ArrayBuffer]"]
+Memory() throws TypeError: WebAssembly.Memory(): WebAssembly.Memory must be invoked with 'new'
+new Memory() throws TypeError: WebAssembly.Memory(): Argument 0 must be a memory descriptor
+new Memory({}) throws TypeError: WebAssembly.Memory(): Property 'initial' is required
+Memory max throws RangeError: WebAssembly.Memory(): Property 'maximum': value 1 is below the lower bound 5
+Memory big throws RangeError: WebAssembly.Memory(): Property 'initial': value 70000 is above the upper bound 65536
+Memory grow throws RangeError: WebAssembly.Memory.grow(): Maximum memory size exceeded
+Memory minus throws TypeError: WebAssembly.Memory(): Property 'initial' must be non-negative
+buffer transfer throws TypeError: Failed to execute 'structuredClone' on 'Window': ArrayBuffer at index 0 is not detachable and could not be transferred.
+Table ["[object WebAssembly.Table]",2,null,2,4]
+Table bad throws TypeError: WebAssembly.Table(): Descriptor property 'element' must be a WebAssembly reference type
+Table get throws RangeError: WebAssembly.Table.get(): invalid address 2 in funcref table of size 2
+Table set throws TypeError: WebAssembly.Table.set(): Argument 1 is invalid for table: function-typed object must be null (if nullable) or a Wasm function object
+Table extern [{"q":1},true]
+Table grow throws RangeError: WebAssembly.Table.grow(): failed to grow table by 1
+Global ["[object WebAssembly.Global]",7,7]
+Global const throws TypeError: set WebAssembly.Global.value): Can't set the value of an immutable global.
+Global i64 -9223372036854775808n
+Global i64 number throws TypeError: Cannot convert 5 to a BigInt
+Global bad throws TypeError: WebAssembly.Global(): Descriptor property 'value' must be a WebAssembly type
+Global f32 0.10000000149011612
+Global v128 throws TypeError: WebAssembly.Global(): A global of type 'v128' cannot be created in JavaScript
+Tag ["[object WebAssembly.Tag]","[object WebAssembly.Exception]",true,1,"2n",false,true]
+Exception args throws TypeError: WebAssembly.Exception(): Number of exception values does not match signature length
+JSTag [object WebAssembly.Tag]
+trap unreachable throws RuntimeError: unreachable
+trap div zero throws RuntimeError: divide by zero
+trap div overflow throws RuntimeError: divide result unrepresentable
+trap rem zero throws RuntimeError: remainder by zero
+trap trunc throws RuntimeError: float unrepresentable in integer range
+trap trunc nan throws RuntimeError: float unrepresentable in integer range
+trap load throws RuntimeError: memory access out of bounds
+trap recursion throws RangeError: Maximum call stack size exceeded
+trap table index throws RuntimeError: table index is out of bounds
+trap table null throws RuntimeError: null function
+trap i64 back 5n
+trap i64 number throws TypeError: Cannot convert 5 to a BigInt
+trap f32 0.10000000149011612
+trap many [7,1.5]
+trap stack [true,["RuntimeError: unreachable","    at wasm://wasm/9ce30032:wasm-function[0]:0x21","    at api.html:36:178"]]
+start calls back 1
+import throws rejects RangeError: mine
+async empty rejects CompileError: WebAssembly.compile(): BufferSource argument is empty
+instantiate empty rejects CompileError: WebAssembly.instantiate(): BufferSource argument is empty
+instantiate() rejects TypeError: WebAssembly.instantiate(): Argument 0 must be a buffer source or a WebAssembly.Module object
+instantiate({}) rejects TypeError: WebAssembly.instantiate(): Argument 0 must be a buffer source
+link async imports number rejects TypeError: WebAssembly.instantiate(): Argument 1 must be an object
+streaming type rejects TypeError: Failed to execute 'compile' on 'WebAssembly': Incorrect response MIME type. Expected 'application/wasm'.
+streaming thing rejects TypeError: Failed to execute 'compile' on 'WebAssembly': An argument must be provided, which must be a Response or Promise<Response> object
+instantiate module [object WebAssembly.Instance]
+async bad magic rejects CompileError: WebAssembly.compile(): expected magic word 00 61 73 6d, found 01 02 03 04 @+0
+instantiate bad magic rejects CompileError: WebAssembly.instantiate(): expected magic word 00 61 73 6d, found 01 02 03 04 @+0
+async bad version rejects CompileError: WebAssembly.compile(): expected version 01 00 00 00, found 02 00 00 00 @+4
+instantiate bad version rejects CompileError: WebAssembly.instantiate(): expected version 01 00 00 00, found 02 00 00 00 @+4
+async short section rejects CompileError: WebAssembly.compile(): section (code 1, "Type") extends past end of the module (length 9, remaining bytes 1) @+8
+instantiate short section rejects CompileError: WebAssembly.instantiate(): section (code 1, "Type") extends past end of the module (length 9, remaining bytes 1) @+8
+async unknown section rejects CompileError: WebAssembly.compile(): unknown section code #0x4d @+10
+instantiate unknown section rejects CompileError: WebAssembly.instantiate(): unknown section code #0x4d @+10
+async type error rejects CompileError: WebAssembly.compile(): Compiling function #0 failed: expected 1 elements on the stack for fallthru, found 0 @+24
+instantiate type error rejects CompileError: WebAssembly.instantiate(): Compiling function #0 failed: expected 1 elements on the stack for fallthru, found 0 @+24
+async wrong type rejects CompileError: WebAssembly.compile(): Compiling function #0 failed: type error in fallthru[0] (expected i32, got i64) @+26
+instantiate wrong type rejects CompileError: WebAssembly.instantiate(): Compiling function #0 failed: type error in fallthru[0] (expected i32, got i64) @+26
+async bad opcode rejects CompileError: WebAssembly.compile(): Compiling function #0 failed: Invalid opcode 0xff @+23
+instantiate bad opcode rejects CompileError: WebAssembly.instantiate(): Compiling function #0 failed: Invalid opcode 0xff @+23
+async no code rejects CompileError: WebAssembly.compile(): function count is 1, but code section is absent @+18
+instantiate no code rejects CompileError: WebAssembly.instantiate(): function count is 1, but code section is absent @+18
+async order rejects CompileError: WebAssembly.compile(): unexpected section <Type> @+13
+instantiate order rejects CompileError: WebAssembly.instantiate(): unexpected section <Type> @+13
+async same export rejects CompileError: WebAssembly.compile(): Duplicate export name 'a' for function 0 and function 0 @+26
+instantiate same export rejects CompileError: WebAssembly.instantiate(): Duplicate export name 'a' for function 0 and function 0 @+26
+link async no imports rejects TypeError: WebAssembly.instantiate(): Imports argument must be present and must be an object
+link async no module rejects TypeError: WebAssembly.instantiate(): Import #0 "env": module is not an object or function
+link async no function rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": function import requires a callable
+link async not callable rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": function import requires a callable
+link async memory rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": memory import must be a WebAssembly.Memory object
+link async small memory rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": memory import has 1 pages which is smaller than the declared initial of 3
+link async max memory rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": memory import has no maximum limit, expected at most 4294967295
+link async table rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": table import requires a WebAssembly.Table
+link async small table rejects LinkError: WebAssembly.instantiate(): table import 0 is smaller than initial 9, got 1
+link async global rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": global import must be a number, valid Wasm reference, or WebAssembly.Global object
+link async global i64 rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": global import must be a number, valid Wasm reference, or WebAssembly.Global object
+link async mutable global rejects LinkError: WebAssembly.instantiate(): Import #0 "env" "x": imported mutable global must be a WebAssembly.Global object
+instantiate two module,instance [object WebAssembly.Module] [object WebAssembly.Instance]
+streaming bytes 3
+streaming compile [object WebAssembly.Module]

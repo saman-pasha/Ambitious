@@ -1,0 +1,46 @@
+<!doctype html><meta charset=utf-8><title>document.fonts and FontFace</title>
+<style>
+@font-face { font-family: "Used"; src: url(fonts/serif-bold.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: Idle; src: url(fonts/cursive.ttf); font-style: italic; unicode-range: U+0-7F, U+2000-206F; font-display: swap; }
+@font-face { font-family: Missing; src: url(fonts/no-such.woff2); }
+@font-face { font-family: 'Local One'; src: local("DejaVu Sans"), url(fonts/cursive.ttf); }
+@font-face { font-family: Metrics; src: url(fonts/serif-gpos.ttf); ascent-override: 90%; descent-override: 20%; line-gap-override: 0%; size-adjust: 107.5%; font-stretch: 75% 125%; font-feature-settings: "liga" 0; }
+@font-face { font-family: NoSrc; }
+@font-face { src: url(fonts/cursive.ttf); }
+</style>
+<style>p { display: inline-block }</style>
+<p id=a style="font: bold 40px Used, monospace">Words in a web font</p><p id=b style="font: 40px Missing, monospace">Words with none</p><p id=c style="font: 40px monospace">Words</p>
+<script>
+const out = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)));
+const show = (f) => [f.family, f.style, f.weight, f.stretch, f.unicodeRange, f.variant, f.featureSettings, f.variationSettings, f.display, f.ascentOverride, f.descentOverride, f.lineGapOverride, f.sizeAdjust, f.status].join(' ; ');
+const t = (name, fn) => { try { const v = fn(); out(name, v === undefined ? 'undefined' : v); } catch (e) { out(name, 'throws', e.name + ': ' + e.message); } };
+const w = (id) => document.getElementById(id).getBoundingClientRect().width | 0;
+const fs = document.fonts;
+t('kind', () => [String(fs), fs === document.fonts, fs instanceof EventTarget, fs.size, fs.status, typeof FontFaceSet, typeof FontFace, typeof FontFaceSetLoadEvent]);
+t('iter', () => [...fs].map((f) => f.family)); t('set', () => [[...fs.keys()].length, [...fs.values()].length, [...fs.entries()][0].map((x) => x.family), fs.has([...fs][0])]);
+[...fs].forEach((f) => out('  face', show(f)));
+t('forEach', () => { const r = []; fs.forEach(function (v, k, s) { r.push(v === k, s === fs, this.x); }, { x: 1 }); return r.slice(0, 3); });
+t('check', () => [fs.check('16px Used'), fs.check('bold 16px Used'), fs.check('16px monospace'), fs.check('16px NoSuchFamily'), fs.check('16px Idle', 'abc'), fs.check('16px Idle', '\u4e2d'), fs.check('16px "Local One"')]);
+t('check bad', () => fs.check('Used')); t('check var', () => fs.check('16px var(--x)')); t('check inherit', () => fs.check('inherit')); t('check none', () => fs.check()); t('check em', () => fs.check('2em Used'));
+t('delete css', () => fs.delete([...fs][0])); t('add css', () => fs.add([...fs][0]) === fs); t('size', () => fs.size);
+for (const [n, f] of [['ctor none', () => new FontFace()], ['ctor one', () => new FontFace('A')], ['ctor url', () => show(new FontFace('A', 'url(fonts/cursive.ttf)'))], ['ctor quoted', () => show(new FontFace('"A B"', 'url(fonts/cursive.ttf)'))],
+  ['ctor bad src', () => show(new FontFace('A', 'nonsense'))], ['ctor empty family', () => show(new FontFace('', 'url(fonts/cursive.ttf)'))], ['ctor desc', () => show(new FontFace('A', 'local(x)', { weight: '100 900', style: 'oblique 10deg 20deg', stretch: 'condensed', unicodeRange: 'U+26', display: 'block', featureSettings: '"kern"', ascentOverride: '50%', sizeAdjust: '90%', variant: 'small-caps' }))],
+  ['ctor bad desc', () => show(new FontFace('A', 'local(x)', { weight: 'heavy' }))], ['ctor family digits', () => show(new FontFace('1 2', 'local(x)'))], ['ctor bytes', () => show(new FontFace('A', new ArrayBuffer(4)))], ['ctor view', () => show(new FontFace('A', new Uint8Array(4)))], ['ctor number', () => show(new FontFace('A', 5))], ['ctor call', () => FontFace('A', 'b')]]) t(n, f);
+t('set bad weight', () => { const f = new FontFace('A', 'local(x)'); f.weight = 'heavy'; return f.weight; }); t('set weight', () => { const f = new FontFace('A', 'local(x)'); f.weight = 'bold'; f.style = 'italic'; f.unicodeRange = 'u+20-7e'; f.display = 'optional'; f.family = 'C D'; return show(f); });
+for (const e of ['loading', 'loadingdone', 'loadingerror']) { fs.addEventListener(e, (ev) => out('event', e, ev.constructor.name, ev.fontfaces.map((f) => f.family), fs.status, ev.bubbles, ev.cancelable)); fs['on' + e] = () => out('on' + e); }
+fs.ready.then((s) => out('ready', s === fs, fs.status, w('a'), w('b'), w('c')));
+addEventListener('DOMContentLoaded', () => out('DOMContentLoaded', fs.status)); addEventListener('load', () => out('load', fs.status, w('a')));
+(async () => {
+  const say = (n, p) => p.then((v) => out(n, Array.isArray(v) ? v.map((f) => f.family + ' ' + f.status) : v && v.family ? v.family + ' ' + v.status : String(v)), (e) => out(n, 'rejected', e.name + ': ' + e.message));
+  await new Promise((r) => addEventListener('load', r)); await new Promise((r) => setTimeout(r, 100));
+  out('-- after load', fs.status, [...fs].map((f) => f.family + ' ' + f.status));
+  await say('load Idle', fs.load('16px Idle')); await say('load Idle italic', fs.load('italic 16px Idle', 'x')); await say('load out of range', fs.load('16px Idle', '\u4e2d')); await say('load nothing', fs.load('16px serif')); await say('load bad', fs.load('zzz')); await say('load Missing', fs.load('16px Missing')); await say('load local', fs.load('16px "Local One"'));
+  const f = new FontFace('Made', 'url(fonts/cursive.ttf)'); out('made', f.status, f.loaded instanceof Promise, f.loaded === f.loaded); const p = f.load(); out('loading', f.status, p === f.loaded, f.load() === p); await say('made load', p);
+  document.getElementById('c').style.fontFamily = 'Made, monospace'; const before = w('c'); out('check Made', fs.check('16px Made')); fs.add(f); out('added', fs.has(f), fs.size, [...fs].map((x) => x.family).slice(-2), fs.check('16px Made'), before !== w('c'), w('c')); fs.add(f); out('again', fs.size); out('delete', fs.delete(f), fs.delete(f), w('c') === before);
+  const bytes = await (await fetch('fonts/cursive.ttf')).arrayBuffer().catch(() => null) || null; if (bytes) { const g = new FontFace('FromBytes', bytes); out('from bytes', g.status); await say('bytes', g.loaded); fs.add(g); document.getElementById('c').style.fontFamily = 'FromBytes'; out('drawn', w('c')); }
+  await say('bad bytes', new FontFace('Bad', new ArrayBuffer(16)).loaded); await say('no such', new FontFace('N', 'url(fonts/none.ttf)').load()); await say('not a font', new FontFace('N', 'url(fontset.html)').load()); await say('local none', new FontFace('N', 'local("No Such Font At All")').load());
+  const style = document.createElement('style'); style.textContent = '@font-face { font-family: Later; src: url(fonts/serif-gpos.ttf) }'; const n = fs.size; document.head.append(style); out('sheet added', fs.size - n, [...fs].map((x) => x.family).slice(-3)); style.remove(); out('sheet removed', fs.size - n);
+  fs.clear(); out('cleared', fs.size, [...fs].map((x) => x.family)); await fs.ready; out('at the end', fs.status);
+  const r = document.styleSheets[0].cssRules[0]; r.style.setProperty('font-family', 'Renamed'); out('rule changed', [...fs][0].family); [...fs][0].family = 'Again'; out('face changed', r.style.fontFamily, r.cssText.slice(0, 60));
+})();
+</script>

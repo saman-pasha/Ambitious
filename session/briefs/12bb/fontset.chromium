@@ -1,0 +1,93 @@
+kind ["[object FontFaceSet]",true,true,5,"loaded","function","function","function"]
+iter ["Used","Idle","Missing","Local One","Metrics"]
+set [5,5,["Used","Used"],true]
+  face Used ; normal ; 700 ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; unloaded
+  face Idle ; italic ; normal ; normal ; U+0-7F, U+2000-206F ; normal ; normal ; normal ; swap ; normal ; normal ; normal ; 100% ; unloaded
+  face Missing ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; unloaded
+  face Local One ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; unloaded
+  face Metrics ; normal ; normal ; 75% 125% ; U+0-10FFFF ; normal ; "liga" 0 ; normal ; auto ; 90% ; 20% ; 0% ; 107.5% ; unloaded
+forEach [true,true,1]
+check [false,false,true,true,false,true,false]
+check bad throws SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'Used' as a font.
+check var throws SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '16px var(--x)' as a font.
+check inherit throws SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'inherit' as a font.
+check none throws TypeError: Failed to execute 'check' on 'FontFaceSet': 1 argument required, but only 0 present.
+check em false
+delete css false
+add css true
+size 5
+ctor none throws TypeError: Failed to construct 'FontFace': 2 arguments required, but only 0 present.
+ctor one throws TypeError: Failed to construct 'FontFace': 2 arguments required, but only 1 present.
+ctor url A ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; unloaded
+ctor quoted "\"A B\"" ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; unloaded
+ctor bad src A ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; error
+ctor empty family "" ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; unloaded
+ctor desc A ; oblique 10deg 20deg ; 100 900 ; condensed ; U+26 ; small-caps ; "kern" ; normal ; block ; 50% ; normal ; normal ; 90% ; unloaded
+ctor bad desc A ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; error
+ctor family digits "1 2" ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; unloaded
+OTS parsing error: invalid sfntVersion: 0
+ctor bytes A ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; error
+OTS parsing error: invalid sfntVersion: 0
+ctor view A ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; error
+ctor number A ; normal ; normal ; normal ; U+0-10FFFF ; normal ; normal ; normal ; auto ; normal ; normal ; normal ; 100% ; error
+ctor call throws TypeError: Failed to construct 'FontFace': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+set bad weight throws SyntaxError: Failed to set the 'weight' property on 'FontFace': Failed to set 'heavy' as a property value.
+set weight C D ; italic ; bold ; normal ; U+20-7E ; normal ; normal ; normal ; optional ; normal ; normal ; normal ; 100% ; unloaded
+event loading FontFaceSetLoadEvent [] loading false false
+onloading
+DOMContentLoaded loading
+Failed to load resource: the server responded with a status of 404 (File not found)
+load loading 445
+event loadingdone FontFaceSetLoadEvent ["Used"] loaded false false
+onloadingdone
+event loadingerror FontFaceSetLoadEvent ["Missing"] loaded false false
+onloadingerror
+ready true loaded 445 361 120
+-- after load loaded ["Used loaded","Idle unloaded","Missing error","Local One unloaded","Metrics unloaded"]
+event loading FontFaceSetLoadEvent [] loading false false
+onloading
+load Idle ["Idle loaded"]
+load Idle italic ["Idle loaded"]
+load out of range []
+load nothing []
+load bad rejected SyntaxError: Could not resolve 'zzz' as a font.
+load Missing rejected NetworkError: A network error occurred.
+load local ["Local One loaded"]
+made unloaded true true
+loading loaded true true
+made load Made loaded
+check Made true
+added true 6 ["Metrics","Made"] true true 0
+again 6
+delete true false true
+event loadingdone FontFaceSetLoadEvent ["Idle","Local One"] loaded false false
+onloadingdone
+from bytes loaded
+bytes FromBytes loaded
+drawn 0
+OTS parsing error: invalid sfntVersion: 0
+bad bytes rejected SyntaxError: Invalid font data in ArrayBuffer.
+Failed to load resource: the server responded with a status of 404 (File not found)
+no such rejected NetworkError: A network error occurred.
+Failed to decode downloaded font: http://127.0.0.1:8931/fontset.html
+OTS parsing error: invalid sfntVersion: 1008821359
+not a font rejected NetworkError: A network error occurred.
+local none rejected NetworkError: A network error occurred.
+sheet added 1 ["Metrics","Later","FromBytes"]
+sheet removed 0
+cleared 5 ["Used","Idle","Missing","Local One","Metrics"]
+event loading FontFaceSetLoadEvent [] loading false false
+onloading
+event loadingdone FontFaceSetLoadEvent ["Used"] loaded false false
+onloadingdone
+event loadingerror FontFaceSetLoadEvent ["Missing"] loaded false false
+onloadingerror
+at the end loaded
+rule changed Renamed
+face changed Renamed @font-face { font-family: Renamed; src: url("fonts/serif-bol
+event loading FontFaceSetLoadEvent [] loading false false
+onloading
+event loadingdone FontFaceSetLoadEvent [] loaded false false
+onloadingdone
+event loadingerror FontFaceSetLoadEvent ["Missing"] loaded false false
+onloadingerror

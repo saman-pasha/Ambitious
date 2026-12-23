@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><title>what pages do with fonts</title>
+<style>@font-face { font-family: Head; src: url(fonts/serif-bold.woff2); font-weight: 700 } @font-face { font-family: Head; src: url(fonts/serif-gpos.ttf) } @font-face { font-family: Hidden; src: url(fonts/cursive.ttf) }
+body { font: 20px monospace } .f { font-family: Head, monospace } .fonts-loaded .late { font-family: Hidden }</style>
+<h1 class=f>Title</h1><p class=f>Body <b>bold</b></p><p class=late><span id=late>late</span></p>
+<script>
+const log = (...a) => console.log(...a.map((x) => typeof x === 'string' ? x : JSON.stringify(x))); const w = () => Math.round(document.getElementById('late').getBoundingClientRect().width);
+if ('fonts' in document) Promise.all([document.fonts.load('700 1em Head'), document.fonts.load('400 1em Head')]).then((r) => { log('both', r.map((x) => x.map((f) => f.family + f.weight + f.status))); document.documentElement.classList.add('fonts-loaded'); log('class set', w()); document.fonts.ready.then(() => log('ready again', w(), document.fonts.status)); });
+let order = []; document.fonts.ready.then(() => { order.push('ready'); }); addEventListener('load', () => { order.push('load'); setTimeout(() => log('order', order), 300); });
+const obs = new ResizeObserver((e) => log('resized', e.length)); 
+document.fonts.onloadingdone = (e) => log('done', e.fontfaces.map((f) => f.family + f.weight));
+queueMicrotask(() => log('microtask', document.fonts.status));
+const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = 'late.css'; link.onload = () => { log('late sheet', document.fonts.size); document.fonts.load('20px Extra').then((f) => log('extra', f.length, document.fonts.check('20px Extra'))); }; document.head.append(link);
+// the way FontFaceObserver and WebFont measure: a test string in two faces until the width changes
+const s = document.createElement('span'); s.style.cssText = 'position:absolute;font:100px serif;white-space:nowrap'; s.textContent = 'BESbswy'; document.body.append(s); const base = s.offsetWidth; s.style.fontFamily = 'Hidden, serif'; let n = 0;
+const iv = setInterval(() => { n++; if (s.offsetWidth !== base) { clearInterval(iv); log('measured a change'); s.remove(); } else if (n > 40) { clearInterval(iv); log('no change'); } }, 25);
+</script>
