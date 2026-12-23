@@ -1583,8 +1583,10 @@ static uint32_t om_level_in(uint32_t level) { return level == OM_NESTED ? OM_NES
    prefixes the selectors may use, whether it is a constructed sheet's, the top level's order so
    far (0 imports and layer statements may come, 1 namespaces, 2 the rest) */
 typedef struct om_ps {
-    uint32_t sheet, ns, mode, phase;
+    uint32_t sheet, ns, mode, phase, depth;
 } om_ps;
+/* the most rules one may be in: a deeper one is dropped */
+enum { OM_MOST_DEPTH = 1000 };
 /* the declarations of part appended to dl's */
 static void om_dl_append(css_om_dl *dl, const css_om_dl *part) {
     for (size_t z = 0; z < len(part->d); z++) {
@@ -1717,6 +1719,7 @@ static int om_keys(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
    appended to the list (parent, level); 0 when it is dropped */
 static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_omt> *tk, uint32_t at, uint32_t pa, uint32_t pb, int has_block, uint32_t ba, uint32_t bb,
                         uint32_t parent, uint32_t level, uint32_t in_style) {
+    if (ps->depth > OM_MOST_DEPTH) return 0;
     if (!at) {
         /* a style rule (a keyframe in @keyframes is read by its own) */
         vector<char> sel;
@@ -2237,6 +2240,7 @@ static void om_rules(css_om *m, om_ps *ps, const char *p, const vector<css_omt> 
     om_run w;
     memset(&w, 0, sizeof w);
     w.ds = a;
+    ps->depth++;
     while (i < b) {
         css_omt t = (*tk)[i];
         if (t.t == OT_WS || (level == OM_TOP && (t.t == OT_CDO || t.t == OT_CDC))) { i++; continue; }
@@ -2267,6 +2271,7 @@ static void om_rules(css_om *m, om_ps *ps, const char *p, const vector<css_omt> 
             w.ds = i;
         }
     }
+    ps->depth--;
     if (decls) om_flush(m, ps, p, tk, &w, b > w.ds ? b : w.ds, parent, seen_rule, 0);
     /* a style rule always has its block */
     if (level == OM_NESTED && parent && m->rules[parent].kind == CSS_OM_STYLE && !m->rules[parent].block) {
