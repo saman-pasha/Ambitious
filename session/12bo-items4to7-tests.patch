@@ -1,6 +1,104 @@
+diff -ruN fx.a/edit/apps-our.sh fx/edit/apps-our.sh
+--- fx.a/edit/apps-our.sh	1970-01-01 00:00:00.000000000 +0000
++++ fx/edit/apps-our.sh	2026-12-23 18:56:14.069162757 +0000
+@@ -0,0 +1,17 @@
++#!/bin/sh
++# apps-our.sh LIST [NAME...] -- Ambitious's text of each NAME URL of the list against Chromium's (apps/NAME.cr), and the first errors of its scripts
++B=/tmp/claude-0/s/892025117140/scratchpad/briefs; W=/tmp/claude-0/s/892025117140/scratchpad/12bo
++A=${AMBITIOUS:-/home/user/Ambitious/.claude/worktrees/wf_c0d6a771-db9-1/bin/ambitious}
++export CICILANG=/tmp/claude-0/s/892025117140/scratchpad/cicilang-fast AMB_NET_TIMEOUT=20000
++l=$1; shift
++while read -r n u; do
++  [ -n "$n" ] || continue
++  [ $# = 0 ] || case " $* " in *" $n "*) ;; *) continue ;; esac
++  s=$(date +%s)
++  (ulimit -v 6000000; timeout 120 sh $A text "$u" < /dev/null > $W/apps/$n.txt 2> $W/apps/$n.ourerr); x=$?
++  e=$(date +%s)
++  sed 1,3d $W/apps/$n.txt > $W/apps/$n.our
++  echo "== $n: exit $x, $((e - s)) s; $(python3 -I $B/12bo-words.py $W/apps/$n.cr $W/apps/$n.our)"
++  (ulimit -v 6000000; timeout 120 sh $A script "$u" < /dev/null > $W/apps/$n.script 2>&1)
++  grep '^error\|^console error\|^console warn' $W/apps/$n.script | sort | uniq -c | sort -rn | head -${LINES_OF:-6} | cut -c1-260
++done < $l
+diff -ruN fx.a/edit/apps.list fx/edit/apps.list
+--- fx.a/edit/apps.list	1970-01-01 00:00:00.000000000 +0000
++++ fx/edit/apps.list	2026-12-23 18:56:14.069037757 +0000
+@@ -0,0 +1,14 @@
++tm-preact https://todomvc.com/examples/preact/dist/
++tm-vue https://todomvc.com/examples/vue/dist/
++tm-svelte https://todomvc.com/examples/svelte/dist/
++tm-angular https://todomvc.com/examples/angular/dist/browser/
++tm-redux https://todomvc.com/examples/react-redux/dist/
++tm-lit https://todomvc.com/examples/lit/dist/
++tm-wc https://todomvc.com/examples/web-components/dist/
++tm-es6 https://todomvc.com/examples/javascript-es6/dist/
++tm-jquery https://todomvc.com/examples/jquery/dist/
++tm-backbone https://todomvc.com/examples/backbone/dist/
++tm-mithril https://todomvc.com/examples/mithril/
++tm-elm https://todomvc.com/examples/elm/
++tm-ember https://todomvc.com/examples/emberjs/todomvc/dist/
++tm-knockout https://todomvc.com/examples/knockoutjs/
+diff -ruN fx.a/edit/corsref.py fx/edit/corsref.py
+--- fx.a/edit/corsref.py	1970-01-01 00:00:00.000000000 +0000
++++ fx/edit/corsref.py	2026-12-23 18:56:14.068969723 +0000
+@@ -0,0 +1,21 @@
++# tools/bench/cors-references.sh writes parts.chromium too (run once from the worktree)
++p = 'tools/bench/cors-references.sh'
++s = open(p).read()
++def rep(a, b):
++    global s
++    assert s.count(a) == 1, (s.count(a), a)
++    s = s.replace(a, b)
++rep("# tools/bench/cors-references.sh [PAGE...] -- Chromium's side of tests/integ/script-cors, script-base\n# and script-url:",
++    "# tools/bench/cors-references.sh [PAGE...] -- Chromium's side of tests/integ/script-cors, script-base,\n# script-url and script-parts:")
++rep("cors-hostile's console alone;", "cors-hostile's console alone; of parts each request once, and not what the console says of preloads that nothing used;")
++rep('url-links url-nav}; do', 'url-links url-nav parts}; do')
++rep('''  { canon console < "$work/console"
++    echo "-- requests"
++    canon log < "$work/log"; } > "$pages/$p.chromium" && echo "wrote $p.chromium"
++''', '''  once=cat
++  [ "$name" != parts ] || { once="sort -u"; sed -i '/^The resource .* was preloaded using link preload but not used/d' "$work/console"; }
++  { canon console < "$work/console"
++    echo "-- requests"
++    canon log < "$work/log" | LC_ALL=C $once; } > "$pages/$p.chromium" && echo "wrote $p.chromium"
++''')
++open(p, 'w').write(s)
+diff -ruN fx.a/edit/docsC.py fx/edit/docsC.py
+--- fx.a/edit/docsC.py	1970-01-01 00:00:00.000000000 +0000
++++ fx/edit/docsC.py	2026-12-23 18:56:14.068944188 +0000
+@@ -0,0 +1,17 @@
++# the documents of items 4, 5 and 6 (run once from the worktree; @...@ filled in below)
++def edit(p, reps):
++    s = open(p, encoding='utf-8').read()
++    for a, b in reps:
++        assert s.count(a) == 1, (p, s.count(a), a[:200])
++        s = s.replace(a, b)
++    open(p, 'w', encoding='utf-8').write(s)
++edit('README.md', [
++('''bin/ambitious script PAGE       # what the page's scripts did''', '''bin/ambitious text PAGE         # its title, its address, an empty line and its text as a reader sees it (innerText), its scripts run
++bin/ambitious script PAGE       # what the page's scripts did'''),
++])
++edit('docs/limitations.md', [
++('''a document of plain text, JSON or a style sheet has no `pre` around it, so its lines run together, and one that is no text at all (an image, a PDF) is taken for text;''',
++ '''a document of XML, of SVG or of XHTML is read as HTML, one that is no page (a PDF, an archive, a table of values) is told by its type and not shown, and one answered with an error's status is told by that status, its text not shown;'''),
++('''`innerText` is `textContent`, and no command prints a page's visible text (the facts of `layout_text/8` hold it, line by line).''',
++ '''of a page's text (12bo: `src/layout/text.c`, for `innerText` and `ambitious text PAGE`): what `content-visibility: auto` leaves out in Chromium while it is off the screen is in it here (react.dev: some 250 words more), the text of an `object` whose data did not come is not, `-webkit-text-security` hides nothing, `text-transform` has no rules of Lithuanian, a `switch` of SVG shows its first child, and `capitalize` does not see the generated text or the `select` a word begins in; a page that leads to another is followed by `ambitious text` alone, without its `sessionStorage`, the other commands show the page that led.'''),
++])
+diff -ruN fx.a/edit/table.list fx/edit/table.list
+--- fx.a/edit/table.list	1970-01-01 00:00:00.000000000 +0000
++++ fx/edit/table.list	2026-12-23 18:56:14.069092921 +0000
+@@ -0,0 +1,9 @@
++reactdev https://react.dev/
++reactlearn https://react.dev/learn
++nextdocs https://nextjs.org/docs
++mui https://mui.com/material-ui/getting-started/
++todoreact https://todomvc.com/examples/react/dist/
++cart https://react-shopping-cart-67954.firebaseapp.com/
++docsify https://docsify.js.org/#/quickstart
++r18 file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bo-r18.html
++r19 file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bo-r19.html
 diff -ruN fx.a/tests/integ/documents.list fx/tests/integ/documents.list
 --- fx.a/tests/integ/documents.list	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/integ/documents.list	2026-12-23 18:43:41.157827142 +0000
++++ fx/tests/integ/documents.list	2026-12-23 18:56:14.056691711 +0000
 @@ -0,0 +1,53 @@
 +/text/plain/note.txt
 +/text/plain/latin1.txt
@@ -57,7 +155,7 @@ diff -ruN fx.a/tests/integ/documents.list fx/tests/integ/documents.list
 +file wide.png
 diff -ruN fx.a/tests/integ/documents.sh fx/tests/integ/documents.sh
 --- fx.a/tests/integ/documents.sh	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/integ/documents.sh	2026-12-23 18:43:41.157861404 +0000
++++ fx/tests/integ/documents.sh	2026-12-23 18:56:14.056710924 +0000
 @@ -0,0 +1,41 @@
 +#!/bin/sh
 +# tests/integ/documents.sh -- a document that is not HTML, opened as a page (src/shell/document.c): each file of
@@ -102,12 +200,12 @@ diff -ruN fx.a/tests/integ/documents.sh fx/tests/integ/documents.sh
 +rm -rf "$work"
 diff -ruN fx.a/tests/integ/react.actions fx/tests/integ/react.actions
 --- fx.a/tests/integ/react.actions	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/integ/react.actions	2026-12-23 18:43:41.157912650 +0000
++++ fx/tests/integ/react.actions	2026-12-23 18:56:14.056722092 +0000
 @@ -0,0 +1 @@
 +--click '#add-2' --click '#add-3' --click '#less-2' --click '#open' --wait 300 --click '#task-0' --click '#turn' --type '#q' ap --wait 100 --key Backspace --wait 100 --click '#open' --click '#clear' --click '#add-task'
 diff -ruN fx.a/tests/integ/react.sh fx/tests/integ/react.sh
 --- fx.a/tests/integ/react.sh	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/integ/react.sh	2026-12-23 18:43:41.157928585 +0000
++++ fx/tests/integ/react.sh	2026-12-23 18:56:14.056732598 +0000
 @@ -0,0 +1,34 @@
 +#!/bin/sh
 +# tests/integ/react.sh -- an app drawn in the browser: tests/pages/react-app.html (react-app.js, over React 18's
@@ -121,7 +219,7 @@ diff -ruN fx.a/tests/integ/react.sh fx/tests/integ/react.sh
 +export AMB_WORK=$work
 +pages="$AMB_ROOT/tests/pages"
 +eval "set -- $(cat "$AMB_ROOT/tests/integ/react.actions")"
-+console() { sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$1"; }
++console() { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$1"; }
 +amb() { (ulimit -v 4000000; timeout 120 sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1); }
 +same() {   # what it is, Chromium's, ours
 +  if cmp -s "$2" "$3"; then echo "$1: the same $(wc -l < "$3" | tr -d ' ') lines"
@@ -138,15 +236,49 @@ diff -ruN fx.a/tests/integ/react.sh fx/tests/integ/react.sh
 +  same "$p used, its console" "$pages/$p.used.chromium" "$work/c"
 +  amb "$@" text "$pages/$p.html" | sed -e "s|file://$AMB_ROOT/|file:///ROOT/|" > "$work/t"
 +  same "$p used, its text" "$pages/$p.used.text" "$work/t"
-+  AMB_GC_STRESS=1 amb "$@" script "$pages/$p.html" > "$work/raw"
++  (AMB_GC_STRESS=1; export AMB_GC_STRESS; amb "$@" script "$pages/$p.html") > "$work/raw"
 +  console "$work/raw" > "$work/c"
 +  same "$p used, a collection at every moment" "$pages/$p.used.chromium" "$work/c"
 +done
 +rm -rf "$work"
+diff -ruN fx.a/tests/integ/script-parts.sh fx/tests/integ/script-parts.sh
+--- fx.a/tests/integ/script-parts.sh	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/integ/script-parts.sh	2026-12-23 18:56:14.056743469 +0000
+@@ -0,0 +1,30 @@
++#!/bin/sh
++# tests/integ/script-parts.sh -- what a page's elements ask for while it lives (src/script/parts.c): parts.html, served by
++# tests/net/cors.js. Its links (style sheets, preloads, modulepreload) and images, those of the markup and those that a
++# script makes, changes, moves, takes away and turns off; each one's load or error event, its sheet, an image's complete,
++# sizes and decode(), step by step. The console must be Chromium's line for line, and what the server was asked, each
++# request once, with its headers (tests/pages/parts.chromium, written by tools/bench/cors-references.sh; Chromium says
++# besides of each preload that nothing used that nothing did). Then the same with a collection at every chance.
++AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
++work=$(mktemp -d "${TMPDIR:-/tmp}/amb-parts.XXXXXX")
++unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
++export AMB_WORK=$work
++pages="$AMB_ROOT/tests/pages"
++node "$AMB_ROOT/tests/net/cors.js" --log "$work/log" "$pages" > "$work/ports" 2> "$work/serve.err" &
++pid=$!
++i=0
++while [ ! -s "$work/ports" ] && [ $i -lt 80 ]; do sleep 0.1; i=$((i + 1)); done
++read -r a b c < "$work/ports"
++canon() { sh "$AMB_ROOT/tests/net/corscanon.sh" "$1" "$a" "$b" "$c"; }
++console() { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$1"; }
++amb() { (ulimit -v 4000000; timeout 120 sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1); }
++for how in "" 1; do
++  : > "$work/log"
++  (AMB_GC_STRESS=$how; [ -z "$how" ] || export AMB_GC_STRESS; amb script "http://127.0.0.1:$a/parts.html") > "$work/raw"
++  { console "$work/raw" | canon console; echo "-- requests"; canon log < "$work/log" | LC_ALL=C sort -u; } > "$work/parts.ours"
++  [ -z "$how" ] || echo "-- with a collection at every chance:"
++  if cmp -s "$pages/parts.chromium" "$work/parts.ours"; then echo "parts: the same $(sed '/^-- requests$/,$d' "$work/parts.ours" | wc -l | tr -d ' ') lines, the same $(sed '1,/^-- requests$/d' "$work/parts.ours" | wc -l | tr -d ' ') requests"
++  else echo "parts: differs"; diff "$pages/parts.chromium" "$work/parts.ours"; fi
++done
++kill $pid
++rm -rf "$work"
 diff -ruN fx.a/tests/integ/text.sh fx/tests/integ/text.sh
 --- fx.a/tests/integ/text.sh	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/integ/text.sh	2026-12-23 18:43:41.157944569 +0000
-@@ -0,0 +1,28 @@
++++ fx/tests/integ/text.sh	2026-12-23 18:56:14.056756027 +0000
+@@ -0,0 +1,35 @@
 +#!/bin/sh
 +# tests/integ/text.sh -- a page's text: innerText and outerText (src/layout/text.c, src/script/texts.c), each page's console
 +# Chromium's line for line (tests/pages/innertext*.chromium, by tools/bench/text-references.sh):
@@ -154,7 +286,9 @@ diff -ruN fx.a/tests/integ/text.sh fx/tests/integ/text.sh
 +#   and tables; innertext-drawn: SVG, MathML and HTML's elements; innertext-case: text-transform; innertext-set: both set;
 +#   innertext-hostile, under a memory limit: tables 500 deep, texts of megabytes.
 +# Then `ambitious text PAGE` over whole pages: exactly the title, the address, an empty line and the body's innerText that
-+# Chromium has (tests/pages/NAME.text); and what it says of a page there is none of.
++# Chromium has (tests/pages/NAME.text); a page that leads to another (follow.html: a refresh, a script's location.replace;
++# follow-saved.html: a file a browser saves, which leaves the page there; follow-click.html: a user's clicks, over two
++# pages); a chain of pages without an end; and what it says of a page there is none of.
 +AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 +work=$(mktemp -d "${TMPDIR:-/tmp}/amb-text.XXXXXX")
 +export AMB_WORK=$work
@@ -162,7 +296,7 @@ diff -ruN fx.a/tests/integ/text.sh fx/tests/integ/text.sh
 +amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null; }
 +for p in innertext innertext-page innertext-boxes innertext-space innertext-drawn innertext-case innertext-set innertext-hostile; do
 +  (ulimit -v 4000000; amb script "$pages/$p.html") > "$work/raw" 2>&1
-+  { sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$work/raw"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$work/raw"; } > "$work/c.txt"
++  { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$work/raw"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$work/raw"; } > "$work/c.txt"
 +  if cmp -s "$pages/$p.chromium" "$work/c.txt"; then echo "$p: the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
 +  else echo "$p: differs"; diff "$pages/$p.chromium" "$work/c.txt"; fi
 +done
@@ -171,13 +305,18 @@ diff -ruN fx.a/tests/integ/text.sh fx/tests/integ/text.sh
 +  if cmp -s "$pages/$p.text" "$work/t.txt"; then echo "the text of $p.html: the same $(wc -w < "$work/t.txt" | tr -d ' ') words"
 +  else echo "the text of $p.html differs"; diff "$pages/$p.text" "$work/t.txt"; fi
 +done
++amb --click '#f' --click '#a' --click '#b' text "$pages/follow-click.html" 2>&1 | sed -e "s|file://$AMB_ROOT/|file:///ROOT/|" > "$work/t.txt"
++if cmp -s "$pages/follow-click.used.text" "$work/t.txt"; then echo "follow-click.html, clicked: the same $(wc -w < "$work/t.txt" | tr -d ' ') words"
++else echo "follow-click.html, clicked, differs"; diff "$pages/follow-click.used.text" "$work/t.txt"; fi
++echo "-- a page that leads to itself, left after twenty times:"
++amb text "$pages/follow-round.html" | sed -e "s|file://$AMB_ROOT/|file:///ROOT/|"
 +echo "-- no page:"
 +amb text "$pages/no-such-page.html" 2>&1 | sed "s|$AMB_ROOT|ROOT|g"
 +amb text "$pages/no-such-page.html" > /dev/null 2>&1; echo "exit $?"
 +rm -rf "$work"
 diff -ruN fx.a/tests/net/docserve.js fx/tests/net/docserve.js
 --- fx.a/tests/net/docserve.js	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/net/docserve.js	2026-12-23 18:43:41.164435865 +0000
++++ fx/tests/net/docserve.js	2026-12-23 18:56:14.058132677 +0000
 @@ -0,0 +1,13 @@
 +// tests/net/docserve.js DIR -- each file NAME of DIR served as any type: /TYPE/SUBTYPE/NAME (/none/none/NAME: with no
 +// Content-Type; ?attach: as a Content-Disposition's attachment; ?charset=X: its type's parameter); prints its port
@@ -192,9 +331,81 @@ diff -ruN fx.a/tests/net/docserve.js fx/tests/net/docserve.js
 +  r.writeHead(200, h);
 +  r.end(fs.readFileSync(f));
 +}).listen(0, '127.0.0.1', function () { console.log(this.address().port); });
+diff -ruN fx.a/tests/pages/attrs.chromium fx/tests/pages/attrs.chromium
+--- fx.a/tests/pages/attrs.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/attrs.chromium	2026-12-23 18:56:13.980928440 +0000
+@@ -0,0 +1,68 @@
++[object NamedNodeMap] true 4 id="d" class="a b" data-x="1" title="" id true undefined class null true a b title undefined true true false true
++0,1,2,3 0,1,2,3,id,class,data-x,title ["value","writable","enumerable","configurable"] true false false
++id class data-x title 0 1 2 3 length getNamedItem getNamedItemNS item removeNamedItem removeNamedItemNS setNamedItem setNamedItemNS
++a b null a b null xlink:href null 0 0 1 1
++5 new n
++4 undefined
++a new one id2
++strict throws TypeError: Failed to set an indexed property [0] on 'NamedNodeMap': Indexed property setter is not supported.
++strict delete throws TypeError: Failed to delete an indexed property [0] from 'NamedNodeMap': Index property deleter is not supported.
++strict delete throws TypeError: Failed to delete a named property 'title' from 'NamedNodeMap': Named property deleter is not supported.
++new throws TypeError: Failed to construct 'NamedNodeMap': Illegal constructor
++called throws TypeError: Failed to execute 'getNamedItem' on 'NamedNodeMap': 1 argument required, but only 0 present.
++[object Attr] true true class class null null a b 2 class a b a b true true null 0 null true false null true true
++c c
++d
++e
++f f
++null
++""
++null last class null
++own false
++false own again
++xlink:href href xlink http://www.w3.org/1999/xlink xlink:href #u
++xml:lang lang xml http://www.w3.org/XML/1998/namespace
++append throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': This node type does not support this method.
++own false null true true false true
++Attr throws TypeError: Failed to construct 'Attr': Illegal constructor
++true null true true null true false
++in use throws InUseAttributeError: Failed to execute 'setAttributeNode' on 'Element': The node provided is an attribute node that is already an attribute of another Element; attribute nodes must be explicitly cloned.
++true null 1 b="2" false
++not its own throws NotFoundError: Failed to execute 'removeAttributeNode' on 'Element': The node provided is owned by another element.
++null true 1 a="1" true
++true
++b "" null b null null true
++true null 2 b="new" true
++xlink:href href xlink http://www.w3.org/1999/xlink null b="new" xlink:href="#x" #x true
++b="new" xlink:href="#x" p:q="r" true true b="new" xlink:href="#x"
++new xlink:href="#x"
++none throws NotFoundError: Failed to execute 'removeNamedItem' on 'NamedNodeMap': No item with name 'b' was found.
++none throws NotFoundError: Failed to execute 'removeNamedItemNS' on 'NamedNodeMap': No item with name 'u::b' was found.
++name throws InvalidCharacterError: Failed to execute 'createAttribute' on 'Document': The localName provided ('a b') contains an invalid character.
++name throws InvalidCharacterError: Failed to execute 'createAttribute' on 'Document': The localName provided ('') contains an invalid character.
++name throws NamespaceError: Failed to execute 'createAttributeNS' on 'Document': The namespace URI provided ('') is not valid for the qualified name provided ('a:b').
++type throws TypeError: Failed to execute 'setAttributeNode' on 'Element': parameter 1 is not of type 'Attr'.
++type throws TypeError: Failed to execute 'removeAttributeNode' on 'Element': parameter 1 is not of type 'Attr'.
++type throws TypeError: Failed to execute 'setNamedItem' on 'NamedNodeMap': 1 argument required, but only 0 present.
++type throws TypeError: Failed to execute 'setNamedItemNS' on 'NamedNodeMap': parameter 1 is not of type 'Attr'.
++<p></p> false
++checkbox true true
++radio
++text
++red
++top: 1px; true
++top: 2px;
++true
++null true
++changed q,,1,
++changed q,1,2,
++changed q,2,3,
++changed q,3,,
++3 function v v 0,1,2,length,item,z
++Element attributes:get getAttributeNode:1 getAttributeNodeNS:2 setAttributeNode:1 setAttributeNodeNS:1 removeAttributeNode:1 hasAttributes:0
++Document createAttribute:1 createAttributeNS:2
++NamedNodeMap length:get item:1 getNamedItem:1 setNamedItemNS:1 removeNamedItem:1
++Attr name:get value:get/set ownerElement:get specified:get
++record attributes r null
++record attributes r r1
++record attributes r r2
 diff -ruN fx.a/tests/pages/attrs.html fx/tests/pages/attrs.html
 --- fx.a/tests/pages/attrs.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/attrs.html	2026-12-23 18:43:41.041469972 +0000
++++ fx/tests/pages/attrs.html	2026-12-23 18:56:13.988723981 +0000
 @@ -0,0 +1,49 @@
 +<!DOCTYPE html>
 +<meta charset="utf-8">
@@ -220,7 +431,7 @@ diff -ruN fx.a/tests/pages/attrs.html fx/tests/pages/attrs.html
 +  a.value = 'c'; log(d.className, a.value); a.nodeValue = 'd'; log(d.className); a.textContent = 'e'; log(d.className); d.className = 'f'; log(a.value, a.nodeValue); a.value = null; log(d.className); a.nodeValue = null; log(JSON.stringify(d.className));
 +  a.value = 'last'; d.removeAttribute('class'); log(a.ownerElement, a.value, a.name, d.getAttributeNode('class')); a.value = 'own'; log(a.value, d.hasAttribute('class')); d.setAttribute('class', 'again'); log(a === d.getAttributeNode('class'), a.value, d.getAttributeNode('class').value);
 +  const h = s.attributes[2]; log(h.name, h.localName, h.prefix, h.namespaceURI, h.nodeName, h.value); const l = s.attributes[3]; log(l.name, l.localName, l.prefix, l.namespaceURI);
-+  t('append', () => a.appendChild(document.createTextNode('x'))); t('into', () => d.appendChild(a)); log(a.cloneNode().value, a.cloneNode() === a, a.cloneNode(true).ownerElement, a.getRootNode() === a, a.isEqualNode(a.cloneNode()), a.hasChildNodes(), a.contains(a)); t('Attr', () => new Attr());
++  t('append', () => a.appendChild(document.createTextNode('x'))); log(a.cloneNode().value, a.cloneNode() === a, a.cloneNode(true).ownerElement, a.getRootNode() === a, a.isEqualNode(a.cloneNode()), a.hasChildNodes(), a.contains(a)); t('Attr', () => new Attr());
 +}
 +// ---- taken, given, moved
 +{
@@ -247,7 +458,7 @@ diff -ruN fx.a/tests/pages/attrs.html fx/tests/pages/attrs.html
 +</script>
 diff -ruN fx.a/tests/pages/documents.chromium fx/tests/pages/documents.chromium
 --- fx.a/tests/pages/documents.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/documents.chromium	2026-12-23 18:43:41.149100999 +0000
++++ fx/tests/pages/documents.chromium	2026-12-23 18:56:14.052873125 +0000
 @@ -0,0 +1,346 @@
 +== /text/plain/note.txt
 +title: 
@@ -597,16 +808,48 @@ diff -ruN fx.a/tests/pages/documents.chromium fx/tests/pages/documents.chromium
 +
 diff -ruN fx.a/tests/pages/follow-click.html fx/tests/pages/follow-click.html
 --- fx.a/tests/pages/follow-click.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/follow-click.html	2026-12-23 18:43:41.074123192 +0000
++++ fx/tests/pages/follow-click.html	2026-12-23 18:56:14.009788077 +0000
 @@ -0,0 +1,5 @@
 +<!DOCTYPE html>
 +<title>Links</title>
 +<p><a id=a href="follow3.html?by=click">to the last page</a>
 +<p><a id=f href="#here">to a part of this one</a>
 +<p id=here>here
+diff -ruN fx.a/tests/pages/follow-click.text fx/tests/pages/follow-click.text
+--- fx.a/tests/pages/follow-click.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow-click.text	2026-12-23 18:56:14.015515467 +0000
+@@ -0,0 +1,8 @@
++Links
++file:///ROOT/tests/pages/follow-click.html
++
++to the last page
++
++to a part of this one
++
++here
+\ No newline at end of file
+diff -ruN fx.a/tests/pages/follow-click.used.text fx/tests/pages/follow-click.used.text
+--- fx.a/tests/pages/follow-click.used.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow-click.used.text	2026-12-23 18:56:14.020691131 +0000
+@@ -0,0 +1,6 @@
++Where it ends
++file:///ROOT/tests/pages/follow3.html?by=click
++
++The last page
++
++A button clicked  ?by=click docs/x
+\ No newline at end of file
+diff -ruN fx.a/tests/pages/follow-round.html fx/tests/pages/follow-round.html
+--- fx.a/tests/pages/follow-round.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow-round.html	2026-12-23 18:56:14.022233166 +0000
+@@ -0,0 +1,4 @@
++<!DOCTYPE html>
++<title>Round and round</title>
++<meta http-equiv=refresh content=0>
++<p>This page leads to itself.
 diff -ruN fx.a/tests/pages/follow-saved.html fx/tests/pages/follow-saved.html
 --- fx.a/tests/pages/follow-saved.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/follow-saved.html	2026-12-23 18:43:41.098934857 +0000
++++ fx/tests/pages/follow-saved.html	2026-12-23 18:56:14.023573584 +0000
 @@ -0,0 +1,6 @@
 +<!DOCTYPE html>
 +<title>A file to save</title>
@@ -614,18 +857,40 @@ diff -ruN fx.a/tests/pages/follow-saved.html fx/tests/pages/follow-saved.html
 +<script>onload = () => { location.href = 'docs/table.csv'; };</script>
 +<p id=q>
 +<script>setTimeout(() => q.append('and this page stays'), 50);</script>
+diff -ruN fx.a/tests/pages/follow-saved.text fx/tests/pages/follow-saved.text
+--- fx.a/tests/pages/follow-saved.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow-saved.text	2026-12-23 18:56:14.033014583 +0000
+@@ -0,0 +1,6 @@
++A file to save
++file:///ROOT/tests/pages/follow-saved.html
++
++Your file is coming.
++
++and this page stays
+\ No newline at end of file
 diff -ruN fx.a/tests/pages/follow.html fx/tests/pages/follow.html
 --- fx.a/tests/pages/follow.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/follow.html	2026-12-23 18:43:41.105948277 +0000
++++ fx/tests/pages/follow.html	2026-12-23 18:56:14.034578297 +0000
 @@ -0,0 +1,5 @@
 +<!DOCTYPE html>
 +<title>Moved</title>
 +<meta http-equiv=" refresh" content="0; url=nowhere.html">
 +<meta http-equiv="Refresh" content=" 0.5 ,  URL = 'follow2.html?from=here' to there">
 +<p>This page has moved: its refresh leads to another.
+diff -ruN fx.a/tests/pages/follow.text fx/tests/pages/follow.text
+--- fx.a/tests/pages/follow.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow.text	2026-12-23 18:56:14.040943595 +0000
+@@ -0,0 +1,6 @@
++Where it ends
++file:///ROOT/tests/pages/follow3.html?from=here#end
++
++The last page
++
++A button  ?from=here#end docs/x
+\ No newline at end of file
 diff -ruN fx.a/tests/pages/follow2.html fx/tests/pages/follow2.html
 --- fx.a/tests/pages/follow2.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/follow2.html	2026-12-23 18:43:41.122351909 +0000
++++ fx/tests/pages/follow2.html	2026-12-23 18:56:14.044858142 +0000
 @@ -0,0 +1,7 @@
 +<!DOCTYPE html>
 +<title>Moved again</title>
@@ -636,7 +901,7 @@ diff -ruN fx.a/tests/pages/follow2.html fx/tests/pages/follow2.html
 +</script>
 diff -ruN fx.a/tests/pages/follow3.html fx/tests/pages/follow3.html
 --- fx.a/tests/pages/follow3.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/follow3.html	2026-12-23 18:43:41.126667526 +0000
++++ fx/tests/pages/follow3.html	2026-12-23 18:56:14.046226040 +0000
 @@ -0,0 +1,9 @@
 +<!DOCTYPE html>
 +<title>Where it ends</title>
@@ -647,9 +912,106 @@ diff -ruN fx.a/tests/pages/follow3.html fx/tests/pages/follow3.html
 +<button id=b onclick="this.after(' clicked')">A button</button>
 +<img src="../logo.png" alt="">
 +<script>p.append(location.search + location.hash, ' ', new URL('x', document.baseURI).pathname.split('/').slice(-2).join('/'));</script>
+diff -ruN fx.a/tests/pages/fragments.chromium fx/tests/pages/fragments.chromium
+--- fx.a/tests/pages/fragments.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/fragments.chromium	2026-12-23 18:56:13.992747085 +0000
+@@ -0,0 +1,93 @@
++[object DocumentFragment] 11 #document-fragment null true null false true true true
++true true [object DocumentFragment]
++without new throws TypeError: Failed to construct 'DocumentFragment': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
++"x" i "y" b#bb 2 I bb 2 bb 2 true true xy
++true  p#a p#b "x" i "y" b#bb host true
++i p#a p#b "x" "y" b#bb
++p#a i p#b "x" "y" b#bb false
++p#a "1" "2" p#b "x" "y" b#bb
++u "z" p#a "1" "2" p#b "x" "y" b#bb
++u "z" p#a "1" "2" p#b "after" "and" "x" "y" b#bb
++u "z" p#a "1" "2" p#b "after" "and" "x" "y" s q
++"only"
++an empty one "only"
++"p" "q" "only"
++into its own throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
++into itself throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
++div
++a text takes none throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': This node type does not support this method.
++a document in it throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': Nodes of type '#document' may not be inserted inside nodes of type '#document-fragment'.
++a doctype in it throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': Nodes of type 'html' may not be inserted inside nodes of type '#document-fragment'.
++true
++before none of its throws NotFoundError: Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node.
++div
++a shadow root |p
++cloned throws NotSupportedError: Failed to execute 'cloneNode' on 'Node': ShadowRoot nodes are not clonable.
++an object throws TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.
++nothing throws TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.
++no argument throws TypeError: Failed to execute 'appendChild' on 'Node': 1 argument required, but only 0 present.
++[object DocumentFragment] true li "two" template#in script 0 deep false null null 0
++<li class="x">one</li>two<template id="in"><b>deep</b></template><script>console.log('never: in a template')</script> true
++false 11 li "two" template#in script  1
++li "two" template#in script true true deep 
++<li class="x">one</li>two<template id="in"><b>deep</b></template> true
++<li class="x">changed</li>two<template id="in"><b>deep</b></template><script>console.log('never: in a template')</script>
++11 0
++tr "text"  <tr><td>1</td></tr>text
++<tr><td>1</td></tr>text<p></p>
++<tr><td>1</td></tr>text<p></p> 1 child
++set 11
++into its own contents throws HierarchyRequestError: Failed to execute 'append' on 'DocumentFragment': The new child element contains the parent.
++<tr><td>1</td></tr>text<p></p> 0 11
++undefined
++of a div undefined
++a stranger throws TypeError: Illegal invocation
++<p></p> <p><i a="1">x</i></p> null t 0
++a document throws NotSupportedError: Failed to execute 'importNode' on 'Document': The node provided is a document, which may not be imported.
++no node throws TypeError: Failed to execute 'importNode' on 'Document': parameter 1 is not of type 'Node'.
++none throws TypeError: Failed to execute 'importNode' on 'Document': 1 argument required, but only 0 present.
++true null false
++a document throws NotSupportedError: Failed to execute 'adoptNode' on 'Document': The node provided is of type '#document', which may not be adopted.
++no node throws TypeError: Failed to execute 'adoptNode' on 'Document': parameter 1 is not of type 'Node'.
++a shadow root throws HierarchyRequestError: Failed to execute 'adoptNode' on 'Document': The node provided is a shadow root, which may not be adopted.
++a shadow root throws NotSupportedError: Failed to execute 'importNode' on 'Document': The node provided is a shadow root, which may not be imported.
++true 1
++true true true true
++true
++true true true true true true
++1 throws TypeError: Failed to execute 'getRootNode' on 'Node': The provided value is not of type 'GetRootNodeOptions'.
++true
++0 20 10 4 2 20 10 4 4 2
++true true true true true
++16 2
++no node throws TypeError: Failed to execute 'compareDocumentPosition' on 'Node': parameter 1 is not of type 'Node'.
++true false false
++true false false false true false false true true
++"ab" i "cd"  ab true 3
++b
++script 1 script script hr
++script 2 script script hr
++Document createDocumentFragment function 0
++Document importNode function 1
++Document adoptNode function 1
++Node getRootNode function 0
++Node compareDocumentPosition function 1
++Node isEqualNode function 1
++Node isSameNode function 1
++Node normalize function 0
++Element insertAdjacentElement function 2
++Element insertAdjacentText function 2
++1 2 3 4 <i id="1"></i><p id="c"><i id="2"></i>c<i id="3"></i></p><i id="4"></i>
++undefined undefined <i id="1"></i><p id="c"><i id="2"></i>c<i id="3"></i>&lt;b&gt;</p>t<i id="4"></i>
++where throws SyntaxError: Failed to execute 'insertAdjacentElement' on 'Element': The value provided ('inside') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.
++where throws SyntaxError: Failed to execute 'insertAdjacentText' on 'Element': The value provided ('') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.
++what throws TypeError: Failed to execute 'insertAdjacentElement' on 'Element': parameter 2 is not of type 'Element'.
++null undefined
++record childList #document-fragment  #text,B,#text null null
++record childList SECTION #text,B,#text  P I
++record childList #document-fragment #text  null null
++record childList #document-fragment  #text null null
++record childList SECTION #text P null #text
++record childList SECTION  #text,#text,B,#text,I null null
++record childList SECTION #text,#text  null null
++record childList SECTION  #text #text null
 diff -ruN fx.a/tests/pages/fragments.html fx/tests/pages/fragments.html
 --- fx.a/tests/pages/fragments.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/fragments.html	2026-12-23 18:43:41.049001536 +0000
++++ fx/tests/pages/fragments.html	2026-12-23 18:56:13.994050035 +0000
 @@ -0,0 +1,103 @@
 +<!DOCTYPE html>
 +<meta charset="utf-8">
@@ -756,7 +1118,7 @@ diff -ruN fx.a/tests/pages/fragments.html fx/tests/pages/fragments.html
 +</script>
 diff -ruN fx.a/tests/pages/innertext-boxes.chromium fx/tests/pages/innertext-boxes.chromium
 --- fx.a/tests/pages/innertext-boxes.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-boxes.chromium	2026-12-23 18:43:40.730109597 +0000
++++ fx/tests/pages/innertext-boxes.chromium	2026-12-23 18:56:13.851199951 +0000
 @@ -0,0 +1,49 @@
 +fl2: "HELLO world and more"
 +fl3: "FIRST para here\n\nsecond para"
@@ -809,7 +1171,7 @@ diff -ruN fx.a/tests/pages/innertext-boxes.chromium fx/tests/pages/innertext-box
 +"d\nit\n\n\none two three four\nab\na\nb\nc\nd\nx\ny"
 diff -ruN fx.a/tests/pages/innertext-boxes.html fx/tests/pages/innertext-boxes.html
 --- fx.a/tests/pages/innertext-boxes.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-boxes.html	2026-12-23 18:43:40.732632859 +0000
++++ fx/tests/pages/innertext-boxes.html	2026-12-23 18:56:13.852745655 +0000
 @@ -0,0 +1,60 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext-boxes.html: the rest of innertext-page.html's: ::first-letter and ::first-line across paragraphs,
@@ -873,7 +1235,7 @@ diff -ruN fx.a/tests/pages/innertext-boxes.html fx/tests/pages/innertext-boxes.h
 +</script>
 diff -ruN fx.a/tests/pages/innertext-case.chromium fx/tests/pages/innertext-case.chromium
 --- fx.a/tests/pages/innertext-case.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-case.chromium	2026-12-23 18:43:40.750567367 +0000
++++ fx/tests/pages/innertext-case.chromium	2026-12-23 18:56:13.857129252 +0000
 @@ -0,0 +1,35 @@
 +<p class=c>he<span class=ib>x</span>llo => "HeXllo"
 +<p class=c>he<span class=ib></span>llo => "HeLlo"
@@ -912,7 +1274,7 @@ diff -ruN fx.a/tests/pages/innertext-case.chromium fx/tests/pages/innertext-case
 +<p class=c>café école naïve => "Café École Naïve"
 diff -ruN fx.a/tests/pages/innertext-case.html fx/tests/pages/innertext-case.html
 --- fx.a/tests/pages/innertext-case.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-case.html	2026-12-23 18:43:40.753537960 +0000
++++ fx/tests/pages/innertext-case.html	2026-12-23 18:56:13.864902469 +0000
 @@ -0,0 +1,44 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext-case.html: text-transform in innerText: where a word begins for capitalize, across inline boxes,
@@ -960,7 +1322,7 @@ diff -ruN fx.a/tests/pages/innertext-case.html fx/tests/pages/innertext-case.htm
 +</script>
 diff -ruN fx.a/tests/pages/innertext-drawn.chromium fx/tests/pages/innertext-drawn.chromium
 --- fx.a/tests/pages/innertext-drawn.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-drawn.chromium	2026-12-23 18:43:40.772435841 +0000
++++ fx/tests/pages/innertext-drawn.chromium	2026-12-23 18:56:13.868890620 +0000
 @@ -0,0 +1,49 @@
 +a1: "ab"
 +a2: "ab"
@@ -1013,7 +1375,7 @@ diff -ruN fx.a/tests/pages/innertext-drawn.chromium fx/tests/pages/innertext-dra
 +f6: ""
 diff -ruN fx.a/tests/pages/innertext-drawn.html fx/tests/pages/innertext-drawn.html
 --- fx.a/tests/pages/innertext-drawn.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-drawn.html	2026-12-23 18:43:40.781207456 +0000
++++ fx/tests/pages/innertext-drawn.html	2026-12-23 18:56:13.876883073 +0000
 @@ -0,0 +1,58 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext-drawn.html: innerText beside what is drawn and has no text: SVG and MathML with and without text,
@@ -1075,7 +1437,7 @@ diff -ruN fx.a/tests/pages/innertext-drawn.html fx/tests/pages/innertext-drawn.h
 +</script>
 diff -ruN fx.a/tests/pages/innertext-hostile.html fx/tests/pages/innertext-hostile.html
 --- fx.a/tests/pages/innertext-hostile.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-hostile.html	2026-12-23 18:43:40.788435842 +0000
++++ fx/tests/pages/innertext-hostile.html	2026-12-23 18:56:13.880693356 +0000
 @@ -0,0 +1,21 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext-hostile.html: innerText of what no page should have: a table nested 500 deep, elements nested 400 deep,
@@ -1100,7 +1462,7 @@ diff -ruN fx.a/tests/pages/innertext-hostile.html fx/tests/pages/innertext-hosti
 +</script>
 diff -ruN fx.a/tests/pages/innertext-page.chromium fx/tests/pages/innertext-page.chromium
 --- fx.a/tests/pages/innertext-page.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-page.chromium	2026-12-23 18:43:40.812435844 +0000
++++ fx/tests/pages/innertext-page.chromium	2026-12-23 18:56:13.888715114 +0000
 @@ -0,0 +1,61 @@
 +fl: "HELLO world and more words here"
 +obj1: "afall bb"
@@ -1165,7 +1527,7 @@ diff -ruN fx.a/tests/pages/innertext-page.chromium fx/tests/pages/innertext-page
 +false false
 diff -ruN fx.a/tests/pages/innertext-page.html fx/tests/pages/innertext-page.html
 --- fx.a/tests/pages/innertext-page.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-page.html	2026-12-23 18:43:40.818406338 +0000
++++ fx/tests/pages/innertext-page.html	2026-12-23 18:56:13.892729471 +0000
 @@ -0,0 +1,73 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext-page.html: innerText of a page's own elements at rest: ::first-line, images and objects, details,
@@ -1242,7 +1604,7 @@ diff -ruN fx.a/tests/pages/innertext-page.html fx/tests/pages/innertext-page.htm
 +</script>
 diff -ruN fx.a/tests/pages/innertext-set.chromium fx/tests/pages/innertext-set.chromium
 --- fx.a/tests/pages/innertext-set.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-set.chromium	2026-12-23 18:43:40.820435844 +0000
++++ fx/tests/pages/innertext-set.chromium	2026-12-23 18:56:13.897182219 +0000
 @@ -0,0 +1,32 @@
 +innerText = "": 0  | 
 +innerText = "a": 1 "a" | a
@@ -1278,7 +1640,7 @@ diff -ruN fx.a/tests/pages/innertext-set.chromium fx/tests/pages/innertext-set.c
 +<html>root</html> null
 diff -ruN fx.a/tests/pages/innertext-set.html fx/tests/pages/innertext-set.html
 --- fx.a/tests/pages/innertext-set.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-set.html	2026-12-23 18:43:40.829106013 +0000
++++ fx/tests/pages/innertext-set.html	2026-12-23 18:56:13.898946022 +0000
 @@ -0,0 +1,41 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext-set.html: innerText and outerText set: text nodes and br elements, one record of it, the text beside
@@ -1323,7 +1685,7 @@ diff -ruN fx.a/tests/pages/innertext-set.html fx/tests/pages/innertext-set.html
 +</script>
 diff -ruN fx.a/tests/pages/innertext-space.chromium fx/tests/pages/innertext-space.chromium
 --- fx.a/tests/pages/innertext-space.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-space.chromium	2026-12-23 18:43:40.833213555 +0000
++++ fx/tests/pages/innertext-space.chromium	2026-12-23 18:56:13.900971981 +0000
 @@ -0,0 +1,60 @@
 +Failed to load resource: net::ERR_FILE_NOT_FOUND
 +a1: "a \nb"
@@ -1387,7 +1749,7 @@ diff -ruN fx.a/tests/pages/innertext-space.chromium fx/tests/pages/innertext-spa
 +g5: "ΑΕΗΪΟΫΩ Ϊ Ϊ ΑΫ"
 diff -ruN fx.a/tests/pages/innertext-space.html fx/tests/pages/innertext-space.html
 --- fx.a/tests/pages/innertext-space.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext-space.html	2026-12-23 18:43:40.850420783 +0000
++++ fx/tests/pages/innertext-space.html	2026-12-23 18:56:13.904783290 +0000
 @@ -0,0 +1,74 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext-space.html: innerText where white space, floats, positioned boxes and parts of tables meet; the
@@ -1465,7 +1827,7 @@ diff -ruN fx.a/tests/pages/innertext-space.html fx/tests/pages/innertext-space.h
 +</script>
 diff -ruN fx.a/tests/pages/innertext.chromium fx/tests/pages/innertext.chromium
 --- fx.a/tests/pages/innertext.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext.chromium	2026-12-23 18:43:40.868435847 +0000
++++ fx/tests/pages/innertext.chromium	2026-12-23 18:56:13.908774622 +0000
 @@ -0,0 +1,125 @@
 +plain: "a b c"
 +two divs: "a\nb"
@@ -1594,7 +1956,7 @@ diff -ruN fx.a/tests/pages/innertext.chromium fx/tests/pages/innertext.chromium
 +label: "a  b"
 diff -ruN fx.a/tests/pages/innertext.html fx/tests/pages/innertext.html
 --- fx.a/tests/pages/innertext.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/innertext.html	2026-12-23 18:43:40.875799420 +0000
++++ fx/tests/pages/innertext.html	2026-12-23 18:56:13.912817860 +0000
 @@ -0,0 +1,141 @@
 +<!DOCTYPE html><meta charset=utf-8>
 +<!-- innertext.html: an element's innerText (src/layout/text.c), one small piece of HTML after another: white space,
@@ -1739,7 +2101,7 @@ diff -ruN fx.a/tests/pages/innertext.html fx/tests/pages/innertext.html
 +</script>
 diff -ruN fx.a/tests/pages/ns-attrs.chromium fx/tests/pages/ns-attrs.chromium
 --- fx.a/tests/pages/ns-attrs.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/ns-attrs.chromium	2026-12-23 18:43:40.884435848 +0000
++++ fx/tests/pages/ns-attrs.chromium	2026-12-23 18:56:13.916735368 +0000
 @@ -0,0 +1,92 @@
 +id=s  viewBox=0 0 9 9  xlink:href=#a  xml:lang=en  xmlns=http://www.w3.org/2000/svg  xmlns:xlink=http://www.w3.org/1999/xlink  gradientUnits=x of xlink #a
 +id=d  title=T  xlink:href=q  xml:lang=fr  a:b=c of xlink null
@@ -1835,7 +2197,7 @@ diff -ruN fx.a/tests/pages/ns-attrs.chromium fx/tests/pages/ns-attrs.chromium
 +attributes p:a null null
 diff -ruN fx.a/tests/pages/ns-attrs.html fx/tests/pages/ns-attrs.html
 --- fx.a/tests/pages/ns-attrs.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/ns-attrs.html	2026-12-23 18:43:40.901624297 +0000
++++ fx/tests/pages/ns-attrs.html	2026-12-23 18:56:13.920865752 +0000
 @@ -0,0 +1,30 @@
 +<!DOCTYPE html>
 +<meta charset=utf-8>
@@ -1869,7 +2231,7 @@ diff -ruN fx.a/tests/pages/ns-attrs.html fx/tests/pages/ns-attrs.html
 +</script>
 diff -ruN fx.a/tests/pages/ns-markup.chromium fx/tests/pages/ns-markup.chromium
 --- fx.a/tests/pages/ns-markup.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/ns-markup.chromium	2026-12-23 18:43:40.910872997 +0000
++++ fx/tests/pages/ns-markup.chromium	2026-12-23 18:56:13.925226885 +0000
 @@ -0,0 +1,113 @@
 +a &amp; b &lt; c &gt; d " e ' f &nbsp; g   h &amp;amp; ­ ​ 😀
 +<div id="h" q="a &amp; b &lt; c &gt; d &quot; e ' f &nbsp; g
@@ -1986,7 +2348,7 @@ diff -ruN fx.a/tests/pages/ns-markup.chromium fx/tests/pages/ns-markup.chromium
 +<p:q xlink:href="h" r:s="t">&lt;</p:q> &lt;
 diff -ruN fx.a/tests/pages/ns-markup.html fx/tests/pages/ns-markup.html
 --- fx.a/tests/pages/ns-markup.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/ns-markup.html	2026-12-23 18:43:40.912841185 +0000
++++ fx/tests/pages/ns-markup.html	2026-12-23 18:56:13.926621193 +0000
 @@ -0,0 +1,50 @@
 +<!DOCTYPE html>
 +<meta charset=utf-8>
@@ -2040,7 +2402,7 @@ diff -ruN fx.a/tests/pages/ns-markup.html fx/tests/pages/ns-markup.html
 +</script>
 diff -ruN fx.a/tests/pages/ns.chromium fx/tests/pages/ns.chromium
 --- fx.a/tests/pages/ns.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/ns.chromium	2026-12-23 18:43:40.922530716 +0000
++++ fx/tests/pages/ns.chromium	2026-12-23 18:56:13.928819186 +0000
 @@ -0,0 +1,93 @@
 +["http://www.w3.org/2000/svg","svg"] http://www.w3.org/2000/svg |  | svg | svg | svg | <svg></svg>
 +["http://www.w3.org/2000/svg","linearGradient"] http://www.w3.org/2000/svg |  | linearGradient | linearGradient | linearGradient | <linearGradient></linearGradient>
@@ -2137,7 +2499,7 @@ diff -ruN fx.a/tests/pages/ns.chromium fx/tests/pages/ns.chromium
 +3 3 0 1 <svg width="40" height="20" viewBox="0 0 4 2"><rect width="2" height="2" fill="red"></rect></svg> http://www.w3.org/2000/svg <p:q></p:q>
 diff -ruN fx.a/tests/pages/ns.html fx/tests/pages/ns.html
 --- fx.a/tests/pages/ns.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/ns.html	2026-12-23 18:43:40.926518864 +0000
++++ fx/tests/pages/ns.html	2026-12-23 18:56:13.932649418 +0000
 @@ -0,0 +1,25 @@
 +<!DOCTYPE html>
 +<meta charset=utf-8>
@@ -2164,9 +2526,94 @@ diff -ruN fx.a/tests/pages/ns.html fx/tests/pages/ns.html
 +const w = document.body.appendChild(document.createElement('svg')); log(getComputedStyle(w).display, w.getBoundingClientRect().height, getComputedStyle(g).display);
 +log(document.querySelectorAll('svg').length, document.getElementsByTagName('svg').length, document.getElementsByTagName('linearGradient').length, g.querySelectorAll('rect').length, document.importNode(g, true).outerHTML, g.cloneNode(true).namespaceURI, document.createElementNS('urn:x', 'p:q').cloneNode().outerHTML);
 +</script>
+diff -ruN fx.a/tests/pages/parts.html fx/tests/pages/parts.html
+--- fx.a/tests/pages/parts.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/parts.html	2026-12-23 18:56:14.005547874 +0000
+@@ -0,0 +1,81 @@
++<!DOCTYPE html>
++<meta charset=utf-8>
++<title>What elements ask for while a page lives, and what comes of it</title>
++<script>
++const log = (...x) => console.log(...x), at = [];
++const E = (n) => (e) => at.push([n, e.type, e.bubbles, e.cancelable, e.isTrusted, e.constructor.name, e.target === e.currentTarget].join(' '));
++</script>
++<link rel=stylesheet href="/at/one.css" onload="E('sheet')(event)" onerror="E('sheet')(event)">
++<link rel=stylesheet href="/r/none.css?s=404&t=text/css" onload="E('missing sheet')(event)" onerror="E('missing sheet')(event)">
++<link rel=stylesheet href="/at/print.css" media=print onload="E('print sheet')(event)">
++<link rel=preload as=style href="/at/later.css" onload="E('preload')(event); this.onload = null; this.rel = 'stylesheet'">
++<link rel=stylesheet href="" onload="at.push('empty')" onerror="at.push('empty')">
++<body><p id=t>text
++<img src="logo.png" onload="E('img')(event)" onerror="E('img')(event)">
++<img src="/r/none.png?s=404" onload="E('missing img')(event)" onerror="E('missing img')(event)">
++<img src="/r/text.png?t=image/png&b=text" onload="E('no picture')(event)" onerror="E('no picture')(event)">
++<img onload="at.push('no src')" onerror="at.push('no src')">
++<img src="" onload="E('empty src')(event)" onerror="E('empty src')(event)">
++<template><img src="/at/template.png"><link rel=stylesheet href="/at/template.css"></template>
++<script>
++const head = document.head, wait = (n) => new Promise((r) => setTimeout(r, n));
++const D = (l) => { const s = l.sheet; return [!!s, s ? s.cssRules.length : '', s && s.href ? s.href.replace(/.*\//, '') : '', document.styleSheets.length].join(' '); };
++const mk = (o, name) => { const l = document.createElement('link'); Object.assign(l, o); l.onload = l.onerror = (e) => at.push(name + ' ' + e.type + ' ' + D(l)); return l; };
++const step = async (name, f) => { log('-- ' + name); at.length = 0; const v = f(); if (v !== undefined) log('at once', v); await wait(250); for (const x of at) log(x); };
++addEventListener('load', async () => {
++  at.sort(); for (const x of at) log(x);
++  let a, b, c;
++  await step('a sheet put in', () => { a = mk({ rel: 'stylesheet', href: '/at/a.css' }, 'a'); head.append(a); Promise.resolve().then(() => at.push('microtask ' + a.sheet)); return D(a); });
++  await step('one that is not there', () => { b = mk({ rel: 'stylesheet', href: '/r/b.css?s=404' }, 'b'); head.append(b); });
++  await step('one of another type', () => { head.append(mk({ rel: 'stylesheet', href: 'logo.png' }, 'png')); });
++  await step('not in the document', () => { c = mk({ rel: 'stylesheet', href: '/at/c.css' }, 'c'); });
++  await step('then in it', () => { document.body.append(c); });
++  await step('its address after it', () => { c = mk({ rel: 'stylesheet' }, 'd'); head.append(c); });
++  await step('then', () => { c.href = '/at/d.css'; });
++  await step('another', () => { const s = c.sheet; c.href = '/at/d2.css'; return D(c) + ' ' + (c.sheet === s); });
++  await step('the same again', () => { c.href = '/at/d2.css'; });
++  await step('to one that is not there', () => { c.href = '/r/d.css?s=404'; return D(c); });
++  await step('taken away', () => { c.removeAttribute('href'); return D(c); });
++  await step('what it is, after it', () => { c = mk({ href: '/at/e.css' }, 'e'); head.append(c); });
++  await step('then', () => { c.rel = 'stylesheet'; });
++  await step('something else', () => { c.rel = 'x'; return D(c); });
++  await step('again', () => { c.rel = 'STYLESHEET alternate'; c.title = 'z'; });
++  await step('taken out at once', () => { c = mk({ rel: 'stylesheet', href: '/at/f.css' }, 'f'); head.append(c); c.remove(); });
++  await step('moved', () => { head.append(c); });
++  await step('and again', () => { document.body.append(c); });
++  await step('disabled', () => { c = mk({ rel: 'stylesheet', href: '/at/h.css', disabled: true }, 'h'); head.append(c); });
++  await step('no more', () => { c.disabled = false; return D(c); });
++  await step('for print', () => { c = mk({ rel: 'stylesheet', href: '/at/i.css', media: 'print' }, 'i'); head.append(c); });
++  await step('for all', () => { c.media = 'all'; return D(c); });
++  await step('preloads', () => { for (const [as, u] of [['style', '/at/p.css'], ['image', '/at/p.png'], ['fetch', '/at/p.txt']]) { const l = mk({ rel: 'preload', href: u }, 'preload ' + as); l.as = as; head.append(l); } });
++  await step('one that is not there', () => { const l = mk({ rel: 'preload', href: '/r/p.js?s=404' }, 'preload script'); l.as = 'script'; head.append(l); });
++  await step('a module', () => { head.append(mk({ rel: 'modulepreload', href: '/at/m.js' }, 'modulepreload')); });
++  await step('by innerHTML', () => { a = document.createElement('div'); a.innerHTML = '<link rel=stylesheet href="/at/n.css" onload="at.push(\'by innerHTML\')">'; });
++  await step('then in', () => { document.body.append(a); });
++  await step('an empty address, and none', () => { head.append(mk({ rel: 'stylesheet', href: '' }, 'x'), mk({ rel: 'stylesheet', href: 'http://' }, 'y')); });
++  const of = (i) => [i.complete, i.naturalWidth, i.naturalHeight, i.width, i.height].join(' '), im = (n) => { const i = new Image(); i.onload = i.onerror = (e) => at.push(n + ' ' + e.type + ' ' + of(i)); return i; };
++  await step('new Image', () => { a = im('a'); a.src = 'logo.png?1'; return of(a); });
++  await step('its address twice', () => { a.src = 'logo.png?2'; a.src = 'logo.png?3'; });
++  await step('the same again', () => { a.src = 'logo.png?3'; });
++  await step('one that is not there', () => { a.src = '/r/a.png?s=404'; });
++  await step('an empty one', () => { a.src = ''; });
++  await step('none', () => { a.removeAttribute('src'); return of(a); });
++  await step('one no URL', () => { a.src = 'http://['; });
++  await step('a data: URL', () => { a.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; });
++  await step('srcset', () => { b = im('b'); b.srcset = 'logo.png?4 1x, logo.png?5 2x'; });
++  await step('crossOrigin', () => { b.crossOrigin = ''; });
++  await step('put into the page', () => { document.body.append(b); return of(b); });
++  await step('its width given', () => { b.width = 24; b.style.border = '3px solid'; return b.getAttribute('width') + ' ' + of(b); });
++  await step('taken out', () => { b.remove(); return of(b); });
++  await step('from markup', () => { c = document.createElement('div'); c.innerHTML = '<img src="logo.png?6" onload="at.push(\'markup \' + this.naturalWidth)">'; });
++  await step('a copy', () => { b = c.cloneNode(true); });
++  await step('decode', () => { const i = im('c'); i.src = 'logo.png?7'; i.decode().then(() => at.push('decoded ' + of(i))); });
++  await step('decode, there already', () => { a = im('d'); a.src = 'logo.png?7'; });
++  await step('then', () => { a.decode().then(() => at.push('decoded')); });
++  await step('decode of one that is not there', () => { const j = im('e'); j.src = '/r/j.png?s=404'; j.decode().catch((e) => at.push(e.name + ': ' + e.message)); });
++  await step('decode of none', () => { new Image().decode().catch((e) => at.push(e.name + ': ' + e.message)); });
++  await step('decode, then another address', () => { const j = im('f'); j.src = 'logo.png?8'; j.decode().then(() => at.push('decoded'), (e) => at.push(e.name + ': ' + e.message)); j.src = 'logo.png?9'; });
++  await step('a listener at the document', () => { document.addEventListener('load', (e) => at.push('captured ' + e.target.localName), true); head.append(mk({ rel: 'stylesheet', href: '/at/z.css' }, 'z')); });
++  log('done');
++});
++</script>
 diff -ruN fx.a/tests/pages/react-app.chromium fx/tests/pages/react-app.chromium
 --- fx.a/tests/pages/react-app.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-app.chromium	2026-12-23 18:43:40.936435851 +0000
++++ fx/tests/pages/react-app.chromium	2026-12-23 18:56:13.936895036 +0000
 @@ -0,0 +1,4 @@
 +title set
 +effects: insertion, layout, effect
@@ -2174,7 +2621,7 @@ diff -ruN fx.a/tests/pages/react-app.chromium fx/tests/pages/react-app.chromium
 +caught no price string
 diff -ruN fx.a/tests/pages/react-app.html fx/tests/pages/react-app.html
 --- fx.a/tests/pages/react-app.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-app.html	2026-12-23 18:43:40.945170526 +0000
++++ fx/tests/pages/react-app.html	2026-12-23 18:56:13.941014191 +0000
 @@ -0,0 +1,17 @@
 +<!DOCTYPE html>
 +<html lang="en"><head><meta charset="utf-8"><title>Loading</title>
@@ -2195,7 +2642,7 @@ diff -ruN fx.a/tests/pages/react-app.html fx/tests/pages/react-app.html
 +</body></html>
 diff -ruN fx.a/tests/pages/react-app.js fx/tests/pages/react-app.js
 --- fx.a/tests/pages/react-app.js	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-app.js	2026-12-23 18:43:40.949213029 +0000
++++ fx/tests/pages/react-app.js	2026-12-23 18:56:13.944679145 +0000
 @@ -0,0 +1,118 @@
 +// react-app.js -- the app of react-app.html and react-hydrate.html, written without JSX (h is createElement)
 +(function () {
@@ -2317,7 +2764,7 @@ diff -ruN fx.a/tests/pages/react-app.js fx/tests/pages/react-app.js
 +})();
 diff -ruN fx.a/tests/pages/react-app.text fx/tests/pages/react-app.text
 --- fx.a/tests/pages/react-app.text	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-app.text	2026-12-23 18:43:40.960435852 +0000
++++ fx/tests/pages/react-app.text	2026-12-23 18:56:13.949097284 +0000
 @@ -0,0 +1,40 @@
 +Shop (1)
 +file:///ROOT/tests/pages/react-app.html
@@ -2362,7 +2809,7 @@ diff -ruN fx.a/tests/pages/react-app.text fx/tests/pages/react-app.text
 \ No newline at end of file
 diff -ruN fx.a/tests/pages/react-app.used.chromium fx/tests/pages/react-app.used.chromium
 --- fx.a/tests/pages/react-app.used.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-app.used.chromium	2026-12-23 18:43:40.968994111 +0000
++++ fx/tests/pages/react-app.used.chromium	2026-12-23 18:56:13.950595455 +0000
 @@ -0,0 +1,23 @@
 +title set
 +effects: insertion, layout, effect
@@ -2389,7 +2836,7 @@ diff -ruN fx.a/tests/pages/react-app.used.chromium fx/tests/pages/react-app.used
 +submit 
 diff -ruN fx.a/tests/pages/react-app.used.text fx/tests/pages/react-app.used.text
 --- fx.a/tests/pages/react-app.used.text	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-app.used.text	2026-12-23 18:43:40.982481746 +0000
++++ fx/tests/pages/react-app.used.text	2026-12-23 18:56:13.952245035 +0000
 @@ -0,0 +1,38 @@
 +Shop (2)
 +file:///ROOT/tests/pages/react-app.html
@@ -2432,7 +2879,7 @@ diff -ruN fx.a/tests/pages/react-app.used.text fx/tests/pages/react-app.used.tex
 \ No newline at end of file
 diff -ruN fx.a/tests/pages/react-hydrate.chromium fx/tests/pages/react-hydrate.chromium
 --- fx.a/tests/pages/react-hydrate.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-hydrate.chromium	2026-12-23 18:43:40.989385466 +0000
++++ fx/tests/pages/react-hydrate.chromium	2026-12-23 18:56:13.960729572 +0000
 @@ -0,0 +1,5 @@
 +title set
 +effects: insertion, layout, effect
@@ -2441,7 +2888,7 @@ diff -ruN fx.a/tests/pages/react-hydrate.chromium fx/tests/pages/react-hydrate.c
 +hydrated: the same heading true
 diff -ruN fx.a/tests/pages/react-hydrate.html fx/tests/pages/react-hydrate.html
 --- fx.a/tests/pages/react-hydrate.html	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-hydrate.html	2026-12-23 18:43:40.991346252 +0000
++++ fx/tests/pages/react-hydrate.html	2026-12-23 18:56:13.965025751 +0000
 @@ -0,0 +1,16 @@
 +<!DOCTYPE html>
 +<html lang="en"><head><meta charset="utf-8"><title>The shop</title>
@@ -2461,7 +2908,7 @@ diff -ruN fx.a/tests/pages/react-hydrate.html fx/tests/pages/react-hydrate.html
 +</body></html>
 diff -ruN fx.a/tests/pages/react-hydrate.text fx/tests/pages/react-hydrate.text
 --- fx.a/tests/pages/react-hydrate.text	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-hydrate.text	2026-12-23 18:43:41.000435855 +0000
++++ fx/tests/pages/react-hydrate.text	2026-12-23 18:56:13.968888498 +0000
 @@ -0,0 +1,40 @@
 +Shop (1)
 +file:///ROOT/tests/pages/react-hydrate.html
@@ -2506,7 +2953,7 @@ diff -ruN fx.a/tests/pages/react-hydrate.text fx/tests/pages/react-hydrate.text
 \ No newline at end of file
 diff -ruN fx.a/tests/pages/react-hydrate.used.chromium fx/tests/pages/react-hydrate.used.chromium
 --- fx.a/tests/pages/react-hydrate.used.chromium	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-hydrate.used.chromium	2026-12-23 18:43:41.024880355 +0000
++++ fx/tests/pages/react-hydrate.used.chromium	2026-12-23 18:56:13.973071895 +0000
 @@ -0,0 +1,24 @@
 +title set
 +effects: insertion, layout, effect
@@ -2534,7 +2981,7 @@ diff -ruN fx.a/tests/pages/react-hydrate.used.chromium fx/tests/pages/react-hydr
 +submit 
 diff -ruN fx.a/tests/pages/react-hydrate.used.text fx/tests/pages/react-hydrate.used.text
 --- fx.a/tests/pages/react-hydrate.used.text	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tests/pages/react-hydrate.used.text	2026-12-23 18:43:41.036435857 +0000
++++ fx/tests/pages/react-hydrate.used.text	2026-12-23 18:56:13.976718539 +0000
 @@ -0,0 +1,38 @@
 +Shop (2)
 +file:///ROOT/tests/pages/react-hydrate.html
@@ -2575,9 +3022,132 @@ diff -ruN fx.a/tests/pages/react-hydrate.used.text fx/tests/pages/react-hydrate.
 +Open0
 +End
 \ No newline at end of file
+diff -ruN fx.a/tests/pages/walkers.chromium fx/tests/pages/walkers.chromium
+--- fx.a/tests/pages/walkers.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/walkers.chromium	2026-12-23 18:56:13.995355638 +0000
+@@ -0,0 +1,73 @@
++function NodeFilter 0 undefined length,name,FILTER_ACCEPT,FILTER_REJECT,FILTER_SKIP,SHOW_ALL,SHOW_ELEMENT,SHOW_ATTRIBUTE,SHOW_TEXT,SHOW_CDATA_SECTION,SHOW_ENTITY_REFERENCE,SHOW_ENTITY,SHOW_PROCESSING_INSTRUCTION,SHOW_COMMENT,SHOW_DOCUMENT,SHOW_DOCUMENT_TYPE,SHOW_DOCUMENT_FRAGMENT,SHOW_NOTATION
++1 2 3 4294967295 1 4 128 1024
++[object TreeWalker] true true 4294967295 null true 0
++"a" <!--c--> P#p "b" B "c" UL#u LI "1" LI I "2" LI "3" "z"
++"z"
++"3" LI "2" I LI "1" LI UL#u "c" B "b" P#p <!--c--> "a" DIV#d
++DIV#d null null
++"a" "b" "c" "1" "2" "3" "z"
++<!--c--> P#p B UL#u LI LI I LI
++129 HTML HEAD TITLE BODY DIV#d <!--c--> P#p B UL#u LI LI I LI SCRIPT
++4294967295 html
++P#p B LI LI I LI true
++I LI LI B P#p DIV#d
++P#p B true
++P#p DIV#d
++P#p LI LI LI null LI DIV#d null
++P#p null B null B
++LI B P#p
++LI LI LI
++LI LI null null
++LI LI
++BODY LI null
++<!--?lit$1$--> P <!--y-->
++null null null null
++"a"/true/1 P#p/true/1
++no function throws TypeError: Failed to execute 'nextNode' on 'TreeWalker': Failed to execute 'acceptNode' on 'NodeFilter': The provided callback is not callable.
++none throws TypeError: Failed to execute 'nextNode' on 'TreeWalker': Failed to execute 'acceptNode' on 'NodeFilter': The provided callback is not callable.
++throws throws RangeError: mine
++DIV#d
++within itself throws InvalidStateError: Failed to execute 'nextNode' on 'TreeWalker': Filter function can't be recursive
++P#p
++null
++no root throws TypeError: Failed to execute 'createTreeWalker' on 'Document': 1 argument required, but only 0 present.
++null throws TypeError: Failed to execute 'createTreeWalker' on 'Document': parameter 1 is not of type 'Node'.
++a filter throws TypeError: Failed to execute 'createTreeWalker' on 'Document': parameter 3 is not of type 'Object'.
++null filter null
++undefined 4294967295
++current throws TypeError: Failed to set the 'currentNode' property on 'TreeWalker': Failed to convert value to 'Node'.
++current throws TypeError: Failed to set the 'currentNode' property on 'TreeWalker': Failed to convert value to 'Node'.
++new throws TypeError: Failed to construct 'TreeWalker': Illegal constructor
++new throws TypeError: NodeFilter is not a constructor
++called throws TypeError: Illegal constructor
++root throws TypeError: Cannot set property root of #<TreeWalker> which has only a getter
++P#p B P#p
++root,whatToShow,filter,currentNode,firstChild,lastChild,nextNode,nextSibling,parentNode,previousNode,previousSibling,constructor [object Function] 0
++[object NodeIterator] true 4294967295 null DIV#d before true undefined
++DIV#d "a" <!--c--> P#p "b" B "c" UL#u LI "1" LI I "2" LI "3" "z"
++"z" after
++"z" "3" LI "2" I LI "1" LI UL#u "c" B "b" P#p <!--c--> "a" DIV#d
++DIV#d before
++DIV#d "a" "a" after "a" "a" before
++DIV#d P#p B LI LI I LI
++DIV#d P#p B LI LI I LI | LI I LI LI B P#p DIV#d
++B "b" after LI UL#u after LI UL#u after LI UL#u after
++a<!--c--><p id="p">b</p><ul id="u"></ul>z
++I after
++"b" after
++"b" before
++UL#u before
++I before
++UL#u before
++UL#u LI
++DIV#d before
++DIV#d before DIV#d
++UL#u before UL#u LI "1"
++within itself throws InvalidStateError: Failed to execute 'nextNode' on 'NodeIterator': Filter function can't be recursive
++throws throws RangeError: mine
++DIV#d before
++none throws TypeError: Failed to execute 'createNodeIterator' on 'Document': 1 argument required, but only 0 present.
++no node throws TypeError: Failed to execute 'createNodeIterator' on 'Document': parameter 1 is not of type 'Node'.
++a filter throws TypeError: Failed to execute 'createNodeIterator' on 'Document': parameter 3 is not of type 'Object'.
++new throws TypeError: Failed to construct 'NodeIterator': Illegal constructor
++root,referenceNode,pointerBeforeReferenceNode,whatToShow,filter,detach,nextNode,previousNode,constructor
+diff -ruN fx.a/tests/pages/walkers.html fx/tests/pages/walkers.html
+--- fx.a/tests/pages/walkers.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/walkers.html	2026-12-23 18:56:14.000906139 +0000
+@@ -0,0 +1,42 @@
++<!DOCTYPE html>
++<html><head><title>TreeWalker, NodeIterator and NodeFilter</title></head>
++<body><div id=d>a<!--c--><p id=p>b<b>c</b></p><ul id=u><li>1<li><i>2</i><li>3</ul>z</div>
++<script>
++const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i), d = $('d');
++const T = (n) => n === null ? 'null' : n.nodeType === 3 ? '"' + n.data.trim() + '"' : n.nodeType === 8 ? '<!--' + n.data + '-->' : n.nodeName + (n.id ? '#' + n.id : '');
++const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
++const all = (w, how = 'nextNode') => { const out = []; let n; while ((n = w[how]())) out.push(T(n)); return out.join(' '); };
++log(typeof NodeFilter, NodeFilter.name, NodeFilter.length, NodeFilter.prototype, Object.getOwnPropertyNames(NodeFilter).join());
++log(NodeFilter.FILTER_ACCEPT, NodeFilter.FILTER_REJECT, NodeFilter.FILTER_SKIP, NodeFilter.SHOW_ALL, NodeFilter.SHOW_ELEMENT, NodeFilter.SHOW_TEXT, NodeFilter.SHOW_COMMENT, NodeFilter.SHOW_DOCUMENT_FRAGMENT);
++let w = document.createTreeWalker(d);
++log(String(w), w.root === d, w.currentNode === d, w.whatToShow, w.filter, w instanceof TreeWalker, TreeWalker.length);
++log(all(w)); log(T(w.currentNode)); log(all(w, 'previousNode')); log(T(w.currentNode), T(w.previousNode()), T(w.parentNode()));
++w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); log(all(w)); w = document.createTreeWalker(d, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT); log(all(w)); w = document.createTreeWalker(document, 129); log(w.whatToShow, all(w).slice(0, 90)); w = document.createTreeWalker(document, -1); log(w.whatToShow, T(w.nextNode()));
++const skip = (n) => n.localName === 'ul' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT, no = { acceptNode(n) { return n.localName === 'ul' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } };
++w = document.createTreeWalker(d, 1, skip); log(all(w), w.filter === skip); log(all(w, 'previousNode'));
++w = document.createTreeWalker(d, 1, no); log(all(w), w.filter === no); log(all(w, 'previousNode'));
++w = document.createTreeWalker(d, 1, skip); log(T(w.firstChild()), T(w.nextSibling()), T(w.nextSibling()), T(w.nextSibling()), T(w.nextSibling()), T(w.previousSibling()), T(w.parentNode()), T(w.parentNode()));
++w = document.createTreeWalker(d, 1, no); log(T(w.lastChild()), T(w.nextSibling()), T(w.firstChild()), T(w.firstChild()), T(w.currentNode)); w.currentNode = $('u'); log(T(w.nextNode()), T(w.previousNode()), T(w.parentNode()));
++w = document.createTreeWalker(d, 1, (n) => n.localName === 'li' ? 1 : 3); log(all(w)); w.currentNode = d; log(T(w.firstChild()), T(w.nextSibling()), T(w.firstChild()), T(w.lastChild())); w.currentNode = d; log(T(w.lastChild()), T(w.previousSibling()));
++w.currentNode = document.body; log(T(w.currentNode), T(w.nextNode()), T(w.parentNode()));
++const f = document.createElement('template'); f.innerHTML = '<!--?lit$1$--><p class="a">x<!--y--></p>'; w = document.createTreeWalker(f.content, 129); log(all(w)); w = document.createTreeWalker($('p').firstChild); log(T(w.nextNode()), T(w.firstChild()), T(w.nextSibling()), T(w.parentNode()));
++const seen = []; w = document.createTreeWalker(d, 5, function (n) { seen.push([T(n), this === undefined || this === window, arguments.length].join('/')); return true; }); w.nextNode(); w.nextNode(); log(seen.join(' '));
++w = document.createTreeWalker(d, 1, { acceptNode: 5 }); t('no function', () => w.nextNode()); w = document.createTreeWalker(d, 1, {}); t('none', () => w.nextNode());
++w = document.createTreeWalker(d, 1, () => { throw new RangeError('mine'); }); t('throws', () => w.nextNode()); log(T(w.currentNode)); w = document.createTreeWalker(d, 1, () => w.nextNode()); t('within itself', () => w.nextNode());
++w = document.createTreeWalker(d, 1, () => ({ valueOf: () => 65537 })); log(T(w.nextNode())); w = document.createTreeWalker(d, 1, () => 'x'); log(T(w.nextNode()));
++t('no root', () => document.createTreeWalker()); t('null', () => document.createTreeWalker(null)); t('a filter', () => document.createTreeWalker(d, 1, 5)); t('null filter', () => document.createTreeWalker(d, 1, null).filter); t('undefined', () => document.createTreeWalker(d, undefined, undefined).whatToShow);
++t('current', () => { w.currentNode = null; }); t('current', () => { w.currentNode = 5; }); t('new', () => new TreeWalker()); t('new', () => new NodeFilter()); t('called', () => NodeFilter()); t('root', () => { 'use strict'; w.root = 5; });
++w = document.createTreeWalker(d, 1); w.nextNode(); w.currentNode.remove(); log(T(w.currentNode), T(w.nextNode()), T(w.parentNode()));
++log(Object.getOwnPropertyNames(TreeWalker.prototype).join(), Object.prototype.toString.call(NodeFilter), Object.keys(w).length);
++// NodeIterator
++d.innerHTML = 'a<!--c--><p id=p>b<b>c</b></p><ul id=u><li>1<li><i>2</i><li>3</ul>z';
++const at = (i) => T(i.referenceNode) + (i.pointerBeforeReferenceNode ? ' before' : ' after');
++let i = document.createNodeIterator(d); log(String(i), i.root === d, i.whatToShow, i.filter, at(i), i instanceof NodeIterator, i.detach());
++log(all(i)); log(at(i)); log(all(i, 'previousNode')); log(at(i)); log(T(i.nextNode()), T(i.nextNode()), at(i), T(i.previousNode()), at(i));
++i = document.createNodeIterator(d, NodeFilter.SHOW_ELEMENT, no); log(all(i)); i = document.createNodeIterator(d, 1, skip); log(all(i), '|', all(i, 'previousNode'));
++i = document.createNodeIterator(d, 1); { const gone = []; let n; while ((n = i.nextNode())) if (n.localName === 'b' || n.localName === 'li') { gone.push(T(n)); n.remove(); gone.push(at(i)); } log(gone.join(' ')); } log(d.innerHTML);
++d.innerHTML = '<p id=p>b<b>c<i>d</i></b><u>e</u></p><ul id=u><li>1</ul>z'; i = document.createNodeIterator(d); for (let k = 0; k < 6; k++) i.nextNode(); log(at(i)); $('p').querySelector('b').remove(); log(at(i)); i.previousNode(); log(at(i)); $('p').remove(); log(at(i));
++d.innerHTML = '<p id=p>b<b>c<i>d</i></b></p><ul id=u><li>1</ul>z'; i = document.createNodeIterator(d); while (i.nextNode()); while (T(i.previousNode()) !== 'I'); log(at(i)); $('p').querySelector('b').remove(); log(at(i)); log(T(i.nextNode()), T(i.nextNode())); while (i.previousNode()); log(at(i)); d.remove(); log(at(i), T(i.nextNode())); document.body.append(d);
++i = document.createNodeIterator($('u')); $('u').remove(); log(at(i), all(i)); i = document.createNodeIterator(d, 1, () => i.nextNode()); t('within itself', () => i.nextNode()); i = document.createNodeIterator(d, 1, () => { throw new RangeError('mine'); }); t('throws', () => i.nextNode()); log(at(i));
++t('none', () => document.createNodeIterator()); t('no node', () => document.createNodeIterator({})); t('a filter', () => document.createNodeIterator(d, 1, 'x')); t('new', () => new NodeIterator()); log(Object.getOwnPropertyNames(NodeIterator.prototype).join());
++</script>
 diff -ruN fx.a/tools/bench/console-actions.js fx/tools/bench/console-actions.js
 --- fx.a/tools/bench/console-actions.js	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tools/bench/console-actions.js	2026-12-23 18:43:41.183826366 +0000
++++ fx/tools/bench/console-actions.js	2026-12-23 18:56:14.064689301 +0000
 @@ -0,0 +1,52 @@
 +// tools/bench/console-actions.js [--text] PAGE [ACTION...] -- the page loaded in Chromium
 +// (Playwright's headless shell) in an 800x600 viewport, the actions done in their order
@@ -2633,7 +3203,7 @@ diff -ruN fx.a/tools/bench/console-actions.js fx/tools/bench/console-actions.js
 +})();
 diff -ruN fx.a/tools/bench/documents.js fx/tools/bench/documents.js
 --- fx.a/tools/bench/documents.js	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tools/bench/documents.js	2026-12-23 18:43:41.180435866 +0000
++++ fx/tools/bench/documents.js	2026-12-23 18:56:14.064659354 +0000
 @@ -0,0 +1,21 @@
 +// tools/bench/documents.js URL... -- what document Chromium makes of each URL (tests/integ/documents.sh's reference): its
 +// title, its tree as HTML, its body's innerText; or that it is no page but a download.
@@ -2658,14 +3228,15 @@ diff -ruN fx.a/tools/bench/documents.js fx/tools/bench/documents.js
 +})();
 diff -ruN fx.a/tools/bench/text-references.sh fx/tools/bench/text-references.sh
 --- fx.a/tools/bench/text-references.sh	1970-01-01 00:00:00.000000000 +0000
-+++ fx/tools/bench/text-references.sh	2026-12-23 18:43:41.183803472 +0000
-@@ -0,0 +1,39 @@
++++ fx/tools/bench/text-references.sh	2026-12-23 18:56:14.064677127 +0000
+@@ -0,0 +1,41 @@
 +#!/bin/sh
 +# tools/bench/text-references.sh [NAME...] -- Chromium's side of tests/integ/text, react and documents: into tests/pages,
 +#   NAME.chromium of the pages innertext*: the console (tools/bench/console.js);
 +#   react-app and react-hydrate: NAME.chromium the console and NAME.text the text as loaded, NAME.used.* after the
 +#     actions of tests/integ/react.actions (tools/bench/console-actions.js);
 +#   documents.chromium: what document it makes of each line of tests/integ/documents.list (tools/bench/documents.js);
++#   follow-click.used.text: follow-click.html's text after the clicks of tests/integ/text.sh;
 +#   NAME.text of each page of tests/integ/text.list: its title, its address, an empty line and its body's innerText.
 +# All of them by default. A page's own directory is written file:///ROOT/. Review the diff before keeping it.
 +AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -2677,7 +3248,7 @@ diff -ruN fx.a/tools/bench/text-references.sh fx/tools/bench/text-references.sh
 +acts=
 +while [ "$1" != -- ]; do acts="$acts '$1'"; shift; done
 +shift
-+for p in ${*:-innertext innertext-page innertext-boxes innertext-space innertext-drawn innertext-case innertext-set innertext-hostile react-app react-hydrate documents $(cat "$AMB_ROOT/tests/integ/text.list")}; do
++for p in ${*:-innertext innertext-page innertext-boxes innertext-space innertext-drawn innertext-case innertext-set innertext-hostile react-app react-hydrate documents follow-click.used $(cat "$AMB_ROOT/tests/integ/text.list")}; do
 +  case $p in
 +    innertext*) node "$bench/console.js" "$pages/$p.html" > "$pages/$p.chromium";;
 +    react-*)
@@ -2685,6 +3256,7 @@ diff -ruN fx.a/tools/bench/text-references.sh fx/tools/bench/text-references.sh
 +      node "$bench/console-actions.js" --text "$pages/$p.html" | root > "$pages/$p.text"
 +      eval "node '$bench/console-actions.js' '$pages/$p.html' $acts" > "$pages/$p.used.chromium"
 +      eval "node '$bench/console-actions.js' --text '$pages/$p.html' $acts" | root > "$pages/$p.used.text";;
++    follow-click.used) node "$bench/console-actions.js" --text "$pages/follow-click.html" --click '#f' --click '#a' --click '#b' | root > "$pages/$p.text";;
 +    documents)
 +      work=$(mktemp -d "${TMPDIR:-/tmp}/amb-docs.XXXXXX")
 +      node "$AMB_ROOT/tests/net/docserve.js" "$pages/docs" > "$work/port" &
