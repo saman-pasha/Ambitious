@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Pseudo-elements in nested and scoped rules</title>
+<!-- PLAN.md 12bd: the pseudo-elements nested rules style, and scoped ones: each box as wide as the text its ::before and
+     ::after are given, in a monospace face, so that its width says which rules won (tests/integ/boxes.sh:
+     tools/bench/boxes.js) -->
+<style>
+p, x-h { display: inline-block; margin: 0 4px 6px 0; border: 1px solid #888; font: 13px/20px monospace; background: #eef }
+p::before, p::after { color: #a33 }
+.n1 { &::before { content: "1" } }
+.n2 { ::before { content: "of its descendants" } i::after { content: "22" } }
+.n3 { &::before { content: "333"; &:hover { content: "hovered, never" } } }
+.n4::before { content: "4"; & { content: "an & of a pseudo-element, none" } @media (min-width: 1px) { content: "4444" } }
+.n5::before { content: "5"; .x & { content: "none" } content: "55555" }
+.n6, .n6::before { content: "6"; & { content: "the element alone" } &::after { content: "666" } }
+.n7 { &::before, &::after { content: "7" } &::after { content: "777" } }
+.n8 { @media (min-width: 1px) { &::before { content: "88" } } @supports (color: red) { &::after { content: "8" } } }
+.n9 { &:not(.off)::before { content: "999" } &.off::before { content: "off" } }
+.n10:is(p)::before { content: "a" }
+.n10 { &::before { content: "less specific" } }
+.n11 { b &::before { content: "in b" } }
+.n12::before { content: "c"; content: "cc"; .y { } content: "ccc" }
+#n13, .n13 { &::before { content: "d" } }
+p.n13.n13::before { content: "dd, less specific than #n13" }
+.n14 { & > i { &::before { content: "e" } &::after { content: "ee" } } }
+@layer one { .n15 { &::before { content: "layer, two rules" } } }
+.n15 { @layer two { &::before { content: "layer" } } &::before { content: "f" } }
+@scope (.near) { .s1::before { content: "n" } }
+@scope (.far) { .s1::before { content: "farther" } }
+@scope (.far) { .s2::before { content: "farther" } }
+@scope (.near) { .s2::before { content: "n" } }
+@scope (.near) { .s3::before { content: "n" } }
+.s3::before { content: "later, in no scope" }
+.s4::before { content: "in no scope" }
+@scope (.far) { .s4::before { content: "ss" } }
+@scope (.near) { .s5 { &::before { content: "s5" } } }
+@scope (.far) { .s5 { &::before { content: "farther" } } }
+@scope (.near) { :scope::after { content: "the scope's own" } }
+</style>
+</head>
+<body>
+<p id="n1" class="n1"></p><p id="n2" class="n2"><i>i</i></p><p id="n3" class="n3"></p><p id="n4" class="n4"></p><span class="x"><p id="n5" class="n5"></p></span>
+<p id="n6" class="n6"></p><p id="n7" class="n7"></p><p id="n8" class="n8"></p><p id="n9" class="n9"></p><p id="n9b" class="n9 off"></p>
+<p id="n10" class="n10"></p><p id="n11" class="n11"></p><b><p id="n11b" class="n11"></p></b><p id="n12" class="n12"></p><p id="n13" class="n13"></p><p id="n14" class="n14"><i>i</i></p>
+<p id="n15" class="n15"></p>
+<div class="far"><div id="near" class="near" style="display: inline-block"><p id="s1" class="s1"></p><p id="s2" class="s2"></p><p id="s3" class="s3"></p><p id="s4" class="s4"></p><p id="s5" class="s5"></p></div></div>
+<x-h id="h1"><template shadowrootmode="open"><style>:host { &::before { content: "host" } .in { &::after { content: "in" } } }</style><i class="in">i</i></template></x-h>
+<x-h id="h2" class="near"><template shadowrootmode="open"><style>@scope (:host) { :scope::before { content: "(:host)" } } @scope { :scope::before { content: "rootless" } i::after { content: "ii" } }</style><i>i</i></template></x-h>
+<x-h id="h3"><template shadowrootmode="open"><style>slot { &::slotted(b)::before { content: "slotted" } }</style><slot></slot></template><b>b</b></x-h>
+</body>
+</html>

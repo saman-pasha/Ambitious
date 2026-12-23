@@ -65,8 +65,8 @@ amb_implementation(script);
 #include "idl.h"
 #include "idl/nodes.h"
 
-/* the CSS module's matcher for a script's selector (src/css/css.c) */
-int css_selector_matches(const dom_document *d, uint32_t x, const char *s, size_t n);
+/* the CSS module's matcher for a script's selector, :scope the element given (src/css/css.c) */
+int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n);
 /* the view a script reads, a cascade and a layout run when it asks (src/script/view.c):
    made up to date; whether an element is rendered; its computed value of a property by
    CSS's name (0: the cascade computes no such property); its border box, its borders
@@ -1964,7 +1964,7 @@ static void sh_query(js_vm *vm, uint32_t scope, const vector<char> *sel, int fir
     clear(*out);
     for (uint32_t c = sh_next_in(d, scope, scope); c; c = sh_next_in(d, c, scope)) {
         if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) continue;
-        if (css_selector_matches(d, c, data(*sel), len(*sel))) { push(*out, c); if (first) return; }
+        if (css_selector_matches(d, c, scope, data(*sel), len(*sel))) { push(*out, c); if (first) return; }
     }
 }
 /* a selector argument: its text, or a SyntaxError for an empty one */
@@ -2231,8 +2231,8 @@ static jv sh_element_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint
     case Element_matches: case Element_closest: {
         vector<char> sel;
         if (!sh_selector(vm, args, argc, &sel)) return JV_HOLE;
-        if (m == Element_matches) return jv_bool(css_selector_matches(d, x, data(sel), len(sel)));
-        for (uint32_t c = x; sh_is_elem(d, c); c = d->node[c].parent) if (css_selector_matches(d, c, data(sel), len(sel))) return sh_wrap(vm, c);
+        if (m == Element_matches) return jv_bool(css_selector_matches(d, x, x, data(sel), len(sel)));
+        for (uint32_t c = x; sh_is_elem(d, c); c = d->node[c].parent) if (css_selector_matches(d, c, x, data(sel), len(sel))) return sh_wrap(vm, c);
         return JV_NULL;
     }
     case Element_getBoundingClientRect: case Element_getClientRects: {
@@ -3921,7 +3921,7 @@ void script_timers_after(js_vm *vm, double horizon) {
 
 uint32_t script_select(const dom_document *d, const char *sel, size_t n) {
     for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1))
-        if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && css_selector_matches(d, c, sel, n)) return c;
+        if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && css_selector_matches(d, c, 0, sel, n)) return c;
     return 0;
 }
 
