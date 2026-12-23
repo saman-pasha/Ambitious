@@ -128,6 +128,7 @@ typedef struct jfn {
     uint32_t params, nparams, body, scope, flags, name, line, src_start, src_end, parent, id, nslots, cls, args_decl, nformal;
     uint32_t dup;
     uint32_t begin;                   /* where V8 has it begin: its parameters' parenthesis, an arrow's first token */
+    uint32_t brace;                   /* its body's closing brace (a class's constructor's text is the class's) */
     uint32_t infer;                   /* the name V8 infers for it: its place in vm->infer, plus one (0: none) */
     uint32_t pos;                     /* its positions' table in vm->pos, plus one (0: none) */
 } jfn;
@@ -161,8 +162,9 @@ typedef struct jctx { uint32_t kind, node, label, brk, cont, cont_pc, has_cont; 
 typedef struct jmimp { uint32_t req, name, decl; } jmimp;
 typedef struct jmexp { uint32_t kind, name, local, req, import; } jmexp;
 /* how V8 names a pattern's value in its errors (pat_name): as an object pattern's, as an array pattern's, its source;
-   a nested object pattern's key in a value so named (kind the value's own name) */
-typedef struct jpname { uint32_t okind, akind, start, end, key, kind; } jpname;
+   by: an object pattern that is a property's value in a pattern whose value is so named (kind that value's own name,
+   key the property's, 0 none V8 says) */
+typedef struct jpname { uint32_t okind, akind, start, end, key, kind, by; } jpname;
 
 typedef struct js_cc {
     vector<jnode> nodes;
@@ -208,6 +210,12 @@ typedef struct js_cc {
     /* the call a for-of, an array's spread, an array pattern or a yield* iterates (its
        node), whose own error V8 words as the iteration's (iter_kind: JSS_ flags) */
     uint32_t iter_call, iter_kind;
+    /* an array pattern's assignment that is itself iterated: its node, its source (iter_subject) */
+    uint32_t iter_asn, asn_from, asn_to;
+    /* the last call or new written, its place and its callee's source; the first one at watch, a declaration's
+       initializer's start (note_call, pat_init) */
+    uint32_t call_at, call_start, call_end, watch, watch_start, watch_end;
+    uint32_t pr_bare;                 /* js_site_text's text an iteration error's: a call in it printed without (...) */
     uint32_t kw[KW_N];
     uint32_t kw_hi;                   /* the last of them: a name past it is no keyword */
     uint32_t depth;                   /* the parser's nesting, bounded (JS_NEST_MAX) */
@@ -218,7 +226,9 @@ typedef struct js_cc {
     uint32_t nvkeys;
     uint32_t no_pow;                  /* the unary operand being read leaves ** to its operator (V8's early error) */
     uint32_t tpl_bad;                 /* a template part's escape no cooked string has (TB_*: 0 none) */
-    uint32_t annexb_if;               /* the function declare reads next is sloppy code's if branch (Annex B.3.4) */
+    vector<uint32_t> bfns;            /* sloppy code's functions declared in blocks (N_FUNCDECL nodes), for block_fn_vars */
+    uint32_t in_heritage;             /* a class's heritage being read: strict code */
+    uint32_t asn_start;               /* where the assignment expression being read begins: an arrow function is one whole */
     /* V8's inference of nameless functions' names (inf_open): the names the expressions open now have passed (an atom
        twice, plus one for a variable's), the functions waiting for one, the open expressions' count, where the
        function being read began its own (the first name, the first function), that function (plus one: none), and the
@@ -229,6 +239,9 @@ typedef struct js_cc {
     uint32_t err_line;
     char errmsg[240];
 } js_cc;
+
+/* asn_start in a class's heritage: no arrow function is read there */
+#define JS_NO_ARROW 0xFFFFFFFEu
 
 /* every routine's context (__const for const: toolchain/REPORT.md, finding 45) */
 #define CC js_vm *vm, __const char *src, uint32_t srcn, js_cc *cc
@@ -469,8 +482,11 @@ static void lx(CC) {
             }
             if (i + 1 >= srcn) { cc_error(cc, cc->line, "Invalid or unexpected token"); i = srcn; break; }
             i += 2;
-        } else if (c == '<' && i + 3 < srcn && src[i + 1] == '!' && src[i + 2] == '-' && src[i + 3] == '-') i = lx_line_end(src, srcn, i);
-        else if (c == '-' && (nl || cc->tok.type == T_EOF) && i + 2 < srcn && src[i + 1] == '-' && src[i + 2] == '>') i = lx_line_end(src, srcn, i);
+        } else if ((c == '<' && i + 3 < srcn && src[i + 1] == '!' && src[i + 2] == '-' && src[i + 3] == '-') ||
+                   (c == '-' && (nl || cc->tok.type == T_EOF) && i + 2 < srcn && src[i + 1] == '-' && src[i + 2] == '>')) {
+            if (cc->mode == JS_CC_MODULE) { cc_error(cc, cc->line, "HTML comments are not allowed in modules"); break; }
+            i = lx_line_end(src, srcn, i);
+        }
         else break;
     }
     t.start = i;
@@ -743,7 +759,7 @@ static uint32_t tok_start(js_cc *cc) { return cc->tok.type == T_TEMPLATE && cc->
 static int is_kw(js_cc *cc, uint32_t k) { return cc->tok.type == T_NAME && cc->tok.str == cc->kw[k] && !cc->tok.aux; }
 
 /* strict code: a strict function's, and a class's from its heritage on */
-static int cc_strict(js_cc *cc) { return (cc->fns[cc->cur_fn].flags & JF_STRICT) || cc->in_class; }
+static int cc_strict(js_cc *cc) { return (cc->fns[cc->cur_fn].flags & JF_STRICT) || cc->in_class || cc->in_heritage; }
 
 /* the words strict code reserves beside let, static and yield, which V8 names by no text of theirs */
 static int lx_future_strict(const char *s) {
@@ -1010,12 +1026,24 @@ static void redeclared(CC, uint32_t atom, uint32_t line) {
     push(m, 0);
     cc_error(cc, line, data(m));
 }
+/* a declaration of its own in the scope sc, at its list's end */
+static uint32_t decl_new(js_cc *cc, uint32_t sc, uint32_t atom, uint32_t kind) {
+    jdecl d;
+    memset(&d, 0, sizeof d);
+    d.scope = sc;
+    d.atom = atom;
+    d.kind = kind;
+    d.fn = cc->scopes[sc].fn;
+    /* a sloppy direct eval's var (or function) its caller has no binding for: its caller's
+       eval vars object's */
+    if (cc->scopes[sc].synth) { d.kind = D_EVALVAR; d.fn = JS_SYNTH_FN; }
+    push(cc->decls, d);
+    uint32_t id = (uint32_t)(len(cc->decls) - 1);
+    scope_append(cc, sc, id);
+    return id;
+}
 static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
     uint32_t sc = kind == D_VAR || (kind == D_FUNC && cc->scopes[cc->cur_scope].kind == SC_EVAL) ? var_scope(cc, cc->cur_scope) : cc->cur_scope;
-    /* sloppy code's function as an if's branch is in a block of its own, as V8 has it (Annex B.3.4): no var passed
-       that block, and it is no catch's block */
-    int annexb = cc->annexb_if != 0;
-    cc->annexb_if = 0;
     if (cc->exporting && sc == 0) push(cc->export_names, atom);
     if (cc->pn_scope && sc == cc->pn_scope - 1) push(cc->pnames, atom);
     /* V8's redeclaration errors past one scope: a var (or an eval's function) hoisted through scopes that declare its
@@ -1032,7 +1060,7 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
             redeclared(CCA, atom, line);
             return x;
         }
-    } else if (!annexb && (kind == D_LET || kind == D_CONST || kind == D_CLASS || (kind == D_FUNC && cc->scopes[sc].kind == SC_BLOCK))) {
+    } else if (kind == D_LET || kind == D_CONST || kind == D_CLASS || (kind == D_FUNC && cc->scopes[sc].kind == SC_BLOCK)) {
         if (vk_find(cc, sc, atom)) { redeclared(CCA, atom, line); return 0; }
         uint32_t ps = cc->scopes[sc].kind == SC_BLOCK ? cc->scopes[sc].parent : sc;
         if (ps != sc && cc->scopes[ps].catchp) {
@@ -1045,6 +1073,8 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
         uint32_t dk = cc->decls[e].kind;
         /* a block's function declared twice: Annex B lets sloppy code, not strict */
         int twice = kind == D_FUNC && dk == D_FUNC && cc->scopes[sc].kind == SC_BLOCK && cc_strict(cc);
+        /* a module's functions at its top level are lexical: no var, nor another function, of their names */
+        if (cc->mode == JS_CC_MODULE && sc == 0 && (kind == D_FUNC || dk == D_FUNC)) twice = 1;
         if (!twice && (kind == D_VAR || kind == D_FUNC) && (dk == D_VAR || dk == D_FUNC || dk == D_PARAM)) {
             if (kind == D_FUNC) cc->decls[e].kind = dk == D_PARAM ? D_PARAM : D_FUNC;
             if (hoisted) for (uint32_t s = cc->cur_scope; s != sc; s = cc->scopes[s].parent) vk_add(cc, s, atom, e);
@@ -1054,19 +1084,7 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
         redeclared(CCA, atom, line);
         return e;
     }
-    jdecl d;
-    memset(&d, 0, sizeof d);
-    d.scope = sc;
-    d.atom = atom;
-    d.kind = kind;
-    d.fn = cc->scopes[sc].fn;
-    /* a sloppy direct eval's var (or function) its caller has no binding for: its caller's
-       eval vars object's */
-    if (cc->scopes[sc].synth) { d.kind = D_EVALVAR; d.fn = JS_SYNTH_FN; }
-    push(cc->decls, d);
-    uint32_t id = (uint32_t)(len(cc->decls) - 1);
-    /* the scope's list in declaration order: appended at its end */
-    scope_append(cc, sc, id);
+    uint32_t id = decl_new(cc, sc, atom, kind);
     if (hoisted) for (uint32_t s = cc->cur_scope; s != sc; s = cc->scopes[s].parent) vk_add(cc, s, atom, id);
     return id;
 }
@@ -1229,7 +1247,7 @@ static uint32_t p_prop_key(CC, int *computed) {
         return k;
     }
     uint32_t n = node(cc, N_STR, line);
-    if (cc->tok.type == T_NUM) strict_literal(CCA, cc->tok);
+    if (cc->tok.type == T_NUM || cc->tok.type == T_STR) strict_literal(CCA, cc->tok);
     if (cc->tok.type == T_NAME || cc->tok.type == T_STR) cc->nodes[n].s = js_atom(vm, cc->tok.str);
     else if (cc->tok.type == T_NUM && cc->tok.aux == 1) cc->nodes[n].s = js_atom(vm, js_big_to_string(vm, jv_big(cc->tok.str), 10));
     else if (cc->tok.type == T_NUM) cc->nodes[n].s = js_atom(vm, js_num_to_str(vm, cc->tok.num));
@@ -1439,7 +1457,7 @@ static uint32_t fn_new(js_cc *cc, uint32_t name, uint32_t flags, uint32_t line, 
     memset(&f, 0, sizeof f);
     f.name = name;
     f.flags = flags;
-    if (cc->fns[cc->cur_fn].flags & JF_STRICT) f.flags |= JF_STRICT;
+    if (cc_strict(cc)) f.flags |= JF_STRICT;
     f.line = line;
     f.src_start = start;
     f.begin = start;
@@ -1483,6 +1501,7 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
     uint32_t b = node(cc, N_BLOCK, cc->tok.line);
     { uint32_t so, sn; p_body(CCA, fi, &so, &sn); cc->nodes[b].a = so; cc->nodes[b].b = sn; }
     cc->nodes[b].c = fs;
+    cc->fns[fi].brace = cc->tok.start;
     cc->fns[fi].src_end = cc->tok.end;
     expect_p(CCA, P_RBRACE, "'}' after a function's body");
     cc->fns[fi].body = b;
@@ -1499,6 +1518,12 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
 /* an arrow function, its parameters already a list on the scratch stack or a single name */
 static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
+    /* an operand is none (V8 reads its parameters as an expression, and refuses the => after it); a class's heritage
+       ends before its => */
+    if (!cc->err && cc->fns[fi].src_start != cc->asn_start) {
+        if (cc->asn_start == JS_NO_ARROW) unexpected(CCA);
+        else cc_error(cc, line, "Malformed arrow function parameter list");
+    }
     cc->cur_fn = fi;
     cc->cur_scope = cc->fns[fi].scope;
     expect_p(CCA, P_ARROW, "'=>'");
@@ -1541,7 +1566,17 @@ static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start)
     cc->fns[fi].scope = fs;
     cc->fns[fi].flags |= inh;
     jinf inf = inf_enter(cc, fi);
+    jtok t0 = cc->tok, p0 = cc->prev;
+    uint32_t pos0 = cc->pos, line0 = cc->line;
     p_params(CCA, fi);
+    if (cc->err && !strncmp(cc->errmsg, "Unexpected ", 11) && !strstr(cc->errmsg, " strict mode") && strcmp(cc->errmsg, "Unexpected reserved word") != 0) {
+        /* no list of bindings: an expression to V8, its own error first, then what it cannot be */
+        cc->err = 0;
+        cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+        lx(CCA);
+        p_expr(CCA, 0);
+        if (!cc->err) cc_error(cc, line, "Invalid destructuring assignment target");
+    }
     cc->fns[fi].flags &= ~inh;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
@@ -1736,7 +1771,9 @@ static uint32_t p_object(CC) {
                     v8_at(cc, as, cc->prev.start);
                     cc->nodes[as].op = P_ASSIGN;
                     cc->nodes[as].a = id;
+                    cc->nodes[as].pos = cc->tok.start;
                     cc->nodes[as].b = p_assign(CCA, 0);
+                    cc->nodes[as].d = cc->prev.end;
                     cc->nodes[p].op = PK_COVER;
                     cc->nodes[p].b = as;
                 } else cc->nodes[p].b = id;
@@ -1780,6 +1817,8 @@ static uint32_t to_pattern(CC, uint32_t e) {
         v8_at(cc, pe, v8_pos(cc, e));
         cc->nodes[pe].a = to_pattern_el(CCA, cc->nodes[e].a);
         cc->nodes[pe].b = cc->nodes[e].b;
+        cc->nodes[pe].pos = cc->nodes[e].pos;
+        cc->nodes[pe].d = cc->nodes[e].d;
         return pe;
     }
     if (k == N_ARRAY) {
@@ -1845,6 +1884,8 @@ static uint32_t to_pattern(CC, uint32_t e) {
                 if (cc->nodes[v].k == N_ASSIGN && cc->nodes[v].op == P_ASSIGN) {
                     cc->nodes[pe].a = (cc->nodes[pr].d & NF_SHORT) ? to_pattern(CCA, cc->nodes[v].a) : to_pattern_el(CCA, cc->nodes[v].a);
                     cc->nodes[pe].b = cc->nodes[v].b;
+                    cc->nodes[pe].pos = cc->nodes[v].pos;
+                    cc->nodes[pe].d = cc->nodes[v].d;
                 } else cc->nodes[pe].a = (cc->nodes[pr].d & NF_SHORT) ? to_pattern(CCA, v) : to_pattern_el(CCA, v);
             } else cc_error(cc, cc->nodes[pr].line, "Invalid destructuring assignment target");
             push(cc->tmp, pe);
@@ -1861,6 +1902,16 @@ static uint32_t to_pattern(CC, uint32_t e) {
 /* await where a static block's own code would read it as a name: V8's early error (a reserved word there) */
 static void await_reserved(CC, uint32_t atom, uint32_t line) {
     if (atom == cc->kw[K_AWAIT] && (cc->fns[cc->cur_fn].flags & FN_BLOCK)) cc_error(cc, line, "Unexpected reserved word");
+}
+
+/* a pattern's element's default, the current token its =: the expression, and its source (V8's name for a value) */
+static void p_el_default(CC, uint32_t pe) {
+    lx(CCA);
+    uint32_t at0 = cc->tok.start;
+    uint32_t v = p_assign(CCA, 0);
+    cc->nodes[pe].b = v;
+    cc->nodes[pe].pos = at0;
+    cc->nodes[pe].d = cc->prev.end;
 }
 
 static uint32_t p_binding(CC, uint32_t kind) {
@@ -1889,7 +1940,7 @@ static uint32_t p_binding(CC, uint32_t kind) {
             cc->nodes[pe].a = p_binding(CCA, kind);
             if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Invalid destructuring assignment target"); break; }
             if (rest && !is_p(cc, P_RBRACK) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
-            if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); inf_infer(vm, cc); }
+            if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); inf_infer(vm, cc); }
             inf_close(cc, it);
             push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACK)) expect_p(CCA, P_COMMA, "',' in an array pattern");
@@ -1924,11 +1975,12 @@ static uint32_t p_binding(CC, uint32_t kind) {
                 else if (shorthand && !computed) {
                     if (name_refused(CCA, ktok, 0)) { unexpected_tok(CCA, ktok); break; }
                     if (strict_eval_name(CCA, atom, 0, kline)) break;
+                    if (atom == cc->kw[K_LET] && (kind == D_LET || kind == D_CONST)) cc_error(cc, kline, "let is disallowed as a lexically bound name");
                     declare(CCA, atom, kind, kline);
                     inf_push(cc, atom, 1);
                     cc->nodes[pe].a = ident_node(CCA, atom, kline);
                 } else unexpected(CCA);
-                if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); inf_infer(vm, cc); }
+                if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); inf_infer(vm, cc); }
                 inf_close(cc, it);
             }
             push(cc->tmp, pe);
@@ -2103,7 +2155,11 @@ static uint32_t p_primary(CC) {
                 if (!cc->tok.nl && cc->tok.type == T_NAME && !cc->tok.aux) {
                     uint32_t pa = cc->tok.str;
                     lx(CCA);
-                    if (is_p(cc, P_ARROW) && !cc->tok.nl) return p_name_arrow(CCA, pa, JF_ASYNC, line, start);
+                    if (is_p(cc, P_ARROW)) {
+                        if (pa == cc->kw[K_AWAIT]) { cc_error(cc, line, "'await' is not a valid identifier name in an async function"); return node(cc, N_HOLE, line); }
+                        if (cc->tok.nl) { unexpected(CCA); return node(cc, N_HOLE, line); }
+                        return p_name_arrow(CCA, pa, JF_ASYNC, line, start);
+                    }
                 }
                 cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
             }
@@ -2174,6 +2230,14 @@ static uint32_t p_primary(CC) {
                     int call = is_p(cc, P_LPAREN);
                     cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
                     if (call) { cc_error(cc, line, "'super' keyword unexpected here"); return n; }
+                }
+                if (is_kw(cc, K_IMPORT)) {
+                    jtok t0 = cc->tok, p0 = cc->prev;
+                    uint32_t pos0 = cc->pos, line0 = cc->line;
+                    lx(CCA);
+                    int call = is_p(cc, P_LPAREN);
+                    cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+                    if (call) { cc_error(cc, line, "Cannot use new with import"); return n; }
                 }
                 /* the callee: a member expression with no call, its source pos to d */
                 uint32_t cstart = tok_start(cc);
@@ -2577,8 +2641,10 @@ static int nest_in(js_cc *cc) {
 }
 static uint32_t p_assign(CC, int no_in) {
     if (!nest_in(cc)) return 0;
-    uint32_t it = inf_open(cc);
+    uint32_t it = inf_open(cc), as0 = cc->asn_start;
+    cc->asn_start = cc->tok.start;
     uint32_t r = p_assign_in(CCA, no_in);
+    cc->asn_start = as0;
     inf_close(cc, it);
     cc->depth--;
     return r;
@@ -2627,6 +2693,12 @@ static uint32_t p_assign_in(CC, int no_in) {
     }
     uint32_t left = p_cond(CCA, no_in);
     if (left && left == cc->arrow_end) return left;
+    if (is_p(cc, P_ARROW) && !cc->err) {
+        /* no parameters before it: what V8 would take for them, and a line's end between, named apart */
+        if (paren_is(cc, left) || cc->nodes[left].k == N_IDENT) unexpected(CCA);
+        else cc_error(cc, cc->tok.line, "Malformed arrow function parameter list");
+        return left;
+    }
     if (cc->tok.type == T_PUNCT && is_assign_op(cc->tok.op)) {
         uint32_t op = cc->tok.op, line = cc->tok.line;
         lx(CCA);
@@ -2711,11 +2783,16 @@ static uint32_t p_class(CC, int is_decl) {
     if (is_kw(cc, K_EXTENDS)) {
         lx(CCA);
         k.h_first = (uint32_t)len(cc->refs);
+        uint32_t hin = cc->in_heritage, as0 = cc->asn_start;
+        cc->in_heritage = 1;
+        cc->asn_start = JS_NO_ARROW;
         k.extends = p_call(CCA);
+        cc->in_heritage = hin;
+        cc->asn_start = as0;
         k.h_end = (uint32_t)len(cc->refs);
     }
     push(cc->classes, k);
-    uint32_t ci = (uint32_t)(len(cc->classes) - 1);
+    uint32_t ci = (uint32_t)(len(cc->classes) - 1), body0 = cc->tok.start;
     expect_p(CCA, P_LBRACE, "'{' before a class's body");
     uint32_t saved_in = cc->in_class;
     cc->in_class = 1;
@@ -2735,7 +2812,7 @@ static uint32_t p_class(CC, int is_decl) {
             else { flags |= NF_STATIC; mstart = cc->tok.start; }   /* a static method's text begins after static */
             if ((flags & NF_STATIC) && is_p(cc, P_LBRACE)) {
                 /* a static block: a method of its own in the static initializer, its body the block's statements */
-                if (!static_fn) static_fn = class_init_fn(CCA, ci, FN_STATIC, mline, mstart);
+                if (!static_fn) static_fn = class_init_fn(CCA, ci, FN_STATIC, mline, body0);
                 uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
                 cc->cur_fn = static_fn;
                 cc->cur_scope = cc->fns[static_fn].scope;
@@ -2821,7 +2898,7 @@ static uint32_t p_class(CC, int is_decl) {
                 uint32_t pi = priv_declare(CCA, ci, kname, kind == PK_GET ? PV_GET : kind == PK_SET ? PV_SET : PV_METHOD, (flags & NF_STATIC) != 0, mline);
                 cc->nodes[p].d |= NF_PRIVATE;
                 cc->nodes[p].c = pi + 1;
-                if (!(flags & NF_STATIC) && !fields_fn) fields_fn = class_init_fn(CCA, ci, FN_FIELDS, mline, mstart);
+                if (!(flags & NF_STATIC) && !fields_fn) fields_fn = class_init_fn(CCA, ci, FN_FIELDS, mline, body0);
             }
         } else {
             /* a field: its initializer is read in a function of its own, the instances' fields function (run on each
@@ -2830,10 +2907,10 @@ static uint32_t p_class(CC, int is_decl) {
             cc->nodes[p].op = PK_FIELD;
             uint32_t ff;
             if (flags & NF_STATIC) {
-                if (!static_fn) static_fn = class_init_fn(CCA, ci, FN_STATIC, mline, mstart);
+                if (!static_fn) static_fn = class_init_fn(CCA, ci, FN_STATIC, mline, body0);
                 ff = static_fn;
             } else {
-                if (!fields_fn) fields_fn = class_init_fn(CCA, ci, FN_FIELDS, mline, mstart);
+                if (!fields_fn) fields_fn = class_init_fn(CCA, ci, FN_FIELDS, mline, body0);
                 ff = fields_fn;
                 nfields++;
             }
@@ -2935,7 +3012,7 @@ static uint32_t p_var(CC, uint32_t kind, int no_in, int need_init) {
             cc->nodes[d].d = cc->prev.end;
             inf_value(vm, cc, cc->nodes[d].b);
         }
-        else if (need_init && (kind == D_CONST || cc->nodes[cc->nodes[d].a].k != N_IDENT))
+        else if ((need_init || !(is_kw(cc, K_OF) || is_kw(cc, K_IN))) && (kind == D_CONST || cc->nodes[cc->nodes[d].a].k != N_IDENT))
             cc_error(cc, cc->tok.line, cc->nodes[cc->nodes[d].a].k != N_IDENT ? "Missing initializer in destructuring declaration" :
                                                                                "Missing initializer in const declaration");
         inf_close(cc, it);
@@ -2959,6 +3036,12 @@ static uint32_t p_block(CC) {
     return n;
 }
 
+/* a block's function declaration a plain function's, which Annex B lets sloppy code write twice */
+static int block_fn_plain(js_cc *cc, uint32_t d) {
+    uint32_t f = cc->decls[d].init;
+    return cc->decls[d].kind == D_FUNC && !(f && (cc->fns[f - 1].flags & (JF_GENERATOR | JF_ASYNC)));
+}
+
 /* a function declaration, its function keyword read (and async before it: flags) */
 static uint32_t p_func_decl(CC, uint32_t flags, uint32_t line, uint32_t start) {
     if (is_p(cc, P_STAR)) {
@@ -2974,12 +3057,40 @@ static uint32_t p_func_decl(CC, uint32_t flags, uint32_t line, uint32_t start) {
     if (strict_eval_name(CCA, cc->tok.str, 0, line)) return node(cc, N_EMPTY, line);
     uint32_t name = cc->tok.str;
     lx(CCA);
+    int block = cc->scopes[cc->cur_scope].kind == SC_BLOCK;
+    uint32_t had = block ? scope_find(cc, cc->cur_scope, name) : 0;
+    if (had && cc->decls[had].scope == cc->cur_scope && (flags || !block_fn_plain(cc, had))) { redeclared(CCA, name, line); return node(cc, N_EMPTY, line); }
     uint32_t d = declare(CCA, name, D_FUNC, line);
     uint32_t f = p_function(CCA, name, flags, 1, line, start);
     cc->decls[d].init = cc->nodes[f].a + 1;
     uint32_t n = node(cc, N_FUNCDECL, line);
     cc->nodes[n].a = cc->nodes[f].a;
+    cc->nodes[n].b = d;
+    cc->nodes[n].s = name;
+    if (block && !flags && !cc_strict(cc)) push(cc->bfns, n);
     return n;
+}
+
+/* sloppy code's functions in blocks are vars of the function around too, set where their declarations stand (Annex
+   B.3.3, as V8's HoistSloppyBlockFunctions has it), once every name of the source is known: not one with a
+   parameter's name, nor where a let, a const, a class or a pattern of a catch's stands between; another such
+   function, or a catch's simple parameter, is in no one's way */
+static void block_fn_vars(js_cc *cc) {
+    for (size_t i = 0; i < len(cc->bfns); i++) {
+        uint32_t n = cc->bfns[i], atom = cc->nodes[n].s, s = cc->scopes[cc->decls[cc->nodes[n].b].scope].parent;
+        uint32_t vs = var_scope(cc, s), v = 0;
+        int clash = 0;
+        for (;; s = cc->scopes[s].parent) {
+            uint32_t x = scope_find(cc, s, atom);
+            if (x && cc->decls[x].scope == s) {
+                uint32_t k = cc->decls[x].kind;
+                if (s == vs) { v = x; clash = k != D_VAR && k != D_FUNC && k != D_EVALVAR && k != D_ARGS; }
+                else clash = !(k == D_FUNC && block_fn_plain(cc, x)) && !(k == D_LET && cc->scopes[s].catchp == 1);
+            }
+            if (clash || s == vs) break;
+        }
+        if (!clash) cc->nodes[n].c = v ? v : decl_new(cc, vs, atom, D_VAR);
+    }
 }
 
 /* ---- a module's import and export declarations (its top level alone) ---- */
@@ -3035,6 +3146,16 @@ static void mod_import_binding(CC, uint32_t local, uint32_t name, uint32_t line)
     push(cc->mimps, e);
 }
 
+/* an import's local name t that strict code refuses, in V8's words: in its braces (spec) a reserved word is only that */
+static int import_refused(CC, jtok t, int spec) {
+    if (name_refused(CCA, t, 1)) {
+        if (spec) cc_error(cc, t.line, "Unexpected reserved word");
+        else unexpected_tok(CCA, t);
+        return 1;
+    }
+    return strict_eval_name(CCA, t.str, 1, t.line);
+}
+
 static uint32_t p_import_decl(CC, uint32_t line) {
     lx(CCA);
     if (cc->tok.type == T_STR) { p_specifier(CCA); semi(CCA); return node(cc, N_EMPTY, line); }
@@ -3043,6 +3164,7 @@ static uint32_t p_import_decl(CC, uint32_t line) {
     if (cc->tok.type == T_NAME) {
         /* the default export's local name */
         uint32_t local = cc->tok.str;
+        if (import_refused(CCA, cc->tok, 0)) return node(cc, N_EMPTY, line);
         lx(CCA);
         mod_import_binding(CCA, local, cc->kw[K_DEFAULT], line);
         if (is_p(cc, P_COMMA)) { lx(CCA); comma = 1; }
@@ -3054,19 +3176,23 @@ static uint32_t p_import_decl(CC, uint32_t line) {
         lx(CCA);
         if (cc->tok.type != T_NAME) { unexpected(CCA); return node(cc, N_EMPTY, line); }
         uint32_t local = cc->tok.str;
+        if (import_refused(CCA, cc->tok, 0)) return node(cc, N_EMPTY, line);
         lx(CCA);
         mod_import_binding(CCA, local, 0, line);
     } else if (more && is_p(cc, P_LBRACE)) {
         lx(CCA);
         while (!is_p(cc, P_RBRACE) && !cc->err) {
             int str = cc->tok.type == T_STR;
+            jtok lt = cc->tok;
             uint32_t name = p_export_name(CCA), local = name;
             if (is_name(cc, K_AS)) {
                 lx(CCA);
                 if (cc->tok.type != T_NAME) { unexpected(CCA); break; }
                 local = cc->tok.str;
+                lt = cc->tok;
                 lx(CCA);
             } else if (str) { cc_error(cc, line, "Unexpected reserved word"); break; }
+            if (cc->err || import_refused(CCA, lt, 1)) break;
             mod_import_binding(CCA, local, name, line);
             if (!is_p(cc, P_COMMA)) break;
             lx(CCA);
@@ -3107,7 +3233,10 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
         /* export { a, b as c } [from], each a local name's (or, from a module, its export's) */
         lx(CCA);
         size_t mark = len(cc->mexps);
+        int words = 0, strs = 0;      /* a local name that is a reserved word, or a string: a module's to import */
         while (!is_p(cc, P_RBRACE) && !cc->err) {
+            if (cc->tok.type == T_STR) strs = 1;
+            else if (name_refused(CCA, cc->tok, 1)) words = 1;
             uint32_t local = p_export_name(CCA), name = local;
             if (is_name(cc, K_AS)) { lx(CCA); name = p_export_name(CCA); }
             mod_export(cc, JX_LOCAL, name, local, 0, 0);
@@ -3123,7 +3252,8 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
                 cc->mexps[i].import = cc->mexps[i].local;
                 cc->mexps[i].local = 0;
             }
-        }
+        } else if (words) cc_error(cc, line, "Unexpected reserved word");
+        else if (strs) cc_error(cc, line, "String literal module export names must be followed by a 'from' clause");
         semi(CCA);
         return node(cc, N_EMPTY, line);
     }
@@ -3159,6 +3289,7 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
                 return n;
             }
             if (is_fn) {
+                if (scope_find(cc, 0, cc->default_atom)) { cc_error(cc, line, "Duplicate export of 'default'"); return node(cc, N_EMPTY, line); }
                 uint32_t d = declare(CCA, cc->default_atom, D_FUNC, line);
                 uint32_t f = p_function(CCA, cc->kw[K_DEFAULT], fl, 1, line, fstart);
                 cc->decls[d].init = cc->nodes[f].a + 1;
@@ -3169,6 +3300,7 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
         }
         /* an expression (a nameless class's too): the default binding set where it stands */
         uint32_t n = node(cc, N_EXPORT_DEFAULT, line);
+        if (scope_find(cc, 0, cc->default_atom)) { cc_error(cc, line, "Duplicate export of 'default'"); return n; }
         cc->nodes[n].b = declare(CCA, cc->default_atom, D_CONST, line);
         int cls = is_kw(cc, K_CLASS);
         cc->nodes[n].a = cls ? p_class(CCA, 0) : p_assign(CCA, 0);
@@ -3276,7 +3408,19 @@ static uint32_t p_stmt_in(CC) {
             semi(CCA);
             return n;
         }
-        if (a == cc->kw[K_FUNCTION]) { lx(CCA); cc->annexb_if = ss == SS_IF; return p_func_decl(CCA, 0, line, start); }
+        if (a == cc->kw[K_FUNCTION]) {
+            lx(CCA);
+            if (ss != SS_IF) return p_func_decl(CCA, 0, line, start);
+            /* sloppy code's function as an if's branch: in a block of its own (Annex B.3.4) */
+            uint32_t b = node(cc, N_BLOCK, line), saved = cc->cur_scope;
+            cc->cur_scope = scope_new(cc, SC_BLOCK);
+            cc->nodes[b].c = cc->cur_scope;
+            size_t mark = len(cc->tmp);
+            push(cc->tmp, p_func_decl(CCA, 0, line, start));
+            { jlist tl_ = list_take(cc, mark); cc->nodes[b].a = tl_.off; cc->nodes[b].b = tl_.count; }
+            cc->cur_scope = saved;
+            return b;
+        }
         if (a == cc->kw[K_ASYNC]) {
             jtok t0 = cc->tok, p0 = cc->prev;
             uint32_t pos0 = cc->pos, line0 = cc->line;
@@ -4076,7 +4220,7 @@ static int gen_is_async_gen(js_cc *cc) {
    an async function's may run code (its value's then); any other's does nothing an error can name */
 static void gen_return_op(CC) {
     uint32_t fl = cc->fns[cc->gen_fn].flags;
-    if (fl & JF_DERIVED) pos_s(vm, cc->fns[cc->gen_fn].src_end - 1);
+    if (fl & JF_DERIVED) pos_s(vm, cc->fns[cc->gen_fn].brace);
     if (fl & (JF_DERIVED | JF_ASYNC | JF_GENERATOR)) { emit_op(vm, OP_RETURN); return; }
     vm->pos_stmt = 0;
     emit(vm, OP_RETURN);
@@ -4283,11 +4427,29 @@ static void gen_key(CC, uint32_t k) {
 #define JSS_NONE 0xFFu
 /* a call, not an optional one's: what V8 names "f is not a function or its return value ..." */
 static int is_call(js_cc *cc, uint32_t n) { return cc->nodes[n].k == N_CALL && !(cc->nodes[n].op & NF_OPTIONAL); }
-/* the iterated value n is about to be written: a call's own error is then the iteration's */
-static void iter_subject(js_cc *cc, uint32_t n, uint32_t kind) {
+static int is_new(js_cc *cc, uint32_t n) { return cc->nodes[n].k == N_NEW; }
+/* the iterated value n, its source from start to end, is about to be written: a call's own error is then the
+   iteration's; an array pattern's assignment is named by its target when its own value cannot be iterated */
+static void iter_subject(js_cc *cc, uint32_t n, uint32_t kind, uint32_t start, uint32_t end) {
+    jnode e = cc->nodes[n];
+    if (e.k == N_ASSIGN && e.op == P_ASSIGN && kind == JSS_CALLED) {
+        cc->iter_asn = n;
+        cc->asn_from = start;
+        cc->asn_to = end;
+        return;
+    }
     if (!is_call(cc, n)) return;
     cc->iter_call = n;
     cc->iter_kind = kind;
+}
+/* a call or a new given its place: the last one, and the first at a declaration's initializer's start */
+static void note_call(js_cc *cc, uint32_t place, uint32_t start, uint32_t end) {
+    cc->call_at = place;
+    cc->call_start = start;
+    cc->call_end = end;
+    if (place != cc->watch || cc->watch_end) return;
+    cc->watch_start = start;
+    cc->watch_end = end;
 }
 
 /* the values of a list into an array, its spreads iterated: an array literal's (skind
@@ -4301,7 +4463,7 @@ static void gen_list_array(CC, uint32_t off, uint32_t n, uint32_t skind, uint32_
         uint32_t e = cc->lists[off + i];
         if (cc->nodes[e].k == N_SPREAD) {
             jnode sp = cc->nodes[e];
-            if (skind == JSS_ITER) iter_subject(cc, sp.a, JSS_CALLED);
+            if (skind == JSS_ITER) iter_subject(cc, sp.a, JSS_CALLED, sp.pos, sp.d);
             uint32_t opos = v8_pos(cc, sp.a);
             if (!at_call) pos_s(vm, opos);
             gen_expr(CCA, sp.a);
@@ -4321,12 +4483,14 @@ static void gen_args_call(CC, uint32_t off, uint32_t n, uint32_t op, uint32_t op
         gen_list_array(CCA, off, n, JSS_SPREAD_CALL, cpos);
         if (skind != JSS_NONE) site_at(vm, cc, skind, pos, end);
         pos_e(vm, cpos);
+        note_call(cc, cpos, pos, end);
         emit_op(vm, op_arr);
         return;
     }
     for (uint32_t i = 0; i < n; i++) gen_expr(CCA, cc->lists[off + i]);
     if (skind != JSS_NONE) site_at(vm, cc, skind, pos, end);
     pos_e(vm, cpos);
+    note_call(cc, cpos, pos, end);
     emit_op(vm, op);
     emit16(vm, n);
 }
@@ -4407,6 +4571,7 @@ static void gen_call(CC, uint32_t n) {
         for (uint32_t i = 0; i < c.c; i++) gen_expr(CCA, cc->lists[c.b + i]);
         site_at(vm, cc, kcall, c.pos, c.d);
         pos_e(vm, cpos);
+        note_call(cc, cpos, c.pos, c.d);
         emit_op(vm, OP_CALL_EVAL);
         emit16(vm, c.c);
         emit32(vm, gen_eval_site(CCA, c.s));
@@ -4592,7 +4757,7 @@ static void pat_name(js_cc *cc, uint32_t okind, uint32_t akind, uint32_t pos, ui
     cc->pat.akind = akind;
     cc->pat.start = pos;
     cc->pat.end = end;
-    cc->pat.key = cc->pat.kind = 0;
+    cc->pat.key = cc->pat.kind = cc->pat.by = 0;
 }
 /* what the pattern beginning here was given, its nested patterns given nothing */
 static jpname pat_take(js_cc *cc) {
@@ -4600,14 +4765,55 @@ static jpname pat_take(js_cc *cc) {
     pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
     return r;
 }
-/* an initializer V8 names by its text when an array pattern of a declaration cannot
-   iterate it (a name, this, a literal): its position is its start, where the error is */
-static int named_init(js_cc *cc, uint32_t n) {
-    uint32_t k = cc->nodes[n].k;
-    if (k == N_IDENT || k == N_THIS || k == N_NUM || k == N_STR || k == N_TEMPLATE || k == N_REGEX || k == N_OBJECT || k == N_ARRAY ||
-        k == N_FUNC || k == N_CLASS) return 1;
-    return k == N_UNARY && cc->nodes[n].op != 1000 && cc->nodes[n].op != 1001 && cc->nodes[n].op != 1002 && named_init(cc, cc->nodes[n].a) &&
-           (cc->nodes[cc->nodes[n].a].k == N_NUM || cc->nodes[cc->nodes[n].a].k == N_UNARY);
+/* the pattern t about to take a value, its initializer or default v (0: none V8 looks at), okind and the source from
+   start to end how an object pattern names it. An array pattern's value is named by where its iteration stands: at v
+   itself, by v's text (a call's, a new's: "f is not a function or its return value is not iterable"); at a call or a new
+   within it, by the callee's ("f is not iterable (cannot read property ...)"); else by the value */
+static void pat_init(CC, uint32_t t, uint32_t v, uint32_t okind, uint32_t start, uint32_t end) {
+    uint32_t place = vm->pos_cur;
+    pat_name(cc, okind, JSS_PLAIN, start, end);
+    if (cc->nodes[t].k != N_PATTERN_ARR) return;
+    if (v && v8_pos(cc, v) == place) cc->pat.akind = is_call(cc, v) || is_new(cc, v) ? JSS_CALLED : 0;
+    else if (cc->call_end && cc->call_at == place) pat_name(cc, okind, JSS_NOSYM | JSS_CALLED, cc->call_start, cc->call_end);
+    else if (cc->watch_end && cc->watch == place) pat_name(cc, okind, JSS_NOSYM | JSS_CALLED, cc->watch_start, cc->watch_end);
+}
+/* the name V8 says for an element's key: a name, or a string as one, that is no array index */
+static uint32_t pat_key(js_vm *vm, js_cc *cc, jnode el) {
+    jnode k = cc->nodes[el.c];
+    uint32_t s = k.k == N_STR ? k.s : k.k == N_TEMPLATE && k.op == 0 && k.b == 1 ? cc->nodes[cc->lists[k.a]].s : 0;
+    if (!s || !vm->strs[s].len) return s;
+    uint32_t a = js_atom(vm, s), ix;
+    return js_atom_index(vm, a, &ix) ? 0 : a;
+}
+/* the pattern element el holds, its value (or its default) on top, given its names: the default's text; or, the value of
+   a property of a pattern whose own value is named nm, that name, when the error stands at the element's target */
+static void pat_nest(CC, jnode el, jpname nm) {
+    uint32_t k = cc->nodes[el.a].k;
+    pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
+    if (k != N_PATTERN_OBJ && k != N_PATTERN_ARR) return;
+    if (el.b) { pat_init(CCA, el.a, el.b, 0, el.pos, el.d); return; }
+    if (nm.okind == JSS_NONE) return;
+    if (k == N_PATTERN_ARR) {
+        if (vm->pos_cur == v8_pos(cc, el.a)) pat_name(cc, JSS_NONE, JSS_NOSYM | nm.okind, nm.start, nm.end);
+        return;
+    }
+    pat_name(cc, JSS_NONE, JSS_PLAIN, nm.start, nm.end);
+    cc->pat.by = 1;
+    cc->pat.kind = nm.okind;
+    cc->pat.key = pat_key(vm, cc, el);
+}
+/* an element's default, the value of a pattern's element on top: a call's own error the iteration's */
+static void gen_el_default(CC, jnode el) {
+    if (el.b && cc->nodes[el.a].k == N_PATTERN_ARR) iter_subject(cc, el.b, JSS_CALLED, el.pos, el.d);
+    gen_default(CCA, el.b, el.a);
+}
+/* an object pattern's value, on top, checked for undefined and null: V8's error names it where the pattern, or a
+   property it is the value of, stands at the error's place */
+static void gen_pat_check(CC, jpname nm, int here_too) {
+    if (here_too && (nm.okind != JSS_NONE || nm.by))
+        site_at(vm, cc, JSS_DESTRUCT_OBJ | (nm.okind == JSS_NONE ? nm.kind : nm.okind), nm.start, nm.end);
+    emit_op(vm, OP_PAT_CHECK);
+    emit32(vm, nm.okind == JSS_NONE && here_too ? nm.key : 0);
 }
 
 /* a call where a target stands: made, then V8's ReferenceError (kind 0 an assignment's, 1 a prefix operator's, 2 a
@@ -4648,7 +4854,7 @@ static void gen_target_put(CC, uint32_t p, uint32_t q, int init) {
         if (t.op & NF_COMPUTED) emit_op(vm, OP_PUT_SUPER_ELEM);
         else { emit_op(vm, OP_PUT_SUPER); emit32(vm, t.s); }
     } else if (t.k == N_MEMBER) {
-        if (t.op & NF_COMPUTED) emit_mput(CCA, p, q);
+        if (t.op & NF_COMPUTED) { pos_e(vm, put_pos(cc, p, q, vm->pos_cur)); emit_mput(CCA, p, q); }
         else emit_atom_ic(vm, OP_PUT_PROP, t.s);
     } else { gen_pattern(CCA, p, init); return; }
     emit_op(vm, OP_POP);
@@ -4671,8 +4877,9 @@ static void gen_pat_src(js_vm *vm, uint32_t vs) {
 }
 /* an object pattern's rest: its value's copy, rid of the keys read before it (the i-th element; the computed ones in
    their slots, cc->tmp from kmark) */
-static void gen_pat_rest(CC, jnode t, uint32_t i, uint32_t vs, size_t kmark) {
+static void gen_pat_rest(CC, jnode t, uint32_t i, uint32_t vs, size_t kmark, jpname nm) {
     gen_pat_src(vm, vs);
+    if (!i && !vm->host) gen_pat_check(CCA, nm, nm.okind != JSS_NONE && vm->pos_cur == v8_pos(cc, cc->nodes[cc->lists[t.a]].a));
     emit_op(vm, OP_OBJECT);
     emit_op(vm, OP_SWAP);
     emit_op(vm, OP_COPY_PROPS);
@@ -4704,29 +4911,24 @@ static void gen_pattern_obj(CC, uint32_t p, int init) {
         if (is_member(cc, el.a)) member = 1;
     }
     /* undefined or null: V8's "Cannot destructure ..." at the first key's read, or, the first key computed, a rest or
-       none, at a check of its own, placed at the pattern (before V8 13, a rest's at its name: node's) */
-    if (!t.b || (cc->nodes[cc->lists[t.a]].op & (NF_REST | NF_COMPUTED))) {
-        jnode e0 = cc->nodes[t.b ? cc->lists[t.a] : p];
-        int rest0 = t.b && (e0.op & NF_REST) && !vm->host;
-        pos_e(vm, rest0 ? v8_pos(cc, e0.a) : (uint32_t)t.num);
-        if (nm.okind != JSS_NONE || (nm.key && !rest0))
-            site_at(vm, cc, JSS_DESTRUCT_OBJ | (nm.okind == JSS_NONE ? nm.kind : nm.okind), nm.start, nm.end);
-        emit_op(vm, OP_PAT_CHECK);
-        emit32(vm, nm.okind == JSS_NONE ? nm.key : 0);
+       none, at a check of its own, placed at the pattern (before V8 13, a rest's once its target is ready: node's) */
+    uint32_t op0 = t.b ? cc->nodes[cc->lists[t.a]].op : NF_COMPUTED;
+    if ((op0 & NF_COMPUTED) || ((op0 & NF_REST) && vm->host)) {
+        pos_e(vm, (uint32_t)t.num);
+        gen_pat_check(CCA, nm, 1);
     }
     uint32_t vs = 0;
     if (member) { vs = new_slot(cc) + 1; emit_op(vm, OP_PUT_LOC); emit16(vm, vs - 1); }
     /* with a rest (or a member target), a computed key kept in a slot of its own (cc->tmp from kmark): the rest's copy
        is rid of it as of the named keys (CopyDataProperties' excluded names) */
     size_t kmark = len(cc->tmp);
-    int named = nm.okind == 0 || nm.okind == JSS_DOTFOR;
     for (uint32_t i = 0; i < t.b; i++) {
         jnode el = cc->nodes[cc->lists[t.a + i]];
         int computed = el.op & NF_COMPUTED, mt = is_member(cc, el.a);
         uint32_t ks = 0;
+        pos_e(vm, v8_pos(cc, el.a));
         if (computed) {
             if (!mt) gen_pat_src(vm, vs);
-            pos_e(vm, v8_pos(cc, el.c));
             gen_key(CCA, el.c);
             if (has_rest || mt) {
                 ks = new_slot(cc);
@@ -4735,10 +4937,9 @@ static void gen_pattern_obj(CC, uint32_t p, int init) {
                 push(cc->tmp, ks);
             }
         }
-        pos_e(vm, v8_pos(cc, el.a));
         uint32_t q = gen_target(CCA, el.a);
         if (el.op & NF_REST) {
-            gen_pat_rest(CCA, t, i, vs, kmark);
+            gen_pat_rest(CCA, t, i, vs, kmark, nm);
             gen_target_put(CCA, el.a, q, init);
             continue;
         }
@@ -4747,16 +4948,15 @@ static void gen_pattern_obj(CC, uint32_t p, int init) {
             emit_op(vm, OP_GET_ELEM);
         } else {
             gen_pat_src(vm, vs);
-            if (i == 0 && nm.okind != JSS_NONE && !mt) site_at(vm, cc, JSS_DESTRUCT_OBJ | nm.okind, nm.start, nm.end);
+            /* the value's name where the target stands at the read's place, as an object pattern with a default does */
+            if (i == 0 && vm->pos_cur == v8_pos(cc, el.a)) {
+                if (el.b && cc->nodes[el.a].k == N_PATTERN_OBJ) site_at(vm, cc, JSS_DESTRUCT_OBJ, el.pos, el.d);
+                else if (!el.b && nm.okind != JSS_NONE) site_at(vm, cc, JSS_DESTRUCT_OBJ | nm.okind, nm.start, nm.end);
+            }
             emit_atom_ic(vm, OP_GET_PROP, cc->nodes[el.c].s);
         }
-        gen_default(CCA, el.b, el.a);
-        /* a pattern within one V8 names by this pattern's whole value (an object pattern with its key) */
-        if (named) {
-            pat_name(cc, JSS_NONE, cc->nodes[el.a].k == N_PATTERN_ARR ? JSS_NOSYM | nm.okind : JSS_PLAIN, nm.start, nm.end);
-            cc->pat.key = computed ? 0 : cc->nodes[el.c].s;
-            cc->pat.kind = nm.okind;
-        }
+        gen_el_default(CCA, el);
+        pat_nest(CCA, el, nm);
         gen_target_put(CCA, el.a, q, init);
         pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
     }
@@ -4802,7 +5002,9 @@ static void gen_pattern_arr(CC, uint32_t p, int init) {
         emit16(vm, slot);
         emit32(vm, i);
         if (!el.a) { emit_op(vm, OP_POP); continue; }
-        gen_default(CCA, el.b, el.a);
+        jpname none = { JSS_NONE, JSS_PLAIN, 0, 0, 0, 0, 0 };
+        gen_el_default(CCA, el);
+        pat_nest(CCA, el, none);
         gen_target_put(CCA, el.a, q, init);
     }
     if (throws) { emit_op(vm, OP_END_TRY); pop(cc->ctx); }
@@ -4842,11 +5044,15 @@ static void gen_assign(CC, uint32_t n) {
     if (tg.k == N_CALL) { gen_call_target(CCA, t, 0); return; }
     if (op == P_ASSIGN) {
         if (tg.k == N_PATTERN_OBJ || tg.k == N_PATTERN_ARR) {
+            /* V8 names an object pattern's value by its text, an array pattern's by itself (its own target when the
+               assignment is iterated in turn) */
+            uint32_t self = n == cc->iter_asn, from = cc->asn_from, to = cc->asn_to;
+            if (tg.k == N_PATTERN_ARR) iter_subject(cc, as.b, JSS_CALLED, as.pos, as.d);
             gen_expr(CCA, as.b);
             emit(vm, OP_DUP);
             pos_e(vm, apos);
-            /* V8 names an object pattern's value by its text, an array pattern's by itself */
             pat_name(cc, 0, JSS_PLAIN, as.pos, as.d);
+            if (self && tg.k == N_PATTERN_ARR) pat_name(cc, 0, 0, from, to);
             gen_pattern(CCA, t, 0);
             return;
         }
@@ -4915,7 +5121,7 @@ static void gen_assign(CC, uint32_t n) {
     uint32_t q = 0;
     gen_expr(CCA, tg.a);
     if (tg.op & NF_PRIVATE) pos_e(vm, tg.pos);
-    if (computed) { q = gen_mkey(CCA, t); emit_op(vm, OP_DUP2); emit_mget(CCA, t, q, 0); }
+    if (computed) { q = gen_mkey(CCA, t); emit_op(vm, OP_DUP2); pos_e(vm, put_pos(cc, t, q, vm->pos_cur)); emit_mget(CCA, t, q, 0); }
     else { emit_op(vm, OP_DUP); emit_atom_ic(vm, OP_GET_PROP, tg.s); }
     if (logical) {
         uint32_t keep = jump_fwd(vm, jop);
@@ -4975,7 +5181,7 @@ static void gen_update(CC, uint32_t n, int force_prefix) {
     uint32_t q = 0;
     gen_expr(CCA, tg.a);
     if (tg.op & NF_PRIVATE) pos_e(vm, tg.pos);
-    if (computed) { q = gen_mkey(CCA, t); emit_op(vm, OP_DUP2); emit_mget(CCA, t, q, 0); }
+    if (computed) { q = gen_mkey(CCA, t); emit_op(vm, OP_DUP2); pos_e(vm, put_pos(cc, t, q, vm->pos_cur)); emit_mget(CCA, t, q, 0); }
     else { emit_op(vm, OP_DUP); emit_atom_ic(vm, OP_GET_PROP, tg.s); }
     if (prefix) {
         emit_op(vm, step);
@@ -5051,6 +5257,7 @@ static void gen_expr(CC, uint32_t n) {
         else { pos_e(vm, (uint32_t)e.num); emit_op(vm, OP_GET_SUPER); emit32(vm, e.s); }
         return;
     case N_SUPER_CALL:
+        vm->pos_stmt = 0;                     /* (its this-function's load, V8's first instruction) */
         gen_args_call(CCA, e.b, e.c, OP_SUPER_CALL, OP_SUPER_CALL_ARR, JSS_NONE, 0, 0, (uint32_t)e.num);
         emit_op(vm, OP_INIT_FIELDS);
         return;
@@ -5181,7 +5388,7 @@ static void gen_expr(CC, uint32_t n) {
         if (e.op == 1) {
             /* yield*: each step the inner iterator's, sent what this one was sent; V8 names
                a member's or a call's operand an intermediate value, any other by its value */
-            iter_subject(cc, e.a, JSS_INTERMEDIATE);
+            iter_subject(cc, e.a, JSS_INTERMEDIATE, 0, 0);
             gen_expr(CCA, e.a);
             uint32_t ok = cc->nodes[e.a].k;
             site_at(vm, cc, JSS_YIELD_STAR | (ok == N_MEMBER || ok == N_CALL ? JSS_INTERMEDIATE : JSS_PLAIN), 0, 0);
@@ -5365,12 +5572,15 @@ static void gen_var(CC, uint32_t n) {
         jnode d = cc->nodes[cc->lists[v.a + i]];
         if (d.b) {
             name_to(vm, cc, d.b, d.a);
-            if (cc->nodes[d.a].k == N_PATTERN_ARR) iter_subject(cc, d.b, JSS_CALLED);
+            if (cc->nodes[d.a].k == N_PATTERN_ARR) {
+                iter_subject(cc, d.b, JSS_CALLED, d.pos, d.d);
+                cc->watch = d.pos;
+                cc->watch_end = 0;
+            }
             pos_s(vm, d.pos);
             gen_expr(CCA, d.b);
             pos_e(vm, d.pos);
-            /* V8 names the initializer by its text, an array pattern's only when it begins it */
-            pat_name(cc, 0, named_init(cc, d.b) ? 0 : is_call(cc, d.b) ? JSS_CALLED : JSS_PLAIN, d.pos, d.d);
+            pat_init(CCA, d.a, d.b, 0, d.pos, d.d);
             gen_pattern(CCA, d.a, 1);
         } else if (v.op != D_VAR) {
             pos_s(vm, v8_pos(cc, d.a));
@@ -5391,7 +5601,7 @@ static void gen_try(CC, uint32_t n) {
         uint32_t end = jump_fwd(vm, OP_JMP);
         patch_to(vm, h, here(vm));
         gen_block_enter(CCA, t.s);
-        if (t.b) { pat_name(cc, JSS_DOTCATCH, JSS_PLAIN, 0, 0); gen_pattern(CCA, t.b, 1); }
+        if (t.b) { pat_init(CCA, t.b, 0, JSS_DOTCATCH, 0, 0); gen_pattern(CCA, t.b, 1); }
         else emit_op(vm, OP_POP);
         gen_stmt(CCA, t.c);
         gen_block_leave(CCA, t.s);
@@ -5411,7 +5621,7 @@ static void gen_try(CC, uint32_t n) {
         h2 = jump_fwd(vm, OP_TRY);
         ctx_push(cc, CX_FINALLY, t.d, 0);
         gen_block_enter(CCA, t.s);
-        if (t.b) { pat_name(cc, JSS_DOTCATCH, JSS_PLAIN, 0, 0); gen_pattern(CCA, t.b, 1); }
+        if (t.b) { pat_init(CCA, t.b, 0, JSS_DOTCATCH, 0, 0); gen_pattern(CCA, t.b, 1); }
         else emit_op(vm, OP_POP);
         gen_stmt(CCA, t.c);
         gen_block_leave(CCA, t.s);
@@ -5484,7 +5694,16 @@ static void gen_stmt(CC, uint32_t n) {
     if (s.k == N_EXPR || s.k == N_IF || s.k == N_RETURN || s.k == N_THROW || s.k == N_SWITCH || s.k == N_WITH || s.k == N_BREAK || s.k == N_CONTINUE)
         pos_s(vm, (uint32_t)s.num);
     switch (s.k) {
-    case N_EMPTY: case N_FUNCDECL: return;
+    case N_EMPTY: return;
+    case N_FUNCDECL: {
+        /* a block's in sloppy code: the var of its name in the function around is set here (block_fn_vars) */
+        if (!s.c) return;
+        uint32_t from = cc->decls[s.b].scope;
+        gen_get_static(CCA, s.s, s.b, from);
+        if (cc->decls[s.c].kind == D_EVALVAR) gen_put(CCA, s.s, s.c, from, 0, 1);
+        else gen_put_static(CCA, s.s, s.c, from, 0, 1);
+        return;
+    }
     case N_EXPR: gen_void(CCA, s.a); return;
     case N_VAR: gen_var(CCA, n); return;
     case N_CLASSDECL: {
@@ -5572,7 +5791,7 @@ static void gen_stmt(CC, uint32_t n) {
         /* for await: each step's result awaited; its iterator closed the async way */
         uint32_t sc = s.s;
         int aw = s.op == 2;
-        if (s.op) iter_subject(cc, s.b, aw ? JSS_CALLED | JSS_AWAITED : JSS_CALLED);
+        if (s.op) iter_subject(cc, s.b, aw ? JSS_CALLED | JSS_AWAITED : JSS_CALLED, s.pos, s.d);
         pos_s(vm, v8_pos(cc, s.b));
         gen_expr(CCA, s.b);
         if (s.op) site_at(vm, cc, (aw ? JSS_AITER : JSS_ITER) | (is_call(cc, s.b) ? JSS_CALLED : 0), s.pos, s.d);
@@ -5595,7 +5814,11 @@ static void gen_stmt(CC, uint32_t n) {
         pat_name(cc, JSS_DOTFOR, JSS_DOTFOR, 0, 0);
         cc->pat_of = s.op != 0;
         if (left.k == N_VAR) gen_pattern(CCA, cc->nodes[cc->lists[left.a]].a, 1);
-        else gen_pattern(CCA, s.a, 0);
+        else {
+            /* (an assignment's to no binding: named by itself) */
+            pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
+            gen_pattern(CCA, s.a, 0);
+        }
         gen_stmt(CCA, s.c);
         gen_block_leave(CCA, sc);
         jump_to(vm, OP_JMP, top);
@@ -5797,6 +6020,8 @@ static void gen_function(CC, uint32_t f) {
     cc->gen_fn = f;
     clear(cc->ctx);
     pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
+    cc->call_end = cc->watch_end = 0;
+    cc->iter_call = cc->iter_asn = 0;
     assign_slots(cc, f);
     uint32_t fs = F.scope;
     cc->completion = 0;
@@ -5890,7 +6115,7 @@ static void gen_function(CC, uint32_t f) {
             gen_default(CCA, p.b, p.a);
             /* V8 names a parameter's value by itself, or, with a default, by three
                intermediate values (the conditional it reads it as) */
-            pat_name(cc, p.b ? JSS_DEFAULTED : JSS_PLAIN, JSS_PLAIN, 0, 0);
+            pat_init(CCA, p.a, 0, p.b ? JSS_DEFAULTED : JSS_PLAIN, 0, 0);
             gen_pattern(CCA, p.a, 1);
         }
         if (!cc->completion) gen_scope_decls(CCA, fs, fs);
@@ -5987,22 +6212,47 @@ static int eval_is_strict(const char *src, uint32_t n) {
     return memcmp(src + i + 1, "use strict", 10) == 0;
 }
 
+/* V8's early errors of a module's exports, found once it is read (SourceTextModuleDescriptor::Validate): a name exported
+   twice (the last that is); then a local name the module does not declare (the first of them by its text) */
+typedef struct jxkey { uint32_t name, at; } jxkey;
+static int jxkey_cmp(const void *a, const void *b) {
+    jxkey x = *(const jxkey *)a, y = *(const jxkey *)b;
+    if (x.name != y.name) return x.name < y.name ? -1 : 1;
+    return x.at < y.at ? -1 : x.at > y.at;
+}
+static void mod_export_error(js_vm *vm, js_cc *cc, const char *before, uint32_t name, const char *after) {
+    vector<char> m;
+    append_range(m, before, strlen(before));
+    js_str_to_utf8(vm, name, &m);
+    append_range(m, after, strlen(after));
+    push(m, 0);
+    cc_error(cc, 1, data(m));
+}
+static void mod_check_exports(js_vm *vm, js_cc *cc) {
+    vector<jxkey> v;
+    for (size_t i = 0; i < len(cc->mexps); i++) {
+        jxkey k = { cc->mexps[i].name, (uint32_t)i };
+        if (k.name) push(v, k);
+    }
+    if (len(v) > 1) qsort(data(v), len(v), sizeof(jxkey), jxkey_cmp);
+    uint32_t twice = 0, unknown = 0;
+    for (size_t i = 1; i < len(v); i++) if (v[i].name == v[i - 1].name && v[i].at + 1 > twice) twice = v[i].at + 1;
+    if (twice) { mod_export_error(vm, cc, "Duplicate export of '", cc->mexps[twice - 1].name, "'"); return; }
+    for (size_t i = 0; i < len(cc->mexps); i++) {
+        jmexp e = cc->mexps[i];
+        if (e.kind == JX_LOCAL && !scope_find(cc, 0, e.local) && (!unknown || js_str_cmp(vm, e.local, unknown) < 0)) unknown = e.local;
+    }
+    if (unknown) mod_export_error(vm, cc, "Export '", unknown, "' is not defined in module");
+}
+
 /* a module's local exports' names to their declarations; an imported name re-exported
    as the import it is */
 static void mod_resolve_exports(js_vm *vm, js_cc *cc) {
+    mod_check_exports(vm, cc);
     for (size_t i = 0; i < len(cc->mexps) && !cc->err; i++) {
         jmexp e = cc->mexps[i];
         if (e.kind != JX_LOCAL) continue;
         uint32_t found = scope_find(cc, 0, e.local);
-        if (!found) {
-            vector<char> m;
-            append_range(m, "Export '", 8);
-            js_str_to_utf8(vm, e.local, &m);
-            append_range(m, "' is not defined in module", 26);
-            push(m, 0);
-            cc_error(cc, 1, data(m));
-            return;
-        }
         cc->mexps[i].local = found;
         if (cc->decls[found].kind != D_IMPORT) continue;
         for (size_t j = 0; j < len(cc->mimps); j++) {
@@ -6216,6 +6466,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
             cc_error(cc, 1, "Single function literal required");
     }
     if (!cc->err) {
+        block_fn_vars(cc);
         resolve(cc);
         map_arguments(cc);
         if (mode == JS_CC_MODULE) {
@@ -6532,9 +6783,25 @@ static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32
         pr_put(out, np, "]");
         return;
     }
-    case N_CALL: pr_find(vm, cc, e.a, 1, out, np); pr_put(out, np, "(...)"); return;
-    case N_SUPER_CALL: pr_put(out, np, "super"); pr_put(out, np, "(...)"); return;
-    case N_NEW: pr_find(vm, cc, e.a, 0, out, np); return;
+    case N_CALL: pr_find(vm, cc, e.a, 1, out, np); if (!cc->pr_bare) pr_put(out, np, "(...)"); return;
+    case N_SUPER_CALL: pr_put(out, np, "super"); if (!cc->pr_bare) pr_put(out, np, "(...)"); return;
+    case N_NEW: pr_find(vm, cc, e.a, (int)cc->pr_bare, out, np); return;
+    case N_PATTERN_ARR:
+        pr_put(out, np, "[");
+        for (uint32_t i = 0; i < e.b; i++) {
+            jnode el = cc->nodes[cc->lists[e.a + i]];
+            if (i) pr_put(out, np, ",");
+            if (el.op & NF_REST) pr_put(out, np, "(...");
+            if (el.a) pr_find(vm, cc, el.a, 1, out, np);
+            if (el.op & NF_REST) pr_put(out, np, ")");
+        }
+        pr_put(out, np, "]");
+        return;
+    case N_PATTERN_OBJ:
+        pr_put(out, np, "{");
+        for (uint32_t i = 0; i < e.b; i++) pr_put(out, np, "(intermediate value)");
+        pr_put(out, np, "}");
+        return;
     case N_SPREAD: pr_put(out, np, "(..."); pr_find(vm, cc, e.a, 1, out, np); pr_put(out, np, ")"); return;
     case N_YIELD: case N_AWAIT: case N_CHAIN: pr_find(vm, cc, e.a, 0, out, np); return;
     case N_IMPORT_CALL:
@@ -6568,6 +6835,8 @@ int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
     js_cc *cc = &ccs;
     cc->likely = 0xFFFFFFFFu;
     cc->mode = JS_CC_SITE;
+    uint32_t sk = s.kind & JSS_KIND;
+    cc->pr_bare = !(s.kind & (JSS_NOSYM | JSS_AWAITED)) && (sk == JSS_ITER || sk == JSS_DESTRUCT_ARR || (sk == JSS_CALL && (s.kind & JSS_CALLED)));
     const char *src = data(text);
     uint32_t srcn = (uint32_t)len(text);
     /* read as the code it stands in reads (yield and await operators there), with no scopes */

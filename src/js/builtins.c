@@ -75,6 +75,7 @@ enum {
     N_ITERATOR, N_ITER_FROM, N_WRAP_NEXT, N_WRAP_RETURN, N_ITP_MAP, N_ITP_FILTER, N_ITP_TAKE, N_ITP_DROP, N_ITP_FLATMAP,
     N_ITP_REDUCE, N_ITP_TOARRAY, N_ITP_FOREACH, N_ITP_SOME, N_ITP_EVERY, N_ITP_FIND, N_ITP_CTOR_GET, N_ITP_CTOR_SET, N_ITP_TAG_GET,
     N_ITP_TAG_SET, N_HELPER_NEXT, N_HELPER_RETURN,
+    N_ARR_FROM_ASYNC, N_FA_OK, N_FA_ERR,      /* Array.fromAsync, its awaits' answers (src/js/fromasync.c) */
     /* RegExp's natives (src/js/regexp.c), JRE_N of them; Proxy's, Reflect's and the weak
        collections' (src/js/proxy.c), JPX_N */
     N_RE_FIRST,
@@ -1958,13 +1959,14 @@ static void ag_request(js_vm *vm, uint32_t g, int mode, jv v, uint32_t p) {
 
 /* %AsyncFromSyncIteratorPrototype%'s continuation (27.1.6.4): the step's value awaited,
    the promise p resolved {v, done} then; when the value rejects, the sync iterator
-   closed first if it is not done and the step asks it (next and throw do) */
+   closed first if it is not done and the step asks it (next and throw do): in a page,
+   as Chromium has it since the standard says so (node 22's V8 closes none) */
 static void afs_continue(js_vm *vm, uint32_t p, uint32_t it, jv value, int done, int close_on_reject) {
     uint32_t vw = js_promise_of(vm, value);
     uint32_t ok = js_native_new(vm, N_AFS_UNWRAP, A_EMPTY, 1);
     vm->objs[ok].x = jv_bool(done);
     jv on_err = JV_UNDEF;
-    if (!done && close_on_reject) {
+    if (!done && close_on_reject && vm->host) {
         uint32_t f = js_native_new(vm, N_AFS_CLOSE, A_EMPTY, 1);
         vm->objs[f].x = jv_obj(it);
         on_err = jv_obj(f);
@@ -2057,7 +2059,7 @@ int js_native_hidden(js_vm *vm, uint32_t f) {
     switch (id) {
     case N_ARRAY: case N_FP_CALL: case N_FP_APPLY: case N_THROW_TE: case N_PR_RESOLVE_FN: case N_PR_REJECT_FN: case N_PR_FIN_OK:
     case N_PR_FIN_ERR: case N_PR_THUNK_VALUE: case N_PR_THUNK_THROW: case N_PR_ELEM_OK: case N_PR_ELEM_ERR: case N_PR_CAP_EXEC:
-    case N_AG_RETURN_OK: case N_AG_RETURN_ERR: case N_AFS_UNWRAP: case N_AFS_CLOSE: case N_PX_FIRST + JPX_PROXY:
+    case N_AG_RETURN_OK: case N_AG_RETURN_ERR: case N_AFS_UNWRAP: case N_AFS_CLOSE: case N_FA_OK: case N_FA_ERR: case N_PX_FIRST + JPX_PROXY:
     case N_ST_FIRST + JST_GET: case N_ST_FIRST + JST_SET:
     case N_PX_FIRST + JPX_R_APPLY: case N_PX_FIRST + JPX_R_CONSTRUCT: return 1;
     default: return 0;
@@ -3221,6 +3223,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_AFS_UNWRAP: return iter_result(vm, a0, vm->objs[jv_idx(callee)].x == JV_TRUE);
     /* gc(): a collection now, for a test's script (called where no native's work is under way) */
     case N_GC: js_gc(vm); return JV_UNDEF;
+    case N_ARR_FROM_ASYNC: return js_from_async(vm, thisv, args, argc, N_FA_OK, N_FA_ERR);
+    case N_FA_OK: case N_FA_ERR: return js_from_async_go(vm, jv_idx(callee), id == N_FA_ERR, a0);
     case N_AFS_CLOSE: {
         /* IteratorClose with the rejection as its completion: what the closing throws is lost */
         js_iter_close(vm, jv_idx(vm->objs[jv_idx(callee)].x));
@@ -3610,6 +3614,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         /* the iterable's entries, each an object of a key and a value (V8's words else) */
         uint32_t o = js_obj_new(vm, JK_PLAIN, vm->object_proto);
         uint32_t items = js_array_new(vm, 0);
+        if (jv_is_nullish(a0)) return js_throw_msg(vm, vm->type_error_proto, "undefined is not iterable");
         if (!iterate_into(vm, a0, items)) return JV_HOLE;
         for (uint32_t i = 0; i < vm->objs[items].b && !vm->throwing; i++) {
             jv e = js_array_get(vm, items, i);
@@ -4162,9 +4167,9 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     }
     case N_STR_RAW: {
         /* String.raw`...`: the raw strings, the substitutions between them */
-        jv raw = jv_is_obj(a0) ? js_get(vm, a0, js_atom_ascii(vm, "raw")) : JV_UNDEF;
+        jv raw = jv_is_nullish(a0) ? JV_UNDEF : js_get(vm, a0, js_atom_ascii(vm, "raw"));
         if (vm->throwing) return JV_HOLE;
-        if (!jv_is_obj(raw)) return js_throw_msg(vm, vm->type_error_proto, "String.raw needs a template's strings");
+        if (jv_is_nullish(raw)) return js_throw_msg(vm, vm->type_error_proto, "Cannot convert undefined or null to object");
         uint32_t n = (uint32_t)len_of(vm, raw);
         uint32_t r = A_EMPTY;
         for (uint32_t i = 0; i < n && !vm->throwing; i++) {
@@ -4394,7 +4399,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (id == N_NP_VALUEOF) return tv;
         if (id == N_NP_TOSTRING) {
             double r = a0 == JV_UNDEF ? 10 : js_to_number(vm, a0);
-            if (r != 10 && (r < 2 || r > 36 || r != trunc(r))) return js_throw_msg(vm, vm->range_error_proto, "toString() radix must be between 2 and 36");
+            if (r != 10 && (r < 2 || r > 36 || r != trunc(r))) return js_throw_msg(vm, vm->range_error_proto, "toString() radix argument must be between 2 and 36");
             if (r == 10 || d != d || d == INFINITY || d == -INFINITY) return jv_str(js_num_to_str(vm, d));
             int radix = (int)r;
             char b[80];
@@ -5206,6 +5211,7 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, a, "isArray", N_ARR_ISARRAY, 1);
     defn(vm, a, "from", N_ARR_FROM, 1);
     defn(vm, a, "of", N_ARR_OF, 0);
+    defn(vm, a, "fromAsync", N_ARR_FROM_ASYNC, 1);
     uint32_t ap = vm->array_proto;
     static const char *const an[] = { "push", "pop", "shift", "unshift", "slice", "splice", "concat", "join", "reverse", "indexOf",
         "lastIndexOf", "includes", "find", "findIndex", "findLast", "findLastIndex", "filter", "map", "forEach", "reduce", "reduceRight",
