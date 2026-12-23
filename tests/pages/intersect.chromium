@@ -58,50 +58,50 @@ unobserve undefined
 disconnect undefined
 unobserve one not observed undefined
 records at once 0
+all 1 10 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+all   far false 0 box 8,908,100,50 seen 0,0,0,0 root 0,0,800,600
+all   a true 1 box 8,8,100,50 seen 8,8,100,50 root 0,0,800,600
+all   zero true 1 box 8,58,784,0 seen 8,58,784,0 root 0,0,800,600
+all   in1 true 0.8 box 23,143,100,50 seen 23,143,100,40 root 0,0,800,600
+all   in2 false 0 box 23,193,100,50 seen 0,0,0,0 root 0,0,800,600
+all   inline true 1 box 8,189,43.984375,17 seen 8,189,43.984375,17 root 0,0,800,600
+all   gone false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+all   abs true 0.5 box 750,20,100,50 seen 750,20,50,50 root 0,0,800,600
+all   left true 0 box -100,100,100,50 seen 0,100,0,50 root 0,0,800,600
+all   DIV false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 margin in2 true 0.2 box 23,193,100,50 seen 23,193,100,10 root -9,43,264,160
 of the document a true 1 box 8,8,100,50 seen 8,8,100,50 root 0,0,800,600 | BODY true 0.6232 box 8,8,784,950 seen 8,8,784,592 root 0,0,800,600
 thresholds far false 0 box 8,908,100,50 seen 0,0,0,0 root 0,0,800,800 | abs true 0.5 box 750,20,100,50 seen 750,20,50,50 root 0,0,800,800
-all 1 10 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
-  far false 0 box 8,908,100,50 seen 0,0,0,0 root 0,0,800,600
-  a true 1 box 8,8,100,50 seen 8,8,100,50 root 0,0,800,600
-  zero true 1 box 8,58,784,0 seen 8,58,784,0 root 0,0,800,600
-  in1 true 0.8 box 23,143,100,50 seen 23,143,100,40 root 0,0,800,600
-  in2 false 0 box 23,193,100,50 seen 0,0,0,0 root 0,0,800,600
-  inline true 1 box 8,189,43.984375,17 seen 8,189,43.984375,17 root 0,0,800,600
-  gone false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
-  abs true 0.5 box 750,20,100,50 seen 750,20,50,50 root 0,0,800,600
-  left true 0 box -100,100,100,50 seen 0,100,0,50 root 0,0,800,600
-  DIV false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 within in1 false 0.8 box 23,143,100,50 seen 23,143,100,40 root 13,63,220,120 | in2 false 0 box 23,193,100,50 seen 0,0,0,0 root 13,63,220,120 | a false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 -- moved into sight
-thresholds far true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,800
 all 2 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
-  far true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,600
+all   far true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,600
+thresholds far true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,800
 -- moved half out
 -- shown
 all 3 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
-  gone true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,600
+all   gone true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,600
 -- hidden
 all 4 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
-  gone false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+all   gone false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 -- a change that moves nothing over
 -- out of the page and in
 all 5 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
-  a false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+all   a false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 of the document a false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 -- the lost one put in
 all 6 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
-  lost true 1 box 8,158,784,5 seen 8,158,784,5 root 0,0,800,600
+all   lost true 1 box 8,158,784,5 seen 8,158,784,5 root 0,0,800,600
 -- observed anew
 all 7 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
-  abs true 0.5 box 750,40,100,50 seen 750,40,50,50 root 0,0,800,600
+all   abs true 0.5 box 750,40,100,50 seen 750,40,50,50 root 0,0,800,600
 -- let go before its call
 0
 -- visible
 visible abs true,zero false,far true,in1 false
 -- nested clips
-clips within deep true 0.54 box 100,330,100,50 seen 100,330,90,30 root 100,300,150,60 | out false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0 | fix false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0 | DIV false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 clips deep true 0.54 box 100,330,100,50 seen 100,330,90,30 root 0,0,800,600 | out true 0 box 400,600,100,50 seen 400,600,100,0 root 0,0,800,600 | fix true 1 box 300,400,100,50 seen 300,400,100,50 root 0,0,800,600
+clips within deep true 0.54 box 100,330,100,50 seen 100,330,90,30 root 100,300,150,60 | out false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0 | fix false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0 | DIV false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
 -- a callback that throws
 done
 error: RangeError: of an observer 1

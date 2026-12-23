@@ -1,0 +1,197 @@
+<!DOCTYPE html><title>Event targets</title>
+<body><div id=a><p id=b><i id=c>x</i></p></div>
+<script>
+// EventTarget as a constructor and a base class; listeners: their options, their order, what changes while they run
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
+function L(n) { var l = []; for (var i = 1; i < arguments.length; i++) l.push(T(arguments[i])); console.log(n + ' = ' + l.join(' | ')); }
+function target() { return new EventTarget(); }
+function fire(t, type, init) { return t.dispatchEvent(new Event(type || 'a', init)); }
+function noop() {}
+var S = Object.prototype.toString;
+
+L('made', function () { return S.call(new EventTarget()); }, function () { return EventTarget(); },
+  function () { return Object.getOwnPropertyNames(new EventTarget()).join(); }, function () { return EventTarget.length + EventTarget.name; },
+  function () { return new EventTarget(1, 2) instanceof EventTarget; }, function () { return Object.getPrototypeOf(EventTarget.prototype) === Object.prototype; });
+class X extends EventTarget { constructor(n) { super(); this.n = n; } hi() { return 'hi ' + this.n; } }
+L('extended', function () {
+  var x = new X(5), l = [], e = new Event('q', { bubbles: true });
+  x.addEventListener('q', function (e) { l.push(this === x, e.target === x, e.currentTarget === x, e.srcElement === x, e.eventPhase, e.composedPath().length, e.composedPath()[0] === x, e.isTrusted, arguments.length); });
+  var r = x.dispatchEvent(e);
+  return [x.hi(), S.call(x), x instanceof EventTarget, x.constructor.name, r, l, e.target === x, e.currentTarget, e.eventPhase, e.composedPath().length].join();
+}, function () { return Object.keys(new X(3)).join(); }, function () {
+  function N() {}
+  N.prototype = { mine: 1 };
+  var t = Reflect.construct(EventTarget, [], N);
+  return t.mine + String(t instanceof EventTarget) + typeof EventTarget.prototype.addEventListener.call(t, 'a', null);
+});
+L('add, few', function () { return target().addEventListener(); }, function () { return target().addEventListener('a'); }, function () { return target().addEventListener('a', undefined); },
+  function () { return target().addEventListener('a', null); }, function () { return target().addEventListener('a', 5); }, function () { return target().addEventListener('a', 'f'); },
+  function () { return target().addEventListener('a', true); }, function () { return target().addEventListener('a', Symbol()); }, function () { return target().addEventListener('a', {}); },
+  function () { return target().addEventListener(Symbol(), noop); });
+[5, 'x', '', null, undefined, Symbol(), 5n, 0n, [], {}].forEach(function (o) {
+  L('options ' + String(typeof o == 'object' ? JSON.stringify(o) : o), function () {
+    // whether the listener captures: removed as one that does
+    var t = target(), n = 0;
+    function f() { n++; }
+    t.addEventListener('a', f, o);
+    t.removeEventListener('a', f, true);
+    fire(t);
+    return n;
+  });
+});
+function px(l, o) {
+  return new Proxy(o || {}, { get: function (t, k) { l.push('get ' + String(k)); return t[k]; }, has: function (t, k) { l.push('has ' + String(k)); return k in t; } });
+}
+function told(l) { return { toString: function () { l.push('type'); return 'a'; } }; }
+L('order', function () { var l = []; target().addEventListener(told(l), px(l), px(l)); return l.join(); }, function () { var l = []; target().addEventListener('a', null, px(l)); return l.join(); },
+  function () { var l = []; target().removeEventListener(told(l), px(l), px(l)); return l.join(); }, function () { var l = []; target().removeEventListener('a', null, px(l)); return l.join(); },
+  function () { target().addEventListener('a', noop, { get capture() { throw new Error('c'); }, get once() { console.log('not read'); } }); },
+  function () { target().addEventListener({ toString: function () { throw new Error('t'); } }, 5); });
+L('remove', function () { return target().removeEventListener(); }, function () { return target().removeEventListener('a'); }, function () { return target().removeEventListener('a', 5); },
+  function () { return target().removeEventListener('a', undefined); }, function () { return target().removeEventListener('a', null, 5); }, function () { return target().removeEventListener('a', noop); });
+L('dispatch', function () { return target().dispatchEvent(); }, function () { return target().dispatchEvent(null); }, function () { return target().dispatchEvent({}); }, function () { return target().dispatchEvent('x'); }, function () {
+  var t = target(), r;
+  t.addEventListener('a', function (e) { r = T(function () { t.dispatchEvent(e); }); });
+  fire(t);
+  return r;
+}, function () { var t = target(), e = new Event('a'); return t.dispatchEvent(e) + '' + t.dispatchEvent(e); }, function () { return document.dispatchEvent.call(target(), new Event('a')); });
+L('receivers', function () { return EventTarget.prototype.addEventListener.call({}, 'a', noop); }, function () { return EventTarget.prototype.addEventListener.call(Object.create(EventTarget.prototype), 'a', noop); },
+  function () { return EventTarget.prototype.dispatchEvent.call(5, new Event('x')); }, function () { var n = 0, f = addEventListener; f('zz', function () { n++; }); fire(window, 'zz'); return n; });
+L('duplicates', function () {
+  var t = target(), n = 0, m;
+  function f() { n++; }
+  t.addEventListener('a', f); t.addEventListener('a', f, false); t.addEventListener('a', f, { capture: 0 }); t.addEventListener('a', f, { once: true });
+  t.addEventListener('a', f, true); t.addEventListener('a', f, { capture: 1 });
+  fire(t); m = n; fire(t);
+  return m + ',' + n;
+}, function () {
+  var t = target(), n = 0, m;
+  function f() { n++; }
+  t.addEventListener('a', f, true); t.removeEventListener('a', f);
+  fire(t); m = n; t.removeEventListener('a', f, { capture: true, once: true }); fire(t);
+  return m + ',' + n;
+});
+L('once', function () {
+  var t = target(), l = [];
+  t.addEventListener('a', function f() { l.push('f'); if (l.length < 6) fire(t); }, { once: true });
+  fire(t); fire(t);
+  return l.join();
+}, function () {
+  var t = target(), l = [];
+  function f() { l.push('f'); if (l.length < 4) t.addEventListener('a', f, { once: true }); }
+  t.addEventListener('a', f, { once: true });
+  for (var i = 0; i < 6; i++) fire(t);
+  return l.join();
+});
+L('objects', function () {
+  var t = target(), l = [], o = { handleEvent: function (e) { l.push(this === o, e.type); } };
+  t.addEventListener('a', o); fire(t); o.handleEvent = function () { l.push('second'); }; fire(t);
+  return l.join();
+}, function () {
+  var t = target(), l = [], o = { get handleEvent() { l.push('get'); return function () { l.push('called'); }; } };
+  t.addEventListener('a', o); fire(t); fire(t);
+  return l.join();
+}, function () {
+  var t = target(), l = [];
+  function f() { l.push('f'); }
+  f.handleEvent = function () { l.push('no'); };
+  t.addEventListener('a', f); fire(t);
+  return l.join();
+});
+L('changes', function () {
+  var t = target(), l = [];
+  function g() { l.push('g'); }
+  function h() { l.push('h'); }
+  t.addEventListener('a', function () { l.push('1'); t.removeEventListener('a', g); t.addEventListener('a', h); });
+  t.addEventListener('a', g); t.addEventListener('a', function () { l.push('3'); });
+  fire(t); l.push('/'); fire(t);
+  return l.join('');
+}, function () {
+  // removed and added again while the event is there: another listener, not called
+  var t = target(), l = [];
+  function g() { l.push('g'); }
+  t.addEventListener('a', function () { l.push('1'); t.removeEventListener('a', g); t.addEventListener('a', g); });
+  t.addEventListener('a', g);
+  fire(t); l.push('/'); fire(t);
+  return l.join('');
+}, function () {
+  var l = [];
+  function add() { l.push('c'); b.addEventListener('q', late); document.addEventListener('q', late); }
+  function late(e) { l.push('late ' + (e.currentTarget.id || 'doc')); }
+  c.addEventListener('q', add); fire(c, 'q', { bubbles: true });
+  b.removeEventListener('q', late); document.removeEventListener('q', late); c.removeEventListener('q', add);
+  return l.join();
+});
+function mark(l, n) { return function (e) { l.push(n + e.eventPhase); }; }
+L('at the target', function () {
+  // a node's capturing listeners first; another target's as they were added
+  var l = [];
+  c.addEventListener('r', mark(l, 'b1.')); c.addEventListener('r', mark(l, 'c1.'), true); c.addEventListener('r', mark(l, 'b2.')); c.addEventListener('r', mark(l, 'c2.'), true);
+  a.addEventListener('r', mark(l, 'ab')); a.addEventListener('r', mark(l, 'ac'), true); window.addEventListener('r', mark(l, 'wb')); window.addEventListener('r', mark(l, 'wc'), true);
+  fire(c, 'r', { bubbles: true }); l.push('/'); fire(c, 'r'); l.push('/'); fire(window, 'r'); l.push('/'); fire(document, 'r', { bubbles: true });
+  return l.join(' ');
+}, function () {
+  var l = [], t = target();
+  t.addEventListener('r', mark(l, 'b1.')); t.addEventListener('r', mark(l, 'c1.'), true); fire(t, 'r');
+  return l.join(' ');
+}, function () {
+  var l = [], t = target();
+  t.addEventListener('r', function () { l.push('b'); }); t.addEventListener('r', function (e) { l.push('c'); e.stopPropagation(); }, true); t.addEventListener('r', function (e) { l.push('c2'); }, true);
+  fire(t, 'r');
+  return l.join(' ');
+}, function () {
+  var l = [], t = target();
+  t.addEventListener('r', function () { l.push('b'); }); t.addEventListener('r', function (e) { l.push('c'); e.stopImmediatePropagation(); }, true); t.addEventListener('r', function (e) { l.push('c2'); }, true);
+  fire(t, 'r');
+  return l.join(' ');
+});
+
+function R(n, f) { try { console.log(n, f()); } catch (e) { console.log(n, 'threw', e.name, e.message); } }
+R('throwing', function () {
+  var t = target(), l = [];
+  t.addEventListener('a', function () { l.push(1); throw new Error('one'); }); t.addEventListener('a', function () { l.push(2); null.x; }); t.addEventListener('a', function () { l.push(3); });
+  l.push(fire(t));
+  return l.join();
+});
+[{}, { handleEvent: 5 }, { handleEvent: null }, { toString: function () { return 'me'; } }, /x/, []].forEach(function (o) { R('no handler', function () { var t = target(); t.addEventListener('a', o); return fire(t); }); });
+R('handleEvent throws', function () { var t = target(); t.addEventListener('a', { get handleEvent() { throw new RangeError('getter'); } }); return fire(t); });
+R('passive', function () {
+  var t = target(), l = [];
+  t.addEventListener('a', function (e) { e.preventDefault(); e.returnValue = false; l.push(e.defaultPrevented, e.returnValue); }, { passive: true });
+  t.addEventListener('a', function (e) { e.preventDefault(); l.push(e.defaultPrevented); });
+  l.push(fire(t, 'a', { cancelable: true }));
+  return l.join();
+});
+['touchstart', 'touchmove', 'wheel', 'mousewheel', 'touchend', 'scroll'].forEach(function (n) {
+  R('passive by default, ' + n, function () {
+    var l = [];
+    function f(e) { e.preventDefault(); l.push(e.defaultPrevented); }
+    [window, document, document.documentElement, document.body, a].forEach(function (t) { t.addEventListener(n, f); fire(t, n, { cancelable: true }); t.removeEventListener(n, f); });
+    window.addEventListener(n, f, { passive: false }); fire(window, n, { cancelable: true }); window.removeEventListener(n, f);
+    window.addEventListener(n, f, { passive: undefined }); fire(window, n, { cancelable: true }); window.removeEventListener(n, f);
+    return l.join();
+  });
+});
+R('nested', function () {
+  var t = target(), l = [];
+  t.addEventListener('a', function () { l.push('a1'); fire(t, 'b'); l.push('a2'); }); t.addEventListener('b', function () { l.push('b'); throw new Error('nested'); });
+  fire(t);
+  return l.join();
+});
+R('microtasks', function () {
+  var t = target(), l = [];
+  t.addEventListener('a', function () { l.push('1'); Promise.resolve().then(function () { l.push('m'); }); }); t.addEventListener('a', function () { l.push('2'); });
+  fire(t);
+  return l.join();
+});
+R('many', function () {
+  // a thousand listeners of as many types, added, removed, found
+  var t = target(), n = 0, fs = [];
+  for (var i = 0; i < 1000; i++) { fs.push(function () { n++; }); t.addEventListener('t' + i % 100, fs[i], i % 3 == 0); }
+  for (i = 0; i < 1000; i += 2) t.removeEventListener('t' + i % 100, fs[i], i % 3 == 0);
+  for (i = 1; i < 1000; i += 4) t.removeEventListener('t' + i % 100, fs[i], i % 3 != 0);
+  for (i = 0; i < 100; i++) fire(t, 't' + i);
+  return n;
+});
+</script>

@@ -1,6 +1,5 @@
 a &amp; b &lt; c &gt; d " e ' f &nbsp; g   h &amp;amp; ­ ​ 😀
-<div id="h" q="a &amp; b &lt; c &gt; d &quot; e ' f &nbsp; g
-h	i &amp;amp;"></div>
+"<div id=\"h\" q=\"a &amp; b &lt; c &gt; d &quot; e ' f &nbsp; g\nh\ti &amp;amp;\"></div>"
 raw style <style>a<b> &   "q"</style>
 raw script <script>a<b> &   "q"</script>
 raw xmp <xmp>a<b> &   "q"</xmp>

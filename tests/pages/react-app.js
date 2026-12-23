@@ -75,7 +75,8 @@
     const field = useRef(null);
     useEffect(() => { send({ type: 'type', text: '  milk ' }); send({ type: 'add' }); }, []);
     return h('form', { onSubmit: (e) => { e.preventDefault(); log('submit ' + field.current.text); send({ type: 'add' }); } }, h('h2', null, 'Tasks'),
-      h(Field, { ref: field, label: 'New task', name: 'task', value: state.text, placeholder: 'What next?', onChange: (e) => send({ type: 'type', text: e.target.value }) }),
+      h(Field, { ref: field, label: 'New task', name: 'task', value: state.text, placeholder: 'What next?', onChange: (e) => send({ type: 'type', text: e.target.value }),
+        onSelect: (e) => log('caret at ' + e.target.selectionStart + ' of ' + e.target.value.length), onKeyDown: (e) => { if (e.key === 'Escape') send({ type: 'type', text: '' }); } }),
       h('button', { id: 'add-task' }, 'Add'), h('button', { id: 'turn', type: 'button', onClick: () => send({ type: 'turn' }) }, 'Turn'),
       h('ol', null, state.all.map((t) => h('li', { key: t.id }, h('label', null, h('input', { type: 'checkbox', id: 'task-' + t.id, checked: t.done, onChange: () => send({ type: 'toggle', id: t.id }) }), ' ', t.done ? h('del', null, t.text) : t.text)))),
       h('p', null, state.all.filter((t) => !t.done).length, ' of ', state.all.length, ' left'));
@@ -90,11 +91,11 @@
     return h('div', { ref: box, style: { width: 120, height: 20, lineHeight: 1, marginTop: 4, WebkitLineClamp: 3, '--gap': '2px' } }, 'Box of ', size);
   }
   function Search({ query, set }) {
-    const [busy, start] = useTransition(), [kind, pick] = useState('all'), hello = useContext(Lang).hello, theme = useContext(Theme);
+    const [busy, start] = useTransition(), [text, type] = useState(query), [kind, pick] = useState('all'), hello = useContext(Lang).hello, theme = useContext(Theme);
     return h('div', { className: 'row ' + theme, onClickCapture: () => log('row captured'), onClick: (e) => log('row clicked by ' + e.target.tagName) },
-      h('input', { id: 'q', 'aria-label': 'Search', value: query, onChange: (e) => { const v = e.target.value; start(() => set(v)); } }),
+      h('input', { id: 'q', 'aria-label': 'Search', value: text, onChange: (e) => { const v = e.target.value; log('search ' + v); type(v); start(() => set(v)); } }),
       h('select', { id: 'kind', value: kind, onChange: (e) => pick(e.target.value) }, h('option', { value: 'all' }, 'All'), h('option', { value: 'food' }, 'Food')),
-      h('textarea', { id: 'note', defaultValue: 'a note', rows: 2 }), h('button', { id: 'clear', onClick: (e) => { e.stopPropagation(); log('cleared'); set('cheese'); pick('food'); } }, 'Only cheese'),
+      h('textarea', { id: 'note', defaultValue: 'a note', rows: 2 }), h('button', { id: 'clear', onClick: (e) => { e.stopPropagation(); log('cleared'); set('cheese'); type('cheese'); pick('food'); } }, 'Only cheese'),
       h('span', { className: 'grow' }, hello, busy ? '...' : '!', ' Kind: ', kind));
   }
   function App({ first }) {
@@ -112,7 +113,7 @@
   if (root.hasAttribute('data-server')) {
     const was = root.querySelector('h1');
     ReactDOM.hydrateRoot(root, app, { onRecoverableError: (e) => log('recovered from ' + e.message) });
-    setTimeout(() => log('hydrated: the same heading ' + (was === root.querySelector('h1'))), 200);
+    setTimeout(() => log('hydrated: the same heading ' + (was === root.querySelector('h1'))), 300);
   } else if (window.ReactDOMServer) window.ShopApp = app;
   else ReactDOM.createRoot(root).render(app);
 })();
