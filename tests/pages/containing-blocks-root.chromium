@@ -1,0 +1,7 @@
+# boxes of tests/pages/containing-blocks-root.html in Chromium (tools/bench/boxes.js): id, tag, x, y, width, height
+root html 0 0 800 900
+body body 0 0 800 900
+abs div 390 550 400 40
+fix div 390 560 400 30
+in div 0 0 400 100
+fix2 div 190 60 200 30
