@@ -32,6 +32,11 @@ int css_color_parse(const char *s, size_t n, uint32_t *rgba);
    the px in *out, or 0 when it is none */
 int css_length_eval(const char *s, size_t n, double basis, double *out);
 
+/* a length an attribute of an element writes (SVG 2, 4.2: any unit, a calc(), one that is a number so many px), its
+   percentages taken of basis (under 0: none is a length): 1 and the px in *out, or 0 when it is none. The element's computed values are at c0, the root
+   element's at root0; c0 0 has the initial font's, as an image's document has before it is read */
+int css_element_length(const css_style *s, uint32_t c0, uint32_t root0, const char *t, size_t n, double basis, double *out);
+
 /* the part of s from *i to the next top-level white space or comma, its start and
    length; 0 at the end of s. Parentheses and quotes are kept whole */
 int css_next_part(const char *s, size_t n, size_t *i, size_t *start, size_t *len);
@@ -67,7 +72,7 @@ typedef struct css_restyled { uint32_t node, pseudo, style, first; } css_restyle
    content's, an inline-size container): its subtree restyled, each change appended to out.
    0 when nothing could change: the cascade that ran last was not of this store and
    document, or x is no query container, or its subtree was made for this size already */
-int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, double w, double h, vector<css_restyled> *out);
+int css_container_restyle(css_style *s, const net_loader *net, const dom_document *d, uint32_t x, double w, double h, vector<css_restyled> *out);
 
 /* ---- counter styles (CSS Counter Styles 3) ---- */
 
