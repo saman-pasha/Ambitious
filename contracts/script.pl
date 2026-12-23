@@ -67,7 +67,8 @@ script_contract(record(console, [
 script_contract(record(error, [
     field(run,     ref(run)),
     field(phase,   enum(phase)),
-    field(message, span(text))
+    field(message, span(text)),
+    field(stack,   span(text))              % the calls it was made in, a line each as Chromium's console prints them ("    at f (url:line:column)")
 ])).
 script_contract(record(listener, [
     field(on,      enum(listen_on)),
@@ -260,6 +261,7 @@ script_contract(derived(script_storage_credential/3, 'a value that looks like a 
 script_contract(derived(script_custom_undefined/2, 'an element in the document whose name is a custom element\'s that no script defined, and its name')).
 script_contract(fact(script_console(field(run), field(level), field(text)), table(console), true)).
 script_contract(fact(script_error(field(run), field(phase), field(message)), table(error), true)).
+script_contract(fact(script_error_stack(handle, field(run), field(stack)), table(error), true)).
 script_contract(fact(script_listener(field(target), field(type), field(run)), table(listener), field(on) == node)).
 script_contract(fact(script_window_listener(field(type), field(run)), table(listener), field(on) == window)).
 script_contract(fact(script_capture(field(target), field(type)), table(listener), field(capture) == true)).

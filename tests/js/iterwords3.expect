@@ -1,0 +1,525 @@
+var { c = 5 } = zo  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 7
+var c, d, w = {}; ({ c = 5 } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 22
+(({ c = 5 }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 5 19
+(({ c = 5 } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 5 24
+for (var { c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 12
+var c, d, w = {}; for ({ c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 26
+try { throw zo; } catch ({ c = 5 }) { }  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 28
+var { u: c = 5 } = zo  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 10
+var c, d, w = {}; ({ u: c = 5 } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: c = 5 }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 22
+(({ u: c = 5 } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 27
+for (var { u: c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 15
+var c, d, w = {}; for ({ u: c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: c = 5 }) { }  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 31
+var { u: c } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zo' as it is null.  @ 10
+var c, d, w = {}; ({ u: c } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zo' as it is null.  @ 25
+(({ u: c }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'object null' as it is null.  @ 8 18
+(({ u: c } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 8 23
+for (var { u: c } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of '.for' as it is null.  @ 15
+var c, d, w = {}; for ({ u: c } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: c }) { }  [null null]  TypeError: Cannot destructure property 'u' of '.catch' as it is null.  @ 31
+var { u: [c] = zz } = zo  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 10
+var c, d, w = {}; ({ u: [c] = zz } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: [c] = zz }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 25
+(({ u: [c] = zz } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 30
+for (var { u: [c] = zz } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 15
+var c, d, w = {}; for ({ u: [c] = zz } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: [c] = zz }) { }  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 31
+var { u: { c } = zz } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: { c } = zz } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 25
+(({ u: { c } = zz }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 27
+(({ u: { c } = zz } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 32
+for (var { u: { c } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: { c } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: { c } = zz }) { }  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 31
+var { u: {} = zz } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: {} = zz } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 25
+(({ u: {} = zz }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 24
+(({ u: {} = zz } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 29
+for (var { u: {} = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: {} = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: {} = zz }) { }  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 31
+var { "u": c = 5 } = zo  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 12
+var c, d, w = {}; ({ "u": c = 5 } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 27
+(({ "u": c = 5 }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 10 24
+(({ "u": c = 5 } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 10 29
+for (var { "u": c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 17
+var c, d, w = {}; for ({ "u": c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 31
+try { throw zo; } catch ({ "u": c = 5 }) { }  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 33
+var { ["u"]: c = 5 } = zo  [null null]  TypeError: Cannot destructure 'zo' as it is null.  @ 5
+var c, d, w = {}; ({ ["u"]: c = 5 } = zo)  [null null]  TypeError: Cannot destructure 'zo' as it is null.  @ 20
+(({ ["u"]: c = 5 }) => 1)(zo)  [null null]  TypeError: Cannot destructure 'object null' as it is null.  @ 3 26
+(({ ["u"]: c = 5 } = zo) => 1)()  [null null]  TypeError: Cannot destructure '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 3 31
+for (var { ["u"]: c = 5 } of [zo]) ;  [null null]  TypeError: Cannot destructure '.for' as it is null.  @ 10
+var c, d, w = {}; for ({ ["u"]: c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null  @ 24
+try { throw zo; } catch ({ ["u"]: c = 5 }) { }  [null null]  TypeError: Cannot destructure '.catch' as it is null.  @ 26
+var { 0: c = 5 } = zo  [null null]  TypeError: Cannot read properties of null (reading '0')  @ 10
+var c, d, w = {}; ({ 0: c = 5 } = zo)  [null null]  TypeError: Cannot read properties of null (reading '0')  @ 25
+(({ 0: c = 5 }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading '0')  @ 8 22
+(({ 0: c = 5 } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading '0')  @ 8 27
+for (var { 0: c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading '0')  @ 15
+var c, d, w = {}; for ({ 0: c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading '0')  @ 29
+try { throw zo; } catch ({ 0: c = 5 }) { }  [null null]  TypeError: Cannot read properties of null (reading '0')  @ 31
+var { c = 5, d } = zo  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 7
+var c, d, w = {}; ({ c = 5, d } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 22
+(({ c = 5, d }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 5 22
+(({ c = 5, d } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 5 27
+for (var { c = 5, d } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 12
+var c, d, w = {}; for ({ c = 5, d } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 26
+try { throw zo; } catch ({ c = 5, d }) { }  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 28
+var { d, c = 5 } = zo  [null null]  TypeError: Cannot destructure property 'd' of 'zo' as it is null.  @ 7
+var c, d, w = {}; ({ d, c = 5 } = zo)  [null null]  TypeError: Cannot destructure property 'd' of 'zo' as it is null.  @ 22
+(({ d, c = 5 }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'd' of 'object null' as it is null.  @ 5 22
+(({ d, c = 5 } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'd' of '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 5 27
+for (var { d, c = 5 } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'd' of '.for' as it is null.  @ 12
+var c, d, w = {}; for ({ d, c = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'd')  @ 26
+try { throw zo; } catch ({ d, c = 5 }) { }  [null null]  TypeError: Cannot destructure property 'd' of '.catch' as it is null.  @ 28
+var { u: (c) } = zo  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; ({ u: (c) } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zo' as it is null.  @ 26
+(({ u: (c) }) => 1)(zo)  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) } = zo) => 1)()  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) } of [zo]) ;  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; for ({ u: (c) } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 30
+try { throw zo; } catch ({ u: (c) }) { }  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (c) = 5 } = zo  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; ({ u: (c) = 5 } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 26
+(({ u: (c) = 5 }) => 1)(zo)  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 } = zo) => 1)()  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) = 5 } of [zo]) ;  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; for ({ u: (c) = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 30
+try { throw zo; } catch ({ u: (c) = 5 }) { }  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w.x } = zo  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var c, d, w = {}; ({ u: w.x } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: w.x }) => 1)(zo)  [null null]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x } = zo) => 1)()  [null null]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x } of [zo]) ;  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var c, d, w = {}; for ({ u: w.x } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: w.x }) { }  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w.x = 5 } = zo  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var c, d, w = {}; ({ u: w.x = 5 } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: w.x = 5 }) => 1)(zo)  [null null]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 } = zo) => 1)()  [null null]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x = 5 } of [zo]) ;  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var c, d, w = {}; for ({ u: w.x = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: w.x = 5 }) { }  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w[0] } = zo  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; ({ u: w[0] } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: w[0] }) => 1)(zo)  [null null]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] } = zo) => 1)()  [null null]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] } of [zo]) ;  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; for ({ u: w[0] } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: w[0] }) { }  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w[0] = 5 } = zo  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; ({ u: w[0] = 5 } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: w[0] = 5 }) => 1)(zo)  [null null]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] = 5 } = zo) => 1)()  [null null]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] = 5 } of [zo]) ;  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var c, d, w = {}; for ({ u: w[0] = 5 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: w[0] = 5 }) { }  [null null]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (w.x) } = zo  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var c, d, w = {}; ({ u: (w.x) } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 26
+(({ u: (w.x) }) => 1)(zo)  [null null]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) } = zo) => 1)()  [null null]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: (w.x) } of [zo]) ;  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var c, d, w = {}; for ({ u: (w.x) } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 30
+try { throw zo; } catch ({ u: (w.x) }) { }  [null null]  SyntaxError: Illegal property in declaration context  @ 
+var { c = zf() } = zo  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 7
+var c, d, w = {}; ({ c = zf() } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 22
+(({ c = zf() }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 5 22
+(({ c = zf() } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 5 27
+for (var { c = zf() } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 12
+var c, d, w = {}; for ({ c = zf() } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 26
+try { throw zo; } catch ({ c = zf() }) { }  [null null]  TypeError: Cannot read properties of null (reading 'c')  @ 28
+var { u: c = () => 1 } = zo  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 10
+var c, d, w = {}; ({ u: c = () => 1 } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: c = () => 1 }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 28
+(({ u: c = () => 1 } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 33
+for (var { u: c = () => 1 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 15
+var c, d, w = {}; for ({ u: c = () => 1 } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: c = () => 1 }) { }  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 31
+var { u: { ...c } = zz } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: { ...c } = zz } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 25
+(({ u: { ...c } = zz }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 30
+(({ u: { ...c } = zz } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 35
+for (var { u: { ...c } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: { ...c } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: { ...c } = zz }) { }  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 31
+var { u: [] = zz } = zo  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 10
+var c, d, w = {}; ({ u: [] = zz } = zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 25
+(({ u: [] = zz }) => 1)(zo)  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 24
+(({ u: [] = zz } = zo) => 1)()  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 8 29
+for (var { u: [] = zz } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 15
+var c, d, w = {}; for ({ u: [] = zz } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: [] = zz }) { }  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 31
+var { u: { c = 5 } = zz } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: { c = 5 } = zz } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 25
+(({ u: { c = 5 } = zz }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 31
+(({ u: { c = 5 } = zz } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 36
+for (var { u: { c = 5 } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: { c = 5 } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: { c = 5 } = zz }) { }  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 31
+var { u: { d: c = 5 } } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zo' as it is null.  @ 10
+var c, d, w = {}; ({ u: { d: c = 5 } } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zo' as it is null.  @ 25
+(({ u: { d: c = 5 } }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'object null' as it is null.  @ 8 29
+(({ u: { d: c = 5 } } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 8 34
+for (var { u: { d: c = 5 } } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of '.for' as it is null.  @ 15
+var c, d, w = {}; for ({ u: { d: c = 5 } } of [zo]) ;  [null null]  TypeError: Cannot read properties of null (reading 'u')  @ 29
+try { throw zo; } catch ({ u: { d: c = 5 } }) { }  [null null]  TypeError: Cannot destructure property 'u' of '.catch' as it is null.  @ 31
+var { u: { d: c = 5 } = zz } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: { d: c = 5 } = zz } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 25
+(({ u: { d: c = 5 } = zz }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 34
+(({ u: { d: c = 5 } = zz } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 39
+for (var { u: { d: c = 5 } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: { d: c = 5 } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: { d: c = 5 } = zz }) { }  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 31
+var { u: { d: [c] = zz } = zz } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: { d: [c] = zz } = zz } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 25
+(({ u: { d: [c] = zz } = zz }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 37
+(({ u: { d: [c] = zz } = zz } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 42
+for (var { u: { d: [c] = zz } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: { d: [c] = zz } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: { d: [c] = zz } = zz }) { }  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 31
+var { u: { d: { c } = zz } = zz } = zo  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: { d: { c } = zz } = zz } = zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 25
+(({ u: { d: { c } = zz } = zz }) => 1)(zo)  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 39
+(({ u: { d: { c } = zz } = zz } = zo) => 1)()  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 8 44
+for (var { u: { d: { c } = zz } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: { d: { c } = zz } = zz } of [zo]) ;  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: { d: { c } = zz } = zz }) { }  [null null]  TypeError: Cannot destructure property 'u' of 'zz' as it is null.  @ 31
+var { u: [c] = zz } = zo  [undefined { u: null }]  TypeError: zz is not iterable  @ 16
+var c, d, w = {}; ({ u: [c] = zz } = zo)  [undefined { u: null }]  TypeError: zz is not iterable  @ 31
+(({ u: [c] = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: zz is not iterable  @ 14 25
+(({ u: [c] = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: zz is not iterable  @ 14 30
+for (var { u: [c] = zz } of [zo]) ;  [undefined { u: null }]  TypeError: zz is not iterable  @ 21
+var c, d, w = {}; for ({ u: [c] = zz } of [zo]) ;  [undefined { u: null }]  TypeError: zz is not iterable  @ 35
+try { throw zo; } catch ({ u: [c] = zz }) { }  [undefined { u: null }]  TypeError: zz is not iterable  @ 37
+var { u: { c } = zz } = zo  [undefined { u: null }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 12
+var c, d, w = {}; ({ u: { c } = zz } = zo)  [undefined { u: null }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 27
+(({ u: { c } = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 10 27
+(({ u: { c } = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 10 32
+for (var { u: { c } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 17
+var c, d, w = {}; for ({ u: { c } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 31
+try { throw zo; } catch ({ u: { c } = zz }) { }  [undefined { u: null }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 33
+var { u: {} = zz } = zo  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: {} = zz } = zo)  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 25
+(({ u: {} = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 8 24
+(({ u: {} = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 8 29
+for (var { u: {} = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: {} = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: {} = zz }) { }  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 31
+var { u: (c) } = zo  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) }) => 1)(zo)  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) } = zo) => 1)()  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) } of [zo]) ;  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) }) { }  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (c) = 5 } = zo  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 }) => 1)(zo)  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 } = zo) => 1)()  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) = 5 } of [zo]) ;  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) = 5 }) { }  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w.x } = zo  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x }) => 1)(zo)  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x } = zo) => 1)()  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x } of [zo]) ;  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x }) { }  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w.x = 5 } = zo  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 }) => 1)(zo)  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 } = zo) => 1)()  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x = 5 } of [zo]) ;  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x = 5 }) { }  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w[0] } = zo  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] }) => 1)(zo)  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] } = zo) => 1)()  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] } of [zo]) ;  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] }) { }  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w[0] = 5 } = zo  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] = 5 }) => 1)(zo)  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] = 5 } = zo) => 1)()  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] = 5 } of [zo]) ;  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] = 5 }) { }  [undefined { u: null }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (w.x) } = zo  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) }) => 1)(zo)  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) } = zo) => 1)()  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: (w.x) } of [zo]) ;  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: (w.x) }) { }  [undefined { u: null }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: { ...c } = zz } = zo  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 15
+var c, d, w = {}; ({ u: { ...c } = zz } = zo)  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 30
+(({ u: { ...c } = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 13 30
+(({ u: { ...c } = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 13 35
+for (var { u: { ...c } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 20
+var c, d, w = {}; for ({ u: { ...c } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 34
+try { throw zo; } catch ({ u: { ...c } = zz }) { }  [undefined { u: null }]  TypeError: Cannot destructure 'zz' as it is null.  @ 36
+var { u: [] = zz } = zo  [undefined { u: null }]  TypeError: zz is not iterable  @ 15
+var c, d, w = {}; ({ u: [] = zz } = zo)  [undefined { u: null }]  TypeError: zz is not iterable  @ 30
+(({ u: [] = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: zz is not iterable  @ 13 24
+(({ u: [] = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: zz is not iterable  @ 13 29
+for (var { u: [] = zz } of [zo]) ;  [undefined { u: null }]  TypeError: zz is not iterable  @ 20
+var c, d, w = {}; for ({ u: [] = zz } of [zo]) ;  [undefined { u: null }]  TypeError: zz is not iterable  @ 34
+try { throw zo; } catch ({ u: [] = zz }) { }  [undefined { u: null }]  TypeError: zz is not iterable  @ 36
+var { u: { c = 5 } = zz } = zo  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'c')  @ 12
+var c, d, w = {}; ({ u: { c = 5 } = zz } = zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'c')  @ 27
+(({ u: { c = 5 } = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'c')  @ 10 31
+(({ u: { c = 5 } = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'c')  @ 10 36
+for (var { u: { c = 5 } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'c')  @ 17
+var c, d, w = {}; for ({ u: { c = 5 } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'c')  @ 31
+try { throw zo; } catch ({ u: { c = 5 } = zz }) { }  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'c')  @ 33
+var { u: { d: c = 5 } } = zo  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 15
+var c, d, w = {}; ({ u: { d: c = 5 } } = zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 30
+(({ u: { d: c = 5 } }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 29
+(({ u: { d: c = 5 } } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 34
+for (var { u: { d: c = 5 } } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 20
+var c, d, w = {}; for ({ u: { d: c = 5 } } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 34
+try { throw zo; } catch ({ u: { d: c = 5 } }) { }  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 36
+var { u: { d: c = 5 } = zz } = zo  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 15
+var c, d, w = {}; ({ u: { d: c = 5 } = zz } = zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 30
+(({ u: { d: c = 5 } = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 34
+(({ u: { d: c = 5 } = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 39
+for (var { u: { d: c = 5 } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 20
+var c, d, w = {}; for ({ u: { d: c = 5 } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 34
+try { throw zo; } catch ({ u: { d: c = 5 } = zz }) { }  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 36
+var { u: { d: [c] = zz } = zz } = zo  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 15
+var c, d, w = {}; ({ u: { d: [c] = zz } = zz } = zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 30
+(({ u: { d: [c] = zz } = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 37
+(({ u: { d: [c] = zz } = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 42
+for (var { u: { d: [c] = zz } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 20
+var c, d, w = {}; for ({ u: { d: [c] = zz } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 34
+try { throw zo; } catch ({ u: { d: [c] = zz } = zz }) { }  [undefined { u: null }]  TypeError: Cannot read properties of null (reading 'd')  @ 36
+var { u: { d: { c } = zz } = zz } = zo  [undefined { u: null }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 15
+var c, d, w = {}; ({ u: { d: { c } = zz } = zz } = zo)  [undefined { u: null }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 30
+(({ u: { d: { c } = zz } = zz }) => 1)(zo)  [undefined { u: null }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 13 39
+(({ u: { d: { c } = zz } = zz } = zo) => 1)()  [undefined { u: null }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 13 44
+for (var { u: { d: { c } = zz } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 20
+var c, d, w = {}; for ({ u: { d: { c } = zz } = zz } of [zo]) ;  [undefined { u: null }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 34
+try { throw zo; } catch ({ u: { d: { c } = zz } = zz }) { }  [undefined { u: null }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 36
+var { u: [c] = zz } = zo  [null { }]  TypeError: zz is not iterable  @ 16
+var c, d, w = {}; ({ u: [c] = zz } = zo)  [null { }]  TypeError: zz is not iterable  @ 31
+(({ u: [c] = zz }) => 1)(zo)  [null { }]  TypeError: zz is not iterable  @ 14 25
+(({ u: [c] = zz } = zo) => 1)()  [null { }]  TypeError: zz is not iterable  @ 14 30
+for (var { u: [c] = zz } of [zo]) ;  [null { }]  TypeError: zz is not iterable  @ 21
+var c, d, w = {}; for ({ u: [c] = zz } of [zo]) ;  [null { }]  TypeError: zz is not iterable  @ 35
+try { throw zo; } catch ({ u: [c] = zz }) { }  [null { }]  TypeError: zz is not iterable  @ 37
+var { u: { c } = zz } = zo  [null { }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 12
+var c, d, w = {}; ({ u: { c } = zz } = zo)  [null { }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 27
+(({ u: { c } = zz }) => 1)(zo)  [null { }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 10 27
+(({ u: { c } = zz } = zo) => 1)()  [null { }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 10 32
+for (var { u: { c } = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 17
+var c, d, w = {}; for ({ u: { c } = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 31
+try { throw zo; } catch ({ u: { c } = zz }) { }  [null { }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 33
+var { u: {} = zz } = zo  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 10
+var c, d, w = {}; ({ u: {} = zz } = zo)  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 25
+(({ u: {} = zz }) => 1)(zo)  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 8 24
+(({ u: {} = zz } = zo) => 1)()  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 8 29
+for (var { u: {} = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 15
+var c, d, w = {}; for ({ u: {} = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 29
+try { throw zo; } catch ({ u: {} = zz }) { }  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 31
+var { u: (c) } = zo  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) }) => 1)(zo)  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) } = zo) => 1)()  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) } of [zo]) ;  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) }) { }  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (c) = 5 } = zo  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 }) => 1)(zo)  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 } = zo) => 1)()  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) = 5 } of [zo]) ;  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) = 5 }) { }  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w.x } = zo  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x }) => 1)(zo)  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x } = zo) => 1)()  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x } of [zo]) ;  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x }) { }  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w.x = 5 } = zo  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 }) => 1)(zo)  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 } = zo) => 1)()  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x = 5 } of [zo]) ;  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x = 5 }) { }  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w[0] } = zo  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] }) => 1)(zo)  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] } = zo) => 1)()  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] } of [zo]) ;  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] }) { }  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w[0] = 5 } = zo  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] = 5 }) => 1)(zo)  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] = 5 } = zo) => 1)()  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] = 5 } of [zo]) ;  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] = 5 }) { }  [null { }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (w.x) } = zo  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) }) => 1)(zo)  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) } = zo) => 1)()  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: (w.x) } of [zo]) ;  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: (w.x) }) { }  [null { }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: { ...c } = zz } = zo  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 15
+var c, d, w = {}; ({ u: { ...c } = zz } = zo)  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 30
+(({ u: { ...c } = zz }) => 1)(zo)  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 13 30
+(({ u: { ...c } = zz } = zo) => 1)()  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 13 35
+for (var { u: { ...c } = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 20
+var c, d, w = {}; for ({ u: { ...c } = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 34
+try { throw zo; } catch ({ u: { ...c } = zz }) { }  [null { }]  TypeError: Cannot destructure 'zz' as it is null.  @ 36
+var { u: [] = zz } = zo  [null { }]  TypeError: zz is not iterable  @ 15
+var c, d, w = {}; ({ u: [] = zz } = zo)  [null { }]  TypeError: zz is not iterable  @ 30
+(({ u: [] = zz }) => 1)(zo)  [null { }]  TypeError: zz is not iterable  @ 13 24
+(({ u: [] = zz } = zo) => 1)()  [null { }]  TypeError: zz is not iterable  @ 13 29
+for (var { u: [] = zz } of [zo]) ;  [null { }]  TypeError: zz is not iterable  @ 20
+var c, d, w = {}; for ({ u: [] = zz } of [zo]) ;  [null { }]  TypeError: zz is not iterable  @ 34
+try { throw zo; } catch ({ u: [] = zz }) { }  [null { }]  TypeError: zz is not iterable  @ 36
+var { u: { c = 5 } = zz } = zo  [null { }]  TypeError: Cannot read properties of null (reading 'c')  @ 12
+var c, d, w = {}; ({ u: { c = 5 } = zz } = zo)  [null { }]  TypeError: Cannot read properties of null (reading 'c')  @ 27
+(({ u: { c = 5 } = zz }) => 1)(zo)  [null { }]  TypeError: Cannot read properties of null (reading 'c')  @ 10 31
+(({ u: { c = 5 } = zz } = zo) => 1)()  [null { }]  TypeError: Cannot read properties of null (reading 'c')  @ 10 36
+for (var { u: { c = 5 } = zz } of [zo]) ;  [null { }]  TypeError: Cannot read properties of null (reading 'c')  @ 17
+var c, d, w = {}; for ({ u: { c = 5 } = zz } of [zo]) ;  [null { }]  TypeError: Cannot read properties of null (reading 'c')  @ 31
+try { throw zo; } catch ({ u: { c = 5 } = zz }) { }  [null { }]  TypeError: Cannot read properties of null (reading 'c')  @ 33
+var { u: { d: c = 5 } } = zo  [null { }]  TypeError: Cannot read properties of undefined (reading 'd')  @ 15
+var c, d, w = {}; ({ u: { d: c = 5 } } = zo)  [null { }]  TypeError: Cannot read properties of undefined (reading 'd')  @ 30
+(({ u: { d: c = 5 } }) => 1)(zo)  [null { }]  TypeError: Cannot read properties of undefined (reading 'd')  @ 13 29
+(({ u: { d: c = 5 } } = zo) => 1)()  [null { }]  TypeError: Cannot read properties of undefined (reading 'd')  @ 13 34
+for (var { u: { d: c = 5 } } of [zo]) ;  [null { }]  TypeError: Cannot read properties of undefined (reading 'd')  @ 20
+var c, d, w = {}; for ({ u: { d: c = 5 } } of [zo]) ;  [null { }]  TypeError: Cannot read properties of undefined (reading 'd')  @ 34
+try { throw zo; } catch ({ u: { d: c = 5 } }) { }  [null { }]  TypeError: Cannot read properties of undefined (reading 'd')  @ 36
+var { u: { d: c = 5 } = zz } = zo  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 15
+var c, d, w = {}; ({ u: { d: c = 5 } = zz } = zo)  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 30
+(({ u: { d: c = 5 } = zz }) => 1)(zo)  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 34
+(({ u: { d: c = 5 } = zz } = zo) => 1)()  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 39
+for (var { u: { d: c = 5 } = zz } of [zo]) ;  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 20
+var c, d, w = {}; for ({ u: { d: c = 5 } = zz } of [zo]) ;  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 34
+try { throw zo; } catch ({ u: { d: c = 5 } = zz }) { }  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 36
+var { u: { d: [c] = zz } = zz } = zo  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 15
+var c, d, w = {}; ({ u: { d: [c] = zz } = zz } = zo)  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 30
+(({ u: { d: [c] = zz } = zz }) => 1)(zo)  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 37
+(({ u: { d: [c] = zz } = zz } = zo) => 1)()  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 13 42
+for (var { u: { d: [c] = zz } = zz } of [zo]) ;  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 20
+var c, d, w = {}; for ({ u: { d: [c] = zz } = zz } of [zo]) ;  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 34
+try { throw zo; } catch ({ u: { d: [c] = zz } = zz }) { }  [null { }]  TypeError: Cannot read properties of null (reading 'd')  @ 36
+var { u: { d: { c } = zz } = zz } = zo  [null { }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 15
+var c, d, w = {}; ({ u: { d: { c } = zz } = zz } = zo)  [null { }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 30
+(({ u: { d: { c } = zz } = zz }) => 1)(zo)  [null { }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 13 39
+(({ u: { d: { c } = zz } = zz } = zo) => 1)()  [null { }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 13 44
+for (var { u: { d: { c } = zz } = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 20
+var c, d, w = {}; for ({ u: { d: { c } = zz } = zz } of [zo]) ;  [null { }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 34
+try { throw zo; } catch ({ u: { d: { c } = zz } = zz }) { }  [null { }]  TypeError: Cannot destructure property 'd' of 'zz' as it is null.  @ 36
+var { u: [c] = zz } = zo  [{} {}]  TypeError: zz is not iterable  @ 16
+var c, d, w = {}; ({ u: [c] = zz } = zo)  [{} {}]  TypeError: zz is not iterable  @ 31
+(({ u: [c] = zz }) => 1)(zo)  [{} {}]  TypeError: zz is not iterable  @ 14 25
+(({ u: [c] = zz } = zo) => 1)()  [{} {}]  TypeError: zz is not iterable  @ 14 30
+for (var { u: [c] = zz } of [zo]) ;  [{} {}]  TypeError: zz is not iterable  @ 21
+var c, d, w = {}; for ({ u: [c] = zz } of [zo]) ;  [{} {}]  TypeError: zz is not iterable  @ 35
+try { throw zo; } catch ({ u: [c] = zz }) { }  [{} {}]  TypeError: zz is not iterable  @ 37
+var { u: (c) } = zo  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) }) => 1)(zo)  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) } = zo) => 1)()  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) } of [zo]) ;  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) }) { }  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (c) = 5 } = zo  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 }) => 1)(zo)  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 } = zo) => 1)()  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) = 5 } of [zo]) ;  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) = 5 }) { }  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w.x } = zo  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x }) => 1)(zo)  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x } = zo) => 1)()  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x } of [zo]) ;  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x }) { }  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w.x = 5 } = zo  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 }) => 1)(zo)  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 } = zo) => 1)()  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x = 5 } of [zo]) ;  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x = 5 }) { }  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w[0] } = zo  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] }) => 1)(zo)  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] } = zo) => 1)()  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] } of [zo]) ;  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] }) { }  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w[0] = 5 } = zo  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] = 5 }) => 1)(zo)  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] = 5 } = zo) => 1)()  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] = 5 } of [zo]) ;  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] = 5 }) { }  [{} {}]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (w.x) } = zo  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) }) => 1)(zo)  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) } = zo) => 1)()  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: (w.x) } of [zo]) ;  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: (w.x) }) { }  [{} {}]  SyntaxError: Illegal property in declaration context  @ 
+var { u: [] = zz } = zo  [{} {}]  TypeError: zz is not iterable  @ 15
+var c, d, w = {}; ({ u: [] = zz } = zo)  [{} {}]  TypeError: zz is not iterable  @ 30
+(({ u: [] = zz }) => 1)(zo)  [{} {}]  TypeError: zz is not iterable  @ 13 24
+(({ u: [] = zz } = zo) => 1)()  [{} {}]  TypeError: zz is not iterable  @ 13 29
+for (var { u: [] = zz } of [zo]) ;  [{} {}]  TypeError: zz is not iterable  @ 20
+var c, d, w = {}; for ({ u: [] = zz } of [zo]) ;  [{} {}]  TypeError: zz is not iterable  @ 34
+try { throw zo; } catch ({ u: [] = zz }) { }  [{} {}]  TypeError: zz is not iterable  @ 36
+var { u: { d: c = 5 } } = zo  [{} {}]  TypeError: Cannot read properties of undefined (reading 'd')  @ 15
+var c, d, w = {}; ({ u: { d: c = 5 } } = zo)  [{} {}]  TypeError: Cannot read properties of undefined (reading 'd')  @ 30
+(({ u: { d: c = 5 } }) => 1)(zo)  [{} {}]  TypeError: Cannot read properties of undefined (reading 'd')  @ 13 29
+(({ u: { d: c = 5 } } = zo) => 1)()  [{} {}]  TypeError: Cannot read properties of undefined (reading 'd')  @ 13 34
+for (var { u: { d: c = 5 } } of [zo]) ;  [{} {}]  TypeError: Cannot read properties of undefined (reading 'd')  @ 20
+var c, d, w = {}; for ({ u: { d: c = 5 } } of [zo]) ;  [{} {}]  TypeError: Cannot read properties of undefined (reading 'd')  @ 34
+try { throw zo; } catch ({ u: { d: c = 5 } }) { }  [{} {}]  TypeError: Cannot read properties of undefined (reading 'd')  @ 36
+var { u: { d: [c] = zz } = zz } = zo  [{} {}]  TypeError: zz is not iterable  @ 21
+var c, d, w = {}; ({ u: { d: [c] = zz } = zz } = zo)  [{} {}]  TypeError: zz is not iterable  @ 36
+(({ u: { d: [c] = zz } = zz }) => 1)(zo)  [{} {}]  TypeError: zz is not iterable  @ 19 37
+(({ u: { d: [c] = zz } = zz } = zo) => 1)()  [{} {}]  TypeError: zz is not iterable  @ 19 42
+for (var { u: { d: [c] = zz } = zz } of [zo]) ;  [{} {}]  TypeError: zz is not iterable  @ 26
+var c, d, w = {}; for ({ u: { d: [c] = zz } = zz } of [zo]) ;  [{} {}]  TypeError: zz is not iterable  @ 40
+try { throw zo; } catch ({ u: { d: [c] = zz } = zz }) { }  [{} {}]  TypeError: zz is not iterable  @ 42
+var { u: [c] = zz } = zo  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 16
+var c, d, w = {}; ({ u: [c] = zz } = zo)  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 31
+(({ u: [c] = zz }) => 1)(zo)  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 14 25
+(({ u: [c] = zz } = zo) => 1)()  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 14 30
+for (var { u: [c] = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 21
+var c, d, w = {}; for ({ u: [c] = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 35
+try { throw zo; } catch ({ u: [c] = zz }) { }  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 37
+var { u: (c) } = zo  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) }) => 1)(zo)  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) } = zo) => 1)()  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) } of [zo]) ;  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) }) { }  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (c) = 5 } = zo  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 }) => 1)(zo)  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: (c) = 5 } = zo) => 1)()  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+for (var { u: (c) = 5 } of [zo]) ;  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: (c) = 5 }) { }  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w.x } = zo  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x }) => 1)(zo)  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x } = zo) => 1)()  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x } of [zo]) ;  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x }) { }  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w.x = 5 } = zo  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 }) => 1)(zo)  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w.x = 5 } = zo) => 1)()  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w.x = 5 } of [zo]) ;  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: w.x = 5 }) { }  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: w[0] } = zo  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] }) => 1)(zo)  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] } = zo) => 1)()  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] } of [zo]) ;  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] }) { }  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: w[0] = 5 } = zo  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+(({ u: w[0] = 5 }) => 1)(zo)  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: w[0] = 5 } = zo) => 1)()  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: w[0] = 5 } of [zo]) ;  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+try { throw zo; } catch ({ u: w[0] = 5 }) { }  [null { u: { d: null } }]  SyntaxError: Invalid destructuring assignment target  @ 
+var { u: (w.x) } = zo  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) }) => 1)(zo)  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+(({ u: (w.x) } = zo) => 1)()  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+for (var { u: (w.x) } of [zo]) ;  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+try { throw zo; } catch ({ u: (w.x) }) { }  [null { u: { d: null } }]  SyntaxError: Illegal property in declaration context  @ 
+var { u: [] = zz } = zo  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 15
+var c, d, w = {}; ({ u: [] = zz } = zo)  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 30
+(({ u: [] = zz }) => 1)(zo)  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 13 24
+(({ u: [] = zz } = zo) => 1)()  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 13 29
+for (var { u: [] = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 20
+var c, d, w = {}; for ({ u: [] = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 34
+try { throw zo; } catch ({ u: [] = zz }) { }  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 36
+var { u: { d: [c] = zz } = zz } = zo  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 21
+var c, d, w = {}; ({ u: { d: [c] = zz } = zz } = zo)  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 36
+(({ u: { d: [c] = zz } = zz }) => 1)(zo)  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 19 37
+(({ u: { d: [c] = zz } = zz } = zo) => 1)()  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 19 42
+for (var { u: { d: [c] = zz } = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 26
+var c, d, w = {}; for ({ u: { d: [c] = zz } = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 40
+try { throw zo; } catch ({ u: { d: [c] = zz } = zz }) { }  [null { u: { d: null } }]  TypeError: zz is not iterable  @ 42
+var { u: { d: { c } = zz } = zz } = zo  [null { u: { d: null } }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 17
+var c, d, w = {}; ({ u: { d: { c } = zz } = zz } = zo)  [null { u: { d: null } }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 32
+(({ u: { d: { c } = zz } = zz }) => 1)(zo)  [null { u: { d: null } }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 15 39
+(({ u: { d: { c } = zz } = zz } = zo) => 1)()  [null { u: { d: null } }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 15 44
+for (var { u: { d: { c } = zz } = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 22
+var c, d, w = {}; for ({ u: { d: { c } = zz } = zz } of [zo]) ;  [null { u: { d: null } }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 36
+try { throw zo; } catch ({ u: { d: { c } = zz } = zz }) { }  [null { u: { d: null } }]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 38

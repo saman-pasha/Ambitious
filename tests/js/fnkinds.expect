@@ -1,0 +1,39 @@
+false
+GeneratorFunction
+AsyncFunction
+AsyncGeneratorFunction
+false
+[object GeneratorFunction]
+[object AsyncFunction]
+[object AsyncGeneratorFunction]
+true
+true
+true
+true
+undefined
+1,2
+function* anonymous(a
+) {
+yield a
+}
+async function anonymous(a
+) {
+await a
+}
+async function* anonymous(a
+) {
+yield a
+}
+anonymous
+1
+true
+true
+false
+throws TypeError: (intermediate value) is not a constructor
+throws TypeError: (intermediate value) is not a constructor
+{"writable":false,"enumerable":false,"configurable":true}
+{"value":{},"writable":false,"enumerable":false,"configurable":true}
+{"value":"GeneratorFunction","writable":false,"enumerable":false,"configurable":true}
+prototype,constructor,Symbol(Symbol.toStringTag)
+constructor,Symbol(Symbol.toStringTag)
+length,name,prototype

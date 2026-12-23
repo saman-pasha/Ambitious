@@ -1029,6 +1029,8 @@ static const char *const kind_name[JIK_N] = { "Intl.Locale", "Intl.Collator", "I
 static const uint32_t kind_av[JIK_N] = { AV_GENERAL, AV_COLLATOR, AV_GENERAL, AV_GENERAL, AV_PLURAL, AV_GENERAL, AV_GENERAL,
     AV_GENERAL, AV_GENERAL, AV_GENERAL, AV_GENERAL };
 
+int js_intl_locales(js_vm *vm, jv locales) { return canonical_list(vm, locales) != 0; }
+
 /* SupportedLocales: the requested tags whose best available locale exists */
 static jv supported_locales(js_vm *vm, uint32_t kind, jv locales, jv options) {
     uint32_t req = canonical_list(vm, locales);
@@ -7691,7 +7693,7 @@ static void getter(js_vm *vm, uint32_t o, uint32_t first, uint32_t id, const cha
     js_define_accessor(vm, o, js_atom_ascii(vm, name), jv_obj(g), JV_HOLE, JS_SHAPE_HIDDEN);
 }
 static void tag_of(js_vm *vm, uint32_t o, const char *name) {
-    js_define(vm, o, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, name)), JS_SHAPE_HIDDEN);
+    js_define(vm, o, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, name)), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 }
 /* a constructor on Intl, its prototype made, with supportedLocalesOf when it has one */
 static uint32_t intl_ctor(js_vm *vm, uint32_t intl, uint32_t first, uint32_t id, uint32_t kind, const char *name, uint32_t nargs, int supported) {

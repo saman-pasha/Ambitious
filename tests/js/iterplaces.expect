@@ -1,0 +1,540 @@
+var { u: c } = zo  Error: got  @ -114 10
+var c, d; ({ u: c } = zo)  Error: got  @ -114 17
+(({ u: c }) => 1)(zo)  Error: got  @ -114 8 18
+var { u: [c] } = zo  Error: got  @ -114 10
+var c, d; ({ u: [c] } = zo)  Error: got  @ -114 17
+(({ u: [c] }) => 1)(zo)  Error: got  @ -114 8 20
+var { u: {} } = zo  Error: got  @ -114 10
+var c, d; ({ u: {} } = zo)  Error: got  @ -114 17
+(({ u: {} }) => 1)(zo)  Error: got  @ -114 8 19
+var { u: { x: d } } = zo  Error: got  @ -114 10
+var c, d; ({ u: { x: d } } = zo)  Error: got  @ -114 17
+(({ u: { x: d } }) => 1)(zo)  Error: got  @ -114 8 25
+var { u: { ["x"]: d } } = zo  Error: got  @ -114 10
+var c, d; ({ u: { ["x"]: d } } = zo)  Error: got  @ -114 17
+(({ u: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 8 29
+var { u: { ...d } } = zo  Error: got  @ -114 10
+var c, d; ({ u: { ...d } } = zo)  Error: got  @ -114 17
+(({ u: { ...d } }) => 1)(zo)  Error: got  @ -114 8 25
+var { u: [] } = zo  Error: got  @ -114 10
+var c, d; ({ u: [] } = zo)  Error: got  @ -114 17
+(({ u: [] }) => 1)(zo)  Error: got  @ -114 8 19
+var { u: c = 1 } = zo  Error: got  @ -114 10
+var c, d; ({ u: c = 1 } = zo)  Error: got  @ -114 17
+(({ u: c = 1 }) => 1)(zo)  Error: got  @ -114 8 22
+var { u: [c] = [1] } = zo  Error: got  @ -114 10
+var c, d; ({ u: [c] = [1] } = zo)  Error: got  @ -114 17
+(({ u: [c] = [1] }) => 1)(zo)  Error: got  @ -114 8 26
+var { u: { x: d } = {} } = zo  Error: got  @ -114 10
+var c, d; ({ u: { x: d } = {} } = zo)  Error: got  @ -114 17
+(({ u: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 8 30
+var { ["u"]: c } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: c } = zo)  Error: got  @ -114 21
+(({ ["u"]: c }) => 1)(zo)  Error: got  @ -114 12 22
+var { ["u"]: [c] } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: [c] } = zo)  Error: got  @ -114 21
+(({ ["u"]: [c] }) => 1)(zo)  Error: got  @ -114 12 24
+var { ["u"]: {} } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: {} } = zo)  Error: got  @ -114 21
+(({ ["u"]: {} }) => 1)(zo)  Error: got  @ -114 12 23
+var { ["u"]: { x: d } } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: { x: d } } = zo)  Error: got  @ -114 21
+(({ ["u"]: { x: d } }) => 1)(zo)  Error: got  @ -114 12 29
+var { ["u"]: { ["x"]: d } } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: { ["x"]: d } } = zo)  Error: got  @ -114 21
+(({ ["u"]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 12 33
+var { ["u"]: { ...d } } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: { ...d } } = zo)  Error: got  @ -114 21
+(({ ["u"]: { ...d } }) => 1)(zo)  Error: got  @ -114 12 29
+var { ["u"]: [] } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: [] } = zo)  Error: got  @ -114 21
+(({ ["u"]: [] }) => 1)(zo)  Error: got  @ -114 12 23
+var { ["u"]: c = 1 } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: c = 1 } = zo)  Error: got  @ -114 21
+(({ ["u"]: c = 1 }) => 1)(zo)  Error: got  @ -114 12 26
+var { ["u"]: [c] = [1] } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: [c] = [1] } = zo)  Error: got  @ -114 21
+(({ ["u"]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 12 30
+var { ["u"]: { x: d } = {} } = zo  Error: got  @ -114 14
+var c, d; ({ ["u"]: { x: d } = {} } = zo)  Error: got  @ -114 21
+(({ ["u"]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 12 34
+var { [k]: c } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: c } = zo)  Error: got  @ -114 15
+(({ [k]: c }) => 1)(zo)  Error: got  @ -114 6 20
+var { [k]: [c] } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: [c] } = zo)  Error: got  @ -114 15
+(({ [k]: [c] }) => 1)(zo)  Error: got  @ -114 6 22
+var { [k]: {} } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: {} } = zo)  Error: got  @ -114 15
+(({ [k]: {} }) => 1)(zo)  Error: got  @ -114 6 21
+var { [k]: { x: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: { x: d } } = zo)  Error: got  @ -114 15
+(({ [k]: { x: d } }) => 1)(zo)  Error: got  @ -114 6 27
+var { [k]: { ["x"]: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: { ["x"]: d } } = zo)  Error: got  @ -114 15
+(({ [k]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 6 31
+var { [k]: { ...d } } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: { ...d } } = zo)  Error: got  @ -114 15
+(({ [k]: { ...d } }) => 1)(zo)  Error: got  @ -114 6 27
+var { [k]: [] } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: [] } = zo)  Error: got  @ -114 15
+(({ [k]: [] }) => 1)(zo)  Error: got  @ -114 6 21
+var { [k]: c = 1 } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: c = 1 } = zo)  Error: got  @ -114 15
+(({ [k]: c = 1 }) => 1)(zo)  Error: got  @ -114 6 24
+var { [k]: [c] = [1] } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: [c] = [1] } = zo)  Error: got  @ -114 15
+(({ [k]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 6 28
+var { [k]: { x: d } = {} } = zo  Error: got  @ -114 8
+var c, d; ({ [k]: { x: d } = {} } = zo)  Error: got  @ -114 15
+(({ [k]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 6 32
+var { [("u")]: c } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: c } = zo)  Error: got  @ -114 23
+(({ [("u")]: c }) => 1)(zo)  Error: got  @ -114 14 24
+var { [("u")]: [c] } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: [c] } = zo)  Error: got  @ -114 23
+(({ [("u")]: [c] }) => 1)(zo)  Error: got  @ -114 14 26
+var { [("u")]: {} } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: {} } = zo)  Error: got  @ -114 23
+(({ [("u")]: {} }) => 1)(zo)  Error: got  @ -114 14 25
+var { [("u")]: { x: d } } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: { x: d } } = zo)  Error: got  @ -114 23
+(({ [("u")]: { x: d } }) => 1)(zo)  Error: got  @ -114 14 31
+var { [("u")]: { ["x"]: d } } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: { ["x"]: d } } = zo)  Error: got  @ -114 23
+(({ [("u")]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 14 35
+var { [("u")]: { ...d } } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: { ...d } } = zo)  Error: got  @ -114 23
+(({ [("u")]: { ...d } }) => 1)(zo)  Error: got  @ -114 14 31
+var { [("u")]: [] } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: [] } = zo)  Error: got  @ -114 23
+(({ [("u")]: [] }) => 1)(zo)  Error: got  @ -114 14 25
+var { [("u")]: c = 1 } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: c = 1 } = zo)  Error: got  @ -114 23
+(({ [("u")]: c = 1 }) => 1)(zo)  Error: got  @ -114 14 28
+var { [("u")]: [c] = [1] } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: [c] = [1] } = zo)  Error: got  @ -114 23
+(({ [("u")]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 14 32
+var { [("u")]: { x: d } = {} } = zo  Error: got  @ -114 16
+var c, d; ({ [("u")]: { x: d } = {} } = zo)  Error: got  @ -114 23
+(({ [("u")]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 14 36
+var { [k + ""]: c } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: c } = zo)  Error: got  @ -114 17
+(({ [k + ""]: c }) => 1)(zo)  Error: got  @ -114 8 25
+var { [k + ""]: [c] } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: [c] } = zo)  Error: got  @ -114 17
+(({ [k + ""]: [c] }) => 1)(zo)  Error: got  @ -114 8 27
+var { [k + ""]: {} } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: {} } = zo)  Error: got  @ -114 17
+(({ [k + ""]: {} }) => 1)(zo)  Error: got  @ -114 8 26
+var { [k + ""]: { x: d } } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: { x: d } } = zo)  Error: got  @ -114 17
+(({ [k + ""]: { x: d } }) => 1)(zo)  Error: got  @ -114 8 32
+var { [k + ""]: { ["x"]: d } } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: { ["x"]: d } } = zo)  Error: got  @ -114 17
+(({ [k + ""]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 8 36
+var { [k + ""]: { ...d } } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: { ...d } } = zo)  Error: got  @ -114 17
+(({ [k + ""]: { ...d } }) => 1)(zo)  Error: got  @ -114 8 32
+var { [k + ""]: [] } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: [] } = zo)  Error: got  @ -114 17
+(({ [k + ""]: [] }) => 1)(zo)  Error: got  @ -114 8 26
+var { [k + ""]: c = 1 } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: c = 1 } = zo)  Error: got  @ -114 17
+(({ [k + ""]: c = 1 }) => 1)(zo)  Error: got  @ -114 8 29
+var { [k + ""]: [c] = [1] } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: [c] = [1] } = zo)  Error: got  @ -114 17
+(({ [k + ""]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 8 33
+var { [k + ""]: { x: d } = {} } = zo  Error: got  @ -114 10
+var c, d; ({ [k + ""]: { x: d } = {} } = zo)  Error: got  @ -114 17
+(({ [k + ""]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 8 37
+var { [zf()]: c } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: c } = zo)  Error: got  @ -114 15
+(({ [zf()]: c }) => 1)(zo)  Error: got  @ -114 6 23
+var { [zf()]: [c] } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: [c] } = zo)  Error: got  @ -114 15
+(({ [zf()]: [c] }) => 1)(zo)  Error: got  @ -114 6 25
+var { [zf()]: {} } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: {} } = zo)  Error: got  @ -114 15
+(({ [zf()]: {} }) => 1)(zo)  Error: got  @ -114 6 24
+var { [zf()]: { x: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: { x: d } } = zo)  Error: got  @ -114 15
+(({ [zf()]: { x: d } }) => 1)(zo)  Error: got  @ -114 6 30
+var { [zf()]: { ["x"]: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: { ["x"]: d } } = zo)  Error: got  @ -114 15
+(({ [zf()]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 6 34
+var { [zf()]: { ...d } } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: { ...d } } = zo)  Error: got  @ -114 15
+(({ [zf()]: { ...d } }) => 1)(zo)  Error: got  @ -114 6 30
+var { [zf()]: [] } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: [] } = zo)  Error: got  @ -114 15
+(({ [zf()]: [] }) => 1)(zo)  Error: got  @ -114 6 24
+var { [zf()]: c = 1 } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: c = 1 } = zo)  Error: got  @ -114 15
+(({ [zf()]: c = 1 }) => 1)(zo)  Error: got  @ -114 6 27
+var { [zf()]: [c] = [1] } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: [c] = [1] } = zo)  Error: got  @ -114 15
+(({ [zf()]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 6 31
+var { [zf()]: { x: d } = {} } = zo  Error: got  @ -114 8
+var c, d; ({ [zf()]: { x: d } = {} } = zo)  Error: got  @ -114 15
+(({ [zf()]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 6 35
+var { 0: c } = zo  Error: got  @ -114 10
+var c, d; ({ 0: c } = zo)  Error: got  @ -114 17
+(({ 0: c }) => 1)(zo)  Error: got  @ -114 8 18
+var { 0: [c] } = zo  Error: got  @ -114 10
+var c, d; ({ 0: [c] } = zo)  Error: got  @ -114 17
+(({ 0: [c] }) => 1)(zo)  Error: got  @ -114 8 20
+var { 0: {} } = zo  Error: got  @ -114 10
+var c, d; ({ 0: {} } = zo)  Error: got  @ -114 17
+(({ 0: {} }) => 1)(zo)  Error: got  @ -114 8 19
+var { 0: { x: d } } = zo  Error: got  @ -114 10
+var c, d; ({ 0: { x: d } } = zo)  Error: got  @ -114 17
+(({ 0: { x: d } }) => 1)(zo)  Error: got  @ -114 8 25
+var { 0: { ["x"]: d } } = zo  Error: got  @ -114 10
+var c, d; ({ 0: { ["x"]: d } } = zo)  Error: got  @ -114 17
+(({ 0: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 8 29
+var { 0: { ...d } } = zo  Error: got  @ -114 10
+var c, d; ({ 0: { ...d } } = zo)  Error: got  @ -114 17
+(({ 0: { ...d } }) => 1)(zo)  Error: got  @ -114 8 25
+var { 0: [] } = zo  Error: got  @ -114 10
+var c, d; ({ 0: [] } = zo)  Error: got  @ -114 17
+(({ 0: [] }) => 1)(zo)  Error: got  @ -114 8 19
+var { 0: c = 1 } = zo  Error: got  @ -114 10
+var c, d; ({ 0: c = 1 } = zo)  Error: got  @ -114 17
+(({ 0: c = 1 }) => 1)(zo)  Error: got  @ -114 8 22
+var { 0: [c] = [1] } = zo  Error: got  @ -114 10
+var c, d; ({ 0: [c] = [1] } = zo)  Error: got  @ -114 17
+(({ 0: [c] = [1] }) => 1)(zo)  Error: got  @ -114 8 26
+var { 0: { x: d } = {} } = zo  Error: got  @ -114 10
+var c, d; ({ 0: { x: d } = {} } = zo)  Error: got  @ -114 17
+(({ 0: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 8 30
+var { [0]: c } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: c } = zo)  Error: got  @ -114 19
+(({ [0]: c }) => 1)(zo)  Error: got  @ -114 10 20
+var { [0]: [c] } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: [c] } = zo)  Error: got  @ -114 19
+(({ [0]: [c] }) => 1)(zo)  Error: got  @ -114 10 22
+var { [0]: {} } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: {} } = zo)  Error: got  @ -114 19
+(({ [0]: {} }) => 1)(zo)  Error: got  @ -114 10 21
+var { [0]: { x: d } } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: { x: d } } = zo)  Error: got  @ -114 19
+(({ [0]: { x: d } }) => 1)(zo)  Error: got  @ -114 10 27
+var { [0]: { ["x"]: d } } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: { ["x"]: d } } = zo)  Error: got  @ -114 19
+(({ [0]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 10 31
+var { [0]: { ...d } } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: { ...d } } = zo)  Error: got  @ -114 19
+(({ [0]: { ...d } }) => 1)(zo)  Error: got  @ -114 10 27
+var { [0]: [] } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: [] } = zo)  Error: got  @ -114 19
+(({ [0]: [] }) => 1)(zo)  Error: got  @ -114 10 21
+var { [0]: c = 1 } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: c = 1 } = zo)  Error: got  @ -114 19
+(({ [0]: c = 1 }) => 1)(zo)  Error: got  @ -114 10 24
+var { [0]: [c] = [1] } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: [c] = [1] } = zo)  Error: got  @ -114 19
+(({ [0]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 10 28
+var { [0]: { x: d } = {} } = zo  Error: got  @ -114 12
+var c, d; ({ [0]: { x: d } = {} } = zo)  Error: got  @ -114 19
+(({ [0]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 10 32
+var { [n]: c } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: c } = zo)  Error: got  @ -114 15
+(({ [n]: c }) => 1)(zo)  Error: got  @ -114 6 20
+var { [n]: [c] } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: [c] } = zo)  Error: got  @ -114 15
+(({ [n]: [c] }) => 1)(zo)  Error: got  @ -114 6 22
+var { [n]: {} } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: {} } = zo)  Error: got  @ -114 15
+(({ [n]: {} }) => 1)(zo)  Error: got  @ -114 6 21
+var { [n]: { x: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: { x: d } } = zo)  Error: got  @ -114 15
+(({ [n]: { x: d } }) => 1)(zo)  Error: got  @ -114 6 27
+var { [n]: { ["x"]: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: { ["x"]: d } } = zo)  Error: got  @ -114 15
+(({ [n]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 6 31
+var { [n]: { ...d } } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: { ...d } } = zo)  Error: got  @ -114 15
+(({ [n]: { ...d } }) => 1)(zo)  Error: got  @ -114 6 27
+var { [n]: [] } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: [] } = zo)  Error: got  @ -114 15
+(({ [n]: [] }) => 1)(zo)  Error: got  @ -114 6 21
+var { [n]: c = 1 } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: c = 1 } = zo)  Error: got  @ -114 15
+(({ [n]: c = 1 }) => 1)(zo)  Error: got  @ -114 6 24
+var { [n]: [c] = [1] } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: [c] = [1] } = zo)  Error: got  @ -114 15
+(({ [n]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 6 28
+var { [n]: { x: d } = {} } = zo  Error: got  @ -114 8
+var c, d; ({ [n]: { x: d } = {} } = zo)  Error: got  @ -114 15
+(({ [n]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 6 32
+var { [`u`]: c } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: c } = zo)  Error: got  @ -114 21
+(({ [`u`]: c }) => 1)(zo)  Error: got  @ -114 12 22
+var { [`u`]: [c] } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: [c] } = zo)  Error: got  @ -114 21
+(({ [`u`]: [c] }) => 1)(zo)  Error: got  @ -114 12 24
+var { [`u`]: {} } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: {} } = zo)  Error: got  @ -114 21
+(({ [`u`]: {} }) => 1)(zo)  Error: got  @ -114 12 23
+var { [`u`]: { x: d } } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: { x: d } } = zo)  Error: got  @ -114 21
+(({ [`u`]: { x: d } }) => 1)(zo)  Error: got  @ -114 12 29
+var { [`u`]: { ["x"]: d } } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: { ["x"]: d } } = zo)  Error: got  @ -114 21
+(({ [`u`]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 12 33
+var { [`u`]: { ...d } } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: { ...d } } = zo)  Error: got  @ -114 21
+(({ [`u`]: { ...d } }) => 1)(zo)  Error: got  @ -114 12 29
+var { [`u`]: [] } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: [] } = zo)  Error: got  @ -114 21
+(({ [`u`]: [] }) => 1)(zo)  Error: got  @ -114 12 23
+var { [`u`]: c = 1 } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: c = 1 } = zo)  Error: got  @ -114 21
+(({ [`u`]: c = 1 }) => 1)(zo)  Error: got  @ -114 12 26
+var { [`u`]: [c] = [1] } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: [c] = [1] } = zo)  Error: got  @ -114 21
+(({ [`u`]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 12 30
+var { [`u`]: { x: d } = {} } = zo  Error: got  @ -114 14
+var c, d; ({ [`u`]: { x: d } = {} } = zo)  Error: got  @ -114 21
+(({ [`u`]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 12 34
+var { [`${k}`]: c } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: c } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: c }) => 1)(zo)  Error: got  @ -114 9 25
+var { [`${k}`]: [c] } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: [c] } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: [c] }) => 1)(zo)  Error: got  @ -114 9 27
+var { [`${k}`]: {} } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: {} } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: {} }) => 1)(zo)  Error: got  @ -114 9 26
+var { [`${k}`]: { x: d } } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: { x: d } } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: { x: d } }) => 1)(zo)  Error: got  @ -114 9 32
+var { [`${k}`]: { ["x"]: d } } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: { ["x"]: d } } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 9 36
+var { [`${k}`]: { ...d } } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: { ...d } } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: { ...d } }) => 1)(zo)  Error: got  @ -114 9 32
+var { [`${k}`]: [] } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: [] } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: [] }) => 1)(zo)  Error: got  @ -114 9 26
+var { [`${k}`]: c = 1 } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: c = 1 } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: c = 1 }) => 1)(zo)  Error: got  @ -114 9 29
+var { [`${k}`]: [c] = [1] } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: [c] = [1] } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 9 33
+var { [`${k}`]: { x: d } = {} } = zo  Error: got  @ -114 11
+var c, d; ({ [`${k}`]: { x: d } = {} } = zo)  Error: got  @ -114 18
+(({ [`${k}`]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 9 37
+var { [null]: c } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: c } = zo)  Error: got  @ -114 22
+(({ [null]: c }) => 1)(zo)  Error: got  @ -114 13 23
+var { [null]: [c] } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: [c] } = zo)  Error: got  @ -114 22
+(({ [null]: [c] }) => 1)(zo)  Error: got  @ -114 13 25
+var { [null]: {} } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: {} } = zo)  Error: got  @ -114 22
+(({ [null]: {} }) => 1)(zo)  Error: got  @ -114 13 24
+var { [null]: { x: d } } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: { x: d } } = zo)  Error: got  @ -114 22
+(({ [null]: { x: d } }) => 1)(zo)  Error: got  @ -114 13 30
+var { [null]: { ["x"]: d } } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: { ["x"]: d } } = zo)  Error: got  @ -114 22
+(({ [null]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 13 34
+var { [null]: { ...d } } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: { ...d } } = zo)  Error: got  @ -114 22
+(({ [null]: { ...d } }) => 1)(zo)  Error: got  @ -114 13 30
+var { [null]: [] } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: [] } = zo)  Error: got  @ -114 22
+(({ [null]: [] }) => 1)(zo)  Error: got  @ -114 13 24
+var { [null]: c = 1 } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: c = 1 } = zo)  Error: got  @ -114 22
+(({ [null]: c = 1 }) => 1)(zo)  Error: got  @ -114 13 27
+var { [null]: [c] = [1] } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: [c] = [1] } = zo)  Error: got  @ -114 22
+(({ [null]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 13 31
+var { [null]: { x: d } = {} } = zo  Error: got  @ -114 15
+var c, d; ({ [null]: { x: d } = {} } = zo)  Error: got  @ -114 22
+(({ [null]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 13 35
+var { [sy]: c } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: c } = zo)  Error: got  @ -114 15
+(({ [sy]: c }) => 1)(zo)  Error: got  @ -114 6 21
+var { [sy]: [c] } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: [c] } = zo)  Error: got  @ -114 15
+(({ [sy]: [c] }) => 1)(zo)  Error: got  @ -114 6 23
+var { [sy]: {} } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: {} } = zo)  Error: got  @ -114 15
+(({ [sy]: {} }) => 1)(zo)  Error: got  @ -114 6 22
+var { [sy]: { x: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: { x: d } } = zo)  Error: got  @ -114 15
+(({ [sy]: { x: d } }) => 1)(zo)  Error: got  @ -114 6 28
+var { [sy]: { ["x"]: d } } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: { ["x"]: d } } = zo)  Error: got  @ -114 15
+(({ [sy]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 6 32
+var { [sy]: { ...d } } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: { ...d } } = zo)  Error: got  @ -114 15
+(({ [sy]: { ...d } }) => 1)(zo)  Error: got  @ -114 6 28
+var { [sy]: [] } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: [] } = zo)  Error: got  @ -114 15
+(({ [sy]: [] }) => 1)(zo)  Error: got  @ -114 6 22
+var { [sy]: c = 1 } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: c = 1 } = zo)  Error: got  @ -114 15
+(({ [sy]: c = 1 }) => 1)(zo)  Error: got  @ -114 6 25
+var { [sy]: [c] = [1] } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: [c] = [1] } = zo)  Error: got  @ -114 15
+(({ [sy]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 6 29
+var { [sy]: { x: d } = {} } = zo  Error: got  @ -114 8
+var c, d; ({ [sy]: { x: d } = {} } = zo)  Error: got  @ -114 15
+(({ [sy]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 6 33
+var { [o.k]: c } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: c } = zo)  Error: got  @ -114 17
+(({ [o.k]: c }) => 1)(zo)  Error: got  @ -114 8 22
+var { [o.k]: [c] } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: [c] } = zo)  Error: got  @ -114 17
+(({ [o.k]: [c] }) => 1)(zo)  Error: got  @ -114 8 24
+var { [o.k]: {} } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: {} } = zo)  Error: got  @ -114 17
+(({ [o.k]: {} }) => 1)(zo)  Error: got  @ -114 8 23
+var { [o.k]: { x: d } } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: { x: d } } = zo)  Error: got  @ -114 17
+(({ [o.k]: { x: d } }) => 1)(zo)  Error: got  @ -114 8 29
+var { [o.k]: { ["x"]: d } } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: { ["x"]: d } } = zo)  Error: got  @ -114 17
+(({ [o.k]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 8 33
+var { [o.k]: { ...d } } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: { ...d } } = zo)  Error: got  @ -114 17
+(({ [o.k]: { ...d } }) => 1)(zo)  Error: got  @ -114 8 29
+var { [o.k]: [] } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: [] } = zo)  Error: got  @ -114 17
+(({ [o.k]: [] }) => 1)(zo)  Error: got  @ -114 8 23
+var { [o.k]: c = 1 } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: c = 1 } = zo)  Error: got  @ -114 17
+(({ [o.k]: c = 1 }) => 1)(zo)  Error: got  @ -114 8 26
+var { [o.k]: [c] = [1] } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: [c] = [1] } = zo)  Error: got  @ -114 17
+(({ [o.k]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 8 30
+var { [o.k]: { x: d } = {} } = zo  Error: got  @ -114 10
+var c, d; ({ [o.k]: { x: d } = {} } = zo)  Error: got  @ -114 17
+(({ [o.k]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 8 34
+var { [-1]: c } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: c } = zo)  Error: got  @ -114 20
+(({ [-1]: c }) => 1)(zo)  Error: got  @ -114 11 21
+var { [-1]: [c] } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: [c] } = zo)  Error: got  @ -114 20
+(({ [-1]: [c] }) => 1)(zo)  Error: got  @ -114 11 23
+var { [-1]: {} } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: {} } = zo)  Error: got  @ -114 20
+(({ [-1]: {} }) => 1)(zo)  Error: got  @ -114 11 22
+var { [-1]: { x: d } } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: { x: d } } = zo)  Error: got  @ -114 20
+(({ [-1]: { x: d } }) => 1)(zo)  Error: got  @ -114 11 28
+var { [-1]: { ["x"]: d } } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: { ["x"]: d } } = zo)  Error: got  @ -114 20
+(({ [-1]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 11 32
+var { [-1]: { ...d } } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: { ...d } } = zo)  Error: got  @ -114 20
+(({ [-1]: { ...d } }) => 1)(zo)  Error: got  @ -114 11 28
+var { [-1]: [] } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: [] } = zo)  Error: got  @ -114 20
+(({ [-1]: [] }) => 1)(zo)  Error: got  @ -114 11 22
+var { [-1]: c = 1 } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: c = 1 } = zo)  Error: got  @ -114 20
+(({ [-1]: c = 1 }) => 1)(zo)  Error: got  @ -114 11 25
+var { [-1]: [c] = [1] } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: [c] = [1] } = zo)  Error: got  @ -114 20
+(({ [-1]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 11 29
+var { [-1]: { x: d } = {} } = zo  Error: got  @ -114 13
+var c, d; ({ [-1]: { x: d } = {} } = zo)  Error: got  @ -114 20
+(({ [-1]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 11 33
+var { [+0]: c } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: c } = zo)  Error: got  @ -114 20
+(({ [+0]: c }) => 1)(zo)  Error: got  @ -114 11 21
+var { [+0]: [c] } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: [c] } = zo)  Error: got  @ -114 20
+(({ [+0]: [c] }) => 1)(zo)  Error: got  @ -114 11 23
+var { [+0]: {} } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: {} } = zo)  Error: got  @ -114 20
+(({ [+0]: {} }) => 1)(zo)  Error: got  @ -114 11 22
+var { [+0]: { x: d } } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: { x: d } } = zo)  Error: got  @ -114 20
+(({ [+0]: { x: d } }) => 1)(zo)  Error: got  @ -114 11 28
+var { [+0]: { ["x"]: d } } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: { ["x"]: d } } = zo)  Error: got  @ -114 20
+(({ [+0]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 11 32
+var { [+0]: { ...d } } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: { ...d } } = zo)  Error: got  @ -114 20
+(({ [+0]: { ...d } }) => 1)(zo)  Error: got  @ -114 11 28
+var { [+0]: [] } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: [] } = zo)  Error: got  @ -114 20
+(({ [+0]: [] }) => 1)(zo)  Error: got  @ -114 11 22
+var { [+0]: c = 1 } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: c = 1 } = zo)  Error: got  @ -114 20
+(({ [+0]: c = 1 }) => 1)(zo)  Error: got  @ -114 11 25
+var { [+0]: [c] = [1] } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: [c] = [1] } = zo)  Error: got  @ -114 20
+(({ [+0]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 11 29
+var { [+0]: { x: d } = {} } = zo  Error: got  @ -114 13
+var c, d; ({ [+0]: { x: d } = {} } = zo)  Error: got  @ -114 20
+(({ [+0]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 11 33
+var { [!0]: c } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: c } = zo)  Error: got  @ -114 20
+(({ [!0]: c }) => 1)(zo)  Error: got  @ -114 11 21
+var { [!0]: [c] } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: [c] } = zo)  Error: got  @ -114 20
+(({ [!0]: [c] }) => 1)(zo)  Error: got  @ -114 11 23
+var { [!0]: {} } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: {} } = zo)  Error: got  @ -114 20
+(({ [!0]: {} }) => 1)(zo)  Error: got  @ -114 11 22
+var { [!0]: { x: d } } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: { x: d } } = zo)  Error: got  @ -114 20
+(({ [!0]: { x: d } }) => 1)(zo)  Error: got  @ -114 11 28
+var { [!0]: { ["x"]: d } } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: { ["x"]: d } } = zo)  Error: got  @ -114 20
+(({ [!0]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 11 32
+var { [!0]: { ...d } } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: { ...d } } = zo)  Error: got  @ -114 20
+(({ [!0]: { ...d } }) => 1)(zo)  Error: got  @ -114 11 28
+var { [!0]: [] } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: [] } = zo)  Error: got  @ -114 20
+(({ [!0]: [] }) => 1)(zo)  Error: got  @ -114 11 22
+var { [!0]: c = 1 } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: c = 1 } = zo)  Error: got  @ -114 20
+(({ [!0]: c = 1 }) => 1)(zo)  Error: got  @ -114 11 25
+var { [!0]: [c] = [1] } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: [c] = [1] } = zo)  Error: got  @ -114 20
+(({ [!0]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 11 29
+var { [!0]: { x: d } = {} } = zo  Error: got  @ -114 13
+var c, d; ({ [!0]: { x: d } = {} } = zo)  Error: got  @ -114 20
+(({ [!0]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 11 33
+var { [(0, k)]: c } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: c } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: c }) => 1)(zo)  Error: got  @ -114 10 25
+var { [(0, k)]: [c] } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: [c] } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: [c] }) => 1)(zo)  Error: got  @ -114 10 27
+var { [(0, k)]: {} } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: {} } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: {} }) => 1)(zo)  Error: got  @ -114 10 26
+var { [(0, k)]: { x: d } } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: { x: d } } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: { x: d } }) => 1)(zo)  Error: got  @ -114 10 32
+var { [(0, k)]: { ["x"]: d } } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: { ["x"]: d } } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: { ["x"]: d } }) => 1)(zo)  Error: got  @ -114 10 36
+var { [(0, k)]: { ...d } } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: { ...d } } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: { ...d } }) => 1)(zo)  Error: got  @ -114 10 32
+var { [(0, k)]: [] } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: [] } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: [] }) => 1)(zo)  Error: got  @ -114 10 26
+var { [(0, k)]: c = 1 } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: c = 1 } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: c = 1 }) => 1)(zo)  Error: got  @ -114 10 29
+var { [(0, k)]: [c] = [1] } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: [c] = [1] } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: [c] = [1] }) => 1)(zo)  Error: got  @ -114 10 33
+var { [(0, k)]: { x: d } = {} } = zo  Error: got  @ -114 12
+var c, d; ({ [(0, k)]: { x: d } = {} } = zo)  Error: got  @ -114 19
+(({ [(0, k)]: { x: d } = {} }) => 1)(zo)  Error: got  @ -114 10 37
