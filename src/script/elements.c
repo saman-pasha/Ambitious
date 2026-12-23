@@ -208,7 +208,7 @@ jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o) {
     case HTMLOutputElement_value: return sh_text_get(vm, x);
     case HTMLScriptElement_async: return jv_bool(sh_attr_z(d, x, "async") != 0);
     case HTMLScriptElement_src: return sh_attr_z(d, x, "src") ? se_url(vm, d, x, "src") : jv_str(A_EMPTY);
-    case HTMLScriptElement_text: case HTMLScriptElement_textContent: return se_script_text(vm, d, x);
+    case HTMLScriptElement_text: case HTMLScriptElement_textContent: case HTMLScriptElement_innerText: return se_script_text(vm, d, x);
     case HTMLStyleElement_disabled: return jv_bool(script_cssom_sheet_disabled(vm, x, -1));
     default: return JV_UNDEF;
     }
@@ -241,7 +241,9 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     }
     case HTMLScriptElement_async: sh_set_flag(vm, x, "async", v); return;
     case HTMLScriptElement_src: if (sh_set_attr_v(vm, x, "src", v)) sh_script_changed(vm, x); return;
-    case HTMLScriptElement_textContent: sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 1); return;
+    case HTMLScriptElement_textContent: case HTMLScriptElement_innerText:
+        sh_text_put(vm, x, v == JV_UNDEF && m == HTMLScriptElement_textContent ? JV_NULL : v, 1);
+        return;
     case HTMLStyleElement_disabled: script_cssom_sheet_disabled(vm, x, js_truthy(vm, v) ? 1 : 0); return;
     default: return;
     }

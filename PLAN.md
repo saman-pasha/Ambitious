@@ -2048,7 +2048,9 @@ be built side by side and merged without touching each other's.
     prototype and tag: before, a `FormData` and a `Headers` gave an array's over a copy;
   - a value no conversion takes (a symbol, a BigInt, an object that gives no primitive) refused in the member's words,
     a dictionary's member named after it, V8's own words last; an error the page's code throws meanwhile left as it is;
-    an enumeration's unknown word passed over with Chromium's warning.
+    an enumeration's unknown word passed over with Chromium's warning;
+  - an attribute that writes to one of its object's own (`el.style = 'color: red'`, `classList`, `media`, `location`):
+    a word in the facts as well.
 
   How it works: an interface's prototype is an ordinary object of the engine, made when its first instance or its
   interface object is asked for, with all its keys in its shape from the start; what is not made is the functions. A
@@ -2067,15 +2069,24 @@ be built side by side and merged without touching each other's.
   symbol); the lengths of `Array.prototype`'s functions, the flags of `undefined`, `NaN`, `Infinity` and of the text
   coders' members; a computed style listed names as the cascade writes them (`background_color`).
 
+  Then every member was asked in both browsers what it answers to another object, to null, to `new`, to too few
+  arguments, to symbols and to plain objects, and every attribute that can be set was given 17 values and read back
+  (`node tools/bench/ask.js [INTERFACE...]`; for a package, of its own interfaces before it is done): of ASKED answers
+  DIFFER differ still, each a member's own work to come. Set right by it: `document.body` given an element; a title made
+  when there is none, and read without its white space; a timer given text, which runs as a script; `hidden` given any
+  value; the numbers of a `DOMRect`; `onmouseenter`, `onmouseleave` and a document's `onreadystatechange`, which ask
+  nothing of their receiver; the order and the words of some twenty refusals.
+
   Gates: `tests/integ/idl.sh`, what a page sees of every interface against what was stored (`tests/ambitious.idl`)
   and against Chromium's: nothing beyond, of another kind, length, value, flag or order, but for one line with its
-  reason; the counts; the generated tables current. `tests/integ/script-idl.sh`, eleven pages' consoles against
-  Chromium's line for line (420 lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
-  `idl-events`, `idl-custom`, `idl-pairs`, `idl-net`, `idl-fetch`, `idl-conversions`), again with a collection at
-  every chance (`tests/integ/script-gc.sh`); `tests/js/lookup.js` against V8. Counted by `tools/bench/idl.js -d`: of
-  939 interfaces and aliases 789 were not there, now 700; of the others' members 1,860 lacked, now 1,298; 157 were
-  beyond Chromium's, now none, and 99 of another kind, now 9, eight of them constructors still to come (`Text`,
-  `Comment`, `Document`, `DocumentFragment`, `EventTarget`, `DOMRect`, `DOMRectReadOnly`, `CustomElementRegistry`).
+  reason; the counts; the generated tables current. `tests/integ/script-idl.sh`, twelve pages' consoles against
+  Chromium's line for line (LINES lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
+  `idl-events`, `idl-custom`, `idl-pairs`, `idl-net`, `idl-fetch`, `idl-conversions`, `idl-setters`), again with a
+  collection at every chance (`tests/integ/script-gc.sh`); `tests/js/lookup.js` against V8. Counted by
+  `tools/bench/idl.js -d`: of 939 interfaces and aliases 789 were not there, now 700; of the others' members 1,860
+  lacked, now 1,298; 157 were beyond Chromium's, now none, and 99 of another kind, now 9, eight of them constructors
+  still to come (`Text`, `Comment`, `Document`, `DocumentFragment`, `EventTarget`, `DOMRect`, `DOMRectReadOnly`,
+  `CustomElementRegistry`).
 
   Cost (callgrind's instructions, the empty loop's subtracted, main's build before; `docs/performance.md` has the
   times): none of the operations a page makes most is slower. `firstChild` 419, now 373; `nextSibling` 422, 376;

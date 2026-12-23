@@ -36,7 +36,7 @@ var MADE = {
   History: function () { return history; }, Navigator: function () { return navigator; }, Screen: function () { return screen; }, MediaQueryList: function () { return matchMedia('(min-width: 1px)'); }, window: function () { return window; }
 };
 ['Event', 'CustomEvent', 'UIEvent', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'FocusEvent', 'SubmitEvent', 'ProgressEvent'].forEach(function (n) { MADE[n] = function () { return new window[n]('x'); }; });
-var SKIP = /^(location|cookie|designMode|domain|submit|requestSubmit|reload|assign|replace|write|writeln|open|close|print|alert|prompt|confirm|stop|back|forward|go|outerHTML|outerText|name|opener|status|fetch|length|self|parent|frames|top|performance|(screen|inner|outer|page|scroll|device).*)$/;
+var SKIP = /^(location|cookie|designMode|domain|submit|requestSubmit|reload|assign|replace|write|writeln|open|close|print|alert|prompt|confirm|stop|back|forward|go|outerHTML|outerText|name|opener|status|fetch|length|self|parent|frames|top|performance|screen(X|Y|Left|Top)?|(inner|outer)(Width|Height)|page[XY]Offset|scroll[XY]|devicePixelRatio)$/;
 var VALUES = ['x', '', ' 7 ', 5, 0, -1, 1.5, 4294967295, NaN, true, false, null, undefined, 'https://e.test/a?b#c', 'TRUE', 'until-found', { toString: function () { return 'obj'; } }];
 function object(n) {
   var m = /^HTML(\\w+)Element$/.exec(n);

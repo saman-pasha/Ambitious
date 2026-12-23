@@ -376,8 +376,9 @@ int idl_is_init(js_vm *vm, uint32_t iface, jv init) {
     idl_throw(vm, m);
     return 0;
 }
-/* a value as its field's type: a dictionary's member, one written to an attribute (the generator's numbers: 1 any, 2 boolean, 3 string, 4 a string or null,
-   5 double, 6 long, 7 unsigned long, 8 short, 9 unsigned short, 10 float, 11 unrestricted double, 16 and more an interface) */
+/* a value as its field's type, a dictionary's member or one written to an attribute (the generator's numbers: 1 any,
+   2 boolean, 3 string, 4 a string or null, 5 double, 6 long, 7 unsigned long, 8 short, 9 unsigned short, 10 float,
+   11 unrestricted double, 16 and more an interface) */
 static jv idl_convert(js_vm *vm, uint32_t row, jv v) {
     uint32_t t = IDL_ROWS[row].arg1 >> 8;
     if (t <= 1) return v;

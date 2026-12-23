@@ -35,14 +35,15 @@ enum {
     HTMLScriptElement_src = 29,
     HTMLScriptElement_text = 30,
     HTMLScriptElement_textContent = 31,
-    HTMLSelectElement_options = 32,
-    HTMLSelectElement_type = 33,
-    HTMLSelectElement_value = 34,
-    HTMLTableElement_rows = 35,
-    HTMLTableElement_tBodies = 36,
-    HTMLTableRowElement_cells = 37,
-    HTMLTableSectionElement_rows = 38,
-    HTMLTextAreaElement_type = 39,
+    HTMLScriptElement_innerText = 32,
+    HTMLSelectElement_options = 33,
+    HTMLSelectElement_type = 34,
+    HTMLSelectElement_value = 35,
+    HTMLTableElement_rows = 36,
+    HTMLTableElement_tBodies = 37,
+    HTMLTableRowElement_cells = 38,
+    HTMLTableSectionElement_rows = 39,
+    HTMLTextAreaElement_type = 40,
     AREA_elements = 3
 };
 jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o);
