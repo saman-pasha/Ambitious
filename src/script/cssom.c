@@ -159,9 +159,12 @@ static uint32_t co_url_resource(const net_loader *nt, const char *url) {
     }
     return 0;
 }
-/* whether a sheet fetched from url is readable by a page of doc_url: of its origin, and the page
-   no file: one (Chromium gives a file's sheets an opaque origin) */
-static int co_same_origin(const char *doc_url, const char *url) {
+/* whether a sheet fetched from url, the loader's resource res when it has one, is readable by a
+   page of doc_url (CSSOM's origin-clean flag): the answer its server let the page read, or of the
+   page's own origin; one of a file: page's files is not (Chromium gives a file an opaque origin) */
+static int co_clean(const net_loader *nt, uint32_t res, const char *doc_url, const char *url) {
+    if (res && nt->resource[res].tainting != NET_TAINTING_BASIC)
+        return nt->resource[res].tainting == NET_TAINTING_CORS && nt->resource[res].outcome != NET_OUTCOME_CORS_REFUSED;
     if (!strncmp(doc_url, "file:", 5)) return 0;
     char a[600], b[600];
     if (!net_url_origin(doc_url, a, sizeof a) || !net_url_origin(url, b, sizeof b)) return 0;
@@ -256,8 +259,8 @@ static uint32_t co_owned(js_vm *vm, uint32_t x) {
         if (!net_url_resolve(data(url), data(v), abs, sizeof abs)) snprintf(abs, sizeof abs, "%s", data(v));
         m->sheets[s].hoff = css_om_put(m, abs, strlen(abs));
         m->sheets[s].hlen = (uint32_t)strlen(abs);
-        m->sheets[s].clean = co_same_origin(data(url), abs);
         uint32_t r = co_link_resource(h->nt, x);
+        m->sheets[s].clean = co_clean(h->nt, r, data(url), abs);
         if (r && h->nt->resource[r].outcome == NET_OUTCOME_OK) {
             amb_span b = h->nt->resource[r].body;
             m->sheets[s].soff = css_om_put(m, bytes_ptr(h->nt, b), b.len);
@@ -698,6 +701,615 @@ static jv co_adopted(js_vm *vm, uint32_t root) {
     return jv_obj(h->om.trees[te + 3]);
 }
 
+<<<<<<< HEAD
+=======
+jv script_cssom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
+    struct js_host *h = vm->host;
+    css_om *m = &h->om;
+    *handled = 1;
+    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1), a2 = js_arg(vm, args, argc, 2);
+    switch (id) {
+    case CO_ILLEGAL: {
+        /* an interface with no constructor: called, refused; constructed, refused by its name */
+        if (thisv != JV_HOLE) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
+        vector<char> nm;
+        jv nv = js_get(vm, callee, A_NAME);
+        if (vm->throwing || !sh_utf8(vm, nv, &nm)) return JV_HOLE;
+        push(nm, 0);
+        char msg[300];
+        snprintf(msg, sizeof msg, "Failed to construct '%s': Illegal constructor", data(nm));
+        return js_throw_msg(vm, vm->type_error_proto, msg);
+    }
+    case CO_SHEET_CTOR: {
+        if (thisv != JV_HOLE)
+            return js_throw_msg(vm, vm->type_error_proto, "Failed to construct 'CSSStyleSheet': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
+        m->on = 1;
+        uint32_t s = css_om_sheet_new(m, CSS_OM_O_CONSTRUCTED);
+        m->sheets[s].parsed = 1;
+        vector<char> url;
+        co_doc_url(vm, &url);
+        m->sheets[s].boff = css_om_put(m, data(url), len(url));
+        m->sheets[s].blen = (uint32_t)len(url);
+        if (jv_is_obj(a0)) {
+            jv med = js_get(vm, a0, co_atom(vm, "media"));
+            if (vm->throwing) return JV_HOLE;
+            if (med != JV_UNDEF) {
+                vector<char> t, n;
+                if (jv_is_obj(med) && vm->objs[jv_idx(med)].kind == JK_HOST && vm->objs[jv_idx(med)].c == HK_MEDIA)
+                    co_media_text(vm, vm->objs[jv_idx(med)].a, vm->objs[jv_idx(med)].b, &n);
+                else {
+                    if (!sh_utf8(vm, med, &t)) return JV_HOLE;
+                    css_om_media_text(data(t), len(t), &n);
+                }
+                m->sheets[s].moff = css_om_put(m, data(n), len(n));
+                m->sheets[s].mlen = (uint32_t)len(n);
+            }
+            jv dis = js_get(vm, a0, co_atom(vm, "disabled"));
+            if (vm->throwing) return JV_HOLE;
+            m->sheets[s].disabled = (uint32_t)js_truthy(vm, dis);
+            jv base = js_get(vm, a0, co_atom(vm, "baseURL"));
+            if (vm->throwing) return JV_HOLE;
+            if (base != JV_UNDEF) {
+                vector<char> b;
+                if (!sh_utf8(vm, base, &b)) return JV_HOLE;
+                push(b, 0);
+                push(url, 0);
+                char abs[4096];
+                if (net_url_resolve(data(url), data(b), abs, sizeof abs)) {
+                    m->sheets[s].boff = css_om_put(m, abs, strlen(abs));
+                    m->sheets[s].blen = (uint32_t)strlen(abs);
+                }
+            }
+        }
+        return co_sheet_obj(vm, s);
+    }
+    /* ---- StyleSheet ---- */
+    case CO_S_TYPE: case CO_S_HREF: case CO_S_OWNER: case CO_S_PARENT: case CO_S_TITLE: case CO_S_MEDIA: case CO_S_DISABLED:
+    case CO_S_OWNER_RULE: case CO_S_RULES: {
+        uint32_t s = co_this(vm, thisv, HK_SHEET);
+        if (!s) return JV_HOLE;
+        if (id == CO_S_OWNER || id == CO_S_RULES || id == CO_S_MEDIA) co_check(h);
+        css_om_sheet x = m->sheets[s];
+        switch (id) {
+        case CO_S_TYPE: return sh_cstr(vm, "text/css");
+        case CO_S_HREF: return x.hlen ? co_span(vm, x.hoff, x.hlen) : JV_NULL;
+        case CO_S_OWNER: return x.owner ? sh_wrap(vm, x.owner) : JV_NULL;
+        case CO_S_PARENT: return x.parent ? co_sheet_obj(vm, x.parent) : JV_NULL;
+        case CO_S_TITLE: {
+            /* its owner's title attribute as it is now; none, or empty, null */
+            vector<char> tv;
+            if (x.owner) {
+                if (!co_attr(h->d, x.owner, "title", &tv) || !len(tv)) return JV_NULL;
+                return co_str(vm, &tv);
+            }
+            return (x.flags & 1) && x.tlen ? co_span(vm, x.toff, x.tlen) : JV_NULL;
+        }
+        case CO_S_MEDIA: return co_media_obj(vm, s, CM_SHEET);
+        case CO_S_DISABLED: return jv_bool(x.disabled);
+        case CO_S_OWNER_RULE: return x.import_rule ? co_rule_obj(vm, x.import_rule) : JV_NULL;
+        default:
+            if (!x.clean) return sh_dom_error(vm, "SecurityError", "Failed to read the 'cssRules' property from 'CSSStyleSheet': Cannot access rules");
+            co_parse(h, s);
+            return co_rules_obj(vm, s, 0);
+        }
+    }
+    case CO_S_DISABLED_SET: {
+        uint32_t s = co_this(vm, thisv, HK_SHEET);
+        if (!s) return JV_HOLE;
+        uint32_t v = (uint32_t)js_truthy(vm, a0);
+        if (m->sheets[s].disabled != v) { m->sheets[s].disabled = v; co_changed(h); }
+        return JV_UNDEF;
+    }
+    case CO_S_INSERT: {
+        uint32_t s = co_this(vm, thisv, HK_SHEET);
+        if (!s) return JV_HOLE;
+        if (argc < 1) return co_args(vm, "insertRule", "CSSStyleSheet", 1, argc);
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        uint32_t index = argc >= 2 ? co_u32(vm, a1) : 0;
+        if (vm->throwing) return JV_HOLE;
+        return co_insert(vm, s, &t, index, "insertRule");
+    }
+    case CO_S_DELETE: case CO_S_REMOVE: {
+        uint32_t s = co_this(vm, thisv, HK_SHEET);
+        if (!s) return JV_HOLE;
+        if (id == CO_S_DELETE && argc < 1) return co_args(vm, "deleteRule", "CSSStyleSheet", 1, argc);
+        uint32_t index = argc >= 1 ? co_u32(vm, a0) : 0;
+        if (vm->throwing) return JV_HOLE;
+        jv r = co_delete(vm, s, index, id == CO_S_DELETE ? "deleteRule" : "removeRule");
+        return r;
+    }
+    case CO_S_ADD: {
+        uint32_t s = co_this(vm, thisv, HK_SHEET);
+        if (!s) return JV_HOLE;
+        vector<char> sel, style, t;
+        if (argc >= 1 && a0 != JV_UNDEF) { if (!sh_utf8(vm, a0, &sel)) return JV_HOLE; }
+        else co_cat(&sel, "undefined");
+        if (argc >= 2 && a1 != JV_UNDEF) { if (!sh_utf8(vm, a1, &style)) return JV_HOLE; }
+        else co_cat(&style, "undefined");
+        append_range(t, data(sel), len(sel));
+        co_cat(&t, " { ");
+        append_range(t, data(style), len(style));
+        if (len(style)) push(t, ' ');
+        push(t, '}');
+        uint32_t index;
+        if (argc >= 3 && a2 != JV_UNDEF) { index = co_u32(vm, a2); if (vm->throwing) return JV_HOLE; }
+        else { if (m->sheets[s].clean) co_parse(h, s); index = css_om_count(m, s, 0); }
+        jv r = co_insert(vm, s, &t, index, "addRule");
+        if (r == JV_HOLE) return r;
+        return jv_num(-1);
+    }
+    case CO_S_REPLACE: {
+        uint32_t s = co_this(vm, thisv, HK_SHEET);
+        if (!s) return JV_HOLE;
+        uint32_t p = js_promise_new(vm);
+        if (m->sheets[s].origin != CSS_OM_O_CONSTRUCTED) {
+            sh_dom_error(vm, "NotAllowedError", "Failed to execute 'replace' on 'CSSStyleSheet': Can't call replace on non-constructed CSSStyleSheets.");
+            jv ex = vm->exception;
+            vm->throwing = 0;
+            vm->exception = JV_UNDEF;
+            js_promise_settle(vm, p, 1, ex);
+            return jv_obj(p);
+        }
+        if (!co_replace(vm, s, a0)) {
+            jv ex = vm->exception;
+            vm->throwing = 0;
+            vm->exception = JV_UNDEF;
+            js_promise_settle(vm, p, 1, ex);
+            return jv_obj(p);
+        }
+        js_promise_settle(vm, p, 0, co_sheet_obj(vm, s));
+        return jv_obj(p);
+    }
+    case CO_S_REPLACE_SYNC: {
+        uint32_t s = co_this(vm, thisv, HK_SHEET);
+        if (!s) return JV_HOLE;
+        if (m->sheets[s].origin != CSS_OM_O_CONSTRUCTED)
+            return sh_dom_error(vm, "NotAllowedError", "Failed to execute 'replaceSync' on 'CSSStyleSheet': Can't call replaceSync on non-constructed CSSStyleSheets.");
+        if (argc < 1) return co_args(vm, "replaceSync", "CSSStyleSheet", 1, argc);
+        if (!co_replace(vm, s, a0)) return JV_HOLE;
+        return JV_UNDEF;
+    }
+    /* ---- StyleSheetList, CSSRuleList, MediaList ---- */
+    case CO_L_LENGTH: case CO_L_ITEM: {
+        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+        uint32_t o = jv_idx(thisv), kind = vm->objs[o].c, a = vm->objs[o].a, b = vm->objs[o].b;
+        uint32_t i = 0;
+        if (id == CO_L_ITEM) {
+            if (argc < 1) return co_args(vm, "item", kind == HK_SHEETS ? "StyleSheetList" : kind == HK_MEDIA ? "MediaList" : "CSSRuleList", 1, argc);
+            i = co_u32(vm, a0);
+            if (vm->throwing) return JV_HOLE;
+        }
+        if (kind == HK_SHEETS) {
+            vector<uint32_t> ss;
+            co_tree_sheets(vm, a, &ss);
+            if (id == CO_L_LENGTH) return jv_num((double)len(ss));
+            return i < len(ss) ? co_sheet_obj(vm, ss[i]) : JV_NULL;
+        }
+        if (kind == HK_RULES) {
+            if (!b) co_parse(h, a);
+            uint32_t n = b ? css_om_count(m, 0, a) : css_om_count(m, a, 0);
+            if (id == CO_L_LENGTH) return jv_num(n);
+            return i < n ? co_rule_obj(vm, b ? css_om_at(m, 0, a, i) : css_om_at(m, a, 0, i)) : JV_NULL;
+        }
+        if (kind == HK_MEDIA) {
+            vector<char> t, q;
+            co_media_text(vm, a, b, &t);
+            uint32_t n = css_om_media_count(data(t), len(t));
+            if (id == CO_L_LENGTH) return jv_num(n);
+            if (i >= n) return JV_NULL;
+            css_om_media_item(data(t), len(t), i, &q);
+            return co_str(vm, &q);
+        }
+        return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+    }
+    case CO_M_TEXT: case CO_M_TOSTRING: {
+        uint32_t a = co_this(vm, thisv, HK_MEDIA);
+        if (!a) return JV_HOLE;
+        vector<char> t;
+        co_media_text(vm, a, vm->objs[jv_idx(thisv)].b, &t);
+        return co_str(vm, &t);
+    }
+    case CO_M_TEXT_SET: {
+        uint32_t a = co_this(vm, thisv, HK_MEDIA);
+        if (!a) return JV_HOLE;
+        vector<char> t, n;
+        if (a0 != JV_NULL && !sh_utf8(vm, a0, &t)) return JV_HOLE;
+        css_om_media_text(data(t), len(t), &n);
+        co_media_set(vm, a, vm->objs[jv_idx(thisv)].b, &n);
+        return JV_UNDEF;
+    }
+    case CO_M_APPEND: case CO_M_DELETE: {
+        uint32_t a = co_this(vm, thisv, HK_MEDIA);
+        if (!a) return JV_HOLE;
+        uint32_t b = vm->objs[jv_idx(thisv)].b;
+        if (argc < 1) return co_args(vm, id == CO_M_APPEND ? "appendMedium" : "deleteMedium", "MediaList", 1, argc);
+        vector<char> q, t, n;
+        if (!sh_utf8(vm, a0, &q)) return JV_HOLE;
+        co_media_text(vm, a, b, &t);
+        if (id == CO_M_APPEND) css_om_media_append(data(t), len(t), data(q), len(q), &n);
+        else if (!css_om_media_delete(data(t), len(t), data(q), len(q), &n)) {
+            push(q, 0);
+            char msg[600];
+            snprintf(msg, sizeof msg, "Failed to execute 'deleteMedium' on 'MediaList': Failed to delete '%s'.", data(q));
+            return sh_dom_error(vm, "NotFoundError", msg);
+        }
+        co_media_set(vm, a, b, &n);
+        return JV_UNDEF;
+    }
+    /* ---- CSSRule ---- */
+    case CO_R_TYPE: case CO_R_TEXT: case CO_R_PARENT_RULE: case CO_R_PARENT_SHEET: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        css_om_rule x = m->rules[r];
+        if (id == CO_R_TYPE) return jv_num(co_rule_type(x.kind));
+        if (id == CO_R_PARENT_RULE) return x.parent ? co_rule_obj(vm, x.parent) : JV_NULL;
+        if (id == CO_R_PARENT_SHEET) return x.sheet ? co_sheet_obj(vm, x.sheet) : JV_NULL;
+        vector<char> t;
+        css_om_rule_text(m, r, &t);
+        return co_str(vm, &t);
+    }
+    case CO_R_TEXT_SET: return JV_UNDEF;
+    case CO_R_RULES: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        return co_rules_obj(vm, r, 1);
+    }
+    case CO_R_INSERT: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        if (argc < 1) return co_args(vm, "insertRule", m->rules[r].kind == CSS_OM_STYLE ? "CSSStyleRule" : "CSSGroupingRule", 1, argc);
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        uint32_t index = argc >= 2 ? co_u32(vm, a1) : 0;
+        if (vm->throwing) return JV_HOLE;
+        return co_group_insert(vm, r, &t, index);
+    }
+    case CO_R_DELETE: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        if (argc < 1) return co_args(vm, "deleteRule", m->rules[r].kind == CSS_OM_STYLE ? "CSSStyleRule" : "CSSGroupingRule", 1, argc);
+        uint32_t index = co_u32(vm, a0);
+        if (vm->throwing) return JV_HOLE;
+        return co_group_delete(vm, r, index);
+    }
+    case CO_R_CONDITION: case CO_R_CNAME: case CO_R_CQUERY: case CO_R_SELECTOR: case CO_R_NAME: case CO_R_HREF: case CO_R_KEYTEXT:
+    case CO_R_NSURI: case CO_R_PREFIX: case CO_R_START: case CO_R_END: case CO_R_LAYER: case CO_R_SUPPORTS: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        css_om_rule x = m->rules[r];
+        switch (id) {
+        case CO_R_CONDITION: case CO_R_SELECTOR: case CO_R_HREF: case CO_R_KEYTEXT: case CO_R_PREFIX: case CO_R_NAME: return co_span(vm, x.aoff, x.alen);
+        case CO_R_CNAME: case CO_R_NSURI: return co_span(vm, x.boff, x.blen);
+        case CO_R_CQUERY: return co_span(vm, x.coff, x.clen);
+        case CO_R_START: return (x.flags & 1) ? co_span(vm, x.aoff, x.alen) : JV_NULL;
+        case CO_R_END: return (x.flags & 2) ? co_span(vm, x.boff, x.blen) : JV_NULL;
+        case CO_R_LAYER: return (x.flags & 1) ? co_span(vm, x.coff, x.clen) : JV_NULL;
+        default: return (x.flags & 2) ? co_span(vm, x.doff, x.dlen) : JV_NULL;
+        }
+    }
+    case CO_R_SELECTOR_SET: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        if (css_om_set_selector(m, r, data(t), len(t))) co_rule_changed(h, r);
+        return JV_UNDEF;
+    }
+    case CO_R_NAME_SET: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        if (m->rules[r].kind == CSS_OM_KEYFRAMES) { css_om_set_name(m, r, data(t), len(t)); co_rule_changed(h, r); }
+        else if (m->rules[r].kind == CSS_OM_COUNTER_STYLE && css_om_set_counter(m, r, "name", data(t), len(t))) co_rule_changed(h, r);
+        return JV_UNDEF;
+    }
+    case CO_R_KEYTEXT_SET: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        if (!css_om_set_keys(m, r, data(t), len(t))) {
+            push(t, 0);
+            char msg[600];
+            snprintf(msg, sizeof msg, "Failed to set the 'keyText' property on 'CSSKeyframeRule': The key '%s' is invalid and cannot be parsed", data(t));
+            return sh_dom_error(vm, "SyntaxError", msg);
+        }
+        co_rule_changed(h, r);
+        return JV_UNDEF;
+    }
+    case CO_R_MEDIA: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        return co_media_obj(vm, r, m->rules[r].kind == CSS_OM_IMPORT ? CM_IMPORT_RULE : CM_MEDIA_RULE);
+    }
+    case CO_R_STYLE: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        return co_style_obj(vm, r);
+    }
+    case CO_R_NAMELIST: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        css_om_rule x = m->rules[r];
+        vector<char> t;
+        css_om_span(m, x.aoff, x.alen, &t);
+        uint32_t arr = js_array_new(vm, 0);
+        size_t i = 0;
+        while (i < len(t)) {
+            size_t e = i;
+            while (e < len(t) && t[e] != ',') e++;
+            js_array_push(vm, arr, sh_str(vm, data(t) + i, e - i));
+            i = e + 2;
+        }
+        vm->objs[arr].flags = (uint16_t)((vm->objs[arr].flags & ~(uint32_t)JO_EXTENSIBLE) | JO_FROZEN | JO_SEALED | JO_LENGTH_RO);
+        return jv_obj(arr);
+    }
+    case CO_R_SHEET: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        if (!m->rules[r].sub) {
+            /* the imported sheet: of the rule's URL resolved against its sheet's (the page's) */
+            uint32_t ps = m->rules[r].sheet;
+            vector<char> base, u;
+            if (ps && m->sheets[ps].hlen) css_om_span(m, m->sheets[ps].hoff, m->sheets[ps].hlen, &base);
+            else co_doc_url(vm, &base);
+            push(base, 0);
+            css_om_span(m, m->rules[r].aoff, m->rules[r].alen, &u);
+            push(u, 0);
+            char abs[4096];
+            if (!net_url_resolve(data(base), data(u), abs, sizeof abs)) snprintf(abs, sizeof abs, "%s", data(u));
+            uint32_t s = css_om_sheet_new(m, CSS_OM_O_IMPORT);
+            m->sheets[s].parent = ps;
+            m->sheets[s].import_rule = r;
+            m->sheets[s].hoff = css_om_put(m, abs, strlen(abs));
+            m->sheets[s].hlen = (uint32_t)strlen(abs);
+            vector<char> doc;
+            co_doc_url(vm, &doc);
+            push(doc, 0);
+            uint32_t res = co_url_resource(h->nt, abs);
+            m->sheets[s].clean = co_clean(h->nt, res, data(doc), abs);
+            if (res && h->nt->resource[res].outcome == NET_OUTCOME_OK) {
+                amb_span b = h->nt->resource[res].body;
+                m->sheets[s].soff = css_om_put(m, bytes_ptr(h->nt, b), b.len);
+                m->sheets[s].slen = b.len;
+            }
+            /* its media list its own, empty (the rule's media are the rule's) */
+            m->rules[r].sub = s;
+        }
+        return co_sheet_obj(vm, m->rules[r].sub);
+    }
+    case CO_R_LENGTH: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        return jv_num(css_om_count(m, 0, r));
+    }
+    case CO_R_APPEND: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        if (argc < 1) return co_args(vm, "appendRule", "CSSKeyframesRule", 1, argc);
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        uint32_t made;
+        if (!css_om_insert(m, m->rules[r].sheet, r, 0, data(t), len(t), 0, &made)) co_rule_changed(h, r);
+        return JV_UNDEF;
+    }
+    case CO_R_KDELETE: case CO_R_FIND: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        if (argc < 1) return co_args(vm, id == CO_R_FIND ? "findRule" : "deleteRule", "CSSKeyframesRule", 1, argc);
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        uint32_t k = css_om_find_key(m, r, data(t), len(t));
+        if (id == CO_R_FIND) return k ? co_rule_obj(vm, k) : JV_NULL;
+        if (k) {
+            uint32_t i = 0;
+            for (uint32_t c = m->rules[r].first; c && c != k; c = m->rules[c].next) i++;
+            css_om_remove(m, 0, r, i);
+            co_rule_changed(h, r);
+        }
+        return JV_UNDEF;
+    }
+    case CO_R_FAMILY: case CO_R_BASE_PALETTE: case CO_R_OVERRIDE: case CO_R_NAVIGATION: case CO_R_TYPES: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        vector<char> v;
+        if (id == CO_R_FAMILY && m->rules[r].kind == CSS_OM_FONT_FEATURE_VALUES) return co_span(vm, m->rules[r].aoff, m->rules[r].alen);
+        uint32_t bk = id == CO_R_NAVIGATION || id == CO_R_TYPES ? CSS_OM_B_VIEW : CSS_OM_B_PALETTE;
+        const char *dn = id == CO_R_FAMILY ? "font-family" : id == CO_R_BASE_PALETTE ? "base-palette" : id == CO_R_OVERRIDE ? "override-colors"
+                       : id == CO_R_NAVIGATION ? "navigation" : "types";
+        co_desc(vm, r, bk, dn, &v);
+        if (id != CO_R_TYPES) return co_str(vm, &v);
+        /* the types, a frozen array of their names */
+        uint32_t arr = js_array_new(vm, 0);
+        size_t i = 0;
+        while (i < len(v)) {
+            while (i < len(v) && v[i] == ' ') i++;
+            size_t e = i;
+            while (e < len(v) && v[e] != ' ') e++;
+            if (e > i) js_array_push(vm, arr, sh_str(vm, data(v) + i, e - i));
+            i = e;
+        }
+        vm->objs[arr].flags = (uint16_t)((vm->objs[arr].flags & ~(uint32_t)JO_EXTENSIBLE) | JO_FROZEN | JO_SEALED | JO_LENGTH_RO);
+        return jv_obj(arr);
+    }
+    case CO_R_SYNTAX: case CO_R_INHERITS: case CO_R_INITIAL: {
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        vector<char> v;
+        int has = co_desc(vm, r, CSS_OM_B_PROPERTY, id == CO_R_SYNTAX ? "syntax" : id == CO_R_INHERITS ? "inherits" : "initial-value", &v);
+        if (id == CO_R_INHERITS) return jv_bool(has && len(v) == 4 && !memcmp(data(v), "true", 4));
+        if (id == CO_R_INITIAL) return has ? co_str(vm, &v) : JV_NULL;
+        /* the syntax's string, its quotes off */
+        if (len(v) >= 2 && v[0] == '"') return sh_str(vm, data(v) + 1, len(v) - 2);
+        return co_str(vm, &v);
+    }
+    case CO_R_COUNTER: case CO_R_COUNTER_SET: {
+        /* a counter style's descriptor, named by the accessor's own name ("get symbols",
+           "set symbols") */
+        uint32_t r = co_this(vm, thisv, HK_RULE);
+        if (!r) return JV_HOLE;
+        vector<char> nm;
+        jv nmv = js_get(vm, callee, A_NAME);
+        if (!sh_utf8(vm, nmv, &nm)) return JV_HOLE;
+        static const char *const js[] = { "system", "symbols", "additiveSymbols", "negative", "prefix", "suffix", "range", "pad", "speakAs", "fallback", 0 };
+        static const char *const css[] = { "system", "symbols", "additive-symbols", "negative", "prefix", "suffix", "range", "pad", "speak-as", "fallback" };
+        size_t sp = 0;
+        while (sp < len(nm) && nm[sp] != ' ') sp++;
+        const char *want = sp < len(nm) ? data(nm) + sp + 1 : data(nm);
+        size_t wn = sp < len(nm) ? len(nm) - sp - 1 : len(nm);
+        int k = -1;
+        for (int q = 0; js[q]; q++) if (strlen(js[q]) == wn && !memcmp(js[q], want, wn)) k = q;
+        if (k < 0) return JV_UNDEF;
+        if (id == CO_R_COUNTER) {
+            vector<char> v;
+            co_desc(vm, r, CSS_OM_B_COUNTER, css[k], &v);
+            return co_str(vm, &v);
+        }
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        if (css_om_set_counter(m, r, css[k], data(t), len(t))) co_rule_changed(h, r);
+        return JV_UNDEF;
+    }
+    /* ---- CSSStyleDeclaration's own ---- */
+    case CO_D_PRIORITY: case CO_D_ITEM: {
+        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+        uint32_t o = jv_idx(thisv), kind = vm->objs[o].c;
+        if (argc < 1) return co_args(vm, id == CO_D_ITEM ? "item" : "getPropertyPriority", "CSSStyleDeclaration", 1, argc);
+        if (kind == HK_COMPUTED) {
+            if (id == CO_D_PRIORITY) return jv_str(A_EMPTY);
+            uint32_t i = co_u32(vm, a0);
+            if (vm->throwing) return JV_HOLE;
+            char key[16];
+            snprintf(key, sizeof key, "%u", i);
+            jv v = js_get(vm, thisv, co_atom(vm, key));
+            return v == JV_UNDEF ? jv_str(A_EMPTY) : v;
+        }
+        if (kind != HK_STYLE && kind != HK_DECL) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+        return script_cssom_style(vm, id == CO_D_ITEM ? 4 : 3, thisv, args, argc);
+    }
+    /* ---- the trees' lists and adoptedStyleSheets ---- */
+    case CO_T_SHEETS: {
+        uint32_t root = co_tree_of(vm, thisv);
+        if (vm->throwing) return JV_HOLE;
+        if (!root) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+        size_t te = co_tree_entry(vm, root);
+        if (!m->trees[te + 2]) {
+            jv o = co_host_obj(vm, HK_SHEETS, co_proto(vm, CP_SHEETLIST), root, h->d->node[root].gen);
+            m->trees[te + 2] = jv_idx(o);
+        }
+        return jv_obj(m->trees[te + 2]);
+    }
+    case CO_T_ADOPTED: {
+        uint32_t root = co_tree_of(vm, thisv);
+        if (vm->throwing) return JV_HOLE;
+        if (!root) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+        return co_adopted(vm, root);
+    }
+    case CO_T_ADOPTED_SET: {
+        uint32_t root = co_tree_of(vm, thisv);
+        if (vm->throwing) return JV_HOLE;
+        if (!root) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+        const char *pre = root == 1 ? "Failed to set the 'adoptedStyleSheets' property on 'Document': " : "Failed to set the 'adoptedStyleSheets' property on 'ShadowRoot': ";
+        /* a sequence: any iterable object */
+        if (!jv_is_obj(a0)) {
+            char msg[300];
+            snprintf(msg, sizeof msg, "%sThe provided value cannot be converted to a sequence.", pre);
+            return js_throw_msg(vm, vm->type_error_proto, msg);
+        }
+        jv itf = js_get(vm, a0, JS_KEY_ITERATOR);
+        if (vm->throwing) return JV_HOLE;
+        if (!js_is_callable(vm, itf)) {
+            char msg[300];
+            snprintf(msg, sizeof msg, "%sThe object must have a callable @@iterator property.", pre);
+            return js_throw_msg(vm, vm->type_error_proto, msg);
+        }
+        /* the list and the iterator held among the roots while the page's iterator runs */
+        uint32_t list = js_array_new(vm, 0);
+        size_t mark = len(m->aux);
+        push(m->aux, list);
+        int ok = co_adopt_list(vm, a0, pre, list);
+        resize(h->om.aux, mark);
+        if (!ok) return JV_HOLE;
+        co_adopted(vm, root);
+        size_t te = co_tree_entry(vm, root);
+        uint32_t arr = h->om.trees[te + 4];
+        js_array_set_length(vm, arr, 0);
+        uint32_t n = vm->objs[list].b;
+        for (uint32_t i = 0; i < n; i++) js_array_push(vm, arr, js_array_get(vm, list, i));
+        co_adopted_mirror(vm, te);
+        return JV_UNDEF;
+    }
+    case CO_A_SET: case CO_A_DELETE: case CO_A_DEFINE: {
+        /* the observable array's traps: target, key, value (set) or descriptor (define) */
+        jv target = a0, key = a1;
+        if (!jv_is_obj(target)) return JV_FALSE;
+        uint32_t arr = jv_idx(target);
+        size_t te = len(m->trees);
+        for (size_t i = 0; i + 4 < len(m->trees); i += 5) if (m->trees[i + 4] == arr) te = i;
+        if (te >= len(m->trees)) return JV_FALSE;
+        int ok;
+        uint32_t k = js_prop_key(vm, key, &ok);
+        if (!ok) return JV_HOLE;
+        uint32_t idx;
+        int is_index = !js_key_is_sym(k) && js_atom_index(vm, k, &idx);
+        uint32_t n = vm->objs[arr].b;
+        if (id == CO_A_DELETE) {
+            if (!is_index) return jv_bool(js_delete(vm, arr, k));
+            if (idx + 1 != n) return JV_FALSE;
+            js_array_set_length(vm, arr, n - 1);
+            co_adopted_mirror(vm, te);
+            return JV_TRUE;
+        }
+        jv val = a2;
+        if (id == CO_A_DEFINE) {
+            if (!jv_is_obj(a2)) return JV_FALSE;
+            val = js_get(vm, a2, A_VALUE);
+            if (vm->throwing) return JV_HOLE;
+        }
+        if (!js_key_is_sym(k) && k == A_LENGTH) {
+            /* WebIDL's set the length: a length past the list's refused */
+            double num = js_to_number(vm, val);
+            if (vm->throwing) return JV_HOLE;
+            uint32_t nl = co_u32(vm, val);
+            if (vm->throwing) return JV_HOLE;
+            if ((double)nl != num) return js_throw_msg(vm, vm->range_error_proto, "Invalid array length");
+            if (nl > n) return JV_FALSE;
+            js_array_set_length(vm, arr, nl);
+            co_adopted_mirror(vm, te);
+            return JV_TRUE;
+        }
+        if (!is_index) {
+            js_define(vm, arr, k, val, 0);
+            return JV_TRUE;
+        }
+        /* WebIDL's set the indexed value: past the list's end refused, then the value converted */
+        if (idx > n) return JV_FALSE;
+        if (co_adoptable(vm, val, "")) return JV_HOLE;
+        n = vm->objs[arr].b;
+        if (idx > n) return JV_FALSE;
+        if (idx == n) js_array_push(vm, arr, val);
+        else js_array_set(vm, arr, idx, val);
+        co_adopted_mirror(vm, te);
+        return JV_TRUE;
+    }
+    case CO_E_SHEET: {
+        uint32_t x = sh_node(vm, thisv, 0);
+        if (vm->throwing) return JV_HOLE;
+        const dom_document *d = h->d;
+        if (!co_named(d, x, "style", DOM_NAMESPACE_HTML) && !co_named(d, x, "style", DOM_NAMESPACE_SVG) && !co_named(d, x, "link", DOM_NAMESPACE_HTML))
+            return JV_UNDEF;
+        uint32_t s = co_owned(vm, x);
+        return s ? co_sheet_obj(vm, s) : JV_NULL;
+    }
+    default: break;
+    }
+    *handled = 0;
+    return JV_UNDEF;
+}
+
+>>>>>>> a28cd34
 /* a text's FNV-1a hash: an inline style's attribute text known again without keeping it */
 static uint64_t co_fnv(const char *s, size_t n) {
     uint64_t hv = 1469598103934665603ull;

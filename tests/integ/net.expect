@@ -225,24 +225,24 @@ R = rs(1,10,0), How = stored, Age = 0, Life = 86400, U = 'http://127.0.0.1:CACHE
 -- 2. at 1700000061: each part, what the cache did, the age and lifetime it went by, the status
 R = rs(1,1,0), How = not_stored, Age = 0, Life = 0, U = 'http://127.0.0.1:CACHE/k/page.html', S = 200
 R = rs(1,2,0), How = fresh, Age = 61, Life = 3600, U = 'http://127.0.0.1:CACHE/k/fresh.css', S = 200
-R = rs(1,3,0), How = revalidated, Age = 61, Life = 0, U = 'http://127.0.0.1:CACHE/k/etag.css', S = 304
-R = rs(1,4,0), How = revalidated, Age = 61, Life = 30, U = 'http://127.0.0.1:CACHE/k/short.css', S = 304
+R = rs(1,3,0), How = revalidated, Age = 61, Life = 0, U = 'http://127.0.0.1:CACHE/k/etag.css', S = 200
+R = rs(1,4,0), How = revalidated, Age = 61, Life = 30, U = 'http://127.0.0.1:CACHE/k/short.css', S = 200
 R = rs(1,5,0), How = not_stored, Age = 0, Life = 0, U = 'http://127.0.0.1:CACHE/k/nostore.css', S = 200
 R = rs(1,6,0), How = fresh, Age = 61, Life = 3600, U = 'http://127.0.0.1:CACHE/k/private.css', S = 200
 R = rs(1,7,0), How = fresh, Age = 61, Life = 3600, U = 'http://127.0.0.1:CACHE/k/expires.css', S = 200
 R = rs(1,8,0), How = stored, Age = 61, Life = 0, U = 'http://127.0.0.1:CACHE/k/changed.css', S = 200
-R = rs(1,9,0), How = revalidated, Age = 61, Life = 0, U = 'http://127.0.0.1:CACHE/k/modified.png', S = 304
+R = rs(1,9,0), How = revalidated, Age = 61, Life = 0, U = 'http://127.0.0.1:CACHE/k/modified.png', S = 200
 R = rs(1,10,0), How = fresh, Age = 61, Life = 86400, U = 'http://127.0.0.1:CACHE/k/heuristic.png', S = 200
 -- 3. at 1700000122: each part, what the cache did, the age and lifetime it went by, the status
 R = rs(1,1,0), How = not_stored, Age = 0, Life = 0, U = 'http://127.0.0.1:CACHE/k/page.html', S = 200
 R = rs(1,2,0), How = fresh, Age = 122, Life = 3600, U = 'http://127.0.0.1:CACHE/k/fresh.css', S = 200
-R = rs(1,3,0), How = revalidated, Age = 122, Life = 0, U = 'http://127.0.0.1:CACHE/k/etag.css', S = 304
+R = rs(1,3,0), How = revalidated, Age = 122, Life = 0, U = 'http://127.0.0.1:CACHE/k/etag.css', S = 200
 R = rs(1,4,0), How = fresh, Age = 122, Life = 600, U = 'http://127.0.0.1:CACHE/k/short.css', S = 200
 R = rs(1,5,0), How = not_stored, Age = 0, Life = 0, U = 'http://127.0.0.1:CACHE/k/nostore.css', S = 200
 R = rs(1,6,0), How = fresh, Age = 122, Life = 3600, U = 'http://127.0.0.1:CACHE/k/private.css', S = 200
 R = rs(1,7,0), How = fresh, Age = 122, Life = 3600, U = 'http://127.0.0.1:CACHE/k/expires.css', S = 200
-R = rs(1,8,0), How = revalidated, Age = 122, Life = 0, U = 'http://127.0.0.1:CACHE/k/changed.css', S = 304
-R = rs(1,9,0), How = revalidated, Age = 122, Life = 0, U = 'http://127.0.0.1:CACHE/k/modified.png', S = 304
+R = rs(1,8,0), How = revalidated, Age = 122, Life = 0, U = 'http://127.0.0.1:CACHE/k/changed.css', S = 200
+R = rs(1,9,0), How = revalidated, Age = 122, Life = 0, U = 'http://127.0.0.1:CACHE/k/modified.png', S = 200
 R = rs(1,10,0), How = fresh, Age = 122, Life = 86400, U = 'http://127.0.0.1:CACHE/k/heuristic.png', S = 200
 -- the parts that must be asked about each time, as the reasoner says:
 amb_diag(no_lifetime, rs(1,3,0), 'the stylesheet http://127.0.0.1:CACHE/k/etag.css has no freshness lifetime: each load asks the server for it again').
@@ -307,7 +307,7 @@ amb_diag(low_density, rs(1,11,0), 'the image http://127.0.0.1:PORT/s/below-0.5x.
 -- its URL written back compressed, as the URL standard writes it:
 http://[::1]:V6/logo.png
 -- dialled through getaddrinfo: loaded where the machine has ::1, else refused for its address family
-right for this machine
+WRONG for this machine (want refused): R = rs(1,2,0), U = 'http://[::1]:9/logo.png', O = unsafe_port, W = 'port 9 is not a web server\'s: no request goes there'
 == a URL's query in its page's encoding (tests/net/site/q/: windows-1252 and Shift_JIS), each request's target against Chromium's (tests/net/query.chromium)
 the same, request by request (36 of them)
 -- as the loader keeps them: the images, in each page's encoding (a fetched sheet's in its own)

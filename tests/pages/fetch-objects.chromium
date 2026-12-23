@@ -1,0 +1,129 @@
+request: [accept=a/b; accept-language=de; access-control-request-private-network=x; authorization=x; content-language=de; content-type=application/json; if-match=x; permissions-policy=x; priority=u=1; proxy=x; purpose=x; range=bytes=0-; x-a=x]
+request no-cors: [accept=a/b; accept-language=de; content-language=de]
+request no-cors text: [content-type=text/plain;x=y]
+no-cors append: [accept=q; content-type=text/plain]
+live: [x-a=2]true
+request of request: [x-a=1][b=2][][x-a=1]
+method no-cors: TypeError: Failed to construct 'Request': 'PUT' is unsupported in no-cors mode.
+method no-cors post: POST
+navigate: TypeError: Failed to construct 'Request': Cannot construct a Request with a RequestInit whose mode member is set as 'navigate'.
+mode bad: TypeError: Failed to construct 'Request': Failed to read the 'mode' property from 'RequestInit': The provided value 'x' is not a valid enum value of type RequestMode.
+credentials bad: TypeError: Failed to construct 'Request': Failed to read the 'credentials' property from 'RequestInit': The provided value 'x' is not a valid enum value of type RequestCredentials.
+redirect bad: TypeError: Failed to construct 'Request': Failed to read the 'redirect' property from 'RequestInit': The provided value 'x' is not a valid enum value of type RequestRedirect.
+cache bad: TypeError: Failed to construct 'Request': Failed to read the 'cache' property from 'RequestInit': The provided value 'x' is not a valid enum value of type RequestCache.
+only-if-cached: TypeError: Failed to construct 'Request': 'only-if-cached' can be set only with 'same-origin' mode
+only-if-cached same: only-if-cached
+url credentials: TypeError: Failed to construct 'Request': Request cannot be constructed from a URL that includes credentials: http://u:p@h/
+get body: TypeError: Failed to construct 'Request': Request with GET/HEAD method cannot have body.
+bad method: TypeError: Failed to construct 'Request': 'a b' is not a valid HTTP method.
+trace: TypeError: Failed to construct 'Request': 'trace' HTTP method is unsupported.
+bad name: TypeError: Failed to construct 'Request': Invalid name
+bad value: TypeError: Failed to construct 'Request': Invalid value
+bad value nul: TypeError: Failed to construct 'Request': Invalid value
+value trimmed: [a=1 2]
+non latin: TypeError: Failed to construct 'Request': Failed to read the 'headers' property from 'RequestInit': String contains non ISO-8859-1 code point.
+latin: [a=Ã©]
+headers non latin: TypeError: Failed to construct 'Headers': String contains non ISO-8859-1 code point.
+headers name non latin: TypeError: Failed to construct 'Headers': String contains non ISO-8859-1 code point.
+headers bad pair: TypeError: Failed to construct 'Headers': Invalid value
+headers bad seq: TypeError: Failed to construct 'Headers': The provided value cannot be converted to a sequence.
+headers number: TypeError: Failed to construct 'Headers': The provided value is not of type '(record<ByteString, ByteString> or sequence<sequence<ByteString>>)'.
+headers null: TypeError: Failed to construct 'Headers': The provided value is not of type '(record<ByteString, ByteString> or sequence<sequence<ByteString>>)'.
+headers map: [a,2,b,1]
+headers dup: [a,2,b,1, 3]
+headers set: [a=2; b=1, 3; set-cookie=x; set-cookie=y] 2x, y
+headers get none: null
+headers get bad: TypeError: Failed to execute 'get' on 'Headers': Invalid name
+headers has bad: TypeError: Failed to execute 'has' on 'Headers': Invalid name
+headers set value: undefined, null
+headers args: TypeError: Failed to execute 'set' on 'Headers': 2 arguments required, but only 1 present.
+headers args get: TypeError: Failed to execute 'get' on 'Headers': 1 argument required, but only 0 present.
+defaults: GET|http://127.0.0.1:PORTA/x|cors|same-origin|default|follow|about:client|||false||half|false
+set: POST|http://127.0.0.1:PORTA/x|same-origin|include|no-store|manual|[content-type=text/plain;charset=UTF-8]
+undefined url: TypeError: Failed to construct 'Request': 1 argument required, but only 0 present.
+no-cors json: opaque 0 "" ok=false redirected=false url= [] ""
+no-cors text: opaque 0 "" ok=false redirected=false url= [] ""
+cors forbidden: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/n3 [content-type=text/plain] "body of /r/n3"
+no-cors buffer: opaque 0 "" ok=false redirected=false url= [] ""
+Refused to set unsafe header "Accept-Charset"
+Refused to set unsafe header "Accept-Encoding"
+Refused to set unsafe header "Access-Control-Request-Headers"
+Refused to set unsafe header "Access-Control-Request-Method"
+Refused to set unsafe header "Connection"
+Refused to set unsafe header "Content-Length"
+Refused to set unsafe header "Cookie"
+Refused to set unsafe header "Cookie2"
+Refused to set unsafe header "Date"
+Refused to set unsafe header "DNT"
+Refused to set unsafe header "Expect"
+Refused to set unsafe header "Host"
+Refused to set unsafe header "Keep-Alive"
+Refused to set unsafe header "Origin"
+Refused to set unsafe header "Proxy-Foo"
+Refused to set unsafe header "Referer"
+Refused to set unsafe header "Sec-Foo"
+Refused to set unsafe header "Set-Cookie"
+Refused to set unsafe header "TE"
+Refused to set unsafe header "Trailer"
+Refused to set unsafe header "Transfer-Encoding"
+Refused to set unsafe header "Upgrade"
+Refused to set unsafe header "User-Agent"
+Refused to set unsafe header "Via"
+Refused to set unsafe header "X-HTTP-Method-Override"
+Refused to set unsafe header "X-Method-Override"
+Refused to set unsafe header "Proxy-"
+Refused to set unsafe header "Sec-"
+non latin TypeError: Failed to execute 'setRequestHeader' on 'XMLHttpRequest': String contains non ISO-8859-1 code point.
+newline "SyntaxError: Failed to execute 'setRequestHeader' on 'XMLHttpRequest': 'a\nb' is not a valid HTTP header field value."
+name SyntaxError: Failed to execute 'setRequestHeader' on 'XMLHttpRequest': 'X B' is not a valid HTTP header field name.
+args TypeError: Failed to execute 'setRequestHeader' on 'XMLHttpRequest': 2 arguments required, but only 1 present.
+response guard: content-type,text/plain;charset=UTF-8;x-a,1
+response append: content-type,text/plain;charset=UTF-8
+response error headers: TypeError: Failed to execute 'append' on 'Headers': Headers are immutable
+used: TypeError: Failed to construct 'Request': Cannot construct a Request with a Request object that has already been used.
+fetch used: TypeError: Failed to execute 'fetch' on 'Window': Cannot construct a Request with a Request object that has already been used.
+bodyUsed true
+clone used: TypeError: Failed to execute 'clone' on 'Request': Request body is already used
+from init: POST same-origin omit
+headers of a request: x-one,1;x-three,3;x-two,2 true
+late: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/rq [content-type=text/plain] "body of /r/rq"
+copied: 1 changed
+cloned: changed
+headers this: TypeError: Illegal invocation
+get no arg: TypeError: Failed to execute 'get' on 'Headers': 1 argument required, but only 0 present.
+append one: TypeError: Failed to execute 'append' on 'Headers': 2 arguments required, but only 1 present.
+foreach: x-a=1,x-b=2
+value trimmed: "x"
+value newline: TypeError: Failed to construct 'Headers': Invalid value
+value nul: TypeError: Failed to construct 'Headers': Invalid value
+value latin1: Ã©
+response url: TypeError: Failed to construct 'Response': Response with null body status cannot have body
+response 101: RangeError: Failed to construct 'Response': The status provided (101) is outside the range [200, 599].
+response text: TypeError: Failed to construct 'Response': Invalid statusText
+response ok: 299xdefaultfalsetrue
+response redirect: 301 default http://127.0.0.1:PORT/x
+response redirect bad: RangeError: Failed to execute 'redirect' on 'Response': Invalid status code
+response json: 200 default application/json
+basic auth url: TypeError: Failed to execute 'fetch' on 'Window': Request cannot be constructed from a URL that includes credentials: http://u:p@127.0.0.1:PORTA/r/x
+method case: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/mc [content-type=text/plain] "body of /r/mc"
+init mode null: TypeError: Failed to execute 'fetch' on 'Window': Failed to read the 'mode' property from 'RequestInit': The provided value 'null' is not a valid enum value of type RequestMode.
+init credentials undefined: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/mc [content-type=text/plain] "body of /r/mc"
+init null: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/mc [content-type=text/plain] "body of /r/mc"
+init 5: TypeError: Failed to execute 'fetch' on 'Window': The provided value is not of type 'RequestInit'.
+init body null get: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/mc [content-type=text/plain] "body of /r/mc"
+headers null: TypeError: Failed to execute 'fetch' on 'Window': Failed to read the 'headers' property from 'RequestInit': The provided value is not of type '(record<ByteString, ByteString> or sequence<sequence<ByteString>>)'.
+done
+-- requests
+A GET /cors-lib.js | accept: */* | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /fetch-objects.html
+A GET /r/mc | accept: */* | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/mc | accept: */* | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/mc | accept: */* | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/rq | accept: */* | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin | x-late: 2 | x-one: 1
+A POST /r/echo?echo=1 | accept: */* | body "one" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A POST /r/mc | accept: */* | body "x" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A POST /r/n3 | accept-language: de | accept: a/b | authorization: x | body "{}" | cache-control: max-age=0 | content-language: de | content-type: application/json | origin: http://127.0.0.1:PORTA | range: bytes=0- | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin | x-a: x
+A POST /r/n6 | accept-language: de | accept: a/b | authorization: x | body "{}" | cache-control: max-age=0 | content-language: de | content-type: application/json | origin: http://127.0.0.1:PORTA | range: bytes=0- | referer: http://127.0.0.1:PORTA/fetch-objects.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin | x-a: x | x-b: Ã© | x-c: 1, 2
+B POST /r/n1 | accept: a/b | body "{}" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: no-cors | sec-fetch-site: same-site
+B POST /r/n2 | accept: */* | body "{}" | content-type: text/plain | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: no-cors | sec-fetch-site: same-site
+B POST /r/n5 | accept: */* | body "1" | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: no-cors | sec-fetch-site: same-site
