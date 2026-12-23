@@ -62,6 +62,8 @@ amb_implementation(script);
 #include "../html/forms.h"
 #include "host.h"
 #include "script.h"
+/* net.c's: a reference of any length resolved against a base */
+int net_url_whole(const char *base, const char *ref, size_t n, int enc, vector<char> *out);
 
 /* the CSS module's matcher for a script's selector (src/css/css.c) */
 int css_selector_matches(const dom_document *d, uint32_t x, const char *s, size_t n);
@@ -840,7 +842,18 @@ static int sh_listeners_at(js_vm *vm, uint32_t node, jv ev, uint32_t phase) {
 }
 /* ev dispatched at target (JS_WINDOW the window, or an object's target, which has no
    path but itself): its path's listeners, in order. 1 unless a listener cancelled it */
+static int sh_dispatch_on(js_vm *vm, uint32_t target, jv ev);
 int sh_dispatch(js_vm *vm, uint32_t target, jv ev) {
+    /* the event stands on the VM's stack, a root of the collector's, till every listener has run: a microtask between
+       two of them, which has it no longer among its arguments, may collect at a loop's turn */
+    uint32_t sp0 = vm->sp;
+    if (!js_room(vm, sp0 + 1, vm->nframes)) return 1;
+    vm->stack[vm->sp++] = ev;
+    int ok = sh_dispatch_on(vm, target, ev);
+    vm->sp = sp0;
+    return ok;
+}
+static int sh_dispatch_on(js_vm *vm, uint32_t target, jv ev) {
     dom_document *d = vm->host->d;
     uint32_t e = jv_idx(ev);
     vector<uint32_t> path;
@@ -1043,6 +1056,18 @@ void sh_page_url_v(js_vm *vm, vector<char> *out) {
     sh_page_url(vm, u, sizeof u);
     clear(*out);
     append_range(*out, u, strlen(u));
+}
+
+/* a script element's src as an absolute URL, a NUL at its end; 0 when it is no URL */
+static int sh_src_url(js_vm *vm, uint32_t x, vector<char> *out) {
+    const dom_document *d = vm->host->d;
+    uint32_t sa = sh_attr_z(d, x, "src");
+    amb_span v = d->attr[sa].value;
+    char page[8400];
+    sh_page_url(vm, page, sizeof page);
+    if (!net_url_whole(page, v.len ? text_ptr(d, v) : "", v.len, -1, out)) return 0;
+    push(*out, 0);
+    return 1;
 }
 
 /* every timer not yet recorded (a microtask is not one), recorded */
@@ -2137,7 +2162,7 @@ static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
     /* the host's tasks, from the timers' queue: an argument a number, or an object (sh_task_obj) */
     if (id == H_TASK) {
         uint32_t kind = (uint32_t)js_to_number(vm, a0), arg = jv_is_obj(a1) ? jv_idx(a1) : (uint32_t)js_to_number(vm, a1);
-        if (kind >= SH_TASK_FETCH && kind <= SH_TASK_NOTE) script_fetch_task(vm, kind, arg);
+        if (kind >= SH_TASK_FETCH && kind <= SH_TASK_BODY) script_fetch_task(vm, kind, arg);
         else if (kind == SH_TASK_SCRIPT) sh_run_pending(vm, arg);
         else if (kind == SH_TASK_HASH || kind == SH_TASK_NAV) script_input_task(vm, kind, arg);
         else if (kind == SH_TASK_TRAVERSE) script_window_task(vm, kind, arg);
@@ -3346,14 +3371,10 @@ static uint32_t sh_resource_of(const struct js_host *h, uint32_t x) {
    answer comes (measured: an async inline module runs before another origin's refusal) */
 static void sh_module_preload(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
-    uint32_t sa = sh_attr_z(h->d, x, "src");
-    char url[8400], page[8400], ref[8400];
-    sh_page_url(vm, page, sizeof page);
-    snprintf(ref, sizeof ref, "%.*s", (int)h->d->attr[sa].value.len, h->d->attr[sa].value.len ? text_ptr(h->d, h->d->attr[sa].value) : "");
-    if (!net_url_resolve(page, ref, url, sizeof url)) return;
-    if (strncmp(url, "http:", 5) == 0 || strncmp(url, "https:", 6) == 0 || strncmp(url, "data:", 5) == 0) return;
-    vector<char> body, final;
-    sh_mod_get(vm, url, sh_resource_of(h, x), "", NET_CREDENTIALS_SAME_ORIGIN, &body, &final);
+    vector<char> url, body, final;
+    if (!sh_src_url(vm, x, &url)) return;
+    if (strncmp(data(url), "http:", 5) == 0 || strncmp(data(url), "https:", 6) == 0 || strncmp(data(url), "data:", 5) == 0) return;
+    sh_mod_get(vm, data(url), sh_resource_of(h, x), "", NET_CREDENTIALS_SAME_ORIGIN, &body, &final);
 }
 
 /* the engine's module loader for a page (vm->load_module): the specifier resolved from its
@@ -3403,16 +3424,12 @@ static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char
     net_ask_of(h->d, x, &ask);
     h->mod_cred = ask.credentials == NET_CREDENTIALS_INCLUDE;
     if (sa) {
-        char url[8400];
-        if (res) snprintf(url, sizeof url, "%.*s", (int)h->nt->resource[res].url.len, text_ptr(h->nt, h->nt->resource[res].url));
-        else {
-            char page[8400], ref[8400];
-            sh_page_url(vm, page, sizeof page);
-            snprintf(ref, sizeof ref, "%.*s", (int)h->d->attr[sa].value.len, text_ptr(h->d, h->d->attr[sa].value));
-            if (!net_url_resolve(page, ref, url, sizeof url)) return 0;
-        }
-        vector<char> body, final;
-        if (!sh_mod_get(vm, url, res, "", ask.credentials, &body, &final)) { h->mod_cred = 0; return 0; }
+        vector<char> url, body, final;
+        if (res) {
+            append_range(url, text_ptr(h->nt, h->nt->resource[res].url), h->nt->resource[res].url.len);
+            push(url, 0);
+        } else if (!sh_src_url(vm, x, &url)) return 0;
+        if (!sh_mod_get(vm, data(url), res, "", ask.credentials, &body, &final)) { h->mod_cred = 0; return 0; }
         m = js_module_fetch(vm, js_str_utf8(vm, data(final), len(final)), data(body), len(body), 0);
     } else {
         vector<char> src;
@@ -3585,15 +3602,11 @@ static uint32_t sh_run_elem(js_vm *vm, uint32_t x, script_insertion how, const c
 /* an inserted or written script's fetch: the loader's record of its src, for the page */
 static uint32_t sh_fetch_script(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
-    const dom_document *d = h->d;
-    uint32_t sa = sh_attr_z(d, x, "src");
-    char base[4200], ref[4200], abs[8400];
-    sh_page_url(vm, base, sizeof base);
-    snprintf(ref, sizeof ref, "%.*s", (int)d->attr[sa].value.len, text_ptr(d, d->attr[sa].value));
-    if (!net_url_resolve(base, ref, abs, sizeof abs)) return 0;
+    vector<char> abs;
+    if (!sh_src_url(vm, x, &abs)) return 0;
     net_ask ask;
-    net_ask_of(d, x, &ask);
-    net_resource_h r = net_fetch_as(h->nt, abs, strlen(abs), NET_KIND_SCRIPT, &ask, "GET", "", 0, "", 0, h->page, "");
+    net_ask_of(h->d, x, &ask);
+    net_resource_h r = net_fetch_as(h->nt, data(abs), len(abs) - 1, NET_KIND_SCRIPT, &ask, "GET", "", 0, "", 0, h->page, "");
     h->nt->resource[r.index].elem = node_handle(h->d, x);
     return r.index;
 }

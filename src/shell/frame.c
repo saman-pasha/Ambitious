@@ -422,7 +422,14 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
             lazy = strcasecmp(data(lv), "lazy") == 0 && by - plt_border_top(plt, x) > reach;
         }
         snprintf(fi->want, sizeof fi->want, "%s", abs);
-        if (same >= 2) fi->outcome = NET_FRAME_OUTCOME_BLOCKED;
+        /* a file of this machine is framed by a document read from one alone, as its parts are */
+        int local = strncmp(abs, "file:", 5) == 0 && strncmp(pbase, "file:", 5) != 0;
+        if (local) {
+            char m[8500];
+            snprintf(m, sizeof m, "Not allowed to load local resource: %s", abs);
+            script_console_note(fs->tab.vm[pk], 3, m);
+        }
+        if (same >= 2 || local) fi->outcome = NET_FRAME_OUTCOME_BLOCKED;
         else if (lazy) fi->outcome = NET_FRAME_OUTCOME_LAZY;
         else {
             net_resource_h rh = net_fetch(tnt, abs, strlen(abs), NET_KIND_DOCUMENT);

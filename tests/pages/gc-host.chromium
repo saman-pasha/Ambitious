@@ -8,3 +8,6 @@ own headers: x-own
 new lists empty: true
 xhr: 200 xhr ProgressEvent
 state: 7
+turn one 200 1
+turn two 400 2
+turn three 600 3
