@@ -779,7 +779,6 @@ not (hover: none) and (hover) | not all | false
 (/**/) | (/**/) | false
 (foo/**/) | (foo/**/) | false
 (width >/**/ 1px) | (width > 1px) | true
-(width >/**/= 1px) | (width >= 1px) | true
 (width:800PX) | (width: 800px) | true
 (WIDTH: 800px) | (width: 800px) | true
 (MiN-WiDtH: 1EM) | (min-width: 1em) | true

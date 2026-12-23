@@ -10286,11 +10286,12 @@ static uint32_t css_ua_keep(const char *t, size_t n) {
     return off;
 }
 
-/* the user agent's sheet, the store's first: made from the tables, or read (and kept) */
+/* the user agent's sheet, the store's first: made from the tables, or read (and kept: as a page whose scripts run has it;
+   one whose do not, a sandboxed frame's, reads it each time, its noscript not hidden) */
 static void css_ua_load(css_style *s) {
-    if (css_ua_state != 1 || s->rule_len > 1) {
+    if (css_ua_state != 1 || s->rule_len > 1 || !css_scripting) {
         css_parse_sheet(s, CSS_ORIGIN_USER_AGENT, css_ua_sheet, sizeof css_ua_sheet - 1);
-        if (css_ua_state != 0 || s->sheet_len != 2) return;
+        if (css_ua_state != 0 || s->sheet_len != 2 || !css_scripting) return;
         /* the first read: its records kept */
         css_ua_state = 1;
         for (uint32_t r = 1; r < s->rule_len && css_ua_state == 1; r++) {
