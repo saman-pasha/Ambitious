@@ -174,7 +174,7 @@ static void mark_roots(js_vm *vm, gc_state *g) {
     }
     for (uint32_t i = 0; i < vm->nhandlers; i++) mark_obj(vm, g, vm->handlers[i].env);
     if (vm->throwing) mark_val(vm, g, vm->exception);
-    /* the jobs to run, the promises rejected, the live timers and listeners, the console */
+    /* the jobs to run, the promises rejected, the live timers, the console */
     mark_val(vm, g, vm->job_running.fn);
     mark_val(vm, g, vm->job_running.arg);
     mark_val(vm, g, vm->job_running.target);
@@ -189,10 +189,6 @@ static void mark_roots(js_vm *vm, gc_state *g) {
         if (!vm->timers[i].live) continue;
         mark_val(vm, g, vm->timers[i].fn);
         mark_obj(vm, g, vm->timers[i].args);
-    }
-    for (size_t i = 0; i < len(vm->listeners); i++) {
-        mark_str(vm, g, vm->listeners[i].type);
-        if (vm->listeners[i].live) mark_obj(vm, g, vm->listeners[i].fn);
     }
     for (size_t i = 0; i < len(vm->msgs); i++) mark_str(vm, g, vm->msgs[i].text);
     /* the symbols' descriptions, the regular expressions' sources and names */
@@ -245,6 +241,20 @@ static int mark_ephemerons(js_vm *vm, gc_state *g) {
             else if (jv_is_str(v) && !g->sm[jv_idx(v)]) { mark_val(vm, g, v); more = 1; }
             else if (jv_is_big(v) && !g->bm[jv_idx(v)]) { mark_val(vm, g, v); more = 1; }
         }
+    }
+    return more;
+}
+
+/* what the host holds for the objects marked so far, marked: 1 when some was not yet */
+static int mark_held(js_vm *vm, gc_state *g) {
+    if (!vm->host_held) return 0;
+    vector<jv> held;
+    vm->host_held(vm, data(g->om), &held);
+    int more = 0;
+    for (size_t i = 0; i < len(held); i++) {
+        if (jv_is_obj(held[i]) && g->om[jv_idx(held[i])]) continue;
+        mark_val(vm, g, held[i]);
+        more = 1;
     }
     return more;
 }
@@ -493,13 +503,17 @@ void js_gc(js_vm *vm) {
     resize(g.bm, len(vm->bigs), 0);
     mark_roots(vm, &g);
     drain(vm, &g);
-    while (mark_ephemerons(vm, &g)) drain(vm, &g);
+    for (int more = 1; more;) {
+        more = mark_ephemerons(vm, &g);
+        more |= mark_held(vm, &g);
+        drain(vm, &g);
+    }
     finalize(vm, &g);
     clear_weak(vm, &g);
     prune_views(vm, &g);
-    /* the timers and listeners no longer live let go of their functions */
+    /* the timers no longer live let go of their functions, the host of what it kept of the objects that died */
     for (size_t i = 0; i < len(vm->timers); i++) if (!vm->timers[i].live) { vm->timers[i].fn = JV_UNDEF; vm->timers[i].args = 0; }
-    for (size_t i = 0; i < len(vm->listeners); i++) if (!vm->listeners[i].live) vm->listeners[i].fn = 0;
+    if (vm->host_dead) vm->host_dead(vm, data(g.om));
     sweep(vm, &g);
     compact_slots(vm);
     compact_units(vm);

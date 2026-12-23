@@ -142,6 +142,21 @@ typedef struct sh_mgroup {
     amb_span old;
 } sh_mgroup;
 
+/* an event listener (src/script/events.c): its target (a NODE, JS_WINDOW, or SH_OBJECT_TARGET and an object's number), its
+   event type, an ATOM, its callback, an object's number: a ROOT on a node or the window, its target's to hold otherwise; its
+   options (SL_*); its group, its neighbours there, the next of its hash's chain or of the free places; its number, no
+   other's; the run that added it and its record in the runtime, RECORDs */
+typedef struct sh_lsn { uint32_t target, type, fn, flags, group, next, prev, hnext, serial, run, rec, spare; } sh_lsn;
+/* the listeners of a target and a type: the first, the last, the handler among them (0: none); the next of its hash's chain
+   or of the free places */
+typedef struct sh_lgroup { uint32_t target, type, first, last, handler, hnext; } sh_lgroup;
+/* a dispatch under way: its event, a ROOT; its path (a span of the host's steps), the step it is at, its phase; the field
+   that keeps the event's related target, set anew at each step (0: none, or no shadow tree) */
+typedef struct sh_disp { uint32_t ev, base, n, at, phase, related; } sh_disp;
+/* a step of an event's path: whose listeners, the target and the related target as they are seen there (each as a
+   listener's target, an object a ROOT); its flags (SP_*) */
+typedef struct sh_step { uint32_t at, target, related, flags; } sh_step;
+
 /* the page's scripts, each <script> in document order (its text, or its src as the
    loader fetched it), then DOMContentLoaded and load, then its timers as far as horizon
    ms of virtual time: the number of scripts run. A page without scripts makes no VM. */
@@ -239,14 +254,14 @@ struct js_host {
     uint32_t nscripts;        /* the scripts run so far: each one's number */
     uint32_t protos[SCRIPT_PROTOS];   /* the host objects' prototypes, by kind: ROOTs */
     /* the interfaces (src/script/idl.c), by their numbers: each one's prototype and its interface object (0: not made
-       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names and of
-       the event handler attributes' types (0: not yet), the interface of each element's name (two a name of the DOM's:
+       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names
+       (0: not yet), the interface of each element's name (two a name of the DOM's:
        HTML's, SVG's); the first private key of the values the units keep on their objects, the member that
        runs now (its native's number, for its errors' words; and a named property's key, its object's interface, while
-       one is written), the event type last looked for and its handlers' key; the
+       one is written); the
        names of an object whose keys are asked for that come after its shape's (atoms) */
-    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_types, idl_tags, idl_left;
-    uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface, idl_type, idl_type_key;
+    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_tags, idl_left;
+    uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface;
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node
        inserted or removed, the attributes' with each attribute set or removed; the log
        is read from log_pos on */
@@ -254,6 +269,19 @@ struct js_host {
     size_t log_pos;
     vector<sh_list> lists;            /* the live collections */
     vector<char> keys;                /* their keys' text */
+    /* event targets (src/script/events.c): their listeners and the listeners' groups (each store's first nobody's), the
+       hashes' chains, how many there are of each, the free places, the last listener's number; the listeners a step is
+       about to call (pairs: its place, its number), the dispatches under way, the innermost last, and their paths; the
+       window's event (an object's number, its dispatch's ROOT; 0: none); the type the last record was of (an ATOM) and
+       its TEXT in the runtime; the atoms the unit asks for */
+    vector<sh_lsn> lsn;
+    vector<sh_lgroup> lgrp;
+    vector<uint32_t> lhash, ghash, calls;
+    vector<sh_disp> disp;
+    vector<sh_step> steps;
+    uint32_t lsn_n, lgrp_n, lsn_free, lgrp_free, lsn_serial, ev_now, ev_type, ev_spare;
+    amb_span ev_text;
+    uint32_t ev_atoms[16];
     /* the view (src/script/view.c): the viewport, the DOM's revision it was made at (0:
        never), how many times a script's read made it anew; a NODE's style (its first value
        in vvals, plus 1) and box (in vboxes, plus 1), 0 for none. No root */
