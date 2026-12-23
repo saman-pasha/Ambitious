@@ -24,7 +24,7 @@
   const steps = [
     () => { new MutationObserver(function mo() { console.log('mo', new Error('mo')); }).observe(document.body, { attributes: true }); document.body.id = 'q'; },
     () => { requestAnimationFrame(function raf() { console.log('raf', new Error('raf')); }); },
-    () => { add('div', { innerHTML: '<b id=b\n onclick="console.log(\'html\', new Error(1))">b</b>' }); b.click(); },
+    () => { add('div', { innerHTML: '<b id=b\n onclick="console.log(\'html\', new Error(1))">b</b>' }); document.getElementById('b').click(); },
     () => { add('script', { type: 'module' }, 'console.log("inserted module", new Error("im"))'); },
     () => { add('script', { src: "data:text/javascript,console.log('data', new Error('d'))" }); },
     () => { add('iframe', { srcdoc: "<script>console.log(new Error('srcdoc'))</" + "script><p id=x onclick='console.log(new Error(5))'>x</p><script>x.click()</" + "script>" }); },
