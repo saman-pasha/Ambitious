@@ -2685,10 +2685,14 @@ static jv js_aiter_of_at(js_vm *vm, jv v, uint32_t pc) {
 /* ---- generators and async runs ----
    A suspended frame lives in its object's array: [pc, env, callee, argc, func, flags,
    this, new.target, arguments, handlers' count], then each try handler of the frame
-   (pc, sp from the base, env), then its slots and operands from its base. Resumed, it
+   (pc, sp from the base, env), then its slots and operands from its base. What names an
+   object (the environments, the callee, the arguments) is kept as that object, for the
+   collector to follow: a block's environment may be held by its suspended frame alone. Resumed, it
    is a frame again at the top of the stack, entered from C (its return comes back to
    js_gen_resume), the value it was sent and how pushed for its GEN_RESUME. */
 #define JS_GEN_HEAD 10u
+
+static jv js_gen_held(uint32_t o) { return o ? jv_obj(o) : JV_UNDEF; }
 
 static void js_gen_save(js_vm *vm, uint32_t fi, uint32_t pc, uint32_t sp) {
     js_frame f = vm->frames[fi];
@@ -2697,19 +2701,23 @@ static void js_gen_save(js_vm *vm, uint32_t fi, uint32_t pc, uint32_t sp) {
     if (!arr) { arr = js_array_new(vm, 0); vm->objs[g].b = arr; }
     else js_array_set_length(vm, arr, 0);
     uint32_t nh = vm->nhandlers - f.handlers;
-    jv head[JS_GEN_HEAD] = { jv_num(pc), jv_num(f.env), jv_num(f.callee), jv_num(f.argc), jv_num(f.func),
-                             jv_num(f.flags & ~(uint32_t)JFR_NATIVE_ENTRY), f.thisv, f.newt, jv_num(f.args), jv_num(nh) };
+    jv head[JS_GEN_HEAD] = { jv_num(pc), js_gen_held(f.env), js_gen_held(f.callee), jv_num(f.argc), jv_num(f.func),
+                             jv_num(f.flags & ~(uint32_t)JFR_NATIVE_ENTRY), f.thisv, f.newt, js_gen_held(f.args), jv_num(nh) };
     for (uint32_t i = 0; i < JS_GEN_HEAD; i++) js_array_push(vm, arr, head[i]);
     for (uint32_t h = f.handlers; h < vm->nhandlers; h++) {
         js_handler hd = vm->handlers[h];
         js_array_push(vm, arr, jv_num(hd.pc));
         js_array_push(vm, arr, jv_num(hd.sp - f.base));
-        js_array_push(vm, arr, jv_num(hd.env));
+        js_array_push(vm, arr, js_gen_held(hd.env));
     }
     for (uint32_t i = f.base; i < sp; i++) js_array_push(vm, arr, vm->stack[i]);
 }
 
 static uint32_t js_gen_num(js_vm *vm, uint32_t arr, uint32_t i) { return (uint32_t)jv_dbl(vm->slots[vm->objs[arr].a + i]); }
+static uint32_t js_gen_obj(js_vm *vm, uint32_t arr, uint32_t i) {
+    jv v = vm->slots[vm->objs[arr].a + i];
+    return jv_is_obj(v) ? jv_idx(v) : 0;
+}
 
 jv js_gen_resume(js_vm *vm, uint32_t g, jv value, int mode, int *done) {
     *done = 1;
@@ -2731,14 +2739,14 @@ jv js_gen_resume(js_vm *vm, uint32_t g, jv value, int mode, int *done) {
     js_frame fr;
     memset(&fr, 0, sizeof fr);
     fr.pc = js_gen_num(vm, arr, 0);
-    fr.env = js_gen_num(vm, arr, 1);
-    fr.callee = js_gen_num(vm, arr, 2);
+    fr.env = js_gen_obj(vm, arr, 1);
+    fr.callee = js_gen_obj(vm, arr, 2);
     fr.argc = js_gen_num(vm, arr, 3);
     fr.func = js_gen_num(vm, arr, 4);
     fr.flags = js_gen_num(vm, arr, 5) | JFR_NATIVE_ENTRY;
     fr.thisv = vm->slots[vm->objs[arr].a + 6];
     fr.newt = vm->slots[vm->objs[arr].a + 7];
-    fr.args = js_gen_num(vm, arr, 8);
+    fr.args = js_gen_obj(vm, arr, 8);
     fr.base = base;
     fr.sp0 = base;
     fr.handlers = vm->nhandlers;
@@ -2748,7 +2756,7 @@ jv js_gen_resume(js_vm *vm, uint32_t g, jv value, int mode, int *done) {
         hd.frame = n;
         hd.pc = js_gen_num(vm, arr, JS_GEN_HEAD + 3 * h);
         hd.sp = base + js_gen_num(vm, arr, JS_GEN_HEAD + 3 * h + 1);
-        hd.env = js_gen_num(vm, arr, JS_GEN_HEAD + 3 * h + 2);
+        hd.env = js_gen_obj(vm, arr, JS_GEN_HEAD + 3 * h + 2);
         vm->handlers[vm->nhandlers++] = hd;
     }
     {

@@ -159,7 +159,9 @@ script_diag(request_blocked, Q, Text) :-
     script_request_blocked(Q, U), script_request_by(Q, R), script_rules_where(R, Where),
     (   script_request_resource(Q, N), net_cors_refused(N, Why)
     ->  format(atom(Text), 'the script ~w asked for ~w, and CORS kept the answer from it: ~w', [Where, U, Why])
-    ;   format(atom(Text), 'the script ~w asked for ~w, which was blocked: a page may not read a file: URL', [Where, U])
+    ;   script_request_resource(Q, N), net_failure(N, Why)
+    ->  format(atom(Text), 'the script ~w asked for ~w, which was blocked: ~w', [Where, U, Why])
+    ;   format(atom(Text), 'the script ~w asked for ~w, which was refused before it was sent: its mode, its redirect mode or the scheme of its URL does not allow it', [Where, U])
     ).
 script_diag(request_failed, Q, Text) :-
     script_request_failed(Q, U, How), script_request_by(Q, R), script_rules_where(R, Where),
