@@ -1,0 +1,11 @@
+/* linked by tests/pages/nesting-linked.html: nested rules, and a sheet of them it imports */
+@import url("nested-more.css") layer(more) screen;
+.box {
+  color: rgb(1, 2, 3);
+  & > .in { order: 3 }
+  .in & { order: 4 }
+  @media (min-width: 1px) { .in { flex-grow: 5 } top: 6px }
+  @layer more { & { left: 7px } .in { top: 8px } }
+  order: 9;
+}
+@scope { .in { bottom: 10px } :scope > .box { right: 11px } }

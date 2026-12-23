@@ -39,7 +39,7 @@ m.insertRule ok -> 1 rgb(1, 1, 1)
 m.insertRule noindex -> 0
 m.insertRule media -> 0
 m.insertRule none threw TypeError: Failed to execute 'insertRule' on 'CSSGroupingRule': 1 argument required, but only 0 present.
-m.deleteRule big threw IndexSizeError: Failed to execute 'deleteRule' on 'CSSGroupingRule': the index 9 is greated than the length of the rule list.
+m.deleteRule big threw IndexSizeError: Failed to execute 'deleteRule' on 'CSSGroupingRule': the index 9 is greater than the length of the rule list.
 m.deleteRule none threw TypeError: Failed to execute 'deleteRule' on 'CSSGroupingRule': 1 argument required, but only 0 present.
 m.deleteRule -> 4 rgb(0, 0, 0)
 m.cssText -> "@media screen {\n  @media print {\n  .c { color: red; }\n}\n  .q0 { color: red; }\n  .x { }\n  .b { color: rgb(0, 0, 255); }\n}"
@@ -48,7 +48,7 @@ style rule insert decl -> 0
 style rule insert import threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': '@import' rules cannot be inserted inside a group rule.
 style rule insert big threw IndexSizeError: Failed to execute 'insertRule' on 'CSSStyleRule': the index 7 must be less than or equal to the length of the rule list.
 style rule insert media -> 1 ".a {\n  color: rgb(255, 0, 0);\n  color: blue;\n  @media screen {\n  color: rgb(0, 0, 9);\n}\n  & .x { color: red; }\n}"
-style rule delete big threw IndexSizeError: Failed to execute 'deleteRule' on 'CSSStyleRule': the index 9 is greated than the length of the rule list.
+style rule delete big threw IndexSizeError: Failed to execute 'deleteRule' on 'CSSStyleRule': the index 9 is greater than the length of the rule list.
 style rule delete -> 1 rgb(255, 0, 0)
 s2 rules -> @import url("cssom/b.css"); || @namespace svg url("http://www.w3.org/2000/svg"); || @layer x; || .q { color: red; }
 s2 import before ns -> 1

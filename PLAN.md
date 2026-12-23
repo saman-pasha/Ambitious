@@ -1931,6 +1931,7 @@ be built side by side and merged without touching each other's.
   news.html, layout.html and text.html 0.1 to 0.2% less, of flex.html 11.28M, then 11.37M (+0.8%); of a page of nested
   flex and grid containers (60 cards, 1,900 elements, five deep) 68.1M, then 76.1M (+11.7%: each item's limits resolved
   for its base size, its automatic minimum and its stretch).
+<<<<<<< HEAD
 - **12at The core platform, item 1: the interfaces** (`src/script/idl.c` and `src/script/idl.h`, the runtime and,
   at its head, how a member, an interface, an event or a native is added; `src/script/idl/*.pl`, the facts, an area
   a file, names alone; `tools/gen-idl.pl`, which writes from them and `tests/chromium.idl` the table
@@ -2016,6 +2017,68 @@ be built side by side and merged without touching each other's.
   Two of Chromium's ways seen on those pages are still to come with the DOM's tree (12au): `<` and `>` in an
   attribute's value are written `&lt;` and `&gt;` by `innerHTML`, and a `style` attribute made by `el.style` takes its
   place among the attributes when they are next read, not when the style was set.
+=======
+- **12bd Nested rules, and the scoped trees' leftovers** (`src/css/nesting.c` and `src/css/nesting.h`,
+  new: a block read as declarations and rules in their order, a nested rule's selectors made ones that
+  stand alone; `src/css/css.c`'s reader of rules written again about them, its matcher's featureless
+  host, its scopes, its names by tree; `src/css/cssom.c`, whose reading of nested selectors is the
+  cascade's too now; the records `cnest` and `cscope` in `contracts/css.pl`; the rules' names in
+  `prolog/amb/rules/css.pl`), each part measured in Chromium 159 first:
+  - nested style rules (CSS Nesting 1), wherever a sheet comes from: a page's, a link's, an @import's,
+    an adopted one, a shadow tree's, one a script changed. The selector list is read by the CSSOM's
+    parser (Chromium's canonical text of it: `&` given where a selector names none, a combinator that
+    leads it, `&` in functions, twice, after a type), and one that is none drops its rule alone, what
+    follows read on. Each complex selector then stands alone: what its parent matches is written for
+    its `&` (`.a { .b & { } }` is `.b .a`, `.a { &:hover { } }` `.a:hover`, a list's or a descendant's
+    parent `:is()`), so the rule buckets, the ancestor filter, the matcher and the facts take it as
+    any rule's, the specificity `:is()`'s. An `&` in no style rule is `:where(:scope)`; a parent whose
+    subject is a pseudo-element is matched by no `&`;
+  - declarations after a nested rule, and those of `@media`, `@supports`, `@container`, `@layer`,
+    `@scope` and `@starting-style` in a style rule, in their place in the order of appearance, each of
+    the rule's selectors with its own specificity; `@scope` in style rules and in one another, a
+    nested scope's root below its outer's, `:where(:scope)` declarations of its own; blocks read on
+    past what is none, a thousand deep (a sheet of 100,000 nested `@media` stopped the browser);
+  - the reasoner: a nested rule's selector is the one that stands alone, and `css_rule_path/2` how it
+    is written, the selector lists of the rules about it first (`['.card', '& .title']`):
+    `css_explain/3` names a nested rule `nested('.card .title', ['.card', '& .title'])`, a rule
+    that is not one by its selector as before, the diagnostics say both; `css_scope/5` and
+    `css_rule_scope/2` give a rule's scope, the scope that one is in and its root's element;
+  - the scoped trees' leftovers: `:host` in `:is()`, `:where()` and `:not()`, `:has()` beside it, the
+    host featureless to all else (each simple selector true, false or not askable of it, and which
+    rules it is asked at all, as Chromium files them); an `@scope` without roots in a shadow tree
+    rooted at its host, a link's or an adopted sheet's too, `::part()` and `::slotted()` in a scope, a
+    pseudo-element's rules ranked by their scope's distance; cascade layers each tree's own;
+    `@keyframes` found in the tree that declared the animation's name, `@counter-style` there and in
+    the trees about it, `@font-face` and `@property` the document's alone;
+  - on the way: escapes in selectors' names and strings (`.a\:b`), a comment within a compound
+    (`.a/**/.b`), `:nth-child(An+B of S)`, a list with one selector that is none, or a `:not()` or a
+    `:has()` with one, dropping its rule, what a forgiving list leaves out counting nothing in its
+    specificity, a bracket left open holding all that follows it, a declaration whose value has a
+    broken string or a bracket none opened passed over, an at-rule in a style attribute passed over to
+    its block's end, `&` and `:scope` in a script's selectors the element it asks from, insertRule's
+    refusals of what may not be nested.
+
+  Gate: computed values (`tests/integ/cssref.sh`): `nesting.html` 88 of 88, `nesting-decls.html` 156 of
+  156, `nesting-linked.html` 27 of 27, `nesting-lists.html` 78 of 78, `nesting-shadow.html` 128 of 128;
+  boxes (`boxes.sh`): `nesting-names.html` 19 of 19 (counters, markers), `nesting-page.html` 29 of 29,
+  `nesting-pseudo.html` 26 of 26; `nesting-page.html`'s 29 regions (`paintref.sh`); `cssom-nesting.html`'s
+  362 console lines (`script-cssom.sh`); `tests/integ/nesting.sh`, the reasoner's explanations, losses,
+  paths and scopes over a page; `tests/exec/css_nesting`, 160 made sheets of 4,329 rules, nested and
+  not, each rule read the same by the cascade and by the CSSOM, 80 of the sheets written out flat too
+  and every element's style the same, valgrind clean. Beside the gate, 1,550 made pages of such sheets
+  (850 with scopes, 600 in shadow trees) against Chromium's answers: 1,547 the same. Measured and not
+  followed: Chromium answers a `:has()` that names `&` or `:scope` once for all scoping roots; two of
+  the three pages differ by a scope's roots, which it keeps from one tree's rules for another's (the
+  third by a layer first named in an `@starting-style`: `docs/limitations.md`); an argument a forgiving
+  list drops counts as a class there when it names `&` or `:scope`.
+
+  Cost (`docs/performance.md`; callgrind's instructions against main's build): a page without nested
+  rules costs less than it did, the cascade of news.html 4.18 million (4.66 before), of layout.html
+  5.39 (5.88), of the large page 55.1 (59.4), of a sheet of 4,000 rules 202.1 (229.5): a sheet's scans
+  stop by a table of what each byte is, a selector of types, classes, ids and combinators is told
+  sound at one pass, a sheet with no comment is read where it lies. The large page with its rules
+  written nested, 56.4.
+>>>>>>> main
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2049,9 +2112,10 @@ be built side by side and merged without touching each other's.
   - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
     Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
     12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
-  - of CSS: 12bd nesting and 12be's floats between collapsing margins and tables (being built), 12bk what Chromium 159
-    changed since 153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj
-    anchors, scroll-driven animations and view transitions; of JavaScript: 12bf errors' stacks and deep
+  - of CSS: 12be's floats between collapsing margins and tables (being built), 12bk what Chromium 159 changed since
+    153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj anchors, scroll-driven
+    animations and view transitions, the pseudo-classes the matcher does not know (`docs/limitations.md`); of
+    JavaScript: 12bf errors' stacks and deep
     recursion (being built), V8's newer built-ins (`Float16Array`, `DisposableStack`, `SuppressedError`).
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.

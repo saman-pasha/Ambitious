@@ -65,8 +65,8 @@ amb_implementation(script);
 #include "idl.h"
 #include "idl/nodes.h"
 
-/* the CSS module's matcher for a script's selector (src/css/css.c) */
-int css_selector_matches(const dom_document *d, uint32_t x, const char *s, size_t n);
+/* the CSS module's matcher for a script's selector, :scope the element given (src/css/css.c) */
+int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n);
 /* the view a script reads, a cascade and a layout run when it asks (src/script/view.c):
    made up to date; whether an element is rendered; its computed value of a property by
    CSS's name (0: the cascade computes no such property); its border box, its borders
@@ -1964,7 +1964,7 @@ static void sh_query(js_vm *vm, uint32_t scope, const vector<char> *sel, int fir
     clear(*out);
     for (uint32_t c = sh_next_in(d, scope, scope); c; c = sh_next_in(d, c, scope)) {
         if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) continue;
-        if (css_selector_matches(d, c, data(*sel), len(*sel))) { push(*out, c); if (first) return; }
+        if (css_selector_matches(d, c, scope, data(*sel), len(*sel))) { push(*out, c); if (first) return; }
     }
 }
 /* a selector argument: its text, or a SyntaxError for an empty one */
@@ -2452,6 +2452,7 @@ jv script_nodes_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
     case Document_getElementsByName: case Document_open: case Document_write: case Document_writeln: return sh_document_call(vm, m, x, args, argc);
     default: return sh_tree_call(vm, m, x, args, argc);
     }
+<<<<<<< HEAD
 }
 
 /* an event's constructor's flags, of its init dictionary: 0 when it threw */
@@ -2463,6 +2464,127 @@ static int sh_event_init(js_vm *vm, jv init, uint32_t *flags) {
         jv v = js_get(vm, init, js_atom_ascii(vm, names[i]));
         if (vm->throwing) return 0;
         if (js_truthy(vm, v)) *flags |= bits[i];
+=======
+    case H_CREATE_ELEMENT: {
+        vector<char> nm;
+        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
+        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
+        /* a custom element's name defined: the element its constructor makes */
+        uint32_t def = len(vm->host->cdefs) ? script_custom_def(vm, data(nm), len(nm)) : 0;
+        if (def) return script_custom_create(vm, def);
+        /* options' is: a customized built-in element's is value (src/script/custom.c) */
+        if (argc > 1 && jv_is_obj(a1)) {
+            jv isv = js_get(vm, a1, js_atom_ascii(vm, "is"));
+            if (vm->throwing) return JV_HOLE;
+            if (isv != JV_UNDEF) {
+                vector<char> is;
+                if (!sh_utf8(vm, isv, &is)) return JV_HOLE;
+                return script_custom_create_is(vm, data(nm), len(nm), data(is), len(is));
+            }
+        }
+        dom_node_h h = dom_create_element(d, data(nm), len(nm));
+        if (!h.index) return sh_status(vm, DOM_INVALID_NAME);
+        return sh_wrap(vm, h.index);
+    }
+    case H_CREATE_TEXT: case H_CREATE_COMMENT: {
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        dom_node_h h = id == H_CREATE_TEXT ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
+        return sh_wrap(vm, h.index);
+    }
+    default: break;
+    }
+    if (!el) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation: this is not an Element");
+    switch (id) {
+    case H_GET_ATTR: {
+        vector<char> nm;
+        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
+        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
+        uint32_t at = sh_attr(d, x, data(nm), len(nm));
+        return at ? sh_span(vm, d, d->attr[at].value) : JV_NULL;
+    }
+    case H_HAS_ATTR: {
+        vector<char> nm;
+        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
+        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
+        return jv_bool(sh_attr(d, x, data(nm), len(nm)) != 0);
+    }
+    case H_SET_ATTR: {
+        vector<char> nm, v;
+        if (!sh_utf8(vm, a0, &nm) || !sh_utf8(vm, a1, &v)) return JV_HOLE;
+        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
+        int m = form_attr_matters(data(nm), len(nm)), had = m && sh_attr(d, x, data(nm), len(nm)) != 0;
+        dom_status st = dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), data(v), len(v));
+        if (st != DOM_OK) return sh_status(vm, st);
+        if (m) form_attr_changed(d, x, data(nm), len(nm), had);
+        if (len(nm) == 3 && memcmp(data(nm), "src", 3) == 0 && sh_script_elem(d, x)) sh_prepare(vm, x, SCRIPT_INSERTION_INSERTED);
+        return JV_UNDEF;
+    }
+    case H_REMOVE_ATTR: {
+        vector<char> nm;
+        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
+        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
+        int m = form_attr_matters(data(nm), len(nm)), had = m && sh_attr(d, x, data(nm), len(nm)) != 0;
+        dom_remove_attribute(d, node_handle(d, x), data(nm), len(nm));
+        if (m) form_attr_changed(d, x, data(nm), len(nm), had);
+        return JV_UNDEF;
+    }
+    case H_TOGGLE_ATTR: {
+        vector<char> nm;
+        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
+        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
+        int has = sh_attr(d, x, data(nm), len(nm)) != 0;
+        int want = argc > 1 ? js_truthy(vm, a1) : !has;
+        if (want && !has) dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), "", 0);
+        if (!want && has) dom_remove_attribute(d, node_handle(d, x), data(nm), len(nm));
+        if (want != has && form_attr_matters(data(nm), len(nm))) form_attr_changed(d, x, data(nm), len(nm), has);
+        return jv_bool(want);
+    }
+    case H_ATTR_NAMES: {
+        uint32_t a = js_array_new(vm, 0);
+        for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
+            jv s = sh_name(vm, d, d->attr[at].name);
+            js_array_push(vm, a, s);
+        }
+        return jv_obj(a);
+    }
+    case H_MATCHES: case H_CLOSEST: {
+        vector<char> sel;
+        if (!sh_selector(vm, args, argc, &sel)) return JV_HOLE;
+        if (id == H_MATCHES) return jv_bool(css_selector_matches(d, x, x, data(sel), len(sel)));
+        for (uint32_t c = x; sh_is_elem(d, c); c = d->node[c].parent) if (css_selector_matches(d, c, x, data(sel), len(sel))) return sh_wrap(vm, c);
+        return JV_NULL;
+    }
+    case H_CLICK: sh_click_at(vm, x, 0); return JV_UNDEF;
+    case H_FOCUS: script_focus(vm, x); return JV_UNDEF;
+    case H_BLUR: script_blur(vm, x); return JV_UNDEF;
+    case H_RECT: case H_CLIENT_RECTS: {
+        /* the cascade and the layout as the page is now (run if the DOM changed since) */
+        sh_view(vm);
+        double r[4 * SH_RECTS_MAX], b[4];
+        uint32_t n = script_view_rects(vm->host, x, r, SH_RECTS_MAX);
+        if (n > SH_RECTS_MAX) n = SH_RECTS_MAX;
+        if (id == H_RECT) { sh_bounding(r, n, b); return sh_rect(vm, b); }
+        uint32_t a = js_array_new(vm, 0);
+        js_set_proto(vm, a, vm->host->protos[HP_RECTLIST]);
+        for (uint32_t i = 0; i < n; i++) { jv q = sh_rect(vm, r + 4 * i); js_array_push(vm, a, q); }
+        return jv_obj(a);
+    }
+    case H_INSERT_ADJ_HTML: {
+        vector<char> where, html;
+        if (!sh_utf8(vm, a0, &where) || !sh_utf8(vm, a1, &html)) return JV_HOLE;
+        for (size_t i = 0; i < len(where); i++) if (where[i] >= 'A' && where[i] <= 'Z') where[i] = (char)(where[i] + 32);
+        push(where, 0);
+        uint32_t p = d->node[x].parent;
+        if (strcmp(data(where), "beforebegin") == 0 && p) sh_insert_html(vm, p, x, data(html), len(html));
+        else if (strcmp(data(where), "afterbegin") == 0) sh_insert_html(vm, x, d->node[x].first_child, data(html), len(html));
+        else if (strcmp(data(where), "beforeend") == 0) sh_insert_html(vm, x, 0, data(html), len(html));
+        else if (strcmp(data(where), "afterend") == 0 && p) sh_insert_html(vm, p, d->node[x].next_sibling, data(html), len(html));
+        else return sh_dom_error(vm, "SyntaxError", "insertAdjacentHTML's position is none of beforebegin afterbegin beforeend afterend");
+        return JV_UNDEF;
+    }
+    default: break;
+>>>>>>> main
     }
     return 1;
 }
@@ -3921,7 +4043,7 @@ void script_timers_after(js_vm *vm, double horizon) {
 
 uint32_t script_select(const dom_document *d, const char *sel, size_t n) {
     for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1))
-        if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && css_selector_matches(d, c, sel, n)) return c;
+        if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && css_selector_matches(d, c, 0, sel, n)) return c;
     return 0;
 }
 
