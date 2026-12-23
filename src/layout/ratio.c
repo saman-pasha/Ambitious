@@ -16,7 +16,7 @@ double lay_ratio_w(const lay_sizes *z, double b) {
 }
 double lay_ratio_h(const lay_sizes *z, double i) {
     if (z->rbb) return lay_most(z->be, lay_floor64(i * z->rh / z->rw));
-    return lay_floor64(lay_most(i - z->ie, 0) * z->rh / z->rw) + z->be;
+    return lay_floor64(lay_most(i - z->ie, 0) * z->rh / z->rw) + z->be - z->leg;
 }
 
 void lay_ratio_limits(const lay_sizes *z, double *mn, double *mx) {

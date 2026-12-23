@@ -1,0 +1,396 @@
+"([c]) = 5" -> SyntaxError: Invalid left-hand side in assignment
+"({c}) = 5" -> SyntaxError: Invalid left-hand side in assignment
+"[([c]) = 5] = 1" -> SyntaxError: Invalid left-hand side in assignment
+"[([c])] = 1" -> SyntaxError: Invalid destructuring assignment target
+"({a: ([c]) = 5} = 1)" -> SyntaxError: Invalid left-hand side in assignment
+"x = ([c]) = 5" -> SyntaxError: Invalid left-hand side in assignment
+"f(([c]) = 5)" -> SyntaxError: Invalid left-hand side in assignment
+"([c]) += 5" -> SyntaxError: Invalid left-hand side in assignment
+"([c]) &&= 5" -> SyntaxError: Invalid left-hand side in assignment
+"for (([c]) of x) ;" -> SyntaxError: Invalid destructuring assignment target
+"for (([c]) in x) ;" -> SyntaxError: Invalid destructuring assignment target
+"var [([c]) = 5] = 1" -> SyntaxError: Invalid destructuring assignment target
+"var [([c])] = 1" -> SyntaxError: Invalid destructuring assignment target
+"([([c]) = 5]) => 1" -> SyntaxError: Invalid left-hand side in assignment
+"([([c])]) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(([c]) = 5) => 1" -> SyntaxError: Invalid left-hand side in assignment
+"var [x = ([c]) = 5] = 1" -> SyntaxError: Invalid left-hand side in assignment
+"([c].x) = 5" -> parsed
+"(([c])) = 5" -> SyntaxError: Invalid left-hand side in assignment
+"[([c]) = 5, 1]" -> SyntaxError: Invalid left-hand side in assignment
+"({c}) = 5; let a; let a" -> SyntaxError: Invalid left-hand side in assignment
+"(...[c]) => 1" -> parsed
+"({...[c]}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...{c}}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...[c]} = {}) => 1" -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+"[{...[c]}] => 1" -> SyntaxError: Malformed arrow function parameter list
+"([{...[c]}]) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"([{...[c]} = 1]) => 1" -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+"({a: {...[c]}}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"async ({...[c]}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...a.b}) => 1" -> SyntaxError: Illegal property in declaration context
+"({...a()}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...(a)}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({...(a.b)}) => 1" -> SyntaxError: Illegal property in declaration context
+"({...a = 1}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...[c], d}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...c, d}) => 1" -> SyntaxError: Rest element must be last element
+"function f({...[c]}) {}" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"function f(...#p) {}" -> SyntaxError: Unexpected identifier '#p'
+"function f(#p) {}" -> SyntaxError: Unexpected identifier '#p'
+"(...#p) => 1" -> SyntaxError: Unexpected identifier '#p'
+"(#p) => 1" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"function f(a, ...#p) {}" -> SyntaxError: Unexpected identifier '#p'
+"class A { m(...#p) {} }" -> SyntaxError: Unexpected identifier '#p'
+"class A { #p; m(...#p) {} }" -> SyntaxError: Unexpected identifier '#p'
+"var {...#p} = 1" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"var [...#p] = 1" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"async (await) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (a, await) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async ({await}) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async ({await = 1}) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async ({a: await}) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async ([await]) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = await) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = await 1) => 1" -> SyntaxError: missing ) after argument list
+"async (x = await + 1) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = [await 1]) => 1" -> SyntaxError: Unexpected number
+"async (x = await, y) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (...await) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (...[await]) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (await = 1) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (await, await) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = await()) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = () => await) => 1" -> parsed
+"async (x = function () { return await; }) => 1" -> parsed
+"async (x = function () { await 1; }) => 1" -> SyntaxError: await is only valid in async functions and the top level bodies of modules
+"async (x = async () => await 1) => 1" -> parsed
+"async (x = await => 1) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = (await) => 1) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = class { [await] = 1 }) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = class { await = 1 }) => 1" -> parsed
+"async (x = {await: 1}) => 1" -> parsed
+"async (x = a.await) => 1" -> parsed
+"async (x = `${await}`) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (await)" -> parsed
+"async (await 1)" -> SyntaxError: missing ) after argument list
+"async (x = await 1)" -> SyntaxError: missing ) after argument list
+"async function g() { async (await) => 1 }" -> SyntaxError: Unexpected token ')'
+"async function g() { async (x = await 1) => 1 }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"async function g() { async (x = await) => 1 }" -> SyntaxError: Unexpected token ')'
+"async function g() { (x = await 1) => 1 }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"async function g() { (await) => 1 }" -> SyntaxError: Unexpected token ')'
+"function* g() { async (yield) => 1 }" -> SyntaxError: Invalid destructuring assignment target
+"function* g() { async (x = yield) => 1 }" -> SyntaxError: Yield expression not allowed in formal parameter
+"function* g() { (x = yield) => 1 }" -> SyntaxError: Yield expression not allowed in formal parameter
+"async (yield) => 1" -> parsed
+"\"use strict\"; async (yield) => 1" -> SyntaxError: Unexpected strict mode reserved word
+"\"use strict\"; async (await) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"\"use strict\"; (await) => 1" -> parsed
+"(await) => 1" -> parsed
+"(x = await) => 1" -> parsed
+"(x = await 1) => 1" -> SyntaxError: Unexpected number
+"await => 1" -> parsed
+"async await => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async await \n => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (a, a) => 1" -> SyntaxError: Duplicate parameter name not allowed in this context
+"async (a) => { let a }" -> SyntaxError: Identifier 'a' has already been declared
+"async (a = 1) => { 'use strict' }" -> SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"async ({a}) => { 'use strict' }" -> SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"async (eval) => 1" -> parsed
+"\"use strict\"; async (eval) => 1" -> SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; async (a, eval) => 1" -> SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; async ({eval}) => 1" -> SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; async (x = eval = 1) => 1" -> SyntaxError: Unexpected eval or arguments in strict mode
+"async (eval) => { 'use strict' }" -> SyntaxError: Unexpected eval or arguments in strict mode
+"async (arguments) => { 'use strict' }" -> SyntaxError: Unexpected eval or arguments in strict mode
+"async (a, a) \n => 1" -> SyntaxError: Duplicate parameter name not allowed in this context
+"async (a.b) \n => 1" -> SyntaxError: Invalid destructuring assignment target
+"async (a.b) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a.b) \n => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a, a) \n => 1" -> SyntaxError: Duplicate parameter name not allowed in this context
+"([a.b]) \n => 1" -> SyntaxError: Illegal property in declaration context
+"f(a \n => 1)" -> SyntaxError: missing ) after argument list
+"f(async a \n => 1)" -> SyntaxError: missing ) after argument list
+"f(async (a) \n => 1)" -> SyntaxError: missing ) after argument list
+"f(() \n => 1)" -> SyntaxError: missing ) after argument list
+"f(1, () \n => 1)" -> SyntaxError: missing ) after argument list
+"f(() \n => 1, 2)" -> SyntaxError: missing ) after argument list
+"f(x = () \n => 1)" -> SyntaxError: missing ) after argument list
+"f([() \n => 1])" -> SyntaxError: Unexpected token '=>'
+"f({a: () \n => 1})" -> SyntaxError: Unexpected token '=>'
+"f(1 + (a) \n => 1)" -> SyntaxError: Malformed arrow function parameter list
+"f(...() \n => 1)" -> SyntaxError: missing ) after argument list
+"f(a ? () \n => 1 : 2)" -> SyntaxError: Unexpected token '=>'
+"f(a ? 1 : () \n => 1)" -> SyntaxError: missing ) after argument list
+"f((() \n => 1))" -> SyntaxError: Unexpected token '=>'
+"new F(() \n => 1)" -> SyntaxError: missing ) after argument list
+"new F((a) \n => 1)" -> SyntaxError: missing ) after argument list
+"f?.(() \n => 1)" -> SyntaxError: missing ) after argument list
+"super(() \n => 1)" -> SyntaxError: 'super' keyword unexpected here
+"class A extends B { constructor() { super(() \n => 1) } }" -> SyntaxError: missing ) after argument list
+"import(() \n => 1)" -> SyntaxError: Unexpected token '=>'
+"[() \n => 1]" -> SyntaxError: Unexpected token '=>'
+"{ () \n => 1 }" -> SyntaxError: Unexpected token '=>'
+"if (() \n => 1) ;" -> SyntaxError: Unexpected token '=>'
+"while (a \n => 1) ;" -> SyntaxError: Unexpected token '=>'
+"var x = a \n => 1" -> SyntaxError: Unexpected token '=>'
+"let y = (a) \n => 1" -> SyntaxError: Unexpected token '=>'
+"return () \n => 1" -> SyntaxError: Illegal return statement
+"throw () \n => 1" -> SyntaxError: Unexpected token '=>'
+"`${() \n => 1}`" -> SyntaxError: Unexpected token '=>'
+"f`${() \n => 1}`" -> SyntaxError: Unexpected token '=>'
+"a[() \n => 1]" -> SyntaxError: Unexpected token '=>'
+"a, () \n => 1" -> SyntaxError: Unexpected token '=>'
+"for (() \n => 1;;) ;" -> SyntaxError: Unexpected token '=>'
+"for (a of () \n => 1) ;" -> SyntaxError: Unexpected token '=>'
+"switch (() \n => 1) { }" -> SyntaxError: Unexpected token '=>'
+"switch (1) { case () \n => 1: }" -> SyntaxError: Unexpected token '=>'
+"class A { x = () \n => 1 }" -> SyntaxError: Unexpected token '=>'
+"class A { [() \n => 1] = 1 }" -> SyntaxError: Unexpected token '=>'
+"class A extends (() \n => 1) { }" -> SyntaxError: Unexpected token '=>'
+"export default () \n => 1" -> SyntaxError: Unexpected token 'export'
+"for (x => x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (x => (x in {}); ;) break;" -> parsed
+"for ((x) => x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (async x => x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (async (x) => x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (var y = x => x in {}; ;) break;" -> SyntaxError: Unexpected token ';'
+"for (let y = x => x in {}; ;) break;" -> SyntaxError: for-in loop variable declaration may not have an initializer.
+"for (let y = (x) => x in {}; ;) break;" -> SyntaxError: for-in loop variable declaration may not have an initializer.
+"for (let y = x => { x in {} }; ;) break;" -> parsed
+"for (x => { x in {} }; ;) break;" -> parsed
+"for (x => { x in {} } in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (y = x => x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (y ? x => x in {} : 1; ;) break;" -> parsed
+"for (y ? 1 : x => x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (x => y = x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (x => z => x in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (x => (z => x in {}); ;) break;" -> parsed
+"for (x => [x in {}]; ;) break;" -> parsed
+"for (x => f(x in {}); ;) break;" -> parsed
+"for (x => x of []) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for (let x => x of []) break;" -> SyntaxError: Unexpected token '=>'
+"for (x => x, y in {}; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"for ((x = y in {}) => x; ;) break;" -> parsed
+"for (y => (x = y in {}) => x; ;) break;" -> parsed
+"for (x => x ? a in b : c; ;) break;" -> parsed
+"for (x => x ? a : a in b; ;) break;" -> SyntaxError: Invalid left-hand side in for-loop
+"var {...a = 1} = 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"var {...a, b} = 1" -> SyntaxError: Rest element must be last element
+"var {...a b} = 1" -> SyntaxError: Rest element must be last element
+"var {...a()} = 1" -> SyntaxError: Invalid destructuring assignment target
+"var {...a.b} = 1" -> SyntaxError: Illegal property in declaration context
+"var {...(a)} = 1" -> SyntaxError: Invalid destructuring assignment target
+"var {...[a]} = 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"var {...[a()]} = 1" -> SyntaxError: Invalid destructuring assignment target
+"var {...{a}} = 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"var {...{a} = 1} = 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"var {...[a] = 1} = 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"var {...a.b = 1} = 1" -> SyntaxError: Illegal property in declaration context
+"var {...a() = 1} = 1" -> SyntaxError: Invalid destructuring assignment target
+"var {...(a) = 1} = 1" -> SyntaxError: Invalid destructuring assignment target
+"function f({...a = 1}) {}" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"function f({...a()}) {}" -> SyntaxError: Invalid destructuring assignment target
+"function f({...[a] = 1}) {}" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"let {...a = 1} = 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"try {} catch ({...a = 1}) {}" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"for (var {...a = 1} of 1) ;" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...a.b = 1}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...(a) = 1}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...[a] = 1}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...{a} = 1}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...a() = 1}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...[a()]}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...[a.b]}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({...[(a)]}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({b, ...a = 1}) => 1" -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+"({b: [1], ...a}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({b: 1, ...a}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({b: 1 + , ...a}) => 1" -> SyntaxError: Unexpected token ','
+"([a(), 1 +]) => 1" -> SyntaxError: Unexpected token ']'
+"([a()], 1 +) => 1" -> SyntaxError: Unexpected token ')'
+"([a()], 1 2) => 1" -> SyntaxError: Unexpected number
+"(a(), 1 2) => 1" -> SyntaxError: Unexpected number
+"(a(), 1 +) => 1" -> SyntaxError: Unexpected token ')'
+"(a.b, 1 +) => 1" -> SyntaxError: Unexpected token ')'
+"(a.b, ...c.d) => 1" -> SyntaxError: Unexpected token '...'
+"(...c = 1) => 1" -> SyntaxError: Rest parameter may not have a default initializer
+"(...c, d) => 1" -> SyntaxError: Rest parameter must be last formal parameter
+"(...c.d) => 1" -> SyntaxError: Unexpected token '...'
+"(...[c.d]) => 1" -> SyntaxError: Illegal property in declaration context
+"(...[c()]) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(...c d) => 1" -> SyntaxError: Unexpected token '...'
+"async (a.b, ...c) => 1" -> SyntaxError: Invalid destructuring assignment target
+"async (...c.d) => 1" -> SyntaxError: Invalid destructuring assignment target
+"async (...c = 1) => 1" -> SyntaxError: Rest parameter may not have a default initializer
+"async (...c, d) => 1" -> SyntaxError: Rest parameter must be last formal parameter
+"async (...c d) => 1" -> SyntaxError: missing ) after argument list
+"async (...[c.d]) => 1" -> SyntaxError: Illegal property in declaration context
+"async (a(), 1 2) => 1" -> SyntaxError: missing ) after argument list
+"async (a(), 1 +) => 1" -> SyntaxError: Unexpected token ')'
+"async (a.b, ) => 1" -> SyntaxError: Invalid destructuring assignment target
+"async (1) => 1" -> SyntaxError: Invalid destructuring assignment target
+"async ([1]) => 1" -> SyntaxError: Invalid destructuring assignment target
+"\"use strict\"; (eval, 1 +) => 1" -> SyntaxError: Unexpected token ')'
+"\"use strict\"; ({eval}, 1 +) => 1" -> SyntaxError: Unexpected token ')'
+"\"use strict\"; (a = eval, b.c) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a, a, 1 +) => 1" -> SyntaxError: Unexpected token ')'
+"(a, a, b.c) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(this) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a, this) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(null) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a, 'x') => 1" -> SyntaxError: Invalid destructuring assignment target
+"(\"x\" in a) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(function () {}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(class {}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a => 1) => 1" -> SyntaxError: Invalid destructuring assignment target
+"((a) => 1) => 1" -> SyntaxError: Invalid destructuring assignment target
+"((a)) => 1" -> SyntaxError: Invalid destructuring assignment target
+"((a, b)) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a, (b)) => 1" -> SyntaxError: Invalid destructuring assignment target
+"([(a)]) => 1" -> SyntaxError: Invalid destructuring assignment target
+"([((a))]) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a: (b)}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a: (b.c)}) => 1" -> SyntaxError: Illegal property in declaration context
+"([a] = 1, b.c) => 1" -> SyntaxError: Invalid destructuring assignment target
+"([a.b] = 1) => 1" -> SyntaxError: Illegal property in declaration context
+"([a()] = 1) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a: 1} = 1) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a() {}}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a() {}} = 1) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({get a() {}}) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a = 1}.x) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a = 1}, b.c) => 1" -> SyntaxError: Invalid destructuring assignment target
+"({a: {b = 1}}) => 1" -> parsed
+"({a: [b = 1].c}) => 1" -> SyntaxError: Illegal property in declaration context
+"(x = {a = 1}) => 1" -> SyntaxError: Invalid shorthand property initializer
+"(x = {a = 1} = 1) => 1" -> parsed
+"(x = [a = 1]) => 1" -> parsed
+"(`a`) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a`b`) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a?.b) => 1" -> SyntaxError: Invalid destructuring assignment target
+"([a?.b]) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(-a) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a++) => 1" -> SyntaxError: Invalid destructuring assignment target
+"([a++]) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(new a) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(a ? b : c) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(import.meta) => 1" -> SyntaxError: Cannot use 'import.meta' outside a module
+"(new.target) => 1" -> SyntaxError: new.target expression is not allowed here
+"(super.x) => 1" -> SyntaxError: 'super' keyword unexpected here
+"(import('x')) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(#p in a) => 1" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"([#p]) => 1" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"({#p}) => 1" -> SyntaxError: Unexpected identifier '#p'
+"({#p: 1}) => 1" -> SyntaxError: Unexpected identifier '#p'
+"(/x/) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(1n) => 1" -> SyntaxError: Invalid destructuring assignment target
+"(yield) => 1" -> parsed
+"(let) => 1" -> parsed
+"\"use strict\"; (let) => 1" -> SyntaxError: Unexpected strict mode reserved word
+"\"use strict\"; (static) => 1" -> SyntaxError: Unexpected strict mode reserved word
+"\"use strict\"; ([static]) => 1" -> SyntaxError: Unexpected strict mode reserved word
+"\"use strict\"; ({static}) => 1" -> SyntaxError: Unexpected strict mode reserved word
+"\"use strict\"; (yield) => 1" -> SyntaxError: Unexpected strict mode reserved word
+"(enum) => 1" -> SyntaxError: Unexpected reserved word
+"([enum]) => 1" -> SyntaxError: Unexpected reserved word
+"({enum}) => 1" -> SyntaxError: Unexpected reserved word
+"({if}) => 1" -> SyntaxError: Unexpected token 'if'
+"([if]) => 1" -> SyntaxError: Unexpected token 'if'
+"(if) => 1" -> SyntaxError: Unexpected token 'if'
+"((x = (y = (z = 1 +) => 1) => 1) => 1)" -> SyntaxError: Unexpected token ')'
+"((x = (y = (z.w) => 1) => 1) => 1)" -> SyntaxError: Invalid destructuring assignment target
+"((x = async (y = (await) => 1) => 1) => 1)" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = async (await) => 1) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async (x = async (y = await 1) => 1) => 1" -> SyntaxError: missing ) after argument list
+"async (x = async (y = async (z = await) => 1) => 1) => 1" -> SyntaxError: 'await' is not a valid identifier name in an async function
+"async function g() { async (x = async (y = await) => 1) => 1 }" -> SyntaxError: Unexpected token ')'
+"async function g() { async (x = async (y = await 1) => 1) => 1 }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"async function g(x = async (await) => 1) { }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"async function g(x = async (y = await 1) => 1) { }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"async function g(x = (y = await 1) => 1) { }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"async function g(x = (await) => 1) { }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"function* g(x = (yield) => 1) { }" -> SyntaxError: Yield expression not allowed in formal parameter
+"function* g(x = (y = yield) => 1) { }" -> SyntaxError: Yield expression not allowed in formal parameter
+"function* g() { (x = (y = yield) => 1) => 1 }" -> SyntaxError: Yield expression not allowed in formal parameter
+"function* g() { (x = yield 1 2) => 1 }" -> SyntaxError: Unexpected number
+"function* g() { ([yield]) => 1 }" -> SyntaxError: Yield expression not allowed in formal parameter
+"function* g() { ([yield 1]) => 1 }" -> SyntaxError: Yield expression not allowed in formal parameter
+"function* g() { ({yield}) => 1 }" -> SyntaxError: Unexpected identifier 'yield'
+"async function g() { ([await]) => 1 }" -> SyntaxError: Unexpected token ']'
+"async function g() { ([await 1]) => 1 }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"async function g() { ({await}) => 1 }" -> SyntaxError: Unexpected reserved word
+"async function g() { async ({await}) => 1 }" -> SyntaxError: Unexpected reserved word
+"async function g() { async ([await]) => 1 }" -> SyntaxError: Unexpected token ']'
+"async function g() { async ([await 1]) => 1 }" -> SyntaxError: Illegal await-expression in formal parameters of async function
+"\"use strict\"; 01; 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; 01; let a; let a" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; 01; a b" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; function f() { 01 } 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; function f() { 01; 1 + }" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; \"\\\\01\"; 1 +" -> SyntaxError: Unexpected end of input
+"\"use strict\"; ({01: 1}); 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; x = () => { 01 }; 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; x = () => 01; 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; class A { x = 01 } 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; class A { m() { 01 } } 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"class A { m() { 01 } y( }" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; 08; 1 +" -> SyntaxError: Decimals with leading zeros are not allowed in strict mode.
+"\"use strict\"; \"\\\\8\"; 1 +" -> SyntaxError: Unexpected end of input
+"\"use strict\"; `\\\\01`; 1 +" -> SyntaxError: Unexpected end of input
+"\"use strict\"; 01; 010; \"\\\\01\"" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; \"\\\\01\"; 010" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; 010; delete x" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; delete x; 010" -> SyntaxError: Delete of an unqualified identifier in strict mode.
+"\"use strict\"; 010; with (a) { }" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; 010; eval = 1" -> SyntaxError: Octal literals are not allowed in strict mode.
+"\"use strict\"; 010; break" -> SyntaxError: Octal literals are not allowed in strict mode.
+"function f() { \"\\\\01\"; \"use strict\"; }" -> parsed
+"function f() { \"\\\\01\"; \"use strict\"; 1 + }" -> SyntaxError: Unexpected token '}'
+"function f() { \"use strict\"; 01; } 1 +" -> SyntaxError: Octal literals are not allowed in strict mode.
+"function f() { 01; \"use strict\"; }" -> parsed
+"({a = 1})" -> SyntaxError: Invalid shorthand property initializer
+"({a = 1}, b)" -> SyntaxError: Invalid shorthand property initializer
+"({a = 1}).x" -> SyntaxError: Invalid shorthand property initializer
+"({a = 1}.x)" -> SyntaxError: Invalid shorthand property initializer
+"[{a = 1}].x" -> SyntaxError: Invalid shorthand property initializer
+"[{a = 1}.x] = 1" -> SyntaxError: Invalid shorthand property initializer
+"[{a = 1}] + 1" -> SyntaxError: Invalid shorthand property initializer
+"f({a = 1})" -> SyntaxError: Invalid shorthand property initializer
+"x = {a = 1}" -> SyntaxError: Invalid shorthand property initializer
+"var {a: {b = 1}.c} = 1" -> SyntaxError: Illegal property in declaration context
+"var {a: {b = 1}} = 1" -> parsed
+"var [{b = 1}.c] = 1" -> SyntaxError: Illegal property in declaration context
+"var {#p} = 1" -> SyntaxError: Unexpected identifier '#p'
+"var {#p: a} = 1" -> SyntaxError: Unexpected identifier '#p'
+"let {#p} = 1" -> SyntaxError: Unexpected identifier '#p'
+"function f({#p}) {}" -> SyntaxError: Unexpected identifier '#p'
+"({#p})" -> SyntaxError: Unexpected identifier '#p'
+"({#p: 1})" -> SyntaxError: Unexpected identifier '#p'
+"({#p() {}})" -> SyntaxError: Unexpected identifier '#p'
+"({get #p() {}})" -> SyntaxError: Unexpected identifier '#p'
+"({#p} = 1)" -> SyntaxError: Unexpected identifier '#p'
+"({get #p() {}}) => 1" -> SyntaxError: Unexpected identifier '#p'
+"({#p() {}}) => 1" -> SyntaxError: Unexpected identifier '#p'
+"class A { #p; m() { ({#p}) } }" -> SyntaxError: Unexpected identifier '#p'
+"class A { #p; m() { ({#p}) => 1 } }" -> SyntaxError: Unexpected identifier '#p'
+"class A { #p; m({#p}) { } }" -> SyntaxError: Unexpected identifier '#p'
+"#p" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"#p in a" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"(#p)" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"(#p in a)" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"(#p in a, 1 +)" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"(#p in a) 1" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"a.#p" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"a.#p; 1 +" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"f(#p in a, 1 +)" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"x = #p in a; 1 +" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"#p in a; 1 +" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"class A { m() { #p in a; 1 + } }" -> SyntaxError: Unexpected token '}'
+"class A extends a.#p { }" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"class A extends a.#p { } 1 +" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"class A extends (a.#p, 1 +) { }" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"function f() { a.#p } 1 +" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"a?.#p; 1 +" -> SyntaxError: Private field '#p' must be declared in an enclosing class
+"delete a.#p; 1 +" -> SyntaxError: Private field '#p' must be declared in an enclosing class

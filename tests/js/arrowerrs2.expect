@@ -1,0 +1,83 @@
+"var a = {}, b = {}, c = {}; (a b) => 1" SyntaxError: Unexpected identifier 'b'
+"var a = {}, b = {}, c = {}; (a.b) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; ((a)) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; ((a, b)) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (function(){}) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a?.b) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a => 1) => 2" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a\n.b) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a.b)\n=> 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; ((a))\n=> 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (async x => x) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (async (x) => x)" ok
+"var a = {}, b = {}, c = {}; (async () => 1)()" ok
+"var a = {}, b = {}, c = {}; (a) => 1" ok
+"var a = {}, b = {}, c = {}; (a, b) => 1" ok
+"var a = {}, b = {}, c = {}; (a = 1) => a" ok
+"var a = {}, b = {}, c = {}; (a = 1, b) => a" ok
+"var a = {}, b = {}, c = {}; (a, b.c) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a + b) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a++) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a`x`) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a[0]) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (yield) => 1" ok
+"var a = {}, b = {}, c = {}; (let) => 1" ok
+"var a = {}, b = {}, c = {}; (this) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (this.a) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (new a) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (new a.b) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (class {}) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a, ) => 1" ok
+"var a = {}, b = {}, c = {}; (a, , b) => 1" SyntaxError: Unexpected token ','
+"var a = {}, b = {}, c = {}; (, a) => 1" SyntaxError: Unexpected token ','
+"var a = {}, b = {}, c = {}; () => 1" ok
+"var a = {}, b = {}, c = {}; ()" SyntaxError: Unexpected token ')'
+"var a = {}, b = {}, c = {}; (a" SyntaxError: Unexpected end of input
+"var a = {}, b = {}, c = {}; (a," SyntaxError: Unexpected end of input
+"var a = {}, b = {}, c = {}; (a b" SyntaxError: Unexpected identifier 'b'
+"var a = {}, b = {}, c = {}; (a b)" SyntaxError: Unexpected identifier 'b'
+"var a = {}, b = {}, c = {}; ((a b))" SyntaxError: Unexpected identifier 'b'
+"var a = {}, b = {}, c = {}; ((a) => a)(1)" ok
+"var a = {}, b = {}, c = {}; ((a, b) => a)(1)" ok
+"var a = {}, b = {}, c = {}; (((a) => a))(1)" ok
+"var a = {}, b = {}, c = {}; (((a)))" ok
+"var a = {}, b = {}, c = {}; (a) \n + 1" ok
+"var a = {}, b = {}, c = {}; (function f(){ return f })()" ok
+"var a = {}, b = {}, c = {}; (function*(){})" ok
+"var a = {}, b = {}, c = {}; (function(){ ( })" SyntaxError: Unexpected token '}'
+"var a = {}, b = {}, c = {}; (function(){ ( }) => 1" SyntaxError: Unexpected token '}'
+"var a = {}, b = {}, c = {}; ((a) b) => 1" SyntaxError: Unexpected identifier 'b'
+"var a = {}, b = {}, c = {}; (a \"x" SyntaxError: Invalid or unexpected token
+"var a = {}, b = {}, c = {}; (a /b/ c)" ok
+"var a = {}, b = {}, c = {}; (a /b)" ok
+"var a = {}, b = {}, c = {}; (a => a / 2)(4)" ok
+"var a = {}, b = {}, c = {}; (a => /x/)(4)" ok
+"var a = {}, b = {}, c = {}; (a = b => c)" ok
+"var a = {}, b = {}, c = {}; (a = (b) => c)" ok
+"var a = {}, b = {}, c = {}; (await) => 1" ok
+"var a = {}, b = {}, c = {}; (of) => 1" ok
+"var a = {}, b = {}, c = {}; (async) => 1" ok
+"var a = {}, b = {}, c = {}; (async, b) => 1" ok
+"var a = {}, b = {}, c = {}; (async(x)) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (async(x) => 1)" ok
+"var a = {}, b = {}, c = {}; (async(x) => 1) => 2" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (get) => 1" ok
+"var a = {}, b = {}, c = {}; ({}) => 1" ok
+"var a = {}, b = {}, c = {}; ({a}) => 1" ok
+"var a = {}, b = {}, c = {}; ([a]) => 1" ok
+"var a = {}, b = {}, c = {}; ([a.b]) => 1" SyntaxError: Illegal property in declaration context
+"var a = {}, b = {}, c = {}; ({a: b.c}) => 1" SyntaxError: Illegal property in declaration context
+"var a = {}, b = {}, c = {}; (...a) => 1" ok
+"var a = {}, b = {}, c = {}; (...a, b) => 1" SyntaxError: Rest parameter must be last formal parameter
+"var a = {}, b = {}, c = {}; (a, ...b) => 1" ok
+"var a = {}, b = {}, c = {}; (1) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (\"a\") => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (-a) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (!a) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a ? b : c) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a || b) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a, (b)) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (a, (b, c)) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; ((a), b) => 1" SyntaxError: Invalid destructuring assignment target
+"var a = {}, b = {}, c = {}; (function(){ \"use strict\"; with (a) {} }) => 1" SyntaxError: Strict mode code may not include a with statement
+"var a = {}, b = {}, c = {}; (a => { let a; let a; }) => 1" SyntaxError: Identifier 'a' has already been declared

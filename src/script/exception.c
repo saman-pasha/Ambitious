@@ -24,16 +24,22 @@ static const char *const ex_names[26] = {
 static uint32_t ex_new(js_vm *vm, uint32_t iface, jv name, jv message) {
     uint32_t o = js_obj_new(vm, JK_ERROR, idl_proto(vm, iface));
     vm->objs[o].c = iface << 8;
+    vm->objs[o].a = jv_idx(message);      /* the message its stack begins with (js_error_make) */
+    vm->objs[o].x = JV_UNDEF;
     idl_set_field(vm, o, KEPT_ex_name, name);
     idl_set_field(vm, o, KEPT_ex_message, message);
     return o;
 }
-/* one of the browser's: a QuotaExceededError is an interface of its own */
+/* one of the browser's, with the calls running and the accessor every error reads them by (js_error_make): a
+   QuotaExceededError is an interface of its own */
 uint32_t script_dom_exception(js_vm *vm, const char *name, const char *msg) {
     uint32_t iface = strcmp(name, "QuotaExceededError") == 0 ? IDL_QuotaExceededError : IDL_DOMException;
     jv n = sh_cstr(vm, name), m = sh_cstr(vm, msg);
     uint32_t o = ex_new(vm, iface, n, m);
-    js_define(vm, o, A_STACK, jv_str(A_EMPTY), JS_SHAPE_HIDDEN);
+    if (vm->stack_acc) {
+        js_define(vm, o, A_STACK, jv_obj(vm->stack_acc), JS_SHAPE_HIDDEN | JS_SHAPE_ACCESSOR);
+        js_stack_capture(vm, o, JV_UNDEF);
+    }
     return o;
 }
 jv sh_dom_error(js_vm *vm, const char *name, const char *msg) {
