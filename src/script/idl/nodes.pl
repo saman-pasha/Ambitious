@@ -85,7 +85,7 @@ interface('CustomEvent', [constructor = case('Event_new'), detail = field(any)])
 
 interface('Window', []).
 own('Window', [
-    handlers, window = case(window_self), self, document = same, location = same, navigator = same, performance = same,
+    handlers, window = same, self = same, document = same, location = same, navigator = same, performance = same,
     innerWidth = field(0), innerHeight = field(0), scrollX = field(0), scrollY = field(0), pageXOffset = field(0), pageYOffset = field(0),
     devicePixelRatio = field(1), requestAnimationFrame, cancelAnimationFrame, getComputedStyle, alert,
     setTimeout = engine(setTimeout), setInterval = engine(setInterval), clearTimeout = engine(clearTimeout),

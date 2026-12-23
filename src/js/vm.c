@@ -2281,7 +2281,10 @@ int js_instance_of(js_vm *vm, jv v, jv ctor) {
     if (!js_is_callable(vm, ctor)) { js_throw_msg(vm, vm->type_error_proto, "Right-hand side of 'instanceof' is not callable"); return 0; }
     if (vm->objs[jv_idx(ctor)].kind == JK_BOUND) ctor = jv_obj(vm->objs[jv_idx(ctor)].a);
     if (!jv_is_obj(v)) return 0;
-    jv p = js_get(vm, ctor, A_PROTOTYPE);
+    /* its prototype, nearly always a value of its own */
+    uint32_t ci = jv_idx(ctor), pe = vm->objs[ci].kind == JK_PROXY ? 0 : js_shape_find(vm, vm->objs[ci].shape, A_PROTOTYPE);
+    jv p = pe && !(vm->shapes[pe].flags & JS_SHAPE_ACCESSOR) ? vm->slots[vm->objs[ci].slots + vm->shapes[pe].slot] : JV_HOLE;
+    if (p == JV_HOLE || jv_is_lazy(p)) p = js_get(vm, ctor, A_PROTOTYPE);
     if (vm->throwing) return 0;
     if (!jv_is_obj(p)) {
         vector<char> m;
