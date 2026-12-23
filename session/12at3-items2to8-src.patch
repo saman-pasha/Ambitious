@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index 78f442f..34fe651 100644
+index 78f442f..792840a 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -29,10 +29,11 @@ GEN := include/amb.pl include/amb.pl.h prolog/amb/gen_c.pl prolog/amb/contract.p
@@ -12,7 +12,7 @@ index 78f442f..34fe651 100644
           script/custom script/window script/frames script/cssom script/events script/exception script/abort script/idl script/idl_table script/reflect script/elements \
 -         script/platform script/idle script/policy script/hit script/iterate script/fonts shell/frame
 +         script/platform script/idle script/policy script/hit script/iterate script/fonts \
-+         script/cookies script/clone script/crypto script/cssns script/performance script/agent script/scheduler script/trusted script/locks script/blob script/objecturl script/multipart script/clipboard shell/frame
++         script/cookies script/clone script/crypto script/cssns script/performance script/agent script/scheduler script/trusted script/locks script/blob script/objecturl script/multipart script/clipboard script/browser shell/frame
  OBJS := $(UNITS:%=build/obj/%.o)
  # the system libraries the units link with: OpenSSL's, for https: (src/net/net.c);
  # the tests' links take them after the units
@@ -1612,7 +1612,7 @@ index 9a9a930..a8ca3e6 100644
  
  /* the window's frames, by their place in the document and by their names */
 diff --git a/src/script/host.h b/src/script/host.h
-index 6036dbe..6082efb 100644
+index 6036dbe..2909623 100644
 --- a/src/script/host.h
 +++ b/src/script/host.h
 @@ -153,9 +153,15 @@ uint32_t script_signal(js_vm *vm, jv v);
@@ -1649,7 +1649,7 @@ index 6036dbe..6082efb 100644
  void sh_origin(js_vm *vm, char *out, size_t cap);
  /* the document's URL changed (a fragment's navigation, history's): location's parts again */
  void sh_location_set(js_vm *vm, const char *url);
-@@ -290,6 +305,29 @@ void script_policy_setup(js_vm *vm);
+@@ -290,6 +305,31 @@ void script_policy_setup(js_vm *vm);
  void script_window_task(js_vm *vm, uint32_t kind, uint32_t arg);
  /* localStorage written back to the profile's storage file, when it changed */
  void script_storage_save(js_vm *vm);
@@ -1674,6 +1674,8 @@ index 6036dbe..6082efb 100644
 +void script_performance_moment(js_vm *vm, int at);
 +void script_performance_asked(js_vm *vm, uint32_t r, int how);
 +void script_performance_came(js_vm *vm, uint32_t r, int later);
++/* src/script/browser.c: the page is loaded: what it asked to be printed before is */
++void script_browser_loaded(js_vm *vm);
 +/* src/script/cssom.c: an @property rule CSS.registerProperty() makes (src/script/cssns.c) */
 +void script_cssom_register(js_vm *vm, const char *rule, size_t n);
  /* a form's named property: the element it owns of that id or name (handled), else none */
@@ -1893,7 +1895,7 @@ index cd6881a..52b0eb6 100644
      return JV_UNDEF;
  }
 diff --git a/src/script/script.c b/src/script/script.c
-index 1bc2d15..919b411 100644
+index 1bc2d15..0111392 100644
 --- a/src/script/script.c
 +++ b/src/script/script.c
 @@ -59,6 +59,7 @@ amb_implementation(script);
@@ -2018,7 +2020,7 @@ index 1bc2d15..919b411 100644
      vm->throwing = 0;
      sh_between(vm);
      sh_run_pending_all(vm);
-@@ -3688,7 +3700,10 @@ void script_run_load(js_vm *vm, double horizon) {
+@@ -3688,7 +3700,11 @@ void script_run_load(js_vm *vm, double horizon) {
      if (!h->ready) return;
      h->phase = SCRIPT_PHASE_EVENT;
      h->ready = 3;
@@ -2026,10 +2028,11 @@ index 1bc2d15..919b411 100644
 +    script_performance_moment(vm, SP_LOAD);
      sh_fire(vm, JS_WINDOW, "load", 0);
 +    script_performance_moment(vm, SP_LOAD_END);
++    script_browser_loaded(vm);
      vm->throwing = 0;
      if (horizon >= 0) js_run_timers(vm, vm->now + horizon, 100000);
      vm->throwing = 0;
-@@ -3747,8 +3762,9 @@ void script_settle(js_vm *vm) {
+@@ -3747,8 +3763,9 @@ void script_settle(js_vm *vm) {
          h->rt->timer[t.rec].fired = t.fired;
          h->rt->timer[t.rec].state = t.live ? SCRIPT_TIMER_STATE_PENDING : (t.fired && t.interval < 0 ? SCRIPT_TIMER_STATE_FIRED : SCRIPT_TIMER_STATE_CLEARED);
      }

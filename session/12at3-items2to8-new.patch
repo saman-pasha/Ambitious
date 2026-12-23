@@ -1549,6 +1549,148 @@ index 0000000..ca3707d
 +jv sh_object_url(js_vm *vm, jv v);
 +void sh_object_url_off(js_vm *vm, uint32_t s);
 +#endif
+diff --git a/src/script/browser.c b/src/script/browser.c
+new file mode 100644
+index 0000000..9e6113f
+--- /dev/null
++++ b/src/script/browser.c
+@@ -0,0 +1,136 @@
++/* src/script/browser.c -- what a page asks of the browser around it (Phase 12at, item 3; src/script/idl/browser.pl lists it),
++   answered as a browser answers whose user is away: a question put to them is closed without an answer (its text is a
++   message of the console's, as alert()'s is), a page is printed on nothing (its events are fired, once it is loaded), a
++   window has no place to be moved to, and the user's place on the earth is refused. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "idl/browser.h"
++
++int sh_utf8(js_vm *vm, jv v, vector<char> *out);
++
++static void bw_say(js_vm *vm, uint32_t level, const char *m) { js_console(vm, level, js_str_utf8(vm, m, strlen(m))); }
++
++/* a question's text on the console; confirm()'s answer no, prompt()'s none */
++static jv bw_ask(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) {
++    vector<char> t, first;
++    jv q = js_arg(vm, args, argc, 0);
++    if (q != JV_UNDEF && !sh_utf8(vm, q, &t)) return JV_HOLE;
++    q = js_arg(vm, args, argc, 1);
++    if (m == window_prompt && q != JV_UNDEF && !sh_utf8(vm, q, &first)) return JV_HOLE;
++    js_console(vm, 1, js_str_utf8(vm, data(t), len(t)));
++    return m == window_prompt ? JV_NULL : JV_FALSE;
++}
++
++/* ---- printing: the events, at once on a page that is loaded, else when it is ---- */
++
++static void bw_print(js_vm *vm) {
++    sh_fire(vm, JS_WINDOW, "beforeprint", EV_TRUSTED);
++    if (!vm->throwing) sh_fire(vm, JS_WINDOW, "afterprint", EV_TRUSTED);
++}
++void script_browser_loaded(js_vm *vm) {
++    if (idl_field(vm, vm->global, KEPT_print_asked) != JV_TRUE) return;
++    idl_set_field(vm, vm->global, KEPT_print_asked, JV_FALSE);
++    sh_task_call(vm, vm->task - vm->now, jv_obj(idl_native(vm, NATIVE_printed, JV_UNDEF)), JV_UNDEF);
++}
++
++/* ---- the user's place: refused, in a task ---- */
++
++static jv bw_place(js_vm *vm, uint32_t o, uint32_t m, uint32_t args, uint32_t argc) {
++    static const char *const members[3] = { "enableHighAccuracy", "maximumAge", "timeout" };
++    jv ok = js_arg(vm, args, argc, 0), no = js_arg(vm, args, argc, 1), how = js_arg(vm, args, argc, 2), id = JV_NULL;
++    if (!js_is_callable(vm, ok)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
++    if (!jv_is_nullish(no) && !js_is_callable(vm, no)) return idl_throw(vm, "parameter 2 is not of type 'Function'.");
++    if (!jv_is_nullish(how) && !jv_is_obj(how)) return idl_throw(vm, "The provided value is not of type 'PositionOptions'.");
++    for (int i = 0; i < 3 && jv_is_obj(how); i++) {
++        jv v = js_get(vm, how, js_atom_ascii(vm, members[i]));
++        if (!vm->throwing && i && v != JV_UNDEF) js_to_number(vm, v);
++        if (vm->throwing) return JV_HOLE;
++    }
++    if (m == Geolocation_watchPosition) {
++        id = idl_field(vm, o, KEPT_geo_last);
++        id = jv_num(id == JV_HOLE ? 1 : js_to_number(vm, id) + 1);
++        idl_set_field(vm, o, KEPT_geo_last, id);
++    }
++    if (!jv_is_nullish(no)) {
++        uint32_t told = js_array_new(vm, 0);
++        js_array_push(vm, told, jv_obj(o));
++        js_array_push(vm, told, id);
++        js_array_push(vm, told, no);
++        sh_task_call(vm, SH_ANSWERS, jv_obj(idl_native(vm, NATIVE_unplaced, JV_UNDEF)), jv_obj(told));
++    }
++    return id == JV_NULL ? JV_UNDEF : id;
++}
++static uint32_t bw_watch_name(js_vm *vm, jv id) {
++    char t[32];
++    snprintf(t, sizeof t, "%.0f", js_to_number(vm, id));
++    return js_atom_ascii(vm, t);
++}
++static jv bw_unplaced(js_vm *vm, uint32_t told) {
++    uint32_t o = jv_idx(js_array_get(vm, told, 0));
++    jv id = js_array_get(vm, told, 1), off = idl_field(vm, o, KEPT_geo_off), a[1];
++    if (id != JV_NULL && off != JV_HOLE && js_has(vm, jv_idx(off), bw_watch_name(vm, id))) return JV_UNDEF;
++    uint32_t e = idl_new(vm, IDL_GeolocationPositionError, 0);
++    push(vm->stack, jv_obj(e));
++    jv secure = js_get(vm, jv_obj(vm->global), js_atom_ascii(vm, "isSecureContext"));
++    idl_set_field(vm, e, GeolocationPositionError_message,
++                  sh_cstr(vm, secure == JV_TRUE ? "User denied Geolocation" : "Only secure origins are allowed (see: https://goo.gl/Y0ZkNV)."));
++    a[0] = jv_obj(e);
++    jv r = js_call(vm, js_array_get(vm, told, 2), JV_UNDEF, a, 1);
++    pop(vm->stack);
++    return r;
++}
++
++/* ---- the table's ---- */
++
++jv script_browser_get(js_vm *vm, uint32_t m, uint32_t o) {
++    if (m == Navigator_geolocation) return jv_obj(idl_new(vm, IDL_Geolocation, 0));
++    return JV_UNDEF;
++}
++jv script_browser_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
++    struct js_host *h = vm->host;
++    switch (m) {
++    case window_confirm: case window_prompt: return bw_ask(vm, m, args, argc);
++    case window_close: bw_say(vm, 2, "Scripts may close only the windows that were opened by them."); return JV_UNDEF;
++    case window_print:
++        if (h->ready >= 3) bw_print(vm);
++        else idl_set_field(vm, vm->global, KEPT_print_asked, JV_TRUE);
++        return vm->throwing ? JV_HOLE : JV_UNDEF;
++    case window_moveTo: case window_moveBy: case window_resizeTo: case window_resizeBy:
++        for (uint32_t i = 0; i < 2 && !vm->throwing; i++) js_to_number(vm, js_arg(vm, args, argc, i));
++        return vm->throwing ? JV_HOLE : JV_UNDEF;
++    case Navigator_vibrate:
++        if (h->activated) return JV_TRUE;
++        bw_say(vm, 3, "Blocked call to navigator.vibrate because user hasn't tapped on the frame or any embedded frame yet: "
++                      "https://www.chromestatus.com/feature/5644273861001216.");
++        return JV_FALSE;
++    case Geolocation_getCurrentPosition: case Geolocation_watchPosition: return bw_place(vm, o, m, args, argc);
++    case Geolocation_clearWatch: {
++        double id = js_to_number(vm, js_arg(vm, args, argc, 0));
++        if (vm->throwing) return JV_HOLE;
++        jv off = idl_field(vm, o, KEPT_geo_off);
++        if (off == JV_HOLE) {
++            off = jv_obj(js_obj_new(vm, JK_PLAIN, 0));
++            idl_set_field(vm, o, KEPT_geo_off, off);
++        }
++        js_set(vm, off, bw_watch_name(vm, jv_num(js_to_int32(id))), JV_TRUE);
++        return JV_UNDEF;
++    }
++    default: return JV_UNDEF;   /* focus(), blur(): the page has it always; captureEvents(): nothing, by the standard */
++    }
++}
++jv script_browser_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
++    jv a0 = js_arg(vm, args, argc, 0);
++    if (id == NATIVE_unplaced) return bw_unplaced(vm, jv_idx(a0));
++    bw_print(vm);
++    return vm->throwing ? JV_HOLE : JV_UNDEF;
++}
 diff --git a/src/script/clipboard.c b/src/script/clipboard.c
 new file mode 100644
 index 0000000..52924eb
@@ -3176,6 +3318,26 @@ index 0000000..199522a
 +natives([reader_start, reader_load]).
 +%% a reader's read, by its number; an input's files; the loader's record of a blob that has a URL (objecturl.c)
 +hidden([reader_turn, input_files, blob_record]).
+diff --git a/src/script/idl/browser.pl b/src/script/idl/browser.pl
+new file mode 100644
+index 0000000..4d4cc1e
+--- /dev/null
++++ b/src/script/idl/browser.pl
+@@ -0,0 +1,14 @@
++%% What a page asks of the browser around it (src/script/browser.c): its dialogs, its printer, its window's place on the
++%% screen, the user's place on the earth.
++area(browser).
++
++own('Window', [blur, focus, close, print, confirm, prompt, captureEvents, releaseEvents, moveTo, moveBy, resizeTo, resizeBy]).
++interface('Document', [captureEvents = case(window_captureEvents), releaseEvents = case(window_captureEvents), clear = case(window_captureEvents)]).
++interface('Navigator', [vibrate, geolocation = same]).
++interface('Geolocation', [getCurrentPosition, watchPosition = case('Geolocation_getCurrentPosition'), clearWatch]).
++interface('GeolocationPositionError', [code = field(1), message = field('')]).
++
++%% a page printed, once it is loaded; a place refused
++natives([printed, unplaced]).
++%% the last watch's number; those ended (a set)
++hidden([geo_last, geo_off, print_asked]).
 diff --git a/src/script/idl/clipboard.pl b/src/script/idl/clipboard.pl
 new file mode 100644
 index 0000000..c07722e

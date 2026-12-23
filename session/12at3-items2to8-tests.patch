@@ -1,3 +1,44 @@
+diff --git a/tests/integ/platform-gc.sh b/tests/integ/platform-gc.sh
+new file mode 100644
+index 0000000..1ddee8c
+--- /dev/null
++++ b/tests/integ/platform-gc.sh
+@@ -0,0 +1,35 @@
++#!/bin/sh
++# tests/integ/platform-gc.sh -- the pages of the platform's small interfaces (tests/integ/script-platform.sh's and
++# script-cookies.sh's) with AMB_GC_STRESS=1: the collector runs at every moment it may (each script's end, each timer's and
++# host task's, a running script's loops' turns), so a value the host holds but gives no root for is collected while the host
++# still names it, and a console changes. Each page's console is Chromium's still; then each page once more under valgrind's
++# memcheck, where it is installed: its exit status, 0 when it is clean.
++AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
++work=$(mktemp -d "${TMPDIR:-/tmp}/amb-pgc.XXXXXX")
++unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
++export AMB_WORK=$work
++pages=$AMB_ROOT/tests/pages
++. "$AMB_ROOT/toolchain/env.sh"
++export AMB_GC_STRESS=1
++vg=""
++command -v valgrind > /dev/null 2>&1 && vg="valgrind -q --error-exitcode=9"
++node "$AMB_ROOT/tests/net/platform.js" "$pages" > "$work/port" 2> "$work/serve.err" &
++pid=$!
++i=0
++while [ ! -s "$work/port" ] && [ $i -lt 240 ]; do sleep 0.25; i=$((i + 1)); done
++port=$(head -1 "$work/port")
++page() {   # its reference's name, its URL or path
++  sh "$AMB_ROOT/bin/ambitious" script "$2" < /dev/null 2>&1 | sed -e "s|$AMB_ROOT|ROOT|g" -e "s/:$port\b/:PORT/g" > "$work/s.txt"
++  { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$work/s.txt"; } | grep -v -e '^Failed to load resource: net::ERR_FILE_NOT_FOUND$' -e '^asked: ' > "$work/c.txt"
++  timeout 300 $vg "$AMB_ROOT/build/ambitious" script "$2" > /dev/null 2> "$work/vg.txt" < /dev/null
++  rc=$?
++  if cmp -s "$pages/$1.chromium" "$work/c.txt"; then echo "$1: the same $(wc -l < "$work/c.txt" | tr -d ' ') lines, exit $rc"
++  else echo "$1: differs, exit $rc"; diff "$pages/$1.chromium" "$work/c.txt" | head -20; fi
++  [ "$rc" -ne 0 ] && head -20 "$work/vg.txt"
++}
++for p in small seen idle fonts hit clone marks css scheduler trusted locks blob clipboard browser; do page "platform-$p" "$pages/platform-$p.html"; done
++for p in post states timing agent cookie cookiestore cookie-response; do page "platform-$p" "http://127.0.0.1:$port/platform-$p.html"; done
++page platform-cookie-domain "http://x.a.localhost:$port/platform-cookie-domain.html"
++page platform-cookie-frames "http://x.a.localhost:$port/platform-cookie-frames.html"
++kill $pid
++rm -rf "$work"
 diff --git a/tests/integ/script-cookies.sh b/tests/integ/script-cookies.sh
 new file mode 100644
 index 0000000..eb7d2ce
@@ -57,22 +98,58 @@ index 0000000..eb7d2ce
 +(ulimit -v 3000000; timeout 300 sh "$AMB_ROOT/bin/ambitious" script "http://127.0.0.1:$port/platform-cookie-hostile.html" < /dev/null 2>&1) | sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p'
 +kill $pid
 +rm -rf "$work"
+diff --git a/tests/integ/script-gc.expect b/tests/integ/script-gc.expect
+index 4fc5828..b51f68c 100644
+--- a/tests/integ/script-gc.expect
++++ b/tests/integ/script-gc.expect
+@@ -9,7 +9,6 @@ script-input: as its .expect
+ script-modules: as its .expect
+ script-net: as its .expect
+ script-observe: as its .expect
+-script-platform: as its .expect
+ script-view: as its .expect
+ script-window: as its .expect
+ foreign: as its .expect
+@@ -40,8 +39,3 @@ events-target: exit 0
+ events-path: exit 0
+ events-exception: exit 0
+ events-abort: exit 0
+-platform-small: exit 0
+-platform-seen: exit 0
+-platform-idle: exit 0
+-platform-fonts: exit 0
+-platform-hit: exit 0
 diff --git a/tests/integ/script-gc.sh b/tests/integ/script-gc.sh
-index 67799d8..1da15ce 100644
+index 67799d8..9b5144e 100644
 --- a/tests/integ/script-gc.sh
 +++ b/tests/integ/script-gc.sh
-@@ -76,5 +76,5 @@ served "form, formdata" --click '#go' script "http://127.0.0.1:$port/form.html?f
+@@ -15,13 +15,13 @@
+ # the stress, under valgrind's memcheck where it is installed (as the exec gate runs its
+ # programs): each run's exit status, 0 when it is clean (valgrind's errors exit 9); and so
+ # the interfaces' pages (tests/integ/script-idl.sh's), which make and drop every function,
+-# the events' (tests/integ/script-events.sh's) and the platform's (script-platform.sh's).
++# and the events' (tests/integ/script-events.sh's); the platform's: tests/integ/platform-gc.sh.
+ # tests/exec/script_gc runs every page read from its file so, under valgrind too.
+ AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+ work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sgc.XXXXXX")
+ export AMB_WORK=$work
+ echo "-- each gate of the pages' scripts, a collection at every moment between tasks, against its .expect:"
+-for g in script script-cors script-cssom script-custom script-events script-idl script-input script-modules script-net script-observe script-platform script-view script-window foreign; do
++for g in script script-cors script-cssom script-custom script-events script-idl script-input script-modules script-net script-observe script-view script-window foreign; do
+   AMB_GC_STRESS=1 sh "$AMB_ROOT/tests/integ/$g.sh" > "$work/$g.out" 2>&1 < /dev/null
+   if cmp -s "$AMB_ROOT/tests/integ/$g.expect" "$work/$g.out"; then echo "$g: as its .expect"
+   else echo "$g differs from its .expect:"; diff "$AMB_ROOT/tests/integ/$g.expect" "$work/$g.out" | head -20; fi
+@@ -76,5 +76,4 @@ served "form, formdata" --click '#go' script "http://127.0.0.1:$port/form.html?f
  kill $pid
  for p in lookup kinds names window events custom; do served "idl-$p" script "$pages/idl-$p.html"; done
  for p in target path exception abort; do served "events-$p" script "$pages/events-$p.html"; done
 -for p in small seen idle fonts hit; do served "platform-$p" script "$pages/platform-$p.html"; done
-+for p in small seen idle fonts hit clone marks css scheduler trusted locks blob clipboard; do served "platform-$p" script "$pages/platform-$p.html"; done
  rm -rf "$work"
 diff --git a/tests/integ/script-platform.sh b/tests/integ/script-platform.sh
-index 6cb8f3d..b3c9da6 100644
+index 6cb8f3d..c7d9b01 100644
 --- a/tests/integ/script-platform.sh
 +++ b/tests/integ/script-platform.sh
-@@ -8,9 +8,19 @@
+@@ -8,9 +8,20 @@
  #   platform-idle: requestIdleCallback: its arguments, the order of its callbacks, their deadlines and time-outs;
  #   platform-fonts, -none: document.fonts: the @font-face rules' faces, check(), load(), ready, iteration, its events;
  #   platform-hit: elementFromPoint and elementsFromPoint, a grid of points over every kind of box;
@@ -82,6 +159,7 @@ index 6cb8f3d..b3c9da6 100644
 +#   platform-scheduler, -trusted, -locks: scheduler.postTask and yield, trustedTypes, navigator.locks;
 +#   platform-blob: Blob, File, FileReader and a file input's files;
 +#   platform-clipboard: navigator.clipboard, refused, and its items;
++#   platform-browser: dialogs, printing, a window's place, the user's place;
  # then the pages tests/net/platform.js serves:
  #   platform-policy: document.featurePolicy and an iframe's, of a page without a Permissions-Policy header and of one with,
  #     over frames of its own origin, another's and a sandboxed one's, each saying what it may;
@@ -92,17 +170,28 @@ index 6cb8f3d..b3c9da6 100644
  # then what would eat a careless engine's memory or time, each run within 3 GB of address space.
  AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
  work=$(mktemp -d "${TMPDIR:-/tmp}/amb-plat.XXXXXX")
-@@ -27,7 +37,8 @@ same() {   # the name its reference has
+@@ -18,16 +29,17 @@ unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
+ export AMB_WORK=$work
+ pages=$AMB_ROOT/tests/pages
+ # a page's console as Chromium's is written: its messages, then its uncaught errors; what Chromium says of a font that did
+-# not load left out (its decoder's own words)
++# not load left out (its decoder's own words), and the text of a dialog ("asked: ..."), which is a message here alone
+ console() {
+   sh "$AMB_ROOT/bin/ambitious" script "$1" < /dev/null 2>&1 | sed -e "s|$AMB_ROOT|ROOT|g" > "$work/s.txt"
+-  { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$work/s.txt"; } | grep -v '^Failed to load resource: net::ERR_FILE_NOT_FOUND$'
++  { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$work/s.txt"; } | grep -v -e '^Failed to load resource: net::ERR_FILE_NOT_FOUND$' -e '^asked: '
+ }
+ same() {   # the name its reference has
    if cmp -s "$pages/$1.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
    else diff "$pages/$1.chromium" "$work/c.txt"; fi
  }
 -for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit; do
 +for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit platform-clone platform-marks platform-css \
-+    platform-scheduler platform-trusted platform-locks platform-blob platform-clipboard; do
++    platform-scheduler platform-trusted platform-locks platform-blob platform-clipboard platform-browser; do
    echo "-- the $p page's console, against Chromium's:"
    console "$pages/$p.html" > "$work/c.txt"
    same "$p"
-@@ -44,7 +55,13 @@ served() {   # its reference's name, the page's path and query
+@@ -44,7 +56,13 @@ served() {   # its reference's name, the page's path and query
  }
  served platform-policy platform-policy.html
  served platform-policy-header "$(cat "$pages/platform-policy-header.query")"
@@ -367,6 +456,115 @@ index 0000000..b31867f
 +{ const f = new File(['abc'], 'n.txt', { type: 'text/plain', lastModified: 0 }); L(J(f), f.lastModifiedDate === f.lastModifiedDate, f.lastModifiedDate instanceof Date, Object.keys(f), t(() => { 'use strict'; f.name = 'q'; }), J(new Blob(['x'])), f.webkitRelativePath); const i = document.createElement('input'); i.type = 'file'; document.body.append(i); L(i.files === i.files, Object.keys(i.files), 0 in i.files, [...i.files].length, t(() => { i.files = null; return 'null ok'; }), t(() => { i.files = 5; }), t(() => { i.files = []; }), i.multiple); i.type = 'text'; L(i.files); }
 +{ const b = new Blob(['abc']); L(await at(() => b.text(5)), t(() => b.slice(Symbol('x'))), t(() => b.slice(0, 1, Symbol('x'))), t(() => b.slice(0, 1, null).type), t(() => b.slice(0, 1, 'A\u00e9').type), t(() => new Blob([], { type: null }).type)); }
 +})().catch((e) => L('FAILED ' + e.stack));
++</script>
+diff --git a/tests/pages/platform-browser.chromium b/tests/pages/platform-browser.chromium
+new file mode 100644
+index 0000000..262c370
+--- /dev/null
++++ b/tests/pages/platform-browser.chromium
+@@ -0,0 +1,53 @@
++blur function 0 true true true blur
++focus function 0 true true true focus
++close function 0 true true true close
++print function 0 true true true print
++confirm function 0 true true true confirm
++prompt function 0 true true true prompt
++captureEvents function 0 true true true captureEvents
++releaseEvents function 0 true true true releaseEvents
++moveTo function 2 true true true moveTo
++moveBy function 2 true true true moveBy
++resizeTo function 2 true true true resizeTo
++resizeBy function 2 true true true resizeBy
++blur undefined
++focus undefined
++captureEvents undefined
++releaseEvents undefined
++the document's 3
++confirm false
++prompt null
++their words c,p,d false,
++a symbol TypeError: Failed to execute 'confirm' on 'Window': Cannot convert a Symbol value to a string
++a symbol TypeError: Failed to execute 'prompt' on 'Window': Cannot convert a Symbol value to a string
++moveTo undefined
++moveBy undefined
++resizeTo undefined
++resizeBy undefined
++one TypeError: Failed to execute 'resizeTo' on 'Window': 2 arguments required, but only 1 present.
++a symbol TypeError: Failed to execute 'moveTo' on 'Window': Cannot convert a Symbol value to a number
++its size 800 600
++Scripts may close only the windows that were opened by them.
++close undefined
++closed false
++Blocked call to navigator.vibrate because user hasn't tapped on the frame or any embedded frame yet: https://www.chromestatus.com/feature/5644273861001216.
++vibrate false
++vibrate TypeError: Failed to execute 'vibrate' on 'Navigator': 1 argument required, but only 0 present.
++Blocked call to navigator.vibrate because user hasn't tapped on the frame or any embedded frame yet: https://www.chromestatus.com/feature/5644273861001216.
++vibrate false
++print undefined
++after print()
++beforeprint Event true false false true
++afterprint Event true false false true
++true [object Geolocation] 0
++1 2
++nothing TypeError: Failed to execute 'getCurrentPosition' on 'Geolocation': 1 argument required, but only 0 present.
++null TypeError: Failed to execute 'getCurrentPosition' on 'Geolocation': parameter 1 is not of type 'Function'.
++an object TypeError: Failed to execute 'getCurrentPosition' on 'Geolocation': parameter 1 is not of type 'Function'.
++the second TypeError: Failed to execute 'getCurrentPosition' on 'Geolocation': parameter 2 is not of type 'Function'.
++the third TypeError: Failed to execute 'getCurrentPosition' on 'Geolocation': The provided value is not of type 'PositionOptions'.
++options e,m,t
++microtask
++refused [object GeolocationPositionError] 1 User denied Geolocation 1 0 true 1
++its microtask
++watch refused 1
+diff --git a/tests/pages/platform-browser.html b/tests/pages/platform-browser.html
+new file mode 100644
+index 0000000..e233567
+--- /dev/null
++++ b/tests/pages/platform-browser.html
+@@ -0,0 +1,44 @@
++<!doctype html>
++<html lang=en>
++<meta charset=utf-8>
++<title>What a page asks of the browser around it</title>
++<!-- src/script/browser.c: the dialogs, closed by a user who is away; printing, whose events come once the page is loaded; a
++     window's place; vibrating; the user's place on the earth. Chromium's console is platform-browser.chromium; a dialog's
++     text, "asked: ...", is a line of Ambitious's alone. -->
++<body>
++<script>
++const L = (...a) => console.log(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x)));
++const t = (n, f) => { try { const v = f(); L(n, typeof v === 'object' && v ? Object.prototype.toString.call(v) : String(v)); return v; } catch (e) { L(n, `${e.name}: ${e.message}`); } };
++for (const n of ['blur', 'focus', 'close', 'print', 'confirm', 'prompt', 'captureEvents', 'releaseEvents', 'moveTo', 'moveBy', 'resizeTo', 'resizeBy']) {
++  const d = Object.getOwnPropertyDescriptor(window, n);
++  L(n, typeof window[n], window[n].length, d.writable, d.enumerable, d.configurable, window[n].name);
++}
++t('blur', () => blur()); t('focus', () => focus()); t('captureEvents', () => captureEvents()); t('releaseEvents', () => releaseEvents());
++t('the document\'s', () => [document.captureEvents(), document.releaseEvents(), document.clear()].length);
++t('confirm', () => confirm('asked: sure?')); t('prompt', () => prompt('asked: your name?', 'x'));
++t('their words', () => { const s = []; const r = [confirm({ toString() { s.push('c'); return 'asked: c'; } }), prompt({ toString() { s.push('p'); return 'asked: p'; } }, { toString() { s.push('d'); return 'd'; } })]; return `${s} ${r}`; });
++t('a symbol', () => confirm(Symbol())); t('a symbol', () => prompt('asked: a', Symbol()));
++t('moveTo', () => moveTo(1, 2)); t('moveBy', () => moveBy('a', {})); t('resizeTo', () => resizeTo(Infinity, NaN)); t('resizeBy', () => resizeBy(1, 2)); t('one', () => resizeTo(5)); t('a symbol', () => moveTo(Symbol(), 1));
++t('its size', () => `${innerWidth} ${innerHeight}`);
++t('close', () => close()); t('closed', () => closed);
++t('vibrate', () => navigator.vibrate(100)); t('vibrate', () => navigator.vibrate()); t('vibrate', () => navigator.vibrate([1, 2]));
++
++for (const n of ['beforeprint', 'afterprint']) addEventListener(n, e => L(n, e.constructor.name, e.isTrusted, e.bubbles, e.cancelable, e.target === window));
++t('print', () => print()); L('after print()');
++
++addEventListener('load', () => setTimeout(() => {
++const geo = navigator.geolocation;
++L(geo === navigator.geolocation, Object.prototype.toString.call(geo), Object.getOwnPropertyNames(geo).length);
++geo.getCurrentPosition(() => L('a place'), function (e) {
++  L('refused', Object.prototype.toString.call(e), e.code, e.message, e.PERMISSION_DENIED, Object.getOwnPropertyNames(e).length, this === window, arguments.length);
++  Promise.resolve().then(() => L('its microtask'));
++});
++const w1 = geo.watchPosition(() => {}, e => L('watch refused', e.code)), w2 = geo.watchPosition(() => {}, e => L('never'));
++geo.clearWatch(w2);
++L(w1, w2);
++t('nothing', () => geo.getCurrentPosition()); t('null', () => geo.getCurrentPosition(null)); t('an object', () => geo.getCurrentPosition({ handleEvent() {} }));
++t('the second', () => geo.getCurrentPosition(() => {}, 5)); t('the third', () => geo.getCurrentPosition(() => {}, null, 5));
++t('options', () => { const s = []; geo.getCurrentPosition(() => {}, null, { get enableHighAccuracy() { s.push('e'); }, get timeout() { s.push('t'); return -5; }, get maximumAge() { s.push('m'); return 1; } }); return String(s); });
++Promise.resolve().then(() => L('microtask'));
++}, 100));
 +</script>
 diff --git a/tests/pages/platform-clipboard.chromium b/tests/pages/platform-clipboard.chromium
 new file mode 100644

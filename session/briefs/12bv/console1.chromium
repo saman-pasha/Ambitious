@@ -1,0 +1,69 @@
+plain 1 two null undefined true undefined Symbol(s)
+outer 1
+in outer
+inner
+in inner
+console.groupEnd
+outer again
+console.groupEnd
+out
+console.groupEnd
+console.group
+no label
+console.groupEnd
+default: 1
+default: 2
+x: 1
+default: 3
+default: 1
+Count for 'nope' does not exist
+default: 2
+null: 1
+[object Object]: 1
+: 1
+console.assert
+message
+fmt %s x 2
+{a: 1}
+console.assert
+5 6
+{a: Object}
+null
+s
+[1, 2]
+JSHandle@node
+{a: 1} 2
+[Array(2), Array(2)]
+[Object, Object]
+[Object]
+x
+{r: Object}
+console.trace
+here 1
+debug
+info
+console.clear
+after clear
+Timer 'none' does not exist
+Timer 'none' does not exist
+Timer 't' already exists
+function [object Object]
+true 25
+object function 42
+Error: First argument must be a non-empty string.
+Error: First argument must be a non-empty string.
+unbound
+%s is %d years and %i, %f, %o %O %c styled %% %x Bob 42 42 1.5 {a: 1} [1] color: red rest more
+%s Symbol(q)
+%d 12 %s
+%s
+5 %s x
+%s T
+%s null undefined
+%i NaN
+boom
+0 [-0] {x: -0}
+[undefined, null, empty, 3]
+Map(1) Set(2)
+function foo() {} class A {} () => 1
+JSHandle@node true
