@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>the height of a line by its inline elements</title>
+<!-- CSS 2.1, 10.8.1: every inline element with a part on a line counts in the line's height with its own line height and font, one that holds nothing, or only atomic boxes, floats and positioned boxes, too; not one on a line of nothing (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/18px serif }
+.p1 .b { display:inline-block;width:10px;height:10px }
+.p2 .s { width:300px;margin-bottom:4px }
+.p2 .b { display:inline-block;width:10px;height:10px }
+.p2 .h { line-height:40px }
+.p2 .n { white-space:nowrap }
+</style></head><body>
+<!-- by hand -->
+<section class="p1">
+<div class="s" id="d1"><span style="font-size:40px"></span><span class="b"></span></div>
+<div class="s" id="d2"><span style="font-size:40px"></span>x</div>
+<div class="s" id="d3">x<span style="font-size:40px;line-height:normal"></span></div>
+<div class="s" id="d4">x<span style="line-height:40px"></span></div>
+<div class="s" id="d5">x<span style="line-height:40px"></span> <i></i></div>
+<div class="s" id="d6"><span style="line-height:40px"></span></div>
+<div class="s" id="d7"><span style="line-height:40px;padding-left:1px"></span></div>
+<div class="s" id="d8"><span style="line-height:40px"><span class="b"></span></span></div>
+<div class="s" id="d9"><span style="font-size:40px"><i>x</i></span></div>
+<div class="s" id="d10">x<i style="vertical-align:super;line-height:30px"></i></div>
+<div class="s" id="d11">x<br><span style="line-height:40px"></span></div>
+<div class="s" id="d12"><span style="line-height:40px"></span><br>x</div>
+</section>
+<!-- what they hold, how they are aligned, where they break -->
+<section class="p2">
+<div class="s" id="Ba1"><span class="h"><span class="b"></span></span></div>
+<div class="s" id="Ba2"><span class="h"><span class="b"></span><br><span class="b"></span></span></div>
+<div class="s" id="Ba3">x<br class="h">y</div>
+<div class="s" id="Ba4">x<br class="h"></div>
+<div class="s" id="Ba5"><br class="h"></div>
+<div class="s" id="Ba6"><span class="h"><br></span></div>
+<div class="s" id="Ba7"><span class="h"><br>x</span></div>
+<div class="s" id="Ba8"><span class="h">x<br></span>y</div>
+<div class="s" id="Ba9"><span class="h"><br></span>y</div>
+<div class="s" id="Ba10">x <span class="h"></span> y</div>
+<div class="s" id="Ba11">x<span class="h" style="vertical-align:top"></span></div>
+<div class="s" id="Ba12">x<span class="h" style="vertical-align:bottom"></span></div>
+<div class="s" id="Ba13">x<span class="h" style="vertical-align:top"><i style="line-height:60px"></i></span></div>
+<div class="s" id="Ba14">x<span class="h" style="vertical-align:middle"></span></div>
+<div class="s" id="Ba15">x<span class="h" style="vertical-align:20px"></span></div>
+<div class="s" id="Ba16"><span class="h" style="font-size:40px;line-height:normal"><span class="b"></span></span></div>
+<div class="s" id="Ba17">x<span style="font-size:0"></span></div>
+<div class="s" id="Ba18">x<span style="line-height:0"><i class="h"></i></span></div>
+<div class="s" id="Ba19"><span style="font-size:30px;line-height:1"><img style="width:10px;height:10px" src="data:,"></span></div>
+<div class="s" id="Ba20">x<span class="h"><i style="float:left">f</i></span></div>
+<div class="s" id="Ba21"><span class="h"><i style="float:left">f</i></span></div>
+<div class="s" id="Ba22"><span class="h"><i style="position:absolute">f</i></span></div>
+<div class="s" id="Ba23">x<span class="h"><i style="position:absolute">f</i></span></div>
+<div class="s" id="Ba24">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa <span class="h">bbbbbbbbbbbbbbbbb cccccccccccccccccccc</span> d</div>
+<div class="s" id="Ba25">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa <span class="h"><span class="b"></span></span> bbbbbbbbbbbbbbbbbbbbbbbbbbbbb</div>
+<div class="s" id="Ba26">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa <span class="h"></span> bbbbbbbbbbbbbbbbbbbbbbbbbbbbb</div>
+<div class="s" id="Ba27"><span class="h"> </span>x</div>
+<div class="s" id="Ba28">x<span class="h"> </span></div>
+<div class="s" id="Ba29">x<span class="h"> </span>y</div>
+<div class="s" id="Ba30">x<wbr class="h">y</div>
+<div class="s" id="Ba31"><span class="h"><div>x</div></span></div>
+<div class="s" id="Ba32"><span class="h">a<div>x</div>b</span></div>
+<div class="s" id="Ba33"><span class="h">a<div>x</div></span></div>
+<div class="s" id="Ba34"><span class="h"><b></b><div>x</div></span></div>
+<div class="s" id="Ba35">x<span class="h"><u style="display:none">z</u></span></div>
+<div class="s" id="Ba36"><a class="h" style="display:contents"><span class="b"></span></a></div>
+<div class="s" id="Ba37">x<span class="h" style="position:relative;top:5px"></span></div>
+<div class="s" id="Ba38">x<sup style="line-height:40px"></sup></div>
+<div class="s" id="Ba39">x<span class="h" dir="rtl"></span></div>
+<div class="s" id="Ba40">אב<span class="h"></span></div>
+<div class="s" id="Ba41"><span class="h" dir="rtl">אב <span class="b"></span> אב<br><span class="b"></span></span></div>
+<div class="s" id="Ba42">x<span class="h" style="font-size:8px"><span class="b"></span></span></div>
+<div class="s" id="Ba43"><span class="h">x</span><br>y</div>
+<div class="s" id="Ba44"><label class="h"><input type="checkbox"></label></div>
+<div class="s" id="Ba45"><label class="h"><input type="checkbox"> x</label></div>
+<div class="s" id="Ba46"><button><span class="h"></span></button></div>
+<div class="s" id="Ba47"><button>x<span class="h"></span></button></div>
+<div class="s" id="Ba48"><div style="display:flex"><span class="h"></span>x</div></div>
+<div class="s" id="Ba50"><ul style="margin:0"><li>x<span class="h"></span></li></ul></div>
+<div class="s" id="Ba51"><ul style="margin:0"><li><span class="h"><span class="b"></span></span></li></ul></div>
+<div class="s" id="Ba52"><table cellpadding=0 cellspacing=0><tr><td><span class="h"><span class="b"></span></span></td></tr></table></div>
+<div class="s" id="Ba53"><div style="line-height:0"><span class="h"></span><span class="b"></span></div></div>
+<div class="s" id="Ba54"><div style="font-size:0"><span style="font-size:16px"></span><span class="b"></span></div></div>
+<div class="s" id="Ba55">x&nbsp;<span class="h" style="padding:0 1px"></span></div>
+</section>
+</body></html>
