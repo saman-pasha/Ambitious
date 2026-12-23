@@ -7,3 +7,12 @@ functions 4800: 53.931 25.192 same
 enumerators 1200: 6.115 5.663 same
 enumerators 2400: 29.679 26.879 same
 enumerators 4800: 0.005 200.067 DIFFERS 
+prototypes 1200: 5.177 3.265 same
+prototypes 2400: 15.687 6.283 same
+prototypes 4800: 57.757 17.716 same
+vectors 600: 0.802 0.740 DIFFERS vectors600.c:1: error: syntax error: could not read this item (gave up near line 1)
+cicilang: 1 error(s)
+vectors 1200: 1.120 0.996 DIFFERS vectors1200.c:1: error: syntax error: could not read this item (gave up near line 1)
+cicilang: 1 error(s)
+vectors 2400: 1.446 1.408 DIFFERS vectors2400.c:1: error: syntax error: could not read this item (gave up near line 1)
+cicilang: 1 error(s)

@@ -1,0 +1,180 @@
+--- the objects
+subtle is one object: true
+secure: true
+new: THROWS TypeError: Failed to construct 'SubtleCrypto': Illegal constructor
+new CryptoKey: THROWS TypeError: Failed to construct 'CryptoKey': Illegal constructor
+not on it: THROWS TypeError: Failed to execute 'digest' on 'SubtleCrypto': Illegal invocation
+--- random
+uuid: true
+the same array: true
+floats: THROWS TypeMismatchError: Failed to execute 'getRandomValues' on 'Crypto': The provided ArrayBufferView is of type 'Float32', which is not an integer array type. [17]
+a DataView: THROWS TypeMismatchError: Failed to execute 'getRandomValues' on 'Crypto': The provided ArrayBufferView is of type 'DataView', which is not an integer array type. [17]
+65537 bytes: THROWS QuotaExceededError: Failed to execute 'getRandomValues' on 'Crypto': The ArrayBufferView's byte length (65537) exceeds the number of bytes of entropy available via this API (65536). [22]
+no argument: THROWS TypeError: Failed to execute 'getRandomValues' on 'Crypto': 1 argument required, but only 0 present.
+BigInt64Array: 2
+Float16Array: THROWS TypeMismatchError: Failed to execute 'getRandomValues' on 'Crypto': The provided ArrayBufferView is of type 'Float16', which is not an integer array type. [17]
+--- supports
+SHA-1: digest
+SHA-256: digest
+SHA-384: digest
+SHA-512: digest
+SHA3-256: nothing
+SHA3-384: nothing
+SHA3-512: nothing
+cSHAKE128: nothing
+cSHAKE256: nothing
+TurboSHAKE128: nothing
+KT128: nothing
+HMAC: generateKey importKey exportKey sign verify
+KMAC128: nothing
+AES-CTR: generateKey importKey exportKey encrypt decrypt
+AES-CBC: generateKey importKey exportKey encrypt decrypt wrapKey unwrapKey
+AES-GCM: generateKey importKey exportKey encrypt decrypt wrapKey unwrapKey
+AES-KW: generateKey importKey exportKey wrapKey unwrapKey
+AES-OCB: nothing
+ChaCha20-Poly1305: generateKey importKey exportKey encrypt decrypt wrapKey unwrapKey
+RSASSA-PKCS1-v1_5: generateKey importKey exportKey sign verify getPublicKey
+RSA-PSS: generateKey importKey exportKey sign verify getPublicKey
+RSA-OAEP: generateKey importKey exportKey encrypt decrypt wrapKey unwrapKey getPublicKey
+ECDSA: generateKey importKey exportKey sign verify getPublicKey
+ECDH: generateKey importKey exportKey getPublicKey
+Ed25519: generateKey importKey exportKey sign verify getPublicKey
+Ed448: nothing
+X25519: generateKey importKey exportKey getPublicKey
+X448: nothing
+HKDF: importKey deriveBits deriveKey
+PBKDF2: importKey deriveBits deriveKey
+Argon2id: nothing
+ML-DSA-44: generateKey importKey exportKey sign verify getPublicKey
+ML-DSA-65: generateKey importKey exportKey sign verify getPublicKey
+ML-DSA-87: generateKey importKey exportKey sign verify getPublicKey
+SLH-DSA-SHA2-128s: nothing
+ML-KEM-512: nothing
+ML-KEM-768: generateKey importKey exportKey encapsulateKey encapsulateBits decapsulateKey decapsulateBits getPublicKey
+ML-KEM-1024: generateKey importKey exportKey encapsulateKey encapsulateBits decapsulateKey decapsulateBits getPublicKey
+MLKEM768-X25519: generateKey importKey exportKey encapsulateKey encapsulateBits decapsulateKey decapsulateBits getPublicKey
+supports nonsense: false
+supports without an algorithm: THROWS TypeError: Failed to execute 'supports' on 'SubtleCrypto': 2 arguments required, but only 1 present.
+--- digests of abc
+SHA-1: a9993e364706816aba3e25717850c26c9cd0d89d
+SHA-256: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+SHA-384: cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7
+SHA-512: ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f
+SHA3-256: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+SHA3-384: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+SHA3-512: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+cSHAKE128: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+cSHAKE256: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+TurboSHAKE128: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+KT128: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+sha-256 in small letters: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+MD5: THROWS NotSupportedError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: Unrecognized name [9]
+no name: THROWS TypeError: Failed to execute 'digest' on 'SubtleCrypto': Algorithm: name: Missing or not a string
+a string for data: THROWS TypeError: Failed to execute 'digest' on 'SubtleCrypto': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.
+one argument: THROWS TypeError: Failed to execute 'digest' on 'SubtleCrypto': 2 arguments required, but only 1 present.
+--- hmac
+the key: CryptoKey secret true {"name":"HMAC","hash":{"name":"SHA-256"},"length":24} sign,verify
+its algorithm is one object: true
+its tag: [object CryptoKey] 0
+sign: f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8
+verify: true
+verify, short: false
+jwk: {"alg":"HS256","ext":true,"k":"a2V5","key_ops":["sign","verify"],"kty":"oct"}
+length 17: 6b6500
+no length: CryptoKey secret false {"name":"HMAC","hash":{"name":"SHA-512"},"length":1024} sign
+an empty key: THROWS DataError: HMAC key data must not be empty [0]
+--- aes
+cbc: bd9a903a86f9af92a604169388c0660deff9d1ffc0b79c10aaa88a17d8110f6b
+cbc, a short iv: THROWS OperationError: The "iv" has an unexpected length -- must be 16 bytes [0]
+cbc, bad padding: THROWS OperationError:  [0]
+ctr: 53c081e6d12935c8666688b91f8fb84b26c8c08506310d214edffe9e2c
+ctr, length 0: THROWS OperationError: The "length" member must be >= 1 and <= 128 [0]
+ctr, too long for its counter: THROWS DataError: The input is too large for the counter length. [0]
+gcm: e8b771f142e91ea93651b82b0917900caf53737c50b3ccb2c4c07ecd748894c2a552812bd4c1e14a2a
+gcm, an empty iv: THROWS OperationError:  [0]
+gcm, a tag of 100: THROWS OperationError: The tag length is invalid: Must be 32, 64, 96, 104, 112, 120, or 128 bits [0]
+gcm, not its text: THROWS OperationError:  [0]
+gcm, too short: THROWS OperationError: The provided data is too small [0]
+kw: 935a3eb101c34add025e170b46ff0db23e5c2fae8c8f8370
+kw, a jwk: THROWS DataError: The AES-KW input data length is invalid: not a multiple of 8 bytes [0]
+unwrap: 00112233445566778899aabbccddeeff
+192 bits: THROWS OperationError: 192-bit AES keys are not supported [0]
+20 bytes: THROWS DataError: AES key data must be 128 or 256 bits [0]
+generate 100 bits: THROWS OperationError: AES key length must be 128 or 256 bits [0]
+generate, no length: THROWS TypeError: Failed to execute 'generateKey' on 'SubtleCrypto': AesKeyGenParams: length: Missing required property
+--- usages and names
+no usages: THROWS SyntaxError: Usages cannot be empty when creating a key. [12]
+a usage it has not: THROWS SyntaxError: Cannot create a key using the specified key usages. [12]
+a usage there is not: THROWS TypeError: Failed to execute 'generateKey' on 'SubtleCrypto': Invalid keyUsages argument
+used for another thing: THROWS NotSupportedError: Failed to execute 'encrypt' on 'SubtleCrypto': HMAC: Unsupported operation: encrypt [9]
+another algorithm: THROWS TypeError: Failed to execute 'sign' on 'SubtleCrypto': RsaPssParams: saltLength: Missing required property
+not usable for it: THROWS InvalidAccessError: key.usages does not permit this operation [15]
+not extractable: THROWS InvalidAccessError: Failed to execute 'exportKey' on 'SubtleCrypto': key is not extractable [15]
+an unknown format: THROWS TypeError: Failed to execute 'importKey' on 'SubtleCrypto': Invalid keyFormat argument: pem
+a wrong format: THROWS NotSupportedError: Unsupported import key format for algorithm [9]
+usages in order: CryptoKey secret true {"name":"AES-GCM","length":128} encrypt,decrypt,wrapKey,unwrapKey
+--- rsa
+private: CryptoKey private true {"name":"RSASSA-PKCS1-v1_5","hash":{"name":"SHA-256"},"modulusLength":2048,"publicExponent":"010001"} sign
+public: CryptoKey public true {"name":"RSASSA-PKCS1-v1_5","hash":{"name":"SHA-256"},"modulusLength":2048,"publicExponent":"010001"} verify
+sign: 536fca427f3f5658ae4b742bd0f2a68918b70d7df398932253cff8b37c6baec7...256
+verify: true
+spki: 30820122300d06092a864886f70d01010105000382010f003082010a02820101...294
+pkcs8: 308204bd020100300d06092a864886f70d0101010500048204a7308204a30201...1217
+jwk: alg,d,dp,dq,e,ext,key_ops,kty,n,p,q,qi ["sign"]RS256
+private as spki: THROWS InvalidAccessError: The key is not of the expected type [15]
+oaep: 7369787465656e206279746573212121616e6420736f6d65206d6f7265
+oaep, too long: THROWS OperationError:  [0]
+pss: true
+generate 1000 bits: CryptoKey public true {"name":"RSASSA-PKCS1-v1_5","hash":{"name":"SHA-256"},"modulusLength":896,"publicExponent":"010001"}  | CryptoKey private true {"name":"RSASSA-PKCS1-v1_5","hash":{"name":"SHA-256"},"modulusLength":896,"publicExponent":"010001"} sign
+generate, exponent 4: THROWS OperationError: The "publicExponent" must be either 3 or 65537 [0]
+a jwk of another alg: THROWS DataError: The JWK "alg" member was inconsistent with that specified by the Web Crypto call [0]
+a jwk of no kty: THROWS DataError: The required JWK member "kty" was missing [0]
+a jwk that may not leave: THROWS DataError: The "ext" member of the JWK dictionary is inconsistent what that specified by the Web Crypto call [0]
+--- elliptic curves
+P-256: 64 true
+P-256 raw: 04f7242e45e719da714e551de239b370ea79f1e70622f357c5805c41e45890a923b6664f1fab6040baeb86cee3c34c96dd178fa5291b1fe5b42f1fd1ff9bb944d6
+P-256 spki: 3059301306072a8648ce3d020106082a8648ce3d03010703420004f7242e45e719da714e551de239b370ea79f1e70622f357c5805c41e45890a923b6664f1fab6040baeb86cee3c34c96dd178fa5291b1fe5b42f1fd1ff9bb944d6
+P-256 pkcs8: 308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104206b9a8153807f246ce66d5a9a3801cb008524d906654b625a19ddbc282dd45e9ba14403420004f7242e45e719da714e551de239b370ea79f1e70622f357c5805c41e45890a923b6664f1fab6040baeb86cee3c34c96dd178fa5291b1fe5b42f1fd1ff9bb944d6
+P-384: 96 true
+P-384 raw: 04dcf6d039ffb491ba206f41b18305dfbdde7b3a902268f1d9b4b3327d2971baf38f0ec1a913f633ca4c38556f3fcab99e0ab12845539b3710bd9594a05b2a5ac55e41710ad998731fe475d6e665d5175ded6471d9bae1a319c3009838ad1ee760
+P-384 spki: 3076301006072a8648ce3d020106052b8104002203620004dcf6d039ffb491ba206f41b18305dfbdde7b3a902268f1d9b4b3327d2971baf38f0ec1a913f633ca4c38556f3fcab99e0ab12845539b3710bd9594a05b2a5ac55e41710ad998731fe475d6e665d5175ded6471d9bae1a319c3009838ad1ee760
+P-384 pkcs8: 3081b6020100301006072a8648ce3d020106052b8104002204819e30819b02010104303aacdb46b9e12e0a76f9af57a274ce238a593d8932647d467f910d0e9bc613e0bdaebd97b548c7798f328de2103ed0a8a16403620004dcf6d039ffb491ba206f41b18305dfbdde7b3a902268f1d9b4b3327d2971baf38f0ec1a913f633ca4c38556f3fcab99e0ab12845539b3710bd9594a05b2a5ac55e41710ad998731fe475d6e665d5175ded6471d9bae1a319c3009838ad1ee760
+P-521: 132 true
+P-521 raw: 04017f148b3a089ce95e23e09adfd85fa60aaf9f43c5cd39983292c219d7b528583a01ecebd6ac0a9df7da58405ea5cc230920f51fd5665101a16edbffdab81d70b6d501258ab6a7d2ad21baa2328e9746edccf2e423be96264f9893f16d6e3130cf98d17b93ce49de13a73ec6c1c79b28c86b128004f24822a02d85ba87b736f2283fb044
+P-521 spki: 30819b301006072a8648ce3d020106052b810400230381860004017f148b3a089ce95e23e09adfd85fa60aaf9f43c5cd39983292c219d7b528583a01ecebd6ac0a9df7da58405ea5cc230920f51fd5665101a16edbffdab81d70b6d501258ab6a7d2ad21baa2328e9746edccf2e423be96264f9893f16d6e3130cf98d17b93ce49de13a73ec6c1c79b28c86b128004f24822a02d85ba87b736f2283fb044
+P-521 pkcs8: 3081ee020100301006072a8648ce3d020106052b810400230481d63081d3020101044201d736f391ae269a744025e0e6fe14b7fd886c627e81d0a9df19de027fa3e5b8c737f890160fcbd712eee0294a8428bdfee10f69dc85e674aab573c3185256723206a181890381860004017f148b3a089ce95e23e09adfd85fa60aaf9f43c5cd39983292c219d7b528583a01ecebd6ac0a9df7da58405ea5cc230920f51fd5665101a16edbffdab81d70b6d501258ab6a7d2ad21baa2328e9746edccf2e423be96264f9893f16d6e3130cf98d17b93ce49de13a73ec6c1c79b28c86b128004f24822a02d85ba87b736f2283fb044
+P-256 compressed: CryptoKey public true {"name":"ECDSA","namedCurve":"P-256"} verify
+not on the curve: THROWS DataError:  [0]
+P-111: THROWS NotSupportedError: Failed to execute 'generateKey' on 'SubtleCrypto': EcKeyGenParams: Unrecognized namedCurve [9]
+ecdh: a36b65081a5e845ee9452e9956cd53d10d779b91755420ea82ee190d4d50c6fe
+ecdh, null: a36b65081a5e845ee9452e9956cd53d10d779b91755420ea82ee190d4d50c6fe
+ecdh, 251: a36b65081a5e845ee9452e9956cd53d10d779b91755420ea82ee190d4d50c6e0
+ecdh, too many: THROWS OperationError: Length specified for ECDH key derivation is too large. Maximum allowed is 256 bits [0]
+ecdh with a private one: THROWS InvalidAccessError: The public parameter for ECDH key derivation is not a public EC key [15]
+a key of it: a36b65081a5e845ee9452e9956cd53d1
+--- 25519
+the key: CryptoKey private true {"name":"Ed25519"} sign
+sign: 19c99cc1faeb940075cd230443559a73f4f65ded30c944040306cd33e119c5fae1def0fda49ec3d3ddaf83e1c0ee36721a5e6434ec6db5ca18f4c8a4e48e1a0b
+verify: true
+raw: 0543414ff7e4b3a0118ab1916375e62991fe70c8c4f5d78be943e807bdbafc27
+pkcs8: 302e020100300506032b6570042204200a72bd6ee091068e9793ea6a9cd708b9eb3b0edda865d380674a21299f4d29c0
+jwk: {"alg":"Ed25519","crv":"Ed25519","ext":true,"key_ops":["verify"],"kty":"OKP","x":"BUNBT_fks6ARirGRY3XmKZH-cMjE9deL6UPoB726_Cc"}
+x25519: 29349f73ed2f080573c45a876175edc2439bcd5b2742df46a6196cd3255cb944
+--- derivation
+pbkdf2: 632c2812e46d4604102ba7618e9d6d7d2f8128f6266b4a03264d2a0460b7dcb3
+pbkdf2, 0 turns: THROWS OperationError: PBKDF2 requires iterations > 0 [0]
+pbkdf2, 12 bits: THROWS OperationError: Length for PBKDF2 key derivation must be a multiple of 8 bits. [0]
+pbkdf2, null: THROWS OperationError: No length was specified for the PBKDF2 Derive Bits operation. [0]
+hkdf: f6d2fcc47cb939deafe3853a1e641a27e6924aff7a63d09cb04ccfffbe4776efdda39ae362b1346092d8cb4ee3f0ea74
+hkdf, too many: THROWS OperationError: The length provided for HKDF is too large. [0]
+extractable: THROWS SyntaxError: KDF keys must set extractable=false [12]
+a key of it: CryptoKey secret true {"name":"HMAC","hash":{"name":"SHA-256"},"length":512} sign
+--- newer names
+ml-kem: 1088 true
+ml-dsa: 3309 true
+its public key: CryptoKey public true {"name":"Ed25519"} verify
+--- the order of answers
+a megabyte, a letter, refused, a microtask
+a clone: true CryptoKey secret true {"name":"HMAC","hash":{"name":"SHA-256"},"length":24} sign,verify
+data changed after the call: a9993e364706816aba3e25717850c26c9cd0d89d
+end

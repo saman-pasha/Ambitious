@@ -17,6 +17,7 @@ elif what == 'prototypes':                     # n prototypes of other units' fu
     for k in range(n): print(f'int g{k}(int a, const char *s);')
     for k in range(0, n, 10): print(f'int h{k}(int a) {{ return ' + ' + '.join(f'g{j}(a, "x")' for j in range(k, min(k + 10, n))) + '; }')
 elif what == 'vectors':                        # n lines of vector code over six element types
+    print('#include <ccllib/vector.pl>')
     ts = ['int', 'double', 'char', 'short', 'long', 'float']
     for k in range(n // 6):
         for t in ts: print(f'static void v{k}_{t}(vector<{t}> *v, {t} x) {{ push(*v, x); if (len(*v) > 3) pop(*v); }}')
