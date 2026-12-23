@@ -8,10 +8,11 @@
 
 /* the rule a nested rule is in, to its &: its selectors that stand alone, one after another in t, each
    ending at its place in ends (one whose subject is a pseudo-element is none of them: an & is an
-   element) */
+   element). prefixes: the sheet has an @namespace, and a selector may have a prefix */
 typedef struct css_nest {
     vector<char> t;
     vector<uint32_t> ends;
+    int prefixes;
 } css_nest;
 /* a selector of that rule added */
 void css_nest_add(css_nest *p, const char *s, size_t n);
