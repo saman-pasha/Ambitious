@@ -2325,7 +2325,7 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
     /* a function's length, name, a sloppy one's arguments and caller and its prototype, first and in that order (V8's),
        whether the engine keeps them or its shape does; a length or a name deleted and defined again is a new key,
        listed where its shape has it */
-    int fnk = !enumerable_only && (k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND);
+    int fnk = k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND;
     uint32_t fn_moved = 0;
     if (fnk) {
         static const uint32_t fn_names[] = { A_LENGTH, A_NAME, A_ARGUMENTS, A_CALLER, A_PROTOTYPE };
@@ -2333,7 +2333,9 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
         for (uint32_t q = 0; q < 5; q++) {
             uint32_t a = fn_names[q];
             if ((a == A_LENGTH && (fn_moved & JO_FN_NOLENGTH)) || (a == A_NAME && (fn_moved & JO_FN_NONAME))) continue;
-            if (js_shape_live(vm, o, a) || js_fn_virtual(vm, o, a)) js_array_push(vm, arr, jv_str(a));
+            uint32_t e = js_shape_find(vm, vm->objs[o].shape, a);
+            if (e && vm->slots[vm->objs[o].slots + vm->shapes[e].slot] == JV_HOLE) e = 0;
+            if (enumerable_only ? e && !(vm->shapes[e].flags & JS_SHAPE_HIDDEN) : e || js_fn_virtual(vm, o, a)) js_array_push(vm, arr, jv_str(a));
         }
     }
     for (size_t q = len(es); q > 0; q--) {

@@ -119,6 +119,7 @@ jv js_iter_object(js_vm *vm, uint32_t arr, const char *name) {
     }
     uint32_t it = js_iter_new(vm, arr, JI_ARRAY);
     js_set_proto(vm, it, jv_idx(p));
+    vm->objs[it].x = JV_TRUE;            /* (its results' done before their value) */
     return jv_obj(it);
 }
 
