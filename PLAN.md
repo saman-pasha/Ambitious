@@ -2261,6 +2261,13 @@ be built side by side and merged without touching each other's.
     hidden, and `:not(:read-only)`, `:not(:placeholder-shown)` (Bootstrap's floating labels) held of each too;
   - an element's presentation attributes come before every cascade layer (Cascade 5, 6.2): under Tailwind's
     `@layer base { img { height: auto } }` an image kept its `height` attribute's;
+  - math in every property and descriptor (CSS Values 4, 10; `src/css/cssmath.c`, which media queries had already):
+    `round()` with its strategies, `mod()`, `rem()`, `sin()` to `atan2()`, `pow()`, `sqrt()`, `hypot()`, `log()`,
+    `exp()`, `abs()`, `sign()`, `progress()`, `clamp()` with `none`, a unit divided by a unit, `e`, `pi`, `infinity` and
+    `NaN`; percentages stay open until layout, as in `min()`; an infinite length
+    is the largest one, a number of an integer property rounds, each property's range holds. A value is kept simplified
+    and written as Blink writes it. Before it a declaration with one of these was dropped, Tailwind 4's
+    `calc(infinity * 1px)` corners and its `line-height: calc(1.5 / 1)` among them;
   - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
     scripts shows its `<noscript>`.
 
@@ -2274,6 +2281,7 @@ be built side by side and merged without touching each other's.
     ask which elements every pseudo-class holds of, in scripts and in sheets, what is a selector and what is thrown:
     803 lines, Chromium's (`script-cssom.sh`); `pseudo-live.html`, 37 boxes as their states' rules size them once
     the page's scripts have changed those, and `layer-hints.html`, 22 boxes under a reset in a layer (`boxes.sh`).
+    `css-math.html`, 230 values of 25 properties, how each is written and computed (`script-cssom.sh`).
     valgrind finds nothing in any of the pages.
 
     Cost (callgrind's instructions of `ambitious render` against main's build): none a page without media queries pays;

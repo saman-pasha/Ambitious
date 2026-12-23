@@ -262,6 +262,40 @@ static void sv_px(vector<char> *out, double v) {
     if (n > 0) append_range(*out, buf, (size_t)n);
 }
 
+static int sv_named(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '\\' || (c & 0x80); }
+/* a value kept as text as a script is told it: its numbers of six digits at most, as Chromium writes them (the cascade keeps
+   more, to reckon with); names, strings and url()s as they are */
+static void sv_digits(const char *s, size_t n, vector<char> *out) {
+    for (size_t i = 0, e; i < n; i = e) {
+        char c = s[i], next = i + 1 < n ? s[i + 1] : ' ';
+        e = i + 1;
+        if (c == '"' || c == '\'') {
+            while (e < n && s[e] != c) e += s[e] == '\\' ? 2 : 1;
+            e = e < n ? e + 1 : n;
+        } else if (sv_named(c) || c == '#' || (c == '-' && (sv_named(next) || next == '-'))) {
+            while (e < n && (sv_named(s[e]) || s[e] == '-' || (s[e] >= '0' && s[e] <= '9'))) e++;
+            if (e - i == 3 && e < n && s[e] == '(' && memcmp(s + i, "url", 3) == 0) while (e < n && s[e] != ')') e++;
+        } else if ((c >= '0' && c <= '9') || (c == '.' && next >= '0' && next <= '9')) {
+            char num[64], buf[64];
+            size_t digits = 0, m = 0;
+            for (e = i; e < n && m + 1 < sizeof num; e++) {
+                int d = s[e] >= '0' && s[e] <= '9', power = (s[e] == 'e' || s[e] == 'E') && e > i;
+                if (power && !(e + 1 < n && (s[e + 1] == '+' || s[e + 1] == '-' || (s[e + 1] >= '0' && s[e + 1] <= '9')))) break;
+                if (!d && !power && s[e] != '.' && !((s[e] == '+' || s[e] == '-') && (s[e - 1] | 32) == 'e' && e > i)) break;
+                digits += (size_t)d;
+                num[m++] = s[e];
+            }
+            num[m] = 0;
+            if (digits > 6) {
+                int k = snprintf(buf, sizeof buf, "%g", strtod(num, 0));
+                if (k > 0) append_range(*out, buf, (size_t)k);
+                continue;
+            }
+        }
+        append_range(*out, s + i, (e < n ? e : n) - i);
+    }
+}
+
 int script_view_style(struct js_host *h, uint32_t x, const char *name, size_t n, vector<char> *out) {
     clear(*out);
     script_view_update(h);
@@ -311,7 +345,7 @@ int script_view_style(struct js_host *h, uint32_t x, const char *name, size_t n,
         sv_px(out, v.num * (fs != ~0u ? h->vvals[fs].num : 16));
         return 1;
     }
-    append_range(*out, data(h->vtext) + v.off, v.len);
+    sv_digits(data(h->vtext) + v.off, v.len, out);
     return 1;
 }
 

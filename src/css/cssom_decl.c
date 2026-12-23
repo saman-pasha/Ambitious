@@ -31,6 +31,7 @@
 #include <vector.pl>
 #include "cssom.h"
 #include "cssom_int.h"
+#include "cssmath.h"
 #include "cssom_props.h"
 
 static char od_low(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
@@ -198,6 +199,8 @@ static int od_hue(const char *p, const css_omt *t, double *deg) {
     else return 0;
     return 1;
 }
+static int od_color_math(const char *p, const vector<css_omt> *tk, uint32_t i, int hue, css_omt *q);
+static int od_calc(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int kinds, vector<char> *out);
 /* a colour [a, b): 1 and its text, 0 when it is none */
 static int od_color(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out) {
     a = css_omt_skip(tk, a, b);
@@ -259,6 +262,7 @@ static int od_color(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
                 if (k++) push(v, ' ');
                 if (q.t == OT_PCT && k == 1) css_omx_num(q.v, &v);
                 else if (q.t == OT_PCT && od_is(&lf, "lab") && k <= 3) css_omx_num(q.v * 1.25, &v);
+                else if (q.t == OT_FUNC) { if (!od_calc(p, tk, i, q.m + 1, CSS_K_NUM | CSS_K_PCT | CSS_K_ANGLE, &v)) return 0; i = q.m; }
                 else css_omx_tokens(p, tk, i, i + 1, 1, &v);
             }
             push(v, ')');
@@ -278,6 +282,7 @@ static int od_color(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
         if (q.t == OT_DELIM && p[q.s] == '/') { if (nc != 3) return 0; slash = 1; continue; }
         if (nc >= 4) return 0;
         if (q.t == OT_IDENT && css_omt_is(p, &q, "none")) { q.t = OT_NUM; q.v = 0; }
+        if (q.t == OT_FUNC) { uint32_t f = i; i = q.m; if (!od_color_math(p, tk, f, nc == 0 && !rgb, &q)) return 0; }
         if (q.t != OT_NUM && q.t != OT_PCT && q.t != OT_DIM) return 0;
         comp[nc++] = q;
     }
@@ -336,236 +341,18 @@ static int od_color(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
 
 /* ---- lengths, numbers and calc() ---- */
 
-static const char *const od_len_units = " px em rem ex rex ch rch ic ric cap rcap lh rlh vw vh vi vb vmin vmax svw svh svi svb svmin svmax lvw lvh "
-                                         "lvi lvb lvmin lvmax dvw dvh dvi dvb dvmin dvmax cqw cqh cqi cqb cqmin cqmax cm mm q in pt pc ";
-static int od_unit_in(const char *units, const vector<char> *u) {
-    char buf[32];
-    if (!len(*u) || len(*u) + 2 >= sizeof buf) return 0;
-    buf[0] = ' ';
-    for (size_t i = 0; i < len(*u); i++) buf[i + 1] = od_low((*u)[i]);
-    buf[len(*u) + 1] = ' ';
-    buf[len(*u) + 2] = 0;
-    return strstr(units, buf) != 0;
-}
-/* a calc term: a coefficient of a unit (an empty unit a number's, % a percentage's) */
-typedef struct od_term { double v; char unit[12]; } od_term;
-/* the units' kinds a sum may hold: what a value takes (OD_K_*) */
-enum { OD_K_LEN = 1, OD_K_PCT = 2, OD_K_NUM = 4, OD_K_TIME = 8, OD_K_ANGLE = 16, OD_K_RES = 32 };
+/* the kinds a value takes: css_math_kind's */
+enum { OD_K_LEN = CSS_K_LEN, OD_K_PCT = CSS_K_PCT, OD_K_NUM = CSS_K_NUM, OD_K_TIME = CSS_K_TIME, OD_K_ANGLE = CSS_K_ANGLE, OD_K_RES = CSS_K_RES };
 static int od_unit_kind(const char *u) {
-    if (!u[0]) return OD_K_NUM;
-    if (!strcmp(u, "%")) return OD_K_PCT;
-    char buf[16];
-    snprintf(buf, sizeof buf, " %s ", u);
-    if (strstr(od_len_units, buf)) return OD_K_LEN;
-    if (!strcmp(u, "s") || !strcmp(u, "ms")) return OD_K_TIME;
-    if (!strcmp(u, "deg") || !strcmp(u, "rad") || !strcmp(u, "grad") || !strcmp(u, "turn")) return OD_K_ANGLE;
-    if (!strcmp(u, "dpi") || !strcmp(u, "dpcm") || !strcmp(u, "dppx") || !strcmp(u, "x")) return OD_K_RES;
-    return 0;
+    int k = css_mu_of(u, strlen(u));
+    return k < 0 ? 0 : css_mu_kind(k);
 }
-static int od_sum(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth);
-/* a sum's terms combined: like units added, zero ones kept only as needed */
-static void od_add_term(vector<od_term> *s, double v, const char *unit) {
-    for (size_t k = 0; k < len(*s); k++)
-        if (!strcmp((*s)[k].unit, unit)) { (*s)[k].v += v; return; }
-    od_term t;
-    memset(&t, 0, sizeof t);
-    t.v = v;
-    snprintf(t.unit, sizeof t.unit, "%s", unit);
-    push(*s, t);
-}
-/* a calc() value [*i, b): a product of factors: a number, a dimension, a percentage, a
-   parenthesized sum, a nested calc() (min(), max() and clamp() made one term when theirs agree) */
-static int od_factor(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth) {
-    *i = css_omt_skip(tk, *i, b);
-    if (*i >= b || depth > 32) return 0;
-    css_omt t = (*tk)[*i];
-    clear(*out);
-    if (t.t == OT_NUM) { od_add_term(out, t.v, ""); (*i)++; return 1; }
-    if (t.t == OT_PCT) { od_add_term(out, t.v, "%"); (*i)++; return 1; }
-    if (t.t == OT_DIM) {
-        vector<char> u, lu;
-        css_omt_unit(p, &t, &u);
-        css_omx_lower(data(u), len(u), &lu);
-        push(lu, 0);
-        if (!od_unit_kind(data(lu))) return 0;
-        od_add_term(out, t.v, data(lu));
-        (*i)++;
-        return 1;
-    }
-    if (t.t == OT_LPAREN || (t.t == OT_FUNC && css_omt_is(p, &t, "calc"))) {
-        uint32_t e = t.m;
-        if (e >= b) return 0;
-        uint32_t k = *i + 1;
-        if (!od_sum(p, tk, &k, e, out, depth + 1)) return 0;
-        if (css_omt_skip(tk, k, e) != e) return 0;
-        *i = e + 1;
-        return 1;
-    }
-    if (t.t == OT_FUNC && (css_omt_is(p, &t, "min") || css_omt_is(p, &t, "max") || css_omt_is(p, &t, "clamp"))) {
-        uint32_t e = t.m;
-        if (e >= b) return 0;
-        /* each argument one term of one unit, all of the same: resolved; else not reduced here */
-        int is_min = css_omt_is(p, &t, "min"), is_clamp = css_omt_is(p, &t, "clamp");
-        vector<od_term> arg;
-        double vals[16];
-        int na = 0;
-        char unit[12];
-        unit[0] = 0;
-        uint32_t k = *i + 1;
-        for (;;) {
-            if (!od_sum(p, tk, &k, e, &arg, depth + 1)) return 0;
-            if (len(arg) != 1 || na >= 16) return 0;
-            if (na == 0) snprintf(unit, sizeof unit, "%s", arg[0].unit);
-            else if (strcmp(unit, arg[0].unit)) return 0;
-            vals[na++] = arg[0].v;
-            k = css_omt_skip(tk, k, e);
-            if (k >= e) break;
-            if ((*tk)[k].t != OT_COMMA) return 0;
-            k++;
-        }
-        double r;
-        if (is_clamp) {
-            if (na != 3) return 0;
-            r = vals[1] < vals[0] ? vals[0] : vals[1];
-            if (r > vals[2]) r = vals[2];
-            if (vals[0] > vals[2]) r = vals[0];
-        } else {
-            r = vals[0];
-            for (int q = 1; q < na; q++) r = is_min ? (vals[q] < r ? vals[q] : r) : (vals[q] > r ? vals[q] : r);
-        }
-        od_add_term(out, r, unit);
-        *i = e + 1;
-        return 1;
-    }
-    return 0;
-}
-static int od_product(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth) {
-    if (!od_factor(p, tk, i, b, out, depth)) return 0;
-    for (;;) {
-        uint32_t k = css_omt_skip(tk, *i, b);
-        if (k >= b || (*tk)[k].t != OT_DELIM || (p[(*tk)[k].s] != '*' && p[(*tk)[k].s] != '/')) return 1;
-        char op = p[(*tk)[k].s];
-        k++;
-        vector<od_term> f;
-        if (!od_factor(p, tk, &k, b, &f, depth)) return 0;
-        *i = k;
-        /* one side a number */
-        int fn = len(f) == 1 && !f[0].unit[0], on = len(*out) == 1 && !(*out)[0].unit[0];
-        if (op == '/') {
-            if (!fn || f[0].v == 0) return 0;
-            for (size_t q = 0; q < len(*out); q++) (*out)[q].v /= f[0].v;
-            continue;
-        }
-        if (fn) { for (size_t q = 0; q < len(*out); q++) (*out)[q].v *= f[0].v; continue; }
-        if (on) {
-            double c = (*out)[0].v;
-            clear(*out);
-            for (size_t q = 0; q < len(f); q++) od_add_term(out, f[q].v * c, f[q].unit);
-            continue;
-        }
-        return 0;
-    }
-}
-static int od_sum(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth) {
-    clear(*out);
-    vector<od_term> t;
-    if (!od_product(p, tk, i, b, &t, depth)) return 0;
-    for (size_t q = 0; q < len(t); q++) od_add_term(out, t[q].v, t[q].unit);
-    for (;;) {
-        /* + and - need white space about them (CSS Values 4, 10.1) */
-        uint32_t k = *i;
-        if (k >= b || (*tk)[k].t != OT_WS) return 1;
-        k = css_omt_skip(tk, k, b);
-        if (k >= b) { *i = k; return 1; }
-        css_omt o = (*tk)[k];
-        if (o.t != OT_DELIM || (p[o.s] != '+' && p[o.s] != '-')) return 1;
-        if (k + 1 >= b || (*tk)[k + 1].t != OT_WS) return 0;
-        double sign = p[o.s] == '-' ? -1 : 1;
-        k++;
-        vector<od_term> r;
-        if (!od_product(p, tk, &k, b, &r, depth)) return 0;
-        for (size_t q = 0; q < len(r); q++) od_add_term(out, sign * r[q].v, r[q].unit);
-        *i = k;
-    }
-}
-/* a sum's text as Chromium writes calc()'s: a number first, then a percentage, then the
-   dimensions in their units' order; "calc(" before it when it is to be one */
-static void od_sum_text(vector<od_term> *s, vector<char> *out) {
-    /* sorted: number, %, then units by name */
-    for (size_t a = 1; a < len(*s); a++)
-        for (size_t z = a; z > 0; z--) {
-            od_term x = (*s)[z - 1], y = (*s)[z];
-            int kx = !x.unit[0] ? 0 : !strcmp(x.unit, "%") ? 1 : 2, ky = !y.unit[0] ? 0 : !strcmp(y.unit, "%") ? 1 : 2;
-            int swap_them = kx > ky || (kx == ky && kx == 2 && strcmp(x.unit, y.unit) > 0);
-            if (!swap_them) break;
-            (*s)[z - 1] = y;
-            (*s)[z] = x;
-        }
-    /* zero terms dropped while another remains */
-    vector<od_term> kept;
-    for (size_t q = 0; q < len(*s); q++) if ((*s)[q].v != 0) push(kept, (*s)[q]);
-    if (!len(kept) && len(*s)) push(kept, (*s)[len(*s) - 1]);
-    for (size_t q = 0; q < len(kept); q++) {
-        double v = kept[q].v;
-        if (q) {
-            if (v < 0) { append_range(*out, " - ", 3); v = -v; }
-            else append_range(*out, " + ", 3);
-        }
-        css_omx_num(v, out);
-        od_cat(out, kept[q].unit);
-    }
-}
-/* a calc(), min(), max() or clamp() [a, b) whose terms are of the kinds allowed: 1 and its text */
+/* a math function [a, b) of the kinds allowed: 1 and its text, simplified as Blink writes it (src/css/cssmath.c) */
+static css_math od_math;
 static int od_calc(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int kinds, vector<char> *out) {
-    css_omt t = (*tk)[a];
-    if (t.t != OT_FUNC || t.m + 1 != b) return 0;
-    vector<od_term> s;
-    uint32_t i = a;
-    if (css_omt_is(p, &t, "calc")) {
-        i = a + 1;
-        if (!od_sum(p, tk, &i, t.m, &s, 0) || css_omt_skip(tk, i, t.m) != t.m) return 0;
-    } else if (css_omt_is(p, &t, "min") || css_omt_is(p, &t, "max") || css_omt_is(p, &t, "clamp")) {
-        uint32_t k = a;
-        if (!od_factor(p, tk, &k, b, &s, 0)) {
-            /* arguments that do not reduce: each written as a sum of its own */
-            vector<char> fn, lf;
-            css_omt_text(p, &t, &fn);
-            css_omx_lower(data(fn), len(fn), &lf);
-            vector<char> v;
-            append_range(v, data(lf), len(lf));
-            push(v, '(');
-            uint32_t q = a + 1;
-            int n = 0;
-            while (q < t.m) {
-                vector<od_term> arg;
-                if (!od_sum(p, tk, &q, t.m, &arg, 0)) return 0;
-                for (size_t z = 0; z < len(arg); z++) {
-                    char u[16];
-                    snprintf(u, sizeof u, "%s", arg[z].unit);
-                    if (!(od_unit_kind(u) & kinds)) return 0;
-                }
-                if (n++) append_range(v, ", ", 2);
-                if (len(arg) > 1) od_cat(&v, "calc(");
-                od_sum_text(&arg, &v);
-                if (len(arg) > 1) push(v, ')');
-                q = css_omt_skip(tk, q, t.m);
-                if (q >= t.m) break;
-                if ((*tk)[q].t != OT_COMMA) return 0;
-                q++;
-            }
-            push(v, ')');
-            append_range(*out, data(v), len(v));
-            return 1;
-        }
-    } else return 0;
-    for (size_t z = 0; z < len(s); z++) {
-        char u[16];
-        snprintf(u, sizeof u, "%s", s[z].unit);
-        if (!(od_unit_kind(u) & kinds)) return 0;
-    }
-    od_cat(out, "calc(");
-    od_sum_text(&s, out);
-    push(*out, ')');
+    uint32_t x = css_math_read(&od_math, p, tk, a, b, CSS_MATH_ELEMENT);
+    if (!x || (css_math_kind(&od_math, x) & ~kinds)) return 0;
+    css_math_text(&od_math, x, out);
     return 1;
 }
 
@@ -601,6 +388,22 @@ static int od_numeric(const char *p, const vector<css_omt> *tk, uint32_t a, uint
         return 1;
     }
     return 0;
+}
+
+/* the part [a, b) is a math function of these kinds: whatever it gives is brought within what its place takes */
+static int od_is_math(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int kinds) {
+    if ((*tk)[a].t != OT_FUNC || (*tk)[a].m + 1 != b) return 0;
+    uint32_t x = css_math_read(&od_math, p, tk, a, b, CSS_MATH_ELEMENT);
+    return x && !(css_math_kind(&od_math, x) & ~kinds);
+}
+/* a colour's component that is a math function: the number, percentage or (hue) degrees that it gives; 0 when it is none, or waits */
+static int od_color_math(const char *p, const vector<css_omt> *tk, uint32_t i, int hue, css_omt *q) {
+    int u;
+    uint32_t x = css_math_read(&od_math, p, tk, i, q->m + 1, CSS_MATH_ELEMENT);
+    if (!x || !css_math_plain(&od_math, x, &q->v, &u) || !(u == CSS_U_NUM || u == CSS_U_PCT || (hue && u == CSS_U_DEG))) return 0;
+    q->v = isnan(q->v) ? 0 : fmin(fmax(q->v, -1e9), 1e9);
+    q->t = u == CSS_U_PCT ? OT_PCT : OT_NUM;
+    return 1;
 }
 
 /* ---- longhands' grammars ---- */
@@ -1103,9 +906,12 @@ static int od_easing(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
         if (t.t != OT_FUNC || t.m + 1 != e) return 0;
         if (css_omt_is(p, &t, "steps")) {
             uint32_t q = css_omt_skip(tk, i + 1, t.m);
-            if (q >= t.m || (*tk)[q].t != OT_NUM || !((*tk)[q].f & OTF_INT) || (*tk)[q].v < 1) return 0;
-            double steps = (*tk)[q].v;
-            q = css_omt_skip(tk, q + 1, t.m);
+            if (q >= t.m) return 0;
+            vector<char> steps;
+            uint32_t qe = (*tk)[q].t == OT_FUNC && (*tk)[q].m < t.m ? (*tk)[q].m + 1 : q + 1;
+            if (!od_is_math(p, tk, q, qe, OD_K_NUM) && ((*tk)[q].t != OT_NUM || !((*tk)[q].f & OTF_INT) || (*tk)[q].v < 1)) return 0;
+            od_numeric(p, tk, q, qe, OD_K_NUM, 0, &steps);
+            q = css_omt_skip(tk, qe, t.m);
             vector<char> pos;
             if (q < t.m) {
                 if ((*tk)[q].t != OT_COMMA) return 0;
@@ -1119,7 +925,7 @@ static int od_easing(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
                 if (css_omt_skip(tk, q + 1, t.m) != t.m) return 0;
             }
             od_cat(out, "steps(");
-            css_omx_num(steps, out);
+            append_range(*out, data(steps), len(steps));
             if (len(pos) && !od_is(&pos, "end") && !od_is(&pos, "jump-end")) { append_range(*out, ", ", 2); append_range(*out, data(pos), len(pos)); }
             push(*out, ')');
             continue;
@@ -1134,12 +940,21 @@ static int od_line(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
     uint32_t st[4], en[4];
     int n = od_parts(tk, a, b, st, en, 4);
     if (n <= 0 || n > 3) return 0;
-    int span = 0, has_int = 0, has_name = 0;
+    int span = 0, has_int = 0, has_name = 0, zero = 0;
     double iv = 0;
-    vector<char> name;
+    vector<char> name, fn;
     for (int k = 0; k < n; k++) {
-        if (en[k] != st[k] + 1) return 0;
         css_omt t = (*tk)[st[k]];
+        if (!has_int && od_is_math(p, tk, st[k], en[k], OD_K_NUM)) {
+            /* an integer that a function gives: none is 0 where there is no span */
+            int u;
+            has_int = 2;
+            zero = css_math_plain(&od_math, css_math_read(&od_math, p, tk, st[k], en[k], CSS_MATH_ELEMENT), &iv, &u) && floor(iv + 0.5) == 0;
+            iv = 0;
+            od_numeric(p, tk, st[k], en[k], OD_K_NUM, 0, &fn);
+            continue;
+        }
+        if (en[k] != st[k] + 1) return 0;
         if (t.t == OT_IDENT) {
             vector<char> v;
             css_omt_text(p, &t, &v);
@@ -1153,11 +968,11 @@ static int od_line(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
         if (t.t == OT_NUM && (t.f & OTF_INT)) { if (has_int || t.v == 0) return 0; has_int = 1; iv = t.v; continue; }
         return 0;
     }
-    if (span && has_int && iv < 0) return 0;
+    if ((span && has_int && iv < 0) || (zero && !span)) return 0;
     if (!has_int && !has_name) return 0;
     int k = 0;
     if (span) { od_cat(out, "span"); k++; }
-    if (has_int) { if (k++) push(*out, ' '); css_omx_num(iv, out); }
+    if (has_int) { if (k++) push(*out, ' '); if (has_int == 2) append_range(*out, data(fn), len(fn)); else css_omx_num(iv, out); }
     if (has_name) { if (k++) push(*out, ' '); css_omx_ident(data(name), len(name), out); }
     return 1;
 }
@@ -1322,10 +1137,11 @@ int css_omv_value(uint32_t prop, const char *p, const vector<css_omt> *tk, uint3
     case OD_G_OPACITY: {
         css_omt t = (*tk)[a];
         if (a + 1 == b && t.t == OT_PCT) { css_omx_num(t.v / 100, out); return 1; }
-        return od_numeric(p, tk, a, b, OD_K_NUM, 0, out);
+        return od_numeric(p, tk, a, b, od_is_math(p, tk, a, b, OD_K_PCT) ? OD_K_PCT : OD_K_NUM, 0, out);
     }
     case OD_G_WEIGHT: {
         css_omt t = (*tk)[a];
+        if (t.t == OT_FUNC) return od_numeric(p, tk, a, b, OD_K_NUM, 0, out);
         if (a + 1 == b && t.t == OT_NUM) {
             if (t.v < 1 || t.v > 1000) return 0;
             css_omx_num(t.v, out);
@@ -2131,7 +1947,7 @@ static int od_bg_layers(const char *p, const vector<css_omt> *tk, uint32_t a, ui
             vector<char> x;
             int is_pos = (t.t == OT_IDENT && (css_omt_is(p, &t, "left") || css_omt_is(p, &t, "right") || css_omt_is(p, &t, "top") || css_omt_is(p, &t, "bottom") ||
                                               css_omt_is(p, &t, "center"))) || t.t == OT_DIM || t.t == OT_PCT || (t.t == OT_NUM && t.v == 0) ||
-                         (t.t == OT_FUNC && (css_omt_is(p, &t, "calc") || css_omt_is(p, &t, "min") || css_omt_is(p, &t, "max") || css_omt_is(p, &t, "clamp")));
+                         od_is_math(p, tk, ps[k], pe[k], OD_K_LEN | OD_K_PCT);
             if (is_pos && !s->ln[base + 1]) {
                 /* the position's parts: up to four keywords and lengths, before a slash */
                 clear(pp.pool);
@@ -2277,13 +2093,15 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
                 k++;
                 continue;
             }
-            if (!s.ln[1] && (t.t == OT_NUM || t.t == OT_PCT)) {
+            if (!s.ln[1] && (t.t == OT_NUM || t.t == OT_PCT || od_is_math(p, tk, ps[k], pe[k], OD_K_NUM | OD_K_PCT))) {
                 /* the slice's one to four numbers or percentages and fill, then / width, / outset */
                 vector<char> sl;
                 int q = k, nv = 0;
-                while (q < np && ((*tk)[ps[q]].t == OT_NUM || (*tk)[ps[q]].t == OT_PCT || ((*tk)[ps[q]].t == OT_IDENT && css_omt_is(p, &(*tk)[ps[q]], "fill")))) {
+                while (q < np && ((*tk)[ps[q]].t == OT_NUM || (*tk)[ps[q]].t == OT_PCT || od_is_math(p, tk, ps[q], pe[q], OD_K_NUM | OD_K_PCT) ||
+                                  ((*tk)[ps[q]].t == OT_IDENT && css_omt_is(p, &(*tk)[ps[q]], "fill")))) {
                     if (len(sl)) push(sl, ' ');
-                    css_omx_tokens(p, tk, ps[q], pe[q], 1, &sl);
+                    if ((*tk)[ps[q]].t == OT_FUNC) od_numeric(p, tk, ps[q], pe[q], OD_K_NUM | OD_K_PCT, 0, &sl);
+                    else css_omx_tokens(p, tk, ps[q], pe[q], 1, &sl);
                     q++;
                     nv++;
                 }
@@ -2545,15 +2363,19 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
         int nn = 0, after_basis = 0;
         for (int k = 0; k < n; k++) {
             css_omt t = (*tk)[st[k]];
-            if (t.t == OT_NUM && en[k] == st[k] + 1) {
-                if (t.v < 0) return 0;
+            int fn = od_is_math(p, tk, st[k], en[k], OD_K_NUM);
+            if (fn || (t.t == OT_NUM && en[k] == st[k] + 1)) {
+                if (!fn && t.v < 0) return 0;
                 vector<char> x;
-                if (nn == 0 && !after_basis) { css_omx_num(t.v, &x); od_ts_setv(&s, 0, &x); nn = 1; continue; }
-                if (nn == 1 && !s.ln[1] && (!s.ln[2] || 1)) {
+                od_numeric(p, tk, st[k], en[k], OD_K_NUM, 0, &x);
+                if (nn == 0 && !after_basis) { od_ts_setv(&s, 0, &x); nn = 1; continue; }
+                if (nn == 1 && !s.ln[1]) {
                     if (s.ln[2] && after_basis) return 0;
-                    if (!s.ln[2] || !after_basis) { css_omx_num(t.v, &x); od_ts_setv(&s, 1, &x); nn = 2; continue; }
+                    od_ts_setv(&s, 1, &x);
+                    nn = 2;
+                    continue;
                 }
-                if (nn == 2 && t.v == 0 && !s.ln[2]) { od_ts_setz(&s, 2, "0px"); continue; }
+                if (nn == 2 && !fn && t.v == 0 && !s.ln[2]) { od_ts_setz(&s, 2, "0px"); continue; }
                 return 0;
             }
             if (s.ln[2]) return 0;
@@ -2713,10 +2535,11 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
         for (int k = 0; k < n; k++) {
             css_omt t = (*tk)[st[k]];
             if (t.t == OT_IDENT && en[k] == st[k] + 1 && css_omt_is(p, &t, "auto")) continue;
-            if (t.t == OT_NUM && en[k] == st[k] + 1 && !s.ln[1]) {
-                if (!(t.f & OTF_INT) || t.v < 1) return 0;
+            int fn = od_is_math(p, tk, st[k], en[k], OD_K_NUM);
+            if ((fn || (t.t == OT_NUM && en[k] == st[k] + 1)) && !s.ln[1]) {
+                if (!fn && (!(t.f & OTF_INT) || t.v < 1)) return 0;
                 vector<char> x;
-                css_omx_num(t.v, &x);
+                od_numeric(p, tk, st[k], en[k], OD_K_NUM, 0, &x);
                 od_ts_setv(&s, 1, &x);
                 continue;
             }
@@ -2850,8 +2673,9 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
             }
             if (!s.ln[1] && t.t == OT_IDENT && css_omt_is(p, &t, "small-caps")) { od_ts_setz(&s, 1, "small-caps"); k++; continue; }
             if (!s.ln[2] && ((t.t == OT_IDENT && (css_omt_is(p, &t, "bold") || css_omt_is(p, &t, "bolder") || css_omt_is(p, &t, "lighter"))) ||
-                             (t.t == OT_NUM && t.v >= 1 && t.v <= 1000))) {
-                css_omx_tokens(p, tk, ps[k], pe[k], 1, &x);
+                             (t.t == OT_NUM && t.v >= 1 && t.v <= 1000) || od_is_math(p, tk, ps[k], pe[k], OD_K_NUM))) {
+                if (t.t == OT_FUNC) od_numeric(p, tk, ps[k], pe[k], OD_K_NUM, 0, &x);
+                else css_omx_tokens(p, tk, ps[k], pe[k], 1, &x);
                 od_ts_setv(&s, 2, &x);
                 k++;
                 continue;
@@ -2906,7 +2730,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
             for (int k = 0; k < np; k++) {
                 css_omt t = (*tk)[ps[k]];
                 vector<char> x;
-                if (t.t == OT_DIM && od_numeric(p, tk, ps[k], pe[k], OD_K_TIME, 0, &x)) {
+                if ((t.t == OT_DIM || t.t == OT_FUNC) && od_numeric(p, tk, ps[k], pe[k], OD_K_TIME, 0, &x)) {
                     if (times == 0) { if (x[0] == '-') return 0; od_ts_setv(&s, base + 1, &x); }
                     else if (times == 1) od_ts_setv(&s, base + 3, &x);
                     else return 0;
@@ -2960,7 +2784,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
             for (int k = 0; k < np; k++) {
                 css_omt t = (*tk)[ps[k]];
                 vector<char> x;
-                if (t.t == OT_DIM && od_numeric(p, tk, ps[k], pe[k], OD_K_TIME, 0, &x)) {
+                if ((t.t == OT_DIM || t.t == OT_FUNC) && od_numeric(p, tk, ps[k], pe[k], OD_K_TIME, 0, &x)) {
                     if (times == 0) { if (x[0] == '-') return 0; od_ts_setv(&s, base, &x); }
                     else if (times == 1) od_ts_setv(&s, base + 2, &x);
                     else return 0;
@@ -2970,8 +2794,10 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
                 clear(x);
                 if (!s.ln[base + 1] && od_easing(p, tk, ps[k], pe[k], &x)) { od_ts_setv(&s, base + 1, &x); continue; }
                 clear(x);
-                if (!s.ln[base + 3] && ((t.t == OT_NUM && t.v >= 0) || (t.t == OT_IDENT && css_omt_is(p, &t, "infinite")))) {
-                    css_omx_tokens(p, tk, ps[k], pe[k], 1, &x);
+                int fn = od_is_math(p, tk, ps[k], pe[k], OD_K_NUM);
+                if (!s.ln[base + 3] && (fn || (t.t == OT_NUM && t.v >= 0) || (t.t == OT_IDENT && css_omt_is(p, &t, "infinite")))) {
+                    if (fn) od_numeric(p, tk, ps[k], pe[k], OD_K_NUM, 0, &x);
+                    else css_omx_tokens(p, tk, ps[k], pe[k], 1, &x);
                     od_ts_setv(&s, base + 3, &x);
                     continue;
                 }

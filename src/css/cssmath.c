@@ -19,6 +19,7 @@
    Its value: percentages of a given whole, relative lengths of given sizes. */
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include <math.h>
 #include <float.h>
 #include <vector.pl>
@@ -86,9 +87,10 @@ double css_mu_view(int u, double w, double h, int vertical) {
 /* a node: a number; a sum (its terms; a complex one that is subtracted marked); a product (its number first, when it has
    one, then its factors, one that divides marked); two operands and their operator as written; a function */
 enum { MO_NONE, MO_LIT, MO_SUM, MO_PROD, MO_RAW, MO_MIN, MO_MAX, MO_CLAMP, MO_ROUND, MO_MOD, MO_REM, MO_ABS, MO_SIGN, MO_HYPOT, MO_PROGRESS,
-       MO_SIN, MO_COS, MO_TAN, MO_ASIN, MO_ACOS, MO_ATAN, MO_ATAN2, MO_POW, MO_SQRT, MO_LOG, MO_EXP, MO_N };
+       MO_SIN, MO_COS, MO_TAN, MO_ASIN, MO_ACOS, MO_ATAN, MO_ATAN2, MO_POW, MO_SQRT, MO_LOG, MO_EXP, MO_INDEX, MO_COUNT, MO_N };
 static const char *const mm_names[MO_N] = { "", "", "", "", "", "min", "max", "clamp", "round", "mod", "rem", "abs", "sign", "hypot", "progress",
-                                            "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "pow", "sqrt", "log", "exp" };
+                                            "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "pow", "sqrt", "log", "exp", "sibling-index",
+                                            "sibling-count" };
 /* round()'s strategies */
 enum { MR_NEAREST, MR_UP, MR_DOWN, MR_ZERO, MR_N };
 static const char *const mm_strategies[MR_N] = { "nearest", "up", "down", "to-zero" };
@@ -380,7 +382,7 @@ typedef struct mm_fdef { uint8_t least, most, how; } mm_fdef;
 static const mm_fdef mm_fns[MO_N] = {
     { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 1, 255, 1 }, { 1, 255, 1 }, { 3, 3, 1 }, { 1, 2, 1 }, { 2, 2, 1 }, { 2, 2, 1 },
     { 1, 1, 1 }, { 1, 1, 7 }, { 1, MM_ARGS, 1 }, { 3, 3, 2 }, { 1, 1, 4 }, { 1, 1, 4 }, { 1, 1, 4 }, { 1, 1, 5 }, { 1, 1, 5 }, { 1, 1, 5 }, { 2, 2, 6 },
-    { 2, 2, 3 }, { 1, 1, 3 }, { 1, 2, 3 }, { 1, 1, 7 }
+    { 2, 2, 3 }, { 1, 1, 3 }, { 1, 2, 3 }, { 1, 1, 7 }, { 0, 0, 0 }, { 0, 0, 0 }
 };
 static uint32_t mm_fn_type(const css_math *m, uint32_t op, const vector<uint32_t> *arg) {
     int how = mm_fns[op].how;
@@ -422,11 +424,14 @@ static uint32_t mm_fn(css_math *m, uint32_t op, uint32_t how, const vector<uint3
 /* ---- reading ---- */
 
 /* what is read: its text, tokens and how; how deep it is in parentheses and functions */
-typedef struct mm_rd { const char *p; const vector<css_omt> *tk; int how, depth; } mm_rd;
+typedef struct mm_rd { const char *p; const vector<css_omt> *tk; const css_mctx *c; int how, depth; } mm_rd;
 static uint32_t mm_read_sum(css_math *m, mm_rd *r, uint32_t *i, uint32_t b);
 
 static int mm_fn_of(const mm_rd *r, const css_omt *t) {
-    for (int k = MO_MIN; k < MO_N; k++) if (css_omt_is(r->p, t, mm_names[k])) return !(r->how & CSS_MATH_SIZES) || k <= MO_CLAMP ? k : 0;
+    for (int k = MO_MIN; k < MO_N; k++) {
+        if (!css_omt_is(r->p, t, mm_names[k])) continue;
+        return r->how & CSS_MATH_SIZES ? (k <= MO_CLAMP ? k : 0) : k >= MO_INDEX && !(r->how & CSS_MATH_ELEMENT) ? 0 : k;
+    }
     return 0;
 }
 /* round()'s strategy at *i, a comma after it: *i past both, 1; no such word 0; one with no comma after it -1 */
@@ -483,13 +488,21 @@ static uint32_t mm_read_value(css_math *m, mm_rd *r, uint32_t *i, uint32_t b) {
     css_omt t = (*r->tk)[*i];
     double v = t.v > FLT_MAX ? FLT_MAX : t.v < -FLT_MAX ? -FLT_MAX : t.v;
     if (t.t == OT_NUM) { (*i)++; return mm_lit(m, v, CSS_U_NUM); }
-    if (t.t == OT_PCT) { (*i)++; return r->how & CSS_MATH_SIZES ? 0 : mm_lit(m, v, CSS_U_PCT); }
+    if (t.t == OT_PCT) {
+        (*i)++;
+        if (r->c && r->c->pct >= 0) return mm_lit(m, v * r->c->pct / 100, CSS_U_PX);
+        return r->how & CSS_MATH_SIZES ? 0 : mm_lit(m, v, CSS_U_PCT);
+    }
     if (t.t == OT_DIM) {
         vector<char> u;
         css_omt_unit(r->p, &t, &u);
         int k = css_mu_of(data(u), len(u));
         if (k <= 0 || k == CSS_U_FR || (r->how & CSS_MATH_SIZES && css_mu_kind(k) != CSS_K_LEN)) return 0;
         (*i)++;
+        if (r->c && r->c->px && css_mu_kind(k) == CSS_K_LEN && css_mu_scale(k) == 0) {
+            double one = r->c->px(k, r->c->em, r->c->rem);
+            if (one >= 0) return mm_lit(m, v * one, CSS_U_PX);
+        }
         return mm_lit(m, v, (uint32_t)k);
     }
     if (t.t == OT_IDENT) {
@@ -507,6 +520,11 @@ static uint32_t mm_read_value(css_math *m, mm_rd *r, uint32_t *i, uint32_t b) {
     uint32_t e = t.m < b ? t.m : b, k = *i + 1, x;
     int op = 0;
     if (t.t == OT_FUNC && !css_omt_is(r->p, &t, "calc") && ((r->how & CSS_MATH_SIZES) || !css_omt_is(r->p, &t, "-webkit-calc")) && !(op = mm_fn_of(r, &t))) return 0;
+    if (op >= MO_INDEX) {
+        *i = e < b ? e + 1 : b;
+        if (css_omt_skip(r->tk, k, e) != e) return 0;
+        return mm_node(m, (uint32_t)op, 0, 0, MT_NUM);
+    }
     r->depth++;
     if (op) x = mm_read_fn(m, r, (uint32_t)op, k, e);
     else {
@@ -560,12 +578,16 @@ static uint32_t mm_read_sum(css_math *m, mm_rd *r, uint32_t *i, uint32_t b) {
 }
 
 uint32_t css_math_read(css_math *m, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int how) {
+    return css_math_read_at(m, p, tk, a, b, how, 0);
+}
+uint32_t css_math_read_at(css_math *m, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int how, const css_mctx *at_) {
     clear(m->nd);
     clear(m->kid);
     mm_rd r;
     r.p = p;
     r.tk = tk;
     r.how = how;
+    r.c = at_;
     r.depth = 0;
     a = css_omt_skip(tk, a, b);
     while (b > a && (*tk)[b - 1].t == OT_WS) b--;
@@ -580,6 +602,21 @@ int css_math_kind(const css_math *m, uint32_t root) {
     for (int k = CSS_K_LEN; k <= CSS_K_RES; k *= 2) if ((t & MT_MASK) == mt_of_kind(k)) return k == CSS_K_LEN && (t & MT_MIX) ? CSS_K_LEN | CSS_K_PCT : k;
     return 0;
 }
+int css_math_sum(const css_math *m, uint32_t root, double *px, double *pct) {
+    css_mnode k = m->nd[root];
+    *px = 0;
+    *pct = 0;
+    if (k.op != MO_LIT && k.op != MO_SUM) return 0;
+    for (uint32_t i = 0; i < (k.op == MO_SUM ? k.n : 1); i++) {
+        uint32_t t = k.op == MO_SUM ? m->kid[k.kid + i] : root;
+        if ((t & MM_MARK) || m->nd[t].op != MO_LIT) return 0;
+        css_mnode q = m->nd[t];
+        if (q.unit == CSS_U_PX) *px += q.v;
+        else if (q.unit == CSS_U_PCT) *pct += q.v;
+        else return 0;
+    }
+    return 1;
+}
 int css_math_plain(const css_math *m, uint32_t root, double *v, int *u) {
     if (m->nd[root].op != MO_LIT) return 0;
     *v = m->nd[root].v;
@@ -590,12 +627,20 @@ int css_math_plain(const css_math *m, uint32_t root, double *v, int *u) {
 /* ---- writing ---- */
 
 static void mm_cat(vector<char> *out, const char *s) { append_range(*out, s, strlen(s)); }
+static int mm_exact;        /* css_math_text_exact is at work */
+void css_math_num_exact(double v, vector<char> *out) {
+    char b[48];
+    int n = snprintf(b, sizeof b, "%g", v);
+    if ((float)strtod(b, 0) != (float)v) n = snprintf(b, sizeof b, "%.9g", v);
+    if (n > 0) append_range(*out, b, (size_t)n);
+}
 static void mm_num_text(double v, uint32_t unit, vector<char> *out) {
     if (isnan(v) || isinf(v)) {
         mm_cat(out, isnan(v) ? "NaN" : v > 0 ? "infinity" : "-infinity");
         if (unit == CSS_U_NUM) return;
         mm_cat(out, " * 1");
-    } else css_omx_num(v == 0 ? 0 : v, out);
+    } else if (mm_exact) css_math_num_exact(v == 0 ? 0 : v, out);
+    else css_omx_num(v == 0 ? 0 : v, out);
     mm_cat(out, css_mu_name((int)unit));
 }
 static void mm_text(const css_math *m, uint32_t x, vector<char> *out);
@@ -635,6 +680,7 @@ static void mm_text(const css_math *m, uint32_t x, vector<char> *out) {
     }
     mm_cat(out, mm_names[k.op]);
     push(*out, '(');
+    if (k.op >= MO_INDEX) { push(*out, ')'); return; }
     if (k.op == MO_ROUND && k.unit) { mm_cat(out, mm_strategies[k.unit]); mm_cat(out, ", "); }
     for (uint32_t i = 0; i < k.n; i++) {
         uint32_t c = m->kid[k.kid + i];
@@ -645,7 +691,7 @@ static void mm_text(const css_math *m, uint32_t x, vector<char> *out) {
     push(*out, ')');
 }
 void css_math_text(const css_math *m, uint32_t root, vector<char> *out) {
-    int bare = m->nd[root].op >= MO_MIN && m->nd[root].op <= MO_PROGRESS;
+    int bare = (m->nd[root].op >= MO_MIN && m->nd[root].op <= MO_PROGRESS) || m->nd[root].op >= MO_INDEX;
     if (!bare) mm_cat(out, "calc(");
     mm_text(m, root, out);
     if (!bare) push(*out, ')');
@@ -653,6 +699,20 @@ void css_math_text(const css_math *m, uint32_t root, vector<char> *out) {
 
 /* ---- its value ---- */
 
+void css_math_text_exact(const css_math *m, uint32_t root, vector<char> *out) {
+    mm_exact = 1;
+    css_math_text(m, root, out);
+    mm_exact = 0;
+}
+int css_math_is(const char *name, size_t n) {
+    if (n < 3 || n > 12) return 0;
+    char b[16];
+    for (size_t i = 0; i < n; i++) b[i] = mm_low(name[i]);
+    b[n] = 0;
+    if (strcmp(b, "calc") == 0 || strcmp(b, "-webkit-calc") == 0) return 1;
+    for (int k = MO_MIN; k < MO_INDEX; k++) if (strcmp(b, mm_names[k]) == 0) return 1;
+    return 0;
+}
 uint64_t css_math_units(const css_math *m) {
     uint64_t s = 0;
     for (size_t k = 1; k < len(m->nd); k++)
@@ -682,6 +742,7 @@ double css_math_value(const css_math *m, uint32_t root, const double *per, doubl
         }
         return r;
     }
+    if (k.op >= MO_INDEX) { *ok = 0; return 0; }
     vector<double> a;
     for (uint32_t i = 0; i < k.n; i++) push(a, css_math_value(m, m->kid[k.kid + i], per, pct, has_pct, ok));
     return mm_apply(k.op, k.unit, data(a), k.n, k.n && mt_is_num(m->nd[m->kid[k.kid]].type));

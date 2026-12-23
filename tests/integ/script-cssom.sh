@@ -34,7 +34,9 @@
 #   pseudo-classes.html, pseudo-more.html, pseudo-checks.html: which elements each pseudo-class (src/css/pseudo.c)
 #     holds of, in querySelectorAll and in a sheet, before and after scripts change what it asks, its specificity,
 #     and what is no selector, with the message querySelector, matches and closest throw;
-#   pseudo-names.html: which of 208 names are a pseudo-class's or a pseudo-element's, with an argument and without.
+#   pseudo-names.html: which of 208 names are a pseudo-class's or a pseudo-element's, with an argument and without;
+#   css-math.html: CSS Values 4's math functions in 25 properties (src/css/cssmath.c): how each is written, and computed,
+#     set by a script and given by a rule.
 # Then the boxes of a page whose sheets its script changes (cssom-apply.html) are held to
 # Chromium's by tests/integ/boxes.sh (tests/pages/cssom-apply.chromium).
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -44,7 +46,7 @@ amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed "s|$AMB_ROOT|RO
 pages="$AMB_ROOT/tests/pages"
 # a page's console as Chromium's is written: its messages, then its uncaught errors
 console() { amb script "$1" > "$work/s.txt"; sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$work/s.txt"; }
-for p in cssom-sheets cssom-rules cssom-text cssom-edit cssom-adopt cssom-decl cssom-styletype cssom-nesting media-query pseudo-classes pseudo-more pseudo-names pseudo-checks; do
+for p in cssom-sheets cssom-rules cssom-text cssom-edit cssom-adopt cssom-decl cssom-styletype cssom-nesting media-query pseudo-classes pseudo-more pseudo-names pseudo-checks css-math; do
   echo "-- the $p page's console, against Chromium's:"
   console "$pages/$p.html" > "$work/c.txt"
   if cmp -s "$pages/$p.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"

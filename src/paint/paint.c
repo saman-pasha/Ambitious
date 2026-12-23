@@ -1485,6 +1485,7 @@ static void pt_tile_size(const char *bs, size_t bn, double iw, double ih, double
 
 /* a background layer's place: background-position's value bp for it, in the positioning
    area aw x ah for a tile tw x th: the tile's offset */
+static int pt_no_sum(const char *s, size_t n);
 static void pt_tile_pos(const char *bp, size_t bn, double aw, double ah, double tw, double th, double *ox, double *oy) {
     *ox = 0;
     *oy = 0;
@@ -1507,7 +1508,8 @@ static void pt_tile_pos(const char *bp, size_t bn, double aw, double ah, double 
             double x = 0, v0, v100;
             int ax = k;
             double room = ax == 0 ? aw - tw : ah - th;
-            if (pt_len(t, pl, 0, &v0) && pt_len(t, pl, 100, &v100)) x = v0 + (v100 - v0) * room / 100;
+            if (room >= 0 && pt_no_sum(t, pl)) { if (pt_len(t, pl, room, &v0)) x = v0; }
+            else if (pt_len(t, pl, 0, &v0) && pt_len(t, pl, 100, &v100)) x = v0 + (v100 - v0) * room / 100;
             v[k] = x;
             axis[k] = ax;
         }
@@ -1520,17 +1522,17 @@ static void pt_tile_pos(const char *bp, size_t bn, double aw, double ah, double 
 /* ---- shadows: a shape's alpha, blurred ---- */
 
 /* three box blurs of a radius close to sigma's, across and down (a Gaussian's likeness),
-   of the w by h plane of m from off */
+   of the w by h plane of m from off: a radius beyond the plane, however far, costs no more than the plane */
 static void pt_blur_at(vector<float> *m, size_t off, int w, int h, double sigma) {
-    if (sigma < 0.5) return;
-    int rr = (int)floor(sigma * 0.94 + 0.5);
+    if (!(sigma >= 0.5)) return;
+    int rr = (int)floor(fmin(sigma, 1e8) * 0.94 + 0.5);
     if (rr < 1) rr = 1;
     vector<float> tmp;
     resize(&tmp, (size_t)(w > h ? w : h));
     for (int pass = 0; pass < 3; pass++) {
         for (int y = 0; y < h; y++) {
             double sum = 0;
-            for (int x = -rr; x <= rr; x++) if (x >= 0 && x < w) sum += at(*m, off + (size_t)y * w + x);
+            for (int x = 0; x <= rr && x < w; x++) sum += at(*m, off + (size_t)y * w + x);
             for (int x = 0; x < w; x++) {
                 tmp[(size_t)x] = (float)(sum / (2 * rr + 1));
                 int out = x - rr, in = x + rr + 1;
@@ -1541,7 +1543,7 @@ static void pt_blur_at(vector<float> *m, size_t off, int w, int h, double sigma)
         }
         for (int x = 0; x < w; x++) {
             double sum = 0;
-            for (int y = -rr; y <= rr; y++) if (y >= 0 && y < h) sum += at(*m, off + (size_t)y * w + x);
+            for (int y = 0; y <= rr && y < h; y++) sum += at(*m, off + (size_t)y * w + x);
             for (int y = 0; y < h; y++) {
                 tmp[(size_t)y] = (float)(sum / (2 * rr + 1));
                 int out = y - rr, in = y + rr + 1;
@@ -2019,10 +2021,17 @@ static int pt_image_of(const net_loader *nt, uint32_t el, vector<uint8_t> *rgba,
     return 0;
 }
 
+/* a computed length's text is a function that no sum of px and a percentage is (max(1px, 10%)): it is reckoned of the room itself */
+static int pt_no_sum(const char *s, size_t n) {
+    size_t open = 0;
+    for (size_t i = 0; i < n; i++) open += s[i] == '(';
+    return open > 1 || (open && !(n > 5 && memcmp(s, "calc(", 5) == 0));
+}
 /* one axis of object-position's text (a percentage, px, or a calc() of both) as px: its percentage of room (the
    box less the image, below 0 when the image is the larger), its px at the zoom z */
 static double pt_opos_axis(const char *s, size_t n, double room, double z, double dflt) {
     double v0, v100;
+    if (room >= 0 && pt_no_sum(s, n)) return css_length_eval(s, n, room / z, &v0) ? v0 * z : dflt;
     if (!css_length_eval(s, n, 0, &v0) || !css_length_eval(s, n, 100, &v100)) return dflt;
     return v0 * z + (v100 - v0) * room / 100;
 }

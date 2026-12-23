@@ -2235,6 +2235,13 @@ static void sv_stroke_words(const css_style *st, const sv_walk *w, double sw, do
             i = sv_skip_sep(data(t), len(t), i);
             if (i >= len(t)) break;
             double v;
+            size_t st0, ln0;
+            if (at(t, i) >= 'a' && css_next_part(data(t), len(t), &i, &st0, &ln0)) {
+                /* a math function over percentages */
+                if (!css_length_eval(data(t) + st0, ln0, sv_diag(w), &v)) { clear(dash); break; }
+                push(dash, (v < 0 ? 0 : v) * dk);
+                continue;
+            }
             if (!sv_number(data(t), len(t), &i, &v)) { clear(dash); break; }
             if (i < len(t) && at(t, i) == '%') { v = v * sv_diag(w) / 100; i++; }
             else if (i + 1 < len(t) && at(t, i) == 'p' && at(t, i + 1) == 'x') i += 2;
