@@ -41,15 +41,17 @@ export AMB_OBJS := $(OBJS:%=$(AMB_ROOT)/%) $(AMB_LIBS)
 all: build/ambitious schema
 
 # what each unit includes, written by the compile that read it: a header's edit rebuilds the units that include it, a
-# contract's every unit (their macros read it through the generator). A unit with no .d yet is built; the object is
-# touched last, so that it is never older than its .d
+# contract's those whose .d names include/amb.pl (its macros read every contract, through the generator). A unit with no
+# .d yet is built; the object is touched last, so that it is never older than its .d
 DEPS := $(OBJS:.o=.d) build/obj/shell/main.d
-build/obj/%.o: src/%.c build/obj/%.d $(GEN) $(wildcard contracts/*.pl)
+build/obj/%.o: src/%.c build/obj/%.d
 	@mkdir -p $(@D)
 	$(AMB_CC) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@ < /dev/null
 	@touch $@
 $(DEPS):
 -include $(wildcard $(DEPS))
+MACROED := $(patsubst %.d,%.o,$(shell grep -ls 'include/amb\.pl' $(DEPS)))
+$(MACROED): $(GEN) $(wildcard contracts/*.pl)
 
 build/ambitious: build/obj/shell/main.o $(OBJS)
 	$(AMB_CC) $^ $(AMB_LIBS) -o $@ < /dev/null
