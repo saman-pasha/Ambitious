@@ -7,7 +7,7 @@ const desc = (e) => { const d = Object.getOwnPropertyDescriptor(e, 'stack'); ret
 // stackTraceLimit
 {
   const lim = Error.stackTraceLimit; show('limit default', lim);
-  const at = (v) => { Error.stackTraceLimit = v; const e = (function a() { return (function b() { return (function c() { return new Error('m'); })(); })(); })(); Error.stackTraceLimit = lim; const n = typeof e.stack === 'string' ? e.stack.split('\n').length - 1 : 'no'; show('limit ' + String(v === Infinity ? 'Inf' : typeof v + ' ' + String(v)), n + ' ' + typeof e.stack + ' ' + Reflect.ownKeys(e).join() + ' ' + desc(e)); };
+  const at = (v) => { Error.stackTraceLimit = v; const e = (function a() { return (function b() { return (function c() { return new Error('m'); })(); })(); })(); Error.stackTraceLimit = lim; const n = typeof e.stack === 'string' ? e.stack.split('\n').filter((l) => !/node:/.test(l)).length - 1 : 'no'; show('limit ' + String(v === Infinity ? 'Inf' : typeof v + ' ' + String(v)), n + ' ' + typeof e.stack + ' ' + Reflect.ownKeys(e).join() + ' ' + desc(e)); };
   for (const v of [0, 1, 2, 2.9, -1, -0, NaN, Infinity, -Infinity, 1e10, '2', null, undefined, true, {}, { valueOf() { return 2; } }, 2n]) at(v);
   delete Error.stackTraceLimit; { const e = new Error('m'); show('limit deleted', typeof e.stack + ' ' + Reflect.ownKeys(e).join()); } Error.stackTraceLimit = lim;
   let n = 0; Object.defineProperty(Error, 'stackTraceLimit', { get() { n++; return 1; }, configurable: true }); { const e = new Error('m'); show('limit getter', typeof e.stack + ' ' + Reflect.ownKeys(e).join() + ' ' + n); } delete Error.stackTraceLimit;
@@ -42,7 +42,7 @@ const desc = (e) => { const d = Object.getOwnPropertyDescriptor(e, 'stack'); ret
   { Error.prepareStackTrace = () => 'before'; const e = new Error('m'); Error.prepareStackTrace = () => 'after'; show('set between', e.stack); Error.prepareStackTrace = undefined; const e2 = new Error('m'); Error.prepareStackTrace = () => 'after'; show('set after', e2.stack); }
   { let n = 0; Error.prepareStackTrace = (e, s) => { n++; return new Error('inner ' + n).stack; }; const e = new Error('m'); show('prepare nested', e.stack); show('  n', n); }
   { Error.prepareStackTrace = undefined; const e = new Error('m'); let n = 0; Object.defineProperty(Error, 'prepareStackTrace', { get() { n++; return () => 'got'; }, configurable: true }); show('prepare getter', e.stack + ' ' + n); delete Error.prepareStackTrace; }
-  { try { null.x; } catch (e) { Error.prepareStackTrace = (e, s) => e.message + ' ' + s.length; show('engine error', e.stack); } }
+  { try { null.x; } catch (e) { Error.prepareStackTrace = (e, s) => e.message + ' ' + s.filter((x) => !/^node:/.test(x.getFileName())).length; show('engine error', e.stack); } }
   { TypeError.prepareStackTrace = () => 'TE'; Error.prepareStackTrace = undefined; show('TypeError.prepare', new TypeError('m').stack); delete TypeError.prepareStackTrace; }
   if (old === undefined) delete Error.prepareStackTrace; else Error.prepareStackTrace = old;
 }
@@ -63,5 +63,5 @@ const desc = (e) => { const d = Object.getOwnPropertyDescriptor(e, 'stack'); ret
   dump('native', [1].map(() => new Error('m').stack)[0][1]);
   dump('eval', eval('new Error("m").stack')[0]); dump('eval sourceURL', eval('new Error("m").stack\n//# sourceURL=zz.js')[0]); dump('Function', new Function('return new Error("m").stack')()[0]);
   dump('number this', (function f() { return new Error('m').stack; }).call(5)[0]); dump('strict number this', (function f() { 'use strict'; return new Error('m').stack; }).call(5)[0]);
-  (async () => { const inner = async () => { await null; return new Error('m').stack; }; const outer = async () => (await inner()); const st = await outer(); dump('async', st[1]); const all = await Promise.all([1, (async () => { await null; return new Error('m').stack; })()]); dump('async all', all[1][1]); Error.prepareStackTrace = old; })();
+  (async () => { const inner = async () => { await null; return new Error('m').stack; }; const outer = async () => (await inner()); const st = await outer(); const mine = (s) => s.filter((x) => !/^node:/.test(x.getFileName())); dump('async', mine(st)[1]); const all = await Promise.all([1, (async () => { await null; return new Error('m').stack; })()]); dump('async all', mine(all[1])[1]); Error.prepareStackTrace = old; })();
 }

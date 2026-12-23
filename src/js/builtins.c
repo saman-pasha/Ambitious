@@ -5460,7 +5460,7 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, syp, "valueOf", N_SYMP_VALUEOF, 0);
     js_define_accessor(vm, syp, A_DESCRIPTION, jv_obj(js_native_new(vm, N_SYMP_DESC, A_DESCRIPTION, 0)), JV_HOLE, JS_SHAPE_HIDDEN);
     js_define(vm, syp, JS_SYM_KEY | JSYM_TO_PRIMITIVE, jv_obj(js_native_new(vm, N_SYMP_VALUEOF, js_atom_ascii(vm, "[Symbol.toPrimitive]"), 1)), JS_SHAPE_HIDDEN);
-    js_define(vm, syp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Symbol")), JS_SHAPE_HIDDEN);
+    js_define(vm, syp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Symbol")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     {
         uint32_t oc = jv_idx(js_get(vm, jv_obj(vm->global), js_atom_ascii(vm, "Object")));
         defn(vm, oc, "getOwnPropertySymbols", N_OBJ_GETOWNSYMS, 1);
@@ -5502,7 +5502,9 @@ void js_builtins_init(js_vm *vm) {
         for (size_t i = 0; i < sizeof unscopable / sizeof unscopable[0]; i++) js_define(vm, un, js_atom_ascii(vm, unscopable[i]), JV_TRUE, 0);
         js_define(vm, vm->array_proto, JS_SYM_KEY | JSYM_UNSCOPABLES, jv_obj(un), JS_SHAPE_HIDDEN);
     }
+    js_define(vm, vm->map_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Map")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     js_define(vm, vm->map_proto, JS_KEY_ITERATOR, js_get(vm, jv_obj(vm->map_proto), js_atom_ascii(vm, "entries")), JS_SHAPE_HIDDEN);
+    js_define(vm, vm->set_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Set")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     js_define(vm, vm->set_proto, JS_KEY_ITERATOR, js_get(vm, jv_obj(vm->set_proto), js_atom_ascii(vm, "values")), JS_SHAPE_HIDDEN);
     js_define(vm, vm->string_proto, JS_KEY_ITERATOR, jv_obj(js_native_new(vm, N_SP_ITER, js_str_ascii(vm, "[Symbol.iterator]"), 0)), JS_SHAPE_HIDDEN);
 
@@ -5524,7 +5526,7 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, genp, "next", N_GEN_NEXT, 1);
     defn(vm, genp, "return", N_GEN_RETURN, 1);
     defn(vm, genp, "throw", N_GEN_THROW, 1);
-    js_define(vm, genp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Generator")), JS_SHAPE_HIDDEN);
+    js_define(vm, genp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Generator")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     vm->gen_fns[0] = jv_idx(js_get(vm, jv_obj(genp), A_NEXT));
     vm->gen_fns[1] = jv_idx(js_get(vm, jv_obj(genp), A_THROW));
     vm->gen_fns[2] = jv_idx(js_get(vm, jv_obj(genp), A_RETURN));
@@ -5534,7 +5536,7 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, agp, "next", N_AG_NEXT, 1);
     defn(vm, agp, "return", N_AG_RETURN, 1);
     defn(vm, agp, "throw", N_AG_THROW, 1);
-    js_define(vm, agp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "AsyncGenerator")), JS_SHAPE_HIDDEN);
+    js_define(vm, agp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "AsyncGenerator")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 
     /* Promise */
     uint32_t prc = ctor(vm, "Promise", N_PROMISE, 1, vm->promise_proto);
@@ -5551,7 +5553,7 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, pp, "then", N_PRP_THEN, 2);
     defn(vm, pp, "catch", N_PRP_CATCH, 1);
     defn(vm, pp, "finally", N_PRP_FINALLY, 1);
-    js_define(vm, pp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Promise")), JS_SHAPE_HIDDEN);
+    js_define(vm, pp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Promise")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     {
         uint32_t ae = ctor(vm, "AggregateError", N_AGGREGATE_ERROR, 2, vm->aggregate_error_proto);
         defv(vm, vm->aggregate_error_proto, "name", jv_str(js_atom_ascii(vm, "AggregateError")));

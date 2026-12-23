@@ -312,7 +312,7 @@ jv js_module_namespace(js_vm *vm, uint32_t m) {
            named "get x", as V8 names its own) */
         vm->objs[g].c = at(keep, i);
     }
-    js_define(vm, o, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Module")), JS_SHAPE_HIDDEN);
+    js_define(vm, o, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Module")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     vm->objs[o].flags &= (uint16_t)~JO_EXTENSIBLE;
     return jv_obj(o);
 }

@@ -1,65 +1,60 @@
 ctor Error: c
-    at new <anonymous> (stack-hosts.html:12:105)
+    at new <anonymous> (stack-hosts.html:5:105)
 conn Error: cc
-    at HTMLElement.connectedCallback (stack-hosts.html:12:166)
+    at HTMLElement.connectedCallback (stack-hosts.html:5:166)
 ctor Error: c
-    at new <anonymous> (stack-hosts.html:12:105)
-    at stack-hosts.html:16:12
+    at new <anonymous> (stack-hosts.html:5:105)
+    at stack-hosts.html:9:12
 ctor Error: c
-    at new <anonymous> (stack-hosts.html:12:105)
-    at stack-hosts.html:16:34
+    at new <anonymous> (stack-hosts.html:5:105)
+    at stack-hosts.html:9:34
 he Error: he
-    at Object.handleEvent (stack-hosts.html:19:49)
-    at stack-hosts.html:19:117
+    at Object.handleEvent (stack-hosts.html:10:49)
+    at stack-hosts.html:10:117
 win Error: win
-    at stack-hosts.html:20:59
-    at stack-hosts.html:20:82
+    at stack-hosts.html:11:59
+    at stack-hosts.html:11:82
 arrow Error: arrow
-    at HTMLBodyElement.<anonymous> (stack-hosts.html:21:69)
-    at stack-hosts.html:21:108
+    at HTMLBodyElement.<anonymous> (stack-hosts.html:12:69)
+    at stack-hosts.html:12:108
 dom te TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.
-    at stack-hosts.html:22:23
+    at stack-hosts.html:13:23
 dom ex SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
-    at stack-hosts.html:23:18 SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
-    at stack-hosts.html:23:18
+    at stack-hosts.html:14:18 SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
+    at stack-hosts.html:14:18
 dom ex2 HierarchyRequestError: Failed to execute 'insertBefore' on 'Node': The new child element contains the parent.
-    at stack-hosts.html:24:23 HierarchyRequestError: Failed to execute 'insertBefore' on 'Node': The new child element contains the parent.
-    at stack-hosts.html:24:23
+    at stack-hosts.html:15:23 HierarchyRequestError: Failed to execute 'insertBefore' on 'Node': The new child element contains the parent.
+    at stack-hosts.html:15:23
 url TypeError: Failed to construct 'URL': Invalid URL
-    at named (stack-hosts.html:25:29)
-    at stack-hosts.html:25:84
-Fetch API cannot load file:///nope. URL scheme "file" is not supported.
-mo Error: mo
-    at MutationObserver.mo (stack-hosts.html:17:58)
-fetch TypeError: Failed to fetch
-    at stack-hosts.html:26:3 TypeError: Failed to fetch
-    at stack-hosts.html:26:3
-Failed to load resource: net::ERR_FILE_NOT_FOUND
-raf Error: raf
-    at raf (stack-hosts.html:18:61)
-obj timer Error: ot
-    at <anonymous>:1:26
-tf Error: tf
-    at tf (<anonymous>:1:24)
-    at <anonymous>:2:19
-iv Error: iv
-    at <anonymous>:1:19
-inserted module Error: im
-    at <anonymous>:1:32
+    at named (stack-hosts.html:16:29)
+    at stack-hosts.html:16:84
 126 TypeError: Cannot read properties of null (reading 'x')
     at named.js:1:69
     at named.js:1:99
-img Error: 1
-    at HTMLImageElement.onerror (stack-hosts.html:10:104)
-written module Error: wm
-    at <anonymous>:1:31
+mo Error: mo
+    at MutationObserver.mo (stack-hosts.html:25:68)
+raf Error: raf
+    at raf (stack-hosts.html:26:71)
+html Error: 1
+    at HTMLElement.onclick (stack-hosts.html:1:21)
+    at steps (stack-hosts.html:27:107)
+inserted module Error: im
+    at <anonymous>:1:32
 data Error: d
     at data:text/javascript,console.log('data', new Error('d')):1:21
+Error: srcdoc
+    at about:srcdoc:1:21
+Error: 5
+    at HTMLParagraphElement.onclick (about:srcdoc:1:106)
+    at about:srcdoc:1:109
+Error: rewritten
+    at <anonymous>:1:13
+    at steps (stack-hosts.html:31:39)
+Error: 2
+    at HTMLElement.onclick (stack-hosts.html:1:120)
+    at steps (stack-hosts.html:31:187)
 error: TypeError: number 1 is not a function
     at Number.forEach (<anonymous>)
-    at stack-hosts.html:27:56
+    at stack-hosts.html:17:56
     at Array.forEach (<anonymous>)
-    at stack-hosts.html:27:7
-error: ReferenceError: undefinedInTimer is not defined
-    at <anonymous>:1:1
-error: SyntaxError: Unexpected identifier 'error'
+    at stack-hosts.html:17:7

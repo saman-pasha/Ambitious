@@ -8,7 +8,7 @@
 %% keyboard (WCAG 2.1.1); a timer still set when the page came to rest keeps it
 %% from settling. No clause here cuts: amb_why/2 proves them clause by clause.
 
-:- dynamic script_run/4, script_url/2, script_console/3, script_error/3, script_listener/3,
+:- dynamic script_run/4, script_url/2, script_console/3, script_error/3, script_error_stack/3, script_listener/3,
    script_window_listener/2, script_capture/2, script_timer/4, script_timer_of/2, script_forced_layout/2,
    script_inserted/2, script_request/5, script_request_by/2, script_request_status/2, script_request_resource/2,
    script_request_cross/1, script_write/4, script_navigation/4, script_navigation_by/2, script_navigation_form/3,

@@ -108,7 +108,9 @@ typedef struct jscope { uint32_t parent, fn, kind, has_env, nenv, first, dyn, sy
 /* D_EV: a sloppy function's eval vars object; D_WITH: a with's object; D_EVALVAR: a var or
    function a sloppy direct eval's code declares in its caller's function (that object's) */
 enum { D_VAR, D_LET, D_CONST, D_FUNC, D_PARAM, D_CLASS, D_SELF, D_ARGS, D_EV, D_WITH, D_EVALVAR,
-       D_IMPORT };                       /* an imported name: param its binding (vm->mod_binds) */
+       D_IMPORT,                         /* an imported name: param its binding (vm->mod_binds) */
+       D_TDZ,                            /* a parameter (or a name in its pattern) that a parameter before it reads: checked, as a let is */
+       D_DEAD };                         /* a loop's name as the value it iterates sees it (dead_names): a let never set, once read there */
 #define JS_SYNTH_FN 0xFFFFFFFFu            /* a synthetic declaration's function: none of this unit's */
 /* priv: the private name (plus one) whose symbol the declaration holds */
 typedef struct jdecl { uint32_t scope, atom, kind, captured, slot, next, fn, param, init, envslot, priv; } jdecl;
@@ -132,6 +134,8 @@ typedef struct jfn {
     uint32_t infer;                   /* the name V8 infers for it: its place in vm->infer, plus one (0: none) */
     uint32_t pos;                     /* its positions' table in vm->pos, plus one (0: none) */
     uint32_t deep;                    /* how far past JS_NEST_MAX levels its source nests (nest_in) */
+    uint32_t pref, pdecl;             /* a list of parameters not simple: the references and the declarations made up to its end
+                                         (else 0): those of the parameters are before them */
 } jfn;
 /* a class: its name, heritage, constructor, members; its fields' function and its static initializer (0: none); its
    declaration's outer binding; its own scope, whose inner binding of its name is immutable */
@@ -1021,6 +1025,25 @@ static void scope_append(js_cc *cc, uint32_t sc, uint32_t id) {
     dk_insert(cc, k);
 }
 
+/* the names a parameter binds, declared from d0 on, are set once its value (or its pattern's element's) is read: the
+   references made up to now that reach one are read before (resolve). all: a default's end, what it holds before every
+   name of its target; slot keeps the turn until the names have their slots */
+static void param_turn(js_cc *cc, size_t d0, int all) {
+    if (!cc->pn_scope) return;
+    for (size_t d = d0; d < len(cc->decls); d++)
+        if (cc->decls[d].scope == cc->pn_scope - 1 && (all || !cc->decls[d].slot)) cc->decls[d].slot = (uint32_t)len(cc->refs);
+}
+/* a scope's name from now on declaration id's: the body's own of a parameter's name */
+static void dk_set(js_cc *cc, uint32_t sc, uint32_t atom, uint32_t id) {
+    size_t m = len(cc->dkeys) - 1;
+    for (size_t i = dk_hash(sc, atom) & m; cc->dkeys[i].decl; i = (i + 1) & m)
+        if (cc->dkeys[i].scope == sc && cc->dkeys[i].atom == atom) { cc->dkeys[i].decl = id; return; }
+}
+/* the function whose own scope sc is: its declarations' count at its parameters' end, when they are not simple (else 0) */
+static uint32_t params_end(js_cc *cc, uint32_t sc) {
+    return cc->scopes[sc].kind == SC_FUNC && !cc->scopes[sc].synth ? cc->fns[cc->scopes[sc].fn].pdecl : 0;
+}
+
 static void redeclared(CC, uint32_t atom, uint32_t line) {
     vector<char> m;
     append_range(m, "Identifier '", 12);
@@ -1037,6 +1060,8 @@ static uint32_t decl_new(js_cc *cc, uint32_t sc, uint32_t atom, uint32_t kind) {
     d.atom = atom;
     d.kind = kind;
     d.fn = cc->scopes[sc].fn;
+    /* a parameter's: the reference its own name's node is about to be (param_turn) */
+    if (cc->pn_scope && sc == cc->pn_scope - 1) d.envslot = (uint32_t)len(cc->refs);
     /* a sloppy direct eval's var (or function) its caller has no binding for: its caller's
        eval vars object's */
     if (cc->scopes[sc].synth) { d.kind = D_EVALVAR; d.fn = JS_SYNTH_FN; }
@@ -1079,7 +1104,15 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
         /* a module's functions at its top level are lexical: no var, nor another function, of their names */
         if (cc->mode == JS_CC_MODULE && sc == 0 && (kind == D_FUNC || dk == D_FUNC)) twice = 1;
         if (!twice && (kind == D_VAR || kind == D_FUNC) && (dk == D_VAR || dk == D_FUNC || dk == D_PARAM)) {
-            if (kind == D_FUNC) cc->decls[e].kind = dk == D_PARAM ? D_PARAM : D_FUNC;
+            if (e < params_end(cc, sc)) {
+                /* the body's own, beside parameters that are not simple: it begins as the parameter of its name is, which the
+                   functions the parameters hold keep */
+                uint32_t b = decl_new(cc, sc, atom, kind);
+                cc->decls[b].param = e + 1;
+                dk_set(cc, sc, atom, b);
+                e = b;
+            }
+            else if (kind == D_FUNC) cc->decls[e].kind = dk == D_PARAM ? D_PARAM : D_FUNC;
             if (hoisted) for (uint32_t s = cc->cur_scope; s != sc; s = cc->scopes[s].parent) vk_add(cc, s, atom, e);
             return e;
         }
@@ -1279,6 +1312,7 @@ static void p_params(CC, uint32_t fi) {
         int rest = is_p(cc, P_ELLIPSIS);
         if (rest) { lx(CCA); cc->nodes[p].op = NF_REST; cc->fns[fi].flags |= JF_HAS_REST | JF_NONSIMPLE; counting = 0; }
         uint32_t t;
+        size_t d0 = len(cc->decls);
         if (is_name_tok(cc) && !cc->tok.aux) {
             uint32_t atom = cc->tok.str;
             /* an arrow's (yield) in a generator, (await x) in an async function: V8's cover grammar refuses the
@@ -1304,9 +1338,16 @@ static void p_params(CC, uint32_t fi) {
             cc->fns[fi].flags |= JF_NONSIMPLE;
         }
         cc->nodes[p].a = t;
+        param_turn(cc, d0, 0);
         if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Rest parameter may not have a default initializer"); break; }
         if (rest && !is_p(cc, P_RPAREN) && !cc->err) { cc_error(cc, cc->tok.line, "Rest parameter must be last formal parameter"); break; }
-        if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[p].b = p_assign(CCA, 0); counting = 0; cc->fns[fi].flags |= JF_NONSIMPLE; }
+        if (is_p(cc, P_ASSIGN)) {
+            lx(CCA);
+            cc->nodes[p].b = p_assign(CCA, 0);
+            counting = 0;
+            cc->fns[fi].flags |= JF_NONSIMPLE;
+            param_turn(cc, d0, 1);
+        }
         if (counting) formal++;
         push(cc->tmp, p);
         if (!is_p(cc, P_RPAREN)) expect_p(CCA, P_COMMA, "',' between parameters");
@@ -1324,6 +1365,7 @@ static void p_params(CC, uint32_t fi) {
     cc->fns[fi].params = pl.off;
     cc->fns[fi].nparams = pl.count;
     cc->fns[fi].nformal = formal;
+    if (cc->fns[fi].flags & JF_NONSIMPLE) { cc->fns[fi].pref = (uint32_t)len(cc->refs); cc->fns[fi].pdecl = (uint32_t)len(cc->decls); }
 }
 
 /* the function being read is a generator (yield an operator in it) or async (await
@@ -1970,10 +2012,12 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
             int rest = is_p(cc, P_ELLIPSIS);
             if (rest) { lx(CCA); cc->nodes[pe].op = NF_REST; }
             uint32_t it = inf_open(cc);
+            size_t d0 = len(cc->decls);
             cc->nodes[pe].a = p_binding(CCA, kind);
+            param_turn(cc, d0, 0);
             if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Invalid destructuring assignment target"); break; }
             if (rest && !is_p(cc, P_RBRACK) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
-            if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); inf_infer(vm, cc); }
+            if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); param_turn(cc, d0, 1); inf_infer(vm, cc); }
             inf_close(cc, it);
             push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACK)) expect_p(CCA, P_COMMA, "',' in an array pattern");
@@ -2000,6 +2044,7 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
                 uint32_t atom = cc->tok.str, kline = cc->tok.line;
                 jtok ktok = cc->tok;
                 uint32_t it = inf_open(cc);
+                size_t d0 = len(cc->decls);
                 uint32_t key = p_prop_key(CCA, &computed);
                 cc->nodes[pe].c = key;
                 cc->nodes[pe].op = computed ? NF_COMPUTED : 0;
@@ -2013,7 +2058,8 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
                     inf_push(cc, atom, 1);
                     cc->nodes[pe].a = ident_node(CCA, atom, kline);
                 } else unexpected(CCA);
-                if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); inf_infer(vm, cc); }
+                param_turn(cc, d0, 0);
+                if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); param_turn(cc, d0, 1); inf_infer(vm, cc); }
                 inf_close(cc, it);
             }
             push(cc->tmp, pe);
@@ -3094,6 +3140,33 @@ static uint32_t p_block(CC) {
     return n;
 }
 
+/* the names a for-in's or a for-of's head declares (its scope sc's) are dead in the value it iterates, V8's ReferenceError:
+   where a reference made there (from r0, n0 and s0 on: the first reference, node and scope of the value) has one of the
+   names, a scope of its own is put around the value, with those names in it, never set. Its index (0: none needed) */
+static uint32_t dead_names(js_cc *cc, uint32_t sc, size_t r0, size_t n0, size_t s0) {
+    uint32_t from = cc->cur_scope, hit = 0;
+    for (size_t r = r0; r < len(cc->refs) && !hit; r++) hit = scope_find(cc, sc, cc->refs[r].atom);
+    for (size_t n = n0; n < len(cc->nodes) && !hit; n++) hit = cc->nodes[n].k == N_CALL && (cc->nodes[n].op & NF_EVAL) && cc->nodes[n].s == from;
+    if (!hit) return 0;
+    uint32_t dead = scope_new(cc, SC_BLOCK);
+    for (size_t r = r0; r < len(cc->refs); r++) if (cc->refs[r].scope == from) cc->refs[r].scope = dead;
+    for (size_t n = n0; n < len(cc->nodes); n++)
+        if (cc->nodes[n].k == N_CALL && (cc->nodes[n].op & NF_EVAL) && cc->nodes[n].s == from) cc->nodes[n].s = dead;
+    for (size_t s = s0; s < dead; s++) if (cc->scopes[s].parent == from) cc->scopes[s].parent = dead;
+    for (uint32_t d = cc->scopes[sc].first; d; d = cc->decls[d].next) {
+        uint32_t atom = cc->decls[d].atom;
+        decl_new(cc, dead, atom, D_DEAD);
+    }
+    return dead;
+}
+/* whether the value reads one of them (or holds code that may): the scope is entered then */
+static int dead_read(js_cc *cc, uint32_t dead) {
+    if (!dead) return 0;
+    if (cc->scopes[dead].has_env) return 1;
+    for (uint32_t d = cc->scopes[dead].first; d; d = cc->decls[d].next) if (cc->decls[d].kind != D_DEAD) return 1;
+    return 0;
+}
+
 /* a block's function declaration a plain function's, which Annex B lets sloppy code write twice */
 static int block_fn_plain(js_cc *cc, uint32_t d) {
     uint32_t f = cc->decls[d].init;
@@ -3142,7 +3215,7 @@ static void block_fn_vars(js_cc *cc) {
             uint32_t x = scope_find(cc, s, atom);
             if (x && cc->decls[x].scope == s) {
                 uint32_t k = cc->decls[x].kind;
-                if (s == vs) { v = x; clash = k != D_VAR && k != D_FUNC && k != D_EVALVAR && k != D_ARGS; }
+                if (s == vs) { v = x; clash = (k != D_VAR && k != D_FUNC && k != D_EVALVAR && k != D_ARGS) || x < params_end(cc, s) || cc->decls[x].param; }
                 else clash = !(k == D_FUNC && block_fn_plain(cc, x)) && !(k == D_LET && cc->scopes[s].catchp == 1);
             }
             if (clash || s == vs) break;
@@ -3584,8 +3657,12 @@ static uint32_t p_stmt_in(CC) {
                 /* the value iterated is read outside the loop's bindings; its source pos to d */
                 cc->cur_scope = saved;
                 cc->nodes[n].pos = tok_start(cc);
+                size_t r0 = len(cc->refs), n0 = len(cc->nodes), s0 = len(cc->scopes);
                 cc->nodes[n].b = cc->nodes[n].op ? p_assign(CCA, 0) : p_expr(CCA, 0);
                 cc->nodes[n].d = cc->prev.end;
+                /* (its scope of dead names kept in num, 0 none) */
+                int lex = !cc->err && cc->nodes[init].k == N_VAR && cc->nodes[init].op != D_VAR;
+                cc->nodes[n].num = lex ? (double)dead_names(cc, sc, r0, n0, s0) : 0;
                 cc->cur_scope = sc;
                 expect_p(CCA, P_RPAREN, "')'");
                 cc->ssc = SS_LOOP;
@@ -3797,6 +3874,24 @@ static int heritage_hides(js_cc *cc, uint32_t s, uint32_t ref, uint32_t d) {
     jclass k = cc->classes[cc->scope_cls[s] - 1];
     return ref >= k.h_first && ref < k.h_end && d != k.inner;
 }
+/* the declaration found that a reference in the parameters of the function whose scope s is may see: the parameter, not the
+   body's own of its name; no other name of the body's (0: looked for further out) */
+static uint32_t params_see(js_cc *cc, uint32_t s, uint32_t found) {
+    if (found < params_end(cc, s)) return found;
+    jdecl x = cc->decls[found];
+    if (x.kind == D_ARGS || x.kind == D_EV) return found;
+    return (x.kind == D_VAR || x.kind == D_FUNC) && x.param ? x.param - 1 : 0;
+}
+/* a body's var arguments: the arguments object, or (one its parameters had made before) a var that begins as it */
+static void args_var(js_cc *cc, uint32_t s, uint32_t found) {
+    uint32_t f = cc->scopes[s].fn;
+    if (cc->fns[f].flags & (JF_ARROW | FN_FIELDS | FN_STATIC | FN_BLOCK | JF_TOPLEVEL)) return;
+    uint32_t a = cc->fns[f].args_decl;
+    if (a) { if (a != found && !cc->decls[found].param) cc->decls[found].param = a + 1; return; }
+    cc->decls[found].kind = D_ARGS;
+    cc->fns[f].args_decl = found;
+    cc->fns[f].flags |= JF_ARGUMENTS;
+}
 static void resolve(js_cc *cc) {
     /* each scope's class, the first whose scope it is */
     clear(cc->scope_cls);
@@ -3811,7 +3906,16 @@ static void resolve(js_cc *cc) {
         for (;;) {
             found = scope_find(cc, s, ref.atom);
             if (found && heritage_hides(cc, s, (uint32_t)r, found)) found = 0;
-            if (found) break;
+            if (found && params_end(cc, s) && r < cc->fns[cc->scopes[s].fn].pref) found = params_see(cc, s, found);
+            if (found) {
+                uint32_t k = cc->decls[found].kind;
+                if (k == D_VAR && ref.atom == cc->kw[K_ARGUMENTS] && cc->scopes[s].kind == SC_FUNC && !cc->scopes[s].synth && found >= params_end(cc, s))
+                    args_var(cc, s, found);
+                else if (k == D_DEAD) cc->decls[found].kind = D_LET;
+                /* a parameter read (or written) before its turn: checked wherever it is */
+                else if ((k == D_PARAM || k == D_VAR) && r < cc->decls[found].slot && r != cc->decls[found].envslot) cc->decls[found].kind = D_TDZ;
+                break;
+            }
             if (cc->scopes[s].kind == SC_FUNC && ref.atom == cc->kw[K_ARGUMENTS]) {
                 uint32_t f = cc->scopes[s].fn;
                 if (cc->fns[f].flags & (FN_FIELDS | FN_STATIC | FN_BLOCK)) {
@@ -3843,7 +3947,7 @@ static void resolve(js_cc *cc) {
     for (size_t n = 1; n < len(cc->nodes); n++) {
         jnode e = cc->nodes[n];
         if (e.k != N_CALL || !(e.op & NF_EVAL)) continue;
-        uint32_t vs = var_scope(cc, e.s);
+        uint32_t vs = var_scope(cc, e.s), re = cc->nodes[e.a].k == N_IDENT ? cc->nodes[e.a].a : 0;
         if (cc->scopes[vs].kind == SC_FUNC && !cc->scopes[vs].synth && !cc->scopes[vs].dyn && !(cc->fns[cc->scopes[vs].fn].flags & JF_STRICT))
             dyn_decl(cc, vs, D_EV, cc->ev_atom);
         int args_done = 0;
@@ -3851,12 +3955,19 @@ static void resolve(js_cc *cc) {
             if (cc->scopes[s].kind == SC_SCRIPT) break;
             if (!args_done && cc->scopes[s].kind == SC_FUNC && !cc->scopes[s].synth) {
                 uint32_t f = cc->scopes[s].fn;
-                if (!(cc->fns[f].flags & (JF_ARROW | FN_FIELDS))) { args_decl(cc, f); args_done = 1; }
+                if (!(cc->fns[f].flags & (JF_ARROW | FN_FIELDS))) {
+                    uint32_t va = scope_find(cc, s, cc->kw[K_ARGUMENTS]);
+                    if (va && cc->decls[va].kind == D_VAR && va >= params_end(cc, s)) args_var(cc, s, va);
+                    args_decl(cc, f);
+                    args_done = 1;
+                }
             }
             for (uint32_t d = cc->scopes[s].first; d; d = cc->decls[d].next) {
                 jdecl x = cc->decls[d];
                 if (x.kind == D_EVALVAR || x.fn == JS_SYNTH_FN) continue;
                 if (x.kind == D_SELF && !x.captured) cc->decls[d].scope = cc->fns[x.fn].scope;
+                else if (x.kind == D_DEAD) cc->decls[d].kind = D_LET;
+                else if ((x.kind == D_PARAM || x.kind == D_VAR) && re < x.slot) cc->decls[d].kind = D_TDZ;
                 cc->decls[d].captured = 1;
                 cc->scopes[cc->decls[d].scope].has_env = 1;
             }
@@ -3963,7 +4074,7 @@ static void gen_this(CC);
 static void gen_stmt(CC, uint32_t n);
 static void gen_pattern(CC, uint32_t p, int init);
 
-static int is_lexical(uint32_t kind) { return kind == D_LET || kind == D_CONST || kind == D_CLASS; }
+static int is_lexical(uint32_t kind) { return kind == D_LET || kind == D_CONST || kind == D_CLASS || kind == D_TDZ; }
 static int is_script_decl(js_cc *cc, uint32_t d) { return d && cc->scopes[cc->decls[d].scope].kind == SC_SCRIPT; }
 
 /* the environments between a scope and a declaration's: how deep its cell is */
@@ -4034,9 +4145,26 @@ static int passes_with(js_cc *cc, uint32_t n) {
     return 0;
 }
 
-/* a direct eval's site: every binding on its chain (each kept in an environment), the
+/* what the code of a direct eval made at reference re sees declaration d of scope s as (0: not at all): in a function's
+   parameters not the body's names (a var of a parameter's refused, as V8 does); in its body its own, not the parameter
+   of the name, and the parameters set by then */
+static uint32_t site_kind(js_cc *cc, uint32_t s, uint32_t d, uint32_t re) {
+    uint32_t pe = params_end(cc, s), k = cc->decls[d].kind;
+    if (!pe) return k;
+    if (re < cc->fns[cc->scopes[s].fn].pref) {
+        if (d >= pe) return k == D_ARGS || k == D_EV ? k : 0;
+        return k == D_PARAM || k == D_VAR ? D_TDZ : k;
+    }
+    if (d < pe && scope_find(cc, s, cc->decls[d].atom) != d) return 0;
+    if (k == D_ARGS && cc->fns[cc->scopes[s].fn].args_decl == d) {
+        uint32_t mine = scope_find(cc, s, cc->decls[d].atom);
+        if (mine && mine != d) return 0;
+    }
+    return k == D_TDZ ? D_PARAM : k;
+}
+/* a direct eval's site (its call's name reference re): every binding on its chain (each kept in an environment), the
    caller's strictness, whether a function holds the site */
-static uint32_t gen_eval_site(CC, uint32_t site) {
+static uint32_t gen_eval_site(CC, uint32_t site, uint32_t re) {
     js_evalsite es;
     memset(&es, 0, sizeof es);
     es.first = (uint32_t)len(vm->eval_binds);
@@ -4047,7 +4175,9 @@ static uint32_t gen_eval_site(CC, uint32_t site) {
         for (uint32_t d = cc->scopes[s].first; d; d = cc->decls[d].next) {
             jdecl x = cc->decls[d];
             if (!x.captured || x.kind == D_EVALVAR) continue;
-            js_evalbind b = { x.atom, x.kind, env_depth(cc, site, x.scope), x.envslot, 0, 0 };
+            uint32_t kind = site_kind(cc, s, d, re);
+            if (!kind) continue;
+            js_evalbind b = { x.atom, kind, env_depth(cc, site, x.scope), x.envslot, 0, 0 };
             /* a private name's binding: its kind and its class's name with it */
             if (x.priv) {
                 jpriv q = cc->privs[x.priv - 1];
@@ -4157,8 +4287,9 @@ static void gen_scope_decls(CC, uint32_t sc, uint32_t from) {
     for (uint32_t d = cc->scopes[sc].first; d; d = cc->decls[d].next) {
         jdecl x = cc->decls[d];
         if (x.fn != cc->gen_fn && cc->scopes[sc].kind != SC_SCRIPT) continue;
-        if (is_lexical(x.kind) && !x.captured) { emit_op(vm, OP_HOLE); emit_op(vm, OP_PUT_LOC); emit16(vm, x.slot); }
-        if (x.kind == D_FUNC && x.init) {
+        if (is_lexical(x.kind) && x.kind != D_TDZ && !x.captured) { emit_op(vm, OP_HOLE); emit_op(vm, OP_PUT_LOC); emit16(vm, x.slot); }
+        /* (a function of a parameter's name, in a simple list, takes its place) */
+        if ((x.kind == D_FUNC || x.kind == D_PARAM) && x.init) {
             emit_op(vm, OP_CLOSURE);
             emit32(vm, cc->fns[x.init - 1].id);
             gen_put(CCA, x.atom, d, from, 0, 1);
@@ -4640,7 +4771,7 @@ static void gen_call(CC, uint32_t n) {
         note_call(cc, cpos, c.pos, c.d);
         emit_op(vm, OP_CALL_EVAL);
         emit16(vm, c.c);
-        emit32(vm, gen_eval_site(CCA, c.s));
+        emit32(vm, gen_eval_site(CCA, c.s, cc->nodes[c.a].k == N_IDENT ? cc->nodes[c.a].a : 0));
         return;
     }
     if (passes_with(cc, callee)) {
@@ -5551,7 +5682,7 @@ static void gen_void(CC, uint32_t n) {
             uint32_t d = cc->refs[tg.a].decl;
             if (d && !is_script_decl(cc, d) && !cc->decls[d].captured && cc->decls[d].kind != D_CONST && cc->decls[d].kind != D_SELF &&
                 cc->decls[d].kind != D_CLASS) {
-                if (cc->decls[d].kind == D_LET) {
+                if (cc->decls[d].kind == D_LET || cc->decls[d].kind == D_TDZ) {
                     uint32_t at0 = (uint32_t)tg.num, i = at0, k = 1;
                     while (i < srcn && lx_id_at(src, srcn, i, i > at0, &k)) i += k;
                     site_at(vm, cc, JSS_PLAIN, at0, i);
@@ -5897,9 +6028,13 @@ static void gen_stmt(CC, uint32_t n) {
         /* for await: each step's result awaited; its iterator closed the async way */
         uint32_t sc = s.s;
         int aw = s.op == 2;
+        uint32_t dead = (uint32_t)s.num;
+        if (!dead_read(cc, dead)) dead = 0;
+        if (dead) gen_block_enter(CCA, dead);
         if (s.op) iter_subject(cc, s.b, aw ? JSS_CALLED | JSS_AWAITED : JSS_CALLED, s.pos, s.d);
         pos_s(vm, v8_pos(cc, s.b));
         gen_expr(CCA, s.b);
+        if (dead) gen_block_leave(CCA, dead);
         if (s.op) site_at(vm, cc, (aw ? JSS_AITER : JSS_ITER) | (is_call(cc, s.b) ? JSS_CALLED : 0), s.pos, s.d);
         emit_op(vm, aw ? OP_ITER_ASYNC : s.op ? OP_ITER_OF : OP_ITER_IN);
         uint32_t h = 0;
@@ -6056,7 +6191,7 @@ static void assign_slots(js_cc *cc, uint32_t f) {
         jdecl x = cc->decls[d];
         if (cc->scopes[x.scope].kind == SC_SCRIPT) continue;
         if (x.kind == D_SELF && !x.captured) continue;
-        if (x.kind == D_IMPORT) continue;
+        if (x.kind == D_IMPORT || x.kind == D_DEAD) continue;
         if (x.kind == D_PARAM && x.param) cc->decls[d].slot = x.param - 1;
         else if (!x.captured) cc->decls[d].slot = cc->nslots++;
         if (x.captured) cc->decls[d].envslot = cc->scopes[x.scope].nenv++;
@@ -6185,6 +6320,10 @@ static void gen_function(CC, uint32_t f) {
                 emit_op(vm, OP_PUT_ENV);
                 emit(vm, 0);
                 emit16(vm, x.envslot);
+            } else if (x.kind == D_TDZ && !x.captured) {
+                emit_op(vm, OP_HOLE);
+                emit_op(vm, OP_PUT_LOC);
+                emit16(vm, x.slot);
             } else if (x.kind == D_ARGS) {
                 if (fn_maps_args(cc, f)) {
                     /* each parameter's cell, the last of a name the one it maps (sloppy duplicates) */
@@ -6215,7 +6354,7 @@ static void gen_function(CC, uint32_t f) {
             jnode t = cc->nodes[p.a];
             if (p.op & NF_REST) { emit_op(vm, OP_REST); emit16(vm, i); gen_pattern(CCA, p.a, 1); continue; }
             int simple = t.k == N_IDENT && !p.b;
-            if (simple) continue;
+            if (simple && cc->decls[cc->refs[t.a].decl].kind != D_TDZ) continue;
             emit_op(vm, OP_GET_LOC);
             emit16(vm, i);
             gen_default(CCA, p.b, p.a);
@@ -6224,6 +6363,14 @@ static void gen_function(CC, uint32_t f) {
             pat_init(CCA, p.a, 0, p.b ? JSS_DEFAULTED : JSS_PLAIN, 0, 0);
             gen_pattern(CCA, p.a, 1);
         }
+        /* the body's own vars of the parameters' names (and arguments) begin as those are */
+        if (F.pdecl)
+            for (uint32_t d = cc->scopes[fs].first; d; d = cc->decls[d].next) {
+                jdecl x = cc->decls[d];
+                if (x.kind != D_VAR || !x.param) continue;
+                gen_get_static(CCA, x.atom, x.param - 1, fs);
+                gen_put_static(CCA, x.atom, d, fs, 0, 1);
+            }
         if (!cc->completion) gen_scope_decls(CCA, fs, fs);
         /* a generator's call ends here, its object returned: the body runs at next() */
         if (F.flags & JF_GENERATOR) emit_op(vm, OP_GEN_START);

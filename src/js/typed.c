@@ -1571,7 +1571,7 @@ void js_typed_init(js_vm *vm, uint32_t first) {
     td_def(vm, vm->arraybuffer_proto, "resize", first + JTN_AB_RESIZE, 1);
     td_def(vm, vm->arraybuffer_proto, "transfer", first + JTN_AB_TRANSFER, 0);
     td_def(vm, vm->arraybuffer_proto, "transferToFixedLength", first + JTN_AB_TRANSFER_FIXED, 0);
-    js_define(vm, vm->arraybuffer_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "ArrayBuffer")), JS_SHAPE_HIDDEN);
+    js_define(vm, vm->arraybuffer_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "ArrayBuffer")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     /* %TypedArray%: the constructors' prototype, and its prototype the arrays' */
     vm->typedarray_proto = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     uint32_t ta = js_native_new(vm, first + JTN_CTOR, js_atom_ascii(vm, "TypedArray"), 0);
@@ -1603,7 +1603,7 @@ void js_typed_init(js_vm *vm, uint32_t first) {
     td_get(vm, vm->dataview_proto, "buffer", first + JTN_DV_BUFFER);
     td_get(vm, vm->dataview_proto, "byteLength", first + JTN_DV_BYTELENGTH);
     td_get(vm, vm->dataview_proto, "byteOffset", first + JTN_DV_BYTEOFFSET);
-    js_define(vm, vm->dataview_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "DataView")), JS_SHAPE_HIDDEN);
+    js_define(vm, vm->dataview_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "DataView")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     static const char *const dn[] = { "Int8", "Uint8", "", "Int16", "Uint16", "Int32", "Uint32", "Float32", "Float64", "BigInt64", "BigUint64" };
     for (uint32_t t = 0; t < JTA_N; t++) {
         if (t == JTA_UINT8C) continue;
@@ -1628,8 +1628,8 @@ void js_typed_init(js_vm *vm, uint32_t first) {
     td_get(vm, vm->textdec_proto, "fatal", first + JTN_TD_FATAL);
     td_get(vm, vm->textdec_proto, "ignoreBOM", first + JTN_TD_IGNOREBOM);
     td_def(vm, vm->textdec_proto, "decode", first + JTN_TD_DECODE, 0);
-    js_define(vm, vm->textenc_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextEncoder")), JS_SHAPE_HIDDEN);
-    js_define(vm, vm->textdec_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextDecoder")), JS_SHAPE_HIDDEN);
+    js_define(vm, vm->textenc_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextEncoder")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+    js_define(vm, vm->textdec_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextDecoder")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 }
 
 /* the shared methods on %TypedArray%.prototype wrapped (builtins.c calls this once it has

@@ -1551,7 +1551,7 @@ static uint32_t px_ctor(js_vm *vm, const char *name, uint32_t id, uint32_t nargs
     return c;
 }
 static void px_tag(js_vm *vm, uint32_t proto, const char *tag) {
-    js_define(vm, proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, tag)), JS_SHAPE_HIDDEN);
+    js_define(vm, proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, tag)), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 }
 
 /* Proxy, Reflect and the weak collections; first, the native id of JPX_PROXY */

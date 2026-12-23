@@ -726,5 +726,5 @@ void js_big_init(js_vm *vm, uint32_t first) {
         uint32_t at = js_atom_ascii(vm, pn[i]);
         js_define(vm, vm->bigint_proto, at, jv_obj(js_native_new(vm, first + pi[i], at, 0)), JS_SHAPE_HIDDEN);
     }
-    js_define(vm, vm->bigint_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "BigInt")), JS_SHAPE_HIDDEN);
+    js_define(vm, vm->bigint_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "BigInt")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 }

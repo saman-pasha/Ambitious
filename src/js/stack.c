@@ -275,7 +275,8 @@ static void st_meet_run(js_vm *vm, st_walk *w, uint32_t g) {
     uint32_t at = vm->objs[arr].a;
     uint32_t func = (uint32_t)jv_dbl(vm->slots[at + 4]);
     jv recv = vm->slots[at + ((vm->funcs[func].flags & JF_ARROW) ? 10 : 6)];
-    st_meet(vm, w, recv, (uint32_t)jv_dbl(vm->slots[at + 2]), func, STF_ASYNC, (uint32_t)jv_dbl(vm->slots[at]));
+    jv fn = vm->slots[at + 2];
+    st_meet(vm, w, recv, jv_is_obj(fn) ? jv_idx(fn) : 0, func, STF_ASYNC, (uint32_t)jv_dbl(vm->slots[at]));
 }
 
 /* the async calls the code running is awaited by, as V8 follows them (its CaptureAsyncStackTrace): from the promise the
@@ -505,6 +506,44 @@ static uint32_t st_ctor_of(js_vm *vm, uint32_t proto) {
     return st_ctor_name(vm, c, vm->objs[c].kind == JK_CLOSURE ? vm->objs[c].a : 0);
 }
 
+/* the name of a built-in object's class by its kind: V8's class_name */
+static const char *st_class(js_vm *vm, uint32_t o) {
+    static const char *const typed[JTA_N] = { "Int8Array", "Uint8Array", "Uint8ClampedArray", "Int16Array", "Uint16Array",
+        "Int32Array", "Uint32Array", "Float32Array", "Float64Array", "BigInt64Array", "BigUint64Array" };
+    uint32_t weak = vm->objs[o].flags & JO_WEAK;
+    switch (vm->objs[o].kind) {
+    case JK_ARGUMENTS: return "Arguments";
+    case JK_CLOSURE: case JK_NATIVE: case JK_BOUND: return "Function";
+    case JK_ERROR: return "Error";
+    case JK_ARRAY: return "Array";
+    case JK_BOOLEAN: return "Boolean";
+    case JK_NUMBER: return "Number";
+    case JK_STRING: return "String";
+    case JK_SYMBOL: return "Symbol";
+    case JK_BIGINT: return "BigInt";
+    case JK_DATE: return "Date";
+    case JK_REGEXP: return "RegExp";
+    case JK_MAP: if (weak) return "WeakMap"; return "Map";
+    case JK_SET: if (weak) return "WeakSet"; return "Set";
+    case JK_PROMISE: return "Promise";
+    case JK_ARRAYBUFFER: return "ArrayBuffer";
+    case JK_DATAVIEW: return "DataView";
+    case JK_TYPEDARRAY: return typed[(((uint32_t)vm->objs[o].flags >> JO_TA_SHIFT) & 15u) % JTA_N];
+    }
+    return "Object";
+}
+/* an iterator's constructor's (0: an array's, which goes by its prototype's Symbol.toStringTag) */
+static const char *st_iter_class(uint32_t mode) {
+    switch (mode) {
+    case JI_HELPER: case JI_PROTOCOL: return "Iterator";
+    case JI_STRING: return "StringIterator";
+    case JI_REGEXP: return "RegExpStringIterator";
+    case JI_MAP: case JI_MAP_KEYS: case JI_MAP_VALUES: return "MapIterator";
+    case JI_SET: case JI_SET_ENTRIES: return "SetIterator";
+    }
+    return 0;
+}
+
 /* V8's GetConstructorName of an object: its constructor's, when new made it by that very one; else, up its prototypes,
    an own Symbol.toStringTag or (past the object) an own constructor; else its class */
 uint32_t js_constructor_name(js_vm *vm, jv recv) {
@@ -522,7 +561,10 @@ uint32_t js_constructor_name(js_vm *vm, jv recv) {
         if (vm->throwing) { vm->throwing = 0; vm->exception = JV_UNDEF; t = JV_UNDEF; }
         if (jv_is_str(t) && st_len(vm, jv_idx(t))) return jv_idx(t);
     }
-    if (k == JK_ITER && vm->objs[o].c == JI_HELPER) return js_str_ascii(vm, "Iterator");
+    if (k == JK_ITER) {
+        const char *itn = st_iter_class(vm->objs[o].c);
+        if (itn) return js_str_ascii(vm, itn);
+    }
     /* an error its own constructor made (its prototype the engine's): that one's name, whatever its toStringTag */
     if (k == JK_ERROR && vm->objs[vm->objs[o].proto].kind == JK_PLAIN && !vm->objs[vm->objs[o].proto].b) {
         uint32_t p = vm->objs[o].proto;
@@ -543,7 +585,8 @@ uint32_t js_constructor_name(js_vm *vm, jv recv) {
         s = st_ctor_of(vm, x);
         if (s) return s;
     }
-    return js_str_ascii(vm, k == JK_ARGUMENTS ? "Arguments" : k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND ? "Function" : k == JK_ERROR ? "Error" : "Object");
+    if (!o) return js_str_ascii(vm, "Object");
+    return js_str_ascii(vm, st_class(vm, o));
 }
 
 /* V8's GetTypeName: what the receiver is called (0: a top-level call's, a constructor's) */
@@ -841,18 +884,35 @@ int js_error_describe(js_vm *vm, jv e, vector<char> *out) {
     return 1;
 }
 
+/* a collection's count, which the inspector writes after its class's name: an array's, a typed array's and an arguments
+   object's length, a map's and a set's size, a buffer's and a DataView's bytes */
+static int st_counted(js_vm *vm, uint32_t o, uint32_t *n) {
+    uint32_t k = vm->objs[o].kind;
+    *n = vm->objs[k == JK_ARGUMENTS ? vm->objs[o].a : o].b;
+    return k == JK_ARRAY || k == JK_ARGUMENTS || k == JK_MAP || k == JK_SET || k == JK_TYPEDARRAY || k == JK_ARRAYBUFFER || k == JK_DATAVIEW;
+}
+
 /* what a page's console says of a value nothing caught: an error's description; a function's or a regular expression's text,
-   an array with its length, another object by its class; a primitive its string, -0 and a BigInt's n told */
+   another object by its class, a collection with its count, a proxy by its target's class; a primitive its string, -0 and a
+   BigInt's n told */
 void js_uncaught_text(js_vm *vm, jv e, vector<char> *out) {
     char b[48];
     if (js_error_describe(vm, e, out)) return;
     if (jv_is_num(e) && jv_dbl(e) == 0 && signbit(jv_dbl(e))) { append_range(*out, "-0", 2); return; }
     if (jv_is_big(e)) { js_error_text(vm, e, out); push(*out, 'n'); return; }
     if (jv_is_sym(e)) { js_str_to_utf8(vm, js_sym_text(vm, jv_idx(e)), out); return; }
-    uint32_t k = jv_is_obj(e) ? vm->objs[jv_idx(e)].kind : JK_FREE;
-    if (!jv_is_obj(e) || k == JK_REGEXP || k == JK_DATE || js_is_callable(vm, e)) { js_error_text(vm, e, out); return; }
+    uint32_t o = jv_is_obj(e) ? jv_idx(e) : 0, k = o ? vm->objs[o].kind : JK_FREE, n = 0;
+    if (k == JK_PROXY) {
+        append_range(*out, "Proxy", 5);
+        if (!vm->objs[o].b) return;             /* revoked */
+        push(*out, '(');
+        js_str_to_utf8(vm, js_constructor_name(vm, jv_obj(vm->objs[o].a)), out);
+        push(*out, ')');
+        return;
+    }
+    if (!o || k == JK_REGEXP || k == JK_DATE || js_is_callable(vm, e)) { js_error_text(vm, e, out); return; }
     js_str_to_utf8(vm, js_constructor_name(vm, e), out);
-    if (k == JK_ARRAY) { snprintf(b, sizeof b, "(%u)", vm->objs[jv_idx(e)].b); append_range(*out, b, strlen(b)); }
+    if (st_counted(vm, o, &n)) { snprintf(b, sizeof b, "(%u)", n); append_range(*out, b, strlen(b)); }
 }
 
 static jv st_capture(js_vm *vm, uint32_t args, uint32_t argc) {

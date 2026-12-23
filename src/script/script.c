@@ -183,6 +183,46 @@ static void sh_error_rec(js_vm *vm, uint32_t run, uint32_t phase, const char *m,
     h->rt->error[e.index].message = t;
     h->rt->error[e.index].stack = st;
 }
+static void sh_tokens(const char *s, size_t n, vector<uint32_t> *out);
+static void sh_class_text(const dom_document *d, uint32_t x, vector<char> *cls);
+/* what the console says of a value nothing caught, as Chromium's inspector describes it: an element its tag's name with its
+   id and its classes ("p#a.b.c"), another node its name, a list its class and its length; the rest js_uncaught_text's */
+static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
+    uint32_t o = jv_is_obj(e) ? jv_idx(e) : 0;
+    uint32_t c = o && vm->host && vm->objs[o].kind == JK_HOST ? vm->objs[o].c : 0;
+    if (c == HK_LIST || c == HK_CLASSLIST) {
+        js_uncaught_text(vm, e, out);
+        jv n = js_get(vm, e, A_LENGTH);
+        if (vm->throwing) return;
+        char b[24];
+        snprintf(b, sizeof b, "(%u)", (uint32_t)js_to_number(vm, n));
+        append_range(*out, b, strlen(b));
+        return;
+    }
+    const dom_document *d = vm->host ? vm->host->d : 0;
+    uint32_t x = c == HK_NODE ? vm->objs[o].a : 0;
+    if (!x || x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) { js_uncaught_text(vm, e, out); return; }
+    if (!sh_is_elem(d, x)) {
+        dom_node_kind k = d->node[x].kind;
+        if (k == DOM_NODE_KIND_TEXT) append_range(*out, "#text", 5);
+        else if (k == DOM_NODE_KIND_COMMENT) append_range(*out, "#comment", 8);
+        else if (k == DOM_NODE_KIND_FRAGMENT) append_range(*out, "#document-fragment", 18);
+        else if (k == DOM_NODE_KIND_DOCTYPE) append_range(*out, "<!DOCTYPE html>", 15);
+        else append_range(*out, "#document", 9);
+        return;
+    }
+    append_range(*out, names_ptr(d, d->node[x].name), names_len(d, d->node[x].name));
+    uint32_t id = sh_attr_z(d, x, "id");
+    if (id && d->attr[id].value.len) {
+        push(*out, '#');
+        append_range(*out, text_ptr(d, d->attr[id].value), d->attr[id].value.len);
+    }
+    vector<char> cls;
+    vector<uint32_t> tk;
+    sh_class_text(d, x, &cls);
+    sh_tokens(data(cls), len(cls), &tk);
+    for (size_t i = 0; i + 1 < len(tk); i += 2) { push(*out, '.'); append_range(*out, data(cls) + tk[i], tk[i + 1]); }
+}
 /* the exception in flight, recorded as uncaught and cleared: 1; the budget past: 2 */
 static int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase) {
     if (vm->throwing == 2) return 2;
@@ -190,7 +230,8 @@ static int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase) {
     vm->throwing = 0;
     vm->exception = JV_UNDEF;
     vector<char> m;
-    js_uncaught_text(vm, e, &m);
+    sh_describe(vm, e, &m);
+    if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }   /* a getter it read threw */
     if (vm->host) sh_error_rec(vm, run, phase, data(m), len(m));
     else {
         push(m, '\n');
@@ -207,7 +248,7 @@ void js_report_error(js_vm *vm, jv e, uint32_t phase) {
     jv saved = vm->exception;
     vm->throwing = 0;
     vector<char> m;
-    js_uncaught_text(vm, e, &m);
+    sh_describe(vm, e, &m);
     if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }   /* its text's getter threw: the text so far */
     if (vm->throwing == 0 && was) { vm->throwing = was; vm->exception = saved; }
     if (vm->host && vm->host->rt) sh_error_rec(vm, vm->cur_run, phase, data(m), len(m));
@@ -3523,7 +3564,7 @@ static void sh_module_run(js_vm *vm, uint32_t x, uint32_t res, uint32_t m, const
         sh_checkpoint(vm);
         if (vm->objs[cap].a == JP_REJECTED) {
             vector<char> t;
-            js_uncaught_text(vm, vm->objs[cap].x, &t);
+            sh_describe(vm, vm->objs[cap].x, &t);
             h->rt->run[run].outcome = SCRIPT_OUTCOME_THREW;
             sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(t), len(t));
         }
