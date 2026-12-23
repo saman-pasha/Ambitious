@@ -302,8 +302,9 @@ static int pc_allows(js_vm *vm, int f, const char *origin, int same) {
     if (r.given) return r.all || (r.self && same) || pc_rule_has(&r, origin);
     return pc_default(vm, f, same);
 }
-/* whether the document that the iframe x of the VM's document holds, of an origin (same: its parent's), has the feature */
-static int pc_framed(js_vm *vm, uint32_t x, int f, const char *origin, int same) {
+/* whether the document that the iframe x of the VM's document holds, of an origin (same: its parent's), has the feature: as it
+   finds it itself (within), or as its parent sees it (a sandboxed document finds itself without focus-without-user-activation) */
+static int pc_framed(js_vm *vm, uint32_t x, int f, const char *origin, int same, int within) {
     char self[PC_ORIGIN];
     pc_rule r = { 0 }, a = { 0 };
     sh_origin(vm, self, PC_ORIGIN);
@@ -312,6 +313,7 @@ static int pc_framed(js_vm *vm, uint32_t x, int f, const char *origin, int same)
     if (r.given && !(r.all || (r.self && same) || pc_rule_has(&r, origin))) return 0;
     pc_allow(vm->host->d, x, f, &a);
     if (a.given) return a.all || a.src || (a.self && same) || pc_rule_has(&a, origin);
+    if (within && f == pc_find("focus-without-user-activation", 29) && sh_attr_z(vm->host->d, x, "sandbox")) return 0;
     return pc_default(vm, f, same);
 }
 static int pc_inherited(js_vm *vm, int f) {
@@ -319,7 +321,7 @@ static int pc_inherited(js_vm *vm, int f) {
     if (!h->fr || !h->frame) return 1;
     const sh_frames *fr = h->fr;
     uint32_t p = fr->f[h->frame].parent;
-    return pc_framed(fr->vm[p], fr->f[h->frame].iframe, f, fr->f[h->frame].origin_text, fr->f[h->frame].origin && fr->f[h->frame].origin == fr->f[p].origin);
+    return pc_framed(fr->vm[p], fr->f[h->frame].iframe, f, fr->f[h->frame].origin_text, fr->f[h->frame].origin && fr->f[h->frame].origin == fr->f[p].origin, 1);
 }
 
 /* the origin of the document an iframe's src names; *same when it is its parent's own */
@@ -360,10 +362,13 @@ static void pc_scope_of(js_vm *vm, uint32_t o, pc_scope *s) {
     if (s->x) pc_src_origin(vm, s->x, s->origin, &s->same);
     else sh_origin(vm, s->origin, PC_ORIGIN);
 }
+/* a parent sees unload in a frame's document of an origin of its own, which finds itself without */
+static int pc_unloads(const pc_scope *s, int f) { return s->x && strcmp(s->origin, "null") == 0 && strcmp(pc_name(f), "unload") == 0; }
 /* the feature for an origin (0: the policy's own) */
 static int pc_ask(js_vm *vm, const pc_scope *s, int f, const char *origin) {
     if (!s->x) return pc_allows(vm, f, origin ? origin : s->origin, !origin);
-    if (!pc_framed(vm, s->x, f, s->origin, s->same)) return 0;
+    if (pc_unloads(s, f)) return 1;
+    if (!pc_framed(vm, s->x, f, s->origin, s->same, 0)) return 0;
     return !origin || pc_open(vm, f) || (strcmp(origin, "null") != 0 && strcmp(origin, s->origin) == 0);
 }
 static void pc_push(js_vm *vm, uint32_t arr, const char *s, size_t n) { js_array_push(vm, arr, sh_str(vm, s, n)); }
@@ -372,7 +377,7 @@ static jv pc_list(js_vm *vm, const pc_scope *s, int f) {
     pc_rule r = { 0 };
     if (s->x ? !pc_ask(vm, s, f, 0) : !pc_inherited(vm, f)) return jv_obj(arr);
     if (!s->x) pc_header(vm, f, &r);
-    if (r.given ? r.all : pc_open(vm, f)) { pc_push(vm, arr, "*", 1); return jv_obj(arr); }
+    if (r.given ? r.all : pc_open(vm, f) || pc_unloads(s, f)) { pc_push(vm, arr, "*", 1); return jv_obj(arr); }
     if ((!r.given || r.self) && strcmp(pc_name(f), "unload") != 0 && strcmp(s->origin, "null") != 0) pc_push(vm, arr, s->origin, strlen(s->origin));
     for (size_t i = 0, b = 0; i < len(r.origins); i++) if (r.origins[i] == '\n') { pc_push(vm, arr, data(r.origins) + b, i - b); b = i + 1; }
     return jv_obj(arr);
