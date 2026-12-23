@@ -127,7 +127,7 @@ image      ok                 200     159  https://localhost:H1/h2/r2.png  image
 R = rs(1,1,0), P = h2, U = 'https://localhost:H2/h2/r.html', F = 'https://localhost:H2/h2/r.html'
 R = rs(1,2,0), P = http1, U = 'https://localhost:H2/h2/r1.css', F = 'https://localhost:H1/h2/r1-to.css'
 R = rs(1,3,0), P = h2, U = 'https://localhost:H1/h2/r2.png', F = 'https://localhost:H2/h2/r2-to.png'
-ambitious: the reasoner answered 2 to query:
+N = n(1,14,0), X = declared('rgb(0, 139, 139)',written(darkcyan),by('.moved'),in(author))
 == a CONNECT proxy: HTTP/2 inside its tunnel, one tunnel for the page and its parts
 Proxied = 31, H2 = 31, OnOne = 31
 -- what the proxy was asked
