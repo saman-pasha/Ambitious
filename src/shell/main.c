@@ -843,6 +843,7 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
        in its iframes' boxes (src/shell/frame.c), then its load and every frame's timers run
        as one event loop (Phase 12u) */
     vm->host->page = pr;
+    vm->host->denied = denied;
     int scripts = !(denied & (1u << NET_KIND_SCRIPT));
     if (scripts) script_run_parse(vm);
     int framed = amb_frames_any(d);

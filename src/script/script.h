@@ -232,6 +232,8 @@ typedef struct sh_frames {
     int dark, reduced;
 } sh_frames;
 
+/* a classic script's base URL: its number, its place in the host's sbtext */
+typedef struct sh_sbase { uint32_t script, off, len; } sh_sbase;
 struct js_host {
     dom_document *d;
     net_loader *nt;
@@ -381,6 +383,17 @@ struct js_host {
     vector<uint32_t> sl_was;
     vector<uint32_t> sl_sig;
     uint32_t sl_on, sl_rev, sl_pos, sl_spare;
+    /* the document's base URL (src/script/links.c): its fallback base URL when that is not the document's own (TEXT: an
+       about:srcdoc or about:blank frame's, its parent's base as it was made); the base as it was last found (TEXT) and
+       the DOM's revision it was found at, plus one (0: to be found); the parse's base elements it has not come to yet,
+       each with how many of its scripts stand before it; the refused URL the console was told of (its place in the
+       DOM's text, plus one); the kinds of part the profile denies the site, for the parts asked for again; and the
+       base URLs of the classic scripts, sorted by their numbers (their text in sbtext) */
+    vector<char> fallback, base, sbtext;
+    uint64_t base_rev;
+    vector<uint32_t> base_late, base_before;
+    vector<sh_sbase> sbase;
+    uint32_t base_told, denied;
     /* the CSS Object Model (src/script/cssom.c): the page's sheets, rules and declarations as its
        scripts reach them (src/css/cssom.h says each field), their wrappers ROOTs while the page
        lives */

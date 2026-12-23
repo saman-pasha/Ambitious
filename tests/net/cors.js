@@ -14,8 +14,11 @@
 //   count        its body is how many requests the path had: "got N"
 //   echo         its body is the request: its method, its body and its headers, as JSON
 // and an OPTIONS that asks for a method (a preflight), unless there is nopre, by ps=, ph= and pb=:
-// the status (204), the header lines and the body of the preflight's answer. /raw/NAME answers with
-// bytes no honest server sends (RAW, below), over HTTP/1.1 alone.
+// the status (204), the header lines and the body of the preflight's answer. A path with a part `at'
+// answers whatever is asked there, as its extension has it: a script that says its path, by the page's
+// say() or on the console, a sheet, a page that says its base URL, a picture (what a page asked for is
+// then the log's to say). /raw/NAME
+// answers with bytes no honest server sends (RAW, below), over HTTP/1.1 alone.
 //
 // --log appends a line a request: the server (A or B), the method, the path, then those of its
 // headers that a page has a part in, and its body.
@@ -99,6 +102,22 @@ function file(req, res, name) {
   res.end('not found');
 }
 
+// a path with a part `at': what its extension names
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const AT = {
+  '.js': (p) => `(self.say || console.log)('ran', ${JSON.stringify(p)});`,
+  '.mjs': (p) => `(self.say || console.log)('module', ${JSON.stringify(p)}, import.meta.url);\nexport default ${JSON.stringify(p)};`,
+  '.css': (p) => `.sheet { background: url(of-the-sheet.png) } /* ${p} */`,
+  '.html': (p) => `<!DOCTYPE html><title>${p}</title><script>(parent.say || console.log)('page', location.pathname, document.baseURI)</script>`,
+  '.png': () => PIXEL,
+  '.txt': (p) => p,
+};
+function at(res, p, search) {
+  const ext = path.extname(p);
+  res.writeHead(200, { 'content-type': TYPES[ext] || 'text/plain', 'access-control-allow-origin': '*' });
+  res.end((AT[ext] || AT['.txt'])(p + search));
+}
+
 // hostile answers: a head of a megabyte, tens of thousands of lines, lists as long, redirects
 // without end, control bytes in the headers CORS reads
 const names = (n) => Array.from({ length: n }, (_, i) => 'x-' + i).join(', ');
@@ -128,6 +147,7 @@ const site = (which) => (req, res) => {
     const body = Buffer.concat(parts), q = req.url.indexOf('?'), name = q < 0 ? req.url : req.url.slice(0, q);
     log(which, req, body);
     if (name.startsWith('/raw/')) { req.socket.write((RAW[name.slice(5)] || RAW.empty)(req)); req.socket.end(); }
+    else if (/\/at\//.test(name)) at(res, name, q < 0 ? '' : req.url.slice(q));
     else if (name.startsWith('/r/')) answer(req, res, body, name, new URLSearchParams(q < 0 ? '' : req.url.slice(q + 1)));
     else file(req, res, name);
   });

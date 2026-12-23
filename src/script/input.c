@@ -86,6 +86,7 @@ amb_interface(dom);
 amb_interface(net);
 amb_interface(html);
 amb_interface(script);
+#include "../net/base.h"
 #include "../html/encoding.h"
 #include "../html/encode.h"
 #include "../js/js.h"
@@ -104,6 +105,7 @@ int script_custom_form_value(js_vm *vm, uint32_t x, vector<char> *out);
 
 /* script.c's, view.c's and the loader's, which take vectors or are another unit's */
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
+void sh_page_url_v(js_vm *vm, vector<char> *out);
 void sh_text_of(const dom_document *d, uint32_t x, vector<char> *out);
 int script_view_rendered(struct js_host *h, uint32_t x);
 int script_view_visible(struct js_host *h, uint32_t x);
@@ -1020,17 +1022,18 @@ static size_t si_unfrag(const char *u) {
 }
 static void si_hash_task(js_vm *vm, const char *old, const char *now);
 void script_navigate(js_vm *vm, uint32_t cause, const char *url, size_t n) {
-    char base[4200], ref[8192], abs[8400];
-    sh_page_url(vm, base, sizeof base);
+    char base[8400], page[8400], ref[8192], abs[8400];
+    sh_base_url(vm, base, sizeof base);
+    sh_page_url(vm, page, sizeof page);
     snprintf(ref, sizeof ref, "%.*s", (int)n, url);
     /* encoding-parsed: its query in the document's encoding (a link's, location's, as Chromium's) */
     if (!net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs)) return;
     /* the fragment kept: net_url_resolve drops it, so it is put back from the reference */
     size_t hn = si_unfrag(ref);
     if (ref[hn] == '#' && strlen(abs) + strlen(ref + hn) < sizeof abs) strcat(abs, ref + hn);
-    size_t a = si_unfrag(abs), b = si_unfrag(base);
-    if (abs[a] == '#' && a == b && memcmp(abs, base, a) == 0 && cause != SCRIPT_NAV_CAUSE_RELOAD) {
-        si_hash_task(vm, base, abs);
+    size_t a = si_unfrag(abs), b = si_unfrag(page);
+    if (abs[a] == '#' && a == b && memcmp(abs, page, a) == 0 && cause != SCRIPT_NAV_CAUSE_RELOAD) {
+        si_hash_task(vm, page, abs);
         return;
     }
     si_navigate(vm, (script_nav_cause)cause, "GET", abs, strlen(abs), "", 0, "", 0, 0, "", 0);
@@ -1042,6 +1045,19 @@ void script_navigate(js_vm *vm, uint32_t cause, const char *url, size_t n) {
 static int si_form_attr(const dom_document *d, uint32_t form, uint32_t submitter, const char *sub, const char *mine, vector<char> *out) {
     if (submitter && si_attr(d, submitter, sub, out)) return 1;
     return si_attr(d, form, mine, out);
+}
+/* where x's navigation goes (HTML's get an element's target): its submitter's formtarget when it has one, else its
+   own target; and the target of the document's first base element with one when that is empty (measured: Chromium
+   takes an empty one for none). A NUL at its end */
+static void si_target(js_vm *vm, uint32_t x, uint32_t submitter, vector<char> *out) {
+    struct js_host *h = vm->host;
+    const dom_document *d = h->d;
+    if (!submitter || !si_attr(d, submitter, "formtarget", out)) si_attr(d, x, "target", out);
+    if (!len(*out)) {
+        uint32_t b = net_base_target(d, data(h->base_late), len(h->base_late));
+        if (b) si_attr(d, b, "target", out);
+    }
+    push(*out, 0);
 }
 /* a form's constraint validation (HTML 4.10.20.2, interactively 4.10.21.3 when report is
    set): each candidate the form owns that suffers from something, in tree order, fired its
@@ -1100,15 +1116,15 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
     if (!owner || h->navigated || !sh_connected(d, form)) return;
     int enc = si_form_enc(vm, form);
     vector<char> action, method, enctype, target, body;
-    char base[4200], ref[8192], abs[8400], ctype[200];
-    sh_page_url(vm, base, sizeof base);
-    if (!si_form_attr(d, form, submitter, "formaction", "action", &action) || !len(action)) { clear(action); append_range(action, base, strlen(base)); }
+    char base[8400], ref[8192], abs[8400], ctype[200];
+    /* an action resolved against the document's base; none, or an empty one, is the document's own URL */
+    sh_base_url(vm, base, sizeof base);
+    if (!si_form_attr(d, form, submitter, "formaction", "action", &action) || !len(action)) sh_page_url_v(vm, &action);
     snprintf(ref, sizeof ref, "%.*s", (int)len(action), data(action));
     /* the action encoding-parsed, in the document's encoding (measured: form.action) */
     if (!net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs)) return;
     int post = si_form_attr(d, form, submitter, "formmethod", "method", &method) && si_eq(&method, "post");
-    si_form_attr(d, form, submitter, "formtarget", "target", &target);
-    push(target, 0);
+    si_target(vm, form, submitter, &target);
     ctype[0] = 0;
     if (post) {
         if (si_form_attr(d, form, submitter, "formenctype", "enctype", &enctype) && si_eq(&enctype, "multipart/form-data")) {
@@ -1187,10 +1203,9 @@ void script_click_default(js_vm *vm, uint32_t x) {
         if ((si_is(d, y, "a") || si_is(d, y, "area")) && sh_attr_z(d, y, "href")) {
             vector<char> href, target;
             si_attr(d, y, "href", &href);
-            si_attr(d, y, "target", &target);
-            push(target, 0);
-            char base[4200], ref[8192], abs[8400];
-            sh_page_url(vm, base, sizeof base);
+            si_target(vm, y, 0, &target);
+            char base[8400], ref[8192], abs[8400];
+            sh_base_url(vm, base, sizeof base);
             snprintf(ref, sizeof ref, "%.*s", (int)len(href), data(href));
             if (!target[0] || strcmp(data(target), "_self") == 0) { script_navigate(vm, SCRIPT_NAV_CAUSE_LINK, data(href), len(href)); return; }
             if (net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs))

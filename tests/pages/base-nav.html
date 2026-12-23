@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<title>base: links and forms followed</title>
+<a id=before href="at/before.html">before</a>
+<base href="/dir/nav/x.html">
+<base target="_blank">
+<base target="_self">
+<body>
+<a id=plain href="at/plain.html">plain</a>
+<a id=self target=_self href="at/self.html">self</a>
+<a id=empty target="" href="at/empty.html">empty</a>
+<a id=hash target=_self href="#frag">hash</a>
+<a id=none target=_self href="">none</a>
+<a id=query target=_self href="?q">query</a>
+<form id=f1 action="at/f1.html"><button id=b1>b1</button></form>
+<form id=f2 action="" target=_self><button id=b2>b2</button></form>
+<form id=f3 target=_self><button id=b3 formaction="at/b3.html">b3</button></form>
+<form id=f4 action="at/f4.html" target=_self><button id=b4 formaction="">b4</button></form>
+<form id=f5 action="at/f5.html" target=_self><button id=b5 formtarget="">b5</button></form>
+<form id=f6 action="at/f6.html" target=""><button id=b6>b6</button></form>
+<form id=f8 action="at/f8.html"><button id=b8 formtarget="_self">b8</button></form>
+<button id=l1>location.href</button><button id=l2>assign</button><button id=l3>replace</button><button id=l7>submit()</button><button id=l8>click()</button><button id=l9>its target gone</button><button id=l10>its target empty</button><button id=l11>a target set first</button>
+<script>
+const on = (id, f) => document.getElementById(id).onclick = f, $ = (s) => document.querySelector(s);
+on('l1', () => { location.href = 'at/l1.html'; });
+on('l2', () => location.assign('at/l2.html'));
+on('l3', () => location.replace('at/l3.html'));
+on('l7', () => { $('#f1').submit(); });
+on('l8', () => { $('#plain').click(); });
+on('l9', () => { $('[target=_blank]').removeAttribute('target'); $('#plain').click(); });
+on('l10', () => { $('[target=_blank]').target = ''; $('#plain').click(); });
+on('l11', () => { const b = document.createElement('base'); b.target = '_self'; document.head.prepend(b); $('#plain').click(); });
+</script>

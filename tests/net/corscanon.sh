@@ -5,13 +5,14 @@
 # A console's empty lines go (a message of Chromium's that ends in a new line leaves one), and a
 # refused font's two (the console here has none for a font). A log's
 # lines are sorted, and each line's headers (a browser asks for a page's parts in an order of its
-# own); a favicon's goes, and what a document is asked with but its method and path (the types a
-# browser accepts are its own).
+# own); a favicon's goes, what a document is asked with but its method and path, and the kinds of
+# image and of document a request accepts that are Chromium's alone.
 what=$1; a=$2; b=$3; c=$4; dir=${5:-no such directory}
 one() {
   sed -e "s|$dir|DIR|g" -e "s/:$a\b/:PORTA/g" -e "s/:$b\b/:PORTB/g" -e "s/:$c\b/:PORTC/g" -e "s/%3A$a\b/%3APORTA/g" -e "s/%3A$b\b/%3APORTB/g" \
     -e "s/%253A$a\b/%253APORTA/g" -e "s/%253A$b\b/%253APORTB/g" -e 's|https:|http:|g' -e 's/https%3A/http%3A/g' -e 's/https%253A/http%253A/g' \
-    -e 's/[A-Z][a-z][a-z], [0-9][0-9] [A-Z][a-z][a-z] 20[0-9][0-9] [0-9:]* GMT/DATE/g'
+    -e 's/[A-Z][a-z][a-z], [0-9][0-9] [A-Z][a-z][a-z] 20[0-9][0-9] [0-9:]* GMT/DATE/g' \
+    -e 's#image/jxl,image/avif,##' -e 's#,application/signed-exchange;v=b3;q=0.7##'
 }
 if [ "$what" = console ]; then one | sed -e '/^$/d' -e '/^Access to font at/{N;d}'
 else

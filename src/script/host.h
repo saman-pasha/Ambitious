@@ -137,6 +137,25 @@ int script_forbidden_header(const char *name, size_t nn, const char *value, size
 int script_header_exposed(const net_loader *l, uint32_t res, const char *name, size_t nn);
 int script_line_next(const char *head, size_t n, size_t *at, size_t *name, size_t *name_n, size_t *value, size_t *value_n);
 
+/* ---- links.c's: the URLs of the document ----
+   the document's base URL into out; the loader's record of the page told it, for the cascade, the
+   layout and the frames (before each of them reads it); a base element x of the parse, with before
+   of its scripts standing before it; the parse come to its script i; its script x run, the parts
+   after it asked for again when the base changed; a classic script's base URL, url (its n bytes) or
+   (n 0) the document's, kept for its import()s; and found (vm->import_base) */
+void sh_base_url(js_vm *vm, char *out, size_t cap);
+void script_base_sync(js_vm *vm);
+void script_base_begin(js_vm *vm, uint32_t x, uint32_t before);
+void script_base_reach(js_vm *vm, uint32_t i);
+void script_base_moved(js_vm *vm, uint32_t x);
+void script_base_keep(js_vm *vm, uint32_t script, const char *url, size_t n);
+uint32_t script_import_base(js_vm *vm, uint32_t script);
+/* the members of nodes that are URLs, in script.c's table of names from HA_BASEURI on in this order
+   (href, src, action and data are there before them); read, and set: handled when x has one */
+enum { LN_BASEURI = 1, LN_URL, LN_DOCUMENTURI, LN_CURRENTSRC, LN_FORMACTION, LN_CITE, LN_POSTER, LN_HREF, LN_SRC, LN_ACTION, LN_DATA };
+jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled);
+int script_link_set(js_vm *vm, uint32_t x, uint32_t ln, jv v, int *handled);
+
 /* ---- input.c's: events of the user's, focus, forms, navigation ---- */
 void script_input_setup(js_vm *vm);
 jv script_input_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled);

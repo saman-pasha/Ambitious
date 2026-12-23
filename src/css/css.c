@@ -159,6 +159,7 @@ amb_implementation(css);
 #include "../dom/dom.h"
 #include "../net/url.h"
 #include "../net/ask.h"
+#include "../net/base.h"
 #include "cssom.h"
 
 /* the HTML module's encodings (src/html/encoding.h, whose own declarations need the DOM's and
@@ -4461,7 +4462,7 @@ static uint32_t css_layer_rank(css_style *s, uint32_t parent, uint32_t next) {
    without roots is rooted at (a style element's parent); the encoding its URLs' queries are
    written in (the sheet's, css_sheet_encoding; a style element's, its document's) */
 typedef struct css_pctx { uint32_t sheet, layer; int depth, ruled; css_origin origin; char base[2048]; int scoped; amb_span scope, scope_end;
-                          uint32_t scope_host, container; int enc; } css_pctx;
+                          uint32_t scope_host, container; int enc, in_doc; } css_pctx;
 
 static void css_rules(css_style *s, net_loader *net, css_pctx *cx, const char *t, size_t n);
 
@@ -4624,15 +4625,22 @@ static int css_url_of(const char *s, size_t n, char *out, size_t cap) {
     return 1;
 }
 
-/* a URL a sheet names, made absolute against its base, and fetched for the page, the sheet's URL
-   its referrer -- unless a page not read from a file names a file (the loader's rule, net.c): the
+/* a URL a sheet names, made absolute against its base, and fetched for the page, what names it its
+   referrer: the sheet that was fetched, or (own) the document whose element or script made it, whatever
+   its base -- unless that was not read from a file and names one (the loader's rule, net.c): the
    resource, or 0. A font (NET_KIND_OTHER) of the network is asked for in CORS mode, as Fonts 4 has
    it (4.8.2): another origin's server must let the page have it */
 static uint32_t css_fetch(net_loader *net, const css_pctx *cx, const char *ref, net_kind kind, char *abs, size_t cap) {
     /* its query in the sheet's encoding, as Chromium resolves a sheet's URLs (measured: a style element's in its
        document's, a fetched sheet's in its own) */
     if (!net || !cx->base[0] || !net_url_resolve_enc(cx->base, ref, cx->enc, abs, cap)) return 0;
-    if (strncmp(abs, "file:", 5) == 0 && strncmp(cx->base, "file:", 5) != 0) return 0;
+    char by[8400];
+    snprintf(by, sizeof by, "%s", cx->base);
+    if (cx->in_doc) {
+        amb_span fu = net->resource[net_page_of(net)].final_url;
+        snprintf(by, sizeof by, "%.*s", (int)fu.len, text_ptr(net, fu));
+    }
+    if (strncmp(abs, "file:", 5) == 0 && strncmp(by, "file:", 5) != 0) return 0;
     /* one the loader has fetched already (a cascade made again, as a page's is once its frames
        have loaded) is that one: Chromium fetches an imported sheet once (measured) */
     net_ask ask;
@@ -4648,7 +4656,7 @@ static uint32_t css_fetch(net_loader *net, const css_pctx *cx, const char *ref, 
         if (net->resource[r].live && net->resource[r].kind == kind && net->resource[r].mode == ask.mode && net->resource[r].url.len == al &&
             memcmp(text_ptr(net, net->resource[r].url), abs, al) == 0)
             return net->resource[r].outcome == NET_OUTCOME_OK ? r : 0;
-    net_resource_h h = net_fetch_as(net, abs, strlen(abs), kind, &ask, "GET", "", 0, "", 0, net_page_of(net), cx->base);
+    net_resource_h h = net_fetch_as(net, abs, strlen(abs), kind, &ask, "GET", "", 0, "", 0, net_page_of(net), by);
     return net->resource[h.index].outcome == NET_OUTCOME_OK ? h.index : 0;
 }
 
@@ -4696,10 +4704,10 @@ static void css_sheet_text(const net_loader *net, uint32_t r, int enc, size_t bo
 /* the tree the sheets being read are in (CSS Scoping 1): a shadow root's node and its depth; 0, the document */
 static dom_node_h css_read_tree;
 static uint32_t css_read_depth;
-/* a sheet's text, its comments stripped, read into a new sheet of the store; enc the encoding
-   its URLs' queries are written in */
+/* a sheet's text, its comments stripped, read into a new sheet of the store; in_doc: the document's own (an
+   element's, an adopted one), not one fetched; enc the encoding its URLs' queries are written in */
 static uint32_t css_sheet_read(css_style *s, net_loader *net, css_origin origin, const char *src, size_t n, const char *url,
-                               uint32_t parent, uint32_t layer, int depth, const char *base, uint32_t host, int enc) {
+                               uint32_t parent, uint32_t layer, int depth, const char *base, int in_doc, uint32_t host, int enc) {
     vector<char> t;
     css_strip_comments(src, n, &t);
     css_sheets_read++;
@@ -4718,6 +4726,7 @@ static uint32_t css_sheet_read(css_style *s, net_loader *net, css_origin origin,
     cx.origin = origin;
     cx.scope_host = host;
     cx.enc = enc;
+    cx.in_doc = in_doc;
     snprintf(cx.base, sizeof cx.base, "%s", base ? base : "");
     css_rules(s, net, &cx, data(t), len(t));
     s->revision++;
@@ -4758,7 +4767,7 @@ static void css_import(css_style *s, net_loader *net, css_pctx *cx, const char *
     int enc = css_sheet_encoding(net, r, cx->enc, &bom);
     vector<char> body;
     css_sheet_text(net, r, enc, bom, &body);
-    css_sheet_read(s, net, cx->origin, data(body), len(body), abs, cx->sheet, layer, cx->depth + 1, base, cx->scope_host, enc);
+    css_sheet_read(s, net, cx->origin, data(body), len(body), abs, cx->sheet, layer, cx->depth + 1, base, 0, cx->scope_host, enc);
 }
 
 /* the bytes begin as a font the painter reads: TrueType, OpenType (with TrueType or CFF
@@ -6080,7 +6089,7 @@ static void css_rules(css_style *s, net_loader *net, css_pctx *cx, const char *t
 }
 
 css_status css_parse_sheet(css_style *s, css_origin origin, const char *src, size_t src_len) {
-    css_sheet_read(s, 0, origin, src, src_len, 0, 0, 0, 0, 0, 0, 0);
+    css_sheet_read(s, 0, origin, src, src_len, 0, 0, 0, 0, 0, 0, 0, 0);
     return CSS_OK;
 }
 
@@ -10400,7 +10409,7 @@ static void css_om_adopted_read(css_style *s, net_loader *net, const dom_documen
         if (flags & CSS_OMR_DISABLED) continue;
         if (len(media) && !css_media_matches(data(media), len(media))) continue;
         push(base, 0);
-        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), data(base), 0, 0, 0, data(base), 0, net_encoding());
+        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), data(base), 0, 0, 0, data(base), 1, 0, net_encoding());
     }
 }
 
@@ -10418,17 +10427,16 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     uint32_t ua_end = (uint32_t)s->rule_len;
     /* a quirks-mode document's own sheets and style attributes are read with its quirky values */
     css_quirk_read = css_quirks;
-    /* the page's URL: the base its style elements' @imports and fonts resolve against */
+    /* the page's base URL, which its style elements' URLs are resolved against, but those of one that stands
+       before the base element: that one's are, as the parser found the document, the page's own URL's */
     char page[4096];
     page[0] = 0;
-    for (uint32_t r = 1; net && r < net->resource_len && !page[0]; r++)
-        if (net->resource[r].live && net->resource[r].kind == NET_KIND_DOCUMENT) {
-            amb_span fu = net->resource[r].final_url;
-            snprintf(page, sizeof page, "%.*s", (int)fu.len, text_ptr(net, fu));
-        }
+    uint32_t pr = net ? net_page_of(net) : 0, bx = pr && net->resource[pr].based ? net_base_element(doc, 0, 0) : 0;
+    if (pr) net_base_text(net, pr, page, sizeof page);
     /* what the page's scripts changed of its sheets, when they changed any */
     int om_any = css_om_reg_any(doc);
     for (uint32_t x = css_next_in_tree(doc, 1); x; x = css_next_in_tree(doc, x)) {
+        if (x == bx) bx = 0;
         int link = css_is_named(doc, x, "link");
         if (!css_is_named(doc, x, "style") && !css_is_svg_named(doc, x, "style") && !link) continue;
         if (!link && !css_style_type_ok(doc, x)) continue;
@@ -10451,7 +10459,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             vector<char> body;
             if (om & CSS_OMS_TEXT) append_range(body, data(omt), len(omt));
             else css_sheet_text(net, r, enc, bom, &body);
-            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, enc);
+            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, 0, enc);
             continue;
         }
         vector<char> t;
@@ -10461,7 +10469,14 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 if (doc->node[ch].kind == DOM_NODE_KIND_TEXT) append_range(t, text_ptr(doc, doc->node[ch].data), doc->node[ch].data.len);
         /* a style element's @scope without roots is rooted at its parent element */
         uint32_t host = doc->node[x].parent && css_is_element(doc, doc->node[x].parent) ? doc->node[x].parent : 0;
-        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, host, net_encoding());
+        if (bx) {
+            char early[4096];
+            amb_span fu = net->resource[pr].final_url;
+            snprintf(early, sizeof early, "%.*s", (int)fu.len, text_ptr(net, fu));
+            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), early, 0, 0, 0, early, 1, host, net_encoding());
+            continue;
+        }
+        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, 1, host, net_encoding());
     }
     if (om_any) css_om_adopted_read(s, net, doc, 1);
     /* each connected shadow tree's style elements and linked sheets, in its tree's order, read as its own */
@@ -10492,7 +10507,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 vector<char> body;
                 if (om & CSS_OMS_TEXT) append_range(body, data(omt), len(omt));
                 else append_range(body, bytes_ptr(net, net->resource[r].body), net->resource[r].body.len);
-                css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, net_encoding());
+                css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, 0, net_encoding());
                 continue;
             }
             vector<char> t;
@@ -10501,7 +10516,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 for (uint32_t ch = doc->node[x].first_child; ch; ch = doc->node[ch].next_sibling)
                     if (doc->node[ch].kind == DOM_NODE_KIND_TEXT) append_range(t, text_ptr(doc, doc->node[ch].data), doc->node[ch].data.len);
             uint32_t host = doc->node[x].parent && css_is_element(doc, doc->node[x].parent) ? doc->node[x].parent : 0;
-            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, host, net_encoding());
+            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, 1, host, net_encoding());
         }
         if (om_any) css_om_adopted_read(s, net, doc, root);
     }

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<title>base: import maps and module scripts</title>
+<script type=importmap>{ "imports": { "early": "./at/early.mjs" }, "scopes": { "at/": { "s": "./at/s.mjs" } } }</script>
+<base href="/dir/three/">
+<script type=importmap>{ "imports": { "late": "./at/late.mjs" }, "scopes": { "./at/": { "t": "./at/t.mjs" } } }</script>
+<script type=module>import e from 'early'; import l from 'late'; console.log(e, l);</script>
+<script type=module>
+document.querySelector('base').href = '/dir/four/';
+console.log(import.meta.url, import.meta.resolve('./x.mjs'), import.meta.resolve('early'), document.baseURI);
+await import('./at/after-change.mjs').then((m) => console.log(m.default));
+</script>
+<script type=module>console.log('last', import.meta.url); setTimeout(() => console.log('done'), 500);</script>

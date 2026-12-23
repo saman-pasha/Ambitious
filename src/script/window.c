@@ -138,12 +138,14 @@ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
     }
     vector<char> page, ref;
     sh_page_url_v(vm, &page);
-    char abs[8400];
+    char abs[8400], base[8400];
     push(page, 0);
-    if (!jv_is_nullish(url)) {
-        if (!sh_utf8(vm, url, &ref)) return JV_HOLE;
+    sh_base_url(vm, base, sizeof base);
+    if (!jv_is_nullish(url) && !sh_utf8(vm, url, &ref)) return JV_HOLE;
+    /* (no URL, or an empty one, is the document's own as it is, whatever its base: measured) */
+    if (len(ref)) {
         push(ref, 0);
-        if (!net_url_resolve_enc(data(page), data(ref), vm->host->charset - 1, abs, sizeof abs)) {
+        if (!net_url_resolve_enc(base, data(ref), vm->host->charset - 1, abs, sizeof abs)) {
             char msg[600];
             snprintf(msg, sizeof msg, "%sAn invalid URL '%s' was given.", pre[replace], data(ref));
             return sh_dom_error(vm, "SecurityError", msg);

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<title>base: made, changed and taken away by a script</title>
+<body>
+<a id=a href="x">a</a>
+<div id=host></div>
+<script>
+const log = (...x) => console.log(...x), a = document.getElementById('a');
+const say = (what) => log(what, '|', document.baseURI, '|', a.href);
+const make = (href) => { const b = document.createElement('base'); if (href !== undefined) b.href = href; return b; };
+say('none');
+const b1 = make('/one/'); log('unconnected', b1.href); document.body.append(b1); say('appended');
+const b2 = make('/two/'); document.head.append(b2); say('a second before it');
+b2.href = 'three/x'; say('changed'); log(b2.href, b2.getAttribute('href'));
+b2.removeAttribute('href'); say('its href gone'); log('[' + b2.href + ']');
+b2.setAttribute('href', ''); say('empty href'); log('[' + b2.href + ']');
+b2.setAttribute('href', 'http://['); say('no URL'); log(b2.href);
+b2.setAttribute('href', 'data:text/plain,x'); say('data:'); log(b2.href); say('data: again');
+b2.setAttribute('href', ' javascript:1'); say('javascript:');
+b2.setAttribute('href', 'blob:x'); say('blob:');
+b2.setAttribute('href', 'about:blank'); say('about:');
+b2.setAttribute('href', '//other.test/a/b?c#d'); say('of a host'); log(b2.href);
+b2.setAttribute('href', 'mailto:x'); say('mailto:');
+b2.setAttribute('href', 'file:///x/y'); say('file:');
+b2.setAttribute('href', ' /sp ace/\t\n'); say('white space'); log(b2.href);
+b2.remove(); say('removed'); b1.remove(); say('both removed');
+const sh = document.getElementById('host').attachShadow({ mode: 'open' }); sh.innerHTML = '<base href="/shadow/"><a href="y">y</a>'; say('in a shadow tree');
+log(sh.querySelector('a').href, sh.querySelector('a').baseURI);
+const t = document.createElement('template'); t.innerHTML = '<base href="/template/">'; document.body.append(t); say('in a template');
+document.body.insertAdjacentHTML('beforeend', '<svg><base href="/svg/"></base></svg>'); say('of SVG');
+document.body.insertAdjacentHTML('beforeend', '<div><base href="/deep/"></div>'); say('in a div');
+const d = document.createElement('div'); d.innerHTML = '<base href="/fragment/"><a href="z">'; log('a fragment', d.querySelector('a').href);
+history.pushState(null, '', '/moved/here?x'); say('after pushState');
+document.querySelectorAll('base').forEach((b) => b.remove()); say('no base after pushState');
+location.hash = 'three'; say('hash set');
+history.replaceState(null, '', '?q#four'); say('replaced');
+const b = make('sub/#five'); document.head.append(b); say('a base with a fragment');
+location.hash = 'five'; say('hash set under a base');
+b.href = '#six'; say('a base of a fragment'); log(b.href);
+b.href = '?r'; say('a base of a query'); log(b.href);
+history.replaceState(null, '', ''); say('replaced by nothing');
+b.remove(); say('without it');
+log(new Request('').url, new Request('#x').url);
+b.href = 'about:blank'; document.head.append(b);
+for (const f of [() => new Request('x'), () => { new XMLHttpRequest().open('GET', 'x'); }]) try { f(); log('ok'); } catch (e) { log(e.name + ': ' + e.message); }
+b1.target = '_blank'; log(b1.outerHTML);
+log('done');
+</script>

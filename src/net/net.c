@@ -143,6 +143,7 @@ amb_interface(dom);
 amb_implementation(net);
 #include "ask.h"
 #include "cors.h"
+#include "base.h"
 
 /* glibc's struct addrinfo: <netdb.h> declares it only under a feature macro that
    cicilang's reading of the system headers does not set (toolchain/REPORT.md,
@@ -5437,13 +5438,27 @@ void net_ask_of(const dom_document *doc, uint32_t x, net_ask *ask) {
     if (c && net_ci_is(text_ptr(doc, doc->attr[c].value), doc->attr[c].value.len, "use-credentials")) ask->credentials = NET_CREDENTIALS_INCLUDE;
 }
 
-net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource_h page, uint32_t denied) {
-    uint32_t pg = page.index;
-    char base_text[8192];
+/* the record x's part has of the page pg, of a kind: 0 for none */
+static uint32_t net_part_of(const net_loader *l, uint32_t pg, uint32_t x, net_kind kind) {
+    for (uint32_t r = 1; r < l->resource_len; r++)
+        if (l->resource[r].live && l->resource[r].from == pg && l->resource[r].elem.index == x && l->resource[r].kind == kind) return r;
+    return 0;
+}
+
+/* the parts of the document doc, whose record is pg, asked for: all of them, each by its URL
+   resolved against the base the document has where it stands (the fallback base before the first
+   base element with an href, that one's from it on), which the record is told at the end; or, moved,
+   those after the node after whose URL, with the base the record has now, is not the one they were
+   asked for by. What it may ask for is its own URL's to say, whatever its base */
+static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg, uint32_t denied, int moved, uint32_t after) {
+    char own_text[8192], base_text[8400];
     amb_span fs = l->resource[pg].final_url;
-    snprintf(base_text, sizeof base_text, "%.*s", (int)fs.len, text_ptr(l, fs));
-    net_url base;
-    if (!net_parse_abs(base_text, &base)) return NET_FAILED;
+    snprintf(own_text, sizeof own_text, "%.*s", (int)fs.len, text_ptr(l, fs));
+    net_url docu, base;
+    if (!net_parse_abs(own_text, &docu)) return NET_FAILED;
+    net_base_text(l, pg, base_text, sizeof base_text);
+    int based = net_parse_abs(base_text, &base);
+    uint32_t bx = moved ? 0 : net_base_element(doc, 0, 0);
     /* the page's parts, in tree order, each its record made as it is met: a fetch of the
        batch, a part the profile denies, an img whose src is empty, or a URL asked for twice
        (its record filled from the first's after) */
@@ -5451,8 +5466,14 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
     vector<char> arena, ref, url;
     vector<net_part> parts;
     uint32_t images = 0;
-    uint32_t x = doc->node_len > 1 ? doc->node[1].first_child : 0;
+    uint32_t x = moved ? net_next_part(doc, after) : doc->node_len > 1 ? doc->node[1].first_child : 0;
     while (x) {
+        if (x == bx) {
+            char fallback[8400];
+            snprintf(fallback, sizeof fallback, "%s", base_text);
+            net_document_base(doc, x, fallback, net_doc_enc, base_text, sizeof base_text);
+            based = net_parse_abs(base_text, &base);
+        }
         net_kind kind = NET_KIND_OTHER;
         uint32_t a = 0;
         char abs[8192];
@@ -5497,12 +5518,22 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
             /* its URL as the loader keeps one: a data: one's text whole */
             net_url u;
             int is_url = net_data_text(data(ref), &url);
-            if (!is_url && net_resolve_enc(&base, data(ref), net_doc_enc, &u)) {
+            if (!is_url && (based ? net_resolve_enc(&base, data(ref), net_doc_enc, &u) : net_parse_abs(data(ref), &u))) {
                 net_url_text(&u, abs, sizeof abs);
                 append_range(url, abs, strlen(abs) + 1);
                 is_url = 1;
             }
             if (!is_url) append_range(url, data(ref), len(ref));
+            if (moved) {
+                /* the element's part has another URL now: its first answer is no more its own */
+                uint32_t was = net_part_of(l, pg, x, kind);
+                if (!was || (l->resource[was].url.len == len(url) - 1 && memcmp(text_ptr(l, l->resource[was].url), data(url), len(url) - 1) == 0)) {
+                    x = net_next_part(doc, x);
+                    continue;
+                }
+                dom_node_h none = { 0, 0, 0 };
+                l->resource[was].elem = none;
+            }
             net_ask ask;
             net_ask_of(doc, x, &ask);
             dom_node_h eh = node_handle(doc, x);
@@ -5556,7 +5587,7 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                 }
             }
             push(parts, pt);
-        } else if (kind == NET_KIND_IMAGE && (a || srcset || in_picture)) {
+        } else if (!moved && kind == NET_KIND_IMAGE && (a || srcset || in_picture)) {
             /* an img whose src is empty, or which uses srcset or picture (a srcset attribute, a
                picture parent) with no source chosen and no src: its request is broken at once
                (HTML's update the image data, steps 9 and 14: no source selected), and Chromium
@@ -5576,7 +5607,8 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
         }
         x = net_next_part(doc, x);
     }
-    net_batch(l, &jobs, &base, &net_tls_proc, &arena);
+    if (!moved) net_base_tell(l, pg, base_text);
+    net_batch(l, &jobs, &docu, &net_tls_proc, &arena);
     /* then, in order, each part asked for twice given the first's record, and each image's
        choice of a srcset or a picture's source applied */
     for (size_t k = 0; k < len(parts); k++) {
@@ -5612,4 +5644,11 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
     net_jar_write(l);
     l->revision++;
     return NET_OK;
+}
+
+net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource_h page, uint32_t denied) {
+    return net_fetch_parts(l, doc, page.index, denied, 0, 0);
+}
+void net_fetch_moved(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, uint32_t after) {
+    if (page.index && page.index < l->resource_len) net_fetch_parts(l, d, page.index, denied, 1, after);
 }

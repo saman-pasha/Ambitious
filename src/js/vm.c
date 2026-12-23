@@ -4696,12 +4696,13 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             goto next;
         }
         case OP_IMPORT_DYN: {
-            /* import(): the referrer this code's module, or (0) the classic scripts' base */
+            /* import(): the referrer this code's module, or its classic script's base URL (0: the loader's) */
             sp--;
             jv spec = stack[--sp];
-            uint32_t mod = funcs[frames[fi].func].module;
+            uint32_t mod = funcs[frames[fi].func].module, script = funcs[frames[fi].func].script;
             uint32_t referrer = mod ? vm->modules[mod].url : 0;
             SYNC();
+            if (!mod && vm->import_base) referrer = vm->import_base(vm, script);
             jv r = js_module_dynamic(vm, spec, referrer); RELOAD();
             stack[sp++] = r;
             goto next;

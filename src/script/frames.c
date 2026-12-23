@@ -692,12 +692,6 @@ void script_frames_setup(js_vm *vm) {
         vm->objs[f].x = jv_num(i);
         js_define_accessor(vm, g, a, jv_obj(f), JV_UNDEF, JS_SHAPE_HIDDEN);
     }
-    /* the document's URL (and documentURI): about:srcdoc, about:blank, its own */
-    static const char *const du[] = { "URL", "documentURI" };
-    for (int i = 0; i < 2; i++) {
-        uint32_t a = js_atom_ascii(vm, du[i]);
-        js_define_accessor(vm, h->protos[HP_DOCUMENT], a, jv_obj(js_native_new(vm, F_DOC_URL, a, 0)), JV_UNDEF, 0);
-    }
     /* MessageEvent: an Event's kind, for instanceof */
     uint32_t mp = js_obj_new(vm, JK_PLAIN, h->protos[HP_EVENT]);
     h->protos[F_MSG_PROTO] = mp;
@@ -768,11 +762,6 @@ jv script_frames_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
     if (id == F_CLOSED) return JV_FALSE;
     if (id == F_NOOP || id == F_STUB) return JV_UNDEF;
     if (id == F_MESSAGE_EVENT) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
-    if (id == F_DOC_URL) {
-        char u[8400];
-        sh_page_url(vm, u, sizeof u);
-        return sh_cstr(vm, u);
-    }
     if (id == F_POST) return fr_post(vm, me, a0, a1);
     if (id == F_XPOST) return fr_post(vm, (uint32_t)data_, a0, a1);
     *handled = 0;

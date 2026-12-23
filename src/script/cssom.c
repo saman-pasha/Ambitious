@@ -165,8 +165,9 @@ static void co_style_text(const dom_document *d, uint32_t x, vector<char> *out) 
 }
 /* the root of x's tree (1 the document's, a shadow root) */
 static uint32_t co_tree(const dom_document *d, uint32_t x) { return dom_tree_root(d, x); }
-/* the document's URL */
+/* the document's URL; and its base, which a link's and an @import's URLs are resolved against */
 static void co_doc_url(js_vm *vm, vector<char> *out) { sh_page_url_v(vm, out); }
+void sh_base_url_v(js_vm *vm, vector<char> *out);
 /* the loader's resource a link element fetched (its stylesheet), 0 for none */
 static uint32_t co_link_resource(const net_loader *nt, uint32_t x) {
     for (uint32_t r = 1; nt && r < nt->resource_len; r++)
@@ -280,7 +281,10 @@ static uint32_t co_owned(js_vm *vm, uint32_t x) {
         co_attr(d, x, "href", &v);
         push(v, 0);
         char abs[4096];
-        if (!net_url_resolve(data(url), data(v), abs, sizeof abs)) snprintf(abs, sizeof abs, "%s", data(v));
+        vector<char> base;
+        sh_base_url_v(vm, &base);
+        push(base, 0);
+        if (!net_url_resolve(data(base), data(v), abs, sizeof abs)) snprintf(abs, sizeof abs, "%s", data(v));
         m->sheets[s].hoff = css_om_put(m, abs, strlen(abs));
         m->sheets[s].hlen = (uint32_t)strlen(abs);
         uint32_t r = co_link_resource(h->nt, x);
@@ -780,7 +784,7 @@ jv script_cssom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         uint32_t s = css_om_sheet_new(m, CSS_OM_O_CONSTRUCTED);
         m->sheets[s].parsed = 1;
         vector<char> url;
-        co_doc_url(vm, &url);
+        sh_base_url_v(vm, &url);
         m->sheets[s].boff = css_om_put(m, data(url), len(url));
         m->sheets[s].blen = (uint32_t)len(url);
         if (jv_is_obj(a0)) {
@@ -1107,7 +1111,7 @@ jv script_cssom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
             uint32_t ps = m->rules[r].sheet;
             vector<char> base, u;
             if (ps && m->sheets[ps].hlen) css_om_span(m, m->sheets[ps].hoff, m->sheets[ps].hlen, &base);
-            else co_doc_url(vm, &base);
+            else sh_base_url_v(vm, &base);
             push(base, 0);
             css_om_span(m, m->rules[r].aoff, m->rules[r].alen, &u);
             push(u, 0);

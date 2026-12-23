@@ -288,6 +288,8 @@ amb_implementation(layout);
 #include "linebreak.h"
 #include "ratio.h"
 #include "../net/url.h"
+#include "../net/ask.h"
+#include "../net/base.h"
 #include "../paint/svg.h"
 #include "../paint/image.h"
 #include "../dom/dom.h"
@@ -12848,7 +12850,7 @@ static uint32_t lay_image_url(const css_style *st, const net_loader *net, amb_sp
     char ref[2048];
     memcpy(ref, data(v) + i, e - i);
     ref[e - i] = 0;
-    /* the base: the declaration's sheet's URL, or the page's; the encoding its query is written
+    /* the base: the declaration's sheet's URL, or the page's base (src/net/base.h); the encoding its query is written
        in, the sheet's (its own, or its referrer's), or the page's (measured: a background's url()
        as Chromium writes it, of a style element and of a fetched sheet) */
     char base[2048];
@@ -12864,11 +12866,7 @@ static uint32_t lay_image_url(const css_style *st, const net_loader *net, amb_sp
             enc = st->sheet[sh].enc;
         }
     }
-    for (uint32_t r = 1; r < net->resource_len && !base[0]; r++)
-        if (net->resource[r].live && net->resource[r].kind == NET_KIND_DOCUMENT) {
-            amb_span fu = net->resource[r].final_url.len ? net->resource[r].final_url : net->resource[r].url;
-            if (fu.len < sizeof base) { memcpy(base, text_ptr(net, fu), fu.len); base[fu.len] = 0; }
-        }
+    if (!base[0]) net_base_text(net, net_page_of(net), base, sizeof base);
     if (!base[0] || !net_url_resolve_enc(base, ref, enc, abs_url, cap)) { abs_url[0] = 0; return 0; }
     size_t al = strlen(abs_url);
     for (uint32_t r = 1; r < net->resource_len; r++)

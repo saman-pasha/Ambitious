@@ -612,13 +612,13 @@ static int sf_method(js_vm *vm, jv v, vector<char> *out, const char *who, int do
         }
     return 1;
 }
-/* a URL resolved against the page's, whole (its fragment and its credentials too), into out: 0
+/* a URL resolved against the document's base, whole (its fragment and its credentials too), into out: 0
    when it is none. XMLHttpRequest's open encoding-parses it (its query in the document's
    encoding, enc: measured, as Chromium writes it), fetch parses it as UTF-8 (enc -1) */
 static int sf_resolve(js_vm *vm, const vector<char> *ref, int enc, vector<char> *out, url_parts *p) {
     char base[8400];
-    sh_page_url(vm, base, sizeof base);
-    size_t cap = 3 * len(*ref) + strlen(base) + 64;
+    sh_base_url(vm, base, sizeof base);
+    size_t cap = (enc > 0 ? 7 : 3) * len(*ref) + strlen(base) + 64;
     resize(out, cap);
     int ok = base[0] ? url_parse_enc(data(*ref), len(*ref), base, strlen(base), enc, data(*out), cap, p) : url_parse_enc(data(*ref), len(*ref), 0, 0, enc, data(*out), cap, p);
     resize(out, ok ? p->len : 0);

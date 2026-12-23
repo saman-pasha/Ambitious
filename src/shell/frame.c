@@ -54,6 +54,7 @@ amb_interface(layout);
 amb_interface(a11y);
 amb_interface(script);
 
+#include "../net/base.h"
 #include "../paint/paint.h"
 #include "../css/css.h"
 #include "../js/js.h"
@@ -156,9 +157,13 @@ static void fr_doc_url(const amb_frames *fs, const net_loader *nt, uint32_t page
     const net_loader *fn = &fs->nt[k - 1];
     if (h->page && h->page < fn->resource_len) snprintf(out, cap, "%.*s", (int)fn->resource[h->page].final_url.len, text_ptr(fn, fn->resource[h->page].final_url));
 }
-/* the base URL of frame k's document (0 the page's): its page resource's final URL, which
-   is its parent's base for about:srcdoc and about:blank */
+/* the base URL of frame k's document (0 the page's), its page record's (src/net/base.h); and the URL its rights
+   are, its record's final URL: for an about:srcdoc or about:blank document that of the document that made it */
 static void fr_base(const amb_frames *fs, const net_loader *nt, uint32_t page, uint32_t k, char *out, size_t cap) {
+    if (!k) net_base_text(nt, page, out, cap);
+    else net_base_text(&fs->nt[k - 1], fs->hs[k - 1].page, out, cap);
+}
+static void fr_own_url(const amb_frames *fs, const net_loader *nt, uint32_t page, uint32_t k, char *out, size_t cap) {
     out[0] = 0;
     if (!k) {
         if (page && page < nt->resource_len) snprintf(out, cap, "%.*s", (int)nt->resource[page].final_url.len, text_ptr(nt, nt->resource[page].final_url));
@@ -372,8 +377,9 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     /* where its document comes from; the encoding its parent's URLs are in (the page's, or its
        parent frame's), which its own replace while its parts are fetched, styled and laid out */
     int penc = net_encoding();
-    char pbase[8400], url[8400], final[8400], type[512];
+    char pbase[8400], pown[8400], url[8400], final[8400], type[512];
     fr_base(fs, tnt, page, pk, pbase, sizeof pbase);
+    fr_own_url(fs, tnt, page, pk, pown, sizeof pown);
     uint32_t sd = fr_attr(pd, x, "srcdoc"), sa = fr_attr(pd, x, "src");
     vector<char> src;
     if (sa) fr_attr_text(pd, sa, &src, 1);
@@ -383,7 +389,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     fi->source = NET_FRAME_SOURCE_BLANK;
     fi->outcome = NET_FRAME_OUTCOME_LOADED;
     snprintf(url, sizeof url, "about:blank");
-    snprintf(final, sizeof final, "%s", pbase);
+    snprintf(final, sizeof final, "%s", pown);
     int srcdoc = 0, is_file = 0;
     uint32_t http_status = 0;
     if (sd) {
@@ -423,7 +429,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
         }
         snprintf(fi->want, sizeof fi->want, "%s", abs);
         /* a file of this machine is framed by a document read from one alone, as its parts are */
-        int local = strncmp(abs, "file:", 5) == 0 && strncmp(pbase, "file:", 5) != 0;
+        int local = strncmp(abs, "file:", 5) == 0 && strncmp(pown, "file:", 5) != 0;
         if (local) {
             char m[8500];
             snprintf(m, sizeof m, "Not allowed to load local resource: %s", abs);
@@ -472,8 +478,8 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
         }
     }
     fi->quirks = fs->d[i].node_len > 1 && fs->d[i].node[1].mode == DOM_DOCUMENT_MODE_QUIRKS;
-    /* its page record in its own loader: its URL, its base (for about:srcdoc and about:blank
-       its parent's), its origin */
+    /* its page record in its own loader: its URL, its origin; an about:srcdoc or about:blank document's
+       rights its parent's (its final URL), and its fallback base URL its parent's base as it is now */
     net_resource_h ph = resource_new(&fs->nt[i]);
     uint32_t pr = ph.index;
     net_loader *fn = &fs->nt[i];
@@ -484,7 +490,12 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     fn->resource[pr].status = 200;
     fn->resource[pr].type = text_add(fn, "text/html", 9);
     fs->hs[i].page = pr;
-    if (srcdoc || blank) append_range(fs->hs[i].docurl, url, strlen(url));
+    fs->hs[i].denied = denied;
+    if (srcdoc || blank) {
+        append_range(fs->hs[i].docurl, url, strlen(url));
+        append_range(fs->hs[i].fallback, pbase, strlen(pbase));
+        net_base_tell(fn, pr, pbase);
+    }
     /* its origin: about:srcdoc's and about:blank's its parent's, a URL's its own (a file:'s
        opaque, of its own), a sandbox's without allow-same-origin opaque; an error page's
        none's */

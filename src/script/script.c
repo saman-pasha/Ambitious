@@ -104,7 +104,9 @@ enum {
     HA_OPTIONS, HA_ROWS, HA_CELLS, HA_TBODIES, HA_OFFSETWIDTH, HA_OFFSETHEIGHT, HA_OFFSETTOP, HA_OFFSETLEFT,
     HA_OFFSETPARENT, HA_CLIENTWIDTH, HA_CLIENTHEIGHT, HA_CLIENTTOP, HA_CLIENTLEFT, HA_SCROLLTOP, HA_SCROLLLEFT,
     HA_SCROLLWIDTH, HA_SCROLLHEIGHT, HA_CURRENTSCRIPT, HA_ASYNC, HA_DEFER, HA_ACTIVEELEMENT, HA_COMPOSED, HA_DEFAULTCHECKED,
-    HA_VALIDITY, HA_WILLVALIDATE, HA_VALIDATIONMESSAGE, HA_MEDIA, HA_N
+    HA_VALIDITY, HA_WILLVALIDATE, HA_VALIDATIONMESSAGE, HA_MEDIA,
+    /* links.c's, in its order (host.h: LN_BASEURI ...) */
+    HA_BASEURI, HA_URL, HA_DOCUMENTURI, HA_CURRENTSRC, HA_FORMACTION, HA_CITE, HA_POSTER, HA_N
 };
 static const char *const sh_names[HA_N] = {
     "textContent", "innerHTML", "outerHTML", "innerText", "id", "className", "classList", "tagName",
@@ -120,7 +122,8 @@ static const char *const sh_names[HA_N] = {
     "options", "rows", "cells", "tBodies", "offsetWidth", "offsetHeight", "offsetTop", "offsetLeft",
     "offsetParent", "clientWidth", "clientHeight", "clientTop", "clientLeft", "scrollTop", "scrollLeft",
     "scrollWidth", "scrollHeight", "currentScript", "async", "defer", "activeElement", "composed", "defaultChecked",
-    "validity", "willValidate", "validationMessage", "media" };
+    "validity", "willValidate", "validationMessage", "media",
+    "baseURI", "URL", "documentURI", "currentSrc", "formAction", "cite", "poster" };
 
 /* the host's natives' numbers, from JS_HOST_NATIVES */
 enum {
@@ -1063,9 +1066,9 @@ static int sh_src_url(js_vm *vm, uint32_t x, vector<char> *out) {
     const dom_document *d = vm->host->d;
     uint32_t sa = sh_attr_z(d, x, "src");
     amb_span v = d->attr[sa].value;
-    char page[8400];
-    sh_page_url(vm, page, sizeof page);
-    if (!net_url_whole(page, v.len ? text_ptr(d, v) : "", v.len, -1, out)) return 0;
+    char base[8400];
+    sh_base_url(vm, base, sizeof base);
+    if (!net_url_whole(base, v.len ? text_ptr(d, v) : "", v.len, vm->host->charset - 1, out)) return 0;
     push(*out, 0);
     return 1;
 }
@@ -1129,6 +1132,7 @@ static void sh_between(js_vm *vm) { js_gc_maybe(vm); }
 void sh_view(js_vm *vm) {
     struct js_host *h = vm->host;
     uint32_t before = script_view_runs(h);
+    script_base_sync(vm);
     script_view_update(h);
     uint32_t r = vm->cur_run;
     if (script_view_runs(h) != before && r && r < h->rt->run_len && h->rt->run[r].live) h->rt->run[r].layouts++;
@@ -1552,7 +1556,7 @@ static jv sh_node_get(js_vm *vm, uint32_t x, uint32_t ha, int *handled) {
     case HA_NODEVALUE: case HA_DATA:
         if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) return sh_span(vm, d, d->node[x].data);
         if (ha == HA_NODEVALUE) return JV_NULL;
-        break;
+        return script_link_get(vm, x, LN_DATA, handled);
     case HA_LENGTH:
         if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) {
             jv s = sh_span(vm, d, d->node[x].data);
@@ -1618,8 +1622,16 @@ static jv sh_node_get(js_vm *vm, uint32_t x, uint32_t ha, int *handled) {
         break;
     case HA_ID: if (el) return sh_attr_value(vm, d, x, "id"); break;
     case HA_CLASSNAME: if (el) return sh_attr_value(vm, d, x, "class"); break;
-    case HA_HREF: if (el) return sh_attr_value(vm, d, x, "href"); break;
-    case HA_SRC: if (el) return sh_attr_value(vm, d, x, "src"); break;
+    /* the members that are URLs, resolved (src/script/links.c); of an element that has none, its attribute's text */
+    case HA_HREF: case HA_SRC: case HA_ACTION: {
+        jv u = script_link_get(vm, x, ha == HA_HREF ? LN_HREF : ha == HA_SRC ? LN_SRC : LN_ACTION, handled);
+        if (*handled) return u;
+        *handled = 1;
+        if (el) return sh_attr_value(vm, d, x, ha == HA_HREF ? "href" : ha == HA_SRC ? "src" : "action");
+        break;
+    }
+    case HA_BASEURI: case HA_URL: case HA_DOCUMENTURI: case HA_CURRENTSRC: case HA_FORMACTION: case HA_CITE: case HA_POSTER:
+        return script_link_get(vm, x, LN_BASEURI + (ha - HA_BASEURI), handled);
     case HA_ALT: if (el) return sh_attr_value(vm, d, x, "alt"); break;
     case HA_NAME: if (el) return sh_attr_value(vm, d, x, "name"); break;
     case HA_PLACEHOLDER: if (el) return sh_attr_value(vm, d, x, "placeholder"); break;
@@ -1629,7 +1641,6 @@ static jv sh_node_get(js_vm *vm, uint32_t x, uint32_t ha, int *handled) {
     /* a style's, a link's and a source's media attribute (HTML's reflection) */
     case HA_MEDIA: if (sh_named(d, x, "style") || sh_named(d, x, "link") || sh_named(d, x, "source")) return sh_attr_value(vm, d, x, "media"); break;
     case HA_HTMLFOR: if (el) return sh_attr_value(vm, d, x, "for"); break;
-    case HA_ACTION: if (el) return sh_attr_value(vm, d, x, "action"); break;
     case HA_METHOD: if (el) return sh_attr_value(vm, d, x, "method"); break;
     case HA_TYPE:
         if (el) {
@@ -1951,9 +1962,12 @@ static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled)
         uint32_t ha = ha1 - 1;
         *handled = 1;
         switch (ha) {
+        case HA_BASEURI: case HA_URL: case HA_DOCUMENTURI: case HA_CURRENTSRC: case HA_FORMACTION: case HA_CITE: case HA_POSTER:
+            return script_link_set(vm, x, LN_BASEURI + (ha - HA_BASEURI), v, handled);
         case HA_TEXTCONTENT: case HA_INNERTEXT: case HA_NODEVALUE: case HA_DATA: {
             if (k == DOM_NODE_KIND_DOCUMENT) return 1;
-            if ((ha == HA_NODEVALUE || ha == HA_DATA) && el) return 1;
+            if (ha == HA_DATA && el) return script_link_set(vm, x, LN_DATA, v, handled);
+            if (ha == HA_NODEVALUE && el) return 1;
             vector<char> t;
             if (v != JV_NULL && !sh_utf8(vm, v, &t)) return 0;
             /* an element's one text child already of the text: nothing done (Chromium's
@@ -2708,6 +2722,7 @@ void sh_location_set(js_vm *vm, const char *url) {
     struct js_host *h = vm->host;
     clear(h->docurl);
     append_range(h->docurl, url, strlen(url));
+    h->base_rev = 0;
     if (h->location) sh_location_fill(vm, h->location, url);
 }
 
@@ -2758,6 +2773,7 @@ static void sh_ready(js_vm *vm) {
        among its roots */
     js_setup(vm);
     vm->load_module = sh_load_module;
+    vm->import_base = script_import_base;
     vm->host_roots = sh_roots;
     vm->gc_enabled = 1;
     /* and inside a running script, at its loops' turns, when the host's own call into it is the only C below: each of
@@ -3168,7 +3184,7 @@ static int sh_importmap(js_vm *vm, uint32_t x) {
     vector<char> src;
     sh_text_of(h->d, x, &src);
     char base[8400];
-    sh_page_url(vm, base, sizeof base);
+    sh_base_url(vm, base, sizeof base);
     const char *s = data(src);
     size_t n = len(src), i = 0;
     sj_ws(s, n, &i);
@@ -3378,7 +3394,7 @@ static void sh_module_preload(js_vm *vm, uint32_t x) {
 }
 
 /* the engine's module loader for a page (vm->load_module): the specifier resolved from its
-   referrer (a module's URL; 0: the document's), then fetched; a fetch that failed throws
+   referrer (a module's URL, a classic script's; 0: the document's base), then fetched; a fetch that failed throws
    SH_MOD_FAILED, a specifier that resolves to nothing Chromium's TypeError */
 static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *url, uint32_t *source) {
     struct js_host *h = vm->host;
@@ -3388,7 +3404,7 @@ static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t 
     if (referrer) {
         js_str_to_utf8(vm, referrer, &rf);
         snprintf(base, sizeof base, "%.*s", (int)len(rf), data(rf));
-    } else sh_page_url(vm, base, sizeof base);
+    } else sh_base_url(vm, base, sizeof base);
     if (!sh_mod_resolve(vm, data(sp), len(sp), base, abs, sizeof abs)) {
         char msg[9000];
         snprintf(msg, sizeof msg, "Failed to resolve module specifier \"%.*s\". Relative references must start with either \"/\", \"./\", or \"../\".", (int)len(sp), data(sp));
@@ -3411,7 +3427,7 @@ static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t 
 }
 
 /* a module script's graph fetched (HTML 8.1.5.2): an inline one's text a module of the
-   document's URL, an external one's source as the loader got it (res), and what they
+   document's base URL, an external one's source as the loader got it (res), and what they
    import. Its module's number; 0 when it failed, the error its running reports in err
    (empty when its fetch failed: its console lines written, its error event to come) */
 static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char> *err) {
@@ -3434,9 +3450,9 @@ static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char
     } else {
         vector<char> src;
         sh_text_of(h->d, x, &src);
-        char page[8400];
-        sh_page_url(vm, page, sizeof page);
-        m = js_module_fetch(vm, js_str_utf8(vm, page, strlen(page)), data(src), len(src), 1);
+        char base[8400];
+        sh_base_url(vm, base, sizeof base);
+        m = js_module_fetch(vm, js_str_utf8(vm, base, strlen(base)), data(src), len(src), 1);
     }
     h->mod_cred = 0;
     if (m) return m;
@@ -3585,6 +3601,7 @@ static uint32_t sh_run_elem(js_vm *vm, uint32_t x, script_insertion how, const c
     append_range(wn, data(h->wnodes), len(h->wnodes));
     h->cur_script = x;
     if (un) h->ext_run++;
+    else script_base_keep(vm, h->nscripts + 1, "", 0);
     sh_run_source(vm, run, src, n);
     if (un) h->ext_run--;
     h->cur_script = saved_cur;
@@ -3649,6 +3666,10 @@ static int sh_run_fetched(js_vm *vm, uint32_t x, uint32_t res, script_insertion 
         return 0;
     }
     append_range(src, bytes_ptr(h->nt, h->nt->resource[res].body), h->nt->resource[res].body.len);
+    /* its import()s are resolved against its own URL, that of the answer */
+    vector<char> from;
+    append_range(from, text_ptr(h->nt, h->nt->resource[res].final_url), h->nt->resource[res].final_url.len);
+    script_base_keep(vm, h->nscripts + 1, data(from), len(from));
     sh_run_elem(vm, x, how, data(src), len(src), data(url), len(url));
     sh_fire(vm, x, "load", 0);
     return 1;
@@ -3966,18 +3987,21 @@ uint32_t script_run_page(js_vm *vm, double horizon) {
 /* the parse's part of the page's run: its scripts, the deferred ones, DOMContentLoaded, the
    async ones; a page without scripts makes no VM (a frame's parent may make it later) */
 /* the sheets of the parse's links that did not come, as the console tells of them where the parser
-   met them: each one's resource and how many scripts stand before it (bad); those before the
-   script i told, from the place *at */
-static void sh_sheet_failed(const struct js_host *h, uint32_t x, uint32_t before, vector<uint32_t> *bad) {
+   met them: links holds each link and how many scripts stand before it; those before the script i
+   told, from the place *at */
+static uint32_t sh_sheet_failed(const struct js_host *h, uint32_t x) {
     const net_loader *l = h->nt;
     for (uint32_t r = 1; r < l->resource_len; r++) {
         if (!l->resource[r].live || l->resource[r].elem.index != x || l->resource[r].kind != NET_KIND_STYLESHEET) continue;
-        if (l->resource[r].outcome != NET_OUTCOME_OK) { push(bad, r); push(bad, before); }
-        return;
+        return l->resource[r].outcome != NET_OUTCOME_OK ? r : 0;
     }
+    return 0;
 }
-static void sh_sheets_tell(js_vm *vm, const vector<uint32_t> *bad, size_t *at, uint32_t i) {
-    for (; *at + 1 < len(*bad) && (*bad)[*at + 1] <= i; *at += 2) script_net_lines(vm, (*bad)[*at], "CSS stylesheet", NL_BOTH);
+static void sh_sheets_tell(js_vm *vm, const vector<uint32_t> *links, size_t *at, uint32_t i) {
+    for (; *at + 1 < len(*links) && (*links)[*at + 1] <= i; *at += 2) {
+        uint32_t r = sh_sheet_failed(vm->host, (*links)[*at]);
+        if (r) script_net_lines(vm, r, "CSS stylesheet", NL_BOTH);
+    }
 }
 uint32_t script_run_parse(js_vm *vm) {
     struct js_host *h = vm->host;
@@ -3989,16 +4013,18 @@ uint32_t script_run_parse(js_vm *vm) {
        started before any runs, so a script that moves a later one does not run it */
     /* deferred: each deferred script and its resource, and whether it is a module (dmod);
        amods: the async module scripts and their resources */
-    vector<uint32_t> xs, deferred, dmod, amods, bad;
+    vector<uint32_t> xs, deferred, dmod, amods, links;
     size_t told = 0;
     for (uint32_t x = sh_next_in(d, 1, 1); x; x = sh_next_in(d, x, 1)) {
         if (sh_script_elem(d, x)) { push(xs, x); sh_start(h, x); }
-        else if (sh_named(d, x, "link")) sh_sheet_failed(h, x, (uint32_t)len(xs), &bad);
+        else if (sh_named(d, x, "link")) { push(links, x); push(links, (uint32_t)len(xs)); }
+        else if (sh_named(d, x, "base")) script_base_begin(vm, x, (uint32_t)len(xs));
     }
     uint32_t ran = 0;
     h->parsing = 1;
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         uint32_t x = xs[i];
+        script_base_reach(vm, (uint32_t)i);
         if (!d->node[x].live) continue;
         uint32_t sa = sh_attr_z(d, x, "src");
         int kind = sh_script_kind(d, x);
@@ -4029,11 +4055,11 @@ uint32_t script_run_parse(js_vm *vm) {
             /* async: when it comes, before load; defer: after the parse, in order; else now */
             if (sh_attr_z(d, x, "async")) { sh_pend_script(vm, x, res, SCRIPT_INSERTION_PARSED, 1); continue; }
             if (sh_attr_z(d, x, "defer")) { push(deferred, x); push(deferred, res); push(dmod, 0); continue; }
-            sh_sheets_tell(vm, &bad, &told, (uint32_t)i);
+            sh_sheets_tell(vm, &links, &told, (uint32_t)i);
             h->cur_script = x;
             sh_run_fetched(vm, x, res, SCRIPT_INSERTION_PARSED);
         } else {
-            sh_sheets_tell(vm, &bad, &told, (uint32_t)i);
+            sh_sheets_tell(vm, &links, &told, (uint32_t)i);
             vector<char> src;
             sh_text_of(d, x, &src);
             sh_run_elem(vm, x, SCRIPT_INSERTION_PARSED, data(src), len(src), "", 0);
@@ -4041,12 +4067,14 @@ uint32_t script_run_parse(js_vm *vm) {
         h->cur_script = 0;
         vm->throwing = 0;
         sh_run_written(vm);
+        script_base_moved(vm, x);
         ran++;
         sh_between(vm);
     }
+    script_base_reach(vm, (uint32_t)len(xs));
     h->parsing = 0;
     vm->throwing = 0;
-    sh_sheets_tell(vm, &bad, &told, (uint32_t)len(xs));
+    sh_sheets_tell(vm, &links, &told, (uint32_t)len(xs));
     /* the parse's external module scripts' own files first, in document order, as Chromium's
        preload scanner asks for them before the parser reaches an inline module's imports (so
        a refused one's console lines come first: measured over file:) */
@@ -4106,8 +4134,9 @@ uint32_t script_run_parse(js_vm *vm) {
     vm->throwing = 0;
     sh_between(vm);
     sh_run_pending_all(vm);
-    /* the sheets the parse's scripts changed, as the page's next cascade sees them */
+    /* the sheets the parse's scripts changed, as the page's next cascade sees them; the base, as its frames do */
     script_cssom_sync(h);
+    script_base_sync(vm);
     return ran;
 }
 
@@ -4172,6 +4201,7 @@ uint32_t script_select(const dom_document *d, const char *sel, size_t n) {
 void script_settle(js_vm *vm) {
     struct js_host *h = vm->host;
     if (!h || !h->ready) return;
+    script_base_sync(vm);
     sh_timers_seen(vm);
     for (size_t i = 0; i < len(vm->timers); i++) {
         js_timer t = vm->timers[i];

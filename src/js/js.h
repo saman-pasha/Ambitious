@@ -431,6 +431,9 @@ typedef struct js_vm {
        files are read */
     int (*load_module)(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *url, uint32_t *source);
     uint32_t mod_resolve_only;        /* the loader is asked for the URL alone (import.meta.resolve): no fetch */
+    /* the URL an import() of a classic script (its number, js_compile's) is resolved against, a string; 0 for the
+       loader's own base */
+    uint32_t (*import_base)(js_vm *vm, uint32_t script);
     uint32_t weakmap_proto, weakset_proto, weakref_proto, finreg_proto;
     uint32_t arraybuffer_proto, typedarray_proto, dataview_proto, textenc_proto, textdec_proto;
     uint32_t ta_protos[JTA_N];        /* each typed array's prototype, by its element type */

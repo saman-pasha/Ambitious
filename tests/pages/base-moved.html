@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<title>base: changed as the page is read, and a script's own base</title>
+<script>const said = [], waits = []; function say(...x) { said.push(x.join(' ')); }</script>
+<base href="/dir/six/">
+<body>
+<script>
+const log = (...x) => console.log(...x);
+log('[' + document.currentScript.src + ']');
+document.querySelector('base').href = '/dir/seven/';
+const later = (f) => waits.push(new Promise((done) => f(done)));
+waits.push(import('./at/of-the-script.mjs').then((m) => say('classic', m.default)));
+later((done) => setTimeout(() => import('./at/of-a-timer.mjs').then((m) => { say('timer', m.default); done(); }), 5));
+let stringDone; later((done) => stringDone = done);
+setTimeout("import('./at/of-a-string.mjs').then((m) => { say('string', m.default); stringDone(); })", 10);
+waits.push((0, eval)("import('./at/of-eval.mjs').then((m) => say('eval', m.default))"));
+</script>
+<script src="at/later.js"></script>
+<img src="at/later.png">
+<link rel=stylesheet href="at/later.css">
+<div id=l style="background: url(at/later-attr.png)">x</div>
+<style>p { background: url(at/later-style.png) }</style><p>x
+<script src="/base-moved.js"></script>
+<script>
+const bg = (x) => getComputedStyle(x).backgroundImage;
+log(bg(document.getElementById('l')), bg(document.querySelector('p')), document.querySelector('link').href);
+const b = document.querySelector('base'); b.href = '/dir/eight/';
+const s = document.createElement('script'); s.src = 'at/inserted.js'; later((done) => s.onload = done); document.body.append(s);
+const d = document.createElement('div'); d.style.backgroundImage = 'url(at/inserted-attr.png)'; d.textContent = 'x'; document.body.append(d); log(bg(d));
+b.href = '/dir/nine/'; log(s.src, d.style.backgroundImage);
+const x = new XMLHttpRequest(); x.open('GET', 'at/xhr.txt'); b.href = '/dir/ten/'; later((done) => x.onload = done); x.send();
+log(new Request('at/request.txt').url);
+addEventListener('load', () => Promise.all(waits).then(() => { log(x.responseURL); log(said.sort().join('\n')); log('done'); }));
+</script>

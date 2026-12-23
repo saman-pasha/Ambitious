@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<title>base: its frames' documents, and what an empty reference is</title>
+<base href="/dir/five/x.html?q">
+<body>
+<a id=a href="">a</a><a id=h href="#frag">h</a><a id=q href="?r">q</a>
+<form id=f action=""><button id=b formaction="">x</button></form><form id=g></form>
+<img id=i src=""><script id=s src=""></script><iframe id=fr src=""></iframe><iframe id=bl></iframe><iframe id=ab src="about:blank"></iframe>
+<iframe id=sd srcdoc="<a id=x href='y'>y</a><img src='at/in.png'>"></iframe>
+<iframe id=se srcdoc="<base href='own/'><a id=x href='y'>y</a>"></iframe>
+<link id=l href=""><area id=ar href="z"><input id=in type=image src=""><object id=o data=""></object><embed id=e src=""><video id=v src="" poster=""></video><source id=so src="" srcset=""><track id=t src="">
+<blockquote id=bq cite="c"></blockquote><q id=qq cite=""></q><ins id=ins cite="c"></ins>
+<script>
+const $ = (id) => document.getElementById(id), log = (...x) => console.log(...x);
+log('a', $('a').href, $('h').href, $('q').href);
+log('form', $('f').action, $('g').action, $('b').formAction);
+for (const [id, p] of [['i','src'],['i','currentSrc'],['s','src'],['fr','src'],['bl','src'],['ab','src'],['l','href'],['ar','href'],['in','src'],['o','data'],['e','src'],['v','src'],['v','poster'],['so','src'],['t','src'],['bq','cite'],['qq','cite'],['ins','cite']]) log(id, p, '[' + $(id)[p] + ']');
+$('i').src = 'http://['; log('bad', $('i').src); $('a').href = 'http://['; log('bad', $('a').href);
+$('i').src = ' at/sp ace.png '; log('spaces', $('i').src);
+$('i').src = 'at/in.png'; $('o').data = 'at/o'; $('v').poster = 'at/p'; $('b').formAction = 'at/fa'; $('bq').cite = 'at/c'; $('f').action = 'at/f';
+log($('i').src, $('o').data, $('v').poster, $('b').formAction, $('bq').cite, $('f').action);
+log($('o').getAttribute('data'), $('v').getAttribute('poster'), $('b').getAttribute('formaction'), $('bq').getAttribute('cite'));
+addEventListener('load', () => {
+  for (const id of ['bl', 'ab', 'sd', 'se']) { const d = $(id).contentDocument; log(id, d.URL, d.baseURI, d.querySelector('a') ? d.querySelector('a').href : ''); }
+  document.querySelector('base').href = '/changed/';
+  for (const id of ['bl', 'ab', 'sd', 'se']) { const d = $(id).contentDocument; log(id, 'after a change', d.baseURI); }
+  log('done');
+});
+</script>
