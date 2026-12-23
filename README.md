@@ -3,13 +3,13 @@
 Made by a script every ten minutes while work is going on, so that a lost machine loses nothing. Finished work is on `main`;
 nothing is developed here, and this branch can be deleted once its packages are on `main`.
 
-As of 2026-12-23 14:52 UTC, main at `7af5996`:
+As of 2026-12-23 15:02 UTC, main at `7af5996`:
 
-- 12at-interfaces: `2fed2af42166d0714559a1e245a91da73bf5ec9f` (its commits and what is not committed yet; 3 commits past main)
-- 12bo-web-apps: `d287397e91db68963da9e7333372eb04b52a3493` (its commits and what is not committed yet; 1 commits past main)
-- 12bd-css-nesting: `ca3ede082676317a7991b3061316e4afb1c2350f` (its commits, nothing beside them; 11 commits past main)
-- 12be-boxes-tables: `805f163419ca743d6a8d934f3134e3eae351c8b9` (its commits and what is not committed yet; 6 commits past main)
-- 12bf-js-stacks: `764b343e49284902e796b04842c3b2e436d1e144` (its commits and what is not committed yet; 1 commits past main)
+- 12at-interfaces: `7af8a5f659d9fdf719b468c1784fce7b1bf43e38` (its commits, nothing beside them; 4 commits past main)
+- 12bo-web-apps: `77fb73a5f6d1dcbc891ddaa6086d431121d981c0` (its commits and what is not committed yet; 1 commits past main)
+- 12bd-css-nesting: `736dbd29c1c2f1c72b9fa138cac23a3ba2f88b51` (its commits and what is not committed yet; 11 commits past main)
+- 12be-boxes-tables: `b3e351c2778428ddb3568ba542b2abf9a165b17f` (its commits and what is not committed yet; 7 commits past main)
+- 12bf-js-stacks: `b83696d398d5a82b190b4b63079aec6bcf3e6c75` (its commits and what is not committed yet; 1 commits past main)
 
 To take one up again: `git fetch origin claude/lucid-keller-u34ns3`, then `git worktree add -b NAME ../NAME HASH`.
 The packages' briefs and the scripts they use are in `session/`.
