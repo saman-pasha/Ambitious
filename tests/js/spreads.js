@@ -1,0 +1,45 @@
+// spreads, for-of, patterns, Array.from and the collections over arrays, Sets and generators as they were made and as a script changed them:
+// holes and what a prototype or a getter gives for them, iterators of their own, prototypes replaced
+const t = (n, f) => { let r; try { r = f(); r = typeof r === 'string' ? r : JSON.stringify(r, (k, v) => v === undefined ? 'u' : v); } catch (e) { r = e.constructor.name + ': ' + e.message; } console.log(n + ': ' + r); };
+t('plain', () => [0, ...[1, 2, 3], 4, ...[], ...[5]]);
+t('holes', () => { const a = [...[1, , 3]]; return [a.length, 1 in a, a]; });
+t('hole at the ends', () => { const a = [...[, 1, ,], 7]; return [a.length, 0 in a, 2 in a, a]; });
+t('prototype element', () => { Array.prototype[1] = 'p'; try { const a = [...[1, , 3]]; return [a, Object.keys(a), Array.from([1, , 3]), new Set([1, , 3]).size, new Map([['k', , 3]]).get('k')]; } finally { delete Array.prototype[1]; } });
+t('prototype getter', () => { let n = 0; Object.defineProperty(Array.prototype, 1, { get() { n++; return this.length; }, configurable: true }); try { const a = [...[1, , 3]]; let r = ''; for (const x of [1, , 3]) r += x; const [, q] = [1, , 3]; const f = (...w) => w.length + ':' + w; return [a.length, a[1], Object.keys(a), r, q, f(...[1, , 3]), n]; } finally { delete Array.prototype[1]; } });
+t('prototype getter throws', () => { Object.defineProperty(Array.prototype, 1, { get() { throw new RangeError('g'); }, configurable: true }); try { return [...[1, , 3]]; } finally { delete Array.prototype[1]; } });
+t('grows in a getter', () => { const s = [1, , 3]; Object.defineProperty(s, 1, { get() { if (s.length < 6) s.push(9); return 'g'; } }); return [...s]; });
+t('shrinks in a getter', () => { const s = [1, , 3, 4, 5]; Object.defineProperty(s, 1, { get() { s.length = 3; return 'g'; }, configurable: true }); return [...s]; });
+t('own iterator', () => { const s = [1, 2]; s[Symbol.iterator] = function* () { yield 'o'; }; return [...s, ...[3]]; });
+t('own property', () => { const s = [1, 2]; s.x = 1; return [...s, ...[3]]; });
+t('subclass', () => { class A extends Array { } return [...A.of(1, 2), ...new (class extends Array { *[Symbol.iterator]() { yield 's'; } })(3)]; });
+t('null proto', () => { const s = Object.setPrototypeOf([1, 2], null); return [...s]; });
+t('other proto', () => { const s = Object.setPrototypeOf([1, 2], Set.prototype); return [...s]; });
+t('spread in calls', () => { const f = (...a) => a; return [f(...[1, , 3]), f(0, ...[1], ...'ab', ...new Set([7])), Math.max(...[1, 5, 3]), new Array(...[1, 2, 3]), String.fromCharCode(...[72, 105])]; });
+t('of a frozen', () => { const a = [...Object.freeze([1, 2])]; a.push(3); return a; });
+t('big', () => { const a = Array.from({ length: 70000 }, (_, i) => i), b = [...a, ...a]; return [b.length, b[69999], b[70000], b[139999]]; });
+t('sparse', () => { const a = []; a[5] = 1; a[40] = 2; const b = [...a]; return [b.length, b.indexOf(1), b.indexOf(2), 3 in b]; });
+t('next changed', () => { const P = Object.getPrototypeOf([][Symbol.iterator]()), n = P.next; P.next = function () { const r = n.call(this); if (!r.done) r.value = 'c' + r.value; return r; }; try { const [x, y] = [1, 2]; const r = []; for (const q of [3]) r.push(q); return [[...[1, 2]], x, y, r]; } finally { P.next = n; } });
+t('values changed', () => { const v = Array.prototype[Symbol.iterator]; Array.prototype[Symbol.iterator] = function* () { yield 'v'; }; try { const [x] = [1, 2]; const s = [...[1, 2]]; let c = ''; for (const q of [3, 4]) c += q; return x + s.length + c; } finally { Array.prototype[Symbol.iterator] = v; } });
+function* g() { yield 1; yield 2; }
+t('generator', () => [...g(), ...g()]);
+t('generator, own iterator', () => { const i = g(); i[Symbol.iterator] = () => [8, 9][Symbol.iterator](); return [...i]; });
+t('generator, own next', () => { const i = g(); let n = 0; i.next = () => ({ value: 'n', done: n++ > 1 }); return [...i]; });
+t('generator, its prototype', () => { function* h() { yield 1; } h.prototype[Symbol.iterator] = function () { return ['hp'].values(); }; const r = [...h()]; delete h.prototype[Symbol.iterator]; h.prototype.next = function () { return { done: true }; }; return [r, [...h()]]; });
+t('generator, prototype replaced', () => { function* h() { yield 1; } h.prototype = { next() { return { done: true }; }, [Symbol.iterator]() { return this; } }; return [...h()]; });
+t('generator, prototype of none', () => { function* h() { yield 1; } h.prototype = null; return [...h()]; });
+t('generator, its proto null', () => { const i = g(); Object.setPrototypeOf(i, null); return [...i]; });
+t('generators changed', () => { const GP = Object.getPrototypeOf(g.prototype), n = GP.next; GP.next = function (v) { const r = n.call(this, v); return r.done ? r : { value: r.value * 10, done: false }; }; try { const r = []; for (const x of g()) r.push(x); const [a, b] = g(); return [[...g()], r, a, b, Array.from(g())]; } finally { GP.next = n; } });
+t('generators, iterator added', () => { const GP = Object.getPrototypeOf(g.prototype); GP[Symbol.iterator] = function () { return [6].values(); }; try { return [...g()]; } finally { delete GP[Symbol.iterator]; } });
+t('iterators changed', () => { const IP = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())), s = IP[Symbol.iterator]; IP[Symbol.iterator] = function () { return { next: () => ({ done: true }) }; }; try { return [[...g()], [...[1, 2].values()], [...[1, 2]]]; } finally { IP[Symbol.iterator] = s; } });
+t('after all that', () => [[...g()], [...[1, 2].values()], [...[1, 2]], [...'ab'], [...new Map([[1, 2]])], [...new Set([1])], [...new Uint8Array(2)]]);
+t('left early', () => { const r = []; function* h() { try { yield 1; yield 2; } finally { r.push('f'); } } for (const x of h()) break; const [a] = h(); return [r, a]; });
+t('yield* of a generator', () => { function* h() { const r = yield* g(); yield r; } return [...h()]; });
+t('arguments', () => (function () { return [...arguments, ...[1]]; })(5, 6));
+t('running', () => { function* h() { yield [...i]; } const i = h(); return [...i]; });
+t('sets', () => { const s = new Set([1, 2, 3, 4]); s.delete(2); s.add('x'); s.delete(1); const w = new Set(); return [[...s], Array.from(s), [...w], [0, ...s, ...s], Array.from(s, x => x + 'm'), [...new Set([...s, 9])]]; });
+t('sets with an adder', () => { class S extends Set { add(x) { return super.add(x * 2); } } const s = new S([1, 2]); s.extra = 1; return [[...s], Array.from(s)]; });
+t('set changed', () => { const s = new Set([1, 2]); s[Symbol.iterator] = function* () { yield 'c'; }; return [[...s], Array.from(s)]; });
+t('Set changed', () => { const f = Set.prototype[Symbol.iterator]; Set.prototype[Symbol.iterator] = function* () { yield 'C'; }; try { return [[...new Set([1])], Array.from(new Set([1]))]; } finally { Set.prototype[Symbol.iterator] = f; } });
+t('entries by getters', () => { const e = ['k']; Object.defineProperty(e, 1, { get() { return 'g'; }, enumerable: true }); return [[...new Map([e, ['j', 1, 2], ['only'], { 0: 'o', 1: 'p' }])], Object.fromEntries([e, ['j', 1], ['only']])]; });
+t('adders changed', () => { const a = Set.prototype.add, m = Map.prototype.set; Set.prototype.add = function (x) { return a.call(this, 'a' + x); }; Map.prototype.set = function (k, v) { return m.call(this, k, 'm' + v); }; try { return [[...new Set([1, 2])], [...new Map([[1, 2]])]]; } finally { Set.prototype.add = a; Map.prototype.set = m; } });
+t('array-likes and classes', () => { class L extends Array { constructor(...a) { super(...a); this.z = 1; } } const l = L.from([1, 2]); return [l.constructor.name, l.length, l.z, Object.keys(l), [...l]]; });

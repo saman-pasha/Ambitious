@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- the page's own objects in the engine's steps: what Headers and FormData give to iterate, for-in over a page's objects, the
+     fields of classes whose objects a page has or whose constructor gives one of the page's back -->
+<html><body><form name=f><input name=a value=1><input name=b value=2></form><x-a id=a title=t></x-a><x-b id=b class="c d" data-x=1 data-y-z=2></x-b>
+<script>
+const t = (n, f) => { let r; try { r = f(); r = typeof r === 'string' ? r : JSON.stringify(r); } catch (e) { r = String(e); } console.log(n + ': ' + r); };
+const h = new Headers([['b', '2'], ['a', '1'], ['a', '3']]), fd = new FormData(document.forms[0]);
+for (const [name, o] of [['Headers', h], ['FormData', fd]]) {
+  t(name + ' spread', () => [...o]);
+  t(name + ' entries', () => [...o.entries()]);
+  t(name + ' keys', () => [...o.keys()]);
+  t(name + ' values', () => [...o.values()]);
+  t(name + ' from', () => Array.from(o));
+  t(name + ' map', () => [...new Map(o)]);
+  t(name + ' object', () => Object.fromEntries(o));
+  t(name + ' for of', () => { const r = []; for (const [k, v] of o) r.push(k + '=' + v); return r; });
+  t(name + ' next', () => { const i = o.keys(); return [i.next(), i.next(), i.next(), i.next()]; });
+  t(name + ' its tag', () => Object.prototype.toString.call(o.entries()));
+  t(name + ' its prototype', () => { const p = Object.getPrototypeOf(o.entries()); return [Object.getOwnPropertyNames(p), p === Object.getPrototypeOf(o.keys()), p[Symbol.toStringTag], Object.getOwnPropertyDescriptor(p, 'next').enumerable, Object.getOwnPropertyDescriptor(p, Symbol.toStringTag), Object.getPrototypeOf(p) === Object.getPrototypeOf(Object.getPrototypeOf([].values()))]; });
+  t(name + ' itself iterable', () => { const i = o.keys(); return [i[Symbol.iterator]() === i, typeof i.next, 'next' in i]; });
+  t(name + ' helpers', () => [...o.keys().map(k => k + '!')]);
+  t(name + ' array pattern', () => { const [[k, v]] = o; return k + v; });
+}
+const keys = o => { const r = []; for (const k in o) r.push(k); return r; };
+const b = document.getElementById('b');
+t('for-in, a dataset', () => keys(b.dataset));
+t('for-in, an object under it', () => keys({ __proto__: b.dataset, q: 1, x: 2 }));
+t('for-in, a list', () => keys(b.classList).slice(0, 4));
+t('for-in, a storage', () => { localStorage.setItem('zz', 1); return keys(localStorage).slice(0, 1); });
+t('for-in, elements', () => keys(document.forms[0].elements).slice(0, 3));
+t('for-in, deleted on the way', () => { const r = []; for (const k in b.dataset) { r.push(k); delete b.dataset.yZ; } return r; });
+t('for-in, an own key first', () => { const o = document.createElement('p'); o.mine = 1; o.title = 'x'; return keys(o)[0] + keys(o).filter(k => k === 'title').length; });
+t('spread, a list', () => [...b.classList]);
+t('pattern, a list', () => { const [x, y] = document.querySelectorAll('x-a,x-b'); return [x.id, y.id]; });
+t('a list\'s own iterator', () => { const n = document.querySelectorAll('x-a'); n[Symbol.iterator] = function* () { yield 7; }; return [[...n], Array.from(n), new Set(n).size]; });
+t('its prototype\'s', () => { const s = NodeList.prototype[Symbol.iterator]; NodeList.prototype[Symbol.iterator] = function* () { yield 8; }; const r = [...document.querySelectorAll('x-a')]; NodeList.prototype[Symbol.iterator] = s; return r; });
+const d = (o, k) => { const x = Object.getOwnPropertyDescriptor(o, k); return x && (x.get || x.set ? 'accessor ' : typeof x.value + ' ') + (x.writable ? 'w' : '-') + (x.enumerable ? 'e' : '-') + (x.configurable ? 'c' : '-'); };
+class XA extends HTMLElement { count = 0; title = 'field'; id = 'fid'; hidden = true; children = [1]; style = 5; #p = 3; static observedAttributes = ['title']; static formAssociated = false; static name = 'N'; get p() { return this.#p; } connectedCallback() { this.on = 1; } }
+customElements.define('x-a', XA);
+const a = document.querySelector('x-a');
+t('own keys', () => Object.keys(a)); t('count', () => a.count + d(a, 'count')); t('title', () => a.title + ' ' + a.getAttribute('title') + ' ' + d(a, 'title'));
+t('id', () => a.id + ' ' + a.getAttribute('id') + ' ' + d(a, 'id')); t('hidden', () => a.hidden + ' ' + a.hasAttribute('hidden')); t('children', () => a.children); t('style', () => a.style); t('private', () => a.p);
+t('statics', () => Object.getOwnPropertyNames(XA).join() + ' ' + XA.name + d(XA, 'name')); t('new', () => { const n = new XA(); return Object.keys(n) + ' ' + n.outerHTML; });
+class XE extends Event { detail2 = 1; type = 'mine'; timeStamp = 0; } t('event', () => { const e = new XE('x'); return Object.keys(e) + ' ' + e.type; });
+class XT extends EventTarget { list = []; add(f) { this.addEventListener('q', f); } } t('target', () => { const e = new XT(); let n = 0; e.add(() => n++); e.dispatchEvent(new Event('q')); return Object.keys(e) + n; });
+class XM extends Map { size = 5; k = 1; } t('map', () => { const u = new XM([[1, 2]]); return u.size + Object.keys(u); });
+class XR extends Array { extra = 1; 0 = 'zero'; } t('array', () => { const u = new XR(); return u.length + ' ' + u[0] + Object.keys(u); });
+class XX extends Error { name = 'XX'; message = 'fm'; code = 7; stack = 'st'; } t('error', () => { const u = new XX('m'); return u.name + u.message + Object.keys(u) + d(u, 'message') + d(u, 'stack') + String(u); });
+class XP extends Promise { q = 1; } t('promise', () => Object.keys(XP.resolve(1)));
+class XF extends Function { z = 1; } t('function', () => { const f = new XF('return 5'); return f() + Object.keys(f); });
+class XG extends (class { constructor() { return document.getElementById('b'); } }) { tagName = 'mine'; q = 2; } t('returned element', () => { const e = new XG(); return e.tagName + Object.keys(e); });
+class XW extends (class { constructor() { return window; } }) { fieldw = 'mine'; name = 'wname'; } t('returned window', () => { const e = new XW(); return fieldw + name + d(window, 'fieldw') + d(window, 'name'); });
+class XC extends (class { constructor() { return document.body.style; } }) { color = 'red'; zz = 1; } t('returned style', () => { new XC(); return document.body.getAttribute('style') + d(document.body.style, 'color') + d(document.body.style, 'zz'); });
+</script></body></html>

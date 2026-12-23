@@ -5035,6 +5035,12 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         jv v = JV_UNDEF;
         int more = js_iter_step(vm, jv_idx(thisv), &v);
         if (vm->throwing) return JV_HOLE;
+        if (fam == 0 && vm->objs[jv_idx(thisv)].x == JV_TRUE) {      /* an interface's iterator (js_iter_object) */
+            uint32_t r = js_obj_new(vm, JK_PLAIN, vm->object_proto);
+            js_define(vm, r, A_DONE, jv_bool(!more), 0);
+            js_define(vm, r, A_VALUE, v, 0);
+            return jv_obj(r);
+        }
         return iter_result(vm, more ? v : JV_UNDEF, !more);
     }
     case N_NONE: return JV_UNDEF;        /* Function.prototype */

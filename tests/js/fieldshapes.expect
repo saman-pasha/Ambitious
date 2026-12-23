@@ -1,0 +1,24 @@
+plain: [{"a":1,"b":2},{"a":4,"b":2,"c":3},{"a":1,"b":2},{"a":4,"b":2,"c":3},{"a":1,"b":2},{"a":4,"b":2,"c":3},{"a":1,"b":2},{"a":4,"b":2,"c":3}]
+keys: a,b,c
+descriptors: {"a":{"value":4,"writable":true,"enumerable":true,"configurable":true},"b":{"value":2,"writable":true,"enumerable":true,"configurable":true},"c":{"value":3,"writable":true,"enumerable":true,"configurable":true}}
+given objects: ["x,y/1,y","x,y/1,y","z,x,y/1,1,y","x,y/1,y","x,y/1,y","x,y/1,y","x,y/1,y","x,y/1,y"]
+given twice: {"x":1,"y":"y"}
+given frozen: TypeError: Cannot define property x, object is not extensible
+given sealed: ["Cannot define property y, object is not extensible",{"x":1}]
+given with a setter: [0,["x","y"]]
+given with its own accessor: [0,{"x":1,"y":"y"}]
+given a function: [["x","y"],1]
+given a proxy: ["x","{\"value\":1,\"writable\":true,\"enumerable\":true,\"configurable\":true}","y","{\"value\":\"y\",\"writable\":true,\"enumerable\":true,\"configurable\":true}"]
+deleted and made again: [["y","x"],{"y":"y","x":1}]
+a prototype: [["u","u"],1,"y",[]]
+a read cached before: ["u","u","u",1]
+names: [{"0":"zero","length":5,"name":"n","prototype":1,"constructor2":2,"comp1":3,"q r":"s"},{"0":"zero","length":5,"name":"n","prototype":1,"constructor2":2,"comp1":3,"q r":"s"},["0","length","name","prototype","constructor2","comp1","q r"]]
+an array's length: TypeError: Cannot redefine property: length
+an array's elements: [8,8,"zero","seven",["0","1","2","7"]]
+an error's: ["own",7,"s",["stack","message","code"],"Error: own"]
+a map's: ["x",1,["size2","get2"]]
+static: [1,2,3,"nm",9,["length","name","a","b","c"]]
+static prototype: TypeError: Classes may not have a static property named 'prototype'
+names of functions: ["f","g","h","i1","#p"]
+many shapes: 3333333333333333333333333333333333333333
+many fields: 595

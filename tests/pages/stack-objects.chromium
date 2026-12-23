@@ -1,0 +1,59 @@
+Headers spread: [["a","1, 3"],["b","2"]]
+Headers entries: [["a","1, 3"],["b","2"]]
+Headers keys: ["a","b"]
+Headers values: ["1, 3","2"]
+Headers from: [["a","1, 3"],["b","2"]]
+Headers map: [["a","1, 3"],["b","2"]]
+Headers object: {"a":"1, 3","b":"2"}
+Headers for of: ["a=1, 3","b=2"]
+Headers next: [{"done":false,"value":"a"},{"done":false,"value":"b"},{"done":true},{"done":true}]
+Headers its tag: [object Headers Iterator]
+Headers its prototype: [["next"],true,"Headers Iterator",true,{"value":"Headers Iterator","writable":false,"enumerable":false,"configurable":true},true]
+Headers itself iterable: [true,"function",true]
+Headers helpers: ["a!","b!"]
+Headers array pattern: a1, 3
+FormData spread: [["a","1"],["b","2"]]
+FormData entries: [["a","1"],["b","2"]]
+FormData keys: ["a","b"]
+FormData values: ["1","2"]
+FormData from: [["a","1"],["b","2"]]
+FormData map: [["a","1"],["b","2"]]
+FormData object: {"a":"1","b":"2"}
+FormData for of: ["a=1","b=2"]
+FormData next: [{"done":false,"value":"a"},{"done":false,"value":"b"},{"done":true},{"done":true}]
+FormData its tag: [object FormData Iterator]
+FormData its prototype: [["next"],true,"FormData Iterator",true,{"value":"FormData Iterator","writable":false,"enumerable":false,"configurable":true},true]
+FormData itself iterable: [true,"function",true]
+FormData helpers: ["a!","b!"]
+FormData array pattern: a1
+for-in, a dataset: ["x","yZ"]
+for-in, an object under it: ["q","x","yZ"]
+for-in, a list: ["0","1","entries","keys"]
+for-in, a storage: ["zz"]
+for-in, elements: ["0","1","a"]
+for-in, deleted on the way: ["x"]
+for-in, an own key first: mine1
+spread, a list: ["c","d"]
+pattern, a list: ["a","b"]
+a list's own iterator: [[7],[7],1]
+its prototype's: [8]
+own keys: ["count","title","id","hidden","children","style","on"]
+count: 0number wec
+title: field t string wec
+id: fid a string wec
+hidden: true false
+children: [1]
+style: 5
+private: 3
+statics: length,name,prototype,observedAttributes,formAssociated Nstring wec
+new: count,title,id,hidden,children,style <x-a></x-a>
+event: isTrusted,detail2,type,timeStamp mine
+target: list1
+map: 5size,k
+array: 1 zero0,extra
+error: XXfmstack,message,name,codestring wecstring wecXX: fm
+promise: ["q"]
+function: 5z
+returned element: minetagName,q
+returned window: minewnamestring wecstring wec
+returned style: nullstring wecnumber wec
