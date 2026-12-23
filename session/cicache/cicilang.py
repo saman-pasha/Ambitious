@@ -31,6 +31,7 @@ COMPILER = open(HERE + "/bin/cache-id").read().strip()
 # the compiler's library by every name it goes by here: this copy's, and those of the copies whose objects are the same
 LIBS = [HERE + "/library/"] + [x for x in open(HERE + "/bin/cache-libs").read().split() if x != HERE + "/library/"]
 MACROS = "include/amb.pl"
+TURNS = 4       # units compiled at one time on this machine, whichever tree they are of
 GENERATOR = ["include/amb.pl", "include/amb.pl.h", "prolog/amb/gen_c.pl", "prolog/amb/contract.pl", "prolog/amb/gen_schema.pl"]
 
 
@@ -155,8 +156,9 @@ def take(root, cmd, e):
         put(cmd.at["-o"], f.read())
 
 
-def compile_unit(root, cmd, args):
-    """a unit, from the cache or by the real compiler: the exit status"""
+def compile_unit(root, cmd, args, waits=True):
+    """a unit, from the cache or by the real compiler: the exit status. waits: until it is its turn (a test's own unit, whose
+    compile has less time, does not)"""
     t0 = time.time()
     key, contracts = key_of(root, cmd), contracts_of(root)
     e = lookup(root, key, contracts)
@@ -181,8 +183,11 @@ def compile_unit(root, cmd, args):
                 take(root, cmd, e)
                 log(root, cmd.src, "waited-and-taken:" + e["by"], t0)
                 return 0
+        mine = turn() if waits else None
         t1 = time.time()
-        r = subprocess.run([REAL] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        r = subprocess.run([REAL] + args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, preexec_fn=lambda: os.nice(5))
+        if mine:
+            mine.close()
         sys.stdout.buffer.write(r.stdout)
         sys.stdout.flush()
         sys.stderr.buffer.write(r.stderr)
@@ -196,6 +201,23 @@ def compile_unit(root, cmd, args):
         else:
             log(root, cmd.src, "compiled-not-kept:%s" % ("exit-%d" % r.returncode if r.returncode else "said-something" if held else "no-lock"), t0)
         return r.returncode if r.returncode >= 0 else 1
+
+
+def turn():
+    """one of the machine's few turns to compile (a lock held until this process ends): more compiles at once finish no sooner,
+    and the tests beside them run out of their time. Waited for five minutes at most, then compiled all the same"""
+    os.makedirs(CACHE + "/turns", exist_ok=True)
+    t0 = time.time()
+    while time.time() - t0 < 300:
+        for i in range(TURNS):
+            f = open("%s/turns/%d" % (CACHE, i), "w")
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return f
+            except OSError:
+                f.close()
+        time.sleep(0.25)
+    return None
 
 
 def key_of(root, cmd):
@@ -285,7 +307,7 @@ def main():
         out = cmd.at["-o"]
         o, d = out + ".unit.o", out + ".unit.d"
         one = cmd.flags + ["-I", cmd.at["-I"], "-MMD", "-MP", "-MF", d, "-MT", o, "-c", cmd.src, "-o", o]
-        r = compile_unit(root, Command(one), one)
+        r = compile_unit(root, Command(one), one, waits=False)
         if r:
             sys.exit(r)
         r = subprocess.run([REAL] + cmd.flags + ["-I", cmd.at["-I"]] + [o if x == cmd.src else x for x in cmd.inputs] + ["-o", out], stdin=subprocess.DEVNULL).returncode
