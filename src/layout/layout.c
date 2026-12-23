@@ -9347,14 +9347,19 @@ static int lay_fw_block(LCTX, lay_fw *q, uint32_t c) {
     return 1;
 }
 /* child c, which makes a formatting context of its own (its style cs), laid out at `from` or below, beside the floats: in
-   the first room it fits, narrowed to it where its width is automatic (src/layout/floats.h); y its border box's top. m its
-   margins as its container has them; once: 0 (none) where that is not at its first height */
-static uint32_t lay_fw_beside(LCTX, const lay_fw *q, uint32_t c, const lay_len *m, double from, int clr, int once, double *y) {
+   the first room it fits, narrowed to it where its width is automatic (src/layout/floats.h); at its border box's left edge
+   in its container and its top in the context. m its margins as its container has them; once: 0 (none) where that is not
+   at its first height */
+static uint32_t lay_fw_beside(LCTX, const lay_fw *q, uint32_t c, const lay_len *m, double from, int clr, int once, double *at) {
     lay_bk bk;
     lay_bk_of(&bk, q->ch, 0);
     if (clr) from = fmax(from, lay_clear_y(fl, clr));
-    *y = from;
-    if (!len(*fl)) return lay_block(LARGS, q->b, c, q->w, 0, 0, 0, 0, &bk);
+    at[1] = from;
+    if (!len(*fl)) {
+        uint32_t one = lay_block(LARGS, q->b, c, q->w, 0, 0, 0, 0, &bk);
+        at[0] = t->box[one].ml;
+        return one;
+    }
     lay_side p;
     p.x0 = q->ox;
     p.w = q->w;
@@ -9379,8 +9384,13 @@ static uint32_t lay_fw_beside(LCTX, const lay_fw *q, uint32_t c, const lay_len *
         }
         double bw = lay_bw(t, cb), x = open ? q->ox + t->box[cb].ml : lay_side_at(&p, a, size, bw);
         if (!lay_side_fits(&p, &o, open, x, bw, lay_border_height(t, cb))) continue;
-        t->box[cb].ml = x - q->ox;
-        *y = o.y;
+        at[0] = x - q->ox;
+        at[1] = o.y;
+        /* beside a float an auto margin reaches the container's edge, past the float there; another is the one declared */
+        if (!open) {
+            t->box[cb].ml = p.la ? at[0] : p.ml;
+            t->box[cb].mr = p.ra ? q->w - at[0] - bw : p.mr;
+        }
         break;
     }
     return cb;
@@ -9394,7 +9404,7 @@ static int lay_fw_apart(LCTX, lay_fw *q, uint32_t c) {
     lay_len m[4];
     for (int k = 0; k < 4; k++) m[k] = cs.m[cf == pf ? k : lay_pside(cf, lay_tside(pf, k))];
     lay_mc was = q->mc, mc = lay_mc_add(was, lay_mc_q(m[0].unit == LAY_AUTO ? 0 : lay_res(st, m[0], q->w), lay_quirky_margin(LARGS, c, 0)));
-    double base = q->known ? q->oy + q->y : q->sp->y, from = base + lay_mc_v(mc), bare = base + lay_mc_v(was), y;
+    double base = q->known ? q->oy + q->y : q->sp->y, from = base + lay_mc_v(mc), bare = base + lay_mc_v(was), at[2];
     if (!q->known) {
         int parted = q->sp->past || (q->adj & clr) != 0;
         once = m[0].unit != LAY_AUTO && lay_apart(lay_res(st, m[0], q->w), 0);
@@ -9404,7 +9414,7 @@ static int lay_fw_apart(LCTX, lay_fw *q, uint32_t c) {
         from = q->top;
         if (parted) once = 0;
     }
-    uint32_t cb = lay_fw_beside(LARGS, q, c, m, from, clr, once, &y);
+    uint32_t cb = lay_fw_beside(LARGS, q, c, m, from, clr, once, at);
     if (!cb) {
         /* the floats push it down: its own margin does not collapse with those above it then, and the box begins without
            it */
@@ -9412,10 +9422,10 @@ static int lay_fw_apart(LCTX, lay_fw *q, uint32_t c) {
         q->y = 0;
         q->mc = was;
         if (!lay_fw_put(q, bare, 0)) return 0;
-        cb = lay_fw_beside(LARGS, q, c, m, bare, clr, 0, &y);
+        cb = lay_fw_beside(LARGS, q, c, m, bare, clr, 0, at);
     }
-    lay_place(t, cb, t->box[cb].ml, y - q->oy);
-    q->y = y - q->oy + lay_border_height(t, cb);
+    lay_place(t, cb, at[0], at[1] - q->oy);
+    q->y = at[1] - q->oy + lay_border_height(t, cb);
     q->mc = lay_mc_q(t->box[cb].mb, lay_quirky_margin(LARGS, c, 2));
     q->had = 0;
     return 1;
