@@ -308,8 +308,9 @@ struct js_host {
     uint32_t ha_pos, ha_node, ha_end, ha_script;
     vector<uint32_t> ha_attr, ha_from;
     /* what nothing caught (src/script/errors.c): an error being told; the rejections to tell (pairs: the promise, a ROOT,
-       with ER_LATE's bit when a handler came late, and its run), from the place rej_at on */
-    uint32_t telling, rej_at;
+       with ER_LATE's bit when a handler came late, and its run), from the place rej_at on; the first record of the errors
+       thrown while the one that is recorded next was told (0: none) */
+    uint32_t telling, rej_at, err_first;
     vector<uint32_t> rejs;
     /* the node the parser's sheets' load events were told up to (src/script/loads.c) */
     uint32_t lo_sheet;

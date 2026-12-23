@@ -26,16 +26,30 @@ amb_interface(script);
 
 void script_errors_roots(js_vm *vm, vector<jv> *out);
 
-/* the text of an exception as the console and the event have it: its getters' own exceptions passed over */
+/* the text of an exception as its event has it (V8's MessageHandler): an object that is no error by its own toString()
+   ("exception" when that throws), a proxy, as a symbol, without running anything of the page's */
 static void er_text(js_vm *vm, jv e, vector<char> *out) {
-    js_error_text(vm, e, out);
+    uint32_t k = jv_is_obj(e) ? vm->objs[jv_idx(e)].kind : JK_FREE;
+    if (k == JK_PROXY || jv_is_sym(e)) js_value_text(vm, e, out);
+    else if (k == JK_FREE || k == JK_ERROR) js_error_text(vm, e, out);
+    else {
+        uint32_t s = js_to_string(vm, e);
+        if (s && !vm->throwing) js_str_to_utf8(vm, s, out);
+        else append_range(*out, "exception", 9);
+    }
     if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }
 }
 /* where an exception came from, for the page that is told: a URL ("" for a text that has none), a line and a column from 1
    (0: no script's); muted: another origin's script, got without its leave */
 typedef struct er_at { uint32_t line, col; int muted; char url[8400]; } er_at;
 
-/* whether a script of that name is another origin's, got without asking it (no crossorigin on its element, no module) */
+/* two URLs are the same but for their fragments */
+static int er_same(const char *a, const char *b) {
+    size_t n = strcspn(a, "#");
+    return n == strcspn(b, "#") && memcmp(a, b, n) == 0;
+}
+/* whether a script of that name is another origin's, got without asking it (no crossorigin on its element, no module); each
+   file is an origin of its own */
 static int er_muted(js_vm *vm, const char *url) {
     struct js_host *h = vm->host;
     char page[8400], a[300], b[300];
@@ -43,7 +57,8 @@ static int er_muted(js_vm *vm, const char *url) {
     /* (a name a sourceURL comment gives, which is no URL, is of the page's origin) */
     if (!n || !strchr(url, ':') || strncmp(url, "data:", 5) == 0 || strncmp(url, "blob:", 5) == 0) return 0;
     sh_page_url(vm, page, sizeof page);
-    if (strcmp(url, page) == 0 || (net_url_origin(page, a, sizeof a) && net_url_origin(url, b, sizeof b) && strcmp(a, b) == 0)) return 0;
+    if (er_same(url, page)) return 0;
+    if (strncmp(url, "file:", 5) != 0 && net_url_origin(page, a, sizeof a) && net_url_origin(url, b, sizeof b) && strcmp(a, b) == 0) return 0;
     for (uint32_t r = 1; r < h->rt->run_len; r++) {
         amb_span u = h->rt->run[r].url;
         if (!h->rt->run[r].live || h->rt->run[r].source != SCRIPT_SOURCE_EXTERNAL || u.len != n || memcmp(text_ptr(h->rt, u), url, n) != 0) continue;
@@ -93,10 +108,13 @@ static int er_tell_error(js_vm *vm, jv e, const er_at *at, int reported) {
     idl_set_field(vm, o, ErrorEvent_lineno, jv_num(muted ? 0 : (double)at->line));
     idl_set_field(vm, o, ErrorEvent_colno, jv_num(muted ? 0 : (double)at->col));
     idl_set_field(vm, o, ErrorEvent_error, muted ? JV_NULL : e);
+    uint32_t next = h->rt->error_len;
     h->telling = 1;
     int prevented = !sh_dispatch(vm, JS_WINDOW, ev);
     h->telling = 0;
     vm->cur_run = was;
+    /* the console has it before those thrown while it was told */
+    if (!prevented && h->rt->error_len > next) h->err_first = next;
     return prevented;
 }
 int script_error_event(js_vm *vm, jv e, uint32_t run, int how) {

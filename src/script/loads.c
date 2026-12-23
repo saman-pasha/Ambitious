@@ -1,7 +1,8 @@
 /* src/script/loads.c -- load and error at the elements whose parts came with the page: a style sheet's link and a style
    element, told before the next of the parser's scripts, which waits for them in Chromium; an image, told once the
-   document is parsed, before its own load (an image button's picture is not asked for, so nothing is told there). Each is told once, in the document's order (Chromium's network
-   tells the images as they come). What a script asks for later is told by nothing yet but a script element's own. */
+   document is parsed, before its own load (an image button's picture is not asked for, so nothing is told there). Each is
+   told once, in the document's order (Chromium's network tells the images as they come). What a script asks for later is
+   told by nothing yet but a script element's own. */
 #include <string.h>
 #include <vector.pl>
 #include <amb.pl>

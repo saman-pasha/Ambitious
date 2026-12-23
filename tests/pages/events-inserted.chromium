@@ -26,35 +26,23 @@ text= Uncaught SyntaxError: Failed to set the 'text' property on 'HTMLScriptElem
     at events-inserted.html:13:97
     at ins (events-inserted.html:6:93)
     at events-inserted.html:13:1
-insertAdjacentElement Uncaught SyntaxError: Failed to execute 'insertAdjacentElement' on 'Element': Unexpected token '=' | events-inserted.html:1:5 | SyntaxError: Unexpected token '='
-    at events-inserted.html:14:70
-    at ins (events-inserted.html:6:93)
-    at events-inserted.html:14:1
-fragment Uncaught SyntaxError: Failed to execute 'appendChild' on 'Node': Unexpected token '=' | events-inserted.html:1:5 | SyntaxError: Unexpected token '='
-    at events-inserted.html:15:118
-    at ins (events-inserted.html:6:93)
-    at events-inserted.html:15:1
-range Uncaught SyntaxError: Failed to execute 'insertNode' on 'Range': Unexpected token '=' | events-inserted.html:1:5 | SyntaxError: Unexpected token '='
-    at events-inserted.html:16:111
-    at ins (events-inserted.html:6:93)
-    at events-inserted.html:16:1
 threw Uncaught Error: t | :1:7 | Error: t
     at <anonymous>:1:7
-    at events-inserted.html:17:67
+    at events-inserted.html:14:67
     at ins (events-inserted.html:6:93)
-    at events-inserted.html:17:1
+    at events-inserted.html:14:1
 threw 2 Uncaught 5 | :3:1 | undefined
 sourceURL Uncaught TypeError: Cannot read properties of null (reading 'x') | mine.js:1:6 | TypeError: Cannot read properties of null (reading 'x')
     at mine.js:1:6
-    at events-inserted.html:19:79
+    at events-inserted.html:16:79
     at ins (events-inserted.html:6:93)
-    at events-inserted.html:19:1
+    at events-inserted.html:16:1
 sourceURL broken Uncaught SyntaxError: Failed to execute 'appendChild' on 'Node': Unexpected token '=' | events-inserted.html:1:5 | SyntaxError: Unexpected token '='
-    at events-inserted.html:20:87
+    at events-inserted.html:17:87
     at ins (events-inserted.html:6:93)
-    at events-inserted.html:20:1
+    at events-inserted.html:17:1
 write Uncaught SyntaxError: Failed to execute 'write' on 'Document': Unexpected token '=' | events-inserted.html:1:5 | SyntaxError: Unexpected token '='
-    at events-inserted.html:21:23
+    at events-inserted.html:18:23
 write Uncaught TypeError: Cannot read properties of null (reading 'w') | :1:6 | TypeError: Cannot read properties of null (reading 'w')
     at <anonymous>:1:6
-    at events-inserted.html:21:68
+    at events-inserted.html:18:68

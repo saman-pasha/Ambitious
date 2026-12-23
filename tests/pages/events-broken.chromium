@@ -4,8 +4,8 @@ console.log('body onerror', arguments.length, typeof message, event, source && s
 }
 true true
 g1 g1 onclick undefined
-svg click object true s1 null
-i1 f1 string string i1
+svg click object true s1 svg
+i1 string string i1
 undefined p1
 undefined
 object bn tt
@@ -16,14 +16,18 @@ length,name,prototype
 error event: Uncaught SyntaxError: Unexpected identifier 'y' | events-broken.html:9:55 | SyntaxError: Unexpected identifier 'y' | true
 body onerror 5 undefined Uncaught SyntaxError: Unexpected identifier 'y' events-broken.html 9 55 SyntaxError: Unexpected identifier 'y'
 img onerror 1 error false
-hashchange true
 svg load
 head script's load
 body load
 body script's load
-error event: Uncaught TypeError: Cannot read properties of null (reading 'x') | events-broken.html:15:31 | TypeError: Cannot read properties of null (reading 'x') | true
-body onerror 5 undefined Uncaught TypeError: Cannot read properties of null (reading 'x') events-broken.html 15 31 TypeError: Cannot read properties of null (reading 'x')
-error event: Uncaught TypeError: Cannot read properties of null (reading 'y') | events-broken.html:16:104 | TypeError: Cannot read properties of null (reading 'y') | true
+error event: Uncaught TypeError: Cannot read properties of null (reading 'b2') | events-broken.html:13:42 | TypeError: Cannot read properties of null (reading 'b2') | true
+body onerror 5 undefined Uncaught TypeError: Cannot read properties of null (reading 'b2') events-broken.html 13 42 TypeError: Cannot read properties of null (reading 'b2')
+error event: Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'z' | events-broken.html#x:1:3 | SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'z' | true
+body onerror 5 undefined Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'z' events-broken.html#x 1 3 SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'z'
+hashchange true
+error event: Uncaught TypeError: Cannot read properties of null (reading 'x') | events-broken.html:16:31 | TypeError: Cannot read properties of null (reading 'x') | true
+body onerror 5 undefined Uncaught TypeError: Cannot read properties of null (reading 'x') events-broken.html 16 31 TypeError: Cannot read properties of null (reading 'x')
+error event: Uncaught TypeError: Cannot read properties of null (reading 'y') | events-broken.html:19:104 | TypeError: Cannot read properties of null (reading 'y') | true
 five 5
 error: TypeError: Cannot read properties of null (reading 'y')
-    at events-broken.html:16:104
+    at events-broken.html:19:104

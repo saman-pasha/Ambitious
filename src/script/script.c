@@ -122,10 +122,19 @@ static void sh_error_rec(js_vm *vm, uint32_t run, uint32_t phase, const char *m,
     amb_span t = text_add(h->rt, m, k), st = { 0, 0 };
     if (k < n) st = text_add(h->rt, m + k + 1, n - k - 1);
     script_error_h e = error_new(h->rt);
-    h->rt->error[e.index].run = run;
-    h->rt->error[e.index].phase = (script_phase)phase;
-    h->rt->error[e.index].message = t;
-    h->rt->error[e.index].stack = st;
+    /* (before those thrown while the page was told of it: src/script/errors.c) */
+    uint32_t at = e.index, first = h->err_first;
+    h->err_first = 0;
+    for (; first && at > first; at--) {
+        h->rt->error[at].run = h->rt->error[at - 1].run;
+        h->rt->error[at].phase = h->rt->error[at - 1].phase;
+        h->rt->error[at].message = h->rt->error[at - 1].message;
+        h->rt->error[at].stack = h->rt->error[at - 1].stack;
+    }
+    h->rt->error[at].run = run;
+    h->rt->error[at].phase = (script_phase)phase;
+    h->rt->error[at].message = t;
+    h->rt->error[at].stack = st;
 }
 static void sh_tokens(const char *s, size_t n, vector<uint32_t> *out);
 static void sh_class_text(const dom_document *d, uint32_t x, vector<char> *cls);

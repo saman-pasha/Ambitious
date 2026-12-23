@@ -1,20 +1,20 @@
-script Uncaught TypeError: Cannot read properties of null (reading 'inline') | events-places.html:62:11
-script Uncaught SyntaxError: Identifier 'P' has already been declared | events-places.html:63:9
-script Uncaught SyntaxError: Unexpected end of input | events-places.html:65:7
-script Uncaught SyntaxError: Invalid or unexpected token | events-places.html:67:3
-script Uncaught SyntaxError: missing ) after argument list | events-places.html:68:29
-script Uncaught SyntaxError: Identifier 'zz' has already been declared | events-places.html:69:37
-script Uncaught SyntaxError: Illegal return statement | events-places.html:70:25
-script Uncaught SyntaxError: Unexpected end of input | events-places.html:71:29
-script Uncaught SyntaxError: Invalid left-hand side in assignment | events-places.html:72:25
-script Uncaught SyntaxError: Invalid regular expression: /(/: Unterminated group | events-places.html:73:26
-script Uncaught SyntaxError: await is only valid in async functions and the top level bodies of modules | events-places.html:74:26
-script Uncaught SyntaxError: A class may only have one constructor | events-places.html:75:53
-script Uncaught SyntaxError: Strict mode code may not include a with statement | events-places.html:76:69
-script Uncaught SyntaxError: Illegal break statement | events-places.html:77:26
-script Uncaught SyntaxError: Unexpected identifier 'y' | events-places.html:79:4
-click Uncaught TypeError: Cannot read properties of null (reading 'parsed') | events-places.html:80:59
-click Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-places.html:80:54
+script Uncaught TypeError: Cannot read properties of null (reading 'inline') | events-places.html:61:11
+script Uncaught SyntaxError: Identifier 'P' has already been declared | events-places.html:62:9
+script Uncaught SyntaxError: Unexpected end of input | events-places.html:64:7
+script Uncaught SyntaxError: Invalid or unexpected token | events-places.html:66:3
+script Uncaught SyntaxError: missing ) after argument list | events-places.html:67:29
+script Uncaught SyntaxError: Identifier 'zz' has already been declared | events-places.html:68:37
+script Uncaught SyntaxError: Illegal return statement | events-places.html:69:25
+script Uncaught SyntaxError: Unexpected end of input | events-places.html:70:29
+script Uncaught SyntaxError: Invalid left-hand side in assignment | events-places.html:71:25
+script Uncaught SyntaxError: Invalid regular expression: /(/: Unterminated group | events-places.html:72:26
+script Uncaught SyntaxError: await is only valid in async functions and the top level bodies of modules | events-places.html:73:26
+script Uncaught SyntaxError: A class may only have one constructor | events-places.html:74:53
+script Uncaught SyntaxError: Strict mode code may not include a with statement | events-places.html:75:69
+script Uncaught SyntaxError: Illegal break statement | events-places.html:76:26
+script Uncaught SyntaxError: Unexpected identifier 'y' | events-places.html:78:4
+click Uncaught TypeError: Cannot read properties of null (reading 'parsed') | events-places.html:79:59
+click Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-places.html:79:54
 external Script error. | :0:0
 1 Uncaught TypeError: Cannot read properties of null (reading 'a') | :1:6
 2 Uncaught TypeError: Cannot read properties of null (reading 'b') | :3:9
@@ -30,7 +30,7 @@ external Script error. | :0:0
 12 Uncaught TypeError: Cannot read properties of null (reading 'x') | events-places.html:20:33
 13 Uncaught 13 | events-places.html:22:3
 14 Uncaught 14 | events-places.html:23:28
-15 Uncaught InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('<') is not a valid name. | events-places.html:24:31
+15 Uncaught SyntaxError: Failed to execute 'querySelector' on 'Document': '<' is not a valid selector. | events-places.html:24:31
 16 Uncaught HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent. | events-places.html:25:36
 17 Uncaught primitive | events-places.html:26:84
 18 Uncaught AbortError: signal is aborted without reason | events-places.html:27:55
@@ -41,26 +41,25 @@ external Script error. | :0:0
 23 Uncaught SyntaxError: Unexpected token '=' | events-places.html:1:5
 24 Uncaught SyntaxError: Unexpected token '=' | events-places.html:3:6
 25 Uncaught SyntaxError: Unexpected token '}' | events-places.html:4:1
-26 Uncaught SyntaxError: Arg string terminates parameters early | events-places.html:1:23
-27 Uncaught RangeError: Maximum call stack size exceeded | events-places.html:37:33
-28 Uncaught SyntaxError: Invalid regular expression: /(/: Unterminated group | events-places.html:38:22
-29 Uncaught TypeError: Cannot read properties of null (reading 'z') | events-places.html:39:53
-30 Uncaught TypeError: Cannot set properties of null (setting 'x') | events-places.html:40:29
-31 Uncaught ReferenceError: undefinedFunction is not defined | events-places.html:41:22
-32 Uncaught TypeError: Cannot read properties of undefined (reading 'g') | events-places.html:42:38
-33 Uncaught TypeError: o.f is not a function | events-places.html:45:6
-35 Uncaught 35 | events-places.html:47:80
+27 Uncaught RangeError: Maximum call stack size exceeded | events-places.html:36:33
+28 Uncaught SyntaxError: Invalid regular expression: /(/: Unterminated group | events-places.html:37:22
+29 Uncaught TypeError: Cannot read properties of null (reading 'z') | events-places.html:38:53
+30 Uncaught TypeError: Cannot set properties of null (setting 'x') | events-places.html:39:29
+31 Uncaught ReferenceError: undefinedFunction is not defined | events-places.html:40:22
+32 Uncaught TypeError: Cannot read properties of undefined (reading 'g') | events-places.html:41:38
+33 Uncaught TypeError: o.f is not a function | events-places.html:44:6
+35 Uncaught 35 | events-places.html:46:80
 36 Uncaught TypeError: Cannot read properties of null (reading 'inserted') | :2:8
 37 Uncaught SyntaxError: Failed to execute 'appendChild' on 'Node': Unexpected token '=' | events-places.html:2:7
 38 Uncaught TypeError: Cannot read properties of null (reading 'late') | events-places.html:1:7
 38 Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'b' | events-places.html:1:3
-39 Uncaught 39 | events-places.html:51:46
-40 Uncaught 40 | events-places.html:52:35
-41 Uncaught 41 | events-places.html:53:48
-42 Uncaught Error: own fields | events-places.html:54:42
-43 Uncaught #<Object> | events-places.html:55:22
-45 Uncaught 45 | events-places.html:57:54
+39 Uncaught 39 | events-places.html:50:46
+40 Uncaught 40 | events-places.html:51:35
+41 Uncaught 41 | events-places.html:52:48
+42 Uncaught Error: own fields | events-places.html:53:42
+43 Uncaught #<Object> | events-places.html:54:22
+45 Uncaught 45 | events-places.html:56:54
 46 Uncaught TypeError: Cannot read properties of null (reading 'named') | named.js:2:7
 47 Uncaught 47 | named2.js:1:1
-later Uncaught 44 | events-places.html:56:128
+later Uncaught 44 | events-places.html:55:128
 done

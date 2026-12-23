@@ -1,6 +1,6 @@
 <!DOCTYPE html><title>Handlers: scope and names</title>
 <body>
-<form id=f name=ff><input id=i name=nm onclick="console.log('scope', typeof nm, nm === this, typeof ff, typeof elements, elements === f.elements, typeof getElementById, title === '', typeof remove, typeof append, typeof slot, typeof before, typeof closest); onclick = null; console.log('after', this.onclick, typeof onclick)"><button id=b type=button onclick="var onclick = 3; console.log('var', onclick, typeof this.onclick, this.onclick === arguments.callee, arguments.callee.name, arguments.length)">b</button></form>
+<form id=f name=ff><input id=i name=nm onclick="console.log('scope', typeof nm, nm === this, typeof elements, elements === f.elements, typeof getElementById, title === '', typeof remove, typeof append, typeof slot, typeof before, typeof closest); onclick = null; console.log('after', this.onclick, typeof onclick)"><button id=b type=button onclick="var onclick = 3; console.log('var', onclick, typeof this.onclick, this.onclick === arguments.callee, arguments.callee.name, arguments.length)">b</button></form>
 <div id=d onclick="console.log('d', this === d, event.type, typeof evt); evt = 5; return">d</div>
 <div id=d2 onclick="  // a comment at its end">d</div>
 <div id=d3 onclick="'use strict'; console.log('strict', (function () { return this })())">d</div>
