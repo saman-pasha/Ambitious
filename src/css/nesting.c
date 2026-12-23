@@ -350,7 +350,7 @@ static void nest_in_scope(const char *s, size_t n, vector<char> *out) {
 
 int css_nest_selectors(int where, const css_nest *p, const char *s, size_t n, vector<char> *out, vector<uint32_t> *ends) {
     vector<char> can;
-    if (!css_om_selector(s, n, where == CSS_NEST_RULE ? 1 : where == CSS_NEST_SCOPE ? 2 : 0, 0, &can)) return 0;
+    if (!css_om_selector(s, n, where == CSS_NEST_RULE ? 1 : where == CSS_NEST_SCOPE ? 2 : 0, p->prefixes ? CSS_SEL_PREFIX : 0, &can)) return 0;
     const char *c = data(can);
     size_t cn = len(can), i = 0;
     while (i < cn) {
@@ -368,7 +368,7 @@ int css_nest_selectors(int where, const css_nest *p, const char *s, size_t n, ve
 int css_nest_scope(int where, const css_nest *p, int limits, const char *s, size_t n, vector<char> *out) {
     vector<char> can;
     if (limits) where = CSS_NEST_SCOPE;
-    if (!css_om_selector(s, n, where == CSS_NEST_RULE ? 1 : where == CSS_NEST_SCOPE ? 2 : 0, 1, &can)) return 0;
+    if (!css_om_selector(s, n, where == CSS_NEST_RULE ? 1 : where == CSS_NEST_SCOPE ? 2 : 0, CSS_SEL_PRELUDE | (p->prefixes ? CSS_SEL_PREFIX : 0), &can)) return 0;
     const char *c = data(can);
     size_t cn = len(can), i = 0;
     int k = 0;

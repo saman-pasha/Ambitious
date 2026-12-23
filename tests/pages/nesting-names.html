@@ -6,8 +6,8 @@
 <!-- PLAN.md 12bd: the names a shadow tree's sheets give are its own (CSS Scoping 1, 3.4). A counter style is looked up in
      the tree of the declaration that names it (list-style-type, counter() in content), then in the trees about it, out to
      the document; what it extends and falls back to, from its own tree; the document sees none of a shadow tree's; an
-     inherited list-style-type keeps the tree it was declared in. Each host as wide as the text its counters write
-     (tests/integ/boxes.sh: tools/bench/boxes.js; tests/integ/paintref.sh: tools/bench/shot.js) -->
+     inherited list-style-type keeps the tree it was declared in. Each host as wide as the text its counters write, each
+     list item's text after its marker (tests/integ/boxes.sh: tools/bench/boxes.js) -->
 <style>
 body { margin: 8px; width: 600px }
 @counter-style own { system: cyclic; symbols: "document"; suffix: ">" }
@@ -15,9 +15,8 @@ body { margin: 8px; width: 600px }
 @counter-style base { system: cyclic; symbols: "base"; suffix: "!" }
 @counter-style range { system: fixed; symbols: "one"; fallback: own; suffix: ">" }
 x-c, p { display: inline-block; font: 13px monospace; margin: 0 6px 6px 0; border: 1px solid #888; background: #eef }
-.li { display: list-item; list-style-position: inside }
-x-c b { display: list-item; list-style-position: inside; font-weight: 400 }
-#both-host { list-style-type: both }
+x-c.m { display: block; width: 300px; margin: 0 0 6px }
+#inherits { list-style-type: both }
 #doc-inner::before { content: counter(z, inner) }
 #doc-both::before { content: counter(z, both) }
 #hosted::before { content: counter(z, both) }
@@ -29,19 +28,19 @@ x-c b { display: list-item; list-style-position: inside; font-weight: 400 }
 <p id="doc-inner"></p><p id="doc-both"></p>
 <x-c id="defines"><template shadowrootmode="open"><style>@counter-style inner { system: cyclic; symbols: "inner-only" }</style><slot></slot></template>x</x-c>
 <br>
-<x-c id="marker"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } i { display: list-item; list-style: both inside }</style><i>x</i></template></x-c>
-<x-c id="both-host"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } i { display: list-item; list-style-position: inside }</style><i>x</i></template></x-c>
-<x-c id="slotted"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } ::slotted(b) { list-style-type: both }</style><slot></slot></template><b>x</b></x-c>
-<x-c id="light"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" }</style><slot></slot></template><b style="list-style-type: both">x</b></x-c>
-<br>
-<x-c id="extends"><template shadowrootmode="open"><style>@counter-style more { system: extends base; prefix: "(" } i { display: list-item; list-style: more inside }</style><i>x</i></template></x-c>
-<x-c id="extends2"><template shadowrootmode="open"><style>@counter-style base { system: cyclic; symbols: "B"; suffix: "?" } @counter-style more { system: extends base; prefix: "(" } i { display: list-item; list-style: more inside }</style><i>x</i></template></x-c>
+<x-c class="m"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } i { display: list-item; list-style: both inside }</style><i><slot></slot></i></template><u id="marker">x</u></x-c>
+<x-c class="m" id="inherits"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } i { display: list-item; list-style-position: inside }</style><i><slot></slot></i></template><u id="inherited">x</u></x-c>
+<x-c class="m"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } ::slotted(b) { display: list-item; list-style: both inside }</style><slot></slot></template><b><u id="slotted">x</u></b></x-c>
+<x-c class="m"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" }</style><slot></slot></template><b style="display: list-item; list-style: both inside"><u id="light">x</u></b></x-c>
+<x-c class="m"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } i { display: list-item; list-style-position: inside }</style><i style="list-style-type: both"><slot></slot></i></template><u id="attribute">x</u></x-c>
+<x-c class="m"><template shadowrootmode="open"><style>@counter-style more { system: extends base; prefix: "(" } i { display: list-item; list-style: more inside }</style><i><slot></slot></i></template><u id="extends">x</u></x-c>
+<x-c class="m"><template shadowrootmode="open"><style>@counter-style base { system: cyclic; symbols: "B"; suffix: "?" } @counter-style more { system: extends base; prefix: "(" } i { display: list-item; list-style: more inside }</style><i><slot></slot></i></template><u id="extends2">x</u></x-c>
+<x-c class="m"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "mid"; suffix: ">" }</style><x-i><template shadowrootmode="open"><style>i { display: list-item; list-style: both inside }</style><i><slot></slot></i></template><slot></slot></x-i></template><u id="between">x</u></x-c>
 <x-c id="falls"><template shadowrootmode="open"><style>@counter-style own { system: cyclic; symbols: "O" } i { counter-reset: z 5 } i::before { content: counter(z, range) }</style><i></i></template></x-c>
 <x-c id="falls2"><template shadowrootmode="open"><style>@counter-style own { system: cyclic; symbols: "O" } @counter-style range { system: fixed; symbols: "one"; fallback: own } i { counter-reset: z 5 } i::before { content: counter(z, range) }</style><i></i></template></x-c>
 <br>
 <x-c id="hosted"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" }</style><slot></slot></template></x-c>
 <x-c id="host-rule"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } :host::before { content: counter(z, both) }</style></template></x-c>
 <x-c id="deep"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "mid"; suffix: ">" }</style><x-i><template shadowrootmode="open"><style>i::before { content: counter(z, both) "+" counter(z, own) }</style><i></i></template></x-i></template></x-c>
-<x-c id="attr"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } i { display: list-item; list-style-position: inside }</style><i style="list-style-type: both">x</i></template></x-c>
 </body>
 </html>

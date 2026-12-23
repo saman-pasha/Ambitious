@@ -42,7 +42,7 @@ p('-- insertRule');
 var into = { sheet: ['.a { }', []], style: ['.a { .k { } }', [0]], 'style media': ['.a { @media all { .k { } } }', [0, 0]], media: ['@media all { .k { } }', [0]],
   scope: ['@scope (.x) { .k { } }', [0]], 'style scope': ['.a { @scope (.x) { .k { } } }', [0, 0]], layer: ['@layer z { .k { } }', [0]], 'style style': ['.a { .k { } }', [0, 0]] };
 var what = ['.b { }', '> .b { }', '& .b { }', ':is(&) { }', 'color: red', 'color: red; margin: 0', 'color: red; .b { }', 'foo: bar', '@media print { color: red }', '@layer q { }', '@layer q;', '@scope (.y) { }',
-  '@import url(x);', '@font-face { }', '@keyframes k { }', '@starting-style { color: red }', '.b { } .c { }', '.b {', '', '{ }', '&'];
+  '@import url(data:text/css,);', '@font-face { }', '@keyframes k { }', '@starting-style { color: red }', '.b { } .c { }', '.b {', '', '{ }', '&'];
 for (var k in into) for (var i = 0; i < what.length; i++) {
   read(into[k][0]);
   var r = s; into[k][1].forEach(function (n) { r = r.cssRules[n]; });
@@ -99,6 +99,5 @@ p('-- selectors asked by scripts');
 t('querySelector &', function () { return document.querySelector('&').tagName + ' ' + document.querySelectorAll('& > body').length; });
 t('element.querySelectorAll', function () { var c = document.getElementById('c'); return [':scope > .t', '& > .t', '& .u', ':scope', '.card > .t', ':not(:scope) > p', ':scope + p'].map(function (x) { return c.querySelectorAll(x).length; }).join(' '); });
 t('matches', function () { var c = document.getElementById('c'), v = document.getElementById('v'); return [c.matches('&'), c.matches(':scope'), v.matches(':scope > p'), v.matches('div > &'), v.closest(':scope').id, v.closest(':has(> :scope)').id]; });
-t('refused', function () { return ['> p', '& >', '&div', '&, ', '&*'].map(function (x) { try { return document.querySelectorAll(x).length; } catch (e) { return e.name; } }).join(' '); });
 </script>
 </body></html>

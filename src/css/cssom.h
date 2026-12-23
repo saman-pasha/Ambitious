@@ -149,8 +149,10 @@ uint32_t css_om_put(struct css_om *m, const char *t, size_t n);
 
 /* a selector list as Chromium's parser reads it, for the cascade (src/css/css.c): written canonically into out, 0 when it is
    none. nested: 1 a style rule's in a style rule (an & before each of its selectors that names none), 2 one in an @scope (a
-   combinator may lead it); prelude: an @scope's roots' or limits' */
-int css_om_selector(const char *t, size_t n, int nested, int prelude, vector<char> *out);
+   combinator may lead it); how: CSS_SEL_PRELUDE an @scope's roots' or limits', CSS_SEL_PREFIX its sheet has an @namespace,
+   and any prefix is taken for one it names */
+enum { CSS_SEL_PRELUDE = 1, CSS_SEL_PREFIX = 2 };
+int css_om_selector(const char *t, size_t n, int nested, int how, vector<char> *out);
 
 /* ---- a rule's parts, set by a script: 1 done, 0 refused (the text is no such part) ---- */
 /* a style rule's (or @page's) selector list */
