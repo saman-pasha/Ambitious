@@ -3969,12 +3969,12 @@ static size_t lay_trail(const dom_document *d, const vector<lay_piece> *ps, size
     }
     return k;
 }
-/* whether nothing from piece k to the next forced break or the paragraph's end shows: the spaces before it go, and what is
-   positioned there stays on the line */
+/* whether nothing from piece k to the next forced break (2) or the paragraph's end (1) shows: the spaces before it go, and
+   what is positioned there stays on the line */
 static int lay_ends_here(const vector<lay_piece> *ps, size_t k) {
     for (; k < len(*ps); k++) {
         int kd = at(*ps, k).kind;
-        if (kd == P_BREAK) return 1;
+        if (kd == P_BREAK) return 2;
         if (kd == P_WORD || kd == P_ATOMIC || (kd == P_SPACE && at(*ps, k).keep) || at(*ps, k).w != 0) {
             if (kd != P_FLOAT && !(kd == P_SPACE && !at(*ps, k).keep)) return 0;
         }
@@ -7140,10 +7140,12 @@ static void lay_run_oof(LCTX, uint32_t b, uint32_t el, const vector<lay_piece> *
 }
 
 static double lay_part_width(LCTX, lay_piece p, uint32_t a, uint32_t b);
+static int lay_emerg_end(LCTX, uint32_t el);
 /* the width of the pieces from i to where a line may break first: what one must hold to begin, no space at its end counted,
    nor an element that holds nothing but before a space. Of a word a line may break anywhere, its first letter */
 static double lay_first_chunk(LCTX, const vector<lay_piece> *ps, size_t i) {
     double w = 0, sw = 0, ew = 0;       /* sw: the spaces and the empty elements since its last content; ew: those alone */
+    int text = 0;                       /* a word or an atomic box is the last of its content */
     for (size_t c = i; c < len(*ps); c++) {
         int kd = at(*ps, c).kind;
         if (kd == P_SPACE && at(*ps, c).brk) return w + ew;
@@ -7163,6 +7165,9 @@ static double lay_first_chunk(LCTX, const vector<lay_piece> *ps, size_t i) {
         }
         if (kd == P_WORD || kd == P_ATOMIC) { w += sw; sw = ew = 0; }
         w += at(*ps, c).w;
+        text = kd == P_WORD || kd == P_ATOMIC || (text && kd != P_SPACE);
+        /* past the end of what does not wrap a line that is too wide may break (lay_emerg_split) */
+        if (kd == P_CLOSE && text && sw == ew && lay_emerg_end(LARGS, at(*ps, c).node) && (c + 1 >= len(*ps) || at(*ps, c + 1).kind != P_CLOSE)) return w;
     }
     return w;
 }
@@ -7523,6 +7528,8 @@ static uint32_t lay_emerg_word(LCTX, lay_piece p, double room, int first, double
 }
 /* a line may break anywhere in el's text when it does not fit otherwise: overflow-wrap, or word-break: break-word */
 static int lay_emerg_in(LCTX, uint32_t el) { return (LAY_X(el).owrap || LAY_X(el).wbrk == 3) && lay_wraps(LARGS, el); }
+/* so after the end of el, which does not wrap, when what it ends in is no space */
+static int lay_emerg_end(LCTX, uint32_t el) { return !lay_wraps(LARGS, el) && lay_emerg_in(LARGS, lay_parent_of(d, gx, el)); }
 /* overflow-wrap's emergency break of a line too wide that may break nowhere: its pieces [k, c) of ps, room left it at k, first
    where k begins it (Blink's overflowing line broken again with a break at every grapheme cluster: LineBreaker's
    override_break_anywhere_). It may break after a grapheme of a word of such a style (LBF_EMERG), after an atomic box in one,
@@ -7542,7 +7549,7 @@ static int lay_emerg_split(LCTX, vector<lay_piece> *ps, size_t k, size_t c, doub
         for (; e < len(*ps) && at(*ps, e).kind == P_CLOSE; e++) ends += at(*ps, e).w;
         if (p.kind == P_SPACE) space = 1;
         else if (p.kind == P_ATOMIC) { may = lay_emerg_in(LARGS, lay_parent_of(d, gx, p.node)); space = 0; }
-        else if (p.kind == P_CLOSE) may = !space && !lay_wraps(LARGS, p.node) && lay_emerg_in(LARGS, lay_parent_of(d, gx, p.node));
+        else if (p.kind == P_CLOSE) may = any && !space && lay_emerg_end(LARGS, p.node);
         else if (p.kind == P_WORD) {
             space = 0;
             may = (p.lbf & LBF_EMERG) != 0;
@@ -7965,15 +7972,20 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
                    before the spaces it goes on with, nor where nothing more shows (Blink's trailing items) */
                 size_t cut;
                 double kw;
-                if (lay_emerg_split(LARGS, &ps, em, c, lw - em_x, &cut, &kw) && !lay_ends_here(&ps, cut) &&
-                    !(cut == c && c < np && at(ps, c).kind == P_SPACE && at(ps, c).brk)) {
+                int some = lay_emerg_split(LARGS, &ps, em, c, lw - em_x, &cut, &kw), past = some && em_x + kw > lw + LAY_FIT;
+                if (some && cut < len(ps)) {
+                    /* a forced break in an element that opens there ends a line of its own after what is past the line's end */
+                    int here = lay_ends_here(&ps, cut), kd = at(ps, cut).kind;
+                    if ((here && !(here == 2 && past && kd == P_OPEN)) || (cut == c && kd == P_SPACE && at(ps, c).brk)) some = 0;
+                } else some = 0;
+                if (some) {
                     np = len(ps);
                     if (has_fl && np > len(rest)) {
                         lay_piece q = at(ps, cut - 1), r = at(rest, cut - 1);
                         lay_piece_cut(LARGS, &rest, cut - 1, q.len, lay_part_width(LARGS, r, 0, q.len));
                     }
                     x = em_x + kw;
-                    end = j = lay_trail(d, &ps, cut, x > lw + LAY_FIT, 0, &x);
+                    end = j = past ? cut : lay_trail(d, &ps, cut, 0, 0, &x);
                     break;
                 }
                 em = c;
