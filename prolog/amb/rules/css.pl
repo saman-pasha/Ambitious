@@ -298,15 +298,20 @@ css_rules_oi(user_agent, true, 5).
 css_rules_context_name(D, Name) :- ( D =:= 0 -> Name = document ; Name = shadow_tree(depth(D)) ).
 
 %% a rule's cascade layer's place: its layer's rank, the unlayered after every layer
-%% (8191, as src/css/css.c has it); for !important, the order reversed
+%% (8191, as src/css/css.c has it), the rule that stands for a presentation attribute
+%% before them all; for !important, the order reversed
 css_rules_layer_rank(R, Imp, LR) :-
-    (   css_rule_layer(R, L), css_layer(L, _, Rank) -> Base = Rank ; Base = 8191 ),
+    (   css_rule_layer(R, L), css_layer(L, _, Rank) -> Base = Rank ; css_rules_hint(R) -> Base = 0 ; Base = 8191 ),
     (   Imp == true -> LR is 8191 - Base ; LR = Base ).
+
+%% a rule made of an element's presentation attributes (width=, bgcolor=: HTML 15): an
+%% author's, before the first of any sheet
+css_rules_hint(R) :- css_rule(R, S, _, _, 0), css_sheet(S, author).
 
 %% the cascade layer a declaration is in: its name, or unlayered
 css_layer_of(D, Name) :-
     css_decl(D, R, _, _, _),
-    (   css_rule_layer(R, L), css_layer(L, N, _) -> Name = N ; Name = unlayered ).
+    (   css_rule_layer(R, L), css_layer(L, N, _) -> Name = N ; css_rules_hint(R) -> Name = presentation_attribute ; Name = unlayered ).
 
 %% (an animation's keyframe is 4: animations above every normal declaration and
 %% under the important ones)

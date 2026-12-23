@@ -1,0 +1,46 @@
+The specified value "x" cannot be parsed, or is out of range.
+The specified value "abc" cannot be parsed, or is out of range.
+made true false true
+:defined | NOT xnone xfail xlate xe b1 b1x
+:not(:defined) | xnone xfail xlate xe b1 b1x
+:hover | html body first
+:active | 
+:required | i-text i-search i-tel i-url i-email i-pass i-num i-date i-month i-week i-time i-dtl i-check i-radio i-file i-odd v1a v2a v2b v3a v4a v6s
+:optional | xbtn xlate i-range i-color i-submit i-image i-reset i-button i-hidden b-req ro-text ro-check ro-range ro-color ro-date ro-file dis-text ta-ro ta-dis se-ro ce-in ph-space ph-empty ph-val ph-vempty ph-ta ph-tac ph-nl ph-ro ph-dis ph-numbad ph-check ph-lf dbn dbr db1 db2 ck1 ck2 ckt rd1 rd2 rd3 rd4 rd5 rd6 rd7 dbout im3 db4d db4 rdout rdo3 ind s1 s2 s3 s4 s5 s6 s7 s8 s9 v5a v7b v8 v9 v10 v11 v12 v13 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15 r16 r17
+:read-only | NOT svg1 svgx svga svgt i-text i-search i-tel i-url i-email i-pass i-num i-date i-month i-week i-time i-dtl i-odd ce ce-p ce-on ce-svg ce-g ce-po ce-empty ph-space ph-empty ph-val ph-vempty ph-ta ph-tac ph-nl ph-numbad ph-lf ckt v1a v2a v2b v3a v5a v8 v9 v10 v11 v12 v13 r1 r2 r3 r4 r5 r7 r8 r9 r10 r11 r14 r15 r16 r17
+:read-write | i-text i-search i-tel i-url i-email i-pass i-num i-date i-month i-week i-time i-dtl i-odd ce ce-p ce-on ce-po ce-empty ph-space ph-empty ph-val ph-vempty ph-ta ph-tac ph-nl ph-numbad ph-lf ckt v1a v2a v2b v3a v5a v8 v9 v10 v11 v12 v13 r1 r2 r3 r4 r5 r7 r8 r9 r10 r11 r14 r15 r16 r17
+:placeholder-shown | i-search i-tel i-url i-email i-pass i-num i-odd ph-space ph-empty ph-vempty ph-ta ph-nl ph-ro ph-dis ph-numbad ph-lf
+:checked | ck1 rd2 rdo3 o1 o4 o9 o10 o11 o13 o15 o16 o17 o20 o21 v6p
+:default | i-submit db1 ck1 rd1 rd2 dbout db4d rdo3 o8 o9 o10 o11 o15 o16 o17 o19 o20 v7b
+:indeterminate | i-radio rd3 rd4 rd5 rd6 rd7 rdout pg1 ind
+:enabled | xbtn xlate i-text i-search i-tel i-url i-email i-pass i-num i-date i-month i-week i-time i-dtl i-range i-color i-check i-radio i-file i-submit i-image i-reset i-button i-hidden i-odd b-req ro-text ro-check ro-range ro-color ro-date ro-file ta-ro se-ro ce-in ph-space ph-empty ph-val ph-vempty ph-ta ph-tac ph-nl ph-ro ph-numbad ph-check ph-lf dbn dbr db1 db2 ck1 ck2 ckt rd1 rd2 rd3 rd4 rd5 rd6 rd7 dbout im3 db4 rdout rdo3 ind s1 o1 o2 s2 o4 s3 o5 o6 s4 o7 o8 o9 s5 o10 o11 s6 o13 o14 o15 o16 s7 o18 s8 o19 o20 s9 o21 v1a v2f v2a v2g v2b v3a v5 v5a v6s v6p v7b v8 v9 v10 v11 v12 v13 r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r14 r15 r16 r17
+:disabled | dis-text ta-dis ph-dis db4d o3 og o12 o17 v4f v4a r13
+:valid | xbtn xlate i-range i-color i-submit b-req f1 se-ro ce-in ph-space ph-empty ph-val ph-vempty ph-ta ph-tac ph-nl ph-numbad ph-check ph-lf f2 db1 db2 ck1 ck2 ckt rd1 rd2 rd3 rd4 rd5 rd6 rd7 dbout f3 f4 db4 rdout rdo3 ind s1 s2 s3 s4 s5 s6 s7 s8 s9 v0 v1 v1a v2g v2b v4 v4f v7 v7b v8 v11 v13 r1 r2 r6 r8 r9 r11 r14 r17
+:invalid | f0 i-text i-search i-tel i-url i-email i-pass i-num i-date i-month i-week i-time i-dtl i-check i-radio i-file i-odd v2 v2f v2a v3 v3a v5 v5a v6 v6s v9 v10 v12 r3 r4 r5 r7 r10 r15 r16
+:user-valid | 
+:user-invalid | 
+:in-range | i-num i-date i-month i-week i-time i-dtl i-range ph-numbad v10 v13 r1 r2 r6 r9 r17
+:out-of-range | r3 r4 r5 r7 r10 r15 r16
+:open | d1 di1
+:modal | 
+:popover-open | 
+:paused | vi1 vi2 vi3 au1 au2
+:playing | 
+:muted | vi2 au1 au2
+:seeking | 
+:buffering | 
+:stalled | 
+:volume-locked | 
+:autofill | 
+:fullscreen | 
+:any-link | svga
+:-webkit-any-link | svga
+:target | 
+:focus | 
+:scope | html
+:root | html
+:interest-source | 
+:target-current | 
+:window-inactive | 
+:current | 
+error: Error: no
