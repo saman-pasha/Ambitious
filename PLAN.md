@@ -1930,11 +1930,12 @@ be built side by side and merged without touching each other's.
   362 console lines (`script-cssom.sh`); `tests/integ/nesting.sh`, the reasoner's explanations, losses,
   paths and scopes over a page; `tests/exec/css_nesting`, 160 made sheets of 4,329 rules, nested and
   not, each rule read the same by the cascade and by the CSSOM, 80 of the sheets written out flat too
-  and every element's style the same, valgrind clean. Beside the gate, 1,400 made pages of such sheets
-  (700 with scopes, 600 in shadow trees) against Chromium's answers: 1,398 the same. Measured and not
-  followed: Chromium answers a `:has()` that names `&` or `:scope` once for all scoping roots; the two
-  pages differ by a scope's roots, which it keeps from one tree's rules for another's; an argument a
-  forgiving list drops counts as a class there when it names `&` or `:scope`.
+  and every element's style the same, valgrind clean. Beside the gate, 1,550 made pages of such sheets
+  (850 with scopes, 600 in shadow trees) against Chromium's answers: 1,547 the same. Measured and not
+  followed: Chromium answers a `:has()` that names `&` or `:scope` once for all scoping roots; two of
+  the three pages differ by a scope's roots, which it keeps from one tree's rules for another's (the
+  third by a layer first named in an `@starting-style`: `docs/limitations.md`); an argument a forgiving
+  list drops counts as a class there when it names `&` or `:scope`.
 
   Cost (`docs/performance.md`; callgrind's instructions against main's build): a page without nested
   rules costs less than it did, the cascade of news.html 4.18 million (4.66 before), of layout.html
