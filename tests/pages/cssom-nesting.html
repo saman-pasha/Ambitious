@@ -35,7 +35,8 @@ p('-- blocks');
  'color: red; color: blue; .b { } color: red !important', '.b { .c { .d { color: red } } }', '.b { & .c { } color: red; & .d { } }', '/* x */ color: red; /* y */ .b /* z */ { /* w */ }'
 ].forEach(function (x) { p(x + ' => ' + read('.a { ' + x + ' }')); });
 ['@scope (.x) { color: red; .b { } color: blue; > .c { } }', '@scope (.x) { @media all { .b { } } }', '@scope (.x) { @media all { color: red; .b { } } }', '@scope (& > .x) { }', '@scope (> .x) { }',
- '@scope (.x) to (> .y) { }', '@scope (.x) { @scope (> .y) { .b { } } }', '@media all { & .b { } > .c { } }', '@media all { color: red; .b { } }', '& { color: red }', '& .b, :is(&, .c) { }'
+ '@scope (.x) to (> .y) { }', '@scope (.x) { @scope (> .y) { .b { } } }', '@media all { & .b { } > .c { } }', '@media all { color: red; .b { } }', '& { color: red }', '& .b, :is(&, .c) { }',
+ '@layer initial.x { .b { & .c { } } }', '@layer x.revert, unset;', '@layer x y { .b { } }'
 ].forEach(function (x) { p(x + ' => ' + read(x)); });
 
 p('-- :has() where there is none, and a * before others');
