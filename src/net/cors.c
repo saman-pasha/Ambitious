@@ -367,6 +367,17 @@ int cors_preflight_kept(const char *origin, const char *url, int include, const 
 
 static void cors_say(vector<char> *o, const char *s) { append_range(o, s, strlen(s)); }
 
+/* a server's value as the words quote it: a byte that is no printable ASCII escaped (measured) */
+static void cors_quote(vector<char> *o, const char *value, size_t vn) {
+    char esc[8];
+    for (size_t i = 0; i < vn; i++) {
+        unsigned char c = (unsigned char)value[i];
+        if (c >= 0x20 && c < 0x7f) { push(o, (char)c); continue; }
+        snprintf(esc, sizeof esc, "\\u%04X", c);
+        cors_say(o, esc);
+    }
+}
+
 void cors_words(net_cors why, const char *value, size_t vn, int preflight, int xhr, vector<char> *out) {
     static const char resend[] = " Have the server send the header with a valid value.";
     static const char the_value[] = "The 'Access-Control-Allow-Origin' header ";
@@ -378,21 +389,21 @@ void cors_words(net_cors why, const char *value, size_t vn, int preflight, int x
     case NET_CORS_OTHER_ORIGIN:
         cors_say(out, the_value);
         cors_say(out, "has a value '");
-        append_range(out, value, vn);
+        cors_quote(out, value, vn);
         cors_say(out, "' that is not equal to the supplied origin.");
         cors_say(out, resend);
         break;
     case NET_CORS_SEVERAL_ORIGINS:
         cors_say(out, the_value);
         cors_say(out, "contains multiple values '");
-        append_range(out, value, vn);
+        cors_quote(out, value, vn);
         cors_say(out, "', but only one is allowed.");
         cors_say(out, resend);
         break;
     case NET_CORS_INVALID_ORIGIN:
         cors_say(out, the_value);
         cors_say(out, "contains the invalid value '");
-        append_range(out, value, vn);
+        cors_quote(out, value, vn);
         cors_say(out, "'.");
         cors_say(out, resend);
         break;
@@ -401,7 +412,7 @@ void cors_words(net_cors why, const char *value, size_t vn, int preflight, int x
         break;
     case NET_CORS_NO_ALLOW_CREDENTIALS:
         cors_say(out, "The value of the 'Access-Control-Allow-Credentials' header in the response is '");
-        append_range(out, value, vn);
+        cors_quote(out, value, vn);
         cors_say(out, "' which must be 'true' when the request's credentials mode is 'include'.");
         break;
     case NET_CORS_REDIRECT_CREDENTIALS:
@@ -413,12 +424,12 @@ void cors_words(net_cors why, const char *value, size_t vn, int preflight, int x
     case NET_CORS_BAD_ALLOW_HEADERS: cors_say(out, "Cannot parse Access-Control-Allow-Headers response header field in preflight response."); break;
     case NET_CORS_METHOD_REFUSED:
         cors_say(out, "Method ");
-        append_range(out, value, vn);
+        cors_quote(out, value, vn);
         cors_say(out, " is not allowed by Access-Control-Allow-Methods in preflight response.");
         break;
     case NET_CORS_HEADER_REFUSED:
         cors_say(out, "Request header field ");
-        append_range(out, value, vn);
+        cors_quote(out, value, vn);
         cors_say(out, " is not allowed by Access-Control-Allow-Headers in preflight response.");
         break;
     case NET_CORS_SCHEME:

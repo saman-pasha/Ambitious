@@ -118,6 +118,19 @@ static void sc_refusal(js_vm *vm, uint32_t res, const char *what) {
     script_console_error(vm, data(m), len(m));
 }
 
+/* the error Chromium names an answer that is no HTTP by, from the loader's words for what is wrong */
+static const char *sc_malformed(const net_loader *l, uint32_t res) {
+    static const char *const words[] = { "a data: URL", "net::ERR_INVALID_URL", "the server sent nothing", "net::ERR_EMPTY_RESPONSE",
+        "the body ended", "net::ERR_CONTENT_LENGTH_MISMATCH", "a chunk's size", "net::ERR_INVALID_CHUNKED_ENCODING",
+        "the chunks ended", "net::ERR_INCOMPLETE_CHUNKED_ENCODING", "the response has no HTTP", "net::ERR_INVALID_HTTP_RESPONSE" };
+    amb_span why = l->resource[res].reason;
+    for (int i = 0; i < 12; i += 2) {
+        size_t n = strlen(words[i]);
+        if (why.len >= n && memcmp(text_ptr(l, why), words[i], n) == 0) return words[i + 1];
+    }
+    return net_error_name(NET_OUTCOME_MALFORMED);
+}
+
 void script_net_lines(js_vm *vm, uint32_t res, const char *what, uint32_t lines) {
     struct js_host *h = vm->host;
     const net_loader *l = h->nt;
@@ -151,7 +164,7 @@ void script_net_lines(js_vm *vm, uint32_t res, const char *what, uint32_t lines)
         append_range(t, text_ptr(l, why), why.len);
         push(t, 0);
         sc_add(&m, strstr(data(t), "UNEXPECTED_CONTENT_DICTIONARY_HEADER") ? "net::ERR_UNEXPECTED_CONTENT_DICTIONARY_HEADER" : net_error_name(o));
-    } else if (o == NET_OUTCOME_MALFORMED && u.len > 5 && memcmp(text_ptr(l, u), "data:", 5) == 0) sc_add(&m, "net::ERR_INVALID_URL");
+    } else if (o == NET_OUTCOME_MALFORMED) sc_add(&m, sc_malformed(l, res));
     else sc_add(&m, net_error_name(o));
     script_console_error(vm, data(m), len(m));
 }

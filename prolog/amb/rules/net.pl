@@ -72,6 +72,17 @@ net_frame_failed(F, Why) :- net_frame(F, _, _, _, _, failed), net_frame_fetch(F,
 net_frame_failed(F, blocked) :- net_frame(F, _, _, _, _, blocked).
 net_frame_failed(F, lazy) :- net_frame(F, _, _, _, _, lazy).
 
+%% a frame whose src names a file of this machine, in a document that is not one
+net_frame_local(F, U) :-
+    net_frame(F, _, _, U, _, _), sub_atom(U, 0, _, _, 'file:'),
+    net_frame_parent(F, P), net_document_url(P, PU), \+ sub_atom(PU, 0, _, _, 'file:').
+
+%% the URL of the document numbered P: the page's 1; for about:srcdoc and about:blank their parent's
+net_document_url(1, U) :- net_page(R), net_final_url(R, U).
+net_document_url(P, U) :-
+    net_frame(F, _, P, V, _, _), net_frame_parent(F, Q),
+    (   sub_atom(V, 0, _, _, 'about:') -> net_document_url(Q, U) ; U = V ).
+
 %% how deep a frame is: 1 for an iframe of the page's own document, one more for each frame
 %% it is inside
 net_frame_depth(F, 1) :- net_frame(F, _, _, _, _, _), net_frame_parent(F, 1).
@@ -142,7 +153,10 @@ net_diag(frame_failed, F, Text) :-
     format(atom(Text), 'the frame of ~w did not load ~w (~w): it shows nothing, as Chromium''s error page draws nothing', [Name, U, Why]).
 net_diag(frame_blocked, F, Text) :-
     net_frame(F, I, _, U, _, blocked), net_frame_iframe_name(I, Name),
-    format(atom(Text), 'the frame of ~w did not load ~w: the page framed its own URL inside itself twice over (Chromium lets it once), or it has too many frames; it shows about:blank', [Name, U]).
+    (   net_frame_local(F, U)
+    ->  format(atom(Text), 'the frame of ~w did not load ~w: a page that is no file of this machine may not show one; it shows about:blank', [Name, U])
+    ;   format(atom(Text), 'the frame of ~w did not load ~w: the page framed its own URL inside itself twice over (Chromium lets it once), or it has too many frames; it shows about:blank', [Name, U])
+    ).
 net_diag(frame_lazy, F, Text) :-
     net_frame(F, I, _, U, _, lazy), net_frame_iframe_name(I, Name),
     format(atom(Text), 'the frame of ~w (~w) loads lazily and is out of the viewport''s reach: not loaded at rest', [Name, U]).
