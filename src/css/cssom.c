@@ -11,8 +11,8 @@
    ::slotted() ::part(), the nesting selector; a nested rule's relative selector given its
    & as Chromium gives it); its block holds declarations (src/css/cssom_decl.c) and nested
    rules, a run of declarations after a nested rule a CSSNestedDeclarations rule. @media's
-   and @container's conditions are written anew (lower case, a space after each colon and
-   about each comparison), @supports' kept as written; @keyframes' keys made percentages,
+   conditions are written by the unit that answers them (src/css/media.c), @container's anew
+   (lower case, a space after each colon and about each comparison), @supports' kept as written; @keyframes' keys made percentages,
    one past 100% dropping its keyframe; @font-face, @page (and its margin rules), @property,
    @counter-style, @font-palette-values, @view-transition and @position-try hold their
    descriptors; @font-feature-values its blocks as written; @layer, @scope and

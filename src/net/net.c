@@ -83,7 +83,7 @@
    viewport, the device pixel ratio its zoom makes, its font size, colour scheme and
    motion; an 800x600 viewport at 1, 16px, light, by default): srcset parsed as HTML
    says, a width descriptor's density by the length of the first entry of sizes
-   whose media condition holds (100vw when none; px, em, vw ... and calc() of them),
+   whose media condition holds (100vw when none; every unit, and calc() of them: src/css/media.c),
    src a 1x candidate when no candidate is 1x and none has a width, and of the
    densities sorted the first at the device pixel ratio or past it, else the
    greatest, as Blink picks (measured at ratios of 1, 2 and 2.5); the image's size is
@@ -92,10 +92,8 @@
    first <source> before it, among the picture's children, whose srcset has a
    candidate, whose type (its MIME type's essence, in any case; empty for any) is
    one the painter draws (PNG, GIF, JPEG, WebP, SVG: not AVIF or BMP, which
-   Chromium takes) and whose media query list holds (all and screen, not print;
-   and, or, not, only; width, height, orientation and resolution, ranges, the
-   colour scheme and reduced motion, a mouse's hover and fine pointer, a feature's
-   name alone), by the source's own sizes; the source is a fact, and its width and
+   Chromium takes) and whose media query list holds (src/css/media.c's answer, the
+   cascade's), by the source's own sizes; the source is a fact, and its width and
    height are the img's (the cascade's dimension attribute source). Else its own
    srcset and src, as above. A
    page served over http: or https: may not load a file: URL: blocked, here in
