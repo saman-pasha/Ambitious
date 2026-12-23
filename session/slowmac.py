@@ -5,8 +5,8 @@ import re, os, sys, subprocess, glob
 R = '/home/user/Ambitious/src/'
 SPEC = set('const volatile restrict static extern inline unsigned signed short register typedef struct union enum _Atomic _Thread_local __thread thread_local'.split())
 def strip(t):
-    t = re.sub(r'/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), t, flags=re.S)
-    return re.sub(r'//[^\n]*', '', t)
+    # comments become blanks; strings and character constants are read whole, so that a "/*" or a "//" inside one opens nothing
+    return re.sub(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|/\*.*?\*/|//[^\n]*', lambda m: re.sub(r'[^\n]', ' ', m.group(0)) if m.group(0)[0] == '/' else m.group(0), t, flags=re.S)
 def defs(t):
     d = {}
     for m in re.finditer(r'^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)((?:[^\n\\]|\\\n|\\.)*)', t, re.M): d.setdefault(m.group(1), []).append(m.group(2).replace('\\\n', ' '))
