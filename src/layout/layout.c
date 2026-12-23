@@ -13488,13 +13488,14 @@ static int lay_holds(const layout_tree *t, uint32_t b, uint32_t vp) {
     return (t->box[b].filter.len || t->box[b].backdrop.len) && t->box[b].parent != vp;
 }
 /* the inline element whose fragments make the containing block of el (CSS 2.1, 10.1, 4):
-   its nearest positioned ancestor, when that is an inline element; 0 when it is not */
-static uint32_t lay_inline_cb(LCTX, uint32_t el) {
+   its nearest positioned ancestor, or, for a fixed one too, a filtered one (Filter Effects 1, 5;
+   a transform does nothing to an inline), when that is an inline element; 0 when it is not */
+static uint32_t lay_inline_cb(LCTX, uint32_t el, int fixed) {
     uint32_t x = lay_parent_of(d, gx, el);
     for (int depth = 0; depth < 1024 && x > 1; depth++) {
         if (!(x & LAY_GEN) && d->node[x].kind != DOM_NODE_KIND_ELEMENT) return 0;
-        if (LAY_X(x).pos != POS_STATIC) return lay_display_of(LARGS, x) == D_INLINE ? x : 0;
-        if ((LAY_X(x).xform || LAY_X(x).translate || LAY_X(x).rotate || LAY_X(x).scale || LAY_X(x).persp || LAY_X(x).p3d || LAY_X(x).filter || LAY_X(x).backdrop) &&
+        if ((!fixed && LAY_X(x).pos != POS_STATIC) || LAY_X(x).filter || LAY_X(x).backdrop) return lay_display_of(LARGS, x) == D_INLINE ? x : 0;
+        if ((LAY_X(x).xform || LAY_X(x).translate || LAY_X(x).rotate || LAY_X(x).scale || LAY_X(x).persp || LAY_X(x).p3d) &&
             lay_display_of(LARGS, x) != D_INLINE) return 0;
         x = lay_parent_of(d, gx, x);
     }
@@ -13600,14 +13601,12 @@ static void lay_positioned(LCTX, uint32_t vp, double vw, double vh) {
         uint32_t cb = vp, icb = 0, f0 = 0, f1 = 0;
         for (uint32_t x = a.box; x && x != vp; x = t->box[x].parent)
             if ((!fixed && t->box[x].position != LAYOUT_POSITION_STATIC) || lay_holds(t, x, vp)) { cb = x; break; }
-        if (!fixed) {
-            icb = lay_inline_cb(LARGS, el);
-            if (icb) {
-                /* its first and last fragments */
-                uint32_t want = lay_dom(gx, icb);
-                for (uint32_t fr = 1; fr < t->frag_len; fr++)
-                    if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].node.index == want) { if (!f0) f0 = fr; f1 = fr; }
-            }
+        icb = lay_inline_cb(LARGS, el, fixed);
+        if (icb) {
+            /* its first and last fragments */
+            uint32_t want = lay_dom(gx, icb);
+            for (uint32_t fr = 1; fr < t->frag_len; fr++)
+                if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].node.index == want) { if (!f0) f0 = fr; f1 = fr; }
         }
         /* the static position in cb's content box, and cb's padding box in it */
         double sx0 = a.x, sy0 = a.y, px0 = 0, py0 = 0, cbw = vw, cbh = vh;

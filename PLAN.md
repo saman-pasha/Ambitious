@@ -2292,7 +2292,7 @@ be built side by side and merged without touching each other's.
   Gates: `tests/integ/script-platform.sh`, eight pages' consoles against Chromium's line for line (586 lines), two of
   them served with headers of their own; 50 MB through `atob()` and back within 3 GB of address space; again with a
   collection at every chance and under valgrind (`tests/integ/script-gc.sh`); `containing-blocks.html` and
-  `containing-blocks-root.html`, 60 boxes as Chromium's (`boxes.sh`). Of the 132 script features pages use most
+  `containing-blocks-root.html`, 66 boxes as Chromium's (`boxes.sh`). Of the 132 script features pages use most
   (`tools/bench/used.html`) 54 and 11 of 30 more (50.9% of the use counted) were here, now 68 and 17 (59.6%).
 
   Cost (callgrind's instructions of `ambitious render` against main's build): news.html 187.0M before and
