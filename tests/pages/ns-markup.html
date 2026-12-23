@@ -11,7 +11,7 @@ const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + 
 const SVG = 'http://www.w3.org/2000/svg', MATH = 'http://www.w3.org/1998/Math/MathML', HTML = 'http://www.w3.org/1999/xhtml', XLINK = 'http://www.w3.org/1999/xlink';
 // what innerHTML writes: escapes in text and in attributes
 h.textContent = 'a & b < c > d " e \' f \u00a0 g \u2003 h &amp; \u00ad \u200b \ud83d\ude00'; log(h.innerHTML);
-h.innerHTML = ''; h.setAttribute('q', 'a & b < c > d " e \' f \u00a0 g\nh\ti &amp;'); log(h.outerHTML); h.removeAttribute('q');
+h.innerHTML = ''; h.setAttribute('q', 'a & b < c > d " e \' f \u00a0 g\nh\ti &amp;'); log(JSON.stringify(h.outerHTML)); h.removeAttribute('q');
 for (const n of ['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext', 'noscript', 'textarea', 'title', 'pre', 'listing', 'option', 'template', 'svg'])
   t('raw ' + n, () => { const e = document.createElement(n); e.append('a<b> & \u00a0 "q"'); return e.outerHTML; });
 for (const n of ['style', 'script', 'xmp', 'title'])

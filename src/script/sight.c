@@ -164,11 +164,14 @@ static uint32_t sg_depth(const dom_document *d, uint32_t x) {
     for (uint32_t y = x; y && n <= d->node_len; y = dom_flat_parent(d, y)) n++;
     return n;
 }
+/* x's entry: its boxes as they were last laid out, though a callback before this one changed the page */
 static uint32_t sg_size_entry(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
     double v[8];
+    h->view_held = 1;
     sg_boxes(h, x, v);
     int vertical = script_view_vertical(h, x);
+    h->view_held = 0;
     uint32_t e = idl_new(vm, IDL_ResizeObserverEntry, 0);
     idl_set_field(vm, e, ResizeObserverEntry_target, sh_wrap(vm, x));
     idl_set_field(vm, e, ResizeObserverEntry_contentRect, sg_rect(vm, v));
@@ -255,7 +258,12 @@ static void sg_seen(js_vm *vm, uint32_t i) {
         script_bounding(vm, s.node, box);
         memcpy(seen, box, sizeof seen);
         hit = script_view_clip(h, s.node, rx == 1 ? 0 : rx, margin, percent, seen, bounds);
-        if (hit < 0) { memset(box, 0, sizeof box); hit = 0; }
+        if (hit < 0) {
+            memset(box, 0, sizeof box);
+            memset(seen, 0, sizeof seen);
+            memset(bounds, 0, sizeof bounds);
+            hit = 0;
+        }
     }
     if (hit) {
         double area = box[2] * box[3];

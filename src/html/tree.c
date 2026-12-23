@@ -404,7 +404,7 @@ static void implied_end_tags_thoroughly(vector<html_open> *s) {
 /* the appropriate place for inserting a node: a parent, and the node to insert
    before (none: at the end). Foster parenting puts it before the last table, or
    into the last template if that is later; a template's place is its contents */
-static void insertion_place(CTX, dom_node_h target, dom_node_h *parent, dom_node_h *before) {
+static void insertion_site(CTX, dom_node_h target, dom_node_h *parent, dom_node_h *before) {
     dom_node_h none = { 0, 0, 0 };
     *before = none;
     *parent = target;
@@ -430,10 +430,12 @@ static void insertion_place(CTX, dom_node_h target, dom_node_h *parent, dom_node
     }
     uint32_t contents = d->node[parent->index].content;
     if (contents) { *parent = node_handle(d, contents); *before = none; }
-    /* past 512 open elements a node goes beside the current one, not into it -- a
-       template's contents' beside the template: the DOM's depth stays bounded, as
-       Blink bounds it (kMaximumHTMLParserDOMTreeDepth), and so does every walk of it
-       that recurses */
+}
+/* ... an element's or a comment's: past 512 open elements a node goes beside the current one, not into it -- a
+   template's contents' beside the template: the DOM's depth stays bounded, as Blink bounds it
+   (kMaximumHTMLParserDOMTreeDepth), and so does every walk of it that recurses. A text's place is its own */
+static void insertion_place(CTX, dom_node_h target, dom_node_h *parent, dom_node_h *before) {
+    insertion_site(ARGS, target, parent, before);
     if (st_len(open) > 512 && !before->index) {
         uint32_t x = parent->index;
         uint32_t up = d->node[x].parent;
@@ -755,7 +757,7 @@ static void insert_html_root(CTX) {
 static void insert_text(CTX, const char *s, size_t n) {
     if (n == 0) return;
     dom_node_h parent, before;
-    insertion_place(ARGS, current_node(open), &parent, &before);
+    insertion_site(ARGS, current_node(open), &parent, &before);
     if (d->node[parent.index].kind == DOM_NODE_KIND_DOCUMENT) return;
     dom_node_h prev = before.index ? dom_children_prev(d, before) : dom_children_last(d, parent);
     if (prev.index && d->node[prev.index].kind == DOM_NODE_KIND_TEXT) {

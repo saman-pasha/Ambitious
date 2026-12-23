@@ -25,6 +25,15 @@ enum { BASE_FALLBACK, BASE_ELEMENT, BASE_REFUSED };
    which nothing relative resolves, as Chromium has it. Where it came from */
 int net_document_base(const dom_document *d, uint32_t x, const char *fallback, int enc, char *out, size_t cap);
 
+/* a header's value of an answer's head (src/net/net.c), its name in lower case, matched without case: 0 for none */
+int net_header(const char *head, size_t hn, const char *name, char *out, size_t cap);
+/* what a document is made of, the answer r: its type into out, with the charset its server named, as a Content-Type has
+   them. 0 when its server says it is to be saved, whatever it is (RFC 6266: a Content-Disposition whose type is not
+   inline) */
+int net_document_type(const net_loader *l, uint32_t r, char *out, size_t cap);
+/* 1 when the record r holds a document to show: an answer, an error's too (404) when it comes with one */
+int net_document_comes(const net_loader *l, uint32_t r);
+
 /* the base of the document whose record is page, into out: empty for no page and for a URL longer
    than cap; and the record told what it is now */
 void net_base_text(const net_loader *l, uint32_t page, char *out, size_t cap);
