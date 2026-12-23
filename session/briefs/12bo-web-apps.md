@@ -25,7 +25,9 @@ Land each as its own READY commit.
    in `script.c`, near "Access to script at"); `src/net/net.c` reads `access-control-allow-origin` for dictionaries only. Do it as Fetch does and Chromium
    words it: the `Origin` header (`null` for a `file:` page, and after a redirect across origins), modes `cors`, `no-cors`, `same-origin`, credentials modes
    (`omit`, `same-origin`, `include`: cookies and `*` with `Access-Control-Allow-Credentials`), `Access-Control-Expose-Headers` and the safelisted ones, preflights
-   (method, headers, their cache with `Max-Age`), redirects. For `fetch()`, `XMLHttpRequest` (`withCredentials`), module scripts and import maps, `<script crossorigin>`,
+   (method, headers, their cache with `Max-Age`), redirects; and the guards on a request's headers: in `no-cors` mode only the safelisted ones are sent (today `Content-Type:
+   application/json` goes out, where Chromium sends `text/plain;charset=UTF-8`: `12bo-lan.py` shows it; a page can so pass for a program at a
+   server of this machine), the forbidden names never. For `fetch()`, `XMLHttpRequest` (`withCredentials`), module scripts and import maps, `<script crossorigin>`,
    `<link crossorigin>`, `@font-face`, and what else asks with CORS. A response's real headers and status text, now that they are read (`Headers` holds all that may be seen).
    Fixtures: `tests/net` has servers; two ports are two origins. Compare whole consoles with Chromium's.
 2. **`<base href>`**: not there at all. The document's base URL for all that resolves a URL: the loader's parts, links, forms, images,
