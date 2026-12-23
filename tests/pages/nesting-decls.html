@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Nested declarations</title>
+<style>
+/* tests/pages/nesting-decls.html: declarations after nested rules and in grouping rules nested in a style rule (CSS
+   Nesting 1, 4: the nested declarations rule), in the order of appearance; what a block's text is read as; nested @scope,
+   @container and cascade layers. Values held to Chromium's by tests/integ/cssref.sh */
+body { margin: 0; color: black }
+
+/* the order of appearance */
+.o1 { color: red; & { color: red } color: green }
+.o2 { color: green; .z { color: red } }
+.o3 { color: red; & { color: green } }
+.o4 { color: red; @media all { color: red } color: green }
+.o5 { color: red; @media all { color: green } }
+.o6 { & { color: red } color: red; & { color: green } }
+.o7 { color: green !important; & { color: red } color: red }
+.o8 { .z { } color: green }
+.o9 { @media all { color: red; .z { color: blue } color: green } }
+.o10 { @media print { color: red } @media all { color: green } @media print { color: red } }
+
+/* grouping rules, one in another, with nested rules in them */
+.g1 { @media all { @media (min-width: 100px) { color: green; .b { color: green } } @media (max-width: 100px) { color: red } } }
+.g2 { @supports (color: red) { color: green } @supports (color: bogus) { color: red } @supports not (color: bogus) { font-size: 21px } }
+.g3 { @supports selector(&) { color: green } @supports selector(> &) { color: red } }
+.g4 { @starting-style { color: red } color: green }
+.g4 { @starting-style { color: red } }
+.g5 { color: red; @media all { @supports (color: red) { & { color: green } > .b { color: green } } } }
+
+/* cascade layers named in a style rule */
+.l1 { @layer low { color: red } color: green }
+@layer low { .l1 { color: red; font-size: 22px } }
+.l2 { @layer { color: green !important } @layer { color: red } }
+@layer la, lb;
+.l3 { @layer lb { color: green } @layer la { color: red } }
+@layer lo { .l4 { @layer in { color: red; .b { color: green } } color: green } }
+.l5 { @layer lx.ly { color: green } }
+@layer lx { @layer ly { .l5 { color: blue } } }
+.l6 { @layer z1, z2; @layer z2 { color: red } }
+.l6 { @layer z1 { color: green } }
+
+/* containers */
+.c { container-type: inline-size; width: 300px }
+.c1 { @container (min-width: 200px) { color: green; .b { color: green } } @container (min-width: 400px) { color: red } }
+.c2 { @container (min-width: 200px) { @container (max-width: 250px) { color: red } @container (max-width: 350px) { color: green } } }
+.c3 { container: box / inline-size; width: 200px; > .b { @container box (width = 200px) { color: green } } }
+
+/* @scope nested in a style rule, and its own bare declarations */
+.s1 { @scope (.r) { color: green; .b { color: green } :scope > .c { color: green } } }
+.s2 { @scope (& > .r) to (.lim) { .b { color: green } } }
+@scope (.s3) { color: green; & > .b { color: green } .c { & { color: green } i { color: green } } }
+@scope (.s4) { @media all { .b { color: green } } > .c { color: green } }
+@scope (.s5) { @scope (.r) { .b { color: green } } }
+@scope (.s6) { .b { color: green; & > i { color: green } } }
+.s6 .b { color: red }
+@scope (.s7) to (.s7) { .b { color: green } }
+@scope (.s8) { & { color: green } }
+.s8 { color: red }
+@scope (.s9) { :scope { color: green } }
+.s9 { color: red }
+
+/* what a block's text is: declarations and rules told apart, and what is dropped */
+.t1 { color: red .b { color: blue } color: green; font-size: 24px }
+.t2 { color: green; b:not(.q) { color: green } display:block; i:not(.q) { color: green } }
+.t3 { ;; color: red; ; .b { color: green } ; ; color: green ; }
+.t4 { { color: red } color: green }
+.t5 { @foo { color: red } @font-face { font-family: x } @property --q { syntax: "*"; inherits: false; initial-value: 7 } @bar baz; color: green }
+.t6 { @keyframes kf { from { color: red } to { color: red } } @import "x.css"; color: green; animation: kf 1s infinite }
+.t7 { --x: { a: b }; --y:hover { color: red } color: red; color: green }
+.t8 { /* { */ color: green; /* } */ .b/* { */{ color: green /* } */ } /* x */ font-size: 25px }
+.t9 { content: "{"; color: green; .b[title="}{;"] { color: green } font-size: 26px }
+.t10 { background: url(data:x;{y}); .b { color: green } color: green }
+.t11 { width: 10px { color: red } color: green }
+.t12 { 1px: red; .b { color: green } color: green }
+.t13 { color: green; @media (min-width:1px){font-size:27px}line-height:28px }
+.t14 { .b { color: green } color: green
+</style>
+</head>
+<body>
+<p class=o1 id=o1 data-check="color">x</p>
+<p class=o2 id=o2 data-check="color">x</p>
+<p class=o3 id=o3 data-check="color">x</p>
+<p class=o4 id=o4 data-check="color">x</p>
+<p class=o5 id=o5 data-check="color">x</p>
+<p class=o6 id=o6 data-check="color">x</p>
+<p class=o7 id=o7 data-check="color">x</p>
+<p class=o8 id=o8 data-check="color">x</p>
+<p class=o9 id=o9 data-check="color">x</p>
+<p class=o10 id=o10 data-check="color">x</p>
+
+<div class=g1 id=g1 data-check="color"><p class=b id=g1b data-check="color">x</p></div>
+<p class=g2 id=g2 data-check="color font-size">x</p>
+<p class=g3 id=g3 data-check="color">x</p>
+<p class=g4 id=g4 data-check="color">x</p>
+<div class=g5 id=g5 data-check="color"><p class=b id=g5b data-check="color">x</p></div>
+
+<p class=l1 id=l1 data-check="color font-size">x</p>
+<p class=l2 id=l2 data-check="color">x</p>
+<p class=l3 id=l3 data-check="color">x</p>
+<div class=l4 id=l4 data-check="color"><p class=b id=l4b data-check="color">x</p></div>
+<p class=l5 id=l5 data-check="color">x</p>
+<p class=l6 id=l6 data-check="color">x</p>
+
+<div class=c><div class=c1 id=c1 data-check="color"><p class=b id=c1b data-check="color">x</p></div><p class=c2 id=c2 data-check="color">x</p></div>
+<div class=c3><p class=b id=c3 data-check="color">x</p></div>
+
+<div class=s1><div class=r id=s1r data-check="color"><p class=b id=s1b data-check="color">x</p><p class=c id=s1c data-check="color">x</p></div></div><div class=r id=s1x data-check="color"><p class=b id=s1y data-check="color">x</p></div>
+<div class=s2><div class=r><p class=b id=s2 data-check="color">x</p><div class=lim><p class=b id=s2x data-check="color">x</p></div></div></div>
+<div class=s3 id=s3 data-check="color"><p class=b id=s3b data-check="color">x</p><p class=c id=s3c data-check="color"><i id=s3i data-check="color">x</i></p></div>
+<div class=s4 id=s4 data-check="color"><p class=b id=s4b data-check="color">x</p><p class=c id=s4c data-check="color">x</p><div><p class=c id=s4x data-check="color">x</p></div></div>
+<div class=s5><p class=b id=s5x data-check="color">x</p><div class=r><p class=b id=s5 data-check="color">x</p></div></div><div class=r><p class=b id=s5y data-check="color">x</p></div>
+<div class=s6><p class=b id=s6 data-check="color"><i id=s6i data-check="color">x</i></p></div>
+<div class=s7><p class=b id=s7 data-check="color">x</p><div class=s7><p class=b id=s7y data-check="color">x</p></div></div>
+<p class=s8 id=s8 data-check="color">x</p>
+<p class=s9 id=s9 data-check="color">x</p>
+
+<div class=t1 id=t1 data-check="color font-size"><p class=b id=t1b data-check="color">x</p></div>
+<div class=t2 id=t2 data-check="color display"><b id=t2b data-check="color">x</b><i id=t2i data-check="color">x</i></div>
+<div class=t3 id=t3 data-check="color"><p class=b id=t3b data-check="color">x</p></div>
+<p class=t4 id=t4 data-check="color">x</p>
+<p class=t5 id=t5 data-check="color --q">x</p>
+<p class=t6 id=t6 data-check="color animation-name">x</p>
+<p class=t7 id=t7 data-check="color --x --y">x</p>
+<div class=t8 id=t8 data-check="color font-size"><p class=b id=t8b data-check="color">x</p></div>
+<div class=t9 id=t9 data-check="color font-size"><p class=b title="}{;" id=t9b data-check="color">x</p></div>
+<div class=t10 id=t10 data-check="color background-image"><p class=b id=t10b data-check="color">x</p></div>
+<p class=t11 id=t11 data-check="color width">x</p>
+<div class=t12 id=t12 data-check="color"><p class=b id=t12b data-check="color">x</p></div>
+<p class=t13 id=t13 data-check="color font-size line-height">x</p>
+<div class=t14 id=t14 data-check="color"><p class=b id=t14b data-check="color">x</p></div>
+</body>
+</html>
