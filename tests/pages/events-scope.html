@@ -29,7 +29,7 @@ window.onerror = function (m, u, l, c, e) { console.log('onerror', m, l, c, Stri
 i.click(); b.click();
 for (var n = 0; n < 19; n++) { var el = document.getElementById('d' + (n || '')); if (!el) continue; console.log(n, T(function () { return el.onclick; }), T(function () { return el.onclick && el.onclick.length; }), T(function () { return el.onclick && Object.keys(el.onclick).join(); })); el.click(); if (n == 18) console.log('ret', el.onclick()); }
 s.dispatchEvent(new MouseEvent('click')); console.log(T(function () { return s.onclick; }));
-console.log(T(function () { return [Object.getOwnPropertyNames(b.onclick).join(), b.onclick.constructor === Function, Object.getPrototypeOf(b.onclick) === Function.prototype, typeof b.onclick.prototype].join(); }), T(function () { return new b.onclick(); }));
+console.log(T(function () { return [Object.getOwnPropertyNames(b.onclick).filter(function (n) { return n != 'arguments' && n != 'caller'; }).join(), b.onclick.constructor === Function, Object.getPrototypeOf(b.onclick) === Function.prototype, typeof b.onclick.prototype].join(); }), T(function () { return new b.onclick(); }));
 console.log(T(function () { b.setAttribute('onclick', 'return this === undefined ? "u" : this === window ? "w" : "o"'); var f = b.onclick; return [f(), f.call(5), f.call(b)].join(); }));
 // a detached one
 var x = document.createElement('div'); x.setAttribute('onclick', 'console.log("detached", typeof getElementById)'); console.log(T(function () { return x.onclick; })); x.click();

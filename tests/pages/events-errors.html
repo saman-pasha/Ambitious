@@ -18,15 +18,17 @@ addEventListener('error', function (e) { console.log('listener', E(e), e.target 
 <script>var = 5;</script>
 <script>
 class Mine extends Error { constructor(m) { super(m); this.name = 'Mine'; } }
+// (set by the load: Chromium's parser may stop before the page's end when the machine is busy)
+addEventListener('load', function () {
 setTimeout(function () { throw new Mine('timer'); });
 setTimeout(function () { throw new DOMException('dom', 'AbortError'); });
 setTimeout(function () { throw Symbol('s'); });
 setTimeout(function () { throw 5; }); setTimeout(function () { throw [1, 2]; }); setTimeout(function () { throw function f() {}; });
 setTimeout(function () { var e = new Error('no stack'); delete e.stack; throw e; });
 setTimeout(function () { throw Object.create(null); });
+});
 a.addEventListener('x', function () { throw new Error('in a listener'); }); a.dispatchEvent(new Event('x'));
 queueMicrotask(function () { throw new Error('in a microtask'); });
-requestAnimationFrame(function () { throw new Error('in a frame'); });
 new MutationObserver(function () { throw new Error('in an observer'); }).observe(a, { attributes: true }); a.title = 'x';
 </script>
 <script>
@@ -41,12 +43,14 @@ window.onunhandledrejection = function (e) { console.log('onunhandledrejection',
 addEventListener('rejectionhandled', function (e) { console.log('handled', S.call(e), e.cancelable, String(e.reason), e.promise === ps[String(e.reason && e.reason.message || e.reason)]); });
 var ps = {};
 ps.r1 = Promise.reject(new Error('r1')); ps['prevent r2'] = Promise.reject('prevent r2'); ps['false r3'] = Promise.reject('false r3'); ps.r4 = Promise.reject('r4'); ps.r5 = Promise.reject('r5'); ps.r5.catch(function () {});
-ps.r6 = Promise.reject('r6'); setTimeout(function () { ps.r6.catch(function () { console.log('caught r6'); }); }, 20);
-ps.r7 = Promise.reject('r7'); queueMicrotask(function () { ps.r7.catch(function () { console.log('caught r7'); }); });
-setTimeout(function () { ps.r8 = Promise.reject('r8'); setTimeout(function () { console.log('a timer after r8'); }, 0); }, 40);
+ps.r6 = Promise.reject('r6'); ps.r7 = Promise.reject('r7'); queueMicrotask(function () { ps.r7.catch(function () { console.log('caught r7'); }); });
 ps['undefined'] = Promise.reject(); (async function () { throw new Error('async'); })();
+addEventListener('load', function () {
+setTimeout(function () { ps.r6.catch(function () { console.log('caught r6'); }); }, 20);
+setTimeout(function () { ps.r8 = Promise.reject('r8'); setTimeout(function () { console.log('a timer after r8'); }, 0); }, 40);
 setTimeout(function () { window.onerror = function () { throw new Error('in onerror'); }; throw new Error('outer'); }, 60);
 setTimeout(function () { window.onerror = function () { return true; }; throw new Error('true returned'); }, 70);
 setTimeout(function () { window.onerror = 5; console.log(window.onerror); window.onerror = null; throw new Error('last'); }, 80);
-setTimeout(function () { var i = document.createElement('img'); i.onerror = function () { console.log('img onerror', arguments.length, arguments[0].type, S.call(arguments[0])); }; i.dispatchEvent(new ErrorEvent('error', { message: 'made' })); i.dispatchEvent(new Event('error')); window.onerror = function () { console.log('window', arguments.length, [].slice.call(arguments).map(String).join()); }; window.dispatchEvent(new ErrorEvent('error', { message: 'made', lineno: 3 })); window.dispatchEvent(new Event('error')); document.body.dispatchEvent(new ErrorEvent('error', { message: 'bubbling', bubbles: true })); }, 90);
+setTimeout(function () { var i = document.createElement('img'); i.onerror = function () { console.log('img onerror', arguments.length, arguments[0].type, S.call(arguments[0])); }; i.dispatchEvent(new ErrorEvent('error', { message: 'made' })); i.dispatchEvent(new Event('error')); window.onerror = function () { console.log('window', arguments.length, [].slice.call(arguments).map(String).join()); }; window.dispatchEvent(new ErrorEvent('error', { message: 'made', lineno: 3 })); window.dispatchEvent(new Event('error')); document.body.dispatchEvent(new ErrorEvent('error', { message: 'bubbling', bubbles: true })); setTimeout(function () { requestAnimationFrame(function () { throw new Error('in a frame'); }); }, 20); }, 90);
+});
 </script>

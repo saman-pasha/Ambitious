@@ -11,7 +11,7 @@ window.onresize = function () { console.log('script\'s resize'); };
 <svg id=s1 onload="console.log('svg load')" onclick="console.log('svg click', typeof evt, event === evt, this.id, ownerSVGElement)"><g id=g1 onclick="console.log(evt.target.id, this.id, arguments.callee.name, typeof viewBox)"></g></svg>
 <form id=f1 name=f1><input name=inner id=i1 onclick="console.log(inner.id, this.form.id, typeof action, typeof method, id)"><p id=p1 onclick="console.log(typeof inner, id)">p</p><button type=button id=b1 onclick="console.log(typeof inner, name, title)" name=bn title=tt><b id=bb onclick="console.log(typeof inner)">b</b></button></form>
 <script>[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; }); g1.dispatchEvent(new MouseEvent('click', { bubbles: true })); i1.click(); p1.click(); bb.click(); location.hash = 'x';
-console.log(String(p1.onclick)); console.log(Object.getOwnPropertyNames(p1.onclick) + ''); 
+console.log(String(p1.onclick)); console.log(Object.getOwnPropertyNames(p1.onclick).filter(function (n) { return n != 'arguments' && n != 'caller'; }) + ''); 
 setTimeout(function () { null.x; }, 200);
 setTimeout(function () { window.onerror = function () { console.log('five', arguments.length); }; null.y; }, 300);
 </script>

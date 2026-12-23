@@ -19,11 +19,14 @@ function t(e) { var x = e.currentTarget; (told[x.id] = told[x.id] || []).push([e
 <img id=i6 srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7 1x" onload="t(event)" onerror="t(event)">
 <picture><source srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img id=i7 src="none2.png" onload="t(event)" onerror="t(event)"></picture>
 <img id=i8 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'></svg>" onload="t(event)" onerror="t(event)">
+<script>
+var up = 0, down = [];
+function above(e) { if (e.target.parentNode.id == 'box') down.push(e.type + ' ' + e.target.id); }
+document.addEventListener('error', function () { up++; }); document.addEventListener('error', above, true); document.addEventListener('load', above, true);
+</script>
 <div id=box><img id=c1 src="data:image/gif;base64,xx"><img id=c2 src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
 <script>
 [].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
-var up = 0, down = [];
-box.addEventListener('error', function () { up++; }); box.addEventListener('error', function (e) { down.push(e.type + ' ' + e.target.id); }, true); box.addEventListener('load', function (e) { down.push(e.type + ' ' + e.target.id); }, true);
 window.addEventListener('load', function () { late = 1; setTimeout(function () {
   Object.keys(told).sort().forEach(function (k) { console.log(k + ': ' + told[k].join('; ')); });
   console.log('captured above: ' + down.sort().join(', ') + '; bubbled ' + up);

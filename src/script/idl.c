@@ -349,10 +349,10 @@ static jv idl_default(js_vm *vm, uint32_t row) {
     uint32_t k = IDL_ROWS[row].arg1 & 255, a = IDL_ROWS[row].arg2;
     return k == 0 ? JV_UNDEF : k == 1 || k == 6 ? JV_NULL : k == 2 ? JV_FALSE : k == 3 ? JV_TRUE : k == 4 ? jv_num((double)a) : jv_str(idl_atom(vm, a));
 }
-/* the object that keeps a handler attribute's function: the body's onload, onresize ... are the window's */
+/* the object that keeps a handler attribute's function: the body's onload, onresize ... are the window's, the gamepads' its own */
 static uint32_t idl_handler_of(js_vm *vm, uint32_t row, uint32_t o) {
     uint32_t i = IDL_ROWS[row].iface;
-    return i == IDL_HTMLBodyElement || i == IDL_HTMLFrameSetElement ? vm->global : o;
+    return (i == IDL_HTMLBodyElement || i == IDL_HTMLFrameSetElement) && strncmp(idl_text(IDL_ROWS[row].arg1), "gamepad", 7) != 0 ? vm->global : o;
 }
 static jv idl_read(js_vm *vm, uint32_t row, uint32_t o) {
     uint32_t how = IDL_ROWS[row].how, area = IDL_ROWS[row].area, m = IDL_ROWS[row].m;
