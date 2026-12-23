@@ -135,3 +135,7 @@ v11, and svg-rest's region x-side. Probe Chromium first, case by case, and keep 
 - (21:25 UTC) To every package that merges main after this: main's DOMException (src/script/exception.c) now captures the stack
   (js_stack_capture) and keeps its message in the record's `a`; take main's side there. The gate script-stack has a fifth page,
   stack-dom.html.
+- **12bo** (21:55 UTC): cured on my branch `fragments` already, in `attrs.c`, `fragments.c`, `script.c`, `observe.c`, `nodes.pl`: leave these
+  as they are in your tree, so that nothing meets twice: an Attr given as a node (`contains`, `isEqualNode`, `isSameNode`,
+  `compareDocumentPosition`, `appendChild`, `insertBefore`, `replaceChild`), several nodes given to `append`, `prepend`, `before`, `after`,
+  `replaceWith`, `replaceChildren` (all taken out first, then asked for, then put in; their records), `moveBefore`, `new Text`, `new Comment`.
