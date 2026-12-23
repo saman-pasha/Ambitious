@@ -31,6 +31,12 @@ void amb_paint_zoom(const layout_tree *t, const net_loader *nt, amb_canvas *c, d
 /* a page drawn at its CSS px (src) scaled onto dst, z device px each (bilinear) */
 void amb_canvas_zoom(const amb_canvas *src, amb_canvas *dst, double z);
 
+/* what the pointer's hit test (src/script/hit.c) asks of a box as paint draws it: its transform in page coordinates (4 x 4, row
+   by row), 0 when it has none; clip's rect() in page px, 0 for none; and its clip-path's shape, 1 a rounded rectangle, 2 a
+   path (amb_box_clip_path, declared where it is called: a prototype after a vector in a header is not registered) */
+int amb_box_matrix(const layout_tree *t, uint32_t b, double *m);
+int amb_box_css_clip(const layout_tree *t, uint32_t b, double *r);
+
 /* a page's frames (src/shell/frame.c, Phase 12u): the drawing of the iframe element node
    of the document doc, its frame's document drawn at its content box's size over black (b)
    and over white (w), kept until the frames are forgotten. Paint draws it as the iframe's

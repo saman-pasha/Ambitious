@@ -95,6 +95,7 @@ css_contract(enum(prop, [display, color, background_color, font_size, font_weigh
     %% its colour 1 where auto stands with them); CSS Text 3's text-align-last and tab-size, both inherited (a number of
     %% spaces, or a length)
     aspect_ratio, text_align_last, tab_size,
+    pointer_events,                    % what a pointer may hit (CSS UI 4, SVG 2), inherited: document.elementFromPoint and a click ask it
     custom,
     %% CSS Logical 1's flow-relative properties, after custom: no computed style holds them. A declaration of one is
     %% kept as such; the cascade takes it for the physical property its element's writing-mode and direction map it

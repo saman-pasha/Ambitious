@@ -22,6 +22,8 @@
 %%                                     others (a form's controls), or last, after them and the prototypes'
 %%   properties('FileList', WHEN, AREA).          the same, answered by another area's unit
 %%   hidden([name ...]).               values the unit keeps on its objects, which no script sees: KEPT_name (idl_set_field)
+%%   unseen('FontFace').               an interface whose objects there are, and whose name the window does not have: a page
+%%                                     that asks for it takes its other way, until what its name promises is there
 %%
 %% ITEM is one of
 %%   NAME                      answered by the unit's C, the case Interface_NAME (a mixin's: Mixin_NAME)
@@ -54,6 +56,7 @@
 
 :- dynamic d_iface/5, d_window/1, d_own/2, d_space/2, d_alias/2.
 :- dynamic given/2, f_properties/3, area_file/2, f_interface/3, f_mixin/3, f_own/3, f_tags/3, f_replaceable/2, f_named/3, f_native/2.
+:- dynamic f_unseen/1.
 :- dynamic shared_new/2, name_no/2, num/2, case_no/3, case_kind/3, member/7, handler_no/2.
 
 main :-
@@ -153,6 +156,7 @@ idl_fact(replaceable(I, Ns), _) :- forall(member(N, Ns), assertz(f_replaceable(I
 idl_fact(named(N, I), A) :- d_iface(N, _, _, _, _), atom_concat(N, '_new', C), idl_case(A, C, new, K), assertz(f_named(N, I, A-K)).
 idl_fact(hidden(Ns), A) :- forall(member(N, Ns), ( atom_concat('KEPT_', N, C), ( case_no(_, C, _) -> refuse(A, 'the hidden value ~w is given twice', [N]) ; idl_case(A, C, field, _) ) )).
 idl_fact(properties(I, W), A) :- idl_fact(properties(I, W, A), A).
+idl_fact(unseen(I), _) :- d_iface(I, _, _, _, _), !, assertz(f_unseen(I)).
 idl_fact(properties(I, W, B), A) :- ( W == first ; W == last ), !, ( f_properties(I, _, _) -> refuse(A, 'the properties of ~w are given twice', [I]) ; assertz(f_properties(I, B, W)) ).
 idl_fact(natives(Ns), A) :- forall(member(N, Ns), ( f_native(N, B) -> refuse(A, 'the native ~w is ~w\'s', [N, B]) ; assertz(f_native(N, A)) )).
 
@@ -462,7 +466,7 @@ idl_window_rows(S, IN) :-
            ( d_iface(N, _, Len, _, _), num(I, K), area_file(A, AN), idl_window_row(S, IN, N, Len, 7, AN, M, K) )),
     findall(N-I, ( member(N, [webkitURL, webkitRTCPeerConnection, webkitMediaStream, 'WebKitMutationObserver', 'WebKitCSSMatrix', 'FeaturePolicy']),
                    d_alias(N, I), num(I, _) ), As),
-    findall(I-I, ( num(I, _), atom(I) ), Is0), sort(0, @>=, Is0, Is),
+    findall(I-I, ( num(I, _), atom(I), \+ f_unseen(I) ), Is0), sort(0, @>=, Is0, Is),
     append(As, Is, All),
     forall(member(N-I, All), ( num(I, K), idl_window_row(S, IN, N, 0, 6, 0, 0, K) )).
 idl_window_row(S, IN, N, Len, H, A, M, Arg) :-
