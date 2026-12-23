@@ -333,7 +333,7 @@ struct js_host {
     vector<sh_req> reqs;
     vector<sh_resp> resps;
     vector<sh_hdr> hdrs;
-    uint32_t hdr_rev, hdr_walk_o, hdr_walk_rev, spare6;
+    uint32_t hdr_rev, hdr_walk_o, hdr_walk_rev, spare7;
     vector<uint32_t> hdr_walk, hdr_walk_at;
     vector<char> ntext;
     uint32_t task_fn;
