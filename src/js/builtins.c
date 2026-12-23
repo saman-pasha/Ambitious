@@ -1110,6 +1110,28 @@ static double date_field(double t, int which) {
     }
 }
 
+/* ---- the page's clock (js.h: now, origin, epoch) ---- */
+
+/* the wall clock, ms since 1970: AMB_NOW's seconds (a test's), or the machine's */
+static double wall_clock(void) {
+    const char *fixed = getenv("AMB_NOW");
+    if (fixed && fixed[0]) return floor(atof(fixed) * 1000);
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    return floor(ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6);
+}
+/* Virtual time stands still while a script runs, but for this: each reading moves it on, by 5 microseconds and by the
+   work done since the last (a thousand million bytecodes a second). So a script that waits on the clock in a loop ends,
+   and sooner than it meant to; and what it sees is the same in every run */
+double js_clock(js_vm *vm) {
+    vm->now += 0.005 + (double)(vm->steps - vm->read_steps) * 1e-6;
+    vm->read_steps = vm->steps;
+    return vm->now;
+}
+double js_wall(js_vm *vm) { return floor(vm->epoch + js_clock(vm)); }
+/* Chromium tells a page no finer time than 0.1 ms */
+double js_told(js_vm *vm, double t) { return floor((t - vm->origin) * 10) / 10; }
+
 /* MakeTime, MakeDay, MakeDate and TimeClip (ECMA-262 21.4.1), with V8's bounds: a year within a million of 0, a month
    within ten million */
 static double date_make_time(double h, double m, double s, double ms) {
@@ -1500,6 +1522,7 @@ static jv add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat) {
     memset(&t, 0, sizeof t);
     t.id = ++vm->timer_id;
     t.due = vm->now + delay;
+    t.delay = delay;
     t.interval = repeat ? (delay < 1 ? 1 : delay) : -1;
     t.fn = fn;
     t.live = 1;
@@ -4605,21 +4628,21 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         return jv_str(js_str_concat(vm, js_str_concat(vm, nm, js_str_ascii(vm, ": ")), ms));
     }
     /* ---- time ---- */
-    case N_DATE_NOW: return jv_num(floor(vm->now));
+    case N_DATE_NOW: return jv_num(js_wall(vm));
     case N_PERF_NOW: {
         if (vm->real_clock) {
             struct timespec ts;
             clock_gettime(CLOCK_MONOTONIC, &ts);
             return jv_num(ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6 - vm->real_clock);
         }
-        return jv_num(vm->now);
+        return jv_num(js_told(vm, js_clock(vm)));
     }
     case N_DATE: {
         /* called: now as toString writes it; constructed: no argument now, one a date's time, a string parsed, or a
            number; more the local parts of a time */
-        if (newt == JV_UNDEF || newt == JV_HOLE) return jv_str(date_text(vm, date_clip(floor(vm->now)), 0));
+        if (newt == JV_UNDEF || newt == JV_HOLE) return jv_str(date_text(vm, date_clip(js_wall(vm)), 0));
         double t;
-        if (argc == 0) t = date_clip(floor(vm->now));
+        if (argc == 0) t = date_clip(js_wall(vm));
         else if (argc == 1) {
             if (jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_DATE) t = jv_dbl(vm->objs[jv_idx(a0)].x);
             else {
@@ -5122,6 +5145,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
 /* ---- the prototypes and globals ---- */
 
 void js_builtins_init(js_vm *vm) {
+    vm->epoch = wall_clock();
     vm->object_proto = js_obj_new(vm, JK_PLAIN, 0);
     vm->function_proto = js_obj_new(vm, JK_NATIVE, vm->object_proto);
     vm->objs[vm->function_proto].a = N_NONE;
