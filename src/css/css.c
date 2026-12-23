@@ -9,7 +9,8 @@
    element's in its document's (the URL standard's encoding argument).
 
    Parsing has CSS Syntax 3's shapes: comments, strings, the top level's <!-- and
-   -->, at-rules (an @media whose query holds for the viewport, an @supports
+   -->, at-rules (an @media whose query holds of the viewport and the reader's
+   settings, by src/css/media.c, an @supports
    whose condition does, @layer, an @import fetched through the loader,
    @font-face, @keyframes, @property, @scope, @container and @counter-style are
    read; every other at-rule skipped), style rules, declarations with

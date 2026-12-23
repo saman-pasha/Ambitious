@@ -2128,6 +2128,25 @@ be built side by side and merged without touching each other's.
   `ulimit -v`; `cors-local.html` (an http: page naming local files every way it can: none opened); again with a
   collection at every chance (`tests/integ/script-gc.sh`). A page of the disk costs what it did (`docs/performance.md`):
   callgrind's instructions of `ambitious render` 0.3% more on news.html, 0.1% on the large page.
+- **12bt What a style sheet may say** (being built item by item; each part measured in Chromium 159 first; what is
+  still to come of it is under "Packages to come"):
+  - one evaluator of media queries (Media Queries 4 and 5; `src/css/media.c` and `media.h`, `src/css/cssmath.c` and
+    `cssmath.h`, new), asked by the cascade's `@media` and `@import`, by `media` attributes, `<picture>` and `sizes`
+    (`src/net/net.c`), by `matchMedia` (`src/script/window.c`) and by the CSSOM's media lists. Before it a query with a
+    unit but px and em, a range, an `or`, or one of most features held of nothing: a page made with Tailwind or
+    Bootstrap had its telephone layout. The whole grammar: ranges from either side (`40rem <= width < 64rem`), `and`,
+    `or` and `not` nested in parentheses, `only`, what is unknown neither true nor false (Kleene's logic), `not all`
+    for a query that is none; every feature Chromium 159 has, with its answer when it runs without a screen
+    (`hover: hover`, `pointer: fine`, `scripting: enabled`, ...), the reader's preferences and the scale of `--scale`
+    deciding theirs; lengths in every unit (`rem` and `em` of the initial font, never the root's), ratios as numbers,
+    resolutions, `calc()`, `min()`, `round()`, `sin()` and the rest of CSS Values 4's math, read and simplified as
+    Blink does it, for the text of a query is what Chromium writes of it;
+  - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
+    scripts shows its `<noscript>`.
+
+    Gate: `media-query.html`, 907 queries through `matchMedia`, media lists and sheets, line for line Chromium's
+    (`tests/integ/script-cssom.sh`); `sizes.html`, 283 of 283 images as wide as Chromium's (`boxes.sh`);
+    `media-frames.html`, the queries of five frames, of their own size, drawn as Chromium draws them (`paintref.sh`).
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.

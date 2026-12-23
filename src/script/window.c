@@ -22,10 +22,9 @@
    documents, of which a page here has none.
 
    SCREEN: 800x600, the viewport's, 24 bits; the window's outer size the viewport's, at
-   (0, 0). matchMedia(query): a MediaQueryList whose matches is the query against the
-   viewport (width, height, aspect-ratio, orientation, resolution, the user's preferences as
-   Chromium's headless shell has them, hover and pointer, color), its media the query as
-   CSSOM serializes it; the viewport never changes, so change never fires. */
+   (0, 0). matchMedia(query): a MediaQueryList whose matches is the cascade's own answer to
+   the query (src/css/media.c), its media the query as CSSOM serializes it; the viewport
+   never changes, so change never fires. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
