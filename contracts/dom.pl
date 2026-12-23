@@ -15,7 +15,10 @@ dom_contract(status([ok, stale_handle, wrong_kind, has_parent, not_a_child, woul
                      invalid_name, not_found, out_of_memory, has_shadow])).
 
 %% a fragment is a template's contents: a tree of its own, no node's child,
-%% which only its template holds (DOM 4.7, HTML 4.12.3)
+%% which only its template holds (DOM 4.7, HTML 4.12.3); or a script's
+%% the first record is the page's document; a further document (createHTMLDocument's,
+%% DOMParser's, the one templates' contents belong to) is a tree of its own beside it, of
+%% no page: nothing in it is fetched, laid out or run
 dom_contract(enum(node_kind, [document, doctype, element, text, comment, fragment])).
 
 %% an element's namespace: Infra's HTML, SVG and MathML namespaces, or another (none, too), which only a script's
@@ -41,7 +44,7 @@ dom_contract(enum(document_mode, [no_quirks, quirks, limited_quirks])).
 dom_contract(record(node, [
     field(kind,         enum(node_kind)),
     field(name,         atom(names)),      % an element's local name, a doctype's name
-    field(ns,           enum(namespace)),  % an element's namespace
+    field(ns,           enum(namespace)),  % an element's namespace; other for a further document that is an XML one
     field(parent,       ref(node)),
     field(first_child,  ref(node)),
     field(last_child,   ref(node)),
@@ -49,10 +52,10 @@ dom_contract(record(node, [
     field(next_sibling, ref(node)),
     field(first_attr,   ref(attr)),
     field(data,         span(text)),       % a text or comment node's data
-    field(content,      ref(node)),        % an HTML template's contents, a fragment
-    field(host,         ref(node)),        % a fragment's template, or a shadow root's host
-    field(public_id,    span(text)),       % a doctype's public identifier; an element's namespace prefix ...
-    field(system_id,    span(text)),       % ... and its system identifier; the URL of a namespace that is another
+    field(content,      ref(node)),        % an HTML template's contents, a fragment; the document a document's templates' contents belong to
+    field(host,         ref(node)),        % a fragment's template, a shadow root's host, or the document whose templates' contents belong to this one
+    field(public_id,    span(text)),       % a doctype's public identifier; an element's namespace prefix; a further document's content type ...
+    field(system_id,    span(text)),       % ... and its system identifier; the URL of a namespace that is another; a further document's URL
     field(doctype_ids,  u8),               % which of the two the doctype has: 1 public, 2 system
     %% an input's dirty checkedness flag (1) and, while it is set, its checkedness (2): HTML
     %% 4.10.5.4 as Chromium keeps it (src/html/forms.c), every change but its checked
@@ -73,7 +76,10 @@ dom_contract(record(node, [
     field(manual,         ref(node)),
     field(manual_first,   ref(node)),
     field(manual_next,    ref(node)),
-    field(flat,           u64)
+    %% the document it belongs to (DOM 4.4's node document), itself for a further document;
+    %% none for the page's, which nearly every node is of
+    field(doc,            ref(node)),
+    field(flat,           u64)             % a further document's: how many nodes besides it are its
 ])).
 
 %% an attribute's name is its qualified name: an attribute in a namespace keeps
@@ -178,6 +184,22 @@ dom_contract(operation(create_comment, [param(data, text)], handle(node),
 %% a fragment of a script's, no template's and no shadow root
 dom_contract(operation(create_fragment, [], handle(node),
     [], [creates(node)], [mutates])).
+%% a further document, in a mode, of a content type and a URL
+dom_contract(operation(create_document, [param(mode, enum(document_mode)), param(type, text), param(url, text)], handle(node),
+    [], [creates(node)], [mutates])).
+%% the document that a document's templates' contents belong to (HTML 4.12.3's template
+%% contents owner document), made at the first ask, which gives it what they hold so far;
+%% such a one's own is itself. Until then their contents are the document's
+dom_contract(operation(contents_document, [param(document, handle(node))], handle(node),
+    [pre(live(document), stale_handle), pre(kind_in(document, [document]), wrong_kind)],
+    [creates(node)], [mutates])).
+%% a node of no parent given to a document with all that is in it, its shadow trees and
+%% its templates' contents (DOM 4.5, adopt); none is logged when it is the document's
+%% already. An insertion into another document's tree does the same first
+dom_contract(operation(adopt, [param(document, handle(node)), param(node, handle(node))], status,
+    [pre(live(document), stale_handle), pre(live(node), stale_handle), pre(kind_in(document, [document]), wrong_kind),
+     pre(kind_in(node, [doctype, element, text, comment, fragment]), wrong_kind), pre(unset(node, parent), has_parent)],
+    [sets(node, doc)], [mutates])).
 dom_contract(operation(create_doctype, [param(name, text), param(public_id, text), param(system_id, text),
                                         param(ids, u8)], handle(node),
     [],
@@ -205,9 +227,10 @@ dom_contract(operation(remove_child, [param(parent, handle(node)), param(child, 
     [pre(live(parent), stale_handle), pre(live(child), stale_handle),
      pre(child_of(child, parent, children), not_a_child)],
     [unlinks(children, child)], [mutates, requestable])).
+%% (a template's contents and a shadow root go with their element, the page's document
+%% never: wrong_kind; what a further document has elsewhere is the page's from then on)
 dom_contract(operation(destroy, [param(node, handle(node))], status,
-    [pre(live(node), stale_handle), pre(unset(node, parent), has_parent),
-     pre(kind_in(node, [doctype, element, text, comment]), wrong_kind)],
+    [pre(live(node), stale_handle), pre(unset(node, parent), has_parent)],
     [destroys(children, node)], [mutates])).
 dom_contract(operation(set_attribute, [param(element, handle(node)), param(name, text), param(value, text)], status,
     [pre(live(element), stale_handle), pre(kind_in(element, [element]), wrong_kind),
@@ -268,6 +291,9 @@ dom_contract(operation(keep_details, [], status, [], [], [])).
 %% made in no-quirks mode)
 dom_contract(operation(set_mode, [param(mode, enum(document_mode))], status,
     [], [sets(node, mode)], [mutates])).
+%% a further document's, as a script writes it anew
+dom_contract(operation(set_document_mode, [param(document, handle(node)), param(mode, enum(document_mode))], status,
+    [pre(live(document), stale_handle), pre(kind_in(document, [document]), wrong_kind)], [sets(node, mode)], [mutates])).
 %% an input's checked field (its checkedness and dirty checkedness flag), as HTML's form
 %% controls set it (src/html/forms.c): a change logged, so that what reads the state (the
 %% cascade's :checked, a script's view) sees it; none when the field is already that
@@ -327,7 +353,9 @@ dom_contract(fact(dom_attr(field(owner), field(name), field(value)), table(attr)
 dom_contract(fact(dom_namespace(handle, field(ns)), table(node), (field(kind) == element, field(ns) \== html))).
 %% the URL of a namespace that is another than the three ('' for none), and the prefix there
 dom_contract(fact(dom_namespace_url(handle, field(system_id), field(public_id)), table(node), (field(kind) == element, field(ns) == other))).
-dom_contract(fact(dom_template_content(handle, field(content)), table(node), field(content) \== none)).
+dom_contract(fact(dom_template_content(handle, field(content)), table(node), (field(kind) == element, field(content) \== none))).
+%% a node of a further document's (none of the page's), such a document itself too
+dom_contract(fact(dom_belongs(handle, field(doc)), table(node), field(doc) \== none)).
 %% a shadow root: its host, the root (a fragment, its tree's own), the mode; its slots'
 %% assignment, and whether it delegates focus, is clonable, serializable and declarative
 dom_contract(fact(dom_shadow_root(field(host), field(root), field(mode)), table(shadow), true)).
@@ -347,7 +375,7 @@ dom_contract(fact(dom_mode(handle, field(mode)), table(node), (field(kind) == do
 
 %% what the module's rules derive from those facts (prolog/amb/rules/dom.pl)
 dom_contract(rules('rules/dom')).
-dom_contract(derived(dom_root/1, 'the document node')).
+dom_contract(derived(dom_root/1, 'the page''s document node')).
 dom_contract(derived(dom_document_mode/2, 'the document''s mode: no_quirks, quirks or limited_quirks')).
 dom_contract(derived(dom_html_element/2, 'N is an element of the HTML namespace named E')).
 dom_contract(derived(dom_in_template/2, 'N is in the contents of the template T')).

@@ -5,14 +5,14 @@
 #define AMB_IDL_PARTS_H
 enum {
     Image_new = 1,
-    KEPT_decodes = 917506,   /* a field */
+    KEPT_decodes = 983042,   /* a field */
     HTMLImageElement_complete = 3,
     HTMLImageElement_decode = 4,
     HTMLImageElement_height = 5,
     HTMLImageElement_naturalHeight = 6,
     HTMLImageElement_naturalWidth = 7,
     HTMLImageElement_width = 8,
-    AREA_parts = 14
+    AREA_parts = 15
 };
 jv script_parts_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_parts_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

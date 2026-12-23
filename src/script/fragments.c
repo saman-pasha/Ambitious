@@ -1,10 +1,10 @@
 /* src/script/fragments.c -- fragments (DOM 4.7) and a template's contents (HTML 4.12.3), nodes copied and brought from
    elsewhere (importNode, adoptNode), a node's root and its place beside another's (DOM 4.4).
 
-   There is one document: a template's contents are a tree of their own in it, where the standard gives them a document
-   without a window. What that document is for holds here: nothing in them is fetched, runs or is made a custom element
-   while it is there, nor is a copy of it until it comes into the page (importNode's copy is made one at once);
-   ownerDocument alone tells them apart: it is the page's. */
+   The contents of a document's templates belong to one further document, without a window (contracts/dom.pl,
+   contents_document), made when a script first asks for any of them: nothing in them is fetched, runs or is made a custom
+   element while it is there, nor is a clone of it until it comes into the page; importNode's copy is the page's, and is
+   made one at once. */
 #include <string.h>
 #include <vector.pl>
 #include <amb.pl>
@@ -168,7 +168,15 @@ static jv fg_adjacent(js_vm *vm, uint32_t m, uint32_t x, jv where, jv what) {
     if (!script_insert(vm, p, y, at == y ? d->node[y].next_sibling : at)) return JV_HOLE;
     return text ? JV_UNDEF : sh_wrap(vm, y);
 }
-static jv fg_bring(js_vm *vm, uint32_t m, jv v, jv deep) {
+/* importNode's second argument: whether what is in the node comes too, true or { selfOnly: false } (an object says so unless
+   it says otherwise) */
+static int fg_deep(js_vm *vm, jv v) {
+    if (!jv_is_obj(v)) return js_truthy(vm, v);
+    jv s = js_get(vm, v, js_atom_ascii(vm, "selfOnly"));
+    return !vm->throwing && !js_truthy(vm, s);
+}
+/* importNode and adoptNode of the document doc */
+static jv fg_bring(js_vm *vm, uint32_t m, uint32_t doc, jv v, jv deep) {
     dom_document *d = vm->host->d;
     uint32_t x = fg_arg(vm, v, "parameter 1 is not of type 'Node'.");
     if (!x) return JV_HOLE;
@@ -179,9 +187,12 @@ static jv fg_bring(js_vm *vm, uint32_t m, jv v, jv deep) {
     if (script_shadow_host(d, x))
         return idl_throw_dom(vm, in ? "NotSupportedError" : "HierarchyRequestError",
                              in ? "The node provided is a shadow root, which may not be imported." : "The node provided is a shadow root, which may not be adopted.");
-    if (in) return sh_wrap(vm, script_copy(vm, x, js_truthy(vm, deep), 1));
-    uint32_t p = d->node[x].parent;
-    if (p) dom_remove_child(d, node_handle(d, p), node_handle(d, x));
+    if (in) {
+        int all = fg_deep(vm, deep);
+        return vm->throwing ? JV_HOLE : sh_wrap(vm, script_copy(vm, x, all, doc));
+    }
+    sh_detach(d, x);
+    script_own(d, doc, x);
     return v;
 }
 /* an Attr's (src/script/attrs.c): a node with no tree */
@@ -194,8 +205,11 @@ static jv fg_attr_call(js_vm *vm, uint32_t m, uint32_t o, jv a0) {
 }
 jv script_fragments_get(js_vm *vm, uint32_t m, uint32_t o) {
     (void)m;
+    dom_document *d = vm->host->d;
     uint32_t x = sh_node(vm, jv_obj(o), 1);
-    return x ? sh_wrap(vm, vm->host->d->node[x].content) : JV_HOLE;
+    if (!x) return JV_HOLE;
+    dom_contents_document(d, node_handle(d, dom_document_of(d, x)));
+    return sh_wrap(vm, d->node[x].content);
 }
 jv script_fragments_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
     (void)m; (void)iface; (void)args; (void)argc; (void)newt;
@@ -209,8 +223,8 @@ jv script_fragments_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint3
     uint32_t x = sh_node(vm, jv_obj(o), 1), y;
     if (!x) return JV_HOLE;
     switch (m) {
-    case Document_createDocumentFragment: return script_fragments_new(vm, 0, 0, args, argc, JV_UNDEF);
-    case Document_importNode: case Document_adoptNode: return fg_bring(vm, m, a0, a1);
+    case Document_createDocumentFragment: { dom_node_h f = dom_create_fragment(d); return sh_wrap(vm, script_own(d, x, f.index)); }
+    case Document_importNode: case Document_adoptNode: return fg_bring(vm, m, x, a0, a1);
     case Element_insertAdjacentElement: case Element_insertAdjacentText: return fg_adjacent(vm, m, x, a0, a1);
     case Node_getRootNode: return fg_root_of(vm, x, a0);
     case Node_normalize: fg_normalize(d, x); return JV_UNDEF;

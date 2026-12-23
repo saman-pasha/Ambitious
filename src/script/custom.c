@@ -137,10 +137,10 @@ static uint32_t sc_up(const dom_document *d, uint32_t x) {
     uint32_t p = d->node[x].parent;
     return p ? p : script_shadow_host(d, x);
 }
-/* connected: in the document, through the shadow roots on the way */
+/* connected: in a document (the page's or a further one), through the shadow roots on the way */
 static int sc_connected(const dom_document *d, uint32_t x) {
-    while (x && x != 1) x = sc_up(d, x);
-    return x == 1;
+    while (x && d->node[x].kind != DOM_NODE_KIND_DOCUMENT) x = sc_up(d, x);
+    return x != 0;
 }
 /* the next node in shadow-including tree order within scope: a host's shadow tree right
    after it, before its children */
@@ -224,10 +224,10 @@ static int sc_is_value(struct js_host *h, uint32_t x, vector<char> *out) {
 }
 /* the definition an HTML element of the document is of (its place plus one, 0 for none): an
    autonomous one of its local name, or a customized built-in one its is value names that
-   extends its local name */
+   extends its local name. A document without a window has no registry: none of its is of any */
 static uint32_t sc_def_for(struct js_host *h, uint32_t x) {
     const dom_document *d = h->d;
-    if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML) return 0;
+    if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML || !dom_of_page(d, x)) return 0;
     vector<char> nm, is;
     sc_name(d, x, &nm);
     uint32_t def = sc_def_of_name(h, data(nm), len(nm));
@@ -391,10 +391,26 @@ static void sc_removed(js_vm *vm, uint32_t c) {
     for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) push(xs, x);
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) sc_disconnected_cb(vm, xs[i]);
 }
+/* a node and all in it, its shadow trees' too, are of another document than was: adoptedCallback(was, now) of each custom
+   one that has it */
+static void sc_adopted(js_vm *vm, uint32_t c, uint32_t was) {
+    struct js_host *h = vm->host;
+    const dom_document *d = h->d;
+    vector<uint32_t> xs;
+    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) push(xs, x);
+    for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
+        uint32_t x = xs[i], k = sc_el(h, x), fn = k ? h->cdefs[h->cels[k - 1].def - 1].adopted : 0;
+        if (!fn || !d->node[x].live) continue;
+        jv args[2] = { d->node[was].live ? sh_wrap(vm, was) : JV_NULL, sh_wrap(vm, dom_document_of(d, x)) };
+        sc_callback(vm, x, fn, args, 2);
+    }
+}
 
 static void sc_face_check(js_vm *vm);
+int script_in_template(const dom_document *d, uint32_t x);
 /* the reactions to the DOM's changes since they were last read (the end of a call into the
-   host): connected, disconnected, attribute changed; the log read on as callbacks change it */
+   host): connected, disconnected, of another document, attribute changed; the log read on as
+   callbacks change it */
 void script_custom_flush(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
@@ -402,14 +418,12 @@ void script_custom_flush(js_vm *vm) {
     h->in_reactions = 1;
     while (h->ce_pos < d->mutation_len && vm->throwing != 2) {
         dom_mutation e = d->mutation[h->ce_pos];
-        int waits = h->ce_pos >= h->ce_from && h->ce_pos < h->ce_to;
         h->ce_pos++;
         if (dom_op_makes(e.op)) {
             /* an element of a defined name made without its constructor (innerHTML's, a
                clone's): its upgrade, connected or not; in a template's contents, or a copy of
                them, none until it comes into the page */
             uint32_t x = e.target;
-            if (waits) continue;
             if (x >= d->node_len || !d->node[x].live || d->node[x].ns != DOM_NAMESPACE_HTML || sc_state(h, x)) continue;
             uint32_t def = sc_def_for(h, x);
             if (def && !script_in_template(d, x)) sc_upgrade(vm, x, def);
@@ -417,6 +431,9 @@ void script_custom_flush(js_vm *vm) {
             if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_inserted(vm, e.other);
         } else if (e.op == DOM_OP_REMOVE_CHILD) {
             if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_removed(vm, e.other);
+        } else if (e.op == DOM_OP_ADOPT) {
+            /* of another document than it was: adoptedCallback(old, new) */
+            if (e.target < d->node_len && d->node[e.target].live) sc_adopted(vm, e.target, e.other ? e.other : 1);
         } else if ((dom_op_sets(e.op) || dom_op_unsets(e.op)) && e.detail && e.detail < d->detail_len) {
             uint32_t x = e.target;
             if (x >= d->node_len || !d->node[x].live || sc_state(h, x) != SC_CUSTOM) continue;

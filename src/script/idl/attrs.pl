@@ -10,4 +10,4 @@ interface('NamedNodeMap', [
 properties('NamedNodeMap', last).
 
 %% an element's attributes' nodes made so far; of one of those, the element's object, which stays as long as it does
-hidden([nodes, owner]).
+hidden([nodes, owner, maker]).
