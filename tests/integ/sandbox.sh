@@ -6,10 +6,11 @@
 # error the reasoner reports) or ending the reasoner with the reason the shell gives:
 # a socket, a file written or removed outside its directory, a new process, memory
 # past its limit, CPU time past its limit. In a session, a reasoner that ended is
-# started again with the whole snapshot, and one that does not answer in time is
-# ended. Last, advice with the sandbox and without it is the same on four pages.
-# Paths are written ROOT, the file outside ESCAPE.
-# alone: a limit of 2 s of CPU has to come before one of 3 s of the clock
+# started again with the whole snapshot; in another, one that does not answer in time
+# is ended (each limit in a session of its own: on a busy machine 2 s of CPU come after
+# any few seconds of the clock). Last, advice with the sandbox and without it is the
+# same on four pages. Paths are written ROOT, the file outside ESCAPE.
+# alone: the second session's answers have 10 s of the clock each
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sandbox.XXXXXX")
 export AMB_WORK=$work/session
@@ -36,13 +37,20 @@ echo "-- and the same within the default limit:"
 amb query "$pages/news.html" "forall(between(1, 120, I), ( numlist(1, 200000, L), assertz(amb_big(I, L)) )), aggregate_all(count, amb_big(_, _), N)"
 echo "-- CPU time past its limit (1 s):"
 AMB_REASON_CPU=1 amb query "$pages/news.html" "repeat, fail"
-echo "-- in a session: the reasoner ended, then started again; one that does not answer in time:"
-AMB_REASON_CPU=2 AMB_REASON_TIMEOUT=3 amb loop - <<EOF
+echo "-- in a session: the reasoner ended, then started again:"
+AMB_REASON_CPU=2 amb loop - <<EOF
 open $pages/counter.html
 query dom_attr(N, id, count), dom_text_content(N, T)
 query repeat, fail
+reasoner
 query dom_attr(N, id, count), dom_text_content(N, T)
-query sleep(10)
+reasoner
+quit
+EOF
+echo "-- in another: one that does not answer in time, then started again:"
+AMB_REASON_TIMEOUT=10 amb loop - <<EOF
+open $pages/counter.html
+query sleep(100)
 reasoner
 advise
 reasoner
