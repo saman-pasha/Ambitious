@@ -116,7 +116,10 @@ static uint32_t mod_compile(js_vm *vm, uint32_t url, const char *src, size_t n) 
     uint32_t m = mod_new(vm, url);
     vm->mod_compiling = m;
     uint32_t func = 0;
-    vector<char> err;
+    vector<char> err, name;
+    js_str_to_utf8(vm, url, &name);
+    js_source_is(vm, data(name), len(name), vm->script_line, vm->script_col);
+    vm->script_line = vm->script_col = 0;
     if (!js_compile(vm, src, n, vm->script, JS_CC_MODULE, &func, &err)) {
         size_t skip = len(err) > 13 && memcmp(data(err), "SyntaxError: ", 13) == 0 ? 13 : 0;
         mod_throw(vm, vm->syntax_error_proto, js_str_utf8(vm, data(err) + skip, len(err) - skip));
