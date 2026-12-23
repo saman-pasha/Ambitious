@@ -2114,6 +2114,9 @@ jv js_get_value(js_vm *vm, jv obj, jv key) {
             }
             /* a typed array's element, or nothing past its end (no prototype has its indexes) */
             if (vm->objs[o].kind == JK_TYPEDARRAY) return index < vm->objs[o].b ? js_ta_get(vm, o, index) : JV_UNDEF;
+            /* a host's list's item */
+            jv item;
+            if ((vm->objs[o].flags & (JO_EXOTIC | JO_NAMES_FIRST)) == JO_EXOTIC && js_host_item(vm, o, index, &item)) return item;
         } else if (jv_is_str(obj)) {
             uint32_t s = jv_idx(obj);
             return index < vm->strs[s].len ? jv_str(js_str_sub(vm, s, index, index + 1)) : JV_UNDEF;

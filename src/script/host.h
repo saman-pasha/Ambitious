@@ -12,10 +12,11 @@
 #ifndef AMB_SCRIPT_HOST_H
 #define AMB_SCRIPT_HOST_H
 
-/* a host object's kind, in its c slot (0: the global's prototype, which the engine makes for
-   a VM with a host, src/js/builtins.c) */
+/* a host object's kind, in the low byte of its c slot (idl_kind; its interface's number is above it: idl.h). HK_LIST: a
+   live collection (a: its record in the host's lists) or a list that stays as it was made (a 0: its items in the array x
+   holds); HK_WINDOW_NAMES: the window's named properties' object */
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
-       HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS };
+       HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES };
 /* its prototypes, in the host's protos */
 enum { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_CLASSLIST, HP_STYLE, HP_DATASET, HP_EVENT, HP_NODELIST,
        HP_HTMLCOLLECTION, HP_DOMRECT, HP_RECTLIST, HP_RESPONSE, HP_REQUEST, HP_HEADERS, HP_XHR, HP_PROGRESS, HP_UIEVENT,
@@ -90,13 +91,49 @@ jv sh_span(js_vm *vm, const dom_document *d, amb_span sp);
 jv sh_name(js_vm *vm, const dom_document *d, uint32_t name);
 jv sh_cstr(js_vm *vm, const char *p);
 jv sh_wrap(js_vm *vm, uint32_t x);
+/* the interface of a node's wrapper (an element's by its name); the node a value wraps, live: 0 when it wraps none (need:
+   a TypeError thrown), or one the page destroyed (thrown); a new object of an interface and a kind that is an element's
+   (its class list, its dataset ...) */
+uint32_t script_iface(js_vm *vm, uint32_t x);
 uint32_t sh_node(js_vm *vm, jv v, int need);
+jv sh_host_obj(js_vm *vm, uint32_t iface, uint32_t kind, uint32_t x);
+/* the live collections (src/script/script.c): one of a kind under a node, new; a list of the items of an array (its
+   interface NodeList's, DOMRectList's), which stays as it is */
+enum { LC_CHILD_NODES = 1, LC_CHILDREN, LC_BY_TAG, LC_BY_CLASS, LC_BY_NAME, LC_FORMS, LC_IMAGES, LC_LINKS, LC_ANCHORS,
+       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES };
+jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind);
+jv sh_fixed_list(js_vm *vm, uint32_t iface, uint32_t arr);
+uint32_t sh_list_item(js_vm *vm, uint32_t list, uint32_t i);
+uint32_t sh_list_length(js_vm *vm, uint32_t list);
+/* an attribute of x read as a string ("" for none), set to a value's string, set or removed as a flag; the element's
+   text as innerText and textContent give and take it; its offsets (0 left, 1 top, 2 width, 3 height), its offset parent;
+   a child of the document element by its name; an HTML element's name, as a custom element may have it */
+jv sh_attr_value(js_vm *vm, const dom_document *d, uint32_t x, const char *name);
+int sh_set_attr_v(js_vm *vm, uint32_t x, const char *name, jv v);
+void sh_set_flag(js_vm *vm, uint32_t x, const char *name, jv v);
+jv sh_text_get(js_vm *vm, uint32_t x);
+void sh_text_put(js_vm *vm, uint32_t x, jv v, int same);
+double sh_offset(js_vm *vm, uint32_t x, uint32_t which);
+uint32_t sh_offset_parent(js_vm *vm, uint32_t x);
+int script_custom_name(const char *s, size_t n);
+/* a script element whose src or text a script changed: run when it may be */
+void sh_script_changed(js_vm *vm, uint32_t x);
+/* what an event's target is of an object: a node's number, JS_WINDOW, or SH_OBJECT_TARGET and the object's; the
+   function of an event handler attribute (type its event's atom, key the private key it is kept under), and given one */
+uint32_t sh_target_of(js_vm *vm, uint32_t o);
+jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type, uint32_t key);
+void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, uint32_t key, jv v);
+/* the end of a call that may have changed the page: its changes made records, the custom elements' reactions to them
+   run, the slots whose nodes changed signalled (src/script/idl.c calls it); a native of the numbers above, called */
+void script_after_call(js_vm *vm);
+jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
 jv sh_dom_error(js_vm *vm, const char *name, const char *msg);
 void sh_method(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t nargs);
 uint32_t sh_interface(js_vm *vm, const char *name, uint32_t id, uint32_t p);
 /* an event made, dispatched (target a node, JS_WINDOW, or SH_OBJECT_TARGET | an object):
    1 unless cancelled; a listener added or removed on a target, from a native's arguments */
 jv sh_event_new(js_vm *vm, uint32_t type, uint32_t flags);
+jv sh_event_of(js_vm *vm, uint32_t iface, uint32_t type, uint32_t flags);   /* of an event interface's */
 int sh_dispatch(js_vm *vm, uint32_t target, jv ev);
 jv sh_add_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc);
 jv sh_remove_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc);

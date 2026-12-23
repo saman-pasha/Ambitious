@@ -512,6 +512,11 @@ int js_host_delete(js_vm *vm, uint32_t o, uint32_t key) {
     if (watched) script_after_call(vm);
     return r;
 }
+/* a list's item by a number (the engine asks it of one whose properties come last: key 0) */
+int js_host_item(js_vm *vm, uint32_t o, uint32_t i, jv *v) {
+    uint32_t f = 0;
+    return idl_area_own(vm, idl_properties(vm, o) & 255, o, 0, i, v, &f);
+}
 void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) { idl_area_names(vm, idl_properties(vm, o) & 255, o, enumerable_only, arr); }
 /* Chromium's objects with such properties, and its window, take no freezing */
 int js_host_prevent(js_vm *vm, uint32_t o, int freeze) {

@@ -18,13 +18,14 @@ interface('HTMLBodyElement', [handlers]).
 interface('HTMLButtonElement', [
     disabled = reflect(boolean), name = reflect(string), type = reflect(enum([submit, reset, button]), '', submit), value = reflect(string)]).
 interface('HTMLDataElement', [value = reflect(string)]).
-interface('HTMLDataListElement', [options]).
+interface('HTMLDataListElement', [options = same]).
 interface('HTMLDetailsElement', [name = reflect(string)]).
 interface('HTMLDivElement', [align = reflect(string)]).
 interface('HTMLEmbedElement', [align = reflect(string), name = reflect(string), src = reflect(url), type = reflect(string)]).
-interface('HTMLFieldSetElement', [disabled = reflect(boolean), name = reflect(string), type, elements = case('HTMLFormElement_elements')]).
+interface('HTMLFieldSetElement', [disabled = reflect(boolean), name = reflect(string), type, elements = same]).
 interface('HTMLFormElement', [
-    action, method = reflect(enum([get, post, dialog]), '', get), name = reflect(string), rel = reflect(string), elements, length, iterator]).
+    action, method = reflect(enum([get, post, dialog]), '', get), name = reflect(string), rel = reflect(string), elements = same,
+    length, iterator]).
 properties('HTMLFormElement', first).
 interface('HTMLFrameElement', [name = reflect(string), src = reflect(url)]).
 interface('HTMLFrameSetElement', [handlers, rows = reflect(string)]).
@@ -59,16 +60,16 @@ interface('HTMLScriptElement', [
     async, defer = reflect(boolean), htmlFor = reflect(string, for), src, textContent, innerText = case('HTMLScriptElement_textContent'),
     type = reflect(string)]).
 interface('HTMLSelectElement', [
-    disabled = reflect(boolean), name = reflect(string), options = case('HTMLDataListElement_options'), required = reflect(boolean), type]).
+    disabled = reflect(boolean), name = reflect(string), options = same, required = reflect(boolean), type, value]).
 interface('HTMLSlotElement', [name = reflect(string)]).
 interface('HTMLSourceElement', [media = reflect(string), src = reflect(url), type = reflect(string)]).
 interface('HTMLStyleElement', [disabled, media = reflect(string), type = reflect(string)]).
 interface('HTMLTableCaptionElement', [align = reflect(string)]).
 interface('HTMLTableCellElement', [align = reflect(string)]).
 interface('HTMLTableColElement', [align = reflect(string)]).
-interface('HTMLTableElement', [align = reflect(string), rows, tBodies]).
-interface('HTMLTableRowElement', [align = reflect(string), cells]).
-interface('HTMLTableSectionElement', [align = reflect(string), rows = case('HTMLTableElement_rows')]).
+interface('HTMLTableElement', [align = reflect(string), rows = same, tBodies = same]).
+interface('HTMLTableRowElement', [align = reflect(string), cells = same]).
+interface('HTMLTableSectionElement', [align = reflect(string), rows = same]).
 interface('HTMLTemplateElement', [htmlFor = reflect(string, for)]).
 interface('HTMLTextAreaElement', [
     disabled = reflect(boolean), name = reflect(string), placeholder = reflect(string), readOnly = reflect(boolean),

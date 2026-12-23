@@ -412,7 +412,8 @@ idl_window_row(S, IN, N, Len, H, A, M, Arg) :-
 
 %% flags (idl.h): 1 enumerable, 2 configurable, 4 writable; 8 attribute, 16 settable, 32 method, 64 constant,
 %% 128 replaceable, 256 promise, 512 same, 1024 an instance's own, 2048 the interface object's
-idl_write_row(S, Of, IN, N, Kind, V, Fl, How) :-
+idl_write_row(S, Of, IN, N, Kind, V, Fl, How0) :-
+    ( How0 = reflect(T, '', D) -> downcase_atom(N, L), How = reflect(T, L, D) ; How = How0 ),   % the member's own name's
     idl_flags(Kind, Fl, F0),
     ( Of = own(W) -> ( f_replaceable(W, N) -> F1 is F0 \/ 1152 ; F1 is F0 \/ 1024 ) ; Of = static(_) -> F1 is F0 \/ 2048 ; F1 = F0 ),
     idl_row_how(How, Kind, V, F1, F, H, A, M, Arg1, Arg2),

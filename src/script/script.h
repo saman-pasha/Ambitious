@@ -239,6 +239,13 @@ struct js_host {
     uint32_t phase;           /* what runs now: a script, a listener, a timer (script_phase) */
     uint32_t nscripts;        /* the scripts run so far: each one's number */
     uint32_t protos[SCRIPT_PROTOS];   /* the host objects' prototypes, by kind: ROOTs */
+    /* the interfaces (src/script/idl.c), by their numbers: each one's prototype and its interface object (0: not made
+       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names and of
+       the event handler attributes' types (0: not yet), the interface of each element's name (three a name of the DOM's:
+       HTML's, SVG's, MathML's); the first private key of the values the units keep on their objects, the member that
+       runs now (its native's number, for its errors' words), the event type last looked for and its handlers' key */
+    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_types, idl_tags;
+    uint32_t idl_keys, idl_now, idl_type, idl_type_key;
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node
        inserted or removed, the attributes' with each attribute set or removed; the log
        is read from log_pos on */
