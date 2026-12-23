@@ -39,6 +39,28 @@ nested a1,b,a2
 microtasks 1,2
 many 500
 error: Error: one
+    at EventTarget.<anonymous> (events-target.html:153:58)
+    at fire (events-target.html:9:41)
+    at events-target.html:154:10
+    at R (events-target.html:150:41)
+    at events-target.html:151:1
 error: TypeError: Cannot read properties of null (reading 'x')
+    at EventTarget.<anonymous> (events-target.html:153:134)
+    at fire (events-target.html:9:41)
+    at events-target.html:154:10
+    at R (events-target.html:150:41)
+    at events-target.html:151:1
 error: RangeError: getter
+    at get handleEvent (events-target.html:158:109)
+    at fire (events-target.html:9:41)
+    at events-target.html:158:148
+    at R (events-target.html:150:41)
+    at events-target.html:158:1
 error: Error: nested
+    at EventTarget.<anonymous> (events-target.html:178:144)
+    at fire (events-target.html:9:41)
+    at EventTarget.<anonymous> (events-target.html:178:55)
+    at fire (events-target.html:9:41)
+    at events-target.html:179:3
+    at R (events-target.html:150:41)
+    at events-target.html:176:1

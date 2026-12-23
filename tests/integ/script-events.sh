@@ -5,7 +5,8 @@
 # load events of its parts (src/script/loads.c), DOMException (src/script/exception.c),
 # AbortController and AbortSignal (src/script/abort.c), and the requests they end
 # (src/script/fetch.c), as Chromium has them: each page's console against Chromium's, line for
-# line (tests/pages/NAME.chromium, by tools/bench/script-references.sh).
+# line, each error nothing caught worded as its console words it, with its stack
+# (tests/pages/NAME.chromium, by tools/bench/script-references.sh).
 #   events-target: EventTarget as a constructor and a base class; a listener's options and
 #     conversions, what is read of them and when; duplicates, once, handleEvent, listeners
 #     added and removed while others run, their order at the target, what a listener throws,
@@ -32,6 +33,11 @@
 #   events-errors: window.onerror, ErrorEvent, reportError(), by what was thrown and where;
 #     events-rejected: unhandledrejection and rejectionhandled, their moment; events-cross,
 #     served: a script's errors of the page's own origin and of another;
+#   events-places: the file, the line and the column an event has of each kind of error (thrown
+#     by a script, a native function, an eval, a timer's text, rethrown; of what does not
+#     compile); events-texts: of a handler's text, by when its attribute was set;
+#     events-inserted: of the scripts a script puts in the page, and their stacks;
+#     events-modules: of modules; events-stacks: a DOMException's stack;
 #   events-click: a click's activation and its undoing (a checkbox, radios, a label, a link, a
 #     button); events-acts: which of nested ones acts; events-disabled: click() at what is
 #     disabled; events-loads: load and error at images, sheets and style elements, and the
@@ -44,19 +50,30 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sev.XXXXXX")
 unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
 export AMB_WORK=$work
 pages="$AMB_ROOT/tests/pages"
-amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed "s|$AMB_ROOT|ROOT|g"; }
-# a page's console as Chromium's is written: its messages, then its uncaught errors
-console() { amb script "$1" > "$work/s.txt"; sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$work/s.txt"; }
+amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed -e "s|file://$pages/||g" -e "s|$AMB_ROOT|ROOT|g"; }
+# a page's console as Chromium's is written: its messages, then its uncaught errors, the lines
+# after the first of each kept
+console() {
+  amb script "$1" > "$work/s.txt"
+  awk -v c="$work/c.txt" -v e="$work/e.txt" '
+    BEGIN { printf "" > c; printf "" > e }
+    /^console [a-z]+ *\[[0-9.]+\] / { sub(/^console [a-z]+ *\[[0-9.]+\] /, ""); f = c; print > f; next }
+    /^error +[a-z]+ *\[[0-9.]+\] / { sub(/^error +[a-z]+ *\[[0-9.]+\] /, "error: "); sub(/ \(line [0-9]+\)$/, ""); f = e; print > f; next }
+    /^(script|listen|timer) / || /^[0-9]+ scripts, / { f = ""; next }
+    f != "" { print > f }' "$work/s.txt"
+  cat "$work/e.txt" >> "$work/c.txt"
+}
 same() {
   echo "-- the $1 page's console, against Chromium's:"
-  console "$2" > "$work/c.txt"
+  console "$2"
   if cmp -s "$pages/$1.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
   else diff "$pages/$1.chromium" "$work/c.txt"; fi
 }
 for p in target path exception abort \
   create init made given angles types enums inits \
   handlers scope names inert broken \
-  errors rejected click acts disabled loads message; do
+  errors rejected places texts inserted modules stacks \
+  click acts disabled loads message; do
   same "events-$p" "$pages/events-$p.html"
 done
 python3 "$AMB_ROOT/tests/integ/script-serve.py" "$pages" > "$work/port" 2> "$work/serve.err" &

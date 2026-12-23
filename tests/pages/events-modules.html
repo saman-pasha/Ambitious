@@ -1,0 +1,30 @@
+<!DOCTYPE html><title>Errors of modules, and where they are</title><body>
+<script>
+function P(u) { return String(u).replace(/^file:.*\//, '').replace(/^data:[^,]*,/, 'data:'); }
+window.addEventListener('error', function (e) { if (!(e instanceof ErrorEvent)) return; console.log(e.message + ' | ' + P(e.filename) + ':' + e.lineno + ':' + e.colno + ' | ' + e.error.constructor.name); e.preventDefault(); });
+window.addEventListener('unhandledrejection', function (e) { console.log('rejection ' + e.reason); e.preventDefault(); });
+document.addEventListener('DOMContentLoaded', function () { console.log('DOMContentLoaded'); });
+window.addEventListener('load', function () { console.log('load'); });
+</script>
+<script type=module>var a = 1;
+ var = 5;</script>
+<script type=module src="data:text/javascript,var ok = 1;%0Afoo bar;"></script>
+<script type=module>import { nothing } from 'data:text/javascript,export var good = 1;';</script>
+<script type=module>
+import d, { good,
+   nothing as e } from 'data:text/javascript,export var good = 1; export default 2;';</script>
+<script type=module>import d from 'data:text/javascript,export var good = 1;';</script>
+<script type=module>import 'data:text/javascript,%0A  foo bar;';</script>
+<script type=module>import * as n from 'data:text/javascript,export var good = 1;';
+ null.thrown;</script>
+<script type=module src="data:text/javascript,%0A  throw new TypeError('its own');"></script>
+<script type=module>import 'data:text/javascript,%0A  throw 5;';</script>
+<script type=module>import 'bare';</script>
+<script type=module>export { undeclared };</script>
+<script type=module>export var x = 1, y = 2;
+ export { y as x };</script>
+<script type=module>export { nothing } from 'data:text/javascript,export var good = 1;';</script>
+<script type=module>await null; throw new Error('later');</script>
+<script>import('data:text/javascript,foo bar'); setTimeout(function () { import("data:text/javascript,import { nothing } from 'data:text/javascript,1'"); }, 300);
+setTimeout(function () { var s = document.createElement('script'); s.type = 'module'; s.textContent = '\n null.x'; document.body.appendChild(s); }, 500);
+setTimeout(function () { console.log('done'); }, 900);</script>

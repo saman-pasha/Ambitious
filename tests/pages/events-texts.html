@@ -1,0 +1,20 @@
+<!DOCTYPE html><title>Where a handler's text is, by when its attribute was set</title><body>
+<script>
+function P(u) { return String(u).replace(/.*\//, ''); }
+var n = 0;
+window.addEventListener('error', function (e) { if (!(e instanceof ErrorEvent)) return; console.log(n + ' ' + e.message + ' | ' + P(e.filename) + ':' + e.lineno + ':' + e.colno); e.preventDefault(); });
+function both(k) { n = k; var d = document.createElement('div'); d.setAttribute('onclick', ' null.late'); d.click(); d.setAttribute('onclick', 'a b'); d.click();
+  d.innerHTML = '<p onclick="null.inner">x</p>'; d.firstChild.click(); d.innerHTML = '\n<p title="t"\n onclick="\n a b">x</p>'; d.firstElementChild.click(); }
+document.addEventListener('DOMContentLoaded', function () { both('DOMContentLoaded'); });
+window.addEventListener('load', function () { both('load'); });
+setTimeout(function () { both('timer'); }, 500);
+both('script');
+</script>
+<script defer src="events-texts.js"></script>
+<script type=module>both('module');</script>
+<script src="events-texts.js"></script><script>both('after');</script>
+<script>var w = document.createElement('p'); w.setAttribute('onclick', 'null.earlier');</script>
+<script>n = 'earlier'; w.click(); eval('w.setAttribute("onclick", "null.byeval")'); w.click();</script>
+<p id=q onclick="
+  null.parsed">x
+<script>n = 'parsed'; q.click();</script>

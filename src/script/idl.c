@@ -277,7 +277,7 @@ uint32_t idl_is(js_vm *vm, jv v, uint32_t iface) {
 #define IDL_PUTS 0xFFFFFFFFu
 
 /* what the member that runs is, as Chromium's messages begin: "Failed to execute 'x' on 'Y': " */
-static void idl_where(js_vm *vm, char *out, size_t cap) {
+void idl_where(js_vm *vm, char *out, size_t cap) {
     uint32_t id = vm->host->idl_now, k = id & 7, r = (id & ~JS_HOST_TABLE) >> 3;
     out[0] = 0;
     if (!id) return;

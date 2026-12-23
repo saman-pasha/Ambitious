@@ -1,0 +1,20 @@
+Uncaught SyntaxError: Unexpected token '=' | events-modules.html:10:6 | SyntaxError
+Uncaught SyntaxError: Unexpected identifier 'bar' | data:var ok = 1;%0Afoo bar;:2:5 | SyntaxError
+Uncaught SyntaxError: The requested module 'data:text/javascript,export var good = 1;' does not provide an export named 'nothing' | events-modules.html:12:30 | SyntaxError
+Uncaught SyntaxError: The requested module 'data:text/javascript,export var good = 1; export default 2;' does not provide an export named 'nothing' | events-modules.html:15:4 | SyntaxError
+Uncaught SyntaxError: The requested module 'data:text/javascript,export var good = 1;' does not provide an export named 'default' | events-modules.html:16:28 | SyntaxError
+Uncaught SyntaxError: Unexpected identifier 'bar' | data:%0A  foo bar;:2:7 | SyntaxError
+Uncaught TypeError: Cannot read properties of null (reading 'thrown') | events-modules.html:19:7 | TypeError
+Uncaught TypeError: its own | data:%0A  throw new TypeError('its own');:2:9 | TypeError
+Uncaught 5 | events-modules.html:0:0 | Number
+Uncaught TypeError: Failed to resolve module specifier "bare". Relative references must start with either "/", "./", or "../". | events-modules.html:0:0 | TypeError
+Uncaught SyntaxError: Export 'undeclared' is not defined in module | events-modules.html:23:30 | SyntaxError
+Uncaught SyntaxError: Duplicate export of 'x' | events-modules.html:25:11 | SyntaxError
+Uncaught SyntaxError: The requested module 'data:text/javascript,export var good = 1;' does not provide an export named 'nothing' | events-modules.html:26:30 | SyntaxError
+Uncaught Error: later | events-modules.html:27:39 | Error
+DOMContentLoaded
+load
+rejection SyntaxError: Unexpected identifier 'bar'
+rejection SyntaxError: The requested module 'data:text/javascript,1' does not provide an export named 'nothing'
+Uncaught TypeError: Cannot read properties of null (reading 'x') | :2:7 | TypeError
+done

@@ -61,7 +61,12 @@ error Uncaught Error: e Error: e at reported
 error Uncaught TypeError: t TypeError: t at reported
 error Uncaught  AbortError: m at reported
 TypeError: Failed to execute 'reportError' on 'Window': 1 argument required, but only 0 present.
-error: : Symbol(s)
+error: Symbol(s)
 error: TypeError: Cannot convert a Symbol value to a string
-error: : Symbol(s)
+    at events-rejected.html:23:88
+error: Symbol(s)
 error: TypeError: Cannot convert a Symbol value to a string
+    at events-rejected.html:23:88
+    at events-rejected.html:26:209
+    at Array.forEach (<anonymous>)
+    at events-rejected.html:26:186

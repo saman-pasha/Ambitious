@@ -1,0 +1,30 @@
+<!DOCTYPE html><title>Stacks of DOMExceptions</title><body>
+<script>
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return 'threw ' + e; } }
+function D(o, k) { var d = Object.getOwnPropertyDescriptor(o, k); if (!d) return 'none'; return Object.keys(d).map(function (n) { return n + ':' + (typeof d[n] == 'function' ? 'function ' + d[n].name + ' ' + d[n].length : JSON.stringify(d[n])); }).join(', '); }
+var e;
+function refuse() { try { document.body.appendChild(document); } catch (x) { return x; } }
+e = refuse();
+console.log('refusal', T(function () { return e.stack; })); console.log(D(e, 'stack')); console.log(Object.getOwnPropertyNames(e) + '');
+e = new DOMException('mine', 'AbortError');
+console.log('made', T(function () { return e.stack; })); console.log(D(e, 'stack')); console.log(Object.getOwnPropertyNames(e) + '');
+function mk() { return new DOMException('from a function', 'DataError'); }
+e = mk(); console.log(T(function () { return e.stack; }));
+var c = new AbortController(); function ab() { c.abort(); } ab();
+e = c.signal.reason; console.log('abort', T(function () { return e.stack; })); console.log(D(e, 'stack'));
+e = AbortSignal.abort().reason; console.log('static abort', T(function () { return e.stack; }));
+class X extends DOMException { constructor() { super('sub', 'S'); } }
+e = new X(); console.log('subclass', T(function () { return e.stack; })); console.log(D(e, 'stack'));
+e = new QuotaExceededError('q'); console.log('made quota', T(function () { return e.stack; })); console.log(D(e, 'stack'));
+e = refuse(); e.stack = 5; console.log(e.stack, D(e, 'stack')); delete e.stack; console.log(e.stack, D(e, 'stack'));
+console.log('proto', D(DOMException.prototype, 'stack'), 'stack' in DOMException.prototype);
+Error.stackTraceLimit = 1; console.log('limit', T(function () { return refuse().stack; })); Error.stackTraceLimit = 0; console.log('limit 0', T(function () { return refuse().stack; })); Error.stackTraceLimit = 10;
+Error.prepareStackTrace = function (x, s) { return 'prepared ' + x + ' ' + s.length; }; console.log('prepared', T(function () { return refuse().stack; })); console.log(T(function () { return new DOMException('m').stack; })); delete Error.prepareStackTrace;
+AbortSignal.timeout(5).addEventListener('abort', function (ev) { console.log('timeout', T(function () { return ev.target.reason.stack; })); });
+fetch('data:,x', { signal: AbortSignal.abort() }).catch(function (x) { console.log('fetch', T(function () { return x.stack; })); });
+var o = {}; Error.captureStackTrace(o); console.log(T(function () { return o.stack; }));
+setTimeout(function () { throw refuse(); }, 20);
+setTimeout(function () { throw new DOMException('uncaught', 'AbortError'); }, 30);
+setTimeout(function () { console.log(refuse()); console.log(new DOMException('logged', 'AbortError')); }, 40);
+Promise.reject(new DOMException('rejected', 'AbortError')); Promise.reject(refuse());
+</script>

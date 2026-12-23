@@ -1,0 +1,67 @@
+fn over param -> function
+fn over param, default -> function
+fn over param, seen by a default closure -> functionnumber
+var over param -> [2,1]
+var over param, no init -> [3,1,1]
+assignment in body -> [2,2]
+closure sets -> 1
+closure sets, no var -> 5
+body var not seen by params -> ["inner","outer"]
+body fn not seen by params -> ["function","string"]
+body let not seen by params -> ["inner","outer"]
+body var not seen by default -> ["inner","outer"]
+body fn not seen by default -> ["function","string"]
+body let not seen by default -> ["inner","outer"]
+arguments var -> object
+arguments fn -> function
+arguments fn, seen by a default -> ["function","object"]
+later -> ReferenceError: Cannot access 'b' before initialization
+later given -> 1
+itself -> ReferenceError: Cannot access 'a' before initialization
+outer of the name -> ReferenceError: Cannot access 'a' before initialization
+later in a closure -> 3
+later in a closure called -> ReferenceError: Cannot access 'b' before initialization
+pattern itself -> ReferenceError: Cannot access 'a' before initialization
+pattern later -> ReferenceError: Cannot access 'b' before initialization
+pattern earlier -> 1
+pattern of a default -> ReferenceError: Cannot access 'a' before initialization
+pattern key -> ReferenceError: Cannot access 'b' before initialization
+pattern key itself -> ReferenceError: Cannot access 'a' before initialization
+array pattern -> ReferenceError: Cannot access 'b' before initialization
+rest -> ReferenceError: Cannot access 'b' before initialization
+rest pattern -> ReferenceError: Cannot access 'b' before initialization
+assigned -> ReferenceError: Cannot access 'b' before initialization
+assigned given -> [5,6]
+typeof -> ReferenceError: Cannot access 'b' before initialization
+update -> ReferenceError: Cannot access 'b' before initialization
+compound -> ReferenceError: Cannot access 'b' before initialization
+delete -> false
+arrow -> ReferenceError: Cannot access 'b' before initialization
+method -> ReferenceError: Cannot access 'b' before initialization
+generator -> ReferenceError: Cannot access 'b' before initialization
+async -> made
+ctor -> ReferenceError: Cannot access 'b' before initialization
+setter -> ok
+eval -> ReferenceError: Cannot access 'b' before initialization
+eval given -> ReferenceError: Cannot access 'b' before initialization
+eval var -> [1,"number","number"]
+written after -> 4
+counted after -> [4,4]
+names in the call -> f
+for of -> ReferenceError: Cannot access 'x' before initialization
+for in -> ReferenceError: Cannot access 'x' before initialization
+for const -> ReferenceError: Cannot access 'x' before initialization
+for var -> [null]
+for outer -> ReferenceError: Cannot access 'x' before initialization
+for closure -> ReferenceError: Cannot access 'x' before initialization
+for closure shadowed -> [2,3]
+for pattern -> ReferenceError: Cannot access 'b' before initialization
+for typeof -> ReferenceError: Cannot access 'x' before initialization
+for assigned -> ReferenceError: Cannot access 'x' before initialization
+for await -> made
+for let init -> ReferenceError: Cannot access 'x' before initialization
+for body -> [1,2]
+for nested -> ReferenceError: Cannot access 'b' before initialization
+for class -> ReferenceError: Cannot access 'C' before initialization
+async -> Cannot access 'b' before initialization
+for await -> Cannot access 'x' before initialization

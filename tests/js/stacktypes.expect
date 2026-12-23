@@ -1,0 +1,94 @@
+iife: at stacktypes.js:8:36
+iife arrow: at stacktypes.js:9:27
+iife named: at nm (stacktypes.js:10:44)
+assigned later: at q (stacktypes.js:11:65) | at stacktypes.js:11:91
+var fn: at q (stacktypes.js:12:54) | at stacktypes.js:12:80
+var arrow: at q (stacktypes.js:13:42) | at stacktypes.js:13:65
+prop fn: at q.z (stacktypes.js:14:65) | at stacktypes.js:14:93
+prop arrow: at q.z (stacktypes.js:15:53) | at stacktypes.js:15:78
+deep prop: at q.a.z (stacktypes.js:16:76) | at stacktypes.js:16:106
+proto prop: at P.z (stacktypes.js:17:82) | at stacktypes.js:17:116
+elem prop: at q.<computed> (stacktypes.js:18:68) | at stacktypes.js:18:98
+elem prop s: at q.ab (stacktypes.js:19:73) | at stacktypes.js:19:106
+array elem: at Array.q (stacktypes.js:20:59) | at stacktypes.js:20:90
+arg fn: at stacktypes.js:21:50 | at stacktypes.js:21:24
+returned fn: at stacktypes.js:22:34
+returned fn2: at stacktypes.js:23:70
+default: at a (stacktypes.js:24:59) | at stacktypes.js:24:92
+logical: at a (stacktypes.js:25:60) | at stacktypes.js:25:86
+cond: at a (stacktypes.js:26:59) | at stacktypes.js:26:89
+paren: at a (stacktypes.js:27:54) | at stacktypes.js:27:81
+comma: at a (stacktypes.js:28:57) | at stacktypes.js:28:84
+new anon: at new q (stacktypes.js:29:58) | at stacktypes.js:29:84
+new anon2: at new <anonymous> (stacktypes.js:30:47)
+new prop: at new q.z (stacktypes.js:31:68) | at stacktypes.js:31:94
+new anon class: at new <anonymous> (stacktypes.js:32:62)
+new anon class field: at <instance_members_initializer> (stacktypes.js:33:47) | at new <anonymous> (stacktypes.js:33:35)
+anon class method: at Object.m (stacktypes.js:34:53)
+anon class static: at Function.m (stacktypes.js:35:56)
+renamed: at renamed (stacktypes.js:37:26)
+renamed m: at Object.renamed [as r1] (stacktypes.js:37:26)
+renamed empty: at stacktypes.js:38:26
+renamed empty m: at Object.r1 (stacktypes.js:38:26)
+renamed num: at r1 (stacktypes.js:39:26)
+renamed getter: at r1 (stacktypes.js:40:26)
+name deleted: at r1 (stacktypes.js:41:26)
+class name static: at new KK (stacktypes.js:42:38)
+  type: at K.E [as q] (stacktypes.js:6:32) | at stacktypes.js:42:174
+class name method: at new K (stacktypes.js:43:38)
+tag own: at Tag.E (stacktypes.js:6:32)
+tag proto: at PTag.E (stacktypes.js:6:32)
+tag getter: at Object.E (stacktypes.js:6:32)
+class tag getter: at T.E (stacktypes.js:6:32)
+class tag: at T.E (stacktypes.js:6:32)
+subclass: at U.E (stacktypes.js:6:32)
+function ctor: at F.E (stacktypes.js:6:32)
+proto itself: at Object.E (stacktypes.js:6:32)
+own ctor: at F.E (stacktypes.js:6:32)
+proto replaced: at F.E (stacktypes.js:6:32)
+ctor num: at F.E (stacktypes.js:6:32)
+anon named ctor: at F.E (stacktypes.js:6:32)
+anon prop ctor: at o.F.E (stacktypes.js:6:32)
+anon ctor: at Object.E (stacktypes.js:6:32)
+old inherit: at B.E (stacktypes.js:6:32)
+old inherit proto: at A.E (stacktypes.js:6:32)
+old inherit no ctor: at B.E (stacktypes.js:6:32)
+create with ctor: at Zed.E (stacktypes.js:6:32)
+create null null: at Object.E (stacktypes.js:6:32)
+proto set: at T.E (stacktypes.js:6:32)
+T.prototype.m(): at Object.m (stacktypes.js:61:26)
+T.prototype.m.call({}): at Object.m (stacktypes.js:61:26)
+T.prototype.m.call(null): at m (stacktypes.js:61:26)
+bound: at Object.E (stacktypes.js:6:32)
+bound null: at E (stacktypes.js:6:32)
+bound arr: at Array.E (stacktypes.js:6:32)
+fn receiver: at Function.E [as a] (stacktypes.js:6:32)
+fn receiver k: at Function.E (stacktypes.js:6:32)
+class receiver: at Q.E (stacktypes.js:6:32)
+bound receiver: at Function.E (stacktypes.js:6:32)
+anon arrow receiver: at Function.E (stacktypes.js:6:32)
+anon class receiver: at Function.E (stacktypes.js:6:32)
+Array.E: at Function.E (stacktypes.js:6:32) | at stacktypes.js:65:57
+Math.E: at Math.E (stacktypes.js:6:32) | at stacktypes.js:65:147
+Error.E: at Function.E (stacktypes.js:6:32) | at stacktypes.js:65:240
+Date.E: at Function.E (stacktypes.js:6:32) | at stacktypes.js:65:329
+arr elem: at Array.E (stacktypes.js:6:32)
+arr method: at Array.E (stacktypes.js:6:32) | at stacktypes.js:66:91
+Array proto: at Array.E (stacktypes.js:6:32) | at stacktypes.js:66:169
+str proto: at String.E (stacktypes.js:6:32) | at stacktypes.js:66:285
+num proto: at Number.E (stacktypes.js:6:32) | at stacktypes.js:66:402
+obj proto: at Object.E (stacktypes.js:6:32) | at stacktypes.js:66:540
+priv static: at #x (stacktypes.js:67:34) | at T.y (stacktypes.js:67:76)
+a.b: at Object.E [as a.b] (stacktypes.js:6:32)
+a-b: at a-b (stacktypes.js:68:42)
+a.c: at a.c (stacktypes.js:68:78)
+"Object.x": at Object.x (stacktypes.js:69:39)
+"if": at Object.if (stacktypes.js:69:72)
+"é": at Object.é (stacktypes.js:69:104)
+"$1": at Object.$1 (stacktypes.js:69:137)
+"_": at Object._ (stacktypes.js:69:169)
+"1a": at 1a (stacktypes.js:69:204)
+"": at stacktypes.js:69:237
+" ": at   (stacktypes.js:69:271)
+"𠮷": at 𠮷 (stacktypes.js:69:313)
+"a\\u0062": at Object.a\u0062 (stacktypes.js:69:354)

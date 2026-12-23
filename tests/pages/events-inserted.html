@@ -1,0 +1,23 @@
+<!DOCTYPE html><title>Errors of the scripts a script puts in the page</title><body>
+<script>
+function P(u) { return String(u).replace(/.*\//, ''); }
+var n = 0;
+window.addEventListener('error', function (e) { if (!(e instanceof ErrorEvent)) return; console.log(n + ' ' + e.message + ' | ' + P(e.filename) + ':' + e.lineno + ':' + e.colno + ' | ' + (e.error && e.error.stack)); e.preventDefault(); });
+function ins(k, t, f) { n = k; var s = document.createElement('script'); s.textContent = t; f(s); }
+ins('appendChild', 'var = 5', function (s) { document.body.appendChild(s); });
+ins('append', 'var = 5', function (s) { document.body.append(s); });
+ins('before', 'var = 5', function (s) { document.body.firstElementChild.before(s); });
+ins('insertBefore', 'var = 5', function (s) { document.body.insertBefore(s, null); });
+ins('replaceWith', 'var = 5', function (s) { var d = document.createElement('div'); document.body.appendChild(d); d.replaceWith(s); });
+ins('text', 'var = 5', function (s) { s.textContent = ''; document.body.appendChild(s); s.textContent = 'var = 5'; });
+ins('text=', 'var = 5', function (s) { s.textContent = ''; document.body.appendChild(s); s.text = 'var = 5'; });
+ins('insertAdjacentElement', 'var = 5', function (s) { document.body.insertAdjacentElement('beforeend', s); });
+ins('fragment', 'var = 5', function (s) { var f = document.createDocumentFragment(); f.appendChild(s); document.body.appendChild(f); });
+ins('range', 'var = 5', function (s) { var r = document.createRange(); r.selectNodeContents(document.body); r.insertNode(s); });
+ins('threw', 'throw new Error("t")', function (s) { document.body.appendChild(s); });
+ins('threw 2', '\n\nthrow 5', function (s) { document.body.appendChild(s); });
+ins('sourceURL', 'null.x //# sourceURL=mine.js', function (s) { document.body.appendChild(s); });
+ins('sourceURL broken', 'var = 5 //# sourceURL=mine.js', function (s) { document.body.appendChild(s); });
+n = 'write'; document.write('<script>var = 5<\/script>'); document.write('<script>null.w<\/script>');
+n = 'done';
+</script>

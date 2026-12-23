@@ -26,3 +26,4 @@ body onerror 5 undefined Uncaught TypeError: Cannot read properties of null (rea
 error event: Uncaught TypeError: Cannot read properties of null (reading 'y') | events-broken.html:16:104 | TypeError: Cannot read properties of null (reading 'y') | true
 five 5
 error: TypeError: Cannot read properties of null (reading 'y')
+    at events-broken.html:16:104

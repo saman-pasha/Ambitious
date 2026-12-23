@@ -16,7 +16,7 @@ refused [object DOMException], DOMException, NotSupportedError, 9, Failed to exe
 refused [object DOMException], DOMException, SyntaxError, 12, Failed to execute 'define' on 'CustomElementRegistry': "x" is not a valid custom element name, stack, true, true, true
 refused [object DOMException], DOMException, SyntaxError, 12, Failed to execute 'querySelectorAll' on 'Document': The provided selector is empty., stack, true, true, true
 refused [object DOMException], DOMException, InvalidStateError, 11, Failed to execute 'setRequestHeader' on 'XMLHttpRequest': The object's state must be OPENED., stack, true, true, true
-refused [object DOMException], DOMException, SecurityError, 18, Failed to execute 'pushState' on 'History': A history state object with URL 'http://other.example/' cannot be created in a document with origin 'null' and URL 'file://ROOT/tests/pages/events-exception.html'., stack, true, true, true
+refused [object DOMException], DOMException, SecurityError, 18, Failed to execute 'pushState' on 'History': A history state object with URL 'http://other.example/' cannot be created in a document with origin 'null' and URL 'events-exception.html'., stack, true, true, true
 refused [object DOMException], DOMException, HierarchyRequestError, 3, Failed to execute 'append' on 'Element': The new child element contains the parent., stack, true, true, true
 quota = "[object QuotaExceededError],QuotaExceededError,,22,QuotaExceededError,,,true,true" | "QuotaExceededError,m,22,QuotaExceededError: m,5,7.5" | -1 | TypeError: Failed to construct 'QuotaExceededError': Failed to read the 'quota' property from 'QuotaExceededErrorOptions': The provided double value is non-finite. | TypeError: Failed to construct 'QuotaExceededError': Failed to read the 'requested' property from 'QuotaExceededErrorOptions': The provided double value is non-finite. | 12 | TypeError: Failed to construct 'QuotaExceededError': The provided value is not of type 'QuotaExceededErrorOptions'. | null | TypeError: Failed to construct 'QuotaExceededError': Please use the 'new' operator, this DOM object constructor cannot be called as a function. | "quota,requested,constructor0DOMException" | "length,name,prototype"
 order = "quota,requested"
@@ -29,4 +29,5 @@ error: SyntaxError: from the script
 error: AbortError: from a timer
 error: QuotaExceededError: a quota
 error: HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
+    at events-exception.html:60:40
 error: AbortError: rejected

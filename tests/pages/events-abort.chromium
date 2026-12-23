@@ -15,3 +15,8 @@ timer 0
 timed out true true TimeoutError: signal timed out [object DOMException] 23 stack 20,29,30b true true
 what is made of it TimeoutError: signal timed out
 error: Error: in abort
+    at AbortSignal.<anonymous> (events-abort.html:72:139)
+    at constructor (events-abort.html:72:232)
+    at T (events-abort.html:5:31)
+    at L (events-abort.html:6:79)
+    at events-abort.html:72:1

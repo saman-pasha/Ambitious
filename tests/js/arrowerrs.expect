@@ -1,0 +1,87 @@
+class a extends () => {} {} -> Unexpected token '=>'
+class a extends x => {} {} -> Unexpected token '=>'
+(class extends () => {} {}) -> Unexpected token '=>'
+new class extends () => {} {} -> Unexpected token '=>'
+class a extends async () => {} {} -> Unexpected token '=>'
+++(x) => {} -> Malformed arrow function parameter list
+++x => {} -> Malformed arrow function parameter list
+(x) => {} => 1 -> Unexpected token '=>'
+x => {} => 1 -> Unexpected token '=>'
+a = b => {} => 1 -> Unexpected token '=>'
+async (x) => {} => 1 -> Unexpected token '=>'
+(a, b) => {} , 1 -> ok
+typeof (a, b) => {} -> Malformed arrow function parameter list
+typeof (a, 1) => {} -> Invalid destructuring assignment target
+1 + (a = 1) => {} -> Malformed arrow function parameter list
+1 + ({a}) => {} -> Malformed arrow function parameter list
+a.b => 1 -> Malformed arrow function parameter list
+a[0] => 1 -> Malformed arrow function parameter list
+f() => 1 -> Malformed arrow function parameter list
+(a.b) => 1 -> Invalid destructuring assignment target
+((a)) => 1 -> Invalid destructuring assignment target
+((a, b)) => 1 -> Invalid destructuring assignment target
+1 => 1 -> Malformed arrow function parameter list
+"a" => 1 -> Malformed arrow function parameter list
+[a] => 1 -> Malformed arrow function parameter list
+{a} => 1 -> Unexpected token '=>'
+(a)(b) => 1 -> Malformed arrow function parameter list
+new a => 1 -> Malformed arrow function parameter list
+a ? b : c => 1 -> ok
+a ? b => 1 : c -> ok
+a ? (b) => 1 : c -> ok
+a ? (b) : c => d -> ok
+a ? (b) : (c) => d -> ok
+a ? (b => c) : d => e -> ok
+yield => 1 -> ok
+await => 1 -> ok
+async => 1 -> ok
+(async) => 1 -> ok
+async async => 1 -> ok
+let => 1 -> ok
+static => 1 -> ok
+eval => 1 -> ok
+"use strict"; eval => 1 -> Unexpected eval or arguments in strict mode
+"use strict"; let => 1 -> Unexpected strict mode reserved word
+(a, a) => 1 -> Duplicate parameter name not allowed in this context
+(a, ...b, c) => 1 -> Rest parameter must be last formal parameter
+(...a,) => 1 -> Rest parameter must be last formal parameter
+() + 1 -> Unexpected token ')'
+() -> Unexpected token ')'
+(,) => 1 -> Unexpected token ','
+(a,) => 1 -> ok
+(a,,b) => 1 -> Unexpected token ','
+(...a) -> Unexpected token '...'
+(a, ...b) -> Unexpected token '...'
+()\n=> 1 -> Unexpected token '=>'
+a\n=> 1 -> Unexpected token '=>'
+async a\n=> 1 -> Unexpected token '=>'
+async\na => 1 -> ok
+async () \n => 1 -> Unexpected token '=>'
+async\n() => 1 -> Malformed arrow function parameter list
+async (a, a) => 1 -> Duplicate parameter name not allowed in this context
+async (await) => 1 -> 'await' is not a valid identifier name in an async function
+async await => 1 -> 'await' is not a valid identifier name in an async function
+async (x = await 1) => 1 -> missing ) after argument list
+async x => await -> Unexpected token '}'
+() => {} () => {} -> Unexpected token '('
+({ a: () => {} + 1 }) -> Unexpected token '+'
+[() => {} + 1] -> Unexpected token '+'
+x = typeof () => {} -> Malformed arrow function parameter list
+f(typeof () => {}) -> Malformed arrow function parameter list
+x[typeof () => {}] -> Malformed arrow function parameter list
+`${typeof () => {}}` -> Malformed arrow function parameter list
+(typeof () => {}) -> Malformed arrow function parameter list
+return () => {} -> ok
+throw () => {} + 1 -> Unexpected token '+'
+delete a => 1 -> Malformed arrow function parameter list
+a => 1 || 2 -> ok
+(a => 1) || 2 -> ok
+if (a => {} && b) ; -> Unexpected token '&&'
+for (;a => {} && b;) ; -> Unexpected token '&&'
+for (let x of () => {}) ; -> ok
+for (let x of () => {} + 1) ; -> Unexpected token '+'
+for (let x in () => {}) ; -> ok
+for (() => {} of []) ; -> Invalid left-hand side in for-loop
+for (() => {} in {}) ; -> Invalid left-hand side in for-loop
+for (x => {} of []) ; -> Invalid left-hand side in for-loop
+for (x => x in {}; ;) break; -> Invalid left-hand side in for-loop

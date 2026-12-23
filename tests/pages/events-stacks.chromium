@@ -1,0 +1,36 @@
+refusal "HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.\n    at refuse (events-stacks.html:6:41)\n    at events-stacks.html:7:5"
+get:function  0, set:function  1, enumerable:false, configurable:true
+stack
+made undefined
+none
+
+undefined
+abort "AbortError: signal is aborted without reason\n    at ab (events-stacks.html:13:50)\n    at events-stacks.html:13:61"
+get:function  0, set:function  1, enumerable:false, configurable:true
+static abort "AbortError: signal is aborted without reason\n    at events-stacks.html:15:17"
+subclass undefined
+none
+made quota undefined
+none
+5 get:function  0, set:function  1, enumerable:false, configurable:true
+undefined none
+proto none false
+limit "HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.\n    at refuse (events-stacks.html:6:41)"
+limit 0 "HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent."
+prepared "prepared HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent. 4"
+undefined
+"Error\n    at events-stacks.html:25:19"
+fetch "AbortError: signal is aborted without reason\n    at events-stacks.html:24:40"
+timeout "TimeoutError: signal timed out"
+HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
+    at refuse (events-stacks.html:6:41)
+    at events-stacks.html:28:38
+AbortError: logged
+error: AbortError: rejected
+error: HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
+    at refuse (events-stacks.html:6:41)
+    at events-stacks.html:29:76
+error: HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
+    at refuse (events-stacks.html:6:41)
+    at events-stacks.html:26:32
+error: AbortError: uncaught

@@ -1,7 +1,8 @@
 /* src/script/exception.c -- DOMException and QuotaExceededError (Web IDL 2.8.1, 4.3) as Chromium's bindings make them:
-   error objects of the engine's (JK_ERROR: the console's line and an uncaught one's take them for what they are) with an interface of the table in their c slot, as a host object has it. Their name and message are the interface's
-   attributes; their own properties are none, but the stack of one the browser made (sh_dom_error: a refusal of a member, a
-   signal's reason), as V8 gives it. */
+   error objects of the engine's (JK_ERROR: the console's line and an uncaught one's take them for what they are) with an
+   interface of the table in their c slot, as a host object has it. Their name and message are the interface's attributes;
+   their own properties are none, but the stack of one the browser made (sh_dom_error: a refusal of a member, a signal's
+   reason), as V8 gives it: one a script made with new has none. */
 #include <string.h>
 #include <vector.pl>
 #include <amb.pl>
@@ -22,8 +23,10 @@ static const char *const ex_names[26] = {
     "QuotaExceededError", "TimeoutError", "InvalidNodeTypeError", "DataCloneError" };
 
 static uint32_t ex_new(js_vm *vm, uint32_t iface, jv name, jv message) {
-    uint32_t o = js_obj_new(vm, JK_ERROR, idl_proto(vm, iface));
+    uint32_t p = idl_proto(vm, iface), o = js_obj_new(vm, JK_ERROR, p);
+    vm->objs[o].b = p;
     vm->objs[o].c = iface << 8;
+    vm->objs[o].x = JV_UNDEF;
     idl_set_field(vm, o, KEPT_ex_name, name);
     idl_set_field(vm, o, KEPT_ex_message, message);
     return o;
@@ -33,7 +36,9 @@ uint32_t script_dom_exception(js_vm *vm, const char *name, const char *msg) {
     uint32_t iface = strcmp(name, "QuotaExceededError") == 0 ? IDL_QuotaExceededError : IDL_DOMException;
     jv n = sh_cstr(vm, name), m = sh_cstr(vm, msg);
     uint32_t o = ex_new(vm, iface, n, m);
-    js_define(vm, o, A_STACK, jv_str(A_EMPTY), JS_SHAPE_HIDDEN);
+    vm->objs[o].a = jv_idx(m);
+    js_define(vm, o, A_STACK, jv_obj(vm->stack_acc), JS_SHAPE_HIDDEN | JS_SHAPE_ACCESSOR);
+    js_stack_capture(vm, o, JV_UNDEF);
     return o;
 }
 jv sh_dom_error(js_vm *vm, const char *name, const char *msg) {

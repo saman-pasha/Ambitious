@@ -9,9 +9,11 @@
    (script_handlers_sync): a change that nothing asks after costs a look at its record. A handler's place is where its
    attribute was first set; its attribute changed, it keeps it; removed, it gives it up.
 
-   THE FUNCTION is made when the event comes or the property is read, once a text and a name (js_eval_code's cache): named as
-   the attribute, its scope the document, the form owner and the element, each as with() has it (none of them for the
-   window's). A text that does not compile is an error reported then, and no handler from then on. */
+   THE FUNCTION is made when the event comes or the property is read: named as the attribute, its scope the document, the
+   form owner and the element, each as with() has it (none of them for the window's), its places those Chromium gives it: the
+   text counted from where the document's parser stood when the attribute was set (the end of its element's tag, of the
+   script then running, of the document; once it is loaded, the first line's start). A text that does not compile is an
+   error reported then, and no handler from then on. */
 #include <stdio.h>
 #include <string.h>
 #include <vector.pl>
@@ -91,8 +93,11 @@ static uint32_t ha_of(js_vm *vm, uint32_t x, uint32_t at, uint32_t *target) {
     return *target == JS_WINDOW || ha_in(ha_any, s, n) ? ha_heard(vm, s, n) : 0;
 }
 
-/* in ha_attr: the window's handler, whatever element the attribute is of */
+/* in ha_attr: the window's handler, whatever element the attribute is of; in ha_from: set once the parser had read all, once
+   the page was loaded */
 #define HA_WINDOW 0x80000000u
+#define HA_AT_END 0xFFFFFFFEu
+#define HA_LOADED 0xFFFFFFFFu
 
 /* whether x is in a template's contents, whose document runs no script */
 static int ha_inert(const dom_document *d, uint32_t x) {
@@ -102,14 +107,18 @@ static int ha_inert(const dom_document *d, uint32_t x) {
 
 /* ---- the attributes read ---- */
 
-/* attribute at of x, there now: the handler it is, its function to come. It takes its target's handler's place, or the
-   last one. Each is a run of the page's and, in the page's tree, a listener of it */
-static void ha_put(js_vm *vm, uint32_t x, uint32_t at) {
+/* attribute at of x, there now, set where the parser stood then (from): the handler it is, its function to come. It takes
+   its target's handler's place, or the last one. Each is a run of the page's and, in the page's tree, a listener of it */
+static void ha_put(js_vm *vm, uint32_t x, uint32_t at, uint32_t from) {
     struct js_host *h = vm->host;
     uint32_t target = 0, type = ha_of(vm, x, at, &target);
     if (!type) return;
-    if (len(h->ha_attr) <= at) resize(h->ha_attr, (size_t)at + 1 + at / 2, 0u);
+    if (len(h->ha_attr) <= at) {
+        resize(h->ha_attr, (size_t)at + 1 + at / 2, 0u);
+        resize(h->ha_from, (size_t)at + 1 + at / 2, 0u);
+    }
     h->ha_attr[at] = type | (target == JS_WINDOW ? HA_WINDOW : 0);
+    h->ha_from[at] = from;
     uint32_t run = script_run_attribute(vm, x);
     script_handler_attr(vm, target, type, at, run, sh_connected(h->d, x) && !ha_inert(h->d, x));
 }
@@ -127,18 +136,25 @@ void script_handlers_parsed(js_vm *vm, uint32_t upto) {
     for (; h->ha_node < end; h->ha_node++) {
         uint32_t x = h->ha_node;
         if (!d->node[x].live || d->node[x].kind != DOM_NODE_KIND_ELEMENT) continue;
-        for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) ha_put(vm, x, at);
+        for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) ha_put(vm, x, at, 0);
     }
+}
+void script_handlers_loaded(js_vm *vm) {
+    struct js_host *h = vm->host;
+    script_handlers_sync(vm);
+    if (h->ha_end) h->ha_node = h->ha_end + 1;
 }
 void script_handlers_sync(js_vm *vm) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     if (h->ha_pos == d->mutation_len || !h->ha_end) return;
+    /* (the scripts' changes read before the parser goes on: it stands after the script it last ran) */
+    uint32_t from = h->ha_node < h->ha_end ? h->ha_node : h->ha_node == h->ha_end ? HA_AT_END : HA_LOADED;
     while (h->ha_pos < d->mutation_len) {
         dom_mutation e = d->mutation[h->ha_pos++];
         uint32_t x = e.target, at = e.other;
         if (e.op == DOM_OP_SET_ATTRIBUTE || e.op == DOM_OP_SET_ATTRIBUTE_NS) {
-            if (at < d->attr_len && d->attr[at].live && d->attr[at].owner == x && d->node[x].live) ha_put(vm, x, at);
+            if (at < d->attr_len && d->attr[at].live && d->attr[at].owner == x && d->node[x].live) ha_put(vm, x, at, from);
         } else if (e.op == DOM_OP_REMOVE_ATTRIBUTE && at < len(h->ha_attr) && h->ha_attr[at]) {
             uint32_t type = h->ha_attr[at] & ~HA_WINDOW;
             int window = (h->ha_attr[at] & HA_WINDOW) != 0;
@@ -150,8 +166,16 @@ void script_handlers_sync(js_vm *vm) {
 
 /* ---- the function ---- */
 
-/* the text of a handler's attribute as the source of its function in its scope, its name left to be written: the function
-   that makes it, which compiles once a name and a text */
+/* where the text of attribute at of x begins in the page's, from 1 */
+static void ha_place(js_vm *vm, uint32_t x, uint32_t at, uint32_t *line, uint32_t *col) {
+    uint32_t from = vm->host->ha_from[at];
+    *line = *col = 1;
+    if (!from) script_place_of(vm, x, 0, line, col);
+    else if (from == HA_AT_END) { if (script_place_of(vm, 0, 0, line, col)) (*col)++; }
+    else if (from != HA_LOADED) script_place_of(vm, from, 1, line, col);
+}
+/* the text of a handler's attribute as the source of its function in its scope, on its second line, its name left to be
+   written: the function that makes it */
 static void ha_source(const char *name, size_t nn, const char *params, int scopes, const char *body, size_t n, vector<char> *out) {
     char head[400];
     static const char *const with[] = { "", "with(arguments[0])", "with(arguments[0])with(arguments[1])", "with(arguments[0])with(arguments[1])with(arguments[2])" };
@@ -160,19 +184,13 @@ static void ha_source(const char *name, size_t nn, const char *params, int scope
     append_range(*out, body, n);
     append_range(*out, "\n}})", 4);
 }
-/* what does not compile, in the words of what asked for it (Failed to read the 'onclick' property from ...): reported */
+/* what does not compile: reported, the body compiled alone for its words and its place */
 static uint32_t ha_failed(js_vm *vm, const char *body, size_t n, uint32_t run) {
     uint32_t func = 0;
-    vector<char> err, m;
-    vm->throwing = 0;
-    vm->exception = JV_UNDEF;
+    vector<char> err;
     if (js_compile(vm, body, n, vm->host->ha_script, JS_CC_HANDLER, &func, &err)) append_range(err, "SyntaxError: Unexpected token '}'", 33);
-    jv said = js_get(vm, script_syntax_error(vm, data(err), len(err)), A_MESSAGE);
-    js_str_to_utf8(vm, jv_idx(said), &m);
-    push(m, 0);
-    idl_throw_of(vm, vm->syntax_error_proto, data(m));
     script_run_broken(vm, run);
-    sh_uncaught(vm, run, SCRIPT_PHASE_SCRIPT);
+    script_syntax_report(vm, run, data(err), len(err));
     return 0;
 }
 uint32_t script_handler_compile(js_vm *vm, uint32_t target, uint32_t at, uint32_t run) {
@@ -199,16 +217,22 @@ uint32_t script_handler_compile(js_vm *vm, uint32_t target, uint32_t at, uint32_
     ha_source(data(name), len(name), error ? "event, source, lineno, colno, error" : d->node[x].ns == DOM_NAMESPACE_SVG ? "evt" : "event", n,
               data(body), len(body), &src);
     if (!h->ha_script) h->ha_script = ++h->nscripts;
-    uint32_t was = vm->script;
-    vm->script = h->ha_script;
-    jv maker = js_eval_code(vm, jv_str(js_str_utf8(vm, data(src), len(src))), JS_CC_FUNCTION, 0, JV_UNDEF, 0);
-    vm->script = was;
+    char page[8400];
+    uint32_t line, col, program = 0;
+    vector<char> err;
+    sh_page_url(vm, page, sizeof page);
+    ha_place(vm, x, at, &line, &col);
+    js_source_is(vm, page, strlen(page), line - 1, col - 1);
+    vm->script_next.flags |= JSC_WRAPPED;
+    int made = js_compile(vm, data(src), len(src), h->ha_script, JS_CC_FUNCTION, &program, &err);
+    jv maker = made ? js_call(vm, jv_obj(js_closure_new(vm, program, 0, JV_UNDEF)), JV_UNDEF, 0, 0) : JV_UNDEF;
     if (vm->throwing == 2) return 0;
-    if (vm->throwing) return ha_failed(vm, data(body), len(body), run);
     /* the function in it, whose text must end where the maker's does: a text that closed it and went on is none */
-    uint32_t f = vm->objs[jv_idx(maker)].a, g = f + 1;
-    if (g >= len(vm->funcs) || vm->funcs[g].src_off + vm->funcs[g].src_len + 1 != vm->funcs[f].src_off + vm->funcs[f].src_len)
+    uint32_t f = made && jv_is_obj(maker) ? vm->objs[jv_idx(maker)].a : 0, g = f + 1;
+    if (!f || g >= len(vm->funcs) || vm->funcs[g].src_off + vm->funcs[g].src_len + 1 != vm->funcs[f].src_off + vm->funcs[f].src_len) {
+        js_source_is(vm, page, strlen(page), line - 1, col - 1);
         return ha_failed(vm, data(body), len(body), run);
+    }
     vm->funcs[g].name = nm;
     for (size_t i = 0; i < len(name); i++) vm->src[vm->funcs[g].src_off + 9 + i] = name[i];
     jv fn = js_call(vm, maker, JV_UNDEF, scope, (uint32_t)n);

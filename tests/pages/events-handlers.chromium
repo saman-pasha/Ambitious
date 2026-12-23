@@ -17,5 +17,17 @@ innerHTML = "inner,1,2" | "inner" | "innerfunction onclick(event) {\nlog.push('i
 descriptor = get onclick,set onclick,true,true | undefined | TypeError: Illegal invocation | ""
 changed while run = "1,2,x,1,2,y" | "u,1,2,changed" | "u,1,2"
 error: SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': missing ) after argument list
+    at a.onclick (events-handlers.html:25:108)
+    at T (events-handlers.html:8:31)
+    at L (events-handlers.html:9:79)
+    at events-handlers.html:25:1
 error: SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected token '}'
+    at events-handlers.html:25:234
+    at T (events-handlers.html:8:31)
+    at L (events-handlers.html:9:79)
+    at events-handlers.html:25:1
 error: SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected token '}'
+    at events-handlers.html:25:316
+    at T (events-handlers.html:8:31)
+    at L (events-handlers.html:9:79)
+    at events-handlers.html:25:1

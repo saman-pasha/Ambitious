@@ -1,0 +1,83 @@
+<!DOCTYPE html><title>Places of errors told</title><body>
+<script>
+// where an error event says its exception came from
+function P(u) { return String(u).replace(/.*\//, ''); }
+var n = 0;
+window.addEventListener('error', function (e) { if (!(e instanceof ErrorEvent)) return; console.log(n + ' ' + e.message + ' | ' + P(e.filename) + ':' + e.lineno + ':' + e.colno); e.preventDefault(); });
+function at(k, f) { setTimeout(function () { n = k; f(); }, 200 + 2 * k); }
+at(1, function () { eval('null.a'); });
+at(2, function () { eval('\n\n   null.b'); });
+at(3, function () { new Function('null.c')(); });
+at(4, function () { new Function('a', '\n  throw 4')(); });
+setTimeout('n = 5; null.d', 210);
+setTimeout('n = 6;\n   throw 6', 212);
+at(7, function () { JSON.parse('{'); });
+at(8, function () { [1].map(function () { throw 8; }); });
+at(9, function () { [1].map(function () { throw new Error('nine'); }); });
+at(10, function () { [].reduce(function () {}); });
+var made = new Error('made before');
+at(11, function () { throw made; });
+at(12, function () { try { null.x; } catch (e) { throw e; } });
+at(13, function () { try { throw 13; } catch (e) {
+  throw e; } });
+at(14, function () { try { throw 14; } finally { n = 14; } });
+at(15, function () { document.createElement('<'); });
+at(16, function () { document.body.appendChild(document); });
+at(17, function () { var c = new AbortController(); c.abort('primitive'); c.signal.throwIfAborted(); });
+at(18, function () { var c = new AbortController(); c.abort(); c.signal.throwIfAborted(); });
+at(19, function () { Error.stackTraceLimit = 0; try { null.y; } finally { Error.stackTraceLimit = 10; } });
+at(20, function () { var e = new Error('stack read'); e.stack; throw e; });
+at(21, function () { var e = new Error('stack set'); e.stack = 'mine'; throw e; });
+at(22, function () { var o = { toString: function () { return 'an object'; } }; Error.captureStackTrace(o);
+  throw o; });
+at(23, function () { eval('var = 5'); });
+at(24, function () { eval('\n\n var = 5'); });
+at(25, function () { new Function('}'); });
+at(26, function () { new Function('a b', ''); });
+at(27, function () { (function f() { f(); })(); });
+at(28, function () { new RegExp('('); });
+at(29, function () { class A { constructor() { null.z; } } class B extends A {} new B(); });
+at(30, function () { null.x = 1; });
+at(31, function () { undefinedFunction(1, 2); });
+at(32, function () { var o = {}; o.f.g(); });
+at(33, function () { var o = {};
+  o
+    .f(); });
+at(34, function () { document.body.addEventListener('q', { handleEvent: 5 }); document.body.dispatchEvent(new Event('q')); });
+at(35, function () { document.body.addEventListener('r', { get handleEvent() { throw 35; } }); document.body.dispatchEvent(new Event('r')); });
+at(36, function () { var s = document.createElement('script'); s.textContent = '\n  null.inserted'; document.body.appendChild(s); });
+at(37, function () { var s = document.createElement('script'); s.textContent = '\n  var = 5'; document.body.appendChild(s); });
+at(38, function () { var d = document.createElement('div'); d.setAttribute('onclick', ' null.late'); d.click(); d.setAttribute('onclick', 'a b'); d.click(); });
+at(39, function () { var g = (function* () { throw 39; })(); g.next(); });
+at(40, function () { ({ get a() { throw 40; } }).a; });
+at(41, function () { [3, 2].sort(function () { throw 41; }); });
+at(42, function () { throw Object.assign(new Error('own fields'), { lineNumber: 3, fileName: 'x' }); });
+at(43, function () { throw new Proxy({}, {}); });
+at(44, function () { new Promise(function () { throw 44; }).catch(function (e) { n = 44; setTimeout(function () { n = 'later'; throw e; }, 200); }); });
+at(45, function () { Reflect.construct(function () { throw 45; }, []); });
+at(46, function () { eval('//# sourceURL=named.js\n null.named'); });
+at(47, function () { eval('throw 47//# sourceURL=named2.js'); });
+</script>
+<script>n = 'script';
+     null.inline;</script>
+<script>n = 'script 2'; let P = 5;</script>
+<script>n = 'script 3';
+  if (</script>
+<script>n = 'script 4';
+  "abc</script>
+<script>n = 'script 5'; foo(1 2);</script>
+<script>n = 'script 6'; let zz; let zz;</script>
+<script>n = 'script 7'; return 5</script>
+<script>n = 'script 8'; `abc</script>
+<script>n = 'script 9'; 1 = 2;</script>
+<script>n = 'script 10'; /(/;</script>
+<script>n = 'script 11'; await 5;</script>
+<script>n = 'script 12'; class A { constructor() {} constructor() {} }</script>
+<script>n = 'script 13'; "use strict"; function f() { "use strict"; with (a) {} }</script>
+<script>n = 'script 14'; break;</script>
+<script>n = 'script 15'; ({ a: 1, b });
+ x y</script>
+<div id=late onclick="  null.parsed" onfocus="a b">x</div>
+<script>n = 'click'; late.click(); late.dispatchEvent(new Event('focus'));</script>
+<script src="events-places.js"></script>
+<script>setTimeout(function () { console.log('done'); }, 600);</script>

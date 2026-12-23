@@ -69,3 +69,6 @@ prompt rejects InvalidStateError Failed to execute 'prompt' on 'BeforeInstallPro
 motion prompt
 orientation prompt
 error: InvalidStateError: Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.
+    at events-types.html:53:322
+    at t (events-types.html:3:41)
+    at events-types.html:53:1

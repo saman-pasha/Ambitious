@@ -103,6 +103,7 @@ enum {
                         mode, value and promise, three a request, the first the one its body answers), x its function */
     JK_RECORD,       /* the engine's own record, never a script's value: a an object it holds, x a value, b and c numbers */
     JK_INTL,         /* an Intl object (src/js/intl.c): a its kind (JIK_*), x its internal slots (an array, as a value) */
+    JK_CALLSITE,     /* a CallSite (src/js/stack.c): a its error's calls (an array), b its place in them */
     JK_FREE          /* a record the collector freed: a the next on the free list (src/js/gc.c) */
 };
 /* a typed array's element type, in its flags above JO_TA_SHIFT */
@@ -133,7 +134,9 @@ enum { JP_PENDING, JP_FULFILLED, JP_REJECTED };
    this in x; a native's case number in a and its data in x; a bound function's
    target in a, its arguments in b and c (offset, count) and its this in x; an
    environment's parent in a and its cells' count in b; an accessor's getter in x
-   and setter in a; a wrapper's or a date's value in x; a host object's numbers in a,
+   and setter in a; a wrapper's or a date's value in x; an error's stack in x (its calls'
+   JK_RECORD, which its text is kept in when it is read: src/js/stack.c), the message it was made with in a; the function that made a
+   plain object by new in b (plus one: V8's errors name its class by it); a host object's numbers in a,
    b and c (its node and generation, its record: src/script/) and a value in x (an
    event's detail), which the collector follows */
 typedef struct js_obj {
@@ -199,6 +202,10 @@ typedef struct js_func {
     uint32_t src_off, src_len;        /* its source text (Function.prototype.toString's) in vm->src; 0 long: none */
     uint32_t arity;                   /* its length: the parameters before a default or a rest */
     uint32_t module;                  /* the module whose code it is, plus one (0: a script's) */
+    /* what V8's error stacks need of it (src/js/stack.c): its instructions' places in the source (in vm->pos, plus one;
+       0: none but its start), the name V8 infers for it when it has none (in vm->infer, plus one; 0: none), and where V8
+       has it start (in vm->src): its parameters' parenthesis, an arrow function's first token */
+    uint32_t pos, infer, start;
 } js_func;
 #define JF_ARROW 1
 #define JF_ARGUMENTS 2                /* uses arguments */
@@ -212,6 +219,21 @@ typedef struct js_func {
 #define JF_ASYNC 512
 #define JF_NONSIMPLE 1024             /* its parameters not all plain names (a default, a rest, a pattern): its arguments unmapped */
 #define JF_TOPLEVEL 2048              /* a script's, a module's or an eval's code: no caller a function's caller can be */
+#define JF_FIELDS 0x1000              /* a class's fields' initializer, its static fields' and blocks' (JF_STATICS), a static block */
+#define JF_STATICS 0x2000
+#define JF_BLOCK 0x4000
+/* JF_LEXCTX: an arrow function that takes the call it is made in with it, for super(), new.target, a direct eval, or a
+   this that super() makes after it; JF_ANONYM: the Function constructor's function (its name "anonymous") */
+#define JF_LEXCTX 0x8000
+#define JF_ANONYM 0x10000
+/* a source compiled (src/js/stack.c): its text's place in vm->src; its name and its sourceURL comment's (in vm->names,
+   with their lengths); the lines and the columns before it in its document (an inline script's); an eval's origin: the
+   function whose code called it (plus one; 0 none) and the instruction; its lines' starts, found at their first use (in
+   vm->lines, their count) */
+typedef struct js_script { uint32_t src, len, name, nname, url, nurl, line, col, flags, efunc, epc, lines, nlines; } js_script;
+#define JSC_EVAL 1                    /* an eval's code, or the Function constructor's */
+#define JSC_WIDE 2                    /* its text not all ASCII: a column's characters counted, not its bytes */
+#define JSC_WRAPPED 4                 /* its first line is not its document's: an on* attribute's function begins there */
 
 /* a property access's cache: the receiver's shape, the holder (0: the receiver
    itself; JS_IC_HOST: the host's table answers, its row in slot), the holder's shape, the slot */
@@ -234,16 +256,19 @@ enum {
     JSS_YIELD_STAR     /* yield*'s operand */
 };
 #define JSS_KIND 0xFFu
-#define JSS_CALLED 0x100u        /* the expression a call (iterated: "is not a function or its return value is not iterable") */
+#define JSS_CALLED 0x100u        /* an iteration's error at the place of a call or a new: the site its callee ("f is not iterable (cannot ...") */
 #define JSS_PLAIN 0x200u         /* named by its value alone (V8's default: "number 5", "object") */
 #define JSS_DOTFOR 0x400u        /* a for-of's binding, which V8 names ".for" */
 #define JSS_DOTCATCH 0x2000u     /* a catch's binding: ".catch" */
 #define JSS_DEFAULTED 0x800u     /* a parameter's default, which V8 names by three intermediate values */
-#define JSS_INTERMEDIATE 0x1000u /* "(intermediate value)" */
-#define JSS_AWAITED 0x4000u      /* a call for await iterates: "f(...) is not a function or its return value is not async iterable" */
+#define JSS_INTERMEDIATE 0x1000u /* a yield*'s operand: "yield* (intermediate value)", and one more for each statement V8's printer reads
+                                    after it (the bits from JSS_FOLLOW on) */
+#define JSS_AWAITED 0x4000u      /* an async iteration's value: "x is not async iterable" */
 #define JSS_NOSYM 0x8000u        /* an array pattern within an object pattern: its whole value's text, "(cannot read property ...)" */
 #define JSS_GENERATOR 0x10000u   /* the code's function a generator: yield an operator when the text is read again */
 #define JSS_ASYNC 0x20000u       /* ... async: await one */
+#define JSS_ITERATED 0x40000u    /* the site is a value being iterated, which stands at the error's place: named in the iteration's words */
+#define JSS_FOLLOW 20
 
 typedef struct js_frame {
     uint32_t func, pc, base, env, callee, argc, sp0, flags;
@@ -251,9 +276,16 @@ typedef struct js_frame {
     uint32_t args;                    /* the arguments object, made at its first use */
     uint32_t handlers;                /* the handler stack's height at entry */
     uint32_t gen;                     /* a generator's or an async run's object, 0 for a plain frame */
+    uint32_t nsp;                     /* the native its instruction called (pc's JS_PC_NATIVE), while it runs: the callee's place on the stack */
 } js_frame;
+/* a frame's pc is the instruction after its call's opcode; with this bit, the call is a native's, still running */
+#define JS_PC_NATIVE 0x80000000u
+/* a native C code called (js_call, js_construct), while it runs: where its this, its callee and its arguments are on the stack, over how many frames
+   (JS_PC_NATIVE: constructed) */
+typedef struct js_ncall { uint32_t sp0, frames; } js_ncall;
 #define JFR_CONSTRUCT 1               /* a [[Construct]]: the result is this unless an object is returned */
 #define JFR_NATIVE_ENTRY 2            /* a native's call: return to C when it returns */
+#define JFR_SUPER 4                   /* a super()'s: its object the caller's this (js_super_done) */
 
 typedef struct js_handler { uint32_t frame, pc, sp, env; } js_handler;
 
@@ -266,7 +298,7 @@ typedef struct js_handler { uint32_t frame, pc, sp, env; } js_handler;
 typedef struct js_evalbind { uint32_t atom, kind, depth, slot, pkind, pcls; } js_evalbind;
 typedef struct js_evalsite { uint32_t first, n, flags; } js_evalsite;
 /* an eval's code compiled: by its mode, its site and its source (a string), the function */
-typedef struct js_evalcache { uint32_t mode, site, src, func; } js_evalcache;
+typedef struct js_evalcache { uint32_t mode, site, src, func, used; } js_evalcache;
 #define JS_EVAL_CACHE_MAX 256
 #define JS_EVAL_STRICT 1
 #define JS_EVAL_INFN 2
@@ -294,10 +326,10 @@ enum { JM_NEW, JM_LINKING, JM_LINKED, JM_EVALUATING, JM_EVALUATING_ASYNC, JM_EVA
 typedef struct js_modreq { uint32_t spec, module; } js_modreq;
 /* an import: its request, the name imported (an atom; 0: the namespace), the binding
    entry its local name reads (vm->mod_binds) or, for the namespace, the module's cell */
-typedef struct js_modimp { uint32_t req, name, bind, cell; } js_modimp;
+typedef struct js_modimp { uint32_t req, name, bind, cell, at; } js_modimp;       /* (at: where in vm->src the name stands) */
 /* an export: a local one (its name, the module's cell), an indirect one (its name, the
    request, the name imported there: 0 for the namespace), a star one (the request) */
-typedef struct js_modexp { uint32_t kind, name, cell, req, import; } js_modexp;
+typedef struct js_modexp { uint32_t kind, name, cell, req, import, at; } js_modexp;
 enum { JX_LOCAL, JX_INDIRECT, JX_STAR };
 /* a cell made when its module is linked: a var's (undefined), a let's, const's or
    class's (not yet initialized), a hoisted function's (the closure of func) */
@@ -356,12 +388,12 @@ typedef struct js_msg { uint32_t level, text; } js_msg;
 #define JS_WINDOW 0xFFFFFFFFu
 
 #define JS_STACK_MAX (1u << 20)       /* values: a call deeper than this is a RangeError */
-#define JS_FRAMES_MAX 10000
+#define JS_FRAMES_MAX 12600          /* calls: V8's frames of a function of no locals end at some 11,400 to 12,600 */
+#define JS_HANDLERS_MAX (1u << 20)    /* the try blocks the calls are in */
+#define JS_PROTO_MAX 0x7FFFFFFF       /* a chain of prototypes, or of proxies: none has a cycle (px_set_proto) */
 #define JS_STACK_START (1u << 16)     /* the stack's first size; it grows by doubling (js_room) */
-/* the native-to-script calls nested at most (a sort's comparator sorting, a listener
-   that clicks): each is a C frame of the interpreter's, so they stop well within the
-   C stack */
-#define JS_DEPTH_MAX 400u
+/* the native-to-script calls nested (a sort's comparator sorting, a listener that clicks, a getter
+   that reads a getter) are C frames of the interpreter's: js_c_room stops them within the C stack */
 /* the values a frame may push past its slots: the compiler bounds an expression's
    nesting (JS_NEST_MAX, 400 levels) and a call's or an array's values on the stack (64), so a frame's
    operands stay under this */
@@ -387,6 +419,29 @@ typedef struct js_vm {
     vector<char> src;                 /* every compiled source's text (UTF-8), appended as it is compiled: the
                                          functions' own text (toString) and the error sites' expressions */
     vector<js_site> sites;            /* the code's error sites, by their pc */
+    /* the error stacks' (src/js/stack.c): the instructions' places (js_func.pos), the inferred names (js_func.infer), the
+       sources compiled in the order of their text, their names and their lines' starts; the natives C code called, running */
+    vector<uint8_t> pos;
+    vector<uint32_t> infer;
+    vector<js_script> scripts;
+    vector<char> names;
+    vector<uint32_t> lines;
+    vector<js_ncall> ncalls;
+    vector<uint64_t> calls;           /* the calls an error is being given, as they are met */
+    js_script script_next;            /* the next compile's name, place and origin (js_source_is, js_source_eval) */
+    /* the last source js_compile refused, as it would have been recorded, and where it goes wrong (from 1, in the source) */
+    js_script err_src;
+    uint32_t err_line, err_col;
+    uint32_t threw_func, threw_pc;    /* where the last exception was thrown: its function, plus one (0: no script's code), its instruction */
+    uint32_t script_line, script_col; /* js_eval's: the lines and the columns before its source in its document (an inline script's), once;
+                                         a line of JS_NO_NAME: a module's source with no name (one a script put in the page) */
+    uint32_t pos_cur, pos_last, pos_pc, pos_stmt;   /* the compiler's: the place now, the table's last (and its instruction), whether a statement's waits */
+    uint32_t stack_acc, stack_key, callsite_proto;  /* every error's stack accessor; the private key of another object's calls; CallSite.prototype */
+    uint32_t stack_prepare;           /* node's own Error.prepareStackTrace, which writes what V8 does (0 in a page) */
+    uint32_t stack_busy;              /* Error.prepareStackTrace running: an error read in it is given V8's own text */
+    uint32_t over_fn;                 /* a call refused, the stack full: its callee, which the RangeError's stack begins with (0: none) */
+    jv over_this;
+    uint64_t c_floor;                 /* the lowest address the interpreter's own C frames may reach (js_c_room) */
     vector<uint64_t> stack;
     vector<js_frame> frames;
     vector<js_handler> handlers;
@@ -396,7 +451,8 @@ typedef struct js_vm {
     vector<js_job> jobs;              /* the microtasks, run in order from jobs_head */
     vector<uint32_t> rejected;        /* the promises rejected with no handler yet, each with its run (pairs), checked at each checkpoint */
     uint32_t in_jobs;                 /* a checkpoint running: another waits for it */
-    uint32_t has_instance;            /* a Symbol.hasInstance key was ever given a property: instanceof looks for it */
+    uint32_t has_instance;            /* a script gave some object a Symbol.hasInstance: instanceof looks for it */
+    uint32_t has_instance_fn;         /* Function.prototype[Symbol.hasInstance] */
     vector<js_regex> regexes;         /* the regular expressions compiled, each once for its source and flags */
     vector<uint32_t> re_code;         /* their programs */
     vector<uint32_t> re_hash;         /* (source, flags) -> regex, open addressing */
@@ -405,8 +461,10 @@ typedef struct js_vm {
     vector<uint32_t> re_regs;         /* the matcher's loop registers */
     vector<uint32_t> lookup;          /* a (shape, atom) -> slot cache for the slow path */
     vector<char> out;                 /* scratch text: what a native writes */
+    vector<char> trace;               /* js_eval's uncaught error as a console prints it, its calls under it */
     uint32_t global, global_lex;      /* the global object; the global lexical bindings */
     uint32_t object_proto, function_proto, array_proto, string_proto, number_proto, boolean_proto, error_proto;
+    uint32_t fn_protos[4];            /* a closure's prototype by its kind: a function's, a generator's, an async one's, an async generator's */
     uint32_t type_error_proto, range_error_proto, syntax_error_proto, reference_error_proto, date_proto, regexp_proto;
     uint32_t map_proto, set_proto, iterator_proto;
     uint32_t symbol_proto, generator_proto, promise_proto, promise_ctor, aggregate_error_proto;
@@ -469,6 +527,7 @@ typedef struct js_vm {
     js_job job_running;               /* the microtask running, whose target only it may hold: a root of the collector */
     uint32_t error_ctor, type_error_ctor, range_error_ctor, syntax_error_ctor, reference_error_ctor, eval_error_proto;
     uint32_t throw_te;                /* %ThrowTypeError%: an unmapped arguments object's callee, both its get and its set */
+    uint32_t gen_fns[3];              /* %GeneratorPrototype%'s next, throw and return: a generator the engine resumes itself, in V8's stacks */
     uint32_t uri_error_proto;         /* URIError.prototype (the URI functions' errors) */
     uint32_t array_values;            /* %Array.prototype.values%: an arguments object's Symbol.iterator */
     /* the iterators' prototypes, each its kind's next and Symbol.toStringTag: arrays', maps', sets', strings',
@@ -533,6 +592,7 @@ enum {
     A_OBJECT, A_FUNCTION, A_NUMBER, A_STRING, A_BOOLEAN, A_SYMBOL, A_EMPTY, A_DEFAULT, A_DONE, A_NEXT,
     A_THEN, A_TOJSON, A_INDEX, A_INPUT, A_ARGUMENTS, A_CAUSE, A_LASTINDEX, A_SIZE,
     A_RETURN, A_THROW, A_DESCRIPTION, A_STATUS, A_REASON, A_FULFILLED, A_REJECTED, A_ERRORS, A_BIGINT, A_CALLER,
+    A_STACKTRACELIMIT, A_PREPARESTACKTRACE,
     A_NATOMS
 };
 
@@ -571,6 +631,7 @@ jv js_iter_result(js_vm *vm, jv v, int done);
    object given: a string's completion value; any other value as it is; a SyntaxError
    thrown when it does not compile (src/js/vm.c) */
 jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t home);
+jv js_run_text(js_vm *vm, uint32_t s);                               /* a text run as a script with no name */
 /* async generators (src/js/builtins.c, ECMA-262 27.6): the first request answered (its
    promise rejected with v, or resolved with {v, done}); the requests left once the body
    is done answered; an async iterator's step as for await and yield* take it: next (kind
@@ -580,6 +641,11 @@ jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t h
 void js_ag_complete(js_vm *vm, uint32_t g, int rejected, jv v, int done);
 void js_ag_drain(js_vm *vm, uint32_t g);
 int js_aiter_call(js_vm *vm, uint32_t rec, int kind, jv arg, jv *out);
+/* an iterator record of a source, stepped in the way mode (JI_*) says (src/js/vm.c) */
+uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode);
+/* Array.fromAsync (src/js/fromasync.c): the call, its awaits answered by the natives ok and err; such an answer */
+jv js_from_async(js_vm *vm, jv thisv, uint32_t args, uint32_t argc, uint32_t ok, uint32_t err);
+jv js_from_async_go(js_vm *vm, uint32_t f, int rejected, jv v);
 /* an async iterator record for a value: its Symbol.asyncIterator's, else its sync iterator's (src/js/vm.c) */
 jv js_aiter_of(js_vm *vm, jv v);
 /* an iterable's iterator (for-of's), and its next value: 0 when done */
@@ -816,6 +882,7 @@ int js_is_callable(js_vm *vm, jv v);
    native with a prototype of its own (or Proxy); a bound or proxied constructor */
 int js_is_constructor(js_vm *vm, jv v);
 int js_instance_of(js_vm *vm, jv v, jv ctor);
+int js_ordinary_instance(js_vm *vm, jv v, jv ctor, int inner);
 
 /* conversions */
 int js_truthy(js_vm *vm, jv v);
@@ -838,7 +905,70 @@ int js_same_value_zero(js_vm *vm, jv a, jv b);
 jv js_throw(js_vm *vm, jv v);
 jv js_throw_msg(js_vm *vm, uint32_t proto, const char *msg);
 jv js_type_error(js_vm *vm, const char *what, uint32_t name_str);     /* "<name> <what>", name a string or 0 */
-uint32_t js_error_new(js_vm *vm, uint32_t proto, uint32_t msg);
+uint32_t js_error_new(js_vm *vm, uint32_t proto, uint32_t msg);       /* msg a string's id (an empty one kept), 0 for none */
+/* the same made by a constructor: the calls its stack leaves out, js_stack_capture's upto */
+uint32_t js_error_make(js_vm *vm, uint32_t proto, uint32_t msg, jv upto);
+/* errors' stacks (src/js/stack.c), V8's Error.prototype.stack: the calls now running put on o (an error, or any object:
+   Error.captureStackTrace), those down to and with the last call of upto dropped (undefined: none; a hole: the last call
+   alone); an error's stack as its text (0: it has none); a source's name, set before the compile that reads it,
+   with the lines and columns before it in its document; the next compile an eval's, called from the frame now on top;
+   the compiled source recorded (js_compile's); the natives */
+void js_stack_capture(js_vm *vm, uint32_t o, jv upto);
+int js_stack_text(js_vm *vm, jv e, vector<char> *out);
+/* an error as a page's console prints it (V8's inspector: its stack, its message now in the header; 0: not an error's) */
+int js_error_describe(js_vm *vm, jv e, vector<char> *out);
+/* any value nothing caught, as that console prints it */
+void js_uncaught_text(js_vm *vm, jv e, vector<char> *out);
+/* where a page is told an exception came from (its ErrorEvent), as V8 has it: a place of its own (js_error_at, js_error_in:
+   JS_AT_TEXT), else the first call of the script's that an error keeps (JS_AT_CALL), else where e was thrown (JS_AT_THROW;
+   how 1: the call now running; 2: not asked for), its source's name in name, none for a text that has none; JS_NOWHERE when
+   no script's code was running. An error's own place: in the text it is of (a JSON text's, an eval's, name 0; a module's), or a byte of vm->src */
+enum { JS_NOWHERE, JS_AT_TEXT, JS_AT_CALL, JS_AT_THROW };
+int js_error_place(js_vm *vm, jv e, int how, vector<char> *name, uint32_t *line, uint32_t *col);
+void js_error_at(js_vm *vm, uint32_t e, uint32_t name, uint32_t line, uint32_t col);
+void js_error_in(js_vm *vm, uint32_t e, uint32_t at);
+/* the same of the source js_compile refused last */
+void js_syntax_place(js_vm *vm, vector<char> *name, uint32_t *line, uint32_t *col);
+#define JS_NO_NAME 0xFFFFFFFFu
+void js_source_is(js_vm *vm, const char *name, size_t n, uint32_t line, uint32_t col);
+void js_source_eval(js_vm *vm);
+void js_source_add(js_vm *vm, uint32_t src, uint32_t n);
+enum { JST_GET, JST_SET, JST_CAPTURE, JST_CS_THIS, JST_CS_TYPE, JST_CS_FUNCTION, JST_CS_FNAME, JST_CS_METHOD, JST_CS_FILE, JST_CS_LINE,
+       JST_CS_COLUMN, JST_CS_ORIGIN, JST_CS_TOPLEVEL, JST_CS_EVAL, JST_CS_NATIVE, JST_CS_CTOR, JST_CS_ASYNC, JST_CS_ALL, JST_CS_INDEX,
+       JST_CS_URL, JST_CS_HASH, JST_CS_ENCLINE, JST_CS_ENCCOLUMN, JST_CS_POSITION, JST_CS_TOSTRING, JST_CALLSITE, JST_PREPARE, JST_N };
+jv js_stack_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt);
+void js_stack_init(js_vm *vm, uint32_t first);
+/* a suspended run's saved frame (src/js/vm.c, js_gen_save), its first values: pc, env, callee, argc, func, flags, this,
+   new.target, arguments, handlers' count, and its call's this (an arrow function's is not its frame's) */
+#define JS_GEN_HEAD 11u
+/* a property as V8's GetDataProperty reads it: up the prototypes, an accessor's or a proxy's undefined; whether an object
+   is another's prototype (src/js/vm.c); an accessor's pair put on an object as Object.defineProperty puts it, not
+   enumerable, configurable: 0 with V8's TypeError thrown (src/js/proxy.c) */
+jv js_data_prop(js_vm *vm, uint32_t o, uint32_t key);
+int js_is_prototype(js_vm *vm, uint32_t o);
+int js_define_pair(js_vm *vm, uint32_t o, uint32_t key, uint32_t acc);
+/* what V8's GetConstructorName calls an object (src/js/stack.c); IsArray, through proxies (src/js/builtins.c);
+   JSON.stringify (src/js/json.c) */
+uint32_t js_constructor_name(js_vm *vm, jv recv);
+int js_is_array(js_vm *vm, jv v);
+jv js_json_stringify(js_vm *vm, jv v, jv replacer, jv space);
+/* room on the C stack for one more call into the interpreter from C (src/js/vm.c): 0 with V8's RangeError thrown */
+int js_c_room(js_vm *vm);
+int js_c_low(js_vm *vm);              /* whether that stack is at its floor, nothing thrown */
+/* a generator resumed by the engine itself (for-of's, a spread's, a yield*'s), as if its next, throw or return (mode 0, 1, 2)
+   had been called: V8's stacks show it so */
+jv js_gen_send(js_vm *vm, uint32_t g, jv value, int mode, int *done);
+/* whether a native is one V8's stacks leave out (Function.prototype.call, a promise's resolving functions: src/js/builtins.c);
+   the promise a reaction's handler f settles: a combinator's element function's (*which 1 Promise.all's, 2 allSettled's, 3
+   any's, the element's place in *index) or a promise's own resolving function's (*which 0); 0 when f is neither */
+int js_native_hidden(js_vm *vm, uint32_t f);
+/* what V8 writes before native f's own name in a stack ("" for most): "String." for String.prototype.indexOf */
+const char *js_native_prefix(js_vm *vm, uint32_t f);
+/* a TypeError naming v between pre and post: "#<Object> is not a constructor" */
+jv js_value_error(js_vm *vm, const char *pre, jv v, const char *post);
+/* locales as Intl takes them: 0 with V8's error thrown when they are none (src/js/intl.c) */
+int js_intl_locales(js_vm *vm, jv locales);
+uint32_t js_promise_next(js_vm *vm, uint32_t f, uint32_t *which, uint32_t *index);
 void js_error_text(js_vm *vm, jv e, vector<char> *out);              /* "TypeError: x is not a function" */
 /* a value as V8 names it where no expression can be (its call printer's default): its
    type, then a string's text in double quotes, null, a boolean or a number: number 5,
@@ -875,10 +1005,10 @@ int js_set_proto_of(js_vm *vm, uint32_t o, jv np);                     /* [[SetP
 /* an array's length set as [[Set]] sets it (elements past it deleted, a non-configurable
    one stopping it): 1, 2 refused (vm->refused says why), 0 thrown */
 int js_array_set_length_checked(js_vm *vm, uint32_t a, double n);
-/* an error site's expression as V8's call printer writes it (src/js/compile.c): its text
-   read again and printed, a call's own callee alone when callee_only; 0 when it cannot
-   be read (the error names the value instead) */
-int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out);
+/* an error site's expression as V8's call printer writes it (src/js/compile.c): its text read again and printed (2: an
+   iterated value that is, or holds, a call or a new at its own place); 0 when it cannot be read (the error names the
+   value instead) */
+int js_site_text(js_vm *vm, js_site s, vector<char> *out);
 
 /* functions made by natives and the host */
 uint32_t js_native_new(js_vm *vm, uint32_t id, uint32_t name, uint32_t nargs);
@@ -1001,6 +1131,7 @@ enum {
     OP_JNULLISH,                                  /* i32: nullish: replace it by undefined and jump */
     OP_TRY,                                       /* i32: the handler; the thrown value is pushed for it */
     OP_END_TRY, OP_THROW,
+    OP_THROW_AGAIN,                               /* v -> : what a finally or a loop's end held up goes on, thrown where it was */
     OP_THROW_REF,                                 /* u32 atom: "x is not defined" */
     OP_THROW_CONST,                               /* u32 atom: "assignment to constant variable x" */
     OP_ITER_IN, OP_ITER_OF,                       /* v -> iterator */
@@ -1036,8 +1167,14 @@ enum {
     OP_GET_ITER,                                  /* v -> its iterator object (yield*'s) */
     OP_ITER_CLOSE,                                /* u8 quiet: iter -> : a for-of's iterator closed on an early exit (its
                                                      return called; quiet: an error that throws is lost) */
-    OP_DESTRUCT_ARR,                              /* u16 n: v -> an array pattern's array: v if an array, else the
-                                                     first n values its iterator gives (0xFFFF: all), it closed */
+    /* an array pattern: its value's iterator (an array itself) kept in a slot, undefined when it is done */
+    OP_PAT_ITER,                                  /* u16 slot: v -> */
+    OP_PAT_NEXT, OP_PAT_REST,                     /* u16 slot, u32 i: -> its i-th value; -> an array of the rest */
+    OP_PAT_CLOSE,                                 /* u16 slot, u8 quiet: closed, when not done */
+    OP_PAT_CHECK,                                 /* u32 key: v -> v: V8's TypeError when v is undefined or null: an object
+                                                     pattern's that reads no name first (key: the name it stands under) */
+    OP_NAME_FN,                                   /* u8 prefix: key fn -> key fn: fn named by its computed key (1 "get ", 2 "set ") */
+    OP_THROW_LHS,                                 /* u8 kind: v -> V8's ReferenceError: a call where a target stands */
     OP_REGEXP,                                    /* u32 regex: a literal's RegExp object, its pattern compiled with the script */
     /* async generators and for await (their iterators are records: JK_ITER, JI_ASYNC or JI_FROM_SYNC) */
     OP_AYIELD,                                    /* v -> received mode: the first request answered {v, false}; the next

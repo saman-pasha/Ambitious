@@ -1,17 +1,29 @@
-// tools/bench/console.js PAGE -- the page loaded in Chromium (Playwright's headless shell),
-// each console message it writes printed in order, a line each, the page's timers
+// tools/bench/console.js [--stacks] PAGE -- the page loaded in Chromium (Playwright's headless
+// shell), each console message it writes printed in order, a line each, the page's timers
 // given a second; then each error nothing caught, `error: NAME: MESSAGE`. The
 // reference a test page's expected console comes from.
+// With --stacks each error as Chromium's console words it, whatever was thrown, its stack's
+// lines after it; the page's directory cut from every place in them (`at f (PAGE:9:1)`).
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
+  const stacks = process.argv[2] === '--stacks';
+  const file = path.resolve(process.argv[stacks ? 3 : 2]);
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   const lines = [], errors = [];
   page.on('console', (m) => lines.push(m.text()));
-  page.on('pageerror', (e) => errors.push('error: ' + e.name + ': ' + e.message));
-  await page.goto('file://' + path.resolve(process.argv[2]), { waitUntil: 'load' });
+  if (stacks) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Runtime.enable');
+    cdp.on('Runtime.exceptionThrown', (e) => {
+      const x = e.exceptionDetails.exception || {};
+      errors.push('error: ' + (x.description !== undefined ? x.description : x.unserializableValue !== undefined ? x.unserializableValue : 'value' in x ? String(x.value) : x.type));
+    });
+  } else page.on('pageerror', (e) => errors.push('error: ' + e.name + ': ' + e.message));
+  await page.goto('file://' + file, { waitUntil: 'load' });
   await page.waitForTimeout(1000);
   await browser.close();
-  process.stdout.write(lines.concat(errors).map((l) => l + '\n').join(''));
+  const out = lines.concat(errors).map((l) => l + '\n').join('');
+  process.stdout.write(stacks ? out.split('file://' + path.dirname(file) + '/').join('') : out);
 })();

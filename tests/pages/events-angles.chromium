@@ -102,3 +102,8 @@ readystate [object Event]true false false complete
 load [object HTMLDocument] window 2 [object HTMLDocument] [window] [object Event]true
 pageshow [object HTMLDocument] window false [object PageTransitionEvent]true true true
 error: InvalidStateError: Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.
+    at Array.map (<anonymous>)
+    at events-angles.html:14:124
+    at T (events-angles.html:6:31)
+    at M (events-angles.html:14:51)
+    at events-angles.html:32:317
