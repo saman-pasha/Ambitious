@@ -1,0 +1,12 @@
+today true true true true
+whole ms true true
+told to 0.1 ms true true true
+never back 0
+waited by Date true true
+waited by performance true
+waited by new Date true
+load true true a frame has the same time of day true true
+100 ms later true true true
+one frame, one time true true true
+ten after a wait of thirty true
+five turns of ten true
