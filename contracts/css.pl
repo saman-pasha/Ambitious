@@ -133,7 +133,7 @@ css_contract(record(sheet, [field(origin, enum(origin)), field(first_rule, ref(r
 css_contract(record(rule, [
     field(sheet,      ref(sheet)),
     field(next,       ref(rule)),
-    field(selector,   span(text)),
+    field(selector,   span(text)),      % one selector that stands alone: a nested rule's with what its parent matches in place of &
     field(spec,       u32),            % specificity: a * 65536 + b * 256 + c
     field(order,      u32),            % order of appearance, over every sheet
     field(first_decl, ref(decl)),
@@ -141,12 +141,18 @@ css_contract(record(rule, [
     field(layer,      ref(layer)),      % its cascade layer (@layer); none: unlayered
     field(keyframes,  ref(keyframes)),  % a keyframe's: its @keyframes (it matches no element); none for a style rule
     field(offset,     f64),             % a keyframe's place in its animation, 0 to 1
-    field(scoped,     bool),            % in an @scope: its selector matched below a scoping root
-    field(scope,      span(text)),      % the scoping roots' selector list (empty: the style element's parent)
-    field(scope_end,  span(text)),      % the scoping limits' (empty: none)
-    field(scope_host, xhandle(dom, node)),  % the root of an @scope without roots' selectors
-    field(container,  ref(cquery))      % the innermost @container it is in (none: in none); it applies where each one's condition holds
+    field(scope,      ref(cscope)),     % the innermost @scope it is in (none: in none): its selector matched below a scoping root
+    field(container,  ref(cquery)),     % the innermost @container it is in (none: in none); it applies where each one's condition holds
+    field(nest,       ref(cnest))       % a nested rule's place as written (CSS Nesting 1); none: in no style rule
 ])).
+%% an @scope rule (Cascade 6, 2.5): its scoping roots' selector list (empty: its host, the element its style element is in,
+%% the shadow host at a shadow tree's top), its limits' (empty: none), the @scope it is in, below a root of which its own
+%% roots are. Each selector stands alone, as a rule's does
+css_contract(record(cscope, [field(start, span(text)), field(limits, span(text)), field(host, xhandle(dom, node)),
+    field(parent, ref(cscope))])).
+%% a style rule with rules nested in it, or nested itself (CSS Nesting 1), as written: its selector list, and the style
+%% rule it is in. Its own selectors, & replaced, are its rules' (rule: selector)
+css_contract(record(cnest, [field(text, span(text)), field(parent, ref(cnest))])).
 %% an @container rule (CSS Conditional 5, 6.1): its prelude as written (its queries, each a container's name and a
 %% condition; white space one space), the @container it is in, its sheet. Its condition is answered for each element by
 %% the container it asks (the nearest of the type and the name it needs), once layout knows that container's size
@@ -162,9 +168,11 @@ css_contract(record(regprop, [field(name, atom(names)), field(syntax, span(text)
 %% an @keyframes rule: its name, its sheet, its cascade layer; its keyframes are rules
 css_contract(record(keyframes, [field(name, span(text)), field(sheet, ref(sheet)), field(layer, ref(layer))])).
 %% a cascade layer (Cascade 5): its full name (a.b for b in a; an anonymous one's is
-%% written <anonymous N>), the layer it is in, and its place in the layers' order
-%% (each layer's own rules after its sublayers'; the unlayered rules after every layer)
-css_contract(record(layer, [field(name, span(text)), field(parent, ref(layer)), field(rank, u32)])).
+%% written <anonymous N>), the layer it is in, its place in the layers' order
+%% (each layer's own rules after its sublayers'; the unlayered rules after every layer),
+%% and the tree whose sheets name it, a shadow root (none: the document's): each tree's
+%% layers are its own, in the order its sheets first name them
+css_contract(record(layer, [field(name, span(text)), field(parent, ref(layer)), field(rank, u32), field(tree, xhandle(dom, node))])).
 %% a web font a sheet declared (@font-face): its family, the source read, its weight and
 %% style, and the resource the loader fetched for it
 css_contract(record(face, [field(family, span(text)), field(url, span(text)), field(weight, u32), field(italic, bool),
@@ -234,11 +242,14 @@ css_contract(handle(keyframes, kf)).
 css_contract(handle(regprop, rg)).
 css_contract(handle(cquery, cq)).
 css_contract(handle(cstyle, cs)).
+css_contract(handle(cscope, co)).
+css_contract(handle(cnest, cn)).
 
 %% ---- OWNERSHIP --------------------------------------------------------------
 
 css_contract(store(style, [table(sheet), table(rule), table(decl), table(match), table(cval), table(estyle), table(initval), table(layer),
-    table(face), table(pstyle), table(state), table(keyframes), table(regprop), table(cquery), table(cstyle), pool(text), atoms(names)])).
+    table(face), table(pstyle), table(state), table(keyframes), table(regprop), table(cquery), table(cstyle), table(cscope), table(cnest),
+    pool(text), atoms(names)])).
 css_contract(owns(style, sheet, store)).
 css_contract(owns(style, rule, store)).
 css_contract(owns(style, decl, store)).
@@ -252,6 +263,8 @@ css_contract(owns(style, keyframes, store)).
 css_contract(owns(style, regprop, store)).
 css_contract(owns(style, cquery, store)).
 css_contract(owns(style, cstyle, store)).
+css_contract(owns(style, cscope, store)).
+css_contract(owns(style, cnest, store)).
 css_contract(owns(style, pstyle, store)).
 css_contract(owns(style, state, store)).
 css_contract(owns(sheet, rule, list(rules))).
@@ -296,9 +309,14 @@ css_contract(fact(css_font_face(handle, field(family), field(url), field(weight)
 css_contract(fact(css_font_face_font(handle, field(font)), table(face), true)).
 css_contract(fact(css_decl(handle, field(rule), field(prop), field(text), field(important)), table(decl), true)).
 css_contract(fact(css_matched(field(node), field(rule)), table(match), (field(pseudo) == element, field(unmet) == false))).
-%% a scoped rule (@scope, Cascade 6): its roots' and limits' selectors; a match of one, its
-%% scoping root's distance (generations, plus one), which ranks it over a farther one
-css_contract(fact(css_scope(handle, field(scope), field(scope_end)), table(rule), field(scoped) == true)).
+%% a nested rule's place as written (CSS Nesting 1): its own selector list, with its &s, and the style rule it is in
+css_contract(fact(css_nest(handle, field(text), field(parent)), table(cnest), true)).
+css_contract(fact(css_rule_nest(handle, field(nest)), table(rule), field(nest) \== none)).
+%% an @scope (Cascade 6): its roots' and limits' selectors, its root when it gives none (none when it does), the @scope
+%% it is in; a scoped rule's; a match of one, its scoping root's distance (generations, plus one), which ranks it over a
+%% farther one
+css_contract(fact(css_scope(handle, field(start), field(limits), field(host), field(parent)), table(cscope), true)).
+css_contract(fact(css_rule_scope(handle, field(scope)), table(rule), field(scope) \== none)).
 css_contract(fact(css_match_proximity(field(node), field(rule), field(proximity)), table(match), field(proximity) \== 0)).
 css_contract(fact(css_pseudo_matched(field(node), field(pseudo), field(rule)), table(match), (field(pseudo) \== element, field(unmet) == false))).
 %% a rule whose selector matched an element (or its pseudo-element) but whose @container's condition does not hold for it
@@ -337,6 +355,7 @@ css_contract(derived(css_origin_of/2, 'the origin of a declaration')).
 css_contract(derived(css_lost/4, 'a matching declaration that lost the cascade for a property, and at which step')).
 css_contract(derived(css_layer_of/2, 'the cascade layer of a declaration, its name; unlayered when it is in none')).
 css_contract(derived(css_explain/3, 'why an element has its computed value of a property')).
+css_contract(derived(css_rule_path/2, 'a nested rule''s place as written: the selector lists of the style rules it is in, outermost first, and its own')).
 css_contract(derived(css_specificity/2, 'a specificity as Selectors writes it, spec(A, B, C)')).
 css_contract(derived(css_background_of/3, 'the background an element''s text is drawn on, and whose it is')).
 css_contract(derived(css_rendered/1, 'an element that is drawn: no display none on it or above it')).

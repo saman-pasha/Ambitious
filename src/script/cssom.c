@@ -590,6 +590,9 @@ static jv co_group_insert(js_vm *vm, uint32_t r, const vector<char> *text, uint3
     }
     if (e == CSS_OM_E_NAMESPACE_GROUP) return co_dom_error(vm, "HierarchyRequestError", pre, "'@namespace' rules cannot be inserted inside a group rule.");
     if (e == CSS_OM_E_IMPORT_GROUP) return co_dom_error(vm, "HierarchyRequestError", pre, "'@import' rules cannot be inserted inside a group rule.");
+    if (e == CSS_OM_E_NESTED)
+        return co_dom_error(vm, "HierarchyRequestError", pre, "Only conditional nested group rules, style rules, @scope rules,@apply rules, "
+                                                              "@private rules, and nested declaration rules may be nested.");
     if (e) return co_dom_error(vm, "HierarchyRequestError", pre, "Failed to insert the rule.");
     co_rule_changed(h, r);
     return jv_num(index);

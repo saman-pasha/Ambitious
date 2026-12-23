@@ -18,7 +18,8 @@
    css_style_rgba/3, css_initial/2, css_initial_rgba/2, css_style_custom/5, css_decl_custom/2, css_rule_layer/2, css_layer/3,
    css_imported/3, css_font_face/5, css_font_face_font/2,
    css_pseudo_matched/3, css_pseudo_style_of/3, css_state/2, css_keyframes/3, css_keyframe/3, css_registered/5,
-   css_scope/3, css_match_proximity/3, css_container_unmet/2, css_container_query/3, css_rule_container/2, css_counter_style/3.
+   css_scope/5, css_rule_scope/2, css_match_proximity/3, css_container_unmet/2, css_container_query/3, css_rule_container/2,
+   css_counter_style/3, css_nest/3, css_rule_nest/2.
 
 %% STYLES. Elements whose matched rules are the same, under parents of one style,
 %% share a computed style (src/css/css.c): the snapshot says each element's style,
@@ -352,10 +353,12 @@ css_rules_scope_name(X, W) :- ( X =:= 0 -> W = unscoped ; G is 255 - X, W = scop
 %% written, its rule and where that rule is), or the animation that gave it at
 %% the page's rest time (its @keyframes and the keyframe's place), or the parent it
 %% inherited from, or the property's initial value; for the last two, the
-%% declaration that asked for it (inherit, initial, unset) if one did
-css_explain(N, P, declared(Value, written(Text), by(Selector), in(Where))) :-
+%% declaration that asked for it (inherit, initial, unset) if one did. A rule is named by
+%% its selector, a nested one by nested(Selector, Path): the selector it stands for, and
+%% how it is written (css_rule_path/2)
+css_explain(N, P, declared(Value, written(Text), by(Rule), in(Where))) :-
     css_computed(N, P, Value, declared), css_won(N, P, D),
-    css_decl(D, R, _, Text, Imp), css_rule(R, _, Selector, _, _), css_origin_of(D, Origin),
+    css_decl(D, R, _, Text, Imp), css_rules_named(R, Rule), css_origin_of(D, Origin),
     (   Imp == true -> Where = important(Origin) ; Where = Origin ).
 css_explain(N, P, animated(Value, by(Name, at(Offset)), written(Text))) :-
     css_computed(N, P, Value, animated), css_won(N, P, D),
@@ -369,8 +372,28 @@ css_explain(N, P, initial(Value, Because)) :-
 
 css_rules_because(N, P, Otherwise, Because) :-
     (   css_won(N, P, D)
-    ->  css_decl(D, R, _, Text, _), css_rule(R, _, Selector, _, _), Because = by(Selector, written(Text))
+    ->  css_decl(D, R, _, Text, _), css_rules_named(R, Rule), Because = by(Rule, written(Text))
     ;   Because = Otherwise
+    ).
+
+%% NESTED RULES (CSS Nesting 1). A nested rule's selector is the one that says alone what it
+%% matches, its parent rule's in the place of &: `.card { & .title { } }' is .card .title. How
+%% it is written is its path, ['.card', '& .title']: the selector list of each style rule it
+%% is in, the outermost first, and its own. (Declarations after a nested rule, and those of a
+%% grouping rule in a style rule, are a rule of that style rule's selectors, and its path)
+css_rule_path(R, Path) :- css_rule_nest(R, K), css_rules_path(K, [], Path).
+css_rules_path(K, Path0, Path) :-
+    css_nest(K, Text, Parent),
+    (   Parent == none -> Path = [Text|Path0] ; css_rules_path(Parent, [Text|Path0], Path) ).
+css_rules_named(R, Name) :-
+    css_rule(R, _, Selector, _, _),
+    (   css_rule_path(R, Path) -> Name = nested(Selector, Path) ; Name = Selector ).
+%% a rule in a sentence: its selector, and how a nested one is written
+css_rules_said(R, Text) :-
+    css_rule(R, _, Selector, _, _),
+    (   css_rule_path(R, Path)
+    ->  atomic_list_concat(Path, ' { ', As), format(atom(Text), '~w (nested: ~w)', [Selector, As])
+    ;   Text = Selector
     ).
 
 %% the background an element's text is drawn on: its own, or the nearest
@@ -428,12 +451,13 @@ css_diag(low_contrast, N, Text) :-
     (   From == canvas -> Bg = 'the white canvas' ; css_computed(From, background_color, Bg, _) ),
     format(atom(Text), '<~w> text ~w on ~w: contrast ~2f:1, below ~w:1', [E, Fg, Bg, Ratio, Min]).
 css_diag(unused_rule, R, Text) :-
-    css_rule(R, S, Selector, _, _), css_sheet(S, author), \+ css_keyframe(R, _, _), \+ css_matched(_, R), \+ css_pseudo_matched(_, _, R),
+    css_rule(R, S, _, _, _), css_sheet(S, author), \+ css_keyframe(R, _, _), \+ css_matched(_, R), \+ css_pseudo_matched(_, _, R),
     \+ css_container_unmet(_, R),
     (   css_state(_, _) -> State = 'in the state the page was put in' ; State = 'at rest: no hover, focus or other state' ),
-    format(atom(Text), 'the rule ~w matches no element (~w)', [Selector, State]).
+    css_rules_said(R, Rule),
+    format(atom(Text), 'the rule ~w matches no element (~w)', [Rule, State]).
 %% a rule in an @container whose selector matches but whose condition holds for none of the elements it matches
 css_diag(container_unmet, R, Text) :-
-    css_rule(R, _, Selector, _, _), css_rule_container(R, Q), css_container_unmet(_, R), \+ css_matched(_, R), \+ css_pseudo_matched(_, _, R),
-    css_container_query(Q, Query, _),
-    format(atom(Text), 'the rule ~w matches, but its @container ~w holds for none of the elements it matches', [Selector, Query]).
+    css_rule_container(R, Q), css_container_unmet(_, R), \+ css_matched(_, R), \+ css_pseudo_matched(_, _, R),
+    css_container_query(Q, Query, _), css_rules_said(R, Rule),
+    format(atom(Text), 'the rule ~w matches, but its @container ~w holds for none of the elements it matches', [Rule, Query]).

@@ -681,13 +681,18 @@ static int om_known(const char *const *list, const char *name, size_t n, int fn)
     return 0;
 }
 
-/* the selector parser's state: the text, its tokens and the sheet whose @namespace prefixes
-   it may use */
+/* the selector parser's state: the sheet whose @namespace prefixes it may use, and where in a selector it is */
 typedef struct om_sel {
     uint32_t sheet;
-    int nested;        /* a nested rule's selector: relative, an & given where none is */
     int in_has;        /* inside a :has(), where another :has() is none */
+    int compound;      /* inside a :host(), :host-context() or ::slotted(): compound selectors alone */
+    int after;         /* inside a :is(), :where() or :not() after a pseudo-element, its kind (om_compound's): what may follow that */
+    int pel;           /* pseudo-elements: 0 outside functions alone, 1 in this list too (an :nth-child()'s), -1 none (an @scope's) */
+    int casc;          /* read for the cascade (css_om_selector): what a forgiving list keeps for its text alone is left out */
 } om_sel;
+/* what the list a selector is in makes of it: an absolute one (a sheet's, a function's), a style rule's nested one (an &
+   given where it has none), :has()'s (a combinator may lead it), an @scope's (so too: what it is relative to is not written) */
+enum { OM_REL_NONE, OM_REL_NEST, OM_REL_HAS, OM_REL_SCOPE };
 
 static int om_sel_list(const css_om *m, const om_sel *sc, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int relative, int forgiving,
                        int depth, vector<char> *out);
@@ -822,14 +827,12 @@ static int om_attr_sel(const css_om *m, const om_sel *sc, const char *p, const v
     return 1;
 }
 
-/* a compound selector's tokens from *ip (no white space in it); its text appended to out. kind:
-   what its last pseudo-element is (1 before/after-like that takes nothing after it, 2 a
-   scrollbar's, 3 ::part() and the others that take user-action pseudo-classes); 0 when it is
-   no compound */
-static int om_compound(const css_om *m, const om_sel *sc, const char *p, const vector<css_omt> *tk, uint32_t *ip, uint32_t b, int depth, int *amp, vector<char> *out) {
+/* a compound selector's tokens from *ip (no white space in it); its text appended to out; 0 when it is no compound. pe:
+   what its last pseudo-element is (1 before/after-like that takes nothing after it, 2 a scrollbar's, 3 ::part(), which
+   takes user-action pseudo-classes, 4 ::selection, 5 ::slotted()), or, inside a :is(), :where() or :not() after one, that */
+static int om_compound(const css_om *m, const om_sel *sc, const char *p, const vector<css_omt> *tk, uint32_t *ip, uint32_t b, int depth, vector<char> *out) {
     uint32_t i = *ip;
-    size_t start = len(*out);
-    int any = 0, pe = 0, univ_only = 0;
+    int any = 0, pe = depth > 0 ? sc->after : 0, univ_only = 0;
     size_t univ_at = 0;
     /* a type selector, with its namespace */
     {
@@ -895,7 +898,6 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
         if (t.t == OT_DELIM && p[t.s] == '&') {
             if (pe) return 0;
             push(*out, '&');
-            *amp = 1;
             i++;
             any = 1;
             univ_only = univ_only ? 2 : 0;
@@ -924,10 +926,12 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                                          css_omx_eq(ln, ll, "first-letter", 12));
             int webkit_el = (el || legacy) && ll > 8 && memcmp(ln, "-webkit-", 8) == 0 && !fn;
             if (el || legacy) {
-                /* a pseudo-element: known (any -webkit- one Chromium keeps), at most one but ::part()'s and ::slotted()'s own */
+                /* a pseudo-element: known (any -webkit- one Chromium keeps), at most one but ::part()'s and ::slotted()'s own;
+                   none in a function's argument but :nth-child()'s, and none in an @scope's prelude (measured) */
                 if (!webkit_el && !om_known(om_pelements, ln, ll, fn)) return 0;
-                if (pe && pe != 3) return 0;
-                if (pe == 3 && !(css_omx_eq(ln, ll, "before", 6) || css_omx_eq(ln, ll, "after", 5) || css_omx_eq(ln, ll, "placeholder", 11) ||
+                if (sc->pel < 0 || (depth > 0 && !sc->pel) || (depth > 0 && sc->after)) return 0;
+                if (pe && pe != 3 && pe != 5) return 0;
+                if (pe && !(css_omx_eq(ln, ll, "before", 6) || css_omx_eq(ln, ll, "after", 5) || css_omx_eq(ln, ll, "placeholder", 11) ||
                                  css_omx_eq(ln, ll, "marker", 6) || css_omx_eq(ln, ll, "selection", 9) || css_omx_eq(ln, ll, "file-selector-button", 20)))
                     return 0;
                 append_range(*out, "::", 2);
@@ -939,8 +943,10 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     if (css_omx_eq(ln, ll, "slotted", 7)) {
                         /* a compound selector */
                         uint32_t a2 = css_omt_skip(tk, k + 1, e), j = a2;
-                        int amp2 = 0;
-                        if (a2 >= e || !om_compound(m, sc, p, tk, &j, e, depth + 1, &amp2, out)) return 0;
+                        om_sel hc = *sc;
+                        hc.compound = 1;
+                        hc.pel = 0;
+                        if (a2 >= e || !om_compound(m, &hc, p, tk, &j, e, depth + 1, out)) return 0;
                         if (css_omt_skip(tk, j, e) != e) return 0;
                     } else if (css_omx_eq(ln, ll, "part", 4) || css_omx_eq(ln, ll, "highlight", 9) || css_omx_eq(ln, ll, "picker", 6) ||
                                css_omx_eq(ln, ll, "view-transition-group", 21) || css_omx_eq(ln, ll, "view-transition-image-pair", 26) ||
@@ -957,14 +963,16 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                         }
                         if (!nid) return 0;
                     } else if (css_omx_eq(ln, ll, "cue", 3)) {
-                        if (!om_sel_list(m, sc, p, tk, k + 1, e, 0, 0, depth + 1, out)) return 0;
+                        om_sel hc = *sc;
+                        hc.pel = 0;
+                        if (!om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, 0, depth + 1, out)) return 0;
                     } else css_omx_tokens(p, tk, k + 1, e, 0, out);
                     push(*out, ')');
                     i = e + 1;
                 } else i = k + 1;
                 pe = css_omx_eq(ln, ll, "part", 4) ? 3 : webkit_el && ll > 18 && memcmp(ln, "-webkit-scrollbar", 17) == 0 ? 2 :
                      css_omx_eq(ln, ll, "-webkit-resizer", 15) ? 2 : css_omx_eq(ln, ll, "selection", 9) ? 4 :
-                     css_omx_eq(ln, ll, "slotted", 7) ? 3 : 1;
+                     css_omx_eq(ln, ll, "slotted", 7) ? 5 : 1;
                 if (css_omx_eq(ln, ll, "-webkit-scrollbar", 17)) pe = 2;
                 any = 1;
                 univ_only = univ_only ? 2 : 0;
@@ -972,11 +980,12 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
             }
             /* a pseudo-class */
             if (!om_known(om_pclasses, ln, ll, fn)) return 0;
-            if (pe == 1) return 0;
-            if (pe == 2 && (fn || !om_known(om_scroll_pcs, ln, ll, 0))) return 0;
-            if (pe == 4 && !css_omx_eq(ln, ll, "window-inactive", 15)) return 0;
-            if (pe == 3 && (css_omx_eq(ln, ll, "first-child", 11) || css_omx_eq(ln, ll, "last-child", 10) || fn)) {
-                if (!(fn && (css_omx_eq(ln, ll, "not", 3) || css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5)))) return 0;
+            /* after a pseudo-element: :is(), :where() and :not(), of what may stand there itself */
+            if (pe && !(fn && (css_omx_eq(ln, ll, "not", 3) || css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5)))) {
+                if (pe == 1 || pe == 5 || fn) return 0;
+                if (pe == 2 && !om_known(om_scroll_pcs, ln, ll, 0)) return 0;
+                if (pe == 4 && !css_omx_eq(ln, ll, "window-inactive", 15)) return 0;
+                if (pe == 3 && (css_omx_eq(ln, ll, "first-child", 11) || css_omx_eq(ln, ll, "last-child", 10))) return 0;
             }
             push(*out, ':');
             css_omx_ident(ln, ll, out);
@@ -984,16 +993,18 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                 uint32_t e = nt.m;
                 if (e >= b) return 0;
                 push(*out, '(');
+                om_sel hc = *sc;
+                hc.pel = sc->pel < 0 ? -1 : 0;
+                hc.after = pe;
                 if (css_omx_eq(ln, ll, "not", 3)) {
-                    if (css_omt_skip(tk, k + 1, e) == e || !om_sel_list(m, sc, p, tk, k + 1, e, 0, 0, depth + 1, out)) return 0;
+                    if (css_omt_skip(tk, k + 1, e) == e || !om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, 0, depth + 1, out)) return 0;
                 } else if (css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5) || css_omx_eq(ln, ll, "-webkit-any", 11)) {
                     int forgiving = !css_omx_eq(ln, ll, "-webkit-any", 11);
-                    if (!om_sel_list(m, sc, p, tk, k + 1, e, 0, forgiving, depth + 1, out)) return 0;
+                    if (!om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, forgiving, depth + 1, out)) return 0;
                 } else if (css_omx_eq(ln, ll, "has", 3)) {
                     /* a :has() in a :has() is none (Selectors 4, 14.1) */
-                    om_sel hc = *sc;
                     hc.in_has = 1;
-                    if (sc->in_has || depth >= 64 || css_omt_skip(tk, k + 1, e) == e || !om_sel_list(m, &hc, p, tk, k + 1, e, 2, 0, depth + 1, out)) return 0;
+                    if (sc->in_has || depth >= 64 || css_omt_skip(tk, k + 1, e) == e || !om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_HAS, 0, depth + 1, out)) return 0;
                 } else if (ll > 4 && memcmp(ln, "nth-", 4) == 0) {
                     /* An+B, and for nth-child and nth-last-child "of" a selector list */
                     uint32_t ofk = e;
@@ -1004,12 +1015,13 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     if (ofk < e) {
                         if (!(css_omx_eq(ln, ll, "nth-child", 9) || css_omx_eq(ln, ll, "nth-last-child", 14))) return 0;
                         append_range(*out, " of ", 4);
-                        if (!om_sel_list(m, sc, p, tk, ofk + 1, e, 0, 0, depth + 1, out)) return 0;
+                        if (sc->pel >= 0) hc.pel = 1;
+                        if (!om_sel_list(m, &hc, p, tk, ofk + 1, e, OM_REL_NONE, 0, depth + 1, out)) return 0;
                     }
                 } else if (css_omx_eq(ln, ll, "host", 4) || css_omx_eq(ln, ll, "host-context", 12)) {
                     uint32_t a2 = css_omt_skip(tk, k + 1, e), j = a2;
-                    int amp2 = 0;
-                    if (a2 >= e || !om_compound(m, sc, p, tk, &j, e, depth + 1, &amp2, out)) return 0;
+                    hc.compound = 1;
+                    if (a2 >= e || !om_compound(m, &hc, p, tk, &j, e, depth + 1, out)) return 0;
                     if (css_omt_skip(tk, j, e) != e) return 0;
                 } else if (css_omx_eq(ln, ll, "lang", 4) || css_omx_eq(ln, ll, "active-view-transition-type", 27)) {
                     /* idents, a comma apart */
@@ -1054,23 +1066,28 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
         for (size_t q = univ_at; q + 1 < n; q++) (*out)[q] = (*out)[q + 1];
         resize(*out, n - 1);
     }
-    (void)start;
     *ip = i;
     return 1;
 }
 
-/* a complex selector [a, b): relative 1 a nested rule's (an & before it where it has none),
-   2 :has()'s (a combinator may lead) */
+/* the tokens [a, b) name the nesting selector, in a function or not */
+static int om_has_amp(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b) {
+    for (uint32_t k = a; k < b; k++) if ((*tk)[k].t == OT_DELIM && p[(*tk)[k].s] == '&') return 1;
+    return 0;
+}
+/* a complex selector [a, b), relative as OM_REL_* say: a nested rule's is given an & before it where it names none
+   (in a function either) or a combinator leads it */
 static int om_complex(const css_om *m, const om_sel *sc, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int relative, int depth, vector<char> *out) {
     uint32_t i = css_omt_skip(tk, a, b);
     while (b > i && (*tk)[b - 1].t == OT_WS) b--;
     if (i >= b) return 0;
     vector<char> body;
-    int amp = 0;
+    int amp = relative == OM_REL_NEST && om_has_amp(p, tk, i, b);
     char lead = 0;
     if (relative && (*tk)[i].t == OT_DELIM && (p[(*tk)[i].s] == '>' || p[(*tk)[i].s] == '+' || p[(*tk)[i].s] == '~')) {
         lead = p[(*tk)[i].s];
         i = css_omt_skip(tk, i + 1, b);
+        if (i >= b) return 0;
     }
     int first = 1;
     while (i < b) {
@@ -1086,25 +1103,23 @@ static int om_complex(const css_om *m, const om_sel *sc, const char *p, const ve
                 i = css_omt_skip(tk, i + 1, b);
                 if (i >= b) return 0;
             } else if (!ws) return 0;
+            if (sc->compound) return 0;
             if (comb == ' ') push(body, ' ');
             else { push(body, ' '); push(body, comb); push(body, ' '); }
         }
-        if (!om_compound(m, sc, p, tk, &i, b, depth, &amp, &body)) return 0;
+        if (!om_compound(m, sc, p, tk, &i, b, depth, &body)) return 0;
         first = 0;
         if (i < b && (*tk)[i].t != OT_WS && !((*tk)[i].t == OT_DELIM && (p[(*tk)[i].s] == '>' || p[(*tk)[i].s] == '+' || p[(*tk)[i].s] == '~'))) return 0;
     }
-    if (relative == 2) {
-        if (lead) { push(*out, lead); push(*out, ' '); }
-    } else if (relative == 1 && (lead || !amp)) {
-        append_range(*out, "& ", 2);
-        if (lead) { push(*out, lead); push(*out, ' '); }
-    } else if (lead) return 0;
+    if (relative == OM_REL_NEST && (lead || !amp)) append_range(*out, "& ", 2);
+    if (lead) { push(*out, lead); push(*out, ' '); }
     append_range(*out, data(body), len(body));
     return 1;
 }
 
-/* a selector list [a, b): its complex selectors a comma apart; forgiving (:is(), :where()) drops
-   those that fail; an empty forgiving list is one */
+/* a selector list [a, b): its complex selectors a comma apart; forgiving (:is(), :where()) drops those that fail, but
+   keeps the text of one that names an & (it is matched by nothing: the list still is relative to it); an empty forgiving
+   list is one */
 static int om_sel_list(const css_om *m, const om_sel *sc, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int relative, int forgiving,
                        int depth, vector<char> *out) {
     if (depth > 32) return 0;
@@ -1120,6 +1135,13 @@ static int om_sel_list(const css_om *m, const om_sel *sc, const char *p, const v
         vector<char> one;
         int ok = om_complex(m, sc, p, tk, i, e, relative, depth, &one);
         if (!ok && !forgiving) return 0;
+        if (!ok && !sc->casc && om_has_amp(p, tk, i, e)) {
+            uint32_t s0 = css_omt_skip(tk, i, e), e0 = e;
+            while (e0 > s0 && (*tk)[e0 - 1].t == OT_WS) e0--;
+            clear(one);
+            append_range(one, p + (*tk)[s0].s, (*tk)[e0 - 1].e - (*tk)[s0].s);
+            ok = 1;
+        }
         if (ok) {
             if (n++) append_range(*out, ", ", 2);
             append_range(*out, data(one), len(one));
@@ -1130,14 +1152,27 @@ static int om_sel_list(const css_om *m, const om_sel *sc, const char *p, const v
     return n > 0 || forgiving;
 }
 
-/* a style rule's selector list as Chromium writes it, into out: 0 when it is none */
-static int om_selector(const css_om *m, uint32_t sheet, int nested, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out) {
+/* a style rule's selector list, or an @scope's roots' or limits' (prelude: no pseudo-elements in it), as Chromium writes
+   it, into out: 0 when it is none; relative as OM_REL_* say */
+static int om_selector(const css_om *m, uint32_t sheet, int relative, int prelude, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b,
+                       vector<char> *out) {
     om_sel sc;
+    memset(&sc, 0, sizeof sc);
     sc.sheet = sheet;
-    sc.nested = nested;
-    sc.in_has = 0;
+    sc.pel = prelude ? -1 : 0;
     if (css_omt_skip(tk, a, b) >= b) return 0;
-    return om_sel_list(m, &sc, p, tk, a, b, nested ? 1 : 0, 0, 0, out);
+    return om_sel_list(m, &sc, p, tk, a, b, relative, 0, 0, out);
+}
+int css_om_selector(const char *t, size_t n, int nested, int prelude, vector<char> *out) {
+    vector<css_omt> tk;
+    css_omt_tokens(t, n, &tk);
+    uint32_t b = (uint32_t)len(tk) - 1;
+    om_sel sc;
+    memset(&sc, 0, sizeof sc);
+    sc.pel = prelude ? -1 : 0;
+    sc.casc = 1;
+    if (css_omt_skip(&tk, 0, b) >= b) return 0;
+    return om_sel_list(0, &sc, t, &tk, 0, b, nested == 1 ? OM_REL_NEST : nested == 2 ? OM_REL_SCOPE : OM_REL_NONE, 0, 0, out);
 }
 
 /* ---- media queries (Media Queries 5) and container conditions ---- */
@@ -1536,8 +1571,14 @@ static int om_scond(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
 
 /* ---- rules: parsing ---- */
 
-/* what a list's place allows: the sheet's top level, a grouping rule's, a style rule's block */
-enum { OM_TOP = 1, OM_GROUP, OM_NESTED };
+/* what a list's place allows: the sheet's top level, a grouping rule's; a style rule's block, or a grouping rule's in one
+   (declarations too, its style rules' selectors nested); an @scope's block (declarations too, its style rules' selectors
+   relative to its root), and a grouping rule's in one (rules alone, relative so) */
+enum { OM_TOP = 1, OM_GROUP, OM_NESTED, OM_SCOPED, OM_SCOPED_GROUP };
+/* the levels that hold declarations; a style rule's selector there; the level in a grouping rule there */
+static int om_level_decls(uint32_t level) { return level == OM_NESTED || level == OM_SCOPED; }
+static int om_level_rel(uint32_t level) { return level == OM_NESTED ? OM_REL_NEST : level >= OM_SCOPED ? OM_REL_SCOPE : OM_REL_NONE; }
+static uint32_t om_level_in(uint32_t level) { return level == OM_NESTED ? OM_NESTED : level >= OM_SCOPED ? OM_SCOPED_GROUP : OM_GROUP; }
 /* the parse's state: the model, the sheet the rules are made in, the sheet whose @namespace
    prefixes the selectors may use, whether it is a constructed sheet's, the top level's order so
    far (0 imports and layer statements may come, 1 namespaces, 2 the rest) */
@@ -1679,7 +1720,7 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
     if (!at) {
         /* a style rule (a keyframe in @keyframes is read by its own) */
         vector<char> sel;
-        if (!has_block || !om_selector(m, ps->ns, in_style != 0, p, tk, pa, pb, &sel)) return 0;
+        if (!has_block || !om_selector(m, ps->ns, om_level_rel(level), 0, p, tk, pa, pb, &sel)) return 0;
         if (level == OM_TOP) ps->phase = 2;
         uint32_t r = om_rule_new(m, CSS_OM_STYLE);
         om_set_a(m, ps, r, &sel);
@@ -1769,7 +1810,8 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
     if (!strcmp(nm, "layer")) {
         uint32_t i = css_omt_skip(tk, pa, pb);
         if (!has_block) {
-            /* a statement: names a comma apart */
+            /* a statement: names a comma apart; none in a style rule */
+            if (in_style) return 0;
             vector<char> names;
             int n = 0;
             while (i < pb) {
@@ -1796,7 +1838,7 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
         uint32_t r = om_rule_new(m, CSS_OM_LAYER_BLOCK);
         om_set_a(m, ps, r, &lname);
         om_append(m, ps, parent, r);
-        om_rules(m, ps, p, tk, ba, bb, r, in_style ? OM_NESTED : OM_GROUP, in_style);
+        om_rules(m, ps, p, tk, ba, bb, r, om_level_in(level), in_style);
         return r;
     }
     if (!strcmp(nm, "media") || !strcmp(nm, "supports") || !strcmp(nm, "container") || !strcmp(nm, "scope") || !strcmp(nm, "starting-style")) {
@@ -1811,17 +1853,17 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
         } else if (kind == CSS_OM_CONTAINER) {
             if (!om_container(p, tk, pa, pb, &a1, &b1, &c1)) return 0;
         } else if (kind == CSS_OM_SCOPE) {
-            /* (start)? [to (end)]? */
+            /* (start)? [to (end)]?: its roots relative as a style rule's selector there is, its limits to its root */
             uint32_t i = css_omt_skip(tk, pa, pb);
             if (i < pb && (*tk)[i].t == OT_LPAREN && (*tk)[i].m < pb) {
-                if (!om_selector(m, ps->ns, 0, p, tk, i + 1, (*tk)[i].m, &a1)) return 0;
+                if (!om_selector(m, ps->ns, om_level_rel(level), 1, p, tk, i + 1, (*tk)[i].m, &a1)) return 0;
                 flags |= 1;
                 i = css_omt_skip(tk, (*tk)[i].m + 1, pb);
             }
             if (i < pb && (*tk)[i].t == OT_IDENT && css_omt_is(p, &(*tk)[i], "to")) {
                 i = css_omt_skip(tk, i + 1, pb);
                 if (i >= pb || (*tk)[i].t != OT_LPAREN || (*tk)[i].m >= pb) return 0;
-                if (!om_selector(m, ps->ns, 0, p, tk, i + 1, (*tk)[i].m, &b1)) return 0;
+                if (!om_selector(m, ps->ns, OM_REL_SCOPE, 1, p, tk, i + 1, (*tk)[i].m, &b1)) return 0;
                 flags |= 2;
                 i = css_omt_skip(tk, (*tk)[i].m + 1, pb);
             }
@@ -1834,7 +1876,7 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
         om_set_c(m, ps, r, &c1);
         m->rules[r].flags = flags;
         om_append(m, ps, parent, r);
-        om_rules(m, ps, p, tk, ba, bb, r, in_style ? OM_NESTED : OM_GROUP, in_style);
+        om_rules(m, ps, p, tk, ba, bb, r, kind == CSS_OM_SCOPE ? OM_SCOPED : om_level_in(level), in_style);
         return r;
     }
     if (!strcmp(nm, "keyframes") || !strcmp(nm, "-webkit-keyframes")) {
@@ -2134,78 +2176,98 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
     return 0;
 }
 
-/* the declarations [ds, i) of a nested block before a rule (or its end): a style rule's own
-   when no rule came before them in it, else a nested declarations rule's (none when empty) */
-static void om_flush(css_om *m, om_ps *ps, const char *p, const vector<css_omt> *tk, uint32_t ds, uint32_t i, uint32_t parent, int seen_rule) {
+/* a run of a block's declarations: its tokens from ds on, after those of run (the pieces of it that a dropped rule
+   parted from the rest) */
+typedef struct om_run { uint32_t ds; vector<css_omt> tk; } om_run;
+/* the tokens [a, b) added to a run's pieces, a ; after them */
+static void om_run_add(om_run *w, const vector<css_omt> *tk, uint32_t a, uint32_t b) {
+    if (b <= a) return;
+    uint32_t base = (uint32_t)len(w->tk);
+    for (uint32_t k = a; k < b; k++) {
+        css_omt t = (*tk)[k];
+        if (t.m > k) t.m = t.m < b ? t.m - a + base : 0xffffffffu;
+        push(w->tk, t);
+    }
+    css_omt semi = (*tk)[a];
+    semi.t = OT_SEMI;
+    semi.e = semi.s;
+    push(w->tk, semi);
+}
+/* a run ended at i, before the rule `before` (0: at its block's end): a style rule's own declarations when no rule came
+   before them in it, else a nested declarations rule's (none when it holds none) */
+static void om_flush(css_om *m, om_ps *ps, const char *p, const vector<css_omt> *tk, om_run *w, uint32_t i, uint32_t parent, int seen_rule, uint32_t before) {
     int mine = !seen_rule && parent && m->rules[parent].kind == CSS_OM_STYLE;
-    if (i <= ds && !mine) return;
     css_om_dl dl;
     memset(&dl, 0, sizeof dl);
-    if (i > ds) css_om_decls_tokens(&dl, p, tk, ds, i, CSS_OM_B_STYLE);
+    if (len(w->tk)) {
+        om_run_add(w, tk, w->ds, i);
+        css_om_decls_tokens(&dl, p, &w->tk, 0, (uint32_t)len(w->tk), CSS_OM_B_STYLE);
+        clear(w->tk);
+    } else if (i > w->ds) css_om_decls_tokens(&dl, p, tk, w->ds, i, CSS_OM_B_STYLE);
     if (mine) m->rules[parent].block = css_om_block_new(m, CSS_OM_B_STYLE, parent, &dl);
     else if (len(dl.d)) {
         uint32_t nr = om_rule_new(m, CSS_OM_NESTED_DECLARATIONS);
-        om_append(m, ps, parent, nr);
+        om_link(m, ps->sheet, parent, nr, before);
         m->rules[nr].block = css_om_block_new(m, CSS_OM_B_STYLE, nr, &dl);
     }
 }
+/* what begins at i of a block that holds declarations: a declaration, or junk, up to its ; (its end), or a rule (0). A
+   declaration is a name and a colon with no { before its ; but in a custom property's value, which takes anything */
+static uint32_t om_decl_end(const char *p, const vector<css_omt> *tk, uint32_t i, uint32_t b) {
+    css_omt t = (*tk)[i];
+    if (t.t == OT_AT) return 0;
+    uint32_t c = t.t == OT_IDENT ? css_omt_skip(tk, i + 1, b) : b;
+    int custom = c < b && (*tk)[c].t == OT_COLON && t.e - t.s > 2 && p[t.s] == '-' && p[t.s + 1] == '-';
+    uint32_t e = i;
+    while (e < b && (*tk)[e].t != OT_SEMI) {
+        css_omt q = (*tk)[e];
+        if (q.t == OT_LBRACE && !custom) return 0;
+        if ((q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) && q.m < b) e = q.m;
+        e++;
+    }
+    return e;
+}
 
-/* a list of rules [a, b) appended to parent's (a sheet's top level when parent is 0): level
-   OM_TOP, OM_GROUP or OM_NESTED (a style rule's block, or a grouping rule's in one: its
-   declarations a nested declarations rule, its style rules relative); in_style the style rule
-   it is in. In a nested block a run of declarations before its first rule is a style rule's
-   own, each later run a nested declarations rule; an ident begins a declaration, else (when
-   it reads as none and a block follows) a nested rule, as CSS Syntax 3 consumes a block's
-   contents */
+/* a list of rules [a, b) appended to parent's (a sheet's top level when parent is 0), as its level (OM_*) reads it;
+   in_style the style rule it is in. Of a block that holds declarations, a style rule's own are the run before its first
+   rule, each later run a nested declarations rule's; a rule that is dropped parts no run (measured) */
 static void om_rules(css_om *m, om_ps *ps, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, uint32_t parent, uint32_t level, uint32_t in_style) {
-    uint32_t i = a, ds = a;
-    int seen_rule = 0;
+    uint32_t i = a;
+    int seen_rule = 0, decls = om_level_decls(level);
+    om_run w;
+    memset(&w, 0, sizeof w);
+    w.ds = a;
     while (i < b) {
         css_omt t = (*tk)[i];
         if (t.t == OT_WS || (level == OM_TOP && (t.t == OT_CDO || t.t == OT_CDC))) { i++; continue; }
-        if (level == OM_NESTED && t.t == OT_SEMI) { i++; continue; }
-        int rule_start = t.t == OT_AT;
-        if (level == OM_NESTED && !rule_start) {
-            int sel_tok = t.t == OT_COLON || t.t == OT_HASH || t.t == OT_LBRACK ||
-                          (t.t == OT_DELIM && (p[t.s] == '&' || p[t.s] == '>' || p[t.s] == '+' || p[t.s] == '~' || p[t.s] == '.' || p[t.s] == '*' || p[t.s] == '|'));
-            if (!sel_tok) {
-                /* a declaration, unless it reads as none and a rule's prelude and block follow */
-                uint32_t e = i;
-                while (e < b && (*tk)[e].t != OT_SEMI) {
-                    css_omt q = (*tk)[e];
-                    if ((q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) && q.m < b) e = q.m;
-                    e++;
-                }
-                css_om_dl one;
-                memset(&one, 0, sizeof one);
-                css_om_decls_tokens(&one, p, tk, i, e, CSS_OM_B_STYLE);
-                int ok = len(one.d) > 0;
-                uint32_t pe = t.t == OT_IDENT ? om_prelude_end(tk, i, b, 1) : b;
-                if (ok || pe >= b || (*tk)[pe].t != OT_LBRACE) { i = e < b ? e + 1 : b; continue; }
-            }
+        if (decls) {
+            if (t.t == OT_SEMI) { i++; continue; }
+            uint32_t e = om_decl_end(p, tk, i, b);
+            if (e) { i = e < b ? e + 1 : b; continue; }
         }
-        if (level == OM_NESTED) om_flush(m, ps, p, tk, ds, i, parent, seen_rule);
-        if (rule_start) {
+        uint32_t r = 0, at = i;
+        if (t.t == OT_AT) {
             uint32_t e = om_prelude_end(tk, i + 1, b, 1);
             int has_block = e < b && (*tk)[e].t == OT_LBRACE;
             uint32_t be = has_block ? ((*tk)[e].m < b ? (*tk)[e].m : b) : e;
-            om_rule(m, ps, p, tk, i + 1, i + 1, e, has_block, has_block ? e + 1 : 0, be, parent, level, in_style);
+            r = om_rule(m, ps, p, tk, i + 1, i + 1, e, has_block, has_block ? e + 1 : 0, be, parent, level, in_style);
             i = has_block ? be + 1 : e + 1;
         } else {
-            uint32_t e = om_prelude_end(tk, i, b, level == OM_NESTED);
-            if (e >= b || (*tk)[e].t != OT_LBRACE) {
-                /* no block: dropped (a nested one at its ;) */
-                i = e + 1;
-            } else {
+            uint32_t e = om_prelude_end(tk, i, b, decls);
+            if (e >= b || (*tk)[e].t != OT_LBRACE) i = e + 1;            /* no block: dropped */
+            else {
                 uint32_t be = (*tk)[e].m < b ? (*tk)[e].m : b;
-                om_rule(m, ps, p, tk, 0, i, e, 1, e + 1, be, parent, level, in_style);
+                r = om_rule(m, ps, p, tk, 0, i, e, 1, e + 1, be, parent, level, in_style);
                 i = be + 1;
             }
         }
-        seen_rule = 1;
-        ds = i;
+        if (decls) {
+            if (r) { om_flush(m, ps, p, tk, &w, at, parent, seen_rule, r); seen_rule = 1; }
+            else om_run_add(&w, tk, w.ds, at);
+            w.ds = i;
+        }
     }
-    if (level == OM_NESTED) om_flush(m, ps, p, tk, ds, b > ds ? b : ds, parent, seen_rule);
+    if (decls) om_flush(m, ps, p, tk, &w, b > w.ds ? b : w.ds, parent, seen_rule, 0);
     /* a style rule always has its block */
     if (level == OM_NESTED && parent && m->rules[parent].kind == CSS_OM_STYLE && !m->rules[parent].block) {
         css_om_dl dl;
@@ -2242,10 +2304,25 @@ uint32_t css_om_read(css_om *m, uint32_t sheet, const char *t, size_t n, uint32_
     return m->warn;
 }
 
-/* one rule's text parsed alone (CSSOM 6.4.1 parse a CSS rule): its place, 0 when the text is no
-   single rule. Made in the model's scratch sheet (spare1: one a model, its list empty between
-   parses), its selectors reading the @namespace prefixes of the sheet given */
-static uint32_t om_parse_one(css_om *m, uint32_t sheet, const char *t, size_t n, uint32_t mode, int keyframe, uint32_t in_style) {
+/* how the rules of parent's list are read: their level (OM_*), by the rules it is and is in; *in_style the nearest style
+   rule of those (0 none) */
+static uint32_t om_level_of(const css_om *m, uint32_t parent, uint32_t *in_style) {
+    uint32_t level = 0, steps = 0;
+    *in_style = 0;
+    for (uint32_t q = parent; q && steps < 10000; q = m->rules[q].parent, steps++) {
+        uint32_t k = m->rules[q].kind;
+        if (k == CSS_OM_STYLE && !level) level = OM_NESTED;
+        else if (k == CSS_OM_SCOPE && !level) level = q == parent ? OM_SCOPED : OM_SCOPED_GROUP;
+        if (k == CSS_OM_STYLE && !*in_style) *in_style = q;
+    }
+    return level ? level : parent ? OM_GROUP : OM_TOP;
+}
+
+/* one rule's text parsed alone (CSSOM 6.4.1 parse a CSS rule) for a list of the level given, in_style the style rule it
+   is in: its place, 0 when the text is no single rule (or, decls 1, no run of declarations alone: a nested declarations
+   rule). Made in the model's scratch sheet (spare1: one a model, its list empty between parses), its selectors reading
+   the @namespace prefixes of the sheet given */
+static uint32_t om_parse_one(css_om *m, uint32_t sheet, const char *t, size_t n, uint32_t mode, int keyframe, uint32_t level, uint32_t in_style, int decls) {
     vector<css_omt> tk;
     css_omt_tokens(t, n, &tk);
     uint32_t b = (uint32_t)len(tk) - 1;
@@ -2262,9 +2339,13 @@ static uint32_t om_parse_one(css_om *m, uint32_t sheet, const char *t, size_t n,
     ps.sheet = scratch;
     ps.ns = sheet;
     ps.mode = mode;
-    uint32_t before = 0;
     uint32_t end = 0;
-    if (keyframe) {
+    if (decls) {
+        /* the text a block's: declarations, and no rule kept among them */
+        om_rules(m, &ps, t, &tk, 0, b, 0, OM_NESTED, in_style);
+        uint32_t r0 = m->sheets[scratch].first;
+        if (m->sheets[scratch].count != 1 || m->rules[r0].kind != CSS_OM_NESTED_DECLARATIONS) return 0;
+    } else if (keyframe) {
         uint32_t e = om_prelude_end(&tk, i, b, 0);
         if (e >= b) return 0;
         uint32_t be = tk[e].m;
@@ -2282,16 +2363,18 @@ static uint32_t om_parse_one(css_om *m, uint32_t sheet, const char *t, size_t n,
         end = has_block ? be + 1 : e + 1;
         if (!has_block && e >= b) end = b;
         if (end < b && css_omt_skip(&tk, end, b) != b) return 0;
-        om_rule(m, &ps, t, &tk, i + 1, i + 1, e, has_block, has_block ? e + 1 : 0, be, 0, OM_TOP, in_style);
+        om_rule(m, &ps, t, &tk, i + 1, i + 1, e, has_block, has_block ? e + 1 : 0, be, 0, level, in_style);
     } else {
         uint32_t e = om_prelude_end(&tk, i, b, 0);
         if (e >= b) return 0;
         uint32_t be = tk[e].m < b ? tk[e].m : b;
         end = be + 1;
-        if (end < b && css_omt_skip(&tk, end, b) != b) return 0;
-        om_rule(m, &ps, t, &tk, 0, i, e, 1, e + 1, be, 0, OM_TOP, in_style);
+        /* (a } after a nested rule ends what is read: measured) */
+        uint32_t rest = end < b ? css_omt_skip(&tk, end, b) : b;
+        if (rest != b && !(level >= OM_NESTED && tk[rest].t == OT_RBRACE)) return 0;
+        om_rule(m, &ps, t, &tk, 0, i, e, 1, e + 1, be, 0, level, in_style);
     }
-    if (m->sheets[scratch].count != before + 1) return 0;
+    if (m->sheets[scratch].count != 1) return 0;
     uint32_t r = m->sheets[scratch].last;
     om_unlink(m, r);
     return r;
@@ -2303,23 +2386,22 @@ int css_om_insert(css_om *m, uint32_t sheet, uint32_t parent, uint32_t index, co
     int keyframes = parent && m->rules[parent].kind == CSS_OM_KEYFRAMES;
     if (keyframes) index = count;
     if (index > count) return CSS_OM_E_INDEX;
-    uint32_t in_style = parent && m->rules[parent].kind == CSS_OM_STYLE ? parent : 0;
-    uint32_t r = om_parse_one(m, sheet, t, n, mode & ~(uint32_t)CSS_OM_READ_CONSTRUCTED, keyframes, in_style);
-    /* in a style rule, or a group rule in one, a text that is no rule is read again as
-       declarations: a nested declarations rule when it has one (Chromium's ParseRuleForInsert) */
-    int nesting = 0;
-    for (uint32_t q = parent, steps = 0; q && steps < 10000 && !keyframes; q = m->rules[q].parent, steps++)
-        if (m->rules[q].kind == CSS_OM_STYLE) nesting = 1;
-    if (!r && nesting) {
-        css_om_dl dl;
-        memset(&dl, 0, sizeof dl);
-        css_om_parse_decls(&dl, t, n, CSS_OM_B_STYLE);
-        if (len(dl.d)) {
-            r = om_rule_new(m, CSS_OM_NESTED_DECLARATIONS);
-            m->rules[r].block = css_om_block_new(m, CSS_OM_B_STYLE, r, &dl);
-        }
+    uint32_t in_style = 0, level = om_level_of(m, parent, &in_style);
+    if (keyframes) in_style = 0;
+    mode &= ~(uint32_t)CSS_OM_READ_CONSTRUCTED;
+    uint32_t r = om_parse_one(m, sheet, t, n, mode, keyframes, level, in_style, 0);
+    if (!r && level != OM_TOP && !keyframes) {
+        /* a rule that has no place here is refused as such (an @import, an @namespace, below; in a style rule what may not
+           be nested, but an @layer statement, which is none there), and what is none is read again as declarations where a
+           block may hold them: a nested declarations rule when it is some and no more (Chromium's ParseRuleForInsert) */
+        uint32_t other = om_parse_one(m, sheet, t, n, mode, 0, OM_TOP, 0, 0), ok = other ? m->rules[other].kind : 0;
+        if (ok == CSS_OM_IMPORT || ok == CSS_OM_NAMESPACE) r = other;
+        else if (ok == CSS_OM_LAYER_STATEMENT && level == OM_NESTED) return CSS_OM_E_SYNTAX;
+        else if (ok && ok != CSS_OM_STYLE && in_style) return CSS_OM_E_NESTED;
+        else if (level >= OM_NESTED) r = om_parse_one(m, sheet, t, n, mode, 0, level, in_style, 1);
     }
     if (!r) return CSS_OM_E_SYNTAX;
+    if (in_style && m->rules[r].kind == CSS_OM_LAYER_BLOCK) return CSS_OM_E_NESTED;
     uint32_t kind = m->rules[r].kind;
     if (parent) {
         if (kind == CSS_OM_NAMESPACE) return CSS_OM_E_NAMESPACE_GROUP;
@@ -2550,17 +2632,16 @@ int css_om_set_selector(css_om *m, uint32_t r, const char *t, size_t n) {
         om_cat(&text, "@page ");
         append_range(text, t, n);
         om_cat(&text, " {}");
-        uint32_t q = om_parse_one(m, 0, data(text), len(text), 0, 0, 0);
+        uint32_t q = om_parse_one(m, 0, data(text), len(text), 0, 0, OM_TOP, 0, 0);
         if (!q) return 0;
         m->rules[r].aoff = m->rules[q].aoff;
         m->rules[r].alen = m->rules[q].alen;
         m->rev++;
         return 1;
     }
-    /* a nested rule's selector is relative to the rule it is in */
-    int nested = 0;
-    for (uint32_t p = m->rules[r].parent; p; p = m->rules[p].parent) if (m->rules[p].kind == CSS_OM_STYLE) nested = 1;
-    if (!om_selector(m, m->rules[r].sheet, nested, t, &tk, 0, b, &sel)) return 0;
+    /* a nested rule's selector is relative to the rule it is in, an @scope's to its root */
+    uint32_t in_style = 0, level = om_level_of(m, m->rules[r].parent, &in_style);
+    if (!om_selector(m, m->rules[r].sheet, om_level_rel(level), 0, t, &tk, 0, b, &sel)) return 0;
     uint32_t off = css_om_put(m, data(sel), len(sel));
     m->rules[r].aoff = off;
     m->rules[r].alen = (uint32_t)len(sel);
@@ -2590,7 +2671,7 @@ int css_om_set_counter(css_om *m, uint32_t r, const char *desc, const char *t, s
         om_cat(&text, "@counter-style ");
         append_range(text, t, n);
         om_cat(&text, " {}");
-        uint32_t q = om_parse_one(m, 0, data(text), len(text), 0, 0, 0);
+        uint32_t q = om_parse_one(m, 0, data(text), len(text), 0, 0, OM_TOP, 0, 0);
         if (!q) return 0;
         m->rules[r].aoff = m->rules[q].aoff;
         m->rules[r].alen = m->rules[q].alen;

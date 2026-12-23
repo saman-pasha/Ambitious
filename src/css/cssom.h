@@ -39,7 +39,7 @@ enum { CSS_OM_CUSTOM = 0xFFFF };
 enum { CSS_OM_READ_CONSTRUCTED = 1 };
 /* why an insertion was refused (CSSOM 6.4.1 insert a CSS rule, Chromium's checks) */
 enum { CSS_OM_E_SYNTAX = 1, CSS_OM_E_INDEX, CSS_OM_E_HIERARCHY, CSS_OM_E_STATE, CSS_OM_E_IMPORT_GROUP, CSS_OM_E_NAMESPACE_GROUP,
-       CSS_OM_E_CONSTRUCTED_IMPORT };
+       CSS_OM_E_CONSTRUCTED_IMPORT, CSS_OM_E_NESTED };
 /* what a block is the declarations of: a style rule's (a keyframe's, a nested declarations
    rule's) style, an at-rule's descriptors (@font-face, @page, @property, @counter-style, ...) */
 enum { CSS_OM_B_STYLE = 1, CSS_OM_B_FONT_FACE, CSS_OM_B_PAGE, CSS_OM_B_PROPERTY, CSS_OM_B_COUNTER, CSS_OM_B_PALETTE,
@@ -146,6 +146,11 @@ void css_om_sheet_text(const struct css_om *m, uint32_t s, vector<char> *out);
 void css_om_span(const struct css_om *m, uint32_t off, uint32_t n, vector<char> *out);
 /* text appended to the model's: its offset */
 uint32_t css_om_put(struct css_om *m, const char *t, size_t n);
+
+/* a selector list as Chromium's parser reads it, for the cascade (src/css/css.c): written canonically into out, 0 when it is
+   none. nested: 1 a style rule's in a style rule (an & before each of its selectors that names none), 2 one in an @scope (a
+   combinator may lead it); prelude: an @scope's roots' or limits' */
+int css_om_selector(const char *t, size_t n, int nested, int prelude, vector<char> *out);
 
 /* ---- a rule's parts, set by a script: 1 done, 0 refused (the text is no such part) ---- */
 /* a style rule's (or @page's) selector list */
