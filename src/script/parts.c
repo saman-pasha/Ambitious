@@ -153,7 +153,7 @@ static void pt_event(js_vm *vm, uint32_t x, uint32_t r, int kind, int now) {
 /* the console's lines of one that did not come */
 static void pt_lines(js_vm *vm, uint32_t r, int kind) {
     const net_loader *l = vm->host->nt;
-    if (!r || l->resource[r].outcome == NET_OUTCOME_OK || l->resource[r].outcome == NET_OUTCOME_BAD_URL) return;
+    if (!r || l->resource[r].outcome == NET_OUTCOME_OK) return;
     net_kind k = l->resource[r].kind;
     script_net_lines(vm, r, k == NET_KIND_STYLESHEET ? "CSS stylesheet" : kind == PT_IMAGE || k == NET_KIND_IMAGE ? "image" :
                             k == NET_KIND_SCRIPT ? "script" : "link element resource", NL_BOTH);

@@ -319,7 +319,7 @@ struct js_host {
        had when it was last looked for; whether a user's gesture (a click, a key) has
        activated the page (HTML's sticky activation, which beforeunload's question needs) */
     uint32_t focus, focus_gen, mouse_in, hover, navigated, building, nav_planned, unloading, pt_lazy, form_nm, names_seen, activated;
-    int charset, spare2;
+    int charset, sight_at;
     vector<char> nav_url, nav_body, nav_ctype;
     /* the MutationObservers, their registrations (how many live), their records' queues
        and NODEs, the filters' names (TEXT); how far the DOM's log was read, whether the
@@ -332,7 +332,8 @@ struct js_host {
     uint32_t mreg_live, mo_pos, mo_queued, mo_fn;
     /* what is observed of the layout (src/script/sight.c), in the order it was asked for, and how many live; the observers
        (ROOTs) with entries to be called with, the observers made so far; whether a frame is asked for, something is
-       observed anew, a frame is at work, the timer that runs is a frame's callback; the DOM's revision at the last look */
+       observed anew, a frame is at work, the timer that runs is a frame's callback; the DOM's revision at the last look (when
+       it was, the page's ms, is sight_at above; how many there were, sight_looks below) */
     vector<sh_sight> sights;
     vector<uint32_t> sight_wait;
     uint32_t nsights, sight_serial, sight_asked, sight_new, sight_busy, in_frame;
@@ -347,7 +348,7 @@ struct js_host {
     vector<sh_cel> cels;
     vector<uint32_t> cmap, cstack, cwait;
     vector<char> ctext;
-    uint32_t ce_pos, in_reactions, registry, spare5;
+    uint32_t ce_pos, in_reactions, registry, sight_looks;
     /* the input element name's atom once the document has one (and how many names it had
        when it was last looked for): an insertion's radio groups are looked at only then;
        whether a script has named an HTML element interface, which makes them (its wrappers

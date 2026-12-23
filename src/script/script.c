@@ -1158,6 +1158,7 @@ uint32_t js_run_timers(js_vm *vm, double until, uint32_t max) {
         if (vm->throwing) sh_uncaught(vm, t.run, SCRIPT_PHASE_TIMER);
         sh_checkpoint(vm);
         vm->nest = 0;
+        if (vm->host) vm->host->in_frame = 0;
         if (vm->throwing == 2) break;
     }
     vm->nest = 0;

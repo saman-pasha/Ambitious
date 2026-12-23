@@ -1,0 +1,14 @@
+tables: 745 "\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n...\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\n\t\nx"
+text of them: 1 "x"
+tables of cells: 362 "a\t\na\t\na\t\na\t\na\t\na\t\na\t\na\t\na\t\na\t\n...\na\t\na\t\na\t\na\t\na\t\na\t\na\t\na\t\na\tx\ty"
+deep: 1869 "a\n\na\na\na\n\na\na\na\n\na\na\na\n\na\na\na\n...\nb\nb\nb\n\nb\nb\nb\n\nb\nb\nb\n\nb\nb\nb\n\nb"
+white space: 3 "x y"
+breaks: 50000 "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n...\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+paragraphs: 3 "z\nw"
+long: 1999999 "a bé a bé a bé a bé a bé a bé ... a bé a bé a bé a bé a bé a bé"
+long, its words with capitals: 1999999 "A Bé A Bé A Bé A Bé A Bé A Bé ... A Bé A Bé A Bé A Bé A Bé A Bé"
+rows: 79999 "1\t2\n1\t2\n1\t2\n1\t2\n1\t2\n1\t2\n1\t2\n1\t...\t2\n1\t2\n1\t2\n1\t2\n1\t2\n1\t2\n1\t2\n1\t2"
+options: 19999 "a b\na b\na b\na b\na b\na b\na b\na ... b\na b\na b\na b\na b\na b\na b\na b"
+asked 300 times: 4799700
+asked 40 times of a page that changes: 5440520
+set: 40000 100000
