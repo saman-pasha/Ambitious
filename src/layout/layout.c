@@ -302,6 +302,7 @@ amb_implementation(layout);
 #include "linebreak.h"
 #include "ratio.h"
 #include "floats.h"
+#include "measure.h"
 #include "tablerows.h"
 #include "../net/url.h"
 #include "../paint/svg.h"
@@ -600,28 +601,9 @@ static int lay_border_style(const char *w) {
    f (-1 when it was not read). 0 when the family has none; else its face, its resource */
 static int lay_web_face(const css_style *st, const vector<int32_t> *webface, const char *fam, double weight, int italic, int *face,
                         uint32_t *res) {
-    int best = 0;
-    double bscore = 1e9;
-    for (uint32_t fi = 1; fi < st->face_len && fi < len(*webface); fi++) {
-        if (at(*webface, fi) < 0) continue;
-        amb_span sp = st->face[fi].family;
-        const char *t = text_ptr(st, sp);
-        size_t k = 0, i = 0;
-        int same = 1;
-        for (; i < sp.len && same; i++) {
-            char c = t[i];
-            if (c == ' ' || c == '\t') continue;
-            if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
-            if (fam[k] != c) same = 0;
-            else k++;
-        }
-        if (!same || fam[k]) continue;
-        double score = (st->face[fi].italic != (uint8_t)italic) * 10000.0 + (weight > st->face[fi].weight ? weight - st->face[fi].weight :
-                       st->face[fi].weight - weight);
-        if (score < bscore) { bscore = score; best = (int)fi; }
-    }
+    uint32_t best = lay_web_record(st, webface, fam, weight, italic);
     if (!best) return 0;
-    *face = at(*webface, (uint32_t)best);
+    *face = at(*webface, best);
     *res = st->face[best].font.index;
     return 1;
 }
@@ -11295,7 +11277,7 @@ static void lay_cq_gen(LCTX, uint32_t el) {
    each pseudo-element's (generated or not), the styles new to the run -- then its generated content again */
 static void lay_cq_restyle(LCTX, uint32_t el, double w, double h) {
     vector<css_restyled> ch;
-    if (!css_container_restyle(st, d, el, w, h, &ch) || !len(ch)) return;
+    if (!css_container_restyle(st, nt, d, el, w, h, &ch) || !len(ch)) return;
     for (size_t k = 0; k < len(ch); k++) {
         css_restyled r = at(ch, k);
         r.style = r.first || r.style < lay_sc0 ? lay_cq_index(r.style, len(*sc)) : 0;
