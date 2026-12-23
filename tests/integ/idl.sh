@@ -2,7 +2,8 @@
 # tests/integ/idl.sh -- the interfaces a page's scripts see (src/script/idl.h), name by name: tests/pages/idl.html
 # prints them (tools/bench/idl.js wrote it, and says how a line reads).
 #   Against tests/ambitious.idl, what it printed when that was last written: a member lost, or come, is seen. A package
-#     that adds members writes it anew:  sh tests/integ/idl.sh write
+#     that adds members, or merges another's, writes it anew, and this gate's .expect (its counts), and reads what it
+#     prints then:  sh tests/integ/idl.sh write
 #   Against tests/chromium.idl, Chromium's: a member there but not in Chromium, or of another kind, length, value or
 #     flags, or in another place among the members both have; an interface of another parent or constructor. Those kept
 #     so, each with its reason, are listed at the end of this file (a member, or * for the interface whole). Then how
@@ -13,7 +14,10 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/amb-idl.XXXXXX")
 export AMB_WORK=$work
 cd "$AMB_ROOT" || exit 1
 sh bin/ambitious script tests/pages/idl.html < /dev/null 2>&1 | sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' > "$work/ours"
-if [ "$1" = write ]; then cp "$work/ours" tests/ambitious.idl; rm -rf "$work"; exit 0; fi
+if [ "$1" = write ]; then
+  cp "$work/ours" tests/ambitious.idl; rm -rf "$work"
+  sh tests/integ/idl.sh > tests/integ/idl.expect 2>&1 < /dev/null; cat tests/integ/idl.expect; exit 0
+fi
 echo "-- the interfaces, against those stored (tests/ambitious.idl):"
 if cmp -s tests/ambitious.idl "$work/ours"; then echo "the same"
 else

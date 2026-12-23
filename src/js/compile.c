@@ -3835,18 +3835,19 @@ static uint32_t binop_of(uint32_t p) {
     }
 }
 
+/* a with's object, or a sloppy eval's names, between a name (its reference) and its declaration: it is looked for there first */
+static int dyn_before(js_cc *cc, uint32_t r) {
+    uint32_t dyn[JS_DYN_MAX];
+    return cc->ndyn && dyn_path(cc, cc->refs[r].scope, cc->refs[r].decl, dyn);
+}
+
 /* a name that is a local's plain slot (read by GET_LOC, no check): the slot plus one, else 0 */
 static uint32_t local_slot1(js_cc *cc, uint32_t n) {
     if (cc->nodes[n].k != N_IDENT) return 0;
     uint32_t d = cc->refs[cc->nodes[n].a].decl;
     if (!d || is_script_decl(cc, d)) return 0;
     jdecl x = cc->decls[d];
-    if (x.captured || is_lexical(x.kind) || x.kind == D_SELF) return 0;
-    if (cc->ndyn) {
-        /* a with's object, or a sloppy eval's names, between the name and its declaration */
-        uint32_t dyn[JS_DYN_MAX];
-        if (dyn_path(cc, cc->refs[cc->nodes[n].a].scope, d, dyn)) return 0;
-    }
+    if (x.captured || is_lexical(x.kind) || x.kind == D_SELF || dyn_before(cc, cc->nodes[n].a)) return 0;
     return x.slot + 1;
 }
 /* an integer literal's value (in *k): 1 if the node is one */
@@ -4695,7 +4696,7 @@ static void gen_void(CC, uint32_t n) {
         if (tg.k == N_IDENT) {
             uint32_t d = cc->refs[tg.a].decl;
             if (d && !is_script_decl(cc, d) && !cc->decls[d].captured && cc->decls[d].kind != D_CONST && cc->decls[d].kind != D_SELF &&
-                cc->decls[d].kind != D_CLASS) {
+                cc->decls[d].kind != D_CLASS && !dyn_before(cc, tg.a)) {
                 emit(vm, e.op == P_INC ? OP_INC_LOC : OP_DEC_LOC);
                 emit16(vm, cc->decls[d].slot);
                 return;

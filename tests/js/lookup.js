@@ -21,6 +21,9 @@ console.log(f1({ title: 'with' }), f1({}), f2({ title: 'with' }, 'arg'), f2({}, 
 console.log(f3({ p: 'P' }), f3({ q: 'Q' }), f3({ p: 'P', q: 'Q' }), f3({}));
 console.log(f4({ p: 5 }), f4({ q: 0 }), f4({})); var w = { p: 10 }; console.log(f5(w), w.p, f5({}));
 console.log(f6({}).join(), f6({ i: 1 }).join());
+function f7(a) { var i = 0, k = 9; with (a) { i++; i += 1; i = i + 1; --i; i--; for (; k < 12; k++); } return [i, k]; }
+function f8(a) { var i = 0, s = 'a'; with (a) { var r = i++ + ++i; s += 'b'; s = s + 'c'; } return [i, r, s]; }
+console.log(f7({}).join(), f7({ i: 1 }).join(), f7({ k: 1 }).join(), f8({}).join(), f8({ i: 1, s: 1 }).join());
 
 var log = [], made = Object.create({ base: 1 }, {
   got: { get: function () { return 'got ' + this.base; }, enumerable: true }, set: { set: function (v) { log.push(v); }, configurable: true },
