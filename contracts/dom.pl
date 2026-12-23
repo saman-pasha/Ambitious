@@ -57,6 +57,10 @@ dom_contract(record(node, [
     %% attribute's setting the flag; without the flag the attribute's presence is the
     %% checkedness. Beside doctype_ids, where it costs a node no room
     field(checked,      u8),
+    %% what an element is in that no attribute says (src/dom/dom.h's DOM_STATE_*): a custom element
+    %% made or upgraded, a check box indeterminate, a control its user edited, a dialog or a popover
+    %% shown on top. Beside checked, where it costs a node no room
+    field(state,        u8),
     field(mode,         enum(document_mode)),  % the document node's mode
     %% THE FLAT TREE (DOM 4.2.2, CSS Scoping 1, 2.2), which the cascade, layout and
     %% accessibility walk (src/dom/dom.h): a host's shadow root; the slot a node is
@@ -249,6 +253,12 @@ dom_contract(operation(set_mode, [param(mode, enum(document_mode))], status,
 dom_contract(operation(set_checked, [param(element, handle(node)), param(state, u8)], status,
     [pre(live(element), stale_handle), pre(kind_in(element, [element]), wrong_kind)],
     [sets(node, checked)], [mutates])).
+%% an element's state (its state field), as the scripts and HTML's controls set it: a change
+%% logged, so that the cascade's :defined, :indeterminate and their kin are asked again; none
+%% when the field is already that
+dom_contract(operation(set_state, [param(element, handle(node)), param(state, u8)], status,
+    [pre(live(element), stale_handle), pre(kind_in(element, [element]), wrong_kind)],
+    [sets(node, state)], [mutates])).
 %% the HTML serialization of a subtree (the document node: the whole document;
 %% a template: its contents)
 dom_contract(operation(serialize, [param(node, handle(node)), param(out, stream)], status,

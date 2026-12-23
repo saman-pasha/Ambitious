@@ -11,6 +11,7 @@
      void form_sanitize(const dom_document *d, uint32_t x, const char *raw, size_t n, vector<char> *out);
      void form_options(const dom_document *d, uint32_t s, vector<uint32_t> *opts, vector<uint8_t> *how);
      void form_radios_missing(const dom_document *d, vector<uint8_t> *miss);
+     void form_radio_groups(const dom_document *d, vector<uint8_t> *how);
      void form_message(const dom_document *d, uint32_t x, uint32_t flags, const char *v, size_t n, vector<char> *out); */
 #ifndef AMB_HTML_FORMS_H
 #define AMB_HTML_FORMS_H

@@ -87,6 +87,7 @@ amb_interface(script);
 
 #include "../paint/paint.h"
 #include "../css/css.h"
+#include "../css/pseudo.h"
 #include "../layout/measure.h"
 #include "../js/js.h"
 #include "../script/script.h"
@@ -571,7 +572,7 @@ static int cmd_snapshot(const char *path) {
 typedef struct js_host page_host;
 #define PAGE_STORES dom_document d; html_parser p; css_style st; layout_tree lt; net_loader nt; a11y_tree ax; \
     script_runtime sr; js_vm vm; page_host hs; SCRIPT_HOST(hs, vm, d, nt, sr); \
-    defer(hs) { css_om_reg_clear(hs.d); } FRAME_STORES(fs, vm, hs); hs.fr = &fs.tab
+    defer(hs) { css_om_reg_clear(hs.d); css_live_clear(hs.d); } FRAME_STORES(fs, vm, hs); hs.fr = &fs.tab
 #define PAGE_ARGS &d, &p, &st, &lt, &nt, &ax, &sr, &vm, &fs
 /* the virtual time a page's timers run for before it is taken to be at rest, ms */
 #define SCRIPT_HORIZON 10000.0
