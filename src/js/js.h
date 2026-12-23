@@ -46,6 +46,12 @@ typedef uint64_t jv;
 #define JV_SYM_TAG 0xFFFC000000000000ull
 #define JV_BIG_TAG 0xFFFD000000000000ull
 #define JV_NAN   0x7FF8000000000000ull
+/* a host's member not yet made (src/script/idl.c): the table's row in its low half. Only in a slot of an object of the
+   host's (an interface's prototype, the global), under its key in the shape; every reader of a slot has it made
+   (js_host_make), and an accessor's is called without being made (js_host_read, js_host_write) */
+#define JV_LAZY_TAG 0xFFF9000100000000ull
+#define jv_is_lazy(v) (((v) >> 32) == 0xFFF90001ull)
+#define jv_lazy(r) (JV_LAZY_TAG | (uint64_t)(uint32_t)(r))
 
 #define jv_is_num(v) ((v) < 0xFFF9000000000000ull)
 #define jv_is_obj(v) (((v) >> 48) == 0xFFFAu)
@@ -159,6 +165,12 @@ typedef struct js_obj {
    (src/js/vm.c, js_fn_virtual) */
 #define JO_FN_NOLENGTH 1024
 #define JO_FN_NONAME 2048
+/* JO_WATCHED: a prototype a cache of a host object's reads looked past (js_touch); JO_EXOTIC: a host object with
+   properties of its own the host answers (a list's indexes, a form's names: js_host_own); JO_NAMES_FIRST: ... asked
+   before the object's own and its prototypes' (a form's, the dataset's) */
+#define JO_WATCHED 4096
+#define JO_EXOTIC 8192
+#define JO_NAMES_FIRST 16384
 /* an array whose elements a write may not take as it finds them: frozen, sealed, not
    extensible, with elements in its shape, or its length read-only (the interpreter's
    fast paths want exactly JO_EXTENSIBLE of these) */
@@ -202,8 +214,9 @@ typedef struct js_func {
 #define JF_TOPLEVEL 2048              /* a script's, a module's or an eval's code: no caller a function's caller can be */
 
 /* a property access's cache: the receiver's shape, the holder (0: the receiver
-   itself), the holder's shape, the slot */
+   itself; JS_IC_HOST: the host's table answers, its row in slot), the holder's shape, the slot */
 typedef struct js_ic { uint32_t shape, holder, hshape, slot; } js_ic;
+#define JS_IC_HOST 0xFFFFFFFEu
 
 /* a place in the code whose TypeError names an expression as V8 writes it (its call
    printer): the instruction at pc, the expression's text at [start, end) of vm->src (read
@@ -499,6 +512,7 @@ typedef struct js_vm {
     vector<js_skey> stab;
     vector<uint32_t> tab_shapes;
     uint32_t nstab, ntabs;
+    uint32_t ic_host;                 /* a cache of a host object's property was filled since the caches were last cleared */
 } js_vm;
 
 
@@ -762,6 +776,14 @@ jv js_get_value(js_vm *vm, jv obj, jv key);                           /* obj[key
 int js_set_value(js_vm *vm, jv obj, jv key, jv v);
 void js_define(js_vm *vm, uint32_t o, uint32_t atom, jv v, uint32_t flags);   /* an own data property, made or replaced */
 void js_define_accessor(js_vm *vm, uint32_t o, uint32_t atom, jv getter, jv setter, uint32_t flags);
+/* o's own property key given another value and other flags, in its place among the keys (an accessor's pair with
+   JS_SHAPE_ACCESSOR); made when it is not there */
+void js_redefine(js_vm *vm, uint32_t o, uint32_t key, jv v, uint32_t flags);
+/* n properties put on o at once, their keys new to it, on shapes no other object has (an interface's prototype's) */
+typedef struct js_prop { uint32_t key, flags; jv v; } js_prop;
+void js_define_all(js_vm *vm, uint32_t o, const js_prop *p, uint32_t n);
+/* a watched object (JO_WATCHED) changed: the caches cleared, when one may rest on it */
+void js_touch(js_vm *vm);
 int js_has(js_vm *vm, uint32_t o, uint32_t atom);                    /* through the prototypes */
 /* a function's own property the engine keeps for it, not its shape (length, name, a sloppy function's arguments and
    caller, a prototype not yet made): 1 when atom is one; its value (the prototype then made, in the shape) */
@@ -856,9 +878,24 @@ void js_console(js_vm *vm, uint32_t level, uint32_t text);
 /* an error no code caught, thrown by the code of vm->cur_run in the phase given (a
    microtask's: JS_PHASE_PROMISE): the page's record, or stderr with no page */
 void js_report_error(js_vm *vm, jv e, uint32_t phase);
-jv js_host_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled);
-int js_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled);
-jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled);
+jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
+/* the host's members kept unmade (JV_LAZY_TAG; src/script/idl.c): o's shape's entry e made, its value stored and
+   returned (a function; an accessor's pair); an attribute read and written by its row, without its functions (the
+   write 1 done, 0 thrown, 2 no setter); a row's field, the private key its value has in the receiver's shape (0: none) */
+jv js_host_make(js_vm *vm, uint32_t o, uint32_t e);
+jv js_host_read(js_vm *vm, uint32_t row, jv receiver);
+int js_host_write(js_vm *vm, uint32_t row, jv receiver, jv v);
+uint32_t js_host_field(js_vm *vm, uint32_t row);
+/* a host object's own properties beyond its shape's (JO_EXOTIC): one of them (its value, its flags: 1, or 0 for none);
+   written (handled: it was the host's to write; 1, 2 refused, 0 thrown); deleted (1, 0 refused; -1 not the host's); their
+   names pushed onto arr; and whether o may be frozen, sealed or made not extensible (0: a TypeError thrown) */
+int js_host_own(js_vm *vm, uint32_t o, uint32_t key, jv *v, uint32_t *flags);
+int js_host_put(js_vm *vm, uint32_t o, uint32_t key, jv v, int *handled);
+int js_host_delete(js_vm *vm, uint32_t o, uint32_t key);
+void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr);
+int js_host_prevent(js_vm *vm, uint32_t o, int freeze);
+/* the prototype the page's global is given (src/script/idl.c: Window.prototype) */
+uint32_t js_host_global_proto(js_vm *vm);
 
 /* the property caches' paths (src/js/vm.c) */
 jv js_get_ic(js_vm *vm, jv obj, uint32_t atom, uint32_t ic);
@@ -895,7 +932,7 @@ enum {
     OP_PUT_ENV_CHK, OP_SET_ENV_CHK,               /* u8, u16, u32 atom */
     OP_GET_GLOBAL, OP_PUT_GLOBAL, OP_SET_GLOBAL,  /* u32 atom, u32 cache */
     OP_TYPEOF_GLOBAL,                             /* u32 atom: typeof of an undeclared name is "undefined" */
-    OP_DEF_VAR, OP_DEF_LEX, OP_DEF_FUNC,          /* u32 atom: a script's var, let or const, function */
+    OP_DEF_VAR, OP_DEF_LEX, OP_DEF_FUNC,          /* u32 atom: a script's var, let or const, function (JS_SYM_KEY set: an eval's) */
     OP_ENTER_ENV,                                 /* u16 cells */
     OP_LEAVE_ENV, OP_COPY_ENV,
     OP_OBJECT, OP_ARRAY,                          /* ARRAY: u32 n values */
@@ -1043,5 +1080,9 @@ int js_room(js_vm *vm, uint32_t sp, uint32_t n);
 
 /* the native functions' numbers: the builtins' first, then the host's from JS_HOST_NATIVES */
 #define JS_HOST_NATIVES 1000
+/* a function of the host's table of interfaces: this, its row, its kind (src/script/idl.c) */
+#define JS_HOST_TABLE 0x40000000u
+enum { JHT_CALL, JHT_GET, JHT_SET, JHT_NEW };
+#define js_table_id(row, kind) (JS_HOST_TABLE | (uint32_t)(row) << 3 | (uint32_t)(kind))
 
 #endif

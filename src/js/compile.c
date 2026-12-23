@@ -5166,12 +5166,12 @@ static void gen_eval_body(CC, jnode b) {
         uint32_t fs = cc->fns[0].scope;
         for (uint32_t d = cc->scopes[0].first; d; d = cc->decls[d].next) {
             jdecl x = cc->decls[d];
-            if (x.kind == D_VAR) { emit(vm, OP_DEF_VAR); emit32(vm, x.atom); }
+            if (x.kind == D_VAR) { emit(vm, OP_DEF_VAR); emit32(vm, x.atom | JS_SYM_KEY); }
             else if (x.kind == D_FUNC && x.init) {
                 emit(vm, OP_CLOSURE);
                 emit32(vm, cc->fns[x.init - 1].id);
                 emit(vm, OP_DEF_FUNC);
-                emit32(vm, x.atom);
+                emit32(vm, x.atom | JS_SYM_KEY);
             }
         }
         for (uint32_t ls = 1; ls <= cc->nsynth; ls++) {
@@ -5221,10 +5221,11 @@ static void gen_function(CC, uint32_t f) {
         emit16(vm, cc->completion - 1);
     }
     if (cc->scopes[fs].kind == SC_SCRIPT) {
-        /* a script: its top-level names are the page's globals */
+        /* a script: its top-level names are the page's globals (an eval's marked: they are configurable) */
+        uint32_t evals = cc->completion ? JS_SYM_KEY : 0;
         for (uint32_t d = cc->scopes[fs].first; d; d = cc->decls[d].next) {
             jdecl x = cc->decls[d];
-            if (x.kind == D_VAR) { emit(vm, OP_DEF_VAR); emit32(vm, x.atom); }
+            if (x.kind == D_VAR) { emit(vm, OP_DEF_VAR); emit32(vm, x.atom | evals); }
             else if (is_lexical(x.kind)) { emit(vm, OP_DEF_LEX); emit32(vm, x.atom); }
         }
         for (uint32_t d = cc->scopes[fs].first; d; d = cc->decls[d].next) {
@@ -5233,7 +5234,7 @@ static void gen_function(CC, uint32_t f) {
                 emit(vm, OP_CLOSURE);
                 emit32(vm, cc->fns[x.init - 1].id);
                 emit(vm, OP_DEF_FUNC);
-                emit32(vm, x.atom);
+                emit32(vm, x.atom | evals);
             }
         }
         jnode b = cc->nodes[F.body];
