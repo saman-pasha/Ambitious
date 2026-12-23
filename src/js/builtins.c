@@ -82,8 +82,10 @@ enum {
     N_BG_FIRST = N_TA_FIRST + JTN_N,
     N_MD_FIRST = N_BG_FIRST + JBG_N,
     N_IN_FIRST = N_MD_FIRST + JMD_N,      /* Intl's (src/js/intl.c), JIN_N */
-    N_LAST = N_IN_FIRST + JIN_N
+    N_ST_FIRST = N_IN_FIRST + JIN_N,      /* the errors' stacks' (src/js/stack.c), JST_N */
+    N_LAST = N_ST_FIRST + JST_N
 };
+_Static_assert(N_LAST <= JS_HOST_NATIVES, "the engine's natives are numbered below the host's");
 
 /* ---- helpers ---- */
 
@@ -1611,11 +1613,17 @@ static void flat_into(js_vm *vm, uint32_t out, jv src, double depth) {
 
 /* ---- the natives ---- */
 
-static jv make_error(js_vm *vm, uint32_t proto, uint32_t args, uint32_t argc) {
+/* the calls an error's constructor leaves out of its stack, V8's: those down to new.target's own, or its one alone */
+static jv error_upto(js_vm *vm, jv newt) {
+    uint32_t k = jv_is_obj(newt) ? vm->objs[jv_idx(newt)].kind : JK_FREE;
+    return k == JK_CLOSURE || k == JK_NATIVE ? newt : JV_HOLE;
+}
+
+static jv make_error(js_vm *vm, uint32_t proto, uint32_t args, uint32_t argc, jv newt) {
     jv m = arg(vm, args, argc, 0);
-    uint32_t ms = A_EMPTY;
+    uint32_t ms = 0;
     if (m != JV_UNDEF) { ms = js_to_string(vm, m); if (!ms) return JV_HOLE; }
-    uint32_t e = js_error_new(vm, proto, ms);
+    uint32_t e = js_error_make(vm, proto, ms, error_upto(vm, newt));
     jv opts = arg(vm, args, argc, 1);
     if (jv_is_obj(opts) && js_has(vm, jv_idx(opts), A_CAUSE)) js_define(vm, e, A_CAUSE, js_get(vm, opts, A_CAUSE), JS_SHAPE_HIDDEN);
     return jv_obj(e);
@@ -2128,11 +2136,44 @@ static jv promise_elem_fn(js_vm *vm, uint32_t id, uint32_t agg, uint32_t index) 
 static void promise_agg_done(js_vm *vm, uint32_t agg) {
     uint32_t kind = vm->objs[agg].c >> 8;
     if (kind == 2) {
-        /* any: every one rejected */
-        uint32_t e = js_error_new(vm, vm->aggregate_error_proto, js_str_ascii(vm, "All promises were rejected"));
+        /* any: every one rejected (its stack has no calls: no function made the error, V8's own does not run) */
+        uint32_t e = js_error_make(vm, vm->aggregate_error_proto, js_str_ascii(vm, "All promises were rejected"), jv_obj(vm->aggregate_error_proto));
         js_define(vm, e, A_ERRORS, jv_obj(vm->objs[agg].a), JS_SHAPE_HIDDEN);
         promise_target_settle(vm, vm->objs[agg].x, 1, jv_obj(e));
     } else promise_target_settle(vm, vm->objs[agg].x, 0, jv_obj(vm->objs[agg].a));
+}
+
+/* ---- what V8's stacks say of the natives (src/js/stack.c) ---- */
+
+int js_native_hidden(js_vm *vm, uint32_t f) {
+    uint32_t id = vm->objs[f].a;
+    if (id >= JS_HOST_NATIVES) return 1;
+    if (id >= N_MD_FIRST && id < N_MD_FIRST + JMD_N) return 1;
+    if (id >= N_IN_FIRST && id < N_IN_FIRST + JIN_N) return !vm->objs[f].c || !vm->strs[vm->objs[f].c].len;
+    /* the constructor of every typed array, %TypedArray%, which only throws */
+    if (id == N_TA_FIRST + JTN_CTOR) return vm->objs[f].proto == vm->function_proto;
+    switch (id) {
+    case N_ARRAY: case N_FP_CALL: case N_FP_APPLY: case N_THROW_TE: case N_PR_RESOLVE_FN: case N_PR_REJECT_FN: case N_PR_FIN_OK:
+    case N_PR_FIN_ERR: case N_PR_THUNK_VALUE: case N_PR_THUNK_THROW: case N_PR_ELEM_OK: case N_PR_ELEM_ERR: case N_PR_CAP_EXEC:
+    case N_AG_RETURN_OK: case N_AG_RETURN_ERR: case N_AFS_UNWRAP: case N_AFS_CLOSE: case N_PX_FIRST + JPX_PROXY:
+    case N_PX_FIRST + JPX_R_APPLY: case N_PX_FIRST + JPX_R_CONSTRUCT: return 1;
+    default: return 0;
+    }
+}
+
+uint32_t js_promise_next(js_vm *vm, uint32_t f, uint32_t *which, uint32_t *index) {
+    *which = *index = 0;
+    if (vm->objs[f].kind != JK_NATIVE || !jv_is_obj(vm->objs[f].x)) return 0;
+    uint32_t id = vm->objs[f].a, x = jv_idx(vm->objs[f].x);
+    if (id == N_PR_RESOLVE_FN || id == N_PR_REJECT_FN) return x;
+    /* an element's function: its record's aggregate, the aggregate's capability's promise */
+    if ((id != N_PR_ELEM_OK && id != N_PR_ELEM_ERR) || vm->objs[x].c) return 0;
+    uint32_t agg = vm->objs[x].a;
+    *which = (vm->objs[agg].c >> 8) + 1;
+    *index = vm->objs[x].b;
+    jv t = vm->objs[agg].x;
+    if (jv_is_obj(t) && vm->objs[jv_idx(t)].kind == JK_ARRAY) t = js_array_get(vm, jv_idx(t), 0);
+    return jv_is_obj(t) ? jv_idx(t) : 0;
 }
 
 /* ---- the URI functions (ECMA-262 19.2.6) and escape/unescape (B.2.1) ---- */
@@ -3185,12 +3226,12 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (newt != JV_UNDEF && newt != JV_HOLE) return js_to_object(vm, b);
         return b;
     }
-    case N_ERROR: return make_error(vm, vm->error_proto, args, argc);
-    case N_TYPE_ERROR: return make_error(vm, vm->type_error_proto, args, argc);
-    case N_RANGE_ERROR: return make_error(vm, vm->range_error_proto, args, argc);
-    case N_SYNTAX_ERROR: return make_error(vm, vm->syntax_error_proto, args, argc);
-    case N_REFERENCE_ERROR: return make_error(vm, vm->reference_error_proto, args, argc);
-    case N_EVAL_ERROR: return make_error(vm, vm->eval_error_proto, args, argc);
+    case N_ERROR: return make_error(vm, vm->error_proto, args, argc, newt);
+    case N_TYPE_ERROR: return make_error(vm, vm->type_error_proto, args, argc, newt);
+    case N_RANGE_ERROR: return make_error(vm, vm->range_error_proto, args, argc, newt);
+    case N_SYNTAX_ERROR: return make_error(vm, vm->syntax_error_proto, args, argc, newt);
+    case N_REFERENCE_ERROR: return make_error(vm, vm->reference_error_proto, args, argc, newt);
+    case N_EVAL_ERROR: return make_error(vm, vm->eval_error_proto, args, argc, newt);
 
     /* ---- Symbol ---- */
     case N_SYMBOL: {
@@ -3482,9 +3523,9 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_AGGREGATE_ERROR: {
         uint32_t errs = js_array_new(vm, 0);
         if (!iterate_into(vm, a0, errs)) return JV_HOLE;
-        uint32_t m = argc > 1 && a1 != JV_UNDEF ? js_to_string(vm, a1) : A_EMPTY;
-        if (!m) return JV_HOLE;
-        uint32_t e = js_error_new(vm, vm->aggregate_error_proto, m);
+        uint32_t m = argc > 1 && a1 != JV_UNDEF ? js_to_string(vm, a1) : 0;
+        if (vm->throwing) return JV_HOLE;
+        uint32_t e = js_error_make(vm, vm->aggregate_error_proto, m, error_upto(vm, newt));
         js_define(vm, e, A_ERRORS, jv_obj(errs), JS_SHAPE_HIDDEN);
         return jv_obj(e);
     }
@@ -4254,6 +4295,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     if (id >= N_BG_FIRST && id < N_BG_FIRST + JBG_N) return js_big_native(vm, id - N_BG_FIRST, callee, thisv, args, argc, newt);
     if (id >= N_MD_FIRST && id < N_MD_FIRST + JMD_N) return js_module_native(vm, id - N_MD_FIRST, callee, thisv, args, argc, newt);
     if (id >= N_IN_FIRST && id < N_IN_FIRST + JIN_N) return js_intl_native(vm, id - N_IN_FIRST, callee, thisv, args, argc, newt);
+    if (id >= N_ST_FIRST && id < N_ST_FIRST + JST_N) return js_stack_native(vm, id - N_ST_FIRST, callee, thisv, args, argc, newt);
     if (id == N_SP_MATCH) return js_re_native(vm, JRE_SP_MATCH, callee, thisv, args, argc, newt);
     if (id == N_SP_SEARCH) return js_re_native(vm, JRE_SP_SEARCH, callee, thisv, args, argc, newt);
     if (id == N_SP_MATCHALL) return js_re_native(vm, JRE_SP_MATCHALL, callee, thisv, args, argc, newt);
@@ -4859,7 +4901,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (id == N_ENCODE_URI || id == N_ENCODE_URIC) return uri_encode(vm, s, id == N_ENCODE_URI);
         return uri_decode(vm, s, id == N_DECODE_URI);
     }
-    case N_URI_ERROR: return make_error(vm, vm->uri_error_proto, args, argc);
+    case N_URI_ERROR: return make_error(vm, vm->uri_error_proto, args, argc, newt);
     /* ---- Set's ES2025 methods ---- */
     case N_SETP_UNION: case N_SETP_INTERSECTION: case N_SETP_DIFFERENCE: case N_SETP_SYMDIFF: case N_SETP_ISSUBSET: case N_SETP_ISSUPERSET:
     case N_SETP_ISDISJOINT: return set_method(vm, id, thisv, a0);
@@ -5353,6 +5395,7 @@ void js_builtins_init(js_vm *vm) {
         else vm->objs[e].proto = vm->error_ctor;
     }
     defn(vm, vm->error_proto, "toString", N_EP_TOSTRING, 0);
+    js_stack_init(vm, N_ST_FIRST);
     {
         /* URIError, the URI functions' */
         vm->uri_error_proto = js_obj_new(vm, JK_PLAIN, vm->error_proto);
@@ -5538,6 +5581,9 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, genp, "return", N_GEN_RETURN, 1);
     defn(vm, genp, "throw", N_GEN_THROW, 1);
     js_define(vm, genp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Generator")), JS_SHAPE_HIDDEN);
+    vm->gen_fns[0] = jv_idx(js_get(vm, jv_obj(genp), A_NEXT));
+    vm->gen_fns[1] = jv_idx(js_get(vm, jv_obj(genp), A_THROW));
+    vm->gen_fns[2] = jv_idx(js_get(vm, jv_obj(genp), A_RETURN));
     /* async iterators and async generators */
     js_define(vm, vm->async_iterator_proto, JS_KEY_ASYNC_ITERATOR, jv_obj(js_native_new(vm, N_ITP_SELF, js_str_ascii(vm, "[Symbol.asyncIterator]"), 0)), JS_SHAPE_HIDDEN);
     uint32_t agp = vm->async_generator_proto;

@@ -1781,8 +1781,8 @@ static int cmd_js(const char *file) {
     vector<char> url;
     append_range(url, "file://", 7);
     char absbuf[4096];
-    if (realpath(file, absbuf)) append_range(url, absbuf, strlen(absbuf));
-    else append_range(url, file, strlen(file));
+    if (!realpath(file, absbuf)) snprintf(absbuf, sizeof absbuf, "%s", file);
+    append_range(url, absbuf, strlen(absbuf));
     vm.base_url = js_str_utf8(&vm, data(url), len(url));
     size_t fl = strlen(file);
     int rc = 0;
@@ -1802,7 +1802,8 @@ static int cmd_js(const char *file) {
            holding nothing the collector cannot see */
         vm.gc_enabled = 1;
         vm.gc_live_depth = 1;
-        rc = js_eval(&vm, data(src), len(src), file, 1);
+        /* (its functions named in an error's stack as node names a file's: by its path) */
+        rc = js_eval(&vm, data(src), len(src), absbuf, 1);
     }
     /* and between its tasks (a page's waits on its host's roots) */
     vm.gc_enabled = 1;

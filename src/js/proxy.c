@@ -375,8 +375,8 @@ static int px_ordinary_define(js_vm *vm, uint32_t o, uint32_t key, const px_desc
     if (vm->throwing) return -1;
     if (!in_shape) { js_define(vm, o, key, nv, nf); return 1; }
     if (of == nf) {
-        if (acc) {
-            /* the pair in place: its getter and setter given */
+        if (acc && jv_idx(old) != vm->stack_acc) {
+            /* the pair in place: its getter and setter given (every error's stack one pair: not in it) */
             vm->objs[jv_idx(old)].x = vm->objs[jv_idx(nv)].x;
             vm->objs[jv_idx(old)].a = vm->objs[jv_idx(nv)].a;
         } else js_define(vm, o, key, nv, nf);
@@ -1161,6 +1161,19 @@ static jv px_define_refused(js_vm *vm, uint32_t o, uint32_t key) {
     vm->throwing = 0;
     if (h > 0) return px_error(vm, "Cannot redefine property: ", key, 1, "", 0, 0, "");
     return px_error(vm, "Cannot define property ", key, 1, ", object is not extensible", 0, 0, "");
+}
+
+int js_define_pair(js_vm *vm, uint32_t o, uint32_t key, uint32_t acc) {
+    px_desc d;
+    memset(&d, 0, sizeof d);
+    d.has = PD_GET | PD_SET | PD_ENUMERABLE | PD_CONFIGURABLE;
+    d.value = JV_UNDEF;
+    d.get = vm->objs[acc].x;
+    d.set = vm->objs[acc].a ? jv_obj(vm->objs[acc].a) : JV_UNDEF;
+    d.configurable = 1;
+    int r = px_define_desc(vm, o, key, &d);
+    if (r == 0) px_define_refused(vm, o, key);
+    return r > 0;
 }
 
 /* every own property non-configurable (sealed), and non-writable too (frozen)? the object

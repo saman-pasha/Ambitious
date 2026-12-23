@@ -3520,13 +3520,17 @@ static void sh_module_tasks(js_vm *vm) {
     }
 }
 
-/* a script's source run, its record's outcome and its errors set */
-static void sh_run_source(js_vm *vm, uint32_t run, const char *src, size_t n) {
+/* a script's source run, its record's outcome and its errors set; its name in its errors' stacks its URL, the document's
+   for an inline one's */
+static void sh_run_source(js_vm *vm, uint32_t run, const char *src, size_t n, const char *url, size_t un) {
     struct js_host *h = vm->host;
     vm->cur_run = run;
     h->phase = SCRIPT_PHASE_SCRIPT;
     h->nscripts++;
-    int rc = js_eval(vm, src, n, "page", h->nscripts);
+    char name[8400];
+    if (un) snprintf(name, sizeof name, "%.*s", (int)un, url);
+    else sh_page_url(vm, name, sizeof name);
+    int rc = js_eval(vm, src, n, name, h->nscripts);
     script_outcome oc = rc == 0 ? SCRIPT_OUTCOME_RAN : rc == -1 ? SCRIPT_OUTCOME_SYNTAX_ERROR : rc == -3 ? SCRIPT_OUTCOME_STOPPED : SCRIPT_OUTCOME_THREW;
     h->rt->run[run].outcome = oc;
     if (rc == -1 || rc == -2) {
@@ -3595,7 +3599,7 @@ static uint32_t sh_run_elem(js_vm *vm, uint32_t x, script_insertion how, const c
     append_range(wn, data(h->wnodes), len(h->wnodes));
     h->cur_script = x;
     if (un) h->ext_run++;
-    sh_run_source(vm, run, src, n);
+    sh_run_source(vm, run, src, n, url, un);
     if (un) h->ext_run--;
     h->cur_script = saved_cur;
     vm->cur_run = saved_run;
