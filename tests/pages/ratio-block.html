@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>aspect-ratio: blocks, floats and inline-blocks</title>
+<!-- CSS Sizing 4, 4: a box that is not replaced sized by its ratio -- its height of its width, its width of a definite height, its limits through the ratio, box-sizing, the automatic minimum (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/20px monospace }
+.s { position: relative; display: flow-root; width: 300px; height: 130px }
+.s > * { background: #cde }
+.f { float: left }
+.i { display: inline-block }
+</style></head><body>
+<!-- the height of the width -->
+<div class="s"><div id="a1" style="width:100px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a2" style="width:100px;aspect-ratio:auto 2/1"></div></div>
+<div class="s"><div id="a3" style="width:100px;aspect-ratio:2.5"></div></div>
+<div class="s"><div id="a4" style="width:50%;aspect-ratio:2"></div></div>
+<div class="s"><div id="a5" style="width:33px;aspect-ratio:16/9"></div></div>
+<div class="s"><div id="a6" style="aspect-ratio:4/1"></div></div>
+<div class="s"><div id="a7" style="margin:0 20px;aspect-ratio:4/1"></div></div>
+<div class="s"><div id="a8" style="width:100px;aspect-ratio:0/1"></div></div>
+<div class="s"><div id="a9" style="width:100px;aspect-ratio:1/0"></div></div>
+<div class="s"><div id="a10" style="width:min-content;aspect-ratio:1/1">hello you</div></div>
+<div class="s"><div id="a11" style="width:max-content;aspect-ratio:2/1">hello you</div></div>
+<div class="s"><div id="a12" style="width:fit-content;aspect-ratio:2/1">hello you</div></div>
+<!-- the width of a definite height -->
+<div class="s"><div id="a13" style="height:50px;aspect-ratio:2/1">x</div></div>
+<div class="s"><div id="a14" style="height:50px;aspect-ratio:auto 2/1">x</div></div>
+<div class="s"><div id="a15" style="height:50%;aspect-ratio:1/1">x</div></div>
+<div class="s"><div id="a16" style="height:33px;aspect-ratio:16/9">x</div></div>
+<div class="s"><div id="a17" style="height:20px;aspect-ratio:1/3;margin:0 auto">x</div></div>
+<div class="s"><div id="a18" style="height:50px;width:fit-content;aspect-ratio:2/1">x</div></div>
+<div class="s"><div id="a19" style="height:50px;width:min-content;aspect-ratio:3/1">x</div></div>
+<!-- content wider or taller than the ratio makes it: the automatic minimum, none where it scrolls -->
+<div class="s"><div id="a20" style="height:20px;aspect-ratio:1/1">hellohello</div></div>
+<div class="s"><div id="a21" style="height:20px;aspect-ratio:1/1;min-width:0">hellohello</div></div>
+<div class="s"><div id="a22" style="height:20px;aspect-ratio:1/1;overflow:hidden">hellohello</div></div>
+<div class="s"><div id="a23" style="height:20px;aspect-ratio:1/1;overflow:clip">hellohello</div></div>
+<div class="s"><div id="a24" style="height:20px;aspect-ratio:1/1;max-width:50px">hellohello</div></div>
+<div class="s"><div id="a25" style="width:50px;aspect-ratio:5/1">a b c d e f g h</div></div>
+<div class="s"><div id="a26" style="width:50px;aspect-ratio:5/1;min-height:0">a b c d e f g h</div></div>
+<div class="s"><div id="a27" style="width:50px;aspect-ratio:5/1;overflow:hidden">a b c d e f g h</div></div>
+<div class="s"><div id="a28" style="width:50px;aspect-ratio:5/1;overflow:clip">a b c d e f g h</div></div>
+<div class="s"><div id="a29" style="width:50px;aspect-ratio:5/1;max-height:30px">a b c d e f g h</div></div>
+<div class="s"><div id="a30" style="width:50px;aspect-ratio:5/1;min-height:auto">a b c d e f g h</div></div>
+<!-- box-sizing: the border box by a ratio alone, the content box with auto -->
+<div class="s"><div id="a31" style="width:100px;padding:5px 10px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a32" style="width:100px;padding:5px 10px;box-sizing:border-box;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a33" style="width:100px;padding:5px 10px;box-sizing:border-box;aspect-ratio:auto 2/1"></div></div>
+<div class="s"><div id="a34" style="height:50px;padding:5px 10px;border:3px solid;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a35" style="height:50px;padding:5px 10px;border:3px solid;box-sizing:border-box;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a36" style="width:10px;padding:20px;box-sizing:border-box;aspect-ratio:3/1"></div></div>
+<div class="s"><div id="a37" style="aspect-ratio:5/1;padding:10px;border:1px solid;box-sizing:border-box"></div></div>
+<!-- the limits, through the ratio too -->
+<div class="s"><div id="a38" style="width:200px;max-width:100px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a39" style="max-width:100px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a40" style="aspect-ratio:3/1;max-height:50px"></div></div>
+<div class="s"><div id="a41" style="aspect-ratio:3/1;min-height:110px"></div></div>
+<div class="s"><div id="a42" style="aspect-ratio:3/1;min-width:330px"></div></div>
+<div class="s"><div id="a43" style="width:100px;aspect-ratio:2/1;max-height:30px"></div></div>
+<div class="s"><div id="a44" style="width:100px;aspect-ratio:2/1;min-height:70px"></div></div>
+<div class="s"><div id="a45" style="height:50px;aspect-ratio:2/1;min-width:120px"></div></div>
+<div class="s"><div id="a46" style="height:50px;aspect-ratio:2/1;max-width:80px"></div></div>
+<div class="s"><div id="a47" style="height:50px;max-height:40px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a48" style="height:50px;min-height:60px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a49" style="max-width:120px;max-height:40px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a50" style="min-width:120px;max-height:40px;aspect-ratio:2/1"></div></div>
+<div class="s"><div id="a51" style="max-width:50%;min-height:30%;aspect-ratio:5/1"></div></div>
+<!-- floats and inline-blocks: shrunk to fit, or by the ratio -->
+<div class="s"><div id="a52" class="f" style="aspect-ratio:2/1">hello</div></div>
+<div class="s"><div id="a53" class="f" style="aspect-ratio:1/3">hello</div></div>
+<div class="s"><div id="a54" class="f" style="height:50px;aspect-ratio:2/1">hello</div></div>
+<div class="s"><div id="a55" class="f" style="width:80px;aspect-ratio:2/1">hello</div></div>
+<div class="s"><div id="a56" class="f" style="aspect-ratio:1/1;min-height:50px">hello</div></div>
+<div class="s"><div id="a57" class="f" style="aspect-ratio:1/1;max-height:20px">hello</div></div>
+<div class="s"><div id="a58" class="f" style="height:50%;aspect-ratio:1/1">hello</div></div>
+<div class="s"><div id="a59" class="f" style="aspect-ratio:2/1;padding:4px">hello</div></div>
+<div class="s"><div id="a60" class="f" style="height:20px;aspect-ratio:1/1;max-width:50px">hello</div></div>
+<div class="s"><div id="a61" class="i" style="aspect-ratio:2/1">hello</div></div>
+<div class="s"><div id="a62" class="i" style="aspect-ratio:1/3">hello</div></div>
+<div class="s"><div id="a63" class="i" style="height:50px;aspect-ratio:2/1">hello</div></div>
+<div class="s"><div id="a64" class="i" style="width:80px;aspect-ratio:2/1">hello</div></div>
+<div class="s"><div id="a65" class="i" style="aspect-ratio:1/1;min-height:50px">hello</div></div>
+<div class="s"><div id="a66" class="i" style="aspect-ratio:1/1;max-height:20px">hello</div></div>
+<div class="s"><div id="a67" class="i" style="height:50%;aspect-ratio:1/1">hello</div></div>
+<div class="s"><div id="a68" class="i" style="aspect-ratio:2/1;padding:4px">hello</div></div>
+<div class="s"><div id="a69" class="i" style="height:20px;aspect-ratio:1/1;max-width:50px">hello</div></div>
+<!-- what is in it: percentages of its height, boxes by ratio in boxes by ratio -->
+<div class="s"><div id="a70" style="width:100px;aspect-ratio:2/1"><div id="b70" style="height:50%"></div></div></div>
+<div class="s"><div id="a71" style="width:100px;aspect-ratio:4/1"><div id="b71" style="height:200%">x</div></div></div>
+<div class="s"><div id="a72" style="width:200px;aspect-ratio:2/1"><div id="b72" style="height:50%;aspect-ratio:1/1"><div id="c72" style="width:50%;height:50%"></div></div></div></div>
+<div class="s"><div id="a73" style="width:90px;aspect-ratio:3/1"><div id="b73" style="margin:10px 0;height:15px"></div></div><div id="c73" style="height:5px"></div></div>
+<div class="s"><div id="a74" style="width:90px;aspect-ratio:3/1"><div id="b74" style="margin:10px 0;height:30px"></div></div><div id="c74" style="height:5px"></div></div>
+<div class="s"><div id="a75" style="width:90px;aspect-ratio:3/1"><div class="f" id="b75" style="width:20px;height:50px"></div></div></div>
+<div class="s"><div id="a76" style="width:90px;aspect-ratio:3/1;display:flow-root"><div class="f" id="b76" style="width:20px;height:50px"></div></div></div>
+</body></html>

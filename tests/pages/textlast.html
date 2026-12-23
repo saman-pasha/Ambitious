@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>text-align-last</title>
+<!-- CSS Text 3, 7.2: a block's last line and the lines before a forced break, by text-align-last, under each text-align and direction (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/20px monospace }
+.s { height: 90px; width: 300px; padding: 10px 0 0 40px }
+.s > div { width: 200px }
+</style></head><body>
+<div class="s"><div id="a1" style="text-align-last:auto"><span id="b1">aa</span> bb cc <span id="c1">dd</span> eeeeeeee ffff <span id="d1">gg</span> hh</div></div>
+<div class="s"><div id="a2" style="text-align-last:auto"><span id="b2">aa</span> bb<br><span id="c2">dd</span> eeeeeeee ffff <span id="d2">gg</span> hh</div></div>
+<div class="s"><div id="a3" style="text-align-last:start"><span id="b3">aa</span> bb cc <span id="c3">dd</span> eeeeeeee ffff <span id="d3">gg</span> hh</div></div>
+<div class="s"><div id="a4" style="text-align-last:start"><span id="b4">aa</span> bb<br><span id="c4">dd</span> eeeeeeee ffff <span id="d4">gg</span> hh</div></div>
+<div class="s"><div id="a5" style="text-align-last:end"><span id="b5">aa</span> bb cc <span id="c5">dd</span> eeeeeeee ffff <span id="d5">gg</span> hh</div></div>
+<div class="s"><div id="a6" style="text-align-last:end"><span id="b6">aa</span> bb<br><span id="c6">dd</span> eeeeeeee ffff <span id="d6">gg</span> hh</div></div>
+<div class="s"><div id="a7" style="text-align-last:left"><span id="b7">aa</span> bb cc <span id="c7">dd</span> eeeeeeee ffff <span id="d7">gg</span> hh</div></div>
+<div class="s"><div id="a8" style="text-align-last:left"><span id="b8">aa</span> bb<br><span id="c8">dd</span> eeeeeeee ffff <span id="d8">gg</span> hh</div></div>
+<div class="s"><div id="a9" style="text-align-last:center"><span id="b9">aa</span> bb cc <span id="c9">dd</span> eeeeeeee ffff <span id="d9">gg</span> hh</div></div>
+<div class="s"><div id="a10" style="text-align-last:center"><span id="b10">aa</span> bb<br><span id="c10">dd</span> eeeeeeee ffff <span id="d10">gg</span> hh</div></div>
+<div class="s"><div id="a11" style="text-align-last:justify"><span id="b11">aa</span> bb cc <span id="c11">dd</span> eeeeeeee ffff <span id="d11">gg</span> hh</div></div>
+<div class="s"><div id="a12" style="text-align-last:justify"><span id="b12">aa</span> bb<br><span id="c12">dd</span> eeeeeeee ffff <span id="d12">gg</span> hh</div></div>
+<div class="s"><div id="a13" style="text-align:justify;text-align-last:auto"><span id="b13">aa</span> bb cc <span id="c13">dd</span> eeeeeeee ffff <span id="d13">gg</span> hh</div></div>
+<div class="s"><div id="a14" style="text-align:justify;text-align-last:auto"><span id="b14">aa</span> bb<br><span id="c14">dd</span> eeeeeeee ffff <span id="d14">gg</span> hh</div></div>
+<div class="s"><div id="a15" style="text-align:justify;text-align-last:start"><span id="b15">aa</span> bb cc <span id="c15">dd</span> eeeeeeee ffff <span id="d15">gg</span> hh</div></div>
+<div class="s"><div id="a16" style="text-align:justify;text-align-last:start"><span id="b16">aa</span> bb<br><span id="c16">dd</span> eeeeeeee ffff <span id="d16">gg</span> hh</div></div>
+<div class="s"><div id="a17" style="text-align:justify;text-align-last:end"><span id="b17">aa</span> bb cc <span id="c17">dd</span> eeeeeeee ffff <span id="d17">gg</span> hh</div></div>
+<div class="s"><div id="a18" style="text-align:justify;text-align-last:end"><span id="b18">aa</span> bb<br><span id="c18">dd</span> eeeeeeee ffff <span id="d18">gg</span> hh</div></div>
+<div class="s"><div id="a19" style="text-align:justify;text-align-last:left"><span id="b19">aa</span> bb cc <span id="c19">dd</span> eeeeeeee ffff <span id="d19">gg</span> hh</div></div>
+<div class="s"><div id="a20" style="text-align:justify;text-align-last:left"><span id="b20">aa</span> bb<br><span id="c20">dd</span> eeeeeeee ffff <span id="d20">gg</span> hh</div></div>
+<div class="s"><div id="a21" style="text-align:justify;text-align-last:center"><span id="b21">aa</span> bb cc <span id="c21">dd</span> eeeeeeee ffff <span id="d21">gg</span> hh</div></div>
+<div class="s"><div id="a22" style="text-align:justify;text-align-last:center"><span id="b22">aa</span> bb<br><span id="c22">dd</span> eeeeeeee ffff <span id="d22">gg</span> hh</div></div>
+<div class="s"><div id="a23" style="text-align:justify;text-align-last:justify"><span id="b23">aa</span> bb cc <span id="c23">dd</span> eeeeeeee ffff <span id="d23">gg</span> hh</div></div>
+<div class="s"><div id="a24" style="text-align:justify;text-align-last:justify"><span id="b24">aa</span> bb<br><span id="c24">dd</span> eeeeeeee ffff <span id="d24">gg</span> hh</div></div>
+<div class="s"><div id="a25" style="text-align:center;text-align-last:auto"><span id="b25">aa</span> bb cc <span id="c25">dd</span> eeeeeeee ffff <span id="d25">gg</span> hh</div></div>
+<div class="s"><div id="a26" style="text-align:center;text-align-last:start"><span id="b26">aa</span> bb cc <span id="c26">dd</span> eeeeeeee ffff <span id="d26">gg</span> hh</div></div>
+<div class="s"><div id="a27" style="text-align:center;text-align-last:end"><span id="b27">aa</span> bb cc <span id="c27">dd</span> eeeeeeee ffff <span id="d27">gg</span> hh</div></div>
+<div class="s"><div id="a28" style="text-align:center;text-align-last:left"><span id="b28">aa</span> bb cc <span id="c28">dd</span> eeeeeeee ffff <span id="d28">gg</span> hh</div></div>
+<div class="s"><div id="a29" style="text-align:center;text-align-last:center"><span id="b29">aa</span> bb cc <span id="c29">dd</span> eeeeeeee ffff <span id="d29">gg</span> hh</div></div>
+<div class="s"><div id="a30" style="text-align:center;text-align-last:justify"><span id="b30">aa</span> bb cc <span id="c30">dd</span> eeeeeeee ffff <span id="d30">gg</span> hh</div></div>
+<div class="s"><div id="a31" style="text-align:center;text-align-last:justify"><span id="b31">aa</span> bb<br><span id="c31">dd</span> eeeeeeee ffff <span id="d31">gg</span> hh</div></div>
+<div class="s"><div id="a32" style="text-align:right;text-align-last:auto"><span id="b32">aa</span> bb cc <span id="c32">dd</span> eeeeeeee ffff <span id="d32">gg</span> hh</div></div>
+<div class="s"><div id="a33" style="text-align:right;text-align-last:start"><span id="b33">aa</span> bb cc <span id="c33">dd</span> eeeeeeee ffff <span id="d33">gg</span> hh</div></div>
+<div class="s"><div id="a34" style="text-align:right;text-align-last:end"><span id="b34">aa</span> bb cc <span id="c34">dd</span> eeeeeeee ffff <span id="d34">gg</span> hh</div></div>
+<div class="s"><div id="a35" style="text-align:right;text-align-last:left"><span id="b35">aa</span> bb cc <span id="c35">dd</span> eeeeeeee ffff <span id="d35">gg</span> hh</div></div>
+<div class="s"><div id="a36" style="text-align:right;text-align-last:center"><span id="b36">aa</span> bb cc <span id="c36">dd</span> eeeeeeee ffff <span id="d36">gg</span> hh</div></div>
+<div class="s"><div id="a37" style="text-align:right;text-align-last:justify"><span id="b37">aa</span> bb cc <span id="c37">dd</span> eeeeeeee ffff <span id="d37">gg</span> hh</div></div>
+<div class="s"><div id="a38" style="text-align:right;text-align-last:justify"><span id="b38">aa</span> bb<br><span id="c38">dd</span> eeeeeeee ffff <span id="d38">gg</span> hh</div></div>
+<div class="s"><div id="a39" style="direction:rtl;text-align-last:auto"><span id="b39">aa</span> bb cc <span id="c39">dd</span> eeeeeeee ffff <span id="d39">gg</span> hh</div></div>
+<div class="s"><div id="a40" style="direction:rtl;text-align-last:auto"><span id="b40">aa</span> bb<br><span id="c40">dd</span> eeeeeeee ffff <span id="d40">gg</span> hh</div></div>
+<div class="s"><div id="a41" style="direction:rtl;text-align-last:start"><span id="b41">aa</span> bb cc <span id="c41">dd</span> eeeeeeee ffff <span id="d41">gg</span> hh</div></div>
+<div class="s"><div id="a42" style="direction:rtl;text-align-last:start"><span id="b42">aa</span> bb<br><span id="c42">dd</span> eeeeeeee ffff <span id="d42">gg</span> hh</div></div>
+<div class="s"><div id="a43" style="direction:rtl;text-align-last:end"><span id="b43">aa</span> bb cc <span id="c43">dd</span> eeeeeeee ffff <span id="d43">gg</span> hh</div></div>
+<div class="s"><div id="a44" style="direction:rtl;text-align-last:end"><span id="b44">aa</span> bb<br><span id="c44">dd</span> eeeeeeee ffff <span id="d44">gg</span> hh</div></div>
+<div class="s"><div id="a45" style="direction:rtl;text-align-last:left"><span id="b45">aa</span> bb cc <span id="c45">dd</span> eeeeeeee ffff <span id="d45">gg</span> hh</div></div>
+<div class="s"><div id="a46" style="direction:rtl;text-align-last:left"><span id="b46">aa</span> bb<br><span id="c46">dd</span> eeeeeeee ffff <span id="d46">gg</span> hh</div></div>
+<div class="s"><div id="a47" style="direction:rtl;text-align-last:center"><span id="b47">aa</span> bb cc <span id="c47">dd</span> eeeeeeee ffff <span id="d47">gg</span> hh</div></div>
+<div class="s"><div id="a48" style="direction:rtl;text-align-last:center"><span id="b48">aa</span> bb<br><span id="c48">dd</span> eeeeeeee ffff <span id="d48">gg</span> hh</div></div>
+<div class="s"><div id="a49" style="direction:rtl;text-align-last:justify"><span id="b49">aa</span> bb cc <span id="c49">dd</span> eeeeeeee ffff <span id="d49">gg</span> hh</div></div>
+<div class="s"><div id="a50" style="direction:rtl;text-align-last:justify"><span id="b50">aa</span> bb<br><span id="c50">dd</span> eeeeeeee ffff <span id="d50">gg</span> hh</div></div>
+<div class="s"><div id="a51" style="direction:rtl;text-align:justify;text-align-last:auto"><span id="b51">aa</span> bb cc <span id="c51">dd</span> eeeeeeee ffff <span id="d51">gg</span> hh</div></div>
+<div class="s"><div id="a52" style="direction:rtl;text-align:justify;text-align-last:auto"><span id="b52">aa</span> bb<br><span id="c52">dd</span> eeeeeeee ffff <span id="d52">gg</span> hh</div></div>
+<div class="s"><div id="a53" style="direction:rtl;text-align:justify;text-align-last:start"><span id="b53">aa</span> bb cc <span id="c53">dd</span> eeeeeeee ffff <span id="d53">gg</span> hh</div></div>
+<div class="s"><div id="a54" style="direction:rtl;text-align:justify;text-align-last:start"><span id="b54">aa</span> bb<br><span id="c54">dd</span> eeeeeeee ffff <span id="d54">gg</span> hh</div></div>
+<div class="s"><div id="a55" style="direction:rtl;text-align:justify;text-align-last:end"><span id="b55">aa</span> bb cc <span id="c55">dd</span> eeeeeeee ffff <span id="d55">gg</span> hh</div></div>
+<div class="s"><div id="a56" style="direction:rtl;text-align:justify;text-align-last:end"><span id="b56">aa</span> bb<br><span id="c56">dd</span> eeeeeeee ffff <span id="d56">gg</span> hh</div></div>
+<div class="s"><div id="a57" style="direction:rtl;text-align:justify;text-align-last:left"><span id="b57">aa</span> bb cc <span id="c57">dd</span> eeeeeeee ffff <span id="d57">gg</span> hh</div></div>
+<div class="s"><div id="a58" style="direction:rtl;text-align:justify;text-align-last:left"><span id="b58">aa</span> bb<br><span id="c58">dd</span> eeeeeeee ffff <span id="d58">gg</span> hh</div></div>
+<div class="s"><div id="a59" style="direction:rtl;text-align:justify;text-align-last:center"><span id="b59">aa</span> bb cc <span id="c59">dd</span> eeeeeeee ffff <span id="d59">gg</span> hh</div></div>
+<div class="s"><div id="a60" style="direction:rtl;text-align:justify;text-align-last:center"><span id="b60">aa</span> bb<br><span id="c60">dd</span> eeeeeeee ffff <span id="d60">gg</span> hh</div></div>
+<div class="s"><div id="a61" style="direction:rtl;text-align:justify;text-align-last:justify"><span id="b61">aa</span> bb cc <span id="c61">dd</span> eeeeeeee ffff <span id="d61">gg</span> hh</div></div>
+<div class="s"><div id="a62" style="direction:rtl;text-align:justify;text-align-last:justify"><span id="b62">aa</span> bb<br><span id="c62">dd</span> eeeeeeee ffff <span id="d62">gg</span> hh</div></div>
+<div class="s"><div id="a63" style="direction:rtl;text-align:center;text-align-last:auto"><span id="b63">aa</span> bb cc <span id="c63">dd</span> eeeeeeee ffff <span id="d63">gg</span> hh</div></div>
+<div class="s"><div id="a64" style="direction:rtl;text-align:center;text-align-last:start"><span id="b64">aa</span> bb cc <span id="c64">dd</span> eeeeeeee ffff <span id="d64">gg</span> hh</div></div>
+<div class="s"><div id="a65" style="direction:rtl;text-align:center;text-align-last:end"><span id="b65">aa</span> bb cc <span id="c65">dd</span> eeeeeeee ffff <span id="d65">gg</span> hh</div></div>
+<div class="s"><div id="a66" style="direction:rtl;text-align:center;text-align-last:left"><span id="b66">aa</span> bb cc <span id="c66">dd</span> eeeeeeee ffff <span id="d66">gg</span> hh</div></div>
+<div class="s"><div id="a67" style="direction:rtl;text-align:center;text-align-last:center"><span id="b67">aa</span> bb cc <span id="c67">dd</span> eeeeeeee ffff <span id="d67">gg</span> hh</div></div>
+<div class="s"><div id="a68" style="direction:rtl;text-align:center;text-align-last:justify"><span id="b68">aa</span> bb cc <span id="c68">dd</span> eeeeeeee ffff <span id="d68">gg</span> hh</div></div>
+<div class="s"><div id="a69" style="direction:rtl;text-align:center;text-align-last:justify"><span id="b69">aa</span> bb<br><span id="c69">dd</span> eeeeeeee ffff <span id="d69">gg</span> hh</div></div>
+<div class="s"><div id="a70" style="direction:rtl;text-align:right;text-align-last:auto"><span id="b70">aa</span> bb cc <span id="c70">dd</span> eeeeeeee ffff <span id="d70">gg</span> hh</div></div>
+<div class="s"><div id="a71" style="direction:rtl;text-align:right;text-align-last:start"><span id="b71">aa</span> bb cc <span id="c71">dd</span> eeeeeeee ffff <span id="d71">gg</span> hh</div></div>
+<div class="s"><div id="a72" style="direction:rtl;text-align:right;text-align-last:end"><span id="b72">aa</span> bb cc <span id="c72">dd</span> eeeeeeee ffff <span id="d72">gg</span> hh</div></div>
+<div class="s"><div id="a73" style="direction:rtl;text-align:right;text-align-last:left"><span id="b73">aa</span> bb cc <span id="c73">dd</span> eeeeeeee ffff <span id="d73">gg</span> hh</div></div>
+<div class="s"><div id="a74" style="direction:rtl;text-align:right;text-align-last:center"><span id="b74">aa</span> bb cc <span id="c74">dd</span> eeeeeeee ffff <span id="d74">gg</span> hh</div></div>
+<div class="s"><div id="a75" style="direction:rtl;text-align:right;text-align-last:justify"><span id="b75">aa</span> bb cc <span id="c75">dd</span> eeeeeeee ffff <span id="d75">gg</span> hh</div></div>
+<div class="s"><div id="a76" style="direction:rtl;text-align:right;text-align-last:justify"><span id="b76">aa</span> bb<br><span id="c76">dd</span> eeeeeeee ffff <span id="d76">gg</span> hh</div></div>
+<!-- justified last lines: one word, white space kept, a block in the text, inherited, beside a float, too long -->
+<div class="s"><div id="a77" style="text-align-last:justify;"><span id="b77">aa</span></div></div>
+<div class="s"><div id="a78" style="text-align-last:justify;"><span id="b78">aa</span> <span id="c78">bb</span></div></div>
+<div class="s"><div id="a79" style="text-align-last:justify;white-space:pre"><span id="b79">aa</span> bb
+<span id="c79">cc</span>  <span id="d79">dd</span></div></div>
+<div class="s"><div id="a80" style="text-align-last:justify;white-space:pre-wrap"><span id="b80">aa</span> bb
+<span id="c80">cc</span>  <span id="d80">dd</span> </div></div>
+<div class="s"><div id="a81" style="text-align-last:justify;"><span id="b81">aa</span> bb<div style="height:5px"></div><span id="c81">cc</span> <span id="d81">dd</span></div></div>
+<div class="s"><div id="a82" style="text-align-last:justify;"><div><span id="b82">aa</span> <span id="c82">bb</span></div></div></div>
+<div class="s"><div id="a83" style="text-align-last:justify;"><div style="float:left;width:24px;height:12px"></div><span id="b83">aa</span> <span id="c83">bb</span></div></div>
+<div class="s"><div id="a84" style="text-align-last:justify;white-space:nowrap"><span id="b84">aa</span> bb cc <span id="c84">dd</span> eeeeeeee ffff <span id="d84">gg</span> hh</div></div>
+<div class="s"><div id="a85" style="text-align-last:justify;text-indent:20px"><span id="b85">aa</span> <span id="c85">bb</span></div></div>
+<div class="s"><div id="a86" style="direction:rtl;text-align-last:justify;"><span id="b86">aa</span></div></div>
+<div class="s"><div id="a87" style="direction:rtl;text-align-last:justify;"><span id="b87">aa</span> <span id="c87">bb</span></div></div>
+<div class="s"><div id="a88" style="direction:rtl;text-align-last:justify;white-space:pre"><span id="b88">aa</span> bb
+<span id="c88">cc</span>  <span id="d88">dd</span></div></div>
+<div class="s"><div id="a89" style="direction:rtl;text-align-last:justify;white-space:pre-wrap"><span id="b89">aa</span> bb
+<span id="c89">cc</span>  <span id="d89">dd</span> </div></div>
+<div class="s"><div id="a90" style="direction:rtl;text-align-last:justify;"><span id="b90">aa</span> bb<div style="height:5px"></div><span id="c90">cc</span> <span id="d90">dd</span></div></div>
+<div class="s"><div id="a91" style="direction:rtl;text-align-last:justify;"><div><span id="b91">aa</span> <span id="c91">bb</span></div></div></div>
+<div class="s"><div id="a92" style="direction:rtl;text-align-last:justify;"><div style="float:left;width:24px;height:12px"></div><span id="b92">aa</span> <span id="c92">bb</span></div></div>
+<div class="s"><div id="a93" style="direction:rtl;text-align-last:justify;white-space:nowrap"><span id="b93">aa</span> bb cc <span id="c93">dd</span> eeeeeeee ffff <span id="d93">gg</span> hh</div></div>
+<div class="s"><div id="a94" style="direction:rtl;text-align-last:justify;text-indent:20px"><span id="b94">aa</span> <span id="c94">bb</span></div></div>
+</body></html>
