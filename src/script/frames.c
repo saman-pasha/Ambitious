@@ -763,6 +763,20 @@ void script_frames_roots(js_vm *vm, vector<jv> *out) {
     if (h->mhandler) push(*out, jv_obj(h->mhandler));
 }
 
+/* The page's time is one for all its frames (js.h: now, origin, epoch). A document begins when its VM is made ready, at the
+   latest time any of the page's has; the first of them read the wall clock for all */
+void script_frames_time(js_vm *vm) {
+    sh_frames *fr = vm->host->fr;
+    if (!fr) return;
+    for (uint32_t k = 0; k <= fr->n; k++) {
+        const js_vm *v = fr->vm[k];
+        if (v && v != vm && v->host && v->host->ready && v->now > vm->now) vm->now = v->now;
+    }
+    vm->origin = vm->task = vm->now;
+    if (fr->epoch == 0) fr->epoch = vm->epoch;
+    else vm->epoch = fr->epoch;
+}
+
 /* ---- the event loop over every frame's VM ---- */
 
 /* every made VM's timers' order brought up to the latest */

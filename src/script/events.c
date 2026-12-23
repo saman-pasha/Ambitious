@@ -371,7 +371,7 @@ jv sh_event_of(js_vm *vm, uint32_t iface, uint32_t type, uint32_t flags) {
     vm->objs[e].a = flags;
     vm->objs[e].b = type;
     vm->objs[e].x = JV_UNDEF;
-    idl_set_field(vm, e, Event_timeStamp, jv_num(vm->now));
+    idl_set_field(vm, e, Event_timeStamp, jv_num(js_told(vm, vm->now)));
     return jv_obj(e);
 }
 jv sh_event_new(js_vm *vm, uint32_t type, uint32_t flags) { return sh_event_of(vm, IDL_Event, type, flags); }
