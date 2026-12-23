@@ -1,0 +1,9 @@
+#!/bin/sh
+# tools/gen-idl DIR -- the interfaces' table, their numbers and the units' cases from src/script/idl/*.pl and
+# tests/chromium.idl (tools/gen-idl.pl), written under DIR: src/script (make idl), or a directory of the gate's
+# to compare with it.
+AMB_ROOT=${AMB_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+. "$AMB_ROOT/toolchain/env.sh"
+[ $# -eq 1 ] || { echo "usage: tools/gen-idl DIR" >&2; exit 2; }
+mkdir -p "$1/idl"
+exec timeout 300 "$AMB_COCOLOG" -s "$AMB_ROOT/tools/gen-idl.pl" -- "$1" "$AMB_ROOT/tests/chromium.idl" "$AMB_ROOT"/src/script/idl/*.pl < /dev/null
