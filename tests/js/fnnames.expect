@@ -1,0 +1,26 @@
+2 "2" length,name
+5 "5" length,name,arguments,caller,prototype
+z "z" length,name
+z1 "get z1" length,name
+z1 "set z1" length,name
+z2 "z2" length,name
+z3 "z3" length,name,prototype
+a b "a b" length,name,arguments,caller,prototype
+Object.x "Object.x" length,name
+Symbol(sy) "[sy]" length,name,arguments,caller,prototype
+Symbol() "" length,name
+z z get [sy] z5 [sy] q
+""
+key,value
+key,second
+key,get,inner
+Cannot access 'y1' before initialization
+Cannot access 'y1' before initialization
+Cannot access 'b' before initialization
+Cannot access 'b' before initialization
+Cannot access 'a' before initialization
+Cannot access 'y2' before initialization
+Cannot access 'x' before initialization
+Cannot access 'x' before initialization
+Cannot access 'x' before initialization
+Cannot access 'x' before initialization

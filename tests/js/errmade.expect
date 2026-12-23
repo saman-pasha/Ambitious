@@ -1,0 +1,10 @@
+made [object Error] Error: m true
+  TypeError: Error: m is not a constructor | TypeError: Method Map.prototype.get called on incompatible receiver Error: m | TypeError: Promise resolver Error: m is not a function
+named [object Error] Named: n false
+  TypeError: Named: n is not a constructor | TypeError: Method Map.prototype.get called on incompatible receiver Named: n | TypeError: Promise resolver Named: n is not a function
+reflected [object Error] Error: r true
+  TypeError: Error: r is not a constructor | TypeError: Method Map.prototype.get called on incompatible receiver Error: r | TypeError: Promise resolver Error: r is not a function
+plain [object Error] Error: p false
+  TypeError: Error: p is not a constructor | TypeError: Method Map.prototype.get called on incompatible receiver Error: p | TypeError: Promise resolver Error: p is not a function
+none [object Error] Error true
+  TypeError: Error is not a constructor | TypeError: Method Map.prototype.get called on incompatible receiver Error | TypeError: Promise resolver Error is not a function

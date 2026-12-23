@@ -1,0 +1,152 @@
+sub plain Sub: m
+    at stack-console.html:6:22
+    at L (stack-console.html:4:44)
+    at stack-console.html:6:1
+sub stack Error: other Sub: m
+    at x
+sub stack Error: m Sub: m
+    at x
+sub stack Errorm Sub: m
+    at x
+sub stack Error m Sub: m
+    at x
+sub stack xError: m Sub: m
+    at x
+sub stack m only Sub: m
+sub no msg stack Error Sub
+sub no msg stack Error frames Sub
+    at y
+sub no msg stack foo Sub
+    at y
+sub no msg stack Errorx Sub
+    at y
+sub no msg stack empty Sub
+error no msg stack empty Error
+error no msg stack foo Error
+error msg stack empty Error: m
+error msg stack frames only Error: m
+    at q
+error msg stack no message, frames Error: m
+    at q
+    at r
+error msg stack no message, at no indent Error: k
+error msg stack frames hold message Error: q
+    at q
+    at r
+error stack number Error: m
+error stack object Error: m
+ty TypeError: m
+    at stack-console.html:27:15
+    at L (stack-console.html:4:44)
+    at stack-console.html:27:1
+ty stack Error TypeError: m
+    at y
+name own before Own: m
+    at stack-console.html:29:40
+    at L (stack-console.html:4:44)
+    at stack-console.html:29:1
+name own Error Sub: m
+    at stack-console.html:30:39
+    at L (stack-console.html:4:44)
+    at stack-console.html:30:1
+name after read Late: m
+    at stack-console.html:31:40
+    at L (stack-console.html:4:44)
+    at stack-console.html:31:1
+name empty Error: m
+    at stack-console.html:32:35
+    at L (stack-console.html:4:44)
+    at stack-console.html:32:1
+name number Error: m
+    at stack-console.html:33:36
+    at L (stack-console.html:4:44)
+    at stack-console.html:33:1
+proto name PN: m
+    at stack-console.html:34:83
+    at L (stack-console.html:4:44)
+    at stack-console.html:34:1
+fn ctor real Error: m
+    at new F (stack-console.html:35:53)
+    at stack-console.html:35:171
+    at L (stack-console.html:4:44)
+    at stack-console.html:35:1
+fn ctor real, constructor Error: m
+    at new F (stack-console.html:36:66)
+    at stack-console.html:36:215
+    at L (stack-console.html:4:44)
+    at stack-console.html:36:1
+null proto Error: m
+    at stack-console.html:37:35
+    at L (stack-console.html:4:44)
+    at stack-console.html:37:1
+null proto message Z: m
+    at stack-console.html:38:43
+    at L (stack-console.html:4:44)
+    at stack-console.html:38:1
+own constructor Error: m
+    at stack-console.html:39:40
+    at L (stack-console.html:4:44)
+    at stack-console.html:39:1
+message number Error
+    at stack-console.html:40:39
+    at L (stack-console.html:4:44)
+    at stack-console.html:40:1
+message getter throws Error
+    at stack-console.html:41:46
+    at L (stack-console.html:4:44)
+    at stack-console.html:41:1
+stack getter throws Error: m
+stack getter Error: m
+message deleted Error
+    at stack-console.html:44:40
+    at L (stack-console.html:4:44)
+    at stack-console.html:44:1
+message empty after Error
+    at stack-console.html:45:44
+    at L (stack-console.html:4:44)
+    at stack-console.html:45:1
+message multi Error: a
+    at b
+    at b
+    at stack-console.html:46:38
+    at L (stack-console.html:4:44)
+    at stack-console.html:46:1
+message multi changed Error: c
+    at b
+    at stack-console.html:47:46
+    at L (stack-console.html:4:44)
+    at stack-console.html:47:1
+changed after read Error: other
+    at stack-console.html:48:43
+    at L (stack-console.html:4:44)
+    at stack-console.html:48:1
+changed after read to part Error: long
+    at stack-console.html:49:51
+    at L (stack-console.html:4:44)
+    at stack-console.html:49:1
+Error: a1
+    at stack-console.html:50:13 Error: a2
+    at stack-console.html:50:30 end
+prepare Error: m
+prepare lazily Error: m
+limit 0 Error: m
+limit none Error: m
+aggregate AggregateError: m
+    at stack-console.html:55:22
+    at L (stack-console.html:4:44)
+    at stack-console.html:55:1
+syntax SyntaxError: Unexpected identifier 'b'
+    at stack-console.html:55:79
+    at L (stack-console.html:4:44)
+    at stack-console.html:55:53
+toString tag Error: m
+    at stack-console.html:56:37
+    at L (stack-console.html:4:44)
+    at stack-console.html:56:1
+Error: t
+Error: i
+    at stack-console.html:57:48
+Error: de
+    at stack-console.html:57:79
+Error: w
+    at stack-console.html:57:110

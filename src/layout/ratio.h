@@ -11,9 +11,10 @@
 /* a box's sizes as its style gives them, resolved: its ratio (rw 0: none; rbb: the border box's, a ratio without auto
    under box-sizing: border-box, else the content box's), its padding's and border's sums along its inline and its block
    axis, its inline and block sizes (-1 where auto, its content's, or a percentage of nothing definite) and their limits
-   (a minimum its edges at least; no maximum LAY_NOMAX). mina, minha: min-width, min-height are auto */
+   (a minimum its edges at least; no maximum LAY_NOMAX); leg, what of be is its legend's room (a fieldset's), which its
+   ratio's height is no taller for. mina, minha: min-width, min-height are auto */
 typedef struct lay_sizes {
-    double rw, rh, ie, be, w, h, minw, maxw, minh, maxh;
+    double rw, rh, ie, be, w, h, minw, maxw, minh, maxh, leg;
     int rbb, mina, minha;
 } lay_sizes;
 
