@@ -370,7 +370,9 @@ typedef struct js_listener { uint32_t target, type, fn, capture, once, live, att
 #define JS_WINDOW 0xFFFFFFFFu
 
 #define JS_STACK_MAX (1u << 20)       /* values: a call deeper than this is a RangeError */
-#define JS_FRAMES_MAX 10000
+#define JS_FRAMES_MAX 12600          /* calls: V8's frames of a function of no locals end at some 11,400 to 12,600 */
+#define JS_HANDLERS_MAX (1u << 20)    /* the try blocks the calls are in */
+#define JS_PROTO_MAX 0x7FFFFFFF       /* a chain of prototypes, or of proxies: none has a cycle (px_set_proto) */
 #define JS_STACK_START (1u << 16)     /* the stack's first size; it grows by doubling (js_room) */
 /* the native-to-script calls nested (a sort's comparator sorting, a listener that clicks, a getter
    that reads a getter) are C frames of the interpreter's: js_c_room stops them within the C stack */
@@ -409,7 +411,8 @@ typedef struct js_vm {
     vector<js_ncall> ncalls;
     vector<uint64_t> calls;           /* the calls an error is being given, as they are met */
     js_script script_next;            /* the next compile's name, place and origin (js_source_is, js_source_eval) */
-    uint32_t script_line, script_col; /* js_eval's: the lines and the columns before its source in its document (an inline script's), once */
+    uint32_t script_line, script_col; /* js_eval's: the lines and the columns before its source in its document (an inline script's), once;
+                                         a line of JS_NO_NAME: a module's source with no name (one a script put in the page) */
     uint32_t pos_cur, pos_last, pos_pc, pos_stmt;   /* the compiler's: the place now, the table's last (and its instruction), whether a statement's waits */
     uint32_t stack_acc, stack_key, callsite_proto;  /* every error's stack accessor; the private key of another object's calls; CallSite.prototype */
     uint32_t stack_prepare;           /* node's own Error.prepareStackTrace, which writes what V8 does (0 in a page) */
@@ -602,6 +605,11 @@ jv js_run_text(js_vm *vm, uint32_t s);                               /* a text r
 void js_ag_complete(js_vm *vm, uint32_t g, int rejected, jv v, int done);
 void js_ag_drain(js_vm *vm, uint32_t g);
 int js_aiter_call(js_vm *vm, uint32_t rec, int kind, jv arg, jv *out);
+/* an iterator record of a source, stepped in the way mode (JI_*) says (src/js/vm.c) */
+uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode);
+/* Array.fromAsync (src/js/fromasync.c): the call, its awaits answered by the natives ok and err; such an answer */
+jv js_from_async(js_vm *vm, jv thisv, uint32_t args, uint32_t argc, uint32_t ok, uint32_t err);
+jv js_from_async_go(js_vm *vm, uint32_t f, int rejected, jv v);
 /* an async iterator record for a value: its Symbol.asyncIterator's, else its sync iterator's (src/js/vm.c) */
 jv js_aiter_of(js_vm *vm, jv v);
 /* an iterable's iterator (for-of's), and its next value: 0 when done */
@@ -864,6 +872,9 @@ void js_stack_capture(js_vm *vm, uint32_t o, jv upto);
 int js_stack_text(js_vm *vm, jv e, vector<char> *out);
 /* an error as a page's console prints it (V8's inspector: its stack, its message now in the header; 0: not an error's) */
 int js_error_describe(js_vm *vm, jv e, vector<char> *out);
+/* any value nothing caught, as that console prints it */
+void js_uncaught_text(js_vm *vm, jv e, vector<char> *out);
+#define JS_NO_NAME 0xFFFFFFFFu
 void js_source_is(js_vm *vm, const char *name, size_t n, uint32_t line, uint32_t col);
 void js_source_eval(js_vm *vm);
 void js_source_add(js_vm *vm, uint32_t src, uint32_t n);
@@ -888,6 +899,7 @@ int js_is_array(js_vm *vm, jv v);
 jv js_json_stringify(js_vm *vm, jv v, jv replacer, jv space);
 /* room on the C stack for one more call into the interpreter from C (src/js/vm.c): 0 with V8's RangeError thrown */
 int js_c_room(js_vm *vm);
+int js_c_low(js_vm *vm);              /* whether that stack is at its floor, nothing thrown */
 /* a generator resumed by the engine itself (for-of's, a spread's, a yield*'s), as if its next, throw or return (mode 0, 1, 2)
    had been called: V8's stacks show it so */
 jv js_gen_send(js_vm *vm, uint32_t g, jv value, int mode, int *done);

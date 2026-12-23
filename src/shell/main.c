@@ -71,6 +71,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/resource.h>
 #include <time.h>
 #include "../net/url.h"
 #include <vector.pl>
@@ -809,6 +810,7 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
        and whether they are a local file's (src/html/encoding.h) */
     html_set_scripting(1);   /* the page's scripts run */
     html_parse_bytes(p, d, data(src), len(src), type, strlen(type), strncmp(final, "file:", 5) == 0);
+    script_places(vm);
     /* the encoding it was decoded with, which its forms submit in */
     if (p->encoding_len > 1) {
         amb_span en = p->encoding[p->encoding_len - 1].name;
@@ -1031,6 +1033,7 @@ static int cmd_bench(const char *page, int n) {
         int file = fu.len >= 5 && memcmp(text_ptr(&nt, fu), "file:", 5) == 0;
         html_set_scripting(1);
         html_parse_bytes(&p, &d, data(src), len(src), type, strlen(type), file);
+        script_places(&vm);
         double c = now_ms();
         net_fetch_subresources(&nt, &d, ph, 0);
         double e = now_ms();
@@ -1196,9 +1199,10 @@ static int cmd_script(const char *page) {
         for (uint32_t e = 1; e < rt->error_len; e++) {
             if (!rt->error[e].live) continue;
             errs++;
-            amb_span t = rt->error[e].message;
+            amb_span t = rt->error[e].message, st = rt->error[e].stack;
             if (k) printf("error   %-6s [%u.%u] %.*s\n", script_phase_name(rt->error[e].phase), k, rt->error[e].run, (int)t.len, text_ptr(rt, t));
             else printf("error   %-6s [%u] %.*s\n", script_phase_name(rt->error[e].phase), rt->error[e].run, (int)t.len, text_ptr(rt, t));
+            if (st.len) printf("%.*s\n", (int)st.len, text_ptr(rt, st));
         }
     }
     for (uint32_t l = 1; l < sr.listener_len; l++) {
@@ -1793,7 +1797,7 @@ static int cmd_js(const char *file) {
             vm.throwing = 0;
             vm.exception = JV_UNDEF;
             clear(vm.out);
-            js_error_text(&vm, e, &vm.out);
+            js_uncaught_text(&vm, e, &vm.out);
             rc = -2;
         }
     } else {
@@ -1815,11 +1819,25 @@ static int cmd_js(const char *file) {
         js_run_timers(&vm, 1e15, 1000000);
     }
     fflush(stdout);
-    if (rc != 0) { fprintf(stderr, "%.*s\n", (int)len(vm.out), data(vm.out)); return 1; }
+    if (rc != 0) {
+        if (len(vm.trace)) fprintf(stderr, "%.*s\n", (int)len(vm.trace), data(vm.trace));
+        else fprintf(stderr, "%.*s\n", (int)len(vm.out), data(vm.out));
+        return 1;
+    }
     return 0;
 }
 
+/* the C stack made as large as a script's nested calls may use of it (src/js/vm.c, js_c_floor), when the machine lets it be */
+static void stack_room(void) {
+    struct rlimit rl;
+    rlim_t want = (rlim_t)64 << 20;
+    if (getrlimit(RLIMIT_STACK, &rl) != 0 || rl.rlim_cur == RLIM_INFINITY || rl.rlim_cur >= want) return;
+    rl.rlim_cur = rl.rlim_max == RLIM_INFINITY || rl.rlim_max >= want ? want : rl.rlim_max;
+    setrlimit(RLIMIT_STACK, &rl);
+}
+
 int main(int argc, char **argv) {
+    stack_room();
     /* the options before the command: the profile's store, or a private session */
     while (argc >= 2 && argv[1][0] == '-' && argv[1][1] == '-') {
         if (strcmp(argv[1], "--private") == 0) { setenv("AMB_PRIVATE", "1", 1); argv++; argc--; continue; }

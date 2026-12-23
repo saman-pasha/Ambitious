@@ -75,6 +75,7 @@ enum {
     N_ITERATOR, N_ITER_FROM, N_WRAP_NEXT, N_WRAP_RETURN, N_ITP_MAP, N_ITP_FILTER, N_ITP_TAKE, N_ITP_DROP, N_ITP_FLATMAP,
     N_ITP_REDUCE, N_ITP_TOARRAY, N_ITP_FOREACH, N_ITP_SOME, N_ITP_EVERY, N_ITP_FIND, N_ITP_CTOR_GET, N_ITP_CTOR_SET, N_ITP_TAG_GET,
     N_ITP_TAG_SET, N_HELPER_NEXT, N_HELPER_RETURN,
+    N_ARR_FROM_ASYNC, N_FA_OK, N_FA_ERR,      /* Array.fromAsync, its awaits' answers (src/js/fromasync.c) */
     /* RegExp's natives (src/js/regexp.c), JRE_N of them; Proxy's, Reflect's and the weak
        collections' (src/js/proxy.c), JPX_N */
     N_RE_FIRST,
@@ -217,7 +218,7 @@ static int elem_take(js_vm *vm, jv o, uint32_t i, jv *v) {
 }
 /* IsArray: an array, or a proxy whose target is one (through every proxy) */
 static int is_array_spec(js_vm *vm, jv v) {
-    for (int d = 0; d < 10000 && jv_is_obj(v); d++) {
+    for (int d = 0; d < JS_PROTO_MAX && jv_is_obj(v); d++) {
         uint32_t o = jv_idx(v);
         if (vm->objs[o].kind == JK_ARRAY) return 1;
         if (vm->objs[o].kind != JK_PROXY) return 0;
@@ -705,8 +706,8 @@ static int jp_store(js_vm *vm, jv obj, jv key, jv nv) {
    value is still the parse's, its members' records go with them and a primitive's context holds its source. The value
    and an object's keys sit on the value stack while the reviver runs, so that a collection keeps them */
 static jv jp_revive(js_vm *vm, jv reviver, uint32_t src, const vector<jp_rec> *recs, const vector<uint32_t> *kids, jv holder, jv name,
-                    uint32_t rec, uint32_t depth) {
-    if (depth > 4000 || !js_room(vm, vm->sp + 2, vm->nframes)) return js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
+                    uint32_t rec) {
+    if (js_c_low(vm) || !js_room(vm, vm->sp + 2 + JS_STACK_MARGIN, vm->nframes)) return js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
     jv val = js_get_value(vm, holder, name);
     if (vm->throwing) return JV_HOLE;
     int pass = rec != JP_NOREC && jp_same(vm, val, at(*recs, rec).snap);
@@ -722,7 +723,7 @@ static jv jp_revive(js_vm *vm, jv reviver, uint32_t src, const vector<jp_rec> *r
             for (double i = 0; i < n; i++) {
                 uint32_t kr = pass && i < nkid ? at(*kids, 2 * (kid0 + (uint32_t)i) + 1) : JP_NOREC;
                 jv key = jv_str(js_num_to_str(vm, i));
-                jv nv = jp_revive(vm, reviver, src, recs, kids, val, key, kr, depth + 1);
+                jv nv = jp_revive(vm, reviver, src, recs, kids, val, key, kr);
                 if (vm->throwing || !jp_store(vm, val, key, nv)) { vm->sp = sp0; return JV_HOLE; }
             }
         } else {
@@ -747,7 +748,7 @@ static jv jp_revive(js_vm *vm, jv reviver, uint32_t src, const vector<jp_rec> *r
             for (uint32_t q = 0; q < vm->objs[keys].b; q++) {
                 jv key = js_array_get(vm, keys, q);
                 uint32_t kr = pass ? jp_member(kids, &table, kid0, nkid, js_atom(vm, jv_idx(key))) : JP_NOREC;
-                jv nv = jp_revive(vm, reviver, src, recs, kids, val, key, kr, depth + 1);
+                jv nv = jp_revive(vm, reviver, src, recs, kids, val, key, kr);
                 if (vm->throwing || !jp_store(vm, val, key, nv)) { vm->sp = sp0; return JV_HOLE; }
             }
         }
@@ -1396,9 +1397,20 @@ static int this_date(js_vm *vm, jv thisv, const char *name, double *t) {
 
 static jv add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat) {
     jv fn = arg(vm, args, argc, 0);
+    if (vm->host && !argc) {
+        if (repeat) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'setInterval' on 'Window': 1 argument required, but only 0 present.");
+        return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'setTimeout' on 'Window': 1 argument required, but only 0 present.");
+    }
+    /* a page's may be a text, run as a script of its own (js_run_timers) */
+    if (vm->host && !js_is_callable(vm, fn)) {
+        uint32_t s = js_to_string(vm, fn);
+        if (!s) return JV_HOLE;
+        fn = jv_str(s);
+    }
     double delay = argc > 1 ? js_to_number(vm, arg(vm, args, argc, 1)) : 0;
+    if (vm->throwing) return JV_HOLE;
     if (delay != delay || delay < 0) delay = 0;
-    if (!js_is_callable(vm, fn)) return jv_num(0);
+    if (jv_is_str(fn) ? !vm->strs[jv_idx(fn)].len : !js_is_callable(vm, fn)) return jv_num(0);
     js_timer t;
     memset(&t, 0, sizeof t);
     t.id = ++vm->timer_id;
@@ -1431,7 +1443,7 @@ static jv console_out(js_vm *vm, uint32_t level, uint32_t args, uint32_t argc) {
             s = jv_is_str(t) ? jv_idx(t) : js_str_ascii(vm, "undefined");
         } else if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_ERROR) {
             vector<char> t;
-            js_error_text(vm, v, &t);
+            js_error_describe(vm, v, &t);
             s = js_str_utf8(vm, data(t), len(t));
         } else if (jv_is_sym(v)) {
             s = js_sym_text(vm, jv_idx(v));
@@ -1501,6 +1513,7 @@ static void merge_sort(js_vm *vm, vector<jv> *v, vector<jv> *tmp, size_t lo, siz
 /* ---- Array.prototype.flat ---- */
 
 static void flat_into(js_vm *vm, uint32_t out, jv src, double depth) {
+    if (!js_c_room(vm)) return;
     uint32_t n = (uint32_t)len_of(vm, src);
     for (uint32_t i = 0; i < n && !vm->throwing; i++) {
         /* what is not there (a hole) is skipped */
@@ -1958,13 +1971,14 @@ static void ag_request(js_vm *vm, uint32_t g, int mode, jv v, uint32_t p) {
 
 /* %AsyncFromSyncIteratorPrototype%'s continuation (27.1.6.4): the step's value awaited,
    the promise p resolved {v, done} then; when the value rejects, the sync iterator
-   closed first if it is not done and the step asks it (next and throw do) */
+   closed first if it is not done and the step asks it (next and throw do): in a page,
+   as Chromium has it since the standard says so (node 22's V8 closes none) */
 static void afs_continue(js_vm *vm, uint32_t p, uint32_t it, jv value, int done, int close_on_reject) {
     uint32_t vw = js_promise_of(vm, value);
     uint32_t ok = js_native_new(vm, N_AFS_UNWRAP, A_EMPTY, 1);
     vm->objs[ok].x = jv_bool(done);
     jv on_err = JV_UNDEF;
-    if (!done && close_on_reject) {
+    if (!done && close_on_reject && vm->host) {
         uint32_t f = js_native_new(vm, N_AFS_CLOSE, A_EMPTY, 1);
         vm->objs[f].x = jv_obj(it);
         on_err = jv_obj(f);
@@ -2057,7 +2071,7 @@ int js_native_hidden(js_vm *vm, uint32_t f) {
     switch (id) {
     case N_ARRAY: case N_FP_CALL: case N_FP_APPLY: case N_THROW_TE: case N_PR_RESOLVE_FN: case N_PR_REJECT_FN: case N_PR_FIN_OK:
     case N_PR_FIN_ERR: case N_PR_THUNK_VALUE: case N_PR_THUNK_THROW: case N_PR_ELEM_OK: case N_PR_ELEM_ERR: case N_PR_CAP_EXEC:
-    case N_AG_RETURN_OK: case N_AG_RETURN_ERR: case N_AFS_UNWRAP: case N_AFS_CLOSE: case N_PX_FIRST + JPX_PROXY:
+    case N_AG_RETURN_OK: case N_AG_RETURN_ERR: case N_AFS_UNWRAP: case N_AFS_CLOSE: case N_FA_OK: case N_FA_ERR: case N_PX_FIRST + JPX_PROXY:
     case N_ST_FIRST + JST_GET: case N_ST_FIRST + JST_SET:
     case N_PX_FIRST + JPX_R_APPLY: case N_PX_FIRST + JPX_R_CONSTRUCT: return 1;
     default: return 0;
@@ -3221,6 +3235,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_AFS_UNWRAP: return iter_result(vm, a0, vm->objs[jv_idx(callee)].x == JV_TRUE);
     /* gc(): a collection now, for a test's script (called where no native's work is under way) */
     case N_GC: js_gc(vm); return JV_UNDEF;
+    case N_ARR_FROM_ASYNC: return js_from_async(vm, thisv, args, argc, N_FA_OK, N_FA_ERR);
+    case N_FA_OK: case N_FA_ERR: return js_from_async_go(vm, jv_idx(callee), id == N_FA_ERR, a0);
     case N_AFS_CLOSE: {
         /* IteratorClose with the rejection as its completion: what the closing throws is lost */
         js_iter_close(vm, jv_idx(vm->objs[jv_idx(callee)].x));
@@ -3610,6 +3626,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         /* the iterable's entries, each an object of a key and a value (V8's words else) */
         uint32_t o = js_obj_new(vm, JK_PLAIN, vm->object_proto);
         uint32_t items = js_array_new(vm, 0);
+        if (jv_is_nullish(a0)) return js_throw_msg(vm, vm->type_error_proto, "undefined is not iterable");
         if (!iterate_into(vm, a0, items)) return JV_HOLE;
         for (uint32_t i = 0; i < vm->objs[items].b && !vm->throwing; i++) {
             jv e = js_array_get(vm, items, i);
@@ -3695,7 +3712,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_OP_VALUEOF: return js_to_object(vm, thisv);
     case N_OP_ISPROTO: {
         if (!jv_is_obj(a0) || !jv_is_obj(thisv)) return JV_FALSE;
-        for (uint32_t x = vm->objs[jv_idx(a0)].proto, d = 0; x && d < 10000; x = vm->objs[x].proto, d++) if (x == jv_idx(thisv)) return JV_TRUE;
+        for (uint32_t x = vm->objs[jv_idx(a0)].proto, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) if (x == jv_idx(thisv)) return JV_TRUE;
         return JV_FALSE;
     }
     case N_OP_PROPENUM: {
@@ -4162,9 +4179,9 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     }
     case N_STR_RAW: {
         /* String.raw`...`: the raw strings, the substitutions between them */
-        jv raw = jv_is_obj(a0) ? js_get(vm, a0, js_atom_ascii(vm, "raw")) : JV_UNDEF;
+        jv raw = jv_is_nullish(a0) ? JV_UNDEF : js_get(vm, a0, js_atom_ascii(vm, "raw"));
         if (vm->throwing) return JV_HOLE;
-        if (!jv_is_obj(raw)) return js_throw_msg(vm, vm->type_error_proto, "String.raw needs a template's strings");
+        if (jv_is_nullish(raw)) return js_throw_msg(vm, vm->type_error_proto, "Cannot convert undefined or null to object");
         uint32_t n = (uint32_t)len_of(vm, raw);
         uint32_t r = A_EMPTY;
         for (uint32_t i = 0; i < n && !vm->throwing; i++) {
@@ -4394,7 +4411,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (id == N_NP_VALUEOF) return tv;
         if (id == N_NP_TOSTRING) {
             double r = a0 == JV_UNDEF ? 10 : js_to_number(vm, a0);
-            if (r != 10 && (r < 2 || r > 36 || r != trunc(r))) return js_throw_msg(vm, vm->range_error_proto, "toString() radix must be between 2 and 36");
+            if (r != 10 && (r < 2 || r > 36 || r != trunc(r))) return js_throw_msg(vm, vm->range_error_proto, "toString() radix argument must be between 2 and 36");
             if (r == 10 || d != d || d == INFINITY || d == -INFINITY) return jv_str(js_num_to_str(vm, d));
             int radix = (int)r;
             char b[80];
@@ -4533,7 +4550,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         uint32_t holder = js_obj_new(vm, JK_PLAIN, vm->object_proto);
         vm->stack[vm->sp++] = jv_obj(holder);
         js_define(vm, holder, A_EMPTY, v, 0);
-        jv r = jp_revive(vm, a1, s, &recs, &kids, jv_obj(holder), jv_str(A_EMPTY), root, 0);
+        jv r = jp_revive(vm, a1, s, &recs, &kids, jv_obj(holder), jv_str(A_EMPTY), root);
         vm->sp = sp0;
         return r;
     }
@@ -4753,7 +4770,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         }
         jv next = js_get(vm, it, A_NEXT);
         if (vm->throwing) return JV_HOLE;
-        for (uint32_t x = vm->objs[jv_idx(it)].proto, d = 0; x && d < 10000; x = vm->objs[x].proto, d++)
+        for (uint32_t x = vm->objs[jv_idx(it)].proto, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++)
             if (x == vm->iterator_proto) return it;
         /* the wrapper: an iterator of the protocol over it, its next kept */
         uint32_t w = js_obj_new(vm, JK_ITER, vm->wrap_proto);
@@ -4990,7 +5007,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         int ok = 1;
         uint32_t key = js_prop_key(vm, a0, &ok);
         if (!ok) return JV_HOLE;
-        for (uint32_t x = jv_idx(o), d = 0; x && d < 10000; x = vm->objs[x].proto, d++) {
+        for (uint32_t x = jv_idx(o), d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) {
             jv v;
             uint32_t fl;
             if (!js_get_own(vm, x, key, &v, &fl)) continue;
@@ -5206,6 +5223,7 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, a, "isArray", N_ARR_ISARRAY, 1);
     defn(vm, a, "from", N_ARR_FROM, 1);
     defn(vm, a, "of", N_ARR_OF, 0);
+    defn(vm, a, "fromAsync", N_ARR_FROM_ASYNC, 1);
     uint32_t ap = vm->array_proto;
     static const char *const an[] = { "push", "pop", "shift", "unshift", "slice", "splice", "concat", "join", "reverse", "indexOf",
         "lastIndexOf", "includes", "find", "findIndex", "findLast", "findLastIndex", "filter", "map", "forEach", "reduce", "reduceRight",

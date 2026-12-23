@@ -446,7 +446,7 @@ static int st_holds(js_vm *vm, uint32_t o, uint32_t e, uint32_t fn) {
 /* the one enumerable name the receiver's objects have the function under (V8's InferMethodName): 0 for none, or two */
 static uint32_t st_infer_method(js_vm *vm, uint32_t o, uint32_t fn) {
     uint32_t found = 0, ix = 0;
-    for (uint32_t x = o, d = 0; x && d < 10000; x = vm->objs[x].proto, d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) {
         if (vm->objs[x].kind == JK_PROXY) break;
         for (uint32_t s = vm->objs[x].shape; s && vm->shapes[s].count; s = vm->shapes[s].parent) {
             uint32_t key = vm->shapes[s].atom;
@@ -478,7 +478,7 @@ static uint32_t st_method(js_vm *vm, st_call c) {
     }
     if (st_len(vm, name)) {
         uint32_t key = js_atom(vm, name);
-        for (uint32_t x = o, d = 0; x && d < 10000; x = vm->objs[x].proto, d++) {
+        for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) {
             if (vm->objs[x].kind == JK_PROXY) break;
             uint32_t e = js_shape_find(vm, vm->objs[x].shape, key);
             if (!e || vm->slots[vm->objs[x].slots + vm->shapes[e].slot] == JV_HOLE) continue;
@@ -532,7 +532,7 @@ uint32_t js_constructor_name(js_vm *vm, jv recv) {
             if (s) return s;
         }
     }
-    for (uint32_t x = first, d = 0; x && d < 10000; x = vm->objs[x].proto, d++) {
+    for (uint32_t x = first, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) {
         if (vm->objs[x].kind == JK_PROXY) break;
         uint32_t e = js_shape_find(vm, vm->objs[x].shape, JS_SYM_KEY | JSYM_TO_STRING_TAG);
         if (e && !(vm->shapes[e].flags & JS_SHAPE_ACCESSOR)) {
@@ -769,7 +769,7 @@ static jv st_format(js_vm *vm, uint32_t o, uint32_t arr) {
    prototypes to have one (0: none) */
 static uint32_t st_holder(js_vm *vm, jv v, jv *st) {
     *st = JV_UNDEF;
-    for (uint32_t o = jv_is_obj(v) ? jv_idx(v) : 0, d = 0; o && d < 10000; o = vm->objs[o].proto, d++) {
+    for (uint32_t o = jv_is_obj(v) ? jv_idx(v) : 0, d = 0; o && d < JS_PROTO_MAX; o = vm->objs[o].proto, d++) {
         if (vm->objs[o].kind == JK_PROXY) return 0;
         if (vm->objs[o].kind == JK_ERROR) { *st = vm->objs[o].x; return o; }
         uint32_t fl = 0;
@@ -839,6 +839,20 @@ int js_error_describe(js_vm *vm, jv e, vector<char> *out) {
     }
     if (vm->throwing != 2) { vm->throwing = was; vm->exception = saved; }
     return 1;
+}
+
+/* what a page's console says of a value nothing caught: an error's description; a function's or a regular expression's text,
+   an array with its length, another object by its class; a primitive its string, -0 and a BigInt's n told */
+void js_uncaught_text(js_vm *vm, jv e, vector<char> *out) {
+    char b[48];
+    if (js_error_describe(vm, e, out)) return;
+    if (jv_is_num(e) && jv_dbl(e) == 0 && signbit(jv_dbl(e))) { append_range(*out, "-0", 2); return; }
+    if (jv_is_big(e)) { js_error_text(vm, e, out); push(*out, 'n'); return; }
+    if (jv_is_sym(e)) { js_str_to_utf8(vm, js_sym_text(vm, jv_idx(e)), out); return; }
+    uint32_t k = jv_is_obj(e) ? vm->objs[jv_idx(e)].kind : JK_FREE;
+    if (!jv_is_obj(e) || k == JK_REGEXP || k == JK_DATE || js_is_callable(vm, e)) { js_error_text(vm, e, out); return; }
+    js_str_to_utf8(vm, js_constructor_name(vm, e), out);
+    if (k == JK_ARRAY) { snprintf(b, sizeof b, "(%u)", vm->objs[jv_idx(e)].b); append_range(*out, b, strlen(b)); }
 }
 
 static jv st_capture(js_vm *vm, uint32_t args, uint32_t argc) {
@@ -916,10 +930,17 @@ static jv st_source_name(js_vm *vm, uint32_t si, int plain) {
     return jv_str(st_string(vm, &t));
 }
 
-/* where a function's text begins (V8's function token: "function", a method's key, "get"), a program's its start */
+/* where a function's text begins (V8's function token: "function", a method's key, "get"), a program's its start. A
+   written constructor's text is its class's: its own begins at the word before its parenthesis */
 static uint32_t st_token(js_vm *vm, uint32_t func) {
     js_func f = vm->funcs[func];
-    return f.src_len && !(f.flags & JF_TOPLEVEL) ? f.src_off : f.start;
+    if (!f.src_len || (f.flags & JF_TOPLEVEL)) return f.start;
+    if (!(f.flags & JF_CLASS_CTOR) || f.start <= f.src_off + 11) return f.src_off;
+    uint32_t p = f.start;
+    while (p > f.src_off && vm->src[p - 1] != 'r') p--;
+    if (p < f.src_off + 11 || memcmp(data(vm->src) + p - 11, "constructor", 11) != 0) return f.src_off;
+    p -= 11;
+    return p > f.src_off && (vm->src[p - 1] == '"' || vm->src[p - 1] == '\'') ? p - 1 : p;
 }
 
 static jv st_site(js_vm *vm, uint32_t which, uint32_t arr, uint32_t i) {

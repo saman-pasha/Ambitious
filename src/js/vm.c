@@ -960,7 +960,7 @@ uint32_t js_func_source(js_vm *vm, uint32_t o) {
 }
 
 jv js_data_prop(js_vm *vm, uint32_t o, uint32_t key) {
-    for (uint32_t x = o, d = 0; x && d < 10000; x = vm->objs[x].proto, d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) {
         if (vm->objs[x].kind == JK_PROXY) return JV_UNDEF;
         uint32_t e = js_shape_find(vm, vm->objs[x].shape, key);
         if (!e) continue;
@@ -981,7 +981,7 @@ void js_value_text(js_vm *vm, jv v, vector<char> *out) {
     }
     uint32_t o = jv_idx(v), k = vm->objs[o].kind;
     /* a proxy is its target's text (through every proxy; a revoked one's is null's) */
-    for (int d = 0; k == JK_PROXY && d < 10000; d++) {
+    for (int d = 0; k == JK_PROXY && d < JS_PROTO_MAX; d++) {
         if (!vm->objs[o].a) { js_put(out, "null"); return; }
         o = vm->objs[o].a;
         k = vm->objs[o].kind;
@@ -1156,6 +1156,7 @@ static void js_call_fail(js_vm *vm, uint32_t op, uint32_t fi, jv callee) {
     js_call_error(vm, op == OP_CALL_ARR || op == OP_NEW_ARR ? pc - 1 : pc - 3, callee, op == OP_NEW || op == OP_NEW_ARR);
 }
 
+static jv js_destructure_error(js_vm *vm, js_site s, jv v, uint32_t key);
 /* a value its site iterates that is not iterable (pc 0: a native's): V8's words for each
    way to iterate one */
 static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc, int async) {
@@ -1177,12 +1178,16 @@ static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc, int async) {
         js_put(&m, "yield* (intermediate value) is not iterable");
         return js_throw_chars(vm, vm->type_error_proto, &m);
     }
+    /* an array pattern that is a property's value in a pattern V8 names: undefined and null as a property's read */
+    if (k == JSS_DESTRUCT_ARR && (s.kind & (JSS_NOSYM | JSS_CALLED)) == JSS_NOSYM && jv_is_nullish(v))
+        return js_destructure_error(vm, s, v, JS_KEY_ITERATOR);
     if (have && !(s.kind & JSS_PLAIN)) {
         size_t n0 = len(m);
-        js_site_name(vm, s, have, v, (s.kind & JSS_CALLED) && !async, &m);
+        int nosym = (s.kind & JSS_NOSYM) != 0;
+        js_site_name(vm, s, have, v, (s.kind & JSS_CALLED) && !async && !nosym, &m);
         if (len(m) > n0) {
-            if (s.kind & JSS_CALLED) js_put(&m, async ? " is not a function or its return value is not async iterable" : " is not a function or its return value is not iterable");
-            else if (s.kind & JSS_NOSYM) js_put(&m, " is not iterable (cannot read property Symbol(Symbol.iterator))");
+            if (nosym) js_put(&m, " is not iterable (cannot read property Symbol(Symbol.iterator))");
+            else if (s.kind & JSS_CALLED) js_put(&m, async ? " is not a function or its return value is not async iterable" : " is not a function or its return value is not iterable");
             else js_put(&m, async ? " is not async iterable" : " is not iterable");
             return js_throw_chars(vm, vm->type_error_proto, &m);
         }
@@ -1397,9 +1402,6 @@ uint32_t js_num_to_str(js_vm *vm, double d) {
 
 jv js_to_primitive(js_vm *vm, jv v, int hint_string) {
     if (!jv_is_obj(v)) return v;
-    uint32_t o = jv_idx(v);
-    uint32_t k = vm->objs[o].kind;
-    if (k == JK_NUMBER || k == JK_BOOLEAN || k == JK_STRING || k == JK_SYMBOL || k == JK_BIGINT) return vm->objs[o].x;
     /* the object's Symbol.toPrimitive, given the hint (a Date's: "default" read as "string") */
     {
         jv ex = js_get(vm, v, JS_SYM_KEY | JSYM_TO_PRIMITIVE);
@@ -1476,7 +1478,7 @@ int js_is_callable(js_vm *vm, jv v) {
 }
 
 int js_is_constructor(js_vm *vm, jv v) {
-    for (int d = 0; d < 10000 && jv_is_obj(v); d++) {
+    for (int d = 0; d < JS_PROTO_MAX && jv_is_obj(v); d++) {
         uint32_t o = jv_idx(v), k = vm->objs[o].kind;
         if (k == JK_CLOSURE) return !(vm->funcs[vm->objs[o].a].flags & (JF_ARROW | JF_METHOD | JF_GENERATOR | JF_ASYNC));
         /* a native constructor has a prototype of its own (the natives' methods none), Proxy aside */
@@ -1638,7 +1640,7 @@ static jv js_call_getter(js_vm *vm, jv acc, jv receiver) {
    and where say where a plain data property was found (for the caches) */
 static jv js_obj_get(js_vm *vm, uint32_t o, uint32_t atom, jv receiver, uint32_t *holder, uint32_t *where) {
     uint32_t x = o;
-    for (int depth = 0; x && depth < 10000; depth++) {
+    for (int depth = 0; x && depth < JS_PROTO_MAX; depth++) {
         uint32_t k = vm->objs[x].kind;
         /* a proxy, here or up the prototypes: its get, never cached (holder left unset) */
         if (k == JK_PROXY) return js_proxy_get(vm, x, atom, receiver);
@@ -1759,7 +1761,7 @@ static int js_call_setter(js_vm *vm, jv acc, jv receiver, jv v) {
    read-only property refusing (2), a proxy's or a host's own; -1 when none decides (the
    receiver's own property is then made) */
 static int js_proto_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, jv objv) {
-    for (uint32_t p = vm->objs[o].proto, depth = 0; p && depth < 10000; p = vm->objs[p].proto, depth++) {
+    for (uint32_t p = vm->objs[o].proto, depth = 0; p && depth < JS_PROTO_MAX; p = vm->objs[p].proto, depth++) {
         if (vm->objs[p].kind == JK_PROXY) return js_proxy_set(vm, p, atom, v, objv);
         if (vm->objs[p].kind == JK_HOST) {
             int handled = 0;
@@ -1918,7 +1920,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
         /* the nearest holder of the key says: only a getter (the holder named, as V8 names it), read-only (its own
            attribute, or the holder frozen); a frozen or non-extensible object's new property else */
         why = JSR_NOT_EXTENSIBLE;
-        for (uint32_t p = o, depth = 0; p && depth < 10000; p = vm->objs[p].proto, depth++) {
+        for (uint32_t p = o, depth = 0; p && depth < JS_PROTO_MAX; p = vm->objs[p].proto, depth++) {
             uint32_t e = js_shape_find(vm, vm->objs[p].shape, key);
             if (!e || vm->slots[vm->objs[p].slots + vm->shapes[e].slot] == JV_HOLE) continue;
             if (vm->shapes[e].flags & JS_SHAPE_ACCESSOR) { why = JSR_GETTER; named = jv_obj(p); }
@@ -1926,7 +1928,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
             break;
         }
     } else if (why == JSR_GETTER)
-        for (uint32_t p = o, depth = 0; p && depth < 10000; p = vm->objs[p].proto, depth++) {
+        for (uint32_t p = o, depth = 0; p && depth < JS_PROTO_MAX; p = vm->objs[p].proto, depth++) {
             uint32_t e = js_shape_find(vm, vm->objs[p].shape, key);
             if (!e || vm->slots[vm->objs[p].slots + vm->shapes[e].slot] == JV_HOLE) continue;
             if (vm->shapes[e].flags & JS_SHAPE_ACCESSOR) named = jv_obj(p);
@@ -2056,7 +2058,7 @@ int js_set_value(js_vm *vm, jv obj, jv key, jv v) {
 }
 
 int js_has(js_vm *vm, uint32_t o, uint32_t atom) {
-    for (uint32_t x = o, depth = 0; x && depth < 10000; x = vm->objs[x].proto, depth++) {
+    for (uint32_t x = o, depth = 0; x && depth < JS_PROTO_MAX; x = vm->objs[x].proto, depth++) {
         uint32_t k = vm->objs[x].kind;
         if (k == JK_PROXY) return js_proxy_has(vm, x, atom);
         uint32_t i;
@@ -2192,7 +2194,8 @@ int js_instance_of(js_vm *vm, jv v, jv ctor) {
         }
     }
     if (!js_is_callable(vm, ctor)) { js_throw_msg(vm, vm->type_error_proto, "Right-hand side of 'instanceof' is not callable"); return 0; }
-    if (vm->objs[jv_idx(ctor)].kind == JK_BOUND) ctor = jv_obj(vm->objs[jv_idx(ctor)].a);
+    /* a bound function's its target's */
+    if (vm->objs[jv_idx(ctor)].kind == JK_BOUND) return js_c_room(vm) ? js_instance_of(vm, v, jv_obj(vm->objs[jv_idx(ctor)].a)) : 0;
     if (!jv_is_obj(v)) return 0;
     jv p = js_get(vm, ctor, A_PROTOTYPE);
     if (vm->throwing) return 0;
@@ -2206,7 +2209,7 @@ int js_instance_of(js_vm *vm, jv v, jv ctor) {
     }
     /* up the prototypes, a proxy's its getPrototypeOf's */
     uint32_t x = jv_idx(v);
-    for (uint32_t depth = 0; depth < 10000; depth++) {
+    for (uint32_t depth = 0; depth < JS_PROTO_MAX; depth++) {
         if (vm->objs[x].kind == JK_PROXY) {
             jv pp = js_proxy_get_proto(vm, x);
             if (vm->throwing) return 0;
@@ -2406,7 +2409,7 @@ static double js_pow(double a, double b) {
 
 /* ---- iteration ---- */
 
-static uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode) {
+uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode) {
     uint32_t it = js_obj_new(vm, JK_ITER, 0);
     vm->objs[it].a = source;
     vm->objs[it].b = 0;
@@ -2447,11 +2450,11 @@ static uint32_t js_iter_keys(js_vm *vm, jv v) {
         vector<uint32_t> seen;
         size_t nseen = 0;
         uint32_t below = jv_idx(ov);       /* the first object whose keys not enumerable are not yet in seen */
-        for (uint32_t x = jv_idx(ov), depth = 0; x && depth < 1000; x = vm->objs[x].proto, depth++) {
+        for (uint32_t x = jv_idx(ov), depth = 0; x; x = vm->objs[x].proto, depth++) {
             uint32_t from = vm->objs[all].b;
             js_own_keys(vm, x, 1, all);
             if (depth && vm->objs[all].b > from) {
-                for (uint32_t y = below, yd = 0; y && y != x && yd < 1000; y = vm->objs[y].proto, yd++) {
+                for (uint32_t y = below; y && y != x; y = vm->objs[y].proto) {
                     if (vm->objs[y].kind == JK_PROXY) continue;
                     uint32_t h0 = vm->objs[hidden].b;
                     js_own_keys(vm, y, 0, hidden);
@@ -2779,6 +2782,19 @@ static uint32_t js_gen_num(js_vm *vm, uint32_t arr, uint32_t i) {
     return jv_is_obj(v) ? jv_idx(v) : jv_is_num(v) ? (uint32_t)jv_dbl(v) : 0;
 }
 
+/* room for more of the try blocks the calls are in */
+static int js_handler_room(js_vm *vm, uint32_t more) {
+    size_t n = len(vm->handlers), m = n;
+    while (m < (size_t)vm->nhandlers + more) m *= 2;
+    if (m > JS_HANDLERS_MAX) return 0;
+    if (m > n) {
+        js_handler h0;
+        memset(&h0, 0, sizeof h0);
+        resize(vm->handlers, m, h0);
+    }
+    return 1;
+}
+
 jv js_gen_resume(js_vm *vm, uint32_t g, jv value, int mode, int *done) {
     *done = 1;
     uint32_t st = vm->objs[g].a;
@@ -2794,7 +2810,7 @@ jv js_gen_resume(js_vm *vm, uint32_t g, jv value, int mode, int *done) {
     uint32_t total = vm->objs[arr].b, nh = js_gen_num(vm, arr, 9);
     uint32_t nstack = total - JS_GEN_HEAD - 3 * nh;
     uint32_t sp0 = vm->sp, base = sp0 + 2, n = vm->nframes;
-    if (!js_room(vm, base + nstack + 2 + JS_STACK_MARGIN, n + 2) || vm->nhandlers + nh > len(vm->handlers))
+    if (!js_room(vm, base + nstack + 2 + JS_STACK_MARGIN, n + 2) || !js_handler_room(vm, nh))
         return js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
     js_frame fr;
     memset(&fr, 0, sizeof fr);
@@ -2951,6 +2967,7 @@ int js_room(js_vm *vm, uint32_t sp, uint32_t n) {
 
 /* whether the C stack is down to the floor script may take it to (js_c_floor) */
 #define C_LOW(vm) ((uint64_t)(uintptr_t)__builtin_frame_address(0) < (vm)->c_floor)
+int js_c_low(js_vm *vm) { return C_LOW(vm); }
 int js_c_room(js_vm *vm) {
     if (!C_LOW(vm)) return 1;
     js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
@@ -3025,14 +3042,24 @@ static int js_enter(js_vm *vm, uint32_t c, jv thisv, uint32_t argc, jv newt, uin
     return 1;
 }
 
+/* a bound function called or constructed: its target with the arguments bound to it before the call's own; a chain of them
+   (a bind of a bind of a bind) at once, the innermost's this and its arguments first */
 static jv js_call_bound(js_vm *vm, uint32_t b, uint32_t args, uint32_t argc, jv newt, int construct) {
-    uint32_t n = vm->objs[b].c;
+    vector<uint32_t> chain;
+    uint32_t t = b;
+    while (vm->objs[t].kind == JK_BOUND) {
+        push(chain, t);
+        if (newt == jv_obj(t)) newt = jv_obj(vm->objs[t].a);
+        t = vm->objs[t].a;
+    }
     vector<jv> all;
-    for (uint32_t i = 0; i < n; i++) push(all, vm->slots[vm->objs[b].b + i]);
+    for (size_t i = len(chain); i-- > 0;) {
+        uint32_t c = chain[i], n = vm->objs[c].c;
+        for (uint32_t k = 0; k < n; k++) push(all, vm->slots[vm->objs[c].b + k]);
+    }
     for (uint32_t i = 0; i < argc; i++) push(all, vm->stack[args + i]);
-    jv target = jv_obj(vm->objs[b].a);
-    if (construct) return js_construct(vm, target, data(all), (uint32_t)len(all), newt == jv_obj(b) ? target : newt);
-    return js_call(vm, target, vm->objs[b].x, data(all), (uint32_t)len(all));
+    if (construct) return js_construct(vm, jv_obj(t), data(all), (uint32_t)len(all), newt);
+    return js_call(vm, jv_obj(t), vm->objs[chain[len(chain) - 1]].x, data(all), (uint32_t)len(all));
 }
 
 /* a class's heritage (ClassDefinitionEvaluation's): null, or a constructor whose prototype
@@ -4411,7 +4438,13 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             goto next;
         }
         case OP_TRY: {
-            if (vm->nhandlers >= len(vm->handlers)) { SYNC(); js_throw_msg(vm, vm->range_error_proto, "too many nested try blocks"); RELOAD(); break; }
+            if (vm->nhandlers >= len(vm->handlers)) {
+                SYNC();
+                int room = js_handler_room(vm, 1);
+                if (!room) js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
+                RELOAD();
+                if (!room) break;
+            }
             js_handler h = { fi, pc + 4 + RD32(pc), sp, frames[fi].env };
             vm->handlers[vm->nhandlers++] = h;
             pc += 4;
@@ -5134,7 +5167,7 @@ static const char *const js_atom_names[A_NATOMS] = {
 static uint64_t js_c_floor(void) {
     uint64_t here = (uint64_t)(uintptr_t)__builtin_frame_address(0), room = 8u << 20;
     struct rlimit rl;
-    if (getrlimit(RLIMIT_STACK, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY) room = (uint64_t)rl.rlim_cur;
+    if (getrlimit(RLIMIT_STACK, &rl) == 0) room = (uint64_t)rl.rlim_cur;        /* (none: the most there is) */
     if (room > (uint64_t)64 << 20) room = (uint64_t)64 << 20;
     uint64_t use = room / 8 * 5;
     return here > use ? here - use : 0;
@@ -5198,10 +5231,14 @@ void js_setup(js_vm *vm) {
 }
 
 /* the compiler's message thrown as a SyntaxError, without its own "SyntaxError: " and its " (line N)" (V8's message names
-   no line: the error's position is the eval's) */
+   no line: the error's position is the eval's); a source too deep for the C stack a RangeError */
 static jv js_compile_error(js_vm *vm, vector<char> *msg) {
     vector<char> err;
     append_range(err, data(*msg), len(*msg));
+    if (len(err) > 12 && memcmp(data(err), "RangeError: ", 12) == 0) {
+        push(err, 0);
+        return js_throw_msg(vm, vm->range_error_proto, data(err) + 12);
+    }
     size_t skip = len(err) > 13 && memcmp(data(err), "SyntaxError: ", 13) == 0 ? 13 : 0;
     size_t end = len(err);
     if (end > skip && err[end - 1] == ')') {
@@ -5237,7 +5274,6 @@ jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t h
         js_str_to_utf8(vm, src, &text);
         vector<char> err;
         js_source_eval(vm);
-        if (mode == JS_CC_FUNCTION) vm->script_next.col = 1;        /* (V8 counts a character before its text) */
         if (!js_compile(vm, data(text), len(text), vm->script, mode, &func, &err)) return js_compile_error(vm, &err);
         js_evalcache c = { (uint32_t)mode, site, src, func, (uint32_t)found };
         if (found) vm->eval_cache[kept] = c;
