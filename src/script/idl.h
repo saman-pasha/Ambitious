@@ -50,6 +50,9 @@
      script_AREA_delete(vm, o, key, i)          1 deleted (or an index beyond the last), 0 refused, -1 none there
      A list that stays as it is made needs no C: interface('FileList', [length = case('NodeList_length'), item =
      case('NodeList_item'), iterator]). properties('FileList', last, nodes).  and sh_fixed_list(vm, IDL_FileList, array).
+   PAIRS WALKED (what an iterable, a maplike or a setlike has: entries, keys, values, forEach, Symbol.iterator): the item
+     pairs, or pairs(values) for a setlike, in the interface's list, and one function in the unit
+     script_AREA_pair(vm, o, i, k, v)           o's i-th pair as it is now, 0 when it has no more
    THEN: make, and sh tests/integ/idl.sh write. It writes what a page sees anew (tests/ambitious.idl) with the counts,
      and names each member that is not as Chromium's. In a merge the generated files stay one side's (.gitattributes):
      make writes them from both sides' facts; add them, and run the gate's write again.
@@ -80,7 +83,8 @@ typedef struct idl_iface {
 typedef struct idl_tag { uint32_t name, iface; } idl_tag;
 enum { IDL_F_ENUMERABLE = 1, IDL_F_CONFIGURABLE = 2, IDL_F_WRITABLE = 4, IDL_F_ATTRIBUTE = 8, IDL_F_SETTABLE = 16, IDL_F_METHOD = 32,
        IDL_F_CONSTANT = 64, IDL_F_REPLACEABLE = 128, IDL_F_PROMISE = 256, IDL_F_SAME = 512, IDL_F_OWN = 1024, IDL_F_STATIC = 2048 };
-enum { IDL_BY_CASE, IDL_BY_FIELD, IDL_BY_REFLECT, IDL_BY_ENGINE, IDL_BY_HANDLER, IDL_BY_CONSTANT, IDL_BY_INTERFACE, IDL_BY_NAMED };
+enum { IDL_BY_CASE, IDL_BY_FIELD, IDL_BY_REFLECT, IDL_BY_ENGINE, IDL_BY_HANDLER, IDL_BY_CONSTANT, IDL_BY_INTERFACE, IDL_BY_NAMED,
+       IDL_BY_PAIRS };
 extern const idl_row IDL_ROWS[];
 extern const uint32_t IDL_NROWS;
 extern const uint16_t IDL_INITS[];
@@ -106,6 +110,7 @@ int idl_area_own(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i,
 void idl_area_names(js_vm *vm, uint32_t area, uint32_t o, int enumerable, uint32_t arr);
 int idl_area_put(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled);
 int idl_area_delete(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i);
+int idl_area_pair(js_vm *vm, uint32_t area, uint32_t o, uint32_t i, jv *k, jv *v);
 
 /* ---- the runtime (src/script/idl.c), for the units ---- */
 /* a property's key that is no index (script_AREA_own) */

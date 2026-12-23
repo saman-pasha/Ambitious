@@ -2659,6 +2659,7 @@ static void sh_roots(js_vm *vm, vector<jv> *out) {
     for (size_t i = 0; i < len(h->idl_protos); i++) if (h->idl_protos[i]) push(*out, jv_obj(h->idl_protos[i]));
     for (size_t i = 0; i < len(h->idl_ctors); i++) if (h->idl_ctors[i]) push(*out, jv_obj(h->idl_ctors[i]));
     for (size_t i = 0; i < len(h->idl_pairs); i++) push(*out, jv_obj(h->idl_pairs[i]));
+    for (size_t i = 1; i < len(h->idl_walks); i += 2) push(*out, jv_obj(h->idl_walks[i]));
     if (h->task_fn) push(*out, jv_obj(h->task_fn));
     if (h->location) push(*out, jv_obj(h->location));
     for (size_t i = 0; i < len(vm->listeners); i++) {

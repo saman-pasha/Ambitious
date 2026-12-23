@@ -239,13 +239,14 @@ struct js_host {
     uint32_t nscripts;        /* the scripts run so far: each one's number */
     uint32_t protos[SCRIPT_PROTOS];   /* the host objects' prototypes, by kind: ROOTs */
     /* the interfaces (src/script/idl.c), by their numbers: each one's prototype and its interface object (0: not made
-       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names and of
+       yet), the pairs of functions the instances' own accessors share, and the prototypes of the iterators over pairs
+       (each after its interface's number), ROOTs; the atoms of the table's names and of
        the event handler attributes' types (0: not yet), the interface of each element's name (two a name of the DOM's:
        HTML's, SVG's); the first private key of the values the units keep on their objects, the member that
        runs now (its native's number, for its errors' words; and a named property's key, its object's interface, while
        one is written), the event type last looked for and its handlers' key; the
        names of an object whose keys are asked for that come after its shape's (atoms) */
-    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_types, idl_tags, idl_left;
+    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_walks, idl_names, idl_types, idl_tags, idl_left;
     uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface, idl_type, idl_type_key;
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node
        inserted or removed, the attributes' with each attribute set or removed; the log
@@ -354,6 +355,7 @@ struct js_host {
     dom_document pt_doc;
     vector<char> fvalue;
     vector<sh_fd> fds;
+    uint32_t fd_walk_o, fd_walk_i, fd_walk_at;    /* the entry a script last came to in a walk: its object, its number, its place */
     /* the document's URL (TEXT: its loader's, then as its fragment and history change
        it), and the location object, a ROOT */
     vector<char> docurl;

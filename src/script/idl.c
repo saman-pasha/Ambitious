@@ -2,8 +2,8 @@
    js_host_*). idl.h says how a member is added and how it works; this file has, in order: names and private keys; the
    prototypes, the interface objects and the window's own members made, their functions unmade (JV_LAZY_TAG); a member
    read, written and called, with Web IDL's checks (the receiver, the arguments' number) in Chromium's words;
-   constructors; the values the units keep on their objects; and the objects with indexed or named properties, each
-   kind's asked of its unit.
+   constructors; the values the units keep on their objects; pairs walked; and the objects with indexed or named
+   properties, each kind's asked of its unit.
 
    The wrapper of each write and call: a user's click whose point is yet to be found has the document copied before its
    first change (script_click_keep); while a MutationObserver observes, a custom element is defined or a shadow tree is
@@ -485,6 +485,68 @@ int js_host_write(js_vm *vm, uint32_t row, jv recv, jv v) {
     return !vm->throwing;
 }
 
+/* ---- pairs walked (Web IDL's iterable, maplike and setlike) ---- */
+
+/* the native next of an iterator over pairs: its interface's number in the function's x */
+#define IDL_NEXT (IDL_NATIVES | 1u)
+/* what an iterator gives (a row's m); forEach makes none */
+enum { WALK_PAIRS, WALK_KEYS, WALK_VALUES, WALK_EACH };
+
+/* the prototype of an interface's iterators: next, a tag, above it the language's %IteratorPrototype% */
+static uint32_t idl_walk_proto(js_vm *vm, uint32_t iface) {
+    struct js_host *h = vm->host;
+    for (size_t i = 0; i + 1 < len(h->idl_walks); i += 2) if (h->idl_walks[i] == iface) return h->idl_walks[i + 1];
+    uint32_t p = js_obj_new(vm, JK_PLAIN, vm->iterator_proto);
+    push(h->idl_walks, iface);
+    push(h->idl_walks, p);
+    char t[80];
+    snprintf(t, sizeof t, "%s Iterator", idl_text(IDL_IFACES[iface].name));
+    js_define(vm, p, js_atom_ascii(vm, "next"), jv_obj(idl_native(vm, IDL_NEXT, jv_num((double)iface))), 0);
+    js_define(vm, p, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, t)), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+    return p;
+}
+/* entries(), keys(), values(): an iterator, its object in its x, its place in its b, and in its a what it gives, the unit
+   and the interface; forEach(f, this): f(value, key, o) each. A pair is asked of the unit by its place as it is come to,
+   so that what the list becomes meanwhile is seen */
+static jv idl_walk(js_vm *vm, uint32_t row, uint32_t o, uint32_t args, uint32_t argc) {
+    uint32_t what = IDL_ROWS[row].m, area = IDL_ROWS[row].area, iface = IDL_ROWS[row].iface;
+    if (what != WALK_EACH) {
+        uint32_t w = js_obj_new(vm, JK_HOST, idl_walk_proto(vm, iface));
+        vm->objs[w].a = what | area << 2 | iface << 10;
+        vm->objs[w].b = 0;
+        vm->objs[w].c = HK_WALK;
+        vm->objs[w].x = jv_obj(o);
+        return jv_obj(w);
+    }
+    jv f = js_arg(vm, args, argc, 0), self = js_arg(vm, args, argc, 1), k = JV_UNDEF, v = JV_UNDEF;
+    if (!js_is_callable(vm, f)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
+    for (uint32_t i = 0; idl_area_pair(vm, area, o, i, &k, &v); i++) {
+        jv as[3] = { v, k, jv_obj(o) };
+        js_call(vm, f, self, as, 3);
+        if (vm->throwing) return JV_HOLE;
+    }
+    return vm->throwing ? JV_HOLE : JV_UNDEF;
+}
+static jv idl_next(js_vm *vm, jv callee, jv thisv) {
+    uint32_t w = jv_is_obj(thisv) ? jv_idx(thisv) : 0, iface = (uint32_t)jv_dbl(vm->objs[jv_idx(callee)].x);
+    if (!w || vm->objs[w].kind != JK_HOST || vm->objs[w].c != HK_WALK || vm->objs[w].a >> 10 != iface) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+    uint32_t a = vm->objs[w].a, i = vm->objs[w].b, what = a & 3;
+    jv k = JV_UNDEF, v = JV_UNDEF, r = JV_UNDEF;
+    int more = idl_area_pair(vm, (a >> 2) & 255, jv_idx(vm->objs[w].x), i, &k, &v);
+    if (vm->throwing) return JV_HOLE;
+    if (more) vm->objs[w].b = i + 1;
+    if (more && what == WALK_PAIRS) {
+        uint32_t p = js_array_new(vm, 0);
+        js_array_push(vm, p, k);
+        js_array_push(vm, p, v);
+        r = jv_obj(p);
+    } else if (more) r = what == WALK_KEYS ? k : v;
+    uint32_t s = js_obj_new(vm, JK_PLAIN, vm->object_proto);
+    js_define(vm, s, A_DONE, jv_bool(!more), 0);
+    js_define(vm, s, A_VALUE, r, 0);
+    return jv_obj(s);
+}
+
 /* ---- a function of the table called ---- */
 
 static jv idl_method(js_vm *vm, uint32_t row, jv callee, jv thisv, uint32_t args, uint32_t argc) {
@@ -492,6 +554,7 @@ static jv idl_method(js_vm *vm, uint32_t row, jv callee, jv thisv, uint32_t args
     int foreign = !o && !(f & IDL_F_STATIC);
     if (foreign && !idl_foreign(vm, thisv)) return idl_illegal(vm, row);
     if (!foreign && argc < IDL_ROWS[row].len) return idl_few(vm, IDL_ROWS[row].len, argc);
+    if (!foreign && IDL_ROWS[row].how == IDL_BY_PAIRS) return idl_walk(vm, row, o, args, argc);
     if (!foreign && IDL_ROWS[row].how != IDL_BY_ENGINE) return idl_area_call(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, args, argc);
     /* another realm's object: its own method of the name; or the engine's function below this one */
     jv fn = foreign ? js_get(vm, thisv, idl_atom(vm, IDL_ROWS[row].name)) : vm->objs[jv_idx(callee)].x;
@@ -545,6 +608,7 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x) {
 jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
     *handled = 1;
     if (id & JS_HOST_TABLE) return idl_call(vm, id, callee, thisv, args, argc, newt);
+    if (id == IDL_NEXT) return idl_next(vm, callee, thisv);
     struct js_host *h = vm->host;
     if (!h) { *handled = 0; return JV_UNDEF; }
     /* a unit's native (its area's number above its twelve bits), else one of the old ranges (host.h) */
