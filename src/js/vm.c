@@ -1122,6 +1122,8 @@ static jv js_extends_error(js_vm *vm, jv v, int proto) {
 }
 
 /* super(...) whose parent is no constructor: "Super constructor null of A is not a constructor" */
+static jv js_ctx_get(js_vm *vm, uint32_t fi, uint32_t what);
+enum { JCX_THIS, JCX_NEWT, JCX_FN };
 static jv js_super_error(js_vm *vm, uint32_t func, jv parent) {
     if (vm->throwing) return JV_HOLE;
     uint32_t name = vm->funcs[func].name;
@@ -1146,7 +1148,7 @@ static jv js_super_error(js_vm *vm, uint32_t func, jv parent) {
    arguments few, so that js_run's hot paths keep their registers */
 static void js_call_fail(js_vm *vm, uint32_t op, uint32_t fi, jv callee) {
     uint32_t pc = vm->frames[fi].pc & ~JS_PC_NATIVE;
-    if (op == OP_SUPER_CALL || op == OP_SUPER_CALL_ARR) { js_super_error(vm, vm->frames[fi].func, callee); return; }
+    if (op == OP_SUPER_CALL || op == OP_SUPER_CALL_ARR) { js_super_error(vm, vm->objs[jv_idx(js_ctx_get(vm, fi, JCX_FN))].a, callee); return; }
     js_call_error(vm, op == OP_CALL_ARR || op == OP_NEW_ARR ? pc - 1 : pc - 3, callee, op == OP_NEW || op == OP_NEW_ARR);
 }
 
@@ -1891,9 +1893,12 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
         /* V8's words: the primitive's type and its text */
         const char *ty = jv_is_str(obj) ? "' on string '" : jv_is_num(obj) ? "' on number '" : jv_is_big(obj) ? "' on bigint '" :
                          jv_is_sym(obj) ? "' on symbol '" : "' on boolean '";
-        uint32_t v = jv_is_sym(obj) ? js_sym_text(vm, jv_idx(obj)) : js_to_string(vm, obj);
+        uint32_t v = jv_is_sym(obj) ? js_sym_text(vm, jv_idx(obj)) : js_to_string(vm, obj), si = 0;
         if (vm->throwing) return;
-        m = js_str_concat(vm, js_str_ascii(vm, "Cannot create property '"),
+        if (jv_is_str(obj) && (key == A_LENGTH || (js_atom_index(vm, key, &si) && si < vm->strs[jv_idx(obj)].len)))
+            m = js_str_concat(vm, js_str_ascii(vm, "Cannot assign to read only property '"),
+                              js_str_concat(vm, name, js_str_concat(vm, js_str_ascii(vm, "' of string '"), js_str_concat(vm, v, js_str_ascii(vm, "'")))));
+        else m = js_str_concat(vm, js_str_ascii(vm, "Cannot create property '"),
                           js_str_concat(vm, name, js_str_concat(vm, js_str_ascii(vm, ty), js_str_concat(vm, v, js_str_ascii(vm, "'")))));
         js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, m)));
         return;
@@ -1989,7 +1994,25 @@ static int js_key(js_vm *vm, jv key, uint32_t *atom, uint32_t *index) {
     return 1;
 }
 
+/* undefined or null read (or written) by a key that is an object: refused before the key is converted, V8's error naming
+   the key when that runs no code: a function by its source, an object whose toString is Object.prototype's or an error's */
+static void js_null_key(js_vm *vm, jv obj, jv key, int set) {
+    vector<char> m;
+    js_put(&m, set ? "Cannot set properties of " : "Cannot read properties of ");
+    js_put(&m, obj == JV_NULL ? "null" : "undefined");
+    uint32_t k = jv_idx(key), kd = vm->objs[k].kind;
+    jv ts = kd == JK_PROXY ? JV_UNDEF : js_data_prop(vm, k, A_TOSTRING);
+    if (kd == JK_CLOSURE || kd == JK_NATIVE || kd == JK_BOUND ||
+        (jv_is_obj(ts) && (ts == js_data_prop(vm, vm->object_proto, A_TOSTRING) || ts == js_data_prop(vm, vm->error_proto, A_TOSTRING)))) {
+        js_put(&m, set ? " (setting '" : " (reading '");
+        js_value_text(vm, key, &m);
+        js_put(&m, "')");
+    }
+    js_throw_chars(vm, vm->type_error_proto, &m);
+}
+
 jv js_get_value(js_vm *vm, jv obj, jv key) {
+    if (jv_is_nullish(obj) && jv_is_obj(key)) { js_null_key(vm, obj, key, 0); return JV_HOLE; }
     uint32_t atom = 0, index = 0;
     int kk = js_key(vm, key, &atom, &index);
     if (!kk) return JV_HOLE;
@@ -2012,6 +2035,7 @@ jv js_get_value(js_vm *vm, jv obj, jv key) {
 }
 
 int js_set_value(js_vm *vm, jv obj, jv key, jv v) {
+    if (jv_is_nullish(obj) && jv_is_obj(key)) { js_null_key(vm, obj, key, 1); return 0; }
     uint32_t atom = 0, index = 0;
     int kk = js_key(vm, key, &atom, &index);
     if (!kk) return 0;
@@ -2230,6 +2254,7 @@ static void js_priv_error(js_vm *vm, const char *a, uint32_t name, const char *b
     js_throw_chars(vm, vm->type_error_proto, &m);
 }
 static jv js_priv_get(js_vm *vm, jv ov, jv key, uint32_t kind, uint32_t name, uint32_t cls) {
+    if (jv_is_nullish(ov)) { js_get(vm, ov, name); return JV_UNDEF; }
     uint32_t fl = 0, s = js_priv_slot(vm, ov, key, &fl);
     if (!s) { js_priv_missing(vm, kind, name, cls, 0); return JV_UNDEF; }
     jv v = vm->slots[s - 1];
@@ -2278,7 +2303,7 @@ uint32_t js_closure_new(js_vm *vm, uint32_t func, uint32_t env, jv thisv) {
     vm->objs[c].a = func;
     vm->objs[c].b = env;
     vm->objs[c].x = thisv;
-    if (!(vm->funcs[func].flags & (JF_ARGUMENTS | JF_HAS_REST | JF_CLASS_CTOR))) vm->objs[c].flags |= JO_FASTCALL;
+    if (!(vm->funcs[func].flags & (JF_ARGUMENTS | JF_HAS_REST | JF_CLASS_CTOR | JF_LEXCTX))) vm->objs[c].flags |= JO_FASTCALL;
     return c;
 }
 
@@ -2577,20 +2602,29 @@ int js_iter_step(js_vm *vm, uint32_t it, jv *out) {
     return 1;
 }
 
-/* an array pattern's values from an iterable that is not an array: the first n its
-   iterator gives (0xFFFF: all, for a rest element), the iterator closed when the
-   pattern leaves it before its end */
-static jv js_iter_take(js_vm *vm, jv v, uint32_t n, uint32_t pc) {
-    jv it = js_iter_of_at(vm, v, pc);
-    if (vm->throwing) return JV_HOLE;
-    uint32_t arr = js_array_new(vm, 0);
-    for (uint32_t k = 0; n == 0xFFFF || k < n; k++) {
-        jv x = JV_UNDEF;
-        if (!js_iter_step(vm, jv_idx(it), &x)) return vm->throwing ? JV_HOLE : jv_obj(arr);
-        js_array_push(vm, arr, x);
+/* an array pattern's i-th value from what its slot of the stack holds: an array, read by index, or an iterator's record;
+   past the end undefined, and the slot too, for good */
+static jv js_pat_step(js_vm *vm, uint32_t slot, uint32_t i) {
+    uint32_t o = jv_idx(vm->stack[slot]);
+    jv x = JV_UNDEF;
+    if (vm->objs[o].kind == JK_ARRAY) {
+        if (i >= vm->objs[o].b) { vm->stack[slot] = JV_UNDEF; return JV_UNDEF; }
+        x = vm->slots[vm->objs[o].a + i];
+        return x != JV_HOLE ? x : js_get_value(vm, jv_obj(o), jv_num((double)i));
     }
-    js_iter_close(vm, jv_idx(it));
-    return vm->throwing ? JV_HOLE : jv_obj(arr);
+    if (js_iter_step(vm, o, &x)) return x;
+    if (!vm->throwing) vm->stack[slot] = JV_UNDEF;
+    return JV_UNDEF;
+}
+/* ... its rest, from the i-th value on: an array */
+static jv js_pat_rest(js_vm *vm, uint32_t slot, uint32_t i) {
+    uint32_t arr = js_array_new(vm, 0);
+    for (; jv_is_obj(vm->stack[slot]); i++) {
+        jv x = js_pat_step(vm, slot, i);
+        if (vm->throwing) return JV_UNDEF;
+        if (jv_is_obj(vm->stack[slot])) js_array_push(vm, arr, x);
+    }
+    return jv_obj(arr);
 }
 
 /* an iterator left before its end (a for-of's break, return or throw): a generator
@@ -2959,7 +2993,10 @@ static int js_enter(js_vm *vm, uint32_t c, jv thisv, uint32_t argc, jv newt, uin
     fr.newt = newt;
     fr.handlers = vm->nhandlers;
     fr.args = 0;
-    if (ff & JF_ARROW) fr.thisv = objs[c].x;
+    if (ff & JF_LEXCTX) {
+        fr.newt = objs[c].x;
+        fr.thisv = vm->slots[objs[objs[jv_idx(objs[c].x)].a].a + JCX_THIS];
+    } else if (ff & JF_ARROW) fr.thisv = objs[c].x;
     else if (!(ff & JF_STRICT) && (jv_is_nullish(thisv) || thisv == JV_HOLE) && !(flags & JFR_CONSTRUCT)) fr.thisv = jv_obj(vm->global);
     else fr.thisv = thisv;
     if (ff & (JF_ARGUMENTS | JF_HAS_REST)) {
@@ -3177,12 +3214,78 @@ static jv js_ref_error(js_vm *vm, uint32_t atom, const char *what) {
     uint32_t m = js_str_concat(vm, atom, js_str_ascii(vm, what));
     return js_throw(vm, jv_obj(js_error_new(vm, vm->reference_error_proto, m)));
 }
+/* a call where a target stands: V8's words for an assignment's, a prefix and a postfix operator's, a loop's */
+static void js_lhs_error(js_vm *vm, uint32_t kind) {
+    js_throw_msg(vm, vm->reference_error_proto, kind == 1 ? "Invalid left-hand side expression in prefix operation" :
+                 kind == 2 ? "Invalid left-hand side expression in postfix operation" :
+                 kind == 3 ? "Invalid left-hand side in for-loop" : "Invalid left-hand side in assignment");
+}
+/* fn, made under a computed key, named by it (prefix 1 "get ", 2 "set "), unless a class with a static name: a symbol
+   by its description in brackets */
+static void js_name_fn(js_vm *vm, jv key, uint32_t fn, uint32_t prefix) {
+    if (js_shape_find(vm, vm->objs[fn].shape, A_NAME)) return;
+    uint32_t t;
+    if (jv_is_sym(key)) {
+        t = vm->syms[jv_idx(key)].desc;
+        t = t ? js_str_concat(vm, js_str_ascii(vm, "["), js_str_concat(vm, t, js_str_ascii(vm, "]"))) : A_EMPTY;
+    } else t = js_to_string(vm, key);
+    if (prefix) t = js_str_concat(vm, js_str_ascii(vm, prefix == 1 ? "get " : "set "), t);
+    js_define(vm, fn, A_NAME, jv_str(t), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+}
+
 /* a let, const, class or import read before its declaration ran (its temporal dead zone) */
 static jv js_tdz_error(js_vm *vm, uint32_t atom) {
     uint32_t m = js_str_concat(vm, js_str_ascii(vm, "Cannot access '"), js_str_concat(vm, atom, js_str_ascii(vm, "' before initialization")));
     return js_throw(vm, jv_obj(js_error_new(vm, vm->reference_error_proto, m)));
 }
+/* ... by x++, whose name is its site's text (the instruction's at pc) */
+static void js_inc_dead(js_vm *vm, uint32_t pc) {
+    js_site s = { 0, 0, 0, 0 };
+    if (!js_site_at(vm, pc, &s)) return;
+    vector<char> t;
+    append_range(t, data(vm->src) + s.start, s.end - s.start);
+    js_tdz_error(vm, js_atom(vm, js_str_utf8(vm, data(t), len(t))));
+}
 
+/* ---- a call an arrow function or a direct eval takes with it ----
+   Its this (a hole until a derived constructor's super() made it), its new.target and its function, in an array a record
+   holds, which the frame keeps where its new.target was. */
+static uint32_t js_ctx_arr(js_vm *vm, jv newt) {
+    return jv_is_obj(newt) && vm->objs[jv_idx(newt)].kind == JK_RECORD ? vm->objs[jv_idx(newt)].a : 0;
+}
+static jv js_ctx_of(js_vm *vm, uint32_t fi) {
+    jv nt = vm->frames[fi].newt;
+    if (js_ctx_arr(vm, nt)) return nt;
+    uint32_t arr = js_array_new(vm, 0);
+    js_array_push(vm, arr, vm->frames[fi].thisv);
+    js_array_push(vm, arr, nt);
+    js_array_push(vm, arr, jv_obj(vm->frames[fi].callee));
+    uint32_t r = js_obj_new(vm, JK_RECORD, 0);
+    vm->objs[r].a = arr;
+    vm->frames[fi].newt = jv_obj(r);
+    return jv_obj(r);
+}
+/* what frame fi's call has there: its own, or, in an arrow function or an eval, the call's it was made in */
+static jv js_ctx_get(js_vm *vm, uint32_t fi, uint32_t what) {
+    uint32_t arr = js_ctx_arr(vm, vm->frames[fi].newt);
+    if (arr) return vm->slots[vm->objs[arr].a + what];
+    return what == JCX_NEWT ? vm->frames[fi].newt : what == JCX_FN ? jv_obj(vm->frames[fi].callee) : vm->frames[fi].thisv;
+}
+/* this, read while frame fi has none yet: super() may have made it in an arrow function; else V8's ReferenceError */
+static jv js_this_late(js_vm *vm, uint32_t fi) {
+    jv t = js_ctx_get(vm, fi, JCX_THIS);
+    if (t == JV_HOLE)
+        return js_throw_msg(vm, vm->reference_error_proto, "Must call super constructor in derived class before accessing 'this' or returning from derived constructor");
+    vm->frames[fi].thisv = t;
+    return t;
+}
+/* super(...) done in frame fi, r what the parent made: this from here on, unless there was one (V8 asks only now) */
+static void js_super_done(js_vm *vm, uint32_t fi, jv r) {
+    if (js_ctx_get(vm, fi, JCX_THIS) != JV_HOLE) { js_throw_msg(vm, vm->reference_error_proto, "Super constructor may only be called once"); return; }
+    uint32_t arr = js_ctx_arr(vm, vm->frames[fi].newt);
+    if (arr) vm->slots[vm->objs[arr].a + JCX_THIS] = r;
+    vm->frames[fi].thisv = r;
+}
 
 uint32_t js_env_new(js_vm *vm, uint32_t parent, uint32_t n) {
     uint32_t e = js_obj_new(vm, JK_ENV, 0);
@@ -3790,10 +3893,12 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             else {
                 SYNC();
                 int kok = 1;
-                atom = js_prop_key(vm, stack[--sp], &kok); RELOAD();
+                sp--;
+                if (!jv_is_nullish(stack[sp - 1])) atom = js_prop_key(vm, stack[sp], &kok); RELOAD();
                 if (!kok) break;
             }
             jv ov = stack[sp - 1];
+            if (jv_is_nullish(ov)) { js_throw_msg(vm, vm->type_error_proto, "Cannot convert undefined or null to object"); RELOAD(); break; }
             int dr = jv_is_obj(ov) ? js_delete(vm, jv_idx(ov), atom) : 1;
             RELOAD();
             if (vm->throwing) break;
@@ -3873,6 +3978,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             uint32_t func = RD32(pc);
             pc += 4;
             jv thisv = (funcs[func].flags & JF_ARROW) ? frames[fi].thisv : JV_UNDEF;
+            if (funcs[func].flags & JF_LEXCTX) { thisv = js_ctx_of(vm, fi); RELOAD(); }
             uint32_t c = js_closure_new(vm, func, frames[fi].env, thisv); RELOAD();
             if (funcs[func].flags & JF_ARROW) objs[c].c = objs[frames[fi].callee].c;   /* super, through the arrow */
             stack[sp++] = jv_obj(c);
@@ -3957,15 +4063,14 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             jv callee, thisv, newt = JV_UNDEF;
             if (super) {
                 /* super(...): the parent class's constructor, constructing this class's new.target */
-                uint32_t me = frames[fi].callee;
+                uint32_t me = jv_idx(js_ctx_get(vm, fi, JCX_FN));
                 callee = objs[me].proto ? jv_obj(objs[me].proto) : JV_NULL;
                 for (uint32_t i = 0; i < argc; i++) stack[sp - i] = stack[sp - i - 1];
                 stack[sp - argc] = callee;
                 sp++;
                 sp0 = sp - argc - 1;
-                newt = frames[fi].newt;
+                newt = js_ctx_get(vm, fi, JCX_NEWT);
                 thisv = JV_HOLE;
-                if (frames[fi].thisv != JV_HOLE) { SYNC(); js_throw_msg(vm, vm->reference_error_proto, "Super constructor may only be called once"); RELOAD(); break; }
             } else if (construct) { callee = stack[sp0]; thisv = JV_HOLE; newt = callee; }
             else { callee = stack[sp0 + 1]; thisv = stack[sp0]; }
             /* (the frame's pc past the operands: an error's site is found by it) */
@@ -3978,7 +4083,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                 if (construct || super) {
                     js_func f = funcs[objs[o].a];
                     if (f.flags & (JF_ARROW | JF_METHOD | JF_GENERATOR | JF_ASYNC)) { js_call_fail(vm, op, fi, callee); RELOAD(); break; }
-                    flags = JFR_CONSTRUCT | (super ? JFR_NATIVE_ENTRY : 0);
+                    flags = JFR_CONSTRUCT | (super ? JFR_SUPER : 0);
                     if (!(objs[o].flags & JO_DERIVED)) {
                         jv p = js_ctor_proto(vm, newt); RELOAD();
                         if (vm->throwing) break;
@@ -3991,17 +4096,6 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                 int entered = js_enter(vm, o, thisv, argc, newt, flags, sp0);
                 RELOAD();
                 if (!entered) break;
-                if (super) {
-                    /* the parent's construction run to its end here, its object this class's this */
-                    vm->depth++;
-                    jv r = js_run(vm, vm->nframes - 1); RELOAD();
-                    vm->depth--;
-                    sp = sp0;
-                    if (vm->throwing) break;
-                    frames[fi].thisv = r;
-                    stack[sp++] = r;
-                    break;
-                }
                 fi = vm->nframes - 1;
                 pc = frames[fi].pc;
                 base = frames[fi].base;
@@ -4015,7 +4109,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             jv r = js_call_other(vm, callee, thisv, at + 1, argc, newt); RELOAD();
             sp = sp0;
             if (vm->throwing) break;
-            if (super) frames[fi].thisv = r;
+            if (super) { js_super_done(vm, fi, r); RELOAD(); }
             stack[sp++] = r;
             break;
         }
@@ -4048,8 +4142,21 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                     if (!jv_is_obj(r)) {
                         if (r != JV_UNDEF && (objs[frames[fi].callee].flags & JO_DERIVED)) { SYNC(); js_derived_return(vm, fi); RELOAD(); break; }
                         jv tv = frames[fi].thisv;
-                        if (tv == JV_HOLE) { SYNC(); js_throw_msg(vm, vm->reference_error_proto, "Must call super constructor in derived class before accessing 'this' or returning from derived constructor"); RELOAD(); break; }
+                        if (tv == JV_HOLE) { SYNC(); tv = js_this_late(vm, fi); RELOAD(); if (vm->throwing) break; }
                         r = tv;
+                    }
+                    if (rfl & JFR_SUPER) {
+                        /* a parent's constructor back to the super() that called it, its object that class's this */
+                        vm->nhandlers = frames[fi].handlers;
+                        vm->nframes = fi;
+                        sp = frames[fi].sp0;
+                        fi--;
+                        pc = frames[fi].pc;
+                        base = frames[fi].base;
+                        SYNC();
+                        js_super_done(vm, fi, r); RELOAD();
+                        stack[sp++] = r;
+                        break;
                     }
                 }
                 if (rfl & JFR_NATIVE_ENTRY) {
@@ -4070,11 +4177,11 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
         }
         case OP_THIS: {
             jv t = frames[fi].thisv;
-            if (t == JV_HOLE) { SYNC(); js_throw_msg(vm, vm->reference_error_proto, "Must call super constructor in derived class before accessing 'this' or returning from derived constructor"); RELOAD(); break; }
+            if (t == JV_HOLE) { SYNC(); t = js_this_late(vm, fi); RELOAD(); if (vm->throwing) break; }
             stack[sp++] = t;
             goto next;
         }
-        case OP_NEW_TARGET: stack[sp++] = frames[fi].newt; goto next;
+        case OP_NEW_TARGET: stack[sp++] = js_ctx_get(vm, fi, JCX_NEWT); goto next;
         case OP_CALLEE: stack[sp++] = jv_obj(frames[fi].callee); goto next;
         case OP_ARGUMENTS: {
             uint32_t a = js_obj_new(vm, JK_ARGUMENTS, vm->object_proto); RELOAD();
@@ -4218,7 +4325,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             jv v = stack[base + slot];
             double x;
             if (jv_is_num(v)) x = jv_dbl(v);
-            else if (v == JV_HOLE) { SYNC(); js_throw_msg(vm, vm->reference_error_proto, "Cannot access a variable before its declaration ran"); RELOAD(); break; }
+            else if (v == JV_HOLE) { SYNC(); js_inc_dead(vm, pc - 3); RELOAD(); break; }
             else {
                 SYNC();
                 jv pv = jv_is_obj(v) ? js_to_primitive(vm, v, 0) : v; RELOAD();
@@ -4359,7 +4466,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             break;
         }
         case OP_INIT_FIELDS: {
-            jv fn = objs[frames[fi].callee].x;
+            jv fn = objs[jv_idx(js_ctx_get(vm, fi, JCX_FN))].x;
             if (CALLABLE(fn)) {
                 frames[fi].pc = pc;
                 SYNC();
@@ -4499,17 +4606,63 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             stack[sp++] = r;
             goto next;
         }
-        case OP_DESTRUCT_ARR: {
-            uint32_t n = RD16(pc);
+        case OP_PAT_ITER: {
+            uint32_t slot = RD16(pc);
             pc += 2;
-            jv v = stack[sp - 1];
-            if (jv_is_obj(v) && objs[jv_idx(v)].kind == JK_ARRAY) goto next;
-            SYNC();
-            jv r = js_iter_take(vm, v, n, pc - 3); RELOAD();
-            if (vm->throwing) break;
-            stack[sp - 1] = r;
+            jv v = stack[--sp];
+            if (!jv_is_obj(v) || objs[jv_idx(v)].kind != JK_ARRAY) {
+                SYNC();
+                v = js_iter_of_at(vm, v, pc - 3); RELOAD();
+                if (vm->throwing) break;
+            }
+            stack[base + slot] = v;
             goto next;
         }
+        case OP_PAT_NEXT: case OP_PAT_REST: {
+            uint32_t slot = base + RD16(pc), i = RD32(pc + 2);
+            pc += 6;
+            jv it = stack[slot], v = JV_UNDEF;
+            if (op == OP_PAT_REST) { SYNC(); v = js_pat_rest(vm, slot, i); RELOAD(); }
+            else if (jv_is_obj(it)) {
+                uint32_t o = jv_idx(it);
+                if (objs[o].kind == JK_ARRAY && i < objs[o].b) v = slots[objs[o].a + i];
+                else v = JV_HOLE;
+                if (v == JV_HOLE) { SYNC(); v = js_pat_step(vm, slot, i); RELOAD(); }
+            }
+            if (vm->throwing) break;
+            stack[sp++] = v;
+            goto next;
+        }
+        case OP_PAT_CLOSE: {
+            uint32_t slot = base + RD16(pc), quiet = code[pc + 2];
+            pc += 3;
+            jv it = stack[slot];
+            stack[slot] = JV_UNDEF;
+            if (!jv_is_obj(it) || objs[jv_idx(it)].kind != JK_ITER) goto next;
+            SYNC();
+            js_iter_close(vm, jv_idx(it)); RELOAD();
+            if (quiet && vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }
+            break;
+        }
+        case OP_PAT_CHECK: {
+            uint32_t key = RD32(pc);
+            pc += 4;
+            jv v = stack[sp - 1];
+            if (!jv_is_nullish(v)) goto next;
+            SYNC();
+            if (!js_destructure_at(vm, pc - 5, v, key))
+                js_throw_msg(vm, vm->type_error_proto, v == JV_NULL ? "Cannot read properties of null" : "Cannot read properties of undefined");
+            RELOAD();
+            break;
+        }
+        case OP_NAME_FN: {
+            uint32_t prefix = code[pc];
+            pc++;
+            SYNC();
+            js_name_fn(vm, stack[sp - 2], jv_idx(stack[sp - 1]), prefix); RELOAD();
+            break;
+        }
+        case OP_THROW_LHS: SYNC(); js_lhs_error(vm, code[pc]); RELOAD(); break;
         case OP_AYIELD: {
             /* an async generator's yield, its value awaited before: the first request
                answered {v, false}; the next request's value and mode at once when one
@@ -4678,7 +4831,8 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                 uint32_t cl = frames[fi].callee;
                 uint32_t home = cl && objs[cl].kind == JK_CLOSURE ? objs[cl].c : 0;
                 vm->eval_site = site;
-                jv r = js_eval_code(vm, code_v, JS_CC_DIRECT, frames[fi].env, frames[fi].thisv, home); RELOAD();
+                jv cx = js_ctx_of(vm, fi); RELOAD();
+                jv r = js_eval_code(vm, code_v, JS_CC_DIRECT, frames[fi].env, cx, home); RELOAD();
                 if (vm->throwing) break;
                 stack[sp++] = r;
                 goto next;
@@ -5037,15 +5191,17 @@ jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t h
     if (!jv_is_str(code)) return code;
     uint32_t site = mode == JS_CC_DIRECT ? vm->eval_site : 0, src = jv_idx(code), func = 0;
     int found = 0;
+    size_t kept = 0;
     for (size_t i = len(vm->eval_cache); i-- > 0 && !found;) {
         js_evalcache c = vm->eval_cache[i];
-        if (c.mode == (uint32_t)mode && c.site == site && js_str_eq(vm, c.src, src)) { func = c.func; found = 1; }
+        if (c.mode == (uint32_t)mode && c.site == site && js_str_eq(vm, c.src, src)) { func = c.func; found = 1 + (int)c.used; kept = i; }
     }
-    if (!found) {
+    if (found < 2) {
         vector<char> text;
         js_str_to_utf8(vm, src, &text);
         vector<char> err;
         js_source_eval(vm);
+        if (mode == JS_CC_FUNCTION) vm->script_next.col = 1;        /* (V8 counts a character before its text) */
         if (!js_compile(vm, data(text), len(text), vm->script, mode, &func, &err)) {
             /* the compiler's message, without its own "SyntaxError: " and its " (line N)" (V8's message names no
                line: the error's position is the eval's) */
@@ -5059,13 +5215,16 @@ jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t h
             uint32_t m = js_str_utf8(vm, data(err) + skip, end - skip);
             return js_throw(vm, jv_obj(js_error_new(vm, vm->syntax_error_proto, m)));
         }
-        if (len(vm->eval_cache) >= JS_EVAL_CACHE_MAX) clear(vm->eval_cache);
-        js_evalcache c = { (uint32_t)mode, site, src, func };
-        push(vm->eval_cache, c);
+        js_evalcache c = { (uint32_t)mode, site, src, func, (uint32_t)found };
+        if (found) vm->eval_cache[kept] = c;
+        else {
+            if (len(vm->eval_cache) >= JS_EVAL_CACHE_MAX) clear(vm->eval_cache);
+            push(vm->eval_cache, c);
+        }
     }
     uint32_t c = js_closure_new(vm, func, env, thisv);
     vm->objs[c].c = home;
-    return js_call(vm, jv_obj(c), thisv, 0, 0);
+    return js_call(vm, jv_obj(c), mode == JS_CC_DIRECT ? JV_UNDEF : thisv, 0, 0);
 }
 
 int js_eval(js_vm *vm, const char *src, size_t n, const char *name, uint32_t script) {
