@@ -1,0 +1,18 @@
+an inline script
+unhandled: of an inline script
+external
+unhandled: of the external script
+the last script
+taken in time
+unhandled: of the last script
+interactive
+deferred
+a module
+DOMContentLoaded
+complete
+load
+unhandled: of the deferred script
+unhandled: of a module
+unhandled: of DOMContentLoaded
+unhandled: of load
+done

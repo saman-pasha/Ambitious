@@ -54,6 +54,7 @@ served fetch
 stacks=--stacks
 served events-net --until done
 served events-cross --until done
+served events-stops --until done
 stacks=
 served window
 served modules

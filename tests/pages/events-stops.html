@@ -1,0 +1,14 @@
+<!DOCTYPE html><title>When the rejections of the parser's scripts are told</title>
+<script>
+// served: a script of the page's own file is asked for with a wait, so that the parser stops for it (tests/integ/script-serve.py)
+window.addEventListener('unhandledrejection', function (e) { console.log('unhandled: ' + e.reason); e.preventDefault(); });
+document.addEventListener('readystatechange', function () { console.log(document.readyState); });
+document.addEventListener('DOMContentLoaded', function () { console.log('DOMContentLoaded'); Promise.reject('of DOMContentLoaded'); });
+window.addEventListener('load', function () { console.log('load'); Promise.reject('of load'); setTimeout(function () { console.log('done'); }, 50); });
+</script>
+<script id=deferred defer src="/later/600/events-stops.js"></script>
+<script type=module>console.log('a module'); Promise.reject('of a module');</script>
+<script>console.log('an inline script'); Promise.reject('of an inline script');</script>
+<script id=external src="/later/250/events-stops.js"></script>
+<p>text</p>
+<script>console.log('the last script'); var kept = Promise.reject('of the last script'), taken = Promise.reject('taken in time'); Promise.resolve().then(function () { taken.catch(function () { console.log('taken in time'); }); });</script>

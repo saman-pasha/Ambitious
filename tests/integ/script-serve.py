@@ -11,6 +11,7 @@ file PORT is replaced by the server's port. Besides the files, for any method:
   /redirect/PATH     302 to /PATH
   /cross/PATH        302 to /PATH at http://localhost:PORT
   /slow/MS           200, text/plain: slow text, after MS ms
+  /later/MS/PATH     the file /PATH, after MS ms
   /drip/N/MS         200, text/plain: N parts of four letters, MS ms apart (chunked)
 --log appends a line a request: its method, its path, and its body when it has one, its
 CR and LF written \r and \n."""
@@ -96,6 +97,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path.startswith("/drip/"):
             n, ms = path[6:].split("/")
             return self.drip(int(n), int(ms))
+        if path.startswith("/later/"):
+            ms, path = path[7:].split("/", 1)
+            time.sleep(int(ms) / 1000.0)
         rel = path.split("?")[0].lstrip("/") or "index.html"
         for root in ROOTS:
             full = os.path.normpath(os.path.join(root, rel))

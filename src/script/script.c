@@ -868,8 +868,9 @@ static void sh_between(js_vm *vm) {
     js_gc_maybe(vm);
     vm->task = vm->now;
 }
-/* the parser at a stop, waiting for a script of its own file, or after one: the rejections kept are told, as a browser's
-   tasks run then (the timers' wait: docs/limitations.md) */
+/* the parser at a stop: it waits for a script of its own file, or runs one, or has read a page of the network, whose end
+   comes in a task of its own (a file's comes with its last bytes). The rejections kept are told, as a browser's tasks run
+   then (the timers' wait: docs/limitations.md) */
 static void sh_stopped(js_vm *vm) {
     if (len(vm->host->rejs)) script_rejections_tell(vm, SCRIPT_TELL_ALL);
 }
@@ -3556,7 +3557,9 @@ uint32_t script_run_parse(js_vm *vm) {
     vm->throwing = 0;
     script_handlers_parsed(vm, 0);
     script_sheets_loaded(vm, 0);
-    if (len(deferred) || len(amods)) sh_stopped(vm);
+    char page[8400];
+    sh_page_url(vm, page, sizeof page);
+    if (len(deferred) || len(amods) || strncmp(page, "file:", 5) != 0) sh_stopped(vm);
     sh_sheets_tell(vm, &bad, &told, (uint32_t)len(xs));
     /* the parse's external module scripts' own files first, in document order, as Chromium's
        preload scanner asks for them before the parser reaches an inline module's imports (so

@@ -31,8 +31,9 @@
 #     svg; events-inert: those of templates, of documents that run no script, of trees a script
 #     makes; events-broken: texts that do not compile, the window's error handler as text;
 #   events-errors: window.onerror, ErrorEvent, reportError(), by what was thrown and where;
-#     events-rejected: unhandledrejection and rejectionhandled, their moment; events-cross,
-#     served: a script's errors of the page's own origin and of another;
+#     events-rejected: unhandledrejection and rejectionhandled, their moment; events-stops,
+#     served: the moment of those of the parser's scripts, by where the parser stops;
+#     events-cross, served: a script's errors of the page's own origin and of another;
 #   events-places: the file, the line and the column an event has of each kind of error (thrown
 #     by a script, a native function, an eval, a timer's text, rethrown; of what does not
 #     compile); events-texts: of a handler's text, by when its attribute was set;
@@ -82,6 +83,6 @@ pid=$!
 i=0
 while [ ! -s "$work/port" ] && [ $i -lt 240 ]; do sleep 0.25; i=$((i + 1)); done
 port=$(head -1 "$work/port")
-for p in events-net events-cross; do same "$p" "http://127.0.0.1:$port/$p.html"; done
+for p in events-net events-cross events-stops; do same "$p" "http://127.0.0.1:$port/$p.html"; done
 kill $pid
 rm -rf "$work"
