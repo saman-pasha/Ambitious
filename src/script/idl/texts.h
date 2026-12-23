@@ -6,7 +6,7 @@
 enum {
     HTMLElement_innerText = 1,
     HTMLElement_outerText = 2,
-    AREA_texts = 16
+    AREA_texts = 17
 };
 jv script_texts_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_texts_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

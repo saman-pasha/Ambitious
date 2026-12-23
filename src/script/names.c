@@ -6,8 +6,8 @@
    any other, and none, is DOM_NAMESPACE_OTHER with its URL beside it (contracts/dom.pl). What a page
    draws is by those three: an SVG element made here is what the parser would have made of it.
 
-   An element of HTML's namespace has its attributes by their names lower-cased, any other by the names
-   as given (viewBox): script_name_fold is what every method that takes a name begins with. */
+   An element of HTML's namespace in an HTML document has its attributes by their names lower-cased, any other
+   by the names as given (viewBox): script_name_fold is what every method that takes a name begins with. */
 #include <stdio.h>
 #include <string.h>
 #include <vector.pl>
@@ -32,6 +32,7 @@ int script_attr_local_ok(js_vm *vm, const vector<char> *nm);
 int script_ns_arg(js_vm *vm, jv v, vector<char> *out);
 uint32_t script_ns_of_attr(const vector<char> *url);
 int script_ns_extract(js_vm *vm, const vector<char> *url, const vector<char> *q, int attr, int words, size_t *local);
+uint32_t script_make_named(js_vm *vm, const vector<char> *url, const vector<char> *q, size_t local);
 
 static const char *const sn_elem_urls[] = { "http://www.w3.org/1999/xhtml", "http://www.w3.org/2000/svg", "http://www.w3.org/1998/Math/MathML" };
 static const char *const sn_attr_urls[] = { "", "http://www.w3.org/1999/xlink", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/" };
@@ -75,7 +76,7 @@ static size_t sn_bad(const char *p, size_t n, int attr, int elem) {
     return n;
 }
 void script_name_fold(const dom_document *d, uint32_t x, vector<char> *nm) {
-    if (d->node[x].ns != DOM_NAMESPACE_HTML) return;
+    if (d->node[x].ns != DOM_NAMESPACE_HTML || dom_xml(d, x)) return;
     for (size_t i = 0; i < len(*nm); i++) if ((*nm)[i] >= 'A' && (*nm)[i] <= 'Z') (*nm)[i] = (char)((*nm)[i] + 32);
 }
 /* a name refused: what comes before it, it, what comes after, as an InvalidCharacterError of the member that runs */
@@ -200,15 +201,24 @@ void script_attr_take(js_vm *vm, uint32_t x, uint32_t ns, const char *url, size_
 
 /* ---- the members (src/script/idl/names.pl) ---- */
 
-static jv sn_create(js_vm *vm, uint32_t args, uint32_t argc) {
+/* the element of a namespace's URL and a qualified name whose local name begins at local (0: no prefix): 0 for none */
+uint32_t script_make_named(js_vm *vm, const vector<char> *url, const vector<char> *q, size_t local) {
     dom_document *d = vm->host->d;
+    uint32_t ns = DOM_NAMESPACE_OTHER;
+    for (uint32_t k = 0; k < 3; k++) if (sn_eq(data(*url), len(*url), sn_elem_urls[k])) ns = k;
+    dom_node_h h;
+    if (ns != DOM_NAMESPACE_OTHER && !local) h = dom_create_element_ns(d, (dom_namespace)ns, data(*q), len(*q));
+    else h = dom_create_element_named(d, (dom_namespace)ns, data(*url), ns == DOM_NAMESPACE_OTHER ? len(*url) : 0,
+                                      data(*q), local ? local - 1 : 0, data(*q) + local, len(*q) - local);
+    return h.index;
+}
+/* createElementNS of the document doc */
+static jv sn_create(js_vm *vm, uint32_t doc, uint32_t args, uint32_t argc) {
     vector<char> url, q;
     size_t local;
     if (!script_ns_arg(vm, js_arg(vm, args, argc, 0), &url) || !sh_utf8(vm, js_arg(vm, args, argc, 1), &q)) return JV_HOLE;
     if (!script_ns_extract(vm, &url, &q, 0, 0, &local)) return JV_HOLE;
-    uint32_t ns = DOM_NAMESPACE_OTHER;
-    for (uint32_t k = 0; k < 3; k++) if (sn_eq(data(url), len(url), sn_elem_urls[k])) ns = k;
-    if (ns == DOM_NAMESPACE_HTML && !local) {
+    if (doc == 1 && !local && sn_eq(data(url), len(url), sn_elem_urls[DOM_NAMESPACE_HTML])) {
         /* as createElement, the name's case kept: a custom element made by its constructor, an is value */
         uint32_t def = len(vm->host->cdefs) ? script_custom_def(vm, data(q), len(q)) : 0;
         if (def) return script_custom_create(vm, def);
@@ -223,11 +233,8 @@ static jv sn_create(js_vm *vm, uint32_t args, uint32_t argc) {
             }
         }
     }
-    dom_node_h h;
-    if (ns != DOM_NAMESPACE_OTHER && !local) h = dom_create_element_ns(d, (dom_namespace)ns, data(q), len(q));
-    else h = dom_create_element_named(d, (dom_namespace)ns, data(url), ns == DOM_NAMESPACE_OTHER ? len(url) : 0, data(q), local ? local - 1 : 0, data(q) + local, len(q) - local);
-    if (!h.index) return sh_status(vm, DOM_INVALID_NAME);
-    return sh_wrap(vm, h.index);
+    uint32_t x = script_make_named(vm, &url, &q, local);
+    return x ? sh_wrap(vm, script_own(vm->host->d, doc, x)) : sh_status(vm, DOM_INVALID_NAME);
 }
 /* getAttributeNS, hasAttributeNS, removeAttributeNS and setAttributeNS of the element x */
 static jv sn_attr(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
@@ -259,5 +266,5 @@ jv script_names_get(js_vm *vm, uint32_t m, uint32_t o) {
 jv script_names_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
     uint32_t x = sh_node(vm, jv_obj(o), 1);
     if (!x) return JV_HOLE;
-    return m == Document_createElementNS ? sn_create(vm, args, argc) : sn_attr(vm, m, x, args, argc);
+    return m == Document_createElementNS ? sn_create(vm, x, args, argc) : sn_attr(vm, m, x, args, argc);
 }

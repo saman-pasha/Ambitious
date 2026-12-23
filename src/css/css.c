@@ -6774,6 +6774,8 @@ static int css_within(const dom_document *d, uint32_t x, uint32_t y) {
     return 0;
 }
 
+/* x is a document's element: the page's, or a further document's (a script's selectors alone are matched there) */
+static int css_is_root(const dom_document *d, uint32_t x) { return d->node[x].parent && d->node[d->node[x].parent].kind == DOM_NODE_KIND_DOCUMENT; }
 static int css_pseudo_holds(const dom_document *d, uint32_t x, const css_mstate *ms, const char *ps, size_t pn) {
     if (css_eq_ci(ps, pn, "first-child")) return css_siblings(d, x, 0, 0) == 0;
     if (css_eq_ci(ps, pn, "last-child")) return css_siblings(d, x, 1, 0) == 0;
@@ -6781,7 +6783,7 @@ static int css_pseudo_holds(const dom_document *d, uint32_t x, const css_mstate 
     if (css_eq_ci(ps, pn, "first-of-type")) return css_siblings(d, x, 0, 1) == 0;
     if (css_eq_ci(ps, pn, "last-of-type")) return css_siblings(d, x, 1, 1) == 0;
     if (css_eq_ci(ps, pn, "only-of-type")) return css_siblings(d, x, 0, 1) == 0 && css_siblings(d, x, 1, 1) == 0;
-    if (css_eq_ci(ps, pn, "root")) return d->node[x].parent == 1;
+    if (css_eq_ci(ps, pn, "root")) return css_is_root(d, x);
     if (css_eq_ci(ps, pn, "empty")) {
         for (uint32_t c = d->node[x].first_child; c; c = d->node[c].next_sibling)
             if (d->node[c].kind == DOM_NODE_KIND_ELEMENT || (d->node[c].kind == DOM_NODE_KIND_TEXT && d->node[c].data.len > 0)) return 0;
@@ -6794,7 +6796,7 @@ static int css_pseudo_holds(const dom_document *d, uint32_t x, const css_mstate 
                (css_is_named(d, x, "option") && css_attr_of(d, x, "selected", 8));
     if (css_eq_ci(ps, pn, "disabled")) return css_disabled(d, x);
     if (css_eq_ci(ps, pn, "enabled")) return css_form_control(d, x) && !css_disabled(d, x);
-    if (css_eq_ci(ps, pn, "scope")) return ms->scope ? x == ms->scope : d->node[x].parent == 1;
+    if (css_eq_ci(ps, pn, "scope")) return ms->scope ? x == ms->scope : css_is_root(d, x);
     /* the state the page is in: :hover and :active hold of the element and its ancestors,
        :focus-within of the focused one and its; :visited of none (no history is read). A
        page at rest: none of them holds */
@@ -6814,15 +6816,16 @@ static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t
     while (ae < e && css_namechar(s[ae])) ae++;
     char an[64];
     size_t anl = ae - a;
+    int xml = dom_xml(d, x);                                        /* there the name is as it is written, and values have case */
     if (ae < e && s[ae] == '\\') {                                  /* a name with escapes: all of it read */
         ae = css_name_end(s, e, ae);
         anl = css_unescape(s + a, ae - a, an, sizeof an);
         if (anl >= sizeof an) return 0;
-        for (size_t k = 0; k < anl; k++) an[k] = css_lower(an[k]);
     } else {
         if (anl == 0 || anl >= sizeof an) return 0;
-        for (size_t k = 0; k < anl; k++) an[k] = css_lower(s[a + k]);
+        memcpy(an, s + a, anl);
     }
+    for (size_t k = 0; k < anl && !xml; k++) an[k] = css_lower(an[k]);
     an[anl] = 0;
     uint32_t at = css_attr_of(d, x, an, anl);
     if (!at) return 0;
@@ -6847,7 +6850,7 @@ static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t
     after = css_skip_ws(s, e, after);
     /* the i flag; or, without the s flag, an attribute whose value HTML compares without case (HTML 4.2.6.3?) */
     int ci = after < e && css_lower(s[after]) == 'i';
-    if (!ci && !(after < e && css_lower(s[after]) == 's') &&
+    if (!ci && !xml && !(after < e && css_lower(s[after]) == 's') &&
         css_word_in(an, "accept accept-charset align alink axis bgcolor charset checked clear codetype color compact declare defer dir "
                         "direction disabled enctype face frame hreflang http-equiv lang language link media method multiple nohref "
                         "noresize noshade nowrap readonly rel rev rules scope scrolling selected shape target text type valign valuetype vlink")) ci = 1;
@@ -7019,18 +7022,19 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
         if (css_namechar(c) || c == '\\') {
             char lw[64];
             size_t k = 0;
-            while (i < n && css_namechar(s[i])) { if (k == sizeof lw) return 0; lw[k++] = css_lower(s[i]); i++; }
+            int xml = dom_xml(d, x);
+            while (i < n && css_namechar(s[i])) { if (k == sizeof lw) return 0; lw[k++] = xml ? s[i] : css_lower(s[i]); i++; }
             if (i < n && s[i] == '\\') {                      /* a name with escapes: all of it read */
                 size_t b = i - k;
                 i = css_name_end(s, n, i);
                 k = css_unescape(s + b, i - b, lw, sizeof lw);
                 if (k == sizeof lw) return 0;
-                for (size_t q = 0; q < k; q++) lw[q] = css_lower(lw[q]);
+                for (size_t q = 0; q < k && !xml; q++) lw[q] = css_lower(lw[q]);
             }
             /* in an HTML document a type selector names an element of any namespace, its
                case aside, as Chromium matches it: an SVG element keeps its mixed case */
             if (!names_is(d, d->node[x].name, lw, k) &&
-                (d->node[x].ns == DOM_NAMESPACE_HTML || names_len(d, d->node[x].name) != k ||
+                (xml || d->node[x].ns == DOM_NAMESPACE_HTML || names_len(d, d->node[x].name) != k ||
                  !css_bytes_eq(names_ptr(d, d->node[x].name), lw, k, 1))) return 0;
             continue;
         }
@@ -7050,7 +7054,7 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
             if (!at || i == b) return 0;
             amb_span v = d->attr[at].value;
             /* in quirks mode, without ASCII case (DOM 4.2.1, Selectors 4, 6.6) */
-            int ci = css_doc_quirks(d);
+            int ci = dom_quirks(d, x);
             if (c == '#') { if (v.len != wn || !css_bytes_eq(text_ptr(d, v), w, wn, ci)) return 0; }
             else if (!css_has_token(text_ptr(d, v), v.len, w, wn, ci)) return 0;
             continue;
@@ -7103,7 +7107,7 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
     }
     /* the :active and :hover quirk: a compound of them alone, not in a functional pseudo-class's
        argument and with no pseudo-element, holds of a link alone in quirks mode */
-    if (depth == 0 && !ms->pe && (ms->hover || ms->active) && css_doc_quirks(d) && css_bare_hover(s, n) && !css_pseudo_holds(d, x, ms, "any-link", 8))
+    if (depth == 0 && !ms->pe && (ms->hover || ms->active) && dom_quirks(d, x) && css_bare_hover(s, n) && !css_pseudo_holds(d, x, ms, "any-link", 8))
         return 0;
     return 1;
 }

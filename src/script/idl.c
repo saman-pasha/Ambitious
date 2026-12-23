@@ -430,8 +430,12 @@ static uint32_t idl_handler_of(js_vm *vm, uint32_t row, uint32_t o) {
     uint32_t i = IDL_ROWS[row].iface;
     return i == IDL_HTMLBodyElement || i == IDL_HTMLFrameSetElement ? vm->global : o;
 }
+/* a member of a document that is not the page's: src/script/documents.c is asked first */
+static int idl_elsewhere(js_vm *vm, uint32_t row, uint32_t o) { return IDL_ROWS[row].iface == IDL_Document && vm->objs[o].a != 1; }
 static jv idl_read(js_vm *vm, uint32_t row, uint32_t o) {
     uint32_t how = IDL_ROWS[row].how, area = IDL_ROWS[row].area, m = IDL_ROWS[row].m;
+    jv there;
+    if (idl_elsewhere(vm, row, o) && script_document_get(vm, row, o, &there)) return there;
     if (how == IDL_BY_CASE) {
         return (IDL_ROWS[row].flags & IDL_F_SAME) ? idl_same(vm, o, area, m) : idl_area_get(vm, area, m, o);
     }
@@ -478,7 +482,8 @@ int js_host_write(js_vm *vm, uint32_t row, jv recv, jv v) {
     uint32_t was = h->idl_now;
     h->idl_now = js_table_id(row, JHT_SET);
     int watched = idl_before(vm);
-    if (how == IDL_BY_CASE) idl_area_set(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, v);
+    if (idl_elsewhere(vm, row, o) && script_document_set(vm, row, o, v)) {}
+    else if (how == IDL_BY_CASE) idl_area_set(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, v);
     else if (how == IDL_BY_FIELD) js_define(vm, o, idl_key(vm, IDL_ROWS[row].area, IDL_ROWS[row].m), v, JS_SHAPE_HIDDEN);
     else if (how == IDL_BY_HANDLER)
         script_handler_set(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1), h->idl_keys + IDL_HANDLER_AT + IDL_ROWS[row].m, jv_is_obj(v) ? v : JV_NULL);
@@ -495,6 +500,8 @@ static jv idl_method(js_vm *vm, uint32_t row, jv callee, jv thisv, uint32_t args
     int foreign = !o && !(f & IDL_F_STATIC);
     if (foreign && !idl_foreign(vm, thisv)) return idl_illegal(vm, row);
     if (!foreign && argc < IDL_ROWS[row].len) return idl_few(vm, IDL_ROWS[row].len, argc);
+    jv there;
+    if (o && idl_elsewhere(vm, row, o) && script_document_call(vm, row, o, args, argc, &there)) return there;
     if (!foreign && IDL_ROWS[row].how != IDL_BY_ENGINE) return idl_area_call(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, args, argc);
     /* another realm's object: its own method of the name; or the engine's function below this one */
     jv fn = foreign ? js_get(vm, thisv, idl_atom(vm, IDL_ROWS[row].name)) : vm->objs[jv_idx(callee)].x;

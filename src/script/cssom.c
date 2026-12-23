@@ -79,14 +79,14 @@ static int co_is_elem(const dom_document *d, uint32_t x) { return x && x < d->no
 static int co_named(const dom_document *d, uint32_t x, const char *name, dom_namespace ns) {
     return co_is_elem(d, x) && d->node[x].ns == ns && names_is(d, d->node[x].name, name, strlen(name));
 }
-/* x is connected: in the document, its shadow roots' hosts on the way */
+/* x is connected: in a document (the page's or a further one), its shadow roots' hosts on the way */
 static int co_connected(const dom_document *d, uint32_t x) {
-    for (size_t steps = 0; x && x != 1 && steps <= d->node_len; steps++) {
+    for (size_t steps = 0; x && d->node[x].kind != DOM_NODE_KIND_DOCUMENT && steps <= d->node_len; steps++) {
         uint32_t p = d->node[x].parent;
         if (!p) p = dom_shadow_root_host(d, x);
         x = p;
     }
-    return x == 1;
+    return x != 0;
 }
 /* an attribute's value of x, into out: 1 when x has it */
 static int co_attr(const dom_document *d, uint32_t x, const char *name, vector<char> *out) {
@@ -656,21 +656,21 @@ static int co_adopt_convert(js_vm *vm, jv v) {
     idl_throw(vm, "Failed to convert value to 'CSSStyleSheet'.");
     return 1;
 }
-/* a sheet to adopt checked (TreeScope's OnAdoptedStyleSheetSet): 0 when it is a constructed sheet
-   of this document; else 1, NotAllowedError thrown */
-static int co_adopt_check(js_vm *vm, jv v) {
+/* a sheet to adopt checked (TreeScope's OnAdoptedStyleSheetSet): 0 when it is a constructed sheet of the document of the
+   tree root (a script makes sheets for the page's alone); else 1, NotAllowedError thrown */
+static int co_adopt_check(js_vm *vm, jv v, uint32_t root) {
     int made;
     int k = co_sheet_kind(vm, v, &made);
     if (!made) { idl_throw_dom(vm, "NotAllowedError", "Can't adopt non-constructed stylesheets."); return 1; }
-    if (k == 2) { idl_throw_dom(vm, "NotAllowedError", "Sharing constructed stylesheets in multiple documents is not allowed"); return 1; }
+    if (k == 2 || !dom_of_page(vm->host->d, root)) { idl_throw_dom(vm, "NotAllowedError", "Sharing constructed stylesheets in multiple documents is not allowed"); return 1; }
     return 0;
 }
 /* a value to adopt, converted then checked */
-static int co_adoptable(js_vm *vm, jv v) { return co_adopt_convert(vm, v) || co_adopt_check(vm, v); }
+static int co_adoptable(js_vm *vm, jv v, uint32_t root) { return co_adopt_convert(vm, v) || co_adopt_check(vm, v, root); }
 /* a sequence of sheets to adopt read from an iterable v into the array list (held among the
    roots by the caller, the iterator here): each converted as it is read, then each checked; 1,
    or 0 with the exception thrown */
-static int co_adopt_list(js_vm *vm, jv v, uint32_t list) {
+static int co_adopt_list(js_vm *vm, jv v, uint32_t list, uint32_t root) {
     struct js_host *h = vm->host;
     jv it = js_iter_of(vm, v);
     if (vm->throwing) return 0;
@@ -686,7 +686,7 @@ static int co_adopt_list(js_vm *vm, jv v, uint32_t list) {
     if (vm->throwing) return 0;
     uint32_t n = vm->objs[list].b;
     for (uint32_t i = 0; i < n; i++)
-        if (co_adopt_check(vm, js_array_get(vm, list, i))) return 0;
+        if (co_adopt_check(vm, js_array_get(vm, list, i), root)) return 0;
     return 1;
 }
 /* the observable arrays' handler, its traps the facts' natives: made at its first use, a root (the model's protos) */
@@ -1244,7 +1244,7 @@ static void co_adopt(js_vm *vm, uint32_t root, jv v) {
     uint32_t list = js_array_new(vm, 0);
     size_t mark = len(h->om.aux);
     push(h->om.aux, list);
-    int ok = co_adopt_list(vm, v, list);
+    int ok = co_adopt_list(vm, v, list, root);
     resize(h->om.aux, mark);
     if (!ok) return;
     co_adopted(vm, root);
@@ -1456,7 +1456,7 @@ jv script_cssom_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
     }
     /* WebIDL's set the indexed value: past the list's end refused, then the value converted */
     if (idx > n) return JV_FALSE;
-    if (co_adoptable(vm, val)) return JV_HOLE;
+    if (co_adoptable(vm, val, m->trees[te])) return JV_HOLE;
     n = vm->objs[arr].b;
     if (idx > n) return JV_FALSE;
     if (idx == n) js_array_push(vm, arr, val);

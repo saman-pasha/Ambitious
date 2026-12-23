@@ -92,13 +92,13 @@ static uint32_t fm_next(const dom_document *d, uint32_t y, uint32_t top) {
     }
     return 0;
 }
-/* x is connected: in the document, through the shadow roots' hosts on the way */
+/* x is connected: in a document (the page's or a further one), through the shadow roots' hosts on the way */
 static int fm_connected(const dom_document *d, uint32_t x) {
-    for (size_t steps = 0; x && x != 1 && steps <= d->node_len; steps++) {
+    for (size_t steps = 0; x && d->node[x].kind != DOM_NODE_KIND_DOCUMENT && steps <= d->node_len; steps++) {
         uint32_t p = d->node[x].parent;
         x = p ? p : dom_shadow_root_host(d, x);
     }
-    return x == 1;
+    return x != 0;
 }
 
 static const char *const fm_types[] = { "text", "hidden", "checkbox", "radio", "range", "number", "button", "submit", "reset",
