@@ -13,7 +13,9 @@
 #     data: script, a srcdoc frame, a rewritten document; the browser's own errors thrown;
 #   stack-console.html: how console.log words an error: its class's name, its message as it is
 #     now, its stack as a script left it, errors in arrays and objects;
-#   stack-thrown.html: what nothing caught, thrown and rejected: every kind of value.
+#   stack-thrown.html: what nothing caught, thrown and rejected: every kind of value;
+#   stack-dom.html: a DOMException's: the browser's own have the stack every error has, by the
+#     same accessor, one a script made has none.
 # Then the stacks as the reasoner has them.
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sstack.XXXXXX")
@@ -32,7 +34,7 @@ console() {
     f != "" { print > f }' "$work/s.txt"
   cat "$work/e.txt" >> "$work/c.txt"
 }
-for p in places hosts console thrown; do
+for p in places hosts console thrown dom; do
   echo "-- the stack-$p page's console, against Chromium's:"
   console "$pages/stack-$p.html"
   if cmp -s "$pages/stack-$p.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
