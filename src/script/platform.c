@@ -25,6 +25,8 @@ amb_interface(script);
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void sh_page_url_v(js_vm *vm, vector<char> *out);
 int net_url_origin(const char *url, char *out, size_t cap);
+void form_options(const dom_document *d, uint32_t s, vector<uint32_t> *opts, vector<uint8_t> *how);
+void form_option_text(const dom_document *d, uint32_t x, vector<char> *out);
 
 /* an options argument: undefined and null are none, an object is read; 0 for any other, refused by the dictionary's name */
 static int pf_options(js_vm *vm, jv v, const char *dictionary) {
@@ -64,6 +66,16 @@ static int pf_closed(const dom_document *d, uint32_t x, uint32_t p) {
     while (c && !sh_named(d, c, "summary")) c = d->node[c].next_sibling;
     return c != x;
 }
+/* x has no box whatever its display is: a hidden input; an option of a drop-down, or a group of them */
+static int pf_boxless(const dom_document *d, uint32_t x) {
+    uint32_t a = sh_named(d, x, "input") ? sh_attr_z(d, x, "type") : 0, s = x;
+    if (a) return d->attr[a].value.len == 6 && sh_ci_eq(text_ptr(d, d->attr[a].value), "hidden", 6);
+    if (!sh_named(d, x, "option") && !sh_named(d, x, "optgroup")) return 0;
+    while (s && !sh_named(d, s, "select")) s = d->node[s].parent;
+    if (!s || sh_attr_z(d, s, "multiple")) return 0;
+    a = sh_attr_z(d, s, "size");
+    return !a || !d->attr[a].value.len || atoi(text_ptr(d, d->attr[a].value)) <= 1;
+}
 /* checkVisibility(options), CSSOM View 6: the options read in Web IDL's order, each under both of its names */
 static jv pf_visible(js_vm *vm, uint32_t o, jv options) {
     static const char *const names[] = { "checkOpacity", "checkVisibilityCSS", "contentVisibilityAuto", "opacityProperty", "visibilityProperty" };
@@ -74,7 +86,7 @@ static jv pf_visible(js_vm *vm, uint32_t o, jv options) {
     if (!x) return JV_HOLE;
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
-    if (!sh_connected(d, x) || script_view_is(h, x, SV_DISPLAY, "contents")) return JV_FALSE;
+    if (!sh_connected(d, x) || script_view_is(h, x, SV_DISPLAY, "contents") || pf_boxless(d, x)) return JV_FALSE;
     if ((on[1] || on[4]) && !script_view_is(h, x, SV_VISIBILITY, "visible")) return JV_FALSE;
     for (uint32_t y = x; y && d->node[y].kind != DOM_NODE_KIND_DOCUMENT;) {
         uint32_t p = script_event_parent(d, y, x, 1);
@@ -129,11 +141,32 @@ static jv pf_option(js_vm *vm, uint32_t args, uint32_t argc) {
     return sh_wrap(vm, x.index);
 }
 
+static jv pf_option_label(js_vm *vm, uint32_t x, int label) {
+    const dom_document *d = vm->host->d;
+    uint32_t a = label ? sh_attr_z(d, x, "label") : 0;
+    vector<char> t;
+    if (a) return sh_span(vm, d, d->attr[a].value);
+    form_option_text(d, x, &t);
+    return sh_str(vm, data(t), len(t));
+}
+/* its place among its select's */
+static jv pf_option_index(js_vm *vm, uint32_t x) {
+    const dom_document *d = vm->host->d;
+    vector<uint32_t> opts;
+    vector<uint8_t> how;
+    uint32_t s = d->node[x].parent;
+    if (s && sh_named(d, s, "optgroup")) s = d->node[s].parent;
+    if (!s || !sh_named(d, s, "select")) return jv_num(0);
+    form_options(d, s, &opts, &how);
+    for (size_t i = 0; i < len(opts); i++) if (opts[i] == x) return jv_num((double)i);
+    return jv_num(0);
+}
+
 /* ---- base64 ---- */
 
 static jv pf_btoa(js_vm *vm, jv v) {
     static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    uint32_t s = js_to_string(vm, v);
+    uint32_t s = idl_string(vm, v);
     if (!s) return JV_HOLE;
     js_str_flatten(vm, s);
     size_t n = vm->strs[s].len, from = vm->strs[s].off;
@@ -159,7 +192,7 @@ static uint32_t pf_digit(uint32_t c) {
     return c == '+' ? 62 : c == '/' ? 63 : 64;
 }
 static jv pf_atob(js_vm *vm, jv v) {
-    uint32_t s = js_to_string(vm, v), bits = 0, have = 0;
+    uint32_t s = idl_string(vm, v), bits = 0, have = 0;
     if (!s) return JV_HOLE;
     js_str_flatten(vm, s);
     size_t n = vm->strs[s].len, from = vm->strs[s].off, digits = 0, pads = 0, q = 0;
@@ -190,11 +223,12 @@ static jv pf_atob(js_vm *vm, jv v) {
 
 /* ---- the page's place ---- */
 
-/* the document's origin as it is written: its frame's, or its URL's ("null" for one of no host) */
-static void pf_origin(js_vm *vm, char *out, size_t cap) {
+/* the document's origin as it is written: its frame's (the page's is there once its frames are), or its URL's; "null" for
+   an opaque one */
+void sh_origin(js_vm *vm, char *out, size_t cap) {
     struct js_host *h = vm->host;
     vector<char> u;
-    if (h->fr) { snprintf(out, cap, "%s", h->fr->f[h->frame].origin_text); return; }
+    if (h->fr && h->fr->f[h->frame].origin_text[0]) { snprintf(out, cap, "%s", h->fr->f[h->frame].origin_text); return; }
     sh_page_url_v(vm, &u);
     push(u, 0);
     if (!net_url_origin(data(u), out, cap)) snprintf(out, cap, "null");
@@ -226,8 +260,8 @@ jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o) {
     char t[512];
     switch (m) {
     case window_isSecureContext: return jv_bool(pf_secure(vm));
-    case window_origin: pf_origin(vm, t, sizeof t); return sh_cstr(vm, t);
-    case window_originAgentCluster: pf_origin(vm, t, sizeof t); return jv_bool(strncmp(t, "http", 4) == 0);
+    case window_origin: sh_origin(vm, t, sizeof t); return sh_cstr(vm, t);
+    case window_originAgentCluster: sh_origin(vm, t, sizeof t); return jv_bool(strncmp(t, "http", 4) == 0);
     case window_status: {
         jv v = idl_field(vm, o, KEPT_status);
         return v == JV_HOLE ? jv_str(A_EMPTY) : v;
@@ -252,16 +286,20 @@ jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o) {
         while (i < len(u) && u[i] != '/') i++;
         return i < len(u) ? sh_str(vm, data(u) + i + 1, len(u) - i - 1) : ua;
     }
+    case HTMLOptionElement_text: case HTMLOptionElement_label: return pf_option_label(vm, vm->objs[o].a, m == HTMLOptionElement_label);
+    case HTMLOptionElement_index: return pf_option_index(vm, vm->objs[o].a);
     case Navigator_plugins: return jv_obj(idl_new(vm, IDL_PluginArray, 0));
     case Navigator_mimeTypes: return jv_obj(idl_new(vm, IDL_MimeTypeArray, 0));
     default: return JV_UNDEF;
     }
 }
-/* window.status, a string */
+/* window.status, a string; an option's text and label */
 void script_platform_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
-    if (m != window_status) return;
-    uint32_t s = js_to_string(vm, v);
-    if (s) idl_set_field(vm, o, KEPT_status, jv_str(s));
+    uint32_t s = idl_string(vm, v);
+    if (!s) return;
+    if (m == window_status) idl_set_field(vm, o, KEPT_status, jv_str(s));
+    else if (m == HTMLOptionElement_text) script_nodes_set(vm, Node_textContent, o, jv_str(s));
+    else if (m == HTMLOptionElement_label) sh_set_attr_v(vm, vm->objs[o].a, "label", jv_str(s));
 }
 /* an orientation the screen may be held to: headless Chromium takes each, and stays as it is */
 static jv pf_lock(js_vm *vm, jv v) {
@@ -271,7 +309,12 @@ static jv pf_lock(js_vm *vm, jv v) {
     char m[200];
     if (!sh_utf8(vm, v, &t)) return JV_HOLE;
     push(t, 0);
-    for (size_t i = 0; i < sizeof ways / sizeof ways[0]; i++) if (strcmp(ways[i], data(t)) == 0) return jv_obj(js_promise_of(vm, JV_UNDEF));
+    for (size_t i = 0; i < sizeof ways / sizeof ways[0]; i++) {
+        if (strcmp(ways[i], data(t)) != 0) continue;
+        uint32_t p = js_promise_new(vm);
+        sh_task_call(vm, vm->task - vm->now, jv_obj(idl_native(vm, NATIVE_locked, jv_obj(p))), JV_UNDEF);
+        return jv_obj(p);
+    }
     snprintf(m, sizeof m, "The provided value '%.80s' is not a valid enum value of type OrientationLockType.", data(t));
     return idl_throw(vm, m);
 }
@@ -282,6 +325,10 @@ jv script_platform_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32
     case Element_checkVisibility: return pf_visible(vm, o, a0);
     case window_atob: return pf_atob(vm, a0);
     case window_btoa: return pf_btoa(vm, a0);
+    case window_queueMicrotask:
+        if (!js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
+        js_job_push(vm, JOB_CALL, 0, a0, JV_UNDEF, JV_UNDEF);
+        return JV_UNDEF;
     case ScreenOrientation_lock: return pf_lock(vm, a0);
     case Navigator_javaEnabled: return JV_FALSE;
     case PluginArray_item: return JV_NULL;
@@ -291,4 +338,10 @@ jv script_platform_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32
 jv script_platform_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
     (void)iface; (void)newt;
     return m == Image_new ? pf_image(vm, args, argc) : pf_option(vm, args, argc);
+}
+/* a lock's promise kept, in a task of its own */
+jv script_platform_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
+    (void)id; (void)thisv; (void)args; (void)argc;
+    js_promise_settle(vm, jv_idx(vm->objs[jv_idx(callee)].x), 0, JV_UNDEF);
+    return JV_UNDEF;
 }

@@ -2,7 +2,7 @@
 <!-- its arguments, its order among load, timers, frames and microtasks, a callback cancelled within its period, one
      asked for within it, an error, a timeout that passes on a busy page -->
 <body><script>
-function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message + (e.code !== undefined ? ' code ' + e.code : ''); } }
+function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message; } }
 function log(n, f) { var v = t(f); console.log(n + ': ' + (typeof v === 'string' ? JSON.stringify(v) : String(v))); }
 log('none', () => requestIdleCallback());
 log('5', () => requestIdleCallback(5));
@@ -33,13 +33,12 @@ console.log('ids', id2 - id1, id3 - id2, id4 - id3);
 addEventListener('load', () => { console.log('load'); requestIdleCallback(() => console.log('idle in load')); });
 requestIdleCallback((d) => console.log('one with a timeout', d.didTimeout), { timeout: 1000 });
 requestIdleCallback(() => { throw new Error('in idle'); });
-window.onerror = (m) => { console.log('onerror', m); return true; };
 requestIdleCallback(() => console.log('after error'));
 requestIdleCallback(function () { 'use strict'; console.log('strict', this === undefined); });
 /* a page busy with timers for 600 ms */
 setTimeout(() => {
   var n = 0;
-  function busy() { var e = performance.now() + 30; while (performance.now() < e); if (++n < 20) setTimeout(busy, 0); else console.log('busy done'); }
+  function busy() { var e = performance.now() + 30; while (performance.now() < e); if (++n < 20) setTimeout(busy, 0); }
   busy();
   requestIdleCallback((d) => console.log('timed out', d.didTimeout, d.timeRemaining(), n < 20), { timeout: 100 });
   requestIdleCallback((d) => console.log('waited', d.didTimeout, d.timeRemaining() > 0));

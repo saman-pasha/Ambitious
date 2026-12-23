@@ -25,6 +25,7 @@ void sh_text_of(const dom_document *d, uint32_t x, vector<char> *out);
 int script_field_raw(js_vm *vm, uint32_t x, vector<char> *out);
 void form_sanitize(const dom_document *d, uint32_t x, const char *raw, size_t n, vector<char> *out);
 void form_options(const dom_document *d, uint32_t s, vector<uint32_t> *opts, vector<uint8_t> *how);
+void form_option_text(const dom_document *d, uint32_t x, vector<char> *out);
 
 /* ---- what an element shows ---- */
 
@@ -117,20 +118,12 @@ static void se_set_value(js_vm *vm, uint32_t o, jv v) {
     idl_set_field(vm, o, KEPT_value, jv_str(s));
     if (idl_field(vm, o, KEPT_edited) != JV_HOLE) idl_set_field(vm, o, KEPT_edited, JV_FALSE);
 }
-/* an option's value: its attribute, else its text, white space at its ends off and each run of it one space */
+/* an option's value: its attribute, else its text */
 static void se_option_text(const dom_document *d, uint32_t x, vector<char> *out) {
     clear(*out);
     uint32_t at = sh_attr_z(d, x, "value");
-    if (at) { append_range(*out, text_ptr(d, d->attr[at].value), d->attr[at].value.len); return; }
-    vector<char> t;
-    sh_text_of(d, x, &t);
-    int gap = 0;
-    for (size_t i = 0; i < len(t); i++) {
-        if (sh_ws(t[i])) { gap = 1; continue; }
-        if (gap && len(*out)) push(*out, ' ');
-        gap = 0;
-        push(*out, t[i]);
-    }
+    if (at) append_range(*out, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
+    else form_option_text(d, x, out);
 }
 static jv se_option_value(js_vm *vm, const dom_document *d, uint32_t x) {
     vector<char> v;

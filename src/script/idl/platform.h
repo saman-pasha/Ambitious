@@ -14,50 +14,68 @@ enum {
     Document_wasDiscarded = 786440,   /* a field */
     Document_prerendering = 786441,   /* a field */
     Element_checkVisibility = 10,
-    Node_getRootNode = 11,
-    window_isSecureContext = 12,
-    window_origin = 13,
-    window_crossOriginIsolated = 786446,   /* a field */
-    window_originAgentCluster = 15,
-    window_credentialless = 786448,   /* a field */
-    window_fence = 786449,   /* a field */
-    window_status = 18,
-    window_external = 19,
-    window_clientInformation = 20,
-    window_offscreenBuffering = 786453,   /* a field */
-    window_locationbar = 22,
-    window_menubar = 23,
-    window_personalbar = 24,
-    window_scrollbars = 25,
-    window_statusbar = 26,
-    window_toolbar = 27,
-    window_visualViewport = 28,
-    window_atob = 29,
-    window_btoa = 30,
-    Navigator_appVersion = 31,
-    Navigator_plugins = 32,
-    Navigator_mimeTypes = 33,
-    Navigator_javaEnabled = 34,
-    BarProp_visible = 786467,   /* a field */
-    External_AddSearchProvider = 36,
-    External_IsSearchProviderInstalled = 37,
-    VisualViewport_offsetLeft = 786470,   /* a field */
-    VisualViewport_offsetTop = 786471,   /* a field */
-    VisualViewport_pageLeft = 40,
-    VisualViewport_pageTop = 41,
-    VisualViewport_width = 42,
-    VisualViewport_height = 43,
-    VisualViewport_scale = 786476,   /* a field */
-    ScreenOrientation_lock = 45,
-    ScreenOrientation_unlock = 46,
-    PluginArray_length = 786479,   /* a field */
-    PluginArray_item = 48,
-    PluginArray_refresh = 49,
-    MimeTypeArray_length = 786482,   /* a field */
+    HTMLOptionElement_text = 11,
+    HTMLOptionElement_label = 12,
+    HTMLOptionElement_index = 13,
+    Node_getRootNode = 14,
+    window_isSecureContext = 15,
+    window_origin = 16,
+    window_crossOriginIsolated = 786449,   /* a field */
+    window_originAgentCluster = 18,
+    window_credentialless = 786451,   /* a field */
+    window_fence = 786452,   /* a field */
+    window_status = 21,
+    window_external = 22,
+    window_clientInformation = 23,
+    window_offscreenBuffering = 786456,   /* a field */
+    window_locationbar = 25,
+    window_menubar = 26,
+    window_personalbar = 27,
+    window_scrollbars = 28,
+    window_statusbar = 29,
+    window_toolbar = 30,
+    window_visualViewport = 31,
+    window_atob = 32,
+    window_btoa = 33,
+    window_queueMicrotask = 34,
+    Navigator_appVersion = 35,
+    Navigator_plugins = 36,
+    Navigator_mimeTypes = 37,
+    Navigator_javaEnabled = 38,
+    BarProp_visible = 786471,   /* a field */
+    External_AddSearchProvider = 40,
+    External_IsSearchProviderInstalled = 41,
+    VisualViewport_offsetLeft = 786474,   /* a field */
+    VisualViewport_offsetTop = 786475,   /* a field */
+    VisualViewport_pageLeft = 44,
+    VisualViewport_pageTop = 45,
+    VisualViewport_width = 46,
+    VisualViewport_height = 47,
+    VisualViewport_scale = 786480,   /* a field */
+    ScreenOrientation_lock = 49,
+    ScreenOrientation_unlock = 50,
+    PluginArray_length = 786483,   /* a field */
+    PluginArray_item = 52,
+    PluginArray_refresh = 53,
+    MimeTypeArray_length = 786486,   /* a field */
+    Plugin_name = 786487,   /* a field */
+    Plugin_filename = 786488,   /* a field */
+    Plugin_description = 786489,   /* a field */
+    Plugin_length = 786490,   /* a field */
+    MimeType_type = 786491,   /* a field */
+    MimeType_suffixes = 786492,   /* a field */
+    MimeType_description = 786493,   /* a field */
+    MimeType_enabledPlugin = 786494,   /* a field */
     AREA_platform = 12
+};
+/* its natives (idl_native) */
+enum {
+    NATIVE_locked = 536920065,
+    NATIVES_platform = 12
 };
 jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_platform_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
 jv script_platform_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_platform_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
+jv script_platform_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc);
 #endif

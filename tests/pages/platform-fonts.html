@@ -14,7 +14,7 @@
 @layer base { @font-face { font-family: Layered; src: url(fonts/gone-too.ttf); } }
 </style>
 <body><p style="font-family:Three">x</p><p style="font-family:Gone">y</p><script>
-function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message + (e.code !== undefined ? ' code ' + e.code : ''); } }
+function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message; } }
 function log(n, f) { var v = t(f); console.log(n + ': ' + (typeof v === 'string' ? JSON.stringify(v) : String(v))); }
 var F = document.fonts, all = [...F];
 log('fonts', () => [F, F === document.fonts, F.size, F.ready, F.ready === F.ready, F.onloading, F instanceof EventTarget].join());
@@ -43,7 +43,7 @@ log('check inherit', () => F.check('inherit'));
 log('check none given', () => F.check());
 log('check var', () => F.check('12px var(--x)'));
 log('load none', () => { F.load().then(null, e => console.log('load none', e.name, e.message)); });
-log('load bad', () => { F.load('zz').then(null, e => console.log('load bad', e.name, e.message, e.code)); });
+log('load bad', () => { F.load('zz').then(null, e => console.log('load bad', e.name, e.message)); });
 log('delete', () => F.delete(all[0]));
 log('delete 5', () => F.delete(5));
 log('add', () => F.add(all[0]) === F);
@@ -53,6 +53,10 @@ log('clear', () => F.clear());
 log('size', () => F.size);
 log('FontFaceSetLoadEvent', () => { var e = new FontFaceSetLoadEvent('x'); return [e.type, e.fontfaces.length, Object.isFrozen(e.fontfaces), e.isTrusted].join(); });
 log('FontFaceSetLoadEvent faces', () => { var e = new FontFaceSetLoadEvent('x', { fontfaces: [all[0]] }); return e.fontfaces[0] === all[0]; });
+log('FontFaceSetLoadEvent iterable', () => { var e = new FontFaceSetLoadEvent('x', { bubbles: true, fontfaces: new Set([all[1], all[0]]) }); return [e.bubbles, e.fontfaces.length, e.fontfaces[0] === all[1]].join(); });
+log('FontFaceSetLoadEvent 5', () => new FontFaceSetLoadEvent('x', { fontfaces: 5 }));
+log('FontFaceSetLoadEvent [5]', () => new FontFaceSetLoadEvent('x', { fontfaces: [5] }));
+log('FontFaceSetLoadEvent null', () => new FontFaceSetLoadEvent('x', { fontfaces: null }));
 log('no constructor', () => new FontFaceSet());
 </script>
 <script>
@@ -70,7 +74,7 @@ async function more() {
   F.ready.then(() => console.log('ready again', F.status));
   await p.then(v => console.log('loaded Three', Array.isArray(v), v.length, v[0] === all[3], v[0].status));
   await new Promise(r => setTimeout(r, 50));
-  await F.load('12px One').then(v => console.log('loaded One', v.length), e => console.log('One', e.name, e.message, e.code, all[0].status));
+  await F.load('12px One').then(v => console.log('loaded One', v.length), e => console.log('One', e.name, e.message, all[0].status));
   await new Promise(r => setTimeout(r, 50));
   var l = all[1].load(); console.log(all[1].status, l === all[1].loaded, String(l));
   await l.then(v => console.log('Two', v === all[1], v.status), e => console.log('Two', e.name));

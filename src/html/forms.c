@@ -771,6 +771,24 @@ void form_options(const dom_document *d, uint32_t s, vector<uint32_t> *opts, vec
         if (!off) { (*how)[i] = 2; return; }
     }
 }
+/* an option's text: its characters but a script's, white space at its ends off, each run of it one space */
+void form_option_text(const dom_document *d, uint32_t x, vector<char> *out) {
+    int gap = 0;
+    clear(*out);
+    for (uint32_t c = d->node[x].first_child; c;) {
+        amb_span s = d->node[c].data;
+        for (uint32_t i = 0; i < s.len && d->node[c].kind == DOM_NODE_KIND_TEXT; i++) {
+            char q = text_ptr(d, s)[i];
+            if (fm_white(q)) { gap = 1; continue; }
+            if (gap && len(*out)) push(*out, ' ');
+            gap = 0;
+            push(*out, q);
+        }
+        if (d->node[c].first_child && !form_is(d, c, "script")) { c = d->node[c].first_child; continue; }
+        while (c && c != x && !d->node[c].next_sibling) c = d->node[c].parent;
+        c = c && c != x ? d->node[c].next_sibling : 0;
+    }
+}
 /* a select's value missing: required, and no option chosen but its placeholder label option (a drop-down's first option,
    its own child, whose value is empty) */
 static int fm_select_missing(const dom_document *d, uint32_t s) {

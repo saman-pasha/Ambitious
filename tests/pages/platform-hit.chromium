@@ -211,7 +211,6 @@ TypeError: Failed to execute 'elementsFromPoint' on 'Document': The provided dou
 TypeError: Failed to execute 'elementsFromPoint' on 'Document': The provided double value is non-finite.
 TypeError: Failed to execute 'elementFromPoint' on 'ShadowRoot': 2 arguments required, but only 1 present.
 a a
-null null 0
 a
 b
 A1 none

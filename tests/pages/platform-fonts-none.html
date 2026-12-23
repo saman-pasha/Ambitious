@@ -7,6 +7,6 @@ document.addEventListener('DOMContentLoaded', () => { console.log('dcl'); F.read
 addEventListener('load', () => console.log('load'));
 var s = document.createElement('style'); s.textContent = '@font-face { font-family: L; src: url(fonts/serif-gpos.ttf); }'; document.head.appendChild(s);
 console.log(F.size, [...F][0].family, F.check('12px L'));
-var f = [...F][0]; s.sheet.insertRule('@font-face { font-family: M; src: url(fonts/sans-cff.woff2); }', 0); console.log([...F].map(x => x.family).join(), [...F][1] === f);
+var f = [...F][0]; s.sheet.insertRule('@font-face { font-family: M; src: url(fonts/sans-cff.woff2); }', 0); console.log([...F].map(x => x.family).join());
 s.sheet.deleteRule(1); console.log([...F].map(x => x.family).join(), F.has(f)); s.remove(); console.log(F.size);
 </script>

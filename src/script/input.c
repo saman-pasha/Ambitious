@@ -101,6 +101,7 @@ HTML_DECODE_DECL;
 void form_sanitize(const dom_document *d, uint32_t x, const char *raw, size_t n, vector<char> *out);
 void form_message(const dom_document *d, uint32_t x, uint32_t flags, const char *v, size_t n, vector<char> *out);
 void form_options(const dom_document *d, uint32_t s, vector<uint32_t> *opts, vector<uint8_t> *how);
+void form_option_text(const dom_document *d, uint32_t x, vector<char> *out);
 /* a form-associated custom element's state (src/script/custom.c): its flags and message, its form value */
 uint32_t script_custom_flags(js_vm *vm, uint32_t x, vector<char> *msg);
 int script_custom_form_value(js_vm *vm, uint32_t x, vector<char> *out);
@@ -660,15 +661,7 @@ static void si_crlf(const char *s, size_t n, vector<char> *out) {
 }
 /* an option's value: its value attribute, else its text with white space collapsed */
 static void si_option_value(const dom_document *d, uint32_t o, vector<char> *out) {
-    if (si_attr(d, o, "value", out)) return;
-    vector<char> t;
-    sh_text_of(d, o, &t);
-    clear(*out);
-    for (size_t i = 0; i < len(t); i++) {
-        if (sh_ws(t[i])) { if (len(*out) && (*out)[len(*out) - 1] != ' ') push(*out, ' '); }
-        else push(*out, t[i]);
-    }
-    while (len(*out) && (*out)[len(*out) - 1] == ' ') pop(*out);
+    if (!si_attr(d, o, "value", out)) form_option_text(d, o, out);
 }
 /* an entry of the list owner's: its name, value and control */
 static void si_fd_add(struct js_host *h, uint32_t owner, const char *n, size_t nn, const char *v, size_t vn, uint32_t control) {

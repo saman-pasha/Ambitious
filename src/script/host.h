@@ -149,6 +149,8 @@ void sh_task_obj(js_vm *vm, double delay, uint32_t kind, uint32_t o);
 void sh_task_call(js_vm *vm, double delay, jv fn, jv arg);
 void sh_checkpoint(js_vm *vm);
 void sh_page_url(js_vm *vm, char *out, size_t cap);
+/* the document's origin as it is written, "null" an opaque one's (src/script/platform.c) */
+void sh_origin(js_vm *vm, char *out, size_t cap);
 /* the document's URL changed (a fragment's navigation, history's): location's parts again */
 void sh_location_set(js_vm *vm, const char *url);
 

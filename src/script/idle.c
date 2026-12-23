@@ -5,11 +5,12 @@
    timers' queue one step past the next frame's (so that a timeout of 0 and an animation frame asked for in the same turn
    come first, as in Chromium); a period runs the callbacks asked for before it began, in their order, a microtask
    checkpoint after each, until its end: 50 ms, or the moment the next timer is due. Those left, and those asked for in
-   a callback, are the next period's. A callback asked for with a timeout is late when the period comes after it (a page
-   busy meanwhile): didTimeout is true then and no time remains.
+   a callback, are the next period's. While a timer is due already the page is busy, and no period begins but behind it.
+   A callback asked for with a timeout is late when that has passed: it is called on a busy page too, didTimeout true and
+   no time left to it.
 
-   timeRemaining() is less at each reading, by the time a script's reading of the clock takes, so that a loop that works
-   while time remains comes to its end. */
+   timeRemaining() reads the page's clock (js_clock), which each reading and the work done since the last move on, so that a
+   loop that works while time remains comes to its end. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -61,7 +62,12 @@ static jv id_request(js_vm *vm, jv fn, jv options) {
     uint32_t a = id_list(vm);
     js_array_push(vm, a, jv_num(id));
     js_array_push(vm, a, fn);
-    js_array_push(vm, a, jv_num(late ? vm->now + (late > ID_OFF ? late : ID_OFF) : -1));
+    if (late) {
+        double due = vm->now + (late > ID_OFF ? late : ID_OFF), first = id_num(vm, KEPT_idle_due);
+        if (!first || due < first) idl_set_field(vm, vm->global, KEPT_idle_due, jv_num(due));
+        late = due;
+    } else late = -1;
+    js_array_push(vm, a, jv_num(late));
     js_array_push(vm, a, jv_num(vm->cur_run));
     id_plan(vm);
     return jv_num(id);
@@ -100,22 +106,52 @@ static int id_call(js_vm *vm, jv fn, uint32_t run, int late, double end) {
     sh_checkpoint(vm);
     return !vm->throwing;
 }
+/* the callback at a place of the list, taken off it: 0 when there is none there any more */
+static int id_take(js_vm *vm, uint32_t at, jv *fn, uint32_t *run) {
+    uint32_t a = id_list(vm);
+    *fn = js_array_get(vm, a, at + ID_FN);
+    *run = (uint32_t)jv_dbl(js_array_get(vm, a, at + ID_RUN));
+    js_array_set(vm, a, at + ID_FN, JV_UNDEF);
+    return *fn != JV_UNDEF;
+}
+/* whether the callback at a place was asked for with a timeout that has passed */
+static int id_late(js_vm *vm, uint32_t at) {
+    double due = jv_dbl(js_array_get(vm, id_list(vm), at + ID_LATE));
+    return due >= 0 && vm->now > due;
+}
+/* on a busy page: those whose timeout has passed, from the place at to last; 0 when the page is to stop */
+static int id_overdue(js_vm *vm, uint32_t at, uint32_t last) {
+    double first = id_num(vm, KEPT_idle_due), next = 0;
+    if (!first || vm->now <= first) return 1;
+    for (uint32_t i = at; i < last; i += ID_N) {
+        jv fn;
+        uint32_t run;
+        double due = jv_dbl(js_array_get(vm, id_list(vm), i + ID_LATE));
+        if (due >= 0 && !id_late(vm, i) && (!next || due < next)) next = due;
+        if (id_late(vm, i) && id_take(vm, i, &fn, &run) && !id_call(vm, fn, run, 1, 0)) return 0;
+    }
+    idl_set_field(vm, vm->global, KEPT_idle_due, jv_num(next));
+    return 1;
+}
 static void id_period(js_vm *vm) {
     uint32_t at = (uint32_t)id_num(vm, KEPT_idle_first), last = vm->objs[id_list(vm)].b, ran = 0;
     double end = vm->now + ID_PERIOD;
-    idl_set_field(vm, vm->global, KEPT_idle_on, jv_num(0));
     for (size_t i = 0; i < len(vm->timers); i++) if (vm->timers[i].live && vm->timers[i].due < end) end = vm->timers[i].due;
+    if (end <= vm->now) {
+        if (!id_overdue(vm, at, last)) return;
+        sh_task_call(vm, 0, jv_obj(idl_native(vm, NATIVE_idle, JV_UNDEF)), JV_UNDEF);
+        return;
+    }
+    idl_set_field(vm, vm->global, KEPT_idle_on, jv_num(0));
     while (at < last) {
-        uint32_t a = id_list(vm);
-        jv fn = js_array_get(vm, a, at + ID_FN);
-        double due = jv_dbl(js_array_get(vm, a, at + ID_LATE));
-        uint32_t run = (uint32_t)jv_dbl(js_array_get(vm, a, at + ID_RUN));
-        int late = due >= 0 && vm->now > due;
-        if (fn != JV_UNDEF && ran && !late && vm->now >= end) break;
-        js_array_set(vm, a, at + ID_FN, JV_UNDEF);
+        jv fn;
+        uint32_t run;
+        int late = id_late(vm, at);
+        if (ran && !late && vm->now >= end) break;
+        int there = id_take(vm, at, &fn, &run);
         at += ID_N;
         idl_set_field(vm, vm->global, KEPT_idle_first, jv_num(at));
-        if (fn == JV_UNDEF) continue;
+        if (!there) continue;
         ran++;
         if (!id_call(vm, fn, run, late, end)) return;
     }
@@ -135,8 +171,7 @@ jv script_idle_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t a
     if (m == window_cancelIdleCallback) return id_cancel(vm, js_arg(vm, args, argc, 0));
     /* IdleDeadline.timeRemaining() */
     jv end = idl_field(vm, o, KEPT_idle_end);
-    double left = jv_is_num(end) ? jv_dbl(end) - vm->now : 0;
-    vm->now += 0.005;
+    double left = jv_is_num(end) ? jv_dbl(end) - js_clock(vm) : 0;
     return jv_num(left > 0 ? floor(left * 10) / 10 : 0);
 }
 jv script_idle_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {

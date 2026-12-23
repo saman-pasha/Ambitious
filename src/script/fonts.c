@@ -27,12 +27,14 @@ amb_interface(script);
 #include "host.h"
 #include "script.h"
 #include "idl.h"
+#include "idl/nodes.h"
 #include "idl/fonts.h"
 
 void script_cssom_faces(js_vm *vm, vector<uint32_t> *out);
 int script_cssom_face(js_vm *vm, uint32_t r, const char *name, vector<char> *out);
 void script_cssom_face_base(js_vm *vm, uint32_t r, vector<char> *out);
 int net_url_whole(const char *base, const char *ref, size_t n, int enc, vector<char> *out);
+int script_view_style(struct js_host *h, uint32_t x, const char *name, size_t n, vector<char> *out);
 
 enum { FC_UNLOADED, FC_LOADING, FC_LOADED, FC_ERROR };
 
@@ -153,25 +155,53 @@ static uint32_t fc_resource(js_vm *vm, uint32_t rule) {
     }
     return 0;
 }
-/* the page's text, as its view last was, is set in the face */
+/* some text of the page's view asks for a family by its name */
+static int fc_wanted(js_vm *vm, const vector<char> *name) {
+    struct js_host *h = vm->host;
+    const dom_document *d = h->d;
+    vector<char> list, one;
+    uint32_t had = 0;
+    if (!len(*name)) return 0;
+    for (size_t i = 0; i < len(h->vfrags); i++) {
+        uint32_t x = h->vfrags[i].node;
+        if (!x || x >= d->node_len || d->node[x].kind != DOM_NODE_KIND_TEXT || d->node[x].parent == had) continue;
+        had = d->node[x].parent;
+        if (!script_view_style(h, had, "font-family", 11, &list)) continue;
+        for (size_t at = 0; at < len(list);) {
+            size_t e = fc_item(data(list), len(list), at), a = at;
+            while (a < e && sh_ws(list[a])) a++;
+            fc_unquote(data(list) + a, e - a, &one);
+            if (len(one) == len(*name) && sh_ci_eq(data(one), data(*name), len(one))) return 1;
+            at = e + 1;
+        }
+    }
+    return 0;
+}
+/* the page's text, as its view last was, is set in the face, or asks for it when it has no font to be set in */
 static int fc_shown(js_vm *vm, uint32_t f) {
     const struct js_host *h = vm->host;
-    uint32_t r = len(h->vfonts) ? fc_resource(vm, fc_num(vm, f, KEPT_face_rule)) : 0;
+    uint32_t r = fc_resource(vm, fc_num(vm, f, KEPT_face_rule));
     for (size_t i = 0; r && i < len(h->vfonts); i++) if (h->vfonts[i] == r) return 1;
-    return 0;
+    if (r) return 0;
+    vector<char> name;
+    fc_said(vm, f, 0, &name);
+    return fc_wanted(vm, &name);
 }
 static uint32_t fc_state(js_vm *vm, uint32_t f) {
     uint32_t s = fc_num(vm, f, KEPT_face_state);
-    return s < FC_LOADED && fc_shown(vm, f) ? FC_LOADED : s;
+    return s < FC_LOADED && fc_shown(vm, f) ? (fc_resource(vm, fc_num(vm, f, KEPT_face_rule)) ? FC_LOADED : FC_ERROR) : s;
 }
 
 /* ---- loading ---- */
 
-/* a face begins to load: the page is told so by two tasks, the loads begun and done */
+/* a face begins to load: the page is told so by two tasks, the loads begun and done; one whose file another face has loaded
+   is there at once */
 static void fc_begin(js_vm *vm, uint32_t set, uint32_t f) {
     if (fc_num(vm, f, KEPT_face_state) != FC_UNLOADED) return;
-    uint32_t now = fc_kept(vm, set, KEPT_fonts_loading);
-    idl_set_field(vm, f, KEPT_face_state, jv_num(FC_LOADING));
+    uint32_t now = fc_kept(vm, set, KEPT_fonts_loading), had = fc_kept(vm, set, KEPT_fonts_had), n = vm->objs[had].b;
+    uint32_t r = n ? fc_resource(vm, fc_num(vm, f, KEPT_face_rule)) : 0, there = 0;
+    for (uint32_t i = 0; r && i < n && !there; i++) there = jv_dbl(js_array_get(vm, had, i)) == r;
+    idl_set_field(vm, f, KEPT_face_state, jv_num(there ? FC_LOADED : FC_LOADING));
     js_array_push(vm, now, jv_obj(f));
     if (vm->objs[now].b > 1) return;
     /* a ready promise kept by then is another's: the next is a new one */
@@ -180,9 +210,9 @@ static void fc_begin(js_vm *vm, uint32_t set, uint32_t f) {
     sh_task_call(vm, 0, jv_obj(idl_native(vm, NATIVE_fonts_begun, JV_UNDEF)), JV_UNDEF);
     sh_task_call(vm, 0, jv_obj(idl_native(vm, NATIVE_fonts_done, JV_UNDEF)), JV_UNDEF);
 }
-/* the faces the page's text has been set in since the last look begin to load */
+/* the faces the page's text has been set in, or asked for, since the last look begin to load */
 static void fc_look(js_vm *vm, uint32_t set) {
-    if (!len(vm->host->vfonts)) return;
+    if (!len(vm->host->vfrags)) return;
     uint32_t a = fc_faces(vm, set), n = vm->objs[a].b;
     for (uint32_t i = 0; i < n; i++) {
         uint32_t f = jv_idx(js_array_get(vm, a, i));
@@ -203,6 +233,7 @@ static jv fc_error(js_vm *vm) {
 }
 /* a face's loaded promise, made when it is not there yet, settled as the face is */
 static void fc_settle(js_vm *vm, uint32_t p, jv f, uint32_t state) {
+    if (vm->objs[p].a != JP_PENDING) return;
     if (state == FC_ERROR) { vm->objs[p].c |= JPF_HANDLED; js_promise_settle(vm, p, 1, fc_error(vm)); }
     else if (state == FC_LOADED) js_promise_settle(vm, p, 0, f);
 }
@@ -213,8 +244,9 @@ static void fc_done(js_vm *vm, uint32_t set) {
     for (uint32_t i = 0; i < vm->objs[now].b; i++) {
         jv f = js_array_get(vm, now, i);
         uint32_t p = jv_idx(idl_same(vm, jv_idx(f), AREA_fonts, FontFace_loaded));
-        uint32_t state = fc_resource(vm, fc_num(vm, jv_idx(f), KEPT_face_rule)) ? FC_LOADED : FC_ERROR;
+        uint32_t r = fc_resource(vm, fc_num(vm, jv_idx(f), KEPT_face_rule)), state = r ? FC_LOADED : FC_ERROR;
         idl_set_field(vm, jv_idx(f), KEPT_face_state, jv_num(state));
+        if (r) js_array_push(vm, fc_kept(vm, set, KEPT_fonts_had), jv_num(r));
         js_array_push(vm, state == FC_LOADED ? good : bad, f);
         fc_settle(vm, p, f, state);
     }
@@ -430,6 +462,29 @@ void script_fonts_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
         if (k) { clear(t); css_om_get(&dl, CSS_OM_B_FONT_FACE, fc_descs[k].name, strlen(fc_descs[k].name), &t); }
         js_array_set(vm, fc_kept(vm, o, KEPT_face_given), k, sh_str(vm, data(t), len(t)));
     }
+}
+/* new FontFaceSetLoadEvent(type, { fontfaces }): its faces a frozen array of its own */
+jv script_fonts_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
+    (void)m;
+    jv ev = script_nodes_new(vm, Event_new, iface, args, argc, newt);
+    if (vm->throwing || !jv_is_obj(ev)) return ev;
+    jv given = idl_field(vm, jv_idx(ev), FontFaceSetLoadEvent_fontfaces), f;
+    uint32_t a = js_array_new(vm, 0);
+    if (given != JV_UNDEF && given != JV_HOLE) {
+        if (!jv_is_obj(given)) return idl_throw(vm, "Failed to read the 'fontfaces' property from 'FontFaceSetLoadEventInit': The provided value cannot be converted to a sequence.");
+        jv walk = js_iter_of(vm, given);
+        uint32_t it = vm->throwing ? 0 : jv_idx(walk);
+        while (it && js_iter_step(vm, it, &f)) {
+            if (!idl_is(vm, f, IDL_FontFace)) {
+                js_iter_close(vm, it);
+                return idl_throw(vm, "Failed to read the 'fontfaces' property from 'FontFaceSetLoadEventInit': Failed to convert value to 'FontFace'.");
+            }
+            js_array_push(vm, a, f);
+        }
+        if (vm->throwing) return JV_HOLE;
+    }
+    idl_set_field(vm, jv_idx(ev), FontFaceSetLoadEvent_fontfaces, idl_frozen(vm, a));
+    return ev;
 }
 int script_fonts_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v) {
     uint32_t a = fc_faces(vm, o);
