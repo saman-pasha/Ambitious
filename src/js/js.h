@@ -896,6 +896,9 @@ int js_host_delete(js_vm *vm, uint32_t o, uint32_t key);
 void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32_t arr);
 int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int del);
 int js_host_prevent(js_vm *vm, uint32_t o, int how);
+/* a value no conversion takes, given to a member of the host's: the TypeError what thrown in the member's words (1), or 0
+   where a script converts it */
+int js_host_unconverted(js_vm *vm, const char *what);
 /* the prototype the page's global is given (src/script/idl.c: Window.prototype) */
 uint32_t js_host_global_proto(js_vm *vm);
 

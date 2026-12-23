@@ -1,0 +1,44 @@
+createElement: TypeError: Failed to execute 'createElement' on 'Document': Cannot convert a Symbol value to a string
+id: TypeError: Failed to set the 'id' property on 'Element': Cannot convert a Symbol value to a string
+className: TypeError: Failed to set the 'className' property on 'Element': Cannot convert a Symbol value to a string
+setAttribute: TypeError: Failed to execute 'setAttribute' on 'Element': Cannot convert a Symbol value to a string
+getAttribute: TypeError: Failed to execute 'getAttribute' on 'Element': Cannot convert a Symbol value to a string
+classList: TypeError: Failed to execute 'add' on 'DOMTokenList': Cannot convert a Symbol value to a string
+textContent: TypeError: Failed to set the 'textContent' property on 'Node': Cannot convert a Symbol value to a string
+scrollTop: TypeError: Failed to set the 'scrollTop' property on 'Element': Cannot convert a Symbol value to a number
+querySelector: TypeError: Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string
+tabIndex: TypeError: Failed to set the 'tabIndex' property on 'HTMLElement': Cannot convert a Symbol value to a number
+tabIndex big: TypeError: Failed to set the 'tabIndex' property on 'HTMLElement': Cannot convert a BigInt value to a number
+new Event: TypeError: Failed to construct 'Event': Cannot convert a Symbol value to a string
+style: TypeError: Failed to set a named property 'color' on 'CSSStyleDeclaration': Cannot convert a Symbol value to a string
+setProperty: TypeError: Failed to execute 'setProperty' on 'CSSStyleDeclaration': Cannot convert a Symbol value to a string
+dataset: TypeError: Failed to set a named property 'x' on 'DOMStringMap': Cannot convert a Symbol value to a string
+storage: TypeError: Failed to set a named property 'x' on 'Storage': Cannot convert a Symbol value to a string
+user: Error: mine
+user type: TypeError: mine
+no primitive: TypeError: Failed to execute 'createElement' on 'Document': Cannot convert object to primitive value
+object null: TypeError: Failed to execute 'createElement' on 'Document': Cannot convert object to primitive value
+returns an object: TypeError: Failed to execute 'createElement' on 'Document': Cannot convert object to primitive value
+user conversion: TypeError: Cannot convert a Symbol value to a string
+item: TypeError: Failed to execute 'item' on 'NodeList': Cannot convert a Symbol value to a number
+event: TypeError: Failed to construct 'MouseEvent': Failed to read the 'clientX' property from 'MouseEventInit': Cannot convert a Symbol value to a number
+event big: TypeError: Failed to construct 'MouseEvent': Failed to read the 'clientX' property from 'MouseEventInit': Cannot convert a BigInt value to a number
+append: TypeError: Failed to execute 'append' on 'Element': Cannot convert a Symbol value to a string
+innerHTML: TypeError: Failed to set the 'innerHTML' property on 'Element': Cannot convert a Symbol value to a string
+matchMedia: TypeError: Failed to execute 'matchMedia' on 'Window': Cannot convert a Symbol value to a string
+setTimeout: TypeError: Failed to execute 'setTimeout' on 'Window': Cannot convert a Symbol value to a string
+getComputedStyle: TypeError: Failed to execute 'getComputedStyle' on 'Window': Cannot convert a Symbol value to a string
+title: TypeError: Failed to set the 'title' property on 'Document': Cannot convert a Symbol value to a string
+value: TypeError: Failed to set the 'value' property on 'HTMLInputElement': Cannot convert a Symbol value to a string
+proxy trap: TypeError: trap
+getter: TypeError: getter
+getter null: TypeError: Cannot read properties of null (reading 'x')
+callback: TypeError: Failed to construct 'MutationObserver': parameter 1 is not of type 'Function'.
+forEach: TypeError: number 5 is not a function
+forEach inner: TypeError: Cannot read properties of null (reading 'x')
+frozen: TypeError: Cannot add property x, object is not extensible
+xhr: TypeError: Failed to execute 'open' on 'XMLHttpRequest': Cannot convert a Symbol value to a string
+formdata: TypeError: Failed to execute 'append' on 'FormData': Cannot convert a Symbol value to a string
+headers: TypeError: Failed to execute 'append' on 'Headers': Cannot convert a Symbol value to a string
+headers init: TypeError: Failed to construct 'Headers': Cannot convert a Symbol value to a string
+response: TypeError: Failed to construct 'Response': Cannot convert a Symbol value to a string

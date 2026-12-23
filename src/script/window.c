@@ -733,13 +733,12 @@ jv script_window_get(js_vm *vm, uint32_t m, uint32_t o) {
     }
     }
 }
-/* history.scrollRestoration, one of its two words (another ignored) */
+/* history.scrollRestoration, one of its two words */
 void script_window_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     (void)m;
-    vector<char> t;
-    if (!sh_utf8(vm, v, &t)) return;
-    if ((len(t) == 4 && memcmp(data(t), "auto", 4) == 0) || (len(t) == 6 && memcmp(data(t), "manual", 6) == 0))
-        idl_set_field(vm, o, KEPT_restoration, sh_str(vm, data(t), len(t)));
+    static const char *const words[] = { "auto", "manual" };
+    int k = idl_enum(vm, v, words, 2, "ScrollRestoration");
+    if (k >= 0) idl_set_field(vm, o, KEPT_restoration, sh_cstr(vm, words[k]));
 }
 jv script_window_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
     struct js_host *h = vm->host;
