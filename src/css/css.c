@@ -4329,6 +4329,13 @@ static size_t css_split(const char *s, size_t n, css_part *parts, size_t max) {
 }
 
 static uint32_t css_spec_list(const char *s, size_t n, int depth);
+/* two specificities added, a component no more than 255: one that passes it stays there, and what was to be added with it is
+   lost (as Chromium reckons them) */
+static uint32_t css_spec_add(uint32_t sum, uint32_t one) {
+    uint32_t both = sum + one;
+    for (uint32_t c = 0xff0000; c; c >>= 8) if ((both & c) < (sum & c)) return sum | c;
+    return both;
+}
 /* where the selector list of an :nth-child()'s or an :nth-last-child()'s argument begins (An+B of S), or n */
 static size_t css_nth_of(const char *s, size_t n) {
     for (size_t i = 1; i + 3 < n; i++) {
@@ -4339,19 +4346,16 @@ static size_t css_nth_of(const char *s, size_t n) {
 }
 
 static uint32_t css_spec_compound(const char *s, size_t n, int depth) {
-    uint32_t a = 0, b = 0, c = 0, extra = 0;
+    enum { A = 65536, B = 256, C = 1 };         /* an id; a class, an attribute, a pseudo-class; a type, a pseudo-element */
+    uint32_t sum = 0;
     if (depth > CSS_MAX_NESTING) return 0;
     size_t i = 0;
     while (i < n) {
         char ch = s[i];
         if (ch == '*') { i++; continue; }
-        if (css_namechar(ch) || ch == '\\') { c++; i = css_name_end(s, n, i); continue; }
-        if (ch == '#' || ch == '.') {
-            if (ch == '#') a++; else b++;
-            i = css_name_end(s, n, i + 1);
-            continue;
-        }
-        if (ch == '[') { b++; i = css_block_end(s, n, i, '[', ']') + 1; continue; }
+        if (css_namechar(ch) || ch == '\\') { sum = css_spec_add(sum, C); i = css_name_end(s, n, i); continue; }
+        if (ch == '#' || ch == '.') { sum = css_spec_add(sum, ch == '#' ? A : B); i = css_name_end(s, n, i + 1); continue; }
+        if (ch == '[') { sum = css_spec_add(sum, B); i = css_block_end(s, n, i, '[', ']') + 1; continue; }
         if (ch == ':') {
             int element = i + 1 < n && s[i + 1] == ':';
             i += element ? 2 : 1;
@@ -4361,40 +4365,39 @@ static uint32_t css_spec_compound(const char *s, size_t n, int depth) {
             size_t pn = i - pb;
             if (i < n && s[i] == '(') {
                 size_t e = css_block_end(s, n, i, '(', ')');
-                if (e >= n) return a * 65536 + b * 256 + c + extra;
+                if (e >= n) return sum;
                 if (css_eq_ci(ps, pn, "where")) {}
                 else if (css_eq_ci(ps, pn, "not") || css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "has"))
-                    extra += css_spec_list(s + i + 1, e - i - 1, depth + 1);
+                    sum = css_spec_add(sum, css_spec_list(s + i + 1, e - i - 1, depth + 1));
                 /* :host(), :host-context(): a pseudo-class and their argument; ::slotted(): a pseudo-element and
                    its argument (CSS Scoping 1, 3.2, 3.3); ::part(): a pseudo-element */
-                else if (!element && (css_eq_ci(ps, pn, "host") || css_eq_ci(ps, pn, "host-context"))) { b++; extra += css_spec_list(s + i + 1, e - i - 1, depth + 1); }
-                else if (element && css_eq_ci(ps, pn, "slotted")) { c++; extra += css_spec_list(s + i + 1, e - i - 1, depth + 1); }
+                else if (!element && (css_eq_ci(ps, pn, "host") || css_eq_ci(ps, pn, "host-context")))
+                    sum = css_spec_add(sum, css_spec_add(B, css_spec_list(s + i + 1, e - i - 1, depth + 1)));
+                else if (element && css_eq_ci(ps, pn, "slotted")) sum = css_spec_add(sum, css_spec_add(C, css_spec_list(s + i + 1, e - i - 1, depth + 1)));
                 /* :nth-child(An+B of S): a pseudo-class and its list */
                 else if (!element && css_nth_of(s + i + 1, e - i - 1) < e - i - 1) {
                     size_t of = i + 1 + css_nth_of(s + i + 1, e - i - 1);
-                    b++;
-                    extra += css_spec_list(s + of, e - of, depth + 1);
+                    sum = css_spec_add(sum, css_spec_add(B, css_spec_list(s + of, e - of, depth + 1)));
                 }
-                else if (element) c++;
-                else b++;
+                else sum = css_spec_add(sum, element ? C : B);
                 i = e + 1;
                 continue;
             }
             if (element || css_eq_ci(ps, pn, "before") || css_eq_ci(ps, pn, "after") || css_eq_ci(ps, pn, "first-line") ||
-                css_eq_ci(ps, pn, "first-letter")) c++;
-            else b++;
+                css_eq_ci(ps, pn, "first-letter")) sum = css_spec_add(sum, C);
+            else sum = css_spec_add(sum, B);
             continue;
         }
         i++;
     }
-    return a * 65536 + b * 256 + c + extra;
+    return sum;
 }
 
 static uint32_t css_spec_complex(const char *s, size_t n, int depth) {
     css_part parts[CSS_MAXPARTS];
     size_t k = css_split(s, n, parts, CSS_MAXPARTS);
     uint32_t sum = 0;
-    for (size_t j = 0; j < k; j++) sum += css_spec_compound(s + parts[j].start, parts[j].len, depth);
+    while (k-- > 0) sum = css_spec_add(sum, css_spec_compound(s + parts[k].start, parts[k].len, depth));
     return sum;
 }
 
@@ -6515,7 +6518,7 @@ static int css_counter_style_rule(css_style *s, const css_pctx *cx, const char *
 static void css_at_statement(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *t, size_t n) {
     if (css_eq_ci(name, nn, "import")) { if (!cx->level && cx->at <= CSS_AT_IMPORTS) css_import(s, net, cx, t, n); }
     else if (css_eq_ci(name, nn, "namespace")) { if (!cx->level && cx->at <= CSS_AT_NAMESPACES) { cx->at = CSS_AT_NAMESPACES; cx->prefixes = 1; } }
-    else if (css_eq_ci(name, nn, "layer") && !cx->nest1) {
+    else if (css_eq_ci(name, nn, "layer") && cx->where != CSS_NEST_RULE) {
         for (size_t a = 0, b; a <= n; a = b + 1) {
             b = css_comma(t, n, a);
             if (!css_layer_ok(t + a, b - a)) return;
@@ -7237,11 +7240,13 @@ static int css_has_any(const dom_document *d, uint32_t x, const css_mstate *ms, 
         css_part parts[CSS_MAXPARTS];
         size_t k = css_split(s + i, b - i, parts, CSS_MAXPARTS);
         for (size_t q = 0; q < k; q++) parts[q].start += (uint32_t)i;
+        /* + leads to the next element alone, unless a sibling of that one is meant */
+        int all = lead == '~' || (k > 1 && (parts[1].comb == '+' || parts[1].comb == '~'));
         if (k > 0 && (lead == ' ' || lead == '>')) {
             for (uint32_t y = d->node[top].first_child; y && hb > 0; y = css_next_under(d, y, top))
                 if (d->node[y].kind == DOM_NODE_KIND_ELEMENT && hb-- > 0 && css_rel_match(d, y, x, lead, &in, s, parts, k, depth, budget)) return 1;
         } else if (k > 0 && top == x) {
-            for (uint32_t z = css_next_element(d, x); z && hb > 0; z = lead == '+' ? 0 : css_next_element(d, z)) {
+            for (uint32_t z = css_next_element(d, x); z && hb > 0; z = all ? css_next_element(d, z) : 0) {
                 if (hb-- > 0 && css_rel_match(d, z, x, lead, &in, s, parts, k, depth, budget)) return 1;
                 for (uint32_t y = d->node[z].first_child; y && hb > 0; y = css_next_under(d, y, z))
                     if (d->node[y].kind == DOM_NODE_KIND_ELEMENT && hb-- > 0 && css_rel_match(d, y, x, lead, &in, s, parts, k, depth, budget)) return 1;
@@ -7592,13 +7597,14 @@ static int css_scoped_match(const css_style *s, const dom_document *d, uint32_t 
 }
 
 /* THE TESTS A MATCH HAS. budget: those it has left; heavy: what it finds is kept. A rule one of whose matches needed more than
-   CSS_MATCH_LIGHT is heavy from there on in its cascade (css_heavy); css_match_more: what a cascade has left for the heavy
+   css_light is heavy from there on in its cascade (css_heavy); css_match_more: what a cascade has left for the heavy
    matches that run out of their own (CSS_MATCH_MORE at its start) */
 typedef struct css_trial { int budget, heavy; } css_trial;
 static vector<uint8_t> css_heavy;
-static int css_match_more;
+static int css_match_more, css_light = CSS_MATCH_LIGHT;
+void css_set_light(int tests) { css_light = tests; }
 static css_trial css_trial_of(const css_style *s, uint32_t r) {
-    css_trial t = { CSS_MATCH_LIGHT, r < len(css_heavy) && at(css_heavy, r) };
+    css_trial t = { css_light, r < len(css_heavy) && at(css_heavy, r) };
     if (!t.heavy) return t;
     amb_span all = { 0, 0 };
     css_memo_open(text_ptr(s, all));
@@ -8358,15 +8364,18 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
 /* a declaration's encapsulation context (Cascade 5, 6.1), compared after its origin and importance and
    before the rest: the class of those (normal user agent, normal author, important author, important user
    agent), then, for normal declarations the outer context winning, for important ones the inner, by the
-   depth of its sheet's tree (0 the document's) */
-#define CSS_CTX_DEPTHS 8
+   depth of its sheet's tree (0 the document's); but the tree that the element whose style is made hosts,
+   css_hosted, is the innermost, those of the slots it is assigned to being before it in the tree's order */
+#define CSS_CTX_DEPTHS 16
+static uint32_t css_hosted;
 static uint32_t css_ctx(const css_style *s, uint32_t dc) {
     uint32_t r = s->decl[dc].rule, sh = s->rule[r].sheet;
     css_origin o = s->sheet[sh].origin;
     int imp = s->decl[dc].important;
     uint32_t oi = o == CSS_ORIGIN_USER_AGENT ? (imp ? 3u : 0u) : (imp ? 2u : 1u);
-    uint32_t dp = s->sheet[sh].depth < CSS_CTX_DEPTHS ? s->sheet[sh].depth : CSS_CTX_DEPTHS - 1;
-    return oi << 3 | (imp ? dp : CSS_CTX_DEPTHS - 1 - dp);
+    uint32_t dp = s->sheet[sh].depth < CSS_CTX_DEPTHS - 1 ? s->sheet[sh].depth : CSS_CTX_DEPTHS - 2;
+    if (css_hosted && s->sheet[sh].tree.index == css_hosted) dp = CSS_CTX_DEPTHS - 1;
+    return oi << 4 | (imp ? dp : CSS_CTX_DEPTHS - 1 - dp);
 }
 static uint64_t css_rank(const css_style *s, uint32_t dc) {
     uint32_t r = s->decl[dc].rule;
@@ -9775,7 +9784,7 @@ static int css_is_check(const dom_document *d, uint32_t x) {
 static int css_control_kind(const css_style *s, const vector<uint32_t> *matched) {
     int kind = 0;
     for (size_t k = 0; k < len(*matched); k++) {
-        amb_span sp = s->rule[at(*matched, k)].selector;
+        amb_span sp = s->rule[at(*matched, k) & 0xffffff].selector;
         const char *t = text_ptr(s, sp);
         if (css_eq_ci(t, sp.len, "input[type=file i]") || css_eq_ci(t, sp.len, "input[type=image i]")) return 0;
         if (css_eq_ci(t, sp.len, "input") || css_eq_ci(t, sp.len, "select") || css_eq_ci(t, sp.len, "textarea") ||
@@ -11015,6 +11024,7 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
     }
     vector<uint32_t> matched;
     vector<css_cust> cust;
+    css_hosted = d->node[x].shadow;
     css_cq_pseudos(s, d, x, sid, &matched, &cust, out);
     for (uint32_t y = dom_flat_walk(d, x, x); y; y = dom_flat_walk(d, y, x)) {
         if (!css_is_element(d, y) || y >= len(css_cq.nstyle) || !at(css_cq.nstyle, y)) continue;
@@ -11025,6 +11035,7 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
         if (reads) css_cq_bases(s, d, &css_cq.nstyle, &css_cq.ss.first, &css_cq.known, y, 0);
         uint32_t key = css_cq_key(&css_cq.cqs, reads);
         css_checks = css_is_check(d, y);
+        css_hosted = d->node[y].shadow;
         uint32_t ns = css_style_make(s, &css_cq.env, &css_cq.ss, &css_cq.se, &css_cq.sslots, &css_cq.slists, &matched, ps, 0, css_cq.initial,
                                      css_cq.irec, &cust, &css_cq.vc, key);
         css_checks = 0;
@@ -11296,12 +11307,27 @@ static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, u
     } while (css_trial_again(&tr, s, r, ok));
     return ok ? 1 | (at(*rxs, r).nparts & ~0xffu) : 0;
 }
+static int css_has_word(const char *list, size_t ln, const char *w, size_t wn) { return css_has_token(list, ln, w, wn, 0); }
+/* the compound s[0, n) before a ::part() is one that the rules of the part's own tree may have there, of its host: a :host
+   pseudo-class is among its own simple selectors, or those of an :is() or a :where() of one selector (as Chromium has it) */
+static int css_part_of_host(const char *s, size_t n) {
+    for (size_t i = 0; i < n;) {
+        if (s[i] != ':') { i = s[i] == '\\' ? css_escape_end(s, n, i) : i + 1; continue; }
+        size_t b = ++i;
+        while (i < n && css_namechar(s[i])) i++;
+        size_t w = i - b, e = i < n && s[i] == '(' ? css_block_end(s, n, i, '(', ')') : i;
+        if (css_eq_ci(s + b, w, "host") || css_eq_ci(s + b, w, "host-context")) return 1;
+        if (e > i && e < n && (css_eq_ci(s + b, w, "is") || css_eq_ci(s + b, w, "where")) && css_comma(s + i + 1, e - i - 1, 0) == e - i - 1 &&
+            css_part_of_host(s + i + 1, e - i - 1)) return 1;
+        i = e > i ? e + 1 : i;
+    }
+    return 0;
+}
 /* a ::part() rule r (of the tree tree) matches x, a part of host's shadow tree under the names nm (a
    space between each): the compound before it the host, as tree sees it (its own featureless, by :host
-   alone; in an @scope, below a scoping root), each part name it gives among nm, what follows it (pseudo-classes) x */
-static int css_has_word(const char *list, size_t ln, const char *w, size_t wn) { return css_has_token(list, ln, w, wn, 0); }
+   alone; in an @scope, below a scoping root), each part name it gives among nm, what follows it (pseudo-classes) x. own_part: x's own tree is tree */
 static uint32_t css_part_matches(const css_style *s, const dom_document *d, uint32_t x, uint32_t host, uint32_t tree, const css_mstate *ms, uint32_t r,
-                                 const vector<css_part> *parts, const vector<css_rx> *rxs, const vector<char> *nm, uint32_t *prox) {
+                                 int own_part, const vector<css_part> *parts, const vector<css_rx> *rxs, const vector<char> *nm, uint32_t *prox) {
     css_part ps[CSS_MAXPARTS];
     uint32_t np;
     size_t aa, an, pa, pn;
@@ -11313,6 +11339,7 @@ static uint32_t css_part_matches(const css_style *s, const dom_document *d, uint
         while (i < aa + an && !css_ws(t[i])) i++;
         if (i > b && !css_has_word(data(*nm), len(*nm), t + b, i - b)) return 0;
     }
+    if (own_part && !css_part_of_host(t + ps[np - 1].start, ps[np - 1].len)) return 0;
     css_mstate m2 = *ms, m3 = *ms;
     m2.tree = tree;
     m2.host = tree ? dom_shadow_root_host(d, tree) : 0;
@@ -11803,7 +11830,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 for (size_t q = 0; q < len(xpart); q++) {
                     uint32_t r = at(xpart, q), rt = at(rtree, r);
                     if (rt != outer && !(level == 0 && rt == root)) continue;   /* :host::part(), of its own parts alone */
-                    uint32_t prox, mk = css_part_matches(s, doc, x, host, rt, &ms, r, &parts, &rxs, &pnames, &prox);
+                    uint32_t prox, mk = css_part_matches(s, doc, x, host, rt, &ms, r, rt != outer, &parts, &rxs, &pnames, &prox);
                     if (mk == 1) push(matched, css_match_key(prox, r));
                     else if (mk) push(pmatched, (uint64_t)(mk >> 8) << 32 | css_match_key(prox, r));
                 }
@@ -11880,6 +11907,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         int reads = cq_on && css_cq_reads(&rule_cq, &matched);
         if (reads) css_cq_bases(s, doc, &nstyle, &ss.first, &noknown, x, 0);
         css_checks = css_is_check(doc, x);
+        css_hosted = own_root;
         uint32_t sid = css_style_make(s, &env, &ss, &se, &sslots, &slists, &matched, ps, px == 0, initial, irec, &cust, &vc, css_cq_key(&cqs, reads));
         css_checks = 0;
         css_cqw = -1;

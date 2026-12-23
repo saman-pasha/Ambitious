@@ -1840,8 +1840,8 @@ static uint32_t om_rule(css_om *m, om_ps *ps, const char *p, const vector<css_om
     if (!strcmp(nm, "layer")) {
         uint32_t i = css_omt_skip(tk, pa, pb);
         if (!has_block) {
-            /* a statement: names a comma apart; none in a style rule */
-            if (in_style) return 0;
+            /* a statement: names a comma apart; none in a style rule, but in an @scope in one */
+            if (in_style && level < OM_SCOPED) return 0;
             vector<char> names;
             int n = 0;
             while (i < pb) {
@@ -2242,7 +2242,8 @@ static void om_flush(css_om *m, om_ps *ps, const char *p, const vector<css_omt> 
     }
 }
 /* what begins at i of a block that holds declarations: a declaration, or junk, up to its ; (its end), or a rule (0). A
-   declaration is a name and a colon with no { before its ; but in a custom property's value, which takes anything */
+   declaration is a name and a colon with no { before its ; but in a custom property's value, which takes anything; a function
+   begins neither, and is junk */
 static uint32_t om_decl_end(const char *p, const vector<css_omt> *tk, uint32_t i, uint32_t b) {
     css_omt t = (*tk)[i];
     if (t.t == OT_AT) return 0;
@@ -2251,7 +2252,7 @@ static uint32_t om_decl_end(const char *p, const vector<css_omt> *tk, uint32_t i
     uint32_t e = i;
     while (e < b && (*tk)[e].t != OT_SEMI) {
         css_omt q = (*tk)[e];
-        if (q.t == OT_LBRACE && !custom) return 0;
+        if (q.t == OT_LBRACE && !custom && t.t != OT_FUNC) return 0;
         if (q.t == OT_FUNC || q.t == OT_LPAREN || q.t == OT_LBRACK || q.t == OT_LBRACE) e = q.m < b ? q.m : b - 1;
         e++;
     }
