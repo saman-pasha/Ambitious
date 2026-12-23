@@ -33,7 +33,9 @@ void net_base_tell(net_loader *l, uint32_t page, const char *base);
 /* a script of the parse, the element after, gave the document another base (its record told): each
    part after it in the tree that was asked for by a URL its own is no more is asked for again, as
    Chromium's parser does what its preload scanner did too early, and the first answer is then no
-   element's. denied: the kinds the profile denies the site, as net_fetch_subresources has them */
-void net_fetch_moved(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, uint32_t after);
+   element's. denied: the kinds the profile denies the site, as net_fetch_subresources has them; made:
+   how many nodes the parser made, whose parts alone these are (what a script inserted keeps the URL it
+   was inserted with) */
+void net_fetch_moved(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, uint32_t after, uint32_t made);
 
 #endif

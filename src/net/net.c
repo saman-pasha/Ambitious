@@ -3852,9 +3852,9 @@ static void net_run(vector<net_job> *jobs, vector<char> *arena, vector<net_piece
 /* ---- the request a fetch sends ---- */
 
 /* what each kind of request accepts: Chromium's values, but for the image formats the
-   painter cannot draw (AVIF, SVG) and signed exchanges, which are not offered */
+   painter cannot draw (AVIF) and signed exchanges, which are not offered */
 static const char *const net_accepts[5] = { "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8",
-                                            "text/css,*/*;q=0.1", "image/webp,image/apng,image/*,*/*;q=0.8", "*/*", "*/*" };
+                                            "text/css,*/*;q=0.1", "image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8", "*/*", "*/*" };
 static const char *const net_dests[5] = { "document", "style", "image", "script", "empty" };
 
 /* a request's line, its Host and its Connection (Proxy-Connection to an HTTP proxy), the
@@ -4012,7 +4012,7 @@ static void net_request_build(net_job *j, const net_url *page, const char *cooki
             net_line(&req, "Sec-Fetch-Site", net_sites[j->site]);
             net_line(&req, "Sec-Fetch-Mode", "navigate");
             if (!page) net_line(&req, "Sec-Fetch-User", "?1");
-            net_line(&req, "Sec-Fetch-Dest", "document");
+            net_line(&req, "Sec-Fetch-Dest", j->ask.flags & ASK_FRAME ? "iframe" : "document");
         }
     } else {
         if (first) net_line(&req, "Origin", origin);
@@ -5448,9 +5448,10 @@ static uint32_t net_part_of(const net_loader *l, uint32_t pg, uint32_t x, net_ki
 /* the parts of the document doc, whose record is pg, asked for: all of them, each by its URL
    resolved against the base the document has where it stands (the fallback base before the first
    base element with an href, that one's from it on), which the record is told at the end; or, moved,
-   those after the node after whose URL, with the base the record has now, is not the one they were
-   asked for by. What it may ask for is its own URL's to say, whatever its base */
-static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg, uint32_t denied, int moved, uint32_t after) {
+   those after the node after (the parser's nodes, below the index moved: a script's are not) whose URL,
+   with the base the record has now, is not the one they were asked for by. What it may ask for is its
+   own URL's to say, whatever its base */
+static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg, uint32_t denied, uint32_t moved, uint32_t after) {
     char own_text[8192], base_text[8400];
     amb_span fs = l->resource[pg].final_url;
     snprintf(own_text, sizeof own_text, "%.*s", (int)fs.len, text_ptr(l, fs));
@@ -5468,6 +5469,7 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
     uint32_t images = 0;
     uint32_t x = moved ? net_next_part(doc, after) : doc->node_len > 1 ? doc->node[1].first_child : 0;
     while (x) {
+        if (moved && x >= moved) { x = net_next_part(doc, x); continue; }
         if (x == bx) {
             char fallback[8400];
             snprintf(fallback, sizeof fallback, "%s", base_text);
@@ -5649,6 +5651,6 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
 net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource_h page, uint32_t denied) {
     return net_fetch_parts(l, doc, page.index, denied, 0, 0);
 }
-void net_fetch_moved(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, uint32_t after) {
-    if (page.index && page.index < l->resource_len) net_fetch_parts(l, d, page.index, denied, 1, after);
+void net_fetch_moved(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, uint32_t after, uint32_t made) {
+    if (page.index && page.index < l->resource_len) net_fetch_parts(l, d, page.index, denied, made, after);
 }

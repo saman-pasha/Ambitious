@@ -135,7 +135,7 @@ void script_base_reach(js_vm *vm, uint32_t i) {
 void script_base_moved(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
     if (len(h->base_late) || !names_find(h->d, "base", 4) || !lk_tell(vm)) return;
-    if (h->d->node[x].live && sh_connected(h->d, x)) net_fetch_moved(h->nt, h->d, resource_handle(h->nt, h->page), h->denied, x);
+    if (h->d->node[x].live && sh_connected(h->d, x)) net_fetch_moved(h->nt, h->d, resource_handle(h->nt, h->page), h->denied, x, h->parse_nodes);
 }
 
 /* ---- the classic scripts' base URLs, for their import()s ---- */

@@ -8,6 +8,7 @@
 #     changes, tied to its URL both ways; a request's body; the iterators of Headers and FormData;
 #   url-location: the object, its members, what each refuses, its fragment, popstate, hashchange;
 #   url-links: the parts of what an a or area names, read and set; what is no URL, in messages.
+# Each of them once more with a collection at every chance.
 # Then url-nav: each way to assign location or one of its parts, and the document it asks for
 # (url-nav.chromium, by tools/bench/navs.js); and a URL of 10 MB, its parts, its list and its
 # link, under a memory limit. As a program uses the two they are held to node's answers
@@ -25,12 +26,19 @@ read -r a b c < "$work/ports"
 canon() { sh "$AMB_ROOT/tests/net/corscanon.sh" "$1" "$a" "$b" "$c"; }
 console() { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$1"; }
 amb() { (ulimit -v 4000000; timeout 120 sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1); }
+again() {   # the page $1's console once more, with a collection at every moment the engine may collect
+  (AMB_GC_STRESS=1; export AMB_GC_STRESS; amb script "http://127.0.0.1:$a/$1.html") > "$work/raw"
+  console "$work/raw" | canon console > "$work/gc"
+  sed '/^-- requests$/,$d' "$work/$1.ours" > "$work/once"
+  if ! cmp -s "$work/once" "$work/gc"; then echo "$1, with a collection at every chance: differs"; diff "$work/once" "$work/gc" | head -20; fi
+}
 for p in url-api url-params url-location url-links; do
   : > "$work/log"
   amb script "http://127.0.0.1:$a/$p.html" > "$work/raw"
   { console "$work/raw" | canon console; echo "-- requests"; canon log < "$work/log"; } > "$work/$p.ours"
   if cmp -s "$pages/$p.chromium" "$work/$p.ours"; then echo "$p: the same $(sed '/^-- requests$/,$d' "$work/$p.ours" | wc -l | tr -d ' ') lines"
   else echo "$p: differs"; diff "$pages/$p.chromium" "$work/$p.ours"; fi
+  again "$p"
 done
 sed 's/ .*//' "$pages/url-nav.chromium" | while read -r sel; do
   : > "$work/log"
