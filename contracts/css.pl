@@ -357,7 +357,7 @@ css_contract(derived(css_computed/4, 'an element''s computed value of a property
 css_contract(derived(css_rgba/3, 'an element''s computed colour of a property as a number, RGBA')).
 css_contract(derived(css_origin_of/2, 'the origin of a declaration')).
 css_contract(derived(css_lost/4, 'a matching declaration that lost the cascade for a property, and at which step')).
-css_contract(derived(css_layer_of/2, 'the cascade layer of a declaration, its name; unlayered when it is in none')).
+css_contract(derived(css_layer_of/2, 'the cascade layer of a declaration, its name; presentation_attribute when an element''s attribute gave it, before every layer; unlayered when it is in none')).
 css_contract(derived(css_explain/3, 'why an element has its computed value of a property')).
 css_contract(derived(css_rule_path/2, 'a nested rule''s place as written: the selector lists of the style rules it is in, outermost first, and its own')).
 css_contract(derived(css_specificity/2, 'a specificity as Selectors writes it, spec(A, B, C)')).

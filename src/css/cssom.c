@@ -36,10 +36,13 @@
 #include <stdlib.h>
 #include <math.h>
 #include <vector.pl>
+#include <amb.pl>
+amb_interface(dom);
 #include "cssom.h"
 #include "cssom_int.h"
 #include "cssom_props.h"
 #include "media.h"
+#include "pseudo.h"
 
 /* ---- properties ---- */
 
@@ -650,28 +653,12 @@ static void om_unlink(css_om *m, uint32_t r) {
 
 /* ---- selectors (Selectors 4, as Chromium's parser takes them) ---- */
 
-/* the pseudo-classes and pseudo-elements Chromium knows: a name, a function's with "(" */
-static const char *const om_pclasses[] = {
-    "active", "active-view-transition", "any-link", "autofill", "buffering", "checked", "closed", "current", "default", "defined",
-    "disabled", "empty", "enabled", "first", "first-child", "first-of-type", "focus", "focus-visible", "focus-within", "fullscreen",
-    "future", "host", "hover", "in-range", "indeterminate", "interest-source", "interest-target", "invalid", "last-child", "last-of-type", "left", "link",
-    "modal", "muted", "only-child", "only-of-type", "open", "optional", "out-of-range", "past", "paused", "picture-in-picture",
-    "placeholder-shown", "playing", "popover-open", "read-only", "read-write", "required", "right", "root", "scope", "seeking",
-    "stalled", "target", "target-after", "target-before", "target-current", "user-invalid", "user-valid", "valid", "visited", "volume-locked", "xr-overlay",
-    "-webkit-any-link", "-webkit-autofill", "-webkit-drag", "-webkit-full-screen", "-webkit-full-screen-ancestor",
-    "-webkit-full-screen-document", "-webkit-full-screen-controls-hidden", "window-inactive", "horizontal", "vertical",
-    "decrement", "increment", "start", "end", "double-button", "single-button", "no-button", "corner-present",
-    "dir(", "has(", "host(", "host-context(", "is(", "lang(", "not(", "nth-child(", "nth-last-child(", "nth-last-of-type(",
-    "nth-of-type(", "state(", "where(", "-webkit-any(", "active-view-transition-type(", 0 };
-static const char *const om_pelements[] = {
-    "after", "before", "backdrop", "checkmark", "column", "cue", "details-content", "file-selector-button", "first-letter",
-    "first-line", "grammar-error", "marker", "permission-icon", "picker-icon", "placeholder", "scroll-marker", "scroll-marker-group", "search-text", "selection",
-    "spelling-error", "target-text", "view-transition", "cue(", "highlight(", "part(", "picker(", "scroll-button(", "slotted(",
-    "view-transition-group(", "view-transition-group-children(", "view-transition-image-pair(", "view-transition-new(", "view-transition-old(", 0 };
+/* (the pseudo-classes and pseudo-elements Chromium knows: src/css/pseudo.c.) */
 /* the scrollbar's pseudo-elements and the pseudo-classes they take */
 static const char *const om_scroll_pcs[] = { "hover", "active", "horizontal", "vertical", "decrement", "increment", "start", "end",
                                              "double-button", "single-button", "no-button", "corner-present", "window-inactive",
                                              "enabled", "disabled", 0 };
+/* a name of a list, a function's with "(" */
 static int om_known(const char *const *list, const char *name, size_t n, int fn) {
     for (size_t k = 0; list[k]; k++) {
         size_t l = strlen(list[k]);
@@ -1001,7 +988,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
             if (el || legacy) {
                 /* a pseudo-element: known (any -webkit- one Chromium keeps), at most one but ::part()'s and ::slotted()'s own;
                    none in a function's argument but :nth-child()'s, and none in an @scope's prelude (measured) */
-                if (!webkit_el && !om_known(om_pelements, ln, ll, fn)) return 0;
+                if (!webkit_el && !css_pe_of(ln, ll, fn)) return 0;
                 if (sc->pel < 0 || (depth > 0 && !sc->pel) || (depth > 0 && sc->after)) return 0;
                 if (pe && !om_element_after(pe, ln, ll, fn)) return 0;
                 append_range(*out, "::", 2);
@@ -1048,7 +1035,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                 continue;
             }
             /* a pseudo-class */
-            if (!om_known(om_pclasses, ln, ll, fn)) return 0;
+            if (!css_pc_of(ln, ll, fn)) return 0;
             /* after a pseudo-element: :is(), :where() and :not(), of what may stand there itself */
             if (pe && !(fn && (css_omx_eq(ln, ll, "not", 3) || css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5))) &&
                 !om_class_after(pe, ln, ll, fn)) return 0;

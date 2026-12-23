@@ -176,6 +176,7 @@ amb_implementation(css);
 #include "nesting.h"
 #include "media.h"
 #include "measure.h"
+#include "pseudo.h"
 
 /* the HTML module's encodings (src/html/encoding.h, whose own declarations need the DOM's and
    HTML's interfaces): the one a label names (-1 none), and a decoder into UTF-8 */
@@ -4486,23 +4487,17 @@ static int css_media_matches(const char *s, size_t n) {
 static int css_selector_ok(const char *s, size_t n, int depth, int has);
 static int css_anb(const char *s, size_t n, int *a, int *b);
 
-/* a selector's pseudo-class or pseudo-element is one the matcher knows */
+/* a selector's pseudo-class or pseudo-element is one this check reads (src/css/pseudo.c has their names): each but the
+   functions whose argument is no selector and no An+B, and the pseudo-elements that have no box here, which the CSSOM's
+   parser reads (css_list_read) */
 static int css_pseudo_known(const char *p, size_t pn, int element, int fn) {
-    if (element && fn) return css_eq_ci(p, pn, "slotted") || css_eq_ci(p, pn, "part");
-    if (element)
-        return css_eq_ci(p, pn, "before") || css_eq_ci(p, pn, "after") || css_eq_ci(p, pn, "first-line") ||
-               css_eq_ci(p, pn, "first-letter") || css_eq_ci(p, pn, "marker") || css_eq_ci(p, pn, "placeholder");
-    if (fn)
-        return css_eq_ci(p, pn, "not") || css_eq_ci(p, pn, "is") || css_eq_ci(p, pn, "where") || css_eq_ci(p, pn, "has") ||
-               css_eq_ci(p, pn, "nth-child") || css_eq_ci(p, pn, "nth-last-child") || css_eq_ci(p, pn, "nth-of-type") ||
-               css_eq_ci(p, pn, "nth-last-of-type") || css_eq_ci(p, pn, "host") || css_eq_ci(p, pn, "host-context");
-    char w[24];
-    if (pn == 0 || pn >= sizeof w) return 0;
-    for (size_t i = 0; i < pn; i++) w[i] = css_lower(p[i]);
-    w[pn] = 0;
-    return css_word_in(w, "first-child last-child only-child first-of-type last-of-type only-of-type root empty link any-link "
-                          "visited checked disabled enabled hover focus focus-visible focus-within active target scope before after "
-                          "first-line first-letter host");
+    int k = element ? css_pe_of(p, pn, fn) : css_pc_of(p, pn, fn);
+    if (element) return k > CSS_PE_OTHER;
+    if (!k && !fn) {
+        k = css_pe_of(p, pn, 0);
+        return k >= CSS_PE_BEFORE && k <= CSS_PE_FIRST_LETTER;
+    }
+    return k && (!fn || (k < CSS_PC_LANG && k != CSS_PC_ANY));
 }
 /* a name (a type's, a class's, an id's, an attribute's) begins at s[i] (CSS Syntax 3, 4.3.9) */
 static int css_name_starts(const char *s, size_t n, size_t i) {
@@ -4862,19 +4857,53 @@ static void css_nest_of(const css_style *s, const css_pctx *cx, css_nest *p) {
     for (uint32_t r = cx->nest0; r < cx->nest1; r++) css_nest_add(p, text_ptr(s, s->rule[r].selector), s->rule[r].selector.len);
 }
 
-/* how the selector list pre of a style rule in no other reads: 0, it is none, and its rule is dropped whole (CSS Syntax 3, 9:
-   an invalid selector makes its rule invalid); 1, as it is written; 2, as can has it, the CSSOM's text of it (css_om_selector,
-   Chromium's parser), which is without what a forgiving list leaves out: it has what the matcher does not know. The
-   browser's own sheet reads as it is written */
-static int css_list_read(const css_pctx *cx, const char *pre, size_t pn, vector<char> *can) {
-    if (cx->origin != CSS_ORIGIN_AUTHOR) return 1;
+/* a comment stands in s[0, n) */
+static int css_has_comment(const char *s, size_t n) {
+    const char *e = s + n, *p = memchr(s, '/', n);
+    for (; p; p = memchr(p, '/', (size_t)(e - p))) {
+        if (p + 1 < e && p[1] == '*') return 1;
+        p++;
+    }
+    return 0;
+}
+/* how a selector list reads: 0, it is none, and its rule is dropped whole (CSS Syntax 3, 9: an invalid selector makes its
+   rule invalid); 1, as it is written; 2, as can has it, the CSSOM's text of it (css_om_selector, Chromium's parser), which is
+   without what a forgiving list leaves out: it has what the fast check does not read, or a comment (which joins what it
+   stands between: a/**/.b is a.b) */
+static int css_selectors_read(const char *pre, size_t pn, int how, vector<char> *can) {
+    if (css_has_comment(pre, pn)) return css_om_selector(pre, pn, CSS_NEST_NONE, how, can) ? 2 : 0;
     for (size_t a = 0;;) {
         size_t b = css_comma(pre, pn, a), sa = css_skip_ws(pre, b, a), sb = b;
         while (sb > sa && css_ws(pre[sb - 1])) sb--;
-        if (sb == sa || !css_selector_ok(pre + sa, sb - sa, 0, 0)) return css_om_selector(pre, pn, CSS_NEST_NONE, cx->prefixes ? CSS_SEL_PREFIX : 0, can) ? 2 : 0;
+        if (sb == sa || !css_selector_ok(pre + sa, sb - sa, 0, 0)) return css_om_selector(pre, pn, CSS_NEST_NONE, how, can) ? 2 : 0;
         if (b >= pn) return 1;
         a = b + 1;
     }
+}
+/* that of a style rule in no other; the browser's own sheet reads as it is written */
+static int css_list_read(const css_pctx *cx, const char *pre, size_t pn, vector<char> *can) {
+    return cx->origin != CSS_ORIGIN_AUTHOR ? 1 : css_selectors_read(pre, pn, cx->prefixes ? CSS_SEL_PREFIX : 0, can);
+}
+/* a script's (querySelector, matches, closest): what its end leaves open is closed first, as the end of a sheet closes it
+   (CSS Syntax 3, 5.4.8) */
+int css_selector_read(const char *s, size_t n, vector<char> *can) {
+    clear(*can);
+    int r = css_selectors_read(s, n, 0, can);
+    if (r) return r;
+    vector<char> open, t;
+    for (size_t i = 0; i < n; i++) {
+        char c = s[i];
+        if (c == '\\') { i++; continue; }
+        if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) push(open, c); }
+        else if (c == '(') push(open, ')');
+        else if (c == '[') push(open, ']');
+        else if ((c == ')' || c == ']') && len(open) && at(open, len(open) - 1) == c) pop(open);
+    }
+    if (!len(open) || len(open) > 256) return 0;
+    append_range(t, s, n);
+    while (len(open)) { push(t, at(open, len(open) - 1)); pop(open); }
+    clear(*can);
+    return css_om_selector(data(t), len(t), CSS_NEST_NONE, 0, can) ? 2 : 0;
 }
 /* a style rule in no other and in no @scope: each selector of its list a rule of its own, as it is written, with the
    declarations blk */
@@ -6809,35 +6838,6 @@ int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, cons
     return css_list_matches(d, x, &from, s, n, 0, &budget) && budget >= 0;
 }
 
-static int css_form_control(const dom_document *d, uint32_t x) {
-    return css_is_named(d, x, "button") || css_is_named(d, x, "input") || css_is_named(d, x, "select") ||
-           css_is_named(d, x, "textarea") || css_is_named(d, x, "option") || css_is_named(d, x, "optgroup") || css_is_named(d, x, "fieldset");
-}
-
-/* x is disabled (HTML 4.10.18.5): a button, input, select, textarea or fieldset with the disabled attribute, or inside a
-   fieldset with it and not in that fieldset's first legend; an optgroup with it; an option with it, or in an optgroup
-   with it */
-static int css_disabled(const dom_document *d, uint32_t x) {
-    if (!css_form_control(d, x)) return 0;
-    if (css_attr_of(d, x, "disabled", 8)) return 1;
-    if (css_is_named(d, x, "option")) {
-        uint32_t p = d->node[x].parent;
-        return p && css_is_named(d, p, "optgroup") && css_attr_of(d, p, "disabled", 8);
-    }
-    if (css_is_named(d, x, "optgroup")) return 0;
-    uint32_t child = x;
-    for (uint32_t p = d->node[x].parent; p && p != 1; child = p, p = d->node[p].parent) {
-        if (!css_is_named(d, p, "fieldset") || !css_attr_of(d, p, "disabled", 8)) continue;
-        uint32_t legend = 0;
-        for (uint32_t k = d->node[p].first_child; k && !legend; k = d->node[k].next_sibling)
-            if (d->node[k].kind == DOM_NODE_KIND_ELEMENT && css_is_named(d, k, "legend")) legend = k;
-        if (legend && child == legend) continue;
-        return 1;
-    }
-    return 0;
-}
-
-/* a pseudo-class without arguments holds of x */
 /* y is x or one of x's descendants */
 static int css_within(const dom_document *d, uint32_t x, uint32_t y) {
     for (int k = 0; y && k < 4096; k++) {
@@ -6848,38 +6848,33 @@ static int css_within(const dom_document *d, uint32_t x, uint32_t y) {
     return 0;
 }
 
-static int css_pseudo_holds(const dom_document *d, uint32_t x, const css_mstate *ms, const char *ps, size_t pn) {
-    if (css_eq_ci(ps, pn, "first-child")) return css_siblings(d, x, 0, 0) == 0;
-    if (css_eq_ci(ps, pn, "last-child")) return css_siblings(d, x, 1, 0) == 0;
-    if (css_eq_ci(ps, pn, "only-child")) return css_siblings(d, x, 0, 0) == 0 && css_siblings(d, x, 1, 0) == 0;
-    if (css_eq_ci(ps, pn, "first-of-type")) return css_siblings(d, x, 0, 1) == 0;
-    if (css_eq_ci(ps, pn, "last-of-type")) return css_siblings(d, x, 1, 1) == 0;
-    if (css_eq_ci(ps, pn, "only-of-type")) return css_siblings(d, x, 0, 1) == 0 && css_siblings(d, x, 1, 1) == 0;
-    if (css_eq_ci(ps, pn, "root")) return d->node[x].parent == 1;
-    if (css_eq_ci(ps, pn, "empty")) {
+/* a pseudo-class without arguments, by its number (src/css/pseudo.h), holds of x: the tree's and the page's state's here,
+   the rest by what the document says */
+static int css_pseudo_holds(const dom_document *d, uint32_t x, const css_mstate *ms, int pc) {
+    switch (pc) {
+    case CSS_PC_NONE: case CSS_PC_NEVER: case CSS_PC_HOST: return 0;
+    case CSS_PC_FIRST_CHILD: return !css_prev_element(d, x);
+    case CSS_PC_LAST_CHILD: return !css_next_element(d, x);
+    case CSS_PC_ONLY_CHILD: return !css_prev_element(d, x) && !css_next_element(d, x);
+    case CSS_PC_FIRST_OF_TYPE: return css_siblings(d, x, 0, 1) == 0;
+    case CSS_PC_LAST_OF_TYPE: return css_siblings(d, x, 1, 1) == 0;
+    case CSS_PC_ONLY_OF_TYPE: return css_siblings(d, x, 0, 1) == 0 && css_siblings(d, x, 1, 1) == 0;
+    case CSS_PC_ROOT: return d->node[x].parent == 1;
+    case CSS_PC_EMPTY:
         for (uint32_t c = d->node[x].first_child; c; c = d->node[c].next_sibling)
             if (d->node[c].kind == DOM_NODE_KIND_ELEMENT || (d->node[c].kind == DOM_NODE_KIND_TEXT && d->node[c].data.len > 0)) return 0;
         return 1;
+    case CSS_PC_SCOPE: return ms->scope ? x == ms->scope : d->node[x].parent == 1;
+    /* the state the page is in: :hover and :active hold of the element and its ancestors, :focus-within of the focused one
+       and its */
+    case CSS_PC_HOVER: return ms->hover && css_within(d, x, ms->hover);
+    case CSS_PC_ACTIVE: return ms->active && css_within(d, x, ms->active);
+    case CSS_PC_FOCUS: return ms->focus && ms->focus == x;
+    case CSS_PC_FOCUS_VISIBLE: return ms->focus_visible && ms->focus_visible == x;
+    case CSS_PC_FOCUS_WITHIN: return ms->focus && css_within(d, x, ms->focus);
+    case CSS_PC_TARGET: return ms->target && ms->target == x;
+    default: return css_pc_holds(d, x, pc);
     }
-    if (css_eq_ci(ps, pn, "link") || css_eq_ci(ps, pn, "any-link"))
-        return (css_is_named(d, x, "a") || css_is_named(d, x, "area") || css_is_svg_named(d, x, "a")) && css_attr_of(d, x, "href", 4);
-    if (css_eq_ci(ps, pn, "checked"))
-        return (css_is_named(d, x, "input") && dom_checkedness(d, x, css_attr_of(d, x, "checked", 7) != 0)) ||
-               (css_is_named(d, x, "option") && css_attr_of(d, x, "selected", 8));
-    if (css_eq_ci(ps, pn, "disabled")) return css_disabled(d, x);
-    if (css_eq_ci(ps, pn, "enabled")) return css_form_control(d, x) && !css_disabled(d, x);
-    if (css_eq_ci(ps, pn, "scope")) return ms->scope ? x == ms->scope : d->node[x].parent == 1;
-    /* the state the page is in: :hover and :active hold of the element and its ancestors,
-       :focus-within of the focused one and its; :visited of none (no history is read). A
-       page at rest: none of them holds */
-    if (!ms->hover && !ms->active && !ms->focus && !ms->focus_visible && !ms->target) return 0;
-    if (css_eq_ci(ps, pn, "hover")) return ms->hover && css_within(d, x, ms->hover);
-    if (css_eq_ci(ps, pn, "active")) return ms->active && css_within(d, x, ms->active);
-    if (css_eq_ci(ps, pn, "focus")) return ms->focus == x;
-    if (css_eq_ci(ps, pn, "focus-visible")) return ms->focus_visible == x;
-    if (css_eq_ci(ps, pn, "focus-within")) return ms->focus && css_within(d, x, ms->focus);
-    if (css_eq_ci(ps, pn, "target")) return ms->target == x;
-    return 0;   /* :visited and what else: no such state */
 }
 
 /* an attribute selector, [ to ] (e is the ]), holds of x */
@@ -7011,11 +7006,15 @@ static int css_host_allows(const char *s, size_t n, int depth) {
         if (i < n && s[i] == '(') {
             size_t e = css_block_end(s, n, i, '(', ')');
             if (e >= n) return 0;
-            if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any") || css_eq_ci(ps, pn, "not")) {
+            int pc = css_pc_of(ps, pn, 1);
+            if (pc == CSS_PC_IS || pc == CSS_PC_WHERE || pc == CSS_PC_ANY || pc == CSS_PC_NOT) {
                 if (!css_host_allows_list(s + i + 1, e - i - 1, depth + 1)) return 0;
-            } else if (!css_eq_ci(ps, pn, "host") && !css_eq_ci(ps, pn, "host-context") && !css_eq_ci(ps, pn, "has")) return 0;
+            } else if (pc != CSS_PC_HOST_FN && pc != CSS_PC_HOST_CONTEXT && pc != CSS_PC_HAS) return 0;
             i = e + 1;
-        } else if (!css_eq_ci(ps, pn, "host") && !css_eq_ci(ps, pn, "scope")) return 0;
+        } else {
+            int pc = css_pc_of(ps, pn, 0);
+            if (pc != CSS_PC_HOST && pc != CSS_PC_SCOPE) return 0;
+        }
     }
     return 1;
 }
@@ -7062,13 +7061,12 @@ static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *
             if (e >= n) return 0;
             const char *as = s + i + 1;
             size_t an = e - i - 1;
-            int hc = css_eq_ci(ps, pn, "host-context"), ok = 0;
-            if (hc || css_eq_ci(ps, pn, "host")) ok = css_host_fn(d, x, ms, hc, as, an, depth + 1, budget);
-            else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any"))
-                ok = css_featureless_list(d, x, ms, as, an, depth + 1, budget);
-            else if (css_eq_ci(ps, pn, "not"))
+            int pc = css_pc_of(ps, pn, 1), ok = 0;
+            if (pc == CSS_PC_HOST_CONTEXT || pc == CSS_PC_HOST_FN) ok = css_host_fn(d, x, ms, pc == CSS_PC_HOST_CONTEXT, as, an, depth + 1, budget);
+            else if (pc == CSS_PC_IS || pc == CSS_PC_WHERE || pc == CSS_PC_ANY) ok = css_featureless_list(d, x, ms, as, an, depth + 1, budget);
+            else if (pc == CSS_PC_NOT)
                 ok = css_host_allows_list(as, an, depth + 1) && !css_featureless_list(d, x, ms, as, an, depth + 1, budget) && *budget >= 0;
-            else if (css_eq_ci(ps, pn, "has")) {
+            else if (pc == CSS_PC_HAS) {
                 css_mstate m2 = *ms;
                 m2.light = !css_has_host(s, n);
                 ok = css_has(d, x, &m2, as, an, depth + 1, budget);
@@ -7077,9 +7075,42 @@ static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *
             i = e + 1;
             continue;
         }
-        if (css_eq_ci(ps, pn, "scope") ? ms->scope != x : !css_eq_ci(ps, pn, "host")) return 0;
+        int pc = css_pc_of(ps, pn, 0);
+        if (pc == CSS_PC_SCOPE ? ms->scope != x : pc != CSS_PC_HOST) return 0;
     }
     return 1;
+}
+
+/* an argument that is a name (:lang()'s, :dir()'s, :state()'s), its escapes read, asked of x */
+static int css_named_holds(const dom_document *d, uint32_t x, int pc, const char *as, size_t an) {
+    size_t a = css_skip_ws(as, an, 0), e = an;
+    while (e > a && css_ws(as[e - 1])) e--;
+    const char *w = as + a;
+    size_t wn = e - a;
+    char un[256];
+    if (wn && memchr(w, '\\', wn)) {
+        wn = css_unescape(w, wn, un, sizeof un);
+        if (wn >= sizeof un) return 0;
+        w = un;
+    }
+    return pc == CSS_PC_LANG ? css_pc_lang(d, x, w, wn) : pc == CSS_PC_DIR ? css_pc_dir(d, x, w, wn) : css_pc_state(d, x, w, wn);
+}
+/* the functional pseudo-class pc with the argument as[0, an) holds of x */
+static int css_function_holds(const dom_document *d, uint32_t x, const css_mstate *ms, int pc, const char *as, size_t an, int depth, int *budget) {
+    size_t of;
+    switch (pc) {
+    case CSS_PC_NOT: return !css_list_matches(d, x, ms, as, an, depth, budget) && *budget >= 0;
+    case CSS_PC_IS: case CSS_PC_WHERE: case CSS_PC_ANY: return css_list_matches(d, x, ms, as, an, depth, budget);
+    case CSS_PC_HAS: return css_has(d, x, ms, as, an, depth, budget);
+    case CSS_PC_NTH_CHILD: case CSS_PC_NTH_LAST_CHILD:
+        of = css_nth_of(as, an);
+        if (of < an) return css_nth_among(d, x, ms, as, of, an, pc == CSS_PC_NTH_LAST_CHILD, depth, budget);
+        return css_nth(d, x, as, an, pc == CSS_PC_NTH_LAST_CHILD, 0);
+    case CSS_PC_NTH_OF_TYPE: return css_nth(d, x, as, an, 0, 1);
+    case CSS_PC_NTH_LAST_OF_TYPE: return css_nth(d, x, as, an, 1, 1);
+    case CSS_PC_LANG: case CSS_PC_DIR: case CSS_PC_STATE: return css_named_holds(d, x, pc, as, an);
+    default: return 0;
+    }
 }
 
 static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
@@ -7146,30 +7177,18 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
                 if (e >= n) return 0;
                 const char *as = s + i + 1;
                 size_t an = e - i - 1;
-                int ok;
-                if (css_eq_ci(ps, pn, "not")) ok = !css_list_matches(d, x, ms, as, an, depth + 1, budget) && *budget >= 0;
-                else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any")) ok = css_list_matches(d, x, ms, as, an, depth + 1, budget);
-                else if (css_eq_ci(ps, pn, "has")) ok = css_has(d, x, ms, as, an, depth + 1, budget);
-                else if (css_eq_ci(ps, pn, "nth-child") || css_eq_ci(ps, pn, "nth-last-child")) {
-                    size_t of = css_nth_of(as, an);
-                    if (of < an) ok = css_nth_among(d, x, ms, as, of, an, pn == 14, depth + 1, budget);
-                    else ok = css_nth(d, x, as, an, pn == 14, 0);
-                }
-                else if (css_eq_ci(ps, pn, "nth-of-type")) ok = css_nth(d, x, as, an, 0, 1);
-                else if (css_eq_ci(ps, pn, "nth-last-of-type")) ok = css_nth(d, x, as, an, 1, 1);
-                else ok = 0;
+                int ok = css_function_holds(d, x, ms, css_pc_of(ps, pn, 1), as, an, depth + 1, budget);
                 if (!ok) return 0;
                 i = e + 1;
                 continue;
             }
-            if (css_eq_ci(ps, pn, "before") || css_eq_ci(ps, pn, "after") || css_eq_ci(ps, pn, "first-line") || css_eq_ci(ps, pn, "first-letter")) return 0;
-            if (!css_pseudo_holds(d, x, ms, ps, pn)) return 0;
+            if (!css_pseudo_holds(d, x, ms, css_pc_of(ps, pn, 0))) return 0;
             continue;
         }
         /* an & outside every style rule (one in a style rule is written out as what its parent matches): :scope, with no
            specificity (CSS Nesting 1, 3.1) */
         if (c == '&') {
-            if (!css_pseudo_holds(d, x, ms, "scope", 5)) return 0;
+            if (!css_pseudo_holds(d, x, ms, CSS_PC_SCOPE)) return 0;
             i++;
             continue;
         }
@@ -7177,7 +7196,7 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
     }
     /* the :active and :hover quirk: a compound of them alone, not in a functional pseudo-class's
        argument and with no pseudo-element, holds of a link alone in quirks mode */
-    if (depth == 0 && !ms->pe && (ms->hover || ms->active) && css_doc_quirks(d) && css_bare_hover(s, n) && !css_pseudo_holds(d, x, ms, "any-link", 8))
+    if (depth == 0 && !ms->pe && (ms->hover || ms->active) && css_doc_quirks(d) && css_bare_hover(s, n) && !css_pc_holds(d, x, CSS_PC_LINK))
         return 0;
     return 1;
 }
@@ -7319,12 +7338,15 @@ static css_pseudo css_pseudo_of(const char *s, size_t *n) {
         const char *w = s + b;
         size_t wn = j - b;
         css_pseudo k = CSS_PSEUDO_ELEMENT;
-        if (css_eq_ci(w, wn, "before")) k = CSS_PSEUDO_BEFORE;
-        else if (css_eq_ci(w, wn, "after")) k = CSS_PSEUDO_AFTER;
-        else if (css_eq_ci(w, wn, "first-line")) k = CSS_PSEUDO_FIRST_LINE;
-        else if (css_eq_ci(w, wn, "first-letter")) k = CSS_PSEUDO_FIRST_LETTER;
-        else if (dbl && css_eq_ci(w, wn, "marker")) k = CSS_PSEUDO_MARKER;
-        else if (dbl && css_eq_ci(w, wn, "placeholder")) k = CSS_PSEUDO_PLACEHOLDER;
+        switch (css_pe_of(w, wn, 0)) {
+        case CSS_PE_BEFORE: k = CSS_PSEUDO_BEFORE; break;
+        case CSS_PE_AFTER: k = CSS_PSEUDO_AFTER; break;
+        case CSS_PE_FIRST_LINE: k = CSS_PSEUDO_FIRST_LINE; break;
+        case CSS_PE_FIRST_LETTER: k = CSS_PSEUDO_FIRST_LETTER; break;
+        case CSS_PE_MARKER: if (dbl) k = CSS_PSEUDO_MARKER; break;
+        case CSS_PE_PLACEHOLDER: if (dbl) k = CSS_PSEUDO_PLACEHOLDER; break;
+        default: break;
+        }
         if (k != CSS_PSEUDO_ELEMENT) *n = c0;
         return k;
     }
@@ -8374,6 +8396,8 @@ static uint64_t css_rank(const css_style *s, uint32_t dc) {
     uint32_t ly = s->rule[r].layer;
     uint64_t lr = ly ? s->layer[ly].rank : CSS_LAYER_LAST;
     if (lr > CSS_LAYER_LAST) lr = CSS_LAYER_LAST;
+    /* a presentation attribute's before every layer (Cascade 5, 6.2: an origin of its own to the author's rules) */
+    if (o == CSS_ORIGIN_AUTHOR && !s->rule[r].order) lr = 0;
     if (imp) lr = CSS_LAYER_LAST - lr;
     return cls << 61 | lr << 48 | (uint64_t)(s->rule[r].spec & 0xffffff) << 24 | (s->rule[r].order & 0xffffff);
 }

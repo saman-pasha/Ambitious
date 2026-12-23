@@ -149,6 +149,17 @@ dom_status dom_set_checked(dom_document *d, dom_node_h element, uint8_t state) {
     return DOM_OK;
 }
 
+/* an element's state that no attribute says (src/dom/dom.h's DOM_STATE_*): kept on its node; a change logged, none when it
+   is already that */
+dom_status dom_set_state(dom_document *d, dom_node_h element, uint8_t state) {
+    dom_status st = dom_check_set_state(d, element, state);
+    if (st != DOM_OK) return st;
+    if (d->node[element.index].state == state) return DOM_OK;
+    d->node[element.index].state = state;
+    dom_log(d, DOM_OP_SET_STATE, element.index, 0);
+    return DOM_OK;
+}
+
 /* an element of a namespace; an HTML template, with its contents */
 static dom_node_h dom_new_element(dom_document *d, dom_namespace ns, dom_op op, const char *name, size_t name_len) {
     uint32_t a = names_intern(d, name, name_len);

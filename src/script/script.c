@@ -71,6 +71,7 @@ int net_url_whole(const char *base, const char *ref, size_t n, int enc, vector<c
 
 /* the CSS module's matcher for a script's selector, :scope the element given (src/css/css.c) */
 int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n);
+int css_selector_read(const char *s, size_t n, vector<char> *can);
 /* the view a script reads, a cascade and a layout run when it asks (src/script/view.c):
    made up to date; whether an element is rendered; its computed value of a property by
    CSS's name (0: the cascade computes no such property); its border box, its borders
@@ -747,7 +748,7 @@ int sh_click_at(js_vm *vm, uint32_t x, uint32_t trusted) {
     dom_document *d = vm->host->d;
     jv ev = h->click_ev;
     h->click_ev = JV_UNDEF;
-    int box = 0, was = 0;
+    int box = 0, was = 0, mixed = 0;
     uint32_t old = 0;
     if (sh_named(d, x, "input")) {
         int ty = form_input_type(d, x);
@@ -760,11 +761,14 @@ int sh_click_at(js_vm *vm, uint32_t x, uint32_t trusted) {
         /* the group's checked button before the click, x itself when it was checked (Chromium's ClickHandlingState) */
         if (box == 2) old = was ? x : form_group_checked(d, x);
         if (h->pt_armed) script_click_keep(vm);
+        mixed = box == 1 && (d->node[x].state & DOM_STATE_INDETERMINATE);
+        if (mixed) dom_set_state(d, node_handle(d, x), (uint8_t)(d->node[x].state & ~DOM_STATE_INDETERMINATE));
         form_set_checked(d, x, box == 1 ? !was : 1);
     }
     if (!jv_is_obj(ev)) ev = script_click_event(vm, trusted);
     int ok = sh_dispatch(vm, x, ev);
     if (box == 1 && !ok) form_set_checked(d, x, was);
+    if (mixed && !ok) dom_set_state(d, node_handle(d, x), d->node[x].state | DOM_STATE_INDETERMINATE);
     if (box == 2 && !ok) {
         /* the old checked button checked again while it is a radio of x's name and form owner; none, x unchecked */
         if (!old) form_set_checked(d, x, 0);
@@ -773,6 +777,7 @@ int sh_click_at(js_vm *vm, uint32_t x, uint32_t trusted) {
             form_set_checked(d, old, 1);
     }
     if (box && ok && (box == 1 || !was)) {
+        if (trusted && d->node[x].live) script_user_done(d, x, 1);
         sh_fire(vm, x, "input", EV_BUBBLES | trusted);
         sh_fire(vm, x, "change", EV_BUBBLES | trusted);
     }
@@ -1619,12 +1624,14 @@ static void sh_clone_state(js_vm *vm, uint32_t from, uint32_t to) {
     while (a && b) {
         if (sh_named(d, a, "input") || sh_named(d, a, "textarea")) {
             if (d->node[a].checked) dom_set_checked(d, node_handle(d, b), d->node[a].checked);
+            if (d->node[a].state & DOM_STATE_INDETERMINATE) dom_set_state(d, node_handle(d, b), d->node[b].state | DOM_STATE_INDETERMINATE);
             for (int k = 0; k < 2; k++) {
                 if (a >= len(vm->wrappers) || !vm->wrappers[a]) break;
                 jv cur = idl_field(vm, vm->wrappers[a], kept[k]);
                 if (cur == JV_HOLE) continue;
                 jv wb = sh_wrap(vm, b);
                 if (jv_is_obj(wb)) idl_set_field(vm, jv_idx(wb), kept[k], cur);
+                script_told_value(vm, b);
             }
         }
         a = sh_next_in(d, a, from);
@@ -1767,28 +1774,20 @@ static void sh_query(js_vm *vm, uint32_t scope, const vector<char> *sel, int fir
         if (css_selector_matches(d, c, scope, data(*sel), len(*sel))) { push(*out, c); if (first) return; }
     }
 }
-/* a selector argument: its text, or a SyntaxError for an empty one */
+/* a selector argument: its text as the cascade's matcher reads it, or a SyntaxError for what is none (Chromium's parser and
+   its words) */
 static int sh_selector(js_vm *vm, uint32_t args, uint32_t argc, vector<char> *sel) {
     if (!sh_utf8(vm, js_arg(vm, args, argc, 0), sel)) return 0;
-    size_t i = 0;
-    while (i < len(*sel) && sh_ws((*sel)[i])) i++;
-    if (i == len(*sel)) { idl_throw_dom(vm, "SyntaxError", "The provided selector is empty."); return 0; }
-    int depth = 0;
-    for (size_t k = 0; k < len(*sel); k++) {
-        char c = (*sel)[k];
-        if (c == '(' || c == '[') depth++;
-        if (c == ')' || c == ']') depth--;
-        if (depth < 0) break;
-    }
-    if (depth != 0) {
-        vector<char> m;
-        push(m, '\'');
-        append_range(m, data(*sel), len(*sel));
-        append_range(m, "' is not a valid selector.", 27);
-        idl_throw_dom(vm, "SyntaxError", data(m));
-        return 0;
-    }
-    return 1;
+    if (!len(*sel)) { idl_throw_dom(vm, "SyntaxError", "The provided selector is empty."); return 0; }
+    vector<char> can, m;
+    int how = css_selector_read(data(*sel), len(*sel), &can);
+    if (how == 2) swap(*sel, can);
+    if (how) return 1;
+    push(m, '\'');
+    append_range(m, data(*sel), len(*sel));
+    append_range(m, "' is not a valid selector.", 27);
+    idl_throw_dom(vm, "SyntaxError", data(m));
+    return 0;
 }
 /* the nodes of append/prepend/before/after's arguments: a node, or a string as text */
 static int sh_arg_nodes(js_vm *vm, uint32_t args, uint32_t argc, vector<uint32_t> *out) {
