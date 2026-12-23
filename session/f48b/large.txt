@@ -6,3 +6,4 @@ functions 2400: 21.066 10.395 same
 functions 4800: 53.931 25.192 same
 enumerators 1200: 6.115 5.663 same
 enumerators 2400: 29.679 26.879 same
+enumerators 4800: 0.005 200.067 DIFFERS 

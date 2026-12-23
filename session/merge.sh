@@ -1,7 +1,7 @@
 #!/bin/bash
 # merge.sh COMMIT -- a package's READY commit brought into main's checkout, not committed: merged, built with the pinned compiler, all eight
 # stages run. Ends with what happened; settle conflicts or a RED stage by hand, then commit (git commit -F), push, and write build/SEED.
-S=/tmp/claude-0/s/892025117140/scratchpad; cd /home/user/Ambitious || exit 1; c=$1; l=$S/merge-$(git rev-parse --short $c); unset CICILANG
+S=/tmp/claude-0/s/892025117140/scratchpad; cd /home/user/Ambitious || exit 1; c=$1; l=$S/merge-$(git rev-parse --short $c); export CICILANG=$S/cicilang-main   # the pinned compiler, through the cache (cicache/cicilang.py)
 [ -z "$(git status --porcelain | grep -v '^??')" ] || { echo "main's checkout has changes: nothing done"; exit 1; }
 echo "main $(git rev-parse --short HEAD), $(git rev-list --count HEAD..$c) commits to bring, $(git rev-list --count $c..HEAD) of main's not in it"
 git merge --no-ff --no-commit $c > $l.git 2>&1 || { echo "CONFLICTS:"; git diff --name-only --diff-filter=U; exit 2; }

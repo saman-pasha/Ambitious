@@ -27,7 +27,10 @@ for the script engine, node 22 (V8). Match the measured behaviour, including its
   so that nothing is compiled twice, and checks that `make` agrees.
 - For your development builds, use the faster compiler: `export CICILANG=/tmp/claude-0/s/892025117140/scratchpad/cicilang-fast` in
   every shell that runs `make` or a test. It is the pinned compiler (1.6.195) with the cures of findings 45 and 47 (compile time
-  only); its objects are the pinned compiler's, byte for byte. `main` itself is built with the pinned one.
+  only); its objects are the pinned compiler's, byte for byte. `main` itself is built with the pinned one. It keeps what it
+  compiles: a unit, or a test's program, that any tree on this machine has compiled from the same bytes (the source, each file its
+  `.d` names, the contracts where its macros read them) comes from the cache in no time, so merging `main`, or going back to an
+  earlier text, costs next to nothing. Two trees that need one unit at the same time compile it once: the second waits.
 - A compile is slow even so (CPU seconds, faster compiler / pinned): a small unit 5, script/script 27/42, css/css 63/90, paint/font
   37/84, paint/paint 31/46, shell/main 58/75, js/vm 50/330, layout/layout 100/105, js/intl 260/260. A unit is rebuilt when it or a
   header it includes changes (`build/obj/*.d`); a contract edit rebuilds all fifty (some 8 minutes). So: write new
