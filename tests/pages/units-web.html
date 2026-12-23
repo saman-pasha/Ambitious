@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lengths of a web font</title>
+<!-- Boxes in the units of a web font's own metrics (ex, ch, cap, ic, lh and the root's), its bold and its missing
+     faces, one that does not load, and the font-size and the line-height in them (tests/pages/units-web.chromium). -->
+<style>
+@font-face { font-family: cff; src: url(fonts/sans-cff.otf) }
+@font-face { font-family: cur; src: url(fonts/cursive.ttf) }
+@font-face { font-family: obl; font-style: italic; src: url(fonts/oblique.ttf) }
+@font-face { font-family: gpos; src: url(fonts/serif-gpos.ttf) }
+@font-face { font-family: two; font-weight: 400; src: url(fonts/sans-cff.otf) }
+@font-face { font-family: two; font-weight: 700; src: url(fonts/serif-bold.woff2) }
+@font-face { font-family: none; src: url(fonts/no-such-font.ttf) }
+html { font: 18px gpos }
+body { margin: 0; font: 20px serif }
+div { height: 2px }
+.cff { font-family: cff, serif } .cur { font-family: cur, serif } .obl { font-family: obl, serif; font-style: italic } .gpos { font-family: gpos, serif } .two { font-family: two } .b { font-weight: bold } .none { font-family: none, "DejaVu Sans" }
+.ch { width: 10ch } .ex { width: 10ex } .cap { width: 10cap } .ic { width: 10ic } .lh { width: 10lh }
+.rch { width: 10rch } .rex { width: 10rex } .rcap { width: 10rcap } .ric { width: 10ric } .rlh { width: 10rlh }
+.f1 { font-size: 3ex; width: 10em } .f2 { font-size: 2.5ch; width: 10em } .f3 { font-size: 1.5cap; width: 10em } .f4 { font-size: 1.2lh; width: 10em }
+.h1 { line-height: 3ch; height: 1lh; width: 9px } .h2 { line-height: 4ex; height: 1lh; width: 9px }
+</style></head><body>
+<div id="r1" class="rch"></div><div id="r2" class="rex"></div><div id="r3" class="rcap"></div><div id="r4" class="ric"></div><div id="r5" class="rlh"></div>
+<div class="cff"><div id="a1" class="ch"></div><div id="a2" class="ex"></div><div id="a3" class="cap"></div><div id="a4" class="ic"></div><div id="a5" class="lh"></div><div id="a6" class="f1"></div><div id="a7" class="f2"></div><div id="a8" class="f3"></div><div id="a9" class="f4"></div></div>
+<div class="cur"><div id="b1" class="ch"></div><div id="b2" class="ex"></div><div id="b3" class="cap"></div><div id="b4" class="ic"></div><div id="b5" class="lh"></div></div>
+<div class="obl"><div id="c1" class="ch"></div><div id="c2" class="ex"></div><div id="c3" class="cap"></div><div id="c4" class="ic"></div><div id="c5" class="lh"></div></div>
+<div class="gpos"><div id="d1" class="ch"></div><div id="d2" class="ex"></div><div id="d3" class="cap"></div><div id="d4" class="ic"></div><div id="d5" class="lh"></div></div>
+<div class="two"><div id="e1" class="ch"></div><div id="e2" class="ex"></div><div id="e3" class="lh"></div></div>
+<div class="two b"><div id="f1" class="ch"></div><div id="f2" class="ex"></div><div id="f3" class="lh"></div></div>
+<div class="none"><div id="g1" class="ch"></div><div id="g2" class="ex"></div><div id="g3" class="cap"></div><div id="g4" class="lh"></div></div>
+<div style="height: 60px"></div><div class="cff" style="height: auto"><div id="h1" class="h1"></div><div id="h2" class="h2"></div></div><p id="p1" class="cff" style="margin: 0; max-width: 30ch; font-size: 16px">The quick brown fox jumps over the lazy dog, and the dog sleeps on.</p>
+</body></html>
