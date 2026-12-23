@@ -1,0 +1,46 @@
+response init 5: TypeError: Failed to construct 'Response': The provided value is not of type 'ResponseInit'.
+response init null: 200
+response init string: TypeError: Failed to construct 'Response': The provided value is not of type 'ResponseInit'.
+response init function: 200
+response status symbol: TypeError: Failed to construct 'Response': Failed to read the 'status' property from 'ResponseInit': Cannot convert a Symbol value to a number
+response status nan: RangeError: Failed to construct 'Response': The status provided (0) is outside the range [200, 599].
+response json init 5: TypeError: Failed to execute 'json' on 'Response': The provided value is not of type 'ResponseInit'.
+request mode symbol: TypeError: Failed to construct 'Request': Failed to read the 'mode' property from 'RequestInit': Cannot convert a Symbol value to a string
+request method symbol: TypeError: Failed to construct 'Request': Failed to read the 'method' property from 'RequestInit': Cannot convert a Symbol value to a string
+request headers symbol: TypeError: Failed to construct 'Request': Failed to read the 'headers' property from 'RequestInit': Cannot convert a Symbol value to a string
+response text symbol: TypeError: Failed to construct 'Response': Failed to read the 'statusText' property from 'ResponseInit': Cannot convert a Symbol value to a string
+sync type: InvalidAccessError: Failed to set the 'responseType' property on 'XMLHttpRequest': The response type cannot be changed for synchronous requests made from a document.
+type sync: InvalidAccessError: Failed to execute 'open' on 'XMLHttpRequest': Synchronous requests from a document must not set a response type.
+type late: InvalidStateError: Failed to set the 'responseType' property on 'XMLHttpRequest': The response type cannot be set if the object's state is LOADING or DONE.
+mime late: InvalidStateError: Failed to execute 'overrideMimeType' on 'XMLHttpRequest': MimeType cannot be overridden when the state is LOADING or DONE.
+credentials late: InvalidStateError: Failed to set the 'withCredentials' property on 'XMLHttpRequest': The value may only be set if the object's state is UNSENT or OPENED.
+text type: text[]
+set same: 0
+open twice: 1
+header twice: ok
+The provided value 'x' is not a valid enum value of type ScrollRestoration.
+history: auto
+fetch is: fetch1 false function fetch() { [native code] }
+new fetch: TypeError: fetch is not a constructor
+new open: TypeError: XMLHttpRequest.prototype.open is not a constructor
+null text
+micro
+null json SyntaxError: Unexpected end of input
+null buffer 0
+used false
+again
+empty text
+timer
+empty json SyntaxError: Unexpected end of JSON input
+bad json SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+bom json 1
+request empty Unexpected end of JSON input
+type sent: json
+credentials sent: InvalidStateError: Failed to set the 'withCredentials' property on 'XMLHttpRequest': The value may only be set if the object's state is UNSENT or OPENED.
+send twice: InvalidStateError: Failed to execute 'send' on 'XMLHttpRequest': The object's state must be OPENED.
+header sent: InvalidStateError: Failed to execute 'setRequestHeader' on 'XMLHttpRequest': The object's state must be OPENED.
+json false 1
+type done: InvalidStateError: Failed to set the 'responseType' property on 'XMLHttpRequest': The response type cannot be set if the object's state is LOADING or DONE.
+text done: InvalidStateError: Failed to read the 'responseText' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'text' (was 'json').
+xml done: InvalidStateError: Failed to read the 'responseXML' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'document' (was 'json').
+done

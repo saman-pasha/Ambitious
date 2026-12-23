@@ -51,6 +51,9 @@
 %%                             Interface_new, asked by every interface below it too
 %%   handlers                  every on* attribute of the interface's not named otherwise
 %%   iterator, iterator(NAME)  Symbol.iterator, Array.prototype.values itself or the method NAME
+%%   pairs, pairs(values)      what an iterable, a maplike or a setlike has: entries, keys, values, forEach, and Symbol.iterator,
+%%                             which is entries (a setlike's: values). The unit's one function answers them all:
+%%                             script_AREA_pair, an object's pair by its place
 
 :- dynamic d_iface/5, d_window/1, d_own/2, d_space/2, d_alias/2.
 :- dynamic given/2, f_properties/3, area_file/2, f_interface/3, f_mixin/3, f_own/3, f_tags/3, f_replaceable/2, f_named/3, f_native/2.
@@ -251,6 +254,9 @@ idl_item(handlers, Of, _, A, Ds, _) :- !,
            ( idl_handler_type(N, Type), idl_add(Of, K, N, set, 0, Fl, handler(Type)) )).
 idl_item(iterator, Of, _, _, Ds, _) :- !, idl_has_iterator(Of, Ds), assertz(num(iter(Of), values)).
 idl_item(iterator(N), Of, _, _, Ds, _) :- !, idl_has_iterator(Of, Ds), assertz(num(iter(Of), row(N))).
+idl_item(pairs, Of, Pre, A, Ds, Ss) :- !, idl_item(pairs(entries), Of, Pre, A, Ds, Ss).
+idl_item(pairs(W), Of, Pre, A, Ds, Ss) :- !,
+    idl_items([entries = pair(0), keys = pair(1), values = pair(2), forEach = pair(3), iterator(W)], Of, Pre, A, Ds, Ss).
 idl_item(static(T), Of, Pre, A, _, Ss) :- !,
     idl_how(T, N, How0),
     ( nth1(K, Ss, m(N, Kind, V, Fl)) -> true ; refuse(Of, 'Chromium has no static ~w', [N]) ),
@@ -305,6 +311,7 @@ idl_answer(field(T, D), _, A, C, field(AN, K, T, D)) :- idl_typed(T, _, _), idl_
 idl_answer(kept(X), Kind, A, C, kept(AN, K, T, D)) :- idl_typed(X, T, D), idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
 idl_answer(kept(T, D), Kind, A, C, kept(AN, K, T, D)) :- idl_typed(T, _, _), idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
 idl_answer(engine(W), _, _, _, engine(W)).
+idl_answer(pair(W), _, A, _, pair(AN, W)) :- area_file(A, AN).
 idl_answer(reflect(T), Kind, A, C, How) :- idl_answer(reflect(T, ''), Kind, A, C, How).
 idl_answer(reflect(T, At), Kind, A, C, How) :- idl_answer(reflect(T, At, none), Kind, A, C, How).
 idl_answer(reflect(T, At, D), _, _, _, reflect(T, At, D)).
@@ -390,6 +397,7 @@ idl_write_area(Dir, A) :-
 idl_unit_fn(A, Q, A) :- member(Q, [get, set, call, new]), once(idl_asked(A, Q)).
 idl_unit_fn(A, native, A) :- once(f_native(_, A)).
 idl_unit_fn(A, Q, A) :- once(f_properties(_, A, _)), member(Q, [own, names, put, delete]).
+idl_unit_fn(A, pair, A) :- area_file(A, AN), once(member(_, _, _, _, _, _, pair(AN, _))).
 idl_asked(A, get) :- case_kind(A, _, get).
 idl_asked(A, set) :- area_file(A, AN), ( member(_, _, _, set, _, _, case(AN, _, _)) ; member(_, _, _, set, _, _, kept(AN, _, _, _)) ).
 idl_asked(A, call) :- case_kind(A, _, call).
@@ -403,6 +411,7 @@ idl_unit_proto(own, A, P) :- format(atom(P), 'int script_~w_own(js_vm *vm, uint3
 idl_unit_proto(names, A, P) :- format(atom(P), 'void script_~w_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr)', [A]).
 idl_unit_proto(put, A, P) :- format(atom(P), 'int script_~w_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled)', [A]).
 idl_unit_proto(delete, A, P) :- format(atom(P), 'int script_~w_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i)', [A]).
+idl_unit_proto(pair, A, P) :- format(atom(P), 'int script_~w_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v)', [A]).
 idl_unit_proto(native, A, P) :- format(atom(P), 'jv script_~w_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc)', [A]).
 
 idl_write_table(Dir, Names) :-
@@ -489,12 +498,13 @@ idl_flags(Kind, Fl, F) :-
     F is E + C + W + K.
 
 %% how a row is answered: 0 a case, 1 a field, 2 reflection, 3 the engine's, 4 a handler, 5 a constant,
-%% 6 an interface, 7 a constructor of another name
+%% 6 an interface, 7 a constructor of another name, 8 pairs walked
 idl_row_how(value, _, V, F, F, 5, 0, 0, V, 0).
 idl_row_how(case(A, M, W), _, _, F0, F, 0, A, M, 0, 0) :- ( W == promise -> F is F0 \/ 256 ; W == same -> F is F0 \/ 512 ; F = F0 ).
 idl_row_how(field(A, M, T, D), _, _, F, F, 1, A, M, Arg1, Arg2) :- idl_default(D, K, Arg2), idl_type_no(T, N), Arg1 is K + N * 256.
 idl_row_how(kept(A, M, T, D), _, _, F, F, 0, A, M, Arg1, Arg2) :- idl_default(D, K, Arg2), idl_type_no(T, N), Arg1 is K + N * 256.
 idl_row_how(engine(W), _, _, F, F, 3, 0, 0, At, 0) :- idl_name(W, At).
+idl_row_how(pair(A, W), _, _, F, F, 8, A, W, 0, 0).
 idl_row_how(handler(T), _, _, F, F, 4, 0, M, At, 0) :- idl_name(T, At), idl_handler(T, M).
 idl_row_how(reflect(T, A0, D), _, _, F, F, 2, 0, M, At, DA) :- idl_reflected(T, M, X), idl_name(A0, At), idl_reflect_default(X, D, DA).
 
@@ -606,6 +616,7 @@ idl_write_dispatch(S) :-
     idl_dispatch(S, As, names, 'void idl_area_names(js_vm *vm, uint32_t area, uint32_t o, int enumerable, uint32_t arr)', 'o, enumerable, arr', '', ''),
     idl_dispatch(S, As, put, 'int idl_area_put(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled)', 'o, key, i, v, handled', 'return ', 'return 1;'),
     idl_dispatch(S, As, delete, 'int idl_area_delete(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i)', 'o, key, i', 'return ', 'return -1;'),
+    idl_dispatch(S, As, pair, 'int idl_area_pair(js_vm *vm, uint32_t area, uint32_t o, uint32_t i, jv *k, jv *v)', 'o, i, k, v', 'return ', 'return 0;'),
     idl_dispatch(S, As, native, 'jv idl_area_native(js_vm *vm, uint32_t area, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc)', 'id, callee, thisv, args, argc', 'return ', 'return JV_UNDEF;').
 
 idl_dispatch(S, As, Q, Proto, Args, Ret, End) :-

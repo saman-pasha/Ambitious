@@ -62,9 +62,3 @@ rm -rf "$work"
 exit 0
 # known, an interface and a member (or *) a line, then why:
 #   Document @@unscopables lists no fullscreen, a member that is not there yet
-#   Headers * is src/script/fetch.c's own still, not the table's
-#   Request * the same
-#   Response * the same
-#   XMLHttpRequest * the same
-#   ProgressEvent * the same
-#   window fetch the same
