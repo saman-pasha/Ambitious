@@ -58,9 +58,8 @@ interface('HTMLParagraphElement', [align = reflect(string)]).
 interface('HTMLParamElement', [name = reflect(string), type = reflect(string), value = reflect(string)]).
 interface('HTMLProgressElement', [max = reflect(amount, '', 1), value = reflect(double)]).
 interface('HTMLScriptElement', [
-    async, defer = reflect(boolean), htmlFor = reflect(string, for), src, textContent, innerText = case('HTMLScriptElement_textContent'),
-    text = case('HTMLScriptElement_textContent'),
-    type = reflect(string)]).
+    async, defer = reflect(boolean), htmlFor = reflect(string, for), src, text, textContent,
+    innerText = case('HTMLScriptElement_textContent'), type = reflect(string)]).
 interface('HTMLSelectElement', [
     disabled = reflect(boolean), name = reflect(string), options = same, required = reflect(boolean), type, value]).
 interface('HTMLSlotElement', [name = reflect(string)]).

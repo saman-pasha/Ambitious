@@ -2193,8 +2193,9 @@ static jv sh_tree_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_
     }
 }
 /* a name argument, an ASCII upper-case letter lower-cased (an HTML element's attribute's, a new element's) */
-static int sh_name_arg(js_vm *vm, jv v, vector<char> *out) {
-    if (!sh_utf8(vm, v, out)) return 0;
+static int sh_name_arg(js_vm *vm, jv *v, vector<char> *out) {
+    if (!jv_is_str(*v)) *v = jv_str(js_to_string(vm, *v));
+    if (vm->throwing || !sh_utf8(vm, *v, out)) return 0;
     for (size_t i = 0; i < len(*out); i++) if ((*out)[i] >= 'A' && (*out)[i] <= 'Z') (*out)[i] = (char)((*out)[i] + 32);
     return 1;
 }
@@ -2231,7 +2232,8 @@ static jv sh_attr_ns(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t 
 static jv sh_attr_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
     dom_document *d = vm->host->d;
     vector<char> nm, v;
-    if (!sh_name_arg(vm, js_arg(vm, args, argc, 0), &nm)) return JV_HOLE;
+    jv a0 = js_arg(vm, args, argc, 0);
+    if (!sh_name_arg(vm, &a0, &nm)) return JV_HOLE;
     if (m == Element_setAttribute && !sh_utf8(vm, js_arg(vm, args, argc, 1), &v)) return JV_HOLE;
     uint32_t at = sh_attr(d, x, data(nm), len(nm));
     if (m == Element_getAttribute) return at ? sh_span(vm, d, d->attr[at].value) : JV_NULL;
@@ -2241,7 +2243,7 @@ static jv sh_attr_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_
     dom_status st = DOM_OK;
     if (there && (m == Element_setAttribute || !at)) st = dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), data(v), len(v));
     else if (!there && at) dom_remove_attribute(d, node_handle(d, x), data(nm), len(nm));
-    if (st != DOM_OK) return sh_bad_name(vm, st, "'", &nm, "' is not a valid attribute name.");
+    if (st != DOM_OK) return sh_utf8(vm, a0, &nm) ? sh_bad_name(vm, st, "'", &nm, "' is not a valid attribute name.") : JV_HOLE;
     if (form_attr_matters(data(nm), len(nm))) form_attr_changed(d, x, data(nm), len(nm), at != 0);
     if (m == Element_setAttribute && len(nm) == 3 && memcmp(data(nm), "src", 3) == 0) sh_script_changed(vm, x);
     return m == Element_toggleAttribute ? jv_bool(there) : JV_UNDEF;
@@ -2305,8 +2307,8 @@ static jv sh_element_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint
 }
 static jv sh_create_element(js_vm *vm, uint32_t args, uint32_t argc) {
     vector<char> nm;
-    jv a1 = js_arg(vm, args, argc, 1);
-    if (!sh_name_arg(vm, js_arg(vm, args, argc, 0), &nm)) return JV_HOLE;
+    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
+    if (!sh_name_arg(vm, &a0, &nm)) return JV_HOLE;
     /* a custom element's name defined: the element its constructor makes */
     uint32_t def = len(vm->host->cdefs) ? script_custom_def(vm, data(nm), len(nm)) : 0;
     if (def) return script_custom_create(vm, def);
@@ -2321,7 +2323,8 @@ static jv sh_create_element(js_vm *vm, uint32_t args, uint32_t argc) {
         }
     }
     dom_node_h h = dom_create_element(vm->host->d, data(nm), len(nm));
-    return h.index ? sh_wrap(vm, h.index) : sh_bad_name(vm, DOM_INVALID_NAME, "The tag name provided ('", &nm, "') is not a valid name.");
+    if (h.index) return sh_wrap(vm, h.index);
+    return sh_utf8(vm, a0, &nm) ? sh_bad_name(vm, DOM_INVALID_NAME, "The tag name provided ('", &nm, "') is not a valid name.") : JV_HOLE;
 }
 static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
     dom_document *d = vm->host->d;

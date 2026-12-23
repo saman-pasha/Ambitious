@@ -37,3 +37,4 @@ idl-pairs: exit 0
 idl-net: exit 0
 idl-fetch: exit 0
 idl-conversions: exit 0
+idl-setters: exit 0

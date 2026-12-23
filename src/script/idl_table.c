@@ -939,14 +939,14 @@ const idl_row IDL_ROWS[] = {
     { 717, 116, 27, 0, 2, 0, 2, 717, 0 }, /* HTMLScriptElement defer */
     { 718, 116, 27, 0, 0, 3, 30, 0, 0 }, /* HTMLScriptElement text */
     { 703, 116, 27, 0, 2, 0, 1, 702, 0 }, /* HTMLScriptElement htmlFor */
-    { 197, 116, 27, 0, 0, 3, 30, 0, 0 }, /* HTMLScriptElement textContent */
-    { 635, 116, 27, 0, 0, 3, 30, 0, 0 }, /* HTMLScriptElement innerText */
+    { 197, 116, 27, 0, 0, 3, 31, 0, 0 }, /* HTMLScriptElement textContent */
+    { 635, 116, 27, 0, 0, 3, 31, 0, 0 }, /* HTMLScriptElement innerText */
     { 677, 117, 27, 0, 2, 0, 2, 677, 0 }, /* HTMLSelectElement disabled */
     { 18, 117, 27, 0, 2, 0, 1, 18, 0 }, /* HTMLSelectElement name */
     { 700, 117, 27, 0, 2, 0, 2, 700, 0 }, /* HTMLSelectElement required */
-    { 1, 117, 11, 0, 0, 3, 32, 0, 0 }, /* HTMLSelectElement type */
-    { 680, 117, 523, 0, 0, 3, 31, 0, 0 }, /* HTMLSelectElement options */
-    { 87, 117, 27, 0, 0, 3, 33, 0, 0 }, /* HTMLSelectElement value */
+    { 1, 117, 11, 0, 0, 3, 33, 0, 0 }, /* HTMLSelectElement type */
+    { 680, 117, 523, 0, 0, 3, 32, 0, 0 }, /* HTMLSelectElement options */
+    { 87, 117, 27, 0, 0, 3, 34, 0, 0 }, /* HTMLSelectElement value */
     { 94, 117, 11, 0, 0, 6, 6, 0, 0 }, /* HTMLSelectElement willValidate */
     { 95, 117, 523, 0, 0, 6, 7, 0, 0 }, /* HTMLSelectElement validity */
     { 96, 117, 11, 0, 0, 6, 8, 0, 0 }, /* HTMLSelectElement validationMessage */
@@ -970,12 +970,12 @@ const idl_row IDL_ROWS[] = {
     { 681, 123, 27, 0, 2, 0, 1, 681, 0 }, /* HTMLTableCellElement align */
     { 729, 123, 27, 0, 2, 0, 13, 728, 0 }, /* HTMLTableCellElement bgColor */
     { 681, 124, 27, 0, 2, 0, 1, 681, 0 }, /* HTMLTableColElement align */
-    { 730, 125, 523, 0, 0, 3, 35, 0, 0 }, /* HTMLTableElement tBodies */
-    { 688, 125, 523, 0, 0, 3, 34, 0, 0 }, /* HTMLTableElement rows */
+    { 730, 125, 523, 0, 0, 3, 36, 0, 0 }, /* HTMLTableElement tBodies */
+    { 688, 125, 523, 0, 0, 3, 35, 0, 0 }, /* HTMLTableElement rows */
     { 681, 125, 27, 0, 2, 0, 1, 681, 0 }, /* HTMLTableElement align */
-    { 731, 126, 523, 0, 0, 3, 36, 0, 0 }, /* HTMLTableRowElement cells */
+    { 731, 126, 523, 0, 0, 3, 37, 0, 0 }, /* HTMLTableRowElement cells */
     { 681, 126, 27, 0, 2, 0, 1, 681, 0 }, /* HTMLTableRowElement align */
-    { 688, 127, 523, 0, 0, 3, 37, 0, 0 }, /* HTMLTableSectionElement rows */
+    { 688, 127, 523, 0, 0, 3, 38, 0, 0 }, /* HTMLTableSectionElement rows */
     { 681, 127, 27, 0, 2, 0, 1, 681, 0 }, /* HTMLTableSectionElement align */
     { 703, 128, 27, 0, 2, 0, 1, 702, 0 }, /* HTMLTemplateElement htmlFor */
     { 732, 129, 27, 0, 2, 0, 11, 732, 20 }, /* HTMLTextAreaElement cols */
@@ -987,7 +987,7 @@ const idl_row IDL_ROWS[] = {
     { 699, 129, 27, 0, 2, 0, 2, 698, 0 }, /* HTMLTextAreaElement readOnly */
     { 700, 129, 27, 0, 2, 0, 2, 700, 0 }, /* HTMLTextAreaElement required */
     { 688, 129, 27, 0, 2, 0, 11, 688, 2 }, /* HTMLTextAreaElement rows */
-    { 1, 129, 11, 0, 0, 3, 38, 0, 0 }, /* HTMLTextAreaElement type */
+    { 1, 129, 11, 0, 0, 3, 39, 0, 0 }, /* HTMLTextAreaElement type */
     { 87, 129, 27, 0, 0, 3, 24, 0, 0 }, /* HTMLTextAreaElement value */
     { 94, 129, 11, 0, 0, 6, 6, 0, 0 }, /* HTMLTextAreaElement willValidate */
     { 95, 129, 523, 0, 0, 6, 7, 0, 0 }, /* HTMLTextAreaElement validity */
@@ -3945,8 +3945,8 @@ const uint32_t IDL_NAME_AT[1388] = {
     18046, 18054, 18062, 18071, 18086, 18091, 18096, 18100, 18107, 18114, 18123, 18129,
 };
 const uint32_t IDL_NNAMES = 1388;
-const uint32_t IDL_AREA_AT[] = { 0, 0, 80, 123, 161, 222, 240, 317, 500, 514, 0 };
-const uint32_t IDL_HANDLER_AT = 562, IDL_NKEYS = 708;
+const uint32_t IDL_AREA_AT[] = { 0, 0, 80, 123, 162, 223, 241, 318, 501, 515, 0 };
+const uint32_t IDL_HANDLER_AT = 563, IDL_NKEYS = 709;
 /* the event handler attributes' types, each at its number */
 const uint32_t IDL_HANDLERS[146] = { 0, 181, 245, 248, 250, 252, 254, 256, 258, 260, 262, 264, 266, 268, 270, 272, 274, 276, 278, 280, 282, 284, 286, 288, 290, 292, 294, 296, 298, 300, 302, 304, 306, 308, 310, 312, 314, 316, 318, 320, 322, 324, 326, 328, 330, 332, 334, 336, 338, 340, 342, 344, 346, 348, 350, 352, 354, 356, 358, 360, 362, 364, 366, 368, 370, 372, 374, 376, 378, 380, 382, 384, 386, 388, 390, 392, 394, 396, 398, 400, 402, 404, 91, 407, 409, 411, 413, 415, 417, 419, 421, 423, 425, 427, 429, 431, 433, 435, 437, 439, 441, 443, 445, 447, 449, 451, 453, 455, 457, 459, 461, 463, 465, 467, 469, 494, 496, 498, 500, 641, 643, 645, 647, 649, 651, 653, 655, 657, 659, 661, 663, 665, 667, 669, 671, 673, 675, 1079, 1083, 1085, 1102, 1104, 1106, 1108, 1110, 1112, };
 const uint32_t IDL_NHANDLERS = 145;

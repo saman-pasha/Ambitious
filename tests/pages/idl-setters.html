@@ -7,7 +7,7 @@ var p = document.getElementById('p'), S = Symbol('s'), sheet = document.styleShe
 var shouts = { toString: function () { return 'said'; } };
 
 // an attribute that forwards what it is given ([PutForwards]): to the object's own attribute, in that one's words
-L('style', function () { p.style = 'color: blue; x: y'; return p.getAttribute('style') + ' ' + p.style.cssText; });
+L('style', function () { p.style = 'color: blue; foo: y'; return p.getAttribute('style') + ' ' + p.style.cssText; });
 L('style kept', function () { var s = p.style; p.style = ''; return s === p.style; });
 L('style null', function () { p.style = null; return p.style.cssText + '|' + p.getAttribute('style'); });
 L('classList', function () { p.classList = 'c d'; return p.className + ' ' + p.classList.length; });
