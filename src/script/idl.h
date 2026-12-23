@@ -45,6 +45,9 @@
      script_AREA_names(vm, o, enumerable, arr)  their names, pushed onto arr, indexes first
      script_AREA_put(vm, o, key, i, v, handled) one written: *handled 1 when it is the unit's to say (1 done, 2 refused)
      script_AREA_delete(vm, o, key, i)          1 deleted, 0 refused, -1 none there
+   THEN: make, and sh tests/integ/idl.sh write. It writes what a page sees anew (tests/ambitious.idl) with the counts,
+     and names each member that is not as Chromium's. In a merge the generated files stay one side's (.gitattributes):
+     make writes them from both sides' facts; add them, and run the gate's write again.
 
    HOW IT WORKS. An interface's prototype is an ordinary object, made when its first instance or its interface object
    is asked for, with all its members in its shape from the start, in Chromium's order and with its flags; what is not

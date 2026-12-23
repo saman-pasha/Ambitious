@@ -413,7 +413,9 @@ uint32_t script_view_runs(const struct js_host *h) { return h->view_runs; }
 static uint16_t sv_listed[CSS_NPROPS];
 static uint32_t sv_nlisted;
 static void sv_css_name(uint32_t p, char *out, size_t cap) {
-    snprintf(out, cap, "%s", css_prop_name((css_prop)p));
+    char n[64];
+    snprintf(n, sizeof n, "%s", css_prop_name((css_prop)p));
+    snprintf(out, cap, "%s%s", strncmp(n, "webkit_", 7) == 0 ? "-" : "", n);
     for (size_t i = 0; out[i]; i++) if (out[i] == '_') out[i] = '-';
 }
 static void sv_list(void) {
