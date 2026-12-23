@@ -927,7 +927,10 @@ typedef struct css_pdef { const char *name; uint8_t inh, gram, flags; const char
 
 #define CSS_W_BSTYLE "none hidden dotted dashed solid double groove ridge inset outset"
 #define CSS_W_SIZE "auto min-content max-content fit-content"
-#define CSS_W_SELF "auto normal stretch start end center flex-start flex-end self-start self-end left right baseline"
+/* the alignment keywords' places (Box Alignment 3): flow-start and flow-end are flex-start's and flex-end's computed names
+   (Chromium 159's) */
+#define CSS_W_PLACE "start end center flex-start flex-end flow-start flow-end"
+#define CSS_W_SELF CSS_W_PLACE " self-start self-end"
 /* the counter styles Chromium predefines (css_cs_ua), which list-style-type and counter() name without ASCII case */
 #define CSS_W_COUNTERS "decimal decimal-leading-zero arabic-indic armenian upper-armenian lower-armenian bengali cambodian khmer " \
     "cjk-decimal devanagari georgian gujarati gurmukhi hebrew kannada lao malayalam mongolian myanmar oriya persian lower-roman " \
@@ -1004,15 +1007,12 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "flex-shrink", 0, G_NUM, 0, 0, "1" },
     { "flex-basis", 0, G_LEN, F_PCT, "auto content min-content max-content fit-content", "auto" },
     { "order", 0, G_NUM, F_INT | F_NEG, 0, "0" },
-    { "justify-content", 0, G_KW, 0, "normal flex-start flex-end start end center left right space-between space-around "
-      "space-evenly stretch", "normal" },
-    { "justify-items", 0, G_KW, 0, "legacy normal stretch start end center flex-start flex-end self-start self-end left right "
-      "baseline", "legacy" },
-    { "justify-self", 0, G_KW, 0, CSS_W_SELF, "auto" },
-    { "align-items", 0, G_KW, 0, "normal stretch start end center flex-start flex-end self-start self-end baseline", "normal" },
-    { "align-self", 0, G_KW, 0, CSS_W_SELF, "auto" },
-    { "align-content", 0, G_KW, 0, "normal stretch start end center flex-start flex-end space-between space-around space-evenly "
-      "baseline", "normal" },
+    { "justify-content", 0, G_KW, 0, "normal " CSS_W_PLACE " left right space-between space-around space-evenly stretch", "normal" },
+    { "justify-items", 0, G_KW, 0, "legacy normal stretch " CSS_W_SELF " left right baseline", "normal" },
+    { "justify-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " left right baseline", "auto" },
+    { "align-items", 0, G_KW, 0, "normal stretch " CSS_W_SELF " baseline", "normal" },
+    { "align-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " baseline", "auto" },
+    { "align-content", 0, G_KW, 0, "normal stretch " CSS_W_PLACE " space-between space-around space-evenly baseline", "normal" },
     { "row-gap", 0, G_LEN, F_PCT, "normal", "normal" },
     { "column-gap", 0, G_LEN, F_PCT, "normal", "normal" },
     { "grid-template-columns", 0, G_TEXT, 0, "none", "none" },
@@ -2967,6 +2967,43 @@ static int css_quirky(css_prop p, const char *s, size_t n, css_val *v) {
     return css_valid(p, v);
 }
 
+/* the alignment properties (Box Alignment 3): justify- and align-content, -items and -self */
+static int css_is_align(css_prop p) {
+    return p == CSS_PROP_ALIGN_ITEMS || p == CSS_PROP_ALIGN_SELF || p == CSS_PROP_ALIGN_CONTENT || p == CSS_PROP_JUSTIFY_ITEMS ||
+           p == CSS_PROP_JUSTIFY_SELF || p == CSS_PROP_JUSTIFY_CONTENT;
+}
+/* whether s[0, n) begins an alignment's value of two words: a baseline's position or an overflow position */
+static int css_align_two(const char *s, size_t n) {
+    return css_eq_ci(s, n, "safe") || css_eq_ci(s, n, "unsafe") || css_eq_ci(s, n, "first") || css_eq_ci(s, n, "last");
+}
+/* an alignment property p's value s[0, n), a keyword: a place or a distribution; first baseline, baseline's other name, and
+   last baseline; safe or unsafe before a place, a keyword of both words. flex-start's and flex-end's names are flow-start and
+   flow-end, justify-items: legacy's normal (Chromium 159's) */
+static int css_align_val(css_prop p, const char *s, size_t n, css_val *v) {
+    size_t st[3], ln[3], k = css_parts(s, n, st, ln, 3);
+    if (k < 1 || k > 2) return 0;
+    const char *pre = "", *a = s + st[0], *b = s + st[k - 1];
+    size_t an = ln[0], bn = ln[k - 1];
+    if (k == 2) {
+        if (!css_align_two(a, an)) return 0;
+        if (css_eq_ci(a, an, "first") || css_eq_ci(a, an, "last")) {
+            int last = css_eq_ci(a, an, "last");
+            if (!css_eq_ci(b, bn, "baseline") || p == CSS_PROP_JUSTIFY_CONTENT || (last && p == CSS_PROP_ALIGN_CONTENT)) return 0;
+            css_word_val(v, last ? "last baseline" : "baseline");
+            return 1;
+        }
+        pre = css_eq_ci(a, an, "safe") ? "safe " : "unsafe ";
+    }
+    if (!css_parse_val(b, bn, v) || !css_valid(p, v)) return 0;
+    if (k == 2 && !css_word_in(v->word, CSS_W_SELF " left right")) return 0;
+    if (css_is_word(v, "legacy")) css_word_val(v, "normal");
+    int flex = css_is_word(v, "flex-start") || css_is_word(v, "flex-end");
+    if (!flex && k == 1) return 1;
+    char w[48];
+    snprintf(w, sizeof w, "%s%s%s", pre, flex ? "flow" : v->word, flex ? v->word + 4 : "");
+    css_word_val(v, w);
+    return 1;
+}
 /* a value read for the longhand p: a single value, or the text p keeps; 0 when p does not take it */
 static int css_longhand(css_prop p, const char *s, size_t n, css_val *v) {
     p = css_grammar_of(p);
@@ -3000,15 +3037,7 @@ static int css_longhand(css_prop p, const char *s, size_t n, css_val *v) {
         v->unit = CSS_UNIT_TEXT;
         return 1;
     }
-    if (p == CSS_PROP_ALIGN_ITEMS || p == CSS_PROP_ALIGN_SELF || p == CSS_PROP_JUSTIFY_ITEMS || p == CSS_PROP_JUSTIFY_SELF) {
-        /* first baseline (baseline's other name) and last baseline: the keywords baseline and
-           last-baseline, the text kept as written (Box Alignment 3, 4.2) */
-        size_t st[3], ln[3];
-        if (css_parts(s, n, st, ln, 3) == 2 && css_eq_ci(s + st[1], ln[1], "baseline")) {
-            if (css_eq_ci(s + st[0], ln[0], "first")) { css_word_val(v, "baseline"); return 1; }
-            if (css_eq_ci(s + st[0], ln[0], "last")) { css_word_val(v, "last-baseline"); return 1; }
-        }
-    }
+    if (css_is_align(p)) return css_align_val(p, s, n, v);
     if (css_parse_val(s, n, v) && css_valid(p, v)) return 1;
     return css_quirk_now && css_quirky(p, s, n, v);
 }
@@ -3561,6 +3590,22 @@ static int css_anim_short(int transition, const char *val, size_t vn, css_items 
     return 1;
 }
 
+/* place-content, place-items and place-self (Box Alignment 3): the alignment across the lines and the one along them, of
+   one or two words each; one for both -- but a baseline of place-content's, start along the lines */
+static int css_place(const css_short *d, const char *val, size_t vn, css_items *it) {
+    size_t st[5], ln[5], k = css_parts(val, vn, st, ln, 5);
+    css_val v, w;
+    if (k < 1 || k > 4) return 0;
+    size_t a = k > 1 && css_align_two(val + st[0], ln[0]) ? 2 : 1, b = k > a ? a : 0;
+    size_t vl = st[a - 1] + ln[a - 1] - st[0], wl = st[k - 1] + ln[k - 1] - st[b];
+    if (!css_longhand((css_prop)d->p[0], val + st[0], vl, &v) || css_is_global(&v)) return 0;
+    if (k == a && d->p[0] == CSS_PROP_ALIGN_CONTENT && css_is_word(&v, "baseline")) css_word_val(&w, "start");
+    else if (!css_longhand((css_prop)d->p[1], val + st[b], wl, &w) || css_is_global(&w)) return 0;
+    css_item_add(it, (css_prop)d->p[0], &v, st[0], vl);
+    css_item_add(it, (css_prop)d->p[1], &w, st[b], wl);
+    return 1;
+}
+
 /* a shorthand's value read into its longhands: 0 when it is none it takes */
 static int css_short_read(int sh, const char *val, size_t vn, css_items *it) {
     const css_short *d = &css_shorts[sh];
@@ -3605,7 +3650,8 @@ static int css_short_read(int sh, const char *val, size_t vn, css_items *it) {
         return 1;
     }
     case 17: case 19: case 20: case 21: case 22: case 23: case 24: case 52: {
-        /* two longhands: one value for both (place-*, overflow, gap, border-spacing) or two; flex-flow's in any order */
+        /* two longhands: one value for both (overflow, gap, border-spacing; css_place) or two; flex-flow's in any order */
+        if (sh >= 22 && sh <= 24) return css_place(d, val, vn, it);
         k = css_parts(val, vn, st, ln, CSS_MAXPARTS);
         if (k == 0 || k > 2) return 0;
         if (sh == 19) {
