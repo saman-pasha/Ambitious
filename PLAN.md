@@ -2095,6 +2095,8 @@ be built side by side and merged without touching each other's.
   `window.innerWidth` 144, 144; a script's own property read 519, 128, and written 732, 105; `getAttribute` 1,904,
   1,546; `createElement` 1,732, 1,497; `addEventListener` 1,207, 671; `dispatchEvent` 5,660, 4,832. A page of one
   line of script 12.73 million, 12.56; the benchmark's scripted page 259.9 million, 254.4, its peak memory the same.
+  The network's interfaces and the conversions, added after, left each within 10 instructions or 2% of that, and the
+  page of one line at 12.00 million.
 
   Eleven libraries from npm, a page each that uses them as an application does, run to their end in Chromium; what
   each reads or calls there (every member of every interface recorded) that is not here yet:
