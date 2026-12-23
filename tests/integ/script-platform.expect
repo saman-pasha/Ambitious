@@ -1,0 +1,21 @@
+-- the platform-small page's console, against Chromium's:
+the same 163 lines
+-- the platform-seen page's console, against Chromium's:
+the same 32 lines
+-- the platform-idle page's console, against Chromium's:
+the same 29 lines
+-- the platform-fonts page's console, against Chromium's:
+the same 62 lines
+-- the platform-fonts-none page's console, against Chromium's:
+the same 9 lines
+-- the platform-hit page's console, against Chromium's:
+the same 216 lines
+-- the platform-policy page's console, served, against Chromium's:
+the same 35 lines
+-- the platform-policy-header page's console, served, against Chromium's:
+the same 39 lines
+-- 50 MB through atob and back, 3 GB of address space:
+66666668 50000000 true YWL/AGFi/wBhYv8A AGFi/wA=
+InvalidCharacterError Failed to execute 'btoa' on 'Window': The string to be encoded contains characters outside of the Latin1 range.
+InvalidCharacterError Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded.
+abc
