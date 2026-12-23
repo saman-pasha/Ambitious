@@ -4,6 +4,7 @@
    DOM 2 and 3, a touch's lists. The point of a mouse event is src/script/input.c's. */
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <vector.pl>
 #include <amb.pl>
@@ -154,18 +155,62 @@ jv script_eventkinds_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, u
 
 /* ---- the attributes ---- */
 
-/* a pointer's old names of its related targets (UI Events, legacy): entering, it comes from the related one; leaving, it
-   goes to it; else it goes to the target. Until it is dispatched it comes from the related one, to nowhere */
+/* a mouse's old names of its two targets (UI Events, legacy): it goes from the related one to its own, but as it leaves;
+   none is anything but a node, or a pointer event's */
 static jv ek_from_to(js_vm *vm, uint32_t m, uint32_t o) {
     if (idl_iface_of(vm->objs[o].c) == IDL_PointerEvent) return JV_NULL;
-    jv rel = idl_field(vm, o, MouseEvent_relatedTarget), target = script_event_target(vm, o);
-    if (rel == JV_HOLE) rel = JV_NULL;
-    if (!jv_is_obj(target)) return m == MouseEvent_fromElement ? rel : JV_NULL;
-    uint32_t t = vm->objs[o].b;
-    int in = t == js_atom_ascii(vm, "mouseover") || t == js_atom_ascii(vm, "mouseenter") || t == js_atom_ascii(vm, "pointerover") || t == js_atom_ascii(vm, "pointerenter");
-    int out = t == js_atom_ascii(vm, "mouseout") || t == js_atom_ascii(vm, "mouseleave") || t == js_atom_ascii(vm, "pointerout") || t == js_atom_ascii(vm, "pointerleave");
-    if (m == MouseEvent_fromElement) return in ? rel : out ? target : JV_NULL;
-    return out ? rel : target;
+    int out = vm->objs[o].b == js_atom_ascii(vm, "mouseout") || vm->objs[o].b == js_atom_ascii(vm, "mouseleave");
+    jv v = (m == MouseEvent_fromElement) == out ? script_event_target(vm, o) : idl_field(vm, o, MouseEvent_relatedTarget);
+    return v != JV_HOLE && jv_is_obj(v) && idl_is(vm, v, IDL_Node) ? v : JV_NULL;
+}
+/* a computed length of x in px, 0 for a word (normal, auto) */
+static double ek_px(js_vm *vm, uint32_t x, const char *prop) {
+    vector<char> v;
+    if (!script_view_style(vm->host, x, prop, strlen(prop), &v)) return 0;
+    push(v, 0);
+    return strtod(data(v), 0);
+}
+static int ek_style_is(js_vm *vm, uint32_t x, const char *prop, const char *begins) {
+    vector<char> v;
+    size_t n = strlen(begins);
+    return script_view_style(vm->host, x, prop, strlen(prop), &v) && len(v) >= n && memcmp(data(v), begins, n) == 0;
+}
+/* whether node x is a block among its parent's children, in their flow: the lines beside it make blocks of their own */
+static int ek_block(js_vm *vm, uint32_t x) {
+    double r[4];
+    return vm->host->d->node[x].kind == DOM_NODE_KIND_ELEMENT && script_view_border_box(vm->host, x, r) && !ek_style_is(vm, x, "display", "inline") &&
+           ek_style_is(vm, x, "float", "none") && !ek_style_is(vm, x, "position", "absolute") && !ek_style_is(vm, x, "position", "fixed");
+}
+int script_inline_origin(js_vm *vm, uint32_t x, double *r) {
+    struct js_host *h = vm->host;
+    const dom_document *d = h->d;
+    uint32_t c = x, p = d->node[x].parent, blocks = 0;
+    while (p && !script_view_border_box(h, p, r)) { c = p; p = d->node[p].parent; }
+    if (!p) return 0;
+    for (uint32_t y = d->node[p].first_child; y && !blocks; y = d->node[y].next_sibling) blocks = (uint32_t)ek_block(vm, y);
+    if (blocks) {
+        /* its lines are of a block without an element: from the content's left, and the top of the first of the lines
+           between the blocks on its two sides */
+        vector<uint8_t> in;
+        resize(in, (size_t)d->node_len, (uint8_t)0);
+        for (uint32_t y = c; y && !ek_block(vm, y); y = d->node[y].prev_sibling) in[y] = 1;
+        for (uint32_t y = d->node[c].next_sibling; y && !ek_block(vm, y); y = d->node[y].next_sibling) in[y] = 1;
+        double top = 0, line = ek_px(vm, p, "line-height");
+        int any = 0;
+        for (size_t f = 0; f < len(h->vfrags); f++) {
+            uint32_t y = h->vfrags[f].node;
+            while (y && y < d->node_len && d->node[y].parent != p) y = d->node[y].parent;
+            if (!y || y >= d->node_len || !in[y]) continue;
+            double t = h->vfrags[f].y - (line > 0 ? (line - h->vfrags[f].h) / 2 : 0);
+            if (!any || t < top) top = t;
+            any = 1;
+        }
+        r[0] += ek_px(vm, p, "border-left-width") + ek_px(vm, p, "padding-left");
+        if (any) r[1] = top;
+    }
+    r[0] += ek_px(vm, x, "border-left-width");
+    r[1] += ek_px(vm, x, "border-top-width");
+    return 1;
 }
 /* whether an element is painted in a layer of its own: positioned, see-through, transformed */
 static int ek_layered(js_vm *vm, uint32_t x) {

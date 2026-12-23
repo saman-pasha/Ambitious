@@ -276,6 +276,9 @@ void script_navigate(js_vm *vm, uint32_t cause, const char *url, size_t n);
 /* a click event a script's click() dispatches (trusted: a label's for a user's click); a
    copy of a click, its coordinates, detail and pointer, for a label's control */
 jv script_click_event(js_vm *vm, uint32_t trusted);
+/* where a mouse event's offsets are counted from at an inline element: the corner of the block its lines are in, inside its
+   own borders (src/script/eventkinds.c); 0 when it is not laid out */
+int script_inline_origin(js_vm *vm, uint32_t x, double *r);
 jv script_click_copy(js_vm *vm, jv ev);
 /* an element's form owner (its form attribute's form, or its nearest form), 0 when none */
 uint32_t script_form_owner(const dom_document *d, uint32_t x);

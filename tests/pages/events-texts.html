@@ -17,4 +17,4 @@ both('script');
 <script>n = 'earlier'; w.click(); eval('w.setAttribute("onclick", "null.byeval")'); w.click();</script>
 <p id=q onclick="
   null.parsed">x
-<script>n = 'parsed'; q.click();</script>
+<script>n = 'parsed'; document.getElementById('q').click();</script>

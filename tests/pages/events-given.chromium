@@ -61,7 +61,7 @@ MessageEvent refused TypeError: Failed to construct 'MessageEvent': Failed to re
 MessageEvent refused TypeError: Failed to construct 'MessageEvent': Failed to read the 'ports' property from 'MessageEventInit': The provided value cannot be converted to a sequence.
 MessageEvent "data=null"
 MessageEvent "source=null"
-"[object MessagePort],[[object MessagePort],[object MessagePort]]frozen,true"
+"window,[]frozen,true"
 "true,true"
 CloseEvent "wasClean=true code=1000 reason=\"null\""
 CloseEvent "code=4464"

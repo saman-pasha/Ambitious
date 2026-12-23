@@ -1,0 +1,38 @@
+a class with a constructor:    at constructor infernext.js:7:24
+a class with a method:    at method infernext.js:9:24
+an assignment:    at a infernext.js:11:24
+a member assigned:    at o.p infernext.js:13:24
+a computed member assigned:    at o.<computed> infernext.js:15:24
+a call between:    at infernext.js:17:24
+a plain declaration:    at z infernext.js:20:24
+a block:    at q infernext.js:22:24
+an object:    at ob.constructor infernext.js:24:24
+three, the first:    at named infernext.js:26:24
+three, the second:    at named infernext.js:26:64
+three, the third:    at infernext.js:26:105
+an arrow function:    at arrow infernext.js:28:24
+an arrow that waits:    at after infernext.js:30:18
+one that a call takes:    at infernext.js:32:27
+called at once:    at infernext.js:34:16
+called at once, negated:    at infernext.js:36:16
+inside one called at once:    at inner infernext.js:39:26
+inside one, named outside:    at outer infernext.js:43:26
+in a function:    at a infernext.js:47:26
+at a function's end:    at infernext.js:49:26
+a for loop:    at i infernext.js:53:24
+a for in:    at x1.x1 infernext.js:55:24
+a destructured declaration:    at x1.x1 infernext.js:57:24
+a destructured assignment:    at infernext.js:59:24
+a compound assignment:    at infernext.js:61:24
+a template:    at a infernext.js:63:24
+in an array:    at a infernext.js:65:32
+one of two:    at a infernext.js:67:28
+a return:    at infernext.js:69:24
+returned:    at infernext.js:70:37
+a property shorthand:    at sh.k.k infernext.js:73:24
+a getter:    at ge.gg infernext.js:75:24
+new:    at a infernext.js:77:24
+arguments of new:    at a infernext.js:80:28
+a static field:    at sf infernext.js:82:24
+a class expression:    at CE infernext.js:84:24
+the end:    at infernext.js:86:24

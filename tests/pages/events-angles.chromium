@@ -77,7 +77,7 @@ MediaStreamEvent "stream=null"
 ClipboardChangeEvent TypeError: Failed to construct 'ClipboardChangeEvent': The provided value is not of type 'ClipboardChangeEventInit'.
 "clipboardchange"
 VirtualKeyboardGeometryChangeEvent "type=\"t\""
-BeforeInstallPromptEvent "platforms=[\"x\"]frozen userChoice=[object Promise]"
+BeforeInstallPromptEvent "platforms=[\"x\"]frozen"
 BeforeInstallPromptEvent "platforms=[]frozen"
 InstallResultEvent "result=\"aborted\""
 SpeechRecognitionEvent "resultIndex=0 results=null"
@@ -92,14 +92,9 @@ TextFormatUpdateEvent "getTextFormats=[object Function]"
 PaymentRequestUpdateEvent "type=\"t\""
 PaymentMethodChangeEvent "methodName=\"\" methodDetails=null"
 PageRevealEvent "viewTransition=null"
+choice InvalidStateError: Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event. 11
 readystate [object Event]true false false interactive
 ready [object HTMLDocument] [object Event]true true false
 readystate [object Event]true false false complete
 load [object HTMLDocument] window 2 [object HTMLDocument] [window] [object Event]true
 pageshow [object HTMLDocument] window false [object PageTransitionEvent]true true true
-error: InvalidStateError: Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.
-    at Array.map (<anonymous>)
-    at events-angles.html:14:124
-    at T (events-angles.html:6:31)
-    at M (events-angles.html:14:51)
-    at events-angles.html:32:317

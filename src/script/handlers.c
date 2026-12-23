@@ -166,6 +166,19 @@ void script_handlers_sync(js_vm *vm) {
 
 /* ---- the function ---- */
 
+/* whether a handler of x has its form in its scope: a form's controls and images alone */
+static int ha_formed(const struct js_host *h, uint32_t x) {
+    static const char *const names[] = { "button", "fieldset", "img", "input", "object", "output", "select", "textarea" };
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (sh_named(h->d, x, names[i])) return 1;
+    return script_custom_face(h, x);
+}
+/* the page's URL when attribute at was set: what it came as for the parser's, whatever its fragment and history are now */
+static void ha_url(js_vm *vm, uint32_t at, char *out, size_t cap) {
+    struct js_host *h = vm->host;
+    if (h->ha_from[at] || !h->page || h->page >= h->nt->resource_len) { sh_page_url(vm, out, cap); return; }
+    amb_span u = h->nt->resource[h->page].final_url;
+    snprintf(out, cap, "%.*s", (int)u.len, text_ptr(h->nt, u));
+}
 /* where the text of attribute at of x begins in the page's, from 1 */
 static void ha_place(js_vm *vm, uint32_t x, uint32_t at, uint32_t *line, uint32_t *col) {
     uint32_t from = vm->host->ha_from[at];
@@ -208,7 +221,7 @@ uint32_t script_handler_compile(js_vm *vm, uint32_t target, uint32_t at, uint32_
     jv scope[3];
     int n = 0;
     if (target != JS_WINDOW) {
-        uint32_t form = script_form_owner(d, x);
+        uint32_t form = ha_formed(h, x) ? script_form_owner(d, x) : 0;
         scope[n++] = sh_wrap(vm, 1);
         if (form) scope[n++] = sh_wrap(vm, form);
         scope[n++] = sh_wrap(vm, x);
@@ -220,7 +233,7 @@ uint32_t script_handler_compile(js_vm *vm, uint32_t target, uint32_t at, uint32_
     char page[8400];
     uint32_t line, col, program = 0;
     vector<char> err;
-    sh_page_url(vm, page, sizeof page);
+    ha_url(vm, at, page, sizeof page);
     ha_place(vm, x, at, &line, &col);
     js_source_is(vm, page, strlen(page), line - 1, col - 1);
     vm->script_next.flags |= JSC_WRAPPED;

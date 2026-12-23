@@ -375,8 +375,7 @@ static void si_offset_fields(js_vm *vm, uint32_t ev) {
     if (target && !sh_connected(h->d, target)) target = 0;
     if (target) sh_view(vm);
     if (target && script_view_border_box(h, target, r) && script_view_borders(h, target, b)) { ox = x - r[0] - b[3]; oy = y - r[1] - b[0]; }
-    /* (an inline element's: from its first line's box) */
-    else if (target && script_view_rects(h, target, r, 1)) { ox = x - r[0]; oy = y - r[1]; }
+    else if (target && script_view_rendered(h, target) && script_inline_origin(vm, target, r)) { ox = x - r[0]; oy = y - r[1]; }
     si_set(vm, jv_obj(ev), SI_FIELD(MouseEvent_offsetX), jv_num(ox));
     si_set(vm, jv_obj(ev), SI_FIELD(MouseEvent_offsetY), jv_num(oy));
 }

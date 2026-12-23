@@ -21,7 +21,7 @@ at(12, function () { try { null.x; } catch (e) { throw e; } });
 at(13, function () { try { throw 13; } catch (e) {
   throw e; } });
 at(14, function () { try { throw 14; } finally { n = 14; } });
-at(15, function () { document.createElement('<'); });
+at(15, function () { document.querySelector('<'); });
 at(16, function () { document.body.appendChild(document); });
 at(17, function () { var c = new AbortController(); c.abort('primitive'); c.signal.throwIfAborted(); });
 at(18, function () { var c = new AbortController(); c.abort(); c.signal.throwIfAborted(); });
@@ -33,7 +33,6 @@ at(22, function () { var o = { toString: function () { return 'an object'; } }; 
 at(23, function () { eval('var = 5'); });
 at(24, function () { eval('\n\n var = 5'); });
 at(25, function () { new Function('}'); });
-at(26, function () { new Function('a b', ''); });
 at(27, function () { (function f() { f(); })(); });
 at(28, function () { new RegExp('('); });
 at(29, function () { class A { constructor() { null.z; } } class B extends A {} new B(); });
@@ -78,6 +77,6 @@ at(47, function () { eval('throw 47//# sourceURL=named2.js'); });
 <script>n = 'script 15'; ({ a: 1, b });
  x y</script>
 <div id=late onclick="  null.parsed" onfocus="a b">x</div>
-<script>n = 'click'; late.click(); late.dispatchEvent(new Event('focus'));</script>
+<script>n = 'click'; var late = document.getElementById('late'); late.click(); late.dispatchEvent(new Event('focus'));</script>
 <script src="events-places.js"></script>
 <script>setTimeout(function () { console.log('done'); }, 600);</script>

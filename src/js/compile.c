@@ -281,6 +281,9 @@ static void cc_reword(js_cc *cc, const char *m) { snprintf(cc->errmsg, sizeof cc
 #define REST_BINDING "`...` must be followed by an identifier in declaration contexts"
 #define BAD_TARGET "Invalid destructuring assignment target"
 #define BAD_PROPERTY "Illegal property in declaration context"
+#define NO_RPAREN "missing ) after argument list"
+/* a list of arguments that goes on with neither a comma nor its ): V8 places it at the last token it had */
+static void args_open(js_cc *cc) { cc_error_at(cc, cc->tok.line, cc->prev.start, NO_RPAREN); }
 /* is an arrow function's parameters' list being read? */
 static int in_head(js_cc *cc) { return (cc->fns[cc->cur_fn].flags & (JF_ARROW | FN_PARAMS)) == (JF_ARROW | FN_PARAMS); }
 
@@ -887,8 +890,8 @@ static uint32_t v8_pos(js_cc *cc, uint32_t n) {
 
 /* ---- the names V8 infers for functions that have none (its FuncNameInferrer) ----
    An assignment expression, a declarator, a literal's property and a class's element each open a state; the names read
-   in it are kept until it closes, and the functions read meanwhile wait: at an assignment's = (a declarator's, a
-   property's end) each takes the names joined by dots. A function compiled when it is first called has a state of its
+   in it are kept until it closes, and the functions read meanwhile wait, past the statement's end too: at an
+   assignment's = (a declarator's, a property's end) each takes the names joined by dots; a call takes the last off. A function compiled when it is first called has a state of its
    own, which begins with its name when that is a constructor's (a capital first). */
 static uint32_t inf_open(js_cc *cc) {
     cc->inf_depth++;
@@ -896,7 +899,7 @@ static uint32_t inf_open(js_cc *cc) {
 }
 static void inf_close(js_cc *cc, uint32_t top) {
     resize(cc->inf_names, top);
-    if (--cc->inf_depth == 0) resize(cc->inf_fns, cc->inf_fbase);
+    cc->inf_depth--;
 }
 static void inf_push(js_cc *cc, uint32_t atom, uint32_t var) {
     if (cc->inf_depth) push(cc->inf_names, atom * 2 + var);
@@ -1670,7 +1673,7 @@ static void p_cover(CC, uint32_t fi, int args) {
         lx(CCA);
     }
     if (cc->err || is_p(cc, P_RPAREN)) return;
-    if (args) cc_error(cc, cc->tok.line, "missing ) after argument list");
+    if (args) args_open(cc);
     else unexpected(CCA);
 }
 /* the head of arrow fi (flags its JF_ASYNC) refused: V8 reads it as an expression, in the grammar around it, and names what
@@ -2229,7 +2232,7 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
 
 /* an argument that ended at an arrow on a line of its own (nl_arrow): V8's words for a list that does not end */
 static void args_nl_arrow(js_cc *cc) {
-    if (cc->nl_arrow && cc->err) cc_reword(cc, "missing ) after argument list");
+    if (cc->nl_arrow && cc->err) cc_reword(cc, NO_RPAREN);
     cc->nl_arrow = 0;
 }
 static uint32_t p_args(CC, uint32_t n) {
@@ -2252,7 +2255,7 @@ static uint32_t p_args(CC, uint32_t n) {
         if (cc->nl_arrow) args_nl_arrow(cc);
         /* after an argument a comma or the ), else V8's own words for it (ParseArguments) */
         if (is_p(cc, P_RPAREN) || cc->err) break;
-        if (!is_p(cc, P_COMMA)) { cc_error(cc, cc->tok.line, "missing ) after argument list"); break; }
+        if (!is_p(cc, P_COMMA)) { args_open(cc); break; }
         lx(CCA);
     }
     expect_p(CCA, P_RPAREN, "')' after the arguments");
