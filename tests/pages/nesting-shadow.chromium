@@ -30,7 +30,7 @@ f1 font-weight 700
 f1 font-style italic
 f1 text-indent 0px
 f1 letter-spacing 1px
-f1 word-spacing 0px
+f1 order 0
 f1x color rgb(0,128,0)
 f1x font-weight 700
 f2a color rgb(0,128,0)
@@ -67,6 +67,20 @@ s2s color rgb(0,0,0)
 s3d color rgb(0,128,0)
 s3p color rgb(0,128,0)
 s3q color rgb(0,0,0)
+s4 color rgb(0,128,0)
+s4 font-size 16px
+s4 order 5
+s4a color rgb(0,128,0)
+s4a font-size 25px
+s4b color rgb(0,128,0)
+s4c color rgb(0,128,0)
+s4d color rgb(0,128,0)
+s4e color rgb(0,128,0)
+s4f color rgb(0,128,0)
+s4g color rgb(0,128,0)
+s4g font-size 25px
+s4h color rgb(0,128,0)
+s4i color rgb(0,128,0)
 l1p color rgb(0,128,0)
 lay color rgb(0,128,0)
 k1 animation-name kf
@@ -75,7 +89,7 @@ k1a color rgb(4,5,6)
 k1d color rgb(4,5,6)
 k1b color rgb(0,128,0)
 k1c --reg 10px
-k1c --own 
+k1c text-indent 3px
 k1s color rgb(4,5,6)
 k1l color rgb(1,2,3)
 k2 color rgb(1,2,3)

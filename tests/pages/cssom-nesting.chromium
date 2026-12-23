@@ -302,4 +302,3 @@ adopted by a shadow tree -> rgb(15, 15, 15) 17px, rgb(16, 16, 16) 17px, rgb(18, 
 querySelector & -> HTML 1
 element.querySelectorAll -> 1 1 1 0 1 0 0
 matches -> true,true,false,true,v,c
-refused -> SyntaxError SyntaxError SyntaxError SyntaxError SyntaxError

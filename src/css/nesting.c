@@ -57,7 +57,7 @@ static size_t nest_word(const char *s, size_t n, size_t i) {
 static size_t nest_string(const char *s, size_t n, size_t i) {
     char q = s[i];
     i++;
-    while (i < n && s[i] != q && s[i] != '\n') i += s[i] == '\\' ? 2 : 1;
+    while (i < n && s[i] != q && s[i] != '\n' && s[i] != '\r' && s[i] != '\f') i += s[i] != '\\' ? 1 : i + 2 < n && s[i + 1] == '\r' && s[i + 2] == '\n' ? 3 : 2;
     return i < n ? i + 1 : n;
 }
 /* the ( at i opens an unquoted url(), whose text no quote or bracket in it parts */
@@ -368,7 +368,8 @@ int css_nest_selectors(int where, const css_nest *p, const char *s, size_t n, ve
 int css_nest_scope(int where, const css_nest *p, int limits, const char *s, size_t n, vector<char> *out) {
     vector<char> can;
     if (limits) where = CSS_NEST_SCOPE;
-    if (!css_om_selector(s, n, where == CSS_NEST_RULE ? 1 : where == CSS_NEST_SCOPE ? 2 : 0, CSS_SEL_PRELUDE | (p->prefixes ? CSS_SEL_PREFIX : 0), &can)) return 0;
+    if (!css_om_selector(s, n, where == CSS_NEST_RULE || where == CSS_NEST_ROOTS ? 1 : where == CSS_NEST_SCOPE ? 2 : 0,
+                         CSS_SEL_PRELUDE | (p->prefixes ? CSS_SEL_PREFIX : 0), &can)) return 0;
     const char *c = data(can);
     size_t cn = len(can), i = 0;
     int k = 0;

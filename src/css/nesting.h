@@ -18,8 +18,9 @@ typedef struct css_nest {
 void css_nest_add(css_nest *p, const char *s, size_t n);
 
 /* where a rule stands: outside every style rule and @scope, in a style rule's block (or a grouping
-   rule's in one), in an @scope's */
-enum { CSS_NEST_NONE, CSS_NEST_RULE, CSS_NEST_SCOPE };
+   rule's in one), in an @scope's; an @scope's roots alone (css_nest_scope) in a style rule's in an
+   @scope, read as a style rule's nested selectors there, their & left (that scope's :scope) */
+enum { CSS_NEST_NONE, CSS_NEST_RULE, CSS_NEST_SCOPE, CSS_NEST_ROOTS };
 /* a rule's selector list as written, s[0, n), read as Chromium's parser reads it there and made one
    that stands alone, each selector into out ending at its place in ends: in a style rule (p, its
    selectors) each & what that rule matches; in an @scope one that names neither & nor :scope below the

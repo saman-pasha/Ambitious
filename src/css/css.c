@@ -339,11 +339,22 @@ static const char css_ua_quirks_sheet[] =
 
 /* ---- reading text ---- */
 
-static int css_ws(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'; }
+/* what a byte is to the scans of a text (each byte of a sheet is asked several times): a name's character, white space, what
+   may begin a name, and what a scan stops at: a bracket, a quote or a backslash (a block's end); those that open one and a
+   comma (a list's); what parts a selector's compounds or may hold it; what a comment may begin with or stand in */
+enum { CSS_B_NAME = 1, CSS_B_WS = 2, CSS_B_START = 4, CSS_B_BLOCK = 8, CSS_B_LIST = 16, CSS_B_PART = 32, CSS_B_TEXT = 64 };
+static const uint8_t css_scan[256] = {
+    ['a' ... 'z'] = CSS_B_NAME | CSS_B_START, ['A' ... 'Z'] = CSS_B_NAME | CSS_B_START, ['_'] = CSS_B_NAME | CSS_B_START,
+    [128 ... 255] = CSS_B_NAME | CSS_B_START, ['0' ... '9'] = CSS_B_NAME, ['-'] = CSS_B_NAME,
+    [' '] = CSS_B_WS | CSS_B_PART, ['\t'] = CSS_B_WS | CSS_B_PART, ['\n'] = CSS_B_WS | CSS_B_PART, ['\r'] = CSS_B_WS | CSS_B_PART,
+    ['\f'] = CSS_B_WS | CSS_B_PART, ['>'] = CSS_B_PART, ['+'] = CSS_B_PART, ['~'] = CSS_B_PART, [','] = CSS_B_LIST, ['/'] = CSS_B_TEXT,
+    ['"'] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_TEXT, ['\''] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_TEXT,
+    ['\\'] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_PART, ['('] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_PART | CSS_B_TEXT,
+    ['['] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_PART, [')'] = CSS_B_BLOCK, [']'] = CSS_B_BLOCK, ['{'] = CSS_B_BLOCK, ['}'] = CSS_B_BLOCK,
+};
+static int css_ws(char c) { return (css_scan[(unsigned char)c] & CSS_B_WS) != 0; }
 static char css_lower(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
-static int css_namechar(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || (unsigned char)c >= 0x80;
-}
+static int css_namechar(char c) { return css_scan[(unsigned char)c] & CSS_B_NAME; }
 static size_t css_skip_ws(const char *s, size_t n, size_t i) { while (i < n && css_ws(s[i])) i++; return i; }
 /* a hex digit's value, or -1 */
 static int css_hex(char c) {
@@ -409,22 +420,75 @@ static int css_word_in(const char *w, const char *l) {
     }
     return 0;
 }
-/* the closing quote of the string that begins at i, or n */
+/* the closing quote of the string that begins at i, or the line's end that ends a bad one (CSS Syntax 3, 4.3.5); or n */
 static size_t css_string_end(const char *s, size_t n, size_t i) {
     char q = s[i];
-    i++;
-    while (i < n && s[i] != q) { if (s[i] == '\\') i++; i++; }
+    for (i++; i < n; i++) {
+        char c = s[i];
+        if (!(css_scan[(unsigned char)c] & (CSS_B_BLOCK | CSS_B_WS))) continue;
+        if (c == q || c == '\n' || c == '\r' || c == '\f') return i;
+        if (c == '\\') i += i + 2 < n && s[i + 1] == '\r' && s[i + 2] == '\n' ? 2 : 1;
+    }
+    return n;
+}
+/* the ( at i opens an unquoted url(), whose text no quote, bracket or comment in it parts (CSS Syntax 3, 4.3.6) */
+static int css_url_at(const char *s, size_t n, size_t i) {
+    if (i < 3 || css_lower(s[i - 1]) != 'l' || css_lower(s[i - 2]) != 'r' || css_lower(s[i - 3]) != 'u' || (i > 3 && css_namechar(s[i - 4]))) return 0;
+    i = css_skip_ws(s, n, i + 1);
+    return i < n && s[i] != '"' && s[i] != '\'';
+}
+/* the ) that ends such a one, from i; or n */
+static size_t css_url_end(const char *s, size_t n, size_t i) {
+    while (i < n && s[i] != ')') i += s[i] == '\\' ? 2 : 1;
     return i < n ? i : n;
 }
-/* the close that matches the open at i, past strings and nesting; or n */
+/* css_block_end of a block that stands in one of another kind, from its open at i. st: the blocks open around the innermost
+   one's kind, each by what closes it and how many of its kind stand in each other */
+static size_t css_block_in(const char *s, size_t n, size_t i) {
+    char st[64], close = 0;
+    uint32_t held[64], depth = 0;
+    int k = 0;
+    for (; i < n; i++) {
+        char c = s[i], shut = 0;
+        if (!(css_scan[(unsigned char)c] & CSS_B_BLOCK)) continue;
+        if (c == '{') shut = '}';
+        else if (c == '[') shut = ']';
+        else if (c == '(' && !css_url_at(s, n, i)) shut = ')';
+        else if (c == '(') { i = css_url_end(s, n, i); if (i >= n) return n; }
+        else if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; }
+        else if (c == '\\') i++;
+        else if (c == close && --depth == 0) {
+            if (k == 1) return i;
+            k--;
+            close = st[k];
+            depth = held[k];
+        }
+        if (!shut) continue;
+        if (shut == close) { depth++; continue; }
+        if (k == 64) return n;
+        st[k] = close;
+        held[k] = depth;
+        k++;
+        close = shut;
+        depth = 1;
+    }
+    return n;
+}
+/* the close that matches the open at i, past strings, url()s and the blocks in it; or n. A bracket within another's block
+   ends only by its own close (CSS Syntax 3, 5.4.8): one left open holds all that follows, and a close alone is text */
 static size_t css_block_end(const char *s, size_t n, size_t i, char open, char close) {
-    int depth = 0;
+    uint32_t depth = 0;
     for (; i < n; i++) {
         char c = s[i];
-        if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; continue; }
-        if (c == '\\') { i++; continue; }
-        if (c == open) depth++;
-        else if (c == close) { depth--; if (depth == 0) return i; }
+        if (!(css_scan[(unsigned char)c] & CSS_B_BLOCK)) continue;
+        if (c == close) { if (--depth == 0) return i; }
+        else if (c == '(' && css_url_at(s, n, i)) {
+            i = css_url_end(s, n, i);
+            if (i >= n || depth == 0) return i;
+        } else if (c == open) depth++;
+        else if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; }
+        else if (c == '\\') i++;
+        else if (c == '(' || c == '[' || c == '{') { i = css_block_in(s, n, i); if (i >= n) return n; }
     }
     return n;
 }
@@ -432,11 +496,12 @@ static size_t css_block_end(const char *s, size_t n, size_t i, char open, char c
 static size_t css_comma(const char *s, size_t n, size_t i) {
     for (; i < n; i++) {
         char c = s[i];
+        if (!(css_scan[(unsigned char)c] & CSS_B_LIST)) continue;
         if (c == ',') return i;
         if (c == '"' || c == '\'') i = css_string_end(s, n, i);
         else if (c == '(') i = css_block_end(s, n, i, '(', ')');
         else if (c == '[') i = css_block_end(s, n, i, '[', ']');
-        else if (c == '\\') i++;
+        else i++;
         if (i >= n) return n;
     }
     return n;
@@ -460,11 +525,26 @@ static int css_comment_joins(const vector<char> *out, const char *s, size_t n, s
     while (k < len(*out) && css_ws(at(*out, k))) k++;
     return at(*out, k) != '@';
 }
+/* the text may have a comment in it: it has what begins one */
+static int css_has_comment(const char *s, size_t n) {
+    size_t i = 0;
+    while (i + 1 < n) {
+        const char *p = (const char *)memchr(s + i, '/', n - i - 1);
+        if (!p) return 0;
+        i = (size_t)(p - s) + 1;
+        if (s[i] == '*') return 1;
+    }
+    return 0;
+}
 /* the text without its comments, each a space (nothing within a compound selector: css_comment_joins); strings kept as
    they are */
 static void css_strip_comments(const char *s, size_t n, vector<char> *out) {
     size_t i = 0;
     while (i < n) {
+        size_t b = i;
+        while (i < n && !(css_scan[(unsigned char)s[i]] & CSS_B_TEXT)) i++;
+        if (i > b) append_range(out, s + b, i - b);
+        if (i >= n) break;
         if (s[i] == '/' && i + 1 < n && s[i + 1] == '*') {
             i += 2;
             while (i + 1 < n && !(s[i] == '*' && s[i + 1] == '/')) i++;
@@ -472,8 +552,8 @@ static void css_strip_comments(const char *s, size_t n, vector<char> *out) {
             if (!css_comment_joins(out, s, n, i)) push(out, ' ');
             continue;
         }
-        if (s[i] == '"' || s[i] == '\'') {
-            size_t e = css_string_end(s, n, i);
+        if (s[i] == '"' || s[i] == '\'' || (s[i] == '(' && css_url_at(s, n, i))) {
+            size_t e = s[i] == '(' ? css_url_end(s, n, i) : css_string_end(s, n, i);
             size_t stop = e < n ? e + 1 : n;
             append_range(out, s + i, stop - i);
             i = stop;
@@ -4003,10 +4083,13 @@ static size_t css_split(const char *s, size_t n, css_part *parts, size_t max) {
     while (i < n) {
         if (k == max) return 0;
         size_t b = i;
-        while (i < n && !css_ws(s[i]) && s[i] != '>' && s[i] != '+' && s[i] != '~') {
+        for (;;) {
+            while (i < n && !(css_scan[(unsigned char)s[i]] & CSS_B_PART)) i++;
+            if (i >= n) break;
             if (s[i] == '[') i = css_block_end(s, n, i, '[', ']');
             else if (s[i] == '(') i = css_block_end(s, n, i, '(', ')');
             else if (s[i] == '\\') { i = css_escape_end(s, n, i); continue; }
+            else break;
             if (i < n) i++;
         }
         if (i == b) return 0;
@@ -4318,9 +4401,35 @@ static int css_compound_ok(const char *c, size_t cn, int depth, int has) {
     }
     return pe ? 2 : 1;
 }
+/* a complex selector of types, *, classes, ids and combinators alone, each where it may stand: what most are, told at one
+   pass (0 says nothing of the others) */
+static int css_selector_plain(const char *s, size_t n) {
+    size_t i = 0;
+    for (int k = 0; k < CSS_MAXPARTS; k++) {
+        size_t b = i;
+        if (i < n && (s[i] == '*' || (css_scan[(unsigned char)s[i]] & CSS_B_START))) {
+            int name = s[i] != '*';
+            i++;
+            while (name && i < n && css_namechar(s[i])) i++;
+        }
+        while (i < n && (s[i] == '.' || s[i] == '#')) {
+            i++;
+            if (i >= n || !(css_scan[(unsigned char)s[i]] & CSS_B_START)) return 0;
+            while (i < n && css_namechar(s[i])) i++;
+        }
+        if (i == b) return 0;
+        if (i >= n) return 1;
+        size_t w = i;
+        i = css_skip_ws(s, n, i);
+        if (i < n && (s[i] == '>' || s[i] == '+' || s[i] == '~')) i = css_skip_ws(s, n, i + 1);
+        else if (i == w) return 0;
+    }
+    return 0;
+}
 /* a complex selector is one Chromium takes and each compound of it one the matcher reads: none with a pseudo-element has
    another after it */
 static int css_selector_ok(const char *s, size_t n, int depth, int has) {
+    if (css_selector_plain(s, n)) return 1;
     css_part parts[CSS_MAXPARTS];
     size_t k = css_split(s, n, parts, CSS_MAXPARTS);
     for (size_t j = 0; j < k; j++) {
@@ -4499,6 +4608,12 @@ static void css_as_written(const char *p, size_t a, size_t b, vector<char> *out)
         i++;
     }
 }
+/* each white space in s[0, n) is one blank: it is as css_as_written has it */
+static int css_even_space(const char *s, size_t n) {
+    for (size_t i = 0; i < n; i++)
+        if ((css_scan[(unsigned char)s[i]] & CSS_B_WS) && (s[i] != ' ' || (i + 1 < n && css_ws(s[i + 1])))) return 0;
+    return 1;
+}
 /* a style rule's place as written: its prelude pre, in the style rule whose place is parent (0: in none) */
 static uint32_t css_nest_place(css_style *s, uint32_t parent, const char *pre, size_t pn) {
     vector<char> t;
@@ -4539,10 +4654,13 @@ static void css_style_plain(css_style *s, const css_pctx *cx, const char *pre, s
         size_t sa = css_skip_ws(pre, b, a), sb = b;
         while (sb > sa && css_ws(pre[sb - 1])) sb--;
         if (sb > sa) {
-            vector<char> sel;
-            css_as_written(pre, sa, sb, &sel);
-            amb_span sp = text_add(s, data(sel), len(sel));
-            uint32_t r = css_rule_add(s, cx, sp, css_spec_complex(data(sel), len(sel), 0), 0);
+            vector<char> even;
+            int as = css_even_space(pre + sa, sb - sa);
+            if (!as) css_as_written(pre, sa, sb, &even);
+            const char *sel = as ? pre + sa : data(even);
+            size_t n = as ? sb - sa : len(even);
+            amb_span sp = text_add(s, sel, n);
+            uint32_t r = css_rule_add(s, cx, sp, css_spec_complex(sel, n, 0), 0);
             css_parse_block(s, r, blk, bn);
         }
         a = b + 1;
@@ -4658,17 +4776,19 @@ static void css_scope_rule(css_style *s, net_loader *net, css_pctx *cx, const ch
     vector<char> st, et;
     css_nest p = {0};
     p.prefixes = cx->prefixes;
-    if (cx->where == CSS_NEST_RULE) css_nest_of(s, cx, &p);
+    /* in another @scope the & of its roots is that one's :scope, whatever style rules stand between (as Chromium has it) */
+    int in = cx->where == CSS_NEST_RULE && cx->scope ? CSS_NEST_ROOTS : cx->where;
+    if (in == CSS_NEST_RULE) css_nest_of(s, cx, &p);
     if (i < pn && pre[i] == '(') {
         size_t e = css_block_end(pre, pn, i, '(', ')');
-        if (e >= pn || !css_nest_scope(cx->where, &p, 0, pre + i + 1, e - i - 1, &st)) return;
+        if (e >= pn || !css_nest_scope(in, &p, 0, pre + i + 1, e - i - 1, &st)) return;
         i = css_skip_ws(pre, pn, e + 1);
     }
     if (i + 2 <= pn && css_eq_ci(pre + i, 2, "to")) {
         i = css_skip_ws(pre, pn, i + 2);
         if (i >= pn || pre[i] != '(') return;
         size_t e = css_block_end(pre, pn, i, '(', ')');
-        if (e >= pn || !css_nest_scope(cx->where, &p, 1, pre + i + 1, e - i - 1, &et)) return;
+        if (e >= pn || !css_nest_scope(in, &p, 1, pre + i + 1, e - i - 1, &et)) return;
         i = css_skip_ws(pre, pn, e + 1);
     }
     if (i < pn || cx->level >= CSS_MAX_LEVELS) return;
@@ -4828,7 +4948,8 @@ static void css_sheet_text(const net_loader *net, uint32_t r, int enc, size_t bo
 static uint32_t css_sheet_read(css_style *s, net_loader *net, css_origin origin, const char *src, size_t n, const char *url,
                                uint32_t parent, uint32_t layer, int depth, const char *base, dom_node_h host, int enc) {
     vector<char> t;
-    css_strip_comments(src, n, &t);
+    int strip = css_has_comment(src, n);
+    if (strip) css_strip_comments(src, n, &t);
     css_sheets_read++;
     css_sheet_h sh = sheet_new(s);
     s->sheet[sh.index].origin = origin;
@@ -4846,7 +4967,8 @@ static uint32_t css_sheet_read(css_style *s, net_loader *net, css_origin origin,
     cx.scope_host = host;
     cx.enc = enc;
     snprintf(cx.base, sizeof cx.base, "%s", base ? base : "");
-    css_rules(s, net, &cx, data(t), len(t));
+    if (strip) css_rules(s, net, &cx, data(t), len(t));
+    else css_rules(s, net, &cx, src, n);
     s->revision++;
     return sh.index;
 }
@@ -10476,6 +10598,7 @@ static size_t css_top_pseudo(const char *c, size_t n, const char *w, int element
     return n;
 }
 static int css_shadow_kind(const char *c, size_t n) {
+    if (!memchr(c, ':', n)) return CSS_SH_NONE;
     if (css_top_pseudo(c, n, "slotted", 1, 1) < n) return CSS_SH_SLOTTED;
     if (css_top_pseudo(c, n, "part", 1, 1) < n) return CSS_SH_PART;
     if (css_top_pseudo(c, n, "host", 0, 0) < n || css_top_pseudo(c, n, "host", 0, 1) < n || css_top_pseudo(c, n, "host-context", 0, 1) < n)

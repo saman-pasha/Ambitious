@@ -604,7 +604,7 @@ static jv co_group_delete(js_vm *vm, uint32_t r, uint32_t index) {
     snprintf(pre, sizeof pre, "Failed to execute 'deleteRule' on '%s': ", m->rules[r].kind == CSS_OM_STYLE ? "CSSStyleRule" : "CSSGroupingRule");
     if (index >= css_om_count(m, 0, r)) {
         char msg[200];
-        snprintf(msg, sizeof msg, "the index %u is greated than the length of the rule list.", index);
+        snprintf(msg, sizeof msg, "the index %u is greater than the length of the rule list.", index);
         return co_dom_error(vm, "IndexSizeError", pre, msg);
     }
     css_om_remove(m, 0, r, index);
