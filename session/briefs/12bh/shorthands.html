@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><title>shorthands as computed values</title>
+<style>#w { width: 400px; height: 300px; color: rgb(1, 2, 3); font: 16px/20px serif } @layer z { }</style>
+<div id=w><div id=e>text</div></div><script>
+var e = document.getElementById('e'), cs = getComputedStyle(e), T = {
+margin: ['1px', '1px 2px', '1px 2px 3px', '1px 2px 3px 4px', 'auto', '10%', '1em auto', '-3px', 'calc(1px + 2%)'],
+padding: ['1px', '1px 2px 1px 2px', '1px 2px 3px 4px', '10%', '1em 0'],
+inset: ['auto', '1px 2px', '10% auto', '0'],
+border: ['1px solid red', 'solid', '0', '2px dashed', 'thick double currentcolor', '1px solid transparent'],
+'border-top': ['1px solid red', '3px dotted'], 'border-right': ['1px solid red'], 'border-bottom': ['1px solid red'], 'border-left': ['1px solid red', 'none'],
+'border-width': ['1px', '1px 2px 3px 4px', 'thin'], 'border-style': ['solid', 'solid dashed', 'none solid dotted double'], 'border-color': ['red', 'red blue', 'currentcolor'],
+'border-radius': ['5px', '5px 10px', '1px 2px 3px 4px', '5px / 10px', '1px 2px 3px 4px / 5px 6px 7px 8px', '50%', '10% 5px / 1em'],
+'border-image': ['none', 'linear-gradient(red, blue) 30', 'url("data:,x") 10% fill / 5px / 1 round stretch'], 'border-spacing': ['1px', '1px 2px'],
+'border-block': ['1px solid red'], 'border-inline': ['1px solid red', '0'], 'border-block-start': ['1px solid red'], 'border-inline-end': ['2px dotted blue'], 'border-block-width': ['1px 2px', '1px'],
+'border-inline-style': ['solid dotted'], 'border-block-color': ['red blue', 'red'],
+'margin-inline': ['1px 2px', 'auto'], 'margin-block': ['1em', '1px 2px'], 'padding-inline': ['1px', '1px 2px'], 'padding-block': ['10%'], 'inset-inline': ['1px 2px'], 'inset-block': ['auto'],
+outline: ['1px solid red', 'none', 'auto', 'dashed', 'red', '2px solid currentcolor'],
+background: ['red', 'none', 'transparent', 'url("data:,x")', 'url("data:,x") no-repeat', 'url("data:,x") center / cover no-repeat, red', 'linear-gradient(red, blue)', 'red url("data:,x") 10px 20px / 30px auto repeat-x fixed padding-box content-box',
+  'url("data:,a") left top, url("data:,b") 50% 50%, blue', 'currentcolor', 'red border-box', 'text red'],
+'background-position': ['10px', 'center', 'right 10px bottom 20%', 'left, right', '1em 50%'],
+mask: ['none', 'url("data:,x")', 'linear-gradient(red, blue) center / contain no-repeat', 'url("data:,a") add, url("data:,b") exclude luminance'], '-webkit-mask': ['none', 'url("data:,x")'],
+overflow: ['visible', 'hidden', 'auto scroll', 'clip', 'visible clip', 'visible auto', 'hidden visible'], 'overscroll-behavior': ['auto', 'contain', 'none contain'],
+flex: ['1', 'auto', 'none', '1 1 0%', '2 2 10%', '0 1 auto', '1 100px', 'initial', '1 1 content'], 'flex-flow': ['row', 'column', 'wrap', 'row-reverse wrap-reverse', 'column nowrap'],
+gap: ['normal', '1px', '1px 2px', '10% 1em', '0'], 'row-gap': ['1px'], 'grid-gap': ['3px 4px'],
+'grid-area': ['auto', '1', '1 / 2', '1 / 2 / 3 / 4', 'a', 'a / b', 'span 2 / 3', '1 / 2 / auto / span 2', 'a / 1 / a'], 'grid-column': ['auto', '1', '1 / 3', 'span 2', '1 / -1', 'a', 'a / b', 'span 2 / span 3'], 'grid-row': ['2', '1 / span 2'],
+'grid-template': ['none', '10px / 20px', '"a b" 10px "c d" 20px / 1fr 2fr', 'auto / repeat(3, 1fr)'], grid: ['none', '10px / 20px', 'auto-flow 10px / 20px', '"a" 10px / 20px', '10px / auto-flow dense 5px'],
+'place-items': ['normal', 'center', 'start end', 'baseline', 'legacy', 'stretch center', 'safe center'], 'place-content': ['normal', 'center', 'space-between center', 'baseline', 'start'], 'place-self': ['auto', 'center', 'end start'],
+'list-style': ['none', 'square', 'inside', 'inside square', 'url("data:,x")', 'url("data:,x") inside "x"', 'disc outside'],
+font: ['12px serif', 'bold 12px/2 serif', 'italic small-caps bold condensed 12px/30px a, "b c"', 'caption', '12px/normal serif', 'oblique 10deg 12px serif', '1em monospace', 'italic 700 1em/1.5 system-ui'],
+'font-variant': ['normal', 'none', 'small-caps', 'tabular-nums slashed-zero', 'small-caps no-common-ligatures ordinal', 'super emoji'], 'font-synthesis': ['none', 'weight', 'style small-caps', 'weight style small-caps'],
+transition: ['none', 'all 1s', 'opacity 1s ease-in 2s', 'opacity 1s, color 2s linear', 'all', 'width .5s steps(2) allow-discrete', 'color 0s'],
+animation: ['none', 'a 1s', 'a 1s linear 2s infinite alternate both paused', 'a, b 2s', '1s', 'a 1s ease 0s 1 normal none running', 'none 1s'], 'animation-range': ['normal', 'entry', 'entry 10% exit 90%', '10% 20%', 'cover'],
+'text-decoration': ['none', 'underline', 'underline red', 'underline wavy', 'line-through 2px', 'underline overline dotted blue 10%', 'underline currentcolor', 'underline solid auto'], 'text-emphasis': ['none', 'dot', 'filled sesame red', '"x"', 'open circle'],
+'text-wrap': ['wrap', 'nowrap', 'balance', 'pretty', 'nowrap balance', 'stable'], 'white-space': ['normal', 'pre', 'nowrap', 'pre-wrap', 'pre-line', 'break-spaces', 'collapse balance', 'preserve nowrap'], 'text-box': ['normal', 'trim-both cap alphabetic', 'trim-start', 'ex text'],
+columns: ['auto', '2', '100px', '2 100px', '100px 2 / 50px', 'auto auto'], 'column-rule': ['1px solid red', 'solid', 'none'], 'contain-intrinsic-size': ['none', '1px', '1px 2px', 'auto 10px', 'auto none 5px'], container: ['none', 'a', 'a / inline-size', 'none / size', 'a b / size'],
+'scroll-margin': ['1px', '1px 2px 3px 4px'], 'scroll-padding': ['auto', '1px 10%'], 'scroll-margin-block': ['1px 2px'], 'scroll-padding-inline': ['1px'], 'scroll-timeline': ['none', '--a', '--a x', '--a, --b inline'], 'view-timeline': ['none', '--a', '--a x', '--a 10px', '--a block 10% 20%'],
+'position-try': ['none', 'flip-block', 'most-width flip-inline, --a', 'normal'], offset: ['none', 'path("M0 0H9") 10px', 'ray(45deg) 5px auto', 'auto / center', 'left top none', 'path("M0 0H9") 0 reverse 30deg / 1px 2px'],
+'-webkit-text-stroke': ['1px red', '0', 'thin'], '-webkit-column-rule': ['1px solid red'], '-webkit-border-before': ['1px solid red'], all: ['initial', 'inherit'], 'corner-shape': ['round', 'bevel', 'squircle round', 'superellipse(3) notch scoop square'], 'text-spacing': ['normal', 'none'],
+'interest-delay': ['normal', '1s', '1s 2s'], 'marker': ['none', 'url("#a")'], 'transition-property': ['opacity, color'], 'border-start-start-radius': ['1px 2px'], 'caret': ['auto', 'red', 'red bar'], 'rule': ['1px solid red'], 'column-rule-width': ['3px']
+}; var out = [];
+for (var k in T) { e.removeAttribute('style'); out.push(k + ' | (nothing) | ' + JSON.stringify(cs.getPropertyValue(k)));
+  for (var v of T[k]) { e.removeAttribute('style'); e.style.setProperty(k, v); out.push(k + ' | ' + v + (e.style.length ? '' : ' (refused)') + ' | ' + JSON.stringify(cs.getPropertyValue(k)) + ' | ' + JSON.stringify(e.style.getPropertyValue(k))); } }
+// positioned, floated, a flex item, a grid item, an inline, nothing rendered
+var M = { positioned: ['position: relative; inset: 10% auto auto 1em', ['inset', 'inset-block', 'inset-inline', 'margin']], absolute: ['position: absolute; inset: auto 5px; margin: auto; width: 100px', ['inset', 'margin', 'inset-inline', 'margin-inline']],
+  autos: ['width: 100px; margin: 0 auto', ['margin', 'margin-inline']], percent: ['padding: 10%; margin: 5%', ['padding', 'margin', 'padding-inline', 'margin-block']], inline: ['display: inline; margin: 10%; padding: 1em 5%', ['margin', 'padding']],
+  none: ['display: none; margin: 10%; padding: 5% 1em; inset: 1%', ['margin', 'padding', 'inset']], grid: ['display: grid; grid: 10px auto / 1fr 2fr; height: 100px', ['grid-template', 'grid']], vertical: ['writing-mode: vertical-rl; margin: 1px 2px 3px 4px; border: 1px solid; border-left: 5px dotted red', ['margin-inline', 'margin-block', 'border', 'border-block', 'border-block-end', 'border-inline-start']],
+  rtl: ['direction: rtl; margin: 1px 2px 3px 4px', ['margin-inline']] };
+for (var k in M) { e.setAttribute('style', M[k][0]); for (var p of M[k][1]) out.push(k + ' | ' + p + ' | ' + JSON.stringify(cs.getPropertyValue(p))); }
+e.setAttribute('style', 'margin: 1px 2px; --x: 3px'); var n = []; for (var i = 0; i < cs.length; i++) n.push(cs[i]);
+out.push('length ' + cs.length + ', a shorthand among the names: ' + n.filter(x => x in T && !/^(row-gap|background-position-|transition-property|border-start-start-radius|column-rule-width)/.test(x)).join(' '));
+out.push('camel ' + cs.margin + ' | ' + cs.borderRadius + ' | ' + cs.webkitBorderRadius + ' | ' + cs.gridGap + ' | ' + cs.webkitTransition + ' | ' + ('margin' in cs) + ' ' + ('wordWrap' in cs) + ' ' + cs.wordWrap + ' ' + cs.webkitMask);
+out.push('cssText ' + JSON.stringify(cs.cssText) + ' priority ' + JSON.stringify(cs.getPropertyPriority('margin')) + ' unknown ' + JSON.stringify(cs.getPropertyValue('nothing')) + ' upper ' + JSON.stringify(cs.getPropertyValue('MARGIN')));
+try { cs.margin = '1px'; out.push('set'); } catch (x) { out.push(x.name + ': ' + x.message); }
+try { cs.removeProperty('margin'); out.push('removed'); } catch (x) { out.push(x.name + ': ' + x.message); }
+for (var l of out) console.log(l);
+</script>

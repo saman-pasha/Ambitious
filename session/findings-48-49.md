@@ -17,21 +17,40 @@
       name for each instance, at each call of any function.
     - A few walks repeat within themselves: `ck_sub_term/2` makes a list of a term's arguments at
       each step; `ccl_comma_at/4` counts the tokens left though no comma was noted; a header's
-      defined names are looked for in its items one name at a time; and with `--no-kb`, the unit's
-      intermediate code is written to a store that ends with the process.
+      defined names are looked for in its items one name at a time.
 
     The reductions, of N statements in one function, N functions each calling the one before, an enum
     of N and a switch over it, N prototypes each called once, and N lines of vector code over six
-    element types (seconds of CPU, `-O1 -c`):
+    element types (seconds of CPU, `-O1 -c`; where both end, their
+    objects are the same bytes):
 
     | | N | 1.6.195 | with the three patches |
     |---|---|---|---|
-    @TABLE@
+    | statements | 1,200 | 5.6 | 1.9 |
+    |  | 2,400 | 19.6 | 2.7 |
+    |  | 4,800 | 70.8 | 7.9 |
+    | functions | 1,200 | 7.9 | 5.8 |
+    |  | 2,400 | 21.1 | 10.4 |
+    |  | 4,800 | 53.9 | 25.2 |
+    | prototypes | 1,200 | 5.2 | 3.3 |
+    |  | 2,400 | 15.7 | 6.3 |
+    |  | 4,800 | 57.8 | 17.7 |
+    | vector lines | 600 | 5.6 | 4.7 |
+    |  | 1,200 | 12.2 | 8.5 |
+    |  | 2,400 | 25.1 | 15.7 |
+    | enumerators | 1,200 | 6.1 | 5.7 |
+    |  | 2,400 | 29.7 | 26.9 |
+    |  | 4,800 | over 400, stopped | 200.1 |
 
     The cure, tried in a private copy, is `toolchain/cicilang-48.patch` (against `badc788` with the
     patches of 45 and 47 in): one global a name, each beside the number of its generation, which an
     emptied index changes; the body's lines put away 48 at a time; an answer that the instances alone
     decide kept until one is made. @OBJECTS@
+
+    What it leaves is the enum. In the file scope's table each name of a tagged enum has the whole
+    enum for its type (`'A1'-base([], [enum(small, [enumerator('A0', none), ...])])`, where an untagged
+    one's is `int`), so N names hold N times N of them; the table is 128 lists, and `ccl_tab_add1/2`
+    copies one out and in at each name. An entry that named the enum by its tag alone would end it.
 
 49. **A large object moved whole takes a minute to compile, and a hundred kilobytes of code.** For
     `T a = *b;`, `*t = m;` or `T x = { 0 };` cicilang writes one `load` and one `store` of the whole

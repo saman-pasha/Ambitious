@@ -1,5 +1,6 @@
---- a/library/ccl_check.pl
-+++ b/library/ccl_check.pl
+diff -ruN a/library/ccl_check.pl b/library/ccl_check.pl
+--- a/library/ccl_check.pl	2026-12-23 05:04:25.393453422 +0000
++++ b/library/ccl_check.pl	2026-12-23 15:52:29.957146533 +0000
 @@ -255,7 +255,7 @@
  %% type macro's C text is trusted for its elements, and the check does not walk it -- its store of an element into the
  %% buffer is a move, its read of one by value a move out, its drop drops each element (ccllib_element/3 marks the
@@ -56,8 +57,9 @@
  ck_dangle_owners([], _, []).
  ck_dangle_owners([N-borrow(P)|T], P, [N-dangling(P)|T1]) :- !, ck_dangle_owners(T, P, T1).
  ck_dangle_owners([N-mixed(P)|_], P, _) :- !, ck_fail(mixed_end, N, id(N)).   % a mixed pointer whose borrow ends: its new memory is lost on the other road (1.6.139)
---- a/library/ccl_cpp_init.pl
-+++ b/library/ccl_cpp_init.pl
+diff -ruN a/library/ccl_cpp_init.pl b/library/ccl_cpp_init.pl
+--- a/library/ccl_cpp_init.pl	2026-12-23 05:04:25.397453422 +0000
++++ b/library/ccl_cpp_init.pl	2026-12-23 15:52:29.957910710 +0000
 @@ -419,7 +419,7 @@
      ;   cpp_replace_ids(X0, Seen, X1), catch(( cpp_expr(none, X1, X2), cpp_const_value(X2, V0) ), _, fail), ( integer(V0) ; V0 = big(_) ) -> V = V0, X = int(V)
      ;   nb_getval('$cpp_in_lib', yes) -> V = K, X = X0
@@ -67,18 +69,10 @@
      ccl_w_add(V, 1, K1), cpp_fold_enumerators(L, Es0, K1, [M-int(V)|Seen], Es).
  cpp_fold_enumerators(L, [E|Es0], K, Seen, [E|Es]) :- cpp_fold_enumerators(L, Es0, K, Seen, Es).
  %% A FREE FUNCTION IS DECLARED UNDER ITS RESOLVED RESULT TYPE (0.132), as an `auto' one has been since 0.100: the table
---- a/library/ccl_driver.pl
-+++ b/library/ccl_driver.pl
-@@ -1255,6 +1255,8 @@
- dr_ir(F, AST, IR) :- ccl_lang(cpp), dr_cxx_ir_on, dr_cxx_ir_file(F, AST, P), !,
-     (   catch(dr_cxx_ir_read(P, IR0), _, fail) -> dr_say(['served ', F, ' from the IR cache']), IR = IR0
-     ;   dr_say(['check and lower ', F]), ccl_ir_units([AST], IR), ( dr_ir_warned -> true ; catch(dr_cxx_ir_write(P, IR), _, true) ) ).   % ... and a C++ file's not (1.6.120): a second build said none
-+dr_ir(F, AST, IR) :- catch(os_env('CICILANG_NO_STORE', V), _, fail), V \\== '', !, dr_ir_ready,   % the launcher's word: the store ends with this process, so nothing would be served from it
-+    dr_say(['check and lower ', F]), ccl_ir_units([AST], IR).
- dr_ir(F, AST, IR) :-
-     dr_ir_ready, dr_ir_sig(F, AST, Sig), ccl_kb_name(F, N),   % the store's name of the file, one in every working directory (1.6.192)
-     (   dr_ir_cached(N, Sig, IR0) -> dr_say(['served ', F, ' from the store']), IR = IR0
-@@ -2759,7 +2761,7 @@
+diff -ruN a/library/ccl_driver.pl b/library/ccl_driver.pl
+--- a/library/ccl_driver.pl	2026-12-23 16:57:27.008056966 +0000
++++ b/library/ccl_driver.pl	2026-12-23 16:56:07.154197449 +0000
+@@ -2759,7 +2759,7 @@
  %% values, `constexpr int k3 = 3;' (1.6.174: a build that the store served said nothing of `alignas(k3)')
  dr_file_enums(Ts, Es) :- findall(Body, ( append(_, [tok(kw, enum, _)|R0], Ts), ( R0 = [tok(id, _, _), tok(p, '{', _)|R1] -> true ; R0 = [tok(p, '{', _)|R1] ), dr_brace_body(R1, 0, [], Body) ), Bodies),
      foldl(dr_enum_body, Bodies, [], Es1),
@@ -87,8 +81,9 @@
      foldl(dr_constexpr_val, Ps, Es1, Es).
  dr_init_toks([T|_], 0, []) :- T = tok(p, P, _), memberchk(P, [',', ';']), !.
  dr_init_toks([T|Ts], D, [T|Is]) :- ( T = tok(p, P, _), memberchk(P, ['(', '[', '{']) -> D1 is D + 1 ; T = tok(p, P, _), memberchk(P, [')', ']', '}']) -> D1 is D - 1 ; D1 = D ), dr_init_toks(Ts, D1, Is).
---- a/library/ccl_include.pl
-+++ b/library/ccl_include.pl
+diff -ruN a/library/ccl_include.pl b/library/ccl_include.pl
+--- a/library/ccl_include.pl	2026-12-23 05:04:25.409453423 +0000
++++ b/library/ccl_include.pl	2026-12-23 15:52:29.963925287 +0000
 @@ -197,7 +197,7 @@
  
  ccl_read_file(File, AST, Rest) :- ccl_ensure_globals, ccl_set_lang(File), ( nb_current('$ccl_reading', []) -> nb_setval('$ccl_src_file', File), ccl_linesegs_drop(File), nb_setval('$ccl_prog_names', []), nb_setval('$ccl_cls_names', []), nb_setval('$ccl_cls_frame', f([])), nb_setval('$ccl_cls_types', none), nb_setval('$ccl_cls_typed', []), nb_setval('$ccl_cls_body', []), nb_setval('$ccl_cls_keys', []), nb_setval('$ccl_cls_late', no), nb_setval('$ccl_prog_nsnames', []), nb_setval('$ccl_prog_using', no), nb_setval('$ccl_ns_depth', 0), nb_setval('$ccl_ns_path', []), nb_setval('$ccl_prog_nsdecl', []), nb_setval('$ccl_tpnames', []), nb_setval('$ccl_path_cfgs', []), nb_setval('$pp_inc_cfgs', []), nb_setval('$ccl_pack_incs', []), nb_setval('$ccl_ctext_fns', []), pp_ftm_find(File), dynamic('$ccl_plainfn'/2), retractall('$ccl_plainfn'(_, _)), retractall('$ccl_item_line'(_, _, _)), ccl_inst_reset, ccl_set_clear('$ccl_btds'), ccl_set_clear('$ccl_cxfns'), ccl_set_clear('$ccl_nxconds') ; true ), ccl_read_file_(File, AST, Rest), ccl_lm_note(File, AST).   % the file as the compiler was given it: a source location's, and C's `__PRETTY_FUNCTION__' reads its text (0.166)
@@ -210,8 +205,9 @@
      ccl_note_templates(Tmpls), ccl_add_envs(Names).
  %% a summary's names into the sets of templates and of the Env, the new ones logged (ccl_env_log/1; until 0.187 a list
  %% beside each set took them in ONE read and one write: one at a time, every addition had copied the whole list,
---- a/library/ccl_infer.pl
-+++ b/library/ccl_infer.pl
+diff -ruN a/library/ccl_infer.pl b/library/ccl_infer.pl
+--- a/library/ccl_infer.pl	2026-12-23 05:04:25.409453423 +0000
++++ b/library/ccl_infer.pl	2026-12-23 15:52:29.956159429 +0000
 @@ -49,20 +49,39 @@
  %% got the goal's next answer, and the cache kept that one for every later ask -- a struct's layout that skipped members:
  %% cpp_vprim_inside/1 tests `S =:= 8' after the size of `I : virtual A', 24 bytes, and backtracking laid I out without A, 8.
@@ -361,8 +357,9 @@
  ccl_c_int_enumerator(N, T) :- ccl_lang(c), T = base(_, [enum(_, Es)]), is_list(Es), memberchk(enumerator(N, _), Es), \+ memberchk(enum_base(_), Es), \+ ccl_enum_past_int(Es), !.   % C: the enumerator of an enum whose values fit an int is an int (1.6.110)
  ccl_wide_enum_value(V) :- ( V = big(_) -> true ; integer(V), ( V > 2147483647 ; V < -2147483648 ) ).
  %% THE CONDITIONAL OVER TWO ARMS OF ONE ARITHMETIC TYPE HAS THAT TYPE in C++ ([expr.cond]/7.1: the usual arithmetic
---- a/library/ccl_ir.pl
-+++ b/library/ccl_ir.pl
+diff -ruN a/library/ccl_ir.pl b/library/ccl_ir.pl
+--- a/library/ccl_ir.pl	2026-12-23 16:57:27.032056967 +0000
++++ b/library/ccl_ir.pl	2026-12-23 15:52:29.966157090 +0000
 @@ -362,8 +362,8 @@
  %% ---- state -----------------------------------------------------------------------
  ir_reset :- nb_setval('$ir_fail_file', none), nb_setval('$ir_unit_folds', []), nb_setval('$ir_deps', none), nb_setval('$ir_attr_names', none), nb_setval('$ir_dep_any', none), nb_setval('$ir_dep_case', no), nb_setval('$ir_dep_plain', none),
@@ -520,8 +517,9 @@
      nb_getval('$ir_structs', Ss), ir_struct_defs(Ss, SDefs),
      nb_getval('$ir_strings', NS), ir_string_defs(0, NS, Strings),
      nb_getval('$ir_gdefs', Gs0), reverse(Gs0, Gs),
---- a/library/ccl_pp.pl
-+++ b/library/ccl_pp.pl
+diff -ruN a/library/ccl_pp.pl b/library/ccl_pp.pl
+--- a/library/ccl_pp.pl	2026-12-23 05:04:25.417453423 +0000
++++ b/library/ccl_pp.pl	2026-12-23 15:52:29.966911566 +0000
 @@ -375,7 +375,7 @@
      (   pp_ws(Rest, R1), pp_word(R1, W, _), W \== [], atom_codes(N, W)
      ->  ( nb_current('$pp_cguards', Gs) -> true ; Gs = [] ),
@@ -531,8 +529,9 @@
      ;   true ).
  pp_sguard_names(Gs) :- nb_current('$pp_sguard', Ys), Ys \== [], !, nb_getval('$pp_sguard_no', Ns0), sort(Ns0, Ns), findall(N, ( member(N, Ys), \+ memberchk(N, Ns) ), Gs0), sort(Gs0, Gs).
  pp_sguard_names([]).
---- a/library/ccl_syntax.pl
-+++ b/library/ccl_syntax.pl
+diff -ruN a/library/ccl_syntax.pl b/library/ccl_syntax.pl
+--- a/library/ccl_syntax.pl	2026-12-23 16:57:27.036409847 +0000
++++ b/library/ccl_syntax.pl	2026-12-23 15:52:29.967825314 +0000
 @@ -842,7 +842,7 @@
  %% '$ccl_scope' is a list of frames, innermost first, each [Name-Type ...];
  %% '$ccl_typedefs' is [Name-Type ...]; '$ccl_tags' is [Tag-Members ...].
@@ -762,13 +761,3 @@
  %% an operand by its address where the parameter is a pointer to an instance -- an lvalue of that instance's type; an
  %% rvalue, or an operand of another type, refused -- else by its value (the left of `<<' and `>>' a pointer as it is)
  ccl_iop_args([], _, _, _, []).
---- a/bin/cicilang
-+++ b/bin/cicilang
-@@ -314,6 +314,7 @@
- inputs="[${inputs%,}]"; opts="[${opts%,}]"
- [ -n "$defs" ] && store="--local"   # the store keys a header by its path: under -D it would serve another header's read
- [ -n "$tgt" ] && store="--local"    # ... and another machine reads our own headers (float.h, limits.h) under its own macros
-+if [ "$store" = "--local" ]; then CICILANG_NO_STORE=1; else CICILANG_NO_STORE=; fi; export CICILANG_NO_STORE   # no IR is remembered for a later run
- [ -n "$CICILANG_GOAL" ] && { printf 'ccl_drive(%s, %s)\n' "$inputs" "$opts" > "$CICILANG_GOAL"; exit 0; }   # test/why.sh (0.144): the goal these arguments make, written and not run
- case "$store" in --embed*) mkdir -p "${KB%/*}"; kb_lock "$KB"; kb_prepare "$KB" ;; esac
- res=$("$C" $store query "use_module(library(cicilang)), ccl_drive($inputs, $opts)" 2>&1)
