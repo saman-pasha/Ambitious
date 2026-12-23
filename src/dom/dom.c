@@ -30,6 +30,13 @@
    order -- and keeps them as lists on the nodes (slot, assigned_first, assigned_next); a
    node freed leaves them, so no link names a freed node.
 
+   A store may hold further documents besides the page's (DOM 4.5.1's createHTMLDocument, a
+   parser's, the one templates' contents belong to): trees of their own, whose roots are
+   document nodes. A node names the document it belongs to (doc: none for the page's), which
+   an insertion into another's tree changes for all it takes along (adopt), so a script has a
+   node's document at once and nothing here asks where a tree hangs. Each further document
+   counts the nodes that are its, so freeing it finds whether any are left.
+
    dom_copy (src/dom/dom.h) copies a document's tables and pools as they are, a buffer at a
    time: the copy is the document, each record at its index, for a reader of the document as
    it was. */
@@ -149,6 +156,103 @@ dom_status dom_set_checked(dom_document *d, dom_node_h element, uint8_t state) {
     return DOM_OK;
 }
 
+/* ---- further documents (DOM 4.4's node document, 4.5's adopt) ---- */
+
+/* x made one of the document to's nodes (0: the page's), each further document counting its own (its flat field) */
+static void dom_give(dom_document *d, uint32_t x, uint32_t to) {
+    uint32_t was = d->node[x].doc;
+    if (was == to) return;
+    if (was && was != x) d->node[was].flat--;
+    d->node[x].doc = to;
+    if (to && to != x) d->node[to].flat++;
+}
+/* the document that the contents of a template of the document to belong to: to's own until one is made */
+static uint32_t dom_contents_of(const dom_document *d, uint32_t to) {
+    uint32_t c = d->node[to ? to : 1].content;
+    return c ? c : to;
+}
+/* the node after y in tree order within top's subtree (top not counted), 0 at its end */
+static uint32_t dom_next_under(const dom_document *d, uint32_t y, uint32_t top) {
+    if (d->node[y].first_child) return d->node[y].first_child;
+    while (y != top && !d->node[y].next_sibling) y = d->node[y].parent;
+    return y == top || !y ? 0 : d->node[y].next_sibling;
+}
+/* x and all in it, its shadow trees and its templates' contents, given to the document to */
+static void dom_give_tree(dom_document *d, uint32_t x, uint32_t to) {
+    vector<uint32_t> tops, docs;
+    push(tops, x);
+    push(docs, to);
+    while (len(tops)) {
+        uint32_t top = at(tops, len(tops) - 1), doc = at(docs, len(docs) - 1);
+        pop(tops);
+        pop(docs);
+        for (uint32_t c = top; c; c = dom_next_under(d, c, top)) {
+            dom_give(d, c, doc);
+            if (d->node[c].shadow) { push(tops, d->node[c].shadow); push(docs, doc); }
+            if (d->node[c].content && d->node[c].kind == DOM_NODE_KIND_ELEMENT) { push(tops, d->node[c].content); push(docs, dom_contents_of(d, doc)); }
+        }
+    }
+}
+/* child, about to go into parent's tree, made one of parent's document's: logged when it was another's */
+static void dom_follow(dom_document *d, uint32_t parent, uint32_t child) {
+    uint32_t was = d->node[child].doc, to = d->node[parent].doc;
+    if (was == to) return;
+    dom_give_tree(d, child, to);
+    dom_log(d, DOM_OP_ADOPT, child, was);
+}
+dom_status dom_adopt(dom_document *d, dom_node_h document, dom_node_h node) {
+    dom_status st = dom_check_adopt(d, document, node);
+    if (st != DOM_OK) return st;
+    dom_follow(d, document.index, node.index);
+    return DOM_OK;
+}
+/* a document node, its own document, with its content type and its URL */
+static dom_node_h dom_new_document(dom_document *d, dom_document_mode mode, amb_span type, amb_span url) {
+    dom_node_h h = node_new(d);
+    d->node[h.index].kind = DOM_NODE_KIND_DOCUMENT;
+    d->node[h.index].doc = h.index;
+    d->node[h.index].mode = mode;
+    d->node[h.index].public_id = type;
+    d->node[h.index].system_id = url;
+    return h;
+}
+dom_node_h dom_create_document(dom_document *d, dom_document_mode mode, const char *type, size_t type_len, const char *url, size_t url_len) {
+    dom_node_h none = { 0, 0, 0 };
+    if (dom_check_create_document(d, mode, type, type_len, url, url_len) != DOM_OK) return none;
+    amb_span t = text_add(d, type, type_len);
+    amb_span u = text_add(d, url, url_len);
+    dom_node_h h = dom_new_document(d, mode, t, u);
+    dom_log(d, DOM_OP_CREATE_DOCUMENT, h.index, 0);
+    return h;
+}
+dom_node_h dom_contents_document(dom_document *d, dom_node_h document) {
+    dom_node_h none = { 0, 0, 0 };
+    if (dom_check_contents_document(d, document) != DOM_OK) return none;
+    uint32_t x = document.index;
+    if (d->node[x].host) return document;
+    if (d->node[x].content) return node_handle(d, d->node[x].content);
+    amb_span t = x == 1 ? text_add(d, "text/html", 9) : d->node[x].public_id;
+    amb_span u = text_add(d, "about:blank", 11);
+    dom_node_h h = dom_new_document(d, DOM_DOCUMENT_MODE_NO_QUIRKS, t, u);
+    d->node[h.index].ns = d->node[x].ns;
+    /* what the document's templates hold so far, its */
+    uint32_t doc = d->node[x].doc, n = (uint32_t)d->node_len;
+    for (uint32_t e = 1; e < n; e++)
+        if (d->node[e].live && d->node[e].content && d->node[e].doc == doc && d->node[e].kind == DOM_NODE_KIND_ELEMENT) dom_give_tree(d, d->node[e].content, h.index);
+    d->node[x].content = h.index;
+    d->node[h.index].host = x;
+    dom_log(d, DOM_OP_CONTENTS_DOCUMENT, x, h.index);
+    return h;
+}
+dom_status dom_set_document_mode(dom_document *d, dom_node_h document, dom_document_mode mode) {
+    dom_status st = dom_check_set_document_mode(d, document, mode);
+    if (st != DOM_OK) return st;
+    if (d->node[document.index].mode == mode) return DOM_OK;
+    d->node[document.index].mode = mode;
+    dom_log(d, DOM_OP_SET_DOCUMENT_MODE, document.index, 0);
+    return DOM_OK;
+}
+
 /* an element of a namespace; an HTML template, with its contents */
 static dom_node_h dom_new_element(dom_document *d, dom_namespace ns, dom_op op, const char *name, size_t name_len) {
     uint32_t a = names_intern(d, name, name_len);
@@ -161,6 +265,7 @@ static dom_node_h dom_new_element(dom_document *d, dom_namespace ns, dom_op op, 
         d->node[f.index].kind = DOM_NODE_KIND_FRAGMENT;
         d->node[f.index].host = h.index;
         d->node[h.index].content = f.index;
+        dom_give(d, f.index, dom_contents_of(d, 0));
     }
     dom_log(d, op, h.index, 0);
     return h;
@@ -257,6 +362,7 @@ dom_status dom_append_child(dom_document *d, dom_node_h parent, dom_node_h child
     dom_status st = dom_check_append_child(d, parent, child);
     if (st != DOM_OK) return st;
     if (dom_holds_through_template(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
+    dom_follow(d, parent.index, child.index);
     children_append(d, parent.index, child.index);
     amb_span none = { 0, 0 };
     dom_log_mutation(d, DOM_OP_APPEND_CHILD, parent.index, child.index, DOM_DETAIL(d, d->node[child.index].prev_sibling, 0, 0, 0, none, 0));
@@ -267,6 +373,7 @@ dom_status dom_insert_before(dom_document *d, dom_node_h parent, dom_node_h chil
     dom_status st = dom_check_insert_before(d, parent, child, before);
     if (st != DOM_OK) return st;
     if (dom_holds_through_template(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
+    dom_follow(d, parent.index, child.index);
     children_insert_before(d, parent.index, child.index, before.index);
     amb_span none = { 0, 0 };
     dom_log_mutation(d, DOM_OP_INSERT_BEFORE, parent.index, child.index,
@@ -295,8 +402,8 @@ static void dom_free_attrs(dom_document *d, uint32_t n) {
     }
 }
 
-/* a template's contents, and a host's shadow root, taken in as its last children, for
-   the walk that frees them with it */
+/* a template's contents (a document's templates' contents' document), and a host's shadow
+   root, taken in as its last children, for the walk that frees them with it */
 static void dom_take_contents(dom_document *d, uint32_t x) {
     uint32_t c = d->node[x].content;
     if (c) {
@@ -334,6 +441,7 @@ dom_node_h dom_attach_shadow(dom_document *d, dom_node_h host, dom_shadow_mode m
     d->node[r.index].kind = DOM_NODE_KIND_FRAGMENT;
     d->node[r.index].host = host.index;
     d->node[host.index].shadow = r.index;
+    dom_give(d, r.index, d->node[host.index].doc);
     dom_shadow_h s = shadow_new(d);
     d->shadow[s.index].host = host.index;
     d->shadow[s.index].root = r.index;
@@ -359,12 +467,6 @@ static amb_span dom_attr_value(const dom_document *d, uint32_t x, uint32_t name)
     if (!name || d->node[x].kind != DOM_NODE_KIND_ELEMENT) return none;
     for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) if (d->attr[a].name == name && d->attr[a].ns == DOM_ATTR_NAMESPACE_NULL) return d->attr[a].value;
     return none;
-}
-/* the node after y in tree order within top's subtree (top not counted), 0 at its end */
-static uint32_t dom_next_under(const dom_document *d, uint32_t y, uint32_t top) {
-    if (d->node[y].first_child) return d->node[y].first_child;
-    while (y != top && !d->node[y].next_sibling) y = d->node[y].parent;
-    return y == top || !y ? 0 : d->node[y].next_sibling;
 }
 /* each shadow root's slots given their assigned nodes (assign slottables for a tree, DOM
    4.2.2.3), when the document changed since they were last found: named, a host's element
@@ -441,13 +543,25 @@ dom_status dom_clear_slot(dom_document *d, dom_node_h slot) {
     return DOM_OK;
 }
 
+/* a node about to be freed no document's any more; a document, no node's: what it has
+   outside the tree freed with it is the page's from here, templates' contents their own
+   document's again */
+static void dom_leave(dom_document *d, uint32_t x) {
+    if (d->node[x].kind != DOM_NODE_KIND_DOCUMENT) { dom_give(d, x, 0); return; }
+    uint32_t to = d->node[x].host ? d->node[d->node[x].host].doc : 0;
+    for (uint32_t e = 1; d->node[x].flat && e < d->node_len; e++) if (e != x && d->node[e].live && d->node[e].doc == x) dom_give(d, e, to);
+}
 /* a detached subtree freed, children before their parent, a template's
    contents with it: each slot's generation moves on, so every handle to the
-   subtree is stale from here */
+   subtree is stale from here. The page's document stays, and what an element
+   holds goes with it alone; the document templates' contents belong to may go
+   on its own */
 dom_status dom_destroy(dom_document *d, dom_node_h node) {
     dom_status st = dom_check_destroy(d, node);
     if (st != DOM_OK) return st;
     uint32_t root = node.index;
+    if (root == 1 || (d->node[root].kind == DOM_NODE_KIND_FRAGMENT && d->node[root].host)) return DOM_WRONG_KIND;
+    if (d->node[root].kind == DOM_NODE_KIND_DOCUMENT && d->node[root].host) d->node[d->node[root].host].content = 0;
     uint32_t x = root;
     for (;;) {
         dom_take_contents(d, x);
@@ -457,6 +571,7 @@ dom_status dom_destroy(dom_document *d, dom_node_h node) {
         if (x != root) children_unlink(d, x);
         dom_free_attrs(d, x);
         dom_flat_forget(d, x);
+        dom_leave(d, x);
         node_free(d, node_handle(d, x));
         if (x == root) break;
         x = next ? next : up;

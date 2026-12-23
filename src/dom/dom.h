@@ -27,6 +27,11 @@ int dom_op_unsets(dom_op op);
 size_t dom_attribute_local(const dom_document *d, uint32_t a);
 uint32_t dom_attribute_in(const dom_document *d, uint32_t x, dom_attr_namespace ns, const char *url, size_t url_len, const char *local, size_t local_len);
 
+/* x's document (DOM 4.4's node document): 1, the page's, or a further one; whether it is in quirks mode; whether x is of
+   the page, as what is fetched, laid out or run is (a template's contents are not, once a script asked for any) */
+static inline uint32_t dom_document_of(const dom_document *d, uint32_t x) { return d->node[x].doc ? d->node[x].doc : 1; }
+static inline int dom_quirks(const dom_document *d, uint32_t x) { return d->node[dom_document_of(d, x)].mode == DOM_DOCUMENT_MODE_QUIRKS; }
+
 /* x is a shadow root: a fragment its host's shadow link names (a template's contents are not) */
 static inline int dom_is_shadow_root(const dom_document *d, uint32_t x) {
     uint32_t h = d->node[x].host;
