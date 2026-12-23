@@ -29,12 +29,16 @@
      Its interface object, its prototype, its constants, its tag, its place on the window follow.
    TO ADD A NATIVE that is no member (a promise's step, a listener of the host's): natives([name]) in the facts file,
      idl_native(vm, NATIVE_name, 0) makes the function, script_AREA_native(vm, id, callee, thisv, args, argc) answers.
-   A VALUE KEPT on an object that no script may see: hidden([name]) and idl_set_field(vm, o, name, v).
+   A VALUE KEPT on an object that no script may see: hidden([name]) and idl_set_field(vm, o, KEPT_name, v).
    AN ERROR in Chromium's words: idl_throw(vm, "parameter 1 is not of type 'Node'.") names the member that runs
      ("Failed to execute 'appendChild' on 'Node': parameter ..."); idl_throw_dom(vm, "SyntaxError", "...") the same as
      a DOMException.
-   INDEXED AND NAMED properties (a list's items, a form's controls): the object is made with a kind (HK_*) that has a
-     line in idl.c's IDL_EXOTIC, and its unit answers idl_count, idl_item, idl_named for it.
+   PROPERTIES BY INDEX OR NAME (a list's items, a form's controls): properties('HTMLCollection', last) in the facts file
+     (first: before the object's other properties, as [LegacyOverrideBuiltIns] has them), and in the unit
+     script_AREA_own(vm, o, key, i, v, flags)   1 when o has one: by index (i its number), or by name (i IDL_NAME)
+     script_AREA_names(vm, o, enumerable, arr)  their names, pushed onto arr, indexes first
+     script_AREA_put(vm, o, key, i, v, handled) one written: *handled 1 when it is the unit's to say (1 done, 2 refused)
+     script_AREA_delete(vm, o, key, i)          1 deleted, 0 refused, -1 none there
 
    HOW IT WORKS. An interface's prototype is an ordinary object, made when its first instance or its interface object
    is asked for, with all its members in its shape from the start, in Chromium's order and with its flags; what is not
@@ -54,9 +58,10 @@ typedef struct idl_row { uint32_t name; uint16_t iface, flags; uint8_t len, how,
 /* an interface: its name, the one above it and the last below it; its members' rows (its prototype's, its instances' own,
    its interface object's: the first and how many); its constructor's length, area and case; its tag, its unscopables;
    its iterator (a row, or 65535 Array.prototype.values); its flags (1 a namespace, 2 below Error, 4 constructed in
-   Chromium) */
+   Chromium, 8 by HTML's constructor of elements); the area that answers its objects' properties by index and name (256
+   more: first) */
 typedef struct idl_iface {
-    uint32_t name, parent, last, first, n, ofirst, on, sfirst, sn, ctor_len, ctor_area, ctor_m, tag, unscopables, iterator, flags;
+    uint32_t name, parent, last, first, n, ofirst, on, sfirst, sn, ctor_len, ctor_area, ctor_m, tag, unscopables, iterator, flags, properties;
 } idl_iface;
 typedef struct idl_tag { uint32_t name, iface; } idl_tag;
 enum { IDL_F_ENUMERABLE = 1, IDL_F_CONFIGURABLE = 2, IDL_F_WRITABLE = 4, IDL_F_ATTRIBUTE = 8, IDL_F_SETTABLE = 16, IDL_F_METHOD = 32,
@@ -74,14 +79,24 @@ extern const uint32_t IDL_NAME_AT[];
 extern const uint32_t IDL_NNAMES;
 extern const uint32_t IDL_AREA_AT[];
 extern const uint32_t IDL_HANDLER_AT, IDL_NKEYS;
+extern const uint32_t IDL_HANDLERS[];
+extern const uint32_t IDL_NHANDLERS;
 /* the units by their areas' numbers */
 jv idl_area_get(js_vm *vm, uint32_t area, uint32_t m, uint32_t o);
 void idl_area_set(js_vm *vm, uint32_t area, uint32_t m, uint32_t o, jv v);
 jv idl_area_call(js_vm *vm, uint32_t area, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv idl_area_new(js_vm *vm, uint32_t area, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
 jv idl_area_native(js_vm *vm, uint32_t area, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc);
+int idl_area_own(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags);
+void idl_area_names(js_vm *vm, uint32_t area, uint32_t o, int enumerable, uint32_t arr);
+int idl_area_put(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled);
+int idl_area_delete(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i);
 
 /* ---- the runtime (src/script/idl.c), for the units ---- */
+/* a property's key that is no index (script_AREA_own) */
+#define IDL_NAME 0xFFFFFFFFu
+/* the units' natives' numbers: this, the area's times 4,096, the native's */
+#define IDL_NATIVES 0x20000000u
 /* a host object's c slot: its kind (HK_*) in the low byte, its interface above it */
 #define idl_kind(c) ((c) & 255u)
 #define idl_iface_of(c) ((c) >> 8)
@@ -103,8 +118,10 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
    JV_HOLE */
 jv idl_throw(js_vm *vm, const char *what);
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
-/* an event handler attribute's function on o for an event type (a function, or JV_NULL), set (v no object: removed) */
-jv idl_handler(js_vm *vm, uint32_t o, uint32_t type);
+/* an event type's handler attributes (on<type>): their private key, 0 when no interface has one; o's value of it (a
+   script's function, or null: removed), JV_HOLE when none was given */
+uint32_t idl_handler_key(js_vm *vm, uint32_t type);
+jv idl_handler(js_vm *vm, uint32_t o, uint32_t key);
 /* an atom of the table's names, by its number */
 uint32_t idl_atom(js_vm *vm, uint32_t name);
 /* the interface of an element's name: HTML's, SVG's */

@@ -17,16 +17,21 @@
 %%   replaceable('Window', [self ...]).           an assignment makes a plain property of it
 %%   named('Option', 'HTMLOptionElement').        a constructor of another name, the case Option_new
 %%   natives([name ...]).              functions a script meets that are no interface's members
-%%   hidden([name ...]).               values the unit keeps on its objects, which no script sees (idl_set_field, idl_field)
+%%   properties('NodeList', WHEN).     its objects have properties by index or by name of their own, which the unit answers
+%%                                     (script_nodes_own, _names, _put, _delete): WHEN is first, before the object's
+%%                                     others (a form's controls), or last, after them and the prototypes'
+%%   hidden([name ...]).               values the unit keeps on its objects, which no script sees: KEPT_name (idl_set_field)
 %%
 %% ITEM is one of
 %%   NAME                      answered by the unit's C, the case Interface_NAME (a mixin's: Mixin_NAME)
-%%   NAME = case(CASE)         answered by another member's case of the area
+%%   NAME = case(CASE)         answered by another member's case, of this area or another
 %%   NAME = same               its C is asked once an object, and its answer kept
 %%   NAME = promise            a method that returns a promise: a wrong receiver or too few arguments reject it
 %%   NAME = field(DEFAULT)     a value the object holds (idl_set_field), DEFAULT until it is given
 %%   NAME = reflect(TYPE), reflect(TYPE, ATTRIBUTE), reflect(TYPE, ATTRIBUTE, DEFAULT)
-%%                             a content attribute read and written, no C (src/script/reflect.c)
+%%                             a content attribute read and written, no C (src/script/reflect.c): string, nullable,
+%%                             boolean, url, long, ulong, positive, double, enum([KEYWORD ...]) (its DEFAULT is
+%%                             MISSING/INVALID, or one for both; ~ is null); ATTRIBUTE '' is NAME in lower case
 %%   NAME = engine(WHAT)       a function of the engine's (values, forEach ...: Array.prototype's)
 %%   static(NAME)              a function of the interface object
 %%   constructor               new Interface(...), the case Interface_new
@@ -36,8 +41,8 @@
 %%   iterator, iterator(NAME)  Symbol.iterator, Array.prototype.values itself or the method NAME
 
 :- dynamic d_iface/5, d_window/1, d_own/2, d_space/2, d_alias/2.
-:- dynamic area_file/2, f_interface/3, f_mixin/3, f_own/3, f_tags/3, f_replaceable/2, f_named/3, f_native/2.
-:- dynamic name_no/2, num/2, case_no/3, case_kind/3, field_default/3, member/7, handler_no/2.
+:- dynamic given/2, f_properties/3, area_file/2, f_interface/3, f_mixin/3, f_own/3, f_tags/3, f_replaceable/2, f_named/3, f_native/2.
+:- dynamic name_no/2, num/2, case_no/3, case_kind/3, member/7, handler_no/2.
 
 main :-
     current_prolog_flag(argv, [_|Args]),
@@ -55,6 +60,7 @@ idl_main([Dir, Dump|Files]) :-
     idl_listed(Names),
     idl_number(Names),
     nb_setval(names, 0), idl_name('', _),
+    idl_given,
     findall(I, ( f_interface(I, _, _) ; f_own(I, _, _) ; member(I, Names) ), Is0), list_to_set(Is0, Is),
     forall(member(I, Is), idl_members(I)),
     idl_mixed,
@@ -132,7 +138,8 @@ idl_fact(tags(I, Ts), _) :- forall(member(T, Ts), assertz(f_tags(html, T, I))).
 idl_fact(svg(I, Ts), _) :- forall(member(T, Ts), assertz(f_tags(svg, T, I))).
 idl_fact(replaceable(I, Ns), _) :- forall(member(N, Ns), assertz(f_replaceable(I, N))).
 idl_fact(named(N, I), A) :- d_iface(N, _, _, _, _), atom_concat(N, '_new', C), idl_case(A, C, new, K), assertz(f_named(N, I, A-K)).
-idl_fact(hidden(Ns), A) :- forall(member(N, Ns), ( case_no(A, N, _) -> refuse(A, 'the hidden value ~w is given twice', [N]) ; idl_case(A, N, field, _) )).
+idl_fact(hidden(Ns), A) :- forall(member(N, Ns), ( atom_concat('KEPT_', N, C), ( case_no(_, C, _) -> refuse(A, 'the hidden value ~w is given twice', [N]) ; idl_case(A, C, field, _) ) )).
+idl_fact(properties(I, W), A) :- ( W == first ; W == last ), !, ( f_properties(I, _, _) -> refuse(A, 'the properties of ~w are given twice', [I]) ; assertz(f_properties(I, A, W)) ).
 idl_fact(natives(Ns), A) :- forall(member(N, Ns), ( f_native(N, B) -> refuse(A, 'the native ~w is ~w\'s', [N, B]) ; assertz(f_native(N, A)) )).
 
 %% the interfaces there: those the areas name, the elements', and every one above them
@@ -215,7 +222,7 @@ idl_item(constructor, Of, Pre, A, _, _) :- !,
 idl_item(htmlconstructor, Of, Pre, A, _, _) :- !,
     atom_concat(Pre, '_new', C), idl_case(A, C, new, K), area_file(A, AN),
     num(Of, First), num(last(Of), Last),
-    forall(( num(I, N), atom(I), N >= First, N =< Last ), assertz(num(ctor(I), AN-K))).
+    forall(( num(I, N), atom(I), N >= First, N =< Last ), ( assertz(num(ctor(I), AN-K)), assertz(num(html(I), 8)) )).
 idl_item(handlers, Of, _, A, Ds, _) :- !,
     forall(( nth1(K, Ds, m(N, set, _, Fl)), sub_atom(N, 0, 2, _, on), \+ idl_named(Of, A, N) ),
            ( idl_handler_type(N, Type), idl_add(Of, K, N, set, 0, Fl, handler(Type)) )).
@@ -253,18 +260,33 @@ idl_handler_type(N, T) :- atom_concat(on, T, N).
 idl_add(Of, _, N, _, _, _, _) :- member(Of, _, N, _, _, _, _), !, refuse(Of, 'its member ~w is given twice', [N]).
 idl_add(Of, K, N, Kind, V, Fl, How) :- assertz(member(Of, K, N, Kind, V, Fl, How)).
 
+%% the cases the areas' own members give, each its area's, for the members that share them
+idl_given :-
+    forall(( ( f_interface(I, A, Items) ; f_mixin(I, A, Items) ; f_own(I0, A, Items), ( I0 == 'Window' -> I = window ; I = I0 ) ),
+             member(T, Items), idl_how(T, N, How), \+ How = case(_), \+ ( How == plain, f_mixin(N, _, _) ) ),
+           ( atomic_list_concat([I, '_', N], C), ( given(C, _) -> true ; assertz(given(C, A)) ) )).
+
 %% who answers: case(Area, Number) of a unit, or the runtime
 idl_answer(plain, Kind, A, C, case(AN, K, none)) :- idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
 idl_answer(same, Kind, A, C, case(AN, K, same)) :- idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
 idl_answer(promise, Kind, A, C, case(AN, K, promise)) :- idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
-idl_answer(case(C), _, A, _, field(AN, K, D)) :- field_default(A, C, D), !, idl_case(A, C, field, K), area_file(A, AN).
-idl_answer(case(C), Kind, A, _, case(AN, K, none)) :- idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
+idl_answer(case(C), Kind, A, _, How) :-
+    ( given(C, B) -> true ; refuse(A, 'no member gives the case ~w', [C]) ),
+    area_file(B, AN),
+    (   idl_given_field(C, B, D) -> idl_case(B, C, field, K), How = field(AN, K, D)
+    ;   idl_kind(Kind, Q), idl_case(B, C, Q, K), How = case(AN, K, none)
+    ).
 idl_answer(field, Kind, A, C, How) :- idl_answer(field(undefined), Kind, A, C, How).
-idl_answer(field(D), _, A, C, field(AN, K, D)) :- idl_case(A, C, field, K), area_file(A, AN), assertz(field_default(A, C, D)).
+idl_answer(field(D), _, A, C, field(AN, K, D)) :- idl_case(A, C, field, K), area_file(A, AN).
 idl_answer(engine(W), _, _, _, engine(W)).
 idl_answer(reflect(T), Kind, A, C, How) :- idl_answer(reflect(T, ''), Kind, A, C, How).
 idl_answer(reflect(T, At), Kind, A, C, How) :- idl_answer(reflect(T, At, none), Kind, A, C, How).
 idl_answer(reflect(T, At, D), _, _, _, reflect(T, At, D)).
+
+%% a shared case that is a field: its default
+idl_given_field(C, A, D) :-
+    ( f_interface(I, A, Items) ; f_mixin(I, A, Items) ; f_own(I0, A, Items), ( I0 == 'Window' -> I = window ; I = I0 ) ),
+    atom_concat(I, R, C), atom_concat('_', N, R), memberchk(N = F, Items), ( F = field(D) ; F == field, D = undefined ), !.
 
 idl_kind(get, get). idl_kind(set, get). idl_kind(set, set) :- fail. idl_kind(method, call). idl_kind(const, get).
 
@@ -276,8 +298,8 @@ idl_case(A, C, Q, K) :-
     ),
     ( case_kind(A, C, Q) -> true ; assertz(case_kind(A, C, Q)) ).
 
-%% a field is no case of the unit's: another member may share it (case(NAME)) once it is given
-idl_mixed :- case_kind(A, C, field), case_kind(A, C, Q), Q \== field, !, refuse(A, '~w is a field and a case (share a field after the member that gives it)', [C]).
+%% a field is no case of the unit's
+idl_mixed :- case_kind(A, C, field), case_kind(A, C, Q), Q \== field, !, refuse(A, '~w is a field and a case', [C]).
 idl_mixed.
 
 %% ---- the files written ----
@@ -326,6 +348,7 @@ idl_write_area(Dir, A) :-
 %% the functions a unit defines, by what is asked of its cases
 idl_unit_fn(A, Q, A) :- member(Q, [get, set, call, new]), once(idl_asked(A, Q)).
 idl_unit_fn(A, native, A) :- once(f_native(_, A)).
+idl_unit_fn(A, Q, A) :- once(f_properties(_, A, _)), member(Q, [own, names, put, delete]).
 idl_asked(A, get) :- case_kind(A, _, get).
 idl_asked(A, set) :- area_file(A, AN), member(_, _, _, set, _, _, case(AN, _, _)).
 idl_asked(A, call) :- case_kind(A, _, call).
@@ -335,6 +358,10 @@ idl_unit_proto(get, A, P) :- format(atom(P), 'jv script_~w_get(js_vm *vm, uint32
 idl_unit_proto(set, A, P) :- format(atom(P), 'void script_~w_set(js_vm *vm, uint32_t m, uint32_t o, jv v)', [A]).
 idl_unit_proto(call, A, P) :- format(atom(P), 'jv script_~w_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc)', [A]).
 idl_unit_proto(new, A, P) :- format(atom(P), 'jv script_~w_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt)', [A]).
+idl_unit_proto(own, A, P) :- format(atom(P), 'int script_~w_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags)', [A]).
+idl_unit_proto(names, A, P) :- format(atom(P), 'void script_~w_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr)', [A]).
+idl_unit_proto(put, A, P) :- format(atom(P), 'int script_~w_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled)', [A]).
+idl_unit_proto(delete, A, P) :- format(atom(P), 'int script_~w_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i)', [A]).
 idl_unit_proto(native, A, P) :- format(atom(P), 'jv script_~w_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc)', [A]).
 
 idl_write_table(Dir, Names) :-
@@ -344,8 +371,8 @@ idl_write_table(Dir, Names) :-
     findall(N-I, ( member(I, Names), num(I, N) ), Ps0), msort(Ps0, Ps),
     idl_rows(S, Ps),
     nb_getval(next, Next),
-    format(S, '/* an interface: its name, the one above, the last below, its members\' rows (its prototype\'s, its instances\'\n   own, its interface object\'s: the first, how many), its constructor\'s length, unit and case, its tag, its\n   unscopables, its iterator, its flags */\n', []),
-    format(S, 'const idl_iface IDL_IFACES[~w] = {\n    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },\n', [Next]),
+    format(S, '/* an interface: its name, the one above, the last below, its members\' rows (its prototype\'s, its instances\'\n   own, its interface object\'s: the first, how many), its constructor\'s length, unit and case, its tag, its\n   unscopables, its iterator, its flags, the unit of its objects\' properties */\n', []),
+    format(S, 'const idl_iface IDL_IFACES[~w] = {\n    { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },\n', [Next]),
     forall(member(N-I, Ps), idl_write_iface(S, N, I)),
     format(S, '};\n', []),
     idl_write_tags(S),
@@ -426,7 +453,7 @@ idl_reflected(positive, 8, number). idl_reflected(enum(Ks), 9, enum(Ks)).
 idl_reflect_default(_, none, 0) :- !.
 idl_reflect_default(number, D, D) :- integer(D), !.
 idl_reflect_default(text, D, At) :- idl_name(D, At).
-idl_reflect_default(enum(Ks), D, At) :- atomic_list_concat(Ks, ',', K), format(atom(T), '~w;~w', [K, D]), idl_name(T, At).
+idl_reflect_default(enum(Ks), D, At) :- ( D = M/J -> true ; M = D, J = D ), atomic_list_concat(Ks, ',', K), format(atom(T), '~w;~w;~w', [K, M, J]), idl_name(T, At).
 
 idl_write_iface(S, N, I) :-
     idl_name(I, At),
@@ -437,13 +464,21 @@ idl_write_iface(S, N, I) :-
     num(rows(I), F-C), num(rows(static(I)), SF-SC), idl_own_rows(I, OF-OC),
     ( num(ctor(I), CA-CM) -> true ; CA = 0, CM = 0 ),
     ( integer(Ctor) -> Len = Ctor ; Len = 0 ),
-    ( Ctor == none -> Fl1 = Fl ; Fl1 is Fl + 4 ),   % 1 a namespace, 2 below Error, 4 Chromium constructs one
+    ( num(html(I), Html) -> true ; Html = 0 ),
+    ( Ctor == none -> Fl1 is Fl + Html ; Fl1 is Fl + 4 + Html ),   % 1 a namespace, 2 below Error, 4 Chromium constructs one, 8 HTML's constructor
+    idl_properties(I, Pr),
     idl_dump_members(Ms, Ds),
     ( memberchk(m('@@toStringTag', _, Tag, _), Ds) -> idl_name(Tag, TagAt) ; TagAt = 0 ),
     ( memberchk(m('@@unscopables', _, Un, _), Ds) -> idl_unscopables(I, Un, Un1), idl_name(Un1, UnAt) ; UnAt = 0 ),
     ( num(iter(I), values) -> It = 65535 ; num(iter(I), row(M)) -> num(row(I, M), It) ; It = 0 ),
-    format(S, '    { ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w }, /* ~w: ~w */\n',
-           [At, PN, L, F, C, OF, OC, SF, SC, Len, CA, CM, TagAt, UnAt, It, Fl1, N, I]).
+    format(S, '    { ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w, ~w }, /* ~w: ~w */\n',
+           [At, PN, L, F, C, OF, OC, SF, SC, Len, CA, CM, TagAt, UnAt, It, Fl1, Pr, N, I]).
+
+%% the unit that answers its objects' properties by index and name (256 more: before their others), its own or the one
+%% above's
+idl_properties(I, P) :- f_properties(I, A, W), !, area_file(A, N), ( W == first -> P is N + 256 ; P = N ).
+idl_properties(I, P) :- d_iface(I, U, _, _, _), idl_parent(U), !, idl_properties(U, P).
+idl_properties(_, 0).
 
 %% the rows an interface's instances have of their own: its own, else those of the nearest above that has some
 idl_own_rows(I, R) :- num(rows(own(I)), F-C), C > 0, !, R = F-C.
@@ -478,7 +513,12 @@ idl_write_names(S) :-
     format(S, 'const uint32_t IDL_AREA_AT[] = { 0,', []),
     foldl([_-A, B0, B1]>>( format(S, ' ~w,', [B0]), aggregate_all(count, case_no(A, _, _), C), B1 is B0 + C ), As, 0, Cases),
     aggregate_all(count, handler_no(_, _), Hs), Keys is Cases + Hs + 1,
-    format(S, ' 0 };\nconst uint32_t IDL_HANDLER_AT = ~w, IDL_NKEYS = ~w;\n', [Cases, Keys]).
+    format(S, ' 0 };\nconst uint32_t IDL_HANDLER_AT = ~w, IDL_NKEYS = ~w;\n', [Cases, Keys]),
+    findall(K-T, handler_no(T, K), Ts0), msort(Ts0, Ts),
+    Hs1 is Hs + 1,
+    format(S, '/* the event handler attributes\' types, each at its number */\nconst uint32_t IDL_HANDLERS[~w] = { 0,', [Hs1]),
+    forall(member(_-T, Ts), ( name_no(T, N), format(S, ' ~w,', [N]) )),
+    format(S, ' };\nconst uint32_t IDL_NHANDLERS = ~w;\n', [Hs]).
 
 idl_c_text(N, T) :- atom_codes(N, Cs), idl_c_codes(Cs, Ds), atom_codes(T, Ds).
 idl_c_codes([], []).
@@ -494,6 +534,10 @@ idl_write_dispatch(S) :-
     idl_dispatch(S, As, set, 'void idl_area_set(js_vm *vm, uint32_t area, uint32_t m, uint32_t o, jv v)', 'm, o, v', '', ''),
     idl_dispatch(S, As, call, 'jv idl_area_call(js_vm *vm, uint32_t area, uint32_t m, uint32_t o, uint32_t args, uint32_t argc)', 'm, o, args, argc', 'return ', 'return JV_UNDEF;'),
     idl_dispatch(S, As, new, 'jv idl_area_new(js_vm *vm, uint32_t area, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt)', 'm, iface, args, argc, newt', 'return ', 'return JV_UNDEF;'),
+    idl_dispatch(S, As, own, 'int idl_area_own(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags)', 'o, key, i, v, flags', 'return ', 'return 0;'),
+    idl_dispatch(S, As, names, 'void idl_area_names(js_vm *vm, uint32_t area, uint32_t o, int enumerable, uint32_t arr)', 'o, enumerable, arr', '', ''),
+    idl_dispatch(S, As, put, 'int idl_area_put(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled)', 'o, key, i, v, handled', 'return ', 'return 1;'),
+    idl_dispatch(S, As, delete, 'int idl_area_delete(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i)', 'o, key, i', 'return ', 'return -1;'),
     idl_dispatch(S, As, native, 'jv idl_area_native(js_vm *vm, uint32_t area, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc)', 'id, callee, thisv, args, argc', 'return ', 'return JV_UNDEF;').
 
 idl_dispatch(S, As, Q, Proto, Args, Ret, End) :-
