@@ -592,6 +592,7 @@ static void ev_done(js_vm *vm, uint32_t k, uint32_t target) {
     if (r.related) idl_set_field(vm, e, r.related, out ? JV_NULL : ev_value(vm, rel));
 }
 int sh_dispatch(js_vm *vm, uint32_t target, jv ev) {
+    script_named_now(vm);
     struct js_host *h = vm->host;
     uint32_t e = jv_idx(ev), base = (uint32_t)len(h->steps), k = (uint32_t)len(h->disp), related = 0;
     uint32_t field = ev_related(vm, e, &related);

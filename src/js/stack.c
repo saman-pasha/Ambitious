@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "js.h"
+#include "console.h"
 #include "../net/dict.h"
 
 #define STF_CTOR 1        /* constructed */
@@ -904,9 +905,13 @@ int js_stack_text(js_vm *vm, jv e, vector<char> *out) {
 
 /* ---- Error's functions and CallSite's ---- */
 
-/* a string property of an error as the console reads it: 0 for any other value, or a getter that throws */
+/* a string property of an error as the console reads it: 0 for any other value, a getter that throws, or one the script gave
+   the error itself (which is not called: Chromium 159) */
 static uint32_t st_plain(js_vm *vm, jv e, uint32_t key) {
-    jv v = js_get(vm, e, key);
+    jv v = JV_UNDEF;
+    uint32_t f = 0;
+    if (js_get_own(vm, jv_idx(e), key, &v, &f) && (f & JS_SHAPE_ACCESSOR) && jv_idx(v) != vm->stack_acc) return 0;
+    v = js_get(vm, e, key);
     if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; v = JV_UNDEF; }
     return jv_is_str(v) && vm->strs[jv_idx(v)].len ? jv_idx(v) : 0;
 }
@@ -937,7 +942,7 @@ int js_error_describe(js_vm *vm, jv e, vector<char> *out) {
 
 /* a collection's count, which the inspector writes after its class's name: an array's, a typed array's and an arguments
    object's length, a map's and a set's size, a buffer's and a DataView's bytes */
-static int st_counted(js_vm *vm, uint32_t o, uint32_t *n) {
+int js_counted(js_vm *vm, uint32_t o, uint32_t *n) {
     uint32_t k = vm->objs[o].kind;
     *n = vm->objs[k == JK_ARGUMENTS ? vm->objs[o].a : o].b;
     return k == JK_ARRAY || k == JK_ARGUMENTS || k == JK_MAP || k == JK_SET || k == JK_TYPEDARRAY || k == JK_ARRAYBUFFER || k == JK_DATAVIEW;
@@ -963,7 +968,7 @@ void js_uncaught_text(js_vm *vm, jv e, vector<char> *out) {
     }
     if (!o || k == JK_REGEXP || k == JK_DATE || js_is_callable(vm, e)) { js_error_text(vm, e, out); return; }
     js_str_to_utf8(vm, js_constructor_name(vm, e), out);
-    if (!(vm->objs[o].flags & JO_WEAK) && st_counted(vm, o, &n)) { snprintf(b, sizeof b, "(%u)", n); append_range(*out, b, strlen(b)); }
+    if (!(vm->objs[o].flags & JO_WEAK) && js_counted(vm, o, &n)) { snprintf(b, sizeof b, "(%u)", n); append_range(*out, b, strlen(b)); }
 }
 
 static jv st_capture(js_vm *vm, uint32_t args, uint32_t argc) {
