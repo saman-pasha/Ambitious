@@ -18,6 +18,7 @@ enum {
     /* constructors */
     N_OBJECT, N_FUNCTION, N_ARRAY, N_STRING, N_NUMBER, N_BOOLEAN, N_ERROR, N_TYPE_ERROR, N_RANGE_ERROR, N_SYNTAX_ERROR,
     N_REFERENCE_ERROR, N_EVAL_ERROR, N_DATE, N_MAP, N_SET, N_SYMBOL,
+    N_GENERATOR_FN, N_ASYNC_FN, N_ASYNCGEN_FN,      /* GeneratorFunction, AsyncFunction, AsyncGeneratorFunction */
     /* Object */
     N_OBJ_KEYS, N_OBJ_VALUES, N_OBJ_ENTRIES, N_OBJ_ASSIGN, N_OBJ_CREATE, N_OBJ_GETPROTO, N_OBJ_SETPROTO, N_OBJ_DEFPROP,
     N_OBJ_DEFPROPS, N_OBJ_NAMES, N_OBJ_FREEZE, N_OBJ_ISFROZEN, N_OBJ_FROMENTRIES, N_OBJ_GETOWNDESC, N_OBJ_IS, N_OBJ_PREVENTEXT,
@@ -95,6 +96,7 @@ static void defn(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t 
     uint32_t atom = js_atom_ascii(vm, name);
     js_define(vm, o, atom, jv_obj(js_native_new(vm, id, atom, nargs)), JS_SHAPE_HIDDEN);
 }
+#define JS_STR_MAX 536870888.0        /* V8's longest string (2^29 - 24) */
 static void defv(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, js_atom_ascii(vm, name), v, JS_SHAPE_HIDDEN); }
 
 static uint32_t ctor(js_vm *vm, const char *name, uint32_t id, uint32_t nargs, uint32_t proto) {
@@ -224,6 +226,7 @@ static int is_array_spec(js_vm *vm, jv v) {
     }
     return 0;
 }
+int js_is_array(js_vm *vm, jv v) { return is_array_spec(vm, v); }
 
 /* a TypeError of pre, the value's text without its methods run (V8's), then post */
 static jv value_error(js_vm *vm, const char *pre, jv v, const char *post) {
@@ -445,106 +448,7 @@ static jv str_replace(js_vm *vm, uint32_t s, jv pat, jv rep, int all) {
     return jv_str(js_str_new(vm, data(out), len(out)));
 }
 
-/* ---- JSON ---- */
-
-static void out_ascii(vector<uint16_t> *o, const char *s) { while (*s) { push(o, (uint16_t)(uint8_t)*s); s++; } }
-
-static void json_quote(js_vm *vm, uint32_t s, vector<uint16_t> *o) {
-    js_str_flatten(vm, s);
-    push(o, (uint16_t)'"');
-    uint32_t n = vm->strs[s].len, off = vm->strs[s].off;
-    for (uint32_t i = 0; i < n; i++) {
-        uint16_t c = vm->units[off + i];
-        if (c == '"') out_ascii(o, "\\\"");
-        else if (c == '\\') out_ascii(o, "\\\\");
-        else if (c == '\n') out_ascii(o, "\\n");
-        else if (c == '\r') out_ascii(o, "\\r");
-        else if (c == '\t') out_ascii(o, "\\t");
-        else if (c == '\b') out_ascii(o, "\\b");
-        else if (c == '\f') out_ascii(o, "\\f");
-        else if (c < 0x20) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); out_ascii(o, b); }
-        else if (c >= 0xD800 && c <= 0xDFFF) {
-            /* a surrogate pair as it is; a lone surrogate escaped (well-formed JSON.stringify, ES2019) */
-            uint16_t d = i + 1 < n ? vm->units[off + i + 1] : 0;
-            if (c <= 0xDBFF && d >= 0xDC00 && d <= 0xDFFF) { push(o, c); push(o, d); i++; }
-            else { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); out_ascii(o, b); }
-        }
-        else push(o, c);
-    }
-    push(o, (uint16_t)'"');
-}
-
-static void json_indent(vector<uint16_t> *o, uint32_t gap, uint32_t depth) {
-    if (!gap) return;
-    push(o, (uint16_t)'\n');
-    for (uint32_t i = 0; i < gap * depth; i++) push(o, (uint16_t)' ');
-}
-
-/* the value's JSON into o: 0 when it has none (undefined, a function) */
-static int json_write(js_vm *vm, jv v, vector<uint16_t> *o, uint32_t gap, uint32_t depth, vector<uint32_t> *stack) {
-    if (vm->throwing) return 0;
-    if (jv_is_obj(v) || jv_is_big(v)) {
-        jv tj = js_get(vm, v, A_TOJSON);
-        if (vm->throwing) return 0;
-        if (js_is_callable(vm, tj)) { v = js_call(vm, tj, v, 0, 0); if (vm->throwing) return 0; }
-    }
-    if (jv_is_obj(v)) {
-        uint32_t k = vm->objs[jv_idx(v)].kind;
-        if (k == JK_NUMBER || k == JK_STRING || k == JK_BOOLEAN || k == JK_BIGINT) v = vm->objs[jv_idx(v)].x;
-    }
-    if (jv_is_big(v)) { js_throw_msg(vm, vm->type_error_proto, "Do not know how to serialize a BigInt"); return 0; }
-    if (v == JV_NULL) { out_ascii(o, "null"); return 1; }
-    if (v == JV_TRUE) { out_ascii(o, "true"); return 1; }
-    if (v == JV_FALSE) { out_ascii(o, "false"); return 1; }
-    if (jv_is_num(v)) {
-        double d = jv_dbl(v);
-        if (d != d || d == INFINITY || d == -INFINITY) { out_ascii(o, "null"); return 1; }
-        char b[40];
-        js_num_format(d, b, sizeof b);
-        out_ascii(o, b);
-        return 1;
-    }
-    if (jv_is_str(v)) { json_quote(vm, jv_idx(v), o); return 1; }
-    if (!jv_is_obj(v) || js_is_callable(vm, v)) return 0;
-    uint32_t ob = jv_idx(v);
-    for (size_t i = 0; i < len(*stack); i++) if (at(*stack, i) == ob) { js_throw_msg(vm, vm->type_error_proto, "Converting circular structure to JSON"); return 0; }
-    push(stack, ob);
-    if (vm->objs[ob].kind == JK_ARRAY || (vm->objs[ob].kind == JK_PROXY && is_array_spec(vm, v))) {
-        push(o, (uint16_t)'[');
-        uint32_t n = (uint32_t)len_of(vm, v);
-        for (uint32_t i = 0; i < n && !vm->throwing; i++) {
-            if (i) push(o, (uint16_t)',');
-            json_indent(o, gap, depth + 1);
-            jv ev = elem_of(vm, v, i);
-            if (vm->throwing) break;
-            if (!json_write(vm, ev, o, gap, depth + 1, stack)) out_ascii(o, "null");
-        }
-        if (n) json_indent(o, gap, depth);
-        push(o, (uint16_t)']');
-    } else {
-        push(o, (uint16_t)'{');
-        uint32_t keys = js_array_new(vm, 0);
-        js_own_keys(vm, ob, 1, keys);
-        int first = 1;
-        for (uint32_t i = 0; i < vm->objs[keys].b && !vm->throwing; i++) {
-            uint32_t ks = jv_idx(js_array_get(vm, keys, i));
-            jv pv = js_get(vm, v, js_atom(vm, ks));
-            if (vm->throwing) break;
-            size_t mark = len(*o);
-            if (!first) push(o, (uint16_t)',');
-            json_indent(o, gap, depth + 1);
-            json_quote(vm, ks, o);
-            push(o, (uint16_t)':');
-            if (gap) push(o, (uint16_t)' ');
-            if (!json_write(vm, pv, o, gap, depth + 1, stack)) { resize(*o, mark); continue; }
-            first = 0;
-        }
-        if (!first) json_indent(o, gap, depth);
-        push(o, (uint16_t)'}');
-    }
-    pop(stack);
-    return 1;
-}
+/* ---- JSON.parse (JSON.stringify: src/js/json.c) ---- */
 
 /* JSON.parse: a reader over the string's units, strict (ECMA-404), its first error kept as V8 words it: its kind (ek)
    and position (epos) */
@@ -1522,11 +1426,9 @@ static jv console_out(js_vm *vm, uint32_t level, uint32_t args, uint32_t argc) {
         jv v = arg(vm, args, argc, i);
         uint32_t s;
         if (jv_is_obj(v) && !js_is_callable(vm, v) && vm->objs[jv_idx(v)].kind != JK_ERROR) {
-            vector<uint16_t> o;
-            vector<uint32_t> st;
-            if (!json_write(vm, v, &o, 0, 0, &st)) out_ascii(&o, "undefined");
-            if (vm->throwing) { vm->throwing = 0; vm->exception = JV_UNDEF; clear(o); out_ascii(&o, "[object]"); }
-            s = js_str_new(vm, data(o), len(o));
+            jv t = js_json_stringify(vm, v, JV_UNDEF, JV_UNDEF);
+            if (vm->throwing) { vm->throwing = 0; vm->exception = JV_UNDEF; t = jv_str(js_str_ascii(vm, "[object]")); }
+            s = jv_is_str(t) ? jv_idx(t) : js_str_ascii(vm, "undefined");
         } else if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_ERROR) {
             vector<char> t;
             js_error_text(vm, v, &t);
@@ -2156,6 +2058,7 @@ int js_native_hidden(js_vm *vm, uint32_t f) {
     case N_ARRAY: case N_FP_CALL: case N_FP_APPLY: case N_THROW_TE: case N_PR_RESOLVE_FN: case N_PR_REJECT_FN: case N_PR_FIN_OK:
     case N_PR_FIN_ERR: case N_PR_THUNK_VALUE: case N_PR_THUNK_THROW: case N_PR_ELEM_OK: case N_PR_ELEM_ERR: case N_PR_CAP_EXEC:
     case N_AG_RETURN_OK: case N_AG_RETURN_ERR: case N_AFS_UNWRAP: case N_AFS_CLOSE: case N_PX_FIRST + JPX_PROXY:
+    case N_ST_FIRST + JST_GET: case N_ST_FIRST + JST_SET:
     case N_PX_FIRST + JPX_R_APPLY: case N_PX_FIRST + JPX_R_CONSTRUCT: return 1;
     default: return 0;
     }
@@ -3169,10 +3072,11 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_OBJECT:
         if (jv_is_nullish(a0)) return jv_obj(js_obj_new(vm, JK_PLAIN, vm->object_proto));
         return js_to_object(vm, a0);
-    case N_FUNCTION: {
+    case N_FUNCTION: case N_GENERATOR_FN: case N_ASYNC_FN: case N_ASYNCGEN_FN: {
         /* new Function(p1, ..., body): the parameters' text joined by commas and the body's
            read as one function expression, in the global scope */
-        uint32_t src = js_str_ascii(vm, "(function anonymous(");
+        uint32_t src = js_str_ascii(vm, id == N_FUNCTION ? "(function anonymous(" : id == N_GENERATOR_FN ? "(function* anonymous(" :
+                                        id == N_ASYNC_FN ? "(async function anonymous(" : "(async function* anonymous(");
         for (uint32_t i = 0; i + 1 < argc; i++) {
             uint32_t ps = js_to_string(vm, arg(vm, args, argc, i));
             if (!ps) return JV_HOLE;
@@ -4044,10 +3948,18 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (vm->throwing) return JV_HOLE;
         return sobj != JV_UNDEF ? species_fill(vm, sobj, out, vm->objs[out].b) : jv_obj(out);
     }
-    case N_AP_JOIN: case N_AP_TOSTRING: {
+    case N_AP_TOSTRING: {
+        /* its join, called; an object with none as Object.prototype.toString says it */
+        AP_ON_NOTHING();
+        jv o = js_to_object(vm, thisv);
+        jv jf = vm->throwing ? JV_UNDEF : js_get(vm, o, js_atom_ascii(vm, "join"));
+        if (!vm->throwing && !js_is_callable(vm, jf)) jf = js_data_prop(vm, vm->object_proto, A_TOSTRING);
+        return vm->throwing ? JV_HOLE : js_call(vm, jf, o, 0, 0);
+    }
+    case N_AP_JOIN: {
         AP_ON_NOTHING();
         uint32_t sep = A_EMPTY;
-        if (id == N_AP_TOSTRING || a0 == JV_UNDEF) sep = js_str_ascii(vm, ",");
+        if (a0 == JV_UNDEF) sep = js_str_ascii(vm, ",");
         else { sep = js_to_string(vm, a0); if (!sep) return JV_HOLE; }
         uint32_t n = (uint32_t)len_of(vm, thisv);
         vector<uint16_t> out;
@@ -4391,6 +4303,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             if (!fill) return JV_HOLE;
             uint32_t fl = vm->strs[fill].len;
             if (!fl) return jv_str(s);
+            if (target > JS_STR_MAX) return js_throw_msg(vm, vm->range_error_proto, "Invalid string length");
             vector<uint16_t> u;
             uint32_t need = (uint32_t)target - n;
             js_str_flatten(vm, fill);
@@ -4402,7 +4315,13 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         }
         case N_SP_REPEAT: {
             double c = int_arg(vm, args, argc, 0, 0);
-            if (c < 0 || c == INFINITY || c * n > 1e9) return js_throw_msg(vm, vm->range_error_proto, "Invalid count value");
+            if (vm->throwing) return JV_HOLE;
+            if (c < 0 || c == INFINITY) {
+                uint32_t m = js_to_string(vm, jv_is_obj(a0) ? jv_num(c) : a0);
+                return js_throw(vm, jv_obj(js_error_new(vm, vm->range_error_proto, js_str_concat(vm, js_str_ascii(vm, "Invalid count value: "), m))));
+            }
+            if (!n || !c) return jv_str(A_EMPTY);
+            if (c * n > JS_STR_MAX) return js_throw_msg(vm, vm->range_error_proto, "Invalid string length");
             return jv_str(str_repeat(vm, s, (uint32_t)c));
         }
         case N_SP_SPLIT: {
@@ -4585,16 +4504,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         return jv_num(n);
     }
     /* ---- JSON ---- */
-    case N_JSON_STRINGIFY: {
-        uint32_t gap = 0;
-        jv sp = arg(vm, args, argc, 2);
-        if (jv_is_num(sp)) { double g = jv_dbl(sp); gap = g < 0 ? 0 : g > 10 ? 10 : (uint32_t)g; }
-        else if (jv_is_str(sp)) gap = vm->strs[jv_idx(sp)].len > 10 ? 10 : vm->strs[jv_idx(sp)].len;
-        vector<uint16_t> o;
-        vector<uint32_t> st;
-        if (!json_write(vm, a0, &o, gap, 0, &st)) return vm->throwing ? JV_HOLE : JV_UNDEF;
-        return jv_str(js_str_new(vm, data(o), len(o)));
-    }
+    case N_JSON_STRINGIFY: return js_json_stringify(vm, a0, a1, arg(vm, args, argc, 2));
     case N_JSON_PARSE: {
         uint32_t s = js_to_string(vm, a0);
         if (!s) return JV_HOLE;
@@ -5270,7 +5180,23 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, op, "__lookupSetter__", N_OP_LOOKUPSETTER, 1);
 
     uint32_t fp = vm->function_proto;
-    ctor(vm, "Function", N_FUNCTION, 1, fp);
+    uint32_t fctor = ctor(vm, "Function", N_FUNCTION, 1, fp);
+    /* GeneratorFunction, AsyncFunction, AsyncGeneratorFunction: Function's, no globals of their own */
+    static const char *const fkinds[4] = { "", "GeneratorFunction", "AsyncFunction", "AsyncGeneratorFunction" };
+    vm->fn_protos[0] = fp;
+    for (uint32_t i = 1; i < 4; i++) {
+        uint32_t p = js_obj_new(vm, JK_PLAIN, fp), c = js_native_new(vm, N_GENERATOR_FN + i - 1, js_atom_ascii(vm, fkinds[i]), 1);
+        uint32_t gp = i == 1 ? vm->generator_proto : i == 3 ? vm->async_generator_proto : 0;
+        vm->fn_protos[i] = p;
+        js_set_proto(vm, c, fctor);
+        js_define(vm, c, A_PROTOTYPE, jv_obj(p), JS_SHAPE_PROTO);
+        if (gp) {
+            js_define(vm, p, A_PROTOTYPE, jv_obj(gp), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+            js_define(vm, gp, A_CONSTRUCTOR, jv_obj(p), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+        }
+        js_define(vm, p, A_CONSTRUCTOR, jv_obj(c), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+        js_define(vm, p, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_atom_ascii(vm, fkinds[i])), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+    }
     defn(vm, fp, "call", N_FP_CALL, 1);
     defn(vm, fp, "apply", N_FP_APPLY, 2);
     defn(vm, fp, "bind", N_FP_BIND, 1);
