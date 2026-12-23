@@ -2,7 +2,7 @@
 area(frames).
 
 own('Window', [
-    parent, top, length, frameElement, frames, opener, name, closed, postMessage]).
+    parent, top, length, frameElement, frames = same, opener, name, closed, postMessage]).
 replaceable('Window', [parent, length, frames, opener]).
 %% the window's frames, by index and by name
 properties('Window', last).

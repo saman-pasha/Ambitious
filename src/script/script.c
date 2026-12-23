@@ -1850,16 +1850,14 @@ void sh_text_put(js_vm *vm, uint32_t x, jv v, int same) {
 static void sh_location_put(js_vm *vm, uint32_t m, jv v);
 void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     dom_document *d = vm->host->d;
-    if (m == window_location || m == Document_location || (o != vm->global && idl_iface_of(vm->objs[o].c) == IDL_Location)) {
-        sh_location_put(vm, m == window_location || m == Document_location ? Location_href : m, v);
+    if (idl_kind(vm->objs[o].c) != HK_NODE) {
+        if (m == DOMTokenList_value) {
+            uint32_t e = sh_owner(vm, o);
+            if (e) sh_set_attr_v(vm, e, "class", v);
+        } else if (m == window_location) sh_location_put(vm, Location_href, v);
+        else if (o != vm->global && idl_iface_of(vm->objs[o].c) == IDL_Location) sh_location_put(vm, m, v);
         return;
     }
-    if (m == DOMTokenList_value) {
-        uint32_t e = sh_owner(vm, o);
-        if (e) sh_set_attr_v(vm, e, "class", v);
-        return;
-    }
-    if (idl_kind(vm->objs[o].c) != HK_NODE) return;
     uint32_t x = sh_node(vm, jv_obj(o), 1);
     if (!x) return;
     dom_node_kind k = d->node[x].kind;
@@ -1884,6 +1882,7 @@ void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
         return;
     }
     case Element_classList: sh_set_attr_v(vm, x, "class", v); return;
+    case Document_location: sh_location_put(vm, Location_href, v); return;
     case Document_title: {
         /* its title element's text */
         uint32_t t = sh_title(d);

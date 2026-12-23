@@ -1626,33 +1626,33 @@ const idl_row IDL_ROWS[] = {
     { 1044, 208, 1030, 0, 6, 0, 0, 8, 0 }, /* window CSSContainerRule */
     { 1045, 208, 1030, 0, 6, 0, 0, 7, 0 }, /* window CSSConditionRule */
     { 1046, 208, 1030, 0, 6, 0, 0, 37, 0 }, /* window BeforeUnloadEvent */
-    { 1047, 208, 1033, 0, 0, 6, 133, 0, 0 }, /* own(Window) window */
-    { 1048, 208, 1179, 0, 0, 6, 133, 0, 0 }, /* own(Window) self */
-    { 1049, 208, 1545, 0, 0, 6, 134, 0, 0 }, /* own(Window) document */
+    { 1047, 208, 1545, 0, 0, 6, 133, 0, 0 }, /* own(Window) window */
+    { 1048, 208, 1691, 0, 0, 6, 134, 0, 0 }, /* own(Window) self */
+    { 1049, 208, 1545, 0, 0, 6, 135, 0, 0 }, /* own(Window) document */
     { 18, 208, 1051, 0, 0, 4, 16, 0, 0 }, /* own(Window) name */
-    { 144, 208, 1561, 0, 0, 6, 135, 0, 0 }, /* own(Window) location */
+    { 144, 208, 1561, 0, 0, 6, 136, 0, 0 }, /* own(Window) location */
     { 1050, 208, 1547, 0, 0, 2, 43, 0, 0 }, /* own(Window) customElements */
     { 1051, 208, 1547, 0, 0, 8, 3, 0, 0 }, /* own(Window) history */
     { 1052, 208, 1035, 0, 0, 4, 17, 0, 0 }, /* own(Window) closed */
-    { 1053, 208, 1179, 0, 0, 4, 14, 0, 0 }, /* own(Window) frames */
+    { 1053, 208, 1691, 0, 0, 4, 14, 0, 0 }, /* own(Window) frames */
     { 48, 208, 1179, 0, 0, 4, 12, 0, 0 }, /* own(Window) length */
     { 81, 208, 1033, 0, 0, 4, 11, 0, 0 }, /* own(Window) top */
     { 1054, 208, 1179, 0, 0, 4, 15, 0, 0 }, /* own(Window) opener */
     { 1055, 208, 1179, 0, 0, 4, 10, 0, 0 }, /* own(Window) parent */
     { 1056, 208, 1035, 0, 0, 4, 13, 0, 0 }, /* own(Window) frameElement */
-    { 1057, 208, 1547, 0, 0, 6, 136, 0, 0 }, /* own(Window) navigator */
+    { 1057, 208, 1547, 0, 0, 6, 137, 0, 0 }, /* own(Window) navigator */
     { 1058, 208, 1691, 0, 0, 8, 6, 0, 0 }, /* own(Window) screen */
-    { 1059, 208, 1179, 0, 1, 6, 138, 1284, 0 }, /* own(Window) innerWidth */
-    { 1060, 208, 1179, 0, 1, 6, 139, 1284, 0 }, /* own(Window) innerHeight */
-    { 1061, 208, 1179, 0, 1, 6, 140, 1284, 0 }, /* own(Window) scrollX */
-    { 1062, 208, 1179, 0, 1, 6, 142, 1284, 0 }, /* own(Window) pageXOffset */
-    { 1063, 208, 1179, 0, 1, 6, 141, 1284, 0 }, /* own(Window) scrollY */
-    { 1064, 208, 1179, 0, 1, 6, 143, 1284, 0 }, /* own(Window) pageYOffset */
+    { 1059, 208, 1179, 0, 1, 6, 139, 1284, 0 }, /* own(Window) innerWidth */
+    { 1060, 208, 1179, 0, 1, 6, 140, 1284, 0 }, /* own(Window) innerHeight */
+    { 1061, 208, 1179, 0, 1, 6, 141, 1284, 0 }, /* own(Window) scrollX */
+    { 1062, 208, 1179, 0, 1, 6, 143, 1284, 0 }, /* own(Window) pageXOffset */
+    { 1063, 208, 1179, 0, 1, 6, 142, 1284, 0 }, /* own(Window) scrollY */
+    { 1064, 208, 1179, 0, 1, 6, 144, 1284, 0 }, /* own(Window) pageYOffset */
     { 157, 208, 1179, 0, 1, 8, 10, 1284, 0 }, /* own(Window) screenX */
     { 158, 208, 1179, 0, 1, 8, 11, 1284, 0 }, /* own(Window) screenY */
     { 1065, 208, 1179, 0, 1, 8, 8, 1284, 0 }, /* own(Window) outerWidth */
     { 1066, 208, 1179, 0, 1, 8, 9, 1284, 0 }, /* own(Window) outerHeight */
-    { 1067, 208, 1179, 0, 1, 6, 144, 1284, 1 }, /* own(Window) devicePixelRatio */
+    { 1067, 208, 1179, 0, 1, 6, 145, 1284, 1 }, /* own(Window) devicePixelRatio */
     { 1069, 208, 1051, 0, 4, 0, 137, 1068, 0 }, /* own(Window) onpagereveal */
     { 1070, 208, 1179, 0, 1, 8, 12, 1284, 0 }, /* own(Window) screenLeft */
     { 1071, 208, 1179, 0, 1, 8, 13, 1284, 0 }, /* own(Window) screenTop */
@@ -1771,18 +1771,18 @@ const idl_row IDL_ROWS[] = {
     { 664, 208, 1051, 0, 4, 0, 132, 663, 0 }, /* own(Window) onstorage */
     { 666, 208, 1051, 0, 4, 0, 133, 665, 0 }, /* own(Window) onunhandledrejection */
     { 668, 208, 1051, 0, 4, 0, 134, 667, 0 }, /* own(Window) onunload */
-    { 1076, 208, 1691, 0, 0, 6, 137, 0, 0 }, /* own(Window) performance */
+    { 1076, 208, 1691, 0, 0, 6, 138, 0, 0 }, /* own(Window) performance */
     { 1077, 208, 1547, 0, 0, 8, 4, 0, 0 }, /* own(Window) localStorage */
     { 1078, 208, 1547, 0, 0, 8, 5, 0, 0 }, /* own(Window) sessionStorage */
-    { 1079, 208, 1063, 0, 0, 6, 148, 0, 0 }, /* own(Window) alert */
-    { 1080, 208, 1063, 1, 0, 6, 146, 0, 0 }, /* own(Window) cancelAnimationFrame */
+    { 1079, 208, 1063, 0, 0, 6, 149, 0, 0 }, /* own(Window) alert */
+    { 1080, 208, 1063, 1, 0, 6, 147, 0, 0 }, /* own(Window) cancelAnimationFrame */
     { 1081, 208, 1063, 0, 3, 0, 0, 1081, 0 }, /* own(Window) clearInterval */
     { 1082, 208, 1063, 0, 3, 0, 0, 1082, 0 }, /* own(Window) clearTimeout */
-    { 1083, 208, 1063, 1, 0, 6, 147, 0, 0 }, /* own(Window) getComputedStyle */
+    { 1083, 208, 1063, 1, 0, 6, 148, 0, 0 }, /* own(Window) getComputedStyle */
     { 1084, 208, 1063, 1, 0, 8, 7, 0, 0 }, /* own(Window) matchMedia */
     { 1085, 208, 1063, 1, 0, 4, 18, 0, 0 }, /* own(Window) postMessage */
     { 1086, 208, 1063, 1, 3, 0, 0, 1086, 0 }, /* own(Window) queueMicrotask */
-    { 1087, 208, 1063, 1, 0, 6, 145, 0, 0 }, /* own(Window) requestAnimationFrame */
+    { 1087, 208, 1063, 1, 0, 6, 146, 0, 0 }, /* own(Window) requestAnimationFrame */
     { 1088, 208, 1063, 1, 3, 0, 0, 1088, 0 }, /* own(Window) setInterval */
     { 1089, 208, 1063, 1, 3, 0, 0, 1089, 0 }, /* own(Window) setTimeout */
     { 1091, 208, 1051, 0, 4, 0, 140, 1090, 0 }, /* own(Window) ondevicemotion */
@@ -1820,19 +1820,19 @@ const idl_row IDL_ROWS[] = {
     { 1104, 213, 39, 0, 0, 8, 19, 0, 0 }, /* History go */
     { 1105, 213, 39, 2, 0, 8, 20, 0, 0 }, /* History pushState */
     { 1106, 213, 39, 2, 0, 8, 21, 0, 0 }, /* History replaceState */
-    { 43, 214, 1049, 0, 0, 6, 149, 0, 0 }, /* own(Location) href */
-    { 126, 214, 1033, 0, 0, 6, 150, 0, 0 }, /* own(Location) origin */
-    { 1107, 214, 1049, 0, 0, 6, 151, 0, 0 }, /* own(Location) protocol */
-    { 499, 214, 1049, 0, 0, 6, 152, 0, 0 }, /* own(Location) host */
-    { 1108, 214, 1049, 0, 0, 6, 153, 0, 0 }, /* own(Location) hostname */
-    { 1109, 214, 1049, 0, 0, 6, 154, 0, 0 }, /* own(Location) port */
-    { 1110, 214, 1049, 0, 0, 6, 155, 0, 0 }, /* own(Location) pathname */
-    { 260, 214, 1049, 0, 0, 6, 156, 0, 0 }, /* own(Location) search */
-    { 1111, 214, 1049, 0, 0, 6, 157, 0, 0 }, /* own(Location) hash */
-    { 715, 214, 1057, 1, 0, 6, 158, 0, 0 }, /* own(Location) assign */
-    { 1112, 214, 1057, 0, 0, 6, 159, 0, 0 }, /* own(Location) reload */
-    { 89, 214, 1057, 1, 0, 6, 160, 0, 0 }, /* own(Location) replace */
-    { 91, 214, 1057, 0, 0, 6, 161, 0, 0 }, /* own(Location) toString */
+    { 43, 214, 1049, 0, 0, 6, 150, 0, 0 }, /* own(Location) href */
+    { 126, 214, 1033, 0, 0, 6, 151, 0, 0 }, /* own(Location) origin */
+    { 1107, 214, 1049, 0, 0, 6, 152, 0, 0 }, /* own(Location) protocol */
+    { 499, 214, 1049, 0, 0, 6, 153, 0, 0 }, /* own(Location) host */
+    { 1108, 214, 1049, 0, 0, 6, 154, 0, 0 }, /* own(Location) hostname */
+    { 1109, 214, 1049, 0, 0, 6, 155, 0, 0 }, /* own(Location) port */
+    { 1110, 214, 1049, 0, 0, 6, 156, 0, 0 }, /* own(Location) pathname */
+    { 260, 214, 1049, 0, 0, 6, 157, 0, 0 }, /* own(Location) search */
+    { 1111, 214, 1049, 0, 0, 6, 158, 0, 0 }, /* own(Location) hash */
+    { 715, 214, 1057, 1, 0, 6, 159, 0, 0 }, /* own(Location) assign */
+    { 1112, 214, 1057, 0, 0, 6, 160, 0, 0 }, /* own(Location) reload */
+    { 89, 214, 1057, 1, 0, 6, 161, 0, 0 }, /* own(Location) replace */
+    { 91, 214, 1057, 0, 0, 6, 162, 0, 0 }, /* own(Location) toString */
     { 48, 215, 11, 0, 0, 1, 20, 0, 0 }, /* MediaList length */
     { 1113, 215, 27, 0, 0, 1, 22, 0, 0 }, /* MediaList mediaText */
     { 1114, 215, 39, 1, 0, 1, 23, 0, 0 }, /* MediaList appendMedium */
@@ -1851,22 +1851,22 @@ const idl_row IDL_ROWS[] = {
     { 1121, 217, 11, 0, 1, 7, 12, 1025, 0 }, /* MutationRecord attributeName */
     { 1122, 217, 11, 0, 1, 7, 13, 1025, 0 }, /* MutationRecord attributeNamespace */
     { 133, 217, 11, 0, 1, 7, 14, 1025, 0 }, /* MutationRecord oldValue */
-    { 1123, 218, 11, 0, 0, 6, 175, 0, 0 }, /* Navigator maxTouchPoints */
-    { 1124, 218, 11, 0, 0, 6, 177, 0, 0 }, /* Navigator doNotTrack */
-    { 1125, 218, 11, 0, 0, 6, 176, 0, 0 }, /* Navigator hardwareConcurrency */
-    { 1126, 218, 11, 0, 0, 6, 172, 0, 0 }, /* Navigator cookieEnabled */
-    { 1127, 218, 11, 0, 0, 6, 171, 0, 0 }, /* Navigator appCodeName */
-    { 1128, 218, 11, 0, 0, 6, 170, 0, 0 }, /* Navigator appName */
-    { 1129, 218, 11, 0, 0, 6, 165, 0, 0 }, /* Navigator platform */
-    { 1130, 218, 11, 0, 0, 6, 168, 0, 0 }, /* Navigator product */
-    { 1131, 218, 11, 0, 0, 6, 169, 0, 0 }, /* Navigator productSub */
-    { 1132, 218, 11, 0, 0, 6, 162, 0, 0 }, /* Navigator userAgent */
-    { 1133, 218, 11, 0, 0, 6, 166, 0, 0 }, /* Navigator vendor */
-    { 1134, 218, 11, 0, 0, 6, 167, 0, 0 }, /* Navigator vendorSub */
-    { 1135, 218, 11, 0, 0, 6, 163, 0, 0 }, /* Navigator language */
-    { 1136, 218, 523, 0, 0, 6, 164, 0, 0 }, /* Navigator languages */
-    { 1137, 218, 11, 0, 0, 6, 173, 0, 0 }, /* Navigator onLine */
-    { 1138, 218, 11, 0, 0, 6, 174, 0, 0 }, /* Navigator pdfViewerEnabled */
+    { 1123, 218, 11, 0, 0, 6, 176, 0, 0 }, /* Navigator maxTouchPoints */
+    { 1124, 218, 11, 0, 0, 6, 178, 0, 0 }, /* Navigator doNotTrack */
+    { 1125, 218, 11, 0, 0, 6, 177, 0, 0 }, /* Navigator hardwareConcurrency */
+    { 1126, 218, 11, 0, 0, 6, 173, 0, 0 }, /* Navigator cookieEnabled */
+    { 1127, 218, 11, 0, 0, 6, 172, 0, 0 }, /* Navigator appCodeName */
+    { 1128, 218, 11, 0, 0, 6, 171, 0, 0 }, /* Navigator appName */
+    { 1129, 218, 11, 0, 0, 6, 166, 0, 0 }, /* Navigator platform */
+    { 1130, 218, 11, 0, 0, 6, 169, 0, 0 }, /* Navigator product */
+    { 1131, 218, 11, 0, 0, 6, 170, 0, 0 }, /* Navigator productSub */
+    { 1132, 218, 11, 0, 0, 6, 163, 0, 0 }, /* Navigator userAgent */
+    { 1133, 218, 11, 0, 0, 6, 167, 0, 0 }, /* Navigator vendor */
+    { 1134, 218, 11, 0, 0, 6, 168, 0, 0 }, /* Navigator vendorSub */
+    { 1135, 218, 11, 0, 0, 6, 164, 0, 0 }, /* Navigator language */
+    { 1136, 218, 523, 0, 0, 6, 165, 0, 0 }, /* Navigator languages */
+    { 1137, 218, 11, 0, 0, 6, 174, 0, 0 }, /* Navigator onLine */
+    { 1138, 218, 11, 0, 0, 6, 175, 0, 0 }, /* Navigator pdfViewerEnabled */
     { 72, 219, 39, 0, 3, 0, 0, 72, 0 }, /* NodeList entries */
     { 75, 219, 39, 0, 3, 0, 0, 75, 0 }, /* NodeList keys */
     { 76, 219, 39, 0, 3, 0, 0, 76, 0 }, /* NodeList values */
@@ -3790,8 +3790,8 @@ const uint32_t IDL_NAME_AT[1335] = {
     17508, 17513, 17517, 17524, 17531, 17540, 17546,
 };
 const uint32_t IDL_NNAMES = 1335;
-const uint32_t IDL_AREA_AT[] = { 0, 0, 80, 123, 161, 179, 260, 437, 451, 0 };
-const uint32_t IDL_HANDLER_AT = 499, IDL_NKEYS = 643;
+const uint32_t IDL_AREA_AT[] = { 0, 0, 80, 123, 161, 179, 260, 438, 452, 0 };
+const uint32_t IDL_HANDLER_AT = 500, IDL_NKEYS = 644;
 /* the event handler attributes' types, each at its number */
 const uint32_t IDL_HANDLERS[144] = { 0, 177, 241, 244, 246, 248, 250, 252, 254, 256, 258, 260, 262, 264, 266, 268, 270, 272, 274, 276, 278, 280, 282, 284, 286, 288, 290, 292, 294, 296, 298, 300, 302, 304, 306, 308, 310, 312, 314, 316, 318, 320, 322, 324, 326, 328, 330, 332, 334, 336, 338, 340, 342, 344, 346, 348, 350, 352, 354, 356, 358, 360, 362, 364, 366, 368, 370, 372, 374, 376, 378, 380, 382, 384, 386, 388, 390, 392, 394, 396, 398, 400, 90, 403, 405, 407, 409, 411, 413, 415, 417, 419, 421, 423, 425, 427, 429, 431, 433, 435, 437, 439, 441, 443, 445, 447, 449, 451, 453, 455, 457, 459, 461, 463, 465, 490, 492, 494, 496, 637, 639, 641, 643, 645, 647, 649, 651, 653, 655, 657, 659, 661, 663, 665, 667, 669, 671, 1068, 1072, 1074, 1090, 1092, 1094, 1096, };
 const uint32_t IDL_NHANDLERS = 143;
