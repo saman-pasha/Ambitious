@@ -8,8 +8,8 @@
    a callback, are the next period's. A callback asked for with a timeout is late when the period comes after it (a page
    busy meanwhile): didTimeout is true then and no time remains.
 
-   timeRemaining() is less at each reading, by the time a script's reading of the clock takes, so that a loop that works
-   while time remains comes to its end. */
+   timeRemaining() reads the page's clock (js_clock), which each reading and the work done since the last move on, so that a
+   loop that works while time remains comes to its end. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -135,8 +135,7 @@ jv script_idle_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t a
     if (m == window_cancelIdleCallback) return id_cancel(vm, js_arg(vm, args, argc, 0));
     /* IdleDeadline.timeRemaining() */
     jv end = idl_field(vm, o, KEPT_idle_end);
-    double left = jv_is_num(end) ? jv_dbl(end) - vm->now : 0;
-    vm->now += 0.005;
+    double left = jv_is_num(end) ? jv_dbl(end) - js_clock(vm) : 0;
     return jv_num(left > 0 ? floor(left * 10) / 10 : 0);
 }
 jv script_idle_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
