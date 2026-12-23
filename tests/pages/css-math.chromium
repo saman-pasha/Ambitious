@@ -1,0 +1,230 @@
+-- width
+round(23px, 5px) | calc(25px) | 25px
+round(up, 21px, 5px) | calc(25px) | 25px
+round(down, 24px, 5px) | calc(20px) | 20px
+round(to-zero, 24.9px, 5px) | calc(20px) | 20px
+round(nearest, 22.5px, 5px) | calc(25px) | 25px
+round(23.4px) | none | 10px | by a rule 400px
+round(1em, 7px) | round(1em, 7px) | 21px
+round(37%, 25px) | round(37%, 25px) | 150px
+mod(18px, 5px) | calc(3px) | 3px
+mod(18px, -5px) | calc(-2px) | 0px
+rem(18px, 5px) | calc(3px) | 3px
+rem(118%, 50px) | rem(118%, 50px) | 21.9844px
+max(1em, 5%) | max(1em, 5%) | 20px
+min(100%, 300px) | min(100%, 300px) | 300px
+clamp(10px, 50%, 150px) | clamp(10px, 50%, 150px) | 150px
+clamp(none, 50%, 150px) | min(50%, 150px) | 150px
+clamp(10px, 50%, none) | max(10px, 50%) | 200px
+clamp(none, 12px, none) | calc(12px) | 12px
+calc(10px * sin(90deg)) | calc(10px) | 10px
+calc(10px * sin(pi / 2)) | calc(10px) | 10px
+calc(10px * cos(0)) | calc(10px) | 10px
+calc(10px * tan(45deg)) | calc(10px) | 10px
+calc(1px * hypot(3, 4)) | calc(5px) | 5px
+hypot(30px, 40px) | calc(50px) | 50px
+hypot(1em, 0px) | hypot(1em, 0px) | 20px
+hypot(30%, 40px) | hypot(30%, 40px) | 126.484px
+calc(1px * pow(2, 5)) | calc(32px) | 32px
+calc(1px * sqrt(81)) | calc(9px) | 9px
+calc(1px * exp(1)) | calc(2.71828px) | 2.70312px
+calc(1px * log(8, 2)) | calc(3px) | 3px
+calc(1px * log(e)) | calc(1px) | 1px
+abs(-12px) | calc(12px) | 12px
+abs(-3em) | abs(-3em) | 60px
+abs(-10%) | abs(-10%) | 40px
+calc(5px * sign(-3px) + 20px) | calc(15px) | 15px
+calc(20px + 1em * sign(1em - 5px)) | calc(20px + (1em * sign(1em - 5px))) | 40px
+calc(100px * progress(5, 0, 20)) | calc(25px) | 25px
+calc(100px * progress(15px, 10px, 1em)) | calc(100px * progress(15px, 10px, 1em)) | 50px
+calc(1px * e * pi) | calc(8.53973px) | 8.53125px
+calc(1px * infinity) | calc(infinity * 1px) | 3.35544e+07px
+calc(-1px * infinity) | calc(-infinity * 1px) | 0px
+calc(1px * NaN) | calc(NaN * 1px) | 0px
+calc(1px / 0) | calc(infinity * 1px) | 3.35544e+07px
+calc(0px / 0) | calc(NaN * 1px) | 0px
+max(1px, calc(NaN * 1px)) | calc(NaN * 1px) | 0px
+calc(1px * -infinity + 5px) | calc(-infinity * 1px) | 0px
+round(1px, 0px) | calc(NaN * 1px) | 0px
+round(infinity * 1px, 5px) | calc(infinity * 1px) | 3.35544e+07px
+mod(1px, 0px) | calc(NaN * 1px) | 0px
+mod(-5px, infinity * 1px) | calc(NaN * 1px) | 0px
+rem(-5px, infinity * 1px) | calc(-5px) | 0px
+calc(3 * (1em + 2px) / 2) | calc(1.5em + 3px) | 33px
+calc(50% - (10px - 1em)) | calc(50% + 1em - 10px) | 210px
+calc(-1 * -5px) | calc(5px) | 5px
+calc(-5px) | calc(-5px) | 0px
+calc(10px + 1in + 1cm) | calc(143.795px) | 143.781px
+calc(2 * 3) | none | 10px | by a rule 400px
+calc(1px + 1) | none | 10px | by a rule 400px
+calc(1px * 1px) | none | 10px | by a rule 400px
+calc(1 / 1px) | none | 10px | by a rule 400px
+calc(1px / 1px * 7px) | calc((1px / 1px) * 7px) | 7px
+calc(100% / 3px) | none | 10px | by a rule 400px
+round(1px, 5%) | round(1px, 5%) | 0px
+round(up, 1px) | none | 10px | by a rule 400px
+round(sideways, 1px, 2px) | none | 10px | by a rule 400px
+mod(1px) | none | 10px | by a rule 400px
+sin(1px) | none | 10px | by a rule 400px
+pow(1px, 2) | none | 10px | by a rule 400px
+clamp(1px, 2px) | none | 10px | by a rule 400px
+min() | none | 10px | by a rule 400px
+max(1px, 2) | none | 10px | by a rule 400px
+calc() | none | 10px | by a rule 400px
+calc(1px+2px) | none | 10px | by a rule 400px
+calc(1px -2px) | none | 10px | by a rule 400px
+calc(1px - 2px) | calc(-1px) | 0px
+calc(auto) | none | 10px | by a rule 400px
+calc-size(auto, size) | calc-size(auto, size) | 10px
+stretch | stretch | 400px
+-- margin-left
+round(-23px, 5px) | calc(-25px) | -25px
+round(up, -21px, 5px) | calc(-20px) | -20px
+round(down, -21px, 5px) | calc(-25px) | -25px
+round(to-zero, -24px, 5px) | calc(-20px) | -20px
+mod(-18px, 5px) | calc(2px) | 2px
+rem(-18px, 5px) | calc(-3px) | -3px
+abs(-1px * 3) | calc(3px) | 3px
+calc(1px * asin(1) / 1deg) | calc((1px * 90deg) / 1deg) | 90px
+calc(1px * atan2(1, 1) / 1deg) | calc((1px * 45deg) / 1deg) | 45px
+calc(1px * atan2(3px, 3px) / 1deg) | calc((1px * 45deg) / 1deg) | 45px
+calc(1px * acos(0.5) / 1deg) | calc((1px * 60deg) / 1deg) | 60px
+clamp(5px, -10px, 2px) | calc(5px) | 5px
+calc((1px + 2px) * (3 - 5)) | calc(-6px) | -6px
+calc(1px - (2px - (3px - 1em))) | calc(-1em + 2px) | -18px
+-- opacity
+round(0.76, 0.25) | calc(0.75) | 0.75
+calc(1 / 3) | calc(0.333333) | 0.333333
+calc(50%) | calc(50%) | 0.5
+calc(3 * 0.1) | calc(0.3) | 0.3
+max(0.2, 0.3) | calc(0.3) | 0.3
+clamp(0, 2, 0.5) | calc(0.5) | 0.5
+sin(30deg) | calc(0.5) | 0.5
+calc(2) | calc(2) | 1
+calc(-1) | calc(-1) | 0
+calc(infinity) | calc(infinity) | 1
+calc(NaN) | calc(NaN) | 0
+sign(-1px) | calc(-1) | 0
+sign(5%) | sign(5%) | 1
+progress(1, 0, 4) | calc(0.25) | 0.25
+calc(10% + 0.5) | none | 1
+-- z-index
+round(7, 5) | calc(5) | 5
+calc(2.5) | calc(2.5) | 3
+calc(-2.5) | calc(-2.5) | -2
+calc(5 / 2) | calc(2.5) | 3
+round(2.4) | calc(2) | 2
+max(1, 2.6) | calc(2.6) | 3
+calc(infinity) | calc(infinity) | 2147483647
+calc(-infinity) | calc(-infinity) | -2147483648
+calc(NaN) | calc(NaN) | 0
+calc(1px / 1px) | calc(1px / 1px) | 1
+mod(7, 4) | calc(3) | 3
+2.5 | none | auto
+-- order
+calc(1.5) | calc(1.5) | 2
+calc(-1.5) | calc(-1.5) | -1
+calc(1.49) | calc(1.49) | 1
+round(up, 1.2) | calc(2) | 2
+1.5 | none | 0
+-- line-height
+calc(3 / 2) | calc(1.5) | 30px
+calc(1em * 2) | calc(2em) | 40px
+round(1.27, 0.1) | calc(1.3) | 26px
+calc(-1) | calc(-1) | 0px
+calc(100% + 2px) | calc(100% + 2px) | 22px
+max(1, 2) | calc(2) | 40px
+calc(1 * 150%) | calc(150%) | 30px
+-- font-size
+round(1.3em, 1px) | round(1.3em, 1px) | 26px
+max(1em, 12px) | max(1em, 12px) | 20px
+calc(1em * pow(1.2, 2)) | calc(1.44em) | 28.8px
+clamp(1rem, 5%, 2rem) | clamp(1rem, 5%, 2rem) | 16px
+calc(-5px) | calc(-5px) | 0px
+calc(100% + 1px) | calc(100% + 1px) | 21px
+calc(10px * sqrt(2)) | calc(14.1421px) | 14.1421px
+-- letter-spacing
+calc(0.05em * 2) | calc(0.1em) | 2px
+round(1.4px) | none | normal
+calc(-1px * 2) | calc(-2px) | -2px
+-- flex-grow
+calc(1 / 4) | calc(0.25) | 0.25
+calc(-2) | calc(-2) | 0
+max(1, 3) | calc(3) | 3
+round(1.6) | calc(2) | 2
+-- border-top-left-radius
+calc(1px + 1em) | calc(1em + 1px) | 21px
+round(7px, 4px) | calc(8px) | 8px
+calc(10% + 1px) max(1px, 2%) | calc(10% + 1px) max(1px, 2%) | calc(10% + 1px) max(1px, 2%)
+calc(-3px) | calc(-3px) | 0px
+-- transform
+rotate(calc(1turn / 8)) | rotate(calc(45deg)) | matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)
+rotate(atan2(1, 1)) | rotate(calc(45deg)) | matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)
+rotate(round(50deg, 45deg)) | rotate(calc(45deg)) | matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, 0)
+rotate(calc(0.5rad * 2)) | rotate(calc(57.2958deg)) | matrix(0.540302, 0.841471, -0.841471, 0.540302, 0, 0)
+scale(calc(1 / 2)) | scale(calc(0.5)) | matrix(0.5, 0, 0, 0.5, 0, 0)
+scale(max(1, 2), round(1.4)) | scale(calc(2), calc(1)) | matrix(2, 0, 0, 1, 0, 0)
+translate(calc(10px + 5%), max(1px, 2em)) | translate(calc(5% + 10px), max(1px, 2em)) | matrix(1, 0, 0, 1, 10.5, 40)
+translateX(calc(1px * infinity)) | translateX(calc(infinity * 1px)) | matrix(1, 0, 0, 1, 3.35544e+07, 0)
+rotate(calc(1deg * infinity)) | rotate(calc(infinity * 1deg)) | matrix(1, 0, 0, 1, 0, 0)
+rotate(calc(1)) | none | none
+-- transition-duration
+calc(1s + 200ms) | calc(1.2s) | 1.2s
+max(100ms, 0.2s) | calc(0.2s) | 0.2s
+calc(1s * 3 / 4) | calc(0.75s) | 0.75s
+round(1.26s, 0.5s) | calc(1.5s) | 1.5s
+calc(-1s) | calc(-1s) | 0s
+calc(1s * infinity) | calc(infinity * 1s) | 1.79769e+308s
+-- transition-delay
+calc(-1s) | calc(-1s) | -1s
+mod(5s, 3s) | calc(2s) | 2s
+calc(2) | none | 0s
+-- background-position
+calc(10px + 5%) max(1px, 2px) | calc(5% + 10px) calc(2px) | calc(5% + 10px) 2px
+round(7px, 5px) | calc(5px) center | 5px 50%
+right calc(1px + 1em) top 3px | right calc(1em + 1px) top 3px | calc(100% - 21px) 3px
+-- background-size
+calc(100% / 3) round(8px, 5px) | calc(33.3333%) calc(10px) | 33.3333% 10px
+max(1em, 5px) | max(1em, 5px) auto | 20px auto
+-- grid-template-columns
+repeat(calc(1 + 1), 1fr) | repeat(calc(2), 1fr) | repeat(2, 1fr)
+repeat(round(2.4), 10px) | repeat(calc(2), 10px) | repeat(2, 10px)
+calc(10px + 5%) minmax(max(1px, 2px), 1fr) | calc(5% + 10px) minmax(calc(2px), 1fr) | calc(5% + 10px) minmax(2px, 1fr)
+repeat(auto-fill, calc(10px * 2)) | repeat(auto-fill, calc(20px)) | repeat(auto-fill, 20px)
+-- color
+rgb(calc(255 / 2) round(12.6) max(1, 2)) | rgb(128, 13, 2) | rgb(128, 13, 2)
+rgb(calc(50%) 0 0) | rgb(128, 0, 0) | rgb(128, 0, 0)
+hsl(calc(60deg * 2) 100% 50%) | rgb(0, 255, 0) | rgb(0, 255, 0)
+rgb(0 0 0 / calc(1 / 2)) | rgba(0, 0, 0, 0.5) | rgba(0, 0, 0, 0.5)
+rgb(calc(infinity) 0 calc(-infinity)) | rgb(255, 0, 0) | rgb(255, 0, 0)
+-- aspect-ratio
+calc(3 / 2) | calc(1.5) / 1 | 1.5 / 1
+calc(16) / calc(9) | calc(16) / calc(9) | 16 / 9
+round(1.4) / 2 | calc(1) / 2 | 1 / 2
+-- tab-size
+calc(3 + 1) | calc(4) | 4
+round(3.7) | calc(4) | 4
+calc(1em) | calc(1em) | 20px
+calc(-4) | calc(-4) | 0
+-- -webkit-line-clamp
+calc(1 + 2) | calc(3) | 3
+round(2.5) | calc(3) | 3
+calc(-1) | calc(-1) | 1
+calc(0.4) | calc(0.4) | 1
+-- stroke-width
+calc(2 + 1) | calc(3) | calc(3px)
+calc(1px * 3) | calc(3px) | 3px
+calc(1% + 1px) | calc(1% + 1px) | calc(1% + 1px)
+calc(-2) | calc(-2) | calc(-2px)
+-- box-shadow
+calc(1px * 2) max(1px, 3px) round(4.4px) calc(-1px) red | none | none
+1px 1px calc(-3px) blue | blue 1px 1px calc(-3px) | rgb(0, 0, 255) 1px 1px 0px 0px
+-- filter
+blur(calc(1px * 2)) | blur(calc(2px)) | blur(2px)
+brightness(calc(1 / 2)) | brightness(calc(0.5)) | brightness(0.5)
+hue-rotate(calc(1turn / 4)) | hue-rotate(calc(90deg)) | hue-rotate(90deg)
+opacity(calc(-1)) | opacity(calc(-1)) | opacity(0)
+-- clip-path
+inset(calc(10% + 1px) round calc(1px * 2)) | inset(calc(10% + 1px) round calc(2px)) | inset(calc(10% + 1px) round 2px)
+circle(max(1px, 10%) at calc(50% + 1px) 0) | circle(max(1px, 10%) at calc(50% + 1px) 0px) | circle(max(1px, 10%) at calc(50% + 1px) 0px)
+polygon(calc(1px + 1%) 0, 0 round(7px, 5px), 100% 100%) | polygon(calc(1% + 1px) 0px, 0px calc(5px), 100% 100%) | polygon(calc(1% + 1px) 0px, 0px 5px, 100% 100%)
