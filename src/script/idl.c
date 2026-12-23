@@ -69,6 +69,14 @@ static jv idl_slot(js_vm *vm, uint32_t o, uint32_t key) {
 void idl_set_field(js_vm *vm, uint32_t o, uint32_t field, jv v) { js_define(vm, o, idl_field_key(vm, field), v, JS_SHAPE_HIDDEN); }
 jv idl_field(js_vm *vm, uint32_t o, uint32_t field) { return idl_slot(vm, o, idl_field_key(vm, field)); }
 void idl_set_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m, jv v) { js_define(vm, o, idl_key(vm, area, m), v, JS_SHAPE_HIDDEN); }
+jv idl_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m) {
+    uint32_t key = idl_key(vm, area, m);
+    jv v = idl_slot(vm, o, key);
+    if (v != JV_HOLE) return v;
+    v = idl_area_get(vm, area, m, o);
+    if (!vm->throwing) js_define(vm, o, key, v, JS_SHAPE_HIDDEN);
+    return v;
+}
 
 /* ---- functions, prototypes, interface objects ---- */
 
@@ -337,13 +345,7 @@ static uint32_t idl_handler_of(js_vm *vm, uint32_t row, uint32_t o) {
 static jv idl_read(js_vm *vm, uint32_t row, uint32_t o) {
     uint32_t how = IDL_ROWS[row].how, area = IDL_ROWS[row].area, m = IDL_ROWS[row].m;
     if (how == IDL_BY_CASE) {
-        if (!(IDL_ROWS[row].flags & IDL_F_SAME)) return idl_area_get(vm, area, m, o);
-        uint32_t key = idl_key(vm, area, m);
-        jv v = idl_slot(vm, o, key);
-        if (v != JV_HOLE) return v;
-        v = idl_area_get(vm, area, m, o);
-        if (!vm->throwing) js_define(vm, o, key, v, JS_SHAPE_HIDDEN);
-        return v;
+        return (IDL_ROWS[row].flags & IDL_F_SAME) ? idl_same(vm, o, area, m) : idl_area_get(vm, area, m, o);
     }
     if (how == IDL_BY_FIELD) {
         jv v = idl_slot(vm, o, idl_key(vm, area, m));
@@ -414,11 +416,12 @@ static jv idl_method(js_vm *vm, uint32_t row, jv thisv, uint32_t args, uint32_t 
     if (argc < IDL_ROWS[row].len) return idl_few(vm, IDL_ROWS[row].len, argc);
     return idl_area_call(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, args, argc);
 }
-/* new of an interface object (newt: new.target), or a call of it */
+/* new of an interface object (newt: new.target), or a call of it: what has no constructor in Chromium says so either way */
 static jv idl_construct(js_vm *vm, uint32_t i, jv callee, uint32_t args, uint32_t argc, jv newt) {
     idl_iface f = IDL_IFACES[i];
-    if (newt == JV_UNDEF && (f.flags & 4)) return idl_throw(vm, "Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
-    if (newt == JV_UNDEF || !f.ctor_m) return (f.flags & 8) ? js_throw_msg(vm, vm->type_error_proto, "Illegal constructor") : idl_throw(vm, "Illegal constructor");
+    if (newt == JV_UNDEF && !(f.flags & 4)) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
+    if (newt == JV_UNDEF) return idl_throw(vm, "Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
+    if (!f.ctor_m) return idl_throw(vm, "Illegal constructor");
     if (argc < f.ctor_len) return idl_few(vm, f.ctor_len, argc);
     jv v = idl_area_new(vm, f.ctor_area, f.ctor_m, i, args, argc, newt);
     if (vm->throwing || !jv_is_obj(v) || newt == callee || !jv_is_obj(newt)) return v;
@@ -490,6 +493,7 @@ static int idl_hidden(js_vm *vm, uint32_t o, uint32_t key) {
 int js_host_own(js_vm *vm, uint32_t o, uint32_t key, jv *v, uint32_t *flags) {
     if (js_key_is_sym(key)) return 0;
     uint32_t i = idl_index(vm, key), p = idl_properties(vm, o);
+    if (!p) { *flags = 0; return script_unlisted_own(vm, o, key, v); }
     if (i == IDL_NAME && !(p & 256) && idl_hidden(vm, o, key)) return 0;
     return idl_area_own(vm, p & 255, o, key, i, v, flags);
 }
@@ -497,16 +501,16 @@ int js_host_put(js_vm *vm, uint32_t o, uint32_t key, jv v, int *handled) {
     *handled = 0;
     if (js_key_is_sym(key)) return 1;
     uint32_t i = idl_index(vm, key), p = idl_properties(vm, o);
-    if (i == IDL_NAME && !(p & 256) && idl_hidden(vm, o, key)) return 1;
+    if (p && i == IDL_NAME && !(p & 256) && idl_hidden(vm, o, key)) return 1;
     int watched = idl_before(vm);
-    int r = idl_area_put(vm, p & 255, o, key, i, v, handled);
+    int r = p ? idl_area_put(vm, p & 255, o, key, i, v, handled) : script_unlisted_put(vm, o, key, v, handled);
     if (watched) script_after_call(vm);
     return vm->throwing ? 0 : r;
 }
 int js_host_delete(js_vm *vm, uint32_t o, uint32_t key) {
     if (js_key_is_sym(key)) return -1;
     uint32_t i = idl_index(vm, key), p = idl_properties(vm, o);
-    if (i == IDL_NAME && !(p & 256) && idl_hidden(vm, o, key)) return -1;
+    if (!p || (i == IDL_NAME && !(p & 256) && idl_hidden(vm, o, key))) return -1;
     int watched = idl_before(vm);
     int r = idl_area_delete(vm, p & 255, o, key, i);
     if (watched) script_after_call(vm);
@@ -517,11 +521,51 @@ int js_host_item(js_vm *vm, uint32_t o, uint32_t i, jv *v) {
     uint32_t f = 0;
     return idl_area_own(vm, idl_properties(vm, o) & 255, o, 0, i, v, &f);
 }
-void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) { idl_area_names(vm, idl_properties(vm, o) & 255, o, enumerable_only, arr); }
-/* Chromium's objects with such properties, and its window, take no freezing */
-int js_host_prevent(js_vm *vm, uint32_t o, int freeze) {
+/* the unit asked once for the indexes, which come first; its names, kept, come after the object's own */
+void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32_t arr) {
+    struct js_host *h = vm->host;
+    uint32_t p = idl_properties(vm, o), f = 0;
+    if (!p) return;
+    if (named) {
+        for (size_t i = 0; i < len(h->idl_left); i++) {
+            uint32_t a = h->idl_left[i];
+            int live = 0;
+            if (!js_shape_entry(vm, o, a, &f, &live) || !live) js_array_push(vm, arr, jv_str(a));
+        }
+        clear(h->idl_left);
+        return;
+    }
+    uint32_t all = js_array_new(vm, 0), i = 0;
+    clear(h->idl_left);
+    idl_area_names(vm, p & 255, o, enumerable_only, all);
+    for (uint32_t k = 0; k < vm->objs[all].b; k++) {
+        jv s = js_array_get(vm, all, k);
+        uint32_t a = js_atom(vm, jv_idx(s));
+        if (js_atom_index(vm, a, &i)) js_array_push(vm, arr, s);
+        else push(h->idl_left, a);
+    }
+}
+/* one of an object's indexed or named properties that the unit refused, in strict code: Chromium's words */
+int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int del) {
+    jv v;
+    uint32_t f, i = js_key_is_sym(key) ? IDL_NAME : idl_index(vm, key);
+    if (js_key_is_sym(key) || !idl_properties(vm, o) || (i == IDL_NAME && !js_host_own(vm, o, key, &v, &f))) return 0;
+    char m[400];
+    const char *of = idl_text(IDL_IFACES[idl_iface_of(vm->objs[o].c)].name);
+    vector<char> t;
+    js_str_to_utf8(vm, key, &t);
+    int n = (int)len(t) < 160 ? (int)len(t) : 160;
+    if (i != IDL_NAME && del) snprintf(m, sizeof m, "Failed to delete an indexed property [%u] from '%s': Index property deleter is not supported.", (unsigned)i, of);
+    else if (i != IDL_NAME) snprintf(m, sizeof m, "Failed to set an indexed property [%u] on '%s': Indexed property setter is not supported.", (unsigned)i, of);
+    else if (del) snprintf(m, sizeof m, "Failed to delete a named property '%.*s' from '%s': Named property deleter is not supported.", n, data(t), of);
+    else snprintf(m, sizeof m, "Failed to set a named property '%.*s' on '%s': Named property setter is not supported.", n, data(t), of);
+    js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, js_str_utf8(vm, m, strlen(m)))));
+    return 1;
+}
+/* Chromium's objects with such properties, and its window, take no freezing, no sealing */
+int js_host_prevent(js_vm *vm, uint32_t o, int how) {
     if (!(vm->objs[o].flags & JO_EXOTIC) && o != vm->global) return 1;
-    js_throw_msg(vm, vm->type_error_proto, freeze ? "Cannot freeze" : "Cannot prevent extensions");
+    js_throw_msg(vm, vm->type_error_proto, how == 1 ? "Cannot freeze" : how == 2 ? "Cannot seal" : "Cannot prevent extensions");
     return 0;
 }
 

@@ -35,7 +35,8 @@
      a DOMException.
    PROPERTIES BY INDEX OR NAME (a list's items, a form's controls): properties('HTMLCollection', last) in the facts file
      (first: before the object's other properties, as [LegacyOverrideBuiltIns] has them), and in the unit
-     script_AREA_own(vm, o, key, i, v, flags)   1 when o has one: by index (i its number), or by name (i IDL_NAME)
+     script_AREA_own(vm, o, key, i, v, flags)   1 when o has one: by index (i its number; key may be 0), or by name (i
+                                                IDL_NAME, key its atom)
      script_AREA_names(vm, o, enumerable, arr)  their names, pushed onto arr, indexes first
      script_AREA_put(vm, o, key, i, v, handled) one written: *handled 1 when it is the unit's to say (1 done, 2 refused)
      script_AREA_delete(vm, o, key, i)          1 deleted, 0 refused, -1 none there
@@ -49,7 +50,7 @@
    its methods, the interface objects) are kept the same way. */
 #ifndef AMB_SCRIPT_IDL_H
 #define AMB_SCRIPT_IDL_H
-#include "src/script/idl/interfaces.h"
+#include "idl/interfaces.h"
 
 /* ---- the table (src/script/idl_table.c, generated) ---- */
 /* a member: its name's number, its interface, its flags (IDL_F_*), its length, who answers it (IDL_BY_*), the unit's
@@ -97,9 +98,7 @@ int idl_area_delete(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t
 #define IDL_NAME 0xFFFFFFFFu
 /* the units' natives' numbers: this, the area's times 4,096, the native's */
 #define IDL_NATIVES 0x20000000u
-/* a host object's c slot: its kind (HK_*) in the low byte, its interface above it */
-#define idl_kind(c) ((c) & 255u)
-#define idl_iface_of(c) ((c) >> 8)
+/* a host object's c slot: its kind (HK_*) in the low byte, its interface above it: idl_kind, idl_iface_of (host.h) */
 /* an object of an interface made, of a kind (0: none), its instances' own attributes on it */
 uint32_t idl_new(js_vm *vm, uint32_t iface, uint32_t kind);
 /* an interface's prototype and its interface object, made at their first use */
@@ -110,7 +109,8 @@ uint32_t idl_is(js_vm *vm, jv v, uint32_t iface);
 /* a value kept on o under a name of the facts (a field's, a hidden one's); read: JV_HOLE when it has none */
 void idl_set_field(js_vm *vm, uint32_t o, uint32_t field, jv v);
 jv idl_field(js_vm *vm, uint32_t o, uint32_t field);
-/* a member whose line says same: its value on o forgotten, or given */
+/* a member whose line says same: its value on o, made when it is not yet; given */
+jv idl_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m);
 void idl_set_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m, jv v);
 /* a native of the facts' natives([...]): its function, x its data */
 uint32_t idl_native(js_vm *vm, uint32_t id, jv x);

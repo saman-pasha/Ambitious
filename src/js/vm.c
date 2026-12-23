@@ -2014,6 +2014,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
        prototypes, or the object frozen), only a getter's, or a new one on an object not
        extensible -- each in V8's words, the object as V8 writes it ([object Array], #<Object>) */
     uint32_t o = jv_idx(obj), why = vm->refused;
+    if (!why && (vm->objs[o].flags & JO_EXOTIC) && js_host_refused(vm, o, key, 0)) return;
     if (why) { key = vm->refused_key; name = js_key_name(vm, key); }
     vm->refused = JSR_NONE;
     jv named = obj;
@@ -2055,6 +2056,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
 
 /* strict code's delete the object refused (a property not configurable): V8's TypeError */
 static void js_delete_refused(js_vm *vm, jv obj, uint32_t key) {
+    if ((vm->objs[jv_idx(obj)].flags & JO_EXOTIC) && js_host_refused(vm, jv_idx(obj), key, 1)) return;
     uint32_t name = js_key_name(vm, key);
     vector<char> t;
     js_value_text(vm, obj, &t);
@@ -2193,7 +2195,7 @@ static void js_sort_u64(vector<uint64_t> *v) {
 void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
     uint32_t k = vm->objs[o].kind;
     if (k == JK_PROXY) { js_proxy_own_keys(vm, o, 1, 0, enumerable_only, arr); return; }
-    if (vm->objs[o].flags & JO_EXOTIC) js_host_names(vm, o, enumerable_only, arr);
+    if (vm->objs[o].flags & JO_EXOTIC) js_host_names(vm, o, enumerable_only, 0, arr);
     /* the shape's entries, newest first: collected, then reversed. The integer keys come
        first, ascending (index << 32 | atom, sorted), then the names as they were added */
     vector<uint32_t> es;
@@ -2248,6 +2250,7 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
         if (fnk && a == A_NAME && !(fn_moved & JO_FN_NONAME)) continue;
         js_array_push(vm, arr, jv_str(a));
     }
+    if (vm->objs[o].flags & JO_EXOTIC) js_host_names(vm, o, enumerable_only, 1, arr);
 }
 
 void js_own_symbols(js_vm *vm, uint32_t o, uint32_t arr) {

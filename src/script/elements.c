@@ -17,6 +17,7 @@ amb_interface(script);
 #include "idl/nodes.h"
 #include "idl/elements.h"
 #include "../dom/dom.h"
+#include "../net/url.h"
 #include "../html/forms.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
@@ -209,6 +210,11 @@ jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o) {
     case HTMLScriptElement_src: return sh_attr_z(d, x, "src") ? se_url(vm, d, x, "src") : jv_str(A_EMPTY);
     case HTMLScriptElement_textContent: return se_script_text(vm, d, x);
     case HTMLStyleElement_disabled: return jv_bool(script_cssom_sheet_disabled(vm, x, -1));
+    case HTMLIFrameElement_contentWindow: case HTMLIFrameElement_contentDocument: {
+        int handled = 0;
+        jv v = vm->host->fr ? script_frames_get(vm, x, js_atom_ascii(vm, m == HTMLIFrameElement_contentWindow ? "contentWindow" : "contentDocument"), &handled) : JV_NULL;
+        return handled ? v : JV_NULL;
+    }
     default: return JV_UNDEF;
     }
 }
@@ -277,7 +283,7 @@ int script_elements_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, 
 void script_elements_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
     (void)enumerable;
     uint32_t n = sh_list_length(vm, se_controls(vm, o));
-    for (uint32_t i = 0; i < n; i++) js_array_push(vm, arr, jv_str(js_atom_num(vm, i)));
+    for (uint32_t i = 0; i < n; i++) js_array_push(vm, arr, jv_str(js_num_to_str(vm, (double)i)));
 }
 int script_elements_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled) {
     (void)v;

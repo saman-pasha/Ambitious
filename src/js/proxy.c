@@ -578,17 +578,17 @@ static int px_is_extensible(js_vm *vm, uint32_t o) {
     return b;
 }
 
-/* [[PreventExtensions]] of any object: 1 done, 0 refused, -1 thrown */
-static int px_prevent(js_vm *vm, uint32_t o) {
+/* [[PreventExtensions]] of any object: 1 done, 0 refused, -1 thrown; how: 2 for a seal (the host's word for its refusal) */
+static int px_prevent(js_vm *vm, uint32_t o, int how) {
     if (vm->objs[o].kind != JK_PROXY) {
-        if (vm->host && !js_host_prevent(vm, o, 0)) return -1;
+        if (vm->host && !js_host_prevent(vm, o, how)) return -1;
         vm->objs[o].flags &= (uint16_t)~JO_EXTENSIBLE;
         return 1;
     }
     jv t = px_trap(vm, o, "preventExtensions");
     if (t == JV_HOLE) return -1;
     uint32_t target = vm->objs[o].a;
-    if (t == JV_UNDEF) return px_prevent(vm, target);
+    if (t == JV_UNDEF) return px_prevent(vm, target, how);
     jv r = px_call3(vm, t, o, JV_UNDEF, JV_UNDEF, JV_UNDEF, 0);
     if (vm->throwing) return -1;
     if (!js_truthy(vm, r)) return 0;
@@ -1324,7 +1324,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
     }
     case JPX_R_PREVENTEXT: case JPX_OBJ_PREVENTEXT: {
         if (which == JPX_OBJ_PREVENTEXT && !jv_is_obj(a0)) return a0;
-        int r = px_prevent(vm, jv_idx(a0));
+        int r = px_prevent(vm, jv_idx(a0), 0);
         if (r < 0) return JV_HOLE;
         if (which == JPX_R_PREVENTEXT) return jv_bool(r);
         if (!r) return js_throw_msg(vm, vm->type_error_proto, "'preventExtensions' on proxy: trap returned falsish");
@@ -1334,7 +1334,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         /* every own property non-configurable, then no new one: SetIntegrityLevel sealed */
         if (!jv_is_obj(a0)) return a0;
         uint32_t o = jv_idx(a0);
-        int r = px_prevent(vm, o);
+        int r = px_prevent(vm, o, 2);
         if (r < 0) return JV_HOLE;
         if (!r) return js_throw_msg(vm, vm->type_error_proto, "'preventExtensions' on proxy: trap returned falsish");
         if (vm->objs[o].kind != JK_PROXY) { vm->objs[o].flags |= JO_SEALED; return a0; }
