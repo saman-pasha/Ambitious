@@ -9,7 +9,7 @@ interface('Node', [
     removeChild, replaceChild]).
 
 mixin('ParentNode', [
-    children = same, firstElementChild, lastElementChild, childElementCount, append, prepend, replaceChildren, querySelector,
+    children = same, firstElementChild, lastElementChild, childElementCount, append, moveBefore, prepend, replaceChildren, querySelector,
     querySelectorAll]).
 mixin('ChildNode', [remove, before, after, replaceWith]).
 mixin('NonDocumentTypeChildNode', [previousElementSibling, nextElementSibling]).

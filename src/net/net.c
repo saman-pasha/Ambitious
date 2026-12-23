@@ -790,6 +790,19 @@ static net_outcome net_get_file(const net_url *u, vector<char> *body, char *type
     return NET_OUTCOME_OK;
 }
 
+/* the head a document's file is given, as Chromium gives it: when it was written (document.lastModified) */
+static size_t net_file_head(const net_url *u, char *out, size_t cap) {
+    vector<char> path;
+    struct stat sb;
+    struct tm tm;
+    char when[64];
+    net_percent_decode(u->path, strlen(u->path), &path);
+    push(path, 0);
+    if (stat(data(path), &sb) != 0 || !gmtime_r(&sb.st_mtime, &tm)) return 0;
+    strftime(when, sizeof when, "%a, %d %b %Y %H:%M:%S GMT", &tm);
+    return (size_t)snprintf(out, cap, "HTTP/1.1 200 OK\r\nLast-Modified: %s\r\n", when);
+}
+
 /* a data: URL's body (Fetch's data: URL processor): the URL serialized without its
    fragment (net_data_text), un bytes of it, past "data:" -- its path and its query */
 static net_outcome net_get_data(const char *url, size_t un, vector<char> *body, char *type, size_t tcap, char *why, size_t wcap) {
@@ -4270,6 +4283,12 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
         j->body = len(*arena);
         j->body_n = len(body);
         append_range(arena, data(body), len(body));
+        if (file && j->out == NET_OUTCOME_OK && j->kind == NET_KIND_DOCUMENT) {
+            char head[128];
+            j->head = len(*arena);
+            j->head_n = net_file_head(u, head, sizeof head);
+            append_range(arena, head, j->head_n);
+        }
         return 0;
     }
     if (strcmp(u->scheme, "http") != 0 && strcmp(u->scheme, "https") != 0) {
