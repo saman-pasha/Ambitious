@@ -501,12 +501,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     /* named on its parent's window */
     script_frame_made(fs->tab.vm[pk], k);
     /* a document an HTTP error brought: Chromium's console line for it */
-    if (http_status) {
-        char why[128], m[300];
-        script_reason(http_status, why, sizeof why);
-        snprintf(m, sizeof m, "Failed to load resource: the server responded with a status of %u (%s)", http_status, why);
-        script_console_note(&fs->vm[i], 3, m);
-    }
+    if (http_status) script_status_note(&fs->vm[i], tnt, fi->record);
     /* its parts, then its parse's scripts (or the sandbox's refusals) */
     if (f->state != SH_FRAME_FAILED) net_fetch_subresources(fn, &fs->d[i], ph, denied);
     fr_env(fs, k, W, H);

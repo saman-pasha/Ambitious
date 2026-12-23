@@ -1,0 +1,37 @@
+<!DOCTYPE html><title>fetch over the cache</title>
+<!-- the cache modes over a profile's HTTP cache, what a cached response's headers are to its page, a request's own
+     conditions, and answers without a body -->
+<script src="cors-lib.js"></script><body>
+<script>
+(async () => {
+  const c = (n, q) => u(A, n, Object.assign({ count: 1 }, q));
+  const m = { h: 'Cache-Control: max-age=100' };
+  const seq = async (label, url, modes) => { for (const k of modes) await f(label + ' ' + k, url, { cache: k }); };
+  await seq('fresh', c('k1', m), ['default', 'default', 'no-store', 'default', 'reload', 'default', 'no-cache', 'default', 'force-cache']);
+  await seq('etag', c('k2', { h: 'Cache-Control: max-age=0', etag: '"a"' }), ['default', 'default', 'no-cache', 'force-cache', 'reload', 'no-store', 'force-cache']);
+  await seq('none', c('k3'), ['force-cache', 'force-cache', 'default']);
+  await f('only-if-cached none', c('k4', m), { cache: 'only-if-cached', mode: 'same-origin' });
+  await f('default', c('k4', m));
+  await f('only-if-cached', c('k4', m), { cache: 'only-if-cached', mode: 'same-origin' });
+  await f('conditional header', c('k2', { h: 'Cache-Control: max-age=100', etag: '"a"' }), { headers: { 'If-None-Match': '"a"' } });
+  await f('conditional header other', c('k2', { h: 'Cache-Control: max-age=100', etag: '"a"' }), { headers: { 'If-None-Match': '"b"' } });
+  await f('cors cached', u(B, 'k5', { count: 1, h: ['Cache-Control: max-age=100', ACAO + '*', 'X-A: 1', 'Set-Cookie: q=1', 'Access-Control-Expose-Headers: x-a, keep-alive, date'] }));
+  await f('cors cached again', u(B, 'k5', { count: 1, h: ['Cache-Control: max-age=100', ACAO + '*', 'X-A: 1', 'Set-Cookie: q=1', 'Access-Control-Expose-Headers: x-a, keep-alive, date'] }));
+  await f('same cached', u(A, 'k6', { count: 1, h: ['Cache-Control: max-age=100', 'X-A: 1', 'Set-Cookie: q=1', 'WWW-Authenticate: x', 'Strict-Transport-Security: max-age=1', 'Upgrade: x', 'Trailer: x', 'Proxy-Authenticate: x'] }));
+  await f('same cached again', u(A, 'k6', { count: 1, h: ['Cache-Control: max-age=100', 'X-A: 1', 'Set-Cookie: q=1', 'WWW-Authenticate: x', 'Strict-Transport-Security: max-age=1', 'Upgrade: x', 'Trailer: x', 'Proxy-Authenticate: x'] }));
+  await f('no-cors then cors', u(B, 'k7', { count: 1, h: ['Cache-Control: max-age=100'] }), { mode: 'no-cors' });
+  await f('no-cors then cors 2', u(B, 'k7', { count: 1, h: ['Cache-Control: max-age=100'] }));
+  await f('data', 'data:text/plain;charset=x,hi');
+  await f('data post', 'data:,hi', { method: 'POST', body: 'x' });
+  await f('data same-origin', 'data:,hi', { mode: 'same-origin' });
+  await f('data no-cors', 'data:,hi', { mode: 'no-cors' });
+  await f('data bad', 'data:hi');
+  await f('about', 'about:blank');
+  await f('204', u(A, 'n1', { s: 204 }));
+  await f('205', u(A, 'n2', { s: 205 }));
+  await f('304', u(A, 'n3', { s: 304 }));
+  await f('latin header', u(A, 'n4', { h: 'X-L: \u00e9\u00ff' }));
+  await f('empty header', u(A, 'n5', { h: 'X-E:' }));
+  console.log('done');
+})();
+</script>

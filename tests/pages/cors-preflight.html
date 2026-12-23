@@ -1,0 +1,85 @@
+<!DOCTYPE html><title>CORS: preflights</title>
+<!-- the requests asked about first: a method or a header that is not safelisted, each way the answer to the
+     preflight can refuse it, how long the answer holds (Access-Control-Max-Age), and the values that need none -->
+<script src="cors-lib.js"></script><body>
+<script>
+const S = { h: ACAO + '*' };
+(async () => {
+  await f('PUT no preflight answer', u(B, 'p1', { h: ACAO + '*' }), { method: 'PUT', body: 'x' });
+  await f('PUT preflight without method', u(B, 'p2', pre()), { method: 'PUT', body: 'x' });
+  await f('PUT allowed', u(B, 'p3', pre('Access-Control-Allow-Methods: PUT, DELETE')), { method: 'PUT', body: 'x' });
+  await f('PUT star', u(B, 'p4', pre('Access-Control-Allow-Methods: *')), { method: 'PUT', body: 'x' });
+  await f('PUT lower', u(B, 'p5', pre('Access-Control-Allow-Methods: put')), { method: 'PUT', body: 'x' });
+  await f('DELETE not in list', u(B, 'p6', pre('Access-Control-Allow-Methods: PUT')), { method: 'DELETE' });
+  await f('patch lowercase', u(B, 'p7', pre('Access-Control-Allow-Methods: PATCH')), { method: 'patch' });
+  await f('PATCH', u(B, 'p8', pre('Access-Control-Allow-Methods: PATCH')), { method: 'PATCH' });
+  await f('header refused', u(B, 'h1', pre()), { headers: { 'X-A': '1', 'X-B': '2' } });
+  await f('header allowed', u(B, 'h2', pre('Access-Control-Allow-Headers: x-a, X-B')), { headers: { 'X-B': '1', 'X-A': '2', 'Accept': 'a/b' } });
+  await f('header star', u(B, 'h3', pre('Access-Control-Allow-Headers: *')), { headers: { 'X-B': '1', 'X-A': '2' } });
+  await f('authorization star', u(B, 'h4', pre('Access-Control-Allow-Headers: *')), { headers: { 'Authorization': '1' } });
+  await f('authorization named', u(B, 'h5', pre('Access-Control-Allow-Headers: *, authorization')), { headers: { 'Authorization': '1' } });
+  await f('json content type refused', u(B, 'h6', pre()), { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+  await f('json content type', u(B, 'h7', pre('Access-Control-Allow-Headers: content-type')), { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } });
+  await f('safe content type', u(B, 'h8', S), { method: 'POST', body: 'a=1', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=x' } });
+  await f('multipart', u(B, 'h9', S), { method: 'POST', body: 'a=1', headers: { 'Content-Type': 'multipart/form-data; boundary=x' } });
+  await f('preflight 404', u(B, 's1', Object.assign({ ps: 404 }, pre('Access-Control-Allow-Methods: PUT'))), { method: 'PUT' });
+  await f('preflight 200 no acao', u(B, 's2', { h: ACAO + '*', ps: 200, ph: 'Access-Control-Allow-Methods: PUT' }), { method: 'PUT' });
+  await f('preflight mismatch', u(B, 's3', { h: ACAO + '*', ph: [ACAO + 'http://z.example', 'Access-Control-Allow-Methods: PUT'] }), { method: 'PUT' });
+  await f('preflight redirect', u(B, 's4', { h: ACAO + '*', ps: 302, ph: [ACAO + '*', 'Location: /r/x', 'Access-Control-Allow-Methods: PUT'] }), { method: 'PUT' });
+  await f('preflight bad methods', u(B, 's5', pre('Access-Control-Allow-Methods: P@T, <')), { method: 'PUT' });
+  await f('preflight bad headers', u(B, 's6', pre('Access-Control-Allow-Headers: a b')), { headers: { 'X-A': '1' } });
+  await f('preflight ok then none', u(B, 's7', { ph: [ACAO + '*', 'Access-Control-Allow-Methods: PUT'] }), { method: 'PUT' });
+  await f('preflight cred star', u(B, 'c1', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'], ph: [ACAO + '*', 'Access-Control-Allow-Methods: PUT'] }), { method: 'PUT', credentials: 'include' });
+  await f('preflight cred no acac', u(B, 'c2', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'], ph: [ACAO + 'ORIGIN', 'Access-Control-Allow-Methods: PUT'] }), { method: 'PUT', credentials: 'include' });
+  await f('preflight cred methods star', u(B, 'c3', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'], ph: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true', 'Access-Control-Allow-Methods: *'] }), { method: 'PUT', credentials: 'include' });
+  await f('preflight cred headers star', u(B, 'c4', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'], ph: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true', 'Access-Control-Allow-Headers: *'] }), { headers: { 'X-A': '1' }, credentials: 'include' });
+  await f('preflight cred ok', u(B, 'c5', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'], ph: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true', 'Access-Control-Allow-Methods: PUT', 'Access-Control-Allow-Headers: x-a', 'Set-Cookie: pf=1'] }), { method: 'PUT', headers: { 'X-A': '1' }, credentials: 'include' });
+  const m1 = u(B, 'm1', pre('Access-Control-Allow-Methods: PUT', 'Access-Control-Max-Age: 100'));
+  await f('max-age first', m1, { method: 'PUT' });
+  await f('max-age again', m1, { method: 'PUT' });
+  await f('max-age other method', m1, { method: 'DELETE' });
+  await f('max-age header', m1, { method: 'PUT', headers: { 'X-A': '1' } });
+  await f('max-age after a failure', m1, { method: 'PUT' });
+  const m0 = u(B, 'm0', pre('Access-Control-Allow-Methods: PUT', 'Access-Control-Max-Age: 0'));
+  await f('max-age 0 first', m0, { method: 'PUT' });
+  await f('max-age 0 again', m0, { method: 'PUT' });
+  const md = u(B, 'md', pre('Access-Control-Allow-Methods: PUT'));
+  await f('max-age none first', md, { method: 'PUT' });
+  await f('max-age none again', md, { method: 'PUT' });
+  await f('redirect after preflight', u(B, 'r1', { s: 307, to: '/r/r1e?h=' + encodeURIComponent(ACAO + '*') + '&ph=' + encodeURIComponent(ACAO + '*') + '&ph=' + encodeURIComponent('Access-Control-Allow-Methods: PUT'), h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Methods: PUT'] }), { method: 'PUT' });
+  await f('same origin PUT redirect to cross', u(A, 'r2', { s: 307, to: u(B, 'r2e', pre('Access-Control-Allow-Methods: PUT')) }), { method: 'PUT' });
+  await f('range safe', u(B, 'w1', S), { headers: { 'Range': 'bytes=0-1' } });
+  await f('range unsafe', u(B, 'w2', S), { headers: { 'Range': 'bytes=-1' } });
+  await f('accept long', u(B, 'w3', S), { headers: { 'Accept': 'x'.repeat(130) } });
+  await f('accept unsafe', u(B, 'w4', S), { headers: { 'Accept': 'a(b' } });
+  await f('language unsafe', u(B, 'w5', S), { headers: { 'Content-Language': 'a@b' } });
+  await f('forbidden headers', u(B, 'w6', S), { headers: { 'Origin': 'x', 'Cookie': 'a=1', 'Host': 'h', 'Sec-Foo': '1', 'Proxy-X': '1', 'Accept-Encoding': 'x', 'Date': 'x', 'DNT': '1', 'X-HTTP-Method-Override': 'TRACE' } });
+  const hints = { 'DPR': ['x', '1.5', ''], 'Width': ['x'], 'Viewport-Width': ['x'], 'Save-Data': ['on', 'ON'], 'Device-Memory': ['x'], 'RTT': ['x'], 'Downlink': ['x'], 'ECT': ['4g', 'slow-2g'],
+    'Range': ['bytes=0-', 'bytes=5-1', 'bytes=-5', 'bytes=0-1,2-3', 'Bytes=0-1', 'bytes= 0-1', 'bytes=a-b', 'items=0-1'], 'Accept': ['a:b', 'a\tb', 'é', 'a"b'], 'Accept-Language': ['en;q=0.5', 'en_US', 'é'],
+    'Content-Type': ['text/plain ; a=b', 'TEXT/PLAIN', 'text/plain;charset=a:b', 'text/plain(x)', 'text/plain, a/b', 'multipart/form-data; boundary=x'],
+    'Accept-Charset': ['x'], 'Last-Event-ID': ['1'], 'X-Requested-With': ['x'], 'Cache-Control': ['no-cache'], 'Pragma': ['no-cache'] };
+  for (const n in hints) for (const v of hints[n]) await f('hint ' + n + ' ' + JSON.stringify(v), u(B, 'hint', S), { headers: { [n]: v } });
+  const long = 'q'.repeat(600);
+  const P = { h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Headers: x-a', 'Access-Control-Max-Age: 100'] };
+  await f('long url', u(B, long, P), { headers: { 'X-A': '1' } });
+  await f('long url again', u(B, long, P), { headers: { 'X-A': '1' } });
+  const mid = 'q'.repeat(100);
+  await f('mid url', u(B, mid, P), { headers: { 'X-A': '1' } });
+  await f('mid url again', u(B, mid, P), { headers: { 'X-A': '1' } });
+  await f('mid url frag', u(B, mid, P) + '#x', { headers: { 'X-A': '1' } });
+  const M = (a) => ({ h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Headers: x-a', 'Access-Control-Max-Age: ' + a] });
+  for (const a of ['0', '-1', 'x', '10 ', '10;', '10, 20', '1e3', '+10', '']) { await f('age ' + JSON.stringify(a), u(B, 'm', M(a)), { headers: { 'X-A': '1' } }); await f('age ' + JSON.stringify(a) + ' again', u(B, 'm', M(a)), { headers: { 'X-A': '1' } }); }
+  await f('methods bad', u(B, 'mb', { h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Methods: PUT, a b'] }), { method: 'PUT' });
+  await f('methods empty items', u(B, 'mb', { h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Methods: ,,PUT,, '] }), { method: 'PUT' });
+  await f('headers quoted', u(B, 'mb', { h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Headers: "x-a"'] }), { headers: { 'X-A': '1' } });
+  await f('post not listed', u(B, 'mb', { h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Methods: PUT', 'Access-Control-Allow-Headers: x-a'] }), { method: 'POST', body: 'x', headers: { 'X-A': '1' } });
+  await f('method long', u(A, 'ml'), { method: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' });
+  await f('custom acao case', u(B, 'ac', { h: ACAO + 'HTTP://127.0.0.1:PORTA' }));
+  await f('custom acao slash', u(B, 'ac', { h: ACAO + 'ORIGIN/' }));
+  await f('acao tab star', u(B, 'ac', { h: ACAO + '\t*\t' }));
+  await f('acac TRUE', u(B, 'ac', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: TRUE'] }), { credentials: 'include' });
+  await f('acac twice', u(B, 'ac', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true', 'Access-Control-Allow-Credentials: true'] }), { credentials: 'include' });
+  await f('acao long', u(B, 'ac', { h: ACAO + 'z'.repeat(3000) }));
+  console.log('done');
+})();
+</script>

@@ -1,0 +1,58 @@
+<!DOCTYPE html><title>CORS: what another origin gives</title>
+<!-- fetch of another origin (tests/net/cors.js, two ports): each way its Access-Control-Allow-Origin can be
+     written or missing, the headers it exposes, the request modes, and redirects within and across the two origins -->
+<script src="cors-lib.js"></script><body>
+<script>
+const S = { h: ACAO + '*' };
+(async () => {
+  await f('none', u(B, 'none'));
+  await f('star', u(B, 'star', { h: ACAO + '*' }));
+  await f('echo origin', u(B, 'own', { h: ACAO + 'ORIGIN' }));
+  await f('mismatch', u(B, 'mis', { h: ACAO + 'http://example.com' }));
+  await f('two values', u(B, 'two', { h: [ACAO + '*', ACAO + '*'] }));
+  await f('two in one', u(B, 'twoin', { h: ACAO + 'http://a.example, http://b.example' }));
+  await f('invalid', u(B, 'inv', { h: ACAO + 'nonsense' }));
+  await f('empty', u(B, 'emp', { h: ACAO }));
+  await f('trailing slash', u(B, 'slash', { h: ACAO + 'ORIGIN/' }));
+  await f('null value', u(B, 'null', { h: ACAO + 'null' }));
+  await f('star spaces', u(B, 'sp', { h: ACAO + ' * ' }));
+  await f('uppercase', u(B, 'upper', { h: 'ACCESS-CONTROL-ALLOW-ORIGIN: HTTP://127.0.0.1:PORTA' }));
+  await f('404 with', u(B, '404w', { s: 404, h: ACAO + '*' }));
+  await f('404 without', u(B, '404n', { s: 404 }));
+  await f('500 st', u(B, '500', { s: 500, st: 'Very Bad', h: ACAO + '*' }));
+  await f('200 st', u(A, 'st', { s: 200, st: 'Just Fine', h: ['X-One: 1', 'X-Two: a', 'X-Two: b', 'Set-Cookie: q=1', 'ETag: "e"'] }));
+  await f('204', u(A, '204', { s: 204 }));
+  await f('cross exposed', u(B, 'exp', { h: [ACAO + '*', 'X-One: 1', 'X-Two: 2', 'Cache-Control: no-store', 'Content-Language: en', 'Expires: 0', 'Last-Modified: Mon, 01 Jan 2024 00:00:00 GMT', 'Pragma: x', 'ETag: "e"', 'Access-Control-Expose-Headers: X-One, etag'] }));
+  await f('cross exposed star', u(B, 'exps', { h: [ACAO + '*', 'X-One: 1', 'Authorization: z', 'Set-Cookie: q=2', 'Access-Control-Expose-Headers: *'] }));
+  await f('cross exposed star cred', u(B, 'expsc', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true', 'X-One: 1', '*: star', 'Access-Control-Expose-Headers: *'] }), { credentials: 'include' });
+  await f('same-origin mode', u(B, 'so', { h: ACAO + '*' }), { mode: 'same-origin' });
+  await f('no-cors', u(B, 'nc', { h: ACAO + '*' }), { mode: 'no-cors' });
+  await f('no-cors same', u(A, 'nc'), { mode: 'no-cors' });
+  await f('cors same', u(A, 'cs'), { mode: 'cors' });
+  await f('redirect cross with', u(A, 'rx', { s: 302, to: u(B, 'end', { h: ACAO + '*' }) }));
+  await f('redirect cross without', u(A, 'rxn', { s: 302, to: u(B, 'endn') }));
+  await f('redirect from cross back', u(B, 'back', { s: 302, h: ACAO + '*', to: u(A, 'home', { h: ACAO + '*' }) }));
+  await f('redirect from cross back origin echo', u(B, 'back2', { s: 302, h: ACAO + '*', to: u(A, 'home2', { h: ACAO + 'ORIGIN' }) }));
+  await f('redirect from cross back no header', u(B, 'back3', { s: 302, h: ACAO + '*', to: u(A, 'home3') }));
+  await f('redirect cross no header itself', u(B, 'back4', { s: 302, to: u(A, 'home4') }));
+  await f('redirect cross to other cross', u(B, 'b2l', { s: 302, h: ACAO + '*', to: u(L, 'l', { h: ACAO + 'ORIGIN' }) }));
+  await f('redirect cross userinfo', u(B, 'ui', { s: 302, h: ACAO + '*', to: 'http://u:p@127.0.0.1:PORTB/r/x?h=' + encodeURIComponent(ACAO + '*') }));
+  await f('redirect same userinfo', u(A, 'ui', { s: 302, to: 'http://u:p@127.0.0.1:PORTA/r/x' }));
+  await f('redirect same to cross userinfo', u(A, 'ui2', { s: 302, to: 'http://u:p@127.0.0.1:PORTB/r/x?h=' + encodeURIComponent(ACAO + '*') }));
+  await f('redirect to data', u(A, 'rd', { s: 302, to: 'data:text/plain,hi' }));
+  await f('redirect to file', u(A, 'rf', { s: 302, to: 'file:///etc/hostname' }));
+  await f('redirect no-cors', u(A, 'rnc', { s: 302, to: u(B, 'end5') }), { mode: 'no-cors' });
+  await f('redirect same-origin mode', u(A, 'rso', { s: 302, to: u(B, 'end6') }), { mode: 'same-origin' });
+  await f('fragment refused', u(B, 'fr', {}) + '#frag');
+  await f('fragment ok', u(B, 'fr', S) + '#frag');
+  await f('fragment own', u(A, 'fr', {}) + '#frag');
+  await f('fragment redirect', u(A, 'fr', { s: 302, to: u(B, 'fr2', {}) + '#there' }) + '#frag');
+  await f('same-origin away', u(B, 'so', S), { mode: 'same-origin' });
+  await f('same-origin redirected away', u(A, 'so', { s: 302, to: u(B, 'so2', S) }), { mode: 'same-origin' });
+  await f('B to A none', u(B, 'ta', { s: 302, h: ACAO + '*', to: u(A, 'ta2', {}) }));
+  await f('B to A other', u(B, 'tb', { s: 302, h: ACAO + '*', to: u(A, 'tb2', { h: ACAO + 'ORIGIN' }) }));
+  await f('B to A star', u(B, 'tc', { s: 302, h: ACAO + '*', to: u(A, 'tc2', S) }));
+  await f('B to A null', u(B, 'td', { s: 302, h: ACAO + '*', to: u(A, 'td2', { h: ACAO + 'null' }) }));
+  console.log('done');
+})();
+</script>

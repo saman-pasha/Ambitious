@@ -1,0 +1,53 @@
+<!DOCTYPE html><title>CORS: requests that fail</title>
+<!-- a port that answers none, redirects that are refused (their scheme, their port, their user and password, a
+     Location that is no URL), and what goes on past a redirect: Authorization, the headers of a body, the Origin -->
+<script src="cors-lib.js"></script><body>
+<script>
+const S = { h: ACAO + '*' };
+const pre = (...ph) => ({ h: ACAO + '*', ph: [ACAO + '*'].concat(ph) });
+(async () => {
+  await f('closed', 'http://127.0.0.1:PORTC/x');
+  await f('closed preflight', 'http://127.0.0.1:PORTC/x', { headers: { 'X-A': '1' } });
+  await x('closed xhr', 'GET', 'http://127.0.0.1:PORTC/x');
+  await f('preflight 302 no location', u(B, 'q1', { ps: 302, h: ACAO + '*', ph: ACAO + '*' }), { method: 'PUT' });
+  await f('preflight 302 location, no acao', u(B, 'q2', { ps: 302, h: ACAO + '*', ph: 'Location: /r/q3' }), { method: 'PUT' });
+  await f('error redirect cors', u(B, 'q4', { s: 302, to: '/r/q5', h: ACAO + '*' }), { redirect: 'error' });
+  await f('error redirect cors refused', u(B, 'q4', { s: 302, to: '/r/q5' }), { redirect: 'error' });
+  await f('error redirect same', u(A, 'q4', { s: 302, to: '/r/q5' }), { redirect: 'error' });
+  await f('manual redirect cors refused', u(B, 'q4', { s: 302, to: '/r/q5' }), { redirect: 'manual' });
+  await f('manual redirect bad location', u(A, 'q4', { s: 302, h: 'Location: http://[' }), { redirect: 'manual' });
+  await f('bad location', u(A, 'q4', { s: 302, h: 'Location: http://[' }));
+  await f('bad location cross refused', u(B, 'q4', { s: 302, h: 'Location: http://[' }));
+  await f('userinfo same', u(A, 'q6', { s: 302, to: 'http://u:p@127.0.0.1:PORTA/r/q7' }));
+  await f('userinfo cross', u(A, 'q6', { s: 302, to: 'http://u:p@127.0.0.1:PORTB/r/q7' }));
+  await f('userinfo cross allowed', u(A, 'q6', { s: 302, to: 'http://u:p@127.0.0.1:PORTB/r/q7?h=Access-Control-Allow-Origin:%20*' }));
+  await f('userinfo cross no-cors', u(B, 'q6', { s: 302, to: 'http://u:p@127.0.0.1:PORTB/r/q7' }), { mode: 'no-cors' });
+  await f('user only', u(A, 'q6', { s: 302, to: 'http://u@127.0.0.1:PORTB/r/q7' }));
+  await f('redirect foo:', u(A, 'z1', { s: 302, to: 'foo:bar' }));
+  await f('redirect mailto:', u(A, 'z2', { s: 302, to: 'mailto:a@b' }));
+  await f('redirect about:', u(A, 'z3', { s: 302, to: 'about:blank' }));
+  await f('redirect javascript:', u(A, 'z4', { s: 302, to: 'javascript:1' }));
+  await f('redirect blob:', u(A, 'z5', { s: 302, to: 'blob:http://127.0.0.1:PORTA/x' }));
+  await f('redirect ws:', u(A, 'z6', { s: 302, to: 'ws://127.0.0.1:PORTA/x' }));
+  await f('redirect ftp:', u(A, 'z7', { s: 302, to: 'ftp://127.0.0.1/x' }));
+  await f('redirect port', u(A, 'z8', { s: 302, to: 'http://127.0.0.1:1/x' }));
+  await f('redirect empty', u(A, 'z9', { s: 302, h: 'Location:' }));
+  await f('redirect same with fragment', u(A, 'z10', { s: 302, to: '/r/z10e#frag' }) + '#own');
+  await f('auth redirect', u(A, 'v1', { s: 302, to: u(A, 'v1b') }), { headers: { 'Authorization': 'x', 'X-A': '1' } });
+  await f('auth redirect cross', u(A, 'v2', { s: 302, to: u(B, 'v2b', pre('Access-Control-Allow-Headers: x-a, authorization')) }), { headers: { 'Authorization': 'x', 'X-A': '1' } });
+  await f('auth redirect cross cross', u(B, 'v3', Object.assign({ s: 302, to: u('http://localhost:PORTB', 'v3b', pre('Access-Control-Allow-Headers: x-a, authorization')) }, pre('Access-Control-Allow-Headers: x-a, authorization'))), { headers: { 'Authorization': 'x', 'X-A': '1' } });
+  await f('post 302 headers', u(A, 'v4', { s: 302, to: '/r/v4b' }), { method: 'POST', body: 'x', headers: { 'Content-Type': 'text/x', 'Content-Language': 'de', 'X-A': '1' } });
+  await f('post 303 headers', u(A, 'v5', { s: 303, to: '/r/v5b' }), { method: 'POST', body: 'x', headers: { 'Content-Type': 'text/x', 'X-A': '1' } });
+  await f('put 307', u(A, 'v6', { s: 307, to: '/r/v6b' }), { method: 'PUT', body: 'x', headers: { 'Content-Type': 'text/x', 'X-A': '1' } });
+  await f('get 303 no body', u(A, 'v7', { s: 303, to: '/r/v7b' }), { method: 'DELETE' });
+  await f('head 303', u(A, 'v8', { s: 303, to: '/r/v8b' }), { method: 'HEAD' });
+  await f('nc post A-B', u(A, 'p1', { s: 307, to: B + '/r/p1b' }), { method: 'POST', body: 'x', mode: 'no-cors' });
+  await f('nc post A-A', u(A, 'p2', { s: 307, to: A + '/r/p2b' }), { method: 'POST', body: 'x', mode: 'no-cors' });
+  await f('nc post B-A', u(B, 'p3', { s: 307, to: A + '/r/p3b' }), { method: 'POST', body: 'x', mode: 'no-cors' });
+  await f('nc post B-B', u(B, 'p4', { s: 307, to: B + '/r/p4b' }), { method: 'POST', body: 'x', mode: 'no-cors' });
+  await f('nc post B-A-A', u(B, 'p5', { s: 307, to: u(A, 'p5b', { s: 307, to: A + '/r/p5c' }) }), { method: 'POST', body: 'x', mode: 'no-cors' });
+  await f('cors post A-B', u(A, 'p6', { s: 307, to: u(B, 'p6b', S) }), { method: 'POST', body: 'x' });
+  await f('cors same post A-A', u(A, 'p7', { s: 307, to: u(A, 'p7b', S) }), { method: 'POST', body: 'x' });
+  console.log('done');
+})();
+</script>

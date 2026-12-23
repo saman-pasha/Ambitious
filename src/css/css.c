@@ -157,6 +157,7 @@ amb_implementation(css);
 #include "css.h"
 #include "../dom/dom.h"
 #include "../net/url.h"
+#include "../net/ask.h"
 #include "cssom.h"
 
 /* the HTML module's encodings (src/html/encoding.h, whose own declarations need the DOM's and
@@ -4498,8 +4499,10 @@ static int css_url_of(const char *s, size_t n, char *out, size_t cap) {
     return 1;
 }
 
-/* a URL a sheet names, made absolute against its base, and fetched -- unless a page not
-   read from a file names a file (the loader's rule, net.c): the resource, or 0 */
+/* a URL a sheet names, made absolute against its base, and fetched for the page, the sheet's URL
+   its referrer -- unless a page not read from a file names a file (the loader's rule, net.c): the
+   resource, or 0. A font (NET_KIND_OTHER) of the network is asked for in CORS mode, as Fonts 4 has
+   it (4.8.2): another origin's server must let the page have it */
 static uint32_t css_fetch(net_loader *net, const css_pctx *cx, const char *ref, net_kind kind, char *abs, size_t cap) {
     /* its query in the sheet's encoding, as Chromium resolves a sheet's URLs (measured: a style element's in its
        document's, a fetched sheet's in its own) */
@@ -4507,12 +4510,20 @@ static uint32_t css_fetch(net_loader *net, const css_pctx *cx, const char *ref, 
     if (strncmp(abs, "file:", 5) == 0 && strncmp(cx->base, "file:", 5) != 0) return 0;
     /* one the loader has fetched already (a cascade made again, as a page's is once its frames
        have loaded) is that one: Chromium fetches an imported sheet once (measured) */
+    net_ask ask;
+    memset(&ask, 0, sizeof ask);
+    ask.mode = NET_MODE_NO_CORS;
+    if (kind == NET_KIND_OTHER && strncmp(abs, "file:", 5) != 0) {
+        ask.mode = NET_MODE_CORS;
+        ask.credentials = NET_CREDENTIALS_SAME_ORIGIN;
+        ask.flags = ASK_FONT;
+    }
     size_t al = strlen(abs);
     for (uint32_t r = 1; r < net->resource_len; r++)
-        if (net->resource[r].live && net->resource[r].kind == kind && net->resource[r].url.len == al &&
+        if (net->resource[r].live && net->resource[r].kind == kind && net->resource[r].mode == ask.mode && net->resource[r].url.len == al &&
             memcmp(text_ptr(net, net->resource[r].url), abs, al) == 0)
             return net->resource[r].outcome == NET_OUTCOME_OK ? r : 0;
-    net_resource_h h = net_fetch(net, abs, strlen(abs), kind);
+    net_resource_h h = net_fetch_as(net, abs, strlen(abs), kind, &ask, "GET", "", 0, "", 0, net_page_of(net), cx->base);
     return net->resource[h.index].outcome == NET_OUTCOME_OK ? h.index : 0;
 }
 

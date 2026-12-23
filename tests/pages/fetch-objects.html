@@ -1,0 +1,109 @@
+<!DOCTYPE html><title>Headers, Request and Response</title>
+<!-- the guards of a request's headers (the forbidden names, the safelisted ones of a no-cors request), and the
+     objects' constructors, defaults, refusals and iteration -->
+<script src="cors-lib.js"></script><body>
+<script>
+const show = (r) => '[' + [...r.headers].map((h) => h.join('=')).join('; ') + ']';
+const t = (label, fn) => { try { const r = fn(); console.log(label + ': ' + r); } catch (e) { console.log(label + ': ' + e.name + ': ' + e.message); } };
+const all = { 'Accept': 'a/b', 'Accept-Charset': 'x', 'Accept-Encoding': 'x', 'Accept-Language': 'de', 'Access-Control-Request-Headers': 'x', 'Access-Control-Request-Method': 'x', 'Access-Control-Request-Private-Network': 'x', 'Authorization': 'x', 'Connection': 'x', 'Content-Language': 'de', 'Content-Length': '1', 'Content-Type': 'application/json', 'Cookie': 'x', 'Cookie2': 'x', 'Date': 'x', 'DNT': '1', 'Expect': 'x', 'Host': 'x', 'If-Match': 'x', 'Keep-Alive': 'x', 'Origin': 'x', 'Permissions-Policy': 'x', 'Proxy-Foo': 'x', 'Range': 'bytes=0-', 'Referer': 'x', 'Sec-Foo': 'x', 'Set-Cookie': 'x', 'TE': 'x', 'Trailer': 'x', 'Transfer-Encoding': 'x', 'Upgrade': 'x', 'User-Agent': 'x', 'Via': 'x', 'X-A': 'x', 'X-HTTP-Method': 'TRACE', 'X-HTTP-Method-Override': 'GET, trace', 'X-Method-Override': 'CONNECT', 'Proxy-': 'x', 'Sec-': 'x', 'Proxy': 'x', 'Priority': 'u=1', 'Purpose': 'x' };
+(async () => {
+  t('request', () => show(new Request('/x', { headers: all })));
+  t('request no-cors', () => show(new Request('/x', { mode: 'no-cors', headers: all })));
+  t('request no-cors text', () => show(new Request('/x', { mode: 'no-cors', headers: { 'content-type': 'text/plain;x=y', 'accept': 'x'.repeat(129), 'range': 'bytes=1-2', 'accept-language': 'a@b' } })));
+  t('no-cors append', () => { const r = new Request('/x', { mode: 'no-cors' }); r.headers.append('accept', 'x'.repeat(100)); r.headers.append('accept', 'y'.repeat(100)); r.headers.append('x-a', '1'); r.headers.set('content-type', 'application/json'); r.headers.set('content-type', 'text/plain'); r.headers.delete('accept'); r.headers.append('accept', 'q'); r.headers.delete('x-a'); return show(r); });
+  t('live', () => { const r = new Request('/x'); r.headers.append('x-a', '1'); r.headers.set('cookie', '1'); r.headers.set('X-A', '2'); return show(r) + (r.headers === r.headers); });
+  t('request of request', () => { const r = new Request('/x', { headers: { 'x-a': '1' } }); return show(new Request(r)) + show(new Request(r, { headers: { b: 2 } })) + show(new Request(r, { mode: 'no-cors' })) + show(new Request(r, {})); });
+  t('method no-cors', () => new Request('/x', { mode: 'no-cors', method: 'PUT' }));
+  t('method no-cors post', () => new Request('/x', { mode: 'no-cors', method: 'post' }).method);
+  t('navigate', () => new Request('/x', { mode: 'navigate' }));
+  t('mode bad', () => new Request('/x', { mode: 'x' }));
+  t('credentials bad', () => new Request('/x', { credentials: 'x' }));
+  t('redirect bad', () => new Request('/x', { redirect: 'x' }));
+  t('cache bad', () => new Request('/x', { cache: 'x' }));
+  t('only-if-cached', () => new Request('/x', { cache: 'only-if-cached' }));
+  t('only-if-cached same', () => new Request('/x', { cache: 'only-if-cached', mode: 'same-origin' }).cache);
+  t('url credentials', () => new Request('http://u:p@h/'));
+  t('get body', () => new Request('/x', { body: 'x' }));
+  t('bad method', () => new Request('/x', { method: 'a b' }));
+  t('trace', () => new Request('/x', { method: 'trace' }));
+  t('bad name', () => new Request('/x', { headers: { 'a b': '1' } }));
+  t('bad value', () => new Request('/x', { headers: { 'a': '1\n2' } }));
+  t('bad value nul', () => new Request('/x', { headers: { 'a': '1\0' } }));
+  t('value trimmed', () => show(new Request('/x', { headers: { 'a': ' \t1 2\r\n' } })));
+  t('non latin', () => new Request('/x', { headers: { 'a': 'Ā' } }));
+  t('latin', () => show(new Request('/x', { headers: { 'a': 'é' } })));
+  t('headers non latin', () => new Headers({ 'a': 'Ā' }));
+  t('headers name non latin', () => new Headers({ 'Ā': 'a' }));
+  t('headers bad pair', () => new Headers([['a']]));
+  t('headers bad seq', () => new Headers([1]));
+  t('headers number', () => new Headers(1));
+  t('headers null', () => new Headers(null));
+  t('headers map', () => '[' + [...new Headers(new Map([['b', 1], ['a', 2]]))] + ']');
+  t('headers dup', () => '[' + [...new Headers([['b', 1], ['a', 2], ['B', 3]])] + ']');
+  t('headers set', () => { const h = new Headers([['b', 1], ['a', 2], ['B', 3], ['set-cookie', 'x'], ['Set-Cookie', 'y']]); return '[' + [...h].map((x) => x.join('=')).join('; ') + '] ' + h.getSetCookie().length + h.get('set-cookie'); });
+  t('headers get none', () => new Headers().get('x'));
+  t('headers get bad', () => new Headers().get('a b'));
+  t('headers has bad', () => new Headers().has(''));
+  t('headers set value', () => { const h = new Headers(); h.set('a', undefined); h.append('a', null); return h.get('a'); });
+  t('headers args', () => new Headers().set('a'));
+  t('headers args get', () => new Headers().get());
+  t('defaults', () => { const r = new Request('/x'); return [r.method, r.url, r.mode, r.credentials, r.cache, r.redirect, r.referrer, r.referrerPolicy, r.integrity, r.keepalive, r.destination, r.duplex, r.bodyUsed].join('|'); });
+  t('set', () => { const r = new Request('/x', { method: 'post', mode: 'same-origin', credentials: 'include', cache: 'no-store', redirect: 'manual', referrer: '/y', referrerPolicy: 'no-referrer', integrity: 'z', keepalive: true, body: 'x' }); return [r.method, r.url, r.mode, r.credentials, r.cache, r.redirect, r.referrer, r.referrerPolicy, r.integrity, r.keepalive, r.destination].join('|') + show(r); });
+  t('undefined url', () => new Request().url);
+  t('bad url', () => new Request('http://a b/'));
+  await f('no-cors json', u(B, 'n1'), { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json', 'X-A': '1', 'Authorization': 'x', 'Accept': 'a/b', 'Range': 'bytes=0-1' }, body: '{}' });
+  await f('no-cors text', u(B, 'n2'), { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: '{}' });
+  await f('cors forbidden', u(A, 'n3'), { method: 'POST', headers: all, body: '{}' });
+  await f('no-cors blob', u(B, 'n4'), { method: 'POST', mode: 'no-cors', body: new URLSearchParams('a=1') });
+  await f('no-cors buffer', u(B, 'n5'), { method: 'POST', mode: 'no-cors', body: new Uint8Array([49]) });
+  const q = new XMLHttpRequest();
+  q.open('POST', u(A, 'n6'), false);
+  for (const k in all) if (k !== 'X-HTTP-Method') try { q.setRequestHeader(k, all[k]); } catch (e) { console.log(k + ' ' + e); }
+  try { q.setRequestHeader('X-B', 'é'); } catch (e) { console.log('latin ' + e); }
+  try { q.setRequestHeader('X-B', 'Ā'); } catch (e) { console.log('non latin ' + e); }
+  try { q.setRequestHeader('X-B', 'a\nb'); } catch (e) { console.log('newline ' + e); }
+  try { q.setRequestHeader('X B', 'a'); } catch (e) { console.log('name ' + e); }
+  try { q.setRequestHeader('X-B'); } catch (e) { console.log('args ' + e); }
+  q.setRequestHeader('X-C', '1'); q.setRequestHeader('x-c', '2');
+  q.send('{}');
+  t('response guard', () => [...new Response('', { headers: { 'Set-Cookie': 'a=1', 'X-A': '1', 'Set-Cookie2': 'x' } }).headers].join(';'));
+  t('response append', () => { const r = new Response(''); r.headers.append('Set-Cookie', 'a'); return [...r.headers].join(';'); });
+  t('response error headers', () => { const r = Response.error(); r.headers.append('x', 'a'); return [...r.headers].join(';'); });
+  const r1 = new Request('/r/echo?echo=1', { method: 'POST', body: 'one' }); await r1.text();
+  t('used', () => new Request(r1));
+  try { await fetch(r1); } catch (e) { console.log('fetch used: ' + e.name + ': ' + e.message); }
+  const r2 = new Request('/r/echo?echo=1', { method: 'POST', body: 'one' }); await fetch(r2); console.log('bodyUsed ' + r2.bodyUsed);
+  t('clone used', () => r1.clone());
+  const r3 = new Request(r2.url, r2); t('from init', () => r3.method + ' ' + r3.mode + ' ' + r3.credentials);
+  t('headers of a request', () => { const r = new Request('/x', { headers: { 'X-One': '1', Cookie: 'a', 'x-two': '2' } }); r.headers.append('X-Three', '3'); r.headers.set('Cookie', 'x'); return [...r.headers].join(';') + ' ' + (r.headers === r.headers); });
+  { const r = new Request(u(A, 'rq', { echo: 1 }), { headers: { 'X-One': '1' } }); r.headers.append('X-Late', '2'); await f('late', r); }
+  { const r = new Request(u(A, 'rq2'), { headers: { 'X-One': '1' } }); const r2 = new Request(r); r.headers.set('X-One', 'changed'); t('copied', () => r2.headers.get('x-one') + ' ' + r.headers.get('x-one')); const c = r.clone(); t('cloned', () => c.headers.get('x-one')); }
+  t('iteration live', () => { const h = new Headers({ b: '2', a: '1' }); const o = []; for (const [k, v] of h) { o.push(k + v); if (k === 'a') h.append('c', '3'); if (o.length > 5) break; } return o.join(','); });
+  t('iterator proto', () => { const h = new Headers({ a: '1' }); const i = h.entries(); return String(i) + ' ' + typeof i.next + ' ' + (i[Symbol.iterator]() === i); });
+  t('headers this', () => Headers.prototype.get.call({}, 'a'));
+  t('headers no new', () => Headers());
+  t('get no arg', () => new Headers().get());
+  t('append one', () => new Headers().append('a'));
+  t('foreach', () => { const o = []; new Headers({ 'X-B': '2', 'x-a': '1' }).forEach(function (v, k, h) { o.push(k + '=' + v + (this === 5 ? '!' : '')); }, 5); return o.join(','); });
+  t('value trimmed', () => JSON.stringify(new Headers({ a: ' \t x \r\n' }).get('a')));
+  t('value newline', () => new Headers({ a: 'x\ny' }));
+  t('value nul', () => new Headers([['a', 'x\0y']]));
+  t('value latin1', () => new Headers({ a: 'é' }).get('a'));
+  t('response url', () => new Response('x', { status: 204 }));
+  t('response 101', () => new Response(null, { status: 101 }));
+  t('response text', () => new Response(null, { statusText: 'a\nb' }));
+  t('response ok', () => { const r = new Response(null, { status: 299, statusText: 'x' }); return r.status + r.statusText + r.type + r.url + r.redirected + r.ok; });
+  t('response redirect', () => { const r = Response.redirect('/x', 301); return r.status + ' ' + r.type + ' ' + r.headers.get('location').replace(/\d{4,}/, 'PORT'); });
+  t('response redirect bad', () => Response.redirect('/x', 200));
+  t('response json', () => { const r = Response.json({ a: 1 }); return r.status + ' ' + r.type + ' ' + r.headers.get('content-type'); });
+  await f('basic auth url', 'http://u:p@127.0.0.1:PORTA/r/x');
+  await f('method case', u(A, 'mc'), { method: 'post', body: 'x' });
+  await f('init mode null', u(A, 'mc'), { mode: null });
+  await f('init credentials undefined', u(A, 'mc'), { credentials: undefined });
+  await f('init null', u(A, 'mc'), null);
+  await f('init 5', u(A, 'mc'), 5);
+  await f('init body null get', u(A, 'mc'), { body: null });
+  await f('headers null', u(A, 'mc'), { headers: null });
+  console.log('done');
+})();
+</script>

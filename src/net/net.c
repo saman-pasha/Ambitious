@@ -761,8 +761,8 @@ static net_outcome net_get_data(const net_url *u, vector<char> *body, char *type
     if (comma >= n) { snprintf(why, wcap, "a data: URL without its comma"); return NET_OUTCOME_MALFORMED; }
     int b64 = comma >= 7 && strncmp(s + comma - 7, ";base64", 7) == 0;
     size_t tn = b64 ? comma - 7 : comma;
-    if (tn == 0) snprintf(type, tcap, "text/plain");
-    else snprintf(type, tcap, "%.*s", (int)tn, s);
+    if (tn == 0) snprintf(type, tcap, "text/plain;charset=US-ASCII");
+    else snprintf(type, tcap, "%s%.*s", s[0] == ';' ? "text/plain" : "", (int)tn, s);
     vector<char> raw;
     net_percent_decode(s + comma + 1, n - comma - 1, &raw);
     if (b64) net_base64_decode(data(raw), len(raw), body);
@@ -837,6 +837,20 @@ static int net_status_of(const char *p, size_t n) {
     if (n < 12 || memcmp(p, "HTTP/1.", 7) != 0 || p[8] != ' ') return -1;
     for (int i = 9; i < 12; i++) if (p[i] < '0' || p[i] > '9') return -1;
     return (p[9] - '0') * 100 + (p[10] - '0') * 10 + (p[11] - '0');
+}
+
+/* the status of a kept head, its first line of any version ("HTTP/2 200"), or -1 */
+static int net_status_kept(const char *p, size_t n) {
+    size_t i = 5;
+    if (n < 10 || memcmp(p, "HTTP/", 5) != 0) return -1;
+    while (i < n && p[i] != ' ' && p[i] != '\n') i++;
+    if (i + 4 > n || p[i] != ' ') return -1;
+    int st = 0;
+    for (size_t k = i + 1; k < i + 4; k++) {
+        if (p[k] < '0' || p[k] > '9') return -1;
+        st = st * 10 + (p[k] - '0');
+    }
+    return st;
 }
 
 /* a header's value, its name matched without case, from the response head */
@@ -1735,7 +1749,7 @@ static int net_cache_read(const char *path, const char *url, int *status, int64_
     if (!net_header(p, mid, "url", u, sizeof u) || strcmp(u, url) != 0) return 0;
     if (!net_header(p, mid, "response-time", v, sizeof v)) return 0;
     *rtime = atoll(v);
-    *status = net_status_of(p + mid, end - mid);
+    *status = net_status_kept(p + mid, end - mid);
     if (*status < 0) return 0;
     append_range(head, p + mid, end - mid);
     append_range(body, p + end, n - end);
@@ -4058,28 +4072,28 @@ static void net_job_refuse(net_job *j, net_cors c, const char *value, size_t vn,
 }
 
 /* the rules of a hop, before the network is asked: a redirect goes to an http: or https: URL
-   alone (Chromium's IsSafeRedirectTarget names those that end otherwise); a request in CORS mode
-   to those and to data: URLs; a file: URL is read for a page read from a file alone; no request
+   alone (Chromium's IsSafeRedirectTarget names those that end otherwise); a file: URL is read for
+   a page read from a file alone; a request in CORS mode goes to those and to data: URLs; no request
    goes to a port that is not a web server's. And what another origin's answer will be to its page
    (Fetch's response tainting: once cors or opaque, it stays so). 1 to go on */
 static int net_job_rules(net_job *j, const net_url *page, vector<char> *arena) {
     const net_url *u = &j->u;
     char why[200], o[600];
     int http = strcmp(u->scheme, "http") == 0 || strcmp(u->scheme, "https") == 0;
-    int file = strcmp(u->scheme, "file") == 0, inline_data = strcmp(u->scheme, "data") == 0;
-    if (j->hop && !http && (file || inline_data || strcmp(u->scheme, "about") == 0 || strcmp(u->scheme, "blob") == 0 || strcmp(u->scheme, "filesystem") == 0)) {
+    int file = strcmp(u->scheme, "file") == 0, inline_data = strcmp(u->scheme, "data") == 0, blob = strcmp(u->scheme, "blob") == 0;
+    if (j->hop && !http && (file || inline_data || blob || strcmp(u->scheme, "about") == 0 || strcmp(u->scheme, "filesystem") == 0)) {
         snprintf(why, sizeof why, "a redirect to a URL of the scheme %s, where no server may send a browser", u->scheme);
         net_job_end(j, NET_OUTCOME_UNSAFE_REDIRECT, why);
-        return 0;
-    }
-    if (j->ask.mode == NET_MODE_CORS && !http && !inline_data) {
-        net_job_refuse(j, NET_CORS_SCHEME, "", 0, 0, arena);
         return 0;
     }
     if (page && file && strcmp(page->scheme, "file") != 0) {
         if (page->opaque) snprintf(why, sizeof why, "a page of a %s: URL may not read a file: URL", page->scheme);
         else snprintf(why, sizeof why, "a page served over %s: may not read a file: URL", page->scheme);
         net_job_end(j, NET_OUTCOME_BLOCKED, why);
+        return 0;
+    }
+    if (j->ask.mode == NET_MODE_CORS && !http && !inline_data && !blob) {
+        net_job_refuse(j, NET_CORS_SCHEME, "", 0, 0, arena);
         return 0;
     }
     if (http && net_port_unsafe(u->port)) {
@@ -4221,8 +4235,9 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
     }
     if (strcmp(u->scheme, "http") != 0 && strcmp(u->scheme, "https") != 0) {
         char why[200];
-        snprintf(why, sizeof why, "%s: is not a scheme fetched here", u->scheme);
-        net_job_end(j, NET_OUTCOME_UNSUPPORTED_SCHEME, why);
+        int blob = strcmp(u->scheme, "blob") == 0;
+        snprintf(why, sizeof why, blob ? "no such blob" : "%s: is not a scheme fetched here", u->scheme);
+        net_job_end(j, blob ? NET_OUTCOME_NO_SUCH_FILE : NET_OUTCOME_UNSUPPORTED_SCHEME, why);
         return 0;
     }
     net_url_text(u, j->here, sizeof j->here);
@@ -4351,6 +4366,7 @@ static int net_job_redirect(net_loader *l, net_job *j, int st, const char *loc, 
         char many[64];
         snprintf(many, sizeof many, "more than %d redirects", NET_MAX_REDIRECTS);
         net_job_end(j, NET_OUTCOME_TOO_MANY_REDIRECTS, many);
+        j->status = st;
         return 1;
     }
     char here[600], there[600], text[8192];
@@ -4682,10 +4698,16 @@ net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len,
     return net_fetch_as(l, url, url_len, kind, &ask, method, sent, sent_n, hdrs, hdrs_n, from, "");
 }
 
+uint32_t net_page_of(const net_loader *l) {
+    for (uint32_t r = 1; r < l->resource_len; r++) if (l->resource[r].live && l->resource[r].kind == NET_KIND_DOCUMENT) return r;
+    return 0;
+}
+
+/* a document is asked for by no page; what a page's styles name (their images), by it */
 net_resource_h net_fetch(net_loader *l, const char *url, size_t url_len, net_kind kind) {
     net_ask ask;
     net_ask_plain(&ask, kind);
-    return net_fetch_as(l, url, url_len, kind, &ask, "GET", "", 0, "", 0, 0, "");
+    return net_fetch_as(l, url, url_len, kind, &ask, "GET", "", 0, "", 0, kind == NET_KIND_DOCUMENT ? 0 : net_page_of(l), "");
 }
 
 /* ---- srcset and sizes: the image source an img takes (HTML 4.8.4.3) ---- */
@@ -5357,7 +5379,7 @@ static uint32_t net_next_part(const dom_document *d, uint32_t x) {
 
 /* how an element asks for what it names: with crossorigin in CORS mode, with the page's own
    origin's cookies, or every one's for use-credentials; a module script in CORS mode always */
-static void net_ask_of(const dom_document *doc, uint32_t x, net_ask *ask) {
+void net_ask_of(const dom_document *doc, uint32_t x, net_ask *ask) {
     memset(ask, 0, sizeof *ask);
     ask->mode = NET_MODE_NO_CORS;
     uint32_t c = net_attr(doc, x, "crossorigin"), t = net_is(doc, x, "script") ? net_attr(doc, x, "type") : 0;
