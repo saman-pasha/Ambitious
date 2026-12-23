@@ -9724,9 +9724,10 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
 /* ---- the computed styles kept (PLAN.md §11) ----
    An element's values are a function of its matched rules, in order, and its parent's
    values alone; so elements with the same matched rules under parents of the same style
-   share one style, computed once. A style is a number from 1: its 29 values and what
-   they record. An element's own rules (its hints, its style attribute) are its alone,
-   so an element that has them never shares. */
+   share one style, computed once: those with declarations, for a rule that has none of its
+   own (as one whose block is nested rules) gives no value. A style is a number from 1: its
+   values and what they record. An element's own rules (its hints, its style attribute) are
+   its alone, so an element that has them never shares. */
 typedef struct css_skey { uint32_t hash, parent, list, n, style, cq; } css_skey;
 
 static uint32_t css_style_find(const vector<css_skey> *se, const vector<uint32_t> *slots, const vector<uint32_t> *lists,
@@ -10477,7 +10478,7 @@ static void css_cq_matched(css_style *s, const dom_document *d, uint32_t x, uint
             s->match[m].unmet = (uint8_t)!ok;
             if (!ok) continue;
         }
-        push(matched, css_match_key(s->match[m].proximity, r));
+        if (pk || s->rule[r].first_decl) push(matched, css_match_key(s->match[m].proximity, r));
     }
 }
 
@@ -11380,15 +11381,14 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             s->match[m.index].node = nh;
             s->match[m.index].rule = r;
             s->match[m.index].proximity = css_match_prox(at(matched, k));
-            if (!cq_on) continue;
             /* a rule in an @container whose condition does not hold for the element: a match, unmet, not applied */
-            if (s->rule[r].container && !css_cq_rule_holds(s, doc, &nstyle, &ss.first, &noknown, env.rem, x, 0, r, &cqitems, &cqf, &cqn)) {
+            if (cq_on && s->rule[r].container && !css_cq_rule_holds(s, doc, &nstyle, &ss.first, &noknown, env.rem, x, 0, r, &cqitems, &cqf, &cqn)) {
                 s->match[m.index].unmet = 1;
                 continue;
             }
-            matched[kept++] = at(matched, k);
+            if (s->rule[r].first_decl) matched[kept++] = at(matched, k);
         }
-        if (cq_on) resize(matched, kept);
+        resize(matched, kept);
         /* the element's style: the one its matched rules under its parent's style made, or a new one */
         uint32_t ps = px ? at(nstyle, px) : 0;
         int reads = cq_on && css_cq_reads(&rule_cq, &matched);
