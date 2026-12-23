@@ -952,7 +952,7 @@ neighbours.
     lines keeps every name's definitions, each under a key of its own. It applies to
     `badc788`, and all 51 of Ambitious's units give the same objects with it, byte for byte.
 
-    Ambitious's own way around it, until a release has the cure: the eight macros that hold
+    Ambitious's own way around it, until a release has the cure: the macros that hold
     `const` in its large files say `__const`, which the walk's gate does not look for and
     every check reads as `const` (the objects are the same again). CPU time on 1.6.195:
 
@@ -964,6 +964,41 @@ neighbours.
     | `src/a11y/a11y.c` | 2,555 | 76 s | 27 s |
     | `src/html/tree.c` | 2,196 | 42 s | 14 s |
     | `src/paint/shape.c` | 1,740 | 23 s | 10 s |
+
+    There is a second road into the same walk, which needs no specifier in any macro:
+    `dr_macro_holds/2` is asked for each kind (`tiny`, `spec`, `attr`, `lit`) whether a macro
+    that the file uses holds one, and to answer no, `dr_macro_has/4` follows every identifier
+    of every such macro's body, six deep, each through `dr_file_defs/3`. A file whose macros
+    are long pays it whatever they hold. The reduction, twelve macros of a line each:
+
+    ```python
+    import sys
+    n = int(sys.argv[1])
+    v = [f'v{i}' for i in range(40)]
+    print('static int ' + ', '.join(v) + ';')
+    print('#define LOAD() (' + ', '.join(f'{a} = {b}' for a, b in zip(v[0:30:2], v[1:30:2])) + ')')
+    for m in range(12):
+        print(f'#define STEP{m}(X) do {{ LOAD(); v{30 + m % 10} += (X) + ' + ' + '.join(v[:30]) + '; LOAD(); v0++; LOAD(); } while (0)')
+    for k in range(n):
+        print(f'int f{k}(int y) {{\n' + (f'    STEP{k}(y);\n' if k < 12 else '    y += v1;\n') + '    return y;\n}')
+    print('int main(void) { return f0(1); }')
+    ```
+
+    | functions | lines | 1.6.195 | 1.6.195 and the patch |
+    |---|---|---|---|
+    | 200 | 815 | 7.2 s | 1.9 s |
+    | 400 | 1,615 | 12.4 s | 2.6 s |
+    | 800 | 3,215 | 30.5 s | 4.4 s |
+
+    `src/js/vm.c`, the interpreter, is such a file: it asks for the definitions of a name more
+    than 20,000 times, and takes 329 s, with the patch 49 s. No spelling of its own helps
+    it. The same patch cures both roads.
+
+    Four macros had been missed when Ambitious's were changed (`PCTX`, `PAGE_STORES`,
+    `HTML_DECODE_DECL`, `ENC_NEXT`: the scan for them lost its place at a `/*` inside a
+    string). With `__const` in them, or a typedef in place of `struct`, `src/paint/paint.c`
+    takes 46 s and `src/shell/main.c` 75 s, where they took 287 s and 109 s (with finding
+    47's patch already in); all 51 objects are the same again.
 
 46. **The borrow check does not see a `const` that a typedef holds**, and refuses a call that
     it takes when the `const` is written out:
@@ -986,3 +1021,33 @@ neighbours.
     it prints 2. An assignment through such a typedef is refused as it should be, so the
     type's `const` is known. Asked for: the owner's type resolved before its `const` is
     looked at.
+
+47. **Two of the compiler's tables are copied whole at every use**, for `nb_setval/2` copies
+    its value: a file's compile time grows with the square of its string constants, and with
+    the square of the names it asks about.
+
+    - `$ir_strings` (`library/ccl_ir.pl`) is the list of the unit's string constants so far.
+      Each new one takes the list out, counts it with `length/2` for its own number, and
+      stores it again with one more.
+    - `$ccl_envs:keys` (`library/ccl_syntax.pl`) is the list of the buckets of the set of
+      declared names. `ccl_set_has/2`, which only asks whether a name is known, makes a
+      bucket for it when there is none, and so copies the list. Every word of a project's
+      own header is asked about, the words inside its strings too.
+
+    The reductions: a table of N short strings (`static const char *const names[N] = { "s0",
+    "s1", ... };`), and a header of the project's own that holds N lines of 96 base64
+    characters, each a string:
+
+    | | N | 1.6.195 | 1.6.195 and the patch |
+    |---|---|---|---|
+    | table of strings | 2,500 | 1.04 s | 0.95 s |
+    | | 5,000 | 1.91 s | 1.14 s |
+    | | 10,000 | 5.15 s | 2.17 s |
+    | base64 header | 5,000 | 15.2 s | 7.1 s |
+    | | 10,000 | 36.7 s | 12.0 s |
+
+    `src/paint/font.c` has both (the built-in faces are such a header): 84 s, and 37 s with
+    the patch. The cure, tried in a private copy, is `toolchain/cicilang-47.patch`: each
+    constant is stored under a number of its own beside a count, the buckets likewise, and a
+    question makes no bucket. It applies to `badc788`, alone or after finding 45's patch, and
+    all 51 units give the same objects with it, byte for byte.

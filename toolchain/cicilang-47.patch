@@ -1,0 +1,111 @@
+diff --git a/library/ccl_ir.pl b/library/ccl_ir.pl
+index a108684..d7807cc 100644
+--- a/library/ccl_ir.pl
++++ b/library/ccl_ir.pl
+@@ -362,7 +362,7 @@ ir_item_name(I, W) :- ( compound(I) -> functor(I, F, A), W = F/A ; W = I ).
+ %% ---- state -----------------------------------------------------------------------
+ ir_reset :- nb_setval('$ir_fail_file', none), nb_setval('$ir_unit_folds', []), nb_setval('$ir_deps', none), nb_setval('$ir_attr_names', none), nb_setval('$ir_dep_any', none), nb_setval('$ir_dep_case', no), nb_setval('$ir_dep_plain', none),
+     ccl_ensure_globals, ( once(catch(os_env('CCL_IR_TRACE', Tr), _, fail)), Tr \== '' -> nb_setval('$ir_trace', yes) ; nb_setval('$ir_trace', no) ),
+-    nb_setval('$ir_tcache', []), nb_setval('$ir_abicache', []), nb_setval('$ir_reg', 0), nb_setval('$ir_anons', []), nb_setval('$ir_fn', file), nb_setval('$ir_line', 0), nb_setval('$ir_line_seen', 0), nb_setval('$ir_col', 1), nb_setval('$ir_dbg_cur', none), nb_setval('$ir_ret', none), nb_setval('$ir_sret_into', none), nb_setval('$ir_body', []), nb_setval('$ir_allocas', []), nb_setval('$ir_term', no), nb_setval('$ir_env', [[]]), nb_setval('$ir_defers', [[]]), nb_setval('$ir_loops', []), nb_setval('$ir_strings', []), nb_setval('$ir_structs', []),
++    nb_setval('$ir_tcache', []), nb_setval('$ir_abicache', []), nb_setval('$ir_reg', 0), nb_setval('$ir_anons', []), nb_setval('$ir_fn', file), nb_setval('$ir_line', 0), nb_setval('$ir_line_seen', 0), nb_setval('$ir_col', 1), nb_setval('$ir_dbg_cur', none), nb_setval('$ir_ret', none), nb_setval('$ir_sret_into', none), nb_setval('$ir_body', []), nb_setval('$ir_allocas', []), nb_setval('$ir_term', no), nb_setval('$ir_env', [[]]), nb_setval('$ir_defers', [[]]), nb_setval('$ir_loops', []), nb_setval('$ir_strings', 0), nb_setval('$ir_structs', []),
+     nb_setval('$ir_externs', []), nb_setval('$ir_implicit_lib', []), nb_setval('$ir_noproto_defs', []), nb_setval('$ir_seen_fns', []), nb_setval('$ir_defined', []), nb_setval('$ir_aliases', []), nb_setval('$ir_gmap', []), nb_setval('$ir_trap_inits', []), nb_setval('$ir_dead', no), nb_setval('$ir_gdecl', []), nb_setval('$ir_gfmt', []), nb_setval('$ir_gcobj', []), nb_setval('$ir_fdecls', []), nb_setval('$ir_ret_abi', scalar), nb_setval('$ir_inits', []), nb_setval('$ir_cpp_ginit', no),
+     nb_setval('$ir_maps', []), nb_setval('$ir_gdrops', []), nb_setval('$ir_packed', []), nb_setval('$ir_statics', 0), nb_setval('$ir_dbg_file', '!3'), nb_setval('$ir_dbg_hfiles', []), cpp_reset('$ir_hfile'/2),
+     nb_setval('$ir_dbg_md', []), nb_setval('$ir_dbg_n', 5), nb_setval('$ir_dbg_sp', none), nb_setval('$ir_dbg_locs', []), nb_setval('$ir_fn_line', 0), nb_setval('$ir_dead_warns', []),
+@@ -3046,9 +3046,9 @@ ir_truth(C, V, T, LL) :- ( ccl_lang(cpp) -> T = base([], [bool]), LL = i8, ir_fr
+ %% ---- constants ------------------------------------------------------------------------
+ ir_wstring(S, EL, Ref) :-
+     ir_utf8_decode(S, Us0), ir_wide_units(EL, Us0, Us), append(Us, [0], Us1), length(Us1, N), ir_wstring_elems(Us1, EL, Es), ir_join(Es, ', ', Body),
+-    nb_getval('$ir_strings', Ss), length(Ss, K), atomic_list_concat(['@.wstr.', K], Ref),
++    nb_getval('$ir_strings', K), atomic_list_concat(['@.wstr.', K], Ref),
+     atomic_list_concat([Ref, ' = private unnamed_addr constant [', N, ' x ', EL, '] [', Body, ']'], Def),
+-    nb_setval('$ir_strings', [Def|Ss]).
++    ir_string_put(K, Def).
+ %% a `u"..."' literal is UTF-16 ([lex.string]/10; 0.112): a code point past U+FFFF is a SURROGATE PAIR, two units,
+ %% where it was one i16 that kept only the low bits; `wchar_t' and `char32_t' hold a code point each
+ ir_wide_units(i16, Us, Ws) :- !, ir_utf16(Us, Ws).
+@@ -3069,11 +3069,16 @@ ir_utf8_lead(A, 2, V) :- A >= 224, !, V is A - 224.
+ ir_utf8_lead(A, 1, V) :- V is A - 192.
+ ir_utf8_conts([], V, V).
+ ir_utf8_conts([C|Cs], V0, V) :- V1 is V0 * 64 + C - 128, ir_utf8_conts(Cs, V1, V).
++%% THE UNIT'S CONSTANTS, EACH UNDER A NUMBER OF ITS OWN, and how many they are: a list of them was copied whole at each one
++%% (cocolog copies a global at every nb_setval), the constants by the constants of a file of tables
++ir_string_put(K, Def) :- atom_concat('$ir_string:', K, KK), nb_setval(KK, Def), K1 is K + 1, nb_setval('$ir_strings', K1).
++ir_string_defs(N, N, []) :- !.
++ir_string_defs(K, N, [Def|Ds]) :- atom_concat('$ir_string:', K, KK), nb_getval(KK, Def), nb_setval(KK, []), K1 is K + 1, ir_string_defs(K1, N, Ds).
+ ir_string(S, Ref) :-
+-    nb_getval('$ir_strings', Ss), length(Ss, K), atomic_list_concat(['@.str.', K], Ref),
++    nb_getval('$ir_strings', K), atomic_list_concat(['@.str.', K], Ref),
+     length(S, N0), N is N0 + 1, ir_escape(S, Esc),
+     atomic_list_concat([Ref, ' = private unnamed_addr constant [', N, ' x i8] c"', Esc, '\\00"'], Def),
+-    nb_setval('$ir_strings', [Def|Ss]).
++    ir_string_put(K, Def).
+ %% A TEXT IN IR's QUOTES, A BYTE PAST PRINTABLE ASCII, A QUOTE AND A BACKSLASH AS `\XX': its codes made in one walk, then one
+ %% atom (0.298). Each byte was an atom of the text after it, joined in front of it -- a cost as the square of the text's
+ %% size, 1.9 GB and 3.2 s for one literal of 60 KB, where the read of the file took 82 MB and 0.2 s
+@@ -9345,8 +9350,8 @@ ir_gconst_t(V0, T, LL0, LL, C) :- ( nonvar(V0), V0 = compound_lit(_, V) -> true
+ ir_gconst_t(V0, T, _, LL, C) :- ( nonvar(V0), V0 = compound_lit(_, V) -> true ; V = V0 ), nonvar(V), ccl_resolve_type(T, arr(none, E)), ir_flex_count(V, K), !,
+     ir_type(arr(int(K), E), LL1), ( V = init(Items) -> ir_gconst_agg(arr(int(K), E), Items, LL1, LL, C) ; LL = LL1, ir_gconst(V, arr(int(K), E), C) ).
+ ir_gconst_t(V, T, LL0, LL0, C) :- ir_gconst(V, T, C).
+-ir_ref_temp_global(OT, V, Ref) :- ir_type(OT, LL0), ir_gconst_t(V, OT, LL0, LL, C), nb_getval('$ir_strings', Ss), length(Ss, K),
+-    atomic_list_concat(['@.reftemp.', K], Ref), atomic_list_concat([Ref, ' = internal global ', LL, ' ', C], Def), nb_setval('$ir_strings', [Def|Ss]).
++ir_ref_temp_global(OT, V, Ref) :- ir_type(OT, LL0), ir_gconst_t(V, OT, LL0, LL, C), nb_getval('$ir_strings', K),
++    atomic_list_concat(['@.reftemp.', K], Ref), atomic_list_concat([Ref, ' = internal global ', LL, ' ', C], Def), ir_string_put(K, Def).
+ ir_named_type(base(_, [S])) :- compound(S), functor(S, F, _), memberchk(F, [struct, union]).
+ %% the object that a reference at namespace scope names: a name, a member of one, an element of one at a constant place
+ ir_gref_object(id(N)) :- atom(N).
+@@ -9354,8 +9359,8 @@ ir_gref_object(member(E, M)) :- atom(M), ir_gref_object(E).
+ ir_gref_object(index(E, I)) :- ir_gref_object(E), catch(once(ccl_const_eval(I, K)), _, fail), integer(K).
+ %% A COMPOUND LITERAL AT FILE SCOPE (1.6.94; C17 6.5.2.5/5, static storage): an internal global of its own, its constant the one
+ %% a global of its type would have; its name is clang's, `.compoundliteral', with the unit's count of such texts
+-ir_complit_global(CT, I, Ref) :- ir_type(CT, LL0), ir_gconst_t(compound_lit(CT, I), CT, LL0, LL, C), nb_getval('$ir_strings', Ss), length(Ss, K),
+-    atomic_list_concat(['@.compoundliteral.', K], Ref), atomic_list_concat([Ref, ' = internal global ', LL, ' ', C], Def), nb_setval('$ir_strings', [Def|Ss]).
++ir_complit_global(CT, I, Ref) :- ir_type(CT, LL0), ir_gconst_t(compound_lit(CT, I), CT, LL0, LL, C), nb_getval('$ir_strings', K),
++    atomic_list_concat(['@.compoundliteral.', K], Ref), atomic_list_concat([Ref, ' = internal global ', LL, ' ', C], Def), ir_string_put(K, Def).
+ ir_flex_count(init(Items), K) :- Items \== [], forall(member(I, Items), I = item([], _)), length(Items, K).
+ ir_flex_count(str(S), K) :- is_list(S), length(S, K0), K is K0 + 1.
+ ir_gconst_aggregate(arr(NE, _)) :- ir_arr_count(NE, _).
+@@ -9525,7 +9530,7 @@ ir_gunion(Items, UT, LL, C) :-
+ ir_assemble(IR) :-
+     ir_inits_emit, nb_getval('$ir_externs', Es), nb_getval('$ir_defined', Ds), ir_alias_targets_defined(Ds), ir_declares(Es, Ds, Decls),
+     nb_getval('$ir_structs', Ss), ir_struct_defs(Ss, SDefs),
+-    nb_getval('$ir_strings', Strs), reverse(Strs, Strings),
++    nb_getval('$ir_strings', NS), ir_string_defs(0, NS, Strings),
+     nb_getval('$ir_gdefs', Gs0), reverse(Gs0, Gs),
+     nb_getval('$ir_fdefs', NF), ir_fdef_texts(1, NF, Fs),
+     nb_getval('$ir_masm', MAs), append(['; cicilang'|MAs], [''|SDefs], L0), append(L0, Strings, L1), append(L1, Gs, L2), append(L2, [''|Fs], L3), append(L3, Decls, L4),
+diff --git a/library/ccl_syntax.pl b/library/ccl_syntax.pl
+index 8d082f4..d2afd6e 100644
+--- a/library/ccl_syntax.pl
++++ b/library/ccl_syntax.pl
+@@ -2119,22 +2119,27 @@ ccl_env_member(_, N) :- ccl_set_has('$ccl_envs', N).
+ %% 240,000 keys, the count a read of <thread>'s flattened text asks; the keys are the same. Until 0.184 the last
+ %% character was asked with its start free, and sub_atom/5 tried every start, 8 us for a name of 17 characters.
+ ccl_set_bucket(Set, N, K) :- atom_chars(N, Cs), Cs = [F|_], last(Cs, L), length(Cs, Len), M is Len mod 7, atomic_list_concat([Set, F, L, M], K).
+-ccl_set_has(Set, N) :- atom(N), ccl_set_bucket(Set, N, K), ( nb_current(K, B) -> true ; ccl_set_new_bucket(Set, K), fail ), memberchk(N, B).
++ccl_set_has(Set, N) :- atom(N), ccl_set_bucket(Set, N, K), nb_current(K, B), memberchk(N, B).   % an ask makes no bucket: a large file's names asked after were each a key
+ ccl_set_add(Set, N) :- atom(N), ccl_set_bucket(Set, N, K), ( nb_current(K, B) -> true ; ccl_set_new_bucket(Set, K), B = [] ), ( memberchk(N, B) -> true ; nb_setval(K, [N|B]) ).
+ ccl_set_del(Set, N) :- atom(N), ccl_set_bucket(Set, N, K), ( nb_current(K, B) -> ccl_delete_one(B, N, B1), nb_setval(K, B1) ; true ).
+-ccl_set_new_bucket(Set, K) :- nb_setval(K, []), atom_concat(Set, ':keys', KK), ( nb_current(KK, Ks) -> true ; Ks = [] ), nb_setval(KK, [K|Ks]).   % a bucket once made stays (a bare nb_current/2, NOT ccl_global/3: that one runs ccl_ensure_globals first, which is where these sets are first filled -- an endless re-entry that took the machine down)
++ccl_set_new_bucket(Set, K) :- nb_setval(K, []), ccl_set_nkeys(Set, NK, I0), I is I0 + 1, atomic_list_concat([Set, ':key', I], KI), nb_setval(KI, K), nb_setval(NK, I).   % a bucket once made stays (a bare nb_current/2, NOT ccl_global/3: that one runs ccl_ensure_globals first, which is where these sets are first filled -- an endless re-entry that took the machine down)
++%% the set's buckets, each key under a number of its own: a list of them all was copied whole for each new bucket
++ccl_set_nkeys(Set, NK, I) :- atom_concat(Set, ':keys', NK), ( nb_current(NK, I) -> true ; I = 0 ).
++ccl_set_keys(Set, Ks) :- ccl_set_nkeys(Set, _, I), ccl_set_keys_(I, Set, Ks).
++ccl_set_keys_(0, _, []) :- !.
++ccl_set_keys_(I, Set, [K|Ks]) :- atomic_list_concat([Set, ':key', I], KI), nb_getval(KI, K), I1 is I - 1, ccl_set_keys_(I1, Set, Ks).
+ ccl_set_adds(_, []).
+ ccl_set_adds(Set, [N|Ns]) :- ( atom(N) -> ccl_set_add(Set, N) ; true ), ccl_set_adds(Set, Ns).
+ ccl_set_dels(_, []).
+ ccl_set_dels(Set, [N|Ns]) :- ( atom(N) -> ccl_set_del(Set, N) ; true ), ccl_set_dels(Set, Ns).
+-ccl_set_clear(Set) :- atom_concat(Set, ':keys', KK), ( nb_current(KK, Ks) -> true ; Ks = [] ), ccl_set_clear_(Ks).
++ccl_set_clear(Set) :- ccl_set_keys(Set, Ks), ccl_set_clear_(Ks).
+ ccl_set_clear_([]).
+ ccl_set_clear_([K|Ks]) :- nb_setval(K, []), ccl_set_clear_(Ks).
+ ccl_set_rebuild(Set, Ns) :- ccl_set_clear(Set), ccl_set_adds(Set, Ns).
+ %% a name added where it was not there: the add that succeeds only for a new name
+ ccl_set_add_new(Set, N) :- atom(N), ccl_set_bucket(Set, N, K), ( nb_current(K, B) -> \+ memberchk(N, B) ; ccl_set_new_bucket(Set, K), B = [] ), nb_setval(K, [N|B]).
+ %% every name of the set, bucket after bucket (a snapshot: ccl_save_globals, ccl_seed_read/2)
+-ccl_set_list(Set, Ns) :- atom_concat(Set, ':keys', KK), ( nb_current(KK, Ks) -> true ; Ks = [] ), ccl_set_list_(Ks, Ns).
++ccl_set_list(Set, Ns) :- ccl_set_keys(Set, Ks), ccl_set_list_(Ks, Ns).
+ ccl_set_list_([], []).
+ ccl_set_list_([K|Ks], Ns) :- nb_getval(K, B), append(B, Ns1, Ns), ccl_set_list_(Ks, Ns1).
+ %% the global env replaced whole (a file's start, a restore): the set rebuilt from it

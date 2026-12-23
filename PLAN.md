@@ -1883,6 +1883,32 @@ be built side by side and merged without touching each other's.
   ms, then 0.65; the scripted page's scripts 6.9 ms, then 7.1: the interfaces made, 0.58 million
   instructions); inline styles, now checked and written as Chromium writes them, 10,000 writes and
   5,000 reads in 24.6 ms, where the earlier splice took 15.5 (Chromium 8.7).
+- **Packages to come.** What a page's scripts find missing was measured on 2026-12-23 name by name
+  (`tools/bench/idl.js` lists every interface of a window with its members, their kinds, lengths, order and
+  flags; `tests/chromium.idl` is Chromium 159's answer): 789 of 939 interfaces are not there, and of the objects
+  that are, a `div` lacks 280 of 371 members, the document 236 of 302, a text node 47 of 80, an `input` 42 of its
+  own 59, an `img` 23 of 26, the window 987 of 1,241 names. No accessor is on a prototype
+  (`Object.getOwnPropertyDescriptor(Node.prototype, 'firstChild')` is undefined, which React, Svelte and zone.js
+  read), a node's own property is not seen, and a custom element's own `title` or `value` is passed over for the
+  built-in one. In this order:
+  - **12at the core platform**: item 1, the interfaces, from one table that every package below adds to
+    (parents, constructors, accessors on prototypes made when first looked at, Web IDL's lookup order and checks);
+    item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
+    `unhandledrejection`), `DOMException`, `AbortController`; item 3, `URL`, `URLSearchParams`,
+    `structuredClone`, `atob`, `Blob` and `File`, `performance`'s entries, `CSS.supports`, random values;
+  - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content`, further documents, `Attr`,
+    ranges and the selection, walkers, XPath, `DOMParser`, `XMLSerializer`;
+  - **12bl the elements' own members**: some 600 reflected attributes, links, images a script makes, tables,
+    ARIA; **12bm forms**: `select`, fields' values and selections, `dialog`, popover, `innerText`, scrolling,
+    `document.cookie`;
+  - **12ay canvas 2D** with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
+  - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
+    Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
+    12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
+  - of CSS: 12bd nesting and 12be sizing by ratio, tables and floats (being built), 12bk what Chromium 159
+    changed since 153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj
+    anchors, scroll-driven animations and view transitions; of JavaScript: 12bf errors' stacks and deep
+    recursion (being built), V8's newer built-ins (`Float16Array`, `DisposableStack`, `SuppressedError`).
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
 
