@@ -40,6 +40,8 @@ static void px_value_text(js_vm *vm, jv v, vector<char> *out);
 /* the trap name of p's handler: the function, JV_UNDEF for none, JV_HOLE with a TypeError
    thrown when p was revoked or the trap is not a function */
 static jv px_trap(js_vm *vm, uint32_t p, const char *name) {
+    /* (a proxy of a proxy of a proxy: each one's methods the next's, in C) */
+    if (!js_c_room(vm)) return JV_HOLE;
     uint32_t h = vm->objs[p].b;
     if (!h) {
         char m[120];
@@ -644,7 +646,7 @@ static int px_set_proto(js_vm *vm, uint32_t o, jv np) {
         if (o == vm->object_proto) return 0;
         if (!(vm->objs[o].flags & JO_EXTENSIBLE)) return 0;
         /* no cycle */
-        for (uint32_t x = p, d = 0; x && d < 10000; d++) {
+        for (uint32_t x = p, d = 0; x && d < JS_PROTO_MAX; d++) {
             if (x == o) return 0;
             if (vm->objs[x].kind == JK_PROXY) break;
             x = vm->objs[x].proto;
@@ -931,7 +933,7 @@ jv js_proxy_call(js_vm *vm, uint32_t p, jv thisv, uint32_t args, uint32_t argc, 
    up the prototypes, a getter called with the receiver as this */
 static jv px_ordinary_get(js_vm *vm, uint32_t o, uint32_t key, jv receiver) {
     if (receiver == jv_obj(o) && vm->objs[o].kind != JK_PROXY) return js_get(vm, receiver, key);
-    for (uint32_t x = o, d = 0; x && d < 10000; d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; d++) {
         if (vm->objs[x].kind == JK_PROXY) return js_proxy_get(vm, x, key, receiver);
         jv v;
         uint32_t f = 0;
@@ -953,7 +955,7 @@ static jv px_ordinary_get(js_vm *vm, uint32_t o, uint32_t key, jv receiver) {
    [[GetOwnProperty]] and [[DefineOwnProperty]], a proxy's traps among them) */
 static int px_ordinary_set(js_vm *vm, uint32_t o, uint32_t key, jv v, jv receiver) {
     if (receiver == jv_obj(o) && vm->objs[o].kind != JK_PROXY) return js_set(vm, receiver, key, v);
-    for (uint32_t x = o, d = 0; x && d < 10000; d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; d++) {
         if (vm->objs[x].kind == JK_PROXY) return js_proxy_set(vm, x, key, v, receiver);
         px_desc cur;
         int h = px_ordinary_own(vm, x, key, &cur);
@@ -1051,7 +1053,7 @@ static void px_super_refused(js_vm *vm, jv obj, uint32_t key, uint32_t why) {
    px_ordinary_set; a failure in strict code V8's TypeError: an accessor without a setter (its holder named), a
    property read-only (the receiver named), a new one on an object not extensible, a proxy's trap's false */
 int js_super_set(js_vm *vm, uint32_t o, uint32_t key, jv v, jv receiver, int strict) {
-    for (uint32_t x = o, d = 0; x && d < 10000; d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; d++) {
         if (vm->objs[x].kind == JK_PROXY) {
             int r = js_proxy_set(vm, x, key, v, receiver);
             if (vm->throwing) return 0;

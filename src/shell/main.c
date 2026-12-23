@@ -71,6 +71,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/resource.h>
 #include <time.h>
 #include "../net/url.h"
 #include <vector.pl>
@@ -1819,7 +1820,17 @@ static int cmd_js(const char *file) {
     return 0;
 }
 
+/* the C stack made as large as a script's nested calls may use of it (src/js/vm.c, js_c_floor), when the machine lets it be */
+static void stack_room(void) {
+    struct rlimit rl;
+    rlim_t want = (rlim_t)64 << 20;
+    if (getrlimit(RLIMIT_STACK, &rl) != 0 || rl.rlim_cur == RLIM_INFINITY || rl.rlim_cur >= want) return;
+    rl.rlim_cur = rl.rlim_max == RLIM_INFINITY || rl.rlim_max >= want ? want : rl.rlim_max;
+    setrlimit(RLIMIT_STACK, &rl);
+}
+
 int main(int argc, char **argv) {
+    stack_room();
     /* the options before the command: the profile's store, or a private session */
     while (argc >= 2 && argv[1][0] == '-' && argv[1][1] == '-') {
         if (strcmp(argv[1], "--private") == 0) { setenv("AMB_PRIVATE", "1", 1); argv++; argc--; continue; }
