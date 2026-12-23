@@ -94,7 +94,8 @@
    rules, specificity, order of appearance; then inheritance and initial
    values. Presentational hints (HTML 15.3: bgcolor, text, color, size, width,
    height, align (an image's left or right a float), a table's border and cellspacing, a cell's nowrap; dir,
-   as Chromium maps it) are author rules of specificity 0 before
+   as Chromium maps it; an img's, a video's, a canvas's and an image input's width and height together an
+   aspect-ratio of auto and theirs) are author rules of specificity 0 before
    every other author rule; so are an SVG element's presentation attributes (SVG 2, 6.6: its
    painting properties, opacity, color, display, visibility, the font's, overflow, ...; a
    bare number a length's px) and the outermost svg element's width and height. SVG's
