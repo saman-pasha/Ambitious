@@ -1,36 +1,23 @@
-cloned, detached: 0 object
-cloned, appended: 1 function
-the clone appended whole: 1 function
-imported: 1 function
-imported, appended: 1 function
-imported itself, appended: 1 function
-moved: 1 function
-moved, set again: 1 function
 innerHTML, detached: 1 function
 innerHTML, appended: 1 function
-DOMParser: 0 object
-DOMParser, moved: 0 object
-DOMParser, imported: 1 function
-contextual fragment: 1 function
-a template's innerHTML, moved: 1 function
 a shadow tree: 1 function
 set by script: 1 function
 its clone: 1 function
-error event: Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Identifier 'event' has already been declared | events-inert.html:27:14 | SyntaxError: Failed to execute 'click' on 'HTMLElement': Identifier 'event' has already been declared
+error event: Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Identifier 'event' has already been declared | events-inert.html:16:14 | SyntaxError: Failed to execute 'click' on 'HTMLElement': Identifier 'event' has already been declared
 after a click null
-error event: Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected end of input | events-inert.html:27:14 | SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected end of input
+error event: Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected end of input | events-inert.html:16:14 | SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected end of input
 a read null
 again null
-error event: Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected token '}' | events-inert.html:27:10 | SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected token '}'
-error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-inert.html:27:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b'
-error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-inert.html:27:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b'
-error event: Uncaught SyntaxError: Failed to read the 'onload' property from 'Window': Unexpected identifier 'b' | events-inert.html:27:12 | SyntaxError: Failed to read the 'onload' property from 'Window': Unexpected identifier 'b'
+error event: Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected token '}' | events-inert.html:16:10 | SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected token '}'
+error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-inert.html:16:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b'
+error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-inert.html:16:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b'
+error event: Uncaught SyntaxError: Failed to read the 'onload' property from 'Window': Unexpected identifier 'b' | events-inert.html:16:12 | SyntaxError: Failed to read the 'onload' property from 'Window': Unexpected identifier 'b'
 null
-error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-inert.html:27:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b'
-error event: Uncaught ReferenceError: thisIsNot is not defined | events-inert.html:27:10 | ReferenceError: thisIsNot is not defined
-error event: Uncaught ReferenceError: thisIsNot is not defined | events-inert.html:29:3 | ReferenceError: thisIsNot is not defined
-error event: Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'b' | events-inert.html:29:10 | SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'b'
-error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Identifier 'event' has already been declared | events-inert.html:29:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Identifier 'event' has already been declared
-error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'y' | events-inert.html:30:5 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'y'
+error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b' | events-inert.html:16:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'b'
+error event: Uncaught ReferenceError: thisIsNot is not defined | events-inert.html:16:10 | ReferenceError: thisIsNot is not defined
+error event: Uncaught ReferenceError: thisIsNot is not defined | events-inert.html:18:3 | ReferenceError: thisIsNot is not defined
+error event: Uncaught SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'b' | events-inert.html:18:10 | SyntaxError: Failed to execute 'click' on 'HTMLElement': Unexpected identifier 'b'
+error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Identifier 'event' has already been declared | events-inert.html:18:12 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Identifier 'event' has already been declared
+error event: Uncaught SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'y' | events-inert.html:19:5 | SyntaxError: Failed to execute 'dispatchEvent' on 'EventTarget': Unexpected identifier 'y'
 null
-error event: Uncaught SyntaxError: Failed to read the 'onpaste' property from 'HTMLElement': Unexpected identifier 'd' | events-inert.html:31:56 | SyntaxError: Failed to read the 'onpaste' property from 'HTMLElement': Unexpected identifier 'd'
+error event: Uncaught SyntaxError: Failed to read the 'onpaste' property from 'HTMLElement': Unexpected identifier 'd' | events-inert.html:20:56 | SyntaxError: Failed to read the 'onpaste' property from 'HTMLElement': Unexpected identifier 'd'

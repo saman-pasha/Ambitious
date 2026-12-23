@@ -544,8 +544,9 @@ static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> 
         push(*memo, a);
         uint32_t n = from->objs[o].b;
         for (uint32_t i = 0; i < n; i++) {
-            jv e;
-            if (!fr_clone(to, from, ff, js_array_get(from, o, i), memo, &e, depth + 1)) return 0;
+            /* (a hole is one in the copy) */
+            jv e = i < from->objs[o].b ? from->slots[from->objs[o].a + i] : JV_HOLE;
+            if (e != JV_HOLE && !fr_clone(to, from, ff, e, memo, &e, depth + 1)) return 0;
             js_array_push(to, a, e);
         }
         *out = jv_obj(a);

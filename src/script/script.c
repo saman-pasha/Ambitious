@@ -867,8 +867,11 @@ uint32_t js_run_timers(js_vm *vm, double until, uint32_t max) {
 static void sh_between(js_vm *vm) {
     js_gc_maybe(vm);
     vm->task = vm->now;
-    /* the rejections of the parse's scripts told between two of them, as Chromium's parser stops for */
-    if (vm->host->parsing && len(vm->host->rejs)) script_rejections_tell(vm, SCRIPT_TELL_ALL);
+}
+/* the parser at a stop, waiting for a script of its own file, or after one: the rejections kept are told, as a browser's
+   tasks run then (the timers' wait: docs/limitations.md) */
+static void sh_stopped(js_vm *vm) {
+    if (len(vm->host->rejs)) script_rejections_tell(vm, SCRIPT_TELL_ALL);
 }
 
 /* ---- the host's hooks ---- */
@@ -3229,9 +3232,10 @@ static void sh_run_pending_all(js_vm *vm) {
         js_timer t = vm->timers[(size_t)best];
         vm->timers[(size_t)best].live = 0;
         if (t.due > vm->now) vm->now = t.due;
-        uint32_t saved = vm->cur_run;
+        uint32_t saved = vm->cur_run, which = (uint32_t)jv_dbl(js_array_get(vm, t.args, 1));
+        sh_stopped(vm);
         vm->cur_run = t.run;
-        sh_run_pending(vm, (uint32_t)jv_dbl(js_array_get(vm, t.args, 1)));
+        sh_run_pending(vm, which);
         vm->cur_run = saved;
         vm->throwing = 0;
         sh_checkpoint(vm);
@@ -3531,6 +3535,7 @@ uint32_t script_run_parse(js_vm *vm) {
             /* async: when it comes, before load; defer: after the parse, in order; else now */
             if (sh_attr_z(d, x, "async")) { sh_pend_script(vm, x, res, SCRIPT_INSERTION_PARSED, 1); continue; }
             if (sh_attr_z(d, x, "defer")) { push(deferred, x); push(deferred, res); push(dmod, 0); continue; }
+            sh_stopped(vm);
             sh_sheets_tell(vm, &bad, &told, (uint32_t)i);
             h->cur_script = x;
             sh_run_fetched(vm, x, res, SCRIPT_INSERTION_PARSED);
@@ -3544,13 +3549,14 @@ uint32_t script_run_parse(js_vm *vm) {
         vm->throwing = 0;
         sh_run_written(vm);
         ran++;
+        if (sa) sh_stopped(vm);
         sh_between(vm);
     }
     h->parsing = 0;
     vm->throwing = 0;
     script_handlers_parsed(vm, 0);
     script_sheets_loaded(vm, 0);
-    script_rejections_tell(vm, SCRIPT_TELL_ALL);
+    if (len(deferred) || len(amods)) sh_stopped(vm);
     sh_sheets_tell(vm, &bad, &told, (uint32_t)len(xs));
     /* the parse's external module scripts' own files first, in document order, as Chromium's
        preload scanner asks for them before the parser reaches an inline module's imports (so

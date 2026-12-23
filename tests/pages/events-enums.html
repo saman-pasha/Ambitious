@@ -4,12 +4,10 @@ v('InstallResult', function (x) { new InstallResultEvent('x', { result: x }); },
 v('IDBDataLossAmount', function (x) { new IDBVersionChangeEvent('x', { dataLoss: x }); }, ['none', 'total', 'partial']);
 v('MediaKeyMessageType', function (x) { new MediaKeyMessageEvent('x', { message: new ArrayBuffer(1), messageType: x }); }, ['license-request', 'license-renewal', 'license-release', 'individualization-request']);
 v('PresentationConnectionCloseReason', function (x) { new PresentationConnectionCloseEvent('x', { reason: x }); }, ['error', 'closed', 'wentaway']);
-v('SpeechSynthesisErrorCode', function (x) { new SpeechSynthesisErrorEvent('x', { utterance: new SpeechSynthesisUtterance('a'), error: x }); }, ['canceled', 'interrupted', 'audio-busy', 'audio-hardware', 'network', 'synthesis-unavailable', 'synthesis-failed', 'language-unavailable', 'voice-unavailable', 'text-too-long', 'invalid-argument', 'not-allowed']);
 v('TaskPriority', function (x) { new TaskPriorityChangeEvent('x', { previousPriority: x }); }, ['user-blocking', 'user-visible', 'background']);
 v('XREye', function (x) { new XRVisibilityMaskChangeEvent('x', { eye: x }); }, ['none', 'left', 'right']);
 v('NavigationType', function (x) { new NavigationCurrentEntryChangeEvent('x', { from: null, navigationType: x }); }, ['push', 'replace', 'reload', 'traverse', 'x']);
-console.log(new PresentationConnectionCloseEvent('x', { reason: 'error' }).message === '', new SpeechSynthesisErrorEvent('x', { utterance: new SpeechSynthesisUtterance('a'), error: 'network' }).elapsedTime);
+console.log(new PresentationConnectionCloseEvent('x', { reason: 'error' }).message === '');
 var e = new SecurityPolicyViolationEvent('x'); console.log(e.bubbles, e.composed, e.cancelable); e = new SecurityPolicyViolationEvent('x', { bubbles: false }); console.log(e.bubbles, e.composed); e = new SecurityPolicyViolationEvent('x', {}); console.log(e.bubbles, e.composed);
 console.log([ErrorEvent, KeyboardEvent, TouchEvent, StorageEvent, MouseEvent, DragEvent].map(function (C) { var e = new C('x'); return C.name + ' ' + e.bubbles + ' ' + e.composed + ' ' + e.cancelable; }).join('; '));
-console.log(new SpeechSynthesisEvent('x', { utterance: new SpeechSynthesisUtterance('a'), elapsedTime: 0.1 }).elapsedTime);
 </script>

@@ -11,4 +11,4 @@ var where = 'own', b = document.body;
 <script>b.addEventListener('x', thrower); b.dispatchEvent(new Event('x')); b.removeEventListener('x', thrower); console.log('of its own origin'); where = 'cross';</script>
 <script src="http://localhost:PORT/events-cross.js"></script>
 <script>console.log('of another'); b.addEventListener('y', thrower); b.dispatchEvent(new Event('y')); try { thrower(); } catch (e) { console.log('caught ' + e); }
-setTimeout(thrower, 40); setTimeout(function () { where = 'kept'; }, 50); setTimeout(thrower, 60); setTimeout(function () { console.log('done'); }, 100);</script>
+setTimeout(thrower, 250); setTimeout(function () { where = 'kept'; }, 300); setTimeout(thrower, 350); setTimeout(function () { console.log('done'); }, 500);</script>

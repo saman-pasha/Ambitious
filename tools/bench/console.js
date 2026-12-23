@@ -17,7 +17,9 @@ const path = require('path');
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Runtime.enable');
     cdp.on('Runtime.exceptionThrown', (e) => {
-      const x = e.exceptionDetails.exception || {};
+      // (an error of another origin's script comes without its value: its text and its calls)
+      const d = e.exceptionDetails, x = d.exception || { description: [d.text.replace(/^Uncaught (\(in promise\) )?/, '')].concat(
+        ((d.stackTrace || {}).callFrames || []).map((f) => { const at = f.url + ':' + (f.lineNumber + 1) + ':' + (f.columnNumber + 1); return '    at ' + (f.functionName ? f.functionName + ' (' + at + ')' : at); })).join('\n') };
       errors.push('error: ' + (x.description !== undefined ? x.description : x.unserializableValue !== undefined ? x.unserializableValue : 'value' in x ? String(x.value) : x.type));
     });
   } else page.on('pageerror', (e) => errors.push('error: ' + e.name + ': ' + e.message));

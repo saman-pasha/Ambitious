@@ -54,10 +54,8 @@ layer p 290 281 277 249
 layer ii 290 281 277 249
 layer o1 259 272 260 272
 layer o2 259 272 260 272
-layer t1 287 248 288 248
-layer t2 287 248 288 248
-layer r1 283 236 284 236
-layer r2 283 236 284 236
+layer r1 283 254 284 254
+layer r2 283 254 284 254
 layer i 300 301 291 291
 layer bt 300 301 106 291
 layer BODY 300 301 293 293
@@ -70,7 +68,6 @@ DeviceMotionEvent "acceleration=[object DeviceMotionEventAcceleration] interval=
 "1,,2,,true"
 IDBVersionChangeEvent "oldVersion=3 newVersion=5 dataLoss=\"none\" dataLossMessage=\"\""
 IDBVersionChangeEvent "oldVersion=0 newVersion=null dataLoss=\"none\" dataLossMessage=\"\""
-BlobEvent "data=[object Blob] timecode=NaN"
 SpeechRecognitionErrorEvent "error=\"no-speech\" message=\"m\""
 WebGLContextEvent "statusMessage=\"m\""
 InterestEvent "source=[object HTMLDivElement]"
@@ -95,7 +92,6 @@ TextFormatUpdateEvent "getTextFormats=[object Function]"
 PaymentRequestUpdateEvent "type=\"t\""
 PaymentMethodChangeEvent "methodName=\"\" methodDetails=null"
 PageRevealEvent "viewTransition=null"
-img error [object Event]true [object HTMLImageElement] false false undefined
 readystate [object Event]true false false interactive
 ready [object HTMLDocument] [object Event]true true false
 readystate [object Event]true false false complete

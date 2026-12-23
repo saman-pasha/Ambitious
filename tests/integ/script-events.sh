@@ -50,7 +50,8 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sev.XXXXXX")
 unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
 export AMB_WORK=$work
 pages="$AMB_ROOT/tests/pages"
-amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed -e "s|file://$pages/||g" -e "s|$AMB_ROOT|ROOT|g"; }
+port=none
+amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed -e "s|file://$pages/||g" -e "s|$AMB_ROOT|ROOT|g" -e "s/:$port\b/:PORT/g"; }
 # a page's console as Chromium's is written: its messages, then its uncaught errors, the lines
 # after the first of each kept
 console() {

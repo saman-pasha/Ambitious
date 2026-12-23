@@ -1,5 +1,5 @@
 is one = true | null | false | true | null | null | null | null | true | "true" | "true" | null | 1 | null
-attribute = "function" | "onclick" | 1 | "function onclick(event) {\nlog.push('attr', this === b, event.type, typeof form, form === f, nm === i, typeof title, URL === document.URL); return false\n}" | true | "false attr,true,click,object,true,true,string,true" | "length,name,prototype" | true | 125
+attribute = "function" | "onclick" | 1 | "function onclick(event) {\nlog.push('attr', this === b, event.type, typeof elements, elements === f.elements, nm === i, typeof title, URL === document.URL); return false\n}" | true | "false attr,true,click,object,true,true,string,true" | "length,name,prototype" | true | 142
 set as an attribute = "function" | "A,1" | "B" | null | "" | null | "functionfunction onclick() { [native code] }" | "D" | "log.push(\"D\")null" | "function" | null
 place = "1,h,2" | "1,h2,2" | "1,2,h3" | "1,2,h4" | "1,2,h5" | "1,2,h6"
 before a listener one,two
@@ -13,7 +13,7 @@ text = "function onclick(event) {\n // a comment\n}" | "\"function onclick(event
 syntax = "set" | null | "1,2" | null | null
 body = true | null | true | null | "onblur,onerror,onfocus,onload,onresize,onscroll,onafterprint,onbeforeprint,onbeforeunload,onhashchange,onlanguagechange,onmessage,onmessageerror,onoffline,ononline,onpagehide,onpageshow,onpopstate,onrejectionhandled,onstorage,onunhandledrejection,onunload" | true | "function" | true
 others = "ontouchstart:falsefalsefalsefalse,onpointerdown:truetruetruetrue,onwheel:truetruetruetrue,onmousewheel:truetruetruetrue,onanimationend:truetruetruetrue,ontransitionend:truetruetruetrue,onwebkitanimationend:truetruetruetrue,onselectstart:truetruetruetrue,onfullscreenchange:truetruefalsetrue,oncopy:truetruefalsetrue,oninput:truetruetruetrue,onbeforeinput:truetruetruetrue,onfoo:falsefalsefalsefalse,onDOMContentLoaded:falsefalsefalsefalse,onfocusin:falsefalsefalsefalse,onreadystatechange:falsetruefalsefalse,onvisibilitychange:falsetruefalsefalse" | "" | "" | "" | "1,2,doc" | "function () { log.push('touch'); }" | "t" | "w"
-innerHTML = "inner,1,2" | "inner" | "innerfunction onclick(event) {\nlog.push('inner')\n}" | ReferenceError: q3 is not defined | "null" | "null"
+innerHTML = "inner,1,2" | "inner" | "innerfunction onclick(event) {\nlog.push('inner')\n}" | "own"
 descriptor = get onclick,set onclick,true,true | undefined | TypeError: Illegal invocation | ""
 changed while run = "1,2,x,1,2,y" | "u,1,2,changed" | "u,1,2"
 error: SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': missing ) after argument list

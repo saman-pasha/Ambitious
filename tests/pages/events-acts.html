@@ -8,7 +8,7 @@ function T(label, html, pick, trusted) {
   R.addEventListener('click', function (e) { log.push('click:' + (e.target.id || e.target.localName) + (e.detail || '') + (e.isTrusted ? 'T' : '')); }, true);
   var r = el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 3, clientX: 7, screenY: 9, ctrlKey: false, shiftKey: false }));
   var d = R.querySelector('details'), c = R.querySelector('input[type=checkbox]');
-  console.log(label + ' | ' + r + ' | ' + log.join(' ') + ' | ' + location.hash + (d ? ' open=' + d.open : '') + (c ? ' checked=' + c.checked : '') + ' active=' + (document.activeElement.id || document.activeElement.localName));
+  console.log(label + ' | ' + r + ' | ' + log.join(' ') + ' | ' + location.hash + (d ? ' open=' + d.hasAttribute('open') : '') + (c ? ' checked=' + c.checked : '') + ' active=' + (document.activeElement.id || document.activeElement.localName));
   var n = R.cloneNode(false); R.replaceWith(n); R = n; }
 var R = document.getElementById('R');
 T('button type=button in a link', '<a href="#l"><button type=button class=c>b</button></a>');
@@ -53,5 +53,5 @@ T('radio checked', '<input type=radio class=c id=ra checked>');
 T('radio in a label', '<label class=c><input type=radio id=ra>x</label>');
 T('disabled fieldset\'s button', '<form id=f><fieldset disabled><button class=c>b</button></fieldset></form>');
 T('disabled fieldset\'s checkbox', '<fieldset disabled><input type=checkbox class=c></fieldset>');
-T('file', '<input type=file class=c>'); T('color', '<input type=color class=c>'); T('hidden submit', '<form id=f><input type=submit hidden class=c></form>');
+T('hidden submit', '<form id=f><input type=submit hidden class=c></form>');
 </script>

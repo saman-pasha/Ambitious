@@ -1,0 +1,25 @@
+onerror Uncaught RangeError: external, own | events-cross.js | 5 | 7 | RangeError: external, own
+listener Uncaught RangeError: external, own | events-cross.js | 5 | 7 | RangeError: external, own
+unhandled Error: rejected when own
+onerror Uncaught Error: thrown when own | events-cross.js | 2 | 28 | Error: thrown when own
+listener Uncaught Error: thrown when own | events-cross.js | 2 | 28 | Error: thrown when own
+of its own origin
+onerror Script error. |  | 0 | 0 | 
+listener Script error. |  | 0 | 0 | 
+of another
+onerror Script error. |  | 0 | 0 | 
+listener Script error. |  | 0 | 0 | 
+caught Error: thrown when cross
+onerror Uncaught TypeError: Cannot read properties of null (reading 'q') | events-cross.js | 3 | 31 | TypeError: Cannot read properties of null (reading 'q')
+listener Uncaught TypeError: Cannot read properties of null (reading 'q') | events-cross.js | 3 | 31 | TypeError: Cannot read properties of null (reading 'q')
+onerror Script error. |  | 0 | 0 | 
+listener Script error. |  | 0 | 0 | 
+onerror Script error. |  | 0 | 0 | 
+listener Script error. |  | 0 | 0 | 
+onerror Script error. |  | 0 | 0 | 
+listener Script error. |  | 0 | 0 | 
+done
+error: Error: rejected when cross
+    at http://localhost:PORT/events-cross.js:4:16
+error: Error: thrown when kept
+    at thrower (http://localhost:PORT/events-cross.js:2:28)

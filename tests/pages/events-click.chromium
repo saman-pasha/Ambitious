@@ -1,22 +1,22 @@
-checkbox click() c:click:true,false,true,false,false:false:true:true:true:[object PointerEvent] c:input:true,false,true,false,false:true:true:false:true:[object Event] c:change:true,false,true,false,false:true:true:false:false:[object Event] true,false,true,false,false
-a MouseEvent c:click:false,false,true,false,false:false:false:false:false:[object MouseEvent] c:input:false,false,true,false,false:true:true:false:true:[object Event] c:change:false,false,true,false,false:true:true:false:false:[object Event] false,false,true,false,false
-an Event c:click:false,false,true,false,false:false:false:false:false:[object Event] false,false,true,false,false
-a PointerEvent c:click:true,false,true,false,false:false:false:false:false:[object PointerEvent] c:input:true,false,true,false,false:true:true:false:true:[object Event] c:change:true,false,true,false,false:true:true:false:false:[object Event] true,false,true,false,false
-false cancelled c:click:false,false,true,false,false:false:false:true:false:[object MouseEvent] prevented false,false,true,false,false true,true,true,false,false
-cancelled click() c:click:false,false,true,false,false:false:true:true:true:[object PointerEvent] prevented false,false,true,false,false true,true,true,false,false
-radio r2:click:true,false,false,true,false:false:true:true:true:[object PointerEvent] r2:input:true,false,false,true,false:true:true:false:true:[object Event] r2:change:true,false,false,true,false:true:true:false:false:[object Event] true,false,false,true,false
-radio again r2:click:true,false,false,true,false:false:true:true:true:[object PointerEvent] true,false,false,true,false
-radio cancelled r3:click:true,false,false,false,true:false:true:true:true:[object PointerEvent] prevented true,false,false,false,true true,false,false,true,false
-set in a listener c:click:true,false,false,true,false:false:true:true:true:[object PointerEvent] c:input:true,false,false,true,false:true:true:false:true:[object Event] c:change:true,false,false,true,false:true:true:false:false:[object Event] true,false,false,true,false
+checkbox click() c:click:true,true,false,false:false:true:true:true:[object PointerEvent] c:input:true,true,false,false:true:true:false:true:[object Event] c:change:true,true,false,false:true:true:false:false:[object Event] true,true,false,false
+a MouseEvent c:click:false,true,false,false:false:false:false:false:[object MouseEvent] c:input:false,true,false,false:true:true:false:true:[object Event] c:change:false,true,false,false:true:true:false:false:[object Event] false,true,false,false
+an Event c:click:false,true,false,false:false:false:false:false:[object Event] false,true,false,false
+a PointerEvent c:click:true,true,false,false:false:false:false:false:[object PointerEvent] c:input:true,true,false,false:true:true:false:true:[object Event] c:change:true,true,false,false:true:true:false:false:[object Event] true,true,false,false
+false cancelled c:click:false,true,false,false:false:false:true:false:[object MouseEvent] prevented false,true,false,false true,true,false,false
+cancelled click() c:click:false,true,false,false:false:true:true:true:[object PointerEvent] prevented false,true,false,false true,true,false,false
+radio r2:click:true,false,true,false:false:true:true:true:[object PointerEvent] r2:input:true,false,true,false:true:true:false:true:[object Event] r2:change:true,false,true,false:true:true:false:false:[object Event] true,false,true,false
+radio again r2:click:true,false,true,false:false:true:true:true:[object PointerEvent] true,false,true,false
+radio cancelled r3:click:true,false,false,true:false:true:true:true:[object PointerEvent] prevented true,false,false,true true,false,true,false
+set in a listener c:click:true,false,true,false:false:true:true:true:[object PointerEvent] c:input:true,false,true,false:true:true:false:true:[object Event] c:change:true,false,true,false:true:true:false:false:[object Event] true,false,true,false
 detached x:clicktrue true
 disabled click()  false
 disabled dispatch disabled clicked true
 submit submit:sb submit:bt
-reset reset false,false,true,false,false
-label c:click:true,false,true,false,false:false:true:true:true:[object PointerEvent] c:input:true,false,true,false,false:true:true:false:true:[object Event] c:change:true,false,true,false,false:true:true:false:false:[object Event] true,false,true,false,false
-in a label c:click:false,false,true,false,false:false:true:true:true:[object PointerEvent] c:input:false,false,true,false,false:true:true:false:true:[object Event] c:change:false,false,true,false,false:true:true:false:false:[object Event] false,false,true,false,false
-in a label, not bubbling  false,false,true,false,false
-label cancelled prevented false,false,true,false,false false,false,true,false,false
+reset reset false,true,false,false
+label c:click:true,true,false,false:false:true:true:true:[object PointerEvent] c:input:true,true,false,false:true:true:false:true:[object Event] c:change:true,true,false,false:true:true:false:false:[object Event] true,true,false,false
+in a label c:click:false,true,false,false:false:true:true:true:[object PointerEvent] c:input:false,true,false,false:true:true:false:true:[object Event] c:change:false,true,false,false:true:true:false:false:[object Event] false,true,false,false
+in a label, not bubbling  false,true,false,false
+label cancelled prevented false,true,false,false false,true,false,false
 summary true
 summary Event true
 summary MouseEvent false
@@ -24,11 +24,11 @@ summary cancelled false
 link Event 
 link not bubbling 
 link #frag
-false false prevented false,false,true,false,false
-cancelled by its parent false prevented false,false,true,false,false
-not cancelable true prevented false,false,true,false,false
-false false c:click:true,false,true,false,false:false:false:true:false:[object MouseEvent]
-true true c:input:true,false,true,false,false:true:true:false:true:[object Event] c:change:true,false,true,false,false:true:true:false:false:[object Event] false
-true c:click:false,false,true,false,false:false:false:false:false:[object MouseEvent]
-return false c:click:false,false,true,false,false:false:true:true:true:[object PointerEvent] true,false,true,false,false
+false false prevented false,true,false,false
+cancelled by its parent false prevented false,true,false,false
+not cancelable true prevented false,true,false,false
+false false c:click:true,true,false,false:false:false:true:false:[object MouseEvent]
+true true c:input:true,true,false,false:true:true:false:true:[object Event] c:change:true,true,false,false:true:true:false:false:[object Event] false
+true c:click:false,true,false,false:false:false:false:false:[object MouseEvent]
+return false c:click:false,true,false,false:false:true:true:true:[object PointerEvent] true,true,false,false
 hashchange #frag

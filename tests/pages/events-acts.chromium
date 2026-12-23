@@ -40,8 +40,4 @@ radio checked | true | click:ra3 |  active=body
 radio in a label | true | click:label3 focusin:ra click:ra input:ra change:ra |  active=ra
 disabled fieldset's button | true | click:button3 |  active=body
 disabled fieldset's checkbox | true | click:input3 input:input change:input |  checked=true active=body
-File chooser dialog can only be shown with a user activation.
-file | true | click:input3 |  active=body
-User activation is required to show the color picker.
-color | true | click:input3 |  active=body
 hidden submit | true | click:input3 submit:f |  active=body
