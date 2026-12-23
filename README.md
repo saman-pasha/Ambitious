@@ -5,7 +5,7 @@ nothing is developed here, and this branch can be deleted once its packages are 
 
 As of 2026-12-23 12:46 UTC, main at `a0ece44`:
 
-- 12bd-css-nesting: `b897483e2203d5e21521c021c788f898f22137a2` (its commits and what is not committed yet; 2 commits past main)
+- 12bd-css-nesting: `8d82cd99cc870883acf21448312437e9d5d6b754` (its commits and what is not committed yet; 2 commits past main)
 - 12be-boxes-tables: `163e0f3465b183345ae9feef0f8443e135ca49ee` (its commits and what is not committed yet; 0 commits past main)
 - 12bf-js-stacks: `50fc9fa4bb211eb0c34cb6224253627b20b52156` (its commits and what is not committed yet; 0 commits past main)
 
