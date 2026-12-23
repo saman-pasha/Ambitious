@@ -1,5 +1,6 @@
 -- each gate of the pages' scripts, a collection at every moment between tasks, against its .expect:
 script: as its .expect
+script-cors: as its .expect
 script-cssom: as its .expect
 script-custom: as its .expect
 script-input: as its .expect
@@ -10,11 +11,11 @@ script-view: as its .expect
 script-window: as its .expect
 foreign: as its .expect
 -- the values the host alone holds (gc-host.html), against Chromium's console:
-the same 10 lines
+the same 13 lines
 -- and with a collection at every moment between tasks:
-the same 10 lines
+the same 13 lines
 -- the collections that made, one at each script's end, each task's and each timer's, and one at its loops' turns each 256 allocations:
-14
+35
 -- and without the stress, none (the page makes less than the 32 MB a first collection waits for):
 0
 -- the served pages with the stress, under valgrind where it is installed: each run's exit status:

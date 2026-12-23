@@ -139,8 +139,9 @@ net_contract(record(hop, [field(resource, ref(resource)), field(url, span(text))
 net_contract(enum(frame_source, [srcdoc, src, blank])).
 %% what became of a frame (Phase 12u): its document loaded; its src's fetch failed (Chromium's
 %% error page, which draws nothing); blocked (a page that frames its own URL twice over, or
-%% past the frames a page has here); lazy (loading=lazy and out of the viewport's reach: not
-%% loaded, as Chromium leaves it at rest)
+%% past the frames a page has here, or a file of this machine framed by a page that is none);
+%% lazy (loading=lazy and out of the viewport's reach: not loaded, as Chromium leaves it at
+%% rest)
 net_contract(enum(frame_outcome, [loaded, failed, blocked, lazy])).
 %% a frame of the page (an iframe's document), at any depth: its iframe element (a node of
 %% its parent document); its own document's number and its parent's (the page's is 1); its

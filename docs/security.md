@@ -69,19 +69,33 @@ reason.
 - **Parsing:** URLs are parsed into fixed buffers that truncate, never
   overflow. An image's size is read only from header bytes that exist. The
   PNG decoder checks every chunk length, colour type, bit depth and filter.
-- **Same-origin, in C:** a page served over `http:` may not read a `file:`
-  URL. A site's denied kinds (the profile's permissions) are blocked by the
-  loader before any fetch.
+- **Same-origin, in C:** a page that is no file of this machine may not read a
+  `file:` URL by any of its parts (an image, a script, a sheet, a font, a
+  `fetch`), nor show one in a frame. A site's denied kinds (the profile's
+  permissions) are blocked by the loader before any fetch.
 - **TLS:** `https:` over TLS 1.2 or later, through the system's OpenSSL. A
   server's certificate must lead to an authority of the system's store (or of
   `SSL_CERT_FILE`) and name the host; a load that fails this is
   `tls_verify_failed`, and there is no way to go on past it.
-- **What a script may read:** nothing of another origin's answer, by `fetch`,
-  `XMLHttpRequest` or a module (`docs/limitations.md` says what that costs: a
-  server's permission is not read either).
+- **What a script may read** (12bo, `src/net/cors.c`): of another origin's
+  answer, what its server permits, as Fetch has it: `Access-Control-Allow-Origin`
+  naming the page's origin (or `*`, for a request without cookies), of its headers
+  the seven anyone may see and those the server exposes, `Set-Cookie` never. A
+  request a form could not have made (another method, a header a script sets, a
+  body of another type) is asked about first, by a preflight without cookies, and
+  not sent unless the server allows its method and headers; the profile's cookies
+  go to another origin only when the script asks for them, and the answer is then
+  read only if the server says `Access-Control-Allow-Credentials: true`. An answer
+  asked for in `no-cors` mode is opaque: no status, no header, no body. A header a
+  script may never set (`Host`, `Cookie`, `Origin`, `Sec-` and its kin) is left
+  out. A redirect to a `file:`, `data:` or `blob:` URL is not followed, and no
+  request goes to the ports of other programs Chromium lists (22, 25, 6000 ...).
 - **Tested:** `tests/integ/net` (blocked, too_many_redirects, http_error, a
   certificate nobody known signed and one that names another host),
   `tests/integ/script-net` (the refusals, each with Chromium's console line),
+  `tests/integ/script-cors` (two servers of two origins, over HTTP/1.1 and
+  HTTP/2: what each answer lets a page read, and what each server was sent,
+  against Chromium's; hostile heads, a thousand redirects, a URL of 10 MB),
   `tests/integ/net-h2` (a body past 32 MB over HTTP/2, a reset stream, a
   GOAWAY, a stalled stream), `tests/exec/png_decode`, `tests/exec/net_url`,
   and `tests/exec/net_hpack`, `net_h2` and `net_zstd`, each with blocks,
@@ -135,11 +149,14 @@ after a private session and a writing query is refused.
   script whose `integrity` does not match, an insecure script of a secure page
   (the rules' `net_mixed_content/2` names it, nothing stops it).
 - **No private-network rule.** A page may make the engine connect to any host
-  and port, `localhost` included: its images, scripts and frames are fetched
-  from there, and its scripts can send a `POST` there, though they cannot read
-  the answers. A server of this machine that acts on a request must ask for a
-  token: in `no-cors` mode even `Content-Type: application/json` goes out, a
-  header Chromium holds back (12bo).
+  and to any port but Chromium's refused ones, `localhost` included: its images,
+  scripts and frames are fetched from there, and its scripts can send a `POST`
+  there, though they cannot read the answers. What goes out unasked is what a
+  form could send (in `no-cors` mode a `Content-Type: application/json` is held
+  back since 12bo); anything else waits for the server's yes to a preflight. A
+  server of this machine that acts on a plain `POST` must still ask for a token.
+  Chromium asks its user before a public page reaches a local address; there is
+  nobody here to ask.
 - **No limit on a script's work.** A loop that never ends holds the run until
   it is stopped from outside, so an agent calls Ambitious under `timeout`. A
   script that keeps all it makes takes all the memory there is or, under
