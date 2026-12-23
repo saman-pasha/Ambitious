@@ -1776,6 +1776,7 @@ void script_after_call(js_vm *vm) {
 /* child's insertion into parent refused, in Chromium's words */
 static jv sh_refused(js_vm *vm, dom_status st, uint32_t parent, uint32_t child) {
     dom_node_kind k = vm->host->d->node[parent].kind;
+    if (st == DOM_WRONG_KIND && children_inclusive_ancestor(vm->host->d, child, parent)) return sh_status(vm, DOM_WOULD_CYCLE);
     if (st == DOM_NOT_A_CHILD) return idl_throw_dom(vm, "NotFoundError", "The node before which the new node is to be inserted is not a child of this node.");
     if (st != DOM_WRONG_KIND || k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT || k == DOM_NODE_KIND_DOCTYPE) return sh_status(vm, st);
     vector<char> a, b, m;

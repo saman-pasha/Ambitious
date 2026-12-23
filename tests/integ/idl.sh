@@ -65,6 +65,4 @@ exit 0
 #   Headers * is src/script/fetch.c's own still, not the table's
 #   Request * the same
 #   Response * the same
-#   XMLHttpRequest * the same
-#   ProgressEvent * the same
 #   window fetch the same

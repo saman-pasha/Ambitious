@@ -500,7 +500,7 @@ static jv sf_read_body(js_vm *vm, uint32_t id, const char *what, uint32_t boff, 
     memset(&q, 0, sizeof q);
     q.kind = SR_BODY;
     q.obj = js_promise_new(vm);
-    q.flags = id;
+    q.mode = id;
     q.boff = boff;
     q.blen = blen;
     q.sent = sent;
@@ -514,8 +514,8 @@ static jv sf_read_body(js_vm *vm, uint32_t id, const char *what, uint32_t boff, 
 /* the body read: its promise settled with the text, the JSON's value or the ArrayBuffer */
 static void sf_body_task(js_vm *vm, uint32_t r) {
     sh_req q = vm->host->reqs[r];
-    jv v = q.flags == SF_RS_JSON ? sf_body_json(vm, q.boff, q.blen) : q.flags == SF_RS_BUFFER ? sf_body_buffer(vm, q.boff, q.blen)
-                                                                                                : sf_body_text(vm, q.boff, q.blen);
+    jv v = q.mode == SF_RS_JSON ? sf_body_json(vm, q.boff, q.blen) : q.mode == SF_RS_BUFFER ? sf_body_buffer(vm, q.boff, q.blen)
+                                                                                              : sf_body_text(vm, q.boff, q.blen);
     if (vm->throwing == 1) {
         jv e = vm->exception;
         vm->throwing = 0;
@@ -1298,7 +1298,7 @@ static jv sf_xhr_open(js_vm *vm, uint32_t o, uint32_t args, uint32_t argc) {
         xi = sf_req_push(h, &q);
         vm->objs[o].a = xi;
     } else h->reqs[xi] = q;
-    sf_xhr_state(vm, xi, 1);
+    if (q.state != 1) sf_xhr_state(vm, xi, 1);      /* one opened already says nothing */
     return JV_UNDEF;
 }
 /* setRequestHeader: a line more; a name a script may not set refused on the console */
