@@ -1884,7 +1884,8 @@ be built side by side and merged without touching each other's.
   instructions); inline styles, now checked and written as Chromium writes them, 10,000 writes and
   5,000 reads in 24.6 ms, where the earlier splice took 15.5 (Chromium 8.7).
 - **12be Sizing by ratio, and the floats' and tables' leftovers** (`src/layout/ratio.c` and `ratio.h`, new, the
-  sizes' arithmetic; `src/layout/layout.c`; `aspect-ratio`, `text-align-last` and `tab-size`, and `text-indent`'s
+  sizes' arithmetic; `src/layout/floats.c` and `floats.h`, new, where a float and a box beside floats go;
+  `src/layout/layout.c`; `src/script/view.c`; `aspect-ratio`, `text-align-last` and `tab-size`, and `text-indent`'s
   keywords, in `contracts/css.pl`, `src/css/css.c`, `src/css/cssom_decl.c` and `prolog/amb/rules/css.pl`), each rule
   measured in Chromium 159 first, by hand and on random pages (`4,000` to `8,000` boxes or trees of each kind, every
   box's place and size compared), Blink's LayoutUnits kept (a size taken through a ratio is a 64th of a px rounded
@@ -1915,21 +1916,34 @@ be built side by side and merged without touching each other's.
     flex or grid container, in a line and in a block of either direction;
   - `text-align-last` (CSS Text 3, 7.2), under each `text-align` and direction; `text-indent`'s `hanging` and
     `each-line`, in min- and max-content widths too; `tab-size`, a number of the block's own spaces or a length, its
-    stops from the content box's start, right to left too.
+    stops from the content box's start, right to left too;
+  - floats among margins that collapse, as LayoutNG places them: a block's place in its formatting context is known
+    once a border, a padding, a line that shows, a child with a height or a clearance resolves it; a float met before
+    that goes where the margins met so far would put the block, and the block is laid out again when more margins, its
+    own or a child's, a child's child's, move it; so a float between two blocks goes after the first one's own margin,
+    at a parent's start after the parent's and what collapses through it, below what its `clear` asks, in a block of
+    its own formatting context after no margin of its container's; a block that makes its own formatting context goes
+    beside the floats where it fits, its margins the floats' room, or below them, each line-high opportunity tried in
+    turn, its margin above parted from its container's where it is pushed down; right to left too; a line breaks at
+    the space before a float; `getComputedStyle`'s margins of a box beside floats, what is left there.
 
   Gate: `tests/pages/ratio-block.html` (86 boxes of 86), `ratio-abs.html` (49 of 49), `ratio-replaced.html` (89 of
   89), `ratio-flex.html` (165 of 165), `ratio-grid.html` (152 of 152), `flexalign.html` (397 of 397), `gridalign.html`
   (410 of 410), `absalign.html` (484 of 484), `textlast.html` (364 of 364) and `tabindent.html` (463 of 463), each box
-  within 1px of Chromium's (`tests/integ/boxes.sh`); `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
+  within 1px of Chromium's (`tests/integ/boxes.sh`), with `floatmargins.html` (890 of 890: 189 cases and 60 random trees)
+  and `floatbeside.html` (684 of 684); `usedmargins.html`'s console (168 lines, `tests/integ/script-view.sh`);
+  `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
   `tests/integ/paintref.sh`: a page of cards, thumbnails, a grid gallery, a hero and avatars, each by ratio);
   `aspectvals.html`'s computed values (179 of 179, `tests/integ/cssref.sh`); every other page's boxes, regions and
   values as they were. Of the random pages, blocks 3,994 of 4,000, replaced boxes 4,000 of 4,000, positioned boxes
-  2,905 of 3,000 (the rest tables, below), flex trees 1,480 of 1,500, grid trees 1,493 of 1,500.
+  2,905 of 3,000 (the rest tables, below), flex trees 1,480 of 1,500, grid trees 1,493 of 1,500; of 9,000 trees of
+  blocks, floats, clears and lines 8,994, where the float layout before had 5,926: in the six left Chromium keeps the
+  place it found for a float before a margin above it was known.
 
-  Cost (`docs/performance.md`; callgrind's instructions, `ambitious render`, against main's build): the large page's
-  layout 533.4M, then 536.5M (+0.6%), its cascade 59.4M, then 59.8M (+0.7%: three values more a style); the layout of
-  news.html, layout.html and text.html 0.1 to 0.2% less, of flex.html 11.28M, then 11.37M (+0.8%); of a page of nested
-  flex and grid containers (60 cards, 1,900 elements, five deep) 68.1M, then 76.1M (+11.7%: each item's limits resolved
+  Cost (`docs/performance.md`; callgrind's instructions, `ambitious render`, against the build before this package): the
+  large page's layout 533.4M, then 535.8M (+0.4%), its cascade 59.4M, then 59.8M (+0.7%: three values more a style); the
+  layout of news.html, layout.html and text.html 0.1 to 0.2% less, of flex.html the same (11.3M); of a page of nested
+  flex and grid containers (60 cards, 1,900 elements, five deep) 68.1M, then 72.9M (+7.0%: each item's limits resolved
   for its base size, its automatic minimum and its stretch).
 - **12bd Nested rules, and the scoped trees' leftovers** (`src/css/nesting.c` and `src/css/nesting.h`,
   new: a block read as declarations and rules in their order, a nested rule's selectors made ones that
@@ -2026,10 +2040,16 @@ be built side by side and merged without touching each other's.
   - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
     Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
     12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
+<<<<<<< HEAD
   - of CSS: 12be's floats between collapsing margins and tables (being built), 12bk what Chromium 159 changed since
     153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj anchors, scroll-driven
     animations and view transitions, the pseudo-classes the matcher does not know (`docs/limitations.md`); of
     JavaScript: 12bf errors' stacks and deep
+=======
+  - of CSS: 12bd nesting and 12be's tables (being built), 12bk what Chromium 159
+    changed since 153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj
+    anchors, scroll-driven animations and view transitions; of JavaScript: 12bf errors' stacks and deep
+>>>>>>> 7380208
     recursion (being built), V8's newer built-ins (`Float16Array`, `DisposableStack`, `SuppressedError`).
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
