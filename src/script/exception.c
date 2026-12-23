@@ -31,7 +31,8 @@ static uint32_t ex_new(js_vm *vm, uint32_t iface, jv name, jv message) {
     idl_set_field(vm, o, KEPT_ex_message, message);
     return o;
 }
-/* one of the browser's: a QuotaExceededError is an interface of its own */
+/* one of the browser's, with the calls running and the accessor every error reads them by (js_error_make): a
+   QuotaExceededError is an interface of its own */
 uint32_t script_dom_exception(js_vm *vm, const char *name, const char *msg) {
     uint32_t iface = strcmp(name, "QuotaExceededError") == 0 ? IDL_QuotaExceededError : IDL_DOMException;
     jv n = sh_cstr(vm, name), m = sh_cstr(vm, msg);
