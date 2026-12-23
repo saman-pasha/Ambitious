@@ -57,7 +57,7 @@ static size_t nest_word(const char *s, size_t n, size_t i) {
 static size_t nest_string(const char *s, size_t n, size_t i) {
     char q = s[i];
     i++;
-    while (i < n && s[i] != q && s[i] != '\n') i += s[i] == '\\' ? 2 : 1;
+    while (i < n && s[i] != q && s[i] != '\n' && s[i] != '\r' && s[i] != '\f') i += s[i] != '\\' ? 1 : i + 2 < n && s[i + 1] == '\r' && s[i + 2] == '\n' ? 3 : 2;
     return i < n ? i + 1 : n;
 }
 /* the ( at i opens an unquoted url(), whose text no quote or bracket in it parts */

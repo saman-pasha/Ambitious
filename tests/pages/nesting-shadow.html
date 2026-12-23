@@ -54,14 +54,14 @@ div { ::slotted(b) { color: green } }
 <p class="dochost" id="dochost" data-check="color">x</p><p class="nothost" id="nothost" data-check="color">x</p>
 
 <!-- the featureless host -->
-<x-f1 id="f1" class="k" data-check="color font-size font-weight font-style text-indent letter-spacing word-spacing"><template shadowrootmode="open"><style>
+<x-f1 id="f1" class="k" data-check="color font-size font-weight font-style text-indent letter-spacing order"><template shadowrootmode="open"><style>
 :is(:host, .x) { color: green }
 :where(:host) { font-size: 25px }
 :not(.z, :host(.z)) { font-weight: 700 }
 :is(:host(.k)) { font-style: italic }
 :not(.z) { text-indent: 9px }
 :host:is(:not(:host(.z))) { letter-spacing: 1px }
-:is(:host:not(.z)) { word-spacing: 9px }
+:is(:host:not(.z)) { order: 9 }
 </style><p id="f1x" class="x" data-check="color font-weight">x</p></template></x-f1>
 <x-f2 id="f2" class="k"><template shadowrootmode="open"><style>
 :is(:host, .q) > .a { color: green }
@@ -93,6 +93,15 @@ div { ::slotted(b) { color: green } }
 </style><p id="s2p" data-check="color">x</p><div class="lim"><p id="s2q" data-check="color">x</p></div><i id="s2i" data-check="color font-size">x</i><div class="near"><b id="s2b" data-check="color">x</b></div><u id="s2u" data-check="color">x</u><s id="s2s" data-check="color">x</s></template></x-s2>
 <x-s3 id="s3"><template shadowrootmode="open"><div id="s3d" data-check="color"><style>@scope { p { color: green } :scope { color: green } }</style><p id="s3p" data-check="color">x</p></div><p id="s3q" data-check="color">x</p></template></x-s3>
 
+<!-- the host as an &, the scoping root: asked for alone, as a function's whole argument, and in a compound of its own -->
+<x-s4 id="s4" data-check="color font-size order"><template shadowrootmode="open"><style>
+@scope { :is(&) { color: green } :not(&) { color: green } &:not(:host(.z)) { font-size: 24px } :is(&:host) { order: 5 }
+  :is(&) > .a { color: green } :is(& > .b) { color: green } :where(&) .c { color: green } :is(&:not(:host(.z))) > .d { color: green } .e:not(:is(&) > .e) { color: red } }
+@scope to (:is(&)) { .f { color: green } }
+@scope (:host) to (& > .g) { p { font-size: 25px } }
+@scope { @scope (& > .h) { :scope { color: green } } @scope (:is(&)) { .i { color: green } } }
+</style><p id="s4a" class="a" data-check="color font-size">x</p><p id="s4b" class="b" data-check="color">x</p><p id="s4c" class="c" data-check="color">x</p><p id="s4d" class="d" data-check="color">x</p><p id="s4e" class="e" data-check="color">x</p><p id="s4f" class="f" data-check="color">x</p><p id="s4g" class="g" data-check="color font-size">x</p><p id="s4h" class="h" data-check="color">x</p><p id="s4i" class="i" data-check="color">x</p></template></x-s4>
+
 <!-- layers, a set a tree -->
 <x-l1 id="l1"><template shadowrootmode="open"><style>
 @layer two { p { color: red } }
@@ -107,9 +116,9 @@ div { ::slotted(b) { color: green } }
 :host { animation: kf 1s infinite }
 .a { animation: kf 1s infinite }
 .b { animation: outer 1s infinite; color: green }
-.c { --reg: 1em; font-size: 10px }
+.c { --reg: 1em; font-size: 10px; text-indent: var(--own, 3px) }
 .d { animation: inherit }
-</style><p id="k1a" class="a" data-check="color"><i id="k1d" class="d" data-check="color">x</i></p><p id="k1b" class="b" data-check="color">x</p><p id="k1c" class="c" data-check="--reg --own">x</p><p id="k1s" style="animation: kf 1s infinite" data-check="color">x</p><slot></slot></template><b id="k1l" style="animation: kf 1s infinite" data-check="color">x</b></x-k1>
+</style><p id="k1a" class="a" data-check="color"><i id="k1d" class="d" data-check="color">x</i></p><p id="k1b" class="b" data-check="color">x</p><p id="k1c" class="c" data-check="--reg text-indent">x</p><p id="k1s" style="animation: kf 1s infinite" data-check="color">x</p><slot></slot></template><b id="k1l" style="animation: kf 1s infinite" data-check="color">x</b></x-k1>
 <x-k2 id="k2" data-check="color"><template shadowrootmode="open"><style>
 @keyframes kf { from, to { color: rgb(4, 5, 6) } }
 p { animation: inherit }

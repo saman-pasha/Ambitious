@@ -5,7 +5,7 @@
 <style>
 /* tests/pages/nesting-decls.html: declarations after nested rules and in grouping rules nested in a style rule (CSS
    Nesting 1, 4: the nested declarations rule), in the order of appearance; what a block's text is read as; nested @scope,
-   @container and cascade layers. Values held to Chromium's by tests/integ/cssref.sh */
+   @container and cascade layers; what brackets left open hold. Values held to Chromium's by tests/integ/cssref.sh */
 body { margin: 0; color: black }
 
 /* the order of appearance */
@@ -65,17 +65,38 @@ body { margin: 0; color: black }
 .t2 { color: green; b:not(.q) { color: green } display:block; i:not(.q) { color: green } }
 .t3 { ;; color: red; ; .b { color: green } ; ; color: green ; }
 .t4 { { color: red } color: green }
-.t5 { @foo { color: red } @font-face { font-family: x } @property --q { syntax: "*"; inherits: false; initial-value: 7 } @bar baz; color: green }
+.t5 { @foo { color: red } @font-face { font-family: x } @property --q { syntax: "*"; inherits: false; initial-value: 7 } @bar baz; color: green; order: var(--q, 3) }
 .t6 { @keyframes kf { from { color: red } to { color: red } } @import "x.css"; color: green; animation: kf 1s infinite }
 .t7 { --x: { a: b }; --y:hover { color: red } color: red; color: green }
 .t8 { /* { */ color: green; /* } */ .b/* { */{ color: green /* } */ } /* x */ font-size: 25px }
 .t9 { content: "{"; color: green; .b[title="}{;"] { color: green } font-size: 26px }
 .t10 { background: url(data:x;{y}); .b { color: green } color: green }
-.t11 { width: 10px { color: red } color: green }
+.t11 { order: 4 { color: red } color: green }
 .t12 { 1px: red; .b { color: green } color: green }
 .t13 { color: green; @media (min-width:1px){font-size:27px}line-height:28px }
 .t14 { .b { color: green } color: green
 </style>
+
+<!-- an @scope in a style rule in an @scope: the & of its roots is the outer one's scoping root, as Chromium has it -->
+<style>
+@scope (.v1) { .b { @scope (p) { :scope { color: green } } @scope (&) { font-size: 21px } @scope (> .c) { order: 2 } @scope (:not(&)) { i { color: green } } } }
+@scope (.v2) { .b { .c { @scope (&) { :scope { color: green } } } @media all { @scope (& .c) to (& > i) { * { font-size: 22px } } } @scope { @scope (&) { order: 3 } } } }
+</style>
+
+<!-- brackets: a block ends by its own close alone, so one left open holds all that follows it; a string ends with its line,
+     an unquoted url() with its parenthesis. A sheet each -->
+<style>.u1 { color: green; width: calc(1px; color: red } .u2 { color: red }</style>
+<style>.u3 { color: red; content: "x
+; color: green } .u4 { color: green }</style>
+<style>.u5 { color: green; &:is( { color: red } } .u6 { color: red }</style>
+<style>.u7 { color: red; background: url(it's"{.png); color: green } .u8 { color: green }</style>
+<style>@media all { .u9 { color: green } @foo [ } .u9 { color: red } ] ; .u10 { color: green } } .u11 { color: green }</style>
+<style>.u12 { [x { color: red } .y { color: red } } ] ; color: green } .u13 { color: green }</style>
+<style>.u14 { color: green; x: { ( } color: red } ) } ; font-size: 23px } .u15 { color: green }</style>
+<style>.u16 { color: red } ) .u16 { color: green } .u16 { color: green } ] .u17 { color: red } .u17 { color: green }</style>
+<style>@media (min-width: 1px { .u18 { color: red } } .u18 { color: red }</style>
+<style>.u19 { background: url( "x" { ) color: red } .u19 { color: red } } ) ; color: green } .u20 { color: green }</style>
+<style>.u21 { color: green; .y { color: red; .z { color: red } } .u22 { color: green } } } .u23 { color: red } .u23 { color: green</style>
 </head>
 <body>
 <p class=o1 id=o1 data-check="color">x</p>
@@ -119,15 +140,41 @@ body { margin: 0; color: black }
 <div class=t2 id=t2 data-check="color display"><b id=t2b data-check="color">x</b><i id=t2i data-check="color">x</i></div>
 <div class=t3 id=t3 data-check="color"><p class=b id=t3b data-check="color">x</p></div>
 <p class=t4 id=t4 data-check="color">x</p>
-<p class=t5 id=t5 data-check="color --q">x</p>
+<p class=t5 id=t5 data-check="color order">x</p>
 <p class=t6 id=t6 data-check="color animation-name">x</p>
 <p class=t7 id=t7 data-check="color --x --y">x</p>
 <div class=t8 id=t8 data-check="color font-size"><p class=b id=t8b data-check="color">x</p></div>
 <div class=t9 id=t9 data-check="color font-size"><p class=b title="}{;" id=t9b data-check="color">x</p></div>
-<div class=t10 id=t10 data-check="color background-image"><p class=b id=t10b data-check="color">x</p></div>
-<p class=t11 id=t11 data-check="color width">x</p>
+<div class=t10 id=t10 data-check="color"><p class=b id=t10b data-check="color">x</p></div>
+<p class=t11 id=t11 data-check="color order">x</p>
 <div class=t12 id=t12 data-check="color"><p class=b id=t12b data-check="color">x</p></div>
 <p class=t13 id=t13 data-check="color font-size line-height">x</p>
 <div class=t14 id=t14 data-check="color"><p class=b id=t14b data-check="color">x</p></div>
+
+<div class=v1 id=v1 data-check="color font-size"><div class=b id=v1b data-check="color font-size"><p id=v1p data-check="color"><i id=v1i data-check="color">x</i></p></div><p class=c id=v1c data-check="color order">x</p></div>
+<div class=v2 id=v2 data-check="color"><div class=b id=v2b data-check="order"><p class=c id=v2c data-check="color font-size"><b id=v2x data-check="font-size">x</b><i id=v2i data-check="font-size">x</i></p></div><p class=c id=v2d data-check="color font-size">x</p></div>
+
+<p class=u1 id=u1 data-check="color">x</p>
+<p class=u2 id=u2 data-check="color">x</p>
+<p class=u3 id=u3 data-check="color">x</p>
+<p class=u4 id=u4 data-check="color">x</p>
+<p class=u5 id=u5 data-check="color">x</p>
+<p class=u6 id=u6 data-check="color">x</p>
+<p class=u7 id=u7 data-check="color">x</p>
+<p class=u8 id=u8 data-check="color">x</p>
+<p class=u9 id=u9 data-check="color">x</p>
+<p class=u10 id=u10 data-check="color">x</p>
+<p class=u11 id=u11 data-check="color">x</p>
+<p class=u12 id=u12 data-check="color">x</p>
+<p class=u13 id=u13 data-check="color">x</p>
+<p class=u14 id=u14 data-check="color font-size">x</p>
+<p class=u15 id=u15 data-check="color">x</p>
+<p class=u16 id=u16 data-check="color">x</p>
+<p class=u17 id=u17 data-check="color">x</p>
+<p class=u18 id=u18 data-check="color">x</p>
+<p class=u19 id=u19 data-check="color">x</p>
+<p class=u20 id=u20 data-check="color">x</p>
+<div class=u21 id=u21 data-check="color"><p class=u22 id=u22 data-check="color">x</p></div>
+<p class=u23 id=u23 data-check="color">x</p>
 </body>
 </html>

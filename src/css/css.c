@@ -409,22 +409,65 @@ static int css_word_in(const char *w, const char *l) {
     }
     return 0;
 }
-/* the closing quote of the string that begins at i, or n */
+/* the closing quote of the string that begins at i, or the line's end that ends a bad one (CSS Syntax 3, 4.3.5); or n */
 static size_t css_string_end(const char *s, size_t n, size_t i) {
     char q = s[i];
     i++;
-    while (i < n && s[i] != q) { if (s[i] == '\\') i++; i++; }
+    while (i < n && s[i] != q && s[i] != '\n' && s[i] != '\r' && s[i] != '\f') {
+        if (s[i] == '\\') i += i + 2 < n && s[i + 1] == '\r' && s[i + 2] == '\n' ? 2 : 1;
+        i++;
+    }
     return i < n ? i : n;
 }
-/* the close that matches the open at i, past strings and nesting; or n */
+/* the ( at i opens an unquoted url(), whose text no quote, bracket or comment in it parts (CSS Syntax 3, 4.3.6) */
+static int css_url_at(const char *s, size_t n, size_t i) {
+    if (i < 3 || css_lower(s[i - 1]) != 'l' || css_lower(s[i - 2]) != 'r' || css_lower(s[i - 3]) != 'u' || (i > 3 && css_namechar(s[i - 4]))) return 0;
+    i = css_skip_ws(s, n, i + 1);
+    return i < n && s[i] != '"' && s[i] != '\'';
+}
+/* the ) that ends such a one, from i; or n */
+static size_t css_url_end(const char *s, size_t n, size_t i) {
+    while (i < n && s[i] != ')') i += s[i] == '\\' ? 2 : 1;
+    return i < n ? i : n;
+}
+/* the close that matches the open at i, past strings, url()s and the blocks in it; or n. A bracket within another's block
+   ends only by its own close (CSS Syntax 3, 5.4.8): one left open holds all that follows, and a close alone is text. st: the
+   blocks open around the innermost one's kind, each by what closes it and how many of its kind stand in each other */
 static size_t css_block_end(const char *s, size_t n, size_t i, char open, char close) {
-    int depth = 0;
+    char st[64];
+    uint32_t held[64], depth = 0;
+    int k = 0;
     for (; i < n; i++) {
-        char c = s[i];
-        if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; continue; }
-        if (c == '\\') { i++; continue; }
-        if (c == open) depth++;
-        else if (c == close) { depth--; if (depth == 0) return i; }
+        char c = s[i], shut;
+        if (c == '(') {
+            if (css_url_at(s, n, i)) {
+                i = css_url_end(s, n, i);
+                if (i >= n || depth == 0) return i;
+                continue;
+            }
+            shut = ')';
+        } else if (c == '{') shut = '}';
+        else if (c == '[') shut = ']';
+        else if (c == close) {
+            depth--;
+            if (depth > 0) continue;
+            if (k == 0) return i;
+            k--;
+            close = st[k];
+            depth = held[k];
+            continue;
+        } else {
+            if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; }
+            else if (c == '\\') i++;
+            continue;
+        }
+        if (shut == close) { depth++; continue; }
+        if (k == 64) return n;
+        st[k] = close;
+        held[k] = depth;
+        k++;
+        close = shut;
+        depth = 1;
     }
     return n;
 }
@@ -472,8 +515,8 @@ static void css_strip_comments(const char *s, size_t n, vector<char> *out) {
             if (!css_comment_joins(out, s, n, i)) push(out, ' ');
             continue;
         }
-        if (s[i] == '"' || s[i] == '\'') {
-            size_t e = css_string_end(s, n, i);
+        if (s[i] == '"' || s[i] == '\'' || (s[i] == '(' && css_url_at(s, n, i))) {
+            size_t e = s[i] == '(' ? css_url_end(s, n, i) : css_string_end(s, n, i);
             size_t stop = e < n ? e + 1 : n;
             append_range(out, s + i, stop - i);
             i = stop;
@@ -4658,17 +4701,19 @@ static void css_scope_rule(css_style *s, net_loader *net, css_pctx *cx, const ch
     vector<char> st, et;
     css_nest p = {0};
     p.prefixes = cx->prefixes;
-    if (cx->where == CSS_NEST_RULE) css_nest_of(s, cx, &p);
+    /* in another @scope the & of its roots is that one's :scope, whatever style rules stand between (as Chromium has it) */
+    int in = cx->where == CSS_NEST_RULE && cx->scope ? CSS_NEST_SCOPE : cx->where;
+    if (in == CSS_NEST_RULE) css_nest_of(s, cx, &p);
     if (i < pn && pre[i] == '(') {
         size_t e = css_block_end(pre, pn, i, '(', ')');
-        if (e >= pn || !css_nest_scope(cx->where, &p, 0, pre + i + 1, e - i - 1, &st)) return;
+        if (e >= pn || !css_nest_scope(in, &p, 0, pre + i + 1, e - i - 1, &st)) return;
         i = css_skip_ws(pre, pn, e + 1);
     }
     if (i + 2 <= pn && css_eq_ci(pre + i, 2, "to")) {
         i = css_skip_ws(pre, pn, i + 2);
         if (i >= pn || pre[i] != '(') return;
         size_t e = css_block_end(pre, pn, i, '(', ')');
-        if (e >= pn || !css_nest_scope(cx->where, &p, 1, pre + i + 1, e - i - 1, &et)) return;
+        if (e >= pn || !css_nest_scope(in, &p, 1, pre + i + 1, e - i - 1, &et)) return;
         i = css_skip_ws(pre, pn, e + 1);
     }
     if (i < pn || cx->level >= CSS_MAX_LEVELS) return;
