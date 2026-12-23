@@ -92,7 +92,8 @@ enum { PK_INIT, PK_GET, PK_SET, PK_METHOD, PK_SPREAD, PK_FIELD, PK_COVER, PK_BLO
 /* pos and, where a node keeps it there, d: the source of an expression an error names
    (src/js/js.h's js_site): a call's callee, new's, a spread's operand (N_SPREAD), a
    for-of's value (N_FORIN), a declaration's initializer (N_DECL), an assignment's value
-   (N_ASSIGN), from pos to d */
+   (N_ASSIGN), from pos to d. num: where V8's errors place the node (v8_pos), but a number's, whose value it is and
+   which has its place in pos */
 typedef struct jnode { uint16_t k, op; uint32_t a, b, c, d, line, s, pos; double num; } jnode;
 
 /* SC_EVAL: an eval's top-level lexical scope, its var and function declarations hoisted
@@ -125,6 +126,9 @@ typedef struct jref { uint32_t scope, atom, decl, fn; } jref;
 typedef struct jfn {
     uint32_t params, nparams, body, scope, flags, name, line, src_start, src_end, parent, id, nslots, cls, args_decl, nformal;
     uint32_t dup;
+    uint32_t begin;                   /* where V8 has it begin: its parameters' parenthesis, an arrow's first token */
+    uint32_t infer;                   /* the name V8 infers for it: its place in vm->infer, plus one (0: none) */
+    uint32_t pos;                     /* its positions' table in vm->pos, plus one (0: none) */
 } jfn;
 /* a class: its name, heritage, constructor, members; its fields' function and its static initializer (0: none); its
    declaration's outer binding; its own scope, whose inner binding of its name is immutable */
@@ -207,6 +211,12 @@ typedef struct js_cc {
     uint32_t no_pow;                  /* the unary operand being read leaves ** to its operator (V8's early error) */
     uint32_t tpl_bad;                 /* a template part's escape no cooked string has (TB_*: 0 none) */
     uint32_t annexb_if;               /* the function declare reads next is sloppy code's if branch (Annex B.3.4) */
+    /* V8's inference of nameless functions' names (inf_open): the names the expressions open now have passed (an atom
+       twice, plus one for a variable's), the functions waiting for one, the open expressions' count, where the
+       function being read began its own (the first name, the first function), that function (plus one: none), and the
+       token a function begun at which V8 compiles with the code around it */
+    vector<uint32_t> inf_names, inf_fns;
+    uint32_t inf_depth, inf_nbase, inf_fbase, inf_in, likely;
     int err;
     uint32_t err_line;
     char errmsg[240];
@@ -774,8 +784,78 @@ static uint32_t node(js_cc *cc, uint32_t k, uint32_t line) {
     memset(&n, 0, sizeof n);
     n.k = (uint16_t)k;
     n.line = line;
+    n.num = cc->tok.start;
     push(cc->nodes, n);
     return (uint32_t)(len(cc->nodes) - 1);
+}
+/* where V8's errors place a node: at the current token when it was made, unless it says otherwise */
+static void v8_at(js_cc *cc, uint32_t n, uint32_t pos) {
+    if (cc->nodes[n].k == N_NUM) cc->nodes[n].pos = pos;
+    else cc->nodes[n].num = pos;
+}
+static uint32_t v8_pos(js_cc *cc, uint32_t n) {
+    return cc->nodes[n].k == N_NUM ? cc->nodes[n].pos : (uint32_t)cc->nodes[n].num;
+}
+
+/* ---- the names V8 infers for functions that have none (its FuncNameInferrer) ----
+   An assignment expression, a declarator, a literal's property and a class's element each open a state; the names read
+   in it are kept until it closes, and the functions read meanwhile wait: at an assignment's = (a declarator's, a
+   property's end) each takes the names joined by dots. A function compiled when it is first called has a state of its
+   own, which begins with its name when that is a constructor's (a capital first). */
+static uint32_t inf_open(js_cc *cc) {
+    cc->inf_depth++;
+    return (uint32_t)len(cc->inf_names);
+}
+static void inf_close(js_cc *cc, uint32_t top) {
+    resize(cc->inf_names, top);
+    if (--cc->inf_depth == 0) resize(cc->inf_fns, cc->inf_fbase);
+}
+static void inf_push(js_cc *cc, uint32_t atom, uint32_t var) {
+    if (cc->inf_depth) push(cc->inf_names, atom * 2 + var);
+}
+static void inf_member(js_cc *cc, uint32_t atom) { if (atom != A_PROTOTYPE) inf_push(cc, atom, 0); }
+static void inf_add(js_cc *cc, uint32_t fi) { if (cc->inf_depth) push(cc->inf_fns, fi); }
+static void inf_drop(js_cc *cc) { if (cc->inf_depth && len(cc->inf_fns) > cc->inf_fbase) resize(cc->inf_fns, len(cc->inf_fns) - 1); }
+/* the waiting functions named: a count, the function whose name may come first (0: none), then the names (of variables'
+   names one after the other, the last) */
+static void inf_infer(js_vm *vm, js_cc *cc) {
+    if (len(cc->inf_fns) <= cc->inf_fbase) return;
+    uint32_t place = (uint32_t)len(vm->infer) + 1, n = 0;
+    push(vm->infer, 0);
+    push(vm->infer, cc->inf_in ? (uint32_t)len(vm->funcs) + cc->inf_in - 1 : 0);
+    for (size_t i = cc->inf_nbase; i < len(cc->inf_names); i++) {
+        uint32_t x = cc->inf_names[i];
+        if ((x & 1) && i + 1 < len(cc->inf_names) && (cc->inf_names[i + 1] & 1)) continue;
+        push(vm->infer, x >> 1);
+        n++;
+    }
+    vm->infer[place - 1] = n;
+    for (size_t i = cc->inf_fbase; i < len(cc->inf_fns); i++) {
+        uint32_t fi = cc->inf_fns[i];
+        cc->fns[fi].infer = place;
+    }
+    resize(cc->inf_fns, cc->inf_fbase);
+}
+/* a function's body begun with a state of its own (unless V8 compiles it with the code around it), and left */
+typedef struct jinf { uint32_t on, depth, nbase, fbase, in; } jinf;
+static jinf inf_enter(js_cc *cc, uint32_t fi) {
+    jinf s = { 0, cc->inf_depth, cc->inf_nbase, cc->inf_fbase, cc->inf_in };
+    if (cc->fns[fi].src_start == cc->likely) return s;
+    s.on = 1;
+    cc->inf_depth = 0;
+    cc->inf_nbase = (uint32_t)len(cc->inf_names);
+    cc->inf_fbase = (uint32_t)len(cc->inf_fns);
+    cc->inf_in = fi + 1;
+    return s;
+}
+static void inf_leave(js_cc *cc, jinf s) {
+    if (!s.on) return;
+    resize(cc->inf_names, cc->inf_nbase);
+    resize(cc->inf_fns, cc->inf_fbase);
+    cc->inf_depth = s.depth;
+    cc->inf_nbase = s.nbase;
+    cc->inf_fbase = s.fbase;
+    cc->inf_in = s.in;
 }
 
 /* a list built on the scratch stack from mark: into the lists, (offset, count) */
@@ -984,6 +1064,7 @@ static uint32_t ident_node(CC, uint32_t atom, uint32_t line) {
     uint32_t n = node(cc, N_IDENT, line);
     cc->nodes[n].s = atom;
     cc->nodes[n].a = ref_new(cc, atom);
+    cc->nodes[n].num = cc->prev.start;      /* the name is the token just read */
     return n;
 }
 
@@ -1336,6 +1417,8 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
     (void)is_decl;
     uint32_t fi = fn_new(cc, name, flags, line, start);
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
+    cc->fns[fi].begin = cc->tok.start;
+    jinf inf = inf_enter(cc, fi);
     /* a named function expression sees its own name, beneath its parameters */
     if (name && !is_decl && !(flags & (JF_ARROW | JF_METHOD))) {
         cc->cur_fn = fi;
@@ -1358,13 +1441,16 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
     cc->fns[fi].body = b;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
+    inf_leave(cc, inf);
+    if (!name) inf_add(cc, fi);
     uint32_t n = node(cc, N_FUNC, line);
     cc->nodes[n].a = fi;
+    v8_at(cc, n, start);
     return n;
 }
 
 /* an arrow function, its parameters already a list on the scratch stack or a single name */
-static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line) {
+static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
     cc->cur_fn = fi;
     cc->cur_scope = cc->fns[fi].scope;
@@ -1384,8 +1470,11 @@ static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line) {
     }
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
+    inf_leave(cc, inf);
+    inf_add(cc, fi);
     uint32_t n = node(cc, N_FUNC, line);
     cc->nodes[n].a = fi;
+    v8_at(cc, n, cc->fns[fi].src_start);
     /* an assignment expression whole: no member, call or operator after it takes it (V8: () => {}() is refused) */
     cc->arrow_end = n;
     return n;
@@ -1404,11 +1493,13 @@ static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start)
     cc->cur_scope = fs;
     cc->fns[fi].scope = fs;
     cc->fns[fi].flags |= inh;
+    cc->fns[fi].begin = start;
+    jinf inf = inf_enter(cc, fi);
     p_params(CCA, fi);
     cc->fns[fi].flags &= ~inh;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
-    return p_arrow_body(CCA, fi, line);
+    return p_arrow_body(CCA, fi, line, inf);
 }
 /* an arrow of one parameter, its name a (the current token the '=>') */
 static uint32_t p_name_arrow(CC, uint32_t a, uint32_t flags, uint32_t line, uint32_t start) {
@@ -1429,7 +1520,8 @@ static uint32_t p_name_arrow(CC, uint32_t a, uint32_t flags, uint32_t line, uint
     cc->fns[fi].nformal = 1;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
-    return p_arrow_body(CCA, fi, line);
+    cc->fns[fi].begin = start;
+    return p_arrow_body(CCA, fi, line, inf_enter(cc, fi));
 }
 
 /* does the parenthesis at the current token close before an arrow? (read ahead, then
@@ -1488,6 +1580,7 @@ static uint32_t raw_part(CC, jtok t) {
 static uint32_t p_template(CC) {
     uint32_t line = cc->tok.line;
     uint32_t n = node(cc, N_TEMPLATE, line);
+    v8_at(cc, n, cc->tok.start - 1);
     size_t mark = len(cc->tmp);
     for (;;) {
         uint32_t s = node(cc, N_STR, cc->tok.line);
@@ -1536,7 +1629,7 @@ static uint32_t p_object(CC) {
     size_t mark = len(cc->tmp);
     while (!is_p(cc, P_RBRACE) && !cc->err) {
         uint32_t line = cc->tok.line, start = cc->tok.start;
-        uint32_t p = node(cc, N_PROP, line);
+        uint32_t p = node(cc, N_PROP, line), it = inf_open(cc);
         if (is_p(cc, P_ELLIPSIS)) {
             lx(CCA);
             cc->nodes[p].op = PK_SPREAD;
@@ -1571,6 +1664,7 @@ static uint32_t p_object(CC) {
             uint32_t key = p_prop_key(CCA, &computed);
             cc->nodes[p].a = key;
             cc->nodes[p].d = computed ? NF_COMPUTED : 0;
+            if (!computed) inf_member(cc, cc->nodes[key].s);
             if (kind == PK_GET || kind == PK_SET) {
                 cc->nodes[p].op = (uint16_t)kind;
                 cc->nodes[p].b = p_function(CCA, computed ? 0 : accessor_name(vm, kind, cc->nodes[key].s), JF_METHOD | (kind == PK_GET ? JF_GETTER : 0), 0, line, start);
@@ -1589,10 +1683,12 @@ static uint32_t p_object(CC) {
                 cc->nodes[p].op = PK_INIT;
                 cc->nodes[p].d |= NF_SHORT;
                 uint32_t id = ident_node(CCA, atom_tok, line);
+                inf_push(cc, atom_tok, 1);
                 if (is_p(cc, P_ASSIGN)) {
                     /* {a = 1}: only a pattern's */
                     lx(CCA);
                     uint32_t as = node(cc, N_ASSIGN, line);
+                    v8_at(cc, as, cc->prev.start);
                     cc->nodes[as].op = P_ASSIGN;
                     cc->nodes[as].a = id;
                     cc->nodes[as].b = p_assign(CCA, 0);
@@ -1601,6 +1697,8 @@ static uint32_t p_object(CC) {
                 } else cc->nodes[p].b = id;
             } else { unexpected(CCA); break; }
         }
+        inf_infer(vm, cc);
+        inf_close(cc, it);
         push(cc->tmp, p);
         if (!is_p(cc, P_RBRACE)) {
             expect_p(CCA, P_COMMA, "',' between properties");
@@ -1634,18 +1732,21 @@ static uint32_t to_pattern(CC, uint32_t e) {
     if (k == N_IDENT || k == N_MEMBER || k == N_SUPER_MEMBER) return e;
     if (k == N_ASSIGN && cc->nodes[e].op == P_ASSIGN) {
         uint32_t pe = node(cc, N_PELEM, cc->nodes[e].line);
+        v8_at(cc, pe, v8_pos(cc, e));
         cc->nodes[pe].a = to_pattern_el(CCA, cc->nodes[e].a);
         cc->nodes[pe].b = cc->nodes[e].b;
         return pe;
     }
     if (k == N_ARRAY) {
         uint32_t p = node(cc, N_PATTERN_ARR, cc->nodes[e].line);
+        v8_at(cc, p, v8_pos(cc, e));
         size_t mark = len(cc->tmp);
         uint32_t off = cc->nodes[e].a, n = cc->nodes[e].b;
         uint32_t trail = cc->nodes[e].d & NF_TRAIL;
         for (uint32_t i = 0; i < n; i++) {
             uint32_t el = cc->lists[off + i];
             uint32_t pe = node(cc, N_PELEM, cc->nodes[el].line);
+            v8_at(cc, pe, v8_pos(cc, el));
             if (cc->nodes[el].k == N_HOLE) cc->nodes[pe].a = 0;
             else if (cc->nodes[el].k == N_SPREAD) {
                 /* a rest element: the last, with no comma after it, and no default */
@@ -1667,12 +1768,14 @@ static uint32_t to_pattern(CC, uint32_t e) {
     }
     if (k == N_OBJECT) {
         uint32_t p = node(cc, N_PATTERN_OBJ, cc->nodes[e].line);
+        v8_at(cc, p, v8_pos(cc, e));
         size_t mark = len(cc->tmp);
         uint32_t off = cc->nodes[e].a, n = cc->nodes[e].b;
         uint32_t trail = cc->nodes[e].d & NF_TRAIL;
         for (uint32_t i = 0; i < n; i++) {
             uint32_t pr = cc->lists[off + i];
             uint32_t pe = node(cc, N_PELEM, cc->nodes[pr].line);
+            v8_at(cc, pe, v8_pos(cc, pr));
             if (cc->nodes[pr].op == PK_SPREAD) {
                 /* a rest property: the last, with no comma after it, its target a name or a member */
                 if (i + 1 < n || trail) { cc_error(cc, cc->nodes[pr].line, "Rest element must be last element"); break; }
@@ -1725,6 +1828,7 @@ static uint32_t p_binding(CC, uint32_t kind) {
         if (atom == cc->kw[K_LET] && (kind == D_LET || kind == D_CONST)) cc_error(cc, line, "let is disallowed as a lexically bound name");
         lx(CCA);
         declare(CCA, atom, kind, line);
+        inf_push(cc, atom, 1);
         return ident_node(CCA, atom, line);
     }
     if (is_p(cc, P_LBRACK)) {
@@ -1736,10 +1840,12 @@ static uint32_t p_binding(CC, uint32_t kind) {
             if (is_p(cc, P_COMMA)) { lx(CCA); push(cc->tmp, pe); continue; }
             int rest = is_p(cc, P_ELLIPSIS);
             if (rest) { lx(CCA); cc->nodes[pe].op = NF_REST; }
+            uint32_t it = inf_open(cc);
             cc->nodes[pe].a = p_binding(CCA, kind);
             if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Invalid destructuring assignment target"); break; }
             if (rest && !is_p(cc, P_RBRACK) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
-            if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); }
+            if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); inf_infer(vm, cc); }
+            inf_close(cc, it);
             push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACK)) expect_p(CCA, P_COMMA, "',' in an array pattern");
         }
@@ -1764,17 +1870,21 @@ static uint32_t p_binding(CC, uint32_t kind) {
                 int shorthand = cc->tok.type == T_NAME;
                 uint32_t atom = cc->tok.str, kline = cc->tok.line;
                 jtok ktok = cc->tok;
+                uint32_t it = inf_open(cc);
                 uint32_t key = p_prop_key(CCA, &computed);
                 cc->nodes[pe].c = key;
                 cc->nodes[pe].op = computed ? NF_COMPUTED : 0;
+                if (!computed) inf_member(cc, cc->nodes[key].s);
                 if (is_p(cc, P_COLON)) { lx(CCA); cc->nodes[pe].a = p_binding(CCA, kind); }
                 else if (shorthand && !computed) {
                     if (name_refused(CCA, ktok, 0)) { unexpected_tok(CCA, ktok); break; }
                     if (strict_eval_name(CCA, atom, 0, kline)) break;
                     declare(CCA, atom, kind, kline);
+                    inf_push(cc, atom, 1);
                     cc->nodes[pe].a = ident_node(CCA, atom, kline);
                 } else unexpected(CCA);
-                if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); }
+                if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); inf_infer(vm, cc); }
+                inf_close(cc, it);
             }
             push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACE)) expect_p(CCA, P_COMMA, "',' in an object pattern");
