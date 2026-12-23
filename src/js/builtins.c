@@ -1110,6 +1110,28 @@ static double date_field(double t, int which) {
     }
 }
 
+/* ---- the page's clock (js.h: now, origin, epoch) ---- */
+
+/* the wall clock, ms since 1970: AMB_NOW's seconds (a test's), or the machine's */
+static double wall_clock(void) {
+    const char *fixed = getenv("AMB_NOW");
+    if (fixed && fixed[0]) return floor(atof(fixed) * 1000);
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    return floor(ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6);
+}
+/* Virtual time stands still while a script runs, but for this: each reading moves it on, by 5 microseconds and by the
+   work done since the last (a thousand million bytecodes a second). So a script that waits on the clock in a loop ends,
+   and sooner than it meant to; and what it sees is the same in every run */
+double js_clock(js_vm *vm) {
+    vm->now += 0.005 + (double)(vm->steps - vm->read_steps) * 1e-6;
+    vm->read_steps = vm->steps;
+    return vm->now;
+}
+double js_wall(js_vm *vm) { return floor(vm->epoch + js_clock(vm)); }
+/* Chromium tells a page no finer time than 0.1 ms */
+double js_told(js_vm *vm, double t) { return floor((t - vm->origin) * 10) / 10; }
+
 /* MakeTime, MakeDay, MakeDate and TimeClip (ECMA-262 21.4.1), with V8's bounds: a year within a million of 0, a month
    within ten million */
 static double date_make_time(double h, double m, double s, double ms) {
@@ -1491,21 +1513,38 @@ static int this_date(js_vm *vm, jv thisv, const char *name, double *t) {
 
 /* ---- timers ---- */
 
+/* setTimeout and setInterval. The delay is a 32-bit integer, and what is no function is a script's source, which the global
+   eval runs. A task asked for with no delay goes before the timers that came due while the one that asks ran (as in
+   Chromium, where those join the queue once it has ended): it is due as that one began */
 static jv add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat) {
     jv fn = arg(vm, args, argc, 0);
-    double delay = argc > 1 ? js_to_number(vm, arg(vm, args, argc, 1)) : 0;
-    if (delay != delay || delay < 0) delay = 0;
-    if (!js_is_callable(vm, fn)) return jv_num(0);
+    uint32_t code = 0;
+    if (!js_is_callable(vm, fn)) {
+        code = js_to_string(vm, fn);
+        if (vm->throwing) return JV_UNDEF;
+        fn = jv_obj(vm->eval_fn);
+    }
+    double delay = argc > 1 ? (double)js_to_int32(js_to_number(vm, arg(vm, args, argc, 1))) : 0;
+    if (vm->throwing) return JV_UNDEF;
+    if (delay < 0) delay = 0;
+    if (code == A_EMPTY) return jv_num(0);
     js_timer t;
     memset(&t, 0, sizeof t);
     t.id = ++vm->timer_id;
-    t.due = vm->now + delay;
-    t.interval = repeat ? (delay < 1 ? 1 : delay) : -1;
+    t.delay = delay;
+    t.interval = repeat ? delay : -1;
+    delay = JS_TIMER_WAIT(vm->nest, delay);
+    t.due = delay > 0 ? vm->now + delay : vm->task;
+    t.nest = vm->nest + 1;
     t.fn = fn;
     t.live = 1;
     t.seq = ++vm->timer_seq;
     t.run = vm->cur_run;
-    if (argc > 2) {
+    if (code) {
+        t.args = js_array_new(vm, 0);
+        js_array_push(vm, t.args, jv_str(code));
+        t.nargs = 1;
+    } else if (argc > 2) {
         uint32_t extra = js_array_new(vm, 0);
         for (uint32_t i = 2; i < argc; i++) js_array_push(vm, extra, arg(vm, args, argc, i));
         t.args = extra;
@@ -4605,21 +4644,21 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         return jv_str(js_str_concat(vm, js_str_concat(vm, nm, js_str_ascii(vm, ": ")), ms));
     }
     /* ---- time ---- */
-    case N_DATE_NOW: return jv_num(floor(vm->now));
+    case N_DATE_NOW: return jv_num(js_wall(vm));
     case N_PERF_NOW: {
         if (vm->real_clock) {
             struct timespec ts;
             clock_gettime(CLOCK_MONOTONIC, &ts);
             return jv_num(ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6 - vm->real_clock);
         }
-        return jv_num(vm->now);
+        return jv_num(js_told(vm, js_clock(vm)));
     }
     case N_DATE: {
         /* called: now as toString writes it; constructed: no argument now, one a date's time, a string parsed, or a
            number; more the local parts of a time */
-        if (newt == JV_UNDEF || newt == JV_HOLE) return jv_str(date_text(vm, date_clip(floor(vm->now)), 0));
+        if (newt == JV_UNDEF || newt == JV_HOLE) return jv_str(date_text(vm, date_clip(js_wall(vm)), 0));
         double t;
-        if (argc == 0) t = date_clip(floor(vm->now));
+        if (argc == 0) t = date_clip(js_wall(vm));
         else if (argc == 1) {
             if (jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_DATE) t = jv_dbl(vm->objs[jv_idx(a0)].x);
             else {
@@ -4762,8 +4801,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_SET_TIMEOUT: return add_timer(vm, args, argc, 0);
     case N_SET_INTERVAL: return add_timer(vm, args, argc, 1);
     case N_CLEAR_TIMEOUT: {
-        double d = js_to_number(vm, a0);
-        for (size_t i = 0; i < len(vm->timers); i++) if (vm->timers[i].id == (uint32_t)d) vm->timers[i].live = 0;
+        int32_t id = js_to_int32(js_to_number(vm, a0));
+        for (size_t i = 0; id > 0 && i < len(vm->timers); i++) if (vm->timers[i].id == (uint32_t)id) vm->timers[i].live = 0;
         return JV_UNDEF;
     }
     case N_QUEUE_MICROTASK: {
@@ -5122,6 +5161,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
 /* ---- the prototypes and globals ---- */
 
 void js_builtins_init(js_vm *vm) {
+    vm->epoch = wall_clock();
     vm->object_proto = js_obj_new(vm, JK_PLAIN, 0);
     vm->function_proto = js_obj_new(vm, JK_NATIVE, vm->object_proto);
     vm->objs[vm->function_proto].a = N_NONE;

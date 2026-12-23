@@ -1,0 +1,29 @@
+code an id
+no code 0
+undefined an id
+null an id
+a number an id
+an object an id
+broken code an id
+a symbol throws TypeError
+no argument throws TypeError
+no argument, interval throws TypeError
+delay a symbol throws TypeError
+delay throws throws RangeError
+delay a bigint throws TypeError
+delay an object an id
+clear undefined
+clear nothing undefined
+clear a word undefined
+clear below 0 undefined
+clear a bigint throws TypeError
+ran 1 true
+an object read
+called with true 2 b
+interval of code 41 made by code number
+zero, zero, late, minus, none, half, a word, 2 to the 32nd, 2 to the 31st, one, ten, one, late, 2 to the 32nd and 1
+a chain: the last five took twenty
+through promises: the last five took twenty
+an interval of none: the last five took twenty
+a page that asks again and again until 100 ms are over is asked some thirty times
+error: SyntaxError: Unexpected end of input
