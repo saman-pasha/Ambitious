@@ -2111,7 +2111,7 @@ be built side by side and merged without touching each other's.
   Chromium's line for line (486 lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
   `idl-events`, `idl-custom`, `idl-pairs`, `idl-net`, `idl-fetch`, `idl-conversions`, `idl-setters`), again with a
   collection at every chance (`tests/integ/script-gc.sh`); `tests/js/lookup.js` against V8. Counted by
-  `tools/bench/idl.js -d`: of 939 interfaces and aliases 789 were not there, now 696, item 2's four among them; of the
+  `tools/bench/idl.js -d`: of 939 interfaces and aliases 789 were not there, now 696, item 2's six among them; of the
   others' members 1,860 lacked, now 1,291; 157 were beyond Chromium's, now none, and 99 of another kind, now 8, seven
   of them constructors still to come (`Text`, `Comment`, `Document`, `DocumentFragment`, `DOMRect`,
   `DOMRectReadOnly`, `CustomElementRegistry`).
@@ -2123,8 +2123,8 @@ be built side by side and merged without touching each other's.
   `window.innerWidth` 144, 144; a script's own property read 519, 128, and written 732, 105; `getAttribute` 1,904,
   1,546; `createElement` 1,732, 1,497; `addEventListener` 1,207, 671; `dispatchEvent` 5,660, 4,832. A page of one
   line of script 12.73 million, 12.56; the benchmark's scripted page 259.9 million, 254.4, its peak memory the same.
-  The network's interfaces and the conversions, added after, left each within 10 instructions or 2% of that, and the
-  page of one line at 12.00 million.
+  The network's interfaces and the conversions, added after, left each within 16 instructions or 2% of what main's build
+  of their day took, and brought the page of one line from 12.11 million to 11.94.
 
   Eleven libraries from npm, a page each that uses them as an application does, run to their end in Chromium; what
   each reads or calls there (every member of every interface recorded) that is not here yet:
