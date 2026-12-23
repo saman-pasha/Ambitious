@@ -375,6 +375,28 @@ static void sw_write_rec(js_vm *vm, uint32_t area, script_storage_op op, const c
     s->bytes = (uint32_t)vn;
     s->secret = (uint8_t)secret;
 }
+/* an origin's items of an area hold 5 Mi code units in all, the keys and the values (Chromium's 10 MiB) */
+enum { SW_QUOTA = 5 * 1024 * 1024 };
+/* the UTF-16 code units of UTF-8 text */
+static size_t sw_units(const char *s, size_t n) {
+    size_t u = 0;
+    for (size_t i = 0; i < n; i++) if (((unsigned char)s[i] & 0xC0) != 0x80) u += (unsigned char)s[i] >= 0xF0 ? 2 : 1;
+    return u;
+}
+/* whether an area has room for n bytes of a key and a value of u units, in place of the item old (0: none) */
+static int sw_room(const struct js_host *h, uint32_t area, const vector<char> *origin, uint32_t old, size_t n, size_t u) {
+    /* (no more units than bytes: counted alone when the bytes are too many) */
+    for (int units = 0; units < 2; units++) {
+        size_t all = units ? u : n;
+        for (size_t i = 0; i < len(h->items); i++) {
+            sh_item it = h->items[i];
+            if (!it.live || i + 1 == old || it.area != area || it.olen != len(*origin) || memcmp(data(h->stext) + it.ooff, data(*origin), it.olen) != 0) continue;
+            all += units ? sw_units(data(h->stext) + it.koff, it.klen) + sw_units(data(h->stext) + it.voff, it.vlen) : (size_t)it.klen + it.vlen;
+        }
+        if (all <= SW_QUOTA) return 1;
+    }
+    return 0;
+}
 static jv sw_set_item(js_vm *vm, uint32_t area, jv key, jv value) {
     struct js_host *h = vm->host;
     vector<char> k, v, origin;
@@ -382,6 +404,14 @@ static jv sw_set_item(js_vm *vm, uint32_t area, jv key, jv value) {
     sw_load(h);
     sw_origin(vm, &origin);
     uint32_t it = sw_find(h, area, &origin, data(k), len(k));
+    if (!sw_room(h, area, &origin, it, len(k) + len(v), sw_units(data(k), len(k)) + sw_units(data(v), len(v)))) {
+        vector<char> m;
+        append_range(m, "Setting the value of '", 22);
+        append_range(m, data(k), len(k));
+        append_range(m, "' exceeded the quota.", 21);
+        push(m, 0);
+        return idl_throw_dom(vm, "QuotaExceededError", data(m));
+    }
     if (it) h->items[it - 1].live = 0;
     sw_item_add(h, area, data(origin), len(origin), data(k), len(k), data(v), len(v));
     if (area == SW_LOCAL) h->sdirty = 1;

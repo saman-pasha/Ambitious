@@ -7,7 +7,8 @@
 // An attribute's getter and setter: name, length, source text; called on another object, on null, with new. A method:
 // the same, and on an object of its interface: no argument, one, as many symbols as it needs, as many objects. An
 // attribute that can be set: each of 17 values written to a new object, read back, with the element's attributes as
-// they are then. An interface no line of MADE makes an object of is asked the first part alone: add its line.
+// they are then. An interface no line of MADE makes an object of is asked the first part alone: add its line. The
+// functions of an interface object ('static Response') are asked as its methods are.
 // What only the page's clock, address or size gives is left out (SKIP), and so is what would leave the page.
 const fs = require('fs');
 const os = require('os');
@@ -26,19 +27,21 @@ var TAGS = { Anchor: 'a', DList: 'dl', Directory: 'dir', FieldSet: 'fieldset', H
   TableCaption: 'caption', TableCell: 'td', TableCol: 'col', TableRow: 'tr', TableSection: 'tbody', TextArea: 'textarea', UList: 'ul', DataList: 'datalist', FrameSet: 'frameset' };
 var MADE = {
   Node: el('div'), Element: el('div'), HTMLElement: el('div'), Document: function () { return document; }, CharacterData: function () { return document.createTextNode('abc'); }, Text: function () { return document.createTextNode('abc'); },
-  SVGElement: function () { var d = document.createElement('div'); d.innerHTML = '<svg></svg>'; return d.firstChild; }, EventTarget: el('div'), NodeList: function () { return document.querySelectorAll('p'); },
+  SVGElement: function () { var d = document.createElement('div'); d.innerHTML = '<svg></svg>'; return d.firstChild; }, EventTarget: function () { return new EventTarget(); }, NodeList: function () { return document.querySelectorAll('p'); },
   HTMLCollection: function () { return document.getElementsByTagName('p'); }, DOMTokenList: function () { return document.createElement('div').classList; }, DOMStringMap: function () { return document.createElement('div').dataset; },
   ShadowRoot: function () { return document.createElement('div').attachShadow({ mode: 'open' }); }, CustomElementRegistry: function () { return customElements; }, MutationObserver: function () { return new MutationObserver(function () {}); },
   CSSStyleDeclaration: function () { return document.createElement('div').style; }, StyleSheet: sheet, CSSStyleSheet: sheet, StyleSheetList: function () { return document.styleSheets; }, MediaList: function () { return sheet().media; },
   CSSRuleList: function () { return sheet().cssRules; }, CSSRule: rule, CSSStyleRule: rule, DOMRectReadOnly: function () { return $('d').getBoundingClientRect(); }, DOMRect: function () { return $('d').getBoundingClientRect(); },
   DOMRectList: function () { return $('d').getClientRects(); }, ValidityState: function () { return $('i').validity; }, FormData: function () { return new FormData(); }, Headers: function () { return new Headers(); },
-  Request: function () { return new Request('https://e.test/'); }, Response: function () { return new Response('x'); }, XMLHttpRequest: function () { return new XMLHttpRequest(); }, Storage: function () { return sessionStorage; },
-  History: function () { return history; }, Navigator: function () { return navigator; }, Screen: function () { return screen; }, MediaQueryList: function () { return matchMedia('(min-width: 1px)'); }, window: function () { return window; }
+  Request: function () { return new Request('https://e.test/'); }, Response: function () { return new Response('x'); }, XMLHttpRequest: function () { return new XMLHttpRequest(); }, XMLHttpRequestUpload: function () { return new XMLHttpRequest().upload; }, Storage: function () { return sessionStorage; },
+  History: function () { return history; }, Navigator: function () { return navigator; }, Screen: function () { return screen; }, MediaQueryList: function () { return matchMedia('(min-width: 1px)'); }, window: function () { return window; },
+  AbortController: function () { return new AbortController(); }, AbortSignal: function () { return new AbortController().signal; }, DOMException: function () { return new DOMException('m', 'AbortError'); }, QuotaExceededError: function () { return new QuotaExceededError('m'); }
 };
 ['Event', 'CustomEvent', 'UIEvent', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'FocusEvent', 'SubmitEvent', 'ProgressEvent'].forEach(function (n) { MADE[n] = function () { return new window[n]('x'); }; });
 var SKIP = /^(location|cookie|designMode|domain|submit|requestSubmit|reload|assign|replace|write|writeln|open|close|print|alert|prompt|confirm|stop|back|forward|go|outerHTML|outerText|name|opener|status|fetch|length|self|parent|frames|top|performance|screen(X|Y|Left|Top)?|(inner|outer)(Width|Height)|page[XY]Offset|scroll[XY]|devicePixelRatio)$/;
 var VALUES = ['x', '', ' 7 ', 5, 0, -1, 1.5, 4294967295, NaN, true, false, null, undefined, 'https://e.test/a?b#c', 'TRUE', 'until-found', { toString: function () { return 'obj'; } }];
 function object(n) {
+  if (/^static /.test(n)) return function () { return window[n.slice(7)]; };
   var m = /^HTML(\\w+)Element$/.exec(n);
   if (!MADE[n] && m) { var o = document.createElement(TAGS[m[1]] || m[1].toLowerCase()); if (o.constructor.name === n || n === 'HTMLMediaElement') return el(o.localName); }
   return MADE[n];
@@ -58,7 +61,7 @@ function wrong(d, f, what) {
   return [[what, f.name + ' ' + f.length + ' ' + String(f) + ' ' + ('prototype' in f)], [what + ' on {}', T(function () { return f.call({}, 1); }, kind)], [what + ' on null', T(function () { return f.call(null, 1); }, kind)], [what + ' with new', T(function () { return new f(); }, kind)]];
 }
 Object.keys(OURS).forEach(function (n) {
-  var P = n === 'window' ? window : window[n] && window[n].prototype, make = object(n);
+  var P = n === 'window' ? window : /^static /.test(n) ? window[n.slice(7)] : window[n] && window[n].prototype, make = object(n);
   if (!P) return;
   OURS[n].forEach(function (k) { try { ask(n, k, P, make); } catch (e) { say(n, k, [['asked', 'the page stopped: ' + e]]); } });
 });
@@ -95,7 +98,9 @@ function ours(only) {
   for (const l of fs.readFileSync(path.join(root, 'tests/ambitious.idl'), 'utf8').split('\n')) {
     const p = l.split('|').map((x) => x.trim()), n = p[0].split(' : ')[0];
     if (p.length < 4 || /^own |^namespace /.test(n) || (only.length && !only.includes(n))) continue;
-    m[n] = p[3].split(' ').filter((x) => x && !x.startsWith('@@')).map((x) => x.replace(/[=(:{].*$/, ''));
+    const names = (l) => l.split(' ').filter((x) => x && !x.startsWith('@@')).map((x) => x.replace(/[=(:{].*$/, ''));
+    m[n] = names(p[3]);
+    if (p[2]) m['static ' + n] = names(p[2]);
   }
   return m;
 }

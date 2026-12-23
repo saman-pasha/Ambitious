@@ -157,10 +157,6 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
 /* the member of a dictionary of the unit's own that is read and converted from now on, for the words of its errors ("Failed to
    ...: Failed to read the 'mode' property from 'RequestInit': "); 0, 0 when they are all read */
 void idl_reading(js_vm *vm, const char *member, const char *dictionary);
-/* an event type's handler attributes (on<type>): their private key, 0 when no interface has one; o's value of it (a
-   script's function, or null: removed), JV_HOLE when none was given */
-uint32_t idl_handler_key(js_vm *vm, uint32_t type);
-jv idl_handler(js_vm *vm, uint32_t o, uint32_t key);
 /* whether a body's content attribute named so (onload) is the window's handler (HTML 8.1.8.2.1) */
 int idl_window_handler(const char *name, size_t len);
 /* an atom of the table's names, by its number */

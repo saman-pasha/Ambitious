@@ -44,5 +44,7 @@ uint32_t net_page_of(const net_loader *l);
    empty. The resource it became */
 net_resource_h net_fetch_as(net_loader *l, const char *url, size_t url_len, net_kind kind, const net_ask *ask, const char *method,
                             const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from, const char *referrer);
+/* when the last answer from the network began to come: its first byte, in ms of the system's monotonic clock */
+int64_t net_answer_began(void);
 
 #endif
