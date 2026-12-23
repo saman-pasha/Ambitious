@@ -93,6 +93,8 @@ amb_interface(script);
 #include "../html/forms.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/nodes.h"
 HTML_DECODE_DECL;
 /* HTML's form controls (src/html/forms.c), the helpers that take vectors */
 void form_sanitize(const dom_document *d, uint32_t x, const char *raw, size_t n, vector<char> *out);
@@ -204,8 +206,8 @@ static int si_state(js_vm *vm, uint32_t x, const char *name, jv *out) {
    0 when it has none, its default holding */
 int script_field_raw(js_vm *vm, uint32_t x, vector<char> *out) {
     clear(*out);
-    jv cur;
-    if (!si_state(vm, x, "\001value", &cur) || !jv_is_str(cur)) return 0;
+    jv cur = x < len(vm->wrappers) && vm->wrappers[x] ? idl_field(vm, vm->wrappers[x], KEPT_value) : JV_HOLE;
+    if (cur == JV_HOLE || !jv_is_str(cur)) return 0;
     js_str_to_utf8(vm, jv_idx(cur), out);
     return 1;
 }
@@ -213,7 +215,7 @@ int script_field_raw(js_vm *vm, uint32_t x, vector<char> *out) {
    user's, which too long and too short wait for (a script's set clears it) */
 static void si_edited(js_vm *vm, uint32_t x) {
     jv w = sh_wrap(vm, x);
-    if (jv_is_obj(w)) js_define(vm, jv_idx(w), si_atom(vm, "\001edited"), JV_TRUE, JS_SHAPE_HIDDEN);
+    if (jv_is_obj(w)) idl_set_field(vm, jv_idx(w), KEPT_edited, JV_TRUE);
 }
 /* x's custom validity message (setCustomValidity's): 1 when one is set (not empty), its text in out */
 static int si_custom(js_vm *vm, uint32_t x, vector<char> *out) {
@@ -243,8 +245,8 @@ static uint32_t si_flags(js_vm *vm, uint32_t x) {
     if (si_custom(vm, x, &c)) how |= FORM_HOW_CUSTOM;
     if (si_is(vm->host->d, x, "input") || si_is(vm->host->d, x, "textarea")) {
         si_value(vm, x, &v);
-        jv ed;
-        if (si_state(vm, x, "\001edited", &ed) && ed == JV_TRUE) {
+        jv ed = x < len(vm->wrappers) && vm->wrappers[x] ? idl_field(vm, vm->wrappers[x], KEPT_edited) : JV_HOLE;
+        if (ed == JV_TRUE) {
             how |= FORM_HOW_EDITED;
             if (si_is(vm->host->d, x, "input") && form_input_type(vm->host->d, x) == FORM_NUMBER && script_field_raw(vm, x, &raw) &&
                 len(raw) && !len(v))
@@ -401,10 +403,11 @@ static void si_mouse_fields(js_vm *vm, jv ev, uint32_t target, double x, double 
        position: its point and its offsets 0 */
     if (h->pt_lazy && target) {
         vm->objs[jv_idx(ev)].a |= EV_LAZYPOINT | EV_LAZYOFFSET;
+        vm->objs[jv_idx(ev)].flags |= JO_EXOTIC | JO_NAMES_FIRST;
         js_define(vm, jv_idx(ev), si_atom(vm, "\001pt"), jv_num((double)h->pt_click * 4294967296.0 + (double)h->pt_lazy), JS_SHAPE_HIDDEN);
     } else {
         si_point_fields(vm, ev, x, y);
-        if (target) vm->objs[jv_idx(ev)].a |= EV_LAZYOFFSET;
+        if (target) { vm->objs[jv_idx(ev)].a |= EV_LAZYOFFSET; vm->objs[jv_idx(ev)].flags |= JO_EXOTIC | JO_NAMES_FIRST; }
         else {
             si_def(vm, ev, si_coords[8], jv_num(x));
             si_def(vm, ev, si_coords[9], jv_num(y));
@@ -1163,8 +1166,8 @@ static void si_reset(js_vm *vm, uint32_t form) {
     for (uint32_t c = sh_next_in(h->d, 1, 1); c; c = sh_next_in(h->d, c, 1)) {
         if (!sh_is_elem(h->d, c) || si_form_of(h->d, c) != form || (!si_is(h->d, c, "input") && !si_is(h->d, c, "textarea"))) continue;
         jv w = sh_wrap(vm, c);
-        js_delete(vm, jv_idx(w), si_atom(vm, "\001value"));
-        js_delete(vm, jv_idx(w), si_atom(vm, "\001edited"));
+        if (idl_field(vm, jv_idx(w), KEPT_value) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_value, JV_HOLE);
+        if (idl_field(vm, jv_idx(w), KEPT_edited) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_edited, JV_HOLE);
         if (si_is(h->d, c, "input")) form_reset_checked(h->d, c);
     }
     script_custom_reset(vm, form);
@@ -1693,7 +1696,7 @@ jv script_input_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         return ev;
     }
     if (id == SI_RV_GET || id == SI_RV_SET) {
-        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST || vm->objs[jv_idx(thisv)].c != HK_EVENT)
+        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST || idl_kind(vm->objs[jv_idx(thisv)].c) != HK_EVENT)
             return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
         if (id == SI_RV_GET) return si_rv(vm, thisv);
         uint32_t t = jv_is_str(a0) ? jv_idx(a0) : js_to_string(vm, a0);

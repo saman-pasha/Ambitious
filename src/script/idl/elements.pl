@@ -31,7 +31,7 @@ interface('HTMLFrameElement', [name = reflect(string), src = reflect(url)]).
 interface('HTMLFrameSetElement', [handlers, rows = reflect(string)]).
 interface('HTMLHRElement', [align = reflect(string)]).
 interface('HTMLHeadingElement', [align = reflect(string)]).
-interface('HTMLIFrameElement', [align = reflect(string), name = reflect(string), src = reflect(url)]).
+interface('HTMLIFrameElement', [align = reflect(string), contentDocument, contentWindow, name = reflect(string), src = reflect(url)]).
 interface('HTMLImageElement', [align = reflect(string), alt = reflect(string), name = reflect(string), src = reflect(url)]).
 interface('HTMLInputElement', [
     align = reflect(string), alt = reflect(string), checked, defaultChecked = reflect(boolean, checked), disabled = reflect(boolean),

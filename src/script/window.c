@@ -789,6 +789,7 @@ void script_window_setup(js_vm *vm) {
     for (uint32_t i = 0; i < 2; i++) {
         uint32_t o = js_obj_new(vm, JK_HOST, sp);
         vm->objs[o].c = HK_STORAGE;
+        vm->objs[o].flags |= JO_EXOTIC | JO_NAMES_FIRST;
         vm->objs[o].a = i + 1;
         js_define(vm, g, sw_atom(vm, areas[i]), jv_obj(o), JS_SHAPE_HIDDEN);
     }

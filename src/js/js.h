@@ -495,7 +495,6 @@ typedef struct js_vm {
     uint32_t rng;
     uint32_t script;                  /* the script running: its number, for errors */
     uint32_t cur_run;                 /* the page's script whose code runs now: its record (src/script/) */
-    uint32_t host_kinds;
     uint32_t natoms, nroots, ntrans;
     uint32_t digit_strs[10];
     uint32_t int_strs[1024];          /* the strings of 0 .. 1023, each made at its first use */
@@ -503,7 +502,6 @@ typedef struct js_vm {
     int echo;                         /* the console written to stdout as well (ambitious js) */
     struct js_host *host;             /* the page, while one of its scripts runs; 0 with no page */
     vector<uint32_t> wrappers;        /* a DOM node's index -> its wrapper object (src/script/script.c) */
-    vector<uint32_t> hatoms;          /* the host's names, interned once (src/script/script.c) */
     uint32_t root_proto, root_shape, root_valid;   /* the last prototype's root shape */
     /* the large shapes' indexes (src/js/vm.c, js_shape_find): each shape's table (0: none) and the newest entry of its
        key before it in its chain (0: none); the tables' pairs, open addressing (nstab held, ntabs made); the shapes
@@ -888,13 +886,16 @@ int js_host_write(js_vm *vm, uint32_t row, jv receiver, jv v);
 uint32_t js_host_field(js_vm *vm, uint32_t row);
 /* a host object's own properties beyond its shape's (JO_EXOTIC): one of them (its value, its flags: 1, or 0 for none);
    written (handled: it was the host's to write; 1, 2 refused, 0 thrown); deleted (1, 0 refused; -1 not the host's); their
-   names pushed onto arr; and whether o may be frozen, sealed or made not extensible (0: a TypeError thrown) */
+   names pushed onto arr, the indexes (before the shape's keys) or then the others (named: after them); a refused write or
+   deletion of one in strict code, its error thrown (0: none of the host's, nothing thrown); and whether o may be made not
+   extensible (how 0), frozen (1), sealed (2) (0: a TypeError thrown) */
 int js_host_own(js_vm *vm, uint32_t o, uint32_t key, jv *v, uint32_t *flags);
 int js_host_item(js_vm *vm, uint32_t o, uint32_t i, jv *v);   /* the property of index i, no atom made of it */
 int js_host_put(js_vm *vm, uint32_t o, uint32_t key, jv v, int *handled);
 int js_host_delete(js_vm *vm, uint32_t o, uint32_t key);
-void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr);
-int js_host_prevent(js_vm *vm, uint32_t o, int freeze);
+void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32_t arr);
+int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int del);
+int js_host_prevent(js_vm *vm, uint32_t o, int how);
 /* the prototype the page's global is given (src/script/idl.c: Window.prototype) */
 uint32_t js_host_global_proto(js_vm *vm);
 

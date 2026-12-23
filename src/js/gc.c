@@ -214,7 +214,6 @@ static void mark_roots(js_vm *vm, gc_state *g) {
     mark_str(vm, g, vm->base_url);
     /* the host's wrappers and names, the atoms, the small numbers' strings */
     for (size_t i = 0; i < len(vm->wrappers); i++) mark_obj(vm, g, vm->wrappers[i]);
-    for (size_t i = 0; i < len(vm->hatoms); i++) mark_str(vm, g, vm->hatoms[i]);
     for (size_t i = 0; i < len(vm->atom_slots); i++) if (vm->atom_slots[i]) mark_str(vm, g, vm->atom_slots[i]);
     for (uint32_t i = 0; i < 10; i++) if (vm->digit_strs[i]) mark_str(vm, g, vm->digit_strs[i]);
     for (uint32_t i = 0; i < 1024; i++) if (vm->int_strs[i]) mark_str(vm, g, vm->int_strs[i]);

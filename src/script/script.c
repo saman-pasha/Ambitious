@@ -6,7 +6,8 @@
    page's stores are declared. A node's wrapper is a host object (JK_HOST) whose slots
    hold the node's index and generation, never a pointer, one wrapper a node
    (vm->wrappers): a wrapper of a node the page has destroyed is stale, and using it
-   throws. Every change a script makes is one of the DOM module's operations
+   throws. Its members are the interfaces' (src/script/idl.h): this file answers those of
+   src/script/idl/nodes.pl. Every change a script makes is one of the DOM module's operations
    (dom_append_child, dom_set_attribute ...), so the contract's preconditions, its
    invariants and its mutation log hold for script as they do for the reasoner's
    requests. Selectors are the CSS module's own matcher.
@@ -61,6 +62,8 @@ amb_implementation(script);
 #include "../html/forms.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/nodes.h"
 
 /* the CSS module's matcher for a script's selector (src/css/css.c) */
 int css_selector_matches(const dom_document *d, uint32_t x, const char *s, size_t n);
@@ -72,74 +75,13 @@ void script_view_update(struct js_host *h);
 int script_view_rendered(struct js_host *h, uint32_t x);
 int script_view_style(struct js_host *h, uint32_t x, const char *name, size_t n, vector<char> *out);
 int script_view_border_box(struct js_host *h, uint32_t x, double *r);
-/* HTML's form controls (src/html/forms.c), the helpers that take vectors; a field's value as typed or set, its validity
-   state's object and message (src/script/input.c) */
-void form_sanitize(const dom_document *d, uint32_t x, const char *raw, size_t n, vector<char> *out);
-int script_field_raw(js_vm *vm, uint32_t x, vector<char> *out);
 int script_view_borders(struct js_host *h, uint32_t x, double *r);
 uint32_t script_view_rects(struct js_host *h, uint32_t x, double *r, uint32_t max);
 uint32_t script_view_runs(const struct js_host *h);
 uint32_t script_view_props(void);
 
-/* ---- the host's kinds and names ---- */
-
-/* the host objects' kinds and their prototypes' numbers, the event flags: host.h */
-
-/* the names the host answers for, interned once (vm->hatoms: these first, then the
-   reverse map from an atom to its name's number plus one) */
-enum {
-    HA_TEXTCONTENT, HA_INNERHTML, HA_OUTERHTML, HA_INNERTEXT, HA_ID, HA_CLASSNAME, HA_CLASSLIST, HA_TAGNAME,
-    HA_NODENAME, HA_NODETYPE, HA_NODEVALUE, HA_DATA, HA_PARENTNODE, HA_PARENTELEMENT, HA_CHILDNODES, HA_CHILDREN,
-    HA_FIRSTCHILD, HA_LASTCHILD, HA_NEXTSIBLING, HA_PREVIOUSSIBLING, HA_FIRSTELEMENTCHILD, HA_LASTELEMENTCHILD,
-    HA_NEXTELEMENTSIBLING, HA_PREVIOUSELEMENTSIBLING, HA_CHILDELEMENTCOUNT, HA_OWNERDOCUMENT, HA_ISCONNECTED,
-    HA_STYLE, HA_DATASET, HA_VALUE, HA_CHECKED, HA_DISABLED, HA_HIDDEN, HA_HREF, HA_SRC, HA_ALT, HA_TITLE, HA_NAME,
-    HA_TYPE, HA_PLACEHOLDER, HA_LANG, HA_DIR, HA_TABINDEX, HA_BODY, HA_HEAD, HA_DOCUMENTELEMENT, HA_READYSTATE,
-    HA_DEFAULTVIEW, HA_TARGET, HA_CURRENTTARGET, HA_BUBBLES, HA_CANCELABLE, HA_DEFAULTPREVENTED, HA_EVENTPHASE,
-    HA_TIMESTAMP, HA_ISTRUSTED, HA_DETAIL, HA_CSSTEXT, HA_SELECTED, HA_HTMLFOR, HA_REL, HA_LENGTH, HA_CAPTURE,
-    HA_ONCE, HA_LOCALNAME, HA_WINDOW, HA_DOCUMENT, HA_SELF, HA_READONLY, HA_REQUIRED, HA_ACTION, HA_METHOD,
-    HA_NAMESPACEURI, HA_HASH, HA_VALUE_STATE, HA_FORMS, HA_IMAGES, HA_LINKS, HA_ANCHORS, HA_SCRIPTS, HA_ELEMENTS,
-    HA_OPTIONS, HA_ROWS, HA_CELLS, HA_TBODIES, HA_OFFSETWIDTH, HA_OFFSETHEIGHT, HA_OFFSETTOP, HA_OFFSETLEFT,
-    HA_OFFSETPARENT, HA_CLIENTWIDTH, HA_CLIENTHEIGHT, HA_CLIENTTOP, HA_CLIENTLEFT, HA_SCROLLTOP, HA_SCROLLLEFT,
-    HA_SCROLLWIDTH, HA_SCROLLHEIGHT, HA_CURRENTSCRIPT, HA_ASYNC, HA_DEFER, HA_ACTIVEELEMENT, HA_COMPOSED, HA_DEFAULTCHECKED,
-    HA_VALIDITY, HA_WILLVALIDATE, HA_VALIDATIONMESSAGE, HA_MEDIA, HA_N
-};
-static const char *const sh_names[HA_N] = {
-    "textContent", "innerHTML", "outerHTML", "innerText", "id", "className", "classList", "tagName",
-    "nodeName", "nodeType", "nodeValue", "data", "parentNode", "parentElement", "childNodes", "children",
-    "firstChild", "lastChild", "nextSibling", "previousSibling", "firstElementChild", "lastElementChild",
-    "nextElementSibling", "previousElementSibling", "childElementCount", "ownerDocument", "isConnected",
-    "style", "dataset", "value", "checked", "disabled", "hidden", "href", "src", "alt", "title", "name",
-    "type", "placeholder", "lang", "dir", "tabIndex", "body", "head", "documentElement", "readyState",
-    "defaultView", "target", "currentTarget", "bubbles", "cancelable", "defaultPrevented", "eventPhase",
-    "timeStamp", "isTrusted", "detail", "cssText", "selected", "htmlFor", "rel", "length", "capture",
-    "once", "localName", "window", "document", "self", "readOnly", "required", "action", "method",
-    "namespaceURI", "hash", "\001value", "forms", "images", "links", "anchors", "scripts", "elements",
-    "options", "rows", "cells", "tBodies", "offsetWidth", "offsetHeight", "offsetTop", "offsetLeft",
-    "offsetParent", "clientWidth", "clientHeight", "clientTop", "clientLeft", "scrollTop", "scrollLeft",
-    "scrollWidth", "scrollHeight", "currentScript", "async", "defer", "activeElement", "composed", "defaultChecked",
-    "validity", "willValidate", "validationMessage", "media" };
-
-/* the host's natives' numbers, from JS_HOST_NATIVES */
-enum {
-    H_APPEND_CHILD = JS_HOST_NATIVES, H_INSERT_BEFORE, H_REMOVE_CHILD, H_REPLACE_CHILD, H_CONTAINS, H_HAS_CHILD_NODES,
-    H_CLONE_NODE, H_ADD_LISTENER, H_REMOVE_LISTENER, H_DISPATCH, H_REMOVE, H_BEFORE, H_AFTER, H_APPEND, H_PREPEND,
-    H_REPLACE_WITH, H_GET_ATTR, H_SET_ATTR, H_REMOVE_ATTR, H_HAS_ATTR, H_TOGGLE_ATTR, H_ATTR_NAMES, H_QS, H_QSA,
-    H_BY_TAG, H_BY_CLASS, H_MATCHES, H_CLOSEST, H_CLICK, H_FOCUS, H_BLUR, H_RECT, H_BY_ID, H_CREATE_ELEMENT,
-    H_CREATE_TEXT, H_CREATE_COMMENT, H_CL_ADD, H_CL_REMOVE, H_CL_TOGGLE, H_CL_CONTAINS, H_CL_REPLACE, H_CL_ITEM,
-    H_CL_TOSTRING, H_ST_SET, H_ST_GET, H_ST_REMOVE, H_EV_PREVENT, H_EV_STOP, H_EV_STOP_NOW, H_EVENT, H_CUSTOM_EVENT,
-    H_RAF, H_CAF, H_COMPUTED, H_ALERT, H_ILLEGAL, H_WIN_ADD, H_WIN_REMOVE, H_WIN_DISPATCH, H_INSERT_ADJ_HTML,
-    H_ADOPT_TEXT, H_LIST_ITEM, H_LIST_NAMED, H_BY_NAME, H_CLIENT_RECTS, H_RECT_JSON, H_TASK, H_LOC_STRING, H_WRITE, H_WRITELN,
-    H_DOC_OPEN, H_DOC_CLOSE, H_LOC_ASSIGN, H_LOC_REPLACE, H_LOC_RELOAD, H_LOC_HREF_GET, H_LOC_HREF_SET, H_LOC_HASH_GET,
-    H_LOC_HASH_SET, H_REPLACE_CHILDREN, H_SET_ATTR_NS, H_GET_ATTR_NS
-};
-
-
-static uint32_t sh_atom(js_vm *vm, uint32_t ha) { return vm->hatoms[ha]; }
-/* the host's name an atom is, plus one; 0 when none */
-static uint32_t sh_name_of(js_vm *vm, uint32_t atom) {
-    size_t i = (size_t)HA_N + atom;
-    return i < len(vm->hatoms) ? vm->hatoms[i] : 0;
-}
+/* the natives of the units whose members are not in the interfaces' table yet: a style's */
+enum { H_ST_SET = JS_HOST_NATIVES, H_ST_GET, H_ST_REMOVE, H_ILLEGAL };
 
 /* ---- text: the engine's strings and the DOM's UTF-8 ---- */
 
@@ -262,6 +204,28 @@ int sh_script_elem(const dom_document *d, uint32_t x) {
            (sh_is_elem(d, x) && d->node[x].ns == DOM_NAMESPACE_SVG && names_is(d, d->node[x].name, "script", 6));
 }
 
+/* the interface of node x's wrapper: an element's by its name in its namespace, looked for once a name */
+uint32_t script_iface(js_vm *vm, uint32_t x) {
+    struct js_host *h = vm->host;
+    const dom_document *d = h->d;
+    dom_node_kind k = d->node[x].kind;
+    if (k == DOM_NODE_KIND_TEXT) return IDL_Text;
+    if (k == DOM_NODE_KIND_COMMENT) return IDL_Comment;
+    if (k == DOM_NODE_KIND_DOCUMENT) return IDL_HTMLDocument;
+    if (k == DOM_NODE_KIND_FRAGMENT) return script_shadow_host(d, x) ? IDL_ShadowRoot : IDL_DocumentFragment;
+    if (k != DOM_NODE_KIND_ELEMENT) return IDL_DocumentType;
+    if (d->node[x].ns == DOM_NAMESPACE_MATHML) return IDL_MathMLElement;
+    int svg = d->node[x].ns == DOM_NAMESPACE_SVG;
+    size_t at = (size_t)d->node[x].name * 2 + (size_t)svg;
+    if (at >= len(h->idl_tags)) resize(h->idl_tags, at + 64, 0u);
+    if (h->idl_tags[at]) return h->idl_tags[at];
+    vector<char> nm;
+    append_range(nm, names_ptr(d, d->node[x].name), names_len(d, d->node[x].name));
+    uint32_t i = svg ? idl_tag_iface(IDL_SVG_TAGS, IDL_SVG_TAGS_N, data(nm), len(nm)) : idl_tag_iface(IDL_HTML_TAGS, IDL_HTML_TAGS_N, data(nm), len(nm));
+    if (!i) i = svg ? IDL_SVGElement : script_custom_name(data(nm), len(nm)) ? IDL_HTMLElement : IDL_HTMLUnknownElement;
+    h->idl_tags[at] = i;
+    return i;
+}
 /* the wrapper of node x, made at its first use: null for none */
 jv sh_wrap(js_vm *vm, uint32_t x) {
     dom_document *d = vm->host->d;
@@ -269,19 +233,9 @@ jv sh_wrap(js_vm *vm, uint32_t x) {
     if (x >= len(vm->wrappers)) resize(vm->wrappers, (size_t)d->node_len + 64, 0u);
     uint32_t w = vm->wrappers[x];
     if (w && vm->objs[w].kind == JK_HOST && vm->objs[w].b == d->node[x].gen && vm->objs[w].a == x) return jv_obj(w);
-    dom_node_kind k = d->node[x].kind;
-    uint32_t p = k == DOM_NODE_KIND_ELEMENT ? HP_ELEMENT : k == DOM_NODE_KIND_DOCUMENT ? HP_DOCUMENT : HP_CHARDATA;
-    if (k == DOM_NODE_KIND_FRAGMENT) p = script_shadow_host(d, x) ? HP_SHADOWROOT : HP_NODE;
-    /* an HTML element's: its interface's prototype (src/script/custom.c) */
-    uint32_t po = vm->host->protos[p];
-    if (k == DOM_NODE_KIND_ELEMENT && d->node[x].ns == DOM_NAMESPACE_HTML) {
-        uint32_t ip = script_iface_proto(vm, x);
-        if (ip) po = ip;
-    }
-    uint32_t o = js_obj_new(vm, JK_HOST, po);
+    uint32_t o = idl_new(vm, script_iface(vm, x), HK_NODE);
     vm->objs[o].a = x;
     vm->objs[o].b = d->node[x].gen;
-    vm->objs[o].c = HK_NODE;
     vm->wrappers[x] = o;
     return jv_obj(o);
 }
@@ -291,7 +245,7 @@ jv sh_wrap(js_vm *vm, uint32_t x) {
 uint32_t sh_node(js_vm *vm, jv v, int need) {
     if (jv_is_obj(v)) {
         uint32_t o = jv_idx(v);
-        if (vm->objs[o].kind == JK_HOST && vm->objs[o].c == HK_NODE) {
+        if (vm->objs[o].kind == JK_HOST && idl_kind(vm->objs[o].c) == HK_NODE) {
             dom_document *d = vm->host->d;
             uint32_t x = vm->objs[o].a;
             if (x < d->node_len && d->node[x].live && d->node[x].gen == vm->objs[o].b) return x;
@@ -302,7 +256,16 @@ uint32_t sh_node(js_vm *vm, jv v, int need) {
     if (need) js_throw_msg(vm, vm->type_error_proto, "the argument is not a Node");
     return 0;
 }
-/* the node of a host object of kind kind (a classList's, a style's: its element) */
+/* a call's argument n that is to be a node */
+static uint32_t sh_arg_node(js_vm *vm, jv v, int n) {
+    uint32_t x = sh_node(vm, v, 0);
+    if (x || vm->throwing) return x;
+    char m[64];
+    snprintf(m, sizeof m, "parameter %d is not of type 'Node'.", n);
+    idl_throw(vm, m);
+    return 0;
+}
+/* the element of a host object that is one's (a class list's, a style's, a dataset's) */
 static uint32_t sh_owner(js_vm *vm, uint32_t o) {
     dom_document *d = vm->host->d;
     uint32_t x = vm->objs[o].a;
@@ -310,11 +273,10 @@ static uint32_t sh_owner(js_vm *vm, uint32_t o) {
     js_throw_msg(vm, vm->type_error_proto, "the node is gone: the page destroyed it (a stale handle)");
     return 0;
 }
-static jv sh_host_obj(js_vm *vm, uint32_t kind, uint32_t proto, uint32_t x) {
-    uint32_t o = js_obj_new(vm, JK_HOST, vm->host->protos[proto]);
+jv sh_host_obj(js_vm *vm, uint32_t iface, uint32_t kind, uint32_t x) {
+    uint32_t o = idl_new(vm, iface, kind);
     vm->objs[o].a = x;
     vm->objs[o].b = vm->host->d->node[x].gen;
-    vm->objs[o].c = kind;
     return jv_obj(o);
 }
 
@@ -326,15 +288,25 @@ jv sh_dom_error(js_vm *vm, const char *name, const char *msg) {
     js_define(vm, e, A_NAME, sh_cstr(vm, name), JS_SHAPE_HIDDEN);
     return js_throw(vm, jv_obj(e));
 }
-/* a DOM operation's refusal as the exception the DOM standard names */
+/* a DOM operation's refusal as the exception the DOM standard names, in the words of the member that runs */
 jv sh_status(js_vm *vm, dom_status st) {
     if (st == DOM_OK) return JV_UNDEF;
-    if (st == DOM_WOULD_CYCLE || st == DOM_WRONG_KIND || st == DOM_HAS_PARENT)
-        return sh_dom_error(vm, "HierarchyRequestError", "the node cannot be inserted there");
-    if (st == DOM_NOT_A_CHILD) return sh_dom_error(vm, "NotFoundError", "the node is not a child of this node");
-    if (st == DOM_INVALID_NAME) return sh_dom_error(vm, "InvalidCharacterError", "the name is not a valid name");
+    if (st == DOM_WOULD_CYCLE) return idl_throw_dom(vm, "HierarchyRequestError", "The new child element contains the parent.");
+    if (st == DOM_WRONG_KIND || st == DOM_HAS_PARENT) return idl_throw_dom(vm, "HierarchyRequestError", "This node type does not support this method.");
+    if (st == DOM_NOT_A_CHILD) return idl_throw_dom(vm, "NotFoundError", "The node to be removed is not a child of this node.");
+    if (st == DOM_INVALID_NAME) return idl_throw_dom(vm, "InvalidCharacterError", "The name provided is not a valid name.");
     if (st == DOM_STALE_HANDLE) return js_throw_msg(vm, vm->type_error_proto, "the node is gone: the page destroyed it (a stale handle)");
-    return sh_dom_error(vm, "OperationError", "the DOM refused the operation");
+    return idl_throw_dom(vm, "OperationError", "the DOM refused the operation");
+}
+/* a name's refusal, the name between what comes before it and after */
+static jv sh_bad_name(js_vm *vm, dom_status st, const char *pre, const vector<char> *name, const char *post) {
+    if (st != DOM_INVALID_NAME) return sh_status(vm, st);
+    vector<char> m;
+    append_range(m, pre, strlen(pre));
+    append_range(m, data(*name), len(*name));
+    append_range(m, post, strlen(post));
+    push(m, 0);
+    return idl_throw_dom(vm, "InvalidCharacterError", data(m));
 }
 
 /* ---- the DOM, read ---- */
@@ -388,7 +360,7 @@ int sh_connected(const dom_document *d, uint32_t x) {
     return x == 1;
 }
 /* the document's element of a name, under its root element (body, head) */
-static uint32_t sh_doc_child(const dom_document *d, const char *name) {
+uint32_t sh_doc_child(const dom_document *d, const char *name) {
     uint32_t html = sh_elem_child(d, 1, 0);
     if (!html) return 0;
     for (uint32_t c = d->node[html].first_child; c; c = d->node[c].next_sibling) if (sh_named(d, c, name)) return c;
@@ -439,7 +411,7 @@ static void sh_empty(dom_document *d, uint32_t x) {
 static void sh_set_text(dom_document *d, uint32_t x, const char *t, size_t n) {
     dom_node_kind k = d->node[x].kind;
     if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) { dom_set_data(d, node_handle(d, x), t, n); return; }
-    if (k != DOM_NODE_KIND_ELEMENT) return;
+    if (k != DOM_NODE_KIND_ELEMENT && k != DOM_NODE_KIND_FRAGMENT) return;
     sh_empty(d, x);
     if (!n) return;
     dom_node_h tn = dom_create_text(d, t, n);
@@ -647,8 +619,17 @@ static void sh_class_edit(dom_document *d, uint32_t x, const char *t, size_t n, 
 }
 /* a token a class list takes: no white space, not empty */
 static int sh_token_ok(js_vm *vm, const vector<char> *t) {
-    if (!len(*t)) { sh_dom_error(vm, "SyntaxError", "the token is empty"); return 0; }
-    for (size_t i = 0; i < len(*t); i++) if (sh_ws((*t)[i])) { sh_dom_error(vm, "InvalidCharacterError", "the token has white space"); return 0; }
+    if (!len(*t)) { idl_throw_dom(vm, "SyntaxError", "The token provided must not be empty."); return 0; }
+    for (size_t i = 0; i < len(*t); i++)
+        if (sh_ws((*t)[i])) {
+            vector<char> m;
+            append_range(m, "The token provided ('", 21);
+            append_range(m, data(*t), len(*t));
+            append_range(m, "') contains HTML space characters, which are not valid in tokens.", 65);
+            push(m, 0);
+            idl_throw_dom(vm, "InvalidCharacterError", data(m));
+            return 0;
+        }
     return 1;
 }
 
@@ -702,14 +683,16 @@ static uint32_t sh_listener_rec(js_vm *vm, uint32_t target, uint32_t type, int c
 /* addEventListener(type, fn, options) on target */
 jv sh_add_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc) {
     jv tv = js_arg(vm, args, argc, 0), fn = js_arg(vm, args, argc, 1), opt = js_arg(vm, args, argc, 2);
-    if (!js_is_callable(vm, fn)) return JV_UNDEF;
     uint32_t ts = js_to_string(vm, tv);
     if (!ts) return JV_HOLE;
+    if (jv_is_nullish(fn)) return JV_UNDEF;
+    if (!jv_is_obj(fn)) return idl_throw(vm, "parameter 2 is not of type 'Object'.");
     uint32_t type = js_atom(vm, ts);
     int capture = 0, once = 0;
     if (jv_is_obj(opt)) {
-        capture = js_truthy(vm, js_get(vm, opt, sh_atom(vm, HA_CAPTURE)));
-        once = js_truthy(vm, js_get(vm, opt, sh_atom(vm, HA_ONCE)));
+        capture = js_truthy(vm, js_get(vm, opt, js_atom_ascii(vm, "capture")));
+        once = js_truthy(vm, js_get(vm, opt, js_atom_ascii(vm, "once")));
+        if (vm->throwing) return JV_HOLE;
     } else capture = js_truthy(vm, opt);
     for (size_t i = 0; i < len(vm->listeners); i++) {
         js_listener l = vm->listeners[i];
@@ -739,7 +722,7 @@ jv sh_remove_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc) 
     uint32_t ts = js_to_string(vm, tv);
     if (!ts) return JV_HOLE;
     uint32_t type = js_atom(vm, ts);
-    int capture = jv_is_obj(opt) ? js_truthy(vm, js_get(vm, opt, sh_atom(vm, HA_CAPTURE))) : js_truthy(vm, opt);
+    int capture = jv_is_obj(opt) ? js_truthy(vm, js_get(vm, opt, js_atom_ascii(vm, "capture"))) : js_truthy(vm, opt);
     for (size_t i = 0; i < len(vm->listeners); i++) {
         js_listener l = vm->listeners[i];
         if (l.live && !l.attr && l.target == target && l.type == type && l.fn == jv_idx(fn) && l.capture == (uint32_t)capture) sh_listener_gone(vm, i);
@@ -748,17 +731,23 @@ jv sh_remove_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc) 
 }
 
 /* a new event object: its type, its flags, its target set at dispatch */
-jv sh_event_new(js_vm *vm, uint32_t type, uint32_t flags) {
-    uint32_t e = js_obj_new(vm, JK_HOST, vm->host->protos[HP_EVENT]);
+jv sh_event_of(js_vm *vm, uint32_t iface, uint32_t type, uint32_t flags) {
+    uint32_t e = idl_new(vm, iface, HK_EVENT);
     vm->objs[e].a = flags;
     vm->objs[e].b = type;
-    vm->objs[e].c = HK_EVENT;
     vm->objs[e].x = JV_UNDEF;
-    js_define(vm, e, sh_atom(vm, HA_TYPE), jv_str(type), 0);
-    js_define(vm, e, sh_atom(vm, HA_TARGET), JV_NULL, 0);
-    js_define(vm, e, sh_atom(vm, HA_CURRENTTARGET), JV_NULL, 0);
-    js_define(vm, e, sh_atom(vm, HA_TIMESTAMP), jv_num(vm->now), 0);
+    idl_set_field(vm, e, Event_type, jv_str(type));
+    idl_set_field(vm, e, Event_target, JV_NULL);
+    idl_set_field(vm, e, Event_currentTarget, JV_NULL);
+    idl_set_field(vm, e, Event_timeStamp, jv_num(vm->now));
     return jv_obj(e);
+}
+jv sh_event_new(js_vm *vm, uint32_t type, uint32_t flags) { return sh_event_of(vm, IDL_Event, type, flags); }
+/* what an event's target is of an object that is one: a node's number, JS_WINDOW, or the object's own mark */
+uint32_t sh_target_of(js_vm *vm, uint32_t o) {
+    if (o == vm->global) return JS_WINDOW;
+    if (vm->objs[o].kind == JK_HOST && idl_kind(vm->objs[o].c) == HK_NODE) return vm->objs[o].a;
+    return SH_OBJECT_TARGET | o;
 }
 /* what a listener on node (JS_WINDOW the window, or an object's target) is called with as this */
 static jv sh_this_of(js_vm *vm, uint32_t node) {
@@ -774,8 +763,14 @@ static int sh_call_listener(js_vm *vm, jv fn, uint32_t node, jv ev, uint32_t run
     if (vm->host && vm->host->mreg_live) script_observe_flush(vm);
     uint32_t saved = vm->cur_run;
     vm->cur_run = run;
-    jv args[1] = { ev };
-    jv r = js_call(vm, fn, sh_this_of(vm, node), args, 1);
+    jv args[1] = { ev }, self = sh_this_of(vm, node), f = fn;
+    /* an object that handles events: its handleEvent, called on it */
+    if (!js_is_callable(vm, fn)) {
+        self = fn;
+        f = js_get(vm, fn, js_atom_ascii(vm, "handleEvent"));
+        if (!vm->throwing && !js_is_callable(vm, f)) js_throw_msg(vm, vm->type_error_proto, "The provided callback is not callable.");
+    }
+    jv r = vm->throwing ? JV_HOLE : js_call(vm, f, self, args, 1);
     vm->cur_run = saved;
     if (vm->throwing && sh_uncaught(vm, run, SCRIPT_PHASE_EVENT) == 2) return 0;
     /* an on* handler's return value (HTML 8.1.8.1): false cancels the event; a beforeunload
@@ -786,40 +781,65 @@ static int sh_call_listener(js_vm *vm, jv fn, uint32_t node, jv ev, uint32_t run
     sh_checkpoint(vm);
     return vm->throwing != 2;
 }
-/* the handler an on<type> property of node's wrapper (of the window: the global's) holds */
-static jv sh_prop_handler(js_vm *vm, uint32_t node, uint32_t type) {
-    uint32_t o = 0;
-    if (node == JS_WINDOW) o = vm->global;
-    else if (node & SH_OBJECT_TARGET) o = node & ~SH_OBJECT_TARGET;
-    else if (node < len(vm->wrappers) && vm->wrappers[node] && vm->objs[vm->wrappers[node]].a == node) o = vm->wrappers[node];
-    if (!o) return JV_UNDEF;
-    uint32_t on = js_str_concat(vm, js_str_ascii(vm, "on"), type);
-    jv v;
-    uint32_t f;
-    if (js_get_own(vm, o, js_atom(vm, on), &v, &f) && js_is_callable(vm, v)) return v;
+/* the object of an event's target: the global, an object's own, a node's wrapper when it has one (else 0) */
+static uint32_t sh_target_object(js_vm *vm, uint32_t node) {
+    if (node == JS_WINDOW) return vm->global;
+    if (node & SH_OBJECT_TARGET) return node & ~SH_OBJECT_TARGET;
+    return node < len(vm->wrappers) && vm->wrappers[node] && vm->objs[vm->wrappers[node]].a == node ? vm->wrappers[node] : 0;
+}
+/* an event handler attribute's function (idl.h: key its private key on the object): the one a script gave (JV_NULL when
+   it took it away), else the content attribute's; JV_UNDEF for none. *run, when not 0: the run its call is counted to */
+static jv sh_handler(js_vm *vm, uint32_t node, uint32_t type, uint32_t key, uint32_t *run) {
+    uint32_t o = sh_target_object(vm, node);
+    jv v = o && key ? idl_handler(vm, o, key) : JV_HOLE;
+    if (v != JV_HOLE) return v;
+    if ((node & SH_OBJECT_TARGET) && node != JS_WINDOW) {
+        /* an object whose handlers are not in the table: its own property on<type> */
+        uint32_t on = js_atom(vm, js_str_concat(vm, js_str_ascii(vm, "on"), type)), f;
+        return js_get_own(vm, o, on, &v, &f) ? v : JV_UNDEF;
+    }
+    for (size_t i = 0; i < len(vm->listeners); i++) {
+        js_listener l = vm->listeners[i];
+        if (!l.live || l.attr != 1 || l.target != node || l.type != type) continue;
+        if (run) *run = l.run;
+        return jv_obj(l.fn);
+    }
     return JV_UNDEF;
+}
+jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type, uint32_t key) {
+    jv v = sh_handler(vm, sh_target_of(vm, o), type, key, 0);
+    return v == JV_UNDEF ? JV_NULL : v;
+}
+/* ... given a function (an object, or null for none): a listener of that event, recorded */
+void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, uint32_t key, jv v) {
+    js_define(vm, o, key, v, JS_SHAPE_HIDDEN);
+    uint32_t x = sh_target_of(vm, o);
+    if (x == JS_WINDOW || (x & SH_OBJECT_TARGET) || !js_is_callable(vm, v)) return;
+    for (size_t i = 0; i < len(vm->listeners); i++) {
+        js_listener l = vm->listeners[i];
+        if (l.live && l.attr == 2 && l.target == x && l.type == type) return;
+    }
+    js_listener l;
+    memset(&l, 0, sizeof l);
+    l.target = x;
+    l.type = type;
+    l.attr = 2;
+    l.live = 0;
+    l.run = vm->cur_run;
+    l.rec = sh_listener_rec(vm, x, type, 0);
+    push(vm->listeners, l);
 }
 /* the listeners of ev on one node of its path, of the phase (1 capturing, 2 at the
    target, 3 bubbling): 0 when the step budget is spent */
 static int sh_listeners_at(js_vm *vm, uint32_t node, jv ev, uint32_t phase) {
     uint32_t e = jv_idx(ev), type = vm->objs[e].b;
-    js_define(vm, e, sh_atom(vm, HA_CURRENTTARGET), sh_this_of(vm, node), 0);
-    js_define(vm, e, sh_atom(vm, HA_EVENTPHASE), jv_num(phase), JS_SHAPE_HIDDEN);
-    /* the handler of an on* property, or else of the attribute: first, not in capture */
+    idl_set_field(vm, e, Event_currentTarget, sh_this_of(vm, node));
+    idl_set_field(vm, e, Event_eventPhase, jv_num(phase));
+    /* the handler of an on* attribute, a script's or the element's: first, not in capture */
     if (phase != 1) {
-        jv ph = sh_prop_handler(vm, node, type);
-        int attr_done = 0;
-        if (ph != JV_UNDEF) {
-            if (!sh_call_listener(vm, ph, node, ev, vm->cur_run, 1)) return 0;
-            attr_done = 1;
-        }
-        for (size_t i = 0; i < len(vm->listeners) && !attr_done; i++) {
-            js_listener l = vm->listeners[i];
-            if (l.live && l.attr && l.target == node && l.type == type) {
-                if (!sh_call_listener(vm, jv_obj(l.fn), node, ev, l.run, 1)) return 0;
-                attr_done = 1;
-            }
-        }
+        uint32_t run = vm->cur_run;
+        jv hf = sh_handler(vm, node, type, idl_handler_key(vm, type), &run);
+        if (js_is_callable(vm, hf) && !sh_call_listener(vm, hf, node, ev, run, 1)) return 0;
         if (vm->objs[e].a & EV_STOP_NOW) return 1;
     }
     /* the listeners there now, in the order they were added */
@@ -858,15 +878,15 @@ int sh_dispatch(js_vm *vm, uint32_t target, jv ev) {
         uint32_t lt = js_atom_ascii(vm, "load");
         if (path[len(path) - 1] == 1 && vm->objs[e].b != lt) push(path, JS_WINDOW);
     }
-    js_define(vm, e, sh_atom(vm, HA_TARGET), sh_this_of(vm, target), 0);
+    idl_set_field(vm, e, Event_target, sh_this_of(vm, target));
     if (shadows) {
         /* the path, for composedPath() */
         uint32_t pa = js_array_new(vm, 0);
         for (size_t i = 0; i < len(path); i++) js_array_push(vm, pa, sh_this_of(vm, path[i]));
-        js_define(vm, e, js_atom_ascii(vm, "\001path"), jv_obj(pa), JS_SHAPE_HIDDEN);
+        idl_set_field(vm, e, KEPT_path, jv_obj(pa));
     }
     /* a listener in a tree the target's shadow tree is not part of sees the host it is in */
-#define SH_RETARGET(at) if (shadows) js_define(vm, e, sh_atom(vm, HA_TARGET), sh_this_of(vm, script_retarget(d, target, (at))), 0)
+#define SH_RETARGET(at) if (shadows) idl_set_field(vm, e, Event_target, sh_this_of(vm, script_retarget(d, target, (at))))
     for (size_t i = len(path); i > 1 && !(vm->objs[e].a & (EV_STOP | EV_STOP_NOW)); i--) {
         SH_RETARGET(path[i - 1]);
         if (!sh_listeners_at(vm, path[i - 1], ev, 1)) return 1;
@@ -879,12 +899,12 @@ int sh_dispatch(js_vm *vm, uint32_t target, jv ev) {
             if (!sh_listeners_at(vm, path[i], ev, 3)) return 1;
         }
 #undef SH_RETARGET
-    js_define(vm, e, sh_atom(vm, HA_CURRENTTARGET), JV_NULL, 0);
-    js_define(vm, e, sh_atom(vm, HA_EVENTPHASE), jv_num(0), JS_SHAPE_HIDDEN);
+    idl_set_field(vm, e, Event_currentTarget, JV_NULL);
+    idl_set_field(vm, e, Event_eventPhase, jv_num(0));
     if (shadows) {
         /* after the dispatch: the target the document sees, an empty path */
-        js_define(vm, e, sh_atom(vm, HA_TARGET), sh_this_of(vm, script_retarget(d, target, 1)), 0);
-        js_define(vm, e, js_atom_ascii(vm, "\001path"), jv_obj(js_array_new(vm, 0)), JS_SHAPE_HIDDEN);
+        idl_set_field(vm, e, Event_target, sh_this_of(vm, script_retarget(d, target, 1)));
+        idl_set_field(vm, e, KEPT_path, jv_obj(js_array_new(vm, 0)));
     }
     return !(vm->objs[e].a & EV_PREVENTED);
 }
@@ -1110,14 +1130,31 @@ void sh_view(js_vm *vm) {
     uint32_t r = vm->cur_run;
     if (script_view_runs(h) != before && r && r < h->rt->run_len && h->rt->run[r].live) h->rt->run[r].layouts++;
 }
-/* a DOMRect of x, y, width and height, its top, right, bottom and left derived */
+/* a DOMRect of x, y, width and height */
 static jv sh_rect(js_vm *vm, const double *v) {
-    uint32_t r = js_obj_new(vm, JK_PLAIN, vm->host->protos[HP_DOMRECT]);
-    static const char *const fs[] = { "x", "y", "width", "height", "top", "right", "bottom", "left" };
-    double x = v[0], y = v[1], w = v[2], hh = v[3];
-    double all[8] = { x, y, w, hh, hh < 0 ? y + hh : y, w < 0 ? x : x + w, hh < 0 ? y : y + hh, w < 0 ? x + w : x };
-    for (size_t i = 0; i < 8; i++) js_define(vm, r, js_atom_ascii(vm, fs[i]), jv_num(all[i] == 0 ? 0 : all[i]), 0);
+    static const uint32_t fs[] = { DOMRectReadOnly_x, DOMRectReadOnly_y, DOMRectReadOnly_width, DOMRectReadOnly_height };
+    uint32_t r = idl_new(vm, IDL_DOMRect, 0);
+    for (size_t i = 0; i < 4; i++) idl_set_field(vm, r, fs[i], jv_num(v[i] == 0 ? 0 : v[i]));
     return jv_obj(r);
+}
+/* ... its top, right, bottom or left, derived; its eight numbers as a plain object (toJSON) */
+static double sh_rect_side(js_vm *vm, uint32_t o, uint32_t m) {
+    double x = js_to_number(vm, idl_field(vm, o, DOMRectReadOnly_x)), y = js_to_number(vm, idl_field(vm, o, DOMRectReadOnly_y));
+    double w = js_to_number(vm, idl_field(vm, o, DOMRectReadOnly_width)), h = js_to_number(vm, idl_field(vm, o, DOMRectReadOnly_height));
+    double v = m == DOMRectReadOnly_top ? (h < 0 ? y + h : y) : m == DOMRectReadOnly_right ? (w < 0 ? x : x + w) :
+               m == DOMRectReadOnly_bottom ? (h < 0 ? y : y + h) : (w < 0 ? x + w : x);
+    return v == 0 ? 0 : v;
+}
+static jv sh_rect_json(js_vm *vm, uint32_t r) {
+    static const char *const fs[] = { "x", "y", "width", "height", "top", "right", "bottom", "left" };
+    uint32_t o = js_obj_new(vm, JK_PLAIN, vm->object_proto);
+    for (size_t i = 0; i < 8; i++) {
+        uint32_t at = js_atom_ascii(vm, fs[i]);
+        jv v = js_get(vm, jv_obj(r), at);
+        if (vm->throwing) return JV_HOLE;
+        js_define(vm, o, at, v, 0);
+    }
+    return jv_obj(o);
 }
 /* the bounding rect of an element's client rects (CSSOM View 6.1): zeros for none; the
    first when every one is empty; else the smallest that holds every one not empty */
@@ -1145,7 +1182,7 @@ static double sh_snap(double at, double size) { return sh_round(at + size) - sh_
 
 /* the element's offset parent (CSSOM View 7): none for the root, the body, an element not
    rendered; else its nearest ancestor that is a td, a th, a table or the body */
-static uint32_t sh_offset_parent(js_vm *vm, uint32_t x) {
+uint32_t sh_offset_parent(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     sh_view(vm);
@@ -1157,7 +1194,7 @@ static uint32_t sh_offset_parent(js_vm *vm, uint32_t x) {
 /* offsetLeft, offsetTop, offsetWidth, offsetHeight (which 0 to 3): the first box's border
    edge, from the offset parent's padding edge (or the page's, for the body or none), and
    the size of every box's bounds */
-static double sh_offset(js_vm *vm, uint32_t x, uint32_t which) {
+double sh_offset(js_vm *vm, uint32_t x, uint32_t which) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     sh_view(vm);
@@ -1193,18 +1230,22 @@ static double sh_client(js_vm *vm, uint32_t x, uint32_t which) {
 }
 
 /* an element's reflected attribute: its value, or "" */
-static jv sh_attr_value(js_vm *vm, const dom_document *d, uint32_t x, const char *name) {
+jv sh_attr_value(js_vm *vm, const dom_document *d, uint32_t x, const char *name) {
     uint32_t at = sh_attr_z(d, x, name);
     if (!at) return jv_str(A_EMPTY);
     return sh_span(vm, d, d->attr[at].value);
 }
-/* a static NodeList (querySelectorAll's): the nodes of an array of node indexes, as an
-   array of their wrappers whose prototype is NodeList's */
+/* a list that stays as it is made (querySelectorAll's NodeList, getClientRects' DOMRectList), of an array's items; one of
+   nodes */
+jv sh_fixed_list(js_vm *vm, uint32_t iface, uint32_t arr) {
+    uint32_t o = idl_new(vm, iface, HK_LIST);
+    vm->objs[o].x = jv_obj(arr);
+    return jv_obj(o);
+}
 static jv sh_node_array(js_vm *vm, const vector<uint32_t> *xs) {
     uint32_t a = js_array_new(vm, 0);
-    js_set_proto(vm, a, vm->host->protos[HP_NODELIST]);
     for (size_t i = 0; i < len(*xs); i++) { jv w = sh_wrap(vm, (*xs)[i]); js_array_push(vm, a, w); }
-    return jv_obj(a);
+    return sh_fixed_list(vm, IDL_NodeList, a);
 }
 
 /* ---- live collections (DOM 4.2.10, HTML 2.6.2) ----
@@ -1221,12 +1262,9 @@ static jv sh_node_array(js_vm *vm, const vector<uint32_t> *xs) {
    a script that sets attributes in a loop over a by-tag collection keeps its cache. A
    root and a key name one collection, the same object each time it is asked for. */
 
-enum { LC_CHILD_NODES = 1, LC_CHILDREN, LC_BY_TAG, LC_BY_CLASS, LC_BY_NAME, LC_FORMS, LC_IMAGES, LC_LINKS, LC_ANCHORS,
-       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES };
+/* (the kinds: host.h's LC_*) */
 /* the collections of a root's own children (the others are of its subtree) */
 static int sh_lc_shallow(uint32_t k) { return k == LC_CHILD_NODES || k == LC_CHILDREN || k == LC_CELLS || k == LC_TBODIES; }
-/* the NodeLists (the others are HTMLCollections) */
-static int sh_lc_nodelist(uint32_t k) { return k == LC_CHILD_NODES || k == LC_BY_NAME; }
 /* those whose items an attribute decides */
 static int sh_lc_by_attr(uint32_t k) {
     return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS;
@@ -1437,383 +1475,337 @@ static uint32_t sh_lc_named(struct js_host *h, uint32_t id, const char *name, si
     return 0;
 }
 
-/* the collection of a kind and a key under root: the one made before for them (kept
-   on the root's wrapper, by a hidden name of the kind and the key), or a new one */
-static jv sh_lc_get(js_vm *vm, uint32_t root, uint32_t kind, const char *key, size_t kn) {
+/* a collection of a kind and a key under root, new: a NodeList of a node's children or of a name, a form's controls, a
+   select's options, else an HTMLCollection. The members that give one keep it (idl.h's same) */
+static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, size_t kn) {
     struct js_host *h = vm->host;
-    jv w = sh_wrap(vm, root);
-    if (!jv_is_obj(w)) return JV_NULL;
-    vector<char> name;
-    push(name, '\001');
-    push(name, (char)('@' + kind));
-    append_range(name, key, kn);
-    uint32_t atom = js_atom(vm, js_str_utf8(vm, data(name), len(name)));
-    jv had;
-    uint32_t f;
-    if (js_get_own(vm, jv_idx(w), atom, &had, &f) && jv_is_obj(had)) return had;
+    const dom_document *d = h->d;
     if (!len(h->lists)) { sh_list none; memset(&none, 0, sizeof none); push(h->lists, none); }
     sh_list l;
     memset(&l, 0, sizeof l);
     l.root = root;
-    l.gen = h->d->node[root].gen;
+    l.gen = d->node[root].gen;
     l.kind = kind;
     l.koff = (uint32_t)len(h->keys);
     l.klen = (uint32_t)kn;
     append_range(h->keys, key, kn);
     l.n = ~0u;
     uint32_t id = (uint32_t)len(h->lists);
-    uint32_t o = js_obj_new(vm, JK_HOST, h->protos[sh_lc_nodelist(kind) ? HP_NODELIST : HP_HTMLCOLLECTION]);
+    uint32_t i = kind == LC_CHILD_NODES || kind == LC_BY_NAME ? IDL_NodeList : kind == LC_FORM_ELEMENTS && sh_named(d, root, "form") ? IDL_HTMLFormControlsCollection :
+                 kind == LC_OPTIONS && sh_named(d, root, "select") ? IDL_HTMLOptionsCollection : IDL_HTMLCollection;
+    uint32_t o = idl_new(vm, i, HK_LIST);
     vm->objs[o].a = id;
-    vm->objs[o].c = HK_LIST;
     l.obj = o;
     push(h->lists, l);
-    js_define(vm, jv_idx(w), atom, jv_obj(o), JS_SHAPE_HIDDEN);
     return jv_obj(o);
 }
-/* a collection whose key is a script's value: its text */
+jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind) { return sh_lc_new(vm, root, kind, "", 0); }
+/* a collection whose key is a script's value, its text: the one made before for the kind and the key under root (kept on
+   its wrapper, in an object by the two), or a new one */
 static jv sh_lc_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
-    vector<char> key;
+    vector<char> key, name;
     if (!sh_utf8(vm, arg, &key)) return JV_HOLE;
-    return sh_lc_get(vm, root, kind, data(key), len(key));
+    jv w = sh_wrap(vm, root);
+    if (!jv_is_obj(w)) return JV_NULL;
+    push(name, (char)('@' + kind));
+    append_range(name, data(key), len(key));
+    uint32_t atom = js_atom(vm, js_str_utf8(vm, data(name), len(name))), f;
+    jv kept = idl_field(vm, jv_idx(w), KEPT_lists), had;
+    if (kept == JV_HOLE) {
+        kept = jv_obj(js_obj_new(vm, JK_PLAIN, 0));
+        idl_set_field(vm, jv_idx(w), KEPT_lists, kept);
+    }
+    if (js_get_own(vm, jv_idx(kept), atom, &had, &f)) return had;
+    jv v = sh_lc_new(vm, root, kind, data(key), len(key));
+    js_define(vm, jv_idx(kept), atom, v, 0);
+    return v;
 }
-
-/* a collection's property: its length, an item by index, or an HTMLCollection's item by
-   its id or name when no prototype has the name */
-static jv sh_lc_prop(js_vm *vm, uint32_t o, uint32_t atom, uint32_t ha1, int *handled) {
-    struct js_host *h = vm->host;
+/* a list's length; a live one's item i, a node (0 none); a list's item as a value (undefined past its end) */
+uint32_t sh_list_length(js_vm *vm, uint32_t o) {
     uint32_t id = vm->objs[o].a;
-    *handled = 1;
-    if (ha1 == HA_LENGTH + 1) return jv_num(sh_lc_length(h, id));
-    uint32_t idx;
-    if (js_atom_index(vm, atom, &idx)) {
-        uint32_t c = sh_lc_item(h, id, idx);
+    return id ? sh_lc_length(vm->host, id) : vm->objs[jv_idx(vm->objs[o].x)].b;
+}
+uint32_t sh_list_item(js_vm *vm, uint32_t o, uint32_t i) { return vm->objs[o].a ? sh_lc_item(vm->host, vm->objs[o].a, i) : 0; }
+static jv sh_list_value(js_vm *vm, uint32_t o, uint32_t i) {
+    if (vm->objs[o].a) {
+        uint32_t c = sh_lc_item(vm->host, vm->objs[o].a, i);
         return c ? sh_wrap(vm, c) : JV_UNDEF;
     }
-    if (!js_key_is_sym(atom) && !sh_lc_nodelist(h->lists[id].kind) && !js_has(vm, vm->objs[o].proto, atom)) {
-        vector<char> name;
-        js_str_to_utf8(vm, atom, &name);
-        uint32_t c = sh_lc_named(h, id, data(name), len(name));
-        if (c) return sh_wrap(vm, c);
-    }
-    *handled = 0;
-    return JV_UNDEF;
+    uint32_t a = jv_idx(vm->objs[o].x);
+    return i < vm->objs[a].b ? js_array_get(vm, a, i) : JV_UNDEF;
 }
 
-static jv sh_node_get(js_vm *vm, uint32_t x, uint32_t ha, int *handled) {
+/* ---- the members read (src/script/idl/nodes.pl) ---- */
+
+static jv sh_location(js_vm *vm);
+static jv sh_location_part(js_vm *vm, uint32_t m);
+static jv sh_location_call(js_vm *vm, uint32_t m, jv a0);
+
+/* the text of x's subtree, as textContent and innerText give it */
+jv sh_text_get(js_vm *vm, uint32_t x) {
+    vector<char> t;
+    sh_text_of(vm->host->d, x, &t);
+    return sh_str(vm, data(t), len(t));
+}
+/* the document's title element: its first connected one, 0 for none */
+static uint32_t sh_title(const dom_document *d) {
+    for (uint32_t y = 1; y < d->node_len; y++) if (d->node[y].live && sh_named(d, y, "title") && sh_connected(d, y)) return y;
+    return 0;
+}
+/* scrollWidth (which 2) and scrollHeight (3): the viewport does not scroll, so the root's is the page's, at least the
+   viewport's; an element's its padding box's */
+static double sh_scroll_size(js_vm *vm, uint32_t x, uint32_t which) {
+    struct js_host *h = vm->host;
+    if (x != sh_elem_child(h->d, 1, 0)) return sh_client(vm, x, which);
+    double bb[4];
+    sh_view(vm);
+    double v = which == 2 ? h->view_w : h->view_h;
+    if (script_view_border_box(h, x, bb)) { double e = which == 2 ? bb[0] + bb[2] : bb[1] + bb[3]; if (e > v) v = sh_round(e); }
+    return v;
+}
+static jv sh_element_get(js_vm *vm, uint32_t m, uint32_t x) {
+    dom_document *d = vm->host->d;
+    switch (m) {
+    case Element_tagName: return sh_tag_name(vm, d, x);
+    case Element_localName: return sh_name(vm, d, d->node[x].name);
+    case Element_namespaceURI:
+        return sh_cstr(vm, d->node[x].ns == DOM_NAMESPACE_SVG ? "http://www.w3.org/2000/svg" :
+                               d->node[x].ns == DOM_NAMESPACE_MATHML ? "http://www.w3.org/1998/Math/MathML" : "http://www.w3.org/1999/xhtml");
+    case Element_innerHTML: case Element_outerHTML: {
+        /* a shadow root's innerHTML too (DOM's ShadowRoot) */
+        vector<char> t;
+        sh_html_of(vm->host, d, x, &t, m == Element_outerHTML);
+        return sh_str(vm, data(t), len(t));
+    }
+    case Element_classList: return sh_host_obj(vm, IDL_DOMTokenList, HK_CLASSLIST, x);
+    case Element_clientLeft: return jv_num(sh_client(vm, x, 0));
+    case Element_clientTop: return jv_num(sh_client(vm, x, 1));
+    case Element_clientWidth: return jv_num(sh_client(vm, x, 2));
+    case Element_clientHeight: return jv_num(sh_client(vm, x, 3));
+    case Element_scrollTop: case Element_scrollLeft: return jv_num(0);
+    case Element_scrollWidth: return jv_num(sh_scroll_size(vm, x, 2));
+    case Element_scrollHeight: return jv_num(sh_scroll_size(vm, x, 3));
+    default: return JV_UNDEF;
+    }
+}
+static jv sh_document_get(js_vm *vm, uint32_t m, uint32_t x) {
+    struct js_host *h = vm->host;
+    const dom_document *d = h->d;
+    switch (m) {
+    case Document_documentElement: return sh_wrap(vm, sh_elem_child(d, 1, 0));
+    case Document_body: return sh_wrap(vm, sh_doc_child(d, "body"));
+    case Document_head: return sh_wrap(vm, sh_doc_child(d, "head"));
+    case Document_title: { uint32_t t = sh_title(d); return t ? sh_text_get(vm, t) : jv_str(A_EMPTY); }
+    case Document_readyState: return sh_cstr(vm, h->ready >= 3 ? "complete" : h->ready == 2 ? "interactive" : "loading");
+    case Document_forms: return sh_collection(vm, x, LC_FORMS);
+    case Document_images: return sh_collection(vm, x, LC_IMAGES);
+    case Document_links: return sh_collection(vm, x, LC_LINKS);
+    case Document_anchors: return sh_collection(vm, x, LC_ANCHORS);
+    case Document_scripts: return sh_collection(vm, x, LC_SCRIPTS);
+    case Document_currentScript: return sh_wrap(vm, h->cur_script);
+    case Document_defaultView: return jv_obj(vm->global);
+    case Document_activeElement: return sh_wrap(vm, script_active(vm));
+    case Document_location: return sh_location(vm);
+    default: return JV_UNDEF;
+    }
+}
+static jv sh_node_get(js_vm *vm, uint32_t m, uint32_t x) {
     dom_document *d = vm->host->d;
     dom_node_kind k = d->node[x].kind;
-    int el = k == DOM_NODE_KIND_ELEMENT;
-    *handled = 1;
-    switch (ha) {
-    case HA_NODETYPE:
+    int el = k == DOM_NODE_KIND_ELEMENT, text = k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT;
+    switch (m) {
+    case Node_nodeType:
         return jv_num(k == DOM_NODE_KIND_ELEMENT ? 1 : k == DOM_NODE_KIND_TEXT ? 3 : k == DOM_NODE_KIND_COMMENT ? 8 : k == DOM_NODE_KIND_DOCUMENT ? 9 :
                       k == DOM_NODE_KIND_FRAGMENT ? 11 : 10);
-    case HA_NODENAME:
+    case Node_nodeName:
         if (el) return sh_tag_name(vm, d, x);
         return sh_cstr(vm, k == DOM_NODE_KIND_TEXT ? "#text" : k == DOM_NODE_KIND_COMMENT ? "#comment" : k == DOM_NODE_KIND_DOCUMENT ? "#document" :
                            k == DOM_NODE_KIND_FRAGMENT ? "#document-fragment" : "html");
-    case HA_TAGNAME: if (el) return sh_tag_name(vm, d, x); break;
-    case HA_LOCALNAME:
-        if (el) return sh_name(vm, d, d->node[x].name);
-        break;
-    case HA_NAMESPACEURI:
-        if (el) return sh_cstr(vm, d->node[x].ns == DOM_NAMESPACE_SVG ? "http://www.w3.org/2000/svg" :
-                                   d->node[x].ns == DOM_NAMESPACE_MATHML ? "http://www.w3.org/1998/Math/MathML" : "http://www.w3.org/1999/xhtml");
-        break;
-    case HA_TEXTCONTENT: case HA_INNERTEXT: {
-        if (k == DOM_NODE_KIND_DOCUMENT) return JV_NULL;
-        vector<char> t;
-        sh_text_of(d, x, &t);
-        return sh_str(vm, data(t), len(t));
-    }
-    case HA_NODEVALUE: case HA_DATA:
-        if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) return sh_span(vm, d, d->node[x].data);
-        if (ha == HA_NODEVALUE) return JV_NULL;
-        break;
-    case HA_LENGTH:
-        if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) {
-            jv s = sh_span(vm, d, d->node[x].data);
-            return jv_num(vm->strs[jv_idx(s)].len);
-        }
-        break;
-    case HA_INNERHTML: case HA_OUTERHTML: {
-        /* a shadow root's innerHTML too (DOM's ShadowRoot) */
-        if (!el && !(ha == HA_INNERHTML && k == DOM_NODE_KIND_FRAGMENT && script_shadow_host(d, x))) break;
-        vector<char> t;
-        sh_html_of(vm->host, d, x, &t, ha == HA_OUTERHTML);
-        return sh_str(vm, data(t), len(t));
-    }
-    case HA_PARENTNODE: return sh_wrap(vm, d->node[x].parent);
-    case HA_PARENTELEMENT: { uint32_t p = d->node[x].parent; return sh_is_elem(d, p) ? sh_wrap(vm, p) : JV_NULL; }
-    case HA_FIRSTCHILD: return sh_wrap(vm, d->node[x].first_child);
-    case HA_LASTCHILD: return sh_wrap(vm, d->node[x].last_child);
-    case HA_NEXTSIBLING: return sh_wrap(vm, d->node[x].next_sibling);
-    case HA_PREVIOUSSIBLING: return sh_wrap(vm, d->node[x].prev_sibling);
-    case HA_FIRSTELEMENTCHILD: return sh_wrap(vm, sh_elem_child(d, x, 0));
-    case HA_LASTELEMENTCHILD: return sh_wrap(vm, sh_elem_child(d, x, 1));
-    case HA_NEXTELEMENTSIBLING: return sh_wrap(vm, sh_elem_sibling(d, x, 1));
-    case HA_PREVIOUSELEMENTSIBLING: return sh_wrap(vm, sh_elem_sibling(d, x, 0));
-    case HA_CHILDNODES: return sh_lc_get(vm, x, LC_CHILD_NODES, "", 0);
-    case HA_CHILDREN: return k == DOM_NODE_KIND_ELEMENT || k == DOM_NODE_KIND_DOCUMENT ? sh_lc_get(vm, x, LC_CHILDREN, "", 0) : JV_UNDEF;
-    case HA_FORMS: if (k == DOM_NODE_KIND_DOCUMENT) return sh_lc_get(vm, x, LC_FORMS, "", 0); break;
-    case HA_IMAGES: if (k == DOM_NODE_KIND_DOCUMENT) return sh_lc_get(vm, x, LC_IMAGES, "", 0); break;
-    case HA_LINKS: if (k == DOM_NODE_KIND_DOCUMENT) return sh_lc_get(vm, x, LC_LINKS, "", 0); break;
-    case HA_ANCHORS: if (k == DOM_NODE_KIND_DOCUMENT) return sh_lc_get(vm, x, LC_ANCHORS, "", 0); break;
-    case HA_SCRIPTS: if (k == DOM_NODE_KIND_DOCUMENT) return sh_lc_get(vm, x, LC_SCRIPTS, "", 0); break;
-    case HA_ELEMENTS: if (sh_named(d, x, "form") || sh_named(d, x, "fieldset")) return sh_lc_get(vm, x, LC_FORM_ELEMENTS, "", 0); break;
-    case HA_OPTIONS: if (sh_named(d, x, "select") || sh_named(d, x, "datalist")) return sh_lc_get(vm, x, LC_OPTIONS, "", 0); break;
-    case HA_ROWS:
-        if (sh_named(d, x, "table") || sh_named(d, x, "thead") || sh_named(d, x, "tbody") || sh_named(d, x, "tfoot")) return sh_lc_get(vm, x, LC_ROWS, "", 0);
-        break;
-    case HA_CELLS: if (sh_named(d, x, "tr")) return sh_lc_get(vm, x, LC_CELLS, "", 0); break;
-    case HA_TBODIES: if (sh_named(d, x, "table")) return sh_lc_get(vm, x, LC_TBODIES, "", 0); break;
-    case HA_CHILDELEMENTCOUNT: {
+    case Node_textContent: return el || text || k == DOM_NODE_KIND_FRAGMENT ? sh_text_get(vm, x) : JV_NULL;
+    case Node_nodeValue: case CharacterData_data: return text ? sh_span(vm, d, d->node[x].data) : JV_NULL;
+    case CharacterData_length: { jv s = sh_span(vm, d, d->node[x].data); return jv_num(vm->strs[jv_idx(s)].len); }
+    case Node_parentNode: return sh_wrap(vm, d->node[x].parent);
+    case Node_parentElement: { uint32_t p = d->node[x].parent; return sh_is_elem(d, p) ? sh_wrap(vm, p) : JV_NULL; }
+    case Node_firstChild: return sh_wrap(vm, d->node[x].first_child);
+    case Node_lastChild: return sh_wrap(vm, d->node[x].last_child);
+    case Node_nextSibling: return sh_wrap(vm, d->node[x].next_sibling);
+    case Node_previousSibling: return sh_wrap(vm, d->node[x].prev_sibling);
+    case Node_childNodes: return sh_collection(vm, x, LC_CHILD_NODES);
+    case Node_ownerDocument: return k == DOM_NODE_KIND_DOCUMENT ? JV_NULL : sh_wrap(vm, 1);
+    case Node_isConnected: return jv_bool(sh_connected(d, x));
+    case ParentNode_children: return sh_collection(vm, x, LC_CHILDREN);
+    case ParentNode_firstElementChild: return sh_wrap(vm, sh_elem_child(d, x, 0));
+    case ParentNode_lastElementChild: return sh_wrap(vm, sh_elem_child(d, x, 1));
+    case ParentNode_childElementCount: {
         uint32_t n = 0;
         for (uint32_t c = d->node[x].first_child; c; c = d->node[c].next_sibling) if (d->node[c].kind == DOM_NODE_KIND_ELEMENT) n++;
         return jv_num(n);
     }
-    case HA_OWNERDOCUMENT: return k == DOM_NODE_KIND_DOCUMENT ? JV_NULL : sh_wrap(vm, 1);
-    case HA_ISCONNECTED: return jv_bool(sh_connected(d, x));
-    case HA_BODY: if (k == DOM_NODE_KIND_DOCUMENT) return sh_wrap(vm, sh_doc_child(d, "body")); break;
-    case HA_HEAD: if (k == DOM_NODE_KIND_DOCUMENT) return sh_wrap(vm, sh_doc_child(d, "head")); break;
-    case HA_DOCUMENTELEMENT: if (k == DOM_NODE_KIND_DOCUMENT) return sh_wrap(vm, sh_elem_child(d, 1, 0)); break;
-    case HA_DEFAULTVIEW: if (k == DOM_NODE_KIND_DOCUMENT) return jv_obj(vm->global); break;
-    case HA_CURRENTSCRIPT: if (k == DOM_NODE_KIND_DOCUMENT) return sh_wrap(vm, vm->host->cur_script); break;
-    case HA_ACTIVEELEMENT: if (k == DOM_NODE_KIND_DOCUMENT) return sh_wrap(vm, script_active(vm)); break;
-    case HA_ASYNC: if (sh_script_elem(d, x)) return jv_bool(sh_attr_z(d, x, "async") != 0); break;
-    case HA_DEFER: if (sh_script_elem(d, x)) return jv_bool(sh_attr_z(d, x, "defer") != 0); break;
-    case HA_READYSTATE: if (k == DOM_NODE_KIND_DOCUMENT) return sh_cstr(vm, vm->host->ready >= 3 ? "complete" : vm->host->ready == 2 ? "interactive" : "loading"); break;
-    case HA_TITLE:
-        if (k == DOM_NODE_KIND_DOCUMENT) {
-            uint32_t t = 0;
-            for (uint32_t y = 1; y < d->node_len && !t; y++) if (d->node[y].live && sh_named(d, y, "title") && sh_connected(d, y)) t = y;
-            vector<char> s;
-            if (t) sh_text_of(d, t, &s);
-            return sh_str(vm, data(s), len(s));
-        }
-        if (el) return sh_attr_value(vm, d, x, "title");
-        break;
-    case HA_ID: if (el) return sh_attr_value(vm, d, x, "id"); break;
-    case HA_CLASSNAME: if (el) return sh_attr_value(vm, d, x, "class"); break;
-    case HA_HREF: if (el) return sh_attr_value(vm, d, x, "href"); break;
-    case HA_SRC: if (el) return sh_attr_value(vm, d, x, "src"); break;
-    case HA_ALT: if (el) return sh_attr_value(vm, d, x, "alt"); break;
-    case HA_NAME: if (el) return sh_attr_value(vm, d, x, "name"); break;
-    case HA_PLACEHOLDER: if (el) return sh_attr_value(vm, d, x, "placeholder"); break;
-    case HA_LANG: if (el) return sh_attr_value(vm, d, x, "lang"); break;
-    case HA_DIR: if (el) return sh_attr_value(vm, d, x, "dir"); break;
-    case HA_REL: if (el) return sh_attr_value(vm, d, x, "rel"); break;
-    /* a style's, a link's and a source's media attribute (HTML's reflection) */
-    case HA_MEDIA: if (sh_named(d, x, "style") || sh_named(d, x, "link") || sh_named(d, x, "source")) return sh_attr_value(vm, d, x, "media"); break;
-    case HA_HTMLFOR: if (el) return sh_attr_value(vm, d, x, "for"); break;
-    case HA_ACTION: if (el) return sh_attr_value(vm, d, x, "action"); break;
-    case HA_METHOD: if (el) return sh_attr_value(vm, d, x, "method"); break;
-    case HA_TYPE:
-        if (el) {
-            if (sh_named(d, x, "input") && !sh_attr_z(d, x, "type")) return sh_cstr(vm, "text");
-            if (sh_named(d, x, "button") && !sh_attr_z(d, x, "type")) return sh_cstr(vm, "submit");
-            return sh_attr_value(vm, d, x, "type");
-        }
-        break;
-    case HA_VALUE:
-        if (el) {
-            /* a field's value as typed or set, apart from its default (the attribute, the content); an input's as HTML's
-               value sanitization leaves it (src/html/forms.c), a check box's or radio button's on without its attribute */
-            if (sh_named(d, x, "input") || sh_named(d, x, "textarea")) {
-                vector<char> raw, v;
-                if (!script_field_raw(vm, x, &raw)) {
-                    if (sh_named(d, x, "textarea")) sh_text_of(d, x, &raw);
-                    else {
-                        int ty = form_input_type(d, x);
-                        uint32_t va = sh_attr_z(d, x, "value");
-                        if ((ty == FORM_CHECKBOX || ty == FORM_RADIO) && !va) return sh_cstr(vm, "on");
-                        if (va && d->attr[va].value.len) append_range(raw, text_ptr(d, d->attr[va].value), d->attr[va].value.len);
-                    }
-                }
-                if (sh_named(d, x, "textarea")) return sh_str(vm, data(raw), len(raw));
-                form_sanitize(d, x, data(raw), len(raw), &v);
-                return sh_str(vm, data(v), len(v));
-            }
-            return sh_attr_value(vm, d, x, "value");
-        }
-        break;
-    /* an input's checkedness, the DOM's state (src/html/forms.c); its checked attribute, the default */
-    case HA_CHECKED: if (sh_named(d, x, "input")) return jv_bool(form_checked(d, x)); break;
-    case HA_DEFAULTCHECKED: if (sh_named(d, x, "input")) return jv_bool(sh_attr_z(d, x, "checked") != 0); break;
-    /* constraint validation (src/script/input.c): a listed element's validity state, whether it is a candidate, its
-       message */
-    case HA_VALIDITY: if (script_listed(d, x)) return script_validity_object(vm, x); break;
-    case HA_WILLVALIDATE: if (script_listed(d, x)) return jv_bool(form_will_validate(d, x)); break;
-    case HA_VALIDATIONMESSAGE: if (script_listed(d, x)) return script_validation_message(vm, x); break;
-    case HA_SELECTED: if (el) return jv_bool(sh_attr_z(d, x, "selected") != 0); break;
-    case HA_DISABLED:
-        /* a style element's its sheet's (src/script/cssom.c), no attribute's */
-        if (el && sh_named(d, x, "style")) return jv_bool(script_cssom_sheet_disabled(vm, x, -1));
-        if (el) return jv_bool(sh_attr_z(d, x, "disabled") != 0);
-        break;
-    case HA_HIDDEN: if (el) return jv_bool(sh_attr_z(d, x, "hidden") != 0); break;
-    case HA_READONLY: if (el) return jv_bool(sh_attr_z(d, x, "readonly") != 0); break;
-    case HA_REQUIRED: if (el) return jv_bool(sh_attr_z(d, x, "required") != 0); break;
-    case HA_TABINDEX:
-        if (el) {
-            uint32_t ti = sh_attr_z(d, x, "tabindex");
-            if (ti) { vector<char> t; append_range(t, text_ptr(d, d->attr[ti].value), d->attr[ti].value.len); push(t, 0); return jv_num(atoi(data(t))); }
-            int f = sh_named(d, x, "button") || sh_named(d, x, "input") || sh_named(d, x, "select") || sh_named(d, x, "textarea") ||
-                    ((sh_named(d, x, "a") || sh_named(d, x, "area")) && sh_attr_z(d, x, "href"));
-            return jv_num(f ? 0 : -1);
-        }
-        break;
-    case HA_OFFSETPARENT: if (el) return sh_wrap(vm, sh_offset_parent(vm, x)); break;
-    case HA_OFFSETLEFT: if (el) return jv_num(sh_offset(vm, x, 0)); break;
-    case HA_OFFSETTOP: if (el) return jv_num(sh_offset(vm, x, 1)); break;
-    case HA_OFFSETWIDTH: if (el) return jv_num(sh_offset(vm, x, 2)); break;
-    case HA_OFFSETHEIGHT: if (el) return jv_num(sh_offset(vm, x, 3)); break;
-    case HA_CLIENTLEFT: if (el) return jv_num(sh_client(vm, x, 0)); break;
-    case HA_CLIENTTOP: if (el) return jv_num(sh_client(vm, x, 1)); break;
-    case HA_CLIENTWIDTH: if (el) return jv_num(sh_client(vm, x, 2)); break;
-    case HA_CLIENTHEIGHT: if (el) return jv_num(sh_client(vm, x, 3)); break;
-    case HA_SCROLLTOP: case HA_SCROLLLEFT: if (el) return jv_num(0); break;
-    case HA_SCROLLWIDTH: case HA_SCROLLHEIGHT:
-        /* the viewport does not scroll: the root's is the page's, at least the viewport's; an
-           element's its padding box's */
-        if (el && x == sh_elem_child(d, 1, 0)) {
-            double bb[4];
-            sh_view(vm);
-            double v = ha == HA_SCROLLWIDTH ? vm->host->view_w : vm->host->view_h;
-            if (script_view_border_box(vm->host, x, bb)) { double e = ha == HA_SCROLLWIDTH ? bb[0] + bb[2] : bb[1] + bb[3]; if (e > v) v = sh_round(e); }
-            return jv_num(v);
-        }
-        if (el) return jv_num(sh_client(vm, x, ha == HA_SCROLLWIDTH ? 2 : 3));
-        break;
-    case HA_CLASSLIST: if (el) return sh_host_obj(vm, HK_CLASSLIST, HP_CLASSLIST, x); break;
-    case HA_STYLE: if (el) return script_cssom_inline_style(vm, x); break;
-    case HA_DATASET: if (el) return sh_host_obj(vm, HK_DATASET, HP_DATASET, x); break;
-    default: break;
+    case NonDocumentTypeChildNode_nextElementSibling: return sh_wrap(vm, sh_elem_sibling(d, x, 1));
+    case NonDocumentTypeChildNode_previousElementSibling: return sh_wrap(vm, sh_elem_sibling(d, x, 0));
+    default: return k == DOM_NODE_KIND_DOCUMENT ? sh_document_get(vm, m, x) : sh_element_get(vm, m, x);
     }
-    *handled = 0;
-    return JV_UNDEF;
 }
-
-/* whether x is a form element: its name's atom against the one form has (a node's every
-   property read asks, so the name is not compared once its atom is known) */
-static int sh_is_form(struct js_host *h, uint32_t x) {
-    const dom_document *d = h->d;
-    /* the atom looked for again only when the document has new names */
-    if (!h->form_nm && d->names_n != h->names_seen) {
-        h->names_seen = (uint32_t)d->names_n;
-        h->form_nm = names_find(d, "form", 4);
+static jv sh_event_get(js_vm *vm, uint32_t m, uint32_t e) {
+    uint32_t f = vm->objs[e].a;
+    switch (m) {
+    case Event_isTrusted: return jv_bool(f & EV_TRUSTED);
+    case Event_bubbles: return jv_bool(f & EV_BUBBLES);
+    case Event_cancelable: return jv_bool(f & EV_CANCELABLE);
+    case Event_composed: return jv_bool(f & EV_COMPOSED);
+    case Event_defaultPrevented: return jv_bool(f & EV_PREVENTED);
+    case CustomEvent_detail: return vm->objs[e].x;
+    default: return JV_UNDEF;
     }
-    return h->form_nm && d->node[x].name == h->form_nm && d->node[x].kind == DOM_NODE_KIND_ELEMENT && d->node[x].ns == DOM_NAMESPACE_HTML;
 }
-
-jv js_host_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled) {
-    *handled = 0;
-    if (!vm->host || !vm->host->ready) return JV_UNDEF;
-    uint32_t kind = vm->objs[o].c;
-    uint32_t ha1 = sh_name_of(vm, atom);
+/* the browser's: Chromium's headless shell's, but its user agent, which is Ambitious's own */
+static jv sh_navigator_get(js_vm *vm, uint32_t m) {
+    switch (m) {
+    case Navigator_userAgent: return sh_cstr(vm, "Ambitious/0.1 (a reasoning-native browser)");
+    case Navigator_language: return sh_cstr(vm, "en-US");
+    case Navigator_languages: {
+        uint32_t a = js_array_new(vm, 0);
+        js_array_push(vm, a, sh_cstr(vm, "en-US"));
+        vm->objs[a].flags = (uint16_t)((vm->objs[a].flags & ~JO_EXTENSIBLE) | JO_FROZEN);
+        return jv_obj(a);
+    }
+    case Navigator_platform: return sh_cstr(vm, "Linux x86_64");
+    case Navigator_vendor: return sh_cstr(vm, "Google Inc.");
+    case Navigator_vendorSub: return jv_str(A_EMPTY);
+    case Navigator_product: return sh_cstr(vm, "Gecko");
+    case Navigator_productSub: return sh_cstr(vm, "20030107");
+    case Navigator_appName: return sh_cstr(vm, "Netscape");
+    case Navigator_appCodeName: return sh_cstr(vm, "Mozilla");
+    case Navigator_cookieEnabled: case Navigator_onLine: return JV_TRUE;
+    case Navigator_pdfViewerEnabled: return JV_FALSE;
+    case Navigator_maxTouchPoints: return jv_num(0);
+    case Navigator_hardwareConcurrency: return jv_num(4);
+    case Navigator_doNotTrack: return JV_NULL;
+    default: return JV_UNDEF;
+    }
+}
+jv script_nodes_get(js_vm *vm, uint32_t m, uint32_t o) {
+    uint32_t kind = vm->objs[o].kind == JK_HOST ? idl_kind(vm->objs[o].c) : 0;
     /* a node's, the most read, first */
     if (kind == HK_NODE) {
-        uint32_t x = sh_node(vm, jv_obj(o), 0);
-        if (!x) { *handled = 1; return JV_HOLE; }
-        /* an iframe's frame: its window and document (src/script/frames.c) */
-        if (vm->host->fr && sh_named(vm->host->d, x, "iframe")) {
-            jv fw = script_frames_get(vm, x, atom, handled);
-            if (*handled) return fw;
-        }
-        /* a form's controls by their names, before its own properties */
-        if (sh_is_form(vm->host, x)) {
-            jv el = script_form_named(vm, x, atom, handled);
-            if (*handled) return el;
-        }
-        if (!ha1) return JV_UNDEF;
-        return sh_node_get(vm, x, ha1 - 1, handled);
+        uint32_t x = sh_node(vm, jv_obj(o), 1);
+        return x ? sh_node_get(vm, m, x) : JV_HOLE;
     }
-    /* the global's prototype, the engine's for a host (src/js/builtins.c): the HTML element
-       interfaces' names, the interfaces made then (src/script/custom.c) */
-    if (!kind) return o == vm->objs[vm->global].proto ? script_custom_iface_get(vm, atom, handled) : JV_UNDEF;
-    if (kind == HK_EVENT) {
-        uint32_t f = vm->objs[o].a;
-        if ((f & (EV_LAZYPOINT | EV_LAZYOFFSET)) && !ha1) {
-            jv v = script_event_point(vm, o, atom, handled);
-            if (*handled) return v;
-        }
-        *handled = 1;
-        if (ha1 == HA_DEFAULTPREVENTED + 1) return jv_bool(f & EV_PREVENTED);
-        if (ha1 == HA_BUBBLES + 1) return jv_bool(f & EV_BUBBLES);
-        if (ha1 == HA_CANCELABLE + 1) return jv_bool(f & EV_CANCELABLE);
-        if (ha1 == HA_COMPOSED + 1) return jv_bool(f & EV_COMPOSED);
-        if (ha1 == HA_ISTRUSTED + 1) return jv_bool(f & EV_TRUSTED);
-        if (ha1 == HA_DETAIL + 1) return vm->objs[o].x;
-        *handled = 0;
-        return JV_UNDEF;
-    }
-    if (kind == HK_LIST) return sh_lc_prop(vm, o, atom, ha1, handled);
-    /* an element's style, and the CSS Object Model's objects (src/script/cssom.c) */
-    if (kind == HK_STYLE || (kind >= HK_SHEET && kind <= HK_SHEETS)) return script_cssom_get(vm, o, atom, handled);
-    if (kind >= HK_RESPONSE && kind <= HK_XHR) return script_fetch_get(vm, o, atom, handled);
-    if (kind == HK_STORAGE) return script_storage_named(vm, o, atom, handled);
-    if (kind == HK_COMPUTED) {
-        /* a computed style's property: its resolved value, by its name camel-cased or as CSS
-           writes it; the empty string for a property the cascade does not compute */
+    if (kind == HK_EVENT) return sh_event_get(vm, m, o);
+    if (kind == HK_LIST) return jv_num(sh_list_length(vm, o));
+    if (kind == HK_CLASSLIST) {
         uint32_t x = sh_owner(vm, o);
-        if (!x) { *handled = 1; return JV_HOLE; }
-        uint32_t idx;
-        if (js_key_is_sym(atom) || js_atom_index(vm, atom, &idx) || js_has(vm, vm->objs[o].proto, atom)) return JV_UNDEF;
-        *handled = 1;
-        if (ha1 == HA_CSSTEXT + 1) return jv_str(A_EMPTY);
-        if (ha1 == HA_LENGTH + 1) return jv_num(script_view_props());
-        vector<char> name, prop, v;
-        js_str_to_utf8(vm, atom, &name);
-        sh_css_name(&name, &prop);
-        sh_view(vm);
-        script_view_style(vm->host, x, data(prop), len(prop), &v);
-        return sh_str(vm, data(v), len(v));
+        if (!x) return JV_HOLE;
+        const dom_document *d = vm->host->d;
+        if (m == DOMTokenList_value) return sh_attr_value(vm, d, x, "class");
+        vector<char> cls;
+        vector<uint32_t> tk;
+        sh_class_text(d, x, &cls);
+        sh_tokens(data(cls), len(cls), &tk);
+        return jv_num((double)(len(tk) / 2));
     }
+    if (o != vm->global) {
+        uint32_t i = idl_iface_of(vm->objs[o].c);
+        return i == IDL_Navigator ? sh_navigator_get(vm, m) : i == IDL_Location ? sh_location_part(vm, m) : jv_num(sh_rect_side(vm, o, m));
+    }
+    switch (m) {
+    case window_document: return sh_wrap(vm, 1);
+    case window_location: return sh_location(vm);
+    case window_navigator: return jv_obj(idl_new(vm, IDL_Navigator, 0));
+    case window_performance: return JV_UNDEF;      /* the engine's, given at the set-up */
+    default: return jv_obj(vm->global);
+    }
+}
 
-    if (kind == HK_CLASSLIST || kind == HK_DATASET) {
-        uint32_t x = sh_owner(vm, o);
-        if (!x) { *handled = 1; return JV_HOLE; }
-        dom_document *d = vm->host->d;
-        if (kind == HK_CLASSLIST) {
-            if (ha1 == HA_LENGTH + 1) {
-                vector<char> cls;
-                sh_class_text(d, x, &cls);
-                vector<uint32_t> tk;
-                sh_tokens(data(cls), len(cls), &tk);
-                *handled = 1;
-                return jv_num((double)(len(tk) / 2));
-            }
-            if (ha1 == HA_VALUE + 1) { *handled = 1; return sh_attr_value(vm, d, x, "class"); }
-            uint32_t idx;
-            if (js_atom_index(vm, atom, &idx)) {
-                vector<char> cls;
-                sh_class_text(d, x, &cls);
-                vector<uint32_t> tk;
-                sh_tokens(data(cls), len(cls), &tk);
-                *handled = 1;
-                if ((size_t)idx * 2 >= len(tk)) return JV_UNDEF;
-                return sh_str(vm, data(cls) + tk[idx * 2], tk[idx * 2 + 1]);
-            }
-            return JV_UNDEF;
-        }
-        /* a dataset's key: the name read, its value found */
-        jv ownv;
-        uint32_t f;
-        if (js_get_own(vm, o, atom, &ownv, &f)) return JV_UNDEF;
-        if (js_has(vm, vm->host->protos[HP_DATASET], atom)) return JV_UNDEF;
-        vector<char> name, prop;
-        js_str_to_utf8(vm, atom, &name);
-        sh_data_name(&name, &prop);
-        uint32_t at = sh_attr(d, x, data(prop), len(prop));
-        *handled = 1;
-        if (!at) return JV_UNDEF;
-        return sh_span(vm, d, d->attr[at].value);
+/* ---- the lists' items, the class list's tokens, the dataset's keys: properties of their own (idl.h's properties) ---- */
+
+/* a data-* attribute's name as the dataset's key (HTML 3.2.6.6): 0 when it is none of its */
+static int sh_data_key(const dom_document *d, uint32_t name, vector<char> *out) {
+    clear(*out);
+    size_t n = names_len(d, name);
+    const char *s = names_ptr(d, name);
+    if (n < 5 || memcmp(s, "data-", 5) != 0) return 0;
+    for (size_t i = 5; i < n; i++) {
+        if (s[i] >= 'A' && s[i] <= 'Z') return 0;
+        if (s[i] == '-' && i + 1 < n && s[i + 1] >= 'a' && s[i + 1] <= 'z') { push(*out, (char)(s[i + 1] - 32)); i++; }
+        else push(*out, s[i]);
     }
-    return JV_UNDEF;
+    return 1;
+}
+static int sh_is_collection(js_vm *vm, uint32_t o) {
+    uint32_t i = idl_iface_of(vm->objs[o].c);
+    return vm->objs[o].a && i >= IDL_HTMLCollection && i <= IDL_IFACES[IDL_HTMLCollection].last;
+}
+int script_nodes_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags) {
+    uint32_t kind = idl_kind(vm->objs[o].c);
+    *flags = JS_SHAPE_READONLY;
+    if (kind == HK_LIST && i != IDL_NAME) { *v = sh_list_value(vm, o, i); return *v != JV_UNDEF; }
+    if (kind == HK_LIST) {
+        /* an HTMLCollection's item by its id or name */
+        if (!sh_is_collection(vm, o)) return 0;
+        vector<char> name;
+        js_str_to_utf8(vm, key, &name);
+        uint32_t c = sh_lc_named(vm->host, vm->objs[o].a, data(name), len(name));
+        if (!c) return 0;
+        *v = sh_wrap(vm, c);
+        *flags = JS_SHAPE_READONLY | JS_SHAPE_HIDDEN;
+        return 1;
+    }
+    uint32_t x = sh_owner(vm, o);
+    if (!x) return 0;
+    const dom_document *d = vm->host->d;
+    if (kind == HK_DATASET) {
+        vector<char> name, attr;
+        js_str_to_utf8(vm, key, &name);
+        sh_data_name(&name, &attr);
+        uint32_t at = sh_attr(d, x, data(attr), len(attr));
+        if (!at) return 0;
+        *v = sh_span(vm, d, d->attr[at].value);
+        *flags = 0;
+        return 1;
+    }
+    if (i == IDL_NAME) return 0;
+    vector<char> cls;
+    vector<uint32_t> tk;
+    sh_class_text(d, x, &cls);
+    sh_tokens(data(cls), len(cls), &tk);
+    if ((size_t)i * 2 >= len(tk)) return 0;
+    *v = sh_str(vm, data(cls) + tk[(size_t)i * 2], tk[(size_t)i * 2 + 1]);
+    return 1;
+}
+static void sh_push_name(js_vm *vm, uint32_t arr, const vector<char> *name) {
+    jv s = jv_str(js_atom(vm, js_str_utf8(vm, data(*name), len(*name))));
+    for (uint32_t i = 0; i < vm->objs[arr].b; i++) if (js_array_get(vm, arr, i) == s) return;
+    js_array_push(vm, arr, s);
+}
+void script_nodes_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
+    uint32_t kind = idl_kind(vm->objs[o].c), x = kind == HK_LIST ? 0 : sh_owner(vm, o);
+    const dom_document *d = vm->host->d;
+    vector<char> t;
+    if (kind == HK_DATASET) {
+        for (uint32_t at = x ? d->node[x].first_attr : 0; at; at = d->attr[at].next) if (sh_data_key(d, d->attr[at].name, &t)) sh_push_name(vm, arr, &t);
+        return;
+    }
+    vector<uint32_t> tk;
+    if (kind != HK_LIST && x) { sh_class_text(d, x, &t); sh_tokens(data(t), len(t), &tk); }
+    uint32_t n = kind == HK_LIST ? sh_list_length(vm, o) : (uint32_t)(len(tk) / 2);
+    for (uint32_t i = 0; i < n; i++) js_array_push(vm, arr, jv_str(js_num_to_str(vm, (double)i)));
+    if (enumerable || kind != HK_LIST || !sh_is_collection(vm, o)) return;
+    /* the items' ids and names, each once */
+    for (uint32_t i = 0; i < n; i++) {
+        uint32_t c = sh_list_item(vm, o, i);
+        for (int k = 0; k < 2 && c; k++) {
+            uint32_t at = k && d->node[c].ns != DOM_NAMESPACE_HTML ? 0 : sh_attr_z(d, c, k ? "name" : "id");
+            if (!at || !d->attr[at].value.len) continue;
+            clear(t);
+            append_range(t, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
+            sh_push_name(vm, arr, &t);
+        }
+    }
 }
 
 /* an attribute of x set to v's string, what an input's form state does then (src/html/forms.c) */
-static int sh_set_attr_v(js_vm *vm, uint32_t x, const char *name, jv v) {
+int sh_set_attr_v(js_vm *vm, uint32_t x, const char *name, jv v) {
     vector<char> t;
     if (!sh_utf8(vm, v, &t)) return 0;
     dom_document *d = vm->host->d;
@@ -1822,7 +1814,7 @@ static int sh_set_attr_v(js_vm *vm, uint32_t x, const char *name, jv v) {
     if (m) form_attr_changed(d, x, name, strlen(name), had);
     return 1;
 }
-static void sh_set_flag(js_vm *vm, uint32_t x, const char *name, jv v) {
+void sh_set_flag(js_vm *vm, uint32_t x, const char *name, jv v) {
     dom_document *d = vm->host->d;
     int m = form_attr_matters(name, strlen(name)), had = m && sh_attr_z(d, x, name) != 0;
     if (js_truthy(vm, v)) dom_set_attribute(d, node_handle(d, x), name, strlen(name), "", 0);
@@ -1835,18 +1827,16 @@ static void sh_set_flag(js_vm *vm, uint32_t x, const char *name, jv v) {
 static void sh_clone_state(js_vm *vm, uint32_t from, uint32_t to) {
     dom_document *d = vm->host->d;
     uint32_t a = from, b = to;
-    static const char *const kept[] = { "\001value", "\001edited" };
+    static const uint32_t kept[] = { KEPT_value, KEPT_edited };
     while (a && b) {
         if (sh_named(d, a, "input") || sh_named(d, a, "textarea")) {
             if (d->node[a].checked) dom_set_checked(d, node_handle(d, b), d->node[a].checked);
             for (int k = 0; k < 2; k++) {
                 if (a >= len(vm->wrappers) || !vm->wrappers[a]) break;
-                jv cur;
-                uint32_t f;
-                uint32_t atom = js_atom_ascii(vm, kept[k]);
-                if (!js_get_own(vm, vm->wrappers[a], atom, &cur, &f)) continue;
+                jv cur = idl_field(vm, vm->wrappers[a], kept[k]);
+                if (cur == JV_HOLE) continue;
                 jv wb = sh_wrap(vm, b);
-                if (jv_is_obj(wb)) js_define(vm, jv_idx(wb), atom, cur, JS_SHAPE_HIDDEN);
+                if (jv_is_obj(wb)) idl_set_field(vm, jv_idx(wb), kept[k], cur);
             }
         }
         a = sh_next_in(d, a, from);
@@ -1854,27 +1844,161 @@ static void sh_clone_state(js_vm *vm, uint32_t from, uint32_t to) {
     }
 }
 
-static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled);
-static void sh_after_call(js_vm *vm);
-/* a property set on a host object: its change to the DOM made records, as a call's */
-int js_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
-    struct js_host *h = vm->host;
-    if (h && h->pt_armed) script_click_keep(vm);
-    if (!h || (!h->mreg_live && !len(h->cdefs) && !h->sl_on)) return sh_host_set(vm, o, atom, v, handled);
-    if (h->mreg_live) script_observe_flush(vm);
-    int r = sh_host_set(vm, o, atom, v, handled);
-    sh_after_call(vm);
-    return r;
-}
-static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
-    *handled = 0;
-    if (!vm->host || !vm->host->ready) return 1;
-    uint32_t kind = vm->objs[o].c;
-    uint32_t ha1 = sh_name_of(vm, atom);
+/* ---- the members written ---- */
+
+/* a script element whose src or text a script changed: run when it may be (HTML 4.12.1.1's prepare) */
+void sh_script_changed(js_vm *vm, uint32_t x) { if (sh_script_elem(vm->host->d, x)) sh_prepare(vm, x, SCRIPT_INSERTION_INSERTED); }
+/* x's text given (textContent, innerText, nodeValue, data): null the empty string. same: an element's one text child
+   already of the text is left as it is (Chromium's Node::setTextContent, so a style element keeps its sheet) */
+void sh_text_put(js_vm *vm, uint32_t x, jv v, int same) {
     dom_document *d = vm->host->d;
+    vector<char> t;
+    if (v != JV_NULL && !sh_utf8(vm, v, &t)) return;
+    uint32_t c1 = same && sh_is_elem(d, x) ? d->node[x].first_child : 0;
+    if (c1 && len(t) && !d->node[c1].next_sibling && d->node[c1].kind == DOM_NODE_KIND_TEXT && d->node[c1].data.len == len(t) &&
+        memcmp(text_ptr(d, d->node[c1].data), data(t), len(t)) == 0)
+        return;
+    sh_set_text(d, x, data(t), len(t));
+    sh_script_changed(vm, x);
+}
+static void sh_location_put(js_vm *vm, uint32_t m, jv v);
+void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+    dom_document *d = vm->host->d;
+    if (m == window_location || m == Document_location || (o != vm->global && idl_iface_of(vm->objs[o].c) == IDL_Location)) {
+        sh_location_put(vm, m == window_location || m == Document_location ? Location_href : m, v);
+        return;
+    }
+    if (m == DOMTokenList_value) {
+        uint32_t e = sh_owner(vm, o);
+        if (e) sh_set_attr_v(vm, e, "class", v);
+        return;
+    }
+    if (idl_kind(vm->objs[o].c) != HK_NODE) return;
+    uint32_t x = sh_node(vm, jv_obj(o), 1);
+    if (!x) return;
+    dom_node_kind k = d->node[x].kind;
+    switch (m) {
+    case Node_textContent: if (k != DOM_NODE_KIND_DOCUMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 1); return;
+    case Node_nodeValue: if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 0); return;
+    case CharacterData_data: sh_text_put(vm, x, v, 0); return;
+    case Element_innerHTML: {
+        vector<char> t;
+        if (v != JV_NULL && !sh_utf8(vm, v, &t)) return;
+        sh_empty(d, x);
+        sh_insert_html(vm, x, 0, data(t), len(t));
+        return;
+    }
+    case Element_outerHTML: {
+        vector<char> t;
+        if (v != JV_NULL && !sh_utf8(vm, v, &t)) return;
+        uint32_t p = d->node[x].parent;
+        if (!p) { idl_throw_dom(vm, "NoModificationAllowedError", "This element has no parent node."); return; }
+        sh_insert_html(vm, p, x, data(t), len(t));
+        dom_remove_child(d, node_handle(d, p), node_handle(d, x));
+        return;
+    }
+    case Element_classList: sh_set_attr_v(vm, x, "class", v); return;
+    case Document_title: {
+        /* its title element's text */
+        uint32_t t = sh_title(d);
+        vector<char> s;
+        if (!sh_utf8(vm, v, &s)) return;
+        if (t) sh_set_text(d, t, data(s), len(s));
+        return;
+    }
+    default: return;
+    }
+}
+/* the dataset's keys written and deleted (HTML 3.2.6.6); a list's items, a class list's tokens have no setter: refused */
+int script_nodes_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled) {
+    uint32_t kind = idl_kind(vm->objs[o].c), f;
+    if (kind != HK_DATASET) {
+        jv cur;
+        *handled = i != IDL_NAME || script_nodes_own(vm, o, key, i, &cur, &f);
+        return *handled ? 2 : 1;
+    }
+    *handled = 1;
+    uint32_t x = sh_owner(vm, o);
+    dom_document *d = vm->host->d;
+    vector<char> name, attr, t;
+    if (!x || !sh_utf8(vm, v, &t)) return 0;
+    js_str_to_utf8(vm, key, &name);
+    char m[300];
+    for (size_t q = 0; q + 1 < len(name); q++)
+        if (name[q] == '-' && name[q + 1] >= 'a' && name[q + 1] <= 'z') {
+            snprintf(m, sizeof m, "Failed to set a named property '%.*s' on 'DOMStringMap': '%.*s' is not a valid property name.", (int)len(name) < 80 ? (int)len(name) : 80,
+                     data(name), (int)len(name) < 80 ? (int)len(name) : 80, data(name));
+            sh_dom_error(vm, "SyntaxError", m);
+            return 0;
+        }
+    sh_data_name(&name, &attr);
+    if (dom_set_attribute(d, node_handle(d, x), data(attr), len(attr), data(t), len(t)) == DOM_OK) return 1;
+    snprintf(m, sizeof m, "Failed to set a named property '%.*s' on 'DOMStringMap': 'data-%.*s' is not a valid attribute name.", (int)len(name) < 80 ? (int)len(name) : 80,
+             data(name), (int)len(name) < 80 ? (int)len(name) : 80, data(name));
+    sh_dom_error(vm, "InvalidCharacterError", m);
+    return 0;
+}
+int script_nodes_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
+    jv cur;
+    uint32_t f;
+    int there = script_nodes_own(vm, o, key, i, &cur, &f);
+    if (idl_kind(vm->objs[o].c) != HK_DATASET) return there ? 0 : i == IDL_NAME ? -1 : 1;
+    if (!there) return -1;
+    vector<char> name, attr;
+    js_str_to_utf8(vm, key, &name);
+    sh_data_name(&name, &attr);
+    dom_document *d = vm->host->d;
+    uint32_t x = vm->objs[o].a;
+    dom_remove_attribute(d, node_handle(d, x), data(attr), len(attr));
+    return 1;
+}
+
+/* ---- the objects of the units whose members are not in the table yet ---- */
+
+/* a property the unit answers of one of its objects, before the object's own: 1 and *v */
+int script_unlisted_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v) {
+    struct js_host *h = vm->host;
+    if (!h->ready) return 0;
+    uint32_t kind = idl_kind(vm->objs[o].c);
+    int handled = 0;
+    jv r = JV_UNDEF;
+    if (kind == HK_NODE) {
+        /* an iframe's frame: its window and document (src/script/frames.c) */
+        uint32_t x = sh_node(vm, jv_obj(o), 0);
+        if (x && h->fr) r = script_frames_get(vm, x, atom, &handled);
+    } else if (kind == HK_EVENT) {
+        if (vm->objs[o].a & (EV_LAZYPOINT | EV_LAZYOFFSET)) r = script_event_point(vm, o, atom, &handled);
+    } else if (kind == HK_STYLE || (kind >= HK_SHEET && kind <= HK_SHEETS)) r = script_cssom_get(vm, o, atom, &handled);
+    else if (kind >= HK_RESPONSE && kind <= HK_XHR) r = script_fetch_get(vm, o, atom, &handled);
+    else if (kind == HK_STORAGE) r = script_storage_named(vm, o, atom, &handled);
+    else if (kind == HK_COMPUTED) {
+        /* a computed style's property: its resolved value, by its name camel-cased or as CSS
+           writes it; the empty string for a property the cascade does not compute */
+        uint32_t x = sh_owner(vm, o), idx;
+        if (!x || js_key_is_sym(atom) || js_atom_index(vm, atom, &idx) || js_has(vm, vm->objs[o].proto, atom)) return 0;
+        handled = 1;
+        vector<char> name, prop, t;
+        js_str_to_utf8(vm, atom, &name);
+        if (len(name) == 7 && memcmp(data(name), "cssText", 7) == 0) r = jv_str(A_EMPTY);
+        else if (len(name) == 6 && memcmp(data(name), "length", 6) == 0) r = jv_num(script_view_props());
+        else {
+            sh_css_name(&name, &prop);
+            sh_view(vm);
+            script_view_style(h, x, data(prop), len(prop), &t);
+            r = sh_str(vm, data(t), len(t));
+        }
+    }
+    *v = r;
+    return handled && !vm->throwing;
+}
+int script_unlisted_put(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
+    uint32_t kind = idl_kind(vm->objs[o].c);
+    *handled = 0;
+    if (!vm->host->ready) return 1;
     if (kind >= HK_RESPONSE && kind <= HK_XHR) return script_fetch_set(vm, o, atom, v, handled);
     /* an element's style and a rule's (src/script/cssom.c) */
     if (kind == HK_STYLE || kind == HK_DECL) return script_cssom_set(vm, o, atom, v, handled);
+    if (kind == HK_STORAGE) return script_storage_set(vm, o, atom, v, handled);
     /* a computed style is read-only */
     if (kind == HK_COMPUTED) {
         uint32_t idx;
@@ -1887,142 +2011,6 @@ static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled)
         *handled = 1;
         sh_dom_error(vm, "NoModificationAllowedError", msg);
         return 0;
-    }
-    if (kind == HK_STORAGE) return script_storage_set(vm, o, atom, v, handled);
-    /* a collection's items and length have no setter: a write to one does nothing */
-    if (kind == HK_LIST) {
-        uint32_t idx;
-        if (ha1 == HA_LENGTH + 1 || js_atom_index(vm, atom, &idx)) *handled = 1;
-        return 1;
-    }
-    if (kind == HK_NODE) {
-        uint32_t x = sh_node(vm, jv_obj(o), 0);
-        if (!x) { *handled = 1; return 0; }
-        dom_node_kind k = d->node[x].kind;
-        int el = k == DOM_NODE_KIND_ELEMENT;
-        if (!ha1) {
-            /* an on* property given a function: a listener of that event, recorded */
-            vector<char> nm;
-            js_str_to_utf8(vm, atom, &nm);
-            if (len(nm) > 2 && nm[0] == 'o' && nm[1] == 'n' && js_is_callable(vm, v)) {
-                uint32_t type = js_atom(vm, js_str_utf8(vm, data(nm) + 2, len(nm) - 2));
-                int known = 0;
-                for (size_t i = 0; i < len(vm->listeners); i++) {
-                    js_listener l = vm->listeners[i];
-                    if (l.live && l.attr == 2 && l.target == x && l.type == type) known = 1;
-                }
-                if (!known) {
-                    js_listener l;
-                    memset(&l, 0, sizeof l);
-                    l.target = x;
-                    l.type = type;
-                    l.attr = 2;
-                    l.live = 0;
-                    l.run = vm->cur_run;
-                    l.rec = sh_listener_rec(vm, x, type, 0);
-                    push(vm->listeners, l);
-                }
-            }
-            return 1;
-        }
-        uint32_t ha = ha1 - 1;
-        *handled = 1;
-        switch (ha) {
-        case HA_TEXTCONTENT: case HA_INNERTEXT: case HA_NODEVALUE: case HA_DATA: {
-            if (k == DOM_NODE_KIND_DOCUMENT) return 1;
-            if ((ha == HA_NODEVALUE || ha == HA_DATA) && el) return 1;
-            vector<char> t;
-            if (v != JV_NULL && !sh_utf8(vm, v, &t)) return 0;
-            /* an element's one text child already of the text: nothing done (Chromium's
-               Node::setTextContent, so a style element keeps its sheet) */
-            uint32_t c1 = el && ha == HA_TEXTCONTENT ? d->node[x].first_child : 0;
-            if (c1 && len(t) && !d->node[c1].next_sibling && d->node[c1].kind == DOM_NODE_KIND_TEXT && d->node[c1].data.len == len(t) &&
-                memcmp(text_ptr(d, d->node[c1].data), data(t), len(t)) == 0)
-                return 1;
-            sh_set_text(d, x, data(t), len(t));
-            if (sh_script_elem(d, x)) sh_prepare(vm, x, SCRIPT_INSERTION_INSERTED);
-            return 1;
-        }
-        case HA_INNERHTML: {
-            if (!el && !(k == DOM_NODE_KIND_FRAGMENT && script_shadow_host(d, x))) return 1;
-            vector<char> t;
-            if (!sh_utf8(vm, v, &t)) return 0;
-            sh_empty(d, x);
-            sh_insert_html(vm, x, 0, data(t), len(t));
-            return 1;
-        }
-        case HA_ID: if (el) return sh_set_attr_v(vm, x, "id", v); break;
-        case HA_CLASSNAME: if (el) return sh_set_attr_v(vm, x, "class", v); break;
-        case HA_TITLE: if (el) return sh_set_attr_v(vm, x, "title", v); break;
-        case HA_HREF: if (el) return sh_set_attr_v(vm, x, "href", v); break;
-        case HA_SRC:
-            if (!el) break;
-            if (!sh_set_attr_v(vm, x, "src", v)) return 0;
-            if (sh_script_elem(d, x)) sh_prepare(vm, x, SCRIPT_INSERTION_INSERTED);
-            return 1;
-        case HA_ALT: if (el) return sh_set_attr_v(vm, x, "alt", v); break;
-        case HA_NAME: if (el) return sh_set_attr_v(vm, x, "name", v); break;
-        case HA_TYPE: if (el) return sh_set_attr_v(vm, x, "type", v); break;
-        case HA_PLACEHOLDER: if (el) return sh_set_attr_v(vm, x, "placeholder", v); break;
-        case HA_LANG: if (el) return sh_set_attr_v(vm, x, "lang", v); break;
-        case HA_DIR: if (el) return sh_set_attr_v(vm, x, "dir", v); break;
-        case HA_REL: if (el) return sh_set_attr_v(vm, x, "rel", v); break;
-        case HA_MEDIA: if (sh_named(d, x, "style") || sh_named(d, x, "link") || sh_named(d, x, "source")) return sh_set_attr_v(vm, x, "media", v); break;
-        case HA_HTMLFOR: if (el) return sh_set_attr_v(vm, x, "for", v); break;
-        case HA_TABINDEX: if (el) return sh_set_attr_v(vm, x, "tabindex", v); break;
-        case HA_VALUE:
-            if (el && (sh_named(d, x, "input") || sh_named(d, x, "textarea"))) {
-                /* the field's own value, not its default: the attribute is left as it was; the last change a script's, not
-                   the user's edit (which constraint validation's too long and too short wait for) */
-                uint32_t s0 = jv_is_str(v) ? jv_idx(v) : js_to_string(vm, v);
-                if (!s0) return 0;
-                js_define(vm, o, sh_atom(vm, HA_VALUE_STATE), jv_str(s0), JS_SHAPE_HIDDEN);
-                js_delete(vm, o, js_atom_ascii(vm, "\001edited"));
-                return 1;
-            }
-            if (el) return sh_set_attr_v(vm, x, "value", v);
-            break;
-        /* the checked IDL attribute sets the checkedness and its dirty flag, the attribute left as it was */
-        case HA_CHECKED: if (sh_named(d, x, "input")) { form_set_checked(d, x, js_truthy(vm, v)); return 1; } break;
-        case HA_DEFAULTCHECKED: if (sh_named(d, x, "input")) { sh_set_flag(vm, x, "checked", v); return 1; } break;
-        case HA_SELECTED: if (el) { sh_set_flag(vm, x, "selected", v); return 1; } break;
-        case HA_DISABLED:
-            if (el && sh_named(d, x, "style")) { script_cssom_sheet_disabled(vm, x, js_truthy(vm, v) ? 1 : 0); return 1; }
-            if (el) { sh_set_flag(vm, x, "disabled", v); return 1; }
-            break;
-        case HA_HIDDEN: if (el) { sh_set_flag(vm, x, "hidden", v); return 1; } break;
-        case HA_READONLY: if (el) { sh_set_flag(vm, x, "readonly", v); return 1; } break;
-        case HA_REQUIRED: if (el) { sh_set_flag(vm, x, "required", v); return 1; } break;
-        case HA_TITLE + HA_N: break;
-        default: break;
-        }
-        /* the document's title: its title element's text */
-        if (ha == HA_TITLE && k == DOM_NODE_KIND_DOCUMENT) {
-            uint32_t t = 0;
-            for (uint32_t y = 1; y < d->node_len && !t; y++) if (d->node[y].live && sh_named(d, y, "title") && sh_connected(d, y)) t = y;
-            vector<char> s;
-            if (!sh_utf8(vm, v, &s)) return 0;
-            if (t) sh_set_text(d, t, data(s), len(s));
-            return 1;
-        }
-        *handled = 0;
-        return 1;
-    }
-    if (kind == HK_DATASET) {
-        uint32_t x = sh_owner(vm, o);
-        if (!x) { *handled = 1; return 0; }
-        vector<char> name, prop, t;
-        js_str_to_utf8(vm, atom, &name);
-        *handled = 1;
-        if (v != JV_NULL && !sh_utf8(vm, v, &t)) return 0;
-        sh_data_name(&name, &prop);
-        dom_set_attribute(d, node_handle(d, x), data(prop), len(prop), data(t), len(t));
-        return 1;
-    }
-    if (kind == HK_CLASSLIST && ha1 == HA_VALUE + 1) {
-        uint32_t x = sh_owner(vm, o);
-        *handled = 1;
-        return x ? sh_set_attr_v(vm, x, "class", v) : 0;
     }
     return 1;
 }
@@ -2042,7 +2030,7 @@ static int sh_selector(js_vm *vm, uint32_t args, uint32_t argc, vector<char> *se
     if (!sh_utf8(vm, js_arg(vm, args, argc, 0), sel)) return 0;
     size_t i = 0;
     while (i < len(*sel) && sh_ws((*sel)[i])) i++;
-    if (i == len(*sel)) { sh_dom_error(vm, "SyntaxError", "the selector is empty"); return 0; }
+    if (i == len(*sel)) { idl_throw_dom(vm, "SyntaxError", "The provided selector is empty."); return 0; }
     int depth = 0;
     for (size_t k = 0; k < len(*sel); k++) {
         char c = (*sel)[k];
@@ -2050,7 +2038,14 @@ static int sh_selector(js_vm *vm, uint32_t args, uint32_t argc, vector<char> *se
         if (c == ')' || c == ']') depth--;
         if (depth < 0) break;
     }
-    if (depth != 0) { sh_dom_error(vm, "SyntaxError", "the selector is not valid"); return 0; }
+    if (depth != 0) {
+        vector<char> m;
+        push(m, '\'');
+        append_range(m, data(*sel), len(*sel));
+        append_range(m, "' is not a valid selector.", 27);
+        idl_throw_dom(vm, "SyntaxError", data(m));
+        return 0;
+    }
     return 1;
 }
 /* the nodes of append/prepend/before/after's arguments: a node, or a string as text */
@@ -2070,10 +2065,9 @@ static int sh_arg_nodes(js_vm *vm, uint32_t args, uint32_t argc, vector<uint32_t
     return 1;
 }
 
-static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled);
 /* the end of a call into the host: its changes made records, the custom elements'
    reactions to them run (the standard's [CEReactions]), the reactions' changes recorded */
-static void sh_after_call(js_vm *vm) {
+void script_after_call(js_vm *vm) {
     struct js_host *h = vm->host;
     if (h->mreg_live) script_observe_flush(vm);
     if (len(h->cdefs) && !vm->throwing) {
@@ -2083,78 +2077,367 @@ static void sh_after_call(js_vm *vm) {
     /* the slots whose nodes the call changed, signalled */
     if (h->sl_on && !vm->throwing) script_slots_check(vm);
 }
-/* a call into the host: while a MutationObserver observes, the DOM's changes before it
-   and its own made records, each its own (src/script/observe.c); else the call alone */
-jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
-    struct js_host *h = vm->host;
-    /* a user's click's point yet to be found: the document kept as the click began */
-    if (h && h->pt_armed) script_click_keep(vm);
-    if (!h || (!h->mreg_live && !len(h->cdefs) && !h->sl_on)) return sh_host_call(vm, id, callee, thisv, args, argc, handled);
-    if (h->mreg_live) script_observe_flush(vm);
-    jv r = sh_host_call(vm, id, callee, thisv, args, argc, handled);
-    sh_after_call(vm);
-    return r;
+
+/* ---- the members called (src/script/idl/nodes.pl) ---- */
+
+/* child's insertion into parent refused, in Chromium's words */
+static jv sh_refused(js_vm *vm, dom_status st, uint32_t parent, uint32_t child) {
+    dom_node_kind k = vm->host->d->node[parent].kind;
+    if (st == DOM_NOT_A_CHILD) return idl_throw_dom(vm, "NotFoundError", "The node before which the new node is to be inserted is not a child of this node.");
+    if (st != DOM_WRONG_KIND || k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT || k == DOM_NODE_KIND_DOCTYPE) return sh_status(vm, st);
+    vector<char> a, b, m;
+    sh_utf8(vm, sh_node_get(vm, Node_nodeName, child), &a);
+    sh_utf8(vm, sh_node_get(vm, Node_nodeName, parent), &b);
+    append_range(m, "Nodes of type '", 15);
+    append_range(m, data(a), len(a));
+    append_range(m, "' may not be inserted inside nodes of type '", 44);
+    append_range(m, data(b), len(b));
+    append_range(m, "'.", 3);
+    return idl_throw_dom(vm, "HierarchyRequestError", data(m));
 }
-static void sh_run_pending(js_vm *vm, uint32_t i);
-static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
-    (void)callee;
-    *handled = 1;
-    if (!vm->host || !vm->host->ready) { *handled = 0; return JV_UNDEF; }
+/* nodes put into parent before at, in their order: 1, or 0 with the refusal thrown */
+static int sh_insert_all(js_vm *vm, uint32_t parent, const vector<uint32_t> *ns, uint32_t at) {
     dom_document *d = vm->host->d;
-    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) return script_fetch_call(vm, id, callee, thisv, args, argc, JV_UNDEF, handled);
-    if (id >= SH_INPUT_FIRST && id < SH_INPUT_END) return script_input_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_OBSERVE_FIRST && id < SH_OBSERVE_END) return script_observe_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_CUSTOM_FIRST && id < SH_CUSTOM_END) return script_custom_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_WINDOW_FIRST && id < SH_WINDOW_END) return script_window_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_FRAMES_FIRST && id < SH_FRAMES_END) return script_frames_call(vm, id, callee, thisv, args, argc, JV_UNDEF, handled);
-    if (id >= SH_CSSOM_FIRST && id < SH_CSSOM_END) return script_cssom_call(vm, id, callee, thisv, args, argc, handled);
+    for (size_t i = 0; i < len(*ns); i++) {
+        dom_status st = sh_insert_vm(vm, parent, (*ns)[i], at == (*ns)[i] ? d->node[at].next_sibling : at);
+        if (st != DOM_OK) { sh_refused(vm, st, parent, (*ns)[i]); return 0; }
+    }
+    return 1;
+}
+static jv sh_replace_child(js_vm *vm, uint32_t x, jv a0, jv a1) {
+    dom_document *d = vm->host->d;
+    uint32_t nw = sh_arg_node(vm, a0, 1);
+    if (!nw) return JV_HOLE;
+    uint32_t old = sh_arg_node(vm, a1, 2);
+    if (!old) return JV_HOLE;
+    if (d->node[old].parent != x) return idl_throw_dom(vm, "NotFoundError", "The node to be replaced is not a child of this node.");
+    if (nw == old) return a1;
+    if (children_inclusive_ancestor(d, nw, x)) return sh_status(vm, DOM_WOULD_CYCLE);
+    uint32_t next = d->node[old].next_sibling;
+    if (next == nw) next = d->node[nw].next_sibling;
+    dom_status st = dom_remove_child(d, node_handle(d, x), node_handle(d, old));
+    if (st == DOM_OK) st = sh_insert_vm(vm, x, nw, next);
+    return st == DOM_OK ? a1 : sh_refused(vm, st, x, nw);
+}
+/* before, after, replaceWith (DOM 4.2.8) */
+static jv sh_beside(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
+    uint32_t p = d->node[x].parent;
+    vector<uint32_t> ns;
+    if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
+    if (!p) return JV_UNDEF;
+    uint32_t at = m == ChildNode_before ? x : d->node[x].next_sibling;
+    /* the reference not among those moved */
+    for (int moved = 1; moved && at; ) {
+        moved = 0;
+        for (size_t i = 0; i < len(ns); i++) if (ns[i] == at) moved = 1;
+        if (moved) at = d->node[at].next_sibling;
+    }
+    if (!sh_insert_all(vm, p, &ns, at)) return JV_HOLE;
+    if (m == ChildNode_replaceWith) {
+        int kept = 0;
+        for (size_t i = 0; i < len(ns); i++) if (ns[i] == x) kept = 1;
+        if (!kept && d->node[x].parent == p) dom_remove_child(d, node_handle(d, p), node_handle(d, x));
+    }
+    return JV_UNDEF;
+}
+/* append, prepend, replaceChildren (DOM 4.2.6) */
+static jv sh_children(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
+    vector<uint32_t> ns;
+    if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
+    if (m == ParentNode_replaceChildren) {
+        /* none of them may hold x */
+        for (size_t i = 0; i < len(ns); i++) if (children_inclusive_ancestor(d, ns[i], x)) return sh_status(vm, DOM_WOULD_CYCLE);
+        sh_empty(d, x);
+    }
+    return sh_insert_all(vm, x, &ns, m == ParentNode_prepend ? d->node[x].first_child : 0) ? JV_UNDEF : JV_HOLE;
+}
+static jv sh_tree_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
-    /* location's: its href (a hidden part), navigations by it */
-    if (id == H_LOC_STRING || id == H_LOC_HREF_GET || id == H_LOC_HASH_GET) {
-        jv v;
-        uint32_t f;
-        if (js_get_own(vm, vm->host->location, js_atom_ascii(vm, id == H_LOC_HASH_GET ? "\001hash" : "\001href"), &v, &f)) return v;
-        return jv_str(A_EMPTY);
+    switch (m) {
+    case Node_appendChild: case Node_insertBefore: {
+        uint32_t c = sh_arg_node(vm, a0, 1);
+        if (!c) return JV_HOLE;
+        uint32_t b = m == Node_appendChild || jv_is_nullish(a1) ? 0 : sh_arg_node(vm, a1, 2);
+        if (vm->throwing) return JV_HOLE;
+        dom_status st = sh_insert_vm(vm, x, c, b);
+        return st == DOM_OK ? a0 : sh_refused(vm, st, x, c);
     }
-    if (id == H_LOC_ASSIGN || id == H_LOC_REPLACE || id == H_LOC_HREF_SET || id == H_LOC_HASH_SET || id == H_LOC_RELOAD) {
-        vector<char> u;
-        if (id == H_LOC_RELOAD) sh_page_url_v(vm, &u);
-        else if (!sh_utf8(vm, a0, &u)) return JV_HOLE;
-        if (id == H_LOC_HASH_SET) {
-            /* the page's URL with the hash given */
-            vector<char> base;
-            sh_page_url_v(vm, &base);
-            size_t cut = 0;
-            while (cut < len(base) && base[cut] != '#') cut++;
-            vector<char> full;
-            append_range(full, data(base), cut);
-            if (!len(u) || u[0] != '#') push(full, '#');
-            append_range(full, data(u), len(u));
-            clear(u);
-            append_range(u, data(full), len(full));
+    case Node_removeChild: {
+        uint32_t c = sh_arg_node(vm, a0, 1);
+        if (!c) return JV_HOLE;
+        dom_status st = d->node[c].parent == x ? dom_remove_child(d, node_handle(d, x), node_handle(d, c)) : DOM_NOT_A_CHILD;
+        return st == DOM_OK ? a0 : sh_status(vm, st);
+    }
+    case Node_replaceChild: return sh_replace_child(vm, x, a0, a1);
+    case Node_contains: {
+        if (jv_is_nullish(a0)) return JV_FALSE;
+        uint32_t c = sh_arg_node(vm, a0, 1);
+        if (!c) return JV_HOLE;
+        while (c && c != x) c = d->node[c].parent;
+        return jv_bool(c == x);
+    }
+    case Node_hasChildNodes: return jv_bool(d->node[x].first_child != 0);
+    case Node_cloneNode: {
+        if (d->node[x].kind == DOM_NODE_KIND_DOCUMENT) return idl_throw_dom(vm, "NotSupportedError", "the document cannot be cloned");
+        uint32_t c = sh_import(d, d, x, js_truthy(vm, a0));
+        if (c) sh_start_like(vm->host, x, c);
+        if (c) sh_clone_state(vm, x, c);
+        return sh_wrap(vm, c);
+    }
+    case ChildNode_remove: {
+        uint32_t p = d->node[x].parent;
+        if (p) dom_remove_child(d, node_handle(d, p), node_handle(d, x));
+        return JV_UNDEF;
+    }
+    case ChildNode_before: case ChildNode_after: case ChildNode_replaceWith: return sh_beside(vm, m, x, args, argc);
+    default: return sh_children(vm, m, x, args, argc);
+    }
+}
+/* a name argument, an ASCII upper-case letter lower-cased (an HTML element's attribute's, a new element's) */
+static int sh_name_arg(js_vm *vm, jv v, vector<char> *out) {
+    if (!sh_utf8(vm, v, out)) return 0;
+    for (size_t i = 0; i < len(*out); i++) if ((*out)[i] >= 'A' && (*out)[i] <= 'Z') (*out)[i] = (char)((*out)[i] + 32);
+    return 1;
+}
+/* setAttributeNS and getAttributeNS: an attribute of a namespace (DOM 4.9), XLink's, XML's or XMLNS's by their URLs; no
+   namespace's, or another's, as an attribute of none */
+static jv sh_attr_ns(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
+    vector<char> nsu, nm, v;
+    jv a0 = js_arg(vm, args, argc, 0);
+    if (!jv_is_nullish(a0) && !sh_utf8(vm, a0, &nsu)) return JV_HOLE;
+    if (!sh_utf8(vm, js_arg(vm, args, argc, 1), &nm)) return JV_HOLE;
+    static const char *const urls[] = { "", "http://www.w3.org/1999/xlink", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/" };
+    uint32_t ns = 0;
+    for (uint32_t k = 1; k < 4; k++) if (len(nsu) == strlen(urls[k]) && memcmp(data(nsu), urls[k], len(nsu)) == 0) ns = k;
+    if (m == Element_getAttributeNS) {
+        /* by its local name: the qualified name's part after the prefix */
+        for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
+            if ((uint32_t)d->attr[at].ns != ns) continue;
+            size_t nl = names_len(d, d->attr[at].name), k = 0;
+            for (size_t i = 0; ns && i < nl; i++) if (names_ptr(d, d->attr[at].name)[i] == ':') k = i + 1;
+            if (nl - k == len(nm) && memcmp(names_ptr(d, d->attr[at].name) + k, data(nm), len(nm)) == 0) return sh_span(vm, d, d->attr[at].value);
         }
-        script_navigate(vm, id == H_LOC_RELOAD ? SCRIPT_NAV_CAUSE_RELOAD : SCRIPT_NAV_CAUSE_LOCATION, data(u), len(u));
+        return JV_NULL;
+    }
+    if (!sh_utf8(vm, js_arg(vm, args, argc, 2), &v)) return JV_HOLE;
+    int kept = !ns && form_attr_matters(data(nm), len(nm)), had = kept && sh_attr(d, x, data(nm), len(nm)) != 0;
+    dom_status st = ns ? dom_set_attribute_ns(d, node_handle(d, x), (dom_attr_namespace)ns, data(nm), len(nm), data(v), len(v))
+                       : dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), data(v), len(v));
+    if (st != DOM_OK) return sh_bad_name(vm, st, "'", &nm, "' is an invalid name.");
+    if (kept) form_attr_changed(d, x, data(nm), len(nm), had);
+    return JV_UNDEF;
+}
+/* an element's attributes by their names: getAttribute, hasAttribute, setAttribute, removeAttribute, toggleAttribute */
+static jv sh_attr_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
+    vector<char> nm, v;
+    if (!sh_name_arg(vm, js_arg(vm, args, argc, 0), &nm)) return JV_HOLE;
+    if (m == Element_setAttribute && !sh_utf8(vm, js_arg(vm, args, argc, 1), &v)) return JV_HOLE;
+    uint32_t at = sh_attr(d, x, data(nm), len(nm));
+    if (m == Element_getAttribute) return at ? sh_span(vm, d, d->attr[at].value) : JV_NULL;
+    if (m == Element_hasAttribute) return jv_bool(at != 0);
+    /* toggleAttribute(name, force): there, or not, as force says, else as it was not */
+    int there = m == Element_setAttribute || (m == Element_toggleAttribute && (argc > 1 && js_arg(vm, args, argc, 1) != JV_UNDEF ? js_truthy(vm, js_arg(vm, args, argc, 1)) : !at));
+    dom_status st = DOM_OK;
+    if (there && (m == Element_setAttribute || !at)) st = dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), data(v), len(v));
+    else if (!there && at) dom_remove_attribute(d, node_handle(d, x), data(nm), len(nm));
+    if (st != DOM_OK) return sh_bad_name(vm, st, "'", &nm, "' is not a valid attribute name.");
+    if (form_attr_matters(data(nm), len(nm))) form_attr_changed(d, x, data(nm), len(nm), at != 0);
+    if (m == Element_setAttribute && len(nm) == 3 && memcmp(data(nm), "src", 3) == 0) sh_script_changed(vm, x);
+    return m == Element_toggleAttribute ? jv_bool(there) : JV_UNDEF;
+}
+static jv sh_adjacent_html(js_vm *vm, uint32_t x, jv a0, jv a1) {
+    const dom_document *d = vm->host->d;
+    vector<char> given, where, html;
+    if (!sh_utf8(vm, a0, &given) || !sh_utf8(vm, a1, &html)) return JV_HOLE;
+    for (size_t i = 0; i < len(given); i++) push(where, given[i] >= 'A' && given[i] <= 'Z' ? (char)(given[i] + 32) : given[i]);
+    push(where, 0);
+    int before = strcmp(data(where), "beforebegin") == 0, after = strcmp(data(where), "afterend") == 0;
+    uint32_t p = d->node[x].parent;
+    if ((before || after) && (!p || p == 1)) return idl_throw_dom(vm, "NoModificationAllowedError", "The element has no parent.");
+    if (before) sh_insert_html(vm, p, x, data(html), len(html));
+    else if (after) sh_insert_html(vm, p, d->node[x].next_sibling, data(html), len(html));
+    else if (strcmp(data(where), "afterbegin") == 0) sh_insert_html(vm, x, d->node[x].first_child, data(html), len(html));
+    else if (strcmp(data(where), "beforeend") == 0) sh_insert_html(vm, x, 0, data(html), len(html));
+    else {
+        vector<char> t;
+        append_range(t, "The value provided ('", 21);
+        append_range(t, data(given), len(given));
+        append_range(t, "') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.", 74);
+        return idl_throw_dom(vm, "SyntaxError", data(t));
+    }
+    return JV_UNDEF;
+}
+static jv sh_element_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
+    const dom_document *d = vm->host->d;
+    switch (m) {
+    case Element_getAttribute: case Element_hasAttribute: case Element_setAttribute: case Element_removeAttribute: case Element_toggleAttribute:
+        return sh_attr_call(vm, m, x, args, argc);
+    case Element_setAttributeNS: case Element_getAttributeNS: return sh_attr_ns(vm, m, x, args, argc);
+    case Element_getAttributeNames: {
+        uint32_t a = js_array_new(vm, 0);
+        for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
+            jv s = sh_name(vm, d, d->attr[at].name);
+            js_array_push(vm, a, s);
+        }
+        return jv_obj(a);
+    }
+    case Element_matches: case Element_closest: {
+        vector<char> sel;
+        if (!sh_selector(vm, args, argc, &sel)) return JV_HOLE;
+        if (m == Element_matches) return jv_bool(css_selector_matches(d, x, data(sel), len(sel)));
+        for (uint32_t c = x; sh_is_elem(d, c); c = d->node[c].parent) if (css_selector_matches(d, c, data(sel), len(sel))) return sh_wrap(vm, c);
+        return JV_NULL;
+    }
+    case Element_getBoundingClientRect: case Element_getClientRects: {
+        /* the cascade and the layout as the page is now (run if the DOM changed since) */
+        sh_view(vm);
+        double r[4 * SH_RECTS_MAX], b[4];
+        uint32_t n = script_view_rects(vm->host, x, r, SH_RECTS_MAX);
+        if (n > SH_RECTS_MAX) n = SH_RECTS_MAX;
+        if (m == Element_getBoundingClientRect) { sh_bounding(r, n, b); return sh_rect(vm, b); }
+        uint32_t a = js_array_new(vm, 0);
+        for (uint32_t i = 0; i < n; i++) { jv q = sh_rect(vm, r + 4 * i); js_array_push(vm, a, q); }
+        return sh_fixed_list(vm, IDL_DOMRectList, a);
+    }
+    default: return sh_adjacent_html(vm, x, js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
+    }
+}
+static jv sh_create_element(js_vm *vm, uint32_t args, uint32_t argc) {
+    vector<char> nm;
+    jv a1 = js_arg(vm, args, argc, 1);
+    if (!sh_name_arg(vm, js_arg(vm, args, argc, 0), &nm)) return JV_HOLE;
+    /* a custom element's name defined: the element its constructor makes */
+    uint32_t def = len(vm->host->cdefs) ? script_custom_def(vm, data(nm), len(nm)) : 0;
+    if (def) return script_custom_create(vm, def);
+    /* options' is: a customized built-in element's is value (src/script/custom.c) */
+    if (jv_is_obj(a1)) {
+        jv isv = js_get(vm, a1, js_atom_ascii(vm, "is"));
+        if (vm->throwing) return JV_HOLE;
+        if (isv != JV_UNDEF) {
+            vector<char> is;
+            if (!sh_utf8(vm, isv, &is)) return JV_HOLE;
+            return script_custom_create_is(vm, data(nm), len(nm), data(is), len(is));
+        }
+    }
+    dom_node_h h = dom_create_element(vm->host->d, data(nm), len(nm));
+    return h.index ? sh_wrap(vm, h.index) : sh_bad_name(vm, DOM_INVALID_NAME, "The tag name provided ('", &nm, "') is not a valid name.");
+}
+static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
+    jv a0 = js_arg(vm, args, argc, 0);
+    switch (m) {
+    case Document_getElementById: {
+        vector<char> want;
+        if (!sh_utf8(vm, a0, &want)) return JV_HOLE;
+        for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) {
+            uint32_t ia = d->node[c].kind == DOM_NODE_KIND_ELEMENT ? sh_attr_z(d, c, "id") : 0;
+            if (ia && len(want) && d->attr[ia].value.len == len(want) && memcmp(text_ptr(d, d->attr[ia].value), data(want), len(want)) == 0) return sh_wrap(vm, c);
+        }
+        return JV_NULL;
+    }
+    case Document_createElement: return sh_create_element(vm, args, argc);
+    case Document_createTextNode: case Document_createComment: {
+        vector<char> t;
+        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
+        dom_node_h h = m == Document_createTextNode ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
+        return sh_wrap(vm, h.index);
+    }
+    case Document_getElementsByName: return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
+    case Document_write: case Document_writeln: return sh_write(vm, args, argc, m == Document_writeln);
+    case Document_open: sh_open(vm); return sh_wrap(vm, x);
+    case Document_close:
+        if (vm->host->opened) { vm->host->opened = 0; vm->host->ready = 3; vm->host->wscript = 0; }
         return JV_UNDEF;
+    default: return JV_UNDEF;
     }
-    /* the host's tasks, from the timers' queue: an argument a number, or an object (sh_task_obj) */
-    if (id == H_TASK) {
-        uint32_t kind = (uint32_t)js_to_number(vm, a0), arg = jv_is_obj(a1) ? jv_idx(a1) : (uint32_t)js_to_number(vm, a1);
-        if (kind >= SH_TASK_FETCH && kind <= SH_TASK_NOTE) script_fetch_task(vm, kind, arg);
-        else if (kind == SH_TASK_SCRIPT) sh_run_pending(vm, arg);
-        else if (kind == SH_TASK_HASH || kind == SH_TASK_NAV) script_input_task(vm, kind, arg);
-        else if (kind == SH_TASK_TRAVERSE) script_window_task(vm, kind, arg);
-        else if (kind == SH_TASK_MESSAGE) script_frames_task(vm, kind, arg);
+}
+
+/* an argument as Web IDL's unsigned long: the number modulo 2^32; 0 when it threw */
+static int sh_index_arg(js_vm *vm, jv v, uint32_t *i) {
+    double n = js_to_number(vm, v);
+    if (vm->throwing) return 0;
+    *i = (uint32_t)js_to_int32(n);
+    return 1;
+}
+/* a list's item by its index, an HTMLCollection's by its id or name: null for none */
+static jv sh_list_call(js_vm *vm, uint32_t m, uint32_t o, jv a0) {
+    if (m == NodeList_item) {
+        uint32_t i;
+        if (!sh_index_arg(vm, a0, &i)) return JV_HOLE;
+        jv v = sh_list_value(vm, o, i);
+        return v == JV_UNDEF ? JV_NULL : v;
+    }
+    vector<char> name;
+    if (!sh_utf8(vm, a0, &name)) return JV_HOLE;
+    return sh_wrap(vm, sh_lc_named(vm->host, vm->objs[o].a, data(name), len(name)));
+}
+/* replace(old, new): the first of either in the tokens' order the new one, the others of either gone; whether old was there */
+static jv sh_tokens_replace(js_vm *vm, uint32_t x, const vector<char> *cls, const vector<char> *t, const vector<char> *nt) {
+    dom_document *d = vm->host->d;
+    if (!sh_has_token(cls, data(*t), len(*t))) return JV_FALSE;
+    vector<uint32_t> tk;
+    sh_tokens(data(*cls), len(*cls), &tk);
+    vector<char> out;
+    int put = 0;
+    for (size_t i = 0; i < len(tk); i += 2) {
+        const char *w = data(*cls) + tk[i];
+        size_t wn = tk[i + 1];
+        int is_old = wn == len(*t) && memcmp(w, data(*t), wn) == 0, is_new = wn == len(*nt) && memcmp(w, data(*nt), wn) == 0;
+        if ((is_old || is_new) && put) continue;
+        if (len(out)) push(out, ' ');
+        if (is_old || is_new) { put = 1; append_range(out, data(*nt), len(*nt)); }
+        else append_range(out, w, wn);
+    }
+    dom_set_attribute(d, node_handle(d, x), "class", 5, data(out), len(out));
+    return JV_TRUE;
+}
+static jv sh_tokens_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
+    uint32_t x = sh_owner(vm, o);
+    if (!x) return JV_HOLE;
+    vector<char> cls, t, nt;
+    sh_class_text(d, x, &cls);
+    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
+    switch (m) {
+    case DOMTokenList_toString: return sh_str(vm, data(cls), len(cls));
+    case DOMTokenList_item: {
+        vector<uint32_t> tk;
+        uint32_t i;
+        sh_tokens(data(cls), len(cls), &tk);
+        if (!sh_index_arg(vm, a0, &i)) return JV_HOLE;
+        return (size_t)i * 2 < len(tk) ? sh_str(vm, data(cls) + tk[(size_t)i * 2], tk[(size_t)i * 2 + 1]) : JV_NULL;
+    }
+    case DOMTokenList_add: case DOMTokenList_remove:
+        /* every one looked at before the first is put or taken */
+        for (int pass = 0; pass < 2; pass++)
+            for (uint32_t i = 0; i < argc; i++) {
+                if (!sh_utf8(vm, js_arg(vm, args, argc, i), &t) || (!pass && !sh_token_ok(vm, &t))) return JV_HOLE;
+                if (pass) sh_class_edit(d, x, data(t), len(t), m == DOMTokenList_add);
+            }
         return JV_UNDEF;
+    case DOMTokenList_contains: return sh_utf8(vm, a0, &t) ? jv_bool(sh_has_token(&cls, data(t), len(t))) : JV_HOLE;
+    case DOMTokenList_toggle: {
+        if (!sh_utf8(vm, a0, &t) || !sh_token_ok(vm, &t)) return JV_HOLE;
+        int has = sh_has_token(&cls, data(t), len(t)), want = a1 != JV_UNDEF ? js_truthy(vm, a1) : !has;
+        if (want != has) sh_class_edit(d, x, data(t), len(t), want);
+        return jv_bool(want);
     }
-    /* the window's own */
-    if (id == H_WIN_ADD) return sh_add_listener(vm, JS_WINDOW, args, argc);
-    if (id == H_WIN_REMOVE) return sh_remove_listener(vm, JS_WINDOW, args, argc);
-    if (id == H_WIN_DISPATCH) {
-        if (!jv_is_obj(a0) || vm->objs[jv_idx(a0)].c != HK_EVENT) return js_throw_msg(vm, vm->type_error_proto, "dispatchEvent needs an Event");
-        return jv_bool(sh_dispatch(vm, JS_WINDOW, a0));
+    default:
+        if (!sh_utf8(vm, a0, &t) || !sh_utf8(vm, a1, &nt)) return JV_HOLE;
+        if (!sh_token_ok(vm, len(nt) ? &t : &nt) || !sh_token_ok(vm, &nt)) return JV_HOLE;
+        return sh_tokens_replace(vm, x, &cls, &t, &nt);
     }
-    if (id == H_RAF) {
-        if (!js_is_callable(vm, a0)) return js_type_error(vm, "is not a function", js_typeof(vm, a0));
+}
+static jv sh_window_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) {
+    jv a0 = js_arg(vm, args, argc, 0);
+    switch (m) {
+    case window_requestAnimationFrame: {
+        if (!js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
         js_timer t;
         memset(&t, 0, sizeof t);
         t.id = ++vm->timer_id;
@@ -2168,465 +2451,152 @@ static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
         push(vm->timers, t);
         return jv_num(t.id);
     }
-    if (id == H_CAF) {
+    case window_cancelAnimationFrame: {
         double tid = js_to_number(vm, a0);
         for (size_t i = 0; i < len(vm->timers); i++) if (vm->timers[i].id == (uint32_t)tid) vm->timers[i].live = 0;
         return JV_UNDEF;
     }
-    if (id == H_ALERT) {
-        vector<char> t;
-        if (!sh_utf8(vm, argc ? a0 : jv_str(A_EMPTY), &t)) return JV_HOLE;
-        js_console(vm, 1, js_str_utf8(vm, data(t), len(t)));
-        return id == H_ALERT ? JV_UNDEF : JV_UNDEF;
-    }
-    if (id == H_ILLEGAL) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
-    if (id == H_EVENT || id == H_CUSTOM_EVENT) {
-        uint32_t ts = js_to_string(vm, a0);
-        if (!ts) return JV_HOLE;
-        uint32_t f = 0;
-        if (jv_is_obj(a1)) {
-            if (js_truthy(vm, js_get(vm, a1, sh_atom(vm, HA_BUBBLES)))) f |= EV_BUBBLES;
-            if (js_truthy(vm, js_get(vm, a1, sh_atom(vm, HA_CANCELABLE)))) f |= EV_CANCELABLE;
-            if (js_truthy(vm, js_get(vm, a1, sh_atom(vm, HA_COMPOSED)))) f |= EV_COMPOSED;
-        }
-        jv ev = sh_event_new(vm, js_atom(vm, ts), f);
-        if (id == H_CUSTOM_EVENT) {
-            /* a CustomEvent's detail, null unless given */
-            jv det = jv_is_obj(a1) ? js_get(vm, a1, sh_atom(vm, HA_DETAIL)) : JV_UNDEF;
-            vm->objs[jv_idx(ev)].x = det == JV_UNDEF ? JV_NULL : det;
-        }
-        return ev;
-    }
-    if (id == H_COMPUTED) {
+    case window_getComputedStyle: {
         /* the element's resolved values, read when a property is (CSSOM 9.1): live */
         uint32_t x = sh_node(vm, a0, 0);
         if (vm->throwing) return JV_HOLE;
-        if (!x || !sh_is_elem(d, x))
-            return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.");
-        return sh_host_obj(vm, HK_COMPUTED, HP_STYLE, x);
-    }
-    if (id == H_RECT_JSON) {
-        /* a DOMRect's toJSON: its eight numbers */
-        uint32_t o = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-        static const char *const fs[] = { "x", "y", "width", "height", "top", "right", "bottom", "left" };
-        for (size_t i = 0; i < 8; i++) {
-            uint32_t at = js_atom_ascii(vm, fs[i]);
-            jv v = js_get(vm, thisv, at);
-            if (vm->throwing) return JV_HOLE;
-            js_define(vm, o, at, v, 0);
-        }
+        if (!x || !sh_is_elem(vm->host->d, x)) return idl_throw(vm, "parameter 1 is not of type 'Element'.");
+        uint32_t o = js_obj_new(vm, JK_HOST, vm->host->protos[HP_STYLE]);
+        vm->objs[o].c = HK_COMPUTED;
+        vm->objs[o].flags |= JO_EXOTIC | JO_NAMES_FIRST;
+        vm->objs[o].a = x;
+        vm->objs[o].b = vm->host->d->node[x].gen;
         return jv_obj(o);
     }
-    /* an event's */
-    if (id == H_EV_PREVENT || id == H_EV_STOP || id == H_EV_STOP_NOW) {
-        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].c != HK_EVENT) return JV_UNDEF;
-        uint32_t e = jv_idx(thisv);
-        if (id == H_EV_PREVENT && (vm->objs[e].a & EV_CANCELABLE) && !(vm->objs[e].a & EV_PASSIVE)) vm->objs[e].a |= EV_PREVENTED;
-        if (id == H_EV_STOP) vm->objs[e].a |= EV_STOP;
-        if (id == H_EV_STOP_NOW) vm->objs[e].a |= EV_STOP | EV_STOP_NOW;
-        return JV_UNDEF;
-    }
-    /* a class list's */
-    if (id >= H_CL_ADD && id <= H_CL_TOSTRING) {
-        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].c != HK_CLASSLIST) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        uint32_t x = sh_owner(vm, jv_idx(thisv));
-        if (!x) return JV_HOLE;
-        vector<char> cls;
-        sh_class_text(d, x, &cls);
-        if (id == H_CL_TOSTRING) return sh_str(vm, data(cls), len(cls));
-        if (id == H_CL_ITEM) {
-            vector<uint32_t> tk;
-            sh_tokens(data(cls), len(cls), &tk);
-            double i = js_to_number(vm, a0);
-            if (!(i >= 0) || (size_t)i * 2 >= len(tk)) return JV_NULL;
-            return sh_str(vm, data(cls) + tk[(size_t)i * 2], tk[(size_t)i * 2 + 1]);
-        }
+    default: {
+        /* alert: a message of the console's */
         vector<char> t;
-        if (id == H_CL_ADD || id == H_CL_REMOVE) {
-            for (uint32_t i = 0; i < argc; i++) {
-                if (!sh_utf8(vm, js_arg(vm, args, argc, i), &t) || !sh_token_ok(vm, &t)) return JV_HOLE;
-                sh_class_edit(d, x, data(t), len(t), id == H_CL_ADD);
-            }
-            return JV_UNDEF;
-        }
-        if (!sh_utf8(vm, a0, &t) || !sh_token_ok(vm, &t)) return JV_HOLE;
-        int has = sh_has_token(&cls, data(t), len(t));
-        if (id == H_CL_CONTAINS) return jv_bool(has);
-        if (id == H_CL_TOGGLE) {
-            int want = argc > 1 ? js_truthy(vm, a1) : !has;
-            if (want != has) sh_class_edit(d, x, data(t), len(t), want);
-            return jv_bool(want);
-        }
-        /* replace(old, new) */
-        vector<char> nt;
-        if (!sh_utf8(vm, a1, &nt) || !sh_token_ok(vm, &nt)) return JV_HOLE;
-        if (!has) return JV_FALSE;
-        vector<uint32_t> tk;
-        sh_tokens(data(cls), len(cls), &tk);
-        vector<char> out;
-        int put = 0;
-        for (size_t i = 0; i < len(tk); i += 2) {
-            const char *w = data(cls) + tk[i];
-            size_t wn = tk[i + 1];
-            int is_old = wn == len(t) && memcmp(w, data(t), wn) == 0, is_new = wn == len(nt) && memcmp(w, data(nt), wn) == 0;
-            if (is_old || is_new) {
-                if (put) continue;
-                put = 1;
-                if (len(out)) push(out, ' ');
-                append_range(out, data(nt), len(nt));
-                continue;
-            }
-            if (len(out)) push(out, ' ');
-            append_range(out, w, wn);
-        }
-        dom_set_attribute(d, node_handle(d, x), "class", 5, data(out), len(out));
-        return JV_TRUE;
-    }
-    /* a style's */
-    if ((id == H_ST_SET || id == H_ST_GET || id == H_ST_REMOVE) && jv_is_obj(thisv) && vm->objs[jv_idx(thisv)].kind == JK_HOST &&
-        vm->objs[jv_idx(thisv)].c == HK_COMPUTED) {
-        uint32_t x = sh_owner(vm, jv_idx(thisv));
-        if (!x) return JV_HOLE;
-        vector<char> name, v;
-        if (!sh_utf8(vm, a0, &name)) return JV_HOLE;
-        if (id != H_ST_GET) {
-            push(name, 0);
-            char msg[300];
-            snprintf(msg, sizeof msg, "Failed to execute '%s' on 'CSSStyleDeclaration': These styles are computed, and therefore the '%s' property is read-only.",
-                     id == H_ST_SET ? "setProperty" : "removeProperty", data(name));
-            return sh_dom_error(vm, "NoModificationAllowedError", msg);
-        }
-        for (size_t i = 0; i < len(name); i++) if (name[i] >= 'A' && name[i] <= 'Z') name[i] = (char)(name[i] + 32);
-        sh_view(vm);
-        script_view_style(vm->host, x, data(name), len(name), &v);
-        return sh_str(vm, data(v), len(v));
-    }
-    /* an element's style's and a rule's (src/script/cssom.c) */
-    if (id == H_ST_SET || id == H_ST_GET || id == H_ST_REMOVE) return script_cssom_style(vm, id == H_ST_GET ? 0 : id == H_ST_SET ? 1 : 2, thisv, args, argc);
-    /* a collection's: a live one, or querySelectorAll's array of the NodeList prototype */
-    if (id == H_LIST_ITEM || id == H_LIST_NAMED) {
-        if (!argc) return js_throw_msg(vm, vm->type_error_proto, id == H_LIST_ITEM ? "Failed to execute 'item': 1 argument required, but only 0 present."
-                                                                               : "Failed to execute 'namedItem': 1 argument required, but only 0 present.");
-        int live = jv_is_obj(thisv) && vm->objs[jv_idx(thisv)].kind == JK_HOST && vm->objs[jv_idx(thisv)].c == HK_LIST;
-        int fixed = jv_is_obj(thisv) && vm->objs[jv_idx(thisv)].kind == JK_ARRAY;
-        if (!live && !fixed) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        if (id == H_LIST_ITEM) {
-            /* WebIDL's unsigned long: the number modulo 2^32 */
-            double n = js_to_number(vm, a0);
-            if (vm->throwing) return JV_HOLE;
-            double m = n != n || n == 1.0 / 0.0 || n == -1.0 / 0.0 ? 0 : fmod(n < 0 ? -floor(-n) : floor(n), 4294967296.0);
-            if (m < 0) m += 4294967296.0;
-            uint32_t i = (uint32_t)m;
-            if (fixed) return i < vm->objs[jv_idx(thisv)].b ? js_array_get(vm, jv_idx(thisv), i) : JV_NULL;
-            uint32_t c = sh_lc_item(vm->host, vm->objs[jv_idx(thisv)].a, i);
-            return c ? sh_wrap(vm, c) : JV_NULL;
-        }
-        vector<char> name;
-        if (!sh_utf8(vm, a0, &name)) return JV_HOLE;
-        if (fixed) return JV_NULL;
-        uint32_t c = sh_lc_named(vm->host, vm->objs[jv_idx(thisv)].a, data(name), len(name));
-        return c ? sh_wrap(vm, c) : JV_NULL;
-    }
-    /* a node's, an element's, the document's: this a live node */
-    uint32_t x = sh_node(vm, thisv, 0);
-    if (!x) {
-        if (vm->throwing) return JV_HOLE;
-        return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation: this is not a Node");
-    }
-    dom_node_kind k = d->node[x].kind;
-    int el = k == DOM_NODE_KIND_ELEMENT, doc = k == DOM_NODE_KIND_DOCUMENT;
-    switch (id) {
-    case H_APPEND_CHILD: {
-        uint32_t c = sh_node(vm, a0, 1);
-        if (!c) return JV_HOLE;
-        dom_status st = sh_insert_vm(vm, x, c, 0);
-        if (st != DOM_OK) return sh_status(vm, st);
-        return a0;
-    }
-    case H_INSERT_BEFORE: {
-        uint32_t c = sh_node(vm, a0, 1);
-        if (!c) return JV_HOLE;
-        uint32_t b = jv_is_nullish(a1) ? 0 : sh_node(vm, a1, 1);
-        if (vm->throwing) return JV_HOLE;
-        dom_status st = sh_insert_vm(vm, x, c, b);
-        if (st != DOM_OK) return sh_status(vm, st);
-        return a0;
-    }
-    case H_REMOVE_CHILD: {
-        uint32_t c = sh_node(vm, a0, 1);
-        if (!c) return JV_HOLE;
-        if (d->node[c].parent != x) return sh_status(vm, DOM_NOT_A_CHILD);
-        dom_status st = dom_remove_child(d, node_handle(d, x), node_handle(d, c));
-        if (st != DOM_OK) return sh_status(vm, st);
-        return a0;
-    }
-    case H_REPLACE_CHILD: {
-        uint32_t nw = sh_node(vm, a0, 1);
-        if (!nw) return JV_HOLE;
-        uint32_t old = sh_node(vm, a1, 1);
-        if (!old) return JV_HOLE;
-        if (d->node[old].parent != x) return sh_status(vm, DOM_NOT_A_CHILD);
-        if (nw == old) return a1;
-        uint32_t next = d->node[old].next_sibling;
-        if (next == nw) next = d->node[nw].next_sibling;
-        dom_status st = dom_remove_child(d, node_handle(d, x), node_handle(d, old));
-        if (st == DOM_OK) st = sh_insert_vm(vm, x, nw, next);
-        if (st != DOM_OK) return sh_status(vm, st);
-        return a1;
-    }
-    case H_CONTAINS: {
-        if (jv_is_nullish(a0)) return JV_FALSE;
-        uint32_t c = sh_node(vm, a0, 1);
-        if (!c) return JV_HOLE;
-        while (c && c != x) c = d->node[c].parent;
-        return jv_bool(c == x);
-    }
-    case H_HAS_CHILD_NODES: return jv_bool(d->node[x].first_child != 0);
-    case H_CLONE_NODE: {
-        if (doc) return sh_dom_error(vm, "NotSupportedError", "the document cannot be cloned");
-        vector<char> buf;
-        (void)buf;
-        uint32_t c = sh_import(d, d, x, js_truthy(vm, a0));
-        if (c) sh_start_like(vm->host, x, c);
-        if (c) sh_clone_state(vm, x, c);
-        return sh_wrap(vm, c);
-    }
-    case H_ADD_LISTENER: return sh_add_listener(vm, x, args, argc);
-    case H_REMOVE_LISTENER: return sh_remove_listener(vm, x, args, argc);
-    case H_DISPATCH: {
-        if (!jv_is_obj(a0) || vm->objs[jv_idx(a0)].c != HK_EVENT) return js_throw_msg(vm, vm->type_error_proto, "dispatchEvent needs an Event");
-        return jv_bool(sh_dispatch(vm, x, a0));
-    }
-    case H_REMOVE: {
-        uint32_t p = d->node[x].parent;
-        if (p) dom_remove_child(d, node_handle(d, p), node_handle(d, x));
+        if (!sh_utf8(vm, argc ? a0 : jv_str(A_EMPTY), &t)) return JV_HOLE;
+        js_console(vm, 1, js_str_utf8(vm, data(t), len(t)));
         return JV_UNDEF;
     }
-    case H_BEFORE: case H_AFTER: case H_REPLACE_WITH: {
-        uint32_t p = d->node[x].parent;
-        vector<uint32_t> ns;
-        if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
-        if (!p) return JV_UNDEF;
-        uint32_t at = id == H_BEFORE ? x : d->node[x].next_sibling;
-        /* the reference not among those moved */
-        for (int moved = 1; moved && at; ) {
-            moved = 0;
-            for (size_t i = 0; i < len(ns); i++) if (ns[i] == at) moved = 1;
-            if (moved) at = d->node[at].next_sibling;
-        }
-        for (size_t i = 0; i < len(ns); i++) {
-            dom_status st = sh_insert_vm(vm, p, ns[i], at);
-            if (st != DOM_OK) return sh_status(vm, st);
-        }
-        if (id == H_REPLACE_WITH) {
-            int kept = 0;
-            for (size_t i = 0; i < len(ns); i++) if (ns[i] == x) kept = 1;
-            if (!kept && d->node[x].parent == p) dom_remove_child(d, node_handle(d, p), node_handle(d, x));
-        }
-        return JV_UNDEF;
     }
-    case H_REPLACE_CHILDREN: {
-        /* every child replaced by the nodes given (DOM 4.2.6): none of them may hold x */
-        vector<uint32_t> ns;
-        if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
-        for (size_t i = 0; i < len(ns); i++)
-            if (children_inclusive_ancestor(d, ns[i], x)) return sh_status(vm, DOM_WOULD_CYCLE);
-        sh_empty(d, x);
-        for (size_t i = 0; i < len(ns); i++) {
-            dom_status st = sh_insert_vm(vm, x, ns[i], 0);
-            if (st != DOM_OK) return sh_status(vm, st);
-        }
-        return JV_UNDEF;
+}
+jv script_nodes_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    jv a0 = js_arg(vm, args, argc, 0);
+    switch (m) {
+    case EventTarget_addEventListener: return sh_add_listener(vm, sh_target_of(vm, o), args, argc);
+    case EventTarget_removeEventListener: return sh_remove_listener(vm, sh_target_of(vm, o), args, argc);
+    case EventTarget_dispatchEvent:
+        if (!idl_is(vm, a0, IDL_Event)) return idl_throw(vm, "parameter 1 is not of type 'Event'.");
+        return jv_bool(sh_dispatch(vm, sh_target_of(vm, o), a0));
+    case Event_preventDefault: if ((vm->objs[o].a & EV_CANCELABLE) && !(vm->objs[o].a & EV_PASSIVE)) vm->objs[o].a |= EV_PREVENTED; return JV_UNDEF;
+    case Event_stopPropagation: vm->objs[o].a |= EV_STOP; return JV_UNDEF;
+    case Event_stopImmediatePropagation: vm->objs[o].a |= EV_STOP | EV_STOP_NOW; return JV_UNDEF;
+    case DOMRectReadOnly_toJSON: return sh_rect_json(vm, o);
+    case NodeList_item: case HTMLCollection_namedItem: return sh_list_call(vm, m, o, a0);
+    case Location_assign: case Location_replace: case Location_reload: case Location_toString: return sh_location_call(vm, m, a0);
+    default: break;
     }
-    case H_SET_ATTR_NS: case H_GET_ATTR_NS: {
-        /* an attribute of a namespace (DOM 4.9): XLink's, XML's or XMLNS's by their URLs; no
-           namespace's, or another's, as an attribute of none */
-        if (!el) break;
-        vector<char> nsu, nm, v;
-        if (!jv_is_nullish(a0) && !sh_utf8(vm, a0, &nsu)) return JV_HOLE;
-        if (!sh_utf8(vm, a1, &nm)) return JV_HOLE;
-        static const char *const urls[] = { "", "http://www.w3.org/1999/xlink", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/" };
-        uint32_t ns = 0;
-        for (uint32_t k = 1; k < 4; k++) if (len(nsu) == strlen(urls[k]) && memcmp(data(nsu), urls[k], len(nsu)) == 0) ns = k;
-        if (id == H_GET_ATTR_NS) {
-            /* by its local name: the qualified name's part after the prefix */
-            for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
-                if ((uint32_t)d->attr[at].ns != ns) continue;
-                size_t nl = names_len(d, d->attr[at].name), k = 0;
-                for (size_t i = 0; ns && i < nl; i++) if (names_ptr(d, d->attr[at].name)[i] == ':') k = i + 1;
-                if (nl - k == len(nm) && memcmp(names_ptr(d, d->attr[at].name) + k, data(nm), len(nm)) == 0) return sh_span(vm, d, d->attr[at].value);
-            }
-            return JV_NULL;
-        }
-        if (!sh_utf8(vm, js_arg(vm, args, argc, 2), &v)) return JV_HOLE;
-        int m = !ns && form_attr_matters(data(nm), len(nm)), had = m && sh_attr(d, x, data(nm), len(nm)) != 0;
-        dom_status st = ns ? dom_set_attribute_ns(d, node_handle(d, x), (dom_attr_namespace)ns, data(nm), len(nm), data(v), len(v))
-                           : dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), data(v), len(v));
-        if (st != DOM_OK) return sh_status(vm, st);
-        if (m) form_attr_changed(d, x, data(nm), len(nm), had);
-        return JV_UNDEF;
-    }
-    case H_APPEND: case H_PREPEND: {
-        vector<uint32_t> ns;
-        if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
-        uint32_t at = id == H_PREPEND ? d->node[x].first_child : 0;
-        for (size_t i = 0; i < len(ns); i++) {
-            dom_status st = sh_insert_vm(vm, x, ns[i], at == ns[i] ? d->node[at].next_sibling : at);
-            if (st != DOM_OK) return sh_status(vm, st);
-        }
-        return JV_UNDEF;
-    }
-    case H_QS: case H_QSA: {
+    if (o == vm->global) return sh_window_call(vm, m, args, argc);
+    if (idl_kind(vm->objs[o].c) == HK_CLASSLIST) return sh_tokens_call(vm, m, o, args, argc);
+    uint32_t x = sh_node(vm, jv_obj(o), 1);
+    if (!x) return JV_HOLE;
+    switch (m) {
+    case ParentNode_querySelector: case ParentNode_querySelectorAll: {
         vector<char> sel;
         if (!sh_selector(vm, args, argc, &sel)) return JV_HOLE;
         vector<uint32_t> xs;
-        sh_query(vm, x, &sel, id == H_QS, &xs);
-        if (id == H_QS) return len(xs) ? sh_wrap(vm, xs[0]) : JV_NULL;
-        return sh_node_array(vm, &xs);
+        sh_query(vm, x, &sel, m == ParentNode_querySelector, &xs);
+        if (m == ParentNode_querySelectorAll) return sh_node_array(vm, &xs);
+        return len(xs) ? sh_wrap(vm, xs[0]) : JV_NULL;
     }
-    case H_BY_TAG: if (!el && !doc) break; return sh_lc_keyed(vm, x, LC_BY_TAG, a0);
-    case H_BY_CLASS: if (!el && !doc) break; return sh_lc_keyed(vm, x, LC_BY_CLASS, a0);
-    case H_BY_NAME: if (!doc) break; return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
-    case H_WRITE: case H_WRITELN: if (!doc) break; return sh_write(vm, args, argc, id == H_WRITELN);
-    case H_DOC_OPEN: if (!doc) break; sh_open(vm); return thisv;
-    case H_DOC_CLOSE:
-        if (!doc) break;
-        if (vm->host->opened) { vm->host->opened = 0; vm->host->ready = 3; vm->host->wscript = 0; }
-        return JV_UNDEF;
-    case H_BY_ID: {
-        vector<char> want;
-        if (!sh_utf8(vm, a0, &want)) return JV_HOLE;
-        for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) {
-            uint32_t ia = d->node[c].kind == DOM_NODE_KIND_ELEMENT ? sh_attr_z(d, c, "id") : 0;
-            if (ia && d->attr[ia].value.len == len(want) && memcmp(text_ptr(d, d->attr[ia].value), data(want), len(want)) == 0) return sh_wrap(vm, c);
-        }
-        return JV_NULL;
+    case GetElements_getElementsByTagName: return sh_lc_keyed(vm, x, LC_BY_TAG, a0);
+    case GetElements_getElementsByClassName: return sh_lc_keyed(vm, x, LC_BY_CLASS, a0);
+    case Element_closest: case Element_getAttribute: case Element_getAttributeNS: case Element_getAttributeNames: case Element_getBoundingClientRect:
+    case Element_getClientRects: case Element_hasAttribute: case Element_insertAdjacentHTML: case Element_matches: case Element_removeAttribute:
+    case Element_setAttribute: case Element_setAttributeNS: case Element_toggleAttribute: return sh_element_call(vm, m, x, args, argc);
+    case Document_getElementById: case Document_close: case Document_createComment: case Document_createElement: case Document_createTextNode:
+    case Document_getElementsByName: case Document_open: case Document_write: case Document_writeln: return sh_document_call(vm, m, x, args, argc);
+    default: return sh_tree_call(vm, m, x, args, argc);
     }
-    case H_CREATE_ELEMENT: {
-        vector<char> nm;
-        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
-        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
-        /* a custom element's name defined: the element its constructor makes */
-        uint32_t def = len(vm->host->cdefs) ? script_custom_def(vm, data(nm), len(nm)) : 0;
-        if (def) return script_custom_create(vm, def);
-        /* options' is: a customized built-in element's is value (src/script/custom.c) */
-        if (argc > 1 && jv_is_obj(a1)) {
-            jv isv = js_get(vm, a1, js_atom_ascii(vm, "is"));
-            if (vm->throwing) return JV_HOLE;
-            if (isv != JV_UNDEF) {
-                vector<char> is;
-                if (!sh_utf8(vm, isv, &is)) return JV_HOLE;
-                return script_custom_create_is(vm, data(nm), len(nm), data(is), len(is));
-            }
-        }
-        dom_node_h h = dom_create_element(d, data(nm), len(nm));
-        if (!h.index) return sh_status(vm, DOM_INVALID_NAME);
-        return sh_wrap(vm, h.index);
+}
+
+/* an event's constructor's flags, of its init dictionary: 0 when it threw */
+static int sh_event_init(js_vm *vm, jv init, uint32_t *flags) {
+    static const char *const names[] = { "bubbles", "cancelable", "composed" };
+    static const uint32_t bits[] = { EV_BUBBLES, EV_CANCELABLE, EV_COMPOSED };
+    *flags = 0;
+    for (size_t i = 0; i < 3 && jv_is_obj(init); i++) {
+        jv v = js_get(vm, init, js_atom_ascii(vm, names[i]));
+        if (vm->throwing) return 0;
+        if (js_truthy(vm, v)) *flags |= bits[i];
     }
-    case H_CREATE_TEXT: case H_CREATE_COMMENT: {
-        vector<char> t;
-        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
-        dom_node_h h = id == H_CREATE_TEXT ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
-        return sh_wrap(vm, h.index);
+    return 1;
+}
+jv script_nodes_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
+    (void)newt;
+    jv a1 = js_arg(vm, args, argc, 1), det = JV_NULL;
+    uint32_t ts = js_to_string(vm, js_arg(vm, args, argc, 0)), f;
+    if (!ts) return JV_HOLE;
+    if (!jv_is_nullish(a1) && !jv_is_obj(a1)) return idl_throw(vm, m == Event_new ? "The provided value is not of type 'EventInit'." : "The provided value is not of type 'CustomEventInit'.");
+    if (!sh_event_init(vm, a1, &f)) return JV_HOLE;
+    if (m == CustomEvent_new && jv_is_obj(a1)) {
+        /* its detail, null unless given */
+        det = js_get(vm, a1, js_atom_ascii(vm, "detail"));
+        if (vm->throwing) return JV_HOLE;
+        if (det == JV_UNDEF) det = JV_NULL;
     }
-    default: break;
-    }
-    if (!el) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation: this is not an Element");
-    switch (id) {
-    case H_GET_ATTR: {
-        vector<char> nm;
-        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
-        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
-        uint32_t at = sh_attr(d, x, data(nm), len(nm));
-        return at ? sh_span(vm, d, d->attr[at].value) : JV_NULL;
-    }
-    case H_HAS_ATTR: {
-        vector<char> nm;
-        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
-        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
-        return jv_bool(sh_attr(d, x, data(nm), len(nm)) != 0);
-    }
-    case H_SET_ATTR: {
-        vector<char> nm, v;
-        if (!sh_utf8(vm, a0, &nm) || !sh_utf8(vm, a1, &v)) return JV_HOLE;
-        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
-        int m = form_attr_matters(data(nm), len(nm)), had = m && sh_attr(d, x, data(nm), len(nm)) != 0;
-        dom_status st = dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), data(v), len(v));
-        if (st != DOM_OK) return sh_status(vm, st);
-        if (m) form_attr_changed(d, x, data(nm), len(nm), had);
-        if (len(nm) == 3 && memcmp(data(nm), "src", 3) == 0 && sh_script_elem(d, x)) sh_prepare(vm, x, SCRIPT_INSERTION_INSERTED);
-        return JV_UNDEF;
-    }
-    case H_REMOVE_ATTR: {
-        vector<char> nm;
-        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
-        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
-        int m = form_attr_matters(data(nm), len(nm)), had = m && sh_attr(d, x, data(nm), len(nm)) != 0;
-        dom_remove_attribute(d, node_handle(d, x), data(nm), len(nm));
-        if (m) form_attr_changed(d, x, data(nm), len(nm), had);
-        return JV_UNDEF;
-    }
-    case H_TOGGLE_ATTR: {
-        vector<char> nm;
-        if (!sh_utf8(vm, a0, &nm)) return JV_HOLE;
-        for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
-        int has = sh_attr(d, x, data(nm), len(nm)) != 0;
-        int want = argc > 1 ? js_truthy(vm, a1) : !has;
-        if (want && !has) dom_set_attribute(d, node_handle(d, x), data(nm), len(nm), "", 0);
-        if (!want && has) dom_remove_attribute(d, node_handle(d, x), data(nm), len(nm));
-        if (want != has && form_attr_matters(data(nm), len(nm))) form_attr_changed(d, x, data(nm), len(nm), has);
-        return jv_bool(want);
-    }
-    case H_ATTR_NAMES: {
-        uint32_t a = js_array_new(vm, 0);
-        for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
-            jv s = sh_name(vm, d, d->attr[at].name);
-            js_array_push(vm, a, s);
-        }
-        return jv_obj(a);
-    }
-    case H_MATCHES: case H_CLOSEST: {
-        vector<char> sel;
-        if (!sh_selector(vm, args, argc, &sel)) return JV_HOLE;
-        if (id == H_MATCHES) return jv_bool(css_selector_matches(d, x, data(sel), len(sel)));
-        for (uint32_t c = x; sh_is_elem(d, c); c = d->node[c].parent) if (css_selector_matches(d, c, data(sel), len(sel))) return sh_wrap(vm, c);
-        return JV_NULL;
-    }
-    case H_CLICK: sh_click_at(vm, x, 0); return JV_UNDEF;
-    case H_FOCUS: script_focus(vm, x); return JV_UNDEF;
-    case H_BLUR: script_blur(vm, x); return JV_UNDEF;
-    case H_RECT: case H_CLIENT_RECTS: {
-        /* the cascade and the layout as the page is now (run if the DOM changed since) */
-        sh_view(vm);
-        double r[4 * SH_RECTS_MAX], b[4];
-        uint32_t n = script_view_rects(vm->host, x, r, SH_RECTS_MAX);
-        if (n > SH_RECTS_MAX) n = SH_RECTS_MAX;
-        if (id == H_RECT) { sh_bounding(r, n, b); return sh_rect(vm, b); }
-        uint32_t a = js_array_new(vm, 0);
-        js_set_proto(vm, a, vm->host->protos[HP_RECTLIST]);
-        for (uint32_t i = 0; i < n; i++) { jv q = sh_rect(vm, r + 4 * i); js_array_push(vm, a, q); }
-        return jv_obj(a);
-    }
-    case H_INSERT_ADJ_HTML: {
-        vector<char> where, html;
-        if (!sh_utf8(vm, a0, &where) || !sh_utf8(vm, a1, &html)) return JV_HOLE;
-        for (size_t i = 0; i < len(where); i++) if (where[i] >= 'A' && where[i] <= 'Z') where[i] = (char)(where[i] + 32);
-        push(where, 0);
-        uint32_t p = d->node[x].parent;
-        if (strcmp(data(where), "beforebegin") == 0 && p) sh_insert_html(vm, p, x, data(html), len(html));
-        else if (strcmp(data(where), "afterbegin") == 0) sh_insert_html(vm, x, d->node[x].first_child, data(html), len(html));
-        else if (strcmp(data(where), "beforeend") == 0) sh_insert_html(vm, x, 0, data(html), len(html));
-        else if (strcmp(data(where), "afterend") == 0 && p) sh_insert_html(vm, p, d->node[x].next_sibling, data(html), len(html));
-        else return sh_dom_error(vm, "SyntaxError", "insertAdjacentHTML's position is none of beforebegin afterbegin beforeend afterend");
-        return JV_UNDEF;
-    }
-    default: break;
-    }
-    *handled = 0;
+    jv ev = sh_event_of(vm, iface, js_atom(vm, ts), f);
+    if (m == CustomEvent_new) vm->objs[jv_idx(ev)].x = det;
+    return ev;
+}
+
+static void sh_run_pending(js_vm *vm, uint32_t i);
+/* the host's tasks, from the timers' queue: an argument a number, or an object (sh_task_obj) */
+jv script_nodes_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
+    (void)id; (void)callee; (void)thisv;
+    jv a1 = js_arg(vm, args, argc, 1);
+    uint32_t kind = (uint32_t)js_to_number(vm, js_arg(vm, args, argc, 0)), arg = jv_is_obj(a1) ? jv_idx(a1) : (uint32_t)js_to_number(vm, a1);
+    if (kind >= SH_TASK_FETCH && kind <= SH_TASK_NOTE) script_fetch_task(vm, kind, arg);
+    else if (kind == SH_TASK_SCRIPT) sh_run_pending(vm, arg);
+    else if (kind == SH_TASK_HASH || kind == SH_TASK_NAV) script_input_task(vm, kind, arg);
+    else if (kind == SH_TASK_TRAVERSE) script_window_task(vm, kind, arg);
+    else if (kind == SH_TASK_MESSAGE) script_frames_task(vm, kind, arg);
     return JV_UNDEF;
 }
 
-/* ---- the page's globals and prototypes ---- */
+/* ---- the natives of the units whose members are not in the table yet ---- */
+
+/* a computed style's setProperty, getPropertyValue, removeProperty */
+static jv sh_computed_call(js_vm *vm, uint32_t id, uint32_t o, jv a0) {
+    uint32_t x = sh_owner(vm, o);
+    vector<char> name, v;
+    if (!x || !sh_utf8(vm, a0, &name)) return JV_HOLE;
+    if (id != H_ST_GET) {
+        push(name, 0);
+        char msg[300];
+        snprintf(msg, sizeof msg, "Failed to execute '%s' on 'CSSStyleDeclaration': These styles are computed, and therefore the '%s' property is read-only.",
+                 id == H_ST_SET ? "setProperty" : "removeProperty", data(name));
+        return sh_dom_error(vm, "NoModificationAllowedError", msg);
+    }
+    for (size_t i = 0; i < len(name); i++) if (name[i] >= 'A' && name[i] <= 'Z') name[i] = (char)(name[i] + 32);
+    sh_view(vm);
+    script_view_style(vm->host, x, data(name), len(name), &v);
+    return sh_str(vm, data(v), len(v));
+}
+jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
+    *handled = 1;
+    if (!vm->host->ready) { *handled = 0; return JV_UNDEF; }
+    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) return script_fetch_call(vm, id, callee, thisv, args, argc, newt, handled);
+    if (id >= SH_INPUT_FIRST && id < SH_INPUT_END) return script_input_call(vm, id, callee, thisv, args, argc, handled);
+    if (id >= SH_OBSERVE_FIRST && id < SH_OBSERVE_END) return script_observe_call(vm, id, callee, thisv, args, argc, handled);
+    if (id >= SH_WINDOW_FIRST && id < SH_WINDOW_END) return script_window_call(vm, id, callee, thisv, args, argc, handled);
+    if (id >= SH_FRAMES_FIRST && id < SH_FRAMES_END) return script_frames_call(vm, id, callee, thisv, args, argc, newt, handled);
+    if (id >= SH_CSSOM_FIRST && id < SH_CSSOM_END) return script_cssom_call(vm, id, callee, thisv, args, argc, handled);
+    if (id == H_ILLEGAL) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
+    if (jv_is_obj(thisv) && vm->objs[jv_idx(thisv)].kind == JK_HOST && idl_kind(vm->objs[jv_idx(thisv)].c) == HK_COMPUTED)
+        return sh_computed_call(vm, id, jv_idx(thisv), js_arg(vm, args, argc, 0));
+    /* an element's style's and a rule's (src/script/cssom.c) */
+    return script_cssom_style(vm, id == H_ST_GET ? 0 : id == H_ST_SET ? 1 : 2, thisv, args, argc);
+}
+
+/* the page's methods and interfaces made by hand, by those units */
 
 void sh_method(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t nargs) {
     uint32_t a = js_atom_ascii(vm, name);
@@ -2646,10 +2616,22 @@ uint32_t sh_interface(js_vm *vm, const char *name, uint32_t id, uint32_t p) {
     return f;
 }
 
-/* a location's parts of a URL (HTML 7.2.4): href, protocol, host, hostname, port,
-   pathname, search, hash, origin -- a file: page's origin as Chromium writes it */
-static void sh_location_fill(js_vm *vm, uint32_t loc, const char *url) {
-    size_t n = strlen(url), i = 0;
+/* ---- location (HTML 7.2.4): the page's URL, its parts read when they are asked for ---- */
+
+/* its object, one a document (the window's and the document's member, both) */
+static jv sh_location(js_vm *vm) {
+    struct js_host *h = vm->host;
+    if (!h->location) h->location = idl_new(vm, IDL_Location, 0);
+    return jv_obj(h->location);
+}
+/* a part of the page's URL: href, protocol, host, hostname, port, pathname, search, hash, origin -- a file: page's
+   origin as Chromium writes it */
+static jv sh_location_part(js_vm *vm, uint32_t m) {
+    vector<char> u;
+    sh_page_url_v(vm, &u);
+    size_t n = len(u), i = 0;
+    push(u, 0);
+    const char *url = data(u);
     while (i < n && url[i] != ':') i++;
     size_t scheme = i < n ? i + 1 : 0, at = scheme, host0 = 0, host1 = 0;
     if (at + 1 < n && url[at] == '/' && url[at + 1] == '/') {
@@ -2662,30 +2644,67 @@ static void sh_location_fill(js_vm *vm, uint32_t loc, const char *url) {
     }
     size_t path0 = at;
     while (at < n && url[at] != '?' && url[at] != '#') at++;
-    size_t path1 = at, q0 = at;
+    size_t path1 = at;
     while (at < n && url[at] != '#') at++;
-    size_t q1 = at;
-    size_t colon = host1;
+    size_t q1 = at, colon = host1;
     for (size_t k = host1; k > host0; k--) {
         if (url[k - 1] == ']') break;
         if (url[k - 1] == ':') { colon = k - 1; break; }
     }
-    char origin[600];
-    if (!net_url_origin(url, origin, sizeof origin)) snprintf(origin, sizeof origin, "null");
-    if (scheme == 5 && memcmp(url, "file:", 5) == 0) snprintf(origin, sizeof origin, "file://");
-    struct { const char *name; size_t off, len; } parts[] = {
-        { "\001href", 0, n }, { "protocol", 0, scheme }, { "host", host0, host1 - host0 }, { "hostname", host0, colon - host0 },
-        { "port", colon < host1 ? colon + 1 : host1, colon < host1 ? host1 - colon - 1 : 0 }, { "pathname", path0, path1 - path0 },
-        { "search", q0, q1 - q0 > 1 ? q1 - q0 : 0 }, { "\001hash", q1, n - q1 > 1 ? n - q1 : 0 } };
-    for (size_t k = 0; k < sizeof parts / sizeof parts[0]; k++)
-        js_define(vm, loc, js_atom_ascii(vm, parts[k].name), sh_str(vm, url + parts[k].off, parts[k].len), 0);
-    js_define(vm, loc, js_atom_ascii(vm, "origin"), sh_cstr(vm, origin), 0);
+    switch (m) {
+    case Location_protocol: return sh_str(vm, url, scheme);
+    case Location_host: return sh_str(vm, url + host0, host1 - host0);
+    case Location_hostname: return sh_str(vm, url + host0, colon - host0);
+    case Location_port: return colon < host1 ? sh_str(vm, url + colon + 1, host1 - colon - 1) : jv_str(A_EMPTY);
+    case Location_pathname: return sh_str(vm, url + path0, path1 - path0);
+    case Location_search: return q1 - path1 > 1 ? sh_str(vm, url + path1, q1 - path1) : jv_str(A_EMPTY);
+    case Location_hash: return n - q1 > 1 ? sh_str(vm, url + q1, n - q1) : jv_str(A_EMPTY);
+    case Location_origin: {
+        char origin[600];
+        if (scheme == 5 && memcmp(url, "file:", 5) == 0) return sh_cstr(vm, "file://");
+        return sh_cstr(vm, net_url_origin(url, origin, sizeof origin) ? origin : "null");
+    }
+    default: return sh_str(vm, url, n);
+    }
+}
+/* a part set: a navigation to the page's URL with it changed (URL's setters, 6.1); href the URL given */
+static void sh_location_put(js_vm *vm, uint32_t m, jv v) {
+    vector<char> u;
+    if (!sh_utf8(vm, v, &u)) return;
+    if (m == Location_hash) {
+        /* the page's URL with the hash given */
+        vector<char> full;
+        sh_page_url_v(vm, &full);
+        size_t cut = 0;
+        while (cut < len(full) && full[cut] != '#') cut++;
+        resize(full, cut, 0);
+        if (!len(u) || u[0] != '#') push(full, '#');
+        append_range(full, data(u), len(u));
+        script_navigate(vm, SCRIPT_NAV_CAUSE_LOCATION, data(full), len(full));
+        return;
+    }
+    if (m == Location_href) { script_navigate(vm, SCRIPT_NAV_CAUSE_LOCATION, data(u), len(u)); return; }
+    int which = m == Location_protocol ? URL_PROTOCOL : m == Location_host ? URL_HOST : m == Location_hostname ? URL_HOSTNAME :
+                m == Location_port ? URL_PORT : m == Location_pathname ? URL_PATHNAME : URL_SEARCH;
+    vector<char> page;
+    sh_page_url_v(vm, &page);
+    char href[8400], out[8400];
+    url_parts p, np;
+    if (!url_parse(data(page), len(page), 0, 0, href, sizeof href, &p)) return;
+    if (url_set(href, &p, which, data(u), len(u), out, sizeof out, &np)) script_navigate(vm, SCRIPT_NAV_CAUSE_LOCATION, out, strlen(out));
+}
+static jv sh_location_call(js_vm *vm, uint32_t m, jv a0) {
+    if (m == Location_toString) return sh_location_part(vm, Location_href);
+    vector<char> u;
+    if (m == Location_reload) sh_page_url_v(vm, &u);
+    else if (!sh_utf8(vm, a0, &u)) return JV_HOLE;
+    script_navigate(vm, m == Location_reload ? SCRIPT_NAV_CAUSE_RELOAD : SCRIPT_NAV_CAUSE_LOCATION, data(u), len(u));
+    return JV_UNDEF;
 }
 void sh_location_set(js_vm *vm, const char *url) {
     struct js_host *h = vm->host;
     clear(h->docurl);
     append_range(h->docurl, url, strlen(url));
-    if (h->location) sh_location_fill(vm, h->location, url);
 }
 
 /* ---- the collector's roots (vm->host_roots, src/js/gc.c) ---- */
@@ -2700,7 +2719,7 @@ void script_window_roots(js_vm *vm, vector<jv> *out);
 void script_frames_roots(js_vm *vm, vector<jv> *out);
 void script_cssom_roots(js_vm *vm, vector<jv> *out);
 /* every engine value the page's host holds outside the VM's tables, which the collector
-   marks as roots: this unit's (the prototypes, the live collections' objects, the task
+   marks as roots: this unit's (the prototypes and the interfaces, the live collections' objects, the task
    runner, location; and an object a listener of the VM's listens on, which the host fires
    its events at: an XMLHttpRequest), then each other unit's. The VM's own tables (a node's
    wrapper, the host's names, the listeners' functions, the timers') are the collector's */
@@ -2709,6 +2728,9 @@ static void sh_roots(js_vm *vm, vector<jv> *out) {
     if (!h) return;
     for (uint32_t i = 0; i < SCRIPT_PROTOS; i++) if (h->protos[i]) push(*out, jv_obj(h->protos[i]));
     for (size_t i = 0; i < len(h->lists); i++) if (h->lists[i].obj) push(*out, jv_obj(h->lists[i].obj));
+    for (size_t i = 0; i < len(h->idl_protos); i++) if (h->idl_protos[i]) push(*out, jv_obj(h->idl_protos[i]));
+    for (size_t i = 0; i < len(h->idl_ctors); i++) if (h->idl_ctors[i]) push(*out, jv_obj(h->idl_ctors[i]));
+    for (size_t i = 0; i < len(h->idl_pairs); i++) push(*out, jv_obj(h->idl_pairs[i]));
     if (h->task_fn) push(*out, jv_obj(h->task_fn));
     if (h->location) push(*out, jv_obj(h->location));
     for (size_t i = 0; i < len(vm->listeners); i++) {
@@ -2724,7 +2746,7 @@ static void sh_roots(js_vm *vm, vector<jv> *out) {
     script_cssom_roots(vm, out);
 }
 
-/* the VM made for the page: the host's names, its prototypes, window and document */
+/* the VM made for the page: its window, and the interfaces' members on it (src/script/idl.c) */
 static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *url, uint32_t *source);
 static void sh_ready(js_vm *vm) {
     struct js_host *h = vm->host;
@@ -2741,145 +2763,29 @@ static void sh_ready(js_vm *vm) {
        the host's calls (a script's run, a listener's, a timer's, an observer's, a microtask's, an upgrade's) passes
        what it made as arguments, or holds it among its roots */
     vm->gc_live_depth = 1;
-    resize(vm->hatoms, HA_N, 0u);
-    for (uint32_t i = 0; i < HA_N; i++) {
-        uint32_t a = js_atom_ascii(vm, sh_names[i]);
-        vm->hatoms[i] = a;
-        if ((size_t)HA_N + a >= len(vm->hatoms)) resize(vm->hatoms, (size_t)HA_N + a + 1, 0u);
-        vm->hatoms[HA_N + a] = i + 1;
-    }
-    uint32_t node = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    uint32_t elem = js_obj_new(vm, JK_PLAIN, node);
-    uint32_t chr = js_obj_new(vm, JK_PLAIN, node);
-    uint32_t docp = js_obj_new(vm, JK_PLAIN, node);
-    vm->host->protos[HP_NODE] = node;
-    vm->host->protos[HP_ELEMENT] = elem;
-    vm->host->protos[HP_CHARDATA] = chr;
-    vm->host->protos[HP_DOCUMENT] = docp;
-    vm->host->protos[HP_CLASSLIST] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host->protos[HP_STYLE] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host->protos[HP_DATASET] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host->protos[HP_EVENT] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host->protos[HP_NODELIST] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host->protos[HP_HTMLCOLLECTION] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host->protos[HP_DOMRECT] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host->protos[HP_RECTLIST] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    vm->host_kinds = HP_N;
-    sh_method(vm, node, "appendChild", H_APPEND_CHILD, 1);
-    sh_method(vm, node, "insertBefore", H_INSERT_BEFORE, 2);
-    sh_method(vm, node, "removeChild", H_REMOVE_CHILD, 1);
-    sh_method(vm, node, "replaceChild", H_REPLACE_CHILD, 2);
-    sh_method(vm, node, "contains", H_CONTAINS, 1);
-    sh_method(vm, node, "hasChildNodes", H_HAS_CHILD_NODES, 0);
-    sh_method(vm, node, "cloneNode", H_CLONE_NODE, 1);
-    sh_method(vm, node, "addEventListener", H_ADD_LISTENER, 2);
-    sh_method(vm, node, "removeEventListener", H_REMOVE_LISTENER, 2);
-    sh_method(vm, node, "dispatchEvent", H_DISPATCH, 1);
-    sh_method(vm, node, "remove", H_REMOVE, 0);
-    sh_method(vm, node, "before", H_BEFORE, 0);
-    sh_method(vm, node, "after", H_AFTER, 0);
-    sh_method(vm, node, "replaceWith", H_REPLACE_WITH, 0);
-    sh_method(vm, node, "append", H_APPEND, 0);
-    sh_method(vm, node, "prepend", H_PREPEND, 0);
-    sh_method(vm, node, "replaceChildren", H_REPLACE_CHILDREN, 0);
-    sh_method(vm, node, "querySelector", H_QS, 1);
-    sh_method(vm, node, "querySelectorAll", H_QSA, 1);
-    sh_method(vm, node, "getElementsByTagName", H_BY_TAG, 1);
-    sh_method(vm, node, "getElementsByClassName", H_BY_CLASS, 1);
-    sh_method(vm, elem, "getAttribute", H_GET_ATTR, 1);
-    sh_method(vm, elem, "setAttribute", H_SET_ATTR, 2);
-    sh_method(vm, elem, "setAttributeNS", H_SET_ATTR_NS, 3);
-    sh_method(vm, elem, "getAttributeNS", H_GET_ATTR_NS, 2);
-    sh_method(vm, elem, "removeAttribute", H_REMOVE_ATTR, 1);
-    sh_method(vm, elem, "hasAttribute", H_HAS_ATTR, 1);
-    sh_method(vm, elem, "toggleAttribute", H_TOGGLE_ATTR, 1);
-    sh_method(vm, elem, "getAttributeNames", H_ATTR_NAMES, 0);
-    sh_method(vm, elem, "matches", H_MATCHES, 1);
-    sh_method(vm, elem, "closest", H_CLOSEST, 1);
-    sh_method(vm, elem, "click", H_CLICK, 0);
-    sh_method(vm, elem, "focus", H_FOCUS, 0);
-    sh_method(vm, elem, "blur", H_BLUR, 0);
-    sh_method(vm, elem, "getBoundingClientRect", H_RECT, 0);
-    sh_method(vm, elem, "getClientRects", H_CLIENT_RECTS, 0);
-    sh_method(vm, elem, "insertAdjacentHTML", H_INSERT_ADJ_HTML, 2);
-    sh_method(vm, docp, "getElementById", H_BY_ID, 1);
-    sh_method(vm, docp, "createElement", H_CREATE_ELEMENT, 1);
-    sh_method(vm, docp, "createTextNode", H_CREATE_TEXT, 1);
-    sh_method(vm, docp, "createComment", H_CREATE_COMMENT, 1);
-    sh_method(vm, docp, "getElementsByName", H_BY_NAME, 1);
-    sh_method(vm, docp, "write", H_WRITE, 1);
-    sh_method(vm, docp, "writeln", H_WRITELN, 1);
-    sh_method(vm, docp, "open", H_DOC_OPEN, 0);
-    sh_method(vm, docp, "close", H_DOC_CLOSE, 0);
-    /* the collections: item and namedItem their own; a NodeList's forEach and iterators,
-       and an HTMLCollection's iterator, Array.prototype's (WebIDL's indexed iterables) */
-    uint32_t nlp = vm->host->protos[HP_NODELIST], hcp = vm->host->protos[HP_HTMLCOLLECTION];
-    sh_method(vm, nlp, "item", H_LIST_ITEM, 1);
-    sh_method(vm, hcp, "item", H_LIST_ITEM, 1);
-    sh_method(vm, hcp, "namedItem", H_LIST_NAMED, 1);
-    static const char *const iters[] = { "forEach", "entries", "keys", "values" };
-    for (size_t i = 0; i < 4; i++) {
-        uint32_t a = js_atom_ascii(vm, iters[i]);
-        js_define(vm, nlp, a, js_get(vm, jv_obj(vm->array_proto), a), JS_SHAPE_HIDDEN);
-    }
-    jv values = js_get(vm, jv_obj(vm->array_proto), js_atom_ascii(vm, "values"));
-    js_define(vm, nlp, JS_KEY_ITERATOR, values, JS_SHAPE_HIDDEN);
-    js_define(vm, hcp, JS_KEY_ITERATOR, values, JS_SHAPE_HIDDEN);
-    js_define(vm, nlp, JS_SYM_KEY | JSYM_TO_STRING_TAG, sh_cstr(vm, "NodeList"), JS_SHAPE_HIDDEN);
-    js_define(vm, hcp, JS_SYM_KEY | JSYM_TO_STRING_TAG, sh_cstr(vm, "HTMLCollection"), JS_SHAPE_HIDDEN);
-    uint32_t cl = vm->host->protos[HP_CLASSLIST];
-    sh_method(vm, cl, "add", H_CL_ADD, 1);
-    sh_method(vm, cl, "remove", H_CL_REMOVE, 1);
-    sh_method(vm, cl, "toggle", H_CL_TOGGLE, 1);
-    sh_method(vm, cl, "contains", H_CL_CONTAINS, 1);
-    sh_method(vm, cl, "replace", H_CL_REPLACE, 2);
-    sh_method(vm, cl, "item", H_CL_ITEM, 1);
-    sh_method(vm, cl, "toString", H_CL_TOSTRING, 0);
-    uint32_t sp = vm->host->protos[HP_STYLE];
+    /* the prototypes the units whose members are not in the table yet add theirs to */
+    static const uint32_t hp[] = { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_SHADOWROOT, HP_EVENT, HP_NODELIST };
+    static const uint32_t ip[] = { IDL_Node, IDL_Element, IDL_CharacterData, IDL_Document, IDL_ShadowRoot, IDL_Event, IDL_NodeList };
+    for (size_t i = 0; i < sizeof hp / sizeof hp[0]; i++) h->protos[hp[i]] = idl_proto(vm, ip[i]);
+    uint32_t sp = js_obj_new(vm, JK_PLAIN, vm->object_proto);
+    h->protos[HP_STYLE] = sp;
+    /* the window: the global object, the table's members put on it; the engine's performance its performance member's
+       value, the viewport's size its innerWidth and innerHeight */
+    uint32_t g = vm->global, pa = js_atom_ascii(vm, "performance"), pf = 0;
+    jv perf = JV_UNDEF;
+    if (js_get_own(vm, g, pa, &perf, &pf)) js_delete(vm, g, pa);
+    idl_window(vm);
+    idl_set_same(vm, g, AREA_nodes, window_performance, perf);
+    idl_set_field(vm, g, window_innerWidth, jv_num(h->view_w));
+    idl_set_field(vm, g, window_innerHeight, jv_num(h->view_h));
     sh_method(vm, sp, "setProperty", H_ST_SET, 2);
     sh_method(vm, sp, "getPropertyValue", H_ST_GET, 1);
     sh_method(vm, sp, "removeProperty", H_ST_REMOVE, 1);
-    uint32_t ep = vm->host->protos[HP_EVENT];
-    sh_method(vm, ep, "preventDefault", H_EV_PREVENT, 0);
-    sh_method(vm, ep, "stopPropagation", H_EV_STOP, 0);
-    sh_method(vm, ep, "stopImmediatePropagation", H_EV_STOP_NOW, 0);
-    /* the interfaces, for instanceof */
-    sh_interface(vm, "Node", H_ILLEGAL, node);
-    sh_interface(vm, "Element", H_ILLEGAL, elem);
-    sh_interface(vm, "HTMLElement", H_ILLEGAL, elem);
-    sh_interface(vm, "CharacterData", H_ILLEGAL, chr);
-    sh_interface(vm, "Text", H_ILLEGAL, chr);
-    sh_interface(vm, "Document", H_ILLEGAL, docp);
-    sh_interface(vm, "DOMTokenList", H_ILLEGAL, cl);
     sh_interface(vm, "CSSStyleDeclaration", H_ILLEGAL, sp);
-    sh_interface(vm, "NodeList", H_ILLEGAL, nlp);
-    /* DOMRect, and getClientRects' list of them: an array of DOMRectList's prototype */
-    uint32_t drp = vm->host->protos[HP_DOMRECT], rlp = vm->host->protos[HP_RECTLIST];
-    sh_method(vm, drp, "toJSON", H_RECT_JSON, 0);
-    sh_method(vm, rlp, "item", H_LIST_ITEM, 1);
-    js_define(vm, rlp, JS_KEY_ITERATOR, values, JS_SHAPE_HIDDEN);
-    sh_interface(vm, "DOMRect", H_ILLEGAL, drp);
-    sh_interface(vm, "DOMRectList", H_ILLEGAL, rlp);
-    sh_interface(vm, "HTMLCollection", H_ILLEGAL, hcp);
-    sh_interface(vm, "Event", H_EVENT, ep);
-    uint32_t cep = js_obj_new(vm, JK_PLAIN, ep);
-    sh_interface(vm, "CustomEvent", H_CUSTOM_EVENT, cep);
-    /* the window: the global object */
-    uint32_t g = vm->global;
-    js_define(vm, g, sh_atom(vm, HA_WINDOW), jv_obj(g), JS_SHAPE_HIDDEN);
-    js_define(vm, g, sh_atom(vm, HA_SELF), jv_obj(g), JS_SHAPE_HIDDEN);
     h->ready = 1;
-    jv dw = sh_wrap(vm, 1);
-    js_define(vm, g, sh_atom(vm, HA_DOCUMENT), dw, JS_SHAPE_HIDDEN);
-    sh_method(vm, g, "addEventListener", H_WIN_ADD, 2);
-    sh_method(vm, g, "removeEventListener", H_WIN_REMOVE, 2);
-    sh_method(vm, g, "dispatchEvent", H_WIN_DISPATCH, 1);
-    sh_method(vm, g, "requestAnimationFrame", H_RAF, 1);
-    sh_method(vm, g, "cancelAnimationFrame", H_CAF, 1);
-    sh_method(vm, g, "getComputedStyle", H_COMPUTED, 1);
-    sh_method(vm, g, "alert", H_ALERT, 1);
-    /* the host's task runner, and the network's globals (src/script/fetch.c) */
-    h->task_fn = js_native_new(vm, H_TASK, js_atom_ascii(vm, "task"), 2);
+    sh_wrap(vm, 1);
+    /* the host's task runner, and the units' own parts */
+    h->task_fn = idl_native(vm, NATIVE_task, JV_UNDEF);
     script_fetch_setup(vm);
     script_input_setup(vm);
     script_observe_setup(vm);
@@ -2887,48 +2793,6 @@ static void sh_ready(js_vm *vm) {
     script_window_setup(vm);
     script_cssom_setup(vm);
     if (h->fr) script_frames_setup(vm);
-    sh_method(vm, h->protos[HP_SHADOWROOT], "getElementById", H_BY_ID, 1);
-    js_define(vm, g, js_atom_ascii(vm, "innerWidth"), jv_num(h->view_w), JS_SHAPE_HIDDEN);
-    js_define(vm, g, js_atom_ascii(vm, "innerHeight"), jv_num(h->view_h), JS_SHAPE_HIDDEN);
-    /* the viewport does not scroll */
-    static const char *const scrolls[] = { "scrollX", "scrollY", "pageXOffset", "pageYOffset" };
-    for (size_t i = 0; i < 4; i++) js_define(vm, g, js_atom_ascii(vm, scrolls[i]), jv_num(0), JS_SHAPE_HIDDEN);
-    js_define(vm, g, js_atom_ascii(vm, "devicePixelRatio"), jv_num(1), JS_SHAPE_HIDDEN);
-    /* location: the page's URL and its parts */
-    uint32_t loc = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    char page[4200];
-    sh_page_url(vm, page, sizeof page);
-    sh_location_fill(vm, loc, page);
-    sh_method(vm, loc, "toString", H_LOC_STRING, 0);
-    sh_method(vm, loc, "assign", H_LOC_ASSIGN, 1);
-    sh_method(vm, loc, "replace", H_LOC_REPLACE, 1);
-    sh_method(vm, loc, "reload", H_LOC_RELOAD, 0);
-    static const char *const locn[] = { "href", "hash" };
-    for (int i = 0; i < 2; i++) {
-        uint32_t a = js_atom_ascii(vm, locn[i]);
-        jv get = jv_obj(js_native_new(vm, i ? H_LOC_HASH_GET : H_LOC_HREF_GET, a, 0));
-        jv set = jv_obj(js_native_new(vm, i ? H_LOC_HASH_SET : H_LOC_HREF_SET, a, 1));
-        js_define_accessor(vm, loc, a, get, set, 0);
-    }
-    h->location = loc;
-    js_define(vm, g, js_atom_ascii(vm, "location"), jv_obj(loc), JS_SHAPE_HIDDEN);
-    uint32_t nav = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    js_define(vm, nav, js_atom_ascii(vm, "userAgent"), sh_cstr(vm, "Ambitious/0.1 (a reasoning-native browser)"), 0);
-    /* Chromium's headless shell's, but its user agent, which is Ambitious's own */
-    js_define(vm, nav, js_atom_ascii(vm, "language"), sh_cstr(vm, "en-US"), 0);
-    uint32_t langs = js_array_new(vm, 0);
-    js_array_push(vm, langs, sh_cstr(vm, "en-US"));
-    js_define(vm, nav, js_atom_ascii(vm, "languages"), jv_obj(langs), 0);
-    static const char *const nk[] = { "platform", "vendor", "vendorSub", "product", "productSub", "appName", "appCodeName" };
-    static const char *const nv[] = { "Linux x86_64", "Google Inc.", "", "Gecko", "20030107", "Netscape", "Mozilla" };
-    for (int i = 0; i < 7; i++) js_define(vm, nav, js_atom_ascii(vm, nk[i]), sh_cstr(vm, nv[i]), 0);
-    js_define(vm, nav, js_atom_ascii(vm, "cookieEnabled"), JV_TRUE, 0);
-    js_define(vm, nav, js_atom_ascii(vm, "onLine"), JV_TRUE, 0);
-    js_define(vm, nav, js_atom_ascii(vm, "pdfViewerEnabled"), JV_FALSE, 0);
-    js_define(vm, nav, js_atom_ascii(vm, "maxTouchPoints"), jv_num(0), 0);
-    js_define(vm, nav, js_atom_ascii(vm, "hardwareConcurrency"), jv_num(4), 0);
-    js_define(vm, nav, js_atom_ascii(vm, "doNotTrack"), JV_NULL, 0);
-    js_define(vm, g, js_atom_ascii(vm, "navigator"), jv_obj(nav), JS_SHAPE_HIDDEN);
 }
 
 /* ---- the page's scripts ---- */
@@ -4176,7 +4040,7 @@ void script_settle(js_vm *vm) {
     for (size_t i = 0; i < len(vm->listeners); i++) {
         js_listener l = vm->listeners[i];
         if (l.attr != 2 || !l.rec || !h->rt->listener[l.rec].live) continue;
-        if (sh_prop_handler(vm, l.target, l.type) == JV_UNDEF) listener_free(h->rt, listener_handle(h->rt, l.rec));
+        if (!js_is_callable(vm, sh_handler(vm, l.target, l.type, idl_handler_key(vm, l.type), 0))) listener_free(h->rt, listener_handle(h->rt, l.rec));
     }
     /* localStorage kept in the profile */
     script_storage_save(vm);

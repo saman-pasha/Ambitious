@@ -322,6 +322,7 @@ static jv co_host_obj(js_vm *vm, uint32_t kind, uint32_t proto, uint32_t a, uint
     vm->objs[o].a = a;
     vm->objs[o].b = b;
     vm->objs[o].c = kind;
+    vm->objs[o].flags |= JO_EXOTIC | JO_NAMES_FIRST;
     return jv_obj(o);
 }
 static uint32_t co_proto(js_vm *vm, uint32_t cp) {

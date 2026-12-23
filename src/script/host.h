@@ -15,6 +15,8 @@
 /* a host object's kind, in the low byte of its c slot (idl_kind; its interface's number is above it: idl.h). HK_LIST: a
    live collection (a: its record in the host's lists) or a list that stays as it was made (a 0: its items in the array x
    holds); HK_WINDOW_NAMES: the window's named properties' object */
+#define idl_kind(c) ((c) & 255u)
+#define idl_iface_of(c) ((c) >> 8)
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
        HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES };
 /* its prototypes, in the host's protos */
@@ -127,6 +129,10 @@ void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, uint32_t key, jv v
    run, the slots whose nodes changed signalled (src/script/idl.c calls it); a native of the numbers above, called */
 void script_after_call(js_vm *vm);
 jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
+/* an object of a unit whose members are not in the table yet: a property the unit answers before the object's own, 1 and
+   *v; one written (handled: the unit's) */
+int script_unlisted_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v);
+int script_unlisted_put(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled);
 jv sh_dom_error(js_vm *vm, const char *name, const char *msg);
 void sh_method(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t nargs);
 uint32_t sh_interface(js_vm *vm, const char *name, uint32_t id, uint32_t p);
@@ -200,20 +206,13 @@ jv script_observe_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
 void script_observe_flush(js_vm *vm);
 /* ---- custom.c's: custom elements and shadow trees ---- */
 void script_custom_setup(js_vm *vm);
-jv script_custom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled);
 /* the reactions (lifecycle callbacks) to the DOM's changes since they were last read */
 void script_custom_flush(js_vm *vm);
 /* the definition of a name (its place plus one, 0 for none); the element its constructor makes */
 uint32_t script_custom_def(js_vm *vm, const char *s, size_t n);
 jv script_custom_create(js_vm *vm, uint32_t def);
-/* an HTML element's wrapper's prototype, its interface's (HTMLButtonElement ...: 0 for
-   Element's own, before the interfaces are made); a form-associated custom element (one
-   its definition made), whether it is a candidate for constraint validation, its form
-   owner's reset told to those it owns (formResetCallback); createElement(name, { is }) */
-uint32_t script_iface_proto(js_vm *vm, uint32_t x);
-/* the global's prototype's property (kind 0): an HTML element interface's name, the
-   interfaces made then (src/script/custom.c) */
-jv script_custom_iface_get(js_vm *vm, uint32_t atom, int *handled);
+/* a form-associated custom element (one its definition made), whether it is a candidate for constraint validation, its
+   form owner's reset told to those it owns (formResetCallback); createElement(name, { is }) */
 int script_custom_face(const struct js_host *h, uint32_t x);
 int script_custom_will_validate(js_vm *vm, uint32_t x);
 void script_custom_reset(js_vm *vm, uint32_t form);
