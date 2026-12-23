@@ -85,6 +85,10 @@ typedef struct sh_hdr { uint32_t next, noff, nlen, voff, vlen, live; } sh_hdr;
    parse found async; its element, a NODE, and that node's generation, the loader's RECORD
    of its src, how it came (script_insertion), whether it has run */
 typedef struct sh_pend { uint32_t node, gen, resource, how, done, spare; } sh_pend;
+/* a step of the parser's still to come (src/script/parse.c): what it does (SP_IN ...), the NODE it does it to, the NODE
+   it goes into and the one it goes before (0: at the end), each with its generation; an attribute's name, a names' atom
+   of the document's; the characters added or the attribute's value, TEXT of the document's */
+typedef struct sh_step { uint32_t what, parent, pgen, node, ngen, before, bgen, name; amb_span text; } sh_step;
 /* a FormData's entry (src/script/input.c): its owner, the FormData object, a ROOT while the
    entry is live (kept by its index, as a header is); its name and value, TEXT in the
    network text; its control, a NODE (0 for one a script appended); whether it is live */
@@ -122,8 +126,13 @@ typedef struct sh_cdef {
    ElementInternals, a ROOT (0: none attached); its is value as createElement or its
    constructor gave it (TEXT in the host's custom text; none: its is attribute's); the form
    owner a form-associated one was last told of (a NODE, plus one: 0 never told) and the
-   disabled state (plus one) */
-typedef struct sh_cel { uint32_t node, gen, def, state, conn, internals, isoff, islen, ftold, dtold; } sh_cel;
+   disabled state (plus one); its reactions' queue, the places (plus one) of the first and the last; whether it is
+   the unknown element of the page a failed constructor left */
+typedef struct sh_cel { uint32_t node, gen, def, state, unknown, internals, isoff, islen, ftold, dtold, rfirst, rlast; } sh_cel;
+/* a reaction an element owes (src/script/custom.c): what it is (its upgrade, connected, disconnected, an attribute's
+   change: the attribute's name, the DOM's, where its local name begins and its namespace, whether it had and has a value, the
+   values, spans of the DOM's text); the next of its element's queue (its place plus one). No root */
+typedef struct sh_react { uint32_t what, name, from, ns, had, has, next, spare; amb_span old, now; } sh_react;
 /* a session history entry (src/script/window.c): its URL, TEXT in the host's history text,
    whether it is the page's document's (the blank entry is not), its state, a ROOT */
 typedef struct sh_hent { uint32_t uoff, ulen, doc, spare; jv state; } sh_hent;
@@ -286,6 +295,10 @@ struct js_host {
     vector<char> wtext;
     vector<uint32_t> wnodes;
     uint32_t wscript, cur_script, parsing, ext_run, opened;
+    /* the parser's steps still to come (src/script/parse.c), the last the next; the script of the page's own text that
+       runs now and the element the parser has open at it (NODEs, 0 for none), where what the script writes goes */
+    vector<sh_step> steps;
+    uint32_t step_x, step_par;
     /* the user (src/script/input.c): the focused element, a NODE, and its generation, and
        its value when it took focus (for its change event, TEXT); the pointer: whether it is
        on the page, where, the element under it (a NODE); the click event a user's click
@@ -314,13 +327,17 @@ struct js_host {
        them (plus one), the construction stack (the NODEs being upgraded, ~0 once
        constructed), whenDefined's waiting promises (three a promise: the promise, a ROOT
        until it is settled; its name's atom; settled), the names and observed attributes
-       (TEXT); how far the DOM's log was read for the reactions, whether reactions are
-       running, the registry object, a ROOT */
+       (TEXT); the reactions the elements owe; how far the DOM's log was read for them, how many
+       runs of them are under way, the registry object, a ROOT, how many constructors and
+       callbacks have run, how many reactions are owed; how many definitions are
+       form-associated; the element the parser is making (a NODE; 0: none), and whether a
+       constructor the parser called runs (document.write is refused) */
     vector<sh_cdef> cdefs;
     vector<sh_cel> cels;
     vector<uint32_t> cmap, cstack, cwait;
     vector<char> ctext;
-    uint32_t ce_pos, in_reactions, registry, spare5;
+    vector<sh_react> creact;
+    uint32_t ce_pos, in_reactions, registry, ce_ran, ce_owed, ce_face, ce_node, ce_parser;
     /* the input element name's atom once the document has one (and how many names it had
        when it was last looked for): an insertion's radio groups are looked at only then;
        whether a script has named an HTML element interface, which makes them (its wrappers

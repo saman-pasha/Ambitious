@@ -1010,7 +1010,9 @@ static int html_shadow_host_ok(const dom_document *d, uint32_t x) {
    that node may host a shadow root and hosts none: its shadow root attached, declarative, with the
    template's shadowrootdelegatesfocus, shadowrootclonable and shadowrootserializable; the template is pushed
    onto the stack of open elements alone, its contents the root, so that what it holds goes into the shadow
-   tree, and is never in the document. 1 when it was so; 0, a template inserted as any other */
+   tree, and is never in the document. 1 when it was so; 0, a template inserted as any other. After a script the
+   template's element is made too, in no tree: should the host have a root of its own by the time the parser comes
+   here, it is a template like any other (src/script/parse.c) */
 static int declarative_shadow(CTX, uint32_t t) {
     uint32_t ma = tk_attr(p, t, "shadowrootmode");
     if (!ma || c->fragment || st_len(open) < 2) return 0;
@@ -1019,6 +1021,7 @@ static int declarative_shadow(CTX, uint32_t t) {
     html_open ac = adjusted_current(c);
     uint32_t host = ac.node.index;
     if (!host || ac.ns != DOM_NAMESPACE_HTML || !html_shadow_host_ok(d, host) || d->node[host].shadow) return 0;
+    if (d->detail_len > 1) create_element(ARGS, t);
     dom_node_h r = dom_attach_shadow(d, ac.node, opened ? DOM_SHADOW_MODE_OPEN : DOM_SHADOW_MODE_CLOSED, DOM_SLOT_ASSIGNMENT_NAMED,
                                      tk_attr(p, t, "shadowrootdelegatesfocus") != 0, tk_attr(p, t, "shadowrootclonable") != 0,
                                      tk_attr(p, t, "shadowrootserializable") != 0, 1);
@@ -1047,7 +1050,13 @@ static int in_head(CTX) {
         if (IN(tag, T_NOFRAMES, T_STYLE)) { generic_text_element(ARGS, t, HTML_TZ_RAWTEXT); return 0; }
         if (tag == T_NOSCRIPT && html_scripting_flag) { generic_text_element(ARGS, t, HTML_TZ_RAWTEXT); return 0; }
         if (tag == T_NOSCRIPT) { insert_element(ARGS, t); c->mode = M_IN_HEAD_NOSCRIPT; return 0; }
-        if (tag == T_SCRIPT) { generic_text_element(ARGS, t, HTML_TZ_SCRIPT); return 0; }
+        if (tag == T_SCRIPT) {
+            /* the changes' details kept from here on: what comes after the script is taken back until it has run
+               (src/script/parse.c) */
+            if (html_scripting_flag) dom_keep_details(d);
+            generic_text_element(ARGS, t, HTML_TZ_SCRIPT);
+            return 0;
+        }
         if (tag == T_TEMPLATE) {
             afe_push_marker(afe);
             c->frameset_ok = 0;
@@ -1991,6 +2000,7 @@ static int in_foreign(CTX) {
     }
     if (k == HTML_TOKEN_KIND_START_TAG) {
         int ns = adjusted_current(c).ns;
+        if (html_scripting_flag && tk_name_is(p, t, "script")) dom_keep_details(d);    /* as an HTML script's (in_head) */
         insert_foreign(ARGS, t, ns);
         /* self-closing: popped (an SVG script's end tag would pop it too) */
         if (p->token[t].self_closing) st_pop(open);
