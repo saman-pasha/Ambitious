@@ -4,6 +4,7 @@ bidi: 114 of 114 boxes within 1px of Chromium's
 blockimg: 20 of 20 boxes within 1px of Chromium's
 bmp: 28 of 28 boxes within 1px of Chromium's
 body-overflow: 5 of 5 boxes within 1px of Chromium's
+brends: 162 of 162 boxes within 1px of Chromium's
 brokenimg: 14 of 14 boxes within 1px of Chromium's
 cff: 24 of 24 boxes within 1px of Chromium's
 clip: 12 of 12 boxes within 1px of Chromium's
@@ -15,6 +16,7 @@ controls: 38 of 38 boxes within 1px of Chromium's
 counter-styles: 126 of 126 boxes within 1px of Chromium's
 coverage: 17 of 17 boxes within 1px of Chromium's
 cssom-apply: 18 of 18 boxes within 1px of Chromium's
+ctlbase: 764 of 764 boxes within 1px of Chromium's
 darkcontrols: 31 of 31 boxes within 1px of Chromium's
 datefile: 33 of 33 boxes within 1px of Chromium's
 disabled: 31 of 31 boxes within 1px of Chromium's
@@ -25,7 +27,7 @@ flex-baseline: 79 of 79 boxes within 1px of Chromium's
 flex-lastbaseline: 126 of 126 boxes within 1px of Chromium's
 flex: 44 of 44 boxes within 1px of Chromium's
 flexalign: 397 of 397 boxes within 1px of Chromium's
-floatbeside: 684 of 684 boxes within 1px of Chromium's
+floatbeside: 691 of 691 boxes within 1px of Chromium's
 floatmargins: 890 of 890 boxes within 1px of Chromium's
 floats: 19 of 19 boxes within 1px of Chromium's
 fracimg: 15 of 15 boxes within 1px of Chromium's
@@ -82,6 +84,7 @@ ratio-grid: 152 of 152 boxes within 1px of Chromium's
 ratio-replaced: 89 of 89 boxes within 1px of Chromium's
 roundimg: 10 of 10 boxes within 1px of Chromium's
 scripts: 22 of 22 boxes within 1px of Chromium's
+scrollbase: 216 of 216 boxes within 1px of Chromium's
 selectors: 21 of 21 boxes within 1px of Chromium's
 shadow-dsd: 29 of 29 boxes within 1px of Chromium's
 shadow-layout: 45 of 45 boxes within 1px of Chromium's
@@ -93,12 +96,22 @@ sticky-inline: 33 of 33 boxes within 1px of Chromium's
 sticky: 41 of 41 boxes within 1px of Chromium's
 symbols: 20 of 20 boxes within 1px of Chromium's
 tabindent: 463 of 463 boxes within 1px of Chromium's
+tableanon: 549 of 549 boxes within 1px of Chromium's
+tablebase: 1433 of 1433 boxes within 1px of Chromium's
+tablecaps: 1598 of 1598 boxes within 1px of Chromium's
+tablecells: 812 of 812 boxes within 1px of Chromium's
+tablegone: 771 of 771 boxes within 1px of Chromium's
+tablekinds: 1302 of 1302 boxes within 1px of Chromium's
+tablerows: 1152 of 1152 boxes within 1px of Chromium's
+tablertl: 425 of 425 boxes within 1px of Chromium's
 tables-caption: 30 of 30 boxes within 1px of Chromium's
 tables-collapse: 50 of 50 boxes within 1px of Chromium's
 tables-cols: 53 of 53 boxes within 1px of Chromium's
 tables-empty: 30 of 30 boxes within 1px of Chromium's
 tables-fixed: 42 of 42 boxes within 1px of Chromium's
 tables-spacing: 55 of 55 boxes within 1px of Chromium's
+tableshares: 588 of 588 boxes within 1px of Chromium's
+tablesize: 1200 of 1200 boxes within 1px of Chromium's
 text: 9 of 9 boxes within 1px of Chromium's
 textlast: 364 of 364 boxes within 1px of Chromium's
 texttransform: 17 of 17 boxes within 1px of Chromium's

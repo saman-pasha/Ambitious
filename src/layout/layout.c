@@ -3,8 +3,8 @@
 
    Boxes, over the flat tree (src/dom/dom.h): a shadow host's children are its shadow
    root's, a slot's its assigned nodes or else its fallback, and a slot is display: contents
-   (the user agent's sheet); a table's rows and cells and a list item's ordinal are read from
-   the DOM's children. The root element's box is the viewport box's child. An element whose
+   (the user agent's sheet); a list item's ordinal is read from the DOM's children. The root
+   element's box is the viewport box's child. An element whose
    display is block, list-item, table, flex, grid or flow-root makes a
    block-level box. An inline element makes no box: its text and
    its inline children are laid out in its block container's lines, its margins,
@@ -48,8 +48,9 @@
    one axis alone) and its contributions to its tracks go through it, the container
    laying an item out again when its size in one axis comes of the other's. A replaced
    element takes the ratio named, or its natural one beside auto; an img of width and
-   height attributes has theirs until it has its own. Not done: a table's box, whose
-   ratio (and min- and max-height) are not read.
+   height attributes has theirs until it has its own. A table's grid takes its height
+   of its width by it. Not done: a table in a column flex container that wraps, whose
+   width is its height's by its ratio in Blink.
 
    Fieldsets (HTML 15.3.13). The rendered legend is shrunk to fit and set on the
    top border, its auto margins aligning it (right to left, from the right); a
@@ -238,9 +239,19 @@
    width above or below its border box (caption-side); a cell empty-cells: hide leaves
    empty without its background and borders (cell_hidden: its row's, row group's and
    columns' backgrounds are drawn in it); a cell's content where its vertical-align puts
-   it (its row's or row group's when it has none, the middle when none has). Not done:
-   right to left (columns from the left), visibility: collapse, baseline alignment in
-   rows, percentage heights of rows and row groups.
+   it (its row's or row group's when it has none, the middle when none has): at the top, in
+   the middle, at the bottom, or on its row's baseline, the cells aligned so making the row
+   as tall as they need together (lay_trow's base and desc). A percentage height of a row,
+   a group or a cell is of the table's, taken as that is shared out (tablerows.h); what a cell
+   holds takes percentages of the cell's height where it has one of its own, or where the
+   table has one that made the cell taller than its content did, and is then laid out again.
+   What visibility: collapse takes out -- rows, row groups, columns -- counts in all of
+   this and then takes no room, nor the spacing before it. A right-to-left table's columns
+   are placed from its right. What stands where only a table's part may, or a part outside a
+   table, is in anonymous parts (17.2.1: lay_display_of and what follows it); an inline-table
+   is laid out in its line as an inline-block is, its baseline its first row's. The
+   attributes border, frame, rules, cellpadding, align and valign are the cascade's
+   (src/css/tableattr.h).
 
    Quirks mode (the document's mode, which the HTML parser keeps on the document; the Quirks
    Mode Standard as Blink has it, measured): the line height quirk (in limited-quirks mode
@@ -3504,7 +3515,6 @@ static void lay_close_early(vector<lay_piece> *ps) {
     (*ps)[k - 1] = c;
 }
 
-
 static void lay_child_intrinsic(LCTX, uint32_t el, uint32_t c, double cw, double *mn, double *mx);
 static double lay_table_wide(LCTX, uint32_t el, const lay_style *s, double cw, double ch);
 /* a node's pieces, on to ps. Made for their widths alone (lay_measures), an atomic box's and a float's are their
@@ -4213,6 +4223,16 @@ static double lay_measured_tall(LCTX, uint32_t el, uint32_t c) {
     if (LAY_X(el).fwrap || (al != AJ_NORMAL && al != AJ_STRETCH)) return -1;
     return lay_tall_in(LARGS, c, lay_ich, lay_frame(data(*sc)[lay_si(sx, gx, el)].wm));
 }
+/* the min- and max-content widths of el's content with its rendered legend, set on its top border above it: that one's
+   count as a child's do (Chromium's fieldset takes them) */
+static void lay_legend_widths(LCTX, uint32_t el, double cw, double *mn, double *mx) {
+    uint32_t lg = lay_rendered_legend(LARGS, el);
+    if (!lg) return;
+    double a, b;
+    lay_intrinsic(LARGS, lg, cw, &a, &b);
+    if (a > *mn) *mn = a;
+    if (b > *mx) *mx = b;
+}
 static void lay_content_in(LCTX, uint32_t el, const lay_style *sp, double cw, double edges, double *mn, double *mx) {
     lay_style s = *sp;
     *mn = 0;
@@ -4222,6 +4242,7 @@ static void lay_content_in(LCTX, uint32_t el, const lay_style *sp, double cw, do
     if (LAY_X(el).cq && s.display != D_CELL && s.display != D_INLINE) { *mn = *mx = edges; return; }
     if (LAY_X(el).lx == LX_GRID) {
         lay_grid_intrinsic(LARGS, el, cw, mn, mx);
+        lay_legend_widths(LARGS, el, cw, mn, mx);
         *mn += edges;
         *mx += edges;
         return;
@@ -4262,15 +4283,7 @@ static void lay_content_in(LCTX, uint32_t el, const lay_style *sp, double cw, do
         if (b > *mx) *mx = b;
     }
     if (*mx < *mn) *mx = *mn;
-    /* a fieldset's rendered legend, set on its top border above its content: its widths count as a child's do (Chromium's
-       fieldset takes its legend's min- and max-content widths) */
-    uint32_t lg = lay_rendered_legend(LARGS, el);
-    if (lg) {
-        double a, b;
-        lay_intrinsic(LARGS, lg, cw, &a, &b);
-        if (a > *mn) *mn = a;
-        if (b > *mx) *mx = b;
-    }
+    lay_legend_widths(LARGS, el, cw, mn, mx);
     *mn += edges;
     *mx += edges;
 }
@@ -5038,24 +5051,32 @@ static void lay_control_line(LCTX, uint32_t b, uint32_t el, const lay_style *ps,
     frags_append(t, ln, fr);
 }
 
+static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth, int ib);
+static double lay_base_held(const layout_tree *t, uint32_t b, double y);
 /* a button's box laid out (its content inner high with its edges; -1: a flex or grid container's, left where it is): its
-   theme, and its content in the middle of a box made taller than it, as Chromium's button centres its anonymous box; an
-   empty one's baseline its content box's bottom (Blink's synthesized baseline) */
+   theme, and its content in the middle of a box made taller than it, as Chromium's button centres its anonymous box; its
+   baseline in a line its content's, held to its box where it clips, and its content box's bottom where that has none (Blink's
+   button is a flex container of that one item) */
 static void lay_button_box(LCTX, uint32_t b, uint32_t el, double inner) {
     lay_theme(LARGS, b, el);
-    if (inner < 0) return;
+    if (inner < 0) {
+        if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX && !t->box[b].has_baseline) { t->box[b].has_baseline = 1; t->box[b].baseline = t->box[b].h; }
+        return;
+    }
     double dy = (lay_border_height(t, b) - inner) / 2;
     if (dy > 0) {
         for (uint32_t ln = t->box[b].first_line; ln; ln = t->line[ln].next) t->line[ln].y += dy;
         for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) t->box[c].y += dy;
     }
-    if (!t->box[b].first_line && !t->box[b].first_child) {
-        t->box[b].has_baseline = 1;
-        t->box[b].baseline = t->box[b].h;
-    }
+    double y = t->box[b].h;
+    int has = lay_last_baseline_of(t, b, &y, 0, 1);
+    if (has && t->box[b].clip != 1) return;
+    t->box[b].has_baseline = 1;
+    t->box[b].baseline = has ? lay_base_held(t, b, y) : t->box[b].h;
 }
 
 static uint32_t lay_table_atomic(LCTX, uint32_t parent, uint32_t el, const lay_style *s, double cw);
+static uint32_t lay_legend_in(LCTX, uint32_t b, uint32_t el, int rtl, lay_sizes *z, double *y);
 /* an atomic inline's box, laid out: a replaced element's content, or an inline-block's
    children as a new formatting context */
 static uint32_t lay_atomic(LCTX, uint32_t parent, const lay_piece *p, double cw) {
@@ -5087,9 +5108,10 @@ static uint32_t lay_atomic(LCTX, uint32_t parent, const lay_piece *p, double cw)
     }
     /* its height: as declared, a percentage of its line's block's definite height (lay_line_pch), min-height and
        max-height holding it; its children's percentages take it, or in quirks mode an auto one's that basis */
-    double pb = lay_line_pch;
+    double pb = lay_line_pch, lg_y = 0;
     lay_sizes z;
     lay_sizes_of(LARGS, el, &s, cw, cw, pb, 0, -1, &z);
+    uint32_t lgb = lay_legend_in(LARGS, b, el, s.rtl, &z, &lg_y);
     double defh = z.h >= 0 ? lay_hold_h(&z, z.h) - z.be : -1;
     /* or its ratio's height of its width, which its content may make taller (lay_auto_h) */
     double rh = defh < 0 && z.rw > 0 ? lay_auto_h(&z, t->box[b].w + z.ie, -1) - z.be : -1;
@@ -5112,6 +5134,7 @@ static uint32_t lay_atomic(LCTX, uint32_t parent, const lay_piece *p, double cw)
         t->box[b].h = lay_hold_h(&z, t->box[b].h + z.be) - z.be;
         if (LAY_X(el).clamp > 0) lay_clamp(LARGS, b, el, &s);
     }
+    if (lgb) lay_place(t, lgb, t->box[lgb].ml, lg_y - t->box[b].bt - t->box[b].pt);
     if (lay_is_named(d, el, "button")) lay_button_box(LARGS, b, el, lx == LX_FLOW ? inner : -1);
     return b;
 }
@@ -5120,6 +5143,8 @@ static int lay_out_of_flow(const layout_tree *t, uint32_t c) {
     return t->box[c].position == LAYOUT_POSITION_ABSOLUTE || t->box[c].position == LAYOUT_POSITION_FIXED ||
            t->box[c].float_side != LAYOUT_FLOAT_SIDE_UNFLOATED;
 }
+/* a child box of b's whose baseline is not b's: one out of the flow, a fieldset's legend */
+static int lay_no_base(const layout_tree *t, uint32_t b, uint32_t c) { return lay_out_of_flow(t, c) || c == t->box[b].legend; }
 /* the baseline of a table's box b, from its content box's top: its first row's (last: its last one's) that is not taken
    out; no caption's */
 static int lay_table_baseline(const layout_tree *t, uint32_t b, double *y, int last) {
@@ -5159,7 +5184,7 @@ static int lay_first_baseline_of(const layout_tree *t, uint32_t b, double *y, in
     if (depth > 32) return 0;
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) {
         double cy;
-        if (lay_out_of_flow(t, c)) continue;
+        if (lay_no_base(t, b, c)) continue;
         if (lay_first_baseline(t, c, &cy, depth + 1)) { *y = t->box[c].y + cy; return 1; }
     }
     return 0;
@@ -5172,7 +5197,8 @@ static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int d
 /* the last baseline in b's box subtree, from b's content box's top: a flex or grid container's (its
    items give it), a table's last row's, its last line's, or its last in-flow child's that has one; ib: an inline-block's
    baseline, which takes a flex or grid container's first baseline unless its last one is its items'
-   aligned on their last baselines, no table's, and of a block that scrolls its bottom margin edge (Chromium, measured) */
+   aligned on their last baselines, no table's, and of a block that scrolls (a text area and a list box too) its bottom
+   margin edge (Chromium, measured) */
 static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth, int ib) {
     if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX || t->box[b].kind == LAYOUT_BOX_KIND_GRID) {
         if (ib && t->box[b].has_lbaseline != 2) { *y = t->box[b].baseline; return t->box[b].has_baseline; }
@@ -5190,8 +5216,10 @@ static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int
     int found = 0;
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) {
         double cy;
-        if (lay_out_of_flow(t, c)) continue;
-        if (ib && t->box[c].clip == 1 && (t->box[c].kind == LAYOUT_BOX_KIND_BLOCK || t->box[c].kind == LAYOUT_BOX_KIND_LIST_ITEM)) {
+        if (lay_no_base(t, b, c)) continue;
+        int kind = t->box[c].kind;
+        if (ib && ((t->box[c].clip == 1 && (kind == LAYOUT_BOX_KIND_BLOCK || kind == LAYOUT_BOX_KIND_LIST_ITEM)) ||
+                   (kind == LAYOUT_BOX_KIND_REPLACED && t->box[c].has_lbaseline == 2))) {
             *y = t->box[c].y + t->box[c].h + t->box[c].pb + t->box[c].bb + t->box[c].mb;
             found = 1;
         } else if (lay_last_baseline_of(t, c, &cy, depth + 1, ib)) { *y = t->box[c].y + lay_base_held(t, c, cy); found = 1; }
@@ -10552,8 +10580,9 @@ static void lay_ratio_width(LCTX, uint32_t b, uint32_t el, lay_style *s, double 
     t->box[b].how = z->h >= 0 ? LAYOUT_WIDTH_HOW_INTRINSIC : shrinks ? LAYOUT_WIDTH_HOW_SHRINK_TO_FIT : LAYOUT_WIDTH_HOW_FILL;
 }
 /* a fieldset's rendered legend lg (HTML 15.3.13): laid out in the fieldset's box b, shrunk to fit, its auto margins
-   aligning it, set on the top border -- its margin box from the border box's top, or centred on a border taller than it --;
-   the content begins below the taller of the two. Its box; y its border box's top, from the fieldset's */
+   aligning it, set on the top border -- its border box from the fieldset's top, or centred on a border taller than it, its
+   margin above nothing --; the content begins below the taller of the two, its margin below counted. Its box; y its border
+   box's top, from the fieldset's */
 static uint32_t lay_legend_box(LCTX, uint32_t b, uint32_t lg, int rtl, double *y) {
     lay_bk lk;
     lay_bk_of(&lk, -1, 1);
@@ -10571,11 +10600,22 @@ static uint32_t lay_legend_box(LCTX, uint32_t b, uint32_t lg, int rtl, double *y
         t->box[lgb].ml = t->box[b].w - lbw - from;
     } else if (rest > 0 && mla && mra) { t->box[lgb].ml = rest / 2; t->box[lgb].mr = rest / 2; }
     else if (rest > 0 && mla) t->box[lgb].ml = rest;
-    double lmh = t->box[lgb].mt + lay_border_height(t, lgb) + t->box[lgb].mb, bt0 = t->box[b].bt;
-    double extra = lmh > bt0 ? lmh - bt0 : 0;
-    *y = (lmh > bt0 ? 0 : (bt0 - lmh) / 2) + t->box[lgb].mt;
-    t->box[b].pt += extra;
+    double lh = lay_border_height(t, lgb), bt0 = t->box[b].bt;
+    *y = lh > bt0 ? 0 : (bt0 - lh) / 2;
+    if (*y + lh + t->box[lgb].mb > bt0) t->box[b].pt += *y + lh + t->box[lgb].mb - bt0;
     t->box[b].legend = lgb;
+    return lgb;
+}
+/* the rendered legend of the fieldset el, laid out in its box b (0: it has none; y its border box's top, from b's): the room
+   it takes past the top border is one of the box's edges, in its sizes z: no less than them its border box, and its content
+   what is left of a height it is given (Blink's fieldset) */
+static uint32_t lay_legend_in(LCTX, uint32_t b, uint32_t el, int rtl, lay_sizes *z, double *y) {
+    uint32_t lg = lay_rendered_legend(LARGS, el);
+    if (!lg) return 0;
+    double pt = t->box[b].pt;
+    uint32_t lgb = lay_legend_box(LARGS, b, lg, rtl, y);
+    z->be += t->box[b].pt - pt;
+    if (z->minh < z->be) z->minh = z->be;
     return lgb;
 }
 /* a query container's kind (lay_ext's cq): 2 its size's, 1 its inline size's, 0 none, which a cell and a caption are */
@@ -10648,6 +10688,18 @@ static void lay_block_heights(LCTX, uint32_t b, uint32_t el, const lay_style *s,
 static double lay_fill_margins(LCTX, uint32_t b, uint32_t el, const lay_fw *q) {
     if (q->sp && !q->known) return lay_mc_v(q->mc) + t->box[b].mb;
     return (q->sp ? q->top - q->sp->y : t->box[b].mt) + lay_mc_v(lay_mc_add(q->mc, lay_mc_q(t->box[b].mb, lay_quirky_margin(LARGS, el, 2))));
+}
+static double lay_less(double v, double by) { return v < 0 ? v : v > by ? v - by : 0; }
+/* its heights h with `more` px of its box more an edge of it, above its content (a legend's room) */
+static void lay_heights_less(lay_bh *h, double more) {
+    h->ve += more;
+    h->gh = lay_less(h->gh, more);
+    h->def = lay_less(h->def, more);
+    h->mn = lay_less(h->mn, more);
+    h->mx = lay_less(h->mx, more);
+    h->rh = lay_less(h->rh, more);
+    h->fill = lay_less(h->fill, more);
+    h->pch = lay_less(h->pch, more);
 }
 /* box b's height, its content laid out (its content's height in it, the margins at its end q's): one it is given, its own,
    its ratio's, or its content's, within its limits. The margins at its end stay in it where that is not its content's
@@ -10804,6 +10856,7 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
        (a flex or grid container) */
     int ratio = at(*xc, si).ark != 0, button = lay_is_named(d, el, "button"), tall = 0;
     lay_sizes z;
+    z.be = z.minh = 0;
     if (ratio || lx != LX_FLOW) {
         lay_sizes_of(LARGS, el, &s, cw, cw, k->ch, 0, k->fw, &z);
         tall = z.h >= 0;
@@ -10817,9 +10870,10 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
     /* a query container sized: its subtree's styles made again for its content box (src/css/css.h), before what it
        holds is laid out */
     if (lay_cq_of(LARGS, el, &s) && !(el & LAY_GEN)) lay_cq_restyle(LARGS, el, t->box[b].w, h.def);
-    uint32_t lg = lay_rendered_legend(LARGS, el), lgb = 0, kept = 0;
-    double lg_y = 0;
-    if (lg) lgb = lay_legend_box(LARGS, b, lg, s.rtl, &lg_y);
+    uint32_t kept = 0;
+    double lg_y = 0, pt0 = t->box[b].pt;
+    uint32_t lgb = lay_legend_in(LARGS, b, el, s.rtl, &z, &lg_y);
+    if (lgb && t->box[b].pt > pt0) lay_heights_less(&h, t->box[b].pt - pt0);
     /* its content: in its container's formatting context (its space k->sp), or in one of its own */
     vector<lay_flt> bfl;
     lay_fw q;
