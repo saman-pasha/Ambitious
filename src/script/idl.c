@@ -635,11 +635,13 @@ void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32
     uint32_t all = js_array_new(vm, 0), i = 0, n = 0;
     clear(h->idl_left);
     idl_area_names(vm, p & 255, o, enumerable_only, all);
-    /* the indexed ones, from 0 on, first; the names, also one that reads as a number, in their order at the end */
+    /* the indexed ones, from 0 on, first, where the interface has them (Array.prototype.values is its iterator then);
+       the names, also one that reads as a number (a Storage's), in their order at the end */
+    int indexed = IDL_IFACES[idl_iface_of(vm->objs[o].c)].iterator == 65535;
     for (uint32_t k = 0; k < vm->objs[all].b; k++) {
         jv s = js_array_get(vm, all, k);
         uint32_t a = js_atom(vm, jv_idx(s));
-        if (n == k && js_atom_index(vm, a, &i) && i == k) { js_array_push(vm, arr, s); n++; }
+        if (indexed && n == k && js_atom_index(vm, a, &i) && i == k) { js_array_push(vm, arr, s); n++; }
         else push(h->idl_left, a);
     }
 }
