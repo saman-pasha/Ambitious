@@ -82,33 +82,55 @@ static uint32_t st_script(js_vm *vm, uint32_t at) {
     return (uint32_t)lo;
 }
 
-/* a source's lines' starts, found at the first place asked for in it (V8's line ends: LF, CR, CR LF, U+2028, U+2029) */
+/* where the line after the one a text of n bytes has at i starts (V8's line ends: LF, CR, CR LF, U+2028, U+2029), past n
+   when it is the last; *wide set by a character beyond ASCII */
+static uint32_t st_line_end(const char *t, uint32_t i, uint32_t n, uint32_t *wide) {
+    for (; i < n; i++) {
+        uint8_t c = (uint8_t)t[i];
+        if (c > '\r' && c < 0x80) continue;
+        if (c == '\n') return i + 1;
+        if (c == '\r') return i + 1 < n && t[i + 1] == '\n' ? i + 2 : i + 1;
+        if (c < 0x80) continue;
+        *wide = 1;
+        if (c == 0xE2 && i + 2 < n && (uint8_t)t[i + 1] == 0x80 && ((uint8_t)t[i + 2] | 1) == 0xA9) return i + 3;
+    }
+    return n + 1;
+}
+/* the UTF-16 units of n bytes of text */
+static uint32_t st_text_units(const char *t, uint32_t n) {
+    uint32_t u = 0;
+    for (uint32_t i = 0; i < n; i++) {
+        uint8_t c = (uint8_t)t[i];
+        u += (c & 0xC0) == 0x80 ? 0 : c >= 0xF0 ? 2 : 1;
+    }
+    return u;
+}
+
+/* a source's lines' starts, found at the first place asked for in it; after them in vm->lines, when it is not all ASCII,
+   the units before each ST_STEP bytes of it (a library's one line may be megabytes) */
+#define ST_STEP 1024u
 static void st_lines(js_vm *vm, uint32_t si) {
     js_script s = vm->scripts[si];
     if (s.nlines) return;
+    uint32_t wide = 0, u = 0;
     s.lines = (uint32_t)len(vm->lines);
-    push(vm->lines, 0);
-    for (uint32_t i = 0; i < s.len; i++) {
-        uint8_t c = (uint8_t)vm->src[s.src + i];
-        if (c >= 0x80) s.flags |= JSC_WIDE;
-        if (c == '\n') push(vm->lines, i + 1);
-        else if (c == '\r') { if (i + 1 >= s.len || vm->src[s.src + i + 1] != '\n') push(vm->lines, i + 1); }
-        else if (c == 0xE2 && i + 2 < s.len && (uint8_t)vm->src[s.src + i + 1] == 0x80 && ((uint8_t)vm->src[s.src + i + 2] | 1) == 0xA9)
-            push(vm->lines, i + 3);
+    for (uint32_t i = 0; i <= s.len;) {
+        push(vm->lines, i);
+        i = st_line_end(data(vm->src) + s.src, i, s.len, &wide);
     }
     s.nlines = (uint32_t)len(vm->lines) - s.lines;
+    if (wide) s.flags |= JSC_WIDE;
+    for (uint32_t i = 0; wide && i <= s.len; i += ST_STEP) {
+        push(vm->lines, u);
+        u += st_text_units(data(vm->src) + s.src + i, s.len - i < ST_STEP ? s.len - i : ST_STEP);
+    }
     vm->scripts[si] = s;
 }
-
-/* the UTF-16 units of a source between two of its bytes */
-static uint32_t st_units(js_vm *vm, js_script s, uint32_t from, uint32_t to) {
-    if (!(s.flags & JSC_WIDE)) return to - from;
-    uint32_t n = 0;
-    for (uint32_t i = from; i < to && i < s.len; i++) {
-        uint8_t c = (uint8_t)vm->src[s.src + i];
-        n += (c & 0xC0) == 0x80 ? 0 : c >= 0xF0 ? 2 : 1;
-    }
-    return n;
+/* the units of a source before its byte i */
+static uint32_t st_units(js_vm *vm, js_script s, uint32_t i) {
+    if (!(s.flags & JSC_WIDE)) return i;
+    uint32_t k = i / ST_STEP;
+    return vm->lines[s.lines + s.nlines + k] + st_text_units(data(vm->src) + s.src + k * ST_STEP, i - k * ST_STEP);
 }
 
 /* a place in vm->src: its source (its index plus one; 0: none), its line and column from 1, its offset in UTF-16 units */
@@ -132,8 +154,8 @@ static st_place st_place_at(js_vm *vm, uint32_t at, int offsets) {
     }
     p.script = si;
     p.line = lo;
-    p.col = st_units(vm, s, vm->lines[s.lines + lo - 1], i) + 1;
-    p.unit = st_units(vm, s, 0, i);
+    p.unit = st_units(vm, s, i);
+    p.col = p.unit - st_units(vm, s, vm->lines[s.lines + lo - 1]) + 1;
     if (offsets && !s.nurl) {
         if (lo == 1) p.col += s.col;
         p.line += s.line;
