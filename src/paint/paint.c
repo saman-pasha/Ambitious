@@ -1849,12 +1849,8 @@ static const uint32_t pt_broken_icon[256] = {
     0x00000000, 0x00000000, 0x8282849f, 0x838384ff, 0x838384ff, 0x838384ff, 0x838484ff, 0x8a8b8bff,
 };
 
-/* an image whose load failed, in its content box at x, y: as Chromium's fallback draws
-   one with no alt text (its shadow tree's container: a 1px silver border, 1px padding,
-   the 16px icon inside, overflow hidden), when the box is 18 CSS px or more each way;
-   else nothing. An image whose bytes were fetched but do not decode draws nothing, as in
-   Chromium */
-/* a broken image's 16px icon, at (x, y) */
+/* a broken image's 16px icon, at (x, y): the box layout makes for it in the place of an image whose load failed
+   (LAY_PS_ICON). An image whose bytes were fetched but do not decode draws nothing, as in Chromium */
 static void pt_broken_icon_at(amb_canvas *c, double x, double y) {
     double z = c->zoom > 0 ? c->zoom : 1;
     vector<uint8_t> px;
@@ -1867,36 +1863,6 @@ static void pt_broken_icon_at(amb_canvas *c, double x, double y) {
     }
     pt_image(c, &px, 16, 16, x, y, 16 * z, 16 * z);
 }
-static void pt_broken(amb_canvas *c, double x, double y, double w, double h) {
-    double z = c->zoom > 0 ? c->zoom : 1;
-    /* the icon's own box (no size declared, no alt): the icon alone, as Chromium draws it */
-    if (w >= 16 * z - 0.01 && h >= 16 * z - 0.01 && (w < 18 * z - 0.01 || h < 18 * z - 0.01)) { pt_broken_icon_at(c, x, y); return; }
-    if (w < 18 * z - 0.01 || h < 18 * z - 0.01) return;
-    uint32_t edge = 0xc0c0c0ff;
-    pt_fill(c, x, y, x + w, y + z, edge);
-    pt_fill(c, x, y + h - z, x + w, y + h, edge);
-    pt_fill(c, x, y + z, x + z, y + h - z, edge);
-    pt_fill(c, x + w - z, y + z, x + w, y + h - z, edge);
-    vector<uint8_t> px;
-    for (int k = 0; k < 256; k++) {
-        uint32_t v = pt_broken_icon[k];
-        push(px, (uint8_t)(v >> 24));
-        push(px, (uint8_t)(v >> 16));
-        push(px, (uint8_t)(v >> 8));
-        push(px, (uint8_t)v);
-    }
-    double cx0 = c->cx0, cy0 = c->cy0, cx1 = c->cx1, cy1 = c->cy1;
-    if (c->cx0 < x + z) c->cx0 = x + z;
-    if (c->cy0 < y + z) c->cy0 = y + z;
-    if (c->cx1 > x + w - z) c->cx1 = x + w - z;
-    if (c->cy1 > y + h - z) c->cy1 = y + h - z;
-    pt_image(c, &px, 16, 16, x + 2 * z, y + 2 * z, 16 * z, 16 * z);
-    c->cx0 = cx0;
-    c->cy0 = cy0;
-    c->cx1 = cx1;
-    c->cy1 = cy1;
-}
-
 /* an img with no image to load and no alt text, in its content box at x, y: Chromium's ImagePainter outlines the
    box, snapped to whole CSS px, 1 CSS px wide inside it in light grey (Color::kLightGray), when it is more than
    2 CSS px each way; nothing else (measured zoomed too: the snapping, the width and the 2px in CSS px) */
@@ -2712,14 +2678,9 @@ static void pt_box_drawn(const layout_tree *t, const net_loader *nt, uint32_t b,
         int got = pt_frame_draw(c, t, b) ? 2 : pt_image_of(nt, t->box[b].node.index, &rgba, &iw, &ih, &inw, &inh);
         if (got == 2) {}
         else if (got > 0) pt_fit_image(c, t, b, &rgba, iw, ih, inw, inh);
-        /* its icon before its alt text; a box of its own (no alt text, or quirks mode's of a declared size, its baseline
-           its content box's bottom: has_baseline) with its border and icon */
-        else if ((got < 0 || t->box[b].unsourced) && t->box[b].first_line && !t->box[b].has_baseline)
-            pt_broken_icon_at(c, floor(t->box[b].x + 0.5), floor(t->box[b].y + 0.5));
-        else if (got < 0) pt_broken(c, t->box[b].x, t->box[b].y, t->box[b].w, t->box[b].h);
         else if (t->box[b].unsourced) pt_unsourced(c, t->box[b].x, t->box[b].y, t->box[b].w, t->box[b].h);
-        else pt_fit_svg(c, nt, t, b);
-    }
+        else if (!got) pt_fit_svg(c, nt, t, b);
+    } else if (t->box[b].pseudo == LAY_PS_ICON && shown) pt_broken_icon_at(c, floor(t->box[b].x + 0.5), floor(t->box[b].y + 0.5));
     if (kround) pt_round_clip(c, kx0, ky0, kx1, ky1, &kept, ka[0], ka[1], ka[2], ka[3], kr);
     c->cx0 = scx0;
     c->cy0 = scy0;

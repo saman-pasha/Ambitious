@@ -691,7 +691,7 @@ static const od_gram od_grams[] = {
     { "font-stretch", OD_G_ONE, OD_K_PCT, 1, "normal ultra-condensed extra-condensed condensed semi-condensed semi-expanded expanded extra-expanded ultra-expanded" },
     { "font-variant-caps", OD_G_ONE, 0, 0, "normal small-caps all-small-caps petite-caps all-petite-caps unicase titling-caps" },
     { "font-kerning", OD_G_ONE, 0, 0, "auto normal none" },
-    { "text-align", OD_G_ONE, 0, 0, "start end left right center justify match-parent -webkit-left -webkit-right -webkit-center -webkit-auto -internal-center" },
+    { "text-align", OD_G_ONE, 0, 0, "start end left right center justify -webkit-left -webkit-right -webkit-center -webkit-auto -webkit-match-parent" },
     { "text-align-last", OD_G_ONE, 0, 0, "auto start end left right center justify" },
     { "text-transform", OD_G_ONE, 0, 0, "none capitalize uppercase lowercase full-width full-size-kana math-auto" },
     { "text-indent", OD_G_INDENT, 0, 0, 0 },

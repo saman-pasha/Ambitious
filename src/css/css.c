@@ -168,6 +168,7 @@ amb_interface(net);
 amb_implementation(css);
 #include "css.h"
 #include "tableattr.h"
+#include "oldattr.h"
 #include "../dom/dom.h"
 #include "../net/url.h"
 #include "../net/ask.h"
@@ -195,8 +196,9 @@ static int css_scripting = 1;
    Standard): css_quirks, the document is in quirks mode, so that class and id selectors and the
    rules' keys compare without ASCII case; css_quirk_read, an author sheet or a style attribute of
    such a document is being read, its hashless colours and unitless lengths taken (css_quirky);
-   css_quirk_ua, the quirks sheet is, its -internal-quirk-inherit taken */
-static int css_quirks, css_quirk_read, css_quirk_ua;
+   css_quirk_ua, the quirks sheet is, its -internal-quirk-inherit taken; css_ua_read, either sheet of the user agent's,
+   and their -internal-center */
+static int css_quirks, css_quirk_read, css_quirk_ua, css_ua_read;
 /* the declaration being read may be quirky (css_expand sets it; see the quirky values below) */
 static int css_quirk_now;
 /* sheets read, ever: the counter styles read for a store (css_cs_get's cache) are as the sheets were when it read them */
@@ -239,7 +241,7 @@ static const char css_ua_sheet[] =
     "address { font-style: italic }\n"
     "listing, plaintext, pre, xmp { white-space: pre }\n"
     "code, kbd, listing, plaintext, pre, samp, tt, xmp { font-family: monospace }\n"
-    "center { text-align: center }\n"
+    "center { text-align: -webkit-center }\n"
     "cite, dfn, em, i, var { font-style: italic }\n"
     "b, strong { font-weight: bolder }\n"
     "small { font-size: smaller }\n"
@@ -270,7 +272,7 @@ static const char css_ua_sheet[] =
     ":is(dir, menu, ol, ul) :is(dir, menu, ul) { list-style-type: circle }\n"
     ":is(dir, menu, ol, ul) :is(dir, menu, ol, ul) :is(dir, menu, ul) { list-style-type: square }\n"
     "table { display: table; border-collapse: separate; border-spacing: 2px; box-sizing: border-box; text-indent: initial }\n"
-    "caption { display: table-caption; text-align: center }\n"
+    "caption { display: table-caption; text-align: -webkit-center }\n"
     "colgroup { display: table-column-group }\n"
     "col { display: table-column }\n"
     "thead { display: table-header-group }\n"
@@ -281,7 +283,7 @@ static const char css_ua_sheet[] =
     "thead, tbody, tfoot, table > tr { vertical-align: middle }\n"
     "tr, td, th { vertical-align: inherit }\n"
     "thead, tbody, tfoot, tr { border-color: inherit }\n"
-    "th { font-weight: bold; text-align: center }\n"
+    "th { font-weight: bold; text-align: -internal-center }\n"
     "hr { color: gray; border-style: inset; border-width: 1px; margin-block-start: 0.5em; margin-inline-end: auto; margin-block-end: 0.5em; "
     "margin-inline-start: auto; overflow: hidden }\n"
     "fieldset { display: block; margin-inline-start: 2px; margin-inline-end: 2px; padding-block-start: 0.35em; padding-inline-end: 0.75em; "
@@ -1113,7 +1115,8 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "font-size", 1, G_LEN, F_PCT, "xx-small x-small small medium large x-large xx-large xxx-large smaller larger", "16px" },
     { "font-weight", 1, G_NUM, 0, "normal bold bolder lighter", "400" },
     { "font-style", 1, G_KW, 0, "normal italic oblique", "normal" },
-    { "text-align", 1, G_KW, 0, "left right center justify start end", "start" },
+    { "text-align", 1, G_KW, 0, "left right center justify start end -webkit-left -webkit-right -webkit-center -webkit-auto -webkit-match-parent "
+      "-internal-center", "start" },
     { "line-height", 1, G_LEN, F_PCT | F_NUM, "normal", "normal" },
     { "text-decoration-line", 0, G_KW, 0, "none underline overline line-through", "none" },
     { "white-space", 1, G_KW, 0, "normal pre nowrap pre-wrap pre-line break-spaces", "normal" },
@@ -1174,9 +1177,9 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "order", 0, G_NUM, F_INT | F_NEG, 0, "0" },
     { "justify-content", 0, G_KW, 0, "normal " CSS_W_PLACE " left right space-between space-around space-evenly stretch", "normal" },
     { "justify-items", 0, G_KW, 0, "legacy normal stretch " CSS_W_SELF " left right baseline", "normal" },
-    { "justify-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " left right baseline", "auto" },
+    { "justify-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " left right baseline anchor-center", "auto" },
     { "align-items", 0, G_KW, 0, "normal stretch " CSS_W_SELF " baseline", "normal" },
-    { "align-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " baseline", "auto" },
+    { "align-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " baseline anchor-center", "auto" },
     { "align-content", 0, G_KW, 0, "normal stretch " CSS_W_PLACE " space-between space-around space-evenly baseline", "normal" },
     { "row-gap", 0, G_LEN, F_PCT, "normal", "normal" },
     { "column-gap", 0, G_LEN, F_PCT, "normal", "normal" },
@@ -1515,6 +1518,7 @@ static int css_valid(css_prop p, css_val *v) {
             if (p == CSS_PROP_COLOR && css_quirk_ua && strcmp(v->word, "-internal-quirk-inherit") == 0) return 1;
             return strcmp(v->word, "currentcolor") == 0 || css_system_color(v->word, strlen(v->word), 0, &c);
         }
+        if (p == CSS_PROP_TEXT_ALIGN && !css_ua_read && strcmp(v->word, "-internal-center") == 0) return 0;
         return d->words && css_kw_of(p, v->word);
     }
     if (g == G_COLOR) return u == CSS_UNIT_COLOR;
@@ -3160,6 +3164,7 @@ static int css_align_val(css_prop p, const char *s, size_t n, css_val *v) {
         pre = css_eq_ci(a, an, "safe") ? "safe " : "unsafe ";
     }
     if (!css_parse_val(b, bn, v) || !css_valid(p, v)) return 0;
+    if (css_is_word(v, "anchor-center")) return 1;      /* its overflow position is no part of its computed value */
     if (k == 2 && !css_word_in(v->word, CSS_W_SELF " left right")) return 0;
     if (css_is_word(v, "legacy")) css_word_val(v, "normal");
     int flex = css_is_word(v, "flex-start") || css_is_word(v, "flex-end");
@@ -9716,6 +9721,26 @@ static int css_control_display(const css_style *s, const vector<uint32_t> *match
     else css_word_val(v, "none");
     return 1;
 }
+/* the computed value of a text-align of the browser's own words (Blink's StyleAdjuster and style builder; tests/pages/
+   blockalign.html): -webkit-auto is start; -webkit-match-parent the parent's (pal, its direction pdir), whose start and end
+   are the sides they are there; a th's -internal-center is center where the parent's is start, else the parent's; and a
+   table's -webkit-left, -center or -right is start: these move the blocks in a box, and end at a table. 1 when it changed */
+static int css_align_own(const css_style *s, const vector<uint32_t> *matched, const css_val *pal, const css_val *pdir, css_val *v) {
+    int match = strcmp(v->word, "-webkit-match-parent") == 0, was = 0;
+    if (strcmp(v->word, "-webkit-auto") == 0) { css_word_val(v, "start"); return 1; }
+    if (match || strcmp(v->word, "-internal-center") == 0) {
+        int start = css_word_is(pal, "start"), rtl = css_word_is(pdir, "rtl");
+        if (match && (start || css_word_is(pal, "end"))) css_word_val(v, start != rtl ? "left" : "right");
+        else css_word_val(v, start ? "center" : pal->word);
+        was = 1;
+    }
+    if (strncmp(v->word, "-webkit-", 8) != 0) return was;
+    for (size_t k = 0; k < len(*matched); k++) {
+        amb_span sp = s->rule[at(*matched, k)].selector;
+        if (sp.len == 5 && css_eq_ci(text_ptr(s, sp), 5, "table")) { css_word_val(v, "start"); return 1; }
+    }
+    return was;
+}
 /* an element's computed values from its matched rules' declarations under the parent
    style ps (0 at the root, whose parent values are the initial ones): its template, then
    each declaration that won made computed, and what those change of the values that hang
@@ -9990,6 +10015,13 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
                                                   win[CSS_PROP_WRITING_MODE], vc);
         }
     }
+    if (out[CSS_PROP_TEXT_ALIGN].unit == CSS_UNIT_KEYWORD && out[CSS_PROP_TEXT_ALIGN].word[0] == '-') {
+        css_val pal, pdir;
+        css_val_of(s, pc0, CSS_PROP_TEXT_ALIGN, initial, &pal);
+        css_val_of(s, pc0, CSS_PROP_DIRECTION, initial, &pdir);
+        if (css_align_own(s, matched, &pal, &pdir, &out[CSS_PROP_TEXT_ALIGN]))
+            rec[CSS_PROP_TEXT_ALIGN] = css_value_rec(s, &out[CSS_PROP_TEXT_ALIGN], rec[CSS_PROP_TEXT_ALIGN].how, win[CSS_PROP_TEXT_ALIGN], vc);
+    }
     if (win[CSS_PROP_DISPLAY] && css_control_display(s, matched, &out[CSS_PROP_DISPLAY]))
         rec[CSS_PROP_DISPLAY] = css_value_rec(s, &out[CSS_PROP_DISPLAY], rec[CSS_PROP_DISPLAY].how, win[CSS_PROP_DISPLAY], vc);
     int pflex = ps && ps < len(ss->lflex) ? at(ss->lflex, ps) : 0;
@@ -10077,7 +10109,7 @@ static uint32_t css_own_rule(css_style *s, uint32_t *sheet, css_origin origin, c
 /* the presentational hints (HTML 15.3) the module reads: which elements, which attribute, which property */
 typedef struct css_hint { const char *elements; const char *attr; css_prop prop; int kind; } css_hint;
 enum { CSS_HINT_COLOR, CSS_HINT_LENGTH, CSS_HINT_ALIGN, CSS_HINT_FONT_SIZE, CSS_HINT_NOWRAP, CSS_HINT_FLOAT, CSS_HINT_CENTER,
-       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING, CSS_HINT_VALIGN, CSS_HINT_SIDE };
+       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING, CSS_HINT_VALIGN, CSS_HINT_SIDE, CSS_HINT_ALIGN_BLOCKS, CSS_HINT_ALIGN_PART };
 static const css_hint css_hints[] = {
     { "body table tr td th thead tbody tfoot col colgroup", "bgcolor", CSS_PROP_BACKGROUND_COLOR, CSS_HINT_COLOR },
     { "body", "text", CSS_PROP_COLOR, CSS_HINT_COLOR },
@@ -10088,7 +10120,11 @@ static const css_hint css_hints[] = {
        AddHTMLLengthToStyle) */
     { "table", "cellspacing", CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, CSS_HINT_SPACING },
     { "table thead tbody tfoot tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
-    { "td th tr thead tbody tfoot col colgroup div p h1 h2 h3 h4 h5 h6", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
+    /* the align of a div, a p and a table's parts moves the blocks in them too (-webkit-center and its kind); that of every
+       other element ("!": but these) is text-align's own word, as Blink maps them */
+    { "div p", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN_BLOCKS },
+    { "td th tr thead tbody tfoot col colgroup", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN_PART },
+    { "!div p td th tr thead tbody tfoot col colgroup table caption hr img iframe object embed", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
     /* a table's parts' valign, its caption's side, its own align (a float, or in the middle of its container), its borders'
        colour (its other attributes: src/css/tableattr.h) */
     { "table thead tbody tfoot tr td th col colgroup", "valign", CSS_PROP_VERTICAL_ALIGN, CSS_HINT_VALIGN },
@@ -10096,10 +10132,9 @@ static const css_hint css_hints[] = {
     { "table", "align", CSS_PROP_FLOAT, CSS_HINT_FLOAT },
     { "table", "align", CSS_PROP_MARGIN_INLINE_START, CSS_HINT_CENTER },
     { "table", "bordercolor", CSS_PROP_BORDER_TOP_COLOR, CSS_HINT_COLOR },
-    /* a cell's nowrap (HTML 15.3.8), whatever its value; an image's align left or right, a float
-       at the line's top (HTML 15.4.3, as Chromium maps it) */
+    /* a cell's nowrap (HTML 15.3.8), whatever its value. (What an image, an hr, a list, a br, a font's face, the body and
+       others ask by their old attributes: src/css/oldattr.h) */
     { "td th", "nowrap", CSS_PROP_WHITE_SPACE, CSS_HINT_NOWRAP },
-    { "img", "align", CSS_PROP_FLOAT, CSS_HINT_FLOAT },
     /* an iframe's frameborder whose integer is 0 (Blink's ToInt(): a value that is no integer is
        0 too) takes its border away: its border-width 0 (Phase 12u) */
     { "iframe", "frameborder", CSS_PROP_BORDER_TOP_WIDTH, CSS_HINT_FRAMEBORDER } };
@@ -10176,23 +10211,26 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
         return 1;
     }
     if (kind == CSS_HINT_FONT_SIZE) {
-        static const double px[8] = { 0, 10, 13, 16, 18, 24, 32, 48 };
-        if (!used) return 0;
-        int k = (int)x;
-        if (t[0] == '+' || t[0] == '-') k += 3;
-        if (k < 1) k = 1;
-        if (k > 7) k = 7;
-        v->unit = CSS_UNIT_PX;
-        v->num = px[k];
+        /* HTML 15.3.7's rules: a number after a sign or none, from 3, one of the seven keywords */
+        static const char *const sizes[7] = { "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large" };
+        size_t i = t[0] == '+' || t[0] == '-', from = i;
+        int k = 0;
+        for (; i < n && css_is_digit(t[i]); i++) if (k < 100) k = k * 10 + (t[i] - '0');
+        if (i == from) return 0;
+        if (from) k = t[0] == '+' ? 3 + k : 3 - k;
+        css_word_val(v, sizes[k < 1 ? 0 : k > 7 ? 6 : k - 1]);
         return 1;
     }
-    if (css_eq_ci(t, n, "middle")) { css_word_val(v, "center"); return 1; }
-    if (css_eq_ci(t, n, "left") || css_eq_ci(t, n, "right") || css_eq_ci(t, n, "center") || css_eq_ci(t, n, "justify")) {
-        css_word_val(v, "");
-        for (size_t i = 0; i < n; i++) v->word[i] = css_lower(t[i]);
-        return 1;
-    }
-    return 0;
+    /* the CSS_HINT_ALIGNs */
+    int blocks = kind != CSS_HINT_ALIGN;
+    if (css_eq_ci(t, n, "middle") || (blocks && css_eq_ci(t, n, "center"))) { css_word_val(v, blocks ? "-webkit-center" : "center"); return 1; }
+    if (blocks && css_eq_ci(t, n, "left")) { css_word_val(v, "-webkit-left"); return 1; }
+    if (blocks && css_eq_ci(t, n, "right")) { css_word_val(v, "-webkit-right"); return 1; }
+    if (kind == CSS_HINT_ALIGN_PART && css_eq_ci(t, n, "absmiddle")) { css_word_val(v, "center"); return 1; }
+    if (n >= sizeof v->word) return 0;
+    css_word_val(v, "");
+    for (size_t i = 0; i < n; i++) v->word[i] = css_lower(t[i]);
+    return css_valid(CSS_PROP_TEXT_ALIGN, v);
 }
 
 /* SVG's presentation attributes (SVG 2, 6.6) the module reads, as Chromium maps them */
@@ -10358,7 +10396,8 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
             }
         }
         if (!at) continue;
-        if (!css_word_in(names_ptr(d, d->node[x].name), css_hints[h].elements)) continue;
+        const char *els = css_hints[h].elements;
+        if (css_word_in(names_ptr(d, d->node[x].name), els + (*els == '!')) == (*els == '!')) continue;
         amb_span sp = d->attr[at].value;
         css_val v;
         if (!css_hint_value(css_hints[h].kind, text_ptr(d, sp), sp.len, &v)) continue;
@@ -10378,11 +10417,12 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
             css_add_decl(s, r, CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, &v, 0, text, (size_t)tn, 0);
             css_add_decl(s, r, CSS_PROP_WEBKIT_BORDER_VERTICAL_SPACING, &v, 0, text, (size_t)tn, 0);
         } else css_add_decl(s, r, css_hints[h].prop, &v, 0, text, (size_t)tn, 0);
-        if (css_hints[h].kind == CSS_HINT_FLOAT && !css_is_named(d, x, "table")) {
-            css_val top;
-            css_word_val(&top, "top");
-            css_add_decl(s, r, CSS_PROP_VERTICAL_ALIGN, &top, 0, text, (size_t)tn, 0);
-        }
+        push(matched, r);
+    }
+    vector<char> old;
+    if (css_old_attrs(d, x, &old)) {
+        uint32_t r = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "its attributes", 14, 1);
+        css_parse_block(s, r, data(old), len(old));
         push(matched, r);
     }
     css_ratio_hint(s, d, x, dimsrc, sheet, matched);
@@ -10457,7 +10497,9 @@ static uint32_t css_ua_keep(const char *t, size_t n) {
    one whose do not, a sandboxed frame's, reads it each time, its noscript not hidden) */
 static void css_ua_load(css_style *s) {
     if (css_ua_state != 1 || s->rule_len > 1 || !css_scripting) {
+        css_ua_read = 1;
         css_parse_sheet(s, CSS_ORIGIN_USER_AGENT, css_ua_sheet, sizeof css_ua_sheet - 1);
+        css_ua_read = 0;
         if (css_ua_state != 0 || s->sheet_len != 2 || !css_scripting) return;
         /* the first read: its records kept */
         css_ua_state = 1;
@@ -11332,9 +11374,9 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     css_ua_load(s);
     css_quirks = css_doc_quirks(doc);
     if (css_quirks) {
-        css_quirk_ua = 1;
+        css_quirk_ua = css_ua_read = 1;
         css_parse_sheet(s, CSS_ORIGIN_USER_AGENT, css_ua_quirks_sheet, sizeof css_ua_quirks_sheet - 1);
-        css_quirk_ua = 0;
+        css_quirk_ua = css_ua_read = 0;
     }
     /* the user agent's rules are the HTML elements' (its sheet is in the HTML namespace) */
     uint32_t ua_end = (uint32_t)s->rule_len;
