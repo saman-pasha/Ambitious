@@ -5620,6 +5620,20 @@ static lay_open lay_open_of(const lay_piece *p) {
     o.va = p->va;
     return o;
 }
+/* the elements open where piece i begins a line, each as its own opening piece in ps has it */
+static void lay_open_again(vector<lay_open> *open, const vector<lay_piece> *ps, size_t i) {
+    size_t o = len(*open);
+    int in = 0;                         /* the elements that end before i and are not gone past yet */
+    while (i-- > 0 && o > 0) {
+        int kd = at(*ps, i).kind;
+        if (kd == P_CLOSE) in++;
+        else if (kd == P_OPEN && in > 0) in--;
+        else if (kd == P_OPEN) {
+            lay_piece p = at(*ps, i);
+            (*open)[--o] = lay_open_of(&p);
+        }
+    }
+}
 /* a line's extent: above and below its baseline, and the tallest of what is aligned with its top and its bottom */
 typedef struct lay_ext4 { double above, below, top, bottom; } lay_ext4;
 /* what is above and below its own baseline (shift below the line's; va: aligned with the line's top or bottom) counted in it */
@@ -8077,8 +8091,9 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
         for (size_t q = 0; q + 1 < len(later); q += 2) lay_float_place(LARGS, at(later, q), at(later, q + 1), w, ox, oy, y);
         clear(later);
         if (has_fl) {
-            /* past the first line: the pieces as their own style has them */
+            /* past the first line: the pieces as their own style has them, and the elements still open too */
             for (size_t q = i; q < np; q++) ps[q] = at(rest, q);
+            lay_open_again(&open, &rest, i);
             has_fl = 0;
         }
     }
