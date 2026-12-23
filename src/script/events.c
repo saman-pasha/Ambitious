@@ -39,6 +39,7 @@ amb_interface(script);
 #define SL_PASSIVE 8u
 #define SL_HANDLER 16u
 #define SL_ATTR 32u
+#define SL_UNSAID 128u         /* its options say nothing of passive: never a kept listener's */
 /* a step's: its target is the event's as it is seen there (the event's own, or the host of its tree); it is in a shadow
    tree; the root of a closed one; a slot of a closed one the step before is assigned to */
 #define SP_TARGET 1u
@@ -233,10 +234,10 @@ static int ev_passive(js_vm *vm, uint32_t target, uint32_t type) {
     return p == 1 || (p && d->node[p].parent == 1 && sh_named(d, target, "body"));
 }
 /* the options of addEventListener, read in Web IDL's order, its signal too (0: none): 0 when one threw */
-static int ev_options(js_vm *vm, uint32_t target, uint32_t type, jv opt, uint32_t *flags, uint32_t *signal) {
+static int ev_options(js_vm *vm, jv opt, uint32_t *flags, uint32_t *signal) {
     *signal = 0;
     if (!jv_is_obj(opt)) {
-        *flags = (js_truthy(vm, opt) ? SL_CAPTURE : 0) | (ev_passive(vm, target, type) ? SL_PASSIVE : 0);
+        *flags = (js_truthy(vm, opt) ? SL_CAPTURE : 0) | SL_UNSAID;
         return 1;
     }
     static const uint32_t which[] = { EA_CAPTURE, EA_ONCE, EA_PASSIVE }, bits[] = { SL_CAPTURE, SL_ONCE, SL_PASSIVE };
@@ -244,7 +245,8 @@ static int ev_options(js_vm *vm, uint32_t target, uint32_t type, jv opt, uint32_
     for (size_t k = 0; k < 3; k++) {
         jv v = js_get(vm, opt, ev_atom(vm, which[k]));
         if (vm->throwing) return 0;
-        if (js_truthy(vm, v) || (k == 2 && v == JV_UNDEF && ev_passive(vm, target, type))) f |= bits[k];
+        if (js_truthy(vm, v)) f |= bits[k];
+        else if (k == 2 && v == JV_UNDEF) f |= SL_UNSAID;
     }
     *flags = f;
     jv s = js_get(vm, opt, ev_atom(vm, EA_SIGNAL));
@@ -260,10 +262,11 @@ jv sh_add_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc) {
     if (!ts) return JV_HOLE;
     if (!jv_is_obj(fn) && !jv_is_nullish(fn)) return idl_throw(vm, "parameter 2 is not of type 'Object'.");
     uint32_t type = js_atom(vm, ts);
-    if (!ev_options(vm, target, type, js_arg(vm, args, argc, 2), &f, &signal)) return JV_HOLE;
+    if (!ev_options(vm, js_arg(vm, args, argc, 2), &f, &signal)) return JV_HOLE;
     struct js_host *h = vm->host;
     if (signal && script_signal_reason(vm, signal) != JV_UNDEF) return JV_UNDEF;
     if (!jv_is_obj(fn) || ev_find(h, target, type, jv_idx(fn), f & SL_CAPTURE)) return JV_UNDEF;
+    if (f & SL_UNSAID) f = (f ^ SL_UNSAID) | (ev_passive(vm, target, type) ? SL_PASSIVE : 0);
     sh_lsn l;
     memset(&l, 0, sizeof l);
     l.target = target;

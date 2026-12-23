@@ -1,6 +1,5 @@
 /* src/script/exception.c -- DOMException and QuotaExceededError (Web IDL 2.8.1, 4.3) as Chromium's bindings make them:
-   error objects of the engine's (JK_ERROR: Error.isError, the console's line and an uncaught one's take them for what they
-   are) with an interface of the table in their c slot, as a host object has it. Their name and message are the interface's
+   error objects of the engine's (JK_ERROR: the console's line and an uncaught one's take them for what they are) with an interface of the table in their c slot, as a host object has it. Their name and message are the interface's
    attributes; their own properties are none, but the stack of one the browser made (sh_dom_error: a refusal of a member, a
    signal's reason), as V8 gives it. */
 #include <string.h>
