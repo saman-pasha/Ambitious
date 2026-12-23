@@ -231,6 +231,7 @@ typedef struct sh_frames {
     js_vm *vm[SCRIPT_DOCS];
     sh_frame f[SCRIPT_DOCS];
     uint32_t n, seq, depth, spare;
+    double epoch;                 /* the wall clock where the page's time is 0 (js.h), once one of its VMs is ready */
     double font_size;
     int dark, reduced;
 } sh_frames;

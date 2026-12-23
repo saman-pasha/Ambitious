@@ -434,7 +434,12 @@ start (`src/js/`):
   past the cap ends with a RangeError. A collector is the first follow-on,
   for pages that run long (Phase 12g's, which runs between a page's tasks).
 - **Determinism.** Time is virtual: timers fire in order of their virtual due
-  times, and `Date.now()` and `performance.now()` read the virtual clock.
+  times, and `performance.now()` reads the virtual clock; `Date` adds it to the
+  wall clock at the page's start (`AMB_NOW`, in seconds, fixes that). A script's
+  each reading moves the clock on by 5 us and the work done since the last (1 ns
+  a bytecode), so that a loop that waits on it ends, the same in every run. A
+  timer of no delay goes before those that came due in the task that set it, and
+  one set more than five deep in timers waits 4 ms, as in Chromium.
   Every script, handler and timer runs under a step budget.
 - **The module boundary.** A `script` module with a contract covers scripts
   (source, origin, outcome), console messages, errors, event listeners and

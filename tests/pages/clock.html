@@ -1,0 +1,35 @@
+<!DOCTYPE html><meta charset=utf-8><title>The page's clock</title>
+<!-- what the time is, how fine, how it goes on: each line the same whenever it is run, here in virtual time and in
+     Chromium; tests/integ/script-window.sh -->
+<p id=year></p>
+<iframe srcdoc="<script>parent.gap = Math.abs(Date.now() - parent.Date.now()); parent.own = performance.now() <= parent.performance.now();</script>"></iframe>
+<script>
+const fine = (t) => Math.abs(t * 10 - Math.round(t * 10)) < 1e-6;
+const now = new Date(), start = performance.now();
+document.getElementById('year').textContent = '\u00a9 2020\u2013' + now.getFullYear();
+console.log('today', now.getFullYear() >= 2025, now.toISOString().slice(0, 13) === new Date(Date.now()).toISOString().slice(0, 13), Date().slice(0, 15) === now.toString().slice(0, 15),
+  new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'UTC' }).format() === String(now.getUTCFullYear()));
+console.log('whole ms', Number.isInteger(Date.now()), Number.isInteger(+new Date()));
+console.log('told to 0.1 ms', fine(performance.now()), fine(new Event('x').timeStamp), new Event('x').timeStamp <= performance.now());
+{ let a = performance.now(), back = 0; for (let i = 0; i < 1000; i++) { const b = performance.now(); if (b < a) back++; a = b; } console.log('never back', back); }
+
+// a script that waits on the clock gets to its end
+{ const t = Date.now(); let n = 0; while (Date.now() - t < 50) n++; const d = Date.now() - t; console.log('waited by Date', d >= 50 && d < 200, n > 10); }
+{ const t = performance.now(); let n = 0; do { for (let i = 0; i < 100; i++) n += i; } while (performance.now() - t < 20); const d = performance.now() - t; console.log('waited by performance', d >= 20 && d < 200); }
+{ const t = new Date(); while (new Date() - t < 5); console.log('waited by new Date', new Date() - t >= 5); }
+
+// time goes on in timers and frames, and what a task asks after a wait is late by it
+const t0 = performance.now(), d0 = Date.now();
+setTimeout(() => {
+  const p = performance.now() - t0, d = Date.now() - d0;
+  console.log('100 ms later', p >= 99 && p < 400, d >= 99 && d < 400, Math.abs(p - d) < 5);
+  const s = performance.now(), frames = [];
+  requestAnimationFrame((t) => frames.push(t));
+  performance.now(); Date.now();
+  requestAnimationFrame((t) => { frames.push(t); console.log('one frame, one time', frames[0] === frames[1], t > start, t <= performance.now()); });
+  while (performance.now() - s < 30);
+  let fired = 0; setTimeout(() => { fired = performance.now(); console.log('ten after a wait of thirty', fired - s >= 39.5); five(); }, 10);
+}, 100);
+const five = () => { let turns = 0; const t = performance.now(), every = setInterval(() => { if (++turns === 5) { clearInterval(every); console.log('five turns of ten', performance.now() - t >= 49); } }, 10); };
+addEventListener('load', (e) => { console.log('load', fine(e.timeStamp), e.timeStamp >= start, 'a frame has the same time of day', gap < 5, own); });
+</script>
