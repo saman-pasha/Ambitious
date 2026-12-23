@@ -1027,24 +1027,31 @@ static void sh_timer_rec(js_vm *vm, size_t i) {
    native the host's task runner (H_TASK), its arguments the task's kind and its argument:
    a number (a record's place), or an object, which the arguments keep for the task (the
    collector reaches a live timer's) */
-static void sh_task_value(js_vm *vm, double delay, uint32_t kind, jv arg) {
-    struct js_host *h = vm->host;
+static void sh_task_push(js_vm *vm, double delay, jv fn, uint32_t args) {
     js_timer t;
     memset(&t, 0, sizeof t);
     t.id = 0xFFFFFFFEu;
     t.due = vm->now + delay;
     t.interval = -1;
-    t.fn = jv_obj(h->task_fn);
-    uint32_t a = js_array_new(vm, 0);
-    js_array_push(vm, a, jv_num(kind));
-    js_array_push(vm, a, arg);
-    t.args = a;
-    t.nargs = 2;
+    t.fn = fn;
+    t.args = args;
+    t.nargs = vm->objs[args].b;
     t.live = 1;
     t.seq = ++vm->timer_seq;
     t.run = vm->cur_run;
     t.rec = SH_TASK_REC;
     push(vm->timers, t);
+}
+static void sh_task_value(js_vm *vm, double delay, uint32_t kind, jv arg) {
+    uint32_t a = js_array_new(vm, 0);
+    js_array_push(vm, a, jv_num(kind));
+    js_array_push(vm, a, arg);
+    sh_task_push(vm, delay, jv_obj(vm->host->task_fn), a);
+}
+void sh_task_call(js_vm *vm, double delay, jv fn, jv arg) {
+    uint32_t a = js_array_new(vm, 0);
+    js_array_push(vm, a, arg);
+    sh_task_push(vm, delay, fn, a);
 }
 void sh_task(js_vm *vm, double delay, uint32_t kind, uint32_t arg) { sh_task_value(vm, delay, kind, jv_num(arg)); }
 void sh_task_obj(js_vm *vm, double delay, uint32_t kind, uint32_t o) { sh_task_value(vm, delay, kind, jv_obj(o)); }
@@ -1277,7 +1284,7 @@ static jv sh_node_array(js_vm *vm, const vector<uint32_t> *xs) {
 static int sh_lc_shallow(uint32_t k) { return k == LC_CHILD_NODES || k == LC_CHILDREN || k == LC_CELLS || k == LC_TBODIES; }
 /* those whose items an attribute decides */
 static int sh_lc_by_attr(uint32_t k) {
-    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS;
+    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS || k == LC_ALL_NAMED;
 }
 
 /* the DOM's versions brought up to its mutation log */
@@ -1332,7 +1339,8 @@ static int sh_lc_holds(const struct js_host *h, const sh_list *l, uint32_t c) {
     if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) return l->kind == LC_CHILD_NODES;
     const char *key = data(h->keys) + l->koff;
     switch (l->kind) {
-    case LC_CHILD_NODES: case LC_CHILDREN: return 1;
+    case LC_CHILD_NODES: case LC_CHILDREN: case LC_ALL: return 1;
+    case LC_ALL_NAMED: return script_all_named(d, c, key, l->klen);
     case LC_BY_TAG:
         if (l->klen == 1 && key[0] == '*') return 1;
         /* an HTML element by its name lower-cased, a foreign one by the name as given */
@@ -1502,7 +1510,7 @@ static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
     l.n = ~0u;
     uint32_t id = (uint32_t)len(h->lists);
     uint32_t i = kind == LC_CHILD_NODES || kind == LC_BY_NAME ? IDL_NodeList : kind == LC_FORM_ELEMENTS && sh_named(d, root, "form") ? IDL_HTMLFormControlsCollection :
-                 kind == LC_OPTIONS && sh_named(d, root, "select") ? IDL_HTMLOptionsCollection : IDL_HTMLCollection;
+                 kind == LC_OPTIONS && sh_named(d, root, "select") ? IDL_HTMLOptionsCollection : kind == LC_ALL ? IDL_HTMLAllCollection : IDL_HTMLCollection;
     uint32_t o = idl_new(vm, i, HK_LIST);
     vm->objs[o].a = id;
     l.obj = o;
@@ -1512,7 +1520,7 @@ static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
 jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind) { return sh_lc_new(vm, root, kind, "", 0); }
 /* a collection whose key is a script's value, its text: the one made before for the kind and the key under root (kept on
    its wrapper, in an object by the two), or a new one */
-static jv sh_lc_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
+jv sh_collection_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
     vector<char> key, name;
     if (!sh_utf8(vm, arg, &key)) return JV_HOLE;
     jv w = sh_wrap(vm, root);
@@ -2312,7 +2320,7 @@ static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uin
         dom_node_h h = m == Document_createTextNode ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
         return sh_wrap(vm, h.index);
     }
-    case Document_getElementsByName: return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
+    case Document_getElementsByName: return sh_collection_keyed(vm, x, LC_BY_NAME, a0);
     case Document_write: case Document_writeln: return sh_write(vm, args, argc, m == Document_writeln);
     case Document_open: sh_open(vm); return sh_wrap(vm, x);
     case Document_close:
@@ -2466,8 +2474,8 @@ jv script_nodes_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
         if (m == ParentNode_querySelectorAll) return sh_node_array(vm, &xs);
         return len(xs) ? sh_wrap(vm, xs[0]) : JV_NULL;
     }
-    case GetElements_getElementsByTagName: return sh_lc_keyed(vm, x, LC_BY_TAG, a0);
-    case GetElements_getElementsByClassName: return sh_lc_keyed(vm, x, LC_BY_CLASS, a0);
+    case GetElements_getElementsByTagName: return sh_collection_keyed(vm, x, LC_BY_TAG, a0);
+    case GetElements_getElementsByClassName: return sh_collection_keyed(vm, x, LC_BY_CLASS, a0);
     case Element_closest: case Element_getAttribute: case Element_getAttributeNS: case Element_getAttributeNames: case Element_getBoundingClientRect:
     case Element_getClientRects: case Element_hasAttribute: case Element_insertAdjacentHTML: case Element_matches: case Element_removeAttribute:
     case Element_setAttribute: case Element_setAttributeNS: case Element_toggleAttribute: return sh_element_call(vm, m, x, args, argc);

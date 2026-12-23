@@ -1321,6 +1321,7 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "aspect-ratio", 0, G_TEXT, 0, "auto", "auto" },
     { "text-align-last", 1, G_KW, 0, "auto start end left right center justify", "auto" },
     { "tab-size", 1, G_LEN, F_NUM, 0, "8" },
+    { "pointer-events", 1, G_KW, 0, "auto none visiblepainted visiblefill visiblestroke visible painted fill stroke all bounding-box", "auto" },
 };
 
 /* ---- the flow-relative properties (CSS Logical 1), after custom in enum(prop): each read by the grammar of the
