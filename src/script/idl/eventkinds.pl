@@ -134,7 +134,7 @@ interface('SpeechSynthesisErrorEvent', [
         canceled, interrupted, 'audio-busy', 'audio-hardware', network, 'synthesis-unavailable', 'synthesis-failed',
         'language-unavailable', 'voice-unavailable', 'text-too-long', 'invalid-argument', 'not-allowed']), required)]).
 interface('SpeechRecognitionEvent', [
-    constructor = case('Event_new'), resultIndex = field(ulong), results = field('SpeechRecognitionResultList')]).
+    constructor = case('Event_new'), resultIndex = field(ulong), results = field('SpeechRecognitionResultList', null)]).
 interface('SpeechRecognitionErrorEvent', [constructor = case('Event_new'), error = field(string), message = field(string)]).
 interface('WebGLContextEvent', [constructor = case('Event_new'), statusMessage = field(string)]).
 interface('GPUUncapturedErrorEvent', [constructor = case('Event_new'), error = field('GPUError', required)]).

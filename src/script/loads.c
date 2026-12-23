@@ -1,6 +1,6 @@
 /* src/script/loads.c -- load and error at the elements whose parts came with the page: a style sheet's link and a style
-   element, told before the next of the parser's scripts, which waits for them in Chromium; an image and an image button,
-   told once the document is parsed, before its own load. Each is told once, in the document's order (Chromium's network
+   element, told before the next of the parser's scripts, which waits for them in Chromium; an image, told once the
+   document is parsed, before its own load (an image button's picture is not asked for, so nothing is told there). Each is told once, in the document's order (Chromium's network
    tells the images as they come). What a script asks for later is told by nothing yet but a script element's own. */
 #include <string.h>
 #include <vector.pl>
@@ -9,7 +9,6 @@ amb_interface(dom);
 amb_interface(net);
 amb_interface(script);
 #include "../js/js.h"
-#include "../html/forms.h"
 #include "host.h"
 #include "script.h"
 #include "idl.h"
@@ -57,8 +56,7 @@ void script_images_loaded(js_vm *vm) {
     /* (those there now: a handler may put in others) */
     vector<uint32_t> xs;
     for (uint32_t x = sh_next_in(d, 1, 1); x && x < h->ha_end; x = sh_next_in(d, x, 1)) {
-        if (sh_named(d, x, "img") ? !sh_attr_z(d, x, "src") && !sh_attr_z(d, x, "srcset") : !sh_named(d, x, "input") || form_input_type(d, x) != FORM_IMAGE || !sh_attr_z(d, x, "src")) continue;
-        push(xs, x);
+        if (sh_named(d, x, "img") && (sh_attr_z(d, x, "src") || sh_attr_z(d, x, "srcset"))) push(xs, x);
     }
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         uint32_t x = xs[i];

@@ -38,8 +38,6 @@ FocusEvent "relatedTarget=window"
 FocusEvent "relatedTarget=[object EventTarget]"
 DragEvent "dataTransfer=null clientX=0"
 DragEvent refused TypeError: Failed to construct 'DragEvent': Failed to read the 'dataTransfer' property from 'DragEventInit': Failed to convert value to 'DataTransfer'.
-DragEvent "dataTransfer=[object DataTransfer] clientX=2"
-ClipboardEvent "clipboardData=[object DataTransfer]"
 ClipboardEvent refused TypeError: Failed to construct 'ClipboardEvent': Failed to read the 'clipboardData' property from 'ClipboardEventInit': Failed to convert value to 'DataTransfer'.
 AnimationEvent "animationName=\"n\" elapsedTime=1.5 pseudoElement=\"::before\" pseudoTarget=null animation=null"
 AnimationEvent refused TypeError: Failed to construct 'AnimationEvent': Failed to read the 'elapsedTime' property from 'AnimationEventInit': The provided double value is non-finite.

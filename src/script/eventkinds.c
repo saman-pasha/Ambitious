@@ -34,7 +34,7 @@ static int ek_given(js_vm *vm, uint32_t o, uint32_t field) { return idl_field(vm
 
 /* ---- a pointer's angles (Pointer Events 4.1.4, Chromium's numbers) ---- */
 
-static double ek_radians(double degrees) { return degrees * EK_PI / 180; }
+static double ek_radians(double degrees) { return degrees * (EK_PI / 180); }
 /* a tilt as an angle between -90 and 90 */
 static double ek_tilt(double t) {
     t = fmod(t, 180);
@@ -157,6 +157,7 @@ jv script_eventkinds_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, u
 /* a pointer's old names of its related targets (UI Events, legacy): entering, it comes from the related one; leaving, it
    goes to it; else it goes to the target. Until it is dispatched it comes from the related one, to nowhere */
 static jv ek_from_to(js_vm *vm, uint32_t m, uint32_t o) {
+    if (idl_iface_of(vm->objs[o].c) == IDL_PointerEvent) return JV_NULL;
     jv rel = idl_field(vm, o, MouseEvent_relatedTarget), target = script_event_target(vm, o);
     if (rel == JV_HOLE) rel = JV_NULL;
     if (!jv_is_obj(target)) return m == MouseEvent_fromElement ? rel : JV_NULL;

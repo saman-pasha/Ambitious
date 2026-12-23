@@ -104,13 +104,17 @@ static int ac_summary(js_vm *vm, uint32_t s, uint32_t from) {
 }
 void script_click_after(js_vm *vm, uint32_t x, jv ev, sh_click c, uint32_t base, uint32_t n) {
     struct js_host *h = vm->host;
-    uint32_t f = vm->objs[jv_idx(ev)].a;
-    if (c.box) ac_box(vm, x, c, (f & EV_PREVENTED) != 0);
-    if ((f & EV_PREVENTED) || c.box) return;
+    uint32_t f = vm->objs[jv_idx(ev)].a, done = f & (EV_PREVENTED | EV_HANDLED);
+    if (c.box) vm->objs[jv_idx(ev)].a |= EV_HANDLED;
+    if (c.box) ac_box(vm, x, c, done != 0);
+    if (done || c.box) return;
     for (uint32_t i = 0; i < n && (i == 0 || (f & EV_BUBBLES)) && vm->throwing != 2 && !h->navigated; i++) {
         uint32_t y = h->steps[base + i].at;
         if ((y & SH_OBJECT_TARGET) || y >= h->d->node_len || !h->d->node[y].live || !sh_is_elem(h->d, y)) continue;
-        if (sh_named(h->d, y, "label") ? ac_label(vm, y, x, ev) : sh_named(h->d, y, "summary") ? ac_summary(vm, y, x) : script_click_act(vm, y)) return;
+        if (sh_named(h->d, y, "label") ? ac_label(vm, y, x, ev) : sh_named(h->d, y, "summary") ? ac_summary(vm, y, x) : script_click_act(vm, y)) {
+            vm->objs[jv_idx(ev)].a |= EV_HANDLED;
+            return;
+        }
     }
 }
 /* a control that a click passes over, a user's or click()'s: disabled, by its fieldset too; an option by its group */

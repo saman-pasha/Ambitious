@@ -45,6 +45,7 @@ enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
 #define EV_DISPATCH 1024u /* it is being dispatched */
 #define EV_BLANK 2048u    /* createEvent's, before its initEvent */
 #define EV_OF_DOC 4096u   /* fired at the window, its target the document: load, pageshow, beforeunload ... */
+#define EV_HANDLED 8192u  /* a click's work was done in a dispatch before: a second one does none (Chromium's DefaultHandled) */
 
 /* an event's target that is no node and not the window: an object of the engine's (an
    XMLHttpRequest), its index with this bit */

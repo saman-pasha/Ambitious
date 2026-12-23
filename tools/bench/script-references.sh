@@ -48,10 +48,13 @@ pid=$!
 i=0
 while [ ! -s "$work/port" ] && [ $i -lt 40 ]; do sleep 0.25; i=$((i + 1)); done
 port=$(head -1 "$work/port")
-served() { name=$1; shift; node "$AMB_ROOT/tools/bench/console-actions.js" "http://127.0.0.1:$port/$name.html" "$@" | sed "s/:$port\b/:PORT/g" > "$pages/$name.chromium" && echo "wrote $name.chromium"; }
+stacks=
+served() { name=$1; shift; node "$AMB_ROOT/tools/bench/console-actions.js" $stacks "http://127.0.0.1:$port/$name.html" "$@" | sed "s/:$port\b/:PORT/g" > "$pages/$name.chromium" && echo "wrote $name.chromium"; }
 served fetch
+stacks=--stacks
 served events-net --until done
 served events-cross --until done
+stacks=
 served window
 served modules
 served modules-cross

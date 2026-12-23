@@ -90,8 +90,8 @@ static jv ini_number(js_vm *vm, uint32_t row, uint32_t t, jv v, const char *wher
     if (t == IT_ULONGLONG) {
         if (!finite) return jv_num(0);
         d = fmod(trunc(d), 18446744073709551616.0);
-        if (d < 0) d += 18446744073709551616.0;
-        return jv_num((double)(uint64_t)(d >= 18446744073709551616.0 ? 0 : d));
+        uint64_t u = (uint64_t)fabs(d);
+        return jv_num((double)(d < 0 ? 0 - u : u));
     }
     int32_t n = js_to_int32(d);
     return jv_num(t == IT_LONG ? (double)n : t == IT_ULONG ? (double)(uint32_t)n : t == IT_SHORT ? (double)(int16_t)n : (double)(uint16_t)n);
@@ -167,8 +167,17 @@ static jv ini_list(js_vm *vm, uint32_t row, uint32_t t, jv v, const char *where)
     if (jv_is_nullish(f)) return ini_refuse(vm, row, where, "The object must have a callable @@iterator property.");
     if (!js_is_callable(vm, f)) return ini_refuse(vm, row, where, "@@iterator must be a callable.");
     uint32_t a = js_array_new(vm, 0);
-    jv it = js_iter_of(vm, v);
+    jv it = js_call(vm, f, v, 0, 0);
     if (vm->throwing) return JV_HOLE;
+    if (!jv_is_obj(it)) return ini_refuse(vm, row, where, "Iterator object must be an object.");
+    uint32_t i = jv_idx(it), k = vm->objs[i].kind;
+    if (k != JK_ITER) {
+        jv next = k == JK_GENERATOR ? JV_UNDEF : js_get(vm, it, A_NEXT);
+        if (vm->throwing) return JV_HOLE;
+        i = js_iter_new(vm, i, k == JK_GENERATOR ? JI_GEN : JI_PROTOCOL);
+        if (k != JK_GENERATOR) vm->objs[i].x = next;
+        it = jv_obj(i);
+    }
     while (js_iter_step(vm, jv_idx(it), &x)) {
         if (row) x = ini_one(vm, row, t, x, where);
         else if (!ini_named(vm, x, where, strlen(where))) return ini_not(vm, 0, where, "");

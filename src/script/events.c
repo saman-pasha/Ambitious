@@ -717,7 +717,6 @@ int script_event_init(js_vm *vm, uint32_t o, uint32_t args, uint32_t argc) {
     if (js_truthy(vm, js_arg(vm, args, argc, 1))) vm->objs[o].a |= EV_BUBBLES;
     if (js_truthy(vm, js_arg(vm, args, argc, 2))) vm->objs[o].a |= EV_CANCELABLE;
     vm->objs[o].b = type;
-    vm->objs[o].x = JV_UNDEF;
     return 1;
 }
 static jv ev_dispatched(js_vm *vm, uint32_t o, jv v) {

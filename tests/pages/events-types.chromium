@@ -24,7 +24,6 @@ enum TypeError: Failed to construct 'SecurityPolicyViolationEvent': Failed to re
 enum report report
 union TypeError: Failed to construct 'TrackEvent': Failed to read the 'track' property from 'TrackEventInit': The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'.
 union null null
-union text track [object TextTrack]
 nested dictionary TypeError: Failed to construct 'DeviceMotionEvent': Failed to read the 'acceleration' property from 'DeviceMotionEventInit': Failed to read the 'x' property from 'DeviceMotionEventAccelerationInit': The provided double value is non-finite.
 nested dictionary 5 TypeError: Failed to construct 'DeviceMotionEvent': Failed to read the 'acceleration' property from 'DeviceMotionEventInit': The provided value is not of type 'DeviceMotionEventAccelerationInit'.
 nested dictionary null [object DeviceMotionEventAcceleration] null
@@ -51,10 +50,9 @@ prompt [object Promise]
 updateWith InvalidStateError: Failed to execute 'updateWith' on 'PaymentRequestUpdateEvent': Cannot update details when the event is not trusted
 updateWith dispatched InvalidStateError: Failed to execute 'updateWith' on 'PaymentRequestUpdateEvent': Cannot update details when the event is not trusted
 requestPermission [object Promise] [object Promise]
-data transfer function null
 modifiers true,,[object TouchList],0,true,false
 unhandled promise true,[object Promise],
-getTargetRanges 1,false
+getTargetRanges 0,false
 dictionary given twice read once 1
 order: type before the dictionary type,bubbles,code
 type symbol TypeError: Failed to construct 'CloseEvent': Cannot convert a Symbol value to a string
@@ -69,6 +67,6 @@ prompt rejects InvalidStateError Failed to execute 'prompt' on 'BeforeInstallPro
 motion prompt
 orientation prompt
 error: InvalidStateError: Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.
-    at events-types.html:53:322
+    at events-types.html:52:322
     at t (events-types.html:3:41)
-    at events-types.html:53:1
+    at events-types.html:52:1

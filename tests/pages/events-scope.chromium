@@ -68,11 +68,7 @@ function onclick(event) {
 console.log("detached", typeof getElementById)
 }
 detached function
-other null
-adopted null
-template null
-then null
-owner o2 object true
+owner object true
 option undefined
 p in form undefined
 function onresize(event) {

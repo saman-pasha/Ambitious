@@ -8,8 +8,8 @@
    leave, is "Script error." and no more.
 
    A REJECTION no handler took by the end of the checkpoint is kept (js_rejected) and told in a task of its own as
-   unhandledrejection, unless one took it meanwhile; a handler that comes after that is told as rejectionhandled. While the
-   parser's scripts run, their turn is between two of them. */
+   unhandledrejection, unless one took it meanwhile; a handler that comes after that is told as rejectionhandled. Those of
+   the parser's scripts are told where it stops, for a script of its own file (src/script/script.c: sh_stopped). */
 #include <stdio.h>
 #include <string.h>
 #include <vector.pl>
@@ -82,8 +82,9 @@ static int er_tell_error(js_vm *vm, jv e, const er_at *at, int reported) {
     if (muted) append_range(m, "Script error.", 13);
     else {
         append_range(m, "Uncaught ", 9);
-        /* a DOMException that reportError() is given has no text of its own (Chromium's) */
-        if (!reported || !idl_is(vm, e, IDL_DOMException)) er_text(vm, e, &m);
+        /* reportError() is given a DOMException without a text, another object that is no error by its class: "#<Object>" (Chromium's) */
+        if (reported && jv_is_obj(e) && vm->objs[jv_idx(e)].kind != JK_ERROR) js_value_text(vm, e, &m);
+        else if (!reported || !idl_is(vm, e, IDL_DOMException)) er_text(vm, e, &m);
     }
     jv ev = sh_event_of(vm, IDL_ErrorEvent, type, EV_TRUSTED | EV_CANCELABLE);
     uint32_t o = jv_idx(ev);
@@ -137,14 +138,14 @@ void script_syntax_report(js_vm *vm, uint32_t run, const char *text, size_t n) {
 
 /* ---- the rejections ---- */
 
-/* one more to tell: in a task of its own, after the timers due now that were set before it; while the parser's scripts run,
-   between two of them */
+/* one more to tell: in a task of its own, after the timers due now that were set before it (one told before its task's turn
+   leaves it nothing) */
 static int er_keep(js_vm *vm, uint32_t p, uint32_t run) {
     struct js_host *h = vm->host;
     if (!h || !h->rt || !h->ready) return 0;
     push(h->rejs, p);
     push(h->rejs, run);
-    if (!h->parsing) sh_task(vm, 0, SH_TASK_REJECTED, 0);
+    sh_task(vm, 0, SH_TASK_REJECTED, 0);
     return 1;
 }
 int js_rejected(js_vm *vm, uint32_t p, uint32_t run) { return er_keep(vm, p, run); }

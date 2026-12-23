@@ -12,16 +12,14 @@ function t(e) { var x = e.currentTarget; (told[x.id] = told[x.id] || []).push([e
 <body>
 <p id=p>text</p>
 <img id=i1 src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onload="t(event)" onerror="t(event)">
-<img id=i2 src="none.png" onload="t(event)" onerror="t(event)">
+<img id=i2 src="data:image/png;base64,AAAA" onload="t(event)" onerror="t(event)">
 <img id=i3 onload="t(event)" onerror="t(event)">
 <img id=i4 src="" onload="t(event)" onerror="t(event)">
 <img id=i5 src="data:text/plain,x" onload="t(event)" onerror="t(event)">
 <img id=i6 srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7 1x" onload="t(event)" onerror="t(event)">
 <picture><source srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img id=i7 src="none2.png" onload="t(event)" onerror="t(event)"></picture>
 <img id=i8 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'></svg>" onload="t(event)" onerror="t(event)">
-<input id=n1 type=image src="none.png" onload="t(event)" onerror="t(event)">
-<input id=n2 type=image src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onload="t(event); this.onload = null" onerror="t(event)">
-<div id=box><img id=c1 src="none.png"><img id=c2 src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+<div id=box><img id=c1 src="data:image/gif;base64,xx"><img id=c2 src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
 <script>
 [].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
 var up = 0, down = [];

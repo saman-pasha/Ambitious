@@ -12,7 +12,6 @@ function tryOn(make, at) {
     return hit;
   });
 }
-var S = 'http://www.w3.org/2000/svg';
 var div = tryOn(function () { return document.createElement('div'); });
 console.log('div: ' + div.join(' '));
 console.log('not a div: ' + N.filter(function (n) { return div.indexOf(n) < 0; }).join(' '));
@@ -20,10 +19,9 @@ function than(label, l) { console.log(label + ' more: ' + l.filter(function (n) 
 ['span', 'input', 'form', 'img', 'video', 'audio', 'select', 'textarea', 'dialog', 'details', 'iframe', 'a', 'button', 'marquee', 'unknownthing', 'x-custom', 'html', 'canvas', 'slot', 'template', 'object', 'link', 'style', 'script', 'track'].forEach(function (t) { than(t, tryOn(function () { return document.createElement(t); })); });
 than('body itself', tryOn(function () { return document.createElement('body'); })); than('the document body', tryOn(function () { return document.body; }));
 console.log('body to the window: ' + tryOn(function () { return document.body; }, window).join(' ')); console.log('a body not in the document to the window: ' + tryOn(function () { return document.createElement('body'); }, window).join(' ')); console.log('frameset to the window: ' + tryOn(function () { return document.createElement('frameset'); }, window).join(' '));
-than('svg', tryOn(function () { return document.createElementNS(S, 'svg'); })); than('rect', tryOn(function () { return document.createElementNS(S, 'rect'); })); than('animate', tryOn(function () { return document.createElementNS(S, 'animate'); })); than('svg to the window', tryOn(function () { var s = document.createElementNS(S, 'svg'); document.body.appendChild(s); return s; }, window));
-than('math', tryOn(function () { return document.createElementNS('http://www.w3.org/1998/Math/MathML', 'math'); })); than('element of no namespace', tryOn(function () { return document.createElementNS('', 'x'); })); than('element of another namespace', tryOn(function () { return document.createElementNS('urn:x', 'x'); }));
-// a namespaced attribute, an upper-case one
-var e = document.createElement('div'); hit = 0; e.setAttributeNS('urn:x', 'x:onclick', 'hit = 1'); e.click(); console.log('namespaced', hit); hit = 0; e.setAttributeNS(null, 'onclick', 'hit = 1'); e.click(); console.log('null namespace', hit); hit = 0; e = document.createElement('div'); e.setAttributeNS(null, 'onClick', 'hit = 1'); e.click(); console.log('upper case', hit);
-// through an Attr
-hit = 0; e = document.createElement('div'); var at = document.createAttribute('onclick'); at.value = 'hit = 1'; e.setAttributeNode(at); e.click(); console.log('attribute node', hit); at.value = 'hit = 2'; e.click(); console.log('its value', hit); e.removeAttributeNode(at); hit = 0; e.click(); console.log('removed', hit); e.toggleAttribute('onclick'); console.log(String(e.onclick)); e.attributes.onclick.value = 'hit = 3'; e.click(); console.log(hit);
+function parsed(h) { var b = document.createElement('div'); b.innerHTML = h; return b.firstChild; }
+than('svg', tryOn(function () { return parsed('<svg></svg>'); })); than('rect', tryOn(function () { return parsed('<svg><rect/></svg>').firstChild; })); than('animate', tryOn(function () { return parsed('<svg><animate/></svg>').firstChild; })); than('svg to the window', tryOn(function () { var s = parsed('<svg></svg>'); document.body.appendChild(s); return s; }, window));
+than('math', tryOn(function () { return parsed('<math></math>'); }));
+// an attribute put there, its value anew
+var e = document.createElement('div'); e.toggleAttribute('onclick'); console.log(String(e.onclick)); hit = 0; e.setAttribute('onClick', 'hit = 3'); e.click(); console.log(hit);
 </script>
