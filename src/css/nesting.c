@@ -11,6 +11,8 @@
    span:is(div)), nor do a :host pseudo-class and a :has(), which would then ask of the shadow tree what
    Chromium asks of the host's own (:host { &:has(p) { } } :is(:host):has(p)), nor a * and a function: a *
    alone holds of no host, before others it says nothing (* { &:not(:has(p)) { } } :is(*):not(:has(p))).
+   Nor does a parent with an & of its own, an @scope's scoping root: a shadow tree's host is one to an &
+   that is a function's whole argument alone (@scope { & { > p { } } } :is(&) > p).
    The selector lists are read by the CSSOM's parser (css_om_selector, src/css/cssom.c), Chromium's
    canonical text of them being what is resolved here. */
 #include <stddef.h>
@@ -38,13 +40,23 @@ static int nest_is(const char *s, size_t n, const char *w) {
     for (size_t i = 0; i < k; i++) if (nest_low(s[i]) != w[i]) return 0;
     return 1;
 }
-/* past the escape at i (CSS Syntax 3, 4.3.7): a backslash and a character, or up to six hex digits and one white space */
+/* past the escape at i (CSS Syntax 3, 4.3.7): a backslash and a character, or up to six hex digits and one white space (a
+   line's end of two characters one) */
 static size_t nest_escape(const char *s, size_t n, size_t i) {
     i++;
     if (i >= n) return n;
     if (!nest_hex(s[i])) return i + 1;
     for (int k = 0; k < 6 && i < n && nest_hex(s[i]); k++) i++;
+    if (i + 1 < n && s[i] == '\r' && s[i + 1] == '\n') return i + 2;
     return i < n && nest_ws(s[i]) ? i + 1 : i;
+}
+/* the text ends in the hex digits of an escape, which white space after it would end, as a part of it */
+static int nest_escaped(const char *s, size_t n) {
+    size_t k = n, b;
+    while (k > 0 && n - k < 6 && nest_hex(s[k - 1])) k--;
+    if (k == n || k == 0 || s[k - 1] != '\\') return 0;
+    for (b = k - 1; b > 0 && s[b - 1] == '\\';) b--;
+    return (k - 1 - b) % 2 == 0;            /* the backslash is no escape's second character itself */
 }
 /* past the name (an ident's characters and escapes) at i */
 static size_t nest_word(const char *s, size_t n, size_t i) {
@@ -220,10 +232,11 @@ static int nest_pseudo(const char *s, size_t n) {
 
 /* what of a compound selector tells how a shadow tree's host is asked it: of its own simple selectors (none in a
    function's argument) a :host pseudo-class, 1, a :has(), 2; it is a * alone, which holds of no host, 4; it has a
-   function, 8 */
+   function, 8; an &, 16 */
 static int nest_hosts(const char *s, size_t n) {
     int got = n == 1 && s[0] == '*' ? 4 : 0, closed;
     for (size_t i = 0; i < n; i = nest_past(s, n, i, &closed)) {
+        if (s[i] == '&') got |= 16;
         if (s[i] != ':') continue;
         size_t e = nest_word(s, n, i + 1);
         if (nest_is(s + i + 1, e - i - 1, "host") || nest_is(s + i + 1, e - i - 1, "host-context")) got |= 1;
@@ -236,6 +249,7 @@ static int nest_hosts(const char *s, size_t n) {
 void css_nest_add(css_nest *p, const char *s, size_t n) {
     if (nest_pseudo(s, n)) return;
     append_range(p->t, s, n);
+    if (nest_escaped(s, n)) push(p->t, ' ');            /* what is written after it does not end its last escape */
     push(p->ends, (uint32_t)len(p->t));
 }
 
@@ -275,7 +289,7 @@ static void nest_args(const css_nest *p, const char *f, size_t fn, const char *a
         return;
     }
     int k = 0;
-    while (i < n) {
+    while (i < n && len(*out) <= NEST_MOST) {
         size_t b = nest_comma(a, n, i);
         while (i < b && nest_ws(a[i])) i++;
         if (k++) append_range(*out, ", ", 2);
@@ -287,10 +301,11 @@ static void nest_args(const css_nest *p, const char *f, size_t fn, const char *a
 
 /* a compound selector's text s[i, n) past its type selector, its functions' arguments resolved, its &s given: the first
    by join (the parent's one compound's text past its type, where it may be joined; *joined then), the others, and where
-   it may not, by :is() -- but a parent of one compound with no type by itself each time */
+   it may not, by :is() -- but a parent of one compound with no type by itself each time. What comes to more than NEST_MOST
+   is written no further: its rule is dropped */
 static void nest_rest(const css_nest *p, const char *s, size_t i, size_t n, const char *join, size_t jn, int again, int depth, vector<char> *out) {
     int given = join == 0, closed;
-    while (i < n) {
+    while (i < n && len(*out) <= NEST_MOST) {
         if (s[i] == '&') {
             if (!given || again) append_range(*out, join, jn);
             else nest_is_list(p, out);
@@ -332,7 +347,7 @@ static void nest_compound(const css_nest *p, const char *s, size_t n, int first,
     const char *q = data(p->t);
     size_t qn = p->ends[0], last, k = nest_parts(q, qn, &last), qt = nest_type(q + last, qn - last);
     int mine = nest_hosts(s, n), its = nest_hosts(q + last, qn - last);
-    if ((k > 1 && (!first || k - 1 > room)) || (tl && qt) || (mine & 1 && its & 2) || (mine & 2 && its & 1) || (mine & 8 && its & 4)) {
+    if ((k > 1 && (!first || k - 1 > room)) || (tl && qt) || (mine & 1 && its & 2) || (mine & 2 && its & 1) || (mine & 8 && its & 4) || its & 16) {
         append_range(*out, s, tl);
         nest_rest(p, s, tl, n, 0, 0, 0, depth, out);
         return;
