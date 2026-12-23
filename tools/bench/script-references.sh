@@ -18,6 +18,9 @@ unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
 for p in lists geometry thrash inserted inserted-order write-async observer observer-unsettled custom shadow gc-host custom-forms clock timers; do
   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
+for p in events-target events-path events-exception events-abort; do
+  node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" | sed "s|$AMB_ROOT|ROOT|g" > "$pages/$p.chromium" && echo "wrote $p.chromium"
+done
 # the module page read from its file: every module's fetch refused (a file's origin is
 # opaque), in the order the network's timing sets: the order most of nine runs give
 for i in 1 2 3 4 5 6 7 8 9; do
@@ -39,6 +42,7 @@ while [ ! -s "$work/port" ] && [ $i -lt 40 ]; do sleep 0.25; i=$((i + 1)); done
 port=$(head -1 "$work/port")
 served() { name=$1; shift; node "$AMB_ROOT/tools/bench/console-actions.js" "http://127.0.0.1:$port/$name.html" "$@" | sed "s/:$port\b/:PORT/g" > "$pages/$name.chromium" && echo "wrote $name.chromium"; }
 served fetch
+served events-net --until done
 served window
 served modules
 served modules-cross

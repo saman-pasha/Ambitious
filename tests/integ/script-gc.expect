@@ -3,6 +3,7 @@ script: as its .expect
 script-cors: as its .expect
 script-cssom: as its .expect
 script-custom: as its .expect
+script-events: as its .expect
 script-idl: as its .expect
 script-input: as its .expect
 script-modules: as its .expect
@@ -24,6 +25,7 @@ fetch: exit 0
 window: exit 0
 modules: exit 0
 modules-cross: exit 0
+events-net: exit 0
 form, sent: exit 0
 form, multipart: exit 0
 form, formdata: exit 0
@@ -38,3 +40,7 @@ idl-net: exit 0
 idl-fetch: exit 0
 idl-conversions: exit 0
 idl-setters: exit 0
+events-target: exit 0
+events-path: exit 0
+events-exception: exit 0
+events-abort: exit 0
