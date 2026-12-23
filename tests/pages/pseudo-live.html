@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang=en>
+<meta charset=utf-8>
+<title>pseudo-classes of a state that scripts change, as the next styles show them</title>
+<style>
+body { margin: 0; font: 10px/12px sans-serif; }
+#grid > * { box-sizing: border-box; display: block; width: 40px; height: 10px; margin: 0; padding: 0; border: 0; min-width: 0; font: inherit; appearance: none; float: left; clear: left; }
+/* not upgraded yet: hidden, as web components' sheets have it */
+x-now:not(:defined), x-late:not(:defined), x-never:not(:defined) { width: 11px; }
+x-now:defined { width: 60px; } x-late:defined { width: 70px; } x-fail:defined { width: 80px; } x-fail:not(:defined) { width: 13px; }
+x-made:defined { height: 14px; } x-state:state(on) { width: 90px; } x-state:state(two):not(:state(on)) { width: 95px; }
+#mixed:indeterminate { width: 61px; } #mixed:checked { height: 15px; }
+#ticked:checked { width: 62px; } #ticked:not(:checked) { width: 22px; }
+#empty:placeholder-shown { width: 63px; } #full:placeholder-shown { width: 23px; }
+#need:invalid { width: 64px; } #need:valid { width: 24px; } #need2:invalid { width: 65px; } #need2:valid { width: 25px; }
+#odd:invalid { width: 66px; } #ranged:out-of-range { width: 67px; } #ranged:in-range { width: 27px; }
+form:invalid { height: 18px; } form:valid { height: 8px; } fieldset:invalid { width: 68px; }
+#ro:read-only { width: 69px; } #ro:read-write { width: 29px; } #req:required { width: 71px; } #req:optional { width: 31px; }
+#dis:disabled { width: 72px; } #dis:enabled { width: 32px; }
+#lang:lang(de) { width: 73px; } #lang:lang(fr) { width: 33px; } #dir:dir(rtl) { width: 74px; } #dir:dir(ltr) { width: 34px; } #auto:dir(rtl) { width: 75px; } #auto:dir(ltr) { width: 35px; }
+#det:open { width: 76px; } #dia:open { width: 77px; } #dia:not(:open) { width: 37px; display: block; } #dia { position: static; }
+#link:any-link { width: 79px; } #link:not(:-webkit-any-link) { width: 39px; }
+#opt:has(:checked[value=b]) { width: 81px; }
+#sib :nth-child(2 of .k) { width: 21px; } #sib i { display: block; width: 5px; height: 3px; }
+#hasreq:has(:required) { width: 83px; } #notdef:not(:defined) { width: 9px; }
+</style>
+<div id=grid>
+<x-now id=now></x-now><x-late id=late></x-late><x-never id=never></x-never><x-fail id=fail></x-fail><x-state id=st></x-state><x-state id=st2></x-state>
+<input id=mixed type=checkbox><input id=ticked type=checkbox><input id=empty placeholder=p value=x><input id=full placeholder=p>
+<input id=need required value=x><input id=need2 required><input id=odd><input id=ranged type=number min=1 max=5 value=3>
+<form id=form><input id=inform required></form><fieldset id=fs><input id=infs></fieldset>
+<input id=ro><input id=req><input id=dis>
+<div id=lang lang=fr></div><div id=dir></div><div id=auto dir=auto>abc</div>
+<details id=det><summary>s</summary></details><dialog id=dia></dialog>
+<a id=link>a</a><select id=opt><option value=a>a<option value=b>b</select>
+<div id=sib><i id=s1 class=k></i><i id=s2></i><i id=s3></i></div>
+<div id=hasreq><input id=inhas></div><div id=notdef></div>
+</div>
+<script>
+customElements.define('x-now', class extends HTMLElement {});
+customElements.define('x-state', class extends HTMLElement { constructor() { super(); this.i = this.attachInternals(); this.i.states.add('two'); } });
+try { customElements.define('x-fail', class extends HTMLElement { constructor() { super(); throw 1; } }); } catch (e) {}
+window.onerror = function () { return true; };
+var $ = function (id) { return document.getElementById(id); };
+/* the styles asked before the changes, so that each is one after them */
+getComputedStyle($('now')).width;
+setTimeout(function () {
+  customElements.define('x-late', class extends HTMLElement {});
+  customElements.define('x-made', class extends HTMLElement {});
+  var m = document.createElement('x-made'); m.id = 'made'; $('grid').appendChild(m);
+  $('st').i.states.add('on'); $('st2').i.states.add('on'); getComputedStyle($('st2')).width; $('st2').i.states.delete('on');
+  $('mixed').indeterminate = true; $('ticked').checked = true; $('empty').value = ''; $('full').value = 'v';
+  $('need').value = ''; $('need2').value = 'v'; $('odd').setCustomValidity('no'); $('ranged').value = '9';
+  $('inform').value = 'v'; $('infs').required = true; $('ro').readOnly = true; $('req').required = true; $('dis').disabled = true;
+  $('lang').lang = 'de-AT'; $('dir').dir = 'rtl'; $('auto').firstChild.data = '\u05d0';
+  $('det').setAttribute('open', ''); $('dia').setAttribute('open', '');
+  $('link').href = '#x'; $('opt').selectedIndex = 1; $('s3').className = 'k'; $('inhas').required = true;
+}, 0);
+</script>
+</html>

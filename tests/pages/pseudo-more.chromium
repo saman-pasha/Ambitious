@@ -1,0 +1,208 @@
+state rgb(10, 10, 10) true false
+state rgb(0, 0, 0) false
+sp1 rgb(4, 4, 4)
+sp2 rgb(3, 3, 3)
+l1p rgb(6, 6, 6)
+r1p rgb(8, 8, 8)
+any1 rgb(13, 13, 13)
+any2 rgb(13, 13, 13)
+wh1 rgb(16, 16, 16)
+wh2 rgb(17, 17, 17)
+ph rgb(9, 9, 9)
+un hidden
+:lang(fr) | l1 l1p l1s
+:lang(FR) | l1 l1p l1s
+:lang(fr-CA) | l1 l1p l1s
+:lang(fr-c) | 
+:lang(de) | l1r
+:lang(de-DE) | l1r
+:lang(zh) | l2 l2i
+:lang(zh-TW) | 
+:lang(zh-Hant) | l2 l2i
+:lang(es) | lsvg lt
+:lang(pt) | 
+:lang(it) | lt2
+:lang(ja) | 
+:lang(en) | html head meta title style body top topb w1 sp1 sp2 r1 r1p r1l r1a r1b r1d r1e r1x r1t r1n r1s r1g a1 a1b script style a1t a1s a1v a2 a3 a4 a5 a6 a7 a8 a9 any1 any2 wh1 wh2 ph xs xn form rn rn2 dt sm pr table tbody tr td script
+:dir(rtl) | r1 r1p r1e r1x r1n r1s r1g a1 a1b script style a1t a1v a3 a5 a7 a9
+:dir(LTR) | html head meta title style body top topb w1 sp1 sp2 l1 l1p l1q l1r l1s l2 l2i lsvg lt lt2 r1l r1a r1b r1d r1t a1s a2 a4 a6 a8 any1 any2 wh1 wh2 ph xs xn form rn rn2 dt sm pr table tbody tr td script
+:dir(auto) | 
+:indeterminate | rn2 pr
+:hover | 
+:active | 
+:focus | 
+:focus-within | 
+:root:hover | 
+a:hover | 
+:is(:hover) | 
+:not(:hover) > :hover | 
+"" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': The provided selector is empty.
+" " | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ' ' is not a valid selector.
+"," | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ',' is not a valid selector.
+"a," | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a,' is not a valid selector.
+",a" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ',a' is not a valid selector.
+"a,,b" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a,,b' is not a valid selector.
+">a" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '>a' is not a valid selector.
+"a>" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a>' is not a valid selector.
+"a >> b" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a >> b' is not a valid selector.
+"a ! b" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a ! b' is not a valid selector.
+"li!" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'li!' is not a valid selector.
+":nope" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nope' is not a valid selector.
+"::nope" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '::nope' is not a valid selector.
+":not()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':not()' is not a valid selector.
+":not( )" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':not( )' is not a valid selector.
+":is()" | 
+":where()" | 
+":has()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':has()' is not a valid selector.
+":has(:has(a))" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':has(:has(a))' is not a valid selector.
+":has(::before)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':has(::before)' is not a valid selector.
+":is(::before)" | 
+":not(::before)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':not(::before)' is not a valid selector.
+":is(:nope)" | 
+":is(:nope, p)" | sp1 sp2 l1p l1q l1r l1s r1p r1l r1a r1b r1x
+":not(:nope)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':not(:nope)' is not a valid selector.
+":not(:nope, p)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':not(:nope, p)' is not a valid selector.
+":nth-child()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-child()' is not a valid selector.
+":nth-child(2 n)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-child(2 n)' is not a valid selector.
+":nth-child(n+)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-child(n+)' is not a valid selector.
+":nth-child(+ 1)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-child(+ 1)' is not a valid selector.
+":nth-child(odd of p)" | sp1 l1p l1r r1p r1a r1x
+":nth-child(1 of )" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-child(1 of )' is not a valid selector.
+":nth-of-type(1 of p)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-of-type(1 of p)' is not a valid selector.
+"[a" | 
+"[a=" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '[a=' is not a valid selector.
+"[a=b" | 
+"[a=\"b" | 
+"[a=1]" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '[a=1]' is not a valid selector.
+"[a=b s]" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '[a=b s]' is not a valid selector.
+"[a=b x]" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '[a=b x]' is not a valid selector.
+"[a=b  i]" | 
+"[a=\"b\"i]" | 
+"[=a]" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '[=a]' is not a valid selector.
+"[a~b]" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '[a~b]' is not a valid selector.
+"[ns|a]" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '[ns|a]' is not a valid selector.
+"[*|a]" | 
+"[|a]" | 
+"ns|a" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'ns|a' is not a valid selector.
+"*|a" | 
+"|a" | 
+"*" | 66
+"**" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '**' is not a valid selector.
+"a*" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a*' is not a valid selector.
+"*a" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '*a' is not a valid selector.
+"#" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '#' is not a valid selector.
+"#1" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '#1' is not a valid selector.
+"." | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '.' is not a valid selector.
+".1" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '.1' is not a valid selector.
+".a." | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '.a.' is not a valid selector.
+"#a#b" | 
+"a:" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a:' is not a valid selector.
+"a::" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a::' is not a valid selector.
+":host" | 
+":host(a)" | 
+"::slotted(a)" | 
+"::part(a)" | 
+"::before" | 
+"a::before:hover" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a::before:hover' is not a valid selector.
+"a::before::after" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a::before::after' is not a valid selector.
+"::-webkit-foo" | 
+"::-webkit-foo(a)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '::-webkit-foo(a)' is not a valid selector.
+":-webkit-foo" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':-webkit-foo' is not a valid selector.
+":-webkit-any(a b)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':-webkit-any(a b)' is not a valid selector.
+":-webkit-any(a)" | 
+":-moz-any(a)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':-moz-any(a)' is not a valid selector.
+":matches(a)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':matches(a)' is not a valid selector.
+":lang(a b)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':lang(a b)' is not a valid selector.
+":lang(\"a\")" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':lang("a")' is not a valid selector.
+":lang(*-CH)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':lang(*-CH)' is not a valid selector.
+":dir(foo)" | 
+":dir(ltr rtl)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':dir(ltr rtl)' is not a valid selector.
+":state()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':state()' is not a valid selector.
+":state(a b)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':state(a b)' is not a valid selector.
+":state(\"a\")" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':state("a")' is not a valid selector.
+":root()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':root()' is not a valid selector.
+":not" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':not' is not a valid selector.
+":hover()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':hover()' is not a valid selector.
+"a:not(b" | 
+"a:not(b, [c" | 
+":is(a" | 
+"a/**/b" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a/**/b' is not a valid selector.
+"a /* x */ b" | 
+"/**/a" | 
+"a{" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a{' is not a valid selector.
+"a}" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a}' is not a valid selector.
+"a;b" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a;b' is not a valid selector.
+"@a" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '@a' is not a valid selector.
+"1" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '1' is not a valid selector.
+"-" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '-' is not a valid selector.
+"--" | 
+"-a" | 
+"--a" | 
+"\\31 23" | 
+"\\" | 
+"a\\" | 
+"a\\ b" | 
+"\u0000" | 
+"é" | 
+"\"a\"" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '"a"' is not a valid selector.
+"a\"b\"" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a"b"' is not a valid selector.
+"&" | 1
+"& a" | 
+"a&" | 
+"&&" | 1
+":scope &" | 
+"a + + b" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a + + b' is not a valid selector.
+"a ~ > b" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'a ~ > b' is not a valid selector.
+"a  +  p" | 
+"p||q" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'p||q' is not a valid selector.
+"p /deep/ q" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'p /deep/ q' is not a valid selector.
+"p >>> q" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': 'p >>> q' is not a valid selector.
+":current(a)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':current(a)' is not a valid selector.
+":past" | 
+":target-within" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':target-within' is not a valid selector.
+":focus-visible" | 
+":open" | 
+":closed" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':closed' is not a valid selector.
+":popover-open" | 
+":picture-in-picture" | 
+":user-valid" | 
+":blank" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':blank' is not a valid selector.
+":nth-col(1)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-col(1)' is not a valid selector.
+":nth-last-col(1)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':nth-last-col(1)' is not a valid selector.
+"::cue(a)" | 
+"::highlight(a)" | 
+"::highlight()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '::highlight()' is not a valid selector.
+"::selection" | 
+"::view-transition" | 
+"::view-transition-group(a)" | 
+"::view-transition-group(*)" | 
+"::view-transition-group(a.b)" | 
+"::view-transition-group()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': '::view-transition-group()' is not a valid selector.
+":active-view-transition-type(a, b)" | 
+":heading" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':heading' is not a valid selector.
+":heading(1)" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':heading(1)' is not a valid selector.
+":has-slotted" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':has-slotted' is not a valid selector.
+":interest-source" | 
+":target-current" | 
+":host-context(a)" | 
+":host-context()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':host-context()' is not a valid selector.
+":host()" | SyntaxError 12: Failed to execute 'querySelectorAll' on 'Document': ':host()' is not a valid selector.
+":is(a, b) c" | 
+":is(a > b)" | 
+":nth-last-child(-n+3 of a, b)" | topb
+":-internal-autofill-previewed" | 
+":autofill" | 
+":-webkit-autofill" | 
+":-webkit-any-link" | 
+SyntaxError: Failed to execute 'querySelector' on 'Document': ':nope' is not a valid selector. true
+SyntaxError: Failed to execute 'querySelector' on 'Element': ':nope' is not a valid selector. true
+SyntaxError: Failed to execute 'querySelectorAll' on 'Element': ':nope' is not a valid selector. true
+SyntaxError: Failed to execute 'matches' on 'Element': ':nope' is not a valid selector. true
+SyntaxError: Failed to execute 'closest' on 'Element': ':nope' is not a valid selector. true
+SyntaxError: Failed to execute 'querySelector' on 'DocumentFragment': ':nope' is not a valid selector. true
+SyntaxError: Failed to execute 'webkitMatchesSelector' on 'Element': ':nope' is not a valid selector. true
+SyntaxError: Failed to execute 'matches' on 'Element': The provided selector is empty. true
+TypeError: Failed to execute 'closest' on 'Element': 1 argument required, but only 0 present. false
+ok null
+ok null
+ok 

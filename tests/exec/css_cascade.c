@@ -310,6 +310,7 @@ static const tcase cases[] = {
     { "@layer: the later layer", "<style>@layer base, theme; @layer theme { p { color: red } } @layer base { p { color: green } }</style><p id=t>x", CSS_PROP_COLOR, RED },
     { "@layer: unlayered over layered, specificity aside", "<style>@layer a { #t { color: green } } p { color: red }</style><p id=t>x", CSS_PROP_COLOR, RED },
     { "@layer: !important, the earlier layer", "<style>@layer a { p { color: green !important } } @layer b { p { color: red !important } }</style><p id=t>x", CSS_PROP_COLOR, GREEN },
+    { "@layer: layered over a presentation attribute, which is under the unlayered", "<style>@layer a { font { color: green } }</style><font id=t color=red>x", CSS_PROP_COLOR, GREEN },
     { "@layer: !important layered over !important unlayered", "<style>p { color: red !important } @layer a { p { color: green !important } }</style><p id=t>x", CSS_PROP_COLOR, GREEN },
     { "@layer: a layer's own rules after its sublayers'", "<style>@layer a { @layer b { p { color: green } } p { color: red } }</style><p id=t>x", CSS_PROP_COLOR, RED },
     { "@layer: a dotted name is a sublayer", "<style>@layer a { p { color: red } } @layer a.b { p { color: green } }</style><p id=t>x", CSS_PROP_COLOR, RED },

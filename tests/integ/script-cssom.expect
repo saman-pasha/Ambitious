@@ -16,3 +16,11 @@ the same 8 lines
 the same 365 lines
 -- the media-query page's console, against Chromium's:
 the same 907 lines
+-- the pseudo-classes page's console, against Chromium's:
+the same 46 lines
+-- the pseudo-more page's console, against Chromium's:
+the same 208 lines
+-- the pseudo-names page's console, against Chromium's:
+the same 208 lines
+-- the pseudo-checks page's console, against Chromium's:
+the same 350 lines

@@ -36,10 +36,13 @@
 #include <stdlib.h>
 #include <math.h>
 #include <vector.pl>
+#include <amb.pl>
+amb_interface(dom);
 #include "cssom.h"
 #include "cssom_int.h"
 #include "cssom_props.h"
 #include "media.h"
+#include "pseudo.h"
 
 /* ---- properties ---- */
 
@@ -650,28 +653,12 @@ static void om_unlink(css_om *m, uint32_t r) {
 
 /* ---- selectors (Selectors 4, as Chromium's parser takes them) ---- */
 
-/* the pseudo-classes and pseudo-elements Chromium knows: a name, a function's with "(" */
-static const char *const om_pclasses[] = {
-    "active", "active-view-transition", "any-link", "autofill", "buffering", "checked", "closed", "current", "default", "defined",
-    "disabled", "empty", "enabled", "first", "first-child", "first-of-type", "focus", "focus-visible", "focus-within", "fullscreen",
-    "future", "host", "hover", "in-range", "indeterminate", "interest-source", "interest-target", "invalid", "last-child", "last-of-type", "left", "link",
-    "modal", "muted", "only-child", "only-of-type", "open", "optional", "out-of-range", "past", "paused", "picture-in-picture",
-    "placeholder-shown", "playing", "popover-open", "read-only", "read-write", "required", "right", "root", "scope", "seeking",
-    "stalled", "target", "target-after", "target-before", "target-current", "user-invalid", "user-valid", "valid", "visited", "volume-locked", "xr-overlay",
-    "-webkit-any-link", "-webkit-autofill", "-webkit-drag", "-webkit-full-screen", "-webkit-full-screen-ancestor",
-    "-webkit-full-screen-document", "-webkit-full-screen-controls-hidden", "window-inactive", "horizontal", "vertical",
-    "decrement", "increment", "start", "end", "double-button", "single-button", "no-button", "corner-present",
-    "dir(", "has(", "host(", "host-context(", "is(", "lang(", "not(", "nth-child(", "nth-last-child(", "nth-last-of-type(",
-    "nth-of-type(", "state(", "where(", "-webkit-any(", "active-view-transition-type(", 0 };
-static const char *const om_pelements[] = {
-    "after", "before", "backdrop", "checkmark", "column", "cue", "details-content", "file-selector-button", "first-letter",
-    "first-line", "grammar-error", "marker", "permission-icon", "picker-icon", "placeholder", "scroll-marker", "scroll-marker-group", "search-text", "selection",
-    "spelling-error", "target-text", "view-transition", "cue(", "highlight(", "part(", "picker(", "scroll-button(", "slotted(",
-    "view-transition-group(", "view-transition-group-children(", "view-transition-image-pair(", "view-transition-new(", "view-transition-old(", 0 };
+/* (the pseudo-classes and pseudo-elements Chromium knows: src/css/pseudo.c.) */
 /* the scrollbar's pseudo-elements and the pseudo-classes they take */
 static const char *const om_scroll_pcs[] = { "hover", "active", "horizontal", "vertical", "decrement", "increment", "start", "end",
                                              "double-button", "single-button", "no-button", "corner-present", "window-inactive",
                                              "enabled", "disabled", 0 };
+/* a name of a list, a function's with "(" */
 static int om_known(const char *const *list, const char *name, size_t n, int fn) {
     for (size_t k = 0; list[k]; k++) {
         size_t l = strlen(list[k]);
@@ -877,6 +864,17 @@ static int om_attr_sel(const css_om *m, const om_sel *sc, const char *p, const v
     return 1;
 }
 
+/* the argument of ::scroll-button(), tokens (k, e): * or one way */
+static int om_scroll_way(const char *p, const vector<css_omt> *tk, uint32_t k, uint32_t e, vector<char> *out) {
+    static const char *const ways[] = { "left", "right", "up", "down", "block-start", "block-end", "inline-start", "inline-end" };
+    uint32_t j = css_omt_skip(tk, k + 1, e);
+    if (j >= e || css_omt_skip(tk, j + 1, e) != e) return 0;
+    css_omt t = (*tk)[j];
+    if (t.t == OT_DELIM && p[t.s] == '*') { push(*out, '*'); return 1; }
+    for (int q = 0; t.t == OT_IDENT && q < 8; q++)
+        if (css_omt_is(p, &t, ways[q])) { append_range(*out, p + t.s, t.e - t.s); return 1; }
+    return 0;
+}
 /* the argument of a view transition's pseudo-element, tokens (k, e): a name or * and classes, or classes alone */
 static int om_view_name(const char *p, const vector<css_omt> *tk, uint32_t k, uint32_t e, vector<char> *out) {
     uint32_t j = css_omt_skip(tk, k + 1, e);
@@ -999,9 +997,9 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                                          css_omx_eq(ln, ll, "first-letter", 12));
             int webkit_el = (el || legacy) && ll > 8 && memcmp(ln, "-webkit-", 8) == 0 && !fn;
             if (el || legacy) {
-                /* a pseudo-element: known (any -webkit- one Chromium keeps), at most one but ::part()'s and ::slotted()'s own;
+                /* a pseudo-element: known (any -webkit- one Chromium keeps, but a pseudo-class's name), at most one but ::part()'s and ::slotted()'s own;
                    none in a function's argument but :nth-child()'s, and none in an @scope's prelude (measured) */
-                if (!webkit_el && !om_known(om_pelements, ln, ll, fn)) return 0;
+                if (webkit_el ? css_pc_of(ln, ll, 0) != 0 : !css_pe_of(ln, ll, fn)) return 0;
                 if (sc->pel < 0 || (depth > 0 && !sc->pel) || (depth > 0 && sc->after)) return 0;
                 if (pe && !om_element_after(pe, ln, ll, fn)) return 0;
                 append_range(*out, "::", 2);
@@ -1020,6 +1018,8 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                         if (css_omt_skip(tk, j, e) != e) return 0;
                     } else if (ll > 16 && memcmp(ln, "view-transition-", 16) == 0) {
                         if (!om_view_name(p, tk, k, e, out)) return 0;
+                    } else if (css_omx_eq(ln, ll, "scroll-button", 13)) {
+                        if (!om_scroll_way(p, tk, k, e, out)) return 0;
                     } else if (css_omx_eq(ln, ll, "part", 4) || css_omx_eq(ln, ll, "highlight", 9) || css_omx_eq(ln, ll, "picker", 6)) {
                         /* a part's names, one a space apart; one name (a picker's select) */
                         int nid = 0;
@@ -1028,8 +1028,9 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                             if (it.t == OT_WS) continue;
                             if (it.t != OT_IDENT || (nid && ln[1] != 'a') || (ln[1] == 'i' && ln[0] == 'p' && !css_omt_is(p, &it, "select"))) return 0;
                             if (nid++) push(*out, ' ');
-                            vector<char> v;
+                            vector<char> v, w;
                             css_omt_text(p, &it, &v);
+                            if (ln[1] == 'i' && ln[0] == 'p') { css_omx_lower(data(v), len(v), &w); swap(v, w); }
                             css_omx_ident(data(v), len(v), out);
                         }
                         if (!nid) return 0;
@@ -1048,7 +1049,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                 continue;
             }
             /* a pseudo-class */
-            if (!om_known(om_pclasses, ln, ll, fn)) return 0;
+            if (!css_pc_of(ln, ll, fn)) return 0;
             /* after a pseudo-element: :is(), :where() and :not(), of what may stand there itself */
             if (pe && !(fn && (css_omx_eq(ln, ll, "not", 3) || css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5))) &&
                 !om_class_after(pe, ln, ll, fn)) return 0;
@@ -1110,11 +1111,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     css_omt it = (*tk)[j];
                     vector<char> v;
                     css_omt_text(p, &it, &v);
-                    if (css_omx_eq(ln, ll, "dir", 3)) {
-                        vector<char> lv;
-                        css_omx_lower(data(v), len(v), &lv);
-                        css_omx_ident(data(lv), len(lv), out);
-                    } else css_omx_ident(data(v), len(v), out);
+                    css_omx_ident(data(v), len(v), out);
                 } else css_omx_tokens(p, tk, k + 1, e, 0, out);
                 push(*out, ')');
                 i = e + 1;
