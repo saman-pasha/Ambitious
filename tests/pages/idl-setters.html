@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html><head></head><body><style media=screen>p { color: red }</style><p id=p class="a b">x<!--c--></p><select><option id=o>1</select><meter id=m></meter>
+<script>
+function T(f) { try { var v = f(); return v === undefined ? 'undefined' : typeof v === 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
+function L(n, f) { console.log(n + ': ' + T(f)); }
+var p = document.getElementById('p'), S = Symbol('s'), sheet = document.styleSheets[0], rule = sheet.cssRules[0];
+var shouts = { toString: function () { return 'said'; } };
+
+// an attribute that forwards what it is given ([PutForwards]): to the object's own attribute, in that one's words
+L('style', function () { p.style = 'color: blue; foo: y'; return p.getAttribute('style') + ' ' + p.style.cssText; });
+L('style kept', function () { var s = p.style; p.style = ''; return s === p.style; });
+L('style null', function () { p.style = null; return p.style.cssText + '|' + p.getAttribute('style'); });
+L('classList', function () { p.classList = 'c d'; return p.className + ' ' + p.classList.length; });
+L('classList object', function () { p.classList = shouts; return p.className; });
+L('media', function () { sheet.media = 'print, tv'; return sheet.media.mediaText + ' ' + sheet.media.length; });
+L('rule style', function () { rule.style = 'color: green'; return rule.cssText; });
+L('style symbol', function () { p.style = S; });
+L('classList symbol', function () { p.classList = S; });
+L('media symbol', function () { sheet.media = S; });
+L('rule symbol', function () { rule.style = S; });
+L('location symbol', function () { location = S; });
+L('document location symbol', function () { document.location = S; });
+L('style patched', function () {
+  Object.defineProperty(p, 'style', { get: function () { return { set cssText(v) { console.log('its own: ' + v); } }; }, configurable: true });
+  var d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'style');
+  d.set.call(p, 'color: red');
+  delete p.style;
+  return p.style.length;
+});
+L('strict', function () { 'use strict'; p.style = 'top: 1px'; return p.style.top; });
+
+// the three handlers whose accessors ask nothing of their receiver ([LegacyLenientThis])
+[['onmouseenter', HTMLElement.prototype], ['onmouseleave', SVGElement.prototype], ['onreadystatechange', Document.prototype], ['onclick', HTMLElement.prototype]].forEach(function (x) {
+  var d = Object.getOwnPropertyDescriptor(x[1], x[0]);
+  L(x[0], function () { return d.get.call({}) + ' ' + d.set.call({}, 1) + ' ' + d.get.call(null); });
+});
+L('XMLHttpRequest onreadystatechange', function () { return Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'onreadystatechange').get.call({}); });
+L('window.onmouseenter', function () { return Object.getOwnPropertyDescriptor(window, 'onmouseenter').get.call({}); });
+
+// values converted, whatever becomes of them
+var r = p.getBoundingClientRect();
+L('rect x', function () { r.x = '12.5'; return r.x + ' ' + typeof r.x + ' ' + (r.width = 'q') + ' ' + r.width; });
+L('rect y', function () { r.y = Infinity; r.height = null; return r.y + ' ' + r.height + ' ' + r.top; });
+L('rect symbol', function () { r.x = S; });
+L('cssText symbol', function () { rule.cssText = S; });
+L('nodeValue symbol', function () { p.nodeValue = S; });
+L('nodeValue', function () { p.nodeValue = 'gone'; return p.nodeValue + ' ' + p.firstChild.nodeValue + ' ' + (p.firstChild.nodeValue = null) + ' ' + p.firstChild.data.length; });
+L('hidden', function () {
+  return [0, 1, NaN, '', 'x', 'UNTIL-FOUND', null, undefined, true, false, shouts, []].map(function (v) { p.hidden = v; return p.hidden + '=' + p.getAttribute('hidden'); }).join(' ');
+});
+L('hidden symbol', function () { p.hidden = S; });
+L('output', function () { var o = document.createElement('output'); o.value = null; return o.value + ' ' + o.textContent; });
+L('script', function () { var s = document.createElement('script'); s.textContent = undefined; return JSON.stringify(s.text); });
+L('replaceSync', function () { sheet.replaceSync(S); });
+L('replaceSync text', function () { sheet.replaceSync('p {}'); });
+L('replaceSync object', function () { var s = new CSSStyleSheet(); s.replaceSync({ toString: function () { return 'q { top: 0 }'; } }); return s.cssRules.length; });
+L('define', function () { customElements.define(S, S); });
+L('define function', function () { customElements.define('x', 5); });
+L('attachShadow', function () { p.attachShadow(5); });
+L('attachShadow null', function () { p.attachShadow(null); });
+L('attachShadow no mode', function () { p.attachShadow({}); });
+L('define options', function () { customElements.define('x-y', class extends HTMLElement {}, 5); });
+L('pushState', function () { history.pushState(null, S); });
+L('pushState title first', function () { history.pushState(function () {}, S); });
+L('addListener', function () { return matchMedia('print').addListener(5); });
+L('addListener null', function () { return matchMedia('print').addListener(null); });
+L('overrideMimeType', function () { new XMLHttpRequest().overrideMimeType(S); });
+L('queueMicrotask', function () { queueMicrotask(5); });
+L('setTimeout symbol', function () { setTimeout(S); });
+L('setTimeout delay', function () { setTimeout(function () {}, S); });
+L('clearTimeout', function () { return clearTimeout() + ' ' + clearTimeout('x') + ' ' + clearInterval(null); });
+
+// the document's title and body
+L('title none', function () { return document.title + '|' + document.querySelectorAll('title').length; });
+L('title made', function () { document.title = '  a \n b '; var t = document.querySelector('title'); return document.title + '|' + t.textContent.length + '|' + t.parentNode.tagName; });
+L('title again', function () { document.title = 'c'; return document.title + document.querySelectorAll('title').length; });
+L('body null', function () { document.body = null; });
+L('body text', function () { document.body = 'x'; });
+L('body div', function () { document.body = document.createElement('div'); });
+L('body itself', function () { document.body = document.body; return document.body.children.length > 3; });
+var old = document.body, fresh = document.createElement('body');
+L('body', function () { document.body = fresh; return (document.body === fresh) + ' ' + (old.parentNode === null) + ' ' + document.documentElement.children.length; });
+L('body frameset', function () { var f = document.createElement('frameset'); document.body = f; return document.body.tagName; });
+L('body put back', function () { document.body = old; return document.body === old; });
+L('body gone', function () { document.body.remove(); var was = document.body; document.body = old; return was + ' ' + (document.body === old); });
+
+// a timer given text runs it as a script
+var ran = 0, times = 0;
+setTimeout('ran = 5; var given = this === window; console.log("text: " + ran + " " + given)', 0);
+setTimeout(shouts, 1);
+var said = 0;
+setTimeout('function made() { return "made"; } let kept = 7;', 2);
+setTimeout(function () { console.log(made() + ' ' + kept + ' ' + given); }, 4);
+var id = setInterval('if (++times === 3) clearInterval(id)', 5);
+setTimeout(function () { console.log('times ' + times); }, 60);
+setTimeout(function () { console.log('wrapped to now'); }, 4294967296);
+queueMicrotask(function () { console.log('microtask'); });
+</script>
+</body></html>

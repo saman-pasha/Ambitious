@@ -7,9 +7,8 @@
    (its fallback); every other node's are its own. A host's child no slot takes, and a
    slot's fallback while nodes are assigned it, are in no flat tree. A slot is an element of
    the flat tree (the user agent's sheet makes it display: contents). Its links are found by
-   dom_flatten (the contract's flatten), which a walker calls first; from then on every
-   operation keeps them (src/dom/dom.c, at its end), so that the next call costs nothing.
-   In a document without shadow roots the flat tree is the document's.
+   dom_flatten (the contract's flatten), which a walker calls first: they hold until the
+   document changes. In a document without shadow roots the flat tree is the document's.
    The walk reads the nodes' links in place (a slot's assigned nodes are the only ones with
    a slot set, a slot the only node with assigned_first), so it costs what a walk of the
    DOM's own links does. */
@@ -27,8 +26,6 @@ static inline int dom_is_shadow_root(const dom_document *d, uint32_t x) {
 static inline uint32_t dom_shadow_of(const dom_document *d, uint32_t x) {
     return x && x < d->node_len && dom_is_shadow_root(d, x) ? (uint32_t)d->node[x].flat : 0;
 }
-/* a before b in tree order: two nodes of one tree */
-int dom_before(const dom_document *d, uint32_t a, uint32_t b);
 /* x's first child in the flat tree, its next sibling there, and its parent there (0 for none:
    the document, a node in no flat tree, a shadow root) */
 static inline uint32_t dom_flat_first(const dom_document *d, uint32_t x) {

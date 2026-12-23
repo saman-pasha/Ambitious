@@ -55,8 +55,8 @@ typedef struct sh_vval { uint32_t prop, unit, how, spare; double num; uint32_t o
    the host may use it (fetch's promise and a read's until the task that settles it, then
    0; the XMLHttpRequest, which its events are fired at; 0 for a Request, whose object
    holds the request's place), the loader's RECORD of it, XHR's readyState; the response's
-   status, the request's mode and whether it waits (a synchronous XHR), its flags (a
-   read's: its method's native number); its method, URL, header lines and body, TEXT in
+   status, the request's mode (a read's: what the body is read as), whether it waits (a
+   synchronous XHR), its flags; its method, URL, header lines and body, TEXT in
    the host's network text; XHR's responseType, its Response (a RECORD of resps), its
    RECORD in the runtime, how it ended; its credentials, redirect and cache modes; the
    AbortSignal that ends it (a ROOT while it waits), an XMLHttpRequest's timeout (ms); when
@@ -240,11 +240,6 @@ void script_storage_file(js_vm *vm, const char *path);
 /* the host: a command's, beside its stores. Declared after the prototypes above: a
    prototype after a vector<T> in a header is not registered (PLAN.md's toolchain
    findings), so the struct with its vectors comes last */
-/* the host's prototypes are numbered by the script module (src/script/script.c). An
-   enum, not a #define: an included header's array member sized by an object-like
-   macro is laid out with no size (toolchain finding) */
-enum { SCRIPT_PROTOS = 64 };
-
 /* the frames of a page: every document's VM by its frame number (0 the top level's: each
    set where the page's stores are declared, src/shell/frame.h); and of each its parent's
    number, its iframe element there (a NODE of the parent's document, and its generation),
@@ -279,16 +274,17 @@ struct js_host {
     uint32_t ready;           /* the VM made and the page's globals defined */
     uint32_t phase;           /* what runs now: a script, a listener, a timer (script_phase) */
     uint32_t nscripts;        /* the scripts run so far: each one's number */
-    uint32_t protos[SCRIPT_PROTOS];   /* the host objects' prototypes, by kind: ROOTs */
     /* the interfaces (src/script/idl.c), by their numbers: each one's prototype and its interface object (0: not made
-       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names
-       (0: not yet), the interface of each element's name (two a name of the DOM's:
-       HTML's, SVG's); the first private key of the values the units keep on their objects, the member that
-       runs now (its native's number, for its errors' words; and a named property's key, its object's interface, while
-       one is written); the
-       names of an object whose keys are asked for that come after its shape's (atoms) */
-    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_tags, idl_left;
-    uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface;
+       yet), the pairs of functions the instances' own accessors share, and the prototypes of the iterators over pairs
+       (each after its interface's number), ROOTs; the atoms of the table's names (0: not yet), the interface of each
+       element's name (two a name of the DOM's: HTML's, SVG's); the first private key of the values the units keep on
+       their objects, the member that runs now (its native's number, for its errors' words, and how many frames there
+       were as it began: a conversion it makes itself has no more; the member whose dictionary is read, and a dictionary
+       of a unit's own, its member and its name; a named property's key and its object's interface, while one is
+       written); the names of an object whose keys are asked for that come after its shape's (atoms) */
+    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_walks, idl_names, idl_tags, idl_left;
+    uint32_t idl_keys, idl_now, idl_frames, idl_outer, idl_put_key, idl_put_iface;
+    char idl_member[32], idl_dictionary[32];
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node
        inserted or removed, the attributes' with each attribute set or removed; the log
        is read from log_pos on */
@@ -327,10 +323,14 @@ struct js_host {
     vector<sh_vbox> vboxes;
     vector<sh_vfrag> vfrags;
     /* the network (src/script/fetch.c): requests, responses, headers, their text; the
-       native function that runs the host's tasks from the timers' queue, a ROOT */
+       native function that runs the host's tasks from the timers' queue, a ROOT; how many times a
+       Headers object's list changed, and the one last walked, sorted: its object, at which change, its
+       entries' order, where each pair begins there and its end */
     vector<sh_req> reqs;
     vector<sh_resp> resps;
     vector<sh_hdr> hdrs;
+    uint32_t hdr_rev, hdr_walk_o, hdr_walk_rev, spare6;
+    vector<uint32_t> hdr_walk, hdr_walk_at;
     vector<char> ntext;
     uint32_t task_fn;
     /* the scripts (src/script/script.c): each script element's "already started" (its
@@ -379,27 +379,19 @@ struct js_host {
        constructed), whenDefined's waiting promises (three a promise: the promise, a ROOT
        until it is settled; its name's atom; settled), the names and observed attributes
        (TEXT); the reactions the elements owe; how far the DOM's log was read for them, how many
-       runs of them are under way, the registry object, a ROOT, how many constructors and
-       callbacks have run, how many reactions are owed; how many definitions are
-       form-associated; the element the parser is making (a NODE; 0: none), and whether a
-       constructor the parser called runs (document.write is refused) */
+       runs of them are under way, how many constructors and callbacks have run, how many
+       reactions are owed; how many definitions are form-associated; the element the parser is
+       making (a NODE; 0: none), and whether a constructor the parser called runs
+       (document.write is refused) */
     vector<sh_cdef> cdefs;
     vector<sh_cel> cels;
     vector<uint32_t> cmap, cstack, cwait;
     vector<char> ctext;
     vector<sh_react> creact;
-    uint32_t ce_pos, in_reactions, registry, ce_ran, ce_owed, ce_face, ce_node, ce_parser;
+    uint32_t ce_pos, in_reactions, ce_ran, ce_owed, ce_face, ce_node, ce_parser, spare5;
     /* the input element name's atom once the document has one (and how many names it had
-       when it was last looked for): an insertion's radio groups are looked at only then;
-       whether a script has named an HTML element interface, which makes them (its wrappers
-       then each have its interface's prototype: before, HTMLElement's, a property's look one
-       step shorter), and HTMLElement's constructor (src/script/custom.c) */
-    uint32_t input_nm, input_seen, ifaces_on, hef;
-    /* the HTML element interfaces' prototypes, then their constructors (ROOTs; none until a
-       script names one), and each element name's prototype (by the DOM's atom: its object
-       plus one, 0 not looked for) */
-    vector<uint32_t> iface;
-    vector<uint32_t> iproto;
+       when it was last looked for): an insertion's radio groups are looked at only then */
+    uint32_t input_nm, input_seen;
     /* the window (src/script/window.c): the session history, its URLs (TEXT), the current
        entry (its place) and the array that keeps the states, a ROOT; the stored items,
        their text, the profile's storage file, whether it was read and whether localStorage
@@ -423,6 +415,7 @@ struct js_host {
     dom_document pt_doc;
     vector<char> fvalue;
     vector<sh_fd> fds;
+    uint32_t fd_walk_o, fd_walk_i, fd_walk_at;    /* the entry a script last came to in a walk: its object, its number, its place */
     /* the document's URL (TEXT: its loader's, then as its fragment and history change
        it), and the location object, a ROOT */
     vector<char> docurl;

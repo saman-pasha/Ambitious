@@ -12,6 +12,8 @@ const T = {
   toS: { toString() { return 'custom'; } }, err: new RangeError('boom'), noname: Object.assign(new Error('q'), { name: '' }),
   ev: new Event('click'), wr: new WeakRef({}), it: [1][Symbol.iterator](), bound: (function bb() {}).bind(null),
   long: 'x'.repeat(300), multi: 'one\ntwo',
+  el: Object.assign(document.createElement('b'), { id: 'i', className: 'x y' }), node: document.createTextNode('t'), doc: document, list: document.querySelectorAll('p'),
+  coll: document.getElementsByTagName('i'), tok: Object.assign(document.createElement('b'), { className: 'x y' }).classList, rects: document.getElementById('p').getClientRects(),
 };
 for (const k in T) setTimeout(() => { console.log('--- ' + k); throw T[k]; }, 0);
 setTimeout(() => { for (const k in T) Promise.reject(T[k]); }, 50);

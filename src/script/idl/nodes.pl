@@ -24,12 +24,12 @@ interface('Document', [
     documentElement, readyState, title, body, head, images = same, links = same, forms = same, scripts = same, anchors = same,
     currentScript, defaultView,
     activeElement, close, createComment, createElement, createTextNode, getElementById, getElementsByName, open, write, writeln]).
-own('Document', [location]).
+own('Document', [location = forwards(href)]).
 interface('HTMLDocument', []).
 
 interface('Element', [
     'ParentNode', 'ChildNode', 'NonDocumentTypeChildNode', 'GetElements', handlers,
-    namespaceURI, localName, tagName, id = reflect(string), className = reflect(string, class), classList = same,
+    namespaceURI, localName, tagName, id = reflect(string), className = reflect(string, class), classList = forwards(value, same),
     innerHTML, outerHTML, scrollTop, scrollLeft, scrollWidth, scrollHeight, clientTop, clientLeft, clientWidth, clientHeight,
     closest, getAttribute, getAttributeNS, getAttributeNames, getBoundingClientRect, getClientRects, hasAttribute,
     insertAdjacentHTML, matches, removeAttribute, setAttribute, setAttributeNS, toggleAttribute,
@@ -67,7 +67,9 @@ interface('DOMTokenList', [
 properties('DOMTokenList', last).
 interface('DOMStringMap', []).
 properties('DOMStringMap', first).
-interface('DOMRectReadOnly', [x = field(0), y = field(0), width = field(0), height = field(0), top, right, bottom, left, toJSON]).
+interface('DOMRectReadOnly', [
+    x = field(unrestricted), y = field(unrestricted), width = field(unrestricted), height = field(unrestricted),
+    top, right, bottom, left, toJSON]).
 interface('DOMRect', [
     x = case('DOMRectReadOnly_x'), y = case('DOMRectReadOnly_y'), width = case('DOMRectReadOnly_width'),
     height = case('DOMRectReadOnly_height')]).
@@ -76,11 +78,10 @@ properties('DOMRectList', last).
 
 interface('Window', []).
 own('Window', [
-    handlers, window = same, self = same, document = same, location = same, navigator = same, performance = same,
+    handlers, window = same, self = same, document = same, location = forwards(href, same), navigator = same, performance = same,
     innerWidth = field(0), innerHeight = field(0), scrollX = field(0), scrollY = field(0), pageXOffset = field(0), pageYOffset = field(0),
     devicePixelRatio = field(1), requestAnimationFrame, cancelAnimationFrame, getComputedStyle, alert,
-    setTimeout = engine(setTimeout), setInterval = engine(setInterval), clearTimeout = engine(clearTimeout),
-    clearInterval = engine(clearInterval), queueMicrotask = engine(queueMicrotask)]).
+    setTimeout, setInterval, clearTimeout, clearInterval, queueMicrotask]).
 replaceable('Window', [self, performance, innerWidth, innerHeight, scrollX, scrollY, pageXOffset, pageYOffset, devicePixelRatio]).
 
 interface('Location', []).
