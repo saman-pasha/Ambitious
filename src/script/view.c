@@ -408,6 +408,15 @@ uint32_t script_view_rects_of(struct js_host *h, dom_document *d, uint32_t x, do
 
 uint32_t script_view_runs(const struct js_host *h) { return h->view_runs; }
 
+/* the i-th of the properties a computed style lists: its name, into out; 0 past the last */
+int script_view_prop_name(uint32_t i, vector<char> *out) {
+    char pn[64];
+    clear(*out);
+    if (i >= CSS_NPROPS) return 0;
+    snprintf(pn, sizeof pn, "%s", css_prop_name((css_prop)i));
+    append_range(*out, pn, strlen(pn));
+    return 1;
+}
 uint32_t script_view_props(void) {
     char pn[64];
     uint32_t p = 0;

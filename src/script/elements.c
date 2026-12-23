@@ -210,11 +210,6 @@ jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o) {
     case HTMLScriptElement_src: return sh_attr_z(d, x, "src") ? se_url(vm, d, x, "src") : jv_str(A_EMPTY);
     case HTMLScriptElement_textContent: return se_script_text(vm, d, x);
     case HTMLStyleElement_disabled: return jv_bool(script_cssom_sheet_disabled(vm, x, -1));
-    case HTMLIFrameElement_contentWindow: case HTMLIFrameElement_contentDocument: {
-        int handled = 0;
-        jv v = vm->host->fr ? script_frames_get(vm, x, js_atom_ascii(vm, m == HTMLIFrameElement_contentWindow ? "contentWindow" : "contentDocument"), &handled) : JV_NULL;
-        return handled ? v : JV_NULL;
-    }
     default: return JV_UNDEF;
     }
 }

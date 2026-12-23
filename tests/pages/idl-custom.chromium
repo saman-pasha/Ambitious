@@ -1,0 +1,7 @@
+upgraded = "value early made,set early,in set" | true | "log,_v" | "[object HTMLElement]" | "made,set early,in set,out"
+customised = "true,true,mine submit,class false,class focus,[one],yes,Btn" | "mine reset<button is=\"x-btn\" type=\"reset\"><i>q</i></button>" | "<button is=\"x-btn\"></button>mine submit" | TypeError: Failed to construct 'HTMLButtonElement': Illegal constructor | "[object HTMLButtonElement]"
+of another element = TypeError: Failed to construct 'HTMLElement': Illegal constructor: localName does not match the HTML element interface | TypeError: Failed to construct 'HTMLDivElement': Illegal constructor: autonomous custom elements must extend HTMLElement | true | NotSupportedError: Failed to execute 'define' on 'CustomElementRegistry': the name "x-up" has already been used with this registry | NotSupportedError: Failed to execute 'define' on 'CustomElementRegistry': this constructor has already been used with this registry | SyntaxError: Failed to execute 'define' on 'CustomElementRegistry': "BAD" is not a valid custom element name | TypeError: Failed to execute 'define' on 'CustomElementRegistry': parameter 2 is not of type 'Function'.
+classes = "named 23truefalse[object Priv]" | "" | "x-priv"
+without class = "trueold titletrue" | "x-old"
+observed properties = "Element.id=1,HTMLElement.title=2,Element.className=3<div id=\"1\" title=\"2\" class=\"3\"></div>"
+elements in a map = "31"

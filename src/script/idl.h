@@ -17,7 +17,7 @@
    its case is ChildNode_remove.
    What a member's line can say more (tools/gen-idl.pl's head says all of it):
      NAME = same              its value is made once an object and kept (el.classList)
-     NAME = field(DEFAULT)    no C: the object holds it (idl_set_field(vm, o, Interface_NAME, v))
+     NAME = field(TYPE)       no C: the object holds it (idl_set_field(vm, o, Interface_NAME, v)); field(TYPE, DEFAULT)
      NAME = reflect(TYPE)     no C: a content attribute read and written (src/script/reflect.c)
      NAME = case(CASE)        another member's case
      handlers                 every on* attribute (no C: src/script/idl.c keeps the function, script.c calls it)
@@ -25,6 +25,11 @@
                               newt): make the object with idl_new(vm, iface, kind); newt's prototype is given to it
                               after, so that a class may extend the interface
      static(NAME)             a function of the interface object: the case Interface_static_NAME, called with o 0
+   AN EVENT needs no C at all when it is only what its dictionary gives: interface('ProgressEvent', [constructor =
+     case('Event_new'), lengthComputable = field(boolean), loaded = field(double), total = field(double)]). Its fields are
+     the dictionary's members (read in Web IDL's order, converted to their types, refused in Chromium's words); the host's
+     own is made with sh_event_of(vm, IDL_ProgressEvent, type, flags) and idl_set_field. kept(TYPE) for a field: the
+     dictionary gives it as well, but the unit's C answers it (idl_field(vm, o, IDL_KEPT(AREA_x, Interface_NAME))).
    TO ADD AN INTERFACE: interface('Range', [...]) in a facts file; its objects are made with idl_new(vm, IDL_Range, 0).
      Its interface object, its prototype, its constants, its tag, its place on the window follow.
    TO ADD A NATIVE that is no member (a promise's step, a listener of the host's): natives([name]) in the facts file,
@@ -60,9 +65,9 @@ typedef struct idl_row { uint32_t name; uint16_t iface, flags; uint8_t len, how,
    its interface object's: the first and how many); its constructor's length, area and case; its tag, its unscopables;
    its iterator (a row, or 65535 Array.prototype.values); its flags (1 a namespace, 2 below Error, 4 constructed in
    Chromium, 8 by HTML's constructor of elements); the area that answers its objects' properties by index and name (256
-   more: first) */
+   more: first); its fields that a dictionary gives (IDL_INITS: the first and how many) */
 typedef struct idl_iface {
-    uint32_t name, parent, last, first, n, ofirst, on, sfirst, sn, ctor_len, ctor_area, ctor_m, tag, unscopables, iterator, flags, properties;
+    uint32_t name, parent, last, first, n, ofirst, on, sfirst, sn, ctor_len, ctor_area, ctor_m, tag, unscopables, iterator, flags, properties, init, ninit;
 } idl_iface;
 typedef struct idl_tag { uint32_t name, iface; } idl_tag;
 enum { IDL_F_ENUMERABLE = 1, IDL_F_CONFIGURABLE = 2, IDL_F_WRITABLE = 4, IDL_F_ATTRIBUTE = 8, IDL_F_SETTABLE = 16, IDL_F_METHOD = 32,
@@ -70,6 +75,7 @@ enum { IDL_F_ENUMERABLE = 1, IDL_F_CONFIGURABLE = 2, IDL_F_WRITABLE = 4, IDL_F_A
 enum { IDL_BY_CASE, IDL_BY_FIELD, IDL_BY_REFLECT, IDL_BY_ENGINE, IDL_BY_HANDLER, IDL_BY_CONSTANT, IDL_BY_INTERFACE, IDL_BY_NAMED };
 extern const idl_row IDL_ROWS[];
 extern const uint32_t IDL_NROWS;
+extern const uint16_t IDL_INITS[];
 extern const idl_iface IDL_IFACES[];
 extern const idl_tag IDL_HTML_TAGS[];
 extern const uint32_t IDL_HTML_TAGS_N;
@@ -109,9 +115,17 @@ uint32_t idl_is(js_vm *vm, jv v, uint32_t iface);
 /* a value kept on o under a name of the facts (a field's, a hidden one's); read: JV_HOLE when it has none */
 void idl_set_field(js_vm *vm, uint32_t o, uint32_t field, jv v);
 jv idl_field(js_vm *vm, uint32_t o, uint32_t field);
+/* the field of a case (a member given by kept(TYPE)) */
+#define IDL_KEPT(area, m) ((area) << 16 | (m))
+/* a constructor's dictionary: refused unless it is an object, null or undefined (0, thrown); its members given to o's
+   fields, its interfaces' from the top one down (0 when it threw) */
+int idl_is_init(js_vm *vm, uint32_t iface, jv init);
+int idl_init(js_vm *vm, uint32_t o, jv init);
 /* a member whose line says same: its value on o, made when it is not yet; given */
 jv idl_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m);
 void idl_set_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m, jv v);
+/* an array an attribute gives, frozen as Web IDL's FrozenArray is */
+jv idl_frozen(js_vm *vm, uint32_t arr);
 /* a native of the facts' natives([...]): its function, x its data */
 uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
 /* a TypeError in the words of the member that runs ("Failed to execute 'x' on 'Y': " what); the same as a DOMException;
@@ -122,6 +136,8 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
    script's function, or null: removed), JV_HOLE when none was given */
 uint32_t idl_handler_key(js_vm *vm, uint32_t type);
 jv idl_handler(js_vm *vm, uint32_t o, uint32_t key);
+/* whether a body's content attribute named so (onload) is the window's handler (HTML 8.1.8.2.1) */
+int idl_window_handler(const char *name, size_t len);
 /* an atom of the table's names, by its number */
 uint32_t idl_atom(js_vm *vm, uint32_t name);
 /* the interface of an element's name: HTML's, SVG's */

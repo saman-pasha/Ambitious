@@ -1,0 +1,32 @@
+Event type="x" bubbles=false cancelable=false composed=false defaultPrevented=false eventPhase=0 target=null currentTarget=null srcElement=null isTrusted=false
+CustomEvent detail=null
+UIEvent view=null detail=0 which=0
+MouseEvent view=null detail=0 which=1 screenX=0 screenY=0 clientX=0 clientY=0 pageX=0 pageY=0 x=0 y=0 offsetX=0 offsetY=0 movementX=0 movementY=0 button=0 buttons=0 relatedTarget=null ctrlKey=false shiftKey=false altKey=false metaKey=false
+PointerEvent clientX=0 x=0 button=0 which=1 pointerId=0 width=1 height=1 pressure=0 pointerType="" isPrimary=false
+KeyboardEvent key="" code="" location=0 repeat=false isComposing=false charCode=0 keyCode=0 which=0 ctrlKey=false shiftKey=false altKey=false metaKey=false
+FocusEvent relatedTarget=null view=null
+InputEvent data=null inputType="" isComposing=false
+SubmitEvent submitter=null
+PopStateEvent state=null hasUAVisualTransition=false
+HashChangeEvent oldURL="" newURL=""
+StorageEvent key=null oldValue=null newValue=null url="" storageArea=null
+MessageEvent data=null origin="" lastEventId="" source=null
+mouse view=[object Window] detail=2 which=2 screenX=3 screenY=0 clientX=5 clientY=6 pageX=5 pageY=6 x=5 y=6 offsetX=6 offsetY=6 movementX=4 movementY=0 button=1 buttons=3 relatedTarget=[object HTMLBodyElement] ctrlKey=true shiftKey=false altKey=false metaKey=false
+pointer clientX=5.7 x=5.7 button=-1 which=0 pointerId=3 width=2.5 height=3 pressure=0.30000001192092896 pointerType="pen" isPrimary=true
+key key="a" code="KeyA" location=1 repeat=true isComposing=true charCode=97 keyCode=65 which=65 ctrlKey=false shiftKey=true altKey=false metaKey=false
+focus relatedTarget=[object HTMLButtonElement] view=null input data="q" inputType="insertText" isComposing=true submit submitter=[object HTMLButtonElement]
+pop state=[object Object] hasUAVisualTransition=true hash oldURL="5" newURL="null" storage key="5" oldValue=null newValue=null url="7" storageArea=[object Storage]
+message data=null origin="5" lastEventId="" source=[object Window] custom null 0
+refused = TypeError: Failed to construct 'SubmitEvent': Failed to read the 'submitter' property from 'SubmitEventInit': Failed to convert value to 'HTMLElement'. | TypeError: Failed to construct 'MouseEvent': Failed to read the 'relatedTarget' property from 'MouseEventInit': Failed to convert value to 'EventTarget'. | TypeError: Failed to construct 'UIEvent': Failed to read the 'view' property from 'UIEventInit': Failed to convert value to 'Window'. | null | TypeError: Failed to construct 'StorageEvent': Failed to read the 'storageArea' property from 'StorageEventInit': Failed to convert value to 'Storage'. | TypeError: Failed to construct 'MessageEvent': Failed to read the 'source' property from 'MessageEventInit': Failed to convert value to 'EventTarget'. | TypeError: Failed to construct 'FormDataEvent': 2 arguments required, but only 1 present. | TypeError: Failed to construct 'FormDataEvent': Failed to read the 'formData' property from 'FormDataEventInit': Required member is undefined. | TypeError: Failed to construct 'FormDataEvent': Failed to read the 'formData' property from 'FormDataEventInit': Failed to convert value to 'FormData'. | [object FormData] | TypeError: Failed to construct 'BeforeUnloadEvent': Illegal constructor
+dictionaries = TypeError: Failed to construct 'MouseEvent': The provided value is not of type 'MouseEventInit'. | "x" | "x" | "x" | TypeError: Failed to construct 'MouseEvent': 1 argument required, but only 0 present. | "undefined" | "5"
+converted = TypeError: Failed to construct 'MouseEvent': Failed to read the 'clientX' property from 'MouseEventInit': The provided double value is non-finite. | 0 | 4464 | 65535 | 0 | 1 | "obj" | Error: boom
+order Event bubbles,cancelable,composed | CustomEvent bubbles,cancelable,composed,detail | PopStateEvent bubbles,cancelable,composed,hasUAVisualTransition,state | HashChangeEvent bubbles,cancelable,composed,newURL,oldURL | StorageEvent bubbles,cancelable,composed,key,newValue,oldValue,storageArea,url | SubmitEvent bubbles,cancelable,composed,submitter
+order in part bubbles,cancelable,composed,detail,view,altKey,ctrlKey,metaKey,shiftKey,button,buttons,clientX,clientY,movementX,movementY,relatedTarget,screenX,screenY bubbles,cancelable,composed,altKey,ctrlKey,metaKey,shiftKey,charCode,code,isComposing,key,keyCode,location,repeat
+click clientX=0 x=0 button=0 which=1 pointerId=-1 width=1 height=1 pressure=0 pointerType="" isPrimary=false true true true false 0 true true
+submit submitter=null true f
+submit submitter=[object HTMLButtonElement] true f
+their attributes = "5x" | TypeError: Cannot set property clientX of #<MouseEvent> which has only a getter | 5.5 | TypeError: Illegal invocation | TypeError: Illegal invocation | "isTrusted,mine1"
+extended = "5,x,true,Mine,[object MouseEvent]" | 7
+modifiers = true | true | false | TypeError: Failed to execute 'getModifierState' on 'KeyboardEvent': 1 argument required, but only 0 present.
+listened to = "truetrue,true,true,20truenull" | "falsetrue"
+window objects = "800,600,24,landscape-primary,0" | "(min-width: 1px)truenulltrue" | "manual" | TypeError: Failed to execute 'pushState' on 'History': 2 arguments required, but only 0 present. | "2null" | TypeError: Failed to execute 'key' on 'Storage': 1 argument required, but only 0 present. | TypeError: Failed to execute 'setItem' on 'Storage': 2 arguments required, but only 1 present. | TypeError: Illegal invocation

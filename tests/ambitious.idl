@@ -1,0 +1,237 @@
+BeforeUnloadEvent : Event | none |  | returnValue= @@toStringTag:BeforeUnloadEvent
+CSSConditionRule : CSSGroupingRule | none |  | conditionText @@toStringTag:CSSConditionRule
+CSSContainerRule : CSSConditionRule | none |  | containerName containerQuery @@toStringTag:CSSContainerRule
+CSSCounterStyleRule : CSSRule | none |  | name= system= symbols= additiveSymbols= negative= prefix= suffix= range= pad= speakAs= fallback= @@toStringTag:CSSCounterStyleRule
+CSSFontFaceRule : CSSRule | none |  | style @@toStringTag:CSSFontFaceRule
+CSSFontFeatureValuesRule : CSSRule | none |  | fontFamily= @@toStringTag:CSSFontFeatureValuesRule
+CSSFontPaletteValuesRule : CSSRule | none |  | name fontFamily basePalette overrideColors @@toStringTag:CSSFontPaletteValuesRule
+CSSGroupingRule : CSSRule | none |  | cssRules deleteRule()1 insertRule()1 @@toStringTag:CSSGroupingRule
+CSSImportRule : CSSRule | none |  | href media= styleSheet layerName supportsText @@toStringTag:CSSImportRule
+CSSKeyframeRule : CSSRule | none |  | keyText= style= @@toStringTag:CSSKeyframeRule
+CSSKeyframesRule : CSSRule | none |  | name= cssRules length appendRule()1 deleteRule()1 findRule()1 @@toStringTag:CSSKeyframesRule @@iterator()1
+CSSLayerBlockRule : CSSGroupingRule | none |  | name @@toStringTag:CSSLayerBlockRule
+CSSLayerStatementRule : CSSRule | none |  | nameList @@toStringTag:CSSLayerStatementRule
+CSSMarginRule : CSSRule | none |  | name style= @@toStringTag:CSSMarginRule
+CSSMediaRule : CSSConditionRule | none |  | media= @@toStringTag:CSSMediaRule
+CSSNamespaceRule : CSSRule | none |  | namespaceURI prefix @@toStringTag:CSSNamespaceRule
+CSSNestedDeclarations : CSSRule | none |  | style= @@toStringTag:CSSNestedDeclarations
+CSSPageRule : CSSGroupingRule | none |  | selectorText= style= @@toStringTag:CSSPageRule
+CSSPositionTryRule : CSSRule | none |  | name style= @@toStringTag:CSSPositionTryRule
+CSSPropertyRule : CSSRule | none |  | name syntax inherits initialValue @@toStringTag:CSSPropertyRule
+CSSRule | none | STYLE_RULE:1 CHARSET_RULE:2 IMPORT_RULE:3 MEDIA_RULE:4 FONT_FACE_RULE:5 PAGE_RULE:6 MARGIN_RULE:9 NAMESPACE_RULE:10 KEYFRAMES_RULE:7 KEYFRAME_RULE:8 COUNTER_STYLE_RULE:11 FONT_FEATURE_VALUES_RULE:14 SUPPORTS_RULE:12 | type cssText= parentRule parentStyleSheet STYLE_RULE:1 CHARSET_RULE:2 IMPORT_RULE:3 MEDIA_RULE:4 FONT_FACE_RULE:5 PAGE_RULE:6 MARGIN_RULE:9 NAMESPACE_RULE:10 KEYFRAMES_RULE:7 KEYFRAME_RULE:8 COUNTER_STYLE_RULE:11 FONT_FEATURE_VALUES_RULE:14 SUPPORTS_RULE:12 @@toStringTag:CSSRule
+CSSRuleList | none |  | length item()1 @@toStringTag:CSSRuleList @@iterator()1
+CSSScopeRule : CSSGroupingRule | none |  | start end @@toStringTag:CSSScopeRule
+CSSStartingStyleRule : CSSGroupingRule | none |  | @@toStringTag:CSSStartingStyleRule
+CSSStyleDeclaration | none |  | cssText= length parentRule cssFloat= getPropertyPriority()1 getPropertyValue()1 item()1 removeProperty()1 setProperty()2 @@toStringTag:CSSStyleDeclaration @@iterator()1
+CSSStyleRule : CSSRule | none |  | selectorText= style= cssRules deleteRule()1 insertRule()1 @@toStringTag:CSSStyleRule
+CSSStyleSheet : StyleSheet | new(0) |  | ownerRule cssRules rules addRule()0 deleteRule()1 insertRule()1 removeRule()0 replace()1 replaceSync()1 @@toStringTag:CSSStyleSheet
+CSSSupportsRule : CSSConditionRule | none |  | @@toStringTag:CSSSupportsRule
+CSSViewTransitionRule : CSSRule | none |  | navigation types @@toStringTag:CSSViewTransitionRule
+CharacterData : Node | none |  | data= length previousElementSibling nextElementSibling after()0 before()0 remove()0 replaceWith()0 @@toStringTag:CharacterData @@unscopables:after,before,remove,replaceWith
+Comment : CharacterData | none |  | @@toStringTag:Comment
+CustomElementRegistry | none |  | define()2 get()1 upgrade()1 whenDefined()1 @@toStringTag:CustomElementRegistry
+CustomEvent : Event | new(1) |  | detail @@toStringTag:CustomEvent
+CustomStateSet | none |  | size add()1 clear()0 delete()1 entries()0 forEach()1 has()1 keys()0 values()0 @@toStringTag:CustomStateSet @@iterator()0
+DOMRect : DOMRectReadOnly | none |  | x= y= width= height= @@toStringTag:DOMRect
+DOMRectList | none |  | length item()1 @@toStringTag:DOMRectList @@iterator()1
+DOMRectReadOnly | none |  | x y width height top right bottom left toJSON()0 @@toStringTag:DOMRectReadOnly
+DOMStringMap | none |  | @@toStringTag:DOMStringMap
+DOMTokenList | none |  | entries()1 keys()1 values()1 forEach()1 length value= add()0 contains()1 item()1 remove()0 replace()2 toggle()1 toString()0 @@toStringTag:DOMTokenList @@iterator()1
+Document : Node | none |  | URL documentURI compatMode characterSet charset inputEncoding documentElement readyState title= body= head images links forms scripts currentScript defaultView onreadystatechange= anchors onpointerlockchange= onpointerlockerror= onbeforecopy= onbeforecut= onbeforepaste= onfreeze= onprerenderingchange= onresume= onsearch= onvisibilitychange= onfullscreenchange= onfullscreenerror= onwebkitfullscreenchange= onwebkitfullscreenerror= onabort= onbeforeinput= onbeforematch= onbeforetoggle= onblur= oncancel= oncanplay= oncanplaythrough= onchange= onclick= onclose= oncommand= oncontentvisibilityautostatechange= oncontextlost= oncontextmenu= oncontextrestored= oncuechange= ondblclick= ondrag= ondragend= ondragenter= ondragleave= ondragover= ondragstart= ondrop= ondurationchange= onemptied= onended= onerror= onfocus= onformdata= oninput= oninvalid= onkeydown= onkeypress= onkeyup= onload= onloadeddata= onloadedmetadata= onloadstart= onmousedown= onmouseenter= onmouseleave= onmousemove= onmouseout= onmouseover= onmouseup= onmousewheel= onpause= onplay= onplaying= onprogress= onratechange= onreset= onresize= onscroll= onscrollend= onsecuritypolicyviolation= onseeked= onseeking= onselect= onslotchange= onstalled= onsubmit= onsuspend= ontimeupdate= ontoggle= onvolumechange= onwaiting= onwebkitanimationend= onwebkitanimationiteration= onwebkitanimationstart= onwebkittransitionend= onwheel= onauxclick= ongotpointercapture= onlostpointercapture= onpointerdown= onpointermove= onpointerup= onpointercancel= onpointerover= onpointerout= onpointerenter= onpointerleave= onselectstart= onselectionchange= onanimationcancel= onanimationend= onanimationiteration= onanimationstart= ontransitionrun= ontransitionstart= ontransitionend= ontransitioncancel= onbeforexrselect= oncopy= oncut= onpaste= children firstElementChild lastElementChild childElementCount activeElement styleSheets adoptedStyleSheets= append()0 close()0 createComment()1 createElement()1 createTextNode()1 getElementById()1 getElementsByClassName()1 getElementsByName()1 getElementsByTagName()1 hasFocus()0 open()0 prepend()0 querySelector()1 querySelectorAll()1 replaceChildren()0 write()0 writeln()0 onpointerrawupdate= oninstallresult= onscrollsnapchange= onscrollsnapchanging= @@toStringTag:Document @@unscopables:append,prepend,replaceChildren
+DocumentFragment : Node | none |  | children firstElementChild lastElementChild childElementCount append()0 getElementById()1 prepend()0 querySelector()1 querySelectorAll()1 replaceChildren()0 @@toStringTag:DocumentFragment @@unscopables:append,prepend,replaceChildren
+DocumentType : Node | none |  | @@toStringTag:DocumentType
+Element : Node | none |  | namespaceURI localName tagName id= className= classList= slot= shadowRoot assignedSlot innerHTML= outerHTML= scrollTop= scrollLeft= scrollWidth scrollHeight clientTop clientLeft clientWidth clientHeight onbeforecopy= onbeforecut= onbeforepaste= onsearch= onfullscreenchange= onfullscreenerror= onwebkitfullscreenchange= onwebkitfullscreenerror= role= ariaAtomic= ariaAutoComplete= ariaBusy= ariaBrailleLabel= ariaBrailleRoleDescription= ariaChecked= ariaColCount= ariaColIndex= ariaColSpan= ariaCurrent= ariaDescription= ariaDisabled= ariaExpanded= ariaHasPopup= ariaHidden= ariaInvalid= ariaKeyShortcuts= ariaLabel= ariaLevel= ariaLive= ariaModal= ariaMultiLine= ariaMultiSelectable= ariaOrientation= ariaPlaceholder= ariaPosInSet= ariaPressed= ariaReadOnly= ariaRelevant= ariaRequired= ariaRoleDescription= ariaRowCount= ariaRowIndex= ariaRowSpan= ariaSelected= ariaSetSize= ariaSort= ariaValueMax= ariaValueMin= ariaValueNow= ariaValueText= children firstElementChild lastElementChild childElementCount previousElementSibling nextElementSibling after()0 append()0 attachShadow()1 before()0 closest()1 getAttribute()1 getAttributeNS()2 getAttributeNames()0 getBoundingClientRect()0 getClientRects()0 getElementsByClassName()1 getElementsByTagName()1 hasAttribute()1 insertAdjacentHTML()2 matches()1 prepend()0 querySelector()1 querySelectorAll()1 remove()0 removeAttribute()1 replaceChildren()0 replaceWith()0 setAttribute()2 setAttributeNS()3 toggleAttribute()1 ariaColIndexText= ariaRowIndexText= @@toStringTag:Element @@unscopables:after,append,before,prepend,remove,replaceChildren,replaceWith,slot
+ElementInternals | none |  | form willValidate validity validationMessage states shadowRoot checkValidity()0 reportValidity()0 setFormValue()1 setValidity()1 @@toStringTag:ElementInternals
+Event | new(1) | NONE:0 CAPTURING_PHASE:1 AT_TARGET:2 BUBBLING_PHASE:3 | type target currentTarget eventPhase bubbles cancelable defaultPrevented composed timeStamp srcElement NONE:0 CAPTURING_PHASE:1 AT_TARGET:2 BUBBLING_PHASE:3 composedPath()0 preventDefault()0 stopImmediatePropagation()0 stopPropagation()0 @@toStringTag:Event
+EventTarget | none |  | addEventListener()2 dispatchEvent()1 removeEventListener()2 @@toStringTag:EventTarget
+FocusEvent : UIEvent | new(1) |  | relatedTarget @@toStringTag:FocusEvent
+FormData | new(0) |  | append()2 delete()1 get()1 getAll()1 has()1 set()2 entries()0 forEach()1 keys()0 values()0 @@toStringTag:FormData @@iterator()0
+FormDataEvent : Event | new(2) |  | formData @@toStringTag:FormDataEvent
+HTMLAnchorElement : HTMLElement | none |  | rel= name= href= type= @@toStringTag:HTMLAnchorElement
+HTMLAreaElement : HTMLElement | none |  | alt= rel= href= @@toStringTag:HTMLAreaElement
+HTMLAudioElement : HTMLMediaElement | none |  | @@toStringTag:HTMLAudioElement
+HTMLBRElement : HTMLElement | none |  | @@toStringTag:HTMLBRElement
+HTMLBaseElement : HTMLElement | none |  | href= @@toStringTag:HTMLBaseElement
+HTMLBodyElement : HTMLElement | none |  | onblur= onerror= onfocus= onload= onresize= onscroll= onafterprint= onbeforeprint= onbeforeunload= onhashchange= onlanguagechange= onmessage= onmessageerror= onoffline= ononline= onpagehide= onpageshow= onpopstate= onrejectionhandled= onstorage= onunhandledrejection= onunload= ongamepadconnected= ongamepaddisconnected= @@toStringTag:HTMLBodyElement
+HTMLButtonElement : HTMLElement | none |  | disabled= name= type= value= willValidate validity validationMessage checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLButtonElement
+HTMLCanvasElement : HTMLElement | none |  | @@toStringTag:HTMLCanvasElement
+HTMLCollection | none |  | length item()1 namedItem()1 @@toStringTag:HTMLCollection @@iterator()1
+HTMLDListElement : HTMLElement | none |  | @@toStringTag:HTMLDListElement
+HTMLDataElement : HTMLElement | none |  | value= @@toStringTag:HTMLDataElement
+HTMLDataListElement : HTMLElement | none |  | options @@toStringTag:HTMLDataListElement
+HTMLDetailsElement : HTMLElement | none |  | name= @@toStringTag:HTMLDetailsElement
+HTMLDialogElement : HTMLElement | none |  | @@toStringTag:HTMLDialogElement
+HTMLDirectoryElement : HTMLElement | none |  | @@toStringTag:HTMLDirectoryElement
+HTMLDivElement : HTMLElement | none |  | align= @@toStringTag:HTMLDivElement
+HTMLDocument : Document | none |  | @@toStringTag:HTMLDocument
+HTMLElement : Element | none |  | title= lang= translate= dir= hidden= offsetParent offsetTop offsetLeft offsetWidth offsetHeight innerText= onabort= onbeforeinput= onbeforematch= onbeforetoggle= onblur= oncancel= oncanplay= oncanplaythrough= onchange= onclick= onclose= oncommand= oncontentvisibilityautostatechange= oncontextlost= oncontextmenu= oncontextrestored= oncuechange= ondblclick= ondrag= ondragend= ondragenter= ondragleave= ondragover= ondragstart= ondrop= ondurationchange= onemptied= onended= onerror= onfocus= onformdata= oninput= oninvalid= onkeydown= onkeypress= onkeyup= onload= onloadeddata= onloadedmetadata= onloadstart= onmousedown= onmouseenter= onmouseleave= onmousemove= onmouseout= onmouseover= onmouseup= onmousewheel= onpause= onplay= onplaying= onprogress= onratechange= onreset= onresize= onscroll= onscrollend= onsecuritypolicyviolation= onseeked= onseeking= onselect= onslotchange= onstalled= onsubmit= onsuspend= ontimeupdate= ontoggle= onvolumechange= onwaiting= onwebkitanimationend= onwebkitanimationiteration= onwebkitanimationstart= onwebkittransitionend= onwheel= onauxclick= ongotpointercapture= onlostpointercapture= onpointerdown= onpointermove= onpointerup= onpointercancel= onpointerover= onpointerout= onpointerenter= onpointerleave= onselectstart= onselectionchange= onanimationcancel= onanimationend= onanimationiteration= onanimationstart= ontransitionrun= ontransitionstart= ontransitionend= ontransitioncancel= onbeforexrselect= oncopy= oncut= onpaste= dataset tabIndex= style= attachInternals()0 blur()0 click()0 focus()0 oninstallresult= onscrollsnapchange= onscrollsnapchanging= onpointerrawupdate= @@toStringTag:HTMLElement
+HTMLEmbedElement : HTMLElement | none |  | src= type= align= name= @@toStringTag:HTMLEmbedElement
+HTMLFieldSetElement : HTMLElement | none |  | disabled= name= type elements willValidate validity validationMessage checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLFieldSetElement
+HTMLFontElement : HTMLElement | none |  | @@toStringTag:HTMLFontElement
+HTMLFormControlsCollection : HTMLCollection | none |  | namedItem()1 @@toStringTag:HTMLFormControlsCollection @@iterator()1
+HTMLFormElement : HTMLElement | none |  | action= method= name= rel= elements length checkValidity()0 reportValidity()0 requestSubmit()0 reset()0 submit()0 @@toStringTag:HTMLFormElement @@iterator()1
+HTMLFrameElement : HTMLElement | none |  | name= src= @@toStringTag:HTMLFrameElement
+HTMLFrameSetElement : HTMLElement | none |  | rows= onblur= onerror= onfocus= onload= onresize= onscroll= onafterprint= onbeforeprint= onbeforeunload= onhashchange= onlanguagechange= onmessage= onmessageerror= onoffline= ononline= onpagehide= onpageshow= onpopstate= onrejectionhandled= onstorage= onunhandledrejection= onunload= ongamepadconnected= ongamepaddisconnected= @@toStringTag:HTMLFrameSetElement
+HTMLHRElement : HTMLElement | none |  | align= @@toStringTag:HTMLHRElement
+HTMLHeadElement : HTMLElement | none |  | @@toStringTag:HTMLHeadElement
+HTMLHeadingElement : HTMLElement | none |  | align= @@toStringTag:HTMLHeadingElement
+HTMLHtmlElement : HTMLElement | none |  | @@toStringTag:HTMLHtmlElement
+HTMLIFrameElement : HTMLElement | none |  | src= name= contentDocument contentWindow align= @@toStringTag:HTMLIFrameElement
+HTMLImageElement : HTMLElement | none |  | alt= src= name= align= @@toStringTag:HTMLImageElement
+HTMLInputElement : HTMLElement | none |  | alt= defaultChecked= checked= disabled= maxLength= minLength= name= placeholder= readOnly= required= size= src= type= value= willValidate validity validationMessage align= checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLInputElement
+HTMLLIElement : HTMLElement | none |  | value= type= @@toStringTag:HTMLLIElement
+HTMLLabelElement : HTMLElement | none |  | htmlFor= @@toStringTag:HTMLLabelElement
+HTMLLegendElement : HTMLElement | none |  | align= @@toStringTag:HTMLLegendElement
+HTMLLinkElement : HTMLElement | none |  | disabled= href= rel= media= type= sheet @@toStringTag:HTMLLinkElement
+HTMLMapElement : HTMLElement | none |  | name= @@toStringTag:HTMLMapElement
+HTMLMarqueeElement : HTMLElement | none |  | @@toStringTag:HTMLMarqueeElement
+HTMLMediaElement : HTMLElement | none | NETWORK_EMPTY:0 NETWORK_IDLE:1 NETWORK_LOADING:2 NETWORK_NO_SOURCE:3 HAVE_NOTHING:0 HAVE_METADATA:1 HAVE_CURRENT_DATA:2 HAVE_FUTURE_DATA:3 HAVE_ENOUGH_DATA:4 | src= NETWORK_EMPTY:0 NETWORK_IDLE:1 NETWORK_LOADING:2 NETWORK_NO_SOURCE:3 HAVE_NOTHING:0 HAVE_METADATA:1 HAVE_CURRENT_DATA:2 HAVE_FUTURE_DATA:3 HAVE_ENOUGH_DATA:4 @@toStringTag:HTMLMediaElement
+HTMLMenuElement : HTMLElement | none |  | @@toStringTag:HTMLMenuElement
+HTMLMetaElement : HTMLElement | none |  | name= media= @@toStringTag:HTMLMetaElement
+HTMLMeterElement : HTMLElement | none |  | value= @@toStringTag:HTMLMeterElement
+HTMLModElement : HTMLElement | none |  | @@toStringTag:HTMLModElement
+HTMLOListElement : HTMLElement | none |  | start= type= @@toStringTag:HTMLOListElement
+HTMLObjectElement : HTMLElement | none |  | type= name= willValidate validity validationMessage align= checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLObjectElement
+HTMLOptGroupElement : HTMLElement | none |  | disabled= @@toStringTag:HTMLOptGroupElement
+HTMLOptionElement : HTMLElement | none |  | disabled= selected= value= @@toStringTag:HTMLOptionElement
+HTMLOptionsCollection : HTMLCollection | none |  | length= @@toStringTag:HTMLOptionsCollection @@iterator()1
+HTMLOutputElement : HTMLElement | none |  | htmlFor= name= type value= willValidate validity validationMessage checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLOutputElement
+HTMLParagraphElement : HTMLElement | none |  | align= @@toStringTag:HTMLParagraphElement
+HTMLParamElement : HTMLElement | none |  | name= value= type= @@toStringTag:HTMLParamElement
+HTMLPictureElement : HTMLElement | none |  | @@toStringTag:HTMLPictureElement
+HTMLPreElement : HTMLElement | none |  | @@toStringTag:HTMLPreElement
+HTMLProgressElement : HTMLElement | none |  | value= max= @@toStringTag:HTMLProgressElement
+HTMLQuoteElement : HTMLElement | none |  | @@toStringTag:HTMLQuoteElement
+HTMLScriptElement : HTMLElement | none |  | src= type= async= defer= text= htmlFor= textContent= innerText= @@toStringTag:HTMLScriptElement
+HTMLSelectElement : HTMLElement | none |  | disabled= name= required= type options value= willValidate validity validationMessage checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLSelectElement
+HTMLSlotElement : HTMLElement | none |  | name= assign()0 assignedElements()0 assignedNodes()0 @@toStringTag:HTMLSlotElement
+HTMLSourceElement : HTMLElement | none |  | src= type= media= @@toStringTag:HTMLSourceElement
+HTMLSpanElement : HTMLElement | none |  | @@toStringTag:HTMLSpanElement
+HTMLStyleElement : HTMLElement | none |  | disabled= media= type= sheet @@toStringTag:HTMLStyleElement
+HTMLTableCaptionElement : HTMLElement | none |  | align= @@toStringTag:HTMLTableCaptionElement
+HTMLTableCellElement : HTMLElement | none |  | colSpan= rowSpan= align= bgColor= @@toStringTag:HTMLTableCellElement
+HTMLTableColElement : HTMLElement | none |  | align= @@toStringTag:HTMLTableColElement
+HTMLTableElement : HTMLElement | none |  | tBodies rows align= @@toStringTag:HTMLTableElement
+HTMLTableRowElement : HTMLElement | none |  | cells align= @@toStringTag:HTMLTableRowElement
+HTMLTableSectionElement : HTMLElement | none |  | rows align= @@toStringTag:HTMLTableSectionElement
+HTMLTemplateElement : HTMLElement | none |  | htmlFor= @@toStringTag:HTMLTemplateElement
+HTMLTextAreaElement : HTMLElement | none |  | cols= disabled= maxLength= minLength= name= placeholder= readOnly= required= rows= type value= willValidate validity validationMessage checkValidity()0 reportValidity()0 setCustomValidity()1 @@toStringTag:HTMLTextAreaElement
+HTMLTimeElement : HTMLElement | none |  | @@toStringTag:HTMLTimeElement
+HTMLTitleElement : HTMLElement | none |  | @@toStringTag:HTMLTitleElement
+HTMLTrackElement : HTMLElement | none | NONE:0 LOADING:1 LOADED:2 ERROR:3 | src= NONE:0 LOADING:1 LOADED:2 ERROR:3 @@toStringTag:HTMLTrackElement
+HTMLUListElement : HTMLElement | none |  | type= @@toStringTag:HTMLUListElement
+HTMLUnknownElement : HTMLElement | none |  | @@toStringTag:HTMLUnknownElement
+HTMLVideoElement : HTMLMediaElement | none |  | @@toStringTag:HTMLVideoElement
+HashChangeEvent : Event | new(1) |  | oldURL newURL @@toStringTag:HashChangeEvent
+Headers | new(0) |  | get()1{wc} set()2{wc} append()2{wc} has()1{wc} delete()1{wc} forEach()1{wc} entries()0{wc} keys()0{wc} values()0{wc} @@iterator()0
+History | none |  | length scrollRestoration= state back()0 forward()0 go()0 pushState()2 replaceState()2 @@toStringTag:History
+InputEvent : UIEvent | new(1) |  | data isComposing inputType @@toStringTag:InputEvent
+KeyboardEvent : UIEvent | new(1) | DOM_KEY_LOCATION_STANDARD:0 DOM_KEY_LOCATION_LEFT:1 DOM_KEY_LOCATION_RIGHT:2 DOM_KEY_LOCATION_NUMPAD:3 | key code location ctrlKey shiftKey altKey metaKey repeat isComposing charCode keyCode DOM_KEY_LOCATION_STANDARD:0 DOM_KEY_LOCATION_LEFT:1 DOM_KEY_LOCATION_RIGHT:2 DOM_KEY_LOCATION_NUMPAD:3 getModifierState()1 @@toStringTag:KeyboardEvent
+Location | none |  | @@toStringTag:Location
+MathMLElement : Element | none |  | onabort= onbeforeinput= onbeforematch= onbeforetoggle= onblur= oncancel= oncanplay= oncanplaythrough= onchange= onclick= onclose= oncommand= oncontentvisibilityautostatechange= oncontextlost= oncontextmenu= oncontextrestored= oncuechange= ondblclick= ondrag= ondragend= ondragenter= ondragleave= ondragover= ondragstart= ondrop= ondurationchange= onemptied= onended= onerror= onfocus= onformdata= oninput= oninvalid= onkeydown= onkeypress= onkeyup= onload= onloadeddata= onloadedmetadata= onloadstart= onmousedown= onmouseenter= onmouseleave= onmousemove= onmouseout= onmouseover= onmouseup= onmousewheel= onpause= onplay= onplaying= onprogress= onratechange= onreset= onresize= onscroll= onscrollend= onsecuritypolicyviolation= onseeked= onseeking= onselect= onslotchange= onstalled= onsubmit= onsuspend= ontimeupdate= ontoggle= onvolumechange= onwaiting= onwebkitanimationend= onwebkitanimationiteration= onwebkitanimationstart= onwebkittransitionend= onwheel= onauxclick= ongotpointercapture= onlostpointercapture= onpointerdown= onpointermove= onpointerup= onpointercancel= onpointerover= onpointerout= onpointerenter= onpointerleave= onselectstart= onselectionchange= onanimationcancel= onanimationend= onanimationiteration= onanimationstart= ontransitionrun= ontransitionstart= ontransitionend= ontransitioncancel= onbeforexrselect= oncopy= oncut= onpaste= dataset tabIndex= style= blur()0 focus()0 oninstallresult= onscrollsnapchange= onscrollsnapchanging= onpointerrawupdate= @@toStringTag:MathMLElement
+MediaList | none |  | length mediaText= appendMedium()1 deleteMedium()1 item()1 toString()0 @@toStringTag:MediaList @@iterator()1
+MediaQueryList : EventTarget | none |  | media matches onchange= addListener()1 removeListener()1 @@toStringTag:MediaQueryList
+MessageEvent : Event | new(1) |  | data origin lastEventId source ports @@toStringTag:MessageEvent
+MouseEvent : UIEvent | new(1) |  | screenX screenY clientX clientY ctrlKey shiftKey altKey metaKey button buttons relatedTarget pageX pageY x y offsetX offsetY movementX movementY getModifierState()1 @@toStringTag:MouseEvent
+MutationObserver | new(1) |  | disconnect()0 observe()1 takeRecords()0 @@toStringTag:MutationObserver
+MutationRecord | none |  | type target addedNodes removedNodes previousSibling nextSibling attributeName attributeNamespace oldValue @@toStringTag:MutationRecord
+Navigator | none |  | maxTouchPoints doNotTrack hardwareConcurrency cookieEnabled appCodeName appName platform product productSub userAgent vendor vendorSub language languages onLine pdfViewerEnabled @@toStringTag:Navigator
+Node : EventTarget | none | ELEMENT_NODE:1 ATTRIBUTE_NODE:2 TEXT_NODE:3 CDATA_SECTION_NODE:4 ENTITY_REFERENCE_NODE:5 ENTITY_NODE:6 PROCESSING_INSTRUCTION_NODE:7 COMMENT_NODE:8 DOCUMENT_NODE:9 DOCUMENT_TYPE_NODE:10 DOCUMENT_FRAGMENT_NODE:11 NOTATION_NODE:12 DOCUMENT_POSITION_DISCONNECTED:1 DOCUMENT_POSITION_PRECEDING:2 DOCUMENT_POSITION_FOLLOWING:4 DOCUMENT_POSITION_CONTAINS:8 DOCUMENT_POSITION_CONTAINED_BY:16 DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC:32 | nodeType nodeName isConnected ownerDocument parentNode parentElement childNodes firstChild lastChild previousSibling nextSibling nodeValue= textContent= ELEMENT_NODE:1 ATTRIBUTE_NODE:2 TEXT_NODE:3 CDATA_SECTION_NODE:4 ENTITY_REFERENCE_NODE:5 ENTITY_NODE:6 PROCESSING_INSTRUCTION_NODE:7 COMMENT_NODE:8 DOCUMENT_NODE:9 DOCUMENT_TYPE_NODE:10 DOCUMENT_FRAGMENT_NODE:11 NOTATION_NODE:12 DOCUMENT_POSITION_DISCONNECTED:1 DOCUMENT_POSITION_PRECEDING:2 DOCUMENT_POSITION_FOLLOWING:4 DOCUMENT_POSITION_CONTAINS:8 DOCUMENT_POSITION_CONTAINED_BY:16 DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC:32 appendChild()1 cloneNode()0 contains()1 hasChildNodes()0 insertBefore()2 removeChild()1 replaceChild()2 @@toStringTag:Node
+NodeList | none |  | entries()1 keys()1 values()1 forEach()1 length item()1 @@toStringTag:NodeList @@iterator()1
+PointerEvent : MouseEvent | new(1) |  | pointerId width height pressure pointerType isPrimary @@toStringTag:PointerEvent
+PopStateEvent : Event | new(1) |  | state hasUAVisualTransition @@toStringTag:PopStateEvent
+ProgressEvent : Event | new(0) |  | @@toStringTag:ProgressEvent{wc}
+Request | new(0) |  | text()0{wc} json()0{wc} arrayBuffer()0{wc} clone()0{wc}
+Response | new(0) | error()0{wc} | text()0{wc} json()0{wc} arrayBuffer()0{wc} clone()0{wc}
+SVGAElement : SVGGraphicsElement | none |  | @@toStringTag:SVGAElement
+SVGAnimateElement : SVGAnimationElement | none |  | @@toStringTag:SVGAnimateElement
+SVGAnimateMotionElement : SVGAnimationElement | none |  | @@toStringTag:SVGAnimateMotionElement
+SVGAnimateTransformElement : SVGAnimationElement | none |  | @@toStringTag:SVGAnimateTransformElement
+SVGAnimationElement : SVGElement | none |  | @@toStringTag:SVGAnimationElement
+SVGCircleElement : SVGGeometryElement | none |  | @@toStringTag:SVGCircleElement
+SVGClipPathElement : SVGElement | none |  | @@toStringTag:SVGClipPathElement
+SVGComponentTransferFunctionElement : SVGElement | none | SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN:0 SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY:1 SVG_FECOMPONENTTRANSFER_TYPE_TABLE:2 SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE:3 SVG_FECOMPONENTTRANSFER_TYPE_LINEAR:4 SVG_FECOMPONENTTRANSFER_TYPE_GAMMA:5 | SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN:0 SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY:1 SVG_FECOMPONENTTRANSFER_TYPE_TABLE:2 SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE:3 SVG_FECOMPONENTTRANSFER_TYPE_LINEAR:4 SVG_FECOMPONENTTRANSFER_TYPE_GAMMA:5 @@toStringTag:SVGComponentTransferFunctionElement
+SVGDefsElement : SVGGraphicsElement | none |  | @@toStringTag:SVGDefsElement
+SVGDescElement : SVGElement | none |  | @@toStringTag:SVGDescElement
+SVGElement : Element | none |  | onabort= onbeforeinput= onbeforematch= onbeforetoggle= onblur= oncancel= oncanplay= oncanplaythrough= onchange= onclick= onclose= oncommand= oncontentvisibilityautostatechange= oncontextlost= oncontextmenu= oncontextrestored= oncuechange= ondblclick= ondrag= ondragend= ondragenter= ondragleave= ondragover= ondragstart= ondrop= ondurationchange= onemptied= onended= onerror= onfocus= onformdata= oninput= oninvalid= onkeydown= onkeypress= onkeyup= onload= onloadeddata= onloadedmetadata= onloadstart= onmousedown= onmouseenter= onmouseleave= onmousemove= onmouseout= onmouseover= onmouseup= onmousewheel= onpause= onplay= onplaying= onprogress= onratechange= onreset= onresize= onscroll= onscrollend= onsecuritypolicyviolation= onseeked= onseeking= onselect= onslotchange= onstalled= onsubmit= onsuspend= ontimeupdate= ontoggle= onvolumechange= onwaiting= onwebkitanimationend= onwebkitanimationiteration= onwebkitanimationstart= onwebkittransitionend= onwheel= onauxclick= ongotpointercapture= onlostpointercapture= onpointerdown= onpointermove= onpointerup= onpointercancel= onpointerover= onpointerout= onpointerenter= onpointerleave= onselectstart= onselectionchange= onanimationcancel= onanimationend= onanimationiteration= onanimationstart= ontransitionrun= ontransitionstart= ontransitionend= ontransitioncancel= onbeforexrselect= oncopy= oncut= onpaste= dataset tabIndex= style= blur()0 focus()0 oninstallresult= onscrollsnapchange= onscrollsnapchanging= onpointerrawupdate= @@toStringTag:SVGElement
+SVGEllipseElement : SVGGeometryElement | none |  | @@toStringTag:SVGEllipseElement
+SVGFEBlendElement : SVGElement | none | SVG_FEBLEND_MODE_UNKNOWN:0 SVG_FEBLEND_MODE_NORMAL:1 SVG_FEBLEND_MODE_MULTIPLY:2 SVG_FEBLEND_MODE_SCREEN:3 SVG_FEBLEND_MODE_DARKEN:4 SVG_FEBLEND_MODE_LIGHTEN:5 SVG_FEBLEND_MODE_OVERLAY:6 SVG_FEBLEND_MODE_COLOR_DODGE:7 SVG_FEBLEND_MODE_COLOR_BURN:8 SVG_FEBLEND_MODE_HARD_LIGHT:9 SVG_FEBLEND_MODE_SOFT_LIGHT:10 SVG_FEBLEND_MODE_DIFFERENCE:11 SVG_FEBLEND_MODE_EXCLUSION:12 SVG_FEBLEND_MODE_HUE:13 SVG_FEBLEND_MODE_SATURATION:14 SVG_FEBLEND_MODE_COLOR:15 SVG_FEBLEND_MODE_LUMINOSITY:16 | SVG_FEBLEND_MODE_UNKNOWN:0 SVG_FEBLEND_MODE_NORMAL:1 SVG_FEBLEND_MODE_MULTIPLY:2 SVG_FEBLEND_MODE_SCREEN:3 SVG_FEBLEND_MODE_DARKEN:4 SVG_FEBLEND_MODE_LIGHTEN:5 SVG_FEBLEND_MODE_OVERLAY:6 SVG_FEBLEND_MODE_COLOR_DODGE:7 SVG_FEBLEND_MODE_COLOR_BURN:8 SVG_FEBLEND_MODE_HARD_LIGHT:9 SVG_FEBLEND_MODE_SOFT_LIGHT:10 SVG_FEBLEND_MODE_DIFFERENCE:11 SVG_FEBLEND_MODE_EXCLUSION:12 SVG_FEBLEND_MODE_HUE:13 SVG_FEBLEND_MODE_SATURATION:14 SVG_FEBLEND_MODE_COLOR:15 SVG_FEBLEND_MODE_LUMINOSITY:16 @@toStringTag:SVGFEBlendElement
+SVGFEColorMatrixElement : SVGElement | none | SVG_FECOLORMATRIX_TYPE_UNKNOWN:0 SVG_FECOLORMATRIX_TYPE_MATRIX:1 SVG_FECOLORMATRIX_TYPE_SATURATE:2 SVG_FECOLORMATRIX_TYPE_HUEROTATE:3 SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA:4 | SVG_FECOLORMATRIX_TYPE_UNKNOWN:0 SVG_FECOLORMATRIX_TYPE_MATRIX:1 SVG_FECOLORMATRIX_TYPE_SATURATE:2 SVG_FECOLORMATRIX_TYPE_HUEROTATE:3 SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA:4 @@toStringTag:SVGFEColorMatrixElement
+SVGFEComponentTransferElement : SVGElement | none |  | @@toStringTag:SVGFEComponentTransferElement
+SVGFECompositeElement : SVGElement | none | SVG_FECOMPOSITE_OPERATOR_UNKNOWN:0 SVG_FECOMPOSITE_OPERATOR_OVER:1 SVG_FECOMPOSITE_OPERATOR_IN:2 SVG_FECOMPOSITE_OPERATOR_OUT:3 SVG_FECOMPOSITE_OPERATOR_ATOP:4 SVG_FECOMPOSITE_OPERATOR_XOR:5 SVG_FECOMPOSITE_OPERATOR_ARITHMETIC:6 | SVG_FECOMPOSITE_OPERATOR_UNKNOWN:0 SVG_FECOMPOSITE_OPERATOR_OVER:1 SVG_FECOMPOSITE_OPERATOR_IN:2 SVG_FECOMPOSITE_OPERATOR_OUT:3 SVG_FECOMPOSITE_OPERATOR_ATOP:4 SVG_FECOMPOSITE_OPERATOR_XOR:5 SVG_FECOMPOSITE_OPERATOR_ARITHMETIC:6 @@toStringTag:SVGFECompositeElement
+SVGFEConvolveMatrixElement : SVGElement | none | SVG_EDGEMODE_UNKNOWN:0 SVG_EDGEMODE_DUPLICATE:1 SVG_EDGEMODE_WRAP:2 SVG_EDGEMODE_NONE:3 | SVG_EDGEMODE_UNKNOWN:0 SVG_EDGEMODE_DUPLICATE:1 SVG_EDGEMODE_WRAP:2 SVG_EDGEMODE_NONE:3 @@toStringTag:SVGFEConvolveMatrixElement
+SVGFEDiffuseLightingElement : SVGElement | none |  | @@toStringTag:SVGFEDiffuseLightingElement
+SVGFEDisplacementMapElement : SVGElement | none | SVG_CHANNEL_UNKNOWN:0 SVG_CHANNEL_R:1 SVG_CHANNEL_G:2 SVG_CHANNEL_B:3 SVG_CHANNEL_A:4 | SVG_CHANNEL_UNKNOWN:0 SVG_CHANNEL_R:1 SVG_CHANNEL_G:2 SVG_CHANNEL_B:3 SVG_CHANNEL_A:4 @@toStringTag:SVGFEDisplacementMapElement
+SVGFEDistantLightElement : SVGElement | none |  | @@toStringTag:SVGFEDistantLightElement
+SVGFEDropShadowElement : SVGElement | none |  | @@toStringTag:SVGFEDropShadowElement
+SVGFEFloodElement : SVGElement | none |  | @@toStringTag:SVGFEFloodElement
+SVGFEFuncAElement : SVGComponentTransferFunctionElement | none |  | @@toStringTag:SVGFEFuncAElement
+SVGFEFuncBElement : SVGComponentTransferFunctionElement | none |  | @@toStringTag:SVGFEFuncBElement
+SVGFEFuncGElement : SVGComponentTransferFunctionElement | none |  | @@toStringTag:SVGFEFuncGElement
+SVGFEFuncRElement : SVGComponentTransferFunctionElement | none |  | @@toStringTag:SVGFEFuncRElement
+SVGFEGaussianBlurElement : SVGElement | none |  | @@toStringTag:SVGFEGaussianBlurElement
+SVGFEImageElement : SVGElement | none |  | @@toStringTag:SVGFEImageElement
+SVGFEMergeElement : SVGElement | none |  | @@toStringTag:SVGFEMergeElement
+SVGFEMergeNodeElement : SVGElement | none |  | @@toStringTag:SVGFEMergeNodeElement
+SVGFEMorphologyElement : SVGElement | none | SVG_MORPHOLOGY_OPERATOR_UNKNOWN:0 SVG_MORPHOLOGY_OPERATOR_ERODE:1 SVG_MORPHOLOGY_OPERATOR_DILATE:2 | SVG_MORPHOLOGY_OPERATOR_UNKNOWN:0 SVG_MORPHOLOGY_OPERATOR_ERODE:1 SVG_MORPHOLOGY_OPERATOR_DILATE:2 @@toStringTag:SVGFEMorphologyElement
+SVGFEOffsetElement : SVGElement | none |  | @@toStringTag:SVGFEOffsetElement
+SVGFEPointLightElement : SVGElement | none |  | @@toStringTag:SVGFEPointLightElement
+SVGFESpecularLightingElement : SVGElement | none |  | @@toStringTag:SVGFESpecularLightingElement
+SVGFESpotLightElement : SVGElement | none |  | @@toStringTag:SVGFESpotLightElement
+SVGFETileElement : SVGElement | none |  | @@toStringTag:SVGFETileElement
+SVGFETurbulenceElement : SVGElement | none | SVG_TURBULENCE_TYPE_UNKNOWN:0 SVG_TURBULENCE_TYPE_FRACTALNOISE:1 SVG_TURBULENCE_TYPE_TURBULENCE:2 SVG_STITCHTYPE_UNKNOWN:0 SVG_STITCHTYPE_STITCH:1 SVG_STITCHTYPE_NOSTITCH:2 | SVG_TURBULENCE_TYPE_UNKNOWN:0 SVG_TURBULENCE_TYPE_FRACTALNOISE:1 SVG_TURBULENCE_TYPE_TURBULENCE:2 SVG_STITCHTYPE_UNKNOWN:0 SVG_STITCHTYPE_STITCH:1 SVG_STITCHTYPE_NOSTITCH:2 @@toStringTag:SVGFETurbulenceElement
+SVGFilterElement : SVGElement | none |  | @@toStringTag:SVGFilterElement
+SVGForeignObjectElement : SVGGraphicsElement | none |  | @@toStringTag:SVGForeignObjectElement
+SVGGElement : SVGGraphicsElement | none |  | @@toStringTag:SVGGElement
+SVGGeometryElement : SVGGraphicsElement | none |  | @@toStringTag:SVGGeometryElement
+SVGGradientElement : SVGElement | none | SVG_SPREADMETHOD_UNKNOWN:0 SVG_SPREADMETHOD_PAD:1 SVG_SPREADMETHOD_REFLECT:2 SVG_SPREADMETHOD_REPEAT:3 | SVG_SPREADMETHOD_UNKNOWN:0 SVG_SPREADMETHOD_PAD:1 SVG_SPREADMETHOD_REFLECT:2 SVG_SPREADMETHOD_REPEAT:3 @@toStringTag:SVGGradientElement
+SVGGraphicsElement : SVGElement | none |  | @@toStringTag:SVGGraphicsElement
+SVGImageElement : SVGGraphicsElement | none |  | @@toStringTag:SVGImageElement
+SVGLineElement : SVGGeometryElement | none |  | @@toStringTag:SVGLineElement
+SVGLinearGradientElement : SVGGradientElement | none |  | @@toStringTag:SVGLinearGradientElement
+SVGMPathElement : SVGElement | none |  | @@toStringTag:SVGMPathElement
+SVGMarkerElement : SVGElement | none | SVG_MARKERUNITS_UNKNOWN:0 SVG_MARKERUNITS_USERSPACEONUSE:1 SVG_MARKERUNITS_STROKEWIDTH:2 SVG_MARKER_ORIENT_UNKNOWN:0 SVG_MARKER_ORIENT_AUTO:1 SVG_MARKER_ORIENT_ANGLE:2 | SVG_MARKERUNITS_UNKNOWN:0 SVG_MARKERUNITS_USERSPACEONUSE:1 SVG_MARKERUNITS_STROKEWIDTH:2 SVG_MARKER_ORIENT_UNKNOWN:0 SVG_MARKER_ORIENT_AUTO:1 SVG_MARKER_ORIENT_ANGLE:2 @@toStringTag:SVGMarkerElement
+SVGMaskElement : SVGElement | none |  | @@toStringTag:SVGMaskElement
+SVGMetadataElement : SVGElement | none |  | @@toStringTag:SVGMetadataElement
+SVGPathElement : SVGGeometryElement | none |  | @@toStringTag:SVGPathElement
+SVGPatternElement : SVGElement | none |  | @@toStringTag:SVGPatternElement
+SVGPolygonElement : SVGGeometryElement | none |  | @@toStringTag:SVGPolygonElement
+SVGPolylineElement : SVGGeometryElement | none |  | @@toStringTag:SVGPolylineElement
+SVGRadialGradientElement : SVGGradientElement | none |  | @@toStringTag:SVGRadialGradientElement
+SVGRectElement : SVGGeometryElement | none |  | @@toStringTag:SVGRectElement
+SVGSVGElement : SVGGraphicsElement | none | SVG_ZOOMANDPAN_UNKNOWN:0 SVG_ZOOMANDPAN_DISABLE:1 SVG_ZOOMANDPAN_MAGNIFY:2 | SVG_ZOOMANDPAN_UNKNOWN:0 SVG_ZOOMANDPAN_DISABLE:1 SVG_ZOOMANDPAN_MAGNIFY:2 @@toStringTag:SVGSVGElement
+SVGScriptElement : SVGElement | none |  | type= async= @@toStringTag:SVGScriptElement
+SVGSetElement : SVGAnimationElement | none |  | @@toStringTag:SVGSetElement
+SVGStopElement : SVGElement | none |  | @@toStringTag:SVGStopElement
+SVGStyleElement : SVGElement | none |  | type= media= title= sheet disabled= @@toStringTag:SVGStyleElement
+SVGSwitchElement : SVGGraphicsElement | none |  | @@toStringTag:SVGSwitchElement
+SVGSymbolElement : SVGGraphicsElement | none |  | @@toStringTag:SVGSymbolElement
+SVGTSpanElement : SVGTextPositioningElement | none |  | @@toStringTag:SVGTSpanElement
+SVGTextContentElement : SVGGraphicsElement | none | LENGTHADJUST_UNKNOWN:0 LENGTHADJUST_SPACING:1 LENGTHADJUST_SPACINGANDGLYPHS:2 | LENGTHADJUST_UNKNOWN:0 LENGTHADJUST_SPACING:1 LENGTHADJUST_SPACINGANDGLYPHS:2 @@toStringTag:SVGTextContentElement
+SVGTextElement : SVGTextPositioningElement | none |  | @@toStringTag:SVGTextElement
+SVGTextPathElement : SVGTextContentElement | none | TEXTPATH_METHODTYPE_UNKNOWN:0 TEXTPATH_METHODTYPE_ALIGN:1 TEXTPATH_METHODTYPE_STRETCH:2 TEXTPATH_SPACINGTYPE_UNKNOWN:0 TEXTPATH_SPACINGTYPE_AUTO:1 TEXTPATH_SPACINGTYPE_EXACT:2 TEXTPATH_SIDETYPE_UNKNOWN:0 TEXTPATH_SIDETYPE_LEFT:1 TEXTPATH_SIDETYPE_RIGHT:2 | TEXTPATH_METHODTYPE_UNKNOWN:0 TEXTPATH_METHODTYPE_ALIGN:1 TEXTPATH_METHODTYPE_STRETCH:2 TEXTPATH_SPACINGTYPE_UNKNOWN:0 TEXTPATH_SPACINGTYPE_AUTO:1 TEXTPATH_SPACINGTYPE_EXACT:2 TEXTPATH_SIDETYPE_UNKNOWN:0 TEXTPATH_SIDETYPE_LEFT:1 TEXTPATH_SIDETYPE_RIGHT:2 @@toStringTag:SVGTextPathElement
+SVGTextPositioningElement : SVGTextContentElement | none |  | @@toStringTag:SVGTextPositioningElement
+SVGTitleElement : SVGElement | none |  | @@toStringTag:SVGTitleElement
+SVGUseElement : SVGGraphicsElement | none |  | @@toStringTag:SVGUseElement
+SVGViewElement : SVGElement | none | SVG_ZOOMANDPAN_UNKNOWN:0 SVG_ZOOMANDPAN_DISABLE:1 SVG_ZOOMANDPAN_MAGNIFY:2 | SVG_ZOOMANDPAN_UNKNOWN:0 SVG_ZOOMANDPAN_DISABLE:1 SVG_ZOOMANDPAN_MAGNIFY:2 @@toStringTag:SVGViewElement
+Screen : EventTarget | none |  | availWidth availHeight width height colorDepth pixelDepth availLeft availTop orientation isExtended @@toStringTag:Screen
+ScreenOrientation : EventTarget | none |  | angle type @@toStringTag:ScreenOrientation
+ShadowRoot : DocumentFragment | none |  | mode host onslotchange= innerHTML= delegatesFocus slotAssignment serializable clonable styleSheets adoptedStyleSheets= @@toStringTag:ShadowRoot
+Storage | none |  | length clear()0 getItem()1 key()1 removeItem()1 setItem()2 @@toStringTag:Storage
+StorageEvent : Event | new(1) |  | key oldValue newValue url storageArea @@toStringTag:StorageEvent
+StyleSheet | none |  | type href ownerNode parentStyleSheet title media= disabled= @@toStringTag:StyleSheet
+StyleSheetList | none |  | length item()1 @@toStringTag:StyleSheetList @@iterator()1
+SubmitEvent : Event | new(1) |  | submitter @@toStringTag:SubmitEvent
+Text : CharacterData | none |  | assignedSlot @@toStringTag:Text
+TextDecoder | new(0) |  | encoding{c} fatal{c} ignoreBOM{c} decode()0{wc} @@toStringTag:TextDecoder{wc}
+TextEncoder | new(0) |  | encoding{c} encode()0{wc} encodeInto()2{wc} @@toStringTag:TextEncoder{wc}
+UIEvent : Event | new(1) |  | view detail which @@toStringTag:UIEvent
+ValidityState | none |  | valueMissing typeMismatch patternMismatch tooLong tooShort rangeUnderflow rangeOverflow stepMismatch badInput customError valid @@toStringTag:ValidityState
+WebKitMutationObserver = MutationObserver
+Window : EventTarget | none | TEMPORARY:0 PERSISTENT:1 | TEMPORARY:0 PERSISTENT:1 @@toStringTag:Window
+XMLHttpRequest | new(0) | UNSENT:0{wc} OPENED:1{wc} HEADERS_RECEIVED:2{wc} LOADING:3{wc} DONE:4{wc} | open()2{wc} send()0{wc} abort()0{wc} setRequestHeader()2{wc} getResponseHeader()1{wc} getAllResponseHeaders()0{wc} overrideMimeType()1{wc} addEventListener()2{wc} removeEventListener()2{wc} dispatchEvent()1{wc} UNSENT:0{wc} OPENED:1{wc} HEADERS_RECEIVED:2{wc} LOADING:3{wc} DONE:4{wc}
+window | | | escape()1{wc} window{e} self= document{e} name= location={e} customElements history closed frames= length= top{e} opener= parent= frameElement navigator screen= innerWidth= innerHeight= scrollX= pageXOffset= scrollY= pageYOffset= screenX= screenY= outerWidth= outerHeight= devicePixelRatio= onpagereveal= screenLeft= screenTop= onsearch= onappinstalled= onbeforeinstallprompt= onabort= onbeforeinput= onbeforematch= onbeforetoggle= onblur= oncancel= oncanplay= oncanplaythrough= onchange= onclick= onclose= oncommand= oncontentvisibilityautostatechange= oncontextlost= oncontextmenu= oncontextrestored= oncuechange= ondblclick= ondrag= ondragend= ondragenter= ondragleave= ondragover= ondragstart= ondrop= ondurationchange= onemptied= onended= onerror= onfocus= onformdata= oninput= oninvalid= onkeydown= onkeypress= onkeyup= onload= onloadeddata= onloadedmetadata= onloadstart= onmousedown= onmouseenter= onmouseleave= onmousemove= onmouseout= onmouseover= onmouseup= onmousewheel= onpause= onplay= onplaying= onprogress= onratechange= onreset= onresize= onscroll= onscrollend= onsecuritypolicyviolation= onseeked= onseeking= onselect= onslotchange= onstalled= onsubmit= onsuspend= ontimeupdate= ontoggle= onvolumechange= onwaiting= onwebkitanimationend= onwebkitanimationiteration= onwebkitanimationstart= onwebkittransitionend= onwheel= onauxclick= ongotpointercapture= onlostpointercapture= onpointerdown= onpointermove= onpointerup= onpointercancel= onpointerover= onpointerout= onpointerenter= onpointerleave= onselectstart= onselectionchange= onanimationcancel= onanimationend= onanimationiteration= onanimationstart= ontransitionrun= ontransitionstart= ontransitionend= ontransitioncancel= onbeforexrselect= onafterprint= onbeforeprint= onbeforeunload= onhashchange= onlanguagechange= onmessage= onmessageerror= onoffline= ononline= onpagehide= onpageshow= onpopstate= onrejectionhandled= onstorage= onunhandledrejection= onunload= performance= localStorage sessionStorage alert()0 cancelAnimationFrame()1 clearInterval()1 clearTimeout()1 getComputedStyle()1 matchMedia()1 postMessage()1 queueMicrotask()1 requestAnimationFrame()1 setInterval()2 setTimeout()2 ondevicemotion= ondeviceorientation= ondeviceorientationabsolute= onpointerrawupdate= onpageswap= oninstallresult= onscrollsnapchange= onscrollsnapchanging= ongamepadconnected= ongamepaddisconnected= fetch()1{wc}
+own Event | | | isTrusted{e}
+own location | | | href={e} origin{e} protocol={e} host={e} hostname={e} port={e} pathname={e} search={e} hash={e} assign()1{e} reload()0{e} replace()1{e} toString()0{e}
+own document | | | location={e}
+own navigator | | | 
