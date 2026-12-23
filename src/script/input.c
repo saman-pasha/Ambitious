@@ -743,7 +743,8 @@ static void si_entries(js_vm *vm, uint32_t form, uint32_t submitter, uint32_t ow
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     vector<char> name, v, ty;
-    for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1)) {
+    uint32_t root = dom_tree_root(d, form);
+    for (uint32_t c = sh_next_in(d, root, root); c; c = sh_next_in(d, c, root)) {
         if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) continue;
         int input = si_is(d, c, "input"), select = si_is(d, c, "select"), area = si_is(d, c, "textarea"), button = si_is(d, c, "button");
         int face = !input && !select && !area && !button && script_custom_face(h, c);
@@ -1050,7 +1051,8 @@ static void si_target(js_vm *vm, uint32_t x, uint32_t submitter, vector<char> *o
 static int si_form_valid(js_vm *vm, uint32_t form, int report) {
     struct js_host *h = vm->host;
     vector<uint32_t> bad;
-    for (uint32_t c = sh_next_in(h->d, 1, 1); c; c = sh_next_in(h->d, c, 1)) {
+    uint32_t root = dom_tree_root(h->d, form);
+    for (uint32_t c = sh_next_in(h->d, root, root); c; c = sh_next_in(h->d, c, root)) {
         int face = script_custom_face(h, c);
         if ((!script_listed(h->d, c) && !face) || form_owner(h->d, c) != form) continue;
         if (!(face ? script_custom_will_validate(vm, c) : form_will_validate(h->d, c)) || !si_flags(vm, c)) continue;
@@ -1142,8 +1144,8 @@ static void si_implicit(js_vm *vm, uint32_t field) {
     const dom_document *d = vm->host->d;
     uint32_t form = si_form_of(d, field);
     if (!form) return;
-    uint32_t fields = 0;
-    for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1)) {
+    uint32_t fields = 0, root = dom_tree_root(d, form);
+    for (uint32_t c = sh_next_in(d, root, root); c; c = sh_next_in(d, c, root)) {
         if (!sh_is_elem(d, c) || si_form_of(d, c) != form) continue;
         if (si_submit_button(d, c)) {
             if (!si_disabled(d, c)) sh_click_at(vm, c, 0);
@@ -1155,12 +1157,14 @@ static void si_implicit(js_vm *vm, uint32_t field) {
 }
 /* a form's reset: its reset event, then each field's value back to its default, its dirty
    flag cleared, and an input's checkedness back to its checked attribute's (its group taken,
-   its dirty checkedness flag cleared: src/html/forms.c) */
+   its dirty checkedness flag cleared: src/html/forms.c). A form of a document without a window is
+   never reset, as Chromium has it */
 static void si_reset(js_vm *vm, uint32_t form) {
     struct js_host *h = vm->host;
-    if (!sh_fire(vm, form, "reset", EV_BUBBLES | EV_CANCELABLE)) return;
+    if (!dom_of_page(h->d, form) || !sh_fire(vm, form, "reset", EV_BUBBLES | EV_CANCELABLE)) return;
     if (h->pt_armed) script_click_keep(vm);
-    for (uint32_t c = sh_next_in(h->d, 1, 1); c; c = sh_next_in(h->d, c, 1)) {
+    uint32_t root = dom_tree_root(h->d, form);
+    for (uint32_t c = sh_next_in(h->d, root, root); c; c = sh_next_in(h->d, c, root)) {
         if (!sh_is_elem(h->d, c) || si_form_of(h->d, c) != form || (!si_is(h->d, c, "input") && !si_is(h->d, c, "textarea"))) continue;
         jv w = sh_wrap(vm, c);
         if (idl_field(vm, jv_idx(w), KEPT_value) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_value, JV_HOLE);
@@ -1173,7 +1177,8 @@ static void si_reset(js_vm *vm, uint32_t form) {
 void script_click_default(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
-    if (h->navigated) return;
+    /* (a document without a window goes nowhere) */
+    if (h->navigated || !dom_of_page(d, x)) return;
     /* the nearest link at or above the click, unless a button or field took it first */
     for (uint32_t y = x; y && y != 1; y = d->node[y].parent) {
         if (si_is(d, y, "button") || si_is(d, y, "input")) {
@@ -1596,8 +1601,9 @@ jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled) {
     vector<char> name;
     js_str_to_utf8(vm, atom, &name);
     if (!len(name) || name[0] == 1) return JV_UNDEF;
+    uint32_t root = dom_tree_root(d, form);
     for (int pass = 0; pass < 2; pass++)
-        for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1)) {
+        for (uint32_t c = sh_next_in(d, root, root); c; c = sh_next_in(d, c, root)) {
             if (!sh_is_elem(d, c)) continue;
             int listed = si_is(d, c, "button") || si_is(d, c, "fieldset") || (si_is(d, c, "input") && !si_input_is(d, c, "image")) ||
                          si_is(d, c, "object") || si_is(d, c, "output") || si_is(d, c, "select") || si_is(d, c, "textarea");

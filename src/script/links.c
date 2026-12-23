@@ -20,6 +20,7 @@ amb_interface(dom);
 amb_interface(net);
 amb_interface(script);
 #include "../net/base.h"
+#include "../dom/dom.h"
 #include "../js/js.h"
 #include "host.h"
 #include "script.h"
@@ -32,6 +33,7 @@ int script_url_put(const char *u, size_t n, int part, const char *v, size_t vn, 
 int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out);
 void sh_page_url_v(js_vm *vm, vector<char> *out);
 void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out);
+static void lk_broken(const char *base, const char *s, size_t n, vector<char> *out);
 
 /* ---- the document's base URL ---- */
 
@@ -82,6 +84,24 @@ void sh_base_url_v(js_vm *vm, vector<char> *out) {
     sh_base_url(vm, u, sizeof u);
     clear(*out);
     append_range(*out, u, strlen(u));
+}
+
+/* a node's document's URL, and the base URL its references are resolved against: the page's, or a further document's, by its
+   first base element with an href (against about:blank nothing relative resolves) */
+static void lk_page_of(js_vm *vm, uint32_t x, vector<char> *out) {
+    const dom_document *d = vm->host->d;
+    uint32_t doc = dom_document_of(d, x);
+    if (doc == 1) { sh_page_url_v(vm, out); return; }
+    clear(*out);
+    append_range(*out, text_ptr(d, d->node[doc].system_id), d->node[doc].system_id.len);
+}
+static void lk_base_of(js_vm *vm, uint32_t x, char *out, size_t cap) {
+    const dom_document *d = vm->host->d;
+    uint32_t doc = dom_document_of(d, x);
+    if (doc == 1) { sh_base_url(vm, out, cap); return; }
+    char at[8400];
+    snprintf(at, sizeof at, "%.*s", (int)d->node[doc].system_id.len, text_ptr(d, d->node[doc].system_id));
+    net_document_base(d, net_base_of(d, doc), at, 0, out, cap);
 }
 
 /* the loader's record told the document's base: whether it had another. Without a base element that is the URL
@@ -181,28 +201,30 @@ uint32_t script_import_base(js_vm *vm, uint32_t script) {
 
 /* ---- the elements' attributes that are URLs ---- */
 
-/* a reference (n bytes) resolved, in the document's encoding, against a base, with its fragment and
-   its credentials: 0 when it is no URL */
-static int lk_against(js_vm *vm, const char *base, const char *s, size_t n, vector<char> *out) {
+/* a node's document's encoding, as url_parse_enc takes it: a further document's is UTF-8 */
+static int lk_enc(js_vm *vm, uint32_t x) { return dom_of_page(vm->host->d, x) ? vm->host->charset - 1 : 0; }
+/* a reference (n bytes) resolved, in an encoding, against a base, with its fragment and its credentials: 0 when it is no
+   URL */
+static int lk_against(int enc, const char *base, const char *s, size_t n, vector<char> *out) {
     url_parts p;
     size_t bn = strlen(base);
     clear(*out);
-    resize(*out, (vm->host->charset > 1 ? 7 : 3) * n + bn + 64);
-    int ok = bn ? url_parse_enc(n ? s : "", n, base, bn, vm->host->charset - 1, data(*out), len(*out), &p)
-                : url_parse_enc(n ? s : "", n, 0, 0, vm->host->charset - 1, data(*out), len(*out), &p);
+    resize(*out, (enc > 0 ? 7 : 3) * n + bn + 64);
+    int ok = bn ? url_parse_enc(n ? s : "", n, base, bn, enc, data(*out), len(*out), &p)
+                : url_parse_enc(n ? s : "", n, 0, 0, enc, data(*out), len(*out), &p);
     resize(*out, ok ? p.len : 0);
     return ok;
 }
 int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out) {
     char base[8400];
     sh_base_url(vm, base, sizeof base);
-    return lk_against(vm, base, s, n, out);
+    return lk_against(vm->host->charset - 1, base, s, n, out);
 }
 /* the same of an attribute's value: the text itself, its white space aside, when it is no URL */
-static void lk_resolve(js_vm *vm, const char *base, const char *s, size_t n, vector<char> *out) {
+static void lk_resolve(int enc, const char *base, const char *s, size_t n, vector<char> *out) {
     while (n && sh_ws(s[0])) { s++; n--; }
     while (n && sh_ws(s[n - 1])) n--;
-    if (!lk_against(vm, base, s, n, out) && n) append_range(*out, s, n);
+    if (!lk_against(enc, base, s, n, out) && n) append_range(*out, s, n);
 }
 
 /* ---- a URL's parts (URL_HREF ...), read and set ---- */
@@ -260,9 +282,13 @@ static void lk_host(const char *s, size_t n, vector<char> *out) {
     }
 }
 void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out) {
+    char base[8400];
+    sh_base_url(vm, base, sizeof base);
+    lk_broken(base, s, n, out);
+}
+static void lk_broken(const char *base, const char *s, size_t n, vector<char> *out) {
     vector<char> t, scheme, probe;
     url_parts p;
-    char base[8400];
     clear(*out);
     while (n && (unsigned char)s[0] <= 32) { s++; n--; }
     while (n && (unsigned char)s[n - 1] <= 32) n--;
@@ -276,7 +302,6 @@ void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out) {
     } else {
         /* a relative one: what its base's scheme makes of its authority; nothing when the base is no base */
         at = 0;
-        sh_base_url(vm, base, sizeof base);
         while (base[at] && base[at] != ':') push(scheme, base[at++]);
         at = 0;
         if (n < 2 || (t[0] != '/' && t[0] != '\\') || (t[1] != '/' && t[1] != '\\')) return;
@@ -333,17 +358,18 @@ jv script_link_attr(js_vm *vm, uint32_t x, const char *name) {
     uint32_t at = sh_attr_z(d, x, name);
     if (!at) return jv_str(A_EMPTY);
     char base[8400];
-    sh_base_url(vm, base, sizeof base);
+    lk_base_of(vm, x, base, sizeof base);
     vector<char> v, out;
     append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-    lk_resolve(vm, base, data(v), len(v), &out);
+    lk_resolve(lk_enc(vm, x), base, data(v), len(v), &out);
     return sh_str(vm, data(out), len(out));
 }
-/* an img's current source: the candidate its srcset or its picture chose, else its src */
+/* an img's current source: the candidate its srcset or its picture chose, else its src; none in a document without a window */
 static jv lk_current_src(js_vm *vm, uint32_t x) {
     const net_loader *l = vm->host->nt;
     const dom_document *d = vm->host->d;
     vector<char> u;
+    if (!dom_of_page(d, x)) return jv_str(A_EMPTY);
     for (uint32_t r = 1; r < l->resource_len && !len(u); r++)
         if (l->resource[r].live && l->resource[r].kind == NET_KIND_IMAGE && l->resource[r].elem.index == x && (l->resource[r].srcset || l->resource[r].picture))
             append_range(u, text_ptr(l, l->resource[r].url), l->resource[r].url.len);
@@ -361,7 +387,9 @@ static int lk_link_url(js_vm *vm, uint32_t x, vector<char> *out) {
     vector<char> v;
     if (!at) return 0;
     append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-    return script_url_resolve(vm, data(v), len(v), out);
+    char base[8400];
+    lk_base_of(vm, x, base, sizeof base);
+    return lk_against(lk_enc(vm, x), base, data(v), len(v), out);
 }
 static jv lk_part(js_vm *vm, uint32_t x, int part) {
     vector<char> u, t;
@@ -381,10 +409,10 @@ static void lk_part_set(js_vm *vm, uint32_t x, int part, jv v) {
 
 /* ---- the members (src/script/idl/links.pl) ---- */
 
-/* the document's URL, whole */
-static jv lk_page(js_vm *vm) {
+/* the URL of x's document, whole */
+static jv lk_page(js_vm *vm, uint32_t x) {
     vector<char> u;
-    sh_page_url_v(vm, &u);
+    lk_page_of(vm, x, &u);
     return sh_str(vm, len(u) ? data(u) : "", len(u));
 }
 /* a base element's own URL: against the fallback base, that URL itself without one */
@@ -394,18 +422,21 @@ static jv lk_base_href(js_vm *vm, uint32_t x) {
     char u[8400];
     vector<char> v, out;
     if (at) append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-    lk_fallback(vm, u, sizeof u);
-    lk_resolve(vm, u, data(v), len(v), &out);
+    if (dom_of_page(d, x)) lk_fallback(vm, u, sizeof u);
+    else { vector<char> of; lk_page_of(vm, x, &of); snprintf(u, sizeof u, "%.*s", (int)len(of), len(of) ? data(of) : ""); }
+    lk_resolve(lk_enc(vm, x), u, data(v), len(v), &out);
     return sh_str(vm, data(out), len(out));
 }
 /* where a form goes: the document's URL without the attribute, or with an empty one; what is no URL as Chromium writes one */
 static jv lk_action(js_vm *vm, uint32_t x, const char *name) {
     const dom_document *d = vm->host->d;
     uint32_t at = sh_attr_z(d, x, name);
-    if (!at || !d->attr[at].value.len) return lk_page(vm);
+    if (!at || !d->attr[at].value.len) return lk_page(vm, x);
     vector<char> v, out;
+    char base[8400];
+    lk_base_of(vm, x, base, sizeof base);
     append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-    if (!script_url_resolve(vm, data(v), len(v), &out)) script_url_broken(vm, data(v), len(v), &out);
+    if (!lk_against(lk_enc(vm, x), base, data(v), len(v), &out)) lk_broken(base, data(v), len(v), &out);
     return sh_str(vm, len(out) ? data(out) : "", len(out));
 }
 /* a link's attribute's part of a URL: the facts give them in src/net/url.h's order */
@@ -416,8 +447,8 @@ jv script_links_get(js_vm *vm, uint32_t m, uint32_t o) {
     char u[8400];
     if (!x) return JV_HOLE;
     switch (m) {
-    case Node_baseURI: sh_base_url(vm, u, sizeof u); return sh_cstr(vm, u);
-    case Document_URL: return lk_page(vm);
+    case Node_baseURI: lk_base_of(vm, x, u, sizeof u); return sh_cstr(vm, u);
+    case Document_URL: return lk_page(vm, x);
     case HTMLBaseElement_href: return lk_base_href(vm, x);
     case HTMLFormElement_action: return lk_action(vm, x, "action");
     case HTMLButtonElement_formAction: return lk_action(vm, x, "formaction");

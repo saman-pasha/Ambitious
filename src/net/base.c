@@ -14,12 +14,12 @@ static uint32_t base_attr(const dom_document *d, uint32_t x, uint32_t name) {
     for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) if (d->attr[a].name == name) return a;
     return 0;
 }
-/* the first base element of the document's own tree with an attribute of that name. A document with
+/* the first base element of the own tree of the document root with an attribute of that name. A document with
    no name `base' costs no walk; one that has a base has it in its head, near the walk's start */
-static uint32_t base_first(const dom_document *d, const char *attr, size_t an, const uint32_t *late, size_t nlate) {
+static uint32_t base_first(const dom_document *d, uint32_t root, const char *attr, size_t an, const uint32_t *late, size_t nlate) {
     uint32_t base = names_find(d, "base", 4), name = names_find(d, attr, an), templ = names_find(d, "template", 8);
     if (!base || !name || d->node_len < 2) return 0;
-    uint32_t x = d->node[1].first_child;
+    uint32_t x = d->node[root].first_child;
     while (x) {
         int html = d->node[x].kind == DOM_NODE_KIND_ELEMENT && d->node[x].ns == DOM_NAMESPACE_HTML;
         if (html && d->node[x].name == base && base_attr(d, x, name)) {
@@ -28,13 +28,14 @@ static uint32_t base_first(const dom_document *d, const char *attr, size_t an, c
             if (come) return x;
         }
         if (d->node[x].first_child && !(html && templ && d->node[x].name == templ)) { x = d->node[x].first_child; continue; }
-        while (x && x != 1 && !d->node[x].next_sibling) x = d->node[x].parent;
-        x = x && x != 1 ? d->node[x].next_sibling : 0;
+        while (x && x != root && !d->node[x].next_sibling) x = d->node[x].parent;
+        x = x && x != root ? d->node[x].next_sibling : 0;
     }
     return 0;
 }
-uint32_t net_base_element(const dom_document *d, const uint32_t *late, size_t nlate) { return base_first(d, "href", 4, late, nlate); }
-uint32_t net_base_target(const dom_document *d, const uint32_t *late, size_t nlate) { return base_first(d, "target", 6, late, nlate); }
+uint32_t net_base_element(const dom_document *d, const uint32_t *late, size_t nlate) { return base_first(d, 1, "href", 4, late, nlate); }
+uint32_t net_base_target(const dom_document *d, const uint32_t *late, size_t nlate) { return base_first(d, 1, "target", 6, late, nlate); }
+uint32_t net_base_of(const dom_document *d, uint32_t root) { return base_first(d, root, "href", 4, 0, 0); }
 
 int net_document_base(const dom_document *d, uint32_t x, const char *fallback, int enc, char *out, size_t cap) {
     int from = BASE_FALLBACK;
