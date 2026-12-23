@@ -371,8 +371,8 @@ static double si_number(js_vm *vm, uint32_t ev, uint32_t field) {
 /* its offsets: its point's from its target's padding box, as the layout has it now; found when first read */
 static void si_offset_fields(js_vm *vm, uint32_t ev) {
     struct js_host *h = vm->host;
-    jv t = idl_field(vm, ev, Event_target);
-    uint32_t target = t != JV_HOLE && jv_is_obj(t) ? sh_node(vm, t, 0) : 0;
+    jv t = script_event_target(vm, ev);
+    uint32_t target = jv_is_obj(t) ? sh_node(vm, t, 0) : 0;
     vm->throwing = 0;
     double x = si_number(vm, ev, SI_FIELD(MouseEvent_clientX)), y = si_number(vm, ev, SI_FIELD(MouseEvent_clientY)), r[4], b[4], ox = x, oy = y;
     if (target && !sh_connected(h->d, target)) target = 0;
@@ -928,8 +928,8 @@ static int si_leaves(const net_loader *l, uint32_t r) {
     if (l->resource[r].outcome != NET_OUTCOME_OK) return 1;
     if (l->resource[r].status == 204 || l->resource[r].status == 205) return 0;
     char type[300], url[512];
-    amb_span t = l->resource[r].type, u = l->resource[r].final_url, b = l->resource[r].body;
-    snprintf(type, sizeof type, "%.*s", (int)t.len, text_ptr(l, t));
+    amb_span u = l->resource[r].final_url, b = l->resource[r].body;
+    if (!net_document_type(l, r, type, sizeof type)) return 0;
     snprintf(url, sizeof url, "%.*s", (int)u.len, text_ptr(l, u));
     return amb_document_shown(b.len ? bytes_ptr(l, b) : "", b.len, type, url);
 }
@@ -1430,20 +1430,6 @@ static uint32_t si_lazy_hit(js_vm *vm, uint32_t x);
 
 /* a click (and a double click's second) where the element's box is: the pointer moved
    there, pressed and released, the click dispatched at the element under it */
-/* whether an event of a type has a listener anywhere: added, or an on* handler */
-static int si_heard(js_vm *vm, const char *type) {
-    uint32_t t = si_atom(vm, type);
-    for (size_t i = 0; i < len(vm->listeners); i++) {
-        js_listener l = vm->listeners[i];
-        if ((l.live || l.attr) && l.type == t) return 1;
-    }
-    char on[40];
-    snprintf(on, sizeof on, "on%s", type);
-    jv w = js_get(vm, jv_obj(vm->global), si_atom(vm, on));
-    jv dv = js_get(vm, sh_wrap(vm, 1), si_atom(vm, on));
-    vm->throwing = 0;
-    return js_is_callable(vm, w) || js_is_callable(vm, dv);
-}
 /* a click at x that needs no layout: the view not up to date (when it is, its point costs
    nothing), x with no element inside it the point could be on, nothing hidden by its
    attribute, and no listener of the pointer's moves between elements. Its events then go
@@ -1456,7 +1442,7 @@ static int si_click_lazy(js_vm *vm, uint32_t x) {
     for (uint32_t y = x; y && y != 1; y = d->node[y].parent) if (sh_attr_z(d, y, "hidden")) return 0;
     static const char *const moves[] = { "pointerover", "pointerenter", "pointerout", "pointerleave", "pointermove",
                                          "mouseover", "mouseenter", "mouseout", "mouseleave", "mousemove" };
-    for (size_t i = 0; i < sizeof moves / sizeof moves[0]; i++) if (si_heard(vm, moves[i])) return 0;
+    for (size_t i = 0; i < sizeof moves / sizeof moves[0]; i++) if (script_heard(vm, moves[i])) return 0;
     return 1;
 }
 static int si_click(js_vm *vm, uint32_t x, int count) {

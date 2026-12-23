@@ -4,15 +4,15 @@
 #ifndef AMB_IDL_WALKERS_H
 #define AMB_IDL_WALKERS_H
 enum {
-    KEPT_at = 1179649,   /* a field */
-    KEPT_before = 1179650,   /* a field */
-    KEPT_seen = 1179651,   /* a field */
-    KEPT_running = 1179652,   /* a field */
+    KEPT_at = 1376257,   /* a field */
+    KEPT_before = 1376258,   /* a field */
+    KEPT_seen = 1376259,   /* a field */
+    KEPT_running = 1376260,   /* a field */
     Document_createNodeIterator = 5,
     Document_createTreeWalker = 6,
-    TreeWalker_root = 1179655,   /* a field */
-    TreeWalker_whatToShow = 1179656,   /* a field */
-    TreeWalker_filter = 1179657,   /* a field */
+    TreeWalker_root = 1376263,   /* a field */
+    TreeWalker_whatToShow = 1376264,   /* a field */
+    TreeWalker_filter = 1376265,   /* a field */
     TreeWalker_currentNode = 10,
     TreeWalker_firstChild = 11,
     TreeWalker_lastChild = 12,
@@ -21,20 +21,20 @@ enum {
     TreeWalker_parentNode = 15,
     TreeWalker_previousNode = 16,
     TreeWalker_previousSibling = 17,
-    NodeIterator_root = 1179666,   /* a field */
-    NodeIterator_whatToShow = 1179667,   /* a field */
-    NodeIterator_filter = 1179668,   /* a field */
+    NodeIterator_root = 1376274,   /* a field */
+    NodeIterator_whatToShow = 1376275,   /* a field */
+    NodeIterator_filter = 1376276,   /* a field */
     NodeIterator_referenceNode = 21,
     NodeIterator_pointerBeforeReferenceNode = 22,
     NodeIterator_detach = 23,
     NodeIterator_nextNode = 24,
     NodeIterator_previousNode = 25,
-    AREA_walkers = 18
+    AREA_walkers = 21
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_filter = 536944641,
-    NATIVES_walkers = 18
+    NATIVE_filter = 536956929,
+    NATIVES_walkers = 21
 };
 jv script_walkers_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_walkers_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

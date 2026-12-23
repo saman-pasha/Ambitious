@@ -4,10 +4,10 @@
 #ifndef AMB_IDL_CUSTOM_H
 #define AMB_IDL_CUSTOM_H
 enum {
-    KEPT_ei_value = 196609,   /* a field */
-    KEPT_ei_flags = 196610,   /* a field */
-    KEPT_ei_message = 196611,   /* a field */
-    KEPT_state_set = 196612,   /* a field */
+    KEPT_ei_value = 262145,   /* a field */
+    KEPT_ei_flags = 262146,   /* a field */
+    KEPT_ei_message = 262147,   /* a field */
+    KEPT_state_set = 262148,   /* a field */
     Element_attachShadow = 5,
     Element_shadowRoot = 6,
     Element_assignedSlot = 7,
@@ -45,9 +45,8 @@ enum {
     CustomElementRegistry_get = 39,
     CustomElementRegistry_whenDefined = 40,
     CustomElementRegistry_upgrade = 41,
-    Event_composedPath = 42,
-    window_customElements = 43,
-    AREA_custom = 3
+    window_customElements = 42,
+    AREA_custom = 4
 };
 jv script_custom_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_custom_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);

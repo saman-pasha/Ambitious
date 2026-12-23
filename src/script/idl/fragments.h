@@ -16,7 +16,7 @@ enum {
     Node_isSameNode = 10,
     Node_normalize = 11,
     DocumentFragment_new = 12,
-    AREA_fragments = 5
+    AREA_fragments = 8
 };
 jv script_fragments_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_fragments_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);

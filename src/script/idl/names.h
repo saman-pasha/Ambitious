@@ -11,7 +11,7 @@ enum {
     Element_removeAttributeNS = 5,
     Element_setAttributeNS = 6,
     Document_createElementNS = 7,
-    AREA_names = 10
+    AREA_names = 13
 };
 jv script_names_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_names_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);

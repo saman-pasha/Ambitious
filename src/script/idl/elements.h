@@ -39,7 +39,7 @@ enum {
     HTMLTableRowElement_cells = 33,
     HTMLTableSectionElement_rows = 34,
     HTMLTextAreaElement_type = 35,
-    AREA_elements = 4
+    AREA_elements = 5
 };
 jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

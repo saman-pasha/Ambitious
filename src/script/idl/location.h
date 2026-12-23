@@ -22,7 +22,7 @@ enum {
     Location_toString = 16,
     DOMStringList_contains = 17,
     window_location = 18,
-    AREA_location = 9
+    AREA_location = 12
 };
 jv script_location_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_location_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
