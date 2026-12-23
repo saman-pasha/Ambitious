@@ -385,9 +385,8 @@ css_rule_path(R, Path) :- css_rule_nest(R, K), css_rules_path(K, [], Path).
 css_rules_path(K, Path0, Path) :-
     css_nest(K, Text, Parent),
     (   Parent == none -> Path = [Text|Path0] ; css_rules_path(Parent, [Text|Path0], Path) ).
-css_rules_named(R, Name) :-
-    css_rule(R, _, Selector, _, _),
-    (   css_rule_path(R, Path) -> Name = nested(Selector, Path) ; Name = Selector ).
+css_rules_named(R, Selector) :- css_rule(R, _, Selector, _, _), \+ css_rule_nest(R, _).
+css_rules_named(R, nested(Selector, Path)) :- css_rule(R, _, Selector, _, _), css_rule_path(R, Path).
 %% a rule in a sentence: its selector, and how a nested one is written
 css_rules_said(R, Text) :-
     css_rule(R, _, Selector, _, _),
