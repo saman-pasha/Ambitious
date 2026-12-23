@@ -57,6 +57,7 @@ amb_interface(net);
 amb_implementation(script);
 #include "../js/js.h"
 #include "../net/url.h"
+#include "../net/ask.h"
 #include "../dom/dom.h"
 #include "../html/forms.h"
 #include "host.h"
@@ -533,9 +534,6 @@ static void sh_prepare(js_vm *vm, uint32_t x, script_insertion how);
 static dom_status sh_insert_vm(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before);
 static jv sh_write(js_vm *vm, uint32_t args, uint32_t argc, int line);
 static void sh_open(js_vm *vm);
-/* the loader's fetch by method (src/net/net.c) */
-net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len, net_kind kind, const char *method, const char *sent,
-                                 size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from);
 
 /* ---- the DOM, written as HTML (innerHTML, outerHTML) ---- */
 
@@ -2953,7 +2951,6 @@ static int sh_script_type_ok(const dom_document *d, uint32_t x) {
 
 /* ---- module scripts (HTML 8.1.5) ---- */
 
-static void sh_fetch_failed(js_vm *vm, uint32_t res);
 
 /* what a script element is, its type read (HTML 4.12.1.1): 1 a classic script, 2 a module
    script, 3 an import map, 0 none of them (a data block, or a classic script marked
@@ -3277,54 +3274,27 @@ static int sh_mod_failed_before(struct js_host *h, const char *url) {
     }
     return 0;
 }
-static void sh_mod_console(js_vm *vm, const char *msg) { js_console(vm, 3, js_str_utf8(vm, msg, strlen(msg))); }
 
 /* a module's source fetched as HTML's fetch a single module script has it (8.1.5.3), with
    Chromium's console lines for each refusal, once a URL: url's response, the loader's
-   record res when there is one, else fetched now. A URL of another origin than the
-   document's is refused (no Access-Control-Allow-Origin header is read), as is a file:
-   one (a file's origin is opaque), a scheme of neither, an HTTP error, a response whose
-   MIME type is no JavaScript's. Its text and the URL it came from: 1, or 0 */
-static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, vector<char> *body, vector<char> *final) {
+   record res when there is one, else fetched now in CORS mode (another origin's server must
+   let the page have it, src/net/cors.c), with the cookies cred says, its referrer the URL of
+   the module that imports it (empty: the document's). Refused too: an HTTP error, a response
+   whose MIME type is no JavaScript's. Its text and the URL it came from: 1, or 0 */
+static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, const char *referrer, net_credentials cred, vector<char> *body, vector<char> *final) {
     struct js_host *h = vm->host;
     if (sh_mod_failed_before(h, url)) return 0;
-    char page[8400], po[600], uo[600], msg[9000];
-    sh_page_url(vm, page, sizeof page);
-    if (!net_url_origin(page, po, sizeof po)) snprintf(po, sizeof po, "null");
-    int is_data = strncmp(url, "data:", 5) == 0, is_http = strncmp(url, "http:", 5) == 0 || strncmp(url, "https:", 6) == 0;
-    int same = is_http && strcmp(po, "null") != 0 && net_url_origin(url, uo, sizeof uo) && strcmp(po, uo) == 0;
-    int ok = 1;
-    if (strncmp(url, "file:", 5) == 0) {
-        snprintf(msg, sizeof msg, "Access to script at '%s' from origin '%s' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.", url, po);
-        sh_mod_console(vm, msg);
-        sh_mod_console(vm, "Failed to load resource: net::ERR_FAILED");
-        ok = 0;
-    } else if (is_http && !same) {
-        snprintf(msg, sizeof msg, "Access to script at '%s' from origin '%s' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.", url, po);
-        sh_mod_console(vm, msg);
-        sh_mod_console(vm, "Failed to load resource: net::ERR_FAILED");
-        ok = 0;
-    } else if (!is_http && !is_data) {
-        sh_mod_console(vm, "Failed to load resource: net::ERR_FAILED");
-        ok = 0;
-    }
-    if (ok && !res) {
-        net_resource_h r = net_fetch_request(h->nt, url, strlen(url), NET_KIND_SCRIPT, "GET", "", 0, "", 0, h->page);
+    if (!res) {
+        net_ask ask;
+        memset(&ask, 0, sizeof ask);
+        ask.mode = NET_MODE_CORS;
+        ask.credentials = cred;
+        ask.flags = ASK_ORIGIN;
+        net_resource_h r = net_fetch_as(h->nt, url, strlen(url), NET_KIND_SCRIPT, &ask, "GET", "", 0, "", 0, h->page, referrer);
         res = r.index;
     }
-    if (ok && (!res || h->nt->resource[res].outcome != NET_OUTCOME_OK)) { sh_fetch_failed(vm, res); ok = 0; }
-    if (ok) {
-        /* a redirect to another origin is that origin's answer */
-        amb_span f = h->nt->resource[res].final_url;
-        char fu[8400];
-        snprintf(fu, sizeof fu, "%.*s", (int)f.len, text_ptr(h->nt, f));
-        if (is_http && !(net_url_origin(fu, uo, sizeof uo) && strcmp(po, uo) == 0)) {
-            snprintf(msg, sizeof msg, "Access to script at '%s' (redirected from '%s') from origin '%s' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.", fu, url, po);
-            sh_mod_console(vm, msg);
-            sh_mod_console(vm, "Failed to load resource: net::ERR_FAILED");
-            ok = 0;
-        }
-    }
+    int ok = h->nt->resource[res].outcome == NET_OUTCOME_OK;
+    if (!ok) script_net_lines(vm, res, "script", NL_BOTH);
     if (ok) {
         /* the MIME type's essence: a JavaScript MIME type, strictly */
         amb_span ty = h->nt->resource[res].type;
@@ -3341,8 +3311,9 @@ static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, vector<char> *bo
         int is_js = 0;
         for (size_t k = 0; k < sizeof js / sizeof js[0]; k++) if (strcmp(t, js[k]) == 0) is_js = 1;
         if (!is_js) {
+            char msg[600];
             snprintf(msg, sizeof msg, "Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"%s\". Strict MIME type checking is enforced for module scripts per HTML spec.", t);
-            sh_mod_console(vm, msg);
+            script_console_error(vm, msg, strlen(msg));
             ok = 0;
         }
     }
@@ -3360,6 +3331,14 @@ static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, vector<char> *bo
     return 1;
 }
 
+/* the loader's resource an element asked for (a script's, of the page's parts), 0 for none */
+static uint32_t sh_resource_of(const struct js_host *h, uint32_t x) {
+    const net_loader *l = h->nt;
+    for (uint32_t r = 1; r < l->resource_len; r++)
+        if (l->resource[r].live && l->resource[r].kind == NET_KIND_SCRIPT && l->resource[r].elem.index == x) return r;
+    return 0;
+}
+
 /* a parse-time external module script's own file asked for early, as Chromium's preload
    scanner asks for it: a refusal no network answers (a file:'s, a scheme's that is not
    fetched) has its console lines written now, once a URL; one an answer refuses (another
@@ -3374,13 +3353,14 @@ static void sh_module_preload(js_vm *vm, uint32_t x) {
     if (!net_url_resolve(page, ref, url, sizeof url)) return;
     if (strncmp(url, "http:", 5) == 0 || strncmp(url, "https:", 6) == 0 || strncmp(url, "data:", 5) == 0) return;
     vector<char> body, final;
-    sh_mod_get(vm, url, 0, &body, &final);
+    sh_mod_get(vm, url, sh_resource_of(h, x), "", NET_CREDENTIALS_SAME_ORIGIN, &body, &final);
 }
 
 /* the engine's module loader for a page (vm->load_module): the specifier resolved from its
    referrer (a module's URL; 0: the document's), then fetched; a fetch that failed throws
    SH_MOD_FAILED, a specifier that resolves to nothing Chromium's TypeError */
 static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *url, uint32_t *source) {
+    struct js_host *h = vm->host;
     vector<char> sp, rf;
     js_str_to_utf8(vm, spec, &sp);
     char base[8400], abs[8400];
@@ -3396,8 +3376,9 @@ static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t 
     }
     *url = js_str_utf8(vm, abs, strlen(abs));
     if (vm->mod_resolve_only) { *source = js_str_ascii(vm, ""); return 1; }
+    /* its referrer the module that imports it; its cookies as its script element has them */
     vector<char> body, final;
-    if (!sh_mod_get(vm, abs, 0, &body, &final)) {
+    if (!sh_mod_get(vm, abs, 0, referrer ? base : "", h->mod_cred ? NET_CREDENTIALS_INCLUDE : NET_CREDENTIALS_SAME_ORIGIN, &body, &final)) {
         char msg[9000];
         snprintf(msg, sizeof msg, "%s%s", SH_MOD_FAILED, abs);
         *source = js_str_utf8(vm, msg, strlen(msg));
@@ -3416,6 +3397,11 @@ static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char
     struct js_host *h = vm->host;
     clear(err);
     uint32_t sa = sh_attr_z(h->d, x, "src"), m = 0;
+    /* what the graph is asked for with: the element's credentials mode (crossorigin's), its
+       modules' too */
+    net_ask ask;
+    net_ask_of(h->d, x, &ask);
+    h->mod_cred = ask.credentials == NET_CREDENTIALS_INCLUDE;
     if (sa) {
         char url[8400];
         if (res) snprintf(url, sizeof url, "%.*s", (int)h->nt->resource[res].url.len, text_ptr(h->nt, h->nt->resource[res].url));
@@ -3426,7 +3412,7 @@ static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char
             if (!net_url_resolve(page, ref, url, sizeof url)) return 0;
         }
         vector<char> body, final;
-        if (!sh_mod_get(vm, url, res, &body, &final)) return 0;
+        if (!sh_mod_get(vm, url, res, "", ask.credentials, &body, &final)) { h->mod_cred = 0; return 0; }
         m = js_module_fetch(vm, js_str_utf8(vm, data(final), len(final)), data(body), len(body), 0);
     } else {
         vector<char> src;
@@ -3435,6 +3421,7 @@ static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char
         sh_page_url(vm, page, sizeof page);
         m = js_module_fetch(vm, js_str_utf8(vm, page, strlen(page)), data(src), len(src), 1);
     }
+    h->mod_cred = 0;
     if (m) return m;
     jv e = vm->exception;
     vm->throwing = 0;
@@ -3567,20 +3554,6 @@ static void sh_start_like(struct js_host *h, uint32_t from, uint32_t to) {
     }
 }
 
-/* the console's line for a script whose fetch failed, as Chromium writes it */
-static void sh_fetch_failed(js_vm *vm, uint32_t res) {
-    struct js_host *h = vm->host;
-    char msg[300], reason[64];
-    net_outcome o = res ? h->nt->resource[res].outcome : NET_OUTCOME_BAD_URL;
-    if (o == NET_OUTCOME_HTTP_ERROR) {
-        script_reason(h->nt->resource[res].status, reason, sizeof reason);
-        snprintf(msg, sizeof msg, "Failed to load resource: the server responded with a status of %u (%s)", h->nt->resource[res].status, reason);
-    } else if (o == NET_OUTCOME_NO_SUCH_FILE) snprintf(msg, sizeof msg, "Failed to load resource: net::ERR_FILE_NOT_FOUND");
-    else if (o == NET_OUTCOME_REFUSED) snprintf(msg, sizeof msg, "Failed to load resource: net::ERR_CONNECTION_REFUSED");
-    else snprintf(msg, sizeof msg, "Failed to load resource: net::ERR_FAILED");
-    js_console(vm, 3, js_str_utf8(vm, msg, strlen(msg)));
-}
-
 /* a script's source run as its element's: its record (how it came, its URL for an
    external one), document.currentScript the element meanwhile, and document.write's
    state of the script that runs this one kept for it */
@@ -3618,7 +3591,9 @@ static uint32_t sh_fetch_script(js_vm *vm, uint32_t x) {
     sh_page_url(vm, base, sizeof base);
     snprintf(ref, sizeof ref, "%.*s", (int)d->attr[sa].value.len, text_ptr(d, d->attr[sa].value));
     if (!net_url_resolve(base, ref, abs, sizeof abs)) return 0;
-    net_resource_h r = net_fetch_request(h->nt, abs, strlen(abs), NET_KIND_SCRIPT, "GET", "", 0, "", 0, h->page);
+    net_ask ask;
+    net_ask_of(d, x, &ask);
+    net_resource_h r = net_fetch_as(h->nt, abs, strlen(abs), NET_KIND_SCRIPT, &ask, "GET", "", 0, "", 0, h->page, "");
     h->nt->resource[r.index].elem = node_handle(h->d, x);
     return r.index;
 }
@@ -3656,7 +3631,7 @@ static int sh_run_fetched(js_vm *vm, uint32_t x, uint32_t res, script_insertion 
         uint32_t run = sh_run_new(vm, x, SCRIPT_SOURCE_EXTERNAL, data(url), len(url));
         h->rt->run[run].outcome = SCRIPT_OUTCOME_NOT_FETCHED;
         h->rt->run[run].insert = how;
-        sh_fetch_failed(vm, res);
+        script_net_lines(vm, res, "script", NL_BOTH);
         sh_fire(vm, x, "error", 0);
         return 0;
     }
@@ -3977,6 +3952,20 @@ uint32_t script_run_page(js_vm *vm, double horizon) {
 
 /* the parse's part of the page's run: its scripts, the deferred ones, DOMContentLoaded, the
    async ones; a page without scripts makes no VM (a frame's parent may make it later) */
+/* the sheets of the parse's links that did not come, as the console tells of them where the parser
+   met them: each one's resource and how many scripts stand before it (bad); those before the
+   script i told, from the place *at */
+static void sh_sheet_failed(const struct js_host *h, uint32_t x, uint32_t before, vector<uint32_t> *bad) {
+    const net_loader *l = h->nt;
+    for (uint32_t r = 1; r < l->resource_len; r++) {
+        if (!l->resource[r].live || l->resource[r].elem.index != x || l->resource[r].kind != NET_KIND_STYLESHEET) continue;
+        if (l->resource[r].outcome != NET_OUTCOME_OK) { push(bad, r); push(bad, before); }
+        return;
+    }
+}
+static void sh_sheets_tell(js_vm *vm, const vector<uint32_t> *bad, size_t *at, uint32_t i) {
+    for (; *at + 1 < len(*bad) && (*bad)[*at + 1] <= i; *at += 2) script_net_lines(vm, (*bad)[*at], "CSS stylesheet", NL_BOTH);
+}
 uint32_t script_run_parse(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
@@ -3987,8 +3976,12 @@ uint32_t script_run_parse(js_vm *vm) {
        started before any runs, so a script that moves a later one does not run it */
     /* deferred: each deferred script and its resource, and whether it is a module (dmod);
        amods: the async module scripts and their resources */
-    vector<uint32_t> xs, deferred, dmod, amods;
-    for (uint32_t x = sh_next_in(d, 1, 1); x; x = sh_next_in(d, x, 1)) if (sh_script_elem(d, x)) { push(xs, x); sh_start(h, x); }
+    vector<uint32_t> xs, deferred, dmod, amods, bad;
+    size_t told = 0;
+    for (uint32_t x = sh_next_in(d, 1, 1); x; x = sh_next_in(d, x, 1)) {
+        if (sh_script_elem(d, x)) { push(xs, x); sh_start(h, x); }
+        else if (sh_named(d, x, "link")) sh_sheet_failed(h, x, (uint32_t)len(xs), &bad);
+    }
     uint32_t ran = 0;
     h->parsing = 1;
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
@@ -4002,9 +3995,7 @@ uint32_t script_run_parse(js_vm *vm) {
             continue;
         }
         /* the loader's fetch of it: the resource this element asked for */
-        uint32_t res = 0;
-        for (uint32_t r = 1; sa && r < h->nt->resource_len && !res; r++)
-            if (h->nt->resource[r].live && h->nt->resource[r].kind == NET_KIND_SCRIPT && h->nt->resource[r].elem.index == x) res = r;
+        uint32_t res = sa ? sh_resource_of(h, x) : 0;
         if (kind == 3) {
             /* an import map, read now: an external one is not read, its error event queued
                (Chromium 153 writes no console line for it: measured) */
@@ -4025,9 +4016,11 @@ uint32_t script_run_parse(js_vm *vm) {
             /* async: when it comes, before load; defer: after the parse, in order; else now */
             if (sh_attr_z(d, x, "async")) { sh_pend_script(vm, x, res, SCRIPT_INSERTION_PARSED, 1); continue; }
             if (sh_attr_z(d, x, "defer")) { push(deferred, x); push(deferred, res); push(dmod, 0); continue; }
+            sh_sheets_tell(vm, &bad, &told, (uint32_t)i);
             h->cur_script = x;
             sh_run_fetched(vm, x, res, SCRIPT_INSERTION_PARSED);
         } else {
+            sh_sheets_tell(vm, &bad, &told, (uint32_t)i);
             vector<char> src;
             sh_text_of(d, x, &src);
             sh_run_elem(vm, x, SCRIPT_INSERTION_PARSED, data(src), len(src), "", 0);
@@ -4040,6 +4033,7 @@ uint32_t script_run_parse(js_vm *vm) {
     }
     h->parsing = 0;
     vm->throwing = 0;
+    sh_sheets_tell(vm, &bad, &told, (uint32_t)len(xs));
     /* the parse's external module scripts' own files first, in document order, as Chromium's
        preload scanner asks for them before the parser reaches an inline module's imports (so
        a refused one's console lines come first: measured over file:) */

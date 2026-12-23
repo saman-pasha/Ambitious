@@ -1,0 +1,38 @@
+<!DOCTYPE html><title>CORS from a file</title>
+<!-- a page read from its file: its origin is opaque ("null"), other files are refused to its fetch and its
+     XMLHttpRequest (their own rule), and an element with crossorigin cannot have one -->
+<script src="cors-lib.js"></script><body>
+<script>
+const here = location.href.replace(/[^/]*$/, '');
+(async () => {
+  await f('none', u(B, 'none'));
+  await f('star', u(B, 'star', { h: ACAO + '*' }));
+  await f('null', u(B, 'null', { h: [ACAO + 'null', 'Access-Control-Allow-Credentials: true'] }), { credentials: 'include' });
+  await f('PUT', u(B, 'put', { h: ACAO + '*', ph: [ACAO + 'null', 'Access-Control-Allow-Methods: PUT'] }), { method: 'PUT' });
+  await f('file', 'cors-lib.js');
+  await f('redirect to file', u(B, 'rf', { s: 302, h: ACAO + '*', to: 'file:///etc/hostname' }));
+  await f('same-origin', u(B, 'so', { h: ACAO + '*' }), { mode: 'same-origin' });
+  await f('no-cors', u(B, 'nc', {}), { mode: 'no-cors' });
+  await f('no-cors file', 'cors-lib.js', { mode: 'no-cors' });
+  await f('same-origin file', 'cors-lib.js', { mode: 'same-origin' });
+  await f('data', 'data:text/plain,hi%20there');
+  await f('data base64', 'data:text/html;charset=utf-8;base64,aGk=');
+  await f('blob', 'blob:nothing');
+  await f('about', 'about:blank');
+  await f('ftp', 'ftp://127.0.0.1/x');
+  await f('unsafe port', 'http://127.0.0.1:1/x');
+  await x('none', 'GET', u(B, 'none'));
+  await x('star', 'GET', u(B, 'star', { h: ACAO + '*' }));
+  await x('file', 'GET', 'cors-lib.js');
+  await x('foo', 'GET', 'foo:bar');
+  await x('post data', 'POST', 'data:text/plain,hi', { body: 'x' });
+  { const q = new XMLHttpRequest(); q.open('GET', here + 'cors-lib.js', false); try { q.send(); console.log('sync ' + q.status); } catch (e) { console.log('sync threw ' + e.name + ': ' + e.message.replace(here, 'HERE/')); } }
+  for (const a of [{ type: 'module', src: u(B, 'm1', { t: 'text/javascript', b: 'console.log("ran", import.meta.url.length > 9)', h: ACAO + '*' }) }, { src: here + 'cors-file.js' }, { src: here + 'cors-file.js', crossorigin: '' }, { src: here + 'none.js' }]) {
+    const e = document.createElement('script');
+    for (const k in a) e.setAttribute(k, a[k]);
+    const end = (how) => () => console.log('script ' + JSON.stringify(a).split(here).join('HERE/') + ' ' + how);
+    await new Promise((ok) => { e.onload = () => { end('load')(); ok(); }; e.onerror = () => { end('error')(); setTimeout(ok, 40); }; document.head.append(e); });
+  }
+  console.log('done');
+})();
+</script>

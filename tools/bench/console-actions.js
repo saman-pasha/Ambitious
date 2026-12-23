@@ -11,13 +11,15 @@
 //   --type SELECTOR TEXT the element clicked, then TEXT typed, a key at a time
 //   --key KEY            a key pressed and released (Enter, Tab, a, Shift+A ...)
 //   --wait MS            time passed
+//   --until TEXT         time passed until the console has the message TEXT (a minute at most)
+// AMB_SPKI names the public keys of a test's certificates, held valid (tests/net/certs.sh's spki).
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
   const args = process.argv.slice(2);
   const target = args.shift();
   const url = /^[a-z]+:/.test(target) ? target : 'file://' + path.resolve(target);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: process.env.AMB_SPKI ? ['--ignore-certificate-errors-spki-list=' + process.env.AMB_SPKI] : [] });
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   const lines = [], errors = [];
   page.on('console', (m) => lines.push(m.text()));
@@ -31,6 +33,7 @@ const path = require('path');
     else if (a === '--type') { const sel = args.shift(); await page.click(sel); await page.keyboard.type(args.shift()); }
     else if (a === '--key') await page.keyboard.press(args.shift());
     else if (a === '--wait') await page.waitForTimeout(Number(args.shift()));
+    else if (a === '--until') { const text = args.shift(); for (let i = 0; i < 600 && !lines.includes(text); i++) await page.waitForTimeout(100); }
     else throw new Error('unknown action ' + a);
   }
   await page.waitForTimeout(1000);
