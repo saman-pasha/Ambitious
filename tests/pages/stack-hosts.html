@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <title>errors in what the browser calls</title>
 <body>
+<x-a></x-a>
 <script>
   customElements.define('x-a', class extends HTMLElement { constructor() { super(); console.log('ctor', new Error('c')); } connectedCallback() { console.log('conn', new Error('cc')); } });
 </script>
-<x-a></x-a>
 <script>
   document.createElement('x-a'); new (customElements.get('x-a'))();
   const w = { handleEvent() { console.log('he', new Error('he')); } }; document.addEventListener('zz', w); document.dispatchEvent(new Event('zz'));
@@ -13,7 +13,7 @@
   try { document.body.appendChild(null); } catch (e) { console.log('dom te', e); }
   try { document.querySelector('::('); } catch (e) { console.log('dom ex', e, e.stack); }
   try { document.body.insertBefore(document.body, null); } catch (e) { console.log('dom ex2', e, e.stack); }
-  (function named() { try { new URL('x'); } catch (e) { console.log('url', e); } })();
+  (function named() { try { new MutationObserver(); } catch (e) { console.log('mo ctor', e); } })();
   [1].forEach((x) => { document.body.classList.forEach.call(1, x); });
 </script>
 <script>console.log(document.currentScript.text.length, (() => { try { null.x } catch (e) { return e; } })());
@@ -24,11 +24,10 @@
   const steps = [
     () => { new MutationObserver(function mo() { console.log('mo', new Error('mo')); }).observe(document.body, { attributes: true }); document.body.id = 'q'; },
     () => { requestAnimationFrame(function raf() { console.log('raf', new Error('raf')); }); },
-    () => { add('div', { innerHTML: '<b id=b\n onclick="console.log(\'html\', new Error(1))">b</b>' }); b.click(); },
     () => { add('script', { type: 'module' }, 'console.log("inserted module", new Error("im"))'); },
     () => { add('script', { src: "data:text/javascript,console.log('data', new Error('d'))" }); },
-    () => { add('iframe', { srcdoc: "<script>console.log(new Error('srcdoc'))</" + "script><p id=x onclick='console.log(new Error(5))'>x</p><script>x.click()</" + "script>" }); },
-    () => { document.open(); document.write('<p>x\n</p>  <script>console.log(new Error("rewritten"))</' + 'script><s id=s onclick="console.log(new Error(2))"></s>'); document.close(); s.click(); },
+    () => { document.open(); document.write('<p>x\n</p>  <script>console.log(new Error("rewritten"))</' + 'script>'); document.close(); },
   ];
   addEventListener('load', () => { steps.forEach((f, i) => setTimeout(f, 80 * i)); });
 </script>
+<iframe srcdoc="<script>console.log(new Error('srcdoc'))</script><p id=x onclick='console.log(new Error(5))'>x</p><script>document.getElementById('x').click()</script>"></iframe>

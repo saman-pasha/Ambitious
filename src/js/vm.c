@@ -910,6 +910,7 @@ jv js_throw(js_vm *vm, jv v) {
 uint32_t js_error_make(js_vm *vm, uint32_t proto, uint32_t msg, jv upto) {
     uint32_t e = js_obj_new(vm, JK_ERROR, proto);
     vm->objs[e].a = msg;
+    vm->objs[e].b = proto;      /* its constructor's, whatever prototype it is given (js_constructor_name) */
     vm->objs[e].x = JV_UNDEF;
     if (vm->stack_acc) js_define(vm, e, A_STACK, jv_obj(vm->stack_acc), JS_SHAPE_HIDDEN | JS_SHAPE_ACCESSOR);
     if (msg) js_define(vm, e, A_MESSAGE, jv_str(msg), JS_SHAPE_HIDDEN);
@@ -3268,6 +3269,8 @@ static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc
         /* a class extending a native (super() reaching Error, Array, Map): the object the
            native made takes new.target's prototype */
         if (jv_is_obj(newt) && newt != fn && jv_is_obj(r) && !vm->throwing) {
+            /* (an error another constructor made, a class's or Reflect.construct's) */
+            if (vm->objs[jv_idx(r)].kind == JK_ERROR) vm->objs[jv_idx(r)].c = 1;
             jv p = js_ctor_proto(vm, newt);
             if (!vm->throwing && jv_is_obj(p) && vm->objs[jv_idx(r)].proto != jv_idx(p)) js_set_proto(vm, jv_idx(r), jv_idx(p));
         }

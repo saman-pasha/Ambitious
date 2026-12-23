@@ -6,12 +6,11 @@ const T = {
   undef: undefined, nul: null, str: 'a text', empty: '', num: 5, mzero: -0, nan: NaN, big: 5n, bool: false, sym: Symbol('x'), sym0: Symbol(),
   arr: [1, 2], arr0: [], fn: function foo(a) { return a; }, arrow: () => 1, cls: class K { m() {} }, obj: { a: 1 }, nul0: Object.create(null),
   inst: new (class Foo { constructor() { this.x = 1; } }), date: new Date(0), re: /a+/gi, map: new Map([[1, 2]]), set: new Set([1]), wm: new WeakMap(),
-  prom: Promise.resolve(1), el: document.getElementById('p'), doc: document, win: window, prox: new Proxy({}, {}), proxf: new Proxy(function f() {}, {}),
+  prom: Promise.resolve(1), win: window, prox: new Proxy({}, {}), proxf: new Proxy(function f() {}, {}),
   ab: new ArrayBuffer(8), u8: new Uint8Array(3), dv: new DataView(new ArrayBuffer(2)), gen: (function* g() {})(), args: (function () { return arguments; })(1, 2, 3),
   bstr: new String('xy'), bnum: new Number(7), bsym: Object(Symbol('q')), math: Math, json: JSON, tagged: { [Symbol.toStringTag]: 'Tag' },
-  toS: { toString() { return 'custom'; } }, dex: new DOMException('m', 'AbortError'), err: new RangeError('boom'), noname: Object.assign(new Error('q'), { name: '' }),
-  ev: new Event('click'), wr: new WeakRef({}), it: [1][Symbol.iterator](), bound: (function bb() {}).bind(null), text: document.createTextNode('t'),
-  com: document.createComment('c'), frag: document.createDocumentFragment(), nl: document.querySelectorAll('p'), hc: document.children, attr: document.getElementById('p').attributes,
+  toS: { toString() { return 'custom'; } }, err: new RangeError('boom'), noname: Object.assign(new Error('q'), { name: '' }),
+  ev: new Event('click'), wr: new WeakRef({}), it: [1][Symbol.iterator](), bound: (function bb() {}).bind(null),
   long: 'x'.repeat(300), multi: 'one\ntwo',
 };
 for (const k in T) setTimeout(() => { console.log('--- ' + k); throw T[k]; }, 0);

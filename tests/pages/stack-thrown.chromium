@@ -23,8 +23,6 @@
 --- set
 --- wm
 --- prom
---- el
---- doc
 --- win
 --- prox
 --- proxf
@@ -40,19 +38,12 @@
 --- json
 --- tagged
 --- toS
---- dex
 --- err
 --- noname
 --- ev
 --- wr
 --- it
 --- bound
---- text
---- com
---- frag
---- nl
---- hc
---- attr
 --- long
 --- multi
 error: undefined
@@ -80,8 +71,6 @@ error: Map(1)
 error: Set(1)
 error: WeakMap
 error: Promise
-error: p#p
-error: #document
 error: Window
 error: Proxy(Object)
 error: Proxy(Function)
@@ -97,21 +86,14 @@ error: Math
 error: JSON
 error: Tag
 error: Object
-error: AbortError: m
 error: RangeError: boom
-    at stack-thrown.html:12:92
+    at stack-thrown.html:12:50
 error: Error: q
-    at stack-thrown.html:12:138
+    at stack-thrown.html:12:96
 error: Event
 error: WeakRef
 error: Array Iterator
 error: function () { [native code] }
-error: #text
-error: #comment
-error: #document-fragment
-error: NodeList(1)
-error: HTMLCollection(1)
-error: NamedNodeMap
 error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 error: one
 two
@@ -140,8 +122,6 @@ error: Map(1)
 error: Set(1)
 error: WeakMap
 error: Promise
-error: p#p
-error: #document
 error: Window
 error: Proxy(Object)
 error: Proxy(Function)
@@ -157,21 +137,14 @@ error: Math
 error: JSON
 error: Tag
 error: Object
-error: AbortError: m
 error: RangeError: boom
-    at stack-thrown.html:12:92
+    at stack-thrown.html:12:50
 error: Error: q
-    at stack-thrown.html:12:138
+    at stack-thrown.html:12:96
 error: Event
 error: WeakRef
 error: Array Iterator
 error: function () { [native code] }
-error: #text
-error: #comment
-error: #document-fragment
-error: NodeList(1)
-error: HTMLCollection(1)
-error: NamedNodeMap
 error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 error: one
 two

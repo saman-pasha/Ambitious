@@ -27,7 +27,7 @@ console() {
   awk -v c="$work/c.txt" -v e="$work/e.txt" '
     BEGIN { printf "" > c; printf "" > e }
     /^console [a-z]+ *\[[0-9.]+\] / { sub(/^console [a-z]+ *\[[0-9.]+\] /, ""); f = c; print > f; next }
-    /^error +[a-z]+ *\[[0-9.]+\] / { sub(/^error +[a-z]+ *\[[0-9.]+\] /, "error: "); f = e; print > f; next }
+    /^error +[a-z]+ *\[[0-9.]+\] / { sub(/^error +[a-z]+ *\[[0-9.]+\] /, "error: "); sub(/ \(line [0-9]+\)$/, ""); f = e; print > f; next }
     /^(script|listen|timer) / || /^[0-9]+ scripts, / { f = ""; next }
     f != "" { print > f }' "$work/s.txt"
   cat "$work/e.txt" >> "$work/c.txt"

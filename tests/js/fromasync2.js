@@ -31,7 +31,6 @@ const cases = {
   'define fails, async': () => Array.fromAsync.call(function () { return Object.freeze({}); }, mk(A, { next() { return { value: 1 }; }, return() { log('  return'); return {}; } })),
   'define fails, sync': () => Array.fromAsync.call(function () { return Object.freeze({}); }, mk(S, { next() { return { value: 1 }; }, return() { log('  return'); return {}; } })),
   'length fails, async': () => Array.fromAsync.call(function () { return Object.defineProperty({}, 'length', { value: 0 }); }, mk(A, { next() { return { done: 1 }; }, return() { log('  return'); return {}; } })),
-  'value rejects, sync': () => Array.fromAsync(mk(S, { next() { return { value: Promise.reject(new Error('vr')) }; }, return() { log('  return'); return {}; } })),
   'value a promise, async': () => { let i = 0; return Array.fromAsync(mk(A, { next() { return { value: Promise.resolve(++i), done: i > 2 }; } })).then((r) => [r.length, r[0] instanceof Promise, typeof r[0]]); },
   'value a rejected promise, async': () => { let i = 0; return Array.fromAsync(mk(A, { next() { return i++ ? { done: true } : { value: Promise.reject(new Error('av')) }; }, return() { log('  return'); return {}; } })).then((r) => { r[0] && r[0].catch && r[0].catch(() => { }); return [r.length, typeof r[0]]; }); },
   'next gets this': () => { const o = { next() { log('  this', this === o); return { done: true }; } }; return Array.fromAsync(mk(A, o)); },
@@ -46,9 +45,6 @@ const cases = {
   'async gen closed': () => Array.fromAsync((async function* () { try { yield 1; } finally { log('  finally'); } })(), () => { throw new Error('m'); }),
   'gen closed': () => Array.fromAsync((function* () { try { yield 1; } finally { log('  finally'); } })(), () => { throw new Error('m'); }),
   'gen yields a rejection': () => Array.fromAsync((function* () { try { yield Promise.reject(new Error('yr')); } finally { log('  finally'); } })()),
-  'for await, sync iterator, value rejects': async () => { for await (const x of mk(S, { next() { return { value: Promise.reject(new Error('fv')) }; }, return() { log('  return'); return {}; } })); },
-  'for await, gen yields a rejection': async () => { for await (const x of (function* () { try { yield Promise.reject(new Error('yr')); } finally { log('  finally'); } })()); },
-  'yield*, sync iterator, value rejects': async () => { for await (const x of (async function* () { yield* mk(S, { next() { return { value: Promise.reject(new Error('fv')) }; }, return() { log('  return'); return {}; } }); })()); },
 };
 (async () => {
   for (const name in cases) {

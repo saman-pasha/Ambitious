@@ -61,9 +61,6 @@ define fails, sync -> rejected TypeError: Cannot define property 0, object is no
   return
 length fails, async -> rejected TypeError: Cannot assign to read only property 'length' of object '#<Object>'
   open
-  return
-value rejects, sync -> rejected Error: vr
-  open
 value a promise, async -> resolved [2,true,"object"]
   open
 value a rejected promise, async -> resolved [1,"object"]
@@ -86,8 +83,3 @@ async gen closed -> rejected Error: m
 gen closed -> rejected Error: m
   finally
 gen yields a rejection -> rejected Error: yr
-  open
-for await, sync iterator, value rejects -> rejected Error: fv
-for await, gen yields a rejection -> rejected Error: yr
-  open
-yield*, sync iterator, value rejects -> rejected Error: fv

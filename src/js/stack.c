@@ -538,6 +538,7 @@ static const char *st_class(js_vm *vm, uint32_t o) {
     case JK_ARRAYBUFFER: return "ArrayBuffer";
     case JK_DATAVIEW: return "DataView";
     case JK_TYPEDARRAY: return typed[(((uint32_t)vm->objs[o].flags >> JO_TA_SHIFT) & 15u) % JTA_N];
+    case JK_ITER: return "Array Iterator";
     }
     return "Object";
 }
@@ -551,6 +552,20 @@ static const char *st_iter_class(uint32_t mode) {
     case JI_SET: case JI_SET_ENTRIES: return "SetIterator";
     }
     return 0;
+}
+
+/* whether a built-in object (a function, a collection, a wrapper, a date, a promise, a buffer) was made by its kind's own
+   constructor, as far as its prototypes tell: the nearest constructor up them is the engine's, or a class's that extends
+   none, which Object.setPrototypeOf gave it (a function's: the last alone, an async one's constructor being another) */
+static int st_own_made(js_vm *vm, uint32_t o, uint32_t k) {
+    int fn = k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND;
+    if (!fn && k != JK_ARRAY && k != JK_BOOLEAN && k != JK_NUMBER && k != JK_STRING && k != JK_SYMBOL && k != JK_BIGINT && k != JK_DATE &&
+        k != JK_REGEXP && k != JK_MAP && k != JK_SET && k != JK_PROMISE && k != JK_ARRAYBUFFER && k != JK_DATAVIEW && k != JK_TYPEDARRAY) return 0;
+    if (js_is_prototype(vm, o) || !vm->objs[o].proto) return 0;
+    jv c = js_data_prop(vm, vm->objs[o].proto, A_CONSTRUCTOR);
+    if (!jv_is_obj(c)) return 0;
+    if (vm->objs[jv_idx(c)].kind == JK_NATIVE) return !fn;
+    return vm->objs[jv_idx(c)].kind == JK_CLOSURE && (vm->objs[jv_idx(c)].flags & (JO_CLASS_CTOR | JO_DERIVED)) == JO_CLASS_CTOR;
 }
 
 /* V8's GetConstructorName of an object: its constructor's, when new made it by that very one; else, up its prototypes,
@@ -576,15 +591,17 @@ uint32_t js_constructor_name(js_vm *vm, jv recv) {
         const char *itn = st_iter_class(mode);
         if (itn) return js_str_ascii(vm, itn);
     }
-    /* an error its own constructor made (its prototype the engine's): that one's name, whatever its toStringTag */
-    if (k == JK_ERROR && vm->objs[vm->objs[o].proto].kind == JK_PLAIN && !vm->objs[vm->objs[o].proto].b) {
-        uint32_t p = vm->objs[o].proto;
+    /* a built-in object its own constructor made: that one's name, whatever its toStringTag and the prototype it has now */
+    if (k == JK_ERROR && !vm->objs[o].c) {
+        uint32_t p = vm->objs[o].b;
         if (p == vm->error_proto || p == vm->type_error_proto || p == vm->range_error_proto || p == vm->syntax_error_proto ||
             p == vm->reference_error_proto || p == vm->eval_error_proto || p == vm->uri_error_proto || p == vm->aggregate_error_proto) {
             s = st_ctor_of(vm, p);
             if (s) return s;
         }
-    }
+    } else if (o && st_own_made(vm, o, k)) return js_str_ascii(vm, st_class(vm, o));
+    if (o && (o == vm->number_proto || o == vm->string_proto || o == vm->boolean_proto))
+        return js_str_ascii(vm, o == vm->number_proto ? "Number" : o == vm->string_proto ? "String" : "Boolean");
     for (uint32_t x = first, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) {
         if (vm->objs[x].kind == JK_PROXY) break;
         uint32_t e = js_shape_find(vm, vm->objs[x].shape, JS_SYM_KEY | JSYM_TO_STRING_TAG);
@@ -924,7 +941,7 @@ void js_uncaught_text(js_vm *vm, jv e, vector<char> *out) {
     }
     if (!o || k == JK_REGEXP || k == JK_DATE || js_is_callable(vm, e)) { js_error_text(vm, e, out); return; }
     js_str_to_utf8(vm, js_constructor_name(vm, e), out);
-    if (st_counted(vm, o, &n)) { snprintf(b, sizeof b, "(%u)", n); append_range(*out, b, strlen(b)); }
+    if (!(vm->objs[o].flags & JO_WEAK) && st_counted(vm, o, &n)) { snprintf(b, sizeof b, "(%u)", n); append_range(*out, b, strlen(b)); }
 }
 
 static jv st_capture(js_vm *vm, uint32_t args, uint32_t argc) {

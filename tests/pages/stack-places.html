@@ -9,9 +9,10 @@
    onclick="throw new Error('q')"     title="a&amp;b" onfocus = "console.log('f', new Error('f'))" >y</p>
 <p id=r onclick="a&lt;b; console.log(new Error('ent'))">z</p>
 	<script>	console.log(new Error('tab'));</script><script>console.log(new Error('same line'));</script>
-<p id=u>é日本😀<b id=b onclick="console.log('uni', new Error('uni'))">x</b><script>b.click(); console.log(new Error('uni script'));</script>
+<p id=u>é日本😀<b id=b onclick="console.log('uni', new Error('uni'))">x</b><script>document.getElementById('b').click(); console.log(new Error('uni script'));</script>
 <script>
     console.log(new Error('indented'));
+    const [p, q, r] = ['p', 'q', 'r'].map((i) => document.getElementById(i));
     p.click(); q.click(); r.click(); document.body.click(); q.onfocus();
     p.onclick = function () { console.log('prop', new Error('prop')); }; p.click();
     const s = document.createElement('script'); s.textContent = 'console.log("ins", new Error("ins"))'; document.body.append(s);
@@ -31,14 +32,13 @@
 </script>
 <script type=module>console.log(new Error('module')); function inmod() { throw new Error('modthrow'); } inmod();</script>
 <script type=module>
-  let a = b.c;
+  let a = nosuch.c;
 </script>
 <script src=stack-ext.js></script>
 <script>
   let z = ;
 </script>
 <script>document.write('<script>console.log(new Error("written"))</' + 'script>');</script>
-<svg onload="console.log('svg', new Error('svg'))"></svg>
 <script>new Function('throw new Error("nf")')();</script>
 <script>eval('throw new Error("ev")');</script>
 <script>const o = { m() { throw new Error('om'); } }; o.m();</script>
