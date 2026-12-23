@@ -298,6 +298,11 @@ static int pt_pending(js_vm *vm, uint32_t x) {
     if (pt_kind(vm, x) != PT_IMAGE) return 0;
     for (size_t i = h->pt_on ? h->pt_pos : d->mutation_len; i < d->mutation_len; i++) {
         dom_mutation e = d->mutation[i];
+        if (e.op == DOM_OP_ADOPT && e.target < d->node_len && d->node[e.target].live && dom_of_page(d, x)) {
+            uint32_t y = x;
+            while (y && y != e.target) y = d->node[y].parent;
+            if (y) return 1;
+        }
         if (e.target != x || !(dom_op_sets(e.op) || dom_op_unsets(e.op))) continue;
         uint32_t a = e.other && e.other < d->attr_len && d->attr[e.other].live ? d->attr[e.other].name : 0;
         if (!a || names_is(d, a, "src", 3) || names_is(d, a, "srcset", 6)) return 1;

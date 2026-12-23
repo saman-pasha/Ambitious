@@ -534,6 +534,8 @@ static void sh_start_like(struct js_host *h, uint32_t from, uint32_t to);
 static void sh_prepare(js_vm *vm, uint32_t x, script_insertion how);
 static dom_status sh_insert_vm(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before);
 static dom_status sh_put(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before);
+static dom_status sh_put_all(js_vm *vm, uint32_t parent, const vector<uint32_t> *ns, uint32_t before);
+int script_document_takes(js_vm *vm, uint32_t doc, const vector<uint32_t> *ns, uint32_t before, uint32_t old);
 static jv sh_write(js_vm *vm, uint32_t args, uint32_t argc, int line);
 static void sh_open(js_vm *vm);
 
@@ -2070,8 +2072,19 @@ static int sh_selector(js_vm *vm, uint32_t args, uint32_t argc, vector<char> *se
     }
     return 1;
 }
-/* the nodes of append/prepend/before/after's arguments: a node, or a string as text */
-static int sh_arg_nodes(js_vm *vm, uint32_t args, uint32_t argc, vector<uint32_t> *out) {
+/* an attribute given where a child of parent is asked for: it is a node, and no one's child */
+static jv sh_attr_refused(js_vm *vm, jv a, uint32_t parent) {
+    vector<char> n, p, m;
+    if (!sh_utf8(vm, js_get(vm, a, js_atom_ascii(vm, "nodeName")), &n) || !sh_utf8(vm, sh_node_get(vm, Node_nodeName, parent), &p)) return JV_HOLE;
+    append_range(m, "Nodes of type '", 15);
+    append_range(m, data(n), len(n));
+    append_range(m, "' may not be inserted inside nodes of type '", 44);
+    append_range(m, data(p), len(p));
+    append_range(m, "'.", 3);
+    return idl_throw_dom(vm, "HierarchyRequestError", data(m));
+}
+/* the nodes of append/prepend/before/after's arguments, to be parent's children: a node, or a string as text */
+static int sh_arg_nodes(js_vm *vm, uint32_t parent, uint32_t args, uint32_t argc, vector<uint32_t> *out) {
     dom_document *d = vm->host->d;
     clear(*out);
     for (uint32_t i = 0; i < argc; i++) {
@@ -2079,6 +2092,7 @@ static int sh_arg_nodes(js_vm *vm, uint32_t args, uint32_t argc, vector<uint32_t
         uint32_t x = sh_node(vm, a, 0);
         if (vm->throwing) return 0;
         if (x) { push(*out, x); continue; }
+        if (idl_is(vm, a, IDL_Attr)) { sh_attr_refused(vm, a, parent); return 0; }
         vector<char> t;
         if (!sh_utf8(vm, a, &t)) return 0;
         dom_node_h tn = dom_create_text(d, data(t), len(t));
@@ -2136,48 +2150,90 @@ uint32_t script_copy(js_vm *vm, uint32_t x, int deep, uint32_t doc) {
     sh_clone_state(vm, x, c);
     return c;
 }
-/* the nodes as one, as the standard has it (DOM 4.2.6, convert nodes into a node): the one there is, else a new fragment
-   they are moved into; 0 with the refusal thrown */
-static uint32_t sh_as_one(js_vm *vm, const vector<uint32_t> *ns) {
-    if (len(*ns) == 1) return (*ns)[0];
-    dom_node_h f = dom_create_fragment(vm->host->d);
-    for (size_t i = 0; i < len(*ns); i++) if (!script_insert(vm, f.index, (*ns)[i], 0)) return 0;
-    return f.index;
-}
-/* nodes put into parent before at, in their order: 1, or 0 with the refusal thrown. Into a document as one: it takes all
-   or none of them */
-static int sh_insert_all(js_vm *vm, uint32_t parent, const vector<uint32_t> *ns, uint32_t at) {
+/* a node taken out of where it is, a change of its own to who observes */
+static void sh_out(js_vm *vm, uint32_t x) {
     dom_document *d = vm->host->d;
-    if (d->node[parent].kind == DOM_NODE_KIND_DOCUMENT && len(*ns) > 1) {
-        uint32_t one = sh_as_one(vm, ns);
-        return one && script_insert(vm, parent, one, at);
-    }
+    uint32_t p = d->node[x].parent;
+    if (!p) return;
+    script_observe_cut(vm);
+    dom_remove_child(d, node_handle(d, p), node_handle(d, x));
+    script_observe_cut(vm);
+}
+/* the nodes a call was given taken out of where they are, before it is known whether they may go where they are to (DOM
+   4.2.6, convert nodes into a node, which Chromium has without the fragment): a fragment's own in its place, one given
+   twice where it was given last */
+static void sh_taken(js_vm *vm, vector<uint32_t> *ns) {
+    dom_document *d = vm->host->d;
+    vector<uint32_t> all, place;
+    if (len(*ns) > 64) resize(place, (size_t)d->node_len, 0u);
     for (size_t i = 0; i < len(*ns); i++) {
-        dom_status st = sh_insert_vm(vm, parent, (*ns)[i], at == (*ns)[i] ? d->node[at].next_sibling : at);
-        if (st != DOM_OK) { sh_refused(vm, st, parent, (*ns)[i]); return 0; }
+        uint32_t x = (*ns)[i];
+        if (d->node[x].kind == DOM_NODE_KIND_FRAGMENT) {
+            uint32_t c = d->node[x].first_child;
+            while (c) {
+                uint32_t next = d->node[c].next_sibling;
+                dom_remove_child(d, node_handle(d, x), node_handle(d, c));
+                if (len(place)) place[c] = (uint32_t)len(all) + 1;
+                push(all, c);
+                c = next;
+            }
+            continue;
+        }
+        if (d->node[x].parent) sh_out(vm, x);
+        else {
+            size_t k = len(place) ? place[x] : 0;
+            for (size_t j = len(place) ? 0 : len(all); j > 0 && !k; j--) if (all[j - 1] == x) k = j;
+            if (k) all[k - 1] = 0;
+        }
+        if (len(place)) place[x] = (uint32_t)len(all) + 1;
+        push(all, x);
     }
+    clear(*ns);
+    for (size_t i = 0; i < len(all); i++) if (all[i]) push(*ns, all[i]);
+}
+/* whether a is x or holds it, a template's contents and a shadow tree within it too */
+static int sh_holds(const dom_document *d, uint32_t a, uint32_t x) {
+    while (x && x != a && d->node[x].kind != DOM_NODE_KIND_DOCUMENT) x = d->node[x].parent ? d->node[x].parent : d->node[x].host;
+    return x == a;
+}
+/* whether parent takes the nodes before before, in old's place (each 0 for none); 0 with the refusal thrown, in Chromium's
+   order: one of them holds parent, then one of a kind it does not take */
+static int sh_takes(js_vm *vm, uint32_t parent, const vector<uint32_t> *ns, uint32_t before, uint32_t old) {
+    const dom_document *d = vm->host->d;
+    for (size_t i = 0; i < len(*ns); i++) if (sh_holds(d, (*ns)[i], parent)) { sh_refused(vm, DOM_WOULD_CYCLE, parent, (*ns)[i]); return 0; }
+    if (d->node[parent].kind == DOM_NODE_KIND_DOCUMENT) return script_document_takes(vm, parent, ns, before, old);
+    for (size_t i = 0; i < len(*ns); i++) if (!sh_may_hold(d, parent, (*ns)[i])) { sh_refused(vm, DOM_WRONG_KIND, parent, (*ns)[i]); return 0; }
     return 1;
+}
+/* what x is to an insertion: a fragment's children, else x alone */
+static void sh_what(const dom_document *d, uint32_t x, vector<uint32_t> *ns) {
+    clear(*ns);
+    if (d->node[x].kind != DOM_NODE_KIND_FRAGMENT) { push(*ns, x); return; }
+    for (uint32_t c = d->node[x].first_child; c; c = d->node[c].next_sibling) push(*ns, c);
 }
 /* old, a child of p, replaced by nw: 1, or 0 with the refusal thrown before anything moved */
 static int sh_replace(js_vm *vm, uint32_t p, uint32_t nw, uint32_t old) {
     dom_document *d = vm->host->d;
-    dom_status st = children_inclusive_ancestor(d, nw, p) ? DOM_WOULD_CYCLE : sh_may_hold(d, p, nw) ? DOM_OK : DOM_WRONG_KIND;
-    if (st == DOM_OK && d->node[p].kind == DOM_NODE_KIND_DOCUMENT && !script_document_takes(vm, p, nw, 0, old)) return 0;
+    vector<uint32_t> ns;
+    sh_what(d, nw, &ns);
+    if (sh_holds(d, nw, p)) { sh_refused(vm, DOM_WOULD_CYCLE, p, nw); return 0; }
+    if (!sh_takes(vm, p, &ns, 0, old)) return 0;
     uint32_t next = d->node[old].next_sibling;
     if (next == nw) next = d->node[nw].next_sibling;
-    if (st == DOM_OK) st = dom_remove_child(d, node_handle(d, p), node_handle(d, old));
-    if (st == DOM_OK) st = sh_put(vm, p, nw, next);
+    sh_out(vm, nw);
+    if (nw != old) dom_remove_child(d, node_handle(d, p), node_handle(d, old));
+    dom_status st = sh_put(vm, p, nw, next);
     if (st != DOM_OK) sh_refused(vm, st, p, nw);
     return st == DOM_OK;
 }
 static jv sh_replace_child(js_vm *vm, uint32_t x, jv a0, jv a1) {
     dom_document *d = vm->host->d;
-    uint32_t nw = sh_arg_node(vm, a0, 1);
-    if (!nw) return JV_HOLE;
-    uint32_t old = sh_arg_node(vm, a1, 2);
-    if (!old) return JV_HOLE;
-    if (d->node[old].parent != x) return idl_throw_dom(vm, "NotFoundError", "The node to be replaced is not a child of this node.");
-    if (nw == old) return a1;
+    uint32_t at = idl_is(vm, a0, IDL_Attr), nw = at ? 0 : sh_arg_node(vm, a0, 1);
+    if (!nw && !at) return JV_HOLE;
+    uint32_t of = idl_is(vm, a1, IDL_Attr), old = of ? 0 : sh_arg_node(vm, a1, 2);
+    if (!old && !of) return JV_HOLE;
+    if (of || d->node[old].parent != x) return idl_throw_dom(vm, "NotFoundError", "The node to be replaced is not a child of this node.");
+    if (at) return sh_attr_refused(vm, a0, x);
     return sh_replace(vm, x, nw, old) ? a1 : JV_HOLE;
 }
 /* before, after, replaceWith (DOM 4.2.8) */
@@ -2185,59 +2241,70 @@ static jv sh_beside(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t a
     dom_document *d = vm->host->d;
     uint32_t p = d->node[x].parent;
     vector<uint32_t> ns;
-    if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
+    if (!sh_arg_nodes(vm, p ? p : x, args, argc, &ns)) return JV_HOLE;
     if (!p) return JV_UNDEF;
-    if (m == ChildNode_replaceWith && d->node[p].kind == DOM_NODE_KIND_DOCUMENT) {
-        uint32_t one = sh_as_one(vm, &ns);
-        return !one || (one != x && !sh_replace(vm, p, one, x)) ? JV_HOLE : JV_UNDEF;
+    /* the place: the nearest sibling before x (after it) that is not among those given */
+    uint32_t at = x;
+    for (int given = 1; given && at; ) {
+        at = m == ChildNode_before ? d->node[at].prev_sibling : d->node[at].next_sibling;
+        given = 0;
+        for (size_t i = 0; i < len(ns) && !given; i++) given = ns[i] == at;
     }
-    uint32_t at = m == ChildNode_before ? x : d->node[x].next_sibling;
-    /* the reference not among those moved */
-    for (int moved = 1; moved && at; ) {
-        moved = 0;
-        for (size_t i = 0; i < len(ns); i++) if (ns[i] == at) moved = 1;
-        if (moved) at = d->node[at].next_sibling;
-    }
-    if (!sh_insert_all(vm, p, &ns, at)) return JV_HOLE;
-    if (m == ChildNode_replaceWith) {
-        int kept = 0;
-        for (size_t i = 0; i < len(ns); i++) if (ns[i] == x) kept = 1;
-        if (!kept && d->node[x].parent == p) dom_remove_child(d, node_handle(d, p), node_handle(d, x));
-    }
+    sh_taken(vm, &ns);
+    if (m == ChildNode_before) at = at ? d->node[at].next_sibling : d->node[p].first_child;
+    uint32_t old = m == ChildNode_replaceWith && d->node[x].parent == p ? x : 0;
+    if (!sh_takes(vm, p, &ns, at, old)) return JV_HOLE;
+    if (old) dom_remove_child(d, node_handle(d, p), node_handle(d, old));
+    sh_put_all(vm, p, &ns, at);
     return JV_UNDEF;
+}
+/* moveBefore (DOM 4.2.8): a node of the same tree put elsewhere in it, its state kept, which here every move keeps */
+static jv sh_move_before(js_vm *vm, uint32_t x, jv a0, jv a1) {
+    dom_document *d = vm->host->d;
+    uint32_t c = sh_arg_node(vm, a0, 1), b = 0;
+    if (!c) return JV_HOLE;
+    if (!jv_is_nullish(a1)) b = sh_arg_node(vm, a1, 2);
+    if (vm->throwing) return JV_HOLE;
+    dom_node_kind k = d->node[c].kind, p = d->node[x].kind;
+    uint32_t r = x, s = c;
+    for (uint32_t y = x; y; y = d->node[y].parent ? d->node[y].parent : dom_shadow_root_host(d, y)) r = y;
+    for (uint32_t y = c; y; y = d->node[y].parent ? d->node[y].parent : dom_shadow_root_host(d, y)) s = y;
+    if (r != s || sh_holds(d, c, x) || !(k == DOM_NODE_KIND_ELEMENT || k == DOM_NODE_KIND_COMMENT || (k == DOM_NODE_KIND_TEXT && p != DOM_NODE_KIND_DOCUMENT)))
+        return idl_throw_dom(vm, "HierarchyRequestError", "State-preserving atomic move cannot be performed on nodes participating in an invalid hierarchy.");
+    if (b == c) b = d->node[c].next_sibling;
+    dom_status st = sh_insert_vm(vm, x, c, b);
+    return st == DOM_OK ? JV_UNDEF : sh_refused(vm, st, x, c);
 }
 /* append, prepend, replaceChildren (DOM 4.2.6) */
 static jv sh_children(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
     dom_document *d = vm->host->d;
     vector<uint32_t> ns;
-    if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
-    if (m == ParentNode_replaceChildren) {
-        /* none of them may hold x */
-        for (size_t i = 0; i < len(ns); i++) if (children_inclusive_ancestor(d, ns[i], x)) return sh_status(vm, DOM_WOULD_CYCLE);
-        if (d->node[x].kind == DOM_NODE_KIND_DOCUMENT && len(ns)) {
-            /* it takes them or not as it is, what goes still there */
-            uint32_t one = sh_as_one(vm, &ns);
-            if (!one || !script_document_takes(vm, x, one, 0, 0)) return JV_HOLE;
-            clear(ns);
-            push(ns, one);
-        }
-        script_empty(d, x);
-    }
-    return sh_insert_all(vm, x, &ns, m == ParentNode_prepend ? d->node[x].first_child : 0) ? JV_UNDEF : JV_HOLE;
+    if (m == ParentNode_moveBefore) return sh_move_before(vm, x, js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
+    if (!sh_arg_nodes(vm, x, args, argc, &ns)) return JV_HOLE;
+    sh_taken(vm, &ns);
+    uint32_t at = m == ParentNode_prepend ? d->node[x].first_child : 0;
+    /* (a document asked as it is: what replaceChildren takes out is still there) */
+    if (!sh_takes(vm, x, &ns, at, 0)) return JV_HOLE;
+    if (m == ParentNode_replaceChildren) script_empty(d, x);
+    sh_put_all(vm, x, &ns, at);
+    return JV_UNDEF;
 }
 static jv sh_tree_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
     dom_document *d = vm->host->d;
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
     switch (m) {
     case Node_appendChild: case Node_insertBefore: {
+        if (idl_is(vm, a0, IDL_Attr)) return sh_attr_refused(vm, a0, x);
         uint32_t c = sh_arg_node(vm, a0, 1);
         if (!c) return JV_HOLE;
+        if (m == Node_insertBefore && idl_is(vm, a1, IDL_Attr)) return sh_refused(vm, DOM_NOT_A_CHILD, x, c);
         uint32_t b = m == Node_appendChild || jv_is_nullish(a1) ? 0 : sh_arg_node(vm, a1, 2);
         if (vm->throwing) return JV_HOLE;
         dom_status st = sh_insert_vm(vm, x, c, b);
         return st == DOM_OK ? a0 : sh_refused(vm, st, x, c);
     }
     case Node_removeChild: {
+        if (idl_is(vm, a0, IDL_Attr)) return sh_status(vm, DOM_NOT_A_CHILD);
         uint32_t c = sh_arg_node(vm, a0, 1);
         if (!c) return JV_HOLE;
         dom_status st = d->node[c].parent == x ? dom_remove_child(d, node_handle(d, x), node_handle(d, c)) : DOM_NOT_A_CHILD;
@@ -2245,7 +2312,7 @@ static jv sh_tree_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_
     }
     case Node_replaceChild: return sh_replace_child(vm, x, a0, a1);
     case Node_contains: {
-        if (jv_is_nullish(a0)) return JV_FALSE;
+        if (jv_is_nullish(a0) || idl_is(vm, a0, IDL_Attr)) return JV_FALSE;
         uint32_t c = sh_arg_node(vm, a0, 1);
         if (!c) return JV_HOLE;
         while (c && c != x) c = d->node[c].parent;
@@ -3541,12 +3608,17 @@ static dom_status sh_insert_fragment(js_vm *vm, uint32_t parent, uint32_t f, uin
     if (before && d->node[before].parent != parent) return DOM_NOT_A_CHILD;
     if (!sh_may_hold(d, parent, f)) return DOM_WRONG_KIND;
     vector<uint32_t> ns;
-    dom_status st = DOM_OK;
     for (uint32_t c = d->node[f].first_child; c; c = d->node[c].next_sibling) push(ns, c);
-    for (size_t i = 0; i < len(ns) && st == DOM_OK; i++) st = sh_insert(d, parent, ns[i], before);
-    if (sh_inputs(vm->host)) for (size_t i = 0; i < len(ns); i++) form_inserted(d, ns[i]);
-    for (size_t i = 0; i < len(ns); i++) if (d->node[ns[i]].live) sh_inserted(vm, ns[i]);
-    if (len(ns) && sh_script_elem(d, parent)) sh_prepare(vm, parent, SCRIPT_INSERTION_INSERTED);
+    return sh_put_all(vm, parent, &ns, before);
+}
+/* nodes put into parent, which takes them, before before: all of them there before a script of theirs runs */
+static dom_status sh_put_all(js_vm *vm, uint32_t parent, const vector<uint32_t> *ns, uint32_t before) {
+    dom_document *d = vm->host->d;
+    dom_status st = DOM_OK;
+    for (size_t i = 0; i < len(*ns) && st == DOM_OK; i++) st = sh_insert(d, parent, (*ns)[i], before);
+    if (sh_inputs(vm->host)) for (size_t i = 0; i < len(*ns); i++) form_inserted(d, (*ns)[i]);
+    for (size_t i = 0; i < len(*ns); i++) if (d->node[(*ns)[i]].live) sh_inserted(vm, (*ns)[i]);
+    if (len(*ns) && sh_script_elem(d, parent)) sh_prepare(vm, parent, SCRIPT_INSERTION_INSERTED);
     return st;
 }
 /* a node inserted by a script, a document asked first whether it takes it (thrown when not) */
@@ -3554,7 +3626,9 @@ static dom_status sh_insert_vm(js_vm *vm, uint32_t parent, uint32_t child, uint3
     const dom_document *d = vm->host->d;
     if (d->node[parent].kind == DOM_NODE_KIND_DOCUMENT) {
         if (before && d->node[before].parent != parent) return DOM_NOT_A_CHILD;
-        if (!script_document_takes(vm, parent, child, before, 0)) return DOM_WRONG_KIND;
+        vector<uint32_t> ns;
+        sh_what(d, child, &ns);
+        if (!script_document_takes(vm, parent, &ns, before, 0)) return DOM_WRONG_KIND;
     }
     return sh_put(vm, parent, child, before);
 }

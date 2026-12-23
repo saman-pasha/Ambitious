@@ -181,19 +181,25 @@ static int so_queue(struct js_host *h, const vector<uint32_t> *keys, const vecto
     return len(io) > 0;
 }
 
+void script_observe_cut(js_vm *vm) {
+    struct js_host *h = vm->host;
+    if (h->mreg_live) push(h->mcuts, (uint32_t)h->d->mutation_len);
+}
 void script_observe_flush(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
     size_t n = d->mutation_len, from = h->mo_pos;
     if (from >= n) return;
     h->mo_pos = (uint32_t)n;
-    if (!h->mreg_live) return;
+    if (!h->mreg_live) { clear(h->mcuts); return; }
     /* the changes grouped as the standard's records are; a group's nodes its added (bit
        31 clear) and removed (set) ones, in order */
     vector<sh_mgroup> gs;
     vector<uint32_t> gn;
+    size_t cut = 0;
     for (size_t i = from; i < n; i++) {
         dom_mutation e = d->mutation[i];
+        while (cut < len(h->mcuts) && h->mcuts[cut] < i) cut++;
         dom_op op = e.op;
         /* a change before its details were kept is no observer's */
         if (!e.detail || e.detail >= d->detail_len) continue;
@@ -209,6 +215,7 @@ void script_observe_flush(js_vm *vm) {
             int merge = g < len(gs) && (rem ? so_mergeable_remove(&gs[g], last, e.other, dt.prev) : so_mergeable_insert(&gs[g], last, dt.prev, dt.next));
             /* a node put back where it was taken from is a move: two records, as Chromium's */
             for (size_t k = 0; merge && !rem && k < len(gn); k += 2) if (gn[k] == g && gn[k + 1] == (e.other | 0x80000000u)) merge = 0;
+            if (cut < len(h->mcuts) && h->mcuts[cut] == i) merge = 0;
             if (!merge) {
                 sh_mgroup ng;
                 memset(&ng, 0, sizeof ng);
@@ -240,6 +247,7 @@ void script_observe_flush(js_vm *vm) {
             push(gs, ng);
         }
     }
+    clear(h->mcuts);
     /* the moved nodes' parents as they were when the call began: the log undone */
     vector<uint32_t> keys, vals;
     for (size_t i = n; i > from; i--) {

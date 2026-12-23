@@ -8,6 +8,8 @@ interface('Document', [
     xmlEncoding, xmlVersion, xmlStandalone]).
 interface('XMLDocument', []).
 interface('DocumentType', ['ChildNode', name, publicId, systemId]).
+interface('Text', [constructor]).
+interface('Comment', [constructor]).
 
 %% what document.write wrote into a further document since it was opened (undefined once it is closed); its designMode, its xmlStandalone
 hidden([written, design, standalone]).
