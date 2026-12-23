@@ -1,0 +1,114 @@
+<!doctype html><meta charset=utf-8><title>the SVG DOM</title><style>body { margin: 0 } svg { display: block }</style><script src=ask.js></script>
+<svg id=s width=300 height=150 viewBox="0 0 600 300"><defs><path id=p d="M10 10 H 90 V 90 H 10 Z"/></defs><g id=g transform="translate(10 20) scale(2) rotate(30, 5, 5)"><rect id=r x=1cm y=10% width=50 height=2em rx=5 style="font-size: 10px"/></g>
+<circle id=c cx=100 cy=50 r=40 /><path id=q d="M0 0 L 100 0 C 100 50 50 100 0 100 A 25 25 0 0 1 50 50 z" pathLength=200 /><polygon id=o points="0,0 10,0 10,10"/><text id=t x="10 20 30" y=200 font-size=20 textLength=100>Words in <tspan id=ts dx=5>SVG</tspan></text><use id=u href=#p x=5 /><image id=i href="data:," width=10 height=10 preserveAspectRatio="xMinYMid slice"/><linearGradient id=l x1=0 x2=100% gradientTransform="rotate(10)" spreadMethod=reflect><stop id=st offset=50% /></linearGradient><svg id=n x=5 y=5 width=50 height=50 viewBox="0 0 10 10"><rect id=nr width=5 height=5 /></svg></svg>
+<script>
+for (const e of document.querySelectorAll('[id]')) window['$' + e.id] = e;
+ask(`$s.width.baseVal.value
+$s.width.baseVal.unitType
+$s.width.baseVal.valueAsString
+$s.width.animVal === $s.width.baseVal
+$s.width === $s.width
+$s.viewBox.baseVal.width
+$s.viewBox.baseVal
+$s.preserveAspectRatio.baseVal.align
+$i.preserveAspectRatio.baseVal.meetOrSlice
+$s.currentScale
+$s.currentTranslate.x
+$s.createSVGPoint()
+$s.createSVGRect()
+$s.createSVGMatrix()
+$s.createSVGNumber().value
+$s.createSVGLength().valueAsString
+$s.createSVGTransform().type
+$s.createSVGTransformFromMatrix($s.createSVGMatrix().translate(5, 6)).matrix.e
+$s.getElementById('r')
+$r.ownerSVGElement
+$r.viewportElement
+$s.ownerSVGElement
+$nr.viewportElement
+$r.nearestViewportElement
+$r.x.baseVal.value
+$r.x.baseVal.valueInSpecifiedUnits
+$r.x.baseVal.unitType
+$r.y.baseVal.value
+$r.height.baseVal.value
+$r.ry.baseVal.value
+($r.x.baseVal.convertToSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_PX), $r.getAttribute('x'))
+($r.width.baseVal.value = 70, $r.getAttribute('width'))
+($r.width.baseVal.valueAsString = '3em', $r.width.baseVal.value)
+$r.width.baseVal.valueAsString = 'wide'
+($r.width.baseVal.newValueSpecifiedUnits(6, 1), $r.getAttribute('width'))
+$r.width.baseVal.newValueSpecifiedUnits(99, 1)
+$r.className
+$r.className.baseVal
+($r.className.baseVal = 'a b', $r.getAttribute('class') + $r.classList.length)
+$r.style.fontSize
+$r.dataset
+$r.tabIndex
+[$g.getBBox().x, $g.getBBox().y, $g.getBBox().width, $g.getBBox().height]
+[$c.getBBox().x, $c.getBBox().width]
+[$q.getBBox().x, $q.getBBox().y, $q.getBBox().width, $q.getBBox().height]
+[$c.getCTM().a, $c.getCTM().e]
+[$g.getCTM().a, $g.getCTM().b, $g.getCTM().e]
+[$c.getScreenCTM().a, $c.getScreenCTM().f]
+$p.getCTM()
+$g.transform.baseVal.numberOfItems
+$g.transform.baseVal.length
+$g.transform.baseVal[0].type
+[$g.transform.baseVal.getItem(2).type, $g.transform.baseVal.getItem(2).angle, $g.transform.baseVal.getItem(2).matrix.a]
+$g.transform.baseVal.getItem(3)
+$g.transform.baseVal.consolidate().matrix.a
+$g.getAttribute('transform')
+($g.transform.baseVal.appendItem($s.createSVGTransform()), $g.getAttribute('transform'))
+($g.transform.baseVal.clear(), $g.getAttribute('transform'))
+$q.getTotalLength()
+[$q.getPointAtLength(50).x, $q.getPointAtLength(250).x, $q.getPointAtLength(250).y]
+$q.pathLength.baseVal
+$q.isPointInFill(new DOMPoint(10, 5))
+$q.isPointInStroke({ x: 10, y: 0 })
+$q.getPathData
+$q.getPathSegmentAtLength
+$c.getTotalLength()
+$o.points.numberOfItems
+[$o.points.getItem(1).x, $o.points[2].y]
+($o.points.appendItem($s.createSVGPoint()), $o.getAttribute('points'))
+($o.points[0].x = 7, $o.getAttribute('points'))
+$o.animatedPoints.length
+$t.getNumberOfChars()
+$t.getComputedTextLength() > 0
+$t.textLength.baseVal.value
+$t.lengthAdjust.baseVal
+$t.x.baseVal.numberOfItems
+$t.x.baseVal.getItem(1).value
+$t.getStartPositionOfChar(1).x
+$t.getSubStringLength(0, 3) > 0
+$t.getCharNumAtPosition($t.getStartPositionOfChar(2)) >= 0
+$t.getRotationOfChar(0)
+$t.getExtentOfChar(0).height > 0
+$t.getStartPositionOfChar(99)
+$ts.dx.baseVal.getItem(0).value
+$u.href.baseVal
+($u.href.baseVal = '#q', $u.getAttribute('href'))
+$u.instanceRoot
+$l.gradientTransform.baseVal[0].angle
+$l.spreadMethod.baseVal
+$l.gradientUnits.baseVal
+$l.x2.baseVal.value
+$l.x2.baseVal.valueInSpecifiedUnits
+$st.offset.baseVal
+($l.spreadMethod.baseVal = 3, $l.getAttribute('spreadMethod'))
+$l.spreadMethod.baseVal = 9
+$s.checkIntersection($c, $s.createSVGRect())
+[...$s.getIntersectionList(Object.assign($s.createSVGRect(), { x: 60, y: 10, width: 200, height: 100 }), null)].map((e) => e.id)
+$s.suspendRedraw(5)
+$s.getCurrentTime() >= 0
+$s.animationsPaused()
+$r.focus
+SVGElement.prototype.hasOwnProperty('className')
+String(new DOMMatrix($c.getCTM()))
+$s.requiredExtensions
+$c.requiredExtensions.numberOfItems
+SVGPathElement.prototype.__proto__ === SVGGeometryElement.prototype
+Object.prototype.toString.call(document.createElementNS('http://www.w3.org/2000/svg', 'nothing'))
+new SVGElement()`);
+</script>

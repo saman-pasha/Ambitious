@@ -3,16 +3,17 @@
 Made by a script every ten minutes while work is going on, so that a lost machine loses nothing. Finished work is on `main`;
 nothing is developed here, and this branch can be deleted once its packages are on `main`.
 
-As of 2026-12-23 18:12 UTC, main at `23bd226`:
+As of 2026-12-23 18:22 UTC, main at `23bd226`:
 
-- 12at-events: `23bd226ebf57dc31d2f3d942a3b50e45eaf3beeb` (its commits, nothing beside them; 0 commits past main)
-- 12at-platform: `23bd226ebf57dc31d2f3d942a3b50e45eaf3beeb` (its commits, nothing beside them; 0 commits past main)
-- 12at-interfaces: `2684c68fcdc56bb2f33da45448351ef7247c8cce` (its commits and what is not committed yet; 0 commits past main)
-- 12bo-web-apps: `ebe4388d3a9eae18a4e4306838a49c4c375d3e53` (its commits and what is not committed yet; 3 commits past main)
-- 12bt-conditions: `e6027dce7ceb96ffe4a973b4b1cb1269cd410c7d` (its commits and what is not committed yet; 0 commits past main)
+- main-not-pushed: `ae91678702efbb4436fa35ac94ad46891eca14d0` (its commits and what is not committed yet; 0 commits past main)
+- 12at-events: `8f7c4fca3e0dedc913566e246e86f55afbacb1ab` (its commits and what is not committed yet; 0 commits past main)
+- 12at-platform: `8e467db219f3a30e205f46552338c71417695c6c` (its commits and what is not committed yet; 0 commits past main)
+- 12at-interfaces: `c99ac7d37d0733723a6ddd8387a1e5d71754804c` (its commits and what is not committed yet; 2 commits past main)
+- 12bo-web-apps: `83e91490de0bb60b15c608ec5787ca5dfb2ea203` (its commits and what is not committed yet; 3 commits past main)
+- 12bt-conditions: `a1daf48f8970fab3bbee673fd510f8b33354f9ab` (its commits and what is not committed yet; 0 commits past main)
 - 12bd-css-nesting: `bfb19852aa7e477251fb4cb7cc4b2ccc2bb0b94c` (its commits, nothing beside them; 5 commits past main)
-- 12be-boxes-tables: `63b338e82f2d4f531d4717a5fe1eed48400ae7cb` (its commits and what is not committed yet; 4 commits past main)
-- 12bf-js-stacks: `ae25ff77e6d52b4376362fd0413eb505fa3a7607` (its commits and what is not committed yet; 11 commits past main)
+- 12be-boxes-tables: `9137a7aea96fbb7a4604431cd8b72de939b72572` (its commits and what is not committed yet; 5 commits past main)
+- 12bf-js-stacks: `f3610219b53316ab8561ea89cbbf23e203160452` (its commits and what is not committed yet; 11 commits past main)
 - w-clock: `c9cd6f2ad4150822d8dc42f0527ec5da5be93b5b` (its commits and what is not committed yet; 0 commits past main)
 
 To take one up again: `git fetch origin claude/lucid-keller-u34ns3`, then `git worktree add -b NAME ../NAME HASH`.

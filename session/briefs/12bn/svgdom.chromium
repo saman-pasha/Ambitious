@@ -1,0 +1,108 @@
+$s.width.baseVal.value => 300
+$s.width.baseVal.unitType => 1
+$s.width.baseVal.valueAsString => "300"
+$s.width.animVal === $s.width.baseVal => false
+$s.width === $s.width => true
+$s.viewBox.baseVal.width => 600
+$s.viewBox.baseVal => SVGRect
+$s.preserveAspectRatio.baseVal.align => 6
+$i.preserveAspectRatio.baseVal.meetOrSlice => 2
+$s.currentScale => 1
+$s.currentTranslate.x => 0
+$s.createSVGPoint() => SVGPoint
+$s.createSVGRect() => SVGRect
+$s.createSVGMatrix() => SVGMatrix
+$s.createSVGNumber().value => 0
+$s.createSVGLength().valueAsString => "0"
+$s.createSVGTransform().type => 1
+$s.createSVGTransformFromMatrix($s.createSVGMatrix().translate(5, 6)).matrix.e => 5
+$s.getElementById('r') => SVGRectElement#r
+$r.ownerSVGElement => SVGSVGElement#s
+$r.viewportElement => SVGSVGElement#s
+$s.ownerSVGElement => null
+$nr.viewportElement => SVGSVGElement#n
+$r.nearestViewportElement => SVGSVGElement#s
+$r.x.baseVal.value => 37.795
+$r.x.baseVal.valueInSpecifiedUnits => 1
+$r.x.baseVal.unitType => 6
+$r.y.baseVal.value => 30
+$r.height.baseVal.value => 20
+$r.ry.baseVal.value => 0
+($r.x.baseVal.convertToSpecifiedUnits(SVGLength.SVG_LENGTHTYPE_PX), $r.getAttribute('x')) => "37.7953px"
+($r.width.baseVal.value = 70, $r.getAttribute('width')) => "70"
+($r.width.baseVal.valueAsString = '3em', $r.width.baseVal.value) => 30
+$r.width.baseVal.valueAsString = 'wide' => throws SyntaxError: Failed to set the 'valueAsString' property on 'SVGLength': The value provided ('wide') is invalid.
+($r.width.baseVal.newValueSpecifiedUnits(6, 1), $r.getAttribute('width')) => "1cm"
+$r.width.baseVal.newValueSpecifiedUnits(99, 1) => throws NotSupportedError: Failed to execute 'newValueSpecifiedUnits' on 'SVGLength': Cannot set value with unknown or invalid units (99).
+$r.className => SVGAnimatedString
+$r.className.baseVal => ""
+($r.className.baseVal = 'a b', $r.getAttribute('class') + $r.classList.length) => "a b2"
+$r.style.fontSize => "10px"
+$r.dataset => DOMStringMap
+$r.tabIndex => -1
+[$g.getBBox().x, $g.getBBox().y, $g.getBBox().width, $g.getBBox().height] => [37.795, 30, 37.795, 20]
+[$c.getBBox().x, $c.getBBox().width] => [60, 80]
+[$q.getBBox().x, $q.getBBox().y, $q.getBBox().width, $q.getBBox().height] => [-10.355, 0, 110.355, 100]
+[$c.getCTM().a, $c.getCTM().e] => [0.5, 0]
+[$g.getCTM().a, $g.getCTM().b, $g.getCTM().e] => [0.866, 0.5, 8.17]
+[$c.getScreenCTM().a, $c.getScreenCTM().f] => [0.5, 0]
+$p.getCTM() => SVGMatrix
+$g.transform.baseVal.numberOfItems => 3
+$g.transform.baseVal.length => 3
+$g.transform.baseVal[0].type => 2
+[$g.transform.baseVal.getItem(2).type, $g.transform.baseVal.getItem(2).angle, $g.transform.baseVal.getItem(2).matrix.a] => [4, 30, 0.866]
+$g.transform.baseVal.getItem(3) => throws IndexSizeError: Failed to execute 'getItem' on 'SVGTransformList': The index provided (3) is greater than or equal to the maximum bound (3).
+$g.transform.baseVal.consolidate().matrix.a => 1.732
+$g.getAttribute('transform') => "translate(10 20) scale(2) rotate(30, 5, 5)"
+($g.transform.baseVal.appendItem($s.createSVGTransform()), $g.getAttribute('transform')) => "matrix(1.73205 1 -1 1.73205 16.3397 16.3397) matrix(1 0 0 1 0 0)"
+($g.transform.baseVal.clear(), $g.getAttribute('transform')) => null
+$q.getTotalLength() => 436.685
+[$q.getPointAtLength(50).x, $q.getPointAtLength(250).x, $q.getPointAtLength(250).y] => [50, 4.884, 99.842]
+$q.pathLength.baseVal => 200
+$q.isPointInFill(new DOMPoint(10, 5)) => true
+$q.isPointInStroke({ x: 10, y: 0 }) => true
+$q.getPathData => undefined
+$q.getPathSegmentAtLength => undefined
+$c.getTotalLength() => 250.921
+$o.points.numberOfItems => 3
+[$o.points.getItem(1).x, $o.points[2].y] => [10, 10]
+($o.points.appendItem($s.createSVGPoint()), $o.getAttribute('points')) => "0 0 10 0 10 10 0 0"
+($o.points[0].x = 7, $o.getAttribute('points')) => "7 0 10 0 10 10 0 0"
+$o.animatedPoints.length => 4
+$t.getNumberOfChars() => 12
+$t.getComputedTextLength() > 0 => true
+$t.textLength.baseVal.value => 100
+$t.lengthAdjust.baseVal => 1
+$t.x.baseVal.numberOfItems => 3
+$t.x.baseVal.getItem(1).value => 20
+$t.getStartPositionOfChar(1).x => 20
+$t.getSubStringLength(0, 3) > 0 => true
+$t.getCharNumAtPosition($t.getStartPositionOfChar(2)) >= 0 => true
+$t.getRotationOfChar(0) => 0
+$t.getExtentOfChar(0).height > 0 => true
+$t.getStartPositionOfChar(99) => throws IndexSizeError: Failed to execute 'getStartPositionOfChar' on 'SVGTextContentElement': The charnum provided (99) is greater than the maximum bound (12).
+$ts.dx.baseVal.getItem(0).value => 5
+$u.href.baseVal => "#p"
+($u.href.baseVal = '#q', $u.getAttribute('href')) => "#q"
+$u.instanceRoot => undefined
+$l.gradientTransform.baseVal[0].angle => 10
+$l.spreadMethod.baseVal => 2
+$l.gradientUnits.baseVal => 2
+$l.x2.baseVal.value => 600
+$l.x2.baseVal.valueInSpecifiedUnits => 100
+$st.offset.baseVal => 0.5
+($l.spreadMethod.baseVal = 3, $l.getAttribute('spreadMethod')) => "repeat"
+$l.spreadMethod.baseVal = 9 => throws TypeError: Failed to set the 'baseVal' property on 'SVGAnimatedEnumeration': The enumeration value provided (9) is larger than the largest allowed value (3).
+$s.checkIntersection($c, $s.createSVGRect()) => false
+[...$s.getIntersectionList(Object.assign($s.createSVGRect(), { x: 60, y: 10, width: 200, height: 100 }), null)].map((e) => e.id) => ["c"]
+$s.suspendRedraw(5) => 1
+$s.getCurrentTime() >= 0 => true
+$s.animationsPaused() => false
+$r.focus => function focus() { [native code] }
+SVGElement.prototype.hasOwnProperty('className') => true
+String(new DOMMatrix($c.getCTM())) => throws SyntaxError: Failed to construct 'DOMMatrix': Failed to parse '[object SVGMatrix]'.
+$s.requiredExtensions => SVGStringList
+$c.requiredExtensions.numberOfItems => 0
+SVGPathElement.prototype.__proto__ === SVGGeometryElement.prototype => true
+Object.prototype.toString.call(document.createElementNS('http://www.w3.org/2000/svg', 'nothing')) => "[object SVGElement]"
+new SVGElement() => throws TypeError: Failed to construct 'SVGElement': Illegal constructor
