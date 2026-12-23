@@ -1,0 +1,99 @@
+no new TypeError: Failed to construct 'URLSearchParams': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+none []
+undefined []
+null null=
+number 5=
+string a=b&c=&=d&e=%3Df&++=%25zz&%C3%BC=%E2%98%83
+two ? %3Fa=
+record 1=2&b=1&a=undefined&x+y=1%2C2
+symbol key TypeError: Failed to construct 'URLSearchParams': Cannot convert a Symbol value to a string
+hidden symbol key b=1
+hidden key b=1
+pairs a=1&a=2&x=y
+pair of 3 TypeError: Failed to construct 'URLSearchParams': Failed to construct 'URLSearchParams': Sequence initializer must only contain pair elements
+pair of 1 TypeError: Failed to construct 'URLSearchParams': Failed to construct 'URLSearchParams': Sequence initializer must only contain pair elements
+pair a string TypeError: Failed to construct 'URLSearchParams': The provided value cannot be converted to a sequence.
+pair a number TypeError: Failed to construct 'URLSearchParams': The provided value cannot be converted to a sequence.
+pair null TypeError: Failed to construct 'URLSearchParams': The provided value cannot be converted to a sequence.
+bad member TypeError: Failed to construct 'URLSearchParams': The object must have a callable @@iterator property.
+iterable g=1&h=2
+map m=1
+another x=1&y=2 x=1&y=2&z=3
+a function []
+a string object TypeError: Failed to construct 'URLSearchParams': The provided value cannot be converted to a sequence.
+array []
+iterator null TypeError: Failed to construct 'URLSearchParams': Cannot convert a Symbol value to a string
+iterator bad TypeError: Failed to construct 'URLSearchParams': @@iterator must be a callable.
+symbol value TypeError: Failed to construct 'URLSearchParams': Cannot convert a Symbol value to a string
+symbol TypeError: Failed to construct 'URLSearchParams': Cannot convert a Symbol value to a string
+symbol in a pair TypeError: Failed to construct 'URLSearchParams': Cannot convert a Symbol value to a string
+throwing getter RangeError: mine
+form a=1
+headers a=2&b=1
+surrogates %EF%BF%BD=%EF%BF%BD%EF%BF%BD=2%F0%9F%98%80=%EF%BF%BD
+5 1 null ["1","3","1"] [] true true false true false
+a=1&b=2&a=3&c=&a=1&d=x+y%26%3D%2B%25
+a=1&b=2&c=&a=1&d=x+y%26%3D%2B%25
+b=2&c=&d=x+y%26%3D%2B%25
+b=new&c=&d=x+y%26%3D%2B%25&q=made
+b=one&c=&d=x+y%26%3D%2B%25&q=made
+append 0 TypeError: Failed to execute 'append' on 'URLSearchParams': 2 arguments required, but only 0 present.
+append 1 TypeError: Failed to execute 'append' on 'URLSearchParams': 2 arguments required, but only 1 present.
+delete 0 TypeError: Failed to execute 'delete' on 'URLSearchParams': 1 argument required, but only 0 present.
+get 0 TypeError: Failed to execute 'get' on 'URLSearchParams': 1 argument required, but only 0 present.
+getAll 0 TypeError: Failed to execute 'getAll' on 'URLSearchParams': 1 argument required, but only 0 present.
+has 0 TypeError: Failed to execute 'has' on 'URLSearchParams': 1 argument required, but only 0 present.
+set 0 TypeError: Failed to execute 'set' on 'URLSearchParams': 2 arguments required, but only 0 present.
+set 1 TypeError: Failed to execute 'set' on 'URLSearchParams': 2 arguments required, but only 1 present.
+forEach 0 TypeError: Failed to execute 'forEach' on 'URLSearchParams': 1 argument required, but only 0 present.
+forEach 1 TypeError: Failed to execute 'forEach' on 'URLSearchParams': parameter 1 is not of type 'Function'.
+get 1 TypeError: Failed to execute 'get' on 'URLSearchParams': Cannot convert a Symbol value to a string
+append 2 TypeError: Failed to execute 'append' on 'URLSearchParams': Cannot convert a Symbol value to a string
+illegal TypeError: Illegal invocation
+size illegal TypeError: Illegal invocation
+size set TypeError: Cannot set property size of [object URLSearchParams] which has only a getter
+=7&A=6&a=2&a=1&aa=5&z=1&😀=4&￿=3
+k0=0&k0=13&k0=26&k0=39&k0=52&k0=65&k0=78&k0=91&k0=104&k0=117&k0=130&k0=143&k0=156&k0=169&k0=182&k0=195&k1=7&k1=20&k1=33&k1=46&k1=59&k1=72&k1=85&k1=98&k1=111&k1=124&k1=137&k1=150&k1=163&k1=176&k1=189&k10=5&k10=18&k10=31&k10=44&k10=57&k10=70&k10=83&k10=96&k10=109&k10=122&k10=135&k10=148&k10=161&k10=174&k10=187&k11=12&k11=25&k11=38&k11=51&k11=64&k11=77&k11=90&k11=103&k11=116&k11=129&k11=142&k11=155&k11=168&k11=181&k11=194&k12=6&k12=19&k12=32&k12=45&k12=58&k12=71&k12=84&k12=97&k12=110&k12=123&k12=136&k12=149&k12=162&k12=175&k12=188&k2=1&k2=14&k2=27&k2=40&k2=53&k2=66&k2=79&k2=92&k2=105&k2=118&k2=131&k2=144&k2=157&k2=170&k2=183&k2=196&k3=8&k3=21&k3=34&k3=47&k3=60&k3=73&k3=86&k3=99&k3=112&k3=125&k3=138&k3=151&k3=164&k3=177&k3=190&k4=2&k4=15&k4=28&k4=41&k4=54&k4=67&k4=80&k4=93&k4=106&k4=119&k4=132&k4=145&k4=158&k4=171&k4=184&k4=197&k5=9&k5=22&k5=35&k5=48&k5=61&k5=74&k5=87&k5=100&k5=113&k5=126&k5=139&k5=152&k5=165&k5=178&k5=191&k6=3&k6=16&k6=29&k6=42&k6=55&k6=68&k6=81&k6=94&k6=107&k6=120&k6=133&k6=146&k6=159&k6=172&k6=185&k6=198&k7=10&k7=23&k7=36&k7=49&k7=62&k7=75&k7=88&k7=101&k7=114&k7=127&k7=140&k7=153&k7=166&k7=179&k7=192&k8=4&k8=17&k8=30&k8=43&k8=56&k8=69&k8=82&k8=95&k8=108&k8=121&k8=134&k8=147&k8=160&k8=173&k8=186&k8=199&k9=11&k9=24&k9=37&k9=50&k9=63&k9=76&k9=89&k9=102&k9=115&k9=128&k9=141&k9=154&k9=167&k9=180&k9=193
+[["b","one"],["c",""],["d","x y&=+%"],["q","made"]] ["b","c","d","q"] ["one","","x y&=+%","made"] [["b","one"],["c",""],["d","x y&=+%"],["q","made"]] true entries
+[object URLSearchParams Iterator] function true {"done":false,"value":["b","one"]} [object URLSearchParams] object
+next true true
+next illegal TypeError: Illegal invocation
+a,c,n1,n2,n3,n4 b=2&c=3&n1=1&n2=1&n3=1&n4=1
+a1truetrue,c3truetrue,d4truetrue
+forEach throws RangeError: mine
+true x=1&y=a+b&%25zz=q http://a/?x=1&y=a%20b&%zz=q#h
+http://a/?x=1&y=a+b&%25zz=q&n=v+w#h ?x=1&y=a+b&%25zz=q&n=v+w
+http://a/?y=a+b&%25zz=q&n=v+w#h
+k=1 1
+h=2&h=3 true
+http://b/
+http://b/?p=%27%22%3C%3E%60%7E*-._%21%28%29
+[] http://b/
+http://b/
+http://b/?=#z
+http://a/?b=~&a=%7E
+http://a/?b=%7E&a=%7E
+http://a/?a=%7E&b=%7E
+[["c","2"]]
+b=1&c=2 http://a/z?b=1&c=2
+http://a/ http://a/?q=1
+fetch body application/x-www-form-urlencoded;charset=UTF-8
+application/x-www-form-urlencoded;charset=UTF-8
+ {} false undefined
+subclass a,1true
+[object Headers Iterator] function {"done":false,"value":["a","3"]} ["a","b","x-y"] ["3","1","2"] true
+a3,x-y2,z9
+a3,x-y2,z9,a3truetrue,x-y2truetrue,z9truetrue
+headers forEach TypeError: Failed to execute 'forEach' on 'Headers': 1 argument required, but only 0 present.
+headers forEach 1 TypeError: Failed to execute 'forEach' on 'Headers': parameter 1 is not of type 'Function'.
+headers next TypeError: Illegal invocation
+[object FormData Iterator] {"done":false,"value":["a","1"]} [["a","1"],["b","x\ny"],["a","2"]] ["a","b","a"] ["1","x\ny","2"]
+a1,a2,n1,n2
+a1,a2,n1,n2,a1true,a2true,n1true,n2true
+form forEach TypeError: Failed to execute 'forEach' on 'FormData': 1 argument required, but only 0 present.
+form forEach 1 TypeError: Failed to execute 'forEach' on 'FormData': parameter 1 is not of type 'Function'.
+form next TypeError: Illegal invocation
+a=1+2&b=%C3%BC
+a=1
+-- requests
+A GET /url-params.html

@@ -42,6 +42,8 @@ amb_interface(script);
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void sh_page_url_v(js_vm *vm, vector<char> *out);
 int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out);
+int script_url_rewrites(const char *page, size_t pn, const char *u, size_t n);
+void script_url_part(const char *u, size_t n, int part, vector<char> *out);
 void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out);
 
 enum {
@@ -147,17 +149,15 @@ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
         int ok = script_url_resolve(vm, data(ref), len(ref), &abs);
         if (!ok) script_url_broken(vm, data(ref), len(ref), &abs);
         push(abs, 0);
-        char o1[600], o2[600];
-        int a = net_url_origin(data(page), o1, sizeof o1), b = ok && net_url_origin(data(abs), o2, sizeof o2);
-        if (!a || !b || strcmp(o1, o2) != 0) {
-            vector<char> msg;
+        if (!ok || !script_url_rewrites(data(page), len(page) - 1, data(abs), len(abs) - 1)) {
+            vector<char> msg, its;
+            script_url_part(data(page), len(page) - 1, URL_ORIGIN, &its);
             append_range(msg, pre[replace], strlen(pre[replace]));
             append_range(msg, "A history state object with URL '", 33);
             append_range(msg, data(abs), len(abs) - 1);
             append_range(msg, "' cannot be created in a document with origin '", 47);
-            /* (a char array beside a string literal in a conditional is miscompiled: a toolchain finding) */
-            if (!a) snprintf(o1, sizeof o1, "null");
-            append_range(msg, o1, strlen(o1));
+            if (strncmp(data(page), "file:", 5) == 0) append_range(msg, "null", 4);
+            else append_range(msg, data(its), len(its));
             append_range(msg, "' and URL '", 11);
             append_range(msg, data(page), len(page) - 1);
             append_range(msg, "'.", 3);

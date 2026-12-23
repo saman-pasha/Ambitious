@@ -32,12 +32,8 @@ static const struct { const char *name; int part; } sl_parts[] = {
     { "href", URL_HREF }, { "origin", URL_ORIGIN }, { "protocol", URL_PROTOCOL }, { "host", URL_HOST }, { "hostname", URL_HOSTNAME }, { "port", URL_PORT },
     { "pathname", URL_PATHNAME }, { "search", URL_SEARCH }, { "hash", URL_HASH } };
 
-static void sl_url(js_vm *vm, vector<char> *out) {
-    char u[8400];
-    sh_page_url(vm, u, sizeof u);
-    clear(*out);
-    append_range(*out, u, strlen(u));
-}
+void sh_page_url_v(js_vm *vm, vector<char> *out);
+static void sl_url(js_vm *vm, vector<char> *out) { sh_page_url_v(vm, out); }
 static jv sl_syntax(js_vm *vm, const char *who, const vector<char> *what, const char *why) {
     vector<char> msg;
     append_range(msg, who, strlen(who));

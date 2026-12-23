@@ -1,0 +1,53 @@
+none | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+unconnected http://127.0.0.1:PORTA/one/
+appended | http://127.0.0.1:PORTA/one/ | http://127.0.0.1:PORTA/one/x
+a second before it | http://127.0.0.1:PORTA/two/ | http://127.0.0.1:PORTA/two/x
+changed | http://127.0.0.1:PORTA/three/x | http://127.0.0.1:PORTA/three/x
+http://127.0.0.1:PORTA/three/x three/x
+its href gone | http://127.0.0.1:PORTA/one/ | http://127.0.0.1:PORTA/one/x
+[http://127.0.0.1:PORTA/base-script.html]
+empty href | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+[http://127.0.0.1:PORTA/base-script.html]
+no URL | about:blank | x
+http://[
+'data' URLs may not be used as base URLs for a document.
+data: | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+data:text/plain,x
+data: again | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+'javascript' URLs may not be used as base URLs for a document.
+javascript: | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+blob: | blob:x | x
+about: | about:blank | x
+of a host | http://other.test/a/b?c#d | http://other.test/a/x
+http://other.test/a/b?c#d
+mailto: | mailto:x | x
+file: | file:///x/y | file:///x/x
+white space | http://127.0.0.1:PORTA/sp%20ace/ | http://127.0.0.1:PORTA/sp%20ace/x
+http://127.0.0.1:PORTA/sp%20ace/
+removed | http://127.0.0.1:PORTA/one/ | http://127.0.0.1:PORTA/one/x
+both removed | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+in a shadow tree | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+http://127.0.0.1:PORTA/y http://127.0.0.1:PORTA/base-script.html
+in a template | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+of SVG | http://127.0.0.1:PORTA/base-script.html | http://127.0.0.1:PORTA/x
+in a div | http://127.0.0.1:PORTA/deep/ | http://127.0.0.1:PORTA/deep/x
+a fragment http://127.0.0.1:PORTA/deep/z
+after pushState | http://127.0.0.1:PORTA/deep/ | http://127.0.0.1:PORTA/deep/x
+no base after pushState | http://127.0.0.1:PORTA/moved/here?x | http://127.0.0.1:PORTA/moved/x
+hash set | http://127.0.0.1:PORTA/moved/here?x#three | http://127.0.0.1:PORTA/moved/x
+replaced | http://127.0.0.1:PORTA/moved/here?q#four | http://127.0.0.1:PORTA/moved/x
+a base with a fragment | http://127.0.0.1:PORTA/moved/sub/#five | http://127.0.0.1:PORTA/moved/sub/x
+hash set under a base | http://127.0.0.1:PORTA/moved/sub/#five | http://127.0.0.1:PORTA/moved/sub/x
+a base of a fragment | http://127.0.0.1:PORTA/moved/here?q#six | http://127.0.0.1:PORTA/moved/x
+http://127.0.0.1:PORTA/moved/here?q#six
+a base of a query | http://127.0.0.1:PORTA/moved/here?r | http://127.0.0.1:PORTA/moved/x
+http://127.0.0.1:PORTA/moved/here?r
+replaced by nothing | http://127.0.0.1:PORTA/moved/here?r | http://127.0.0.1:PORTA/moved/x
+without it | http://127.0.0.1:PORTA/moved/here?q#five | http://127.0.0.1:PORTA/moved/x
+http://127.0.0.1:PORTA/moved/here?q http://127.0.0.1:PORTA/moved/here?q#x
+TypeError: Failed to construct 'Request': Failed to parse URL from x
+SyntaxError: Failed to execute 'open' on 'XMLHttpRequest': Invalid URL
+<base href="/one/" target="_blank">
+done
+-- requests
+A GET /base-script.html

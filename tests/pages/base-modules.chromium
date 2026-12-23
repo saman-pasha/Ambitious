@@ -1,0 +1,13 @@
+module /at/early.mjs http://127.0.0.1:PORTA/at/early.mjs
+module /dir/three/at/late.mjs http://127.0.0.1:PORTA/dir/three/at/late.mjs
+/at/early.mjs /dir/three/at/late.mjs
+http://127.0.0.1:PORTA/dir/three/ http://127.0.0.1:PORTA/dir/three/x.mjs http://127.0.0.1:PORTA/at/early.mjs http://127.0.0.1:PORTA/dir/four/
+last http://127.0.0.1:PORTA/dir/three/
+module /dir/three/at/after-change.mjs http://127.0.0.1:PORTA/dir/three/at/after-change.mjs
+/dir/three/at/after-change.mjs
+done
+-- requests
+A GET /at/early.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/three/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /base-modules.html
+A GET /dir/three/at/after-change.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/three/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /dir/three/at/late.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/three/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin

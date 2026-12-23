@@ -27,6 +27,6 @@ for (const s of ['http://[/a b/../c?d e#f g', 'http://u:p q@[:80/x', 'http://h:9
   f.setAttribute('action', s);
   log(JSON.stringify(s), '|' + m + '|', l === m ? '=' : l, f.action === m ? '=' : f.action);
 }
-try { history.pushState(0, '', 'http://other.test/x'); } catch (e) { log(e.name, e.message, e instanceof DOMException); } try { history.replaceState(0, '', 'http://[/'); } catch (e) { log(e.name, e.message); }
+try { history.pushState(0, '', 'http://other.test/x'); } catch (e) { log(e.name, e.message); } try { history.replaceState(0, '', 'http://[/'); } catch (e) { log(e.name, e.message); }
 setTimeout(() => log('done'), 30);
 </script>

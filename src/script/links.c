@@ -28,6 +28,7 @@ int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void script_url_part(const char *u, size_t n, int part, vector<char> *out);
 int script_url_put(const char *u, size_t n, int part, const char *v, size_t vn, vector<char> *out);
 int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out);
+void sh_page_url_v(js_vm *vm, vector<char> *out);
 void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out);
 
 /* ---- the document's base URL ---- */
@@ -211,6 +212,17 @@ void script_url_part(const char *u, size_t n, int part, vector<char> *out) {
     size_t k = url_attr(data(t), &p, part, data(z), len(z));
     append_range(*out, data(z), k);
 }
+/* whether a document at the URL page may take the URL u for its own (HTML 7.2.6; Chromium's HistoryCanChangeToUrl): of a
+   web page, the same but for its path, query and fragment; of a file or any other, but for its query and fragment */
+int script_url_rewrites(const char *page, size_t pn, const char *u, size_t n) {
+    vector<char> a, b;
+    url_parts p, q;
+    resize(a, 3 * pn + 64);
+    resize(b, 3 * n + 64);
+    if (!url_parse(pn ? page : "", pn, 0, 0, data(a), len(a), &p) || !url_parse(n ? u : "", n, 0, 0, data(b), len(b), &q)) return 0;
+    size_t i = p.special >= 3 ? p.path_start : p.path_end, j = p.special >= 3 ? q.path_start : q.path_end;
+    return i == j && memcmp(data(a), data(b), i) == 0;
+}
 int script_url_put(const char *u, size_t n, int part, const char *v, size_t vn, vector<char> *out) {
     vector<char> t;
     url_parts p, q;
@@ -375,6 +387,14 @@ static int lk_part_set(js_vm *vm, uint32_t x, int part, jv v) {
     dom_document *d = vm->host->d;
     vector<char> t, u, to;
     if (part == URL_ORIGIN) return 1;
+    if (jv_is_sym(v)) {
+        static const char *const names[] = { "href", "protocol", "username", "password", "host", "hostname", "port", "pathname", "search", "hash", "origin" };
+        char msg[200];
+        snprintf(msg, sizeof msg, "Failed to set the '%s' property on '%s': Cannot convert a Symbol value to a string", names[part],
+                 sh_named(d, x, "a") ? "HTMLAnchorElement" : "HTMLAreaElement");
+        js_throw_msg(vm, vm->type_error_proto, msg);
+        return 0;
+    }
     if (!sh_utf8(vm, v, &t)) return 0;
     if (!lk_link_url(vm, x, &u) || !script_url_put(data(u), len(u), part, data(t), len(t), &to)) return 1;
     dom_set_attribute(d, node_handle(d, x), "href", 4, data(to), len(to));
@@ -388,6 +408,12 @@ jv script_link_string(js_vm *vm, jv thisv) {
     return script_link_get(vm, x, LN_HREF, &handled);
 }
 
+/* the document's URL, whole */
+static jv lk_page(js_vm *vm) {
+    vector<char> u;
+    sh_page_url_v(vm, &u);
+    return sh_str(vm, len(u) ? data(u) : "", len(u));
+}
 jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
@@ -399,7 +425,7 @@ jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled) {
     }
     if (ln == LN_BASEURI) { sh_base_url(vm, u, sizeof u); return sh_cstr(vm, u); }
     if (d->node[x].kind == DOM_NODE_KIND_DOCUMENT) {
-        if (ln == LN_URL || ln == LN_DOCUMENTURI) { sh_page_url(vm, u, sizeof u); return sh_cstr(vm, u); }
+        if (ln == LN_URL || ln == LN_DOCUMENTURI) return lk_page(vm);
         *handled = 0;
         return JV_UNDEF;
     }
@@ -408,7 +434,7 @@ jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled) {
     if (!name) { *handled = 0; return JV_UNDEF; }
     uint32_t at = sh_attr_z(d, x, name);
     /* a form's action, a button's: the document's URL without one, or with an empty one */
-    if ((ln == LN_ACTION || ln == LN_FORMACTION) && (!at || !d->attr[at].value.len)) { sh_page_url(vm, u, sizeof u); return sh_cstr(vm, u); }
+    if ((ln == LN_ACTION || ln == LN_FORMACTION) && (!at || !d->attr[at].value.len)) return lk_page(vm);
     if (sh_named(d, x, "base")) {
         /* a base element's own: against the fallback base, that URL itself without one */
         vector<char> v, out;
