@@ -1,0 +1,255 @@
+export {a}; export const a = 1; -> SyntaxError: Duplicate export of 'a'
+var a; export default class {} export { a as default }; -> SyntaxError: Duplicate export of 'default'
+export let a; let b; export {b as a}; -> SyntaxError: Duplicate export of 'a'
+let a, b; export {a, b as a}; -> SyntaxError: Duplicate export of 'a'
+export {a}; export function a(){}; -> SyntaxError: Duplicate export of 'a'
+var a; export function a(){}; -> SyntaxError: Identifier 'a' has already been declared
+export default 1; export default function a(){}; -> SyntaxError: Duplicate export of 'default'
+export {a}; export class a{}; -> SyntaxError: Duplicate export of 'a'
+let a; export {a, a as a}; -> SyntaxError: Duplicate export of 'a'
+var a; function a(){} -> SyntaxError: Identifier 'a' has already been declared
+export default 1; export default class a {}; -> SyntaxError: Duplicate export of 'default'
+export let a; export {a}; -> SyntaxError: Duplicate export of 'a'
+var a, b; export default a; export { b as default }; -> SyntaxError: Duplicate export of 'default'
+let a; export {a, a}; -> SyntaxError: Duplicate export of 'a'
+var a; export default function() {} export { a as default }; -> SyntaxError: Duplicate export of 'default'
+export var a; export var a; -> SyntaxError: Duplicate export of 'a'
+export * as a from 'data:text/javascript,1'; let a; export {a} -> SyntaxError: Duplicate export of 'a'
+export * as a from 'data:text/javascript,1'; export * as a from 'data:text/javascript,1' -> SyntaxError: Duplicate export of 'a'
+export * as default from 'data:text/javascript,1'; export default 1 -> SyntaxError: Duplicate export of 'default'
+export * from 'data:text/javascript,1'; export * from 'data:text/javascript,1' -> ok
+export {a} from 'data:text/javascript,1'; export {a} from 'data:text/javascript,1' -> SyntaxError: Duplicate export of 'a'
+let a, b; export {a as 'x y'}; export {b as 'x y'} -> SyntaxError: Duplicate export of 'x y'
+let a; export {a as 'x y', a as "x y"} -> SyntaxError: Duplicate export of 'x y'
+let a; export {a as 'b'}; export let b; -> SyntaxError: Duplicate export of 'b'
+export let {a, b: a2} = {}; export {a2} -> SyntaxError: Duplicate export of 'a2'
+export let [a, a3] = []; export {a3} -> SyntaxError: Duplicate export of 'a3'
+export const a = 1, b = 2; export {b} -> SyntaxError: Duplicate export of 'b'
+export async function a(){} export {a} -> SyntaxError: Duplicate export of 'a'
+export function* a(){} export {a} -> SyntaxError: Duplicate export of 'a'
+var a; export {a}; export {a as b}; export {a as b} -> SyntaxError: Duplicate export of 'b'
+export {a as b, a as b}; var a; -> SyntaxError: Duplicate export of 'b'
+export {zz} -> SyntaxError: Export 'zz' is not defined in module
+export {zz as b} -> SyntaxError: Export 'zz' is not defined in module
+export {zz, yy} -> SyntaxError: Export 'yy' is not defined in module
+export {zz as default} -> SyntaxError: Export 'zz' is not defined in module
+export {zz}; { let zz; } -> SyntaxError: Export 'zz' is not defined in module
+export {zz}; function f(){ var zz } -> SyntaxError: Export 'zz' is not defined in module
+export {zz}; { var zz } -> ok
+export {zz}; { function zz(){} } -> SyntaxError: Export 'zz' is not defined in module
+function a(){} var a; -> SyntaxError: Identifier 'a' has already been declared
+function a(){} function a(){} -> SyntaxError: Identifier 'a' has already been declared
+let a; function a(){} -> SyntaxError: Identifier 'a' has already been declared
+function* a(){} var a -> SyntaxError: Identifier 'a' has already been declared
+async function a(){} function a(){} -> SyntaxError: Identifier 'a' has already been declared
+class a{} function a(){} -> SyntaxError: Identifier 'a' has already been declared
+import a from 'data:text/javascript,1'; function a(){} -> SyntaxError: Identifier 'a' has already been declared
+import a from 'data:text/javascript,1'; var a; -> SyntaxError: Identifier 'a' has already been declared
+import {a} from 'data:text/javascript,1'; let a; -> SyntaxError: Identifier 'a' has already been declared
+import {a} from 'data:text/javascript,1'; { var a; } -> SyntaxError: Identifier 'a' has already been declared
+import {a} from 'data:text/javascript,1'; { let a; } -> SyntaxError: The requested module URL does not provide an export named 'a'
+import {a} from 'data:text/javascript,1'; { function a(){} } -> SyntaxError: The requested module URL does not provide an export named 'a'
+import {a} from 'data:text/javascript,1'; function f(){ var a; } -> SyntaxError: The requested module URL does not provide an export named 'a'
+import * as a from 'data:text/javascript,1'; class a{} -> SyntaxError: Identifier 'a' has already been declared
+var a; import {a} from 'data:text/javascript,1'; -> SyntaxError: Identifier 'a' has already been declared
+function a(){} import {a} from 'data:text/javascript,1'; -> SyntaxError: Identifier 'a' has already been declared
+import a, {a} from 'data:text/javascript,1' -> SyntaxError: Identifier 'a' has already been declared
+import a, * as a from 'data:text/javascript,1' -> SyntaxError: Identifier 'a' has already been declared
+import {a, a} from 'data:text/javascript,1' -> SyntaxError: Identifier 'a' has already been declared
+import {a as b, c as b} from 'data:text/javascript,1' -> SyntaxError: Identifier 'b' has already been declared
+import {a} from 'data:text/javascript,1'; import {a} from 'data:text/javascript,1'; -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} var a; } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} { var a; } } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} } var a; -> ok
+function f(){ var a; function a(){} } -> ok
+function f(){ function a(){} var a; } -> ok
+function f(){ function a(){} function a(){} } -> ok
+function f(){ function a(){} { var a; } } -> ok
+{ var a; } function a(){} -> SyntaxError: Identifier 'a' has already been declared
+for (var a;0;); function a(){} -> SyntaxError: Identifier 'a' has already been declared
+function a(){} for (var a of []); -> SyntaxError: Identifier 'a' has already been declared
+function a(){} for (var a in {}); -> SyntaxError: Identifier 'a' has already been declared
+if (0) var a; function a(){} -> SyntaxError: Identifier 'a' has already been declared
+var {a} = {}; function a(){} -> SyntaxError: Identifier 'a' has already been declared
+var [a] = []; function a(){} -> SyntaxError: Identifier 'a' has already been declared
+var {b: a} = {}; function a(){} -> SyntaxError: Identifier 'a' has already been declared
+--> -> SyntaxError: HTML comments are not allowed in modules
+<!-- -> SyntaxError: HTML comments are not allowed in modules
+x\n--> y -> SyntaxError: HTML comments are not allowed in modules
+var x = 1; x-->0 -> ok
+var a = 1, b = 2; a<!--b -> SyntaxError: HTML comments are not allowed in modules
+/**/--> -> SyntaxError: HTML comments are not allowed in modules
+/*\n*/--> -> SyntaxError: HTML comments are not allowed in modules
+function a(){\n-->\n} -> SyntaxError: HTML comments are not allowed in modules
+function a(){\n<!--\n} -> SyntaxError: HTML comments are not allowed in modules
+1 <!-- 2 -> SyntaxError: HTML comments are not allowed in modules
+<!-- x -> SyntaxError: HTML comments are not allowed in modules
+import {a as function} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {function} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import function from 'data:text/javascript,1' -> SyntaxError: Unexpected token 'function'
+import * as function from 'data:text/javascript,1' -> SyntaxError: Unexpected token 'function'
+import a, * as function from 'data:text/javascript,1' -> SyntaxError: Unexpected token 'function'
+import a, {function} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {a as let} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {let} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import let from 'data:text/javascript,1' -> SyntaxError: Unexpected strict mode reserved word
+import * as let from 'data:text/javascript,1' -> SyntaxError: Unexpected strict mode reserved word
+import {static} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {a as eval} from 'data:text/javascript,1' -> SyntaxError: Unexpected eval or arguments in strict mode
+import {eval} from 'data:text/javascript,1' -> SyntaxError: Unexpected eval or arguments in strict mode
+import {arguments} from 'data:text/javascript,1' -> SyntaxError: Unexpected eval or arguments in strict mode
+import eval from 'data:text/javascript,1' -> SyntaxError: Unexpected eval or arguments in strict mode
+import * as arguments from 'data:text/javascript,1' -> SyntaxError: Unexpected eval or arguments in strict mode
+import {a as await} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {await} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import await from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import * as await from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {yield} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {a as yield} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {enum} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {a as enum} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {'a' as function} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {'a'} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {a as 'b'} from 'data:text/javascript,1' -> SyntaxError: Unexpected string
+import {'a' as 'b'} from 'data:text/javascript,1' -> SyntaxError: Unexpected string
+import {implements} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {a as package} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {async} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'async'
+import {of} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'of'
+import {get as set} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'get'
+import {default} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {default as x} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'default'
+import {null} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {true as false} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {this} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {if as x} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'if'
+import {if} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {class as class} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {new} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {1} from 'data:text/javascript,1' -> SyntaxError: Unexpected number
+import {a as 1} from 'data:text/javascript,1' -> SyntaxError: Unexpected number
+import {a as} from 'data:text/javascript,1' -> SyntaxError: Unexpected token '}'
+import {a b} from 'data:text/javascript,1' -> SyntaxError: Unexpected identifier 'b'
+import {a,,b} from 'data:text/javascript,1' -> SyntaxError: Unexpected token ','
+import {,} from 'data:text/javascript,1' -> SyntaxError: Unexpected token ','
+import {} from 'data:text/javascript,1' -> ok
+import {a,} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'a'
+import {a} 'data:text/javascript,1' -> SyntaxError: Unexpected string
+import {a} from x -> SyntaxError: Unexpected identifier 'x'
+import a b from 'x' -> SyntaxError: Unexpected identifier 'b'
+import a, b from 'x' -> SyntaxError: Unexpected token ','
+import a, from 'x' -> SyntaxError: Unexpected token ','
+import * from 'x' -> SyntaxError: Unexpected identifier 'from'
+import * a from 'x' -> SyntaxError: Unexpected identifier 'a'
+import * as from 'x' -> SyntaxError: Unexpected string
+import 1 -> SyntaxError: Unexpected number
+import ( -> SyntaxError: Unexpected end of input
+import {l\u0065t} from 'data:text/javascript,1' -> SyntaxError: Unexpected reserved word
+import {\u0061 as b} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'a'
+export {function} -> SyntaxError: Unexpected reserved word
+export {if as x} -> SyntaxError: Unexpected reserved word
+export {function} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'function'
+export {if as x} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'if'
+let a; export {a as function} -> ok
+let a; export {a as if} -> ok
+export {let} -> SyntaxError: Unexpected reserved word
+export {eval} -> SyntaxError: Export 'eval' is not defined in module
+export {arguments} -> SyntaxError: Export 'arguments' is not defined in module
+export {await} -> SyntaxError: Unexpected reserved word
+export {yield} -> SyntaxError: Unexpected reserved word
+export {static} -> SyntaxError: Unexpected reserved word
+export {static as x} -> SyntaxError: Unexpected reserved word
+export {static as x} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'static'
+export {'a'} -> SyntaxError: String literal module export names must be followed by a 'from' clause
+export {'a' as b} -> SyntaxError: String literal module export names must be followed by a 'from' clause
+export {'a' as b} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'a'
+export {'a' as 'c d'} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'a'
+export {'a'} from 'data:text/javascript,1' -> SyntaxError: The requested module URL does not provide an export named 'a'
+export {if, 'a', let} -> SyntaxError: Unexpected reserved word
+export * as function from 'data:text/javascript,1' -> ok
+export * as 'x y' from 'data:text/javascript,1' -> ok
+export * from x -> SyntaxError: Unexpected identifier 'x'
+export * as -> SyntaxError: Unexpected end of input
+export * -> SyntaxError: Unexpected end of input
+export var function -> SyntaxError: Unexpected token 'function'
+export function -> SyntaxError: Unexpected end of input
+export function (){} -> SyntaxError: Function statements require a function name
+export class {} -> SyntaxError: Unexpected token '{'
+export async function (){} -> SyntaxError: Function statements require a function name
+export async x -> SyntaxError: Unexpected token 'async'
+export async () => {} -> SyntaxError: Unexpected token 'async'
+export -> SyntaxError: Unexpected token 'export'
+export 1 -> SyntaxError: Unexpected token 'export'
+export a -> SyntaxError: Unexpected token 'export'
+export a = 1 -> SyntaxError: Unexpected token 'export'
+export (1) -> SyntaxError: Unexpected token 'export'
+export {a} from -> SyntaxError: Unexpected end of input
+export default -> SyntaxError: Unexpected end of input
+export default var a -> SyntaxError: Unexpected token 'var'
+export default let a -> SyntaxError: Unexpected strict mode reserved word
+export default const a = 1 -> SyntaxError: Unexpected token 'const'
+export default function () {} -> ok
+export default function a() {} export {a} -> ok
+export default class {} -> ok
+export default async () => {} -> ok
+export default async function () {} -> ok
+export default async function* () {} -> ok
+export default (1, 2) -> ok
+export default 1, 2 -> SyntaxError: Unexpected token ','
+export default a = 1 -> runs, ReferenceError
+export default [1];  -> ok
+export default function () {}() -> SyntaxError: Unexpected token ')'
+export default class {}.name -> SyntaxError: Unexpected token '.'
+while (0) export default 3 -> SyntaxError: Unexpected token 'export'
+if (1) export var a; -> SyntaxError: Unexpected token 'export'
+{ export var a; } -> SyntaxError: Unexpected token 'export'
+{ export {a} } -> SyntaxError: Unexpected token 'export'
+{ export default 1 } -> SyntaxError: Unexpected token 'export'
+function f() { export var a; } -> SyntaxError: Unexpected token 'export'
+function f() { export default 1 } -> SyntaxError: Unexpected token 'export'
+if (1) import 'data:text/javascript,1'; -> SyntaxError: Unexpected string
+{ import 'data:text/javascript,1'; } -> SyntaxError: Unexpected string
+{ import a from 'data:text/javascript,1'; } -> SyntaxError: Unexpected identifier 'a'
+do export default 1; while(0) -> SyntaxError: Unexpected token 'export'
+label: export default 1 -> SyntaxError: Unexpected token 'export'
+label: import 'data:text/javascript,1' -> SyntaxError: Unexpected string
+label: import('data:text/javascript,1') -> ok
+() => { import x from 'y' } -> SyntaxError: Unexpected identifier 'x'
+{ import('data:text/javascript,1') } -> ok
+if (1) import.meta -> ok
+switch (1) { case 1: export var a } -> SyntaxError: Unexpected token 'export'
+try { export var a } catch {} -> SyntaxError: Unexpected token 'export'
+with ({}) ; -> SyntaxError: Strict mode code may not include a with statement
+return -> SyntaxError: Illegal return statement
+await 1 -> ok
+await -> SyntaxError: Unexpected end of input
+await: 1 -> SyntaxError: Unexpected token ':'
+var await -> SyntaxError: Unexpected reserved word
+let await -> SyntaxError: Unexpected reserved word
+function await(){} -> SyntaxError: Unexpected reserved word
+class await {} -> SyntaxError: Unexpected reserved word
+await = 1 -> SyntaxError: Unexpected token '='
+(await) => 1 -> SyntaxError: Unexpected token ')'
+function f(await) {} -> SyntaxError: Unexpected reserved word
+function f() { await 1 } -> SyntaxError: Unexpected reserved word
+() => await 1 -> SyntaxError: Unexpected reserved word
+async () => await 1 -> ok
+function f() { var await } -> SyntaxError: Unexpected reserved word
+class A { static { await 1 } } -> SyntaxError: Unexpected reserved word
+yield 1 -> SyntaxError: Unexpected strict mode reserved word
+yield -> SyntaxError: Unexpected strict mode reserved word
+var yield -> SyntaxError: Unexpected strict mode reserved word
+010 -> SyntaxError: Octal literals are not allowed in strict mode.
+'\\1' -> ok
+delete x -> SyntaxError: Delete of an unqualified identifier in strict mode.
+arguments -> runs, ReferenceError
+new.target -> SyntaxError: new.target expression is not allowed here
+this -> ok
+super() -> SyntaxError: 'super' keyword unexpected here
+export let let -> SyntaxError: Unexpected strict mode reserved word
+export let [let] = [] -> SyntaxError: Unexpected strict mode reserved word
+export const a -> SyntaxError: Missing initializer in const declaration
+export let {a} -> SyntaxError: Missing initializer in destructuring declaration
+html = <a> -> SyntaxError: Unexpected token '<'
+#x -> SyntaxError: Private field '#x' must be declared in an enclosing class

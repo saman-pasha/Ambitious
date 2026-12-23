@@ -1,0 +1,203 @@
+"({ g: { x } } = O)" -> Error: g @ 1:7
+"var { g: { x } } = O" -> Error: g @ 1:10
+"var { g: { } } = O" -> Error: g @ 1:10
+"var { a: { b: q }, g: { c } } = O" -> Error: g @ 1:23
+"var { a: { b: q }, g: [c] } = O" -> Error: g @ 1:23
+"var { a: q, g: { c } } = O" -> Error: g @ 1:16
+"var { a: q, g: { c } = 1 } = O" -> Error: g @ 1:16
+"var { a: q, g: { c: { d } } } = O" -> Error: g @ 1:16
+"var { a: q, g: { c: { d } } = nope } = O" -> Error: g @ 1:16
+"var { a: q, u: { c } = nope } = O" -> ReferenceError: nope is not defined @ 1:24
+"var { a: q, u: [c] = nope } = O" -> ReferenceError: nope is not defined @ 1:22
+"var { a: q, u: [c] = 5 } = O" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:16
+"var { a: q, u: { c } = null } = O" -> TypeError: Cannot destructure property 'c' of 'null' as it is null. @ 1:18
+"var { a: q, u: { [T]: c } = 1 } = O" -> Error: s @ 1:19
+"var { a: q, n: { [T]: c } } = O" -> TypeError: Cannot destructure property 'n' of 'O' as it is null. @ 1:16
+"var { a: q, n: { ...c } } = O" -> TypeError: Cannot read properties of null @ 1:21
+"var { a: q, [T]: { c } } = O" -> Error: s @ 1:14
+"var { a: q, [T]: [c] } = O" -> Error: s @ 1:14
+"var { a: q, [\"g\"]: { c } } = O" -> Error: g @ 1:20
+"var { a: q, [\"g\"]: [c] } = O" -> Error: g @ 1:20
+"var { a: q, [\"g\"]: c } = O" -> Error: g @ 1:20
+"({ a: q9, [\"g\"]: O.x } = O)" -> Error: g @ 1:18
+"({ a: q9, [\"g\"]: { c } } = O)" -> Error: g @ 1:18
+"({ a: q9, [\"g\"]: [c] } = O)" -> Error: g @ 1:18
+"[{ x }] = IN" -> Error: n @ 1:2
+"[[x]] = IN" -> Error: n @ 1:2
+"[{ g }] = [O]" -> Error: g @ 1:4
+"[{ g: { x } }] = [O]" -> Error: g @ 1:7
+"[{ }] = [null]" -> TypeError: Cannot read properties of null @ 1:2
+"[{ }] = IN" -> Error: n @ 1:2
+"[{ [T]: x }] = IN" -> Error: n @ 1:2
+"[{ [T]: x }] = [1]" -> Error: s @ 1:5
+"[{ ...x }] = IN" -> Error: n @ 1:2
+"[{ ...x }] = [null]" -> TypeError: Cannot read properties of null @ 1:7
+"var [{ x }] = IN" -> Error: n @ 1:6
+"var [[x]] = IN" -> Error: n @ 1:6
+"var [, [x]] = [1, 5]" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:8
+"var [, { x }] = [1, null]" -> TypeError: Cannot read properties of null (reading 'x') @ 1:10
+"var [, ...{ x }] = IN" -> Error: n @ 1:20
+"var [, ...[x]] = IN" -> Error: n @ 1:18
+"var [...[x]] = [IN]" -> value undefined
+"var [...[[x]]] = [IN]" -> Error: n @ 1:11
+"var [{ x } = nope] = []" -> ReferenceError: nope is not defined @ 1:14
+"var [[x] = nope] = []" -> ReferenceError: nope is not defined @ 1:12
+"var [[x] = 5] = []" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:6
+"var [{ x } = null] = []" -> TypeError: Cannot destructure property 'x' of 'null' as it is null. @ 1:8
+"(function (o) { var { x: { y } } = o; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:28 1:41
+"(function (o) { var { x: [y] } = o; })({})" -> TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'o' as it is undefined. @ 1:26 1:39
+"(function (o) { var { x: y, z: [w] } = o; })({})" -> TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'o' as it is undefined. @ 1:32 1:45
+"(function (o) { ({ x: o.y.z } = o); })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:25 1:39
+"(function (o) { ({ x: this.y.z } = o); })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:28 1:42
+"(function (o) { [o.y.z] = [1]; })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:20 1:34
+"(function (o) { [this.zz.z] = [1]; })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:23 1:38
+"(function (o) { [this.zz[1]] = [1]; })({})" -> TypeError: Cannot set properties of undefined (setting '1') @ 1:23 1:39
+"(function (o) { for (o.y.z of [1]); })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:24 1:39
+"(function (o) { for ([o.y.z] of [[1]]); })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:25 1:43
+"(function (o) { for ({ x: o.y.z } of [{}]); })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:29 1:47
+"(function (o) { for (var { x: { y } } of [{}]); })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:33 1:51
+"(function (o) { for (var { x: [y] } of [{}]); })({})" -> TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of '.for' as it is undefined. @ 1:31 1:49
+"(function (o) { for (var [y] of [5]); })({})" -> TypeError: .for is not iterable @ 1:28 1:41
+"(function (o) { for (var { y } of [null]); })({})" -> TypeError: Cannot destructure property 'y' of '.for' as it is null. @ 1:28 1:46
+"(function (o) { for (var { } of [null]); })({})" -> TypeError: Cannot destructure '.for' as it is null. @ 1:26 1:44
+"(function (o) { for (var y of IN); })({})" -> Error: n @ 1:26 1:38
+"(function (o) { for (y of IN); })({})" -> Error: n @ 1:22 1:34
+"(function (o) { for (var y of o.x); })({})" -> TypeError: o.x is not iterable @ 1:33 1:39
+"(function (o) { for (var y of o()); })(() => 1)" -> TypeError: o is not a function or its return value is not iterable @ 1:31 1:39
+"(function (o) { for (const [a, b] of Object.entries(o)) a.x.y; })({ q: 1 })" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:61 1:66
+"(function (o) { \"use strict\"; for (y9 of [1]); })({})" -> ReferenceError: y9 is not defined @ 1:36 1:50
+"(function (o) { \"use strict\"; [y9] = [1]; })({})" -> ReferenceError: y9 is not defined @ 1:32 1:45
+"(function (o) { \"use strict\"; ({ y9 } = { }); })({})" -> ReferenceError: y9 is not defined @ 1:34 1:49
+"(function (o) { \"use strict\"; ({ y: y9 } = { }); })({})" -> ReferenceError: y9 is not defined @ 1:37 1:52
+"(function (o) { const c = 1; [c] = [1]; })({})" -> TypeError: Assignment to constant variable. @ 1:31 1:43
+"(function (o) { const c = 1; ({ c } = {}); })({})" -> TypeError: Assignment to constant variable. @ 1:33 1:46
+"(function (o) { const c = 1; ({ x: c } = {}); })({})" -> TypeError: Assignment to constant variable. @ 1:36 1:49
+"(function (o) { const c = 1; for (c of [1]); })({})" -> TypeError: Assignment to constant variable. @ 1:35 1:48
+"(function (o) { const c = 1; for (c in o); })({ x: 1 })" -> TypeError: Assignment to constant variable. @ 1:35 1:46
+"(function (o) { [c] = [1]; let c; })({})" -> ReferenceError: Cannot access 'c' before initialization @ 1:18 1:37
+"(function (o) { ({ c } = {}); let c; })({})" -> ReferenceError: Cannot access 'c' before initialization @ 1:20 1:40
+"(function (o) { ({ x: c } = {}); let c; })({})" -> ReferenceError: Cannot access 'c' before initialization @ 1:23 1:43
+"(function (o) { for (c of [1]); let c; })({})" -> ReferenceError: Cannot access 'c' before initialization @ 1:22 1:42
+"(function (o) { for (c in o); let c; })({ x: 1 })" -> ReferenceError: Cannot access 'c' before initialization @ 1:22 1:40
+"(function (o) { for (const c in o) { c = 2; } })({ x: 1 })" -> TypeError: Assignment to constant variable. @ 1:40 1:49
+"(function (o) { for (const c of [1]) c = 2; })({ x: 1 })" -> TypeError: Assignment to constant variable. @ 1:40 1:47
+"(function (o) { for (const c = 1; ; c++) ; })({ x: 1 })" -> TypeError: Assignment to constant variable. @ 1:38 1:46
+"(function (o) { for (const [c] = nope; ;) ; })({ x: 1 })" -> ReferenceError: nope is not defined @ 1:34 1:47
+"(function (o) { for (const [c] = o.x; ;) ; })({ })" -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:34 1:46
+"(function (o) { for (let { c } = o.x; ;) ; })({ })" -> TypeError: Cannot destructure property 'c' of 'o.x' as it is undefined. @ 1:28 1:46
+"(function () { [this.a, this.b] = IN; })()" -> Error: n @ 1:22 1:41
+"(function () { ({ a: this.a, g: this.b } = O); })()" -> Error: g @ 1:38 1:50
+"class C1 { m() { ({ g: super.x } = O); } } new C1().m()" -> Error: g @ 1:30 1:53
+"class C1 { m() { [super.x] = IN; } } new C1().m()" -> Error: n @ 1:25 1:47
+"class C1 { m() { ({ g: super[nope] } = O); } } new C1().m()" -> ReferenceError: nope is not defined @ 1:30 1:57
+"class C1 { m() { \"use strict\"; [super.x] = [1]; } } Object.defineProperty(C1.prototype, \"x\", { value: 1 }); new C1().m()" -> value undefined
+"class C1 { #x; m(o) { ({ g: this.#x } = O); } } new C1().m()" -> Error: g @ 1:33 1:58
+"class C1 { #x; m(o) { ({ g: o.#x } = O); } } new C1().m({})" -> Error: g @ 1:30 1:55
+"class C1 { #x; m(o) { ({ a: o.#x } = O); } } new C1().m({})" -> TypeError: Cannot write private member #x to an object whose class did not declare it @ 1:30 1:55
+"class C1 { #x; m(o) { [o.#x] = [1]; } } new C1().m({})" -> TypeError: Cannot write private member #x to an object whose class did not declare it @ 1:25 1:50
+"class C1 { #x() { } m(o) { [this.#x] = [1]; } } new C1().m({})" -> TypeError: Private method '#x' is not writable @ 1:34 1:58
+"class C1 { #x; m(o) { o.#x; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:25 1:42
+"class C1 { #x; m(o) { o.#x(); } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:25 1:44
+"class C1 { #x; m(o) { this.#x(); } } new C1().m({})" -> TypeError: this[#x] is not a function @ 1:30 1:47
+"class C1 { #x; m(o) { o.#x = 1; } } new C1().m({})" -> TypeError: Cannot write private member #x to an object whose class did not declare it @ 1:28 1:46
+"class C1 { #x; m(o) { o.#x += 1; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:24 1:47
+"class C1 { #x; m(o) { o.#x++; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:24 1:44
+"class C1 { #x; m(o) { ++o.#x; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:26 1:44
+"class C1 { #x; m(o) { o.#x ??= 1; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:24 1:48
+"class C1 { #x; m(o) { o?.#x; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:24 1:43
+"class C1 { #x; m(o) { o?.#x.y; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:24 1:45
+"class C1 { #x; m(o) { o.a.#x; } } new C1().m({})" -> TypeError: Cannot read properties of undefined (reading '#x') @ 1:27 1:44
+"class C1 { #x; m(o) { o().#x; } } new C1().m(() => 1)" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:26 1:44
+"class C1 { #x; m(o) { o().#x(); } } new C1().m(() => 1)" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:26 1:46
+"class C1 { #x() { } m(o) { o.#x; } } new C1().m({})" -> TypeError: Receiver must be an instance of class C1 @ 1:30 1:47
+"class C1 { #x() { } m(o) { o.#x(); } } new C1().m({})" -> TypeError: Receiver must be an instance of class C1 @ 1:30 1:49
+"class C1 { #x() { } m(o) { o.#x = 1; } } new C1().m({})" -> TypeError: Receiver must be an instance of class C1 @ 1:30 1:51
+"class C1 { #x() { } m(o) { o.#x += 1; } } new C1().m({})" -> TypeError: Receiver must be an instance of class C1 @ 1:30 1:52
+"class C1 { #x() { } m(o) { this.#x += 1; } } new C1().m({})" -> TypeError: Private method '#x' is not writable @ 1:33 1:55
+"class C1 { #x() { } m(o) { this.#x++; } } new C1().m({})" -> TypeError: Private method '#x' is not writable @ 1:33 1:52
+"class C1 { #x() { } m(o) { ++this.#x; } } new C1().m({})" -> TypeError: Private method '#x' is not writable @ 1:35 1:52
+"class C1 { get #x() { return 1; } m(o) { this.#x = 1; } } new C1().m({})" -> TypeError: '#x' was defined without a setter @ 1:47 1:68
+"class C1 { get #x() { return 1; } m(o) { this.#x += 1; } } new C1().m({})" -> TypeError: '#x' was defined without a setter @ 1:47 1:69
+"class C1 { get #x() { return 1; } m(o) { this.#x++; } } new C1().m({})" -> TypeError: '#x' was defined without a setter @ 1:47 1:66
+"class C1 { get #x() { return 1; } m(o) { o.#x; } } new C1().m({})" -> TypeError: Receiver must be an instance of class C1 @ 1:44 1:61
+"class C1 { get #x() { return 1; } m(o) { o.#x = 1; } } new C1().m({})" -> TypeError: Receiver must be an instance of class C1 @ 1:44 1:65
+"class C1 { get #x() { throw new Error(\"q\"); } m(o) { this.#x; } } new C1().m({})" -> Error: q @ 1:29 1:59 1:76
+"class C1 { get #x() { throw new Error(\"q\"); } m(o) { this.#x(); } } new C1().m({})" -> Error: q @ 1:29 1:59 1:78
+"class C1 { set #x(v) { throw new Error(\"q\"); } m(o) { this.#x = 1; } } new C1().m({})" -> Error: q @ 1:30 1:60 1:81
+"class C1 { set #x(v) { throw new Error(\"q\"); } m(o) { this.#x; } } new C1().m({})" -> TypeError: '#x' was defined without a getter @ 1:60 1:77
+"class C1 { set #x(v) { throw new Error(\"q\"); } m(o) { this.#x(); } } new C1().m({})" -> TypeError: '#x' was defined without a getter @ 1:60 1:79
+"class C1 { set #x(v) { throw new Error(\"q\"); } m(o) { this.#x += 1; } } new C1().m({})" -> TypeError: '#x' was defined without a getter @ 1:60 1:82
+"class C1 { set #x(v) { throw new Error(\"q\"); } m(o) { this.#x++; } } new C1().m({})" -> TypeError: '#x' was defined without a getter @ 1:60 1:79
+"class C1 { set #x(v) { throw new Error(\"q\"); } m(o) { [this.#x] = [1]; } } new C1().m({})" -> Error: q @ 1:30 1:61 1:85
+"class C1 { static #x = 1; m(o) { o.#x; } } new C1().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:36 1:53
+"class C1 { static #x() { } m(o) { o.#x(); } } new C1().m({})" -> TypeError: Receiver must be class C1 @ 1:37 1:56
+"class C1 { #x = nope; } new C1" -> ReferenceError: nope is not defined @ 1:17 1:1 1:25
+"class C1 { static #x = nope; }" -> ReferenceError: nope is not defined @ 1:24 1:1
+"class C1 { #x; m(o) { #x in o; } } new C1().m(1)" -> TypeError: Cannot use 'in' operator to search for '#x' in 1 @ 1:26 1:45
+"class C1 { #x; m(o) { delete o.y.z; } } new C1().m({})" -> TypeError: Cannot convert undefined or null to object @ 1:32 1:50
+"class C1 { m() { super.x(); } } new C1().m()" -> TypeError: (intermediate value).x is not a function @ 1:24 1:42
+"class C1 { m() { super.x.y; } } new C1().m()" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:26 1:42
+"class C1 { m() { return super.x.y(); } } new C1().m()" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:33 1:51
+"class C1 { m() { super[nope]; } } new C1().m()" -> ReferenceError: nope is not defined @ 1:24 1:44
+"class C1 { m() { super[T]; } } new C1().m()" -> Error: s @ 1:23 1:41
+"class C1 { m() { super[T] = 1; } } new C1().m()" -> Error: s @ 1:27 1:45
+"class C1 { m() { super.x = nope; } } new C1().m()" -> ReferenceError: nope is not defined @ 1:28 1:47
+"class C1 { m() { super.x += nope; } } new C1().m()" -> ReferenceError: nope is not defined @ 1:29 1:48
+"class C1 { m() { super.x++; } } new C1().m()" -> value undefined
+"class C1 { m() { delete super.x; } } new C1().m()" -> ReferenceError: Unsupported reference to 'super' @ 1:18 1:47
+"class C1 { m() { return super.g; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: g @ 1:31 1:87
+"class C1 { m() { return super[\"g\"]; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: g @ 1:30 1:90
+"class C1 { m() { return super.g(); } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: g @ 1:31 1:89
+"class C1 { m() { return super.g.x; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: g @ 1:31 1:89
+"class C1 { m() { super.s = 1; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: s @ 1:26 1:84
+"class C1 { m() { super[\"s\"] = 1; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: s @ 1:29 1:87
+"class C1 { m() { super.g += 1; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: g @ 1:18 1:85
+"class C1 { m() { super.g++; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: g @ 1:18 1:82
+"class C1 { m() { ++super[\"g\"]; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: g @ 1:18 1:85
+"class C1 { m() { super.f(); } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> TypeError: (intermediate value).f is not a function @ 1:24 1:82
+"class C1 { m() { super.th(); } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: t @ 1:24 1:83
+"class C1 { m() { super.th`x`; } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> Error: t @ 1:26 1:84
+"class C1 { m() { new super.th(); } } Object.setPrototypeOf(C1.prototype, O); new C1().m()" -> TypeError: (intermediate value).th is not a constructor @ 1:18 1:87
+"class C1 extends P { constructor() { super.x; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:51
+"class C1 extends P { constructor() { super.x(); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:53
+"class C1 extends P { constructor() { super[1]; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:52
+"class C1 extends P { constructor() { super[nope]; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:55
+"class C1 extends P { constructor() { super[1] = 2; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:56
+"class C1 extends P { constructor() { super.x += 2; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:56
+"class C1 extends P { constructor() { super.x++; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:53
+"class C1 extends P { constructor() { this.x; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:50
+"class C1 extends P { constructor() { this.x = 1; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:54
+"class C1 extends P { constructor() { this.x = nope; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:57
+"class C1 extends P { constructor() { this; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:48
+"class C1 extends P { constructor() { f(this); } } new C1" -> ReferenceError: f is not defined @ 1:38 1:51
+"class C1 extends P { constructor() { ID(this); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:52
+"class C1 extends P { constructor() { this(); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:50
+"class C1 extends P { constructor() { this.x(); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:52
+"class C1 extends P { constructor() { var a = this; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:46 1:56
+"class C1 extends P { constructor() { return this; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:55
+"class C1 extends P { constructor() { return this.x; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:57
+"class C1 extends P { constructor() { return () => this; } } new C1" -> value () => this
+"class C1 extends P { constructor() { var a = () => this; a(); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:52 1:58 1:67
+"class C1 extends P { constructor() { var a = () => { return this; }; a(); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:54 1:70 1:79
+"class C1 extends P { constructor() { var a = () => { this.x; }; a(); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:54 1:65 1:74
+"class C1 extends P { constructor() { var a = () => super.x; a(); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:58 1:61 1:70
+"class C1 extends P { constructor() { var a = () => super(); a(); a(); } } new C1" -> ReferenceError: Super constructor may only be called once @ 1:52 1:66 1:75
+"class C1 extends P { constructor() { super(); super(); } } new C1" -> ReferenceError: Super constructor may only be called once @ 1:47 1:60
+"class C1 extends P { constructor() { typeof this; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:55
+"class C1 extends P { constructor() { [this]; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:50
+"class C1 extends P { constructor() { ({ a: this }); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:44 1:57
+"class C1 extends P { constructor() { this == 1; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:53
+"class C1 extends P { constructor() { if (this) ; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:54
+"class C1 extends P { constructor() { `${this}`; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:53
+"class C1 extends P { constructor() { eval(\"this\"); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:1 1:38 1:56
+"class C1 extends P { constructor(a = this) { } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:33 1:50
+"class C1 extends P { constructor() { super(this); } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:55
+"class C1 extends P { constructor() { super(nope); } } new C1" -> ReferenceError: nope is not defined @ 1:44 1:55
+"class C1 extends P { x = nope; constructor() { super(); } } new C1" -> ReferenceError: nope is not defined @ 1:26 1:48 1:61
+"class C1 extends P { x = nope; } new C1" -> ReferenceError: nope is not defined @ 1:26 1:1 1:34
+"class C1 extends P { constructor() { 1; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:38 1:45
+"class C1 extends P { constructor() { } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:33 1:42
+"class C1 extends P { constructor() { ; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:33 1:44
+"class C1 extends P { constructor() { { } } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:33 1:46
+"class C1 extends P { constructor() { var a = 1; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:46 1:53
+"class C1 extends P { constructor() { let a; } } new C1" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:42 1:49

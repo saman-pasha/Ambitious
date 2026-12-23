@@ -2103,6 +2103,46 @@ be built side by side and merged without touching each other's.
   Two of Chromium's ways seen on those pages are still to come with the DOM's tree (12au): `<` and `>` in an
   attribute's value are written `&lt;` and `&gt;` by `innerHTML`, and a `style` attribute made by `el.style` takes its
   place among the attributes when they are next read, not when the style was set.
+- **12at The core platform, item 2: event targets, exceptions and aborting** (`src/script/events.c`,
+  `src/script/exception.c`, `src/script/abort.c`, the requests they end in `src/script/fetch.c`; the first three of the
+  item's seven parts, the others under "Packages to come"), each case measured in Chromium 159 first:
+  - `EventTarget` as a constructor and a base class (`class Store extends EventTarget`), any such object's listeners as
+    a node's: `addEventListener`'s options (`capture`, `once`, `passive` with its default for touches and wheels at the
+    window, the document, its element and its body, `signal`) read in Web IDL's order and refused in Chromium's words;
+    `handleEvent` looked up at each call; at the target the capturing listeners first; one added meanwhile not called
+    before the next dispatch, one removed no more; what a listener throws reported, the rest called;
+  - an event's path made before its first listener runs, through the shadow trees, with the target and the related target
+    as each step sees them; `composedPath()`, `eventPhase`, `srcElement`, `returnValue`, `cancelBubble`,
+    `window.event`, `initEvent()`, `initCustomEvent()`; `dispatchEvent()` of an event under way refused;
+  - `DOMException`, its codes and constants, and `QuotaExceededError`, an interface of its own as in Chromium: errors
+    of the engine's, under `Error`. Every refusal of the DOM and the bindings is one (`e instanceof DOMException`,
+    `e.code`), the member's name before its words. `localStorage` and `sessionStorage` hold 5 Mi code units an origin;
+  - `AbortController` and `AbortSignal` (`abort()`, `timeout()`, `any()`, `reason`, `throwIfAborted()`, `onabort`) in
+    `addEventListener`, in `fetch`, `Request` and a body's read, before, while and after the answer comes;
+    `XMLHttpRequest` and `ProgressEvent` members of the interfaces' table, with `timeout`, `abort()`, an upload's
+    events and the order of them all when a listener opens or sends the request again.
+
+  How it works: the listeners of one target and type are a group, found through a hash, so that a dispatch asks once a
+  node of its path and pays nothing for what listens to something else; a listener is found through a second hash, of
+  its target, type, callback and capture, so that adding and removing one asks no other. What an event says of its
+  target, its phase and its path is read from the dispatch under way, not written into it at each step. The loader
+  answers a request at once, in real time; the time it took is kept, and an answer that took 20 ms or more waits in the
+  page's time behind a timer or a timeout due before it, which may end the request.
+
+  Gates: `tests/integ/script-events.sh`, five pages' consoles against Chromium's line for line (156 lines:
+  `events-target`, `events-path`, `events-exception`, `events-abort`, and `events-net`, served), again with a
+  collection at every chance and under valgrind (`tests/integ/script-gc.sh`). Counted by `tools/bench/idl.js -d`: 702
+  interfaces were not there, now 696; 1,339 members of the others lacked, now 1,318; 3 were beyond Chromium's, now none;
+  56 of another kind, now 34, all of `Headers`, `Request` and `Response`.
+
+  Cost (user time, the least of three runs; callgrind's instructions, a loop's own subtracted), main's build before:
+  100,000 elements given a listener each 9.09 s, now 0.09 s; 100,000 listeners on one element 11.2 s, now 0.05 s, of a
+  thousand types 12.1 s, now 0.07 s; one added and removed 100,000 times 16.9 s, now 0.03 s; 10,000 dispatches 30 deep
+  past a thousand listeners of other types 0.98 s, now 0.013 s, with ten listeners on the path 0.042 s, now 0.012 s,
+  with none 0.027 s, now 0.016 s. A dispatch to one listener 5,270 instructions, now 2,422; to none 4,494, now 1,647;
+  `click()` 12,791, now 7,088; `new Event()` 1,605, now 1,393; the same listener added again 773, now 807; an event's
+  `type`, read from the event and no longer from a slot of its own, 127, now 255. A page of one line of script 12.17
+  million, now 12.03 million.
 - **12bo Apps drawn in the browser** (what a page of the network, a React app among them, needs before it
   draws), each part measured in Chromium first; what is still to come of it is under "Packages to come":
   - what another origin's server permits, as Fetch has it (`src/net/cors.c`, `src/net/cors.h`: the CORS
@@ -2171,7 +2211,7 @@ be built side by side and merged without touching each other's.
   kinds of value and 966 keywords, Chromium takes 46,857 pairs; 3,835 of them are refused here, 4,880 are written and
   22,571 computed otherwise. **The order goes by use**, by the share of page loads Chrome counts for a feature
   (chromestatus.com, 2026-12-21). `tools/bench/used.html` asks for the 132 script features most pages run into, each
-  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 49 and 9 (48.0% of the use
+  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 52 and 11 (50.0% of the use
   counted; 47 and 8 before the interface table). Each package of the scripts' adds its members to the one table of
   12at's first item (how: the head of `src/script/idl.h`).
 
@@ -2192,12 +2232,12 @@ be built side by side and merged without touching each other's.
     TodoMVC 14 of 105, a React shop 0 of 299, docsify 0 of 651 (drawn by scripts, which stop at `URL`,
     `document.location` or `IntersectionObserver`); React 19 from a module CDN 0 of 22, then 22 of 22 with CORS,
     and a React 18 page whose `fetch` asks another host 45 of 49, then 49;
-  - **12at the core platform**: item 1, the interfaces, is done (above) but for `fetch`'s five, which join the
-    table now that 12bo's permissions are in; item 2, events (`EventTarget`, every event's constructor, `on*` handlers,
-    `ErrorEvent`, `unhandledrejection`), `DOMException`, `AbortController` (55%); item 3, `document.cookie` (78%),
-    `performance`'s entries (66%) and `timing` (56%), `requestIdleCallback` (57%), `navigator.sendBeacon` (53%), random
-    values (49%), `getRootNode` (45%), `Blob` and `File` (42%), `URLSearchParams` (24%), `structuredClone` (21%),
-    `atob`, `CSS.supports`;
+  - **12at the core platform**: item 1, the interfaces, is done (above) but for `Headers`, `Request` and `Response`,
+    which join the table with their bodies' other members (item 3, 12av); of item 2 `EventTarget`, `DOMException`
+    and `AbortController` (55%) are done (above), and every event's constructor, `on*` handlers, `ErrorEvent`,
+    `unhandledrejection` being built; item 3, `document.cookie` (78%), `performance`'s entries (66%) and `timing`
+    (56%), `requestIdleCallback` (57%), `navigator.sendBeacon` (53%), random values (49%), `getRootNode` (45%),
+    `Blob` and `File` (42%), `URLSearchParams` (24%), `structuredClone` (21%), `atob`, `CSS.supports`;
   - **12ax observers**: `IntersectionObserver` (56%), `ResizeObserver` (48%), Web Animations (12%); **12aw messages and
     workers**: `MessageChannel` (57%), `BroadcastChannel` (27%), `Worker` (21%);
   - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content` (41%), further documents, `Attr`,
