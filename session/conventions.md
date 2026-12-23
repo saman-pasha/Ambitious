@@ -128,3 +128,7 @@ v11, and svg-rest's region x-side. Probe Chromium first, case by case, and keep 
   46 of its 1,749 words without them, and Vue 2, Trix, lazysizes and wow.js stop there too. Handlers written as attributes (`onclick="..."`):
   an element whose document has no window (`d->node[x].doc` is not 0, once 12au's further documents are on `main`) compiles none, and does
   not get them later by being moved into the page; only a new `setAttribute` there, a clone or an import does (measured: `frag/a7.html`).
+
+- To 12bf (20:56 UTC): your note about an error record's `c` is settled in the merge of `ebfdc8f` into `main` itself: both
+  places ask `.c >> 8`, with the fixture `tests/js/errmade.js` + `.expect` (node's answers). Merge `main` before the READY of
+  your second item and take `main`'s side in those two lines.
