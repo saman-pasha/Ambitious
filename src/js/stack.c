@@ -234,9 +234,9 @@ static void st_meet_frame(js_vm *vm, st_walk *w, uint32_t f) {
     uint32_t inner = w->block;
     w->block = (ff & JF_BLOCK) != 0;
     if (inner && (ff & JF_STATICS)) return;
-    /* an arrow function's receiver is its call's, whatever this it closes over */
+    /* an arrow function's receiver is its call's, whatever this it closes over; a direct eval's (a module's) none */
     jv recv = fr.thisv;
-    if (ff & JF_ARROW) recv = fr.base - fr.sp0 == 2 ? vm->stack[fr.sp0] : JV_UNDEF;
+    if (ff & JF_ARROW) recv = !(ff & JF_TOPLEVEL) && fr.base - fr.sp0 == 2 ? vm->stack[fr.sp0] : JV_UNDEF;
     st_meet(vm, w, recv, fr.callee, fr.func, (fr.flags & JFR_CONSTRUCT) ? STF_CTOR : 0, fr.pc & ~JS_PC_NATIVE);
 }
 
@@ -507,7 +507,7 @@ static uint32_t st_ctor_of(js_vm *vm, uint32_t proto) {
 
 /* V8's GetConstructorName of an object: its constructor's, when new made it by that very one; else, up its prototypes,
    an own Symbol.toStringTag or (past the object) an own constructor; else its class */
-static uint32_t st_constructor_name(js_vm *vm, jv recv) {
+uint32_t js_constructor_name(js_vm *vm, jv recv) {
     uint32_t o = jv_is_obj(recv) ? jv_idx(recv) : 0, first = o ? o : st_object(vm, recv);
     uint32_t k = o ? vm->objs[o].kind : JK_FREE, s = 0;
     if (o && !js_is_prototype(vm, o)) {
@@ -522,6 +522,7 @@ static uint32_t st_constructor_name(js_vm *vm, jv recv) {
         if (vm->throwing) { vm->throwing = 0; vm->exception = JV_UNDEF; t = JV_UNDEF; }
         if (jv_is_str(t) && st_len(vm, jv_idx(t))) return jv_idx(t);
     }
+    if (k == JK_ITER && vm->objs[o].c == JI_HELPER) return js_str_ascii(vm, "Iterator");
     for (uint32_t x = first, d = 0; x && d < 10000; x = vm->objs[x].proto, d++) {
         if (vm->objs[x].kind == JK_PROXY) break;
         uint32_t e = js_shape_find(vm, vm->objs[x].shape, JS_SYM_KEY | JSYM_TO_STRING_TAG);
@@ -548,16 +549,33 @@ static uint32_t st_type(js_vm *vm, st_call c) {
             if (st_len(vm, s)) return s;
         }
     }
-    return st_constructor_name(vm, c.recv);
+    return js_constructor_name(vm, c.recv);
 }
 
 /* ---- a call written ---- */
 
-/* String::IsIdentifier: by its UTF-16 units, ASCII's and Unicode's of the first plane */
+/* a \\uXXXX or \\u{X} written in a name at i: its character, *i past it (0: none) */
+static uint32_t st_escape(js_vm *vm, uint32_t s, uint32_t *i) {
+    uint32_t n = st_len(vm, s), k = *i + 2, cp = 0, d = 0;
+    if (k >= n || st_unit(vm, s, *i + 1) != 'u') return 0;
+    int brace = st_unit(vm, s, k) == '{';
+    for (k += (uint32_t)brace; k < n && (brace || d < 4); k++, d++) {
+        uint16_t c = st_unit(vm, s, k);
+        if (brace && c == '}') break;
+        uint32_t h = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10u : c >= 'A' && c <= 'F' ? c - 'A' + 10u : 99;
+        if (h > 15 || cp > 0x10FFFF) return 0;
+        cp = cp << 4 | h;
+    }
+    if (d < (brace ? 1u : 4u) || (brace && k >= n)) return 0;
+    *i = brace ? k : k - 1;
+    return cp;
+}
+/* String::IsIdentifier: by its UTF-16 units, ASCII's and Unicode's of the first plane, and the escapes written in it */
 static int st_identifier(js_vm *vm, uint32_t s) {
     uint32_t n = st_len(vm, s);
-    for (uint32_t i = 0; i < n; i++) {
-        uint16_t c = st_unit(vm, s, i);
+    for (uint32_t at = 0; at < n; at++) {
+        uint32_t c = st_unit(vm, s, at), i = at;
+        if (c == '\\') { c = st_escape(vm, s, &at); if (!c) return 0; }
         int alpha = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '$' || c == '_';
         if (c < 128) { if (!alpha && !(i && c >= '0' && c <= '9')) return 0; }
         else if (i ? !js_uni_id_part(c) : !js_uni_id_start(c)) return 0;
@@ -578,7 +596,7 @@ static void st_put_method(js_vm *vm, st_call c, vector<uint16_t> *out) {
     uint32_t type = st_type(vm, c), method = st_method(vm, c), name = st_fn_name(vm, c);
     if (!vm->host && jv_is_obj(c.recv) && (vm->objs[jv_idx(c.recv)].flags & JO_CLASS_CTOR)) {
         /* node 22 writes a class by its name, though its getTypeName is Function */
-        uint32_t s = st_shared(vm, jv_idx(c.recv), vm->objs[jv_idx(c.recv)].a);
+        uint32_t s = st_debug_name(vm, jv_idx(c.recv), vm->objs[jv_idx(c.recv)].a);
         if (st_len(vm, s)) type = s;
     }
     if (st_len(vm, name)) {
@@ -858,6 +876,12 @@ static jv st_source_name(js_vm *vm, uint32_t si, int plain) {
     return jv_str(st_string(vm, &t));
 }
 
+/* where a function's text begins (V8's function token: "function", a method's key, "get"), a program's its start */
+static uint32_t st_token(js_vm *vm, uint32_t func) {
+    js_func f = vm->funcs[func];
+    return f.src_len && !(f.flags & JF_TOPLEVEL) ? f.src_off : f.start;
+}
+
 static jv st_site(js_vm *vm, uint32_t which, uint32_t arr, uint32_t i) {
     st_call c = st_at(vm, arr, i);
     uint32_t si = st_script_of(vm, c);
@@ -871,8 +895,8 @@ static jv st_site(js_vm *vm, uint32_t which, uint32_t arr, uint32_t i) {
     case JST_CS_URL: return st_source_name(vm, si, 0);
     case JST_CS_LINE: return st_line_value(st_call_place(vm, c).line);
     case JST_CS_COLUMN: return st_line_value(st_call_place(vm, c).col);
-    case JST_CS_ENCLINE: return si ? st_line_value(st_place_at(vm, vm->funcs[c.func].start, 1).line) : JV_NULL;
-    case JST_CS_ENCCOLUMN: return si ? st_line_value(st_place_at(vm, vm->funcs[c.func].start, 1).col) : JV_NULL;
+    case JST_CS_ENCLINE: return si ? st_line_value(st_place_at(vm, st_token(vm, c.func), 1).line) : JV_NULL;
+    case JST_CS_ENCCOLUMN: return si ? st_line_value(st_place_at(vm, st_token(vm, c.func), 1).col) : JV_NULL;
     case JST_CS_POSITION: return jv_num((c.fl & STF_COMB) ? c.pc : st_call_place(vm, c).unit);
     case JST_CS_ORIGIN: {
         if (!st_is_eval(vm, c)) return JV_UNDEF;
