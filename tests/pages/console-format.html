@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><title>The console's parts 2</title><body>
+<script>
+const c = console.context('c'), m = console.memory;
+console.log(Object.keys(c).map(k => k + '/' + c[k].length).join());
+console.log(Object.keys(console).map(k => k + '/' + console[k].length).join());
+console.log(m.jsHeapSizeLimit, m.totalJSHeapSize, m.usedJSHeapSize, Object.keys(m).join() || 'none', Object.getPrototypeOf(m) === Object.getPrototypeOf(console.memory));
+console.log(Object.getOwnPropertySymbols(Object.getPrototypeOf(m)).map(String).join(), Object.getPrototypeOf(Object.getPrototypeOf(m)) === Object.prototype, Object.getPrototypeOf(m).constructor === Object);
+c.log('ctx', 1); c.count(); console.count(); c.count(); c.time('a'); console.timeEnd('a'); c.error('ctx error'); console.context('c').count();
+c.group('g'); c.groupEnd(); console.group('%s x', 'fmt'); console.count('%s'); console.assert(false, '%d', '42px'); console.trace('%s', 'tr'); console.dir('%s', 'd'); console.table('%s', 'd'); console.dirxml('%s', 'd'); console.timeLog('a', '%s', 'x'); console.time('b'); console.timeLog('b', '%s', 'x'); console.error('%s', 'e'); console.warn('%i', 1.5); console.info('%f', '2.50'); console.debug('%s%s', 'a', 'b', 'c');
+console.log('%s', '%d', 5); console.log('%%s', 1); console.log('100%', 5); console.log('%d%', 5); console.log('%s', 'a%sb', 'c'); console.log('%c a %c b', 'color:red', ''); console.log('%_ x', 5, 6); console.log(new String('%s'), 1); console.log('%s', -0); console.log('%d', -0); console.log('%i', 1n); console.log('%f', 'abc'); console.log('%d', 1e21); console.log('%i', '0x1f'); console.log('%s', [1, [2, 3]]); console.log('%s', {}); console.log('%s', undefined); console.log('%s', 1n);
+console.log('%o', 'str'); console.log('%O', 1); console.log('%j', { a: 1 }); console.log('a', '%s', 'b');
+</script>

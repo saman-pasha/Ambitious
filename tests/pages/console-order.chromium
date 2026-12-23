@@ -1,0 +1,33 @@
+made -
+Both: got
+log nmnnm
+Bad
+log bad nnnm
+a Both: got
+second nmnm
+[Both: got]
+in an array nmnm
+Both: got
+nm
+Both: got
+nmnm
+[Both: got]
+table nmnm
+Both: got
+dir nmnm
+Both: got
+assert nmnm
+Both: got
+trace nmnm
+Both: got
+error nmnm
+Both: got
+group nmnm
+console.groupEnd
+timer 1 -
+timer 2 nm
+timer 3 nm
+rejected nm
+error: Both: got
+error: Both: got
+error: Both: got

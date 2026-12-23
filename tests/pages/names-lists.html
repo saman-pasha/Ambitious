@@ -1,0 +1,34 @@
+<!doctype html><meta charset=utf-8><title>What a collection refuses</title><form id=f1 name=nf></form><form id=f2></form><p id=para></p>
+<script>
+const say = (n, f) => { try { console.log(n + ':', String(f())); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const os = { document, 'Document.prototype': Document.prototype, forms: document.forms };
+for (const k in os) {
+  const o = os[k], p = Object.getPrototypeOf(o);
+  say(k + ' setPrototypeOf null', () => { Object.setPrototypeOf(o, null); return Object.getPrototypeOf(o) === p; });
+  say(k + ' the same', () => { Object.setPrototypeOf(o, p); return Object.getPrototypeOf(o) === p; });
+  say(k + ' Reflect', () => Reflect.setPrototypeOf(o, {}) + ' ' + (Object.getPrototypeOf(o) === p));
+  try { Object.setPrototypeOf(o, p); } catch (e) {}
+}
+const c = document.forms, d = document.body.dataset, st = localStorage, sty = document.body.style, nl = document.childNodes;
+say('define index there', () => Object.defineProperty(c, '0', { value: 1 }) === c);
+say('define index not there', () => Object.defineProperty(c, '9', { value: 1 }) === c);
+say('define name there', () => Object.defineProperty(c, 'f1', { value: 1 }) === c && c.f1);
+say('define name not there', () => Object.defineProperty(c, 'zz', { value: 1 }) === c && c.zz);
+say('Reflect define index', () => Reflect.defineProperty(c, '0', { value: 1 }) + ' ' + c[0]);
+say('Reflect define name', () => Reflect.defineProperty(c, 'f2', { value: 1 }) + ' ' + c.f2);
+say('Reflect.set index', () => Reflect.set(c, '0', 1) + ' ' + c[0]);
+say('Reflect.set index far', () => Reflect.set(c, '10', 1) + ' ' + c[10]);
+say('Reflect.set name', () => Reflect.set(c, 'nf', 1) + ' ' + c.nf);
+say('set index', () => { c[0] = 1; return c[0]; });
+say('strict set index', () => { 'use strict'; c[0] = 1; return c[0]; });
+say('strict set index far', () => { 'use strict'; c[7] = 1; return c[7]; });
+say('strict set name', () => { 'use strict'; c.f1 = 1; return c.f1; });
+say('strict delete index', () => { 'use strict'; return delete c[0]; });
+say('strict delete index far', () => { 'use strict'; return delete c[7]; });
+say('strict delete name', () => { 'use strict'; return delete c.f1; });
+say('nodelist define', () => Object.defineProperty(nl, '0', { value: 1 }) === nl);
+say('nodelist Reflect.set', () => Reflect.set(nl, '0', 1));
+say('nodelist strict', () => { 'use strict'; nl[0] = 1; return nl[0]; });
+say('forms.length', () => Reflect.set(c, 'length', 1));
+say('strict forms.length', () => { 'use strict'; c.length = 1; });
+</script>

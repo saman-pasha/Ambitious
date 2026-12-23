@@ -1,0 +1,79 @@
+case 1: nothing
+Error: plain
+    at mk (console-errors.html:4:34)
+    at console-errors.html:6:3
+log ran: nothing
+case 2: nothing
+Error
+    at mk (console-errors.html:4:34)
+    at console-errors.html:7:3
+log ran: getter message
+case 3: nothing
+Error: getter stack
+log ran: nothing
+case 4: nothing
+Error: getter name
+    at mk (console-errors.html:4:34)
+    at console-errors.html:9:3
+log ran: getter name
+case 5: nothing
+Error: set
+    at mk (console-errors.html:4:34)
+    at console-errors.html:10:3
+log ran: nothing
+case 6: nothing
+Named: data name
+    at mk (console-errors.html:4:34)
+    at console-errors.html:11:3
+log ran: nothing
+case 7: nothing
+Error: data stack
+log ran: nothing
+case 8: nothing
+Error: data stack with calls
+    at here (x.js:1:1)
+log ran: nothing
+case 9: nothing
+from proto getter: proto getter
+    at mk (console-errors.html:4:34)
+    at console-errors.html:14:3
+log ran: proto getter
+case 10: proto getter
+Error
+log ran: nothing
+case 11: nothing
+Got: mine
+    at console-errors.html:16:3
+log ran: class name
+case 12: class name
+Mine2Name: mine2
+    at console-errors.html:17:3
+log ran: nothing
+end: nothing
+error: Error: plain
+    at mk (console-errors.html:4:34)
+    at console-errors.html:6:3
+error: Error
+    at mk (console-errors.html:4:34)
+    at console-errors.html:7:3
+error: Error: getter stack
+error: Error: getter name
+    at mk (console-errors.html:4:34)
+    at console-errors.html:9:3
+error: Error: set
+    at mk (console-errors.html:4:34)
+    at console-errors.html:10:3
+error: Named: data name
+    at mk (console-errors.html:4:34)
+    at console-errors.html:11:3
+error: Error: data stack
+error: Error: data stack with calls
+    at here (x.js:1:1)
+error: from proto getter: proto getter
+    at mk (console-errors.html:4:34)
+    at console-errors.html:14:3
+error: Error
+error: Got: mine
+    at console-errors.html:16:3
+error: Mine2Name: mine2
+    at console-errors.html:17:3

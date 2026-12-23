@@ -1,0 +1,48 @@
+dir/1,dirxml/1,table/1,groupEnd/1,clear/1,count/1,countReset/1,profile/1,profileEnd/1,debug/1,error/1,info/1,log/1,warn/1,trace/1,group/1,groupCollapsed/1,time/1,timeLog/1,timeEnd/1,timeStamp/1,assert/1
+debug/0,error/0,info/0,log/0,warn/0,dir/0,dirxml/0,table/0,trace/0,group/0,groupCollapsed/0,groupEnd/0,clear/0,count/0,countReset/0,assert/0,profile/0,profileEnd/0,time/0,timeLog/0,timeEnd/0,timeStamp/0,context/1,createTask/0,memory/undefined
+3760000000 10000000 10000000 none true
+Symbol(Symbol.toStringTag) true true
+ctx 1
+default: 1
+default: 1
+default: 2
+Timer 'a' does not exist
+ctx error
+default: 1
+g
+console.groupEnd
+fmt x
+%s: 1
+42
+tr
+d
+d
+d
+Timer 'a' does not exist
+b: N ms %s x
+e
+1
+2.5
+ab c
+5
+%s 1
+100% 5
+5%
+acb
+ a  b
+ x 6
+String 1
+0
+0
+1
+NaN
+1
+0
+1,2,3
+[object Object]
+undefined
+1
+str
+1
+%j {a: 1}
+a %s b

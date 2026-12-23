@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><title>The order the console asks an error's getters in</title><body>
+<script>
+Error.stackTraceLimit = 0; window.ran = [];
+class Both extends Error { get name() { ran.push('n'); return 'Both'; } get message() { ran.push('m'); return 'got'; } }
+class Bad extends Error { get name() { ran.push('n'); throw 1; } get message() { ran.push('m'); throw 2; } }
+const show = () => { const r = ran.join('') || '-'; ran = []; return r; };
+const b = new Both(), d = new Bad(); console.log('made', show());
+console.log(b); console.log('log', show()); console.log(d); console.log('log bad', show());
+console.log('a', b); console.log('second', show()); console.log([b]); console.log('in an array', show());
+console.log('%s', b); console.log('%s', show()); console.log('%o', b); console.log('%o', show()); console.table([b]); console.log('table', show()); console.dir(b); console.log('dir', show());
+console.assert(false, b); console.log('assert', show()); console.trace(b); console.log('trace', show()); console.error(b); console.log('error', show()); console.group(b); console.log('group', show()); console.groupEnd();
+setTimeout(() => { console.log('timer 1', show()); setTimeout(() => { console.log('timer 2', show()); setTimeout(() => { console.log('timer 3', show()); Promise.reject(b); setTimeout(() => console.log('rejected', show()), 5); }, 5); throw b; }, 5); throw b; }, 5);
+</script>

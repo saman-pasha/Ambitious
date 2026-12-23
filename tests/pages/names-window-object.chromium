@@ -1,0 +1,30 @@
+delete a name not there: false
+strictly: TypeError: Failed to delete a named property 'nothere' from 'WindowProperties': Named property deleter is not supported.
+delete toString: true
+strictly: true
+delete an index: false
+delete an index not there: false
+strictly: TypeError: Failed to delete an indexed property [8] from 'WindowProperties': Named property deleter is not supported.
+delete a symbol: true
+delete its tag: true
+set toString: number 5 true
+strictly: number 5
+set an index: p#7 undefined undefined
+strictly: TypeError: Failed to set an indexed property [7] on 'EventTarget': Named property setter is not supported.
+strictly, one not there: TypeError: Failed to set an indexed property [8] on 'EventTarget': Named property setter is not supported.
+set a symbol: number 5 true
+define an index: TypeError: Failed to set an indexed property [7] on 'EventTarget': Named property setter is not supported.
+define an accessor: TypeError: Failed to set a named property 'acc' on 'EventTarget': Named property setter is not supported.
+Reflect.defineProperty: true
+Reflect.set: true true true
+Reflect.deleteProperty: false false
+descriptors: number 5,true,true,true | p#fr,true,false,true | p#7,true,false,true | none
+freeze: TypeError: Cannot freeze
+seal: TypeError: Cannot seal
+preventExtensions: TypeError: Cannot prevent extensions
+window extensible: true false
+the list: [object HTMLCollection],2,true,true,true,0,1,dup
+by in and for: 0 true true
+the name of an object read by a prototype chain: p#para 0
+as a receiver: p#para
+a primitive: undefined undefined

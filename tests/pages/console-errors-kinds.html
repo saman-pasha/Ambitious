@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><title>Errors nothing caught, their prototypes' getters</title><body>
+<script>
+window.ran = []; const say = n => () => { ran.push(n); return 'from ' + n; }; const bad = n => () => { ran.push(n); throw new Error('bad ' + n); };
+const E = [
+  new (class A1 extends Error { get message() { ran.push('A1 message'); return 'A1 gotten'; } })(),
+  new (class A2 extends Error { get name() { return bad('A2 name')(); } })('two'),
+  new (class A3 extends Error { get message() { return bad('A3 message')(); } })(),
+  Object.assign(new Error('four'), { name: 5 }),
+  Object.assign(new Error('five'), { message: 5 }),
+  Object.assign(new Error('six'), { stack: 5 }),
+  Object.assign(new Error('seven'), { name: '' }),
+  Object.assign(new Error('eight'), { message: '' }),
+  Object.assign(new RangeError('nine'), { name: 'Error' }),
+  new (class Ten extends Error { })('ten'),
+  new (class Eleven extends Error { constructor() { super('eleven'); this.name = this.constructor.name; } })(),
+  Object.assign(Object.create(Error.prototype), { message: 'twelve' }),
+  new DOMException('thirteen', 'AbortError'),
+  new AggregateError([new Error('a')], 'fourteen'),
+  new Error('fifteen', { cause: new Error('cause') }),
+  Object.assign(new Error('six\nteen'), {}),
+  Object.assign(new Error('seventeen'), { extra: 1, code: 'E' }),
+];
+let i = 0;
+const next = () => { if (i < E.length) { const e = E[i++]; setTimeout(next, 0); console.log('case ' + i + ': ' + ([...new Set(window.ran)].join() || 'nothing')); window.ran = []; console.log(e); console.log('log ran: ' + ([...new Set(window.ran)].join() || 'nothing')); window.ran = []; throw e; } else console.log('end: ' + ([...new Set(window.ran)].join() || 'nothing')); };
+next();
+</script>

@@ -1,0 +1,102 @@
+before the element: undefined
+window["para"]: p#para
+window["dup"]: HTMLCollection p#dup b#dup
+window["declared"]: undefined undefined
+window["func"]: function func
+window["loginform"]: form#loginform[login]
+window["login"]: form#loginform[login]
+window["picid"]: img#picid[pic]
+window["pic"]: img#picid[pic]
+window["emb"]: embed[emb]
+window["obj"]: object[obj]
+window["anchor"]: undefined undefined
+window["field"]: undefined undefined
+window["mapname"]: undefined undefined
+window["metaname"]: undefined undefined
+window["btn"]: undefined undefined
+window["sel"]: undefined undefined
+window["both"]: HTMLCollection form[both] p#both
+window["same"]: img#same[same]
+window["has-dash"]: p#has-dash
+window["with space"]: p#with space
+window["5"]: p#5
+window["0"]: p#0
+window[""]: undefined undefined
+window["ünï"]: p#ünï
+window["name"]: string 
+window["status"]: string 
+window["top"]: window
+window["location"]: [object Location]
+window["history"]: [object History]
+window["toString"]: function toString
+window["addEventListener"]: function addEventListener
+window["constructor"]: function Window
+window["hasOwnProperty"]: function hasOwnProperty
+window["Array"]: function Array
+window["undefined"]: undefined undefined
+window["event"]: undefined undefined
+window["length"]: number 0
+window["self"]: window
+window["onload"]: null
+window["__proto__"]: [object Window]
+window["NaN"]: number NaN
+window["alert"]: function alert
+window["closed"]: boolean false
+window["frames"]: window
+window["HTMLElement"]: function HTMLElement
+window["Symbol"]: function Symbol
+window["svgroot"]: svg#svgroot
+window["svgg"]: g#svgg
+window["mathroot"]: math#mathroot
+window["custom"]: my-elem#custom
+window["intemplate"]: undefined undefined
+window["undefinedtag"]: x-y#undefinedtag
+window["nothere"]: undefined undefined
+window["Para"]: undefined undefined
+window["PARA"]: undefined undefined
+lexical: 1 2 function p#lexical p#Class
+bare: p#para object true true true
+not there: ReferenceError: nothere is not defined
+typeof not there: undefined
+in: true,false,false,false,true
+its place: [object WindowProperties] true
+own of it: true,true,p#para,false
+descriptor: p#para,true,false,true,
+window descriptor: undefined
+names: [[],[],["Symbol(Symbol.toStringTag)"]]
+for in: none
+keys: declared,func
+live list: 2,true,b,p#dup,1,p#dup
+delete: true,object,false,object
+strict delete: TypeError: Failed to delete a named property 'para' from 'WindowProperties': Named property deleter is not supported.
+set on it: p#para p#para
+strict set on it: TypeError: Failed to set a named property 'para' on 'WindowProperties': Named property setter is not supported.
+define on it: TypeError: Failed to set a named property 'para' on 'WindowProperties': Named property setter is not supported.
+define another on it: TypeError: Failed to set a named property 'other' on 'WindowProperties': Named property setter is not supported.
+set another on it: undefined undefined false
+prevent: true false
+assign: number 5 number 5 {"value":5,"writable":true,"enumerable":true,"configurable":true}
+delete the own: true p#foo
+strict assign: ReferenceError: foo is not defined
+window.x = : string p p#para
++=: string [object HTMLParagraphElement]!
+var over it: undefined undefined undefined
+let over it: 3 p#para
+function over it: function
+a let of the page: mine p#dup
+added: undefined,i#late,undefined,i#later,undefined
+named form added: undefined,form[lateform],undefined,form[other],undefined
+in a shadow tree: undefined undefined
+innerHTML: undefined,p#inhtml
+with: p#para
+Function: p#para
+indirect eval: p#para
+call: hello
+this: p#para
+in a function: p#para
+Object.create(window): p#para true
+getter of the prototype: string proto p#late2
+of Window.prototype: string wp p#late3
+of Object.prototype: string op p#late4
+handler: p#para p#clicked object
+module: p#para undefined string

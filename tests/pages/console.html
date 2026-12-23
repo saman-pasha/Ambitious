@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><title>The console's parts</title><body>
+<script>
+const out = []; const L = (...a) => out.push(a.join(' '));
+const T = (n, f) => { try { L(n, String(f())); } catch (e) { L(n, 'threw', e.name + ': ' + e.message); } };
+const D = (o, k) => { const d = Object.getOwnPropertyDescriptor(o, k); return d ? Object.entries(d).map(([a, b]) => a + '=' + (typeof b === 'function' ? 'function ' + b.name + '/' + b.length : typeof b === 'object' && b ? Object.prototype.toString.call(b) : String(b))).join(' ') : 'none'; };
+T('keys', () => Object.keys(console).join()); T('names', () => Object.getOwnPropertyNames(console).join()); T('symbols', () => Object.getOwnPropertySymbols(console).map(String).join());
+T('tag', () => D(console, Symbol.toStringTag)); T('memory', () => D(console, 'memory')); T('log', () => D(console, 'log')); T('context', () => D(console, 'context')); T('createTask', () => D(console, 'createTask'));
+T('proto', () => { const p = Object.getPrototypeOf(console); return [Object.getOwnPropertyNames(p).join() || 'no names', Object.getPrototypeOf(p) === Object.prototype, Object.prototype.toString.call(p), p.constructor === Object].join(); });
+T('memory proto', () => { const p = Object.getPrototypeOf(console.memory); return [Object.getOwnPropertyNames(p).join(), Object.prototype.toString.call(console.memory), D(p, 'usedJSHeapSize'), D(p, Symbol.toStringTag), typeof MemoryInfo, console.memory === console.memory, typeof console.memory.usedJSHeapSize, console.memory.jsHeapSizeLimit > 1e9].join(' ; '); });
+T('memory set', () => { console.memory = 5; return typeof console.memory; });
+T('window.console', () => D(window, 'console'));
+const c = console.context('c');
+T('ctx keys', () => Object.keys(c).join()); T('ctx tag', () => Object.prototype.toString.call(c)); T('ctx proto', () => Object.getPrototypeOf(c) === Object.prototype); T('ctx log', () => D(c, 'log') + ' same=' + (c.log === console.log));
+T('ctx none', () => typeof console.context()); T('ctx symbol', () => typeof console.context(Symbol('s'))); T('ctx object', () => typeof console.context({ toString() { L('toString run'); return 'x'; } }));
+T('new log', () => new console.log('x')); T('log proto', () => 'prototype' in console.log); T('log text', () => console.log.toString()); T('log name', () => console.log.name + '/' + console.log.length);
+const t = console.createTask('job');
+T('task tag', () => Object.prototype.toString.call(t)); T('task keys', () => Object.keys(t).join() + ' own ' + Object.getOwnPropertyNames(t).join()); T('task proto', () => { const p = Object.getPrototypeOf(t); return Object.getOwnPropertyNames(p).join() + ' ' + (p === Object.prototype) + ' ' + (Object.getPrototypeOf(p) === Object.prototype); });
+T('run', () => D(t, 'run')); T('run f', () => t.run(function () { return [typeof this, arguments.length].join(); })); T('run strict', () => t.run(function () { 'use strict'; return [typeof this, arguments.length].join(); })); T('run none', () => t.run()); T('run 5', () => t.run(5)); T('run other', () => t.run.call({}, () => 1)); T('run undefined', () => (0, t.run)(() => 1)); T('run throws', () => t.run(() => { throw new RangeError('x'); }));
+T('task number', () => console.createTask(5)); T('task object', () => console.createTask({})); T('task String', () => console.createTask(new String('a')));
+T('ctx name', () => c.constructor === Object); T('ctx toString', () => c.toString()); 
+for (const l of out) console.log(l);
+</script>

@@ -923,12 +923,11 @@ int js_error_describe(js_vm *vm, jv e, vector<char> *out) {
     int was = vm->throwing;
     jv saved = vm->exception;
     vm->throwing = 0;
-    uint32_t name = st_plain(vm, e, A_NAME);
+    uint32_t st = st_plain(vm, e, js_atom_ascii(vm, "stack")), name = st_plain(vm, e, A_NAME);
     if (!name || js_str_eq(vm, name, js_str_ascii(vm, "Error"))) name = js_constructor_name(vm, e);
     js_str_to_utf8(vm, name, out);
     uint32_t msg = st_plain(vm, e, A_MESSAGE);
     if (msg) { append_range(*out, ": ", 2); js_str_to_utf8(vm, msg, out); }
-    uint32_t st = st_plain(vm, e, js_atom_ascii(vm, "stack"));
     if (st) {
         vector<char> t;
         js_str_to_utf8(vm, st, &t);
