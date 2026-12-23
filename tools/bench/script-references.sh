@@ -21,7 +21,12 @@ done
 for p in target path exception abort create init made given angles types enums \
   inits handlers scope names inert broken errors rejected click acts disabled loads message; do
   p=events-$p
-  node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" | sed "s|$AMB_ROOT|ROOT|g" > "$pages/$p.chromium" && echo "wrote $p.chromium"
+  node "$AMB_ROOT/tools/bench/console.js" --stacks "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
+done
+# errors' stacks: each message whole, each error nothing caught worded as the console words
+# it, its stack after it (tools/bench/console.js --stacks)
+for p in stack-places stack-hosts stack-console stack-thrown; do
+  node "$AMB_ROOT/tools/bench/console.js" --stacks "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
 # the module page read from its file: every module's fetch refused (a file's origin is
 # opaque), in the order the network's timing sets: the order most of nine runs give

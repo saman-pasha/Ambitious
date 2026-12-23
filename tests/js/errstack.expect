@@ -1,0 +1,49 @@
+read first, then changed: Error: first | Error: first
+msg changed: Error: second
+name changed: N: first
+msg deleted: Error
+msg added: Error: later
+name added: later
+proto changed: TypeError: m
+proto null: Error: m
+msg getter: Error: getter
+name getter: getter: m
+threw: inner
+toString own: Error: m
+toString proto: Error: m
+class set message: M: set a
+class set message, none to super: M: set a
+old style: Old: q
+old style after: Old: q
+old style, capture first: Old: q
+plain obj: Error
+plain obj with name: N: M2
+plain obj toString: Error
+array: Error
+function: f
+null proto: Error
+same getter: true true
+getter on other: undefined undefined Error: m
+set: mine get,set,enumerable,configurable
+set 5: 5
+set on child: child own false child
+cst desc: get,set,enumerable,configurable false true undefined
+cst set: 3
+names: stack
+frozen: Error: m
+frozen set: 4
+frozen cst threw: TypeError: Cannot define property stack, object is not extensible
+nonext cst threw: TypeError: Cannot define property stack, object is not extensible
+cst threw: TypeError: invalid_argument
+cst threw: TypeError: invalid_argument
+cst threw: TypeError: invalid_argument
+cst threw: TypeError: invalid_argument
+cst threw: TypeError: invalid_argument
+cst on error: stack,message Error: m
+cst over data: stack Error get,set,enumerable,configurable
+Error() no new: Error: m stack,message
+setter on obj: undefined
+  keys: 
+setter on 1: ok
+getter on 1: undefined
+getter on undefined: undefined

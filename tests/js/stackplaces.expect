@@ -1,0 +1,217 @@
+"nope" -> ReferenceError: nope is not defined @ 1:1
+"  nope" -> ReferenceError: nope is not defined @ 1:3
+"nope()" -> ReferenceError: nope is not defined @ 1:1
+"nope.x" -> ReferenceError: nope is not defined @ 1:1
+"x = nope + 1" -> ReferenceError: nope is not defined @ 1:1
+"typeof nope.x" -> ReferenceError: nope is not defined @ 1:1
+"nope = nope2" -> ReferenceError: nope2 is not defined @ 1:1
+"\"use strict\"; nope = 1" -> ReferenceError: nope is not defined @ 1:20
+"nope++" -> ReferenceError: nope is not defined @ 1:1
+"++nope" -> ReferenceError: nope is not defined @ 1:1
+"nope += 1" -> ReferenceError: nope is not defined @ 1:1
+"delete nope.x" -> ReferenceError: nope is not defined @ 1:1
+"(nope)" -> ReferenceError: nope is not defined @ 1:1
+"[1, nope]" -> ReferenceError: nope is not defined @ 1:5
+"({ a: nope })" -> ReferenceError: nope is not defined @ 1:7
+"`${nope}`" -> ReferenceError: nope is not defined @ 1:1
+"nope`x`" -> ReferenceError: nope is not defined @ 1:1
+"new nope" -> ReferenceError: nope is not defined @ 1:1
+"new nope()" -> ReferenceError: nope is not defined @ 1:1
+"new nope.x()" -> ReferenceError: nope is not defined @ 1:1
+"f(nope)" -> ReferenceError: f is not defined @ 1:1
+"TH()" -> Error: t @ 1:1
+"  TH()" -> Error: t @ 1:3
+"TH ()" -> Error: t @ 1:1
+"(TH)()" -> Error: t @ 1:5
+"(0, TH)()" -> Error: t @ 1:8
+"O.th()" -> Error: t @ 1:3
+"O . th ()" -> Error: t @ 1:5
+"O[\"th\"]()" -> Error: t @ 1:8
+"O[\"th\"] ()" -> Error: t @ 1:9
+"O.th.call()" -> Error: t @ 1:6
+"O.th.call(1, 2)" -> Error: t @ 1:6
+"O?.th()" -> Error: t @ 1:4
+"O?.th?.()" -> Error: t @ 1:8
+"O.th?.()" -> Error: t @ 1:7
+"TH?.()" -> Error: t @ 1:5
+"O?.[\"th\"]()" -> Error: t @ 1:10
+"O?.[\"th\"]?.()" -> Error: t @ 1:12
+"[TH][0]()" -> Error: t @ 1:8
+"(function () { TH(); })()" -> Error: t @ 1:16 1:24
+"(() => TH())()" -> Error: t @ 1:8 1:13
+"(() => { TH(); })()" -> Error: t @ 1:10 1:18
+"new TH" -> Error: t @ 1:1
+"new TH()" -> Error: t @ 1:1
+"new  TH(1)" -> Error: t @ 1:1
+"new O.th()" -> TypeError: O.th is not a constructor @ 1:1
+"new (TH)()" -> Error: t @ 1:1
+"new (O.th)()" -> TypeError: O.th is not a constructor @ 1:1
+"TH`x`" -> Error: t @ 1:3
+"O.th`x`" -> Error: t @ 1:5
+"O[\"th\"]`x`" -> Error: t @ 1:8
+"TH(...[1])" -> Error: t @ 1:1
+"O.th(...[1])" -> Error: t @ 1:3
+"new TH(...[1])" -> Error: t @ 1:1
+"O.th(1, 2).x" -> Error: t @ 1:3
+"TH().x" -> Error: t @ 1:1
+"TH()()" -> Error: t @ 1:1
+"1()" -> TypeError: 1 is not a function @ 1:2
+"\"x\"()" -> TypeError: "x" is not a function @ 1:4
+"O.f()" -> TypeError: O.f is not a function @ 1:3
+"O.f(1)" -> TypeError: O.f is not a function @ 1:3
+"O[\"f\"]()" -> TypeError: O.f is not a function @ 1:7
+"O.zz()" -> TypeError: O.zz is not a function @ 1:3
+"O.a.b()" -> TypeError: O.a.b is not a function @ 1:5
+"O.a.b.c()" -> TypeError: O.a.b.c is not a function @ 1:7
+"O.a.b.c.d()" -> TypeError: Cannot read properties of undefined (reading 'd') @ 1:9
+"O.n()" -> TypeError: O.n is not a function @ 1:3
+"new O.f()" -> TypeError: O.f is not a constructor @ 1:1
+"new O.f" -> TypeError: O.f is not a constructor @ 1:1
+"new (O.f)()" -> TypeError: O.f is not a constructor @ 1:1
+"new 1" -> TypeError: 1 is not a constructor @ 1:1
+"O.f`x`" -> TypeError: O.f is not a function @ 1:4
+"O.f?.()" -> TypeError: O.f is not a function @ 1:6
+"O.zz(TH2)" -> ReferenceError: TH2 is not defined @ 1:6
+"O()" -> TypeError: O is not a function @ 1:1
+"O(1)" -> TypeError: O is not a function @ 1:1
+"(1, O)()" -> TypeError: (1 , O) is not a function @ 1:7
+"O.f(...[1])" -> TypeError: O.f is not a function @ 1:3
+"new O.f(...[1])" -> TypeError: O.f is not a constructor @ 1:1
+"[1][0]()" -> TypeError: [1][0] is not a function @ 1:7
+"(() => 5)()()" -> TypeError: (intermediate value)(...) is not a function @ 1:12
+"O.n.x" -> TypeError: Cannot read properties of null (reading 'x') @ 1:5
+"O.n.x.y" -> TypeError: Cannot read properties of null (reading 'x') @ 1:5
+"O.zz.x" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:6
+"O.n[\"x\"]" -> TypeError: Cannot read properties of null (reading 'x') @ 1:4
+"O.n[0]" -> TypeError: Cannot read properties of null (reading '0') @ 1:4
+"O.n[T]" -> TypeError: Cannot read properties of null @ 1:4
+"O.n?.x.y.z" -> value undefined
+"O.zz.x()" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:6
+"O.n.x()" -> TypeError: Cannot read properties of null (reading 'x') @ 1:5
+"O.n[\"x\"]()" -> TypeError: Cannot read properties of null (reading 'x') @ 1:4
+"null.x" -> TypeError: Cannot read properties of null (reading 'x') @ 1:6
+"undefined.x" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:11
+"null[0]" -> TypeError: Cannot read properties of null (reading '0') @ 1:5
+"(null).x" -> TypeError: Cannot read properties of null (reading 'x') @ 1:8
+"O.n.x = 1" -> TypeError: Cannot set properties of null (setting 'x') @ 1:7
+"O.n[\"x\"] = 1" -> TypeError: Cannot set properties of null (setting 'x') @ 1:10
+"O.n[0] = 1" -> TypeError: Cannot set properties of null (setting '0') @ 1:8
+"O.zz.x += 1" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:3
+"O.zz.x++" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:3
+"++O.zz.x" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:5
+"O.zz[1]++" -> TypeError: Cannot read properties of undefined (reading '1') @ 1:3
+"++O.zz[1]" -> TypeError: Cannot read properties of undefined (reading '1') @ 1:5
+"O.zz.x ||= 1" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:3
+"O.zz.x ??= 1" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:3
+"delete O.n.x" -> TypeError: Cannot convert undefined or null to object @ 1:10
+"delete O.n[\"x\"]" -> TypeError: Cannot convert undefined or null to object @ 1:10
+"delete null.x" -> TypeError: Cannot convert undefined or null to object @ 1:1
+"\"x\" in 1" -> TypeError: Cannot use 'in' operator to search for 'x' in 1 @ 1:5
+"O.zz in O.n" -> TypeError: Cannot use 'in' operator to search for 'undefined' in null @ 1:6
+"1 instanceof 1" -> TypeError: Right-hand side of 'instanceof' is not an object @ 1:3
+"1 instanceof O" -> TypeError: Right-hand side of 'instanceof' is not callable @ 1:3
+"1 instanceof O.n" -> TypeError: Right-hand side of 'instanceof' is not an object @ 1:3
+"(1)\n.x\n.y" -> TypeError: Cannot read properties of undefined (reading 'y') @ 3:2
+"O.n\n.x" -> TypeError: Cannot read properties of null (reading 'x') @ 2:2
+"O.n\n  [0]" -> TypeError: Cannot read properties of null (reading '0') @ 2:3
+"O.g" -> Error: g @ 1:3
+"O[\"g\"]" -> Error: g @ 1:2
+"O.g.x" -> Error: g @ 1:3
+"O.s = 1" -> Error: s @ 1:5
+"O[\"s\"] = 1" -> Error: s @ 1:8
+"O.s += 1" -> Error: s @ 1:5
+"O.s++" -> Error: s @ 1:4
+"++O.s" -> Error: s @ 1:5
+"O.g++" -> Error: g @ 1:1
+"++O.g" -> Error: g @ 1:1
+"O.g += 1" -> Error: g @ 1:1
+"O?.g" -> Error: g @ 1:2
+"O?.[\"g\"]" -> Error: g @ 1:4
+"O.a, O.g" -> Error: g @ 1:8
+"var { g } = O" -> Error: g @ 1:7
+"var { g: q } = O" -> Error: g @ 1:10
+"var { a, g } = O" -> Error: g @ 1:10
+"({ g: O.x } = O)" -> Error: g @ 1:7
+"var { ...r } = O" -> Error: g @ 1:10
+"({ ...O })" -> Error: g @ 1:1
+"[...O.g]" -> Error: g @ 1:7
+"O.g()" -> Error: g @ 1:3
+"O.g(1)" -> Error: g @ 1:3
+"new O.g()" -> Error: g @ 1:7
+"O[\"g\"]()" -> Error: g @ 1:2
+"typeof O.g" -> Error: g @ 1:10
+"!O.g" -> Error: g @ 1:4
+"void O.g" -> Error: g @ 1:8
+"-O.g" -> Error: g @ 1:4
+"O.g + 1" -> Error: g @ 1:3
+"1 + O.g" -> Error: g @ 1:7
+"O.g ? 1 : 2" -> Error: g @ 1:3
+"if (O.g) 1" -> Error: g @ 1:7
+"O.g || 1" -> Error: g @ 1:3
+"`${O.g}`" -> Error: g @ 1:6
+"with (O) g" -> Error: g @ 1:10
+"with (O) g()" -> Error: g @ 1:10
+"with (O) s = 1" -> Error: s @ 1:12
+"T + 1" -> Error: v @ 1:3
+"1 + T" -> Error: v @ 1:3
+"T - 1" -> Error: v @ 1:3
+"T * 2" -> Error: v @ 1:3
+"T ** 2" -> Error: v @ 1:3
+"T % 2" -> Error: v @ 1:3
+"T | 0" -> Error: v @ 1:3
+"T << 1" -> Error: v @ 1:3
+"T >>> 1" -> Error: v @ 1:3
+"T < 1" -> Error: v @ 1:3
+"T > 1" -> Error: v @ 1:3
+"T <= 1" -> Error: v @ 1:3
+"1 >= T" -> Error: v @ 1:3
+"T == 1" -> Error: v @ 1:3
+"T != 1" -> Error: v @ 1:3
+"1 == T" -> Error: v @ 1:3
+"+T" -> Error: v @ 1:1
+"-T" -> Error: v @ 1:1
+"~T" -> Error: v @ 1:1
+"T++" -> Error: v @ 1:1
+"++T" -> Error: v @ 1:1
+"T += 1" -> Error: v @ 1:1
+"T -= 1" -> Error: v @ 1:1
+"O[T]" -> Error: s @ 1:2
+"O[T] = 1" -> Error: s @ 1:6
+"O[T]++" -> Error: s @ 1:3
+"O[T]()" -> Error: s @ 1:2
+"T in O" -> Error: s @ 1:3
+"delete O[T]" -> Error: s @ 1:10
+"({ [T]: 1 })" -> Error: s @ 1:5
+"({ [T]() { } })" -> Error: s @ 1:5
+"({ get [T]() { } })" -> Error: s @ 1:9
+"class A { [T]() { } }" -> Error: s @ 1:12
+"class A { [T] = 1 }" -> Error: s @ 1:12
+"class A { static [T]() { } }" -> Error: s @ 1:19
+"`${T}`" -> Error: s @ 1:1
+"`a${1}b${T}`" -> Error: s @ 1:10
+"`${T}${T}`" -> Error: s @ 1:1
+"\"a\" + T" -> Error: v @ 1:5
+"T + \"a\"" -> Error: v @ 1:3
+"\"a\" + 1 + T" -> Error: v @ 1:9
+"\"a\" + T + 1" -> Error: v @ 1:5
+"T + T" -> Error: v @ 1:3
+"O[`${T}`]" -> Error: s @ 1:6
+"if (T == 1) ;" -> Error: v @ 1:7
+"switch (T) { case 1: }" -> value undefined
+"for (var i = 0; i < T; i++);" -> Error: v @ 1:19
+"while (T < 1);" -> Error: v @ 1:10
+"var t = T + 1" -> Error: v @ 1:11
+"var t = 1, u = T - 1" -> Error: v @ 1:18
+"let t = -T" -> Error: v @ 1:9
+"1n + 1" -> TypeError: Cannot mix BigInt and other types, use explicit conversions @ 1:4
+"T + 1n" -> Error: v @ 1:3
+"1n + T" -> Error: v @ 1:4
+"-Symbol()" -> TypeError: Cannot convert a Symbol value to a number @ 1:1
+"Symbol() + 1" -> TypeError: Cannot convert a Symbol value to a number @ 1:10
+"+Symbol()" -> TypeError: Cannot convert a Symbol value to a number @ 1:1
+"+1n" -> TypeError: Cannot convert a BigInt value to a number @ 1:1
+"`${Symbol()}`" -> TypeError: Cannot convert a Symbol value to a string @ 1:4
+"Symbol() + \"\"" -> TypeError: Cannot convert a Symbol value to a string @ 1:10
+"1n / 0n" -> RangeError: Division by zero @ 1:4
+"1n >>> 0n" -> TypeError: BigInts have no unsigned right shift, use >> instead @ 1:4
+"Symbol()++" -> ReferenceError: Invalid left-hand side expression in postfix operation @ 1:1

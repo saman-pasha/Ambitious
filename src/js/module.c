@@ -35,7 +35,7 @@ static jv mod_throw(js_vm *vm, uint32_t proto, uint32_t msg) {
 }
 static uint32_t cat(js_vm *vm, uint32_t a, const char *b) { return js_str_concat(vm, a, js_str_ascii(vm, b)); }
 
-/* ---- the files' loader: a specifier resolved against its referrer's directory ---- */
+/* ---- the files' loader: a specifier resolved against its referrer's directory, a data: URL read as it is ---- */
 
 /* a path's "." and ".." taken out, its slashes single */
 static void path_normalize(const char *p, size_t n, vector<char> *out) {
@@ -63,11 +63,37 @@ static void path_normalize(const char *p, size_t n, vector<char> *out) {
     if (!len(*out)) push(out, '/');
 }
 
+static int hex_digit(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
+/* a data: URL's bytes (RFC 2397): its percent escapes read, then its base64 when it says so */
+static void data_url_bytes(const char *p, size_t n, vector<char> *out) {
+    size_t c = 5;
+    while (c < n && p[c] != ',') c++;
+    int b64 = c >= 12 && c < n && memcmp(p + c - 7, ";base64", 7) == 0;
+    uint32_t acc = 0, bits = 0;
+    clear(out);
+    for (size_t i = c + 1; i < n; i++) {
+        char ch = p[i];
+        if (ch == '%' && i + 2 < n && hex_digit(p[i + 1]) >= 0 && hex_digit(p[i + 2]) >= 0) { ch = (char)(hex_digit(p[i + 1]) * 16 + hex_digit(p[i + 2])); i += 2; }
+        if (!b64) { push(out, ch); continue; }
+        int v = ch >= 'A' && ch <= 'Z' ? ch - 'A' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 26 : ch >= '0' && ch <= '9' ? ch - '0' + 52 : ch == '+' ? 62 : ch == '/' ? 63 : -1;
+        if (v < 0) continue;
+        acc = acc << 6 | (uint32_t)v;
+        bits += 6;
+        if (bits >= 8) { bits -= 8; push(out, (char)(acc >> bits & 255)); }
+    }
+}
+
 static int file_loader(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *url, uint32_t *source) {
     vector<char> s, base, path, norm;
     js_str_to_utf8(vm, spec, &s);
     size_t sn = len(s);
     const char *sp = data(s);
+    if (sn >= 5 && memcmp(sp, "data:", 5) == 0) {
+        data_url_bytes(sp, sn, &path);
+        *url = spec;
+        *source = js_str_utf8(vm, data(path), len(path));
+        return 1;
+    }
     if (sn >= 7 && memcmp(sp, "file://", 7) == 0) append_range(path, sp + 7, sn - 7);
     else if (sn >= 1 && sp[0] == '/') append_range(path, sp, sn);
     else if ((sn >= 2 && sp[0] == '.' && sp[1] == '/') || (sn >= 3 && sp[0] == '.' && sp[1] == '.' && sp[2] == '/')) {
@@ -116,10 +142,14 @@ static uint32_t mod_compile(js_vm *vm, uint32_t url, const char *src, size_t n) 
     uint32_t m = mod_new(vm, url);
     vm->mod_compiling = m;
     uint32_t func = 0;
-    vector<char> err;
+    vector<char> err, name;
+    js_str_to_utf8(vm, url, &name);
+    if (vm->script_line != JS_NO_NAME) js_source_is(vm, data(name), len(name), vm->script_line, vm->script_col);
+    vm->script_line = vm->script_col = 0;
     if (!js_compile(vm, src, n, vm->script, JS_CC_MODULE, &func, &err)) {
-        size_t skip = len(err) > 13 && memcmp(data(err), "SyntaxError: ", 13) == 0 ? 13 : 0;
-        mod_throw(vm, vm->syntax_error_proto, js_str_utf8(vm, data(err) + skip, len(err) - skip));
+        int deep = len(err) > 12 && memcmp(data(err), "RangeError: ", 12) == 0;
+        size_t skip = len(err) > 13 && memcmp(data(err), "SyntaxError: ", 13) == 0 ? 13 : deep ? 12 : 0;
+        mod_throw(vm, deep ? vm->range_error_proto : vm->syntax_error_proto, js_str_utf8(vm, data(err) + skip, len(err) - skip));
         /* a module that does not compile is no module: its URL may be tried again */
         vm->modules[m].url = js_str_ascii(vm, "");
         return 0;
@@ -282,7 +312,7 @@ jv js_module_namespace(js_vm *vm, uint32_t m) {
            named "get x", as V8 names its own) */
         vm->objs[g].c = at(keep, i);
     }
-    js_define(vm, o, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Module")), JS_SHAPE_HIDDEN);
+    js_define(vm, o, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Module")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     vm->objs[o].flags &= (uint16_t)~JO_EXTENSIBLE;
     return jv_obj(o);
 }
