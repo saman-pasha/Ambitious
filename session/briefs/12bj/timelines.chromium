@@ -1,0 +1,11 @@
+v1 opacity 0.871 width 271.4 view() auto
+s1 opacity 0.100 width 100.0 scroll() auto
+c1 opacity 1.000 width 300.0 auto 5s
+e1 opacity 1.000 width 300.0 view() auto
+n1 opacity 1.000 width 300.0 none auto
+d1 opacity 0.229 width 128.6 view() 5s
+x1 opacity 1.000 width 300.0 --none auto
+k1 opacity 0.100 width 100.0 view() auto
+v2 opacity 0.100 width 100.0 view() auto
+e2 opacity 0.100 width 100.0 view() auto
+s2 opacity 0.100 width 100.0 scroll() auto

@@ -1,10 +1,10 @@
-# 12bm: forms, dialogs, visible text, scrolling, cookies
+# 12bm: forms, dialogs, visible text, scrolling
 
 Needs 12at's item 1 (the interface table) on `main`: read the head of its header, then add your members there. `tests/chromium.idl` has every
 interface, member, length and flag. You own `HTMLFormElement`, `HTMLInputElement`, `HTMLTextAreaElement`, `HTMLSelectElement`, `HTMLOptionElement`,
 `HTMLOptGroupElement`, `HTMLOptionsCollection`, `HTMLFormControlsCollection`, `RadioNodeList`, `HTMLButtonElement`, `HTMLLabelElement`,
 `HTMLFieldSetElement`, `HTMLLegendElement`, `HTMLOutputElement`, `HTMLDataListElement`, `HTMLDialogElement`, the popover members, `innerText` and `outerText`, every
-scrolling member and `document.cookie`. In order of value:
+scrolling member. By use (chromestatus.com, 2026-12-21, share of page loads): scroll positions 47 to 59%, `innerText` 41%, `dialog` 11%, `inert` 11%. In order of value:
 
 1. **`select` and `option`**: `selectedIndex`, `value` (read and set), `selectedOptions`, `type`, `length` (set too), `size`, `multiple`, `add`, `remove`, `item`, `namedItem`, the options collection's
    own setters; `option`'s `selected` (its dirtiness, HTML's selectedness setting algorithm and the reset), `defaultSelected`, `text`, `label`, `value`, `index`,
@@ -23,8 +23,7 @@ scrolling member and `document.cookie`. In order of value:
 6. **Scrolling**: `scrollTop`, `scrollLeft` (set), `scrollWidth`, `scrollHeight`, `scrollTo`, `scrollBy`, `scroll`, `scrollIntoView` (block, inline, nearest, `scroll-margin`, `scroll-padding`), the window's own,
    `scrollX`, `document.scrollingElement`, `scroll` and `scrollend` events, `focus({ preventScroll })`; a render after them shows the scrolled boxes, sticky ones too,
    as the frames' scrolled render already does; `scroll-snap` if time allows.
-7. **`document.cookie`** over the loader's jar (RFC 6265bis: `HttpOnly` unseen, `Secure`, `SameSite`, `Path`, `Domain`, expiry; `file:` pages as Chromium has
-   them), `navigator.cookieEnabled`.
+(`document.cookie` is 12at's item 3 now.)
 
 Gates: a page an area with Chromium's console, again with a collection at every chance; pictures (`shot.js`) of what changes the
 drawing: a select after `selectedIndex`, a modal dialog with its backdrop, a popover over a stacking context, scrolled boxes; React's
