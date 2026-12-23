@@ -14,16 +14,16 @@ N = n(1,30,0), P = row_gap, X = declared('14px',written('14px'),by(main),in(auth
 I = f1, N = n(1,40,0), X = inherited(start,from(n(1,32,0)),'the property is inherited')
 I = f2, N = n(1,53,0), X = declared(right,written(right),by(nested('.card .foot',['.card','.foot'])),in(author))
 -- what lost the third card's title its weight, and the even item its border's colour:
-I = t3, P = font_weight, N = n(1,57,0), D = de(1,925,0), Why = layer(lost(parts),won(unlayered)), R = ru(1,225,0), Written = '700', Path = ['.card','.title']
-I = i2, P = border_left_color, N = n(1,49,0), D = de(1,948,0), Why = specificity(spec(0,1,2),lower_than(spec(0,2,2))), R = ru(1,230,0), Written = '#46a', Path = ['.card','ul > li']
+I = t3, P = font_weight, N = n(1,57,0), D = de(1,900,0), Why = layer(lost(parts),won(unlayered)), R = ru(1,226,0), Written = '700', Path = ['.card','.title']
+I = i2, P = border_left_color, N = n(1,49,0), D = de(1,923,0), Why = specificity(spec(0,1,2),lower_than(spec(0,2,2))), R = ru(1,231,0), Written = '#46a', Path = ['.card','ul > li']
 -- the nested rules of the navigation, what each stands for and as it is written:
-R = ru(1,218,0), Selector = 'body > header nav', Specificity = 3, Path = [body,'& > header',nav]
-R = ru(1,219,0), Selector = 'body > header nav a', Specificity = 4, Path = [body,'& > header',nav,a]
-R = ru(1,220,0), Selector = 'body > header nav a.here', Specificity = 260, Path = [body,'& > header',nav,a,'&.here']
-R = ru(1,221,0), Selector = 'body > header nav a:not(.here)', Specificity = 260, Path = [body,'& > header',nav,a,'&:not(.here)']
-R = ru(1,222,0), Selector = 'body > header nav a + :is(body > header nav a)', Specificity = 8, Path = [body,'& > header',nav,a,'& + &']
+R = ru(1,219,0), Selector = 'body > header nav', Specificity = 3, Path = [body,'& > header',nav]
+R = ru(1,220,0), Selector = 'body > header nav a', Specificity = 4, Path = [body,'& > header',nav,a]
+R = ru(1,221,0), Selector = 'body > header nav a.here', Specificity = 260, Path = [body,'& > header',nav,a,'&.here']
+R = ru(1,222,0), Selector = 'body > header nav a:not(.here)', Specificity = 260, Path = [body,'& > header',nav,a,'&:not(.here)']
+R = ru(1,223,0), Selector = 'body > header nav a + :is(body > header nav a)', Specificity = 8, Path = [body,'& > header',nav,a,'& + &']
 -- the scoped rules, and how far their matches' roots are:
-R = ru(1,242,0), C = co(1,1,0), Start = '.card', Limits = ':where(:scope) .quote', S = ':where(:scope) em', N = n(1,37,0), Far = 3, I = e1
-R = ru(1,242,0), C = co(1,1,0), Start = '.card', Limits = ':where(:scope) .quote', S = ':where(:scope) em', N = n(1,69,0), Far = 3, I = e4
+R = ru(1,243,0), C = co(1,1,0), Start = '.card', Limits = ':where(:scope) .quote', S = ':where(:scope) em', N = n(1,37,0), Far = 3, I = e1
+R = ru(1,243,0), C = co(1,1,0), Start = '.card', Limits = ':where(:scope) .quote', S = ':where(:scope) em', N = n(1,69,0), Far = 3, I = e4
 -- the diagnostics of the page's rules:
-amb_diag(unused_rule, ru(1,243,0), 'the rule :where(:scope) .quote matches no element (at rest: no hover, focus or other state)').
+amb_diag(unused_rule, ru(1,244,0), 'the rule :where(:scope) .quote matches no element (at rest: no hover, focus or other state)').
