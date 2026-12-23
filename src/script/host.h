@@ -18,13 +18,13 @@
 #define idl_kind(c) ((c) & 255u)
 #define idl_iface_of(c) ((c) >> 8)
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
-       HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES, HK_UPLOAD };
+       HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES };
 /* its prototypes, in the host's protos */
 enum { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_CLASSLIST, HP_STYLE, HP_DATASET, HP_EVENT, HP_NODELIST,
-       HP_HTMLCOLLECTION, HP_DOMRECT, HP_RECTLIST, HP_RESPONSE, HP_REQUEST, HP_HEADERS, HP_XHR, HP_PROGRESS, HP_UIEVENT,
+       HP_HTMLCOLLECTION, HP_DOMRECT, HP_RECTLIST, HP_RESPONSE, HP_REQUEST, HP_HEADERS, HP_UIEVENT,
        HP_MOUSEEVENT, HP_POINTEREVENT, HP_KEYBOARDEVENT, HP_FOCUSEVENT, HP_INPUTEVENT, HP_SUBMITEVENT, HP_FORMDATAEVENT,
        HP_POPSTATEEVENT, HP_HASHCHANGEEVENT, HP_BEFOREUNLOADEVENT, HP_FORMDATA, HP_MUTATIONOBSERVER, HP_MUTATIONRECORD, HP_SHADOWROOT,
-       HP_STORAGE, HP_STORAGEEVENT, HP_MEDIAQUERYLIST, HP_VALIDITYSTATE, HP_INTERNALS, HP_CUSTOMSTATESET, HP_UPLOAD, HP_N };
+       HP_STORAGE, HP_STORAGEEVENT, HP_MEDIAQUERYLIST, HP_VALIDITYSTATE, HP_INTERNALS, HP_CUSTOMSTATESET, HP_N };
 
 /* the numbers of the natives of the units whose members are not in the table yet: script.c's from JS_HOST_NATIVES
    (1000), fetch.c's from SH_FETCH_FIRST. A literal: in an included header an object-like macro in a declaration is not
@@ -42,6 +42,8 @@ enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
 #define EV_NOPATH 128u    /* reaches its target alone: mouseenter, pointerleave ... */
 #define EV_COMPOSED 256u  /* passes out of a shadow tree: a user's pointer, keys, focus, input */
 #define EV_LAZYPOINT 512u /* a user's mouse event whose coordinates are found when first read */
+#define EV_DISPATCH 1024u /* it is being dispatched */
+#define EV_BLANK 2048u    /* createEvent's, before its initEvent */
 
 /* an event's target that is no node and not the window: an object of the engine's (an
    XMLHttpRequest), its index with this bit */
@@ -51,7 +53,7 @@ enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
 #define SH_TASK_REC 0xFFFFFFFDu
 /* the host's tasks */
 enum { SH_TASK_FETCH = 1, SH_TASK_XHR, SH_TASK_BODY, SH_TASK_SCRIPT, SH_TASK_HASH, SH_TASK_NAV, SH_TASK_TRAVERSE,
-       SH_TASK_MESSAGE };
+       SH_TASK_MESSAGE, SH_TASK_ABORT, SH_TASK_TIMEOUT };
 
 /* ---- script.c's, for the other units ---- */
 /* the DOM read: an element; an HTML element of a name; a script element; an attribute of
@@ -117,11 +119,49 @@ uint32_t sh_offset_parent(js_vm *vm, uint32_t x);
 int script_custom_name(const char *s, size_t n);
 /* a script element whose src or text a script changed: run when it may be */
 void sh_script_changed(js_vm *vm, uint32_t x);
-/* what an event's target is of an object: a node's number, JS_WINDOW, or SH_OBJECT_TARGET and the object's; the
-   function of an event handler attribute (type its event's atom, key the private key it is kept under), and given one */
+/* the exception in flight, recorded as uncaught (the run whose code it was, its phase) and cleared: 1; the step budget
+   spent: 2 */
+int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase);
+/* ---- event targets (src/script/events.c) ---- */
+/* what an event's target is of an object: a node's number, JS_WINDOW, or SH_OBJECT_TARGET and the object's; an event
+   object's target now, null for none; the function of an event handler (type its event's atom), and given one (null or no
+   object: none); the parser's handler of a content attribute, fn its function, run its run */
 uint32_t sh_target_of(js_vm *vm, uint32_t o);
-jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type, uint32_t key);
-void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, uint32_t key, jv v);
+jv script_event_target(js_vm *vm, uint32_t ev);
+jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type);
+void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, jv v);
+void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t fn, uint32_t run);
+/* whether a node or the window has a listener or a handler for events of a type; a target one for any */
+int script_heard(js_vm *vm, const char *type);
+int script_listened(js_vm *vm, uint32_t target);
+/* document.open(): the document's and the window's listeners gone (all); else those of the nodes destroyed. What an
+   object that died listened with (the collector's hook) */
+void script_events_clear(js_vm *vm, int all);
+void script_events_dead(js_vm *vm, const uint8_t *live);
+/* the listener at a place of the store of that number (serial) removed; that one gone, the one its target has since of that
+   type, callback and options */
+void script_listener_off(js_vm *vm, uint32_t place, uint32_t serial, uint32_t target, uint32_t type, uint32_t fn, uint32_t flags);
+/* whether a target has a listener for events of a type (an atom) */
+int script_listens(js_vm *vm, uint32_t target, uint32_t type);
+/* ---- exception.c's ---- an object of DOMException (of QuotaExceededError, by its name), as the browser makes one; one of
+   another realm as one of this */
+uint32_t script_dom_exception(js_vm *vm, const char *name, const char *msg);
+jv script_exception_copy(js_vm *vm, js_vm *from, uint32_t e);
+/* ---- abort.c's ---- v's AbortSignal, 0 when it is none; its reason (JV_UNDEF: it is not aborted); a signal that is
+   aborted with it, for the same reason */
+uint32_t script_signal(js_vm *vm, jv v);
+jv script_signal_reason(js_vm *vm, uint32_t s);
+uint32_t script_signal_new(js_vm *vm);
+uint32_t script_signal_follow(js_vm *vm, uint32_t s);
+/* what its abort does: a listener (its place in the store) removed, a request (fetch.c's record) ended */
+void script_signal_listener(js_vm *vm, uint32_t s, uint32_t place);
+void script_signal_request(js_vm *vm, uint32_t s, uint32_t id);
+void script_abort_task(js_vm *vm, uint32_t s);
+void script_abort_dead(js_vm *vm, const uint8_t *live);
+/* a value as a string in the words of the member that runs: 0 when it threw */
+uint32_t sh_to_string(js_vm *vm, jv v);
+/* whether x is the root of a closed shadow tree (src/script/custom.c) */
+int script_closed_root(const dom_document *d, uint32_t x);
 /* the end of a call that may have changed the page: its changes made records, the custom elements' reactions to them
    run, the slots whose nodes changed signalled (src/script/idl.c calls it); a native of the numbers above, called */
 void script_after_call(js_vm *vm);
@@ -158,8 +198,10 @@ void sh_location_set(js_vm *vm, const char *url);
 void script_fetch_setup(js_vm *vm);
 jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
 jv script_fetch_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled);
-int script_fetch_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled);
 void script_fetch_task(js_vm *vm, uint32_t kind, uint32_t arg);
+/* a request ended by its signal's abort: what waits for it rejected with the reason; whether something does wait */
+void script_fetch_abort(js_vm *vm, uint32_t id, jv reason);
+int script_fetch_waits(js_vm *vm, uint32_t id);
 
 /* ---- cors.c's: what the units share of a request's rules (src/net/cors.c's, as a page sees them) ----
    the browser's own message on the console, an error; the lines for a resource that was not got

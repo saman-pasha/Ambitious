@@ -14,13 +14,14 @@
 # without the stress and with it. Then the pages tests/integ/script-serve.py serves, with
 # the stress, under valgrind's memcheck where it is installed (as the exec gate runs its
 # programs): each run's exit status, 0 when it is clean (valgrind's errors exit 9); and so
-# the interfaces' pages (tests/integ/script-idl.sh's), which make and drop every function.
+# the interfaces' pages (tests/integ/script-idl.sh's), which make and drop every function,
+# the events' (tests/integ/script-events.sh's) and the platform's (script-platform.sh's).
 # tests/exec/script_gc runs every page read from its file so, under valgrind too.
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sgc.XXXXXX")
 export AMB_WORK=$work
 echo "-- each gate of the pages' scripts, a collection at every moment between tasks, against its .expect:"
-for g in script script-cors script-cssom script-custom script-idl script-input script-modules script-net script-observe script-view script-window foreign; do
+for g in script script-cors script-cssom script-custom script-events script-idl script-input script-modules script-net script-observe script-platform script-view script-window foreign; do
   AMB_GC_STRESS=1 sh "$AMB_ROOT/tests/integ/$g.sh" > "$work/$g.out" 2>&1 < /dev/null
   if cmp -s "$AMB_ROOT/tests/integ/$g.expect" "$work/$g.out"; then echo "$g: as its .expect"
   else echo "$g differs from its .expect:"; diff "$AMB_ROOT/tests/integ/$g.expect" "$work/$g.out" | head -20; fi
@@ -68,10 +69,12 @@ served() {   # its name, then the command's arguments
   echo "$name: exit $rc"
   [ "$rc" -ne 0 ] && head -20 "$work/$name.vg"
 }
-for p in fetch window modules modules-cross; do served "$p" script "http://127.0.0.1:$port/$p.html"; done
+for p in fetch window modules modules-cross events-net; do served "$p" script "http://127.0.0.1:$port/$p.html"; done
 served "form, sent" --click '#go' script "http://127.0.0.1:$port/form.html"
 served "form, multipart" --click '#run' script "http://127.0.0.1:$port/form.html?multipart"
 served "form, formdata" --click '#go' script "http://127.0.0.1:$port/form.html?formdata"
 kill $pid
 for p in lookup kinds names window events custom; do served "idl-$p" script "$pages/idl-$p.html"; done
+for p in target path exception abort; do served "events-$p" script "$pages/events-$p.html"; done
+for p in small seen idle fonts hit; do served "platform-$p" script "$pages/platform-$p.html"; done
 rm -rf "$work"

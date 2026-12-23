@@ -4,14 +4,14 @@
 #ifndef AMB_IDL_POLICY_H
 #define AMB_IDL_POLICY_H
 enum {
-    KEPT_policy_of = 851969,   /* a field */
+    KEPT_policy_of = 1048577,   /* a field */
     Document_featurePolicy = 2,
     HTMLIFrameElement_featurePolicy = 3,
     PermissionsPolicy_allowedFeatures = 4,
     PermissionsPolicy_allowsFeature = 5,
     PermissionsPolicy_features = 6,
     PermissionsPolicy_getAllowlistForFeature = 7,
-    AREA_policy = 13
+    AREA_policy = 16
 };
 jv script_policy_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_policy_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);

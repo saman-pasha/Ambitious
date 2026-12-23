@@ -6,13 +6,13 @@
 enum {
     Image_new = 1,
     Option_new = 2,
-    KEPT_status = 786435,   /* a field */
-    Document_hidden = 786436,   /* a field */
-    Document_visibilityState = 786437,   /* a field */
-    Document_webkitHidden = 786438,   /* a field */
-    Document_webkitVisibilityState = 786439,   /* a field */
-    Document_wasDiscarded = 786440,   /* a field */
-    Document_prerendering = 786441,   /* a field */
+    KEPT_status = 983043,   /* a field */
+    Document_hidden = 983044,   /* a field */
+    Document_visibilityState = 983045,   /* a field */
+    Document_webkitHidden = 983046,   /* a field */
+    Document_webkitVisibilityState = 983047,   /* a field */
+    Document_wasDiscarded = 983048,   /* a field */
+    Document_prerendering = 983049,   /* a field */
     Element_checkVisibility = 10,
     HTMLOptionElement_text = 11,
     HTMLOptionElement_label = 12,
@@ -20,14 +20,14 @@ enum {
     Node_getRootNode = 14,
     window_isSecureContext = 15,
     window_origin = 16,
-    window_crossOriginIsolated = 786449,   /* a field */
+    window_crossOriginIsolated = 983057,   /* a field */
     window_originAgentCluster = 18,
-    window_credentialless = 786451,   /* a field */
-    window_fence = 786452,   /* a field */
+    window_credentialless = 983059,   /* a field */
+    window_fence = 983060,   /* a field */
     window_status = 21,
     window_external = 22,
     window_clientInformation = 23,
-    window_offscreenBuffering = 786456,   /* a field */
+    window_offscreenBuffering = 983064,   /* a field */
     window_locationbar = 25,
     window_menubar = 26,
     window_personalbar = 27,
@@ -42,36 +42,36 @@ enum {
     Navigator_plugins = 36,
     Navigator_mimeTypes = 37,
     Navigator_javaEnabled = 38,
-    BarProp_visible = 786471,   /* a field */
+    BarProp_visible = 983079,   /* a field */
     External_AddSearchProvider = 40,
     External_IsSearchProviderInstalled = 41,
-    VisualViewport_offsetLeft = 786474,   /* a field */
-    VisualViewport_offsetTop = 786475,   /* a field */
+    VisualViewport_offsetLeft = 983082,   /* a field */
+    VisualViewport_offsetTop = 983083,   /* a field */
     VisualViewport_pageLeft = 44,
     VisualViewport_pageTop = 45,
     VisualViewport_width = 46,
     VisualViewport_height = 47,
-    VisualViewport_scale = 786480,   /* a field */
+    VisualViewport_scale = 983088,   /* a field */
     ScreenOrientation_lock = 49,
     ScreenOrientation_unlock = 50,
-    PluginArray_length = 786483,   /* a field */
+    PluginArray_length = 983091,   /* a field */
     PluginArray_item = 52,
     PluginArray_refresh = 53,
-    MimeTypeArray_length = 786486,   /* a field */
-    Plugin_name = 786487,   /* a field */
-    Plugin_filename = 786488,   /* a field */
-    Plugin_description = 786489,   /* a field */
-    Plugin_length = 786490,   /* a field */
-    MimeType_type = 786491,   /* a field */
-    MimeType_suffixes = 786492,   /* a field */
-    MimeType_description = 786493,   /* a field */
-    MimeType_enabledPlugin = 786494,   /* a field */
-    AREA_platform = 12
+    MimeTypeArray_length = 983094,   /* a field */
+    Plugin_name = 983095,   /* a field */
+    Plugin_filename = 983096,   /* a field */
+    Plugin_description = 983097,   /* a field */
+    Plugin_length = 983098,   /* a field */
+    MimeType_type = 983099,   /* a field */
+    MimeType_suffixes = 983100,   /* a field */
+    MimeType_description = 983101,   /* a field */
+    MimeType_enabledPlugin = 983102,   /* a field */
+    AREA_platform = 15
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_locked = 536920065,
-    NATIVES_platform = 12
+    NATIVE_locked = 536932353,
+    NATIVES_platform = 15
 };
 jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_platform_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

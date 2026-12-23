@@ -4,15 +4,15 @@
 #ifndef AMB_IDL_FONTS_H
 #define AMB_IDL_FONTS_H
 enum {
-    KEPT_fonts_set = 262145,   /* a field */
-    KEPT_fonts_faces = 262146,   /* a field */
-    KEPT_fonts_ready = 262147,   /* a field */
-    KEPT_fonts_loading = 262148,   /* a field */
-    KEPT_fonts_waits = 262149,   /* a field */
-    KEPT_fonts_had = 262150,   /* a field */
-    KEPT_face_rule = 262151,   /* a field */
-    KEPT_face_state = 262152,   /* a field */
-    KEPT_face_given = 262153,   /* a field */
+    KEPT_fonts_set = 458753,   /* a field */
+    KEPT_fonts_faces = 458754,   /* a field */
+    KEPT_fonts_ready = 458755,   /* a field */
+    KEPT_fonts_loading = 458756,   /* a field */
+    KEPT_fonts_waits = 458757,   /* a field */
+    KEPT_fonts_had = 458758,   /* a field */
+    KEPT_face_rule = 458759,   /* a field */
+    KEPT_face_state = 458760,   /* a field */
+    KEPT_face_given = 458761,   /* a field */
     Document_fonts = 10,
     FontFaceSet_ready = 11,
     FontFaceSet_status = 12,
@@ -28,7 +28,7 @@ enum {
     FontFaceSet_keys = 22,
     FontFaceSet_values = 23,
     FontFaceSetLoadEvent_new = 24,
-    FontFaceSetLoadEvent_fontfaces = 262169,   /* a field */
+    FontFaceSetLoadEvent_fontfaces = 458777,   /* a field */
     FontFace_family = 26,
     FontFace_style = 27,
     FontFace_weight = 28,
@@ -45,14 +45,14 @@ enum {
     FontFace_status = 39,
     FontFace_loaded = 40,
     FontFace_load = 41,
-    AREA_fonts = 4
+    AREA_fonts = 7
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_fonts_seen = 536887297,
-    NATIVE_fonts_begun = 536887298,
-    NATIVE_fonts_done = 536887299,
-    NATIVES_fonts = 4
+    NATIVE_fonts_seen = 536899585,
+    NATIVE_fonts_begun = 536899586,
+    NATIVE_fonts_done = 536899587,
+    NATIVES_fonts = 7
 };
 jv script_fonts_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_fonts_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

@@ -1,8 +1,6 @@
 %% The DOM's nodes, their collections, the window and the page's plainest objects (src/script/script.c).
 area(nodes).
 
-interface('EventTarget', [addEventListener, removeEventListener, dispatchEvent]).
-
 interface('Node', [
     nodeType, nodeName, isConnected, ownerDocument, parentNode, parentElement, childNodes = same, firstChild, lastChild,
     previousSibling, nextSibling, nodeValue, textContent, appendChild, cloneNode, contains, hasChildNodes, insertBefore,
@@ -76,13 +74,6 @@ interface('DOMRect', [
 interface('DOMRectList', [length = case('NodeList_length'), item = case('NodeList_item'), iterator]).
 properties('DOMRectList', last).
 
-interface('Event', [
-    constructor, type = field(''), target = field(null), srcElement = case('Event_target'), currentTarget = field(null),
-    eventPhase = field(0), bubbles, cancelable, defaultPrevented, composed, timeStamp = field(0), preventDefault, stopPropagation,
-    stopImmediatePropagation]).
-own('Event', [isTrusted]).
-interface('CustomEvent', [constructor = case('Event_new'), detail = field(any)]).
-
 interface('Window', []).
 own('Window', [
     handlers, window = same, self = same, document = same, location = same, navigator = same, performance = same,
@@ -101,6 +92,5 @@ interface('Navigator', [
 
 %% the page's tasks, run from the timers' queue
 natives([task]).
-%% an event's path while it is dispatched; the collections of a node asked for by a name; a field's value as typed or set,
-%% and whether the user edited it
-hidden([path, lists, value, edited]).
+%% the collections of a node asked for by a name; a field's value as typed or set, and whether the user edited it
+hidden([lists, value, edited]).

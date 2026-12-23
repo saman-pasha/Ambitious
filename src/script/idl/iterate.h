@@ -4,17 +4,17 @@
 #ifndef AMB_IDL_ITERATE_H
 #define AMB_IDL_ITERATE_H
 enum {
-    KEPT_iterate_proto = 589825,   /* a field */
-    KEPT_iterate_over = 589826,   /* a field */
-    KEPT_iterate_at = 589827,   /* a field */
-    KEPT_iterate_what = 589828,   /* a field */
-    KEPT_iterate_of = 589829,   /* a field */
-    AREA_iterate = 9
+    KEPT_iterate_proto = 786433,   /* a field */
+    KEPT_iterate_over = 786434,   /* a field */
+    KEPT_iterate_at = 786435,   /* a field */
+    KEPT_iterate_what = 786436,   /* a field */
+    KEPT_iterate_of = 786437,   /* a field */
+    AREA_iterate = 12
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_iterate_next = 536907777,
-    NATIVES_iterate = 9
+    NATIVE_iterate_next = 536920065,
+    NATIVES_iterate = 12
 };
 jv script_iterate_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc);
 #endif

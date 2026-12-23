@@ -27,7 +27,7 @@ amb_interface(script);
 #include "host.h"
 #include "script.h"
 #include "idl.h"
-#include "idl/nodes.h"
+#include "idl/events.h"
 #include "idl/fonts.h"
 
 void script_cssom_faces(js_vm *vm, vector<uint32_t> *out);
@@ -466,7 +466,7 @@ void script_fonts_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
 /* new FontFaceSetLoadEvent(type, { fontfaces }): its faces a frozen array of its own */
 jv script_fonts_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
     (void)m;
-    jv ev = script_nodes_new(vm, Event_new, iface, args, argc, newt);
+    jv ev = script_events_new(vm, Event_new, iface, args, argc, newt);
     if (vm->throwing || !jv_is_obj(ev)) return ev;
     jv given = idl_field(vm, jv_idx(ev), FontFaceSetLoadEvent_fontfaces), f;
     uint32_t a = js_array_new(vm, 0);

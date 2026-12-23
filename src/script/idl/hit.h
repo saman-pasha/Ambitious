@@ -8,7 +8,7 @@ enum {
     Document_elementsFromPoint = 2,
     ShadowRoot_elementFromPoint = 3,
     ShadowRoot_elementsFromPoint = 4,
-    AREA_hit = 6
+    AREA_hit = 9
 };
 jv script_hit_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 #endif
