@@ -664,9 +664,16 @@ int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int how) {
     int del = how == 1, names = idl_kind(vm->objs[o].c) == HK_WINDOW_NAMES;
     if (js_key_is_sym(key) || !idl_properties(vm, o) || (i == IDL_NAME && (names ? idl_hidden(vm, o, key) : !js_host_own(vm, o, key, &v, &f)))) return 0;
     char m[400];
-    const char *of = names ? "WindowProperties" : idl_text(IDL_IFACES[idl_iface_of(vm->objs[o].c)].name);
-    vector<char> t;
+    const char *of = idl_text(IDL_IFACES[idl_iface_of(vm->objs[o].c)].name);
+    vector<char> t, cls;
     js_str_to_utf8(vm, key, &t);
+    if (names) {
+        /* (its class as V8 finds it: the page may have taken its tag from it) */
+        js_str_to_utf8(vm, js_constructor_name(vm, jv_obj(o)), &cls);
+        resize(cls, len(cls) < 100 ? len(cls) : (size_t)100, 0);
+        push(cls, 0);
+        of = data(cls);
+    }
     int n = (int)len(t) < 160 ? (int)len(t) : 160;
     if (i != IDL_NAME && del) snprintf(m, sizeof m, "Failed to delete an indexed property [%u] from '%s': %s property deleter is not supported.", (unsigned)i, of, names ? "Named" : "Index");
     else if (i != IDL_NAME) snprintf(m, sizeof m, "Failed to set an indexed property [%u] on '%s': %s property setter is not supported.", (unsigned)i, of, names ? "Named" : how ? "Index" : "Indexed");
@@ -678,7 +685,7 @@ int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int how) {
 /* Chromium's objects with such properties, and its window, take no freezing, no sealing */
 int js_host_prevent(js_vm *vm, uint32_t o, int how) {
     if (!(vm->objs[o].flags & JO_EXOTIC) && o != vm->global) return 1;
-    js_throw_msg(vm, vm->type_error_proto, how == 1 ? "Cannot freeze" : how == 2 ? "Cannot seal" : "Cannot prevent extensions");
+    if (how != 3) js_throw_msg(vm, vm->type_error_proto, how == 1 ? "Cannot freeze" : how == 2 ? "Cannot seal" : "Cannot prevent extensions");
     return 0;
 }
 

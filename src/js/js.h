@@ -1022,7 +1022,7 @@ uint32_t js_host_field(js_vm *vm, uint32_t row);
    written (handled: it was the host's to write; 1, 2 refused, 0 thrown); deleted (1, 0 refused; -1 not the host's); their
    names pushed onto arr, the indexes (before the shape's keys) or then the others (named: after them); a refused write or
    deletion of one in strict code, its error thrown (0: none of the host's, nothing thrown); and whether o may be made not
-   extensible (how 0), frozen (1), sealed (2) (0: a TypeError thrown) */
+   extensible (how 0), frozen (1), sealed (2) (0: a TypeError thrown; how 3, Reflect's asking: 0 alone) */
 int js_host_own(js_vm *vm, uint32_t o, uint32_t key, jv *v, uint32_t *flags);
 int js_host_item(js_vm *vm, uint32_t o, uint32_t i, jv *v);   /* the property of index i, no atom made of it */
 int js_host_put(js_vm *vm, uint32_t o, uint32_t key, jv v, int *handled);

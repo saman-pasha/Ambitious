@@ -297,7 +297,9 @@ static void nm_drop(js_vm *vm, uint32_t e, uint32_t x) {
     if (was.name && was.name != was.id) nm_gone(vm, was.name, x);
 }
 /* the element x looked at again: what it names the document by now, and no longer (an image's and an object's id before
-   its name). moved: it has left its place since, so that its names went, and come again */
+   its name). moved: it has left its place since, so that its names went, and come again; once in one reading of the log,
+   whose first look sees the tree as its last entry left it (a name the page has set itself keeps its place when an
+   element takes it, as it does in Chromium) */
 static void nm_look(js_vm *vm, uint32_t x, int moved) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
@@ -309,8 +311,8 @@ static void nm_look(js_vm *vm, uint32_t x, int moved) {
     int has = nv.len || (k == NM_OBJECT && iv.len);
     if (!e && !has) return;
     if (!e) {
-        sh_nmel z = { x, gen, 0, 0 };
-        if (!len(h->nmels)) { sh_nmel none = { 0, 0, 0, 0 }; push(h->nmels, none); }
+        sh_nmel z = { x, gen, 0, 0, 0 };
+        if (!len(h->nmels)) { sh_nmel none = { 0, 0, 0, 0, 0 }; push(h->nmels, none); }
         e = h->nmel_free;
         if (e) { h->nmel_free = h->nmels[e].gen; h->nmels[e] = z; }
         else { e = (uint32_t)len(h->nmels); push(h->nmels, z); }
@@ -319,6 +321,7 @@ static void nm_look(js_vm *vm, uint32_t x, int moved) {
         h->nmel_n++;
     }
     uint32_t name = 0, id = 0, was_name = h->nmels[e].name, was_id = h->nmels[e].id;
+    if (h->nmels[e].read == h->nm_read) moved = 0;
     if (has && dom_tree_root(d, x) == 1) {
         jv s = sh_span(vm, d, nv), t = sh_span(vm, d, iv);
         if (nv.len) name = js_atom(vm, jv_idx(s));
@@ -326,6 +329,7 @@ static void nm_look(js_vm *vm, uint32_t x, int moved) {
     }
     h->nmels[e].name = name;
     h->nmels[e].id = id;
+    if (moved || (name && !was_name) || (id && !was_id)) h->nmels[e].read = h->nm_read;
     if (was_id && (moved || was_id != id)) nm_gone(vm, was_id, x);
     if (was_name && was_name != was_id && (moved || was_name != name)) nm_gone(vm, was_name, x);
     if (id && (moved || was_id != id)) nm_come(vm, id);
@@ -357,6 +361,7 @@ void script_named_sync(js_vm *vm) {
     size_t n = d->mutation_len, i = h->nm_dpos;
     nm_atoms(h);
     h->nm_dpos = (uint32_t)n;
+    h->nm_read++;
     if (!h->nm_on) {
         /* the document as it is when the page's code first comes: in its tree's order, then what is in none */
         h->nm_on = 1;

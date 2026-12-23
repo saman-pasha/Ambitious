@@ -3574,7 +3574,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (id == N_OBJ_FREEZE && jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_TYPEDARRAY && vm->objs[jv_idx(a0)].b)
             return js_throw_msg(vm, vm->type_error_proto, "Cannot freeze array buffer views with elements");
         if (jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_PROXY) {
-            js_proxy_native(vm, JPX_R_PREVENTEXT, callee, thisv, args, argc, newt);
+            js_proxy_native(vm, JPX_OBJ_PREVENTEXT, callee, thisv, args, argc, newt);
             return vm->throwing ? JV_HOLE : a0;
         }
         if (jv_is_obj(a0)) {
