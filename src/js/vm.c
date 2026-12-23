@@ -1028,6 +1028,7 @@ void js_value_text(js_vm *vm, jv v, vector<char> *out) {
     uint32_t fs = js_func_source(vm, o);
     if (fs) { js_str_to_utf8(vm, fs, out); return; }
     if (k == JK_ERROR) {
+        if (vm->objs[o].c) return;      /* a DOMException's name and message are getters: V8 writes nothing for one */
         jv nm = js_data_prop(vm, o, A_NAME), msg = js_data_prop(vm, o, A_MESSAGE);
         if (jv_is_str(nm)) js_str_to_utf8(vm, jv_idx(nm), out);
         else js_put(out, "Error");

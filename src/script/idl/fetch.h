@@ -23,52 +23,31 @@ enum {
     Request_credentials = 17,
     Request_cache = 18,
     Request_redirect = 19,
-    Request_clone = 20,
-    Request_destination = 262165,   /* a field */
-    Request_referrer = 262166,   /* a field */
-    Request_referrerPolicy = 262167,   /* a field */
-    Request_integrity = 262168,   /* a field */
-    Request_keepalive = 262169,   /* a field */
-    Request_duplex = 262170,   /* a field */
-    Request_isHistoryNavigation = 262171,   /* a field */
-    Response_new = 28,
-    Response_static_error = 29,
-    Response_static_json = 30,
-    Response_static_redirect = 31,
-    Response_type = 32,
-    Response_url = 33,
-    Response_redirected = 34,
-    Response_status = 35,
-    Response_ok = 36,
-    Response_statusText = 37,
-    Response_headers = 38,
-    Response_clone = 39,
-    XMLHttpRequest_new = 40,
-    XMLHttpRequest_readyState = 41,
-    XMLHttpRequest_withCredentials = 42,
-    XMLHttpRequest_upload = 43,
-    XMLHttpRequest_responseURL = 44,
-    XMLHttpRequest_status = 45,
-    XMLHttpRequest_statusText = 46,
-    XMLHttpRequest_responseType = 47,
-    XMLHttpRequest_response = 48,
-    XMLHttpRequest_responseText = 49,
-    XMLHttpRequest_responseXML = 50,
-    XMLHttpRequest_open = 51,
-    XMLHttpRequest_setRequestHeader = 52,
-    XMLHttpRequest_send = 53,
-    XMLHttpRequest_abort = 54,
-    XMLHttpRequest_getResponseHeader = 55,
-    XMLHttpRequest_getAllResponseHeaders = 56,
-    XMLHttpRequest_overrideMimeType = 57,
-    ProgressEvent_lengthComputable = 262202,   /* a field */
-    ProgressEvent_loaded = 262203,   /* a field */
-    ProgressEvent_total = 262204,   /* a field */
-    window_fetch = 61,
-    AREA_fetch = 4
+    Request_signal = 20,
+    Request_clone = 21,
+    Request_destination = 458774,   /* a field */
+    Request_referrer = 458775,   /* a field */
+    Request_referrerPolicy = 458776,   /* a field */
+    Request_integrity = 458777,   /* a field */
+    Request_keepalive = 458778,   /* a field */
+    Request_duplex = 458779,   /* a field */
+    Request_isHistoryNavigation = 458780,   /* a field */
+    Response_new = 29,
+    Response_static_error = 30,
+    Response_static_json = 31,
+    Response_static_redirect = 32,
+    Response_type = 33,
+    Response_url = 34,
+    Response_redirected = 35,
+    Response_status = 36,
+    Response_ok = 37,
+    Response_statusText = 38,
+    Response_headers = 39,
+    Response_clone = 40,
+    window_fetch = 41,
+    AREA_fetch = 7
 };
 jv script_fetch_get(js_vm *vm, uint32_t m, uint32_t o);
-void script_fetch_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
 jv script_fetch_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_fetch_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
 int script_fetch_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v);
