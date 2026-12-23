@@ -8,7 +8,8 @@
            net_failure/2, net_tls/4, net_proxy/2, net_cross_site/1, net_cookie/5, net_cookie_flags/5,
            net_cookie_expires/2, net_cookie_set_by/2, net_cookie_refused/2, net_cookie_sent/2, net_cache/4,
            net_coding/3, net_srcset/5, net_picture_source/2, net_frame/6, net_frame_parent/2, net_frame_fetch/2,
-           net_frame_viewport/5, net_frame_sandbox/3, net_frame_quirks/1.
+           net_frame_viewport/5, net_frame_sandbox/3, net_frame_quirks/1, net_cors/4, net_preflighted/1,
+           net_preflight_refused/1, net_base/2.
 
 net_page(R) :- net_resource(R, _, document, _, _, _, _), \+ net_asked_by(R, _, _).
 
@@ -26,6 +27,10 @@ net_cross_origin(P, R) :-
 net_failed(R, Why) :-
     net_resource(R, _, _, O, S, _, _), O \== ok,
     (   O == http_error -> Why = http_error(S) ; Why = O ).
+
+%% a resource of another origin that CORS kept from the page that asked for it, and why, in
+%% Chromium's words
+net_cors_refused(R, Words) :- net_cors(R, _, C, _), C \== allowed, net_failure(R, Words).
 
 %% the URLs a resource was redirected through
 net_redirects(R, Urls) :- net_resource(R, _, _, _, _, _, _), findall(U-S, net_hop(R, U, S), Urls), Urls \== [].
@@ -101,6 +106,9 @@ net_says_why(tls_handshake_failed).
 net_says_why(tls_verify_failed).
 net_says_why(proxy_refused).
 net_says_why(decoding_failed).
+net_says_why(cors_refused).
+net_says_why(unsafe_redirect).
+net_says_why(unsafe_port).
 
 %% ---- what the reasoner says of what a page loaded --------------------------------
 
