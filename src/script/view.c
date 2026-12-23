@@ -423,12 +423,43 @@ uint32_t script_view_rects_of(struct js_host *h, dom_document *d, uint32_t x, do
 
 uint32_t script_view_runs(const struct js_host *h) { return h->view_runs; }
 
-uint32_t script_view_props(void) {
-    char pn[64];
-    uint32_t p = 0;
-    for (; p < 1000; p++) {
-        snprintf(pn, sizeof pn, "%s", css_prop_name((css_prop)p));
-        if (pn[0] == '?') break;
+/* the properties a computed style lists, in Chromium's order: by their names in CSS, -webkit-'s after the others.
+   white-space, a shorthand there, is none of them */
+static uint16_t sv_listed[CSS_NPROPS];
+static uint32_t sv_nlisted;
+static void sv_css_name(uint32_t p, char *out, size_t cap) {
+    char n[64];
+    snprintf(n, sizeof n, "%s", css_prop_name((css_prop)p));
+    snprintf(out, cap, "%s%s", strncmp(n, "webkit_", 7) == 0 ? "-" : "", n);
+    for (size_t i = 0; out[i]; i++) if (out[i] == '_') out[i] = '-';
+}
+static void sv_list(void) {
+    char a[64], b[64];
+    uint32_t n = 0;
+    for (uint32_t p = 0; p < CSS_NPROPS && !sv_nlisted; p++) {
+        sv_css_name(p, a, sizeof a);
+        if (strcmp(a, "white-space") == 0) continue;
+        uint32_t i = n++;
+        for (; i > 0; i--) {
+            sv_css_name(sv_listed[i - 1], b, sizeof b);
+            if ((a[0] == '-') != (b[0] == '-') ? a[0] == '-' : strcmp(a, b) > 0) break;
+            sv_listed[i] = sv_listed[i - 1];
+        }
+        sv_listed[i] = (uint16_t)p;
     }
-    return p;
+    if (n) sv_nlisted = n;
+}
+/* the i-th's name, into out; 0 past the last */
+int script_view_prop_name(uint32_t i, vector<char> *out) {
+    char pn[64];
+    clear(*out);
+    sv_list();
+    if (i >= sv_nlisted) return 0;
+    sv_css_name(sv_listed[i], pn, sizeof pn);
+    append_range(*out, pn, strlen(pn));
+    return 1;
+}
+uint32_t script_view_props(void) {
+    sv_list();
+    return sv_nlisted;
 }

@@ -9,7 +9,7 @@ enum { OT_EOF, OT_WS, OT_IDENT, OT_FUNC, OT_AT, OT_HASH, OT_STR, OT_BADSTR, OT_U
        OT_CDO, OT_CDC, OT_COLON, OT_SEMI, OT_COMMA, OT_LBRACK, OT_RBRACK, OT_LPAREN, OT_RPAREN, OT_LBRACE, OT_RBRACE };
 /* a token's flags: a number written as an integer; a hash that would start an identifier; a number
    written with its sign */
-enum { OTF_INT = 1, OTF_ID = 2, OTF_SIGN = 4 };
+enum { OTF_INT = 1, OTF_ID = 2, OTF_SIGN = 4, OTF_PAIR = 8 };   /* PAIR: a closing bracket that has its opening one */
 /* a token: its type, its place in the text (s to e), its flags, a number's value; u, a
    dimension's unit's start (the unit runs to e); m, for an opening bracket, parenthesis,
    brace or function, the place of the token that closes it (the tokens' count when none
