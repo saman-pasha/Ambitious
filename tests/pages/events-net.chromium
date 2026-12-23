@@ -1,0 +1,47 @@
+already refused [object DOMException] AbortError: signal is aborted without reason
+already, a reason refused why
+before the answer refused [object DOMException] AbortError: signal is aborted without reason
+before the answer, a reason refused [object Object] undefined: undefined
+at once refused [object DOMException] AbortError: signal is aborted without reason
+a time out refused [object DOMException] TimeoutError: signal timed out
+a time out not reached -> slow text
+any of two refused [object DOMException] TimeoutError: signal timed out
+after the headers refused [object DOMException] AbortError: signal is aborted without reason
+after the headers, before the read refused stop
+after the whole -> slow texttrue
+after the whole came, before the read refused [object DOMException] AbortError: signal is aborted without reason
+null -> 200
+undefined -> 200
+5 refused [object Error] TypeError: Failed to execute 'fetch' on 'Window': Failed to read the 'signal' property from 'RequestInit': Failed to convert value to 'AbortSignal'.
+{} refused [object Error] TypeError: Failed to execute 'fetch' on 'Window': Failed to read the 'signal' property from 'RequestInit': Failed to convert value to 'AbortSignal'.
+request.signal -> [object AbortSignal],false,true,false,false,controller aborted,request aborted,true,R
+fetch of a request with a signal refused later
+fetch of a request with another -> 200
+its clone -> true,cl,false
+a request of a request -> true,rr,false
+order of the rejection -> listener,after,micro,rejected
+a clone of the response -> c,c
+of a data URL refused d
+a bad URL and an abort refused [object Error] TypeError: Failed to execute 'fetch' on 'Window': Failed to parse URL from http://[
+a bad mode and an abort refused [object Error] TypeError: Failed to execute 'fetch' on 'Window': Cannot construct a Request with a RequestInit whose mode member is set as 'navigate'.
+null, its reason refused null
+Request signal bad refused [object Error] TypeError: Failed to construct 'Request': Failed to read the 'signal' property from 'RequestInit': Failed to convert value to 'AbortSignal'.
+timeout 0 number rs1 40 loadstart(0/0/false) rs4 up-timeout up-loadend timeout(0/0/false) on true timeout loadend(0/0/false) state 4 status 0 ""
+timeout before open rs1 40 loadstart(0/0/false) rs4 up-timeout up-loadend timeout(0/0/false) loadend(0/0/false) state 4 status 0 ""
+timeout not reached rs1 loadstart(0/0/false) rs2 rs3 progress(9/9/true) rs4 load(9/9/true) loadend(9/9/true) state 4 status 200 "slow text"
+timeout after send rs1 loadstart(0/0/false) rs4 up-timeout up-loadend timeout(0/0/false) loadend(0/0/false) state 4 status 0 ""
+timeout post rs1 loadstart(0/0/false) up-loadstart rs4 up-timeout up-loadend timeout(0/0/false) loadend(0/0/false) state 4 status 0 ""
+timeout values 12 4294967295 0 1 state 0 status 0 ""
+timeout sync rs1 [object DOMException] InvalidAccessError: Failed to set the 'timeout' property on 'XMLHttpRequest': Timeouts cannot be set for synchronous requests made from a document. [object DOMException] InvalidAccessError: Failed to execute 'open' on 'XMLHttpRequest': Synchronous requests must not set a timeout. state 1 status 0 ""
+abort sent rs1 loadstart(0/0/false) rs4 up-abort up-loadend abort(0/0/false) loadend(0/0/false) after 0 state 0 status 0 ""
+abort at once rs1 loadstart(0/0/false) rs4 up-abort up-loadend abort(0/0/false) loadend(0/0/false) after 0 state 0 status 0 ""
+abort unsent after 0 rs1 after 1 state 1 status 0 ""
+abort done rs1 loadstart(0/0/false) rs2 rs3 progress(9/9/true) rs4 load(9/9/true) after 0 0 loadend(0/0/false) state 0 status 0 ""
+abort as it comes rs1 loadstart(0/0/false) rs2 rs3 rs4 up-abort up-loadend abort(0/0/false) loadend(0/0/false) after 0 0 progress(0/0/false) state 0 status 0 ""
+abort at its end rs1 loadstart(0/0/false) rs2 rs3 progress(9/9/true) rs4 after 0 0 state 0 status 0 ""
+abort post rs1 loadstart(0/0/false) up-loadstart rs4 up-abort up-loadend abort(0/0/false) loadend(0/0/false) state 0 status 0 ""
+open again rs1 loadstart(0/0/false) opened 1 state 1 status 0 ""
+open again in abort rs1 loadstart(0/0/false) rs4 up-abort up-loadend abort(0/0/false) rs1 loadstart(0/0/false) loadend(0/0/false) after 1 rs2 rs3 progress(9/9/true) rs4 load(9/9/true) loadend(9/9/true) state 4 status 200 "slow text"
+open again in load rs1 loadstart(0/0/false) rs2 rs3 progress(9/9/true) rs4 load(9/9/true) rs1 loadstart(0/0/false) loadend(0/0/false) rs2 rs3 progress(9/9/true) rs4 load(9/9/true) loadend(9/9/true) state 4 status 200 "slow text"
+shape [object XMLHttpRequest] [object XMLHttpRequestUpload] true true true false true true   onreadystatechange+readyState+timeout+withCredentials+upload+responseURL+status+statusText+responseType+response+responseText+UNSENT+OPENED+HEADERS_RECEIVED+LOADING+DONE+abort+getAllResponseHeaders+getResponseHeader+open+overrideMimeType+send+setRequestHeader+responseXML onloadstart+onprogress+onabort+onerror+onload+ontimeout+onloadend+constructor true  true [object Error] TypeError: Failed to construct 'XMLHttpRequest': Please use the 'new' operator, this DOM object constructor cannot be called as a function. [object Error] TypeError: Failed to construct 'XMLHttpRequestUpload': Illegal constructor [object Error] TypeError: Failed to execute 'open' on 'XMLHttpRequest': 2 arguments required, but only 1 present. [object ProgressEvent] 5 7 true 0 state 0 status 0 ""
+done

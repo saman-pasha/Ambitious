@@ -49,17 +49,6 @@ static const char *idl_text(uint32_t name) { return IDL_NAMES + IDL_NAME_AT[name
 /* the private key of a unit's value: its area's block, its case in it */
 static uint32_t idl_key(js_vm *vm, uint32_t area, uint32_t m) { return vm->host->idl_keys + IDL_AREA_AT[area] + m; }
 static uint32_t idl_field_key(js_vm *vm, uint32_t f) { return idl_key(vm, f >> 16, f & 65535u); }
-uint32_t idl_handler_key(js_vm *vm, uint32_t type) {
-    struct js_host *h = vm->host;
-    /* the last asked: a dispatch asks once a node of its path, the page's events few types */
-    if (h->idl_type == type) return h->idl_type_key;
-    if (!len(h->idl_types)) for (uint32_t k = 0; k <= IDL_NHANDLERS; k++) push(h->idl_types, k ? idl_atom(vm, IDL_HANDLERS[k]) : 0);
-    uint32_t key = 0;
-    for (uint32_t k = 1; k <= IDL_NHANDLERS && !key; k++) if (h->idl_types[k] == type) key = h->idl_keys + IDL_HANDLER_AT + k;
-    h->idl_type = type;
-    h->idl_type_key = key;
-    return key;
-}
 
 /* o's value under a private key: JV_HOLE for none */
 static jv idl_slot(js_vm *vm, uint32_t o, uint32_t key) {
@@ -273,7 +262,7 @@ uint32_t idl_new(js_vm *vm, uint32_t iface, uint32_t kind) {
 }
 /* an object's interface: the window's is the global's; 0 for a script's own object */
 static uint32_t idl_brand(js_vm *vm, uint32_t o) {
-    if (vm->objs[o].kind == JK_HOST) return idl_iface_of(vm->objs[o].c);
+    if (vm->objs[o].kind == JK_HOST || vm->objs[o].kind == JK_ERROR) return idl_iface_of(vm->objs[o].c);
     return o == vm->global ? IDL_Window : 0;
 }
 uint32_t idl_is(js_vm *vm, jv v, uint32_t iface) {
@@ -436,7 +425,7 @@ static jv idl_read(js_vm *vm, uint32_t row, uint32_t o) {
         jv v = idl_slot(vm, o, idl_key(vm, area, m));
         return v != JV_HOLE ? v : idl_default(vm, row);
     }
-    if (how == IDL_BY_HANDLER) return script_handler_get(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1), vm->host->idl_keys + IDL_HANDLER_AT + m);
+    if (how == IDL_BY_HANDLER) return script_handler_get(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1));
     return script_reflect_get(vm, row, o);
 }
 jv js_host_read(js_vm *vm, uint32_t row, jv recv) {
@@ -477,8 +466,7 @@ int js_host_write(js_vm *vm, uint32_t row, jv recv, jv v) {
     int watched = idl_before(vm);
     if (how == IDL_BY_CASE) idl_area_set(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, v);
     else if (how == IDL_BY_FIELD) js_define(vm, o, idl_key(vm, IDL_ROWS[row].area, IDL_ROWS[row].m), v, JS_SHAPE_HIDDEN);
-    else if (how == IDL_BY_HANDLER)
-        script_handler_set(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1), h->idl_keys + IDL_HANDLER_AT + IDL_ROWS[row].m, jv_is_obj(v) ? v : JV_NULL);
+    else if (how == IDL_BY_HANDLER) script_handler_set(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1), v);
     else script_reflect_set(vm, row, o, v);
     if (watched) script_after_call(vm);
     h->idl_now = was;
@@ -558,7 +546,6 @@ jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint
     return v;
 }
 
-jv idl_handler(js_vm *vm, uint32_t o, uint32_t key) { return idl_slot(vm, o, key); }
 int idl_window_handler(const char *name, size_t n) {
     idl_iface f = IDL_IFACES[IDL_HTMLBodyElement];
     for (uint32_t r = f.first; r < f.first + f.n; r++) {

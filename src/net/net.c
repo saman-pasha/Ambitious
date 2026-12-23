@@ -2585,6 +2585,9 @@ static int64_t net_ms(void) {
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
+/* when the last answer's first bytes came */
+static int64_t net_began;
+int64_t net_answer_began(void) { return net_began; }
 
 /* a slot's connection closed and the slot freed. Its TLS connection is marked shut down
    first, the flag alone (no close_notify goes): OpenSSL takes a session freed without it for a
@@ -3168,6 +3171,11 @@ static void net_job_fail(net_job *j, net_outcome o, const char *why) {
 }
 
 static void net_job_misdirected(net_job *j);
+/* the job's answer has begun */
+static void net_job_got(net_job *j) {
+    if (!j->x_got) net_began = net_ms();
+    j->x_got = 1;
+}
 /* the response of the HTTP/1.1 connection's job, read as far as it has come: when whole,
    parsed (net_parse_response) into the job, the connection idle again when it may carry
    another; closed, the connection closed under it. A request on a connection used before
@@ -3180,7 +3188,7 @@ static void net_h1_step(int i, vector<net_job> *jobs, vector<char> *arena, vecto
         return;
     }
     net_job *j = &(*jobs)[k];
-    if (len(c->in)) j->x_got = 1;
+    if (len(c->in)) net_job_got(j);
     size_t he = 0, ha = net_final_head((const char *)data(c->in), len(c->in), &he);
     if ((ha ? he - (ha - 1) : len(c->in)) > NET_MAX_HEAD && (ha || !closed)) {
         net_job_fail(j, NET_OUTCOME_HEADERS_TOO_LARGE, "the response's head passed 256 KB");
@@ -3403,7 +3411,7 @@ static void net_h2_step(int i, vector<net_job> *jobs, vector<char> *arena, vecto
             net_job_misdirected(&(*jobs)[k]);
         } else if (ev.kind == H2_EV_HEADERS && k >= 0) {
             net_job *j = &(*jobs)[k];
-            j->x_got = 1;
+            net_job_got(j);
             if (ev.status) {
                 char line[64];
                 j->x_status = (int)ev.status;

@@ -58,24 +58,31 @@ typedef struct sh_vval { uint32_t prop, unit, how, spare; double num; uint32_t o
    status, the request's mode and whether it waits (a synchronous XHR), its flags (a
    read's: its method's native number); its method, URL, header lines and body, TEXT in
    the host's network text; XHR's responseType, its Response (a RECORD of resps), its
-   RECORD in the runtime, how it ended; its credentials, redirect and cache modes */
+   RECORD in the runtime, how it ended; its credentials, redirect and cache modes; the
+   AbortSignal that ends it (a ROOT while it waits), an XMLHttpRequest's timeout (ms); when
+   it was sent, by the page's clock, and the ms until its answer began and until all of it
+   had come */
 typedef struct sh_req {
     uint32_t kind, obj, resource, state;
     uint32_t status, mode, sync, flags;
     uint32_t moff, mlen, uoff, ulen;
     uint32_t hoff, hlen, boff, blen;
     uint32_t rtype, resp, rec, outcome;
-    uint32_t cred, redirect, cache, spare;
+    uint32_t cred, redirect, cache, signal;
+    uint32_t timeout, head, took, spare;
+    double sent;
 } sh_req;
 /* a Response: its status, its type (basic, cors, opaque, default, error, opaqueredirect),
    whether it was redirected and its body read; its URL, body, content type and status text,
    TEXT in the network text; the loader's RECORD its header lines are of (0: a script's own);
-   whether its body is null. Its Headers object is its own object's x */
+   whether its body is null, the ms its request took, when that was sent. Its Headers object is
+   its own object's x */
 typedef struct sh_resp {
     uint32_t status, type, redirected, used;
     uint32_t uoff, ulen, boff, blen;
     uint32_t toff, tlen, soff, slen;
-    uint32_t resource, nobody;
+    uint32_t resource, nobody, took, spare;
+    double sent;
 } sh_resp;
 /* a header of a Headers object's list: the next of it (its place in hdrs plus one, 0 for
    none), its name as it was given and its value, TEXT in the network text, a byte a
@@ -141,6 +148,25 @@ typedef struct sh_mgroup {
     uint32_t had, order, nadd, nrem;
     amb_span old;
 } sh_mgroup;
+
+/* an event listener (src/script/events.c): its target (a NODE, JS_WINDOW, or SH_OBJECT_TARGET and an object's number), its
+   event type, an ATOM, its callback, an object's number: a ROOT on a node or the window, its target's to hold otherwise; its
+   options (SL_*); its group, its neighbours there, the next of its hash's chain or of the free places; its number, no
+   other's; the run that added it and its record in the runtime, RECORDs */
+typedef struct sh_lsn { uint32_t target, type, fn, flags, group, next, prev, hnext, serial, run, rec, spare; } sh_lsn;
+/* the listeners of a target and a type: the first, the last, the handler among them (0: none); the next of its hash's chain
+   or of the free places */
+typedef struct sh_lgroup { uint32_t target, type, first, last, handler, hnext; } sh_lgroup;
+/* a dispatch under way: its event, a ROOT; its path (a span of the host's steps), the step it is at, its phase; the field
+   that keeps the event's related target, set anew at each step (0: none, or no shadow tree) */
+typedef struct sh_disp { uint32_t ev, base, n, at, phase, related; } sh_disp;
+/* a step of an event's path: whose listeners, the target and the related target as they are seen there (each as a
+   listener's target, an object a ROOT); its flags (SP_*) */
+typedef struct sh_step { uint32_t at, target, related, flags; } sh_step;
+/* what an AbortSignal's abort does (src/script/abort.c): the signal's object and the kind of the record (AB_*); its
+   neighbours in the signal's list, or the next free place; the listener's place and number, the request's RECORD, the
+   other signal's object; the listener's target, type, callback and options */
+typedef struct sh_algo { uint32_t sig, kind, prev, next, a, b, target, type, fn, flags; } sh_algo;
 
 /* the page's scripts, each <script> in document order (its text, or its src as the
    loader fetched it), then DOMContentLoaded and load, then its timers as far as horizon
@@ -240,14 +266,14 @@ struct js_host {
     uint32_t nscripts;        /* the scripts run so far: each one's number */
     uint32_t protos[SCRIPT_PROTOS];   /* the host objects' prototypes, by kind: ROOTs */
     /* the interfaces (src/script/idl.c), by their numbers: each one's prototype and its interface object (0: not made
-       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names and of
-       the event handler attributes' types (0: not yet), the interface of each element's name (two a name of the DOM's:
+       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names
+       (0: not yet), the interface of each element's name (two a name of the DOM's:
        HTML's, SVG's); the first private key of the values the units keep on their objects, the member that
        runs now (its native's number, for its errors' words; and a named property's key, its object's interface, while
-       one is written), the event type last looked for and its handlers' key; the
+       one is written); the
        names of an object whose keys are asked for that come after its shape's (atoms) */
-    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_types, idl_tags, idl_left;
-    uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface, idl_type, idl_type_key;
+    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_tags, idl_left;
+    uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface;
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node
        inserted or removed, the attributes' with each attribute set or removed; the log
        is read from log_pos on */
@@ -255,6 +281,24 @@ struct js_host {
     size_t log_pos;
     vector<sh_list> lists;            /* the live collections */
     vector<char> keys;                /* their keys' text */
+    /* event targets (src/script/events.c): their listeners and the listeners' groups (each store's first nobody's), the
+       hashes' chains, how many there are of each, the free places, the last listener's number; the listeners a step is
+       about to call (pairs: its place, its number), the dispatches under way, the innermost last, and their paths; the
+       window's event (an object's number, its dispatch's ROOT; 0: none); the type the last record was of (an ATOM) and
+       its TEXT in the runtime; the atoms the unit asks for */
+    vector<sh_lsn> lsn;
+    vector<sh_lgroup> lgrp;
+    vector<uint32_t> lhash, ghash, calls;
+    vector<sh_disp> disp;
+    vector<sh_step> steps;
+    uint32_t lsn_n, lgrp_n, lsn_free, lgrp_free, lsn_serial, ev_now, ev_type, ev_spare;
+    amb_span ev_text;
+    uint32_t ev_atoms[16];
+    /* AbortSignals (src/script/abort.c): what their aborts do (the first record nobody's), the free places; the signals
+       being aborted now, ROOTs */
+    vector<sh_algo> algos;
+    vector<uint32_t> aborting;
+    uint32_t algo_free, abort_spare;
     /* the view (src/script/view.c): the viewport, the DOM's revision it was made at (0:
        never), how many times a script's read made it anew; a NODE's style (its first value
        in vvals, plus 1) and box (in vboxes, plus 1), 0 for none. No root */
