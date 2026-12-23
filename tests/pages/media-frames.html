@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Media queries in frames</title>
+<!-- What a document's media queries ask is its own viewport and whether its own scripts run (PLAN.md 12bt): a page of
+     800px, a frame of 300px whose sandbox runs no script (its noscript shows), one of 480px, one of 240px by 300px. -->
+<style>
+body { margin: 0; font: 16px/20px serif }
+iframe { border: 0; position: absolute }
+#own { position: absolute; left: 10px; top: 10px; width: 100px; height: 40px; background: silver }
+@media (width >= 50rem) and (width < 50.1rem) and (scripting) { #own { background: teal } }
+@media not (800px = width) { #own { background: red } }
+#own2 { position: absolute; left: 120px; top: 10px; width: 100px; height: 40px; background: red }
+</style>
+<style media="(30em < width <= 800px)">#own2 { background: olive }</style>
+<style media="(scripting: none), not all and (monochrome)">#own2 { border-bottom: 10px solid navy; height: 30px }</style>
+</head><body>
+<div id="own"></div><div id="own2"></div>
+<iframe id="f1" sandbox style="left: 10px; top: 60px" width="300" height="120" srcdoc='<!DOCTYPE html><style>body { margin: 0; font: 16px/20px serif } div { width: 90px; height: 40px; background: silver }
+@media (scripting: none) { div { background: green } } @media (scripting: enabled) { div { background: red } }
+@media (width < 18.8rem) { div { width: 120px } } @media (width: 300px) and (height: 120px) { div { height: 50px } }</style>
+<div></div><noscript><p style="margin: 0; background: yellow; width: 200px; height: 30px"></p></noscript>'></iframe>
+<iframe id="f2" style="left: 320px; top: 60px" width="480" height="120" srcdoc='<!DOCTYPE html><style>body { margin: 0; font: 16px/20px serif } div { width: 90px; height: 40px; background: silver }
+@media (scripting: none) { div { background: red } } @media (scripting: enabled) { div { background: green } }
+@media (width >= 30em) { div { width: 120px } } @media (aspect-ratio: 4) { div { height: 50px } }</style>
+<style media="(orientation: landscape) and (min-aspect-ratio: 39/10)">div { border-right: 20px solid blue }</style>
+<div></div><noscript><p style="margin: 0; background: yellow; width: 200px; height: 30px"></p></noscript>'></iframe>
+<iframe id="f3" style="left: 10px; top: 200px" width="240" height="300" srcdoc='<!DOCTYPE html><style>body { margin: 0; font: 16px/20px serif } div { width: 90px; height: 40px; background: silver }
+@media (orientation: portrait) { div { background: green } } @media (device-width: 800px) and (max-width: 15em) { div { width: 120px } }
+@media (max-height: calc(200px + 100px)) { div { height: 50px } }</style>
+<picture><source media="(width > 240px)" srcset="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2260%22%20height=%2260%22%3E%3Crect%20width=%2260%22%20height=%2260%22%20fill=%22red%22/%3E%3C/svg%3E">
+<source media="(240px >= width)" srcset="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2260%22%20height=%2260%22%3E%3Crect%20width=%2260%22%20height=%2260%22%20fill=%22purple%22/%3E%3C/svg%3E"><img alt=""></picture>
+<div></div>'></iframe>
+</body></html>
