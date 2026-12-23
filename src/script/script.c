@@ -3889,12 +3889,8 @@ void script_settle(js_vm *vm) {
     }
     /* localStorage kept in the profile */
     script_storage_save(vm);
-    /* the nodes no tree holds: destroyed, their subtrees with them */
-    dom_document *d = h->d;
-    for (uint32_t x = 2; x < d->node_len; x++) {
-        if (!d->node[x].live || d->node[x].parent) continue;
-        dom_destroy(d, node_handle(d, x));
-    }
+    /* the nodes no tree of the page holds */
+    script_keep(vm);
     /* a listener on a destroyed node listens on nothing: it goes, and its record with it */
     script_events_clear(vm, 0);
     /* the sheets the scripts changed, as the page's cascade at rest sees them */

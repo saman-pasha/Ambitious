@@ -381,6 +381,8 @@ struct js_host {
     vector<uint32_t> mnodes;
     vector<char> mfilter;
     uint32_t mreg_live, mo_pos, mo_queued, mo_fn;
+    /* the page is a session's, whose scripts run again: what they keep outside its tree stays (src/script/keep.c) */
+    uint32_t stays;
     /* where in the DOM's log a record of children begins though the change before could be told with it */
     vector<uint32_t> mcuts;
     /* what is observed of the layout (src/script/sight.c), in the order it was asked for, and how many live; the observers
