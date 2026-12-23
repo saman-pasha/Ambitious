@@ -4,19 +4,19 @@
 #ifndef AMB_IDL_WINDOW_H
 #define AMB_IDL_WINDOW_H
 enum {
-    KEPT_query = 720897,   /* a field */
-    KEPT_restoration = 720898,   /* a field */
+    KEPT_query = 786433,   /* a field */
+    KEPT_restoration = 786434,   /* a field */
     window_history = 3,
     window_localStorage = 4,
     window_sessionStorage = 5,
     window_screen = 6,
     window_matchMedia = 7,
-    window_outerWidth = 720904,   /* a field */
-    window_outerHeight = 720905,   /* a field */
-    window_screenX = 720906,   /* a field */
-    window_screenY = 720907,   /* a field */
-    window_screenLeft = 720908,   /* a field */
-    window_screenTop = 720909,   /* a field */
+    window_outerWidth = 786440,   /* a field */
+    window_outerHeight = 786441,   /* a field */
+    window_screenX = 786442,   /* a field */
+    window_screenY = 786443,   /* a field */
+    window_screenLeft = 786444,   /* a field */
+    window_screenTop = 786445,   /* a field */
     History_length = 14,
     History_scrollRestoration = 15,
     History_state = 16,
@@ -31,28 +31,28 @@ enum {
     Storage_setItem = 25,
     Storage_removeItem = 26,
     Storage_clear = 27,
-    StorageEvent_key = 720924,   /* a field */
-    StorageEvent_oldValue = 720925,   /* a field */
-    StorageEvent_newValue = 720926,   /* a field */
-    StorageEvent_url = 720927,   /* a field */
-    StorageEvent_storageArea = 720928,   /* a field */
-    Screen_availWidth = 720929,   /* a field */
-    Screen_availHeight = 720930,   /* a field */
-    Screen_width = 720931,   /* a field */
-    Screen_height = 720932,   /* a field */
-    Screen_colorDepth = 720933,   /* a field */
-    Screen_pixelDepth = 720934,   /* a field */
-    Screen_availLeft = 720935,   /* a field */
-    Screen_availTop = 720936,   /* a field */
+    StorageEvent_key = 786460,   /* a field */
+    StorageEvent_oldValue = 786461,   /* a field */
+    StorageEvent_newValue = 786462,   /* a field */
+    StorageEvent_url = 786463,   /* a field */
+    StorageEvent_storageArea = 786464,   /* a field */
+    Screen_availWidth = 786465,   /* a field */
+    Screen_availHeight = 786466,   /* a field */
+    Screen_width = 786467,   /* a field */
+    Screen_height = 786468,   /* a field */
+    Screen_colorDepth = 786469,   /* a field */
+    Screen_pixelDepth = 786470,   /* a field */
+    Screen_availLeft = 786471,   /* a field */
+    Screen_availTop = 786472,   /* a field */
     Screen_orientation = 41,
-    Screen_isExtended = 720938,   /* a field */
-    ScreenOrientation_angle = 720939,   /* a field */
-    ScreenOrientation_type = 720940,   /* a field */
-    MediaQueryList_media = 720941,   /* a field */
+    Screen_isExtended = 786474,   /* a field */
+    ScreenOrientation_angle = 786475,   /* a field */
+    ScreenOrientation_type = 786476,   /* a field */
+    MediaQueryList_media = 786477,   /* a field */
     MediaQueryList_matches = 46,
     MediaQueryList_addListener = 47,
     MediaQueryList_removeListener = 48,
-    AREA_window = 11
+    AREA_window = 12
 };
 jv script_window_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_window_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

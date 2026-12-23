@@ -67,13 +67,13 @@ static jv se_hidden(js_vm *vm, const dom_document *d, uint32_t x) {
     if (at && d->attr[at].value.len == 11 && sh_ci_eq(text_ptr(d, d->attr[at].value), "until-found", 11)) return sh_cstr(vm, "until-found");
     return jv_bool(at != 0);
 }
+/* given null, undefined, a boolean, a number, or a string of anything else: until-found, or hidden unless it is empty */
 static void se_set_hidden(js_vm *vm, uint32_t x, jv v) {
-    if (jv_is_str(v)) {
-        vector<char> t;
-        sh_utf8(vm, v, &t);
-        if (len(t) == 11 && sh_ci_eq(data(t), "until-found", 11)) { sh_set_attr_v(vm, x, "hidden", sh_cstr(vm, "until-found")); return; }
-    }
-    sh_set_flag(vm, x, "hidden", v);
+    if (jv_is_nullish(v) || jv_is_num(v) || v == JV_TRUE || v == JV_FALSE) { sh_set_flag(vm, x, "hidden", v); return; }
+    vector<char> t;
+    if (!sh_utf8(vm, v, &t)) return;
+    if (len(t) == 11 && sh_ci_eq(data(t), "until-found", 11)) sh_set_attr_v(vm, x, "hidden", sh_cstr(vm, "until-found"));
+    else sh_set_flag(vm, x, "hidden", jv_bool(len(t) != 0));
 }
 /* a URL attribute resolved against the page's URL: the page's itself when it is absent or empty (a form's action, a
    base's href) */
@@ -210,7 +210,7 @@ jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o) {
     case HTMLOutputElement_value: return sh_text_get(vm, x);
     case HTMLScriptElement_async: return jv_bool(sh_attr_z(d, x, "async") != 0);
     case HTMLScriptElement_src: return sh_attr_z(d, x, "src") ? se_url(vm, d, x, "src") : jv_str(A_EMPTY);
-    case HTMLScriptElement_textContent: return se_script_text(vm, d, x);
+    case HTMLScriptElement_text: case HTMLScriptElement_textContent: case HTMLScriptElement_innerText: return se_script_text(vm, d, x);
     case HTMLStyleElement_disabled: return jv_bool(script_cssom_sheet_disabled(vm, x, -1));
     default: return JV_UNDEF;
     }
@@ -221,7 +221,6 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     if (!x) return;
     dom_document *d = vm->host->d;
     switch (m) {
-    case HTMLOrForeign_style: js_set(vm, idl_same(vm, o, AREA_elements, HTMLOrForeign_style), js_atom_ascii(vm, "cssText"), v); return;
     case HTMLOrForeign_tabIndex: {
         double n = js_to_number(vm, v);
         if (!vm->throwing) sh_set_attr_v(vm, x, "tabindex", jv_num(js_to_int32(n)));
@@ -240,10 +239,16 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     case HTMLInputElement_value: se_set_value(vm, o, v); return;
     case HTMLOptionElement_value: sh_set_attr_v(vm, x, "value", v); return;
     case HTMLSelectElement_value: se_set_select(vm, x, v); return;
-    case HTMLOutputElement_value: sh_text_put(vm, x, v, 0); return;
+    case HTMLOutputElement_value: case HTMLScriptElement_text: {
+        uint32_t s = js_to_string(vm, v);
+        if (s) sh_text_put(vm, x, jv_str(s), m == HTMLScriptElement_text);
+        return;
+    }
     case HTMLScriptElement_async: sh_set_flag(vm, x, "async", v); return;
     case HTMLScriptElement_src: if (sh_set_attr_v(vm, x, "src", v)) sh_script_changed(vm, x); return;
-    case HTMLScriptElement_textContent: sh_text_put(vm, x, v, 1); return;
+    case HTMLScriptElement_textContent: case HTMLScriptElement_innerText:
+        sh_text_put(vm, x, v == JV_UNDEF && m == HTMLScriptElement_textContent ? JV_NULL : v, 1);
+        return;
     case HTMLStyleElement_disabled: script_cssom_sheet_disabled(vm, x, js_truthy(vm, v) ? 1 : 0); return;
     default: return;
     }
