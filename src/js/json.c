@@ -7,6 +7,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "js.h"
+#include "console.h"
 
 /* V8's longest string (2^29 - 24) */
 #define JSON_MAX 536870888.0
@@ -63,6 +64,13 @@ static void json_quote(js_vm *vm, js_json *w, uint32_t s) {
         i++;
     }
     push(w->o, (uint16_t)'"');
+}
+
+/* the same added to a text of the console's (src/js/console.c) */
+void js_json_quoted(js_vm *vm, uint32_t s, vector<uint16_t> *out) {
+    js_json w;
+    json_quote(vm, &w, s);
+    append_range(*out, data(w.o), len(w.o));
 }
 
 /* a new line inside depth levels, where there is a gap (an empty one too) */

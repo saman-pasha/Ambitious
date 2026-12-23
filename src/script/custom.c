@@ -649,6 +649,7 @@ void script_custom_parsed(js_vm *vm, uint32_t x, uint32_t parent) {
     if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML || sc_state(h, x)) return;
     uint32_t def = sc_def_for(h, x);
     if (!def || (parent < d->node_len && d->node[parent].live && sc_inert(d, parent))) return;
+    script_named_now(vm);
     /* the microtasks owed by then, before its constructor runs (HTML 13.2.6.1) */
     if (vm->nframes == 0 && !vm->throwing) sh_checkpoint(vm);
     uint32_t attrs = dom_take_attributes(d, x);
@@ -673,6 +674,7 @@ void script_custom_parsed(js_vm *vm, uint32_t x, uint32_t parent) {
     if (vm->nframes == 0 && !vm->throwing) sh_checkpoint(vm);
     /* its attributes, after those a customized built-in one's constructor gave it */
     dom_give_attributes(d, x, attrs);
+    script_named_element(vm, x);
     if (sc_state(h, x) != SC_CUSTOM) return;
     vector<uint32_t> self;
     sc_owe_first(h, x, &self);

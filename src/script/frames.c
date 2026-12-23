@@ -80,7 +80,7 @@ static int fr_same_origin(const sh_frames *fr, uint32_t a, uint32_t b) {
 static int fr_open(js_vm *vm, uint32_t k) { return fr_same_origin(vm->host->fr, vm->host->frame, k); }
 
 /* a frame's VM made ready (its window and document), as a page's is at its first script */
-static void fr_ready(js_vm *pv) { script_ready(pv); }
+static void fr_ready(js_vm *pv) { script_ready(pv); script_named_now(pv); }
 
 /* the cascade's viewport and settings the VM's frame's: entering it */
 static void fr_env(js_vm *v) {
@@ -643,6 +643,10 @@ static uint32_t fr_of_element(js_vm *vm, uint32_t x) {
         if (fr->f[j].parent == h->frame && fr->f[j].iframe == x && fr->f[j].iframe_gen == h->d->node[x].gen && fr->f[j].state != SH_FRAME_NONE) return j;
     return 0;
 }
+jv script_frame_window(js_vm *vm, uint32_t x) {
+    uint32_t k = fr_of_element(vm, x);
+    return k ? fr_window(vm, k) : JV_NULL;
+}
 /* the window's frameElement: its iframe, when its parent is of its origin */
 static jv fr_element(js_vm *vm) {
     sh_frames *fr = vm->host->fr;
@@ -723,21 +727,22 @@ jv script_frames_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t ar
     return fr_post(vm, (uint32_t)jv_dbl(vm->objs[jv_idx(callee)].x), js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
 }
 
-/* the window's frames, by their place in the document and by their names */
+/* the window's named properties: a frame by its place in the document or by its name, before the elements of the page that
+   go by the name, digits too (src/script/named.c). None of them is written, defined or deleted there, whether it is there
+   or not */
 int script_frames_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags) {
     (void)o;
     const sh_frames *fr = vm->host->fr;
-    uint32_t me = vm->host->frame, k = 0;
-    if (!fr) return 0;
-    if (i != IDL_NAME) k = fr_child(fr, me, i);
-    else {
-        vector<char> t;
-        js_str_to_utf8(vm, key, &t);
-        for (uint32_t j = 1; j <= fr->n && !k; j++)
-            if (fr->f[j].parent == me && fr->f[j].state != SH_FRAME_NONE && len(t) && strlen(fr->f[j].name) == len(t) && memcmp(fr->f[j].name, data(t), len(t)) == 0) k = j;
-    }
-    if (!k) return 0;
-    *flags = i != IDL_NAME ? JS_SHAPE_READONLY : JS_SHAPE_HIDDEN;
+    uint32_t me = vm->host->frame, k = fr && i != IDL_NAME ? fr_child(fr, me, i) : 0;
+    vector<char> t;
+    if (i != IDL_NAME) {
+        char w[16];
+        append_range(t, w, (size_t)snprintf(w, sizeof w, "%u", (unsigned)i));
+    } else js_str_to_utf8(vm, key, &t);
+    for (uint32_t j = 1; fr && j <= fr->n && !k; j++)
+        if (fr->f[j].parent == me && fr->f[j].state != SH_FRAME_NONE && len(t) && strlen(fr->f[j].name) == len(t) && memcmp(fr->f[j].name, data(t), len(t)) == 0) k = j;
+    *flags = k && i != IDL_NAME ? JS_SHAPE_READONLY : JS_SHAPE_HIDDEN;
+    if (!k) return script_named_window(vm, data(t), len(t), v);
     *v = fr_window(vm, k);
     return 1;
 }
@@ -746,12 +751,12 @@ void script_frames_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
 }
 int script_frames_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled) {
     (void)vm; (void)o; (void)key; (void)i; (void)v;
-    *handled = 0;
-    return 1;
+    *handled = 1;
+    return 2;
 }
 int script_frames_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
     (void)vm; (void)o; (void)key; (void)i;
-    return -1;
+    return 0;
 }
 
 void script_frames_roots(js_vm *vm, vector<jv> *out) {

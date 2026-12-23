@@ -52,6 +52,8 @@ typedef uint64_t jv;
 #define JV_LAZY_TAG 0xFFF9000100000000ull
 #define jv_is_lazy(v) (((v) >> 32) == 0xFFF90001ull)
 #define jv_lazy(r) (JV_LAZY_TAG | (uint64_t)(uint32_t)(r))
+/* ... the one of a property that is never made (JS_SHAPE_KEEP): its value is asked for at each read */
+#define JS_LAZY_NAMED 0x40000000u
 
 #define jv_is_num(v) ((v) < 0xFFF9000000000000ull)
 #define jv_is_obj(v) (((v) >> 48) == 0xFFFAu)
@@ -185,6 +187,9 @@ typedef struct js_shape { uint32_t parent, atom, slot, count, proto, flags; } js
 #define JS_SHAPE_HIDDEN 2     /* not enumerable */
 #define JS_SHAPE_READONLY 4   /* not writable (Object.defineProperty's; src/js/proxy.c) */
 #define JS_SHAPE_FIXED 8      /* not configurable (the same) */
+/* the host's own (an element's name on its document; src/script/named.c): a writable property whose value a write leaves
+   as it is, without a word, and whose slot holds jv_lazy(JS_LAZY_NAMED) for good */
+#define JS_SHAPE_KEEP 16
 /* a constructor's prototype as a class's or a native's has it: neither writable, enumerable nor configurable */
 #define JS_SHAPE_PROTO (JS_SHAPE_HIDDEN | JS_SHAPE_READONLY | JS_SHAPE_FIXED)
 /* a large shape's index (src/js/vm.c, js_shape_find): its table's key, and the newest entry of it in the shape's chain */
@@ -976,7 +981,7 @@ jv js_not_constructor(js_vm *vm, jv v);
 jv js_caller_not_function(js_vm *vm, jv v);
 /* why an array's write was refused (vm->refused), for strict code's TypeError; JSR_PROXY: a
    proxy's set trap returned falsish */
-enum { JSR_NONE, JSR_READONLY, JSR_GETTER, JSR_NOT_EXTENSIBLE, JSR_LENGTH, JSR_DELETE, JSR_PROXY };
+enum { JSR_NONE, JSR_READONLY, JSR_GETTER, JSR_NOT_EXTENSIBLE, JSR_LENGTH, JSR_DELETE, JSR_PROXY, JSR_HOST };
 /* the standard's throwing operations, as the natives write through them: Set(O, P, V,
    true), DeletePropertyOrThrow, CreateDataPropertyOrThrow (the last src/js/proxy.c's):
    1 done, 0 with a TypeError thrown in V8's words */
@@ -1023,7 +1028,8 @@ int js_host_item(js_vm *vm, uint32_t o, uint32_t i, jv *v);   /* the property of
 int js_host_put(js_vm *vm, uint32_t o, uint32_t key, jv v, int *handled);
 int js_host_delete(js_vm *vm, uint32_t o, uint32_t key);
 void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32_t arr);
-int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int del);
+int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int how);
+int js_host_define(js_vm *vm, uint32_t o, uint32_t key, jv v, int accessor, int *handled);
 int js_host_prevent(js_vm *vm, uint32_t o, int how);
 /* the prototype the page's global is given (src/script/idl.c: Window.prototype) */
 uint32_t js_host_global_proto(js_vm *vm);

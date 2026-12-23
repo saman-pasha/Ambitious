@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "js.h"
+#include "console.h"
 #include "unicode.h"
 
 enum { RF_G = 1, RF_I = 2, RF_M = 4, RF_S = 8, RF_U = 16, RF_Y = 32, RF_D = 64, RF_V = 128 };
@@ -2704,6 +2705,15 @@ static uint32_t re_source_text(js_vm *vm, uint32_t src) {
         push(u, c);
     }
     return js_str_new(vm, data(u), len(u));
+}
+
+/* the RegExp o as a literal, no property of it read */
+uint32_t js_re_string(js_vm *vm, uint32_t o) {
+    char b[12];
+    uint32_t re = vm->objs[o].a, s = js_str_ascii(vm, "/");
+    re_flags_text(vm->regexes[re].flags, b);
+    s = js_str_concat(vm, s, re_source_text(vm, vm->regexes[re].source));
+    return js_str_concat(vm, js_str_concat(vm, s, js_str_ascii(vm, "/")), js_str_ascii(vm, b));
 }
 
 /* a RegExp object of the regex re, its prototype proto */

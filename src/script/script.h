@@ -271,6 +271,13 @@ typedef struct sh_frames {
     int dark, reduced;
 } sh_frames;
 
+/* an element by its id or its name (src/script/named.c): the value's hash, the element, a NODE, and its generation, the
+   next of the chain (a free place: the next free one) */
+typedef struct sh_nment { uint32_t hash, node, gen, next; } sh_nment;
+/* an element that may name the document: a NODE and its generation (a free place: the next free one), the names it gives
+   it now, ATOMs (0 for none) */
+typedef struct sh_nmel { uint32_t node, gen, name, id; } sh_nmel;
+
 struct js_host {
     dom_document *d;
     net_loader *nt;
@@ -296,6 +303,17 @@ struct js_host {
     size_t log_pos;
     vector<sh_list> lists;            /* the live collections */
     vector<char> keys;                /* their keys' text */
+    /* elements by their ids and names (src/script/named.c): the entries (the first nobody's), the chains by the values'
+       hashes, the free places, how many entries there are, how far the DOM's log was read for them; the names of the
+       document's the unit asks for, and how many names there were when they were last looked for. The elements that may
+       name the document (the first nobody's), each NODE's place among them, the free places, how many there are, how far
+       the log was read for them, whether they have been looked for at all. No root */
+    vector<sh_nment> nments;
+    vector<uint32_t> nm_head;
+    uint32_t nm_free, nm_n, nm_pos, nm_seen, nm_atom[7];
+    vector<sh_nmel> nmels;
+    vector<uint32_t> nm_of;
+    uint32_t nmel_free, nmel_n, nm_dpos, nm_on;
     /* event targets (src/script/events.c): their listeners and the listeners' groups (each store's first nobody's), the
        hashes' chains, how many there are of each, the free places, the last listener's number; the listeners a step is
        about to call (pairs: its place, its number), the dispatches under way, the innermost last, and their paths; the

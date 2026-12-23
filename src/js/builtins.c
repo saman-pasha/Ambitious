@@ -10,6 +10,7 @@
 #include <math.h>
 #include <time.h>
 #include "js.h"
+#include "console.h"
 
 enum {
     N_NONE,
@@ -45,7 +46,7 @@ enum {
     N_M_EXPM1, N_M_LOG, N_M_LOG2, N_M_LOG10, N_M_LOG1P, N_M_SIN, N_M_COS, N_M_TAN, N_M_ASIN, N_M_ACOS, N_M_ATAN, N_M_ATAN2,
     N_M_SINH, N_M_COSH, N_M_TANH, N_M_HYPOT, N_M_RANDOM, N_M_FROUND, N_M_IMUL, N_M_CLZ32,
     /* JSON, console, Error, time */
-    N_JSON_STRINGIFY, N_JSON_PARSE, N_CON_LOG, N_CON_INFO, N_CON_WARN, N_CON_ERROR, N_CON_DEBUG,
+    N_JSON_STRINGIFY, N_JSON_PARSE,
     N_EP_TOSTRING, N_DATE_NOW, N_DATE_UTC, N_DP_GETTIME, N_DP_TOISO, N_DP_GETFULLYEAR, N_DP_GETMONTH, N_DP_GETDATE, N_DP_GETDAY,
     N_DP_GETHOURS, N_DP_GETMINUTES, N_DP_GETSECONDS, N_DP_GETMS, N_DP_TOSTRING, N_PERF_NOW,
     N_DATE_PARSE, N_DP_GETTZO, N_DP_GETYEAR, N_DP_SETTIME, N_DP_SETMS, N_DP_SETSEC, N_DP_SETMIN, N_DP_SETHOURS, N_DP_SETDATE,
@@ -85,7 +86,8 @@ enum {
     N_MD_FIRST = N_BG_FIRST + JBG_N,
     N_IN_FIRST = N_MD_FIRST + JMD_N,      /* Intl's (src/js/intl.c), JIN_N */
     N_ST_FIRST = N_IN_FIRST + JIN_N,      /* the errors' stacks' (src/js/stack.c), JST_N */
-    N_LAST = N_ST_FIRST + JST_N
+    N_CON_FIRST = N_ST_FIRST + JST_N,     /* the console's (src/js/console.c), JCON_N */
+    N_LAST = N_CON_FIRST + JCON_N
 };
 _Static_assert(N_LAST <= JS_HOST_NATIVES, "the engine's natives are numbered below the host's");
 
@@ -146,7 +148,7 @@ void js_set_proto(js_vm *vm, uint32_t o, uint32_t p) {
         jv v = vm->slots[vm->objs[o].slots + e.slot];
         if (v == JV_HOLE) continue;
         /* a function of the host's not yet made (js_redefine's rule) */
-        if (jv_is_lazy(v) && !(e.flags & JS_SHAPE_ACCESSOR)) v = js_host_make(vm, o, es[q - 1]);
+        if (jv_is_lazy(v) && !(e.flags & (JS_SHAPE_ACCESSOR | JS_SHAPE_KEEP))) v = js_host_make(vm, o, es[q - 1]);
         push(keys, e.atom);
         push(flags, e.flags);
         push(vals, v);
@@ -1407,6 +1409,9 @@ static uint32_t date_text(js_vm *vm, double t, int which) {
     return js_str_ascii(vm, b);
 }
 
+/* the Date o's, for the console (src/js/console.c) */
+uint32_t js_date_string(js_vm *vm, uint32_t o, int which) { return date_text(vm, jv_dbl(vm->objs[o].x), which); }
+
 /* the Date a method was called on, its time value in *t; else V8's TypeError: the getters' "this is not a Date
    object." (name 0), the others' naming the method and the receiver */
 static int this_date(js_vm *vm, jv thisv, const char *name, double *t) {
@@ -1462,37 +1467,50 @@ static jv add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat) {
     return jv_num(t.id);
 }
 
-/* ---- the console ---- */
-
-static jv console_out(js_vm *vm, uint32_t level, uint32_t args, uint32_t argc) {
-    uint32_t line = A_EMPTY;
-    for (uint32_t i = 0; i < argc; i++) {
-        jv v = arg(vm, args, argc, i);
-        uint32_t s;
-        if (jv_is_obj(v) && !js_is_callable(vm, v) && vm->objs[jv_idx(v)].kind != JK_ERROR) {
-            jv t = js_json_stringify(vm, v, JV_UNDEF, JV_UNDEF);
-            if (vm->throwing) { vm->throwing = 0; vm->exception = JV_UNDEF; t = jv_str(js_str_ascii(vm, "[object]")); }
-            s = jv_is_str(t) ? jv_idx(t) : js_str_ascii(vm, "undefined");
-        } else if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_ERROR) {
-            vector<char> t;
-            js_error_describe(vm, v, &t);
-            s = js_str_utf8(vm, data(t), len(t));
-        } else if (jv_is_sym(v)) {
-            s = js_sym_text(vm, jv_idx(v));
-        } else if (jv_is_big(v)) {
-            /* a BigInt written as V8's console writes one: its digits and an n */
-            s = js_str_concat(vm, js_big_to_string(vm, v, 10), js_str_ascii(vm, "n"));
-        } else if (jv_is_num(v) && jv_dbl(v) == 0 && signbit(jv_dbl(v))) {
-            /* -0 as the console shows it (its string is 0) */
-            s = js_str_ascii(vm, "-0");
-        } else {
-            s = js_to_string(vm, v);
-            if (!s) return JV_HOLE;
-        }
-        line = i ? js_str_concat(vm, js_str_concat(vm, line, str_of_ascii(vm, " ")), s) : s;
+/* the global object's parseInt and parseFloat, which a console's format string calls too (src/js/console.c) */
+jv js_parse_int(js_vm *vm, jv v0, jv radix_) {
+    uint32_t s = js_to_string(vm, v0);
+    if (!s) return JV_HOLE;
+    s = str_trim(vm, s, 1, 1);
+    double radix = js_to_number(vm, radix_);
+    int r = radix != radix ? 0 : js_to_int32(radix);
+    js_str_flatten(vm, s);
+    uint32_t o = vm->strs[s].off, n = vm->strs[s].len, i = 0;
+    int neg = 0;
+    if (i < n && (vm->units[o] == '-' || vm->units[o] == '+')) { neg = vm->units[o] == '-'; i++; }
+    if ((r == 0 || r == 16) && i + 1 < n && vm->units[o + i] == '0' && (vm->units[o + i + 1] == 'x' || vm->units[o + i + 1] == 'X')) { i += 2; r = 16; }
+    if (r == 0) r = 10;
+    if (r < 2 || r > 36) return jv_num(NAN);
+    double v = 0;
+    int digits = 0;
+    for (; i < n; i++) {
+        uint16_t c = vm->units[o + i];
+        int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : c >= 'A' && c <= 'Z' ? c - 'A' + 10 : 99;
+        if (d >= r) break;
+        v = v * r + d;
+        digits++;
     }
-    js_console(vm, level, line);
-    return JV_UNDEF;
+    return jv_num(digits ? (neg ? -v : v) : NAN);
+}
+jv js_parse_float(js_vm *vm, jv v0) {
+    uint32_t s = js_to_string(vm, v0);
+    if (!s) return JV_HOLE;
+    s = str_trim(vm, s, 1, 0);
+    js_str_flatten(vm, s);
+    char b[400];
+    uint32_t k = 0, o = vm->strs[s].off, n = vm->strs[s].len;
+    for (uint32_t i = 0; i < n && k + 1 < sizeof b; i++) {
+        uint16_t c = vm->units[o + i];
+        if (c > 127) break;
+        b[k++] = (char)c;
+    }
+    b[k] = 0;
+    if (strncmp(b, "Infinity", 8) == 0 || strncmp(b, "+Infinity", 9) == 0) return jv_num(INFINITY);
+    if (strncmp(b, "-Infinity", 9) == 0) return jv_num(-INFINITY);
+    char *end = b;
+    if ((b[0] == '0' && (b[1] == 'x' || b[1] == 'X'))) return jv_num(0);
+    double v = strtod(b, &end);
+    return jv_num(end == b ? NAN : v);
 }
 
 /* ---- sorting: a stable merge sort, the comparator's or the strings' order ---- */
@@ -3088,50 +3106,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
        AP_ON_NOTHING, where the standard asks ToObject) */
 #define AP_ON_NOTHING() do { if (jv_is_nullish(thisv) || thisv == JV_HOLE) return array_on_nothing(vm, id, callee); } while (0)
     switch (id) {
-    case N_PARSE_INT: {
-        uint32_t s = js_to_string(vm, a0);
-        if (!s) return JV_HOLE;
-        s = str_trim(vm, s, 1, 1);
-        double radix = js_to_number(vm, a1);
-        int r = radix != radix ? 0 : js_to_int32(radix);
-        js_str_flatten(vm, s);
-        uint32_t o = vm->strs[s].off, n = vm->strs[s].len, i = 0;
-        int neg = 0;
-        if (i < n && (vm->units[o] == '-' || vm->units[o] == '+')) { neg = vm->units[o] == '-'; i++; }
-        if ((r == 0 || r == 16) && i + 1 < n && vm->units[o + i] == '0' && (vm->units[o + i + 1] == 'x' || vm->units[o + i + 1] == 'X')) { i += 2; r = 16; }
-        if (r == 0) r = 10;
-        if (r < 2 || r > 36) return jv_num(NAN);
-        double v = 0;
-        int digits = 0;
-        for (; i < n; i++) {
-            uint16_t c = vm->units[o + i];
-            int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : c >= 'A' && c <= 'Z' ? c - 'A' + 10 : 99;
-            if (d >= r) break;
-            v = v * r + d;
-            digits++;
-        }
-        return jv_num(digits ? (neg ? -v : v) : NAN);
-    }
-    case N_PARSE_FLOAT: {
-        uint32_t s = js_to_string(vm, a0);
-        if (!s) return JV_HOLE;
-        s = str_trim(vm, s, 1, 0);
-        js_str_flatten(vm, s);
-        char b[400];
-        uint32_t k = 0, o = vm->strs[s].off, n = vm->strs[s].len;
-        for (uint32_t i = 0; i < n && k + 1 < sizeof b; i++) {
-            uint16_t c = vm->units[o + i];
-            if (c > 127) break;
-            b[k++] = (char)c;
-        }
-        b[k] = 0;
-        if (strncmp(b, "Infinity", 8) == 0 || strncmp(b, "+Infinity", 9) == 0) return jv_num(INFINITY);
-        if (strncmp(b, "-Infinity", 9) == 0) return jv_num(-INFINITY);
-        char *end = b;
-        if ((b[0] == '0' && (b[1] == 'x' || b[1] == 'X'))) return jv_num(0);
-        double v = strtod(b, &end);
-        return jv_num(end == b ? NAN : v);
-    }
+    case N_PARSE_INT: return js_parse_int(vm, a0, a1);
+    case N_PARSE_FLOAT: return js_parse_float(vm, a0);
     case N_IS_NAN: { double d = js_to_number(vm, a0); return jv_bool(d != d); }
     case N_IS_FINITE: { double d = js_to_number(vm, a0); return jv_bool(d == d && d != INFINITY && d != -INFINITY); }
     /* eval called by any other name than eval itself (indirect): its code in the global scope */
@@ -4285,6 +4261,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     if (id >= N_MD_FIRST && id < N_MD_FIRST + JMD_N) return js_module_native(vm, id - N_MD_FIRST, callee, thisv, args, argc, newt);
     if (id >= N_IN_FIRST && id < N_IN_FIRST + JIN_N) return js_intl_native(vm, id - N_IN_FIRST, callee, thisv, args, argc, newt);
     if (id >= N_ST_FIRST && id < N_ST_FIRST + JST_N) return js_stack_native(vm, id - N_ST_FIRST, callee, thisv, args, argc, newt);
+    if (id >= N_CON_FIRST && id < N_CON_FIRST + JCON_N) return js_console_native(vm, id - N_CON_FIRST, callee, thisv, args, argc);
     if (id == N_SP_MATCH) return js_re_native(vm, JRE_SP_MATCH, callee, thisv, args, argc, newt);
     if (id == N_SP_SEARCH) return js_re_native(vm, JRE_SP_SEARCH, callee, thisv, args, argc, newt);
     if (id == N_SP_MATCHALL) return js_re_native(vm, JRE_SP_MATCHALL, callee, thisv, args, argc, newt);
@@ -4621,12 +4598,6 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         vm->sp = sp0;
         return r;
     }
-    /* ---- console ---- */
-    case N_CON_LOG: return console_out(vm, 0, args, argc);
-    case N_CON_INFO: return console_out(vm, 1, args, argc);
-    case N_CON_WARN: return console_out(vm, 2, args, argc);
-    case N_CON_ERROR: return console_out(vm, 3, args, argc);
-    case N_CON_DEBUG: return console_out(vm, 4, args, argc);
     case N_EP_TOSTRING: {
         /* Error.prototype.toString (ECMA-262 20.5.3.4): any object's name and message */
         if (!jv_is_obj(thisv)) return value_error(vm, "Method Error.prototype.toString called on incompatible receiver ", thisv, "");
@@ -5382,14 +5353,7 @@ void js_builtins_init(js_vm *vm) {
     js_define(vm, j, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "JSON")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     defn(vm, j, "stringify", N_JSON_STRINGIFY, 3);
     defn(vm, j, "parse", N_JSON_PARSE, 2);
-    uint32_t c = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    defv(vm, g, "console", jv_obj(c));
-    defn(vm, c, "log", N_CON_LOG, 0);
-    defn(vm, c, "info", N_CON_INFO, 0);
-    defn(vm, c, "warn", N_CON_WARN, 0);
-    defn(vm, c, "error", N_CON_ERROR, 0);
-    defn(vm, c, "debug", N_CON_DEBUG, 0);
-    defn(vm, c, "trace", N_CON_DEBUG, 0);
+    js_console_init(vm, N_CON_FIRST);
     uint32_t perf = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     defv(vm, g, "performance", jv_obj(perf));
     defn(vm, perf, "now", N_PERF_NOW, 0);
