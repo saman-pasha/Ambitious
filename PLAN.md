@@ -2151,6 +2151,14 @@ be built side by side and merged without touching each other's.
   12at's first item (how: the head of `src/script/idl.h`).
 
   What scripts use, in this order:
+  - **12bw a script sees the page as far as the parser has read it** (being built): 67% of page loads have a script
+    the parser stops for, 31% one in the page's own text. Today every script finds the whole page there (an element
+    below the script, `document.body` in the head, a `MutationObserver` that never sees the page come). With it the
+    custom elements the parser makes (`customElements.define` 21%): their constructors run before the element has
+    attributes, children or a parent, and every reaction waits in its element's own queue. Then **12bx**: what
+    `document.write` writes goes through the page's own parser, a written external script holds it back;
+  - **12bv names** (next, on the same branch): elements as names of the window (`<div id=menu>`: `menu`, 10.4%) and of
+    the document (3.8%), `getElementById` by an index, the console's nineteen missing methods (each call throws now);
   - **12bo apps drawn in the browser, and a page's text** (being built, for an agent
     that reads pages through Ambitious; CORS is done, above): `<base href>`, `URL` and
     `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
@@ -2175,8 +2183,11 @@ be built side by side and merged without touching each other's.
   - **12ay canvas 2D** (50%) with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
   - **12bp what a browser refuses**: `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `integrity`, mixed
     content, Chromium's 19 redirects, a limit on a script's time and memory (`docs/security.md`);
+  - **12bb fonts**: `document.fonts` (32%, undefined here: a page that waits for `document.fonts.ready` stops),
+    `FontFace` (11%), preloaded fonts (14%);
   - then 12ba IndexedDB (27%) and caches (20%), 12ar Web Crypto (24%), 12av streams (18%), 12az `WebSocket` (11%) and
-    `EventSource`, 12bb `FontFace` (11%), 12bc `Temporal` (7%), 12as WebAssembly (7%), 12bn the SVG DOM and CSS Typed OM.
+    `EventSource`, 12bc `Temporal` (7%), 12as WebAssembly (7%; its official tests are ready to run: node 22's V8 passes
+    36,846), 12bn the SVG DOM and CSS Typed OM.
 
   What style sheets use, beside them:
   - **12be's tables** (being built);
@@ -2196,7 +2207,13 @@ be built side by side and merged without touching each other's.
   missing here (`Temporal`'s 727 and WebAssembly's 100 among them) and 145 have other flags or lengths: `RegExp.$1` and
   its kin, constants that can be overwritten (`Math.PI`), the generators' and async functions' own constructors,
   `Promise.try`, `Array.fromAsync`, `Float16Array`, `Uint8Array.fromBase64`, `using` with its stacks,
-  `Intl.DurationFormat`. `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
+  `Intl.DurationFormat`. The language's official tests (test262, all 52,505 of them, 2026-12-23): 39,119 pass here;
+  half of the others are `Temporal`'s; of the rest 5,089 pass in Chromium 159, and those are 12bu's work, few causes
+  making most of them: an anonymous function as a pattern's or a parameter's default has no name (851), built-in
+  functions that `new` takes (440), functions in blocks (407, 12bf has them), `using` and its stacks (354), `Intl`
+  (360), `Array.prototype` on array-likes with effects (291), typed arrays that shrink meanwhile (243), iterator
+  helpers (205), early errors not raised (184), 27 that never end.
+  `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
 
