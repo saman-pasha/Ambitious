@@ -3996,20 +3996,21 @@ static void css_add_decl(css_style *s, uint32_t rule, css_prop prop, const css_v
     decls_append(s, rule, h.index);
 }
 
-/* the text v is no value (CSS Syntax 3, 8.2), though it is taken as written: a string in it is broken by its line's end, a
-   url() is a bad one, a bracket closes that none opened, or a ! stands in none. The parsers of the other values take none
-   such */
-static int css_value_broken(const char *v, size_t n) {
+/* the text v[0, n) is no value (CSS Syntax 3, 8.2), though it is taken as written: a string in it is broken by its line's
+   end (that may be past n, among the white space up to end), a url() is a bad one, a bracket closes that none opened, or a !
+   stands in none. The parsers of the other values take none such */
+static int css_value_broken(const char *v, size_t n, size_t end) {
     char close[64];
     int k = 0;
     for (size_t i = 0; i < n; i++) {
         char c = v[i];
-        if (c == '!' && !k) return 1;
+        if (c == '!' && !k && !(i && i + 2 < n && v[i - 1] == '<' && v[i + 1] == '-' && v[i + 2] == '-')) return 1;     /* (a <!-- is one token) */
         if (!(css_scan[(unsigned char)c] & CSS_B_BLOCK)) continue;
         if (c == '\\') i++;
         else if (c == '"' || c == '\'') {
             i = css_string_end(v, n, i);
             if (i < n && v[i] != c) return 1;
+            for (size_t j = n; i >= n && j < end; j++) if (v[j] == '\n' || v[j] == '\r' || v[j] == '\f') return 1;
         } else if (c == '(' && css_url_at(v, n, i)) {
             size_t e = css_url_end(v, n, i);
             for (i = css_skip_ws(v, e, i + 1); i < e; i++) {
@@ -4027,6 +4028,7 @@ static int css_value_broken(const char *v, size_t n) {
 /* a declaration: its name and value, its shorthand expanded */
 static void css_declaration(css_style *s, uint32_t rule, const char *name, size_t nn, const char *val, size_t vn) {
     int important = 0;
+    size_t end = vn;
     while (vn && css_ws(val[vn - 1])) vn--;
     if (vn >= 9 && css_eq_ci(val + vn - 9, 9, "important")) {
         size_t b = vn - 9;
@@ -4040,12 +4042,13 @@ static void css_declaration(css_style *s, uint32_t rule, const char *name, size_
     size_t vs = css_skip_ws(val, vn, 0);
     val += vs;
     vn -= vs;
+    end -= vs;
     if (nn == 0) return;
     css_val v;
     memset(&v, 0, sizeof v);
     if (nn > 2 && name[0] == '-' && name[1] == '-') {
         /* a custom property: its value as written, var() and all, read in the cascade */
-        if (css_value_broken(val, vn)) return;
+        if (css_value_broken(val, vn, end)) return;
         v.unit = CSS_UNIT_TEXT;
         uint32_t w = names_intern(s, name, nn);
         css_add_decl(s, rule, CSS_PROP_CUSTOM, &v, important, val, vn, w);
@@ -4054,7 +4057,7 @@ static void css_declaration(css_style *s, uint32_t rule, const char *name, size_
     if (vn == 0) return;
     if (css_has_var(val, vn)) {
         /* each longhand waits for the cascade: the value whole, and a shorthand's name */
-        if (css_value_broken(val, vn)) return;
+        if (css_value_broken(val, vn, end)) return;
         v.unit = CSS_UNIT_VAR;
         int sh = css_short_of(name, nn);
         if (sh >= 0) {
