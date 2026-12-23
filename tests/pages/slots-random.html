@@ -1,0 +1,71 @@
+<!doctype html><meta charset=utf-8><title>Slots, under random changes</title>
+<body><script>
+/* Shadow trees one in another, their slots and their hosts' children changed at random; after each round of K changes: which
+   slots were told (slotchange), in what order, and a sum of what every slot holds (said in full every tenth round). In the
+   third and fourth series two of the four trees have their slots assigned by scripts (slotAssignment: 'manual', assign()). */
+let seed, told, n, hosts, slots, kids, boxes;
+const R = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
+const N = ['', 'a', 'b', 'c'], pick = a => a[R(a.length)];
+const id = x => x ? x.nid || (x.nid = (x.nodeType === 3 ? 't' : x.localName === 'slot' ? 's' : 'e') + (++n)) : '-';
+function newSlot() {
+  const s = document.createElement('slot'), k = R(4);
+  if (k) s.name = N[k];
+  id(s); s.addEventListener('slotchange', e => { if (e.target === s) told.push(s.nid); }); slots.push(s);
+  return s;
+}
+function newKid() {
+  let x;
+  if (R(4) === 0) x = document.createTextNode('x'); else { x = document.createElement('i'); const k = R(4); if (k) x.slot = N[k]; }
+  id(x); kids.push(x);
+  return x;
+}
+function newHost(by) {
+  const h = document.createElement('div'), r = h.attachShadow({ mode: 'open', slotAssignment: by && hosts.length % 2 ? 'manual' : 'named' }), p = document.createElement('p');
+  h.nid = 'h' + hosts.length; r.nid = 'r' + hosts.length; hosts.push(h); p.nid = 'p' + hosts.length; r.append(p); boxes.push(r, p);
+  return h;
+}
+function into(p, x) {
+  if (x.contains(p)) return 'loop';
+  try { const c = p.childNodes; let b = R(2) && c.length ? c[R(c.length)] : null; if (b === x) b = null; p.insertBefore(x, b); return id(x) + '>' + p.nid + (b ? '<' + id(b) : ''); } catch (e) { return e.name; }
+}
+function change(by) {
+  switch (R(by ? 15 : 12)) {
+  case 0: case 1: return 'kid ' + into(pick(hosts), newKid());
+  case 2: return 'kid ' + into(pick(hosts), kids.length ? pick(kids) : newKid());
+  case 3: { const x = kids.length ? pick(kids) : 0; if (!x || !x.parentNode) return 'none'; const q = 'kidout ' + id(x) + '<' + id(x.parentNode); x.remove(); return q; }
+  case 4: return 'slot ' + into(pick(boxes), newSlot());
+  case 5: return 'slot ' + into(pick(boxes), slots.length ? pick(slots) : newSlot());
+  case 6: { const s = slots.length ? pick(slots) : 0; if (!s || !s.parentNode) return 'none'; const q = 'slotout ' + id(s) + '<' + id(s.parentNode); s.remove(); return q; }
+  case 7: { const s = slots.length ? pick(slots) : 0, k = R(4); if (!s) return 'none'; if (by) return 'none'; if (k) s.name = N[k]; else s.removeAttribute('name'); return 'name ' + id(s) + '=' + N[k]; }
+  case 8: { const x = kids.length ? pick(kids) : 0, k = R(4); if (!x || x.nodeType !== 1) return 'none'; if (k) x.slot = N[k]; else x.removeAttribute('slot'); return 'to ' + id(x) + '=' + N[k]; }
+  case 9: { const s = slots.length ? pick(slots) : 0; return s ? 'fallback ' + into(s, newKid()) : 'none'; }
+  case 10: { const s = slots.length ? pick(slots) : 0; if (!s) return 'none'; if (R(2)) { s.slot = N[1 + R(3)]; return 'slotto ' + id(s) + '=' + s.slot; } return 'slotkid ' + into(pick(hosts), s); }
+  case 11: { const k = R(hosts.length), p = boxes[1 + 2 * k]; if (p.parentNode && R(3) === 0) { p.remove(); return 'boxout ' + p.nid; } return 'box ' + into(hosts[k].shadowRoot, p); }
+  default: { const s = slots.length ? pick(slots) : newSlot(); let l = []; for (let i = R(4); i > 0; i--) if (kids.length) l.push(pick(kids)); if (R(5) === 0) l = s.assignedNodes(); s.assign(...l); return 'assign ' + id(s) + '(' + l.map(id).join() + ')'; }
+  }
+}
+const state = () => slots.map(s => s.nid + ':' + s.assignedNodes().map(id).join()).filter(t => !t.endsWith(':')).join(' ');
+const sum = t => { let v = 0; for (const c of t) v = (v * 31 + c.charCodeAt(0)) % 1000003; return v; };
+async function series(which, from, K, rounds, by) {
+  seed = from; n = 0; hosts = []; slots = []; kids = []; boxes = [];
+  const box = document.createElement('div'); document.body.append(box);
+  for (let i = 0; i < (by ? 4 : 3); i++) box.append(newHost(by));
+  hosts[0].shadowRoot.append(hosts[1]);
+  for (let round = 1; round <= rounds; round++) {
+    told = [];
+    const l = [];
+    for (let i = 0; i < K; i++) l.push(change(by));
+    await null; await null;
+    const t = state();
+    console.log(which + '.' + round + ' [' + l.join('; ') + '] told ' + (told.join(' ') || 'none') + ' | ' + sum(t) + (round % 10 ? '' : ' ' + t));
+    if (round % 20 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  box.remove();
+}
+(async () => {
+  await series('one at a time', 4, 1, 120, false);
+  await series('three at a time', 7, 3, 80, false);
+  await series('assigned', 2, 1, 120, true);
+  await series('assigned, three', 5, 3, 80, true);
+})();
+</script>

@@ -1,0 +1,400 @@
+one at a time.1 [slot s1>r2<p3] told none | 0
+one at a time.2 [slotout s1<r2] told none | 0
+one at a time.3 [none] told none | 0
+one at a time.4 [slot s2>p1] told none | 0
+one at a time.5 [kid t3>h2] told none | 0
+one at a time.6 [fallback e4>s2] told s2 | 0
+one at a time.7 [kidout t3<h2] told none | 0
+one at a time.8 [fallback t5>s1] told none | 0
+one at a time.9 [fallback e6>s2] told s2 | 0
+one at a time.10 [fallback e7>s1] told none | 0 
+one at a time.11 [kid e4>h0] told s2 | 0
+one at a time.12 [slot s8>p2] told none | 0
+one at a time.13 [kid t9>h0] told none | 0
+one at a time.14 [kid e6>h2] told s2 | 0
+one at a time.15 [slot s10>p1<s2] told none | 0
+one at a time.16 [slot s1>p3] told none | 0
+one at a time.17 [name s8=c] told none | 0
+one at a time.18 [kid t11>h0<e4] told none | 0
+one at a time.19 [slotto s1=a] told none | 0
+one at a time.20 [kid t3>h1] told none | 0 
+one at a time.21 [slot s12>r2] told none | 0
+one at a time.22 [slot s2>r0<h1] told none | 0
+one at a time.23 [fallback t13>s8] told s8 | 0
+one at a time.24 [none] told none | 0
+one at a time.25 [kid e14>h0] told none | 0
+one at a time.26 [slot s1>p1<s10] told s1 | 421387
+one at a time.27 [name s2=] told s2 | 682002
+one at a time.28 [slot s15>p2<s8] told s15 | 391325
+one at a time.29 [fallback e16>s12] told s12 | 391325
+one at a time.30 [kidout e6<h2] told none | 391325 s1:e14 s2:t11,t9 s15:t3
+one at a time.31 [slot s1>p3] told s1 | 596415
+one at a time.32 [slotkid s15>h0] told s15 s2 | 441059
+one at a time.33 [slot s17>r1] told none | 441059
+one at a time.34 [slot s1>r0<s2] told s1 | 702407
+one at a time.35 [kid e18>h1<t3] told none | 702407
+one at a time.36 [kid t9>h0<e14] told s2 | 702407
+one at a time.37 [kid e19>h0] told none | 702407
+one at a time.38 [to e16=] told none | 702407
+one at a time.39 [kid e20>h0] told s10 | 914429
+one at a time.40 [kid t13>h0<t9] told s8 s2 | 602988 s1:e14 s2:t11,t13,t9,s15 s10:e20
+one at a time.41 [kid e21>h0] told s2 | 109147
+one at a time.42 [slotout s8<p2] told none | 109147
+one at a time.43 [to e7=c] told none | 109147
+one at a time.44 [name s2=a] told s2 | 206487
+one at a time.45 [slotout s17<r1] told none | 206487
+one at a time.46 [kid t3>h0] told none | 206487
+one at a time.47 [kid e22>h0] told none | 206487
+one at a time.48 [kid e22>h0] told none | 206487
+one at a time.49 [slot s23>p1<s10] told s23 s1 | 427450
+one at a time.50 [boxout p3] told none | 427450 s2:e4,e19 s10:e20 s23:e14
+one at a time.51 [fallback e24>s12] told s12 | 427450
+one at a time.52 [boxout p1] told s23 s1 s10 | 920326
+one at a time.53 [slotkid s23>h2] told s12 | 66980
+one at a time.54 [kidout e7<s1] told none | 66980
+one at a time.55 [slotout s10<p1] told none | 66980
+one at a time.56 [slot s2>r2] told s2 | 266017
+one at a time.57 [fallback e25>s23] told none | 266017
+one at a time.58 [box p3>r2] told none | 266017
+one at a time.59 [name s2=] told none | 266017
+one at a time.60 [slot s1>r1<p2] told s1 | 457219 s12:s23
+one at a time.61 [box p1>r0<h1] told none | 457219
+one at a time.62 [kid e26>h0] told none | 457219
+one at a time.63 [slotto s12=c] told none | 457219
+one at a time.64 [kid e27>h1<e18] told none | 457219
+one at a time.65 [to e18=] told none | 457219
+one at a time.66 [fallback e28>s2] told s2 | 457219
+one at a time.67 [boxout p2] told none | 457219
+one at a time.68 [slotout s12<r2] told s12 s2 | 358389
+one at a time.69 [fallback e29>s15] told none | 358389
+one at a time.70 [boxout p3] told none | 358389 s2:s23
+one at a time.71 [kidout t5<s1] told s1 | 358389
+one at a time.72 [kidout e24<s12] told none | 358389
+one at a time.73 [name s2=] told none | 358389
+one at a time.74 [fallback e30>s2<e28] told none | 358389
+one at a time.75 [name s23=b] told none | 358389
+one at a time.76 [slotto s10=b] told none | 358389
+one at a time.77 [kid e31>h2<s23] told none | 358389
+one at a time.78 [to e4=c] told none | 358389
+one at a time.79 [to e25=c] told none | 358389
+one at a time.80 [box p3>r2<s2] told none | 358389 s2:s23
+one at a time.81 [fallback e32>s8] told none | 358389
+one at a time.82 [box p2>r1<s1] told none | 358389
+one at a time.83 [slotto s10=c] told none | 358389
+one at a time.84 [kid e33>h1<e18] told none | 358389
+one at a time.85 [name s15=c] told none | 358389
+one at a time.86 [slotto s12=a] told none | 358389
+one at a time.87 [boxout p2] told none | 358389
+one at a time.88 [none] told none | 358389
+one at a time.89 [box p1>r0] told none | 358389
+one at a time.90 [slot s34>r0<p1] told s34 | 749560 s2:s23 s34:e4,e14
+one at a time.91 [kidout e25<s23] told none | 749560
+one at a time.92 [box p2>r1<s1] told none | 749560
+one at a time.93 [fallback e35>s15] told none | 749560
+one at a time.94 [slotout s2<r2] told s2 | 921287
+one at a time.95 [fallback e36>s17] told none | 921287
+one at a time.96 [kidout t3<h0] told none | 921287
+one at a time.97 [kid e37>h1] told none | 921287
+one at a time.98 [kid t38>h1<e18] told none | 921287
+one at a time.99 [kid e39>h2] told none | 921287
+one at a time.100 [name s12=c] told none | 921287 s34:e4,e14
+one at a time.101 [kid e40>h1] told none | 921287
+one at a time.102 [slotto s8=b] told none | 921287
+one at a time.103 [slot s12>p2] told none | 921287
+one at a time.104 [slot s17>p2<s12] told s17 | 187086
+one at a time.105 [slot s41>r2] told s41 | 636351
+one at a time.106 [slotkid s23>h1<e33] told s41 s23 | 229411
+one at a time.107 [name s23=] told s23 | 392274
+one at a time.108 [kid e42>h2<e39] told none | 392274
+one at a time.109 [slot s17>p2<s12] told s17 | 392274
+one at a time.110 [kid t43>h2<e42] told s41 | 637733 s17:e37 s23:t11,t13,t9,s15,e21,e22 s34:e4,e14 s41:t43
+one at a time.111 [kid e16>h2] told s12 s41 | 460454
+one at a time.112 [fallback e44>s10] told none | 460454
+one at a time.113 [slot s45>r0] told none | 460454
+one at a time.114 [kidout e31<h2] told none | 460454
+one at a time.115 [kid e46>h1<t38] told none | 460454
+one at a time.116 [kid e47>h1<e40] told none | 460454
+one at a time.117 [slotto s12=a] told none | 460454
+one at a time.118 [kid e42>h0] told none | 460454
+one at a time.119 [to e22=b] told s23 | 367131
+one at a time.120 [kid t48>h2<e16] told s41 | 830040 s17:e37 s23:t11,t13,t9,s15,e21 s34:e4,e14 s41:t43,t48,e16
+three at a time.1 [slot s1>r1<p2; kid e2>h1; slot s1>p3] told none | 0
+three at a time.2 [fallback e3>s1; to e2=c; slotto s1=b] told s1 | 0
+three at a time.3 [kid e3>h2; slot s1>r2<p3; slotout s1<r2] told s1 | 0
+three at a time.4 [to e2=a; kid t4>h1; fallback t5>s1] told none | 0
+three at a time.5 [none; name s1=b; name s1=b] told none | 0
+three at a time.6 [fallback e6>s1<t5; name s1=; slot s1>r2<p3] told none | 0
+three at a time.7 [boxout p2; kid e7>h1<e2; slot s1>r1] told s1 | 723739
+three at a time.8 [slotout s1<r1; slotkid s1>h1; kidout e2<h1] told s1 | 0
+three at a time.9 [box p3>r2; name s1=b; name s1=c] told none | 0
+three at a time.10 [kid e8>h1<s1; box p1>r0; slotkid s1>h1] told none | 0 
+three at a time.11 [slotkid s1>h0; slotkid s1>h1; kid e9>h1] told none | 0
+three at a time.12 [slot s10>p2; slotout s1<h1; kid e11>h0] told none | 0
+three at a time.13 [kidout e7<h1; slotto s1=b; kidout e8<h1] told none | 0
+three at a time.14 [to e6=c; name s1=a; box p1>r0] told none | 0
+three at a time.15 [slot s10>p1; name s1=b; box p3>r2] told none | 0
+three at a time.16 [kid e12>h2; name s1=; slotto s10=a] told none | 0
+three at a time.17 [slotkid s10>h1; kid e3>h2; slot s13>p3] told none | 0
+three at a time.18 [box p1>r0; kid e14>h2<e3; kid t5>h2<e3] told s13 | 173605
+three at a time.19 [name s10=a; kid e15>h2<t5; slotkid s1>h2] told s13 | 877027
+three at a time.20 [name s13=a; kid t16>h2<e12; kid t4>h0<e11] told s13 | 367253 s13:e14
+three at a time.21 [box p3>r2; boxout p1; slot s17>p1] told s13 | 367253
+three at a time.22 [kid e18>h2; name s13=a; name s13=b] told s13 | 787619
+three at a time.23 [slot s19>r1; slotto s13=c; box p1>r0] told s17 | 802358
+three at a time.24 [to e3=b; box p3>r2; name s10=] told s13 s10 | 113266
+three at a time.25 [none; slot s17>r1; slot s20>r2] told s17 s20 | 886383
+three at a time.26 [name s1=b; fallback e21>s1<e6; kidout e21<s1] told none | 886383
+three at a time.27 [kid e22>h1; slot s17>r0<p1; name s17=] told s17 | 886383
+three at a time.28 [kid t23>h2<e12; slotout s10<h1; slot s13>p3] told s10 s17 s13 | 662602
+three at a time.29 [kid t24>h0; slotout s13<p3; slot s10>p3] told s17 s13 s10 | 850635
+three at a time.30 [slot s25>p1; slotout s25<p1; slot s26>p3] told s26 s20 | 723288 s10:t16,t23,e15,t5 s17:t4,t24 s26:e14,e18
+three at a time.31 [to e2=c; fallback e27>s1; slotto s19=c] told none | 723288
+three at a time.32 [slotkid s20>h2<e15; slot s28>p1; slot s28>r1] told s10 | 779116
+three at a time.33 [slotkid s13>h0; name s28=a; slot s29>r2<p3] told s28 | 623438
+three at a time.34 [to e6=c; slotout s1<h2; fallback e30>s19] told s19 | 623438
+three at a time.35 [fallback e31>s1<e27; kid e32>h1; slot s26>r0] told s28 s26 | 97776
+three at a time.36 [boxout p1; kidout e22<h1; slotto s17=b] told none | 97776
+three at a time.37 [fallback e33>s25; to e15=; box p3>r2] told s10 | 97776
+three at a time.38 [slot s34>p3<s10; boxout p3; kid e35>h1<e9] told s34 s10 s28 | 26510
+three at a time.39 [fallback e36>s10; box p1>r0; fallback e37>s29] told s29 | 26510
+three at a time.40 [to e12=c; box p2>r1; kid e38>h1] told s29 s19 | 774751 s17:t4,t24 s19:e38 s28:e35,e9,e32 s29:e12
+three at a time.41 [boxout p2; to e3=b; fallback t39>s20] told none | 774751
+three at a time.42 [kid e40>h0; name s19=; kid t41>h2] told s17 s19 | 85534
+three at a time.43 [slot s42>r2; fallback e43>s42; slot s29>r2] told s42 s29 | 171857
+three at a time.44 [slot s44>r0<h1; kid t45>h2; slot s25>r1] told s44 s17 s42 | 810502
+three at a time.45 [kid t46>h1<e9; slot s20>r0<s26; kid e47>h0] told s19 s42 | 213307
+three at a time.46 [fallback e48>s13; fallback t49>s44; kidout e48<s13] told none | 213307
+three at a time.47 [slotto s34=c; boxout p1; slot s50>r1<s28] told none | 213307
+three at a time.48 [slot s51>r0; slotout s17<r0; kid t41>h1<e32] told s51 s42 s19 | 14079
+three at a time.49 [slotkid s50>h1<e35; slot s52>r2<s29; slot s53>r0<s26] told s19 | 129052
+three at a time.50 [slot s13>p3<s34; slotout s10<p3; slotout s52<r2] told s51 | 645008 s19:s50,t46,t41 s28:e35,e9,e32 s29:e12 s42:t16,t23,e15,t5,t45 s44:t4,t24,e40
+three at a time.51 [slotout s51<r0; fallback t54>s26; kid t55>h2<e18] told s26 s42 | 767824
+three at a time.52 [fallback e56>s1<e27; box p2>r1<s19; kid e47>h0] told none | 767824
+three at a time.53 [fallback e57>s51; slot s58>r0<s53; kid t59>h0<e47] told s44 | 884984
+three at a time.54 [slot s10>p3<s13; slot s44>p3; name s34=b] told s44 s50 | 131992
+three at a time.55 [slot s60>p2; name s10=c; name s44=] told s60 s19 | 64384
+three at a time.56 [kid e21>h0; kid e61>h2; kid t16>h1<e9] told s58 s42 s60 | 55384
+three at a time.57 [kidout e43<s42; kid e62>h1; box p3>r2] told s13 | 178335
+three at a time.58 [kidout e31<s1; slotto s34=c; none] told none | 178335
+three at a time.59 [slot s1>r0; slot s63>p3<s44; kid e64>h0<t4] told s1 s58 | 771296
+three at a time.60 [name s25=c; fallback e65>s28; kidout e30<s19] told s19 | 771296 s1:e11,e47 s13:e3,e61 s28:e35,e9,e32 s29:e12 s42:t23,e15,t5,t55,t45 s50:t4,t24,e40,t59 s58:e64,e21 s60:s50,t46,t16,t41
+three at a time.61 [to e62=c; slotto s1=b; kid t54>h0<t59] told s25 s26 s50 | 649238
+three at a time.62 [kid e65>h2; kid e66>h2<t45; none] told s42 | 58921
+three at a time.63 [slotto s63=b; name s53=c; slotout s28<r1] told s28 | 53012
+three at a time.64 [name s50=b; name s50=c; to e61=] told s50 s1 s58 s13 s42 | 257806
+three at a time.65 [fallback e67>s1; kid e68>h1; kid e69>h1<e9] told s60 | 58253
+three at a time.66 [box p3>r2; kid t45>h1<e38; slot s70>r2] told s13 s42 s60 | 6486
+three at a time.67 [none; fallback t71>s13; slot s72>r1<s25] told s72 s25 | 503888
+three at a time.68 [none; kidout e11<h0; slotto s72=c] told s1 | 375804
+three at a time.69 [slot s50>r0<s58; kid e73>h0<e64; box p1>r0] told s60 s50 s58 s1 | 413372
+three at a time.70 [slotout s42<r2; slotto s58=c; name s72=a] told s42 s44 s72 s25 | 685502 s1:e73,e47 s13:e3 s25:e62 s29:e12 s44:t23,e15,t5,t55,e66,e61,e65 s50:e64,e21 s60:t46,t16,e69,t41,t45,e68 s72:e35,e9,e32
+three at a time.71 [slot s74>p3<s13; to e21=; kid e75>h1<e35] told s74 s13 s50 s25 | 349115
+three at a time.72 [kid e76>h0; box p3>r2; slot s13>r0] told s1 s74 s70 s44 | 826530
+three at a time.73 [fallback t77>s52; slotout s13<r0; name s34=] told s34 s44 | 455507
+three at a time.74 [name s63=; name s74=b; name s13=a] told none | 455507
+three at a time.75 [name s29=b; box p2>r1; kid e78>h2<e65] told s29 s10 s70 s60 s19 | 41336
+three at a time.76 [fallback e79>s42; kidout t46<h1; kid e80>h1] told s19 | 661183
+three at a time.77 [name s60=c; name s51=a; slot s70>p2] told s70 | 62041
+three at a time.78 [slot s70>p1; fallback e81>s53; slotkid s13>h0<t54] told s70 s53 s50 | 82061
+three at a time.79 [slot s82>r1; slot s82>r1; kidout e27<s1] told none | 82061
+three at a time.80 [kid e83>h1; slot s19>r1<s72; to e40=a] told s72 s19 s20 | 404379 s1:e73,e47,e76 s10:e12 s19:t16,e69,t41,t45,e68 s20:e40 s25:e75,e62 s29:e3 s34:t23,e15,t5,t55,e66,e61,e65 s50:e64,s13 s72:e35,e9,e32,e83
+assigned.1 [none] told none | 0
+assigned.2 [none] told none | 0
+assigned.3 [box p4>r3] told none | 0
+assigned.4 [none] told none | 0
+assigned.5 [assign s1()] told none | 0
+assigned.6 [kid e2>h1] told none | 0
+assigned.7 [assign s1(e2,e2)] told none | 0
+assigned.8 [assign s1()] told none | 0
+assigned.9 [slot s1>r1<p2] told none | 0
+assigned.10 [to e2=c] told none | 0 
+assigned.11 [kid e3>h1] told none | 0
+assigned.12 [to e3=c] told none | 0
+assigned.13 [assign s1()] told none | 0
+assigned.14 [kid e2>h1<e3] told none | 0
+assigned.15 [kid t4>h1] told none | 0
+assigned.16 [slot s1>p2] told none | 0
+assigned.17 [assign s1()] told none | 0
+assigned.18 [fallback t5>s1] told s1 | 0
+assigned.19 [kid e6>h0] told none | 0
+assigned.20 [slotout s1<p2] told none | 0 
+assigned.21 [box p4>r3] told none | 0
+assigned.22 [none] told none | 0
+assigned.23 [none] told none | 0
+assigned.24 [slot s7>p3] told none | 0
+assigned.25 [kidout e3<h1] told none | 0
+assigned.26 [box p4>r3] told none | 0
+assigned.27 [assign s7()] told none | 0
+assigned.28 [none] told none | 0
+assigned.29 [slotto s7=c] told none | 0
+assigned.30 [kid e6>h1<t4] told none | 0 
+assigned.31 [none] told none | 0
+assigned.32 [slot s1>r3<p4] told none | 0
+assigned.33 [none] told none | 0
+assigned.34 [assign s7()] told none | 0
+assigned.35 [fallback t8>s7] told s7 | 0
+assigned.36 [slot s9>p3<s7] told none | 0
+assigned.37 [none] told none | 0
+assigned.38 [none] told none | 0
+assigned.39 [assign s7(t5,t4)] told s7 | 0
+assigned.40 [slot s1>p3] told none | 0 
+assigned.41 [kid e3>h3] told none | 0
+assigned.42 [none] told none | 0
+assigned.43 [kid t10>h1] told none | 0
+assigned.44 [slot s11>r2<p3] told none | 0
+assigned.45 [slotkid s7>h1] told none | 0
+assigned.46 [fallback e12>s9] told s9 | 0
+assigned.47 [assign s1(e2)] told s1 | 0
+assigned.48 [assign s7(e3)] told s7 | 0
+assigned.49 [assign s1(t10)] told s1 | 0
+assigned.50 [slotto s11=c] told none | 0 
+assigned.51 [slot s13>p3] told none | 0
+assigned.52 [assign s13()] told none | 0
+assigned.53 [kid e12>h2] told s9 s11 | 520215
+assigned.54 [box p3>r2<s11] told none | 520215
+assigned.55 [none] told none | 520215
+assigned.56 [box p2>r1] told none | 520215
+assigned.57 [boxout p4] told none | 520215
+assigned.58 [assign s13(e3,t4,e6)] told s13 s7 | 520215
+assigned.59 [assign s11(e6,t8)] told s13 s11 | 520215
+assigned.60 [fallback t14>s1] told s1 | 520215 s11:e12
+assigned.61 [slot s1>r0] told none | 520215
+assigned.62 [slot s1>p4] told none | 520215
+assigned.63 [slot s15>r0<p1] told none | 520215
+assigned.64 [assign s9(e6)] told s9 s11 | 520215
+assigned.65 [slotkid s7>h2<e12] told s11 | 946480
+assigned.66 [to e6=b] told none | 946480
+assigned.67 [slotto s13=c] told none | 946480
+assigned.68 [assign s1(e12)] told none | 946480
+assigned.69 [assign s7(e6,t10,e6)] told s9 | 946480
+assigned.70 [slotout s7<h2] told s11 | 520215 s11:e12
+assigned.71 [assign s15()] told none | 520215
+assigned.72 [assign s11(e12)] told s11 | 520215
+assigned.73 [kid e16>h1] told none | 520215
+assigned.74 [none] told none | 520215
+assigned.75 [assign s7(e12,t4)] told s11 s13 | 520215
+assigned.76 [none] told none | 520215
+assigned.77 [slot s11>r2] told s11 | 520215
+assigned.78 [kid t17>h2<e12] told none | 520215
+assigned.79 [fallback e18>s15] told s15 | 520215
+assigned.80 [none] told none | 520215 s11:e12
+assigned.81 [assign s15()] told none | 520215
+assigned.82 [kid t19>h1<e16] told none | 520215
+assigned.83 [kid e20>h3<e3] told none | 520215
+assigned.84 [slot s13>r0] told none | 520215
+assigned.85 [slot s21>p3] told s21 | 403905
+assigned.86 [kid e6>h1<e16] told none | 403905
+assigned.87 [slot s13>p2] told none | 403905
+assigned.88 [kid t14>h0] told none | 403905
+assigned.89 [kid e22>h2] told s9 | 635723
+assigned.90 [assign s11(e12)] told s11 | 635723 s9:e22 s11:e12 s21:t17
+assigned.91 [kid t23>h2<e12] told s21 | 203255
+assigned.92 [slot s13>r0<s15] told s13 | 203255
+assigned.93 [to e6=b] told none | 203255
+assigned.94 [to e18=a] told none | 203255
+assigned.95 [kidout e3<h3] told none | 203255
+assigned.96 [fallback t24>s7<t8] told none | 203255
+assigned.97 [slotto s13=c] told none | 203255
+assigned.98 [kid e18>h1<t10] told s15 | 203255
+assigned.99 [slotout s13<r0] told none | 203255
+assigned.100 [assign s21(t17,t23)] told s21 | 203255 s9:e22 s11:e12 s21:t17,t23
+assigned.101 [boxout p1] told none | 203255
+assigned.102 [assign s9(e22)] told s9 | 203255
+assigned.103 [kid t4>h1<e18] told none | 203255
+assigned.104 [assign s9(t4)] told s9 | 203255
+assigned.105 [slot s1>p1] told none | 203255
+assigned.106 [assign s9()] told s9 | 203255
+assigned.107 [slotkid s15>h0] told none | 203255
+assigned.108 [kid e20>h0] told none | 203255
+assigned.109 [assign s7(t4,t17,e12)] told s11 s21 | 203255
+assigned.110 [assign s11(e2)] told s11 | 203255 s9:e22 s11:e12 s21:t17,t23
+assigned.111 [assign s1(e22)] told none | 203255
+assigned.112 [kid e25>h1<e16] told none | 203255
+assigned.113 [assign s1(e2,t8)] told s11 | 203255
+assigned.114 [fallback e26>s9] told none | 203255
+assigned.115 [assign s13(t17,e25,t8)] told none | 203255
+assigned.116 [slotto s7=a] told none | 203255
+assigned.117 [kid e27>h2<e12] told none | 203255
+assigned.118 [kid e28>h2] told s11 | 815188
+assigned.119 [slot s11>r1] told s11 | 59238
+assigned.120 [boxout p2] told none | 59238 s9:e22 s21:t17,t23
+assigned, three.1 [none; assign s1(); slot s2>r0] told none | 0
+assigned, three.2 [none; assign s2(); none] told none | 0
+assigned, three.3 [none; slot s2>r3<p4; none] told none | 0
+assigned, three.4 [kid t3>h2; slot s4>p1; none] told none | 0
+assigned, three.5 [box p1>r0; none; assign s4()] told none | 0
+assigned, three.6 [kid e5>h2; assign s1(); kid t6>h3] told none | 0
+assigned, three.7 [slotto s1=b; slot s7>p2; slotto s7=a] told none | 0
+assigned, three.8 [none; kid t6>h1; slot s2>r0<h1] told none | 0
+assigned, three.9 [fallback t8>s1; none; assign s1(t8)] told none | 0
+assigned, three.10 [slotkid s1>h1; slot s7>r0<s2; slotout s4<p1] told none | 0 
+assigned, three.11 [none; assign s1(); slotto s4=a] told s1 | 0
+assigned, three.12 [none; kid e9>h3; boxout p1] told none | 0
+assigned, three.13 [none; kid e10>h2; kid e11>h2] told none | 0
+assigned, three.14 [kidout e10<h2; fallback e12>s2; kidout t6<h1] told s2 | 0
+assigned, three.15 [to e11=; kid e13>h3<e9; fallback t14>s4] told none | 0
+assigned, three.16 [assign s2(); fallback e15>s7; boxout p2] told s7 | 0
+assigned, three.17 [assign s2(e9,e10); none; slotkid s1>h1] told s2 | 0
+assigned, three.18 [none; slot s16>r2<p3; kidout e13<h3] told s16 | 539337
+assigned, three.19 [slot s17>r1; to e5=b; slotout s17<r1] told none | 539337
+assigned, three.20 [slotkid s1>h0; assign s1(); slotto s4=b] told none | 539337 s16:t3,e11
+assigned, three.21 [none; assign s17(); fallback t18>s1] told none | 539337
+assigned, three.22 [fallback e19>s2; assign s2(e15,e12); assign s2(t18)] told s2 | 539337
+assigned, three.23 [fallback e20>s7; to e12=c; slot s16>p1] told s7 s16 | 0
+assigned, three.24 [assign s17(e5); slot s21>p2; assign s17()] told none | 0
+assigned, three.25 [assign s17(e9,e13,e20); none; kid e22>h2<e11] told none | 0
+assigned, three.26 [kid e23>h0; assign s1(e23,e12,e22); kid t24>h2] told none | 0
+assigned, three.27 [kid e25>h1; assign s17(e25,e19,e23); slot s7>p1<s16] told none | 0
+assigned, three.28 [assign s21(t18,e11); kidout e11<h2; boxout p4] told s2 | 0
+assigned, three.29 [assign s21(e11,e25); kid t18>h2<e5; slot s26>r3] told none | 0
+assigned, three.30 [assign s21(e13); fallback e27>s26; slotout s7<p1] told s26 | 0 
+assigned, three.31 [slot s21>r3<s26; assign s1(e11); kidout e23<h0] told none | 0
+assigned, three.32 [kid t8>h2; assign s21(t14,t24,t24); slot s28>p1<s16] told s21 | 0
+assigned, three.33 [fallback t29>s28; slotto s2=c; assign s26(e10)] told s26 | 0
+assigned, three.34 [slotout s16<p1; slot s4>r2<p3; kid e11>h3<e9] told s4 | 290376
+assigned, three.35 [fallback e30>s1; kid t18>h2; to e30=b] told s4 | 12754
+assigned, three.36 [assign s7(); slot s31>p2; slot s17>p2<s31] told none | 12754
+assigned, three.37 [none; none; kid e32>h3] told none | 12754
+assigned, three.38 [kid e33>h0; slotout s17<p2; box p2>r1] told s2 | 32418
+assigned, three.39 [slotout s21<r3; fallback t34>s16; kid e35>h0<e33] told s21 | 32418
+assigned, three.40 [slot s36>p2; kidout e9<h3; none] told none | 32418 s2:e33 s4:t3,t24,t8,t18
+assigned, three.41 [kidout e32<h3; assign s28(e33,e19,e20); kid e37>h3] told none | 32418
+assigned, three.42 [fallback e38>s16; kid t39>h2; kid e40>h3<e11] told s4 | 37876
+assigned, three.43 [none; assign s36(); kidout e30<s1] told none | 37876
+assigned, three.44 [kidout e37<h3; box p1>r0<s2; slot s41>p2<s31] told none | 37876
+assigned, three.45 [boxout p3; assign s41(e12); kid t42>h1<e25] told s41 | 37876
+assigned, three.46 [to e9=; to e10=c; slot s2>p2] told s2 | 975415
+assigned, three.47 [slotout s4<r2; assign s41(); none] told s4 s41 | 0
+assigned, three.48 [slot s16>p3; slot s21>p1; kid e43>h2<t39] told none | 0
+assigned, three.49 [slotkid s7>h3; kid t3>h1<e25; kid e38>h0] told s28 | 613976
+assigned, three.50 [slotout s41<p2; assign s36(e15); none] told s36 | 613976 s28:e38
+assigned, three.51 [to e35=; fallback e44>s21; slotto s2=c] told s21 | 613976
+assigned, three.52 [none; to e23=b; assign s7(e23)] told none | 613976
+assigned, three.53 [assign s4(); slot s7>p3; to e15=] told none | 613976
+assigned, three.54 [assign s26(); slotout s28<p1; fallback e45>s31] told s26 s28 s21 s31 | 149347
+assigned, three.55 [box p1>r0<h1; slot s28>p1<s21; slot s17>r0] told s21 s28 | 613976
+assigned, three.56 [assign s28(e38); slotkid s26>h1<t42; slot s26>p1] told s28 | 613976
+assigned, three.57 [kid e38>h3; slot s36>r2; kid t46>h3<e40] told s28 s36 | 396030
+assigned, three.58 [kid e47>h1<t42; slot s48>r1<p2; assign s1(e10,t29,t24)] told s21 | 396030
+assigned, three.59 [assign s7(t39); slotout s2<p2; none] told none | 396030
+assigned, three.60 [box p1>r0; kid e32>h0; kidout e35<h0] told none | 396030 s36:e43
+assigned, three.61 [slotout s21<p1; to e35=b; slotout s26<p1] told none | 396030
+assigned, three.62 [kid e49>h2; assign s17(); kid t50>h3] told s36 | 333938
+assigned, three.63 [slot s26>p2; kid e51>h1<t3; kid t52>h3<t50] told none | 333938
+assigned, three.64 [to e13=; kid e53>h2; none] told s36 | 240060
+assigned, three.65 [kidout t3<h1; slotout s16<p3; none] told none | 240060
+assigned, three.66 [kid e19>h3<e38; slot s26>p3<s7; kid e15>h1] told none | 240060
+assigned, three.67 [assign s41(e53,e23,e53); assign s48(); kid e54>h2<e5] told s36 | 429960
+assigned, three.68 [to e43=b; assign s41(e54,e38); slot s55>r1] told s36 s28 | 560879
+assigned, three.69 [none; assign s1(e37,e25,t8); kidout t29<s28] told s28 | 560879
+assigned, three.70 [none; none; slotkid s16>h0<s1] told none | 560879 s36:e54,e49,e53
+assigned, three.71 [assign s26(e33,t14); assign s4(); slot s16>r1] told none | 560879
+assigned, three.72 [none; assign s55(e45,t34,t14); kid t56>h2] told s55 | 560879
+assigned, three.73 [box p3>r2; kid t14>h1; to e54=a] told s7 s55 | 134513
+assigned, three.74 [none; slotto s41=c; slotout s7<p3] told s7 | 914693
+assigned, three.75 [none; assign s26(e32,e35,t46); slot s26>p2<s31] told s26 | 914693
+assigned, three.76 [assign s41(t46,e43,e12); box p1>r0<s17; fallback e57>s55] told s26 s55 | 914693
+assigned, three.77 [assign s4(); assign s2(); kid e58>h3] told none | 914693
+assigned, three.78 [slot s31>r3; kid e59>h3<e11; kid e60>h1<e15] told none | 914693
+assigned, three.79 [kid e61>h1; kid e43>h2; slot s62>p3] told s62 | 242148
+assigned, three.80 [none; kid e63>h3; kid e59>h2] told none | 242148 s36:e54,e49,e53 s55:t14 s62:t24,t8,t18,t39,t56

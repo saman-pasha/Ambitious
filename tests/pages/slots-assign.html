@@ -1,0 +1,40 @@
+<!doctype html><meta charset=utf-8><title>Slots that scripts assign</title>
+<body><script>
+const say = (n, s) => console.log(n + ': ' + s);
+let told = [];
+const later = () => new Promise(r => setTimeout(r, 0));
+function make(first, count, nodes, mode = 'manual') {
+  const h = document.createElement('div'); document.body.append(h);
+  const r = h.attachShadow({ mode: 'open', slotAssignment: mode }), s = [], c = [];
+  for (let i = 0; i < count; i++) { const x = document.createElement('slot'); x.id = 's' + (first + i); x.addEventListener('slotchange', e => { if (e.target === x) told.push(x.id); }); r.append(x); s.push(x); }
+  for (let i = 0; i < nodes; i++) { const x = document.createElement('i'); x.id = 'n' + i; h.append(x); c.push(x); }
+  return { h, r, s, c };
+}
+const show = async n => { await later(); say(n, told.join(' ') || 'none'); told = []; };
+const quiet = async () => { await later(); told = []; };
+const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+const text = t => document.createTextNode(t);
+(async () => {
+  /* a slot takes the nodes of others: all are told, in tree order */
+  for (const at of [0, 2, 3]) for (const p of [...perms([0, 1, 2, 3].filter(x => x !== at)), [at, (at + 1) % 4], [(at + 3) % 4, at]]) {
+    const { h, s, c } = make(0, 4, 6);
+    s.forEach((x, k) => x.assign(c[k])); await quiet();
+    s[at].assign(...p.map(x => c[x])); await show('s' + at + ' takes ' + p.join(' '));
+    h.remove(); await quiet();
+  }
+  { const a = make(0, 3, 4), b = make(5, 3, 4); a.s[0].assign(a.c[0]); b.s[0].assign(b.c[0]); b.s[2].assign(b.c[1]); await quiet(); a.s[2].assign(b.c[0], a.c[0]); await show('from a slot of another tree too'); a.h.remove(); b.h.remove(); await quiet(); }
+  { const { h, s, c } = make(0, 3, 6); s[0].assign(c[0]); s[1].assign(c[1]); await quiet(); s[2].assign(c[1], c[0]); s[1].assign(c[2]); await show('two assigns, told once each');
+    s[2].assign(); await show('emptied'); s[2].assign(); await show('emptied again'); s[1].assign(c[2]); await show('the same node'); s[1].assign(c[2], c[3]); await quiet(); s[1].assign(c[3], c[2]); await show('the same nodes, turned round');
+    s[1].assign(c[3], c[3], c[2]); await show('one of them twice'); say('they are', s[1].assignedNodes().map(x => x.id).join()); h.remove(); }
+  { const { h, s } = make(0, 3, 0), e = document.createElement('b'); s[0].assign(e); await show('a node elsewhere'); say('assigned', s[0].assignedNodes().length + ' ' + e.assignedSlot); s[1].assign(e); await show('taken by another');
+    h.append(e); await show('it comes'); say('assigned', s[1].assignedNodes().length + ' ' + e.assignedSlot.id); s[0].append(text('fall')); await show('a fallback, no list'); s[1].append(text('fall')); await show('a fallback, nodes there');
+    e.remove(); await show('it goes'); s[1].append(text('more')); await show('a fallback, its nodes elsewhere'); s[1].lastChild.remove(); await show('that gone'); s[0].lastChild.remove(); await show('the first gone');
+    h.append(e); await quiet(); s[1].remove(); await show('the slot goes'); say('assigned', s[1].assignedNodes().length + ' ' + e.assignedSlot); h.shadowRoot.prepend(s[1]); await show('and comes'); say('assigned', s[1].assignedNodes().length + ' ' + e.assignedSlot.id); h.remove(); await show('with its host'); }
+  { const { h, s, c } = make(0, 2, 2); c[0].slot = 'x'; await show('slot= in such a tree'); s[0].assign(c[0]); await quiet(); c[0].slot = 'y'; await show('slot= of an assigned node'); h.remove(); }
+  /* by names: assign keeps its list, which names do not ask */
+  { const { h, s, c } = make(0, 2, 2, 'named'); await show('named'); s[1].name = 'b'; s[1].assign(c[0]); await show('assign, by names'); say('assigned', s.map(x => x.assignedNodes().length).join()); c[1].slot = 'b'; await show('slot='); s[0].name = 'b'; await show('name='); s[0].removeAttribute('name'); await show('no name'); h.remove(); }
+  /* a slot in the content of another host: told of its own nodes, then the host's slot of it */
+  { const a = make(0, 2, 2, 'named'), b = make(5, 1, 0, 'named'); a.r.append(b.h); await quiet(); const s = document.createElement('slot'); s.id = 'new'; s.addEventListener('slotchange', e => told.push(e.target.id + ' at new')); a.s[0].remove(); a.s[1].remove(); await quiet(); b.h.append(s); await show('a slot into a host in a shadow tree'); say('flattened', b.s[0].assignedNodes({ flatten: true }).map(x => x.id).join()); a.c[0].remove(); await show('a node of it goes'); s.remove(); await show('it goes itself'); a.h.remove(); }
+  say('the end', 'reached');
+})();
+</script>
