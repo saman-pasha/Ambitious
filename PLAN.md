@@ -2146,6 +2146,18 @@ be built side by side and merged without touching each other's.
     deciding theirs; lengths in every unit (`rem` and `em` of the initial font, never the root's), ratios as numbers,
     resolutions, `calc()`, `min()`, `round()`, `sin()` and the rest of CSS Values 4's math, read and simplified as
     Blink does it, for the text of a query is what Chromium writes of it;
+  - the units of a font, of a line and of the page's box (CSS Values 4, 6): `ch`, `ex`, `cap` and `ic` as the element's
+    own face measures them, a web font's too (`amb_face_measures` in `src/paint/font.c`; `src/layout/measure.c`, new, finds
+    the face, and the cascade asks it through `src/css/measure.h` only where such a unit stands); `lh`, and the root's
+    `rlh`, `rex`, `rch`, `rcap`, `ric`; `vi`, `vb`, `cqi` and `cqb` by the element's writing mode; `sv*`, `lv*` and `dv*`
+    in all six directions; in vertical text set upright, `ch` down the line. They hold wherever a length is read: in
+    declarations and `calc()`, in `font-size` (of the parent's font, as `line-height`'s `lh` is of its lines), in shapes,
+    gradients, transforms, tracks, registered properties and container queries, in SVG's geometry and its attributes.
+    Before it `ch` and `ex` were half an em, and a declaration with one of the others was dropped: a text with
+    `max-width: 65ch` in a sans font of 16 px was 520 px wide, and is 578, as in Chromium. Found beside them: a `flex` or
+    a `font` with a length the cascade reads later (`flex: 0 0 12ch`, `font: calc(1em + 1vw) serif`) lost it, a `font`
+    with white space about its `/` was dropped, and an inner `<svg>` took its size from rules, where Chromium asks its
+    attributes alone;
   - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
     scripts shows its `<noscript>`.
 
@@ -2153,11 +2165,14 @@ be built side by side and merged without touching each other's.
     (`tests/integ/script-cssom.sh`); `sizes.html`, 283 of 283 images as wide as Chromium's (`boxes.sh`);
     `media-frames.html`, the queries of five frames, of their own size, drawn as Chromium draws them (`paintref.sh`).
     A query a million parentheses deep, one of a million `and`s and a list of a million queries end in 2.8 s of CPU.
-    valgrind finds nothing in either page.
+    `units-font.html`, 134 of 134 boxes sized in every unit in eight fonts, horizontal and vertical, and `units-web.html`,
+    42 of 42 in web fonts, within a pixel of Chromium's (`boxes.sh`); `units-svg.html`, 14 of 14 regions of an SVG's
+    attributes (`paintref.sh`). valgrind finds nothing in any of the pages.
 
     Cost (callgrind's instructions of `ambitious render` against main's build): none a page without media queries pays;
     the cascade of news.html 4.217M and 4.229M, of layout.html 5.425M and 5.418M, of the large page 55.28M and 55.22M,
-    the pages in all within 0.01%, their pixels the same.
+    the pages in all within 0.01%, their pixels the same. The units add 80,000 instructions to a page (0.04% of news.html:
+    its cascade 4.229M and 4.308M), and a font's measures are asked only where a unit needs them.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2216,7 +2231,7 @@ be built side by side and merged without touching each other's.
 
   What style sheets use, beside them:
   - **12be's tables** (being built);
-  - **12bt what a sheet may say** (being built; its media queries are done, above): `ch`, `ex`, `lh` and their kin, the
+  - **12bt what a sheet may say** (being built; its media queries and its units are done, above): the
     pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
     `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
   - **12bs today's colours and images**: `oklch()`, `lab()`, `color()`, `color-mix()` (26%), relative colours (13%),

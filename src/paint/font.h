@@ -154,6 +154,12 @@ void amb_face_metrics_exact(const amb_fonts *f, int face, double size, double *a
    rounded (Skia's fXMax - fXMin, Blink's MaxCharWidth). A built-in face's are its font file's */
 void amb_face_widths(const amb_fonts *f, int face, double size, double *avg, double *maxw);
 
+/* the measures CSS's units take of a face at a size, in px (CSS Values 4, 6.1.1): its x-height (ex) and its capitals'
+   height (cap), OS/2's (a font without them: its x's and its H's tops, to a 64th of a px); the advances of its 0 (ch)
+   and of U+6C34 (ic), upright those down a vertical line; half the size, the ascent, half the size and the size where
+   it has none. A built-in face's heights are its font file's */
+void amb_face_measures(const amb_fonts *f, int face, double size, int upright, double *ex, double *cap, double *ch, double *ic);
+
 /* the code point whose glyph draws cp, and the face whose glyph it is: cp in the face
    or a fallback face (faces fall back as Chromium's do), the stand-in HarfBuzz takes for
    it (U+0020 for U+00A0, U+2010 for U+2011), 0x110000 for the face's notdef, or 0 for a

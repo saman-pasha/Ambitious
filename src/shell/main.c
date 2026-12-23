@@ -86,6 +86,7 @@ amb_interface(script);
 
 #include "../paint/paint.h"
 #include "../css/css.h"
+#include "../layout/measure.h"
 #include "../js/js.h"
 #include "../script/script.h"
 #include "../html/encoding.h"
@@ -1826,6 +1827,8 @@ static int cmd_js(const char *file) {
 }
 
 int main(int argc, char **argv) {
+    /* the fonts' measures, for the cascade's lengths of a font (ex, ch, lh ...) */
+    layout_measures();
     /* the options before the command: the profile's store, or a private session */
     while (argc >= 2 && argv[1][0] == '-' && argv[1][1] == '-') {
         if (strcmp(argv[1], "--private") == 0) { setenv("AMB_PRIVATE", "1", 1); argv++; argc--; continue; }

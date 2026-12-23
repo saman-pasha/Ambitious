@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>An SVG's lengths in every unit</title>
+<!-- An SVG's own lengths (the attributes of its shapes, its text, its gradients, patterns, clips, masks and markers) in the
+     units of a font, of the line, of the root, of the viewport, and in calc(), drawn as Chromium draws them
+     (tests/pages/units-svg.shot.png, .regions). -->
+<style>
+html { font: 20px/30px "Liberation Sans", Arial, sans-serif }
+body { margin: 0; font: 16px serif }
+svg { display: block; position: absolute; width: 380px; height: 90px; background: #eee } .s { font: 24px "Liberation Sans", Arial, sans-serif }
+#a { left: 0; top: 0 } #b { left: 400px; top: 0 } #c { left: 0; top: 100px } #d { left: 400px; top: 100px } #e { left: 0; top: 200px } #f { left: 400px; top: 200px } #g { left: 0; top: 300px } #h { left: 400px; top: 300px } #i { left: 0; top: 400px } #j { left: 400px; top: 400px }
+</style></head><body>
+<svg id="a" data-region="a"><rect x="1ch" y="1ex" width="20ch" height="2ex" fill="#00f"/><rect x="1ch" y="4ex" width="10cap" height="1cap" fill="#080"/><rect x="1ch" y="6ex" width="5ic" height="1ic" fill="#a00"/></svg>
+<svg id="b" data-region="b" class="s"><rect x="1ch" y="1ex" width="20ch" height="2ex" fill="#00f"/><rect x="1lh" y="4ex" width="5lh" height="1cap" fill="#080"/></svg>
+<svg id="c" data-region="c"><rect x="1rem" y="1rex" width="10rch" height="1rlh" fill="#00f"/><rect x="12rcap" y="10" width="5ric" height="1rlh" fill="#a00"/></svg>
+<svg id="d" data-region="d"><rect x="1vw" y="1vh" width="20vi" height="5vb" fill="#00f"/><rect x="5svw" y="8svh" width="25lvmin" height="4dvmax" fill="#a00"/></svg>
+<svg id="e" data-region="e"><rect x="calc(1ch + 2px)" y="calc(10% + 1px)" width="calc(50% - 2em)" height="calc(2 * 1ex)" fill="#00f"/><rect x="min(50%, 10rem)" y="max(40px, 1ex)" width="clamp(10px, 30%, 5rem)" height="calc(1em + 4px)" fill="#080"/></svg>
+<svg id="f" data-region="f" class="s"><circle cx="2em" cy="2em" r="1ch" fill="#00f"/><ellipse cx="6em" cy="2em" rx="2ch" ry="1ex" fill="#080"/><line x1="8em" y1="1ex" x2="12em" y2="4ex" stroke="#a00" stroke-width="4"/></svg>
+<svg id="g" data-region="g"><defs><linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="2ch" y1="0" x2="20ch" y2="0"><stop offset="0" stop-color="#f00"/><stop offset="0" stop-color="#ff0"/><stop offset="1" stop-color="#00f"/></linearGradient><pattern id="p1" patternUnits="userSpaceOnUse" width="2ch" height="1em"><rect width="1ch" height="1em" fill="#080"/></pattern></defs><rect width="200" height="40" fill="url(#g1)"/><rect y="45" width="200" height="40" fill="url(#p1)"/></svg>
+<svg id="h" data-region="h"><defs><clipPath id="c1"><rect x="1em" y="1em" width="10ch" height="3em"/></clipPath><mask id="m1" maskUnits="userSpaceOnUse" x="12em" y="0" width="8ch" height="4em"><rect width="100%" height="100%" fill="#fff"/></mask></defs><rect width="380" height="90" fill="#00f" clip-path="url(#c1)"/><rect width="380" height="90" fill="#a00" mask="url(#m1)"/></svg>
+<svg id="i" data-region="i" viewBox="0 0 95 22.5" class="s"><rect x="1px" y="1px" width="1ch" height="1ex" fill="#00f"/><rect x="10vw" y="1px" width="1em" height="5%" fill="#080"/></svg>
+<svg id="j" data-region="j"><svg x="2ch" y="1ex" width="10em" height="3em"><rect width="100%" height="100%" fill="#00f"/></svg><g transform="translate(200 0)"><rect x="calc(2)" y="5" width="50" height="20" fill="#080"/><rect x="5" y="40" width="1e1ch" height="1E1px" fill="#a00"/></g></svg>
+</body></html>
