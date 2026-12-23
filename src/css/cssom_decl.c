@@ -610,7 +610,7 @@ static int od_numeric(const char *p, const vector<css_omt> *tk, uint32_t a, uint
    below */
 enum { OD_G_ANY = 0, OD_G_ONE, OD_G_LIST, OD_G_COLOR, OD_G_FAMILY, OD_G_DISPLAY, OD_G_OPACITY, OD_G_WEIGHT, OD_G_SHADOW, OD_G_RATIO,
        OD_G_RADIUS, OD_G_REPEAT, OD_G_EASING, OD_G_LINE, OD_G_CUSTOM_IDENTS, OD_G_IMAGES, OD_G_STYLE_FONT, OD_G_ANIM_NAME, OD_G_SIZE_BG,
-       OD_G_DECO_LINE };
+       OD_G_DECO_LINE, OD_G_INDENT };
 typedef struct od_gram { const char *name; int g, kinds, nonneg; const char *kw; } od_gram;
 static const od_gram od_grams[] = {
     { "color", OD_G_COLOR, 0, 0, 0 }, { "background-color", OD_G_COLOR, 0, 0, 0 }, { "border-top-color", OD_G_COLOR, 0, 0, 0 },
@@ -692,9 +692,9 @@ static const od_gram od_grams[] = {
     { "font-variant-caps", OD_G_ONE, 0, 0, "normal small-caps all-small-caps petite-caps all-petite-caps unicase titling-caps" },
     { "font-kerning", OD_G_ONE, 0, 0, "auto normal none" },
     { "text-align", OD_G_ONE, 0, 0, "start end left right center justify match-parent -webkit-left -webkit-right -webkit-center -webkit-auto -internal-center" },
-    { "text-align-last", OD_G_ONE, 0, 0, "auto start end left right center justify match-parent" },
+    { "text-align-last", OD_G_ONE, 0, 0, "auto start end left right center justify" },
     { "text-transform", OD_G_ONE, 0, 0, "none capitalize uppercase lowercase full-width full-size-kana math-auto" },
-    { "text-indent", OD_G_ONE, OD_K_LEN | OD_K_PCT, 0, 0 },
+    { "text-indent", OD_G_INDENT, 0, 0, 0 },
     { "letter-spacing", OD_G_ONE, OD_K_LEN | OD_K_PCT, 0, "normal" }, { "word-spacing", OD_G_ONE, OD_K_LEN | OD_K_PCT, 0, "normal" },
     { "white-space-collapse", OD_G_ONE, 0, 0, "collapse preserve preserve-breaks break-spaces preserve-spaces" },
     { "text-wrap-mode", OD_G_ONE, 0, 0, "wrap nowrap" }, { "text-wrap-style", OD_G_ONE, 0, 0, "auto balance pretty stable" },
@@ -1395,6 +1395,23 @@ int css_omv_value(uint32_t prop, const char *p, const vector<css_omt> *tk, uint3
         }
         return 1;
     }
+    case OD_G_INDENT: {
+        /* a length or a percentage, with hanging and each-line in any order: the length first, then those */
+        uint32_t ps[4], pe[4];
+        int np = od_parts(tk, a, b, ps, pe, 4), words = 0;
+        vector<char> x;
+        for (int k = 0; k < np; k++) {
+            css_omt t = (*tk)[ps[k]];
+            int w = t.t != OT_IDENT ? 0 : css_omt_is(p, &t, "hanging") ? 1 : css_omt_is(p, &t, "each-line") ? 2 : 0;
+            if (w & words) return 0;
+            words |= w;
+            if (!w && (len(x) || !od_numeric(p, tk, ps[k], pe[k], OD_K_LEN | OD_K_PCT, 0, &x))) return 0;
+        }
+        append_range(*out, data(x), len(x));
+        if (words & 1) od_cat(out, " hanging");
+        if (words & 2) od_cat(out, " each-line");
+        return len(x) > 0;
+    }
     case OD_G_DECO_LINE: {
         uint32_t ps[5], pe[5];
         int np = od_parts(tk, a, b, ps, pe, 5);
@@ -2047,6 +2064,25 @@ static int od_two(const char *n0, const char *n1, const char *p, const vector<cs
     od_pushv(ls, txt, n1, 0, &v1);
     return 1;
 }
+/* place-content, place-items and place-self: an alignment across the lines and one along them, of one word or two each (safe,
+   unsafe, first and last begin one of two); one for both -- but a baseline of place-content's, start along them */
+static int od_place(const char *n0, const char *n1, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<od_lv> *ls, vector<char> *txt) {
+    static const char *const two[] = { "safe", "unsafe", "first", "last" };
+    uint32_t st[5], en[5];
+    int n = od_parts(tk, a, b, st, en, 5), k = 1;
+    if (n <= 0 || n > 4) return 0;
+    vector<char> v0, v1;
+    if (!od_lh(n0, p, tk, st[0], en[0], &v0) || od_wide(data(v0), len(v0))) return 0;
+    if (n > 1) for (int q = 0; q < 4; q++) if (css_omx_eq(data(v0), len(v0), two[q], strlen(two[q]))) k = 2;
+    if (k == 2 && css_omx_eq(data(v0), len(v0), "first", 5)) { if (!od_lh(n0, p, tk, st[1], en[1], &v0)) return 0; }
+    else if (k == 2 && !od_lh(n0, p, tk, st[0], en[1], &v0)) return 0;
+    if (n > k) { if (n > k + 2 || !od_lh(n1, p, tk, st[k], en[n - 1], &v1) || od_wide(data(v1), len(v1))) return 0; }
+    else if (!strcmp(n0, "align-content") && css_omx_eq(data(v0), len(v0), "baseline", 8)) append_range(v1, "start", 5);
+    else append_range(v1, data(v0), len(v0));
+    od_pushv(ls, txt, n0, 0, &v0);
+    od_pushv(ls, txt, n1, 0, &v1);
+    return 1;
+}
 /* a border side's width, style and colour in any order (each once): items 0, 1, 2 of s (their
    length 0: not given) */
 static int od_wsc(const char *wname, const char *sname, const char *cname, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, od_ts *s) {
@@ -2398,7 +2434,8 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
         { "place-self", "align-self", "justify-self" }, { "overscroll-behavior", "overscroll-behavior-x", "overscroll-behavior-y" },
         { "contain-intrinsic-size", "contain-intrinsic-width", "contain-intrinsic-height" },
         { "border-spacing", "-webkit-border-horizontal-spacing", "-webkit-border-vertical-spacing" }, { 0, 0, 0 } };
-    for (int k = 0; pairs[k][0]; k++) if (!strcmp(nm, pairs[k][0])) return od_two(pairs[k][1], pairs[k][2], p, tk, a, b, ls, txt);
+    for (int k = 0; pairs[k][0]; k++)
+        if (!strcmp(nm, pairs[k][0])) return (!strncmp(nm, "place-", 6) ? od_place : od_two)(pairs[k][1], pairs[k][2], p, tk, a, b, ls, txt);
     if (!strcmp(nm, "border-radius")) {
         uint32_t slash = b;
         for (uint32_t i = a; i < b; i++) if ((*tk)[i].t == OT_DELIM && p[(*tk)[i].s] == '/') { slash = i; break; }

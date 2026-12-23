@@ -94,7 +94,8 @@
    rules, specificity, order of appearance; then inheritance and initial
    values. Presentational hints (HTML 15.3: bgcolor, text, color, size, width,
    height, align (an image's left or right a float), a table's border and cellspacing, a cell's nowrap; dir,
-   as Chromium maps it) are author rules of specificity 0 before
+   as Chromium maps it; an img's, a video's, a canvas's and an image input's width and height together an
+   aspect-ratio of auto and theirs) are author rules of specificity 0 before
    every other author rule; so are an SVG element's presentation attributes (SVG 2, 6.6: its
    painting properties, opacity, color, display, visibility, the font's, overflow, ...; a
    bare number a length's px) and the outermost svg element's width and height. SVG's
@@ -808,6 +809,8 @@ static int css_font_unit(const char *u, size_t un, double *k) {
 /* the element's container units' bases (its query containers' content box, the small viewport's where it has none),
    which css_calc_value and css_absolutize read while a style is made; -1 while a sheet is read (a unit stays open) */
 static double css_cqw = -1, css_cqh = -1;
+/* the element whose style is made is a check box or a radio button, whose padding and border the theme draws none of */
+static int css_checks;
 
 /* the container unit u[0, un): 1 cqw, 2 cqh, 3 cqi, 4 cqb, 5 cqmin, 6 cqmax; 0 for none */
 static int css_cq_unit(const char *u, size_t un) {
@@ -1079,7 +1082,10 @@ typedef struct css_pdef { const char *name; uint8_t inh, gram, flags; const char
 
 #define CSS_W_BSTYLE "none hidden dotted dashed solid double groove ridge inset outset"
 #define CSS_W_SIZE "auto min-content max-content fit-content"
-#define CSS_W_SELF "auto normal stretch start end center flex-start flex-end self-start self-end left right baseline"
+/* the alignment keywords' places (Box Alignment 3): flow-start and flow-end are flex-start's and flex-end's computed names
+   (Chromium 159's) */
+#define CSS_W_PLACE "start end center flex-start flex-end flow-start flow-end"
+#define CSS_W_SELF CSS_W_PLACE " self-start self-end"
 /* the counter styles Chromium predefines (css_cs_ua), which list-style-type and counter() name without ASCII case */
 #define CSS_W_COUNTERS "decimal decimal-leading-zero arabic-indic armenian upper-armenian lower-armenian bengali cambodian khmer " \
     "cjk-decimal devanagari georgian gujarati gurmukhi hebrew kannada lao malayalam mongolian myanmar oriya persian lower-roman " \
@@ -1148,7 +1154,7 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "overflow-x", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
     { "overflow-y", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
     { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom", "baseline" },
-    { "opacity", 0, G_NUM, F_PCT, 0, "1" },
+    { "opacity", 0, G_NUM, F_PCT | F_NEG, 0, "1" },
     { "visibility", 1, G_KW, 0, "visible hidden collapse", "visible" },
     { "flex-direction", 0, G_KW, 0, "row row-reverse column column-reverse", "row" },
     { "flex-wrap", 0, G_KW, 0, "nowrap wrap wrap-reverse", "nowrap" },
@@ -1156,15 +1162,12 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "flex-shrink", 0, G_NUM, 0, 0, "1" },
     { "flex-basis", 0, G_LEN, F_PCT, "auto content min-content max-content fit-content", "auto" },
     { "order", 0, G_NUM, F_INT | F_NEG, 0, "0" },
-    { "justify-content", 0, G_KW, 0, "normal flex-start flex-end start end center left right space-between space-around "
-      "space-evenly stretch", "normal" },
-    { "justify-items", 0, G_KW, 0, "legacy normal stretch start end center flex-start flex-end self-start self-end left right "
-      "baseline", "legacy" },
-    { "justify-self", 0, G_KW, 0, CSS_W_SELF, "auto" },
-    { "align-items", 0, G_KW, 0, "normal stretch start end center flex-start flex-end self-start self-end baseline", "normal" },
-    { "align-self", 0, G_KW, 0, CSS_W_SELF, "auto" },
-    { "align-content", 0, G_KW, 0, "normal stretch start end center flex-start flex-end space-between space-around space-evenly "
-      "baseline", "normal" },
+    { "justify-content", 0, G_KW, 0, "normal " CSS_W_PLACE " left right space-between space-around space-evenly stretch", "normal" },
+    { "justify-items", 0, G_KW, 0, "legacy normal stretch " CSS_W_SELF " left right baseline", "normal" },
+    { "justify-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " left right baseline", "auto" },
+    { "align-items", 0, G_KW, 0, "normal stretch " CSS_W_SELF " baseline", "normal" },
+    { "align-self", 0, G_KW, 0, "auto normal stretch " CSS_W_SELF " baseline", "auto" },
+    { "align-content", 0, G_KW, 0, "normal stretch " CSS_W_PLACE " space-between space-around space-evenly baseline", "normal" },
     { "row-gap", 0, G_LEN, F_PCT, "normal", "normal" },
     { "column-gap", 0, G_LEN, F_PCT, "normal", "normal" },
     { "grid-template-columns", 0, G_TEXT, 0, "none", "none" },
@@ -1312,6 +1315,11 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "word-break", 1, G_KW, 0, "normal break-all keep-all break-word auto-phrase", "normal" },
     { "line-break", 1, G_KW, 0, "auto loose normal strict anywhere after-white-space", "auto" },
     { "overflow-wrap", 1, G_KW, 0, "normal break-word anywhere", "normal" },
+    /* CSS Sizing 4, 4.1: auto, a ratio, or both (css_ratio_read); CSS Text 3, 6.3 and 4.2: a last line's alignment, a
+       preserved tab's stops (a number of spaces, or a length: no percentage, none negative) */
+    { "aspect-ratio", 0, G_TEXT, 0, "auto", "auto" },
+    { "text-align-last", 1, G_KW, 0, "auto start end left right center justify", "auto" },
+    { "tab-size", 1, G_LEN, F_NUM, 0, "8" },
 };
 
 /* ---- the flow-relative properties (CSS Logical 1), after custom in enum(prop): each read by the grammar of the
@@ -1500,6 +1508,14 @@ static int css_valid(css_prop p, css_val *v) {
         return d->words && css_kw_of(p, v->word);
     }
     if (g == G_COLOR) return u == CSS_UNIT_COLOR;
+    /* a calc() of a property of integers is rounded to one, and one below what the property takes held at 0 (a weight's
+       within 1 and 1000), no error (CSS Values 4, 10.12) */
+    if (v->ck && g == G_NUM && u == CSS_UNIT_NUMBER) {
+        if (f & F_INT) v->num = floor(v->num + 0.5);
+        if (p == CSS_PROP_FONT_WEIGHT) v->num = v->num < 1 ? 1 : v->num > 1000 ? 1000 : v->num;
+        if (p == CSS_PROP_WEBKIT_LINE_CLAMP && v->num < 1) v->num = 1;
+    }
+    if (v->num < 0 && v->ck && (g == G_LEN || g == G_NUM) && !(f & F_NEG)) v->num = 0;
     int neg = v->num < 0;
     if (g == G_LEN) {
         if (u == CSS_UNIT_AUTO) return d->words && css_word_in("auto", d->words);
@@ -1516,7 +1532,7 @@ static int css_valid(css_prop p, css_val *v) {
             if (p == CSS_PROP_WEBKIT_LINE_CLAMP) return v->num >= 1;
             return !neg || (f & F_NEG);
         }
-        if (u == CSS_UNIT_PERCENT) return (f & F_PCT) && !neg;
+        if (u == CSS_UNIT_PERCENT) return (f & F_PCT) && (!neg || (f & F_NEG));
         if (u == CSS_UNIT_CALC) return v->ck == CSS_CK_NUM;
         if (u == CSS_UNIT_AUTO) return d->words && css_word_in("auto", d->words);
         return 0;
@@ -2659,10 +2675,46 @@ static int css_clip_rect(const char *s, size_t n, const css_cenv *e, int quirky,
     return 1;
 }
 
+/* aspect-ratio's value (CSS Sizing 4, 4.1), s[0, n) not auto alone: a number not below 0, or two with a / between them
+   (each may be a calc(), held at 0), and auto before or after them. Its numbers into r (the second 1 where there is
+   none): 1, 2 with auto, or 0 when it is none */
+static int css_ratio_auto(const char *s, size_t n, size_t *i) {
+    size_t a = *i;
+    if (a + 4 > n || !css_eq_ci(s + a, 4, "auto") || (a + 4 < n && !css_ws(s[a + 4]))) return 0;
+    *i = css_skip_ws(s, n, a + 4);
+    return 1;
+}
+static int css_ratio_num(const char *s, size_t n, size_t *i, double *x) {
+    css_cenv e = { 16, 16, -1 };
+    css_lin l;
+    size_t a = *i;
+    if (a >= n || s[a] == '(' || !css_calc_value(s, n, i, &e, 0, &l) || l.kind != CSS_CK_NUM || l.nonlin || l.open) return 0;
+    if ((l.num < 0 && !css_is_alpha(s[a])) || (*i < n && !css_ws(s[*i]) && s[*i] != '/')) return 0;
+    *x = l.num > 0 ? l.num : 0;
+    *i = css_skip_ws(s, n, *i);
+    return 1;
+}
+static int css_ratio_read(const char *s, size_t n, double *r) {
+    size_t i = css_skip_ws(s, n, 0);
+    int with = css_ratio_auto(s, n, &i);
+    r[1] = 1;
+    if (!css_ratio_num(s, n, &i, &r[0])) return 0;
+    if (i < n && s[i] == '/') {
+        i = css_skip_ws(s, n, i + 1);
+        if (!css_ratio_num(s, n, &i, &r[1])) return 0;
+    }
+    if (!with) with = css_ratio_auto(s, n, &i);
+    return i < n ? 0 : 1 + with;
+}
+
 static int css_text_valid(css_prop p, const char *s, size_t n) {
     size_t i = 0, st, ln;
     int parts = 0, k;
     switch (p) {
+    case CSS_PROP_ASPECT_RATIO: {
+        double r[2];
+        return css_ratio_read(s, n, r) != 0;
+    }
     case CSS_PROP_CLIP: {
         css_cenv e = { 16, 16, -1 };
         double v[4];
@@ -3070,6 +3122,62 @@ static int css_quirky(css_prop p, const char *s, size_t n, css_val *v) {
     return css_valid(p, v);
 }
 
+/* the alignment properties (Box Alignment 3): justify- and align-content, -items and -self */
+static int css_is_align(css_prop p) {
+    return p == CSS_PROP_ALIGN_ITEMS || p == CSS_PROP_ALIGN_SELF || p == CSS_PROP_ALIGN_CONTENT || p == CSS_PROP_JUSTIFY_ITEMS ||
+           p == CSS_PROP_JUSTIFY_SELF || p == CSS_PROP_JUSTIFY_CONTENT;
+}
+/* whether s[0, n) begins an alignment's value of two words: a baseline's position or an overflow position */
+static int css_align_two(const char *s, size_t n) {
+    return css_eq_ci(s, n, "safe") || css_eq_ci(s, n, "unsafe") || css_eq_ci(s, n, "first") || css_eq_ci(s, n, "last");
+}
+/* an alignment property p's value s[0, n), a keyword: a place or a distribution; first baseline, baseline's other name, and
+   last baseline; safe or unsafe before a place, a keyword of both words. flex-start's and flex-end's names are flow-start and
+   flow-end, justify-items: legacy's normal (Chromium 159's) */
+static int css_align_val(css_prop p, const char *s, size_t n, css_val *v) {
+    size_t st[3], ln[3], k = css_parts(s, n, st, ln, 3);
+    if (k < 1 || k > 2) return 0;
+    const char *pre = "", *a = s + st[0], *b = s + st[k - 1];
+    size_t an = ln[0], bn = ln[k - 1];
+    if (k == 2) {
+        if (!css_align_two(a, an)) return 0;
+        if (css_eq_ci(a, an, "first") || css_eq_ci(a, an, "last")) {
+            int last = css_eq_ci(a, an, "last");
+            if (!css_eq_ci(b, bn, "baseline") || p == CSS_PROP_JUSTIFY_CONTENT || (last && p == CSS_PROP_ALIGN_CONTENT)) return 0;
+            css_word_val(v, last ? "last baseline" : "baseline");
+            return 1;
+        }
+        pre = css_eq_ci(a, an, "safe") ? "safe " : "unsafe ";
+    }
+    if (!css_parse_val(b, bn, v) || !css_valid(p, v)) return 0;
+    if (k == 2 && !css_word_in(v->word, CSS_W_SELF " left right")) return 0;
+    if (css_is_word(v, "legacy")) css_word_val(v, "normal");
+    int flex = css_is_word(v, "flex-start") || css_is_word(v, "flex-end");
+    if (!flex && k == 1) return 1;
+    char w[48];
+    snprintf(w, sizeof w, "%s%s%s", pre, flex ? "flow" : v->word, flex ? v->word + 4 : "");
+    css_word_val(v, w);
+    return 1;
+}
+/* text-indent's value with a keyword in it (CSS Text 3, 8.1), s[0, n): a length or a percentage, and hanging, each-line or
+   both, in any order. Its keywords, 1 hanging and 2 each-line, and its length in v, its text's place in *a and *an; 0 when it
+   is none */
+static int css_indent_read(const char *s, size_t n, css_val *v, size_t *a, size_t *an) {
+    size_t st[4], ln[4], k = css_parts(s, n, st, ln, 4);
+    int words = 0, got = 0;
+    if (k < 2 || k > 3) return 0;
+    for (size_t q = 0; q < k; q++) {
+        int w = css_eq_ci(s + st[q], ln[q], "hanging") ? 1 : css_eq_ci(s + st[q], ln[q], "each-line") ? 2 : 0;
+        if (w & words) return 0;
+        words |= w;
+        if (w) continue;
+        if (got || !css_parse_val(s + st[q], ln[q], v) || css_is_global(v) || !css_valid(CSS_PROP_TEXT_INDENT, v)) return 0;
+        got = 1;
+        *a = st[q];
+        *an = ln[q];
+    }
+    return got ? words : 0;
+}
 /* a value read for the longhand p: a single value, or the text p keeps; 0 when p does not take it */
 static int css_longhand(css_prop p, const char *s, size_t n, css_val *v) {
     p = css_grammar_of(p);
@@ -3103,13 +3211,13 @@ static int css_longhand(css_prop p, const char *s, size_t n, css_val *v) {
         v->unit = CSS_UNIT_TEXT;
         return 1;
     }
-    if (p == CSS_PROP_ALIGN_ITEMS || p == CSS_PROP_ALIGN_SELF || p == CSS_PROP_JUSTIFY_ITEMS || p == CSS_PROP_JUSTIFY_SELF) {
-        /* first baseline (baseline's other name) and last baseline: the keywords baseline and
-           last-baseline, the text kept as written (Box Alignment 3, 4.2) */
-        size_t st[3], ln[3];
-        if (css_parts(s, n, st, ln, 3) == 2 && css_eq_ci(s + st[1], ln[1], "baseline")) {
-            if (css_eq_ci(s + st[0], ln[0], "first")) { css_word_val(v, "baseline"); return 1; }
-            if (css_eq_ci(s + st[0], ln[0], "last")) { css_word_val(v, "last-baseline"); return 1; }
+    if (css_is_align(p)) return css_align_val(p, s, n, v);
+    if (p == CSS_PROP_TEXT_INDENT) {
+        size_t a, an;
+        if (css_indent_read(s, n, v, &a, &an)) {
+            memset(v, 0, sizeof *v);
+            v->unit = CSS_UNIT_TEXT;
+            return 1;
         }
     }
     if (css_parse_val(s, n, v) && css_valid(p, v)) return 1;
@@ -3664,6 +3772,22 @@ static int css_anim_short(int transition, const char *val, size_t vn, css_items 
     return 1;
 }
 
+/* place-content, place-items and place-self (Box Alignment 3): the alignment across the lines and the one along them, of
+   one or two words each; one for both -- but a baseline of place-content's, start along the lines */
+static int css_place(const css_short *d, const char *val, size_t vn, css_items *it) {
+    size_t st[5], ln[5], k = css_parts(val, vn, st, ln, 5);
+    css_val v, w;
+    if (k < 1 || k > 4) return 0;
+    size_t a = k > 1 && css_align_two(val + st[0], ln[0]) ? 2 : 1, b = k > a ? a : 0;
+    size_t vl = st[a - 1] + ln[a - 1] - st[0], wl = st[k - 1] + ln[k - 1] - st[b];
+    if (!css_longhand((css_prop)d->p[0], val + st[0], vl, &v) || css_is_global(&v)) return 0;
+    if (k == a && d->p[0] == CSS_PROP_ALIGN_CONTENT && css_is_word(&v, "baseline")) css_word_val(&w, "start");
+    else if (!css_longhand((css_prop)d->p[1], val + st[b], wl, &w) || css_is_global(&w)) return 0;
+    css_item_add(it, (css_prop)d->p[0], &v, st[0], vl);
+    css_item_add(it, (css_prop)d->p[1], &w, st[b], wl);
+    return 1;
+}
+
 /* a shorthand's value read into its longhands: 0 when it is none it takes */
 static int css_short_read(int sh, const char *val, size_t vn, css_items *it) {
     const css_short *d = &css_shorts[sh];
@@ -3708,7 +3832,8 @@ static int css_short_read(int sh, const char *val, size_t vn, css_items *it) {
         return 1;
     }
     case 17: case 19: case 20: case 21: case 22: case 23: case 24: case 52: {
-        /* two longhands: one value for both (place-*, overflow, gap, border-spacing) or two; flex-flow's in any order */
+        /* two longhands: one value for both (overflow, gap, border-spacing; css_place) or two; flex-flow's in any order */
+        if (sh >= 22 && sh <= 24) return css_place(d, val, vn, it);
         k = css_parts(val, vn, st, ln, CSS_MAXPARTS);
         if (k == 0 || k > 2) return 0;
         if (sh == 19) {
@@ -7744,7 +7869,7 @@ static int css_calc_computed(css_style *s, css_prop p, css_val *v, double em, do
     css_lin l;
     size_t i = 0;
     if (!css_calc_value(data(src), len(src), &i, &e, 0, &l)) return 0;
-    if (l.kind == CSS_CK_NUM && !l.nonlin) { v->unit = CSS_UNIT_NUMBER; v->num = l.num; if (p != CSS_PROP_LINE_HEIGHT && css_pdefs[p].gram == G_LEN) v->unit = CSS_UNIT_PX; return 1; }
+    if (l.kind == CSS_CK_NUM && !l.nonlin) { v->unit = CSS_UNIT_NUMBER; v->num = l.num; if (p != CSS_PROP_LINE_HEIGHT && p != CSS_PROP_TAB_SIZE && css_pdefs[p].gram == G_LEN) v->unit = CSS_UNIT_PX; return 1; }
     if (l.nonlin) {
         vector<char> out;
         css_absolutize(data(src), len(src), em, rem, cur, 0, &out);
@@ -8029,6 +8154,49 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
         }
         return;
     }
+    if (p == CSS_PROP_ASPECT_RATIO) {
+        /* its two numbers (num and pct, which layout reads; color 1 where auto stands with them) and its text, auto first */
+        if (v->unit != CSS_UNIT_TEXT) return;
+        vector<char> src;
+        append_range(src, text_ptr(s, v->tx), v->tx.len);
+        double r[2];
+        int k = css_ratio_read(data(src), len(src), r);
+        if (!k) return;
+        char buf[80];
+        /* a number under a millionth computes to 0, as Chromium's does */
+        for (int q = 0; q < 2; q++) if (r[q] < 1e-6) r[q] = 0;
+        int bn = snprintf(buf, sizeof buf, "%s%g / %g", k == 2 ? "auto " : "", r[0], r[1]);
+        v->num = r[0];
+        v->pct = r[1];
+        v->color = k == 2;
+        v->tx = text_add(s, buf, bn > 0 ? (size_t)bn : 0);
+        return;
+    }
+    if (p == CSS_PROP_TEXT_INDENT && v->unit == CSS_UNIT_TEXT) {
+        /* with keywords: its length made computed, its text the length's and then hanging and each-line; its px and its
+           percentage in num and pct and its keywords (css_indent_read's) in color, which layout reads */
+        vector<char> src, out;
+        append_range(src, text_ptr(s, v->tx), v->tx.len);
+        css_val l;
+        size_t a, an;
+        int k = css_indent_read(data(src), len(src), &l, &a, &an);
+        if (!k) return;
+        l.tx = text_add(s, data(src) + a, an);
+        css_compute(s, env, p, &l, pv, cur);
+        if (l.unit == CSS_UNIT_EXPR) append_range(out, text_ptr(s, l.tx), l.tx.len);
+        else {
+            char buf[96];
+            size_t bn = css_value_text(&l, buf, sizeof buf);
+            append_range(out, buf, bn);
+        }
+        if (k & 1) append_range(out, " hanging", 8);
+        if (k & 2) append_range(out, " each-line", 10);
+        v->num = l.unit == CSS_UNIT_PX || l.unit == CSS_UNIT_CALC ? l.num : 0;
+        v->pct = l.unit == CSS_UNIT_PERCENT ? l.num : l.unit == CSS_UNIT_CALC ? l.pct : 0;
+        v->color = (uint32_t)k;
+        v->tx = text_add(s, data(out), len(out));
+        return;
+    }
     if (g == G_FAMILY) {
         if (v->unit != CSS_UNIT_TEXT) return;
         vector<char> t;
@@ -8116,8 +8284,11 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
     }
     if (v->unit == CSS_UNIT_EM) { v->unit = CSS_UNIT_PX; v->num *= fs; }
     else if (v->unit == CSS_UNIT_REM) { v->unit = CSS_UNIT_PX; v->num *= env->rem; }
-    else if (v->unit == CSS_UNIT_NUMBER) v->unit = CSS_UNIT_PX;
-    else if (v->unit == CSS_UNIT_CALC) css_calc_computed(s, p, v, fs, env->rem, -1, color);
+    else if (v->unit == CSS_UNIT_NUMBER) { if (p != CSS_PROP_TAB_SIZE) v->unit = CSS_UNIT_PX; }
+    else if (v->unit == CSS_UNIT_CALC) {
+        css_calc_computed(s, p, v, fs, env->rem, -1, color);
+        if (v->unit == CSS_UNIT_PX && v->num < 0 && !(css_pdefs[p].flags & F_NEG)) v->num = 0;
+    }
 }
 
 /* a declaration's place in the cascade, larger winning: origin and importance with
@@ -8379,15 +8550,18 @@ static void css_order_make(void) {
 }
 
 /* display blockified (CSS Display 3, 2.7): a float's, an absolutely positioned box's, the
-   root's, a flex or grid item's */
+   root's, a flex or grid item's. Its num 2 records that it was inline-level (Chromium's
+   IsOriginalDisplayInlineType): layout has a positioned one's static position by it */
 static void css_blockify(css_val *v) {
     if (v->unit != CSS_UNIT_KEYWORD) return;
     const char *w = v->word;
+    int inl = strncmp(w, "inline", 6) == 0;
     if (strcmp(w, "inline-table") == 0) css_word_val(v, "table");
     else if (strcmp(w, "inline-flex") == 0) css_word_val(v, "flex");
     else if (strcmp(w, "inline-grid") == 0) css_word_val(v, "grid");
-    else if (strcmp(w, "-webkit-inline-box") == 0) css_word_val(v, "-webkit-box");
+    else if (strcmp(w, "-webkit-inline-box") == 0) { css_word_val(v, "-webkit-box"); inl = 1; }
     else if (strcmp(w, "inline") == 0 || strcmp(w, "inline-block") == 0 || strncmp(w, "table-", 6) == 0) css_word_val(v, "block");
+    if (inl) v->num = 2;
 }
 
 /* the per-style arrays the cascade keeps: values, what they record, custom properties;
@@ -9529,6 +9703,12 @@ static void css_register_compute(css_style *s, vector<css_cust> *cust, const css
     }
 }
 
+/* x is a check box or a radio button */
+static int css_is_check(const dom_document *d, uint32_t x) {
+    if (!css_is_named(d, x, "input")) return 0;
+    uint32_t a = css_attr_of(d, x, "type", 4);
+    return a && (css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "checkbox") || css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "radio"));
+}
 /* an element's computed values from its matched rules' declarations under the parent
    style ps (0 at the root, whose parent values are the initial ones): its template, then
    each declaration that won made computed, and what those change of the values that hang
@@ -9766,6 +9946,21 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
         rec[CSS_PROP_WEBKIT_BOX_ORIENT] = css_value_rec(s, &out[CSS_PROP_WEBKIT_BOX_ORIENT], rec[CSS_PROP_WEBKIT_BOX_ORIENT].how,
                                                         win[CSS_PROP_WEBKIT_BOX_ORIENT], vc);
     }
+    /* a check box's and a radio button's padding and border are none while the theme draws them (Blink's
+       LayoutTheme::AdjustStyle; measured) */
+    if (css_checks && !css_word_is(&out[CSS_PROP_APPEARANCE], "none"))
+        for (int k = 0; k < 4; k++) {
+            int pp = CSS_PROP_PADDING_TOP + k, wp = CSS_PROP_BORDER_TOP_WIDTH + k;
+            css_val zero;
+            memset(&zero, 0, sizeof zero);
+            zero.unit = CSS_UNIT_PX;
+            if (out[pp].unit != CSS_UNIT_PX || out[pp].num != 0) { out[pp] = zero; rec[pp] = css_value_rec(s, &zero, rec[pp].how, win[pp], vc); }
+            if (css_word_is(&out[wp + 4], "none")) continue;
+            css_word_val(&out[wp + 4], "none");
+            rec[wp + 4] = css_value_rec(s, &out[wp + 4], rec[wp + 4].how, win[wp + 4], vc);
+            out[wp] = zero;
+            rec[wp] = css_value_rec(s, &zero, CSS_HOW_DECLARED, win[wp] ? win[wp] : win[wp + 4], vc);
+        }
     /* a mask's longhands left at their initial values under a mask-image of more than one layer: an item for each layer,
        as Chromium computes them (mask-size auto under two layers is auto, auto). getComputedStyle reads these; the
        snapshot carries no initial value, so rules/css derives the same */
@@ -9879,11 +10074,11 @@ static const css_hint css_hints[] = {
     { "body", "text", CSS_PROP_COLOR, CSS_HINT_COLOR },
     { "font", "color", CSS_PROP_COLOR, CSS_HINT_COLOR },
     { "font", "size", CSS_PROP_FONT_SIZE, CSS_HINT_FONT_SIZE },
-    { "table td th col colgroup img hr iframe embed object video canvas", "width", CSS_PROP_WIDTH, CSS_HINT_LENGTH },
+    { "table td th col colgroup img hr iframe embed object video", "width", CSS_PROP_WIDTH, CSS_HINT_LENGTH },
     /* a table's cellspacing: its two border-spacing lengths, a dimension's digits (no percentage; Blink's
        AddHTMLLengthToStyle) */
     { "table", "cellspacing", CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, CSS_HINT_SPACING },
-    { "table tr td th img iframe embed object video canvas", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
+    { "table tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
     { "td th tr thead tbody tfoot caption div p h1 h2 h3 h4 h5 h6", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
     { "table", "border", CSS_PROP_BORDER_TOP_WIDTH, CSS_HINT_BORDER },
     /* a cell's nowrap (HTML 15.3.8), whatever its value; an image's align left or right, a float
@@ -9894,6 +10089,18 @@ static const css_hint css_hints[] = {
        0 too) takes its border away: its border-width 0 (Phase 12u) */
     { "iframe", "frameborder", CSS_PROP_BORDER_TOP_WIDTH, CSS_HINT_FRAMEBORDER } };
 
+/* a dimension (HTML 2.4.4.4) at the start of t[0, n), its white space gone: digits, and a fraction after them; what
+   follows it is passed over. Its number into x: how it ends -- 1 a length, 2 a percentage, 3 a relative one (N*) --
+   or 0 when it is none */
+static int css_dimension(const char *t, size_t n, double *x) {
+    size_t e = 0;
+    while (e < n && css_is_digit(t[e])) e++;
+    if (e == 0) return 0;
+    if (e + 1 < n && t[e] == '.' && css_is_digit(t[e + 1])) { e++; while (e < n && css_is_digit(t[e])) e++; }
+    if (css_number(t, e, x) != e) return 0;
+    if (e < n && t[e] == '.') e++;
+    return e < n && t[e] == '%' ? 2 : e < n && t[e] == '*' ? 3 : 1;
+}
 /* an attribute's value read as a hint of its kind */
 static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
     size_t a = css_skip_ws(t, n, 0), b = n;
@@ -9936,15 +10143,22 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
     size_t used = css_number(t, n, &x);
     if (kind == CSS_HINT_SPACING) {
         /* the rules for parsing dimension values: a digit first, a percentage refused, what follows the number passed over */
-        if (!used || t[0] < '0' || t[0] > '9' || (used < n && t[used] == '%')) return 0;
+        if (css_dimension(t, n, &x) != 1) return 0;
         v->num = x;
         v->unit = CSS_UNIT_PX;
         return 1;
     }
-    if (kind == CSS_HINT_LENGTH || kind == CSS_HINT_BORDER) {
+    if (kind == CSS_HINT_LENGTH) {
+        int how = css_dimension(t, n, &x);
+        if (how != 1 && how != 2) return 0;
+        v->num = x;
+        v->unit = how == 2 ? CSS_UNIT_PERCENT : CSS_UNIT_PX;
+        return 1;
+    }
+    if (kind == CSS_HINT_BORDER) {
         if (!used || x < 0 || t[0] == '+' || t[0] == '-') return 0;
         v->num = x;
-        v->unit = kind == CSS_HINT_LENGTH && used < n && t[used] == '%' ? CSS_UNIT_PERCENT : CSS_UNIT_PX;
+        v->unit = CSS_UNIT_PX;
         return 1;
     }
     if (kind == CSS_HINT_FONT_SIZE) {
@@ -10028,6 +10242,39 @@ static uint32_t css_dimension_source(const dom_document *d, const net_loader *ne
     return 0;
 }
 
+/* a width and a height attribute both given make their element's ratio, aspect-ratio's `auto W / H` (HTML 15.4.3, as
+   Chromium maps them): an img's (of the source src where its picture's gives its dimensions), a video's and an image
+   button's as dimensions, no percentage; a canvas's as integers. A declaration in a rule of its own */
+static void css_ratio_hint(css_style *s, const dom_document *d, uint32_t x, uint32_t src, uint32_t *sheet, vector<uint32_t> *matched) {
+    int canvas = css_is_named(d, x, "canvas");
+    if (!canvas && !css_is_named(d, x, "img") && !css_is_named(d, x, "video")) {
+        uint32_t ty = css_is_named(d, x, "input") ? css_attr_of(d, x, "type", 4) : 0;
+        if (!ty || !css_eq_ci(text_ptr(d, d->attr[ty].value), d->attr[ty].value.len, "image")) return;
+    }
+    uint32_t from = src ? src : x, a[2];
+    a[0] = css_attr_of(d, from, "width", 5);
+    a[1] = css_attr_of(d, from, "height", 6);
+    if (!a[0] || !a[1]) return;
+    double r[2];
+    for (int k = 0; k < 2; k++) {
+        const char *t = text_ptr(d, d->attr[a[k]].value);
+        size_t n = d->attr[a[k]].value.len, i = css_skip_ws(t, n, 0);
+        if (canvas && i < n && t[i] == '+') i++;
+        int how = css_dimension(t + i, n - i, &r[k]);
+        if (canvas) { r[k] = (double)(long)r[k]; if (!how || r[k] > 2147483647) return; }
+        else if (how != 1) return;
+    }
+    char text[80];
+    int tn = snprintf(text, sizeof text, "auto %.9g / %.9g", r[0], r[1]);
+    if (tn <= 0) return;
+    uint32_t rule = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "the width and height attributes", 31, 1);
+    css_val v;
+    memset(&v, 0, sizeof v);
+    v.unit = CSS_UNIT_TEXT;
+    css_add_decl(s, rule, CSS_PROP_ASPECT_RATIO, &v, 0, text, (size_t)tn, 0);
+    push(matched, rule);
+}
+
 static void css_element_hints(css_style *s, const dom_document *d, const net_loader *net, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched) {
     if (!d->node[x].first_attr) return;             /* no attribute, no hint */
     if (d->node[x].ns == DOM_NAMESPACE_SVG) { css_svg_hints(s, d, x, sheet, matched); return; }
@@ -10082,6 +10329,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
         }
         push(matched, r);
     }
+    css_ratio_hint(s, d, x, dimsrc, sheet, matched);
     /* dir (HTML 15.3.6), a hint as Chromium maps it: ltr and rtl its direction; and every
        dir but a bdi's, a bdo's and an output's isolates (auto a pre's or a textarea's
        plaintext) */
@@ -10630,8 +10878,10 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
         int reads = css_cq_reads(&css_cq.rule_cq, &matched);
         if (reads) css_cq_bases(s, d, &css_cq.nstyle, &css_cq.ss.first, &css_cq.known, y, 0);
         uint32_t key = css_cq_key(&css_cq.cqs, reads);
+        css_checks = css_is_check(d, y);
         uint32_t ns = css_style_make(s, &css_cq.env, &css_cq.ss, &css_cq.se, &css_cq.sslots, &css_cq.slists, &matched, ps, 0, css_cq.initial,
                                      css_cq.irec, &cust, &css_cq.vc, key);
+        css_checks = 0;
         css_cqw = -1;
         css_cqh = -1;
         if (ns != at(css_cq.nstyle, y)) {
@@ -11475,7 +11725,9 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         uint32_t ps = px ? at(nstyle, px) : 0;
         int reads = cq_on && css_cq_reads(&rule_cq, &matched);
         if (reads) css_cq_bases(s, doc, &nstyle, &ss.first, &noknown, x, 0);
+        css_checks = css_is_check(doc, x);
         uint32_t sid = css_style_make(s, &env, &ss, &se, &sslots, &slists, &matched, ps, px == 0, initial, irec, &cust, &vc, css_cq_key(&cqs, reads));
+        css_checks = 0;
         css_cqw = -1;
         css_cqh = -1;
         nstyle[x] = sid;

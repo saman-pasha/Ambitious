@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>aspect-ratio: flex items</title>
+<!-- CSS Sizing 4, 4 and Flexbox 1, 4.5 and 9.2: an item by its ratio along and across its container, stretched or not, its automatic minimum size, its content base size (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/20px monospace }
+.s { position: relative; display: flow-root; width: 300px; height: 150px }
+.r { display: flex }
+.c { display: flex; flex-direction: column }
+.s > div > * { background: #cde }
+</style></head><body>
+<!-- a row: the width of the height it is given -->
+<div class="s"><div id="a1" class="r" style="height:60px"><div id="b1" style="aspect-ratio:2/1"></div><div id="c1" style="aspect-ratio:2/1">x</div></div></div>
+<div class="s"><div id="a2" class="r" style="height:60px;align-items:start"><div id="b2" style="aspect-ratio:2/1"></div><div id="c2" style="aspect-ratio:2/1">x</div></div></div>
+<div class="s"><div id="a3" class="r" style="height:60px;align-items:center"><div id="b3" style="aspect-ratio:2/1">hello</div><div id="c3" style="aspect-ratio:2/1;height:20px">x</div></div></div>
+<div class="s"><div id="a4" class="r" style="height:60px;flex-wrap:wrap"><div id="b4" style="aspect-ratio:2/1">hello</div><div id="c4" style="aspect-ratio:2/1;height:20px">x</div></div></div>
+<div class="s"><div id="a5" class="r"><div id="b5" style="aspect-ratio:2/1">hello</div><div id="c5" style="height:60px;width:20px"></div></div></div>
+<div class="s"><div id="a6" class="r" style="align-items:start"><div id="b6" style="aspect-ratio:2/1">hello</div><div id="c6" style="height:60px;width:20px"></div></div></div>
+<div class="s"><div id="a7" class="r"><div id="b7" style="aspect-ratio:2/1;height:50px"></div><div id="c7" style="aspect-ratio:2/1;height:50px;flex:1"></div></div></div>
+<div class="s"><div id="a8" class="r"><div id="b8" style="aspect-ratio:2/1;width:80px"></div><div id="c8" style="aspect-ratio:2/1;width:80px;height:20px"></div></div></div>
+<div class="s"><div id="a9" class="r"><div id="b9" style="aspect-ratio:2/1;flex:1"></div><div id="c9" style="aspect-ratio:2/1;flex:1"></div><div id="d9" style="aspect-ratio:2/1;flex:2"></div></div></div>
+<div class="s"><div id="a10" class="r" style="align-items:start"><div id="b10" style="aspect-ratio:2/1;flex:1"></div><div id="c10" style="aspect-ratio:2/1;flex:1"></div><div id="d10" style="aspect-ratio:2/1;flex:2"></div></div></div>
+<div class="s"><div id="a11" class="r" style="height:60px"><div id="b11" style="aspect-ratio:2/1;margin:5px"></div><div id="c11" style="aspect-ratio:2/1;margin:auto 5px">x</div></div></div>
+<div class="s"><div id="a12" class="r" style="height:60px"><div id="b12" style="aspect-ratio:2/1;padding:5px"></div><div id="c12" style="aspect-ratio:2/1;padding:5px;box-sizing:border-box"></div></div></div>
+<div class="s"><div id="a13" class="r" style="height:60px"><div id="b13" style="aspect-ratio:auto 2/1;max-height:40px">x</div><div id="c13" style="aspect-ratio:2/1;min-height:70px">x</div></div></div>
+<div class="s"><div id="a14" class="r" style="height:60px"><div id="b14" style="aspect-ratio:2/1;max-width:50px">x</div><div id="c14" style="aspect-ratio:2/1;min-width:150px">x</div></div></div>
+<!-- a row: the automatic minimum -->
+<div class="s"><div id="a15" class="r" style="width:100px"><div id="b15" style="aspect-ratio:2/1;height:60px;flex:1"></div><div id="c15" style="flex:1">x</div></div></div>
+<div class="s"><div id="a16" class="r" style="width:100px"><div id="b16" style="aspect-ratio:2/1;height:60px;flex:1;min-width:0"></div><div id="c16" style="flex:1">x</div></div></div>
+<div class="s"><div id="a17" class="r" style="width:100px"><div id="b17" style="aspect-ratio:2/1;height:60px;flex:1;overflow:hidden"></div><div id="c17" style="flex:1">x</div></div></div>
+<div class="s"><div id="a18" class="r" style="width:100px"><div id="b18" style="aspect-ratio:2/1;height:20px;flex:1">hellohello</div><div id="c18" style="flex:1">x</div></div></div>
+<div class="s"><div id="a19" class="r" style="width:100px;height:40px"><div id="b19" style="aspect-ratio:2/1;flex:1">hello</div><div id="c19" style="aspect-ratio:2/1;flex:1">x</div></div></div>
+<div class="s"><div id="a20" class="r" style="width:100px"><div id="b20" style="aspect-ratio:2/1;width:80px;height:20px;flex-shrink:1"></div><div id="c20" style="width:80px;height:20px"></div></div></div>
+<div class="s"><div id="a21" class="r" style="width:100px;align-items:start"><div id="b21" style="aspect-ratio:2/1;flex:0 1 80px"></div><div id="c21" style="flex:0 0 80px;height:20px"></div></div></div>
+<!-- a column: the height of the width it is given -->
+<div class="s"><div id="a22" class="c" style="width:100px"><div id="b22" style="aspect-ratio:2/1"></div><div id="c22" style="aspect-ratio:2/1">x</div></div></div>
+<div class="s"><div id="a23" class="c" style="width:100px;align-items:start"><div id="b23" style="aspect-ratio:2/1">hello</div><div id="c23" style="aspect-ratio:2/1">x</div></div></div>
+<div class="s"><div id="a24" class="c" style="width:100px;align-items:center"><div id="b24" style="aspect-ratio:2/1">hello</div><div id="c24" style="aspect-ratio:2/1;width:30px">x</div></div></div>
+<div class="s"><div id="a25" class="c" style="width:100px;height:120px"><div id="b25" style="aspect-ratio:2/1;flex:1"></div><div id="c25" style="aspect-ratio:2/1;flex:1">x</div></div></div>
+<div class="s"><div id="a26" class="c" style="width:100px;height:120px;align-items:start"><div id="b26" style="aspect-ratio:2/1;flex:1"></div><div id="c26" style="aspect-ratio:2/1;flex:1">x</div></div></div>
+<div class="s"><div id="a27" class="c" style="width:100px;height:60px"><div id="b27" style="aspect-ratio:2/1"></div><div id="c27" style="aspect-ratio:2/1"></div></div></div>
+<div class="s"><div id="a28" class="c" style="width:100px;height:60px"><div id="b28" style="aspect-ratio:2/1;min-height:0"></div><div id="c28" style="aspect-ratio:2/1;min-height:0"></div></div></div>
+<div class="s"><div id="a29" class="c" style="width:100px;height:60px"><div id="b29" style="aspect-ratio:2/1">a b c d e f g h i j k l m n o p q r s t u v w x y z</div><div id="c29" style="height:30px"></div></div></div>
+<div class="s"><div id="a30" class="c" style="width:100px;height:60px"><div id="b30" style="aspect-ratio:2/1;overflow:hidden">a b c d e f g h i j k l m n o p q r s t u v w x y z</div><div id="c30" style="height:30px"></div></div></div>
+<div class="s"><div id="a31" class="c" style="width:100px"><div id="b31" style="aspect-ratio:2/1;height:20px"></div><div id="c31" style="aspect-ratio:2/1;height:20px;align-self:start">x</div></div></div>
+<div class="s"><div id="a32" class="c" style="width:100px"><div id="b32" style="aspect-ratio:2/1;max-width:60px"></div><div id="c32" style="aspect-ratio:2/1;max-height:20px"></div><div id="d32" style="aspect-ratio:2/1;min-height:70px"></div></div></div>
+<div class="s"><div id="a33" class="c" style="width:100px"><div id="b33" style="aspect-ratio:2/1;flex-basis:20px"></div><div id="c33" style="aspect-ratio:2/1;flex-basis:20px;align-self:end">x</div></div></div>
+<div class="s"><div id="a34" class="c" style="width:100px;height:50px;flex-wrap:wrap"><div id="b34" style="aspect-ratio:2/1;width:40px"></div><div id="c34" style="aspect-ratio:2/1;width:40px"></div><div id="d34" style="aspect-ratio:2/1;width:40px"></div></div></div>
+<!-- pictures -->
+<div class="s"><div id="a35" class="r" style="height:60px"><img id="b35" style="" src="irender/big.png"><img id="c35" style="aspect-ratio:1/1" src="irender/big.png"></div></div>
+<div class="s"><div id="a36" class="r" style="align-items:start"><img id="b36" style="height:30px" src="irender/big.png"><img id="c36" style="width:30px;aspect-ratio:1/1" src="irender/big.png"><img id="d36" style="height:30px;aspect-ratio:auto 1/1" src="irender/big.png"></div></div>
+<div class="s"><div id="a37" class="r" style="width:100px"><img id="b37" style="flex:1" src="irender/big.png"><img id="c37" style="flex:1;min-width:0" src="irender/big.png"><img id="d37" style="flex:1;aspect-ratio:1/2" src="irender/big.png"></div></div>
+<div class="s"><div id="a38" class="c" style="width:100px"><img id="b38" style="" src="irender/big.png"><img id="c38" style="align-self:start;aspect-ratio:2/1" src="irender/big.png"></div></div>
+<div class="s"><div id="a39" class="c" style="width:100px;height:80px"><img id="b39" style="flex:1" src="irender/big.png"><img id="c39" style="flex:1;min-height:0" src="irender/big.png"></div></div>
+<div class="s"><div id="a40" class="c" style="width:100px;height:80px;align-items:center"><img id="b40" style="max-height:100%" src="irender/big.png"><img id="c40" style="max-width:50%;aspect-ratio:3/1" src="irender/big.png"></div></div>
+<!-- a container by its ratio, its items in it -->
+<div class="s"><div id="a41" class="r" style="aspect-ratio:2/1;width:100px"><div id="b41" style="width:30px"></div><div id="c41" style="width:30px;height:50%"></div></div></div>
+<div class="s"><div id="a42" class="r" style="aspect-ratio:2/1;width:100px"><div id="b42" style="width:30px;height:80px"></div><div id="c42" style="width:30px"></div></div></div>
+<div class="s"><div id="a43" class="c" style="aspect-ratio:2/1;width:100px"><div id="b43" style="flex:1"></div><div id="c43" style="flex:1">x</div></div></div>
+<div class="s"><div id="a44" class="c" style="aspect-ratio:2/1;width:100px"><div id="b44" style="flex:1;height:80px"></div><div id="c44" style="flex:1">x</div></div></div>
+<div class="s"><div id="a45" class="c" style="aspect-ratio:2/1;width:100px;overflow:hidden"><div id="b45" style="height:80px"></div><div id="c45" style="height:50%">x</div></div></div>
+<div class="s"><div id="a46" class="c" style="aspect-ratio:2/1;width:100px;justify-content:center;align-items:center"><div id="b46" style="">hi</div></div></div>
+<div class="s"><div id="a47" class="c" style="aspect-ratio:2/1;width:100px;justify-content:space-between"><div id="b47" style="">hi</div><div id="c47" style=""></div><div id="d47" style="">ho</div></div></div>
+<!-- a container in a container -->
+<div class="s"><div id="a48" class="c" style="height:120px"><div id="b48" class="r"><div id="c48" style="aspect-ratio:3/1">x</div></div><div id="d48" style="flex:1">y</div></div></div>
+<div class="s"><div id="a49" class="r" style="height:60px"><div id="b49" class="r"><div id="c49" style="aspect-ratio:1/1"></div></div><div id="d49" class="c"><div id="e49" style="aspect-ratio:1/1;width:20px"></div></div></div></div>
+<div class="s"><div id="a50" class="r"><div id="b50" class="c" style="flex:1"><div id="c50" style="aspect-ratio:4/1"></div><div id="d50">x</div></div><div id="e50" style="width:50px;height:70px"></div></div></div>
+<div class="s"><div id="a51" class="c" style="width:120px"><div id="b51" class="r" style="aspect-ratio:3/1"><div id="c51" style="aspect-ratio:1/1"></div><div id="d51" style="flex:1"></div></div></div></div>
+</body></html>

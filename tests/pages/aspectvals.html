@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>aspect-ratio, text-align-last, tab-size, text-indent: computed values</title>
+<!-- CSS Sizing 4, 4 and CSS Text 3 and 4: what each value computes to, as Chromium serialises it; calc()s below 0; the ratio of the width and height attributes (PLAN.md 12be) -->
+<style>body { margin: 8px; font: 10px serif; } #s1 { aspect-ratio: 4 / 3; } #s2 { aspect-ratio: auto 4/3; tab-size: 5; } img { width: 4px; }</style></head><body>
+<div id="r1" data-check="aspect-ratio" style="aspect-ratio:auto"></div>
+<div id="r2" data-check="aspect-ratio" style="aspect-ratio:1"></div>
+<div id="r3" data-check="aspect-ratio" style="aspect-ratio:2/1"></div>
+<div id="r4" data-check="aspect-ratio" style="aspect-ratio:16/9"></div>
+<div id="r5" data-check="aspect-ratio" style="aspect-ratio:16 / 9"></div>
+<div id="r6" data-check="aspect-ratio" style="aspect-ratio:1.5"></div>
+<div id="r7" data-check="aspect-ratio" style="aspect-ratio:0.5/0.25"></div>
+<div id="r8" data-check="aspect-ratio" style="aspect-ratio:auto 1/2"></div>
+<div id="r9" data-check="aspect-ratio" style="aspect-ratio:1/2 auto"></div>
+<div id="r10" data-check="aspect-ratio" style="aspect-ratio:auto 16/9"></div>
+<div id="r11" data-check="aspect-ratio" style="aspect-ratio:16/9 auto"></div>
+<div id="r12" data-check="aspect-ratio" style="aspect-ratio:auto 1"></div>
+<div id="r13" data-check="aspect-ratio" style="aspect-ratio:3 auto"></div>
+<div id="r14" data-check="aspect-ratio" style="aspect-ratio:AUTO 2/1"></div>
+<div id="r15" data-check="aspect-ratio" style="aspect-ratio:1/0"></div>
+<div id="r16" data-check="aspect-ratio" style="aspect-ratio:0/1"></div>
+<div id="r17" data-check="aspect-ratio" style="aspect-ratio:0/0"></div>
+<div id="r18" data-check="aspect-ratio" style="aspect-ratio:0"></div>
+<div id="r19" data-check="aspect-ratio" style="aspect-ratio:-1"></div>
+<div id="r20" data-check="aspect-ratio" style="aspect-ratio:-1/2"></div>
+<div id="r21" data-check="aspect-ratio" style="aspect-ratio:1/-2"></div>
+<div id="r22" data-check="aspect-ratio" style="aspect-ratio:calc(-1)"></div>
+<div id="r23" data-check="aspect-ratio" style="aspect-ratio:calc(2*3)/calc(1 + 1)"></div>
+<div id="r24" data-check="aspect-ratio" style="aspect-ratio:calc(16/9)"></div>
+<div id="r25" data-check="aspect-ratio" style="aspect-ratio:1/2/3"></div>
+<div id="r26" data-check="aspect-ratio" style="aspect-ratio:auto auto"></div>
+<div id="r27" data-check="aspect-ratio" style="aspect-ratio:auto 1 auto"></div>
+<div id="r28" data-check="aspect-ratio" style="aspect-ratio:1 2"></div>
+<div id="r29" data-check="aspect-ratio" style="aspect-ratio:1/2 3"></div>
+<div id="r30" data-check="aspect-ratio" style="aspect-ratio:16 auto / 9"></div>
+<div id="r31" data-check="aspect-ratio" style="aspect-ratio:1/1px"></div>
+<div id="r32" data-check="aspect-ratio" style="aspect-ratio:calc(1px)"></div>
+<div id="r33" data-check="aspect-ratio" style="aspect-ratio:(1)/2"></div>
+<div id="r34" data-check="aspect-ratio" style="aspect-ratio:1."></div>
+<div id="r35" data-check="aspect-ratio" style="aspect-ratio:10%"></div>
+<div id="r36" data-check="aspect-ratio" style="aspect-ratio:none"></div>
+<div id="r37" data-check="aspect-ratio" style="aspect-ratio:1e3"></div>
+<div id="r38" data-check="aspect-ratio" style="aspect-ratio:1e-5"></div>
+<div id="r39" data-check="aspect-ratio" style="aspect-ratio:1e-6"></div>
+<div id="r40" data-check="aspect-ratio" style="aspect-ratio:1e-7"></div>
+<div id="r41" data-check="aspect-ratio" style="aspect-ratio:1234567.89"></div>
+<div id="r42" data-check="aspect-ratio" style="aspect-ratio:0.1234567"></div>
+<div id="r43" data-check="aspect-ratio" style="aspect-ratio:1/3"></div>
+<div id="r44" data-check="aspect-ratio" style="aspect-ratio:3.3333333/1"></div>
+<div id="r45" data-check="aspect-ratio" style="aspect-ratio:.5"></div>
+<div id="r46" data-check="aspect-ratio" style="aspect-ratio:+2/+1"></div>
+<div id="r47" data-check="aspect-ratio" style="aspect-ratio:inherit"></div>
+<div id="r48" data-check="aspect-ratio" style="aspect-ratio:initial"></div>
+<div id="r49" data-check="aspect-ratio" style="aspect-ratio:unset"></div>
+<div id="r50" data-check="aspect-ratio" style="aspect-ratio:1 /2"></div>
+<div id="r51" data-check="aspect-ratio" style="aspect-ratio:1/ 2"></div>
+<div id="r52" data-check="aspect-ratio" style="aspect-ratio:1/**/ / /**/2"></div>
+<div id="r53" data-check="aspect-ratio" style="aspect-ratio:auto/1"></div>
+<div id="r54" data-check="aspect-ratio" style="aspect-ratio:auto 1/"></div>
+<div id="r55" data-check="aspect-ratio" style="aspect-ratio:/1"></div>
+<div id="r56" data-check="aspect-ratio" style="aspect-ratio:1/auto"></div>
+<div style="aspect-ratio:3/2"><div id="c1" data-check="aspect-ratio"></div><div id="c2" data-check="aspect-ratio" style="aspect-ratio:inherit"></div></div>
+<img id="m57" data-check="aspect-ratio" alt="" width="30" height="20" style="">
+<img id="m58" data-check="aspect-ratio" alt="" width="30" style="">
+<img id="m59" data-check="aspect-ratio" alt="" height="20" style="">
+<img id="m60" data-check="aspect-ratio" alt="" width="50%" height="20" style="">
+<img id="m61" data-check="aspect-ratio" alt="" width="0" height="20" style="">
+<img id="m62" data-check="aspect-ratio" alt="" width="12.5" height="5" style="">
+<img id="m63" data-check="aspect-ratio" alt="" width="30abc" height="20px" style="">
+<img id="m64" data-check="aspect-ratio" alt="" width="+30" height="20" style="">
+<img id="m65" data-check="aspect-ratio" alt="" width="-3" height="20" style="">
+<img id="m66" data-check="aspect-ratio" alt="" width=".5" height="20" style="">
+<img id="m67" data-check="aspect-ratio" alt="" width=" 30 " height="20" style="">
+<img id="m68" data-check="aspect-ratio" alt="" width="1e3" height="20" style="">
+<img id="m69" data-check="aspect-ratio" alt="" width="5." height="20" style="">
+<img id="m70" data-check="aspect-ratio" alt="" width="abc" height="20" style="">
+<img id="m71" data-check="aspect-ratio" alt="" width="3*" height="20" style="">
+<img id="m72" data-check="aspect-ratio" alt="" width="0" height="0" style="">
+<img id="m73" data-check="aspect-ratio" alt="" width="33.333" height="10.5" style="">
+<img id="m74" data-check="aspect-ratio" alt="" width="30" height="20" style="aspect-ratio:2/1">
+<canvas id="n75" data-check="aspect-ratio" width="30" height="20" style=""></canvas>
+<canvas id="n76" data-check="aspect-ratio" width="30" style=""></canvas>
+<canvas id="n77" data-check="aspect-ratio" width="+30" height="20" style=""></canvas>
+<canvas id="n78" data-check="aspect-ratio" width="12.5" height="5" style=""></canvas>
+<canvas id="n79" data-check="aspect-ratio" width="50%" height="20" style=""></canvas>
+<video id="v80" data-check="aspect-ratio" width="30" height="20" style=""></video>
+<iframe id="v81" data-check="aspect-ratio" width="30" height="20" style=""></iframe>
+<object id="v82" data-check="aspect-ratio" width="30" height="20" style=""></object>
+<input id="v83" data-check="aspect-ratio" type="image" alt="" width="30" height="20" style="">
+<input id="v84" data-check="aspect-ratio" type="text" width="30" height="20" style="">
+<div id="l85" data-check="text-align-last" style="text-align-last:auto"></div>
+<div id="l86" data-check="text-align-last" style="text-align-last:start"></div>
+<div id="l87" data-check="text-align-last" style="text-align-last:end"></div>
+<div id="l88" data-check="text-align-last" style="text-align-last:left"></div>
+<div id="l89" data-check="text-align-last" style="text-align-last:right"></div>
+<div id="l90" data-check="text-align-last" style="text-align-last:center"></div>
+<div id="l91" data-check="text-align-last" style="text-align-last:justify"></div>
+<div id="l92" data-check="text-align-last" style="text-align-last:JUSTIFY"></div>
+<div id="l93" data-check="text-align-last" style="text-align-last:match-parent"></div>
+<div id="l94" data-check="text-align-last" style="text-align-last:-webkit-center"></div>
+<div id="l95" data-check="text-align-last" style="text-align-last:none"></div>
+<div id="l96" data-check="text-align-last" style="text-align-last:left right"></div>
+<div id="l97" data-check="text-align-last" style="text-align-last:inherit"></div>
+<div id="l98" data-check="text-align-last" style="text-align-last:initial"></div>
+<div style="text-align-last:right"><div id="c3" data-check="text-align-last"></div><div id="c4" data-check="text-align-last" style="text-align-last:initial"></div></div>
+<div id="t99" data-check="tab-size" style="tab-size:8"></div>
+<div id="t100" data-check="tab-size" style="tab-size:4"></div>
+<div id="t101" data-check="tab-size" style="tab-size:0"></div>
+<div id="t102" data-check="tab-size" style="tab-size:2.5"></div>
+<div id="t103" data-check="tab-size" style="tab-size:16px"></div>
+<div id="t104" data-check="tab-size" style="tab-size:2em"></div>
+<div id="t105" data-check="tab-size" style="tab-size:0px"></div>
+<div id="t106" data-check="tab-size" style="tab-size:1.5rem"></div>
+<div id="t107" data-check="tab-size" style="tab-size:10ch"></div>
+<div id="t108" data-check="tab-size" style="tab-size:calc(2 + 2)"></div>
+<div id="t109" data-check="tab-size" style="tab-size:calc(1px + 1em)"></div>
+<div id="t110" data-check="tab-size" style="tab-size:calc(-4)"></div>
+<div id="t111" data-check="tab-size" style="tab-size:calc(1px - 5px)"></div>
+<div id="t112" data-check="tab-size" style="tab-size:-1"></div>
+<div id="t113" data-check="tab-size" style="tab-size:-4px"></div>
+<div id="t114" data-check="tab-size" style="tab-size:10%"></div>
+<div id="t115" data-check="tab-size" style="tab-size:auto"></div>
+<div id="t116" data-check="tab-size" style="tab-size:4 4"></div>
+<div id="t117" data-check="tab-size" style="tab-size:1e2"></div>
+<div id="t118" data-check="tab-size" style="tab-size:.5"></div>
+<div style="tab-size:3"><div id="c5" data-check="tab-size"></div></div><div style="font-size:20px;tab-size:2em"><div id="c6" data-check="tab-size" style="font-size:10px"></div></div>
+<div id="i119" data-check="text-indent" style="text-indent:10px"></div>
+<div id="i120" data-check="text-indent" style="text-indent:10px hanging"></div>
+<div id="i121" data-check="text-indent" style="text-indent:hanging 10px"></div>
+<div id="i122" data-check="text-indent" style="text-indent:10px each-line"></div>
+<div id="i123" data-check="text-indent" style="text-indent:each-line hanging 10px"></div>
+<div id="i124" data-check="text-indent" style="text-indent:hanging 10px each-line"></div>
+<div id="i125" data-check="text-indent" style="text-indent:10% HANGING"></div>
+<div id="i126" data-check="text-indent" style="text-indent:2em each-line"></div>
+<div id="i127" data-check="text-indent" style="text-indent:calc(1px + 5%) hanging"></div>
+<div id="i128" data-check="text-indent" style="text-indent:hanging"></div>
+<div id="i129" data-check="text-indent" style="text-indent:hanging each-line"></div>
+<div id="i130" data-check="text-indent" style="text-indent:10px hanging hanging"></div>
+<div id="i131" data-check="text-indent" style="text-indent:10px each-line 5px"></div>
+<div id="i132" data-check="text-indent" style="text-indent:0 hanging"></div>
+<div id="i133" data-check="text-indent" style="text-indent:-3px hanging"></div>
+<div id="i134" data-check="text-indent" style="text-indent:inherit"></div>
+<div id="i135" data-check="text-indent" style="text-indent:initial"></div>
+<div style="text-indent:3px each-line hanging"><div id="c7" data-check="text-indent"></div></div><div style="font-size:20px;text-indent:2em hanging"><div id="c8" data-check="text-indent" style="font-size:10px"></div></div>
+<div id="g136" data-check="width" style="width:calc(10px - 20px)"></div>
+<div id="g137" data-check="min-width" style="min-width:calc(10px - 20px)"></div>
+<div id="g138" data-check="max-width" style="max-width:calc(10px - 20px)"></div>
+<div id="g139" data-check="min-height" style="min-height:calc(10px - 20px)"></div>
+<div id="g140" data-check="max-height" style="max-height:calc(10px - 20px)"></div>
+<div id="g141" data-check="padding-left" style="padding-left:calc(10px - 20px)"></div>
+<div id="g142" data-check="margin-left" style="margin-left:calc(10px - 20px)"></div>
+<div id="g143" data-check="row-gap" style="row-gap:calc(10px - 20px)"></div>
+<div id="g144" data-check="flex-basis" style="flex-basis:calc(10px - 20px)"></div>
+<div id="g145" data-check="flex-grow" style="flex-grow:calc(-4)"></div>
+<div id="g146" data-check="flex-shrink" style="flex-shrink:calc(1 - 2)"></div>
+<div id="g147" data-check="border-top-left-radius" style="border-top-left-radius:calc(1px - 5px)"></div>
+<div id="g148" data-check="letter-spacing" style="letter-spacing:calc(1px - 5px)"></div>
+<div id="g149" data-check="text-indent" style="text-indent:calc(1px - 5px)"></div>
+<div id="g150" data-check="top" style="top:calc(1px - 5px)"></div>
+<div id="g151" data-check="opacity" style="opacity:-1"></div>
+<div id="g152" data-check="opacity" style="opacity:-10%"></div>
+<div id="g153" data-check="opacity" style="opacity:calc(-1)"></div>
+<div id="g154" data-check="opacity" style="opacity:calc(3)"></div>
+<div id="g155" data-check="order" style="order:calc(1.5)"></div>
+<div id="g156" data-check="order" style="order:calc(-1.5)"></div>
+<div id="g157" data-check="z-index" style="z-index:calc(-2.5)"></div>
+<div id="g158" data-check="font-weight" style="font-weight:calc(0)"></div>
+<div id="g159" data-check="font-weight" style="font-weight:calc(2000)"></div>
+<div id="g160" data-check="font-weight" style="font-weight:calc(450.5)"></div>
+<div id="g161" data-check="font-weight" style="font-weight:0"></div>
+<div id="g162" data-check="-webkit-line-clamp" style="-webkit-line-clamp:calc(0)"></div>
+<div id="g163" data-check="-webkit-line-clamp" style="-webkit-line-clamp:calc(1.5)"></div>
+<div id="g164" data-check="order" style="order:1.5"></div>
+<div id="g165" data-check="fill-opacity" style="fill-opacity:-10%"></div>
+<div id="g166" data-check="border-left-width" style="border-style:solid;border-left-width:calc(1px - 5px)"></div>
+<div id="s1" data-check="aspect-ratio"></div>
+<img id="s3" data-check="aspect-ratio" alt="" width="10" height="20" style="aspect-ratio:auto">
+<div id="s2" data-check="aspect-ratio tab-size text-align-last"></div>
+</body></html>

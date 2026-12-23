@@ -91,6 +91,10 @@ css_contract(enum(prop, [display, color, background_color, font_size, font_weigh
     %% line-break (auto, loose, normal, strict, anywhere; -webkit-line-break's after-white-space) and overflow-wrap
     %% (normal, break-word, anywhere; word-wrap its other name)
     word_break, line_break, overflow_wrap,
+    %% CSS Sizing 4's aspect-ratio (auto, W / H, or auto W / H: a style's value keeps the two numbers in its num and pct,
+    %% its colour 1 where auto stands with them); CSS Text 3's text-align-last and tab-size, both inherited (a number of
+    %% spaces, or a length)
+    aspect_ratio, text_align_last, tab_size,
     custom,
     %% CSS Logical 1's flow-relative properties, after custom: no computed style holds them. A declaration of one is
     %% kept as such; the cascade takes it for the physical property its element's writing-mode and direction map it

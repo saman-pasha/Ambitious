@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>grid containers: alignment, overflow and direction</title>
+<!-- Box Alignment 3 and Grid 1, 10: the tracks' and the items' alignment with safe and unsafe, right to left, content too large (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/20px monospace }
+.s { height: 110px; width: 320px; padding: 10px 0 0 60px }
+.g { display: grid; width: 200px; height: 90px; gap: 4px 6px; grid-template: 20px 30px / 50px 60px; background: #eee }
+.g > div { background: #8bd }
+</style></head><body>
+<!-- the columns, left to right -->
+<div class="s"><div id="a1" class="g" style="justify-content:normal"><div id="b1">x</div><div id="c1">y</div><div id="d1">z</div><div id="e1">w</div></div></div>
+<div class="s"><div id="a2" class="g" style="justify-content:end"><div id="b2">x</div><div id="c2">y</div><div id="d2">z</div><div id="e2">w</div></div></div>
+<div class="s"><div id="a3" class="g" style="justify-content:center"><div id="b3">x</div><div id="c3">y</div><div id="d3">z</div><div id="e3">w</div></div></div>
+<div class="s"><div id="a4" class="g" style="justify-content:left"><div id="b4">x</div><div id="c4">y</div><div id="d4">z</div><div id="e4">w</div></div></div>
+<div class="s"><div id="a5" class="g" style="justify-content:right"><div id="b5">x</div><div id="c5">y</div><div id="d5">z</div><div id="e5">w</div></div></div>
+<div class="s"><div id="a6" class="g" style="justify-content:flex-end"><div id="b6">x</div><div id="c6">y</div><div id="d6">z</div><div id="e6">w</div></div></div>
+<div class="s"><div id="a7" class="g" style="justify-content:space-between"><div id="b7">x</div><div id="c7">y</div><div id="d7">z</div><div id="e7">w</div></div></div>
+<div class="s"><div id="a8" class="g" style="justify-content:space-around"><div id="b8">x</div><div id="c8">y</div><div id="d8">z</div><div id="e8">w</div></div></div>
+<div class="s"><div id="a9" class="g" style="justify-content:space-evenly"><div id="b9">x</div><div id="c9">y</div><div id="d9">z</div><div id="e9">w</div></div></div>
+<div class="s"><div id="a10" class="g" style="justify-content:safe end"><div id="b10">x</div><div id="c10">y</div><div id="d10">z</div><div id="e10">w</div></div></div>
+<div class="s"><div id="a11" class="g" style="grid-template-columns:150px 160px;justify-content:start"><div id="b11">x</div><div id="c11">y</div><div id="d11">z</div><div id="e11">w</div></div></div>
+<div class="s"><div id="a12" class="g" style="grid-template-columns:150px 160px;justify-content:end"><div id="b12">x</div><div id="c12">y</div><div id="d12">z</div><div id="e12">w</div></div></div>
+<div class="s"><div id="a13" class="g" style="grid-template-columns:150px 160px;justify-content:center"><div id="b13">x</div><div id="c13">y</div><div id="d13">z</div><div id="e13">w</div></div></div>
+<div class="s"><div id="a14" class="g" style="grid-template-columns:150px 160px;justify-content:space-between"><div id="b14">x</div><div id="c14">y</div><div id="d14">z</div><div id="e14">w</div></div></div>
+<div class="s"><div id="a15" class="g" style="grid-template-columns:150px 160px;justify-content:space-around"><div id="b15">x</div><div id="c15">y</div><div id="d15">z</div><div id="e15">w</div></div></div>
+<div class="s"><div id="a16" class="g" style="grid-template-columns:150px 160px;justify-content:safe center"><div id="b16">x</div><div id="c16">y</div><div id="d16">z</div><div id="e16">w</div></div></div>
+<!-- the rows -->
+<div class="s"><div id="a17" class="g" style="align-content:end"><div id="b17">x</div><div id="c17">y</div><div id="d17">z</div><div id="e17">w</div></div></div>
+<div class="s"><div id="a18" class="g" style="align-content:center"><div id="b18">x</div><div id="c18">y</div><div id="d18">z</div><div id="e18">w</div></div></div>
+<div class="s"><div id="a19" class="g" style="align-content:space-between"><div id="b19">x</div><div id="c19">y</div><div id="d19">z</div><div id="e19">w</div></div></div>
+<div class="s"><div id="a20" class="g" style="align-content:space-evenly"><div id="b20">x</div><div id="c20">y</div><div id="d20">z</div><div id="e20">w</div></div></div>
+<div class="s"><div id="a21" class="g" style="align-content:baseline"><div id="b21">x</div><div id="c21">y</div><div id="d21">z</div><div id="e21">w</div></div></div>
+<div class="s"><div id="a22" class="g" style="align-content:last baseline"><div id="b22">x</div><div id="c22">y</div><div id="d22">z</div><div id="e22">w</div></div></div>
+<div class="s"><div id="a23" class="g" style="grid-template-rows:60px 70px;align-content:end"><div id="b23">x</div><div id="c23">y</div><div id="d23">z</div><div id="e23">w</div></div></div>
+<div class="s"><div id="a24" class="g" style="grid-template-rows:60px 70px;align-content:center"><div id="b24">x</div><div id="c24">y</div><div id="d24">z</div><div id="e24">w</div></div></div>
+<div class="s"><div id="a25" class="g" style="grid-template-rows:60px 70px;align-content:space-around"><div id="b25">x</div><div id="c25">y</div><div id="d25">z</div><div id="e25">w</div></div></div>
+<div class="s"><div id="a26" class="g" style="grid-template-rows:60px 70px;align-content:safe end"><div id="b26">x</div><div id="c26">y</div><div id="d26">z</div><div id="e26">w</div></div></div>
+<!-- the items -->
+<div class="s"><div id="a27" class="g"><div id="b27" style="justify-self:start;width:30px">x</div><div id="c27" style="justify-self:start;width:90px">y</div><div id="d27" style="justify-self:start;width:30px;direction:rtl">z</div><div id="e27" style="justify-self:start;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a28" class="g"><div id="b28" style="justify-self:end;width:30px">x</div><div id="c28" style="justify-self:end;width:90px">y</div><div id="d28" style="justify-self:end;width:30px;direction:rtl">z</div><div id="e28" style="justify-self:end;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a29" class="g"><div id="b29" style="justify-self:center;width:30px">x</div><div id="c29" style="justify-self:center;width:90px">y</div><div id="d29" style="justify-self:center;width:30px;direction:rtl">z</div><div id="e29" style="justify-self:center;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a30" class="g"><div id="b30" style="justify-self:left;width:30px">x</div><div id="c30" style="justify-self:left;width:90px">y</div><div id="d30" style="justify-self:left;width:30px;direction:rtl">z</div><div id="e30" style="justify-self:left;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a31" class="g"><div id="b31" style="justify-self:right;width:30px">x</div><div id="c31" style="justify-self:right;width:90px">y</div><div id="d31" style="justify-self:right;width:30px;direction:rtl">z</div><div id="e31" style="justify-self:right;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a32" class="g"><div id="b32" style="justify-self:self-start;width:30px">x</div><div id="c32" style="justify-self:self-start;width:90px">y</div><div id="d32" style="justify-self:self-start;width:30px;direction:rtl">z</div><div id="e32" style="justify-self:self-start;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a33" class="g"><div id="b33" style="justify-self:self-end;width:30px">x</div><div id="c33" style="justify-self:self-end;width:90px">y</div><div id="d33" style="justify-self:self-end;width:30px;direction:rtl">z</div><div id="e33" style="justify-self:self-end;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a34" class="g"><div id="b34" style="justify-self:safe center;width:30px">x</div><div id="c34" style="justify-self:safe center;width:90px">y</div><div id="d34" style="justify-self:safe center;width:30px;direction:rtl">z</div><div id="e34" style="justify-self:safe center;margin-left:auto;width:20px">w</div></div></div>
+<!-- places and tracks -->
+<div class="s"><div id="a35" class="g" style="grid-auto-flow:column"><div id="b35">x</div><div id="c35">y</div><div id="d35">z</div><div id="e35">w</div></div></div>
+<div class="s"><div id="a36" class="g" style="justify-items:end"><div id="b36">x</div><div id="c36">y</div><div id="d36">z</div><div id="e36">w</div></div></div>
+<div class="s"><div id="a37" class="g" style="grid-template-columns:1fr 2fr"><div id="b37">x</div><div id="c37">y</div><div id="d37">z</div><div id="e37">w</div></div></div>
+<div class="s"><div id="a38" class="g" style="grid-template-columns:repeat(auto-fit,40px);justify-content:center"><div id="b38">x</div><div id="c38">y</div><div id="d38">z</div><div id="e38">w</div></div></div>
+<div class="s"><div id="a39" class="g" style="grid-template-columns:repeat(auto-fill,minmax(40px,1fr))"><div id="b39">x</div><div id="c39">y</div><div id="d39">z</div><div id="e39">w</div></div></div>
+<div class="s"><div id="a40" class="g" style="padding:3px 5px 7px 11px;border:1px solid;box-sizing:border-box"><div id="b40">x</div><div id="c40">y</div><div id="d40">z</div><div id="e40">w</div></div></div>
+<div class="s"><div id="a41" class="g" style="grid-template-columns:40px 50px 60px"><div id="b41" style="grid-column:2">x</div><div id="c41" style="grid-column:1/3">y</div><div id="d41" style="grid-column:-2">z</div><div id="e41" style="grid-column:3;grid-row:1">w</div></div></div>
+<!-- the columns, right to left -->
+<div class="s"><div id="a42" class="g" style="direction:rtl;justify-content:normal"><div id="b42">x</div><div id="c42">y</div><div id="d42">z</div><div id="e42">w</div></div></div>
+<div class="s"><div id="a43" class="g" style="direction:rtl;justify-content:end"><div id="b43">x</div><div id="c43">y</div><div id="d43">z</div><div id="e43">w</div></div></div>
+<div class="s"><div id="a44" class="g" style="direction:rtl;justify-content:center"><div id="b44">x</div><div id="c44">y</div><div id="d44">z</div><div id="e44">w</div></div></div>
+<div class="s"><div id="a45" class="g" style="direction:rtl;justify-content:left"><div id="b45">x</div><div id="c45">y</div><div id="d45">z</div><div id="e45">w</div></div></div>
+<div class="s"><div id="a46" class="g" style="direction:rtl;justify-content:right"><div id="b46">x</div><div id="c46">y</div><div id="d46">z</div><div id="e46">w</div></div></div>
+<div class="s"><div id="a47" class="g" style="direction:rtl;justify-content:flex-end"><div id="b47">x</div><div id="c47">y</div><div id="d47">z</div><div id="e47">w</div></div></div>
+<div class="s"><div id="a48" class="g" style="direction:rtl;justify-content:space-between"><div id="b48">x</div><div id="c48">y</div><div id="d48">z</div><div id="e48">w</div></div></div>
+<div class="s"><div id="a49" class="g" style="direction:rtl;justify-content:space-around"><div id="b49">x</div><div id="c49">y</div><div id="d49">z</div><div id="e49">w</div></div></div>
+<div class="s"><div id="a50" class="g" style="direction:rtl;justify-content:space-evenly"><div id="b50">x</div><div id="c50">y</div><div id="d50">z</div><div id="e50">w</div></div></div>
+<div class="s"><div id="a51" class="g" style="direction:rtl;justify-content:safe end"><div id="b51">x</div><div id="c51">y</div><div id="d51">z</div><div id="e51">w</div></div></div>
+<div class="s"><div id="a52" class="g" style="direction:rtl;grid-template-columns:150px 160px;justify-content:start"><div id="b52">x</div><div id="c52">y</div><div id="d52">z</div><div id="e52">w</div></div></div>
+<div class="s"><div id="a53" class="g" style="direction:rtl;grid-template-columns:150px 160px;justify-content:end"><div id="b53">x</div><div id="c53">y</div><div id="d53">z</div><div id="e53">w</div></div></div>
+<div class="s"><div id="a54" class="g" style="direction:rtl;grid-template-columns:150px 160px;justify-content:center"><div id="b54">x</div><div id="c54">y</div><div id="d54">z</div><div id="e54">w</div></div></div>
+<div class="s"><div id="a55" class="g" style="direction:rtl;grid-template-columns:150px 160px;justify-content:space-between"><div id="b55">x</div><div id="c55">y</div><div id="d55">z</div><div id="e55">w</div></div></div>
+<div class="s"><div id="a56" class="g" style="direction:rtl;grid-template-columns:150px 160px;justify-content:space-around"><div id="b56">x</div><div id="c56">y</div><div id="d56">z</div><div id="e56">w</div></div></div>
+<div class="s"><div id="a57" class="g" style="direction:rtl;grid-template-columns:150px 160px;justify-content:safe center"><div id="b57">x</div><div id="c57">y</div><div id="d57">z</div><div id="e57">w</div></div></div>
+<!-- the rows -->
+<div class="s"><div id="a58" class="g" style="direction:rtl;align-content:end"><div id="b58">x</div><div id="c58">y</div><div id="d58">z</div><div id="e58">w</div></div></div>
+<div class="s"><div id="a59" class="g" style="direction:rtl;align-content:center"><div id="b59">x</div><div id="c59">y</div><div id="d59">z</div><div id="e59">w</div></div></div>
+<div class="s"><div id="a60" class="g" style="direction:rtl;align-content:space-between"><div id="b60">x</div><div id="c60">y</div><div id="d60">z</div><div id="e60">w</div></div></div>
+<div class="s"><div id="a61" class="g" style="direction:rtl;align-content:space-evenly"><div id="b61">x</div><div id="c61">y</div><div id="d61">z</div><div id="e61">w</div></div></div>
+<div class="s"><div id="a62" class="g" style="direction:rtl;align-content:baseline"><div id="b62">x</div><div id="c62">y</div><div id="d62">z</div><div id="e62">w</div></div></div>
+<div class="s"><div id="a63" class="g" style="direction:rtl;align-content:last baseline"><div id="b63">x</div><div id="c63">y</div><div id="d63">z</div><div id="e63">w</div></div></div>
+<div class="s"><div id="a64" class="g" style="direction:rtl;grid-template-rows:60px 70px;align-content:end"><div id="b64">x</div><div id="c64">y</div><div id="d64">z</div><div id="e64">w</div></div></div>
+<div class="s"><div id="a65" class="g" style="direction:rtl;grid-template-rows:60px 70px;align-content:center"><div id="b65">x</div><div id="c65">y</div><div id="d65">z</div><div id="e65">w</div></div></div>
+<div class="s"><div id="a66" class="g" style="direction:rtl;grid-template-rows:60px 70px;align-content:space-around"><div id="b66">x</div><div id="c66">y</div><div id="d66">z</div><div id="e66">w</div></div></div>
+<div class="s"><div id="a67" class="g" style="direction:rtl;grid-template-rows:60px 70px;align-content:safe end"><div id="b67">x</div><div id="c67">y</div><div id="d67">z</div><div id="e67">w</div></div></div>
+<!-- the items -->
+<div class="s"><div id="a68" class="g" style="direction:rtl;"><div id="b68" style="justify-self:start;width:30px">x</div><div id="c68" style="justify-self:start;width:90px">y</div><div id="d68" style="justify-self:start;width:30px;direction:rtl">z</div><div id="e68" style="justify-self:start;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a69" class="g" style="direction:rtl;"><div id="b69" style="justify-self:end;width:30px">x</div><div id="c69" style="justify-self:end;width:90px">y</div><div id="d69" style="justify-self:end;width:30px;direction:rtl">z</div><div id="e69" style="justify-self:end;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a70" class="g" style="direction:rtl;"><div id="b70" style="justify-self:center;width:30px">x</div><div id="c70" style="justify-self:center;width:90px">y</div><div id="d70" style="justify-self:center;width:30px;direction:rtl">z</div><div id="e70" style="justify-self:center;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a71" class="g" style="direction:rtl;"><div id="b71" style="justify-self:left;width:30px">x</div><div id="c71" style="justify-self:left;width:90px">y</div><div id="d71" style="justify-self:left;width:30px;direction:rtl">z</div><div id="e71" style="justify-self:left;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a72" class="g" style="direction:rtl;"><div id="b72" style="justify-self:right;width:30px">x</div><div id="c72" style="justify-self:right;width:90px">y</div><div id="d72" style="justify-self:right;width:30px;direction:rtl">z</div><div id="e72" style="justify-self:right;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a73" class="g" style="direction:rtl;"><div id="b73" style="justify-self:self-start;width:30px">x</div><div id="c73" style="justify-self:self-start;width:90px">y</div><div id="d73" style="justify-self:self-start;width:30px;direction:rtl">z</div><div id="e73" style="justify-self:self-start;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a74" class="g" style="direction:rtl;"><div id="b74" style="justify-self:self-end;width:30px">x</div><div id="c74" style="justify-self:self-end;width:90px">y</div><div id="d74" style="justify-self:self-end;width:30px;direction:rtl">z</div><div id="e74" style="justify-self:self-end;margin-left:auto;width:20px">w</div></div></div>
+<div class="s"><div id="a75" class="g" style="direction:rtl;"><div id="b75" style="justify-self:safe center;width:30px">x</div><div id="c75" style="justify-self:safe center;width:90px">y</div><div id="d75" style="justify-self:safe center;width:30px;direction:rtl">z</div><div id="e75" style="justify-self:safe center;margin-left:auto;width:20px">w</div></div></div>
+<!-- places and tracks -->
+<div class="s"><div id="a76" class="g" style="direction:rtl;grid-auto-flow:column"><div id="b76">x</div><div id="c76">y</div><div id="d76">z</div><div id="e76">w</div></div></div>
+<div class="s"><div id="a77" class="g" style="direction:rtl;justify-items:end"><div id="b77">x</div><div id="c77">y</div><div id="d77">z</div><div id="e77">w</div></div></div>
+<div class="s"><div id="a78" class="g" style="direction:rtl;grid-template-columns:1fr 2fr"><div id="b78">x</div><div id="c78">y</div><div id="d78">z</div><div id="e78">w</div></div></div>
+<div class="s"><div id="a79" class="g" style="direction:rtl;grid-template-columns:repeat(auto-fit,40px);justify-content:center"><div id="b79">x</div><div id="c79">y</div><div id="d79">z</div><div id="e79">w</div></div></div>
+<div class="s"><div id="a80" class="g" style="direction:rtl;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))"><div id="b80">x</div><div id="c80">y</div><div id="d80">z</div><div id="e80">w</div></div></div>
+<div class="s"><div id="a81" class="g" style="direction:rtl;padding:3px 5px 7px 11px;border:1px solid;box-sizing:border-box"><div id="b81">x</div><div id="c81">y</div><div id="d81">z</div><div id="e81">w</div></div></div>
+<div class="s"><div id="a82" class="g" style="direction:rtl;grid-template-columns:40px 50px 60px"><div id="b82" style="grid-column:2">x</div><div id="c82" style="grid-column:1/3">y</div><div id="d82" style="grid-column:-2">z</div><div id="e82" style="grid-column:3;grid-row:1">w</div></div></div>
+</body></html>
