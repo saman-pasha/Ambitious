@@ -49,7 +49,7 @@ int html_prescan(const char *src, size_t n, int *xml);
    number of errors. No byte order mark is looked for: html_sniff finds it. A unit
    that calls it says HTML_DECODE_DECL; at file scope: cicilang 0.284 drops a header's
    declaration that names a vector<T> (toolchain finding), and the macro puts the
-   declaration in the unit's own text. */
-#define HTML_DECODE_DECL size_t html_decode(int enc, const char *src, size_t n, vector<char> *out)
+   declaration in the unit's own text (__const for const: toolchain/REPORT.md, finding 45). */
+#define HTML_DECODE_DECL size_t html_decode(int enc, __const char *src, size_t n, vector<char> *out)
 
 #endif
