@@ -18,6 +18,11 @@ unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
 for p in lists geometry thrash inserted inserted-order write-async observer observer-unsettled custom shadow gc-host custom-forms; do
   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
+# errors' stacks: each message whole, each error nothing caught worded as the console words
+# it, its stack after it (tools/bench/console.js --stacks)
+for p in stack-places stack-hosts stack-console stack-thrown; do
+  node "$AMB_ROOT/tools/bench/console.js" --stacks "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
+done
 # the module page read from its file: every module's fetch refused (a file's origin is
 # opaque), in the order the network's timing sets: the order most of nine runs give
 for i in 1 2 3 4 5 6 7 8 9; do
