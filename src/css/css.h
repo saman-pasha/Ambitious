@@ -45,7 +45,7 @@ void css_set_env(double view_w, double view_h, double font_size, int dark, int r
 void css_set_scripting(int on);
 
 /* a script's selector list against the element x (src/script): 1 when x matches */
-int css_selector_matches(const dom_document *d, uint32_t x, const char *s, size_t n);
+int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n);
 
 /* ---- container queries (CSS Conditional 5): what layout tells the cascade ----
    The cascade answers a query that asks a container whose size it does not know as
@@ -66,12 +66,15 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
 
 /* ---- counter styles (CSS Counter Styles 3) ---- */
 
-/* the value v as the counter style named name writes it (the page's @counter-style rules,
-   then the predefined styles; decimal for a name none defines), appended to out: as a
+/* the value v as the counter style named name writes it, appended to out. A name is its
+   tree's (CSS Scoping 1, 3.4): the @counter-style rules of the tree it was declared in
+   (tree: the shadow root a computed list-style-type's or content's num gives, 0 the
+   document), then those of the trees that one's host is in, out to the document, then the
+   predefined styles; decimal for a name none defines. As a
    marker (marker 1: its prefix and suffix about it) or as counter() writes it. Returns,
    for a style that is one of the predefined symbol markers Chromium draws as a shape or
    extends one, its shape: 1 disc, 2 circle, 3 square, 9 disclosure-closed, 10
    disclosure-open; else 0 */
-int css_counter_text(const css_style *s, const char *name, size_t nn, long v, int marker, vector<char> *out);
+int css_counter_text(const css_style *s, const dom_document *d, uint32_t tree, const char *name, size_t nn, long v, int marker, vector<char> *out);
 
 #endif

@@ -21,8 +21,8 @@ ins cite [http://127.0.0.1:PORTA/dir/five/c]
 bad http://[
 bad http://[
 spaces http://127.0.0.1:PORTA/dir/five/at/sp%20ace.png
-http://127.0.0.1:PORTA/dir/five/at/in.png http://127.0.0.1:PORTA/dir/five/at/o http://127.0.0.1:PORTA/dir/five/at/p http://127.0.0.1:PORTA/dir/five/at/fa http://127.0.0.1:PORTA/dir/five/at/c http://127.0.0.1:PORTA/dir/five/at/f
-at/o at/p at/fa at/c
+http://127.0.0.1:PORTA/dir/five/at/in.png http://127.0.0.1:PORTA/dir/five/at/o http://127.0.0.1:PORTA/dir/five/at/fa http://127.0.0.1:PORTA/dir/five/at/c http://127.0.0.1:PORTA/dir/five/at/f
+at/o at/fa at/c at/f
 bl about:blank http://127.0.0.1:PORTA/dir/five/x.html?q 
 ab about:blank http://127.0.0.1:PORTA/dir/five/x.html?q 
 sd about:srcdoc http://127.0.0.1:PORTA/dir/five/x.html?q http://127.0.0.1:PORTA/dir/five/y
@@ -35,6 +35,3 @@ done
 -- requests
 A GET /base-frames.html
 A GET /dir/five/at/in.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
-A GET /dir/five/at/in.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
-A GET /dir/five/at/o | accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: object | sec-fetch-mode: navigate | sec-fetch-site: same-origin
-A GET /dir/five/at/p | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin

@@ -1537,6 +1537,15 @@ static void td_get(js_vm *vm, uint32_t o, const char *name, uint32_t id) {
     uint32_t atom = js_atom_ascii(vm, name);
     js_define_accessor(vm, o, atom, jv_obj(js_native_new(vm, id, atom, 0)), JV_HOLE, JS_SHAPE_HIDDEN);
 }
+/* the same of an interface of the Web's (TextEncoder, TextDecoder): enumerable */
+static void td_web_def(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t nargs) {
+    uint32_t atom = js_atom_ascii(vm, name);
+    js_define(vm, o, atom, jv_obj(js_native_new(vm, id, atom, nargs)), 0);
+}
+static void td_web_get(js_vm *vm, uint32_t o, const char *name, uint32_t id) {
+    uint32_t atom = js_atom_ascii(vm, name);
+    js_define_accessor(vm, o, atom, jv_obj(js_native_new(vm, id, atom, 0)), JV_HOLE, 0);
+}
 static uint32_t td_ctor(js_vm *vm, const char *name, uint32_t id, uint32_t nargs, uint32_t proto) {
     uint32_t atom = js_atom_ascii(vm, name);
     uint32_t c = js_native_new(vm, id, atom, nargs);
@@ -1621,15 +1630,15 @@ void js_typed_init(js_vm *vm, uint32_t first) {
     vm->textdec_proto = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     td_ctor(vm, "TextEncoder", first + JTN_TE, 0, vm->textenc_proto);
     td_ctor(vm, "TextDecoder", first + JTN_TD, 0, vm->textdec_proto);
-    td_get(vm, vm->textenc_proto, "encoding", first + JTN_TE_ENCODING);
-    td_def(vm, vm->textenc_proto, "encode", first + JTN_TE_ENCODE, 0);
-    td_def(vm, vm->textenc_proto, "encodeInto", first + JTN_TE_ENCODEINTO, 2);
-    td_get(vm, vm->textdec_proto, "encoding", first + JTN_TD_ENCODING);
-    td_get(vm, vm->textdec_proto, "fatal", first + JTN_TD_FATAL);
-    td_get(vm, vm->textdec_proto, "ignoreBOM", first + JTN_TD_IGNOREBOM);
-    td_def(vm, vm->textdec_proto, "decode", first + JTN_TD_DECODE, 0);
-    js_define(vm, vm->textenc_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextEncoder")), JS_SHAPE_HIDDEN);
-    js_define(vm, vm->textdec_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextDecoder")), JS_SHAPE_HIDDEN);
+    td_web_get(vm, vm->textenc_proto, "encoding", first + JTN_TE_ENCODING);
+    td_web_def(vm, vm->textenc_proto, "encode", first + JTN_TE_ENCODE, 0);
+    td_web_def(vm, vm->textenc_proto, "encodeInto", first + JTN_TE_ENCODEINTO, 2);
+    td_web_get(vm, vm->textdec_proto, "encoding", first + JTN_TD_ENCODING);
+    td_web_get(vm, vm->textdec_proto, "fatal", first + JTN_TD_FATAL);
+    td_web_get(vm, vm->textdec_proto, "ignoreBOM", first + JTN_TD_IGNOREBOM);
+    td_web_def(vm, vm->textdec_proto, "decode", first + JTN_TD_DECODE, 0);
+    js_define(vm, vm->textenc_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextEncoder")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+    js_define(vm, vm->textdec_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "TextDecoder")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 }
 
 /* the shared methods on %TypedArray%.prototype wrapped (builtins.c calls this once it has
