@@ -1029,6 +1029,8 @@ static const char *const kind_name[JIK_N] = { "Intl.Locale", "Intl.Collator", "I
 static const uint32_t kind_av[JIK_N] = { AV_GENERAL, AV_COLLATOR, AV_GENERAL, AV_GENERAL, AV_PLURAL, AV_GENERAL, AV_GENERAL,
     AV_GENERAL, AV_GENERAL, AV_GENERAL, AV_GENERAL };
 
+int js_intl_locales(js_vm *vm, jv locales) { return canonical_list(vm, locales) != 0; }
+
 /* SupportedLocales: the requested tags whose best available locale exists */
 static jv supported_locales(js_vm *vm, uint32_t kind, jv locales, jv options) {
     uint32_t req = canonical_list(vm, locales);

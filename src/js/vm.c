@@ -2191,7 +2191,7 @@ int js_instance_of(js_vm *vm, jv v, jv ctor) {
     if (vm->has_instance) {
         jv h = js_get(vm, ctor, JS_SYM_KEY | JSYM_HAS_INSTANCE);
         if (vm->throwing) return 0;
-        if (!jv_is_nullish(h)) {
+        if (!jv_is_nullish(h) && h != jv_obj(vm->has_instance_fn)) {
             if (!js_is_callable(vm, h)) { js_not_function(vm, h); return 0; }
             jv a1[1] = { v };
             jv r = js_call(vm, h, ctor, a1, 1);
@@ -2199,11 +2199,21 @@ int js_instance_of(js_vm *vm, jv v, jv ctor) {
         }
     }
     if (!js_is_callable(vm, ctor)) { js_throw_msg(vm, vm->type_error_proto, "Right-hand side of 'instanceof' is not callable"); return 0; }
+    return js_ordinary_instance(vm, v, ctor, 0);
+}
+/* OrdinaryHasInstance, for a function; inner: called by Function.prototype[Symbol.hasInstance], whose frame V8's error
+   shows (which instanceof's own calls for it) */
+int js_ordinary_instance(js_vm *vm, jv v, jv ctor, int inner) {
     /* a bound function's its target's */
     if (vm->objs[jv_idx(ctor)].kind == JK_BOUND) return js_c_room(vm) ? js_instance_of(vm, v, jv_obj(vm->objs[jv_idx(ctor)].a)) : 0;
     if (!jv_is_obj(v)) return 0;
     jv p = js_get(vm, ctor, A_PROTOTYPE);
     if (vm->throwing) return 0;
+    if (!jv_is_obj(p) && !inner) {
+        jv a1[1] = { v };
+        js_call(vm, jv_obj(vm->has_instance_fn), ctor, a1, 1);
+        return 0;
+    }
     if (!jv_is_obj(p)) {
         vector<char> m;
         js_put(&m, "Function has non-object prototype '");

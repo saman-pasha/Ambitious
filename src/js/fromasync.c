@@ -155,7 +155,9 @@ static int fa_open(js_vm *vm, jv items, jv *it) {
     if (!async && k == JK_ITER) rec = oi;
     else if (!async && k == JK_GENERATOR) rec = js_iter_new(vm, oi, JI_GEN);
     else {
+        /* (a sync iterator's next is read again for the async one V8 makes of it, which calls that) */
         jv next = js_get(vm, o, A_NEXT);
+        if (!async && !vm->throwing) next = js_get(vm, o, A_NEXT);
         if (vm->throwing) return 0;
         rec = js_iter_new(vm, oi, async ? JI_ASYNC : JI_PROTOCOL);
         vm->objs[rec].x = next;

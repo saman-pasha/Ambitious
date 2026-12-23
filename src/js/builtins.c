@@ -24,7 +24,7 @@ enum {
     N_OBJ_DEFPROPS, N_OBJ_NAMES, N_OBJ_FREEZE, N_OBJ_ISFROZEN, N_OBJ_FROMENTRIES, N_OBJ_GETOWNDESC, N_OBJ_IS, N_OBJ_PREVENTEXT,
     N_OP_HASOWN, N_OP_TOSTRING, N_OP_VALUEOF, N_OP_ISPROTO, N_OP_PROPENUM, N_OP_TOLOCALE,
     /* Function */
-    N_FP_CALL, N_FP_APPLY, N_FP_BIND, N_FP_TOSTRING,
+    N_FP_CALL, N_FP_APPLY, N_FP_BIND, N_FP_TOSTRING, N_FP_HASINSTANCE,
     /* Array */
     N_ARR_ISARRAY, N_ARR_FROM, N_ARR_OF,
     N_AP_PUSH, N_AP_POP, N_AP_SHIFT, N_AP_UNSHIFT, N_AP_SLICE, N_AP_SPLICE, N_AP_CONCAT, N_AP_JOIN, N_AP_REVERSE, N_AP_INDEXOF,
@@ -238,6 +238,8 @@ static jv value_error(js_vm *vm, const char *pre, jv v, const char *post) {
     append_range(m, post, strlen(post));
     return js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, js_str_utf8(vm, data(m), len(m)))));
 }
+
+jv js_value_error(js_vm *vm, const char *pre, jv v, const char *post) { return value_error(vm, pre, v, post); }
 
 /* why [[SetPrototypeOf]] refused o, in V8's words */
 static jv proto_refused(js_vm *vm, jv o) {
@@ -1579,6 +1581,18 @@ static int iterate_into(js_vm *vm, jv v, uint32_t out) {
     return !vm->throwing;
 }
 
+/* whether Array.from takes o's values from an iterator: 0 when it has none (null and undefined are none); V8's error for
+   one that is no function (an accessor's or a proxy's is read, and refused, as the iteration begins) */
+static int has_iterator(js_vm *vm, jv o) {
+    if (!js_has(vm, jv_idx(o), JS_KEY_ITERATOR)) return 0;
+    uint32_t e = js_shape_find(vm, vm->objs[jv_idx(o)].shape, JS_KEY_ITERATOR);
+    if (vm->throwing || !e || (vm->shapes[e].flags & JS_SHAPE_ACCESSOR)) return 1;
+    jv f = vm->slots[vm->objs[jv_idx(o)].slots + vm->shapes[e].slot];
+    if (jv_is_nullish(f)) return 0;
+    if (!js_is_callable(vm, f)) js_throw_msg(vm, vm->type_error_proto, "%Array%.from requires that the property of the first argument, items[Symbol.iterator], when exists, be a function");
+    return 1;
+}
+
 /* ---- promises (ECMA-262 27.2) ----
    A promise is its state, its result and its reactions: four values each (the handlers
    for fulfilment and rejection, the derived promise or the async run to resume, and
@@ -1971,14 +1985,13 @@ static void ag_request(js_vm *vm, uint32_t g, int mode, jv v, uint32_t p) {
 
 /* %AsyncFromSyncIteratorPrototype%'s continuation (27.1.6.4): the step's value awaited,
    the promise p resolved {v, done} then; when the value rejects, the sync iterator
-   closed first if it is not done and the step asks it (next and throw do): in a page,
-   as Chromium has it since the standard says so (node 22's V8 closes none) */
+   closed first if it is not done and the step asks it (next and throw do) */
 static void afs_continue(js_vm *vm, uint32_t p, uint32_t it, jv value, int done, int close_on_reject) {
     uint32_t vw = js_promise_of(vm, value);
     uint32_t ok = js_native_new(vm, N_AFS_UNWRAP, A_EMPTY, 1);
     vm->objs[ok].x = jv_bool(done);
     jv on_err = JV_UNDEF;
-    if (!done && close_on_reject && vm->host) {
+    if (!done && close_on_reject) {
         uint32_t f = js_native_new(vm, N_AFS_CLOSE, A_EMPTY, 1);
         vm->objs[f].x = jv_obj(it);
         on_err = jv_obj(f);
@@ -2060,6 +2073,16 @@ static void promise_agg_done(js_vm *vm, uint32_t agg) {
 }
 
 /* ---- what V8's stacks say of the natives (src/js/stack.c) ---- */
+
+/* (V8's Builtins::NameForStackTrace) */
+const char *js_native_prefix(js_vm *vm, uint32_t f) {
+    switch (vm->objs[f].a) {
+    case N_SP_INDEXOF: case N_SP_TOLOWER: return "String.";
+    case N_TA_FIRST + JTN_DV_GET: case N_TA_FIRST + JTN_DV_SET: return "DataView.prototype.";
+    case N_TA_FIRST + JTN_DV_BYTELENGTH: return "get DataView.prototype.";
+    default: return "";
+    }
+}
 
 int js_native_hidden(js_vm *vm, uint32_t f) {
     uint32_t id = vm->objs[f].a;
@@ -3548,6 +3571,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         return jv_obj(keys);
     }
     case N_OBJ_FREEZE: case N_OBJ_PREVENTEXT:
+        if (id == N_OBJ_FREEZE && jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_TYPEDARRAY && vm->objs[jv_idx(a0)].b)
+            return js_throw_msg(vm, vm->type_error_proto, "Cannot freeze array buffer views with elements");
         if (jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_PROXY) {
             js_proxy_native(vm, JPX_R_PREVENTEXT, callee, thisv, args, argc, newt);
             return vm->throwing ? JV_HOLE : a0;
@@ -3596,6 +3621,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     }
     case N_OBJ_GROUPBY: case N_MAP_GROUPBY: {
         /* each value of the iterable under the key its callback gives: a null-prototype object's arrays, or a Map's */
+        if (jv_is_nullish(a0) && id == N_MAP_GROUPBY) return js_throw_msg(vm, vm->type_error_proto, "Map.groupBy called on null or undefined");
+        if (jv_is_nullish(a0)) return js_throw_msg(vm, vm->type_error_proto, "Object.groupBy called on null or undefined");
         if (!js_is_callable(vm, a1)) return value_error(vm, "", a1, " is not a function");
         uint32_t items = js_array_new(vm, 0);
         if (!iterate_into(vm, a0, items)) return JV_HOLE;
@@ -3711,6 +3738,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     }
     case N_OP_VALUEOF: return js_to_object(vm, thisv);
     case N_OP_ISPROTO: {
+        if (jv_is_obj(a0) && jv_is_nullish(thisv)) return js_throw_msg(vm, vm->type_error_proto, "Cannot convert undefined or null to object");
         if (!jv_is_obj(a0) || !jv_is_obj(thisv)) return JV_FALSE;
         for (uint32_t x = vm->objs[jv_idx(a0)].proto, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) if (x == jv_idx(thisv)) return JV_TRUE;
         return JV_FALSE;
@@ -3740,12 +3768,14 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (!js_is_callable(vm, thisv)) return js_caller_not_function(vm, thisv);
         vector<jv> av;
         if (!jv_is_nullish(a1)) {
+            if (!jv_is_obj(a1)) return js_throw_msg(vm, vm->type_error_proto, "CreateListFromArrayLike called on non-object");
             uint32_t n = (uint32_t)len_of(vm, a1);
             for (uint32_t i = 0; i < n && !vm->throwing; i++) push(av, elem_of(vm, a1, i));
         }
         if (vm->throwing) return JV_HOLE;
         return js_call(vm, thisv, a0, data(av), (uint32_t)len(av));
     }
+    case N_FP_HASINSTANCE: return jv_bool(js_is_callable(vm, thisv) && js_ordinary_instance(vm, a0, thisv, 1));
     case N_FP_BIND: {
         /* BoundFunctionCreate (its prototype the target's), then its length (the target's own, less what is bound) and
            its name ("bound " and the target's), read-only and configurable (ECMA-262 20.2.3.2) */
@@ -3816,9 +3846,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
                     js_array_push(vm, out, jv_obj(pair));
                 }
             }
-        } else if (jv_is_obj(src) && (vm->objs[jv_idx(src)].kind == JK_ITER || vm->objs[jv_idx(src)].kind == JK_GENERATOR ||
-                                       js_has(vm, jv_idx(src), JS_KEY_ITERATOR))) {
-            if (!iterate_into(vm, src, out)) return JV_HOLE;
+        } else if (jv_is_obj(src) && (vm->objs[jv_idx(src)].kind == JK_ITER || vm->objs[jv_idx(src)].kind == JK_GENERATOR || has_iterator(vm, src))) {
+            if (vm->throwing || !iterate_into(vm, src, out)) return JV_HOLE;
         } else if (jv_is_str(src)) {
             uint32_t s = jv_idx(src);
             for (uint32_t i = 0; i < vm->strs[s].len; i++) {
@@ -4200,7 +4229,13 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         vector<uint16_t> u;
         for (uint32_t i = 0; i < argc; i++) {
             double d = js_to_number(vm, arg(vm, args, argc, i));
-            if (d != d || d < 0 || d > 0x10FFFF || d != trunc(d)) return js_throw_msg(vm, vm->range_error_proto, "Invalid code point");
+            if (vm->throwing) return JV_HOLE;
+            if (d != d || d < 0 || d > 0x10FFFF || d != trunc(d)) {
+                vector<char> m;
+                append_range(m, "Invalid code point ", 19);
+                js_value_text(vm, jv_num(d), &m);
+                return js_throw(vm, jv_obj(js_error_new(vm, vm->range_error_proto, js_str_utf8(vm, data(m), len(m)))));
+            }
             uint32_t cp = (uint32_t)d;
             if (cp >= 0x10000) { push(u, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10))); push(u, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF))); }
             else push(u, (uint16_t)cp);
@@ -4308,8 +4343,10 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             uint32_t to = from + (uint32_t)(l > n - from ? n - from : l);
             return jv_str(js_str_sub(vm, s, from, to));
         }
-        case N_SP_TOUPPER: return jv_str(str_case(vm, s, 1));
-        case N_SP_TOLOWER: return jv_str(str_case(vm, s, 0));
+        case N_SP_TOUPPER: case N_SP_TOLOWER:
+            /* toLocaleUpperCase's and toLocaleLowerCase's locales, checked (every one cases as the root's does) */
+            if (a0 != JV_UNDEF && jv_is_obj(callee) && vm->strs[vm->objs[jv_idx(callee)].c].len > 11 && !js_intl_locales(vm, a0)) return JV_HOLE;
+            return jv_str(str_case(vm, s, id == N_SP_TOUPPER));
         case N_SP_TRIM: return jv_str(str_trim(vm, s, 1, 1));
         case N_SP_TRIMSTART: return jv_str(str_trim(vm, s, 1, 0));
         case N_SP_TRIMEND: return jv_str(str_trim(vm, s, 0, 1));
@@ -5218,6 +5255,9 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, fp, "apply", N_FP_APPLY, 2);
     defn(vm, fp, "bind", N_FP_BIND, 1);
     defn(vm, fp, "toString", N_FP_TOSTRING, 0);
+    vm->has_instance_fn = js_native_new(vm, N_FP_HASINSTANCE, js_atom_ascii(vm, "[Symbol.hasInstance]"), 1);
+    js_define(vm, fp, JS_SYM_KEY | JSYM_HAS_INSTANCE, jv_obj(vm->has_instance_fn), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY | JS_SHAPE_FIXED);
+    vm->has_instance = 0;                                 /* (a script's alone: instanceof does what this one does) */
 
     uint32_t a = ctor(vm, "Array", N_ARRAY, 1, vm->array_proto);
     defn(vm, a, "isArray", N_ARR_ISARRAY, 1);

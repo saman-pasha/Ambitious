@@ -433,7 +433,8 @@ typedef struct js_vm {
     vector<js_job> jobs;              /* the microtasks, run in order from jobs_head */
     vector<uint32_t> rejected;        /* the promises rejected with no handler yet, each with its run (pairs), checked at each checkpoint */
     uint32_t in_jobs;                 /* a checkpoint running: another waits for it */
-    uint32_t has_instance;            /* a Symbol.hasInstance key was ever given a property: instanceof looks for it */
+    uint32_t has_instance;            /* a script gave some object a Symbol.hasInstance: instanceof looks for it */
+    uint32_t has_instance_fn;         /* Function.prototype[Symbol.hasInstance] */
     vector<js_regex> regexes;         /* the regular expressions compiled, each once for its source and flags */
     vector<uint32_t> re_code;         /* their programs */
     vector<uint32_t> re_hash;         /* (source, flags) -> regex, open addressing */
@@ -841,6 +842,7 @@ int js_is_callable(js_vm *vm, jv v);
    native with a prototype of its own (or Proxy); a bound or proxied constructor */
 int js_is_constructor(js_vm *vm, jv v);
 int js_instance_of(js_vm *vm, jv v, jv ctor);
+int js_ordinary_instance(js_vm *vm, jv v, jv ctor, int inner);
 
 /* conversions */
 int js_truthy(js_vm *vm, jv v);
@@ -910,6 +912,12 @@ jv js_gen_send(js_vm *vm, uint32_t g, jv value, int mode, int *done);
    the promise a reaction's handler f settles: a combinator's element function's (*which 1 Promise.all's, 2 allSettled's, 3
    any's, the element's place in *index) or a promise's own resolving function's (*which 0); 0 when f is neither */
 int js_native_hidden(js_vm *vm, uint32_t f);
+/* what V8 writes before native f's own name in a stack ("" for most): "String." for String.prototype.indexOf */
+const char *js_native_prefix(js_vm *vm, uint32_t f);
+/* a TypeError naming v between pre and post: "#<Object> is not a constructor" */
+jv js_value_error(js_vm *vm, const char *pre, jv v, const char *post);
+/* locales as Intl takes them: 0 with V8's error thrown when they are none (src/js/intl.c) */
+int js_intl_locales(js_vm *vm, jv locales);
 uint32_t js_promise_next(js_vm *vm, uint32_t f, uint32_t *which, uint32_t *index);
 void js_error_text(js_vm *vm, jv e, vector<char> *out);              /* "TypeError: x is not a function" */
 /* a value as V8 names it where no expression can be (its call printer's default): its

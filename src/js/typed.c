@@ -307,16 +307,24 @@ static uint32_t valid_ta(js_vm *vm, jv thisv, const char *name) {
 
 /* the values a source gives (a typed array's, an iterable's, an array-like's) onto out; a
    typed array out of its buffer's bounds refused, what its operation is */
-static int ta_values_of(js_vm *vm, jv src, vector<jv> *out, const char *what) {
+static int ta_values_of(js_vm *vm, jv src, vector<jv> *out, const char *what, const char *iter) {
     if (jv_is_obj(src) && vm->objs[jv_idx(src)].kind == JK_TYPEDARRAY) {
         uint32_t s = jv_idx(src);
         if (vw_oob(vm, s)) { ta_detached(vm, what); return 0; }
         for (uint32_t i = 0; i < vm->objs[s].b; i++) push(*out, js_ta_get(vm, s, i));
         return 1;
     }
-    if (jv_is_obj(src)) {
+    if (jv_is_obj(src) && iter[0]) {
         jv f = js_get(vm, src, JS_SYM_KEY | JSYM_ITERATOR);
         if (vm->throwing) return 0;
+        if (!jv_is_nullish(f) && !js_is_callable(vm, f)) {
+            vector<char> m;
+            append_range(m, iter, strlen(iter));
+            const char *post = " requires that the property of the first argument, items[Symbol.iterator], when exists, be a function";
+            append_range(m, post, strlen(post));
+            js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, js_str_utf8(vm, data(m), len(m)))));
+            return 0;
+        }
         if (js_is_callable(vm, f)) {
             jv it = js_iter_of(vm, src);
             if (vm->throwing) return 0;
@@ -431,6 +439,18 @@ static int ta_species(js_vm *vm, uint32_t o, const char *method, const jv *argv,
     }
     *out = jv_idx(r);
     return 1;
+}
+
+/* TypedArrayCreateFromCtor (ECMA-262 23.2.4.2) by constructor c, for from and of (what): an array of n elements at least;
+   0 with V8's error thrown */
+static uint32_t ta_create(js_vm *vm, jv c, uint32_t n, const char *what) {
+    for (uint32_t t = 0; t < JTA_N; t++) if (ta_is_intrinsic(vm, c, t)) return ta_new(vm, t, n, 0, 0, vm->ta_protos[t]);
+    jv av[1] = { jv_num(n) };
+    jv r = js_construct(vm, c, av, 1, c);
+    if (vm->throwing) return 0;
+    if (!jv_is_obj(r) || vm->objs[jv_idx(r)].kind != JK_TYPEDARRAY) { incompatible(vm, what, r); return 0; }
+    if (vm->objs[jv_idx(r)].b < n) { js_throw_msg(vm, vm->type_error_proto, "Derived TypedArray constructor created an array which was too small"); return 0; }
+    return jv_idx(r);
 }
 
 /* a DataView's place for size bytes at off (GetViewValue's and SetViewValue's checks after
@@ -1054,6 +1074,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
     case JTN_AB_TRANSFER_FIXED: return ab_transfer(vm, thisv, a0, 0, "ArrayBuffer.prototype.transferToFixedLength");
     /* ---- the typed arrays ---- */
     case JTN_CTOR: {
+        if (vm->objs[jv_idx(callee)].proto == vm->function_proto) return js_throw_msg(vm, vm->type_error_proto, "Abstract class TypedArray not directly constructable");
         uint32_t t = ctor_type(vm, callee);
         if (!constructing) {
             char m[96];
@@ -1082,28 +1103,32 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             return o ? jv_obj(o) : JV_HOLE;
         }
         vector<jv> vals;
-        if (!ta_values_of(vm, a0, &vals, "Construct")) return JV_HOLE;
+        if (!ta_values_of(vm, a0, &vals, "Construct", "TypedArray's constructor")) return JV_HOLE;
         return ta_from_values(vm, t, &vals, proto);
     }
     case JTN_FROM: case JTN_OF: {
-        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_NATIVE) return js_throw_msg(vm, vm->type_error_proto, "TypedArray.from and of need a typed array's constructor");
-        uint32_t t = ctor_type(vm, thisv);
+        if (!js_is_constructor(vm, thisv)) return js_value_error(vm, "", thisv, " is not a constructor");
+        int map = which == JTN_FROM && a1 != JV_UNDEF;
+        if (map && !js_is_callable(vm, a1)) return js_not_function(vm, a1);
         vector<jv> vals;
         if (which == JTN_OF) { for (uint32_t i = 0; i < argc; i++) push(vals, js_arg(vm, args, argc, i)); }
         else {
+            if (jv_is_nullish(a0)) { js_iter_of(vm, a0); return JV_HOLE; }
             if (jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_TYPEDARRAY && vw_oob(vm, jv_idx(a0))) return ta_detached(vm, "%TypedArray%.prototype.values");
-            if (!ta_values_of(vm, a0, &vals, "%TypedArray%.prototype.values")) return JV_HOLE;
-            if (a1 != JV_UNDEF) {
-                if (!js_is_callable(vm, a1)) return js_not_function(vm, a1);
-                for (size_t i = 0; i < len(vals); i++) {
-                    jv av[2] = { vals[i], jv_num((double)i) };
-                    jv r = js_call(vm, a1, a2, av, 2);
-                    if (vm->throwing) return JV_HOLE;
-                    vals[i] = r;
-                }
-            }
+            if (!ta_values_of(vm, a0, &vals, "%TypedArray%.prototype.values", "%TypedArray%.from")) return JV_HOLE;
         }
-        return ta_from_values(vm, t, &vals, 0);
+        uint32_t o = ta_create(vm, thisv, (uint32_t)len(vals), which == JTN_FROM ? "%TypedArray%.from" : "%TypedArray%.of");
+        if (!o) return JV_HOLE;
+        for (size_t i = 0; i < len(vals); i++) {
+            jv v = vals[i];
+            if (map) {
+                jv av[2] = { v, jv_num((double)i) };
+                v = js_call(vm, a1, a2, av, 2);
+                if (vm->throwing) return JV_HOLE;
+            }
+            if (!js_ta_set(vm, o, (uint32_t)i, v)) return JV_HOLE;
+        }
+        return jv_obj(o);
     }
     case JTN_BUFFER: case JTN_BYTELENGTH: case JTN_BYTEOFFSET: case JTN_LENGTH: {
         uint32_t o = this_ta(vm, thisv, which == JTN_BUFFER ? "get %TypedArray%.prototype.buffer" : which == JTN_LENGTH ? "get TypedArray.prototype.length" :
@@ -1125,7 +1150,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         if (vw_oob(vm, o)) return ta_detached(vm, "%TypedArray%.prototype.set");
         vector<jv> vals;
         if (!jv_is_obj(a0)) { jv o2 = js_to_object(vm, a0); if (vm->throwing) return JV_HOLE; a0 = o2; }
-        if (!ta_values_of(vm, a0, &vals, "%TypedArray%.prototype.set")) return JV_HOLE;
+        if (!ta_values_of(vm, a0, &vals, "%TypedArray%.prototype.set", "")) return JV_HOLE;     /* (an array-like, never by its iterator) */
         if ((uint64_t)off + len(vals) > vm->objs[o].b) return js_throw_msg(vm, vm->range_error_proto, "offset is out of bounds");
         for (size_t i = 0; i < len(vals); i++) if (!js_ta_set(vm, o, off + (uint32_t)i, vals[i])) return JV_HOLE;
         return JV_UNDEF;
@@ -1194,7 +1219,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
     case JTN_MAP: case JTN_FILTER: {
         uint32_t o = valid_ta(vm, thisv, which == JTN_MAP ? "map" : "filter");
         if (!o) return JV_HOLE;
-        if (!js_is_callable(vm, a0)) return js_not_function(vm, a0);
+        if (!js_is_callable(vm, a0)) return which == JTN_MAP ? js_value_error(vm, "", a0, " is not a function") : js_not_function(vm, a0);
         uint32_t n = vm->objs[o].b;
         /* map's result made first, of the length; filter's after its callbacks, of what they kept */
         uint32_t made = 0;
@@ -1225,7 +1250,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
     case JTN_SORT: case JTN_TOSORTED: {
         uint32_t o = valid_ta(vm, thisv, which == JTN_SORT ? "sort" : "toSorted");
         if (!o) return JV_HOLE;
-        if (a0 != JV_UNDEF && !js_is_callable(vm, a0)) return js_throw_msg(vm, vm->type_error_proto, "The comparison function must be either a function or undefined");
+        if (a0 != JV_UNDEF && !js_is_callable(vm, a0)) return js_value_error(vm, "The comparison function must be either a function or undefined: ", a0, "");
         uint32_t n = vm->objs[o].b;
         vector<jv> vals;
         for (uint32_t i = 0; i < n; i++) push(vals, js_ta_get(vm, o, i));
@@ -1578,6 +1603,8 @@ void js_typed_init(js_vm *vm, uint32_t first) {
     vm->objs[ta].x = jv_num(JTA_UINT8);
     js_define(vm, ta, A_PROTOTYPE, jv_obj(vm->typedarray_proto), JS_SHAPE_PROTO);
     js_define(vm, vm->typedarray_proto, A_CONSTRUCTOR, jv_obj(ta), JS_SHAPE_HIDDEN);
+    td_def(vm, ta, "of", first + JTN_OF, 0);
+    td_def(vm, ta, "from", first + JTN_FROM, 1);
     td_get(vm, vm->typedarray_proto, "buffer", first + JTN_BUFFER);
     td_get(vm, vm->typedarray_proto, "byteLength", first + JTN_BYTELENGTH);
     td_get(vm, vm->typedarray_proto, "byteOffset", first + JTN_BYTEOFFSET);
@@ -1595,8 +1622,6 @@ void js_typed_init(js_vm *vm, uint32_t first) {
         js_set_proto(vm, c, ta);
         js_define(vm, c, js_atom_ascii(vm, "BYTES_PER_ELEMENT"), jv_num(ta_size[t]), JS_SHAPE_HIDDEN);
         js_define(vm, p, js_atom_ascii(vm, "BYTES_PER_ELEMENT"), jv_num(ta_size[t]), JS_SHAPE_HIDDEN);
-        td_def(vm, c, "from", first + JTN_FROM, 1);
-        td_def(vm, c, "of", first + JTN_OF, 0);
     }
     vm->dataview_proto = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     td_ctor(vm, "DataView", first + JTN_DV, 1, vm->dataview_proto);

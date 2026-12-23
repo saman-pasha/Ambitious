@@ -1432,7 +1432,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             while (js_iter_step(vm, jv_idx(it), &x)) {
                 jv k = x, v = JV_UNDEF;
                 if (which == JPX_WEAKMAP) {
-                    if (!jv_is_obj(x)) { js_iter_close(vm, jv_idx(it)); return js_throw_msg(vm, vm->type_error_proto, "Iterator value is not an entry object"); }
+                    if (!jv_is_obj(x)) { js_iter_close(vm, jv_idx(it)); return js_value_error(vm, "Iterator value ", x, " is not an entry object"); }
                     k = js_get_value(vm, x, jv_num(0));
                     v = js_get_value(vm, x, jv_num(1));
                     if (vm->throwing) return JV_HOLE;

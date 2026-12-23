@@ -237,6 +237,12 @@ typedef struct js_cc {
     vector<uint32_t> bfns;            /* sloppy code's functions declared in blocks (N_FUNCDECL nodes), for block_fn_vars */
     uint32_t in_heritage;             /* a class's heritage being read: strict code */
     uint32_t asn_start;               /* where the assignment expression being read begins: an arrow function is one whole */
+    uint32_t noin;                    /* whether that expression leaves in to a for's head */
+    uint32_t tail, nl_arrow;          /* the expression read next ends the one around it (an argument's: args_nl_arrow); one
+                                         ended at an arrow on a line of its own */
+    uint32_t await_head;              /* the error is of await where an async arrow's head makes it an operator */
+    uint32_t sub_start, sub_rest;     /* a declared pattern's element read as an expression (its place, plus one); an object's
+                                         rest element in an arrow's head is read next */
     /* V8's inference of nameless functions' names (inf_open): the names the expressions open now have passed (an atom
        twice, plus one for a variable's), the functions waiting for one, the open expressions' count, where the
        function being read began its own (the first name, the first function), that function (plus one: none), and the
@@ -259,8 +265,16 @@ static void cc_error(js_cc *cc, uint32_t line, const char *m) {
     if (cc->err) return;
     cc->err = 1;
     cc->err_line = line;
+    cc->await_head = 0;
     snprintf(cc->errmsg, sizeof cc->errmsg, "%s", m);
 }
+/* the error found replaced by the one V8 has there */
+static void cc_reword(js_cc *cc, const char *m) { snprintf(cc->errmsg, sizeof cc->errmsg, "%s", m); }
+#define REST_BINDING "`...` must be followed by an identifier in declaration contexts"
+#define BAD_TARGET "Invalid destructuring assignment target"
+#define BAD_PROPERTY "Illegal property in declaration context"
+/* is an arrow function's parameters' list being read? */
+static int in_head(js_cc *cc) { return (cc->fns[cc->cur_fn].flags & (JF_ARROW | FN_PARAMS)) == (JF_ARROW | FN_PARAMS); }
 
 /* ---- the lexer ---- */
 
@@ -808,7 +822,11 @@ static void unexpected_tok(CC, jtok t) {
     else if (t.str == cc->kw[K_ENUM] || t.str == cc->kw[K_AWAIT]) m = "Unexpected reserved word";
     else if ((sr || fsr) && cc_strict(cc)) m = "Unexpected strict mode reserved word";
     else if (fsr) m = "Unexpected identifier 'undefined'";
-    if (m) { cc_error(cc, t.line, m); return; }
+    if (m) {
+        cc_error(cc, t.line, m);
+        cc->await_head = t.str == cc->kw[K_AWAIT] && in_head(cc);
+        return;
+    }
     int ctx = kw || t.str == cc->kw[K_ASYNC] || t.str == cc->kw[K_GET] || t.str == cc->kw[K_SET] || t.str == cc->kw[K_OF] ||
               !strcmp(nm, "using");
     if (ctx && !sr) append_range(b, "Unexpected token '", 18);
@@ -1173,9 +1191,6 @@ static uint32_t priv_hidden(js_vm *vm, uint32_t name, const char *suffix) {
     if (suffix) h = js_str_concat(vm, h, js_str_ascii(vm, suffix));
     return js_atom(vm, h);
 }
-/* a read of a private name's symbol where the source names it: resolved, as any name is, to the innermost class
-   declaring it */
-static uint32_t priv_ident(CC, uint32_t name, uint32_t line) { return ident_node(CCA, priv_hidden(vm, name, 0), line); }
 static void priv_error(CC, uint32_t line, const char *a, uint32_t name, const char *b) {
     vector<char> m;
     append_range(m, a, strlen(a));
@@ -1183,6 +1198,12 @@ static void priv_error(CC, uint32_t line, const char *a, uint32_t name, const ch
     append_range(m, b, strlen(b));
     push(m, 0);
     cc_error(cc, line, data(m));
+}
+/* a read of a private name's symbol where the source names it: resolved, as any name is, to the innermost class declaring it;
+   no class around it (nor a direct eval's site, whose may): V8's early error at once */
+static uint32_t priv_ident(CC, uint32_t name, uint32_t line) {
+    if (!cc->in_class && cc->mode != JS_CC_DIRECT && cc->mode != JS_CC_SITE) priv_error(CCA, line, "Private field '", name, "' must be declared in an enclosing class");
+    return ident_node(CCA, priv_hidden(vm, name, 0), line);
 }
 /* class ci's private name declared (its kind's): a getter and a setter of one name (both static or neither) one
    accessor; any other second declaration V8's early error */
@@ -1323,11 +1344,11 @@ static void p_params(CC, uint32_t fi) {
                 break;
             }
             if ((cc->fns[fi].flags & JF_ARROW) && atom == cc->kw[K_AWAIT] && in_async(cc)) {
-                lx(CCA);
-                if (is_p(cc, P_RPAREN) || is_p(cc, P_COMMA)) unexpected(CCA);
-                else cc_error(cc, line, "Invalid destructuring assignment target");
+                cc_error(cc, line, BAD_TARGET);
+                cc->await_head = 1;
                 break;
             }
+            if (atom_priv(vm, atom)) { priv_error(CCA, line, "Unexpected identifier '", atom, "'"); break; }
             if (name_refused(CCA, cc->tok, 0)) { unexpected(CCA); break; }
             if (strict_eval_name(CCA, atom, 0, line)) break;
             lx(CCA);
@@ -1569,7 +1590,7 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
 }
 
 /* an arrow function, its parameters already a list on the scratch stack or a single name */
-static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
+static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf, uint32_t noin) {
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
     /* an operand is none (V8 reads its parameters as an expression, and refuses the => after it); a class's heritage
        ends before its => */
@@ -1577,6 +1598,7 @@ static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
         if (cc->asn_start == JS_NO_ARROW) unexpected(CCA);
         else cc_error(cc, line, "Malformed arrow function parameter list");
     }
+    if (is_p(cc, P_ARROW) && cc->tok.nl && !cc->err) { unexpected(CCA); cc->nl_arrow = 1; }
     cc->cur_fn = fi;
     cc->cur_scope = cc->fns[fi].scope;
     expect_p(CCA, P_ARROW, "'=>'");
@@ -1589,7 +1611,8 @@ static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
         expect_p(CCA, P_RBRACE, "'}' after an arrow function's body");
         cc->fns[fi].body = b;
     } else {
-        cc->fns[fi].body = p_assign(CCA, 0);
+        cc->tail = 1;
+        cc->fns[fi].body = p_assign(CCA, (int)noin);
         cc->fns[fi].flags |= FN_EXPR;
         cc->fns[fi].src_end = cc->prev.end;
     }
@@ -1606,9 +1629,58 @@ static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
 }
 
 static int no_binding(js_cc *cc);
+static void args_nl_arrow(js_cc *cc);
+/* the parentheses of arrow fi's head read as an expression, as V8 reads them first (an async arrow's as arguments): its own
+   errors; a rest element the pattern it is in either */
+static void p_cover(CC, uint32_t fi, int args) {
+    lx(CCA);
+    while (!is_p(cc, P_RPAREN) && !cc->err) {
+        if (is_p(cc, P_ELLIPSIS) && !args) {
+            jtok el = cc->tok;
+            uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
+            lx(CCA);
+            cc->cur_fn = fi;
+            cc->cur_scope = cc->fns[fi].scope;
+            p_binding(CCA, D_VAR);
+            cc->cur_fn = saved_fn;
+            cc->cur_scope = saved_scope;
+            if (is_p(cc, P_ASSIGN)) cc_error(cc, cc->tok.line, "Rest parameter may not have a default initializer");
+            else if (is_p(cc, P_COMMA)) cc_error(cc, cc->tok.line, "Rest parameter must be last formal parameter");
+            else if (!is_p(cc, P_RPAREN)) unexpected_tok(CCA, el);
+            return;
+        }
+        if (is_p(cc, P_ELLIPSIS)) lx(CCA);
+        cc->tail = (uint32_t)args;
+        p_assign(CCA, 0);
+        if (args) args_nl_arrow(cc);
+        if (cc->err || !is_p(cc, P_COMMA)) break;
+        lx(CCA);
+    }
+    if (cc->err || is_p(cc, P_RPAREN)) return;
+    if (args) cc_error(cc, cc->tok.line, "missing ) after argument list");
+    else unexpected(CCA);
+}
+/* the head of arrow fi (flags its JF_ASYNC) refused: V8 reads it as an expression, in the grammar around it, and names what
+   that lacks before what no parameters can be. The error is settled then (err 2): no head around it is read again for it,
+   but an async arrow's for an await the head in it was refused for */
+static void p_head_again(CC, uint32_t fi, uint32_t flags, jtok t0, jtok p0, uint32_t pos0, uint32_t line0) {
+    char msg[240];
+    uint32_t line = cc->err_line, aw = cc->await_head;
+    if (aw && in_async(cc) == 2 && in_head(cc)) return;
+    if (aw && (flags & JF_ASYNC) && !in_async(cc)) snprintf(msg, sizeof msg, "%s", "'await' is not a valid identifier name in an async function");
+    else if (aw && !strcmp(cc->errmsg, "Unexpected reserved word")) snprintf(msg, sizeof msg, "%s", "Illegal await-expression in formal parameters of async function");
+    else if (no_binding(cc)) snprintf(msg, sizeof msg, "%s", BAD_TARGET);
+    else snprintf(msg, sizeof msg, "%s", cc->errmsg);
+    cc->err = 0;
+    cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+    p_cover(CCA, fi, (flags & JF_ASYNC) != 0);
+    if (!cc->err) cc_error(cc, line, msg);
+    if (!cc->await_head) cc->err = 2;
+}
 /* an arrow of parameters in parentheses (the current token their '('), flags its
    JF_ASYNC or none */
 static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start) {
+    uint32_t noin = cc->noin;
     uint32_t fi = fn_new(cc, 0, JF_ARROW | flags, line, start);
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
     /* the parameters in the enclosing function's grammar: its yield and await no names there, nor operators (V8) */
@@ -1623,22 +1695,16 @@ static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start)
     jtok t0 = cc->tok, p0 = cc->prev;
     uint32_t pos0 = cc->pos, line0 = cc->line;
     p_params(CCA, fi);
-    if (no_binding(cc)) {
-        /* no list of bindings: an expression to V8, its own error first, then what it cannot be */
-        cc->err = 0;
-        cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
-        lx(CCA);
-        p_expr(CCA, 0);
-        if (!cc->err) cc_error(cc, line, "Invalid destructuring assignment target");
-    }
     cc->fns[fi].flags &= ~inh;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
-    return p_arrow_body(CCA, fi, line, inf);
+    if (cc->err == 1 && !cc->too_deep) p_head_again(CCA, fi, flags, t0, p0, pos0, line0);
+    return p_arrow_body(CCA, fi, line, inf, noin);
 }
 /* an arrow of one parameter, its name a (the current token the '=>') */
 static uint32_t p_name_arrow(CC, uint32_t a, uint32_t flags, uint32_t line, uint32_t start) {
     if (strict_eval_name(CCA, a, 0, line)) return node(cc, N_HOLE, line);
+    uint32_t noin = cc->noin;
     uint32_t fi = fn_new(cc, 0, JF_ARROW | flags, line, start);
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
     cc->cur_fn = fi;
@@ -1655,7 +1721,7 @@ static uint32_t p_name_arrow(CC, uint32_t a, uint32_t flags, uint32_t line, uint
     cc->fns[fi].nformal = 1;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
-    return p_arrow_body(CCA, fi, line, inf_enter(cc, fi));
+    return p_arrow_body(CCA, fi, line, inf_enter(cc, fi), noin);
 }
 
 /* does the parenthesis at the current token close before an arrow? (read ahead, then
@@ -1681,7 +1747,7 @@ static int p_is_arrow(CC) {
                 depth--;
                 if (depth == 0) {
                     lx(CCA);
-                    r = is_p(cc, P_ARROW) && !cc->tok.nl;
+                    r = is_p(cc, P_ARROW);
                     break;
                 }
             }
@@ -2001,7 +2067,7 @@ static void p_el_default(CC, uint32_t pe) {
 
 /* the parser's error is of a list of bindings that is none: an expression to V8, whose own errors come first */
 static int no_binding(js_cc *cc) {
-    return cc->err && !strncmp(cc->errmsg, "Unexpected ", 11) && !strstr(cc->errmsg, " strict mode") && strcmp(cc->errmsg, "Unexpected reserved word") != 0;
+    return cc->err == 1 && !strncmp(cc->errmsg, "Unexpected ", 11) && !strstr(cc->errmsg, " strict mode") && strcmp(cc->errmsg, "Unexpected reserved word") != 0;
 }
 static uint32_t p_binding_in(CC, uint32_t kind);
 static uint32_t p_binding(CC, uint32_t kind) {
@@ -2030,19 +2096,28 @@ static int target_kind(js_cc *cc, uint32_t e, int index) {
 static uint32_t p_sub(CC, uint32_t kind) {
     jtok t0 = cc->tok, p0 = cc->prev;
     uint32_t pos0 = cc->pos, line0 = cc->line, line = cc->tok.line, b = 0;
-    int name = cc->tok.type == T_NAME && !atom_priv(vm, cc->tok.str);
+    int name = cc->tok.type == T_NAME && !atom_priv(vm, cc->tok.str), head = in_head(cc);
+    uint32_t rest = cc->sub_rest;
+    cc->sub_rest = 0;
     if (name || is_p(cc, P_LBRACK) || is_p(cc, P_LBRACE)) {
         b = p_binding(CCA, kind);
-        if (cc->err ? !name || !no_binding(cc) : is_p(cc, P_COMMA) || is_p(cc, P_RBRACK) || is_p(cc, P_RBRACE) || is_p(cc, P_ASSIGN)) return b;
+        if (cc->err ? !name || !no_binding(cc) : is_p(cc, P_COMMA) || is_p(cc, P_RBRACK) || is_p(cc, P_RBRACE) || is_p(cc, P_ASSIGN)) {
+            /* (a literal no rest element can be, whatever is in it) */
+            if (rest && cc->err == 1 && (!strcmp(cc->errmsg, BAD_TARGET) || !strcmp(cc->errmsg, BAD_PROPERTY))) cc_reword(cc, REST_BINDING);
+            return b;
+        }
     }
     cc->err = 0;
     cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+    cc->sub_start = head ? 0 : cc->tok.start + 1;
     uint32_t e = p_assign(CCA, 0);
     if (cc->err) return node(cc, N_HOLE, line);
-    int why = target_kind(cc, e, (cc->fns[cc->cur_fn].flags & (JF_ARROW | FN_PARAMS)) != (JF_ARROW | FN_PARAMS));
+    uint32_t ek = cc->nodes[e].k;
+    if (rest && ek != N_IDENT && ek != N_MEMBER && ek != N_SUPER_MEMBER) { cc_error(cc, line, REST_BINDING); return node(cc, N_HOLE, line); }
+    int why = target_kind(cc, e, !head);
     if (why == TG_NAME) return b ? b : node(cc, N_HOLE, line);
-    if (why == TG_MEMBER) cc_error(cc, line, "Illegal property in declaration context");
-    else cc_error(cc, line, "Invalid destructuring assignment target");
+    if (why == TG_MEMBER) cc_error(cc, line, BAD_PROPERTY);
+    else cc_error(cc, line, BAD_TARGET);
     return node(cc, N_HOLE, line);
 }
 static uint32_t p_binding_in(CC, uint32_t kind) {
@@ -2092,8 +2167,9 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
             if (is_p(cc, P_ELLIPSIS)) {
                 lx(CCA);
                 cc->nodes[pe].op = NF_REST;
+                cc->sub_rest = (uint32_t)in_head(cc);
                 cc->nodes[pe].a = p_sub(CCA, kind);
-                if (cc->nodes[cc->nodes[pe].a].k != N_IDENT) { cc_error(cc, cc->prev.line, "`...` must be followed by an identifier in declaration contexts"); break; }
+                if (cc->nodes[cc->nodes[pe].a].k != N_IDENT || is_p(cc, P_ASSIGN)) { cc_error(cc, cc->prev.line, REST_BINDING); break; }
                 if (!is_p(cc, P_RBRACE) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
             } else {
                 int computed;
@@ -2102,6 +2178,7 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
                 jtok ktok = cc->tok;
                 uint32_t it = inf_open(cc);
                 size_t d0 = len(cc->decls);
+                if (shorthand && atom_priv(vm, atom)) { priv_error(CCA, kline, "Unexpected identifier '", atom, "'"); break; }
                 uint32_t key = p_prop_key(CCA, &computed);
                 cc->nodes[pe].c = key;
                 cc->nodes[pe].op = computed ? NF_COMPUTED : 0;
@@ -2137,6 +2214,11 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
     return node(cc, N_HOLE, line);
 }
 
+/* an argument that ended at an arrow on a line of its own (nl_arrow): V8's words for a list that does not end */
+static void args_nl_arrow(js_cc *cc) {
+    if (cc->nl_arrow && cc->err) cc_reword(cc, "missing ) after argument list");
+    cc->nl_arrow = 0;
+}
 static uint32_t p_args(CC, uint32_t n) {
     /* the current token is '(' */
     lx(CCA);
@@ -2146,10 +2228,15 @@ static uint32_t p_args(CC, uint32_t n) {
             uint32_t s = node(cc, N_SPREAD, cc->tok.line);
             lx(CCA);
             cc->nodes[s].pos = tok_start(cc);
+            cc->tail = 1;
             cc->nodes[s].a = p_assign(CCA, 0);
             cc->nodes[s].d = cc->prev.end;
             push(cc->tmp, s);
-        } else push(cc->tmp, p_assign(CCA, 0));
+        } else {
+            cc->tail = 1;
+            push(cc->tmp, p_assign(CCA, 0));
+        }
+        if (cc->nl_arrow) args_nl_arrow(cc);
         /* after an argument a comma or the ), else V8's own words for it (ParseArguments) */
         if (is_p(cc, P_RPAREN) || cc->err) break;
         if (!is_p(cc, P_COMMA)) { cc_error(cc, cc->tok.line, "missing ) after argument list"); break; }
@@ -2311,7 +2398,7 @@ static uint32_t p_primary(CC) {
                     lx(CCA);
                     if (is_p(cc, P_ARROW)) {
                         if (pa == cc->kw[K_AWAIT]) { cc_error(cc, line, "'await' is not a valid identifier name in an async function"); return node(cc, N_HOLE, line); }
-                        if (cc->tok.nl) { unexpected(CCA); return node(cc, N_HOLE, line); }
+                        if (cc->tok.nl) { unexpected(CCA); cc->nl_arrow = 1; return node(cc, N_HOLE, line); }
                         return p_name_arrow(CCA, pa, JF_ASYNC, line, start);
                     }
                 }
@@ -2707,7 +2794,12 @@ static uint32_t p_unary_in(CC) {
     }
     if (is_kw(cc, K_AWAIT) && in_async(cc)) {
         /* await in an async function (outside one, a name) */
-        if (in_async(cc) == 2) { cc_error(cc, line, "Illegal await-expression in formal parameters of async function"); return node(cc, N_HOLE, line); }
+        if (in_async(cc) == 2) {
+            int e0 = cc->err;
+            cc_error(cc, line, "Illegal await-expression in formal parameters of async function");
+            if (!e0) cc->await_head = (uint32_t)in_head(cc);
+            return node(cc, N_HOLE, line);
+        }
         lx(CCA);
         uint32_t n = node(cc, N_AWAIT, line);
         v8_at(cc, n, cc->prev.start);
@@ -2832,6 +2924,7 @@ static uint32_t p_cond(CC, int no_in) {
         cc->nodes[n].b = p_assign(CCA, 0);
         expect_p(CCA, P_COLON, "':' in a conditional expression");
         uint32_t d = nest_same(cc);
+        cc->tail = 1;
         cc->nodes[n].c = p_assign(CCA, no_in);
         cc->depth = d;
         return n;
@@ -2873,10 +2966,14 @@ static uint32_t nest_same(js_cc *cc) {
     return d;
 }
 static uint32_t p_assign(CC, int no_in) {
+    uint32_t tail = cc->tail;
+    cc->tail = 0;
     if (!nest_in(vm, cc)) return 0;
     uint32_t it = inf_open(cc), as0 = cc->asn_start;
     cc->asn_start = cc->tok.start;
+    cc->noin = (uint32_t)no_in;
     uint32_t r = p_assign_in(CCA, no_in);
+    if (!tail) cc->nl_arrow = 0;
     cc->asn_start = as0;
     inf_close(cc, it);
     cc->depth--;
@@ -2920,15 +3017,17 @@ static uint32_t p_assign_in(CC, int no_in) {
         lx(CCA);
         uint32_t n = node(cc, N_YIELD, line);
         v8_at(cc, n, cc->prev.start);
+        cc->tail = 1;
         if (!cc->tok.nl && is_p(cc, P_STAR)) { lx(CCA); cc->nodes[n].op = 1; cc->nodes[n].a = p_assign(CCA, no_in); }
         else if (!yield_bare(cc)) cc->nodes[n].a = p_assign(CCA, no_in);
+        cc->tail = 0;
         return n;
     }
     uint32_t left = p_cond(CCA, no_in);
     if (left && left == cc->arrow_end) return left;
     if (is_p(cc, P_ARROW) && !cc->err) {
         /* no parameters before it: what V8 would take for them, and a line's end between, named apart */
-        if (paren_is(cc, left) || cc->nodes[left].k == N_IDENT) unexpected(CCA);
+        if (paren_is(cc, left) || cc->nodes[left].k == N_IDENT) { unexpected(CCA); cc->nl_arrow = (uint32_t)cc->tok.nl; }
         else cc_error(cc, cc->tok.line, "Malformed arrow function parameter list");
         return left;
     }
@@ -2939,13 +3038,17 @@ static uint32_t p_assign_in(CC, int no_in) {
         v8_at(cc, n, cc->prev.start);
         cc->nodes[n].op = (uint16_t)op;
         uint32_t lk = cc->nodes[left].k;
-        if ((lk == N_ARRAY || lk == N_OBJECT) && paren_is(cc, left)) cc_error(cc, line, "Invalid left-hand side in assignment");
+        if ((lk == N_ARRAY || lk == N_OBJECT) && paren_is(cc, left)) {
+            if (cc->sub_start == cc->asn_start + 1) cc_error(cc, line, BAD_TARGET);
+            else cc_error(cc, line, "Invalid left-hand side in assignment");
+        }
         else if (op == P_ASSIGN && (lk == N_ARRAY || lk == N_OBJECT)) left = to_pattern(CCA, left);
         else if (!simple_target(cc, left) && (op == P_LAND_ASSIGN || op == P_LOR_ASSIGN || op == P_NULLISH_ASSIGN || !call_target(vm, cc, left)))
             cc_error(cc, line, "Invalid left-hand side in assignment");
         else if (lk == N_IDENT) strict_eval_name(CCA, cc->nodes[left].s, 0, line);
         cc->nodes[n].a = left;
         cc->nodes[n].pos = tok_start(cc);
+        cc->tail = 1;
         cc->nodes[n].b = p_assign(CCA, no_in);
         cc->nodes[n].d = cc->prev.end;
         if (op == P_ASSIGN || op == P_LAND_ASSIGN || op == P_LOR_ASSIGN || op == P_NULLISH_ASSIGN) inf_value(vm, cc, cc->nodes[n].b);
@@ -3049,7 +3152,7 @@ static uint32_t p_class(CC, int is_decl) {
                 uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
                 cc->cur_fn = static_fn;
                 cc->cur_scope = cc->fns[static_fn].scope;
-                uint32_t bf = fn_new(cc, 0, JF_METHOD | JF_STRICT | FN_BLOCK, mline, mstart);
+                uint32_t bf = fn_new(cc, 0, JF_METHOD | JF_STRICT | FN_BLOCK, mline, body0);   /* (V8's: the initializer's place) */
                 cc->cur_fn = bf;
                 cc->fns[bf].scope = scope_new(cc, SC_FUNC);
                 cc->cur_scope = cc->fns[bf].scope;

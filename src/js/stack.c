@@ -419,6 +419,13 @@ static int st_is_eval(js_vm *vm, st_call c) {
 static uint32_t st_fn_name(js_vm *vm, st_call c) {
     if (c.fl & STF_COMB) return js_str_ascii(vm, (c.fl & STF_ALL) ? "all" : (c.fl & STF_SETTLED) ? "allSettled" : "any");
     uint32_t s = st_debug_name(vm, c.callee, c.func);
+    if (!c.func && c.callee && vm->objs[c.callee].kind == JK_NATIVE && js_native_prefix(vm, c.callee)[0]) {
+        /* a native V8 keeps a name for: "String.indexOf", "get DataView.prototype.byteLength" */
+        vector<uint16_t> t;
+        st_put(&t, js_native_prefix(vm, c.callee));
+        for (uint32_t i = st_unit(vm, s, 3) == ' ' ? 4 : 0; i < st_len(vm, s); i++) push(t, st_unit(vm, s, i));
+        return st_string(vm, &t);
+    }
     if (st_len(vm, s)) return s;
     return st_is_eval(vm, c) ? js_str_ascii(vm, "eval") : 0;
 }
@@ -562,7 +569,9 @@ uint32_t js_constructor_name(js_vm *vm, jv recv) {
         if (jv_is_str(t) && st_len(vm, jv_idx(t))) return jv_idx(t);
     }
     if (k == JK_ITER) {
-        const char *itn = st_iter_class(vm->objs[o].c);
+        uint32_t mode = vm->objs[o].c;
+        if (mode == JI_ENTRIES && vm->objs[vm->objs[o].a].kind == JK_MAP) mode = JI_MAP;
+        const char *itn = st_iter_class(mode);
         if (itn) return js_str_ascii(vm, itn);
     }
     /* an error its own constructor made (its prototype the engine's): that one's name, whatever its toStringTag */

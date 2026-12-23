@@ -697,7 +697,7 @@ jv js_big_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args, 
         if (which == JBG_TOSTRING && a0 != JV_UNDEF) {
             double r = js_to_number(vm, a0);
             if (vm->throwing) return JV_HOLE;
-            if (r != r || r < 2 || r > 36) return js_throw_msg(vm, vm->range_error_proto, "toString() radix must be between 2 and 36");
+            if (r != r || r < 2 || r > 36) return js_throw_msg(vm, vm->range_error_proto, "toString() radix argument must be between 2 and 36");
             radix = (uint32_t)r;
         }
         return jv_str(js_big_to_string(vm, b, radix));
