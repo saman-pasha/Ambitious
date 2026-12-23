@@ -25,7 +25,7 @@ interface('Document', [
     'ParentNode', 'GetElements', handlers,
     documentElement, readyState, title, body, head, images, links, forms, scripts, anchors, currentScript, defaultView,
     activeElement, close, createComment, createElement, createTextNode, getElementById, getElementsByName, open, write, writeln]).
-own('Document', [location = case(window_location)]).
+own('Document', [location]).
 interface('HTMLDocument', []).
 
 interface('Element', [
@@ -58,15 +58,22 @@ interface('Element', [
 
 interface('NodeList', [length, item, forEach = engine(forEach), entries = engine(entries), keys = engine(keys), values = engine(values), iterator]).
 interface('HTMLCollection', [length = case('NodeList_length'), item = case('NodeList_item'), namedItem, iterator]).
+interface('HTMLOptionsCollection', [length = case('NodeList_length'), iterator]).
+interface('HTMLFormControlsCollection', [namedItem = case('HTMLCollection_namedItem'), iterator]).
+properties('NodeList', last).
+properties('HTMLCollection', last).
 interface('DOMTokenList', [
     length, value, add, remove, toggle, contains, replace, item, toString,
     forEach = engine(forEach), entries = engine(entries), keys = engine(keys), values = engine(values), iterator]).
+properties('DOMTokenList', last).
 interface('DOMStringMap', []).
+properties('DOMStringMap', first).
 interface('DOMRectReadOnly', [x = field(0), y = field(0), width = field(0), height = field(0), top, right, bottom, left, toJSON]).
 interface('DOMRect', [
     x = case('DOMRectReadOnly_x'), y = case('DOMRectReadOnly_y'), width = case('DOMRectReadOnly_width'),
     height = case('DOMRectReadOnly_height')]).
 interface('DOMRectList', [length = case('NodeList_length'), item = case('NodeList_item'), iterator]).
+properties('DOMRectList', last).
 
 interface('Event', [
     constructor, type = field(''), target = field(null), srcElement = case('Event_target'), currentTarget = field(null),
