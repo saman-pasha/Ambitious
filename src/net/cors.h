@@ -38,8 +38,8 @@ void cors_words(net_cors why, const char *value, size_t vn, int preflight, int x
 /* a header (its name in any case, a value) a script may not give a request (Fetch's forbidden
    request-headers): 1 */
 int cors_forbidden(const char *name, size_t nn, const char *value, size_t vn);
-/* one a no-cors request may carry, of itself; cors_no_cors_fits whether the values of all such
-   that it carries are short enough together (128 bytes) */
+/* one a no-cors request may carry, with the values it holds of that name already joined before this
+   one: 128 bytes of them at the most */
 int cors_no_cors_header(const char *name, size_t nn, const char *value, size_t vn);
 
 /* the names of the headers of a response of another origin that its page may read: the

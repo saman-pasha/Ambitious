@@ -183,9 +183,11 @@ static uint32_t co_url_resource(const net_loader *nt, const char *url) {
     }
     return 0;
 }
-/* whether a sheet fetched from url is readable by a page of doc_url: of its origin, and the page
-   no file: one (Chromium gives a file's sheets an opaque origin) */
-static int co_same_origin(const char *doc_url, const char *url) {
+/* whether a sheet fetched from url, the loader's resource res when it has one, is readable by a
+   page of doc_url (CSSOM's origin-clean flag): the answer its server let the page read, or of the
+   page's own origin; one of a file: page's files is not (Chromium gives a file an opaque origin) */
+static int co_clean(const net_loader *nt, uint32_t res, const char *doc_url, const char *url) {
+    if (res && nt->resource[res].tainting != NET_TAINTING_BASIC) return nt->resource[res].tainting == NET_TAINTING_CORS;
     if (!strncmp(doc_url, "file:", 5)) return 0;
     char a[600], b[600];
     if (!net_url_origin(doc_url, a, sizeof a) || !net_url_origin(url, b, sizeof b)) return 0;
@@ -280,8 +282,8 @@ static uint32_t co_owned(js_vm *vm, uint32_t x) {
         if (!net_url_resolve(data(url), data(v), abs, sizeof abs)) snprintf(abs, sizeof abs, "%s", data(v));
         m->sheets[s].hoff = css_om_put(m, abs, strlen(abs));
         m->sheets[s].hlen = (uint32_t)strlen(abs);
-        m->sheets[s].clean = co_same_origin(data(url), abs);
         uint32_t r = co_link_resource(h->nt, x);
+        m->sheets[s].clean = co_clean(h->nt, r, data(url), abs);
         if (r && h->nt->resource[r].outcome == NET_OUTCOME_OK) {
             amb_span b = h->nt->resource[r].body;
             m->sheets[s].soff = css_om_put(m, bytes_ptr(h->nt, b), b.len);
@@ -1118,8 +1120,8 @@ jv script_cssom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
             vector<char> doc;
             co_doc_url(vm, &doc);
             push(doc, 0);
-            m->sheets[s].clean = co_same_origin(data(doc), abs);
             uint32_t res = co_url_resource(h->nt, abs);
+            m->sheets[s].clean = co_clean(h->nt, res, data(doc), abs);
             if (res && h->nt->resource[res].outcome == NET_OUTCOME_OK) {
                 amb_span b = h->nt->resource[res].body;
                 m->sheets[s].soff = css_om_put(m, bytes_ptr(h->nt, b), b.len);
