@@ -4,8 +4,8 @@
 #ifndef AMB_IDL_INPUT_H
 #define AMB_IDL_INPUT_H
 enum {
-    KEPT_custom = 524289,   /* a field */
-    KEPT_point = 524290,   /* a field */
+    KEPT_custom = 589825,   /* a field */
+    KEPT_point = 589826,   /* a field */
     Document_characterSet = 3,
     Document_compatMode = 4,
     Document_hasFocus = 5,
@@ -20,48 +20,48 @@ enum {
     HTMLFormElement_reset = 14,
     HTMLFormElement_checkValidity = 15,
     HTMLFormElement_reportValidity = 16,
-    UIEvent_view = 524305,   /* a field */
-    UIEvent_detail = 524306,   /* a field */
+    UIEvent_view = 589841,   /* a field */
+    UIEvent_detail = 589842,   /* a field */
     UIEvent_which = 19,
-    EventModifier_ctrlKey = 524308,   /* a field */
-    EventModifier_shiftKey = 524309,   /* a field */
-    EventModifier_altKey = 524310,   /* a field */
-    EventModifier_metaKey = 524311,   /* a field */
+    EventModifier_ctrlKey = 589844,   /* a field */
+    EventModifier_shiftKey = 589845,   /* a field */
+    EventModifier_altKey = 589846,   /* a field */
+    EventModifier_metaKey = 589847,   /* a field */
     EventModifier_getModifierState = 24,
     MouseEvent_screenX = 25,
     MouseEvent_screenY = 26,
     MouseEvent_clientX = 27,
     MouseEvent_clientY = 28,
-    MouseEvent_button = 524317,   /* a field */
-    MouseEvent_buttons = 524318,   /* a field */
-    MouseEvent_relatedTarget = 524319,   /* a field */
+    MouseEvent_button = 589853,   /* a field */
+    MouseEvent_buttons = 589854,   /* a field */
+    MouseEvent_relatedTarget = 589855,   /* a field */
     MouseEvent_offsetX = 32,
     MouseEvent_offsetY = 33,
     MouseEvent_movementX = 34,
     MouseEvent_movementY = 35,
-    PointerEvent_pointerId = 524324,   /* a field */
-    PointerEvent_width = 524325,   /* a field */
-    PointerEvent_height = 524326,   /* a field */
-    PointerEvent_pressure = 524327,   /* a field */
-    PointerEvent_pointerType = 524328,   /* a field */
-    PointerEvent_isPrimary = 524329,   /* a field */
-    KeyboardEvent_key = 524330,   /* a field */
-    KeyboardEvent_code = 524331,   /* a field */
-    KeyboardEvent_location = 524332,   /* a field */
-    KeyboardEvent_repeat = 524333,   /* a field */
-    KeyboardEvent_isComposing = 524334,   /* a field */
-    KeyboardEvent_charCode = 524335,   /* a field */
-    KeyboardEvent_keyCode = 524336,   /* a field */
-    FocusEvent_relatedTarget = 524337,   /* a field */
-    InputEvent_data = 524338,   /* a field */
-    InputEvent_isComposing = 524339,   /* a field */
-    InputEvent_inputType = 524340,   /* a field */
-    SubmitEvent_submitter = 524341,   /* a field */
-    FormDataEvent_formData = 524342,   /* a field */
-    PopStateEvent_state = 524343,   /* a field */
-    PopStateEvent_hasUAVisualTransition = 524344,   /* a field */
-    HashChangeEvent_oldURL = 524345,   /* a field */
-    HashChangeEvent_newURL = 524346,   /* a field */
+    PointerEvent_pointerId = 589860,   /* a field */
+    PointerEvent_width = 589861,   /* a field */
+    PointerEvent_height = 589862,   /* a field */
+    PointerEvent_pressure = 589863,   /* a field */
+    PointerEvent_pointerType = 589864,   /* a field */
+    PointerEvent_isPrimary = 589865,   /* a field */
+    KeyboardEvent_key = 589866,   /* a field */
+    KeyboardEvent_code = 589867,   /* a field */
+    KeyboardEvent_location = 589868,   /* a field */
+    KeyboardEvent_repeat = 589869,   /* a field */
+    KeyboardEvent_isComposing = 589870,   /* a field */
+    KeyboardEvent_charCode = 589871,   /* a field */
+    KeyboardEvent_keyCode = 589872,   /* a field */
+    FocusEvent_relatedTarget = 589873,   /* a field */
+    InputEvent_data = 589874,   /* a field */
+    InputEvent_isComposing = 589875,   /* a field */
+    InputEvent_inputType = 589876,   /* a field */
+    SubmitEvent_submitter = 589877,   /* a field */
+    FormDataEvent_formData = 589878,   /* a field */
+    PopStateEvent_state = 589879,   /* a field */
+    PopStateEvent_hasUAVisualTransition = 589880,   /* a field */
+    HashChangeEvent_oldURL = 589881,   /* a field */
+    HashChangeEvent_newURL = 589882,   /* a field */
     BeforeUnloadEvent_returnValue = 59,
     ValidityState_valueMissing = 60,
     ValidityState_typeMismatch = 61,
@@ -81,14 +81,11 @@ enum {
     FormData_getAll = 75,
     FormData_has = 76,
     FormData_delete = 77,
-    FormData_entries = 78,
-    FormData_keys = 79,
-    FormData_values = 80,
-    FormData_forEach = 81,
-    AREA_input = 8
+    AREA_input = 9
 };
 jv script_input_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_input_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
 jv script_input_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_input_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
+int script_input_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v);
 #endif

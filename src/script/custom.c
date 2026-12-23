@@ -459,12 +459,13 @@ static jv sc_define(js_vm *vm, jv name, jv ctor, jv opts) {
     dom_document *d = h->d;
     static const char *const pre = "Failed to execute 'define' on 'CustomElementRegistry': ";
     char msg[400];
+    vector<char> nm;
+    if (!sh_utf8(vm, name, &nm)) return JV_HOLE;
     if (!js_is_callable(vm, ctor)) {
         snprintf(msg, sizeof msg, "%sparameter 2 is not of type 'Function'.", pre);
         return js_throw_msg(vm, vm->type_error_proto, msg);
     }
-    vector<char> nm;
-    if (!sh_utf8(vm, name, &nm)) return JV_HOLE;
+    if (!jv_is_nullish(opts) && !jv_is_obj(opts)) return idl_throw(vm, "The provided value is not of type 'ElementDefinitionOptions'.");
     if (!sc_valid_name(data(nm), len(nm))) {
         snprintf(msg, sizeof msg, "%s\"%.*s\" is not a valid custom element name", pre, (int)len(nm), data(nm));
         return sh_dom_error(vm, "SyntaxError", msg);
@@ -973,7 +974,8 @@ static jv sc_attach_shadow(js_vm *vm, uint32_t x, jv a0) {
     dom_document *d = h->d;
     static const char *const pre = "Failed to execute 'attachShadow' on 'Element': ";
     char msg[300];
-    jv mode = jv_is_obj(a0) ? js_get(vm, a0, sc_atom(vm, "mode")) : JV_UNDEF;
+    if (!jv_is_obj(a0)) return idl_throw(vm, "The provided value is not of type 'ShadowRootInit'.");
+    jv mode = js_get(vm, a0, sc_atom(vm, "mode"));
     if (vm->throwing) return JV_HOLE;
     if (mode == JV_UNDEF) {
         snprintf(msg, sizeof msg, "%sFailed to read the 'mode' property from 'ShadowRootInit': Required member is undefined.", pre);

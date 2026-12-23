@@ -1,0 +1,122 @@
+<!DOCTYPE html><title>The network's interfaces</title>
+<!-- fetch, Headers, Request, Response, XMLHttpRequest and its upload, ProgressEvent as Web IDL makes them: where each member is
+     found, what is refused, the promises that reject in place of an error, own properties and patches, classes that extend them -->
+<script>
+const t = (label, fn) => { let r; try { r = fn(); } catch (e) { r = e.name + ': ' + e.message; } console.log(label + ': ' + String(r)); };
+const d = (o, k) => { const p = Object.getOwnPropertyDescriptor(o, k); if (!p) return 'none'; const f = (p.enumerable ? 'e' : '-') + (p.configurable ? 'c' : '-') + ('writable' in p ? (p.writable ? 'w' : '-') : '.'); return f + (p.get ? ' get ' + p.get.name + p.get.length : '') + (p.set ? ' set ' + p.set.name + p.set.length : '') + ('value' in p ? ' ' + (typeof p.value === 'function' ? 'function ' + p.value.name + p.value.length : String(p.value)) : ''); };
+const chain = (o) => { const r = []; for (let p = o; p; p = Object.getPrototypeOf(p)) r.push(Object.prototype.hasOwnProperty.call(p, 'constructor') ? p.constructor.name : '-'); return r.join(' < '); };
+const x = new XMLHttpRequest(), r = new Response('{"a":1}', { headers: { 'x-a': '1' } }), q = new Request('https://e.test/a?b#c'), h = new Headers({ b: '1', A: '2' });
+// where they are
+for (const [n, o] of [['xhr', x], ['upload', x.upload], ['response', r], ['request', q], ['headers', h], ['progress', new ProgressEvent('p')]])
+  console.log(n + ': ' + chain(o) + ' ' + Object.prototype.toString.call(o) + ' own ' + Object.getOwnPropertyNames(o).join() + ' json ' + JSON.stringify(o));
+t('parents', () => [XMLHttpRequest, XMLHttpRequestUpload, XMLHttpRequestEventTarget, Response, Request, Headers, ProgressEvent].map((c) => c.name + c.length + ' < ' + (Object.getPrototypeOf(c).name || 'Function.prototype')).join('; '));
+t('window fetch', () => d(window, 'fetch') + '; ' + d(Window.prototype, 'fetch') + '; ' + d(window, 'XMLHttpRequest') + '; ' + d(window, 'Response'));
+t('xhr members', () => ['readyState', 'responseType', 'withCredentials', 'upload', 'responseText', 'onreadystatechange', 'onload', 'open', 'send', 'getResponseHeader', 'DONE'].map((k) => k + ' ' + d(XMLHttpRequest.prototype, k)).join('; '));
+t('xhr target members', () => ['onload', 'onloadend', 'ontimeout', 'addEventListener'].map((k) => k + ' ' + d(XMLHttpRequestEventTarget.prototype, k)).join('; '));
+t('xhr constants', () => Object.keys(XMLHttpRequest).join() + ' ' + d(XMLHttpRequest, 'OPENED') + ' ' + x.LOADING);
+t('response members', () => ['type', 'ok', 'headers', 'bodyUsed', 'text', 'json', 'arrayBuffer', 'clone'].map((k) => k + ' ' + d(Response.prototype, k)).join('; '));
+t('response statics', () => ['error', 'json', 'redirect'].map((k) => k + ' ' + d(Response, k)).join('; ') + ' ' + ('json' in r) + ' ' + ('error' in r));
+t('request members', () => ['method', 'url', 'headers', 'signal', 'duplex', 'text', 'clone'].filter((k) => k !== 'signal').map((k) => k + ' ' + d(Request.prototype, k)).join('; '));
+t('progress members', () => ['lengthComputable', 'loaded', 'total'].map((k) => k + ' ' + d(ProgressEvent.prototype, k)).join('; '));
+t('in', () => ['onload', 'onreadystatechange', 'upload', 'response', 'timeoutx', 'addEventListener'].map((k) => k in x).join() + ' ' + ['onload', 'onreadystatechange', 'open'].map((k) => k in x.upload).join());
+t('for in upload', () => { const l = []; for (const k in x.upload) if (k !== 'when') l.push(k); return l.join(); });
+t('for in progress', () => { const l = []; for (const k in new ProgressEvent('p')) l.push(k); return l.slice(0, 5).join(); });
+// receivers, arguments, calls
+t('get status {}', () => Object.getOwnPropertyDescriptor(Response.prototype, 'status').get.call({}));
+t('get status of a request', () => Object.getOwnPropertyDescriptor(Response.prototype, 'status').get.call(q));
+t('prototype status', () => Response.prototype.status);
+t('prototype method', () => Request.prototype.method);
+t('prototype readyState', () => XMLHttpRequest.prototype.readyState);
+t('prototype onload', () => XMLHttpRequest.prototype.onload);
+t('open none', () => x.open());
+t('open one', () => x.open('GET'));
+t('open {}', () => XMLHttpRequest.prototype.open.call({}, 'GET', '/'));
+t('open of an upload', () => XMLHttpRequest.prototype.open.call(x.upload, 'GET', '/'));
+t('header', () => x.setRequestHeader('a'));
+t('response header', () => x.getResponseHeader());
+t('mime', () => x.overrideMimeType());
+t('clone {}', () => Response.prototype.clone.call({}));
+t('call', () => XMLHttpRequest());
+t('call Response', () => Response());
+t('call Headers', () => Headers());
+t('new Request', () => new Request());
+t('new ProgressEvent', () => new ProgressEvent());
+t('new upload', () => new XMLHttpRequestUpload());
+t('new target', () => new XMLHttpRequestEventTarget());
+t('append', () => h.append('a'));
+t('redirect', () => Response.redirect());
+t('json', () => Response.json());
+t('json undefined', () => Response.json(undefined));
+t('json function', () => Response.json(() => 1));
+// read-only and settable
+t('sloppy', () => { x.readyState = 9; x.upload = 1; r.ok = 1; q.url = 'z'; return x.readyState + ' ' + x.upload + ' ' + r.ok + ' ' + q.url; });
+t('strict', () => { 'use strict'; r.status = 1; });
+t('strict xhr', () => { 'use strict'; x.readyState = 1; });
+t('strict request', () => { 'use strict'; q.method = 1; });
+t('upload same', () => x.upload === x.upload && x.upload !== new XMLHttpRequest().upload);
+t('headers same', () => r.headers === r.headers && q.headers === q.headers);
+// own properties, freezing, patches
+t('own', () => { x.mine = 1; r.extra = { b: 1 }; h.z = 2; q.k = 3; return x.mine + r.extra.b + h.z + q.k + ' ' + Object.keys(x) + Object.keys(r) + Object.keys(h) + Object.keys(q); });
+t('own over a member', () => { const y = new Response('x'); Object.defineProperty(y, 'url', { value: 'mine', configurable: true }); const a = y.url; delete y.url; return a + ' [' + y.url + ']'; });
+t('own ok', () => { const y = new Response('x', { status: 404 }); Object.defineProperty(y, 'ok', { get: () => 'forged' }); return y.ok; });
+t('freeze', () => { const y = Object.freeze(new Response('x')); y.q = 1; return Object.isFrozen(y) + ' ' + y.q + ' ' + y.status; });
+t('patched open', () => { const o = XMLHttpRequest.prototype.open, l = []; XMLHttpRequest.prototype.open = function (m, u) { l.push(m + ' ' + u); this._u = u; return o.apply(this, arguments); }; const y = new XMLHttpRequest(); y.open('GET', 'https://e.test/p'); XMLHttpRequest.prototype.open = o; return l + ' ' + y._u + ' ' + y.readyState; });
+t('patched status', () => { const p = Object.getOwnPropertyDescriptor(Response.prototype, 'status'); Object.defineProperty(Response.prototype, 'status', { configurable: true, get() { return p.get.call(this) + 1; } }); const s = new Response('').status; Object.defineProperty(Response.prototype, 'status', p); return s + ' ' + new Response('').status; });
+t('patched fetch', () => { const f = window.fetch; window.fetch = (u) => 'mine ' + u; const a = fetch('/z'); window.fetch = f; return a + ' ' + (fetch === f) + ' ' + d(window, 'fetch'); });
+t('deleted fetch', () => { const f = window.fetch, a = delete window.fetch, b = typeof fetch; window.fetch = f; return a + ' ' + b + ' ' + typeof fetch; });
+// classes
+class X extends XMLHttpRequest { constructor() { super(); this.log = []; } open(...a) { this.log.push('open ' + a[1]); super.open(...a); } get status() { return 'mine ' + super.status; } }
+t('class xhr', () => { const y = new X(); y.open('GET', 'https://e.test/k'); return y.log + ' ' + y.status + ' ' + y.readyState + ' ' + (y instanceof XMLHttpRequest) + ' ' + Object.prototype.toString.call(y) + ' ' + chain(y); });
+class R extends Response { get ok() { return 'mine'; } }
+t('class response', () => { const y = new R('x', { status: 201 }); return y.ok + ' ' + y.status + ' ' + (y.clone() instanceof R) + ' ' + y.constructor.name; });
+class Q extends Request { constructor(u, i) { super(u, { ...i, method: 'PUT' }); } }
+t('class request', () => { const y = new Q('https://e.test/'); return y.method + ' ' + y.constructor.name + ' ' + (y.clone().constructor.name); });
+class P extends ProgressEvent { constructor(n) { super('progress', { loaded: n, total: 10, lengthComputable: true }); } get part() { return this.loaded / this.total; } }
+t('class progress', () => { const e = new P(5); return e.part + ' ' + e.type + ' ' + e.lengthComputable + ' ' + e.isTrusted; });
+t('init from an object', () => { const y = new Request('https://e.test/', q), z = new Response('x', r); return y.method + ' ' + z.status + ' ' + z.headers.get('x-a'); });
+// ProgressEvent's dictionary
+t('progress', () => { const e = new ProgressEvent('p', { loaded: 2.5, total: '7', lengthComputable: 1, bubbles: true }); return [e.loaded, e.total, e.lengthComputable, e.bubbles, e.cancelable].join(); });
+t('progress empty', () => { const e = new ProgressEvent('p', {}); return [e.loaded, e.total, e.lengthComputable].join(); });
+t('progress bad', () => new ProgressEvent('p', { loaded: 'x' }));
+t('progress infinite', () => new ProgressEvent('p', { total: 1 / 0 }));
+t('progress 5', () => new ProgressEvent('p', 5));
+// handlers and events of an XMLHttpRequest and of its upload
+t('handlers', () => { const y = new XMLHttpRequest(), l = [], f = function (e) { l.push(e.type + (this === y || this === y.upload) + (e.target === e.currentTarget)); }; y.onload = f; y.onreadystatechange = f; y.onload = 5; const a = y.onload; y.onload = f; y.addEventListener('load', (e) => l.push('listener')); y.upload.onprogress = f; y.dispatchEvent(new Event('load')); y.upload.dispatchEvent(new ProgressEvent('progress')); y.open('GET', 'https://e.test/'); y.onload = null; y.dispatchEvent(new Event('load')); return a + ' ' + y.onload + ' ' + l.join(); });
+t('handler object', () => { const y = new XMLHttpRequest(), o = { handleEvent() { this.n = 1; } }; y.onload = o; y.dispatchEvent(new Event('load')); return (y.onload === o) + ' ' + o.n; });
+t('listeners', () => { const y = new XMLHttpRequest(), l = []; y.addEventListener('x', { handleEvent(e) { l.push(e.type); } }, { once: true }); y.dispatchEvent(new Event('x')); y.dispatchEvent(new Event('x')); return l.join() + ' ' + y.dispatchEvent(new Event('x', { cancelable: true })); });
+t('dispatch', () => x.dispatchEvent({}));
+t('dispatch none', () => x.dispatchEvent());
+t('listener one', () => x.addEventListener('a'));
+// XMLHttpRequest's settable ones
+t('responseType', () => { const y = new XMLHttpRequest(), l = []; for (const v of ['json', 'text', '', 'arraybuffer', 'blob', 'document', 'bogus', 'JSON', null]) { y.responseType = v; l.push(y.responseType); } return l.join(); });
+t('responseText as json', () => { const y = new XMLHttpRequest(); y.responseType = 'json'; return y.responseText; });
+t('withCredentials', () => { const y = new XMLHttpRequest(); y.withCredentials = 'yes'; return y.withCredentials; });
+t('unsent', () => [x.readyState, x.status, '[' + x.statusText + ']', '[' + x.responseURL + ']', '[' + x.responseText + ']', '[' + x.response + ']', x.responseXML, x.getResponseHeader('a'), '[' + x.getAllResponseHeaders() + ']'].join());
+t('send unopened', () => new XMLHttpRequest().send());
+t('abort unsent', () => { const y = new XMLHttpRequest(); y.abort(); return y.readyState; });
+// promises in place of errors
+(async () => {
+  const p = async (label, fn) => { let v; try { v = fn(); } catch (e) { console.log(label + ': thrown ' + e.name + ': ' + e.message); return; } const is = v instanceof Promise; try { v = await v; console.log(label + ': ' + is + ' ' + v); } catch (e) { console.log(label + ': ' + is + ' rejected ' + e.name + ': ' + e.message); } };
+  await p('fetch none', () => fetch());
+  await p('fetch {}', () => fetch.call({}, '/'));
+  await p('fetch bad url', () => fetch('http://['));
+  await p('fetch undefined this', () => fetch.call(undefined, 'http://['));
+  await p('fetch symbol', () => fetch(Symbol('a')));
+  await p('text {}', () => Response.prototype.text.call({}));
+  await p('text of a request', () => Response.prototype.text.call(q));
+  await p('request json {}', () => Request.prototype.json.call(null));
+  await p('text', () => r.text());
+  await p('text twice', () => r.text());
+  await p('json of a request', () => q.json());
+  await p('buffer', () => new Response('abc').arrayBuffer().then((b) => b.byteLength));
+  await p('fetch data', () => fetch('data:text/plain,abc').then((v) => v.text()));
+  await p('fetch data as a class', async () => { const v = await fetch('data:text/plain,abc'); return Object.getPrototypeOf(v) === Response.prototype && v.constructor === Response; });
+  const y = new XMLHttpRequest(), l = [];
+  for (const k of ['readystatechange', 'loadstart', 'progress', 'load', 'loadend', 'error']) y['on' + k] = (e) => l.push(k + y.readyState + (e instanceof ProgressEvent ? ' ' + e.loaded + '/' + e.total + e.lengthComputable : '') + (e.isTrusted ? '' : '!'));
+  y.open('GET', 'data:text/plain,hello');
+  y.send();
+  await new Promise((f) => y.addEventListener('loadend', f));
+  console.log('xhr data: ' + l.join('; ') + ' ' + y.responseText + ' ' + y.status);
+  console.log('done');
+})();
+</script>

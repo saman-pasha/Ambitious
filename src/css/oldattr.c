@@ -104,7 +104,8 @@ static void oa_align(vector<char> *out, const char *t, size_t n) {
         { "left", "float:left;vertical-align:top;" }, { "right", "float:right;vertical-align:top;" },
         { "top", "vertical-align:top;" }, { "middle", "vertical-align:-webkit-baseline-middle;" },
         { "center", "vertical-align:-webkit-baseline-middle;" }, { "bottom", "vertical-align:baseline;" },
-        { "absmiddle", "vertical-align:middle;" }, { "absbottom", "vertical-align:bottom;" }, { "texttop", "vertical-align:text-top;" } };
+        { "absmiddle", "vertical-align:middle;" }, { "absbottom", "vertical-align:bottom;" },
+        { "texttop", "vertical-align:text-top;" } };
     for (size_t k = 0; k < sizeof at / sizeof at[0]; k++) if (oa_is(t, n, at[k][0])) { oa_put(out, at[k][1]); return; }
 }
 /* the attribute nm of an image, a button of one, an object, an embed or an iframe (kind) */
@@ -152,7 +153,8 @@ int css_old_attrs(const dom_document *d, uint32_t x, vector<char> *out) {
         for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) {
             const char *nm = names_ptr(d, d->attr[a].name), *t = text_ptr(d, d->attr[a].value);
             if (d->attr[a].ns != DOM_ATTR_NAMESPACE_NULL) continue;
-            if (kind == OA_HR ? strcmp(nm, "color") == 0 : strcmp(nm, "type") == 0 && oa_is(t, d->attr[a].value.len, "image")) found = 1;
+            if (kind == OA_HR) found |= strcmp(nm, "color") == 0;
+            else found |= strcmp(nm, "type") == 0 && oa_is(t, d->attr[a].value.len, "image");
         }
         if (kind == OA_INPUT && !found) return 0;
         if (kind == OA_HR) {

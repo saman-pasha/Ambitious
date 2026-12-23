@@ -1,0 +1,17 @@
+FormData = "function entries0wec,function keys0wec,function values0wec,function forEach1wec" | "function entries0wctrue"
+its iterator = "[object FormData Iterator]0" | "next,Symbol(Symbol.toStringTag)" | "function next0wecFormData Iteratorc" | "true,true,true"
+its steps = "{\"done\":false,\"value\":[\"b\",\"1\"]},{\"done\":false,\"value\":[\"a\",\"2\"]},{\"done\":false,\"value\":[\"b\",\"3\"]},{\"done\":true},{\"done\":true}" | "b,a,btrue" | "done,value" | "31,2,32"
+for of = "b1,a2,b3" | "b,a,b,d" | "b,b,d" | "{\"done\":false,\"value\":\"5\"}{\"done\":true}"
+forEach = "b1truetrue3,b3truetrue3,d4truetrue3,e5truetrue3undefined" | "undefined1true" | TypeError: Failed to execute 'forEach' on 'FormData': 1 argument required, but only 0 present. | TypeError: Failed to execute 'forEach' on 'FormData': parameter 1 is not of type 'Function'. | TypeError: Failed to execute 'forEach' on 'FormData': parameter 1 is not of type 'Function'. | Error: from it 1 | 6
+receivers = TypeError: Illegal invocation | TypeError: Illegal invocation | TypeError: Illegal invocation | TypeError: Illegal invocation | TypeError: Illegal invocation | true | TypeError: Illegal invocation
+helpers = "b!,b!,d!,e!,z1!,z2!" | "btrue" | "{\"x\":5}[object FormData Iterator]" | "15"
+a class = "mineq,7[object FormData Iterator]" | "patchedtrue"
+Headers = "function entries0wec,function keys0wec,function values0wec,function forEach1wec" | "function entries0wctrue"
+its iterator = "[object Headers Iterator]0" | "next,Symbol(Symbol.toStringTag)" | "function next0wecHeaders Iteratorc" | "true,true,true"
+its steps = "{\"done\":false,\"value\":[\"a\",\"2\"]},{\"done\":false,\"value\":[\"b\",\"1\"]},{\"done\":false,\"value\":[\"c\",\"3\"]},{\"done\":true},{\"done\":true}" | "a,b,ctrue" | "done,value" | "32,1,33"
+for of = "a2,b1,c3" | "a,b,c,d" | "a,c,d" | "{\"done\":false,\"value\":\"5\"}{\"done\":true}"
+forEach = "b1truetrue3,c3truetrue3,d4truetrue3,e5truetrue3undefined" | "undefined1true" | TypeError: Failed to execute 'forEach' on 'Headers': 1 argument required, but only 0 present. | TypeError: Failed to execute 'forEach' on 'Headers': parameter 1 is not of type 'Function'. | TypeError: Failed to execute 'forEach' on 'Headers': parameter 1 is not of type 'Function'. | Error: from it 1 | 6
+receivers = TypeError: Illegal invocation | TypeError: Illegal invocation | TypeError: Illegal invocation | TypeError: Illegal invocation | TypeError: Illegal invocation | true | TypeError: Illegal invocation
+helpers = "b!,c!,d!,e!,z1!,z2!" | "btrue" | "{\"x\":5}[object Headers Iterator]" | "15"
+a class = "mineq,7[object Headers Iterator]" | "patchedtrue"
+a form = "[[\"a\",\"1\"],[\"b\",\"2\"],[\"c\",\"on\"]]" | "a,xb,2c,y" | 12497500 | "1234NaN"
