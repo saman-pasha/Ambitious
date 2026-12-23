@@ -85,6 +85,10 @@ typedef struct sh_hdr { uint32_t next, noff, nlen, voff, vlen, live; } sh_hdr;
    parse found async; its element, a NODE, and that node's generation, the loader's RECORD
    of its src, how it came (script_insertion), whether it has run */
 typedef struct sh_pend { uint32_t node, gen, resource, how, done, spare; } sh_pend;
+/* a step of the parser's still to come (src/script/parse.c): what it does (SP_IN ...), the NODE it does it to, the NODE
+   it goes into and the one it goes before (0: at the end), each with its generation; an attribute's name, a names' atom
+   of the document's; the characters added or the attribute's value, TEXT of the document's */
+typedef struct sh_step { uint32_t what, parent, pgen, node, ngen, before, bgen, name; amb_span text; } sh_step;
 /* a FormData's entry (src/script/input.c): its owner, the FormData object, a ROOT while the
    entry is live (kept by its index, as a header is); its name and value, TEXT in the
    network text; its control, a NODE (0 for one a script appended); whether it is live */
@@ -286,6 +290,10 @@ struct js_host {
     vector<char> wtext;
     vector<uint32_t> wnodes;
     uint32_t wscript, cur_script, parsing, ext_run, opened;
+    /* the parser's steps still to come (src/script/parse.c), the last the next; the script of the page's own text that
+       runs now and the element the parser has open at it (NODEs, 0 for none), where what the script writes goes */
+    vector<sh_step> steps;
+    uint32_t step_x, step_par;
     /* the user (src/script/input.c): the focused element, a NODE, and its generation, and
        its value when it took focus (for its change event, TEXT); the pointer: whether it is
        on the page, where, the element under it (a NODE); the click event a user's click
@@ -315,12 +323,12 @@ struct js_host {
        constructed), whenDefined's waiting promises (three a promise: the promise, a ROOT
        until it is settled; its name's atom; settled), the names and observed attributes
        (TEXT); how far the DOM's log was read for the reactions, whether reactions are
-       running, the registry object, a ROOT */
+       running, the registry object, a ROOT; how many constructors and callbacks have run */
     vector<sh_cdef> cdefs;
     vector<sh_cel> cels;
     vector<uint32_t> cmap, cstack, cwait;
     vector<char> ctext;
-    uint32_t ce_pos, in_reactions, registry, spare5;
+    uint32_t ce_pos, in_reactions, registry, ce_ran;
     /* the input element name's atom once the document has one (and how many names it had
        when it was last looked for): an insertion's radio groups are looked at only then;
        whether a script has named an HTML element interface, which makes them (its wrappers

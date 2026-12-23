@@ -289,6 +289,7 @@ static void sc_report(js_vm *vm) {
 static void sc_callback(js_vm *vm, uint32_t x, uint32_t fn, const jv *args, uint32_t n) {
     if (!fn || vm->throwing == 2) return;
     struct js_host *h = vm->host;
+    h->ce_ran++;
     uint32_t k = sc_el(h, x);
     uint32_t saved = vm->cur_run;
     if (k && h->cels[k - 1].def) vm->cur_run = h->cdefs[h->cels[k - 1].def - 1].run;
@@ -333,6 +334,7 @@ static void sc_upgrade(js_vm *vm, uint32_t x, uint32_t def) {
     sc_set_state(h, x, def, SC_FAILED);
     sh_cdef c = h->cdefs[def - 1];
     push(h->cstack, x);
+    h->ce_ran++;
     uint32_t saved = vm->cur_run;
     vm->cur_run = c.run;
     jv r = js_construct(vm, jv_obj(c.ctor), 0, 0, jv_obj(c.ctor));

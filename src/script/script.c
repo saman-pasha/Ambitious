@@ -12,8 +12,10 @@
    invariants and its mutation log hold for script as they do for the reasoner's
    requests. Selectors are the CSS module's own matcher.
 
-   THE EVENT LOOP. The classic scripts run in document order once the page is parsed
-   (no document.write, no parser blocking); then DOMContentLoaded at the document and
+   THE EVENT LOOP. The page is parsed whole before its scripts run, its parts fetched at
+   once; each classic script then runs in the page as far as the parser had read it at its
+   end tag (src/script/parse.c), as the parser of a browser stops there; then
+   DOMContentLoaded at the document and
    load at the window; then the timers in virtual time, in order of their due times,
    as far as a horizon, every script, listener and timer under the engine's step
    budget. An event's listeners run in its path's order: the capturing ones from the
@@ -2320,7 +2322,10 @@ static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uin
     }
     case Document_getElementsByName: return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
     case Document_write: case Document_writeln: return sh_write(vm, args, argc, m == Document_writeln);
-    case Document_open: sh_open(vm); return sh_wrap(vm, x);
+    case Document_open:
+        /* nothing in a script the parser waits for (HTML 8.4.1, step 5) */
+        if (!(vm->host->parsing && vm->host->cur_script && !vm->host->opened)) sh_open(vm);
+        return sh_wrap(vm, x);
     case Document_close:
         if (vm->host->opened) { vm->host->opened = 0; vm->host->ready = 3; vm->host->wscript = 0; }
         return JV_UNDEF;
@@ -3599,8 +3604,10 @@ static void sh_write_here(js_vm *vm, uint32_t script) {
     } else {
         /* the fragment in the document's mode */
         dom_set_mode(&f, d->node[1].mode);
-        /* the fragment's context: the script's parent, by its name in its namespace */
-        uint32_t parent = d->node[script].parent;
+        /* the fragment's context, by its name in its namespace: the element the parser has open at a script of the
+           page's own text, wherever the script has put itself since; else the script's parent */
+        int text = script && script == h->step_x;
+        uint32_t parent = text ? h->step_par : d->node[script].parent, before = text ? 0 : d->node[script].next_sibling;
         vector<char> ctx;
         if (sh_is_elem(d, parent)) {
             if (d->node[parent].ns == DOM_NAMESPACE_SVG) append_range(ctx, "svg ", 4);
@@ -3608,7 +3615,7 @@ static void sh_write_here(js_vm *vm, uint32_t script) {
             append_range(ctx, names_ptr(d, d->node[parent].name), names_len(d, d->node[parent].name));
         } else append_range(ctx, "body", 4);
         html_parse_fragment(&hp, &f, data(ctx), len(ctx), data(h->wtext), len(h->wtext));
-        sh_written_copy(vm, &f, 1, parent, d->node[script].next_sibling);
+        sh_written_copy(vm, &f, 1, parent, before);
     }
     sh_written_scripts(vm, k);
 }
@@ -3750,27 +3757,35 @@ static void sh_sheet_failed(const struct js_host *h, uint32_t x, uint32_t before
 static void sh_sheets_tell(js_vm *vm, const vector<uint32_t> *bad, size_t *at, uint32_t i) {
     for (; *at + 1 < len(*bad) && (*bad)[*at + 1] <= i; *at += 2) script_net_lines(vm, (*bad)[*at], "CSS stylesheet", NL_BOTH);
 }
+void script_rewind(struct js_host *h, vector<uint32_t> *xs, vector<uint32_t> *kinds, vector<uint32_t> *rest, vector<uint32_t> *par);
 uint32_t script_run_parse(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
     if (!sh_has_scripts(d)) return 0;
     sh_ready(vm);
     sh_attr_handlers(vm);
-    /* the scripts there were when the parse ended, in document order: the parser's own,
-       started before any runs, so a script that moves a later one does not run it */
-    /* deferred: each deferred script and its resource, and whether it is a module (dmod);
-       amods: the async module scripts and their resources */
-    vector<uint32_t> xs, deferred, dmod, amods, bad;
+    /* the parse's scripts, what each is, how much of the page is still to come at its end tag, and the element the
+       parser has open there (src/script/parse.c); deferred: each deferred script and its resource, and whether it is a
+       module (dmod); amods: the async module scripts and their resources */
+    vector<uint32_t> xs, kinds, rest, par, deferred, dmod, amods, bad;
     size_t told = 0;
     for (uint32_t x = sh_next_in(d, 1, 1); x; x = sh_next_in(d, x, 1)) {
-        if (sh_script_elem(d, x)) { push(xs, x); sh_start(h, x); }
+        if (sh_script_elem(d, x)) { push(xs, x); push(kinds, (uint32_t)sh_script_kind(d, x)); }
         else if (sh_named(d, x, "link")) sh_sheet_failed(h, x, (uint32_t)len(xs), &bad);
     }
+    script_rewind(h, &xs, &kinds, &rest, &par);
     uint32_t ran = 0;
     h->parsing = 1;
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         uint32_t x = xs[i];
-        if (!d->node[x].live) continue;
+        /* the page up to the script's end tag; one that comes into a subtree a script has taken out of the page is not
+           run (it is, should a script put it back) */
+        script_arrive(vm, rest[i]);
+        if (h->opened) break;
+        if (!d->node[x].live || !sh_connected(d, x)) continue;
+        sh_start(h, x);
+        h->step_x = x;
+        h->step_par = par[i];
         uint32_t sa = sh_attr_z(d, x, "src");
         int kind = sh_script_kind(d, x);
         if (kind == 0) {
@@ -3815,6 +3830,10 @@ uint32_t script_run_parse(js_vm *vm) {
         ran++;
         sh_between(vm);
     }
+    /* the rest of the page */
+    script_arrive(vm, 0);
+    h->step_x = 0;
+    h->step_par = 0;
     h->parsing = 0;
     vm->throwing = 0;
     sh_sheets_tell(vm, &bad, &told, (uint32_t)len(xs));

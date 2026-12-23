@@ -125,6 +125,8 @@ void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, uint32_t key, jv v
 /* the end of a call that may have changed the page: its changes made records, the custom elements' reactions to them
    run, the slots whose nodes changed signalled (src/script/idl.c calls it); a native of the numbers above, called */
 void script_after_call(js_vm *vm);
+/* the parser's steps made again until rest of them are left (src/script/parse.c) */
+void script_arrive(js_vm *vm, uint32_t rest);
 jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
 /* an object of a unit whose members are not in the table yet: a property the unit answers before the object's own, 1 and
    *v; one written (handled: the unit's) */
