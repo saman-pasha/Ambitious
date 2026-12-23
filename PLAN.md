@@ -2255,6 +2255,34 @@ be built side by side and merged without touching each other's.
   not parse the 1,384 node refuses, and its 3,962 that must all parse; every kind of recursion to its RangeError and
   chains of 200,000 proxies, prototypes, bound functions and nested arrays, under stack limits from 1 MB up, with no
   crash. The cost: `docs/performance.md`.
+- **12at The core platform, item 3: the platform's small interfaces** (being built part by part, each case measured in
+  Chromium 159 first; what is still to come of it is under "Packages to come"):
+  - those a page asks for first (`src/script/platform.c`, new): `getRootNode()` (45% of page loads), `Image()` and
+    `Option()` (40%), `document.visibilityState`, `hidden` and `prerendering` (62%), `atob()` and `btoa()`,
+    `isSecureContext`, `origin`, `self`, the window's bars, `visualViewport`, `screen.orientation`,
+    `navigator.plugins` and `mimeTypes` as Chromium without a screen lists them, `webkitMatchesSelector()`,
+    `checkVisibility()` with its options;
+  - `requestIdleCallback()` (57%; `src/script/idle.c`, new): idle periods between the page's tasks, in its virtual time,
+    behind what Chromium runs first; each callback told its deadline, one with a `timeout` called on a busy page too;
+  - `document.elementFromPoint()` and `elementsFromPoint()` (`src/script/hit.c`, new), and with them where a click lands:
+    the layout walked in the order CSS paints it, each box seen through its transforms, its containing blocks' clips, its
+    rounded corners and its ancestors' clip-paths; `pointer-events` in the cascade, inert subtrees, faces turned away;
+  - `document.fonts` (32%; `src/script/fonts.c`, new): a face for each `@font-face` rule that stands, its descriptors,
+    `check()`, `load()`, `ready`, `status` and its three events; for it the iterators of Web IDL's iterable and setlike
+    interfaces, live, each with a prototype of its own (`src/script/iterate.c`, new);
+  - `document.featurePolicy` (32%) and an `iframe`'s (`src/script/policy.c`, new): what a document may use, from its
+    `Permissions-Policy` header, its parents' and their `allow` attributes, over the 78 features Chromium 159 knows;
+  - on the way: a transformed, filtered or perspective box contains what is positioned in it, `fixed` too.
+
+  Gates: `tests/integ/script-platform.sh`, eight pages' consoles against Chromium's line for line (586 lines), two of
+  them served with headers of their own; 50 MB through `atob()` and back within 3 GB of address space; again with a
+  collection at every chance and under valgrind (`tests/integ/script-gc.sh`); `containing-blocks.html` and
+  `containing-blocks-root.html`, 60 boxes as Chromium's (`boxes.sh`). Of the 132 script features pages use most
+  (`tools/bench/used.html`) 54 and 11 of 30 more (50.9% of the use counted) were here, now 68 and 17 (59.6%).
+
+  Cost (callgrind's instructions of `ambitious render` against main's build): news.html 187.0M before and
+  186.9M now, layout.html 206.7M and 206.6M, scripted.html 4,951.6M and 4,951.2M, the large page 5,484.9M and 5,484.5M;
+  `ambitious script` of a page of one line of script 11.57M and 11.67M, for the names the window has now.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2268,7 +2296,7 @@ be built side by side and merged without touching each other's.
   kinds of value and 966 keywords, Chromium takes 46,857 pairs; 3,835 of them are refused here, 4,880 are written and
   22,571 computed otherwise. **The order goes by use**, by the share of page loads Chrome counts for a feature
   (chromestatus.com, 2026-12-21). `tools/bench/used.html` asks for the 132 script features most pages run into, each
-  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 52 and 11 (50.0% of the use
+  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 68 and 17 (59.6% of the use
   counted; 47 and 8 before the interface table). Each package of the scripts' adds its members to the one table of
   12at's first item (how: the head of `src/script/idl.h`).
 
@@ -2292,9 +2320,10 @@ be built side by side and merged without touching each other's.
   - **12at the core platform**: item 1, the interfaces, is done (above) but for `Headers`, `Request` and `Response`,
     which join the table with their bodies' other members (item 3, 12av); of item 2 `EventTarget`, `DOMException`
     and `AbortController` (55%) are done (above), and every event's constructor, `on*` handlers, `ErrorEvent`,
-    `unhandledrejection` being built; item 3, `document.cookie` (78%), `performance`'s entries (66%) and `timing`
-    (56%), `requestIdleCallback` (57%), `navigator.sendBeacon` (53%), random values (49%), `getRootNode` (45%),
-    `Blob` and `File` (42%), `URLSearchParams` (24%), `structuredClone` (21%), `atob`, `CSS.supports`;
+    `unhandledrejection` being built; of item 3 the interfaces a page asks for first (`requestIdleCallback` 57%,
+    `getRootNode` 45%, `document.fonts` 32%, ...) are done (above), and `document.cookie` (78%), `performance`'s
+    entries (66%) and `timing` (56%), `navigator.sendBeacon` (53%), random values (49%), `Blob` and `File` (42%),
+    `structuredClone` (21%), `CSS.supports` and what the browser says of itself are being built;
   - **12ax observers**: `IntersectionObserver` (56%), `ResizeObserver` (48%), Web Animations (12%); **12aw messages and
     workers**: `MessageChannel` (57%), `BroadcastChannel` (27%), `Worker` (21%);
   - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content` (41%), further documents, `Attr`,
@@ -2305,8 +2334,7 @@ be built side by side and merged without touching each other's.
   - **12ay canvas 2D** (50%) with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
   - **12bp what a browser refuses**: `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `integrity`, mixed
     content, Chromium's 19 redirects, a limit on a script's time and memory (`docs/security.md`);
-  - **12bb fonts**: `document.fonts` (32%, undefined here: a page that waits for `document.fonts.ready` stops),
-    `FontFace` (11%), preloaded fonts (14%);
+  - **12bb fonts**: `FontFace` (11%), preloaded fonts (14%);
   - then 12ba IndexedDB (27%) and caches (20%), 12ar Web Crypto (24%), 12av streams (18%), 12az `WebSocket` (11%) and
     `EventSource`, 12bc `Temporal` (7%), 12as WebAssembly (7%; its official tests are ready to run: node 22's V8 passes
     36,846), 12bn the SVG DOM and CSS Typed OM.

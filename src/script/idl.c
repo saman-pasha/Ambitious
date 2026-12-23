@@ -238,13 +238,16 @@ uint32_t js_host_global_proto(js_vm *vm) {
     idl_start(vm);
     return idl_proto(vm, IDL_Window);
 }
-/* the window's members put on the global: the interfaces first, then its attributes and methods; a function the engine
-   made there is taken off and given its place */
+/* the window's members put on the global: the interfaces first, then its attributes and methods; what the engine made there
+   of the same name is taken off, and a function of its own given its place */
 void idl_window(js_vm *vm) {
     uint32_t first = IDL_IFACES[IDL_Window].ofirst, n = IDL_IFACES[IDL_Window].on;
     vector<js_prop> ps;
     idl_push_rows(vm, &ps, first, n);
-    for (uint32_t r = first; r < first + n; r++) if (IDL_ROWS[r].how == IDL_BY_ENGINE) js_delete(vm, vm->global, idl_atom(vm, IDL_ROWS[r].name));
+    for (uint32_t r = first; r < first + n; r++) {
+        uint32_t at = idl_atom(vm, IDL_ROWS[r].name);
+        if (js_shape_find(vm, vm->objs[vm->global].shape, at)) js_delete(vm, vm->global, at);
+    }
     js_define_all(vm, vm->global, data(ps), (uint32_t)len(ps));
 }
 

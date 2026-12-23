@@ -156,6 +156,7 @@ unlock: undefined
 lock none: undefined
 lock bad: undefined
 screen: "800,600,800,600,24,24,false,"
+names twice: 0
 micro true 0
 micro strict true undefined false
 lock none TypeError Failed to execute 'lock' on 'ScreenOrientation': 1 argument required, but only 0 present.

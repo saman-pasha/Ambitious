@@ -174,4 +174,6 @@ O.lock('portrait').then(v => console.log('locked', v), e => console.log('lock', 
 log('lock none', () => { O.lock().then(null, e => console.log('lock none', e.name, e.message)); });
 log('lock bad', () => { O.lock('zz').then(null, e => console.log('lock bad', e.name, e.message)); });
 log('screen', () => [screen.width, screen.height, screen.availWidth, screen.availHeight, screen.colorDepth, screen.pixelDepth, screen.isExtended, screen.onchange].join());
+// what the engine has too is the window's once
+log('names twice', () => Object.getOwnPropertyNames(window).filter((n, i, a) => a.indexOf(n) !== i).length);
 </script>

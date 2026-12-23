@@ -9,6 +9,7 @@ script-input: as its .expect
 script-modules: as its .expect
 script-net: as its .expect
 script-observe: as its .expect
+script-platform: as its .expect
 script-view: as its .expect
 script-window: as its .expect
 foreign: as its .expect
@@ -39,3 +40,8 @@ events-target: exit 0
 events-path: exit 0
 events-exception: exit 0
 events-abort: exit 0
+platform-small: exit 0
+platform-seen: exit 0
+platform-idle: exit 0
+platform-fonts: exit 0
+platform-hit: exit 0

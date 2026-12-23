@@ -12,6 +12,8 @@ clipinline: 28 of 28 boxes within 1px of Chromium's
 clippath: 24 of 24 boxes within 1px of Chromium's
 clone: 25 of 25 boxes within 1px of Chromium's
 container: 49 of 49 boxes within 1px of Chromium's
+containing-blocks-root: 6 of 6 boxes within 1px of Chromium's
+containing-blocks: 54 of 54 boxes within 1px of Chromium's
 controls: 38 of 38 boxes within 1px of Chromium's
 counter-styles: 126 of 126 boxes within 1px of Chromium's
 coverage: 17 of 17 boxes within 1px of Chromium's
