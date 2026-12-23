@@ -1,0 +1,324 @@
+media all | all | true
+media screen | screen | true
+media print | print | false
+media only screen | only screen | true
+media not print | not print | true
+media speech | speech | false
+media (width) | (width) | true
+media (width: 800px) | (width: 800px) | true
+media (min-width: 100px) | (min-width: 100px) | true
+media (max-width: 100px) | (max-width: 100px) | false
+media (width >= 600px) | (width >= 600px) | true
+media (400px <= width < 1000px) | (400px <= width < 1000px) | true
+media (600px < width) | (600px < width) | true
+media (height) | (height) | true
+media (min-height: 1em) | (min-height: 1em) | true
+media (orientation: landscape) | (orientation: landscape) | true
+media (orientation) | (orientation) | true
+media (aspect-ratio: 4/3) | (aspect-ratio: 4 / 3) | true
+media (min-aspect-ratio: 1/1) | (min-aspect-ratio: 1 / 1) | true
+media (aspect-ratio > 1) | (aspect-ratio > 1 / 1) | true
+media (device-width: 800px) | (device-width: 800px) | true
+media (min-device-width: 100px) | (min-device-width: 100px) | true
+media (device-height) | (device-height) | true
+media (device-aspect-ratio) | (device-aspect-ratio) | true
+media (resolution: 1dppx) | (resolution: 1dppx) | true
+media (min-resolution: 1dppx) | (min-resolution: 1dppx) | true
+media (min-resolution: 1.5dppx) | (min-resolution: 1.5dppx) | false
+media (resolution >= 96dpi) | (resolution >= 96dpi) | true
+media (resolution) | (resolution) | true
+media (min-resolution: 2x) | (min-resolution: 2x) | false
+media (-webkit-min-device-pixel-ratio: 1) | (-webkit-min-device-pixel-ratio: 1) | true
+media (-webkit-min-device-pixel-ratio: 1.5) | (-webkit-min-device-pixel-ratio: 1.5) | false
+media (-webkit-device-pixel-ratio: 1) | (-webkit-device-pixel-ratio: 1) | true
+media (-webkit-max-device-pixel-ratio: 1) | (-webkit-max-device-pixel-ratio: 1) | true
+media (-webkit-device-pixel-ratio) | (-webkit-device-pixel-ratio) | true
+media (-webkit-transform-3d) | (-webkit-transform-3d) | true
+media (-webkit-animation) | (-webkit-animation) | false
+media (-moz-touch-enabled) | (-moz-touch-enabled) | false
+media (-ms-high-contrast: active) | (-ms-high-contrast: active) | false
+media (min--moz-device-pixel-ratio: 1) | (min--moz-device-pixel-ratio: 1) | false
+media (hover) | (hover) | true
+media (hover: hover) | (hover: hover) | true
+media (hover: none) | (hover: none) | false
+media (any-hover) | (any-hover) | true
+media (any-hover: hover) | (any-hover: hover) | true
+media (any-hover: none) | (any-hover: none) | false
+media (pointer) | (pointer) | true
+media (pointer: fine) | (pointer: fine) | true
+media (pointer: coarse) | (pointer: coarse) | false
+media (pointer: none) | (pointer: none) | false
+media (any-pointer: fine) | (any-pointer: fine) | true
+media (any-pointer: coarse) | (any-pointer: coarse) | false
+media (any-pointer: none) | (any-pointer: none) | false
+media (update) | (update) | true
+media (update: fast) | (update: fast) | true
+media (update: slow) | (update: slow) | false
+media (update: none) | (update: none) | false
+media (scan: progressive) | (scan: progressive) | false
+media (grid) | (grid) | false
+media (grid: 0) | (grid: 0) | true
+media (color) | (color) | true
+media (min-color: 8) | (min-color: 8) | true
+media (color: 8) | (color: 8) | true
+media (color-index) | (color-index) | false
+media (color-index: 0) | (color-index: 0) | true
+media (monochrome) | (monochrome) | false
+media (monochrome: 0) | (monochrome: 0) | true
+media (color-gamut: srgb) | (color-gamut: srgb) | true
+media (color-gamut: p3) | (color-gamut: p3) | false
+media (color-gamut: rec2020) | (color-gamut: rec2020) | false
+media (color-gamut) | (color-gamut) | true
+media (dynamic-range: standard) | (dynamic-range: standard) | true
+media (dynamic-range: high) | (dynamic-range: high) | false
+media (video-dynamic-range: standard) | (video-dynamic-range: standard) | false
+media (video-dynamic-range: high) | (video-dynamic-range: high) | false
+media (inverted-colors: none) | (inverted-colors: none) | false
+media (inverted-colors) | (inverted-colors) | false
+media (prefers-color-scheme) | (prefers-color-scheme) | true
+media (prefers-color-scheme: light) | (prefers-color-scheme: light) | true
+media (prefers-color-scheme: dark) | (prefers-color-scheme: dark) | false
+media (prefers-color-scheme: no-preference) | (prefers-color-scheme: no-preference) | false
+media (prefers-reduced-motion) | (prefers-reduced-motion) | false
+media (prefers-reduced-motion: reduce) | (prefers-reduced-motion: reduce) | false
+media (prefers-reduced-motion: no-preference) | (prefers-reduced-motion: no-preference) | true
+media (prefers-reduced-transparency) | (prefers-reduced-transparency) | false
+media (prefers-reduced-transparency: no-preference) | (prefers-reduced-transparency: no-preference) | true
+media (prefers-reduced-data) | (prefers-reduced-data) | false
+media (prefers-reduced-data: no-preference) | (prefers-reduced-data: no-preference) | false
+media (prefers-contrast) | (prefers-contrast) | false
+media (prefers-contrast: no-preference) | (prefers-contrast: no-preference) | true
+media (prefers-contrast: more) | (prefers-contrast: more) | false
+media (prefers-contrast: custom) | (prefers-contrast: custom) | false
+media (forced-colors) | (forced-colors) | false
+media (forced-colors: none) | (forced-colors: none) | true
+media (forced-colors: active) | (forced-colors: active) | false
+media (display-mode) | (display-mode) | true
+media (display-mode: browser) | (display-mode: browser) | true
+media (display-mode: standalone) | (display-mode: standalone) | false
+media (display-mode: fullscreen) | (display-mode: fullscreen) | false
+media (display-mode: minimal-ui) | (display-mode: minimal-ui) | false
+media (display-mode: picture-in-picture) | (display-mode: picture-in-picture) | false
+media (display-state: normal) | (display-state: normal) | false
+media (resizable: true) | (resizable: true) | false
+media (scripting) | (scripting) | true
+media (scripting: enabled) | (scripting: enabled) | true
+media (scripting: none) | (scripting: none) | false
+media (scripting: initial-only) | (scripting: initial-only) | false
+media (overflow-block) | (overflow-block) | true
+media (overflow-block: scroll) | (overflow-block: scroll) | true
+media (overflow-inline: scroll) | (overflow-inline: scroll) | true
+media (horizontal-viewport-segments) | (horizontal-viewport-segments) | true
+media (horizontal-viewport-segments: 1) | (horizontal-viewport-segments: 1) | true
+media (vertical-viewport-segments: 1) | (vertical-viewport-segments: 1) | true
+media (device-posture: continuous) | (device-posture: continuous) | true
+media (device-posture) | (device-posture) | true
+media (environment-blending: opaque) | (environment-blending: opaque) | false
+media (nav-controls) | (nav-controls) | false
+media (shape: rect) | (shape: rect) | false
+media (origin-trial-test) | (origin-trial-test) | false
+media (unknown) | (unknown) | false
+media (unknown: 1) | (unknown: 1) | false
+media not (hover) | not (hover) | false
+media not screen | not screen | false
+media not all and (hover) | not all and (hover) | false
+media screen and (hover) | screen and (hover) | true
+media screen and (hover) and (pointer: fine) | screen and (hover) and (pointer: fine) | true
+media (hover) and (pointer: fine) | (hover) and (pointer: fine) | true
+media (hover) or (print) | (hover) or (print) | true
+media not ((hover) and (width)) | not ((hover) and (width)) | false
+media ((hover)) | ((hover)) | true
+media (hover) and (unknown) | (hover) and (unknown) | false
+media (hover) or (unknown) | (hover) or (unknown) | true
+media not (unknown) | not (unknown) | false
+media screen, print | screen, print | true
+media print, (hover) | print, (hover) | true
+media  |  | true
+media , | not all, not all | false
+media screen,,print | screen, not all, print | true
+media and (hover) | not all | false
+media screen and | not all | false
+media (width: 10) | (width: 10) | false
+media (width: 0) | (width: 0) | false
+media (min-width: -1px) | (min-width: -1px) | true
+media (width: calc(400px * 2)) | (width: calc(800px)) | true
+media (min-width: calc(1em + 1px)) | (min-width: calc(1em + 1px)) | true
+media (width: env(x, 800px)) | (width: env(x, 800px)) | false
+media (min-width: 40rem) | (min-width: 40rem) | true
+media (min-width: 10ch) | (min-width: 10ch) | true
+media (min-width: 1lh) | (min-width: 1lh) | true
+media (min-width: 10vw) | (min-width: 10vw) | true
+media screen and (max-width: 100px), (min-width: 1px) | screen and (max-width: 100px), (min-width: 1px) | true
+media (min-width:100px)and (max-width:1000px) | (min-width: 100px) and (max-width: 1000px) | true
+media (min-width: 100px) and(max-width: 1000px) | not all | false
+media (aspect-ratio: 1.3333) | (aspect-ratio: 1.3333 / 1) | false
+media (aspect-ratio: 0/1) | (aspect-ratio: 0 / 1) | false
+media (min-aspect-ratio: 16 / 9) | (min-aspect-ratio: 16 / 9) | false
+media (scripting) and (update: fast) | (scripting) and (update: fast) | true
+media only (hover) | not all | false
+media SCREEN AND (HOVER) | screen and (hover) | true
+media (min-width: 100px) and (hover) or (print) | not all | false
+media (prefers-color-scheme: light) and (prefers-reduced-motion: no-preference) | (prefers-color-scheme: light) and (prefers-reduced-motion: no-preference) | true
+media layer(x) | layer(x) | false
+media (width: 800px) ; | not all | false
+media tv | tv | false
+media handheld | handheld | false
+media projection | projection | false
+media braille | braille | false
+media  |  | true
+supports (display: grid) | true | (display: grid)
+supports (display: grid-lanes) | false | (display: grid-lanes)
+supports (display: nothing) | false | (display: nothing)
+supports (not (display: grid)) | false | (not (display: grid))
+supports (display: grid) and (color: red) | true | (display: grid) and (color: red)
+supports (display: x) or (color: red) | true | (display: x) or (color: red)
+supports (--a: b) | true | (--a: b)
+supports (--a:) | true | (--a:)
+supports (color: red !important) | true | (color: red !important)
+supports (color: color-mix(in srgb, red, blue)) | true | (color: color-mix(in srgb, red, blue))
+supports (color: oklch(70% .1 200)) | true | (color: oklch(70% .1 200))
+supports (color: rgb(from red r g b)) | true | (color: rgb(from red r g b))
+supports (width: 1lh) | true | (width: 1lh)
+supports (width: round(1px, 1px)) | true | (width: round(1px, 1px))
+supports (aspect-ratio: 1) | true | (aspect-ratio: 1)
+supports (backdrop-filter: blur(1px)) | true | (backdrop-filter: blur(1px))
+supports (-webkit-backdrop-filter: blur(1px)) | false | (-webkit-backdrop-filter: blur(1px))
+supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) | true | ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px)))
+supports (position: sticky) | true | (position: sticky)
+supports (gap: 1px) | true | (gap: 1px)
+supports (animation-timeline: view()) | true | (animation-timeline: view())
+supports (animation-timeline: scroll()) | true | (animation-timeline: scroll())
+supports (anchor-name: --a) | true | (anchor-name: --a)
+supports (position-area: top) | true | (position-area: top)
+supports (view-transition-name: a) | true | (view-transition-name: a)
+supports (text-wrap: balance) | true | (text-wrap: balance)
+supports (text-wrap: pretty) | true | (text-wrap: pretty)
+supports (field-sizing: content) | true | (field-sizing: content)
+supports (corner-shape: squircle) | true | (corner-shape: squircle)
+supports (interpolate-size: allow-keywords) | true | (interpolate-size: allow-keywords)
+supports (-webkit-touch-callout: none) | false | (-webkit-touch-callout: none)
+supports (-webkit-appearance: none) | true | (-webkit-appearance: none)
+supports (-moz-appearance: none) | false | (-moz-appearance: none)
+supports (-ms-ime-align: auto) | false | (-ms-ime-align: auto)
+supports (font: -apple-system-body) | false | (font: -apple-system-body)
+supports (hanging-punctuation: first) | false | (hanging-punctuation: first)
+supports (-webkit-hyphens: none) | false | (-webkit-hyphens: none)
+supports (margin-trim: inline) | false | (margin-trim: inline)
+supports (padding: env(safe-area-inset-top)) | true | (padding: env(safe-area-inset-top))
+supports (padding: max(0px)) | true | (padding: max(0px))
+supports (width: -webkit-fill-available) | true | (width: -webkit-fill-available)
+supports (width: -moz-available) | false | (width: -moz-available)
+supports (width: stretch) | true | (width: stretch)
+supports (height: 100dvh) | true | (height: 100dvh)
+supports (height: 100svh) | true | (height: 100svh)
+supports (overflow: clip) | true | (overflow: clip)
+supports (overflow: overlay) | true | (overflow: overlay)
+supports (object-fit: cover) | true | (object-fit: cover)
+supports (contain: paint) | true | (contain: paint)
+supports (content-visibility: auto) | true | (content-visibility: auto)
+supports (accent-color: red) | true | (accent-color: red)
+supports (scrollbar-gutter: stable) | true | (scrollbar-gutter: stable)
+supports (scrollbar-width: thin) | true | (scrollbar-width: thin)
+supports (scrollbar-color: red blue) | true | (scrollbar-color: red blue)
+supports (offset-path: path("M0 0")) | true | (offset-path: path("M0 0"))
+supports (mask-image: linear-gradient(red, blue)) | true | (mask-image: linear-gradient(red, blue))
+supports (-webkit-mask-image: none) | true | (-webkit-mask-image: none)
+supports (mask: none) | true | (mask: none)
+supports (clip-path: polygon(0 0)) | true | (clip-path: polygon(0 0))
+supports (clip-path: shape(from 0 0, close)) | true | (clip-path: shape(from 0 0, close))
+supports (grid-template-columns: subgrid) | true | (grid-template-columns: subgrid)
+supports (grid-template-rows: masonry) | false | (grid-template-rows: masonry)
+supports (font-variation-settings: "a" 1) | false | (font-variation-settings: "a" 1)
+supports (font-tech: x) | false | (font-tech: x)
+supports (initial-letter: 2) | true | (initial-letter: 2)
+supports (text-box: trim-both cap alphabetic) | true | (text-box: trim-both cap alphabetic)
+supports (text-box-trim: trim-both) | true | (text-box-trim: trim-both)
+supports (leading-trim: both) | false | (leading-trim: both)
+supports (line-clamp: 2) | false | (line-clamp: 2)
+supports (-webkit-line-clamp: 2) | true | (-webkit-line-clamp: 2)
+supports (-webkit-text-stroke: 1px red) | true | (-webkit-text-stroke: 1px red)
+supports (-webkit-text-fill-color: red) | true | (-webkit-text-fill-color: red)
+supports (background-clip: text) | true | (background-clip: text)
+supports (color: light-dark(red, blue)) | true | (color: light-dark(red, blue))
+supports (transition-behavior: allow-discrete) | true | (transition-behavior: allow-discrete)
+supports (overlay: auto) | true | (overlay: auto)
+supports (inset: 0) | true | (inset: 0)
+supports (margin-inline: 0) | true | (margin-inline: 0)
+supports (rotate: 1deg) | true | (rotate: 1deg)
+supports (translate: 1px) | true | (translate: 1px)
+supports (transform-style: preserve-3d) | true | (transform-style: preserve-3d)
+supports (will-change: transform) | true | (will-change: transform)
+supports (touch-action: none) | true | (touch-action: none)
+supports (user-select: none) | true | (user-select: none)
+supports (zoom: 1) | true | (zoom: 1)
+supports (widows: 2) | true | (widows: 2)
+supports (columns: 2) | true | (columns: 2)
+supports (shape-outside: circle()) | true | (shape-outside: circle())
+supports (image-rendering: pixelated) | true | (image-rendering: pixelated)
+supports (image-rendering: crisp-edges) | true | (image-rendering: crisp-edges)
+supports (backface-visibility: 1px) | false | (backface-visibility: 1px)
+supports (quotes: 1px) | false | (quotes: 1px)
+supports (order: a) | false | (order: a)
+supports (z-index: 1.5) | false | (z-index: 1.5)
+supports (opacity: 1px) | false | (opacity: 1px)
+supports (color: nocolor) | false | (color: nocolor)
+supports (width: 10) | false | (width: 10)
+supports (border: 1px solid red) | true | (border: 1px solid red)
+supports (border: nothing) | false | (border: nothing)
+supports (all: initial) | true | (all: initial)
+supports (nonexistent: 1) | false | (nonexistent: 1)
+supports (COLOR: RED) | true | (COLOR: RED)
+supports (color:red) | true | (color:red)
+supports ( color : red ) | true | ( color : red )
+supports color: red | false | no rule
+supports not (color: red) | false | not (color: red)
+supports not (nonexistent: 1) | true | not (nonexistent: 1)
+supports selector(:has(a)) | true | selector(:has(a))
+supports selector(:is(a, :nope)) | false | selector(:is(a, :nope))
+supports selector(:nope) | false | selector(:nope)
+supports selector(::before) | true | selector(::before)
+supports selector(::nope) | false | selector(::nope)
+supports selector(::-webkit-nope) | false | selector(::-webkit-nope)
+supports selector(::-moz-selection) | false | selector(::-moz-selection)
+supports selector(::-webkit-scrollbar) | true | selector(::-webkit-scrollbar)
+supports selector(:focus-visible) | true | selector(:focus-visible)
+supports selector(:dir(rtl)) | true | selector(:dir(rtl))
+supports selector(:open) | true | selector(:open)
+supports selector(:popover-open) | true | selector(:popover-open)
+supports selector(:user-valid) | true | selector(:user-valid)
+supports selector(:state(a)) | true | selector(:state(a))
+supports selector(:host-context(a)) | true | selector(:host-context(a))
+supports selector(a > b) | true | selector(a > b)
+supports selector(a, b) | false | selector(a, b)
+supports selector(& a) | true | selector(& a)
+supports selector(:nth-child(1 of a)) | true | selector(:nth-child(1 of a))
+supports selector(::part(a)) | true | selector(::part(a))
+supports selector(::view-transition) | true | selector(::view-transition)
+supports selector(::highlight(a)) | true | selector(::highlight(a))
+supports selector(::details-content) | true | selector(::details-content)
+supports selector(::marker) | true | selector(::marker)
+supports selector(::scroll-button(up)) | true | selector(::scroll-button(up))
+supports selector(:autofill) | true | selector(:autofill)
+supports selector(:-webkit-autofill) | true | selector(:-webkit-autofill)
+supports selector(:-moz-focusring) | false | selector(:-moz-focusring)
+supports selector(:-webkit-any(a)) | true | selector(:-webkit-any(a))
+supports selector(:heading) | false | selector(:heading)
+supports selector(:interest-source) | true | selector(:interest-source)
+supports selector(a:hover) | true | selector(a:hover)
+supports not selector(:nope) | true | not selector(:nope)
+supports selector(:has(:has(a))) | false | selector(:has(:has(a)))
+supports font-tech(color-COLRv1) | true | font-tech(color-COLRv1)
+supports font-tech(variations) | true | font-tech(variations)
+supports font-tech(incremental) | false | font-tech(incremental)
+supports font-tech(nope) | false | font-tech(nope)
+supports font-format(woff2) | true | font-format(woff2)
+supports font-format(opentype) | true | font-format(opentype)
+supports font-format(embedded-opentype) | false | font-format(embedded-opentype)
+supports font-format(nope) | false | font-format(nope)
+supports at-rule(@layer) | true | at-rule(@layer)
+supports at-rule(@nope) | false | at-rule(@nope)
+supports named-feature(x) | false | named-feature(x)
+supports env(safe-area-inset-top) | false | env(safe-area-inset-top)
+supports (selector(a)) | true | (selector(a))
+supports not ((selector(a))) | false | not ((selector(a)))
+supports supports(display: grid) | false | supports(display: grid)

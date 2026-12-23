@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><style>
+div { width: 60px; height: 20px; color: rgb(1, 2, 3); background-color: rgb(4, 5, 6) }
+:root { --c: #336699; --l: 60% }
+#a1 { color: color-mix(in srgb, red 30%, blue); background-color: color-mix(in srgb, red 30%, blue) } #a2 { color: color-mix(in oklab, var(--c) 40%, transparent); background-color: color-mix(in oklab, var(--c) 40%, transparent) }
+#a3 { color: oklch(0.7 0.1 200); background: oklch(0.7 0.1 200) } #a4 { color: oklab(60% 0.1 -0.1 / 50%); background: oklab(60% 0.1 -0.1 / 50%) } #a5 { color: lab(50% 20 30); background: lab(50% 20 30) } #a6 { color: lch(50% 40 120); background: lch(50% 40 120) }
+#a7 { color: color(display-p3 1 0 0); background: color(display-p3 1 0 0) } #a8 { color: color(srgb 0.2 0.4 0.6); background: color(srgb 0.2 0.4 0.6) } #a9 { color: rgb(from var(--c) r g b / 50%); background: rgb(from var(--c) r g b / 50%) } #b1 { color: hsl(from red calc(h + 120) s l); background: hsl(from red calc(h + 120) s l) }
+#b2 { color: oklch(from var(--c) calc(l * 1.2) c h); background: oklch(from var(--c) calc(l * 1.2) c h) } #b3 { color: rgb(none 100 200); background: rgb(none 100 200) } #b4 { color: hsl(120deg 50 50); background: hsl(120deg 50 50) } #b5 { color: color-mix(in srgb, var(--c), white 20%); border: 2px solid color-mix(in srgb, var(--c), white 20%) }
+#b6 { background: linear-gradient(90deg, oklch(0.7 0.1 200), color-mix(in srgb, red, blue)) } #b7 { background: linear-gradient(in oklch, red, blue) } #b8 { background: conic-gradient(red, blue) } #b9 { background-image: linear-gradient(to right, red 0 50%, blue 50%) } #c1 { box-shadow: 0 0 4px color-mix(in srgb, black 20%, transparent) }
+</style><div id=a1></div><div id=a2></div><div id=a3></div><div id=a4></div><div id=a5></div><div id=a6></div><div id=a7></div><div id=a8></div><div id=a9></div><div id=b1></div><div id=b2></div><div id=b3></div><div id=b4></div><div id=b5></div><div id=b6></div><div id=b7></div><div id=b8></div><div id=b9></div><div id=c1></div><script>
+for (var e of document.querySelectorAll('div')) { var c = getComputedStyle(e); console.log(e.id + ' ' + c.color + ' | ' + c.backgroundColor + ' | ' + c.backgroundImage + ' | ' + c.borderTopColor + ' | ' + c.boxShadow); }
+</script>

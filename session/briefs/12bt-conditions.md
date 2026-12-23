@@ -1,0 +1,34 @@
+# 12bt: what a style sheet may say: media queries, units, pseudo-classes, math, and one check of values
+
+Independent of every other package. Measured on 2026-12-23 in both browsers; **most of this is written in no list of limitations**, and it decides how the pages of today look: a page made with Tailwind 4 writes every responsive rule as `@media (width >= 40rem)`, one of
+Tailwind 3 or Bootstrap `(min-width: 40rem)` or `(hover: hover)`: here none of the three holds, so such pages are drawn as on a telephone.
+
+Your evidence is in `/tmp/claude-0/s/892025117140/scratchpad/briefs/12bt/` (Chromium 159's answers beside each page, `*.chromium`; run a page here with `sh bin/ambitious script FILE`, in Chromium with `NODE_PATH=$(npm root -g) node ../cr-console.js file://FILE`):
+`media-sheet.html` (178 queries inside `@media`), `conditions.html` (the same through `matchMedia`, and 170 `@supports` conditions), `selectors.html` (175 selectors, by `querySelectorAll` and in a sheet), `cssuse.html` (features in wide use), and
+`../12bs/values.html` (335 properties, each with 721 kinds of values and every keyword Chromium knows; `python3 -I ../12bs/compare.py DIR` compares two sweeps; the page takes some minutes here: split it with `mkvalues.py FROM TO OUT`).
+
+**Each item is a step of its own**: finish it with its gates, commit it as `READY: ...`, then go on. In this order:
+
+1. **One evaluator of media queries** (Media Queries 4 and 5), a unit of its own, `src/css/media.c`, called by the cascade (`css_media_matches` in `css.c`: today's knows no range, no `rem`, no `or`, no value of `hover` or `pointer`), by `matchMedia` and its
+   `.media` text (`src/script/window.c`), by `media` attributes, `@import`, `<picture>` and `sizes` (`src/net/net.c`), and the CSSOM's `mediaText`. The whole grammar: ranges from either side, `and`/`or`/`not` and parentheses nested, what is unknown (`<general-enclosed>`, which is neither
+   true nor false), `not all` for a query that does not parse, `calc()` and every unit (of the initial font, not the root's), ratios as numbers, `only`. Every feature Chromium 159 has, with its headless answer (`-webkit-min-device-pixel-ratio`, `resolution`, `display-mode`, `update`,
+   `any-pointer`, `prefers-contrast`, `forced-colors`, `scripting`, `overflow-block`, `color-gamut`, `device-width`, ...); the preferences of `css_set_env` and the scale of `--scale` still decide theirs. A query's change after the page is laid out at another width still works.
+2. **Units**: `ch` and `ex` are taken as half an em: they are the font's `0` and x-height (`max-width: 65ch` is in the prose styles of half the web: 520 px here at 16 px, 578 in Chromium's sans); `cap`, `ic`, `lh` and the root's `rlh`, `rex`, `rch`, `rcap`, `ric`; `vi`, `vb`, and
+   `sv*`, `lv*`, `dv*` in all six directions. In every place a length is read: declarations, `calc()`, shapes, gradients, transforms, grid tracks, SVG's geometry, `font-size` itself (the parent's metrics), `line-height` (`lh` there is the parent's), registered properties, container queries.
+   The module `css` has no fonts: give it the metrics by a function the shaper registers, asked only when such a unit occurs; vertical writing changes `ch` and `ic`.
+3. **Pseudo-classes the matcher does not know**. `:not(:defined)` holds of every element here, and pages write `:not(:defined) { visibility: hidden }`: they are drawn empty. `:defined`, `:state()`, `:lang()`, `:dir()` (16% of page loads, with `dir=auto`), `:read-only` and `:read-write`, `:required`,
+   `:optional`, `:valid`, `:invalid`, `:user-valid`, `:user-invalid`, `:in-range`, `:out-of-range`, `:placeholder-shown` (Bootstrap's floating labels), `:default`, `:indeterminate`, `:checked` of an option, `:open`, `:modal`, `:popover-open`, `:paused` and its kin, `:-webkit-any-link`,
+   `:-webkit-any()`, `:nth-child(... of S)`, `:hover` of nothing as Chromium has it (`html`), `::details-content`, `::highlight()`, `::view-transition*` (known, no box); and what is **not** a selector must drop its rule and throw in `querySelector`, with Blink's message (`:is()` and `:where()` forgive,
+   `:not()`, `:has()` and the rest do not; `:-webkit-` pseudo-elements that are unknown are taken). The validity a control has is in `src/html/forms.c` and the script module. The buckets, the ancestor filter and the invalidation must know each new one.
+4. **Math** (CSS Values 4): `round()` with its strategies, `mod()`, `rem()`, `sin()` to `atan2()`, `pow()`, `sqrt()`, `hypot()`, `log()`, `exp()`, `abs()`, `sign()`, `progress()`, `clamp()` with `none`, `e`, `pi`, `infinity`, `NaN`, in every property and in descriptors, with percentages left open as today's `min()` is;
+   their written form simplified as Blink does; `sibling-index()`, `sibling-count()`, `calc-size()`, `random()`.
+5. **Substitution**: `env()` (18% of page loads; the safe area is 0, the fallback of an unknown name), `attr()` with a type, `if()`, `revert-rule`; invalid at computed-value time as for `var()`. **Keywords of sizes**: `-webkit-fill-available` (14%), `-webkit-fit-content` (13%), `-webkit-max-content`,
+   `-webkit-min-content`, `stretch` in every size, minimum, maximum and `flex-basis`; `overflow: overlay` is `auto`; `letter-spacing` and `word-spacing` in percent; `-webkit-flex` and the rest of `values.html`'s rows that are not colours or images (those are 12bs's).
+6. **One check of values.** `@supports` asks what the cascade accepts; `element.style.setProperty()` and `insertRule` do not: they take 160,078 pairs of `values.html` that Chromium refuses (`backface-visibility: 1px`). One function for the cascade, the CSSOM, `@supports` and, later, `CSS.supports()`;
+   the pairs it accepts are Chromium's 46,857 less those of properties still to come, each written back as Chromium writes it. `@supports` also takes `selector()` with everything of item 3, `font-tech()`, `font-format()`, `at-rule()`, `!important`, `all`.
+
+**Watch for**: a rule under a query is dropped while the sheet is read: what `matchMedia` and the CSSOM say must stay the cascade's own answer; `:has()` with new pseudo-classes; the reasoner's facts (`css_media`, `css_selector`: a rule that now applies shows up in `css_explain`); hostile sheets (nested
+parentheses a million deep, `:lang()` lists, `round(1px, 0px)`, NaN and infinity reaching the layout: Chromium clamps them); the cost of a selector with a new pseudo-class on ten thousand elements.
+
+Gates: the four pages above become fixtures under `tests/` with Chromium's answers (cut to what holds after your items), boxes of a page in `ch`, `lh` and ranges, two pages of real frameworks' output (Tailwind 4's and Bootstrap 5's built sheets, from npm, small pages of your own) with Chromium's boxes; the
+cascade of the large and news pages costs what it did (callgrind, against `main`); valgrind. Bring `docs/limitations.md` up to date: the CSS row gains what stays missing.

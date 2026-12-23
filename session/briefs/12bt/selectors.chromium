@@ -1,0 +1,350 @@
+:any-link | a1 a3 ar sa
+:link | a1 a3 ar sa
+:visited | 
+:-webkit-any-link | a1 a3 ar sa
+:target | 
+:target-within | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':target-within' is not a valid selector.
+:scope | html
+:root | html
+:empty | meta t1 t2 t3 t4 t5 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 ta4 b3 t7 t8 t9 ou pr1 pr2 me t10 ar l1 empty cm d6 v1 au im if ob sa
+:enabled | t1 t2 t3 t5 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 ta4 s1 o1 o2 s2 o3 b1 b2 b3 t7 fs2 t9 t10 d6 d7
+:disabled | t4 fs1 t8
+:checked | c1 r2 o2 o3
+:indeterminate | r3 pr1
+:default | c1 r2 o2 b1
+:required | t1 t2 c3 ta4 s2 t9
+:optional | t3 t4 t5 t6 n1 n2 n3 e1 e2 c1 c2 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 s1 b1 b2 b3 t7 t8 t10 d6 d7
+:valid | t2 t5 t6 n1 n3 e2 c1 c2 r1 r2 r3 m1 ta1 ta3 s1 b1 b3 fs1 t7 f2 t10 d6 d7
+:invalid | f1 t1 n2 e1 c3 p1 ta4 s2 fs2 t9
+:user-valid | 
+:user-invalid | 
+:in-range | n1 n3
+:out-of-range | n2
+:read-only | html head meta title body f1 t3 t4 c1 c2 c3 r1 r2 r3 h1 ta2 s1 o1 o2 s2 o3 b1 b2 b3 fs1 lg t8 fs2 ou pr1 pr2 me f2 a1 a2 a3 ar l1 x empty ws cm l2 l3 l4 l5 l6 l7 d1 d2 d3 d4 d5 de1 su1 de2 su2 di1 di2 po xa xb v1 au im if ob ul li1 li2 li3 li4 h h3 script
+:read-write | t1 t2 t5 t6 n1 n2 n3 e1 e2 p1 m1 ta1 ta3 ta4 t7 t9 t10 d6 d7 ce ci
+:placeholder-shown | t5 ta3
+:autofill | 
+:-webkit-autofill | 
+:focus | 
+:focus-visible | 
+:focus-within | 
+:hover | html
+:active | 
+:open | de1 di1
+:closed | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':closed' is not a valid selector.
+:modal | 
+:popover-open | 
+:fullscreen | 
+:-webkit-full-screen | 
+:picture-in-picture | 
+:defined | html head meta title body f1 t1 t2 t3 t4 t5 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 ta4 s1 o1 o2 s2 o3 b1 b2 b3 fs1 lg t7 t8 fs2 t9 ou pr1 pr2 me f2 t10 a1 a2 a3 ar l1 x empty ws cm l2 l3 l4 l5 l6 l7 d1 d2 d3 d4 d5 d6 d7 de1 su1 de2 su2 di1 di2 po xb ce ci v1 au im if ob sv sa ul li1 li2 li3 li4 h h3 script
+:not(:defined) | xa
+:state(on) | xb
+:heading | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':heading' is not a valid selector.
+:heading(1) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':heading(1)' is not a valid selector.
+:heading(3) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':heading(3)' is not a valid selector.
+:has-slotted | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':has-slotted' is not a valid selector.
+:playing | 
+:paused | v1 au
+:muted | 
+:seeking | 
+:buffering | 
+:stalled | 
+:volume-locked | 
+:interest-source | 
+:interest-target | 
+:target-current | 
+:current | 
+:past | 
+:future | 
+:blank | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':blank' is not a valid selector.
+:local-link | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':local-link' is not a valid selector.
+:active-view-transition | 
+:xr-overlay | 
+:host | 
+:host(x) | 
+:host-context(body) | 
+:-webkit-drag | 
+:window-inactive | 
+:horizontal | 
+:-webkit-autofill-preview | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':-webkit-autofill-preview' is not a valid selector.
+:-internal-x | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':-internal-x' is not a valid selector.
+:lang(fr) | l2 l3 l4
+:lang("fr") | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':lang("fr")' is not a valid selector.
+:lang(FR) | l2 l3 l4
+:lang(fr-CA) | l4
+:lang("*-CA") | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':lang("*-CA")' is not a valid selector.
+:lang(de-DE) | 
+:lang(de, fr) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':lang(de, fr)' is not a valid selector.
+:lang("") | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':lang("")' is not a valid selector.
+:lang(en) | html head meta title body f1 t1 t2 t3 t4 t5 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 ta4 s1 o1 o2 s2 o3 b1 b2 b3 fs1 lg t7 t8 fs2 t9 ou pr1 pr2 me f2 t10 a1 a2 a3 ar l1 x empty ws cm l7 d1 d2 d3 d4 d5 d6 d7 de1 su1 de2 su2 di1 di2 po xa xb ce ci v1 au im if ob sv sa ul li1 li2 li3 li4 h h3 script
+:lang(es) | 
+:lang() | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':lang()' is not a valid selector.
+:lang(1) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':lang(1)' is not a valid selector.
+:dir(rtl) | d1 d2 d3 d6 d7
+:dir(ltr) | html head meta title body f1 t1 t2 t3 t4 t5 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 ta4 s1 o1 o2 s2 o3 b1 b2 b3 fs1 lg t7 t8 fs2 t9 ou pr1 pr2 me f2 t10 a1 a2 a3 ar l1 x empty ws cm l2 l3 l4 l5 l6 l7 d4 d5 de1 su1 de2 su2 di1 di2 po xa xb ce ci v1 au im if ob sv sa ul li1 li2 li3 li4 h h3 script
+:dir(auto) | 
+:dir(RTL) | d1 d2 d3 d6 d7
+:dir() | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':dir()' is not a valid selector.
+:nth-child(1 of .k) | li1
+:nth-child(2n+1 of li) | li1 li3
+:nth-last-child(1 of .k) | li4
+:nth-of-type(2) | t2 ta2 o2 s2 b2 fs2 pr2 f2 a2 empty l4 de2 di2 li2
+:nth-last-of-type(1) | html head meta title body ta4 o2 s2 o3 b2 b3 lg t7 t8 fs2 t9 ou pr2 me f2 t10 a3 ar l1 cm l3 d2 d5 d6 d7 su1 de2 su2 di2 xa xb ce ci v1 au im if ob sv sa ul li4 h h3 script
+:only-child | html o3 t7 t9 t10 l3 d2 su1 su2 ci sa
+:only-of-type | html head meta title body o3 lg t7 t8 t9 ou me t10 ar l1 l3 d2 d5 d6 d7 su1 su2 xa xb ci v1 au im if ob sv sa ul h h3 script
+:first-of-type | html head meta title body f1 t1 ta1 s1 o1 o3 b1 fs1 lg t7 t8 t9 ou pr1 me t10 a1 ar l1 x l2 l3 d2 d5 d6 d7 de1 su1 su2 di1 xa xb ci v1 au im if ob sv sa ul li1 h h3 script
+:nth-child(odd) | html head meta f1 t1 t3 t5 n1 n3 e2 c2 r1 r3 p1 ta1 ta3 s1 o1 o3 b1 b3 lg t7 fs2 t9 pr1 me t10 a1 a3 l1 empty cm l3 l4 l6 d1 d2 d4 d6 de1 su1 su2 di1 po xb ci v1 im ob sa ul li1 li3 h3
+:nth-child(-n+2) | html head meta title body f1 t1 t2 o1 o2 o3 lg t7 t8 t9 f2 t10 l3 d2 su1 su2 ci sa li1 li2
+:nth-child( 2N + 1 ) | html head meta f1 t1 t3 t5 n1 n3 e2 c2 r1 r3 p1 ta1 ta3 s1 o1 o3 b1 b3 lg t7 fs2 t9 pr1 me t10 a1 a3 l1 empty cm l3 l4 l6 d1 d2 d4 d6 de1 su1 su2 di1 po xb ci v1 im ob sa ul li1 li3 h3
+:nth-child(+3) | t3 a1 li3
+:nth-child(n + 3) | t3 t4 t5 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 ta4 s1 s2 b1 b2 b3 fs1 fs2 ou pr1 pr2 me a1 a2 a3 ar l1 x empty ws cm l2 l4 l5 l6 l7 d1 d3 d4 d5 d6 d7 de1 de2 di1 di2 po xa xb ce v1 au im if ob sv ul li3 li4 h h3 script
+:nth-child(1n0) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':nth-child(1n0)' is not a valid selector.
+:nth-child(2 n) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':nth-child(2 n)' is not a valid selector.
+:nth-child() | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':nth-child()' is not a valid selector.
+:is(li, :nope) | li1 li2 li3 li4
+:where(li) | li1 li2 li3 li4
+:is() | 
+:not() | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':not()' is not a valid selector.
+:not(li, div, input) | html head meta title body f1 ta1 ta2 ta3 ta4 s1 o1 o2 s2 o3 b1 b2 fs1 lg fs2 ou pr1 pr2 me f2 a1 a2 a3 ar l1 x empty ws cm l3 d2 d5 d7 de1 su1 de2 su2 di1 di2 xa xb ci v1 au im if ob sv sa ul h h3 script
+:-webkit-any(li, p) | x empty ws cm li1 li2 li3 li4
+:matches(li) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':matches(li)' is not a valid selector.
+:has(> li) | ul
+:has(+ li) | li1 li2 li3
+:has(~ .k) | li1 li2 li3
+:has(li, b) | html body l2 d1 ul
+:has() | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':has()' is not a valid selector.
+:has(:nope) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':has(:nope)' is not a valid selector.
+:is(::before) | 
+ul :is(.k, #li2) | li1 li2 li3 li4
+:not(:is(:enabled, :disabled)):is(input, button) | 
+input[type=text i] | 
+input[type="CHECKBOX" i] | c1 c2 c3
+input[type="CHECKBOX"] | c1 c2 c3
+[lang|=fr] | l2 l4
+[id^=li] | li1 li2 li3 li4
+[id$="1"] | f1 t1 n1 e1 c1 r1 h1 p1 m1 ta1 s1 o1 b1 fs1 pr1 a1 l1 d1 de1 su1 di1 v1 li1
+[id*="i"] | di1 di2 ci im if li1 li2 li3 li4
+[class~=k] | li1 li3 li4
+[id="li1" s] | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '[id="li1" s]' is not a valid selector.
+[nope|id] | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '[nope|id]' is not a valid selector.
+[*|id=li1] | li1
+[|id=li1]|* | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '[|id=li1]|*' is not a valid selector.
+li + li | li2 li3 li4
+li ~ .k | li3 li4
+body > ul li | li1 li2 li3 li4
+svg|a|*|li | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'svg|a|*|li' is not a valid selector.
+li:first-child:not(.x) | li1
+a:not([href]) | a2
+#li1.k | li1
+.k.k|li||li | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '.k.k|li||li' is not a valid selector.
+li >> li | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'li >> li' is not a valid selector.
+li /deep/ li | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'li /deep/ li' is not a valid selector.
+li! | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'li!' is not a valid selector.
+:nth-col(1) | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ':nth-col(1)' is not a valid selector.
+li:hover | 
+li::before | 
+li:before | 
+::nope | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '::nope' is not a valid selector.
+::-webkit-nope | 
+::-moz-nope | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '::-moz-nope' is not a valid selector.
+LI | li1 li2 li3 li4
+[ID=li1] | li1
+[data-x=] | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '[data-x=]' is not a valid selector.
+[id=1] | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '[id=1]' is not a valid selector.
+[id=li1|li2] | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '[id=li1|li2]' is not a valid selector.
+li, | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'li,' is not a valid selector.
+,li | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': ',li' is not a valid selector.
+li,,li | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'li,,li' is not a valid selector.
+li >  | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'li > ' is not a valid selector.
+> li | SyntaxError: Failed to execute 'querySelectorAll' on 'Document': '> li' is not a valid selector.
+\6c i | li1 li2 li3 li4
+#\6c i1 | li1
+.\6b  | li1 li3 li4
+:not(li | html head meta title body f1 t1 t2 t3 t4 t5 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 ta1 ta2 ta3 ta4 s1 o1 o2 s2 o3 b1 b2 b3 fs1 lg t7 t8 fs2 t9 ou pr1 pr2 me f2 t10 a1 a2 a3 ar l1 x empty ws cm l2 l3 l4 l5 l6 l7 d1 d2 d3 d4 d5 d6 d7 de1 su1 de2 su2 di1 di2 po xa xb ce ci v1 au im if ob sv sa ul h h3 script
+:is(li | li1 li2 li3 li4
+a:any-link:not(:visited) | a1 a3 sa
+:enabled:invalid | t1 n2 e1 c3 p1 ta4 s2 fs2 t9
+:required:invalid | t1 c3 ta4 s2 t9
+input:not(:placeholder-shown) | t1 t2 t3 t4 t6 n1 n2 n3 e1 e2 c1 c2 c3 r1 r2 r3 h1 p1 m1 b3 t7 t8 t9 t10 d6
+input:focus ~ b | 
+form:invalid | f1
+fieldset:valid | fs1
+form:valid | f2
+select:invalid | s2
+:optional:not(input) | ta1 ta2 ta3 s1 b1 b2 d7
+sheet :any-link | 1 :any-link 4
+sheet :link | 1 :link 4
+sheet :visited | 1 :visited 0
+sheet :-webkit-any-link | 1 :-webkit-any-link 4
+sheet :target | 1 :target 0
+sheet :target-within | 0 
+sheet :scope | 1 :scope 0
+sheet :root | 1 :root 0
+sheet :empty | 1 :empty 44
+sheet :enabled | 1 :enabled 33
+sheet :disabled | 1 :disabled 2
+sheet :checked | 1 :checked 4
+sheet :indeterminate | 1 :indeterminate 2
+sheet :default | 1 :default 4
+sheet :required | 1 :required 6
+sheet :optional | 1 :optional 29
+sheet :valid | 1 :valid 21
+sheet :invalid | 1 :invalid 1
+sheet :user-valid | 1 :user-valid 0
+sheet :user-invalid | 1 :user-invalid 0
+sheet :in-range | 1 :in-range 2
+sheet :out-of-range | 1 :out-of-range 1
+sheet :read-only | 1 :read-only 0
+sheet :read-write | 1 :read-write 20
+sheet :placeholder-shown | 1 :placeholder-shown 2
+sheet :autofill | 1 :autofill 0
+sheet :-webkit-autofill | 1 :-webkit-autofill 0
+sheet :focus | 1 :focus 0
+sheet :focus-visible | 1 :focus-visible 0
+sheet :focus-within | 1 :focus-within 0
+sheet :hover | 1 :hover 0
+sheet :active | 1 :active 0
+sheet :open | 1 :open 2
+sheet :closed | 0 
+sheet :modal | 1 :modal 0
+sheet :popover-open | 1 :popover-open 0
+sheet :fullscreen | 1 :fullscreen 0
+sheet :-webkit-full-screen | 1 :-webkit-full-screen 0
+sheet :picture-in-picture | 1 :picture-in-picture 0
+sheet :defined | 1 :defined 0
+sheet :not(:defined) | 1 :not(:defined) 1
+sheet :state(on) | 1 :state(on) 1
+sheet :heading | 0 
+sheet :heading(1) | 0 
+sheet :heading(3) | 0 
+sheet :has-slotted | 0 
+sheet :playing | 1 :playing 0
+sheet :paused | 1 :paused 2
+sheet :muted | 1 :muted 0
+sheet :seeking | 1 :seeking 0
+sheet :buffering | 1 :buffering 0
+sheet :stalled | 1 :stalled 0
+sheet :volume-locked | 1 :volume-locked 0
+sheet :interest-source | 1 :interest-source 0
+sheet :interest-target | 1 :interest-target 0
+sheet :target-current | 1 :target-current 0
+sheet :current | 1 :current 0
+sheet :past | 1 :past 0
+sheet :future | 1 :future 0
+sheet :blank | 0 
+sheet :local-link | 0 
+sheet :active-view-transition | 1 :active-view-transition 0
+sheet :xr-overlay | 1 :xr-overlay 0
+sheet :host | 1 :host 0
+sheet :host(x) | 1 :host(x) 0
+sheet :host-context(body) | 1 :host-context(body) 0
+sheet :-webkit-drag | 1 :-webkit-drag 0
+sheet :window-inactive | 1 :window-inactive 0
+sheet :horizontal | 1 :horizontal 0
+sheet :-webkit-autofill-preview | 0 
+sheet :-internal-x | 0 
+sheet :lang(fr) | 1 :lang(fr) 2
+sheet :lang("fr") | 0 
+sheet :lang(FR) | 1 :lang(FR) 2
+sheet :lang(fr-CA) | 1 :lang(fr-CA) 1
+sheet :lang("*-CA") | 0 
+sheet :lang(de-DE) | 1 :lang(de-DE) 0
+sheet :lang(de, fr) | 0 
+sheet :lang("") | 0 
+sheet :lang(en) | 1 :lang(en) 0
+sheet :lang(es) | 1 :lang(es) 0
+sheet :lang() | 0 
+sheet :lang(1) | 0 
+sheet :dir(rtl) | 1 :dir(rtl) 4
+sheet :dir(ltr) | 1 :dir(ltr) 0
+sheet :dir(auto) | 1 :dir(auto) 0
+sheet :dir(RTL) | 1 :dir(RTL) 4
+sheet :dir() | 0 
+sheet :nth-child(1 of .k) | 1 :nth-child(1 of .k) 1
+sheet :nth-child(2n+1 of li) | 1 :nth-child(2n+1 of li) 2
+sheet :nth-last-child(1 of .k) | 1 :nth-last-child(1 of .k) 1
+sheet :nth-of-type(2) | 1 :nth-of-type(2) 14
+sheet :nth-last-of-type(1) | 1 :nth-last-of-type(1) 0
+sheet :only-child | 1 :only-child 0
+sheet :only-of-type | 1 :only-of-type 0
+sheet :first-of-type | 1 :first-of-type 0
+sheet :nth-child(odd) | 1 :nth-child(2n+1) 0
+sheet :nth-child(-n+2) | 1 :nth-child(-n+2) 0
+sheet :nth-child( 2N + 1 ) | 1 :nth-child(2n+1) 0
+sheet :nth-child(+3) | 1 :nth-child(3) 3
+sheet :nth-child(n + 3) | 1 :nth-child(n+3) 70
+sheet :nth-child(1n0) | 0 
+sheet :nth-child(2 n) | 0 
+sheet :nth-child() | 0 
+sheet :is(li, :nope) | 1 :is(li) 4
+sheet :where(li) | 1 :where(li) 4
+sheet :is() | 1 :is() 0
+sheet :not() | 0 
+sheet :not(li, div, input) | 1 :not(li, div, input) 0
+sheet :-webkit-any(li, p) | 1 :-webkit-any(li, p) 8
+sheet :matches(li) | 0 
+sheet :has(> li) | 1 :has(> li) 1
+sheet :has(+ li) | 1 :has(+ li) 3
+sheet :has(~ .k) | 1 :has(~ .k) 3
+sheet :has(li, b) | 1 :has(li, b) 0
+sheet :has() | 0 
+sheet :has(:nope) | 0 
+sheet :is(::before) | 1 :is() 0
+sheet ul :is(.k, #li2) | 1 ul :is(.k, #li2) 4
+sheet :not(:is(:enabled, :disabled)):is(input, button) | 1 :not(:is(:enabled, :disabled)):is(input, button) 0
+sheet input[type=text i] | 1 input[type="text" i] 0
+sheet input[type="CHECKBOX" i] | 1 input[type="CHECKBOX" i] 3
+sheet input[type="CHECKBOX"] | 1 input[type="CHECKBOX"] 3
+sheet [lang|=fr] | 1 [lang|="fr"] 2
+sheet [id^=li] | 1 [id^="li"] 4
+sheet [id$="1"] | 1 [id$="1"] 8
+sheet [id*="i"] | 1 [id*="i"] 9
+sheet [class~=k] | 1 [class~="k"] 3
+sheet [id="li1" s] | 0 
+sheet [nope|id] | 0 
+sheet [*|id=li1] | 1 [*|id="li1"] 1
+sheet [|id=li1]|* | 0 
+sheet li + li | 1 li + li 3
+sheet li ~ .k | 1 li ~ .k 2
+sheet body > ul li | 1 body > ul li 4
+sheet svg|a|*|li | 0 
+sheet li:first-child:not(.x) | 1 li:first-child:not(.x) 1
+sheet a:not([href]) | 1 a:not([href]) 1
+sheet #li1.k | 1 #li1.k 1
+sheet .k.k|li||li | 0 
+sheet li >> li | 0 
+sheet li /deep/ li | 0 
+sheet li! | 0 
+sheet :nth-col(1) | 0 
+sheet li:hover | 1 li:hover 0
+sheet li::before | 1 li::before 0
+sheet li:before | 1 li::before 0
+sheet ::nope | 0 
+sheet ::-webkit-nope | 1 ::-webkit-nope 0
+sheet ::-moz-nope | 0 
+sheet LI | 1 li 4
+sheet [ID=li1] | 1 [id="li1"] 1
+sheet [data-x=] | 0 
+sheet [id=1] | 0 
+sheet [id=li1|li2] | 0 
+sheet li, | 0 
+sheet ,li | 0 
+sheet li,,li | 0 
+sheet li >  | 0 
+sheet > li | 0 
+sheet \6c i | 1 li 4
+sheet #\6c i1 | 1 #li1 1
+sheet .\6b  | 1 .k 3
+sheet :not(li | 0 
+sheet :is(li | 0 
+sheet a:any-link:not(:visited) | 1 a:any-link:not(:visited) 3
+sheet :enabled:invalid | 1 :enabled:invalid 8
+sheet :required:invalid | 1 :required:invalid 5
+sheet input:not(:placeholder-shown) | 1 input:not(:placeholder-shown) 25
+sheet input:focus ~ b | 1 input:focus ~ b 0
+sheet form:invalid | 1 form:invalid 1
+sheet fieldset:valid | 1 fieldset:valid 1
+sheet form:valid | 1 form:valid 1
+sheet select:invalid | 1 select:invalid 1
+sheet :optional:not(input) | 1 :optional:not(input) 7

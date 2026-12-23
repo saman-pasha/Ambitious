@@ -1,0 +1,178 @@
+116 properties with no computed value here: The keyword 'slider-vertical' specified to an 'appearance' property is not standardized. It will be removed in the future. Use <input type=range style="writing-mode: vertical-lr; direction: rtl"> instead. Unsafe attempt to load URL file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/x.png from frame with URL file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/values.html. 'file:' URLs are treated as unique security origins.  Unsafe attempt to load URL file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/x.svg#f from frame with URL file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/values.html. 'file:' URLs are treated as unique security origins. all animation animation-range background border border-block border-block-color border-block-end border-block-start border-block-style border-block-width border-bottom border-color border-image border-inline border-inline-color border-inline-end border-inline-start border-inline-style border-inline-width border-left border-radius border-right border-spacing border-style border-top border-width column-rule columns contain-intrinsic-size container flex flex-flow font font-synthesis font-variant gap grid grid-area grid-column grid-gap grid-row grid-template inset inset-block inset-inline list-style margin margin-block margin-inline marker mask offset outline overflow overscroll-behavior padding padding-block padding-inline page-break-after page-break-before page-break-inside place-content place-items place-self position-try scroll-margin scroll-margin-block scroll-margin-inline scroll-padding scroll-padding-block scroll-padding-inline scroll-timeline text-emphasis text-wrap transition view-timeline -webkit-border-radius -webkit-box-shadow -webkit-column-count -webkit-columns -webkit-flex -webkit-mask -webkit-mask-box-image -webkit-text-stroke -webkit-text-emphasis -webkit-transform -webkit-transition -webkit-animation -webkit-filter -webkit-border-before -webkit-border-start -webkit-margin-start -webkit-padding-start -webkit-appearance -webkit-user-select -webkit-box-flex -webkit-box-align -webkit-box-pack -webkit-box-orient -webkit-line-clamp -webkit-background-size -webkit-background-clip -webkit-tap-highlight-color Failed to load resource: net::ERR_FILE_NOT_FOUND Access to SVG document at 'file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/x.png' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https. Failed to load resource: net::ERR_FAILED Access to SVG document at 'file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/x.svg#f' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https. Access to image at 'file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/x.png' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https. Access to image at 'file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/a.png' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https. Access to image at 'file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/b.png' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https. Access to image at 'file:///tmp/claude-0/s/892025117140/scratchpad/briefs/12bs/x.svg#f' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+4826 pairs compute otherwise, of 427 values
+ 84 attr(data-x px, 3px)  <- background-position 0% 0% / 5px 50%; y 0px / 5px
+ 83 env(nothing, 7px)  <- background-position 0% 0% / 7px 50%; y 0px / 7px
+ 83 attr(data-x type(<length>), 3px)  <- background-position 0% 0% / 3px 50%; y 0px / 3px
+ 82 calc(1px + env(safe-area-inset-top))  <- background-position 0% 0% / 1px 50%; y 0px / 1px
+ 80 1ex  <- background-position 8px 50% / 7.34375px 50%; y 8px / 7.34375px
+ 80 1rex  <- background-position 0% 0% / 7.34375px 50%; y 0px / 7.34375px
+ 80 1rch  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 80 1cap  <- background-position 0% 0% / 10.4766px 50%; y 0px / 10.4766px
+ 80 1rcap  <- background-position 0% 0% / 10.4766px 50%; y 0px / 10.4766px
+ 80 1rlh  <- background-position 0% 0% / 18px 50%; y 0px / 18px
+ 80 1vi  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 80 1vb  <- background-position 0% 0% / 6px 50%; y 0px / 6px
+ 80 1svi  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 80 1svb  <- background-position 0% 0% / 6px 50%; y 0px / 6px
+ 80 1svmin  <- background-position 0% 0% / 6px 50%; y 0px / 6px
+ 80 1svmax  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 80 1lvi  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 80 1lvb  <- background-position 0% 0% / 6px 50%; y 0px / 6px
+ 80 1lvmin  <- background-position 0% 0% / 6px 50%; y 0px / 6px
+ 80 1lvmax  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 80 1dvi  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 80 1dvb  <- background-position 0% 0% / 6px 50%; y 0px / 6px
+ 80 1dvmin  <- background-position 0% 0% / 6px 50%; y 0px / 6px
+ 80 1dvmax  <- background-position 0% 0% / 8px 50%; y 0px / 8px
+ 79 1ic  <- background-position 0% 0% / 16px 50%; y 0px / 16px
+ 79 1ric  <- background-position 0% 0% / 16px 50%; y 0px / 16px
+ 79 1lh  <- background-position 0% 0% / 20px 50%; y 0px / 20px
+ 50 env(safe-area-inset-top)  <- background-position 0% 0% / 0px 50%; word-spacing normal / 0px
+ 26 min(10px, 20%)  <- background-position 0% 0% / min(10px, 20%) 50%; transform-origin min(10px, 20%) / 10px 25px
+ 25 clamp(1px, 5%, 100px)  <- background-position 0% 0% / clamp(1px, 5%, 100px) 50%; transform-origin clamp(1px, 5%, 100px) / 5px 25px
+ 23 calc(1px + 10%)  <- background-size calc(10% + 1px) / calc(10% + 1px) auto; transform-origin calc(10% + 1px) / 11px 25px
+ 22 if(else: 3px)  <- cx 0px / 3px; y 0px / 3px
+ 21 clamp(none, 5px, 3px)  <- cx 0px / 3px; y 0px / 3px
+ 21 round(10.4px, 1px)  <- cx 0px / 10px; y 0px / 10px
+ 21 round(up, 10.4px, 5px)  <- cx 0px / 15px; y 0px / 15px
+ 21 round(down, 10.4px, 5px)  <- cx 0px / 10px; y 0px / 10px
+ 21 mod(18px, 5px)  <- cx 0px / 3px; y 0px / 3px
+ 21 calc(10px * sin(30deg))  <- cx 0px / 5px; y 0px / 5px
+ 21 calc(10px * cos(60deg))  <- cx 0px / 5px; y 0px / 5px
+ 21 calc(10px * tan(45deg))  <- cx 0px / 10px; y 0px / 10px
+ 21 calc(1px * pow(2, 3))  <- cx 0px / 8px; y 0px / 8px
+ 21 calc(1px * sqrt(16))  <- cx 0px / 4px; y 0px / 4px
+ 21 hypot(3px, 4px)  <- cx 0px / 5px; y 0px / 5px
+ 21 calc(1px * log(8, 2))  <- cx 0px / 3px; y 0px / 3px
+ 21 abs(-5px)  <- cx 0px / 5px; y 0px / 5px
+ 21 calc(1px * pi)  <- cx 0px / 3.14159px; y 0px / 3.14159px
+ 21 calc(infinity * 1px)  <- cx 0px / 3.35544e+07px; y 0px / 3.35544e+07px
+ 21 calc(1px * atan2(1, 1) / 1deg)  <- cx 0px / 45px; y 0px / 45px
+ 21 calc(1px * progress(5, 0, 10))  <- cx 0px / 0.5px; y 0px / 0.5px
+ 20 attr(data-x)  <- animation-name none / \35 ; word-spacing normal / 0px
+ 20 attr(data-x, "y")  <- animation-name none / \35 ; word-spacing normal / 0px
+ 20 round(to-zero, -10.4px, 5px)  <- cx 0px / -10px; y 0px / -10px
+ 20 rem(-18px, 5px)  <- cx 0px / -3px; y 0px / -3px
+ 20 calc(1px * exp(0))  <- cx 0px / 1px; y 0px / 1px
+ 20 calc(1px * sign(-5px))  <- cx 0px / -1px; y 0px / -1px
+ 20 calc(1px * sibling-index())  <- cx 0px / 1px; y 0px / 1px
+ 20 calc(1px * sibling-count())  <- cx 0px / 1px; y 0px / 1px
+ 20 random(1px, 1px)  <- cx 0px / 1px; y 0px / 1px
+ 17 rgb(none 1 2)  <- background-color rgb(0, 1, 2) / color(srgb none 0.00392157 0.00784314); text-decoration none / color(srgb none 0.00392157 0.00784314)
+ 17 hsl(1turn 50% none)  <- background-color rgb(0, 0, 0) / hsl(0 50% none); text-decoration none / hsl(0 50% none)
+ 17 lab(50% 20 30)  <- background-color rgba(0, 0, 0, 0) / lab(50 20 30); text-decoration none / lab(50 20 30)
+ 17 lab(50 20% none / .5)  <- background-color rgba(0, 0, 0, 0) / lab(50 25 none / 0.5); text-decoration none / lab(50 25 none / 0.5)
+ 17 lch(50% 40 120)  <- background-color rgba(0, 0, 0, 0) / lch(50 40 120); text-decoration none / lch(50 40 120)
+ 17 lch(50 40% 120deg / .5)  <- background-color rgba(0, 0, 0, 0) / lch(50 60 120 / 0.5); text-decoration none / lch(50 60 120 / 0.5)
+ 17 oklab(60% 0.1 -0.1)  <- background-color rgba(0, 0, 0, 0) / oklab(0.6 0.1 -0.1); text-decoration none / oklab(0.6 0.1 -0.1)
+ 17 oklab(.6 25% none / 50%)  <- background-color rgba(0, 0, 0, 0) / oklab(0.6 0.1 none / 0.5); text-decoration none / oklab(0.6 0.1 none / 0.5)
+ 17 oklch(70% 0.1 200)  <- background-color rgba(0, 0, 0, 0) / oklch(0.7 0.1 200); text-decoration none / oklch(0.7 0.1 200)
+ 17 oklch(0.7 30% 200deg / .5)  <- background-color rgba(0, 0, 0, 0) / oklch(0.7 0.12 200 / 0.5); text-decoration none / oklch(0.7 0.12 200 / 0.5)
+ 17 color(srgb 0.2 0.4 0.6)  <- background-color rgba(0, 0, 0, 0) / color(srgb 0.2 0.4 0.6); text-decoration none / color(srgb 0.2 0.4 0.6)
+ 17 color(srgb 20% 40% 60% / .5)  <- background-color rgba(0, 0, 0, 0) / color(srgb 0.2 0.4 0.6 / 0.5); text-decoration none / color(srgb 0.2 0.4 0.6 / 0.5)
+ 17 color(srgb-linear .2 .4 .6)  <- background-color rgba(0, 0, 0, 0) / color(srgb-linear 0.2 0.4 0.6); text-decoration none / color(srgb-linear 0.2 0.4 0.6)
+ 17 color(display-p3 1 0 0)  <- background-color rgba(0, 0, 0, 0) / color(display-p3 1 0 0); text-decoration none / color(display-p3 1 0 0)
+ 17 color(display-p3-linear 1 0 0)  <- background-color rgba(0, 0, 0, 0) / color(display-p3-linear 1 0 0); text-decoration none / color(display-p3-linear 1 0 0)
+ 17 color(rec2020 1 0 0)  <- background-color rgba(0, 0, 0, 0) / color(rec2020 1 0 0); text-decoration none / color(rec2020 1 0 0)
+ 17 color(a98-rgb 1 0 0)  <- background-color rgba(0, 0, 0, 0) / color(a98-rgb 1 0 0); text-decoration none / color(a98-rgb 1 0 0)
+ 17 color(prophoto-rgb 1 0 0)  <- background-color rgba(0, 0, 0, 0) / color(prophoto-rgb 1 0 0); text-decoration none / color(prophoto-rgb 1 0 0)
+ 17 color(xyz .2 .4 .6)  <- background-color rgba(0, 0, 0, 0) / color(xyz-d65 0.2 0.4 0.6); text-decoration none / color(xyz-d65 0.2 0.4 0.6)
+ 17 color(xyz-d50 .2 .4 .6)  <- background-color rgba(0, 0, 0, 0) / color(xyz-d50 0.2 0.4 0.6); text-decoration none / color(xyz-d50 0.2 0.4 0.6)
+ 17 color(xyz-d65 .2 .4 .6)  <- background-color rgba(0, 0, 0, 0) / color(xyz-d65 0.2 0.4 0.6); text-decoration none / color(xyz-d65 0.2 0.4 0.6)
+ 17 color(srgb none 2 -1)  <- background-color rgba(0, 0, 0, 0) / color(srgb none 2 -1); text-decoration none / color(srgb none 2 -1)
+ 17 color-mix(in srgb, red, blue)  <- background-color rgba(0, 0, 0, 0) / color(srgb 0.5 0 0.5); text-decoration none / color(srgb 0.5 0 0.5)
+ 17 color-mix(in srgb, red 30%, blue)  <- background-color rgba(0, 0, 0, 0) / color(srgb 0.3 0 0.7); text-decoration none / color(srgb 0.3 0 0.7)
+ 17 color-mix(in srgb, red 30%, blue 20%)  <- background-color rgba(0, 0, 0, 0) / color(srgb 0.6 0 0.4 / 0.5); text-decoration none / color(srgb 0.6 0 0.4 / 0.5)
+ 17 color-mix(red, blue)  <- background-color rgba(0, 0, 0, 0) / oklab(0.539974 0.0962086 -0.0928316); text-decoration none / oklab(0.539974 0.0962086 -0.0928316)
+ 17 color-mix(in oklab, red, transparent)  <- background-color rgba(0, 0, 0, 0) / oklab(0.627966 0.22488 0.125859 / 0.5); text-decoration none / oklab(0.627966 0.22488 0.125859 / 0.5)
+ 17 color-mix(in oklch, red, blue)  <- background-color rgba(0, 0, 0, 0) / oklch(0.539974 0.285457 326.643); text-decoration none / oklch(0.539974 0.285457 326.643)
+ 17 color-mix(in oklch longer hue, red, blue)  <- background-color rgba(0, 0, 0, 0) / oklch(0.539974 0.285457 146.643); text-decoration none / oklch(0.539974 0.285457 146.643)
+ 17 color-mix(in hsl, red, blue 25%)  <- background-color rgba(0, 0, 0, 0) / color(srgb 1 0 0.5); text-decoration none / color(srgb 1 0 0.5)
+ 17 color-mix(in hwb increasing hue, red, blue)  <- background-color rgba(0, 0, 0, 0) / color(srgb 0 1 0); text-decoration none / color(srgb 0 1 0)
+ 17 color-mix(in lab, red, blue)  <- background-color rgba(0, 0, 0, 0) / lab(41.9277 74.5607 -21.0676); text-decoration none / lab(41.9277 74.5607 -21.0676)
+ 17 color-mix(in lch, red, blue)  <- background-color rgba(0, 0, 0, 0) / lch(41.9277 119.034 351.112); text-decoration none / lch(41.9277 119.034 351.112)
+ 17 color-mix(in srgb-linear, red, blue)  <- background-color rgba(0, 0, 0, 0) / color(srgb-linear 0.5 -6.85395e-9 0.5); text-decoration none / color(srgb-linear 0.5 -6.85395e-9 0.5)
+ 17 color-mix(in display-p3, red, blue)  <- background-color rgba(0, 0, 0, 0) / color(display-p3 0.458734 0.100055 0.549017); text-decoration none / color(display-p3 0.458734 0.100055 0.549017)
+ 17 color-mix(in xyz, red, blue)  <- background-color rgba(0, 0, 0, 0) / color(xyz-d65 0.296439 0.142411 0.484861); text-decoration none / color(xyz-d65 0.296439 0.142411 0.484861)
+ 17 color-mix(in srgb, currentcolor, blue)  <- background-color rgba(0, 0, 0, 0) / color(srgb 0.00196078 0.00392157 0.505882); text-decoration none / color(srgb 0.00196078 0.00392157 0.505882)
+ 17 lab(from red l a b)  <- background-color rgba(0, 0, 0, 0) / lab(54.29 80.8198 69.8997); text-decoration none / lab(54.29 80.8198 69.8997)
+ 17 lch(from red l c h)  <- background-color rgba(0, 0, 0, 0) / lch(54.29 106.854 40.856); text-decoration none / lch(54.29 106.854 40.856)
+ 17 oklab(from red l a b)  <- background-color rgba(0, 0, 0, 0) / oklab(0.627966 0.22488 0.125859); text-decoration none / oklab(0.627966 0.22488 0.125859)
+ 17 oklch(from red calc(l * .5) c h)  <- background-color rgba(0, 0, 0, 0) / oklch(0.313983 0.257704 29.2346); text-decoration none / oklch(0.313983 0.257704 29.2346)
+ 17 color(from red srgb r g b)  <- background-color rgba(0, 0, 0, 0) / color(srgb 1 0 0); text-decoration none / color(srgb 1 0 0)
+ 17 color(from red display-p3 r g b)  <- background-color rgba(0, 0, 0, 0) / color(display-p3 0.91753 0.200241 0.138502); text-decoration none / color(display-p3 0.91753 0.200241 0.138502)
+ 17 -webkit-link  <- background-color rgba(0, 0, 0, 0) / rgb(0, 0, 238); text-decoration none / rgb(0, 0, 238)
+ 17 -webkit-activelink  <- background-color rgba(0, 0, 0, 0) / rgb(255, 0, 0); text-decoration none / rgb(255, 0, 0)
+ 17 calc(100% / 3)  <- background-size calc(33.3333%) / 33.3333% auto; translate calc(33.3333%) / 33.3333%
+ 15 revert-rule  <- animation-name revert-rule / none; transition-property revert-rule / all
+ 15 max(10px, 2em)  <- background-position 0% 0% / 32px 50%; translate max(10px, 32px) / 32px
+ 15 calc(NaN * 1px)  <- grid-auto-columns auto / 0px; translate none / 0px
+ 14 calc(1.6)  <- animation-iteration-count 1 / 1.6; y 1.6px / calc(1.6px)
+ 14 revert-layer  <- block-size 20px / 50px; word-spacing normal / 0px
+ 13 calc(2 * 3)  <- animation-iteration-count 1 / 6; y 6px / calc(6px)
+ 13 0  <- background-size 0px / 0px auto; translate 0 / 0px
+ 13 calc-size(fit-content, size)  <- block-size 50px / 20px; width 100px / 24px
+ 12 calc(0.5)  <- animation-iteration-count 1 / 0.5; y 0.5px / calc(0.5px)
+ 12 AccentColor  <- animation-name rgb(0, 117, 255) / AccentColor; transition-property rgb(0, 117, 255) / AccentColor
+ 12 AccentColorText  <- animation-name rgb(255, 255, 255) / AccentColorText; transition-property rgb(255, 255, 255) / AccentColorText
+ 12 Canvas  <- animation-name rgb(255, 255, 255) / Canvas; transition-property rgb(255, 255, 255) / Canvas
+ 12 CanvasText  <- animation-name rgb(0, 0, 0) / CanvasText; transition-property rgb(0, 0, 0) / CanvasText
+ 12 LinkText  <- animation-name rgb(0, 0, 238) / LinkText; transition-property rgb(0, 0, 238) / LinkText
+ 12 VisitedText  <- animation-name rgb(85, 26, 139) / VisitedText; transition-property rgb(85, 26, 139) / VisitedText
+ 12 ActiveText  <- animation-name rgb(255, 0, 0) / ActiveText; transition-property rgb(255, 0, 0) / ActiveText
+ 12 ButtonFace  <- animation-name rgb(239, 239, 239) / ButtonFace; transition-property rgb(239, 239, 239) / ButtonFace
+ 12 ButtonText  <- animation-name rgb(0, 0, 0) / ButtonText; transition-property rgb(0, 0, 0) / ButtonText
+ 12 ButtonBorder  <- animation-name rgb(0, 0, 0) / ButtonBorder; transition-property rgb(0, 0, 0) / ButtonBorder
+ 12 Field  <- animation-name rgb(255, 255, 255) / Field; transition-property rgb(255, 255, 255) / Field
+ 12 FieldText  <- animation-name rgb(0, 0, 0) / FieldText; transition-property rgb(0, 0, 0) / FieldText
+ 12 Highlight  <- animation-name rgba(0, 65, 198, 0.8) / Highlight; transition-property rgba(0, 65, 198, 0.8) / Highlight
+ 12 HighlightText  <- animation-name rgb(255, 255, 255) / HighlightText; transition-property rgb(255, 255, 255) / HighlightText
+ 12 SelectedItem  <- animation-name rgb(25, 103, 210) / SelectedItem; transition-property rgb(25, 103, 210) / SelectedItem
+ 12 SelectedItemText  <- animation-name rgb(255, 255, 255) / SelectedItemText; transition-property rgb(255, 255, 255) / SelectedItemText
+ 12 Mark  <- animation-name rgb(255, 255, 0) / Mark; transition-property rgb(255, 255, 0) / Mark
+ 12 MarkText  <- animation-name rgb(0, 0, 0) / MarkText; transition-property rgb(0, 0, 0) / MarkText
+ 12 GrayText  <- animation-name rgb(128, 128, 128) / GrayText; transition-property rgb(128, 128, 128) / GrayText
+ 12 calc(10px)  <- background-size calc(10px) / 10px auto; translate calc(10px) / 10px
+ 12 calc(1px * 2 - 4px)  <- background-size auto / 0px auto; translate calc(-2px) / -2px
+ 12 calc((1px))  <- background-size calc(1px) / 1px auto; translate calc(1px) / 1px
+ 12 calc(2 * calc(1px + 2px))  <- background-size calc(6px) / 6px auto; translate calc(6px) / 6px
+ 12 round(10.4)  <- cx 0px / calc(10px); y 0px / calc(10px)
+ 11 url(x.png)  <- backdrop-filter url("x.png") / url("file:///tmp/claude-0/s/892025117140/scratchpad/briefs; stroke url("x.png") / url("file:///tmp/claude-0/s/892025117140/scratchpad/briefs
+ 11 url("x.png")  <- backdrop-filter url("x.png") / url("file:///tmp/claude-0/s/892025117140/scratchpad/briefs; stroke url("x.png") / url("file:///tmp/claude-0/s/892025117140/scratchpad/briefs
+ 11 url(x.svg#f)  <- backdrop-filter url("x.svg#f") / url("file:///tmp/claude-0/s/892025117140/scratchpad/briefs; stroke url("x.svg#f") / url("file:///tmp/claude-0/s/892025117140/scratchpad/briefs
+ 10 revert  <- display inline / block; word-spacing normal / 0px
+  9 150%  <- background-size 150% / 150% auto; transform-origin 150% / 150px 25px
+  9 calc-size(auto, size + 10px)  <- block-size 50px / 30px; width 100px / 410px
+  8 currentcolor  <- animation-name rgb(1, 2, 3) / currentcolor; transition-property rgb(1, 2, 3) / currentcolor
+  8 1cqw  <- background-position 0% 0% / 8px 50%; transform-origin 8px / 8px 25px
+  8 1cqh  <- background-position 0% 0% / 6px 50%; transform-origin 6px / 6px 25px
+  8 1cqi  <- background-position 0% 0% / 8px 50%; transform-origin 8px / 8px 25px
+  8 1cqb  <- background-position 0% 0% / 6px 50%; transform-origin 6px / 6px 25px
+  8 1cqmin  <- background-position 0% 0% / 6px 50%; transform-origin 6px / 6px 25px
+  8 1cqmax  <- background-position 0% 0% / 8px 50%; transform-origin 8px / 8px 25px
+  8 10%  <- background-size 10% / 10% auto; transform-origin 10% / 10px 25px
+  8 -webkit-fill-available  <- block-size 50px / 300px; width 100px / 400px
+  8 stretch  <- block-size 50px / 300px; width 100px / 400px
+  8 inherit  <- fill black / rgb(0, 0, 0); word-spacing normal / 0px
+  8 initial  <- fill black / rgb(0, 0, 0); word-spacing normal / 0px
+  8 unset  <- fill black / rgb(0, 0, 0); word-spacing normal / 0px
+  8 -10%  <- flood-opacity -0.1 / 0; transform-origin -10% / -10px 25px
+  7 WindowText  <- animation-name rgb(0, 0, 0) / WindowText; transition-property rgb(0, 0, 0) / WindowText
+  7 menu  <- animation-name rgb(255, 255, 255) / menu; transition-property rgb(255, 255, 255) / menu
+  6 1cm  <- background-size 37.7953px / 37.7953px auto; transform-origin 37.7953px / 37.7953px 25px
+  6 1mm  <- background-size 3.77953px / 3.77953px auto; transform-origin 3.77953px / 3.77953px 25px
+  6 4Q  <- background-size 3.77953px / 3.77953px auto; transform-origin 3.77953px / 3.77953px 25px
+  6 1pt  <- background-size 1.33333px / 1.33333px auto; transform-origin 1.33333px / 1.33333px 25px
+  6 var(--n, 4px)  <- background-size 4px / 4px auto; transform-origin 4px / 4px 25px
+  6 rotateX  <- color-scheme rotatex / rotateX; transition-property rotatex / rotateX
+  6 rotateY  <- color-scheme rotatey / rotateY; transition-property rotatey / rotateY
+  6 rotateZ  <- color-scheme rotatez / rotateZ; transition-property rotatez / rotateZ
+  6 scaleX  <- color-scheme scalex / scaleX; transition-property scalex / scaleX
+  6 scaleY  <- color-scheme scaley / scaleY; transition-property scaley / scaleY
+  6 scaleZ  <- color-scheme scalez / scaleZ; transition-property scalez / scaleZ
+  6 skewX  <- color-scheme skewx / skewX; transition-property skewx / skewX
+  6 skewY  <- color-scheme skewy / skewY; transition-property skewy / skewY
+  6 translateX  <- color-scheme translatex / translateX; transition-property translatex / translateX
+  6 translateY  <- color-scheme translatey / translateY; transition-property translatey / translateY
+  6 translateZ  <- color-scheme translatez / translateZ; transition-property translatez / translateZ
+[('text-decoration', 170), ('transform-origin', 120), ('perspective-origin', 119), ('stroke-dasharray', 100), ('mask-size', 87), ('fill', 77), ('background-size', 74), ('grid-template-columns', 65), ('grid-template-rows', 65), ('grid-auto-columns', 63), ('grid-auto-rows', 63), ('object-position', 63), ('stroke', 62), ('translate', 61), ('perspective', 60), ('rx', 58), ('ry', 58), ('cx', 57), ('cy', 57), ('mask-position', 57), ('stroke-dashoffset', 57), ('x', 57), ('y', 57), ('r', 53), ('stroke-width', 53), ('outline-color', 46), ('background-color', 45), ('border-block-end-color', 45), ('border-block-start-color', 45), ('border-bottom-color', 45), ('border-inline-end-color', 45), ('border-inline-start-color', 45), ('border-left-color', 45), ('border-right-color', 45), ('border-top-color', 45), ('color', 45), ('flood-color', 45), ('lighting-color', 45), ('stop-color', 45), ('content', 43), ('min-height', 43), ('min-width', 43), ('width', 41), ('height', 39), ('background-position', 38), ('color-scheme', 38), ('inline-size', 38), ('min-block-size', 38), ('min-inline-size', 38), ('block-size', 36), ('word-spacing', 36), ('letter-spacing', 35), ('list-style-type', 35), ('margin-inline-end', 34), ('margin-right', 34), ('max-height', 34), ('max-width', 34), ('outline-offset', 34), ('transition-property', 34), ('background-image', 33), ('mask-image', 33), ('animation-name', 32), ('counter-increment', 32), ('counter-reset', 32), ('container-name', 31), ('flex-basis', 30), ('line-height', 30), ('margin-block-end', 30), ('margin-block-start', 30), ('margin-bottom', 30), ('margin-inline-start', 30), ('margin-left', 30), ('margin-top', 30), ('padding-block-end', 30), ('padding-block-start', 30), ('padding-bottom', 30), ('padding-inline-end', 30), ('padding-inline-start', 30), ('padding-left', 30), ('padding-right', 30), ('padding-top', 30), ('max-block-size', 29), ('max-inline-size', 29), ('vertical-align', 29), ('bottom', 28), ('column-gap', 28), ('inset-block-end', 28), ('inset-block-start', 28), ('inset-inline-end', 28), ('inset-inline-start', 28)]

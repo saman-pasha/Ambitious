@@ -1,0 +1,178 @@
+@media all | true
+@media screen | true
+@media print | false
+@media only screen | true
+@media not print | true
+@media speech | false
+@media (width) | true
+@media (width: 800px) | true
+@media (min-width: 100px) | true
+@media (max-width: 100px) | false
+@media (width >= 600px) | true
+@media (400px <= width < 1000px) | true
+@media (600px < width) | true
+@media (height) | true
+@media (min-height: 1em) | true
+@media (orientation: landscape) | true
+@media (orientation) | true
+@media (aspect-ratio: 4/3) | true
+@media (min-aspect-ratio: 1/1) | true
+@media (aspect-ratio > 1) | true
+@media (device-width: 800px) | true
+@media (min-device-width: 100px) | true
+@media (device-height) | true
+@media (device-aspect-ratio) | true
+@media (resolution: 1dppx) | true
+@media (min-resolution: 1dppx) | true
+@media (min-resolution: 1.5dppx) | false
+@media (resolution >= 96dpi) | true
+@media (resolution) | true
+@media (min-resolution: 2x) | false
+@media (-webkit-min-device-pixel-ratio: 1) | true
+@media (-webkit-min-device-pixel-ratio: 1.5) | false
+@media (-webkit-device-pixel-ratio: 1) | true
+@media (-webkit-max-device-pixel-ratio: 1) | true
+@media (-webkit-device-pixel-ratio) | true
+@media (-webkit-transform-3d) | true
+@media (-webkit-animation) | false
+@media (-moz-touch-enabled) | false
+@media (-ms-high-contrast: active) | false
+@media (min--moz-device-pixel-ratio: 1) | false
+@media (hover) | true
+@media (hover: hover) | true
+@media (hover: none) | false
+@media (any-hover) | true
+@media (any-hover: hover) | true
+@media (any-hover: none) | false
+@media (pointer) | true
+@media (pointer: fine) | true
+@media (pointer: coarse) | false
+@media (pointer: none) | false
+@media (any-pointer: fine) | true
+@media (any-pointer: coarse) | false
+@media (any-pointer: none) | false
+@media (update) | true
+@media (update: fast) | true
+@media (update: slow) | false
+@media (update: none) | false
+@media (scan: progressive) | false
+@media (grid) | false
+@media (grid: 0) | true
+@media (color) | true
+@media (min-color: 8) | true
+@media (color: 8) | true
+@media (color-index) | false
+@media (color-index: 0) | true
+@media (monochrome) | false
+@media (monochrome: 0) | true
+@media (color-gamut: srgb) | true
+@media (color-gamut: p3) | false
+@media (color-gamut: rec2020) | false
+@media (color-gamut) | true
+@media (dynamic-range: standard) | true
+@media (dynamic-range: high) | false
+@media (video-dynamic-range: standard) | false
+@media (video-dynamic-range: high) | false
+@media (inverted-colors: none) | false
+@media (inverted-colors) | false
+@media (prefers-color-scheme) | true
+@media (prefers-color-scheme: light) | true
+@media (prefers-color-scheme: dark) | false
+@media (prefers-color-scheme: no-preference) | false
+@media (prefers-reduced-motion) | false
+@media (prefers-reduced-motion: reduce) | false
+@media (prefers-reduced-motion: no-preference) | true
+@media (prefers-reduced-transparency) | false
+@media (prefers-reduced-transparency: no-preference) | true
+@media (prefers-reduced-data) | false
+@media (prefers-reduced-data: no-preference) | false
+@media (prefers-contrast) | false
+@media (prefers-contrast: no-preference) | true
+@media (prefers-contrast: more) | false
+@media (prefers-contrast: custom) | false
+@media (forced-colors) | false
+@media (forced-colors: none) | true
+@media (forced-colors: active) | false
+@media (display-mode) | true
+@media (display-mode: browser) | true
+@media (display-mode: standalone) | false
+@media (display-mode: fullscreen) | false
+@media (display-mode: minimal-ui) | false
+@media (display-mode: picture-in-picture) | false
+@media (display-state: normal) | false
+@media (resizable: true) | false
+@media (scripting) | true
+@media (scripting: enabled) | true
+@media (scripting: none) | false
+@media (scripting: initial-only) | false
+@media (overflow-block) | true
+@media (overflow-block: scroll) | true
+@media (overflow-inline: scroll) | true
+@media (horizontal-viewport-segments) | true
+@media (horizontal-viewport-segments: 1) | true
+@media (vertical-viewport-segments: 1) | true
+@media (device-posture: continuous) | true
+@media (device-posture) | true
+@media (environment-blending: opaque) | false
+@media (nav-controls) | false
+@media (shape: rect) | false
+@media (origin-trial-test) | false
+@media (unknown) | false
+@media (unknown: 1) | false
+@media not (hover) | false
+@media not screen | false
+@media not all and (hover) | false
+@media screen and (hover) | true
+@media screen and (hover) and (pointer: fine) | true
+@media (hover) and (pointer: fine) | true
+@media (hover) or (print) | true
+@media not ((hover) and (width)) | false
+@media ((hover)) | true
+@media (hover) and (unknown) | false
+@media (hover) or (unknown) | true
+@media not (unknown) | false
+@media screen, print | true
+@media print, (hover) | true
+@media  | true
+@media , | false
+@media screen,,print | true
+@media and (hover) | false
+@media screen and | false
+@media (width: 10) | false
+@media (width: 0) | false
+@media (min-width: -1px) | true
+@media (width: calc(400px * 2)) | true
+@media (min-width: calc(1em + 1px)) | true
+@media (width: env(x, 800px)) | false
+@media (min-width: 40rem) | true
+@media (min-width: 10ch) | true
+@media (min-width: 1lh) | true
+@media (min-width: 10vw) | true
+@media screen and (max-width: 100px), (min-width: 1px) | true
+@media (min-width:100px)and (max-width:1000px) | true
+@media (min-width: 100px) and(max-width: 1000px) | false
+@media (aspect-ratio: 1.3333) | false
+@media (aspect-ratio: 0/1) | false
+@media (min-aspect-ratio: 16 / 9) | false
+@media (scripting) and (update: fast) | true
+@media only (hover) | false
+@media SCREEN AND (HOVER) | true
+@media (min-width: 100px) and (hover) or (print) | false
+@media (prefers-color-scheme: light) and (prefers-reduced-motion: no-preference) | true
+@media layer(x) | false
+@media (width: 800px) ; | false
+@media tv | false
+@media handheld | false
+@media projection | false
+@media braille | false
+@media  | true
+@media (width >= 40rem) | true
+@media (40rem <= width) | true
+@media (width < 40rem) | false
+@media (40rem <= width < 64rem) | true
+@media (height > 100px) | true
+@media (width >= 48rem) and (hover: hover) | true
+@media (orientation: portrait) | false
+@media screen and (width >= 40em) | true
+@media (min-width: 640px) and (max-width: 767.98px) | false
+@media (min-width: 50em), print | true
