@@ -20,7 +20,7 @@ A decision that changes is edited where it stands, and the reason is noted.
 |---|---|---|
 | **cicilang** (1.6.195) | Compiler for every browser module | Safe Modern C (C17/C23) lowered to LLVM IR; the ownership check (`own`, `move`, borrows, `x tie y`); `defer`; `:=`; macros written in cocolog (`#include "m.pl"`, `#cocolog … #end`); **type macros** (`vector<int>`), **C text with holes** (`ccl_c_items/3`), functions made at their first call (`fn_N/3`), calls found by the first argument's type, **autodrop**, of a struct's vectors too |
 | **ccllib** | The standard library of that C | `vector`, `array`, `deque`, `list`, `forward_list`, `stack`, `queue`, `priority_queue`, `set`/`multiset`, `map`/`multimap`, the four `unordered_*`. Each is a cocolog macro file. |
-| **cocolog** (4.0.3) | Reasoning, contracts, generation | A Prolog in the SWI-Prolog 9.0.4 dialect, with one namespace. It has an MVCC store embedded over ZiguratIP (`--embed DIR`), `library(process)`, `library(html)`/`xml`/`json`, and the flow libraries for charting and debugging Prolog. |
+| **cocolog** (4.0.4) | Reasoning, contracts, generation | A Prolog in the SWI-Prolog 9.0.4 dialect, with one namespace. It has an MVCC store embedded over ZiguratIP (`--embed DIR`), `library(process)`, `library(html)`/`xml`/`json`, and the flow libraries for charting and debugging Prolog. |
 | **ZiguratIP** (1.0.9) | Durable store | MVCC storage engine. It is reached only as cocolog's store, as cicilang reaches it. |
 | **Cicili** (3.3.0) | Builds the toolchain | Transpiles cocolog, ZiguratIP's MVCCS and cicilang's native modules. No browser module is written in it. |
 | **LLVM** (18) | Back end | Embedded in cicilang through llvm-c. |
@@ -1883,6 +1883,45 @@ be built side by side and merged without touching each other's.
   ms, then 0.65; the scripted page's scripts 6.9 ms, then 7.1: the interfaces made, 0.58 million
   instructions); inline styles, now checked and written as Chromium writes them, 10,000 writes and
   5,000 reads in 24.6 ms, where the earlier splice took 15.5 (Chromium 8.7).
+- **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
+  the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
+  is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
+  Nothing is developed on that branch; once its packages are on `main` it can be deleted.
+- **Packages to come.** What a page's scripts find missing was measured on 2026-12-23 name by name
+  (`tools/bench/idl.js` lists every interface of a window with its members, their kinds, lengths, order and
+  flags; `tests/chromium.idl` is Chromium 159's answer): 789 of 939 interfaces are not there, and of the objects
+  that are, a `div` lacks 280 of 371 members, the document 236 of 302, a text node 47 of 80, an `input` 42 of its
+  own 59, an `img` 23 of 26, the window 987 of 1,241 names. No accessor is on a prototype
+  (`Object.getOwnPropertyDescriptor(Node.prototype, 'firstChild')` is undefined, which React, Svelte and zone.js
+  read), a node's own property is not seen, and a custom element's own `title` or `value` is passed over for the
+  built-in one. In this order:
+  - **12bo apps drawn in the browser, and a page's text** (being built, beside 12at's first item, for an agent
+    that reads pages through Ambitious): the servers' permissions (CORS), `<base href>`, `URL` and
+    `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
+    `ambitious text PAGE`, documents of plain text. Measured on 2026-12-23, words drawn of those Chromium draws:
+    react.dev 977 of 983, nextjs.org/docs 548 of 548, MUI's guide 387 of 412 (rendered on their servers); React's
+    TodoMVC 14 of 105, a React shop 0 of 299, docsify 0 of 651 (drawn by scripts, which stop at `URL`,
+    `document.location` or `IntersectionObserver`), React 19 from a module CDN 0 of 22;
+  - **12at the core platform**: item 1, the interfaces, from one table that every package below adds to
+    (parents, constructors, accessors on prototypes made when first looked at, Web IDL's lookup order and checks);
+    item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
+    `unhandledrejection`), `DOMException`, `AbortController`; item 3, `URL`, `URLSearchParams`,
+    `structuredClone`, `atob`, `Blob` and `File`, `performance`'s entries, `CSS.supports`, random values;
+  - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content`, further documents, `Attr`,
+    ranges and the selection, walkers, XPath, `DOMParser`, `XMLSerializer`;
+  - **12bl the elements' own members**: some 600 reflected attributes, links, images a script makes, tables,
+    ARIA; **12bm forms**: `select`, fields' values and selections, `dialog`, popover, `innerText`, scrolling,
+    `document.cookie`;
+  - **12ay canvas 2D** with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
+  - **12bp what a browser refuses**: `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `integrity`, mixed
+    content, Chromium's 19 redirects, a limit on a script's time and memory (`docs/security.md`);
+  - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
+    Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
+    12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
+  - of CSS: 12bd nesting and 12be sizing by ratio, tables and floats (being built), 12bk what Chromium 159
+    changed since 153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj
+    anchors, scroll-driven animations and view transitions; of JavaScript: 12bf errors' stacks and deep
+    recursion (being built), V8's newer built-ins (`Float16Array`, `DisposableStack`, `SuppressedError`).
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
 
