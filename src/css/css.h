@@ -48,6 +48,9 @@ void css_set_scripting(int on);
 
 /* a script's selector list against the element x (src/script): 1 when x matches */
 int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n);
+/* how many tests a rule's match has before the rule's are made with what they find kept (src/css/match.c), which gives the same
+   answers; 0: every rule's are made so from the first on (the tests hold one way to the other); less: as it was */
+void css_set_light(int tests);
 
 /* ---- container queries (CSS Conditional 5): what layout tells the cascade ----
    The cascade answers a query that asks a container whose size it does not know as

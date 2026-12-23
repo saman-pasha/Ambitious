@@ -13,9 +13,9 @@
    - of a list (an :is()'s, a :not()'s, an @scope's roots) and an element: whether one of its selectors
      matches. A list is known by its text, wherever it stands: the parent's list in each of a parent's
      hundred nested rules is one, and the & of a & in a & are not two to the power of their depth;
-   - of a list: its selectors, split; one of many has them filed by a key of their subject's (an id, a
-     class, an attribute, a type), as the rules are, so that an element is asked those alone whose key
-     it has;
+   - of a list (a :has()'s too): its selectors, split; one of many has them filed by a key of their
+     subject's (an id, a class, an attribute, a type), as the rules are, so that an element is asked
+     those alone whose key it has;
    - of an element and a list: how many of its siblings before it the list matches (:nth-child(An+B of S)).
    A selector's place is its bytes' in the store's text, which only grows. The tables are of a bounded
    size: past it they begin anew, and the tests are made again.
@@ -83,10 +83,12 @@ static void mt_put(css_mtab *t, uint32_t a, uint32_t b, uint32_t c, uint32_t d, 
 /* ---- what is kept of heavy matches ---- */
 
 /* a list of selectors: its first place in the text, its length, how deep in functions it stands (deeper than the matcher
-   reads, nothing holds), another of the same hash; its selectors [first, first + count), filed by their keys or not */
+   reads, nothing holds; MEMO_REL more: a :has()'s), another of the same hash; its selectors [first, first + count), filed by
+   their keys or not */
 typedef struct css_mlist { uint32_t at, n, same, first, count; int depth, filed; } css_mlist;
-/* a selector of a list: its compounds, each one's start from the list's; the next one with its key (from 1) */
-typedef struct css_malt { uint32_t parts, nparts, next; } css_malt;
+/* a selector of a list: its compounds, each one's start from the list's; the next one with its key (from 1); the combinator a
+   relative one begins with */
+typedef struct css_malt { uint32_t parts, nparts, next; char lead; } css_malt;
 
 /* the most places of the table of what was found (20 bytes each), and the most selectors of lists kept: past them a table
    begins anew. A list longer than MEMO_LONGEST is read as it is written; one of more than MEMO_FEW selectors has them filed */
@@ -96,6 +98,8 @@ enum { MEMO_MOST = 1 << 20, MEMO_ALTS = 1 << 19, MEMO_LONGEST = 1 << 20, MEMO_FE
 enum { MEMO_PART, MEMO_LIST, MEMO_HAS, MEMO_LIGHT, MEMO_NTH, MEMO_NTH_END };
 /* what an entry of memo_places is of: a list at its place, or by its text's hash; a function's end */
 enum { MEMO_AT = 1, MEMO_TEXT, MEMO_CLOSE };
+/* the depth of a list of relative selectors, a :has()'s: this more than it is */
+enum { MEMO_REL = 64 };
 
 int css_memo_on;
 static uintptr_t memo_pool;
@@ -159,16 +163,18 @@ static void memo_cut(const char *t, size_t n, uint32_t id, css_mlist *l) {
     for (size_t a = 0; a < n;) {
         size_t b = css_sel_comma(t, n, a);
         css_part ps[CSS_MAXPARTS];
-        size_t k = css_sel_split(t + a, b - a, ps);
+        char lead = 0;
+        size_t k = l->depth >= MEMO_REL ? css_sel_relative(t, a, b, ps, &lead) : css_sel_split(t + a, b - a, ps);
         if (k) {
-            css_malt m = { (uint32_t)len(memo_parts), (uint32_t)k, 0 };
-            for (size_t j = 0; j < k; j++) { ps[j].start += (uint32_t)a; push(memo_parts, ps[j]); }
+            css_malt m = { (uint32_t)len(memo_parts), (uint32_t)k, 0, lead };
+            if (!lead) for (size_t j = 0; j < k; j++) ps[j].start += (uint32_t)a;
+            for (size_t j = 0; j < k; j++) push(memo_parts, ps[j]);
             push(memo_alts, m);
         }
         a = b + 1;
     }
     l->count = (uint32_t)len(memo_alts) - l->first;
-    l->filed = l->count > MEMO_FEW;
+    l->filed = l->count > MEMO_FEW && l->depth < MEMO_REL;
     for (uint32_t q = l->first; l->filed && q < l->first + l->count; q++) {
         css_malt m = at(memo_alts, q);
         css_part p = at(memo_parts, m.parts + m.nparts - 1);
@@ -284,12 +290,24 @@ int css_memo_nth(const dom_document *d, uint32_t x, const css_mstate *ms, const 
     }
 }
 
+uint32_t css_memo_args(const char *s, size_t n, int depth, uint32_t *first) {
+    uint32_t l = memo_list(s, n, depth + MEMO_REL);
+    if (!l) return 0;
+    *first = at(memo_lists, l).first;
+    return at(memo_lists, l).count;
+}
+size_t css_memo_arg(uint32_t q, css_part *parts, char *lead) {
+    css_malt m = at(memo_alts, q);
+    for (uint32_t j = 0; j < m.nparts; j++) parts[j] = at(memo_parts, m.parts + j);
+    *lead = m.lead;
+    return m.nparts;
+}
 int css_memo_has(uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth) {
-    uint32_t l = memo_list(s, n, depth);
+    uint32_t l = memo_list(s, n, depth + MEMO_REL);
     return l ? (int)memo_get(ms->light ? MEMO_LIGHT : MEMO_HAS, l, x, ms) : -1;
 }
 void css_memo_had(uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int holds) {
-    uint32_t l = memo_list(s, n, depth);
+    uint32_t l = memo_list(s, n, depth + MEMO_REL);
     if (l) memo_put(ms->light ? MEMO_LIGHT : MEMO_HAS, l, x, ms, (uint32_t)holds);
 }
 

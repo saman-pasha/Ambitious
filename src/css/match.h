@@ -45,7 +45,11 @@ int css_memo_nth(const dom_document *d, uint32_t x, const css_mstate *ms, const 
 /* whether x is known to have what the :has() of the argument s[0, n) asks (-1: not known); and told */
 int css_memo_has(uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth);
 void css_memo_had(uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int holds);
-/* the ) of the ( at s[i], or n */
+/* the relative selectors of the argument s[0, n) of a :has(), split: how many they are (0: read them as they are written), the
+   first's number in *first; the compounds of one by its number, and the combinator it begins with */
+uint32_t css_memo_args(const char *s, size_t n, int depth, uint32_t *first);
+size_t css_memo_arg(uint32_t q, css_part *parts, char *lead);
+/* the close of the (, the [ or the quote at s[i], or n; the end of the name that begins there */
 size_t css_memo_close(const char *s, size_t n, size_t i);
 
 /* ---- @scope (Cascade 6, 2.5) ---- */
@@ -62,9 +66,11 @@ uint32_t css_scope_far(const dom_document *d, uint32_t x, uint32_t root, const c
 
 /* ---- the matcher (src/css/css.c), called back ---- */
 
-/* the comma from i at its level, or n; a complex selector's compounds (at most CSS_MAXPARTS; 0: it is none); the ) of the ( at i */
+/* the comma from i at its level, or n; a complex selector's compounds (at most CSS_MAXPARTS; 0: it is none), a relative one's,
+   s[a, b), after the combinator *lead; the close of the (, the [ or the quote at i, or the end of the name there */
 size_t css_sel_comma(const char *s, size_t n, size_t i);
 size_t css_sel_split(const char *s, size_t n, css_part *parts);
+size_t css_sel_relative(const char *s, size_t a, size_t b, css_part *parts, char *lead);
 size_t css_sel_close(const char *s, size_t n, size_t i);
 /* the key an element has that the compound s[0, n) matches (its kind, 0 for none; its name's length and hash), and x's keys
    (their number, or -1: more than CSS_MAX_KEYS) */
