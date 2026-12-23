@@ -23,7 +23,7 @@ void lay_ratio_limits(const lay_sizes *z, double *mn, double *mx) {
     *mn = z->minw;
     *mx = z->maxw;
     if (z->rw > 0) {
-        double tmn = z->minh > z->be ? lay_ratio_w(z, z->minh) : 0, tmx = z->maxh < LAY_NOMAX ? lay_ratio_w(z, z->maxh) : LAY_NOMAX;
+        double tmn = z->minh > z->be || z->rbb ? lay_ratio_w(z, z->minh) : 0, tmx = z->maxh < LAY_NOMAX ? lay_ratio_w(z, z->maxh) : LAY_NOMAX;
         if (tmx < tmn) tmx = tmn;
         *mn = lay_most(*mn, lay_least(tmn, *mx));
         *mx = lay_least(*mx, tmx);
