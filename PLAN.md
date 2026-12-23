@@ -2136,13 +2136,13 @@ be built side by side and merged without touching each other's.
   56 of another kind, now 34, all of `Headers`, `Request` and `Response`.
 
   Cost (user time, the least of three runs; callgrind's instructions, a loop's own subtracted), main's build before:
-  100,000 elements given a listener each 9.09 s, now @ADD1@; 100,000 listeners on one element 11.2 s, now @ADDFNS@, of a
-  thousand types 12.1 s, now @ADDTYPES@; one added and removed 100,000 times 16.9 s, now @ADDREMOVE@; 10,000 dispatches 30
-  deep past a thousand listeners of other types 0.98 s, now @OTHER@, with ten listeners on the path 0.042 s, now @DISP10@, with
-  none 0.027 s, now @DISP0@. A dispatch to one listener 5,270 instructions, now @D1@; to none 4,494, now @D0@; `click()`
-  12,791, now @CLICK@; `new Event()` 1,605, now @NEWEV@; the same listener added again 773, now @SAME@; an event's `type`,
-  read from the event and no longer from a slot of its own, 127, now 255. A page of one line of script 12.17 million, now
-  @LINE@.
+  100,000 elements given a listener each 9.09 s, now 0.09 s; 100,000 listeners on one element 11.2 s, now 0.05 s, of a
+  thousand types 12.1 s, now 0.07 s; one added and removed 100,000 times 16.9 s, now 0.03 s; 10,000 dispatches 30 deep
+  past a thousand listeners of other types 0.98 s, now 0.013 s, with ten listeners on the path 0.042 s, now 0.012 s,
+  with none 0.027 s, now 0.016 s. A dispatch to one listener 5,270 instructions, now 2,422; to none 4,494, now 1,647;
+  `click()` 12,791, now 7,088; `new Event()` 1,605, now 1,393; the same listener added again 773, now 807; an event's
+  `type`, read from the event and no longer from a slot of its own, 127, now 255. A page of one line of script 12.17
+  million, now 12.03 million.
 - **12bo Apps drawn in the browser** (what a page of the network, a React app among them, needs before it
   draws), each part measured in Chromium first; what is still to come of it is under "Packages to come":
   - what another origin's server permits, as Fetch has it (`src/net/cors.c`, `src/net/cors.h`: the CORS
@@ -2211,7 +2211,7 @@ be built side by side and merged without touching each other's.
   kinds of value and 966 keywords, Chromium takes 46,857 pairs; 3,835 of them are refused here, 4,880 are written and
   22,571 computed otherwise. **The order goes by use**, by the share of page loads Chrome counts for a feature
   (chromestatus.com, 2026-12-21). `tools/bench/used.html` asks for the 132 script features most pages run into, each
-  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 49 and 9 (48.0% of the use
+  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 52 and 11 (50.0% of the use
   counted; 47 and 8 before the interface table). Each package of the scripts' adds its members to the one table of
   12at's first item (how: the head of `src/script/idl.h`).
 
