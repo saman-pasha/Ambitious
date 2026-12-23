@@ -219,6 +219,7 @@ static int nest_scoped(const char *s, size_t n) {
     }
     return 0;
 }
+int css_nest_names(const char *s, size_t n) { return nest_amp(s, n) || nest_scoped(s, n); }
 /* a selector's subject is a pseudo-element: a :: outside its functions' arguments */
 static int nest_pseudo(const char *s, size_t n) {
     int closed;
@@ -379,7 +380,7 @@ static void nest_complex(const css_nest *p, const char *s, size_t n, int relativ
 /* a canonical selector of an @scope's rule, of its limits, or of another's roots in it: below the scoping root where a
    combinator leads it or it names neither & nor :scope */
 static void nest_in_scope(const char *s, size_t n, vector<char> *out) {
-    if (n && (s[0] == '>' || s[0] == '+' || s[0] == '~' || (!nest_amp(s, n) && !nest_scoped(s, n)))) append_range(*out, ":where(:scope) ", 15);
+    if (n && (s[0] == '>' || s[0] == '+' || s[0] == '~' || !css_nest_names(s, n))) append_range(*out, ":where(:scope) ", 15);
     append_range(*out, s, n);
 }
 

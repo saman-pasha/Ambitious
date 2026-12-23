@@ -7617,11 +7617,11 @@ static int css_element_keys(const dom_document *d, uint32_t x, uint32_t id_atom,
 
 /* the compounds ps of the rule r, which is in an @scope, hold of x: below the nearest of the scoping roots x is in the scope
    of (css_scope_roots) under which they do; *prox the generations up to that root, plus one. Of a ::slotted() rule they hold of
-   the slot sl (0 for another), as its tree sees it (mt), and the root is x, the element assigned, or an ancestor of it in x's own
-   tree (ms), where the slot's host is as any element to the roots' selectors, featureless to the limits' (measured) */
+   the slot sl (0 for another), as its tree sees it (mt), and the root is x, the element assigned, or an ancestor of it as ms
+   has them */
 static int css_scoped_match(const css_style *s, const dom_document *d, uint32_t x, const css_mstate *ms, uint32_t sl, const css_mstate *mt, uint32_t r,
                             const css_part *ps, uint32_t np, uint32_t *prox, int *budget) {
-    uint32_t roots = css_scope_roots(s, d, x, s->rule[r].scope, ms, sl ? mt : 0, budget);
+    uint32_t roots = css_scope_roots(s, d, x, s->rule[r].scope, ms, budget);
     while (roots && *budget >= 0) {
         css_mstate m2 = *mt;
         roots = css_scope_next(roots, &m2.scope);
@@ -11198,8 +11198,9 @@ static int css_shadow_kind(const char *c, size_t n) {
     return CSS_SH_NONE;
 }
 /* where a rule's ::slotted( or ::part( cuts its subject compound, found once in a cascade, not for each element: in got, 1; 2:
-   it has none. of_host: 1 when what is before a ::part() is not its own tree's host by name, 2 when it is (0: not asked yet) */
-typedef struct css_cut { uint32_t len, aa, an, pa, pn; uint8_t got, of_host; } css_cut;
+   it has none. scoped: its argument names the scoping root (an & or a :scope). of_host: 1 when what is before a ::part() is not
+   its own tree's host by name, 2 when it is (0: not asked yet) */
+typedef struct css_cut { uint32_t len, aa, an, pa, pn; uint8_t got, scoped, of_host; } css_cut;
 static vector<css_cut> css_cuts;
 /* the rule r's subject compound cut at its ::slotted( or ::part( (kind's): the rule's parts with the
    subject cut to what comes before it, in ps (np of them); the argument's place in the selector; what
@@ -11220,8 +11221,9 @@ static int css_shadow_cut(const css_style *s, uint32_t r, const vector<css_part>
         size_t close = at0 < cn ? css_block_end(t, cs + cn, open, '(', ')') : cs + cn;
         c.got = 2;
         if (close < cs + cn) {
-            css_cut m = { (uint32_t)at0, (uint32_t)(open + 1), (uint32_t)(close - open - 1), (uint32_t)(close + 1), (uint32_t)(cs + cn - close - 1), 1, 0 };
+            css_cut m = { (uint32_t)at0, (uint32_t)(open + 1), (uint32_t)(close - open - 1), (uint32_t)(close + 1), (uint32_t)(cs + cn - close - 1), 1, 0, 0 };
             c = m;
+            c.scoped = (uint8_t)css_nest_names(t + c.aa, c.an);
         }
         css_cuts[r] = c;
     }
@@ -11333,8 +11335,10 @@ static int css_opens_host(const css_style *s, uint32_t r, const char *c, size_t 
     }
     return 0;
 }
-/* a ::slotted() rule r of the slot sl's tree matches x, assigned to it: the compound before it (and the
-   rest of the selector) the slot as its tree sees it, its argument x; in an @scope, below a scoping root of x's (*prox) */
+/* a ::slotted() rule r of the slot sl's tree matches x, assigned to it: the compound before it (and the rest of the
+   selector) the slot as its tree sees it, its argument x, in which no element is the scoping root; in an @scope, below a
+   scoping root of x's (*prox): to the roots' selectors, and the limits', the slot's host is as any element is, or, where the
+   argument names the root, as its tree sees it (measured) */
 static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, uint32_t x, uint32_t sl, uint32_t tree, const css_mstate *ms,
                                     uint32_t r, const vector<css_part> *parts, const vector<css_rx> *rxs, uint32_t *prox) {
     css_part ps[CSS_MAXPARTS];
@@ -11350,11 +11354,13 @@ static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, u
     m3.tree = 0;
     m3.host = 0;
     m3.pe = 1;
+    m3.scope = CSS_NO_SCOPE;
+    const css_mstate *up = at(css_cuts, r).scoped ? &m2 : ms;
     css_trial tr = css_trial_of(s, r);
     int ok;
     do {
         ok = css_compound(d, x, &m3, t + aa, an, 1, &tr.budget) &&
-             (s->rule[r].scope ? css_scoped_match(s, d, x, ms, sl, &m2, r, ps, np, prox, &tr.budget) : css_parts_match(d, sl, &m2, t, ps, np, 0, &tr.budget));
+             (s->rule[r].scope ? css_scoped_match(s, d, x, up, sl, &m2, r, ps, np, prox, &tr.budget) : css_parts_match(d, sl, &m2, t, ps, np, 0, &tr.budget));
     } while (css_trial_again(&tr, s, r, ok));
     return ok ? 1 | (at(*rxs, r).nparts & ~0xffu) : 0;
 }
