@@ -1,0 +1,108 @@
+== the constructor
+[object ReadableStream] false [] true 0 ReadableStream
+TypeError: Failed to construct 'ReadableStream': Please use the 'new' operator, this DOM object constructor cannot be called as a function. {} TypeError: Failed to construct 'ReadableStream': Cannot convert undefined or null to object {}
+{"start":1} TypeError: Failed to construct 'ReadableStream': underlyingSource.start must be a function or undefined
+{"pull":"x"} TypeError: Failed to construct 'ReadableStream': underlyingSource.pull must be a function or undefined
+{"cancel":{}} TypeError: Failed to construct 'ReadableStream': underlyingSource.cancel must be a function or undefined
+{"type":"x"} RangeError: Failed to construct 'ReadableStream': Invalid type is specified
+{"type":""} RangeError: Failed to construct 'ReadableStream': Invalid type is specified
+{"type":null} RangeError: Failed to construct 'ReadableStream': Invalid type is specified
+{"autoAllocateChunkSize":0,"type":"bytes"} TypeError: Failed to construct 'ReadableStream': autoAllocateChunkSize cannot be 0
+{"autoAllocateChunkSize":0} {}
+{"autoAllocateChunkSize":-1} {}
+-1 undefined RangeError: Failed to construct 'ReadableStream': A queuing strategy's highWaterMark property must be a nonnegative, non-NaN number
+NaN undefined RangeError: Failed to construct 'ReadableStream': A queuing strategy's highWaterMark property must be a nonnegative, non-NaN number
+x undefined RangeError: Failed to construct 'ReadableStream': A queuing strategy's highWaterMark property must be a nonnegative, non-NaN number
+Infinity undefined {}
+null undefined {}
+Symbol() undefined TypeError: Failed to construct 'ReadableStream': Cannot convert a Symbol value to a number
+undefined number TypeError: Failed to construct 'ReadableStream': A queuing strategy's size property must be a function
+undefined object TypeError: Failed to construct 'ReadableStream': A queuing strategy's size property must be a function
+undefined undefined {}
+["strategy.size","strategy.highWaterMark","source.type","source.pull","source.cancel","source.start"]
+RangeError: at the start 7
+1 2 true true {"done":false,"value":"m"}
+== the controller
+[object ReadableStreamDefaultController] true 3 true TypeError: Failed to construct 'ReadableStreamDefaultController': Illegal constructor
+1
+-2
+RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number null refused with RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number TypeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': Cannot enqueue a chunk into an errored readable stream TypeError: Failed to execute 'close' on 'ReadableStreamDefaultController': Cannot close an errored readable stream undefined
+RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number / refused with RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number; RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number / refused with RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number; RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number / refused with RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number; RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number / refused with RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number; RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number / refused with RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number
+Error: no size refused with Error: no size
+TypeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': Cannot enqueue a chunk into a readable stream that is closed or has been requested to be closed TypeError: Failed to execute 'close' on 'ReadableStreamDefaultController': Cannot close a readable stream that has already been requested to be closed 0 undefined
+refused with late refused with late
+0 TypeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': Cannot enqueue a chunk into a readable stream that is closed or has been requested to be closed TypeError: Failed to execute 'close' on 'ReadableStreamDefaultController': Cannot close a readable stream that has already been requested to be closed undefined
+TypeError: Illegal invocation TypeError: Illegal invocation
+== the reader
+[object ReadableStreamDefaultReader] true true true true
+TypeError: Failed to execute 'getReader' on 'ReadableStream': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader
+TypeError: Failed to execute 'tee' on 'ReadableStream': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': Cannot pipe a locked stream
+TypeError: Failed to construct 'ReadableStreamDefaultReader': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader
+TypeError: Failed to construct 'ReadableStreamDefaultReader': 1 argument required, but only 0 present.
+TypeError: Failed to construct 'ReadableStreamDefaultReader': parameter 1 is not of type 'ReadableStream'.
+TypeError: Failed to construct 'ReadableStreamDefaultReader': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+TypeError: Failed to execute 'getReader' on 'ReadableStream': Failed to read the 'mode' property from 'ReadableStreamGetReaderOptions': The provided value 'x' is not a valid enum value of type ReadableStreamReaderMode.
+TypeError: Failed to execute 'getReader' on 'ReadableStream': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader
+TypeError: Failed to execute 'getReader' on 'ReadableStream': The provided value is not of type 'ReadableStreamGetReaderOptions'.
+TypeError: Failed to execute 'getReader' on 'ReadableStream': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader
+refused with TypeError: Failed to execute 'cancel' on 'ReadableStream': Cannot cancel a locked stream refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': Cannot pipe a locked stream
+enqueued a, closed called, 1 {"done":false,"value":"a"}, 2 {"done":false,"value":"b"}, closed, 3 {"done":true,"value":"undefined"}
+false refused with TypeError: Failed to execute 'read' on 'ReadableStreamDefaultReader': This readable stream reader has been released and cannot be used to read from its previous owner stream refused with TypeError: This readable stream reader has been released and cannot be used to monitor the stream's state refused with TypeError: Failed to execute 'cancel' on 'ReadableStreamDefaultReader': This readable stream reader has been released and cannot be used to cancel its previous owner stream
+refused with TypeError: Releasing Default reader refused with TypeError: This readable stream reader has been released and cannot be used to monitor the stream's state false
+{"done":false,"value":"for the second"}
+refused with URIError: broken refused with URIError: broken refused with URIError: broken
+refused with TypeError: Failed to read the 'closed' property from 'ReadableStreamDefaultReader': Illegal invocation refused with TypeError: Failed to execute 'read' on 'ReadableStreamDefaultReader': Illegal invocation refused with TypeError: Failed to execute 'cancel' on 'ReadableStreamDefaultReader': Illegal invocation TypeError: Illegal invocation
+["done","value"] true 1 false
+== pull
+start 2, made, started, pull 2, pull 1
+pull 1, got {"done":false,"value":0}, pull 1, got {"done":false,"value":1}, pull 1, got {"done":false,"value":2}, pull 1, got {"done":false,"value":3}, got {"done":false,"value":4}, got {"done":true,"value":"undefined"}
+[]
+{"done":false,"value":"z1"} {"done":false,"value":"z2"}
+["pull 0","pull 0"]
+["pull"]
+["pull","pull"]
+refused with EvalError: in pull
+refused with rejected
+refused with Error: no start
+200010000
+== cancel
+undefined false {"done":true,"value":"undefined"} ["cancel why true"]
+refused with Error: in cancel
+refused with rejected
+undefined undefined
+refused with broken
+undefined 2
+["closed","read {\"done\":true,\"value\":\"undefined\"}","cancelled undefined"] ["never","TypeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': Cannot enqueue a chunk into a closed readable stream","TypeError: Failed to execute 'close' on 'ReadableStreamDefaultController': Cannot close an errored readable stream","0"]
+== gone through
+[0,1,2]
+[0,1,"cancel undefined"] false {"done":true,"value":"undefined"}
+[0,1] false
+[0,1,2,3,4]
+["cancel undefined","out"]
+[object ReadableStream AsyncIterator] [] function function undefined true true
+["next","return"] 0 0 next true values 0
+{"done":true,"value":"undefined"} {"done":false,"value":2} {"done":false,"value":1} {"done":false,"value":0} {"done":true,"value":"r"} {"done":true,"value":"undefined"}
+{"done":false,"value":0} {"done":true,"value":"early"} {"done":true,"value":"undefined"} {"done":true,"value":"again"}
+refused with TypeError: Failed to execute 'next' on 'AsyncIterator_ReadableStream': Illegal invocation refused with TypeError: Failed to execute 'return' on 'AsyncIterator_ReadableStream': Illegal invocation
+["Error: mid"] false TypeError: Failed to execute 'values' on 'ReadableStream': The provided value is not of type 'ReadableStreamIteratorOptions'. TypeError: Failed to execute 'values' on 'ReadableStream': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader
+== tee
+true 2 true true
+2
+{"done":false,"value":{"n":1}} 3
+true 3
+{"done":false,"value":{"n":2}} {"done":false,"value":{"n":3}} {"done":true,"value":"undefined"} undefined
+{"done":false,"value":{"n":2}} {"done":false,"value":{"n":3}} {"done":true,"value":"undefined"} undefined
+refused with Error: torn refused with Error: torn
+both cancelled ["g","h"]
+["then","g undefined","h undefined"]
+["refused with Error: refuses","refused with Error: refuses"]
+== from
+STOPPED TypeError: ReadableStream.from is not a function     at file:///tmp/claude-0/s/892025117140/scratchpad/12bo/av/streams-read.html:89:33
+== the strategies
+[object CountQueuingStrategy] [object ByteLengthQueuingStrategy] 4 9 1 1 7 3 undefined TypeError: Cannot convert undefined or null to object TypeError: Cannot convert undefined or null to object
+true size 0 size 1 TypeError: c.size is not a constructor true
+TypeError: Failed to construct 'CountQueuingStrategy': 1 argument required, but only 0 present. TypeError: Failed to construct 'CountQueuingStrategy': Failed to read the 'highWaterMark' property from 'QueuingStrategyInit': Required member is undefined. TypeError: Failed to construct 'CountQueuingStrategy': The provided value is not of type 'QueuingStrategyInit'. NaN -5 RangeError: Failed to construct 'ReadableStream': A queuing strategy's highWaterMark property must be a nonnegative, non-NaN number TypeError: Failed to construct 'CountQueuingStrategy': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+6
+RangeError: Failed to execute 'enqueue' on 'ReadableStreamDefaultController': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number
+end

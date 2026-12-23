@@ -53,7 +53,8 @@
 %%   htmlconstructor           HTML's constructor of elements, which a class of a custom element calls: the case
 %%                             Interface_new, asked by every interface below it too
 %%   handlers                  every on* attribute of the interface's not named otherwise
-%%   iterator, iterator(NAME)  Symbol.iterator, Array.prototype.values itself or the method NAME
+%%   iterator, iterator(NAME)  Symbol.iterator, Array.prototype.values itself or the method NAME (Symbol.asyncIterator where
+%%                             that is what Chromium has)
 %%   '@@toPrimitive'           a property of the symbol whose value is undefined (a Location's), no C
 %%   pairs, pairs(values)      what an iterable, a maplike or a setlike has: entries, keys, values, forEach, and Symbol.iterator,
 %%                             which is entries (a setlike's: values). The unit's one function answers them all:
@@ -279,7 +280,7 @@ idl_item(T, Of, Pre, A, Ds, _) :-
 idl_how(N = How, N, How) :- !, atom(N).
 idl_how(N, N, plain) :- atom(N).
 
-idl_has_iterator(Of, Ds) :- ( memberchk(m('@@iterator', _, _, _), Ds) -> true ; refuse(Of, 'Chromium has no Symbol.iterator there', []) ).
+idl_has_iterator(Of, Ds) :- ( ( memberchk(m('@@iterator', _, _, _), Ds) ; memberchk(m('@@asyncIterator', _, _, _), Ds) ) -> true ; refuse(Of, 'Chromium has no Symbol.iterator there', []) ).
 
 %% an interface's on* attribute an area names itself
 idl_named(Of, _, N) :- ( Of = own(I) -> f_own(I, _, Items) ; f_interface(Of, _, Items) ), member(T, Items), idl_how(T, N, _), !.
@@ -556,7 +557,9 @@ idl_write_iface(S, N, I) :-
     ( num(ctor(I), CA-CM) -> true ; CA = 0, CM = 0 ),
     ( integer(Ctor) -> Len = Ctor ; Len = 0 ),
     ( num(html(I), Html) -> true ; Html = 0 ),
-    ( Ctor == none -> Fl1 is Fl + Html ; Fl1 is Fl + 4 + Html ),   % 1 a namespace, 2 below Error, 4 Chromium constructs one, 8 HTML's constructor
+    % 1 a namespace, 2 below Error, 4 Chromium constructs one, 8 HTML's constructor, 16 an asynchronous iterator
+    ( Ctor == none -> Fl0 is Fl + Html ; Fl0 is Fl + 4 + Html ),
+    ( num(iter(I), _), sub_atom(Ms, _, _, _, '@@asyncIterator') -> Fl1 is Fl0 + 16 ; Fl1 = Fl0 ),
     idl_properties(I, Pr),
     idl_dump_members(Ms, Ds),
     ( memberchk(m('@@toStringTag', _, Tag, _), Ds) -> idl_name(Tag, TagAt) ; TagAt = 0 ),

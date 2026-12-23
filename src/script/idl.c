@@ -145,7 +145,7 @@ uint32_t idl_proto(js_vm *vm, uint32_t i) {
     }
     if (f.iterator) {
         /* the same function as the member's it is */
-        js_prop s = { JS_KEY_ITERATOR, JS_SHAPE_HIDDEN, JV_UNDEF };
+        js_prop s = { (f.flags & 16) ? JS_KEY_ASYNC_ITERATOR : JS_KEY_ITERATOR, JS_SHAPE_HIDDEN, JV_UNDEF };
         uint32_t fl;
         if (f.iterator == 65535) js_get_own(vm, vm->array_proto, js_atom_ascii(vm, "values"), &s.v, &fl);
         else {
@@ -322,14 +322,15 @@ int js_host_unconverted(js_vm *vm, const char *what) {
     idl_throw(vm, what);
     return 1;
 }
-jv idl_throw(js_vm *vm, const char *what) {
+jv idl_throw_error(js_vm *vm, uint32_t proto, const char *what) {
     char w[300];
     idl_where(vm, w, sizeof w);
     vector<char> t;
     append_range(t, w, strlen(w));
     append_range(t, what, strlen(what));
-    return js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, js_str_utf8(vm, data(t), len(t)))));
+    return js_throw(vm, jv_obj(js_error_new(vm, proto, js_str_utf8(vm, data(t), len(t)))));
 }
+jv idl_throw(js_vm *vm, const char *what) { return idl_throw_error(vm, vm->type_error_proto, what); }
 /* ... what's n bytes, which may hold a NUL (a name a script gave) */
 jv idl_throw_dom_n(js_vm *vm, const char *name, const char *what, size_t n) {
     if (vm->throwing) return JV_HOLE;

@@ -2364,6 +2364,7 @@ static void sh_roots(js_vm *vm, vector<jv> *out) {
     for (size_t i = 0; i < len(h->idl_ctors); i++) if (h->idl_ctors[i]) push(*out, jv_obj(h->idl_ctors[i]));
     for (size_t i = 0; i < len(h->idl_pairs); i++) push(*out, jv_obj(h->idl_pairs[i]));
     for (size_t i = 1; i < len(h->idl_walks); i += 2) push(*out, jv_obj(h->idl_walks[i]));
+    for (int i = 0; i < 4; i++) if (h->streams[i]) push(*out, jv_obj(h->streams[i]));
     if (h->task_fn) push(*out, jv_obj(h->task_fn));
     if (h->location) push(*out, jv_obj(h->location));
     script_events_roots(vm, out);

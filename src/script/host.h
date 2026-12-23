@@ -18,7 +18,7 @@
 #define idl_kind(c) ((c) & 255u)
 #define idl_iface_of(c) ((c) >> 8)
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
-       HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES, HK_WALK, HK_URL, HK_PARAMS, HK_ATTR, HK_ATTRS };
+       HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES, HK_WALK, HK_URL, HK_PARAMS, HK_ATTR, HK_ATTRS, HK_STREAMITER };
 
 /* an event's flags, in its a slot */
 #define EV_STOP 1u
@@ -141,6 +141,11 @@ jv script_exception_copy(js_vm *vm, js_vm *from, uint32_t e);
 uint32_t script_signal(js_vm *vm, jv v);
 jv script_signal_reason(js_vm *vm, uint32_t s);
 uint32_t script_signal_new(js_vm *vm);
+/* one aborted (a writable stream's, src/script/streams.c); a pipe its abort shuts down (script_pipe_abort), let go again */
+void script_signal_abort(js_vm *vm, uint32_t s, jv reason);
+void script_signal_pipe(js_vm *vm, uint32_t s, uint32_t p);
+void script_signal_unpipe(js_vm *vm, uint32_t s, uint32_t p);
+void script_pipe_abort(js_vm *vm, uint32_t p, jv why);
 uint32_t script_signal_follow(js_vm *vm, uint32_t s);
 /* what its abort does: a listener (its place in the store) removed, a request (fetch.c's record) ended */
 void script_signal_listener(js_vm *vm, uint32_t s, uint32_t place);
