@@ -35,4 +35,26 @@ new:    at a infernext.js:77:24
 arguments of new:    at a infernext.js:80:28
 a static field:    at sf infernext.js:82:24
 a class expression:    at CE infernext.js:84:24
-the end:    at infernext.js:86:24
+the end:    at n1.n1 infernext.js:86:24
+a pattern of two names:    at n1.n1 infernext.js:87:24
+a pattern that renames:    at m1 infernext.js:89:24
+a pattern's nested name:    at m2.r2.r2 infernext.js:91:24
+an array pattern:    at a infernext.js:93:24
+an array pattern's default:    at r4 infernext.js:96:24
+an array in an object:    at m3 infernext.js:98:24
+a pattern's rest:    at infernext.js:100:24
+named inside one called at once:    at inside infernext.js:103:24
+not named inside a declaration:    at inside2 infernext.js:105:24
+an arrow called at once:    at inside2 infernext.js:107:24
+a pattern of a parameter:    at r7.r7 infernext.js:109:24
+a class's constructor among methods:    at constructor infernext.js:111:24
+the last:    at ob2 infernext.js:113:24
+an object's spread:    at ob2 infernext.js:114:24
+a rename with a default:    at m4.r8 infernext.js:116:24
+a rename in an array:    at m5 infernext.js:118:24
+a nested rest:    at m6 infernext.js:120:24
+an assignment's rest:    at infernext.js:122:24
+an assigned rename:    at m7 infernext.js:125:24
+a default's function:    at dflt infernext.js:127:32
+a shorthand's function:    at m9 infernext.js:127:91
+an arrow in a nested default:    at m11 infernext.js:129:28

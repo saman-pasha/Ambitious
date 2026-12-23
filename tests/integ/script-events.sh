@@ -31,7 +31,7 @@
 #     svg; events-inert: those of templates, of documents that run no script, of trees a script
 #     makes; events-broken: texts that do not compile, the window's error handler as text;
 #   events-errors: window.onerror, ErrorEvent, reportError(), by what was thrown and where;
-#     events-rejected: unhandledrejection and rejectionhandled, their moment; events-stops,
+#     events-thrown: the words of what is thrown, an error or anything else; events-rejected: unhandledrejection and rejectionhandled, their moment; events-stops,
 #     served: the moment of those of the parser's scripts, by where the parser stops;
 #     events-cross, served: a script's errors of the page's own origin and of another;
 #   events-places: the file, the line and the column an event has of each kind of error (thrown
@@ -74,7 +74,7 @@ same() {
 for p in target path exception abort \
   create init made given angles types enums inits \
   handlers scope names inert broken \
-  errors rejected places texts inserted modules stacks \
+  errors thrown rejected places texts inserted modules stacks \
   click acts disabled loads message; do
   same "events-$p" "$pages/events-$p.html"
 done

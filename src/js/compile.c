@@ -891,8 +891,9 @@ static uint32_t v8_pos(js_cc *cc, uint32_t n) {
 /* ---- the names V8 infers for functions that have none (its FuncNameInferrer) ----
    An assignment expression, a declarator, a literal's property and a class's element each open a state; the names read
    in it are kept until it closes, and the functions read meanwhile wait, past the statement's end too: at an
-   assignment's = (a declarator's, a property's end) each takes the names joined by dots; a call takes the last off. A function compiled when it is first called has a state of its
-   own, which begins with its name when that is a constructor's (a capital first). */
+   assignment's = (a declarator's, a property's end) each takes the names joined by dots; a call takes the last off. A
+   function compiled when it is first called has a state of its own, which begins with its name when that is a
+   constructor's (a capital first). */
 static uint32_t inf_open(js_cc *cc) {
     cc->inf_depth++;
     return (uint32_t)len(cc->inf_names);
@@ -2184,7 +2185,10 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
                 lx(CCA);
                 cc->nodes[pe].op = NF_REST;
                 cc->sub_rest = (uint32_t)in_head(cc);
+                uint32_t it = inf_open(cc);
                 cc->nodes[pe].a = p_sub(CCA, kind);
+                inf_close(cc, it);
+                inf_infer(vm, cc);
                 if (cc->nodes[cc->nodes[pe].a].k != N_IDENT || is_p(cc, P_ASSIGN)) { cc_error(cc, cc->prev.line, REST_BINDING); break; }
                 if (!is_p(cc, P_RBRACE) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
             } else {
@@ -2205,7 +2209,9 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
                     cc_error(cc, kline, "Invalid destructuring assignment target");
                     break;
                 }
-                if (is_p(cc, P_COLON)) { lx(CCA); cc->nodes[pe].a = p_sub(CCA, kind); }
+                /* (what a property is named has an inference of its own, as the value of a literal's) */
+                uint32_t sub = is_p(cc, P_COLON), is = sub ? inf_open(cc) : 0;
+                if (sub) { lx(CCA); cc->nodes[pe].a = p_sub(CCA, kind); }
                 else if (shorthand && !computed) {
                     if (name_refused(CCA, ktok, 0)) { unexpected_tok(CCA, ktok); break; }
                     if (strict_eval_name(CCA, atom, 0, kline)) break;
@@ -2215,7 +2221,9 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
                     cc->nodes[pe].a = ident_node(CCA, atom, kline);
                 } else unexpected(CCA);
                 param_turn(cc, d0, 0);
-                if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); param_turn(cc, d0, 1); inf_infer(vm, cc); }
+                if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); param_turn(cc, d0, 1); if (sub) inf_infer(vm, cc); }
+                if (sub) inf_close(cc, is);
+                inf_infer(vm, cc);
                 inf_close(cc, it);
             }
             push(cc->tmp, pe);
@@ -3239,6 +3247,7 @@ static uint32_t p_class(CC, int is_decl) {
                 cc->classes[ci].ctor = cc->nodes[f].a;
                 cc->fns[cc->nodes[f].a].name = name;
                 cc->fns[cc->nodes[f].a].cls = ci + 1;
+                inf_infer(vm, cc);
                 inf_close(cc, it);
                 continue;
             }

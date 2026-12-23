@@ -26,12 +26,20 @@ amb_interface(script);
 
 void script_errors_roots(js_vm *vm, vector<jv> *out);
 
-/* the text of an exception as its event has it (V8's MessageHandler): an object that is no error by its own toString()
-   ("exception" when that throws), a proxy, as a symbol, without running anything of the page's */
+/* the text of an exception as its event has it (V8's MessageHandler): of an error its name and its message, each when it is
+   a string, without running anything of the page's; of a symbol and a proxy as V8 names them; of another object what its
+   toString() gives, "exception" when that throws */
 static void er_text(js_vm *vm, jv e, vector<char> *out) {
-    uint32_t k = jv_is_obj(e) ? vm->objs[jv_idx(e)].kind : JK_FREE;
-    if (k == JK_PROXY || jv_is_sym(e)) js_value_text(vm, e, out);
-    else if (k == JK_FREE || k == JK_ERROR) js_error_text(vm, e, out);
+    uint32_t o = jv_is_obj(e) ? jv_idx(e) : 0, k = o ? vm->objs[o].kind : JK_FREE;
+    if (k == JK_ERROR && !idl_is(vm, e, IDL_DOMException)) {
+        jv name = js_data_prop(vm, o, A_NAME), m = js_data_prop(vm, o, A_MESSAGE);
+        size_t from = len(*out);
+        if (jv_is_str(name)) js_str_to_utf8(vm, jv_idx(name), out);
+        if (jv_is_str(m) && vm->strs[jv_idx(m)].len) {
+            if (len(*out) > from) append_range(*out, ": ", 2);
+            js_str_to_utf8(vm, jv_idx(m), out);
+        }
+    } else if (k == JK_PROXY || jv_is_sym(e)) js_value_text(vm, e, out);
     else {
         uint32_t s = js_to_string(vm, e);
         if (s && !vm->throwing) js_str_to_utf8(vm, s, out);
@@ -108,7 +116,7 @@ static int er_tell_error(js_vm *vm, jv e, const er_at *at, int reported) {
     idl_set_field(vm, o, ErrorEvent_lineno, jv_num(muted ? 0 : (double)at->line));
     idl_set_field(vm, o, ErrorEvent_colno, jv_num(muted ? 0 : (double)at->col));
     idl_set_field(vm, o, ErrorEvent_error, muted ? JV_NULL : e);
-    uint32_t next = h->rt->error_len;
+    uint32_t next = h->rt->error_len ? h->rt->error_len : 1;
     h->telling = 1;
     int prevented = !sh_dispatch(vm, JS_WINDOW, ev);
     h->telling = 0;

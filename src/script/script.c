@@ -142,7 +142,7 @@ static void sh_class_text(const dom_document *d, uint32_t x, vector<char> *cls);
    id and its classes ("p#a.b.c"), another node its name, a list its class and its length; the rest js_uncaught_text's */
 static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
     uint32_t o = jv_is_obj(e) ? jv_idx(e) : 0;
-    uint32_t c = o && vm->host && vm->objs[o].kind == JK_HOST ? vm->objs[o].c : 0;
+    uint32_t c = o && vm->host && vm->objs[o].kind == JK_HOST ? idl_kind(vm->objs[o].c) : 0;
     if (c == HK_LIST || c == HK_CLASSLIST) {
         js_uncaught_text(vm, e, out);
         jv n = js_get(vm, e, A_LENGTH);

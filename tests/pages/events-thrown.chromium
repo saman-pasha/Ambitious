@@ -1,0 +1,208 @@
+"Uncaught exception" 11 17 object
+"Uncaught exception" 11 61 object
+"Uncaught function f() { return 1; }" 12 17 function
+"Uncaught 1,2" 12 68 object
+"Uncaught #<Object>" 13 17 object
+"Uncaught function () { }" 13 59 function
+"Uncaught Error: m" 13 114 object
+"Uncaught Symbol(s)" 14 17 symbol
+"Uncaught Symbol()" 14 53 symbol
+"Uncaught mine" 15 17 object
+"Uncaught 5" 15 86 object
+"Uncaught prim" 16 17 object
+"Uncaught Thu Jan 01 1970 00:00:00 GMT+0000 (Coordinated Universal Time)" 17 17 object
+"Uncaught /x/g" 17 53 object
+"Uncaught [object HTMLDocument]" 17 82 object
+"Uncaught [object HTMLParagraphElement]" 17 115 object
+"Uncaught [object Window]" 18 17 object
+"Uncaught [object Event]" 18 48 object
+"Uncaught [object Map]" 18 87 object
+"Uncaught 10" 19 17 bigint
+"Uncaught 0" 19 45 number
+"Uncaught " 19 72 string
+"Uncaught null" 19 99 object
+"Uncaught undefined" 19 128 undefined
+"Uncaught Error" 20 17 object
+"Uncaught Error: proto" 20 72 object
+"Uncaught Error" 20 130 object
+"Uncaught TypeError" 20 170 object
+"Uncaught exception" 21 17 object
+"Uncaught str" 21 61 object
+"Uncaught 5" 21 99 object
+"Uncaught [object Promise]" 21 133 object
+"Uncaught [object Arguments]" 22 17 object
+"Uncaught [object Math]" 22 80 object
+"Uncaught [object JSON]" 22 109 object
+"Uncaught exception" 22 138 function
+"Uncaught Error: m" 24 25 object
+"Uncaught Error" 24 117 object
+"Uncaught Error: z" 25 50 object
+"Uncaught z" 25 140 object
+"Uncaught N: m" 5 25 object
+"Uncaught m" 5 25 object
+"Uncaught m" 5 25 object
+"Uncaught m" 5 25 object
+"Uncaught m" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught " 5 25 object
+"Uncaught " 5 25 object
+"Uncaught P: x" 29 23 object
+"Uncaught Error: x" 29 58 object
+"Uncaught TypeError: x" 29 93 object
+"Uncaught Error" 30 25 object
+"Uncaught m" 30 93 object
+"Uncaught N2: m" 31 25 object
+"Uncaught m" 5 25 object
+"Uncaught m" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught Error" 5 25 object
+"Uncaught m" 5 25 object
+"Uncaught AggregateError: ag" 34 23 object
+"Uncaught n: m" 36 17 object
+"Uncaught Error" 36 68 object
+"Uncaught m" 36 113 object
+"Uncaught n: own" 37 108 object
+"Uncaught 5: m" 38 101 object
+"Uncaught mine" 39 98 object
+"Uncaught TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'." 40 31 object
+"Uncaught NotSupportedError: Failed to execute 'createEvent' on 'Document': The provided event type ('nope') is invalid." 40 73 object
+"Uncaught mine" 41 32 object
+"Uncaught n: m" 42 50 object
+"Uncaught n: got" 42 155 object
+"Uncaught QuotaExceededError: q" 43 17 object
+"Uncaught exception" 43 69 object
+"Uncaught exception" 43 131 object
+error: Object
+error: Object
+error: function f() { return 1; }
+error: Array(2)
+error: Proxy(Object)
+error: Proxy(Function)
+error: Proxy(Error)
+error: Symbol(s)
+error: Symbol()
+error: Object
+error: Object
+error: Object
+error: Thu Jan 01 1970 00:00:00 GMT+0000 (Coordinated Universal Time)
+error: /x/g
+error: #document
+error: p#p.a.b
+error: Window
+error: Event
+error: Map(0)
+error: 10n
+error: -0
+error: 
+error: null
+error: undefined
+error: Error
+error: Error
+error: Object
+error: Error
+error: Symbol
+error: String
+error: Number
+error: Promise
+error: Arguments(1)
+error: Math
+error: JSON
+error: function () { }
+error: Error: m
+    at list (events-thrown.html:24:25)
+error: Error
+    at list (events-thrown.html:24:117)
+error: My: z
+    at list (events-thrown.html:25:50)
+error: G: z
+    at list (events-thrown.html:25:140)
+error: N: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:26:17)
+error: Error: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:26:52)
+error: Error: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:26:85)
+error: Error: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:26:121)
+error: Error: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:26:155)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:27:17)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:27:53)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:27:92)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:27:129)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:28:17)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:28:64)
+error: P: x
+    at list (events-thrown.html:29:23)
+error: Q: x
+    at list (events-thrown.html:29:58)
+error: TypeError: x
+    at list (events-thrown.html:29:93)
+error: Error
+    at list (events-thrown.html:30:25)
+error: Error: m
+    at list (events-thrown.html:30:93)
+error: N2: m
+    at list (events-thrown.html:31:25)
+error: Error: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:32:17)
+error: Error: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:32:90)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:32:133)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:33:17)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:33:62)
+error: Error
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:33:112)
+error: Error: m
+    at E (events-thrown.html:5:25)
+    at list (events-thrown.html:33:151)
+error: AggregateError: ag
+    at list (events-thrown.html:34:23)
+error: n: m
+error: DOMException
+error: DOMException: m
+error: n: own
+error: DOMException: m
+error: n: m
+error: TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.
+    at list (events-thrown.html:40:31)
+error: NotSupportedError: Failed to execute 'createEvent' on 'Document': The provided event type ('nope') is invalid.
+    at list (events-thrown.html:40:73)
+error: NotSupportedError: Failed to execute 'createEvent' on 'Document': The provided event type ('nope') is invalid.
+    at list (events-thrown.html:41:32)
+error: n: m
+error: n: got
+error: QuotaExceededError: q
+error: DOMException
+error: DOMException
