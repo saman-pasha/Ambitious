@@ -167,6 +167,7 @@ amb_interface(dom);
 amb_interface(net);
 amb_implementation(css);
 #include "css.h"
+#include "tableattr.h"
 #include "../dom/dom.h"
 #include "../net/url.h"
 #include "../net/ask.h"
@@ -277,10 +278,9 @@ static const char css_ua_sheet[] =
     "tfoot { display: table-footer-group }\n"
     "tr { display: table-row }\n"
     "td, th { display: table-cell; padding: 1px }\n"
-    "table, td, th { border-color: gray }\n"
+    "thead, tbody, tfoot, table > tr { vertical-align: middle }\n"
+    "tr, td, th { vertical-align: inherit }\n"
     "thead, tbody, tfoot, tr { border-color: inherit }\n"
-    "table[border] { border-style: outset }\n"
-    "table[border] td, table[border] th { border-width: 1px; border-style: inset }\n"
     "th { font-weight: bold; text-align: center }\n"
     "hr { color: gray; border-style: inset; border-width: 1px; margin-block-start: 0.5em; margin-inline-end: auto; margin-block-end: 0.5em; "
     "margin-inline-start: auto; overflow: hidden }\n"
@@ -1163,7 +1163,7 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "z-index", 0, G_NUM, F_INT | F_NEG, "auto", "auto" },
     { "overflow-x", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
     { "overflow-y", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
-    { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom", "baseline" },
+    { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom -webkit-baseline-middle", "baseline" },
     { "opacity", 0, G_NUM, F_PCT | F_NEG, 0, "1" },
     { "visibility", 1, G_KW, 0, "visible hidden collapse", "visible" },
     { "flex-direction", 0, G_KW, 0, "row row-reverse column column-reverse", "row" },
@@ -9683,6 +9683,40 @@ static int css_is_check(const dom_document *d, uint32_t x) {
     uint32_t a = css_attr_of(d, x, "type", 4);
     return a && (css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "checkbox") || css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "radio"));
 }
+/* what the element is whose matched rules these are, by the rule of the user agent's sheet that names it alone: 1 a form
+   control (2 a button), 3 a legend, 0 another (an input of type file or image too) */
+static int css_control_kind(const css_style *s, const vector<uint32_t> *matched) {
+    int kind = 0;
+    for (size_t k = 0; k < len(*matched); k++) {
+        amb_span sp = s->rule[at(*matched, k)].selector;
+        const char *t = text_ptr(s, sp);
+        if (css_eq_ci(t, sp.len, "input[type=file i]") || css_eq_ci(t, sp.len, "input[type=image i]")) return 0;
+        if (css_eq_ci(t, sp.len, "input") || css_eq_ci(t, sp.len, "select") || css_eq_ci(t, sp.len, "textarea") ||
+            css_eq_ci(t, sp.len, "progress") || css_eq_ci(t, sp.len, "meter")) kind = 1;
+        else if (css_eq_ci(t, sp.len, "button")) kind = 2;
+        else if (css_eq_ci(t, sp.len, "legend")) kind = 3;
+    }
+    return kind;
+}
+/* the display of a form control: a block's or an inline block's where it would be a table's, a table part's, a list item's
+   or an inline's, and none where contents (a button stays); of a legend: never an inline's or a table part's. As Chromium
+   computes them (tests/pages/tablekinds.html); 1 when it changed */
+static int css_control_display(const css_style *s, const vector<uint32_t> *matched, css_val *v) {
+    if (v->unit != CSS_UNIT_KEYWORD || strcmp(v->word, "inline-block") == 0) return 0;
+    int table = strncmp(v->word, "table", 5) == 0, inl = strncmp(v->word, "inline", 6) == 0, list = strcmp(v->word, "list-item") == 0;
+    if (!table && !inl && !list && strcmp(v->word, "contents") != 0) return 0;
+    int kind = css_control_kind(s, matched);
+    if (!kind) return 0;
+    if (kind == 3) {
+        if (list || (!table && !inl)) return 0;
+        css_blockify(v);
+        v->num = 0;
+    } else if (list || strcmp(v->word, "table") == 0) css_word_val(v, "block");
+    else if (table || strcmp(v->word, "inline") == 0 || strcmp(v->word, "inline-table") == 0) css_word_val(v, "inline-block");
+    else if (inl || kind == 2) return 0;
+    else css_word_val(v, "none");
+    return 1;
+}
 /* an element's computed values from its matched rules' declarations under the parent
    style ps (0 at the root, whose parent values are the initial ones): its template, then
    each declaration that won made computed, and what those change of the values that hang
@@ -9957,6 +9991,8 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
                                                   win[CSS_PROP_WRITING_MODE], vc);
         }
     }
+    if (win[CSS_PROP_DISPLAY] && css_control_display(s, matched, &out[CSS_PROP_DISPLAY]))
+        rec[CSS_PROP_DISPLAY] = css_value_rec(s, &out[CSS_PROP_DISPLAY], rec[CSS_PROP_DISPLAY].how, win[CSS_PROP_DISPLAY], vc);
     int pflex = ps && ps < len(ss->lflex) ? at(ss->lflex, ps) : 0;
     if (win[CSS_PROP_DISPLAY] || win[CSS_PROP_FLOAT] || win[CSS_PROP_POSITION])
         if (css_display_fix(&out[CSS_PROP_DISPLAY], out, pflex, is_root))
@@ -10041,8 +10077,8 @@ static uint32_t css_own_rule(css_style *s, uint32_t *sheet, css_origin origin, c
 
 /* the presentational hints (HTML 15.3) the module reads: which elements, which attribute, which property */
 typedef struct css_hint { const char *elements; const char *attr; css_prop prop; int kind; } css_hint;
-enum { CSS_HINT_COLOR, CSS_HINT_LENGTH, CSS_HINT_ALIGN, CSS_HINT_FONT_SIZE, CSS_HINT_BORDER, CSS_HINT_NOWRAP, CSS_HINT_FLOAT,
-       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING };
+enum { CSS_HINT_COLOR, CSS_HINT_LENGTH, CSS_HINT_ALIGN, CSS_HINT_FONT_SIZE, CSS_HINT_NOWRAP, CSS_HINT_FLOAT, CSS_HINT_CENTER,
+       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING, CSS_HINT_VALIGN, CSS_HINT_SIDE };
 static const css_hint css_hints[] = {
     { "body table tr td th thead tbody tfoot col colgroup", "bgcolor", CSS_PROP_BACKGROUND_COLOR, CSS_HINT_COLOR },
     { "body", "text", CSS_PROP_COLOR, CSS_HINT_COLOR },
@@ -10052,9 +10088,15 @@ static const css_hint css_hints[] = {
     /* a table's cellspacing: its two border-spacing lengths, a dimension's digits (no percentage; Blink's
        AddHTMLLengthToStyle) */
     { "table", "cellspacing", CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, CSS_HINT_SPACING },
-    { "table tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
-    { "td th tr thead tbody tfoot caption div p h1 h2 h3 h4 h5 h6", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
-    { "table", "border", CSS_PROP_BORDER_TOP_WIDTH, CSS_HINT_BORDER },
+    { "table thead tbody tfoot tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
+    { "td th tr thead tbody tfoot col colgroup div p h1 h2 h3 h4 h5 h6", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
+    /* a table's parts' valign, its caption's side, its own align (a float, or in the middle of its container), its borders'
+       colour (its other attributes: src/css/tableattr.h) */
+    { "table thead tbody tfoot tr td th col colgroup", "valign", CSS_PROP_VERTICAL_ALIGN, CSS_HINT_VALIGN },
+    { "caption", "align", CSS_PROP_CAPTION_SIDE, CSS_HINT_SIDE },
+    { "table", "align", CSS_PROP_FLOAT, CSS_HINT_FLOAT },
+    { "table", "align", CSS_PROP_MARGIN_INLINE_START, CSS_HINT_CENTER },
+    { "table", "bordercolor", CSS_PROP_BORDER_TOP_COLOR, CSS_HINT_COLOR },
     /* a cell's nowrap (HTML 15.3.8), whatever its value; an image's align left or right, a float
        at the line's top (HTML 15.4.3, as Chromium maps it) */
     { "td th", "nowrap", CSS_PROP_WHITE_SPACE, CSS_HINT_NOWRAP },
@@ -10077,7 +10119,8 @@ static int css_dimension(const char *t, size_t n, double *x) {
 }
 /* an attribute's value read as a hint of its kind */
 static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
-    size_t a = css_skip_ws(t, n, 0), b = n;
+    size_t a = css_skip_ws(t, n, 0), b = n, wn = n;
+    const char *whole = t;
     while (b > a && css_ws(t[b - 1])) b--;
     t += a;
     n = b - a;
@@ -10096,21 +10139,25 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
         v->num = 0;
         return 1;
     }
+    if (kind == CSS_HINT_COLOR) {
+        if (!css_legacy_color(whole, wn, &v->color)) return 0;
+        v->unit = CSS_UNIT_COLOR;
+        return 1;
+    }
     if (n == 0) return 0;
+    if (kind == CSS_HINT_CENTER) {
+        if (!css_eq_ci(t, n, "center")) return 0;
+        css_word_val(v, "auto");
+        return 1;
+    }
+    if (kind == CSS_HINT_VALIGN || kind == CSS_HINT_SIDE) {
+        static const char *const words[] = { "top", "bottom", "middle", "baseline" };
+        for (int k = 0; k < (kind == CSS_HINT_SIDE ? 2 : 4); k++) if (css_eq_ci(t, n, words[k])) { css_word_val(v, words[k]); return 1; }
+        return 0;
+    }
     if (kind == CSS_HINT_FLOAT) {
         if (!css_eq_ci(t, n, "left") && !css_eq_ci(t, n, "right")) return 0;
         css_word_val(v, css_lower(t[0]) == 'l' ? "left" : "right");
-        return 1;
-    }
-    if (kind == CSS_HINT_COLOR) {
-        if (css_eq_ci(t, n, "transparent")) return 0;
-        if (css_parse_color(t, n, &v->color)) { v->unit = CSS_UNIT_COLOR; return 1; }
-        char h[16];
-        if (n != 3 && n != 6) return 0;         /* hex digits without their # */
-        h[0] = '#';
-        memcpy(h + 1, t, n);
-        if (!css_parse_color(h, n + 1, &v->color)) return 0;
-        v->unit = CSS_UNIT_COLOR;
         return 1;
     }
     double x;
@@ -10127,12 +10174,6 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
         if (how != 1 && how != 2) return 0;
         v->num = x;
         v->unit = how == 2 ? CSS_UNIT_PERCENT : CSS_UNIT_PX;
-        return 1;
-    }
-    if (kind == CSS_HINT_BORDER) {
-        if (!used || x < 0 || t[0] == '+' || t[0] == '-') return 0;
-        v->num = x;
-        v->unit = CSS_UNIT_PX;
         return 1;
     }
     if (kind == CSS_HINT_FONT_SIZE) {
@@ -10249,7 +10290,46 @@ static void css_ratio_hint(css_style *s, const dom_document *d, uint32_t x, uint
     push(matched, rule);
 }
 
-static void css_element_hints(css_style *s, const dom_document *d, const net_loader *net, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched) {
+/* the rules the attributes of a table made for its parts, each shared by all of its kind: its cells, its row groups, its
+   colgroups; 0 for one they ask nothing of */
+typedef struct css_tparts { uint32_t rule[3]; } css_tparts;
+/* the border, frame, rules, bordercolor and cellpadding of a table x (src/css/tableattr.h): a rule of its own, and one for
+   each kind of its parts, kept in tparts, by table in tmap (its place there, one more; the list as long as the nodes' once
+   there is such a table). They are HTML's, before every author's rule */
+static void css_table_hints(css_style *s, const dom_document *d, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched, vector<uint32_t> *tmap,
+                            vector<css_tparts> *tparts) {
+    css_tparts tp;
+    char text[400];
+    memset(&tp, 0, sizeof tp);
+    size_t n = css_table_attrs(d, x, CSS_TABLE_ITSELF, text, sizeof text);
+    if (n) {
+        uint32_t r = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "the table's attributes", 22, 1);
+        css_parse_block(s, r, text, n);
+        push(matched, r);
+    }
+    for (int k = 0; k < 3; k++) {
+        n = css_table_attrs(d, x, (css_table_part)(CSS_TABLE_CELLS + k), text, sizeof text);
+        if (!n) continue;
+        tp.rule[k] = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "its table's attributes", 22, 1);
+        css_parse_block(s, tp.rule[k], text, n);
+    }
+    if (!tp.rule[0] && !tp.rule[1] && !tp.rule[2]) return;
+    if (!len(*tmap)) resize(tmap, d->node_len);
+    push(tparts, tp);
+    if (x < len(*tmap)) (*tmap)[x] = (uint32_t)len(*tparts);
+}
+/* the part x of a table (its cell, row group or colgroup): what the nearest table around it asks of it */
+static void css_table_part_hints(const dom_document *d, uint32_t x, vector<uint32_t> *matched, const vector<uint32_t> *tmap, const vector<css_tparts> *tparts) {
+    const char *nm = names_ptr(d, d->node[x].name);
+    int k = css_word_in(nm, "td th") ? 0 : css_word_in(nm, "thead tbody tfoot") ? 1 : strcmp(nm, "colgroup") == 0 ? 2 : -1;
+    if (k < 0) return;
+    uint32_t p = d->node[x].parent;
+    while (p && !css_is_named(d, p, "table")) p = d->node[p].parent;
+    if (p && p < len(*tmap) && at(*tmap, p) && at(*tparts, at(*tmap, p) - 1).rule[k]) push(matched, at(*tparts, at(*tmap, p) - 1).rule[k]);
+}
+static void css_element_hints(css_style *s, const dom_document *d, const net_loader *net, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched,
+                              vector<uint32_t> *tmap, vector<css_tparts> *tparts) {
+    if (len(*tmap) && d->node[x].ns == DOM_NAMESPACE_HTML) css_table_part_hints(d, x, matched, tmap, tparts);
     if (!d->node[x].first_attr) return;             /* no attribute, no hint */
     if (d->node[x].ns == DOM_NAMESPACE_SVG) { css_svg_hints(s, d, x, sheet, matched); return; }
     if (d->node[x].ns != DOM_NAMESPACE_HTML) return;  /* the hints are HTML elements' */
@@ -10290,13 +10370,16 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
         if ((size_t)tn >= sizeof text) tn = (int)sizeof text - 1;
         /* author-level, specificity 0, before every other author rule: order 0 */
         uint32_t r = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, what, (size_t)wn, 1);
-        if (css_hints[h].kind == CSS_HINT_BORDER || css_hints[h].kind == CSS_HINT_FRAMEBORDER)
-            for (int side = 0; side < 4; side++) css_add_decl(s, r, (css_prop)(CSS_PROP_BORDER_TOP_WIDTH + side), &v, 0, text, (size_t)tn, 0);
-        else if (css_hints[h].kind == CSS_HINT_SPACING) {
+        if (css_hints[h].kind == CSS_HINT_FRAMEBORDER || css_hints[h].prop == CSS_PROP_BORDER_TOP_COLOR)
+            for (int side = 0; side < 4; side++) css_add_decl(s, r, (css_prop)(css_hints[h].prop + side), &v, 0, text, (size_t)tn, 0);
+        else if (css_hints[h].kind == CSS_HINT_CENTER) {
+            css_add_decl(s, r, CSS_PROP_MARGIN_INLINE_START, &v, 0, text, (size_t)tn, 0);
+            css_add_decl(s, r, CSS_PROP_MARGIN_INLINE_END, &v, 0, text, (size_t)tn, 0);
+        } else if (css_hints[h].kind == CSS_HINT_SPACING) {
             css_add_decl(s, r, CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, &v, 0, text, (size_t)tn, 0);
             css_add_decl(s, r, CSS_PROP_WEBKIT_BORDER_VERTICAL_SPACING, &v, 0, text, (size_t)tn, 0);
         } else css_add_decl(s, r, css_hints[h].prop, &v, 0, text, (size_t)tn, 0);
-        if (css_hints[h].kind == CSS_HINT_FLOAT) {
+        if (css_hints[h].kind == CSS_HINT_FLOAT && !css_is_named(d, x, "table")) {
             css_val top;
             css_word_val(&top, "top");
             css_add_decl(s, r, CSS_PROP_VERTICAL_ALIGN, &top, 0, text, (size_t)tn, 0);
@@ -10304,6 +10387,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
         push(matched, r);
     }
     css_ratio_hint(s, d, x, dimsrc, sheet, matched);
+    if (css_is_named(d, x, "table")) css_table_hints(s, d, x, sheet, matched, tmap, tparts);
     /* dir (HTML 15.3.6), a hint as Chromium maps it: ltr and rtl its direction; and every
        dir but a bdi's, a bdo's and an output's isolates (auto a pre's or a textarea's
        plaintext) */
@@ -11514,6 +11598,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     resize(tsc, (size_t)doc->node_len);
     resize(tdp, (size_t)doc->node_len);
     uint32_t hint_sheets[CSS_CTX_DEPTHS];
+    vector<uint32_t> tmap;                          /* the tables whose attributes ask something of their parts */
+    vector<css_tparts> tparts;
     memset(hint_sheets, 0, sizeof hint_sheets);
     vector<uint32_t> inline_sheets;                     /* the style attributes', by their tree's root */
     resize(inline_sheets, scoped ? (size_t)doc->node_len : 1);
@@ -11662,7 +11748,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         dom_node_h nowhere = { 0, 0, 0 };
         css_own_tree = xt ? node_handle(doc, xt) : nowhere;
         uint32_t hs = hint_sheets[dk], is = at(inline_sheets, xt);
-        css_element_hints(s, doc, net, x, &hs, &matched);
+        css_element_hints(s, doc, net, x, &hs, &matched, &tmap, &tparts);
         css_quirk_read = css_quirks;
         css_style_attr(s, doc, x, &is, &matched);
         css_quirk_read = 0;

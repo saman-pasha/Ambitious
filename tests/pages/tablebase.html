@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>baselines in tables</title>
+<!-- CSS Tables 3 and CSS 2.1, 17, 17.5.3: cells aligned on their baselines, vertical-align, rows of percentages and scrollers, the baselines of tables and inline tables (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 10px/12px monospace }
+.p1 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p1 td { padding:0 }
+.p1 table { border-spacing:3px 2px }
+.p1 .b { vertical-align:baseline }
+.p1 .t { display:table }
+.p1 .r { display:table-row }
+.p1 .c { display:table-cell }
+.p1 u { text-decoration:none;display:inline-block;width:8px;height:20px }
+.p2 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p2 td, .p2 th { padding:0;vertical-align:baseline }
+.p2 table { border-spacing:3px }
+.p2 i { display:inline-block;width:5px;height:5px }
+.p2 .t { display:inline-table }
+.p2 .b { font-size:20px;line-height:24px }
+.p3 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p3 td, .p3 th { padding:0;vertical-align:baseline }
+.p3 table { border-spacing:3px }
+.p3 i { display:inline-block;width:5px;height:5px }
+.p3 .t { display:inline-table }
+.p3 .b { font-size:20px;line-height:24px }
+</style></head><body>
+<!-- baselines in rows -->
+<section class="p1">
+<!-- default -->
+<div class="s"><div id="w1"><table id="t1"><tbody id="g1_0"><tr id="r1_0_0"><td id="c1_0_0_0"><b id="i1_0_0">x</b></td><td id="c1_0_0_1"><b id="i1_0_1"><br>x</b></td><td id="c1_0_0_2"><b>x<u></u></b></td></tr></tbody></table></div></div>
+<!-- baseline all -->
+<div class="s"><div id="w2"><table id="t2"><tbody id="g2_0"><tr id="r2_0_0"><td id="c2_0_0_0" class=b><b id="i2_0_0">x</b></td><td id="c2_0_0_1" class=b><b id="i2_0_1"><br>x</b></td><td id="c2_0_0_2" class=b><b>x<u></u></b></td></tr></tbody></table></div></div>
+<!-- baseline, padded -->
+<div class="s"><div id="w3"><table id="t3"><tbody id="g3_0"><tr id="r3_0_0"><td id="c3_0_0_0" class=b><b id="i3_0_0">x</b></td><td id="c3_0_0_1" class=b style="padding-top:9px"><b id="i3_0_1">x</b></td><td id="c3_0_0_2" class=b style="padding-bottom:30px"><b id="i3_0_2">x<br>x</b></td></tr></tbody></table></div></div>
+<!-- baseline, borders -->
+<div class="s"><div id="w4"><table id="t4"><tbody id="g4_0"><tr id="r4_0_0"><td id="c4_0_0_0" class=b><b id="i4_0_0">x</b></td><td id="c4_0_0_1" class=b style="border-top:9px solid"><b id="i4_0_1">x</b></td><td id="c4_0_0_2"><b id="i4_0_2">x<br>x<br>x<br>x</b></td></tr></tbody></table></div></div>
+<!-- one baseline, one top -->
+<div class="s"><div id="w5"><table id="t5"><tbody id="g5_0"><tr id="r5_0_0"><td id="c5_0_0_0" class=b><b id="i5_0_0">x</b></td><td id="c5_0_0_1" style="vertical-align:top"><b id="i5_0_1">x<br>x<br>x</b></td><td id="c5_0_0_2" style="vertical-align:bottom"><b id="i5_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- tr baseline -->
+<div class="s"><div id="w6"><table id="t6"><tbody id="g6_0"><tr id="r6_0_0" class=b><td id="c6_0_0_0"><b id="i6_0_0">x</b></td><td id="c6_0_0_1" style="font-size:30px;line-height:36px"><b id="i6_0_1">x</b></td><td id="c6_0_0_2"><b id="i6_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- tbody baseline -->
+<div class="s"><div id="w7"><table id="t7"><tbody id="g7_0" class=b><tr id="r7_0_0"><td id="c7_0_0_0"><b id="i7_0_0">x</b></td><td id="c7_0_0_1" style="font-size:30px;line-height:36px"><b id="i7_0_1">x</b></td><td id="c7_0_0_2"><b id="i7_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va sub -->
+<div class="s"><div id="w8"><table id="t8"><tbody id="g8_0"><tr id="r8_0_0"><td id="c8_0_0_0" style="vertical-align:sub"><b id="i8_0_0">x</b></td><td id="c8_0_0_1" class=b><b id="i8_0_1"><br><br>x</b></td><td id="c8_0_0_2"><b id="i8_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va super -->
+<div class="s"><div id="w9"><table id="t9"><tbody id="g9_0"><tr id="r9_0_0"><td id="c9_0_0_0" style="vertical-align:super"><b id="i9_0_0">x</b></td><td id="c9_0_0_1" class=b><b id="i9_0_1"><br><br>x</b></td><td id="c9_0_0_2"><b id="i9_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va text-top -->
+<div class="s"><div id="w10"><table id="t10"><tbody id="g10_0"><tr id="r10_0_0"><td id="c10_0_0_0" style="vertical-align:text-top"><b id="i10_0_0">x</b></td><td id="c10_0_0_1" class=b><b id="i10_0_1"><br><br>x</b></td><td id="c10_0_0_2"><b id="i10_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va text-bottom -->
+<div class="s"><div id="w11"><table id="t11"><tbody id="g11_0"><tr id="r11_0_0"><td id="c11_0_0_0" style="vertical-align:text-bottom"><b id="i11_0_0">x</b></td><td id="c11_0_0_1" class=b><b id="i11_0_1"><br><br>x</b></td><td id="c11_0_0_2"><b id="i11_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va 5px -->
+<div class="s"><div id="w12"><table id="t12"><tbody id="g12_0"><tr id="r12_0_0"><td id="c12_0_0_0" style="vertical-align:5px"><b id="i12_0_0">x</b></td><td id="c12_0_0_1" class=b><b id="i12_0_1"><br><br>x</b></td><td id="c12_0_0_2"><b id="i12_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va 20% -->
+<div class="s"><div id="w13"><table id="t13"><tbody id="g13_0"><tr id="r13_0_0"><td id="c13_0_0_0" style="vertical-align:20%"><b id="i13_0_0">x</b></td><td id="c13_0_0_1" class=b><b id="i13_0_1"><br><br>x</b></td><td id="c13_0_0_2"><b id="i13_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va -webkit-baseline-middle -->
+<div class="s"><div id="w14"><table id="t14"><tbody id="g14_0"><tr id="r14_0_0"><td id="c14_0_0_0" style="vertical-align:-webkit-baseline-middle"><b id="i14_0_0">x</b></td><td id="c14_0_0_1" class=b><b id="i14_0_1"><br><br>x</b></td><td id="c14_0_0_2"><b id="i14_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va inherit -->
+<div class="s"><div id="w15"><table id="t15"><tbody id="g15_0"><tr id="r15_0_0"><td id="c15_0_0_0" style="vertical-align:inherit"><b id="i15_0_0">x</b></td><td id="c15_0_0_1" class=b><b id="i15_0_1"><br><br>x</b></td><td id="c15_0_0_2"><b id="i15_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- va initial -->
+<div class="s"><div id="w16"><table id="t16"><tbody id="g16_0"><tr id="r16_0_0"><td id="c16_0_0_0" style="vertical-align:initial"><b id="i16_0_0">x</b></td><td id="c16_0_0_1" class=b><b id="i16_0_1"><br><br>x</b></td><td id="c16_0_0_2"><b id="i16_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- baseline empty cell -->
+<div class="s"><div id="w17"><table id="t17"><tbody id="g17_0"><tr id="r17_0_0"><td id="c17_0_0_0" class=b><b></b></td><td id="c17_0_0_1" class=b><b id="i17_0_1"><br>x</b></td><td id="c17_0_0_2"><b id="i17_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- baseline height row -->
+<div class="s"><div id="w18"><table id="t18"><tbody id="g18_0"><tr id="r18_0_0" style=height:60px><td id="c18_0_0_0" class=b><b id="i18_0_0">x</b></td><td id="c18_0_0_1" class=b><b id="i18_0_1"><br>x</b></td><td id="c18_0_0_2"><b id="i18_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- baseline rowspan -->
+<div class="s"><div id="w19"><table id="t19"><tbody id="g19_0"><tr id="r19_0_0"><td id="c19_0_0_0" class=b rowspan=2><b id="i19_0_0"><br><br>x</b></td><td id="c19_0_0_1" class=b><b id="i19_0_1">x</b></td></tr><tr id="r19_0_1"><td id="c19_0_1_0" class=b><b id="i19_1_0">x<br>x</b></td></tr></tbody></table></div></div>
+<!-- baseline rowspan tall -->
+<div class="s"><div id="w20"><table id="t20"><tbody id="g20_0"><tr id="r20_0_0"><td id="c20_0_0_0" class=b rowspan=2><b id="i20_0_0">x<br>x<br>x<br>x<br>x</b></td><td id="c20_0_0_1" class=b><b id="i20_0_1"><br>x</b></td></tr><tr id="r20_0_1"><td id="c20_0_1_0" class=b><b id="i20_1_0">x<br>x</b></td></tr></tbody></table></div></div>
+<!-- baseline table height -->
+<div class="s"><div id="w21"><table id="t21" style=height:100px><tbody id="g21_0"><tr id="r21_0_0"><td id="c21_0_0_0" class=b><b id="i21_0_0">x</b></td><td id="c21_0_0_1" class=b><b id="i21_0_1"><br>x</b></td></tr><tr id="r21_0_1"><td id="c21_0_1_0" class=b><b id="i21_1_0">x</b></td><td id="c21_0_1_1" class=b style="font-size:20px;line-height:24px"><b id="i21_1_1">x</b></td></tr></tbody></table></div></div>
+<!-- css table -->
+<div class="s"><div id="w22"><div class=t id=t22><div class=r id=r22_0_0><div class=c id=c22_0_0_0><b id=i22_0_0>x</b></div><div class=c id=c22_0_0_1><b id=i22_0_1><br>x</b></div><div class=c id=c22_0_0_2><b>x<u></u></b></div></div></div></div></div>
+<!-- css table, inline-block cell -->
+<div class="s"><div id="w23"><div class=t id=t23 style="height:50px"><div class=c id=c23_0_0_0><b id=i23_0_0>x</b></div><div class=c id=c23_0_0_1 style="vertical-align:middle"><b id=i23_0_1>x</b></div><div class=c id=c23_0_0_2><b id=i23_0_2>x<br>x</b></div></div></div></div>
+<!-- tr directly in table by css -->
+<div class="s"><div id="w24"><div class=t id=t24><div class=r id=r24_0_0 style="vertical-align:middle"><div class=c id=c24_0_0_0><b id=i24_0_0>x</b></div><div class=c id=c24_0_0_1><b id=i24_0_1>x<br>x<br>x</b></div></div></div></div></div>
+<!-- td in a div table -->
+<div class="s"><div id="w25"><div class=t id=t25><div class=r id=r25_0_0><div class=c id=c25_0_0_0 style="vertical-align:bottom"><b id=i25_0_0>x</b></div><div class=c id=c25_0_0_1><b id=i25_0_1>x<br>x<br>x</b></div></div></div></div></div>
+<!-- align-content center on a cell -->
+<div class="s"><div id="w26"><table id="t26"><tbody id="g26_0"><tr id="r26_0_0"><td id="c26_0_0_0" style="align-content:center;vertical-align:top"><b id="i26_0_0">x</b></td><td id="c26_0_0_1" style="align-content:end;vertical-align:top"><b id="i26_0_1">x</b></td><td id="c26_0_0_2" style="align-content:start"><b id="i26_0_2">x</b></td><td id="c26_0_0_3"><b id="i26_0_3">x<br>x<br>x<br>x</b></td></tr></tbody></table></div></div>
+<!-- baseline of the table -->
+<div class="s"><div id="w27"><span>q</span><div style='display:inline-table' id=t27><div class=r id=r27_0_0><div class=c id=c27_0_0_0><b id=i27_0_0>x</b></div><div class=c id=c27_0_0_1><b id=i27_0_1><br>x</b></div></div></div></div></div>
+<!-- baseline of a table of middle cells -->
+<div class="s"><div id="w28"><span>q</span><table style='display:inline-table' id=t28><tr id=r28_0_0><td id=c28_0_0_0><b id=i28_0_0>x</b></td><td id=c28_0_0_1><b id=i28_0_1>x<br>x<br>x<br>x</b></td></tr></table></div></div>
+<!-- baseline of a table with an empty row -->
+<div class="s"><div id="w29"><span>q</span><table style='display:inline-table' id=t29><tr id=r29_0_0><td id=c29_0_0_0 style='height:15px'></td><td id=c29_0_0_1></td></tr><tr id=r29_0_1><td id=c29_0_1_0><b id=i29_1_0>x</b></td></tr></table></div></div>
+<!-- nested table baseline -->
+<div class="s"><div id="w30"><table id="t30"><tbody id="g30_0"><tr id="r30_0_0"><td id="c30_0_0_0" class=b><b><table><tr><td>x</td></tr><tr><td>y</td></tr></table></b></td><td id="c30_0_0_1" class=b><b id="i30_0_1"><br><br>x</b></td><td id="c30_0_0_2"><b id="i30_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- baseline block child -->
+<div class="s"><div id="w31"><table id="t31"><tbody id="g31_0"><tr id="r31_0_0"><td id="c31_0_0_0" class=b><b><div style="padding-top:7px">x</div></b></td><td id="c31_0_0_1" class=b><b><div style="overflow:hidden;padding-top:17px">x</div></b></td><td id="c31_0_0_2" class=b><b id="i31_0_2">x</b></td></tr></tbody></table></div></div>
+<!-- scroller height:100%;overflow:auto in table {height:100px} -->
+<div class="s"><div id="w32"><table id="t32" style="height:100px"><tr id="r32_0_0"><td id="c32_0_0_0"><div id="i32_0_0" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:auto in table {height:100px} -->
+<div class="s"><div id="w33"><table id="t33" style="height:100px"><tr id="r33_0_0"><td id="c33_0_0_0"><div id="i33_0_0" style="overflow:auto;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:auto in table {height:100px} -->
+<div class="s"><div id="w34"><table id="t34" style="height:100px"><tr id="r34_0_0"><td id="c34_0_0_0"><div id="i34_0_0" style="overflow:auto;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:auto in table {height:100px} -->
+<div class="s"><div id="w35"><table id="t35" style="height:100px"><tr id="r35_0_0"><td id="c35_0_0_0"><div id="i35_0_0" style="overflow:auto;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:hidden in table {height:100px} -->
+<div class="s"><div id="w36"><table id="t36" style="height:100px"><tr id="r36_0_0"><td id="c36_0_0_0"><div id="i36_0_0" style="overflow:hidden;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:hidden in table {height:100px} -->
+<div class="s"><div id="w37"><table id="t37" style="height:100px"><tr id="r37_0_0"><td id="c37_0_0_0"><div id="i37_0_0" style="overflow:hidden;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:hidden in table {height:100px} -->
+<div class="s"><div id="w38"><table id="t38" style="height:100px"><tr id="r38_0_0"><td id="c38_0_0_0"><div id="i38_0_0" style="overflow:hidden;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:hidden in table {height:100px} -->
+<div class="s"><div id="w39"><table id="t39" style="height:100px"><tr id="r39_0_0"><td id="c39_0_0_0"><div id="i39_0_0" style="overflow:hidden;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:visible in table {height:100px} -->
+<div class="s"><div id="w40"><table id="t40" style="height:100px"><tr id="r40_0_0"><td id="c40_0_0_0"><div id="i40_0_0" style="overflow:visible;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:visible in table {height:100px} -->
+<div class="s"><div id="w41"><table id="t41" style="height:100px"><tr id="r41_0_0"><td id="c41_0_0_0"><div id="i41_0_0" style="overflow:visible;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:visible in table {height:100px} -->
+<div class="s"><div id="w42"><table id="t42" style="height:100px"><tr id="r42_0_0"><td id="c42_0_0_0"><div id="i42_0_0" style="overflow:visible;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:visible in table {height:100px} -->
+<div class="s"><div id="w43"><table id="t43" style="height:100px"><tr id="r43_0_0"><td id="c43_0_0_0"><div id="i43_0_0" style="overflow:visible;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:scroll in table {height:100px} -->
+<div class="s"><div id="w44"><table id="t44" style="height:100px"><tr id="r44_0_0"><td id="c44_0_0_0"><div id="i44_0_0" style="overflow:scroll;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:scroll in table {height:100px} -->
+<div class="s"><div id="w45"><table id="t45" style="height:100px"><tr id="r45_0_0"><td id="c45_0_0_0"><div id="i45_0_0" style="overflow:scroll;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:scroll in table {height:100px} -->
+<div class="s"><div id="w46"><table id="t46" style="height:100px"><tr id="r46_0_0"><td id="c46_0_0_0"><div id="i46_0_0" style="overflow:scroll;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:scroll in table {height:100px} -->
+<div class="s"><div id="w47"><table id="t47" style="height:100px"><tr id="r47_0_0"><td id="c47_0_0_0"><div id="i47_0_0" style="overflow:scroll;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:clip in table {height:100px} -->
+<div class="s"><div id="w48"><table id="t48" style="height:100px"><tr id="r48_0_0"><td id="c48_0_0_0"><div id="i48_0_0" style="overflow:clip;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:clip in table {height:100px} -->
+<div class="s"><div id="w49"><table id="t49" style="height:100px"><tr id="r49_0_0"><td id="c49_0_0_0"><div id="i49_0_0" style="overflow:clip;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:clip in table {height:100px} -->
+<div class="s"><div id="w50"><table id="t50" style="height:100px"><tr id="r50_0_0"><td id="c50_0_0_0"><div id="i50_0_0" style="overflow:clip;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:clip in table {height:100px} -->
+<div class="s"><div id="w51"><table id="t51" style="height:100px"><tr id="r51_0_0"><td id="c51_0_0_0"><div id="i51_0_0" style="overflow:clip;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:auto in table {} -->
+<div class="s"><div id="w52"><table id="t52"><tr id="r52_0_0"><td id="c52_0_0_0"><div id="i52_0_0" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:auto in table {} -->
+<div class="s"><div id="w53"><table id="t53"><tr id="r53_0_0"><td id="c53_0_0_0"><div id="i53_0_0" style="overflow:auto;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:auto in table {} -->
+<div class="s"><div id="w54"><table id="t54"><tr id="r54_0_0"><td id="c54_0_0_0"><div id="i54_0_0" style="overflow:auto;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:auto in table {} -->
+<div class="s"><div id="w55"><table id="t55"><tr id="r55_0_0"><td id="c55_0_0_0"><div id="i55_0_0" style="overflow:auto;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:hidden in table {} -->
+<div class="s"><div id="w56"><table id="t56"><tr id="r56_0_0"><td id="c56_0_0_0"><div id="i56_0_0" style="overflow:hidden;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:hidden in table {} -->
+<div class="s"><div id="w57"><table id="t57"><tr id="r57_0_0"><td id="c57_0_0_0"><div id="i57_0_0" style="overflow:hidden;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:hidden in table {} -->
+<div class="s"><div id="w58"><table id="t58"><tr id="r58_0_0"><td id="c58_0_0_0"><div id="i58_0_0" style="overflow:hidden;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:hidden in table {} -->
+<div class="s"><div id="w59"><table id="t59"><tr id="r59_0_0"><td id="c59_0_0_0"><div id="i59_0_0" style="overflow:hidden;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:visible in table {} -->
+<div class="s"><div id="w60"><table id="t60"><tr id="r60_0_0"><td id="c60_0_0_0"><div id="i60_0_0" style="overflow:visible;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:visible in table {} -->
+<div class="s"><div id="w61"><table id="t61"><tr id="r61_0_0"><td id="c61_0_0_0"><div id="i61_0_0" style="overflow:visible;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:visible in table {} -->
+<div class="s"><div id="w62"><table id="t62"><tr id="r62_0_0"><td id="c62_0_0_0"><div id="i62_0_0" style="overflow:visible;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:visible in table {} -->
+<div class="s"><div id="w63"><table id="t63"><tr id="r63_0_0"><td id="c63_0_0_0"><div id="i63_0_0" style="overflow:visible;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:scroll in table {} -->
+<div class="s"><div id="w64"><table id="t64"><tr id="r64_0_0"><td id="c64_0_0_0"><div id="i64_0_0" style="overflow:scroll;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:scroll in table {} -->
+<div class="s"><div id="w65"><table id="t65"><tr id="r65_0_0"><td id="c65_0_0_0"><div id="i65_0_0" style="overflow:scroll;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:scroll in table {} -->
+<div class="s"><div id="w66"><table id="t66"><tr id="r66_0_0"><td id="c66_0_0_0"><div id="i66_0_0" style="overflow:scroll;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:scroll in table {} -->
+<div class="s"><div id="w67"><table id="t67"><tr id="r67_0_0"><td id="c67_0_0_0"><div id="i67_0_0" style="overflow:scroll;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:clip in table {} -->
+<div class="s"><div id="w68"><table id="t68"><tr id="r68_0_0"><td id="c68_0_0_0"><div id="i68_0_0" style="overflow:clip;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:clip in table {} -->
+<div class="s"><div id="w69"><table id="t69"><tr id="r69_0_0"><td id="c69_0_0_0"><div id="i69_0_0" style="overflow:clip;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:clip in table {} -->
+<div class="s"><div id="w70"><table id="t70"><tr id="r70_0_0"><td id="c70_0_0_0"><div id="i70_0_0" style="overflow:clip;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:clip in table {} -->
+<div class="s"><div id="w71"><table id="t71"><tr id="r71_0_0"><td id="c71_0_0_0"><div id="i71_0_0" style="overflow:clip;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:auto in table {height:50%} -->
+<div class="s"><div id="w72"><table id="t72" style="height:50%"><tr id="r72_0_0"><td id="c72_0_0_0"><div id="i72_0_0" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:auto in table {height:50%} -->
+<div class="s"><div id="w73"><table id="t73" style="height:50%"><tr id="r73_0_0"><td id="c73_0_0_0"><div id="i73_0_0" style="overflow:auto;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:auto in table {height:50%} -->
+<div class="s"><div id="w74"><table id="t74" style="height:50%"><tr id="r74_0_0"><td id="c74_0_0_0"><div id="i74_0_0" style="overflow:auto;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:auto in table {height:50%} -->
+<div class="s"><div id="w75"><table id="t75" style="height:50%"><tr id="r75_0_0"><td id="c75_0_0_0"><div id="i75_0_0" style="overflow:auto;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:hidden in table {height:50%} -->
+<div class="s"><div id="w76"><table id="t76" style="height:50%"><tr id="r76_0_0"><td id="c76_0_0_0"><div id="i76_0_0" style="overflow:hidden;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:hidden in table {height:50%} -->
+<div class="s"><div id="w77"><table id="t77" style="height:50%"><tr id="r77_0_0"><td id="c77_0_0_0"><div id="i77_0_0" style="overflow:hidden;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:hidden in table {height:50%} -->
+<div class="s"><div id="w78"><table id="t78" style="height:50%"><tr id="r78_0_0"><td id="c78_0_0_0"><div id="i78_0_0" style="overflow:hidden;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:hidden in table {height:50%} -->
+<div class="s"><div id="w79"><table id="t79" style="height:50%"><tr id="r79_0_0"><td id="c79_0_0_0"><div id="i79_0_0" style="overflow:hidden;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:visible in table {height:50%} -->
+<div class="s"><div id="w80"><table id="t80" style="height:50%"><tr id="r80_0_0"><td id="c80_0_0_0"><div id="i80_0_0" style="overflow:visible;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:visible in table {height:50%} -->
+<div class="s"><div id="w81"><table id="t81" style="height:50%"><tr id="r81_0_0"><td id="c81_0_0_0"><div id="i81_0_0" style="overflow:visible;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:visible in table {height:50%} -->
+<div class="s"><div id="w82"><table id="t82" style="height:50%"><tr id="r82_0_0"><td id="c82_0_0_0"><div id="i82_0_0" style="overflow:visible;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:visible in table {height:50%} -->
+<div class="s"><div id="w83"><table id="t83" style="height:50%"><tr id="r83_0_0"><td id="c83_0_0_0"><div id="i83_0_0" style="overflow:visible;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:scroll in table {height:50%} -->
+<div class="s"><div id="w84"><table id="t84" style="height:50%"><tr id="r84_0_0"><td id="c84_0_0_0"><div id="i84_0_0" style="overflow:scroll;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:scroll in table {height:50%} -->
+<div class="s"><div id="w85"><table id="t85" style="height:50%"><tr id="r85_0_0"><td id="c85_0_0_0"><div id="i85_0_0" style="overflow:scroll;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:scroll in table {height:50%} -->
+<div class="s"><div id="w86"><table id="t86" style="height:50%"><tr id="r86_0_0"><td id="c86_0_0_0"><div id="i86_0_0" style="overflow:scroll;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:scroll in table {height:50%} -->
+<div class="s"><div id="w87"><table id="t87" style="height:50%"><tr id="r87_0_0"><td id="c87_0_0_0"><div id="i87_0_0" style="overflow:scroll;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100%;overflow:clip in table {height:50%} -->
+<div class="s"><div id="w88"><table id="t88" style="height:50%"><tr id="r88_0_0"><td id="c88_0_0_0"><div id="i88_0_0" style="overflow:clip;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50%;overflow:clip in table {height:50%} -->
+<div class="s"><div id="w89"><table id="t89" style="height:50%"><tr id="r89_0_0"><td id="c89_0_0_0"><div id="i89_0_0" style="overflow:clip;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller max-height:100%;overflow:clip in table {height:50%} -->
+<div class="s"><div id="w90"><table id="t90" style="height:50%"><tr id="r90_0_0"><td id="c90_0_0_0"><div id="i90_0_0" style="overflow:clip;max-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller min-height:100%;overflow:clip in table {height:50%} -->
+<div class="s"><div id="w91"><table id="t91" style="height:50%"><tr id="r91_0_0"><td id="c91_0_0_0"><div id="i91_0_0" style="overflow:clip;min-height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100% in cell {height:100px} -->
+<div class="s"><div id="w92"><table id="t92"><tr id="r92_0_0"><td id="c92_0_0_0" style="height:100px"><div id="i92_0_0" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50% in cell {height:100px} -->
+<div class="s"><div id="w93"><table id="t93"><tr id="r93_0_0"><td id="c93_0_0_0" style="height:100px"><div id="i93_0_0" style="overflow:auto;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:100% in cell {height:100px;overflow:auto} -->
+<div class="s"><div id="w94"><table id="t94"><tr id="r94_0_0"><td id="c94_0_0_0" style="height:100px;overflow:auto"><div id="i94_0_0" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- scroller height:50% in cell {height:100px;overflow:auto} -->
+<div class="s"><div id="w95"><table id="t95"><tr id="r95_0_0"><td id="c95_0_0_0" style="height:100px;overflow:auto"><div id="i95_0_0" style="overflow:auto;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- img height:100% in table {height:100px} -->
+<div class="s"><div id="w96"><table id="t96" style="height:100px"><tr id="r96_0_0"><td id="c96_0_0_0"><img id="i96_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- img height:100% in table {} -->
+<div class="s"><div id="w97"><table id="t97"><tr id="r97_0_0"><td id="c97_0_0_0"><img id="i97_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- img max-height:100% in table {height:100px} -->
+<div class="s"><div id="w98"><table id="t98" style="height:100px"><tr id="r98_0_0"><td id="c98_0_0_0"><img id="i98_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- img max-height:100% in table {} -->
+<div class="s"><div id="w99"><table id="t99"><tr id="r99_0_0"><td id="c99_0_0_0"><img id="i99_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- img height:50% in table {height:100px} -->
+<div class="s"><div id="w100"><table id="t100" style="height:100px"><tr id="r100_0_0"><td id="c100_0_0_0"><img id="i100_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- img height:50% in table {} -->
+<div class="s"><div id="w101"><table id="t101"><tr id="r101_0_0"><td id="c101_0_0_0"><img id="i101_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- iframe height:100% in table {height:100px} -->
+<div class="s"><div id="w102"><table id="t102" style="height:100px"><tr id="r102_0_0"><td id="c102_0_0_0"><iframe id="i102_0_0" style="height:100%"></iframe></td></tr></table></div></div>
+<!-- iframe height:100% in table {} -->
+<div class="s"><div id="w103"><table id="t103"><tr id="r103_0_0"><td id="c103_0_0_0"><iframe id="i103_0_0" style="height:100%"></iframe></td></tr></table></div></div>
+<!-- iframe max-height:100% in table {height:100px} -->
+<div class="s"><div id="w104"><table id="t104" style="height:100px"><tr id="r104_0_0"><td id="c104_0_0_0"><iframe id="i104_0_0" style="max-height:100%"></iframe></td></tr></table></div></div>
+<!-- iframe max-height:100% in table {} -->
+<div class="s"><div id="w105"><table id="t105"><tr id="r105_0_0"><td id="c105_0_0_0"><iframe id="i105_0_0" style="max-height:100%"></iframe></td></tr></table></div></div>
+<!-- iframe height:50% in table {height:100px} -->
+<div class="s"><div id="w106"><table id="t106" style="height:100px"><tr id="r106_0_0"><td id="c106_0_0_0"><iframe id="i106_0_0" style="height:50%"></iframe></td></tr></table></div></div>
+<!-- iframe height:50% in table {} -->
+<div class="s"><div id="w107"><table id="t107"><tr id="r107_0_0"><td id="c107_0_0_0"><iframe id="i107_0_0" style="height:50%"></iframe></td></tr></table></div></div>
+<!-- canvas height:100% in table {height:100px} -->
+<div class="s"><div id="w108"><table id="t108" style="height:100px"><tr id="r108_0_0"><td id="c108_0_0_0"><canvas id="i108_0_0" style="height:100%" width=60 height=120></canvas></td></tr></table></div></div>
+<!-- canvas height:100% in table {} -->
+<div class="s"><div id="w109"><table id="t109"><tr id="r109_0_0"><td id="c109_0_0_0"><canvas id="i109_0_0" style="height:100%" width=60 height=120></canvas></td></tr></table></div></div>
+<!-- canvas max-height:100% in table {height:100px} -->
+<div class="s"><div id="w110"><table id="t110" style="height:100px"><tr id="r110_0_0"><td id="c110_0_0_0"><canvas id="i110_0_0" style="max-height:100%" width=60 height=120></canvas></td></tr></table></div></div>
+<!-- canvas max-height:100% in table {} -->
+<div class="s"><div id="w111"><table id="t111"><tr id="r111_0_0"><td id="c111_0_0_0"><canvas id="i111_0_0" style="max-height:100%" width=60 height=120></canvas></td></tr></table></div></div>
+<!-- canvas height:50% in table {height:100px} -->
+<div class="s"><div id="w112"><table id="t112" style="height:100px"><tr id="r112_0_0"><td id="c112_0_0_0"><canvas id="i112_0_0" style="height:50%" width=60 height=120></canvas></td></tr></table></div></div>
+<!-- canvas height:50% in table {} -->
+<div class="s"><div id="w113"><table id="t113"><tr id="r113_0_0"><td id="c113_0_0_0"><canvas id="i113_0_0" style="height:50%" width=60 height=120></canvas></td></tr></table></div></div>
+<!-- svg height:100% in table {height:100px} -->
+<div class="s"><div id="w114"><table id="t114" style="height:100px"><tr id="r114_0_0"><td id="c114_0_0_0"><svg id="i114_0_0" style="height:100%" width=60 height=120></svg></td></tr></table></div></div>
+<!-- svg height:100% in table {} -->
+<div class="s"><div id="w115"><table id="t115"><tr id="r115_0_0"><td id="c115_0_0_0"><svg id="i115_0_0" style="height:100%" width=60 height=120></svg></td></tr></table></div></div>
+<!-- svg max-height:100% in table {height:100px} -->
+<div class="s"><div id="w116"><table id="t116" style="height:100px"><tr id="r116_0_0"><td id="c116_0_0_0"><svg id="i116_0_0" style="max-height:100%" width=60 height=120></svg></td></tr></table></div></div>
+<!-- svg max-height:100% in table {} -->
+<div class="s"><div id="w117"><table id="t117"><tr id="r117_0_0"><td id="c117_0_0_0"><svg id="i117_0_0" style="max-height:100%" width=60 height=120></svg></td></tr></table></div></div>
+<!-- svg height:50% in table {height:100px} -->
+<div class="s"><div id="w118"><table id="t118" style="height:100px"><tr id="r118_0_0"><td id="c118_0_0_0"><svg id="i118_0_0" style="height:50%" width=60 height=120></svg></td></tr></table></div></div>
+<!-- svg height:50% in table {} -->
+<div class="s"><div id="w119"><table id="t119"><tr id="r119_0_0"><td id="c119_0_0_0"><svg id="i119_0_0" style="height:50%" width=60 height=120></svg></td></tr></table></div></div>
+<!-- scroller beside content -->
+<div class="s"><div id="w120"><table id="t120" style="height:100px"><tr id="r120_0_0"><td id="c120_0_0_0"><div id="i120_0_0" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td id="c120_0_0_1"><b id="i120_0_1">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></b></td></tr></table></div></div>
+<!-- nested scroller -->
+<div class="s"><div id="w121"><table id="t121" style="height:100px"><tr id="r121_0_0"><td id="c121_0_0_0"><div style="height:100%"><div id="i121_0_0" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></div></td></tr></table></div></div>
+</section>
+<!-- the baselines of tables; margins where they overflow; items of a flex or grid container smaller than they need -->
+<section class="p2">
+<!-- inline table two rows -->
+<div class="s"><div id="Zw1"><i id="Za1"></i><table class="t" id="Zt1"><tr id="Zr1"><td id="Zc1">x</td><td class="b" id="Ze1">y</td></tr><tr id="Zq1"><td>x</td><td>y</td></tr></table></div></div>
+<!-- first row all top -->
+<div class="s"><div id="Zw2"><i id="Za2"></i><table class="t" id="Zt2"><tr id="Zr2"><td id="Zc2" style="vertical-align:top;padding:2px 0 5px">x</td><td class="b" id="Ze2" style="vertical-align:top;padding:4px 0 7px">y</td></tr><tr><td>x</td></tr></table></div></div>
+<!-- first row all middle -->
+<div class="s"><div id="Zw3"><i id="Za3"></i><table class="t" id="Zt3"><tr id="Zr3"><td id="Zc3" style="vertical-align:middle;padding:2px 0 5px">x</td><td class="b" id="Ze3" style="vertical-align:middle;padding:4px 0 7px">y</td></tr><tr><td>x</td></tr></table></div></div>
+<!-- first row all bottom -->
+<div class="s"><div id="Zw4"><i id="Za4"></i><table class="t" id="Zt4"><tr id="Zr4"><td id="Zc4" style="vertical-align:bottom;padding:2px 0 5px">x</td><td class="b" id="Ze4" style="vertical-align:bottom;padding:4px 0 7px">y</td></tr><tr><td>x</td></tr></table></div></div>
+<!-- first row all baseline -->
+<div class="s"><div id="Zw5"><i id="Za5"></i><table class="t" id="Zt5"><tr id="Zr5"><td id="Zc5" style="vertical-align:baseline;padding:2px 0 5px">x</td><td class="b" id="Ze5" style="vertical-align:baseline;padding:4px 0 7px">y</td></tr><tr><td>x</td></tr></table></div></div>
+<!-- first row mixed -->
+<div class="s"><div id="Zw6"><i id="Za6"></i><table class="t" id="Zt6"><tr id="Zr6"><td id="Zc6" style="vertical-align:top;padding:2px 0 5px">x</td><td class="b" id="Ze6" style="padding:4px 0 7px">y</td></tr><tr><td>x</td></tr></table></div></div>
+<!-- caption -->
+<div class="s"><div id="Zw7"><i id="Za7"></i><table class="t" id="Zt7"><caption id="Zg7">cap</caption><tr id="Zr7"><td id="Zc7">x</td><td class="b" id="Ze7">y</td></tr><tr id="Zq7"><td>x</td><td>y</td></tr></table></div></div>
+<!-- caption bottom -->
+<div class="s"><div id="Zw8"><i id="Za8"></i><table class="t" id="Zt8"><caption id="Zg8" style="caption-side:bottom">cap</caption><tr id="Zr8"><td id="Zc8">x</td><td class="b" id="Ze8">y</td></tr><tr id="Zq8"><td>x</td><td>y</td></tr></table></div></div>
+<!-- empty cells -->
+<div class="s"><div id="Zw9"><i id="Za9"></i><table class="t" id="Zt9"><tr id="Zr9"><td id="Zc9" style="height:20px"></td></tr><tr><td>x</td></tr></table></div></div>
+<!-- no cells -->
+<div class="s"><div id="Zw10"><i id="Za10"></i><table class="t" id="Zt10"><tr id="Zr10"></tr><tr><td>x</td></tr></table></div></div>
+<!-- no cells high -->
+<div class="s"><div id="Zw11"><i id="Za11"></i><table class="t" id="Zt11"><tr id="Zr11" style="height:20px"></tr><tr><td>x</td></tr></table></div></div>
+<!-- no rows -->
+<div class="s"><div id="Zw12"><i id="Za12"></i><table class="t" id="Zt12" style="width:20px;height:20px"></table></div></div>
+<!-- no rows caption -->
+<div class="s"><div id="Zw13"><i id="Za13"></i><table class="t" id="Zt13" style="width:20px;height:20px"><caption>c</caption></table></div></div>
+<!-- empty body first -->
+<div class="s"><div id="Zw14"><i id="Za14"></i><table class="t" id="Zt14"><tbody></tbody><tbody><tr id="Zr14"><td id="Zc14">x</td><td class="b" id="Ze14">y</td></tr><tr id="Zq14"><td>x</td><td>y</td></tr></tbody></table></div></div>
+<!-- thead -->
+<div class="s"><div id="Zw15"><i id="Za15"></i><table class="t" id="Zt15"><tbody><tr id="Zr15"><td id="Zc15">x</td><td class="b" id="Ze15">y</td></tr><tr id="Zq15"><td>x</td><td>y</td></tr></tbody><thead><tr><td class="b">h</td></tr></thead></table></div></div>
+<!-- row gone -->
+<div class="s"><div id="Zw16"><i id="Za16"></i><table class="t" id="Zt16"><tr style="visibility:collapse"><td class="b">h</td></tr><tr id="Zr16"><td id="Zc16">x</td><td class="b" id="Ze16">y</td></tr><tr id="Zq16"><td>x</td><td>y</td></tr></table></div></div>
+<!-- given height -->
+<div class="s"><div id="Zw17"><i id="Za17"></i><table class="t" id="Zt17" style="height:100px"><tr id="Zr17"><td id="Zc17">x</td><td class="b" id="Ze17">y</td></tr><tr id="Zq17"><td>x</td><td>y</td></tr></table></div></div>
+<!-- border padding -->
+<div class="s"><div id="Zw18"><i id="Za18"></i><table class="t" id="Zt18" style="border:2px solid;padding:4px"><tr id="Zr18"><td id="Zc18">x</td><td class="b" id="Ze18">y</td></tr><tr id="Zq18"><td>x</td><td>y</td></tr></table></div></div>
+<!-- collapse -->
+<div class="s"><div id="Zw19"><i id="Za19"></i><table class="t" id="Zt19" style="border:6px solid;border-collapse:collapse"><tr id="Zr19"><td id="Zc19">x</td><td class="b" id="Ze19">y</td></tr><tr id="Zq19"><td>x</td><td>y</td></tr></table></div></div>
+<!-- overflow hidden -->
+<div class="s"><div id="Zw20"><i id="Za20"></i><table class="t" id="Zt20" style="overflow:hidden"><tr id="Zr20"><td id="Zc20">x</td><td class="b" id="Ze20">y</td></tr><tr id="Zq20"><td>x</td><td>y</td></tr></table></div></div>
+<!-- cell overflow hidden -->
+<div class="s"><div id="Zw21"><i id="Za21"></i><table class="t" id="Zt21"><tr id="Zr21"><td id="Zc21" style="overflow:hidden">x</td><td class="b" id="Ze21">y</td></tr></table></div></div>
+<!-- inline-block of a table -->
+<div class="s"><div id="Zw22"><i id="Za22"></i><div style="display:inline-block"><table id="Zt22"><tr id="Zr22"><td id="Zc22">x</td><td class="b" id="Ze22">y</td></tr><tr id="Zq22"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- inline-block of a table and text -->
+<div class="s"><div id="Zw23"><i id="Za23"></i><div style="display:inline-block">z<table id="Zt23"><tr id="Zr23"><td id="Zc23">x</td><td class="b" id="Ze23">y</td></tr><tr id="Zq23"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- inline-flex of a table -->
+<div class="s"><div id="Zw24"><i id="Za24"></i><div style="display:inline-flex"><table id="Zt24"><tr id="Zr24"><td id="Zc24">x</td><td class="b" id="Ze24">y</td></tr><tr id="Zq24"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- flex baseline -->
+<div class="s"><div id="Zw25"><div style="display:flex;align-items:baseline"><i id="Za25"></i><table id="Zt25"><tr id="Zr25"><td id="Zc25">x</td><td class="b" id="Ze25">y</td></tr><tr id="Zq25"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- flex last baseline -->
+<div class="s"><div id="Zw26"><div style="display:flex;align-items:last baseline"><i id="Za26"></i><table id="Zt26"><tr id="Zr26"><td id="Zc26">x</td><td class="b" id="Ze26">y</td></tr><tr id="Zq26"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- grid baseline -->
+<div class="s"><div id="Zw27"><div style="display:grid;grid-template-columns:auto auto;align-items:baseline"><i id="Za27"></i><table id="Zt27"><tr id="Zr27"><td id="Zc27">x</td><td class="b" id="Ze27">y</td></tr><tr id="Zq27"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- nested -->
+<div class="s"><div id="Zw28"><table id="Zt28"><tr><td id="Zc28"><div id="Zd28">x</div></td><td id="Ze28"><table id="Zf28"><tr><td class="b">y</td></tr><tr><td>z</td></tr></table></td></tr></table></div></div>
+<!-- nested deep -->
+<div class="s"><div id="Zw29"><table id="Zt29"><tr><td id="Zc29"><div id="Zd29">x</div></td><td id="Ze29"><p style="margin:7px 0" class="b" id="Zf29">y</p></td></tr></table></div></div>
+<!-- rowspan -->
+<div class="s"><div id="Zw30"><table id="Zt30"><tr><td id="Zc30"><div id="Zd30">x</div></td><td id="Ze30" rowspan=2 class="b"><div id="Zf30">y<br>y<br>y</div></td></tr><tr id="Zr30"><td>z</td></tr></table></div></div>
+<!-- rowspan row alone -->
+<div class="s"><div id="Zw31"><table id="Zt31"><tr id="Zq31"><td id="Ze31" rowspan=2 class="b"><div id="Zf31">y<br>y<br>y</div></td></tr><tr id="Zr31"><td>z</td></tr></table></div></div>
+<!-- list item cell -->
+<div class="s"><div id="Zw32"><table id="Zt32"><tr><td id="Zc32"><div id="Zd32">x</div></td><td id="Ze32" class="b"><ul id="Zf32"><li>y</ul></td></tr></table></div></div>
+<!-- inline-block in a cell -->
+<div class="s"><div id="Zw33"><table id="Zt33"><tr><td id="Zc33"><div id="Zd33">x</div></td><td id="Ze33"><i id="Zf33" style="height:30px"></i></td></tr></table></div></div>
+<!-- image in a cell -->
+<div class="s"><div id="Zw34"><table id="Zt34"><tr><td id="Zc34"><div id="Zd34">x</div></td><td id="Ze34"><canvas id="Zf34" width=10 height=30></canvas></td></tr></table></div></div>
+<!-- block image in a cell -->
+<div class="s"><div id="Zw35"><table id="Zt35"><tr><td id="Zc35"><div id="Zd35">x</div></td><td id="Ze35"><canvas id="Zf35" width=10 height=30 style="display:block"></canvas></td></tr></table></div></div>
+<!-- float in a cell -->
+<div class="s"><div id="Zw36"><table id="Zt36"><tr><td id="Zc36"><div id="Zd36">x</div></td><td id="Ze36"><div id="Zf36" style="float:left" class="b">y</div></td></tr></table></div></div>
+<!-- flex in a cell -->
+<div class="s"><div id="Zw37"><table id="Zt37"><tr><td id="Zc37"><div id="Zd37">x</div></td><td id="Ze37"><div id="Zf37" style="display:flex" class="b">y</div></td></tr></table></div></div>
+<!-- input in a cell -->
+<div class="s"><div id="Zw38"><table id="Zt38"><tr><td id="Zc38"><div id="Zd38">x</div></td><td id="Ze38"><input id="Zf38" style="height:40px;box-sizing:border-box;border:0;padding:0;margin:0;font:10px monospace"></td></tr></table></div></div>
+<!-- cells of heights -->
+<div class="s"><div id="Zw39"><table id="Zt39"><tr id="Zr39"><td id="Zc39" style="height:50px"><div id="Zd39">x</div></td><td id="Ze39" class="b"><div id="Zf39">y</div></td></tr></table></div></div>
+<!-- cells of heights in a high table -->
+<div class="s"><div id="Zw40"><table id="Zt40" style="height:100px"><tr id="Zr40"><td id="Zc40"><div id="Zd40">x</div></td><td id="Ze40" class="b"><div id="Zf40">y</div></td></tr></table></div></div>
+<!-- cells percent -->
+<div class="s"><div id="Zw41"><table id="Zt41" style="height:100px"><tr id="Zr41"><td id="Zc41"><div id="Zd41" style="height:50%">x</div></td><td id="Ze41" class="b"><div id="Zf41">y</div></td></tr></table></div></div>
+<!-- cells percent of an inline-block -->
+<div class="s"><div id="Zw42"><table id="Zt42" style="height:100px"><tr id="Zr42"><td id="Zc42"><i id="Zd42" style="height:50%"></i></td><td id="Ze42" class="b"><div id="Zf42">y</div></td></tr></table></div></div>
+<!-- descent grows the row -->
+<div class="s"><div id="Zw43"><table id="Zt43"><tr id="Zr43"><td id="Zc43"><div id="Zd43">x<br>x<br>x<br>x</div></td><td id="Ze43" class="b"><div id="Zf43">y</div></td></tr></table></div></div>
+<!-- overflow margin:0 auto ltr -->
+<div class="s"><div id="Zw44"><div style="width:50px;direction:ltr" id="Zv44"><table id="Zt44" style="width:80px;margin:0 auto"><tr><td id="Zc44">x</td></tr></table></div></div></div>
+<!-- room margin:0 auto ltr -->
+<div class="s"><div id="Zw45"><div style="width:100px;direction:ltr" id="Zv45"><table id="Zt45" style="width:80px;margin:0 auto"><tr><td id="Zc45">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 auto rtl -->
+<div class="s"><div id="Zw46"><div style="width:50px;direction:rtl" id="Zv46"><table id="Zt46" style="width:80px;margin:0 auto"><tr><td id="Zc46">x</td></tr></table></div></div></div>
+<!-- room margin:0 auto rtl -->
+<div class="s"><div id="Zw47"><div style="width:100px;direction:rtl" id="Zv47"><table id="Zt47" style="width:80px;margin:0 auto"><tr><td id="Zc47">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 0 0 auto ltr -->
+<div class="s"><div id="Zw48"><div style="width:50px;direction:ltr" id="Zv48"><table id="Zt48" style="width:80px;margin:0 0 0 auto"><tr><td id="Zc48">x</td></tr></table></div></div></div>
+<!-- room margin:0 0 0 auto ltr -->
+<div class="s"><div id="Zw49"><div style="width:100px;direction:ltr" id="Zv49"><table id="Zt49" style="width:80px;margin:0 0 0 auto"><tr><td id="Zc49">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 0 0 auto rtl -->
+<div class="s"><div id="Zw50"><div style="width:50px;direction:rtl" id="Zv50"><table id="Zt50" style="width:80px;margin:0 0 0 auto"><tr><td id="Zc50">x</td></tr></table></div></div></div>
+<!-- room margin:0 0 0 auto rtl -->
+<div class="s"><div id="Zw51"><div style="width:100px;direction:rtl" id="Zv51"><table id="Zt51" style="width:80px;margin:0 0 0 auto"><tr><td id="Zc51">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 auto 0 0 ltr -->
+<div class="s"><div id="Zw52"><div style="width:50px;direction:ltr" id="Zv52"><table id="Zt52" style="width:80px;margin:0 auto 0 0"><tr><td id="Zc52">x</td></tr></table></div></div></div>
+<!-- room margin:0 auto 0 0 ltr -->
+<div class="s"><div id="Zw53"><div style="width:100px;direction:ltr" id="Zv53"><table id="Zt53" style="width:80px;margin:0 auto 0 0"><tr><td id="Zc53">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 auto 0 0 rtl -->
+<div class="s"><div id="Zw54"><div style="width:50px;direction:rtl" id="Zv54"><table id="Zt54" style="width:80px;margin:0 auto 0 0"><tr><td id="Zc54">x</td></tr></table></div></div></div>
+<!-- room margin:0 auto 0 0 rtl -->
+<div class="s"><div id="Zw55"><div style="width:100px;direction:rtl" id="Zv55"><table id="Zt55" style="width:80px;margin:0 auto 0 0"><tr><td id="Zc55">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 5px 0 auto ltr -->
+<div class="s"><div id="Zw56"><div style="width:50px;direction:ltr" id="Zv56"><table id="Zt56" style="width:80px;margin:0 5px 0 auto"><tr><td id="Zc56">x</td></tr></table></div></div></div>
+<!-- room margin:0 5px 0 auto ltr -->
+<div class="s"><div id="Zw57"><div style="width:100px;direction:ltr" id="Zv57"><table id="Zt57" style="width:80px;margin:0 5px 0 auto"><tr><td id="Zc57">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 5px 0 auto rtl -->
+<div class="s"><div id="Zw58"><div style="width:50px;direction:rtl" id="Zv58"><table id="Zt58" style="width:80px;margin:0 5px 0 auto"><tr><td id="Zc58">x</td></tr></table></div></div></div>
+<!-- room margin:0 5px 0 auto rtl -->
+<div class="s"><div id="Zw59"><div style="width:100px;direction:rtl" id="Zv59"><table id="Zt59" style="width:80px;margin:0 5px 0 auto"><tr><td id="Zc59">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 auto 0 5px ltr -->
+<div class="s"><div id="Zw60"><div style="width:50px;direction:ltr" id="Zv60"><table id="Zt60" style="width:80px;margin:0 auto 0 5px"><tr><td id="Zc60">x</td></tr></table></div></div></div>
+<!-- room margin:0 auto 0 5px ltr -->
+<div class="s"><div id="Zw61"><div style="width:100px;direction:ltr" id="Zv61"><table id="Zt61" style="width:80px;margin:0 auto 0 5px"><tr><td id="Zc61">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 auto 0 5px rtl -->
+<div class="s"><div id="Zw62"><div style="width:50px;direction:rtl" id="Zv62"><table id="Zt62" style="width:80px;margin:0 auto 0 5px"><tr><td id="Zc62">x</td></tr></table></div></div></div>
+<!-- room margin:0 auto 0 5px rtl -->
+<div class="s"><div id="Zw63"><div style="width:100px;direction:rtl" id="Zv63"><table id="Zt63" style="width:80px;margin:0 auto 0 5px"><tr><td id="Zc63">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 5px ltr -->
+<div class="s"><div id="Zw64"><div style="width:50px;direction:ltr" id="Zv64"><table id="Zt64" style="width:80px;margin:0 5px"><tr><td id="Zc64">x</td></tr></table></div></div></div>
+<!-- room margin:0 5px ltr -->
+<div class="s"><div id="Zw65"><div style="width:100px;direction:ltr" id="Zv65"><table id="Zt65" style="width:80px;margin:0 5px"><tr><td id="Zc65">x</td></tr></table></div></div></div>
+<!-- overflow margin:0 5px rtl -->
+<div class="s"><div id="Zw66"><div style="width:50px;direction:rtl" id="Zv66"><table id="Zt66" style="width:80px;margin:0 5px"><tr><td id="Zc66">x</td></tr></table></div></div></div>
+<!-- room margin:0 5px rtl -->
+<div class="s"><div id="Zw67"><div style="width:100px;direction:rtl" id="Zv67"><table id="Zt67" style="width:80px;margin:0 5px"><tr><td id="Zc67">x</td></tr></table></div></div></div>
+<!-- row flex 30px width:10px -->
+<div class="s"><div id="Zw68"><div style="display:flex;width:30px" id="Zv68"><table id="Zt68" style="width:10px"><tr id="Zr68"><td id="Zc68">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- row flex 30px flex:0 0 10px;min-width:0 -->
+<div class="s"><div id="Zw69"><div style="display:flex;width:30px" id="Zv69"><table id="Zt69" style="flex:0 0 10px;min-width:0"><tr id="Zr69"><td id="Zc69">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- row flex 30px flex:0 1 200px;min-width:0 -->
+<div class="s"><div id="Zw70"><div style="display:flex;width:30px" id="Zv70"><table id="Zt70" style="flex:0 1 200px;min-width:0"><tr id="Zr70"><td id="Zc70">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- row flex 30px min-width:0;width:10px -->
+<div class="s"><div id="Zw71"><div style="display:flex;width:30px" id="Zv71"><table id="Zt71" style="min-width:0;width:10px"><tr id="Zr71"><td id="Zc71">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- row flex 30px max-width:10px -->
+<div class="s"><div id="Zw72"><div style="display:flex;width:30px" id="Zv72"><table id="Zt72" style="max-width:10px"><tr id="Zr72"><td id="Zc72">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- column flex 15px height:10px -->
+<div class="s"><div id="Zw73"><div style="display:flex;height:15px;flex-direction:column" id="Zv73"><table id="Zt73" style="height:10px"><tr id="Zr73"><td id="Zc73">w<br>w</td></tr></table></div></div></div>
+<!-- column flex 15px flex:0 0 10px;min-height:0 -->
+<div class="s"><div id="Zw74"><div style="display:flex;height:15px;flex-direction:column" id="Zv74"><table id="Zt74" style="flex:0 0 10px;min-height:0"><tr id="Zr74"><td id="Zc74">w<br>w</td></tr></table></div></div></div>
+<!-- column flex 15px max-height:10px -->
+<div class="s"><div id="Zw75"><div style="display:flex;height:15px;flex-direction:column" id="Zv75"><table id="Zt75" style="max-height:10px"><tr id="Zr75"><td id="Zc75">w<br>w</td></tr></table></div></div></div>
+<!-- column flex 15px flex:1;min-height:0 -->
+<div class="s"><div id="Zw76"><div style="display:flex;height:15px;flex-direction:column" id="Zv76"><table id="Zt76" style="flex:1;min-height:0"><tr id="Zr76"><td id="Zc76">w<br>w</td></tr></table></div></div></div>
+<!-- grid 30px -->
+<div class="s"><div id="Zw77"><div style="display:grid;width:30px;grid-template-columns:30px" id="Zv77"><table id="Zt77"><tr id="Zr77"><td id="Zc77">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- grid 30px width:100% -->
+<div class="s"><div id="Zw78"><div style="display:grid;width:30px;grid-template-columns:30px" id="Zv78"><table id="Zt78" style="width:100%"><tr id="Zr78"><td id="Zc78">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- grid 30px justify-self:start -->
+<div class="s"><div id="Zw79"><div style="display:grid;width:30px;grid-template-columns:30px" id="Zv79"><table id="Zt79" style="justify-self:start"><tr id="Zr79"><td id="Zc79">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- grid 30px min-width:0 -->
+<div class="s"><div id="Zw80"><div style="display:grid;width:30px;grid-template-columns:30px" id="Zv80"><table id="Zt80" style="min-width:0"><tr id="Zr80"><td id="Zc80">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- grid 30px width:10px;justify-self:stretch -->
+<div class="s"><div id="Zw81"><div style="display:grid;width:30px;grid-template-columns:30px" id="Zv81"><table id="Zt81" style="width:10px;justify-self:stretch"><tr id="Zr81"><td id="Zc81">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- abs 30px left:0;right:0;place-self:stretch -->
+<div class="s"><div id="Zw82"><div style="position:relative;width:30px;height:20px" id="Zv82"><table id="Zt82" style="position:absolute;left:0;right:0;place-self:stretch"><tr id="Zr82"><td id="Zc82">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- abs 30px left:0;right:0;width:10px -->
+<div class="s"><div id="Zw83"><div style="position:relative;width:30px;height:20px" id="Zv83"><table id="Zt83" style="position:absolute;left:0;right:0;width:10px"><tr id="Zr83"><td id="Zc83">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- abs 30px left:0;right:0 -->
+<div class="s"><div id="Zw84"><div style="position:relative;width:30px;height:20px" id="Zv84"><table id="Zt84" style="position:absolute;left:0;right:0"><tr id="Zr84"><td id="Zc84">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- abs 30px left:0;right:0;margin:0 auto -->
+<div class="s"><div id="Zw85"><div style="position:relative;width:30px;height:20px" id="Zv85"><table id="Zt85" style="position:absolute;left:0;right:0;margin:0 auto"><tr id="Zr85"><td id="Zc85">wwwwwwwwww</td></tr></table></div></div></div>
+<!-- abs 30px left:0;right:0;width:100% -->
+<div class="s"><div id="Zw86"><div style="position:relative;width:30px;height:20px" id="Zv86"><table id="Zt86" style="position:absolute;left:0;right:0;width:100%"><tr id="Zr86"><td id="Zc86">wwwwwwwwww</td></tr></table></div></div></div>
+</section>
+<!-- baselines of a cell's content -->
+<section class="p3">
+<!-- block image in a high cell -->
+<div class="s"><div id="Yw1"><table id="Yt1"><tr id="Yr1"><td id="Yc1"><div id="Yd1">x</div></td><td id="Ye1" style="height:50px"><canvas width=10 height=30 style="display:block"></canvas></td></tr></table></div></div>
+<!-- block image in a padded cell -->
+<div class="s"><div id="Yw2"><table id="Yt2"><tr id="Yr2"><td id="Yc2"><div id="Yd2">x</div></td><td id="Ye2" style="padding:4px 0 7px"><canvas width=10 height=30 style="display:block"></canvas></td></tr></table></div></div>
+<!-- block image in a padded high cell -->
+<div class="s"><div id="Yw3"><table id="Yt3"><tr id="Yr3"><td id="Yc3"><div id="Yd3">x</div></td><td id="Ye3" style="padding:4px 0 7px;height:60px"><canvas width=10 height=30 style="display:block"></canvas></td></tr></table></div></div>
+<!-- abs child only -->
+<div class="s"><div id="Yw4"><table id="Yt4"><tr id="Yr4"><td id="Yc4"><div id="Yd4">x</div></td><td id="Ye4" style="height:30px"><div style="position:absolute;width:5px;height:9px"></div></td></tr></table></div></div>
+<!-- none child only -->
+<div class="s"><div id="Yw5"><table id="Yt5"><tr id="Yr5"><td id="Yc5"><div id="Yd5">x</div></td><td id="Ye5" style="height:30px"><div style="display:none"></div></td></tr></table></div></div>
+<!-- empty inline -->
+<div class="s"><div id="Yw6"><table id="Yt6"><tr id="Yr6"><td id="Yc6"><div id="Yd6">x</div></td><td id="Ye6" style="height:30px"><b></b></td></tr></table></div></div>
+<!-- empty div -->
+<div class="s"><div id="Yw7"><table id="Yt7"><tr id="Yr7"><td id="Yc7"><div id="Yd7">x</div></td><td id="Ye7" style="height:30px"><div></div></td></tr></table></div></div>
+<!-- empty div with a height -->
+<div class="s"><div id="Yw8"><table id="Yt8"><tr id="Yr8"><td id="Yc8"><div id="Yd8">x</div></td><td id="Ye8" style="height:30px"><div style="height:20px"></div></td></tr></table></div></div>
+<!-- two divs of heights -->
+<div class="s"><div id="Yw9"><table id="Yt9"><tr id="Yr9"><td id="Yc9"><div id="Yd9">x</div></td><td id="Ye9" style="height:40px"><div style="height:20px"></div><div style="height:5px;margin:3px 0"></div></td></tr></table></div></div>
+<!-- div then text -->
+<div class="s"><div id="Yw10"><table id="Yt10"><tr id="Yr10"><td id="Yc10"><div id="Yd10">x</div></td><td id="Ye10" style="height:40px"><div style="height:20px"></div>y</td></tr></table></div></div>
+<!-- div then text in overflow hidden -->
+<div class="s"><div id="Yw11"><table id="Yt11"><tr id="Yr11"><td id="Yc11"><div id="Yd11">x</div></td><td id="Ye11" style="height:40px"><div style="height:20px;overflow:hidden"></div><div style="overflow:hidden">y</div></td></tr></table></div></div>
+<!-- scroller -->
+<div class="s"><div id="Yw12"><table id="Yt12"><tr id="Yr12"><td id="Yc12"><div id="Yd12">x</div></td><td id="Ye12" style="height:40px"><div style="overflow:auto;height:20px">y</div></td></tr></table></div></div>
+<!-- float then text -->
+<div class="s"><div id="Yw13"><table id="Yt13"><tr id="Yr13"><td id="Yc13"><div id="Yd13">x</div></td><td id="Ye13" style="height:40px"><div style="float:left;height:30px;width:5px"></div>y</td></tr></table></div></div>
+<!-- float in div -->
+<div class="s"><div id="Yw14"><table id="Yt14"><tr id="Yr14"><td id="Yc14"><div id="Yd14">x</div></td><td id="Ye14" style="height:40px"><div><div style="float:left;height:30px;width:5px"></div></div></td></tr></table></div></div>
+<!-- hr -->
+<div class="s"><div id="Yw15"><table id="Yt15"><tr id="Yr15"><td id="Yc15"><div id="Yd15">x</div></td><td id="Ye15" style="height:40px"><hr></td></tr></table></div></div>
+<!-- ws only -->
+<div class="s"><div id="Yw16"><table id="Yt16"><tr id="Yr16"><td id="Yc16"><div id="Yd16">x</div></td><td id="Ye16" style="height:40px"> &#32; </td></tr></table></div></div>
+<!-- br -->
+<div class="s"><div id="Yw17"><table id="Yt17"><tr id="Yr17"><td id="Yc17"><div id="Yd17">x</div></td><td id="Ye17" style="height:40px"><br></td></tr></table></div></div>
+<!-- nested table without rows -->
+<div class="s"><div id="Yw18"><table id="Yt18"><tr id="Yr18"><td id="Yc18"><div id="Yd18">x</div></td><td id="Ye18" style="height:40px"><table style="width:5px;height:10px"></table></td></tr></table></div></div>
+<!-- nested table vertical-align top -->
+<div class="s"><div id="Yw19"><table id="Yt19"><tr id="Yr19"><td id="Yc19"><div id="Yd19">x</div></td><td id="Ye19" style="height:50px"><table><tr><td style="vertical-align:top" class="b">y</td></tr></table></td></tr></table></div></div>
+<!-- nested empty flex -->
+<div class="s"><div id="Yw20"><table id="Yt20"><tr id="Yr20"><td id="Yc20"><div id="Yd20">x</div></td><td id="Ye20" style="height:40px"><div style="display:flex;height:20px"></div></td></tr></table></div></div>
+<!-- nested fieldset -->
+<div class="s"><div id="Yw21"><table id="Yt21"><tr id="Yr21"><td id="Yc21"><div id="Yd21">x</div></td><td id="Ye21" style="height:40px"><fieldset style="margin:0;padding:3px;border:1px solid">y</fieldset></td></tr></table></div></div>
+<!-- cell of the other axis -->
+<div class="s"><div id="Yw22"><table id="Yt22"><tr id="Yr22"><td id="Yc22"><div id="Yd22">x</div></td><td id="Ye22" style="height:40px"><div style="writing-mode:vertical-rl">y</div></td></tr></table></div></div>
+<!-- cell itself of the other axis -->
+<div class="s"><div id="Yw23"><table id="Yt23"><tr id="Yr23"><td id="Yc23"><div id="Yd23">x</div></td><td id="Ye23" style="writing-mode:vertical-rl;height:40px">y</td></tr></table></div></div>
+<!-- ib > div > table -->
+<div class="s"><div id="Yw24"><i id="Ya24"></i><div style="display:inline-block"><div><table id="Yt24"><tr id="Yr24"><td id="Yc24">x</td><td class="b" id="Ye24">y</td></tr><tr id="Yq24"><td>x</td><td>y</td></tr></table></div></div></div></div>
+<!-- ib > table then text -->
+<div class="s"><div id="Yw25"><i id="Ya25"></i><div style="display:inline-block"><table id="Yt25"><tr id="Yr25"><td id="Yc25">x</td><td class="b" id="Ye25">y</td></tr><tr id="Yq25"><td>x</td><td>y</td></tr></table>z</div></div></div>
+<!-- ib > text then div of table -->
+<div class="s"><div id="Yw26"><i id="Ya26"></i><div style="display:inline-block">z<div><table id="Yt26"><tr id="Yr26"><td id="Yc26">x</td><td class="b" id="Ye26">y</td></tr><tr id="Yq26"><td>x</td><td>y</td></tr></table></div></div></div></div>
+<!-- ib > inline-table -->
+<div class="s"><div id="Yw27"><i id="Ya27"></i><div style="display:inline-block"><table class="t" id="Yt27"><tr id="Yr27"><td id="Yc27">x</td><td class="b" id="Ye27">y</td></tr><tr id="Yq27"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- flex baseline of a div of a table -->
+<div class="s"><div id="Yw28"><div style="display:flex;align-items:baseline"><i id="Ya28"></i><div><table id="Yt28"><tr id="Yr28"><td id="Yc28">x</td><td class="b" id="Ye28">y</td></tr><tr id="Yq28"><td>x</td><td>y</td></tr></table></div></div></div></div>
+<!-- flex last baseline of a div of a table -->
+<div class="s"><div id="Yw29"><div style="display:flex;align-items:last baseline"><i id="Ya29"></i><div><table id="Yt29"><tr id="Yr29"><td id="Yc29">x</td><td class="b" id="Ye29">y</td></tr><tr id="Yq29"><td>x</td><td>y</td></tr></table></div></div></div></div>
+<!-- flex baseline first row empty -->
+<div class="s"><div id="Yw30"><div style="display:flex;align-items:baseline"><i id="Ya30"></i><table id="Yt30"><tr><td></td></tr><tr id="Yr30"><td id="Yc30">x</td><td class="b" id="Ye30">y</td></tr><tr id="Yq30"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- flex baseline, caption -->
+<div class="s"><div id="Yw31"><div style="display:flex;align-items:baseline"><i id="Ya31"></i><table id="Yt31"><caption>c</caption><tr id="Yr31"><td id="Yc31">x</td><td class="b" id="Ye31">y</td></tr><tr id="Yq31"><td>x</td><td>y</td></tr></table></div></div></div>
+<!-- flex last baseline, all top -->
+<div class="s"><div id="Yw32"><div style="display:flex;align-items:last baseline"><i id="Ya32"></i><table id="Yt32"><tr><td style="vertical-align:top;padding:3px" class="b">y</td></tr></table></div></div></div>
+<!-- flex baseline no rows -->
+<div class="s"><div id="Yw33"><div style="display:flex;align-items:baseline"><i id="Ya33"></i><table id="Yt33" style="width:30px;height:20px"></table></div></div></div>
+<!-- css inline-table -->
+<div class="s"><div id="Yw34"><i id="Ya34"></i><div style="display:inline-table" id="Yt34"><div style="display:table-row"><div style="display:table-cell">x</div><div class="b" style="display:table-cell">y</div></div></div></div></div>
+<!-- css table cell alone in a line -->
+<div class="s"><div id="Yw35"><i id="Ya35"></i><div style="display:inline-block"><div style="display:table-cell" class="b">y</div></div></div></div>
+<!-- rowspan last row -->
+<div class="s"><div id="Yw36"><table id="Yt36"><tr id="Yq36"><td>a</td><td>b</td></tr><tr id="Yr36"><td id="Yc36" rowspan=3><div id="Yd36">x</div></td><td id="Ye36" class="b">y</td></tr></table></div></div>
+<!-- rowspan and a baseline below -->
+<div class="s"><div id="Yw37"><table id="Yt37"><tr id="Yq37"><td id="Yc37" rowspan=2><div id="Yd37">x</div></td><td id="Ye37" class="b">y</td></tr><tr id="Yr37"><td>z</td></tr></table></div></div>
+<!-- percent and rowspan -->
+<div class="s"><div id="Yw38"><table id="Yt38" style="height:120px"><tr id="Yq38"><td id="Yc38" rowspan=2><div id="Yd38" style="height:50%">x</div></td><td id="Ye38" class="b">y</td></tr><tr id="Yr38"><td>z</td></tr></table></div></div>
+</section>
+</body></html>

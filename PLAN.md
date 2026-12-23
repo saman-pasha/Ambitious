@@ -1888,13 +1888,14 @@ be built side by side and merged without touching each other's.
   ms, then 0.65; the scripted page's scripts 6.9 ms, then 7.1: the interfaces made, 0.58 million
   instructions); inline styles, now checked and written as Chromium writes them, 10,000 writes and
   5,000 reads in 24.6 ms, where the earlier splice took 15.5 (Chromium 8.7).
-- **12be Sizing by ratio, and the floats' and tables' leftovers** (`src/layout/ratio.c` and `ratio.h`, new, the
-  sizes' arithmetic; `src/layout/floats.c` and `floats.h`, new, where a float and a box beside floats go;
-  `src/layout/layout.c`; `src/script/view.c`; `aspect-ratio`, `text-align-last` and `tab-size`, and `text-indent`'s
-  keywords, in `contracts/css.pl`, `src/css/css.c`, `src/css/cssom_decl.c` and `prolog/amb/rules/css.pl`), each rule
-  measured in Chromium 159 first, by hand and on random pages (`4,000` to `8,000` boxes or trees of each kind, every
-  box's place and size compared), Blink's LayoutUnits kept (a size taken through a ratio is a 64th of a px rounded
-  down):
+- **12be Sizing by ratio, and the floats' and tables' leftovers** (`src/layout/ratio.c` and `ratio.h`, new, the sizes'
+  arithmetic; `src/layout/floats.c` and `floats.h`, new, where a float and a box beside floats go;
+  `src/layout/tablerows.c` and `tablerows.h`, new, the heights of a table's rows; `src/css/tableattr.c` and
+  `tableattr.h`, new, its attributes; `src/layout/layout.c`; `src/script/view.c`; `aspect-ratio`, `text-align-last` and
+  `tab-size`, and `text-indent`'s keywords, in `contracts/css.pl`, `src/css/css.c`, `src/css/cssom_decl.c` and
+  `prolog/amb/rules/css.pl`), each rule measured in Chromium 159 first, by hand and on random pages (`4,000` to `8,000`
+  boxes or trees of each kind, every box's place and size compared), Blink's LayoutUnits kept (a size taken through a
+  ratio is a 64th of a px rounded down):
   - `aspect-ratio` (CSS Sizing 4, 4): read, computed and written as Chromium does (`auto || <ratio>`, `W / H`, a ratio
     of nothing as auto's, calc() held at 0); the `width` and `height` attributes of an img, a video, a canvas and an
     image input its presentational hint, `auto W / H`, so that a page keeps an image's room before its file is read;
@@ -1931,27 +1932,54 @@ be built side by side and merged without touching each other's.
     beside the floats where it fits, its margins the floats' room, or below them, each line-high opportunity tried in
     turn, its margin above parted from its container's where it is pushed down; right to left too; a line breaks at
     the space before a float; `getComputedStyle`'s margins of a box beside floats, what is left there;
-  - a `::before` or an `::after` of `display: table`, the clearfix of a great many pages: a box as wide as its text. It
-    ended the engine with a segmentation fault (its rows were looked for in the DOM by the generated box's number).
+  - tables (`src/layout/tablerows.c` and `tablerows.h`, new, the heights of rows and row groups in LayoutUnits;
+    `src/css/tableattr.c` and `tableattr.h`, new, what a table's attributes ask of it and of its parts), laid out from the
+    flat tree with the anonymous objects CSS 2.1, 17.2.1 asks for, a generated box's too (the clearfix's, which had ended
+    the engine with a segmentation fault): `inline-table` a table in its line, a replaced element or a form control of a
+    table's or a part's `display` the block, inline block or cell Chromium makes of it;
+  - `visibility: collapse` on rows, row groups, columns and column groups: everything measured as if they were there, then
+    no room for them, nor a spacing before them; a cell spanning some of them keeps the others' room; nothing painted of a
+    cell that begins in a row, or stands in columns, that are gone;
+  - the heights: percentages of rows, row groups and cells of the table's height, what is left shared as Blink shares it
+    (the bodies first, automatic heights before lengths before percentages, a rowspan's among its rows); the table's own
+    `height`, `min-height`, `max-height` and `aspect-ratio`, a flex or grid container's or a stretch's (captions in these
+    alone); percentages of a cell's height in what it holds, once its rows have theirs, and scrollers in it;
+  - columns that run from the right in a right-to-left table, the first one's spacing at the right edge; captions with
+    their margins outside the table's box; cells aligned on the baselines of what they hold;
+  - the attributes `border`, `frame`, `rules`, `cellpadding`, `bordercolor`, `valign`, `height` and `align` (of the table, a
+    float or in the middle; of a caption, its side), read from the table for its cells and groups as Blink reads them; the
+    user agent's sheet of Chromium 159 (no gray: borders of the text's colour, bevelled from it);
+  - what the pages measured for these also held: a `<br>` that ends an inline element makes no line after its own; the
+    baselines of block-level form controls, of buttons by what they hold and of boxes that scroll (held to their border
+    boxes; in an inline block a scroller's bottom margin edge); `display: -webkit-box` along a row; a fieldset of a height
+    (the whole box's, its legend's room taken from the content), in an inline block and a grid too, where its legend had
+    been left out, and the legend's place across (its `text-align`, center, left or right).
 
-  Gate: `tests/pages/ratio-block.html` (86 boxes of 86), `ratio-abs.html` (49 of 49), `ratio-replaced.html` (89 of
-  89), `ratio-flex.html` (165 of 165), `ratio-grid.html` (152 of 152), `flexalign.html` (397 of 397), `gridalign.html`
-  (410 of 410), `absalign.html` (484 of 484), `textlast.html` (364 of 364) and `tabindent.html` (463 of 463), each box
-  within 1px of Chromium's (`tests/integ/boxes.sh`), with `floatmargins.html` (890 of 890: 189 cases and 60 random trees),
-  `floatbeside.html` (684 of 684) and `gentables.html` (52 of 52); `usedmargins.html`'s console (168 lines, `tests/integ/script-view.sh`);
-  `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
+  Gate: `tests/pages/ratio-block.html` (86 boxes of 86), `ratio-abs.html` (49 of 49), `ratio-replaced.html` (89 of 89),
+  `ratio-flex.html` (165 of 165), `ratio-grid.html` (152 of 152), `flexalign.html` (397 of 397), `gridalign.html` (410
+  of 410), `absalign.html` (484 of 484), `textlast.html` (364 of 364) and `tabindent.html` (463 of 463), each box
+  within 1px of Chromium's (`tests/integ/boxes.sh`), with `floatmargins.html` (890 of 890: 189 cases and 60 random
+  trees), `floatbeside.html` (691 of 691) and `gentables.html` (52 of 52); `usedmargins.html`'s console (168 lines,
+  `tests/integ/script-view.sh`); `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
   `tests/integ/paintref.sh`: a page of cards, thumbnails, a grid gallery, a hero and avatars, each by ratio);
   `aspectvals.html`'s computed values (179 of 179, `tests/integ/cssref.sh`); every other page's boxes, regions and
-  values as they were. Of the random pages, blocks 3,994 of 4,000, replaced boxes 4,000 of 4,000, positioned boxes
-  2,905 of 3,000 (the rest tables, below), flex trees 1,480 of 1,500, grid trees 1,493 of 1,500; of 9,000 trees of
-  blocks, floats, clears and lines 8,994, where the float layout before had 5,926: in the six left Chromium keeps the
-  place it found for a float before a margin above it was known.
+  values as they were. Of the tables: `tablerows.html` (1,152), `tableshares.html` (588), `tablegone.html` (771),
+  `tablecells.html` (812), `tablesize.html` (1,200), `tablebase.html` (1,433), `tablertl.html` (425), `tablecaps.html`
+  (1,598), `tableanon.html` (549), `tablekinds.html` (1,302), `ctlbase.html` (1,110), `scrollbase.html` (216),
+  `brends.html` (162), `fieldsets.html` (1,128), each box of theirs, 12,446 in all, within 1px of Chromium's (within
+  0.02px as measured); `tableattrs.html` (2,660 of 2,660 computed values) and `bevels.html` (32 of 32 regions drawn).
+  Of the random pages, blocks 3,996 of 4,000, replaced boxes 4,000 of 4,000, positioned boxes 2,995 of 3,000, flex
+  trees 1,480 of 1,500, grid trees 1,493 of 1,500; of 9,000 trees of blocks, floats, clears and lines 8,994, where the
+  float layout before had 5,926 (in the six left Chromium keeps the place it found for a float before a margin above it
+  was known); of 10,000 tables every box; of 2,500 lines of inline elements and forced breaks 2,498 (2,256 before).
 
   Cost (`docs/performance.md`; callgrind's instructions, `ambitious render`, against the build before this package): the
   large page's layout 533.4M, then 535.8M (+0.4%), its cascade 59.4M, then 59.8M (+0.7%: three values more a style); the
   layout of news.html, layout.html and text.html 0.1 to 0.2% less, of flex.html the same (11.3M); of a page of nested
   flex and grid containers (60 cards, 1,900 elements, five deep) 68.1M, then 72.9M (+7.0%: each item's limits resolved
-  for its base size, its automatic minimum and its stretch).
+  for its base size, its automatic minimum and its stretch). The tables, against the build before them: the large page
+  (200 tables, 2,400 cells), layout 536.0M, then 538.9M (+0.5%), cascade 55.2M, then 56.3M (+1.9%: what a cell asks of
+  its table's attributes); news.html, layout.html, text.html and flex.html within 0.2%; the nested containers +0.8%.
 - **12bd Nested rules, and the scoped trees' leftovers** (`src/css/nesting.c` and `src/css/nesting.h`,
   new: a block read as declarations and rules in their order, a nested rule's selectors made ones that
   stand alone; `src/css/css.c`'s reader of rules written again about them, its matcher's featureless
@@ -2284,7 +2312,8 @@ be built side by side and merged without touching each other's.
     36,846), 12bn the SVG DOM and CSS Typed OM.
 
   What style sheets use, beside them:
-  - **12be's tables** (being built);
+  - **12be's lines** (being built): where lines break about elements that do not wrap and atomic boxes in them, and
+    `-webkit-center` with the `align` attributes, `justify-self` on blocks;
   - **12bt what a sheet may say** (being built; its media queries are done, above): `ch`, `ex`, `lh` and their kin, the
     pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
     `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
