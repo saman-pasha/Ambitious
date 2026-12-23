@@ -1,0 +1,242 @@
+for (const a;0;); -> SyntaxError: Missing initializer in const declaration
+for (const a = 1, b;0;); -> SyntaxError: Missing initializer in const declaration
+for (const a, b = 1;0;); -> SyntaxError: Missing initializer in const declaration
+for (const {a};0;); -> SyntaxError: Missing initializer in destructuring declaration
+for (const [a];0;); -> SyntaxError: Missing initializer in destructuring declaration
+for (let {a};0;); -> SyntaxError: Missing initializer in destructuring declaration
+for (let [a];0;); -> SyntaxError: Missing initializer in destructuring declaration
+for (var {a};0;); -> SyntaxError: Missing initializer in destructuring declaration
+for (var [a];0;); -> SyntaxError: Missing initializer in destructuring declaration
+for (const a of []); -> ok
+for (const a, b of []); -> SyntaxError: Missing initializer in const declaration
+for (const a = 1 of []); -> SyntaxError: for-of loop variable declaration may not have an initializer.
+for (let a = 1 of []); -> SyntaxError: for-of loop variable declaration may not have an initializer.
+for (let a = 1 in {}); -> SyntaxError: for-in loop variable declaration may not have an initializer.
+for (var a = 1 in {}); -> ok
+for (var [a] = 1 in {}); -> SyntaxError: for-in loop variable declaration may not have an initializer.
+for (const a in {}); -> ok
+for (const a, b in {}); -> SyntaxError: Missing initializer in const declaration
+for (let a, b of []); -> SyntaxError: Invalid left-hand side in for-of loop: Must have a single binding.
+for (var a, b of []); -> SyntaxError: Invalid left-hand side in for-of loop: Must have a single binding.
+class a extends (eval = null) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+(class extends (eval = null) {}) -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (arguments = null) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (eval++) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (--arguments) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (eval += 1) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends ([eval] = [1]) {} -> SyntaxError: Invalid destructuring assignment target
+class a extends ({eval} = {}) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends ((eval) => 1) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (function (eval) {}) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a { [eval = 1]() {} } -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (let) {} -> SyntaxError: Unexpected strict mode reserved word
+class a extends (yield) {} -> SyntaxError: Unexpected strict mode reserved word
+class a extends (static) {} -> SyntaxError: Unexpected strict mode reserved word
+class a extends (package) {} -> SyntaxError: Unexpected strict mode reserved word
+class let {} -> SyntaxError: Unexpected strict mode reserved word
+class yield {} -> SyntaxError: Unexpected strict mode reserved word
+class eval {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class arguments {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class static {} -> SyntaxError: Unexpected strict mode reserved word
+class await {} -> ok
+(class eval {}) -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (function () { with (a); }) {} -> SyntaxError: Strict mode code may not include a with statement
+class a extends (function eval() {}) {} -> SyntaxError: Unexpected eval or arguments in strict mode
+class a extends (delete x) {} -> SyntaxError: Delete of an unqualified identifier in strict mode.
+class a extends (010) {} -> runs, TypeError: Class extends value 8 is not a constructor or null
+class a extends ('\01') {} -> runs, TypeError: Class extends value  is not a constructor or null
+class a extends ('\8') {} -> runs, TypeError: Class extends value 8 is not a constructor or null
+class a extends (x = null) {} -> runs, ReferenceError: x is not defined
+'use strict'; ({ "\1": 42 }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ "\8": 42 }) -> SyntaxError: \8 and \9 are not allowed in strict mode.
+'use strict'; ({ "\9"() {} }) -> SyntaxError: \8 and \9 are not allowed in strict mode.
+'use strict'; ({ get "\1"() {} }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ async "\1"() {} }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ *"\1"() {} }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ ["\1"]: 1 }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+class A { "\1"() {} } -> ok
+class A { "\1" = 1 } -> ok
+class A { static "\1"() {} } -> ok
+class A { get "\1"() {} } -> ok
+class A { static "\8" = 1 } -> ok
+'use strict'; var { "\1": x } = {} -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ "\1": x } = {}) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ "\1" -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ "\0": 1 }) -> ok
+'use strict'; ({ "\00": 1 }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ "\0a": 1 }) -> ok
+'use strict'; ({ "\08": 1 }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+'use strict'; ({ 010: 1 }) -> SyntaxError: Octal literals are not allowed in strict mode.
+'use strict'; ({ 08: 1 }) -> SyntaxError: Decimals with leading zeros are not allowed in strict mode.
+({ "\1": 42 }) -> ok
+({ "\8": 42 }) -> ok
+class A { 010() {} } -> ok
+"\1"; "use strict"; -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+function f() { "\1"; "use strict"; } -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+function f() { "use strict"; "\1"; } -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+function f() { "use strict"; ({ "\1": 1 }) } -> SyntaxError: Octal escape sequences are not allowed in strict mode.
+function f() { "\8"; "use strict"; } -> SyntaxError: \8 and \9 are not allowed in strict mode.
+typeof () => {} -> SyntaxError: Malformed arrow function parameter list
+void () => {} -> SyntaxError: Malformed arrow function parameter list
+!() => {} -> SyntaxError: Malformed arrow function parameter list
+-() => {} -> SyntaxError: Malformed arrow function parameter list
++() => {} -> SyntaxError: Malformed arrow function parameter list
+~() => {} -> SyntaxError: Malformed arrow function parameter list
+delete () => {} -> SyntaxError: Malformed arrow function parameter list
+typeof x => {} -> SyntaxError: Malformed arrow function parameter list
+void x => {} -> SyntaxError: Malformed arrow function parameter list
+!x => {} -> SyntaxError: Malformed arrow function parameter list
+typeof async () => {} -> SyntaxError: Malformed arrow function parameter list
+typeof async x => {} -> SyntaxError: Malformed arrow function parameter list
+++() => {} -> SyntaxError: Invalid left-hand side expression in prefix operation
+--x => {} -> SyntaxError: Malformed arrow function parameter list
+() => {} + 1 -> SyntaxError: Unexpected token '+'
+1 + () => {} -> SyntaxError: Malformed arrow function parameter list
+1 + x => {} -> SyntaxError: Malformed arrow function parameter list
+1 * () => {} -> SyntaxError: Malformed arrow function parameter list
+new () => {} -> SyntaxError: Malformed arrow function parameter list
+new x => {} -> SyntaxError: Malformed arrow function parameter list
+0 ? () => {} : 1 -> ok
+() => {} ? 1 : 2 -> SyntaxError: Unexpected token '?'
+() => {} || 1 -> SyntaxError: Unexpected token '||'
+1 || () => {} -> SyntaxError: Malformed arrow function parameter list
+1 || x => {} -> SyntaxError: Malformed arrow function parameter list
+1 && () => {} -> SyntaxError: Malformed arrow function parameter list
+null ?? () => {} -> SyntaxError: Malformed arrow function parameter list
+x = () => {} || 1 -> SyntaxError: Unexpected token '||'
+() => {}() -> SyntaxError: Unexpected token '('
+() => {}.x -> SyntaxError: Unexpected token '.'
+() => {}[0] -> SyntaxError: Unexpected token '['
+() => {}`` -> SyntaxError: Unexpected template string
+async () => {} + 1 -> SyntaxError: Unexpected token '+'
+1 ** () => {} -> SyntaxError: Malformed arrow function parameter list
+1, () => {} -> ok
+[...() => {}] -> runs, TypeError: (intermediate value) is not iterable
+isNaN(...() => {}) -> runs, TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function
+typeof (() => {}) -> ok
+typeof function () {} -> ok
+typeof class {} -> ok
+(async () => { await () => {} }) -> SyntaxError: Malformed arrow function parameter list
+(async () => { await x => {} }) -> SyntaxError: Malformed arrow function parameter list
+(function* () { yield () => {} }) -> ok
+(function* () { yield x => {} }) -> ok
+1 in () => {} -> SyntaxError: Malformed arrow function parameter list
+1 instanceof () => {} -> SyntaxError: Malformed arrow function parameter list
+1 == () => {} -> SyntaxError: Malformed arrow function parameter list
+x => {} + 1 -> SyntaxError: Unexpected token '+'
+x => {} ? 1 : 2 -> SyntaxError: Unexpected token '?'
+async x => {} || 1 -> SyntaxError: Unexpected token '||'
+for (let {a: b = let};0;) {} -> SyntaxError: Missing initializer in destructuring declaration
+for (let [a = let];0;) {} -> SyntaxError: Missing initializer in destructuring declaration
+for (let {a: b = let} = {};0;) {} -> runs, ReferenceError: let is not defined
+let [a = let] = [] -> runs, ReferenceError: let is not defined
+let {a = let} = {} -> runs, ReferenceError: let is not defined
+let let = 1 -> SyntaxError: let is disallowed as a lexically bound name
+for (let let;0;); -> SyntaxError: let is disallowed as a lexically bound name
+for (let let of []); -> SyntaxError: let is disallowed as a lexically bound name
+for (let let in {}); -> SyntaxError: let is disallowed as a lexically bound name
+const let = 1 -> SyntaxError: let is disallowed as a lexically bound name
+var let = 1 -> ok
+let {let} = {} -> SyntaxError: let is disallowed as a lexically bound name
+let [let] = [] -> SyntaxError: let is disallowed as a lexically bound name
+let [...let] = [] -> SyntaxError: let is disallowed as a lexically bound name
+let {...let} = {} -> SyntaxError: let is disallowed as a lexically bound name
+class A { m() { let } } -> SyntaxError: Unexpected strict mode reserved word
+let x1 = let -> ok
+{ function a(){} function* a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function* a(){} function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function* a(){} function* a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} async function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ async function a(){} function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ async function a(){} async function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ async function* a(){} function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} function a(){} } -> ok
+'use strict'; { function a(){} function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} let a; } -> SyntaxError: Identifier 'a' has already been declared
+{ let a; function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} var a; } -> SyntaxError: Identifier 'a' has already been declared
+{ var a; function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function* a(){} var a; } -> SyntaxError: Identifier 'a' has already been declared
+{ var a; function* a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ class a{} function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} class a{} } -> SyntaxError: Identifier 'a' has already been declared
+{ function a(){} { var a; } } -> SyntaxError: Identifier 'a' has already been declared
+{ { var a; } function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+switch (1) { case 1: function a(){} case 2: function* a(){} } -> SyntaxError: Identifier 'a' has already been declared
+switch (1) { case 1: function a(){} case 2: function a(){} } -> ok
+switch (1) { case 1: function a(){} case 2: let a; } -> SyntaxError: Identifier 'a' has already been declared
+function a2(){} function* a2(){} -> ok
+function a3(){} let a3 -> SyntaxError: Identifier 'a3' has already been declared
+let a4; function a4(){} -> SyntaxError: Identifier 'a4' has already been declared
+function a5(){} var a5 -> ok
+function f(){ function a(){} function* a(){} } -> ok
+function f(){ function a(){} let a } -> SyntaxError: Identifier 'a' has already been declared
+function f(a){ let a } -> SyntaxError: Identifier 'a' has already been declared
+function f(a){ { let a } } -> ok
+try {} catch (a) { let a } -> SyntaxError: Identifier 'a' has already been declared
+try {} catch (a) { var a } -> ok
+try {} catch ([a]) { var a } -> SyntaxError: Identifier 'a' has already been declared
+try {} catch (a) { function a(){} } -> SyntaxError: Identifier 'a' has already been declared
+try {} catch (a) { { function a(){} } } -> ok
+try {} catch (a) { for (var a of []); } -> ok
+if (1) function g1(){} -> ok
+if (1) function g1(){} else function g1(){} -> ok
+if (0); else function g1(){} -> ok
+'use strict'; if (1) function g(){} -> SyntaxError: In strict mode code, functions can only be declared at top level or inside a block.
+if (1) function* g(){} -> SyntaxError: Generators can only be declared at the top level or inside a block.
+if (1) async function g(){} -> SyntaxError: Async functions can only be declared at the top level or inside a block.
+if (1) class g{} -> SyntaxError: Unexpected token 'class'
+if (1) let g -> SyntaxError: Lexical declaration cannot appear in a single-statement context
+if (1) let [g] = [] -> SyntaxError: Lexical declaration cannot appear in a single-statement context
+if (1) const g = 1 -> SyntaxError: Unexpected token 'const'
+if (1); else class g{} -> SyntaxError: Unexpected token 'class'
+if (1); else let g -> SyntaxError: Lexical declaration cannot appear in a single-statement context
+while (0) function g(){} -> SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+for (;0;) function g(){} -> SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+do function g(){} while(0) -> SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+with ({}) function g(){} -> SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+l1: function g2(){} -> ok
+if (1) l1: function g(){} -> SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+while (0) l1: function g(){} -> SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+l1: l2: function g2(){} -> ok
+l1: function* g(){} -> SyntaxError: Generators can only be declared at the top level or inside a block.
+l1: async function g(){} -> SyntaxError: Async functions can only be declared at the top level or inside a block.
+l1: class g{} -> SyntaxError: Unexpected token 'class'
+l1: let g -> SyntaxError: Lexical declaration cannot appear in a single-statement context
+'use strict'; l1: function g(){} -> SyntaxError: In strict mode code, functions can only be declared at top level or inside a block.
+l1: l1: ; -> SyntaxError: Label 'l1' has already been declared
+let q1; if (1) function q1(){} -> ok
+if (1) function q2(){} let q2 = 1; -> ok
+if (1) function q3(){} let q3; -> ok
+if (1) { let q4; } else function q4(){} -> ok
+function f() { if (1) function a(){} let a; } -> ok
+function f() { let a; if (1) function a(){} } -> ok
+function f(a) { if (1) function a(){} return a } -> ok
+{ let q5; if (1) function q5(){} } -> ok
+{ if (1) function q6(){} let q6; } -> ok
+{ let q7; { if (1) function q7(){} } } -> ok
+switch (1) { case 1: let q8; if (1) function q8(){} } -> ok
+for (let q9 of [1]) if (1) function q9(){} -> ok
+export var a -> SyntaxError: Unexpected token 'export'
+export default 1 -> SyntaxError: Unexpected token 'export'
+export {} -> SyntaxError: Unexpected token 'export'
+import 'x' -> SyntaxError: Cannot use import statement outside a module
+import x from 'y' -> SyntaxError: Cannot use import statement outside a module
+import {x} from 'y' -> SyntaxError: Cannot use import statement outside a module
+import * as x from 'y' -> SyntaxError: Cannot use import statement outside a module
+import.meta -> SyntaxError: Cannot use 'import.meta' outside a module
+import.foo -> SyntaxError: Unexpected identifier 'foo'
+import -> SyntaxError: Cannot use import statement outside a module
+import() -> SyntaxError: import() requires a specifier
+new import('x') -> SyntaxError: Cannot use new with import
+{ export var a } -> SyntaxError: Unexpected token 'export'
+{ import 'x' } -> SyntaxError: Cannot use import statement outside a module
+if (1) export var a -> SyntaxError: Unexpected token 'export'
+if (1) import 'x' -> SyntaxError: Cannot use import statement outside a module
+function f() { export var a } -> SyntaxError: Unexpected token 'export'
+function f() { import 'x' } -> SyntaxError: Cannot use import statement outside a module
+<!-- a comment -> ok
+x1 = 2\n--> a comment -> ok
+/* */ --> a comment -> ok
+/*\n*/ --> a comment -> ok
+1 --> 0 -> SyntaxError: Invalid left-hand side expression in postfix operation

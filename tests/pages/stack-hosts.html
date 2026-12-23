@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<title>errors in what the browser calls</title>
+<body>
+<script>
+  customElements.define('x-a', class extends HTMLElement { constructor() { super(); console.log('ctor', new Error('c')); } connectedCallback() { console.log('conn', new Error('cc')); } });
+</script>
+<x-a></x-a>
+<script>
+  document.createElement('x-a'); new (customElements.get('x-a'))();
+  const w = { handleEvent() { console.log('he', new Error('he')); } }; document.addEventListener('zz', w); document.dispatchEvent(new Event('zz'));
+  addEventListener('zz', function () { console.log('win', new Error('win')); }); dispatchEvent(new Event('zz'));
+  document.body.addEventListener('zz', () => { console.log('arrow', new Error('arrow')); }); document.body.dispatchEvent(new Event('zz'));
+  try { document.body.appendChild(null); } catch (e) { console.log('dom te', e); }
+  try { document.querySelector('::('); } catch (e) { console.log('dom ex', e, e.stack); }
+  try { document.body.insertBefore(document.body, null); } catch (e) { console.log('dom ex2', e, e.stack); }
+  (function named() { try { new URL('x'); } catch (e) { console.log('url', e); } })();
+  [1].forEach((x) => { document.body.classList.forEach.call(1, x); });
+</script>
+<script>console.log(document.currentScript.text.length, (() => { try { null.x } catch (e) { return e; } })());
+//# sourceURL=named.js
+</script>
+<script>
+  const add = (name, o, text) => { const e = document.createElement(name); Object.assign(e, o); if (text) e.textContent = text; document.body.append(e); };
+  const steps = [
+    () => { new MutationObserver(function mo() { console.log('mo', new Error('mo')); }).observe(document.body, { attributes: true }); document.body.id = 'q'; },
+    () => { requestAnimationFrame(function raf() { console.log('raf', new Error('raf')); }); },
+    () => { add('div', { innerHTML: '<b id=b\n onclick="console.log(\'html\', new Error(1))">b</b>' }); b.click(); },
+    () => { add('script', { type: 'module' }, 'console.log("inserted module", new Error("im"))'); },
+    () => { add('script', { src: "data:text/javascript,console.log('data', new Error('d'))" }); },
+    () => { add('iframe', { srcdoc: "<script>console.log(new Error('srcdoc'))</" + "script><p id=x onclick='console.log(new Error(5))'>x</p><script>x.click()</" + "script>" }); },
+    () => { document.open(); document.write('<p>x\n</p>  <script>console.log(new Error("rewritten"))</' + 'script><s id=s onclick="console.log(new Error(2))"></s>'); document.close(); s.click(); },
+  ];
+  addEventListener('load', () => { steps.forEach((f, i) => setTimeout(f, 80 * i)); });
+</script>

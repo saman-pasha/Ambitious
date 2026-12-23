@@ -1,0 +1,10 @@
+    at eval (eval at <anonymous> (stackfnpos.js:3:7), <anonymous>:1:25) |     at stackfnpos.js:3:35
+    at eval (eval at <anonymous> (stackfnpos.js:4:7), <anonymous>:1:40) |     at eval (eval at <anonymous> (stackfnpos.js:4:7), <anonymous>:1:57) |     at stackfnpos.js:4:65
+    at eval (eval at <anonymous> (stackfnpos.js:5:7), <anonymous>:1:25) |     at stackfnpos.js:5:44
+    at eval (eval at <anonymous> (stackfnpos.js:6:7), <anonymous>:2:6) |     at stackfnpos.js:6:40
+    at eval (eval at <anonymous> (stackfnpos.js:7:7), <anonymous>:3:1) |     at stackfnpos.js:7:34
+SyntaxError Single function literal required
+def 1 2 24 1 25
+def2 1 26 39 1 40
+def2 1 2 56 1 57
+async 

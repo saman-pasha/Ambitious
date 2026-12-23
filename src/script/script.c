@@ -3977,7 +3977,8 @@ static void sh_attr_handlers(js_vm *vm) {
             size_t nl = names_len(d, na);
             if (nl < 3 || names_ptr(d, na)[0] != 'o' || names_ptr(d, na)[1] != 'n') continue;
             if (!sh_connected(d, x)) break;     /* a template's contents are inert */
-            vector<char> type, body;
+            vector<char> hname, type, body;
+            append_range(hname, names_ptr(d, na), nl);
             append_range(type, names_ptr(d, na) + 2, nl - 2);
             append_range(body, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
             uint32_t run = sh_run_new(vm, x, SCRIPT_SOURCE_ATTRIBUTE, "", 0);
@@ -3992,7 +3993,7 @@ static void sh_attr_handlers(js_vm *vm) {
                 sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(err), len(err));
                 continue;
             }
-            uint32_t fnm = js_atom(vm, js_str_utf8(vm, names_ptr(d, na), nl));
+            uint32_t fnm = js_atom(vm, js_str_utf8(vm, data(hname), len(hname)));
             vm->funcs[func].name = fnm;
             uint32_t c = js_closure_new(vm, func, 0, JV_UNDEF);
             js_listener l;

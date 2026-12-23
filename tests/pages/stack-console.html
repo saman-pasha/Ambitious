@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<title>an error as a page's console words it</title>
+<script>
+const L = (l, f) => { try { console.log(l, f()); } catch (e) { console.log(l, 'throws'); } };
+class Sub extends Error { } class Ty extends TypeError { }
+L('sub plain', () => new Sub('m'));
+L('sub stack Error: other', () => { const e = new Sub('m'); e.stack = 'Error: other\n    at x'; return e; });
+L('sub stack Error: m', () => { const e = new Sub('m'); e.stack = 'Error: m\n    at x'; return e; });
+L('sub stack Errorm', () => { const e = new Sub('m'); e.stack = 'Errorm\n    at x'; return e; });
+L('sub stack Error m', () => { const e = new Sub('m'); e.stack = 'Error m\n    at x'; return e; });
+L('sub stack xError: m', () => { const e = new Sub('m'); e.stack = 'xError: m\n    at x'; return e; });
+L('sub stack m only', () => { const e = new Sub('m'); e.stack = 'm'; return e; });
+L('sub no msg stack Error', () => { const e = new Sub(); e.stack = 'Error'; return e; });
+L('sub no msg stack Error frames', () => { const e = new Sub(); e.stack = 'Error\n    at y'; return e; });
+L('sub no msg stack foo', () => { const e = new Sub(); e.stack = 'foo\n    at y'; return e; });
+L('sub no msg stack Errorx', () => { const e = new Sub(); e.stack = 'Errorx\n    at y'; return e; });
+L('sub no msg stack empty', () => { const e = new Sub(); e.stack = ''; return e; });
+L('error no msg stack empty', () => { const e = new Error(); e.stack = ''; return e; });
+L('error no msg stack foo', () => { const e = new Error(); e.stack = 'foo'; return e; });
+L('error msg stack empty', () => { const e = new Error('m'); e.stack = ''; return e; });
+L('error msg stack frames only', () => { const e = new Error('m'); e.stack = '\n    at q'; return e; });
+L('error msg stack no message, frames', () => { const e = new Error('m'); e.stack = 'foo bar\n    at q\n    at r'; return e; });
+L('error msg stack no message, at no indent', () => { const e = new Error('k'); e.stack = 'foo bar\nat q\nat r'; return e; });
+L('error msg stack frames hold message', () => { const e = new Error('q'); e.stack = 'foo bar\n    at q\n    at r'; return e; });
+L('error stack number', () => { const e = new Error('m'); e.stack = 5; return e; });
+L('error stack object', () => { const e = new Error('m'); e.stack = { a: 1 }; return e; });
+L('ty', () => new Ty('m'));
+L('ty stack Error', () => { const e = new Ty('m'); e.stack = 'Error: m\n    at y'; return e; });
+L('name own before', () => { const e = new Sub('m'); e.name = 'Own'; return e; });
+L('name own Error', () => { const e = new Sub('m'); e.name = 'Error'; return e; });
+L('name after read', () => { const e = new Error('m'); e.stack; e.name = 'Late'; return e; });
+L('name empty', () => { const e = new Error('m'); e.name = ''; return e; });
+L('name number', () => { const e = new Error('m'); e.name = 5; return e; });
+L('proto name', () => { class P extends Error { } P.prototype.name = 'PN'; return new P('m'); });
+L('fn ctor', () => { function F(m) { this.message = m; Error.captureStackTrace(this, F); } F.prototype = Object.create(Error.prototype); F.prototype.name = 'F'; return new F('m'); });
+L('fn ctor no capture', () => { function F(m) { this.message = m; } F.prototype = Object.create(Error.prototype); return new F('m'); });
+L('fn ctor real', () => { function F(m) { const e = new Error(m); Object.setPrototypeOf(e, F.prototype); return e; } F.prototype = Object.create(Error.prototype); return new F('m'); });
+L('fn ctor real, constructor', () => { function F(m) { const e = new Error(m); Object.setPrototypeOf(e, F.prototype); return e; } F.prototype = Object.create(Error.prototype, { constructor: { value: F } }); return new F('m'); });
+L('null proto', () => { const e = new Error('m'); Object.setPrototypeOf(e, null); return e; });
+L('null proto message', () => { const e = new Error('m'); e.name = 'Z'; Object.setPrototypeOf(e, null); return e; });
+L('own constructor', () => { const e = new Error('m'); e.constructor = class Q { }; return e; });
+L('message number', () => { const e = new Error('m'); e.message = 7; return e; });
+L('message getter throws', () => { const e = new Error('m'); Object.defineProperty(e, 'message', { get() { throw 1; } }); return e; });
+L('stack getter throws', () => { const e = new Error('m'); Object.defineProperty(e, 'stack', { get() { throw 1; } }); return e; });
+L('stack getter', () => { const e = new Error('m'); Object.defineProperty(e, 'stack', { get() { return 'got m'; } }); return e; });
+L('message deleted', () => { const e = new Error('m'); delete e.message; return e; });
+L('message empty after', () => { const e = new Error('m'); e.message = ''; return e; });
+L('message multi', () => { const e = new Error('a\n    at b'); return e; });
+L('message multi changed', () => { const e = new Error('a\n    at b'); e.stack; e.message = 'c'; return e; });
+L('changed after read', () => { const e = new Error('m'); e.stack; e.message = 'other'; return e; });
+L('changed after read to part', () => { const e = new Error('long message'); e.stack; e.message = 'long'; return e; });
+L('in array', () => [new Sub('m'), new Error('n')]);
+L('in object', () => ({ a: new Sub('m'), b: { c: new Error('n') } }));
+L('in map', () => new Map([[1, new Error('n')]]));
+L('two args', () => 1); console.log(new Error('a1'), new Error('a2'), 'end');
+L('prepare', () => { Error.prepareStackTrace = (e, s) => 'prepared ' + s.length; const e = new Error('m'); const r = e.stack; Error.prepareStackTrace = undefined; return e; });
+L('prepare lazily', () => { Error.prepareStackTrace = (e, s) => 'prepared ' + s.length; return new Error('m'); }); Error.prepareStackTrace = undefined;
+L('limit 0', () => { const l = Error.stackTraceLimit; Error.stackTraceLimit = 0; const e = new Error('m'); Error.stackTraceLimit = l; return e; });
+L('limit none', () => { const l = Error.stackTraceLimit; Error.stackTraceLimit = 'x'; const e = new Error('m'); Error.stackTraceLimit = l; return e; });
+L('proxy', () => new Proxy(new Error('m'), {}));
+L('aggregate', () => new AggregateError([1], 'm')); L('syntax', () => { try { eval('a b'); } catch (e) { return e; } }); L('dom', () => new DOMException('m', 'AbortError'));
+L('toString tag', () => { const e = new Error('m'); e[Symbol.toStringTag] = 'Tag'; return e; });
+console.log('%s|%o|%O|%d', new Error('s'), new Error('o'), new Error('O'), new Error('d'));
+console.log(`${new Error('t')}`); console.dir(new Error('dir')); console.table([1]); console.info(new Error('i')); console.debug(new Error('de')); console.warn(new Error('w'));
+</script>

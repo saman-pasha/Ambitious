@@ -1,0 +1,93 @@
+  get async
+  open
+  get next
+  C 0
+  next
+order async -> resolved [object Object]
+  get async
+  get sync
+  open
+  get next
+  get next
+  C 0
+  next
+order sync -> resolved [object Object]
+  get async
+  get sync
+  get length
+  C 1
+  get 0
+order like -> resolved [object Object]
+bad map before null -> rejected TypeError: 5 is not a function
+  open
+ctor throws, iterator -> rejected Error: ct
+  open
+no return method, async -> rejected Error: m
+  open
+no return method, sync -> rejected Error: m
+  open
+return null, async -> rejected Error: m
+  open
+  return
+return number, async -> rejected Error: m
+  open
+  return
+next rejects, async -> rejected Error: nr
+  open
+  return
+next throws, async -> rejected Error: nt
+  open
+  return
+next throws, sync -> rejected Error: nt
+  open
+  return
+next throws second, async -> rejected Error: nt
+  open
+  return
+result no object, async -> rejected TypeError: Iterator result Array.fromAsync is not an object
+  open
+  return
+result no object, sync -> rejected TypeError: Iterator result 7 is not an object
+  open
+  return
+result undefined, async -> rejected TypeError: Iterator result Array.fromAsync is not an object
+  open
+  return
+define fails, async -> rejected TypeError: Cannot define property 0, object is not extensible
+  open
+  return
+define fails, sync -> rejected TypeError: Cannot define property 0, object is not extensible
+  open
+  return
+length fails, async -> rejected TypeError: Cannot assign to read only property 'length' of object '#<Object>'
+  open
+  return
+value rejects, sync -> rejected Error: vr
+  open
+value a promise, async -> resolved [2,true,"object"]
+  open
+value a rejected promise, async -> resolved [1,"object"]
+  open
+  this true
+next gets this -> resolved []
+  open
+next read once -> resolved [1,[0,1,2]]
+array-like getter throws -> rejected Error: g1
+array-like value rejects -> rejected Error: v0
+array-like define fails -> rejected TypeError: Cannot define property 0, object is not extensible
+array-like length fails -> rejected TypeError: Cannot assign to read only property 'length' of object '#<Object>'
+  C 1
+array-like ctor -> resolved {"length":3}
+array-like Array -> resolved [3,true]
+object proto thenable -> resolved [9]
+  finally
+async gen closed -> rejected Error: m
+  finally
+gen closed -> rejected Error: m
+  finally
+gen yields a rejection -> rejected Error: yr
+  open
+for await, sync iterator, value rejects -> rejected Error: fv
+for await, gen yields a rejection -> rejected Error: yr
+  open
+yield*, sync iterator, value rejects -> rejected Error: fv
