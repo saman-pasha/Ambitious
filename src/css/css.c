@@ -1154,7 +1154,7 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "z-index", 0, G_NUM, F_INT | F_NEG, "auto", "auto" },
     { "overflow-x", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
     { "overflow-y", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
-    { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom", "baseline" },
+    { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom -webkit-baseline-middle", "baseline" },
     { "opacity", 0, G_NUM, F_PCT | F_NEG, 0, "1" },
     { "visibility", 1, G_KW, 0, "visible hidden collapse", "visible" },
     { "flex-direction", 0, G_KW, 0, "row row-reverse column column-reverse", "row" },

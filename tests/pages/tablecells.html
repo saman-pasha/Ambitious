@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>percentages in table cells</title>
+<!-- CSS Tables 3 and CSS 2.1, 17: what in a cell takes percentages of its height: resolved in tables of a height of their own and in cells of a length, once their rows have theirs; images, blocks, scrollers (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 10px/12px monospace }
+.p1 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p1 td { padding:0 }
+.p1 table { border-spacing:3px 2px }
+.p2 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p2 td { padding:0 }
+.p2 table { border-spacing:3px }
+.p2 .p { height:50%;width:10px }
+.p2 .a { position:absolute;width:5px;height:5px }
+</style></head><body>
+<!-- images and blocks of percentage heights in a cell -->
+<section class="p1">
+<!-- table 50: height:100% -->
+<div class="s"><div id="w1"><table id="t1" style="height:50px"><tr id="r1_0_0"><td id="c1_0_0_0"><img id="i1_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 50: height:50% -->
+<div class="s"><div id="w2"><table id="t2" style="height:50px"><tr id="r2_0_0"><td id="c2_0_0_0"><img id="i2_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 50: max-height:100% -->
+<div class="s"><div id="w3"><table id="t3" style="height:50px"><tr id="r3_0_0"><td id="c3_0_0_0"><img id="i3_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 50: height:100%;display:block -->
+<div class="s"><div id="w4"><table id="t4" style="height:50px"><tr id="r4_0_0"><td id="c4_0_0_0"><img id="i4_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 50: height:50%;display:block -->
+<div class="s"><div id="w5"><table id="t5" style="height:50px"><tr id="r5_0_0"><td id="c5_0_0_0"><img id="i5_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 50: max-height:50%;display:block -->
+<div class="s"><div id="w6"><table id="t6" style="height:50px"><tr id="r6_0_0"><td id="c6_0_0_0"><img id="i6_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 100: height:100% -->
+<div class="s"><div id="w7"><table id="t7" style="height:100px"><tr id="r7_0_0"><td id="c7_0_0_0"><img id="i7_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 100: height:50% -->
+<div class="s"><div id="w8"><table id="t8" style="height:100px"><tr id="r8_0_0"><td id="c8_0_0_0"><img id="i8_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 100: max-height:100% -->
+<div class="s"><div id="w9"><table id="t9" style="height:100px"><tr id="r9_0_0"><td id="c9_0_0_0"><img id="i9_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 100: height:100%;display:block -->
+<div class="s"><div id="w10"><table id="t10" style="height:100px"><tr id="r10_0_0"><td id="c10_0_0_0"><img id="i10_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 100: height:50%;display:block -->
+<div class="s"><div id="w11"><table id="t11" style="height:100px"><tr id="r11_0_0"><td id="c11_0_0_0"><img id="i11_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 100: max-height:50%;display:block -->
+<div class="s"><div id="w12"><table id="t12" style="height:100px"><tr id="r12_0_0"><td id="c12_0_0_0"><img id="i12_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 120: height:100% -->
+<div class="s"><div id="w13"><table id="t13" style="height:120px"><tr id="r13_0_0"><td id="c13_0_0_0"><img id="i13_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 120: height:50% -->
+<div class="s"><div id="w14"><table id="t14" style="height:120px"><tr id="r14_0_0"><td id="c14_0_0_0"><img id="i14_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 120: max-height:100% -->
+<div class="s"><div id="w15"><table id="t15" style="height:120px"><tr id="r15_0_0"><td id="c15_0_0_0"><img id="i15_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 120: height:100%;display:block -->
+<div class="s"><div id="w16"><table id="t16" style="height:120px"><tr id="r16_0_0"><td id="c16_0_0_0"><img id="i16_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 120: height:50%;display:block -->
+<div class="s"><div id="w17"><table id="t17" style="height:120px"><tr id="r17_0_0"><td id="c17_0_0_0"><img id="i17_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 120: max-height:50%;display:block -->
+<div class="s"><div id="w18"><table id="t18" style="height:120px"><tr id="r18_0_0"><td id="c18_0_0_0"><img id="i18_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 124: height:100% -->
+<div class="s"><div id="w19"><table id="t19" style="height:124px"><tr id="r19_0_0"><td id="c19_0_0_0"><img id="i19_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 124: height:50% -->
+<div class="s"><div id="w20"><table id="t20" style="height:124px"><tr id="r20_0_0"><td id="c20_0_0_0"><img id="i20_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 124: max-height:100% -->
+<div class="s"><div id="w21"><table id="t21" style="height:124px"><tr id="r21_0_0"><td id="c21_0_0_0"><img id="i21_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 124: height:100%;display:block -->
+<div class="s"><div id="w22"><table id="t22" style="height:124px"><tr id="r22_0_0"><td id="c22_0_0_0"><img id="i22_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 124: height:50%;display:block -->
+<div class="s"><div id="w23"><table id="t23" style="height:124px"><tr id="r23_0_0"><td id="c23_0_0_0"><img id="i23_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 124: max-height:50%;display:block -->
+<div class="s"><div id="w24"><table id="t24" style="height:124px"><tr id="r24_0_0"><td id="c24_0_0_0"><img id="i24_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 127: height:100% -->
+<div class="s"><div id="w25"><table id="t25" style="height:127px"><tr id="r25_0_0"><td id="c25_0_0_0"><img id="i25_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 127: height:50% -->
+<div class="s"><div id="w26"><table id="t26" style="height:127px"><tr id="r26_0_0"><td id="c26_0_0_0"><img id="i26_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 127: max-height:100% -->
+<div class="s"><div id="w27"><table id="t27" style="height:127px"><tr id="r27_0_0"><td id="c27_0_0_0"><img id="i27_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 127: height:100%;display:block -->
+<div class="s"><div id="w28"><table id="t28" style="height:127px"><tr id="r28_0_0"><td id="c28_0_0_0"><img id="i28_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 127: height:50%;display:block -->
+<div class="s"><div id="w29"><table id="t29" style="height:127px"><tr id="r29_0_0"><td id="c29_0_0_0"><img id="i29_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 127: max-height:50%;display:block -->
+<div class="s"><div id="w30"><table id="t30" style="height:127px"><tr id="r30_0_0"><td id="c30_0_0_0"><img id="i30_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 130: height:100% -->
+<div class="s"><div id="w31"><table id="t31" style="height:130px"><tr id="r31_0_0"><td id="c31_0_0_0"><img id="i31_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 130: height:50% -->
+<div class="s"><div id="w32"><table id="t32" style="height:130px"><tr id="r32_0_0"><td id="c32_0_0_0"><img id="i32_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 130: max-height:100% -->
+<div class="s"><div id="w33"><table id="t33" style="height:130px"><tr id="r33_0_0"><td id="c33_0_0_0"><img id="i33_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 130: height:100%;display:block -->
+<div class="s"><div id="w34"><table id="t34" style="height:130px"><tr id="r34_0_0"><td id="c34_0_0_0"><img id="i34_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 130: height:50%;display:block -->
+<div class="s"><div id="w35"><table id="t35" style="height:130px"><tr id="r35_0_0"><td id="c35_0_0_0"><img id="i35_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 130: max-height:50%;display:block -->
+<div class="s"><div id="w36"><table id="t36" style="height:130px"><tr id="r36_0_0"><td id="c36_0_0_0"><img id="i36_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 160: height:100% -->
+<div class="s"><div id="w37"><table id="t37" style="height:160px"><tr id="r37_0_0"><td id="c37_0_0_0"><img id="i37_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 160: height:50% -->
+<div class="s"><div id="w38"><table id="t38" style="height:160px"><tr id="r38_0_0"><td id="c38_0_0_0"><img id="i38_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 160: max-height:100% -->
+<div class="s"><div id="w39"><table id="t39" style="height:160px"><tr id="r39_0_0"><td id="c39_0_0_0"><img id="i39_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 160: height:100%;display:block -->
+<div class="s"><div id="w40"><table id="t40" style="height:160px"><tr id="r40_0_0"><td id="c40_0_0_0"><img id="i40_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 160: height:50%;display:block -->
+<div class="s"><div id="w41"><table id="t41" style="height:160px"><tr id="r41_0_0"><td id="c41_0_0_0"><img id="i41_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 160: max-height:50%;display:block -->
+<div class="s"><div id="w42"><table id="t42" style="height:160px"><tr id="r42_0_0"><td id="c42_0_0_0"><img id="i42_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 300: height:100% -->
+<div class="s"><div id="w43"><table id="t43" style="height:300px"><tr id="r43_0_0"><td id="c43_0_0_0"><img id="i43_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 300: height:50% -->
+<div class="s"><div id="w44"><table id="t44" style="height:300px"><tr id="r44_0_0"><td id="c44_0_0_0"><img id="i44_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 300: max-height:100% -->
+<div class="s"><div id="w45"><table id="t45" style="height:300px"><tr id="r45_0_0"><td id="c45_0_0_0"><img id="i45_0_0" style="max-height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 300: height:100%;display:block -->
+<div class="s"><div id="w46"><table id="t46" style="height:300px"><tr id="r46_0_0"><td id="c46_0_0_0"><img id="i46_0_0" style="height:100%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 300: height:50%;display:block -->
+<div class="s"><div id="w47"><table id="t47" style="height:300px"><tr id="r47_0_0"><td id="c47_0_0_0"><img id="i47_0_0" style="height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 300: max-height:50%;display:block -->
+<div class="s"><div id="w48"><table id="t48" style="height:300px"><tr id="r48_0_0"><td id="c48_0_0_0"><img id="i48_0_0" style="max-height:50%;display:block" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td></tr></table></div></div>
+<!-- table 100: block height:100% -->
+<div class="s"><div id="w49"><table id="t49" style="height:100px"><tr id="r49_0_0"><td id="c49_0_0_0"><div id="i49_0_0" style="height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 100: two cells, block height:100% -->
+<div class="s"><div id="w50"><table id="t50" style="height:100px"><tr id="r50_0_0"><td id="c50_0_0_0"><div id="i50_0_0" style="height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 100: two cells, img height:100% -->
+<div class="s"><div id="w51"><table id="t51" style="height:100px"><tr id="r51_0_0"><td id="c51_0_0_0"><img id="i51_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 100: block height:50% -->
+<div class="s"><div id="w52"><table id="t52" style="height:100px"><tr id="r52_0_0"><td id="c52_0_0_0"><div id="i52_0_0" style="height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 100: two cells, block height:50% -->
+<div class="s"><div id="w53"><table id="t53" style="height:100px"><tr id="r53_0_0"><td id="c53_0_0_0"><div id="i53_0_0" style="height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 100: two cells, img height:50% -->
+<div class="s"><div id="w54"><table id="t54" style="height:100px"><tr id="r54_0_0"><td id="c54_0_0_0"><img id="i54_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 100: block max-height:50% -->
+<div class="s"><div id="w55"><table id="t55" style="height:100px"><tr id="r55_0_0"><td id="c55_0_0_0"><div id="i55_0_0" style="max-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 100: two cells, block max-height:50% -->
+<div class="s"><div id="w56"><table id="t56" style="height:100px"><tr id="r56_0_0"><td id="c56_0_0_0"><div id="i56_0_0" style="max-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 100: two cells, img max-height:50% -->
+<div class="s"><div id="w57"><table id="t57" style="height:100px"><tr id="r57_0_0"><td id="c57_0_0_0"><img id="i57_0_0" style="max-height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 100: block min-height:50% -->
+<div class="s"><div id="w58"><table id="t58" style="height:100px"><tr id="r58_0_0"><td id="c58_0_0_0"><div id="i58_0_0" style="min-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 100: two cells, block min-height:50% -->
+<div class="s"><div id="w59"><table id="t59" style="height:100px"><tr id="r59_0_0"><td id="c59_0_0_0"><div id="i59_0_0" style="min-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 100: two cells, img min-height:50% -->
+<div class="s"><div id="w60"><table id="t60" style="height:100px"><tr id="r60_0_0"><td id="c60_0_0_0"><img id="i60_0_0" style="min-height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: block height:100% -->
+<div class="s"><div id="w61"><table id="t61" style="height:300px"><tr id="r61_0_0"><td id="c61_0_0_0"><div id="i61_0_0" style="height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 300: two cells, block height:100% -->
+<div class="s"><div id="w62"><table id="t62" style="height:300px"><tr id="r62_0_0"><td id="c62_0_0_0"><div id="i62_0_0" style="height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: two cells, img height:100% -->
+<div class="s"><div id="w63"><table id="t63" style="height:300px"><tr id="r63_0_0"><td id="c63_0_0_0"><img id="i63_0_0" style="height:100%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: block height:50% -->
+<div class="s"><div id="w64"><table id="t64" style="height:300px"><tr id="r64_0_0"><td id="c64_0_0_0"><div id="i64_0_0" style="height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 300: two cells, block height:50% -->
+<div class="s"><div id="w65"><table id="t65" style="height:300px"><tr id="r65_0_0"><td id="c65_0_0_0"><div id="i65_0_0" style="height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: two cells, img height:50% -->
+<div class="s"><div id="w66"><table id="t66" style="height:300px"><tr id="r66_0_0"><td id="c66_0_0_0"><img id="i66_0_0" style="height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: block max-height:50% -->
+<div class="s"><div id="w67"><table id="t67" style="height:300px"><tr id="r67_0_0"><td id="c67_0_0_0"><div id="i67_0_0" style="max-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 300: two cells, block max-height:50% -->
+<div class="s"><div id="w68"><table id="t68" style="height:300px"><tr id="r68_0_0"><td id="c68_0_0_0"><div id="i68_0_0" style="max-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: two cells, img max-height:50% -->
+<div class="s"><div id="w69"><table id="t69" style="height:300px"><tr id="r69_0_0"><td id="c69_0_0_0"><img id="i69_0_0" style="max-height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: block min-height:50% -->
+<div class="s"><div id="w70"><table id="t70" style="height:300px"><tr id="r70_0_0"><td id="c70_0_0_0"><div id="i70_0_0" style="min-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td></tr></table></div></div>
+<!-- table 300: two cells, block min-height:50% -->
+<div class="s"><div id="w71"><table id="t71" style="height:300px"><tr id="r71_0_0"><td id="c71_0_0_0"><div id="i71_0_0" style="min-height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+<!-- table 300: two cells, img min-height:50% -->
+<div class="s"><div id="w72"><table id="t72" style="height:300px"><tr id="r72_0_0"><td id="c72_0_0_0"><img id="i72_0_0" style="min-height:50%" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='120'/%3E"></td><td>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></td></tr></table></div></div>
+</section>
+<!-- in tables their containers give a height; positioned boxes in aligned cells -->
+<section class="p2">
+<!-- block -->
+<div class="s"><div id="Zw1"><table id="Zt1"><tr id="Zr1"><td id="Zc1"><div id="Zd1" class="p"></div></td><td id="Ze1">x<br>y<br>z</td></tr></table></div></div>
+<!-- block height:100px -->
+<div class="s"><div id="Zw2"><table id="Zt2" style="height:100px"><tr id="Zr2"><td id="Zc2"><div id="Zd2" class="p"></div></td><td id="Ze2">x<br>y<br>z</td></tr></table></div></div>
+<!-- block min-height:100px -->
+<div class="s"><div id="Zw3"><table id="Zt3" style="min-height:100px"><tr id="Zr3"><td id="Zc3"><div id="Zd3" class="p"></div></td><td id="Ze3">x<br>y<br>z</td></tr></table></div></div>
+<!-- block aspect-ratio:1/2;width:60px -->
+<div class="s"><div id="Zw4"><table id="Zt4" style="aspect-ratio:1/2;width:60px"><tr id="Zr4"><td id="Zc4"><div id="Zd4" class="p"></div></td><td id="Ze4">x<br>y<br>z</td></tr></table></div></div>
+<!-- block max-height:20px -->
+<div class="s"><div id="Zw5"><table id="Zt5" style="max-height:20px"><tr id="Zr5"><td id="Zc5"><div id="Zd5" class="p"></div></td><td id="Ze5">x<br>y<br>z</td></tr></table></div></div>
+<!-- block height:50% -->
+<div class="s"><div id="Zw6"><table id="Zt6" style="height:50%"><tr id="Zr6"><td id="Zc6"><div id="Zd6" class="p"></div></td><td id="Ze6">x<br>y<br>z</td></tr></table></div></div>
+<!-- block height:10px -->
+<div class="s"><div id="Zw7"><table id="Zt7" style="height:10px"><tr id="Zr7"><td id="Zc7"><div id="Zd7" class="p"></div></td><td id="Ze7">x<br>y<br>z</td></tr></table></div></div>
+<!-- block height:fit-content -->
+<div class="s"><div id="Zw8"><table id="Zt8" style="height:fit-content"><tr id="Zr8"><td id="Zc8"><div id="Zd8" class="p"></div></td><td id="Ze8">x<br>y<br>z</td></tr></table></div></div>
+<!-- block height:calc(100% + 0px) -->
+<div class="s"><div id="Zw9"><table id="Zt9" style="height:calc(100% + 0px)"><tr id="Zr9"><td id="Zc9"><div id="Zd9" class="p"></div></td><td id="Ze9">x<br>y<br>z</td></tr></table></div></div>
+<!-- block height:calc(50px + 50px) -->
+<div class="s"><div id="Zw10"><table id="Zt10" style="height:calc(50px + 50px)"><tr id="Zr10"><td id="Zc10"><div id="Zd10" class="p"></div></td><td id="Ze10">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px | -->
+<div class="s"><div id="Zw11" style="display:flex;height:120px"><table id="Zt11"><tr id="Zr11"><td id="Zc11"><div id="Zd11" class="p"></div></td><td id="Ze11">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px;flex-direction:column | ;flex:1 -->
+<div class="s"><div id="Zw12" style="display:flex;height:120px;flex-direction:column"><table id="Zt12" style=";flex:1"><tr id="Zr12"><td id="Zc12"><div id="Zd12" class="p"></div></td><td id="Ze12">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:grid;height:120px | -->
+<div class="s"><div id="Zw13" style="display:grid;height:120px"><table id="Zt13"><tr id="Zr13"><td id="Zc13"><div id="Zd13" class="p"></div></td><td id="Ze13">x<br>y<br>z</td></tr></table></div></div>
+<!-- position:relative;height:120px | ;position:absolute;top:0;bottom:0;place-self:stretch -->
+<div class="s"><div id="Zw14" style="position:relative;height:120px"><table id="Zt14" style=";position:absolute;top:0;bottom:0;place-self:stretch"><tr id="Zr14"><td id="Zc14"><div id="Zd14" class="p"></div></td><td id="Ze14">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px | height:50% -->
+<div class="s"><div id="Zw15" style="display:flex;height:120px"><table id="Zt15" style="height:50%"><tr id="Zr15"><td id="Zc15"><div id="Zd15" class="p"></div></td><td id="Ze15">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px;flex-direction:column | height:50%;flex:1 -->
+<div class="s"><div id="Zw16" style="display:flex;height:120px;flex-direction:column"><table id="Zt16" style="height:50%;flex:1"><tr id="Zr16"><td id="Zc16"><div id="Zd16" class="p"></div></td><td id="Ze16">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:grid;height:120px | height:50% -->
+<div class="s"><div id="Zw17" style="display:grid;height:120px"><table id="Zt17" style="height:50%"><tr id="Zr17"><td id="Zc17"><div id="Zd17" class="p"></div></td><td id="Ze17">x<br>y<br>z</td></tr></table></div></div>
+<!-- position:relative;height:120px | height:50%;position:absolute;top:0;bottom:0;place-self:stretch -->
+<div class="s"><div id="Zw18" style="position:relative;height:120px"><table id="Zt18" style="height:50%;position:absolute;top:0;bottom:0;place-self:stretch"><tr id="Zr18"><td id="Zc18"><div id="Zd18" class="p"></div></td><td id="Ze18">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px | min-height:100% -->
+<div class="s"><div id="Zw19" style="display:flex;height:120px"><table id="Zt19" style="min-height:100%"><tr id="Zr19"><td id="Zc19"><div id="Zd19" class="p"></div></td><td id="Ze19">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px;flex-direction:column | min-height:100%;flex:1 -->
+<div class="s"><div id="Zw20" style="display:flex;height:120px;flex-direction:column"><table id="Zt20" style="min-height:100%;flex:1"><tr id="Zr20"><td id="Zc20"><div id="Zd20" class="p"></div></td><td id="Ze20">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:grid;height:120px | min-height:100% -->
+<div class="s"><div id="Zw21" style="display:grid;height:120px"><table id="Zt21" style="min-height:100%"><tr id="Zr21"><td id="Zc21"><div id="Zd21" class="p"></div></td><td id="Ze21">x<br>y<br>z</td></tr></table></div></div>
+<!-- position:relative;height:120px | min-height:100%;position:absolute;top:0;bottom:0;place-self:stretch -->
+<div class="s"><div id="Zw22" style="position:relative;height:120px"><table id="Zt22" style="min-height:100%;position:absolute;top:0;bottom:0;place-self:stretch"><tr id="Zr22"><td id="Zc22"><div id="Zd22" class="p"></div></td><td id="Ze22">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px | height:100px -->
+<div class="s"><div id="Zw23" style="display:flex;height:120px"><table id="Zt23" style="height:100px"><tr id="Zr23"><td id="Zc23"><div id="Zd23" class="p"></div></td><td id="Ze23">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:flex;height:120px;flex-direction:column | height:100px;flex:1 -->
+<div class="s"><div id="Zw24" style="display:flex;height:120px;flex-direction:column"><table id="Zt24" style="height:100px;flex:1"><tr id="Zr24"><td id="Zc24"><div id="Zd24" class="p"></div></td><td id="Ze24">x<br>y<br>z</td></tr></table></div></div>
+<!-- display:grid;height:120px | height:100px -->
+<div class="s"><div id="Zw25" style="display:grid;height:120px"><table id="Zt25" style="height:100px"><tr id="Zr25"><td id="Zc25"><div id="Zd25" class="p"></div></td><td id="Ze25">x<br>y<br>z</td></tr></table></div></div>
+<!-- position:relative;height:120px | height:100px;position:absolute;top:0;bottom:0;place-self:stretch -->
+<div class="s"><div id="Zw26" style="position:relative;height:120px"><table id="Zt26" style="height:100px;position:absolute;top:0;bottom:0;place-self:stretch"><tr id="Zr26"><td id="Zc26"><div id="Zd26" class="p"></div></td><td id="Ze26">x<br>y<br>z</td></tr></table></div></div>
+<!-- abs va top -->
+<div class="s"><div id="Zw27"><table id="Zt27" style="height:60px"><tr><td id="Zc27" style="vertical-align:top"><div id="Zd27" class="a"></div>x</td><td>y<br>y</td></tr></table></div></div>
+<!-- abs after va top -->
+<div class="s"><div id="Zw28"><table id="Zt28" style="height:60px"><tr><td id="Zc28" style="vertical-align:top">x<div id="Zd28" class="a"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- abs va middle -->
+<div class="s"><div id="Zw29"><table id="Zt29" style="height:60px"><tr><td id="Zc29" style="vertical-align:middle"><div id="Zd29" class="a"></div>x</td><td>y<br>y</td></tr></table></div></div>
+<!-- abs after va middle -->
+<div class="s"><div id="Zw30"><table id="Zt30" style="height:60px"><tr><td id="Zc30" style="vertical-align:middle">x<div id="Zd30" class="a"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- abs va bottom -->
+<div class="s"><div id="Zw31"><table id="Zt31" style="height:60px"><tr><td id="Zc31" style="vertical-align:bottom"><div id="Zd31" class="a"></div>x</td><td>y<br>y</td></tr></table></div></div>
+<!-- abs after va bottom -->
+<div class="s"><div id="Zw32"><table id="Zt32" style="height:60px"><tr><td id="Zc32" style="vertical-align:bottom">x<div id="Zd32" class="a"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- abs va baseline -->
+<div class="s"><div id="Zw33"><table id="Zt33" style="height:60px"><tr><td id="Zc33" style="vertical-align:baseline"><div id="Zd33" class="a"></div>x</td><td>y<br>y</td></tr></table></div></div>
+<!-- abs after va baseline -->
+<div class="s"><div id="Zw34"><table id="Zt34" style="height:60px"><tr><td id="Zc34" style="vertical-align:baseline">x<div id="Zd34" class="a"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac normal va top -->
+<div class="s"><div id="Zw35"><table id="Zt35" style="height:60px"><tr><td id="Zc35" style="vertical-align:top;align-content:normal"><div id="Zd35">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac normal va bottom -->
+<div class="s"><div id="Zw36"><table id="Zt36" style="height:60px"><tr><td id="Zc36" style="vertical-align:bottom;align-content:normal"><div id="Zd36">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac start va top -->
+<div class="s"><div id="Zw37"><table id="Zt37" style="height:60px"><tr><td id="Zc37" style="vertical-align:top;align-content:start"><div id="Zd37">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac start va bottom -->
+<div class="s"><div id="Zw38"><table id="Zt38" style="height:60px"><tr><td id="Zc38" style="vertical-align:bottom;align-content:start"><div id="Zd38">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac flex-start va top -->
+<div class="s"><div id="Zw39"><table id="Zt39" style="height:60px"><tr><td id="Zc39" style="vertical-align:top;align-content:flex-start"><div id="Zd39">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac flex-start va bottom -->
+<div class="s"><div id="Zw40"><table id="Zt40" style="height:60px"><tr><td id="Zc40" style="vertical-align:bottom;align-content:flex-start"><div id="Zd40">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac center va top -->
+<div class="s"><div id="Zw41"><table id="Zt41" style="height:60px"><tr><td id="Zc41" style="vertical-align:top;align-content:center"><div id="Zd41">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac center va bottom -->
+<div class="s"><div id="Zw42"><table id="Zt42" style="height:60px"><tr><td id="Zc42" style="vertical-align:bottom;align-content:center"><div id="Zd42">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac end va top -->
+<div class="s"><div id="Zw43"><table id="Zt43" style="height:60px"><tr><td id="Zc43" style="vertical-align:top;align-content:end"><div id="Zd43">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac end va bottom -->
+<div class="s"><div id="Zw44"><table id="Zt44" style="height:60px"><tr><td id="Zc44" style="vertical-align:bottom;align-content:end"><div id="Zd44">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac flex-end va top -->
+<div class="s"><div id="Zw45"><table id="Zt45" style="height:60px"><tr><td id="Zc45" style="vertical-align:top;align-content:flex-end"><div id="Zd45">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac flex-end va bottom -->
+<div class="s"><div id="Zw46"><table id="Zt46" style="height:60px"><tr><td id="Zc46" style="vertical-align:bottom;align-content:flex-end"><div id="Zd46">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac space-between va top -->
+<div class="s"><div id="Zw47"><table id="Zt47" style="height:60px"><tr><td id="Zc47" style="vertical-align:top;align-content:space-between"><div id="Zd47">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac space-between va bottom -->
+<div class="s"><div id="Zw48"><table id="Zt48" style="height:60px"><tr><td id="Zc48" style="vertical-align:bottom;align-content:space-between"><div id="Zd48">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac space-around va top -->
+<div class="s"><div id="Zw49"><table id="Zt49" style="height:60px"><tr><td id="Zc49" style="vertical-align:top;align-content:space-around"><div id="Zd49">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac space-around va bottom -->
+<div class="s"><div id="Zw50"><table id="Zt50" style="height:60px"><tr><td id="Zc50" style="vertical-align:bottom;align-content:space-around"><div id="Zd50">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac space-evenly va top -->
+<div class="s"><div id="Zw51"><table id="Zt51" style="height:60px"><tr><td id="Zc51" style="vertical-align:top;align-content:space-evenly"><div id="Zd51">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac space-evenly va bottom -->
+<div class="s"><div id="Zw52"><table id="Zt52" style="height:60px"><tr><td id="Zc52" style="vertical-align:bottom;align-content:space-evenly"><div id="Zd52">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac baseline va top -->
+<div class="s"><div id="Zw53"><table id="Zt53" style="height:60px"><tr><td id="Zc53" style="vertical-align:top;align-content:baseline"><div id="Zd53">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac baseline va bottom -->
+<div class="s"><div id="Zw54"><table id="Zt54" style="height:60px"><tr><td id="Zc54" style="vertical-align:bottom;align-content:baseline"><div id="Zd54">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac last baseline va top -->
+<div class="s"><div id="Zw55"><table id="Zt55" style="height:60px"><tr><td id="Zc55" style="vertical-align:top;align-content:last baseline"><div id="Zd55">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac last baseline va bottom -->
+<div class="s"><div id="Zw56"><table id="Zt56" style="height:60px"><tr><td id="Zc56" style="vertical-align:bottom;align-content:last baseline"><div id="Zd56">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac stretch va top -->
+<div class="s"><div id="Zw57"><table id="Zt57" style="height:60px"><tr><td id="Zc57" style="vertical-align:top;align-content:stretch"><div id="Zd57">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac stretch va bottom -->
+<div class="s"><div id="Zw58"><table id="Zt58" style="height:60px"><tr><td id="Zc58" style="vertical-align:bottom;align-content:stretch"><div id="Zd58">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac safe center va top -->
+<div class="s"><div id="Zw59"><table id="Zt59" style="height:60px"><tr><td id="Zc59" style="vertical-align:top;align-content:safe center"><div id="Zd59">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac safe center va bottom -->
+<div class="s"><div id="Zw60"><table id="Zt60" style="height:60px"><tr><td id="Zc60" style="vertical-align:bottom;align-content:safe center"><div id="Zd60">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac unsafe end va top -->
+<div class="s"><div id="Zw61"><table id="Zt61" style="height:60px"><tr><td id="Zc61" style="vertical-align:top;align-content:unsafe end"><div id="Zd61">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- ac unsafe end va bottom -->
+<div class="s"><div id="Zw62"><table id="Zt62" style="height:60px"><tr><td id="Zc62" style="vertical-align:bottom;align-content:unsafe end"><div id="Zd62">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va sub -->
+<div class="s"><div id="Zw63"><table id="Zt63" style="height:60px"><tr><td id="Zc63" style="vertical-align:sub"><div id="Zd63">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va super -->
+<div class="s"><div id="Zw64"><table id="Zt64" style="height:60px"><tr><td id="Zc64" style="vertical-align:super"><div id="Zd64">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va text-top -->
+<div class="s"><div id="Zw65"><table id="Zt65" style="height:60px"><tr><td id="Zc65" style="vertical-align:text-top"><div id="Zd65">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va text-bottom -->
+<div class="s"><div id="Zw66"><table id="Zt66" style="height:60px"><tr><td id="Zc66" style="vertical-align:text-bottom"><div id="Zd66">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va 3px -->
+<div class="s"><div id="Zw67"><table id="Zt67" style="height:60px"><tr><td id="Zc67" style="vertical-align:3px"><div id="Zd67">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va 20% -->
+<div class="s"><div id="Zw68"><table id="Zt68" style="height:60px"><tr><td id="Zc68" style="vertical-align:20%"><div id="Zd68">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va inherit -->
+<div class="s"><div id="Zw69"><table id="Zt69" style="height:60px"><tr><td id="Zc69" style="vertical-align:inherit"><div id="Zd69">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va initial -->
+<div class="s"><div id="Zw70"><table id="Zt70" style="height:60px"><tr><td id="Zc70" style="vertical-align:initial"><div id="Zd70">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- va unset -->
+<div class="s"><div id="Zw71"><table id="Zt71" style="height:60px"><tr><td id="Zc71" style="vertical-align:unset"><div id="Zd71">x</div></td><td>y<br>y</td></tr></table></div></div>
+<div class="s"><div id="Zw72"><table id="Zt72" style="height:60px"><tr style="vertical-align:top"><td id="Zc72"><div id="Zd72">x</div></td><td>y<br>y</td></tr></table></div></div>
+<div class="s"><div id="Zw73"><table id="Zt73" style="height:60px"><tr style="vertical-align:bottom"><td id="Zc73"><div id="Zd73">x</div></td><td>y<br>y</td></tr></table></div></div>
+<div class="s"><div id="Zw74"><table id="Zt74" style="height:60px"><tr valign=top><td id="Zc74"><div id="Zd74">x</div></td><td>y<br>y</td></tr></table></div></div>
+<div class="s"><div id="Zw75"><table id="Zt75" style="height:60px"><tr valign=baseline><td id="Zc75"><div id="Zd75">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- tbody va top -->
+<div class="s"><div id="Zw76"><table id="Zt76" style="height:60px"><tbody style="vertical-align:top"><tr><td id="Zc76"><div id="Zd76">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- table va top -->
+<div class="s"><div id="Zw77"><table id="Zt77" style="height:60px;vertical-align:top"><tbody><tr><td id="Zc77"><div id="Zd77">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- td valign char -->
+<div class="s"><div id="Zw78"><table id="Zt78" style="height:60px"><tbody><tr><td id="Zc78" valign=bottom style="vertical-align:inherit"><div id="Zd78">x</div></td><td>y<br>y</td></tr></table></div></div>
+<!-- css cells -->
+<div class="s"><div id="Zw79"><div id="Zt79" style="display:table;height:60px"><div style="display:table-row;"><div id="Zc79" style="display:table-cell;font-size:20px;"><div id="Zd79">x</div></div><div style="display:table-cell" id="Ze79"><div id="Zf79">y<br>y</div></div></div></div></div></div>
+<!-- css cells vertical-align:middle -->
+<div class="s"><div id="Zw80"><div id="Zt80" style="display:table;height:60px"><div style="display:table-row;vertical-align:middle"><div id="Zc80" style="display:table-cell;font-size:20px;vertical-align:middle"><div id="Zd80">x</div></div><div style="display:table-cell" id="Ze80"><div id="Zf80">y<br>y</div></div></div></div></div></div>
+<!-- css cells vertical-align:bottom -->
+<div class="s"><div id="Zw81"><div id="Zt81" style="display:table;height:60px"><div style="display:table-row;vertical-align:bottom"><div id="Zc81" style="display:table-cell;font-size:20px;vertical-align:bottom"><div id="Zd81">x</div></div><div style="display:table-cell" id="Ze81"><div id="Zf81">y<br>y</div></div></div></div></div></div>
+<!-- css cell alone -->
+<div class="s"><div id="Zw82"><div id="Zc82" style="display:table-cell;height:60px"><div id="Zd82">x</div></div></div></div>
+<!-- css cell alone middle -->
+<div class="s"><div id="Zw83"><div id="Zc83" style="display:table-cell;height:60px;vertical-align:middle"><div id="Zd83">x</div></div></div></div>
+<!-- taller 150% top -->
+<div class="s"><div id="Zw84"><table id="Zt84" style="height:60px"><tr><td id="Zc84" style="vertical-align:top"><div id="Zd84" style="height:150%;width:10px"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- taller 150% middle -->
+<div class="s"><div id="Zw85"><table id="Zt85" style="height:60px"><tr><td id="Zc85" style="vertical-align:middle"><div id="Zd85" style="height:150%;width:10px"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- taller 150% bottom -->
+<div class="s"><div id="Zw86"><table id="Zt86" style="height:60px"><tr><td id="Zc86" style="vertical-align:bottom"><div id="Zd86" style="height:150%;width:10px"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- taller 200% top -->
+<div class="s"><div id="Zw87"><table id="Zt87" style="height:60px"><tr><td id="Zc87" style="vertical-align:top"><div id="Zd87" style="height:200%;width:10px"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- taller 200% middle -->
+<div class="s"><div id="Zw88"><table id="Zt88" style="height:60px"><tr><td id="Zc88" style="vertical-align:middle"><div id="Zd88" style="height:200%;width:10px"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- taller 200% bottom -->
+<div class="s"><div id="Zw89"><table id="Zt89" style="height:60px"><tr><td id="Zc89" style="vertical-align:bottom"><div id="Zd89" style="height:200%;width:10px"></div></td><td>y<br>y</td></tr></table></div></div>
+<!-- empty row -->
+<div class="s"><div id="Zw90"><table id="Zt90"><tr id="Zr90"></tr><tr><td id="Zc90">x</td></tr><tr id="Ze90" style="height:10px"></tr></table></div></div>
+<!-- row min-height -->
+<div class="s"><div id="Zw91"><table id="Zt91"><tr id="Zr91" style="min-height:40px"><td id="Zc91">x</td></tr></table></div></div>
+<!-- row max-height -->
+<div class="s"><div id="Zw92"><table id="Zt92"><tr id="Zr92" style="max-height:5px;height:40px"><td id="Zc92">x</td></tr></table></div></div>
+<!-- cell min-height -->
+<div class="s"><div id="Zw93"><table id="Zt93"><tr id="Zr93"><td id="Zc93" style="min-height:40px">x</td></tr></table></div></div>
+<!-- cell max-height -->
+<div class="s"><div id="Zw94"><table id="Zt94"><tr id="Zr94"><td id="Zc94" style="max-height:5px;height:40px">x</td></tr></table></div></div>
+<!-- group min-height -->
+<div class="s"><div id="Zw95"><table id="Zt95"><tbody id="Ze95" style="min-height:40px"><tr id="Zr95"><td id="Zc95">x</td></tr></table></div></div>
+<!-- cell calc height -->
+<div class="s"><div id="Zw96"><table id="Zt96"><tr id="Zr96"><td id="Zc96" style="height:calc(20px + 10px)">x</td></tr></table></div></div>
+<!-- cell calc pct height -->
+<div class="s"><div id="Zw97"><table id="Zt97" style="height:100px"><tr id="Zr97"><td id="Zc97" style="height:calc(20px + 10%)">x</td></tr><tr id="Ze97"><td>x</td></tr></table></div></div>
+<!-- row calc pct height -->
+<div class="s"><div id="Zw98"><table id="Zt98" style="height:100px"><tr id="Zr98" style="height:calc(20px + 10%)"><td id="Zc98">x</td></tr><tr id="Ze98"><td>x</td></tr></table></div></div>
+</section>
+</body></html>

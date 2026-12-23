@@ -968,6 +968,7 @@ static void lay_ext_make(const css_style *st, uint32_t c0, int fwm, lay_ext *e) 
     e->capb = (uint8_t)lay_w(w, "bottom");
     e->hs = st->cval[c0 + CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING].num;
     e->vs = st->cval[c0 + CSS_PROP_WEBKIT_BORDER_VERTICAL_SPACING].num;
+    lay_word_of(st, c0 + CSS_PROP_DISPLAY, w);
     int wkbox = lay_w(w, "-webkit-box") || lay_w(w, "-webkit-inline-box");
     lay_word_of(st, c0 + CSS_PROP_WEBKIT_BOX_ORIENT, w);
     int wkvert = lay_w(w, "vertical");
@@ -1349,12 +1350,13 @@ static int lay_cell_holds(LCTX, uint32_t c, uint32_t el) {
     for (uint32_t q = 0; q < ks.len; q++) if (at(lay_akid, (size_t)ks.off + q) == el) return 1;
     return 0;
 }
-/* a display that is a table part's, or (dsp none) x is a col or a colgroup */
 /* a line break: it breaks its line whatever its display, float or position (Blink's HTMLBRElement; none and contents apart) */
 static int lay_is_break(const dom_document *d, uint32_t x) {
     return !(x & LAY_GEN) && lay_is_named(d, x, "br");
 }
+/* a display that is a table part's */
 static int lay_part_display(int dsp) { return dsp == D_ROW_GROUP || dsp == D_ROW || dsp == D_CELL || dsp == D_CAPTION; }
+/* x is a part of a table: by its display, or (none) a col or a colgroup */
 static int lay_is_part(LCTX, uint32_t x) {
     int dsp = lay_display_of(LARGS, x);
     return lay_part_display(dsp) || (dsp == D_NONE && LAY_X(x).tcol);
@@ -3491,6 +3493,17 @@ static uint32_t lay_wm_atomic(LCTX, uint32_t node, int pf, int cf, double cw) {
     lay_wm_boxes[sl] = b;
     return b;
 }
+/* the last piece, an inline element's end, put before the forced break it comes right after, a collapsed space at most
+   between them: it is on the break's line (Blink's LineBreaker) */
+static void lay_close_early(vector<lay_piece> *ps) {
+    size_t n = len(*ps), k = n - 1;
+    while (k > 0 && at(*ps, k - 1).kind == P_SPACE && !at(*ps, k - 1).keep) k--;
+    if (k == 0 || at(*ps, k - 1).kind != P_BREAK) return;
+    lay_piece c = at(*ps, n - 1);
+    for (size_t q = n - 1; q >= k; q--) (*ps)[q] = at(*ps, q - 1);
+    (*ps)[k - 1] = c;
+}
+
 
 static void lay_child_intrinsic(LCTX, uint32_t el, uint32_t c, double cw, double *mn, double *mx);
 static double lay_table_wide(LCTX, uint32_t el, const lay_style *s, double cw, double ch);
@@ -3608,6 +3621,7 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
     p.kind = P_CLOSE;
     p.w = lay_res(st, s.p[1], ew) + s.b[1] + lay_res(st, s.m[1], ew);
     push(ps, p);
+    lay_close_early(ps);
 }
 /* ---- line breaking: the break opportunities in a run's words (src/layout/linebreak.h) ---- */
 
@@ -3873,16 +3887,17 @@ static void lay_run_pieces(LCTX, uint32_t container, const vector<uint32_t> *ite
     if (lay_lb_marks != marks) lay_break_pieces(LARGS, ps, from);
     lay_shape_pieces(LARGS, ps, from);
 }
-/* a run shows something: a word, a kept space, an atomic box, a break, or an inline
+/* the pieces from i on show something: a word, a kept space, an atomic box, a break, or an inline
    element's non-zero edge */
-static int lay_run_shows(const vector<lay_piece> *ps) {
-    for (size_t k = 0; k < len(*ps); k++) {
+static int lay_shows_from(const vector<lay_piece> *ps, size_t i) {
+    for (size_t k = i; k < len(*ps); k++) {
         lay_piece p = at(*ps, k);
         if (p.kind == P_WORD || p.kind == P_ATOMIC || p.kind == P_BREAK || (p.kind == P_SPACE && p.keep)) return 1;
         if ((p.kind == P_OPEN || p.kind == P_CLOSE) && p.w > 0) return 1;
     }
     return 0;
 }
+static int lay_run_shows(const vector<lay_piece> *ps) { return lay_shows_from(ps, 0); }
 
 /* ---- intrinsic widths: an element's margin box at its min- and max-content ---- */
 
@@ -5123,7 +5138,14 @@ static int lay_table_baseline(const layout_tree *t, uint32_t b, double *y, int l
 /* the first baseline in b's box subtree, from b's content box's top: a flex or grid container's (its
    items give it, Flexbox 1, 8.5; Grid 1, 10.1), a table's first row's, its first line's, or its first in-flow child's that
    has one */
-static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int depth) {
+static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int depth);
+/* a baseline of b's (y, from its content box's top) held to its border box, where it scrolls (Blink's; measured) */
+static double lay_base_held(const layout_tree *t, uint32_t b, double y) {
+    if (t->box[b].clip != 1) return y;
+    double lo = -t->box[b].bt - t->box[b].pt, hi = t->box[b].h + t->box[b].pb + t->box[b].bb;
+    return y > hi ? hi : y < lo ? lo : y;
+}
+static int lay_first_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth) {
     if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX || t->box[b].kind == LAYOUT_BOX_KIND_GRID || t->box[b].kind == LAYOUT_BOX_KIND_ROW) {
         *y = t->box[b].baseline;
         return t->box[b].has_baseline;
@@ -5142,10 +5164,15 @@ static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int d
     }
     return 0;
 }
+static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int depth) {
+    if (!lay_first_baseline_of(t, b, y, depth)) return 0;
+    *y = lay_base_held(t, b, *y);
+    return 1;
+}
 /* the last baseline in b's box subtree, from b's content box's top: a flex or grid container's (its
    items give it), a table's last row's, its last line's, or its last in-flow child's that has one; ib: an inline-block's
    baseline, which takes a flex or grid container's first baseline unless its last one is its items'
-   aligned on their last baselines, and no table's (Chromium, measured) */
+   aligned on their last baselines, no table's, and of a block that scrolls its bottom margin edge (Chromium, measured) */
 static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth, int ib) {
     if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX || t->box[b].kind == LAYOUT_BOX_KIND_GRID) {
         if (ib && t->box[b].has_lbaseline != 2) { *y = t->box[b].baseline; return t->box[b].has_baseline; }
@@ -5164,11 +5191,18 @@ static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) {
         double cy;
         if (lay_out_of_flow(t, c)) continue;
-        if (lay_last_baseline_of(t, c, &cy, depth + 1, ib)) { *y = t->box[c].y + cy; found = 1; }
+        if (ib && t->box[c].clip == 1 && (t->box[c].kind == LAYOUT_BOX_KIND_BLOCK || t->box[c].kind == LAYOUT_BOX_KIND_LIST_ITEM)) {
+            *y = t->box[c].y + t->box[c].h + t->box[c].pb + t->box[c].bb + t->box[c].mb;
+            found = 1;
+        } else if (lay_last_baseline_of(t, c, &cy, depth + 1, ib)) { *y = t->box[c].y + lay_base_held(t, c, cy); found = 1; }
     }
     return found;
 }
-static int lay_last_baseline(const layout_tree *t, uint32_t b, double *y, int depth) { return lay_last_baseline_of(t, b, y, depth, 0); }
+static int lay_last_baseline(const layout_tree *t, uint32_t b, double *y, int depth) {
+    if (!lay_last_baseline_of(t, b, y, depth, 0)) return 0;
+    *y = lay_base_held(t, b, *y);
+    return 1;
+}
 
 /* an atomic box's baseline, from its margin box's top (CSS 2.1, 10.8.1): a flex or grid
    container's first one (its items'); an inline table's first row's; a replaced element's placeholder's line's; an
@@ -6688,10 +6722,10 @@ static void lay_float_place(LCTX, uint32_t fb, uint32_t el, double cw, double ox
     lay_place(t, fb, fx + t->box[fb].ml, fy - oy + t->box[fb].mt);
 }
 
-/* the out-of-flow pieces of a run of el's that shows nothing, where it is (y in b's content box): the positioned
-   elements' static positions, on an empty line beside the floats there; the floats placed */
-static void lay_run_oof(LCTX, uint32_t b, uint32_t el, const vector<lay_piece> *ps, double w, double ox, double oy, double y) {
-    for (size_t k = 0; k < len(*ps); k++) {
+/* the out-of-flow pieces of a run of el's, or of the part of one from i on, that shows nothing, where it is (y in b's
+   content box): the positioned elements' static positions, on an empty line beside the floats there; the floats placed */
+static void lay_run_oof(LCTX, uint32_t b, uint32_t el, const vector<lay_piece> *ps, size_t i, double w, double ox, double oy, double y) {
+    for (size_t k = i; k < len(*ps); k++) {
         lay_piece p = at(*ps, k);
         if (p.kind == P_ABS) {
             lay_style bs;
@@ -7165,7 +7199,7 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
     vector<lay_piece> ps;
     lay_run_pieces(LARGS, container, items, first, n, w, &ps);
     if (!lay_run_shows(&ps)) {
-        lay_run_oof(LARGS, b, container, &ps, w, ox, oy, 0);
+        lay_run_oof(LARGS, b, container, &ps, 0, w, ox, oy, 0);
         return 0;
     }
     lay_style bs;
@@ -7230,10 +7264,12 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
                 lay_marker_strut(LARGS, container, &bs, has_fl ? &bs1 : &bs, &ma, &mb);
     /* a list item's own lines (not an anonymous block's in it): the line height quirk counts its line
        height on each (measured) */
-    int marker = bs.display == D_LIST_ITEM && !(container & LAY_GEN) && t->box[b].node.index == container;
+    int marker = bs.display == D_LIST_ITEM && !(container & LAY_GEN) && t->box[b].node.index == container, broke = 0;
     while (i < np) {
         while (i < np && at(ps, i).kind == P_SPACE && !at(ps, i).keep) i++;
         if (i >= np) break;
+        /* what follows the last forced break and shows nothing makes no line (broke: the line before ended in one) */
+        if (broke && !lay_shows_from(&ps, i)) { lay_run_oof(LARGS, b, container, &ps, i, w, ox, oy, y); break; }
         /* the floats before the line's content, placed first: the line goes where they let it (Blink's leading floats) */
         for (size_t q = i; q < np; q++) {
             lay_piece p = at(ps, q);
@@ -7419,6 +7455,7 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
         } else if (has_fl) y += lay_line(LARGS, b, &bs1, &ps, start, end, lx, lw, y, last, indent, &open, &bu, para, container, marker);
         else y += lay_line(LARGS, b, &bs, &ps, start, end, lx, lw, y, last, indent, &open, &bu, para, container, marker);
         indent = lay_indented(ind, LAY_X(container).indk, 0, forced);
+        broke = forced;
         i = j;
         /* the floats that waited for the line's end */
         for (size_t q = 0; q + 1 < len(later); q += 2) lay_float_place(LARGS, at(later, q), at(later, q + 1), w, ox, oy, y);
@@ -9760,7 +9797,7 @@ static int lay_fw_run(LCTX, lay_fw *q, const vector<uint32_t> *items, uint32_t f
     lay_run_pieces(LARGS, q->el, items, first, n, q->w, &ps);
     if (!lay_run_shows(&ps)) {
         size_t f0 = len(*fl), a0 = len(*ab);
-        lay_run_oof(LARGS, q->b, q->el, &ps, q->w, q->ox, q->oy, lay_fw_at(q));
+        lay_run_oof(LARGS, q->b, q->el, &ps, 0, q->w, q->ox, q->oy, lay_fw_at(q));
         lay_fw_hung(ab, fl, q, f0, a0);
         return 2;
     }
