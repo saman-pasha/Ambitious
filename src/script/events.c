@@ -42,6 +42,7 @@ amb_interface(script);
 #define SL_ATTR 32u
 #define SL_TEXT 64u
 #define SL_UNSAID 128u         /* its options say nothing of passive: never a kept listener's */
+#define SL_SAID 256u           /* passive by its options, not by default: what it may not do is told */
 /* a step's: its target is the event's as it is seen there (the event's own, or the host of its tree); it is in a shadow
    tree; the root of a closed one; a slot of a closed one the step before is assigned to */
 #define SP_TARGET 1u
@@ -51,9 +52,9 @@ amb_interface(script);
 
 /* the atoms this unit asks for at each listener or dispatch */
 enum { EA_CAPTURE, EA_ONCE, EA_PASSIVE, EA_SIGNAL, EA_HANDLE, EA_LOAD, EA_BEFOREUNLOAD, EA_TOUCHSTART, EA_TOUCHMOVE, EA_WHEEL, EA_MOUSEWHEEL,
-       EA_ERROR, EA_CLICK, EA_N };
+       EA_ERROR, EA_CLICK, EA_SUBMIT, EA_RESET, EA_N };
 static const char *const ev_names[EA_N] = { "capture", "once", "passive", "signal", "handleEvent", "load", "beforeunload", "touchstart",
-                                            "touchmove", "wheel", "mousewheel", "error", "click" };
+                                            "touchmove", "wheel", "mousewheel", "error", "click", "submit", "reset" };
 static uint32_t ev_atom(js_vm *vm, uint32_t k) {
     uint32_t a = vm->host->ev_atoms[k];
     if (a) return a;
@@ -271,6 +272,7 @@ jv sh_add_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc) {
     if (signal && script_signal_reason(vm, signal) != JV_UNDEF) return JV_UNDEF;
     if (!jv_is_obj(fn) || ev_find(h, target, type, jv_idx(fn), f & SL_CAPTURE)) return JV_UNDEF;
     if (f & SL_UNSAID) f = (f ^ SL_UNSAID) | (ev_passive(vm, target, type) ? SL_PASSIVE : 0);
+    else if (f & SL_PASSIVE) f |= SL_SAID;
     sh_lsn l;
     memset(&l, 0, sizeof l);
     l.target = target;
@@ -342,7 +344,8 @@ jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type) {
     uint32_t i = ev_handler(vm->host, sh_target_of(vm, o), type), fn = i ? ev_function(vm, i) : 0;
     return fn ? jv_obj(fn) : JV_NULL;
 }
-/* ... given a function (or an object that is none), or null for none: a node's function a fact of the page */
+/* ... given a function (or an object that is none), or null for none: a node's function a fact of the page. A new one is
+   passive as a listener added then is by default; it stays what it was made as */
 void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, jv v) {
     struct js_host *h = vm->host;
     script_handlers_sync(vm);
@@ -354,7 +357,7 @@ void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, jv v) {
         memset(&l, 0, sizeof l);
         l.target = target;
         l.type = type;
-        l.flags = SL_HANDLER;
+        l.flags = SL_HANDLER | (ev_passive(vm, target, type) ? SL_PASSIVE : 0);
         i = ev_put(h, l, 0);
     }
     h->lsn[i].fn = jv_idx(v);
@@ -370,7 +373,7 @@ void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, jv v) {
         h->lsn[i].rec = 0;
     }
 }
-void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t attr, uint32_t run, int seen) {
+void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t attr, uint32_t run, int how) {
     struct js_host *h = vm->host;
     uint32_t i = ev_handler(h, target, type);
     if (!i) {
@@ -378,14 +381,14 @@ void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t att
         memset(&l, 0, sizeof l);
         l.target = target;
         l.type = type;
-        l.flags = SL_HANDLER;
+        l.flags = SL_HANDLER | (!(how & HA_PARSED) && ev_passive(vm, target, type) ? SL_PASSIVE : 0);
         i = ev_put(h, l, 0);
     }
     h->lsn[i].fn = 0;
     h->lsn[i].attr = attr;
     h->lsn[i].flags |= SL_ATTR | SL_TEXT;
     h->lsn[i].run = run;
-    if (!seen || h->lsn[i].rec) return;
+    if (!(how & HA_SEEN) || h->lsn[i].rec) return;
     uint32_t was = vm->cur_run;
     vm->cur_run = run;
     uint32_t r = ev_record(vm, target, type, 0);
@@ -512,7 +515,7 @@ static uint32_t ev_five(js_vm *vm, uint32_t at, uint32_t e, jv *args) {
 static int ev_call(js_vm *vm, sh_lsn l, uint32_t at, uint32_t e) {
     /* the changes made before the listener runs, recorded as they were made */
     if (vm->host->mreg_live) script_observe_flush(vm);
-    if (l.flags & SL_PASSIVE) vm->objs[e].a |= EV_PASSIVE;
+    if (l.flags & SL_PASSIVE) vm->objs[e].a |= EV_PASSIVE | (l.flags & SL_SAID ? EV_SAID : 0);
     uint32_t saved = vm->cur_run;
     vm->cur_run = l.run;
     jv args[5] = { jv_obj(e) }, self = ev_value(vm, at), f = jv_obj(l.fn), r = JV_UNDEF;
@@ -524,14 +527,14 @@ static int ev_call(js_vm *vm, sh_lsn l, uint32_t at, uint32_t e) {
     }
     if (!vm->throwing && js_is_callable(vm, f)) r = js_call(vm, f, self, args, argc);
     vm->cur_run = saved;
-    vm->objs[e].a &= ~EV_PASSIVE;
+    vm->objs[e].a &= ~(EV_PASSIVE | EV_SAID);
     if (vm->throwing && sh_uncaught(vm, l.run, SCRIPT_PHASE_EVENT) == 2) return 0;
     /* a handler's return value (HTML 8.1.8.1): false cancels the event, true what onerror's five arguments told; a
        beforeunload handler's any but null or undefined, its returnValue then too (src/script/input.c). A listener's is
        nothing */
     if ((l.flags & SL_HANDLER) && r != JV_HOLE) {
         if (vm->objs[e].b == ev_atom(vm, EA_BEFOREUNLOAD)) script_unload_returned(vm, jv_obj(e), r);
-        else if (r == (argc == 5 ? JV_TRUE : JV_FALSE) && (vm->objs[e].a & EV_CANCELABLE)) vm->objs[e].a |= EV_PREVENTED;
+        else if (r == (argc == 5 ? JV_TRUE : JV_FALSE) && (vm->objs[e].a & EV_CANCELABLE) && !(l.flags & SL_PASSIVE)) vm->objs[e].a |= EV_PREVENTED;
     }
     sh_checkpoint(vm);
     return vm->throwing != 2;
@@ -573,17 +576,20 @@ static int ev_listeners(js_vm *vm, uint32_t k, uint32_t i, uint32_t phase, uint3
     resize(h->calls, from);
     return ok;
 }
-/* the event's related target, a node retargeted at each step while there are shadow trees: the field that keeps it, 0 none */
+/* the event's related target (a submission's submitter is one), a node retargeted at each step while there are shadow trees:
+   the field that keeps it, 0 none. An event of the type load loses it with its target */
 static uint32_t ev_related(js_vm *vm, uint32_t e, uint32_t *t) {
-    if (vm->host->d->shadow_len <= 1) return 0;
+    if (vm->host->d->shadow_len <= 1 && vm->objs[e].b != ev_atom(vm, EA_LOAD)) return 0;
     uint32_t i = idl_iface_of(vm->objs[e].c);
-    uint32_t f = i >= IDL_MouseEvent && i <= IDL_IFACES[IDL_MouseEvent].last ? MouseEvent_relatedTarget : i == IDL_FocusEvent ? FocusEvent_relatedTarget : 0;
+    uint32_t f = i >= IDL_MouseEvent && i <= IDL_IFACES[IDL_MouseEvent].last ? MouseEvent_relatedTarget : i == IDL_FocusEvent ? FocusEvent_relatedTarget :
+                 i == IDL_SubmitEvent ? SubmitEvent_submitter : 0;
     jv v = f ? idl_field(vm, e, f) : JV_HOLE;
     if (!jv_is_obj(v)) return 0;
     *t = sh_target_of(vm, jv_idx(v));
     return f;
 }
-/* the event after its dispatch k: the target the outermost tree sees, or none where that is in a shadow tree yet */
+/* the event after its dispatch k: the target the outermost tree sees, or none where that is in a shadow tree yet, or the
+   event a load at a node (Chromium's: the window's part of the path has the last word, and such a path has none) */
 static void ev_done(js_vm *vm, uint32_t k, uint32_t target) {
     struct js_host *h = vm->host;
     sh_disp r = h->disp[k];
@@ -598,7 +604,8 @@ static void ev_done(js_vm *vm, uint32_t k, uint32_t target) {
         rel = s.related;
         break;
     }
-    int out = h->d->shadow_len > 1 && (ev_shadowed(h->d, t) || ev_shadowed(h->d, rel));
+    int out = target != JS_WINDOW && !(target & SH_OBJECT_TARGET) &&
+              (vm->objs[e].b == ev_atom(vm, EA_LOAD) || (h->d->shadow_len > 1 && (ev_shadowed(h->d, t) || ev_shadowed(h->d, rel))));
     jv v = out ? JV_NULL : ev_value(vm, t);
     vm->objs[e].x = v;
     if (r.related) idl_set_field(vm, e, r.related, out ? JV_NULL : ev_value(vm, rel));
@@ -611,7 +618,7 @@ int sh_dispatch(js_vm *vm, uint32_t target, jv ev) {
     /* a mouse's click activates what it reaches (src/script/activate.c) */
     int click = vm->objs[e].b == ev_atom(vm, EA_CLICK) && iface >= IDL_MouseEvent && iface <= IDL_IFACES[IDL_MouseEvent].last && !(target & SH_OBJECT_TARGET);
     sh_click box = { 0, 0, 0, 0 };
-    if (click) box = script_click_before(vm, target);
+    if (click) box = script_click_before(vm, target, (vm->objs[e].a & EV_BUBBLES) != 0);
     ev_path(vm, e, target, related);
     sh_disp r = { e, base, (uint32_t)len(h->steps) - base, 0, 0, field };
     push(h->disp, r);
@@ -622,9 +629,11 @@ int sh_dispatch(js_vm *vm, uint32_t target, jv ev) {
     } else {
         for (uint32_t i = r.n; ok && i > 0 && !(vm->objs[e].a & EV_STOP); i--)
             ok = ev_listeners(vm, k, i - 1, (h->steps[base + i - 1].flags & SP_TARGET) ? 2 : 1, 1);
-        int up = (vm->objs[e].a & EV_BUBBLES) != 0;
+        int up = (vm->objs[e].a & EV_BUBBLES) != 0, sent = up && (vm->objs[e].b == ev_atom(vm, EA_SUBMIT) || vm->objs[e].b == ev_atom(vm, EA_RESET));
         for (uint32_t i = 0; ok && i < r.n && !(vm->objs[e].a & EV_STOP); i++) {
             int at = (h->steps[base + i].flags & SP_TARGET) != 0;
+            /* a form does not let the submission or the reset of something in it (another form's) go up, nor hears it */
+            if (sent && !at && !(h->steps[base + i].at & SH_OBJECT_TARGET) && sh_named(h->d, h->steps[base + i].at, "form")) break;
             if (at || up) ok = ev_listeners(vm, k, i, at ? 2 : 3, 2);
         }
     }
@@ -647,10 +656,14 @@ void script_svg_loaded(js_vm *vm) {
             sh_fire(vm, x, "load", 0);
 }
 
+/* the window's own event whose target is the document (load, pageshow): Chromium leaves it as its last listener had it, at
+   the window and not to be dispatched again */
+static int ev_left(js_vm *vm, uint32_t o) { return (vm->objs[o].a & EV_OF_DOC) && jv_is_obj(vm->objs[o].x); }
 /* composedPath(): the steps a listener at the event's current one may see: those of closed trees it is not in left out */
 static jv ev_composed_path(js_vm *vm, uint32_t o) {
     struct js_host *h = vm->host;
     uint32_t a = js_array_new(vm, 0), k = ev_under_way(vm, o);
+    if (!k && ev_left(vm, o)) js_array_push(vm, a, jv_obj(vm->global));
     if (!k) return jv_obj(a);
     sh_disp r = h->disp[k - 1];
     int level = 0, most, now = (int)r.at;
@@ -688,8 +701,8 @@ jv script_events_get(js_vm *vm, uint32_t m, uint32_t o) {
     switch (m) {
     case Event_type: return jv_str(vm->objs[o].b);
     case Event_target: return script_event_target(vm, o);
-    case Event_currentTarget: k = ev_under_way(vm, o); return k ? ev_value(vm, ev_step(vm->host, k - 1).at) : JV_NULL;
-    case Event_eventPhase: k = ev_under_way(vm, o); return jv_num(k ? vm->host->disp[k - 1].phase : 0);
+    case Event_currentTarget: k = ev_under_way(vm, o); return k ? ev_value(vm, ev_step(vm->host, k - 1).at) : ev_left(vm, o) ? jv_obj(vm->global) : JV_NULL;
+    case Event_eventPhase: k = ev_under_way(vm, o); return jv_num(k ? vm->host->disp[k - 1].phase : ev_left(vm, o) ? 2 : 0);
     case Event_bubbles: return jv_bool((f & EV_BUBBLES) != 0);
     case Event_cancelable: return jv_bool((f & EV_CANCELABLE) != 0);
     case Event_composed: return jv_bool((f & EV_COMPOSED) != 0);
@@ -701,8 +714,15 @@ jv script_events_get(js_vm *vm, uint32_t m, uint32_t o) {
     default: return JV_UNDEF;
     }
 }
+/* the event cancelled: a passive listener may not, and is told so when it asked to be one and the event's way ends at the
+   window */
 static void ev_prevent(js_vm *vm, uint32_t o) {
-    if ((vm->objs[o].a & EV_CANCELABLE) && !(vm->objs[o].a & EV_PASSIVE)) vm->objs[o].a |= EV_PREVENTED;
+    uint32_t f = vm->objs[o].a, k = f & EV_SAID ? ev_under_way(vm, o) : 0;
+    if ((f & EV_CANCELABLE) && !(f & EV_PASSIVE)) vm->objs[o].a |= EV_PREVENTED;
+    if (!k) return;
+    sh_disp r = vm->host->disp[k - 1];
+    if (r.n > 1 && vm->host->steps[r.base + r.n - 1].at == JS_WINDOW)
+        script_console_error(vm, "Unable to preventDefault inside passive event listener invocation.", 66);
 }
 void script_events_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     int is = js_truthy(vm, v);
@@ -711,7 +731,7 @@ void script_events_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
 }
 int script_event_init(js_vm *vm, uint32_t o, uint32_t args, uint32_t argc) {
     uint32_t ts = sh_to_string(vm, js_arg(vm, args, argc, 0));
-    if (!ts || (vm->objs[o].a & EV_DISPATCH)) return 0;
+    if (!ts || (vm->objs[o].a & EV_DISPATCH) || ev_left(vm, o)) return 0;
     uint32_t type = js_atom(vm, ts);
     vm->objs[o].a &= ~(EV_BLANK | EV_STOP | EV_STOP_NOW | EV_PREVENTED | EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE);
     if (js_truthy(vm, js_arg(vm, args, argc, 1))) vm->objs[o].a |= EV_BUBBLES;
@@ -723,7 +743,7 @@ static jv ev_dispatched(js_vm *vm, uint32_t o, jv v) {
     uint32_t e = idl_is(vm, v, IDL_Event);
     if (!e) return idl_throw(vm, "parameter 1 is not of type 'Event'.");
     if (vm->objs[e].a & EV_BLANK) return idl_throw_dom(vm, "InvalidStateError", "The event provided is uninitialized.");
-    if (vm->objs[e].a & EV_DISPATCH) return idl_throw_dom(vm, "InvalidStateError", "The event is already being dispatched.");
+    if ((vm->objs[e].a & EV_DISPATCH) || ev_left(vm, e)) return idl_throw_dom(vm, "InvalidStateError", "The event is already being dispatched.");
     vm->objs[e].a &= ~EV_TRUSTED;
     return jv_bool(sh_dispatch(vm, sh_target_of(vm, o), v));
 }
