@@ -42,6 +42,8 @@ enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
 #define EV_NOPATH 128u    /* reaches its target alone: mouseenter, pointerleave ... */
 #define EV_COMPOSED 256u  /* passes out of a shadow tree: a user's pointer, keys, focus, input */
 #define EV_LAZYPOINT 512u /* a user's mouse event whose coordinates are found when first read */
+#define EV_DISPATCH 1024u /* it is being dispatched */
+#define EV_BLANK 2048u    /* createEvent's, before its initEvent */
 
 /* an event's target that is no node and not the window: an object of the engine's (an
    XMLHttpRequest), its index with this bit */
@@ -117,11 +119,29 @@ uint32_t sh_offset_parent(js_vm *vm, uint32_t x);
 int script_custom_name(const char *s, size_t n);
 /* a script element whose src or text a script changed: run when it may be */
 void sh_script_changed(js_vm *vm, uint32_t x);
-/* what an event's target is of an object: a node's number, JS_WINDOW, or SH_OBJECT_TARGET and the object's; the
-   function of an event handler attribute (type its event's atom, key the private key it is kept under), and given one */
+/* the exception in flight, recorded as uncaught (the run whose code it was, its phase) and cleared: 1; the step budget
+   spent: 2 */
+int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase);
+/* ---- event targets (src/script/events.c) ---- */
+/* what an event's target is of an object: a node's number, JS_WINDOW, or SH_OBJECT_TARGET and the object's; an event
+   object's target now, null for none; the function of an event handler (type its event's atom), and given one (null or no
+   object: none); the parser's handler of a content attribute, fn its function, run its run */
 uint32_t sh_target_of(js_vm *vm, uint32_t o);
-jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type, uint32_t key);
-void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, uint32_t key, jv v);
+jv script_event_target(js_vm *vm, uint32_t ev);
+jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type);
+void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, jv v);
+void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t fn, uint32_t run);
+/* whether a node or the window has a listener or a handler for events of a type; a target one for any */
+int script_heard(js_vm *vm, const char *type);
+int script_listened(js_vm *vm, uint32_t target);
+/* document.open(): the document's and the window's listeners gone (all); else those of the nodes destroyed. What an
+   object that died listened with (the collector's hook) */
+void script_events_clear(js_vm *vm, int all);
+void script_events_dead(js_vm *vm, const uint8_t *live);
+/* a value as a string in the words of the member that runs: 0 when it threw */
+uint32_t sh_to_string(js_vm *vm, jv v);
+/* whether x is the root of a closed shadow tree (src/script/custom.c) */
+int script_closed_root(const dom_document *d, uint32_t x);
 /* the end of a call that may have changed the page: its changes made records, the custom elements' reactions to them
    run, the slots whose nodes changed signalled (src/script/idl.c calls it); a native of the numbers above, called */
 void script_after_call(js_vm *vm);

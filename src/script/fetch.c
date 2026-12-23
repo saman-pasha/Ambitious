@@ -964,7 +964,7 @@ static int sf_upload_heard(js_vm *vm, uint32_t obj) {
     static const char *const on[] = { "onloadstart", "onprogress", "onabort", "onerror", "onload", "ontimeout", "onloadend" };
     if (!jv_is_obj(vm->objs[obj].x)) return 0;
     uint32_t u = jv_idx(vm->objs[obj].x);
-    for (size_t i = 0; i < len(vm->listeners); i++) if (vm->listeners[i].live && vm->listeners[i].target == (SH_OBJECT_TARGET | u)) return 1;
+    if (script_listened(vm, SH_OBJECT_TARGET | u)) return 1;
     for (int i = 0; i < 7; i++) if (js_is_callable(vm, js_get(vm, jv_obj(u), js_atom_ascii(vm, on[i])))) return 1;
     return 0;
 }
