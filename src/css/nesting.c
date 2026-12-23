@@ -138,7 +138,9 @@ int css_nest_item(const char *s, size_t n, size_t *pi, css_nitem *it) {
         size_t w = nest_word(s, n, i), c = w;
         while (c < n && nest_ws(s[c])) c++;
         int custom = w > i + 2 && s[i] == '-' && s[i + 1] == '-' && c < n && s[c] == ':';
-        e = nest_stop(s, n, i, !custom);
+        /* a function begins neither: what is up to the ; is read past (as Chromium's parser does) */
+        int fn = w > i && w < n && s[w] == '(' && !(s[i] >= '0' && s[i] <= '9') && !nest_url(s, n, w);
+        e = nest_stop(s, n, i, !custom && !fn);
         it->kind = e < n && s[e] == '{' ? CSS_ITEM_RULE : CSS_ITEM_DECL;
         it->a = i;
     }

@@ -5,7 +5,7 @@
 %% animations < important author < important user agent), then the encapsulation
 %% context (a shadow tree's rules against its host's tree's, by their sheets' depths,
 %% css_sheet_tree/3: the outer winning for normal declarations, the inner for important
-%% ones), the style attribute's
+%% ones; the tree the element hosts the innermost), the style attribute's
 %% declarations above the rules' within each (element-attached style), then the cascade layer
 %% (@layer: in the layers' order, the unlayered rules last; for !important the
 %% order reversed), then specificity, then scope proximity (@scope: a nearer scoping
@@ -283,19 +283,25 @@ css_rules_rank(D, rank(Layer, LayerRank, Spec, Order)) :-
 
 %% a declaration's encapsulation context (Cascade 5, 6.1): its origin and importance
 %% without the style attribute's place (the context is ranked between them), and its
-%% sheet's depth, the outer winning a normal declaration's, the inner an important one's
-css_rules_context(D, ctx(OI, K, Depth)) :-
+%% sheet's depth, the outer winning a normal declaration's, the inner an important one's;
+%% the tree that the element N hosts inner to every other (those of the slots it is
+%% assigned to come before it in the trees' order)
+css_rules_context(N, D, ctx(OI, K, Depth)) :-
     css_decl(D, R, _, _, Imp), css_rule(R, S, _, _, _), css_origin_of(D, O),
     (   css_keyframe(R, _, _) -> OI = 3 ; css_rules_oi(O, Imp, OI) ),
-    (   css_sheet_tree(S, _, Depth0) -> Depth = Depth0 ; Depth = 0 ),
-    (   Imp == true -> K = Depth ; K is 0 - Depth ).
+    css_rules_depth(N, S, In, Depth),
+    (   Imp == true -> K = In ; K is 0 - In ).
+css_rules_depth(N, S, In, Depth) :-
+    (   css_sheet_tree(S, T, D) -> ( dom_shadow_root(N, T, _) -> In = 1000000, Depth = own(D) ; In = D, Depth = D )
+    ;   In = 0, Depth = 0 ).
 css_rules_oi(user_agent, false, 1).
 css_rules_oi(author, false, 2).
 css_rules_oi(inline, false, 2).
 css_rules_oi(author, true, 4).
 css_rules_oi(inline, true, 4).
 css_rules_oi(user_agent, true, 5).
-css_rules_context_name(D, Name) :- ( D =:= 0 -> Name = document ; Name = shadow_tree(depth(D)) ).
+css_rules_context_name(D, Name) :-
+    ( D = own(E) -> Name = own_shadow_tree(depth(E)) ; D =:= 0 -> Name = document ; Name = shadow_tree(depth(D)) ).
 
 %% a rule's cascade layer's place: its layer's rank, the unlayered after every layer
 %% (8191, as src/css/css.c has it); for !important, the order reversed
@@ -334,7 +340,7 @@ css_lost(N, P, D2, Why) :-
     css_won(N, P, D),
     css_matched(N, R2), css_decl(D2, R2, P, _, _), D2 \== D,
     css_rules_rank(D, rank(L1, LR1, S1, O1)), css_rules_rank(D2, rank(L2, LR2, S2, O2)),
-    css_rules_context(D, ctx(OI1, K1, De1)), css_rules_context(D2, ctx(OI2, K2, De2)),
+    css_rules_context(N, D, ctx(OI1, K1, De1)), css_rules_context(N, D2, ctx(OI2, K2, De2)),
     css_decl(D, R1, _, _, _), css_rules_nearness(N, R1, X1), css_rules_nearness(N, R2, X2),
     (   OI2 =:= OI1, K2 < K1 -> css_rules_context_name(De2, C2), css_rules_context_name(De1, C1), Why = context(lost(C2), won(C1))
     ;   L2 < L1 -> css_rules_layer_name(L2, W2), css_rules_layer_name(L1, W1), Why = origin_or_importance(lost(W2), won(W1))
