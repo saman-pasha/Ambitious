@@ -4,22 +4,22 @@
 #ifndef AMB_IDL_IDLE_H
 #define AMB_IDL_IDLE_H
 enum {
-    KEPT_idle = 655361,   /* a field */
-    KEPT_idle_first = 655362,   /* a field */
-    KEPT_idle_id = 655363,   /* a field */
-    KEPT_idle_on = 655364,   /* a field */
-    KEPT_idle_due = 655365,   /* a field */
-    KEPT_idle_end = 655366,   /* a field */
-    IdleDeadline_didTimeout = 655367,   /* a field */
+    KEPT_idle = 720897,   /* a field */
+    KEPT_idle_first = 720898,   /* a field */
+    KEPT_idle_id = 720899,   /* a field */
+    KEPT_idle_on = 720900,   /* a field */
+    KEPT_idle_due = 720901,   /* a field */
+    KEPT_idle_end = 720902,   /* a field */
+    IdleDeadline_didTimeout = 720903,   /* a field */
     IdleDeadline_timeRemaining = 8,
     window_requestIdleCallback = 9,
     window_cancelIdleCallback = 10,
-    AREA_idle = 10
+    AREA_idle = 11
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_idle = 536911873,
-    NATIVES_idle = 10
+    NATIVE_idle = 536915969,
+    NATIVES_idle = 11
 };
 jv script_idle_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_idle_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc);

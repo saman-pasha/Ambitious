@@ -2,8 +2,7 @@
 area(fonts).
 
 interface('Document', [fonts = same]).
-interface('FontFaceSet', [handlers, ready, status, size, check, load = promise, add, clear, delete, entries, forEach, has, keys, values,
-    iterator(values)]).
+interface('FontFaceSet', [handlers, ready, status, size, check, load = promise, add, clear, delete, has, pairs(values)]).
 interface('FontFaceSetLoadEvent', [constructor, fontfaces = field(any)]).
 interface('FontFace', [family, style, weight, stretch, width = case('FontFace_stretch'), unicodeRange, variant, featureSettings,
     variationSettings, display, ascentOverride, descentOverride, lineGapOverride, sizeAdjust, status, loaded = same, load = promise]).

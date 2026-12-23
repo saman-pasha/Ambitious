@@ -32,7 +32,7 @@ GEN := include/amb.pl include/amb.pl.h prolog/amb/gen_c.pl prolog/amb/contract.p
 UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms html/place css/css css/nesting css/cssom css/cssom_decl css/cssmath css/media css/tableattr layout/layout layout/linebreak layout/ratio layout/floats layout/tablerows layout/measure paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/net a11y/a11y \
          js/vm js/compile js/builtins js/regexp js/normalize js/proxy js/typed js/bigint js/intl js/intl_data js/intl_tz js/tz_data js/module js/gc js/stack js/json js/fromasync script/script script/view script/cors script/fetch script/input script/observe \
          script/custom script/window script/frames script/cssom script/events script/exception script/abort script/idl script/idl_table script/reflect script/elements \
-         script/platform script/idle script/policy script/hit script/iterate script/fonts shell/frame
+         script/platform script/idle script/policy script/hit script/fonts shell/frame
 OBJS := $(UNITS:%=build/obj/%.o)
 # the system libraries the units link with: OpenSSL's, for https: (src/net/net.c);
 # the tests' links take them after the units

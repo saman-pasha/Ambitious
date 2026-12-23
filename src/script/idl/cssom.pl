@@ -8,7 +8,7 @@ interface('HTMLStyleElement', [sheet]).
 interface('HTMLLinkElement', [sheet = case('HTMLStyleElement_sheet')]).
 interface('SVGStyleElement', [sheet = case('HTMLStyleElement_sheet')]).
 
-interface('StyleSheet', [type, href, ownerNode, parentStyleSheet, title, media, disabled]).
+interface('StyleSheet', [type, href, ownerNode, parentStyleSheet, title, media = forwards(mediaText), disabled]).
 interface('CSSStyleSheet', [
     constructor, ownerRule, cssRules, rules = case('CSSStyleSheet_cssRules'), insertRule, deleteRule, addRule, removeRule,
     replace = promise, replaceSync]).
@@ -23,17 +23,17 @@ properties('MediaList', last).
 
 interface('CSSRule', [type, cssText, parentRule, parentStyleSheet]).
 mixin('RuleName', [name]).
-mixin('RuleStyle', [style]).
+mixin('RuleStyle', [style = forwards(cssText)]).
 mixin('RuleGroup', [cssRules, insertRule, deleteRule]).
 interface('CSSGroupingRule', ['RuleGroup']).
 interface('CSSConditionRule', [conditionText]).
-interface('CSSMediaRule', [media]).
+interface('CSSMediaRule', [media = forwards(mediaText)]).
 interface('CSSSupportsRule', []).
 interface('CSSContainerRule', [containerName, containerQuery]).
 interface('CSSStyleRule', ['RuleGroup', 'RuleStyle', selectorText]).
 interface('CSSLayerBlockRule', ['RuleName']).
 interface('CSSLayerStatementRule', [nameList = same]).
-interface('CSSImportRule', [href, media = case('CSSMediaRule_media'), styleSheet, layerName, supportsText]).
+interface('CSSImportRule', [href, media = forwards(mediaText, case('CSSMediaRule_media')), styleSheet, layerName, supportsText]).
 interface('CSSFontFaceRule', ['RuleStyle']).
 interface('CSSKeyframesRule', [
     'RuleName', cssRules = case('RuleGroup_cssRules'), length, appendRule, deleteRule, findRule, iterator]).

@@ -39,7 +39,7 @@ interface('HTMLFormElement', [submit, requestSubmit, reset, checkValidity, repor
 interface('ValidityState', [
     valueMissing, typeMismatch, patternMismatch, tooLong, tooShort, rangeUnderflow, rangeOverflow, stepMismatch, badInput,
     customError, valid]).
-interface('FormData', [constructor, append, set, get, getAll, has, delete, entries, keys, values, forEach, iterator(entries)]).
+interface('FormData', [constructor, append, set, get, getAll, has, delete, pairs]).
 
 %% setCustomValidity's message; a click whose point is found when it is first read: its number and its element
 hidden([custom, point]).

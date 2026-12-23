@@ -166,7 +166,7 @@ static jv pf_option_index(js_vm *vm, uint32_t x) {
 
 static jv pf_btoa(js_vm *vm, jv v) {
     static const char digits[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    uint32_t s = idl_string(vm, v);
+    uint32_t s = js_to_string(vm, v);
     if (!s) return JV_HOLE;
     js_str_flatten(vm, s);
     size_t n = vm->strs[s].len, from = vm->strs[s].off;
@@ -192,7 +192,7 @@ static uint32_t pf_digit(uint32_t c) {
     return c == '+' ? 62 : c == '/' ? 63 : 64;
 }
 static jv pf_atob(js_vm *vm, jv v) {
-    uint32_t s = idl_string(vm, v), bits = 0, have = 0;
+    uint32_t s = js_to_string(vm, v), bits = 0, have = 0;
     if (!s) return JV_HOLE;
     js_str_flatten(vm, s);
     size_t n = vm->strs[s].len, from = vm->strs[s].off, digits = 0, pads = 0, q = 0;
@@ -295,7 +295,7 @@ jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o) {
 }
 /* window.status, a string; an option's text and label */
 void script_platform_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
-    uint32_t s = idl_string(vm, v);
+    uint32_t s = js_to_string(vm, v);
     if (!s) return;
     if (m == window_status) idl_set_field(vm, o, KEPT_status, jv_str(s));
     else if (m == HTMLOptionElement_text) script_nodes_set(vm, Node_textContent, o, jv_str(s));
@@ -325,10 +325,6 @@ jv script_platform_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32
     case Element_checkVisibility: return pf_visible(vm, o, a0);
     case window_atob: return pf_atob(vm, a0);
     case window_btoa: return pf_btoa(vm, a0);
-    case window_queueMicrotask:
-        if (!js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
-        js_job_push(vm, JOB_CALL, 0, a0, JV_UNDEF, JV_UNDEF);
-        return JV_UNDEF;
     case ScreenOrientation_lock: return pf_lock(vm, a0);
     case Navigator_javaEnabled: return JV_FALSE;
     case PluginArray_item: return JV_NULL;

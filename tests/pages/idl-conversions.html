@@ -1,0 +1,51 @@
+<!DOCTYPE html><title>Values no conversion takes</title>
+<!-- a symbol, a BigInt, an object with no primitive given to a member: V8's words after the member's own, as Chromium's
+     bindings put them; an error the page's own code throws meanwhile, as it is -->
+<body><div id=d></div>
+<script>
+const t = (label, fn) => { let r; try { r = fn(); } catch (e) { r = e.name + ': ' + e.message; } console.log(label + ': ' + String(r)); };
+const el = document.getElementById('d'), s = Symbol('a');
+t('createElement', () => document.createElement(s));
+t('id', () => { el.id = s; });
+t('className', () => { el.className = s; });
+t('setAttribute', () => el.setAttribute('a', s));
+t('getAttribute', () => el.getAttribute(s));
+t('classList', () => el.classList.add(s));
+t('textContent', () => { el.textContent = s; });
+t('scrollTop', () => { el.scrollTop = s; });
+t('querySelector', () => el.querySelector(s));
+t('tabIndex', () => { el.tabIndex = s; });
+t('tabIndex big', () => { el.tabIndex = 1n; });
+t('new Event', () => new Event(s));
+t('style', () => { el.style.color = s; });
+t('setProperty', () => el.style.setProperty('color', s));
+t('dataset', () => { el.dataset.x = s; });
+t('storage', () => { try { sessionStorage.x = s; } catch (e) { return e.name + ': ' + e.message; } });
+t('user', () => document.createElement({ toString() { throw new Error('mine'); } }));
+t('user type', () => document.createElement({ toString() { throw new TypeError('mine'); } }));
+t('no primitive', () => document.createElement({ toString: null, valueOf: null }));
+t('object null', () => document.createElement(Object.create(null)));
+t('returns an object', () => document.createElement({ toString() { return {}; }, valueOf() { return {}; } }));
+t('user conversion', () => document.createElement({ toString() { return `${s}`; } }));
+t('item', () => document.childNodes.item(s));
+t('event', () => new MouseEvent('x', { clientX: s }));
+t('event big', () => new MouseEvent('x', { clientX: 1n }));
+t('append', () => el.append(s));
+t('innerHTML', () => { el.innerHTML = s; });
+t('matchMedia', () => matchMedia(s));
+t('getComputedStyle', () => getComputedStyle(el, s));
+t('title', () => { document.title = s; });
+t('value', () => { const i = document.createElement('input'); i.value = s; });
+t('proxy trap', () => el.setAttribute('a', new Proxy({}, { get() { throw new TypeError('trap'); } })));
+t('getter', () => new Event('x', { get bubbles() { throw new TypeError('getter'); } }));
+t('getter null', () => new Event('x', { get bubbles() { return null.x; } }));
+t('callback', () => new MutationObserver(5));
+t('forEach', () => document.childNodes.forEach(5));
+t('forEach inner', () => document.childNodes.forEach(() => { null.x; }));
+t('frozen', () => { 'use strict'; const f = Object.freeze(document.createElement('div')); f.x = 1; });
+t('xhr', () => new XMLHttpRequest().open('GET', s));
+t('formdata', () => new FormData().append('a', s));
+t('headers', () => new Headers().append('a', s));
+t('headers init', () => new Headers({ a: s }));
+t('response', () => new Response(s));
+</script>

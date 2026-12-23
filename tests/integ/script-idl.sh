@@ -13,7 +13,14 @@
 #   idl-window: the window's descriptors, a script's var, let and function of the same names, what an assignment
 #     replaces, handlers, a frame's window and its interfaces;
 #   idl-events: each event's constructor, its dictionary read in Web IDL's order, converted and refused;
-#   idl-custom: custom elements and customised built-ins over the interfaces, mixins, private names, classes by hand.
+#   idl-custom: custom elements and customised built-ins over the interfaces, mixins, private names, classes by hand;
+#   idl-pairs: a FormData's and a Headers' iterators: their prototype, their steps, what is put and taken meanwhile;
+#   idl-net: the network's interfaces: chains, descriptors, receivers, own properties, patches, classes that extend them,
+#     handlers, the promises that reject in place of an error;
+#   idl-fetch: what their dictionaries and late changes are refused with, and when a body's reading is told;
+#   idl-conversions: a value no conversion takes, in the words of the member it was given to;
+#   idl-setters: attributes that write to an attribute of their object, those lenient of their receiver, what each value
+#     becomes, the document's title and body, timers given text.
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sidl.XXXXXX")
 export AMB_WORK=$work
@@ -21,7 +28,7 @@ amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed "s|$AMB_ROOT|RO
 pages="$AMB_ROOT/tests/pages"
 # a page's console as Chromium's is written: its messages, then its uncaught errors
 console() { amb script "$1" > "$work/s.txt"; sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$work/s.txt"; }
-for p in idl-shadow idl-lookup idl-kinds idl-names idl-window idl-events idl-custom; do
+for p in idl-shadow idl-lookup idl-kinds idl-names idl-window idl-events idl-custom idl-pairs idl-net idl-fetch idl-conversions idl-setters; do
   echo "-- the $p page's console, against Chromium's:"
   console "$pages/$p.html" > "$work/c.txt"
   if cmp -s "$pages/$p.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"

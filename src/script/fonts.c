@@ -518,9 +518,6 @@ jv script_fonts_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
         if (vm->objs[fc_kept(vm, o, KEPT_fonts_loading)].b == 0) sh_task_call(vm, 0, jv_obj(idl_native(vm, NATIVE_fonts_done, JV_UNDEF)), JV_UNDEF);
         return jv_obj(p);
     }
-    case FontFaceSet_entries: case FontFaceSet_keys: case FontFaceSet_values:
-        return sh_iterator(vm, IDL_FontFaceSet, o, m == FontFaceSet_entries ? SH_ENTRIES : m == FontFaceSet_keys ? SH_KEYS : SH_VALUES);
-    case FontFaceSet_forEach: return sh_for_each(vm, IDL_FontFaceSet, o, a0, js_arg(vm, args, argc, 1));
     case FontFace_load: {
         jv set = idl_field(vm, vm->global, KEPT_fonts_set);
         if (jv_is_obj(set)) fc_begin(vm, jv_idx(set), o);

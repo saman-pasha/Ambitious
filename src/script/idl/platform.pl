@@ -18,7 +18,7 @@ own('Window', [
     isSecureContext, origin, crossOriginIsolated = field(false), originAgentCluster, credentialless = field(false), fence = field(null),
     status, external = same, clientInformation, offscreenBuffering = field(true),
     locationbar = same, menubar = same, personalbar = same, scrollbars = same, statusbar = same, toolbar = same,
-    visualViewport = same, atob, btoa, queueMicrotask]).
+    visualViewport = same, atob, btoa]).
 replaceable('Window', [
     origin, external, clientInformation, offscreenBuffering, locationbar, menubar, personalbar, scrollbars, statusbar, toolbar,
     visualViewport]).
