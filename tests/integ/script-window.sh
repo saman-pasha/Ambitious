@@ -6,7 +6,11 @@
 # back and forward with popstate), localStorage and sessionStorage. Then localStorage kept
 # in a profile between runs, and not by a private session; the facts the reasoner has of
 # history's navigations and of the storage writes (keys, never values), and its diagnostic
-# of a credential kept in Web Storage. The served page's port is written PORT.
+# of a credential kept in Web Storage. Then the page's clock and its timers, against
+# Chromium's console line for line: clock.html (the day, how fine the time is, scripts that
+# wait on it), timers.html (what setTimeout takes, the order of its tasks, how far apart
+# nested ones are); the time under AMB_NOW, the same in every run. The served page's port is
+# written PORT.
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-swindow.XXXXXX")
 unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
@@ -36,4 +40,17 @@ amb query "$url" "script_storage_write(S, A, Op, K)"
 echo "-- what the reasoner says of them:"
 amb advise "$url" | grep -E '^amb_diag\(storage_'
 kill $pid
+echo "-- the clock's and the timers' pages, against Chromium's:"
+for i in clock timers; do
+  console script "$pages/$i.html" > "$work/c.txt"
+  if cmp -s "$pages/$i.chromium" "$work/c.txt"; then echo "$i: the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
+  else diff "$pages/$i.chromium" "$work/c.txt"; fi
+done
+echo "-- the time AMB_NOW says, read before and after some work, twice the same:"
+echo '<script>const t = []; let n = 0; for (let i = 0; i < 4; i++) { t.push(performance.now()); for (let k = 0; k < 2e5; k++) n += k; } console.log(new Date().toISOString(), t.every((x, i) => i === 0 || x > t[i - 1])); console.log(t.join(" "));</script>' > "$work/now.html"
+export AMB_NOW=1700000000.25
+console script "$work/now.html" > "$work/now.1"
+console script "$work/now.html" > "$work/now.2"
+head -1 "$work/now.1"
+cmp "$work/now.1" "$work/now.2" && echo "the same"
 rm -rf "$work"
