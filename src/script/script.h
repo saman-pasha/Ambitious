@@ -58,27 +58,29 @@ typedef struct sh_vval { uint32_t prop, unit, how, spare; double num; uint32_t o
    status, the request's mode and whether it waits (a synchronous XHR), its flags (a
    read's: its method's native number); its method, URL, header lines and body, TEXT in
    the host's network text; XHR's responseType, its Response (a RECORD of resps), its
-   RECORD in the runtime, how it ended */
+   RECORD in the runtime, how it ended; its credentials, redirect and cache modes */
 typedef struct sh_req {
     uint32_t kind, obj, resource, state;
     uint32_t status, mode, sync, flags;
     uint32_t moff, mlen, uoff, ulen;
     uint32_t hoff, hlen, boff, blen;
     uint32_t rtype, resp, rec, outcome;
+    uint32_t cred, redirect, cache, spare;
 } sh_req;
-/* a Response: its status, its type (basic, cors, opaque, default, error), whether it was
-   redirected and its body read; its URL, body, content type and status text, TEXT in the
-   network text; its Headers object, a ROOT, made when asked for (0: not yet) */
+/* a Response: its status, its type (basic, cors, opaque, default, error, opaqueredirect),
+   whether it was redirected and its body read; its URL, body, content type and status text,
+   TEXT in the network text; the loader's RECORD its header lines are of (0: a script's own);
+   whether its body is null. Its Headers object is its own object's x */
 typedef struct sh_resp {
     uint32_t status, type, redirected, used;
     uint32_t uoff, ulen, boff, blen;
     uint32_t toff, tlen, soff, slen;
-    uint32_t headers, spare;
+    uint32_t resource, nobody;
 } sh_resp;
-/* a header of a Headers object: its owner, the object, a ROOT while the header is live
-   (the list is kept by the object's index, which a dead object's successor would take);
-   its name lower-cased and value, TEXT in the network text; whether it is live */
-typedef struct sh_hdr { uint32_t owner, noff, nlen, voff, vlen, live; } sh_hdr;
+/* a header of a Headers object's list: the next of it (its place in hdrs plus one, 0 for
+   none), its name as it was given and its value, TEXT in the network text, a byte a
+   character; whether it is live */
+typedef struct sh_hdr { uint32_t next, noff, nlen, voff, vlen, live; } sh_hdr;
 /* a script waiting to run (HTML 4.12.1.1): an external one a script inserted, or one the
    parse found async; its element, a NODE, and that node's generation, the loader's RECORD
    of its src, how it came (script_insertion), whether it has run */
@@ -194,9 +196,6 @@ void script_frames_run(struct sh_frames *fr, double horizon);
 uint32_t script_console_order(const js_vm *vm, uint32_t c);
 /* the VM's timers recorded as the page comes to rest */
 void script_timers_record(js_vm *vm);
-/* frame k made in the document of the VM given: its window named on that window (its
-   iframe's name), once that window is made (src/script/frames.c) */
-void script_frame_made(js_vm *vm, uint32_t k);
 /* a console message of the page's own (Chromium's, not a script's: a sandbox's refusal to
    run scripts) at the level given, in the page's order */
 void script_console_note(js_vm *vm, uint32_t level, const char *text);
@@ -245,6 +244,15 @@ struct js_host {
     uint32_t phase;           /* what runs now: a script, a listener, a timer (script_phase) */
     uint32_t nscripts;        /* the scripts run so far: each one's number */
     uint32_t protos[SCRIPT_PROTOS];   /* the host objects' prototypes, by kind: ROOTs */
+    /* the interfaces (src/script/idl.c), by their numbers: each one's prototype and its interface object (0: not made
+       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names and of
+       the event handler attributes' types (0: not yet), the interface of each element's name (two a name of the DOM's:
+       HTML's, SVG's); the first private key of the values the units keep on their objects, the member that
+       runs now (its native's number, for its errors' words; and a named property's key, its object's interface, while
+       one is written), the event type last looked for and its handlers' key; the
+       names of an object whose keys are asked for that come after its shape's (atoms) */
+    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_types, idl_tags, idl_left;
+    uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface, idl_type, idl_type_key;
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node
        inserted or removed, the attributes' with each attribute set or removed; the log
        is read from log_pos on */
@@ -363,6 +371,9 @@ struct js_host {
     vector<sh_imap> imap;
     vector<char> imtext;
     vector<char> modfail;
+    /* whether the module graph being fetched is asked for with every cookie (its script element's
+       crossorigin=use-credentials) */
+    uint32_t mod_cred, spare9;
     /* the page's frames (src/script/frames.c): the table every document's host shares (0 for
        a page without frames) and this document's number in it; this VM's objects another
        frame's proxies stand for (ROOTs, kept for the page's life); this VM's proxies of

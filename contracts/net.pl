@@ -14,7 +14,7 @@
 %% its fetch ended and why. The loader keeps a cookie jar (RFC 6265bis) and an HTTP
 %% cache (RFC 9111), in a profile's directory when there is one. Same-origin and
 %% same-site decisions are made here in C (a page served over http: may not load a
-%% file: URL; SameSite cookies stay with their site); the reasoner sees the
+%% file: URL; SameSite cookies stay with their site; CORS, src/net/cors.c); the reasoner sees the
 %% dependency graph, the origins, what each fetch rode on (its TLS, its protocol, the
 %% connection and stream that carried it), the page's cookies (never
 %% a value) and what the cache did, and says what failed, what crossed origins and
@@ -22,7 +22,7 @@
 %% iframe's document, where it came from and what became of it, which src/shell/frame.c
 %% makes as it loads them. src/net/net.c says what of each the module does.
 
-net_contract(module(net, '0.5.0', 'Networking: URLs resolved, resources fetched over file:, data:, http: and https:, what a page loaded, why, and from where; its frames')).
+net_contract(module(net, '0.6.0', 'Networking: URLs resolved, resources fetched over file:, data:, http: and https:, what a page loaded, why, and from where; its frames')).
 
 %% ---- TYPES ------------------------------------------------------------------
 
@@ -40,8 +40,33 @@ net_contract(enum(cache_use, [unused, stored, fresh, revalidated, not_stored])).
 %% proxy_refused a proxy that would not open the tunnel, decoding_failed a body in a
 %% content coding not read here or that did not decode, reset an HTTP/2 stream the
 %% server reset or a connection that closed or went away before its response ended
+%% cors_refused is an answer of another origin that CORS keeps from the page that asked (or
+%% its preflight's: field cors says why), redirect_refused a redirect to a request that takes
+%% none, unsafe_redirect one to a scheme no server may send a browser to (file:, data:),
+%% invalid_redirect one to what is no URL, unsafe_port a port Chromium never asks (the mail's,
+%% the printers'), headers_too_large a head past Chromium's 256 KB, cache_miss a request that
+%% asked the cache alone, which had no copy
 net_contract(enum(outcome, [ok, http_error, no_such_file, refused, unreachable, too_many_redirects, unsupported_scheme,
-    bad_url, blocked, too_large, malformed, tls_handshake_failed, tls_verify_failed, proxy_refused, decoding_failed, reset])).
+    bad_url, blocked, too_large, malformed, tls_handshake_failed, tls_verify_failed, proxy_refused, decoding_failed, reset,
+    cors_refused, redirect_refused, unsafe_redirect, invalid_redirect, unsafe_port, headers_too_large, cache_miss])).
+%% how a page asks (Fetch's request mode): navigate, for a document; no_cors, as an element
+%% without crossorigin asks (another origin's answer is used, never read by a script); cors,
+%% another origin's answer given only by its server's leave; same_origin, no other origin asked
+net_contract(enum(mode, [navigate, no_cors, cors, same_origin])).
+%% whose cookies a request carries and may set: every origin's, the page's own origin's, none
+net_contract(enum(credentials, [include, same_origin, omit])).
+%% what a response is to its page (Fetch's response tainting): basic, its own origin's; cors,
+%% another's that CORS lets it read; opaque, another's it may use but not read
+net_contract(enum(tainting, [basic, cors, opaque])).
+%% what CORS said of a resource: unchecked (no answer of another origin asked in CORS mode),
+%% allowed, or why the answer was refused: no Access-Control-Allow-Origin, one that names
+%% another origin, more than one, one that is none; * to a request with credentials, or no
+%% Access-Control-Allow-Credentials; a redirect to a URL with a name and password; a
+%% preflight's answer of no good status, or a redirect; its lists that do not parse, or that
+%% lack the method or a header; a scheme CORS is not for; another origin in same_origin mode
+net_contract(enum(cors, [unchecked, allowed, no_allow_origin, other_origin, several_origins, invalid_origin, wildcard_credentials,
+    no_allow_credentials, redirect_credentials, preflight_status, preflight_redirect, bad_allow_methods, bad_allow_headers,
+    method_refused, header_refused, scheme, same_origin_mode])).
 %% what a resource's last request went over: unsent (none went over the network: a file:
 %% or data: URL, the cache's fresh copy, a connection that could not be made), HTTP/1.1,
 %% or HTTP/2
@@ -94,7 +119,17 @@ net_contract(record(resource, [
     field(dict_kept, bool),                  % its response was kept as a compression dictionary (its Use-As-Dictionary)
     field(dict_hash, span(text)),            % that dictionary's name, as a request offering it names it
     field(dict_match, span(text)),           % its match, the URL pattern of the URLs it is offered for
-    field(dict_id, span(text))               % its id, or empty
+    field(dict_id,   span(text)),            % its id, or empty
+    field(mode,      enum(mode)),            % how it was asked for
+    field(credentials, enum(credentials)),   % whose cookies went with it
+    field(tainting,  enum(tainting)),        % what it is to the page that asked
+    field(cors,      enum(cors)),            % what CORS said of it
+    field(cors_value, span(text)),           % what its refusal names: the header's value, the method, the request's header
+    field(cors_preflight, bool),             % that refusal is its preflight's answer's
+    field(preflighted, bool),                % a preflight (OPTIONS) was sent for it
+    field(head,      span(text)),            % its response's status line and header lines, or empty; never a fact: a header may hold a secret
+    field(based,     bool),                  % a document whose <base href> gives its URLs another base than its own URL
+    field(base,      span(text))             % that base
 ])).
 %% a redirect taken on the way to a resource
 net_contract(record(hop, [field(resource, ref(resource)), field(url, span(text)), field(status, u32)])).
@@ -104,8 +139,9 @@ net_contract(record(hop, [field(resource, ref(resource)), field(url, span(text))
 net_contract(enum(frame_source, [srcdoc, src, blank])).
 %% what became of a frame (Phase 12u): its document loaded; its src's fetch failed (Chromium's
 %% error page, which draws nothing); blocked (a page that frames its own URL twice over, or
-%% past the frames a page has here); lazy (loading=lazy and out of the viewport's reach: not
-%% loaded, as Chromium leaves it at rest)
+%% past the frames a page has here, or a file of this machine framed by a page that is none);
+%% lazy (loading=lazy and out of the viewport's reach: not loaded, as Chromium leaves it at
+%% rest)
 net_contract(enum(frame_outcome, [loaded, failed, blocked, lazy])).
 %% a frame of the page (an iframe's document), at any depth: its iframe element (a node of
 %% its parent document); its own document's number and its parent's (the page's is 1); its
@@ -232,6 +268,14 @@ net_contract(fact(net_tls_resumed(handle), table(resource), field(tls_resumed) =
 net_contract(fact(net_dictionary(handle, field(dict_hash), field(dict_match), field(dict_id)), table(resource), field(dict_kept) == true)).
 net_contract(fact(net_dictionary_offered(handle, field(dict_offered)), table(resource), field(dict_sent) == true)).
 net_contract(fact(net_proxy(handle, field(proxy)), table(resource), field(proxied) == true)).
+%% a request of another origin asked in CORS mode: whose cookies went with it, what CORS said of
+%% the answer, and what a refusal names; whether a preflight went before it, and whether the
+%% refusal is the preflight's
+net_contract(fact(net_cors(handle, field(credentials), field(cors), field(cors_value)), table(resource), field(cors) \== unchecked)).
+net_contract(fact(net_preflighted(handle), table(resource), field(preflighted) == true)).
+net_contract(fact(net_preflight_refused(handle), table(resource), field(cors_preflight) == true)).
+%% the base URL a document's <base href> gives the URLs in it
+net_contract(fact(net_base(handle, field(base)), table(resource), field(based) == true)).
 net_contract(fact(net_cross_site(handle), table(resource), field(cross_site) == true)).
 net_contract(fact(net_cache(handle, field(cache), field(cache_age), field(cache_lifetime)), table(resource), field(cache) \== unused)).
 net_contract(fact(net_coding(handle, field(coding), field(encoded_size)), table(resource), field(coded) == true)).
@@ -262,6 +306,7 @@ net_contract(derived(net_page/1, 'a document fetched as a page')).
 net_contract(derived(net_depends/2, 'a resource the page needs, directly or through another')).
 net_contract(derived(net_cross_origin/2, 'a resource from another origin than the page that asked for it, neither opaque')).
 net_contract(derived(net_failed/2, 'a resource whose fetch did not end well, and how it ended')).
+net_contract(derived(net_cors_refused/2, 'a resource CORS kept from the page that asked, and why, in words')).
 net_contract(derived(net_redirects/2, 'the URLs a resource was redirected through, in order')).
 net_contract(derived(net_secure/2, 'a resource got over TLS from a verified server, and the TLS version')).
 net_contract(derived(net_mixed_content/2, 'a part that a page served over TLS got over http:')).

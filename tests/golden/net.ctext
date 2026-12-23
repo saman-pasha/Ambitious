@@ -1,8 +1,12 @@
-/* Ambitious: the interface of module net, generated from contracts/net.pl (fnv1a32:b89fdf42:8794). Do not edit. */
+/* Ambitious: the interface of module net, generated from contracts/net.pl (fnv1a32:c5325a03:10004). Do not edit. */
 typedef enum net_status { NET_OK, NET_STALE_HANDLE, NET_WRONG_KIND, NET_FAILED, NET_BAD_REQUEST, NET_NOT_REQUESTABLE, NET_STALE_REVISION } net_status;
 typedef enum net_kind { NET_KIND_DOCUMENT, NET_KIND_STYLESHEET, NET_KIND_IMAGE, NET_KIND_SCRIPT, NET_KIND_OTHER } net_kind;
 typedef enum net_cache_use { NET_CACHE_USE_UNUSED, NET_CACHE_USE_STORED, NET_CACHE_USE_FRESH, NET_CACHE_USE_REVALIDATED, NET_CACHE_USE_NOT_STORED } net_cache_use;
-typedef enum net_outcome { NET_OUTCOME_OK, NET_OUTCOME_HTTP_ERROR, NET_OUTCOME_NO_SUCH_FILE, NET_OUTCOME_REFUSED, NET_OUTCOME_UNREACHABLE, NET_OUTCOME_TOO_MANY_REDIRECTS, NET_OUTCOME_UNSUPPORTED_SCHEME, NET_OUTCOME_BAD_URL, NET_OUTCOME_BLOCKED, NET_OUTCOME_TOO_LARGE, NET_OUTCOME_MALFORMED, NET_OUTCOME_TLS_HANDSHAKE_FAILED, NET_OUTCOME_TLS_VERIFY_FAILED, NET_OUTCOME_PROXY_REFUSED, NET_OUTCOME_DECODING_FAILED, NET_OUTCOME_RESET } net_outcome;
+typedef enum net_outcome { NET_OUTCOME_OK, NET_OUTCOME_HTTP_ERROR, NET_OUTCOME_NO_SUCH_FILE, NET_OUTCOME_REFUSED, NET_OUTCOME_UNREACHABLE, NET_OUTCOME_TOO_MANY_REDIRECTS, NET_OUTCOME_UNSUPPORTED_SCHEME, NET_OUTCOME_BAD_URL, NET_OUTCOME_BLOCKED, NET_OUTCOME_TOO_LARGE, NET_OUTCOME_MALFORMED, NET_OUTCOME_TLS_HANDSHAKE_FAILED, NET_OUTCOME_TLS_VERIFY_FAILED, NET_OUTCOME_PROXY_REFUSED, NET_OUTCOME_DECODING_FAILED, NET_OUTCOME_RESET, NET_OUTCOME_CORS_REFUSED, NET_OUTCOME_REDIRECT_REFUSED, NET_OUTCOME_UNSAFE_REDIRECT, NET_OUTCOME_INVALID_REDIRECT, NET_OUTCOME_UNSAFE_PORT, NET_OUTCOME_HEADERS_TOO_LARGE, NET_OUTCOME_CACHE_MISS } net_outcome;
+typedef enum net_mode { NET_MODE_NAVIGATE, NET_MODE_NO_CORS, NET_MODE_CORS, NET_MODE_SAME_ORIGIN } net_mode;
+typedef enum net_credentials { NET_CREDENTIALS_INCLUDE, NET_CREDENTIALS_SAME_ORIGIN, NET_CREDENTIALS_OMIT } net_credentials;
+typedef enum net_tainting { NET_TAINTING_BASIC, NET_TAINTING_CORS, NET_TAINTING_OPAQUE } net_tainting;
+typedef enum net_cors { NET_CORS_UNCHECKED, NET_CORS_ALLOWED, NET_CORS_NO_ALLOW_ORIGIN, NET_CORS_OTHER_ORIGIN, NET_CORS_SEVERAL_ORIGINS, NET_CORS_INVALID_ORIGIN, NET_CORS_WILDCARD_CREDENTIALS, NET_CORS_NO_ALLOW_CREDENTIALS, NET_CORS_REDIRECT_CREDENTIALS, NET_CORS_PREFLIGHT_STATUS, NET_CORS_PREFLIGHT_REDIRECT, NET_CORS_BAD_ALLOW_METHODS, NET_CORS_BAD_ALLOW_HEADERS, NET_CORS_METHOD_REFUSED, NET_CORS_HEADER_REFUSED, NET_CORS_SCHEME, NET_CORS_SAME_ORIGIN_MODE } net_cors;
 typedef enum net_protocol { NET_PROTOCOL_UNSENT, NET_PROTOCOL_HTTP1, NET_PROTOCOL_H2 } net_protocol;
 typedef enum net_frame_source { NET_FRAME_SOURCE_SRCDOC, NET_FRAME_SOURCE_SRC, NET_FRAME_SOURCE_BLANK } net_frame_source;
 typedef enum net_frame_outcome { NET_FRAME_OUTCOME_LOADED, NET_FRAME_OUTCOME_FAILED, NET_FRAME_OUTCOME_BLOCKED, NET_FRAME_OUTCOME_LAZY } net_frame_outcome;
@@ -16,7 +20,7 @@ typedef struct net_cookie_h { uint32_t doc, index, gen; } net_cookie_h;
 typedef struct net_sent_h { uint32_t doc, index, gen; } net_sent_h;
 typedef struct net_keeping_h { uint32_t doc, index, gen; } net_keeping_h;
 typedef struct net_frame_h { uint32_t doc, index, gen; } net_frame_h;
-typedef struct net_resource { uint32_t gen, live, free_next; amb_span url; amb_span final_url; net_kind kind; net_outcome outcome; uint32_t status; amb_span type; amb_span charset; uint32_t size; amb_span body; amb_span origin; uint32_t from; dom_node_h elem; uint32_t width; uint32_t height; amb_span reason; uint8_t tls; amb_span tls_version; amb_span tls_cipher; amb_span alpn; uint8_t proxied; amb_span proxy; uint8_t cross_site; net_cache_use cache; int64_t cache_age; int64_t cache_lifetime; uint8_t coded; amb_span coding; uint32_t encoded_size; uint8_t srcset; amb_span descriptor; double density; double source_size; uint32_t candidates; uint8_t picture; dom_node_h source; net_protocol protocol; uint32_t connection; uint32_t stream; uint8_t reused; uint8_t pooled; uint8_t tls_resumed; uint8_t dict_sent; amb_span dict_offered; uint8_t dict_kept; amb_span dict_hash; amb_span dict_match; amb_span dict_id; } net_resource;
+typedef struct net_resource { uint32_t gen, live, free_next; amb_span url; amb_span final_url; net_kind kind; net_outcome outcome; uint32_t status; amb_span type; amb_span charset; uint32_t size; amb_span body; amb_span origin; uint32_t from; dom_node_h elem; uint32_t width; uint32_t height; amb_span reason; uint8_t tls; amb_span tls_version; amb_span tls_cipher; amb_span alpn; uint8_t proxied; amb_span proxy; uint8_t cross_site; net_cache_use cache; int64_t cache_age; int64_t cache_lifetime; uint8_t coded; amb_span coding; uint32_t encoded_size; uint8_t srcset; amb_span descriptor; double density; double source_size; uint32_t candidates; uint8_t picture; dom_node_h source; net_protocol protocol; uint32_t connection; uint32_t stream; uint8_t reused; uint8_t pooled; uint8_t tls_resumed; uint8_t dict_sent; amb_span dict_offered; uint8_t dict_kept; amb_span dict_hash; amb_span dict_match; amb_span dict_id; net_mode mode; net_credentials credentials; net_tainting tainting; net_cors cors; amb_span cors_value; uint8_t cors_preflight; uint8_t preflighted; amb_span head; uint8_t based; amb_span base; } net_resource;
 typedef struct net_hop { uint32_t gen, live, free_next; uint32_t resource; amb_span url; uint32_t status; } net_hop;
 typedef struct net_frame { uint32_t gen, live, free_next; dom_node_h iframe; uint32_t doc; uint32_t parent; amb_span url; net_frame_source source; net_frame_outcome outcome; uint32_t resource; double width; double height; uint8_t vbar; uint8_t hbar; uint8_t sandboxed; uint8_t scripts; uint8_t same_origin; uint8_t quirks; } net_frame;
 typedef struct net_cookie { uint32_t gen, live, free_next; amb_span name; amb_span value; amb_span domain; amb_span path; uint8_t host_only; uint8_t secure; uint8_t http_only; net_same_site same_site; uint8_t persistent; int64_t expires; int64_t created; net_cookie_state state; net_refusal refusal; uint32_t set_by; uint8_t seen; } net_cookie;
@@ -30,6 +34,10 @@ const char *net_op_name(net_op x);
 const char *net_kind_name(net_kind x);
 const char *net_cache_use_name(net_cache_use x);
 const char *net_outcome_name(net_outcome x);
+const char *net_mode_name(net_mode x);
+const char *net_credentials_name(net_credentials x);
+const char *net_tainting_name(net_tainting x);
+const char *net_cors_name(net_cors x);
 const char *net_protocol_name(net_protocol x);
 const char *net_frame_source_name(net_frame_source x);
 const char *net_frame_outcome_name(net_frame_outcome x);
@@ -106,6 +114,60 @@ const char *net_outcome_name(net_outcome x) {
     case NET_OUTCOME_PROXY_REFUSED: return "proxy_refused";
     case NET_OUTCOME_DECODING_FAILED: return "decoding_failed";
     case NET_OUTCOME_RESET: return "reset";
+    case NET_OUTCOME_CORS_REFUSED: return "cors_refused";
+    case NET_OUTCOME_REDIRECT_REFUSED: return "redirect_refused";
+    case NET_OUTCOME_UNSAFE_REDIRECT: return "unsafe_redirect";
+    case NET_OUTCOME_INVALID_REDIRECT: return "invalid_redirect";
+    case NET_OUTCOME_UNSAFE_PORT: return "unsafe_port";
+    case NET_OUTCOME_HEADERS_TOO_LARGE: return "headers_too_large";
+    case NET_OUTCOME_CACHE_MISS: return "cache_miss";
+    }
+    return "?";
+}
+const char *net_mode_name(net_mode x) {
+    switch (x) {
+    case NET_MODE_NAVIGATE: return "navigate";
+    case NET_MODE_NO_CORS: return "no_cors";
+    case NET_MODE_CORS: return "cors";
+    case NET_MODE_SAME_ORIGIN: return "same_origin";
+    }
+    return "?";
+}
+const char *net_credentials_name(net_credentials x) {
+    switch (x) {
+    case NET_CREDENTIALS_INCLUDE: return "include";
+    case NET_CREDENTIALS_SAME_ORIGIN: return "same_origin";
+    case NET_CREDENTIALS_OMIT: return "omit";
+    }
+    return "?";
+}
+const char *net_tainting_name(net_tainting x) {
+    switch (x) {
+    case NET_TAINTING_BASIC: return "basic";
+    case NET_TAINTING_CORS: return "cors";
+    case NET_TAINTING_OPAQUE: return "opaque";
+    }
+    return "?";
+}
+const char *net_cors_name(net_cors x) {
+    switch (x) {
+    case NET_CORS_UNCHECKED: return "unchecked";
+    case NET_CORS_ALLOWED: return "allowed";
+    case NET_CORS_NO_ALLOW_ORIGIN: return "no_allow_origin";
+    case NET_CORS_OTHER_ORIGIN: return "other_origin";
+    case NET_CORS_SEVERAL_ORIGINS: return "several_origins";
+    case NET_CORS_INVALID_ORIGIN: return "invalid_origin";
+    case NET_CORS_WILDCARD_CREDENTIALS: return "wildcard_credentials";
+    case NET_CORS_NO_ALLOW_CREDENTIALS: return "no_allow_credentials";
+    case NET_CORS_REDIRECT_CREDENTIALS: return "redirect_credentials";
+    case NET_CORS_PREFLIGHT_STATUS: return "preflight_status";
+    case NET_CORS_PREFLIGHT_REDIRECT: return "preflight_redirect";
+    case NET_CORS_BAD_ALLOW_METHODS: return "bad_allow_methods";
+    case NET_CORS_BAD_ALLOW_HEADERS: return "bad_allow_headers";
+    case NET_CORS_METHOD_REFUSED: return "method_refused";
+    case NET_CORS_HEADER_REFUSED: return "header_refused";
+    case NET_CORS_SCHEME: return "scheme";
+    case NET_CORS_SAME_ORIGIN_MODE: return "same_origin_mode";
     }
     return "?";
 }
@@ -169,7 +231,7 @@ const char *net_refusal_name(net_refusal x) {
     return "?";
 }
 
-const char net_fingerprint[] = "fnv1a32:b89fdf42:8794";
+const char net_fingerprint[] = "fnv1a32:c5325a03:10004";
 void net_init(net_loader *d, uint32_t id) {
     if (d->resource_len != 0) abort();
     d->id = id;
@@ -242,6 +304,10 @@ void net_export(const net_loader *d, FILE *out) {
         if (d->resource[i].dict_kept == 1) { fputs("net_dictionary(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(",", out); text_put(d, out, d->resource[i].dict_hash); fputs(",", out); text_put(d, out, d->resource[i].dict_match); fputs(",", out); text_put(d, out, d->resource[i].dict_id); fputs(").\n", out); }
         if (d->resource[i].dict_sent == 1) { fputs("net_dictionary_offered(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(",", out); text_put(d, out, d->resource[i].dict_offered); fputs(").\n", out); }
         if (d->resource[i].proxied == 1) { fputs("net_proxy(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(",", out); text_put(d, out, d->resource[i].proxy); fputs(").\n", out); }
+        if (d->resource[i].cors != NET_CORS_UNCHECKED) { fputs("net_cors(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(",", out); fputs(net_credentials_name(d->resource[i].credentials), out); fputs(",", out); fputs(net_cors_name(d->resource[i].cors), out); fputs(",", out); text_put(d, out, d->resource[i].cors_value); fputs(").\n", out); }
+        if (d->resource[i].preflighted == 1) { fputs("net_preflighted(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(").\n", out); }
+        if (d->resource[i].cors_preflight == 1) { fputs("net_preflight_refused(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(").\n", out); }
+        if (d->resource[i].based == 1) { fputs("net_base(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(",", out); text_put(d, out, d->resource[i].base); fputs(").\n", out); }
         if (d->resource[i].cross_site == 1) { fputs("net_cross_site(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(").\n", out); }
         if (d->resource[i].cache != NET_CACHE_USE_UNUSED) { fputs("net_cache(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(",", out); fputs(net_cache_use_name(d->resource[i].cache), out); fputs(",", out); fprintf(out, "%lld", (long long)d->resource[i].cache_age); fputs(",", out); fprintf(out, "%lld", (long long)d->resource[i].cache_lifetime); fputs(").\n", out); }
         if (d->resource[i].coded == 1) { fputs("net_coding(", out); amb_put_handle(out, "rs", d->id, i, d->resource[i].gen); fputs(",", out); text_put(d, out, d->resource[i].coding); fputs(",", out); fprintf(out, "%lld", (long long)d->resource[i].encoded_size); fputs(").\n", out); }

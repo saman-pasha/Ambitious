@@ -1,0 +1,49 @@
+<!DOCTYPE html><title>idl</title><body><script>
+(function () {
+  var get = Object.getOwnPropertyDescriptor, names = Object.getOwnPropertyNames;
+  var builtins = ["Object","Function","Array","Number","parseFloat","parseInt","Infinity","NaN","undefined","Boolean","String","Symbol","Date","Promise","RegExp","Error","AggregateError","EvalError","RangeError","ReferenceError","SyntaxError","TypeError","URIError","globalThis","JSON","Math","Intl","ArrayBuffer","Atomics","Uint8Array","Int8Array","Uint16Array","Int16Array","Uint32Array","Int32Array","Float32Array","Float64Array","Uint8ClampedArray","BigUint64Array","BigInt64Array","DataView","Map","BigInt","Set","WeakMap","WeakSet","Proxy","Reflect","FinalizationRegistry","WeakRef","decodeURI","decodeURIComponent","encodeURI","encodeURIComponent","unescape","eval","isFinite","isNaN","console","Iterator","SharedArrayBuffer"];
+  function flags(d, usual) {
+    var f = (d.writable ? 'w' : '') + (d.enumerable ? 'e' : '') + (d.configurable ? 'c' : '');
+    return f === usual ? '' : '{' + f + '}';
+  }
+  function kind(o, k, isStatic) {
+    var d; try { d = get(o, k); } catch (e) { return null; }
+    if (!d) return null;
+    var n = typeof k === 'symbol' ? '@@' + (k.description || '').replace('Symbol.', '') : k;
+    if (d.get || d.set) return n + (d.set ? '=' : '') + flags(d, 'ec');
+    if (typeof d.value === 'function') return isStatic && d.value.prototype ? null : n + '()' + d.value.length + flags(d, typeof k === 'symbol' ? 'wc' : 'wec');
+    if (typeof d.value === 'number') return n + ':' + d.value + flags(d, 'e');
+    if (typeof k === 'symbol') return n + ':' + (typeof d.value === 'object' ? names(d.value || {}).join(',') : String(d.value)) + flags(d, 'c');
+    return n + ':' + typeof d.value + flags(d, 'wec');
+  }
+  function members(o, skip, isStatic) {
+    var out = [];
+    names(o).forEach(function (k) { if (skip.indexOf(k) < 0) { var s = kind(o, k, isStatic); if (s) out.push(s); } });
+    Object.getOwnPropertySymbols(o).forEach(function (k) { var s = kind(o, k, isStatic); if (s) out.push(s); });
+    return out;
+  }
+  function made(f) {
+    try { new f(); return 'new(0)'; } catch (e) {
+      var m = String(e && e.message);
+      if (/Illegal constructor/.test(m)) return 'none';
+      var a = /(\d+) arguments? required/.exec(m);
+      return a ? 'new(' + a[1] + ')' : 'new(' + f.length + ')';
+    }
+  }
+  var skipF = ['length', 'name', 'prototype', 'arguments', 'caller'];
+  names(window).concat([]).filter(function (n, i, l) { return l.indexOf(n) === i; }).sort().forEach(function (n) {
+    if (builtins.indexOf(n) >= 0) return;
+    var v; try { v = window[n]; } catch (e) { return; }
+    if (typeof v === 'function' && v.prototype && /^[A-Z]|^webkit[A-Z]/.test(n)) {
+      if (v.name !== n) { console.log(n + ' = ' + v.name); return; }
+      var up = Object.getPrototypeOf(v.prototype), par = up && up !== Object.prototype && up.constructor ? up.constructor.name : '';
+      console.log(n + (par ? ' : ' + par : '') + ' | ' + made(v) + flags(get(window, n) || {}, 'wc') + ' | ' + members(v, skipF, true).join(' ') + ' | ' + members(v.prototype, ['constructor'], false).join(' '));
+    } else if (v && typeof v === 'object' && /^[A-Z]/.test(n)) console.log('namespace ' + n + ' | | ' + members(v, [], false).join(' ') + ' |');
+  });
+  var w = members(window, builtins, false).filter(function (s) { return !/^\d/.test(s) && !/^[A-Z]|^webkit[A-Z].*\(\)|:function$/.test(s); });
+  console.log('window | | | ' + w.join(' '));
+  [['Event', function () { return new Event('x'); }], ['location', function () { return location; }], ['document', function () { return document; }], ['navigator', function () { return navigator; }]].forEach(function (p) {
+    try { console.log('own ' + p[0] + ' | | | ' + members(p[1](), [], false).join(' ')); } catch (e) { console.log('own ' + p[0] + ' | | | throws'); }
+  });
+})();
+</script></body>

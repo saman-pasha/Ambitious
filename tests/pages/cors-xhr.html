@@ -1,0 +1,78 @@
+<!DOCTYPE html><title>CORS: XMLHttpRequest</title>
+<!-- XMLHttpRequest across origins: its events, its headers, withCredentials, a synchronous one, the URLs it does not
+     take, and the events of its upload -->
+<script src="cors-lib.js"></script><body>
+<script>
+const OK = [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'];
+const ev = (q, label) => { const e = []; for (const n of ['readystatechange', 'loadstart', 'progress', 'load', 'error', 'abort', 'timeout', 'loadend']) q.addEventListener(n, () => e.push(n === 'readystatechange' ? 'r' + q.readyState : n)); return e; };
+const t = (label, fn) => { try { const r = fn(); console.log(label + ': ' + r); } catch (e) { console.log(label + ': ' + e.name + ': ' + e.message); } };
+(async () => {
+  await x('none', 'GET', u(B, 'none'));
+  await x('star', 'GET', u(B, 'star', { h: [ACAO + '*', 'X-One: 1', 'X-Two: 2', 'Access-Control-Expose-Headers: x-two'] }));
+  await x('404', 'GET', u(B, '404', { s: 404, h: ACAO + '*' }));
+  await x('cred star', 'GET', u(B, 'cs', { h: ACAO + '*' }), { cred: true });
+  await x('cred ok', 'GET', u(B, 'ck', { h: OK }), { cred: true });
+  await x('cred no acac', 'GET', u(B, 'cn', { h: ACAO + 'ORIGIN' }), { cred: true });
+  await x('cred preflight star', 'PUT', u(B, 'cp', { h: OK, ph: [ACAO + '*'] }), { cred: true });
+  await x('no cred', 'GET', u(B, 'nk', { h: OK }));
+  await x('same cred', 'GET', u(A, 'sk', { h: ['X-One: 1', 'X-Two: a', 'X-Two: b', 'Set-Cookie: s=1', 'Set-Cookie2: t'], s: 200, st: 'Fine Thanks' }));
+  await x('header', 'GET', u(B, 'hd', { h: ACAO + '*' }), { headers: { 'X-Foo': '1' } });
+  await x('header ok', 'GET', u(B, 'hk', { h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Headers: x-foo'] }), { headers: { 'X-Foo': '1' } });
+  await x('PUT', 'PUT', u(B, 'pt', { h: ACAO + '*', ph: [ACAO + '*', 'Access-Control-Allow-Methods: PUT'] }), { body: 'abc' });
+  await x('POST', 'POST', u(B, 'po', { h: ACAO + '*' }), { body: 'abc' });
+  await x('POST upload listener', 'POST', u(B, 'pu', { h: ACAO + '*' }), { body: 'abc', upload: true });
+  await x('redirect', 'GET', u(A, 'rd', { s: 302, to: u(B, 'rde', { h: ACAO + '*' }) }));
+  await x('redirect none', 'GET', u(A, 'rn', { s: 302, to: u(B, 'rne') }));
+  await x('redirect userinfo', 'GET', u(A, 'ru', { s: 302, to: 'http://u:p@127.0.0.1:PORTB/r/x?h=' + encodeURIComponent(ACAO + '*') }));
+  await x('redirect data', 'GET', u(A, 'rt', { s: 302, to: 'data:text/plain,x' }));
+  try { const q = new XMLHttpRequest(); q.open('GET', u(B, 'sync', { h: ACAO + '*' }), false); q.send(); console.log('sync', q.status, q.responseText); } catch (e) { console.log('sync', e.name, e.message); }
+  try { const q = new XMLHttpRequest(); q.open('GET', u(B, 'syncn', {}), false); q.send(); console.log('sync', q.status, q.responseText); } catch (e) { console.log('sync', e.name, e.message); }
+  const q = new XMLHttpRequest();
+  console.log(q.withCredentials, (q.withCredentials = 1, q.withCredentials));
+  q.open('GET', u(A, 'st'));
+  q.withCredentials = false;
+  q.send();
+  try { q.withCredentials = true; } catch (e) { console.log(e.name, e.message); }
+  await new Promise((r) => { q.onloadend = r; });
+  try { q.withCredentials = true; console.log('set after'); } catch (e) { console.log(e.name, e.message); }
+  const o = new XMLHttpRequest();
+  o.open('GET', u(A, 'oh', { h: ['X-One: 1', 'x-one: 2', 'ETag: "e"', 'X-Empty: '] }));
+  o.send();
+  await new Promise((r) => { o.onloadend = r; });
+  console.log(o.getResponseHeader('x-one'), o.getResponseHeader('X-Empty') === '', o.getResponseHeader('nope'), o.getResponseHeader('ETAG'));
+  for (const U of ['file:///etc/hostname', 'foo:bar', 'about:blank', 'mailto:a@b', 'blob:http://127.0.0.1:PORTA/x', 'javascript:1', 'ws://127.0.0.1:PORTA/x', 'data:text/plain,hi', 'http://u:p@127.0.0.1:PORTA/r/up', 'http://u:p@127.0.0.1:PORTB/r/up?h=' + encodeURIComponent(ACAO + '*'), 'http://127.0.0.1:1/', 'http://127.0.0.1:PORTC/']) {
+    const q = new XMLHttpRequest(), e = ev(q);
+    await new Promise((ok) => {
+      q.addEventListener('loadend', () => { console.log('xhr ' + U + ': ' + e.join(',') + ' ' + q.status + ' ' + JSON.stringify(q.responseText) + ' ' + q.responseURL); setTimeout(ok, 30); });
+      try { q.open('GET', U); q.send(); } catch (x) { console.log('xhr ' + U + ': threw ' + x.name + ': ' + x.message + ' after ' + e.join(',')); setTimeout(ok, 30); }
+    });
+  }
+  for (const U of [u(B, 'sy', {}), 'foo:bar', 'http://127.0.0.1:9/', u(A, 'sy', { s: 404 }), u(B, 'sy', { s: 200, h: ACAO + '*' })]) {
+    const q = new XMLHttpRequest(), e = ev(q);
+    try { q.open('GET', U, false); q.send(); console.log('sync ' + U + ': ' + e.join(',') + ' ' + q.readyState + ' ' + q.status + ' ' + JSON.stringify(q.responseText)); } catch (x) { console.log('sync ' + U + ': threw ' + x.name + ': ' + x.message + ' after ' + e.join(',') + ' state ' + q.readyState); }
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  {
+    const q = new XMLHttpRequest();
+    q.open('GET', u(B, 'gh', { h: [ACAO + '*', 'X-A: 1', 'X-B: 2', 'Set-Cookie: a=1', 'Access-Control-Expose-Headers: x-b'] }));
+    t('get before', () => q.getResponseHeader('x-a'));
+    await new Promise((ok) => { q.onload = ok; q.send(); });
+    for (const n of ['x-a', 'X-B', 'set-cookie', 'Set-Cookie2', 'content-type', 'x-none', 'a b', 'access-control-allow-origin']) t('get ' + n, () => q.getResponseHeader(n));
+    t('all', () => JSON.stringify(q.getAllResponseHeaders()));
+    q.open('GET', u(A, 'gh', { h: ['X-A: 1', 'X-A: 2', 'Set-Cookie: a=1'] }));
+    await new Promise((ok) => { q.onload = ok; q.send(); });
+    for (const n of ['X-A', 'set-cookie', 'x-none']) t('own get ' + n, () => q.getResponseHeader(n));
+  }
+  for (const [n, U, how] of [['add', u(B, 'up', { h: ACAO + '*', ph: [ACAO + '*'] }), 'add'], ['on', u(B, 'up', { h: ACAO + '*', ph: [ACAO + '*'] }), 'on'], ['after', u(B, 'up', { h: ACAO + '*', ph: [ACAO + '*'] }), 'after'], ['none', u(B, 'up', { h: ACAO + '*', ph: [ACAO + '*'] }), ''], ['own', u(A, 'up', {}), 'add'], ['get', u(B, 'up', { h: ACAO + '*', ph: [ACAO + '*'] }), 'get'], ['refused', u(B, 'up', { h: ACAO + '*' , nopre: 1, ps: 404}), 'add']]) {
+    const q = new XMLHttpRequest(), e = [];
+    const log = (w) => (x) => e.push(w + x.type + '(' + x.loaded + '/' + x.total + ')');
+    if (how === 'add' || how === 'get') for (const k of ['loadstart', 'progress', 'load', 'error', 'loadend']) q.upload.addEventListener(k, log('u.'));
+    if (how === 'on') q.upload.onprogress = log('u.');
+    q.open(how === 'get' ? 'GET' : 'POST', U);
+    for (const k of ['loadstart', 'progress', 'load', 'error', 'loadend']) q.addEventListener(k, log(''));
+    await new Promise((ok) => { q.addEventListener('loadend', () => setTimeout(ok, 30)); q.send('hello'); if (how === 'after') q.upload.addEventListener('load', log('u.')); });
+    console.log('upload ' + n + ': ' + e.join(' '));
+  }
+  console.log('done');
+})();
+</script>

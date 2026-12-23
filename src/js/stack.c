@@ -446,6 +446,7 @@ static uint32_t st_object(js_vm *vm, jv v) {
 /* whether o's property of the shape's entry e is the function, or an accessor of it */
 static int st_holds(js_vm *vm, uint32_t o, uint32_t e, uint32_t fn) {
     jv v = vm->slots[vm->objs[o].slots + vm->shapes[e].slot];
+    if (jv_is_lazy(v)) return 0;                /* (a member of the host's no one has read yet) */
     if (!(vm->shapes[e].flags & JS_SHAPE_ACCESSOR)) return v == jv_obj(fn);
     if (!jv_is_obj(v)) return 0;
     return vm->objs[jv_idx(v)].x == jv_obj(fn) || vm->objs[jv_idx(v)].a == fn;
@@ -507,6 +508,7 @@ static uint32_t st_ctor_of(js_vm *vm, uint32_t proto) {
     uint32_t e = js_shape_find(vm, vm->objs[proto].shape, A_CONSTRUCTOR);
     if (!e || (vm->shapes[e].flags & JS_SHAPE_ACCESSOR)) return 0;
     jv v = vm->slots[vm->objs[proto].slots + vm->shapes[e].slot];
+    if (jv_is_lazy(v)) v = js_host_make(vm, proto, e);
     if (!jv_is_obj(v)) return 0;
     uint32_t c = jv_idx(v);
     if (vm->objs[c].kind != JK_CLOSURE && vm->objs[c].kind != JK_NATIVE) return 0;
@@ -588,6 +590,7 @@ uint32_t js_constructor_name(js_vm *vm, jv recv) {
         uint32_t e = js_shape_find(vm, vm->objs[x].shape, JS_SYM_KEY | JSYM_TO_STRING_TAG);
         if (e && !(vm->shapes[e].flags & JS_SHAPE_ACCESSOR)) {
             jv t = vm->slots[vm->objs[x].slots + vm->shapes[e].slot];
+            if (jv_is_lazy(t)) t = js_host_make(vm, x, e);
             if (jv_is_str(t)) return jv_idx(t);
         }
         if (x == o) continue;

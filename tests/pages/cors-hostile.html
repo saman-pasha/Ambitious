@@ -1,0 +1,31 @@
+<!DOCTYPE html><title>CORS: hostile servers</title>
+<!-- another origin's answers no honest server sends (tests/net/cors.js, RAW): each is refused, or read, as
+     Chromium has it, whatever its size -->
+<script src="cors-lib.js"></script><body>
+<script>
+const long = (s) => s.length > 200 ? s.slice(0, 60) + '... ' + s.length : s;
+const g = async (label, url, init) => {
+  try {
+    const r = await fetch(url, init), h = [...r.headers];
+    console.log(label + ': ' + r.status + ' ' + h.length + ' headers, the last ' + (h.length ? long(h[h.length - 1].join('=')) : 'none') + ', body ' + JSON.stringify(await r.text()));
+  } catch (e) { console.log(label + ': ' + e.name + ': ' + e.message); }
+};
+(async () => {
+  await g('a head of a megabyte', B + '/raw/head');
+  await g('twenty thousand lines', B + '/raw/lines');
+  await g('one name twenty-five thousand times', B + '/raw/same');
+  await g('a list of twenty-five thousand names', B + '/raw/expose');
+  await g('a preflight that allows them', B + '/raw/allow', { headers: { 'X-7': '1', 'X-24999': '2' } });
+  await g('a preflight that does not allow one', B + '/raw/allow', { headers: { 'X-25000': '2' } });
+  await g('a control byte in the origin', B + '/raw/control');
+  await g('a body that ends early', B + '/raw/short');
+  await g('a chunk of no size', B + '/raw/chunks');
+  await g('nothing', B + '/raw/empty');
+  await g('many headers of the page', B + '/r/x?h=Access-Control-Allow-Origin:%20*&ph=Access-Control-Allow-Origin:%20*&ph=Access-Control-Allow-Headers:%20*', { headers: Object.fromEntries(Array.from({ length: 300 }, (_, i) => ['X-' + i, '1'])) });
+  await g('a redirect without end', B + '/raw/loop');
+  const big = 'data:text/plain,' + 'd'.repeat(3 << 20);
+  await fetch(big).then(async (r) => console.log('a data: URL of three megabytes', r.status, (await r.text()).length, r.url.length), (e) => console.log('data: ' + e));
+  try { new Request(B + '/' + 'z'.repeat(10 << 20)); console.log('a Request of ten megabytes'); } catch (e) { console.log('Request: ' + e.message.length); }
+  console.log('done');
+})();
+</script>

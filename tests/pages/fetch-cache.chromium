@@ -1,0 +1,72 @@
+fresh default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] "got 1"
+fresh default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; content-type=text/plain; date=DATE] "got 1"
+fresh no-store: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] "got 2"
+fresh default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; content-type=text/plain; date=DATE] "got 1"
+fresh reload: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] "got 3"
+fresh default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; content-type=text/plain; date=DATE] "got 3"
+fresh no-cache: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] "got 4"
+fresh default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; content-type=text/plain; date=DATE] "got 4"
+fresh force-cache: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; content-type=text/plain; date=DATE] "got 4"
+etag default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 [cache-control=max-age=0; connection=keep-alive; content-type=text/plain; date=DATE; etag="a"; keep-alive=timeout=5; transfer-encoding=chunked] "got 1"
+etag default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 [cache-control=max-age=0; content-type=text/plain; date=DATE; etag="a"] "got 1"
+etag no-cache: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 [cache-control=max-age=0; content-type=text/plain; date=DATE; etag="a"] "got 1"
+etag force-cache: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 [cache-control=max-age=0; content-type=text/plain; date=DATE; etag="a"] "got 1"
+etag reload: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 [cache-control=max-age=0; connection=keep-alive; content-type=text/plain; date=DATE; etag="a"; keep-alive=timeout=5; transfer-encoding=chunked] "got 4"
+etag no-store: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 [cache-control=max-age=0; connection=keep-alive; content-type=text/plain; date=DATE; etag="a"; keep-alive=timeout=5; transfer-encoding=chunked] "got 5"
+etag force-cache: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 [cache-control=max-age=0; content-type=text/plain; date=DATE; etag="a"] "got 4"
+none force-cache: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k3?count=1 [connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] "got 1"
+none force-cache: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k3?count=1 [content-type=text/plain; date=DATE] "got 1"
+none default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k3?count=1 [connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] "got 2"
+Failed to load resource: net::ERR_CACHE_MISS
+only-if-cached none: TypeError: Failed to fetch
+default: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k4?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] "got 1"
+only-if-cached: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k4?count=1&h=Cache-Control%3A%20max-age%3D100 [cache-control=max-age=100; content-type=text/plain; date=DATE] "got 1"
+conditional header: basic 304 "Not Modified" ok=false redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D100&etag=%22a%22 [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; etag="a"; keep-alive=timeout=5] ""
+conditional header other: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k2?count=1&h=Cache-Control%3A%20max-age%3D100&etag=%22a%22 [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; etag="a"; keep-alive=timeout=5; transfer-encoding=chunked] "got 7"
+cors cached: cors 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTB/r/k5?count=1&h=Cache-Control%3A%20max-age%3D100&h=Access-Control-Allow-Origin%3A%20*&h=X-A%3A%201&h=Set-Cookie%3A%20q%3D1&h=Access-Control-Expose-Headers%3A%20x-a%2C%20keep-alive%2C%20date [cache-control=max-age=100; content-type=text/plain; date=DATE; keep-alive=timeout=5; x-a=1] "got 1"
+cors cached again: cors 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTB/r/k5?count=1&h=Cache-Control%3A%20max-age%3D100&h=Access-Control-Allow-Origin%3A%20*&h=X-A%3A%201&h=Set-Cookie%3A%20q%3D1&h=Access-Control-Expose-Headers%3A%20x-a%2C%20keep-alive%2C%20date [cache-control=max-age=100; content-type=text/plain; date=DATE; x-a=1] "got 1"
+same cached: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k6?count=1&h=Cache-Control%3A%20max-age%3D100&h=X-A%3A%201&h=Set-Cookie%3A%20q%3D1&h=WWW-Authenticate%3A%20x&h=Strict-Transport-Security%3A%20max-age%3D1&h=Upgrade%3A%20x&h=Trailer%3A%20x&h=Proxy-Authenticate%3A%20x [cache-control=max-age=100; connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; proxy-authenticate=x; strict-transport-security=max-age=1; trailer=x; transfer-encoding=chunked; upgrade=x; www-authenticate=x; x-a=1] "got 1"
+same cached again: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/k6?count=1&h=Cache-Control%3A%20max-age%3D100&h=X-A%3A%201&h=Set-Cookie%3A%20q%3D1&h=WWW-Authenticate%3A%20x&h=Strict-Transport-Security%3A%20max-age%3D1&h=Upgrade%3A%20x&h=Trailer%3A%20x&h=Proxy-Authenticate%3A%20x [cache-control=max-age=100; content-type=text/plain; date=DATE; x-a=1] "got 1"
+no-cors then cors: opaque 0 "" ok=false redirected=false url= [] ""
+Access to fetch at 'http://127.0.0.1:PORTB/r/k7?count=1&h=Cache-Control%3A%20max-age%3D100' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+no-cors then cors 2: TypeError: Failed to fetch
+data: basic 200 "OK" ok=true redirected=false url=data:text/plain;charset=x,hi [content-type=text/plain;charset=x] "hi"
+data post: basic 200 "OK" ok=true redirected=false url=data:,hi [content-type=text/plain;charset=US-ASCII] "hi"
+data same-origin: basic 200 "OK" ok=true redirected=false url=data:,hi [content-type=text/plain;charset=US-ASCII] "hi"
+data no-cors: basic 200 "OK" ok=true redirected=false url=data:,hi [content-type=text/plain;charset=US-ASCII] "hi"
+Failed to load resource: net::ERR_INVALID_URL
+data bad: TypeError: Failed to fetch
+Fetch API cannot load about:blank. URL scheme "about" is not supported.
+about: TypeError: Failed to fetch
+204: basic 204 "No Content" ok=true redirected=false url=http://127.0.0.1:PORTA/r/n1?s=204 [connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5] ""
+205: basic 205 "Reset Content" ok=true redirected=false url=http://127.0.0.1:PORTA/r/n2?s=205 [connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked] ""
+304: basic 304 "Not Modified" ok=false redirected=false url=http://127.0.0.1:PORTA/r/n3?s=304 [connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5] ""
+latin header: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/n4?h=X-L%3A%20%C3%A9%C3%BF [connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked; x-l=éÿ] "body of /r/n4"
+empty header: basic 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTA/r/n5?h=X-E%3A [connection=keep-alive; content-type=text/plain; date=DATE; keep-alive=timeout=5; transfer-encoding=chunked; x-e=] "body of /r/n5"
+done
+-- requests
+A GET /cors-lib.js | accept: */* | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /fetch-cache.html
+A GET /r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 | accept: */* | cache-control: max-age=0 | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 | accept: */* | cache-control: no-cache | pragma: no-cache | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 | accept: */* | cache-control: no-cache | pragma: no-cache | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k1?count=1&h=Cache-Control%3A%20max-age%3D100 | accept: */* | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 | accept: */* | cache-control: max-age=0 | if-none-match: "a" | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 | accept: */* | cache-control: no-cache | pragma: no-cache | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 | accept: */* | cache-control: no-cache | pragma: no-cache | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 | accept: */* | if-none-match: "a" | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k2?count=1&h=Cache-Control%3A%20max-age%3D0&etag=%22a%22 | accept: */* | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k2?count=1&h=Cache-Control%3A%20max-age%3D100&etag=%22a%22 | accept: */* | cache-control: max-age=0 | if-none-match: "a" | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k2?count=1&h=Cache-Control%3A%20max-age%3D100&etag=%22a%22 | accept: */* | cache-control: max-age=0 | if-none-match: "b" | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k3?count=1 | accept: */* | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k3?count=1 | accept: */* | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k4?count=1&h=Cache-Control%3A%20max-age%3D100 | accept: */* | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/k6?count=1&h=Cache-Control%3A%20max-age%3D100&h=X-A%3A%201&h=Set-Cookie%3A%20q%3D1&h=WWW-Authenticate%3A%20x&h=Strict-Transport-Security%3A%20max-age%3D1&h=Upgrade%3A%20x&h=Trailer%3A%20x&h=Proxy-Authenticate%3A%20x | accept: */* | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/n1?s=204 | accept: */* | cookie: q=1 | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/n2?s=205 | accept: */* | cookie: q=1 | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/n3?s=304 | accept: */* | cookie: q=1 | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/n4?h=X-L%3A%20%C3%A9%C3%BF | accept: */* | cookie: q=1 | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/n5?h=X-E%3A | accept: */* | cookie: q=1 | referer: http://127.0.0.1:PORTA/fetch-cache.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+B GET /r/k5?count=1&h=Cache-Control%3A%20max-age%3D100&h=Access-Control-Allow-Origin%3A%20*&h=X-A%3A%201&h=Set-Cookie%3A%20q%3D1&h=Access-Control-Expose-Headers%3A%20x-a%2C%20keep-alive%2C%20date | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/k7?count=1&h=Cache-Control%3A%20max-age%3D100 | accept: */* | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: no-cors | sec-fetch-site: same-site

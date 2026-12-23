@@ -1,0 +1,362 @@
+-- selectors
+.b => .a { & .b { color: red; } }
+p => .a { & p { color: red; } }
+& => .a { & { color: red; } }
+&.x => .a { &.x { color: red; } }
+& .b => .a { & .b { color: red; } }
+.b & => .a { .b & { color: red; } }
+&& => .a { && { color: red; } }
+& & & => .a { & & & { color: red; } }
+div& => .a { div& { color: red; } }
+*& => .a { & { color: red; } }
+&* => .a { }
+&div => .a { }
+> .b => .a { & > .b { color: red; } }
++ .b => .a { & + .b { color: red; } }
+~ .b => .a { & ~ .b { color: red; } }
+|| .b => .a { }
+&>.b => .a { & > .b { color: red; } }
+> .b & => .a { & > .b & { color: red; } }
+& > => .a { }
+> => .a { }
+, .b => .a { }
+.b, => .a { }
+:is(.b, .c) => .a { & :is(.b, .c) { color: red; } }
+:is(&, .b) .c => .a { :is(&, .b) .c { color: red; } }
+:not(&) => .a { :not(&) { color: red; } }
+:has(&) => .a { :has(&) { color: red; } }
+:has(> &) => .a { :has(> &) { color: red; } }
+&:has(> .b) => .a { &:has(> .b) { color: red; } }
+:not(> .b) => .a { }
+:is(> .b, .c) => .a { & :is(.c) { color: red; } }
+:where(&) => .a { :where(&) { color: red; } }
+:nth-child(2 of &) => .a { :nth-child(2 of &) { color: red; } }
+:nth-child(2n+1 of .b, .c) => .a { & :nth-child(2n+1 of .b, .c) { color: red; } }
+&::before => .a { &::before { color: red; } }
+::before => .a { & ::before { color: red; } }
+::before & => .a { }
+:host(&) => .a { :host(&) { color: red; } }
+::slotted(&) => .a { ::slotted(&) { color: red; } }
+&:hover => .a { &:hover { color: red; } }
+:hover => .a { & :hover { color: red; } }
+.b, & > .c, + .d => .a { & .b, & > .c, & + .d { color: red; } }
+.b, :bogus => .a { }
+.x&.y => .a { .x&.y { color: red; } }
+&[a="1"] => .a { &[a="1"] { color: red; } }
+[a=x] & => .a { [a="x"] & { color: red; } }
+:scope .b => .a { & :scope .b { color: red; } }
+&:scope => .a { &:scope { color: red; } }
+.a\:b => .a { & .a\:b { color: red; } }
+.\31 0 => .a { & .\31 0 { color: red; } }
+#\#x & => .a { #\#x & { color: red; } }
+-- blocks
+color: red; .b { } color: green => .a { color: red; & .b { } color: green; }
+.b { } color: green; margin: 0 => .a { & .b { } color: green; margin: 0px; }
+.b { } ; ; .c { } => .a { & .b { } & .c { } }
+color: red; ; .b { color: blue }; margin: 0 => .a { color: red; & .b { color: blue; } margin: 0px; }
+{ color: red } color: green => .a { color: green; }
+color: red .b { } color: green => .a { color: green; }
+foo: bar; .b { } foo: bar => .a { & .b { } }
+--x: { a: b }; .b { } => .a { --x: { a: b }; & .b { } }
+--x:hover { } color: red => .a { --x: hover { } color: red; }
+color:hover { } color: red => .a { & color:hover { } color: red; }
+@foo { } color: red => .a { color: red; }
+@foo bar; color: red => .a { color: red; }
+@media print { color: red } => .a { @media print { color: red; } }
+@media print { .b { } color: red; .c { } } => .a { @media print { & .b { } color: red; & .c { } } }
+@media all { @media print { color: red } } => .a { @media all { @media print { color: red; } } }
+@media all { } => .a { @media all { } }
+@supports (color: red) { color: red; & { } } => .a { @supports (color: red) { color: red; & { } } }
+@layer x { color: red } => .a { @layer x { color: red; } }
+@layer { color: red; .b { } } => .a { @layer { color: red; & .b { } } }
+@layer x, y; => .a { }
+@container (width > 1px) { color: red } => .a { @container (width > 1px) { color: red; } }
+@container n (width > 1px) { .b { } } => .a { @container n (width > 1px) { & .b { } } }
+@starting-style { color: red } => .a { @starting-style { color: red; } }
+@scope (.x) { color: red } => .a { @scope (& .x) { color: red; } }
+@scope (.x) to (.y) { .b { } color: red } => .a { @scope (& .x) to (.y) { .b { } color: red; } }
+@scope { > .b { } } => .a { @scope { > .b { } } }
+@scope (> .x) { .b { & { } } } => .a { @scope (& > .x) { .b { & { } } } }
+@scope (& .x) to (& .y) { & .b { } :scope > .c { } } => .a { @scope (& .x) to (& .y) { & .b { } :scope > .c { } } }
+@scope (.x::before) { } => .a { }
+@keyframes k { from { color: red } } => .a { }
+@font-face { font-family: x } => .a { }
+@import url(x); => .a { }
+@namespace url(x); => .a { }
+@page { margin: 1px } => .a { }
+@property --q { syntax: "*"; inherits: false } => .a { }
+@counter-style q { system: cyclic; symbols: x } => .a { }
+@charset "x"; => .a { }
+color: red; color: blue; .b { } color: red !important => .a { color: blue; & .b { } color: red !important; }
+.b { .c { .d { color: red } } } => .a { & .b { & .c { & .d { color: red; } } } }
+.b { & .c { } color: red; & .d { } } => .a { & .b { & .c { } color: red; & .d { } } }
+/* x */ color: red; /* y */ .b /* z */ { /* w */ } => .a { color: red; & .b { } }
+@scope (.x) { color: red; .b { } color: blue; > .c { } } => @scope (.x) { color: red; .b { } color: blue; > .c { } }
+@scope (.x) { @media all { .b { } } } => @scope (.x) { @media all { .b { } } }
+@scope (.x) { @media all { color: red; .b { } } } => @scope (.x) { @media all { } }
+@scope (& > .x) { } => @scope (& > .x) { }
+@scope (> .x) { } => SyntaxError
+@scope (.x) to (> .y) { } => @scope (.x) to (> .y) { }
+@scope (.x) { @scope (> .y) { .b { } } } => @scope (.x) { @scope (> .y) { .b { } } }
+@media all { & .b { } > .c { } } => @media all { & .b { } }
+@media all { color: red; .b { } } => @media all { }
+& { color: red } => & { color: red; }
+& .b, :is(&, .c) { } => & .b, :is(&, .c) { }
+-- :has() where there is none, and a * before others
+:host(:has(.a)) => SyntaxError
+:host-context(:has(.a)) => SyntaxError
+:host(:is(:has(.a))) => :host(:is()) { }
+:host(:where(:has(.a), .b)) => :host(:where(.b)) { }
+::slotted(:has(.a)) => SyntaxError
+::slotted(:is(:has(.a))) => ::slotted(:is()) { }
+:-webkit-any(:has(.a), .b) => SyntaxError
+:nth-child(1 of :has(.a)) => :nth-child(1 of :has(.a)) { }
+:host(:nth-child(1 of :has(.a))) => SyntaxError
+:has(:has(.a)) => SyntaxError
+:has(:is(:has(.a))) => :has(:is()) { }
+:is(:host(:has(.a)), .b) => :is(.b) { }
+:is(:host(:is(:has(.a), .c)), .b) => :is(:host(:is(.c)), .b) { }
+:host:has(.a) => :host:has(.a) { }
+:has(> :host(.a)) => :has(> :host(.a)) { }
+*:host => *:host { }
+*|*:host => *:host { }
+*:host(.a) => *:host(.a) { }
+*:host-context(.a) => *:host-context(.a) { }
+:is(*:host) => :is(*:host) { }
+*:is(:host) => :is(:host) { }
+*:has(.a) => :has(.a) { }
+*:scope => :scope { }
+*& => & { }
+*|*& => & { }
+*.a => .a { }
+*|*.a => .a { }
+:is(*|*.a) => :is(.a) { }
+*:nth-child(1 of *.a) => :nth-child(1 of .a) { }
+*::before => ::before { }
+-- brackets left open, or closed that none opened; strings and url()s a line's end or a character breaks
+.a { ( { order: 1 } } 1 { } order: 2 } .c { } => .a { }
+.a { ( { order: 1 } ) { } order: 2 } .c { } => .a { order: 2; } || .c { }
+.a { .b { } ( { order: 1 } } order: 2; .d { } } .c { } => .a { & .b { } }
+.a ( { } .c { } => none
+.a { x: ( } .c { } ) } .d { } => .a { } || .d { }
+.a { x: { ( } } ) } ; order: 2 } .d { } => .a { order: 2; } || .d { }
+@media all { .b ( { } .c { } } .d { } => @media all { }
+@media all { ( } .c { } ) { } .d { } } .e { } => @media all { .d { } } || .e { }
+.a { .b { } ( } .c { } ) ; .d { } } .e { } => .a { & .b { } & .d { } } || .e { }
+.a { .b { } ) { } .d { } } .e { } => .a { & .b { } & .d { } } || .e { }
+.a { @x ( { } .c { } ) { } .d { } } .e { } => .a { & .d { } } || .e { }
+.a { @x ( { } .c { } ; .d { } } .e { } => .a { }
+.a { content: "x\n; order: 2; .b { } } .c { } => .a { order: 2; & .b { } } || .c { }
+.a { content: url(x y; .b { } } .c { ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { content: url(it's; .b { } } .c { ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { .b[title="x\n"] { } .d { } } .c { } => .a { }
+.a[title="x\n"] { } .d { } => none
+.a { --x: ( } .c { } ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: "x\n; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: { ( } } ) } ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: (!) ; --y: a ! b; --z: [;]; order: 2 } => .a { --x: (!); --z: [;]; order: 2; }
+.a { --x: url(a b); --y: url(a"b); --z: url( a ); order: 2 } => .a { --z: url( a ); order: 2; }
+@scope (.x) to(.y) { } => none
+@scope (.x) to (.y) { } => @scope (.x) to (.y) { }
+@scope (.x)to (.y) { } => @scope (.x) to (.y) { }
+-- insertRule
+sheet < .b { } -> 0 .b { } || .a { }
+sheet < > .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule '> .b { }'.
+sheet < & .b { } -> 0 & .b { } || .a { }
+sheet < :is(&) { } -> 0 :is(&) { } || .a { }
+sheet < color: red threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule 'color: red'.
+sheet < color: red; margin: 0 threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule 'color: red; margin: 0'.
+sheet < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule 'color: red; .b { }'.
+sheet < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule 'foo: bar'.
+sheet < @media print { color: red } -> 0 @media print { } || .a { }
+sheet < @layer q { } -> 0 @layer q { } || .a { }
+sheet < @layer q; -> 0 @layer q; || .a { }
+sheet < @scope (.y) { } -> 0 @scope (.y) { } || .a { }
+sheet < @import url(data:text/css,); -> 0 @import url("data:text/css,"); || .a { }
+sheet < @font-face { } -> 0 @font-face { } || .a { }
+sheet < @keyframes k { } -> 0 @keyframes k {  } || .a { }
+sheet < @starting-style { color: red } -> 0 @starting-style { } || .a { }
+sheet < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule '.b { } .c { }'.
+sheet < .b { -> 0 .b { } || .a { }
+sheet <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule ''.
+sheet < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule '{ }'.
+sheet < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule '&'.
+style < .b { } -> 0 .a { & .b { } & .k { } }
+style < > .b { } -> 0 .a { & > .b { } & .k { } }
+style < & .b { } -> 0 .a { & .b { } & .k { } }
+style < :is(&) { } -> 0 .a { :is(&) { } & .k { } }
+style < color: red -> 0 .a { color: red; & .k { } }
+style < color: red; margin: 0 -> 0 .a { color: red; margin: 0px; & .k { } }
+style < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule 'color: red; .b { }' is invalid and cannot be parsed.
+style < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule 'foo: bar' is invalid and cannot be parsed.
+style < @media print { color: red } -> 0 .a { @media print { color: red; } & .k { } }
+style < @layer q { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style < @layer q; threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '@layer q;' is invalid and cannot be parsed.
+style < @scope (.y) { } -> 0 .a { @scope (& .y) { } & .k { } }
+style < @import url(data:text/css,); threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': '@import' rules cannot be inserted inside a group rule.
+style < @font-face { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style < @keyframes k { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style < @starting-style { color: red } -> 0 .a { @starting-style { color: red; } & .k { } }
+style < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '.b { } .c { }' is invalid and cannot be parsed.
+style < .b { -> 0 .a { & .b { } & .k { } }
+style <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '' is invalid and cannot be parsed.
+style < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '{ }' is invalid and cannot be parsed.
+style < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '&' is invalid and cannot be parsed.
+style media < .b { } -> 0 .a { @media all { & .b { } & .k { } } }
+style media < > .b { } -> 0 .a { @media all { & > .b { } & .k { } } }
+style media < & .b { } -> 0 .a { @media all { & .b { } & .k { } } }
+style media < :is(&) { } -> 0 .a { @media all { :is(&) { } & .k { } } }
+style media < color: red -> 0 .a { @media all { color: red; & .k { } } }
+style media < color: red; margin: 0 -> 0 .a { @media all { color: red; margin: 0px; & .k { } } }
+style media < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red; .b { }' is invalid and cannot be parsed.
+style media < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'foo: bar' is invalid and cannot be parsed.
+style media < @media print { color: red } -> 0 .a { @media all { @media print { color: red; } & .k { } } }
+style media < @layer q { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style media < @layer q; threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '@layer q;' is invalid and cannot be parsed.
+style media < @scope (.y) { } -> 0 .a { @media all { @scope (& .y) { } & .k { } } }
+style media < @import url(data:text/css,); threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': '@import' rules cannot be inserted inside a group rule.
+style media < @font-face { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style media < @keyframes k { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style media < @starting-style { color: red } -> 0 .a { @media all { @starting-style { color: red; } & .k { } } }
+style media < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '.b { } .c { }' is invalid and cannot be parsed.
+style media < .b { -> 0 .a { @media all { & .b { } & .k { } } }
+style media <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '' is invalid and cannot be parsed.
+style media < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '{ }' is invalid and cannot be parsed.
+style media < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '&' is invalid and cannot be parsed.
+media < .b { } -> 0 @media all { .b { } .k { } }
+media < > .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '> .b { }' is invalid and cannot be parsed.
+media < & .b { } -> 0 @media all { & .b { } .k { } }
+media < :is(&) { } -> 0 @media all { :is(&) { } .k { } }
+media < color: red threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red' is invalid and cannot be parsed.
+media < color: red; margin: 0 threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red; margin: 0' is invalid and cannot be parsed.
+media < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red; .b { }' is invalid and cannot be parsed.
+media < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'foo: bar' is invalid and cannot be parsed.
+media < @media print { color: red } -> 0 @media all { @media print { } .k { } }
+media < @layer q { } -> 0 @media all { @layer q { } .k { } }
+media < @layer q; -> 0 @media all { @layer q; .k { } }
+media < @scope (.y) { } -> 0 @media all { @scope (.y) { } .k { } }
+media < @import url(data:text/css,); threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': '@import' rules cannot be inserted inside a group rule.
+media < @font-face { } -> 0 @media all { @font-face { } .k { } }
+media < @keyframes k { } -> 0 @media all { @keyframes k {  } .k { } }
+media < @starting-style { color: red } -> 0 @media all { @starting-style { } .k { } }
+media < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '.b { } .c { }' is invalid and cannot be parsed.
+media < .b { -> 0 @media all { .b { } .k { } }
+media <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '' is invalid and cannot be parsed.
+media < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '{ }' is invalid and cannot be parsed.
+media < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '&' is invalid and cannot be parsed.
+scope < .b { } -> 0 @scope (.x) { .b { } .k { } }
+scope < > .b { } -> 0 @scope (.x) { > .b { } .k { } }
+scope < & .b { } -> 0 @scope (.x) { & .b { } .k { } }
+scope < :is(&) { } -> 0 @scope (.x) { :is(&) { } .k { } }
+scope < color: red -> 0 @scope (.x) { color: red; .k { } }
+scope < color: red; margin: 0 -> 0 @scope (.x) { color: red; margin: 0px; .k { } }
+scope < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red; .b { }' is invalid and cannot be parsed.
+scope < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'foo: bar' is invalid and cannot be parsed.
+scope < @media print { color: red } -> 0 @scope (.x) { @media print { } .k { } }
+scope < @layer q { } -> 0 @scope (.x) { @layer q { } .k { } }
+scope < @layer q; -> 0 @scope (.x) { @layer q; .k { } }
+scope < @scope (.y) { } -> 0 @scope (.x) { @scope (.y) { } .k { } }
+scope < @import url(data:text/css,); threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': '@import' rules cannot be inserted inside a group rule.
+scope < @font-face { } -> 0 @scope (.x) { @font-face { } .k { } }
+scope < @keyframes k { } -> 0 @scope (.x) { @keyframes k {  } .k { } }
+scope < @starting-style { color: red } -> 0 @scope (.x) { @starting-style { } .k { } }
+scope < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '.b { } .c { }' is invalid and cannot be parsed.
+scope < .b { -> 0 @scope (.x) { .b { } .k { } }
+scope <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '' is invalid and cannot be parsed.
+scope < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '{ }' is invalid and cannot be parsed.
+scope < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '&' is invalid and cannot be parsed.
+style scope < .b { } -> 0 .a { @scope (& .x) { .b { } .k { } } }
+style scope < > .b { } -> 0 .a { @scope (& .x) { > .b { } .k { } } }
+style scope < & .b { } -> 0 .a { @scope (& .x) { & .b { } .k { } } }
+style scope < :is(&) { } -> 0 .a { @scope (& .x) { :is(&) { } .k { } } }
+style scope < color: red -> 0 .a { @scope (& .x) { color: red; .k { } } }
+style scope < color: red; margin: 0 -> 0 .a { @scope (& .x) { color: red; margin: 0px; .k { } } }
+style scope < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red; .b { }' is invalid and cannot be parsed.
+style scope < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'foo: bar' is invalid and cannot be parsed.
+style scope < @media print { color: red } -> 0 .a { @scope (& .x) { @media print { } .k { } } }
+style scope < @layer q { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style scope < @layer q; threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style scope < @scope (.y) { } -> 0 .a { @scope (& .x) { @scope (.y) { } .k { } } }
+style scope < @import url(data:text/css,); threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': '@import' rules cannot be inserted inside a group rule.
+style scope < @font-face { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style scope < @keyframes k { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style scope < @starting-style { color: red } -> 0 .a { @scope (& .x) { @starting-style { } .k { } } }
+style scope < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '.b { } .c { }' is invalid and cannot be parsed.
+style scope < .b { -> 0 .a { @scope (& .x) { .b { } .k { } } }
+style scope <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '' is invalid and cannot be parsed.
+style scope < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '{ }' is invalid and cannot be parsed.
+style scope < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '&' is invalid and cannot be parsed.
+layer < .b { } -> 0 @layer z { .b { } .k { } }
+layer < > .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '> .b { }' is invalid and cannot be parsed.
+layer < & .b { } -> 0 @layer z { & .b { } .k { } }
+layer < :is(&) { } -> 0 @layer z { :is(&) { } .k { } }
+layer < color: red threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red' is invalid and cannot be parsed.
+layer < color: red; margin: 0 threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red; margin: 0' is invalid and cannot be parsed.
+layer < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'color: red; .b { }' is invalid and cannot be parsed.
+layer < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule 'foo: bar' is invalid and cannot be parsed.
+layer < @media print { color: red } -> 0 @layer z { @media print { } .k { } }
+layer < @layer q { } -> 0 @layer z { @layer q { } .k { } }
+layer < @layer q; -> 0 @layer z { @layer q; .k { } }
+layer < @scope (.y) { } -> 0 @layer z { @scope (.y) { } .k { } }
+layer < @import url(data:text/css,); threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSGroupingRule': '@import' rules cannot be inserted inside a group rule.
+layer < @font-face { } -> 0 @layer z { @font-face { } .k { } }
+layer < @keyframes k { } -> 0 @layer z { @keyframes k {  } .k { } }
+layer < @starting-style { color: red } -> 0 @layer z { @starting-style { } .k { } }
+layer < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '.b { } .c { }' is invalid and cannot be parsed.
+layer < .b { -> 0 @layer z { .b { } .k { } }
+layer <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '' is invalid and cannot be parsed.
+layer < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '{ }' is invalid and cannot be parsed.
+layer < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSGroupingRule': the rule '&' is invalid and cannot be parsed.
+style style < .b { } -> 0 .a { & .k { & .b { } } }
+style style < > .b { } -> 0 .a { & .k { & > .b { } } }
+style style < & .b { } -> 0 .a { & .k { & .b { } } }
+style style < :is(&) { } -> 0 .a { & .k { :is(&) { } } }
+style style < color: red -> 0 .a { & .k { color: red; } }
+style style < color: red; margin: 0 -> 0 .a { & .k { color: red; margin: 0px; } }
+style style < color: red; .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule 'color: red; .b { }' is invalid and cannot be parsed.
+style style < foo: bar threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule 'foo: bar' is invalid and cannot be parsed.
+style style < @media print { color: red } -> 0 .a { & .k { @media print { color: red; } } }
+style style < @layer q { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style style < @layer q; threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '@layer q;' is invalid and cannot be parsed.
+style style < @scope (.y) { } -> 0 .a { & .k { @scope (& .y) { } } }
+style style < @import url(data:text/css,); threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': '@import' rules cannot be inserted inside a group rule.
+style style < @font-face { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style style < @keyframes k { } threw HierarchyRequestError: Failed to execute 'insertRule' on 'CSSStyleRule': Only conditional nested group rules, style rules, @scope rules,@apply rules, @private rules, and nested declaration rules may be nested.
+style style < @starting-style { color: red } -> 0 .a { & .k { @starting-style { color: red; } } }
+style style < .b { } .c { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '.b { } .c { }' is invalid and cannot be parsed.
+style style < .b { -> 0 .a { & .k { & .b { } } }
+style style <  threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '' is invalid and cannot be parsed.
+style style < { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '{ }' is invalid and cannot be parsed.
+style style < & threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleRule': the rule '&' is invalid and cannot be parsed.
+-- the rules
+kinds -> CSSStyleRule:1 CSSNestedDeclarations:0 CSSMediaRule:4
+nested declarations -> margin: 0px; 4 true true false
+nested declarations changed -> .a { color: red; & .b { color: blue; } margin: 4px; color: green; @media all { padding: 0px; & .c { } } }
+nested style changed -> .a { color: red; & .b { color: lime; } margin: 4px; color: green; @media all { padding: 0px; & .c { } } }
+nested selectorText -> & .b | & > .z | .q & | & | &.w, & .v | &.w, & .v | &.w, & .v | & ::before
+top selectorText -> & | & .z | & .z | .a
+deleteRule -> .a { color: red; & ::before { color: lime; } @media all { padding: 0px; & .c { } } }
+deleteRule big threw IndexSizeError: Failed to execute 'deleteRule' on 'CSSStyleRule': the index 5 is greater than the length of the rule list.
+nested media -> .a { color: red; & ::before { color: lime; } @media print { & .c { } } }
+-- the page
+at first -> c rgb(4, 4, 4) 20px, t rgb(2, 2, 2) 20px, u rgb(3, 3, 3) 20px, v rgb(4, 4, 4) 20px, t0 rgb(0, 0, 0) 16px
+nested style -> c rgb(4, 4, 4) 20px, t rgb(5, 5, 5) 20px, u rgb(3, 3, 3) 20px, v rgb(4, 4, 4) 20px, t0 rgb(0, 0, 0) 16px
+nested style removed -> c rgb(4, 4, 4) 20px, t rgb(4, 4, 4) 20px, u rgb(3, 3, 3) 20px, v rgb(4, 4, 4) 20px, t0 rgb(0, 0, 0) 16px
+nested declarations -> c rgb(4, 4, 4) 30px, t rgb(4, 4, 4) 30px, u rgb(3, 3, 3) 30px, v rgb(4, 4, 4) 30px, t0 rgb(0, 0, 0) 16px
+nested selector -> c rgb(4, 4, 4) 30px, t rgb(4, 4, 4) 30px, u rgb(3, 3, 3) 30px, v rgb(6, 6, 6) 30px, t0 rgb(0, 0, 0) 16px
+nested selector & -> c rgb(4, 4, 4) 30px, t rgb(4, 4, 4) 30px, u rgb(3, 3, 3) 30px, v rgb(6, 6, 6) 30px, t0 rgb(0, 0, 0) 16px
+put in -> c rgb(4, 4, 4) 30px, t rgb(4, 4, 4) 30px, u rgb(3, 3, 3) 30px, v rgb(6, 6, 6) 30px, t0 rgb(7, 7, 7) 16px
+put in media -> c rgb(4, 4, 4) 30px, t rgb(8, 8, 8) 11px, u rgb(3, 3, 3) 30px, v rgb(6, 6, 6) 30px, t0 rgb(7, 7, 7) 16px
+put in declarations -> c rgb(9, 9, 9) 30px, t rgb(8, 8, 8) 11px, u rgb(3, 3, 3) 30px, v rgb(6, 6, 6) 30px, t0 rgb(7, 7, 7) 16px
+media off -> c rgb(9, 9, 9) 30px, t rgb(9, 9, 9) 30px, u rgb(6, 6, 6) 30px, v rgb(6, 6, 6) 30px, t0 rgb(7, 7, 7) 16px
+parent selector -> c rgb(9, 9, 9) 30px, t rgb(9, 9, 9) 30px, u rgb(6, 6, 6) 30px, v rgb(6, 6, 6) 30px, t0 rgb(7, 7, 7) 16px
+parent selector list -> c rgb(9, 9, 9) 30px, t rgb(9, 9, 9) 30px, u rgb(6, 6, 6) 30px, v rgb(6, 6, 6) 30px, t0 rgb(7, 7, 7) 16px
+taken out -> c rgb(1, 1, 1) 16px, t rgb(1, 1, 1) 16px, u rgb(1, 1, 1) 16px, v rgb(1, 1, 1) 16px, t0 rgb(0, 0, 0) 16px
+adopted -> c rgb(12, 12, 12) 16px, t rgb(10, 10, 10) 16px, u rgb(11, 11, 11) 16px, v rgb(13, 13, 13) 16px, t0 rgb(0, 0, 0) 16px
+adopted changed -> c rgb(12, 12, 12) 16px, t rgb(14, 14, 14) 16px, u rgb(11, 11, 11) 16px, v rgb(13, 13, 13) 16px, t0 rgb(0, 0, 0) 16px
+adopted by a shadow tree -> rgb(15, 15, 15) 17px, rgb(16, 16, 16) 17px, rgb(18, 18, 18) 17px
+-- selectors asked by scripts
+querySelector & -> HTML 1
+element.querySelectorAll -> 1 1 1 0 1 0 0
+matches -> true,true,false,true,v,c
