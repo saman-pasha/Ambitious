@@ -149,8 +149,6 @@ jv idl_throw(js_vm *vm, const char *what);
 jv idl_throw_of(js_vm *vm, uint32_t proto, const char *what);      /* an error of another kind than TypeError */
 void idl_where(js_vm *vm, char *out, size_t cap);                  /* those words' beginning, "" when no member runs */
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
-/* whether a body's content attribute named so (onload) is the window's handler (HTML 8.1.8.2.1) */
-int idl_window_handler(const char *name, size_t len);
 /* an atom of the table's names, by its number */
 uint32_t idl_atom(js_vm *vm, uint32_t name);
 /* the interface of an element's name: HTML's, SVG's */

@@ -489,15 +489,6 @@ jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint
     return v;
 }
 
-int idl_window_handler(const char *name, size_t n) {
-    idl_iface f = IDL_IFACES[IDL_HTMLBodyElement];
-    for (uint32_t r = f.first; r < f.first + f.n; r++) {
-        const char *s = idl_text(IDL_ROWS[r].name);
-        if (IDL_ROWS[r].how == IDL_BY_HANDLER && strlen(s) == n && memcmp(s, name, n) == 0) return 1;
-    }
-    return 0;
-}
-
 /* ---- objects with properties by index or name (the facts' properties) ---- */
 
 static uint32_t idl_index(js_vm *vm, uint32_t key) {
