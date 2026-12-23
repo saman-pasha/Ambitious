@@ -120,7 +120,7 @@ static void ha_put(js_vm *vm, uint32_t x, uint32_t at, uint32_t from) {
     h->ha_attr[at] = type | (target == JS_WINDOW ? HA_WINDOW : 0);
     h->ha_from[at] = from;
     uint32_t run = script_run_attribute(vm, x);
-    script_handler_attr(vm, target, type, at, run, sh_connected(h->d, x) && !ha_inert(h->d, x));
+    script_handler_attr(vm, target, type, at, run, (sh_connected(h->d, x) && !ha_inert(h->d, x) ? HA_SEEN : 0) | (from ? 0 : HA_PARSED));
 }
 void script_handlers_parsed(js_vm *vm, uint32_t upto) {
     struct js_host *h = vm->host;

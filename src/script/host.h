@@ -35,6 +35,7 @@ enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_CO
 #define EV_BLANK 2048u    /* createEvent's, before its initEvent */
 #define EV_OF_DOC 4096u   /* fired at the window, its target the document: load, pageshow, beforeunload ... */
 #define EV_HANDLED 8192u  /* a click's work was done in a dispatch before: a second one does none (Chromium's DefaultHandled) */
+#define EV_SAID 16384u    /* its listener now is passive by the options it was added with: told when it tries to cancel */
 
 /* an event's target that is no node and not the window: an object of the engine's (an
    XMLHttpRequest), its index with this bit */
@@ -70,11 +71,12 @@ jv sh_status(js_vm *vm, dom_status st);
    unless cancelled; the view made up to date for a script's read */
 int sh_fire(js_vm *vm, uint32_t target, const char *type, uint32_t flags);
 int sh_click_at(js_vm *vm, uint32_t x, uint32_t trusted);
-/* ---- activate.c's: what a click does ---- a checkbox or a radio changed before its listeners (box: 1 or 2), what it was,
-   its group's old button; the click done, its path n steps of the host's from base on; an element taking it: a button of
-   a form, a link (src/script/input.c: 1 when it did); a label's control */
-typedef struct sh_click { uint32_t box, was, old, spare; } sh_click;
-sh_click script_click_before(js_vm *vm, uint32_t x);
+/* ---- activate.c's: what a click does ---- a user's own click, ev, at an element; a checkbox or a radio (at) changed before
+   its listeners (box: 1 or 2), what it was, its group's old button; the click done, its path n steps of the host's from base
+   on; an element taking it: a button of a form, a link (src/script/input.c: 1 when it did); a label's control */
+typedef struct sh_click { uint32_t box, was, old, at; } sh_click;
+int script_click_user(js_vm *vm, uint32_t x, jv ev);
+sh_click script_click_before(js_vm *vm, uint32_t target, int bubbles);
 void script_click_after(js_vm *vm, uint32_t x, jv ev, sh_click c, uint32_t base, uint32_t n);
 int script_click_act(js_vm *vm, uint32_t y);
 uint32_t sh_labeled(const dom_document *d, uint32_t label);
@@ -124,13 +126,14 @@ int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase);
 /* ---- event targets (src/script/events.c) ---- */
 /* what an event's target is of an object: a node's number, JS_WINDOW, or SH_OBJECT_TARGET and the object's; an event
    object's target now, null for none; the function of an event handler (type its event's atom), and given one (null or no
-   object: none); a content attribute given to a target as its handler, its text the function to come, run its run, seen: a
-   fact of the page; and taken from it */
+   object: none); a content attribute given to a target as its handler, its text the function to come, run its run (how:
+   HA_SEEN, a fact of the page; HA_PARSED, the parser set it, before its element was in the page); and taken from it */
 uint32_t sh_target_of(js_vm *vm, uint32_t o);
 jv script_event_target(js_vm *vm, uint32_t ev);
 jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type);
 void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, jv v);
-void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t attr, uint32_t run, int seen);
+enum { HA_SEEN = 1, HA_PARSED = 2 };
+void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t attr, uint32_t run, int how);
 void script_handler_gone(js_vm *vm, uint32_t target, uint32_t type);
 /* an event of an interface made from an init dictionary (JV_HOLE when it threw), from a constructor's arguments; initEvent's
    work for the init methods: 1 done, 0 while it is dispatched, or thrown */

@@ -2,10 +2,15 @@
    elements), as Chromium has it: part of the dispatch of any mouse event of the type click, a user's, click()'s or one a
    script made.
 
-   BEFORE the listeners a checkbox or a radio that is the target changes; a cancelled event changes it back, one that was
-   not is told by input and change. AFTER them the event's path is walked from the target up, as far as the event bubbles, to
-   the first element that takes the click: a label (its control focused and clicked), a button of a form (a submission, a
-   reset), a link (a navigation), a details' summary; one that does nothing with it leaves it to those above. */
+   BEFORE the listeners a checkbox or a radio changes: the target, or, for a click that bubbles, the one a script put the
+   target in, when nothing between them takes clicks. A cancelled event changes it back, one that was not is told by input
+   and change. AFTER them DOMActivate is fired at the target of any other click but a link's, for those who listen for it;
+   then the event's path is walked from the target up, as far as the event bubbles, to the first element that takes the
+   click: a label (its control focused and clicked), a button of a form (a submission, a reset), a link (a navigation), a
+   details' summary; one that does nothing with it leaves it to those above.
+
+   A click a script or a key asks for (click(), a label's of its control, Enter, a form's submission by it) is passed over
+   while one of the same element is under way; a user's is not. */
 #include <string.h>
 #include <vector.pl>
 #include <amb.pl>
@@ -17,6 +22,7 @@ amb_interface(script);
 #include "host.h"
 #include "script.h"
 #include "idl.h"
+#include "idl/input.h"
 
 /* x and y have the same name attribute, or neither has one */
 static int ac_same_name(const dom_document *d, uint32_t x, uint32_t y) {
@@ -25,14 +31,37 @@ static int ac_same_name(const dom_document *d, uint32_t x, uint32_t y) {
     amb_span p = d->attr[a].value, q = d->attr[b].value;
     return p.len == q.len && (!p.len || memcmp(text_ptr(d, p), text_ptr(d, q), p.len) == 0);
 }
+/* the node above x on a click's way: its parent, a shadow tree's host */
+static uint32_t ac_up(const dom_document *d, uint32_t x) { uint32_t p = d->node[x].parent; return p ? p : script_shadow_host(d, x); }
+/* x is a link: HTML's a or area, SVG's a, with an href */
+static int ac_link(const dom_document *d, uint32_t x) {
+    if (d->node[x].ns == DOM_NAMESPACE_SVG && names_is(d, d->node[x].name, "a", 1)) return sh_attr_z(d, x, "href") || sh_attr_z(d, x, "xlink:href");
+    return (sh_named(d, x, "a") || sh_named(d, x, "area")) && sh_attr_z(d, x, "href");
+}
+/* x has activation behaviour, whatever it does with a click */
+static int ac_active(const dom_document *d, uint32_t x) {
+    return sh_named(d, x, "input") || sh_named(d, x, "button") || sh_named(d, x, "label") || sh_named(d, x, "summary") || ac_link(d, x);
+}
+/* the input a click at x is worked on by: x, or the nearest one above it when the click bubbles, nothing between them active */
+static uint32_t ac_input(const dom_document *d, uint32_t x, int bubbles) {
+    if (sh_named(d, x, "input")) return x;
+    uint32_t in = bubbles ? names_find(d, "input", 5) : 0, y = x;
+    if (!in) return 0;
+    while (y && d->node[y].name != in) y = ac_up(d, y);
+    if (!y || !sh_named(d, y, "input")) return 0;
+    for (uint32_t z = x; z != y; z = ac_up(d, z)) if (sh_is_elem(d, z) && ac_active(d, z)) return 0;
+    return y;
+}
 /* a checkbox's or a radio's checkedness changed before the click's listeners run (HTML's legacy-pre-activation behaviour: a
    radio checked takes its group), what it was kept */
-sh_click script_click_before(js_vm *vm, uint32_t x) {
+sh_click script_click_before(js_vm *vm, uint32_t target, int bubbles) {
     sh_click c = { 0, 0, 0, 0 };
     dom_document *d = vm->host->d;
-    if (!sh_named(d, x, "input")) return c;
+    uint32_t x = target == JS_WINDOW ? 0 : ac_input(d, target, bubbles);
+    if (!x) return c;
     int ty = form_input_type(d, x);
     if (ty != FORM_CHECKBOX && ty != FORM_RADIO) return c;
+    c.at = x;
     c.box = ty == FORM_CHECKBOX ? 1 : 2;
     c.was = (uint32_t)form_checked(d, x);
     /* the group's checked button before the click, x itself when it was checked (Chromium's ClickHandlingState) */
@@ -77,13 +106,14 @@ static int ac_in(const dom_document *d, uint32_t from, uint32_t x, int *interact
     return 0;
 }
 /* a label's control focused, then clicked with the click's own point and keys, unless the click was at the control or at
-   interactive content in the label: 1 when it took the click */
+   interactive content in the label: 1 when it took the click, which it does for a disabled control too */
 static int ac_label(js_vm *vm, uint32_t label, uint32_t from, jv ev) {
     const dom_document *d = vm->host->d;
     uint32_t ctl = sh_labeled(d, label);
     int inter = 0;
-    if (!ctl || form_disabled(d, ctl) || ac_in(d, from, ctl, 0)) return 0;
+    if (!ctl || ac_in(d, from, ctl, 0)) return 0;
     if (ac_in(d, from, label, &inter) && inter) return 0;
+    if (form_disabled(d, ctl)) return 1;
     script_focus(vm, ctl);
     vm->host->click_ev = script_click_copy(vm, ev);
     sh_click_at(vm, ctl, vm->objs[jv_idx(ev)].a & EV_TRUSTED);
@@ -102,16 +132,34 @@ static int ac_summary(js_vm *vm, uint32_t s, uint32_t from) {
     else dom_set_attribute(d, node_handle(d, det), "open", 4, "", 0);
     return 1;
 }
+/* DOMActivate (UI Events 3.2) at a click's target when something on its way listens for it, unless the nearest active element
+   there is a link: 0 when it was cancelled, which leaves nothing to do but a label's work */
+static int ac_activate(js_vm *vm, uint32_t x, jv ev, uint32_t base, uint32_t n) {
+    struct js_host *h = vm->host;
+    uint32_t type = js_atom_ascii(vm, "DOMActivate"), heard = 0, f = vm->objs[jv_idx(ev)].a;
+    for (uint32_t i = 0; i < n && !heard; i++) heard = script_listens(vm, h->steps[base + i].at, type) != 0;
+    if (!heard) return 1;
+    for (uint32_t y = x; y && (y == x || (f & EV_BUBBLES)); y = ac_up(h->d, y)) {
+        if (!sh_is_elem(h->d, y) || !ac_active(h->d, y)) continue;
+        if (ac_link(h->d, y)) return 1;
+        break;
+    }
+    jv a = sh_event_of(vm, IDL_UIEvent, type, EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | (f & EV_COMPOSED)), detail = idl_field(vm, jv_idx(ev), UIEvent_detail);
+    idl_set_field(vm, jv_idx(a), UIEvent_view, jv_obj(vm->global));
+    if (detail != JV_HOLE) idl_set_field(vm, jv_idx(a), UIEvent_detail, detail);
+    return sh_dispatch(vm, x, a);
+}
 void script_click_after(js_vm *vm, uint32_t x, jv ev, sh_click c, uint32_t base, uint32_t n) {
     struct js_host *h = vm->host;
     uint32_t f = vm->objs[jv_idx(ev)].a, done = f & (EV_PREVENTED | EV_HANDLED);
     if (c.box) vm->objs[jv_idx(ev)].a |= EV_HANDLED;
-    if (c.box) ac_box(vm, x, c, done != 0);
-    if (done || c.box) return;
+    if (c.box) ac_box(vm, c.at, c, done != 0);
+    if (done || c.box || x == JS_WINDOW) return;
+    int go = ac_activate(vm, x, ev, base, n);
     for (uint32_t i = 0; i < n && (i == 0 || (f & EV_BUBBLES)) && vm->throwing != 2 && !h->navigated; i++) {
         uint32_t y = h->steps[base + i].at;
         if ((y & SH_OBJECT_TARGET) || y >= h->d->node_len || !h->d->node[y].live || !sh_is_elem(h->d, y)) continue;
-        if (sh_named(h->d, y, "label") ? ac_label(vm, y, x, ev) : sh_named(h->d, y, "summary") ? ac_summary(vm, y, x) : script_click_act(vm, y)) {
+        if (sh_named(h->d, y, "label") ? ac_label(vm, y, x, ev) : !go ? 0 : sh_named(h->d, y, "summary") ? ac_summary(vm, y, x) : script_click_act(vm, y)) {
             vm->objs[jv_idx(ev)].a |= EV_HANDLED;
             return;
         }
@@ -131,6 +179,11 @@ int sh_click_at(js_vm *vm, uint32_t x, uint32_t trusted) {
     jv ev = h->click_ev;
     h->click_ev = JV_UNDEF;
     if (ac_off(h, x)) return 0;
+    for (size_t i = 0; i < len(h->clicking); i++) if (h->clicking[i] == x) return 0;
     if (!jv_is_obj(ev)) ev = script_click_event(vm, trusted);
-    return sh_dispatch(vm, x, ev);
+    push(h->clicking, x);
+    int go = sh_dispatch(vm, x, ev);
+    resize(h->clicking, len(h->clicking) - 1, 0u);
+    return go;
 }
+int script_click_user(js_vm *vm, uint32_t x, jv ev) { return ac_off(vm->host, x) ? 0 : sh_dispatch(vm, x, ev); }

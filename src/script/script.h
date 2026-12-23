@@ -293,6 +293,7 @@ struct js_host {
     vector<sh_lsn> lsn;
     vector<sh_lgroup> lgrp;
     vector<uint32_t> lhash, ghash, calls;
+    vector<uint32_t> clicking;        /* the NODEs whose click() is under way (src/script/activate.c) */
     vector<sh_disp> disp;
     vector<sh_step> steps;
     uint32_t lsn_n, lgrp_n, lsn_free, lgrp_free, lsn_serial, ev_now, ev_type, ev_spare;
