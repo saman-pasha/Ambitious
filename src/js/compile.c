@@ -3842,6 +3842,11 @@ static uint32_t local_slot1(js_cc *cc, uint32_t n) {
     if (!d || is_script_decl(cc, d)) return 0;
     jdecl x = cc->decls[d];
     if (x.captured || is_lexical(x.kind) || x.kind == D_SELF) return 0;
+    if (cc->ndyn) {
+        /* a with's object, or a sloppy eval's names, between the name and its declaration */
+        uint32_t dyn[16];
+        if (dyn_path(cc, cc->refs[cc->nodes[n].a].scope, d, dyn)) return 0;
+    }
     return x.slot + 1;
 }
 /* an integer literal's value (in *k): 1 if the node is one */

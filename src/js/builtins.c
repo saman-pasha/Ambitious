@@ -3532,16 +3532,10 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_OBJ_CREATE: {
         if (!jv_is_obj(a0) && a0 != JV_NULL) return value_error(vm, "Object prototype may only be an Object or null: ", a0, "");
         uint32_t o = js_obj_new(vm, JK_PLAIN, a0 == JV_NULL ? 0 : jv_idx(a0));
-        if (jv_is_obj(a1)) {
-            uint32_t keys = js_array_new(vm, 0);
-            js_own_keys(vm, jv_idx(a1), 1, keys);
-            for (uint32_t k = 0; k < vm->objs[keys].b && !vm->throwing; k++) {
-                uint32_t atom = js_atom(vm, jv_idx(js_array_get(vm, keys, k)));
-                jv d = js_get(vm, a1, atom);
-                if (jv_is_obj(d)) js_define(vm, o, atom, js_get(vm, d, A_VALUE), js_truthy(vm, js_get(vm, d, A_ENUMERABLE)) ? 0 : JS_SHAPE_HIDDEN);
-            }
-        }
-        return jv_obj(o);
+        if (argc < 2 || a1 == JV_UNDEF) return jv_obj(o);
+        /* its properties as Object.defineProperties gives them to it */
+        vm->stack[args] = jv_obj(o);
+        return js_proxy_native(vm, JPX_OBJ_DEFPROPS, callee, thisv, args, argc, newt);
     }
     case N_OBJ_GETPROTO: {
         jv o = js_to_object(vm, a0);
@@ -5159,9 +5153,9 @@ void js_builtins_init(js_vm *vm) {
     vm->global_lex = js_obj_new(vm, JK_PLAIN, 0);
     uint32_t g = vm->global;
     defv(vm, g, "globalThis", jv_obj(g));
-    defv(vm, g, "undefined", JV_UNDEF);
-    defv(vm, g, "NaN", jv_num(NAN));
-    defv(vm, g, "Infinity", jv_num(INFINITY));
+    js_define(vm, g, js_atom_ascii(vm, "undefined"), JV_UNDEF, JS_SHAPE_PROTO);
+    js_define(vm, g, js_atom_ascii(vm, "NaN"), jv_num(NAN), JS_SHAPE_PROTO);
+    js_define(vm, g, js_atom_ascii(vm, "Infinity"), jv_num(INFINITY), JS_SHAPE_PROTO);
     defn(vm, g, "parseInt", N_PARSE_INT, 2);
     defn(vm, g, "parseFloat", N_PARSE_FLOAT, 1);
     defn(vm, g, "isNaN", N_IS_NAN, 1);
@@ -5239,7 +5233,8 @@ void js_builtins_init(js_vm *vm) {
     static const char *const an[] = { "push", "pop", "shift", "unshift", "slice", "splice", "concat", "join", "reverse", "indexOf",
         "lastIndexOf", "includes", "find", "findIndex", "findLast", "findLastIndex", "filter", "map", "forEach", "reduce", "reduceRight",
         "some", "every", "sort", "fill", "keys", "values", "entries", "flat", "flatMap", "at", "copyWithin", "toString" };
-    for (uint32_t i = 0; i < sizeof an / sizeof an[0]; i++) defn(vm, ap, an[i], N_AP_PUSH + i, 1);
+    static const char al[] = "100122110111111111111111100001120";
+    for (uint32_t i = 0; i < sizeof an / sizeof an[0]; i++) defn(vm, ap, an[i], N_AP_PUSH + i, (uint32_t)(al[i] - '0'));
     defn(vm, ap, "toReversed", N_AP_TOREVERSED, 0);
     defn(vm, ap, "toSorted", N_AP_TOSORTED, 1);
     defn(vm, ap, "toSpliced", N_AP_TOSPLICED, 2);
