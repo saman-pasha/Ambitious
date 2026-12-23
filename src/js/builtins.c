@@ -4605,7 +4605,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         return jv_str(js_str_concat(vm, js_str_concat(vm, nm, js_str_ascii(vm, ": ")), ms));
     }
     /* ---- time ---- */
-    case N_DATE_NOW: return jv_num(floor(vm->now));
+    case N_DATE_NOW: return jv_num(js_wall(vm));
     case N_PERF_NOW: {
         if (vm->real_clock) {
             struct timespec ts;
@@ -4617,9 +4617,9 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_DATE: {
         /* called: now as toString writes it; constructed: no argument now, one a date's time, a string parsed, or a
            number; more the local parts of a time */
-        if (newt == JV_UNDEF || newt == JV_HOLE) return jv_str(date_text(vm, date_clip(floor(vm->now)), 0));
+        if (newt == JV_UNDEF || newt == JV_HOLE) return jv_str(date_text(vm, date_clip(js_wall(vm)), 0));
         double t;
-        if (argc == 0) t = date_clip(floor(vm->now));
+        if (argc == 0) t = date_clip(js_wall(vm));
         else if (argc == 1) {
             if (jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_DATE) t = jv_dbl(vm->objs[jv_idx(a0)].x);
             else {

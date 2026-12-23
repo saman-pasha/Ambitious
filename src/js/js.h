@@ -488,7 +488,9 @@ typedef struct js_vm {
        code's TypeError (src/js/vm.c) */
     uint32_t refused, refused_key;
     uint64_t steps, step_budget;      /* the bytecodes run; past the budget, a script is stopped */
-    double now;                       /* virtual time, ms */
+    double now;                       /* virtual time, ms, from the page's start */
+    double epoch;                     /* the wall clock at that start, ms since 1970: Date's time is the two together (js_wall) */
+    uint64_t read_steps;              /* steps when the clock was last read (js_clock) */
     double real_clock;                /* set: performance.now() reads the real clock (benchmarks) */
     uint32_t timer_seq, timer_id, depth;
     uint64_t heap_cap;                /* the slots and units past which a script ends with a RangeError */
@@ -529,6 +531,8 @@ enum {
 /* the VM: made, its prototypes and globals built (src/js/builtins.c), and its limits */
 void js_init(js_vm *vm);
 void js_setup(js_vm *vm);                 /* js_init's work on a VM already zeroed: its host kept */
+double js_clock(js_vm *vm);                /* the page's time read: ms since its start, moved on by the reading */
+double js_wall(js_vm *vm);                 /* the time of day: ms since 1970, whole */
 /* a script compiled and run as a classic script: 0 done, -1 a syntax error, -2 an
    uncaught exception, -3 the step budget spent. Its error's text goes to vm->out */
 int js_eval(js_vm *vm, const char *src, size_t n, const char *name, uint32_t script);
