@@ -3,8 +3,8 @@
 
    Boxes, over the flat tree (src/dom/dom.h): a shadow host's children are its shadow
    root's, a slot's its assigned nodes or else its fallback, and a slot is display: contents
-   (the user agent's sheet); a table's rows and cells and a list item's ordinal are read from
-   the DOM's children. The root element's box is the viewport box's child. An element whose
+   (the user agent's sheet); a list item's ordinal is read from the DOM's children. The root
+   element's box is the viewport box's child. An element whose
    display is block, list-item, table, flex, grid or flow-root makes a
    block-level box. An inline element makes no box: its text and
    its inline children are laid out in its block container's lines, its margins,
@@ -48,8 +48,9 @@
    one axis alone) and its contributions to its tracks go through it, the container
    laying an item out again when its size in one axis comes of the other's. A replaced
    element takes the ratio named, or its natural one beside auto; an img of width and
-   height attributes has theirs until it has its own. Not done: a table's box, whose
-   ratio (and min- and max-height) are not read.
+   height attributes has theirs until it has its own. A table's grid takes its height
+   of its width by it. Not done: a table in a column flex container that wraps, whose
+   width is its height's by its ratio in Blink.
 
    Fieldsets (HTML 15.3.13). The rendered legend is shrunk to fit and set on the
    top border, its auto margins aligning it (right to left, from the right); a
@@ -238,9 +239,19 @@
    width above or below its border box (caption-side); a cell empty-cells: hide leaves
    empty without its background and borders (cell_hidden: its row's, row group's and
    columns' backgrounds are drawn in it); a cell's content where its vertical-align puts
-   it (its row's or row group's when it has none, the middle when none has). Not done:
-   right to left (columns from the left), visibility: collapse, baseline alignment in
-   rows, percentage heights of rows and row groups.
+   it (its row's or row group's when it has none, the middle when none has): at the top, in
+   the middle, at the bottom, or on its row's baseline, the cells aligned so making the row
+   as tall as they need together (lay_trow's base and desc). A percentage height of a row,
+   a group or a cell is of the table's, taken as that is shared out (tablerows.h); what a cell
+   holds takes percentages of the cell's height where it has one of its own, or where the
+   table has one that made the cell taller than its content did, and is then laid out again.
+   What visibility: collapse takes out -- rows, row groups, columns -- counts in all of
+   this and then takes no room, nor the spacing before it. A right-to-left table's columns
+   are placed from its right. What stands where only a table's part may, or a part outside a
+   table, is in anonymous parts (17.2.1: lay_display_of and what follows it); an inline-table
+   is laid out in its line as an inline-block is, its baseline its first row's. The
+   attributes border, frame, rules, cellpadding, align and valign are the cascade's
+   (src/css/tableattr.h).
 
    Quirks mode (the document's mode, which the HTML parser keeps on the document; the Quirks
    Mode Standard as Blink has it, measured): the line height quirk (in limited-quirks mode
@@ -3504,7 +3515,6 @@ static void lay_close_early(vector<lay_piece> *ps) {
     (*ps)[k - 1] = c;
 }
 
-
 static void lay_child_intrinsic(LCTX, uint32_t el, uint32_t c, double cw, double *mn, double *mx);
 static double lay_table_wide(LCTX, uint32_t el, const lay_style *s, double cw, double ch);
 /* a node's pieces, on to ps. Made for their widths alone (lay_measures), an atomic box's and a float's are their
@@ -5038,9 +5048,12 @@ static void lay_control_line(LCTX, uint32_t b, uint32_t el, const lay_style *ps,
     frags_append(t, ln, fr);
 }
 
+static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth, int ib);
+static double lay_base_held(const layout_tree *t, uint32_t b, double y);
 /* a button's box laid out (its content inner high with its edges; -1: a flex or grid container's, left where it is): its
-   theme, and its content in the middle of a box made taller than it, as Chromium's button centres its anonymous box; an
-   empty one's baseline its content box's bottom (Blink's synthesized baseline) */
+   theme, and its content in the middle of a box made taller than it, as Chromium's button centres its anonymous box; its
+   baseline in a line its content's, held to its box where it clips, and its content box's bottom where that has none (Blink's
+   button is a flex container of that one item) */
 static void lay_button_box(LCTX, uint32_t b, uint32_t el, double inner) {
     lay_theme(LARGS, b, el);
     if (inner < 0) return;
@@ -5049,10 +5062,11 @@ static void lay_button_box(LCTX, uint32_t b, uint32_t el, double inner) {
         for (uint32_t ln = t->box[b].first_line; ln; ln = t->line[ln].next) t->line[ln].y += dy;
         for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) t->box[c].y += dy;
     }
-    if (!t->box[b].first_line && !t->box[b].first_child) {
-        t->box[b].has_baseline = 1;
-        t->box[b].baseline = t->box[b].h;
-    }
+    double y = t->box[b].h;
+    int has = lay_last_baseline_of(t, b, &y, 0, 1);
+    if (has && t->box[b].clip != 1) return;
+    t->box[b].has_baseline = 1;
+    t->box[b].baseline = has ? lay_base_held(t, b, y) : t->box[b].h;
 }
 
 static uint32_t lay_table_atomic(LCTX, uint32_t parent, uint32_t el, const lay_style *s, double cw);
@@ -5172,7 +5186,8 @@ static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int d
 /* the last baseline in b's box subtree, from b's content box's top: a flex or grid container's (its
    items give it), a table's last row's, its last line's, or its last in-flow child's that has one; ib: an inline-block's
    baseline, which takes a flex or grid container's first baseline unless its last one is its items'
-   aligned on their last baselines, no table's, and of a block that scrolls its bottom margin edge (Chromium, measured) */
+   aligned on their last baselines, no table's, and of a block that scrolls (a text area and a list box too) its bottom
+   margin edge (Chromium, measured) */
 static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth, int ib) {
     if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX || t->box[b].kind == LAYOUT_BOX_KIND_GRID) {
         if (ib && t->box[b].has_lbaseline != 2) { *y = t->box[b].baseline; return t->box[b].has_baseline; }
@@ -5191,7 +5206,9 @@ static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) {
         double cy;
         if (lay_out_of_flow(t, c)) continue;
-        if (ib && t->box[c].clip == 1 && (t->box[c].kind == LAYOUT_BOX_KIND_BLOCK || t->box[c].kind == LAYOUT_BOX_KIND_LIST_ITEM)) {
+        int kind = t->box[c].kind;
+        if (ib && ((t->box[c].clip == 1 && (kind == LAYOUT_BOX_KIND_BLOCK || kind == LAYOUT_BOX_KIND_LIST_ITEM)) ||
+                   (kind == LAYOUT_BOX_KIND_REPLACED && t->box[c].has_lbaseline == 2))) {
             *y = t->box[c].y + t->box[c].h + t->box[c].pb + t->box[c].bb + t->box[c].mb;
             found = 1;
         } else if (lay_last_baseline_of(t, c, &cy, depth + 1, ib)) { *y = t->box[c].y + lay_base_held(t, c, cy); found = 1; }

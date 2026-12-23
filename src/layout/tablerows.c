@@ -168,13 +168,14 @@ int lay_tsecs_grow(lay_tsec *secs, size_t n, lay_trow *rows, lay_lu height, lay_
         last = k;
     }
     if (last < n) secs[last].h += rest;
-    /* then the rest, in proportion to what each has */
+    /* then the rest, in proportion to what each has; among percentages that no group lacked anything of, in equal parts */
     lay_lu dist = avail - sum - give;
     for (int round = 0; round < 3 && dist > 0; round++) {
         lay_lu has = 0, count = 0;
         last = n;
         for (size_t k = 0; k < n; k++) if (lay_tsec_in(&secs[k], bodies, round)) { has += secs[k].h; count++; last = k; }
         if (last == n) continue;
+        if (round == 2 && !lack) has = 0;
         rest = dist;
         for (size_t k = 0; k < n; k++) {
             if (!lay_tsec_in(&secs[k], bodies, round)) continue;
