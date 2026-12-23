@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Nesting and scope in shadow trees</title>
+<!-- PLAN.md 12bd: nested rules in shadow trees' sheets and across them (:host { }, ::slotted() { }, ::part()); the
+     featureless host under :is(), :where(), :not() and :has() (Selectors 4, 3.2.1), an argument it cannot be asked being
+     as if it were not there; an @scope without roots at a shadow tree's top, rooted at the host, one of (:host), limits
+     and the nearest root; the host's :has(), of the tree beside a :host pseudo-class and of its own children beside none,
+     and which rules without one a host is asked at all; ::slotted() below a root of the element it is about; a tree's
+     cascade layers its own; the names a tree's sheets give: @keyframes of the tree that names them, @property of the
+     document alone. Each element with an id and a data-check, the open shadow trees' too,
+     held to Chromium's computed values (tests/pages/nesting-shadow.chromium: tools/bench/cssref.js -shadow). A rule that
+     should match nothing makes its element red -->
+<style>
+body { margin: 0; color: black }
+x-n1 { color: blue; font-size: 16px }
+.w { x-p1::part(p) { color: green; &:not(.z) { color: red } @media all { font-size: 21px } } }
+x-p1 { .w2 &::part(q) { color: green } &::part(r) { color: green } }
+@scope (.w) { x-p1::part(s) { color: green } }
+@scope (x-p1) { :scope::part(t) { color: green } ::part(u) { color: red } }
+.lt { ::slotted(*) { color: red } & > i { color: green } }
+:is(:host, .dochost) { color: green }
+.nothost:not(:host) { color: green }
+@layer one, two;
+@layer two { .lay { color: green } }
+@layer one { .lay { color: red } }
+@keyframes kf { from, to { color: rgb(1, 2, 3) } }
+@keyframes outer { from, to { color: rgb(7, 8, 9) } }
+@property --reg { syntax: "<length>"; inherits: false; initial-value: 3px }
+x-k2 { animation: kf 1s infinite }
+</style>
+</head>
+<body>
+
+<x-n1 id="n1" class="k" data-check="color font-size"><template shadowrootmode="open"><style>
+:host { color: red; .b { color: green } & > .c { color: green } & .d { color: green } @media all { font-size: 22px } }
+:host(.k) { .e { color: green } &:not(.z) { color: red } &.k { color: red } }
+.f { :host & { color: green } :host(.z) & { color: red } }
+.g { .h & { color: red } & { color: green } }
+:host { &:host(.k) > .i { color: green } }
+</style><p id="n1b" class="b" data-check="color">x</p><p id="n1c" class="c" data-check="color">x</p><div><p id="n1c2" class="c" data-check="color">x</p><p id="n1d" class="d" data-check="color">x</p></div>
+<p id="n1e" class="e" data-check="color">x</p><p id="n1f" class="f" data-check="color">x</p><p id="n1g" class="g h" data-check="color">x</p><p id="n1i" class="i" data-check="color">x</p></template></x-n1>
+
+<x-n2 id="n2" class="k"><template shadowrootmode="open"><style>
+:host { color: red; .z { } color: green; font-size: 23px }
+slot { &::slotted(i) { color: green } }
+div { ::slotted(b) { color: green } }
+::slotted(u) { color: red; .z { } color: green; & { color: red } @media all { font-size: 24px } }
+:host(.k) { & ::slotted(s) { color: green } }
+</style><div><slot></slot></div></template><i id="n2i" data-check="color">x</i><b id="n2b" data-check="color">x</b><u id="n2u" data-check="color font-size">x</u><s id="n2s" data-check="color">x</s></x-n2>
+
+<div class="w"><x-p1 id="p1"><template shadowrootmode="open"><style>p { color: blue }</style><p part="p" id="p1p" data-check="color font-size">x</p><p part="s" id="p1s" data-check="color">x</p><p part="t" id="p1t" data-check="color">x</p><p part="u" id="p1u" data-check="color">x</p><p part="r" id="p1r" data-check="color">x</p></template></x-p1></div>
+<div class="w2"><x-p1 id="p2"><template shadowrootmode="open"><style>p { color: blue }</style><p part="q" id="p2q" data-check="color">x</p></template></x-p1></div>
+<div class="lt"><i id="lt" data-check="color">x</i></div>
+<p class="dochost" id="dochost" data-check="color">x</p><p class="nothost" id="nothost" data-check="color">x</p>
+
+<!-- the featureless host -->
+<x-f1 id="f1" class="k" data-check="color font-size font-weight font-style text-indent letter-spacing order"><template shadowrootmode="open"><style>
+:is(:host, .x) { color: green }
+:where(:host) { font-size: 25px }
+:not(.z, :host(.z)) { font-weight: 700 }
+:is(:host(.k)) { font-style: italic }
+:not(.z) { text-indent: 9px }
+:host:is(:not(:host(.z))) { letter-spacing: 1px }
+:is(:host:not(.z)) { order: 9 }
+</style><p id="f1x" class="x" data-check="color font-weight">x</p></template></x-f1>
+<x-f2 id="f2" class="k"><template shadowrootmode="open"><style>
+:is(:host, .q) > .a { color: green }
+:not(:host) > .b { color: red }
+:where(:host(.k)) .c { color: green }
+:not(.z) > .d { color: red }
+:not(:host(.z)) > .e { color: green }
+* > .f { color: red }
+:is(.k, *) > .g { color: red }
+:host:has(.a) > .h { color: green }
+:has(.a) > .i { color: red }
+:not(:has(.zz)) > .j { color: green }
+:host:not(:has(> .zz)) > .l { color: green }
+:is(:is(:host)) > .m { color: green }
+:host:has(> div > .n) .n { color: green }
+</style><p id="f2a" class="a" data-check="color">x</p><p id="f2b" class="b" data-check="color">x</p><p id="f2c" class="c" data-check="color">x</p><p id="f2d" class="d" data-check="color">x</p><p id="f2e" class="e" data-check="color">x</p><p id="f2f" class="f" data-check="color">x</p><p id="f2g" class="g" data-check="color">x</p><p id="f2h" class="h" data-check="color">x</p><p id="f2i" class="i" data-check="color">x</p><p id="f2j" class="j" data-check="color">x</p><p id="f2l" class="l" data-check="color">x</p><p id="f2m" class="m" data-check="color">x</p><div><p id="f2n" class="n" data-check="color">x</p></div></template></x-f2>
+
+<!-- @scope at a shadow tree's top -->
+<x-s1 id="s1" data-check="color font-size"><template shadowrootmode="open"><style>
+@scope { font-size: 26px; p { color: green } > .a { font-size: 20px } :scope > .b { font-size: 21px } :scope { color: green } & > .c { color: red } :host > .d { color: red } .deep { color: green } }
+</style><p id="s1a" class="a" data-check="color font-size">x</p><p id="s1b" class="b" data-check="color font-size">x</p><p id="s1c" class="c" data-check="color">x</p><p id="s1d" class="d" data-check="color">x</p><div><p id="s1e" class="a" data-check="color font-size">x</p><b id="s1f" class="deep" data-check="color">x</b></div></template></x-s1>
+<x-s2 id="s2"><template shadowrootmode="open"><style>
+@scope to (.lim) { p { color: green } }
+@scope (:host) { i { color: green } > i { font-size: 20px } }
+@scope (.near) { b { color: green } }
+@scope (:host) { b { color: red } }
+.st { @scope { u { color: green } } }
+@scope (:scope) { s { color: red } }
+</style><p id="s2p" data-check="color">x</p><div class="lim"><p id="s2q" data-check="color">x</p></div><i id="s2i" data-check="color font-size">x</i><div class="near"><b id="s2b" data-check="color">x</b></div><u id="s2u" data-check="color">x</u><s id="s2s" data-check="color">x</s></template></x-s2>
+<x-s3 id="s3"><template shadowrootmode="open"><div id="s3d" data-check="color"><style>@scope { p { color: green } :scope { color: green } }</style><p id="s3p" data-check="color">x</p></div><p id="s3q" data-check="color">x</p></template></x-s3>
+
+<!-- the host as an &, the scoping root: asked for alone, as a function's whole argument, and in a compound of its own -->
+<x-s4 id="s4" data-check="color font-size order"><template shadowrootmode="open"><style>
+@scope { :is(&) { color: green } :not(&) { color: green } &:not(:host(.z)) { font-size: 24px } :is(&:host) { order: 5 }
+  :is(&) > .a { color: green } :is(& > .b) { color: green } :where(&) .c { color: green } :is(&:not(:host(.z))) > .d { color: green } .e:not(:is(&) > .e) { color: red } }
+@scope to (:is(&)) { .f { color: green } }
+@scope (:host) to (& > .g) { p { font-size: 25px } }
+@scope { @scope (& > .h) { :scope { color: green } } @scope (:is(&)) { .i { color: green } } }
+</style><p id="s4a" class="a" data-check="color font-size">x</p><p id="s4b" class="b" data-check="color">x</p><p id="s4c" class="c" data-check="color">x</p><p id="s4d" class="d" data-check="color">x</p><p id="s4e" class="e" data-check="color">x</p><p id="s4f" class="f" data-check="color">x</p><p id="s4g" class="g" data-check="color font-size">x</p><p id="s4h" class="h" data-check="color">x</p><p id="s4i" class="i" data-check="color">x</p></template></x-s4>
+
+<!-- :has() of a host: of the tree's elements beside a :host pseudo-class, of its own children and what comes after it beside
+     none; there is none in a :host() or a ::slotted(). A * says nothing but before a :host pseudo-class -->
+<x-h1 id="h1" class="k" data-check="color font-size font-weight order"><template shadowrootmode="open"><style>
+:host:has(.a) { color: green }
+:host:has(.ch) { color: red }
+:host(:has(.ch)) { color: red }
+:is(:host(:has(.ch)), :host) { font-size: 24px }
+:host { &:has(.ch) { order: 3 } &:has(.a) { order: 4 } }
+:host { &:not(:has(.a)) { font-weight: 700 } }
+*:host { color: red }
+:has(.ch) > .a { color: green }
+:has(.a) > .b { color: red }
+:not(:has(.ch)) > .c { color: red }
+:has(+ .aft) .d { color: green }
+:is(:has(.ch)) > .e { color: green }
+*:is(:host) > .f { color: green }
+*:host > .g { color: red }
+* { &:has(.ch) > .h { color: red } }
+@scope (:has(.ch)) { .i { color: green } }
+::slotted(:has(.gch)) { color: red }
+</style><p id="h1a" class="a" data-check="color">x</p><p id="h1b" class="b" data-check="color">x</p><p id="h1c" class="c" data-check="color">x</p><div><p id="h1d" class="d" data-check="color">x</p></div><p id="h1e" class="e" data-check="color">x</p><p id="h1f" class="f" data-check="color">x</p><p id="h1g" class="g" data-check="color">x</p><p id="h1h" class="h" data-check="color">x</p><p id="h1i" class="i" data-check="color">x</p><slot></slot></template><b id="h1s" class="ch" data-check="color"><i class="gch">x</i></b></x-h1><p class="aft"></p>
+<!-- a rule that names no host is asked of one when a rule of its sheet does, one of no set of its own (an & does, a :host does not) -->
+<x-h2 id="h2" data-check="color font-size"><template shadowrootmode="open"><style>
+:has(.ch) { color: red }
+:host { font-size: 24px }
+:host > * { & { } }
+:is(&, .z).q { }
+</style><p>x</p></template><b class="ch"></b></x-h2>
+<x-h3 id="h3" data-check="color font-size order"><template shadowrootmode="open"><style>
+:has(.ch) { color: green }
+:not(:has(.zz)) { font-size: 24px }
+:has(.zz) { order: 5 }
+:is(.a &, .z) { }
+</style><style>:has(.ch) { color: red; order: 6 }</style><p>x</p></template><b class="ch"></b></x-h3>
+<x-h4 id="h4" data-check="color"><template shadowrootmode="open"><style>
+:has(.ch) { color: green }
+* { & { } }
+</style><p>x</p></template><b class="ch"></b></x-h4>
+
+<!-- ::slotted() in an @scope: the roots are of the assigned element's own tree, the host among them -->
+<div class="lw"><x-t1 id="t1" class="k"><template shadowrootmode="open"><style>
+@scope (.k) { ::slotted(.a) { color: green } :scope ::slotted(.b) { color: green } & ::slotted(.c) { color: red } }
+@scope (.g) { ::slotted(.d) { color: red } }
+@scope { ::slotted(.e) { color: green } .g > ::slotted(.f) { color: green } > ::slotted(.g) { color: red } }
+@scope (.h) { ::slotted(.h) { color: green } }
+@scope to (.i) { ::slotted(.i) { color: red } ::slotted(.j) { color: green } }
+@scope (:host) { ::slotted(.l) { color: red } }
+@scope (.lw) { ::slotted(.m) { color: green } }
+@scope (.m) { ::slotted(.m) { font-size: 24px } }
+@scope (.lw) { ::slotted(.m) { font-size: 20px } }
+</style><div class="g"><slot></slot></div></template><b id="t1a" class="a" data-check="color">x</b><b id="t1b" class="b" data-check="color">x</b><b id="t1c" class="c" data-check="color">x</b><b id="t1d" class="d" data-check="color">x</b><b id="t1e" class="e" data-check="color">x</b><b id="t1f" class="f" data-check="color">x</b><b id="t1g" class="g" data-check="color">x</b><b id="t1h" class="h" data-check="color">x</b><b id="t1i" class="i" data-check="color">x</b><b id="t1j" class="j" data-check="color">x</b><b id="t1l" class="l" data-check="color">x</b><b id="t1m" class="m" data-check="color font-size">x</b></x-t1></div>
+
+<!-- layers, a set a tree -->
+<x-l1 id="l1"><template shadowrootmode="open"><style>
+@layer two { p { color: red } }
+@layer one { p { color: green } }
+</style><p id="l1p" data-check="color">x</p></template></x-l1>
+<p class="lay" id="lay" data-check="color">x</p>
+
+<!-- the names of a tree's sheets -->
+<x-k1 id="k1" data-check="animation-name color"><template shadowrootmode="open"><style>
+@keyframes kf { from, to { color: rgb(4, 5, 6) } }
+@property --own { syntax: "<length>"; inherits: false; initial-value: 5px }
+:host { animation: kf 1s infinite }
+.a { animation: kf 1s infinite }
+.b { animation: outer 1s infinite; color: green }
+.c { --reg: 1em; font-size: 10px; text-indent: var(--own, 3px) }
+.d { animation: inherit }
+</style><p id="k1a" class="a" data-check="color"><i id="k1d" class="d" data-check="color">x</i></p><p id="k1b" class="b" data-check="color">x</p><p id="k1c" class="c" data-check="--reg text-indent">x</p><p id="k1s" style="animation: kf 1s infinite" data-check="color">x</p><slot></slot></template><b id="k1l" style="animation: kf 1s infinite" data-check="color">x</b></x-k1>
+<x-k2 id="k2" data-check="color"><template shadowrootmode="open"><style>
+@keyframes kf { from, to { color: rgb(4, 5, 6) } }
+p { animation: inherit }
+</style><p id="k2p" data-check="color">x</p></template></x-k2>
+</body>
+</html>

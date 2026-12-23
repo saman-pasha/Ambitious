@@ -3,13 +3,13 @@
      for cut short; its console is this browser's own (tests/integ/script-cors.expect) -->
 <script src="cors-lib.js"></script><body>
 <script>
-const x = new XMLHttpRequest();
+const xr = new XMLHttpRequest();
 (async () => {
   for (const n of [8000, 9000, 10 << 20]) {
     const u = B + '/r/x?h=Access-Control-Allow-Origin:%20*&z=' + 'z'.repeat(n);
     await fetch(u).then((r) => console.log(n + ': ' + r.status), (e) => console.log(n + ': ' + e.message));
-    await new Promise((d) => { x.open('GET', u); x.onloadend = d; x.send(); });
-    console.log(n + ', by XMLHttpRequest: ' + x.status);
+    await new Promise((d) => { xr.open('GET', u); xr.onloadend = d; xr.send(); });
+    console.log(n + ', by XMLHttpRequest: ' + xr.status);
     await new Promise((d) => { const s = document.createElement('script'); s.src = u; s.onload = s.onerror = (e) => { console.log(n + ', as a script: ' + e.type); d(); }; document.head.append(s); });
   }
   console.log('done');

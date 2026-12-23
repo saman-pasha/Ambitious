@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""tools/gen-big-page.py SECTIONS > page.html -- a large page to measure the engine with:
-SECTIONS sections, each a heading, paragraphs with links and emphasis, a list and a
-table, under a stylesheet of some sixty rules. Deterministic."""
+"""tools/gen-big-page.py SECTIONS [--nested] > page.html -- a large page to measure the
+engine with: SECTIONS sections, each a heading, paragraphs with links and emphasis, a list
+and a table, under a stylesheet of some sixty rules; with --nested the same rules, a
+section's nested in its class's (CSS Nesting 1). Deterministic."""
 import sys
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 100
 out = ["<!DOCTYPE html><html lang=en><head><title>A large page</title><style>"]
 out.append("body { font: 15px/1.5 Georgia, serif; margin: 0 auto; max-width: 760px; padding: 0 12px }")
-for i in range(20):
+nested = "--nested" in sys.argv
+for i in range(20 if nested else 0):
+    out.append(".s%d { h2 { color: #%02x3355; border-bottom: 1px solid #ccc } & p:nth-child(odd) { background: #f8f8f8 }" % (i, (i * 37) % 256))
+    out.append("section& li:first-child { font-weight: bold } td { padding: 2px 6px; border: 1px solid #ddd } }")
+for i in range(0 if nested else 20):
     out.append(".s%d h2 { color: #%02x3355; border-bottom: 1px solid #ccc } .s%d p:nth-child(odd) { background: #f8f8f8 }" % (i, (i * 37) % 256, i))
     out.append("section.s%d li:first-child { font-weight: bold } .s%d td { padding: 2px 6px; border: 1px solid #ddd }" % (i, i))
 out.append("</style></head><body><h1>A large page</h1>")

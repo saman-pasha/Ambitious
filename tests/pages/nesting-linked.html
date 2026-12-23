@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Nested rules in linked and imported sheets</title>
+<!-- PLAN.md 12bd: nested rules where a link and an @import bring them: their layers,
+     and an @scope without roots rooted at the link's parent, the body here (tests/integ/cssref.sh) -->
+<style>
+.box { order: 1; .in { order: 2 } }
+</style>
+</head>
+<body>
+<link rel="stylesheet" href="import/nested.css">
+<div id="a" class="box" data-check="color order top left right">
+  <p id="b" class="in" data-check="order flex-grow top left right bottom">x</p>
+  <div><p id="c" class="in" data-check="order flex-grow top left right bottom">y</p></div>
+</div>
+<div id="d" class="box" data-check="color order top left right"><div class="in"><div id="e" class="box" data-check="color order top left right">z</div></div></div>
+</body>
+</html>

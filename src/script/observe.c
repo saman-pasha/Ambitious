@@ -42,10 +42,11 @@ amb_interface(script);
 #include "../js/js.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/observe.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 
-enum { SO_CTOR = SH_OBSERVE_FIRST, SO_OBSERVE, SO_DISCONNECT, SO_TAKE, SO_NOTIFY, SO_ILLEGAL, SO_N };
 /* a registration's options, as bits */
 #define SO_CHILD 1u
 #define SO_ATTR 2u
@@ -58,17 +59,11 @@ enum { SO_CTOR = SH_OBSERVE_FIRST, SO_OBSERVE, SO_DISCONNECT, SO_TAKE, SO_NOTIFY
 enum { SO_T_CHILD = 1, SO_T_ATTR, SO_T_DATA };
 
 static uint32_t so_atom(js_vm *vm, const char *s) { return js_atom_ascii(vm, s); }
-static void so_def(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, so_atom(vm, name), v, 0); }
 /* a node's wrapper while it is the node it was (its generation), else null */
 static jv so_node(js_vm *vm, uint32_t x, uint32_t gen) {
     const dom_document *d = vm->host->d;
     if (!x || x >= d->node_len || !d->node[x].live || d->node[x].gen != gen) return JV_NULL;
     return sh_wrap(vm, x);
-}
-/* the observer of a MutationObserver object: its place in the host's list plus one, 0 for none */
-static uint32_t so_this(js_vm *vm, jv thisv) {
-    if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST || vm->objs[jv_idx(thisv)].c != HK_OBSERVER) return 0;
-    return vm->objs[jv_idx(thisv)].a;
 }
 
 /* ---- the log, made records ---- */
@@ -288,25 +283,24 @@ void script_observe_flush(js_vm *vm) {
 static jv so_list(js_vm *vm, const sh_mrec *rec, int removed) {
     struct js_host *h = vm->host;
     uint32_t a = js_array_new(vm, 0);
-    js_set_proto(vm, a, h->protos[HP_NODELIST]);
     for (uint32_t m = 0; m < rec->nlen; m += 2) {
         uint32_t x = h->mnodes[rec->noff + m];
         if (((x & 0x80000000u) != 0) != removed) continue;
         js_array_push(vm, a, so_node(vm, x & 0x7FFFFFFFu, h->mnodes[rec->noff + m + 1]));
     }
-    return jv_obj(a);
+    return sh_fixed_list(vm, IDL_NodeList, a);
 }
 static jv so_record(js_vm *vm, const sh_mrec *rec) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
-    uint32_t o = js_obj_new(vm, JK_PLAIN, h->protos[HP_MUTATIONRECORD]);
+    uint32_t o = idl_new(vm, IDL_MutationRecord, 0);
     static const char *const types[] = { "", "childList", "attributes", "characterData" };
-    so_def(vm, o, "type", sh_cstr(vm, types[rec->type]));
-    so_def(vm, o, "target", so_node(vm, rec->target, rec->tgen));
-    so_def(vm, o, "addedNodes", so_list(vm, rec, 0));
-    so_def(vm, o, "removedNodes", so_list(vm, rec, 1));
-    so_def(vm, o, "previousSibling", rec->type == SO_T_CHILD && rec->prev ? so_node(vm, rec->prev, rec->pgen) : JV_NULL);
-    so_def(vm, o, "nextSibling", rec->type == SO_T_CHILD && rec->next ? so_node(vm, rec->next, rec->ngen) : JV_NULL);
+    idl_set_field(vm, o, MutationRecord_type, sh_cstr(vm, types[rec->type]));
+    idl_set_field(vm, o, MutationRecord_target, so_node(vm, rec->target, rec->tgen));
+    idl_set_field(vm, o, MutationRecord_addedNodes, so_list(vm, rec, 0));
+    idl_set_field(vm, o, MutationRecord_removedNodes, so_list(vm, rec, 1));
+    if (rec->type == SO_T_CHILD && rec->prev) idl_set_field(vm, o, MutationRecord_previousSibling, so_node(vm, rec->prev, rec->pgen));
+    if (rec->type == SO_T_CHILD && rec->next) idl_set_field(vm, o, MutationRecord_nextSibling, so_node(vm, rec->next, rec->ngen));
     jv name = JV_NULL, ns = JV_NULL, old = JV_NULL;
     if (rec->type == SO_T_ATTR) {
         /* the local name: the qualified name's part after its prefix */
@@ -319,9 +313,9 @@ static jv so_record(js_vm *vm, const sh_mrec *rec) {
         if (rec->ns && rec->ns < 4) ns = sh_cstr(vm, spaces[rec->ns]);
     }
     if (rec->had) old = sh_span(vm, d, rec->old);
-    so_def(vm, o, "attributeName", name);
-    so_def(vm, o, "attributeNamespace", ns);
-    so_def(vm, o, "oldValue", old);
+    if (name != JV_NULL) idl_set_field(vm, o, MutationRecord_attributeName, name);
+    if (ns != JV_NULL) idl_set_field(vm, o, MutationRecord_attributeNamespace, ns);
+    if (old != JV_NULL) idl_set_field(vm, o, MutationRecord_oldValue, old);
     return jv_obj(o);
 }
 /* an observer's records taken from its queue, as an array (*n of them); the queue emptied */
@@ -388,7 +382,7 @@ static jv so_observe(js_vm *vm, uint32_t mo, jv target, jv opts) {
     dom_document *d = h->d;
     uint32_t x = sh_node(vm, target, 0);
     if (vm->throwing) return JV_HOLE;
-    if (!x) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'observe' on 'MutationObserver': parameter 1 is not of type 'Node'.");
+    if (!x) return idl_throw(vm, "parameter 1 is not of type 'Node'.");
     int child = so_opt(vm, opts, "childList"), attrs = so_opt(vm, opts, "attributes"), cdata = so_opt(vm, opts, "characterData");
     int sub = so_opt(vm, opts, "subtree"), aold = so_opt(vm, opts, "attributeOldValue"), dold = so_opt(vm, opts, "characterDataOldValue");
     if (vm->throwing) return JV_HOLE;
@@ -399,8 +393,7 @@ static jv so_observe(js_vm *vm, uint32_t mo, jv target, jv opts) {
     int has_filter = filter != JV_UNDEF;
     if (has_filter) {
         if (!jv_is_obj(filter))
-            return js_throw_msg(vm, vm->type_error_proto,
-                                "Failed to execute 'observe' on 'MutationObserver': Failed to read the 'attributeFilter' property from 'MutationObserverInit': The provided value cannot be converted to a sequence.");
+            return idl_throw(vm, "Failed to read the 'attributeFilter' property from 'MutationObserverInit': The provided value cannot be converted to a sequence.");
         jv lv = js_get(vm, filter, so_atom(vm, "length"));
         uint32_t n = jv_is_num(lv) ? (uint32_t)jv_dbl(lv) : 0;
         for (uint32_t i = 0; i < n; i++) {
@@ -416,24 +409,14 @@ static jv so_observe(js_vm *vm, uint32_t mo, jv target, jv opts) {
        value or a filter without what it is of come before that one's) */
     if ((aold == 1 || has_filter) && attrs < 0) attrs = 1;
     if (dold == 1 && cdata < 0) cdata = 1;
-    static const char *const pre = "Failed to execute 'observe' on 'MutationObserver': ";
-    char msg[300];
-    if (aold == 1 && attrs != 1) {
-        snprintf(msg, sizeof msg, "%sThe options object may only set 'attributeOldValue' to true when 'attributes' is true or not present.", pre);
-        return js_throw_msg(vm, vm->type_error_proto, msg);
-    }
-    if (has_filter && attrs != 1) {
-        snprintf(msg, sizeof msg, "%sThe options object may only set 'attributeFilter' when 'attributes' is true or not present.", pre);
-        return js_throw_msg(vm, vm->type_error_proto, msg);
-    }
-    if (dold == 1 && cdata != 1) {
-        snprintf(msg, sizeof msg, "%sThe options object may only set 'characterDataOldValue' to true when 'characterData' is true or not present.", pre);
-        return js_throw_msg(vm, vm->type_error_proto, msg);
-    }
-    if (child != 1 && attrs != 1 && cdata != 1) {
-        snprintf(msg, sizeof msg, "%sThe options object must set at least one of 'attributes', 'characterData', or 'childList' to true.", pre);
-        return js_throw_msg(vm, vm->type_error_proto, msg);
-    }
+    if (aold == 1 && attrs != 1)
+        return idl_throw(vm, "The options object may only set 'attributeOldValue' to true when 'attributes' is true or not present.");
+    if (has_filter && attrs != 1)
+        return idl_throw(vm, "The options object may only set 'attributeFilter' when 'attributes' is true or not present.");
+    if (dold == 1 && cdata != 1)
+        return idl_throw(vm, "The options object may only set 'characterDataOldValue' to true when 'characterData' is true or not present.");
+    if (child != 1 && attrs != 1 && cdata != 1)
+        return idl_throw(vm, "The options object must set at least one of 'attributes', 'characterData', or 'childList' to true.");
     uint32_t bits = (child == 1 ? SO_CHILD : 0) | (attrs == 1 ? SO_ATTR : 0) | (cdata == 1 ? SO_DATA : 0) | (sub == 1 ? SO_SUBTREE : 0) |
                     (aold == 1 ? SO_ATTR_OLD : 0) | (dold == 1 ? SO_DATA_OLD : 0) | (has_filter ? SO_FILTER : 0);
     uint32_t foff = (uint32_t)len(h->mfilter);
@@ -486,47 +469,45 @@ static jv so_observe(js_vm *vm, uint32_t mo, jv target, jv opts) {
     return JV_UNDEF;
 }
 
-jv script_observe_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
-    (void)callee;
+/* ---- the members (src/script/idl/observe.pl) ---- */
+
+jv script_observe_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
+    (void)m;
+    (void)newt;
     struct js_host *h = vm->host;
-    *handled = 1;
-    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
-    if (id == SO_ILLEGAL) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
-    if (id == SO_NOTIFY) { so_notify(vm); return JV_UNDEF; }
-    if (id == SO_CTOR) {
-        if (!js_is_callable(vm, a0))
-            return js_throw_msg(vm, vm->type_error_proto, "Failed to construct 'MutationObserver': parameter 1 is not of type 'Function'.");
-        uint32_t o = js_obj_new(vm, JK_HOST, h->protos[HP_MUTATIONOBSERVER]);
-        vm->objs[o].c = HK_OBSERVER;
-        sh_mo mo;
-        memset(&mo, 0, sizeof mo);
-        mo.obj = o;
-        mo.fn = jv_idx(a0);
-        mo.run = vm->cur_run;
-        script_observer_h rh = observer_new(h->rt);
-        h->rt->observer[rh.index].run = vm->cur_run;
-        mo.rec = rh.index;
-        push(h->mos, mo);
-        vm->objs[o].a = (uint32_t)len(h->mos);
-        /* the callback kept: the observer object holds it */
-        js_define(vm, o, so_atom(vm, "\001callback"), a0, JS_SHAPE_HIDDEN);
-        return jv_obj(o);
-    }
-    uint32_t mo = so_this(vm, thisv);
-    if (!mo) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-    if (id == SO_OBSERVE) return so_observe(vm, mo, a0, a1);
-    if (id == SO_TAKE) {
-        uint32_t n = 0;
-        return so_take(vm, mo, &n);
-    }
-    if (id == SO_DISCONNECT) {
-        for (size_t i = 0; i < len(h->mregs); i++)
-            if (h->mregs[i].live && h->mregs[i].mo == mo) { h->mregs[i].live = 0; h->mreg_live--; }
-        for (size_t i = 0; i < len(h->mrecs); i++) if (h->mrecs[i].mo == mo) h->mrecs[i].live = 0;
-        if (h->mos[mo - 1].rec) h->rt->observer[h->mos[mo - 1].rec].disconnected = 1;
-        return JV_UNDEF;
-    }
-    *handled = 0;
+    jv a0 = js_arg(vm, args, argc, 0);
+    if (!js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
+    uint32_t o = idl_new(vm, iface, HK_OBSERVER);
+    sh_mo mo;
+    memset(&mo, 0, sizeof mo);
+    mo.obj = o;
+    mo.fn = jv_idx(a0);
+    mo.run = vm->cur_run;
+    script_observer_h rh = observer_new(h->rt);
+    h->rt->observer[rh.index].run = vm->cur_run;
+    mo.rec = rh.index;
+    push(h->mos, mo);
+    /* its place in the host's list, plus one */
+    vm->objs[o].a = (uint32_t)len(h->mos);
+    /* the callback kept: the observer object holds it */
+    idl_set_field(vm, o, KEPT_callback, a0);
+    return jv_obj(o);
+}
+jv script_observe_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    struct js_host *h = vm->host;
+    uint32_t mo = vm->objs[o].a, n = 0;
+    if (m == MutationObserver_observe) return so_observe(vm, mo, js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
+    if (m == MutationObserver_takeRecords) return so_take(vm, mo, &n);
+    /* disconnect() */
+    for (size_t i = 0; i < len(h->mregs); i++)
+        if (h->mregs[i].live && h->mregs[i].mo == mo) { h->mregs[i].live = 0; h->mreg_live--; }
+    for (size_t i = 0; i < len(h->mrecs); i++) if (h->mrecs[i].mo == mo) h->mrecs[i].live = 0;
+    if (h->mos[mo - 1].rec) h->rt->observer[h->mos[mo - 1].rec].disconnected = 1;
+    return JV_UNDEF;
+}
+jv script_observe_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
+    (void)id; (void)callee; (void)thisv; (void)args; (void)argc;
+    so_notify(vm);
     return JV_UNDEF;
 }
 
@@ -543,16 +524,6 @@ void script_observe_roots(js_vm *vm, vector<jv> *out) {
 }
 
 void script_observe_setup(js_vm *vm) {
-    struct js_host *h = vm->host;
-    uint32_t p = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_MUTATIONOBSERVER] = p;
-    sh_method(vm, p, "observe", SO_OBSERVE, 1);
-    sh_method(vm, p, "disconnect", SO_DISCONNECT, 0);
-    sh_method(vm, p, "takeRecords", SO_TAKE, 0);
-    sh_interface(vm, "MutationObserver", SO_CTOR, p);
-    uint32_t r = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_MUTATIONRECORD] = r;
-    sh_interface(vm, "MutationRecord", SO_ILLEGAL, r);
-    h->mo_fn = js_native_new(vm, SO_NOTIFY, so_atom(vm, "notify"), 0);
-    h->mo_pos = h->d->mutation_len;
+    vm->host->mo_fn = idl_native(vm, NATIVE_notify, JV_UNDEF);
+    vm->host->mo_pos = vm->host->d->mutation_len;
 }

@@ -1,0 +1,20 @@
+# boxes of tests/pages/nesting-names.html in Chromium (tools/bench/boxes.js): id, tag, x, y, width, height
+up x-c 8 9 64.625 17
+both x-c 82.625 9 88.109 17
+doc-inner p 180.734 9 9.828 17
+doc-both p 196.563 9 72.453 17
+defines x-c 279.016 9 9.828 17
+marker u 32.484 33 7.828 15
+inherits x-c 8 55 302 17
+inherited u 87.281 56 7.828 15
+slotted u 32.484 79 7.828 15
+light u 87.281 102 7.828 15
+attribute u 32.484 125 7.828 15
+extends u 55.969 148 7.828 15
+extends2 u 32.484 171 7.828 15
+between u 40.313 194 7.828 15
+falls x-c 8 217 64.625 17
+falls2 x-c 82.625 217 9.828 17
+hosted x-c 8 241 72.453 17
+host-rule x-c 90.453 241 17.656 17
+deep x-c 118.109 241 95.938 17
