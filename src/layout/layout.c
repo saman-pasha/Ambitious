@@ -9377,7 +9377,8 @@ static uint32_t lay_fw_beside(LCTX, const lay_fw *q, uint32_t c, const lay_len *
         int open = lay_side_room(&p, &o, &a, &size, &av);
         if (open) av = -1;
         /* one of a width of its own is laid out once */
-        if (!cb || (lay_apart(av, bk.av) && t->box[cb].how != LAYOUT_WIDTH_HOW_DECLARED && t->box[cb].how != LAYOUT_WIDTH_HOW_PERCENT)) {
+        int own_w = cb && (t->box[cb].how == LAYOUT_WIDTH_HOW_DECLARED || t->box[cb].how == LAYOUT_WIDTH_HOW_PERCENT);
+        if (!cb || (!own_w && lay_apart(av, bk.av))) {
             if (cb) lay_fw_undo(t, ab, fl, cb, f0, a0);
             bk.av = av;
             cb = lay_block(LARGS, q->b, c, q->w, 0, 0, 0, 0, &bk);
@@ -9390,6 +9391,7 @@ static uint32_t lay_fw_beside(LCTX, const lay_fw *q, uint32_t c, const lay_len *
         if (!open) {
             t->box[cb].ml = p.la ? at[0] : p.ml;
             t->box[cb].mr = p.ra ? q->w - at[0] - bw : p.mr;
+            if (t->box[cb].how != LAYOUT_WIDTH_HOW_DECLARED && t->box[cb].how != LAYOUT_WIDTH_HOW_PERCENT) t->box[cb].avail = av;
         }
         break;
     }
