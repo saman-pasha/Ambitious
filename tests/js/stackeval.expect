@@ -1,0 +1,47 @@
+top: at stackeval.js:6:13
+eval direct: at eval (eval at <anonymous> (stackeval.js:7:21), <anonymous>:1:1) | at stackeval.js:7:21
+eval nl: at eval (eval at <anonymous> (stackeval.js:8:17), <anonymous>:3:3) | at stackeval.js:8:17
+eval fn: at ef (eval at <anonymous> (stackeval.js:9:17), <anonymous>:1:25) | at eval (eval at <anonymous> (stackeval.js:9:17), <anonymous>:1:43) | at stackeval.js:9:17
+eval fn kept: at ef (eval at <anonymous> (stackeval.js:10:22), <anonymous>:1:25) | at stackeval.js:10:72
+eval anon: at eval (eval at <anonymous> (stackeval.js:11:19), <anonymous>:1:23) | at stackeval.js:11:67
+eval nested: at eval (eval at <anonymous> (eval at <anonymous> (stackeval.js:12:21)), <anonymous>:1:1) | at eval (eval at <anonymous> (stackeval.js:12:21), <anonymous>:1:1) | at stackeval.js:12:21
+eval nested 3: at eval (eval at <anonymous> (eval at <anonymous> (eval at <anonymous> (stackeval.js:13:23))), <anonymous>:1:1) | at eval (eval at <anonymous> (eval at <anonymous> (stackeval.js:13:23)), <anonymous>:1:1) | at eval (eval at <anonymous> (stackeval.js:13:23), <anonymous>:1:1) | at stackeval.js:13:23
+eval in fn: at eval (eval at named (stackeval.js:14:27), <anonymous>:1:1) | at named (stackeval.js:14:27) | at stackeval.js:15:20
+eval in method: at eval (eval at m (stackeval.js:16:27), <anonymous>:1:1) | at Object.m (stackeval.js:16:27) | at stackeval.js:17:27
+eval in arrow: at eval (eval at a (stackeval.js:16:63), <anonymous>:1:1) | at Object.a (stackeval.js:16:63) | at stackeval.js:17:58
+eval in getter: at eval (eval at get g (stackeval.js:16:104), <anonymous>:1:1) | at get g (stackeval.js:16:104) | at stackeval.js:17:90
+eval in ctor: at eval (eval at K (stackeval.js:18:36), <anonymous>:1:1) | at new K (stackeval.js:18:36) | at stackeval.js:19:22
+eval in class m: at eval (eval at m (stackeval.js:18:75), <anonymous>:1:8) | at eval (eval at m (stackeval.js:18:75), <anonymous>:1:23) | at K.m (stackeval.js:18:75) | at stackeval.js:19:66
+eval in static: at eval (eval at s (stackeval.js:18:131), <anonymous>:1:1) | at K.s (stackeval.js:18:131) | at stackeval.js:19:97
+eval in field: at eval (eval at <instance_members_initializer> (stackeval.js:18:161), <anonymous>:1:1) | at <instance_members_initializer> (stackeval.js:18:161) | at new K (stackeval.js:18:22) | at stackeval.js:19:125
+indirect: at eval (eval at <anonymous> (stackeval.js:20:27), <anonymous>:1:1) | at eval (<anonymous>) | at stackeval.js:20:27
+indirect nested: at eval (eval at <anonymous> (eval at <anonymous> (stackeval.js:21:34)), <anonymous>:1:1) | at eval (eval at <anonymous> (stackeval.js:21:34), <anonymous>:1:1) | at eval (<anonymous>) | at stackeval.js:21:34
+indirect fn: at ef (eval at <anonymous> (stackeval.js:22:30), <anonymous>:1:25) | at eval (eval at <anonymous> (stackeval.js:22:30), <anonymous>:1:43) | at eval (<anonymous>) | at stackeval.js:22:30
+eval call: at eval (eval at <anonymous> (stackeval.js:23:24), <anonymous>:1:1) | at eval (<anonymous>) | at stackeval.js:23:24
+Function: at eval (eval at <anonymous> (stackeval.js:24:18), <anonymous>:3:8) | at stackeval.js:24:55
+Function nl: at eval (eval at <anonymous> (stackeval.js:25:21), <anonymous>:4:8) | at stackeval.js:25:65
+Function multi: at eval (eval at <anonymous> (stackeval.js:26:24), <anonymous>:3:8) | at stackeval.js:26:76
+Function call: at Object.eval (eval at <anonymous> (stackeval.js:27:23), <anonymous>:3:8) | at stackeval.js:27:57
+Function method: at Object.eval [as q] (eval at <anonymous> (stackeval.js:27:23), <anonymous>:3:8) | at stackeval.js:28:68
+Function inner: at inn (eval at <anonymous> (stackeval.js:29:24), <anonymous>:3:33) | at eval (eval at <anonymous> (stackeval.js:29:24), <anonymous>:3:51) | at stackeval.js:29:92
+Function anon inner: at eval (eval at <anonymous> (stackeval.js:30:29), <anonymous>:3:30) | at eval (eval at <anonymous> (stackeval.js:30:29), <anonymous>:3:48) | at stackeval.js:30:94
+Function name set: at eval (eval at <anonymous> (stackeval.js:27:23), <anonymous>:3:8) | at stackeval.js:31:92 | at stackeval.js:31:99
+Function in fn: at eval (eval at <anonymous> (stackeval.js:27:23), <anonymous>:3:8) | at stackeval.js:32:94
+AsyncFunction: at Object.eval (eval at <anonymous> (stackeval.js:33:81), <anonymous>:3:13) | at stackeval.js:33:145 | at stackeval.js:33:173
+GenFunction: at eval (eval at <anonymous> (stackeval.js:34:80), <anonymous>:3:8) | at Generator.next (<anonymous>) | at stackeval.js:34:114 | at stackeval.js:34:130
+eval var fn: at evfn (eval at <anonymous> (stackeval.js:35:1), <anonymous>:1:33) | at stackeval.js:35:80
+eval decl: at evdecl (eval at <anonymous> (stackeval.js:36:1), <anonymous>:1:28) | at stackeval.js:36:73
+sourceURL: at eval (my-src.js:1:1) | at stackeval.js:37:19
+sourceURL fn: at sf (my-src.js:1:25) | at stackeval.js:38:97
+sourceURL Function: at eval (fsrc.js:3:8) | at stackeval.js:39:88
+sourceURL bad: at eval (eval at <anonymous> (stackeval.js:40:23), <anonymous>:1:1) | at stackeval.js:40:23
+sourceURL at: at eval (at-src.js:1:1) | at stackeval.js:41:22
+sourceMappingURL: at eval (eval at <anonymous> (stackeval.js:42:26), <anonymous>:1:1) | at stackeval.js:42:26
+gen: at g (stackeval.js:43:23) | at g.next (<anonymous>) | at stackeval.js:44:17
+gen obj: at Object.g (stackeval.js:43:23) | at g.next (<anonymous>) | at stackeval.js:44:60
+gen for: at g (stackeval.js:43:23) | at g.next (<anonymous>) | at stackeval.js:44:95
+gen fn receiver: at Object.g (stackeval.js:43:23) | at g.next (<anonymous>) | at stackeval.js:45:66 | at stackeval.js:45:82
+gen method: at Object.gm (stackeval.js:46:28) | at gm.next (<anonymous>) | at stackeval.js:47:28
+async method: at Object.am (stackeval.js:46:67) | at stackeval.js:48:4
+then: at stackeval.js:50:43
+async gen method: at Object.agm (stackeval.js:46:107) | at agm.next (<anonymous>) | at stackeval.js:49:10

@@ -40,6 +40,8 @@ static void px_value_text(js_vm *vm, jv v, vector<char> *out);
 /* the trap name of p's handler: the function, JV_UNDEF for none, JV_HOLE with a TypeError
    thrown when p was revoked or the trap is not a function */
 static jv px_trap(js_vm *vm, uint32_t p, const char *name) {
+    /* (a proxy of a proxy of a proxy: each one's methods the next's, in C) */
+    if (!js_c_room(vm)) return JV_HOLE;
     uint32_t h = vm->objs[p].b;
     if (!h) {
         char m[120];
@@ -352,8 +354,8 @@ static int px_ordinary_define(js_vm *vm, uint32_t o, uint32_t key, const px_desc
     if (vm->throwing) return -1;
     if (!in_shape) { js_define(vm, o, key, nv, nf); return 1; }
     if (of == nf) {
-        if (acc) {
-            /* the pair in place: its getter and setter given */
+        if (acc && jv_idx(old) != vm->stack_acc) {
+            /* the pair in place: its getter and setter given (every error's stack one pair: not in it) */
             if (vm->objs[o].flags & JO_WATCHED) js_touch(vm);
             vm->objs[jv_idx(old)].x = vm->objs[jv_idx(nv)].x;
             vm->objs[jv_idx(old)].a = vm->objs[jv_idx(nv)].a;
@@ -626,7 +628,7 @@ static int px_set_proto(js_vm *vm, uint32_t o, jv np) {
         if (o == vm->object_proto || (vm->objs[o].flags & JO_FIXED_PROTO)) return 0;
         if (!(vm->objs[o].flags & JO_EXTENSIBLE)) return 0;
         /* no cycle */
-        for (uint32_t x = p, d = 0; x && d < 10000; d++) {
+        for (uint32_t x = p, d = 0; x && d < JS_PROTO_MAX; d++) {
             if (x == o) return 0;
             if (vm->objs[x].kind == JK_PROXY) break;
             x = vm->objs[x].proto;
@@ -913,7 +915,7 @@ jv js_proxy_call(js_vm *vm, uint32_t p, jv thisv, uint32_t args, uint32_t argc, 
    up the prototypes, a getter called with the receiver as this */
 static jv px_ordinary_get(js_vm *vm, uint32_t o, uint32_t key, jv receiver) {
     if (receiver == jv_obj(o) && vm->objs[o].kind != JK_PROXY) return js_get(vm, receiver, key);
-    for (uint32_t x = o, d = 0; x && d < 10000; d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; d++) {
         if (vm->objs[x].kind == JK_PROXY) return js_proxy_get(vm, x, key, receiver);
         jv v;
         uint32_t f = 0;
@@ -935,7 +937,7 @@ static jv px_ordinary_get(js_vm *vm, uint32_t o, uint32_t key, jv receiver) {
    [[GetOwnProperty]] and [[DefineOwnProperty]], a proxy's traps among them) */
 static int px_ordinary_set(js_vm *vm, uint32_t o, uint32_t key, jv v, jv receiver) {
     if (receiver == jv_obj(o) && vm->objs[o].kind != JK_PROXY) return js_set(vm, receiver, key, v);
-    for (uint32_t x = o, d = 0; x && d < 10000; d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; d++) {
         if (vm->objs[x].kind == JK_PROXY) return js_proxy_set(vm, x, key, v, receiver);
         px_desc cur;
         int h = px_ordinary_own(vm, x, key, &cur);
@@ -1033,7 +1035,7 @@ static void px_super_refused(js_vm *vm, jv obj, uint32_t key, uint32_t why) {
    px_ordinary_set; a failure in strict code V8's TypeError: an accessor without a setter (its holder named), a
    property read-only (the receiver named), a new one on an object not extensible, a proxy's trap's false */
 int js_super_set(js_vm *vm, uint32_t o, uint32_t key, jv v, jv receiver, int strict) {
-    for (uint32_t x = o, d = 0; x && d < 10000; d++) {
+    for (uint32_t x = o, d = 0; x && d < JS_PROTO_MAX; d++) {
         if (vm->objs[x].kind == JK_PROXY) {
             int r = js_proxy_set(vm, x, key, v, receiver);
             if (vm->throwing) return 0;
@@ -1145,6 +1147,19 @@ static jv px_define_refused(js_vm *vm, uint32_t o, uint32_t key) {
     return px_error(vm, "Cannot define property ", key, 1, ", object is not extensible", 0, 0, "");
 }
 
+int js_define_pair(js_vm *vm, uint32_t o, uint32_t key, uint32_t acc) {
+    px_desc d;
+    memset(&d, 0, sizeof d);
+    d.has = PD_GET | PD_SET | PD_ENUMERABLE | PD_CONFIGURABLE;
+    d.value = JV_UNDEF;
+    d.get = vm->objs[acc].x;
+    d.set = vm->objs[acc].a ? jv_obj(vm->objs[acc].a) : JV_UNDEF;
+    d.configurable = 1;
+    int r = px_define_desc(vm, o, key, &d);
+    if (r == 0) px_define_refused(vm, o, key);
+    return r > 0;
+}
+
 /* every own property non-configurable (sealed), and non-writable too (frozen)? the object
    not extensible: SetIntegrityLevel's test */
 static int px_integrity(js_vm *vm, uint32_t o, int frozen) {
@@ -1155,7 +1170,12 @@ static int px_integrity(js_vm *vm, uint32_t o, int frozen) {
     if (vm->throwing) return -1;
     for (uint32_t i = 0; i < vm->objs[keys].b; i++) {
         px_desc d;
-        uint32_t key = px_key_of(vm, js_array_get(vm, keys, i));
+        uint32_t key = px_key_of(vm, js_array_get(vm, keys, i)), ix;
+        /* V8's: a typed array's elements keep it from being frozen, not from being sealed */
+        if (vm->objs[o].kind == JK_TYPEDARRAY && js_atom_index(vm, key, &ix)) {
+            if (frozen) return 0;
+            continue;
+        }
         int h = px_own(vm, o, key, &d);
         if (h < 0) return -1;
         if (!h) continue;
@@ -1191,7 +1211,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         uint32_t p = js_obj_new(vm, JK_PROXY, 0);
         vm->objs[p].a = jv_idx(a0);
         vm->objs[p].b = jv_idx(a1);
-        vm->objs[p].c = (uint32_t)js_is_callable(vm, a0);
+        vm->objs[p].c = !js_is_callable(vm, a0) ? 0 : js_is_constructor(vm, a0) ? 3 : 5;
         /* a key no script can name (the symbol that is none): a shape no ordinary object has */
         js_define(vm, p, JS_SYM_KEY, JV_UNDEF, JS_SHAPE_HIDDEN);
         if (which == JPX_PROXY) return jv_obj(p);
@@ -1399,7 +1419,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             while (js_iter_step(vm, jv_idx(it), &x)) {
                 jv k = x, v = JV_UNDEF;
                 if (which == JPX_WEAKMAP) {
-                    if (!jv_is_obj(x)) { js_iter_close(vm, jv_idx(it)); return js_throw_msg(vm, vm->type_error_proto, "Iterator value is not an entry object"); }
+                    if (!jv_is_obj(x)) { js_iter_close(vm, jv_idx(it)); return js_value_error(vm, "Iterator value ", x, " is not an entry object"); }
                     k = js_get_value(vm, x, jv_num(0));
                     v = js_get_value(vm, x, jv_num(1));
                     if (vm->throwing) return JV_HOLE;
@@ -1518,7 +1538,7 @@ static uint32_t px_ctor(js_vm *vm, const char *name, uint32_t id, uint32_t nargs
     return c;
 }
 static void px_tag(js_vm *vm, uint32_t proto, const char *tag) {
-    js_define(vm, proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, tag)), JS_SHAPE_HIDDEN);
+    js_define(vm, proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, tag)), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 }
 
 /* Proxy, Reflect and the weak collections; first, the native id of JPX_PROXY */

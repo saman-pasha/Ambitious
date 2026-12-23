@@ -1,0 +1,149 @@
+Sub: sub
+    at stack-places.html:7:49
+TypeError: sub2
+    at stack-places.html:7:111
+Sub
+    at stack-places.html:7:142
+Error: tab
+    at stack-places.html:11:23
+Error: same line
+    at stack-places.html:11:70
+uni Error: uni
+    at HTMLElement.onclick (stack-places.html:12:88)
+    at stack-places.html:12:111
+body Error: i
+    at inner (stack-places.html:7:29)
+    at HTMLBodyElement.onclick (stack-places.html:8:23)
+    at stack-places.html:12:111
+html Error: h
+    at HTMLHtmlElement.onclick (stack-places.html:2:73)
+    at stack-places.html:12:111
+Error: uni script
+    at stack-places.html:12:132
+Error: indented
+    at stack-places.html:14:17
+body Error: i
+    at inner (stack-places.html:7:29)
+    at HTMLBodyElement.onclick (stack-places.html:8:23)
+    at stack-places.html:16:7
+html Error: h
+    at HTMLHtmlElement.onclick (stack-places.html:2:73)
+    at stack-places.html:16:7
+body Error: i
+    at inner (stack-places.html:7:29)
+    at HTMLBodyElement.onclick (stack-places.html:8:23)
+    at stack-places.html:16:18
+html Error: h
+    at HTMLHtmlElement.onclick (stack-places.html:2:73)
+    at stack-places.html:16:18
+body Error: i
+    at inner (stack-places.html:7:29)
+    at HTMLBodyElement.onclick (stack-places.html:8:23)
+    at stack-places.html:16:29
+html Error: h
+    at HTMLHtmlElement.onclick (stack-places.html:2:73)
+    at stack-places.html:16:29
+body Error: i
+    at inner (stack-places.html:7:29)
+    at HTMLBodyElement.onclick (stack-places.html:8:23)
+    at stack-places.html:16:52
+html Error: h
+    at HTMLHtmlElement.onclick (stack-places.html:2:73)
+    at stack-places.html:16:52
+f Error: f
+    at HTMLParagraphElement.onfocus (stack-places.html:9:118)
+    at stack-places.html:16:63
+prop Error: prop
+    at p.onclick (stack-places.html:17:51)
+    at stack-places.html:17:76
+body Error: i
+    at inner (stack-places.html:7:29)
+    at HTMLBodyElement.onclick (stack-places.html:8:23)
+    at stack-places.html:17:76
+html Error: h
+    at HTMLHtmlElement.onclick (stack-places.html:2:73)
+    at stack-places.html:17:76
+ins Error: ins
+    at <anonymous>:1:20
+    at stack-places.html:18:119
+Error: ext
+    at ext (stack-ext.js:2:31)
+    at stack-ext.js:2:52
+Error: written
+    at <anonymous>:1:13
+    at stack-places.html:41:18
+126 TypeError: Cannot read properties of null (reading 'x')
+    at named.js:1:69
+    at named.js:1:99
+Error: module
+    at stack-places.html:33:33
+load Error: l
+    at onload (stack-places.html:6:53)
+st Error: st
+    at <anonymous>:1:19
+obj timer Error: ot
+    at <anonymous>:1:26
+tf Error: tf
+    at tf (<anonymous>:1:24)
+    at <anonymous>:2:19
+iv Error: iv
+    at <anonymous>:1:19
+error: ReferenceError: undefinedFn is not defined
+    at HTMLParagraphElement.onclick (stack-places.html:8:33)
+    at stack-places.html:16:7
+error: Error: q
+    at HTMLParagraphElement.onclick (stack-places.html:9:107)
+    at stack-places.html:16:18
+error: ReferenceError: a is not defined
+    at HTMLParagraphElement.onclick (stack-places.html:10:57)
+    at stack-places.html:16:29
+error: Error: ins2
+    at <anonymous>:2:9
+    at stack-places.html:19:112
+error: RangeError: lis
+    at HTMLDocument.<anonymous> (stack-places.html:28:59)
+    at stack-places.html:28:95
+error: Error: mt
+    at mt (stack-places.html:29:42)
+error: Error: then
+    at then (stack-places.html:30:52)
+error: Error: af
+    at af (stack-places.html:31:46)
+error: SyntaxError: Unexpected token ';'
+error: Error: nf
+    at eval (eval at <anonymous> (stack-places.html:1:1), <anonymous>:3:7)
+    at stack-places.html:42:46
+error: Error: ev
+    at eval (eval at <anonymous> (stack-places.html:1:1), <anonymous>:1:7)
+    at stack-places.html:43:9
+error: Error: om
+    at Object.m (stack-places.html:44:33)
+    at stack-places.html:44:57
+error: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at stack-places.html:45:14
+error: TypeError: Cannot read properties of null (reading 'foo')
+    at cb (stack-places.html:46:42)
+    at Array.forEach (<anonymous>)
+    at stack-places.html:46:13
+error: RangeError: Maximum call stack size exceeded
+    at deep (stack-places.html:47:22)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+    at deep (stack-places.html:47:27)
+error: Error: modthrow
+    at inmod (stack-places.html:33:80)
+    at stack-places.html:33:105
+error: ReferenceError: nosuch is not defined
+    at stack-places.html:35:11
+error: TypeError: tmo
+    at stack-places.html:22:38
+error: ReferenceError: undefinedInTimer is not defined
+    at <anonymous>:1:1
+error: SyntaxError: Unexpected identifier 'error'

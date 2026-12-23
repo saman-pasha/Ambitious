@@ -315,9 +315,11 @@ int script_custom_face(const struct js_host *h, uint32_t x);
 int script_custom_will_validate(js_vm *vm, uint32_t x);
 void script_custom_reset(js_vm *vm, uint32_t form);
 jv script_custom_create_is(js_vm *vm, const char *name, size_t n, const char *is, size_t isn);
-/* a shadow root's host (0: x is none); an event's next node on its path (a slotted node's
-   slot, a shadow root's host when composed); a node retargeted against another */
+/* a shadow root's host (0: x is none); the next node within scope in shadow-including tree order (a host's shadow tree
+   before its children); an event's next node on its path (a slotted node's slot, a shadow root's host when composed); a
+   node retargeted against another */
 uint32_t script_shadow_host(const dom_document *d, uint32_t x);
+uint32_t script_next_inside(const dom_document *d, uint32_t c, uint32_t scope);
 uint32_t script_event_parent(const dom_document *d, uint32_t x, uint32_t target, int composed);
 uint32_t script_retarget(const dom_document *d, uint32_t a, uint32_t b);
 /* the slots whose assigned nodes changed since they were last looked at, signalled (their slotchange

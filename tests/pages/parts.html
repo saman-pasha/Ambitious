@@ -23,7 +23,7 @@ const D = (l) => { const s = l.sheet; return [!!s, s ? s.cssRules.length : '', s
 const mk = (o, name) => { const l = document.createElement('link'); Object.assign(l, o); l.onload = l.onerror = (e) => at.push(name + ' ' + e.type + ' ' + D(l)); return l; };
 const step = async (name, f) => { log('-- ' + name); at.length = 0; const v = f(); if (v !== undefined) log('at once', v); await wait(150); for (const x of at) log(x); };
 addEventListener('load', async () => {
-  at.sort(); for (const x of at) log(x);
+  await wait(200); at.sort(); for (const x of at) log(x);
   let a, b, c;
   await step('a sheet put in', () => { a = mk({ rel: 'stylesheet', href: '/at/a.css' }, 'a'); head.append(a); Promise.resolve().then(() => at.push('microtask ' + a.sheet)); return D(a); });
   await step('one that is not there', () => { b = mk({ rel: 'stylesheet', href: '/r/b.css?s=404' }, 'b'); head.append(b); });
@@ -70,12 +70,17 @@ addEventListener('load', async () => {
   await step('taken out', () => { b.remove(); return of(b); });
   await step('from markup', () => { c = document.createElement('div'); c.innerHTML = '<img src="logo.png?6">'; c.firstChild.onload = (e) => at.push('markup ' + e.target.naturalWidth); });
   await step('a copy', () => { b = c.cloneNode(true); });
-  await step('decode', () => { const i = im('c'); i.src = 'logo.png?7'; i.decode().then(() => at.push('decoded ' + of(i))); });
+  await step('decode', () => { const i = new Image(); i.src = 'logo.png?7'; i.decode().then(() => at.push('decoded ' + of(i))); });
   await step('decode, there already', () => { a = im('d'); a.src = 'logo.png?7'; });
   await step('then', () => { a.decode().then(() => at.push('decoded')); });
-  await step('decode of one that is not there', () => { const j = im('e'); j.src = '/r/j.png?s=404'; j.decode().catch((e) => at.push(e.name + ': ' + e.message)); });
+  await step('decode of one that is not there', () => { const j = new Image(); j.src = '/r/j.png?s=404'; j.decode().catch((e) => at.push(e.name + ': ' + e.message)); });
   await step('decode of none', () => { new Image().decode().catch((e) => at.push(e.name + ': ' + e.message)); });
   await step('decode, then another address', () => { const j = im('f'); j.src = 'logo.png?8'; j.decode().then(() => at.push('decoded'), (e) => at.push(e.name + ': ' + e.message)); j.src = 'logo.png?9'; });
+  await step('in a shadow tree', () => { a = document.createElement('div'); b = a.attachShadow({ mode: 'open' }); b.innerHTML = '<p>text</p>'; c = mk({ rel: 'stylesheet', href: '/at/s.css' }, 's'); b.append(c); return D(c); });
+  await step('its host put in', () => { document.body.append(a); });
+  await step('an image there', () => { const i = im('there'); i.src = 'logo.png?10'; b.append(i); });
+  await step('its host taken out', () => { a.remove(); return D(c); });
+  await step('and back', () => { document.body.append(a); });
   await step('a listener at the document', () => { document.addEventListener('load', (e) => at.push('captured ' + e.target.localName), true); head.append(mk({ rel: 'stylesheet', href: '/at/z.css' }, 'z')); });
   log('done');
 });

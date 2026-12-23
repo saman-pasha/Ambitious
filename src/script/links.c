@@ -160,8 +160,15 @@ void script_base_keep(js_vm *vm, uint32_t script, const char *url, size_t n) {
 uint32_t script_import_base(js_vm *vm, uint32_t script) {
     struct js_host *h = vm->host;
     if (!h) return 0;
-    /* (a timer's text: the document's base as it is now, and no referrer, as Chromium has it) */
-    if (script == JS_SCRIPT_LATER) return 0;
+    if (script == JS_SCRIPT_LATER) {
+        /* a timer's text: the document's base as it is now, a space after it, which no URL ends in: what it asks for
+           names no referrer (as Chromium's does not) */
+        char now[8401];
+        sh_base_url(vm, now, 8400);
+        size_t n = strlen(now);
+        now[n] = ' ';
+        return js_str_utf8(vm, now, n + 1);
+    }
     /* (sorted by the scripts' numbers, as they were run) */
     size_t lo = 0, hi = len(h->sbase);
     while (lo < hi) {

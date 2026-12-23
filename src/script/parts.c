@@ -145,7 +145,8 @@ static void pt_event(js_vm *vm, uint32_t x, uint32_t r, int kind, int now) {
     e.r = kind == PT_SHEET || kind == PT_IMAGE ? r : 0;
     e.done = 0;
     push(h->pt_events, e);
-    if (!now) sh_task(vm, 0, SH_TASK_PART, (uint32_t)len(h->pt_events) - 1);
+    /* (after 1 ms of the page's time, as every answer: a page that asks again at each error comes to its end) */
+    if (!now) sh_task(vm, 1, SH_TASK_PART, (uint32_t)len(h->pt_events) - 1);
 }
 /* the console's lines of one that did not come */
 static void pt_lines(js_vm *vm, uint32_t r, int kind) {
