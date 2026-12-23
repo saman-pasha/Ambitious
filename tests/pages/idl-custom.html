@@ -33,4 +33,8 @@ L('without class', function () { var o = document.createElement('x-old'); return
 // Babel's loops over a prototype chain, and an element's own accessors by a library
 L('observed properties', function () { var e = document.createElement('div'), seen = []; ['id', 'title', 'className'].forEach(function (k) { var p = e; while (p && !Object.getOwnPropertyDescriptor(p, k)) p = Object.getPrototypeOf(p); var d = Object.getOwnPropertyDescriptor(p, k); Object.defineProperty(e, k, { configurable: true, enumerable: d.enumerable, get: function () { return d.get.call(this); }, set: function (v) { seen.push(p.constructor.name + '.' + k + '=' + v); d.set.call(this, v); } }); }); e.id = 1; e.title = 2; e.className = 3; return seen.join() + e.outerHTML; });
 L('elements in a map', function () { var m = new Map([[$('b1'), 1]]), w = new WeakMap([[document, 2]]); return m.get(document.querySelector('button')) + w.get(document) + String(new Set([document.body, document.body]).size); });
+// a promise refused, the receiver's and the arguments' errors in it
+[customElements.whenDefined, function () { return CustomElementRegistry.prototype.whenDefined.call({}, 'x-y'); }, function () { return customElements.whenDefined(); }, function () { return customElements.whenDefined('X'); }].reduce(function (p, f, i) {
+  return p.then(function () { var r; try { r = f('x-y'); } catch (e) { console.log(i, 'threw', e.message); return; } console.log(i, String(r)); return r.then(function (v) { console.log(i, 'given', v); }, function (e) { console.log(i, e.name + ': ' + e.message); }); });
+}, Promise.resolve());
 </script>

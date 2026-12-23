@@ -30,3 +30,4 @@ extended = "5,x,true,Mine,[object MouseEvent]" | 7
 modifiers = true | true | false | TypeError: Failed to execute 'getModifierState' on 'KeyboardEvent': 1 argument required, but only 0 present.
 listened to = "truetrue,true,true,20truenull" | "falsetrue"
 window objects = "800,600,24,landscape-primary,0" | "(min-width: 1px)truenulltrue" | "manual" | TypeError: Failed to execute 'pushState' on 'History': 2 arguments required, but only 0 present. | "2null" | TypeError: Failed to execute 'key' on 'Storage': 1 argument required, but only 0 present. | TypeError: Failed to execute 'setItem' on 'Storage': 2 arguments required, but only 1 present. | TypeError: Illegal invocation
+new.target = "NaN[object Object]" | true | "Object" | TypeError: Failed to construct 'Event': 1 argument required, but only 0 present.

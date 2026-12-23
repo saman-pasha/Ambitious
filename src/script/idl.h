@@ -17,7 +17,8 @@
    its case is ChildNode_remove.
    What a member's line can say more (tools/gen-idl.pl's head says all of it):
      NAME = same              its value is made once an object and kept (el.classList)
-     NAME = field(TYPE)       no C: the object holds it (idl_set_field(vm, o, Interface_NAME, v)); field(TYPE, DEFAULT)
+     NAME = field(TYPE)       no C: the object holds it (idl_set_field(vm, o, Interface_NAME, v)); field(TYPE, DEFAULT),
+                              the value until it is given (field(any) null, field(any, undefined))
      NAME = reflect(TYPE)     no C: a content attribute read and written (src/script/reflect.c)
      NAME = case(CASE)        another member's case
      handlers                 every on* attribute (no C: src/script/idl.c keeps the function, script.c calls it)
@@ -41,10 +42,14 @@
    PROPERTIES BY INDEX OR NAME (a list's items, a form's controls): properties('HTMLCollection', last) in the facts file
      (first: before the object's other properties, as [LegacyOverrideBuiltIns] has them), and in the unit
      script_AREA_own(vm, o, key, i, v, flags)   1 when o has one: by index (i its number; key may be 0), or by name (i
-                                                IDL_NAME, key its atom)
+                                                IDL_NAME, key its atom); *flags a property's (js.h): 0,
+                                                JS_SHAPE_READONLY (a list's item), JS_SHAPE_HIDDEN (not enumerated)
      script_AREA_names(vm, o, enumerable, arr)  their names, pushed onto arr, indexes first
-     script_AREA_put(vm, o, key, i, v, handled) one written: *handled 1 when it is the unit's to say (1 done, 2 refused)
-     script_AREA_delete(vm, o, key, i)          1 deleted, 0 refused, -1 none there
+     script_AREA_put(vm, o, key, i, v, handled) one written: *handled 1 when it is the unit's to say (1 done, 2 refused:
+                                                a list's index), else 1 returned and the property made as any object's
+     script_AREA_delete(vm, o, key, i)          1 deleted (or an index beyond the last), 0 refused, -1 none there
+     A list that stays as it is made needs no C: interface('FileList', [length = case('NodeList_length'), item =
+     case('NodeList_item'), iterator]). properties('FileList', last, nodes).  and sh_fixed_list(vm, IDL_FileList, array).
    THEN: make, and sh tests/integ/idl.sh write. It writes what a page sees anew (tests/ambitious.idl) with the counts,
      and names each member that is not as Chromium's. In a merge the generated files stay one side's (.gitattributes):
      make writes them from both sides' facts; add them, and run the gate's write again.

@@ -5,3 +5,11 @@ classes = "named 23truefalse[object Priv]" | "" | "x-priv"
 without class = "trueold titletrue" | "x-old"
 observed properties = "Element.id=1,HTMLElement.title=2,Element.className=3<div id=\"1\" title=\"2\" class=\"3\"></div>"
 elements in a map = "31"
+0 [object Promise]
+0 TypeError: Failed to execute 'whenDefined' on 'CustomElementRegistry': Illegal invocation
+1 [object Promise]
+1 TypeError: Failed to execute 'whenDefined' on 'CustomElementRegistry': Illegal invocation
+2 [object Promise]
+2 TypeError: Failed to execute 'whenDefined' on 'CustomElementRegistry': 1 argument required, but only 0 present.
+3 [object Promise]
+3 SyntaxError: Failed to execute 'whenDefined' on 'CustomElementRegistry': "X" is not a valid custom element name

@@ -20,6 +20,7 @@
 %%   properties('NodeList', WHEN).     its objects have properties by index or by name of their own, which the unit answers
 %%                                     (script_nodes_own, _names, _put, _delete): WHEN is first, before the object's
 %%                                     others (a form's controls), or last, after them and the prototypes'
+%%   properties('FileList', WHEN, AREA).          the same, answered by another area's unit
 %%   hidden([name ...]).               values the unit keeps on its objects, which no script sees: KEPT_name (idl_set_field)
 %%
 %% ITEM is one of
@@ -151,7 +152,8 @@ idl_fact(svg(I, Ts), _) :- forall(member(T, Ts), assertz(f_tags(svg, T, I))).
 idl_fact(replaceable(I, Ns), _) :- forall(member(N, Ns), assertz(f_replaceable(I, N))).
 idl_fact(named(N, I), A) :- d_iface(N, _, _, _, _), atom_concat(N, '_new', C), idl_case(A, C, new, K), assertz(f_named(N, I, A-K)).
 idl_fact(hidden(Ns), A) :- forall(member(N, Ns), ( atom_concat('KEPT_', N, C), ( case_no(_, C, _) -> refuse(A, 'the hidden value ~w is given twice', [N]) ; idl_case(A, C, field, _) ) )).
-idl_fact(properties(I, W), A) :- ( W == first ; W == last ), !, ( f_properties(I, _, _) -> refuse(A, 'the properties of ~w are given twice', [I]) ; assertz(f_properties(I, A, W)) ).
+idl_fact(properties(I, W), A) :- idl_fact(properties(I, W, A), A).
+idl_fact(properties(I, W, B), A) :- ( W == first ; W == last ), !, ( f_properties(I, _, _) -> refuse(A, 'the properties of ~w are given twice', [I]) ; assertz(f_properties(I, B, W)) ).
 idl_fact(natives(Ns), A) :- forall(member(N, Ns), ( f_native(N, B) -> refuse(A, 'the native ~w is ~w\'s', [N, B]) ; assertz(f_native(N, A)) )).
 
 %% the interfaces there: those the areas name, the elements', and every one above them
@@ -539,7 +541,10 @@ idl_write_iface(S, N, I) :-
 
 %% the unit that answers its objects' properties by index and name (256 more: before their others), its own or the one
 %% above's
-idl_properties(I, P) :- f_properties(I, A, W), !, area_file(A, N), ( W == first -> P is N + 256 ; P = N ).
+idl_properties(I, P) :-
+    f_properties(I, A, W), !,
+    ( area_file(A, N) -> true ; refuse(I, 'no facts file is of the area ~w', [A]) ),
+    ( W == first -> P is N + 256 ; P = N ).
 idl_properties(I, P) :- d_iface(I, U, _, _, _), idl_parent(U), !, idl_properties(U, P).
 idl_properties(_, 0).
 
