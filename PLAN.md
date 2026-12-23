@@ -1959,7 +1959,8 @@ be built side by side and merged without touching each other's.
   `cors-elements.html` 74 and 34, `fetch-objects.html` 115 and 13, `fetch-cache.html` 47 and 24,
   `cors-file.html` 51 and 10; `cors-hostile.html` (heads of a megabyte, a thousand redirects) 24 lines under
   `ulimit -v`; `cors-local.html` (an http: page naming local files every way it can: none opened); again with a
-  collection at every chance (`tests/integ/script-gc.sh`).
+  collection at every chance (`tests/integ/script-gc.sh`). A page of the disk costs what it did (`docs/performance.md`):
+  callgrind's instructions of `ambitious render` 0.3% more on news.html, 0.1% on the large page.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
