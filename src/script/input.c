@@ -415,35 +415,9 @@ static int si_mouse(js_vm *vm, uint32_t target, const char *type, double x, doub
 
 /* ---- where the pointer is: the element the layout puts at a point ---- */
 
-static uint32_t si_depth(const dom_document *d, uint32_t x) {
-    uint32_t n = 0;
-    for (uint32_t y = d->node[x].parent; y; y = d->node[y].parent) n++;
-    return n;
-}
 static uint32_t si_hit(js_vm *vm, double x, double y) {
-    struct js_host *h = vm->host;
-    sh_view(vm);
-    const dom_document *d = h->d;
-    uint32_t best = 0, bd = 0;
-    for (size_t i = 0; i < len(h->vboxes); i++) {
-        sh_vbox v = h->vboxes[i];
-        double x0 = v.x - v.p[3] - v.b[3], y0 = v.y - v.p[0] - v.b[0];
-        double x1 = v.x + v.w + v.p[1] + v.b[1], y1 = v.y + v.h + v.p[2] + v.b[2];
-        if (x < x0 || x >= x1 || y < y0 || y >= y1 || !d->node[v.node].live) continue;
-        uint32_t dp = si_depth(d, v.node);
-        if (!best || dp >= bd) { best = v.node; bd = dp; }
-    }
-    for (size_t i = 0; i < len(h->vfrags); i++) {
-        sh_vfrag f = h->vfrags[i];
-        if (x < f.x || x >= f.x + f.w || y < f.y || y >= f.y + f.h) continue;
-        uint32_t el = f.node;
-        if (el && d->node[el].live && d->node[el].kind == DOM_NODE_KIND_TEXT) el = d->node[el].parent;
-        if (!el || !sh_is_elem(d, el)) continue;
-        uint32_t dp = si_depth(d, el);
-        if (!best || dp >= bd) { best = el; bd = dp; }
-    }
-    if (!best) best = sh_elem_child(d, 1, 0);
-    return best;
+    uint32_t e = script_hit_element(vm->host, x, y);
+    return e ? e : sh_elem_child(vm->host->d, 1, 0);
 }
 /* the nearest common inclusive ancestor of a and b (a shadow root's host above it): a
    click's target, its press's and its release's, as Chromium's; 0 for none */

@@ -45,6 +45,12 @@ typedef struct sh_list {
 typedef struct sh_vbox { uint32_t node, kind; double x, y, w, h, m[4], b[4], p[4]; } sh_vbox;
 /* a fragment of a line: its NODE (a text, an atomic or an inline element), its line */
 typedef struct sh_vfrag { uint32_t node, line; double x, y, w, h; } sh_vfrag;
+/* what a pointer may meet (src/script/hit.c): a NODE, an element's box or part of a line (text 0) or a text's (1); its
+   rectangle (x0, y0, x1, y1) in page px before its transform; the clip about it (its containing blocks' overflow) and
+   the one about it whatever contains it (clip-path, clip), its transform and its corners, each a place in hclips, in
+   hnums (plus 1), 0 for none. A clip: the next one out, and the same of its own; path: its clip-path's, in hnums */
+typedef struct sh_hit { uint32_t node, text, clip, fx, mat, round; double r[4]; } sh_hit;
+typedef struct sh_hclip { uint32_t up, mat, round, path; double r[4]; } sh_hclip;
 /* a computed value of a style: its property (the CSS module's), unit and number, how it
    came (declared, inherited, initial), its TEXT in the view's own; a style's values are a
    run ended by one of prop ~0 */
@@ -266,6 +272,13 @@ struct js_host {
     vector<uint32_t> vbox;
     vector<sh_vbox> vboxes;
     vector<sh_vfrag> vfrags;
+    /* the view's hit list, in painting order, once a pointer or a script has asked what is at a point (src/script/hit.c),
+       and the web fonts (loader RECORDs) a view's text was set in, whichever view (src/script/faces.c). No root */
+    vector<sh_hit> hits;
+    vector<sh_hclip> hclips;
+    vector<double> hnums;
+    vector<uint32_t> vfonts;
+    uint32_t hit_on, spare6;
     /* the network (src/script/fetch.c): requests, responses, headers, their text; the
        native function that runs the host's tasks from the timers' queue, a ROOT */
     vector<sh_req> reqs;

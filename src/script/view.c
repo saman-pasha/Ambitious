@@ -107,6 +107,7 @@ static void sv_family(const char *s, size_t n, vector<char> *out) {
 }
 
 static void sv_pct_margins(struct js_host *h, const layout_tree *t, uint32_t b, uint32_t x);
+void script_hit_build(struct js_host *h, const layout_tree *t);
 void script_view_update(struct js_host *h) {
     dom_document *d = h->d;
     /* the sheets the scripts changed told the cascade (src/script/cssom.c) */
@@ -190,6 +191,15 @@ void script_view_update(struct js_host *h) {
         v.x = lt.frag[f].x; v.y = lt.frag[f].y; v.w = lt.frag[f].w; v.h = lt.frag[f].h;
         push(h->vfrags, v);
     }
+    /* the web fonts its text is set in; what a pointer meets, once something has asked */
+    for (uint32_t f = 1; f < lt.frag_len; f++) {
+        uint32_t res = lt.frag[f].live ? lt.frag[f].font.index : 0;
+        size_t k = len(h->vfonts);
+        if (!res) continue;
+        while (k > 0 && h->vfonts[k - 1] != res) k--;
+        if (!k) push(h->vfonts, res);
+    }
+    if (h->hit_on) script_hit_build(h, &lt);
     h->view_rev = dom_revision(d);
     h->view_ok = 1;
     h->view_runs++;
@@ -229,6 +239,20 @@ int script_view_rendered(struct js_host *h, uint32_t x) {
         if (v == ~0u || sv_val_is(h, v, "none")) return 0;
     }
     return x && x < len(h->vstyle) && h->vstyle[x];
+}
+
+/* whether x's computed value of a property (host.h's SV_*) is the word; with none, whether x has a style */
+int script_view_is(struct js_host *h, uint32_t x, uint32_t prop, const char *word) {
+    static const uint32_t props[] = { CSS_PROP_DISPLAY, CSS_PROP_VISIBILITY, CSS_PROP_OPACITY };
+    script_view_update(h);
+    uint32_t v = sv_val(h, x, props[prop]);
+    return word ? sv_val_is(h, v, word) : v != ~0u;
+}
+
+int script_view_has(const struct js_host *h, uint32_t x, uint32_t css, const char *word) { return sv_val_is(h, sv_val(h, x, css), word); }
+double script_view_num(const struct js_host *h, uint32_t x, uint32_t css) {
+    uint32_t v = sv_val(h, x, css);
+    return v == ~0u ? 0 : h->vvals[v].num;
 }
 
 /* x's computed visibility is visible (not hidden, not collapse): what takes focus must be,

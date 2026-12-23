@@ -4506,6 +4506,14 @@ static int pt_clip_shape(const layout_tree *t, uint32_t b, double z, double *rr,
     return 0;
 }
 
+/* for the pointer's hit test (paint.h): a box's transform, clip's rect() and clip-path's shape, at the page's own px */
+int amb_box_matrix(const layout_tree *t, uint32_t b, double *m) { return pt_box_matrix(t, b, m); }
+int amb_box_css_clip(const layout_tree *t, uint32_t b, double *r) { return pt_css_clip(t, b, r); }
+int amb_box_clip_path(const layout_tree *t, uint32_t b, double *rr, double *rad, vector<double> *path, int *evenodd);
+int amb_box_clip_path(const layout_tree *t, uint32_t b, double *rr, double *rad, vector<double> *path, int *evenodd) {
+    return pt_clip_shape(t, b, 1, rr, rad, path, evenodd);
+}
+
 /* a box's stacking context drawn over what was under it (before), held to its clip-path's shape: each pixel moved
    from what it was by as much of it as the shape covers, anti-aliased (a row the context left as it was passed over) */
 static void pt_clip_path(const layout_tree *t, uint32_t b, amb_canvas *c, const vector<uint8_t> *before) {

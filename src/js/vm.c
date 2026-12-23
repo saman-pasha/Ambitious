@@ -1259,8 +1259,8 @@ int js_truthy(js_vm *vm, jv v) {
     if (jv_is_num(v)) { double d = jv_dbl(v); return d == d && d != 0; }
     if (jv_is_str(v)) return vm->strs[jv_idx(v)].len > 0;
     if (jv_is_big(v)) return !js_big_is_zero(vm, v);
-    if (jv_is_obj(v) || jv_is_sym(v)) return 1;
-    return v == JV_TRUE;
+    if (jv_is_obj(v)) return v != vm->undetect;
+    return jv_is_sym(v) || v == JV_TRUE;
 }
 
 /* ---- symbols ---- */
@@ -1505,7 +1505,7 @@ jv js_to_object(js_vm *vm, jv v) {
 int js_is_callable(js_vm *vm, jv v) {
     if (!jv_is_obj(v)) return 0;
     uint32_t k = vm->objs[jv_idx(v)].kind;
-    return k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND || (k == JK_PROXY && vm->objs[jv_idx(v)].c);
+    return k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND || (k == JK_PROXY && vm->objs[jv_idx(v)].c) || v == vm->undetect;
 }
 
 int js_is_constructor(js_vm *vm, jv v) {
@@ -1529,6 +1529,7 @@ uint32_t js_typeof(js_vm *vm, jv v) {
     if (v == JV_NULL) return A_OBJECT;
     if (jv_is_sym(v)) return A_SYMBOL;
     if (jv_is_big(v)) return A_BIGINT;
+    if (v == vm->undetect) return A_UNDEFINED;
     return js_is_callable(vm, v) ? A_FUNCTION : A_OBJECT;
 }
 
@@ -1547,11 +1548,13 @@ int js_same_value_zero(js_vm *vm, jv a, jv b) {
     return js_strict_eq(vm, a, b);
 }
 
+/* what == takes for null and undefined: them, and document.all */
+static int js_none(js_vm *vm, jv v) { return jv_is_nullish(v) || (jv_is_obj(v) && v == vm->undetect); }
 int js_loose_eq(js_vm *vm, jv a, jv b) {
     for (int guard = 0; guard < 4; guard++) {
         if ((jv_is_num(a) && jv_is_num(b)) || (jv_is_str(a) && jv_is_str(b)) || (jv_is_obj(a) && jv_is_obj(b))) return js_strict_eq(vm, a, b);
         if (jv_is_sym(a) && jv_is_sym(b)) return a == b;
-        if (jv_is_nullish(a) || jv_is_nullish(b)) return jv_is_nullish(a) && jv_is_nullish(b);
+        if (jv_is_nullish(a) || jv_is_nullish(b)) return js_none(vm, a) && js_none(vm, b);
         /* a BigInt against a BigInt, a number (by value), a string (its digits, else unequal) */
         if (jv_is_big(a) && jv_is_big(b)) return js_big_eq(vm, a, b);
         if (jv_is_big(a) && jv_is_num(b)) return js_big_cmp_num(vm, a, jv_dbl(b)) == 0;
@@ -3108,8 +3111,8 @@ static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc
        interpreter's new and super() ask here, out of js_run's hot path */
     if (newt != JV_UNDEF && !js_is_constructor(vm, fn)) return js_new_fail(vm, fn);
     if (vm->objs[o].kind == JK_PROXY) return js_proxy_call(vm, o, thisv, args, argc, newt);
-    if (vm->objs[o].kind == JK_NATIVE) {
-        uint32_t id = vm->objs[o].a;
+    if (vm->objs[o].kind == JK_NATIVE || fn == vm->undetect) {
+        uint32_t id = fn == vm->undetect ? vm->undetect_call : vm->objs[o].a;
         if (id >= JS_HOST_NATIVES) {
             int handled = 0;
             jv r = js_host_call(vm, id, fn, thisv, args, argc, newt, &handled);
@@ -3237,7 +3240,7 @@ static uint32_t js_rd32(const uint8_t *c, uint32_t p) { uint32_t v; memcpy(&v, c
 #define RD16(p) js_rd16(code, p)
 #define RD32(p) js_rd32(code, p)
 #define CALLABLE(v) (jv_is_obj(v) && (objs[jv_idx(v)].kind == JK_CLOSURE || objs[jv_idx(v)].kind == JK_NATIVE || objs[jv_idx(v)].kind == JK_BOUND || \
-                     (objs[jv_idx(v)].kind == JK_PROXY && objs[jv_idx(v)].c)))
+                     (objs[jv_idx(v)].kind == JK_PROXY && objs[jv_idx(v)].c) || (v) == vm->undetect))
 #define RELOAD() (code = data(vm->code), stack = data(vm->stack), objs = data(vm->objs), funcs = data(vm->funcs), frames = data(vm->frames), slots = data(vm->slots))
 #define SYNC() (vm->sp = sp)
 
@@ -4360,7 +4363,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             else if (jv_is_num(c)) { double d = jv_dbl(c); t = d == d && d != 0; }
             else if (jv_is_str(c)) t = vm->strs[jv_idx(c)].len > 0;
             else if (jv_is_big(c)) { t = !js_big_is_zero(vm, c); RELOAD(); }
-            else t = jv_is_obj(c) || jv_is_sym(c);
+            else t = (jv_is_obj(c) && c != vm->undetect) || jv_is_sym(c);
             if (t == (op == OP_JT)) {
                 int32_t off = (int32_t)RD32(pc);
                 pc = (uint32_t)((int32_t)pc + 4 + off);

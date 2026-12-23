@@ -653,6 +653,11 @@ static int sw_media(const char *q, size_t n, vector<char> *ser) {
     return any;
 }
 
+int script_media_holds(const char *q, size_t n) {
+    vector<char> said;
+    return sw_media(q, n, &said);
+}
+
 /* ---- the members (src/script/idl/window.pl) ---- */
 
 /* the items of o's area for the page's origin: how many (key()'s: its nth, null past them) */

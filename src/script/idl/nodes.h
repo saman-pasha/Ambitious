@@ -4,10 +4,10 @@
 #ifndef AMB_IDL_NODES_H
 #define AMB_IDL_NODES_H
 enum {
-    KEPT_path = 393217,   /* a field */
-    KEPT_lists = 393218,   /* a field */
-    KEPT_value = 393219,   /* a field */
-    KEPT_edited = 393220,   /* a field */
+    KEPT_path = 655361,   /* a field */
+    KEPT_lists = 655362,   /* a field */
+    KEPT_value = 655363,   /* a field */
+    KEPT_edited = 655364,   /* a field */
     Document_location = 5,
     ParentNode_children = 6,
     ParentNode_firstElementChild = 7,
@@ -77,15 +77,15 @@ enum {
     Element_toggleAttribute = 71,
     Event_isTrusted = 72,
     Event_new = 73,
-    Event_type = 393290,   /* a field */
-    Event_target = 393291,   /* a field */
-    Event_currentTarget = 393292,   /* a field */
-    Event_eventPhase = 393293,   /* a field */
+    Event_type = 655434,   /* a field */
+    Event_target = 655435,   /* a field */
+    Event_currentTarget = 655436,   /* a field */
+    Event_eventPhase = 655437,   /* a field */
     Event_bubbles = 78,
     Event_cancelable = 79,
     Event_defaultPrevented = 80,
     Event_composed = 81,
-    Event_timeStamp = 393298,   /* a field */
+    Event_timeStamp = 655442,   /* a field */
     Event_preventDefault = 83,
     Event_stopPropagation = 84,
     Event_stopImmediatePropagation = 85,
@@ -126,29 +126,29 @@ enum {
     DOMTokenList_replace = 120,
     DOMTokenList_item = 121,
     DOMTokenList_toString = 122,
-    DOMRectReadOnly_x = 393339,   /* a field */
-    DOMRectReadOnly_y = 393340,   /* a field */
-    DOMRectReadOnly_width = 393341,   /* a field */
-    DOMRectReadOnly_height = 393342,   /* a field */
+    DOMRectReadOnly_x = 655483,   /* a field */
+    DOMRectReadOnly_y = 655484,   /* a field */
+    DOMRectReadOnly_width = 655485,   /* a field */
+    DOMRectReadOnly_height = 655486,   /* a field */
     DOMRectReadOnly_top = 127,
     DOMRectReadOnly_right = 128,
     DOMRectReadOnly_bottom = 129,
     DOMRectReadOnly_left = 130,
     DOMRectReadOnly_toJSON = 131,
-    CustomEvent_detail = 393348,   /* a field */
+    CustomEvent_detail = 655492,   /* a field */
     window_window = 133,
     window_self = 134,
     window_document = 135,
     window_location = 136,
     window_navigator = 137,
     window_performance = 138,
-    window_innerWidth = 393355,   /* a field */
-    window_innerHeight = 393356,   /* a field */
-    window_scrollX = 393357,   /* a field */
-    window_scrollY = 393358,   /* a field */
-    window_pageXOffset = 393359,   /* a field */
-    window_pageYOffset = 393360,   /* a field */
-    window_devicePixelRatio = 393361,   /* a field */
+    window_innerWidth = 655499,   /* a field */
+    window_innerHeight = 655500,   /* a field */
+    window_scrollX = 655501,   /* a field */
+    window_scrollY = 655502,   /* a field */
+    window_pageXOffset = 655503,   /* a field */
+    window_pageYOffset = 655504,   /* a field */
+    window_devicePixelRatio = 655505,   /* a field */
     window_requestAnimationFrame = 146,
     window_cancelAnimationFrame = 147,
     window_getComputedStyle = 148,
@@ -182,12 +182,12 @@ enum {
     Navigator_maxTouchPoints = 176,
     Navigator_hardwareConcurrency = 177,
     Navigator_doNotTrack = 178,
-    AREA_nodes = 6
+    AREA_nodes = 10
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_task = 536895489,
-    NATIVES_nodes = 6
+    NATIVE_task = 536911873,
+    NATIVES_nodes = 10
 };
 jv script_nodes_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

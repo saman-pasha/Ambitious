@@ -50,6 +50,7 @@ void sh_page_url_v(js_vm *vm, vector<char> *out);
 int script_view_style(struct js_host *h, uint32_t x, const char *name, size_t n, vector<char> *out);
 int script_view_prop_name(uint32_t i, vector<char> *out);
 uint32_t script_view_props(void);
+static jv co_imported(js_vm *vm, uint32_t r);
 
 /* a media list's owner: a sheet's, an @media rule's, an @import rule's */
 enum { CM_SHEET, CM_MEDIA_RULE, CM_IMPORT_RULE };
@@ -150,7 +151,7 @@ static uint32_t co_link_resource(const net_loader *nt, uint32_t x) {
     return 0;
 }
 /* the loader's resource of a URL, 0 for none */
-static uint32_t co_url_resource(const net_loader *nt, const char *url) {
+uint32_t script_url_resource(const net_loader *nt, const char *url) {
     size_t n = strlen(url);
     for (uint32_t r = 1; nt && r < nt->resource_len; r++) {
         if (!nt->resource[r].live) continue;
@@ -583,6 +584,53 @@ static int co_desc(js_vm *vm, uint32_t r, uint32_t kind, const char *name, vecto
     css_om_get(&dl, kind, name, strlen(name), out);
     int has = len(*out) > 0;
     return has;
+}
+
+/* ---- the page's @font-face rules (src/script/fonts.c) ---- */
+
+/* those of a list of rules (first, and after it) that stand: a family and a src, in no block whose media are not the page's */
+static void co_faces(js_vm *vm, uint32_t first, int depth, vector<uint32_t> *out) {
+    vector<char> t;
+    for (uint32_t r = first; r; r = vm->host->om.rules[r].next) {
+        uint32_t k = vm->host->om.rules[r].kind;
+        if (k == CSS_OM_FONT_FACE) {
+            if (co_desc(vm, r, CSS_OM_B_FONT_FACE, "font-family", &t) && co_desc(vm, r, CSS_OM_B_FONT_FACE, "src", &t)) push(*out, r);
+        } else if (k == CSS_OM_MEDIA || k == CSS_OM_IMPORT) {
+            co_media_text(vm, r, k == CSS_OM_MEDIA ? CM_MEDIA_RULE : CM_IMPORT_RULE, &t);
+            if ((len(t) && !script_media_holds(data(t), len(t))) || depth > 16) continue;
+            if (k == CSS_OM_IMPORT) {
+                co_imported(vm, r);
+                co_parse(vm->host, vm->host->om.rules[r].sub);
+                co_faces(vm, vm->host->om.sheets[vm->host->om.rules[r].sub].first, depth + 1, out);
+            } else co_faces(vm, vm->host->om.rules[r].first, depth, out);
+        } else if (k == CSS_OM_SUPPORTS || k == CSS_OM_LAYER_BLOCK) co_faces(vm, vm->host->om.rules[r].first, depth, out);
+    }
+}
+void script_cssom_faces(js_vm *vm, vector<uint32_t> *out);
+void script_cssom_faces(js_vm *vm, vector<uint32_t> *out) {
+    vector<uint32_t> sheets;
+    vector<char> t;
+    co_tree_sheets(vm, 1, &sheets);
+    css_om *m = &vm->host->om;
+    for (size_t i = 0; i + 2 < len(m->adopted); i += 3) if (m->adopted[i] == 1) push(sheets, m->adopted[i + 2]);
+    for (size_t i = 0; i < len(sheets); i++) {
+        co_media_text(vm, sheets[i], CM_SHEET, &t);
+        if (vm->host->om.sheets[sheets[i]].disabled || (len(t) && !script_media_holds(data(t), len(t)))) continue;
+        co_parse(vm->host, sheets[i]);
+        co_faces(vm, vm->host->om.sheets[sheets[i]].first, 0, out);
+    }
+}
+/* a descriptor of one, as CSSOM serializes it (0: it has none); the URL its src is relative to */
+int script_cssom_face(js_vm *vm, uint32_t r, const char *name, vector<char> *out);
+int script_cssom_face(js_vm *vm, uint32_t r, const char *name, vector<char> *out) { return co_desc(vm, r, CSS_OM_B_FONT_FACE, name, out); }
+void script_cssom_face_base(js_vm *vm, uint32_t r, vector<char> *out);
+void script_cssom_face_base(js_vm *vm, uint32_t r, vector<char> *out) {
+    css_om *m = &vm->host->om;
+    css_om_sheet s = m->sheets[m->rules[r].sheet];
+    clear(*out);
+    if (s.hlen) css_om_span(m, s.hoff, s.hlen, out);
+    else if (s.blen) css_om_span(m, s.boff, s.blen, out);
+    else sh_page_url_v(vm, out);
 }
 
 /* the adopted sheets of a tree told anew from its array (each element a sheet's object) */
@@ -1070,7 +1118,7 @@ static jv co_imported(js_vm *vm, uint32_t r) {
     m->sheets[s].hlen = (uint32_t)strlen(abs);
     sh_page_url_v(vm, &doc);
     push(doc, 0);
-    uint32_t res = co_url_resource(h->nt, abs);
+    uint32_t res = script_url_resource(h->nt, abs);
     m->sheets[s].clean = co_clean(h->nt, res, data(doc), abs);
     if (res && h->nt->resource[res].outcome == NET_OUTCOME_OK) {
         amb_span b = h->nt->resource[res].body;
