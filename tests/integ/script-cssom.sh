@@ -30,7 +30,11 @@
 #     written back, insertRule in style rules, @scope and grouping rules, each refusal's, the
 #     changes a script makes to them as the next styles show them, & and :scope in querySelector;
 #   media-query.html: 907 media queries (src/css/media.c; PLAN.md 12bt): each one's text as matchMedia's
-#     .media writes it and whether it holds, and whether a sheet's @media of it gave its rule.
+#     .media writes it and whether it holds, and whether a sheet's @media of it gave its rule;
+#   pseudo-classes.html, pseudo-more.html, pseudo-checks.html: which elements each pseudo-class (src/css/pseudo.c)
+#     holds of, in querySelectorAll and in a sheet, before and after scripts change what it asks, its specificity,
+#     and what is no selector, with the message querySelector, matches and closest throw;
+#   pseudo-names.html: which of 208 names are a pseudo-class's or a pseudo-element's, with an argument and without.
 # Then the boxes of a page whose sheets its script changes (cssom-apply.html) are held to
 # Chromium's by tests/integ/boxes.sh (tests/pages/cssom-apply.chromium).
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -40,7 +44,7 @@ amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed "s|$AMB_ROOT|RO
 pages="$AMB_ROOT/tests/pages"
 # a page's console as Chromium's is written: its messages, then its uncaught errors
 console() { amb script "$1" > "$work/s.txt"; sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$work/s.txt"; }
-for p in cssom-sheets cssom-rules cssom-text cssom-edit cssom-adopt cssom-decl cssom-styletype cssom-nesting media-query; do
+for p in cssom-sheets cssom-rules cssom-text cssom-edit cssom-adopt cssom-decl cssom-styletype cssom-nesting media-query pseudo-classes pseudo-more pseudo-names pseudo-checks; do
   echo "-- the $p page's console, against Chromium's:"
   console "$pages/$p.html" > "$work/c.txt"
   if cmp -s "$pages/$p.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"

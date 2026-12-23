@@ -56,6 +56,7 @@ amb_interface(script);
 
 #include "../paint/paint.h"
 #include "../css/css.h"
+#include "../css/pseudo.h"
 #include "../js/js.h"
 #include "../script/script.h"
 #include "../script/host.h"

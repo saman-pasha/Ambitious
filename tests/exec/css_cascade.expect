@@ -252,6 +252,7 @@ ok   @supports selector() not read: color rgb(0, 0, 0)
 ok   @layer: the later layer: color rgb(255, 0, 0)
 ok   @layer: unlayered over layered, specificity aside: color rgb(255, 0, 0)
 ok   @layer: !important, the earlier layer: color rgb(0, 128, 0)
+ok   @layer: layered over a presentation attribute, which is under the unlayered: color rgb(0, 128, 0)
 ok   @layer: !important layered over !important unlayered: color rgb(0, 128, 0)
 ok   @layer: a layer's own rules after its sublayers': color rgb(255, 0, 0)
 ok   @layer: a dotted name is a sublayer: color rgb(255, 0, 0)
@@ -322,4 +323,4 @@ ok   quirks: a table's font size reset: font_size 16px
 ok   quirks: a table's colour, the body's: color rgb(0, 128, 0)
 ok   quirks: a text field's box-sizing: box_sizing border-box
 ok   limited quirks: no length without its unit: margin_top 16px
-324 of 324 cases
+325 of 325 cases

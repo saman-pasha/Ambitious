@@ -245,6 +245,9 @@ void script_click_keep(js_vm *vm);
    object, output, select, textarea); its ValidityState object (one an element, its flags
    read live); its validationMessage */
 int script_listed(const dom_document *d, uint32_t x);
+/* what the host keeps of a control's value, and that its user has changed it, told to the cascade (src/css/pseudo.h) */
+void script_told_value(js_vm *vm, uint32_t x);
+void script_user_done(dom_document *d, uint32_t x, int done);
 /* a beforeunload handler's return value: one but null or undefined cancels its event and,
    while its returnValue is empty, is it */
 void script_unload_returned(js_vm *vm, jv ev, jv r);
