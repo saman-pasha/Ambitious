@@ -4,7 +4,8 @@ Ambitious (`/home/user/Ambitious`, your git worktree is a copy of its `main`) is
 **cicilang** with its library **ccllib** (never C++), with module contracts and a reasoner in **cocolog** (Prolog). `README.md`,
 `PLAN.md` (sections 1 to 4, and the Phase 12 package entries near the end) and `docs/limitations.md` say what it is and what is
 missing. Each package closes part of `docs/limitations.md`, measured against Chromium 159 (Playwright's, `/opt/pw-browsers`) or,
-for the script engine, node 22 (V8). Match the measured behaviour, including its error messages; the spec only explains it.
+for the script engine, node 22 (V8). Match the measured behaviour, including its error messages; the spec only explains it. Where
+node 22 and Chromium 159 answer a script differently, Chromium is right: it is what pages are written for.
 
 ## The language
 - `. toolchain/env.sh` with `AMB_ROOT` set to your worktree; the Makefile does that itself. The toolchain
@@ -33,7 +34,7 @@ for the script engine, node 22 (V8). Match the measured behaviour, including its
   earlier text, costs next to nothing. Two trees that need one unit at the same time compile it once: the second waits.
 - A compile is slow even so (CPU seconds, faster compiler / pinned): a small unit 5, script/script 27/42, css/css 63/90, paint/font
   37/84, paint/paint 31/46, shell/main 58/75, js/vm 50/330, layout/layout 100/105, js/intl 260/260. A unit is rebuilt when it or a
-  header it includes changes (`build/obj/*.d`); a contract edit rebuilds all fifty (some 8 minutes). So: write new
+  header it includes changes (`build/obj/*.d`); a contract edit rebuilds the 24 units that read contracts. So: write new
   code in new, small files of its own (`src/MODULE/feature.c`, added to the Makefile's UNITS list, with a short prototype in the
   module's header) and leave a call in the big file; keep functions under about 100 lines (a function's cost grows faster than its
   length); batch your edits to a big file; check a unit with `-fsyntax-only` before you build it (the errors come from there, a
@@ -47,6 +48,13 @@ for the script engine, node 22 (V8). Match the measured behaviour, including its
   by name. Run anything longer than a minute in the background with a log, and look at it when it ends; never sleep in the foreground.
 - A contract edit (`contracts/*.pl`) changes the generated goldens: `sh tools/amb ctext NAME > tests/golden/NAME.ctext` and
   `sh tools/amb schema NAME > tests/golden/NAME.schema`, and check the diff holds only your change.
+- What a page's scripts see of the host (nodes, events, the window, every interface and its members) comes from one table: facts in
+  `src/script/idl/AREA.pl`, from which `make idl` writes `src/script/idl_table.c` and `src/script/idl/*.h`. Read the head of
+  `src/script/idl.h` before you add a member, an interface, an event or a handler; never put a property on a prototype by hand.
+  Then `sh tests/integ/idl.sh write`, and read the diff of `tests/ambitious.idl`: it must hold your members and nothing else. In a
+  merge, never settle the generated files or `tests/ambitious.idl` and `tests/integ/idl.expect` line by line: settle the facts, then
+  write all of them anew.
+- `sh bin/ambitious script tools/bench/used.html` prints how many of the 132 script features most pages run into are here, by use.
 - Tests: all eight stages with `AMB_JOBS=2 make test` (contract, gen, exec, js, safe, reason, html, integ: each must print
   `GREEN: stage`; it stops at the first RED); one stage with `AMB_JOBS=2 sh tests/run.sh js`; one test with
   `sh tests/run.sh integ NAME`. `make` compiles nothing while sources are unchanged; do not edit sources while a build or the tests

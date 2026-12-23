@@ -11,6 +11,8 @@ Print it before and after each item. A feature every engine has (Firefox and Saf
    `javaEnabled`, `pdfViewerEnabled`, `visualViewport`, `screen.orientation`, the bars (`locationbar`, ...), `event.srcElement` and `returnValue` if item 2 has not, `document.elementFromPoint` and `elementsFromPoint` over the shell's own hit test,
    `Element.checkVisibility`, `webkitMatchesSelector`, `self`, `isSecureContext`, `origin`, `crossOriginIsolated`, `document.fonts` (32%) as far as `ready`, `status`, `size`, `check()`, `load()` and iteration over the page's `@font-face` rules go (`FontFace` itself is
    12bb's).
+   A page's clock: until 2026-12-23 `Date.now()` began at 1970. It is being set right on `main` by another commit (`js_wall(vm)` in `src/js/js.h`: the wall clock at the page's start, `vm->epoch`, or `AMB_NOW`'s, and the virtual time since; each
+   reading moves it on a little, so that a script that waits on it ends): merge it before item 2, whose cookies live by it, and give `performance.timeOrigin` that `epoch`.
 2. **`document.cookie`** (read by 78% of page loads, written by 69%) over the loader's jar, RFC 6265bis as `src/net/` has it for responses: `HttpOnly` unseen and not overwritten, `Secure`, `SameSite`, `Path`, `Domain`, prefixes, expiry, the limits;
    `file:` pages keep none; a frame of another site; `navigator.cookieEnabled` (44%); `cookieStore` (14%) with its promises and `change` event.
 3. **`performance`** (66%): `getEntries*` (navigation, resource, paint, mark, measure and visibility entries as far as they are true here: say which are not), `mark`, `measure` (names, options, `detail`; 54%), `clear*`, `timeOrigin`, `toJSON`, `timing` (56%) and

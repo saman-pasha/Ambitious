@@ -1,0 +1,115 @@
+import defer * as x from 'data:text/javascript,1' => THROWS SyntaxError: Cannot use import statement outside a module
+import.defer('data:text/javascript,1') => THROWS SyntaxError: Unexpected identifier 'defer'
+import.source('data:application/wasm,') => THROWS SyntaxError: Unexpected identifier 'source'
+import('data:application/json,{}', { with: { type: 'json' } }) instanceof Promise => true
+for (using x of [{ [Symbol.dispose]() { globalThis.u = 5; } }]) ; u => THROWS SyntaxError: Unexpected identifier 'x'
+for (using of of []) ; 1 => THROWS SyntaxError: Unexpected token ']'
+async () => { await using x = null; } 1 => THROWS SyntaxError: Unexpected identifier 'x'
+async function f() { await using a = { async [Symbol.asyncDispose]() {} }; } typeof f => THROWS SyntaxError: Unexpected identifier 'a'
+for (using of [1]) ; using => 1
+switch (1) { case 1: using x = null; } => THROWS SyntaxError: Unexpected identifier 'x'
+{ using [a] = [null]; } => THROWS ReferenceError: a is not defined
+{ using x; } => THROWS SyntaxError: Unexpected identifier 'x'
+using x = null; => THROWS SyntaxError: Unexpected identifier 'x'
+(function () { using x = null; return typeof x; })() => THROWS SyntaxError: Unexpected identifier 'x'
+{ using x = { [Symbol.dispose]: 1 }; } => THROWS SyntaxError: Unexpected identifier 'x'
+{ using x = 5; } => THROWS SyntaxError: Unexpected identifier 'x'
+Object.freeze(Object.prototype) && 0 || ({ toString: 1 }).toString => 1
+var P = Object.freeze({ a: 1 }), o = Object.create(P); o.a = 2; o.a => 1
+'use strict'; var P2 = Object.freeze({ a: 1 }), o2 = Object.create(P2); o2.a = 2 => THROWS TypeError: Cannot assign to read only property 'a' of object '#<Object>'
+Object.getOwnPropertyNames(Symbol).sort().join() => "asyncIterator,for,hasInstance,isConcatSpreadable,iterator,keyFor,length,match,matchAll,name,prototype,replace,search,species,split,toPrimitive,toStringTag,unscopables"
+Symbol.dispose.description => THROWS TypeError: Cannot read properties of undefined (reading 'description')
+Reflect.ownKeys(new AggregateError([1], 'x')).join() => "message,stack,errors"
+Reflect.ownKeys(new Error('x', { cause: 1 })).join() => "message,stack,cause"
+Object.getOwnPropertyDescriptor(new Error('x'), 'stack').get + '' => "undefined"
+Object.getOwnPropertyDescriptor(Error('x'), 'stack').value === undefined => false
+typeof Object.getOwnPropertyDescriptor(Error('x'), 'stack').set => "undefined"
+Object.getOwnPropertyNames(Error.prototype).join() => "constructor,name,message,toString"
+Object.getOwnPropertyNames(Error).join() => "length,name,prototype"
+Object.getOwnPropertyNames(Function.prototype).join() => "length,name,arguments,caller,constructor,call,apply,bind,toString"
+Object.getOwnPropertyNames(RegExp).join() => "length,name,prototype"
+Object.getOwnPropertyNames(Object).join() => "length,name,prototype,keys,values,entries,assign,create,getPrototypeOf,setPrototypeOf,defineProperty,defineProperties,getOwnPropertyNames,getOwnPropertyDescriptor,freeze,isFrozen,preventExtensions,seal,isExtensible,isSealed,hasOwn,getOwnPropertyDescriptors,groupBy,fromEntries,is,getOwnPropertySymbols"
+Object.getOwnPropertyNames(Array.prototype).join() => "length,constructor,push,pop,shift,unshift,slice,splice,concat,join,reverse,indexOf,lastIndexOf,includes,find,findIndex,findLast,findLastIndex,filter,map,forEach,reduce,reduceRight,some,every,sort,fill,keys,values,entries,flat,flatMap,at,copyWithin,toString,toReversed,toSorted,toSpliced,with,toLocaleString"
+Object.getOwnPropertyNames(String.prototype).join() => "constructor,charAt,charCodeAt,codePointAt,indexOf,lastIndexOf,includes,startsWith,endsWith,slice,substring,substr,toUpperCase,toLowerCase,trim,trimStart,trimEnd,padStart,padEnd,repeat,split,replace,replaceAll,concat,at,localeCompare,toString,normalize,match,search,valueOf,toLocaleUpperCase,toLocaleLowerCase,trimLeft,isWellFormed,toWellFormed,anchor,big,blink,bold,fixed,fontcolor,fontsize,italics,link,small,strike,sub,sup,trimRight,matchAll"
+Object.getOwnPropertyNames(Object.prototype).join() => "constructor,__proto__,hasOwnProperty,toString,toLocaleString,valueOf,isPrototypeOf,propertyIsEnumerable,__defineGetter__,__defineSetter__,__lookupGetter__,__lookupSetter__"
+Object.getOwnPropertyNames(Promise).join() => "length,name,prototype,resolve,reject,all,allSettled,race,any,withResolvers"
+Object.getOwnPropertyNames(Iterator.prototype).join() => "map,filter,take,drop,flatMap,reduce,toArray,forEach,some,every,find,constructor"
+Object.getOwnPropertyNames(Math).join() => "abs,floor,ceil,round,trunc,sign,max,min,pow,sqrt,cbrt,exp,expm1,log,log2,log10,log1p,sin,cos,tan,asin,acos,atan,atan2,sinh,cosh,tanh,hypot,random,fround,imul,clz32,acosh,asinh,atanh,PI,E,LN2,LN10,LOG2E,LOG10E,SQRT2,SQRT1_2"
+Object.getOwnPropertyNames(JSON).join() => "stringify,parse"
+Object.getOwnPropertyNames(Intl).join() => "getCanonicalLocales,supportedValuesOf,Locale,NumberFormat,DateTimeFormat,Collator,PluralRules,RelativeTimeFormat,ListFormat,DisplayNames,Segmenter"
+Object.getOwnPropertyNames(Date.prototype).join() => "constructor,toString,toDateString,toTimeString,toISOString,toUTCString,toGMTString,getDate,setDate,getDay,getFullYear,setFullYear,getHours,setHours,getMilliseconds,setMilliseconds,getMinutes,setMinutes,getMonth,setMonth,getSeconds,setSeconds,getTime,setTime,getTimezoneOffset,getUTCDate,setUTCDate,getUTCDay,getUTCFullYear,setUTCFullYear,getUTCHours,setUTCHours,getUTCMilliseconds,setUTCMilliseconds,getUTCMinutes,setUTCMinutes,getUTCMonth,setUTCMonth,getUTCSeconds,setUTCSeconds,valueOf,getYear,setYear,toJSON,toLocaleString,toLocaleDateString,toLocaleTimeString"
+Object.getOwnPropertyNames(Object.getPrototypeOf(Int8Array.prototype)).join() => "constructor,buffer,byteLength,byteOffset,length,set,subarray,slice,fill,map,filter,sort,toSorted,reverse,toReversed,with,copyWithin,forEach,every,some,find,findIndex,findLast,findLastIndex,indexOf,lastIndexOf,includes,join,reduce,reduceRight,at,keys,entries,toLocaleString,values,toString"
+Object.getOwnPropertyNames(Object.getPrototypeOf(Int8Array)).join() => "length,name,prototype"
+Object.getOwnPropertyNames(Uint8Array).join() => "length,name,prototype,BYTES_PER_ELEMENT,from,of"
+Object.getOwnPropertyNames(ArrayBuffer.prototype).join() => "constructor,byteLength,maxByteLength,resizable,detached,slice,resize,transfer,transferToFixedLength"
+Object.getOwnPropertyNames(Map.prototype).join() => "constructor,get,set,has,delete,clear,forEach,keys,values,entries,size"
+Object.getOwnPropertyNames(Set.prototype).join() => "constructor,add,has,delete,clear,forEach,values,keys,union,intersection,difference,symmetricDifference,isSubsetOf,isSupersetOf,isDisjointFrom,entries,size"
+Object.getOwnPropertyNames(Number).join() => "length,name,prototype,isInteger,isSafeInteger,isFinite,isNaN,parseFloat,parseInt,MAX_SAFE_INTEGER,MIN_SAFE_INTEGER,EPSILON,MAX_VALUE,MIN_VALUE,POSITIVE_INFINITY,NEGATIVE_INFINITY,NaN"
+Object.getOwnPropertyNames(Reflect).join() => "apply,construct,defineProperty,deleteProperty,get,getOwnPropertyDescriptor,getPrototypeOf,has,isExtensible,ownKeys,preventExtensions,set,setPrototypeOf"
+Object.getOwnPropertyNames(Atomics).join() => "add,and,compareExchange,exchange,isLockFree,load,notify,or,store,sub,wait,waitAsync,xor"
+RegExp.input = 'q'; RegExp.$_ => undefined
+RegExp.$1 = 'z'; RegExp.$1 => "z"
+/x/.test('axb'); RegExp['$`'] + RegExp["$'"] => NaN
+'zab'.match(/(a)(b)/); RegExp.$2 + RegExp['$+'] => NaN
+'k=v'.split(/(=)/); RegExp.$1 => "z"
+/(q)/.test('zzz'); RegExp.$1 => "z"
+'abab'.replace(/(a)/g, 'x'); RegExp.$1 + RegExp.leftContext => "zundefined"
+RegExp.lastMatch.call => THROWS TypeError: Cannot read properties of undefined (reading 'call')
+Object.getOwnPropertyDescriptor(RegExp, '$1').set.name => THROWS TypeError: Cannot read properties of undefined (reading 'name')
+RegExp.prototype.lastMatch => undefined
+var ifr = 0; /(\d+)/.exec('a12b'); (function () { return RegExp.$1; })() => "z"
+new Intl.DurationFormat('de', { style: 'short' }).format({ days: 2, seconds: 5 }) => THROWS TypeError: Intl.DurationFormat is not a constructor
+new Intl.DurationFormat('en', { style: 'digital' }).format({ hours: 1, minutes: 2, seconds: 3 }) => THROWS TypeError: Intl.DurationFormat is not a constructor
+JSON.stringify(new Intl.DurationFormat('fr').resolvedOptions()) => THROWS TypeError: Intl.DurationFormat is not a constructor
+new Intl.Locale('ar-EG').getCalendars().join() => THROWS TypeError: (intermediate value).getCalendars is not a function
+new Intl.Locale('en-US').getTimeZones().join() => THROWS TypeError: (intermediate value).getTimeZones is not a function
+new Intl.Locale('ja').getCollations().join() => THROWS TypeError: (intermediate value).getCollations is not a function
+new Intl.Locale('en-GB').getHourCycles().join() => THROWS TypeError: (intermediate value).getHourCycles is not a function
+new Intl.Locale('fa').getNumberingSystems().join() => THROWS TypeError: (intermediate value).getNumberingSystems is not a function
+JSON.stringify(new Intl.Locale('fr-CA').getWeekInfo()) => THROWS TypeError: (intermediate value).getWeekInfo is not a function
+new Intl.Locale('en-US-u-fw-mon').firstDayOfWeek => undefined
+new Intl.Locale('ca-valencia').variants => undefined
+[..new Set([1, 2]).union(new Set([3]))].join() => THROWS SyntaxError: Unexpected token '.'
+Math.sumPrecise([]) => THROWS TypeError: Math.sumPrecise is not a function
+Object.is(Math.sumPrecise([]), -0) => THROWS TypeError: Math.sumPrecise is not a function
+Math.sumPrecise([1, '2']) => THROWS TypeError: Math.sumPrecise is not a function
+new Float16Array(2).byteLength => THROWS ReferenceError: Float16Array is not defined
+new DataView(new ArrayBuffer(4)).setFloat16(0, 1.5) => THROWS TypeError: (intermediate value).setFloat16 is not a function
+Array.fromAsync.length => THROWS TypeError: Cannot read properties of undefined (reading 'length')
+Iterator.zipKeyed({ a: [1], b: [2] }).toArray()[0].a => THROWS TypeError: Iterator.zipKeyed is not a function
+Iterator.zip([[1], [2, 3]], { mode: 'longest', padding: ['p', 'q'] }).toArray().join(';') => THROWS TypeError: Iterator.zip is not a function
+Iterator.zip([[1], [2, 3]], { mode: 'strict' }).toArray() => THROWS TypeError: Iterator.zip is not a function
+Uint8Array.fromBase64('AQ')[0] => THROWS TypeError: Uint8Array.fromBase64 is not a function
+Uint8Array.fromBase64('AQ', { lastChunkHandling: 'strict' }) => THROWS TypeError: Uint8Array.fromBase64 is not a function
+JSON.stringify(new Uint8Array(4).setFromHex('ffee')) => THROWS TypeError: (intermediate value).setFromHex is not a function
+new Uint8Array([255]).toBase64({ alphabet: 'base64url', omitPadding: true }) => THROWS TypeError: (intermediate value).toBase64 is not a function
+RegExp.escape(1) => THROWS TypeError: RegExp.escape is not a function
+RegExp.escape('\n\u2028 -/^') => THROWS TypeError: RegExp.escape is not a function
+new SuppressedError(1, 2, 'm').message => THROWS ReferenceError: SuppressedError is not defined
+var s = new DisposableStack(); s.defer(() => { globalThis.w = 1; }); s.dispose(); w + ' ' + s.disposed => THROWS ReferenceError: DisposableStack is not defined
+new DisposableStack().use(1) => THROWS ReferenceError: DisposableStack is not defined
+new DisposableStack().adopt(1, 2) => THROWS ReferenceError: DisposableStack is not defined
+Promise.try(1) instanceof Promise => THROWS TypeError: Promise.try is not a function
+Error.captureStackTrace.length => THROWS TypeError: Cannot read properties of undefined (reading 'length')
+Error.stackTraceLimit => undefined
+(function () { return this; }).call(1) instanceof Number => true
+typeof Function.prototype => "function"
+Function.prototype() => THROWS TypeError: a native function the engine does not have
+Array.prototype.length => 0
+RegExp.prototype.toString() => "/(?:)/"
+Object.prototype.toString.call(RegExp.prototype) => "[object Object]"
+Object.prototype.toString.call(Date.prototype) => "[object Object]"
+Object.prototype.toString.call(Error.prototype) => "[object Object]"
+Object.prototype.toString.call(Promise.prototype) => "[object Promise]"
+Date.prototype.getTime() => THROWS TypeError: this is not a Date object.
+Symbol.prototype.toString() => THROWS TypeError: Symbol.prototype.toString requires that 'this' be a Symbol
+JSON.stringify(String.prototype) => "{}"
+JSON.stringify(Number.prototype) => "{}"
+Object.keys(String.prototype).length => 0
+'constructor' in Object.getPrototypeOf(function* () {}).prototype => THROWS TypeError: Cannot use 'in' operator to search for 'constructor' in undefined
+Object.getOwnPropertyNames(function* () {}).join() => "length,name,prototype"
+(function* () {}).prototype.constructor => function Iterator() { [native code] }
+new (function* () {}) => THROWS TypeError: (intermediate value) is not a constructor
+(async () => {}).prototype => undefined
+Object.getOwnPropertyDescriptor(function* () {}, 'prototype').writable => true
+console error [1] Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "application/json". Strict MIME type checking is enforced for module scripts per HTML spec.
