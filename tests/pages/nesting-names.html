@@ -41,6 +41,7 @@ x-c b { display: list-item; list-style-position: inside; font-weight: 400 }
 <br>
 <x-c id="hosted"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" }</style><slot></slot></template></x-c>
 <x-c id="host-rule"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } :host::before { content: counter(z, both) }</style></template></x-c>
+<x-c id="deep"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "mid"; suffix: ">" }</style><x-i><template shadowrootmode="open"><style>i::before { content: counter(z, both) "+" counter(z, own) }</style><i></i></template></x-i></template></x-c>
 <x-c id="attr"><template shadowrootmode="open"><style>@counter-style both { system: cyclic; symbols: "in"; suffix: ">" } i { display: list-item; list-style-position: inside }</style><i style="list-style-type: both">x</i></template></x-c>
 </body>
 </html>
