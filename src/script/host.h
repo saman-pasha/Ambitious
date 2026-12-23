@@ -1,8 +1,7 @@
 /* src/script/host.h -- what the script module's units share (src/script/script.c, the
    bindings and the event loop; view.c, what scripts read of the rendering; fetch.c, the
-   network): the host objects' kinds and their prototypes' numbers, each unit's range of
-   native numbers, the host's tasks, and the helpers script.c defines for the others.
-   Include it after src/js/js.h.
+   network): the host objects' kinds, the host's tasks, and the helpers script.c defines
+   for the others (the interfaces and their members: idl.h). Include it after src/js/js.h.
 
    A helper that takes a vector is declared in each unit that calls it, not here: a
    prototype after a vector<T> in a header is not registered (a toolchain finding). So
@@ -14,25 +13,12 @@
 
 /* a host object's kind, in the low byte of its c slot (idl_kind; its interface's number is above it: idl.h). HK_LIST: a
    live collection (a: its record in the host's lists) or a list that stays as it was made (a 0: its items in the array x
-   holds); HK_WINDOW_NAMES: the window's named properties' object */
+   holds); HK_WINDOW_NAMES: the window's named properties' object;
+   HK_WALK: an iterator over an object's pairs (src/script/idl.c) */
 #define idl_kind(c) ((c) & 255u)
 #define idl_iface_of(c) ((c) >> 8)
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
-       HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES, HK_URL, HK_PARAMS,
-       HK_PAIRITER, HK_ATTR, HK_ATTRS };
-/* its prototypes, in the host's protos */
-enum { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_CLASSLIST, HP_STYLE, HP_DATASET, HP_EVENT, HP_NODELIST,
-       HP_HTMLCOLLECTION, HP_DOMRECT, HP_RECTLIST, HP_RESPONSE, HP_REQUEST, HP_HEADERS, HP_UIEVENT,
-       HP_MOUSEEVENT, HP_POINTEREVENT, HP_KEYBOARDEVENT, HP_FOCUSEVENT, HP_INPUTEVENT, HP_SUBMITEVENT, HP_FORMDATAEVENT,
-       HP_POPSTATEEVENT, HP_HASHCHANGEEVENT, HP_BEFOREUNLOADEVENT, HP_FORMDATA, HP_MUTATIONOBSERVER, HP_MUTATIONRECORD, HP_SHADOWROOT,
-       HP_STORAGE, HP_STORAGEEVENT, HP_MEDIAQUERYLIST, HP_VALIDITYSTATE, HP_INTERNALS, HP_CUSTOMSTATESET,
-       /* the iterators' of the interfaces that are lists of pairs (pairs.c) */
-       HP_ITERATORS, HP_ITERATORS_LAST = HP_ITERATORS + 2, HP_N };
-
-/* the numbers of the natives of the units whose members are not in the table yet: script.c's from JS_HOST_NATIVES
-   (1000), fetch.c's from SH_FETCH_FIRST. A literal: in an included header an object-like macro in a declaration is not
-   expanded, and the declarations after an enum that used one are not registered (a toolchain finding) */
-enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
+       HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES, HK_WALK, HK_URL, HK_PARAMS, HK_ATTR, HK_ATTRS };
 
 /* an event's flags, in its a slot */
 #define EV_STOP 1u
@@ -166,16 +152,9 @@ uint32_t sh_to_string(js_vm *vm, jv v);
 /* whether x is the root of a closed shadow tree (src/script/custom.c) */
 int script_closed_root(const dom_document *d, uint32_t x);
 /* the end of a call that may have changed the page: its changes made records, the custom elements' reactions to them
-   run, the slots whose nodes changed signalled (src/script/idl.c calls it); a native of the numbers above, called */
+   run, the slots whose nodes changed signalled (src/script/idl.c calls it) */
 void script_after_call(js_vm *vm);
-jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
-/* an object of a unit whose members are not in the table yet: a property the unit answers before the object's own, 1 and
-   *v; one written (handled: the unit's) */
-int script_unlisted_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v);
-int script_unlisted_put(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled);
 jv sh_dom_error(js_vm *vm, const char *name, const char *msg);
-void sh_method(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t nargs);
-uint32_t sh_interface(js_vm *vm, const char *name, uint32_t id, uint32_t p);
 /* an event made, dispatched (target a node, JS_WINDOW, or SH_OBJECT_TARGET | an object):
    1 unless cancelled; a listener added or removed on a target, from a native's arguments */
 jv sh_event_new(js_vm *vm, uint32_t type, uint32_t flags);
@@ -194,9 +173,6 @@ void sh_page_url(js_vm *vm, char *out, size_t cap);
 void sh_location_set(js_vm *vm, const char *url);
 
 /* ---- fetch.c's ---- */
-void script_fetch_setup(js_vm *vm);
-jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
-jv script_fetch_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled);
 void script_fetch_task(js_vm *vm, uint32_t kind, uint32_t arg);
 /* a request ended by its signal's abort: what waits for it rejected with the reason; whether something does wait */
 void script_fetch_abort(js_vm *vm, uint32_t id, jv reason);
@@ -237,15 +213,6 @@ void script_base_keep(js_vm *vm, uint32_t script, const char *url, size_t n);
 uint32_t script_import_base(js_vm *vm, uint32_t script);
 /* an attribute of x that is a URL, as an absolute one: the empty string without it, its text when it is none */
 jv script_link_attr(js_vm *vm, uint32_t x, const char *name);
-
-/* ---- url.c's: a URLSearchParams's pairs, an array, from its member *first on: a name, its value, the next name */
-uint32_t script_params_pairs(js_vm *vm, uint32_t o, uint32_t *first);
-/* ---- pairs.c's: the interfaces that are lists of pairs: entries, keys, values and forEach, live (idl/pairs.pl) ----
-   what a Headers and a FormData are asked for, their pairs in turn in an array: each counts its changes in the host's
-   pairs_rev; and the members given to a Headers' prototype p, which is not the table's yet */
-uint32_t script_headers_pairs(js_vm *vm, uint32_t o);
-uint32_t script_formdata_pairs(js_vm *vm, uint32_t o);
-void script_pairs_headers(js_vm *vm, uint32_t p);
 
 /* ---- input.c's: events of the user's, focus, forms, navigation ---- */
 /* focus moved to x (focus(): 1 when it moved), x blurred, the focused element (or body) */

@@ -16,7 +16,9 @@
    A member several interfaces share is a mixin's: mixin('ChildNode', [remove]), then 'ChildNode' in each one's list;
    its case is ChildNode_remove.
    What a member's line can say more (tools/gen-idl.pl's head says all of it):
-     NAME = same              its value is made once an object and kept (el.classList)
+     NAME = same              its value is made once an object and kept (el.dataset)
+     NAME = forwards(ATTR)    an object, whose ATTR a value written to NAME is written to (el.style: its cssText);
+                              forwards(ATTR, same) the object kept as well
      NAME = field(TYPE)       no C: the object holds it (idl_set_field(vm, o, Interface_NAME, v)); field(TYPE, DEFAULT),
                               the value until it is given (field(any) null, field(any, undefined))
      NAME = reflect(TYPE)     no C: a content attribute read and written (src/script/reflect.c)
@@ -38,7 +40,8 @@
    A VALUE KEPT on an object that no script may see: hidden([name]) and idl_set_field(vm, o, KEPT_name, v).
    AN ERROR in Chromium's words: idl_throw(vm, "parameter 1 is not of type 'Node'.") names the member that runs
      ("Failed to execute 'appendChild' on 'Node': parameter ..."); idl_throw_dom(vm, "SyntaxError", "...") the same as
-     a DOMException.
+     a DOMException. A value that js_to_string or js_to_number refuses is worded so without more. idl_reading(vm, "mode",
+     "RequestInit") for a dictionary's member; idl_enum for an attribute whose value is one of some words.
    PROPERTIES BY INDEX OR NAME (a list's items, a form's controls): properties('HTMLCollection', last) in the facts file
      (first: before the object's other properties, as [LegacyOverrideBuiltIns] has them), and in the unit
      script_AREA_own(vm, o, key, i, v, flags)   1 when o has one: by index (i its number; key may be 0), or by name (i
@@ -50,9 +53,14 @@
      script_AREA_delete(vm, o, key, i)          1 deleted (or an index beyond the last), 0 refused, -1 none there
      A list that stays as it is made needs no C: interface('FileList', [length = case('NodeList_length'), item =
      case('NodeList_item'), iterator]). properties('FileList', last, nodes).  and sh_fixed_list(vm, IDL_FileList, array).
+   PAIRS WALKED (what an iterable, a maplike or a setlike has: entries, keys, values, forEach, Symbol.iterator): the item
+     pairs, or pairs(values) for a setlike, in the interface's list, and one function in the unit
+     script_AREA_pair(vm, o, i, k, v)           o's i-th pair as it is now, 0 when it has no more
    THEN: make, and sh tests/integ/idl.sh write. It writes what a page sees anew (tests/ambitious.idl) with the counts,
-     and names each member that is not as Chromium's. In a merge the generated files stay one side's (.gitattributes):
-     make writes them from both sides' facts; add them, and run the gate's write again.
+     and names each member that is not as Chromium's. node tools/bench/ask.js Interface... asks each of its members, in
+     Chromium and here, what it says to a wrong receiver and to wrong arguments and what becomes of 17 values written to
+     it, and prints what differs. In a merge the generated files stay one side's (.gitattributes): make writes them from
+     both sides' facts; add them, and run the gate's write again.
 
    HOW IT WORKS. An interface's prototype is an ordinary object, made when its first instance or its interface object
    is asked for, with all its members in its shape from the start, in Chromium's order and with its flags; what is not
@@ -79,8 +87,10 @@ typedef struct idl_iface {
 } idl_iface;
 typedef struct idl_tag { uint32_t name, iface; } idl_tag;
 enum { IDL_F_ENUMERABLE = 1, IDL_F_CONFIGURABLE = 2, IDL_F_WRITABLE = 4, IDL_F_ATTRIBUTE = 8, IDL_F_SETTABLE = 16, IDL_F_METHOD = 32,
-       IDL_F_CONSTANT = 64, IDL_F_REPLACEABLE = 128, IDL_F_PROMISE = 256, IDL_F_SAME = 512, IDL_F_OWN = 1024, IDL_F_STATIC = 2048 };
-enum { IDL_BY_CASE, IDL_BY_FIELD, IDL_BY_REFLECT, IDL_BY_ENGINE, IDL_BY_HANDLER, IDL_BY_CONSTANT, IDL_BY_INTERFACE, IDL_BY_NAMED };
+       IDL_F_CONSTANT = 64, IDL_F_REPLACEABLE = 128, IDL_F_PROMISE = 256, IDL_F_SAME = 512, IDL_F_OWN = 1024, IDL_F_STATIC = 2048,
+       IDL_F_LENIENT = 4096, IDL_F_FORWARDS = 8192 };
+enum { IDL_BY_CASE, IDL_BY_FIELD, IDL_BY_REFLECT, IDL_BY_ENGINE, IDL_BY_HANDLER, IDL_BY_CONSTANT, IDL_BY_INTERFACE, IDL_BY_NAMED,
+       IDL_BY_PAIRS };
 extern const idl_row IDL_ROWS[];
 extern const uint32_t IDL_NROWS;
 extern const uint16_t IDL_INITS[];
@@ -106,6 +116,7 @@ int idl_area_own(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i,
 void idl_area_names(js_vm *vm, uint32_t area, uint32_t o, int enumerable, uint32_t arr);
 int idl_area_put(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled);
 int idl_area_delete(js_vm *vm, uint32_t area, uint32_t o, uint32_t key, uint32_t i);
+int idl_area_pair(js_vm *vm, uint32_t area, uint32_t o, uint32_t i, jv *k, jv *v);
 
 /* ---- the runtime (src/script/idl.c), for the units ---- */
 /* a property's key that is no index (script_AREA_own) */
@@ -132,6 +143,9 @@ int idl_init(js_vm *vm, uint32_t o, jv init);
 /* a member whose line says same: its value on o, made when it is not yet; given */
 jv idl_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m);
 void idl_set_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m, jv v);
+/* an enumeration's value given to an attribute: its place among its names, or -1: thrown, or a text of no name, which leaves
+   the attribute as it is (Chromium's warning on the console: type is the enumeration's) */
+int idl_enum(js_vm *vm, jv v, const char *const *names, uint32_t n, const char *type);
 /* an array an attribute gives, frozen as Web IDL's FrozenArray is */
 jv idl_frozen(js_vm *vm, uint32_t arr);
 /* a native of the facts' natives([...]): its function, x its data */
@@ -141,6 +155,9 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
 jv idl_throw(js_vm *vm, const char *what);
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
 jv idl_throw_dom_n(js_vm *vm, const char *name, const char *what, size_t n);
+/* the member of a dictionary of the unit's own that is read and converted from now on, for the words of its errors ("Failed to
+   ...: Failed to read the 'mode' property from 'RequestInit': "); 0, 0 when they are all read */
+void idl_reading(js_vm *vm, const char *member, const char *dictionary);
 /* whether a body's content attribute named so (onload) is the window's handler (HTML 8.1.8.2.1) */
 int idl_window_handler(const char *name, size_t len);
 /* an atom of the table's names, by its number */

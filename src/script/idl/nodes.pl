@@ -28,7 +28,7 @@ interface('HTMLDocument', []).
 
 interface('Element', [
     'ParentNode', 'ChildNode', 'NonDocumentTypeChildNode', 'GetElements', handlers,
-    localName, tagName, id = reflect(string), className = reflect(string, class), classList = same,
+    localName, tagName, id = reflect(string), className = reflect(string, class), classList = forwards(value, same),
     innerHTML, outerHTML, scrollTop, scrollLeft, scrollWidth, scrollHeight, clientTop, clientLeft, clientWidth, clientHeight,
     closest, getAttribute, getAttributeNames, getBoundingClientRect, getClientRects, hasAttribute,
     insertAdjacentHTML, matches, removeAttribute, setAttribute, toggleAttribute,
@@ -66,7 +66,9 @@ interface('DOMTokenList', [
 properties('DOMTokenList', last).
 interface('DOMStringMap', []).
 properties('DOMStringMap', first).
-interface('DOMRectReadOnly', [x = field(0), y = field(0), width = field(0), height = field(0), top, right, bottom, left, toJSON]).
+interface('DOMRectReadOnly', [
+    x = field(unrestricted), y = field(unrestricted), width = field(unrestricted), height = field(unrestricted),
+    top, right, bottom, left, toJSON]).
 interface('DOMRect', [
     x = case('DOMRectReadOnly_x'), y = case('DOMRectReadOnly_y'), width = case('DOMRectReadOnly_width'),
     height = case('DOMRectReadOnly_height')]).
@@ -78,8 +80,7 @@ own('Window', [
     handlers, window = same, self = same, document = same, navigator = same, performance = same,
     innerWidth = field(0), innerHeight = field(0), scrollX = field(0), scrollY = field(0), pageXOffset = field(0), pageYOffset = field(0),
     devicePixelRatio = field(1), requestAnimationFrame, cancelAnimationFrame, getComputedStyle, alert,
-    setTimeout = engine(setTimeout), setInterval = engine(setInterval), clearTimeout = engine(clearTimeout),
-    clearInterval = engine(clearInterval), queueMicrotask = engine(queueMicrotask)]).
+    setTimeout, setInterval, clearTimeout, clearInterval, queueMicrotask]).
 replaceable('Window', [self, performance, innerWidth, innerHeight, scrollX, scrollY, pageXOffset, pageYOffset, devicePixelRatio]).
 
 interface('Navigator', [

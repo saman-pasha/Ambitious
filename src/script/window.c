@@ -560,20 +560,21 @@ jv script_window_get(js_vm *vm, uint32_t m, uint32_t o) {
     }
     }
 }
-/* history.scrollRestoration, one of its two words (another ignored) */
+/* history.scrollRestoration, one of its two words */
 void script_window_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     (void)m;
-    vector<char> t;
-    if (!sh_utf8(vm, v, &t)) return;
-    if ((len(t) == 4 && memcmp(data(t), "auto", 4) == 0) || (len(t) == 6 && memcmp(data(t), "manual", 6) == 0))
-        idl_set_field(vm, o, KEPT_restoration, sh_str(vm, data(t), len(t)));
+    static const char *const words[] = { "auto", "manual" };
+    int k = idl_enum(vm, v, words, 2, "ScrollRestoration");
+    if (k >= 0) idl_set_field(vm, o, KEPT_restoration, sh_cstr(vm, words[k]));
 }
 jv script_window_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
     struct js_host *h = vm->host;
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1), a2 = js_arg(vm, args, argc, 2);
     switch (m) {
     case window_matchMedia: return sw_match_media(vm, a0);
-    case History_pushState: case History_replaceState: return sw_push(vm, m == History_replaceState, a0, a2);
+    case History_pushState: case History_replaceState:
+        /* the title, which says nothing, is a string all the same */
+        return js_to_string(vm, a1) ? sw_push(vm, m == History_replaceState, a0, a2) : JV_HOLE;
     case History_back: sw_go(vm, -1); return JV_UNDEF;
     case History_forward: sw_go(vm, 1); return JV_UNDEF;
     case History_go: {
@@ -598,7 +599,7 @@ jv script_window_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t
         return JV_UNDEF;
     }
     /* a MediaQueryList's addListener and removeListener: change's listeners, which the fixed viewport never calls */
-    default: return JV_UNDEF;
+    default: return jv_is_nullish(a0) || jv_is_obj(a0) ? JV_UNDEF : idl_throw(vm, "parameter 1 is not of type 'Object'.");
     }
 }
 

@@ -38,4 +38,5 @@ jv script_url_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_url_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
 jv script_url_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_url_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
+int script_url_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v);
 #endif

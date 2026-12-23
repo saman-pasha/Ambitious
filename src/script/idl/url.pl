@@ -1,4 +1,4 @@
-%% URL and URLSearchParams (src/script/url.c; a list's entries, keys, values and forEach are src/script/pairs.c's).
+%% URL and URLSearchParams (src/script/url.c).
 area(url).
 
 interface('URL', [
@@ -6,4 +6,4 @@ interface('URL', [
     href, protocol, username, password, host, hostname, port, pathname, search, hash, origin, searchParams, toJSON,
     toString = case('URL_toJSON')]).
 interface('URLSearchParams', [
-    constructor, 'Pairs', size, append, delete, get, getAll, has, set, sort, toString, iterator(entries)]).
+    constructor, size, append, delete, get, getAll, has, set, sort, toString, pairs]).

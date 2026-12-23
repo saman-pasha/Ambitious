@@ -4,9 +4,9 @@
 #ifndef AMB_IDL_NODES_H
 #define AMB_IDL_NODES_H
 enum {
-    KEPT_lists = 983041,   /* a field */
-    KEPT_value = 983042,   /* a field */
-    KEPT_edited = 983043,   /* a field */
+    KEPT_lists = 1048577,   /* a field */
+    KEPT_value = 1048578,   /* a field */
+    KEPT_edited = 1048579,   /* a field */
     ParentNode_children = 4,
     ParentNode_firstElementChild = 5,
     ParentNode_lastElementChild = 6,
@@ -104,10 +104,10 @@ enum {
     DOMTokenList_replace = 98,
     DOMTokenList_item = 99,
     DOMTokenList_toString = 100,
-    DOMRectReadOnly_x = 983141,   /* a field */
-    DOMRectReadOnly_y = 983142,   /* a field */
-    DOMRectReadOnly_width = 983143,   /* a field */
-    DOMRectReadOnly_height = 983144,   /* a field */
+    DOMRectReadOnly_x = 1048677,   /* a field */
+    DOMRectReadOnly_y = 1048678,   /* a field */
+    DOMRectReadOnly_width = 1048679,   /* a field */
+    DOMRectReadOnly_height = 1048680,   /* a field */
     DOMRectReadOnly_top = 105,
     DOMRectReadOnly_right = 106,
     DOMRectReadOnly_bottom = 107,
@@ -118,39 +118,44 @@ enum {
     window_document = 112,
     window_navigator = 113,
     window_performance = 114,
-    window_innerWidth = 983155,   /* a field */
-    window_innerHeight = 983156,   /* a field */
-    window_scrollX = 983157,   /* a field */
-    window_scrollY = 983158,   /* a field */
-    window_pageXOffset = 983159,   /* a field */
-    window_pageYOffset = 983160,   /* a field */
-    window_devicePixelRatio = 983161,   /* a field */
+    window_innerWidth = 1048691,   /* a field */
+    window_innerHeight = 1048692,   /* a field */
+    window_scrollX = 1048693,   /* a field */
+    window_scrollY = 1048694,   /* a field */
+    window_pageXOffset = 1048695,   /* a field */
+    window_pageYOffset = 1048696,   /* a field */
+    window_devicePixelRatio = 1048697,   /* a field */
     window_requestAnimationFrame = 122,
     window_cancelAnimationFrame = 123,
     window_getComputedStyle = 124,
     window_alert = 125,
-    Navigator_userAgent = 126,
-    Navigator_language = 127,
-    Navigator_languages = 128,
-    Navigator_platform = 129,
-    Navigator_vendor = 130,
-    Navigator_vendorSub = 131,
-    Navigator_product = 132,
-    Navigator_productSub = 133,
-    Navigator_appName = 134,
-    Navigator_appCodeName = 135,
-    Navigator_cookieEnabled = 136,
-    Navigator_onLine = 137,
-    Navigator_pdfViewerEnabled = 138,
-    Navigator_maxTouchPoints = 139,
-    Navigator_hardwareConcurrency = 140,
-    Navigator_doNotTrack = 141,
-    AREA_nodes = 15
+    window_setTimeout = 126,
+    window_setInterval = 127,
+    window_clearTimeout = 128,
+    window_clearInterval = 129,
+    window_queueMicrotask = 130,
+    Navigator_userAgent = 131,
+    Navigator_language = 132,
+    Navigator_languages = 133,
+    Navigator_platform = 134,
+    Navigator_vendor = 135,
+    Navigator_vendorSub = 136,
+    Navigator_product = 137,
+    Navigator_productSub = 138,
+    Navigator_appName = 139,
+    Navigator_appCodeName = 140,
+    Navigator_cookieEnabled = 141,
+    Navigator_onLine = 142,
+    Navigator_pdfViewerEnabled = 143,
+    Navigator_maxTouchPoints = 144,
+    Navigator_hardwareConcurrency = 145,
+    Navigator_doNotTrack = 146,
+    AREA_nodes = 16
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_task = 536932353,
-    NATIVES_nodes = 15
+    NATIVE_task = 536936449,
+    NATIVES_nodes = 16
 };
 jv script_nodes_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

@@ -1,0 +1,66 @@
+style: "color: blue; color: blue;"
+style kept: true
+style null: "|"
+classList: "c d 2"
+classList object: "said"
+media: "print, tv 2"
+rule style: "p { color: green; }"
+style symbol: TypeError: Failed to set the 'cssText' property on 'CSSStyleDeclaration': Cannot convert a Symbol value to a string
+classList symbol: TypeError: Failed to set the 'value' property on 'DOMTokenList': Cannot convert a Symbol value to a string
+media symbol: TypeError: Failed to set the 'mediaText' property on 'MediaList': Cannot convert a Symbol value to a string
+rule symbol: TypeError: Failed to set the 'cssText' property on 'CSSStyleDeclaration': Cannot convert a Symbol value to a string
+location symbol: TypeError: Failed to set the 'href' property on 'Location': Cannot convert a Symbol value to a string
+document location symbol: TypeError: Failed to set the 'href' property on 'Location': Cannot convert a Symbol value to a string
+its own: color: red
+style patched: 0
+strict: "1px"
+onmouseenter: "undefined undefined undefined"
+onmouseleave: "undefined undefined undefined"
+onreadystatechange: "undefined undefined undefined"
+onclick: TypeError: Illegal invocation
+XMLHttpRequest onreadystatechange: TypeError: Illegal invocation
+window.onmouseenter: undefined
+rect x: "12.5 number q NaN"
+rect y: "Infinity 0 Infinity"
+rect symbol: TypeError: Failed to set the 'x' property on 'DOMRect': Cannot convert a Symbol value to a number
+cssText symbol: TypeError: Failed to set the 'cssText' property on 'CSSRule': Cannot convert a Symbol value to a string
+nodeValue symbol: TypeError: Failed to set the 'nodeValue' property on 'Node': Cannot convert a Symbol value to a string
+nodeValue: "null x null 0"
+hidden: "false=null true= false=null false=null true= until-found=until-found false=null false=null true= false=null true= false=null"
+hidden symbol: TypeError: Failed to set the 'hidden' property on 'HTMLElement': Cannot convert a Symbol value to a string
+output: "null null"
+script: "\"\""
+replaceSync: TypeError: Failed to execute 'replaceSync' on 'CSSStyleSheet': Cannot convert a Symbol value to a string
+replaceSync text: NotAllowedError: Failed to execute 'replaceSync' on 'CSSStyleSheet': Can't call replaceSync on non-constructed CSSStyleSheets.
+replaceSync object: 1
+define: TypeError: Failed to execute 'define' on 'CustomElementRegistry': Cannot convert a Symbol value to a string
+define function: TypeError: Failed to execute 'define' on 'CustomElementRegistry': parameter 2 is not of type 'Function'.
+attachShadow: TypeError: Failed to execute 'attachShadow' on 'Element': The provided value is not of type 'ShadowRootInit'.
+attachShadow null: TypeError: Failed to execute 'attachShadow' on 'Element': The provided value is not of type 'ShadowRootInit'.
+attachShadow no mode: TypeError: Failed to execute 'attachShadow' on 'Element': Failed to read the 'mode' property from 'ShadowRootInit': Required member is undefined.
+define options: TypeError: Failed to execute 'define' on 'CustomElementRegistry': The provided value is not of type 'ElementDefinitionOptions'.
+pushState: TypeError: Failed to execute 'pushState' on 'History': Cannot convert a Symbol value to a string
+pushState title first: TypeError: Failed to execute 'pushState' on 'History': Cannot convert a Symbol value to a string
+addListener: TypeError: Failed to execute 'addListener' on 'MediaQueryList': parameter 1 is not of type 'Object'.
+addListener null: undefined
+overrideMimeType: TypeError: Failed to execute 'overrideMimeType' on 'XMLHttpRequest': Cannot convert a Symbol value to a string
+queueMicrotask: TypeError: Failed to execute 'queueMicrotask' on 'Window': parameter 1 is not of type 'Function'.
+setTimeout symbol: TypeError: Failed to execute 'setTimeout' on 'Window': Cannot convert a Symbol value to a string
+setTimeout delay: TypeError: Failed to execute 'setTimeout' on 'Window': Cannot convert a Symbol value to a number
+clearTimeout: "undefined undefined undefined"
+title none: "|0"
+title made: "a b|8|HEAD"
+title again: "c1"
+body null: HierarchyRequestError: Failed to set the 'body' property on 'Document': The 1st argument provided is either null, or an invalid HTMLElement object.
+body text: TypeError: Failed to set the 'body' property on 'Document': Failed to convert value to 'HTMLElement'.
+body div: HierarchyRequestError: Failed to set the 'body' property on 'Document': The new body element is of type 'DIV'. It must be either a 'BODY' or 'FRAMESET' element.
+body itself: true
+body: "true true 2"
+body frameset: "FRAMESET"
+body put back: true
+body gone: "null true"
+microtask
+text: 5 true
+wrapped to now
+made 7 true
+times 3

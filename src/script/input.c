@@ -1556,18 +1556,6 @@ int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t
 /* ---- FormData (XHR 5) ---- */
 
 
-uint32_t script_formdata_pairs(js_vm *vm, uint32_t o) {
-    struct js_host *h = vm->host;
-    uint32_t out = js_array_new(vm, 0);
-    for (size_t i = 0; i < len(h->fds); i++) {
-        sh_fd e = h->fds[i];
-        if (!e.live || e.owner != o) continue;
-        js_array_push(vm, out, sh_str(vm, data(h->ntext) + e.noff, e.nlen));
-        js_array_push(vm, out, sh_str(vm, data(h->ntext) + e.voff, e.vlen));
-    }
-    return out;
-}
-
 /* ---- a form's named properties (HTML 4.10.3: [LegacyOverrideBuiltIns]) ---- */
 
 static int si_attr_is(const dom_document *d, uint32_t x, const char *name, const vector<char> *w) {
@@ -1599,12 +1587,11 @@ jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled) {
 
 /* ---- the members (src/script/idl/input.pl) ---- */
 
-/* what a FormData's members do with its entries of a name */
+/* a FormData's members, of the entries of a name */
 static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
     struct js_host *h = vm->host;
     vector<char> n, v;
     if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-    if (m == FormData_append || m == FormData_set || m == FormData_delete) h->pairs_rev++;
     if (m == FormData_append || m == FormData_set) {
         if (!sh_utf8(vm, a1, &v)) return JV_HOLE;
         if (m == FormData_set) {
@@ -1618,7 +1605,7 @@ static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
                     h->fds[i].vlen = (uint32_t)len(v);
                     append_range(h->ntext, data(v), len(v));
                     put = 1;
-                } else h->fds[i].live = 0;
+                } else { h->fds[i].live = 0; h->fd_walk_o = 0; }
             }
             if (put) return JV_UNDEF;
         }
@@ -1629,13 +1616,30 @@ static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
     for (size_t i = 0; i < len(h->fds); i++) {
         sh_fd e = h->fds[i];
         if (!e.live || e.owner != o || e.nlen != len(n) || memcmp(data(h->ntext) + e.noff, data(n), len(n)) != 0) continue;
-        if (m == FormData_delete) { h->fds[i].live = 0; continue; }
+        if (m == FormData_delete) { h->fds[i].live = 0; h->fd_walk_o = 0; continue; }
         if (m == FormData_has) return JV_TRUE;
         jv s = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
         if (m == FormData_get) return s;
         js_array_push(vm, all, s);
     }
     return m == FormData_getAll ? jv_obj(all) : m == FormData_has ? JV_FALSE : m == FormData_get ? JV_NULL : JV_UNDEF;
+}
+/* a FormData's i-th entry: the last one asked for is where a walk goes on from, unless an entry was taken out since */
+int script_input_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v) {
+    struct js_host *h = vm->host;
+    int on = h->fd_walk_o == o && h->fd_walk_i <= i;
+    uint32_t n = on ? h->fd_walk_i : 0;
+    for (size_t at = on ? h->fd_walk_at : 0; at < len(h->fds); at++) {
+        sh_fd e = h->fds[at];
+        if (!e.live || e.owner != o || n++ < i) continue;
+        h->fd_walk_o = o;
+        h->fd_walk_i = i;
+        h->fd_walk_at = (uint32_t)at;
+        *k = sh_str(vm, data(h->ntext) + e.noff, e.nlen);
+        *v = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
+        return 1;
+    }
+    return 0;
 }
 jv script_input_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
     (void)m;

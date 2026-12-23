@@ -1,0 +1,99 @@
+xhr: - < XMLHttpRequest < XMLHttpRequestEventTarget < EventTarget < Object [object XMLHttpRequest] own  json {}
+upload: - < XMLHttpRequestUpload < XMLHttpRequestEventTarget < EventTarget < Object [object XMLHttpRequestUpload] own  json {}
+response: - < Response < Object [object Response] own  json {}
+request: - < Request < Object [object Request] own  json {}
+headers: - < Headers < Object [object Headers] own  json {}
+progress: - < ProgressEvent < Event < Object [object ProgressEvent] own isTrusted json {"isTrusted":false}
+parents: XMLHttpRequest0 < XMLHttpRequestEventTarget; XMLHttpRequestUpload0 < XMLHttpRequestEventTarget; XMLHttpRequestEventTarget0 < EventTarget; Response0 < Function.prototype; Request1 < Function.prototype; Headers0 < Function.prototype; ProgressEvent1 < Event
+window fetch: ecw function fetch1; none; -cw function XMLHttpRequest0; -cw function Response0
+xhr members: readyState ec. get get readyState0; responseType ec. get get responseType0 set set responseType1; withCredentials ec. get get withCredentials0 set set withCredentials1; upload ec. get get upload0; responseText ec. get get responseText0; onreadystatechange ec. get get onreadystatechange0 set set onreadystatechange1; onload none; open ecw function open2; send ecw function send0; getResponseHeader ecw function getResponseHeader1; DONE e-- 4
+xhr target members: onload ec. get get onload0 set set onload1; onloadend ec. get get onloadend0 set set onloadend1; ontimeout ec. get get ontimeout0 set set ontimeout1; addEventListener none
+xhr constants: UNSENT,OPENED,HEADERS_RECEIVED,LOADING,DONE e-- 1 3
+response members: type ec. get get type0; ok ec. get get ok0; headers ec. get get headers0; bodyUsed ec. get get bodyUsed0; text ecw function text0; json ecw function json0; arrayBuffer ecw function arrayBuffer0; clone ecw function clone0
+response statics: error ecw function error0; json ecw function json1; redirect ecw function redirect1 true false
+request members: method ec. get get method0; url ec. get get url0; headers ec. get get headers0; duplex ec. get get duplex0; text ecw function text0; clone ecw function clone0
+progress members: lengthComputable ec. get get lengthComputable0; loaded ec. get get loaded0; total ec. get get total0
+in: true,true,true,true,false,true true,false,false
+for in upload: onloadstart,onprogress,onabort,onerror,onload,ontimeout,onloadend,addEventListener,dispatchEvent,removeEventListener
+for in progress: isTrusted,lengthComputable,loaded,total,type
+get status {}: TypeError: Illegal invocation
+get status of a request: TypeError: Illegal invocation
+prototype status: TypeError: Illegal invocation
+prototype method: TypeError: Illegal invocation
+prototype readyState: TypeError: Illegal invocation
+prototype onload: TypeError: Illegal invocation
+open none: TypeError: Failed to execute 'open' on 'XMLHttpRequest': 2 arguments required, but only 0 present.
+open one: TypeError: Failed to execute 'open' on 'XMLHttpRequest': 2 arguments required, but only 1 present.
+open {}: TypeError: Illegal invocation
+open of an upload: TypeError: Illegal invocation
+header: TypeError: Failed to execute 'setRequestHeader' on 'XMLHttpRequest': 2 arguments required, but only 1 present.
+response header: TypeError: Failed to execute 'getResponseHeader' on 'XMLHttpRequest': 1 argument required, but only 0 present.
+mime: TypeError: Failed to execute 'overrideMimeType' on 'XMLHttpRequest': 1 argument required, but only 0 present.
+clone {}: TypeError: Illegal invocation
+call: TypeError: Failed to construct 'XMLHttpRequest': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+call Response: TypeError: Failed to construct 'Response': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+call Headers: TypeError: Failed to construct 'Headers': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+new Request: TypeError: Failed to construct 'Request': 1 argument required, but only 0 present.
+new ProgressEvent: TypeError: Failed to construct 'ProgressEvent': 1 argument required, but only 0 present.
+new upload: TypeError: Failed to construct 'XMLHttpRequestUpload': Illegal constructor
+new target: TypeError: Failed to construct 'XMLHttpRequestEventTarget': Illegal constructor
+append: TypeError: Failed to execute 'append' on 'Headers': 2 arguments required, but only 1 present.
+redirect: TypeError: Failed to execute 'redirect' on 'Response': 1 argument required, but only 0 present.
+json: TypeError: Failed to execute 'json' on 'Response': 1 argument required, but only 0 present.
+json undefined: TypeError: Failed to execute 'json' on 'Response': The data is not JSON serializable
+json function: TypeError: Failed to execute 'json' on 'Response': The data is not JSON serializable
+sloppy: 0 [object XMLHttpRequestUpload] true https://e.test/a?b#c
+strict: TypeError: Cannot set property status of #<Response> which has only a getter
+strict xhr: TypeError: Cannot set property readyState of #<XMLHttpRequest> which has only a getter
+strict request: TypeError: Cannot set property method of #<Request> which has only a getter
+upload same: true
+headers same: true
+own: 7 mineextrazk
+own over a member: mine []
+own ok: forged
+freeze: true undefined 200
+patched open: GET https://e.test/p https://e.test/p 1
+patched status: 201 200
+patched fetch: mine /z true ecw function fetch1
+deleted fetch: true undefined function
+class xhr: open https://e.test/k mine 0 1 true [object XMLHttpRequest] - < X < XMLHttpRequest < XMLHttpRequestEventTarget < EventTarget < Object
+class response: mine 201 false R
+class request: PUT Q Request
+class progress: 0.5 progress true false
+init from an object: GET 200 1
+progress: 2.5,7,true,true,false
+progress empty: 0,0,false
+progress bad: TypeError: Failed to construct 'ProgressEvent': Failed to read the 'loaded' property from 'ProgressEventInit': The provided double value is non-finite.
+progress infinite: TypeError: Failed to construct 'ProgressEvent': Failed to read the 'total' property from 'ProgressEventInit': The provided double value is non-finite.
+progress 5: TypeError: Failed to construct 'ProgressEvent': The provided value is not of type 'ProgressEventInit'.
+handlers: null null loadtruetrue,listener,progresstruetrue,readystatechangetruetrue,listener
+handler object: true undefined
+listeners: x true
+dispatch: TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.
+dispatch none: TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': 1 argument required, but only 0 present.
+listener one: TypeError: Failed to execute 'addEventListener' on 'EventTarget': 2 arguments required, but only 1 present.
+The provided value 'bogus' is not a valid enum value of type XMLHttpRequestResponseType.
+The provided value 'JSON' is not a valid enum value of type XMLHttpRequestResponseType.
+The provided value 'null' is not a valid enum value of type XMLHttpRequestResponseType.
+responseType: json,text,,arraybuffer,blob,document,document,document,document
+responseText as json: InvalidStateError: Failed to read the 'responseText' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'text' (was 'json').
+withCredentials: true
+unsent: 0,0,[],[],[],[],,,[]
+send unopened: InvalidStateError: Failed to execute 'send' on 'XMLHttpRequest': The object's state must be OPENED.
+abort unsent: 0
+fetch none: true rejected TypeError: Failed to execute 'fetch' on 'Window': 1 argument required, but only 0 present.
+fetch {}: true rejected TypeError: Failed to execute 'fetch' on 'Window': Illegal invocation
+fetch bad url: true rejected TypeError: Failed to execute 'fetch' on 'Window': Failed to parse URL from http://[
+fetch undefined this: true rejected TypeError: Failed to execute 'fetch' on 'Window': Failed to parse URL from http://[
+fetch symbol: true rejected TypeError: Failed to execute 'fetch' on 'Window': Cannot convert a Symbol value to a string
+text {}: true rejected TypeError: Failed to execute 'text' on 'Response': Illegal invocation
+text of a request: true rejected TypeError: Failed to execute 'text' on 'Response': Illegal invocation
+request json {}: true rejected TypeError: Failed to execute 'json' on 'Request': Illegal invocation
+text: true {"a":1}
+text twice: true rejected TypeError: Failed to execute 'text' on 'Response': body stream already read
+json of a request: true rejected SyntaxError: Unexpected end of input
+buffer: true 3
+fetch data: true abc
+fetch data as a class: true true
+xhr data: readystatechange1; loadstart1 0/0false; readystatechange2; readystatechange3; progress3 5/5true; readystatechange4; load4 5/5true; loadend4 5/5true hello 200
+done

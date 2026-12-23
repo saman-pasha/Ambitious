@@ -12,3 +12,13 @@ the same 42 lines
 the same 33 lines
 -- the idl-custom page's console, against Chromium's:
 the same 15 lines
+-- the idl-pairs page's console, against Chromium's:
+the same 17 lines
+-- the idl-net page's console, against Chromium's:
+the same 99 lines
+-- the idl-fetch page's console, against Chromium's:
+the same 46 lines
+-- the idl-conversions page's console, against Chromium's:
+the same 43 lines
+-- the idl-setters page's console, against Chromium's:
+the same 66 lines

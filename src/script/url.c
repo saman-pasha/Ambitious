@@ -114,9 +114,13 @@ static jv su_params_new(js_vm *vm, jv url) {
     vm->objs[o].x = jv_obj(a);
     return jv_obj(o);
 }
-uint32_t script_params_pairs(js_vm *vm, uint32_t o, uint32_t *first) {
-    *first = 1;
-    return jv_idx(vm->objs[o].x);
+/* its i-th pair */
+int script_url_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v) {
+    uint32_t a = jv_idx(vm->objs[o].x);
+    if (2 * (uint64_t)i + 2 >= vm->objs[a].b) return 0;
+    *k = js_array_get(vm, a, 1 + 2 * i);
+    *v = js_array_get(vm, a, 2 + 2 * i);
+    return 1;
 }
 /* the pairs of a query (without its `?') put after those there are */
 static void su_fill(js_vm *vm, uint32_t a, const char *s, size_t n) {

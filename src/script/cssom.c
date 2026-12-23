@@ -1280,19 +1280,16 @@ void script_cssom_set(js_vm *vm, uint32_t k, uint32_t o, jv v) {
         if (h->om.sheets[a].disabled != f) { h->om.sheets[a].disabled = f; co_changed(h); }
         return;
     }
-    if (k == CSSRule_cssText) return;
-    /* a media list's text: media itself given a value too (PutForwards); a style's its text */
-    if (k == StyleSheet_media || k == CSSMediaRule_media || k == MediaList_mediaText) {
+    if (k == CSSRule_cssText) { js_to_string(vm, v); return; }
+    if (k == MediaList_mediaText) {
         if (v != JV_NULL && !sh_utf8(vm, v, &t)) return;
         css_om_media_text(data(t), len(t), &n);
-        uint32_t of = kind == HK_SHEET ? CM_SHEET : kind == HK_MEDIA ? vm->objs[o].b : h->om.rules[a].kind == CSS_OM_IMPORT ? CM_IMPORT_RULE : CM_MEDIA_RULE;
-        co_media_set(vm, a, of, &n);
+        co_media_set(vm, a, vm->objs[o].b, &n);
         return;
     }
-    if (k == RuleStyle_style || k == CSSStyleDeclaration_cssText || k == CSSStyleDeclaration_cssFloat) {
-        jv st = k == RuleStyle_style ? co_style_obj(vm, a) : jv_obj(o);
+    if (k == CSSStyleDeclaration_cssText || k == CSSStyleDeclaration_cssFloat) {
         if (k == CSSStyleDeclaration_cssFloat) append_range(n, "float", 5);
-        if (jv_is_obj(st)) co_decl_set(vm, jv_idx(st), &n, v);
+        co_decl_set(vm, o, &n, v);
         return;
     }
     if (sh_utf8(vm, v, &t)) co_rule_set(vm, k, a, &t);
@@ -1337,6 +1334,11 @@ static jv co_sheet_call(js_vm *vm, uint32_t k, uint32_t s, uint32_t args, uint32
     }
     case CSSStyleSheet_addRule: return co_add_rule(vm, s, args, argc);
     default: break;
+    }
+    if (!jv_is_str(a0)) {
+        uint32_t str = js_to_string(vm, a0);
+        if (!str) return JV_HOLE;
+        a0 = jv_str(str);
     }
     if (m->sheets[s].origin != CSS_OM_O_CONSTRUCTED)
         return idl_throw_dom(vm, "NotAllowedError", k == CSSStyleSheet_replace ? "Can't call replace on non-constructed CSSStyleSheets." : "Can't call replaceSync on non-constructed CSSStyleSheets.");

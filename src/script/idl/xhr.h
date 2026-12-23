@@ -15,7 +15,7 @@ enum {
     XMLHttpRequest_responseType = 9,
     XMLHttpRequest_response = 10,
     XMLHttpRequest_responseText = 11,
-    XMLHttpRequest_responseXML = 1572876,   /* a field */
+    XMLHttpRequest_responseXML = 12,
     XMLHttpRequest_abort = 13,
     XMLHttpRequest_getAllResponseHeaders = 14,
     XMLHttpRequest_getResponseHeader = 15,

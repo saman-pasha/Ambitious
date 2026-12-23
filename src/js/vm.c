@@ -1468,6 +1468,11 @@ uint32_t js_num_to_str(js_vm *vm, double d) {
     return js_str_ascii(vm, buf);
 }
 
+/* a value no conversion takes: a TypeError, in the words of the page's member where one converts its argument */
+static jv js_unconverted(js_vm *vm, const char *what) {
+    return vm->host && js_host_unconverted(vm, what) ? JV_HOLE : js_throw_msg(vm, vm->type_error_proto, what);
+}
+
 jv js_to_primitive(js_vm *vm, jv v, int hint_string) {
     if (!jv_is_obj(v)) return v;
     /* the object's Symbol.toPrimitive, given the hint (a Date's: "default" read as "string") */
@@ -1479,7 +1484,7 @@ jv js_to_primitive(js_vm *vm, jv v, int hint_string) {
             jv hint[1] = { jv_str(hint_string > 0 ? A_STRING : hint_string == 0 ? A_NUMBER : A_DEFAULT) };
             jv r = js_call(vm, ex, v, hint, 1);
             if (vm->throwing) return JV_HOLE;
-            if (jv_is_obj(r)) return js_throw_msg(vm, vm->type_error_proto, "Cannot convert object to primitive value");
+            if (jv_is_obj(r)) return js_unconverted(vm, "Cannot convert object to primitive value");
             return r;
         }
     }
@@ -1498,7 +1503,7 @@ jv js_ordinary_to_primitive(js_vm *vm, jv v, int string_first) {
             if (!jv_is_obj(r)) return r;
         }
     }
-    return js_throw_msg(vm, vm->type_error_proto, "Cannot convert object to primitive value");
+    return js_unconverted(vm, "Cannot convert object to primitive value");
 }
 
 double js_to_number(js_vm *vm, jv v) {
@@ -1507,8 +1512,8 @@ double js_to_number(js_vm *vm, jv v) {
     if (v == JV_NULL || v == JV_FALSE) return 0;
     if (v == JV_TRUE) return 1;
     if (jv_is_str(v)) return js_str_to_num(vm, jv_idx(v));
-    if (jv_is_sym(v)) { js_throw_msg(vm, vm->type_error_proto, "Cannot convert a Symbol value to a number"); return NAN; }
-    if (jv_is_big(v)) { js_throw_msg(vm, vm->type_error_proto, "Cannot convert a BigInt value to a number"); return NAN; }
+    if (jv_is_sym(v)) { js_unconverted(vm, "Cannot convert a Symbol value to a number"); return NAN; }
+    if (jv_is_big(v)) { js_unconverted(vm, "Cannot convert a BigInt value to a number"); return NAN; }
     jv p = js_to_primitive(vm, v, 0);
     if (vm->throwing) return NAN;
     return js_to_number(vm, p);
@@ -1521,7 +1526,7 @@ uint32_t js_to_string(js_vm *vm, jv v) {
     if (v == JV_NULL) return A_NULL;
     if (v == JV_TRUE) return A_TRUE;
     if (v == JV_FALSE) return A_FALSE;
-    if (jv_is_sym(v)) { js_throw_msg(vm, vm->type_error_proto, "Cannot convert a Symbol value to a string"); return 0; }
+    if (jv_is_sym(v)) { js_unconverted(vm, "Cannot convert a Symbol value to a string"); return 0; }
     if (jv_is_big(v)) return js_big_to_string(vm, v, 10);
     jv p = js_to_primitive(vm, v, 1);
     if (vm->throwing) return 0;

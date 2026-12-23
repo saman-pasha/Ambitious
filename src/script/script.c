@@ -137,11 +137,11 @@ static void sh_error_rec(js_vm *vm, uint32_t run, uint32_t phase, const char *m,
 static void sh_tokens(const char *s, size_t n, vector<uint32_t> *out);
 static void sh_class_text(const dom_document *d, uint32_t x, vector<char> *cls);
 /* what the console says of a value nothing caught, as Chromium's inspector describes it: an element its tag's name with its
-   id and its classes ("p#a.b.c"), another node its name, a list its class and its length; the rest js_uncaught_text's */
+   id and its classes ("p#a.b.c"), another node its name, a list of nodes or of tokens its class and its length; the rest
+   js_uncaught_text's */
 static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
     uint32_t o = jv_is_obj(e) ? jv_idx(e) : 0;
-    uint32_t c = o && vm->host && vm->objs[o].kind == JK_HOST ? vm->objs[o].c : 0;
-    if (c == HK_LIST || c == HK_CLASSLIST) {
+    if (idl_is(vm, e, IDL_NodeList) || idl_is(vm, e, IDL_HTMLCollection) || idl_is(vm, e, IDL_DOMTokenList)) {
         js_uncaught_text(vm, e, out);
         jv n = js_get(vm, e, A_LENGTH);
         if (vm->throwing) return;
@@ -151,7 +151,7 @@ static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
         return;
     }
     const dom_document *d = vm->host ? vm->host->d : 0;
-    uint32_t x = c == HK_NODE ? vm->objs[o].a : 0;
+    uint32_t x = o && d && vm->objs[o].kind == JK_HOST && idl_kind(vm->objs[o].c) == HK_NODE ? vm->objs[o].a : 0;
     if (!x || x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) { js_uncaught_text(vm, e, out); return; }
     if (!sh_is_elem(d, x)) {
         dom_node_kind k = d->node[x].kind;
@@ -1423,6 +1423,12 @@ static void sh_title_set(js_vm *vm, dom_document *d, jv v) {
     }
     if (t) sh_set_text(d, t, data(s), len(s));
 }
+/* the document's body: the root's first child that is a body or a frameset */
+static uint32_t sh_doc_body(const dom_document *d) {
+    uint32_t html = sh_elem_child(d, 1, 0);
+    for (uint32_t c = html ? d->node[html].first_child : 0; c; c = d->node[c].next_sibling) if (sh_named(d, c, "body") || sh_named(d, c, "frameset")) return c;
+    return 0;
+}
 /* scrollWidth (which 2) and scrollHeight (3): the viewport does not scroll, so the root's is the page's, at least the
    viewport's; an element's its padding box's */
 static double sh_scroll_size(js_vm *vm, uint32_t x, uint32_t which) {
@@ -1461,7 +1467,7 @@ static jv sh_document_get(js_vm *vm, uint32_t m, uint32_t x) {
     const dom_document *d = h->d;
     switch (m) {
     case Document_documentElement: return sh_wrap(vm, sh_elem_child(d, 1, 0));
-    case Document_body: return sh_wrap(vm, sh_doc_child(d, "body"));
+    case Document_body: return sh_wrap(vm, sh_doc_body(d));
     case Document_head: return sh_wrap(vm, sh_doc_child(d, "head"));
     case Document_title: return sh_title_get(vm, d);
     case Document_readyState: return sh_cstr(vm, h->ready >= 3 ? "complete" : h->ready == 2 ? "interactive" : "loading");
@@ -1716,6 +1722,26 @@ void sh_text_put(js_vm *vm, uint32_t x, jv v, int same) {
     sh_set_text(d, x, data(t), len(t));
     sh_script_changed(vm, x);
 }
+static jv sh_replace_child(js_vm *vm, uint32_t x, jv a0, jv a1);
+/* document.body = el (HTML 3.1.3): a body or a frameset, in the place of the one there is, else the root's last child */
+static void sh_body_put(js_vm *vm, jv v) {
+    const dom_document *d = vm->host->d;
+    if (jv_is_nullish(v)) { idl_throw_dom(vm, "HierarchyRequestError", "The 1st argument provided is either null, or an invalid HTMLElement object."); return; }
+    if (!idl_is(vm, v, IDL_HTMLElement)) { idl_throw(vm, "Failed to convert value to 'HTMLElement'."); return; }
+    uint32_t x = sh_node(vm, v, 1), root = sh_elem_child(d, 1, 0), old = sh_doc_body(d);
+    if (!x) return;
+    if (!root) { idl_throw_dom(vm, "HierarchyRequestError", "No document element exists."); return; }
+    if (!sh_named(d, x, "body") && !sh_named(d, x, "frameset")) {
+        vector<char> tag;
+        char m[200];
+        if (!sh_utf8(vm, sh_tag_name(vm, d, x), &tag)) return;
+        snprintf(m, sizeof m, "The new body element is of type '%.*s'. It must be either a 'BODY' or 'FRAMESET' element.", (int)len(tag) < 80 ? (int)len(tag) : 80, data(tag));
+        idl_throw_dom(vm, "HierarchyRequestError", m);
+        return;
+    }
+    if (old) sh_replace_child(vm, root, v, sh_wrap(vm, old));
+    else sh_insert_vm(vm, root, x, 0);
+}
 void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     dom_document *d = vm->host->d;
     if (idl_kind(vm->objs[o].c) != HK_NODE) {
@@ -1730,7 +1756,10 @@ void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     dom_node_kind k = d->node[x].kind;
     switch (m) {
     case Node_textContent: if (k != DOM_NODE_KIND_DOCUMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 1); return;
-    case Node_nodeValue: if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 0); return;
+    case Node_nodeValue:
+        if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 0);
+        else if (!jv_is_nullish(v)) js_to_string(vm, v);
+        return;
     case CharacterData_data: sh_text_put(vm, x, v, 0); return;
     case Element_innerHTML: {
         vector<char> t;
@@ -1748,7 +1777,8 @@ void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
         dom_remove_child(d, node_handle(d, p), node_handle(d, x));
         return;
     }
-    case Element_classList: sh_set_attr_v(vm, x, "class", v); return;
+    case Element_scrollTop: case Element_scrollLeft: js_to_number(vm, v); return;
+    case Document_body: sh_body_put(vm, v); return;
     case Document_title: sh_title_set(vm, d, v); return;
     default: return;
     }
@@ -1792,25 +1822,6 @@ int script_nodes_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
     dom_document *d = vm->host->d;
     uint32_t x = vm->objs[o].a;
     dom_remove_attribute(d, node_handle(d, x), data(attr), len(attr));
-    return 1;
-}
-
-/* ---- the objects of the units whose members are not in the table yet ---- */
-
-/* a property the unit answers of one of its objects, before the object's own: 1 and *v */
-int script_unlisted_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v) {
-    struct js_host *h = vm->host;
-    if (!h->ready) return 0;
-    uint32_t kind = idl_kind(vm->objs[o].c);
-    int handled = 0;
-    jv r = JV_UNDEF;
-    if (kind >= HK_RESPONSE && kind <= HK_HEADERS) r = script_fetch_get(vm, o, atom, &handled);
-    *v = r;
-    return handled && !vm->throwing;
-}
-int script_unlisted_put(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
-    (void)vm; (void)o; (void)atom; (void)v;
-    *handled = 0;
     return 1;
 }
 
@@ -2233,6 +2244,16 @@ static jv sh_window_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) {
         push(vm->timers, t);
         return jv_num(t.id);
     }
+    case window_setTimeout: case window_setInterval: return js_add_timer(vm, args, argc, m == window_setInterval);
+    case window_clearTimeout: case window_clearInterval: {
+        int32_t id = js_to_int32(js_to_number(vm, a0));
+        for (size_t i = 0; id > 0 && !vm->throwing && i < len(vm->timers); i++) if (vm->timers[i].id == (uint32_t)id) vm->timers[i].live = 0;
+        return JV_UNDEF;
+    }
+    case window_queueMicrotask:
+        if (!js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
+        js_job_push(vm, JOB_CALL, 0, a0, JV_UNDEF, JV_UNDEF);
+        return JV_UNDEF;
     case window_cancelAnimationFrame: {
         double tid = js_to_number(vm, a0);
         for (size_t i = 0; i < len(vm->timers); i++) if (vm->timers[i].id == (uint32_t)tid) vm->timers[i].live = 0;
@@ -2243,7 +2264,9 @@ static jv sh_window_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) {
         uint32_t x = sh_node(vm, a0, 0);
         if (vm->throwing) return JV_HOLE;
         if (!x || !sh_is_elem(vm->host->d, x)) return idl_throw(vm, "parameter 1 is not of type 'Element'.");
-        return sh_host_obj(vm, IDL_CSSStyleDeclaration, HK_COMPUTED, x);
+        jv pseudo = js_arg(vm, args, argc, 1);
+        if (!jv_is_nullish(pseudo)) js_to_string(vm, pseudo);
+        return vm->throwing ? JV_HOLE : sh_host_obj(vm, IDL_CSSStyleDeclaration, HK_COMPUTED, x);
     }
     default: {
         /* alert: a message of the console's */
@@ -2305,43 +2328,6 @@ jv script_nodes_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
     return JV_UNDEF;
 }
 
-/* ---- the natives of the units whose members are not in the table yet ---- */
-
-jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
-    *handled = 1;
-    if (!vm->host->ready) { *handled = 0; return JV_UNDEF; }
-    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) {
-        jv v = script_fetch_call(vm, id, callee, thisv, args, argc, newt, handled);
-        /* what a class that extends one of the five makes is the class's */
-        if (vm->throwing || !jv_is_obj(v) || !jv_is_obj(newt) || newt == callee) return v;
-        jv p = js_get(vm, newt, A_PROTOTYPE);
-        if (jv_is_obj(p)) js_set_proto(vm, jv_idx(v), jv_idx(p));
-        return vm->throwing ? JV_HOLE : v;
-    }
-    *handled = 0;
-    return JV_UNDEF;
-}
-
-/* the page's methods and interfaces made by hand, by those units */
-
-void sh_method(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t nargs) {
-    uint32_t a = js_atom_ascii(vm, name);
-    uint32_t f = js_native_new(vm, id, a, nargs);
-    js_define(vm, o, a, jv_obj(f), JS_SHAPE_HIDDEN);
-}
-/* a constructor of the page's interfaces (Node, Element ...): its prototype p */
-uint32_t sh_interface(js_vm *vm, const char *name, uint32_t id, uint32_t p) {
-    uint32_t a = js_atom_ascii(vm, name);
-    uint32_t f = js_native_new(vm, id, a, 0);
-    js_define(vm, f, A_PROTOTYPE, jv_obj(p), JS_SHAPE_PROTO);
-    js_define(vm, p, A_CONSTRUCTOR, jv_obj(f), JS_SHAPE_HIDDEN);
-    js_define(vm, vm->global, a, jv_obj(f), JS_SHAPE_HIDDEN);
-    /* an event interface's prototype names it to Object.prototype.toString, as WebIDL's do */
-    size_t n = strlen(name);
-    if (n >= 5 && strcmp(name + n - 5, "Event") == 0) js_define(vm, p, JS_SYM_KEY | JSYM_TO_STRING_TAG, sh_cstr(vm, name), JS_SHAPE_HIDDEN);
-    return f;
-}
-
 void sh_location_set(js_vm *vm, const char *url) {
     struct js_host *h = vm->host;
     clear(h->docurl);
@@ -2373,11 +2359,11 @@ void script_sight_roots(js_vm *vm, vector<jv> *out);
 static void sh_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
     if (!h) return;
-    for (uint32_t i = 0; i < SCRIPT_PROTOS; i++) if (h->protos[i]) push(*out, jv_obj(h->protos[i]));
     for (size_t i = 0; i < len(h->lists); i++) if (h->lists[i].obj) push(*out, jv_obj(h->lists[i].obj));
     for (size_t i = 0; i < len(h->idl_protos); i++) if (h->idl_protos[i]) push(*out, jv_obj(h->idl_protos[i]));
     for (size_t i = 0; i < len(h->idl_ctors); i++) if (h->idl_ctors[i]) push(*out, jv_obj(h->idl_ctors[i]));
     for (size_t i = 0; i < len(h->idl_pairs); i++) push(*out, jv_obj(h->idl_pairs[i]));
+    for (size_t i = 1; i < len(h->idl_walks); i += 2) push(*out, jv_obj(h->idl_walks[i]));
     if (h->task_fn) push(*out, jv_obj(h->task_fn));
     if (h->location) push(*out, jv_obj(h->location));
     script_events_roots(vm, out);
@@ -2423,10 +2409,6 @@ static void sh_ready(js_vm *vm) {
        the host's calls (a script's run, a listener's, a timer's, an observer's, a microtask's, an upgrade's) passes
        what it made as arguments, or holds it among its roots */
     vm->gc_live_depth = 1;
-    /* the prototypes the units whose members are not in the table yet add theirs to */
-    static const uint32_t hp[] = { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_SHADOWROOT, HP_EVENT, HP_NODELIST };
-    static const uint32_t ip[] = { IDL_Node, IDL_Element, IDL_CharacterData, IDL_Document, IDL_ShadowRoot, IDL_Event, IDL_NodeList };
-    for (size_t i = 0; i < sizeof hp / sizeof hp[0]; i++) h->protos[hp[i]] = idl_proto(vm, ip[i]);
     /* the window: the global object, the table's members put on it; the engine's performance its performance member's
        value, the viewport's size its innerWidth and innerHeight */
     uint32_t g = vm->global, pa = js_atom_ascii(vm, "performance"), pf = 0;
@@ -2440,7 +2422,6 @@ static void sh_ready(js_vm *vm) {
     sh_wrap(vm, 1);
     /* the host's task runner, and the units' own parts */
     h->task_fn = idl_native(vm, NATIVE_task, JV_UNDEF);
-    script_fetch_setup(vm);
     script_observe_setup(vm);
     script_custom_setup(vm);
     script_window_setup(vm);
