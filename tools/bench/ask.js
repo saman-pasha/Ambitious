@@ -35,9 +35,22 @@ var MADE = {
   DOMRectList: function () { return $('d').getClientRects(); }, ValidityState: function () { return $('i').validity; }, FormData: function () { return new FormData(); }, Headers: function () { return new Headers(); },
   Request: function () { return new Request('https://e.test/'); }, Response: function () { return new Response('x'); }, XMLHttpRequest: function () { return new XMLHttpRequest(); }, XMLHttpRequestUpload: function () { return new XMLHttpRequest().upload; }, Storage: function () { return sessionStorage; },
   History: function () { return history; }, Navigator: function () { return navigator; }, Screen: function () { return screen; }, MediaQueryList: function () { return matchMedia('(min-width: 1px)'); }, window: function () { return window; },
-  AbortController: function () { return new AbortController(); }, AbortSignal: function () { return new AbortController().signal; }, DOMException: function () { return new DOMException('m', 'AbortError'); }, QuotaExceededError: function () { return new QuotaExceededError('m'); }
+  AbortController: function () { return new AbortController(); }, AbortSignal: function () { return new AbortController().signal; }, DOMException: function () { return new DOMException('m', 'AbortError'); }, QuotaExceededError: function () { return new QuotaExceededError('m'); },
+  InputDeviceCapabilities: function () { return new InputDeviceCapabilities(); }, Touch: touch, TouchList: function () { return new TouchEvent('x', { touches: [touch()] }).touches; },
+  DeviceMotionEventAcceleration: function () { return new DeviceMotionEvent('x', { acceleration: { x: 1 } }).acceleration; }, DeviceMotionEventRotationRate: function () { return new DeviceMotionEvent('x', { rotationRate: { beta: 2 } }).rotationRate; }
 };
-['Event', 'CustomEvent', 'UIEvent', 'MouseEvent', 'KeyboardEvent', 'InputEvent', 'FocusEvent', 'SubmitEvent', 'ProgressEvent'].forEach(function (n) { MADE[n] = function () { return new window[n]('x'); }; });
+function touch() { return new Touch({ identifier: 1, target: document.body }); }
+/* the events: of the type x, with what their dictionaries must give; one that takes an object neither browser gives a script is not made */
+var NEEDS = {
+  PromiseRejectionEvent: { promise: 1 }, MediaKeyMessageEvent: { messageType: 'license-request', message: new ArrayBuffer(1) }, SensorErrorEvent: { error: new DOMException('m') }, SpeechSynthesisErrorEvent: { error: 'network' },
+  TaskPriorityChangeEvent: { previousPriority: 'background' }, PresentationConnectionCloseEvent: { reason: 'error' }, RTCPeerConnectionIceErrorEvent: { errorCode: 1 }, DocumentPictureInPictureEvent: { window: window },
+  WindowControlsOverlayGeometryChangeEvent: { titlebarAreaRect: $('d').getBoundingClientRect(), visible: true }
+};
+Object.keys(OURS).forEach(function (n) {
+  if (!/Event$/.test(n) || !window[n]) return;
+  try { new window[n]('x', NEEDS[n]); } catch (e) { return; }
+  MADE[n] = function () { return new window[n]('x', NEEDS[n]); };
+});
 var SKIP = /^(location|cookie|designMode|domain|submit|requestSubmit|reload|assign|replace|write|writeln|open|close|print|alert|prompt|confirm|stop|back|forward|go|outerHTML|outerText|name|opener|status|fetch|length|self|parent|frames|top|performance|screen(X|Y|Left|Top)?|(inner|outer)(Width|Height)|page[XY]Offset|scroll[XY]|devicePixelRatio)$/;
 var VALUES = ['x', '', ' 7 ', 5, 0, -1, 1.5, 4294967295, NaN, true, false, null, undefined, 'https://e.test/a?b#c', 'TRUE', 'until-found', { toString: function () { return 'obj'; } }];
 function object(n) {
