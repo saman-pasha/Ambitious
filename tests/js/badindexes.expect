@@ -1,0 +1,16 @@
+from: TypeError: Cannot redefine property: 0
+of: TypeError: Cannot redefine property: 0
+from like: TypeError: Cannot redefine property: 0
+species map: TypeError: Cannot redefine property: 0
+species concat: TypeError: Cannot redefine property: 0
+species filter: TypeError: Cannot redefine property: 0
+species slice: TypeError: Cannot redefine property: 0
+species splice: TypeError: Cannot redefine property: 0
+species flat: TypeError: Cannot redefine property: 0
+species flatMap: TypeError: Cannot redefine property: 0
+defineProperty: TypeError: Invalid typed array index
+Reflect: false
+from frozen: TypeError: Cannot define property 0, object is not extensible
+of fixed: TypeError: Cannot redefine property: 0
+map fixed: TypeError: Cannot redefine property: 0
+map frozen: TypeError: Cannot define property 0, object is not extensible
