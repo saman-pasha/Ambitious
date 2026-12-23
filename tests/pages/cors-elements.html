@@ -1,0 +1,57 @@
+<!DOCTYPE html><title>CORS: scripts, sheets, fonts</title>
+<!-- the elements that ask with CORS: script crossorigin, module scripts and what they import, link crossorigin and
+     whose rules a script may read, import(), a font (always asked with CORS); and script URLs that go nowhere -->
+<script src="cors-lib.js"></script>
+<style>div { font: 16px serif }</style>
+<link rel=stylesheet href="http://127.0.0.1:PORTB/r/c1?t=text/css&b=%23d{color:red}">
+<link rel=stylesheet href="http://127.0.0.1:PORTB/r/c2?t=text/css&b=%23d{color:blue}" crossorigin>
+<link rel=stylesheet href="http://127.0.0.1:PORTB/r/c3?t=text/css&b=%23d{color:lime}&h=Access-Control-Allow-Origin:%20*" crossorigin>
+<link rel=stylesheet href="http://127.0.0.1:PORTB/r/c4?t=text/css&b=%23d{color:blue}&h=Access-Control-Allow-Origin:%20*" crossorigin=use-credentials>
+<style>
+@font-face { font-family: f1; src: url(http://127.0.0.1:PORTB/fonts/serif-bold.woff) }
+@font-face { font-family: f2; src: url(http://127.0.0.1:PORTB/fonts/sans-cff.otf) }
+span { font: 40px monospace } .allowed { font-family: f1, monospace } .refused { font-family: f2, monospace }
+</style>
+<div id=d>text</div>
+<p><span class=fallback>Handgloves</span> <span class=allowed>Handgloves</span> <span class=refused>Handgloves</span>
+<script>
+const J = 'text/javascript';
+function el(label, tag, attrs) {
+  return new Promise((ok) => {
+    const e = document.createElement(tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    e.onload = () => { console.log(label + ': load'); ok(e); };
+    e.onerror = () => { console.log(label + ': error'); ok(e); };
+    document.head.appendChild(e);
+  });
+}
+const js = (name, q) => u(B, name, Object.assign({ t: J, b: 'console.log("ran ' + name + '")' }, q));
+(async () => {
+  await el('script plain', 'script', { src: js('s1') });
+  await el('script crossorigin none', 'script', { src: js('s2'), crossorigin: '' });
+  await el('script crossorigin star', 'script', { src: js('s3', { h: ACAO + '*' }), crossorigin: '' });
+  await el('script use-credentials star', 'script', { src: js('s4', { h: ACAO + '*' }), crossorigin: 'use-credentials' });
+  await el('script use-credentials ok', 'script', { src: js('s5', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'] }), crossorigin: 'use-credentials' });
+  await el('script 404', 'script', { src: js('s8', { s: 404 }) });
+  await el('script crossorigin 404', 'script', { src: js('s9', { s: 404, h: ACAO + '*' }), crossorigin: '' });
+  await el('script redirect cross', 'script', { src: u(A, 's10', { s: 302, to: js('s10e') }), crossorigin: '' });
+  for (const a of [{ src: B + '/r/s1?s=302&to=data:text/javascript,1' }, { src: B + '/r/s1?s=302&to=foo:bar' }, { src: B + '/r/s1?s=302&to=foo:bar', crossorigin: '' }, { src: 'http://127.0.0.1:1/x' }, { src: 'http://127.0.0.1:PORTC/x' }, { src: 'foo:bar' }, { src: 'foo:bar', crossorigin: '' }]) await el(JSON.stringify(a), 'script', a);
+  console.log('sheets: ' + getComputedStyle(document.getElementById('d')).color);
+  for (const s of document.styleSheets) { try { console.log('rules', (s.href || 'inline').replace(/\?.*/, ''), s.cssRules.length); } catch (e) { console.log('rules', (s.href || '').replace(/\?.*/, ''), e.name + ': ' + e.message); } }
+  await el('module none', 'script', { type: 'module', src: js('m1') });
+  await el('module star', 'script', { type: 'module', src: js('m2', { h: ACAO + '*' }) });
+  await el('module use-credentials star', 'script', { type: 'module', src: js('m3', { h: ACAO + '*' }), crossorigin: 'use-credentials' });
+  await el('module use-credentials', 'script', { type: 'module', src: js('m4', { h: [ACAO + 'ORIGIN', 'Access-Control-Allow-Credentials: true'] }), crossorigin: 'use-credentials' });
+  await el('module 404', 'script', { type: 'module', src: js('m5', { s: 404, h: ACAO + '*' }) });
+  await el('module type', 'script', { type: 'module', src: js('m6', { t: 'text/plain', h: ACAO + '*' }) });
+  await el('module redirect', 'script', { type: 'module', src: u(A, 'm8', { s: 302, to: js('m8e', { h: ACAO + '*', b: 'console.log(import.meta.url.replace(/\\?.*/, ""))' }) }) });
+  await el('module redirect none', 'script', { type: 'module', src: u(A, 'm9', { s: 302, to: js('m9e') }) });
+  const deep = js('dep', { h: ACAO + '*', b: 'console.log("dep ran"); export const v = 7;' });
+  await el('module imports', 'script', { type: 'module', src: js('m10', { h: ACAO + '*', b: 'import { v } from ' + JSON.stringify(deep) + '; console.log("v", v);' }) });
+  try { const m = await import(js('i1', { h: ACAO + '*', b: 'export default 3' })); console.log('import()', m.default); } catch (e) { console.log(e.name + ': ' + e.message); }
+  try { await import(js('i2', { b: 'export default 3' })); } catch (e) { console.log(e.name + ': ' + e.message.replace(/\?.*/, '?')); }
+  await new Promise((r) => setTimeout(r, 500));
+  console.log('widths: ' + [...document.querySelectorAll('span')].map((e) => e.className + ' ' + Math.round(e.getBoundingClientRect().width)).join(', '));
+  console.log('done');
+})();
+</script>

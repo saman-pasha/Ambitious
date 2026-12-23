@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Generated boxes shown as tables</title>
+<!-- the ::before and ::after of display: table (the clearfix of so many pages), in a block, a flex and a grid container, a
+     float and an inline block: with nothing in them, blank or some text, a size and edges of their own -->
+<style>
+body{margin:8px;font:10px/12px monospace}
+.case{width:300px;margin-bottom:10px;background:#eee}
+.a::before,.a::after{content:" ";display:table}.a::after{clear:both}
+.b::before,.b::after{content:"";display:table}.b::after{clear:both}
+.c::before{content:"text";display:table}
+.d::before{content:"text";display:table;width:100px;border:1px solid;padding:2px;margin:3px}
+.e::before{content:"";display:table;height:20px;width:30px}
+.f::before{content:"\a0";display:table}
+.g::before{content:"x";display:table-row}
+.h::before{content:"cap";display:table-caption}
+.i::before{content:" ";display:inline-table}
+.j::before{content:"tt";display:inline-table}
+.fl{float:left;width:20px;height:10px}
+</style></head><body>
+<div class="case" id="k1"><div id="a1" class="a"><div class="fl" id="f1"></div></div></div>
+<div class="case" id="k2"><div id="a2" class="b"><div class="fl" id="f2"></div><div class="fl" id="g2"></div></div></div>
+<div class="case" id="k3"><div id="a3" class="c">after</div></div>
+<div class="case" id="k4"><div id="a4" class="d">after</div></div>
+<div class="case" id="k5"><div id="a5" class="e">after</div></div>
+<div class="case" id="k6"><div id="a6" class="f">after</div></div>
+<div class="case" id="k7"><div id="a7" class="g">after</div></div>
+<div class="case" id="k8"><div id="a8" class="h">after</div></div>
+<div class="case" id="k9"><div id="a9" class="a" style="display:flex"><div id="b9">x</div></div></div>
+<div class="case" id="k10"><div id="a10" class="a" style="display:grid"><div id="b10">x</div></div></div>
+<div class="case" id="k11"><div id="a11" class="a" style="float:left"><div id="b11" style="margin:5px 0">x</div></div><div style="clear:both" id="c11"></div></div>
+<div class="case" id="k12"><div id="a12" class="a" style="display:inline-block"><div id="b12" style="margin:5px 0">x</div></div></div>
+<div class="case" id="k13"><div id="a13" class="a"><div id="b13" style="margin:5px 0">x</div></div></div>
+<div class="case" id="k14"><div id="a14"><div id="b14" style="margin:5px 0">no table keeps the margins in</div></div></div>
+<div class="case" id="k15"><div id="a15" class="j" style="display:flex"><div id="b15">x</div></div></div>
+<div class="case" id="k16"><div id="a16" class="i" style="display:grid"><div id="b16">x</div></div></div>
+<div class="case" id="k17"><div id="a17" class="c" style="display:flex"><div id="b17">x</div></div></div>
+<div class="case" id="k18"><ul id="a18" class="a" style="padding:0;margin:0;list-style:none"><li class="fl" id="b18"></li><li class="fl" id="c18"></li></ul><p id="d18" style="margin:0">after the list</p></div>
+</body></html>

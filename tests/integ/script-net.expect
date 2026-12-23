@@ -17,10 +17,10 @@ POST /echo/text | plain
 POST /echo/xhr | a,b\n1,2
 PUT /echo/put | {"n":1}
 -- what the reasoner says of them:
-amb_diag(request_blocked, sq(1,10,0), 'the script #1 (inline) asked for http://localhost:PORT/fetch-data.json, which was blocked: another origin answers a script only with CORS\'s Access-Control-Allow-Origin, and a page may not read a file: URL').
-amb_diag(request_blocked, sq(1,21,0), 'the script #1 (inline) asked for http://localhost:PORT/fetch-text.txt, which was blocked: another origin answers a script only with CORS\'s Access-Control-Allow-Origin, and a page may not read a file: URL').
-amb_diag(request_blocked, sq(1,7,0), 'the script #1 (inline) asked for http://localhost:PORT/fetch-data.json, which was blocked: another origin answers a script only with CORS\'s Access-Control-Allow-Origin, and a page may not read a file: URL').
-amb_diag(request_blocked, sq(1,8,0), 'the script #1 (inline) asked for http://127.0.0.1:PORT/cross/fetch-data.json, which was blocked: another origin answers a script only with CORS\'s Access-Control-Allow-Origin, and a page may not read a file: URL').
+amb_diag(request_blocked, sq(1,10,0), 'the script #1 (inline) asked for http://localhost:PORT/fetch-data.json, which was refused before it was sent: its mode, its redirect mode or the scheme of its URL does not allow it').
+amb_diag(request_blocked, sq(1,21,0), 'the script #1 (inline) asked for http://localhost:PORT/fetch-text.txt, and CORS kept the answer from it: No \'Access-Control-Allow-Origin\' header is present on the requested resource.').
+amb_diag(request_blocked, sq(1,7,0), 'the script #1 (inline) asked for http://localhost:PORT/fetch-data.json, and CORS kept the answer from it: No \'Access-Control-Allow-Origin\' header is present on the requested resource.').
+amb_diag(request_blocked, sq(1,8,0), 'the script #1 (inline) asked for http://127.0.0.1:PORT/cross/fetch-data.json, and CORS kept the answer from it: No \'Access-Control-Allow-Origin\' header is present on the requested resource.').
 amb_diag(request_failed, sq(1,20,0), 'the script #1 (inline) asked for http://127.0.0.1:PORT/status/404 and had no good answer: http_error (status 404)').
 amb_diag(request_failed, sq(1,4,0), 'the script #1 (inline) asked for http://127.0.0.1:PORT/status/404 and had no good answer: http_error (status 404)').
 amb_diag(request_failed, sq(1,5,0), 'the script #1 (inline) asked for http://127.0.0.1:PORT/status/500 and had no good answer: http_error (status 500)').

@@ -16,7 +16,7 @@ write-dom.html: 0 console lines, 5 collections:
 foreign.html: Chromium's console, 6 lines; 3 collections
 storage-keep.html: 1 console lines, 3 collections:
 visits 1, "tab\there\nand a newline \\ backslash", 2
-gc-host.html: Chromium's console, 10 lines; 14 collections
+gc-host.html: Chromium's console, 13 lines; 35 collections
 events.html after its actions: Chromium's console, 106 lines; 13 collections
 keys.html after its actions: Chromium's console, 101 lines; 18 collections
 counter.html after its actions: 1 console lines, 5 collections:

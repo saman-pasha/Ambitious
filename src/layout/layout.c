@@ -3925,7 +3925,7 @@ static void lay_content_in(LCTX, uint32_t el, const lay_style *sp, double cw, do
     /* a query container's content counts for nothing in its inline size (size and inline-size containment: CSS
        Contain 2, 3.2; a table's cells have no containment) */
     if (LAY_X(el).cq && s.display != D_TABLE && s.display != D_CELL && s.display != D_INLINE) { *mn = *mx = edges; return; }
-    if (s.display == D_TABLE) {
+    if (s.display == D_TABLE && !(el & LAY_GEN)) {
         /* a table's border box's widths (its borders a collapsing table's halves of its edges), its margins about them */
         double mg = (s.m[1].unit == LAY_AUTO ? 0 : lay_res(st, s.m[1], cw)) + (s.m[3].unit == LAY_AUTO ? 0 : lay_res(st, s.m[3], cw));
         lay_table_intrinsic(LARGS, el, cw, mn, mx);
@@ -10201,6 +10201,14 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
     if (!el) return lay_anon(LARGS, parent, cw, items, first, n, style_el, k);
     lay_style s;
     lay_style_of(LARGS, el, &s);
+    lay_bk kt;
+    if (s.display == D_TABLE && (el & LAY_GEN)) {
+        /* a generated box's table (the clearfix's ::before) holds its text alone, no part: a box as wide as that */
+        s.display = D_BLOCK;
+        memcpy(&kt, k, sizeof kt);
+        kt.shrink = 1;
+        k = &kt;
+    }
     uint32_t si = lay_si(sx, gx, el);
     int lx = at(*xc, si).lx, replaced = lay_replaced(d, el);
     layout_box_kind kind = replaced ? LAYOUT_BOX_KIND_REPLACED : s.display == D_LIST_ITEM ? LAYOUT_BOX_KIND_LIST_ITEM :

@@ -1,0 +1,154 @@
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/none' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+none: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+star: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTB/r/star?h=Access-Control-Allow-Origin%3A%20*&h=X-One%3A%201&h=X-Two%3A%202&h=Access-Control-Expose-Headers%3A%20x-two "body of /r/star" [content-type: text/plain; x-two: 2; ]
+Failed to load resource: the server responded with a status of 404 ()
+404: loadstart,progress,load,loadend status=404 "" url=http://127.0.0.1:PORTB/r/404?s=404&h=Access-Control-Allow-Origin%3A%20* "body of /r/404" [content-type: text/plain; ]
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/cs?h=Access-Control-Allow-Origin%3A%20*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: The value of the 'Access-Control-Allow-Origin' header in the response must not be the wildcard '*' when the request's credentials mode is 'include'. The credentials mode of requests initiated by the XMLHttpRequest is controlled by the withCredentials attribute.
+cred star: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+cred ok: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTB/r/ck?h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true "body of /r/ck" [content-type: text/plain; ]
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/cn?h=Access-Control-Allow-Origin%3A%20ORIGIN' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: The value of the 'Access-Control-Allow-Credentials' header in the response is '' which must be 'true' when the request's credentials mode is 'include'. The credentials mode of requests initiated by the XMLHttpRequest is controlled by the withCredentials attribute.
+cred no acac: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/cp?h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true&ph=Access-Control-Allow-Origin%3A%20*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: The value of the 'Access-Control-Allow-Origin' header in the response must not be the wildcard '*' when the request's credentials mode is 'include'. The credentials mode of requests initiated by the XMLHttpRequest is controlled by the withCredentials attribute.
+cred preflight star: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+no cred: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTB/r/nk?h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true "body of /r/nk" [content-type: text/plain; ]
+same cred: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTA/r/sk?h=X-One%3A%201&h=X-Two%3A%20a&h=X-Two%3A%20b&h=Set-Cookie%3A%20s%3D1&h=Set-Cookie2%3A%20t&s=200&st=Fine%20Thanks "body of /r/sk" [content-type: text/plain; x-one: 1; x-two: a, b; ]
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/hd?h=Access-Control-Allow-Origin%3A%20*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+header: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+header ok: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTB/r/hk?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Headers%3A%20x-foo "body of /r/hk" [content-type: text/plain; ]
+PUT: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTB/r/pt?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Methods%3A%20PUT "body of /r/pt" [content-type: text/plain; ]
+POST: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTB/r/po?h=Access-Control-Allow-Origin%3A%20* "body of /r/po" [content-type: text/plain; ]
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/pu?h=Access-Control-Allow-Origin%3A%20*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+POST upload listener: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+redirect: loadstart,progress,load,loadend status=200 "" url=http://127.0.0.1:PORTB/r/rde?h=Access-Control-Allow-Origin%3A%20* "body of /r/rde" [content-type: text/plain; ]
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/rne' (redirected from 'http://127.0.0.1:PORTA/r/rn?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Frne') from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+redirect none: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTA/r/ru?s=302&to=http%3A%2F%2Fu%3Ap%40127.0.0.1%3APORTB%2Fr%2Fx%3Fh%3DAccess-Control-Allow-Origin%253A%2520*' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Redirect location '' contains a username and password, which is disallowed for cross-origin requests.
+redirect userinfo: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+redirect data: loadstart,error,loadend status=0 "" url= "" []
+sync 200 body of /r/sync
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/syncn' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+sync NetworkError Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'http://127.0.0.1:PORTB/r/syncn'.
+false true
+InvalidStateError Failed to set the 'withCredentials' property on 'XMLHttpRequest': The value may only be set if the object's state is UNSENT or OPENED.
+Failed to load resource: net::ERR_UNSAFE_REDIRECT
+InvalidStateError Failed to set the 'withCredentials' property on 'XMLHttpRequest': The value may only be set if the object's state is UNSENT or OPENED.
+1, 2 true null "e"
+Not allowed to load local resource: file:///etc/hostname
+xhr file:///etc/hostname: r1,loadstart,r4,error,loadend 0 "" 
+Access to XMLHttpRequest at 'foo:bar' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+xhr foo:bar: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_FAILED
+Access to XMLHttpRequest at 'about:blank' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+xhr about:blank: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_FAILED
+Access to XMLHttpRequest at 'mailto:a@b' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+xhr mailto:a@b: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_FAILED
+xhr blob:http://127.0.0.1:PORTA/x: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_FILE_NOT_FOUND
+Access to XMLHttpRequest at 'javascript:1' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+xhr javascript:1: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_FAILED
+Access to XMLHttpRequest at 'ws://127.0.0.1:PORTA/x' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+xhr ws://127.0.0.1:PORTA/x: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_FAILED
+xhr data:text/plain,hi: r1,loadstart,r2,r3,progress,r4,load,loadend 200 "hi" data:text/plain,hi
+xhr http://u:p@127.0.0.1:PORTA/r/up: r1,loadstart,r2,r3,progress,r4,load,loadend 200 "body of /r/up" http://u:p@127.0.0.1:PORTA/r/up
+xhr http://u:p@127.0.0.1:PORTB/r/up?h=Access-Control-Allow-Origin%3A%20*: r1,loadstart,r2,r3,progress,r4,load,loadend 200 "body of /r/up" http://u:p@127.0.0.1:PORTB/r/up?h=Access-Control-Allow-Origin%3A%20*
+xhr http://127.0.0.1:1/: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_UNSAFE_PORT
+xhr http://127.0.0.1:PORTC/: r1,loadstart,r4,error,loadend 0 "" 
+Failed to load resource: net::ERR_CONNECTION_REFUSED
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/sy' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+sync http://127.0.0.1:PORTB/r/sy: threw NetworkError: Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'http://127.0.0.1:PORTB/r/sy'. after r1 state 4
+Access to XMLHttpRequest at 'foo:bar' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+Failed to load resource: net::ERR_FAILED
+sync foo:bar: threw NetworkError: Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'foo:bar'. after r1 state 4
+Failed to load resource: net::ERR_UNSAFE_PORT
+sync http://127.0.0.1:9/: threw NetworkError: Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'http://127.0.0.1:9/'. after r1 state 4
+Failed to load resource: the server responded with a status of 404 ()
+sync http://127.0.0.1:PORTA/r/sy?s=404: r1,r4,load,loadend 4 404 "body of /r/sy"
+sync http://127.0.0.1:PORTB/r/sy?s=200&h=Access-Control-Allow-Origin%3A%20*: r1,r4,load,loadend 4 200 "body of /r/sy"
+get before: null
+Refused to get unsafe header "x-a"
+get x-a: null
+get X-B: 2
+Refused to get unsafe header "set-cookie"
+get set-cookie: null
+Refused to get unsafe header "Set-Cookie2"
+get Set-Cookie2: null
+get content-type: text/plain
+Refused to get unsafe header "x-none"
+get x-none: null
+Refused to get unsafe header "a b"
+get a b: null
+Refused to get unsafe header "access-control-allow-origin"
+get access-control-allow-origin: null
+all: "content-type: text/plain\r\nx-b: 2\r\n"
+own get X-A: 1, 2
+Refused to get unsafe header "set-cookie"
+own get set-cookie: null
+own get x-none: null
+upload add: loadstart(0/0) u.loadstart(0/5) u.progress(5/5) u.load(5/5) u.loadend(5/5) progress(13/0) load(13/0) loadend(13/0)
+upload on: loadstart(0/0) u.progress(5/5) progress(13/0) load(13/0) loadend(13/0)
+upload after: loadstart(0/0) progress(13/0) load(13/0) loadend(13/0)
+upload none: loadstart(0/0) progress(13/0) load(13/0) loadend(13/0)
+upload own: loadstart(0/0) u.loadstart(0/5) u.progress(5/5) u.load(5/5) u.loadend(5/5) progress(13/0) load(13/0) loadend(13/0)
+upload get: loadstart(0/0) progress(13/0) load(13/0) loadend(13/0)
+upload refused: loadstart(0/0) u.loadstart(0/5) u.progress(5/5) u.load(5/5) u.loadend(5/5) progress(13/0) load(13/0) loadend(13/0)
+done
+-- requests
+A GET /cors-lib.js | accept: */* | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /cors-xhr.html
+A GET /r/gh?h=X-A%3A%201&h=X-A%3A%202&h=Set-Cookie%3A%20a%3D1 | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/oh?h=X-One%3A%201&h=x-one%3A%202&h=ETag%3A%20%22e%22&h=X-Empty%3A%20 | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/rd?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Frde%3Fh%3DAccess-Control-Allow-Origin%253A%2520* | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/rn?s=302&to=http%3A%2F%2F127.0.0.1%3APORTB%2Fr%2Frne | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/rt?s=302&to=data%3Atext%2Fplain%2Cx | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/ru?s=302&to=http%3A%2F%2Fu%3Ap%40127.0.0.1%3APORTB%2Fr%2Fx%3Fh%3DAccess-Control-Allow-Origin%253A%2520* | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/sk?h=X-One%3A%201&h=X-Two%3A%20a&h=X-Two%3A%20b&h=Set-Cookie%3A%20s%3D1&h=Set-Cookie2%3A%20t&s=200&st=Fine%20Thanks | accept: */* | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/st | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/sy?s=404 | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /r/up | accept: */* | cookie: s=1 | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A POST /r/up | accept: */* | body "hello" | content-type: text/plain;charset=UTF-8 | cookie: s=1; a=1 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/cors-xhr.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+B GET /r/404?s=404&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/ck?h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/cn?h=Access-Control-Allow-Origin%3A%20ORIGIN | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/cs?h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/gh?h=Access-Control-Allow-Origin%3A%20*&h=X-A%3A%201&h=X-B%3A%202&h=Set-Cookie%3A%20a%3D1&h=Access-Control-Expose-Headers%3A%20x-b | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/hk?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Headers%3A%20x-foo | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site | x-foo: 1
+B GET /r/nk?h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/none | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/rde?h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/rne | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/star?h=Access-Control-Allow-Origin%3A%20*&h=X-One%3A%201&h=X-Two%3A%202&h=Access-Control-Expose-Headers%3A%20x-two | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/sy | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/sy?s=200&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/sync?h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/syncn | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/up?h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B GET /r/up?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B OPTIONS /r/cp?h=Access-Control-Allow-Origin%3A%20ORIGIN&h=Access-Control-Allow-Credentials%3A%20true&ph=Access-Control-Allow-Origin%3A%20* | accept: */* | access-control-request-method: PUT | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B OPTIONS /r/hd?h=Access-Control-Allow-Origin%3A%20* | accept: */* | access-control-request-headers: x-foo | access-control-request-method: GET | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B OPTIONS /r/hk?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Headers%3A%20x-foo | accept: */* | access-control-request-headers: x-foo | access-control-request-method: GET | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B OPTIONS /r/pt?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Methods%3A%20PUT | accept: */* | access-control-request-method: PUT | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B OPTIONS /r/pu?h=Access-Control-Allow-Origin%3A%20* | accept: */* | access-control-request-method: POST | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B OPTIONS /r/up?h=Access-Control-Allow-Origin%3A%20*&nopre=1&ps=404 | accept: */* | access-control-request-method: POST | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B OPTIONS /r/up?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20* | accept: */* | access-control-request-method: POST | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B POST /r/po?h=Access-Control-Allow-Origin%3A%20* | accept: */* | body "abc" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B POST /r/up?h=Access-Control-Allow-Origin%3A%20*&nopre=1&ps=404 | accept: */* | body "hello" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B POST /r/up?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20* | accept: */* | body "hello" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B POST /r/up?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20* | accept: */* | body "hello" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B POST /r/up?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20* | accept: */* | body "hello" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B POST /r/up?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20* | accept: */* | body "hello" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
+B PUT /r/pt?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Methods%3A%20PUT | accept: */* | body "abc" | content-type: text/plain;charset=UTF-8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/ | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-site
