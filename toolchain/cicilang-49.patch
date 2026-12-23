@@ -1,0 +1,61 @@
+--- a/library/ccl_ir.pl	2026-12-23 16:10:26.826362681 +0000
++++ b/library/ccl_ir.pl	2026-12-23 16:10:26.833406571 +0000
+@@ -1774,7 +1774,21 @@
+ ir_store_slot(A, T, LL, V) :- atom(A), ir_overlap_store(T, DS), !, ir_store_data(A, T, LL, V, DS).
+ ir_store_slot(A, T, LL, V) :- atom(A), ir_ualign_q(T, K), !, ( ir_volatile_q(T) -> Op = 'store volatile ' ; Op = 'store ' ), ir_ins([Op, LL, ' ', V, ', ptr ', A, ', align ', K]).   % a packed struct's member, at its place's alignment (0.203)
+ ir_store_slot(A, T, LL, V) :- atom(A), ir_volatile_q(T), !, ir_ins(['store volatile ', LL, ' ', V, ', ptr ', A]).   % ... and written (0.201)
+-ir_store_slot(A, _, LL, V) :- ir_ins(['store ', LL, ' ', V, ', ptr ', A]).
++ir_store_slot(A, T, LL, V) :- ir_store_object(LL, T, V, A).
++%% A LARGE OBJECT MOVES BY ITS BYTES, as clang moves it: LLVM's `llvm.memset' where the value is all zero, its `llvm.memcpy' where it was
++%% loaded from a place and only addresses were computed since. One `load' and one `store' of the whole aggregate, LLVM takes apart into a
++%% move a scalar: `struct { char s[3800]; } a = *b;' took a minute to compile and made 112 kB of code, clang's 20 ms and 60 bytes
++ir_store_object(LL, T, V, A) :- atom(A), atom(V), ir_by_bytes(LL, T, S, Al), ir_store_bytes(V, LL, A, S, Al), !.
++ir_store_object(LL, _, V, A) :- ir_ins(['store ', LL, ' ', V, ', ptr ', A]).
++ir_by_bytes(LL, T, S, Al) :- atom(LL), sub_atom(LL, 0, 1, _, C), memberchk(C, ['%', '[', '{']), ccl_resolve_type(T, T1), ccl_size_align(T1, S, _), integer(S), S > 128, ir_type_ll_align(T1, Al).
++ir_store_bytes(zeroinitializer, _, A, S, Al) :- !, ir_note_extern('llvm.memset.p0.i64', raw('declare void @llvm.memset.p0.i64(ptr, i8, i64, i1)')),
++    ir_ins(['call void @llvm.memset.p0.i64(ptr align ', Al, ' ', A, ', i8 0, i64 ', S, ', i1 false)']).
++ir_store_bytes(V, LL, A, S, Al) :- ir_terminated(no), nb_getval('$ir_body', B), atomic_list_concat(['  ', V, ' = load ', LL, ', ptr '], Pre), ir_loaded_from(B, Pre, P),
++    ir_note_extern('llvm.memcpy.p0.p0.i64', raw('declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)')),
++    ir_ins(['call void @llvm.memcpy.p0.p0.i64(ptr align ', Al, ' ', A, ', ptr align ', Al, ' ', P, ', i64 ', S, ', i1 false)']).
++%% the place that the value was loaded from: its load is the last line, or before the lines that compute where it goes (they write nothing)
++ir_loaded_from([L|B], Pre, P) :- ( atom_concat(Pre, R, L) -> ( sub_atom(R, I, _, _, ',') -> sub_atom(R, I, _, 0, D), sub_atom(D, 0, _, _, ', !dbg'), sub_atom(R, 0, I, _, P) ; P = R ) ; ir_place_line(L), ir_loaded_from(B, Pre, P) ).
++ir_place_line(L) :- sub_atom(L, 0, 3, _, '  %'), sub_atom(L, I, 3, _, ' = '), !, I1 is I + 3, sub_atom(L, I1, _, 0, Op), ( member(W, ['getelementptr ', 'load ptr, ', 'load i64, ', 'load i32, ', 'sext ', 'zext ', 'add ', 'sub ', 'mul ']), sub_atom(Op, 0, _, _, W) -> true ).
+ ir_empty_class(T) :- ccl_lang(cpp), ccl_resolve_type(T, RT), ccl_empty_layout(RT).
+ %% A VOLATILE OBJECT IS READ AND WRITTEN AS THE ABSTRACT MACHINE DOES (C 6.7.3/7, [dcl.type.cv]/5; 0.201): each load and
+ %% store through a slot of a volatile-qualified type -- a scalar, a pointer's own `volatile', a struct whole, an array's
+@@ -3998,7 +4012,7 @@
+ %% WHAT A MOVE LEAVES BEHIND: the own fields null; in C, an object of a type that has a drop all zero, the empty object
+ %% that its declaration with no initializer makes, so that its drop at the scope's end frees nothing and its plain
+ %% fields say it is empty (0.262; library(ccl_syntax)'s autodrop)
+-ir_moved_behind(Addr, T, LL) :- ( \+ ccl_lang(cpp), ck_type_drop(T, _) -> true ; ir_inst_drop(T) ), !, ir_ins(['store ', LL, ' zeroinitializer, ptr ', Addr]).
++ir_moved_behind(Addr, T, LL) :- ( \+ ccl_lang(cpp), ck_type_drop(T, _) -> true ; ir_inst_drop(T) ), !, ir_store_object(LL, T, zeroinitializer, Addr).
+ ir_moved_behind(Addr, T, _) :- ir_null_own_fields(Addr, T).
+ %% AN INSTANCE'S OBJECT WHOSE OWNERS STAND DEEPER THAN ITS FIELDS (1.6.142): an array of strings, `array<string, 3>', has
+ %% a drop and no own field of its own; a move of it leaves it all zero, the empty object, in C and in C++, as its own
+@@ -6458,7 +6472,7 @@
+ ir_transparent_union(T) :- catch(ccl_resolve_type(T, R), _, fail), R = base(Q, [union(_, Ms)]), ( memberchk(transparent_union, Q) ; is_list(Ms), memberchk(transparent, Ms) ), !.
+ ir_arg_parts(scalar, T, V, [Part], [AL]) :- ir_type(T, LL), ir_scalar_abi_ll(T, AL), ir_to_abi(LL, AL, V, VA), ir_ext(T, AL, E), ir_ext_param(E, AL, ALA), atomic_list_concat([ALA, ' ', VA], Part).
+ ir_arg_parts(direct(Pcs), T, V, Parts, LLs) :- ir_type(T, LL), ir_cover_ll(T, LL, Pcs, TL), ir_tmp(TL, Tmp), ir_ins(['store ', LL, ' ', V, ', ptr ', Tmp]), ir_piece_loads(Pcs, Tmp, Parts, LLs).
+-ir_arg_parts(memory(LL, A), T, V, [Part], [ptr]) :- ( ir_type(T, VL) -> true ; VL = LL ), ir_tmp(LL, Tmp), ir_ins(['store ', VL, ' ', V, ', ptr ', Tmp]),   % the value's own type: a _BitInt past 128 bits is `byval' of its storage's bytes (1.6.57)
++ir_arg_parts(memory(LL, A), T, V, [Part], [ptr]) :- ( ir_type(T, VL) -> true ; VL = LL ), ir_tmp(LL, Tmp), ir_store_object(VL, T, V, Tmp),   % the value's own type: a _BitInt past 128 bits is `byval' of its storage's bytes (1.6.57)
+     atomic_list_concat(['ptr byval(', LL, ') align ', A, ' ', Tmp], Part).
+ ir_arg_parts(indirect(LL, _), _, V, [Part], [ptr]) :- ir_tmp(LL, Tmp), ir_ins(['store ', LL, ' ', V, ', ptr ', Tmp]), atomic_list_concat(['ptr ', Tmp], Part).
+ ir_arg_in_place(A, PT, LL, P) :- ir_sret_call(A, PT), !, ir_tmp(LL, P), nb_setval('$ir_sret_into', P), ir_expr(A, _, _, _), nb_setval('$ir_sret_into', none).
+@@ -6938,7 +6952,7 @@
+ ir_init_in_place(T, E) :- ir_sret_call(E, T), !.
+ ir_init_in_place(T, cond(_, A, B)) :- ir_init_in_place(T, A), ir_init_in_place(T, B).
+ ir_in_place(Tmp, TT, Addr, Pre) :- ir_env_push, ir_local(Tmp, TT, Addr), ir_stmts(Pre), ir_run_defers(1), ir_env_pop.
+-ir_init_zero(Addr, T) :- ( ir_type(T, LL), \+ sub_atom(LL, 0, _, _, '[0 x') -> ir_ins(['store ', LL, ' zeroinitializer, ptr ', Addr]) ; true ).   % the elements past the literal are ZERO ([dcl.init.string], C 6.7.9/21): `char b[6] = "ab"' left them as the stack had them
++ir_init_zero(Addr, T) :- ( ir_type(T, LL), \+ sub_atom(LL, 0, _, _, '[0 x') -> ir_store_object(LL, T, zeroinitializer, Addr) ; true ).   % the elements past the literal are ZERO ([dcl.init.string], C 6.7.9/21): `char b[6] = "ab"' left them as the stack had them
+ ir_init_string(Addr, T1, S) :- ir_string_bound(T1, S, Cs), ir_init_chars(Cs, i8, Addr, 0).
+ %% A STRING LITERAL THAT INITIALIZES AN ARRAY FITS ITS BOUND (C17 6.7.9/2 and /14, [dcl.init.string]/2; 0.302): its
+ %% characters, and the terminator where there is room -- C takes a literal that fills the bound with none, `char s[3] =
+@@ -7861,7 +7875,7 @@
+     (   ccl_resolve_type(RT, base(_, [void])) -> ir_run_defers(all), ir_end(['ret void'])
+     ;   Abi = direct(Pcs) -> ir_type(RT, LL), ir_pieces_type(Pcs, CL), ir_cover_ll(RT, LL, Pcs, TL), ir_tmp(TL, Tmp), ( ir_bitint_type(RT) -> ir_site(returning, E, ir_convert(V0, T0, L0, RT, LL, VD)) ; ir_ref_value_type(T0, _) -> ir_convert(V0, T0, L0, RT, LL, VD) ; ir_record_mismatch(L0, LL) -> ir_site(returning, E, ir_no_conversion(T0, RT)) ; VD = V0 ), ir_ins(['store ', LL, ' ', VD, ', ptr ', Tmp]),
+             ir_fresh(C), ir_ins([C, ' = load ', CL, ', ptr ', Tmp]), ir_run_defers(all), ir_end(['ret ', CL, ' ', C])
+-    ;   ( Abi = memory(_, _) ; Abi = indirect(_, _) ) -> ir_type(RT, LL), ( ir_bitint_type(RT) -> ir_site(returning, E, ir_convert(V0, T0, L0, RT, LL, V1)) ; ir_ref_value_type(T0, _) -> ir_convert(V0, T0, L0, RT, LL, V1) ; ir_record_mismatch(L0, LL) -> ir_site(returning, E, ir_no_conversion(T0, RT)) ; V1 = V0 ), ir_ins(['store ', LL, ' ', V1, ', ptr %agg.result']), ir_run_defers(all), ir_end(['ret void'])   % a value that is a REFERENCE (`return std::move(s);' of a plain struct, `static_cast<S &&>(s)'; 0.122) is read through: its value is the address
++    ;   ( Abi = memory(_, _) ; Abi = indirect(_, _) ) -> ir_type(RT, LL), ( ir_bitint_type(RT) -> ir_site(returning, E, ir_convert(V0, T0, L0, RT, LL, V1)) ; ir_ref_value_type(T0, _) -> ir_convert(V0, T0, L0, RT, LL, V1) ; ir_record_mismatch(L0, LL) -> ir_site(returning, E, ir_no_conversion(T0, RT)) ; V1 = V0 ), ir_store_object(LL, RT, V1, '%agg.result'), ir_run_defers(all), ir_end(['ret void'])   % a value that is a REFERENCE (`return std::move(s);' of a plain struct, `static_cast<S &&>(s)'; 0.122) is read through: its value is the address
+     ;   ir_type(RT, LL), ir_int_ptr_check(returning, E, T0, RT), ir_site(returning, E, ir_convert(V0, T0, L0, RT, LL, V)), ir_scalar_abi_ll(RT, AL), ir_to_abi(LL, AL, V, VA), ir_run_defers(all), ir_end(['ret ', AL, ' ', VA]) ).
+ ir_stmt_(break(L)) :- !, ir_line(L), ir_loop_top(LE, _, Depth), ir_depth(D), K is D - Depth, ir_run_defers(K), ir_end(['br label %', LE]).
+ ir_stmt_(continue(L)) :- !, ir_line(L), ir_continue_target(LC, Depth), ir_depth(D), K is D - Depth, ir_run_defers(K), ir_end(['br label %', LC]).

@@ -1,0 +1,86 @@
+<!doctype html><meta charset=utf-8><title>the script features pages use most</title>
+<!-- How much of what pages' scripts use is here:
+       sh bin/ambitious script tools/bench/used.html
+     Each entry is a script feature, the counter Chrome has for its use, and the share of page loads, in per cent, that ran into it
+     (https://chromestatus.com/data/featurepopularity, the counts of 2026-12-21; to renew them, look each counter up there again).
+     The features under it have no counter. Being here is all this asks: whether one answers as Chromium's does is what the pages of
+     tests/pages/ hold. -->
+<body>x<script>
+var used = [
+  ['navigator.userAgent', 'NavigatorUserAgent', 91.1], ['localStorage', 'DOMStorageRead', 80.4], ['top', 'V8Window_Top_AttributeGetter', 79.9],
+  ['document.cookie', 'CookieGet', 78.0], ['fetch', 'Fetch', 73.4], ['innerWidth', 'WindowInnerWidth', 73.1],
+  ['XMLHttpRequest', 'XMLHttpRequestAsynchronous', 72.9], ['Element.prototype.getBoundingClientRect', 'V8Element_GetBoundingClientRect_Method', 71.0],
+  ['screen.width', 'V8Screen_Width_AttributeGetter', 69.7], ['matchMedia', 'V8Window_MatchMedia_Method', 67.1],
+  ['performance.getEntriesByType', 'PerformanceGetEntriesWithType', 66.4], ['requestAnimationFrame', 'UnprefixedRequestAnimationFrame', 64.6],
+  ['navigator.userAgentData', 'NavigatorUAData_GetHighEntropyValues', 63.2], ['navigator.platform', 'NavigatorPlatform', 62.5],
+  ['document.prerendering', 'V8Document_Prerendering_AttributeGetter', 62.3], ['devicePixelRatio', 'WindowDevicePixelRatio', 61.9],
+  ['pageYOffset', 'WindowPageYOffset', 59.0], ['trustedTypes', 'TrustedTypesCreatePolicy', 57.9], ['navigator.language', 'NavigatorLanguage', 57.8],
+  ['requestIdleCallback', 'V8Window_RequestIdleCallback_Method', 56.5], ['MessageChannel', 'V8MessageChannel_Constructor', 56.5],
+  ['performance.timing', 'V8Performance_Timing_AttributeGetter', 56.3], ['IntersectionObserver', 'IntersectionObserver_Constructor', 55.9],
+  ['AbortController', 'V8AbortController_Constructor', 55.1], ['postMessage', 'V8Window_PostMessage_Method', 53.7],
+  ['PerformanceObserver', 'PerformanceObserverForWindow', 53.6], ['performance.mark', 'UserTimingMarkEntryEmitted', 53.6],
+  ['navigator.maxTouchPoints', 'NavigatorMaxTouchPoints', 53.1], ['navigator.sendBeacon', 'SendBeacon', 52.6],
+  ['navigator.connection', 'NetInfo', 51.9], ['opener', 'V8Window_Opener_AttributeGetter', 51.9],
+  ['document.createElement("canvas").getContext', 'HTMLCanvasGetContext', 50.2], ['crypto.getRandomValues', 'CryptoGetRandomValues', 48.7],
+  ['ResizeObserver', 'ResizeObserver_Constructor', 48.0], ['scrollY', 'WindowScrollY', 46.9], ['navigator.languages', 'NavigatorLanguages', 45.7],
+  ['Node.prototype.getRootNode', 'NodeGetRootNode', 44.6], ['navigator.deviceMemory', 'NavigatorDeviceMemory', 44.2],
+  ['navigator.cookieEnabled', 'NavigatorCookieEnabled', 43.9], ['length', 'V8Window_Length_AttributeGetter', 43.5],
+  ['document.body.isConnected', 'V8Node_IsConnected_AttributeGetter', 43.5], ['performance.measure', 'UserTimingMeasureEntryEmitted', 43.1],
+  ['Blob', 'CreateObjectBlob', 42.0], ['performance.memory', 'V8Performance_Memory_AttributeGetter', 41.8],
+  ['navigator.hardwareConcurrency', 'NavigatorHardwareConcurrency', 41.8], ['document.createElement("template").content', 'HTMLTemplateElement', 41.4],
+  ['document.body.innerText', 'HTMLElementInnerText', 41.2], ['document.scripts', 'V8Document_Scripts_AttributeGetter', 40.9],
+  ['history.replaceState', 'HistoryReplaceState', 40.5], ['screen.colorDepth', 'V8Screen_ColorDepth_AttributeGetter', 40.2],
+  ['HTMLMediaElement', 'HTMLMediaElement', 39.3], ['navigator.vendor', 'NavigatorVendor', 38.6], ['Intl.DateTimeFormat', 'DateTimeFormat', 37.9],
+  ['document.all.length', 'DocumentAll', 37.4], ['screen.availHeight', 'V8Screen_AvailHeight_AttributeGetter', 36.0],
+  ['history.length', 'HistoryLength', 34.7], ['outerWidth', 'WindowOuterWidth', 34.0], ['navigator.plugins', 'NavigatorPlugins', 33.5],
+  ['Response.prototype.__lookupGetter__("body")', 'FetchBodyStream', 32.7], ['document.fonts', 'DocumentFonts', 31.7],
+  ['document.featurePolicy', 'FeaturePolicyJSAPI', 31.7], ['performance.getEntries', 'PerformanceGetEntriesWithoutType', 31.4],
+  ['navigator.doNotTrack', 'NavigatorDoNotTrack', 28.3], ['navigator.appVersion', 'NavigatorAppVersion', 28.1],
+  ['Event.prototype.stopPropagation', 'V8Event_StopPropagation_Method', 27.7], ['indexedDB', 'V8IDBFactory_Open_Method', 27.0],
+  ['BroadcastChannel', 'V8BroadcastChannel_Constructor', 26.9], ['CompressionStream', 'CompressionStreamConstructor', 24.7],
+  ['document.body.getClientRects', 'V8Element_GetClientRects_Method', 24.6], ['performance.clearMarks', 'ClearPerformanceEntries', 24.4],
+  ['Event.prototype.composedPath', 'EventComposedPath', 24.3], ['URLSearchParams', 'URLSearchParams_Has_Delete_MultipleArguments', 23.9],
+  ['crypto.subtle', 'SubtleCryptoDigest', 23.8], ['Element.prototype.attachShadow', 'ElementAttachShadow', 23.2],
+  ['document.createElement("video").canPlayType', 'V8HTMLMediaElement_CanPlayType_Method', 22.9],
+  ['visualViewport', 'V8VisualViewport_Height_AttributeGetter', 22.3], ['DOMParser', 'ParseFromString', 21.6],
+  ['URL.createObjectURL', 'CreateObjectURLBlob', 21.4], ['Worker', 'WorkerStart', 21.3], ['structuredClone', 'StructuredCloneMethod', 21.3],
+  ['customElements.define', 'CustomElementRegistryDefine', 21.0], ['navigator.permissions', 'V8Permissions_Query_Method', 21.0],
+  ['Error.captureStackTrace', 'V8ErrorCaptureStackTrace', 20.9], ['screen.orientation', 'ScreenOrientationType', 20.2],
+  ['Notification.permission', 'NotificationPermission', 19.9], ['caches', 'CacheStorageRead', 19.8],
+  ['navigator.getBattery', 'BatteryStatusGetBattery', 19.5], ['screenX', 'WindowScreenX', 19.0],
+  ['Error.stackTraceLimit', 'V8ErrorStackTraceLimit', 19.0], ['navigator.serviceWorker', 'ServiceWorkerControlledPage', 18.4],
+  ['navigator.userActivation', 'V8UserActivation_HasBeenActive_AttributeGetter', 18.4], ['ReadableStream', 'ReadableStreamConstructor', 18.3],
+  ['AbortSignal', 'AddEventListenerWithAbortSignal', 18.2], ['Intl.NumberFormat', 'NumberFormat', 17.6],
+  ['ReadableStream.prototype.pipeThrough', 'ReadableStreamPipeThrough', 17.4], ['speechSynthesis', 'V8Window_SpeechSynthesis_AttributeGetter', 15.4],
+  ['navigator.mimeTypes', 'NavigatorMimeTypes', 15.0], ['screenLeft', 'WindowScreenLeft', 15.0],
+  ['Event.prototype.__lookupGetter__("srcElement")', 'EventSrcElement', 15.0], ['locationbar', 'BarPropLocationbar', 14.3],
+  ['history.scrollRestoration', 'V8History_ScrollRestoration_AttributeSetter', 13.9], ['cookieStore', 'CookieStoreAPI', 13.6],
+  ['history.pushState', 'HistoryPushState', 13.6], ['document.adoptedStyleSheets', 'AdoptedStyleSheets', 13.4],
+  ['performance.navigation', 'V8Performance_Navigation_AttributeGetter', 12.9], ['navigator.storage', 'PersistentStorageEstimate', 12.1],
+  ['Element.prototype.animate', 'V8Element_Animate_Method', 11.9], ['WheelEvent', 'WheelEvent', 11.6],
+  ['NamedNodeMap.prototype.getNamedItem', 'NamedNodeMapGetNamedItem', 11.4], ['document.createElement("dialog").showModal', 'DialogElement', 11.3],
+  ['WebSocket', 'WebSocket', 11.3], ['Event.prototype.initEvent', 'V8Event_InitEvent_Method', 11.1], ['ReportingObserver', 'ReportingObserver', 11.1],
+  ['FontFace', 'FontFaceConstructor', 10.7], ['HTMLElement.prototype.__lookupGetter__("inert")', 'InertAttribute', 10.6],
+  ['document.elementFromPoint', 'V8Document_ElementFromPoint_Method', 10.3], ['scheduler.yield', 'SchedulerYield', 10.0],
+  ['OffscreenCanvas', 'OffscreenCanvas', 9.8], ['Element.prototype.checkVisibility', 'ElementCheckVisibility', 9.8],
+  ['navigator.keyboard', 'KeyboardApiGetLayoutMap', 9.8], ['navigator.gpu', 'WebGPURequestAdapter', 9.6],
+  ['navigator.locks', 'V8LockManager_Request_Method', 9.5], ['getSelection', 'SelectionDOMString', 9.3],
+  ['navigator.javaEnabled', 'V8Navigator_JavaEnabled_Method', 9.1], ['AudioContext', 'AudioNodeConnectToAudioNode', 9.1],
+  ['navigator.pdfViewerEnabled', 'NavigatorPdfViewerEnabled', 9.1],
+  ['Event.prototype.stopImmediatePropagation', 'V8Event_StopImmediatePropagation_Method', 9.0],
+  ['TextDecoderStream', 'TextDecoderStreamConstructor', 8.7], ['Element.prototype.webkitMatchesSelector', 'ElementPrefixedMatchesSelector', 8.3],
+  ['Temporal', 'V8TemporalObject', 6.9], ['WebAssembly', 'WebAssemblyInstantiation', 6.5], ['document.evaluate', 'DocumentXPathEvaluate', 3.5]
+];
+var uncounted = [
+  'URL', 'Image', 'Option', 'FormData', 'FileReader', 'DOMException', 'CustomEvent', 'MutationObserver', 'document.createRange',
+  'document.createTreeWalker', 'XMLSerializer', 'EventSource', 'EventTarget', 'queueMicrotask', 'atob', 'btoa', 'CSS.supports', 'CSS.escape',
+  'document.visibilityState', 'document.hidden', 'document.createElementNS', 'Element.prototype.scrollIntoView', 'window.scrollTo',
+  'customElements.whenDefined', 'WeakRef', 'navigator.clipboard', 'AbortSignal.timeout', 'crypto.randomUUID', 'TextEncoder', 'performance.now'
+];
+function here(e) { try { var v = (0, eval)(e); return v !== undefined && (v !== '' || e === 'document.cookie'); } catch (x) { return false; } }
+var n = 0, share = 0, all = 0, missing = [];
+for (var u of used) { all += u[2]; if (here(u[0])) { n++; share += u[2]; } else missing.push(u[0] + ' ' + u[2]); }
+console.log(n + ' of ' + used.length + ' counted, ' + (100 * share / all).toFixed(1) + '% by use; not here: ' + (missing.join(', ') || 'none'));
+missing = uncounted.filter(e => !here(e));
+console.log((uncounted.length - missing.length) + ' of ' + uncounted.length + ' that have no counter; not here: ' + (missing.join(', ') || 'none'));
+</script>
