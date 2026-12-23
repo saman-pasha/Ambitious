@@ -1776,7 +1776,6 @@ static int cmd_js(const char *file) {
     if (!read_all(file, &src)) { fprintf(stderr, "ambitious: cannot read %s\n", file); return 2; }
     js_vm vm;
     js_init(&vm);
-    script_url_setup(&vm);
     vm.echo = 1;
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);

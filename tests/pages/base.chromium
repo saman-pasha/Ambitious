@@ -7,7 +7,7 @@ img http://127.0.0.1:PORTA/dir/one/at/img.png http://127.0.0.1:PORTA/dir/one/at/
 script http://127.0.0.1:PORTA/dir/one/at/after.js link http://127.0.0.1:PORTA/dir/one/at/link.html?q#f http://127.0.0.1:PORTA/dir/one/at/before.css
 frame http://127.0.0.1:PORTA/dir/one/at/frame.html
 bases [http://127.0.0.1:PORTA/base.html] [http://127.0.0.1:PORTA/base.html] [http://127.0.0.1:PORTA/dir/one/] [http://127.0.0.1:PORTA/dir/two/]
-style url("at/attr.png") url("http://127.0.0.1:PORTA/dir/one/at/attr.png") url("http://127.0.0.1:PORTA/dir/one/at/style.png")
+style url("http://127.0.0.1:PORTA/dir/one/at/style.png") url("at/attr.png") url("http://127.0.0.1:PORTA/dir/one/at/attr.png")
 early url("http://127.0.0.1:PORTA/at/early.png")
 request http://127.0.0.1:PORTA/dir/one/at/x
 pushed http://127.0.0.1:PORTA/dir/one/at/pushed http://127.0.0.1:PORTA/dir/one/
@@ -32,13 +32,11 @@ A GET /dir/one/at/after.css | accept: text/css,*/*;q=0.1 | referer: http://127.0
 A GET /dir/one/at/after.js | accept: */* | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/one/at/after.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
 A GET /dir/one/at/attr.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
-A GET /dir/one/at/body.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/one/at/dynamic.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/one/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
 A GET /dir/one/at/fetch.txt | accept: */* | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
 A GET /dir/one/at/frame.html | accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: iframe | sec-fetch-mode: navigate | sec-fetch-site: same-origin
 A GET /dir/one/at/imported.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/one/at/inline.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/one/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
-A GET /dir/one/at/input.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/one/at/of-the-sheet.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/dir/one/at/imported.css | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/one/at/set.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/one/at/source.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin

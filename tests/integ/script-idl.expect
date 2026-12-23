@@ -1,0 +1,14 @@
+-- the idl-shadow page's console, against Chromium's:
+the same 19 lines
+-- the idl-lookup page's console, against Chromium's:
+the same 24 lines
+-- the idl-kinds page's console, against Chromium's:
+the same 62 lines
+-- the idl-names page's console, against Chromium's:
+the same 20 lines
+-- the idl-window page's console, against Chromium's:
+the same 42 lines
+-- the idl-events page's console, against Chromium's:
+the same 33 lines
+-- the idl-custom page's console, against Chromium's:
+the same 15 lines

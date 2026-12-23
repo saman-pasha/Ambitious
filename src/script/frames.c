@@ -57,22 +57,16 @@ amb_interface(script);
 #include "../net/url.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/nodes.h"
+#include "idl/frames.h"
+
+void sh_page_url_v(js_vm *vm, vector<char> *out);
 
 /* the cascade's viewport and the reader's settings (src/css/css.c) */
 void css_set_env(double view_w, double view_h, double font_size, int dark, int reduced_motion);
 /* an origin's serialization (src/net/net.c) */
 int net_url_origin(const char *url, char *out, size_t cap);
-
-/* the natives, from SH_FRAMES_FIRST */
-enum {
-    F_PARENT = SH_FRAMES_FIRST, F_TOP, F_LENGTH, F_FRAMEELEMENT, F_NAME_GET, F_NAME_SET, F_INDEX, F_NAMED, F_POST, F_XPOST, F_STUB,
-    F_NOOP, F_CLOSED,
-    F_T_GET, F_T_SET, F_T_HAS, F_T_DELETE, F_T_OWNKEYS, F_T_GOPD, F_T_DEFINE, F_T_GETPROTO, F_T_SETPROTO, F_T_ISEXT, F_T_PREVENT,
-    F_T_APPLY, F_T_CONSTRUCT, F_MESSAGE_EVENT, F_DOC_URL
-};
-/* MessageEvent's prototype, in the host's prototypes' last slot (the script module's own
-   kinds stop well short of it) */
-enum { F_MSG_PROTO = SCRIPT_PROTOS - 1 };
 
 static jv fr_window(js_vm *vm, uint32_t k);
 static jv fr_value(js_vm *to, js_vm *from, uint32_t ff, jv v);
@@ -178,25 +172,27 @@ static int fr_target(js_vm *vm, jv t, uint32_t *k, uint32_t *obj) {
     return 0;
 }
 
-static void fr_trap(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t n) { sh_method(vm, o, name, id, n); }
+static void fr_trap(js_vm *vm, uint32_t o, const char *name, uint32_t id) {
+    js_define(vm, o, js_atom_ascii(vm, name), jv_obj(idl_native(vm, id, JV_UNDEF)), 0);
+}
 /* the membrane's handler of vm's proxies, made at its first need */
 static uint32_t fr_handler(js_vm *vm) {
     struct js_host *h = vm->host;
     if (h->mhandler) return h->mhandler;
     uint32_t o = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    fr_trap(vm, o, "get", F_T_GET, 3);
-    fr_trap(vm, o, "set", F_T_SET, 4);
-    fr_trap(vm, o, "has", F_T_HAS, 2);
-    fr_trap(vm, o, "deleteProperty", F_T_DELETE, 2);
-    fr_trap(vm, o, "ownKeys", F_T_OWNKEYS, 1);
-    fr_trap(vm, o, "getOwnPropertyDescriptor", F_T_GOPD, 2);
-    fr_trap(vm, o, "defineProperty", F_T_DEFINE, 3);
-    fr_trap(vm, o, "getPrototypeOf", F_T_GETPROTO, 1);
-    fr_trap(vm, o, "setPrototypeOf", F_T_SETPROTO, 2);
-    fr_trap(vm, o, "isExtensible", F_T_ISEXT, 1);
-    fr_trap(vm, o, "preventExtensions", F_T_PREVENT, 1);
-    fr_trap(vm, o, "apply", F_T_APPLY, 3);
-    fr_trap(vm, o, "construct", F_T_CONSTRUCT, 3);
+    fr_trap(vm, o, "get", NATIVE_trap_get);
+    fr_trap(vm, o, "set", NATIVE_trap_set);
+    fr_trap(vm, o, "has", NATIVE_trap_has);
+    fr_trap(vm, o, "deleteProperty", NATIVE_trap_delete);
+    fr_trap(vm, o, "ownKeys", NATIVE_trap_keys);
+    fr_trap(vm, o, "getOwnPropertyDescriptor", NATIVE_trap_descriptor);
+    fr_trap(vm, o, "defineProperty", NATIVE_trap_define);
+    fr_trap(vm, o, "getPrototypeOf", NATIVE_trap_prototype);
+    fr_trap(vm, o, "setPrototypeOf", NATIVE_trap_set_prototype);
+    fr_trap(vm, o, "isExtensible", NATIVE_trap_extensible);
+    fr_trap(vm, o, "preventExtensions", NATIVE_trap_prevent);
+    fr_trap(vm, o, "apply", NATIVE_trap_apply);
+    fr_trap(vm, o, "construct", NATIVE_trap_construct);
     h->mhandler = o;
     return o;
 }
@@ -209,8 +205,7 @@ static jv fr_remote(js_vm *vm, uint32_t k, uint32_t obj) {
     int callable = js_is_callable(pv, jv_obj(obj));
     uint32_t t;
     if (callable) {
-        t = js_native_new(vm, F_STUB, A_EMPTY, 0);
-        vm->objs[t].x = jv_num((double)k * 4294967296.0 + (double)obj);
+        t = idl_native(vm, NATIVE_stub, jv_num((double)k * 4294967296.0 + (double)obj));
         /* a constructor there is one here: a native with a prototype of its own is (the proxy's
            construct trap makes the object, there). Its prototype the proxy of the one there, as
            the proxy's get must give it back (a function's prototype is not configurable) */
@@ -337,7 +332,7 @@ static jv fr_forwarder(js_vm *vm, uint32_t k) {
     struct js_host *h = vm->host;
     if (k >= len(h->xwins)) resize(h->xwins, (size_t)k + 1, 0u);
     if (!h->xwins[k]) {
-        uint32_t f = js_native_new(vm, F_XPOST, js_atom_ascii(vm, "postMessage"), 1);
+        uint32_t f = js_native_new(vm, NATIVE_forward, js_atom_ascii(vm, "postMessage"), 1);
         vm->objs[f].x = jv_num(k);
         h->xwins[k] = f;
     }
@@ -361,7 +356,7 @@ static jv fr_cross_get(js_vm *vm, uint32_t k, uint32_t key) {
     if (strcmp(n, "then") == 0) return JV_UNDEF;
     if (strcmp(n, "postMessage") == 0) return fr_forwarder(vm, k);
     if (strcmp(n, "close") == 0 || strcmp(n, "focus") == 0 || strcmp(n, "blur") == 0)
-        return jv_obj(js_native_new(vm, F_NOOP, key, 0));
+        return jv_obj(js_native_new(vm, NATIVE_nothing, key, 0));
     if (strcmp(n, "length") == 0) {
         uint32_t c = 0;
         while (fr_child(fr, k, c)) c++;
@@ -423,17 +418,17 @@ static jv fr_trap_call(js_vm *vm, uint32_t id, uint32_t args, uint32_t argc) {
     uint32_t k, obj;
     if (!fr_target(vm, a0, &k, &obj) || k > vm->host->fr->n) return JV_UNDEF;
     js_vm *pv = vm->host->fr->vm[k];
-    if (id == F_T_GET) return fr_get(vm, k, obj, fr_key_arg(vm, a1));
+    if (id == NATIVE_trap_get) return fr_get(vm, k, obj, fr_key_arg(vm, a1));
     int open = fr_open(vm, k);
-    if (id == F_T_GETPROTO) {
+    if (id == NATIVE_trap_prototype) {
         if (!open) return JV_NULL;
         fr_enter(vm, pv);
         uint32_t pr = pv->objs[obj].kind == JK_PROXY ? 0 : pv->objs[obj].proto;
         return fr_back(vm, pv, k, pr ? jv_obj(pr) : JV_NULL);
     }
-    if (id == F_T_ISEXT) return JV_TRUE;
-    if (id == F_T_PREVENT || id == F_T_SETPROTO) return JV_FALSE;
-    if (id == F_T_SET) {
+    if (id == NATIVE_trap_extensible) return JV_TRUE;
+    if (id == NATIVE_trap_prevent || id == NATIVE_trap_set_prototype) return JV_FALSE;
+    if (id == NATIVE_trap_set) {
         uint32_t key = fr_key_arg(vm, a1);
         if (!open) {
             if (!js_key_is_sym(key) && key == js_atom_ascii(vm, "location")) return JV_TRUE;
@@ -448,22 +443,22 @@ static jv fr_trap_call(js_vm *vm, uint32_t id, uint32_t args, uint32_t argc) {
         if (r == JV_HOLE) return JV_HOLE;
         return jv_bool(ok);
     }
-    if (!open) return fr_blocked(vm, id == F_T_OWNKEYS ? A_EMPTY : fr_key_arg(vm, a1), 2);
-    if (id == F_T_HAS || id == F_T_DELETE || id == F_T_GOPD || id == F_T_DEFINE) {
+    if (!open) return fr_blocked(vm, id == NATIVE_trap_keys ? A_EMPTY : fr_key_arg(vm, a1), 2);
+    if (id == NATIVE_trap_has || id == NATIVE_trap_delete || id == NATIVE_trap_descriptor || id == NATIVE_trap_define) {
         uint32_t rk = fr_key(pv, vm, fr_key_arg(vm, a1));
-        if (!rk) return id == F_T_GOPD ? JV_UNDEF : JV_FALSE;
+        if (!rk) return id == NATIVE_trap_descriptor ? JV_UNDEF : JV_FALSE;
         fr_enter(vm, pv);
-        if (id == F_T_HAS) {
+        if (id == NATIVE_trap_has) {
             int b = pv->objs[obj].kind == JK_PROXY ? js_proxy_has(pv, obj, rk) : js_has(pv, obj, rk);
             jv r = fr_back(vm, pv, k, JV_UNDEF);
             return r == JV_HOLE ? JV_HOLE : jv_bool(b);
         }
-        if (id == F_T_DELETE) {
+        if (id == NATIVE_trap_delete) {
             int b = js_delete(pv, obj, rk);
             jv r = fr_back(vm, pv, k, JV_UNDEF);
             return r == JV_HOLE ? JV_HOLE : jv_bool(b);
         }
-        if (id == F_T_DEFINE) {
+        if (id == NATIVE_trap_define) {
             /* a data property's value defined there (an accessor's pair is not carried) */
             jv v = jv_is_obj(a2) ? js_get(vm, a2, A_VALUE) : JV_UNDEF;
             jv pvv = fr_value(pv, vm, vm->host->frame, v);
@@ -481,7 +476,7 @@ static jv fr_trap_call(js_vm *vm, uint32_t id, uint32_t args, uint32_t argc) {
         int fixed = jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_ARRAY && fr_key_arg(vm, a1) == A_LENGTH;
         return fr_desc(vm, pv, k, v, flags, fixed);
     }
-    if (id == F_T_OWNKEYS) {
+    if (id == NATIVE_trap_keys) {
         fr_enter(vm, pv);
         uint32_t arr = js_array_new(pv, 0);
         js_own_keys(pv, obj, 0, arr);
@@ -494,12 +489,12 @@ static jv fr_trap_call(js_vm *vm, uint32_t id, uint32_t args, uint32_t argc) {
         jv r = fr_back(vm, pv, k, JV_UNDEF);
         return r == JV_HOLE ? JV_HOLE : jv_obj(out);
     }
-    if (id == F_T_APPLY || id == F_T_CONSTRUCT) {
+    if (id == NATIVE_trap_apply || id == NATIVE_trap_construct) {
         vector<jv> av;
-        fr_args(vm, pv, id == F_T_APPLY ? a2 : a1, &av);
-        jv th = id == F_T_APPLY ? fr_value(pv, vm, vm->host->frame, a1) : JV_UNDEF;
+        fr_args(vm, pv, id == NATIVE_trap_apply ? a2 : a1, &av);
+        jv th = id == NATIVE_trap_apply ? fr_value(pv, vm, vm->host->frame, a1) : JV_UNDEF;
         fr_enter(vm, pv);
-        jv r = id == F_T_APPLY ? js_call(pv, jv_obj(obj), th, data(av), (uint32_t)len(av))
+        jv r = id == NATIVE_trap_apply ? js_call(pv, jv_obj(obj), th, data(av), (uint32_t)len(av))
                                : js_construct(pv, jv_obj(obj), data(av), (uint32_t)len(av), jv_obj(obj));
         return fr_back(vm, pv, k, r);
     }
@@ -612,14 +607,11 @@ static jv fr_post(js_vm *vm, uint32_t k, jv msg, jv to_) {
     int ok = fr_clone(tv, vm, me, msg, &memo, &data_, 0);
     fr_leave(vm, tv);
     if (!ok) return JV_HOLE;
-    jv ev = sh_event_new(tv, js_atom_ascii(tv, "message"), EV_TRUSTED);
+    jv ev = sh_event_of(tv, IDL_MessageEvent, js_atom_ascii(tv, "message"), EV_TRUSTED);
     uint32_t e = jv_idx(ev);
-    if (tv->host->protos[F_MSG_PROTO]) js_set_proto(tv, e, tv->host->protos[F_MSG_PROTO]);
-    js_define(tv, e, js_atom_ascii(tv, "data"), data_, 0);
-    js_define(tv, e, js_atom_ascii(tv, "origin"), sh_cstr(tv, fr->f[me].origin_text), 0);
-    js_define(tv, e, js_atom_ascii(tv, "lastEventId"), jv_str(A_EMPTY), 0);
-    js_define(tv, e, js_atom_ascii(tv, "source"), fr_window(tv, me), 0);
-    js_define(tv, e, js_atom_ascii(tv, "ports"), jv_obj(js_array_new(tv, 0)), 0);
+    idl_set_field(tv, e, MessageEvent_data, data_);
+    idl_set_field(tv, e, MessageEvent_origin, sh_cstr(tv, fr->f[me].origin_text));
+    idl_set_field(tv, e, MessageEvent_source, fr_window(tv, me));
     if (mismatch[0]) tv->objs[e].x = jv_str(js_str_utf8(tv, mismatch, strlen(mismatch)));
     if (tv->now < vm->now) tv->now = vm->now;
     if (tv->timer_seq < vm->timer_seq) tv->timer_seq = vm->timer_seq;
@@ -645,127 +637,118 @@ void script_frames_task(js_vm *vm, uint32_t kind, uint32_t arg) {
 
 /* ---- the window's own ---- */
 
-/* the frame's window named on its parent's: its iframe's name, read as the parent's
-   property, when that window is made and the name no property of its own */
-static void fr_name_child(js_vm *vm, uint32_t k) {
+/* ---- the members (src/script/idl/frames.pl) ----
+   A page without frames has no table of them (the host's fr is 0): its window is its own parent and top. */
+
+/* the frame of an iframe element of the document's, 0 when it has none */
+static uint32_t fr_of_element(js_vm *vm, uint32_t x) {
+    struct js_host *h = vm->host;
+    const sh_frames *fr = h->fr;
+    for (uint32_t j = 1; fr && j <= fr->n; j++)
+        if (fr->f[j].parent == h->frame && fr->f[j].iframe == x && fr->f[j].iframe_gen == h->d->node[x].gen && fr->f[j].state != SH_FRAME_NONE) return j;
+    return 0;
+}
+/* the window's frameElement: its iframe, when its parent is of its origin */
+static jv fr_element(js_vm *vm) {
     sh_frames *fr = vm->host->fr;
-    if (!vm->host->ready || k > fr->n || !fr->f[k].name[0]) return;
-    uint32_t a = js_atom(vm, js_str_utf8(vm, fr->f[k].name, strlen(fr->f[k].name)));
-    jv v;
-    uint32_t fl;
-    if (js_get_own(vm, vm->global, a, &v, &fl)) return;
-    uint32_t g = js_native_new(vm, F_NAMED, a, 0);
-    vm->objs[g].x = jv_num(k);
-    js_define_accessor(vm, vm->global, a, jv_obj(g), JV_UNDEF, JS_SHAPE_HIDDEN);
+    uint32_t me = vm->host->frame, p = me ? fr->f[me].parent : 0;
+    if (!me || !fr_same_origin(fr, me, p)) return JV_NULL;
+    js_vm *pv = fr->vm[p];
+    fr_ready(pv);
+    dom_document *pd = pv->host->d;
+    uint32_t x = fr->f[me].iframe;
+    if (!x || x >= pd->node_len || !pd->node[x].live || pd->node[x].gen != fr->f[me].iframe_gen) return JV_NULL;
+    return fr_value(vm, pv, p, sh_wrap(pv, x));
 }
-
-void script_frame_made(js_vm *vm, uint32_t k) {
-    if (vm->host && vm->host->fr) fr_name_child(vm, k);
-}
-
-static void fr_getter(js_vm *vm, const char *name, uint32_t get, uint32_t set) {
-    uint32_t a = js_atom_ascii(vm, name);
-    jv g = jv_obj(js_native_new(vm, get, a, 0));
-    jv s = set ? jv_obj(js_native_new(vm, set, a, 1)) : JV_UNDEF;
-    js_define_accessor(vm, vm->global, a, g, s, JS_SHAPE_HIDDEN);
-}
-
-void script_frames_setup(js_vm *vm) {
-    struct js_host *h = vm->host;
-    sh_frames *fr = h->fr;
-    uint32_t g = vm->global;
-    fr_getter(vm, "parent", F_PARENT, 0);
-    fr_getter(vm, "top", F_TOP, 0);
-    fr_getter(vm, "length", F_LENGTH, 0);
-    fr_getter(vm, "frameElement", F_FRAMEELEMENT, 0);
-    fr_getter(vm, "name", F_NAME_GET, F_NAME_SET);
-    fr_getter(vm, "closed", F_CLOSED, 0);
-    js_define(vm, g, js_atom_ascii(vm, "frames"), jv_obj(g), JS_SHAPE_HIDDEN);
-    js_define(vm, g, js_atom_ascii(vm, "opener"), JV_NULL, JS_SHAPE_HIDDEN);
-    sh_method(vm, g, "postMessage", F_POST, 1);
-    /* the window's frames by index: its i-th frame's window, or undefined */
-    for (uint32_t i = 0; i < SCRIPT_FRAMES; i++) {
-        char nm[16];
-        snprintf(nm, sizeof nm, "%u", i);
-        uint32_t a = js_atom_ascii(vm, nm);
-        uint32_t f = js_native_new(vm, F_INDEX, a, 0);
-        vm->objs[f].x = jv_num(i);
-        js_define_accessor(vm, g, a, jv_obj(f), JV_UNDEF, JS_SHAPE_HIDDEN);
-    }
-    /* MessageEvent: an Event's kind, for instanceof */
-    uint32_t mp = js_obj_new(vm, JK_PLAIN, h->protos[HP_EVENT]);
-    h->protos[F_MSG_PROTO] = mp;
-    sh_interface(vm, "MessageEvent", F_MESSAGE_EVENT, mp);
-    for (uint32_t k = 1; k <= fr->n; k++) if (fr->f[k].parent == h->frame) fr_name_child(vm, k);
-}
-
-jv script_frames_get(js_vm *vm, uint32_t x, uint32_t atom, int *handled) {
-    struct js_host *h = vm->host;
-    sh_frames *fr = h->fr;
-    int win = atom == js_atom_ascii(vm, "contentWindow"), doc = atom == js_atom_ascii(vm, "contentDocument");
-    if (!win && !doc) return JV_UNDEF;
-    *handled = 1;
-    uint32_t k = 0;
-    for (uint32_t j = 1; j <= fr->n && !k; j++)
-        if (fr->f[j].parent == h->frame && fr->f[j].iframe == x && fr->f[j].iframe_gen == h->d->node[x].gen && fr->f[j].state != SH_FRAME_NONE) k = j;
+/* an iframe element's window (its document: doc), null when it has none, or another origin's document */
+static jv fr_content(js_vm *vm, uint32_t o, int doc) {
+    sh_frames *fr = vm->host->fr;
+    uint32_t k = fr_of_element(vm, vm->objs[o].a);
     if (!k) return JV_NULL;
-    if (win) return fr_window(vm, k);
+    if (!doc) return fr_window(vm, k);
     if (!fr_open(vm, k) || fr->f[k].state == SH_FRAME_FAILED) return JV_NULL;
     js_vm *pv = fr->vm[k];
     fr_ready(pv);
     return fr_value(vm, pv, k, sh_wrap(pv, 1));
 }
-
-jv script_frames_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
-    (void)thisv;
-    (void)newt;
-    *handled = 1;
-    struct js_host *h = vm->host;
-    sh_frames *fr = h->fr;
-    if (!fr) { *handled = 0; return JV_UNDEF; }
-    uint32_t me = h->frame;
-    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
-    double data_ = jv_is_obj(callee) && jv_is_num(vm->objs[jv_idx(callee)].x) ? jv_dbl(vm->objs[jv_idx(callee)].x) : 0;
-    if (id >= F_T_GET && id <= F_T_CONSTRUCT) return fr_trap_call(vm, id, args, argc);
-    if (id == F_PARENT) return fr_window(vm, me ? fr->f[me].parent : 0);
-    if (id == F_TOP) return fr_window(vm, 0);
-    if (id == F_LENGTH) {
+jv script_frames_get(js_vm *vm, uint32_t m, uint32_t o) {
+    sh_frames *fr = vm->host->fr;
+    uint32_t me = vm->host->frame;
+    switch (m) {
+    case window_frames: return jv_obj(vm->global);
+    case window_parent: return me ? fr_window(vm, fr->f[me].parent) : jv_obj(vm->global);
+    case window_top: return me ? fr_window(vm, 0) : jv_obj(vm->global);
+    case window_length: {
         uint32_t c = 0;
-        while (fr_child(fr, me, c)) c++;
+        while (fr && fr_child(fr, me, c)) c++;
         return jv_num(c);
     }
-    if (id == F_INDEX) {
-        uint32_t c = fr_child(fr, me, (uint32_t)data_);
-        return c ? fr_window(vm, c) : JV_UNDEF;
+    case window_frameElement: return fr_element(vm);
+    case window_opener: return JV_NULL;
+    case window_closed: return JV_FALSE;
+    case window_name: {
+        if (fr) return sh_cstr(vm, fr->f[me].name);
+        jv v = idl_field(vm, o, KEPT_window_name);
+        return v != JV_HOLE ? v : jv_str(A_EMPTY);
     }
-    if (id == F_NAMED) return fr_window(vm, (uint32_t)data_);
-    if (id == F_FRAMEELEMENT) {
-        if (!me) return JV_NULL;
-        uint32_t p = fr->f[me].parent;
-        if (!fr_same_origin(fr, me, p)) return JV_NULL;
-        js_vm *pv = fr->vm[p];
-        fr_ready(pv);
-        dom_document *pd = pv->host->d;
-        uint32_t x = fr->f[me].iframe;
-        if (!x || x >= pd->node_len || !pd->node[x].live || pd->node[x].gen != fr->f[me].iframe_gen) return JV_NULL;
-        return fr_value(vm, pv, p, sh_wrap(pv, x));
+    case HTMLIFrameElement_contentWindow: return fr_content(vm, o, 0);
+    case HTMLIFrameElement_contentDocument: return fr_content(vm, o, 1);
+    /* no message port is there yet: an empty array, frozen */
+    default: return idl_frozen(vm, js_array_new(vm, 0));
     }
-    if (id == F_NAME_GET) return sh_cstr(vm, fr->f[me].name);
-    if (id == F_NAME_SET) {
+}
+/* window.name, a string */
+void script_frames_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+    (void)m;
+    sh_frames *fr = vm->host->fr;
+    uint32_t s = js_to_string(vm, v);
+    vector<char> t;
+    if (!s) return;
+    if (!fr) { idl_set_field(vm, o, KEPT_window_name, jv_str(s)); return; }
+    js_str_to_utf8(vm, s, &t);
+    snprintf(fr->f[vm->host->frame].name, sizeof fr->f[0].name, "%.*s", (int)len(t), data(t));
+}
+jv script_frames_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    (void)m;
+    (void)o;
+    return fr_post(vm, vm->host->frame, js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
+}
+jv script_frames_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
+    (void)thisv;
+    if (id >= NATIVE_trap_get && id <= NATIVE_trap_construct) return fr_trap_call(vm, id, args, argc);
+    if (id != NATIVE_forward) return JV_UNDEF;
+    return fr_post(vm, (uint32_t)jv_dbl(vm->objs[jv_idx(callee)].x), js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
+}
+
+/* the window's frames, by their place in the document and by their names */
+int script_frames_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags) {
+    (void)o;
+    const sh_frames *fr = vm->host->fr;
+    uint32_t me = vm->host->frame, k = 0;
+    if (!fr) return 0;
+    if (i != IDL_NAME) k = fr_child(fr, me, i);
+    else {
         vector<char> t;
-        uint32_t s = js_to_string(vm, a0);
-        if (!s) return JV_HOLE;
-        js_str_to_utf8(vm, s, &t);
-        snprintf(fr->f[me].name, sizeof fr->f[me].name, "%.*s", (int)len(t), data(t));
-        return JV_UNDEF;
+        js_str_to_utf8(vm, key, &t);
+        for (uint32_t j = 1; j <= fr->n && !k; j++)
+            if (fr->f[j].parent == me && fr->f[j].state != SH_FRAME_NONE && len(t) && strlen(fr->f[j].name) == len(t) && memcmp(fr->f[j].name, data(t), len(t)) == 0) k = j;
     }
-    if (id == F_CLOSED) return JV_FALSE;
-    if (id == F_NOOP || id == F_STUB) return JV_UNDEF;
-    if (id == F_MESSAGE_EVENT) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
-    if (id == F_POST) return fr_post(vm, me, a0, a1);
-    if (id == F_XPOST) return fr_post(vm, (uint32_t)data_, a0, a1);
+    if (!k) return 0;
+    *flags = i != IDL_NAME ? JS_SHAPE_READONLY : JS_SHAPE_HIDDEN;
+    *v = fr_window(vm, k);
+    return 1;
+}
+void script_frames_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
+    (void)vm; (void)o; (void)enumerable; (void)arr;
+}
+int script_frames_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled) {
+    (void)vm; (void)o; (void)key; (void)i; (void)v;
     *handled = 0;
-    return JV_UNDEF;
+    return 1;
+}
+int script_frames_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
+    (void)vm; (void)o; (void)key; (void)i;
+    return -1;
 }
 
 void script_frames_roots(js_vm *vm, vector<jv> *out) {

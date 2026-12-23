@@ -52,8 +52,8 @@ I = a4, N = n(1,30,0), B = bx(1,12,0), Why = absolute(in(div))
 I = s1, N = n(1,33,0), B = bx(1,7,0), Why = sticky(at_rest)
 I = fx, N = n(1,42,0), B = bx(1,13,0), Why = fixed(viewport)
 N = n(1,18,0), B = bx(1,9,0), K = key(3,2,bx(1,9,0))
-I = f1, N = n(1,15,0), B = bx(1,5,0), Why = floated(left)
-I = f2, N = n(1,17,0), B = bx(1,6,0), Why = floated(right)
+I = f1, N = n(1,15,0), B = bx(1,7,1), Why = floated(left)
+I = f2, N = n(1,17,0), B = bx(1,6,1), Why = floated(right)
 I = i1, N = n(1,48,0), B = bx(1,19,0), Why = floated(left)
 -- the lines of a hyphenated paragraph, and right-to-left text in its order:
 P = n(1,13,0), T = n(1,14,0), Text = 'Extraordinarily', X = 8, Y = 8

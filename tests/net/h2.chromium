@@ -95,7 +95,7 @@ GET /logo.png?1
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -112,7 +112,7 @@ GET /logo.png?10
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -129,7 +129,7 @@ GET /logo.png?11
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -146,7 +146,7 @@ GET /logo.png?12
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -163,7 +163,7 @@ GET /logo.png?13
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -180,7 +180,7 @@ GET /logo.png?14
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -197,7 +197,7 @@ GET /logo.png?15
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -214,7 +214,7 @@ GET /logo.png?16
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -231,7 +231,7 @@ GET /logo.png?17
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -248,7 +248,7 @@ GET /logo.png?18
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -265,7 +265,7 @@ GET /logo.png?19
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -282,7 +282,7 @@ GET /logo.png?2
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -299,7 +299,7 @@ GET /logo.png?20
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -316,7 +316,7 @@ GET /logo.png?21
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -333,7 +333,7 @@ GET /logo.png?22
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -350,7 +350,7 @@ GET /logo.png?23
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -367,7 +367,7 @@ GET /logo.png?24
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -384,7 +384,7 @@ GET /logo.png?25
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -401,7 +401,7 @@ GET /logo.png?26
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -418,7 +418,7 @@ GET /logo.png?3
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -435,7 +435,7 @@ GET /logo.png?4
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -452,7 +452,7 @@ GET /logo.png?5
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -469,7 +469,7 @@ GET /logo.png?6
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -486,7 +486,7 @@ GET /logo.png?7
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -503,7 +503,7 @@ GET /logo.png?8
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image
@@ -520,7 +520,7 @@ GET /logo.png?9
   user-agent: (the browser's)
   sec-ch-ua: (the browser's)
   sec-ch-ua-mobile: ?0
-  accept: image/webp,image/apng,image/*,*/*;q=0.8
+  accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8
   sec-fetch-site: same-origin
   sec-fetch-mode: no-cors
   sec-fetch-dest: image

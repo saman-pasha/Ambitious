@@ -158,7 +158,6 @@ static void mark_roots(js_vm *vm, gc_state *g) {
     /* Intl's prototypes, and the formatters toLocaleString keeps for its defaults (src/js/intl.c) */
     for (uint32_t i = 0; i < 16; i++) mark_obj(vm, g, vm->intl_protos[i]);
     mark_obj(vm, g, vm->intl_cache);
-    for (uint32_t i = 0; i < 8; i++) mark_obj(vm, g, vm->web_protos[i]);
     /* every prototype a shape names */
     for (size_t i = 0; i < len(vm->shapes); i++) mark_obj(vm, g, vm->shapes[i].proto);
     /* the code's constants, the stack and its frames */
@@ -215,7 +214,6 @@ static void mark_roots(js_vm *vm, gc_state *g) {
     mark_str(vm, g, vm->base_url);
     /* the host's wrappers and names, the atoms, the small numbers' strings */
     for (size_t i = 0; i < len(vm->wrappers); i++) mark_obj(vm, g, vm->wrappers[i]);
-    for (size_t i = 0; i < len(vm->hatoms); i++) mark_str(vm, g, vm->hatoms[i]);
     for (size_t i = 0; i < len(vm->atom_slots); i++) if (vm->atom_slots[i]) mark_str(vm, g, vm->atom_slots[i]);
     for (uint32_t i = 0; i < 10; i++) if (vm->digit_strs[i]) mark_str(vm, g, vm->digit_strs[i]);
     for (uint32_t i = 0; i < 1024; i++) if (vm->int_strs[i]) mark_str(vm, g, vm->int_strs[i]);
@@ -508,6 +506,7 @@ void js_gc(js_vm *vm) {
     compact_limbs(vm);
     /* the caches that name objects or hold compiled code's sources */
     for (size_t i = 0; i < len(vm->ics); i++) { js_ic z = { 0, 0, 0, 0 }; vm->ics[i] = z; }
+    vm->ic_host = 0;
     clear(vm->eval_cache);
     /* the large shapes' indexes, made again where looked in: none outlives the objects that used it */
     js_shapes_untable(vm);
