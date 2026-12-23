@@ -1,0 +1,25 @@
+# boxes of tests/pages/layer-hints.html in Chromium (tools/bench/boxes.js): id, tag, x, y, width, height
+i1 img 0 0 40 10
+i2 img 0 10 300 75
+i3 img 0 85 80 20
+i4 img 0 105 40 11
+i5 img 0 116 25 6.25
+t1 table 0 122.25 120 24
+c1 td 0 122.25 60 12
+b1 b 50 122.25 10 5
+c2 td 60 122.25 60 12
+b2 b 110 122.25 10 5
+c3 td 0 134.25 60 12
+b3 b 50 134.25 10 5
+c4 td 60 134.25 60 12
+b4 b 110 134.25 10 5
+t2 table 0 146.25 120 12
+c5 td 0 146.25 44 12
+b5 b 34 146.25 10 5
+c6 td 44 146.25 76 12
+b6 b 110 146.25 10 5
+h1 hr 0 158.25 50 3
+h2 hr 0 161.25 50 3
+s1 svg 0 164.25 50 20
+r1 rect 0 164.25 30 10
+r2 rect 5 164.25 7 12

@@ -116,6 +116,7 @@ static void se_set_value(js_vm *vm, uint32_t o, jv v) {
     if (!s) return;
     idl_set_field(vm, o, KEPT_value, jv_str(s));
     if (idl_field(vm, o, KEPT_edited) != JV_HOLE) idl_set_field(vm, o, KEPT_edited, JV_FALSE);
+    script_told_value(vm, vm->objs[o].a);
 }
 /* an option's value: its attribute, else its text, white space at its ends off and each run of it one space */
 static void se_option_text(const dom_document *d, uint32_t x, vector<char> *out) {
@@ -202,6 +203,7 @@ jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o) {
     case HTMLTextAreaElement_type: return sh_cstr(vm, "textarea");
     case HTMLSelectElement_type: return sh_cstr(vm, sh_attr_z(d, x, "multiple") ? "select-multiple" : "select-one");
     case HTMLInputElement_checked: return jv_bool(form_checked(d, x));
+    case HTMLInputElement_indeterminate: return jv_bool((d->node[x].state & DOM_STATE_INDETERMINATE) != 0);
     case HTMLInputElement_value: return se_value(vm, d, x);
     case HTMLOptionElement_value: return se_option_value(vm, d, x);
     case HTMLSelectElement_value: return se_select_value(vm, d, x);
@@ -232,6 +234,9 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     case HTMLFormElement_action: sh_set_attr_v(vm, x, "action", v); return;
     /* the checkedness and its dirty flag, the attribute left as it was */
     case HTMLInputElement_checked: form_set_checked(d, x, js_truthy(vm, v)); return;
+    case HTMLInputElement_indeterminate:
+        dom_set_state(d, node_handle(d, x), (uint8_t)((d->node[x].state & ~DOM_STATE_INDETERMINATE) | (js_truthy(vm, v) ? DOM_STATE_INDETERMINATE : 0)));
+        return;
     case HTMLInputElement_value: se_set_value(vm, o, v); return;
     case HTMLOptionElement_value: sh_set_attr_v(vm, x, "value", v); return;
     case HTMLSelectElement_value: se_set_select(vm, x, v); return;
