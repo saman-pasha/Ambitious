@@ -3,3 +3,6 @@ statements 2400: 19.609 2.749 same
 statements 4800: 70.787 7.927 same
 functions 1200: 7.918 5.831 same
 functions 2400: 21.066 10.395 same
+functions 4800: 53.931 25.192 same
+enumerators 1200: 6.115 5.663 same
+enumerators 2400: 29.679 26.879 same
