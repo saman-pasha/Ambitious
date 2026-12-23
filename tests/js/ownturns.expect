@@ -1,0 +1,52 @@
+rest: [1,{"b":2,"c":3},["get a","keys","gopd b","get b","gopd c","get c","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+rest, computed: [2,4,{"a":1,"c":3},0,["get b","get Symbol(Symbol.iterator)","keys","gopd a","get a","gopd c","get c"]]
+rest, assigned: [3,{"a":1,"b":2},["get c","keys","gopd a","get a","gopd b","get b","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+rest, a parameter: [{},["get a","get b","get c","keys","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+rest alone: [{"a":1,"b":2,"c":3},["keys","gopd a","get a","gopd b","get b","gopd c","get c","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+spread: [{"a":1,"b":2,"c":3},["keys","gopd a","get a","gopd b","get b","gopd c","get c","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+assign from: [{"a":1,"b":2,"c":3},["keys","gopd a","get a","gopd b","get b","gopd c","get c","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+assign to: [{"x":1,"y":2},["set x","set y","get toJSON","keys","gopd x","gopd y","get x","get y"]]
+values: [[1,2,3],["keys","gopd a","get a","gopd b","get b","gopd c","get c"]]
+entries: [[["a",1],["b",2],["c",3]],["keys","gopd a","get a","gopd b","get b","gopd c","get c"]]
+keys: [["a","b","c"],["keys","gopd a","gopd b","gopd c"]]
+fromEntries: [{"q":1},["get Symbol(Symbol.iterator)","get length","get 0","get length"]]
+getters, a rest: [1,{"b":"b2","z":0},2]
+getters, two of three: [2,"b1",{"z":0},2]
+getters, nested: [1,{"b":"b2","z":0},{"w":1},2]
+getters, with defaults: [1,8,{"b":"b2","z":0},2]
+gone, spread: {"a":1,"b":2,"d":4}
+gone, assign: {"a":1,"b":2,"d":4}
+gone, values: [1,2,4]
+gone, entries: [["a",1],["b",2],["d",4]]
+gone, rest: {"a":1,"d":4}
+gone, for-in: ["a",1,"b",2,"d",4]
+gone, JSON: {"a":1,"b":2,"d":4}
+hidden, spread: {"a":1,"b":2}
+hidden, assign: {"a":1,"b":2}
+hidden, values: [1,2]
+hidden, entries: [["a",1],["b",2]]
+hidden, JSON: {"a":1,"b":2,"c":3}
+added, spread: {"a":1,"b":"n"}
+added, assign: {"a":1,"b":"n"}
+added, values: [1,"n"]
+added, entries: [["a",1],["b","n"]]
+arrays: [{"0":1,"2":3,"x":4},[1,3,4],[["0",1],["2",3],["x",4]],1,{"2":3,"x":4},[1,9,3,9]]
+arrays shrinking: [[1,"g",3],{"0":1,"1":"g","2":3}]
+strings: ["a",3,{"1":"b","2":"c"},{"0":"x","1":"y"},[["0","x"],["1","y"]],["q"]]
+functions: [1,"f",{"b":2},{"a":1,"b":2},[1,2]]
+typed arrays: [6,{"0":5,"2":7},[["0",5],["1",6]],[0,0]]
+arguments: [1,{"1":2,"2":3},[1,2,3],{"0":1,"1":2,"2":3}]
+numbers: [{},{},[],{}]
+names: [2,3,{"a":1},true]
+keys twice: [1,1,{"b":2}]
+number keys: ["a","b","c",{"4":"d"}]
+symbols kept: [1,2,["q","Symbol(u)"]]
+descriptors: [{"c":4},{"c":{"value":4,"writable":true,"enumerable":true,"configurable":true}},false]
+of a null prototype: [{"b":2},true]
+a getter that throws: RangeError: b
+null: TypeError: Cannot destructure property 'a' of 'null' as it is null.
+undefined, a rest alone: TypeError: Cannot destructure 'undefined' as it is undefined.
+in a for-of: [1,{"x":2},3,{"y":4}]
+in catch: [1,{"n":2}]
+to members: {"x":1,"y":{"b":2,"c":3}}
+in a generator: [{"value":"k","done":false},{"value":[2,{"p":1}],"done":true}]

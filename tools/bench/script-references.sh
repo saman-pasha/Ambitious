@@ -23,7 +23,7 @@ for p in events-target events-path events-exception events-abort; do
 done
 # errors' stacks: each message whole, each error nothing caught worded as the console words
 # it, its stack after it (tools/bench/console.js --stacks)
-for p in stack-places stack-hosts stack-console stack-thrown; do
+for p in stack-places stack-hosts stack-console stack-thrown stack-dom stack-objects; do
   node "$AMB_ROOT/tools/bench/console.js" --stacks "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
 # the module page read from its file: every module's fetch refused (a file's origin is

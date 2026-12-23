@@ -1577,13 +1577,14 @@ static jv make_error(js_vm *vm, uint32_t proto, uint32_t args, uint32_t argc, jv
 static jv obj_keys_like(js_vm *vm, jv o, int which) {
     jv ov = js_to_object(vm, o);
     if (vm->throwing) return JV_HOLE;
-    uint32_t keys = js_array_new(vm, 0);
-    js_own_keys(vm, jv_idx(ov), 1, keys);
-    if (which == 0) return jv_obj(keys);
+    uint32_t keys = js_array_new(vm, 0), oi = jv_idx(ov);
+    if (which && vm->objs[oi].kind == JK_PROXY) js_proxy_own_keys(vm, oi, 1, 0, 0, keys);      /* (what each is, in its turn) */
+    else js_own_keys(vm, oi, 1, keys);
+    if (which == 0 || vm->throwing) return jv_obj(keys);
     uint32_t out = js_array_new(vm, 0);
     for (uint32_t i = 0; i < vm->objs[keys].b && !vm->throwing; i++) {
-        jv k = js_array_get(vm, keys, i);
-        jv v = js_get(vm, ov, js_atom(vm, jv_idx(k)));
+        jv k = js_array_get(vm, keys, i), v = JV_UNDEF;
+        if (js_own_turn(vm, oi, js_atom(vm, jv_idx(k)), &v) <= 0) continue;
         if (which == 1) js_array_push(vm, out, v);
         else {
             uint32_t pair = js_array_new(vm, 0);
@@ -3510,7 +3511,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             jv so = js_to_object(vm, src);
             if (vm->throwing) return JV_HOLE;
             /* Set(to, key, value, true) for each own enumerable key, symbols' too: a refusal a TypeError */
-            if (!js_copy_own(vm, jv_idx(t), jv_idx(so), 1)) return JV_HOLE;
+            if (!js_copy_own(vm, jv_idx(t), jv_idx(so), 1, 0)) return JV_HOLE;
         }
         return vm->throwing ? JV_HOLE : t;
     }
@@ -5031,12 +5032,6 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         jv v = JV_UNDEF;
         int more = js_iter_step(vm, jv_idx(thisv), &v);
         if (vm->throwing) return JV_HOLE;
-        if (fam == 0 && vm->objs[jv_idx(thisv)].x == JV_TRUE) {      /* an interface's iterator (js_iter_object) */
-            uint32_t r = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-            js_define(vm, r, A_DONE, jv_bool(!more), 0);
-            js_define(vm, r, A_VALUE, v, 0);
-            return jv_obj(r);
-        }
         return iter_result(vm, more ? v : JV_UNDEF, !more);
     }
     case N_NONE: return JV_UNDEF;        /* Function.prototype */

@@ -1,0 +1,22 @@
+class statics: length,name,prototype,a,arguments,caller,b | length,name,a,arguments,caller,b | length,name,a,arguments,caller,b
+class static methods: length,name,prototype,a,caller,b |  | 
+class static accessors: length,name,prototype,a |  | 
+sloppy: length,name,arguments,caller,prototype,z | z | z
+sloppy, made enumerable: TypeError: Cannot redefine property: prototype
+sloppy, deleted and put back: arguments,caller,prototype,z,name,y,length | z,name,y,length | z,name,y,length
+strict: length,name,prototype,z,arguments,caller | z,arguments | z,arguments
+arrow: length,name,z,prototype,y,arguments | z,prototype,y,arguments | z,prototype,y,arguments
+method: length,name,z,prototype,y | z,prototype,y | z,prototype,y
+getter: length,name,z | z | z
+generator: length,name,prototype,z | z | z
+async: length,name,z,prototype | z,prototype | z,prototype
+async generator: length,name,prototype,z | z | z
+native: length,name |  |  ; length,name,z,prototype | z,prototype | z,prototype
+native constructor: length,name,prototype,groupBy |  |  ; length,name,prototype,isArray,from,of,fr
+bound: length,name,z,prototype | z,prototype | z,prototype
+proxy: length,name,arguments,caller,prototype |  | 
+Function: length,name,arguments,caller,prototype |  | 
+copied: [{"name":"nn","a":1},{"name":"nn","a":1},[["name","nn"],["a",1]],"{\"length\":{\"value\":0,\"writable\":false,\"enumerable\":false,\"configurable\":true},\"name\":{\"value\":\"nn\",\"writable\":false,\"enumerable\":true,\"configurable\":true},\"arguments\":{\"value\":null,\"writable\":false,\"enumerable\":false,\"configurable\":false},\"caller\":{\"value\":null,\"writable\":false,\"enumerable\":false,\"configurable\":false},\"prototype\":{\"value\":{},\"writable\":true,\"enumerable\":false,\"configurable\":false},\"a\":{\"value\":1,\"writable\":true,\"enumerable\":true,\"configurable\":true}}"]
+assigned statics: length,name,prototype,y | name,y | name,y,x ; name,y,x
+numbers first: 1,2,length,name,arguments,caller,prototype,z | 1,2,z | 1,2,z
+symbols: length,name,arguments,caller,prototype,a,Symbol(Symbol.iterator)
