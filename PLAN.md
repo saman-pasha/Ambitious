@@ -2131,9 +2131,16 @@ be built side by side and merged without touching each other's.
   flags; `tests/chromium.idl` is Chromium 159's answer, `tests/ambitious.idl` ours): 702 of 939 interfaces are not
   there, and of the objects that are, a `div` lacks 105 of 372 members, the document 99 of 302, a text node 29 of
   81, an `input` 39 of its own 61, an `img` 23 of 28, a `MouseEvent` 11 of 53, the window 64 of its own 235 beside
-  the interfaces. Each package below adds its members to the one table of 12at's first item (how: the head of
-  `src/script/idl.h`). In this order:
-  - **12bo apps drawn in the browser, and a page's text** (being built, beside 12at's first item, for an agent
+  the interfaces. What a style sheet may say was measured the same day by a sweep: of 335 properties, each with 721
+  kinds of value and 966 keywords, Chromium takes 46,857 pairs; 3,835 of them are refused here, 4,880 are written and
+  22,571 computed otherwise. **The order goes by use**, by the share of page loads Chrome counts for a feature
+  (chromestatus.com, 2026-12-21). `tools/bench/used.html` asks for the 132 script features most pages run into, each
+  with its share, and for 30 that have no counter: Chromium has them all, Ambitious 49 and 9 (48.0% of the use
+  counted; 47 and 8 before the interface table). Each package of the scripts' adds its members to the one table of
+  12at's first item (how: the head of `src/script/idl.h`).
+
+  What scripts use, in this order:
+  - **12bo apps drawn in the browser, and a page's text** (being built, for an agent
     that reads pages through Ambitious; CORS is done, above): `<base href>`, `URL` and
     `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
     `ambitious text PAGE`, documents of plain text. Measured on 2026-12-23, words drawn of those Chromium draws:
@@ -2142,25 +2149,43 @@ be built side by side and merged without touching each other's.
     `document.location` or `IntersectionObserver`); React 19 from a module CDN 0 of 22, then 22 of 22 with CORS,
     and a React 18 page whose `fetch` asks another host 45 of 49, then 49;
   - **12at the core platform**: item 1, the interfaces, is done (above) but for `fetch`'s five, which join the
-    table now that 12bo's permissions are in; item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
-    `unhandledrejection`), `DOMException`, `AbortController`; item 3, `URL`, `URLSearchParams`,
-    `structuredClone`, `atob`, `Blob` and `File`, `performance`'s entries, `CSS.supports`, random values;
-  - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content`, further documents, `Attr`,
-    ranges and the selection, walkers, XPath, `DOMParser`, `XMLSerializer`;
+    table now that 12bo's permissions are in; item 2, events (`EventTarget`, every event's constructor, `on*` handlers,
+    `ErrorEvent`, `unhandledrejection`), `DOMException`, `AbortController` (55%); item 3, `document.cookie` (78%),
+    `performance`'s entries (66%) and `timing` (56%), `requestIdleCallback` (57%), `navigator.sendBeacon` (53%), random
+    values (49%), `getRootNode` (45%), `Blob` and `File` (42%), `URLSearchParams` (24%), `structuredClone` (21%),
+    `atob`, `CSS.supports`;
+  - **12ax observers**: `IntersectionObserver` (56%), `ResizeObserver` (48%), Web Animations (12%); **12aw messages and
+    workers**: `MessageChannel` (57%), `BroadcastChannel` (27%), `Worker` (21%);
+  - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content` (41%), further documents, `Attr`,
+    ranges and the selection, walkers, XPath, `DOMParser` (22%), `XMLSerializer`;
   - **12bl the elements' own members**: some 600 reflected attributes, links, images a script makes, tables,
-    ARIA; **12bm forms**: `select`, fields' values and selections, `dialog`, popover, `innerText`, scrolling,
-    `document.cookie`;
-  - **12ay canvas 2D** with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
+    ARIA, the media elements (39%); **12bm forms**: `select`, fields' values and selections, `dialog`, popover,
+    `innerText` (41%), scrolling (59%);
+  - **12ay canvas 2D** (50%) with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
   - **12bp what a browser refuses**: `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `integrity`, mixed
     content, Chromium's 19 redirects, a limit on a script's time and memory (`docs/security.md`);
-  - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
-    Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
-    12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
-  - of CSS: 12be's tables (being built), 12bk what Chromium 159 changed since
-    153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj anchors, scroll-driven
-    animations and view transitions, the pseudo-classes the matcher does not know (`docs/limitations.md`); of
-    JavaScript: 12bf errors' stacks and deep
-    recursion (being built), V8's newer built-ins (`Float16Array`, `DisposableStack`, `SuppressedError`).
+  - then 12ba IndexedDB (27%) and caches (20%), 12ar Web Crypto (24%), 12av streams (18%), 12az `WebSocket` (11%) and
+    `EventSource`, 12bb `FontFace` (11%), 12bc `Temporal` (7%), 12as WebAssembly (7%), 12bn the SVG DOM and CSS Typed OM.
+
+  What style sheets use, beside them:
+  - **12be's tables** (being built);
+  - **12bt what a sheet may say** (being built): one evaluator of media queries (`rem`, ranges, `or`: a page made with
+    Tailwind or Bootstrap has its telephone layout here without them), `ch`, `ex`, `lh` and their kin, the
+    pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
+    `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
+  - **12bs today's colours and images**: `oklch()`, `lab()`, `color()`, `color-mix()` (26%), relative colours (13%),
+    gradients in every colour space, conic and prefixed ones, `image-set()`;
+  - **12bh** a computed value for every property, layout's and interaction's first; **12bi** text and fonts; **12bq**
+    `zoom`, containment, columns, `shape-outside`; **12br** blending, `border-image`, `background-attachment`,
+    `accent-color`, `corner-shape`; **12bk** what Chromium 159 changed since 153; **12bj** anchors (10%), scroll-driven
+    animations and view transitions (11%).
+
+  Of JavaScript: 12bf errors' stacks (`Error.captureStackTrace` 21%) and deep recursion (being built); then **12bu the
+  language as Chromium's V8 has it**. Of the 3,117 names under the language's own built-ins in Chromium 159, 1,283 are
+  missing here (`Temporal`'s 727 and WebAssembly's 100 among them) and 145 have other flags or lengths: `RegExp.$1` and
+  its kin, constants that can be overwritten (`Math.PI`), the generators' and async functions' own constructors,
+  `Promise.try`, `Array.fromAsync`, `Float16Array`, `Uint8Array.fromBase64`, `using` with its stacks,
+  `Intl.DurationFormat`. `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
 
