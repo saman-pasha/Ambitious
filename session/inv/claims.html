@@ -1,0 +1,10 @@
+<!DOCTYPE html><title>claims</title><body><img id=i width=30 height=20><select id=s><option>a<option selected>b</select><input id=t value=hello><a id=a href="https://ex.test:81/p?q#h">x</a><table><tr><td id=c colspan=2>1</table><script>
+const $ = (x) => document.getElementById(x);
+const t = (n, f) => { let r; try { r = f(); } catch (e) { r = 'throws ' + e; } console.log(n + ' = ' + (typeof r === 'function' ? 'function ' + r.name : String(r))); };
+t('img.width', () => $('i').width); t('img.complete', () => $('i').complete); t('select.selectedIndex', () => $('s').selectedIndex); t('select.options.length', () => $('s').options && $('s').options.length);
+t('input.selectionStart', () => $('t').selectionStart); t('input.setSelectionRange', () => $('t').setSelectionRange); t('input.form', () => $('t').form); t('a.hostname', () => $('a').hostname); t('a.target', () => $('a').target); t('td.colSpan', () => $('c').colSpan); t('td.cellIndex', () => $('c').cellIndex);
+t('el.onclick', () => $('a').onclick); t("'onclick' in el", () => 'onclick' in $('a')); t('el.attributes', () => $('a').attributes); t('createElementNS', () => document.createElementNS); t('doctype', () => document.doctype); t('document.location', () => document.location === location);
+t('firstChild on Node.prototype', () => Object.getOwnPropertyDescriptor(Node.prototype, 'firstChild').get); t('value on HTMLInputElement.prototype', () => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set); t('innerHTML on Element.prototype', () => Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML').get);
+t('Node.ELEMENT_NODE', () => Node.ELEMENT_NODE); t('DOMException', () => { try { document.querySelector('!'); } catch (e) { return e instanceof DOMException ? e.code : 'no'; } }); t('window instanceof Window', () => window instanceof Window); t('toString', () => String(document) + String(window) + String($('a')) + String($('i')));
+t('hidden', () => document.hidden); t('visibilityState', () => document.visibilityState); t('hasAttributes', () => $('a').hasAttributes()); t('text.splitText', () => document.createTextNode('ab').splitText(1).data);
+</script>

@@ -25,15 +25,20 @@ for the script engine, node 22 (V8). Match the measured behaviour, including its
 ## Building and testing
 - FIRST, in a new worktree: `sh /tmp/claude-0/s/892025117140/scratchpad/seed.sh` from its root. It copies the finished build of `main`
   so that nothing is compiled twice, and checks that `make` agrees.
-- A compile is slow here: a small unit 5 s, js/vm 50 s, css/css 65 s, paint/font 85 s, layout/layout 105 s, js/intl 260 s. A unit is
-  rebuilt when it or a header it includes changes (`build/obj/*.d`); a contract edit rebuilds all fifty (some 8 minutes). So: write new
+- For your development builds, use the faster compiler: `export CICILANG=/tmp/claude-0/s/892025117140/scratchpad/cicilang-fast` in
+  every shell that runs `make` or a test. It is the pinned compiler (1.6.195) with the cures of findings 45 and 47 (compile time
+  only); its objects are the pinned compiler's, byte for byte. `main` itself is built with the pinned one.
+- A compile is slow even so (CPU seconds, faster compiler / pinned): a small unit 5, script/script 27/42, css/css 63/90, paint/font
+  37/84, paint/paint 31/46, shell/main 58/75, js/vm 50/330, layout/layout 100/105, js/intl 260/260. A unit is rebuilt when it or a
+  header it includes changes (`build/obj/*.d`); a contract edit rebuilds all fifty (some 8 minutes). So: write new
   code in new, small files of its own (`src/MODULE/feature.c`, added to the Makefile's UNITS list, with a short prototype in the
   module's header) and leave a call in the big file; keep functions under about 100 lines (a function's cost grows faster than its
   length); batch your edits to a big file; check a unit with `-fsyntax-only` before you build it (the errors come from there, a
   unit's first one only).
 - A macro that a function's parameters or body come from says `__const`, not `const` (and no `struct`, `static`, `unsigned`, `inline`
   or `0.0` in it either, where you can help it): with one of those in a macro that a file uses, cicilang 1.6.195 needs time with the
-  square of the file's length (`toolchain/REPORT.md`, finding 45: layout.c took over 15 minutes in place of 105 s).
+  square of the file's length (`toolchain/REPORT.md`, finding 45: layout.c took over 15 minutes in place of 105 s). The faster
+  compiler hides it, `main`'s does not: so mind it in every macro, those that a macro of yours calls too.
 - A name a macro declares counts as declared: a local may not be called like a parameter that `LCTX`, `CTX`, `RC`... writes.
 - Build: `make -j2`. The machine has 4 cores shared with other agents: never more than 2 processes at once, and never kill processes
   by name. Run anything longer than a minute in the background with a log, and look at it when it ends; never sleep in the foreground.

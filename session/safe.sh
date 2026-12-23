@@ -25,7 +25,7 @@ while read -r w; do
 - $p: \`$c\` ($what; $(git rev-list --count main.."$h") commits past main)"
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
 # the briefs and scripts: text, of the scratchpad's top and of the probes' folders
-rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f47/*.py f47/*.sh briefs/*; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed '/^ *Co-Authored-By:/d' "$f" > "$D/tree/session/$f"; done; cd $M
+rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f45b/*.py f45b/*.sh f47/*.py f47/*.sh inv/gen.js inv/ask.js inv/missing.txt inv/claims.html inv/shadow.html briefs/*; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed '/^ *Co-Authored-By:/d' "$f" > "$D/tree/session/$f"; done; cd $M
 sum=$(cd $D/tree && find . -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-40)
 [ "$state $sum" = "$(cat $D/state 2>/dev/null)" ] && { echo "safety copy: nothing new since the last"; exit 0; }
 cat > $D/tree/README.md <<EOT

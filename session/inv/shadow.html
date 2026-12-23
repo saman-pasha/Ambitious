@@ -1,0 +1,27 @@
+<!DOCTYPE html><title>s</title><body><div id=a title=attr>x</div><input id=i value=v><my-el id=m title=t></my-el><script>
+function T(n, f) { var r; try { r = f(); } catch (e) { r = e.name + ': ' + e.message; } console.log(n + ' = ' + r); }
+var a = document.getElementById('a'), i = document.getElementById('i');
+// React's value tracker: an own accessor over the prototype's
+T('react descriptor', function () { var d = Object.getOwnPropertyDescriptor(i.constructor.prototype, 'value'); return typeof d + ' ' + (d && typeof d.get) + ' ' + (d && d.get.name) + ' ' + (d && d.set.length); });
+T('own accessor', function () { var log = []; Object.defineProperty(i, 'value', { configurable: true, get: function () { log.push('get'); return 'own'; }, set: function (v) { log.push('set ' + v); } }); var r = i.value; i.value = 'q'; delete i.value; return r + ' ' + log + ' then ' + i.value; });
+T('own data', function () { Object.defineProperty(a, 'title', { value: 'mine', configurable: true }); var r = a.title; delete a.title; return r + ' then ' + a.title; });
+// a custom element's class over HTMLElement's
+class M extends HTMLElement { get title() { return 'class title'; } set hidden(v) { this._h = v; } get hidden() { return 'h' + this._h; } get value() { return 'val'; } get textContent() { return 'tc'; } click() { return 'clicked'; } }
+customElements.define('my-el', M);
+var m = document.getElementById('m');
+T('class getters', function () { m.hidden = 5; return [m.title, m.hidden, m.value, m.textContent, m.click()].join('|'); });
+// a patched prototype
+T('patched', function () { var d = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent'); Object.defineProperty(Node.prototype, 'textContent', { configurable: true, get: function () { return 'patched ' + d.get.call(this); }, set: d.set }); var r = a.textContent; Object.defineProperty(Node.prototype, 'textContent', d); return r + ' then ' + a.textContent; });
+T('illegal', function () { return Object.getOwnPropertyDescriptor(Node.prototype, 'firstChild').get.call({}); });
+T('proto read', function () { return Node.prototype.firstChild; });
+T('proto method', function () { return Node.prototype.appendChild.call({}, a); });
+T('in', function () { return ['firstChild' in a, 'onclick' in a, 'firstChild' in Node.prototype, a.hasOwnProperty('firstChild'), Node.prototype.hasOwnProperty('firstChild')].join(); });
+T('keys', function () { var n = 0, f = []; for (var k in a) { n++; if (f.length < 6) f.push(k); } return (n > 250) + ' ' + f; });
+T('tags', function () { return [a, document, window, document.body.childNodes, a.style, a.classList, new Event('x'), navigator, location, history, Node.prototype].map(function (o) { return Object.prototype.toString.call(o); }).join(' '); });
+T('chain', function () { return [Object.getPrototypeOf(HTMLElement) === Element, Object.getPrototypeOf(Element) === Node, Object.getPrototypeOf(Node) === EventTarget, Object.getPrototypeOf(EventTarget) === Function.prototype].join(); });
+T('ctor', function () { return new Node(); }); T('call', function () { return Event('x'); }); T('names', function () { return [Node.name, Node.length, Event.length, String(Node)].join('|'); });
+T('setproto', function () { var o = document.createElement('p'); Object.setPrototypeOf(o, { get title() { return 'other'; } }); return o.title + ' ' + o.id; });
+T('create', function () { var o = Object.create(a); return o.title; });
+T('strict set', function () { 'use strict'; a.firstChild = 1; });
+T('ro', function () { a.firstChild = 1; return a.firstChild; });
+</script>
