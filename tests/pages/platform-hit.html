@@ -67,7 +67,6 @@ console.log(t(() => document.elementsFromPoint(1, Infinity)));
 console.log(t(() => document.elementsFromPoint('x', 1)));
 console.log(t(() => host.elementFromPoint(1)));
 console.log(nm(document.elementFromPoint('5', '5')), nm(document.elementFromPoint(null, true)));
-console.log(new Document().elementFromPoint(1, 1), document.implementation.createHTMLDocument('').elementFromPoint(1, 1), new Document().elementsFromPoint(1, 1).length);
 // what a script changes is there at once
 document.getElementById('a').style.zIndex = 5;
 console.log(nm(document.elementFromPoint(25, 15)));

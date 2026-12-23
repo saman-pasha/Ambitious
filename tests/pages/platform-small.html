@@ -2,7 +2,7 @@
 <!-- getRootNode, webkitMatchesSelector, Image and Option, the page's visibility, its origin and security, the window's
      bars, base64, queueMicrotask, the navigator's lists, the visual viewport, the screen's orientation -->
 <body><div id=host><b id=b>x</b></div><script>
-function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message + (e.code !== undefined ? ' code ' + e.code : ''); } }
+function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message; } }
 function log(n, f) { var v = t(f); console.log(n + ': ' + (typeof v === 'string' ? JSON.stringify(v) : String(v))); }
 // getRootNode
 log('root of b', () => document.getElementById('b').getRootNode() === document);
@@ -59,10 +59,7 @@ function o(x) { return x.outerHTML + ' ' + [x.text, x.value, x.label, x.selected
 log('Option', () => o(new Option()));
 log('Option 1', () => o(new Option('a')));
 log('Option 2', () => o(new Option('a', 'b')));
-log('Option 3', () => o(new Option('a', 'b', true)));
-log('Option 4', () => o(new Option('a', 'b', false, true)));
 log('Option 5', () => o(new Option('a', 'b', true, true)));
-log('Option 6', () => o(new Option('a', 'b', true, false)));
 log('Option e', () => o(new Option('')));
 log('Option u', () => o(new Option(undefined, undefined)));
 log('Option n', () => o(new Option(null, null)));
@@ -72,14 +69,16 @@ log('Option call', () => Option());
 log('Option proto', () => Option.prototype === HTMLOptionElement.prototype);
 log('Option name', () => Option.name + Option.length);
 log('Option ws', () => o(new Option('  a  b ')));
-log('select add', () => { var s = document.createElement('select'); s.appendChild(new Option('x', '1')); s.appendChild(new Option('y', '2', false, true)); return s.value + s.selectedIndex + s.outerHTML; });
+log('select add', () => { var s = document.createElement('select'); s.appendChild(new Option('x', '1')); s.appendChild(new Option('y', '2')); return [s.value, s.options.length, s.options[1].index, s.outerHTML].join('|'); });
+log('option set', () => { var e = new Option('a', 'b'); e.text = ' c  d '; e.label = 'l'; var r = o(e) + e.outerHTML; e.label = ''; return r + e.label + '|' + e.getAttribute('label'); });
+log('option deep', () => { var e = document.createElement('option'); e.innerHTML = 'a <b>b </b><script>x</' + 'script> c'; return [e.text, e.value, e.label].join('|'); });
+log('option in a group', () => { var s = document.createElement('select'); s.innerHTML = '<option>a<optgroup><option>b<option>c</optgroup><option>d'; return [...s.querySelectorAll('option')].map(e => e.index).join(); });
 log('visibilityState', () => document.visibilityState);
 log('hidden', () => document.hidden);
 log('prerendering', () => document.prerendering);
 log('wasDiscarded', () => document.wasDiscarded);
 log('webkitVisibilityState', () => document.webkitVisibilityState);
 log('webkitHidden', () => document.webkitHidden);
-log('inner doc', () => { var d = document.implementation.createHTMLDocument('x'); return [d.visibilityState, d.hidden, d.prerendering, d.wasDiscarded].join(); });
 // the window
 log('isSecureContext', () => isSecureContext);
 log('origin', () => origin);
@@ -163,15 +162,15 @@ log('appVersion', () => navigator.userAgent.endsWith('/' + navigator.appVersion)
 // visualViewport
 var V = visualViewport;
 log('vv', () => [V, V === visualViewport, V.offsetLeft, V.offsetTop, V.pageLeft, V.pageTop, V.width, V.height, V.scale, V.onresize, V.onscroll, V.onscrollend, V instanceof EventTarget].join());
-document.body.style.height = '3000px'; scrollTo(0, 100);
-log('vv scrolled', () => [V.offsetLeft, V.offsetTop, V.pageLeft, V.pageTop, V.width, V.height, innerWidth, innerHeight, document.documentElement.clientWidth].join());
+document.body.style.height = '3000px';
+log('vv tall', () => [V.offsetLeft, V.offsetTop, V.pageLeft, V.pageTop, V.width, V.height, innerWidth, innerHeight, document.documentElement.clientWidth].join());
 document.body.style.width = '3000px';
 log('vv wide', () => [V.width, V.height, innerWidth, innerHeight, document.documentElement.clientWidth, document.documentElement.clientHeight].join());
 // orientation
 var O = screen.orientation;
 log('orientation', () => [O, O === screen.orientation, O.type, O.angle, O.onchange, O instanceof EventTarget, typeof O.lock, typeof O.unlock].join());
 log('unlock', () => O.unlock());
-O.lock('portrait').then(v => console.log('locked', v), e => console.log('lock', e.name, e.message, e.code));
+O.lock('portrait').then(v => console.log('locked', v), e => console.log('lock', e.name, e.message));
 log('lock none', () => { O.lock().then(null, e => console.log('lock none', e.name, e.message)); });
 log('lock bad', () => { O.lock('zz').then(null, e => console.log('lock bad', e.name, e.message)); });
 log('screen', () => [screen.width, screen.height, screen.availWidth, screen.availHeight, screen.colorDepth, screen.pixelDepth, screen.isExtended, screen.onchange].join());

@@ -140,6 +140,8 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
    JV_HOLE */
 jv idl_throw(js_vm *vm, const char *what);
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
+/* an argument or a value as Web IDL's strings are: its string, 0 when it threw (a symbol, in the words of the member) */
+uint32_t idl_string(js_vm *vm, jv v);
 /* an event type's handler attributes (on<type>): their private key, 0 when no interface has one; o's value of it (a
    script's function, or null: removed), JV_HOLE when none was given */
 uint32_t idl_handler_key(js_vm *vm, uint32_t type);

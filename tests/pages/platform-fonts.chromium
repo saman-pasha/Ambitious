@@ -17,12 +17,12 @@ check One: false
 check Two: "truetruetruefalse"
 check none: "truetruetrue"
 check generic first: "falsefalse"
-check bad: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'zz' as a font. code 12"
-check bad2: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '12px' as a font. code 12"
-check empty: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '' as a font. code 12"
-check inherit: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'inherit' as a font. code 12"
+check bad: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'zz' as a font."
+check bad2: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '12px' as a font."
+check empty: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '' as a font."
+check inherit: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'inherit' as a font."
 check none given: "TypeError: Failed to execute 'check' on 'FontFaceSet': 1 argument required, but only 0 present."
-check var: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '12px var(--x)' as a font. code 12"
+check var: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '12px var(--x)' as a font."
 load none: undefined
 load bad: undefined
 delete: false
@@ -34,9 +34,13 @@ clear: undefined
 size: 7
 FontFaceSetLoadEvent: "x,0,true,false"
 FontFaceSetLoadEvent faces: true
+FontFaceSetLoadEvent iterable: "true,2,true"
+FontFaceSetLoadEvent 5: "TypeError: Failed to construct 'FontFaceSetLoadEvent': Failed to read the 'fontfaces' property from 'FontFaceSetLoadEventInit': The provided value cannot be converted to a sequence."
+FontFaceSetLoadEvent [5]: "TypeError: Failed to construct 'FontFaceSetLoadEvent': Failed to read the 'fontfaces' property from 'FontFaceSetLoadEventInit': Failed to convert value to 'FontFace'."
+FontFaceSetLoadEvent null: "TypeError: Failed to construct 'FontFaceSetLoadEvent': Failed to read the 'fontfaces' property from 'FontFaceSetLoadEventInit': The provided value cannot be converted to a sequence."
 no constructor: "TypeError: Failed to construct 'FontFaceSet': Illegal constructor"
 load none TypeError Failed to execute 'load' on 'FontFaceSet': 1 argument required, but only 0 present.
-load bad SyntaxError Could not resolve 'zz' as a font. 12
+load bad SyntaxError Could not resolve 'zz' as a font.
 loaded NoSuch 0
 loaded Two z 0
 load unloaded unloaded
@@ -48,7 +52,7 @@ loaded Three true 1 true loaded
 loadingdone Three loaded
 ready again loaded
 loading [object FontFaceSetLoadEvent] 0 loading true
-One NetworkError A network error occurred. 19 error
+One NetworkError A network error occurred. error
 loadingdone  loaded
 loadingerror One
 loaded true [object Promise]

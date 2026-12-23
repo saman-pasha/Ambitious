@@ -9,40 +9,42 @@ enum {
     KEPT_fonts_ready = 262147,   /* a field */
     KEPT_fonts_loading = 262148,   /* a field */
     KEPT_fonts_waits = 262149,   /* a field */
-    KEPT_face_rule = 262150,   /* a field */
-    KEPT_face_state = 262151,   /* a field */
-    KEPT_face_given = 262152,   /* a field */
-    Document_fonts = 9,
-    FontFaceSet_ready = 10,
-    FontFaceSet_status = 11,
-    FontFaceSet_size = 12,
-    FontFaceSet_check = 13,
-    FontFaceSet_load = 14,
-    FontFaceSet_add = 15,
-    FontFaceSet_clear = 16,
-    FontFaceSet_delete = 17,
-    FontFaceSet_entries = 18,
-    FontFaceSet_forEach = 19,
-    FontFaceSet_has = 20,
-    FontFaceSet_keys = 21,
-    FontFaceSet_values = 22,
-    FontFaceSetLoadEvent_fontfaces = 262167,   /* a field */
-    FontFace_family = 24,
-    FontFace_style = 25,
-    FontFace_weight = 26,
-    FontFace_stretch = 27,
-    FontFace_unicodeRange = 28,
-    FontFace_variant = 29,
-    FontFace_featureSettings = 30,
-    FontFace_variationSettings = 31,
-    FontFace_display = 32,
-    FontFace_ascentOverride = 33,
-    FontFace_descentOverride = 34,
-    FontFace_lineGapOverride = 35,
-    FontFace_sizeAdjust = 36,
-    FontFace_status = 37,
-    FontFace_loaded = 38,
-    FontFace_load = 39,
+    KEPT_fonts_had = 262150,   /* a field */
+    KEPT_face_rule = 262151,   /* a field */
+    KEPT_face_state = 262152,   /* a field */
+    KEPT_face_given = 262153,   /* a field */
+    Document_fonts = 10,
+    FontFaceSet_ready = 11,
+    FontFaceSet_status = 12,
+    FontFaceSet_size = 13,
+    FontFaceSet_check = 14,
+    FontFaceSet_load = 15,
+    FontFaceSet_add = 16,
+    FontFaceSet_clear = 17,
+    FontFaceSet_delete = 18,
+    FontFaceSet_entries = 19,
+    FontFaceSet_forEach = 20,
+    FontFaceSet_has = 21,
+    FontFaceSet_keys = 22,
+    FontFaceSet_values = 23,
+    FontFaceSetLoadEvent_new = 24,
+    FontFaceSetLoadEvent_fontfaces = 262169,   /* a field */
+    FontFace_family = 26,
+    FontFace_style = 27,
+    FontFace_weight = 28,
+    FontFace_stretch = 29,
+    FontFace_unicodeRange = 30,
+    FontFace_variant = 31,
+    FontFace_featureSettings = 32,
+    FontFace_variationSettings = 33,
+    FontFace_display = 34,
+    FontFace_ascentOverride = 35,
+    FontFace_descentOverride = 36,
+    FontFace_lineGapOverride = 37,
+    FontFace_sizeAdjust = 38,
+    FontFace_status = 39,
+    FontFace_loaded = 40,
+    FontFace_load = 41,
     AREA_fonts = 4
 };
 /* its natives (idl_native) */
@@ -55,5 +57,6 @@ enum {
 jv script_fonts_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_fonts_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
 jv script_fonts_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
+jv script_fonts_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
 jv script_fonts_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc);
 #endif

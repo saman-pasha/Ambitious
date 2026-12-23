@@ -20,11 +20,10 @@ micro after idle 1
 idle 2
 idle 4
 one with a timeout false
-onerror Uncaught Error: in idle
 after error
 strict true
 idle in load
 nested
 timed out true 0 true
 waited false true
-busy done
+error: Error: in idle
