@@ -1974,6 +1974,58 @@ static int32_t amb_glyph_ymax(const amb_fonts *f, int by, const amb_face *fc, ui
     return top;
 }
 
+/* the advance of cp in a face at a size, down a vertical line when upright: 1, or 0 when the face has no glyph for it */
+static int amb_own_advance(const amb_fonts *f, int face, uint32_t cp, double size, int upright, double *w) {
+    uint32_t g;
+    if (!amb_own_glyph(f, face, cp, &g)) return 0;
+    if (!upright) { *w = amb_gl(f, face, g).advance * size / amb_upem(f, face); return 1; }
+    char u[4] = { (char)cp, 0, 0, 0 };
+    size_t n = 1;
+    if (cp > 0x7FF) { u[0] = (char)(0xE0 | cp >> 12); u[1] = (char)(0x80 | (cp >> 6 & 63)); u[2] = (char)(0x80 | (cp & 63)); n = 3; }
+    vector<amb_shaped> gl;
+    amb_shape(f, face, u, n, 0, n, AMB_SHAPE_VUPRIGHT, &gl);
+    if (!len(gl)) return 0;
+    amb_shaped o = at(gl, 0);
+    *w = amb_shaped_advance(f, &o, size);
+    return 1;
+}
+/* the height of a face's glyph of cp at a size, to a 64th of a px, as Skia's FreeType scaler measures it; 0 for none */
+static double amb_glyph_height(const amb_fonts *f, int face, const amb_face *fc, uint32_t cp, double size) {
+    uint32_t g;
+    if (!amb_own_glyph(f, face, cp, &g)) return 0;
+    return floor(amb_glyph_ymax(f, face, fc, amb_gl(f, face, g).gid) * size / fc->upem * 64 + 0.5) / 64;
+}
+void amb_face_measures(const amb_fonts *f, int face, double size, int upright, double *ex, double *cap, double *ch, double *ic) {
+    /* the built-in families' heights, of 2048 to the em: OS/2's of the Liberation fonts, the glyphs' of the DejaVu ones,
+       whose OS/2 has none */
+    static const uint16_t xs[6] = { 940, 1082, 1082, 1120, 1063, 1120 }, hs[6] = { 1341, 1409, 1349, 1493, 1493, 1493 };
+    *ex = *cap = *ch = size / 2;
+    *ic = size;
+    if (!amb_ready(f, face)) return;
+    double x = 0, h = 0;
+    if (face < AMB_NBUILTIN) {
+        x = xs[face / 4] * size / 2048;
+        h = hs[face / 4] * size / 2048;
+        if (face / 4 >= 3) { x = floor(x * 64 + 0.5) / 64; h = floor(h * 64 + 0.5) / 64; }
+    } else {
+        amb_face fc;
+        amb_tables t;
+        amb_rec(f, face, &fc);
+        const uint8_t *p = face < AMB_WEBFIRST ? data(amb_sb) + fc.base : data(f->bytes) + fc.base;
+        if (amb_sfnt_tables(p, fc.size, 0, &t) && t.os2 && t.os2_len >= 90 && amb_u16(p, fc.size, t.os2) >= 2) {
+            x = amb_s16(p, fc.size, t.os2 + 86) * size / fc.upem;
+            h = amb_s16(p, fc.size, t.os2 + 88) * size / fc.upem;
+        }
+        if (x <= 0) x = amb_glyph_height(f, face, &fc, 'x', size);
+        if (h <= 0) h = amb_glyph_height(f, face, &fc, 'H', size);
+        if (h <= 0) h = fc.asc * size / fc.upem;
+    }
+    if (x > 0) *ex = x;
+    *cap = h;
+    amb_own_advance(f, face, '0', size, upright, ch);
+    amb_own_advance(f, face, 0x6C34, size, upright, ic);
+}
+
 double amb_face_scale(const amb_fonts *f, int face, double size) {
     if (!amb_ready(f, face)) return 0;
     return size / amb_upem(f, face);

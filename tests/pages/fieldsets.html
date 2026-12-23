@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>fieldsets of a height, and as inline boxes</title>
+<!-- HTML 15.3.13: a legend stands at its fieldset's top edge, its own top margin ignored; a height is the whole box's, the legend's room taken from the content; fieldsets as inline blocks, floats, positioned boxes, flex boxes and grids; the legend's place across, and the baseline, which it never gives (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 10px/12px monospace }
+.p1 .s { display:flow-root;width:400px;margin-bottom:10px }
+.p2 .s { display:flow-root;width:400px;margin-bottom:10px;position:relative }
+.p3 .s { display:flow-root;width:400px;margin-bottom:10px;position:relative }
+.p3 fieldset { display:inline-block;margin:0 }
+.p4 .s { display:flow-root;width:400px;margin-bottom:10px;position:relative }
+</style></head><body>
+<!-- heights, minima, maxima, ratios -->
+<section class="p1">
+<div class="s"><fieldset id="f1" style="height:100px"><legend id="L1">abc</legend><div id="x1">x</div><div id="p1" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f2" style="height:100px"><legend id="L2" style="height:40px;padding:0">abc</legend><div id="x2">x</div><div id="p2" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f3" style="height:100px"><legend id="L3" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x3">x</div><div id="p3" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f4" style="height:100px"><div id="x4">x</div><div id="p4" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f5" style="height:20px"><legend id="L5">abc</legend><div id="x5">x</div><div id="p5" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f6" style="height:20px"><legend id="L6" style="height:40px;padding:0">abc</legend><div id="x6">x</div><div id="p6" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f7" style="height:20px"><legend id="L7" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x7">x</div><div id="p7" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f8" style="height:20px"><div id="x8">x</div><div id="p8" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f9" style="height:20px;padding:0;border:0"><legend id="L9">abc</legend><div id="x9">x</div><div id="p9" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f10" style="height:20px;padding:0;border:0"><legend id="L10" style="height:40px;padding:0">abc</legend><div id="x10">x</div><div id="p10" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f11" style="height:20px;padding:0;border:0"><legend id="L11" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x11">x</div><div id="p11" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f12" style="height:20px;padding:0;border:0"><div id="x12">x</div><div id="p12" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f13" style="height:100px;box-sizing:border-box"><legend id="L13">abc</legend><div id="x13">x</div><div id="p13" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f14" style="height:100px;box-sizing:border-box"><legend id="L14" style="height:40px;padding:0">abc</legend><div id="x14">x</div><div id="p14" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f15" style="height:100px;box-sizing:border-box"><legend id="L15" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x15">x</div><div id="p15" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f16" style="height:100px;box-sizing:border-box"><div id="x16">x</div><div id="p16" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f17" style="height:20px;box-sizing:border-box"><legend id="L17">abc</legend><div id="x17">x</div><div id="p17" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f18" style="height:20px;box-sizing:border-box"><legend id="L18" style="height:40px;padding:0">abc</legend><div id="x18">x</div><div id="p18" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f19" style="height:20px;box-sizing:border-box"><legend id="L19" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x19">x</div><div id="p19" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f20" style="height:20px;box-sizing:border-box"><div id="x20">x</div><div id="p20" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f21" style="height:20px;box-sizing:border-box;padding:0;border:0"><legend id="L21">abc</legend><div id="x21">x</div><div id="p21" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f22" style="height:20px;box-sizing:border-box;padding:0;border:0"><legend id="L22" style="height:40px;padding:0">abc</legend><div id="x22">x</div><div id="p22" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f23" style="height:20px;box-sizing:border-box;padding:0;border:0"><legend id="L23" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x23">x</div><div id="p23" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f24" style="height:20px;box-sizing:border-box;padding:0;border:0"><div id="x24">x</div><div id="p24" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f25" style="min-height:100px"><legend id="L25">abc</legend><div id="x25">x</div><div id="p25" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f26" style="min-height:100px"><legend id="L26" style="height:40px;padding:0">abc</legend><div id="x26">x</div><div id="p26" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f27" style="min-height:100px"><legend id="L27" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x27">x</div><div id="p27" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f28" style="min-height:100px"><div id="x28">x</div><div id="p28" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f29" style="min-height:100px;box-sizing:border-box"><legend id="L29">abc</legend><div id="x29">x</div><div id="p29" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f30" style="min-height:100px;box-sizing:border-box"><legend id="L30" style="height:40px;padding:0">abc</legend><div id="x30">x</div><div id="p30" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f31" style="min-height:100px;box-sizing:border-box"><legend id="L31" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x31">x</div><div id="p31" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f32" style="min-height:100px;box-sizing:border-box"><div id="x32">x</div><div id="p32" style="height:50%">y</div></fieldset></div>
+<div class="s" style="height:200px"><fieldset id="f41" style="height:50%"><legend id="L41">abc</legend><div id="x41">x</div><div id="p41" style="height:50%">y</div></fieldset></div>
+<div class="s" style="height:200px"><fieldset id="f42" style="height:50%"><legend id="L42" style="height:40px;padding:0">abc</legend><div id="x42">x</div><div id="p42" style="height:50%">y</div></fieldset></div>
+<div class="s" style="height:200px"><fieldset id="f43" style="height:50%"><legend id="L43" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x43">x</div><div id="p43" style="height:50%">y</div></fieldset></div>
+<div class="s" style="height:200px"><fieldset id="f44" style="height:50%"><div id="x44">x</div><div id="p44" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f45" style="aspect-ratio:4/1;width:200px"><legend id="L45">abc</legend><div id="x45">x</div><div id="p45" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f46" style="aspect-ratio:4/1;width:200px"><legend id="L46" style="height:40px;padding:0">abc</legend><div id="x46">x</div><div id="p46" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f47" style="aspect-ratio:4/1;width:200px"><legend id="L47" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x47">x</div><div id="p47" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f48" style="aspect-ratio:4/1;width:200px"><div id="x48">x</div><div id="p48" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f49" style="height:10px;overflow:hidden"><legend id="L49">abc</legend><div id="x49">x</div><div id="p49" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f50" style="height:10px;overflow:hidden"><legend id="L50" style="height:40px;padding:0">abc</legend><div id="x50">x</div><div id="p50" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f51" style="height:10px;overflow:hidden"><legend id="L51" style="margin:5px 0 7px;padding:3px">abc</legend><div id="x51">x</div><div id="p51" style="height:50%">y</div></fieldset></div>
+<div class="s"><fieldset id="f52" style="height:10px;overflow:hidden"><div id="x52">x</div><div id="p52" style="height:50%">y</div></fieldset></div>
+</section>
+<!-- as inline blocks, floats, positioned boxes, flex boxes and grids -->
+<section class="p2">
+<div class="s" style="height:120px"><i id="Bi1">zz</i><fieldset id="Bf1" style="display:inline-block"><legend id="BL1">abc</legend><div id="Bx1">x</div><div id="Bp1" style="height:50%">y</div></fieldset><i id="Bj1">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi2">zz</i><fieldset id="Bf2" style="display:inline-block"><legend id="BL2" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx2">x</div><div id="Bp2" style="height:50%">y</div></fieldset><i id="Bj2">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi3">zz</i><fieldset id="Bf3" style="display:inline-block"><legend id="BL3" style="float:left">abc</legend><div id="Bx3">x</div><div id="Bp3" style="height:50%">y</div></fieldset><i id="Bj3">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi4">zz</i><fieldset id="Bf4" style="display:inline-block"><div id="Bx4">x</div><div id="Bp4" style="height:50%">y</div></fieldset><i id="Bj4">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi5">zz</i><fieldset id="Bf5" style="float:left"><legend id="BL5">abc</legend><div id="Bx5">x</div><div id="Bp5" style="height:50%">y</div></fieldset><i id="Bj5">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi6">zz</i><fieldset id="Bf6" style="float:left"><legend id="BL6" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx6">x</div><div id="Bp6" style="height:50%">y</div></fieldset><i id="Bj6">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi7">zz</i><fieldset id="Bf7" style="float:left"><legend id="BL7" style="float:left">abc</legend><div id="Bx7">x</div><div id="Bp7" style="height:50%">y</div></fieldset><i id="Bj7">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi8">zz</i><fieldset id="Bf8" style="float:left"><div id="Bx8">x</div><div id="Bp8" style="height:50%">y</div></fieldset><i id="Bj8">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi9">zz</i><fieldset id="Bf9" style="position:absolute;top:0;left:0"><legend id="BL9">abc</legend><div id="Bx9">x</div><div id="Bp9" style="height:50%">y</div></fieldset><i id="Bj9">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi10">zz</i><fieldset id="Bf10" style="position:absolute;top:0;left:0"><legend id="BL10" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx10">x</div><div id="Bp10" style="height:50%">y</div></fieldset><i id="Bj10">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi11">zz</i><fieldset id="Bf11" style="position:absolute;top:0;left:0"><legend id="BL11" style="float:left">abc</legend><div id="Bx11">x</div><div id="Bp11" style="height:50%">y</div></fieldset><i id="Bj11">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi12">zz</i><fieldset id="Bf12" style="position:absolute;top:0;left:0"><div id="Bx12">x</div><div id="Bp12" style="height:50%">y</div></fieldset><i id="Bj12">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi13">zz</i><fieldset id="Bf13" style="display:flex"><legend id="BL13">abc</legend><div id="Bx13">x</div><div id="Bp13" style="height:50%">y</div></fieldset><i id="Bj13">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi14">zz</i><fieldset id="Bf14" style="display:flex"><legend id="BL14" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx14">x</div><div id="Bp14" style="height:50%">y</div></fieldset><i id="Bj14">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi15">zz</i><fieldset id="Bf15" style="display:flex"><legend id="BL15" style="float:left">abc</legend><div id="Bx15">x</div><div id="Bp15" style="height:50%">y</div></fieldset><i id="Bj15">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi16">zz</i><fieldset id="Bf16" style="display:flex"><div id="Bx16">x</div><div id="Bp16" style="height:50%">y</div></fieldset><i id="Bj16">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi17">zz</i><fieldset id="Bf17" style="display:grid"><legend id="BL17">abc</legend><div id="Bx17">x</div><div id="Bp17" style="height:50%">y</div></fieldset><i id="Bj17">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi18">zz</i><fieldset id="Bf18" style="display:grid"><legend id="BL18" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx18">x</div><div id="Bp18" style="height:50%">y</div></fieldset><i id="Bj18">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi19">zz</i><fieldset id="Bf19" style="display:grid"><legend id="BL19" style="float:left">abc</legend><div id="Bx19">x</div><div id="Bp19" style="height:50%">y</div></fieldset><i id="Bj19">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi20">zz</i><fieldset id="Bf20" style="display:grid"><div id="Bx20">x</div><div id="Bp20" style="height:50%">y</div></fieldset><i id="Bj20">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi21">zz</i><fieldset id="Bf21" style="display:inline-flex"><legend id="BL21">abc</legend><div id="Bx21">x</div><div id="Bp21" style="height:50%">y</div></fieldset><i id="Bj21">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi22">zz</i><fieldset id="Bf22" style="display:inline-flex"><legend id="BL22" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx22">x</div><div id="Bp22" style="height:50%">y</div></fieldset><i id="Bj22">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi23">zz</i><fieldset id="Bf23" style="display:inline-flex"><legend id="BL23" style="float:left">abc</legend><div id="Bx23">x</div><div id="Bp23" style="height:50%">y</div></fieldset><i id="Bj23">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi24">zz</i><fieldset id="Bf24" style="display:inline-flex"><div id="Bx24">x</div><div id="Bp24" style="height:50%">y</div></fieldset><i id="Bj24">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi25">zz</i><fieldset id="Bf25" style="display:inline-grid"><legend id="BL25">abc</legend><div id="Bx25">x</div><div id="Bp25" style="height:50%">y</div></fieldset><i id="Bj25">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi26">zz</i><fieldset id="Bf26" style="display:inline-grid"><legend id="BL26" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx26">x</div><div id="Bp26" style="height:50%">y</div></fieldset><i id="Bj26">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi27">zz</i><fieldset id="Bf27" style="display:inline-grid"><legend id="BL27" style="float:left">abc</legend><div id="Bx27">x</div><div id="Bp27" style="height:50%">y</div></fieldset><i id="Bj27">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi28">zz</i><fieldset id="Bf28" style="display:inline-grid"><div id="Bx28">x</div><div id="Bp28" style="height:50%">y</div></fieldset><i id="Bj28">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi29">zz</i><fieldset id="Bf29" style="display:flex;height:80px;align-items:center"><legend id="BL29">abc</legend><div id="Bx29">x</div><div id="Bp29" style="height:50%">y</div></fieldset><i id="Bj29">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi30">zz</i><fieldset id="Bf30" style="display:flex;height:80px;align-items:center"><legend id="BL30" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx30">x</div><div id="Bp30" style="height:50%">y</div></fieldset><i id="Bj30">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi31">zz</i><fieldset id="Bf31" style="display:flex;height:80px;align-items:center"><legend id="BL31" style="float:left">abc</legend><div id="Bx31">x</div><div id="Bp31" style="height:50%">y</div></fieldset><i id="Bj31">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi32">zz</i><fieldset id="Bf32" style="display:flex;height:80px;align-items:center"><div id="Bx32">x</div><div id="Bp32" style="height:50%">y</div></fieldset><i id="Bj32">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi33">zz</i><fieldset id="Bf33" style="display:grid;height:80px;align-content:end"><legend id="BL33">abc</legend><div id="Bx33">x</div><div id="Bp33" style="height:50%">y</div></fieldset><i id="Bj33">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi34">zz</i><fieldset id="Bf34" style="display:grid;height:80px;align-content:end"><legend id="BL34" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx34">x</div><div id="Bp34" style="height:50%">y</div></fieldset><i id="Bj34">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi35">zz</i><fieldset id="Bf35" style="display:grid;height:80px;align-content:end"><legend id="BL35" style="float:left">abc</legend><div id="Bx35">x</div><div id="Bp35" style="height:50%">y</div></fieldset><i id="Bj35">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi36">zz</i><fieldset id="Bf36" style="display:grid;height:80px;align-content:end"><div id="Bx36">x</div><div id="Bp36" style="height:50%">y</div></fieldset><i id="Bj36">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi37">zz</i><fieldset id="Bf37" style="display:inline-block;height:80px;vertical-align:top"><legend id="BL37">abc</legend><div id="Bx37">x</div><div id="Bp37" style="height:50%">y</div></fieldset><i id="Bj37">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi38">zz</i><fieldset id="Bf38" style="display:inline-block;height:80px;vertical-align:top"><legend id="BL38" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx38">x</div><div id="Bp38" style="height:50%">y</div></fieldset><i id="Bj38">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi39">zz</i><fieldset id="Bf39" style="display:inline-block;height:80px;vertical-align:top"><legend id="BL39" style="float:left">abc</legend><div id="Bx39">x</div><div id="Bp39" style="height:50%">y</div></fieldset><i id="Bj39">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi40">zz</i><fieldset id="Bf40" style="display:inline-block;height:80px;vertical-align:top"><div id="Bx40">x</div><div id="Bp40" style="height:50%">y</div></fieldset><i id="Bj40">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi41">zz</i><fieldset id="Bf41" style="position:absolute;top:0;bottom:0;left:0"><legend id="BL41">abc</legend><div id="Bx41">x</div><div id="Bp41" style="height:50%">y</div></fieldset><i id="Bj41">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi42">zz</i><fieldset id="Bf42" style="position:absolute;top:0;bottom:0;left:0"><legend id="BL42" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx42">x</div><div id="Bp42" style="height:50%">y</div></fieldset><i id="Bj42">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi43">zz</i><fieldset id="Bf43" style="position:absolute;top:0;bottom:0;left:0"><legend id="BL43" style="float:left">abc</legend><div id="Bx43">x</div><div id="Bp43" style="height:50%">y</div></fieldset><i id="Bj43">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi44">zz</i><fieldset id="Bf44" style="position:absolute;top:0;bottom:0;left:0"><div id="Bx44">x</div><div id="Bp44" style="height:50%">y</div></fieldset><i id="Bj44">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi45">zz</i><fieldset id="Bf45" style="max-height:100px"><legend id="BL45">abc</legend><div id="Bx45">x</div><div id="Bp45" style="height:50%">y</div></fieldset><i id="Bj45">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi46">zz</i><fieldset id="Bf46" style="max-height:100px"><legend id="BL46" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx46">x</div><div id="Bp46" style="height:50%">y</div></fieldset><i id="Bj46">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi47">zz</i><fieldset id="Bf47" style="max-height:100px"><legend id="BL47" style="float:left">abc</legend><div id="Bx47">x</div><div id="Bp47" style="height:50%">y</div></fieldset><i id="Bj47">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi48">zz</i><fieldset id="Bf48" style="max-height:100px"><div id="Bx48">x</div><div id="Bp48" style="height:50%">y</div></fieldset><i id="Bj48">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi49">zz</i><fieldset id="Bf49" style="display:flow-root;height:60px"><legend id="BL49">abc</legend><div id="Bx49">x</div><div id="Bp49" style="height:50%">y</div></fieldset><i id="Bj49">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi50">zz</i><fieldset id="Bf50" style="display:flow-root;height:60px"><legend id="BL50" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx50">x</div><div id="Bp50" style="height:50%">y</div></fieldset><i id="Bj50">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi51">zz</i><fieldset id="Bf51" style="display:flow-root;height:60px"><legend id="BL51" style="float:left">abc</legend><div id="Bx51">x</div><div id="Bp51" style="height:50%">y</div></fieldset><i id="Bj51">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi52">zz</i><fieldset id="Bf52" style="display:flow-root;height:60px"><div id="Bx52">x</div><div id="Bp52" style="height:50%">y</div></fieldset><i id="Bj52">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi53">zz</i><fieldset id="Bf53" style="overflow:auto;height:60px"><legend id="BL53">abc</legend><div id="Bx53">x</div><div id="Bp53" style="height:50%">y</div></fieldset><i id="Bj53">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi54">zz</i><fieldset id="Bf54" style="overflow:auto;height:60px"><legend id="BL54" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx54">x</div><div id="Bp54" style="height:50%">y</div></fieldset><i id="Bj54">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi55">zz</i><fieldset id="Bf55" style="overflow:auto;height:60px"><legend id="BL55" style="float:left">abc</legend><div id="Bx55">x</div><div id="Bp55" style="height:50%">y</div></fieldset><i id="Bj55">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi56">zz</i><fieldset id="Bf56" style="overflow:auto;height:60px"><div id="Bx56">x</div><div id="Bp56" style="height:50%">y</div></fieldset><i id="Bj56">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi57">zz</i><fieldset id="Bf57" style="writing-mode:vertical-rl;height:80px;width:60px"><legend id="BL57">abc</legend><div id="Bx57">x</div><div id="Bp57" style="height:50%">y</div></fieldset><i id="Bj57">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi58">zz</i><fieldset id="Bf58" style="writing-mode:vertical-rl;height:80px;width:60px"><legend id="BL58" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx58">x</div><div id="Bp58" style="height:50%">y</div></fieldset><i id="Bj58">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi59">zz</i><fieldset id="Bf59" style="writing-mode:vertical-rl;height:80px;width:60px"><legend id="BL59" style="float:left">abc</legend><div id="Bx59">x</div><div id="Bp59" style="height:50%">y</div></fieldset><i id="Bj59">zz</i></div>
+<div class="s" style="height:120px"><i id="Bi60">zz</i><fieldset id="Bf60" style="writing-mode:vertical-rl;height:80px;width:60px"><div id="Bx60">x</div><div id="Bp60" style="height:50%">y</div></fieldset><i id="Bj60">zz</i></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf61"><legend id="BL61">abc</legend><div id="Bx61">x</div><div id="Bp61" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf62"><legend id="BL62" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx62">x</div><div id="Bp62" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf63" style="flex:1"><legend id="BL63">abc</legend><div id="Bx63">x</div><div id="Bp63" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf64" style="flex:1"><legend id="BL64" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx64">x</div><div id="Bp64" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf65" style="height:50%"><legend id="BL65">abc</legend><div id="Bx65">x</div><div id="Bp65" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf66" style="height:50%"><legend id="BL66" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx66">x</div><div id="Bp66" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf67" style="min-height:50%"><legend id="BL67">abc</legend><div id="Bx67">x</div><div id="Bp67" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf68" style="min-height:50%"><legend id="BL68" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx68">x</div><div id="Bp68" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf69" style="align-self:start"><legend id="BL69">abc</legend><div id="Bx69">x</div><div id="Bp69" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;height:120px"><fieldset id="Bf70" style="align-self:start"><legend id="BL70" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx70">x</div><div id="Bp70" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf71"><legend id="BL71">abc</legend><div id="Bx71">x</div><div id="Bp71" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf72"><legend id="BL72" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx72">x</div><div id="Bp72" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf73" style="flex:1"><legend id="BL73">abc</legend><div id="Bx73">x</div><div id="Bp73" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf74" style="flex:1"><legend id="BL74" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx74">x</div><div id="Bp74" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf75" style="height:50%"><legend id="BL75">abc</legend><div id="Bx75">x</div><div id="Bp75" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf76" style="height:50%"><legend id="BL76" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx76">x</div><div id="Bp76" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf77" style="min-height:50%"><legend id="BL77">abc</legend><div id="Bx77">x</div><div id="Bp77" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf78" style="min-height:50%"><legend id="BL78" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx78">x</div><div id="Bp78" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf79" style="align-self:start"><legend id="BL79">abc</legend><div id="Bx79">x</div><div id="Bp79" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:grid;height:120px"><fieldset id="Bf80" style="align-self:start"><legend id="BL80" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx80">x</div><div id="Bp80" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf81"><legend id="BL81">abc</legend><div id="Bx81">x</div><div id="Bp81" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf82"><legend id="BL82" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx82">x</div><div id="Bp82" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf83" style="flex:1"><legend id="BL83">abc</legend><div id="Bx83">x</div><div id="Bp83" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf84" style="flex:1"><legend id="BL84" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx84">x</div><div id="Bp84" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf85" style="height:50%"><legend id="BL85">abc</legend><div id="Bx85">x</div><div id="Bp85" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf86" style="height:50%"><legend id="BL86" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx86">x</div><div id="Bp86" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf87" style="min-height:50%"><legend id="BL87">abc</legend><div id="Bx87">x</div><div id="Bp87" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf88" style="min-height:50%"><legend id="BL88" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx88">x</div><div id="Bp88" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf89" style="align-self:start"><legend id="BL89">abc</legend><div id="Bx89">x</div><div id="Bp89" style="height:50%">y</div></fieldset></div>
+<div class="s" style="display:flex;flex-direction:column;height:120px"><fieldset id="Bf90" style="align-self:start"><legend id="BL90" style="margin:5px 0 7px;padding:3px">abc</legend><div id="Bx90">x</div><div id="Bp90" style="height:50%">y</div></fieldset></div>
+</section>
+<!-- their baselines, in lines and in rows; their legends in shrink-to-fit widths -->
+<section class="p3">
+<div class="s"><i id="Ci1">zz</i><fieldset id="Cf1" style="min-width:120px"><legend id="CL1">abc</legend></fieldset><i id="Cj1">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci2">zz</i><fieldset id="Cf2" style="min-width:120px"><legend id="CL2">abc</legend></fieldset><i id="Cj2">zz</i></div>
+<div class="s"><i id="Ci3">zz</i><fieldset id="Cf3" style="min-width:120px"><legend id="CL3">abc</legend><div id="Cx3" style="height:20px"></div></fieldset><i id="Cj3">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci4">zz</i><fieldset id="Cf4"><legend id="CL4">abc</legend><div id="Cx4" style="height:20px"></div></fieldset><i id="Cj4">zz</i></div>
+<div class="s"><i id="Ci5">zz</i><fieldset id="Cf5" style="min-width:120px"><legend id="CL5">abc</legend>x<br>x</fieldset><i id="Cj5">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci6">zz</i><fieldset id="Cf6" style="min-width:120px"><legend id="CL6">abc</legend>x<br>x</fieldset><i id="Cj6">zz</i></div>
+<div class="s"><i id="Ci7">zz</i><fieldset id="Cf7" style="min-width:120px"><legend id="CL7">abc</legend><div id="Cx7" style="float:left">x</div></fieldset><i id="Cj7">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci8">zz</i><fieldset id="Cf8"><legend id="CL8">abc</legend><div id="Cx8" style="float:left">x</div></fieldset><i id="Cj8">zz</i></div>
+<div class="s"><i id="Ci9">zz</i><fieldset id="Cf9" style="min-width:120px"><legend id="CL9">abc<br>def</legend></fieldset><i id="Cj9">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci10">zz</i><fieldset id="Cf10" style="min-width:120px"><legend id="CL10">abc<br>def</legend></fieldset><i id="Cj10">zz</i></div>
+<div class="s"><i id="Ci11">zz</i><fieldset id="Cf11" style="min-width:120px"><legend id="CL11">abc<br>def</legend><div id="Cx11" style="height:20px"></div></fieldset><i id="Cj11">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci12">zz</i><fieldset id="Cf12"><legend id="CL12">abc<br>def</legend><div id="Cx12" style="height:20px"></div></fieldset><i id="Cj12">zz</i></div>
+<div class="s"><i id="Ci13">zz</i><fieldset id="Cf13" style="min-width:120px"><legend id="CL13">abc<br>def</legend>x<br>x</fieldset><i id="Cj13">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci14">zz</i><fieldset id="Cf14" style="min-width:120px"><legend id="CL14">abc<br>def</legend>x<br>x</fieldset><i id="Cj14">zz</i></div>
+<div class="s"><i id="Ci15">zz</i><fieldset id="Cf15" style="min-width:120px"><legend id="CL15">abc<br>def</legend><div id="Cx15" style="float:left">x</div></fieldset><i id="Cj15">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci16">zz</i><fieldset id="Cf16"><legend id="CL16">abc<br>def</legend><div id="Cx16" style="float:left">x</div></fieldset><i id="Cj16">zz</i></div>
+<div class="s"><i id="Ci17">zz</i><fieldset id="Cf17" style="min-width:120px"><legend style="display:none">abc</legend></fieldset><i id="Cj17">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci18">zz</i><fieldset id="Cf18" style="min-width:120px"><legend style="display:none">abc</legend></fieldset><i id="Cj18">zz</i></div>
+<div class="s"><i id="Ci19">zz</i><fieldset id="Cf19" style="min-width:120px"><legend style="display:none">abc</legend><div id="Cx19" style="height:20px"></div></fieldset><i id="Cj19">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci20">zz</i><fieldset id="Cf20"><legend style="display:none">abc</legend><div id="Cx20" style="height:20px"></div></fieldset><i id="Cj20">zz</i></div>
+<div class="s"><i id="Ci21">zz</i><fieldset id="Cf21" style="min-width:120px"><legend style="display:none">abc</legend>x<br>x</fieldset><i id="Cj21">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci22">zz</i><fieldset id="Cf22" style="min-width:120px"><legend style="display:none">abc</legend>x<br>x</fieldset><i id="Cj22">zz</i></div>
+<div class="s"><i id="Ci23">zz</i><fieldset id="Cf23" style="min-width:120px"><legend style="display:none">abc</legend><div id="Cx23" style="float:left">x</div></fieldset><i id="Cj23">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci24">zz</i><fieldset id="Cf24"><legend style="display:none">abc</legend><div id="Cx24" style="float:left">x</div></fieldset><i id="Cj24">zz</i></div>
+<div class="s"><i id="Ci25">zz</i><fieldset id="Cf25" style="min-width:120px"><legend id="CL25" style="text-align:right">abc</legend></fieldset><i id="Cj25">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci26">zz</i><fieldset id="Cf26" style="min-width:120px"><legend id="CL26" style="text-align:right">abc</legend></fieldset><i id="Cj26">zz</i></div>
+<div class="s"><i id="Ci27">zz</i><fieldset id="Cf27" style="min-width:120px"><legend id="CL27" style="text-align:right">abc</legend><div id="Cx27" style="height:20px"></div></fieldset><i id="Cj27">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci28">zz</i><fieldset id="Cf28"><legend id="CL28" style="text-align:right">abc</legend><div id="Cx28" style="height:20px"></div></fieldset><i id="Cj28">zz</i></div>
+<div class="s"><i id="Ci29">zz</i><fieldset id="Cf29" style="min-width:120px"><legend id="CL29" style="text-align:right">abc</legend>x<br>x</fieldset><i id="Cj29">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci30">zz</i><fieldset id="Cf30" style="min-width:120px"><legend id="CL30" style="text-align:right">abc</legend>x<br>x</fieldset><i id="Cj30">zz</i></div>
+<div class="s"><i id="Ci31">zz</i><fieldset id="Cf31" style="min-width:120px"><legend id="CL31" style="text-align:right">abc</legend><div id="Cx31" style="float:left">x</div></fieldset><i id="Cj31">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci32">zz</i><fieldset id="Cf32"><legend id="CL32" style="text-align:right">abc</legend><div id="Cx32" style="float:left">x</div></fieldset><i id="Cj32">zz</i></div>
+<div class="s"><i id="Ci49">zz</i><fieldset id="Cf49" style="min-width:120px"><legend id="CL49" style="width:100%">abc</legend></fieldset><i id="Cj49">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci50">zz</i><fieldset id="Cf50" style="min-width:120px"><legend id="CL50" style="width:100%">abc</legend></fieldset><i id="Cj50">zz</i></div>
+<div class="s"><i id="Ci51">zz</i><fieldset id="Cf51" style="min-width:120px"><legend id="CL51" style="width:100%">abc</legend><div id="Cx51" style="height:20px"></div></fieldset><i id="Cj51">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci52">zz</i><fieldset id="Cf52"><legend id="CL52" style="width:100%">abc</legend><div id="Cx52" style="height:20px"></div></fieldset><i id="Cj52">zz</i></div>
+<div class="s"><i id="Ci53">zz</i><fieldset id="Cf53" style="min-width:120px"><legend id="CL53" style="width:100%">abc</legend>x<br>x</fieldset><i id="Cj53">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci54">zz</i><fieldset id="Cf54" style="min-width:120px"><legend id="CL54" style="width:100%">abc</legend>x<br>x</fieldset><i id="Cj54">zz</i></div>
+<div class="s"><i id="Ci55">zz</i><fieldset id="Cf55" style="min-width:120px"><legend id="CL55" style="width:100%">abc</legend><div id="Cx55" style="float:left">x</div></fieldset><i id="Cj55">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci56">zz</i><fieldset id="Cf56"><legend id="CL56" style="width:100%">abc</legend><div id="Cx56" style="float:left">x</div></fieldset><i id="Cj56">zz</i></div>
+<div class="s"><i id="Ci57">zz</i><fieldset id="Cf57" style="min-width:120px"><legend id="CL57" style="margin:0 auto">abc</legend></fieldset><i id="Cj57">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci58">zz</i><fieldset id="Cf58" style="min-width:120px"><legend id="CL58" style="margin:0 auto">abc</legend></fieldset><i id="Cj58">zz</i></div>
+<div class="s"><i id="Ci59">zz</i><fieldset id="Cf59" style="min-width:120px"><legend id="CL59" style="margin:0 auto">abc</legend><div id="Cx59" style="height:20px"></div></fieldset><i id="Cj59">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci60">zz</i><fieldset id="Cf60"><legend id="CL60" style="margin:0 auto">abc</legend><div id="Cx60" style="height:20px"></div></fieldset><i id="Cj60">zz</i></div>
+<div class="s"><i id="Ci61">zz</i><fieldset id="Cf61" style="min-width:120px"><legend id="CL61" style="margin:0 auto">abc</legend>x<br>x</fieldset><i id="Cj61">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci62">zz</i><fieldset id="Cf62" style="min-width:120px"><legend id="CL62" style="margin:0 auto">abc</legend>x<br>x</fieldset><i id="Cj62">zz</i></div>
+<div class="s"><i id="Ci63">zz</i><fieldset id="Cf63" style="min-width:120px"><legend id="CL63" style="margin:0 auto">abc</legend><div id="Cx63" style="float:left">x</div></fieldset><i id="Cj63">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci64">zz</i><fieldset id="Cf64"><legend id="CL64" style="margin:0 auto">abc</legend><div id="Cx64" style="float:left">x</div></fieldset><i id="Cj64">zz</i></div>
+<div class="s"><i id="Ci65">zz</i><fieldset id="Cf65" style="min-width:120px"><legend id="CL65" style="float:right">abc</legend></fieldset><i id="Cj65">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci66">zz</i><fieldset id="Cf66" style="min-width:120px"><legend id="CL66" style="float:right">abc</legend></fieldset><i id="Cj66">zz</i></div>
+<div class="s"><i id="Ci67">zz</i><fieldset id="Cf67" style="min-width:120px"><legend id="CL67" style="float:right">abc</legend><div id="Cx67" style="height:20px"></div></fieldset><i id="Cj67">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci68">zz</i><fieldset id="Cf68"><legend id="CL68" style="float:right">abc</legend><div id="Cx68" style="height:20px"></div></fieldset><i id="Cj68">zz</i></div>
+<div class="s"><i id="Ci69">zz</i><fieldset id="Cf69" style="min-width:120px"><legend id="CL69" style="float:right">abc</legend>x<br>x</fieldset><i id="Cj69">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci70">zz</i><fieldset id="Cf70" style="min-width:120px"><legend id="CL70" style="float:right">abc</legend>x<br>x</fieldset><i id="Cj70">zz</i></div>
+<div class="s"><i id="Ci71">zz</i><fieldset id="Cf71" style="min-width:120px"><legend id="CL71" style="float:right">abc</legend><div id="Cx71" style="float:left">x</div></fieldset><i id="Cj71">zz</i></div>
+<div class="s" style="display:flex;align-items:baseline"><i id="Ci72">zz</i><fieldset id="Cf72"><legend id="CL72" style="float:right">abc</legend><div id="Cx72" style="float:left">x</div></fieldset><i id="Cj72">zz</i></div>
+</section>
+<!-- the legend across: its text-align, its margins, its direction -->
+<section class="p4">
+<div class="s"><fieldset id="Df1" style="direction:ltr"><legend id="DL1" style="text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df2" style="direction:ltr"><legend id="DL2" style="text-align:end">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df3" style="direction:ltr"><legend id="DL3" style="text-align:left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df4" style="direction:ltr"><legend id="DL4" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df5" style="direction:ltr"><legend id="DL5" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df6" style="direction:ltr"><legend id="DL6" style="text-align:justify">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df7" style="direction:ltr"><legend id="DL7" style="text-align:-webkit-left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df8" style="direction:ltr"><legend id="DL8" style="text-align:-webkit-center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df9" style="direction:ltr"><legend id="DL9" style="text-align:-webkit-right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df11" style="direction:ltr;text-align:start"><legend id="DL11" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df12" style="direction:ltr;text-align:end"><legend id="DL12" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df13" style="direction:ltr;text-align:left"><legend id="DL13" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df14" style="direction:ltr;text-align:right"><legend id="DL14" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df15" style="direction:ltr;text-align:center"><legend id="DL15" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df16" style="direction:ltr;text-align:justify"><legend id="DL16" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df17" style="direction:ltr;text-align:-webkit-left"><legend id="DL17" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df18" style="direction:ltr;text-align:-webkit-center"><legend id="DL18" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df19" style="direction:ltr;text-align:-webkit-right"><legend id="DL19" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df21" style="direction:ltr"><legend id="DL21" style="text-align:left;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df22" style="direction:ltr"><legend id="DL22" style="text-align:center;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df23" style="direction:ltr"><legend id="DL23" style="text-align:right;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df24" style="direction:ltr"><legend id="DL24" style="text-align:end;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df25" style="direction:ltr"><legend id="DL25" style="text-align:left;margin-left:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df26" style="direction:ltr"><legend id="DL26" style="text-align:left;margin-right:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df27" style="direction:ltr"><legend id="DL27" style="text-align:left;margin:0 auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df28" style="direction:ltr"><legend id="DL28" style="text-align:center;margin-left:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df29" style="direction:ltr"><legend id="DL29" style="text-align:center;margin-right:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df30" style="direction:ltr"><legend id="DL30" style="text-align:center;margin:0 auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df31" style="direction:ltr"><legend id="DL31" style="text-align:right;margin-left:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df32" style="direction:ltr"><legend id="DL32" style="text-align:right;margin-right:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df33" style="direction:ltr"><legend id="DL33" style="text-align:right;margin:0 auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df34" style="direction:ltr"><legend id="DL34" style="text-align:left">abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc </legend>x</fieldset></div>
+<div class="s"><fieldset id="Df35" style="direction:ltr"><legend id="DL35" style="text-align:center">abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc </legend>x</fieldset></div>
+<div class="s"><fieldset id="Df36" style="direction:ltr"><legend id="DL36" style="text-align:right">abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc </legend>x</fieldset></div>
+<div class="s"><fieldset id="Df37" style="direction:ltr"><legend id="DL37" style="text-align:left;width:500px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df38" style="direction:ltr"><legend id="DL38" style="text-align:center;width:500px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df39" style="direction:ltr"><legend id="DL39" style="text-align:right;width:500px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df40" style="direction:ltr"><legend id="DL40" style="text-align:left;width:100%">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df41" style="direction:ltr"><legend id="DL41" style="text-align:center;width:100%">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df42" style="direction:ltr"><legend id="DL42" style="text-align:right;width:100%">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df43" style="direction:ltr"><legend id="DL43" style="direction:rtl;text-align:left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df44" style="direction:ltr"><legend id="DL44" style="direction:rtl;text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df45" style="direction:ltr"><legend id="DL45" style="direction:rtl;text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df46" style="direction:ltr"><legend id="DL46" style="direction:rtl;text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df47" style="direction:ltr"><legend id="DL47" style="direction:rtl;text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df48" style="direction:ltr"><legend id="DL48" style="direction:rtl;text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df49" style="direction:ltr;display:flex"><legend id="DL49" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df50" style="direction:ltr;display:flex"><legend id="DL50" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df51" style="direction:ltr;display:grid"><legend id="DL51" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df52" style="direction:ltr;display:grid"><legend id="DL52" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df53" style="direction:ltr;display:inline-block;width:200px"><legend id="DL53" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df54" style="direction:ltr;display:inline-block;width:200px"><legend id="DL54" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df55" style="direction:ltr;float:left;width:200px"><legend id="DL55" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df56" style="direction:ltr;float:left;width:200px"><legend id="DL56" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df57" style="direction:ltr;position:absolute;width:200px"><legend id="DL57" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df58" style="direction:ltr;position:absolute;width:200px"><legend id="DL58" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df66" style="direction:ltr"><legend id="DL66" style="justify-self:left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df67" style="direction:ltr"><legend id="DL67" style="justify-self:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df68" style="direction:ltr"><legend id="DL68" style="justify-self:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df69" style="direction:ltr"><legend id="DL69" style="justify-self:stretch">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df70" style="direction:ltr"><legend id="DL70" style="justify-self:end">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df71" style="direction:ltr;justify-items:center"><legend id="DL71" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df72" style="direction:rtl"><legend id="DL72" style="text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df73" style="direction:rtl"><legend id="DL73" style="text-align:end">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df74" style="direction:rtl"><legend id="DL74" style="text-align:left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df75" style="direction:rtl"><legend id="DL75" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df76" style="direction:rtl"><legend id="DL76" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df77" style="direction:rtl"><legend id="DL77" style="text-align:justify">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df78" style="direction:rtl"><legend id="DL78" style="text-align:-webkit-left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df79" style="direction:rtl"><legend id="DL79" style="text-align:-webkit-center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df80" style="direction:rtl"><legend id="DL80" style="text-align:-webkit-right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df82" style="direction:rtl;text-align:start"><legend id="DL82" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df83" style="direction:rtl;text-align:end"><legend id="DL83" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df84" style="direction:rtl;text-align:left"><legend id="DL84" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df85" style="direction:rtl;text-align:right"><legend id="DL85" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df86" style="direction:rtl;text-align:center"><legend id="DL86" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df87" style="direction:rtl;text-align:justify"><legend id="DL87" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df88" style="direction:rtl;text-align:-webkit-left"><legend id="DL88" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df89" style="direction:rtl;text-align:-webkit-center"><legend id="DL89" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df90" style="direction:rtl;text-align:-webkit-right"><legend id="DL90" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df92" style="direction:rtl"><legend id="DL92" style="text-align:left;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df93" style="direction:rtl"><legend id="DL93" style="text-align:center;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df94" style="direction:rtl"><legend id="DL94" style="text-align:right;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df95" style="direction:rtl"><legend id="DL95" style="text-align:end;margin:0 10px 0 20px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df96" style="direction:rtl"><legend id="DL96" style="text-align:left;margin-left:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df97" style="direction:rtl"><legend id="DL97" style="text-align:left;margin-right:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df98" style="direction:rtl"><legend id="DL98" style="text-align:left;margin:0 auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df99" style="direction:rtl"><legend id="DL99" style="text-align:center;margin-left:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df100" style="direction:rtl"><legend id="DL100" style="text-align:center;margin-right:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df101" style="direction:rtl"><legend id="DL101" style="text-align:center;margin:0 auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df102" style="direction:rtl"><legend id="DL102" style="text-align:right;margin-left:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df103" style="direction:rtl"><legend id="DL103" style="text-align:right;margin-right:auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df104" style="direction:rtl"><legend id="DL104" style="text-align:right;margin:0 auto">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df105" style="direction:rtl"><legend id="DL105" style="text-align:left">abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc </legend>x</fieldset></div>
+<div class="s"><fieldset id="Df106" style="direction:rtl"><legend id="DL106" style="text-align:center">abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc </legend>x</fieldset></div>
+<div class="s"><fieldset id="Df107" style="direction:rtl"><legend id="DL107" style="text-align:right">abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc </legend>x</fieldset></div>
+<div class="s"><fieldset id="Df108" style="direction:rtl"><legend id="DL108" style="text-align:left;width:500px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df109" style="direction:rtl"><legend id="DL109" style="text-align:center;width:500px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df110" style="direction:rtl"><legend id="DL110" style="text-align:right;width:500px">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df111" style="direction:rtl"><legend id="DL111" style="text-align:left;width:100%">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df112" style="direction:rtl"><legend id="DL112" style="text-align:center;width:100%">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df113" style="direction:rtl"><legend id="DL113" style="text-align:right;width:100%">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df114" style="direction:rtl"><legend id="DL114" style="direction:ltr;text-align:left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df115" style="direction:rtl"><legend id="DL115" style="direction:ltr;text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df116" style="direction:rtl"><legend id="DL116" style="direction:ltr;text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df117" style="direction:rtl"><legend id="DL117" style="direction:ltr;text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df118" style="direction:rtl"><legend id="DL118" style="direction:ltr;text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df119" style="direction:rtl"><legend id="DL119" style="direction:ltr;text-align:start">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df120" style="direction:rtl;display:flex"><legend id="DL120" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df121" style="direction:rtl;display:flex"><legend id="DL121" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df122" style="direction:rtl;display:grid"><legend id="DL122" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df123" style="direction:rtl;display:grid"><legend id="DL123" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df124" style="direction:rtl;display:inline-block;width:200px"><legend id="DL124" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df125" style="direction:rtl;display:inline-block;width:200px"><legend id="DL125" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df126" style="direction:rtl;float:left;width:200px"><legend id="DL126" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df127" style="direction:rtl;float:left;width:200px"><legend id="DL127" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df128" style="direction:rtl;position:absolute;width:200px"><legend id="DL128" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df129" style="direction:rtl;position:absolute;width:200px"><legend id="DL129" style="text-align:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df137" style="direction:rtl"><legend id="DL137" style="justify-self:left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df138" style="direction:rtl"><legend id="DL138" style="justify-self:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df139" style="direction:rtl"><legend id="DL139" style="justify-self:right">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df140" style="direction:rtl"><legend id="DL140" style="justify-self:stretch">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df141" style="direction:rtl"><legend id="DL141" style="justify-self:end">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df142" style="direction:rtl;justify-items:center"><legend id="DL142" >abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df143" style="writing-mode:vertical-rl;height:200px"><legend id="DL143" style="text-align:left">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df144" style="writing-mode:vertical-rl;height:200px"><legend id="DL144" style="text-align:center">abc</legend>x</fieldset></div>
+<div class="s"><fieldset id="Df145" style="writing-mode:vertical-rl;height:200px"><legend id="DL145" style="text-align:right">abc</legend>x</fieldset></div>
+</section>
+</body></html>

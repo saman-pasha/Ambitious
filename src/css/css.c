@@ -167,13 +167,17 @@ amb_interface(dom);
 amb_interface(net);
 amb_implementation(css);
 #include "css.h"
+#include "tableattr.h"
 #include "../dom/dom.h"
 #include "../net/url.h"
 #include "../net/ask.h"
 #include "../net/base.h"
 #include "cssom.h"
+#include "cssom_int.h"
+#include "cssmath.h"
 #include "nesting.h"
 #include "media.h"
+#include "measure.h"
 
 /* the HTML module's encodings (src/html/encoding.h, whose own declarations need the DOM's and
    HTML's interfaces): the one a label names (-1 none), and a decoder into UTF-8 */
@@ -278,10 +282,9 @@ static const char css_ua_sheet[] =
     "tfoot { display: table-footer-group }\n"
     "tr { display: table-row }\n"
     "td, th { display: table-cell; padding: 1px }\n"
-    "table, td, th { border-color: gray }\n"
+    "thead, tbody, tfoot, table > tr { vertical-align: middle }\n"
+    "tr, td, th { vertical-align: inherit }\n"
     "thead, tbody, tfoot, tr { border-color: inherit }\n"
-    "table[border] { border-style: outset }\n"
-    "table[border] td, table[border] th { border-width: 1px; border-style: inset }\n"
     "th { font-weight: bold; text-align: center }\n"
     "hr { color: gray; border-style: inset; border-width: 1px; margin-block-start: 0.5em; margin-inline-end: auto; margin-block-end: 0.5em; "
     "margin-inline-start: auto; overflow: hidden }\n"
@@ -606,7 +609,7 @@ static size_t css_parts(const char *s, size_t n, size_t *st, size_t *ln, size_t 
    reckons, CSS_CK_* */
 typedef struct css_val { css_unit unit; double num, pct; uint32_t color, ck; amb_span tx; char word[32]; } css_val;
 
-enum { CSS_CK_NUM = 1, CSS_CK_LEN = 2, CSS_CK_PCT = 4 };
+enum { CSS_CK_NUM = 1, CSS_CK_LEN = 2, CSS_CK_PCT = 4, CSS_CK_LIT = 8 };    /* the last: one length as it is written, no function */
 
 static void css_word_val(css_val *v, const char *w) {
     memset(v, 0, sizeof *v);
@@ -794,54 +797,97 @@ int css_color_parse(const char *s, size_t n, uint32_t *rgba) { return css_parse_
 typedef struct css_lin { double px, pct, num; uint32_t kind; int open, nonlin; } css_lin;
 typedef struct css_cenv { double em, rem, basis; } css_cenv;
 
-/* the px of one of an absolute or viewport unit: 0 when the unit is no such one */
-static double css_abs_unit(const char *u, size_t un) {
-    if (css_eq_ci(u, un, "px")) return 1;
-    if (css_eq_ci(u, un, "pt")) return 4.0 / 3;
-    if (css_eq_ci(u, un, "pc")) return 16;
-    if (css_eq_ci(u, un, "in")) return 96;
-    if (css_eq_ci(u, un, "cm")) return 96 / 2.54;
-    if (css_eq_ci(u, un, "mm")) return 96 / 25.4;
-    if (css_eq_ci(u, un, "q")) return 96 / 101.6;
-    if (css_eq_ci(u, un, "vw") || css_eq_ci(u, un, "svw") || css_eq_ci(u, un, "lvw") || css_eq_ci(u, un, "dvw")) return CSS_VIEWPORT_W / 100;
-    if (css_eq_ci(u, un, "vh") || css_eq_ci(u, un, "svh") || css_eq_ci(u, un, "lvh") || css_eq_ci(u, un, "dvh")) return CSS_VIEWPORT_H / 100;
-    if (css_eq_ci(u, un, "vmin")) return (CSS_VIEWPORT_W < CSS_VIEWPORT_H ? CSS_VIEWPORT_W : CSS_VIEWPORT_H) / 100;
-    if (css_eq_ci(u, un, "vmax")) return (CSS_VIEWPORT_W > CSS_VIEWPORT_H ? CSS_VIEWPORT_W : CSS_VIEWPORT_H) / 100;
-    return 0;
-}
-/* a font-relative unit: 1 for a multiple k of the em (em, ex and ch as half an em), 2
-   for the rem; 0 for none */
-static int css_font_unit(const char *u, size_t un, double *k) {
-    if (css_eq_ci(u, un, "em")) { *k = 1; return 1; }
-    if (css_eq_ci(u, un, "ex") || css_eq_ci(u, un, "ch")) { *k = 0.5; return 1; }
-    if (css_eq_ci(u, un, "rem")) { *k = 1; return 2; }
-    return 0;
-}
-
-/* ---- container units (CSS Conditional 5, 6.1.1) ---- */
-
-/* the element's container units' bases (its query containers' content box, the small viewport's where it has none),
-   which css_calc_value and css_absolutize read while a style is made; -1 while a sheet is read (a unit stays open) */
+/* ---- units of length (CSS Values 4, 6; CSS Conditional 5, 6.1.1) ----
+   An absolute unit's px and most of a viewport's are known while a sheet is read. The rest stay open there, and are known
+   while a style is made: a container's (the element's query containers' content box, the small viewport's where it has
+   none), those of a viewport's or a container's axes (vi, vb and their kin, by the element's writing mode), a font's (ex,
+   cap, ch, ic), a line's (lh) and the root's of both. The fonts' measures the module that has the fonts gives
+   (src/css/measure.h): a value that reads one not asked yet is read against a guess, css_uf_ask asks, and the value is
+   read again, so that a page with no such unit asks nothing. */
+enum { CSS_UF_OWN, CSS_UF_PARENT, CSS_UF_ROOT, CSS_UF_N };
+/* a font's measures, once asked (font), and its lines' height in px, once asked (line; -1: the font's, line-height: normal) */
+typedef struct css_ufont { int font, line; double lh; css_measures m; } css_ufont;
+static css_ufont css_uf[CSS_UF_N];
+/* a style is being made (1; the root element's: 2), the property whose value is read, whether its writing mode is
+   vertical (-1: not asked yet), and what was read before it was asked: 1 << a font, 8 << its lines, 64 the axes */
+static int css_uf_on, css_uf_prop, css_uf_vert;
+static uint32_t css_uf_want;
+/* the container units' bases while a style is made, -1 while a sheet is read */
 static double css_cqw = -1, css_cqh = -1;
 /* the element whose style is made is a check box or a radio button, whose padding and border the theme draws none of */
 static int css_checks;
+static css_measure_fn css_uf_fn;
+void css_set_measure(css_measure_fn fn) { css_uf_fn = fn; }
 
-/* the container unit u[0, un): 1 cqw, 2 cqh, 3 cqi, 4 cqb, 5 cqmin, 6 cqmax; 0 for none */
-static int css_cq_unit(const char *u, size_t un) {
-    if (un < 3 || css_lower(u[0]) != 'c' || css_lower(u[1]) != 'q') return 0;
-    if (css_eq_ci(u, un, "cqw")) return 1;
-    if (css_eq_ci(u, un, "cqh")) return 2;
-    if (css_eq_ci(u, un, "cqi")) return 3;
-    if (css_eq_ci(u, un, "cqb")) return 4;
-    if (css_eq_ci(u, un, "cqmin")) return 5;
-    if (css_eq_ci(u, un, "cqmax")) return 6;
-    return 0;
+/* the measures of the initial font (Liberation Serif, Chromium's standard family) at a size, which stand for another font's
+   that is not known */
+static void css_uf_guess(double size, css_measures *m) {
+    m->ex = size * 0.458984375;
+    m->cap = size * 0.65478515625;
+    m->ch = size / 2;
+    m->ic = size;
+    m->line = floor(size * 0.891 + 0.5) + floor(size * 0.216 + 0.5) + floor(size * 0.0425 + 0.5);
 }
-/* the px of one container unit k, as the element's bases have it; -1 while they are open */
-static double css_cq_px(int k) {
-    if (css_cqw < 0 || css_cqh < 0) return -1;
-    double w = css_cqw / 100, h = css_cqh / 100;
-    return k == 1 || k == 3 ? w : k == 2 || k == 4 ? h : k == 5 ? (w < h ? w : h) : (w > h ? w : h);
+static int css_u_view(int u) {
+    return (u >= CSS_U_VB && u <= CSS_U_VW) || (u >= CSS_U_SVB && u <= CSS_U_SVW) || (u >= CSS_U_LVB && u <= CSS_U_LVW) || (u >= CSS_U_DVB && u <= CSS_U_DVW);
+}
+static int css_u_box(int u) { return u >= CSS_U_CQB && u <= CSS_U_CQW; }
+static int css_u_axis(int u) {
+    return u == CSS_U_VI || u == CSS_U_VB || u == CSS_U_SVI || u == CSS_U_SVB || u == CSS_U_LVI || u == CSS_U_LVB || u == CSS_U_DVI || u == CSS_U_DVB ||
+           u == CSS_U_CQI || u == CSS_U_CQB;
+}
+/* the px of one of a font's, a line's or the root's units u, em and rem the font sizes. font-size's are of the parent's
+   font, and line-height's lh of its lines; the root element's own rem kin are of its own font, but in font-size (the initial
+   font's), and its rlh is, as Chromium has it, the initial font's line in font-size and line-height, its own font's normal
+   one in the rest (measured) */
+static double css_uf_px(int u, double em, double rem) {
+    int root = u >= CSS_U_RCAP && u <= CSS_U_RLH, line = u == CSS_U_LH || u == CSS_U_RLH, k = root ? CSS_UF_ROOT : CSS_UF_OWN;
+    int up = css_uf_prop == CSS_PROP_FONT_SIZE || (line && css_uf_prop == CSS_PROP_LINE_HEIGHT);
+    if (!root || css_uf_on == 2) k = up ? CSS_UF_PARENT : CSS_UF_OWN;
+    css_measures m;
+    css_uf_guess(root ? rem : em, &m);
+    if (css_uf_on) {
+        if (line && !(root && k == CSS_UF_OWN)) {
+            if (!css_uf[k].line) { css_uf_want |= 8u << k; return m.line; }
+            if (css_uf[k].lh >= 0) return css_uf[k].lh;
+        }
+        if (css_uf[k].font) m = css_uf[k].m;
+        else css_uf_want |= 1u << k;
+    }
+    switch (u) {
+    case CSS_U_EX: case CSS_U_REX: return m.ex;
+    case CSS_U_CAP: case CSS_U_RCAP: return m.cap;
+    case CSS_U_CH: case CSS_U_RCH: return m.ch;
+    case CSS_U_IC: case CSS_U_RIC: return m.ic;
+    default: return m.line;
+    }
+}
+/* the unit u[0, un): 1 with the px of one in *px, 2 for one that stays open, 0 for no unit of length. em and rem are the
+   font sizes, under 0 while a sheet is read */
+static int css_unit_px(const char *u, size_t un, double em, double rem, double *px) {
+    *px = 1;
+    if (un == 2 && css_lower(u[0]) == 'p' && css_lower(u[1]) == 'x') return 1;
+    int k = css_mu_of(u, un);
+    if (k <= 0 || css_mu_kind(k) != CSS_K_LEN) return 0;
+    double c = css_mu_scale(k);
+    if (c > 0) { *px = c; return 1; }
+    if (k == CSS_U_EM || k == CSS_U_REM) {
+        *px = k == CSS_U_EM ? em : rem;
+        return *px < 0 ? 2 : 1;
+    }
+    int box = css_u_box(k), view = css_u_view(k);
+    if (css_u_axis(k)) {
+        if (em < 0) return 2;
+        if (css_uf_on && css_uf_vert < 0) css_uf_want |= 64;
+    }
+    if (box && (css_cqw < 0 || css_cqh < 0)) return 2;
+    if (box || view) {
+        *px = css_mu_view(k, box ? css_cqw : CSS_VIEWPORT_W, box ? css_cqh : CSS_VIEWPORT_H, css_uf_vert > 0);
+        return 1;
+    }
+    if (em < 0) return 2;
+    *px = css_uf_px(k, em, rem);
+    return 1;
 }
 
 static int css_calc_sum(const char *s, size_t n, size_t *i, const css_cenv *e, int depth, css_lin *out);
@@ -932,20 +978,11 @@ static int css_calc_value(const char *s, size_t n, size_t *i, const css_cenv *e,
     while (ue < n && css_is_alpha(s[ue])) ue++;
     if (ue == p) { out->num = x; out->kind = CSS_CK_NUM; *i = p; return 1; }
     out->kind = CSS_CK_LEN;
-    double k = css_abs_unit(s + p, ue - p);
-    int cqk = k > 0 ? 0 : css_cq_unit(s + p, ue - p);
-    if (k > 0) out->px = x * k;
-    else if (cqk) {
-        double b = css_cq_px(cqk);
-        if (b < 0) out->open = 1;
-        else out->px = x * b;
-    } else {
-        int fu = css_font_unit(s + p, ue - p, &k);
-        if (!fu) return 0;
-        double base = fu == 2 ? e->rem : e->em;
-        if (base < 0) out->open = 1;
-        else out->px = x * k * base;
-    }
+    double k;
+    int got = css_unit_px(s + p, ue - p, e->em, e->rem, &k);
+    if (!got) return 0;
+    if (got == 2) out->open = 1;
+    else out->px = x * k;
     *i = ue;
     return 1;
 }
@@ -1035,8 +1072,8 @@ int css_next_part(const char *s, size_t n, size_t *i, size_t *start, size_t *len
     return 1;
 }
 
-/* a value: a length (absolute and viewport units made px; em, ex, ch as em; rem), a
-   percentage, a number, auto, a colour, a calc(), or a keyword */
+/* a value: a length (absolute and viewport units made px; em; rem; one of a unit that stays open its number, a calc()
+   of its kind, its text reckoned in the cascade), a percentage, a number, auto, a colour, a calc(), or a keyword */
 static int css_parse_val(const char *s, size_t n, css_val *v) {
     memset(v, 0, sizeof *v);
     if (n == 0) return 0;
@@ -1061,14 +1098,15 @@ static int css_parse_val(const char *s, size_t n, css_val *v) {
         const char *u = s + used;
         size_t un = n - used;
         v->num = x;
+        if (un == 0) { v->unit = CSS_UNIT_NUMBER; return 1; }
+        if (un == 1 && u[0] == '%') { v->unit = CSS_UNIT_PERCENT; return 1; }
         double k;
-        if (un == 0) v->unit = CSS_UNIT_NUMBER;
-        else if (css_eq_ci(u, un, "%")) v->unit = CSS_UNIT_PERCENT;
+        int got = css_unit_px(u, un, -1, -1, &k);
+        if (!got) return 0;
+        if (got == 1) { v->unit = CSS_UNIT_PX; v->num = x * k; }
+        else if (css_eq_ci(u, un, "em")) v->unit = CSS_UNIT_EM;
         else if (css_eq_ci(u, un, "rem")) v->unit = CSS_UNIT_REM;
-        else if (css_font_unit(u, un, &k) == 1) { v->unit = CSS_UNIT_EM; v->num = x * k; }
-        else if ((k = css_abs_unit(u, un)) > 0) { v->unit = CSS_UNIT_PX; v->num = x * k; }
-        else if (css_cq_unit(u, un)) { v->unit = CSS_UNIT_CALC; v->ck = CSS_CK_LEN; v->num = 0; }
-        else return 0;
+        else { v->unit = CSS_UNIT_CALC; v->ck = CSS_CK_LEN | CSS_CK_LIT; }
         return 1;
     }
     if (css_parse_color(s, n, &v->color)) { v->unit = CSS_UNIT_COLOR; return 1; }
@@ -1167,7 +1205,7 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "z-index", 0, G_NUM, F_INT | F_NEG, "auto", "auto" },
     { "overflow-x", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
     { "overflow-y", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
-    { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom", "baseline" },
+    { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom -webkit-baseline-middle", "baseline" },
     { "opacity", 0, G_NUM, F_PCT | F_NEG, 0, "1" },
     { "visibility", 1, G_KW, 0, "visible hidden collapse", "visible" },
     { "flex-direction", 0, G_KW, 0, "row row-reverse column column-reverse", "row" },
@@ -1522,6 +1560,7 @@ static int css_valid(css_prop p, css_val *v) {
         return d->words && css_kw_of(p, v->word);
     }
     if (g == G_COLOR) return u == CSS_UNIT_COLOR;
+    if ((v->ck & CSS_CK_LIT) && v->num < 0 && !(f & F_NEG)) return 0;
     /* a calc() of a property of integers is rounded to one, and one below what the property takes held at 0 (a weight's
        within 1 and 1000), no error (CSS Values 4, 10.12) */
     if (v->ck && g == G_NUM && u == CSS_UNIT_NUMBER) {
@@ -1559,6 +1598,7 @@ static int css_valid(css_prop p, css_val *v) {
 static int css_is_length(const char *s, size_t n, int pct, int neg) {
     css_val v;
     if (!css_parse_val(s, n, &v)) return 0;
+    if ((v.ck & CSS_CK_LIT) && v.num < 0 && !neg) return 0;
     if (v.unit == CSS_UNIT_CALC) return (v.ck & CSS_CK_LEN) || (pct && (v.ck & CSS_CK_PCT));
     if (v.unit == CSS_UNIT_NUMBER) return v.num == 0;
     if (v.unit == CSS_UNIT_PX || v.unit == CSS_UNIT_EM || v.unit == CSS_UNIT_REM) return neg || v.num >= 0;
@@ -3327,6 +3367,22 @@ static int css_border(int side, const char *val, size_t vn, css_items *it) {
     return 1;
 }
 
+/* the place of a / in p[0, n) that no parentheses hold; n for none */
+static size_t css_slash_at(const char *p, size_t n) {
+    int depth = 0;
+    for (size_t i = 0; i < n; i++) {
+        if (p[i] == '(') depth++;
+        else if (p[i] == ')' && depth) depth--;
+        else if (p[i] == '/' && !depth) return i;
+    }
+    return n;
+}
+/* a shorthand's length as an item: with its own text s[a, a + n) where the cascade reads that (a unit still open), else the
+   whole declaration's */
+static void css_item_len(css_items *it, css_prop p, const css_val *v, size_t a, size_t n, size_t vn) {
+    int open = v->unit == CSS_UNIT_CALC;
+    css_item_add(it, p, v, open ? a : 0, open ? n : vn);
+}
 /* font: [style || weight || variant]? size[/line-height] family; what it leaves out is reset */
 static int css_font(const char *val, size_t vn, css_items *it) {
     size_t st[CSS_MAXPARTS], ln[CSS_MAXPARTS];
@@ -3337,20 +3393,29 @@ static int css_font(const char *val, size_t vn, css_items *it) {
     css_word_val(&weight, "normal");
     css_word_val(&lh, "normal");
     memset(&size, 0, sizeof size);
-    size_t size_j = 0;
+    size_t size_j = 0, sa = 0, sn = vn, ha = 0, hn = 0;
     for (size_t j = 0; j < k && !have_size; j++) {
         const char *p = val + st[j];
-        size_t pn = ln[j], slash = 0;
+        size_t pn = ln[j], slash = css_slash_at(p, pn);
         size_j = j;
-        while (slash < pn && p[slash] != '/') slash++;
         if (!css_parse_val(p, slash, &v) || css_is_global(&v)) return 0;
         if (slash == pn && v.unit == CSS_UNIT_KEYWORD && css_word_in(v.word, "italic oblique")) style = v;
         else if (slash == pn && v.unit == CSS_UNIT_KEYWORD && css_word_in(v.word, "normal small-caps")) {}
         else if (slash == pn && css_valid(CSS_PROP_FONT_WEIGHT, &v)) weight = v;
         else if (css_valid(CSS_PROP_FONT_SIZE, &v)) {
             size = v;
+            sa = st[j];
+            sn = slash;
             have_size = 1;
-            if (slash < pn && (!css_parse_val(p + slash + 1, pn - slash - 1, &lh) || !css_valid(CSS_PROP_LINE_HEIGHT, &lh) || css_is_global(&lh))) return 0;
+            /* its line height, after a / that white space may be about */
+            if (slash < pn) { ha = sa + slash + 1; hn = pn - slash - 1; }
+            else if (j + 1 < k && val[st[j + 1]] == '/') { size_j++; ha = st[j + 1] + 1; hn = ln[j + 1] - 1; }
+            if (ha && !hn) {
+                if (++size_j >= k) return 0;
+                ha = st[size_j];
+                hn = ln[size_j];
+            }
+            if (ha && (!css_parse_val(val + ha, hn, &lh) || !css_valid(CSS_PROP_LINE_HEIGHT, &lh) || css_is_global(&lh))) return 0;
         } else return 0;
     }
     if (!have_size) return 0;     /* caption, menu and the other system fonts: not read */
@@ -3363,8 +3428,8 @@ static int css_font(const char *val, size_t vn, css_items *it) {
     css_item_add(it, CSS_PROP_FONT_FAMILY, &fam, after, vn - after);
     css_item_add(it, CSS_PROP_FONT_STYLE, &style, 0, vn);
     css_item_add(it, CSS_PROP_FONT_WEIGHT, &weight, 0, vn);
-    css_item_add(it, CSS_PROP_FONT_SIZE, &size, 0, vn);
-    css_item_add(it, CSS_PROP_LINE_HEIGHT, &lh, 0, vn);
+    css_item_len(it, CSS_PROP_FONT_SIZE, &size, sa, sn, vn);
+    css_item_len(it, CSS_PROP_LINE_HEIGHT, &lh, ha, hn, vn);
     return 1;
 }
 
@@ -3876,12 +3941,14 @@ static int css_short_read(int sh, const char *val, size_t vn, css_items *it) {
         memset(&g, 0, sizeof g); g.unit = CSS_UNIT_NUMBER; g.num = 1;
         s = g;
         memset(&b, 0, sizeof b); b.unit = CSS_UNIT_PERCENT; b.num = 0;
+        size_t bj = 0;
+        int basis = 0;
         if (css_eq_ci(val, vn, "none")) { g.num = 0; s.num = 0; b.unit = CSS_UNIT_AUTO; }
         else if (css_eq_ci(val, vn, "auto")) b.unit = CSS_UNIT_AUTO;
         else {
             k = css_parts(val, vn, st, ln, CSS_MAXPARTS);
             if (k == 0 || k > 3) return 0;
-            int nums = 0, basis = 0;
+            int nums = 0;
             for (size_t j = 0; j < k; j++) {
                 if (!css_parse_val(val + st[j], ln[j], &v) || css_is_global(&v)) return 0;
                 if (v.unit == CSS_UNIT_NUMBER && !(basis && nums == 1) && nums < 2 && !(v.num == 0 && nums == 2)) {
@@ -3892,12 +3959,13 @@ static int css_short_read(int sh, const char *val, size_t vn, css_items *it) {
                 }
                 if (basis || !css_valid(CSS_PROP_FLEX_BASIS, &v)) return 0;
                 b = v;
+                bj = j;
                 basis = 1;
             }
         }
         css_item_add(it, CSS_PROP_FLEX_GROW, &g, 0, vn);
         css_item_add(it, CSS_PROP_FLEX_SHRINK, &s, 0, vn);
-        css_item_add(it, CSS_PROP_FLEX_BASIS, &b, 0, vn);
+        css_item_len(it, CSS_PROP_FLEX_BASIS, &b, basis ? st[bj] : 0, basis ? ln[bj] : vn, vn);
         return 1;
     }
     case 25: case 26: {
@@ -4375,6 +4443,8 @@ static uint32_t css_spec_list(const char *s, size_t n, int depth) {
 }
 
 /* ---- media queries (src/css/media.c), against the reader's settings ---- */
+static double css_mfont_px;             /* the size css_mfont was asked at */
+static css_measures css_mfont;
 
 void css_media_env(css_menv *e) {
     memset(e, 0, sizeof *e);
@@ -4387,6 +4457,23 @@ void css_media_env(css_menv *e) {
     e->reduce = css_pref_reduce;
     e->scripting = css_scripting;
     css_menv_font(e, css_font_px);
+    /* the initial font's measures at another size than the default (css_menv_font has the default's), asked once */
+    if (css_font_px != 16 && css_uf_fn) {
+        if (css_mfont_px != css_font_px) {
+            css_fontof f;
+            memset(&f, 0, sizeof f);
+            memcpy(f.fam, "serif", 6);
+            f.size = css_font_px;
+            f.weight = 400;
+            css_uf_fn(0, 0, &f, &css_mfont);
+            css_mfont_px = css_font_px;
+        }
+        e->ex = css_mfont.ex;
+        e->cap = css_mfont.cap;
+        e->ch = css_mfont.ch;
+        e->ic = css_mfont.ic;
+        e->lh = css_mfont.line;
+    }
 }
 /* a media query list: empty, or one of its queries holds */
 static int css_media_matches(const char *s, size_t n) {
@@ -7722,15 +7809,10 @@ static int css_absolutize(const char *t, size_t n, double em, double rem, uint32
         if (used) {
             size_t ub = i + used, ue = ub;
             while (ue < n && css_is_alpha(t[ue])) ue++;
-            double k;
-            int fu = css_font_unit(t + ub, ue - ub, &k);
-            double ab = fu ? 0 : css_abs_unit(t + ub, ue - ub);
-            int cqk = fu || ab > 0 ? 0 : css_cq_unit(t + ub, ue - ub);
-            double cb = cqk ? css_cq_px(cqk) : -1;
-            if (fu || (ab > 0 && !css_eq_ci(t + ub, ue - ub, "px")) || cb >= 0) {
-                double px = fu == 2 ? x * rem : fu == 1 ? x * k * em : cb >= 0 ? x * cb : x * ab;
+            double k = 0;
+            if (ue > ub && !css_eq_ci(t + ub, ue - ub, "px") && css_unit_px(t + ub, ue - ub, em, rem, &k) == 1) {
                 char buf[48];
-                int bn = snprintf(buf, sizeof buf, "%gpx", px);
+                int bn = snprintf(buf, sizeof buf, "%gpx", x * k);
                 if (bn > 0) append_range(out, buf, (size_t)bn);
                 changed = 1;
             } else append_range(out, t + i, ue - i);
@@ -7887,7 +7969,8 @@ static int css_calc_computed(css_style *s, css_prop p, css_val *v, double em, do
    cascade is at: the root's, for rem */
 /* quirk_color: what -internal-quirk-inherit computes to (the quirks sheet's table colour): the
    document's body element's colour once it has one, else color's initial value */
-typedef struct css_env { double rem; int page_dark; uint32_t quirk_color; char faces[1024]; } css_env;
+/* root0: the root element's first computed value, once it has them, whose font and lines rex and its kin are of */
+typedef struct css_env { double rem; int page_dark; uint32_t quirk_color, root0; char faces[1024]; } css_env;
 
 /* a declared value made computed: pv the parent's computed values, cur the element's
    computed so far (its font size and colour come first) */
@@ -7898,6 +7981,7 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
     double pfs = pv->fs, fs = cur[CSS_PROP_FONT_SIZE].num;
     uint32_t color = cur[CSS_PROP_COLOR].color;
     int g = css_pdefs[p].gram;
+    css_uf_prop = (int)p;
     if (p == CSS_PROP_FONT_SIZE) {
         if (v->unit == CSS_UNIT_EM) v->num *= pfs;
         else if (v->unit == CSS_UNIT_REM) v->num *= env->rem;
@@ -8505,10 +8589,10 @@ enum { CSS_PF_INH = 1, CSS_PF_CC = 2, CSS_PF_BW = 4 };
 static uint8_t css_pf[CSS_NPROPS];
 
 /* the order values are computed in: color-scheme (the scheme the colours are taken in),
-   font-family, then font-size (the em of the others, whose defaults the family reads),
-   then color (their currentcolor), position and float
-   before display (which they blockify), the border and outline styles before their
-   widths (none makes a width 0) */
+   font-family, the font's weight, style and orientation (whose units ch and vi are of),
+   then font-size (the em of the others, whose defaults the family reads) and line-height
+   (their lh), then color (their currentcolor), position and float before display (which
+   they blockify), the border and outline styles before their widths (none makes a width 0) */
 static int css_order[CSS_NPROPS];
 static void css_order_make(void) {
     css_ready = 1;
@@ -8531,7 +8615,8 @@ static void css_order_make(void) {
         }
         css_kwn[p] = (uint8_t)(k > CSS_MAXKW ? CSS_MAXKW + 1 : k);
     }
-    static const int first[] = { CSS_PROP_COLOR_SCHEME, CSS_PROP_FONT_FAMILY, CSS_PROP_FONT_SIZE, CSS_PROP_COLOR, CSS_PROP_POSITION,
+    static const int first[] = { CSS_PROP_COLOR_SCHEME, CSS_PROP_FONT_FAMILY, CSS_PROP_FONT_WEIGHT, CSS_PROP_FONT_STYLE, CSS_PROP_WRITING_MODE,
+                                 CSS_PROP_TEXT_ORIENTATION, CSS_PROP_FONT_SIZE, CSS_PROP_LINE_HEIGHT, CSS_PROP_COLOR, CSS_PROP_POSITION,
                                  CSS_PROP_FLOAT, CSS_PROP_DISPLAY,
                                  CSS_PROP_BORDER_TOP_STYLE, CSS_PROP_BORDER_RIGHT_STYLE, CSS_PROP_BORDER_BOTTOM_STYLE,
                                  CSS_PROP_BORDER_LEFT_STYLE, CSS_PROP_OUTLINE_STYLE };
@@ -8614,6 +8699,87 @@ static int css_wm_of(const css_val *v) {
     return CSS_WM_HTB;
 }
 
+/* ---- the fonts units are of, asked (css_uf_px) ---- */
+
+/* the font of a style and its lines' height in px (-1: line-height: normal), from its computed values: those at c0, or
+   vals where there are none there; *vert whether its writing mode is vertical */
+static void css_uf_font(const css_style *s, uint32_t c0, const css_val *vals, css_fontof *f, double *lh, int *vert) {
+    static const int props[7] = { CSS_PROP_FONT_FAMILY, CSS_PROP_FONT_SIZE, CSS_PROP_FONT_WEIGHT, CSS_PROP_FONT_STYLE, CSS_PROP_WRITING_MODE,
+                                  CSS_PROP_TEXT_ORIENTATION, CSS_PROP_LINE_HEIGHT };
+    css_val v[7];
+    for (int k = 0; k < 7; k++) css_val_of(s, c0, (css_prop)props[k], vals, &v[k]);
+    memset(f, 0, sizeof *f);
+    memcpy(f->fam, v[0].word, sizeof f->fam);
+    f->size = v[1].num;
+    f->weight = v[2].num;
+    f->italic = v[3].unit == CSS_UNIT_KEYWORD && !css_word_is(&v[3], "normal");
+    int wm = css_wm_of(&v[4]);
+    f->upright = (wm == CSS_WM_VRL || wm == CSS_WM_VLR) && css_word_is(&v[5], "upright");
+    *lh = v[6].unit == CSS_UNIT_NUMBER ? v[6].num * f->size : v[6].unit == CSS_UNIT_PX ? v[6].num : -1;
+    *vert = wm != CSS_WM_HTB;
+}
+/* what the value read last wanted and had not been asked (css_uf_want), asked: 1 when there was any, so that the value is
+   read again. The element's own values are at self0, or self where it is 0; its parent's at par0 and the root's at root0,
+   initial where there are none */
+static int css_uf_ask(const css_style *s, const net_loader *net, uint32_t self0, const css_val *self, uint32_t par0, uint32_t root0,
+                      const css_val *initial) {
+    uint32_t want = css_uf_want;
+    if (!want) return 0;
+    css_uf_want = 0;
+    for (int k = 0; k < CSS_UF_N; k++) {
+        if (!(want & (9u << k)) && !(k == CSS_UF_OWN && (want & 64))) continue;
+        css_fontof f;
+        double lh;
+        int vert;
+        css_uf_font(s, k == CSS_UF_OWN ? self0 : k == CSS_UF_PARENT ? par0 : root0, k == CSS_UF_OWN ? self : initial, &f, &lh, &vert);
+        if (k == CSS_UF_OWN) css_uf_vert = vert;
+        if (want & (8u << k)) { css_uf[k].lh = lh; css_uf[k].line = 1; }
+        if (!(want & (1u << k))) continue;
+        css_measures m;
+        if (!css_uf_fn || !css_uf_fn(s, net, &f, &m)) css_uf_guess(f.size, &m);
+        css_uf[k].m = m;
+        css_uf[k].font = 1;
+    }
+    return 1;
+}
+/* a style is made, the root element's when is_root, or (on 0) no more */
+static void css_uf_start(int on, int is_root) {
+    css_uf_on = on ? 1 + is_root : 0;
+    css_uf_prop = CSS_PROP_CUSTOM;
+    css_uf_vert = -1;
+    css_uf_want = 0;
+    for (int k = 0; k < (is_root ? CSS_UF_N : CSS_UF_ROOT); k++) css_uf[k].font = css_uf[k].line = 0;
+}
+/* the fonts of a root element not yet made, or of another document's, are none that was asked */
+static void css_uf_new_root(void) { css_uf[CSS_UF_ROOT].font = css_uf[CSS_UF_ROOT].line = 0; }
+
+int css_element_length(const css_style *s, uint32_t c0, uint32_t root0, const char *t, size_t n, double basis, double *out) {
+    css_cenv e = { css_font_px, css_font_px, basis };
+    css_lin l;
+    int ok;
+    if (c0) {
+        e.em = s->cval[c0 + CSS_PROP_FONT_SIZE].num;
+        if (root0) e.rem = s->cval[root0 + CSS_PROP_FONT_SIZE].num;
+        css_uf_start(1, 0);
+        css_uf_new_root();
+    }
+    double w = css_cqw, h = css_cqh;
+    css_cqw = CSS_VIEWPORT_W;
+    css_cqh = CSS_VIEWPORT_H;
+    do {
+        size_t i = 0;
+        ok = css_calc_value(t, n, &i, &e, 0, &l) && css_skip_ws(t, n, i) == n && (l.kind == CSS_CK_LEN || l.kind == CSS_CK_NUM) && !l.open;
+    } while (c0 && css_uf_ask(s, 0, c0, 0, 0, root0 ? root0 : c0, 0));
+    css_cqw = w;
+    css_cqh = h;
+    if (c0) {
+        css_uf_start(0, 0);
+        css_uf_new_root();
+    }
+    if (ok) *out = l.kind == CSS_CK_NUM ? l.num : l.px;
+    return ok;
+}
+
 /* a border width made computed by its style: 0 under none or hidden, else a whole px (a
    thin one 1); an outline's is only snapped */
 static void css_snap_width(css_val *v, const css_val *style, int border) {
@@ -8683,19 +8849,17 @@ static uint32_t css_template(css_style *s, css_styles *ss, uint32_t ps, const cs
     return ti;
 }
 
-/* whether a calc()'s text is relative to the parent's font size (an em, ex, ch, rem or
-   percentage in it) */
-static int css_text_font_relative(const css_style *s, amb_span tx) {
-    const char *t = text_ptr(s, tx);
-    for (uint32_t i = 0; i < tx.len; i++) {
-        char c = css_lower(t[i]);
-        if (c == '%') return 1;
-        if (i + 1 < tx.len && i > 0 && (css_is_digit(t[i - 1]) || t[i - 1] == '.')) {
-            char d = css_lower(t[i + 1]);
-            if ((c == 'e' && (d == 'm' || d == 'x')) || (c == 'c' && d == 'h') || (c == 'r' && d == 'e')) return 1;
-        }
-    }
-    return 0;
+/* whether a size is relative to the parent's, as Blink has it (ConvertFontSize): larger and smaller, a percentage, and one
+   length in a font's or a line's unit, the root's too, but rem; a math function is not (measured) */
+static int css_size_relative(const css_style *s, const css_val *v) {
+    if (v->unit == CSS_UNIT_KEYWORD || v->unit == CSS_UNIT_EM || v->unit == CSS_UNIT_PERCENT) return 1;
+    if (v->unit != CSS_UNIT_CALC || !(v->ck & CSS_CK_LIT)) return 0;
+    const char *t = text_ptr(s, v->tx);
+    double x;
+    size_t n = v->tx.len, a = css_skip_ws(t, n, 0), used = css_number(t + a, n - a, &x), e = a + used;
+    while (e < n && css_is_alpha(t[e])) e++;
+    int u = css_mu_of(t + a + used, e - a - used);
+    return u > 0 && !css_u_view(u) && !css_u_box(u);
 }
 
 /* an element's font size: its winning declaration's (w), made computed as any value is,
@@ -8727,8 +8891,7 @@ static void css_font_size(css_style *s, const css_env *env, uint32_t w, uint32_t
         } else {
             int k = v.unit == CSS_UNIT_KEYWORD ? css_size_column(v.word) : -1;
             if (k >= 0) o = (uint8_t)(k + 1);
-            else if (v.unit == CSS_UNIT_KEYWORD || v.unit == CSS_UNIT_EM || v.unit == CSS_UNIT_REM || v.unit == CSS_UNIT_PERCENT ||
-                     ((v.unit == CSS_UNIT_CALC || v.unit == CSS_UNIT_EXPR) && css_text_font_relative(s, v.tx))) o = (uint8_t)(pfso & CSS_FS_ABS);
+            else if (css_size_relative(s, &v)) o = (uint8_t)(pfso & CSS_FS_ABS);
             else o = CSS_FS_ABS;
             css_compute(s, env, p, &v, pv, out);
             how = CSS_HOW_DECLARED;
@@ -9332,12 +9495,8 @@ static int css_absolutize(const char *t, size_t n, double em, double rem, uint32
 typedef struct css_senv { double em, rem; uint32_t cur; int dark; } css_senv;
 
 static int css_is_relative_unit(const char *u, size_t un) {
-    static const char *const units = "em rem ex rex ch rch cap rcap ic ric lh rlh vw vh vi vb vmin vmax svw svh lvw lvh dvw dvh cqw cqh cqi cqb cqmin cqmax";
-    char w[8];
-    if (un == 0 || un >= sizeof w) return 0;
-    for (size_t k = 0; k < un; k++) w[k] = css_lower(u[k]);
-    w[un] = 0;
-    return css_word_in(w, units);
+    int k = css_mu_of(u, un);
+    return k > 0 && css_mu_kind(k) == CSS_K_LEN && css_mu_scale(k) == 0;
 }
 
 /* a value of one type of a registered property's syntax (its name, without its angle
@@ -9352,7 +9511,7 @@ static int css_syntax_type(const char *ty, size_t tn, const char *p, size_t pn, 
         int lp = tn > 6;
         if (!css_parse_val(p, pn, &v)) return 0;
         int ok = v.unit == CSS_UNIT_PX || v.unit == CSS_UNIT_EM || v.unit == CSS_UNIT_REM || (v.unit == CSS_UNIT_NUMBER && v.num == 0) ||
-                 (v.unit == CSS_UNIT_CALC && (lp ? (v.ck & (CSS_CK_LEN | CSS_CK_PCT)) != 0 : v.ck == CSS_CK_LEN)) || (lp && v.unit == CSS_UNIT_PERCENT);
+                 (v.unit == CSS_UNIT_CALC && (lp ? (v.ck & (CSS_CK_LEN | CSS_CK_PCT)) != 0 : (v.ck & ~(uint32_t)CSS_CK_LIT) == CSS_CK_LEN)) || (lp && v.unit == CSS_UNIT_PERCENT);
         if (!ok) return 0;
         if (!out) return 1;
         if (v.unit == CSS_UNIT_NUMBER) bn = snprintf(buf, sizeof buf, "0px");
@@ -9625,6 +9784,7 @@ static void css_anim_custom(css_style *s, const vector<uint32_t> *kr, uint32_t n
     uint32_t r = css_regprop_of(s, name);
     int mixed = 0;
     if (r && f > 0 && f < 1) {
+        css_uf_prop = CSS_PROP_FONT_SIZE;
         vector<char> sy, c0, c1;
         append_range(sy, text_ptr(s, s->regprop[r].syntax), s->regprop[r].syntax.len);
         css_senv e0 = { pem, rem, 0x000000ff, 0 };
@@ -9688,7 +9848,9 @@ static void css_register_customs(css_style *s, vector<css_cust> *cust, const css
 
 /* an element's registered custom properties of its own (declared or animated) computed
    by their syntax, against its font size, the root's and its colour */
-static void css_register_compute(css_style *s, vector<css_cust> *cust, const css_senv *e) {
+static void css_register_compute(css_style *s, const net_loader *net, vector<css_cust> *cust, const css_senv *e, const css_val *self, uint32_t par0,
+                                 uint32_t root0, const css_val *initial) {
+    css_uf_prop = CSS_PROP_CUSTOM;
     for (size_t q = 0; q < len(*cust); q++) {
         css_cust c = at(*cust, q);
         if (c.state != 2 || c.how == CSS_HOW_INHERITED || c.how == CSS_HOW_INITIAL) continue;
@@ -9697,7 +9859,12 @@ static void css_register_compute(css_style *s, vector<css_cust> *cust, const css
         vector<char> v, sy, out;
         append_range(v, text_ptr(s, c.value), c.value.len);
         append_range(sy, text_ptr(s, s->regprop[r].syntax), s->regprop[r].syntax.len);
-        if (css_syntax_match(data(sy), len(sy), data(v), len(v), e, &out)) (*cust)[q].value = text_add(s, data(out), len(out));
+        int ok = css_syntax_match(data(sy), len(sy), data(v), len(v), e, &out);
+        while (css_uf_ask(s, net, 0, self, par0, root0, initial)) {
+            clear(out);
+            ok = css_syntax_match(data(sy), len(sy), data(v), len(v), e, &out);
+        }
+        if (ok) (*cust)[q].value = text_add(s, data(out), len(out));
     }
 }
 
@@ -9707,12 +9874,46 @@ static int css_is_check(const dom_document *d, uint32_t x) {
     uint32_t a = css_attr_of(d, x, "type", 4);
     return a && (css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "checkbox") || css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "radio"));
 }
+/* what the element is whose matched rules these are, by the rule of the user agent's sheet that names it alone: 1 a form
+   control (2 a button), 3 a legend, 0 another (an input of type file or image too) */
+static int css_control_kind(const css_style *s, const vector<uint32_t> *matched) {
+    int kind = 0;
+    for (size_t k = 0; k < len(*matched); k++) {
+        amb_span sp = s->rule[at(*matched, k)].selector;
+        const char *t = text_ptr(s, sp);
+        if (css_eq_ci(t, sp.len, "input[type=file i]") || css_eq_ci(t, sp.len, "input[type=image i]")) return 0;
+        if (css_eq_ci(t, sp.len, "input") || css_eq_ci(t, sp.len, "select") || css_eq_ci(t, sp.len, "textarea") ||
+            css_eq_ci(t, sp.len, "progress") || css_eq_ci(t, sp.len, "meter")) kind = 1;
+        else if (css_eq_ci(t, sp.len, "button")) kind = 2;
+        else if (css_eq_ci(t, sp.len, "legend")) kind = 3;
+    }
+    return kind;
+}
+/* the display of a form control: a block's or an inline block's where it would be a table's, a table part's, a list item's
+   or an inline's, and none where contents (a button stays); of a legend: never an inline's or a table part's. As Chromium
+   computes them (tests/pages/tablekinds.html); 1 when it changed */
+static int css_control_display(const css_style *s, const vector<uint32_t> *matched, css_val *v) {
+    if (v->unit != CSS_UNIT_KEYWORD || strcmp(v->word, "inline-block") == 0) return 0;
+    int table = strncmp(v->word, "table", 5) == 0, inl = strncmp(v->word, "inline", 6) == 0, list = strcmp(v->word, "list-item") == 0;
+    if (!table && !inl && !list && strcmp(v->word, "contents") != 0) return 0;
+    int kind = css_control_kind(s, matched);
+    if (!kind) return 0;
+    if (kind == 3) {
+        if (list || (!table && !inl)) return 0;
+        css_blockify(v);
+        v->num = 0;
+    } else if (list || strcmp(v->word, "table") == 0) css_word_val(v, "block");
+    else if (table || strcmp(v->word, "inline") == 0 || strcmp(v->word, "inline-table") == 0) css_word_val(v, "inline-block");
+    else if (inl || kind == 2) return 0;
+    else css_word_val(v, "none");
+    return 1;
+}
 /* an element's computed values from its matched rules' declarations under the parent
    style ps (0 at the root, whose parent values are the initial ones): its template, then
    each declaration that won made computed, and what those change of the values that hang
    on them (currentcolor, blockified display, border widths under their styles). Written
    into out and rec, its custom properties into cust */
-static void css_element(css_style *s, const css_env *env, const vector<uint32_t> *matched, css_styles *ss, uint32_t ps,
+static void css_element(css_style *s, const net_loader *net, css_env *env, const vector<uint32_t> *matched, css_styles *ss, uint32_t ps,
                         const css_val *initial, const css_rec *irec, int is_root, css_val *out, css_rec *rec, vector<css_cust> *cust,
                         vector<css_vtext> *vc, uint8_t *fso) {
     uint32_t win[CSS_NPROPS];
@@ -9859,6 +10060,7 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
     uint32_t pc0 = ps ? at(ss->first, ps) : 0;
     css_par pv;
     css_par_of(s, pc0, initial, &pv);
+    css_uf_start(1, is_root);
     /* the element's animations at the page's rest time: the values they give, over every
        declaration but the important ones */
     uint32_t ak0[CSS_NPROPS], ak1[CSS_NPROPS];
@@ -9868,15 +10070,23 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
     if (win[CSS_PROP_ANIMATION_NAME]) {
         css_val pfs;
         css_val_of(s, pc0, CSS_PROP_FONT_SIZE, initial, &pfs);
+        /* (an end of a registered custom property reads its parent's font, asked first where there are any) */
+        if (s->regprop_len > 1) {
+            css_uf_want = 1u << CSS_UF_PARENT | 8u << CSS_UF_PARENT | 1u << CSS_UF_ROOT | 8u << CSS_UF_ROOT;
+            css_uf_ask(s, net, 0, out, pc0, env->root0, initial);
+        }
         css_animate(s, win, cust, pc0, initial, is_root, pfs.num, env->rem, ak0, ak1, af, aon);
+        css_uf_want = 0;
     }
     for (int oi = 0; oi < CSS_NPROPS; oi++) {
         css_prop p = (css_prop)css_order[oi];
         uint32_t w = win[p];
+        /* the root's own rem past its font size: its size (CSS Values 4, 6.1.1) */
+        if (p == CSS_PROP_LINE_HEIGHT && is_root) env->rem = out[CSS_PROP_FONT_SIZE].num;
         if (oi > 0 && css_order[oi - 1] == CSS_PROP_COLOR && s->regprop_len > 1) {
-            /* the registered custom properties, now that the font size and colour are known */
+            /* the registered custom properties, now that the font size, the line height and the colour are known */
             css_senv se = { out[CSS_PROP_FONT_SIZE].num, env->rem, out[CSS_PROP_COLOR].color, out[CSS_PROP_COLOR_SCHEME].color == CSS_CANVAS_DARK };
-            css_register_compute(s, cust, &se);
+            css_register_compute(s, net, cust, &se, out, pc0, env->root0, initial);
         }
         if (aon[p]) {
             /* the values at the two keyframes (the element's own where one gives none), mixed */
@@ -9884,10 +10094,13 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
             for (int e = 0; e < 2; e++) {
                 uint32_t k = e ? ak1[p] : ak0[p], src = k ? k : w;
                 if (p == CSS_PROP_FONT_SIZE) {
-                    css_font_size(s, env, src, win[CSS_PROP_FONT_FAMILY], cust, pc0, initial, &pv, pfso, is_root, out, rec, vc, fso);
+                    do css_font_size(s, env, src, win[CSS_PROP_FONT_FAMILY], cust, pc0, initial, &pv, pfso, is_root, out, rec, vc, fso);
+                    while (css_uf_ask(s, net, 0, out, pc0, env->root0, initial));
                     ends[e] = out[p];
-                } else if (src) css_decl_computed(s, env, p, src, cust, pc0, initial, &pv, out, is_root, &ends[e]);
-                else ends[e] = out[p];
+                } else if (src) {
+                    do css_decl_computed(s, env, p, src, cust, pc0, initial, &pv, out, is_root, &ends[e]);
+                    while (css_uf_ask(s, net, 0, out, pc0, env->root0, initial));
+                } else ends[e] = out[p];
             }
             css_interp(s, p, &ends[0], &ends[1], af[p], &v);
             uint32_t kw = af[p] >= 0.5 ? (ak1[p] ? ak1[p] : ak0[p]) : (ak0[p] ? ak0[p] : ak1[p]);
@@ -9896,14 +10109,21 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
             rec[p] = css_value_rec(s, &v, CSS_HOW_ANIMATED, kw, vc);
             continue;
         }
-        if (p == CSS_PROP_FONT_SIZE) { css_font_size(s, env, w, win[CSS_PROP_FONT_FAMILY], cust, pc0, initial, &pv, pfso, is_root, out, rec, vc, fso); continue; }
+        if (p == CSS_PROP_FONT_SIZE) {
+            do css_font_size(s, env, w, win[CSS_PROP_FONT_FAMILY], cust, pc0, initial, &pv, pfso, is_root, out, rec, vc, fso);
+            while (css_uf_ask(s, net, 0, out, pc0, env->root0, initial));
+            continue;
+        }
         if (!w) continue;
         css_val v;
-        css_how how = css_decl_computed(s, env, p, w, cust, pc0, initial, &pv, out, is_root, &v);
+        css_how how;
+        do how = css_decl_computed(s, env, p, w, cust, pc0, initial, &pv, out, is_root, &v);
+        while (css_uf_ask(s, net, 0, out, pc0, env->root0, initial));
         out[p] = v;
         rec[p] = css_value_rec(s, &v, how, w, vc);
         if (p == CSS_PROP_FONT_FAMILY && v.tx.len) rec[p].text = v.tx;
     }
+    css_uf_start(0, 0);
     /* the root's colour no declaration gave: color's initial value, CanvasText, in the
        scheme the root is used in (CSS Color 4) -- white in the dark */
     int root_text = is_root && !win[CSS_PROP_COLOR] && out[CSS_PROP_COLOR_SCHEME].color == CSS_CANVAS_DARK;
@@ -9981,6 +10201,8 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
                                                   win[CSS_PROP_WRITING_MODE], vc);
         }
     }
+    if (win[CSS_PROP_DISPLAY] && css_control_display(s, matched, &out[CSS_PROP_DISPLAY]))
+        rec[CSS_PROP_DISPLAY] = css_value_rec(s, &out[CSS_PROP_DISPLAY], rec[CSS_PROP_DISPLAY].how, win[CSS_PROP_DISPLAY], vc);
     int pflex = ps && ps < len(ss->lflex) ? at(ss->lflex, ps) : 0;
     if (win[CSS_PROP_DISPLAY] || win[CSS_PROP_FLOAT] || win[CSS_PROP_POSITION])
         if (css_display_fix(&out[CSS_PROP_DISPLAY], out, pflex, is_root))
@@ -10065,8 +10287,8 @@ static uint32_t css_own_rule(css_style *s, uint32_t *sheet, css_origin origin, c
 
 /* the presentational hints (HTML 15.3) the module reads: which elements, which attribute, which property */
 typedef struct css_hint { const char *elements; const char *attr; css_prop prop; int kind; } css_hint;
-enum { CSS_HINT_COLOR, CSS_HINT_LENGTH, CSS_HINT_ALIGN, CSS_HINT_FONT_SIZE, CSS_HINT_BORDER, CSS_HINT_NOWRAP, CSS_HINT_FLOAT,
-       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING };
+enum { CSS_HINT_COLOR, CSS_HINT_LENGTH, CSS_HINT_ALIGN, CSS_HINT_FONT_SIZE, CSS_HINT_NOWRAP, CSS_HINT_FLOAT, CSS_HINT_CENTER,
+       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING, CSS_HINT_VALIGN, CSS_HINT_SIDE };
 static const css_hint css_hints[] = {
     { "body table tr td th thead tbody tfoot col colgroup", "bgcolor", CSS_PROP_BACKGROUND_COLOR, CSS_HINT_COLOR },
     { "body", "text", CSS_PROP_COLOR, CSS_HINT_COLOR },
@@ -10076,9 +10298,15 @@ static const css_hint css_hints[] = {
     /* a table's cellspacing: its two border-spacing lengths, a dimension's digits (no percentage; Blink's
        AddHTMLLengthToStyle) */
     { "table", "cellspacing", CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, CSS_HINT_SPACING },
-    { "table tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
-    { "td th tr thead tbody tfoot caption div p h1 h2 h3 h4 h5 h6", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
-    { "table", "border", CSS_PROP_BORDER_TOP_WIDTH, CSS_HINT_BORDER },
+    { "table thead tbody tfoot tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
+    { "td th tr thead tbody tfoot col colgroup div p h1 h2 h3 h4 h5 h6", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
+    /* a table's parts' valign, its caption's side, its own align (a float, or in the middle of its container), its borders'
+       colour (its other attributes: src/css/tableattr.h) */
+    { "table thead tbody tfoot tr td th col colgroup", "valign", CSS_PROP_VERTICAL_ALIGN, CSS_HINT_VALIGN },
+    { "caption", "align", CSS_PROP_CAPTION_SIDE, CSS_HINT_SIDE },
+    { "table", "align", CSS_PROP_FLOAT, CSS_HINT_FLOAT },
+    { "table", "align", CSS_PROP_MARGIN_INLINE_START, CSS_HINT_CENTER },
+    { "table", "bordercolor", CSS_PROP_BORDER_TOP_COLOR, CSS_HINT_COLOR },
     /* a cell's nowrap (HTML 15.3.8), whatever its value; an image's align left or right, a float
        at the line's top (HTML 15.4.3, as Chromium maps it) */
     { "td th", "nowrap", CSS_PROP_WHITE_SPACE, CSS_HINT_NOWRAP },
@@ -10101,7 +10329,8 @@ static int css_dimension(const char *t, size_t n, double *x) {
 }
 /* an attribute's value read as a hint of its kind */
 static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
-    size_t a = css_skip_ws(t, n, 0), b = n;
+    size_t a = css_skip_ws(t, n, 0), b = n, wn = n;
+    const char *whole = t;
     while (b > a && css_ws(t[b - 1])) b--;
     t += a;
     n = b - a;
@@ -10120,21 +10349,25 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
         v->num = 0;
         return 1;
     }
+    if (kind == CSS_HINT_COLOR) {
+        if (!css_legacy_color(whole, wn, &v->color)) return 0;
+        v->unit = CSS_UNIT_COLOR;
+        return 1;
+    }
     if (n == 0) return 0;
+    if (kind == CSS_HINT_CENTER) {
+        if (!css_eq_ci(t, n, "center")) return 0;
+        css_word_val(v, "auto");
+        return 1;
+    }
+    if (kind == CSS_HINT_VALIGN || kind == CSS_HINT_SIDE) {
+        static const char *const words[] = { "top", "bottom", "middle", "baseline" };
+        for (int k = 0; k < (kind == CSS_HINT_SIDE ? 2 : 4); k++) if (css_eq_ci(t, n, words[k])) { css_word_val(v, words[k]); return 1; }
+        return 0;
+    }
     if (kind == CSS_HINT_FLOAT) {
         if (!css_eq_ci(t, n, "left") && !css_eq_ci(t, n, "right")) return 0;
         css_word_val(v, css_lower(t[0]) == 'l' ? "left" : "right");
-        return 1;
-    }
-    if (kind == CSS_HINT_COLOR) {
-        if (css_eq_ci(t, n, "transparent")) return 0;
-        if (css_parse_color(t, n, &v->color)) { v->unit = CSS_UNIT_COLOR; return 1; }
-        char h[16];
-        if (n != 3 && n != 6) return 0;         /* hex digits without their # */
-        h[0] = '#';
-        memcpy(h + 1, t, n);
-        if (!css_parse_color(h, n + 1, &v->color)) return 0;
-        v->unit = CSS_UNIT_COLOR;
         return 1;
     }
     double x;
@@ -10151,12 +10384,6 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
         if (how != 1 && how != 2) return 0;
         v->num = x;
         v->unit = how == 2 ? CSS_UNIT_PERCENT : CSS_UNIT_PX;
-        return 1;
-    }
-    if (kind == CSS_HINT_BORDER) {
-        if (!used || x < 0 || t[0] == '+' || t[0] == '-') return 0;
-        v->num = x;
-        v->unit = CSS_UNIT_PX;
         return 1;
     }
     if (kind == CSS_HINT_FONT_SIZE) {
@@ -10273,7 +10500,46 @@ static void css_ratio_hint(css_style *s, const dom_document *d, uint32_t x, uint
     push(matched, rule);
 }
 
-static void css_element_hints(css_style *s, const dom_document *d, const net_loader *net, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched) {
+/* the rules the attributes of a table made for its parts, each shared by all of its kind: its cells, its row groups, its
+   colgroups; 0 for one they ask nothing of */
+typedef struct css_tparts { uint32_t rule[3]; } css_tparts;
+/* the border, frame, rules, bordercolor and cellpadding of a table x (src/css/tableattr.h): a rule of its own, and one for
+   each kind of its parts, kept in tparts, by table in tmap (its place there, one more; the list as long as the nodes' once
+   there is such a table). They are HTML's, before every author's rule */
+static void css_table_hints(css_style *s, const dom_document *d, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched, vector<uint32_t> *tmap,
+                            vector<css_tparts> *tparts) {
+    css_tparts tp;
+    char text[400];
+    memset(&tp, 0, sizeof tp);
+    size_t n = css_table_attrs(d, x, CSS_TABLE_ITSELF, text, sizeof text);
+    if (n) {
+        uint32_t r = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "the table's attributes", 22, 1);
+        css_parse_block(s, r, text, n);
+        push(matched, r);
+    }
+    for (int k = 0; k < 3; k++) {
+        n = css_table_attrs(d, x, (css_table_part)(CSS_TABLE_CELLS + k), text, sizeof text);
+        if (!n) continue;
+        tp.rule[k] = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "its table's attributes", 22, 1);
+        css_parse_block(s, tp.rule[k], text, n);
+    }
+    if (!tp.rule[0] && !tp.rule[1] && !tp.rule[2]) return;
+    if (!len(*tmap)) resize(tmap, d->node_len);
+    push(tparts, tp);
+    if (x < len(*tmap)) (*tmap)[x] = (uint32_t)len(*tparts);
+}
+/* the part x of a table (its cell, row group or colgroup): what the nearest table around it asks of it */
+static void css_table_part_hints(const dom_document *d, uint32_t x, vector<uint32_t> *matched, const vector<uint32_t> *tmap, const vector<css_tparts> *tparts) {
+    const char *nm = names_ptr(d, d->node[x].name);
+    int k = css_word_in(nm, "td th") ? 0 : css_word_in(nm, "thead tbody tfoot") ? 1 : strcmp(nm, "colgroup") == 0 ? 2 : -1;
+    if (k < 0) return;
+    uint32_t p = d->node[x].parent;
+    while (p && !css_is_named(d, p, "table")) p = d->node[p].parent;
+    if (p && p < len(*tmap) && at(*tmap, p) && at(*tparts, at(*tmap, p) - 1).rule[k]) push(matched, at(*tparts, at(*tmap, p) - 1).rule[k]);
+}
+static void css_element_hints(css_style *s, const dom_document *d, const net_loader *net, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched,
+                              vector<uint32_t> *tmap, vector<css_tparts> *tparts) {
+    if (len(*tmap) && d->node[x].ns == DOM_NAMESPACE_HTML) css_table_part_hints(d, x, matched, tmap, tparts);
     if (!d->node[x].first_attr) return;             /* no attribute, no hint */
     if (d->node[x].ns == DOM_NAMESPACE_SVG) { css_svg_hints(s, d, x, sheet, matched); return; }
     if (d->node[x].ns != DOM_NAMESPACE_HTML) return;  /* the hints are HTML elements' */
@@ -10314,13 +10580,16 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
         if ((size_t)tn >= sizeof text) tn = (int)sizeof text - 1;
         /* author-level, specificity 0, before every other author rule: order 0 */
         uint32_t r = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, what, (size_t)wn, 1);
-        if (css_hints[h].kind == CSS_HINT_BORDER || css_hints[h].kind == CSS_HINT_FRAMEBORDER)
-            for (int side = 0; side < 4; side++) css_add_decl(s, r, (css_prop)(CSS_PROP_BORDER_TOP_WIDTH + side), &v, 0, text, (size_t)tn, 0);
-        else if (css_hints[h].kind == CSS_HINT_SPACING) {
+        if (css_hints[h].kind == CSS_HINT_FRAMEBORDER || css_hints[h].prop == CSS_PROP_BORDER_TOP_COLOR)
+            for (int side = 0; side < 4; side++) css_add_decl(s, r, (css_prop)(css_hints[h].prop + side), &v, 0, text, (size_t)tn, 0);
+        else if (css_hints[h].kind == CSS_HINT_CENTER) {
+            css_add_decl(s, r, CSS_PROP_MARGIN_INLINE_START, &v, 0, text, (size_t)tn, 0);
+            css_add_decl(s, r, CSS_PROP_MARGIN_INLINE_END, &v, 0, text, (size_t)tn, 0);
+        } else if (css_hints[h].kind == CSS_HINT_SPACING) {
             css_add_decl(s, r, CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, &v, 0, text, (size_t)tn, 0);
             css_add_decl(s, r, CSS_PROP_WEBKIT_BORDER_VERTICAL_SPACING, &v, 0, text, (size_t)tn, 0);
         } else css_add_decl(s, r, css_hints[h].prop, &v, 0, text, (size_t)tn, 0);
-        if (css_hints[h].kind == CSS_HINT_FLOAT) {
+        if (css_hints[h].kind == CSS_HINT_FLOAT && !css_is_named(d, x, "table")) {
             css_val top;
             css_word_val(&top, "top");
             css_add_decl(s, r, CSS_PROP_VERTICAL_ALIGN, &top, 0, text, (size_t)tn, 0);
@@ -10328,6 +10597,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
         push(matched, r);
     }
     css_ratio_hint(s, d, x, dimsrc, sheet, matched);
+    if (css_is_named(d, x, "table")) css_table_hints(s, d, x, sheet, matched, tmap, tparts);
     /* dir (HTML 15.3.6), a hint as Chromium maps it: ltr and rtl its direction; and every
        dir but a bdi's, a bdo's and an output's isolates (auto a pre's or a textarea's
        plaintext) */
@@ -10463,7 +10733,7 @@ static void css_ua_load(css_style *s) {
 /* the style of an element (or a pseudo-element) whose matched rules are matched, under
    the parent style ps: the one those rules under ps made before, or a new one, its
    values recorded once (PLAN.md 11) */
-static uint32_t css_style_make(css_style *s, css_env *env, css_styles *ss, vector<css_skey> *se, vector<uint32_t> *sslots,
+static uint32_t css_style_make(css_style *s, const net_loader *net, css_env *env, css_styles *ss, vector<css_skey> *se, vector<uint32_t> *sslots,
                                vector<uint32_t> *slists, const vector<uint32_t> *matched, uint32_t ps, int is_root, const css_val *initial,
                                const css_rec *irec, vector<css_cust> *cust, vector<css_vtext> *vc, uint32_t cq) {
     uint32_t sh = 2166136261u ^ ps;
@@ -10475,7 +10745,7 @@ static uint32_t css_style_make(css_style *s, css_env *env, css_styles *ss, vecto
         css_val out[CSS_NPROPS];
         css_rec rec[CSS_NPROPS];
         uint8_t fso = 0;
-        css_element(s, env, matched, ss, ps, initial, irec, is_root, out, rec, cust, vc, &fso);
+        css_element(s, net, env, matched, ss, ps, initial, irec, is_root, out, rec, cust, vc, &fso);
         if (is_root) env->rem = out[CSS_PROP_FONT_SIZE].num;      /* the root's size: the rem of the rest */
         sid = (uint32_t)len(ss->first);
         push(ss->cfirst, (uint32_t)len(ss->cpool));
@@ -10510,6 +10780,7 @@ static uint32_t css_style_make(css_style *s, css_env *env, css_styles *ss, vecto
             css_put(s, sid, CSS_PROP_CUSTOM, &cv, cr);
         }
         push(ss->first, first);
+        if (is_root) { env->root0 = first; css_uf_new_root(); }
         push(ss->fsx, fso);
         const css_val *dv = &out[CSS_PROP_DISPLAY];
         uint8_t lf = css_word_is(dv, "contents") ? (ps && ps < len(ss->lflex) ? at(ss->lflex, ps) : 0)
@@ -10610,7 +10881,7 @@ static int css_text_cq(const char *t, size_t n) {
         if ((c != 'q' && c != 'Q') || i < 2 || css_lower(t[i - 1]) != 'c' || !(css_is_digit(t[i - 2]) || t[i - 2] == '.')) continue;
         size_t e = i - 1;
         while (e < n && css_is_alpha(t[e])) e++;
-        if (css_cq_unit(t + i - 1, e - i + 1)) return 2;
+        if (css_u_box(css_mu_of(t + i - 1, e - i + 1))) return 2;
     }
     return r;
 }
@@ -10687,8 +10958,8 @@ static void css_cq_read(const css_style *s, vector<css_cqi> *items, vector<uint3
    for a pseudo-element) of the name it gives, whose container-type gives the axes its size features need -- found by
    its style (nstyle, first), its condition answered against it (its size as known gave it: unknown without), once
    for the container while the sizes stand. 1 when it holds */
-static int css_cq_query(const css_style *s, const dom_document *d, const vector<uint32_t> *nstyle, const vector<uint32_t> *first,
-                        const vector<double> *known, double rem, uint32_t x, int pe, vector<css_cqi> *items, size_t k) {
+static int css_cq_query(const css_style *s, const net_loader *net, const dom_document *d, const vector<uint32_t> *nstyle,
+                        const vector<uint32_t> *first, const vector<double> *known, const css_env *env, uint32_t x, int pe, vector<css_cqi> *items, size_t k) {
     css_cqi it = at(*items, k);
     amb_span sp = s->cquery[it.q].text;
     const char *q = text_ptr(s, sp);
@@ -10727,13 +10998,18 @@ static int css_cq_query(const css_style *s, const dom_document *d, const vector<
         c.h = kd == 2 ? h : -1;
     }
     c.fs = s->cval[c.c0 + CSS_PROP_FONT_SIZE].num;
-    c.rem = rem;
+    c.rem = env->rem;
     c.eval = 1;
     /* the container units in a query: the small viewport's (Chromium's, where the container has no container) */
     double sw = css_cqw, sh = css_cqh;
     css_cqw = CSS_VIEWPORT_W;
     css_cqh = CSS_VIEWPORT_H;
-    int r = css_cq_cond(s, &c, q + it.ca, it.cl, 0, 0, &axes);
+    /* and a font's, the container's own */
+    css_uf_start(1, 0);
+    int r;
+    do r = css_cq_cond(s, &c, q + it.ca, it.cl, 0, 0, &axes);
+    while (css_uf_ask(s, net, c.c0, 0, 0, env->root0, 0));
+    css_uf_start(0, 0);
     css_cqw = sw;
     css_cqh = sh;
     (*items)[k].memo = r == 1;
@@ -10741,14 +11017,14 @@ static int css_cq_query(const css_style *s, const dom_document *d, const vector<
 }
 /* the rule r's @container conditions, its innermost and those it is in, hold for x (its pseudo-element, when pe): one
    query of each at least (items, cqf, cqn: css_cq_read's) */
-static int css_cq_rule_holds(const css_style *s, const dom_document *d, const vector<uint32_t> *nstyle, const vector<uint32_t> *first,
-                             const vector<double> *known, double rem, uint32_t x, int pe, uint32_t r, vector<css_cqi> *items,
+static int css_cq_rule_holds(const css_style *s, const net_loader *net, const dom_document *d, const vector<uint32_t> *nstyle,
+                             const vector<uint32_t> *first, const vector<double> *known, const css_env *env, uint32_t x, int pe, uint32_t r, vector<css_cqi> *items,
                              const vector<uint32_t> *cqf, const vector<uint32_t> *cqn) {
     int guard = 0;
     for (uint32_t q = s->rule[r].container; q && q < len(*cqf) && guard < 64; q = s->cquery[q].parent, guard++) {
         int any = 0;
         for (uint32_t k = at(*cqf, q); k < at(*cqf, q) + at(*cqn, q) && !any; k++)
-            if (css_cq_query(s, d, nstyle, first, known, rem, x, pe, items, k)) any = 1;
+            if (css_cq_query(s, net, d, nstyle, first, known, env, x, pe, items, k)) any = 1;
         if (!any) return 0;
     }
     return 1;
@@ -10796,13 +11072,14 @@ static uint32_t css_match_prox(uint32_t key) { return key >> 24 ? 256 - (key >> 
 
 /* the element x's (pseudo 0) or its pseudo-element pk's candidate rules, its match records from m0 (m1 its end) in
    their order, each one's @container answered again (its record's unmet set as it is), into matched */
-static void css_cq_matched(css_style *s, const dom_document *d, uint32_t x, uint32_t pk, uint32_t m0, uint32_t m1, vector<uint32_t> *matched) {
+static void css_cq_matched(css_style *s, const net_loader *net, const dom_document *d, uint32_t x, uint32_t pk, uint32_t m0, uint32_t m1,
+                           vector<uint32_t> *matched) {
     clear(*matched);
     for (uint32_t m = m0; m < m1 && m < s->match_len; m++) {
         if ((uint32_t)s->match[m].pseudo != pk) continue;
         uint32_t r = s->match[m].rule;
         if (s->rule[r].container) {
-            int ok = css_cq_rule_holds(s, d, &css_cq.nstyle, &css_cq.ss.first, &css_cq.known, css_cq.env.rem, x, pk != 0, r, &css_cq.items,
+            int ok = css_cq_rule_holds(s, net, d, &css_cq.nstyle, &css_cq.ss.first, &css_cq.known, &css_cq.env, x, pk != 0, r, &css_cq.items,
                                        &css_cq.cqf, &css_cq.cqn);
             s->match[m].unmet = (uint8_t)!ok;
             if (!ok) continue;
@@ -10812,16 +11089,16 @@ static void css_cq_matched(css_style *s, const dom_document *d, uint32_t x, uint
 }
 
 /* x's pseudo-elements' styles made again under its style sid, each that changed appended to out */
-static void css_cq_pseudos(css_style *s, const dom_document *d, uint32_t x, uint32_t sid, vector<uint32_t> *matched, vector<css_cust> *cust,
+static void css_cq_pseudos(css_style *s, const net_loader *net, const dom_document *d, uint32_t x, uint32_t sid, vector<uint32_t> *matched, vector<css_cust> *cust,
                            vector<css_restyled> *out) {
     uint32_t p0 = at(css_cq.pfirst, x), pn = at(css_cq.pcount, x), m0 = at(css_cq.mfirst, x), m1 = m0 + at(css_cq.mcount, x);
     for (uint32_t q = p0; q < p0 + pn && q < s->pstyle_len; q++) {
         uint32_t pk = (uint32_t)s->pstyle[q].pseudo;
-        css_cq_matched(s, d, x, pk, m0, m1, matched);
+        css_cq_matched(s, net, d, x, pk, m0, m1, matched);
         int reads = css_cq_reads(&css_cq.rule_cq, matched);
         if (reads) css_cq_bases(s, d, &css_cq.nstyle, &css_cq.ss.first, &css_cq.known, x, 1);
         uint32_t key = css_cq_key(&css_cq.cqs, reads);
-        uint32_t psid = css_style_make(s, &css_cq.env, &css_cq.ss, &css_cq.se, &css_cq.sslots, &css_cq.slists, matched, sid, 0, css_cq.initial,
+        uint32_t psid = css_style_make(s, net, &css_cq.env, &css_cq.ss, &css_cq.se, &css_cq.sslots, &css_cq.slists, matched, sid, 0, css_cq.initial,
                                        css_cq.irec, cust, &css_cq.vc, key);
         css_cqw = -1;
         css_cqh = -1;
@@ -10839,7 +11116,7 @@ static void css_cq_pseudos(css_style *s, const dom_document *d, uint32_t x, uint
     }
 }
 
-int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, double w, double h, vector<css_restyled> *out) {
+int css_container_restyle(css_style *s, const net_loader *net, const dom_document *d, uint32_t x, double w, double h, vector<css_restyled> *out) {
     if (!css_cq.on || css_cq.store != (uintptr_t)(const void *)s || css_cq.doc != (uintptr_t)(const void *)d || css_cq.revision != s->revision)
         return 0;
     if (x == 0 || x >= d->node_len || x >= len(css_cq.nstyle) || !at(css_cq.nstyle, x)) return 0;
@@ -10858,6 +11135,7 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
     css_cq.known[(size_t)x * 2] = w;
     css_cq.known[(size_t)x * 2 + 1] = h;
     css_cq_epoch++;
+    css_uf_new_root();
     /* x's subtree in the flat tree; the containers in it are unsized until layout reaches them */
     for (uint32_t y = dom_flat_walk(d, x, x); y; y = dom_flat_walk(d, y, x)) {
         size_t k = (size_t)y * 2;
@@ -10868,17 +11146,17 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
     }
     vector<uint32_t> matched;
     vector<css_cust> cust;
-    css_cq_pseudos(s, d, x, sid, &matched, &cust, out);
+    css_cq_pseudos(s, net, d, x, sid, &matched, &cust, out);
     for (uint32_t y = dom_flat_walk(d, x, x); y; y = dom_flat_walk(d, y, x)) {
         if (!css_is_element(d, y) || y >= len(css_cq.nstyle) || !at(css_cq.nstyle, y)) continue;
         uint32_t py = dom_flat_element_parent(d, y), ps = py ? at(css_cq.nstyle, py) : 0;
         uint32_t m0 = at(css_cq.mfirst, y), m1 = m0 + at(css_cq.mcount, y);
-        css_cq_matched(s, d, y, 0, m0, m1, &matched);
+        css_cq_matched(s, net, d, y, 0, m0, m1, &matched);
         int reads = css_cq_reads(&css_cq.rule_cq, &matched);
         if (reads) css_cq_bases(s, d, &css_cq.nstyle, &css_cq.ss.first, &css_cq.known, y, 0);
         uint32_t key = css_cq_key(&css_cq.cqs, reads);
         css_checks = css_is_check(d, y);
-        uint32_t ns = css_style_make(s, &css_cq.env, &css_cq.ss, &css_cq.se, &css_cq.sslots, &css_cq.slists, &matched, ps, 0, css_cq.initial,
+        uint32_t ns = css_style_make(s, net, &css_cq.env, &css_cq.ss, &css_cq.se, &css_cq.sslots, &css_cq.slists, &matched, ps, 0, css_cq.initial,
                                      css_cq.irec, &cust, &css_cq.vc, key);
         css_checks = 0;
         css_cqw = -1;
@@ -10893,7 +11171,7 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
             css_restyled ch = { y, 0, ns, at(css_cq.ss.first, ns) };
             push(out, ch);
         }
-        css_cq_pseudos(s, d, y, ns, &matched, &cust, out);
+        css_cq_pseudos(s, net, d, y, ns, &matched, &cust, out);
     }
     css_cq.styled[(size_t)x * 2] = w;
     css_cq.styled[(size_t)x * 2 + 1] = h;
@@ -11544,6 +11822,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     resize(tsc, (size_t)doc->node_len);
     resize(tdp, (size_t)doc->node_len);
     uint32_t hint_sheets[CSS_CTX_DEPTHS];
+    vector<uint32_t> tmap;                          /* the tables whose attributes ask something of their parts */
+    vector<css_tparts> tparts;
     memset(hint_sheets, 0, sizeof hint_sheets);
     vector<uint32_t> inline_sheets;                     /* the style attributes', by their tree's root */
     resize(inline_sheets, scoped ? (size_t)doc->node_len : 1);
@@ -11692,7 +11972,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         dom_node_h nowhere = { 0, 0, 0 };
         css_own_tree = xt ? node_handle(doc, xt) : nowhere;
         uint32_t hs = hint_sheets[dk], is = at(inline_sheets, xt);
-        css_element_hints(s, doc, net, x, &hs, &matched);
+        css_element_hints(s, doc, net, x, &hs, &matched, &tmap, &tparts);
         css_quirk_read = css_quirks;
         css_style_attr(s, doc, x, &is, &matched);
         css_quirk_read = 0;
@@ -11719,7 +11999,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             s->match[m.index].rule = r;
             s->match[m.index].proximity = css_match_prox(at(matched, k));
             /* a rule in an @container whose condition does not hold for the element: a match, unmet, not applied */
-            if (cq_on && s->rule[r].container && !css_cq_rule_holds(s, doc, &nstyle, &ss.first, &noknown, env.rem, x, 0, r, &cqitems, &cqf, &cqn)) {
+            if (cq_on && s->rule[r].container && !css_cq_rule_holds(s, net, doc, &nstyle, &ss.first, &noknown, &env, x, 0, r, &cqitems, &cqf, &cqn)) {
                 s->match[m.index].unmet = 1;
                 continue;
             }
@@ -11731,7 +12011,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         int reads = cq_on && css_cq_reads(&rule_cq, &matched);
         if (reads) css_cq_bases(s, doc, &nstyle, &ss.first, &noknown, x, 0);
         css_checks = css_is_check(doc, x);
-        uint32_t sid = css_style_make(s, &env, &ss, &se, &sslots, &slists, &matched, ps, px == 0, initial, irec, &cust, &vc, css_cq_key(&cqs, reads));
+        uint32_t sid = css_style_make(s, net, &env, &ss, &se, &sslots, &slists, &matched, ps, px == 0, initial, irec, &cust, &vc, css_cq_key(&cqs, reads));
         css_checks = 0;
         css_cqw = -1;
         css_cqh = -1;
@@ -11770,7 +12050,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 s->match[m.index].pseudo = (css_pseudo)pk;
                 s->match[m.index].proximity = css_match_prox(at(matched, q));
                 if (!cq_on) continue;
-                if (s->rule[r].container && !css_cq_rule_holds(s, doc, &nstyle, &ss.first, &noknown, env.rem, x, 1, r, &cqitems, &cqf, &cqn)) {
+                if (s->rule[r].container && !css_cq_rule_holds(s, net, doc, &nstyle, &ss.first, &noknown, &env, x, 1, r, &cqitems, &cqf, &cqn)) {
                     s->match[m.index].unmet = 1;
                     continue;
                 }
@@ -11779,7 +12059,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             if (cq_on) resize(matched, pkept);
             int preads = cq_on && css_cq_reads(&rule_cq, &matched);
             if (preads) css_cq_bases(s, doc, &nstyle, &ss.first, &noknown, x, 1);
-            uint32_t psid = css_style_make(s, &env, &ss, &se, &sslots, &slists, &matched, sid, 0, initial, irec, &cust, &vc, css_cq_key(&cqs, preads));
+            uint32_t psid = css_style_make(s, net, &env, &ss, &se, &sslots, &slists, &matched, sid, 0, initial, irec, &cust, &vc, css_cq_key(&cqs, preads));
             css_cqw = -1;
             css_cqh = -1;
             uint32_t pfirst0 = at(ss.first, psid);

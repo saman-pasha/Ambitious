@@ -1,0 +1,40 @@
+eval in the body, var over a param -> [2,1]
+eval in the body writes -> [3,1]
+eval in the body, no var -> [3,3]
+eval in the body, a later param read -> [1,1]
+eval fn of a later param read -> 1
+eval in a param sees params -> 2
+eval in a param sees not the body -> ["inner","outer"]
+eval in a param sees not the body fn -> ["function","outer"]
+eval in a param sees not the body var -> ["undefined","outer"]
+eval in a param, its own name -> ReferenceError: Cannot access 'a' before initialization
+eval in a param, a var of its own -> [5,5,"number"]
+eval in a param, a var of a param -> SyntaxError: Identifier 'a' has already been declared
+eval in a param, a var of an earlier param -> SyntaxError: Identifier 'b' has already been declared
+eval in a param, arguments -> 0
+eval in an arrow in a param -> [3,4]
+eval and var arguments -> object
+eval and var arguments set -> 3
+eval and var arguments, in a param too -> [3,"object"]
+eval of a pattern param -> [7,1]
+eval in a for head -> [1,2]
+eval in a for value of the outer name -> [3]
+strict eval in a param -> undefined
+with in a body over params -> [9,1]
+nested functions -> [10,3]
+update of a later param -> [3,4]
+compound of a later param -> 6
+typeof a later param in a closure -> number
+delete a later param -> false
+assign before its turn -> ReferenceError: Cannot access 'b' before initialization
+loop on a later param -> [3,3]
+generator, a later param -> [1,2]
+async, a later param -> called
+getter default -> 4
+arrow this in params -> 8
+super in params -> Am
+new.target in params -> true
+body lets of names a nested fn in params declares -> [2,1]
+many later -> [3,4]
+catch in a param -> ReferenceError
+async rejects: Cannot access 'b' before initialization

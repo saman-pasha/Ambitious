@@ -1,0 +1,352 @@
+ystar zz -> TypeError: undefined is not a function @ 30 46
+await of zz -> TypeError: zz is not async iterable @ 49 57
+sync ystar zz -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 40
+of zz -> TypeError: zz is not iterable @ 37 45
+spread zz -> TypeError: zz is not iterable @ 27 34
+new spread zz -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 39
+param zz -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 18 26
+let zz -> TypeError: zz is not iterable @ 26 32
+ystar 5 -> TypeError: undefined is not a function @ 30 45
+await of 5 -> TypeError: 5 is not async iterable @ 49 56
+sync ystar 5 -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 39
+of 5 -> TypeError: 5 is not iterable @ 37 44
+spread 5 -> TypeError: 5 is not iterable @ 27 33
+new spread 5 -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 38
+param 5 -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 11 25
+let 5 -> TypeError: 5 is not iterable @ 26 31
+ystar -5 -> TypeError: undefined is not a function @ 30 46
+await of -5 -> TypeError: -5 is not async iterable @ 49 57
+sync ystar -5 -> TypeError: number -5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 40
+of -5 -> TypeError: -5 is not iterable @ 37 45
+spread -5 -> TypeError: -5 is not iterable @ 27 34
+new spread -5 -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 39
+param -5 -> TypeError: number -5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 11 26
+let -5 -> TypeError: -5 is not iterable @ 26 32
+ystar zf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 37 48
+await of zf() -> TypeError: zf(...) is not a function or its return value is not async iterable @ 49 59
+sync ystar zf() -> TypeError: yield* (intermediate value) is not iterable @ 31 42
+of zf() -> TypeError: zf is not a function or its return value is not iterable @ 37 47
+spread zf() -> TypeError: zf is not a function or its return value is not iterable @ 27 36
+new spread zf() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 41
+param zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 18 28
+let zf() -> TypeError: zf is not a function or its return value is not iterable @ 26 34
+ystar zo.f() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 40 50
+await of zo.f() -> TypeError: zo.f(...) is not a function or its return value is not async iterable @ 52 61
+sync ystar zo.f() -> TypeError: yield* (intermediate value) is not iterable @ 34 44
+of zo.f() -> TypeError: zo.f is not a function or its return value is not iterable @ 40 49
+spread zo.f() -> TypeError: zo.f is not a function or its return value is not iterable @ 30 38
+new spread zo.f() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 43
+param zo.f() -> TypeError: zo.f is not iterable (cannot read property Symbol(Symbol.iterator)) @ 21 30
+let zo.f() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 36
+ystar zo.z -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 40 48
+await of zo.z -> TypeError: zo.z is not async iterable @ 52 59
+sync ystar zo.z -> TypeError: yield* (intermediate value) is not iterable @ 34 42
+of zo.z -> TypeError: zo.z is not iterable @ 40 47
+spread zo.z -> TypeError: zo.z is not iterable @ 30 36
+new spread zo.z -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 41
+param zo.z -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 21 28
+let zo.z -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 34
+ystar zo.u -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 40 48
+await of zo.u -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 52 59
+sync ystar zo.u -> TypeError: yield* (intermediate value) is not iterable @ 34 42
+of zo.u -> TypeError: zo.u is not iterable @ 40 47
+spread zo.u -> TypeError: zo.u is not iterable @ 30 36
+new spread zo.u -> TypeError: zo.u is not iterable (cannot read property undefined) @ 23 41
+param zo.u -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 21 28
+let zo.u -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 34
+ystar zo?.z -> TypeError: undefined is not a function @ 39 49
+await of zo?.z -> TypeError: undefined is not a function @ 51 60
+sync ystar zo?.z -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 33 43
+of zo?.z -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 39 48
+spread zo?.z -> TypeError: (intermediate value) is not iterable @ 1 37
+new spread zo?.z -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 42
+param zo?.z -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 20 29
+let zo?.z -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 35
+ystar zo?.f() -> TypeError: zo?.f is not a function @ 41 51
+await of zo?.f() -> TypeError: zo?.f is not a function @ 53 62
+sync ystar zo?.f() -> TypeError: zo?.f is not iterable (cannot read property Symbol(Symbol.iterator)) @ 35 45
+of zo?.f() -> TypeError: zo?.f is not iterable (cannot read property Symbol(Symbol.iterator)) @ 41 50
+spread zo?.f() -> TypeError: (intermediate value) is not iterable @ 1 39
+new spread zo?.f() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 44
+param zo?.f() -> TypeError: zo?.f is not iterable (cannot read property Symbol(Symbol.iterator)) @ 22 31
+let zo?.f() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 37
+ystar zf?.() -> TypeError: zf is not a function @ 41 50
+await of zf?.() -> TypeError: zf is not a function @ 53 61
+sync ystar zf?.() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 35 44
+of zf?.() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 41 49
+spread zf?.() -> TypeError: (intermediate value) is not iterable @ 1 38
+new spread zf?.() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 43
+param zf?.() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 22 30
+let zf?.() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 36
+ystar new K() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 37 51
+await of new K() -> TypeError: (intermediate value) is not a function or its return value is not async iterable @ 49 62
+sync ystar new K() -> TypeError: yield* (intermediate value) is not iterable @ 31 45
+of new K() -> TypeError: K is not a function or its return value is not iterable @ 37 50
+spread new K() -> TypeError: K is not a function or its return value is not iterable @ 27 39
+new spread new K() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 44
+param new K() -> TypeError: K is not iterable (cannot read property Symbol(Symbol.iterator)) @ 18 31
+let new K() -> TypeError: K is not a function or its return value is not iterable @ 26 37
+ystar new K -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 37 49
+await of new K -> TypeError: (intermediate value) is not a function or its return value is not async iterable @ 49 60
+sync ystar new K -> TypeError: yield* (intermediate value) is not iterable @ 31 43
+of new K -> TypeError: K is not a function or its return value is not iterable @ 37 48
+spread new K -> TypeError: K is not a function or its return value is not iterable @ 27 37
+new spread new K -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 42
+param new K -> TypeError: K is not iterable (cannot read property Symbol(Symbol.iterator)) @ 18 29
+let new K -> TypeError: K is not a function or its return value is not iterable @ 26 35
+ystar zf() || zf() -> TypeError: zf is not a function @ 45 56
+await of zf() || zf() -> TypeError: zf is not a function @ 57 67
+sync ystar zf() || zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 39 50
+of zf() || zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 45 55
+spread zf() || zf() -> TypeError: (zf || zf) is not iterable @ 32 44
+new spread zf() || zf() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 49
+param zf() || zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 36
+let zf() || zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 42
+ystar zz ?? zf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 43 54
+await of zz ?? zf() -> TypeError: (zz ?? zf(...)) is not a function or its return value is not async iterable @ 55 65
+sync ystar zz ?? zf() -> TypeError: yield* (intermediate value) is not iterable @ 37 48
+of zz ?? zf() -> TypeError: (zz ?? zf) is not a function or its return value is not iterable @ 43 53
+spread zz ?? zf() -> TypeError: (zz ?? zf) is not a function or its return value is not iterable @ 33 42
+new spread zz ?? zf() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 47
+param zz ?? zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 34
+let zz ?? zf() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 40
+ystar (zz, zf()) -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 42 54
+await of (zz, zf()) -> TypeError: (zz , zf(...)) is not a function or its return value is not async iterable @ 54 65
+sync ystar (zz, zf()) -> TypeError: yield* (intermediate value) is not iterable @ 36 48
+of (zz, zf()) -> TypeError: (zz , zf) is not a function or its return value is not iterable @ 42 53
+spread (zz, zf()) -> TypeError: (zz , zf) is not a function or its return value is not iterable @ 32 42
+new spread (zz, zf()) -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 47
+param (zz, zf()) -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 23 34
+let (zz, zf()) -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 40
+ystar zz ? zf() : zf() -> TypeError: zf is not a function @ 49 60
+await of zz ? zf() : zf() -> TypeError: zf is not a function @ 61 71
+sync ystar zz ? zf() : zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 43 54
+of zz ? zf() : zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 49 59
+spread zz ? zf() : zf() -> TypeError: (intermediate value)(intermediate value)(intermediate value) is not iterable @ 27 48
+new spread zz ? zf() : zf() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 53
+param zz ? zf() : zf() -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 30 40
+let zz ? zf() : zf() -> TypeError: (intermediate value)(intermediate value)(intermediate value) is not iterable @ 26 46
+ystar zf() + 1 -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 42 52
+await of zf() + 1 -> TypeError: (zf(...) + 1) is not async iterable @ 54 63
+sync ystar zf() + 1 -> TypeError: yield* (intermediate value) is not iterable @ 36 46
+of zf() + 1 -> TypeError: (zf + 1) is not iterable @ 42 51
+spread zf() + 1 -> TypeError: (zf + 1) is not iterable @ 32 40
+new spread zf() + 1 -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 45
+param zf() + 1 -> TypeError: number 6 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 23 32
+let zf() + 1 -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 38
+ystar { a: zf() } -> TypeError: zf is not a function @ 42 55
+await of { a: zf() } -> TypeError: zf is not a function @ 54 66
+sync ystar { a: zf() } -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 36 49
+of { a: zf() } -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 42 54
+spread { a: zf() } -> TypeError: {(intermediate value)} is not iterable @ 27 43
+new spread { a: zf() } -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 48
+param { a: zf() } -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 23 35
+let { a: zf() } -> TypeError: {(intermediate value)} is not iterable @ 26 41
+ystar zz = zf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 40 53
+await of zz = zf() -> TypeError: zz is not async iterable @ 52 64
+sync ystar zz = zf() -> TypeError: yield* (intermediate value) is not iterable @ 34 47
+of zz = zf() -> TypeError: zz is not iterable @ 40 52
+spread zz = zf() -> TypeError: zz is not iterable @ 30 41
+new spread zz = zf() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 46
+param zz = zf() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 21 33
+let zz = zf() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 39
+ystar [a] = zf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 41 54
+await of [a] = zf() -> TypeError: [a] is not async iterable @ 53 65
+sync ystar [a] = zf() -> TypeError: yield* (intermediate value) is not iterable @ 35 48
+of [a] = zf() -> TypeError: [a] is not iterable @ 41 53
+spread [a] = zf() -> TypeError: [a] is not iterable @ 31 42
+new spread [a] = zf() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 36 47
+param [a] = zf() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 22 34
+let [a] = zf() -> TypeError: [a] is not iterable @ 30 40
+ystar [a] = [1] -> ok
+await of [a] = [1] -> ok
+sync ystar [a] = [1] -> ok
+of [a] = [1] -> ok
+spread [a] = [1] -> ok
+new spread [a] = [1] -> ok
+param [a] = [1] -> ReferenceError: Cannot access 'a' before initialization @ 19 33
+let [a] = [1] -> ReferenceError: Cannot access 'a' before initialization @ 27 39
+ystar null -> TypeError: Cannot read properties of null (reading 'Symbol(Symbol.asyncIterator)') @ 30 48
+await of null -> TypeError: Cannot read properties of null (reading 'Symbol(Symbol.asyncIterator)') @ 49 59
+sync ystar null -> TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 42
+of null -> TypeError: null is not iterable @ 37 47
+spread null -> TypeError: null is not iterable @ 27 36
+new spread null -> TypeError: null is not iterable (cannot read property null) @ 23 41
+param null -> TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator)) @ 11 28
+let null -> TypeError: null is not iterable @ 26 34
+ystar undefined -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 30 53
+await of undefined -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 49 64
+sync ystar undefined -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 47
+of undefined -> TypeError: undefined is not iterable @ 37 52
+spread undefined -> TypeError: undefined is not iterable @ 27 41
+new spread undefined -> TypeError: undefined is not iterable (cannot read property undefined) @ 23 46
+param undefined -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 18 33
+let undefined -> TypeError: undefined is not iterable @ 26 39
+ystar nf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 37 48
+await of nf() -> TypeError: nf(...) is not a function or its return value is not async iterable @ 49 59
+sync ystar nf() -> TypeError: yield* (intermediate value) is not iterable @ 31 42
+of nf() -> TypeError: nf is not a function or its return value is not iterable @ 37 47
+spread nf() -> TypeError: nf is not a function or its return value is not iterable @ 27 36
+new spread nf() -> TypeError: nf is not a function @ 32 41
+param nf() -> TypeError: nf is not a function @ 18 28
+let nf() -> TypeError: nf is not a function or its return value is not iterable @ 26 34
+ystar zo.nf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 40 51
+await of zo.nf() -> TypeError: zo.nf(...) is not a function or its return value is not async iterable @ 52 62
+sync ystar zo.nf() -> TypeError: yield* (intermediate value) is not iterable @ 34 45
+of zo.nf() -> TypeError: zo.nf is not a function or its return value is not iterable @ 40 50
+spread zo.nf() -> TypeError: zo.nf is not a function or its return value is not iterable @ 30 39
+new spread zo.nf() -> TypeError: zo.nf is not a function @ 35 44
+param zo.nf() -> TypeError: zo.nf is not a function @ 21 31
+let zo.nf() -> TypeError: zo.nf is not a function or its return value is not iterable @ 29 37
+ystar new nf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not a constructor @ 37 52
+await of new nf() -> TypeError: (intermediate value) is not a constructor @ 49 63
+sync ystar new nf() -> TypeError: yield* (intermediate value) is not a constructor @ 31 46
+of new nf() -> TypeError: nf is not a constructor @ 37 51
+spread new nf() -> TypeError: nf is not a constructor @ 27 40
+new spread new nf() -> TypeError: nf is not a constructor @ 32 45
+param new nf() -> TypeError: nf is not a constructor @ 18 32
+let new nf() -> TypeError: nf is not a constructor @ 26 38
+ystar zz || nf() -> TypeError: nf is not a function @ 43 54
+await of zz || nf() -> TypeError: nf is not a function @ 55 65
+sync ystar zz || nf() -> TypeError: nf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 37 48
+of zz || nf() -> TypeError: nf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 43 53
+spread zz || nf() -> TypeError: (zz || nf) is not iterable @ 30 42
+new spread zz || nf() -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 47
+param zz || nf() -> TypeError: nf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 34
+let zz || nf() -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 40
+ystar nf() || zz -> TypeError: nf is not a function @ 37 54
+await of nf() || zz -> TypeError: nf is not a function @ 49 65
+sync ystar nf() || zz -> TypeError: nf is not a function @ 31 48
+of nf() || zz -> TypeError: nf is not a function @ 37 53
+spread nf() || zz -> TypeError: nf is not a function @ 27 42
+new spread nf() || zz -> TypeError: nf is not a function @ 32 47
+param nf() || zz -> TypeError: nf is not a function @ 18 34
+let nf() || zz -> TypeError: nf is not a function @ 26 40
+ystar (zz, nf()) -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 42 54
+await of (zz, nf()) -> TypeError: (zz , nf(...)) is not a function or its return value is not async iterable @ 54 65
+sync ystar (zz, nf()) -> TypeError: yield* (intermediate value) is not iterable @ 36 48
+of (zz, nf()) -> TypeError: (zz , nf) is not a function or its return value is not iterable @ 42 53
+spread (zz, nf()) -> TypeError: (zz , nf) is not a function or its return value is not iterable @ 32 42
+new spread (zz, nf()) -> TypeError: nf is not a function @ 37 47
+param (zz, nf()) -> TypeError: nf is not a function @ 23 34
+let (zz, nf()) -> TypeError: (zz , nf) is not a function or its return value is not iterable @ 31 40
+ystar zf()() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 41 50
+await of zf()() -> TypeError: zf(...)(...) is not a function or its return value is not async iterable @ 53 61
+sync ystar zf()() -> TypeError: yield* (intermediate value) is not iterable @ 35 44
+of zf()() -> TypeError: zf is not a function or its return value is not iterable @ 41 49
+spread zf()() -> TypeError: zf is not a function or its return value is not iterable @ 31 38
+new spread zf()() -> TypeError: zf(...) is not a function @ 36 43
+param zf()() -> TypeError: zf(...) is not a function @ 22 30
+let zf()() -> TypeError: zf is not a function or its return value is not iterable @ 30 36
+ystar zf(1)(2) -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 42 52
+await of zf(1)(2) -> TypeError: zf(...)(...) is not a function or its return value is not async iterable @ 54 63
+sync ystar zf(1)(2) -> TypeError: yield* (intermediate value) is not iterable @ 36 46
+of zf(1)(2) -> TypeError: zf is not a function or its return value is not iterable @ 42 51
+spread zf(1)(2) -> TypeError: zf is not a function or its return value is not iterable @ 32 40
+new spread zf(1)(2) -> TypeError: zf(...) is not a function @ 37 45
+param zf(1)(2) -> TypeError: zf(...) is not a function @ 23 32
+let zf(1)(2) -> TypeError: zf is not a function or its return value is not iterable @ 31 38
+ystar zf`x` -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 39 49
+await of zf`x` -> TypeError: zf(...) is not a function or its return value is not async iterable @ 51 60
+sync ystar zf`x` -> TypeError: yield* (intermediate value) is not iterable @ 33 43
+of zf`x` -> TypeError: zf is not a function or its return value is not iterable @ 39 48
+spread zf`x` -> TypeError: zf is not a function or its return value is not iterable @ 29 37
+new spread zf`x` -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 42
+param zf`x` -> TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator)) @ 20 29
+let zf`x` -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 35
+ystar await zf() -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 37
+await of await zf() -> TypeError: (intermediate value) is not async iterable @ 49
+sync ystar await zf() -> SyntaxError: await is only valid in async functions and the top level bodies of modules @ 
+of await zf() -> SyntaxError: Unexpected identifier 'zf' @ 
+spread await zf() -> SyntaxError: Unexpected identifier 'zf' @ 
+new spread await zf() -> SyntaxError: missing ) after argument list @ 
+param await zf() -> SyntaxError: Unexpected identifier 'zf' @ 
+let await zf() -> SyntaxError: await is only valid in async functions and the top level bodies of modules @ 
+ystar await zf -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 37
+await of await zf -> TypeError: (intermediate value) is not async iterable @ 49
+sync ystar await zf -> SyntaxError: await is only valid in async functions and the top level bodies of modules @ 
+of await zf -> SyntaxError: Unexpected identifier 'zf' @ 
+spread await zf -> SyntaxError: Unexpected identifier 'zf' @ 
+new spread await zf -> SyntaxError: missing ) after argument list @ 
+param await zf -> SyntaxError: Unexpected identifier 'zf' @ 
+let await zf -> SyntaxError: await is only valid in async functions and the top level bodies of modules @ 
+ystar zz++ -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 39 48
+await of zz++ -> TypeError: (zz++) is not async iterable @ 51 59
+sync ystar zz++ -> TypeError: yield* (intermediate value) is not iterable @ 33 42
+of zz++ -> TypeError: (zz++) is not iterable @ 39 47
+spread zz++ -> TypeError: (zz++) is not iterable @ 29 36
+new spread zz++ -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 41
+param zz++ -> TypeError: number 11 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 20 28
+let zz++ -> TypeError: number 12 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 34
+ystar `x${1}`.length -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 45 58
+await of `x${1}`.length -> TypeError: 1.length is not async iterable @ 57 69
+sync ystar `x${1}`.length -> TypeError: yield* (intermediate value) is not iterable @ 39 52
+of `x${1}`.length -> TypeError: 1.length is not iterable @ 45 57
+spread `x${1}`.length -> TypeError: 1.length is not iterable @ 35 46
+new spread `x${1}`.length -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 51
+param `x${1}`.length -> TypeError: number 2 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 38
+let `x${1}`.length -> TypeError: number 2 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 44
+ystar zo[zf()] -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 39 52
+await of zo[zf()] -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 51 63
+sync ystar zo[zf()] -> TypeError: yield* (intermediate value) is not iterable @ 33 46
+of zo[zf()] -> TypeError: zo[zf] is not iterable @ 39 51
+spread zo[zf()] -> TypeError: zo[zf] is not iterable @ 29 40
+new spread zo[zf()] -> TypeError: zo[zf(...)] is not iterable (cannot read property undefined) @ 23 45
+param zo[zf()] -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 20 32
+let zo[zf()] -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 38
+ystar zo["z"] -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 39 51
+await of zo["z"] -> TypeError: zo.z is not async iterable @ 51 62
+sync ystar zo["z"] -> TypeError: yield* (intermediate value) is not iterable @ 33 45
+of zo["z"] -> TypeError: zo.z is not iterable @ 39 50
+spread zo["z"] -> TypeError: zo.z is not iterable @ 29 39
+new spread zo["z"] -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 44
+param zo["z"] -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 20 31
+let zo["z"] -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 37
+ystar function () {} -> TypeError: undefined is not a function @ 30 58
+await of function () {} -> TypeError: (intermediate value) is not async iterable @ 49 69
+sync ystar function () {} -> TypeError: function is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 52
+of function () {} -> TypeError: (intermediate value) is not iterable @ 37 57
+spread function () {} -> TypeError: (intermediate value) is not iterable @ 27 46
+new spread function () {} -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 51
+param function () {} -> TypeError: function is not iterable (cannot read property Symbol(Symbol.iterator)) @ 11 38
+let function () {} -> TypeError: (intermediate value) is not iterable @ 26 44
+ystar class {} -> TypeError: undefined is not a function @ 30 52
+await of class {} -> TypeError: (intermediate value) is not async iterable @ 49 63
+sync ystar class {} -> TypeError: function is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 46
+of class {} -> TypeError: (intermediate value) is not iterable @ 37 51
+spread class {} -> TypeError: (intermediate value) is not iterable @ 27 40
+new spread class {} -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 45
+param class {} -> TypeError: function is not iterable (cannot read property Symbol(Symbol.iterator)) @ 11 32
+let class {} -> TypeError: (intermediate value) is not iterable @ 26 38
+ystar () => 1 -> TypeError: undefined is not a function @ 30 51
+await of () => 1 -> TypeError: (intermediate value) is not async iterable @ 49 62
+sync ystar () => 1 -> TypeError: function is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 45
+of () => 1 -> TypeError: (intermediate value) is not iterable @ 37 50
+spread () => 1 -> TypeError: (intermediate value) is not iterable @ 27 39
+new spread () => 1 -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 44
+param () => 1 -> TypeError: function is not iterable (cannot read property Symbol(Symbol.iterator)) @ 11 31
+let () => 1 -> TypeError: (intermediate value) is not iterable @ 26 37
+ystar /a/ -> TypeError: undefined is not a function @ 30 47
+await of /a/ -> TypeError: /a/ is not async iterable @ 49 58
+sync ystar /a/ -> TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator)) @ 24 41
+of /a/ -> TypeError: /a/ is not iterable @ 37 46
+spread /a/ -> TypeError: /a/ is not iterable @ 27 35
+new spread /a/ -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 40
+param /a/ -> TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator)) @ 11 27
+let /a/ -> TypeError: /a/ is not iterable @ 26 33
+ystar this.q -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 42 50
+await of this.q -> TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)') @ 54 61
+sync ystar this.q -> TypeError: yield* (intermediate value) is not iterable @ 36 44
+of this.q -> TypeError: this.q is not iterable @ 42 49
+spread this.q -> TypeError: this.q is not iterable @ 32 38
+new spread this.q -> TypeError: this.q is not iterable (cannot read property undefined) @ 23 43
+param this.q -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 23 30
+let this.q -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 36
+ystar typeof zz === 1 -> TypeError: yield* (intermediate value)(intermediate value)(intermediate value)(intermediate value) is not async iterable @ 47 59
+await of typeof zz === 1 -> TypeError: ((typeof zz) === 1) is not async iterable @ 59 70
+sync ystar typeof zz === 1 -> TypeError: yield* (intermediate value) is not iterable @ 41 53
+of typeof zz === 1 -> TypeError: ((typeof zz) === 1) is not iterable @ 47 58
+spread typeof zz === 1 -> TypeError: ((typeof zz) === 1) is not iterable @ 37 47
+new spread typeof zz === 1 -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 23 52
+param typeof zz === 1 -> TypeError: boolean false is not iterable (cannot read property Symbol(Symbol.iterator)) @ 28 39
+let typeof zz === 1 -> TypeError: boolean false is not iterable (cannot read property Symbol(Symbol.iterator)) @ 26 45

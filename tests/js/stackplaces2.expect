@@ -1,0 +1,315 @@
+"(function (a) { return a + 1; })(T)" -> Error: v @ 1:26 1:33
+"(function (a) { a + 1; })(T)" -> Error: v @ 1:19 1:26
+"(function (a) { a += 1; })(T)" -> Error: v @ 1:17 1:27
+"(function (a) { a++; })(T)" -> Error: v @ 1:17 1:24
+"(function (a) { ++a; })(T)" -> Error: v @ 1:17 1:24
+"(function (a) { return -a; })(T)" -> Error: v @ 1:24 1:30
+"(function (a) { return `${a}`; })(T)" -> Error: s @ 1:17 1:34
+"(function (a) { return `x${a}y`; })(T)" -> Error: s @ 1:28 1:36
+"(function (a) { return a.b.c; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:28 1:33
+"(function (a) { a.b.c; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:21 1:26
+"(function (a) { a.b.c = 1; })({})" -> TypeError: Cannot set properties of undefined (setting 'c') @ 1:23 1:30
+"(function (a) { a.b.c(); })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:21 1:28
+"(function (a) { a.b(); })({})" -> TypeError: a.b is not a function @ 1:19 1:26
+"(function (a) { a(); })({})" -> TypeError: a is not a function @ 1:17 1:24
+"(function (a) { return a(); })({})" -> TypeError: a is not a function @ 1:24 1:31
+"(function (a) { var x = a(); })({})" -> TypeError: a is not a function @ 1:25 1:32
+"(function (a) { a.b.c += 1; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:19 1:31
+"(function (a) { a.b.c++; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:19 1:28
+"(function (a) { return a[T]; })({})" -> Error: s @ 1:25 1:32
+"(function (a) { a[T]; })({})" -> Error: s @ 1:18 1:25
+"(function (a) { return delete a.b; })()" -> TypeError: Cannot convert undefined or null to object @ 1:17 1:38
+"(function (a) { delete a.b; })()" -> TypeError: Cannot convert undefined or null to object @ 1:17 1:31
+"(function (a) { throw a.b.c; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:27 1:32
+"(function (a) { throw nope; })({})" -> ReferenceError: nope is not defined @ 1:17 1:31
+"(function (a) { return nope; })({})" -> ReferenceError: nope is not defined @ 1:17 1:32
+"(function (a) { nope; })({})" -> ReferenceError: nope is not defined @ 1:17 1:25
+"(function (a) { var x = nope; })({})" -> ReferenceError: nope is not defined @ 1:25 1:33
+"(function (a) { a = nope; })({})" -> ReferenceError: nope is not defined @ 1:17 1:29
+"(function (a) { a.x = nope; })({})" -> ReferenceError: nope is not defined @ 1:23 1:31
+"(function (a) { return a + nope; })({})" -> ReferenceError: nope is not defined @ 1:28 1:36
+"(function (a) { return nope + a; })({})" -> ReferenceError: nope is not defined @ 1:17 1:36
+"(function (a) { if (nope) a; })({})" -> ReferenceError: nope is not defined @ 1:17 1:32
+"(function (a) { if (a.b.c) a; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:25 1:33
+"(function (a) { while (nope) a; })({})" -> ReferenceError: nope is not defined @ 1:24 1:35
+"(function (a) { for (;nope;) a; })({})" -> ReferenceError: nope is not defined @ 1:23 1:35
+"(function (a) { for (nope;;) a; })({})" -> ReferenceError: nope is not defined @ 1:22 1:35
+"(function (a) { for (var i = 0; i < 1; nope) i++; })({})" -> ReferenceError: nope is not defined @ 1:40 1:53
+"(function (a) { switch (nope) { } })({})" -> ReferenceError: nope is not defined @ 1:17 1:37
+"(function (a) { switch (1) { case nope: } })({})" -> ReferenceError: nope is not defined @ 1:35 1:45
+"(function (a) { return a ? nope : 1; })({})" -> ReferenceError: nope is not defined @ 1:28 1:40
+"(function (a) { return a && nope; })({})" -> ReferenceError: nope is not defined @ 1:29 1:37
+"(function (a) { return a, nope; })({})" -> ReferenceError: nope is not defined @ 1:27 1:35
+"(function (a) { a, nope; })({})" -> ReferenceError: nope is not defined @ 1:20 1:28
+"(function (a) { return nope(); })({})" -> ReferenceError: nope is not defined @ 1:17 1:34
+"(function (a) { nope(); })({})" -> ReferenceError: nope is not defined @ 1:17 1:27
+"(function (a) { return a(nope); })(() => 1)" -> ReferenceError: nope is not defined @ 1:26 1:35
+"(function (a) { return [nope]; })({})" -> ReferenceError: nope is not defined @ 1:25 1:34
+"(function (a) { return { x: nope }; })({})" -> ReferenceError: nope is not defined @ 1:29 1:39
+"(function (a) { return { x: 1, y: nope }; })({})" -> ReferenceError: nope is not defined @ 1:35 1:45
+"(function (a) { return typeof nope.x; })({})" -> ReferenceError: nope is not defined @ 1:17 1:41
+"(function (a) { return !nope; })({})" -> ReferenceError: nope is not defined @ 1:17 1:33
+"(function (a) { return void nope; })({})" -> ReferenceError: nope is not defined @ 1:17 1:37
+"(function (a) { return (nope); })({})" -> ReferenceError: nope is not defined @ 1:17 1:34
+"(function (a) { return function () { return nope; }(); })({})" -> ReferenceError: nope is not defined @ 1:38 1:52 1:58
+"(a => nope)()" -> ReferenceError: nope is not defined @ 1:7 1:12
+"(a => a.b.c)({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:11 1:13
+"(a => a + 1)(T)" -> Error: v @ 1:9 1:13
+"(a => { nope })()" -> ReferenceError: nope is not defined @ 1:9 1:16
+"(function (a) { return a.b.c.d.e; })({ b: {} })" -> TypeError: Cannot read properties of undefined (reading 'd') @ 1:30 1:37
+"(function (a) { return a\n.b\n.c; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 3:2 3:7
+"(function (a) { return a\n.b\n(1); })({})" -> TypeError: a.b is not a function @ 2:2 3:8
+"(function (a) {\n  var b = 1;\n  return b +\n    a;\n})(T)" -> Error: v @ 3:12 5:3
+"(function (a) { with (a) return T + 1; })({})" -> Error: v @ 1:35 1:42
+"(function (a) { with (a) return zork; })({})" -> ReferenceError: zork is not defined @ 1:26 1:41
+"(function (a) { with (a) zork(); })({})" -> ReferenceError: zork is not defined @ 1:26 1:36
+"(function (a) { with (nope) return 1; })({})" -> ReferenceError: nope is not defined @ 1:17 1:41
+"(function (a) { with (a.b) return 1; })({})" -> TypeError: Cannot convert undefined or null to object @ 1:25 1:40
+"x1; let x1 = 1" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"f1(); let y1 = 1; function f1() { return y1; }" -> ReferenceError: Cannot access 'y1' before initialization @ 1:35 1:1
+"(function () { x; let x = 1; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:32
+"(function () { return x; let x = 1; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:39
+"(function () { return 1 + x; let x = 1; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:27 1:43
+"(function () { x = 1; let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:18 1:32
+"(function () { x += 1; let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:33
+"(function () { x++; let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:30
+"(function () { typeof x; let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:35
+"(function () { (() => x)(); let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:23 1:25 1:38
+"(function () { (() => { x = 1 })(); let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:27 1:33 1:46
+"(function () { x(); let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:30
+"(function () { x.y; let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:30
+"(function () { new x; let x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:16 1:32
+"(function () { let x = x; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:24 1:29
+"(function () { let x = x + 1; })()" -> ReferenceError: Cannot access 'x' before initialization @ 1:24 1:33
+"(function () { const c = 1; c = 2; })()" -> TypeError: Assignment to constant variable. @ 1:31 1:38
+"(function () { const c = 1; c += 2; })()" -> TypeError: Assignment to constant variable. @ 1:31 1:39
+"(function () { const c = 1; c++; })()" -> TypeError: Assignment to constant variable. @ 1:30 1:36
+"(function () { const c = 1; ++c; })()" -> TypeError: Assignment to constant variable. @ 1:31 1:36
+"(function () { const c = 1; return c = nope; })()" -> ReferenceError: nope is not defined @ 1:29 1:48
+"(function () { const c = 1; (() => c = 3)(); })()" -> TypeError: Assignment to constant variable. @ 1:38 1:42 1:48
+"(function () { const c = 1; [c] = [2]; })()" -> TypeError: Assignment to constant variable. @ 1:30 1:42
+"(function () { const c = 1; ({ c } = {}); })()" -> TypeError: Assignment to constant variable. @ 1:32 1:45
+"(function () { const c = 1; for (c of [1]); })()" -> TypeError: Assignment to constant variable. @ 1:34 1:47
+"(function () { const c = 1; for (c in { a: 1 }); })()" -> TypeError: Assignment to constant variable. @ 1:34 1:52
+"(function () { new C; class C { } })()" -> ReferenceError: Cannot access 'C' before initialization @ 1:16 1:37
+"(function () { class C { static x = C.nope.y; } })()" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:44 1:11 1:51
+"(function () { class C extends C { } })()" -> ReferenceError: Cannot access 'C' before initialization @ 1:32 1:40
+"(function g(a = b, b) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:17 1:27
+"(function g(a = nope) { })()" -> ReferenceError: nope is not defined @ 1:17 1:27
+"(function g({ a }) { })()" -> TypeError: Cannot destructure property 'a' of 'undefined' as it is undefined. @ 1:15 1:24
+"(function g({ a: { b } }) { })({})" -> TypeError: Cannot read properties of undefined (reading 'b') @ 1:20 1:31
+"(function g([a]) { })()" -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:12 1:22
+"(function g([a]) { })(1)" -> TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:12 1:22
+"(function g(a, { b }) { })(1)" -> TypeError: Cannot destructure property 'b' of 'undefined' as it is undefined. @ 1:18 1:27
+"(({ a }) => a)()" -> TypeError: Cannot destructure property 'a' of 'undefined' as it is undefined. @ 1:5 1:15
+"(([a]) => a)()" -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:2 1:13
+"(function g({}) { })()" -> TypeError: Cannot destructure 'undefined' as it is undefined. @ 1:13 1:21
+"(function g({ [T]: a }) { })({})" -> Error: s @ 1:16 1:29
+"(function g({ a = nope }) { })({})" -> ReferenceError: nope is not defined @ 1:19 1:31
+"(function g(...[{ a }]) { })()" -> TypeError: Cannot read properties of undefined (reading 'a') @ 1:19 1:29
+"var { a } = null" -> TypeError: Cannot destructure property 'a' of 'null' as it is null. @ 1:7
+"var { a: b } = null" -> TypeError: Cannot destructure property 'a' of 'null' as it is null. @ 1:10
+"var { a, b } = undefined" -> TypeError: Cannot destructure property 'a' of 'undefined' as it is undefined. @ 1:7
+"var {} = null" -> TypeError: Cannot destructure 'null' as it is null. @ 1:5
+"var { a: { b } } = {}" -> TypeError: Cannot read properties of undefined (reading 'b') @ 1:12
+"var { a: { b: { c } } } = { a: {} }" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:17
+"var { ...r } = null" -> TypeError: Cannot destructure 'null' as it is null. @ 1:10
+"var { [T]: q } = {}" -> Error: s @ 1:8
+"var { [nope]: q } = {}" -> ReferenceError: nope is not defined @ 1:8
+"(function (o) { var { a } = o; })()" -> TypeError: Cannot destructure property 'a' of 'o' as it is undefined. @ 1:23 1:34
+"(function (o) { var { a: { b } } = o; })({})" -> TypeError: Cannot read properties of undefined (reading 'b') @ 1:28 1:41
+"(function (o) { var {} = o; })()" -> TypeError: Cannot destructure 'o' as it is undefined. @ 1:21 1:31
+"(function (o) { const { a, b: { c } } = o; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:33 1:46
+"(function (o) { let x; ({ x } = o); })()" -> TypeError: Cannot destructure property 'x' of 'o' as it is undefined. @ 1:27 1:39
+"(function (o) { let x; ({ x: x } = o); })()" -> TypeError: Cannot destructure property 'x' of 'o' as it is undefined. @ 1:30 1:42
+"(function (o) { ({ x: o.y.z } = {}); })({})" -> TypeError: Cannot set properties of undefined (setting 'z') @ 1:25 1:40
+"(function (o) { ({ x: o.y } = o.z); })({})" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:23 1:39
+"(function (o) { ({} = o); })()" -> TypeError: Cannot destructure 'o' as it is undefined. @ 1:18 1:29
+"(function (o) { var [a] = o; })()" -> TypeError: o is not iterable @ 1:27 1:32
+"(function (o) { var [a] = o; })({})" -> TypeError: o is not iterable @ 1:27 1:32
+"(function (o) { var [a] = o; })(IT)" -> Error: i @ 1:27 1:32
+"(function (o) { var [a] = o; })(IN)" -> Error: n @ 1:22 1:32
+"(function (o) { var [a] = o; })(IX)" -> TypeError: Iterator result 5 is not an object @ 1:22 1:32
+"(function (o) { var [a] = o; })(IR)" -> Error: r @ 1:22 1:32
+"(function (o) { var [a, b] = o; })(IN)" -> Error: n @ 1:22 1:35
+"(function (o) { var [, a] = o; })(IN)" -> Error: n @ 1:29 1:34
+"(function (o) { var [a = nope] = o; })([])" -> ReferenceError: nope is not defined @ 1:26 1:39
+"(function (o) { var [...a] = o; })(IN)" -> Error: n @ 1:22 1:35
+"(function (o) { var [...a] = o; })(IT)" -> Error: i @ 1:30 1:35
+"(function (o) { var [[a]] = o; })([1])" -> TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:22 1:34
+"(function (o) { var [{ a }] = o; })([])" -> TypeError: Cannot read properties of undefined (reading 'a') @ 1:24 1:36
+"(function (o) { let x; [x] = o; })()" -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:28 1:35
+"(function (o) { [o.a.b] = [1]; })({})" -> TypeError: Cannot set properties of undefined (setting 'b') @ 1:20 1:34
+"(function (o) { [o.a.b = 1] = []; })({})" -> TypeError: Cannot set properties of undefined (setting 'b') @ 1:20 1:37
+"(function (o) { var { a } = o.b.c; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:33 1:38
+"(function (o) { var [a] = o.b; })({})" -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:27 1:34
+"(function (o) { var [a] = o(); })(() => 1)" -> TypeError: o is not a function or its return value is not iterable @ 1:27 1:34
+"(function (o) { for (var { a } of [null]); })()" -> TypeError: Cannot destructure property 'a' of '.for' as it is null. @ 1:28 1:46
+"(function (o) { for (var [a] of [1]); })()" -> TypeError: .for is not iterable @ 1:28 1:41
+"(function (o) { for (var { a: { b } } of [{}]); })()" -> TypeError: Cannot read properties of undefined (reading 'b') @ 1:33 1:51
+"(function (o) { try { throw null; } catch ({ a }) { } })()" -> TypeError: Cannot destructure property 'a' of '.catch' as it is null. @ 1:46 1:57
+"(function (o) { for (var x of o); })()" -> TypeError: o is not iterable @ 1:31 1:37
+"(function (o) { for (var x of o); })(5)" -> TypeError: o is not iterable @ 1:31 1:37
+"(function (o) { for (var x of o.a); })({})" -> TypeError: o.a is not iterable @ 1:33 1:39
+"(function (o) { for (var x of o); })(IT)" -> Error: i @ 1:31 1:37
+"(function (o) { for (var x of o); })(IN)" -> Error: n @ 1:26 1:37
+"(function (o) { for (var x of o); })(IX)" -> TypeError: Iterator result 5 is not an object @ 1:26 1:37
+"(function (o) { for (var x of o) break; })(IR)" -> Error: r @ 1:34 1:43
+"(function (o) { for (var x of o) return; })(IR)" -> Error: r @ 1:34 1:44
+"(function (o) { for (var x of o) throw 1; })(IR)" -> not an error: 1
+"(function (o) { for (var x of o) nope; })([1])" -> ReferenceError: nope is not defined @ 1:34 1:42
+"(function (o) { for (let x of o) { x.y.z; } })([1])" -> TypeError: Cannot read properties of undefined (reading 'z') @ 1:40 1:47
+"(function (o) { for (o.a.b of [1]); })({})" -> TypeError: Cannot set properties of undefined (setting 'b') @ 1:24 1:39
+"(function (o) { for (var x of nope); })({})" -> ReferenceError: nope is not defined @ 1:31 1:40
+"(function (o) { for (var x in nope); })({})" -> ReferenceError: nope is not defined @ 1:31 1:40
+"(function (o) { for (var x in o.a.b); })({})" -> TypeError: Cannot read properties of undefined (reading 'b') @ 1:35 1:41
+"(function (o) { for (o.a.b in { q: 1 }); })({})" -> TypeError: Cannot set properties of undefined (setting 'b') @ 1:26 1:44
+"(function (o) { for (var x in o); })(PX)" -> Error: po @ 1:31 1:37
+"for (var x of 5);" -> TypeError: 5 is not iterable @ 1:15
+"for (var x of IT);" -> Error: i @ 1:15
+"for (var x of IN);" -> Error: n @ 1:10
+"for (let x of nope);" -> ReferenceError: nope is not defined @ 1:15
+"[...5]" -> TypeError: 5 is not iterable @ 1:5
+"[...IT]" -> Error: i @ 1:5
+"[1, ...IT]" -> Error: i @ 1:8
+"[...IN]" -> Error: n @ 1:5
+"[1, ...[2], ...IN]" -> Error: n @ 1:16
+"Math.max(...5)" -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 1:6
+"Math.max(...IT)" -> Error: i @ 1:6
+"Math.max(1, ...IN)" -> Error: n @ 1:6
+"Math.max(...IT, 1)" -> Error: i @ 1:13
+"Math.max(...5, 1)" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:13
+"new Array(...5)" -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 1:1
+"new Array(...IT)" -> Error: i @ 1:1
+"new Array(...IN, 1)" -> Error: n @ 1:14
+"(function (o) { return [...o]; })()" -> TypeError: o is not iterable @ 1:28 1:34
+"(function (o) { return f(...o); function f() { } })()" -> TypeError: o is not iterable (cannot read property undefined) @ 1:24 1:52
+"(function (o) { return o.f(...o.g); })({ f() { } })" -> TypeError: o.g is not iterable (cannot read property undefined) @ 1:26 1:39
+"(function (o) { return { ...o.g.h }; })({})" -> TypeError: Cannot read properties of undefined (reading 'h') @ 1:33 1:40
+"(function (o) { return { a: 1, ...o.g.h }; })({})" -> TypeError: Cannot read properties of undefined (reading 'h') @ 1:39 1:46
+"(function (o) { return { a: 1, ...o }; })(O)" -> Error: g @ 1:35 1:42
+"(function (o) { return { ...o, a: 1 }; })(O)" -> Error: g @ 1:17 1:42
+"(function () { class A extends 5 { } })()" -> TypeError: Class extends value 5 is not a constructor or null @ 1:11 1:40
+"(function () { class A extends null { } new A; })()" -> TypeError: Super constructor null of A is not a constructor @ 1:16 1:41 1:50
+"(function () { class A extends (() => 1) { } })()" -> TypeError: Class extends value () => 1 is not a constructor or null @ 1:11 1:48
+"(function (o) { class A extends o.b.c { } })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:37 1:45
+"class A2 extends undefined { }" -> TypeError: Class extends value undefined is not a constructor or null @ 1:18
+"class A3 extends nope { }" -> ReferenceError: nope is not defined @ 1:18
+"(function () { class A { } A(); })()" -> TypeError: Class constructor A cannot be invoked without 'new' @ 1:28 1:35
+"(function () { class A { constructor() { this.x.y; } } new A; })()" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:49 1:56 1:65
+"(function () { class A { x = this.y.z; } new A; })()" -> TypeError: Cannot read properties of undefined (reading 'z') @ 1:37 1:16 1:42 1:51
+"(function () { class A { x = nope; } new A; })()" -> ReferenceError: nope is not defined @ 1:30 1:16 1:38 1:47
+"(function () { class A { static x = nope; } })()" -> ReferenceError: nope is not defined @ 1:37 1:11 1:47
+"(function () { class A { static { nope; } } })()" -> ReferenceError: nope is not defined @ 1:35 1:11 1:47
+"(function () { class A { static { this.y.z; } } })()" -> TypeError: Cannot read properties of undefined (reading 'z') @ 1:42 1:11 1:51
+"(function () { class A { } class B extends A { constructor() { } } new B; })()" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:59 1:68 1:77
+"(function () { class A { } class B extends A { constructor() { this.x = 1; super(); } } new B; })()" -> ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor @ 1:64 1:89 1:98
+"(function () { class A { } class B extends A { constructor() { super(); super(); } } new B; })()" -> ReferenceError: Super constructor may only be called once @ 1:73 1:86 1:95
+"(function () { class A { } class B extends A { constructor() { return 1; } } new B; })()" -> TypeError: Derived constructors may only return object or undefined @ 1:78 1:87
+"(function () { class A { constructor() { nope; } } class B extends A { } new B; })()" -> ReferenceError: nope is not defined @ 1:42 1:52 1:74 1:83
+"(function () { class A { constructor() { nope; } } class B extends A { constructor() { super(); } } new B; })()" -> ReferenceError: nope is not defined @ 1:42 1:88 1:101 1:110
+"(function () { class A { constructor() { nope; } } class B extends A { constructor() { var x = 1; super(x, 2); } } new B; })()" -> ReferenceError: nope is not defined @ 1:42 1:99 1:116 1:125
+"(function () { class A { } class B extends A { m() { super.zz(); } } new B().m(); })()" -> TypeError: (intermediate value).zz is not a function @ 1:60 1:78 1:85
+"(function () { class A { } class B extends A { m() { return super.zz.y; } } new B().m(); })()" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:70 1:85 1:92
+"(function () { class A { get g() { throw new Error(\"x\"); } } class B extends A { m() { return super.g; } } new B().m(); })()" -> Error: x @ 1:42 1:101 1:116 1:123
+"(function () { class A { set g(v) { throw new Error(\"x\"); } } class B extends A { m() { super.g = 1; } } new B().m(); })()" -> Error: x @ 1:43 1:97 1:114 1:121
+"(function () { class A { get g() { throw new Error(\"x\"); } } class B extends A { m() { return super[\"g\"]; } } new B().m(); })()" -> Error: x @ 1:42 1:100 1:119 1:126
+"(function () { class A { #x; static m(o) { return o.#x; } } A.m({}); })()" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:53 1:63 1:72
+"(function () { class A { #x; static m(o) { o.#x = 1; } } A.m({}); })()" -> TypeError: Cannot write private member #x to an object whose class did not declare it @ 1:49 1:60 1:69
+"(function () { class A { #x() { } static m(o) { o.#x(); } } A.m({}); })()" -> TypeError: Receiver must be an instance of class A @ 1:51 1:63 1:72
+"(function () { class A { #x; static m(o) { return #x in o; } } A.m(1); })()" -> TypeError: Cannot use 'in' operator to search for '#x' in 1 @ 1:54 1:66 1:74
+"(function () { class A { get #x() { throw new Error(\"x\"); } m() { return this.#x; } } new A().m(); })()" -> Error: x @ 1:43 1:79 1:95 1:102
+"(function () { class A { get #x() { return 1; } m() { this.#x = 1; } } new A().m(); })()" -> TypeError: '#x' was defined without a setter @ 1:60 1:80 1:87
+"(function () { class A { #x() { } m() { this.#x = 1; } } new A().m(); })()" -> TypeError: Private method '#x' is not writable @ 1:46 1:66 1:73
+"(function () { class A { #x; static m(o) { o.#x++; } } A.m({}); })()" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:45 1:58 1:67
+"(function* () { yield nope; })().next()" -> ReferenceError: nope is not defined @ 1:17 1:34
+"(function* () { nope; yield 1; })().next()" -> ReferenceError: nope is not defined @ 1:17 1:37
+"(function* () { yield* 5; })().next()" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:17 1:32
+"(function* () { yield* IT; })().next()" -> Error: i @ 1:17 1:33
+"(function* () { yield* IN; })().next()" -> Error: n @ 1:17 1:33
+"(function* () { yield* IX; })().next()" -> TypeError: Iterator result 5 is not an object @ 1:17 1:33
+"(function* () { var x = yield; x.y; })().next()" -> value [object Object]
+"(function () { var g = (function* () { var x = yield 1; x.y; })(); g.next(); g.next(); })()" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:59 1:80 1:90
+"(function () { var g = (function* () { yield 1; })(); g.next(); g.throw(new Error(\"thrown\")); })()" -> Error: thrown @ 1:73 1:97
+"(function () { var g = (function* () { g.next(); yield 1; })(); g.next(); })()" -> TypeError: Generator is already running @ 1:42 1:67 1:77
+"[...(function* () { yield 1; nope; })()]" -> ReferenceError: nope is not defined @ 1:30 1:38
+"new.target" -> SyntaxError: new.target expression is not allowed here @ 
+"(function () { return new.target.x; })()" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:34 1:39
+"(function () { \"use strict\"; this.x; })()" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:35 1:40
+"(function () { \"use strict\"; this.x(); })()" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:35 1:42
+"(function () { \"use strict\"; undefinedVar = 1; })()" -> ReferenceError: undefinedVar is not defined @ 1:43 1:50
+"(function () { \"use strict\"; Object.freeze([1])[0] = 2; })()" -> TypeError: Cannot assign to read only property '0' of object '[object Array]' @ 1:52 1:59
+"(function (o) { \"use strict\"; o.a = 2; })(Object.freeze({ a: 1 }))" -> TypeError: Cannot assign to read only property 'a' of object '#<Object>' @ 1:35 1:42
+"(function (o) { \"use strict\"; o[\"a\"] = 2; })(Object.freeze({ a: 1 }))" -> TypeError: Cannot assign to read only property 'a' of object '#<Object>' @ 1:38 1:45
+"(function (o) { \"use strict\"; delete o.a; })(Object.freeze({ a: 1 }))" -> TypeError: Cannot delete property 'a' of #<Object> @ 1:31 1:45
+"(function (o) { \"use strict\"; o.a++; })(Object.freeze({ a: 1 }))" -> TypeError: Cannot assign to read only property 'a' of object '#<Object>' @ 1:34 1:40
+"(function (o) { \"use strict\"; o.a += 1; })({ get a() { return 1; } })" -> TypeError: Cannot set property a of #<Object> which has only a getter @ 1:35 1:43
+"(function (o) { \"use strict\"; o.length = 1; })(\"abc\")" -> TypeError: Cannot assign to read only property 'length' of string 'abc' @ 1:40 1:47
+"PX.x" -> Error: pg @ 1:4
+"PX.x = 1" -> Error: ps @ 1:6
+"\"x\" in PX" -> Error: ph @ 1:5
+"delete PX.x" -> Error: pd @ 1:1
+"PX.x()" -> Error: pg @ 1:4
+"Object.keys(PX)" -> Error: po @ 1:8
+"PX instanceof Object" -> Error: pp @ 1:4
+"({ ...PX })" -> Error: po @ 1:1
+"for (var k in PX);" -> Error: po @ 1:15
+"throw new Error(\"t\")" -> Error: t @ 1:7
+"throw  O.zz.x" -> TypeError: Cannot read properties of undefined (reading 'x') @ 1:13
+"if (1) throw new Error(\"t\")" -> Error: t @ 1:14
+"throw null.x" -> TypeError: Cannot read properties of null (reading 'x') @ 1:12
+"var o1 = { m() { throw new Error(\"m\") } }; o1\n.m()" -> Error: m @ 1:24 2:2
+"O.a.b.toFixed(200)" -> RangeError: toFixed() digits argument must be between 0 and 100 @ 1:7
+"O.a.b.toFixed (200)" -> RangeError: toFixed() digits argument must be between 0 and 100 @ 1:7
+"\"abc\".repeat(-1)" -> RangeError: Invalid count value: -1 @ 1:7
+"new Array(-1)" -> RangeError: Invalid array length @ 1:1
+"Array(-1)" -> RangeError: Invalid array length @ 1:1
+"[].reduce((a) => a)" -> TypeError: Reduce of empty array with no initial value @ 1:4
+"null.foo()" -> TypeError: Cannot read properties of null (reading 'foo') @ 1:6
+"JSON.parse(\"{\")" -> SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2) @ 1:6
+"JSON.parse(\"[1,\")" -> SyntaxError: Unexpected end of JSON input @ 1:6
+"new RegExp(\"[\")" -> SyntaxError: Invalid regular expression: /[/: Unterminated character class @ 1:1
+"RegExp(\"(\")" -> SyntaxError: Invalid regular expression: /(/: Unterminated group @ 1:1
+"decodeURIComponent(\"%\")" -> URIError: URI malformed @ 1:1
+"Symbol() + 1" -> TypeError: Cannot convert a Symbol value to a number @ 1:10
+"new Symbol" -> TypeError: Symbol is not a constructor @ 1:1
+"BigInt(1.5)" -> RangeError: The number 1.5 cannot be converted to a BigInt because it is not an integer @ 1:1
+"BigInt(\"x\")" -> SyntaxError: Cannot convert x to a BigInt @ 1:1
+"Object.defineProperty(1, \"a\", {})" -> TypeError: Object.defineProperty called on non-object @ 1:8
+"Object.setPrototypeOf({}, 1)" -> TypeError: Object prototype may only be an Object or null: 1 @ 1:8
+"new Proxy(1, 2)" -> TypeError: Cannot create proxy with a non-object as target or handler @ 1:1
+"Reflect.ownKeys(1)" -> TypeError: Reflect.ownKeys called on non-object @ 1:9
+"new Map([1])" -> TypeError: Iterator value 1 is not an entry object @ 1:1
+"new Set(1)" -> TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:1
+"Promise()" -> TypeError: Promise constructor cannot be invoked without 'new' @ 1:1
+"new Promise(1)" -> TypeError: Promise resolver 1 is not a function @ 1:1
+"new Uint8Array(-1)" -> RangeError: Invalid typed array length: -1 @ 1:1
+"\"a\".localeCompare(\"b\", \"zz-invalid-locale-x\")" -> RangeError: Invalid language tag: zz-invalid-locale-x @ 1:5
+"new Intl.NumberFormat(\"en\", { style: \"zz\" })" -> RangeError: Value zz out of range for Intl.NumberFormat options property style @ 1:1
+"(1).toString(99)" -> RangeError: toString() radix argument must be between 2 and 36 @ 1:5
+"(1.5).toPrecision(200)" -> RangeError: toPrecision() argument must be between 1 and 100 @ 1:7
+"Object.fromEntries(5)" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:8
+"Object.fromEntries([5])" -> TypeError: Iterator value 5 is not an entry object @ 1:8
+"Array.from({ length: -1 })" -> value 
+"Array.from(1, 2)" -> TypeError: number 2 is not a function @ 1:7
+"[1].map(2)" -> TypeError: number 2 is not a function @ 1:5
+"[1].forEach()" -> TypeError: undefined is not a function @ 1:5
+"[1, 2].sort(1)" -> TypeError: The comparison function must be either a function or undefined: 1 @ 1:8
+"new WeakMap([[1, 2]])" -> TypeError: Invalid value used as weak map key @ 1:1
+"new WeakSet([1])" -> TypeError: Invalid value used in weak set @ 1:1
+"String.raw()" -> TypeError: Cannot convert undefined or null to object @ 1:8
+"Array.prototype.map.call(null, 1)" -> TypeError: Array.prototype.map called on null or undefined @ 1:21
+"Array.prototype.map.call(undefined)" -> TypeError: Array.prototype.map called on null or undefined @ 1:21
+"String.prototype.trim.call(null)" -> TypeError: String.prototype.trim called on null or undefined @ 1:23
+"Function.prototype.toString.call({})" -> TypeError: Function.prototype.toString requires that 'this' be a Function @ 1:29
+"Date.prototype.getTime.call({})" -> TypeError: this is not a Date object. @ 1:24
+"Map.prototype.get.call({}, 1)" -> TypeError: Method Map.prototype.get called on incompatible receiver #<Object> @ 1:19
+"new (class { #x; m(o) { return o.#x; } })().m({})" -> TypeError: Cannot read private member #x from an object whose class did not declare it @ 1:34 1:45
+"Function.prototype.call.call(1)" -> TypeError: Function.prototype.call.call is not a function @ 1:25
+"Reflect.apply(1)" -> TypeError: Function.prototype.apply was called on 1, which is a number and not a function @ 1:9
+"Reflect.construct(1, [])" -> TypeError: 1 is not a constructor @ 1:9
+"Function(\"return (\")" -> SyntaxError: Unexpected token '}' @ 1:1
+"eval(\"(\")" -> SyntaxError: Unexpected end of input @ 1:1
+"eval(\"1 +\")" -> SyntaxError: Unexpected end of input @ 1:1
+"(function f(n) { return f(n + 1); })(0)" -> RangeError: Maximum call stack size exceeded @ 1:12 1:25 1:25 1:25 1:25 1:25 1:25 1:25 1:25 1:25
+"(() => { const f = (n) => f(n + 1); f(0); })()" -> RangeError: Maximum call stack size exceeded @ 1:27 1:27 1:27 1:27 1:27 1:27 1:27 1:27 1:27 1:27

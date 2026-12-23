@@ -1,0 +1,8 @@
+arrows: inner,function,GLOBAL,false | outer,function,GLOBAL,true | ,function,GLOBAL,true
+functions: inner2,function,GLOBAL,false | outer2,function,GLOBAL,true | ,function,GLOBAL,true
+methods: inner3,function,object,false | outer3,function,object,true | ,function,GLOBAL,true
+strict inner: s1,undefined,undefined,false | s2,undefined,undefined,true | ,undefined,undefined,true
+strict middle: inner2,function,GLOBAL,false | s3,undefined,undefined,true | s4,undefined,undefined,true | ,undefined,undefined,true
+all: al,function,GLOBAL,false | all,function,function,true | ,function,GLOBAL,true
+async generator: g,function,GLOBAL,false | s5,function,GLOBAL,true | ,function,GLOBAL,true
+then: th,function,GLOBAL,false
