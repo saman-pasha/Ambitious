@@ -1793,6 +1793,7 @@ static void lay_sizes_of(LCTX, uint32_t el, const lay_style *s, double cw, doubl
     if (lay_asks(data(*xc) + lay_si(sx, gx, el))) lay_asked = 1;
     z->ie = s->b[1] + s->b[3] + lay_res(st, s->p[1], cw) + lay_res(st, s->p[3], cw);
     z->be = s->b[0] + s->b[2] + lay_res(st, s->p[0], cw) + lay_res(st, s->p[2], cw);
+    z->leg = 0;
     int bb = s->border_box;
     lay_len h = LAY_X(el).hraw, mnw = LAY_X(el).minw, mnh = LAY_X(el).minh, mxh = LAY_X(el).maxh;
     if (lay_content_sized(mnw) && !repl && fw < 0) mnw = lay_minw_px(LARGS, el, s, cw, ch, mnw);
@@ -10600,6 +10601,15 @@ static uint32_t lay_legend_box(LCTX, uint32_t b, uint32_t lg, int rtl, double *y
         t->box[lgb].ml = t->box[b].w - lbw - from;
     } else if (rest > 0 && mla && mra) { t->box[lgb].ml = rest / 2; t->box[lgb].mr = rest / 2; }
     else if (rest > 0 && mla) t->box[lgb].ml = rest;
+    /* of no automatic margins, it goes where its text-align says, center, left or right (not start's, end's or another's), in
+       what it leaves of the content box, at the line's end less that side's margin (Blink's fieldset, measured) */
+    int to = mla || mra || LAY_X(lg).astart ? 0 : ls.align == AL_CENTER ? 1 : ls.align == (rtl ? AL_LEFT : AL_RIGHT) ? 2 : 0;
+    double room = t->box[b].w - lbw;
+    if (to && room > 0) {
+        double by = to == 1 ? floor(room * 32) / 64 : room - (rtl ? lay_res(st, ls.m[3], t->box[b].w) : lay_res(st, ls.m[1], t->box[b].w));
+        t->box[lgb].ml += rtl ? -by : by;
+        t->box[lgb].mr += rtl ? by : -by;
+    }
     double lh = lay_border_height(t, lgb), bt0 = t->box[b].bt;
     *y = lh > bt0 ? 0 : (bt0 - lh) / 2;
     if (*y + lh + t->box[lgb].mb > bt0) t->box[b].pt += *y + lh + t->box[lgb].mb - bt0;
@@ -10614,7 +10624,8 @@ static uint32_t lay_legend_in(LCTX, uint32_t b, uint32_t el, int rtl, lay_sizes 
     if (!lg) return 0;
     double pt = t->box[b].pt;
     uint32_t lgb = lay_legend_box(LARGS, b, lg, rtl, y);
-    z->be += t->box[b].pt - pt;
+    z->leg = t->box[b].pt - pt;
+    z->be += z->leg;
     if (z->minh < z->be) z->minh = z->be;
     return lgb;
 }
@@ -10856,13 +10867,14 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
        (a flex or grid container) */
     int ratio = at(*xc, si).ark != 0, button = lay_is_named(d, el, "button"), tall = 0;
     lay_sizes z;
-    z.be = z.minh = 0;
+    z.be = z.minh = z.leg = 0;
     if (ratio || lx != LX_FLOW) {
         lay_sizes_of(LARGS, el, &s, cw, cw, k->ch, 0, k->fw, &z);
         tall = z.h >= 0;
         if (k->fh >= 0) { z.h = k->fh > z.be ? k->fh : z.be; z.minh = z.be; z.maxh = LAY_NOMAX; }
-        /* its ratio's automatic minimum: none where it scrolls, or of a percentage of nothing definite (measured) */
-        if (lay_clip_of(LARGS, el) == 1 || (z.h < 0 && lay_has_pct(at(*xc, si).hraw))) z.minha = 0;
+        /* its ratio's automatic minimum: none where it scrolls, or of a percentage of nothing definite, nor a fieldset's
+           (measured) */
+        if (lay_clip_of(LARGS, el) == 1 || (z.h < 0 && lay_has_pct(at(*xc, si).hraw)) || lay_is_named(d, el, "fieldset")) z.minha = 0;
     }
     lay_block_across(LARGS, b, el, &s, cw, k->av >= 0 ? k->av : cw, k, &z, tall, cbrtl);
     lay_bh h;
@@ -11616,7 +11628,7 @@ static void lay_item_sizes(LCTX, const lay_fx *fx, uint32_t el, const lay_style 
     lay_sizes o;
     lay_sizes_of(LARGS, el, is, fx->W, fx->pch, fx->W, lay_replaced(d, el), -1, &o);
     z->rbb = o.rbb;
-    z->ie = o.be; z->be = o.ie;
+    z->ie = o.be; z->be = o.ie; z->leg = 0;
     z->w = o.h; z->h = o.w;
     z->minw = o.minh; z->minh = o.minw;
     z->maxw = o.maxh; z->maxh = o.maxw;

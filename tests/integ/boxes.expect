@@ -16,13 +16,14 @@ controls: 38 of 38 boxes within 1px of Chromium's
 counter-styles: 126 of 126 boxes within 1px of Chromium's
 coverage: 17 of 17 boxes within 1px of Chromium's
 cssom-apply: 18 of 18 boxes within 1px of Chromium's
-ctlbase: 764 of 764 boxes within 1px of Chromium's
+ctlbase: 1110 of 1110 boxes within 1px of Chromium's
 darkcontrols: 31 of 31 boxes within 1px of Chromium's
 datefile: 33 of 33 boxes within 1px of Chromium's
 disabled: 31 of 31 boxes within 1px of Chromium's
 ellipsis: 12 of 12 boxes within 1px of Chromium's
 emoji: 12 of 12 boxes within 1px of Chromium's
 families: 38 of 38 boxes within 1px of Chromium's
+fieldsets: 1208 of 1208 boxes within 1px of Chromium's
 flex-baseline: 79 of 79 boxes within 1px of Chromium's
 flex-lastbaseline: 126 of 126 boxes within 1px of Chromium's
 flex: 44 of 44 boxes within 1px of Chromium's
