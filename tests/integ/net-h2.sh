@@ -86,12 +86,16 @@ names() {
 amb() { sh "$AMB_ROOT/bin/ambitious" "$@" 2>&1 | names; }
 # the waits Chromium waits, beside the rest of the gate: an answer that comes after 11 s, which
 # Chromium waits for (measured: 150 s), and a TLS handshake never answered, which it gives up
-# after 30 s (measured: ERR_TIMED_OUT at 30.0 s)
+# after 30 s (measured: ERR_TIMED_OUT at 30.0 s). Each has a directory of its own for its session's
+# files (the snapshot, the answer), which the visits it runs beside would write over
+mkdir "$work/late" "$work/mute"
 t0=$(date +%s)
-( amb query "https://localhost:$late/h2/one.html" "net_resource(R, U, _, O, S, _, _), (net_failure(R, Why) -> true ; Why = none)" > "$work/late.out"
+( AMB_WORK=$work/late
+  amb query "https://localhost:$late/h2/one.html" "net_resource(R, U, _, O, S, _, _), (net_failure(R, Why) -> true ; Why = none)" > "$work/late.out"
   echo $(($(date +%s) - t0)) > "$work/late.time" ) &
 latepid=$!
-( amb query "https://localhost:$late/t/waits.html" "net_resource(R, U, _, O, S, _, _), (net_failure(R, Why) -> true ; Why = none)" > "$work/mute.out"
+( AMB_WORK=$work/mute
+  amb query "https://localhost:$late/t/waits.html" "net_resource(R, U, _, O, S, _, _), (net_failure(R, Why) -> true ; Why = none)" > "$work/mute.out"
   echo $(($(date +%s) - t0)) > "$work/mute.time" ) &
 mutepid=$!
 # conns LOG: each connection of a server's log, its protocol and its streams (or requests),
