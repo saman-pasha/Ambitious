@@ -218,7 +218,9 @@ typedef struct js_cc {
     uint32_t nvkeys;
     uint32_t no_pow;                  /* the unary operand being read leaves ** to its operator (V8's early error) */
     uint32_t tpl_bad;                 /* a template part's escape no cooked string has (TB_*: 0 none) */
-    uint32_t annexb_if;               /* the function declare reads next is sloppy code's if branch (Annex B.3.4) */
+    vector<uint32_t> bfns;            /* sloppy code's functions declared in blocks (N_FUNCDECL nodes), for block_fn_vars */
+    uint32_t in_heritage;             /* a class's heritage being read: strict code */
+    uint32_t asn_start;               /* where the assignment expression being read begins: an arrow function is one whole */
     /* V8's inference of nameless functions' names (inf_open): the names the expressions open now have passed (an atom
        twice, plus one for a variable's), the functions waiting for one, the open expressions' count, where the
        function being read began its own (the first name, the first function), that function (plus one: none), and the
@@ -229,6 +231,9 @@ typedef struct js_cc {
     uint32_t err_line;
     char errmsg[240];
 } js_cc;
+
+/* asn_start in a class's heritage: no arrow function is read there */
+#define JS_NO_ARROW 0xFFFFFFFEu
 
 /* every routine's context (__const for const: toolchain/REPORT.md, finding 45) */
 #define CC js_vm *vm, __const char *src, uint32_t srcn, js_cc *cc
@@ -469,8 +474,11 @@ static void lx(CC) {
             }
             if (i + 1 >= srcn) { cc_error(cc, cc->line, "Invalid or unexpected token"); i = srcn; break; }
             i += 2;
-        } else if (c == '<' && i + 3 < srcn && src[i + 1] == '!' && src[i + 2] == '-' && src[i + 3] == '-') i = lx_line_end(src, srcn, i);
-        else if (c == '-' && (nl || cc->tok.type == T_EOF) && i + 2 < srcn && src[i + 1] == '-' && src[i + 2] == '>') i = lx_line_end(src, srcn, i);
+        } else if ((c == '<' && i + 3 < srcn && src[i + 1] == '!' && src[i + 2] == '-' && src[i + 3] == '-') ||
+                   (c == '-' && (nl || cc->tok.type == T_EOF) && i + 2 < srcn && src[i + 1] == '-' && src[i + 2] == '>')) {
+            if (cc->mode == JS_CC_MODULE) { cc_error(cc, cc->line, "HTML comments are not allowed in modules"); break; }
+            i = lx_line_end(src, srcn, i);
+        }
         else break;
     }
     t.start = i;
@@ -743,7 +751,7 @@ static uint32_t tok_start(js_cc *cc) { return cc->tok.type == T_TEMPLATE && cc->
 static int is_kw(js_cc *cc, uint32_t k) { return cc->tok.type == T_NAME && cc->tok.str == cc->kw[k] && !cc->tok.aux; }
 
 /* strict code: a strict function's, and a class's from its heritage on */
-static int cc_strict(js_cc *cc) { return (cc->fns[cc->cur_fn].flags & JF_STRICT) || cc->in_class; }
+static int cc_strict(js_cc *cc) { return (cc->fns[cc->cur_fn].flags & JF_STRICT) || cc->in_class || cc->in_heritage; }
 
 /* the words strict code reserves beside let, static and yield, which V8 names by no text of theirs */
 static int lx_future_strict(const char *s) {
@@ -1010,12 +1018,24 @@ static void redeclared(CC, uint32_t atom, uint32_t line) {
     push(m, 0);
     cc_error(cc, line, data(m));
 }
+/* a declaration of its own in the scope sc, at its list's end */
+static uint32_t decl_new(js_cc *cc, uint32_t sc, uint32_t atom, uint32_t kind) {
+    jdecl d;
+    memset(&d, 0, sizeof d);
+    d.scope = sc;
+    d.atom = atom;
+    d.kind = kind;
+    d.fn = cc->scopes[sc].fn;
+    /* a sloppy direct eval's var (or function) its caller has no binding for: its caller's
+       eval vars object's */
+    if (cc->scopes[sc].synth) { d.kind = D_EVALVAR; d.fn = JS_SYNTH_FN; }
+    push(cc->decls, d);
+    uint32_t id = (uint32_t)(len(cc->decls) - 1);
+    scope_append(cc, sc, id);
+    return id;
+}
 static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
     uint32_t sc = kind == D_VAR || (kind == D_FUNC && cc->scopes[cc->cur_scope].kind == SC_EVAL) ? var_scope(cc, cc->cur_scope) : cc->cur_scope;
-    /* sloppy code's function as an if's branch is in a block of its own, as V8 has it (Annex B.3.4): no var passed
-       that block, and it is no catch's block */
-    int annexb = cc->annexb_if != 0;
-    cc->annexb_if = 0;
     if (cc->exporting && sc == 0) push(cc->export_names, atom);
     if (cc->pn_scope && sc == cc->pn_scope - 1) push(cc->pnames, atom);
     /* V8's redeclaration errors past one scope: a var (or an eval's function) hoisted through scopes that declare its
@@ -1032,7 +1052,7 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
             redeclared(CCA, atom, line);
             return x;
         }
-    } else if (!annexb && (kind == D_LET || kind == D_CONST || kind == D_CLASS || (kind == D_FUNC && cc->scopes[sc].kind == SC_BLOCK))) {
+    } else if (kind == D_LET || kind == D_CONST || kind == D_CLASS || (kind == D_FUNC && cc->scopes[sc].kind == SC_BLOCK)) {
         if (vk_find(cc, sc, atom)) { redeclared(CCA, atom, line); return 0; }
         uint32_t ps = cc->scopes[sc].kind == SC_BLOCK ? cc->scopes[sc].parent : sc;
         if (ps != sc && cc->scopes[ps].catchp) {
@@ -1045,6 +1065,8 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
         uint32_t dk = cc->decls[e].kind;
         /* a block's function declared twice: Annex B lets sloppy code, not strict */
         int twice = kind == D_FUNC && dk == D_FUNC && cc->scopes[sc].kind == SC_BLOCK && cc_strict(cc);
+        /* a module's functions at its top level are lexical: no var, nor another function, of their names */
+        if (cc->mode == JS_CC_MODULE && sc == 0 && (kind == D_FUNC || dk == D_FUNC)) twice = 1;
         if (!twice && (kind == D_VAR || kind == D_FUNC) && (dk == D_VAR || dk == D_FUNC || dk == D_PARAM)) {
             if (kind == D_FUNC) cc->decls[e].kind = dk == D_PARAM ? D_PARAM : D_FUNC;
             if (hoisted) for (uint32_t s = cc->cur_scope; s != sc; s = cc->scopes[s].parent) vk_add(cc, s, atom, e);
@@ -1054,19 +1076,7 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
         redeclared(CCA, atom, line);
         return e;
     }
-    jdecl d;
-    memset(&d, 0, sizeof d);
-    d.scope = sc;
-    d.atom = atom;
-    d.kind = kind;
-    d.fn = cc->scopes[sc].fn;
-    /* a sloppy direct eval's var (or function) its caller has no binding for: its caller's
-       eval vars object's */
-    if (cc->scopes[sc].synth) { d.kind = D_EVALVAR; d.fn = JS_SYNTH_FN; }
-    push(cc->decls, d);
-    uint32_t id = (uint32_t)(len(cc->decls) - 1);
-    /* the scope's list in declaration order: appended at its end */
-    scope_append(cc, sc, id);
+    uint32_t id = decl_new(cc, sc, atom, kind);
     if (hoisted) for (uint32_t s = cc->cur_scope; s != sc; s = cc->scopes[s].parent) vk_add(cc, s, atom, id);
     return id;
 }
@@ -1229,7 +1239,7 @@ static uint32_t p_prop_key(CC, int *computed) {
         return k;
     }
     uint32_t n = node(cc, N_STR, line);
-    if (cc->tok.type == T_NUM) strict_literal(CCA, cc->tok);
+    if (cc->tok.type == T_NUM || cc->tok.type == T_STR) strict_literal(CCA, cc->tok);
     if (cc->tok.type == T_NAME || cc->tok.type == T_STR) cc->nodes[n].s = js_atom(vm, cc->tok.str);
     else if (cc->tok.type == T_NUM && cc->tok.aux == 1) cc->nodes[n].s = js_atom(vm, js_big_to_string(vm, jv_big(cc->tok.str), 10));
     else if (cc->tok.type == T_NUM) cc->nodes[n].s = js_atom(vm, js_num_to_str(vm, cc->tok.num));
@@ -1439,7 +1449,7 @@ static uint32_t fn_new(js_cc *cc, uint32_t name, uint32_t flags, uint32_t line, 
     memset(&f, 0, sizeof f);
     f.name = name;
     f.flags = flags;
-    if (cc->fns[cc->cur_fn].flags & JF_STRICT) f.flags |= JF_STRICT;
+    if (cc_strict(cc)) f.flags |= JF_STRICT;
     f.line = line;
     f.src_start = start;
     f.begin = start;
@@ -1499,6 +1509,12 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
 /* an arrow function, its parameters already a list on the scratch stack or a single name */
 static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
+    /* an operand is none (V8 reads its parameters as an expression, and refuses the => after it); a class's heritage
+       ends before its => */
+    if (!cc->err && cc->fns[fi].src_start != cc->asn_start) {
+        if (cc->asn_start == JS_NO_ARROW) unexpected(CCA);
+        else cc_error(cc, line, "Malformed arrow function parameter list");
+    }
     cc->cur_fn = fi;
     cc->cur_scope = cc->fns[fi].scope;
     expect_p(CCA, P_ARROW, "'=>'");
@@ -1541,7 +1557,17 @@ static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start)
     cc->fns[fi].scope = fs;
     cc->fns[fi].flags |= inh;
     jinf inf = inf_enter(cc, fi);
+    jtok t0 = cc->tok, p0 = cc->prev;
+    uint32_t pos0 = cc->pos, line0 = cc->line;
     p_params(CCA, fi);
+    if (cc->err && !strncmp(cc->errmsg, "Unexpected ", 11) && !strstr(cc->errmsg, " strict mode") && strcmp(cc->errmsg, "Unexpected reserved word") != 0) {
+        /* no list of bindings: an expression to V8, its own error first, then what it cannot be */
+        cc->err = 0;
+        cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+        lx(CCA);
+        p_expr(CCA, 0);
+        if (!cc->err) cc_error(cc, line, "Invalid destructuring assignment target");
+    }
     cc->fns[fi].flags &= ~inh;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
@@ -1924,6 +1950,7 @@ static uint32_t p_binding(CC, uint32_t kind) {
                 else if (shorthand && !computed) {
                     if (name_refused(CCA, ktok, 0)) { unexpected_tok(CCA, ktok); break; }
                     if (strict_eval_name(CCA, atom, 0, kline)) break;
+                    if (atom == cc->kw[K_LET] && (kind == D_LET || kind == D_CONST)) cc_error(cc, kline, "let is disallowed as a lexically bound name");
                     declare(CCA, atom, kind, kline);
                     inf_push(cc, atom, 1);
                     cc->nodes[pe].a = ident_node(CCA, atom, kline);
@@ -2103,7 +2130,11 @@ static uint32_t p_primary(CC) {
                 if (!cc->tok.nl && cc->tok.type == T_NAME && !cc->tok.aux) {
                     uint32_t pa = cc->tok.str;
                     lx(CCA);
-                    if (is_p(cc, P_ARROW) && !cc->tok.nl) return p_name_arrow(CCA, pa, JF_ASYNC, line, start);
+                    if (is_p(cc, P_ARROW)) {
+                        if (pa == cc->kw[K_AWAIT]) { cc_error(cc, line, "'await' is not a valid identifier name in an async function"); return node(cc, N_HOLE, line); }
+                        if (cc->tok.nl) { unexpected(CCA); return node(cc, N_HOLE, line); }
+                        return p_name_arrow(CCA, pa, JF_ASYNC, line, start);
+                    }
                 }
                 cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
             }
@@ -2174,6 +2205,14 @@ static uint32_t p_primary(CC) {
                     int call = is_p(cc, P_LPAREN);
                     cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
                     if (call) { cc_error(cc, line, "'super' keyword unexpected here"); return n; }
+                }
+                if (is_kw(cc, K_IMPORT)) {
+                    jtok t0 = cc->tok, p0 = cc->prev;
+                    uint32_t pos0 = cc->pos, line0 = cc->line;
+                    lx(CCA);
+                    int call = is_p(cc, P_LPAREN);
+                    cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+                    if (call) { cc_error(cc, line, "Cannot use new with import"); return n; }
                 }
                 /* the callee: a member expression with no call, its source pos to d */
                 uint32_t cstart = tok_start(cc);
@@ -2577,8 +2616,10 @@ static int nest_in(js_cc *cc) {
 }
 static uint32_t p_assign(CC, int no_in) {
     if (!nest_in(cc)) return 0;
-    uint32_t it = inf_open(cc);
+    uint32_t it = inf_open(cc), as0 = cc->asn_start;
+    cc->asn_start = cc->tok.start;
     uint32_t r = p_assign_in(CCA, no_in);
+    cc->asn_start = as0;
     inf_close(cc, it);
     cc->depth--;
     return r;
@@ -2627,6 +2668,12 @@ static uint32_t p_assign_in(CC, int no_in) {
     }
     uint32_t left = p_cond(CCA, no_in);
     if (left && left == cc->arrow_end) return left;
+    if (is_p(cc, P_ARROW) && !cc->err) {
+        /* no parameters before it: what V8 would take for them, and a line's end between, named apart */
+        if (paren_is(cc, left) || cc->nodes[left].k == N_IDENT) unexpected(CCA);
+        else cc_error(cc, cc->tok.line, "Malformed arrow function parameter list");
+        return left;
+    }
     if (cc->tok.type == T_PUNCT && is_assign_op(cc->tok.op)) {
         uint32_t op = cc->tok.op, line = cc->tok.line;
         lx(CCA);
@@ -2711,7 +2758,12 @@ static uint32_t p_class(CC, int is_decl) {
     if (is_kw(cc, K_EXTENDS)) {
         lx(CCA);
         k.h_first = (uint32_t)len(cc->refs);
+        uint32_t hin = cc->in_heritage, as0 = cc->asn_start;
+        cc->in_heritage = 1;
+        cc->asn_start = JS_NO_ARROW;
         k.extends = p_call(CCA);
+        cc->in_heritage = hin;
+        cc->asn_start = as0;
         k.h_end = (uint32_t)len(cc->refs);
     }
     push(cc->classes, k);
@@ -2935,7 +2987,7 @@ static uint32_t p_var(CC, uint32_t kind, int no_in, int need_init) {
             cc->nodes[d].d = cc->prev.end;
             inf_value(vm, cc, cc->nodes[d].b);
         }
-        else if (need_init && (kind == D_CONST || cc->nodes[cc->nodes[d].a].k != N_IDENT))
+        else if ((need_init || !(is_kw(cc, K_OF) || is_kw(cc, K_IN))) && (kind == D_CONST || cc->nodes[cc->nodes[d].a].k != N_IDENT))
             cc_error(cc, cc->tok.line, cc->nodes[cc->nodes[d].a].k != N_IDENT ? "Missing initializer in destructuring declaration" :
                                                                                "Missing initializer in const declaration");
         inf_close(cc, it);
@@ -2959,6 +3011,12 @@ static uint32_t p_block(CC) {
     return n;
 }
 
+/* a block's function declaration a plain function's, which Annex B lets sloppy code write twice */
+static int block_fn_plain(js_cc *cc, uint32_t d) {
+    uint32_t f = cc->decls[d].init;
+    return cc->decls[d].kind == D_FUNC && !(f && (cc->fns[f - 1].flags & (JF_GENERATOR | JF_ASYNC)));
+}
+
 /* a function declaration, its function keyword read (and async before it: flags) */
 static uint32_t p_func_decl(CC, uint32_t flags, uint32_t line, uint32_t start) {
     if (is_p(cc, P_STAR)) {
@@ -2974,12 +3032,40 @@ static uint32_t p_func_decl(CC, uint32_t flags, uint32_t line, uint32_t start) {
     if (strict_eval_name(CCA, cc->tok.str, 0, line)) return node(cc, N_EMPTY, line);
     uint32_t name = cc->tok.str;
     lx(CCA);
+    int block = cc->scopes[cc->cur_scope].kind == SC_BLOCK;
+    uint32_t had = block ? scope_find(cc, cc->cur_scope, name) : 0;
+    if (had && cc->decls[had].scope == cc->cur_scope && (flags || !block_fn_plain(cc, had))) { redeclared(CCA, name, line); return node(cc, N_EMPTY, line); }
     uint32_t d = declare(CCA, name, D_FUNC, line);
     uint32_t f = p_function(CCA, name, flags, 1, line, start);
     cc->decls[d].init = cc->nodes[f].a + 1;
     uint32_t n = node(cc, N_FUNCDECL, line);
     cc->nodes[n].a = cc->nodes[f].a;
+    cc->nodes[n].b = d;
+    cc->nodes[n].s = name;
+    if (block && !flags && !cc_strict(cc)) push(cc->bfns, n);
     return n;
+}
+
+/* sloppy code's functions in blocks are vars of the function around too, set where their declarations stand (Annex
+   B.3.3, as V8's HoistSloppyBlockFunctions has it), once every name of the source is known: not one with a
+   parameter's name, nor where a let, a const, a class or a pattern of a catch's stands between; another such
+   function, or a catch's simple parameter, is in no one's way */
+static void block_fn_vars(js_cc *cc) {
+    for (size_t i = 0; i < len(cc->bfns); i++) {
+        uint32_t n = cc->bfns[i], atom = cc->nodes[n].s, s = cc->scopes[cc->decls[cc->nodes[n].b].scope].parent;
+        uint32_t vs = var_scope(cc, s), v = 0;
+        int clash = 0;
+        for (;; s = cc->scopes[s].parent) {
+            uint32_t x = scope_find(cc, s, atom);
+            if (x && cc->decls[x].scope == s) {
+                uint32_t k = cc->decls[x].kind;
+                if (s == vs) { v = x; clash = k != D_VAR && k != D_FUNC && k != D_EVALVAR && k != D_ARGS; }
+                else clash = !(k == D_FUNC && block_fn_plain(cc, x)) && !(k == D_LET && cc->scopes[s].catchp == 1);
+            }
+            if (clash || s == vs) break;
+        }
+        if (!clash) cc->nodes[n].c = v ? v : decl_new(cc, vs, atom, D_VAR);
+    }
 }
 
 /* ---- a module's import and export declarations (its top level alone) ---- */
@@ -3035,6 +3121,16 @@ static void mod_import_binding(CC, uint32_t local, uint32_t name, uint32_t line)
     push(cc->mimps, e);
 }
 
+/* an import's local name t that strict code refuses, in V8's words: in its braces (spec) a reserved word is only that */
+static int import_refused(CC, jtok t, int spec) {
+    if (name_refused(CCA, t, 1)) {
+        if (spec) cc_error(cc, t.line, "Unexpected reserved word");
+        else unexpected_tok(CCA, t);
+        return 1;
+    }
+    return strict_eval_name(CCA, t.str, 1, t.line);
+}
+
 static uint32_t p_import_decl(CC, uint32_t line) {
     lx(CCA);
     if (cc->tok.type == T_STR) { p_specifier(CCA); semi(CCA); return node(cc, N_EMPTY, line); }
@@ -3043,6 +3139,7 @@ static uint32_t p_import_decl(CC, uint32_t line) {
     if (cc->tok.type == T_NAME) {
         /* the default export's local name */
         uint32_t local = cc->tok.str;
+        if (import_refused(CCA, cc->tok, 0)) return node(cc, N_EMPTY, line);
         lx(CCA);
         mod_import_binding(CCA, local, cc->kw[K_DEFAULT], line);
         if (is_p(cc, P_COMMA)) { lx(CCA); comma = 1; }
@@ -3054,19 +3151,23 @@ static uint32_t p_import_decl(CC, uint32_t line) {
         lx(CCA);
         if (cc->tok.type != T_NAME) { unexpected(CCA); return node(cc, N_EMPTY, line); }
         uint32_t local = cc->tok.str;
+        if (import_refused(CCA, cc->tok, 0)) return node(cc, N_EMPTY, line);
         lx(CCA);
         mod_import_binding(CCA, local, 0, line);
     } else if (more && is_p(cc, P_LBRACE)) {
         lx(CCA);
         while (!is_p(cc, P_RBRACE) && !cc->err) {
             int str = cc->tok.type == T_STR;
+            jtok lt = cc->tok;
             uint32_t name = p_export_name(CCA), local = name;
             if (is_name(cc, K_AS)) {
                 lx(CCA);
                 if (cc->tok.type != T_NAME) { unexpected(CCA); break; }
                 local = cc->tok.str;
+                lt = cc->tok;
                 lx(CCA);
             } else if (str) { cc_error(cc, line, "Unexpected reserved word"); break; }
+            if (cc->err || import_refused(CCA, lt, 1)) break;
             mod_import_binding(CCA, local, name, line);
             if (!is_p(cc, P_COMMA)) break;
             lx(CCA);
@@ -3107,7 +3208,10 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
         /* export { a, b as c } [from], each a local name's (or, from a module, its export's) */
         lx(CCA);
         size_t mark = len(cc->mexps);
+        int words = 0, strs = 0;      /* a local name that is a reserved word, or a string: a module's to import */
         while (!is_p(cc, P_RBRACE) && !cc->err) {
+            if (cc->tok.type == T_STR) strs = 1;
+            else if (name_refused(CCA, cc->tok, 1)) words = 1;
             uint32_t local = p_export_name(CCA), name = local;
             if (is_name(cc, K_AS)) { lx(CCA); name = p_export_name(CCA); }
             mod_export(cc, JX_LOCAL, name, local, 0, 0);
@@ -3123,7 +3227,8 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
                 cc->mexps[i].import = cc->mexps[i].local;
                 cc->mexps[i].local = 0;
             }
-        }
+        } else if (words) cc_error(cc, line, "Unexpected reserved word");
+        else if (strs) cc_error(cc, line, "String literal module export names must be followed by a 'from' clause");
         semi(CCA);
         return node(cc, N_EMPTY, line);
     }
@@ -3159,6 +3264,7 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
                 return n;
             }
             if (is_fn) {
+                if (scope_find(cc, 0, cc->default_atom)) { cc_error(cc, line, "Duplicate export of 'default'"); return node(cc, N_EMPTY, line); }
                 uint32_t d = declare(CCA, cc->default_atom, D_FUNC, line);
                 uint32_t f = p_function(CCA, cc->kw[K_DEFAULT], fl, 1, line, fstart);
                 cc->decls[d].init = cc->nodes[f].a + 1;
@@ -3169,6 +3275,7 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
         }
         /* an expression (a nameless class's too): the default binding set where it stands */
         uint32_t n = node(cc, N_EXPORT_DEFAULT, line);
+        if (scope_find(cc, 0, cc->default_atom)) { cc_error(cc, line, "Duplicate export of 'default'"); return n; }
         cc->nodes[n].b = declare(CCA, cc->default_atom, D_CONST, line);
         int cls = is_kw(cc, K_CLASS);
         cc->nodes[n].a = cls ? p_class(CCA, 0) : p_assign(CCA, 0);
@@ -3276,7 +3383,19 @@ static uint32_t p_stmt_in(CC) {
             semi(CCA);
             return n;
         }
-        if (a == cc->kw[K_FUNCTION]) { lx(CCA); cc->annexb_if = ss == SS_IF; return p_func_decl(CCA, 0, line, start); }
+        if (a == cc->kw[K_FUNCTION]) {
+            lx(CCA);
+            if (ss != SS_IF) return p_func_decl(CCA, 0, line, start);
+            /* sloppy code's function as an if's branch: in a block of its own (Annex B.3.4) */
+            uint32_t b = node(cc, N_BLOCK, line), saved = cc->cur_scope;
+            cc->cur_scope = scope_new(cc, SC_BLOCK);
+            cc->nodes[b].c = cc->cur_scope;
+            size_t mark = len(cc->tmp);
+            push(cc->tmp, p_func_decl(CCA, 0, line, start));
+            { jlist tl_ = list_take(cc, mark); cc->nodes[b].a = tl_.off; cc->nodes[b].b = tl_.count; }
+            cc->cur_scope = saved;
+            return b;
+        }
         if (a == cc->kw[K_ASYNC]) {
             jtok t0 = cc->tok, p0 = cc->prev;
             uint32_t pos0 = cc->pos, line0 = cc->line;
@@ -5484,7 +5603,16 @@ static void gen_stmt(CC, uint32_t n) {
     if (s.k == N_EXPR || s.k == N_IF || s.k == N_RETURN || s.k == N_THROW || s.k == N_SWITCH || s.k == N_WITH || s.k == N_BREAK || s.k == N_CONTINUE)
         pos_s(vm, (uint32_t)s.num);
     switch (s.k) {
-    case N_EMPTY: case N_FUNCDECL: return;
+    case N_EMPTY: return;
+    case N_FUNCDECL: {
+        /* a block's in sloppy code: the var of its name in the function around is set here (block_fn_vars) */
+        if (!e.c) return;
+        uint32_t from = cc->decls[e.b].scope;
+        gen_get_static(CCA, e.s, e.b, from);
+        if (cc->decls[e.c].kind == D_EVALVAR) gen_put(CCA, e.s, e.c, from, 0, 1);
+        else gen_put_static(CCA, e.s, e.c, from, 0, 1);
+        return;
+    }
     case N_EXPR: gen_void(CCA, s.a); return;
     case N_VAR: gen_var(CCA, n); return;
     case N_CLASSDECL: {
@@ -5987,22 +6115,47 @@ static int eval_is_strict(const char *src, uint32_t n) {
     return memcmp(src + i + 1, "use strict", 10) == 0;
 }
 
+/* V8's early errors of a module's exports, found once it is read (SourceTextModuleDescriptor::Validate): a name exported
+   twice (the last that is); then a local name the module does not declare (the first of them by its text) */
+typedef struct jxkey { uint32_t name, at; } jxkey;
+static int jxkey_cmp(const void *a, const void *b) {
+    jxkey x = *(const jxkey *)a, y = *(const jxkey *)b;
+    if (x.name != y.name) return x.name < y.name ? -1 : 1;
+    return x.at < y.at ? -1 : x.at > y.at;
+}
+static void mod_export_error(js_vm *vm, js_cc *cc, const char *before, uint32_t name, const char *after) {
+    vector<char> m;
+    append_range(m, before, strlen(before));
+    js_str_to_utf8(vm, name, &m);
+    append_range(m, after, strlen(after));
+    push(m, 0);
+    cc_error(cc, 1, data(m));
+}
+static void mod_check_exports(js_vm *vm, js_cc *cc) {
+    vector<jxkey> v;
+    for (size_t i = 0; i < len(cc->mexps); i++) {
+        jxkey k = { cc->mexps[i].name, (uint32_t)i };
+        if (k.name) push(v, k);
+    }
+    if (len(v) > 1) qsort(data(v), len(v), sizeof(jxkey), jxkey_cmp);
+    uint32_t twice = 0, unknown = 0;
+    for (size_t i = 1; i < len(v); i++) if (v[i].name == v[i - 1].name && v[i].at + 1 > twice) twice = v[i].at + 1;
+    if (twice) { mod_export_error(vm, cc, "Duplicate export of '", cc->mexps[twice - 1].name, "'"); return; }
+    for (size_t i = 0; i < len(cc->mexps); i++) {
+        jmexp e = cc->mexps[i];
+        if (e.kind == JX_LOCAL && !scope_find(cc, 0, e.local) && (!unknown || js_str_cmp(vm, e.local, unknown) < 0)) unknown = e.local;
+    }
+    if (unknown) mod_export_error(vm, cc, "Export '", unknown, "' is not defined in module");
+}
+
 /* a module's local exports' names to their declarations; an imported name re-exported
    as the import it is */
 static void mod_resolve_exports(js_vm *vm, js_cc *cc) {
+    mod_check_exports(vm, cc);
     for (size_t i = 0; i < len(cc->mexps) && !cc->err; i++) {
         jmexp e = cc->mexps[i];
         if (e.kind != JX_LOCAL) continue;
         uint32_t found = scope_find(cc, 0, e.local);
-        if (!found) {
-            vector<char> m;
-            append_range(m, "Export '", 8);
-            js_str_to_utf8(vm, e.local, &m);
-            append_range(m, "' is not defined in module", 26);
-            push(m, 0);
-            cc_error(cc, 1, data(m));
-            return;
-        }
         cc->mexps[i].local = found;
         if (cc->decls[found].kind != D_IMPORT) continue;
         for (size_t j = 0; j < len(cc->mimps); j++) {
@@ -6216,6 +6369,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
             cc_error(cc, 1, "Single function literal required");
     }
     if (!cc->err) {
+        block_fn_vars(cc);
         resolve(cc);
         map_arguments(cc);
         if (mode == JS_CC_MODULE) {
