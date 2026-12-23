@@ -2152,6 +2152,12 @@ be built side by side and merged without touching each other's.
     Gate: `media-query.html`, 907 queries through `matchMedia`, media lists and sheets, line for line Chromium's
     (`tests/integ/script-cssom.sh`); `sizes.html`, 283 of 283 images as wide as Chromium's (`boxes.sh`);
     `media-frames.html`, the queries of five frames, of their own size, drawn as Chromium draws them (`paintref.sh`).
+    A query a million parentheses deep, one of a million `and`s and a list of a million queries end in 2.8 s of CPU.
+    valgrind finds nothing in either page.
+
+    Cost (callgrind's instructions of `ambitious render` against main's build): none a page without media queries pays;
+    the cascade of news.html 4.217M and 4.229M, of layout.html 5.425M and 5.418M, of the large page 55.28M and 55.22M,
+    the pages in all within 0.01%, their pixels the same.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2199,8 +2205,7 @@ be built side by side and merged without touching each other's.
 
   What style sheets use, beside them:
   - **12be's tables** (being built);
-  - **12bt what a sheet may say** (being built): one evaluator of media queries (`rem`, ranges, `or`: a page made with
-    Tailwind or Bootstrap has its telephone layout here without them), `ch`, `ex`, `lh` and their kin, the
+  - **12bt what a sheet may say** (being built; its media queries are done, above): `ch`, `ex`, `lh` and their kin, the
     pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
     `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
   - **12bs today's colours and images**: `oklch()`, `lab()`, `color()`, `color-mix()` (26%), relative colours (13%),
