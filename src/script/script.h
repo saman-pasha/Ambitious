@@ -405,6 +405,7 @@ struct js_host {
     double pt_cx, pt_cy;
     dom_document pt_doc;
     vector<char> fvalue;
+    int ftyped;   /* the user has changed it since */
     vector<sh_fd> fds;
     /* the document's URL (TEXT: its loader's, then as its fragment and history change
        it), and the location object, a ROOT */

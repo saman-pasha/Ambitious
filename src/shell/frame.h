@@ -61,7 +61,7 @@ typedef struct amb_frames {
         (fs).vm[fk_].host = &(fs).hs[fk_]; (fs).tab.vm[fk_ + 1] = &(fs).vm[fk_]; (fs).hs[fk_].fr = &(fs).tab; (fs).hs[fk_].frame = fk_ + 1; \
     } \
     (fs).tab.vm[0] = &(vm); \
-    defer(fs) { for (uint32_t fk_ = 0; fk_ < SCRIPT_FRAMES; fk_++) css_om_reg_clear((fs).hs[fk_].d); amb_paint_frames_forget(); }
+    defer(fs) { for (uint32_t fk_ = 0; fk_ < SCRIPT_FRAMES; fk_++) { css_om_reg_clear((fs).hs[fk_].d); css_live_clear((fs).hs[fk_].d); } amb_paint_frames_forget(); }
 
 /* the page's iframes made frames, loaded and run, as far as the page's load: called once the
    page's own parse's scripts have run (script_run_parse) and it is styled and laid out (its

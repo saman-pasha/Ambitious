@@ -299,42 +299,57 @@ int form_radio_missing(const dom_document *d, uint32_t x) {
     }
     return req;
 }
-/* each radio button whose group needs a checked button and has none, marked in miss (by node): the groups found
-   once, for a walk of the whole document (accessibility's) */
-void form_radios_missing(const dom_document *d, vector<uint8_t> *miss) {
-    clear(*miss);
-    resize(*miss, d->node_len, 0);
+/* each radio button of the document (by node) told of its group: 1 it needs a checked button and has none, 2 it has none
+   checked (a radio of no group too): the groups found once, by their form owner (or tree) and their name */
+void form_radio_groups(const dom_document *d, vector<uint8_t> *how) {
+    clear(*how);
+    resize(*how, d->node_len, 0);
     uint32_t in = names_find(d, "input", 5);
     if (!in) return;
-    vector<uint32_t> rs, na, fm, rt;
+    /* a radio, its name, what its group is of, its group; a group's first radio (its place among them) and its bits: 1 one
+       needs a checked button, 2 one is checked */
+    vector<uint32_t> rs, na, of, gr, first, slot;
+    vector<uint8_t> bits;
     for (uint32_t y = 2; y < d->node_len; y++) {
-        if (!d->node[y].live || d->node[y].name != in || d->node[y].kind != DOM_NODE_KIND_ELEMENT) continue;
+        if (!d->node[y].live || d->node[y].name != in || !form_is(d, y, "input") || form_input_type(d, y) != FORM_RADIO) continue;
         uint32_t form = 0, root = 0;
         uint32_t a = fm_group(d, y, &form, &root);
-        if (!a) continue;
+        if (!a) { (*how)[y] = 2; continue; }
         push(rs, y);
         push(na, a);
-        push(fm, form);
-        push(rt, root);
+        push(of, form ? form : root);
     }
-    vector<uint8_t> seen;
-    resize(seen, len(rs), 0);
-    for (size_t i = 0; i < len(rs); i++) {
-        if (seen[i]) continue;
-        int req = 0, checked = 0;
+    size_t cap = 16, n = len(rs);
+    while (cap < 2 * n) cap *= 2;
+    resize(slot, cap, 0u);
+    for (size_t i = 0; i < n; i++) {
         amb_span p = d->attr[na[i]].value;
-        for (int pass = 0; pass < 2; pass++)
-            for (size_t j = i; j < len(rs); j++) {
-                if (fm[j] != fm[i] || (!fm[i] && rt[j] != rt[i])) continue;
-                amb_span q = d->attr[na[j]].value;
-                if (p.len != q.len || memcmp(text_ptr(d, p), text_ptr(d, q), p.len) != 0) continue;
-                if (pass == 0) {
-                    seen[j] = 1;
-                    if (fm_attr(d, rs[j], "required")) req = 1;
-                    if (form_checked(d, rs[j])) checked = 1;
-                } else if (req && !checked) (*miss)[rs[j]] = 1;
-            }
+        const char *s = text_ptr(d, p);
+        uint32_t h = 2166136261u ^ of[i];
+        for (uint32_t k = 0; k < p.len; k++) h = (h ^ (unsigned char)s[k]) * 16777619u;
+        size_t q = (h ^ h >> 15) & (cap - 1);
+        uint32_t g = 0;
+        for (; slot[q] && !g; q = (q + 1) & (cap - 1)) {
+            uint32_t f = first[slot[q] - 1];
+            amb_span o = d->attr[na[f]].value;
+            if (of[f] == of[i] && o.len == p.len && memcmp(text_ptr(d, o), s, p.len) == 0) g = slot[q];
+        }
+        if (!g) {
+            push(first, (uint32_t)i);
+            push(bits, 0);
+            g = (uint32_t)len(first);
+            slot[q] = g;
+        }
+        push(gr, g);
+        bits[g - 1] |= (uint8_t)((fm_attr(d, rs[i], "required") ? 1 : 0) | (form_checked(d, rs[i]) ? 2 : 0));
     }
+    for (size_t i = 0; i < n; i++) (*how)[rs[i]] = (uint8_t)(bits[gr[i] - 1] & 2 ? 0 : 2 | (bits[gr[i] - 1] & 1));
+}
+/* each radio button whose group needs a checked button and has none, marked in miss (by node), for a walk of the whole
+   document (accessibility's) */
+void form_radios_missing(const dom_document *d, vector<uint8_t> *miss) {
+    form_radio_groups(d, miss);
+    for (size_t i = 0; i < len(*miss); i++) (*miss)[i] &= 1;
 }
 
 /* ---- numbers and dates ---- */
