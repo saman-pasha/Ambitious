@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><title>checkVisibility()</title>
+<!-- each element under each of the options: display, visibility, opacity, a closed details, svg, controls -->
+<body><div id=a>a</div><div id=none style="display:none"><i id=inn></i></div><div id=hid style="visibility:hidden">h<b id=vis style="visibility:visible">v</b></div>
+<div id=op style="opacity:0">o<b id=opin>v</b></div><div id=cont style="display:contents"><u id=cu>x</u></div>
+<div id=zero style="width:0;height:0"></div><div id=col style="visibility:collapse">c</div><details id=det><summary id=sum>s</summary><p id=dp>p</p></details><svg><g id=g><rect id=r width=5 height=5 /></g><defs id=defs><rect id=dr width=5 height=5 /></defs></svg>
+<select id=sel><option id=opt>1</select><input type=hidden id=ih><br id=br><script id=scr></script><template id=tpl></template><div id=op2 style="opacity:0.001">x</div>
+<script>
+function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message + (e.code !== undefined ? ' code ' + e.code : ''); } }
+function log(n, f) { var v = t(f); console.log(n + ': ' + (typeof v === 'string' ? JSON.stringify(v) : String(v))); }
+var opts = [undefined, { checkOpacity: true }, { opacityProperty: true }, { checkVisibilityCSS: true }, { visibilityProperty: true }, { contentVisibilityAuto: true }, { checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true }];
+['a', 'none', 'inn', 'hid', 'vis', 'op', 'opin', 'cont', 'cu', 'zero', 'col', 'det', 'sum', 'dp', 'g', 'r', 'defs', 'dr', 'sel', 'opt', 'ih', 'br', 'scr', 'tpl', 'op2'].forEach(i => {
+  var e = document.getElementById(i); log(i, () => opts.map(o => e.checkVisibility(o) ? 1 : 0).join(''));
+});
+log('html', () => document.documentElement.checkVisibility());
+log('head', () => document.head.checkVisibility());
+log('detached', () => document.createElement('div').checkVisibility());
+log('5', () => document.body.checkVisibility(5));
+log('null', () => document.body.checkVisibility(null));
+log('len', () => Element.prototype.checkVisibility.length);
+var order = []; document.body.checkVisibility(new Proxy({}, { get(t, k) { order.push(String(k)); } })); console.log('read ' + order);
+</script>

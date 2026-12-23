@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>What a point of the page hits</title>
+<style>
+body { margin: 0; font: 16px/20px "DejaVu Sans", sans-serif }
+.c { position: absolute; width: 100px; height: 60px }
+.c div, .c span, .c b, .c i { box-sizing: border-box }
+.z > div { position: absolute; width: 40px; height: 30px }
+table { border-collapse: separate; border-spacing: 10px }
+td { padding: 0; width: 20px; height: 15px }
+#pseudo::before { content: "xx"; }
+#pseudo::after { content: ""; position: absolute; left: 60px; top: 30px; width: 30px; height: 20px }
+</style>
+<body>
+<div class="c z" id="A1" style="left:0;top:0"><div id="a" style="left:0;top:0"></div><div id="b" style="left:20px;top:10px;z-index:1"></div><div id="c" style="left:40px;top:20px"></div><div id="d" style="left:50px;top:0;z-index:-1"></div><div id="e" style="left:10px;top:25px;z-index:0"></div></div>
+<div class="c z" id="A2" style="left:120px;top:0;z-index:0"><div id="f" style="left:0;top:0;z-index:-1"></div><div id="g" style="left:20px;top:10px;z-index:-2"></div><div id="h" style="left:50px;top:0;height:60px;opacity:.5"><div id="h1" style="position:absolute;z-index:9;left:0;top:0;width:20px;height:20px"></div></div><div id="i" style="left:40px;top:10px"></div></div>
+<div class="c" id="A3" style="left:240px;top:0"><div id="j" style="height:20px"></div><div id="k" style="float:left;width:30px;height:30px;margin-top:-10px"></div><div id="l" style="height:20px;margin-top:-5px">text</div><div id="m" style="height:20px;margin-top:-10px"></div></div>
+<div class="c" id="A4" style="left:360px;top:0;overflow:hidden"><div id="n" style="width:200px;height:10px;margin-left:-10px"></div><div id="o" style="position:relative;left:80px;width:60px;height:30px"></div></div>
+<div class="c" id="A5" style="left:500px;top:0"><div id="p" style="width:50px;height:30px;overflow:hidden"><div id="q" style="position:absolute;left:40px;top:20px;width:40px;height:30px"></div><div id="r" style="width:80px;height:20px"></div></div></div>
+<div class="c" id="A6" style="left:0;top:80px"><div id="s" style="width:60px;height:60px;border-radius:30px"></div></div>
+<div class="c" id="A7" style="left:120px;top:80px"><div id="t" style="width:60px;height:60px;border-radius:30px 0 20px 0;overflow:hidden"><div id="u" style="width:60px;height:60px"></div></div></div>
+<div class="c" id="A8" style="left:240px;top:80px"><div id="v" style="pointer-events:none;height:30px"><div id="w" style="pointer-events:auto;width:50px;height:20px"></div></div><div id="x" style="visibility:hidden;height:30px"><div id="y" style="visibility:visible;width:50px;height:20px"></div></div></div>
+<div class="c" id="A9" style="left:380px;top:80px"><div id="z" style="width:40px;height:40px;margin:10px;transform:rotate(45deg)"></div></div>
+<div class="c" id="B1" style="left:500px;top:80px"><div id="aa" style="width:40px;height:20px;transform-origin:0 0;transform:scale(2)"><div id="ab" style="width:10px;height:10px;transform:translate(10px,5px)"></div></div></div>
+<div class="c" id="B2" style="left:0;top:160px"><div id="ac" style="width:60px;height:60px;clip-path:circle(20px at 30px 30px)"></div></div>
+<div class="c" id="B3" style="left:120px;top:160px"><div id="ad" style="width:60px;height:60px;clip-path:polygon(0 0, 60px 0, 0 60px)"></div></div>
+<div class="c" id="B4" style="left:240px;top:160px"><div id="ae" style="position:absolute;width:60px;height:60px;clip:rect(10px,40px,40px,10px)"></div></div>
+<div class="c" id="B5" style="left:360px;top:160px;width:120px">ab <span id="af">cd <b id="ag">ef</b> gh</span><br><span id="ah" style="padding:0 10px;border:5px solid">ij</span></div>
+<div class="c" id="B6" style="left:500px;top:160px;width:120px;height:80px"><table id="ai"><tbody id="aj"><tr id="ak"><td id="al"><td id="am"><tr id="an"><td id="ao"><td id="ap"></table></div>
+<div class="c" id="B7" style="left:0;top:260px;display:flex"><div id="aq" style="width:40px;height:40px;z-index:1"></div><div id="ar" style="width:40px;height:40px;margin-left:-20px"></div><div id="as" style="width:40px;height:20px;margin-left:-10px;order:-1"></div></div>
+<div class="c" id="B8" style="left:120.5px;top:260.25px"><div id="at" style="width:20.5px;height:20.5px"></div><div id="au" style="width:20.25px;height:20.75px;margin-left:9.75px"></div></div>
+<div class="c" id="B9" style="left:240px;top:260px;width:200px"><input id="av" style="width:50px;height:20px;margin:0;padding:0;border:0"><button id="aw" style="width:50px;height:20px;padding:0;border:0"><b id="ax">x</b></button><select id="ay" style="width:50px;height:20px"><option>o</select><label id="az">l<input type="checkbox" id="ba" style="margin:0"></label></div>
+<div class="c" id="C1" style="left:500px;top:260px"><div id="host" style="width:80px;height:50px"><u id="bb" slot="s">slot</u><i id="bc">none</i></div></div>
+<div class="c" id="C2" style="left:0;top:340px"><div id="pseudo" style="height:20px">y</div></div>
+<div class="c" id="C3" style="left:140px;top:340px"><ul id="bd" style="margin:0;padding:0"><li id="be">item</li></ul></div>
+<div class="c" id="C4" style="left:240px;top:340px;perspective:none"><div id="card" style="width:60px;height:40px;transform-style:preserve-3d;transform:rotateY(180deg)"><div id="front" style="position:absolute;inset:0;backface-visibility:hidden"></div><div id="back" style="position:absolute;inset:0;backface-visibility:hidden;transform:rotateY(180deg)"></div></div></div>
+<div class="c" id="C5" style="left:360px;top:340px"><img id="bf" width="40" height="20" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""><p id="bg" style="margin:0;width:50px">p<br id="bh">q</p></div>
+<div id="bi" style="position:fixed;left:500px;top:340px;width:40px;height:40px"><div id="bj" style="position:sticky;top:0;width:20px;height:20px"></div></div>
+<script>
+const host = document.getElementById('host').attachShadow({ mode: 'open' });
+host.innerHTML = '<style>#in{width:30px;height:20px}</style><div id="in"></div><p id="ps" style="margin:0"><slot name="s" id="sl"></slot></p><span id="tx">shade</span>';
+const nm = e => e === null ? '.' : e.id || e.localName;
+function map(id, step, root = document) {
+  const b = document.getElementById(id), n = root === document ? '' : ' (shadow)';
+  const x0 = parseFloat(b.style.left), y0 = parseFloat(b.style.top), w = parseFloat(b.style.width) || 100, h = parseFloat(b.style.height) || 60;
+  for (let y = y0 + step / 2; y < y0 + h; y += step) {
+    const row = [];
+    for (let x = x0 + step / 2; x < x0 + w; x += step) row.push(nm(root.elementFromPoint(x, y)));
+    console.log(id + n + ' ' + (y - y0) + ': ' + row.join(' ').replace(/(\S+)( \1)+/g, (m, a) => a + '*' + (m.split(' ').length)));
+  }
+}
+for (const c of document.querySelectorAll('.c')) if (c.id !== 'B8') map(c.id, 10);
+map('C1', 10, host);
+const list = (x, y, r = document) => r.elementsFromPoint(x, y).map(nm).join(' ');
+for (const [x, y] of [[25, 25], [45, 25], [55, 15], [175, 15], [250, 25], [285, 35], [365, 5], [545, 25], [30, 110], [250, 90], [250, 120], [400, 110], [505, 85], [375, 170], [400, 170], [415, 170], [375, 190], [515, 175], [535, 175], [30, 270], [250, 270], [310, 270], [505, 265], [505, 285], [505, 305], [10, 350], [70, 380], [145, 350], [130, 350], [250, 350], [370, 350], [370, 370], [510, 350], [790, 590]])
+  console.log(x + ',' + y + ': ' + list(x, y) + ((x === 505) ? ' | ' + list(x, y, host) : ''));
+const at = document.getElementById('at').getBoundingClientRect();
+console.log([at.left, at.top, at.right, at.bottom].join(' '));
+for (const x of [120, 120.4, 120.5, 121, 139.9, 140, 140.5, 140.9, 141, 141.5]) console.log('x ' + x + ' ' + nm(document.elementFromPoint(x, 270)));
+for (const y of [259.9, 260, 260.2, 260.3, 280, 280.5, 280.7, 280.8, 281, 300, 301, 301.4, 301.5, 302]) console.log('y ' + y + ' ' + nm(document.elementFromPoint(135, y)));
+for (const p of [[-1, 5], [5, -1], [800, 5], [799.9, 5], [5, 600], [5, 599], [1e9, 5]]) console.log(p + ' ' + nm(document.elementFromPoint(...p)) + ' ' + document.elementsFromPoint(...p).length);
+const t = f => { try { return f(); } catch (e) { return e.name + ': ' + e.message; } };
+console.log(t(() => document.elementFromPoint()));
+console.log(t(() => document.elementFromPoint(1)));
+console.log(t(() => document.elementFromPoint(NaN, 1)));
+console.log(t(() => document.elementsFromPoint(1, Infinity)));
+console.log(t(() => document.elementsFromPoint('x', 1)));
+console.log(t(() => host.elementFromPoint(1)));
+console.log(nm(document.elementFromPoint('5', '5')), nm(document.elementFromPoint(null, true)));
+console.log(new Document().elementFromPoint(1, 1), document.implementation.createHTMLDocument('').elementFromPoint(1, 1), new Document().elementsFromPoint(1, 1).length);
+// what a script changes is there at once
+document.getElementById('a').style.zIndex = 5;
+console.log(nm(document.elementFromPoint(25, 15)));
+document.getElementById('a').remove();
+console.log(nm(document.elementFromPoint(25, 15)));
+document.getElementById('b').style.pointerEvents = 'none';
+console.log(nm(document.elementFromPoint(25, 15)), getComputedStyle(document.getElementById('b')).pointerEvents);
+</script>

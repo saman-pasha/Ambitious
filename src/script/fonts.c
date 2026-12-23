@@ -277,7 +277,7 @@ static double fc_apart(const fc_kind *want, const fc_kind *f) {
     int st = want->style == f->style ? 0 : want->style == 2 ? (f->style == 1 ? 1 : 2) : want->style == 1 ? (f->style == 2 ? 1 : 2) : f->style;
     return ds * 1e6 + st * 1e4 + dw;
 }
-/* a face's unicode-range has one of the text's characters (every: the text is one it is asked for whole) */
+/* whether a face's unicode-range has one of the text's characters */
 static int fc_covers(const vector<char> *range, const vector<uint32_t> *text) {
     const char *s = data(*range);
     size_t n = len(*range), i = 0;
@@ -325,11 +325,8 @@ static int fc_font(const vector<char> *font, vector<char> *families, fc_kind *wa
     fc_kind_of(&weight, &stretch, &style, want);
     return len(*families) != 0;
 }
-/* the faces a font asks for, for a text: of each family named in turn those of its best kind that cover it (an array);
-   generic: up to the first of the platform's own families, which has the text already (check()'s) */
-static uint32_t fc_match(js_vm *vm, uint32_t set, const vector<char> *families, const fc_kind *want, const vector<uint32_t> *text, int generic) {
-    static const char *const own_ones[] = { "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-serif", "ui-sans-serif",
-                                            "ui-monospace", "ui-rounded", "math", "emoji", "fangsong" };
+/* the faces a font asks for, for a text: of each family named in turn those of its best kind that cover it (an array) */
+static uint32_t fc_match(js_vm *vm, uint32_t set, const vector<char> *families, const fc_kind *want, const vector<uint32_t> *text) {
     uint32_t all = fc_faces(vm, set), n = vm->objs[all].b, out = js_array_new(vm, 0);
     vector<char> name, said, weight, stretch, style;
     for (size_t i = 0; i < len(*families);) {
@@ -337,9 +334,7 @@ static uint32_t fc_match(js_vm *vm, uint32_t set, const vector<char> *families, 
         while (a < b && sh_ws((*families)[a])) a++;
         while (b > a && sh_ws((*families)[b - 1])) b--;
         i = e + 1;
-        int quoted = b > a && ((*families)[a] == '"' || (*families)[a] == '\'');
         fc_unquote(data(*families) + a, b - a, &name);
-        for (int g = 0; generic && !quoted && g < 13; g++) if (len(name) == strlen(own_ones[g]) && sh_ci_eq(data(name), own_ones[g], len(name))) return out;
         double best = -1;
         for (int pass = 0; pass < 2; pass++)
             for (uint32_t k = 0; k < n; k++) {
@@ -367,7 +362,7 @@ static uint32_t fc_asked(js_vm *vm, uint32_t set, uint32_t args, uint32_t argc, 
     uint32_t s = js_to_string(vm, js_arg(vm, args, argc, 0));
     if (!s || !fc_text(vm, js_arg(vm, args, argc, 1), &text)) return ~0u;
     js_str_to_utf8(vm, s, &font);
-    if (fc_font(&font, &families, &want)) return fc_match(vm, set, &families, &want, &text, check);
+    if (fc_font(&font, &families, &want)) return fc_match(vm, set, &families, &want, &text);
     append_range(m, "Could not resolve '", 19);
     append_range(m, data(font), len(font));
     append_range(m, "' as a font.", 13);

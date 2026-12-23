@@ -1,0 +1,58 @@
+fonts: "[object FontFaceSet],true,7,[object Promise],true,,true"
+faces: "[object FontFace]|One|normal|normal|normal|normal|U+0-10FFFF|normal|normal|normal|auto|normal|normal|normal|100%\n[object FontFace]|Two|italic|700|normal|normal|U+41-5A, U+61|normal|normal|normal|swap|normal|normal|normal|100%\n[object FontFace]|Three|normal|100 400|50% 100%|50% 100%|U+0-10FFFF|normal|normal|normal|auto|normal|normal|normal|100%\n[object FontFace]|Three|normal|700|normal|normal|U+0-10FFFF|normal|normal|normal|auto|normal|normal|normal|100%\n[object FontFace]|InScreen|normal|normal|normal|normal|U+0-10FFFF|normal|\"liga\" 0|normal|auto|90%|normal|normal|110%\n[object FontFace]|Gone|normal|normal|normal|normal|U+0-10FFFF|normal|normal|normal|auto|normal|normal|normal|100%\n[object FontFace]|Layered|normal|normal|normal|normal|U+0-10FFFF|normal|normal|normal|auto|normal|normal|normal|100%"
+the same objects: true
+has: "truetrue"
+has 5: "TypeError: Failed to execute 'has' on 'FontFaceSet': parameter 1 is not of type 'FontFace'."
+has {}: "TypeError: Failed to execute 'has' on 'FontFaceSet': parameter 1 is not of type 'FontFace'."
+has none: "TypeError: Failed to execute 'has' on 'FontFaceSet': 1 argument required, but only 0 present."
+forEach: "true,true,7,true,true,7,true,true,7,true,true,7,true,true,7,true,true,7,true,true,7"
+forEach none: "TypeError: Failed to execute 'forEach' on 'FontFaceSet': 1 argument required, but only 0 present."
+forEach 5: "TypeError: Failed to execute 'forEach' on 'FontFaceSet': parameter 1 is not of type 'Function'."
+entries: "falsetrue2FontFaceSet IteratorFontFaceSet Iteratorfalsetrue"
+iterator: "[object FontFaceSet Iterator] next,Symbol(Symbol.toStringTag) {\"writable\":true,\"enumerable\":true,\"configurable\":true} {\"value\":\"FontFaceSet Iterator\",\"writable\":false,\"enumerable\":false,\"configurable\":true} 0 next true true 0 true"
+next.call({}): "TypeError: Illegal invocation"
+entries.call({}): "TypeError: Illegal invocation"
+result: "done,value7undefined{\"done\":true}"
+check One: false
+check Two: "truetruetruefalse"
+check none: "truetruetrue"
+check generic first: "falsefalse"
+check bad: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'zz' as a font. code 12"
+check bad2: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '12px' as a font. code 12"
+check empty: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '' as a font. code 12"
+check inherit: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve 'inherit' as a font. code 12"
+check none given: "TypeError: Failed to execute 'check' on 'FontFaceSet': 1 argument required, but only 0 present."
+check var: "SyntaxError: Failed to execute 'check' on 'FontFaceSet': Could not resolve '12px var(--x)' as a font. code 12"
+load none: undefined
+load bad: undefined
+delete: false
+delete 5: "TypeError: Failed to execute 'delete' on 'FontFaceSet': parameter 1 is not of type 'FontFace'."
+add: true
+add none: "TypeError: Failed to execute 'add' on 'FontFaceSet': 1 argument required, but only 0 present."
+add 5: "TypeError: Failed to execute 'add' on 'FontFaceSet': parameter 1 is not of type 'FontFace'."
+clear: undefined
+size: 7
+FontFaceSetLoadEvent: "x,0,true,false"
+FontFaceSetLoadEvent faces: true
+no constructor: "TypeError: Failed to construct 'FontFaceSet': Illegal constructor"
+load none TypeError Failed to execute 'load' on 'FontFaceSet': 1 argument required, but only 0 present.
+load bad SyntaxError Could not resolve 'zz' as a font. 12
+loaded NoSuch 0
+loaded Two z 0
+load unloaded unloaded
+ready true loaded unloaded,unloaded,loaded,unloaded,unloaded,error,unloaded
+later loaded unloaded,unloaded,loaded,unloaded,unloaded,error,unloaded
+asked loading loading false true
+loading [object FontFaceSetLoadEvent] 0 loading true
+loaded Three true 1 true loaded
+loadingdone Three loaded
+ready again loaded
+loading [object FontFaceSetLoadEvent] 0 loading true
+One NetworkError A network error occurred. 19 error
+loadingdone  loaded
+loadingerror One
+loaded true [object Promise]
+Two true loaded
+loading [object FontFaceSetLoadEvent] 0 loading true
+loadingdone Two loaded
+loaded error,loaded,loaded,loaded,unloaded,error,unloaded true

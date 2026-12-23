@@ -1,0 +1,5 @@
+<!doctype html><script>
+var F = document.featurePolicy;
+function J(x) { return JSON.stringify(x).replace(/:\d+"/g, ':PORTS"'.replace('S', '')); }
+setTimeout(() => console.log('frame', location.search, F.allowedFeatures().length, ['geolocation', 'camera', 'microphone', 'fullscreen', 'sync-xhr', 'autoplay', 'midi', 'unload'].map(f => f + F.allowsFeature(f) + J(F.getAllowlistForFeature(f))).join(' '), isSecureContext, origin === location.origin), 100 * (location.search.charCodeAt(1) - 96));
+</script>

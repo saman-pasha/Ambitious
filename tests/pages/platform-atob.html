@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><title>50 MB through atob</title>
+<!-- what a page may ask of base64: a text of 50 MB each way, then what cannot be decoded or encoded, at its end -->
+<body><script>
+var s = 'ab\xff\x00'.repeat(12500000), b = btoa(s), a = atob(b);
+console.log(b.length, a.length, a === s, b.slice(0, 16), b.slice(-8));
+s += '\u0100'; try { btoa(s); } catch (e) { console.log(e.name, e.message); }
+b += '*'; try { atob(b); } catch (e) { console.log(e.name, e.message); }
+console.log(atob(' '.repeat(50000000) + 'YWJj' + '\n'.repeat(1000)));
+</script>

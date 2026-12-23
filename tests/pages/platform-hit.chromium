@@ -1,0 +1,217 @@
+A1 5: a*4 A1*6
+A1 15: a*2 b*4 A1*4
+A1 25: a e b*4 c*2 A1*2
+A1 35: A1 e b*4 c*2 A1*2
+A1 45: A1 e*4 c*3 A1*2
+A1 55: A1*10
+A2 5: f*4 A2 h1*2 h*2 A2
+A2 15: f*4 i*4 h A2
+A2 25: f*4 i*4 h A2
+A2 35: A2*2 g*2 i*4 h A2
+A2 45: A2*5 h*4 A2
+A2 55: A2*5 h*4 A2
+A3 5: j*10
+A3 15: k*3 l*7
+A3 25: k*3 l*3 m*4
+A3 35: k*3 m*7
+A3 45: A3*10
+A3 55: A3*10
+A4 5: n*10
+A4 15: A4*8 o*2
+A4 25: A4*8 o*2
+A4 35: A4*8 o*2
+A4 45: A4*10
+A4 55: A4*10
+A5 5: r*5 A5*5
+A5 15: r*5 A5*5
+A5 25: p*4 q*4 A5*2
+A5 35: A5*4 q*4 A5*2
+A5 45: A5*4 q*4 A5*2
+A5 55: A5*10
+A6 5: A6 s*4 A6*5
+A6 15: s*6 A6*4
+A6 25: s*6 A6*4
+A6 35: s*6 A6*4
+A6 45: s*6 A6*4
+A6 55: A6 s*4 A6*5
+A7 5: A7 u*5 A7*4
+A7 15: u*6 A7*4
+A7 25: u*6 A7*4
+A7 35: u*6 A7*4
+A7 45: u*6 A7*4
+A7 55: u*5 A7*5
+A8 5: w*5 A8*5
+A8 15: w*5 A8*5
+A8 25: A8*10
+A8 35: y*5 A8*5
+A8 45: y*5 A8*5
+A8 55: A8*10
+A9 5: A9*2 z A9*7
+A9 15: A9 z*3 A9*6
+A9 25: z*5 A9*5
+A9 35: A9 z*4 A9*5
+A9 45: A9*2 z*2 A9*6
+A9 55: A9*10
+B1 5: aa*8 B1*2
+B1 15: aa*2 ab*2 aa*4 B1*2
+B1 25: aa*2 ab*2 aa*4 B1*2
+B1 35: aa*8 B1*2
+B1 45: B1*10
+B1 55: B1*10
+B2 5: B2*10
+B2 15: B2*2 ac*2 B2*6
+B2 25: B2 ac*4 B2*5
+B2 35: B2 ac*4 B2*5
+B2 45: B2*2 ac*2 B2*6
+B2 55: B2*10
+B3 5: ad*6 B3*4
+B3 15: ad*5 B3*5
+B3 25: ad*4 B3*6
+B3 35: ad*3 B3*7
+B3 45: ad*2 B3*8
+B3 55: ad B3*9
+B4 5: B4*10
+B4 15: B4 ae*3 B4*6
+B4 25: B4 ae*3 B4*6
+B4 35: B4 ae*3 B4*6
+B4 45: B4*10
+B4 55: B4*10
+B5 5: B5*2 af*3 ag*2 af*2 B5*3
+B5 15: ah*4 af ag*2 af*2 B5*3
+B5 25: ah*4 B5*8
+B5 35: ah*4 B5*8
+B5 45: B5*12
+B5 55: B5*12
+B6 5: ai*7 B6*5
+B6 15: ai al*2 ai am*2 ai B6*5
+B6 25: ai*7 B6*5
+B6 35: ai ao*2 ai ap*2 ai B6*5
+B6 45: ai ao*2 ai ap*2 ai B6*5
+B6 55: ai*7 B6*5
+B6 65: B6*12
+B6 75: B6*12
+B7 5: as*3 aq*4 ar*2 B7
+B7 15: as*3 aq*4 ar*2 B7
+B7 25: B7*3 aq*4 ar*2 B7
+B7 35: B7*3 aq*4 ar*2 B7
+B7 45: B7*10
+B7 55: B7*10
+B9 5: av*5 aw*2 ax aw*2 ay*5 ba*2 B9*3
+B9 15: av*5 aw*2 ax aw*2 ay*5 az*2 B9*3
+B9 25: B9*20
+B9 35: B9*20
+B9 45: B9*20
+B9 55: B9*20
+C1 5: host*8 C1*2
+C1 15: host*8 C1*2
+C1 25: bb*3 host*5 C1*2
+C1 35: bb*3 host*5 C1*2
+C1 45: host*8 C1*2
+C1 55: host*8 C1*2
+C2 5: pseudo*10
+C2 15: pseudo*10
+C2 25: C2*10
+C2 35: C2*6 pseudo*3 C2
+C2 45: C2*6 pseudo*3 C2
+C2 55: C2*10
+C3 5: be*10
+C3 15: be*10
+C3 25: C3*10
+C3 35: C3*10
+C3 45: C3*10
+C3 55: C3*10
+C4 5: back*6 C4*4
+C4 15: back*6 C4*4
+C4 25: back*6 C4*4
+C4 35: back*6 C4*4
+C4 45: C4*10
+C4 55: C4*10
+C5 5: bf*4 C5*6
+C5 15: bf*4 C5*6
+C5 25: bg*5 C5*5
+C5 35: bg*5 C5*5
+C5 45: bg*5 C5*5
+C5 55: bg*5 C5*5
+C1 (shadow) 5: in*3 host*5 C1*2
+C1 (shadow) 15: in*3 host*5 C1*2
+C1 (shadow) 25: bb*3 ps*5 C1*2
+C1 (shadow) 35: bb*3 ps*5 C1*2
+C1 (shadow) 45: tx*5 host*3 C1*2
+C1 (shadow) 55: tx*5 host*3 C1*2
+25,25: b e a A1 html
+45,25: b e c A1 html
+55,15: b A1 d html
+175,15: i h1 h g A2 html
+250,25: k m l A3 html
+285,35: m A3 html
+365,5: n A4 html
+545,25: q p A5 html
+30,110: s A6 html
+250,90: w A8 html
+250,120: y A8 html
+400,110: z A9 html
+505,85: aa B1 html | aa B1 html
+375,170: B5 html
+400,170: af B5 html
+415,170: ag af B5 html
+375,190: ah B5 html
+515,175: al ai B6 html
+535,175: ai B6 html
+30,270: aq B7 html
+250,270: av B9 html
+310,270: aw B9 html
+505,265: host C1 html | in host C1 html
+505,285: bb host C1 html | bb ps host C1 html
+505,305: host C1 html | tx host C1 html
+10,350: pseudo C2 html
+70,380: pseudo C2 html
+145,350: be bd C3 html
+130,350: html
+250,350: back card C4 html
+370,350: bf C5 html
+370,370: bg C5 html
+510,350: bj bi html
+790,590: html
+120.5 260.25 141 280.75
+x 120 at
+x 120.4 at
+x 120.5 at
+x 121 at
+x 139.9 at
+x 140 at
+x 140.5 at
+x 140.9 at
+x 141 B8
+x 141.5 B8
+y 259.9 at
+y 260 at
+y 260.2 at
+y 260.3 at
+y 280 au
+y 280.5 au
+y 280.7 au
+y 280.8 au
+y 281 au
+y 300 au
+y 301 au
+y 301.4 au
+y 301.5 B8
+y 302 B8
+-1,5 . 0
+5,-1 . 0
+800,5 . 0
+799.9,5 . 0
+5,600 . 0
+5,599 html 1
+1000000000,5 . 0
+TypeError: Failed to execute 'elementFromPoint' on 'Document': 2 arguments required, but only 0 present.
+TypeError: Failed to execute 'elementFromPoint' on 'Document': 2 arguments required, but only 1 present.
+TypeError: Failed to execute 'elementFromPoint' on 'Document': The provided double value is non-finite.
+TypeError: Failed to execute 'elementsFromPoint' on 'Document': The provided double value is non-finite.
+TypeError: Failed to execute 'elementsFromPoint' on 'Document': The provided double value is non-finite.
+TypeError: Failed to execute 'elementFromPoint' on 'ShadowRoot': 2 arguments required, but only 1 present.
+a a
+null null 0
+a
+b
+A1 none

@@ -99,10 +99,8 @@ uint32_t sh_owner(js_vm *vm, uint32_t o);
 /* the live collections (src/script/script.c): one of a kind under a node, new; a list of the items of an array (its
    interface NodeList's, DOMRectList's), which stays as it is */
 enum { LC_CHILD_NODES = 1, LC_CHILDREN, LC_BY_TAG, LC_BY_CLASS, LC_BY_NAME, LC_FORMS, LC_IMAGES, LC_LINKS, LC_ANCHORS,
-       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES, LC_ALL, LC_ALL_NAMED };
+       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES };
 jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind);
-/* ... one whose key is a value's text (LC_BY_TAG's, LC_BY_NAME's, LC_ALL_NAMED's): the same object for the same key */
-jv sh_collection_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv key);
 jv sh_fixed_list(js_vm *vm, uint32_t iface, uint32_t arr);
 uint32_t sh_list_item(js_vm *vm, uint32_t list, uint32_t i);
 uint32_t sh_list_length(js_vm *vm, uint32_t list);
@@ -243,6 +241,8 @@ void script_slots_check(js_vm *vm);
 void script_slots_fire(js_vm *vm);
 /* ---- window.c's: history, storage, screen, matchMedia ---- */
 void script_window_setup(js_vm *vm);
+/* policy.c's: the page's Permissions-Policy header read, what is wrong with it told on the console */
+void script_policy_setup(js_vm *vm);
 void script_window_task(js_vm *vm, uint32_t kind, uint32_t arg);
 /* localStorage written back to the profile's storage file, when it changed */
 void script_storage_save(js_vm *vm);
@@ -267,9 +267,6 @@ uint32_t script_url_resource(const net_loader *nt, const char *url);
 int script_media_holds(const char *q, size_t n);
 /* ---- hit.c's: the element at a point of the viewport, 0 for none (a click's: src/script/input.c) ---- */
 uint32_t script_hit_element(struct js_host *h, double x, double y);
-/* ---- platform.c's ----
-   whether document.all has the element x under a name: its id, or the name of one of the elements HTML names there */
-int script_all_named(const dom_document *d, uint32_t x, const char *name, size_t n);
 /* ---- frames.c's: a page's frames, their windows and the membrane between their realms ----
    a message's dispatch (SH_TASK_MESSAGE) */
 void script_frames_task(js_vm *vm, uint32_t kind, uint32_t arg);

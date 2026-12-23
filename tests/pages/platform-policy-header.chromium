@@ -1,0 +1,39 @@
+Error with Permissions-Policy header: Invalid allowlist item for feature usb. Allowlist item must be *, self, or quoted url.
+Error with Permissions-Policy header: Invalid allowlist item(foo) for feature midi. Allowlist item must be *, self or quoted url.
+Error with Permissions-Policy header: Unrecognized feature: 'zz'.
+Error with Permissions-Policy header: Unrecognized origin: 'nourl'.
+[object PermissionsPolicy] true PermissionsPolicy TypeError: Failed to construct 'PermissionsPolicy': Illegal constructor TypeError: Failed to execute 'allowsFeature' on 'PermissionsPolicy': 1 argument required, but only 0 present. TypeError: Failed to execute 'getAllowlistForFeature' on 'PermissionsPolicy': 1 argument required, but only 0 present.
+geolocation,ch-ua-full-version-list,cross-origin-isolated,screen-wake-lock,on-device-speech-recognition,translator,publickey-credentials-get,ch-ua-arch,compute-pressure,focus-without-user-activation,ch-prefers-reduced-transparency,deferred-fetch,web-app-installation,usb,ch-save-data,publickey-credentials-create,deferred-fetch-minimal,ch-downlink,ch-ua-form-factors,otp-credentials,payment,ch-ua,ch-ua-model,ch-ect,autoplay,camera,language-detector,private-state-token-issuance,digital-credentials-get,accelerometer,ch-ua-platform-version,idle-detection,language-model,speaker-selection,ch-viewport-height,captured-surface-control,local-fonts,ch-ua-platform,midi,ch-ua-full-version,xr-spatial-tracking,clipboard-read,gamepad,display-capture,keyboard-map,aria-notify,local-network,ch-ua-high-entropy-values,ch-width,ch-prefers-reduced-motion,encrypted-media,local-network-access,gyroscope,serial,ch-rtt,ch-ua-mobile,window-management,unload,ch-dpr,ch-prefers-color-scheme,ch-ua-wow64,fullscreen,identity-credentials-get,private-state-token-redemption,hid,summarizer,ch-ua-bitness,digital-credentials-create,storage-access,sync-xhr,ch-device-memory,ch-viewport-width,picture-in-picture,loopback-network,magnetometer,clipboard-write,media-playback-while-not-visible,microphone
+geolocation false [] false false
+camera true ["http://127.0.0.1:PORT","https://example.com"] true true
+microphone true ["http://127.0.0.1:PORT"] false true
+fullscreen true ["*"] true true
+sync-xhr false [] false false
+autoplay true ["http://127.0.0.1:PORT"] false true
+usb false [] false false
+unload false [] false false
+Unrecognized feature: 'zz'.
+Unrecognized feature: 'zz'.
+Unrecognized feature: 'zz'.
+Unrecognized feature: 'zz'.
+zz false [] false false
+Invalid origin url for feature 'geolocation': data:,x.
+Invalid origin url for feature 'geolocation': zz.
+false false
+78 73 geolocation,usb,midi,unload,sync-xhr
+star focus-without-user-activation,ch-save-data,deferred-fetch-minimal,ch-ua,private-state-token-issuance,ch-ua-platform,gamepad,aria-notify,ch-ua-high-entropy-values,ch-ua-mobile,fullscreen,private-state-token-redemption,storage-access,picture-in-picture,media-playback-while-not-visible
+true true false true
+a true 73 geolocationfalse[] cameratrue["http://127.0.0.1:PORT"] microphonetrue["http://127.0.0.1:PORT"] fullscreentrue["http://127.0.0.1:PORT"] sync-xhrfalse[] autoplaytrue["http://127.0.0.1:PORT"] midifalse[]
+b true 72 geolocationfalse[] camerafalse[] microphonetrue["http://127.0.0.1:PORT"] fullscreentrue["http://127.0.0.1:PORT"] sync-xhrfalse[] autoplaytrue["http://127.0.0.1:PORT"] midifalse[]
+c true 73 geolocationfalse[] cameratrue["http://127.0.0.1:PORT"] microphonetrue["http://127.0.0.1:PORT"] fullscreentrue["http://127.0.0.1:PORT"] sync-xhrfalse[] autoplaytrue["http://127.0.0.1:PORT"] midifalse[]
+d true 15 geolocationfalse[] camerafalse[] microphonefalse[] fullscreenfalse[] sync-xhrfalse[] autoplayfalse[] midifalse[]
+e true 14 geolocationfalse[] camerafalse[] microphonefalse[] fullscreenfalse[] sync-xhrfalse[] autoplayfalse[] midifalse[]
+f true 14 geolocationfalse[] camerafalse[] microphonefalse[] fullscreenfalse[] sync-xhrfalse[] autoplayfalse[] midifalse[]
+73 []
+[]
+frame ?a 73 geolocationfalse[] cameratrue["http://127.0.0.1:PORT"] microphonetrue["http://127.0.0.1:PORT"] fullscreentrue["http://127.0.0.1:PORT"] sync-xhrfalse[] autoplaytrue["http://127.0.0.1:PORT"] midifalse[] unloadfalse[] true true
+frame ?b 72 geolocationfalse[] camerafalse[] microphonetrue["http://127.0.0.1:PORT"] fullscreentrue["http://127.0.0.1:PORT"] sync-xhrfalse[] autoplaytrue["http://127.0.0.1:PORT"] midifalse[] unloadfalse[] true true
+frame ?c 73 geolocationfalse[] cameratrue["http://127.0.0.1:PORT"] microphonetrue["http://127.0.0.1:PORT"] fullscreentrue["http://127.0.0.1:PORT"] sync-xhrfalse[] autoplaytrue["http://127.0.0.1:PORT"] midifalse[] unloadfalse[] true true
+frame ?d 13 geolocationfalse[] camerafalse[] microphonefalse[] fullscreenfalse[] sync-xhrfalse[] autoplayfalse[] midifalse[] unloadfalse[] true false
+frame ?e 14 geolocationfalse[] camerafalse[] microphonefalse[] fullscreenfalse[] sync-xhrfalse[] autoplayfalse[] midifalse[] unloadfalse[] true true
+frame ?f 14 geolocationfalse[] camerafalse[] microphonefalse[] fullscreenfalse[] sync-xhrfalse[] autoplayfalse[] midifalse[] unloadfalse[] true true

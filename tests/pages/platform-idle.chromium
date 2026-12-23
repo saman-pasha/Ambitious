@@ -1,0 +1,30 @@
+none: "TypeError: Failed to execute 'requestIdleCallback' on 'Window': 1 argument required, but only 0 present."
+5: "TypeError: Failed to execute 'requestIdleCallback' on 'Window': parameter 1 is not of type 'Function'."
+null: "TypeError: Failed to execute 'requestIdleCallback' on 'Window': parameter 1 is not of type 'Function'."
+object: "TypeError: Failed to execute 'requestIdleCallback' on 'Window': parameter 1 is not of type 'Function'."
+options 5: "TypeError: Failed to execute 'requestIdleCallback' on 'Window': The provided value is not of type 'IdleRequestOptions'."
+options x: "TypeError: Failed to execute 'requestIdleCallback' on 'Window': The provided value is not of type 'IdleRequestOptions'."
+options null: "number"
+timeout -1: "number"
+timeout getter: "Error: tt"
+length: "2requestIdleCallback"
+cancel none: "TypeError: Failed to execute 'cancelIdleCallback' on 'Window': 1 argument required, but only 0 present."
+cancel 5: undefined
+cancel x: undefined
+id number true
+ids 1 1 1
+load
+idle 1 true 1 [object IdleDeadline] false number true true IdleDeadline
+of the prototype TypeError: Illegal invocation TypeError: Illegal invocation TypeError: Failed to construct 'IdleDeadline': Illegal constructor
+micro after idle 1
+idle 2
+idle 4
+one with a timeout false
+onerror Uncaught Error: in idle
+after error
+strict true
+idle in load
+nested
+timed out true 0 true
+waited false true
+busy done

@@ -1,0 +1,19 @@
+<!doctype html><meta charset=utf-8><title>The Permissions Policy a page and its frames have</title>
+<!-- document.featurePolicy and iframe.featurePolicy: the page's header, an iframe's allow, allowfullscreen and sandbox,
+     another origin's frame; each frame says what it has -->
+<body><iframe id=a src="platform-policy-frame.html?a"></iframe><iframe id=b allow="geolocation; camera 'none'; fullscreen *; microphone 'src' http://localhost:PORT" src="platform-policy-frame.html?b"></iframe>
+<iframe id=c allowfullscreen src="platform-policy-frame.html?c"></iframe><iframe id=d sandbox="allow-scripts" src="platform-policy-frame.html?d"></iframe>
+<iframe id=e src="http://localhost:PORT/platform-policy-frame.html?e"></iframe><iframe id=f allow="geolocation; camera *; autoplay http://localhost:PORT; midi" src="http://localhost:PORT/platform-policy-frame.html?f"></iframe><script>
+var F = document.featurePolicy;
+function J(x) { return JSON.stringify(x).replace(/:\d+"/g, ':PORT"'); }
+function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message; } }
+console.log(String(F), F === document.featurePolicy, F.constructor.name, t(() => new PermissionsPolicy()), t(() => F.allowsFeature()), t(() => F.getAllowlistForFeature()));
+console.log(F.features().join());
+['geolocation', 'camera', 'microphone', 'fullscreen', 'sync-xhr', 'autoplay', 'usb', 'unload', 'zz'].forEach(f => console.log(f, F.allowsFeature(f), J(F.getAllowlistForFeature(f)), F.allowsFeature(f, 'https://example.com'), F.allowsFeature(f, location.origin)));
+console.log(F.allowsFeature('geolocation', 'data:,x'), F.allowsFeature('geolocation', 'zz'));
+console.log(F.features().length, F.allowedFeatures().length, F.features().filter(x => !F.allowedFeatures().includes(x)).join());
+console.log('star', F.features().filter(f => J(F.getAllowlistForFeature(f)) === '["*"]').join());
+console.log(isSecureContext, origin === location.origin, crossOriginIsolated, originAgentCluster);
+['a', 'b', 'c', 'd', 'e', 'f'].forEach(i => { var p = document.getElementById(i).featurePolicy; console.log(i, p === document.getElementById(i).featurePolicy, p.allowedFeatures().length, ['geolocation', 'camera', 'microphone', 'fullscreen', 'sync-xhr', 'autoplay', 'midi'].map(f => f + p.allowsFeature(f) + J(p.getAllowlistForFeature(f))).join(' ')); });
+var x = document.createElement('iframe'); console.log(x.featurePolicy.allowedFeatures().length, J(x.featurePolicy.getAllowlistForFeature('geolocation'))); x.allow = 'geolocation'; console.log(J(x.featurePolicy.getAllowlistForFeature('geolocation')));
+</script>

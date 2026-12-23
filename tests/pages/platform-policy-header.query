@@ -1,0 +1,1 @@
+platform-policy.html?h=Permissions-Policy:geolocation%3D(),camera%3D(self%20%22https://example.com%22),fullscreen%3D*,sync-xhr%3D(),zz%3D(),autoplay%3Dself,usb%3D1,midi%3D(foo%20%22nourl%22)
