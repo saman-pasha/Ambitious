@@ -12,12 +12,17 @@
 #define JSON_MAX 536870888.0
 /* an array's element for a key (its index below): V8's Smi keys, "index 1" in the circle's path */
 #define JSON_ELEM 0x100000000ull
+/* the objects open that a walk looks through */
+#define JSON_WALK 64
 
 typedef struct js_json {
     vector<uint16_t> o;         /* the text */
     vector<uint16_t> gap;       /* one level's indent */
     vector<uint32_t> objs;      /* the objects open, outermost first */
     vector<uint64_t> keys;      /* the key each was met under */
+    /* past JSON_WALK objects open, a table finds one: heads the deepest open object (its index plus one) of each hash,
+       chain the next of the same hash above each; closed in the order they were opened, each is its hash's head again */
+    vector<uint32_t> heads, chain;
     jv fn;                      /* the replacer function, or undefined */
     uint32_t list;              /* an array of the keys a replacer's list keeps, or 0 */
     int gapped;
@@ -108,15 +113,40 @@ static void json_circle(js_vm *vm, js_json *w, size_t first, uint64_t key) {
     js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, js_str_utf8(vm, data(m), len(m)))));
 }
 
+/* the open objects' table made, or made larger */
+static void json_table(js_json *w) {
+    size_t cap = len(w->heads) ? len(w->heads) * 8 : 1024;
+    clear(w->heads);
+    resize(w->heads, cap, 0);
+    clear(w->chain);
+    for (size_t i = 0; i < len(w->objs); i++) {
+        size_t h = w->objs[i] & (cap - 1);
+        push(w->chain, w->heads[h]);
+        w->heads[h] = (uint32_t)i + 1;
+    }
+}
+
 /* the object about to be written: 0 with an error thrown (it is open already, the C stack is low) */
 static int json_open(js_vm *vm, js_json *w, uint32_t o, uint64_t key) {
     if (!js_c_room(vm)) return 0;
-    for (size_t i = 0; i < len(w->objs); i++) if (w->objs[i] == o) { json_circle(vm, w, i, key); return 0; }
+    size_t n = len(w->objs);
+    if (n >= JSON_WALK && n >= len(w->heads)) json_table(w);
+    if (len(w->heads)) {
+        size_t h = o & (len(w->heads) - 1);
+        for (uint32_t i = w->heads[h]; i; i = w->chain[i - 1]) if (w->objs[i - 1] == o) { json_circle(vm, w, i - 1, key); return 0; }
+        push(w->chain, w->heads[h]);
+        w->heads[h] = (uint32_t)n + 1;
+    } else for (size_t i = 0; i < n; i++) if (w->objs[i] == o) { json_circle(vm, w, i, key); return 0; }
     push(w->objs, o);
     push(w->keys, key);
     return 1;
 }
-static void json_shut(js_json *w) { pop(w->objs); pop(w->keys); }
+static void json_shut(js_json *w) {
+    size_t n = len(w->objs);
+    if (len(w->heads)) { w->heads[w->objs[n - 1] & (len(w->heads) - 1)] = w->chain[n - 1]; pop(w->chain); }
+    pop(w->objs);
+    pop(w->keys);
+}
 
 /* ---- the values ---- */
 

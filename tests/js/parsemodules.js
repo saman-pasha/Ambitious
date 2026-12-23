@@ -261,6 +261,6 @@ html = <a>
     const src = line.replace(/\\n/g, '\n').replace(/\\u/g, '\\u');
     let r;
     try { await import('data:text/javascript,' + encodeURIComponent(src)); r = 'ok'; } catch (e) { r = e instanceof SyntaxError ? e.name + ': ' + e.message.replace(/'data:[^']*'/g, 'URL') : 'runs, ' + e.name; }
-    console.log(line + ' -> ' + r);
+    console.log((line + ' -> ' + r).replace(/ \(line \d+\)$/, ''));
   }
 })();

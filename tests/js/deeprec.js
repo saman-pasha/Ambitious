@@ -101,8 +101,12 @@ const chains = {
   errorCause() { let e = new Error('x'); for (let i = 0; i < N; i++) e = new Error('y', { cause: e }); return String(e.stack).split('\n')[0]; },
   aggregate() { let e = new Error('x'); for (let i = 0; i < N; i++) e = new AggregateError([e], 'y'); return String(e.stack).split('\n')[0]; },
 };
+// (where V8's stack is too small and the engine's may do: either answer)
+const may = { proxyGetChain: '1', proxyHasChain: 'true', proxyKeysChain: '1', proxyAsProto: '1', proxyForIn: 'x', proxyInstanceof: 'false', proxyJson: '{"x":1}',
+  proxyToString: '[object Object]', boundInstanceof: 'false', arrFlat: '1', jsonNest: '200002', jsonNestObj: '600002', jsonReviver: 'object' };
 for (const k in chains) {
   let r;
   try { r = String(chains[k]()); } catch (e) { r = e.name + ': ' + e.message; }
+  if (k in may && (r === may[k] || r === 'RangeError: Maximum call stack size exceeded')) r = 'V8\'s RangeError, or ' + may[k];
   console.log(k + ':', r);
 }

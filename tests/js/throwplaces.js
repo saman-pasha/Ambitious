@@ -264,24 +264,24 @@ const snippets = [
   "(function () { let x1 = x1 + 1; })()",
   "(function () { const x1 = () => x1; x1(); })()",
   "(function () { let { x1 = x1 } = {}; })()",
-  
-  
-  
+  "(function () { for (let x1 of [x1]) { } })()",
+  "(function () { for (let x1 of x1) { } })()",
+  "(function () { for (let x1 in x1) { } })()",
   "(function () { switch (1) { case 0: let x1; break; case 1: x1; } })()",
   "(function () { switch (1) { case 0: let x1; break; case 1: x1 = 5; } })()",
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
+  "(function (a = b, b) { })()",
+  "(function (a = b, b = 1) { })()",
+  "(function (a = a) { })()",
+  "(function (a = () => b, b = a()) { })()",
+  "(function (a, b = c, c = 1) { })()",
+  "(function ({ a = b, b }) { })({})",
+  "(function ({ a = b, b } = {}) { })()",
+  "(function ([a = b, b]) { })([])",
+  "(function (a = typeof b, b) { })()",
+  "(function (a = b) { let b; })()",
   "(function (a = 1, b = a) { return b; })()",
-  
-  
+  "((a = b, b) => 1)()",
+  "(function (a = eval(\"b\"), b) { })()",
   "class B1 extends B1 { }",
   "(class B1 extends B1 { })",
   "class B2 { [B2.x]() { } }",

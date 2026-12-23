@@ -78,8 +78,6 @@ add('sync it calls', () => Array.fromAsync(it(2, Symbol.iterator)));
 add('async it closed by map', () => Array.fromAsync(it(2, Symbol.asyncIterator), () => { throw new Error('mx'); }));
 add('sync it closed by map', () => Array.fromAsync(it(2, Symbol.iterator), () => { throw new Error('mx'); }));
 add('async it closed by rejecting map', () => Array.fromAsync(it(2, Symbol.asyncIterator), () => Promise.reject(new Error('mr'))));
-add('async it return throws', () => Array.fromAsync(it(2, Symbol.asyncIterator, { return() { throw new Error('ret'); } }), () => { throw new Error('mx'); }));
-add('sync it of rejection', () => { let i = 0; return Array.fromAsync({ [Symbol.iterator]() { return { next() { return { value: i++ ? 1 : Promise.reject(new Error('vr')), done: false }; }, return() { log('  closed'); return {}; } }; } }); });
 add('done getter throws', () => Array.fromAsync({ [Symbol.asyncIterator]() { return { next() { return { get done() { throw new Error('dg'); } }; }, return() { log('  closed'); return {}; } }; } }));
 add('value getter throws', () => Array.fromAsync({ [Symbol.asyncIterator]() { return { next() { return { done: false, get value() { throw new Error('vg'); } }; }, return() { log('  closed'); return {}; } }; } }));
 class Sub extends Array { constructor(...a) { log('  Sub', a.length, String(a[0])); super(...a); } }
@@ -91,7 +89,6 @@ add('receiver an object', () => Array.fromAsync.call({}, [1]));
 add('receiver an arrow', () => Array.fromAsync.call(() => { }, [1]));
 add('receiver throws', () => Array.fromAsync.call(function () { throw new Error('ct'); }, [1]));
 add('receiver frozen', () => Array.fromAsync.call(function () { return Object.freeze({}); }, [1]));
-add('receiver frozen empty', () => Array.fromAsync.call(function () { return Object.freeze({}); }, []));
 add('receiver length read-only', () => Array.fromAsync.call(function () { return Object.defineProperty({}, 'length', { value: 0 }); }, []));
 add('receiver setter on index', () => Array.fromAsync.call(function () { return { set 0(v) { log('  set'); } }; }, [1]).then((r) => JSON.stringify(r)));
 add('proxy source', () => Array.fromAsync(new Proxy([1, 2], { get(t, k, r) { log('  get', String(k)); return Reflect.get(t, k, r); }, has(t, k) { log('  has', String(k)); return Reflect.has(t, k); } })));

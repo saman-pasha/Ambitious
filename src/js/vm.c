@@ -1550,7 +1550,12 @@ int js_is_constructor(js_vm *vm, jv v) {
         /* a native constructor has a prototype of its own (the natives' methods none), Proxy aside */
         if (k == JK_NATIVE) return vm->objs[o].a == vm->proxy_first + JPX_PROXY || js_shape_find(vm, vm->objs[o].shape, A_PROTOTYPE) != 0;
         if (k == JK_BOUND) { v = jv_obj(vm->objs[o].a); continue; }
-        if (k == JK_PROXY && vm->objs[o].c) { v = jv_obj(vm->objs[o].a); continue; }
+        if (k == JK_PROXY && vm->objs[o].c) {
+            /* a script's: known since it was made (2 a constructor, 4 none), however long its chain; the host's: its target */
+            if (vm->objs[o].c & 6) return (vm->objs[o].c & 2) != 0;
+            v = jv_obj(vm->objs[o].a);
+            continue;
+        }
         return 0;
     }
     return 0;

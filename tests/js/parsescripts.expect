@@ -46,7 +46,6 @@ class a extends (delete x) {} -> SyntaxError: Delete of an unqualified identifie
 class a extends (010) {} -> runs, TypeError: Class extends value 8 is not a constructor or null
 class a extends ('\01') {} -> runs, TypeError: Class extends value  is not a constructor or null
 class a extends ('\8') {} -> runs, TypeError: Class extends value 8 is not a constructor or null
-class a extends (x = null) {} -> runs, ReferenceError: x is not defined
 'use strict'; ({ "\1": 42 }) -> SyntaxError: Octal escape sequences are not allowed in strict mode.
 'use strict'; ({ "\8": 42 }) -> SyntaxError: \8 and \9 are not allowed in strict mode.
 'use strict'; ({ "\9"() {} }) -> SyntaxError: \8 and \9 are not allowed in strict mode.

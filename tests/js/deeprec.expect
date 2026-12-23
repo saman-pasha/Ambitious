@@ -52,30 +52,30 @@ assign: 550 at least Maximum call stack size exceeded
 spreadObj: 460 at least Maximum call stack size exceeded
 entries: 580 at least Maximum call stack size exceeded
 errorStack: 620 at least Maximum call stack size exceeded
-proxyGetChain: RangeError: Maximum call stack size exceeded
-proxyHasChain: RangeError: Maximum call stack size exceeded
-proxyKeysChain: RangeError: Maximum call stack size exceeded
+proxyGetChain: V8's RangeError, or 1
+proxyHasChain: V8's RangeError, or true
+proxyKeysChain: V8's RangeError, or 1
 proxyTypeof: function
-proxyAsProto: RangeError: Maximum call stack size exceeded
-proxyForIn: RangeError: Maximum call stack size exceeded
-proxyInstanceof: RangeError: Maximum call stack size exceeded
-proxyJson: RangeError: Maximum call stack size exceeded
-proxyToString: RangeError: Maximum call stack size exceeded
+proxyAsProto: V8's RangeError, or 1
+proxyForIn: V8's RangeError, or x
+proxyInstanceof: V8's RangeError, or false
+proxyJson: V8's RangeError, or {"x":1}
+proxyToString: V8's RangeError, or [object Object]
 boundChain: 1
 boundArgs: 20000
 boundNew: object
-boundInstanceof: RangeError: Maximum call stack size exceeded
+boundInstanceof: V8's RangeError, or false
 protoChain: 1
 protoMiss: undefined
 protoSet: 1
 protoForIn: x
 arrJoin: RangeError: Maximum call stack size exceeded
-arrFlat: RangeError: Maximum call stack size exceeded
-jsonNest: RangeError: Maximum call stack size exceeded
-jsonNestObj: RangeError: Maximum call stack size exceeded
+arrFlat: V8's RangeError, or 1
+jsonNest: V8's RangeError, or 200002
+jsonNestObj: V8's RangeError, or 600002
 jsonParse: 100000
 jsonParseObj: 100000
-jsonReviver: RangeError: Maximum call stack size exceeded
+jsonReviver: V8's RangeError, or object
 ropeLeft: 200098
 ropeRight: 200098
 thenChain: made

@@ -1170,7 +1170,12 @@ static int px_integrity(js_vm *vm, uint32_t o, int frozen) {
     if (vm->throwing) return -1;
     for (uint32_t i = 0; i < vm->objs[keys].b; i++) {
         px_desc d;
-        uint32_t key = px_key_of(vm, js_array_get(vm, keys, i));
+        uint32_t key = px_key_of(vm, js_array_get(vm, keys, i)), ix;
+        /* V8's: a typed array's elements keep it from being frozen, not from being sealed */
+        if (vm->objs[o].kind == JK_TYPEDARRAY && js_atom_index(vm, key, &ix)) {
+            if (frozen) return 0;
+            continue;
+        }
         int h = px_own(vm, o, key, &d);
         if (h < 0) return -1;
         if (!h) continue;
@@ -1206,7 +1211,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         uint32_t p = js_obj_new(vm, JK_PROXY, 0);
         vm->objs[p].a = jv_idx(a0);
         vm->objs[p].b = jv_idx(a1);
-        vm->objs[p].c = (uint32_t)js_is_callable(vm, a0);
+        vm->objs[p].c = !js_is_callable(vm, a0) ? 0 : js_is_constructor(vm, a0) ? 3 : 5;
         /* a key no script can name (the symbol that is none): a shape no ordinary object has */
         js_define(vm, p, JS_SYM_KEY, JV_UNDEF, JS_SHAPE_HIDDEN);
         if (which == JPX_PROXY) return jv_obj(p);
