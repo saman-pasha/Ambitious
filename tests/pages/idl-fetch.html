@@ -1,0 +1,59 @@
+<!DOCTYPE html><title>What the network's objects refuse</title>
+<!-- dictionaries of another type and with values no conversion takes, an XMLHttpRequest changed too late, a body with nothing
+     in it read: what each says, and when -->
+<script>
+const t = (label, fn) => { let r; try { r = fn(); } catch (e) { r = e.name + ': ' + e.message; } console.log(label + ': ' + String(r)); };
+const D = 'data:text/plain,hello';
+t('response init 5', () => new Response('x', 5));
+t('response init null', () => new Response('x', null).status);
+t('response init string', () => new Response('x', 'a'));
+t('response init function', () => new Response('x', () => 1).status);
+t('response status symbol', () => new Response('x', { status: Symbol() }));
+t('response status nan', () => new Response('x', { status: 'abc' }));
+t('response json init 5', () => Response.json({}, 5));
+t('request mode symbol', () => new Request('https://e.test/', { mode: Symbol() }));
+t('request method symbol', () => new Request('https://e.test/', { method: Symbol() }));
+t('request headers symbol', () => new Request('https://e.test/', { headers: { a: Symbol() } }));
+t('response text symbol', () => new Response('', { statusText: Symbol() }));
+t('sync type', () => { const y = new XMLHttpRequest(); y.open('GET', D, false); y.responseType = 'json'; });
+t('type sync', () => { const y = new XMLHttpRequest(); y.responseType = 'json'; y.open('GET', D, false); });
+t('type late', () => { const y = new XMLHttpRequest(); y.open('GET', D, false); y.send(); return y.readyState + ' ' + y.responseText + ' ' + (y.responseType = 'json'); });
+t('mime late', () => { const y = new XMLHttpRequest(); y.open('GET', D, false); y.send(); y.overrideMimeType('text/plain'); });
+t('credentials late', () => { const y = new XMLHttpRequest(); y.open('GET', D, false); y.send(); y.withCredentials = true; });
+t('text type', () => { const y = new XMLHttpRequest(); y.open('GET', D); y.responseType = 'text'; return y.responseType + '[' + y.response + ']'; });
+t('set same', () => { const y = new XMLHttpRequest(); y.open('GET', D); y.send(); y.abort(); return y.readyState; });
+t('open twice', () => { const y = new XMLHttpRequest(), l = []; y.onreadystatechange = () => l.push(y.readyState); y.open('GET', D); y.open('GET', D); return l.join(); });
+t('header twice', () => { const y = new XMLHttpRequest(); y.open('GET', D); y.setRequestHeader('a', '1'); y.setRequestHeader('a', '2'); return 'ok'; });
+t('history', () => { history.scrollRestoration = 'x'; return history.scrollRestoration; });
+t('fetch is', () => fetch.name + fetch.length + ' ' + Object.prototype.hasOwnProperty.call(fetch, 'prototype') + ' ' + String(fetch));
+t('new fetch', () => new fetch('/'));
+t('new open', () => new XMLHttpRequest.prototype.open('/'));
+(async () => {
+  const l = [];
+  const note = (s) => () => l.push(s);
+  new Response().text().then(note('null text'));
+  Promise.resolve().then(note('micro'));
+  new Response('').text().then(note('empty text'));
+  setTimeout(note('timer'), 0);
+  new Response(null).json().then(note('x'), (e) => l.push('null json ' + e.name + ': ' + e.message));
+  new Response('').json().then(note('x'), (e) => l.push('empty json ' + e.name + ': ' + e.message));
+  new Response('{').json().then(note('x'), (e) => l.push('bad json ' + e.name + ': ' + e.message));
+  new Response('\ufeff[1]').json().then((v) => l.push('bom json ' + v));
+  new Request('https://e.test/', { method: 'POST', body: '' }).json().then(note('x'), (e) => l.push('request empty ' + e.message));
+  new Response(null).arrayBuffer().then((b) => l.push('null buffer ' + b.byteLength));
+  const n = new Response(null); await n.text(); l.push('used ' + n.bodyUsed); await n.text(); l.push('again');
+  await new Promise((f) => setTimeout(f, 50));
+  for (const s of l) console.log(s);
+  const y = new XMLHttpRequest();
+  y.responseType = 'json';
+  y.open('GET', 'data:application/json,{"a":1}');
+  y.onload = () => { console.log('json ' + (y.response === y.response) + ' ' + y.response.a); t('type done', () => { y.responseType = 'text'; }); t('text done', () => y.responseText); t('xml done', () => y.responseXML); };
+  y.send();
+  t('type sent', () => { y.responseType = 'json'; return y.responseType; });
+  t('credentials sent', () => { y.withCredentials = true; });
+  t('send twice', () => y.send());
+  t('header sent', () => y.setRequestHeader('a', 'b'));
+  await new Promise((f) => setTimeout(f, 50));
+  console.log('done');
+})();
+</script>

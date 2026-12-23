@@ -2051,8 +2051,8 @@ be built side by side and merged without touching each other's.
   a file, names alone; `tools/gen-idl.pl`, which writes from them and `tests/chromium.idl` the table
   `src/script/idl_table.c` and each unit's cases; `src/script/reflect.c`, the content attributes reflected by table;
   `src/script/elements.c`, the elements' members; the engine's part in `src/js/vm.c`, `proxy.c` and `js.h`). What
-  each unit found by comparing names, on every object anew, is one table of 1,897 rows over 236 interfaces, and a
-  page sees the interfaces as Chromium's bindings make them. No feature was added:
+  each unit found by comparing names, on every object anew, is one table (with item 2's members 2,062 rows over 242
+  interfaces), and a page sees the interfaces as Chromium's bindings make them. No feature was added:
   - each interface an object with its parent, name, length, statics and constants; its prototype's attributes real
     accessors (the same function each read, its name, length and source text V8's), its methods, constants,
     `Symbol.toStringTag` and `Symbol.unscopables`, in Chromium's order and with its flags; the window's own members
@@ -2068,7 +2068,17 @@ be built side by side and merged without touching each other's.
     throw; an event's dictionary read in Web IDL's order and converted to its members' types, so that an event
     interface that is only its fields needs no C;
   - `HTMLInputElement`'s, `HTMLAnchorElement`'s and the other elements' members on their own prototypes, a class of a
-    custom element or a customised built-in found before them.
+    custom element or a customised built-in found before them; `XMLHttpRequest`, its upload and the target they share,
+    `Request`, `Response`, `Headers` and `ProgressEvent` the same, so that a script's patch of `XMLHttpRequest.prototype`
+    or of `fetch` reaches every request;
+  - what an iterable gives (`entries`, `keys`, `values`, `forEach`, `Symbol.iterator`): a word in the facts, and one
+    function in C that answers an object's i-th pair as it is now. An iterator is Chromium's, live, with its own
+    prototype and tag: before, a `FormData` and a `Headers` gave an array's over a copy;
+  - a value no conversion takes (a symbol, a BigInt, an object that gives no primitive) refused in the member's words,
+    a dictionary's member named after it, V8's own words last; an error the page's code throws meanwhile left as it is;
+    an enumeration's unknown word passed over with Chromium's warning;
+  - an attribute that writes to one of its object's own (`el.style = 'color: red'`, `classList`, `media`, `location`):
+    a word in the facts as well.
 
   How it works: an interface's prototype is an ordinary object of the engine, made when its first instance or its
   interface object is asked for, with all its keys in its shape from the start; what is not made is the functions. A
@@ -2087,15 +2097,24 @@ be built side by side and merged without touching each other's.
   symbol); the lengths of `Array.prototype`'s functions, the flags of `undefined`, `NaN`, `Infinity` and of the text
   coders' members; a computed style listed names as the cascade writes them (`background_color`).
 
+  Then every member was asked in both browsers what it answers to another object, to null, to `new`, to too few
+  arguments, to symbols and to plain objects, and every attribute that can be set was given 17 values and read back
+  (`node tools/bench/ask.js [INTERFACE...]`; for a package, of its own interfaces before it is done): of 12,895
+  answers 64 differ still, each a member's own work to come. Set right by it: `document.body` given an element; a
+  title made when there is none, and read without its white space; a timer given text, run as a script whose `let` a
+  later one sees; `hidden` given any value; the numbers of a `DOMRect`; `onmouseenter`, `onmouseleave` and a document's
+  `onreadystatechange`, which ask nothing of their receiver; the order and the words of some twenty refusals.
+
   Gates: `tests/integ/idl.sh`, what a page sees of every interface against what was stored (`tests/ambitious.idl`)
-  and against Chromium's: nothing beyond, of another kind, length, value, flag or order, but for a short list with a
-  reason each; the counts; the generated tables current. `tests/integ/script-idl.sh`, seven pages' consoles against
-  Chromium's line for line (215 lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
-  `idl-events`, `idl-custom`), again with a collection at every chance (`tests/integ/script-gc.sh`);
-  `tests/js/lookup.js` against V8. Counted by `tools/bench/idl.js -d`: of 939 interfaces and aliases 789 were not
-  there, now 702; of the others' members 1,860 lacked, now 1,342; 157 were beyond Chromium's, now 3, and 99 of another
-  kind, now 54, all of these `fetch`'s (`Headers`, `Request`, `Response`, `XMLHttpRequest`, `ProgressEvent`), whose
-  unit joins the table once the servers' permissions (12bo) are in.
+  and against Chromium's: nothing beyond, of another kind, length, value, flag or order, but for one line with its
+  reason; the counts; the generated tables current. `tests/integ/script-idl.sh`, twelve pages' consoles against
+  Chromium's line for line (486 lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
+  `idl-events`, `idl-custom`, `idl-pairs`, `idl-net`, `idl-fetch`, `idl-conversions`, `idl-setters`), again with a
+  collection at every chance (`tests/integ/script-gc.sh`); `tests/js/lookup.js` against V8. Counted by
+  `tools/bench/idl.js -d`: of 939 interfaces and aliases 789 were not there, now 696, item 2's six among them; of the
+  others' members 1,860 lacked, now 1,291; 157 were beyond Chromium's, now none, and 99 of another kind, now 8, seven
+  of them constructors still to come (`Text`, `Comment`, `Document`, `DocumentFragment`, `DOMRect`,
+  `DOMRectReadOnly`, `CustomElementRegistry`).
 
   Cost (callgrind's instructions, the empty loop's subtracted, main's build before; `docs/performance.md` has the
   times): none of the operations a page makes most is slower. `firstChild` 419, now 373; `nextSibling` 422, 376;
@@ -2104,29 +2123,31 @@ be built side by side and merged without touching each other's.
   `window.innerWidth` 144, 144; a script's own property read 519, 128, and written 732, 105; `getAttribute` 1,904,
   1,546; `createElement` 1,732, 1,497; `addEventListener` 1,207, 671; `dispatchEvent` 5,660, 4,832. A page of one
   line of script 12.73 million, 12.56; the benchmark's scripted page 259.9 million, 254.4, its peak memory the same.
+  The network's interfaces and the conversions, added after, left each within 16 instructions or 2% of what main's build
+  of their day took, and brought the page of one line from 12.11 million to 11.94.
 
   Eleven libraries from npm, a page each that uses them as an application does, run to their end in Chromium; what
   each reads or calls there (every member of every interface recorded) that is not here yet:
-  - React 19: `createElementNS`, where it stops; `getRootNode`, `window.event`, `reportError`, `AbortController`,
-    `MessageChannel`, `contentEditable`, `defaultValue`. With these written in by a script the page runs as in
-    Chromium, but for the case of SVG's names (`viewBox`), which `createElementNS` keeps;
+  - React 19: `createElementNS`, where it stops; `getRootNode`, `reportError`, `MessageChannel`, `contentEditable`,
+    `defaultValue`. With these written in by a script the page runs as in Chromium, but for the case of SVG's names
+    (`viewBox`), which `createElementNS` keeps;
   - Vue 3: `createElementNS`, where it stops; `attributes`, `requestIdleCallback`, `trustedTypes`. So too as in
     Chromium with the first two written in;
   - Preact 11: `createElementNS`; as in Chromium with it;
   - Stimulus 3: `attributes` (`Attr`'s `name` and `value`), where it stops; as in Chromium with it;
   - Alpine 3: `attributes`, where it stops; a template's `content`, `importNode`, `visibilityState`, a control's `form`;
-  - Svelte 5: `importNode`, where it stops; a template's `content`, `getRootNode`, `cancelBubble`,
-    `document.contentType`, `trustedTypes`;
+  - Svelte 5: `importNode`, where it stops; a template's `content`, `getRootNode`, `document.contentType`,
+    `trustedTypes`;
   - lit 3: `createTreeWalker`, where it stops; `importNode`, a template's `content`, `hasAttributes`, `trustedTypes`;
   - jQuery 4: `createElementNS`, where it stops; `createDocumentFragment`, `attributes`, `document.hidden`,
     `selectedIndex`, a column's `span`, `getRootNode`;
   - DOMPurify 3: says it is not supported, for want of `document.implementation`, `createNodeIterator`, `NodeFilter`,
     `DOMParser`, a template's `content`, `createDocumentFragment`, `removeAttributeNode`, `attributes`, `trustedTypes`;
   - htmx 2: `XPathEvaluator`, where it stops; `attributes`, a template's `content`, `getRootNode`, a button's `form`,
-    `URL`, an `XMLHttpRequest`'s `timeout` and `withCredentials`;
-  - zone.js: runs, 15 of its page's 16 lines as in Chromium (`'onload' in new XMLHttpRequest()`); it patches what it
-    finds, and finds no `FileReader`, `IntersectionObserver`, `indexedDB`'s, `WebSocket`, `Worker`,
-    `PromiseRejectionEvent`, `geolocation`, `performance.mark`, `webkitRequestAnimationFrame`.
+    `URL`;
+  - zone.js: runs, its page as in Chromium; it patches what it finds, and finds no `FileReader`,
+    `IntersectionObserver`, `indexedDB`'s, `WebSocket`, `Worker`, `PromiseRejectionEvent`, `geolocation`,
+    `performance.mark`, `webkitRequestAnimationFrame`.
 
   Two of Chromium's ways seen on those pages are still to come with the DOM's tree (12au): `<` and `>` in an
   attribute's value are written `&lt;` and `&gt;` by `innerHTML`, and a `style` attribute made by `el.style` takes its
@@ -2161,7 +2182,7 @@ be built side by side and merged without touching each other's.
   `events-target`, `events-path`, `events-exception`, `events-abort`, and `events-net`, served), again with a
   collection at every chance and under valgrind (`tests/integ/script-gc.sh`). Counted by `tools/bench/idl.js -d`: 702
   interfaces were not there, now 696; 1,339 members of the others lacked, now 1,318; 3 were beyond Chromium's, now none;
-  56 of another kind, now 34, all of `Headers`, `Request` and `Response`.
+  56 of another kind, now 34, all of `Headers`, `Request` and `Response`, which joined the table after (item 1).
 
   Cost (user time, the least of three runs; callgrind's instructions, a loop's own subtracted), main's build before:
   100,000 elements given a listener each 9.09 s, now 0.09 s; 100,000 listeners on one element 11.2 s, now 0.05 s, of a
@@ -2214,6 +2235,18 @@ be built side by side and merged without touching each other's.
     deciding theirs; lengths in every unit (`rem` and `em` of the initial font, never the root's), ratios as numbers,
     resolutions, `calc()`, `min()`, `round()`, `sin()` and the rest of CSS Values 4's math, read and simplified as
     Blink does it, for the text of a query is what Chromium writes of it;
+  - the units of a font, of a line and of the page's box (CSS Values 4, 6): `ch`, `ex`, `cap` and `ic` as the element's
+    own face measures them, a web font's too (`amb_face_measures` in `src/paint/font.c`; `src/layout/measure.c`, new, finds
+    the face, and the cascade asks it through `src/css/measure.h` only where such a unit stands); `lh`, and the root's
+    `rlh`, `rex`, `rch`, `rcap`, `ric`; `vi`, `vb`, `cqi` and `cqb` by the element's writing mode; `sv*`, `lv*` and `dv*`
+    in all six directions; in vertical text set upright, `ch` down the line. They hold wherever a length is read: in
+    declarations and `calc()`, in `font-size` (of the parent's font, as `line-height`'s `lh` is of its lines), in shapes,
+    gradients, transforms, tracks, registered properties and container queries, in SVG's geometry and its attributes.
+    Before it `ch` and `ex` were half an em, and a declaration with one of the others was dropped: a text with
+    `max-width: 65ch` in a sans font of 16 px was 520 px wide, and is 578, as in Chromium. Found beside them: a `flex` or
+    a `font` with a length the cascade reads later (`flex: 0 0 12ch`, `font: calc(1em + 1vw) serif`) lost it, a `font`
+    with white space about its `/` was dropped, and an inner `<svg>` took its size from rules, where Chromium asks its
+    attributes alone;
   - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
     scripts shows its `<noscript>`.
 
@@ -2221,11 +2254,14 @@ be built side by side and merged without touching each other's.
     (`tests/integ/script-cssom.sh`); `sizes.html`, 283 of 283 images as wide as Chromium's (`boxes.sh`);
     `media-frames.html`, the queries of five frames, of their own size, drawn as Chromium draws them (`paintref.sh`).
     A query a million parentheses deep, one of a million `and`s and a list of a million queries end in 2.8 s of CPU.
-    valgrind finds nothing in either page.
+    `units-font.html`, 134 of 134 boxes sized in every unit in eight fonts, horizontal and vertical, and `units-web.html`,
+    42 of 42 in web fonts, within a pixel of Chromium's (`boxes.sh`); `units-svg.html`, 14 of 14 regions of an SVG's
+    attributes (`paintref.sh`). valgrind finds nothing in any of the pages.
 
     Cost (callgrind's instructions of `ambitious render` against main's build): none a page without media queries pays;
     the cascade of news.html 4.217M and 4.229M, of layout.html 5.425M and 5.418M, of the large page 55.28M and 55.22M,
-    the pages in all within 0.01%, their pixels the same.
+    the pages in all within 0.01%, their pixels the same. The units add 80,000 instructions to a page (0.04% of news.html:
+    its cascade 4.229M and 4.308M), and a font's measures are asked only where a unit needs them.
 - **12bf Errors' stacks and deep recursion, as V8 has them** (`src/js/stack.c`, new: what an error keeps of the
   calls it was made in, their text, the call sites, what a console says of a value nothing caught; `src/js/json.c`,
   `src/js/fromasync.c` and `src/html/place.c`, new; the places in `src/js/compile.c`, the calls in `src/js/vm.c`),
@@ -2290,9 +2326,9 @@ be built side by side and merged without touching each other's.
   Nothing is developed on that branch; once its packages are on `main` it can be deleted.
 - **Packages to come.** What a page's scripts find missing was measured on 2026-12-23 name by name
   (`tools/bench/idl.js` lists every interface of a window with its members, their kinds, lengths, order and
-  flags; `tests/chromium.idl` is Chromium 159's answer, `tests/ambitious.idl` ours): 702 of 939 interfaces are not
+  flags; `tests/chromium.idl` is Chromium 159's answer, `tests/ambitious.idl` ours): 696 of 939 interfaces are not
   there, and of the objects that are, a `div` lacks 105 of 372 members, the document 99 of 302, a text node 29 of
-  81, an `input` 39 of its own 61, an `img` 23 of 28, a `MouseEvent` 11 of 53, the window 64 of its own 235 beside
+  81, an `input` 39 of its own 61, an `img` 23 of 28, a `MouseEvent` 8 of 53, the window 63 of its own 235 beside
   the interfaces. What a style sheet may say was measured the same day by a sweep: of 335 properties, each with 721
   kinds of value and 966 keywords, Chromium takes 46,857 pairs; 3,835 of them are refused here, 4,880 are written and
   22,571 computed otherwise. **The order goes by use**, by the share of page loads Chrome counts for a feature
@@ -2315,9 +2351,8 @@ be built side by side and merged without touching each other's.
     TodoMVC 14 of 105, a React shop 0 of 299, docsify 0 of 651 (drawn by scripts, which stop at `URL`,
     `document.location` or `IntersectionObserver`); React 19 from a module CDN 0 of 22, then 22 of 22 with CORS,
     and a React 18 page whose `fetch` asks another host 45 of 49, then 49;
-  - **12at the core platform**: item 1, the interfaces, is done (above) but for `Headers`, `Request` and `Response`,
-    which join the table with their bodies' other members (item 3, 12av); of item 2 `EventTarget`, `DOMException`
-    and `AbortController` (55%) are done (above), and every event's constructor, `on*` handlers, `ErrorEvent`,
+  - **12at the core platform**: item 1, the interfaces, is done (above); of item 2 `EventTarget`, `DOMException` and
+    `AbortController` (55%) are done (above), and every event's constructor, `on*` handlers, `ErrorEvent`,
     `unhandledrejection` being built; item 3, `document.cookie` (78%), `performance`'s entries (66%) and `timing`
     (56%), `requestIdleCallback` (57%), `navigator.sendBeacon` (53%), random values (49%), `getRootNode` (45%),
     `Blob` and `File` (42%), `URLSearchParams` (24%), `structuredClone` (21%), `atob`, `CSS.supports`;
@@ -2340,7 +2375,7 @@ be built side by side and merged without touching each other's.
   What style sheets use, beside them:
   - **12be's lines** (being built): where lines break about elements that do not wrap and atomic boxes in them, and
     `-webkit-center` with the `align` attributes, `justify-self` on blocks;
-  - **12bt what a sheet may say** (being built; its media queries are done, above): `ch`, `ex`, `lh` and their kin, the
+  - **12bt what a sheet may say** (being built; its media queries and its units are done, above): the
     pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
     `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
   - **12bs today's colours and images**: `oklch()`, `lab()`, `color()`, `color-mix()` (26%), relative colours (13%),
