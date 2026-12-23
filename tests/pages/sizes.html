@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html style="font-size: 40px"><head><meta charset="utf-8"><title>sizes</title>
+<!-- Each img as wide as the source size its sizes gives (its one candidate, 1000 px wide, has 1000w): conditions in ranges
+     and joined, every unit of a length (of the initial font, not the root's), calc(), min(), max() and clamp(), auto,
+     and what is no size (tests/pages/sizes.chromium). -->
+<style>body { margin: 0; font-size: 10px } img { position: absolute; top: 0; left: 0 }</style></head><body>
+<img id="s0" alt="" srcset="wide.png 1000w" sizes="100px">
+<img id="s1" alt="" srcset="wide.png 1000w" sizes="50vw">
+<img id="s2" alt="" srcset="wide.png 1000w" sizes="10em">
+<img id="s3" alt="" srcset="wide.png 1000w" sizes="10rem">
+<img id="s4" alt="" srcset="wide.png 1000w" sizes="10ex">
+<img id="s5" alt="" srcset="wide.png 1000w" sizes="10ch">
+<img id="s6" alt="" srcset="wide.png 1000w" sizes="10cap">
+<img id="s7" alt="" srcset="wide.png 1000w" sizes="10ic">
+<img id="s8" alt="" srcset="wide.png 1000w" sizes="10lh">
+<img id="s9" alt="" srcset="wide.png 1000w" sizes="10rlh">
+<img id="s10" alt="" srcset="wide.png 1000w" sizes="10rex">
+<img id="s11" alt="" srcset="wide.png 1000w" sizes="10vi">
+<img id="s12" alt="" srcset="wide.png 1000w" sizes="10vb">
+<img id="s13" alt="" srcset="wide.png 1000w" sizes="10vmin">
+<img id="s14" alt="" srcset="wide.png 1000w" sizes="10vmax">
+<img id="s15" alt="" srcset="wide.png 1000w" sizes="10svw">
+<img id="s16" alt="" srcset="wide.png 1000w" sizes="10dvh">
+<img id="s17" alt="" srcset="wide.png 1000w" sizes="10cqw">
+<img id="s18" alt="" srcset="wide.png 1000w" sizes="10cqb">
+<img id="s19" alt="" srcset="wide.png 1000w" sizes="1in">
+<img id="s20" alt="" srcset="wide.png 1000w" sizes="1cm">
+<img id="s21" alt="" srcset="wide.png 1000w" sizes="10mm">
+<img id="s22" alt="" srcset="wide.png 1000w" sizes="40q">
+<img id="s23" alt="" srcset="wide.png 1000w" sizes="40Q">
+<img id="s24" alt="" srcset="wide.png 1000w" sizes="12pt">
+<img id="s25" alt="" srcset="wide.png 1000w" sizes="1pc">
+<img id="s26" alt="" srcset="wide.png 1000w" sizes="0">
+<img id="s27" alt="" srcset="wide.png 1000w" sizes="0px">
+<img id="s28" alt="" srcset="wide.png 1000w" sizes="1">
+<img id="s29" alt="" srcset="wide.png 1000w" sizes="-1px">
+<img id="s30" alt="" srcset="wide.png 1000w" sizes="50%">
+<img id="s31" alt="" srcset="wide.png 1000w" sizes="auto">
+<img id="s32" alt="" srcset="wide.png 1000w" sizes="1fr">
+<img id="s33" alt="" srcset="wide.png 1000w" sizes="1s">
+<img id="s34" alt="" srcset="wide.png 1000w" sizes="calc(100px)">
+<img id="s35" alt="" srcset="wide.png 1000w" sizes="calc(1px + 1em)">
+<img id="s36" alt="" srcset="wide.png 1000w" sizes="calc(100vw - 2em)">
+<img id="s37" alt="" srcset="wide.png 1000w" sizes="calc(100vw / 3)">
+<img id="s38" alt="" srcset="wide.png 1000w" sizes="calc(50% + 1px)">
+<img id="s39" alt="" srcset="wide.png 1000w" sizes="calc(-1px)">
+<img id="s40" alt="" srcset="wide.png 1000w" sizes="calc(1px - 1em)">
+<img id="s41" alt="" srcset="wide.png 1000w" sizes="calc(1)">
+<img id="s42" alt="" srcset="wide.png 1000w" sizes="calc(0)">
+<img id="s43" alt="" srcset="wide.png 1000w" sizes="min(100px, 50vw)">
+<img id="s44" alt="" srcset="wide.png 1000w" sizes="max(100px, 50vw)">
+<img id="s45" alt="" srcset="wide.png 1000w" sizes="clamp(1px, 50vw, 200px)">
+<img id="s46" alt="" srcset="wide.png 1000w" sizes="round(1.5px, 1px)">
+<img id="s47" alt="" srcset="wide.png 1000w" sizes="abs(-10px)">
+<img id="s48" alt="" srcset="wide.png 1000w" sizes="calc(sin(30deg) * 100px)">
+<img id="s49" alt="" srcset="wide.png 1000w" sizes="calc(infinity * 1px)">
+<img id="s50" alt="" srcset="wide.png 1000w" sizes="calc(NaN * 1px)">
+<img id="s51" alt="" srcset="wide.png 1000w" sizes="hypot(30px, 40px)">
+<img id="s52" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) 10px, 20px">
+<img id="s53" alt="" srcset="wide.png 1000w" sizes="(max-width: 100px) 10px, 20px">
+<img id="s54" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) and (max-width: 200px) 10px, 20px">
+<img id="s55" alt="" srcset="wide.png 1000w" sizes="(width >= 40rem) 10px, 20px">
+<img id="s56" alt="" srcset="wide.png 1000w" sizes="(40rem <= width < 60rem) 10px, 20px">
+<img id="s57" alt="" srcset="wide.png 1000w" sizes="(width < 40rem) 10px, 20px">
+<img id="s58" alt="" srcset="wide.png 1000w" sizes="not (width < 40rem) 10px, 20px">
+<img id="s59" alt="" srcset="wide.png 1000w" sizes="(width < 40rem) or (height > 1px) 10px, 20px">
+<img id="s60" alt="" srcset="wide.png 1000w" sizes="((width < 40rem) or (height > 1px)) 10px, 20px">
+<img id="s61" alt="" srcset="wide.png 1000w" sizes="screen 10px, 20px">
+<img id="s62" alt="" srcset="wide.png 1000w" sizes="screen and (min-width: 1px) 10px, 20px">
+<img id="s63" alt="" srcset="wide.png 1000w" sizes="all 10px, 20px">
+<img id="s64" alt="" srcset="wide.png 1000w" sizes="not screen 10px, 20px">
+<img id="s65" alt="" srcset="wide.png 1000w" sizes="(unknown) 10px, 20px">
+<img id="s66" alt="" srcset="wide.png 1000w" sizes="not (unknown) 10px, 20px">
+<img id="s67" alt="" srcset="wide.png 1000w" sizes="(unknown: 1) or (width > 1px) 10px, 20px">
+<img id="s68" alt="" srcset="wide.png 1000w" sizes="foo(bar) 10px, 20px">
+<img id="s69" alt="" srcset="wide.png 1000w" sizes="not foo(bar) 10px, 20px">
+<img id="s70" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px)10px, 20px">
+<img id="s71" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px), 20px">
+<img id="s72" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) 10px 5px, 20px">
+<img id="s73" alt="" srcset="wide.png 1000w" sizes="10px 5px, 20px">
+<img id="s74" alt="" srcset="wide.png 1000w" sizes="5px, 10px">
+<img id="s75" alt="" srcset="wide.png 1000w" sizes=", 10px">
+<img id="s76" alt="" srcset="wide.png 1000w" sizes="10px,">
+<img id="s77" alt="" srcset="wide.png 1000w" sizes=",">
+<img id="s78" alt="" srcset="wide.png 1000w" sizes="">
+<img id="s79" alt="" srcset="wide.png 1000w" sizes=" ">
+<img id="s80" alt="" srcset="wide.png 1000w" sizes="bad, 20px">
+<img id="s81" alt="" srcset="wide.png 1000w" sizes="bad 10px, 20px">
+<img id="s82" alt="" srcset="wide.png 1000w" sizes="10bad, 20px">
+<img id="s83" alt="" srcset="wide.png 1000w" sizes="(hover) 10px, 20px">
+<img id="s84" alt="" srcset="wide.png 1000w" sizes="(hover: hover) 10px, 20px">
+<img id="s85" alt="" srcset="wide.png 1000w" sizes="(hover: none) 10px, 20px">
+<img id="s86" alt="" srcset="wide.png 1000w" sizes="(orientation: landscape) 10px, 20px">
+<img id="s87" alt="" srcset="wide.png 1000w" sizes="(resolution: 1dppx) 10px, 20px">
+<img id="s88" alt="" srcset="wide.png 1000w" sizes="(resolution > 1x) 10px, 20px">
+<img id="s89" alt="" srcset="wide.png 1000w" sizes="(aspect-ratio: 4/3) 10px, 20px">
+<img id="s90" alt="" srcset="wide.png 1000w" sizes="(aspect-ratio > 1) 10px, 20px">
+<img id="s91" alt="" srcset="wide.png 1000w" sizes="(prefers-color-scheme: light) 10px, 20px">
+<img id="s92" alt="" srcset="wide.png 1000w" sizes="(prefers-reduced-motion: no-preference) 10px, 20px">
+<img id="s93" alt="" srcset="wide.png 1000w" sizes="(min-width: calc(10px * 2)) 10px, 20px">
+<img id="s94" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) calc(10px * 2), 20px">
+<img id="s95" alt="" srcset="wide.png 1000w" sizes="(MIN-WIDTH: 100PX) 10PX, 20px">
+<img id="s96" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) 10px/**/, 20px">
+<img id="s97" alt="" srcset="wide.png 1000w" sizes="/* c */ 10px, 20px">
+<img id="s98" alt="" srcset="wide.png 1000w" sizes="10px/* c */, 20px">
+<img id="s99" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) /* x */ 10px, 20px">
+<img id="s100" alt="" srcset="wide.png 1000w" sizes="(max-width: 100px) 10px, (max-width: 900px) 30px, 40px">
+<img id="s101" alt="" srcset="wide.png 1000w" sizes="(max-width: 100px) 10px, (max-width: 200px) 30px">
+<img id="s102" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) auto, 20px">
+<img id="s103" alt="" srcset="wide.png 1000w" sizes="auto, 20px">
+<img id="s104" alt="" srcset="wide.png 1000w" sizes="10px; 20px">
+<img id="s105" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) and (max-width: 900px 10px, 20px">
+<img id="s106" alt="" srcset="wide.png 1000w" sizes="((min-width: 100px) 10px, 20px">
+<img id="s107" alt="" srcset="wide.png 1000w" sizes="10px), 20px">
+<img id="s108" alt="" srcset="wide.png 1000w" sizes="&quot;10px&quot;, 20px">
+<img id="s109" alt="" srcset="wide.png 1000w" sizes="+10px, 20px">
+<img id="s110" alt="" srcset="wide.png 1000w" sizes="1e1px, 20px">
+<img id="s111" alt="" srcset="wide.png 1000w" sizes=".5e2px, 20px">
+<img id="s112" alt="" srcset="wide.png 1000w" sizes="10 px, 20px">
+<img id="s113" alt="" srcset="wide.png 1000w" sizes="10\70 x, 20px">
+<img id="s114" alt="" srcset="wide.png 1000w" sizes="(--foo) 10px, 20px">
+<img id="s115" alt="" srcset="wide.png 1000w" sizes="(width) 10px, 20px">
+<img id="s116" alt="" srcset="wide.png 1000w" sizes="(min-width) 10px, 20px">
+<img id="s117" alt="" srcset="wide.png 1000w" sizes="(color) 10px, 20px">
+<img id="s118" alt="" srcset="wide.png 1000w" sizes="(monochrome) 10px, 20px">
+<img id="s119" alt="" srcset="wide.png 1000w" sizes="(grid) 10px, 20px">
+<img id="s120" alt="" srcset="wide.png 1000w" sizes="(width: 100px) 10px, 20px">
+<img id="s121" alt="" srcset="wide.png 1000w" sizes="url(a) 10px, 20px">
+<img id="s122" alt="" srcset="wide.png 1000w" sizes="{} 10px, 20px">
+<img id="s123" alt="" srcset="wide.png 1000w" sizes="[a, b] 10px, 20px">
+<img id="s124" alt="" srcset="wide.png 1000w" sizes="[a, 30px, 20px">
+<img id="s125" alt="" srcset="wide.png 1000w" sizes="(a, 30px, 20px">
+<img id="s126" alt="" srcset="wide.png 1000w" sizes="env(safe-area-inset-top) , 20px">
+<img id="s127" alt="" srcset="wide.png 1000w" sizes="calc(1px + var(--x)), 20px">
+<img id="s128" alt="" srcset="wide.png 1000w" sizes="calc(10px * (1px / 2px)), 20px">
+<img id="s129" alt="" srcset="wide.png 1000w" sizes="calc(10px), 20px">
+<img id="s130" alt="" srcset="wide.png 1000w" sizes="calc(10px) , 20px">
+<img id="s131" alt="" srcset="wide.png 1000w" sizes="calc(10px)">
+<img id="s132" alt="" srcset="wide.png 1000w" sizes="calc(10px) ">
+<img id="s133" alt="" srcset="wide.png 1000w" sizes=" calc(10px)">
+<img id="s134" alt="" srcset="wide.png 1000w" sizes="min(10px, 5px), 20px">
+<img id="s135" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) calc(10px)">
+<img id="s136" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) calc(10px) ">
+<img id="s137" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) calc(10px * 2)">
+<img id="s138" alt="" srcset="wide.png 1000w" sizes="(max-width: 100px) calc(10px), 20px">
+<img id="s139" alt="" srcset="wide.png 1000w" sizes="(max-width: 100px) calc(10px), calc(30px)">
+<img id="s140" alt="" srcset="wide.png 1000w" sizes="(max-width: 100px) 10px, calc(30px)">
+<img id="s141" alt="" srcset="wide.png 1000w" sizes="(max-width: 100px) 10px, calc(30px), 40px">
+<img id="s142" alt="" srcset="wide.png 1000w" sizes="(min-width: 1024px) calc(50vw - 20px), 100vw">
+<img id="s143" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) calc(50vw - 20px), 100vw">
+<img id="s144" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) and (min-width: 1px) calc(50vw - 20px), 100vw">
+<img id="s145" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) min(10px, 20px), 30px">
+<img id="s146" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px)calc(10px), 30px">
+<img id="s147" alt="" srcset="wide.png 1000w" sizes="calc(10px) 5px, 20px">
+<img id="s148" alt="" srcset="wide.png 1000w" sizes="calc(10px)/**/, 20px">
+<img id="s149" alt="" srcset="wide.png 1000w" sizes="calc(10px * 2) , (min-width: 1px) 30px">
+<img id="s150" alt="" srcset="wide.png 1000w" sizes="10px , 20px">
+<img id="s151" alt="" srcset="wide.png 1000w" sizes="calc(calc(10px) + 1px)">
+<img id="s152" alt="" srcset="wide.png 1000w" sizes="calc((10px + 1px) * 2)">
+<img id="s153" alt="" srcset="wide.png 1000w" sizes="calc(2 * 10px)">
+<img id="s154" alt="" srcset="wide.png 1000w" sizes="calc(10px / 2)">
+<img id="s155" alt="" srcset="wide.png 1000w" sizes="calc(10px / 0)">
+<img id="s156" alt="" srcset="wide.png 1000w" sizes="calc(10px * 2px)">
+<img id="s157" alt="" srcset="wide.png 1000w" sizes="calc(10 / 2)">
+<img id="s158" alt="" srcset="wide.png 1000w" sizes="calc(10px + 1)">
+<img id="s159" alt="" srcset="wide.png 1000w" sizes="calc(10px+1px)">
+<img id="s160" alt="" srcset="wide.png 1000w" sizes="calc(10px + 10%)">
+<img id="s161" alt="" srcset="wide.png 1000w" sizes="-webkit-calc(10px)">
+<img id="s162" alt="" srcset="wide.png 1000w" sizes="CALC(10PX)">
+<img id="s163" alt="" srcset="wide.png 1000w" sizes="max(10px)">
+<img id="s164" alt="" srcset="wide.png 1000w" sizes="max(10px, 1em, 5px)">
+<img id="s165" alt="" srcset="wide.png 1000w" sizes="max(calc(10px + 1em), 5px)">
+<img id="s166" alt="" srcset="wide.png 1000w" sizes="clamp(10px, 5px, 20px)">
+<img id="s167" alt="" srcset="wide.png 1000w" sizes="clamp(none, 5px, 2px)">
+<img id="s168" alt="" srcset="wide.png 1000w" sizes="calc(max(10px, 5px) * 2)">
+<img id="s169" alt="" srcset="wide.png 1000w" sizes="calc(1px * pi)">
+<img id="s170" alt="" srcset="wide.png 1000w" sizes="calc(1px * e)">
+<img id="s171" alt="" srcset="wide.png 1000w" sizes="calc(1s)">
+<img id="s172" alt="" srcset="wide.png 1000w" sizes="calc(10ch)">
+<img id="s173" alt="" srcset="wide.png 1000w" sizes="calc(10lh)">
+<img id="s174" alt="" srcset="wide.png 1000w" sizes="calc(10cqw)">
+<img id="s175" alt="" srcset="wide.png 1000w" sizes="calc(10svh + 1dvw)">
+<img id="s176" alt="" srcset="wide.png 1000w" sizes="calc(10fr)">
+<img id="s177" alt="" srcset="wide.png 1000w" sizes="calc(10px">
+<img id="s178" alt="" srcset="wide.png 1000w" sizes="min(10px, 5px">
+<img id="s179" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) 10px, ">
+<img id="s180" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) 10px,,">
+<img id="s181" alt="" srcset="wide.png 1000w" sizes=",,10px">
+<img id="s182" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px)">
+<img id="s183" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) ">
+<img id="s184" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px),">
+<img id="s185" alt="" srcset="wide.png 1000w" sizes="0.5px">
+<img id="s186" alt="" srcset="wide.png 1000w" sizes="100.6px">
+<img id="s187" alt="" srcset="wide.png 1000w" sizes="33.3vw">
+<img id="s188" alt="" srcset="wide.png 1000w" sizes="0em">
+<img id="s189" alt="" srcset="wide.png 1000w" sizes="0%">
+<img id="s190" alt="" srcset="wide.png 1000w" sizes="0s">
+<img id="s191" alt="" srcset="wide.png 1000w" sizes="+0">
+<img id="s192" alt="" srcset="wide.png 1000w" sizes="00">
+<img id="s193" alt="" srcset="wide.png 1000w" sizes="1e3px">
+<img id="s194" alt="" srcset="wide.png 1000w" sizes="1E3px">
+<img id="s195" alt="" srcset="wide.png 1000w" sizes="10PX">
+<img id="s196" alt="" srcset="wide.png 1000w" sizes="10Px">
+<img id="s197" alt="" srcset="wide.png 1000w" sizes="infinity">
+<img id="s198" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) 0">
+<img id="s199" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) 0, 10px">
+<img id="s200" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) 1, 10px">
+<img id="s201" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) and 10px, 20px">
+<img id="s202" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) or 10px, 20px">
+<img id="s203" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) and (hover) or (width) 10px, 20px">
+<img id="s204" alt="" srcset="wide.png 1000w" sizes="not 10px, 20px">
+<img id="s205" alt="" srcset="wide.png 1000w" sizes="not (hover) and (width) 10px, 20px">
+<img id="s206" alt="" srcset="wide.png 1000w" sizes="(not (hover)) 10px, 20px">
+<img id="s207" alt="" srcset="wide.png 1000w" sizes="((not (hover)) or (width)) 10px, 20px">
+<img id="s208" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px 10px, 20px">
+<img id="s209" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px)) 10px, 20px">
+<img id="s210" alt="" srcset="wide.png 1000w" sizes="only screen 10px, 20px">
+<img id="s211" alt="" srcset="wide.png 1000w" sizes="only 10px, 20px">
+<img id="s212" alt="" srcset="wide.png 1000w" sizes="print 10px, 20px">
+<img id="s213" alt="" srcset="wide.png 1000w" sizes="and 10px, 20px">
+<img id="s214" alt="" srcset="wide.png 1000w" sizes="layer 10px, 20px">
+<img id="s215" alt="" srcset="wide.png 1000w" sizes="layer(a) 10px, 20px">
+<img id="s216" alt="" srcset="wide.png 1000w" sizes="(width: 800px) 10px, 20px">
+<img id="s217" alt="" srcset="wide.png 1000w" sizes="(800px = width) 10px, 20px">
+<img id="s218" alt="" srcset="wide.png 1000w" sizes="(100px < width < 900px) 10px, 20px">
+<img id="s219" alt="" srcset="wide.png 1000w" sizes="(width > 100px) and (width < 900px) 10px, 20px">
+<img id="s220" alt="" srcset="wide.png 1000w" sizes="(min-resolution: 1x) 10px, 20px">
+<img id="s221" alt="" srcset="wide.png 1000w" sizes="(-webkit-min-device-pixel-ratio: 1) 10px, 20px">
+<img id="s222" alt="" srcset="wide.png 1000w" sizes="(display-mode: browser) 10px, 20px">
+<img id="s223" alt="" srcset="wide.png 1000w" sizes="(prefers-contrast) 10px, 20px">
+<img id="s224" alt="" srcset="wide.png 1000w" sizes="(update: fast) 10px, 20px">
+<img id="s225" alt="" srcset="wide.png 1000w" sizes="(scripting: enabled) 10px, 20px">
+<img id="s226" alt="" srcset="wide.png 1000w" sizes="(width: 1em) 10px, 20px">
+<img id="s227" alt="" srcset="wide.png 1000w" sizes="(max-width: 50em) 10px, 20px">
+<img id="s228" alt="" srcset="wide.png 1000w" sizes="(max-width: 49.9em) 10px, 20px">
+<img id="s229" alt="" srcset="wide.png 1000w" sizes="(min-width: 50rem) 10px, 20px">
+<img id="s230" alt="" srcset="wide.png 1000w" sizes="(min-width: 100ch) 10px, 20px">
+<img id="s231" alt="" srcset="wide.png 1000w" sizes="/**/, 20px">
+<img id="s232" alt="" srcset="wide.png 1000w" sizes="10px !important, 20px">
+<img id="s233" alt="" srcset="wide.png 1000w" sizes="10px}, 20px">
+<img id="s234" alt="" srcset="wide.png 1000w" sizes="10px], 20px">
+<img id="s235" alt="" srcset="wide.png 1000w" sizes="{10px}, 20px">
+<img id="s236" alt="" srcset="wide.png 1000w" sizes="(10px), 20px">
+<img id="s237" alt="" srcset="wide.png 1000w" sizes="((10px)), 20px">
+<img id="s238" alt="" srcset="wide.png 1000w" sizes="10px 20px">
+<img id="s239" alt="" srcset="wide.png 1000w" sizes="AUTO">
+<img id="s240" alt="" srcset="wide.png 1000w" sizes="auto 10px, 20px">
+<img id="s241" alt="" srcset="wide.png 1000w" sizes="auto, ">
+<img id="s242" alt="" srcset="wide.png 1000w" sizes="10px, auto">
+<img id="s243" alt="" srcset="wide.png 1000w" sizes="(min-width: 1px) auto">
+<img id="s244" alt="" srcset="wide.png 1000w" sizes="auto(), 20px">
+<img id="s245" alt="" srcset="wide.png 1000w" sizes="100vw auto, 20px">
+<img id="s246" alt="" srcset="wide.png 1000w" sizes="sizes(10px), 20px">
+<img id="s247" alt="" srcset="wide.png 1000w" sizes="#a, 20px">
+<img id="s248" alt="" srcset="wide.png 1000w" sizes="@a, 20px">
+<img id="s249" alt="" srcset="wide.png 1000w" sizes="10pxx, 20px">
+<img id="s250" alt="" srcset="wide.png 1000w" sizes="10x, 20px">
+<img id="s251" alt="" srcset="wide.png 1000w" sizes="10dpi, 20px">
+<img id="s252" alt="" srcset="wide.png 1000w" sizes="10deg, 20px">
+<img id="s253" alt="" srcset="wide.png 1000w" sizes="10vw0, 20px">
+<img id="s254" alt="" srcset="wide.png 1000w" sizes="auto,20px">
+<img id="s255" alt="" srcset="wide.png 1000w" sizes="auto , 20px">
+<img id="s256" alt="" srcset="wide.png 1000w" sizes="auto 10px">
+<img id="s257" alt="" srcset="wide.png 1000w" sizes="auto,">
+<img id="s258" alt="" srcset="wide.png 1000w" sizes="auto, 20px, 30px">
+<img id="s259" alt="" srcset="wide.png 1000w" sizes="auto, (min-width: 1px) 20px">
+<img id="s260" alt="" srcset="wide.png 1000w" sizes="auto, (max-width: 1px) 20px">
+<img id="s261" alt="" srcset="wide.png 1000w" sizes="auto foo, 20px">
+<img id="s262" alt="" srcset="wide.png 1000w" sizes="auto auto, 20px">
+<img id="s263" alt="" srcset="wide.png 1000w" sizes="auto/**/, 20px">
+<img id="s264" alt="" srcset="wide.png 1000w" sizes="/**/auto, 20px">
+<img id="s265" alt="" srcset="wide.png 1000w" sizes=" auto, 20px">
+<img id="s266" alt="" srcset="wide.png 1000w" sizes=",auto, 20px">
+<img id="s267" alt="" srcset="wide.png 1000w" sizes="auto, auto, 20px">
+<img id="s268" alt="" srcset="wide.png 1000w" sizes="auto calc(10px), 20px">
+<img id="s269" alt="" srcset="wide.png 1000w" sizes="auto(1), 20px">
+<img id="s270" alt="" srcset="wide.png 1000w" sizes="0.0px">
+<img id="s271" alt="" srcset="wide.png 1000w" sizes="calc(10px, 20px">
+<img id="s272" alt="" srcset="wide.png 1000w" sizes="calc(-10px / 0)">
+<img id="s273" alt="" srcset="wide.png 1000w" sizes="calc(10px / 0), 20px">
+<img id="s274" alt="" srcset="wide.png 1000w" sizes="min(10px">
+<img id="s275" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) calc(10px">
+<img id="s276" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px">
+<img id="s277" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) (10px">
+<img id="s278" alt="" srcset="wide.png 1000w" sizes="not (min-width: 100px) 10px, 20px">
+<img id="s279" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) not 10px, 20px">
+<img id="s280" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) and 10px, 20px">
+<img id="s281" alt="" srcset="wide.png 1000w" sizes="(min-width: 100px) / 10px, 20px">
+<img id="s282" alt="" srcset="wide.png 1000w" sizes="calc( 10px ), 20px">
+<img id="s283" alt="" srcset="wide.png 1000w" sizes="calc(10px)20px, 30px">
+<img id="s284" alt="" srcset="wide.png 1000w" sizes="10px/**/20px, 30px">
+<img id="s285" alt="" srcset="wide.png 1000w" sizes="10px/**/, 30px">
+<picture><source srcset="wide.png 1000w" media="(width >= 40rem)" sizes="(width < 60rem) 120px, 10px"><img id="p1" alt="" src="wide.png"></picture>
+<picture><source srcset="wide.png 1000w" media="(width < 40rem)" sizes="130px"><img id="p2" alt="" srcset="wide.png 1000w" sizes="(400px < width <= 50em) 131px, 10px" src="wide.png"></picture>
+<picture><source srcset="wide.png 1000w" media="not (width < 40rem)" sizes="132px"><img id="p3" alt="" src="wide.png"></picture>
+<picture><source srcset="wide.png 1000w" media="(nonesuch) or (width > 0)" sizes="133px"><img id="p4" alt="" src="wide.png"></picture>
+<picture><source srcset="wide.png 1000w" media="not (nonesuch)" sizes="134px"><img id="p5" alt="" srcset="wide.png 1000w" sizes="135px" src="wide.png"></picture>
+<picture><source srcset="wide.png 1000w" media="print, (-webkit-min-device-pixel-ratio: 1)" sizes="136px"><img id="p6" alt="" src="wide.png"></picture>
+<picture><source srcset="wide.png 1000w" media="screen and" sizes="137px"><img id="p7" alt="" srcset="wide.png 1000w" sizes="138px" src="wide.png"></picture>
+</body></html>
