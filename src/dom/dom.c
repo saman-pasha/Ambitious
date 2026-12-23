@@ -447,11 +447,12 @@ dom_status dom_flatten(dom_document *d) {
 
 /* ---- and kept as the document changes (DOM 4.2.3 and 4.9, the steps for slots) ----
    While the slots' nodes are current each change gives the slots it reaches theirs, and tells them of it, as Chromium does
-   (its SlotAssignment): a host's child its slot; a slot that comes before the one of its name what that had, itself told
-   first; the next of its name what a slot had that goes, or takes another name, the one that goes told first. A move is
-   the two, so its slots are told though they end with what they had. In a tree whose slots scripts assign, a slot is told
-   of a node of its list that comes to the host or leaves it, and when it goes itself with such a list; of the list's own
-   change by assign() (src/script/custom.c). It costs what it changes: the children of a host up to the nearest of the
+   (its SlotAssignment): a host's child its slot, after the slots that came with it theirs; a slot that comes before the
+   one of its name what that had, itself told first; the next of its name what a slot had that goes, or takes another name,
+   the one that goes told first. A move is the two, so its slots are told though they end with what they had. In a tree
+   whose slots scripts assign, a slot is told of a node of its list that comes to the host or leaves it, and when it goes
+   itself with such a list; of the list's own change by assign() (src/script/custom.c). (Chromium goes on counting names
+   there: a slot renamed to a name one of the host's children asks for is told too. That is not done.) It costs what it changes: the children of a host up to the nearest of the
    name, a shadow tree for a name's first slot, or for a change in one that scripts assign */
 
 /* the first slot of that name in the tree of root, 0 for none */
@@ -462,7 +463,7 @@ static uint32_t dom_slot_named(const dom_document *d, uint32_t root, amb_span wa
     return 0;
 }
 /* a before b in tree order: both are in one tree */
-static int dom_before(const dom_document *d, uint32_t a, uint32_t b) {
+int dom_before(const dom_document *d, uint32_t a, uint32_t b) {
     uint32_t na = 0, nb = 0;
     for (uint32_t x = a; x; x = d->node[x].parent) na++;
     for (uint32_t x = b; x; x = d->node[x].parent) nb++;
@@ -553,29 +554,29 @@ static void dom_slot_gone(dom_document *d, uint32_t s, uint32_t sl, amb_span nam
     dom_slot_give(d, sl, to);
     if (to) dom_tell_slot(d, to);
 }
-/* a slot p of a shadow tree no node is assigned to, whose own children (its fallback) change by c */
+/* a slot p of a shadow tree whose own children (its fallback) change by c: told while no node is assigned to it, in a tree
+   whose slots scripts assign always */
 static void dom_slot_fallback(dom_document *d, uint32_t p, uint32_t c) {
-    if (dom_is_slot(d, p) && !d->node[p].assigned_first && dom_slottable(d, c) && dom_shadow_about(d, p)) dom_tell_slot(d, p);
+    uint32_t s = dom_is_slot(d, p) && dom_slottable(d, c) ? dom_shadow_about(d, p) : 0;
+    if (s && (!d->node[p].assigned_first || d->shadow[s].assignment == DOM_SLOT_ASSIGNMENT_MANUAL)) dom_tell_slot(d, p);
 }
-/* the child c came to p: it to its slot, when p is a host; then the slots that came with it, in tree order, theirs */
+/* the child c came to p: the slots that came with it, in tree order, to their nodes; then it to its slot, when p is a host */
 static void dom_slots_came(dom_document *d, uint32_t p, uint32_t c) {
-    uint32_t s = dom_shadow_of(d, d->node[p].shadow);
+    uint32_t s = d->node[c].first_child || dom_is_slot(d, c) ? dom_shadow_about(d, p) : 0;
+    uint32_t slot = s ? names_find(d, "slot", 4) : 0, manual = 0;
+    for (uint32_t x = s ? c : 0; x; x = dom_next_under(d, x, c)) {
+        if (d->node[x].name != slot || !dom_is_slot(d, x)) continue;
+        if (d->shadow[s].assignment != DOM_SLOT_ASSIGNMENT_MANUAL) dom_slot_added(d, s, x);
+        else if (d->node[x].manual_first) manual = 1;
+    }
+    if (manual) dom_flat_root(d, s, 1);
+    s = dom_shadow_of(d, d->node[p].shadow);
     if (!s) dom_slot_fallback(d, p, c);
     else if (d->shadow[s].assignment != DOM_SLOT_ASSIGNMENT_MANUAL) { if (dom_slottable(d, c)) dom_slot_take(d, s, c); }
     else if (d->node[c].manual) {
         dom_flat_root(d, s, 1);
         if (d->node[c].slot) dom_tell_slot(d, d->node[c].slot);
     }
-    if (!d->node[c].first_child && !dom_is_slot(d, c)) return;
-    s = dom_shadow_about(d, p);
-    if (!s) return;
-    uint32_t slot = names_find(d, "slot", 4), manual = 0;
-    for (uint32_t x = c; x; x = dom_next_under(d, x, c)) {
-        if (d->node[x].name != slot || !dom_is_slot(d, x)) continue;
-        if (d->shadow[s].assignment != DOM_SLOT_ASSIGNMENT_MANUAL) dom_slot_added(d, s, x);
-        else if (d->node[x].manual_first) manual = 1;
-    }
-    if (manual) dom_flat_root(d, s, 1);
 }
 /* the child c is about to leave p, a host: its slot is told */
 static void dom_slots_leave(dom_document *d, uint32_t p, uint32_t c) {

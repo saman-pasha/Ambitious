@@ -1319,15 +1319,26 @@ static jv sc_slot_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_
         for (size_t k = 0; k < len(ns) && !seen; k++) seen = at(ns, k) == n;
         if (!seen) push(ns, n);
     }
-    /* the slot has them already: nothing. Else the slots that lose one to it are told, then it, each in a shadow tree
-       (Chromium's HTMLSlotElement::AssignInternal), whether the nodes are its host's children or not */
+    /* the slot has them already: nothing. Else it is told and so is each slot that loses one to it, when they are in a
+       shadow tree, whether the nodes are its host's children or not: those of its own tree in tree order, then others
+       (as Chromium tells them) */
     size_t k = 0;
     uint32_t c = d->node[x].manual_first;
     while (c && k < len(ns) && at(ns, k) == c) { c = d->node[c].manual_next; k++; }
     if (!c && k == len(ns)) return JV_UNDEF;
     vector<uint32_t> tell;
-    for (k = 0; k < len(ns); k++) if (d->node[at(ns, k)].manual && d->node[at(ns, k)].manual != x) push(tell, d->node[at(ns, k)].manual);
+    uint32_t root = sc_root_of(d, x);
     push(tell, x);
+    for (k = 0; k < len(ns); k++) {
+        uint32_t s = d->node[at(ns, k)].manual;
+        int seen = !s, near = s && sc_root_of(d, s) == root;
+        for (size_t i = 0; i < len(tell) && !seen; i++) seen = at(tell, i) == s;
+        if (seen) continue;
+        size_t i = len(tell);
+        push(tell, s);
+        for (; near && i && (sc_root_of(d, at(tell, i - 1)) != root || dom_before(d, s, at(tell, i - 1))); i--) tell[i] = tell[i - 1];
+        tell[i] = s;
+    }
     dom_clear_slot(d, node_handle(d, x));
     for (k = 0; k < len(ns); k++) dom_assign_slot(d, node_handle(d, x), node_handle(d, at(ns, k)));
     for (k = 0; k < len(tell); k++) if (sc_tree_slot(d, at(tell, k))) dom_signal_slot(d, node_handle(d, at(tell, k)));
