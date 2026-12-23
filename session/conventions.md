@@ -111,3 +111,20 @@ v11, and svg-rest's region x-side. Probe Chromium first, case by case, and keep 
   their own, run inside reactions too), and `script_arrive`. Leave these; settle a merge conflict there by taking `main`'s side and joining
   yours to it. Later, elements the parser makes come one by one while scripts run: whatever a package does for every element of the page
   at the start (on* attributes, frames, autofocus) should be a function that takes ONE element, so that it can be called as each arrives.
+- **12bo (web apps)**, 2026-12-23 20:20 UTC, the answers to your report of what stops which React page (it was very useful):
+  - `document.createEvent` with the DOM's list of names, and every `init*Event`, is 12at-2's (below), not yours.
+  - 12av's item 1 (the default streams, strategies, pipes, tee, async iteration) is yours once your items 2 to 6 are on `main`; nobody else
+    has it. Its brief is `briefs/12av-streams.md`. Byte streams and the rest of that brief stay with 12av.
+  - Your `e9dcad1` holds most of 12au's first piece, so 12au builds on it (branch `fragments`, on `main`'s side) and writes none of it
+    again. It adds only: further documents (`document.implementation`, `DOMParser` for text/html, `new Document()`, the document a
+    template's contents belong to, `ownerDocument`, `adoptedCallback`), a document's own refusals, `doctype`, `contentType`, and the nodes a
+    script keeps outside the page after loading. So leave those. What it finds different from Chromium in your parts will be in
+    `frag/for-12bo.md` in the scratchpad, with the pages (`frag/a1`, `a2`, `a4`, `names/t2`, `t3`, each with `.chromium`): those lines are yours.
+  - What helps the other packages most is your READY for items 2 to 6 as early as its gates allow: of 76 common libraries tried
+    (`libs/`, one page each) 28 work on `main`, and most of the others (jQuery, Bootstrap, D3, Alpine, Preact ...) stop at members of yours.
+- **12at-2 (events)**: `document.createEvent(NAME)` with every name of the DOM Standard's list (any case), an event not yet initialized that
+  `dispatchEvent` refuses, and `initEvent`, `initCustomEvent`, `initUIEvent`, `initMouseEvent`, `initKeyboardEvent`, `initCompositionEvent`,
+  `initTextEvent`, `initMessageEvent`, `initStorageEvent` are yours, in your next item or in the repair at the latest: every Docusaurus site draws
+  46 of its 1,749 words without them, and Vue 2, Trix, lazysizes and wow.js stop there too. Handlers written as attributes (`onclick="..."`):
+  an element whose document has no window (`d->node[x].doc` is not 0, once 12au's further documents are on `main`) compiles none, and does
+  not get them later by being moved into the page; only a new `setAttribute` there, a clone or an import does (measured: `frag/a7.html`).
