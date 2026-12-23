@@ -401,7 +401,7 @@ const idl_row IDL_ROWS[] = {
     { 202, 103, 11, 0, 1, 5, 196, 773, 0 }, /* SpeechRecognitionErrorEvent error */
     { 80, 103, 11, 0, 1, 5, 197, 773, 0 }, /* SpeechRecognitionErrorEvent message */
     { 308, 104, 11, 0, 1, 5, 194, 1796, 0 }, /* SpeechRecognitionEvent resultIndex */
-    { 310, 104, 11, 0, 1, 5, 195, 773, 309 }, /* SpeechRecognitionEvent results */
+    { 310, 104, 11, 0, 1, 5, 195, 4273409, 0 }, /* SpeechRecognitionEvent results */
     { 312, 105, 11, 0, 1, 5, 188, 4273926, 0 }, /* SpeechSynthesisEvent utterance */
     { 313, 105, 11, 0, 1, 5, 189, 1796, 0 }, /* SpeechSynthesisEvent charIndex */
     { 314, 105, 11, 0, 1, 5, 190, 1796, 0 }, /* SpeechSynthesisEvent charLength */
