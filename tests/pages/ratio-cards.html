@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>aspect-ratio: a page of cards</title>
+<!-- aspect-ratio as pages use it: avatars, pictures cut to 16/9, a calendar of squares, a frame's wrapper, placeholders by the
+     width and height attributes; drawn, held to Chromium's pixels region by region (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/20px sans-serif; background: #fff; width: 780px }
+#bar { display: flex; align-items: center; gap: 10px; height: 48px; padding: 6px 12px; background: #203040; color: #fff }
+#avatar { height: 100%; aspect-ratio: 1; border-radius: 50%; background: #e08040 }
+#badge { aspect-ratio: 5/2; align-self: stretch; background: #40a080; border: 3px solid #fff; box-sizing: border-box }
+#cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; padding: 12px }
+.card { border: 1px solid #888; padding: 8px }
+.card img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover }
+.card.tall img { aspect-ratio: 1 / 1; object-fit: contain; background: #dde }
+#days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; width: 210px; margin: 0 12px; float: left }
+#days div { aspect-ratio: 1; background: #cde }
+#days div:nth-child(3n) { background: #7ac }
+#hero { position: relative; float: left; width: 240px; aspect-ratio: 2/1; background: #333; overflow: hidden }
+#cover { position: absolute; inset: 0; margin: auto; height: 60%; aspect-ratio: 3/2; background: #fc6 }
+#corner { position: absolute; right: 8px; bottom: 8px; width: 15%; aspect-ratio: 1; background: #c36 }
+#wrap { float: left; width: 200px; margin-left: 12px; aspect-ratio: 16/9; background: #ddd }
+#wrap div { width: 100%; height: 50%; background: #696 }
+#late { clear: both; padding: 12px }
+#late img { max-width: 100px; height: auto; background: #eda; vertical-align: top }
+</style></head><body>
+<div id="bar"><div id="avatar"></div><span id="text-name">A name</span><div id="badge"></div></div>
+<div id="cards">
+<div class="card" id="card1"><img id="pic1" src="irender/big.png"><p id="text-1">Cut to 16/9</p></div>
+<div class="card" id="card2"><img id="pic2" src="svg-ratio.svg"><p>Of its own ratio</p></div>
+<div class="card tall" id="card3"><img id="pic3" src="irender/big.png"><p>A square</p></div>
+<div class="card" id="card4"><img id="pic4" src="irender/tiny.png" style="aspect-ratio:auto 2/1"><p>Its natural one</p></div>
+<div class="card" id="card5"><img id="pic5" src="irender/big.png" style="aspect-ratio:3/1;border-radius:9px"></div>
+</div>
+<div id="days"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div id="day9">9</div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+<div id="hero"><div id="cover"></div><div id="corner"></div></div>
+<div id="wrap"><div id="half"></div></div>
+<div id="late"><img id="late1" width="200" height="50" src="nowhere.png"><img id="late2" width="200" height="50" src="irender/big.png"><img id="late3" width="80" height="60" src="irender/big.png"></div>
+</body></html>
