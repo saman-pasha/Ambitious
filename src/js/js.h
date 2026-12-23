@@ -242,16 +242,19 @@ enum {
     JSS_YIELD_STAR     /* yield*'s operand */
 };
 #define JSS_KIND 0xFFu
-#define JSS_CALLED 0x100u        /* the expression a call (iterated: "is not a function or its return value is not iterable") */
+#define JSS_CALLED 0x100u        /* an iteration's error at the place of a call or a new: the site its callee ("f is not iterable (cannot ...") */
 #define JSS_PLAIN 0x200u         /* named by its value alone (V8's default: "number 5", "object") */
 #define JSS_DOTFOR 0x400u        /* a for-of's binding, which V8 names ".for" */
 #define JSS_DOTCATCH 0x2000u     /* a catch's binding: ".catch" */
 #define JSS_DEFAULTED 0x800u     /* a parameter's default, which V8 names by three intermediate values */
-#define JSS_INTERMEDIATE 0x1000u /* "(intermediate value)" */
-#define JSS_AWAITED 0x4000u      /* a call for await iterates: "f(...) is not a function or its return value is not async iterable" */
+#define JSS_INTERMEDIATE 0x1000u /* a yield*'s operand: "yield* (intermediate value)", and one more for each statement V8's printer reads
+                                    after it (the bits from JSS_FOLLOW on) */
+#define JSS_AWAITED 0x4000u      /* an async iteration's value: "x is not async iterable" */
 #define JSS_NOSYM 0x8000u        /* an array pattern within an object pattern: its whole value's text, "(cannot read property ...)" */
 #define JSS_GENERATOR 0x10000u   /* the code's function a generator: yield an operator when the text is read again */
 #define JSS_ASYNC 0x20000u       /* ... async: await one */
+#define JSS_ITERATED 0x40000u    /* the site is a value being iterated, which stands at the error's place: named in the iteration's words */
+#define JSS_FOLLOW 20
 
 typedef struct js_frame {
     uint32_t func, pc, base, env, callee, argc, sp0, flags;
@@ -944,10 +947,10 @@ int js_set_proto_of(js_vm *vm, uint32_t o, jv np);                     /* [[SetP
 /* an array's length set as [[Set]] sets it (elements past it deleted, a non-configurable
    one stopping it): 1, 2 refused (vm->refused says why), 0 thrown */
 int js_array_set_length_checked(js_vm *vm, uint32_t a, double n);
-/* an error site's expression as V8's call printer writes it (src/js/compile.c): its text
-   read again and printed, a call's own callee alone when callee_only; 0 when it cannot
-   be read (the error names the value instead) */
-int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out);
+/* an error site's expression as V8's call printer writes it (src/js/compile.c): its text read again and printed (2: an
+   iterated value that is, or holds, a call or a new at its own place); 0 when it cannot be read (the error names the
+   value instead) */
+int js_site_text(js_vm *vm, js_site s, vector<char> *out);
 
 /* functions made by natives and the host */
 uint32_t js_native_new(js_vm *vm, uint32_t id, uint32_t name, uint32_t nargs);

@@ -170,6 +170,9 @@ typedef struct jmexp { uint32_t kind, name, local, req, import; } jmexp;
    by: an object pattern that is a property's value in a pattern whose value is so named (kind that value's own name,
    key the property's, 0 none V8 says) */
 typedef struct jpname { uint32_t okind, akind, start, end, key, kind, by; } jpname;
+/* a value an iteration takes, its code being written: its place, its source, the iteration's words (JSS_AWAITED,
+   JSS_INTERMEDIATE) */
+typedef struct jiter { uint32_t place, start, end, kind; } jiter;
 
 typedef struct js_cc {
     vector<jnode> nodes;
@@ -212,15 +215,12 @@ typedef struct js_cc {
     /* how the pattern gen_pattern begins next names its value in V8's errors (pat_name) */
     jpname pat;
     uint32_t pat_of;                  /* the loop whose target is written next a for-of */
-    /* the call a for-of, an array's spread, an array pattern or a yield* iterates (its
-       node), whose own error V8 words as the iteration's (iter_kind: JSS_ flags) */
-    uint32_t iter_call, iter_kind;
-    /* an array pattern's assignment that is itself iterated: its node, its source (iter_subject) */
-    uint32_t iter_asn, asn_from, asn_to;
-    /* the last call or new written, its place and its callee's source; the first one at watch, a declaration's
-       initializer's start (note_call, pat_init) */
-    uint32_t call_at, call_start, call_end, watch, watch_start, watch_end;
-    uint32_t pr_bare;                 /* js_site_text's text an iteration error's: a call in it printed without (...) */
+    /* the values a for-of, an array's spread, an array pattern or a yield* iterates whose code is being written, the
+       outermost first: V8 words an error at the place of one as that iteration's (site_put, iter_named) */
+    vector<jiter> iters;
+    uint32_t follow;                  /* the statements of a generator V8's printer reads after the one being written */
+    /* js_site_text's: calls printed without (...); the place whose calls it tells of, and whether it met one */
+    uint32_t pr_bare, pr_place, pr_call;
     uint32_t kw[KW_N];
     uint32_t kw_hi;                   /* the last of them: a name past it is no keyword */
     uint32_t depth;                   /* the parser's nesting (nest_in) */
@@ -1340,7 +1340,11 @@ static void p_params(CC, uint32_t fi) {
         cc->nodes[p].a = t;
         param_turn(cc, d0, 0);
         if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Rest parameter may not have a default initializer"); break; }
-        if (rest && !is_p(cc, P_RPAREN) && !cc->err) { cc_error(cc, cc->tok.line, "Rest parameter must be last formal parameter"); break; }
+        if (rest && !is_p(cc, P_RPAREN) && !cc->err) {
+            if (is_p(cc, P_COMMA)) cc_error(cc, cc->tok.line, "Rest parameter must be last formal parameter");
+            else unexpected(CCA);
+            break;
+        }
         if (is_p(cc, P_ASSIGN)) {
             lx(CCA);
             cc->nodes[p].b = p_assign(CCA, 0);
@@ -1600,6 +1604,7 @@ static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
     return n;
 }
 
+static int no_binding(js_cc *cc);
 /* an arrow of parameters in parentheses (the current token their '('), flags its
    JF_ASYNC or none */
 static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start) {
@@ -1617,7 +1622,7 @@ static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start)
     jtok t0 = cc->tok, p0 = cc->prev;
     uint32_t pos0 = cc->pos, line0 = cc->line;
     p_params(CCA, fi);
-    if (cc->err && !strncmp(cc->errmsg, "Unexpected ", 11) && !strstr(cc->errmsg, " strict mode") && strcmp(cc->errmsg, "Unexpected reserved word") != 0) {
+    if (no_binding(cc)) {
         /* no list of bindings: an expression to V8, its own error first, then what it cannot be */
         cc->err = 0;
         cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
@@ -1690,6 +1695,17 @@ static int p_is_arrow(CC) {
     return r;
 }
 
+/* does the parenthesis at the current token close at once? */
+static int p_empty_parens(CC) {
+    jtok t0 = cc->tok, p0 = cc->prev;
+    uint32_t pos0 = cc->pos, line0 = cc->line;
+    int err0 = cc->err;
+    lx(CCA);
+    int r = is_p(cc, P_RPAREN);
+    cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+    if (!err0) cc->err = 0;
+    return r;
+}
 /* is what follows the parenthesis at the current token surely no list of parameters? What begins it, or what comes
    after its first name, begins none (a program in parentheses is not read to its end for the arrow after it) */
 static int p_no_params(CC) {
@@ -1975,13 +1991,17 @@ static void await_reserved(CC, uint32_t atom, uint32_t line) {
 /* a pattern's element's default, the current token its =: the expression, and its source (V8's name for a value) */
 static void p_el_default(CC, uint32_t pe) {
     lx(CCA);
-    uint32_t at0 = cc->tok.start;
+    uint32_t at0 = tok_start(cc);
     uint32_t v = p_assign(CCA, 0);
     cc->nodes[pe].b = v;
     cc->nodes[pe].pos = at0;
     cc->nodes[pe].d = cc->prev.end;
 }
 
+/* the parser's error is of a list of bindings that is none: an expression to V8, whose own errors come first */
+static int no_binding(js_cc *cc) {
+    return cc->err && !strncmp(cc->errmsg, "Unexpected ", 11) && !strstr(cc->errmsg, " strict mode") && strcmp(cc->errmsg, "Unexpected reserved word") != 0;
+}
 static uint32_t p_binding_in(CC, uint32_t kind);
 static uint32_t p_binding(CC, uint32_t kind) {
     if (!nest_in(vm, cc)) return node(cc, N_HOLE, cc->tok.line);
@@ -1989,10 +2009,46 @@ static uint32_t p_binding(CC, uint32_t kind) {
     cc->depth--;
     return r;
 }
+/* why V8 refuses expression e as a declared pattern's target: a member (Illegal property), but in a declaration one whose
+   key it reads as a target first and refuses (index); a name alone in no parentheses it takes (0) */
+enum { TG_NAME, TG_MEMBER, TG_NONE };
+static int target_kind(js_cc *cc, uint32_t e, int index) {
+    if (cc->nodes[e].k == N_ASSIGN && cc->nodes[e].op == P_ASSIGN && !paren_is(cc, e)) e = cc->nodes[e].a;
+    if (cc->nodes[e].k == N_IDENT) return paren_is(cc, e) ? TG_NONE : TG_NAME;
+    if (cc->nodes[e].k != N_MEMBER && cc->nodes[e].k != N_SUPER_MEMBER) return TG_NONE;
+    for (uint32_t m = e; index && !paren_is(cc, m) && cc->nodes[m].k == N_MEMBER; m = cc->nodes[m].a) {
+        jnode n = cc->nodes[m];
+        if (!(n.op & NF_COMPUTED) || (n.op & NF_PRIVATE)) continue;
+        uint32_t k = cc->nodes[n.b].k;
+        if (paren_is(cc, n.b) || (k != N_IDENT && k != N_ARRAY && k != N_OBJECT && k != N_ASSIGN)) return TG_NONE;
+    }
+    return TG_MEMBER;
+}
+/* a pattern's element in a declaration (arrow: in an arrow function's parameters): a binding; what is none read as the
+   expression V8 reads there and refused in its words */
+static uint32_t p_sub(CC, uint32_t kind) {
+    jtok t0 = cc->tok, p0 = cc->prev;
+    uint32_t pos0 = cc->pos, line0 = cc->line, line = cc->tok.line, b = 0;
+    int name = cc->tok.type == T_NAME && !atom_priv(vm, cc->tok.str);
+    if (name || is_p(cc, P_LBRACK) || is_p(cc, P_LBRACE)) {
+        b = p_binding(CCA, kind);
+        if (cc->err ? !name || !no_binding(cc) : is_p(cc, P_COMMA) || is_p(cc, P_RBRACK) || is_p(cc, P_RBRACE) || is_p(cc, P_ASSIGN)) return b;
+    }
+    cc->err = 0;
+    cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+    uint32_t e = p_assign(CCA, 0);
+    if (cc->err) return node(cc, N_HOLE, line);
+    int why = target_kind(cc, e, (cc->fns[cc->cur_fn].flags & (JF_ARROW | FN_PARAMS)) != (JF_ARROW | FN_PARAMS));
+    if (why == TG_NAME) return b ? b : node(cc, N_HOLE, line);
+    if (why == TG_MEMBER) cc_error(cc, line, "Illegal property in declaration context");
+    else cc_error(cc, line, "Invalid destructuring assignment target");
+    return node(cc, N_HOLE, line);
+}
 static uint32_t p_binding_in(CC, uint32_t kind) {
     uint32_t line = cc->tok.line;
     if (cc->tok.type == T_NAME) {
         uint32_t atom = cc->tok.str;
+        if (atom_priv(vm, atom)) { priv_error(CCA, line, "Unexpected identifier '", atom, "'"); lx(CCA); return node(cc, N_HOLE, line); }
         if (name_refused(CCA, cc->tok, 0)) { unexpected(CCA); lx(CCA); return node(cc, N_HOLE, line); }
         if (strict_eval_name(CCA, atom, 0, line)) { lx(CCA); return node(cc, N_HOLE, line); }
         await_reserved(CCA, atom, line);
@@ -2013,10 +2069,10 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
             if (rest) { lx(CCA); cc->nodes[pe].op = NF_REST; }
             uint32_t it = inf_open(cc);
             size_t d0 = len(cc->decls);
-            cc->nodes[pe].a = p_binding(CCA, kind);
+            cc->nodes[pe].a = p_sub(CCA, kind);
             param_turn(cc, d0, 0);
             if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Invalid destructuring assignment target"); break; }
-            if (rest && !is_p(cc, P_RBRACK) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
+            if (rest && is_p(cc, P_COMMA)) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
             if (is_p(cc, P_ASSIGN)) { p_el_default(CCA, pe); param_turn(cc, d0, 1); inf_infer(vm, cc); }
             inf_close(cc, it);
             push(cc->tmp, pe);
@@ -2035,8 +2091,8 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
             if (is_p(cc, P_ELLIPSIS)) {
                 lx(CCA);
                 cc->nodes[pe].op = NF_REST;
-                if (cc->tok.type != T_NAME) { cc_error(cc, cc->tok.line, "`...` must be followed by an identifier in declaration contexts"); break; }
-                cc->nodes[pe].a = p_binding(CCA, kind);
+                cc->nodes[pe].a = p_sub(CCA, kind);
+                if (cc->nodes[cc->nodes[pe].a].k != N_IDENT) { cc_error(cc, cc->prev.line, "`...` must be followed by an identifier in declaration contexts"); break; }
                 if (!is_p(cc, P_RBRACE) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
             } else {
                 int computed;
@@ -2049,7 +2105,13 @@ static uint32_t p_binding_in(CC, uint32_t kind) {
                 cc->nodes[pe].c = key;
                 cc->nodes[pe].op = computed ? NF_COMPUTED : 0;
                 if (!computed) inf_member(cc, cc->nodes[key].s);
-                if (is_p(cc, P_COLON)) { lx(CCA); cc->nodes[pe].a = p_binding(CCA, kind); }
+                /* a method or an accessor there: a literal's, no pattern's */
+                if (!cc->err && (is_p(cc, P_LPAREN) || (shorthand && !computed && !cc->tok.nl && (cc->tok.type == T_NAME || cc->tok.type == T_STR || cc->tok.type == T_NUM || is_p(cc, P_LBRACK)) &&
+                                                       (atom == cc->kw[K_GET] || atom == cc->kw[K_SET] || atom == cc->kw[K_ASYNC])))) {
+                    cc_error(cc, kline, "Invalid destructuring assignment target");
+                    break;
+                }
+                if (is_p(cc, P_COLON)) { lx(CCA); cc->nodes[pe].a = p_sub(CCA, kind); }
                 else if (shorthand && !computed) {
                     if (name_refused(CCA, ktok, 0)) { unexpected_tok(CCA, ktok); break; }
                     if (strict_eval_name(CCA, atom, 0, kline)) break;
@@ -2161,6 +2223,11 @@ static uint32_t p_primary(CC) {
         for (uint32_t i = 0; i < cc->nodes[n].b && !cc->err; i += 2) {
             uint32_t tb = cc->nodes[cc->lists[cc->nodes[n].a + i]].op;
             if (tb) cc_error(cc, line, js_tb_msgs[tb]);
+        }
+        if (cc->nodes[n].b == 1) {
+            /* with no substitution a string to V8 */
+            cc->nodes[n].k = N_STR;
+            cc->nodes[n].s = cc->nodes[cc->lists[cc->nodes[n].a]].s;
         }
         return n;
     }
@@ -2542,6 +2609,53 @@ static uint32_t p_postfix(CC) {
     return e;
 }
 
+/* a number literal */
+static int is_num_lit(js_cc *cc, uint32_t n) { return cc->nodes[n].k == N_NUM && cc->nodes[n].op == 0; }
+/* the number V8's parser makes of an operator between two number literals: 1 when it does */
+static int fold_num(uint32_t op, double x, double y, double *v) {
+    int32_t ix = js_to_int32(x), iy = js_to_int32(y);
+    switch (op) {
+    case P_PLUS: *v = x + y; return 1;
+    case P_MINUS: *v = x - y; return 1;
+    case P_STAR: *v = x * y; return 1;
+    case P_SLASH: *v = x / y; return 1;
+    case P_PERCENT: *v = y == 0 || x != x || y != y || x == INFINITY || x == -INFINITY ? NAN : y == INFINITY || y == -INFINITY ? x : fmod(x, y); return 1;
+    case P_POW: *v = y != y ? NAN : y == 0 ? 1 : (x == 1 || x == -1) && (y == INFINITY || y == -INFINITY) ? NAN : pow(x, y); return 1;
+    case P_PIPE: *v = (double)(ix | iy); return 1;
+    case P_AMP: *v = (double)(ix & iy); return 1;
+    case P_CARET: *v = (double)(ix ^ iy); return 1;
+    case P_SHL: *v = (double)(int32_t)((uint32_t)ix << (iy & 31)); return 1;
+    case P_SAR: *v = (double)(ix >> (iy & 31)); return 1;
+    case P_SHR: *v = (double)((uint32_t)ix >> (iy & 31)); return 1;
+    default: return 0;
+    }
+}
+/* a node a number literal, its place at (V8's: the operator's) */
+static void num_lit(js_cc *cc, uint32_t n, uint32_t kind, double v, uint32_t place) {
+    jnode e = cc->nodes[n];
+    e.k = N_NUM;
+    e.op = (uint16_t)kind;
+    e.num = v;
+    e.pos = place;
+    e.a = e.b = e.s = 0;
+    cc->nodes[n] = e;
+}
+/* a unary operator on a literal, which V8's parser makes a literal at the operator's place: a number's sign and
+   complement (+5 is the 5, where it stands), !'s truth value */
+static void fold_unary(js_vm *vm, js_cc *cc, uint32_t n) {
+    jnode e = cc->nodes[n], o = cc->nodes[e.a];
+    uint32_t place = (uint32_t)e.num;
+    if (e.op == P_BANG) {
+        int truth;
+        if (o.k == N_STR) truth = vm->strs[o.s].len > 0;
+        else if (o.k != N_NUM) return;
+        else if (o.op == 4) truth = !js_big_is_zero(vm, jv_big(o.s));
+        else truth = o.op ? o.op == 2 : o.num == o.num && o.num != 0;
+        num_lit(cc, n, truth ? 3 : 2, 0, place);
+    } else if (is_num_lit(cc, e.a))
+        num_lit(cc, n, 0, e.op == P_MINUS ? -o.num : e.op == P_PLUS ? o.num : (double)~js_to_int32(o.num), e.op == P_PLUS ? o.pos : place);
+}
+
 static uint32_t p_unary_in(CC) {
     uint32_t line = cc->tok.line;
     /* the operand of a unary operator: its ** the operator's error (the flag this level's alone) */
@@ -2551,6 +2665,8 @@ static uint32_t p_unary_in(CC) {
         uint32_t op = cc->tok.op;
         if (op == P_INC || op == P_DEC) {
             lx(CCA);
+            /* ++() => x: nothing between the parentheses, no target */
+            if (is_p(cc, P_LPAREN) && p_empty_parens(CCA)) { cc_error(cc, line, "Invalid left-hand side expression in prefix operation"); return node(cc, N_HOLE, line); }
             uint32_t n = node(cc, N_UPDATE, line);
             cc->nodes[n].op = (uint16_t)op;
             cc->nodes[n].d = NF_PREFIX;
@@ -2569,6 +2685,7 @@ static uint32_t p_unary_in(CC) {
             cc->no_pow = 1;
             cc->nodes[n].a = p_unary(CCA);
             if (is_p(cc, P_POW)) cc_error(cc, cc->tok.line, "Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence");
+            fold_unary(vm, cc, n);
             return n;
         }
     }
@@ -2605,7 +2722,10 @@ static uint32_t p_unary_in(CC) {
         cc->nodes[n].pos = cc->prev.start;
         cc->nodes[n].op = P_POW;
         cc->nodes[n].a = e;
-        cc->nodes[n].b = p_unary(CCA);
+        uint32_t r = p_unary(CCA);
+        cc->nodes[n].b = r;
+        double v;
+        if (is_num_lit(cc, e) && is_num_lit(cc, r) && fold_num(P_POW, cc->nodes[e].num, cc->nodes[r].num, &v)) num_lit(cc, n, 0, v, cc->nodes[n].pos);
         return n;
     }
     return e;
@@ -2676,11 +2796,18 @@ static uint32_t p_binary(CC, int min_prec, int no_in) {
         /* ?? beside || or && unparenthesized: V8 names the operator that joins them */
         if (nullish_mix(cc, left, op)) { unexpected(CCA); break; }
         lx(CCA);
+        if (op == P_NULLISH) opos = tok_start(cc);      /* (V8's place: its right operand's first token) */
         uint32_t right = p_binary(CCA, prec + 1, no_in);
         if (!cc->err && nullish_mix(cc, right, op)) {
             jnode rn = cc->nodes[right];
             cc_error(cc, line, rn.op == P_NULLISH ? "Unexpected token '?\?'" : rn.op == P_OR ? "Unexpected token '||'" : "Unexpected token '&&'");
             break;
+        }
+        double v;
+        if (is_num_lit(cc, left) && is_num_lit(cc, right) && fold_num(op, cc->nodes[left].num, cc->nodes[right].num, &v)) {
+            left = node(cc, N_NUM, line);
+            num_lit(cc, left, 0, v, opos);
+            continue;
         }
         uint32_t n = node(cc, op == P_AND || op == P_OR || op == P_NULLISH ? N_LOGICAL : N_BINARY, line);
         v8_at(cc, n, nary_pos(cc, left, op, opos));
@@ -2694,10 +2821,11 @@ static uint32_t p_binary(CC, int min_prec, int no_in) {
 }
 
 static uint32_t p_cond(CC, int no_in) {
-    uint32_t c = p_binary(CCA, 1, no_in);
+    uint32_t place = tok_start(cc), c = p_binary(CCA, 1, no_in);
     if (c && c == cc->arrow_end) return c;
     if (is_p(cc, P_QUESTION)) {
         uint32_t n = node(cc, N_COND, cc->tok.line);
+        v8_at(cc, n, place);                  /* (V8's: the condition's first token) */
         lx(CCA);
         cc->nodes[n].a = c;
         cc->nodes[n].b = p_assign(CCA, 0);
@@ -4432,6 +4560,8 @@ static void gen_return_top(CC) {
     gen_return_op(CCA);
 }
 
+static void iter_open(js_cc *cc, uint32_t n, uint32_t kind, uint32_t start, uint32_t end);
+static void iter_site(js_vm *vm, js_cc *cc, uint32_t kind, uint32_t n, int close);
 /* an async generator's yield: its value awaited, then the first request answered;
    resumed by a request, its value (next), an exception at the yield (throw), or a
    return, whose value is awaited before the way out is run */
@@ -4457,9 +4587,9 @@ static void gen_ayield(CC, uint32_t a, uint32_t ypos) {
    run; one the inner finished: its value as it is (V8's, one await fewer) */
 static void gen_ayield_star(CC, uint32_t a, uint32_t ypos) {
     uint32_t nit = stack_iters(cc);
+    iter_open(cc, a, JSS_INTERMEDIATE | JSS_AWAITED | (cc->follow < 4095 ? cc->follow : 4095) << JSS_FOLLOW, 0, 0);
     gen_expr(CCA, a);
-    /* its error site: V8 calls the operand's method that is no function (js_aiter_of_at) */
-    site_at(vm, cc, JSS_YIELD_STAR | JSS_PLAIN, 0, 0);
+    iter_site(vm, cc, JSS_YIELD_STAR, a, 1);
     emit_op(vm, OP_ITER_ASYNC);
     emit_op(vm, OP_UNDEF);
     emit_num(vm, 0);
@@ -4620,31 +4750,68 @@ static void gen_key(CC, uint32_t k) {
 }
 /* no error site for the instruction */
 #define JSS_NONE 0xFFu
-/* a call, not an optional one's: what V8 names "f is not a function or its return value ..." */
-static int is_call(js_cc *cc, uint32_t n) { return cc->nodes[n].k == N_CALL && !(cc->nodes[n].op & NF_OPTIONAL); }
-static int is_new(js_cc *cc, uint32_t n) { return cc->nodes[n].k == N_NEW; }
-/* the iterated value n, its source from start to end, is about to be written: a call's own error is then the
-   iteration's; an array pattern's assignment is named by its target when its own value cannot be iterated */
-static void iter_subject(js_cc *cc, uint32_t n, uint32_t kind, uint32_t start, uint32_t end) {
-    jnode e = cc->nodes[n];
-    if (e.k == N_ASSIGN && e.op == P_ASSIGN && kind == JSS_CALLED) {
-        cc->iter_asn = n;
-        cc->asn_from = start;
-        cc->asn_to = end;
+/* ---- how an iteration's errors name its value ----
+   V8's call printer goes through the function's code for what stands at the error's place. An iterated value there is
+   printed whole, in the iteration's words ("x is not iterable"), whatever within it threw; else a call or a new there
+   is the error's, named by its callee; else the error names the value by itself. */
+
+/* the iterated value n, its source from start to end, is about to be written (kind: JSS_AWAITED, JSS_INTERMEDIATE) */
+static void iter_open(js_cc *cc, uint32_t n, uint32_t kind, uint32_t start, uint32_t end) {
+    jiter r = { v8_pos(cc, n), start, end, kind };
+    push(cc->iters, r);
+}
+/* the call or the new at place within expression n, in the printer's order, functions' bodies left out (0: none) */
+static uint32_t call_in(js_cc *cc, uint32_t n, uint32_t place) {
+    vector<uint32_t> todo;
+    push(todo, n);
+    for (uint32_t seen = 0; len(todo) && seen < 4096; seen++) {
+        uint32_t x = todo[len(todo) - 1];
+        pop(todo);
+        jnode e = cc->nodes[x];
+        int call = e.k == N_CALL || e.k == N_NEW;
+        if (call && v8_pos(cc, x) == place) return x;
+        /* what it holds, the first on top */
+        int list = e.k == N_ARRAY || e.k == N_OBJECT || e.k == N_TEMPLATE;
+        uint32_t off = list ? e.a : e.b, cnt = list ? e.b : call || e.k == N_SUPER_CALL ? e.c : 0;
+        for (uint32_t i = cnt; i-- > 0;) push(todo, cc->lists[off + i]);
+        if (list || e.k == N_SUPER_CALL) continue;
+        if (e.k == N_COND) { push(todo, e.c); push(todo, e.b); }
+        else if (e.k == N_BINARY || e.k == N_LOGICAL || e.k == N_SEQ || e.k == N_ASSIGN || e.k == N_PROP) push(todo, e.b);
+        else if ((e.k == N_MEMBER || e.k == N_SUPER_MEMBER) && (e.op & NF_COMPUTED)) push(todo, e.b);
+        else if (!call && e.k != N_MEMBER && e.k != N_UNARY && e.k != N_UPDATE && e.k != N_YIELD && e.k != N_AWAIT && e.k != N_CHAIN && e.k != N_SPREAD) continue;
+        if (e.k != N_PROP && e.k != N_SUPER_MEMBER) push(todo, e.a);
+    }
+    return 0;
+}
+/* how V8 names value n when the code just written for it leaves off and its iteration fails there */
+static jiter iter_named(js_vm *vm, js_cc *cc, uint32_t n) {
+    uint32_t place = vm->pos_cur;
+    for (size_t i = 0; i < len(cc->iters); i++) {
+        jiter o = cc->iters[i];
+        if (o.place != place) continue;
+        o.kind |= JSS_ITERATED;
+        return o;
+    }
+    jiter r = { place, 0, 0, JSS_PLAIN };
+    uint32_t c = call_in(cc, n, place);
+    if (c) { r.start = cc->nodes[c].pos; r.end = cc->nodes[c].d; r.kind = JSS_CALLED; }
+    return r;
+}
+/* the error site of the instruction about to iterate value n, whose code (iter_open's when close) is written */
+static void iter_site(js_vm *vm, js_cc *cc, uint32_t kind, uint32_t n, int close) {
+    jiter r = iter_named(vm, cc, n);
+    if (close) pop(cc->iters);
+    site_at(vm, cc, kind | r.kind, r.start, r.end);
+}
+/* a call's or a new's site, its callee's source from start to end, its error at place: an iterated value's there */
+static void site_put(js_vm *vm, js_cc *cc, uint32_t kind, uint32_t start, uint32_t end, uint32_t place) {
+    for (size_t i = 0; i < len(cc->iters); i++) {
+        jiter o = cc->iters[i];
+        if (o.place != place) continue;
+        site_at(vm, cc, kind | JSS_ITERATED | o.kind, o.start, o.end);
         return;
     }
-    if (!is_call(cc, n)) return;
-    cc->iter_call = n;
-    cc->iter_kind = kind;
-}
-/* a call or a new given its place: the last one, and the first at a declaration's initializer's start */
-static void note_call(js_cc *cc, uint32_t place, uint32_t start, uint32_t end) {
-    cc->call_at = place;
-    cc->call_start = start;
-    cc->call_end = end;
-    if (place != cc->watch || cc->watch_end) return;
-    cc->watch_start = start;
-    cc->watch_end = end;
+    site_at(vm, cc, kind, start, end);
 }
 
 /* the values of a list into an array, its spreads iterated: an array literal's (skind
@@ -4658,13 +4825,13 @@ static void gen_list_array(CC, uint32_t off, uint32_t n, uint32_t skind, uint32_
         uint32_t e = cc->lists[off + i];
         if (cc->nodes[e].k == N_SPREAD) {
             jnode sp = cc->nodes[e];
-            if (skind == JSS_ITER) iter_subject(cc, sp.a, JSS_CALLED, sp.pos, sp.d);
             uint32_t opos = v8_pos(cc, sp.a);
+            if (skind == JSS_ITER) iter_open(cc, sp.a, 0, sp.pos, sp.d);
             if (!at_call) pos_s(vm, opos);
             gen_expr(CCA, sp.a);
             pos_e(vm, at_call ? cpos : opos);
-            if (skind == JSS_SPREAD_CALL && !at_call) site_at(vm, cc, JSS_ITER | JSS_PLAIN, sp.pos, sp.d);
-            else site_at(vm, cc, skind | (skind == JSS_ITER && is_call(cc, sp.a) ? JSS_CALLED : 0), sp.pos, sp.d);
+            if (at_call) site_at(vm, cc, JSS_SPREAD_CALL, sp.pos, sp.d);
+            else iter_site(vm, cc, JSS_ITER, sp.a, skind == JSS_ITER);
             emit_op(vm, OP_SPREAD);
         } else if (cc->nodes[e].k == N_HOLE) emit_op(vm, OP_APPEND_HOLE);
         else { gen_expr(CCA, e); emit_op(vm, OP_APPEND); }
@@ -4677,17 +4844,15 @@ static void gen_args_call(CC, uint32_t off, uint32_t n, uint32_t op, uint32_t op
     uint32_t held = cc->held;
     if (has_spread(cc, off, n) || n > 64 || held + n > JS_HELD_MAX) {
         gen_list_array(CCA, off, n, JSS_SPREAD_CALL, cpos);
-        if (skind != JSS_NONE) site_at(vm, cc, skind, pos, end);
+        if (skind != JSS_NONE) site_put(vm, cc, skind, pos, end, cpos);
         pos_e(vm, cpos);
-        note_call(cc, cpos, pos, end);
         emit_op(vm, op_arr);
         return;
     }
     for (uint32_t i = 0; i < n; i++) { cc->held = held + i; gen_expr(CCA, cc->lists[off + i]); }
     cc->held = held;
-    if (skind != JSS_NONE) site_at(vm, cc, skind, pos, end);
+    if (skind != JSS_NONE) site_put(vm, cc, skind, pos, end, cpos);
     pos_e(vm, cpos);
-    note_call(cc, cpos, pos, end);
     emit_op(vm, op);
     emit16(vm, n);
 }
@@ -4759,16 +4924,12 @@ static void gen_call(CC, uint32_t n) {
     jnode c = cc->nodes[n];
     uint32_t callee = c.a, cpos = (uint32_t)c.num;
     uint32_t ck = cc->nodes[callee].k;
-    /* a call an iteration takes its value from: its error the iteration's (iter_subject) */
-    uint32_t kcall = JSS_CALL;
-    if (n == cc->iter_call) { kcall |= cc->iter_kind; cc->iter_call = 0; }
     if ((c.op & NF_EVAL) && !has_spread(cc, c.b, c.c) && c.c <= 64) {
         /* eval(...): a direct eval when the name holds eval itself, its site's scopes the code's */
         gen_callee(CCA, callee);
         for (uint32_t i = 0; i < c.c; i++) gen_expr(CCA, cc->lists[c.b + i]);
-        site_at(vm, cc, kcall, c.pos, c.d);
+        site_put(vm, cc, JSS_CALL, c.pos, c.d, cpos);
         pos_e(vm, cpos);
-        note_call(cc, cpos, c.pos, c.d);
         emit_op(vm, OP_CALL_EVAL);
         emit16(vm, c.c);
         emit32(vm, gen_eval_site(CCA, c.s, cc->nodes[c.a].k == N_IDENT ? cc->nodes[c.a].a : 0));
@@ -4780,7 +4941,7 @@ static void gen_call(CC, uint32_t n) {
         uint32_t r = cc->nodes[callee].a;
         gen_get_flags(CCA, cc->nodes[callee].s, cc->refs[r].decl, cc->refs[r].scope, 2);
         if (c.op & NF_OPTIONAL) cc->chain = chain_add(vm, OP_JNULLISH2, cc->chain);
-        gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, kcall, c.pos, c.d, cpos);
+        gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, JSS_CALL, c.pos, c.d, cpos);
         return;
     }
     if (ck == N_MEMBER) gen_member(CCA, callee, 1);
@@ -4792,14 +4953,14 @@ static void gen_call(CC, uint32_t n) {
     } else if (!(c.op & NF_OPTIONAL) && !has_spread(cc, c.b, c.c) && c.c <= 64) {
         /* a plain call: no this pushed, the callee's own */
         gen_callee(CCA, callee);
-        gen_args_call(CCA, c.b, c.c, OP_CALL0, OP_CALL_ARR, kcall, c.pos, c.d, cpos);
+        gen_args_call(CCA, c.b, c.c, OP_CALL0, OP_CALL_ARR, JSS_CALL, c.pos, c.d, cpos);
         return;
     } else {
         emit(vm, OP_UNDEF);                /* (this, which V8 writes no instruction for) */
         gen_callee(CCA, callee);
     }
     if (c.op & NF_OPTIONAL) cc->chain = chain_add(vm, OP_JNULLISH2, cc->chain);
-    gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, kcall, c.pos, c.d, cpos);
+    gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, JSS_CALL, c.pos, c.d, cpos);
 }
 
 /* a value under a computed key, key fn on top: a function or a class with no name of its own takes the key's, prefix 1
@@ -4962,17 +5123,13 @@ static jpname pat_take(js_cc *cc) {
     pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
     return r;
 }
-/* the pattern t about to take a value, its initializer or default v (0: none V8 looks at), okind and the source from
-   start to end how an object pattern names it. An array pattern's value is named by where its iteration stands: at v
-   itself, by v's text (a call's, a new's: "f is not a function or its return value is not iterable"); at a call or a new
-   within it, by the callee's ("f is not iterable (cannot read property ...)"); else by the value */
+/* the pattern t about to take a value, its initializer or default v (0: none), okind and the source from start to end how
+   an object pattern names it; an array pattern's as an iterated value (iter_named) */
 static void pat_init(CC, uint32_t t, uint32_t v, uint32_t okind, uint32_t start, uint32_t end) {
-    uint32_t place = vm->pos_cur;
     pat_name(cc, okind, JSS_PLAIN, start, end);
-    if (cc->nodes[t].k != N_PATTERN_ARR) return;
-    if (v && v8_pos(cc, v) == place) cc->pat.akind = is_call(cc, v) || is_new(cc, v) ? JSS_CALLED : 0;
-    else if (cc->call_end && cc->call_at == place) pat_name(cc, okind, JSS_NOSYM | JSS_CALLED, cc->call_start, cc->call_end);
-    else if (cc->watch_end && cc->watch == place) pat_name(cc, okind, JSS_NOSYM | JSS_CALLED, cc->watch_start, cc->watch_end);
+    if (cc->nodes[t].k != N_PATTERN_ARR || !v) return;
+    jiter r = iter_named(vm, cc, v);
+    pat_name(cc, okind, r.kind, r.start, r.end);
 }
 /* the name V8 says for an element's key: a name, or a string as one, that is no array index */
 static uint32_t pat_key(js_vm *vm, js_cc *cc, jnode el) {
@@ -4999,10 +5156,13 @@ static void pat_nest(CC, jnode el, jpname nm) {
     cc->pat.kind = nm.okind;
     cc->pat.key = pat_key(vm, cc, el);
 }
-/* an element's default, the value of a pattern's element on top: a call's own error the iteration's */
-static void gen_el_default(CC, jnode el) {
-    if (el.b && cc->nodes[el.a].k == N_PATTERN_ARR) iter_subject(cc, el.b, JSS_CALLED, el.pos, el.d);
+/* an element's value on top: its default, and the names of the pattern the element is (pat_nest) */
+static void gen_el_value(CC, jnode el, jpname nm) {
+    int it = el.b && cc->nodes[el.a].k == N_PATTERN_ARR;
+    if (it) iter_open(cc, el.b, 0, el.pos, el.d);
     gen_default(CCA, el.b, el.a);
+    pat_nest(CCA, el, nm);
+    if (it) pop(cc->iters);
 }
 /* an object pattern's value, on top, checked for undefined and null: V8's error names it where the pattern, or a
    property it is the value of, stands at the error's place */
@@ -5152,8 +5312,7 @@ static void gen_pattern_obj(CC, uint32_t p, int init) {
             }
             emit_atom_ic(vm, OP_GET_PROP, cc->nodes[el.c].s);
         }
-        gen_el_default(CCA, el);
-        pat_nest(CCA, el, nm);
+        gen_el_value(CCA, el, nm);
         gen_target_put(CCA, el.a, q, init);
         pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
     }
@@ -5200,8 +5359,7 @@ static void gen_pattern_arr(CC, uint32_t p, int init) {
         emit32(vm, i);
         if (!el.a) { emit_op(vm, OP_POP); continue; }
         jpname none = { JSS_NONE, JSS_PLAIN, 0, 0, 0, 0, 0 };
-        gen_el_default(CCA, el);
-        pat_nest(CCA, el, none);
+        gen_el_value(CCA, el, none);
         gen_target_put(CCA, el.a, q, init);
     }
     if (throws) { emit_op(vm, OP_END_TRY); pop(cc->ctx); }
@@ -5242,15 +5400,14 @@ static void gen_assign(CC, uint32_t n) {
     if (tg.k == N_CALL) { gen_call_target(CCA, t, 0); return; }
     if (op == P_ASSIGN) {
         if (tg.k == N_PATTERN_OBJ || tg.k == N_PATTERN_ARR) {
-            /* V8 names an object pattern's value by its text, an array pattern's by itself (its own target when the
-               assignment is iterated in turn) */
-            uint32_t self = n == cc->iter_asn, from = cc->asn_from, to = cc->asn_to;
-            if (tg.k == N_PATTERN_ARR) iter_subject(cc, as.b, JSS_CALLED, as.pos, as.d);
+            /* V8 names an object pattern's value by its text; an array pattern's is iterated at the operator */
+            int it = tg.k == N_PATTERN_ARR;
+            if (it) iter_open(cc, as.b, 0, as.pos, as.d);
             gen_expr(CCA, as.b);
             emit(vm, OP_DUP);
             pos_e(vm, apos);
-            pat_name(cc, 0, JSS_PLAIN, as.pos, as.d);
-            if (self && tg.k == N_PATTERN_ARR) pat_name(cc, 0, 0, from, to);
+            pat_init(CCA, t, as.b, 0, as.pos, as.d);
+            if (it) pop(cc->iters);
             gen_pattern(CCA, t, 0);
             return;
         }
@@ -5615,12 +5772,10 @@ static void gen_expr(CC, uint32_t n) {
             return;
         }
         if (e.op == 1) {
-            /* yield*: each step the inner iterator's, sent what this one was sent; V8 names
-               a member's or a call's operand an intermediate value, any other by its value */
-            iter_subject(cc, e.a, JSS_INTERMEDIATE, 0, 0);
+            /* yield*: each step the inner iterator's, sent what this one was sent */
+            iter_open(cc, e.a, JSS_INTERMEDIATE | (cc->follow < 4095 ? cc->follow : 4095) << JSS_FOLLOW, 0, 0);
             gen_expr(CCA, e.a);
-            uint32_t ok = cc->nodes[e.a].k;
-            site_at(vm, cc, JSS_YIELD_STAR | (ok == N_MEMBER || ok == N_CALL ? JSS_INTERMEDIATE : JSS_PLAIN), 0, 0);
+            iter_site(vm, cc, JSS_YIELD_STAR, e.a, 1);
             emit_op(vm, OP_GET_ITER);
             emit_op(vm, OP_UNDEF);
             emit_num(vm, 0);
@@ -5799,8 +5954,28 @@ static void gen_jump(CC, uint32_t n, int is_break) {
     else cc->ctx[t - 1].cont = chain_add(vm, OP_JMP, cc->ctx[t - 1].cont);
 }
 
+/* the statements of a list from i on, as V8 keeps them: a function's declaration is none, nor is a semicolon alone */
+static uint32_t stmts_from(js_cc *cc, uint32_t off, uint32_t i, uint32_t n) {
+    uint32_t k = 0;
+    for (; i < n; i++) if (cc->nodes[cc->lists[off + i]].k != N_FUNCDECL && cc->nodes[cc->lists[off + i]].k != N_EMPTY) k++;
+    return k;
+}
+/* a generator's statements each counted in turn (cc->follow), for a yield* that fails in one names those after it */
 static void gen_statements(CC, uint32_t off, uint32_t n) {
-    for (uint32_t i = 0; i < n && !cc->err; i++) gen_stmt(CCA, cc->lists[off + i]);
+    uint32_t f0 = cc->follow;
+    int counted = (cc->fns[cc->gen_fn].flags & JF_GENERATOR) != 0;
+    if (counted) cc->follow += stmts_from(cc, off, 0, n);
+    for (uint32_t i = 0; i < n && !cc->err; i++) {
+        if (counted) cc->follow -= stmts_from(cc, off, i, i + 1);
+        gen_stmt(CCA, cc->lists[off + i]);
+    }
+    cc->follow = f0;
+}
+/* a statement with k more after it to V8's printer: a catch, a finally, an else, a loop's condition */
+static void gen_stmt_before(CC, uint32_t s, uint32_t k) {
+    cc->follow += k;
+    gen_stmt(CCA, s);
+    cc->follow -= k;
 }
 
 static void gen_var(CC, uint32_t n) {
@@ -5809,15 +5984,15 @@ static void gen_var(CC, uint32_t n) {
         jnode d = cc->nodes[cc->lists[v.a + i]];
         if (d.b) {
             name_to(vm, cc, d.b, d.a);
-            if (cc->nodes[d.a].k == N_PATTERN_ARR) {
-                iter_subject(cc, d.b, JSS_CALLED, d.pos, d.d);
-                cc->watch = d.pos;
-                cc->watch_end = 0;
-            }
+            int it = cc->nodes[d.a].k == N_PATTERN_ARR;
+            if (it) iter_open(cc, d.b, 0, d.pos, d.d);
             pos_s(vm, d.pos);
+            cc->follow += v.b - 1 - i;
             gen_expr(CCA, d.b);
+            cc->follow -= v.b - 1 - i;
             pos_e(vm, d.pos);
             pat_init(CCA, d.a, d.b, 0, d.pos, d.d);
+            if (it) pop(cc->iters);
             gen_pattern(CCA, d.a, 1);
         } else if (v.op != D_VAR) {
             pos_s(vm, v8_pos(cc, d.a));
@@ -5832,7 +6007,7 @@ static void gen_try(CC, uint32_t n) {
     if (!t.d) {
         uint32_t h = jump_fwd(vm, OP_TRY);
         ctx_push(cc, CX_TRY, 0, 0);
-        gen_stmt(CCA, t.a);
+        gen_stmt_before(CCA, t.a, 1);
         pop(cc->ctx);
         emit_op(vm, OP_END_TRY);
         uint32_t end = jump_fwd(vm, OP_JMP);
@@ -5848,7 +6023,7 @@ static void gen_try(CC, uint32_t n) {
     uint32_t tmp = new_slot(cc);
     uint32_t h1 = jump_fwd(vm, OP_TRY);
     ctx_push(cc, CX_FINALLY, t.d, 0);
-    gen_stmt(CCA, t.a);
+    gen_stmt_before(CCA, t.a, t.c ? 2 : 1);
     pop(cc->ctx);
     emit_op(vm, OP_END_TRY);
     uint32_t fin = jump_fwd(vm, OP_JMP);
@@ -5860,7 +6035,7 @@ static void gen_try(CC, uint32_t n) {
         gen_block_enter(CCA, t.s);
         if (t.b) { pat_init(CCA, t.b, 0, JSS_DOTCATCH, 0, 0); gen_pattern(CCA, t.b, 1); }
         else emit_op(vm, OP_POP);
-        gen_stmt(CCA, t.c);
+        gen_stmt_before(CCA, t.c, 1);
         gen_block_leave(CCA, t.s);
         pop(cc->ctx);
         emit_op(vm, OP_END_TRY);
@@ -5953,7 +6128,7 @@ static void gen_stmt(CC, uint32_t n) {
     case N_BLOCK: gen_block_enter(CCA, s.c); gen_statements(CCA, s.a, s.b); gen_block_leave(CCA, s.c); return;
     case N_IF: {
         uint32_t els = gen_test_jump(CCA, s.a, 0);
-        gen_stmt(CCA, s.b);
+        gen_stmt_before(CCA, s.b, s.c != 0);
         if (s.c) {
             uint32_t end = jump_fwd(vm, OP_JMP);
             patch_to(vm, els, here(vm));
@@ -5985,7 +6160,7 @@ static void gen_stmt(CC, uint32_t n) {
         uint32_t top = here(vm);
         gen_loop_ctx(cc, 0, 0, 0);
         size_t me = len(cc->ctx) - 1;
-        gen_stmt(CCA, s.a);
+        gen_stmt_before(CCA, s.a, 1);
         chain_end(vm, cc->ctx[me].cont, here(vm));
         pos_s(vm, v8_pos(cc, s.b));
         uint32_t back = gen_test_jump(CCA, s.b, 1);
@@ -6031,11 +6206,11 @@ static void gen_stmt(CC, uint32_t n) {
         uint32_t dead = (uint32_t)s.num;
         if (!dead_read(cc, dead)) dead = 0;
         if (dead) gen_block_enter(CCA, dead);
-        if (s.op) iter_subject(cc, s.b, aw ? JSS_CALLED | JSS_AWAITED : JSS_CALLED, s.pos, s.d);
+        if (s.op) iter_open(cc, s.b, aw ? JSS_AWAITED : 0, s.pos, s.d);
         pos_s(vm, v8_pos(cc, s.b));
         gen_expr(CCA, s.b);
         if (dead) gen_block_leave(CCA, dead);
-        if (s.op) site_at(vm, cc, (aw ? JSS_AITER : JSS_ITER) | (is_call(cc, s.b) ? JSS_CALLED : 0), s.pos, s.d);
+        if (s.op) iter_site(vm, cc, aw ? JSS_AITER : JSS_ITER, s.b, 1);
         emit_op(vm, aw ? OP_ITER_ASYNC : s.op ? OP_ITER_OF : OP_ITER_IN);
         uint32_t h = 0;
         if (s.op) { h = jump_fwd(vm, OP_TRY); ctx_push(cc, CX_ITER, 0, (uint32_t)aw); }
@@ -6261,8 +6436,8 @@ static void gen_function(CC, uint32_t f) {
     cc->gen_fn = f;
     clear(cc->ctx);
     pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
-    cc->call_end = cc->watch_end = 0;
-    cc->iter_call = cc->iter_asn = 0;
+    clear(cc->iters);
+    cc->follow = (F.flags & (JF_GENERATOR | JF_ASYNC)) == (JF_GENERATOR | JF_ASYNC) ? 3 : 0;       /* (V8's code around an async generator's) */
     assign_slots(cc, f);
     uint32_t fs = F.scope;
     cc->completion = 0;
@@ -6360,7 +6535,7 @@ static void gen_function(CC, uint32_t f) {
             gen_default(CCA, p.b, p.a);
             /* V8 names a parameter's value by itself, or, with a default, by three
                intermediate values (the conditional it reads it as) */
-            pat_init(CCA, p.a, 0, p.b ? JSS_DEFAULTED : JSS_PLAIN, 0, 0);
+            pat_init(CCA, p.a, p.b, p.b ? JSS_DEFAULTED : JSS_PLAIN, 0, 0);
             gen_pattern(CCA, p.a, 1);
         }
         /* the body's own vars of the parameters' names (and arguments) begin as those are */
@@ -6798,45 +6973,6 @@ static void pr_number(vector<char> *out, uint32_t *np, double v) {
     pr_put(out, np, b);
 }
 
-/* the number a literal folds to in V8's parser (-5, ~1, 1 + 2, 5 % 3): 1 when it does */
-static int pr_num(js_cc *cc, uint32_t n, double *v) {
-    jnode e = cc->nodes[n];
-    if (e.k == N_NUM && e.op == 0) { *v = e.num; return 1; }
-    double x, y;
-    if (e.k == N_UNARY && (e.op == P_MINUS || e.op == P_PLUS || e.op == P_TILDE)) {
-        if (!pr_num(cc, e.a, &x)) return 0;
-        *v = e.op == P_MINUS ? -x : e.op == P_PLUS ? x : (double)~js_to_int32(x);
-        return 1;
-    }
-    if (e.k != N_BINARY || !pr_num(cc, e.a, &x) || !pr_num(cc, e.b, &y)) return 0;
-    int32_t ix = js_to_int32(x), iy = js_to_int32(y);
-    switch (e.op) {
-    case P_PLUS: *v = x + y; return 1;
-    case P_MINUS: *v = x - y; return 1;
-    case P_STAR: *v = x * y; return 1;
-    case P_SLASH: *v = x / y; return 1;
-    case P_PERCENT: *v = y == 0 || x != x || y != y || x == INFINITY || x == -INFINITY ? NAN : y == INFINITY || y == -INFINITY ? x : fmod(x, y); return 1;
-    case P_POW: *v = y != y ? NAN : y == 0 ? 1 : pow(x, y); return 1;
-    case P_PIPE: *v = (double)(ix | iy); return 1;
-    case P_AMP: *v = (double)(ix & iy); return 1;
-    case P_CARET: *v = (double)(ix ^ iy); return 1;
-    case P_SHL: *v = (double)(int32_t)((uint32_t)ix << (iy & 31)); return 1;
-    case P_SAR: *v = (double)(ix >> (iy & 31)); return 1;
-    case P_SHR: *v = (double)((uint32_t)ix >> (iy & 31)); return 1;
-    default: return 0;
-    }
-}
-/* the truth of a literal V8's parser folds ! over (!0 is true, !'x' false): 1 when it does */
-static int pr_truth(js_vm *vm, js_cc *cc, uint32_t n, int *t) {
-    jnode e = cc->nodes[n];
-    double v;
-    int x;
-    if (pr_num(cc, n, &v)) { *t = v == v && v != 0; return 1; }
-    if (e.k == N_NUM && e.op >= 1 && e.op <= 3) { *t = e.op == 2; return 1; }
-    if (e.k == N_STR) { *t = vm->strs[e.s].len > 0; return 1; }
-    if (e.k == N_UNARY && e.op == P_BANG && pr_truth(vm, cc, e.a, &x)) { *t = !x; return 1; }
-    return 0;
-}
 static const char *pr_op(uint32_t op) {
     switch (op) {
     case P_PLUS: return "+";
@@ -6873,19 +7009,13 @@ static int pr_nary(uint32_t op) {
            op == P_SHR || op == P_PLUS || op == P_MINUS || op == P_STAR || op == P_SLASH || op == P_PERCENT;
 }
 /* a key that is a string literal, which V8 prints as a name: its string, else 0 */
-static uint32_t pr_str_key(js_cc *cc, uint32_t n) {
-    jnode e = cc->nodes[n];
-    if (e.k == N_STR) return e.s;
-    if (e.k == N_TEMPLATE && e.op == 0 && e.b == 1) return cc->nodes[cc->lists[e.a]].s;
-    return 0;
-}
+static uint32_t pr_str_key(js_cc *cc, uint32_t n) { return cc->nodes[n].k == N_STR ? cc->nodes[n].s : 0; }
 
 static void pr_find(js_vm *vm, js_cc *cc, uint32_t n, int print, vector<char> *out, uint32_t *np);
 
 static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32_t *np) {
     jnode e = cc->nodes[n];
-    double v;
-    int t;
+    if ((e.k == N_CALL || e.k == N_NEW || e.k == N_SUPER_CALL) && v8_pos(cc, n) == cc->pr_place) cc->pr_call = 1;
     switch (e.k) {
     case N_IDENT: pr_atom(vm, out, np, e.s); return;
     case N_THIS: pr_put(out, np, "this"); return;
@@ -6899,8 +7029,6 @@ static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32
     case N_STR: pr_put(out, np, "\""); pr_atom(vm, out, np, e.s); pr_put(out, np, "\""); return;
     case N_TEMPLATE: {
         if (e.op == 1) return;                            /* a tag's strings: none */
-        uint32_t s = pr_str_key(cc, n);
-        if (s) { pr_put(out, np, "\""); pr_atom(vm, out, np, s); pr_put(out, np, "\""); return; }
         for (uint32_t i = 1; i < e.b; i += 2) pr_find(vm, cc, cc->lists[e.a + i], 1, out, np);
         return;
     }
@@ -6951,8 +7079,6 @@ static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32
         return;
     }
     case N_UNARY: {
-        if (e.op == P_BANG && pr_truth(vm, cc, n, &t)) { pr_put(out, np, t ? "true" : "false"); return; }
-        if (pr_num(cc, n, &v)) { pr_number(out, np, v); return; }
         const char *o = e.op == 1000 ? "typeof " : e.op == 1001 ? "void " : e.op == 1002 ? "delete " : e.op == P_MINUS ? "-" :
                         e.op == P_PLUS ? "+" : e.op == P_BANG ? "!" : "~";
         pr_put(out, np, "(");
@@ -6971,7 +7097,6 @@ static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32
         return;
     }
     case N_BINARY: case N_LOGICAL: case N_SEQ: {
-        if (e.k == N_BINARY && pr_num(cc, n, &v)) { pr_number(out, np, v); return; }
         uint32_t op = e.k == N_SEQ ? 0 : e.op;
         /* (pr_op's text not kept in a local: toolchain/REPORT.md, finding 15) */
         if (e.k != N_SEQ && !pr_nary(op)) {
@@ -6988,7 +7113,7 @@ static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32
         vector<uint32_t> items;
         push(items, e.b);
         uint32_t x = e.a;
-        while (cc->nodes[x].k == e.k && (e.k == N_SEQ || cc->nodes[x].op == e.op) && !(e.k == N_BINARY && pr_num(cc, x, &v))) {
+        while (cc->nodes[x].k == e.k && (e.k == N_SEQ || cc->nodes[x].op == e.op)) {
             push(items, cc->nodes[x].b);
             x = cc->nodes[x].a;
         }
@@ -7081,7 +7206,7 @@ static void pr_find(js_vm *vm, js_cc *cc, uint32_t n, int print, vector<char> *o
     pr_put(out, np, "(intermediate value)");
 }
 
-int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
+int js_site_text(js_vm *vm, js_site s, vector<char> *out) {
     if (!s.end || s.end <= s.start || (size_t)s.end > len(vm->src)) return 0;
     vector<char> text;
     append_range(text, data(vm->src) + s.start, s.end - s.start);
@@ -7091,7 +7216,8 @@ int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
     cc->likely = 0xFFFFFFFFu;
     cc->mode = JS_CC_SITE;
     uint32_t sk = s.kind & JSS_KIND;
-    cc->pr_bare = !(s.kind & (JSS_NOSYM | JSS_AWAITED)) && (sk == JSS_ITER || sk == JSS_DESTRUCT_ARR || (sk == JSS_CALL && (s.kind & JSS_CALLED)));
+    int callee = !(s.kind & JSS_ITERATED) && (sk == JSS_CALL || sk == JSS_NEW || (s.kind & JSS_CALLED));
+    cc->pr_bare = (s.kind & (JSS_ITERATED | JSS_AWAITED)) == JSS_ITERATED;
     const char *src = data(text);
     uint32_t srcn = (uint32_t)len(text);
     /* read as the code it stands in reads (yield and await operators there), with no scopes */
@@ -7120,12 +7246,13 @@ int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
     lx(vm, src, srcn, cc);
     uint32_t e = p_expr(vm, src, srcn, cc, 0);
     if (cc->err || cc->tok.type != T_EOF || !e) return 0;
-    /* an optional chain the expression is: the chain V8 prints is within it */
-    if (cc->nodes[e].k == N_CHAIN) e = cc->nodes[e].a;
+    /* a callee in an optional chain, which V8 prints as it goes through the chain; a chain as a whole it says nothing of */
+    if (callee && cc->nodes[e].k == N_CHAIN) e = cc->nodes[e].a;
     uint32_t np = 0;
     size_t n0len = len(*out);
     cc->depth = 0;
-    if (callee_only && cc->nodes[e].k == N_CALL) pr_find(vm, cc, cc->nodes[e].a, 1, out, &np);
-    else pr_find(vm, cc, e, 1, out, &np);
-    return len(*out) > n0len;
+    cc->pr_place = (s.kind & JSS_ITERATED) && cc->nodes[e].k != N_CHAIN ? v8_pos(cc, e) : 0xFFFFFFFFu;
+    pr_find(vm, cc, e, 1, out, &np);
+    if (len(*out) <= n0len) return 0;
+    return cc->pr_call ? 2 : 1;
 }

@@ -1046,30 +1046,46 @@ static int js_site_at(js_vm *vm, uint32_t pc, js_site *out) {
 
 /* the name a site gives its expression: V8's own for the bindings it makes (".for",
    ".catch"), its text printed again, else the value's default name */
-static void js_site_name(js_vm *vm, js_site s, int have, jv v, int callee_only, vector<char> *out) {
+static void js_site_name(js_vm *vm, js_site s, int have, jv v, vector<char> *out) {
     if (have && (s.kind & JSS_DOTFOR)) { js_put(out, ".for"); return; }
     if (have && (s.kind & JSS_DOTCATCH)) { js_put(out, ".catch"); return; }
     if (have && (s.kind & JSS_DEFAULTED)) { js_put(out, "(intermediate value)(intermediate value)(intermediate value)"); return; }
-    if (have && (s.kind & JSS_INTERMEDIATE)) { js_put(out, "(intermediate value)"); return; }
-    if (have && !(s.kind & JSS_PLAIN) && js_site_text(vm, s, callee_only, out)) return;
+    if (have && !(s.kind & JSS_PLAIN) && js_site_text(vm, s, out)) return;
     js_value_name(vm, v, out);
+}
+/* the expression an error of the code at pc (0: a native's) is about, as V8's call printer writes it, v by itself when
+   it finds none there; and what the printer took the error for: a call's, an iteration's, an async one's */
+enum { JSH_CALL = 1, JSH_ITER = 2, JSH_ASYNC = 4 };
+static int js_hinted(js_vm *vm, uint32_t pc, jv v, vector<char> *m) {
+    js_site s = { 0, 0, 0, 0 };
+    int hint = 0;
+    size_t n0 = len(*m);
+    if (pc && js_site_at(vm, pc, &s) && !(s.kind & JSS_PLAIN)) {
+        if (s.kind & JSS_ITERATED) hint = (s.kind & JSS_AWAITED) ? JSH_ASYNC : JSH_ITER;
+        if (s.kind & JSS_DOTFOR) { hint = JSH_ITER; js_put(m, ".for"); }
+        else if (s.kind & JSS_INTERMEDIATE) {
+            js_put(m, "yield* ");
+            for (uint32_t i = 0; i <= s.kind >> JSS_FOLLOW; i++) js_put(m, "(intermediate value)");
+        } else if (js_site_text(vm, s, m) == 2) hint |= JSH_CALL;
+    }
+    if (len(*m) == n0) js_value_name(vm, v, m);
+    return hint;
+}
+/* the error's words by that hint: plain, when it is no iteration's */
+static void js_put_hint(int hint, const char *plain, vector<char> *m) {
+    if (!(hint & (JSH_ITER | JSH_ASYNC))) { js_put(m, plain); return; }
+    if (hint & JSH_CALL) js_put(m, " is not a function or its return value");
+    if (hint & JSH_ASYNC) js_put(m, " is not async iterable");
+    else js_put(m, " is not iterable");
 }
 
 /* a call's (or new's) callee that is no function: "f.reset is not a function" */
 static jv js_call_error(js_vm *vm, uint32_t pc, jv callee, int construct) {
     if (vm->throwing) return JV_HOLE;
-    js_site s = { 0, 0, 0, 0 };
-    int have = js_site_at(vm, pc, &s);
     vector<char> m;
-    /* a call an iteration takes its value from: V8 words its error as the iteration's */
-    if (have && !construct && (s.kind & JSS_INTERMEDIATE)) {
-        js_put(&m, "yield* (intermediate value) is not iterable");
-        return js_throw_chars(vm, vm->type_error_proto, &m);
-    }
-    js_site_name(vm, s, have, callee, 0, &m);
-    if (have && !construct && (s.kind & JSS_CALLED) && (s.kind & JSS_AWAITED)) js_put(&m, "(...) is not a function or its return value is not async iterable");
-    else if (have && !construct && (s.kind & JSS_CALLED)) js_put(&m, " is not a function or its return value is not iterable");
-    else js_put(&m, construct ? " is not a constructor" : " is not a function");
+    int hint = js_hinted(vm, pc, callee, &m);
+    if (construct) js_put(&m, " is not a constructor");
+    else js_put_hint(hint, " is not a function", &m);
     return js_throw_chars(vm, vm->type_error_proto, &m);
 }
 
@@ -1159,9 +1175,9 @@ static void js_call_fail(js_vm *vm, uint32_t op, uint32_t fi, jv callee) {
 static jv js_destructure_error(js_vm *vm, js_site s, jv v, uint32_t key);
 /* a value its site iterates that is not iterable (pc 0: a native's): V8's words for each
    way to iterate one */
-static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc, int async) {
+static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc) {
     if (vm->throwing) return JV_HOLE;
-    js_site s;
+    js_site s = { 0, 0, 0, 0 };
     int have = pc && js_site_at(vm, pc, &s);
     uint32_t k = have ? s.kind & JSS_KIND : 0xFFu;
     vector<char> m;
@@ -1170,30 +1186,19 @@ static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc, int async) {
             js_put(&m, "Spread syntax requires ...iterable[Symbol.iterator] to be a function");
             return js_throw_chars(vm, vm->type_error_proto, &m);
         }
-        js_site_name(vm, s, have, v, 0, &m);
+        js_site_name(vm, s, have, v, &m);
         js_put(&m, v == JV_NULL ? " is not iterable (cannot read property null)" : " is not iterable (cannot read property undefined)");
         return js_throw_chars(vm, vm->type_error_proto, &m);
     }
-    if (have && (s.kind & JSS_INTERMEDIATE)) {
-        js_put(&m, "yield* (intermediate value) is not iterable");
+    if (k == JSS_DESTRUCT_ARR && (s.kind & JSS_NOSYM)) {
+        /* an array pattern that is a property's value in a pattern V8 names: undefined and null as a property's read */
+        if (jv_is_nullish(v)) return js_destructure_error(vm, s, v, JS_KEY_ITERATOR);
+        js_site_name(vm, s, have, v, &m);
+        js_put(&m, " is not iterable (cannot read property Symbol(Symbol.iterator))");
         return js_throw_chars(vm, vm->type_error_proto, &m);
     }
-    /* an array pattern that is a property's value in a pattern V8 names: undefined and null as a property's read */
-    if (k == JSS_DESTRUCT_ARR && (s.kind & (JSS_NOSYM | JSS_CALLED)) == JSS_NOSYM && jv_is_nullish(v))
-        return js_destructure_error(vm, s, v, JS_KEY_ITERATOR);
-    if (have && !(s.kind & JSS_PLAIN)) {
-        size_t n0 = len(m);
-        int nosym = (s.kind & JSS_NOSYM) != 0;
-        js_site_name(vm, s, have, v, (s.kind & JSS_CALLED) && !async && !nosym, &m);
-        if (len(m) > n0) {
-            if (nosym) js_put(&m, " is not iterable (cannot read property Symbol(Symbol.iterator))");
-            else if (s.kind & JSS_CALLED) js_put(&m, async ? " is not a function or its return value is not async iterable" : " is not a function or its return value is not iterable");
-            else js_put(&m, async ? " is not async iterable" : " is not iterable");
-            return js_throw_chars(vm, vm->type_error_proto, &m);
-        }
-    }
-    js_value_name(vm, v, &m);
-    js_put(&m, async ? " is not async iterable" : " is not iterable (cannot read property Symbol(Symbol.iterator))");
+    int hint = js_hinted(vm, pc, v, &m);
+    js_put_hint(hint, " is not iterable (cannot read property Symbol(Symbol.iterator))", &m);
     return js_throw_chars(vm, vm->type_error_proto, &m);
 }
 
@@ -1202,7 +1207,7 @@ static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc, int async) {
 static jv js_destructure_error(js_vm *vm, js_site s, jv v, uint32_t key) {
     if (vm->throwing) return JV_HOLE;
     vector<char> name, m;
-    js_site_name(vm, s, 1, v, 0, &name);
+    js_site_name(vm, s, 1, v, &name);
     js_put(&m, "Cannot destructure ");
     if (key) {
         js_put(&m, "property '");
@@ -1712,7 +1717,7 @@ static jv js_get_from(js_vm *vm, jv objv, uint32_t atom, uint32_t *holder, uint3
     if (!p) {
         if (vm->throwing) return JV_HOLE;
         /* V8's: Symbol.iterator read from nothing is an iteration's error */
-        if (atom == JS_KEY_ITERATOR) return js_not_iterable(vm, objv, 0, 0);
+        if (atom == JS_KEY_ITERATOR) return js_not_iterable(vm, objv, 0);
         uint32_t m = js_str_concat(vm, js_str_ascii(vm, objv == JV_NULL ? "Cannot read properties of null (reading '" : "Cannot read properties of undefined (reading '"),
                                    js_str_concat(vm, js_key_name(vm, atom), js_str_ascii(vm, "')")));
         return js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, m)));
@@ -2510,7 +2515,7 @@ static jv js_iter_of_at(js_vm *vm, jv v, uint32_t pc) {
             if (jv_is_num(n)) return jv_obj(js_iter_new(vm, o, JI_ARRAY));
         }
     }
-    return js_not_iterable(vm, v, pc, 0);
+    return js_not_iterable(vm, v, pc);
 }
 
 /* the iterator's next value into *out: 0 when it is done */
@@ -2722,21 +2727,19 @@ int js_iter_send(js_vm *vm, uint32_t it, int mode, jv arg, int has_arg, jv *valu
 static jv js_aiter_of_at(js_vm *vm, jv v, uint32_t pc);
 jv js_aiter_of(js_vm *vm, jv v) { return js_aiter_of_at(vm, v, 0); }
 static jv js_aiter_of_at(js_vm *vm, jv v, uint32_t pc) {
-    /* V8's: nothing's Symbol.asyncIterator a property read from nothing; an async yield*'s method that is no function
-       called all the same ("undefined is not a function"), for await's value not async iterable */
-    js_site ys;
-    int ystar = pc && js_site_at(vm, pc, &ys) && (ys.kind & JSS_KIND) == JSS_YIELD_STAR;
+    /* V8's: nothing's Symbol.asyncIterator a property read from nothing; a method that is no function called all the
+       same ("undefined is not a function", or the iteration's words) */
     jv f = js_get(vm, v, JS_KEY_ASYNC_ITERATOR);
     if (vm->throwing) return JV_HOLE;
     if (jv_is_nullish(f)) {
         jv sf = jv_is_obj(v) || jv_is_str(v) ? js_get(vm, v, JS_KEY_ITERATOR) : JV_UNDEF;
         if (vm->throwing) return JV_HOLE;
-        if (!js_is_callable(vm, sf)) return ystar ? js_not_function(vm, sf) : js_not_iterable(vm, v, pc, 1);
+        if (!js_is_callable(vm, sf)) return js_call_error(vm, pc, sf, 0);
         jv it = js_iter_of_at(vm, v, pc);
         if (vm->throwing) return JV_HOLE;
         return jv_obj(js_iter_new(vm, jv_idx(it), JI_FROM_SYNC));
     }
-    if (!js_is_callable(vm, f)) return ystar ? js_not_function(vm, f) : js_not_iterable(vm, v, pc, 1);
+    if (!js_is_callable(vm, f)) return js_call_error(vm, pc, f, 0);
     jv it = js_call(vm, f, v, 0, 0);
     if (vm->throwing) return JV_HOLE;
     if (!jv_is_obj(it)) return js_throw_msg(vm, vm->type_error_proto, "Result of the Symbol.asyncIterator method is not an object");
@@ -2917,10 +2920,10 @@ static void js_yield_star(js_vm *vm, jv it, jv recv, int mode, jv *out, int *fin
 /* an iterable's iterator object (yield*'s): what Symbol.iterator gives; a generator itself */
 static jv js_iterator_object(js_vm *vm, jv v, uint32_t pc) {
     if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_GENERATOR) return v;
-    if (jv_is_nullish(v)) return js_not_iterable(vm, v, pc, 0);
+    if (jv_is_nullish(v)) return js_not_iterable(vm, v, pc);
     jv f = js_get(vm, v, JS_KEY_ITERATOR);
     if (vm->throwing) return JV_HOLE;
-    if (!js_is_callable(vm, f)) return js_not_iterable(vm, v, pc, 0);
+    if (!js_is_callable(vm, f)) return js_not_iterable(vm, v, pc);
     jv it = js_call(vm, f, v, 0, 0);
     if (vm->throwing) return JV_HOLE;
     if (!jv_is_obj(it)) return js_throw_msg(vm, vm->type_error_proto, "Result of the Symbol.iterator method is not an object");
