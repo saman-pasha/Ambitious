@@ -2226,6 +2226,20 @@ be built side by side and merged without touching each other's.
     a `font` with a length the cascade reads later (`flex: 0 0 12ch`, `font: calc(1em + 1vw) serif`) lost it, a `font`
     with white space about its `/` was dropped, and an inner `<svg>` took its size from rules, where Chromium asks its
     attributes alone;
+  - every pseudo-class and pseudo-element Chromium 159 knows (Selectors 4; HTML 4.16.3), one table of their names
+    (`src/css/pseudo.c` and `pseudo.h`, new) that the cascade's matcher, the CSSOM's parser and `querySelector` ask.
+    New to the matcher: `:defined` (the state the scripts leave on a custom element's node) and `:state()`; `:lang()` and
+    `:dir()`, `dir=auto` by the text's first strong character; a control's `:read-only`, `:read-write`, `:required`,
+    `:optional`, `:valid`, `:invalid`, `:user-valid`, `:user-invalid`, `:in-range`, `:out-of-range`,
+    `:placeholder-shown`, `:default`, `:indeterminate`, and `:checked` of an option; `:open`, `:modal`,
+    `:popover-open`, `:paused`, `:muted`, `:-webkit-any-link` and `:-webkit-any()`. They hold of what the scripts make of
+    a page, not of its attributes alone, and what a form, a group of radio buttons or a select says is found in one walk
+    of the document and kept until it changes. What is no selector drops its rule, and throws in `querySelector`,
+    `matches` and `closest` with Chromium's message: the cascade and the scripts ask the same parser. Before it
+    `:not(:defined)` held of every element, so that a page that hides its components until they are defined stayed
+    hidden, and `:not(:read-only)`, `:not(:placeholder-shown)` (Bootstrap's floating labels) held of each too;
+  - an element's presentation attributes come before every cascade layer (Cascade 5, 6.2): under Tailwind's
+    `@layer base { img { height: auto } }` an image kept its `height` attribute's;
   - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
     scripts shows its `<noscript>`.
 
@@ -2235,12 +2249,16 @@ be built side by side and merged without touching each other's.
     A query a million parentheses deep, one of a million `and`s and a list of a million queries end in 2.8 s of CPU.
     `units-font.html`, 134 of 134 boxes sized in every unit in eight fonts, horizontal and vertical, and `units-web.html`,
     42 of 42 in web fonts, within a pixel of Chromium's (`boxes.sh`); `units-svg.html`, 14 of 14 regions of an SVG's
-    attributes (`paintref.sh`). valgrind finds nothing in any of the pages.
+    attributes (`paintref.sh`). `pseudo-classes.html`, `pseudo-more.html`, `pseudo-checks.html` and `pseudo-names.html`
+    ask which elements every pseudo-class holds of, in scripts and in sheets, what is a selector and what is thrown:
+    803 lines, Chromium's (`script-cssom.sh`); `pseudo-live.html`, 37 boxes as their states' rules size them once
+    the page's scripts have changed those, and `layer-hints.html`, 22 boxes under a reset in a layer (`boxes.sh`).
+    valgrind finds nothing in any of the pages.
 
     Cost (callgrind's instructions of `ambitious render` against main's build): none a page without media queries pays;
     the cascade of news.html 4.217M and 4.229M, of layout.html 5.425M and 5.418M, of the large page 55.28M and 55.22M,
     the pages in all within 0.01%, their pixels the same. The units add 80,000 instructions to a page (0.04% of news.html:
-    its cascade 4.229M and 4.308M), and a font's measures are asked only where a unit needs them.
+    its cascade 4.229M and 4.308M), and a font's measures are asked only where a unit needs them. @COST3@
 - **12bf Errors' stacks and deep recursion, as V8 has them** (`src/js/stack.c`, new: what an error keeps of the
   calls it was made in, their text, the call sites, what a console says of a value nothing caught; `src/js/json.c`,
   `src/js/fromasync.c` and `src/html/place.c`, new; the places in `src/js/compile.c`, the calls in `src/js/vm.c`),
@@ -2329,9 +2347,8 @@ be built side by side and merged without touching each other's.
   What style sheets use, beside them:
   - **12be's lines** (being built): where lines break about elements that do not wrap and atomic boxes in them, and
     `-webkit-center` with the `align` attributes, `justify-self` on blocks;
-  - **12bt what a sheet may say** (being built; its media queries and its units are done, above): the
-    pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
-    `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
+  - **12bt what a sheet may say** (being built; its media queries, units and pseudo-classes are done, above): CSS
+    Values 4's math, `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
   - **12bs today's colours and images**: `oklch()`, `lab()`, `color()`, `color-mix()` (26%), relative colours (13%),
     gradients in every colour space, conic and prefixed ones, `image-set()`;
   - **12bh** a computed value for every property, layout's and interaction's first; **12bi** text and fonts; **12bq**

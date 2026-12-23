@@ -58,8 +58,10 @@
    when it becomes disabled or enabled (formDisabledCallback), at the end of each call into
    the host.
 
-   What is not done: :state() is not matched (the cascade does not see an element's custom
-   states); formStateRestoreCallback never comes (no state is restored); a form value that is
+   What the cascade asks of it is told to it: whether an element is custom (:defined, a bit of
+   its node: sc_set_state), and its custom states (:state(), src/css/pseudo.h).
+
+   What is not done: formStateRestoreCallback never comes (no state is restored); a form value that is
    a File or a FormData is its string; ElementInternals' labels and ARIA mixin are not there;
    focus is not delegated (delegatesFocus is kept and read back). A shadow root's styleSheets
    and adoptedStyleSheets are src/script/cssom.c's. The members: src/script/idl/custom.pl. */
@@ -79,6 +81,7 @@ amb_interface(script);
 #include "idl/nodes.h"
 #include "../dom/dom.h"
 #include "../html/forms.h"
+#include "../css/pseudo.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 
@@ -94,22 +97,8 @@ static void sc_name(const dom_document *d, uint32_t x, vector<char> *out) {
     clear(*out);
     append_range(*out, names_ptr(d, d->node[x].name), names_len(d, d->node[x].name));
 }
-/* a valid custom element name (HTML 4.13.2): a lower-case ASCII letter first, a hyphen,
-   no ASCII upper case, not one of the names other specifications keep */
-static int sc_valid_name(const char *s, size_t n) {
-    if (!n || s[0] < 'a' || s[0] > 'z') return 0;
-    int hyphen = 0;
-    for (size_t i = 0; i < n; i++) {
-        unsigned char c = (unsigned char)s[i];
-        if (c >= 'A' && c <= 'Z') return 0;
-        if (c == '-') hyphen = 1;
-        if (c < 0x80 && !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_')) return 0;
-    }
-    static const char *const kept[] = { "annotation-xml", "color-profile", "font-face", "font-face-src", "font-face-uri", "font-face-format",
-                                        "font-face-name", "missing-glyph" };
-    for (size_t i = 0; i < sizeof kept / sizeof kept[0]; i++) if (n == strlen(kept[i]) && memcmp(s, kept[i], n) == 0) return 0;
-    return hyphen;
-}
+/* a valid custom element name (HTML 4.13.2), the cascade's :defined's too (src/css/pseudo.c) */
+static int sc_valid_name(const char *s, size_t n) { return css_custom_name(s, n); }
 int script_custom_name(const char *s, size_t n) { return sc_valid_name(s, n); }
 /* the interface of an HTML element's local name (HTML 3.2.8) */
 static uint32_t sc_iface_of(const char *s, size_t n) {
@@ -206,6 +195,9 @@ static void sc_set_state(struct js_host *h, uint32_t x, uint32_t def, uint32_t s
     }
     h->cels[k - 1].def = def;
     h->cels[k - 1].state = state;
+    /* the document told, whose cascade asks :defined of it */
+    uint8_t was = d->node[x].state, now = (uint8_t)((was & ~DOM_STATE_CUSTOM) | (state == SC_CUSTOM ? DOM_STATE_CUSTOM : 0));
+    dom_set_state(h->d, node_handle(d, x), now);
 }
 static uint32_t sc_state(struct js_host *h, uint32_t x) {
     uint32_t k = sc_el(h, x);
@@ -1032,14 +1024,37 @@ static jv sc_attach_shadow(js_vm *vm, uint32_t x, jv a0) {
     return sh_wrap(vm, r.index);
 }
 /* an element's custom states (HTML 4.13.7.5): a Set of its own kept on the CustomStateSet, which its members ask */
-static jv sc_states_new(js_vm *vm) {
+static jv sc_states_new(js_vm *vm, uint32_t x) {
     jv set = js_get(vm, jv_obj(vm->set_proto), A_CONSTRUCTOR);
     if (vm->throwing) return JV_HOLE;
     jv st = js_construct(vm, set, 0, 0, set);
     if (vm->throwing || !jv_is_obj(st)) return JV_HOLE;
     uint32_t o = idl_new(vm, IDL_CustomStateSet, 0);
+    vm->objs[o].a = x;
+    vm->objs[o].b = vm->host->d->node[x].gen;
     idl_set_field(vm, o, KEPT_state_set, st);
     return jv_obj(o);
+}
+/* the states of the set o told to the cascade, whose :state() asks them (src/css/pseudo.h): its Set's entries, an array of
+   them with holes where one was deleted */
+static void sc_states_told(js_vm *vm, uint32_t o) {
+    struct js_host *h = vm->host;
+    uint32_t x = vm->objs[o].a;
+    if (x >= h->d->node_len || !h->d->node[x].live || h->d->node[x].gen != vm->objs[o].b) return;
+    vector<char> names, one;
+    jv set = idl_field(vm, o, KEPT_state_set);
+    if (!jv_is_obj(set) || vm->objs[jv_idx(set)].kind != JK_SET) return;
+    uint32_t arr = vm->objs[jv_idx(set)].a;
+    for (uint32_t k = 0; k < vm->objs[arr].b; k++) {
+        jv v = vm->slots[vm->objs[arr].a + k];
+        if (!jv_is_str(v)) continue;
+        clear(one);
+        js_str_to_utf8(vm, jv_idx(v), &one);
+        append_range(names, data(one), len(one));
+        push(names, 0);
+    }
+    css_live_states(h->d, x, h->d->node[x].gen, data(names), len(names));
+    h->view_ok = 0;
 }
 static jv sc_states_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
     static const char *const names[] = { "add", "clear", "delete", "entries", "forEach", "has", "keys", "values" };
@@ -1061,6 +1076,7 @@ static jv sc_states_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint3
         as[0] = jv_str(t);
     }
     jv r = js_call(vm, js_get(vm, set, sc_atom(vm, names[m - CustomStateSet_add])), set, as, 1);
+    if (m == CustomStateSet_add || m == CustomStateSet_clear || m == CustomStateSet_delete) sc_states_told(vm, o);
     return m == CustomStateSet_add && !vm->throwing ? jv_obj(o) : r;
 }
 
@@ -1070,7 +1086,7 @@ static jv sc_internals(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_
     const dom_document *d = h->d;
     uint32_t x = vm->objs[o].a;
     if (x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) return JV_UNDEF;
-    if (m == ElementInternals_states) return sc_states_new(vm);
+    if (m == ElementInternals_states) return sc_states_new(vm, x);
     if (m == ElementInternals_shadowRoot) {
         uint32_t s = sc_shadow_of_host(d, x);
         return s ? sh_wrap(vm, d->shadow[s].root) : JV_NULL;

@@ -87,6 +87,12 @@ static inline int dom_checkedness(const dom_document *d, uint32_t x, int has_att
     return (c & DOM_CHECKED_DIRTY) ? (c & DOM_CHECKED_ON) != 0 : has_attr;
 }
 
+/* AN ELEMENT'S STATE that no attribute says, its node's state field (dom_set_state), which the cascade's pseudo-classes
+   read (src/css/pseudo.c): a custom element whose state is custom (HTML 4.13.1.3: made by its definition's constructor, or
+   upgraded by it: :defined), a check box's indeterminate IDL attribute (:indeterminate), a control its user has edited or
+   tried to send (:user-valid, :user-invalid), a dialog shown modally (:modal), a popover shown (:popover-open) */
+enum { DOM_STATE_CUSTOM = 1, DOM_STATE_INDETERMINATE = 2, DOM_STATE_EDITED = 4, DOM_STATE_MODAL = 8, DOM_STATE_POPOVER = 16 };
+
 /* A COPY of the document, for a reader of it as it was (src/script/input.c: the layout as a
    click began, which its point is found in): its nodes, attributes, text, names and shadow
    roots at their own indexes and offsets, its id and its revision, into to (empty, or a copy
