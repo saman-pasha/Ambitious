@@ -136,12 +136,12 @@ index 0000000..fa6b17f
 +#endif
 diff --git a/src/net/jar.c b/src/net/jar.c
 new file mode 100644
-index 0000000..2d26cd1
+index 0000000..352d8b4
 --- /dev/null
 +++ b/src/net/jar.c
 @@ -0,0 +1,587 @@
 +/* src/net/jar.c -- the cookie jar: RFC 6265bis as Chromium 159 keeps it (measured: tests/net/cookies.js for what goes over
-+   the network, tests/pages/platform-cookies.html for document.cookie), for the loader's responses and requests and for a
++   the network, tests/pages/platform-cookie.html for document.cookie), for the loader's responses and requests and for a
 +   page's scripts (jar.h).
 +
 +   A LINE (5.6): a name and a value, spaces and tabs around each cut, then attributes, each of a name the last. A line without
@@ -1118,6 +1118,61 @@ index 0000000..9e3588f
 +    sh_dispatch(vm, SH_OBJECT_TARGET | jv_idx(js_arg(vm, args, argc, 0)), sh_event_new(vm, js_atom_ascii(vm, "error"), EV_TRUSTED));
 +    return JV_UNDEF;
 +}
+diff --git a/src/script/beacon.c b/src/script/beacon.c
+new file mode 100644
+index 0000000..3e08b03
+--- /dev/null
++++ b/src/script/beacon.c
+@@ -0,0 +1,49 @@
++/* src/script/beacon.c -- navigator.sendBeacon() (Beacon 3; Phase 12at, item 3): a POST no script waits for, which carries
++   what a fetch may and is sent when its page is left, too. Its answer is told to no one but the console, when a rule or the
++   network refused it.
++
++   A page's beacons and its fetches with keepalive share 64 KiB of bodies on their way (Fetch 4.6, "in-flight keepalive
++   bytes"): a beacon past them is not sent (false), a fetch fails. A beacon's are on their way until its answer has come, a
++   fetch's until its response's body is read. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "../net/url.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "idl/beacon.h"
++
++int sh_utf8(js_vm *vm, jv v, vector<char> *out);
++int sh_body_of(js_vm *vm, jv v, vector<char> *out, vector<char> *type);
++int script_fetch_url(js_vm *vm, const vector<char> *ref, vector<char> *out);
++void script_fetch_beacon(js_vm *vm, const vector<char> *url, const vector<char> *type, const vector<char> *body, int cors);
++
++/* a type a form's body may have (Fetch 2.2.2's safelisted Content-Type): sent across origins without asking first */
++static int bc_simple(const vector<char> *type) {
++    static const char *const forms[3] = { "application/x-www-form-urlencoded", "multipart/form-data", "text/plain" };
++    size_t n = 0;
++    while (n < len(*type) && data(*type)[n] != ';') n++;
++    while (n && data(*type)[n - 1] == ' ') n--;
++    if (len(*type) > 128) return 0;
++    for (int i = 0; i < 3; i++) if (n == strlen(forms[i]) && memcmp(data(*type), forms[i], n) == 0) return 1;
++    return !len(*type);
++}
++
++jv script_beacon_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
++    vector<char> ref, url, body, type;
++    if (!sh_utf8(vm, js_arg(vm, args, argc, 0), &ref) || !sh_body_of(vm, js_arg(vm, args, argc, 1), &body, &type)) return JV_HOLE;
++    int there = script_fetch_url(vm, &ref, &url);
++    if (!there) return idl_throw(vm, "The URL argument is ill-formed or unsupported.");
++    size_t n = len(url);
++    if (n < 8 || (memcmp(data(url), "http://", 7) != 0 && memcmp(data(url), "https://", 8) != 0)) return idl_throw(vm, "Beacons are only supported over HTTP(S).");
++    if (there == 2 || !script_alive_take(vm, (uint32_t)len(body))) return JV_FALSE;
++    script_fetch_beacon(vm, &url, &type, &body, !bc_simple(&type));
++    return JV_TRUE;
++}
 diff --git a/src/script/blob.c b/src/script/blob.c
 new file mode 100644
 index 0000000..e5fdd32
@@ -1548,6 +1603,214 @@ index 0000000..ca3707d
 +/* URL.createObjectURL(v) and URL.revokeObjectURL(s) (src/script/objecturl.c) */
 +jv sh_object_url(js_vm *vm, jv v);
 +void sh_object_url_off(js_vm *vm, uint32_t s);
++#endif
+diff --git a/src/script/body.c b/src/script/body.c
+new file mode 100644
+index 0000000..3066982
+--- /dev/null
++++ b/src/script/body.c
+@@ -0,0 +1,180 @@
++/* src/script/body.c -- what a request and a response carry (Fetch 2.2.4 and 5.3; Phase 12at, item 3): a value made bytes and
++   the type they are sent with ("extract a body"), and a body read as a Blob, as bytes or as the entries of a form.
++
++   A Blob's bytes keep its type, a FormData becomes a multipart/form-data body with a boundary of its own (input.c); a buffer
++   and a view have no type, and anything else is its string.
++
++   Read back, a Blob has its message's Content-Type in lower case, whatever stands there; a form is read by that type's
++   essence: a multipart body by its boundary (multipart.c), a form's text as the URL standard's parser reads it. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "../js/buffers.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "blob.h"
++#include "body.h"
++#include "multipart.h"
++
++int sh_utf8(js_vm *vm, jv v, vector<char> *out);
++void sh_blob_bytes(js_vm *vm, uint32_t b, vector<char> *out);
++int sh_multipart(const char *b, size_t n, const char *boundary, size_t bn, vector<char> *text, vector<sh_part> *out);
++void script_formdata_body(js_vm *vm, uint32_t owner, vector<char> *out, char *ctype, size_t cap);
++
++static void bd_type(vector<char> *type, const char *t) { append_range(*type, t, strlen(t)); }
++static void bd_bytes(js_vm *vm, uint32_t at, uint32_t n, vector<char> *out) {
++    append_range(*out, (const char *)data(vm->bytes) + at, n);
++}
++
++int sh_body_of(js_vm *vm, jv v, vector<char> *out, vector<char> *type) {
++    clear(*out);
++    clear(*type);
++    if (jv_is_nullish(v)) return 1;
++    uint32_t o = jv_is_obj(v) ? jv_idx(v) : 0, k = o ? vm->objs[o].kind : JK_PLAIN, b = sh_blob(vm, v);
++    js_view w;
++    if (b) {
++        sh_blob_bytes(vm, b, out);
++        return sh_utf8(vm, js_get(vm, v, js_atom_ascii(vm, "type")), type);
++    }
++    if (o && k == JK_HOST && idl_kind(vm->objs[o].c) == HK_FORMDATA) {
++        char ct[100];
++        script_formdata_body(vm, vm->objs[o].a, out, ct, sizeof ct);
++        bd_type(type, ct);
++        return !vm->throwing;
++    }
++    if (o && k == JK_ARRAYBUFFER) { bd_bytes(vm, vm->objs[o].a, vm->objs[o].b, out); return 1; }
++    if (o && js_view_state(vm, o, &w)) {
++        if (!w.out) bd_bytes(vm, vm->objs[w.buf].a + w.off, w.bytes, out);
++        return 1;
++    }
++    bd_type(type, "text/plain;charset=UTF-8");
++    return sh_utf8(vm, v, out);
++}
++
++/* ---- read as a form's entries ---- */
++
++static int bd_ws(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
++static char bd_lower(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
++/* the essence of a type is t */
++static int bd_is(const char *type, size_t n, const char *t) {
++    size_t at = 0, e = 0, m = strlen(t);
++    while (at < n && bd_ws(type[at])) at++;
++    while (at + e < n && type[at + e] != ';') e++;
++    while (e && bd_ws(type[at + e - 1])) e--;
++    if (e != m) return 0;
++    for (size_t i = 0; i < m; i++) if (bd_lower(type[at + i]) != t[i]) return 0;
++    return 1;
++}
++/* a multipart type's boundary; 0 for none */
++static int bd_boundary(const char *type, size_t n, vector<char> *out) {
++    size_t at = 0;
++    clear(*out);
++    while (at < n && type[at] != ';') at++;
++    while (at < n) {
++        while (at < n && (type[at] == ';' || bd_ws(type[at]))) at++;
++        size_t from = at, eq;
++        while (at < n && type[at] != ';' && type[at] != '=') at++;
++        eq = at;
++        if (at >= n || type[at] == ';') continue;
++        at++;
++        int mine = eq - from == 8;
++        for (size_t i = 0; mine && i < 8; i++) mine = bd_lower(type[from + i]) == "boundary"[i];
++        if (at < n && type[at] == '"') {
++            for (at++; at < n && type[at] != '"'; at++) {
++                if (type[at] == '\\' && at + 1 < n) at++;
++                if (mine) push(*out, type[at]);
++            }
++            while (at < n && type[at] != ';') at++;
++        } else {
++            size_t v = at;
++            while (at < n && type[at] != ';') at++;
++            size_t e = at;
++            while (e > v && bd_ws(type[e - 1])) e--;
++            if (mine) append_range(*out, type + v, e - v);
++        }
++        if (mine) return len(*out) > 0;
++    }
++    return 0;
++}
++static jv bd_refuse(js_vm *vm, const char *m) { return js_throw_msg(vm, vm->type_error_proto, m); }
++static jv bd_str(js_vm *vm, const vector<char> *text, size_t at, size_t n) { return sh_str(vm, data(*text) + at, n); }
++
++static jv bd_multipart(js_vm *vm, const char *p, size_t n, const char *type, size_t tn) {
++    vector<char> boundary, text;
++    vector<sh_part> parts;
++    if (!bd_boundary(type, tn, &boundary)) return bd_refuse(vm, "Invalid MIME type");
++    if (!sh_multipart(p, n, data(boundary), len(boundary), &text, &parts)) return bd_refuse(vm, "Failed to fetch");
++    uint32_t f = script_formdata_new(vm);
++    push(vm->stack, jv_obj(f));
++    for (size_t i = 0; i < len(parts) && !vm->throwing; i++) {
++        sh_part a = parts[i];
++        jv v;
++        if (a.filed) {
++            jv t = a.typed ? bd_str(vm, &text, a.type, a.type_n) : sh_cstr(vm, "text/plain");
++            v = jv_obj(sh_file_make(vm, p + a.at, a.n, t, bd_str(vm, &text, a.file, a.file_n), js_told(vm, js_wall(vm))));
++        } else v = sh_str(vm, p + a.at, a.n);
++        if (!vm->throwing) script_formdata_put(vm, f, bd_str(vm, &text, a.name, a.name_n), v);
++    }
++    pop(vm->stack);
++    return vm->throwing ? JV_HOLE : jv_obj(f);
++}
++static int bd_hex(char c) { return c >= '0' && c <= '9' ? c - '0' : bd_lower(c) >= 'a' && bd_lower(c) <= 'f' ? bd_lower(c) - 'a' + 10 : -1; }
++/* application/x-www-form-urlencoded (URL 5.1), as UTF-8 whatever its charset says */
++static jv bd_urlencoded(js_vm *vm, const char *p, size_t n) {
++    uint32_t f = script_formdata_new(vm);
++    push(vm->stack, jv_obj(f));
++    for (size_t at = 0; at < n;) {
++        size_t e = at;
++        while (e < n && p[e] != '&') e++;
++        if (e > at) {
++            vector<char> name, value;
++            int k = 0;
++            for (size_t i = at; i < e; i++) {
++                char c = p[i];
++                if (c == '=' && !k) { k = 1; continue; }
++                if (c == '+') c = ' ';
++                else if (c == '%' && i + 2 < e && bd_hex(p[i + 1]) >= 0 && bd_hex(p[i + 2]) >= 0) {
++                    c = (char)(bd_hex(p[i + 1]) * 16 + bd_hex(p[i + 2]));
++                    i += 2;
++                }
++                if (k) push(value, c); else push(name, c);
++            }
++            jv nv = sh_str(vm, data(name), len(name));
++            script_formdata_put(vm, f, nv, sh_str(vm, data(value), len(value)));
++        }
++        at = e + 1;
++    }
++    pop(vm->stack);
++    return jv_obj(f);
++}
++
++jv sh_body_read(js_vm *vm, int how, const char *p, size_t n, const char *type, size_t tn) {
++    if (how == BODY_BLOB) {
++        vector<char> t;
++        while (tn && bd_ws(type[tn - 1])) tn--;
++        for (size_t i = 0; i < tn; i++) push(t, bd_lower(type[i]));
++        for (size_t i = 0; i < tn; i++) if (t[i] < 0x20 || t[i] > 0x7E) { clear(t); break; }
++        uint32_t b = sh_blob_make(vm, p, n, sh_str(vm, data(t), len(t)));
++        return b ? jv_obj(b) : JV_HOLE;
++    }
++    if (how == BODY_BYTES) {
++        js_view w = { 0 };
++        w.buf = js_ab_make(vm, (uint32_t)n, -1);
++        if (vm->throwing) return JV_HOLE;
++        if (n) memcpy(data(vm->bytes) + vm->objs[w.buf].a, p, n);
++        w.bytes = (uint32_t)n;
++        w.type = JTA_UINT8;
++        w.d = (uint32_t)n;
++        return jv_obj(js_view_make(vm, &w));
++    }
++    if (bd_is(type, tn, "multipart/form-data")) return bd_multipart(vm, p, n, type, tn);
++    if (bd_is(type, tn, "application/x-www-form-urlencoded")) return bd_urlencoded(vm, p, n);
++    return bd_refuse(vm, tn ? "Failed to fetch" : "Invalid MIME type");
++}
+diff --git a/src/script/body.h b/src/script/body.h
+new file mode 100644
+index 0000000..bd91621
+--- /dev/null
++++ b/src/script/body.h
+@@ -0,0 +1,16 @@
++/* src/script/body.h -- what a request and a response carry (src/script/body.c), for src/script/fetch.c and beacon.c. A unit
++   that calls these declares them, for a header's prototype may not name a vector:
++
++     int sh_body_of(js_vm *vm, jv v, vector<char> *out, vector<char> *type);
++         a value as a body: its bytes, and the content type it is sent with ("" for none); 0 when it threw
++     jv sh_body_read(js_vm *vm, int how, const char *p, size_t n, const char *type, size_t tn);
++         a body of n bytes read as a Blob, as a Uint8Array or as a FormData, type its Content-Type's text; JV_HOLE when it
++         threw (what is no form's entries: Chromium's words). The bytes and the type are the caller's own: not in a store of the
++         host's or the VM's, which grow meanwhile */
++#ifndef AMB_SCRIPT_BODY_H
++#define AMB_SCRIPT_BODY_H
++enum { BODY_BLOB, BODY_BYTES, BODY_FORM };
++/* input.c's: a FormData without entries; an entry put at its end, its value a string or a File */
++uint32_t script_formdata_new(js_vm *vm);
++void script_formdata_put(js_vm *vm, uint32_t o, jv name, jv value);
 +#endif
 diff --git a/src/script/browser.c b/src/script/browser.c
 new file mode 100644
@@ -3052,7 +3315,7 @@ index 0000000..50e50e3
 +}
 diff --git a/src/script/crypto.c b/src/script/crypto.c
 new file mode 100644
-index 0000000..5629c3d
+index 0000000..b04657e
 --- /dev/null
 +++ b/src/script/crypto.c
 @@ -0,0 +1,79 @@
@@ -3075,7 +3338,7 @@ index 0000000..5629c3d
 +#include "idl/crypto.h"
 +
 +/* n bytes of the kernel's: 1, or 0 when it gave none */
-+static int cy_random(uint8_t *p, size_t n) {
++int script_random(uint8_t *p, size_t n) {
 +    size_t got = 0;
 +    while (got < n) {
 +        ssize_t k = getrandom(p + got, n - got, 0);
@@ -3105,7 +3368,7 @@ index 0000000..5629c3d
 +    uint8_t got[1024];
 +    for (uint32_t i = 0; i < w.bytes; i += sizeof got) {
 +        uint32_t n = w.bytes - i < sizeof got ? w.bytes - i : (uint32_t)sizeof got;
-+        if (!cy_random(got, n)) return cy_none(vm);
++        if (!script_random(got, n)) return cy_none(vm);
 +        memcpy(data(vm->bytes) + vm->objs[w.buf].a + w.off + i, got, n);
 +    }
 +    return v;
@@ -3115,7 +3378,7 @@ index 0000000..5629c3d
 +    uint8_t b[16];
 +    char t[40];
 +    size_t k = 0;
-+    if (!cy_random(b, sizeof b)) return cy_none(vm);
++    if (!script_random(b, sizeof b)) return cy_none(vm);
 +    b[6] = (uint8_t)((b[6] & 15) | 0x40);
 +    b[8] = (uint8_t)((b[8] & 63) | 0x80);
 +    for (int i = 0; i < 16; i++) {
@@ -3294,6 +3557,15 @@ index 0000000..85231fd
 +natives([notification_error]).
 +%% a notification's two lists
 +hidden([nt_vibrate, nt_actions]).
+diff --git a/src/script/idl/beacon.pl b/src/script/idl/beacon.pl
+new file mode 100644
+index 0000000..2ba6f3c
+--- /dev/null
++++ b/src/script/idl/beacon.pl
+@@ -0,0 +1,3 @@
++%% navigator.sendBeacon() (src/script/beacon.c).
++area(beacon).
++interface('Navigator', [sendBeacon]).
 diff --git a/src/script/idl/blob.pl b/src/script/idl/blob.pl
 new file mode 100644
 index 0000000..199522a
@@ -3476,14 +3748,15 @@ index 0000000..812301a
 +hidden([perf_duration, perf_fn, perf_queue, perf_list, perf_types]).
 diff --git a/src/script/idl/scheduler.pl b/src/script/idl/scheduler.pl
 new file mode 100644
-index 0000000..0202e59
+index 0000000..a9f0648
 --- /dev/null
 +++ b/src/script/idl/scheduler.pl
-@@ -0,0 +1,14 @@
+@@ -0,0 +1,15 @@
 +%% Prioritised tasks (src/script/scheduler.c; WICG's scheduling-apis).
 +area(scheduler).
 +
 +own('Window', [scheduler = same]).
++replaceable('Window', [scheduler]).
 +interface('Scheduler', [postTask = promise, yield = promise]).
 +interface('TaskController', [constructor, setPriority]).
 +interface('TaskSignal', [handlers, priority, static(any)]).
@@ -3753,12 +4026,12 @@ index 0000000..07bf046
 +}
 diff --git a/src/script/multipart.c b/src/script/multipart.c
 new file mode 100644
-index 0000000..73b5399
+index 0000000..4b42522
 --- /dev/null
 +++ b/src/script/multipart.c
 @@ -0,0 +1,140 @@
 +/* src/script/multipart.c -- a multipart/form-data body taken apart as Chromium 159 does it (measured: tests/pages/
-+   platform-formdata.html; RFC 7578, and Blink's MultipartParser).
++   platform-body.html; RFC 7578, and Blink's MultipartParser).
 +
 +   A DELIMITER is a line of "--" and the boundary; the body's first may be its beginning, and what is before it is passed
 +   over. After it come white space and a line's end, for another part, or "--", the end: what is after that is passed over
@@ -3979,10 +4252,10 @@ index 0000000..e4908d4
 +}
 diff --git a/src/script/performance.c b/src/script/performance.c
 new file mode 100644
-index 0000000..64ebb28
+index 0000000..8b18265
 --- /dev/null
 +++ b/src/script/performance.c
-@@ -0,0 +1,996 @@
+@@ -0,0 +1,998 @@
 +/* src/script/performance.c -- a page's times (High Resolution Time 3, Performance Timeline 2, User Timing 3, Navigation
 +   Timing 2, Resource Timing, Paint Timing, Page Visibility; Phase 12at, item 3): performance's entries and the observers of
 +   them, a script's marks and measures, performance.timing and .navigation, performance.memory.
@@ -4920,6 +5193,8 @@ index 0000000..64ebb28
 +    pf_begin(vm);
 +    return pf_of_page(vm, s, k);
 +}
++/* the window's performance, which an assignment replaces (idl.c), is all there is to set */
++void script_performance_set(js_vm *vm, uint32_t m, uint32_t o, jv v) { (void)vm; (void)m; (void)o; (void)v; }
 +jv script_performance_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
 +    struct js_host *h = vm->host;
 +    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
@@ -4981,10 +5256,10 @@ index 0000000..64ebb28
 +}
 diff --git a/src/script/scheduler.c b/src/script/scheduler.c
 new file mode 100644
-index 0000000..b63b839
+index 0000000..ebda7dc
 --- /dev/null
 +++ b/src/script/scheduler.c
-@@ -0,0 +1,331 @@
+@@ -0,0 +1,333 @@
 +/* src/script/scheduler.c -- scheduler.postTask() and yield(), TaskController and TaskSignal (WICG scheduling-apis; Phase
 +   12at, item 3).
 +
@@ -5280,6 +5555,8 @@ index 0000000..b63b839
 +    if (m == window_scheduler) return jv_obj(idl_new(vm, IDL_Scheduler, 0));
 +    return sc_name(vm, sc_of(vm, jv_obj(o)));
 +}
++/* the window's scheduler, which an assignment replaces (idl.c), is all there is to set */
++void script_scheduler_set(js_vm *vm, uint32_t m, uint32_t o, jv v) { (void)vm; (void)m; (void)o; (void)v; }
 +jv script_scheduler_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
 +    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
 +    switch (m) {
@@ -5316,201 +5593,4 @@ index 0000000..b63b839
 +    else if (js_array_get(vm, task, SC_DONE) == JV_UNDEF) sc_queue(vm, task);
 +    return JV_UNDEF;
 +}
-diff --git a/src/script/trusted.c b/src/script/trusted.c
-new file mode 100644
-index 0000000..cc849c6
---- /dev/null
-+++ b/src/script/trusted.c
-@@ -0,0 +1,192 @@
-+/* src/script/trusted.c -- Trusted Types (W3C trusted-types; Phase 12at, item 3): trustedTypes, its policies and the values
-+   they make.
-+
-+   A TRUSTED VALUE is an object that keeps its string; every sink takes it as that string (its toString). Nothing here
-+   requires one: a page asks for that with the policy require-trusted-types-for, which Ambitious does not enforce, and
-+   without it the default policy is not asked either, as in Chromium. */
-+#include <stdio.h>
-+#include <string.h>
-+#include <stdlib.h>
-+#include <vector.pl>
-+#include <amb.pl>
-+amb_interface(dom);
-+amb_interface(net);
-+amb_interface(script);
-+#include "../js/js.h"
-+#include "host.h"
-+#include "script.h"
-+#include "idl.h"
-+#include "idl/trusted.h"
-+
-+int sh_utf8(js_vm *vm, jv v, vector<char> *out);
-+
-+/* the three kinds: a policy's member and the option it runs, what the member makes */
-+typedef struct tt_kind { const char *member; uint32_t field, iface; } tt_kind;
-+static const tt_kind tt_kinds[] = {
-+    { "createHTML", KEPT_tt_html, IDL_TrustedHTML },
-+    { "createScript", KEPT_tt_script, IDL_TrustedScript },
-+    { "createScriptURL", KEPT_tt_url, IDL_TrustedScriptURL } };
-+
-+static uint32_t tt_value(js_vm *vm, uint32_t iface, uint32_t s) {
-+    uint32_t o = idl_new(vm, iface, 0);
-+    idl_set_field(vm, o, KEPT_tt_text, jv_str(s));
-+    return o;
-+}
-+
-+/* ---- policies ---- */
-+
-+static jv tt_policy(js_vm *vm, uint32_t factory, jv name, jv options) {
-+    uint32_t n = sh_to_string(vm, name), o;
-+    char m[200];
-+    if (!n) return JV_HOLE;
-+    if (!jv_is_nullish(options) && !jv_is_obj(options)) return idl_throw(vm, "The provided value is not of type 'TrustedTypePolicyOptions'.");
-+    o = idl_new(vm, IDL_TrustedTypePolicy, 0);
-+    idl_set_field(vm, o, TrustedTypePolicy_name, jv_str(n));
-+    for (int k = 0; k < 3 && jv_is_obj(options); k++) {
-+        jv f = js_get(vm, options, js_atom_ascii(vm, tt_kinds[k].member));
-+        if (vm->throwing) return JV_HOLE;
-+        if (f == JV_UNDEF) continue;
-+        if (!js_is_callable(vm, f)) {
-+            snprintf(m, sizeof m, "Failed to read the '%s' property from 'TrustedTypePolicyOptions': The given value is not a function.", tt_kinds[k].member);
-+            return idl_throw(vm, m);
-+        }
-+        idl_set_field(vm, o, tt_kinds[k].field, f);
-+    }
-+    if (js_atom(vm, n) == js_atom_ascii(vm, "default")) {
-+        if (idl_field(vm, factory, KEPT_tt_default) != JV_HOLE) return idl_throw(vm, "Policy with name \"default\" already exists.");
-+        idl_set_field(vm, factory, KEPT_tt_default, jv_obj(o));
-+    }
-+    return jv_obj(o);
-+}
-+/* a policy's member: its function called with the value as a string, and the further arguments; nothing is '' */
-+static jv tt_make(js_vm *vm, uint32_t o, int k, uint32_t args, uint32_t argc) {
-+    uint32_t s = sh_to_string(vm, js_arg(vm, args, argc, 0));
-+    jv f = idl_field(vm, o, tt_kinds[k].field);
-+    vector<jv> av;
-+    if (!s) return JV_HOLE;
-+    if (f == JV_HOLE) {
-+        vector<char> name;
-+        char m[300];
-+        if (!sh_utf8(vm, idl_field(vm, o, TrustedTypePolicy_name), &name)) return JV_HOLE;
-+        push(name, 0);
-+        snprintf(m, sizeof m, "Policy %.100s's TrustedTypePolicyOptions did not specify a '%s' member.", data(name), tt_kinds[k].member);
-+        return idl_throw(vm, m);
-+    }
-+    push(av, jv_str(s));
-+    for (uint32_t i = 1; i < argc; i++) push(av, js_arg(vm, args, argc, i));
-+    jv r = js_call(vm, f, JV_UNDEF, data(av), (uint32_t)len(av));
-+    if (vm->throwing) return JV_HOLE;
-+    s = jv_is_nullish(r) ? A_EMPTY : js_to_string(vm, r);
-+    return s ? jv_obj(tt_value(vm, tt_kinds[k].iface, s)) : JV_HOLE;
-+}
-+
-+/* ---- what a sink takes (3.4, 3.5 of the specification) ---- */
-+
-+/* an element's attribute or property (its two names here) that takes a trusted value; elements of HTML's */
-+typedef struct tt_sink { const char *tag, *attr, *prop; int kind; } tt_sink;
-+static const tt_sink tt_sinks[] = {
-+    { "embed", "src", "src", 2 }, { "iframe", "srcdoc", "srcdoc", 0 }, { "object", "codebase", "codeBase", 2 }, { "object", "data", "data", 2 },
-+    { "script", "src", "src", 2 }, { "script", "", "innerText", 1 }, { "script", "", "text", 1 }, { "script", "", "textContent", 1 } };
-+static const char *tt_word(int k) { return k == 0 ? "TrustedHTML" : k == 1 ? "TrustedScript" : "TrustedScriptURL"; }
-+
-+/* whether a name is an event handler's: a member of the elements', of the body's or of the window's */
-+static int tt_handler(js_vm *vm, const char *name) {
-+    uint32_t a = js_atom_ascii(vm, name);
-+    if (strncmp(name, "on", 2) != 0) return 0;
-+    return js_has(vm, idl_proto(vm, IDL_HTMLBodyElement), a);
-+}
-+static int tt_lower(js_vm *vm, jv v, vector<char> *out) {
-+    uint32_t s = sh_to_string(vm, v);
-+    if (!s) return 0;
-+    js_str_to_utf8(vm, s, out);
-+    for (size_t i = 0; i < len(*out); i++) if ((*out)[i] >= 'A' && (*out)[i] <= 'Z') (*out)[i] = (char)((*out)[i] + 32);
-+    push(*out, 0);
-+    return 1;
-+}
-+/* getAttributeType(tag, name, namespace, the attribute's), and getPropertyType(tag, name, namespace) */
-+static jv tt_type(js_vm *vm, uint32_t args, uint32_t argc, int prop) {
-+    vector<char> tag, name, ns;
-+    jv n = js_arg(vm, args, argc, 1);
-+    if (!tt_lower(vm, js_arg(vm, args, argc, 0), &tag)) return JV_HOLE;
-+    if (!tt_lower(vm, n, &name)) return JV_HOLE;
-+    if (prop) { js_str_to_utf8(vm, js_to_string(vm, n), &name); push(name, 0); }
-+    jv space = js_arg(vm, args, argc, 2);
-+    if (!jv_is_nullish(space)) { if (!sh_utf8(vm, space, &ns)) return JV_HOLE; }
-+    push(ns, 0);
-+    int html = len(ns) == 1 || strcmp(data(ns), "http://www.w3.org/1999/xhtml") == 0;
-+    if (prop && (strcmp(data(name), "innerHTML") == 0 || strcmp(data(name), "outerHTML") == 0)) return sh_cstr(vm, tt_word(0));
-+    if (!prop && strcmp(data(ns), "http://www.w3.org/2000/svg") == 0 && strcmp(data(tag), "script") == 0 && strcmp(data(name), "href") == 0) return sh_cstr(vm, tt_word(2));
-+    for (size_t i = 0; html && i < sizeof tt_sinks / sizeof tt_sinks[0]; i++)
-+        if (strcmp(tt_sinks[i].tag, data(tag)) == 0 && data(name)[0] && strcmp(prop ? tt_sinks[i].prop : tt_sinks[i].attr, data(name)) == 0) return sh_cstr(vm, tt_word(tt_sinks[i].kind));
-+    return !prop && tt_handler(vm, data(name)) ? sh_cstr(vm, tt_word(1)) : JV_NULL;
-+}
-+
-+static void tt_put(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, js_atom_ascii(vm, name), v, 0); }
-+/* an element's two objects of the mapping put on it */
-+static uint32_t tt_pair(js_vm *vm, uint32_t map, const char *tag, uint32_t *props) {
-+    uint32_t e = js_obj_new(vm, JK_PLAIN, vm->object_proto), attrs = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-+    *props = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-+    tt_put(vm, map, tag, jv_obj(e));
-+    tt_put(vm, e, "attributes", jv_obj(attrs));
-+    tt_put(vm, e, "properties", jv_obj(*props));
-+    return attrs;
-+}
-+/* getTypeMapping(): the table above, and every element's handlers and two properties of HTML */
-+static jv tt_mapping(js_vm *vm) {
-+    static const uint32_t protos[] = { IDL_HTMLBodyElement, IDL_HTMLElement, IDL_Element };
-+    uint32_t map = js_obj_new(vm, JK_PLAIN, vm->object_proto), props = 0, attrs = 0;
-+    const char *tag = "";
-+    for (size_t i = 0; i < sizeof tt_sinks / sizeof tt_sinks[0]; i++) {
-+        tt_sink s = tt_sinks[i];
-+        if (strcmp(tag, s.tag) != 0) attrs = tt_pair(vm, map, tag = s.tag, &props);
-+        if (s.attr[0]) tt_put(vm, attrs, s.attr, sh_cstr(vm, tt_word(s.kind)));
-+        tt_put(vm, props, s.prop, sh_cstr(vm, tt_word(s.kind)));
-+    }
-+    tt_put(vm, attrs, "href", sh_cstr(vm, tt_word(2)));
-+    tt_put(vm, props, "href", sh_cstr(vm, tt_word(2)));
-+    attrs = tt_pair(vm, map, "*", &props);
-+    for (int i = 0; i < 3; i++) {
-+        uint32_t names = js_array_new(vm, 0);
-+        js_own_keys(vm, idl_proto(vm, protos[i]), 0, names);
-+        for (uint32_t k = 0; k < vm->objs[names].b; k++) {
-+            jv n = js_array_get(vm, names, k);
-+            if (!jv_is_str(n)) continue;
-+            vector<char> t;
-+            js_str_to_utf8(vm, jv_idx(n), &t);
-+            if (len(t) > 2 && t[0] == 'o' && t[1] == 'n') js_define(vm, attrs, js_atom(vm, jv_idx(n)), sh_cstr(vm, tt_word(1)), 0);
-+        }
-+    }
-+    tt_put(vm, props, "innerHTML", sh_cstr(vm, tt_word(0)));
-+    tt_put(vm, props, "outerHTML", sh_cstr(vm, tt_word(0)));
-+    return jv_obj(map);
-+}
-+
-+/* ---- the table's ---- */
-+
-+jv script_trusted_get(js_vm *vm, uint32_t m, uint32_t o) {
-+    switch (m) {
-+    case window_trustedTypes: return jv_obj(idl_new(vm, IDL_TrustedTypePolicyFactory, 0));
-+    case TrustedTypePolicyFactory_emptyHTML: return jv_obj(tt_value(vm, IDL_TrustedHTML, A_EMPTY));
-+    case TrustedTypePolicyFactory_emptyScript: return jv_obj(tt_value(vm, IDL_TrustedScript, A_EMPTY));
-+    default: {
-+        jv d = idl_field(vm, o, KEPT_tt_default);
-+        return d == JV_HOLE ? JV_NULL : d;
-+    }
-+    }
-+}
-+jv script_trusted_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
-+    jv a0 = js_arg(vm, args, argc, 0);
-+    switch (m) {
-+    case TrustedTypePolicyFactory_createPolicy: return tt_policy(vm, o, a0, js_arg(vm, args, argc, 1));
-+    case TrustedTypePolicyFactory_getAttributeType: return tt_type(vm, args, argc, 0);
-+    case TrustedTypePolicyFactory_getPropertyType: return tt_type(vm, args, argc, 1);
-+    case TrustedTypePolicyFactory_getTypeMapping: return tt_mapping(vm);
-+    case TrustedTypePolicyFactory_isHTML: return jv_bool(idl_is(vm, a0, IDL_TrustedHTML) != 0);
-+    case TrustedTypePolicyFactory_isScript: return jv_bool(idl_is(vm, a0, IDL_TrustedScript) != 0);
-+    case TrustedTypePolicyFactory_isScriptURL: return jv_bool(idl_is(vm, a0, IDL_TrustedScriptURL) != 0);
-+    case TrustedTypePolicy_createHTML: return tt_make(vm, o, 0, args, argc);
-+    case TrustedTypePolicy_createScript: return tt_make(vm, o, 1, args, argc);
-+    case TrustedTypePolicy_createScriptURL: return tt_make(vm, o, 2, args, argc);
-+    default: return idl_field(vm, o, KEPT_tt_text);     /* the three kinds' toJSON() and toString() */
-+    }
-+}
+diff --git a/src/script/

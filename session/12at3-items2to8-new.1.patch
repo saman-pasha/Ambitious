@@ -1,0 +1,198 @@
+trusted.c b/src/script/trusted.c
+new file mode 100644
+index 0000000..cc849c6
+--- /dev/null
++++ b/src/script/trusted.c
+@@ -0,0 +1,192 @@
++/* src/script/trusted.c -- Trusted Types (W3C trusted-types; Phase 12at, item 3): trustedTypes, its policies and the values
++   they make.
++
++   A TRUSTED VALUE is an object that keeps its string; every sink takes it as that string (its toString). Nothing here
++   requires one: a page asks for that with the policy require-trusted-types-for, which Ambitious does not enforce, and
++   without it the default policy is not asked either, as in Chromium. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "idl/trusted.h"
++
++int sh_utf8(js_vm *vm, jv v, vector<char> *out);
++
++/* the three kinds: a policy's member and the option it runs, what the member makes */
++typedef struct tt_kind { const char *member; uint32_t field, iface; } tt_kind;
++static const tt_kind tt_kinds[] = {
++    { "createHTML", KEPT_tt_html, IDL_TrustedHTML },
++    { "createScript", KEPT_tt_script, IDL_TrustedScript },
++    { "createScriptURL", KEPT_tt_url, IDL_TrustedScriptURL } };
++
++static uint32_t tt_value(js_vm *vm, uint32_t iface, uint32_t s) {
++    uint32_t o = idl_new(vm, iface, 0);
++    idl_set_field(vm, o, KEPT_tt_text, jv_str(s));
++    return o;
++}
++
++/* ---- policies ---- */
++
++static jv tt_policy(js_vm *vm, uint32_t factory, jv name, jv options) {
++    uint32_t n = sh_to_string(vm, name), o;
++    char m[200];
++    if (!n) return JV_HOLE;
++    if (!jv_is_nullish(options) && !jv_is_obj(options)) return idl_throw(vm, "The provided value is not of type 'TrustedTypePolicyOptions'.");
++    o = idl_new(vm, IDL_TrustedTypePolicy, 0);
++    idl_set_field(vm, o, TrustedTypePolicy_name, jv_str(n));
++    for (int k = 0; k < 3 && jv_is_obj(options); k++) {
++        jv f = js_get(vm, options, js_atom_ascii(vm, tt_kinds[k].member));
++        if (vm->throwing) return JV_HOLE;
++        if (f == JV_UNDEF) continue;
++        if (!js_is_callable(vm, f)) {
++            snprintf(m, sizeof m, "Failed to read the '%s' property from 'TrustedTypePolicyOptions': The given value is not a function.", tt_kinds[k].member);
++            return idl_throw(vm, m);
++        }
++        idl_set_field(vm, o, tt_kinds[k].field, f);
++    }
++    if (js_atom(vm, n) == js_atom_ascii(vm, "default")) {
++        if (idl_field(vm, factory, KEPT_tt_default) != JV_HOLE) return idl_throw(vm, "Policy with name \"default\" already exists.");
++        idl_set_field(vm, factory, KEPT_tt_default, jv_obj(o));
++    }
++    return jv_obj(o);
++}
++/* a policy's member: its function called with the value as a string, and the further arguments; nothing is '' */
++static jv tt_make(js_vm *vm, uint32_t o, int k, uint32_t args, uint32_t argc) {
++    uint32_t s = sh_to_string(vm, js_arg(vm, args, argc, 0));
++    jv f = idl_field(vm, o, tt_kinds[k].field);
++    vector<jv> av;
++    if (!s) return JV_HOLE;
++    if (f == JV_HOLE) {
++        vector<char> name;
++        char m[300];
++        if (!sh_utf8(vm, idl_field(vm, o, TrustedTypePolicy_name), &name)) return JV_HOLE;
++        push(name, 0);
++        snprintf(m, sizeof m, "Policy %.100s's TrustedTypePolicyOptions did not specify a '%s' member.", data(name), tt_kinds[k].member);
++        return idl_throw(vm, m);
++    }
++    push(av, jv_str(s));
++    for (uint32_t i = 1; i < argc; i++) push(av, js_arg(vm, args, argc, i));
++    jv r = js_call(vm, f, JV_UNDEF, data(av), (uint32_t)len(av));
++    if (vm->throwing) return JV_HOLE;
++    s = jv_is_nullish(r) ? A_EMPTY : js_to_string(vm, r);
++    return s ? jv_obj(tt_value(vm, tt_kinds[k].iface, s)) : JV_HOLE;
++}
++
++/* ---- what a sink takes (3.4, 3.5 of the specification) ---- */
++
++/* an element's attribute or property (its two names here) that takes a trusted value; elements of HTML's */
++typedef struct tt_sink { const char *tag, *attr, *prop; int kind; } tt_sink;
++static const tt_sink tt_sinks[] = {
++    { "embed", "src", "src", 2 }, { "iframe", "srcdoc", "srcdoc", 0 }, { "object", "codebase", "codeBase", 2 }, { "object", "data", "data", 2 },
++    { "script", "src", "src", 2 }, { "script", "", "innerText", 1 }, { "script", "", "text", 1 }, { "script", "", "textContent", 1 } };
++static const char *tt_word(int k) { return k == 0 ? "TrustedHTML" : k == 1 ? "TrustedScript" : "TrustedScriptURL"; }
++
++/* whether a name is an event handler's: a member of the elements', of the body's or of the window's */
++static int tt_handler(js_vm *vm, const char *name) {
++    uint32_t a = js_atom_ascii(vm, name);
++    if (strncmp(name, "on", 2) != 0) return 0;
++    return js_has(vm, idl_proto(vm, IDL_HTMLBodyElement), a);
++}
++static int tt_lower(js_vm *vm, jv v, vector<char> *out) {
++    uint32_t s = sh_to_string(vm, v);
++    if (!s) return 0;
++    js_str_to_utf8(vm, s, out);
++    for (size_t i = 0; i < len(*out); i++) if ((*out)[i] >= 'A' && (*out)[i] <= 'Z') (*out)[i] = (char)((*out)[i] + 32);
++    push(*out, 0);
++    return 1;
++}
++/* getAttributeType(tag, name, namespace, the attribute's), and getPropertyType(tag, name, namespace) */
++static jv tt_type(js_vm *vm, uint32_t args, uint32_t argc, int prop) {
++    vector<char> tag, name, ns;
++    jv n = js_arg(vm, args, argc, 1);
++    if (!tt_lower(vm, js_arg(vm, args, argc, 0), &tag)) return JV_HOLE;
++    if (!tt_lower(vm, n, &name)) return JV_HOLE;
++    if (prop) { js_str_to_utf8(vm, js_to_string(vm, n), &name); push(name, 0); }
++    jv space = js_arg(vm, args, argc, 2);
++    if (!jv_is_nullish(space)) { if (!sh_utf8(vm, space, &ns)) return JV_HOLE; }
++    push(ns, 0);
++    int html = len(ns) == 1 || strcmp(data(ns), "http://www.w3.org/1999/xhtml") == 0;
++    if (prop && (strcmp(data(name), "innerHTML") == 0 || strcmp(data(name), "outerHTML") == 0)) return sh_cstr(vm, tt_word(0));
++    if (!prop && strcmp(data(ns), "http://www.w3.org/2000/svg") == 0 && strcmp(data(tag), "script") == 0 && strcmp(data(name), "href") == 0) return sh_cstr(vm, tt_word(2));
++    for (size_t i = 0; html && i < sizeof tt_sinks / sizeof tt_sinks[0]; i++)
++        if (strcmp(tt_sinks[i].tag, data(tag)) == 0 && data(name)[0] && strcmp(prop ? tt_sinks[i].prop : tt_sinks[i].attr, data(name)) == 0) return sh_cstr(vm, tt_word(tt_sinks[i].kind));
++    return !prop && tt_handler(vm, data(name)) ? sh_cstr(vm, tt_word(1)) : JV_NULL;
++}
++
++static void tt_put(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, js_atom_ascii(vm, name), v, 0); }
++/* an element's two objects of the mapping put on it */
++static uint32_t tt_pair(js_vm *vm, uint32_t map, const char *tag, uint32_t *props) {
++    uint32_t e = js_obj_new(vm, JK_PLAIN, vm->object_proto), attrs = js_obj_new(vm, JK_PLAIN, vm->object_proto);
++    *props = js_obj_new(vm, JK_PLAIN, vm->object_proto);
++    tt_put(vm, map, tag, jv_obj(e));
++    tt_put(vm, e, "attributes", jv_obj(attrs));
++    tt_put(vm, e, "properties", jv_obj(*props));
++    return attrs;
++}
++/* getTypeMapping(): the table above, and every element's handlers and two properties of HTML */
++static jv tt_mapping(js_vm *vm) {
++    static const uint32_t protos[] = { IDL_HTMLBodyElement, IDL_HTMLElement, IDL_Element };
++    uint32_t map = js_obj_new(vm, JK_PLAIN, vm->object_proto), props = 0, attrs = 0;
++    const char *tag = "";
++    for (size_t i = 0; i < sizeof tt_sinks / sizeof tt_sinks[0]; i++) {
++        tt_sink s = tt_sinks[i];
++        if (strcmp(tag, s.tag) != 0) attrs = tt_pair(vm, map, tag = s.tag, &props);
++        if (s.attr[0]) tt_put(vm, attrs, s.attr, sh_cstr(vm, tt_word(s.kind)));
++        tt_put(vm, props, s.prop, sh_cstr(vm, tt_word(s.kind)));
++    }
++    tt_put(vm, attrs, "href", sh_cstr(vm, tt_word(2)));
++    tt_put(vm, props, "href", sh_cstr(vm, tt_word(2)));
++    attrs = tt_pair(vm, map, "*", &props);
++    for (int i = 0; i < 3; i++) {
++        uint32_t names = js_array_new(vm, 0);
++        js_own_keys(vm, idl_proto(vm, protos[i]), 0, names);
++        for (uint32_t k = 0; k < vm->objs[names].b; k++) {
++            jv n = js_array_get(vm, names, k);
++            if (!jv_is_str(n)) continue;
++            vector<char> t;
++            js_str_to_utf8(vm, jv_idx(n), &t);
++            if (len(t) > 2 && t[0] == 'o' && t[1] == 'n') js_define(vm, attrs, js_atom(vm, jv_idx(n)), sh_cstr(vm, tt_word(1)), 0);
++        }
++    }
++    tt_put(vm, props, "innerHTML", sh_cstr(vm, tt_word(0)));
++    tt_put(vm, props, "outerHTML", sh_cstr(vm, tt_word(0)));
++    return jv_obj(map);
++}
++
++/* ---- the table's ---- */
++
++jv script_trusted_get(js_vm *vm, uint32_t m, uint32_t o) {
++    switch (m) {
++    case window_trustedTypes: return jv_obj(idl_new(vm, IDL_TrustedTypePolicyFactory, 0));
++    case TrustedTypePolicyFactory_emptyHTML: return jv_obj(tt_value(vm, IDL_TrustedHTML, A_EMPTY));
++    case TrustedTypePolicyFactory_emptyScript: return jv_obj(tt_value(vm, IDL_TrustedScript, A_EMPTY));
++    default: {
++        jv d = idl_field(vm, o, KEPT_tt_default);
++        return d == JV_HOLE ? JV_NULL : d;
++    }
++    }
++}
++jv script_trusted_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
++    jv a0 = js_arg(vm, args, argc, 0);
++    switch (m) {
++    case TrustedTypePolicyFactory_createPolicy: return tt_policy(vm, o, a0, js_arg(vm, args, argc, 1));
++    case TrustedTypePolicyFactory_getAttributeType: return tt_type(vm, args, argc, 0);
++    case TrustedTypePolicyFactory_getPropertyType: return tt_type(vm, args, argc, 1);
++    case TrustedTypePolicyFactory_getTypeMapping: return tt_mapping(vm);
++    case TrustedTypePolicyFactory_isHTML: return jv_bool(idl_is(vm, a0, IDL_TrustedHTML) != 0);
++    case TrustedTypePolicyFactory_isScript: return jv_bool(idl_is(vm, a0, IDL_TrustedScript) != 0);
++    case TrustedTypePolicyFactory_isScriptURL: return jv_bool(idl_is(vm, a0, IDL_TrustedScriptURL) != 0);
++    case TrustedTypePolicy_createHTML: return tt_make(vm, o, 0, args, argc);
++    case TrustedTypePolicy_createScript: return tt_make(vm, o, 1, args, argc);
++    case TrustedTypePolicy_createScriptURL: return tt_make(vm, o, 2, args, argc);
++    default: return idl_field(vm, o, KEPT_tt_text);     /* the three kinds' toJSON() and toString() */
++    }
++}

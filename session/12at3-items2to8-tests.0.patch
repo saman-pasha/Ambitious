@@ -1,32 +1,255 @@
-diff --git a/PLAN.md b/PLAN.md
-index af3b330..a3d33ad 100644
---- a/PLAN.md
-+++ b/PLAN.md
-@@ -2292,7 +2292,7 @@ be built side by side and merged without touching each other's.
-   Gates: `tests/integ/script-platform.sh`, eight pages' consoles against Chromium's line for line (586 lines), two of
-   them served with headers of their own; 50 MB through `atob()` and back within 3 GB of address space; again with a
-   collection at every chance and under valgrind (`tests/integ/script-gc.sh`); `containing-blocks.html` and
--  `containing-blocks-root.html`, 60 boxes as Chromium's (`boxes.sh`). Of the 132 script features pages use most
-+  `containing-blocks-root.html`, 66 boxes as Chromium's (`boxes.sh`). Of the 132 script features pages use most
-   (`tools/bench/used.html`) 54 and 11 of 30 more (50.9% of the use counted) were here, now 68 and 17 (59.6%).
+diff --git a/tests/golden/net.ctext b/tests/golden/net.ctext
+index fb8e929..0c5f18b 100644
+--- a/tests/golden/net.ctext
++++ b/tests/golden/net.ctext
+@@ -1,4 +1,4 @@
+-/* Ambitious: the interface of module net, generated from contracts/net.pl (fnv1a32:c5325a03:10004). Do not edit. */
++/* Ambitious: the interface of module net, generated from contracts/net.pl (fnv1a32:b8f215ac:10382). Do not edit. */
+ typedef enum net_status { NET_OK, NET_STALE_HANDLE, NET_WRONG_KIND, NET_FAILED, NET_BAD_REQUEST, NET_NOT_REQUESTABLE, NET_STALE_REVISION } net_status;
+ typedef enum net_kind { NET_KIND_DOCUMENT, NET_KIND_STYLESHEET, NET_KIND_IMAGE, NET_KIND_SCRIPT, NET_KIND_OTHER } net_kind;
+ typedef enum net_cache_use { NET_CACHE_USE_UNUSED, NET_CACHE_USE_STORED, NET_CACHE_USE_FRESH, NET_CACHE_USE_REVALIDATED, NET_CACHE_USE_NOT_STORED } net_cache_use;
+@@ -11,8 +11,8 @@ typedef enum net_protocol { NET_PROTOCOL_UNSENT, NET_PROTOCOL_HTTP1, NET_PROTOCO
+ typedef enum net_frame_source { NET_FRAME_SOURCE_SRCDOC, NET_FRAME_SOURCE_SRC, NET_FRAME_SOURCE_BLANK } net_frame_source;
+ typedef enum net_frame_outcome { NET_FRAME_OUTCOME_LOADED, NET_FRAME_OUTCOME_FAILED, NET_FRAME_OUTCOME_BLOCKED, NET_FRAME_OUTCOME_LAZY } net_frame_outcome;
+ typedef enum net_same_site { NET_SAME_SITE_UNSET, NET_SAME_SITE_LAX, NET_SAME_SITE_STRICT, NET_SAME_SITE_NO_RESTRICTION } net_same_site;
+-typedef enum net_cookie_state { NET_COOKIE_STATE_KEPT, NET_COOKIE_STATE_REPLACED, NET_COOKIE_STATE_EXPIRED, NET_COOKIE_STATE_REFUSED } net_cookie_state;
+-typedef enum net_refusal { NET_REFUSAL_ACCEPTED, NET_REFUSAL_MALFORMED, NET_REFUSAL_TOO_LARGE, NET_REFUSAL_SECURE_OVER_HTTP, NET_REFUSAL_DOMAIN_MISMATCH, NET_REFUSAL_PUBLIC_SUFFIX, NET_REFUSAL_PREFIX, NET_REFUSAL_CROSS_SITE, NET_REFUSAL_NONE_INSECURE, NET_REFUSAL_OVERWRITES_SECURE, NET_REFUSAL_TOO_MANY } net_refusal;
++typedef enum net_cookie_state { NET_COOKIE_STATE_KEPT, NET_COOKIE_STATE_REPLACED, NET_COOKIE_STATE_EXPIRED, NET_COOKIE_STATE_EVICTED, NET_COOKIE_STATE_REFUSED } net_cookie_state;
++typedef enum net_refusal { NET_REFUSAL_ACCEPTED, NET_REFUSAL_MALFORMED, NET_REFUSAL_TOO_LARGE, NET_REFUSAL_SECURE_OVER_HTTP, NET_REFUSAL_DOMAIN_MISMATCH, NET_REFUSAL_PUBLIC_SUFFIX, NET_REFUSAL_PREFIX, NET_REFUSAL_CROSS_SITE, NET_REFUSAL_NONE_INSECURE, NET_REFUSAL_PARTITIONED_INSECURE, NET_REFUSAL_OVERWRITES_SECURE } net_refusal;
+ typedef enum net_op { NET_OP_KEEP, NET_OP_FETCH, NET_OP_FETCH_SUBRESOURCES } net_op;
+ typedef struct net_resource_h { uint32_t doc, index, gen; } net_resource_h;
+ typedef struct net_hop_h { uint32_t doc, index, gen; } net_hop_h;
+@@ -20,12 +20,14 @@ typedef struct net_cookie_h { uint32_t doc, index, gen; } net_cookie_h;
+ typedef struct net_sent_h { uint32_t doc, index, gen; } net_sent_h;
+ typedef struct net_keeping_h { uint32_t doc, index, gen; } net_keeping_h;
+ typedef struct net_frame_h { uint32_t doc, index, gen; } net_frame_h;
++typedef struct net_blob_h { uint32_t doc, index, gen; } net_blob_h;
+ typedef struct net_resource { uint32_t gen, live, free_next; amb_span url; amb_span final_url; net_kind kind; net_outcome outcome; uint32_t status; amb_span type; amb_span charset; uint32_t size; amb_span body; amb_span origin; uint32_t from; dom_node_h elem; uint32_t width; uint32_t height; amb_span reason; uint8_t tls; amb_span tls_version; amb_span tls_cipher; amb_span alpn; uint8_t proxied; amb_span proxy; uint8_t cross_site; net_cache_use cache; int64_t cache_age; int64_t cache_lifetime; uint8_t coded; amb_span coding; uint32_t encoded_size; uint8_t srcset; amb_span descriptor; double density; double source_size; uint32_t candidates; uint8_t picture; dom_node_h source; net_protocol protocol; uint32_t connection; uint32_t stream; uint8_t reused; uint8_t pooled; uint8_t tls_resumed; uint8_t dict_sent; amb_span dict_offered; uint8_t dict_kept; amb_span dict_hash; amb_span dict_match; amb_span dict_id; net_mode mode; net_credentials credentials; net_tainting tainting; net_cors cors; amb_span cors_value; uint8_t cors_preflight; uint8_t preflighted; amb_span head; uint8_t based; amb_span base; } net_resource;
+ typedef struct net_hop { uint32_t gen, live, free_next; uint32_t resource; amb_span url; uint32_t status; } net_hop;
+ typedef struct net_frame { uint32_t gen, live, free_next; dom_node_h iframe; uint32_t doc; uint32_t parent; amb_span url; net_frame_source source; net_frame_outcome outcome; uint32_t resource; double width; double height; uint8_t vbar; uint8_t hbar; uint8_t sandboxed; uint8_t scripts; uint8_t same_origin; uint8_t quirks; } net_frame;
+-typedef struct net_cookie { uint32_t gen, live, free_next; amb_span name; amb_span value; amb_span domain; amb_span path; uint8_t host_only; uint8_t secure; uint8_t http_only; net_same_site same_site; uint8_t persistent; int64_t expires; int64_t created; net_cookie_state state; net_refusal refusal; uint32_t set_by; uint8_t seen; } net_cookie;
++typedef struct net_cookie { uint32_t gen, live, free_next; amb_span name; amb_span value; amb_span domain; amb_span path; uint8_t host_only; uint8_t secure; uint8_t http_only; net_same_site same_site; uint8_t persistent; int64_t expires; int64_t until; int64_t created; uint32_t turn; amb_span partition; net_cookie_state state; net_refusal refusal; uint32_t set_by; uint8_t seen; uint8_t by_script; uint8_t went; uint32_t block; uint32_t room; } net_cookie;
+ typedef struct net_sent { uint32_t gen, live, free_next; uint32_t resource; uint32_t cookie; } net_sent;
+-typedef struct net_keeping { uint32_t gen, live, free_next; amb_span jar; amb_span cache; uint8_t dirty; } net_keeping;
++typedef struct net_keeping { uint32_t gen, live, free_next; amb_span jar; amb_span cache; uint8_t dirty; amb_span top; uint8_t cross; } net_keeping;
++typedef struct net_blob { uint32_t gen, live, free_next; amb_span url; amb_span origin; amb_span type; amb_span body; uint8_t revoked; } net_blob;
+ typedef struct net_store_tag { char unused; } net_store_tag;
+ typedef store<net_store_tag> net_loader;
+ extern const char net_fingerprint[];
+@@ -210,6 +212,7 @@ const char *net_cookie_state_name(net_cookie_state x) {
+     case NET_COOKIE_STATE_KEPT: return "kept";
+     case NET_COOKIE_STATE_REPLACED: return "replaced";
+     case NET_COOKIE_STATE_EXPIRED: return "expired";
++    case NET_COOKIE_STATE_EVICTED: return "evicted";
+     case NET_COOKIE_STATE_REFUSED: return "refused";
+     }
+     return "?";
+@@ -225,13 +228,13 @@ const char *net_refusal_name(net_refusal x) {
+     case NET_REFUSAL_PREFIX: return "prefix";
+     case NET_REFUSAL_CROSS_SITE: return "cross_site";
+     case NET_REFUSAL_NONE_INSECURE: return "none_insecure";
++    case NET_REFUSAL_PARTITIONED_INSECURE: return "partitioned_insecure";
+     case NET_REFUSAL_OVERWRITES_SECURE: return "overwrites_secure";
+-    case NET_REFUSAL_TOO_MANY: return "too_many";
+     }
+     return "?";
+ }
  
-   Cost (callgrind's instructions of `ambitious render` against main's build): news.html 187.0M before and
-diff --git a/tests/integ/boxes.expect b/tests/integ/boxes.expect
-index 7569487..06b8704 100644
---- a/tests/integ/boxes.expect
-+++ b/tests/integ/boxes.expect
-@@ -13,7 +13,7 @@ clippath: 24 of 24 boxes within 1px of Chromium's
- clone: 25 of 25 boxes within 1px of Chromium's
- container: 49 of 49 boxes within 1px of Chromium's
- containing-blocks-root: 6 of 6 boxes within 1px of Chromium's
--containing-blocks: 54 of 54 boxes within 1px of Chromium's
-+containing-blocks: 60 of 60 boxes within 1px of Chromium's
- controls: 38 of 38 boxes within 1px of Chromium's
- counter-styles: 126 of 126 boxes within 1px of Chromium's
- coverage: 17 of 17 boxes within 1px of Chromium's
+-const char net_fingerprint[] = "fnv1a32:c5325a03:10004";
++const char net_fingerprint[] = "fnv1a32:b8f215ac:10382";
+ void net_init(net_loader *d, uint32_t id) {
+     if (d->resource_len != 0) abort();
+     d->id = id;
+@@ -340,6 +343,7 @@ void net_export(const net_loader *d, FILE *out) {
+         if (d->frame[i].sandboxed == 1) { fputs("net_frame_sandbox(", out); amb_put_handle(out, "fm", d->id, i, d->frame[i].gen); fputs(",", out); fputs(d->frame[i].scripts ? "true" : "false", out); fputs(",", out); fputs(d->frame[i].same_origin ? "true" : "false", out); fputs(").\n", out); }
+         if (d->frame[i].quirks == 1) { fputs("net_frame_quirks(", out); amb_put_handle(out, "fm", d->id, i, d->frame[i].gen); fputs(").\n", out); }
+     }
++
+ }
+ net_status net_dispatch(net_loader *d, const char *t, size_t n, uint64_t batch_rev, FILE *report) {
+     size_t p = 0;
+@@ -382,12 +386,15 @@ typedef struct store_net_store_tag {
+     size_t frame_len, frame_cap;
+     uint32_t frame_free;
+     own net_frame *frame;
++    size_t blob_len, blob_cap;
++    uint32_t blob_free;
++    own net_blob *blob;
+     size_t text_len, text_cap;
+     own char *text;
+     size_t bytes_len, bytes_cap;
+     own char *bytes;
+ } store_net_store_tag;
+-void store_net_store_tag_drop(store_net_store_tag *s) { free(s->resource); free(s->hop); free(s->cookie); free(s->sent); free(s->keeping); free(s->frame); free(s->text); free(s->bytes); }
++void store_net_store_tag_drop(store_net_store_tag *s) { free(s->resource); free(s->hop); free(s->cookie); free(s->sent); free(s->keeping); free(s->frame); free(s->blob); free(s->text); free(s->bytes); }
+ static void store_net_store_tag__resource_grow(store_net_store_tag *s) {
+     size_t c = s->resource_cap ? 2 * s->resource_cap : 16;
+     if (c > 0x7FFFFFFF) abort();
+@@ -790,6 +797,73 @@ size_t store_net_store_tag_frame_count(const store_net_store_tag *s) {
+     for (size_t i = 1; i < s->frame_len; i++) if (s->frame[i].live) n++;
+     return n;
+ }
++static void store_net_store_tag__blob_grow(store_net_store_tag *s) {
++    size_t c = s->blob_cap ? 2 * s->blob_cap : 16;
++    if (c > 0x7FFFFFFF) abort();
++    s->blob = (net_blob *)realloc(s->blob, c * sizeof(net_blob));
++    if (!s->blob) abort();
++    s->blob_cap = c;
++}
++net_blob_h store_net_store_tag_blob_new(store_net_store_tag *s) {
++    uint32_t i;
++    if (s->blob_free) {
++        i = s->blob_free;
++        s->blob_free = s->blob[i].free_next;
++    } else {
++        if (s->blob_len == 0) {
++            if (s->blob_cap == 0) store_net_store_tag__blob_grow(s);
++            memset(&s->blob[0], 0, sizeof(net_blob));
++            s->blob_len = 1;
++        }
++        if (s->blob_len == s->blob_cap) store_net_store_tag__blob_grow(s);
++        i = (uint32_t)s->blob_len;
++        s->blob_len++;
++        s->blob[i].gen = 0;
++    }
++    uint32_t g = s->blob[i].gen;
++    memset(&s->blob[i], 0, sizeof(net_blob));
++    s->blob[i].gen = g;
++    s->blob[i].live = 1;
++    net_blob_h h = { s->id, i, g };
++    return h;
++}
++int store_net_store_tag_blob_live(const store_net_store_tag *s, net_blob_h h) {
++    return h.doc == s->id && h.index != 0 && h.index < s->blob_len && s->blob[h.index].live && s->blob[h.index].gen == h.gen;
++}
++net_blob store_net_store_tag_blob_get(const store_net_store_tag *s, net_blob_h h) {
++    if (!store_net_store_tag_blob_live(s, h)) abort();
++    return s->blob[h.index];
++}
++net_blob *store_net_store_tag_blob_ref(const store_net_store_tag *s, net_blob_h h) tie s {
++    if (!store_net_store_tag_blob_live(s, h)) abort();
++    return &s->blob[h.index];
++}
++net_blob *store_net_store_tag_blob_slot(const store_net_store_tag *s, uint32_t i) tie s {
++    if (i == 0 || i >= s->blob_len) abort();
++    return &s->blob[i];
++}
++net_blob_h store_net_store_tag_blob_handle(const store_net_store_tag *s, uint32_t i) {
++    net_blob_h h = { 0, 0, 0 };
++    if (i != 0 && i < s->blob_len && s->blob[i].live) {
++        h.doc = s->id;
++        h.index = i;
++        h.gen = s->blob[i].gen;
++    }
++    return h;
++}
++void store_net_store_tag_blob_free(store_net_store_tag *s, net_blob_h h) {
++    if (!store_net_store_tag_blob_live(s, h)) abort();
++    s->blob[h.index].live = 0;
++    s->blob[h.index].gen++;
++    s->blob[h.index].free_next = s->blob_free;
++    s->blob_free = h.index;
++}
++size_t store_net_store_tag_blob_len(const store_net_store_tag *s) { return s->blob_len; }
++size_t store_net_store_tag_blob_count(const store_net_store_tag *s) {
++    size_t n = 0;
++    for (size_t i = 1; i < s->blob_len; i++) if (s->blob[i].live) n++;
++    return n;
++}
+ static void store_net_store_tag__text_room(store_net_store_tag *s, size_t n) {
+     if (s->text_len + n <= s->text_cap) return;
+     size_t c = s->text_cap ? s->text_cap : 256;
+diff --git a/tests/golden/net.schema b/tests/golden/net.schema
+index 7c699b2..0d0f26d 100644
+--- a/tests/golden/net.schema
++++ b/tests/golden/net.schema
+@@ -1,6 +1,6 @@
+ %% build/schema/net.pl -- the reasoning schema of net, generated by tools/amb from contracts/net.pl.
+ %% Do not edit: change the contract and run `make schema`.
+-net_schema(module(net,'0.6.0','fnv1a32:c5325a03:10004')).
++net_schema(module(net,'0.6.0','fnv1a32:b8f215ac:10382')).
+ net_schema(summary('Networking: URLs resolved, resources fetched over file:, data:, http: and https:, what a page loaded, why, and from where; its frames')).
+ net_schema(handle(resource,rs)).
+ net_schema(handle(hop,hp)).
+@@ -8,6 +8,7 @@ net_schema(handle(cookie,ck)).
+ net_schema(handle(sent,sn)).
+ net_schema(handle(keeping,kp)).
+ net_schema(handle(frame,fm)).
++net_schema(handle(blob,bb)).
+ net_schema(enum(kind,[document,stylesheet,image,script,other])).
+ net_schema(enum(cache_use,[unused,stored,fresh,revalidated,not_stored])).
+ net_schema(enum(outcome,[ok,http_error,no_such_file,refused,unreachable,too_many_redirects,unsupported_scheme,bad_url,blocked,too_large,malformed,tls_handshake_failed,tls_verify_failed,proxy_refused,decoding_failed,reset,cors_refused,redirect_refused,unsafe_redirect,invalid_redirect,unsafe_port,headers_too_large,cache_miss])).
+@@ -19,8 +20,8 @@ net_schema(enum(protocol,[unsent,http1,h2])).
+ net_schema(enum(frame_source,[srcdoc,src,blank])).
+ net_schema(enum(frame_outcome,[loaded,failed,blocked,lazy])).
+ net_schema(enum(same_site,[unset,lax,strict,no_restriction])).
+-net_schema(enum(cookie_state,[kept,replaced,expired,refused])).
+-net_schema(enum(refusal,[accepted,malformed,too_large,secure_over_http,domain_mismatch,public_suffix,prefix,cross_site,none_insecure,overwrites_secure,too_many])).
++net_schema(enum(cookie_state,[kept,replaced,expired,evicted,refused])).
++net_schema(enum(refusal,[accepted,malformed,too_large,secure_over_http,domain_mismatch,public_suffix,prefix,cross_site,none_insecure,partitioned_insecure,overwrites_secure])).
+ net_schema(status([ok,stale_handle,wrong_kind,failed])).
+ net_schema(fact(net_resource/7,[handle(resource),atom,enum(kind),enum(outcome),integer,atom,integer])).
+ net_schema(fact(net_final_url/2,[handle(resource),atom])).
+diff --git a/tests/golden/script.ctext b/tests/golden/script.ctext
+index 33a3156..79e2875 100644
+--- a/tests/golden/script.ctext
++++ b/tests/golden/script.ctext
+@@ -1,4 +1,4 @@
+-/* Ambitious: the interface of module script, generated from contracts/script.pl (fnv1a32:23ade8ea:10035). Do not edit. */
++/* Ambitious: the interface of module script, generated from contracts/script.pl (fnv1a32:3d8d7692:10042). Do not edit. */
+ typedef enum script_status { SCRIPT_OK, SCRIPT_STALE_HANDLE, SCRIPT_WRONG_KIND, SCRIPT_FAILED, SCRIPT_BAD_REQUEST, SCRIPT_NOT_REQUESTABLE, SCRIPT_STALE_REVISION } script_status;
+ typedef enum script_source { SCRIPT_SOURCE_INLINE, SCRIPT_SOURCE_EXTERNAL, SCRIPT_SOURCE_ATTRIBUTE } script_source;
+ typedef enum script_outcome { SCRIPT_OUTCOME_RAN, SCRIPT_OUTCOME_THREW, SCRIPT_OUTCOME_SYNTAX_ERROR, SCRIPT_OUTCOME_STOPPED, SCRIPT_OUTCOME_NOT_FETCHED, SCRIPT_OUTCOME_NOT_RUN } script_outcome;
+@@ -7,7 +7,7 @@ typedef enum script_phase { SCRIPT_PHASE_SCRIPT, SCRIPT_PHASE_EVENT, SCRIPT_PHAS
+ typedef enum script_listen_on { SCRIPT_LISTEN_ON_NODE, SCRIPT_LISTEN_ON_WINDOW } script_listen_on;
+ typedef enum script_timer_state { SCRIPT_TIMER_STATE_FIRED, SCRIPT_TIMER_STATE_CLEARED, SCRIPT_TIMER_STATE_PENDING } script_timer_state;
+ typedef enum script_insertion { SCRIPT_INSERTION_PARSED, SCRIPT_INSERTION_INSERTED, SCRIPT_INSERTION_WRITTEN } script_insertion;
+-typedef enum script_api { SCRIPT_API_FETCH, SCRIPT_API_XHR, SCRIPT_API_SCRIPT } script_api;
++typedef enum script_api { SCRIPT_API_FETCH, SCRIPT_API_XHR, SCRIPT_API_SCRIPT, SCRIPT_API_BEACON } script_api;
+ typedef enum script_req_outcome { SCRIPT_REQ_OUTCOME_OK, SCRIPT_REQ_OUTCOME_HTTP_ERROR, SCRIPT_REQ_OUTCOME_OPAQUE, SCRIPT_REQ_OUTCOME_FAILED, SCRIPT_REQ_OUTCOME_BLOCKED, SCRIPT_REQ_OUTCOME_ABORTED, SCRIPT_REQ_OUTCOME_PENDING } script_req_outcome;
+ typedef enum script_write_when { SCRIPT_WRITE_WHEN_PARSING, SCRIPT_WRITE_WHEN_AFTER_LOAD, SCRIPT_WRITE_WHEN_IGNORED } script_write_when;
+ typedef enum script_nav_cause { SCRIPT_NAV_CAUSE_FORM, SCRIPT_NAV_CAUSE_LINK, SCRIPT_NAV_CAUSE_LOCATION, SCRIPT_NAV_CAUSE_RELOAD, SCRIPT_NAV_CAUSE_HISTORY } script_nav_cause;
+@@ -140,6 +140,7 @@ const char *script_api_name(script_api x) {
+     case SCRIPT_API_FETCH: return "fetch";
+     case SCRIPT_API_XHR: return "xhr";
+     case SCRIPT_API_SCRIPT: return "script";
++    case SCRIPT_API_BEACON: return "beacon";
+     }
+     return "?";
+ }
+@@ -189,7 +190,7 @@ const char *script_storage_op_name(script_storage_op x) {
+     return "?";
+ }
+ 
+-const char script_fingerprint[] = "fnv1a32:23ade8ea:10035";
++const char script_fingerprint[] = "fnv1a32:3d8d7692:10042";
+ void script_init(script_runtime *d, uint32_t id) {
+     if (d->run_len != 0) abort();
+     d->id = id;
+diff --git a/tests/golden/script.schema b/tests/golden/script.schema
+index 9cc8ecc..2873dcd 100644
+--- a/tests/golden/script.schema
++++ b/tests/golden/script.schema
+@@ -1,6 +1,6 @@
+ %% build/schema/script.pl -- the reasoning schema of script, generated by tools/amb from contracts/script.pl.
+ %% Do not edit: change the contract and run `make schema`.
+-script_schema(module(script,'0.1.0','fnv1a32:23ade8ea:10035')).
++script_schema(module(script,'0.1.0','fnv1a32:3d8d7692:10042')).
+ script_schema(summary('Scripts: what a page\'s scripts ran, wrote, threw, listened for and scheduled')).
+ script_schema(handle(run,sr)).
+ script_schema(handle(console,sc)).
+@@ -22,7 +22,7 @@ script_schema(enum(phase,[script,event,timer,promise])).
+ script_schema(enum(listen_on,[node,window])).
+ script_schema(enum(timer_state,[fired,cleared,pending])).
+ script_schema(enum(insertion,[parsed,inserted,written])).
+-script_schema(enum(api,[fetch,xhr,script])).
++script_schema(enum(api,[fetch,xhr,script,beacon])).
+ script_schema(enum(req_outcome,[ok,http_error,opaque,failed,blocked,aborted,pending])).
+ script_schema(enum(write_when,[parsing,after_load,ignored])).
+ script_schema(enum(nav_cause,[form,link,location,reload,history])).
 diff --git a/tests/integ/platform-gc.sh b/tests/integ/platform-gc.sh
 new file mode 100644
-index 0000000..1ddee8c
+index 0000000..390c52c
 --- /dev/null
 +++ b/tests/integ/platform-gc.sh
 @@ -0,0 +1,35 @@
@@ -60,7 +283,7 @@ index 0000000..1ddee8c
 +  [ "$rc" -ne 0 ] && head -20 "$work/vg.txt"
 +}
 +for p in small seen idle fonts hit clone marks css scheduler trusted locks blob clipboard browser; do page "platform-$p" "$pages/platform-$p.html"; done
-+for p in post states timing agent cookie cookiestore cookie-response; do page "platform-$p" "http://127.0.0.1:$port/platform-$p.html"; done
++for p in post states timing agent body xhr beacon cookie cookiestore cookie-response; do page "platform-$p" "http://127.0.0.1:$port/platform-$p.html"; done
 +page platform-cookie-domain "http://x.a.localhost:$port/platform-cookie-domain.html"
 +page platform-cookie-frames "http://x.a.localhost:$port/platform-cookie-frames.html"
 +kill $pid
@@ -125,7 +348,7 @@ index 0000000..eb7d2ce
 +kill $pid
 +rm -rf "$work"
 diff --git a/tests/integ/script-gc.expect b/tests/integ/script-gc.expect
-index 4fc5828..b51f68c 100644
+index f5fb853..5d49262 100644
 --- a/tests/integ/script-gc.expect
 +++ b/tests/integ/script-gc.expect
 @@ -9,7 +9,6 @@ script-input: as its .expect
@@ -136,7 +359,7 @@ index 4fc5828..b51f68c 100644
  script-view: as its .expect
  script-window: as its .expect
  foreign: as its .expect
-@@ -40,8 +39,3 @@ events-target: exit 0
+@@ -45,8 +44,3 @@ events-target: exit 0
  events-path: exit 0
  events-exception: exit 0
  events-abort: exit 0
@@ -146,7 +369,7 @@ index 4fc5828..b51f68c 100644
 -platform-fonts: exit 0
 -platform-hit: exit 0
 diff --git a/tests/integ/script-gc.sh b/tests/integ/script-gc.sh
-index 67799d8..9b5144e 100644
+index b6f3471..861bd27 100644
 --- a/tests/integ/script-gc.sh
 +++ b/tests/integ/script-gc.sh
 @@ -15,13 +15,13 @@
@@ -167,15 +390,15 @@ index 67799d8..9b5144e 100644
    else echo "$g differs from its .expect:"; diff "$AMB_ROOT/tests/integ/$g.expect" "$work/$g.out" | head -20; fi
 @@ -76,5 +76,4 @@ served "form, formdata" --click '#go' script "http://127.0.0.1:$port/form.html?f
  kill $pid
- for p in lookup kinds names window events custom; do served "idl-$p" script "$pages/idl-$p.html"; done
+ for p in lookup kinds names window events custom pairs net fetch conversions setters; do served "idl-$p" script "$pages/idl-$p.html"; done
  for p in target path exception abort; do served "events-$p" script "$pages/events-$p.html"; done
 -for p in small seen idle fonts hit; do served "platform-$p" script "$pages/platform-$p.html"; done
  rm -rf "$work"
 diff --git a/tests/integ/script-platform.sh b/tests/integ/script-platform.sh
-index 6cb8f3d..c7d9b01 100644
+index 6cb8f3d..b985f16 100644
 --- a/tests/integ/script-platform.sh
 +++ b/tests/integ/script-platform.sh
-@@ -8,9 +8,20 @@
+@@ -8,9 +8,23 @@
  #   platform-idle: requestIdleCallback: its arguments, the order of its callbacks, their deadlines and time-outs;
  #   platform-fonts, -none: document.fonts: the @font-face rules' faces, check(), load(), ready, iteration, its events;
  #   platform-hit: elementFromPoint and elementsFromPoint, a grid of points over every kind of box;
@@ -193,10 +416,13 @@ index 6cb8f3d..c7d9b01 100644
 +#   platform-states: a history entry's state as the page leaves it and comes back;
 +#   platform-timing: the entries of a page and of its parts, Timing-Allow-Origin, Server-Timing, the buffer of them;
 +#   platform-agent: what the browser says of itself: userAgentData, connection, permissions, storage, Notification;
++#   platform-body: what a request and a response carry, as Blobs, bytes and forms with files, made, sent and read;
++#   platform-xhr: an XMLHttpRequest's Blob, the type put in its answer's place, its text's characters;
++#   platform-beacon: beacons and keepalive, and (platform-beacon.sent) what the server had of them;
  # then what would eat a careless engine's memory or time, each run within 3 GB of address space.
  AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
  work=$(mktemp -d "${TMPDIR:-/tmp}/amb-plat.XXXXXX")
-@@ -18,16 +29,17 @@ unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
+@@ -18,21 +32,22 @@ unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
  export AMB_WORK=$work
  pages=$AMB_ROOT/tests/pages
  # a page's console as Chromium's is written: its messages, then its uncaught errors; what Chromium says of a font that did
@@ -217,7 +443,13 @@ index 6cb8f3d..c7d9b01 100644
    echo "-- the $p page's console, against Chromium's:"
    console "$pages/$p.html" > "$work/c.txt"
    same "$p"
-@@ -44,7 +56,13 @@ served() {   # its reference's name, the page's path and query
+ done
+-node "$AMB_ROOT/tests/net/platform.js" "$pages" > "$work/port" 2> "$work/serve.err" &
++node "$AMB_ROOT/tests/net/platform.js" --log "$work/log" "$pages" > "$work/port" 2> "$work/serve.err" &
+ pid=$!
+ i=0
+ while [ ! -s "$work/port" ] && [ $i -lt 240 ]; do sleep 0.25; i=$((i + 1)); done
+@@ -44,7 +59,21 @@ served() {   # its reference's name, the page's path and query
  }
  served platform-policy platform-policy.html
  served platform-policy-header "$(cat "$pages/platform-policy-header.query")"
@@ -225,37 +457,20 @@ index 6cb8f3d..c7d9b01 100644
 +served platform-states platform-states.html
 +served platform-timing platform-timing.html
 +served platform-agent platform-agent.html
++served platform-body platform-body.html
++served platform-xhr platform-xhr.html
++: > "$work/log"
++served platform-beacon platform-beacon.html
++echo "-- what the server had of it, against what it has of Chromium:"
++cut -c1-90 "$work/log" | LC_ALL=C sort > "$work/sent.txt"
++if cmp -s "$pages/platform-beacon.sent" "$work/sent.txt"; then echo "the same $(wc -l < "$work/sent.txt" | tr -d ' ') requests"
++else diff "$pages/platform-beacon.sent" "$work/sent.txt"; fi
  kill $pid
  echo "-- 50 MB through atob and back, 3 GB of address space:"
  (ulimit -v 3000000; timeout 300 sh "$AMB_ROOT/bin/ambitious" script "$pages/platform-atob.html" < /dev/null 2>&1) | sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p'
-+echo "-- a million objects cloned, a million marks, long conditions, 100 MB of a blob, ten thousand tasks, 3 GB of address space:"
++echo "-- a million objects cloned, a million marks, long conditions, 100 MB of a blob, ten thousand tasks, forms of 100,000 entries, 3 GB of address space:"
 +(ulimit -v 3000000; timeout 300 sh "$AMB_ROOT/bin/ambitious" script "$pages/platform-heavy.html" < /dev/null 2>&1) | sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p'
  rm -rf "$work"
-diff --git a/tests/pages/containing-blocks.chromium b/tests/pages/containing-blocks.chromium
-index a2e8833..0ed12b8 100644
---- a/tests/pages/containing-blocks.chromium
-+++ b/tests/pages/containing-blocks.chromium
-@@ -53,3 +53,9 @@ t20 div 415 395 70 50
- r20 div 420 400 30 20
- f20 i 421 427 33 12
- a20 div 427.5 405 19.5 10
-+t21 span 604.891 385 167.172 19
-+f21 i 604.891 385 167.172 19
-+t22 span 19.891 480 117.438 19
-+a22 b 19.891 480 117.438 19
-+t23 span 214.891 480 157.172 19
-+f23 i 600 584 400 12
-diff --git a/tests/pages/containing-blocks.html b/tests/pages/containing-blocks.html
-index f431183..8df35c6 100644
---- a/tests/pages/containing-blocks.html
-+++ b/tests/pages/containing-blocks.html
-@@ -27,3 +27,6 @@ body { margin: 0; font: 16px/20px "DejaVu Sans", sans-serif }
- <div class="c"><table id="t18" style="border-spacing:4px"><tr><td id="d18" style="padding:4px;width:50px;height:40px;transform:scale(1)"><div class="a" id="a18"></div></table></div>
- <div class="c"><span class="m" id="t19" style="display:inline-block;transform:scale(1)"><b class="a" id="a19" style="inset:auto 0 0 auto;width:30px;height:20px"></b></span></div>
- <div class="c"><div class="m" id="t20" style="filter:blur(0)"><div id="r20" style="position:relative;width:30px;height:20px"><i class="f" id="f20"></i><div class="a" id="a20"></div></div></div></div>
-+<div class="c">a <span id="t21" style="filter:contrast(1)">fixed in an inline one <i class="f" id="f21" style="inset:0;width:auto;height:auto"></i></span></div>
-+<div class="c">a <span id="t22" style="backdrop-filter:blur(1px)">and in another <b class="a" id="a22" style="inset:0"></b></span></div>
-+<div class="c">a <span id="t23" style="position:relative">one only positioned <i class="f" id="f23" style="left:600px"></i></span></div>
 diff --git a/tests/pages/platform-agent.chromium b/tests/pages/platform-agent.chromium
 new file mode 100644
 index 0000000..df16b37
@@ -394,6 +609,130 @@ index 0000000..12deceb
 +}
 +})().catch((e) => L('FAILED ' + e.stack));
 +</script>
+diff --git a/tests/pages/platform-beacon.chromium b/tests/pages/platform-beacon.chromium
+new file mode 100644
+index 0000000..2ec76c6
+--- /dev/null
++++ b/tests/pages/platform-beacon.chromium
+@@ -0,0 +1,40 @@
++function 1 sendBeacon true true true
++none true
++undefined true
++null true
++string true
++empty true
++number true
++object true
++array true
++symbol TypeError: Failed to execute 'sendBeacon' on 'Navigator': Cannot convert a Symbol value to a string
++blob true
++json true
++untyped true
++buffer true
++view true
++toString true
++throws RangeError: no
++data:,x TypeError: Failed to execute 'sendBeacon' on 'Navigator': Beacons are only supported over HTTP(S).
++blob:x TypeError: Failed to execute 'sendBeacon' on 'Navigator': Beacons are only supported over HTTP(S).
++file:///x TypeError: Failed to execute 'sendBeacon' on 'Navigator': Beacons are only supported over HTTP(S).
++http://[ TypeError: Failed to execute 'sendBeacon' on 'Navigator': The URL argument is ill-formed or unsupported.
++mailto:a@b TypeError: Failed to execute 'sendBeacon' on 'Navigator': Beacons are only supported over HTTP(S).
++http://u:p@127.0.0.1:PORT/echo?credentials false
++a symbol TypeError: Failed to execute 'sendBeacon' on 'Navigator': Cannot convert a Symbol value to a string
++TypeError: Failed to execute 'sendBeacon' on 'Navigator': 1 argument required, but only 0 present. true TypeError: Illegal invocation
++64 KiB true false false
++shared true false true
++a Blob false
++small 200 basic true
++k64 200 basic true
++k65 TypeError: Failed to fetch
++p2 TypeError: Failed to fetch
++p1 200 basic true
++its body unread false
++read true
++true false true false false true
++true true
++Access to resource at 'http://localhost:PORT/echo?refused' from origin 'http://127.0.0.1:PORT' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.
++Failed to load resource: net::ERR_FAILED
++the end
+diff --git a/tests/pages/platform-beacon.html b/tests/pages/platform-beacon.html
+new file mode 100644
+index 0000000..919c184
+--- /dev/null
++++ b/tests/pages/platform-beacon.html
+@@ -0,0 +1,40 @@
++<!doctype html>
++<html lang=en>
++<meta charset=utf-8>
++<title>Beacons and requests that outlive their page</title>
++<!-- navigator.sendBeacon() and fetch()'s keepalive (src/script/beacon.c) as Chromium has them: what a beacon may carry and
++     what it is sent as (the server's log: platform-beacon.sent), what is refused, the 64 KiB that a page's beacons and
++     keepalive fetches in flight share. Served (tests/integ/script-platform.sh). -->
++<body>
++<script>
++const L = (...a) => console.log(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x)));
++const t = f => { try { return String(f()); } catch (e) { return `${e.name}: ${e.message}`; } };
++const wait = ms => new Promise(r => setTimeout(r, ms));
++const s = (n, ...d) => L(n, t(() => navigator.sendBeacon('/echo?' + n, ...d)));
++(async () => {
++const d = Object.getOwnPropertyDescriptor(Navigator.prototype, 'sendBeacon'); L(typeof d.value, d.value.length, d.value.name, d.writable, d.enumerable, d.configurable);
++s('none'); s('undefined', undefined); s('null', null); s('string', 'aé'); s('empty', ''); s('number', 5); s('object', {}); s('array', [1, 2]); s('symbol', Symbol());
++s('blob', new Blob(['b'], { type: 'text/plain' })); s('json', new Blob(['{}'], { type: 'application/json' })); s('untyped', new Blob(['b']));
++s('buffer', new Uint8Array([65, 66]).buffer); s('view', new Uint8Array([65, 66, 67]).subarray(1)); s('toString', { toString() { return 'ts'; } }); s('throws', { toString() { throw new RangeError('no'); } });
++for (const u of ['data:,x', 'blob:x', 'file:///x', 'http://[', 'mailto:a@b', 'http://u:p@127.0.0.1:PORT/echo?credentials', Symbol()]) L(typeof u === 'string' ? u : 'a symbol', t(() => navigator.sendBeacon(u, 'a')));
++L(t(() => navigator.sendBeacon()), t(() => navigator.sendBeacon('/echo?part#x', 'a')), t(() => { const n = navigator.sendBeacon; n('/echo'); }));
++await wait(200);
++const x = n => 'x'.repeat(n);
++L('64 KiB', t(() => navigator.sendBeacon('/echo?whole', x(65536))), t(() => navigator.sendBeacon('/echo?over', x(65537))), t(() => navigator.sendBeacon('/echo?again', 'x')));
++await wait(200);
++L('shared', t(() => navigator.sendBeacon('/echo?h1', x(40000))), t(() => navigator.sendBeacon('/echo?h2', x(40000))), t(() => navigator.sendBeacon('/echo?h3', x(20000))));
++await wait(200);
++L('a Blob', t(() => navigator.sendBeacon('/echo?big', new Blob([x(65537)]))));
++// keepalive fetches: counted until their bodies are read
++const k = async (n, o) => { try { const r = await fetch('/echo?' + n, { method: 'POST', keepalive: true, ...o }); const b = await r.text(); L(n, r.status, r.type, b.length > 0); } catch (e) { L(n, `${e.name}: ${e.message}`); } };
++await k('small', { body: 'x' }); await k('k64', { body: x(65536) }); await wait(50); await k('k65', { body: x(65537) });
++{ const p1 = k('p1', { body: x(40000) }), p2 = k('p2', { body: x(40000) }); await p2; await p1; }
++{ const r = await fetch('/echo?held', { method: 'POST', keepalive: true, body: x(40000) }); L('its body unread', t(() => navigator.sendBeacon('/echo?h4', x(40000)))); await r.text(); await wait(50); L('read', t(() => navigator.sendBeacon('/echo?h5', x(40000)))); }
++await wait(200);
++L(new Request('/x', { keepalive: 1 }).keepalive, new Request('/x', { keepalive: 0 }).keepalive, new Request(new Request('/x', { keepalive: true })).keepalive, new Request(new Request('/x', { keepalive: true }), { keepalive: false }).keepalive, new Request('/x').keepalive, new Request('/x', { keepalive: true }).clone().keepalive);
++// another origin: a Blob whose type is no form's is asked for first
++L(t(() => navigator.sendBeacon('http://localhost:PORT/echo?far', 'x')), t(() => navigator.sendBeacon('http://localhost:PORT/echo?refused', new Blob(['{}'], { type: 'application/json' }))));
++await wait(300);
++L('the end');
++})().catch(e => L('failed', e.stack));
++</script>
+diff --git a/tests/pages/platform-beacon.sent b/tests/pages/platform-beacon.sent
+new file mode 100644
+index 0000000..936befc
+--- /dev/null
++++ b/tests/pages/platform-beacon.sent
+@@ -0,0 +1,26 @@
++GET /platform-beacon.html
++OPTIONS /echo?refused
++POST /echo?array | content-type: text/plain;charset=UTF-8 | 1,2
++POST /echo?blob | content-type: text/plain | b
++POST /echo?buffer | AB
++POST /echo?empty | content-type: text/plain;charset=UTF-8
++POST /echo?far | content-type: text/plain;charset=UTF-8 | x
++POST /echo?h1 | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
++POST /echo?h3 | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
++POST /echo?h5 | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
++POST /echo?held | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
++POST /echo?json | content-type: application/json | {}
++POST /echo?k64 | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
++POST /echo?none
++POST /echo?null
++POST /echo?number | content-type: text/plain;charset=UTF-8 | 5
++POST /echo?object | content-type: text/plain;charset=UTF-8 | [object Object]
++POST /echo?p1 | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
++POST /echo?part | content-type: text/plain;charset=UTF-8 | a
++POST /echo?small | content-type: text/plain;charset=UTF-8 | x
++POST /echo?string | content-type: text/plain;charset=UTF-8 | aÃ©
++POST /echo?toString | content-type: text/plain;charset=UTF-8 | ts
++POST /echo?undefined
++POST /echo?untyped | b
++POST /echo?view | BC
++POST /echo?whole | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 diff --git a/tests/pages/platform-blob.chromium b/tests/pages/platform-blob.chromium
 new file mode 100644
 index 0000000..7641d61
@@ -507,6 +846,176 @@ index 0000000..b31867f
 +{ const f = new File(['abc'], 'n.txt', { type: 'text/plain', lastModified: 0 }); L(J(f), f.lastModifiedDate === f.lastModifiedDate, f.lastModifiedDate instanceof Date, Object.keys(f), t(() => { 'use strict'; f.name = 'q'; }), J(new Blob(['x'])), f.webkitRelativePath); const i = document.createElement('input'); i.type = 'file'; document.body.append(i); L(i.files === i.files, Object.keys(i.files), 0 in i.files, [...i.files].length, t(() => { i.files = null; return 'null ok'; }), t(() => { i.files = 5; }), t(() => { i.files = []; }), i.multiple); i.type = 'text'; L(i.files); }
 +{ const b = new Blob(['abc']); L(await at(() => b.text(5)), t(() => b.slice(Symbol('x'))), t(() => b.slice(0, 1, Symbol('x'))), t(() => b.slice(0, 1, null).type), t(() => b.slice(0, 1, 'A\u00e9').type), t(() => new Blob([], { type: null }).type)); }
 +})().catch((e) => L('FAILED ' + e.stack));
++</script>
+diff --git a/tests/pages/platform-body.chromium b/tests/pages/platform-body.chromium
+new file mode 100644
+index 0000000..40a2a83
+--- /dev/null
++++ b/tests/pages/platform-body.chromium
+@@ -0,0 +1,102 @@
++blob,function,0,function bytes,function,0,function formData,function,0,function arrayBuffer,function,0,function json,function,0,function text,function,0,function
++string text/plain;charset=UTF-8 text/plain;charset=UTF-8 hé 2
++number text/plain;charset=UTF-8 text/plain;charset=UTF-8 5 1
++object text/plain;charset=UTF-8 text/plain;charset=UTF-8 [object Object] 15
++blob text/b; x=1 text/b; x=1 b1 2
++untyped null null b2 2
++file a/f a/f f1 2
++buffer null null  2
++view null null AB 2
++data null null CD 2
++form multipart/form-data; boundary=----Boundary* multipart/form-data; boundary=----Boundary* ------Boundary*
++Content-Disposition: form-data; name="a"
++
++1
++------Boundary*
++Content-Disposition: form-data; name="b%0D%0A%22"
++
++x
++y
++------Boundary*
++Content-Disposition: form-data; name="c"; filename="blob"
++Content-Type: application/octet-stream
++
++zz
++------Boundary*
++Content-Disposition: form-data; name="d"; filename="n%22a%0D%0Ame.txt"
++Content-Type: text/x
++
++q
++------Boundary*
++Content-Disposition: form-data; name="e"; filename="given"
++Content-Type: a/b
++
++w
++------Boundary*--
++ 498
++its own type x/y x/z null null text/plain;charset=UTF-8
++text/html ["text/html"]
++Text/HTML;  charset=UTF-8 ["text/html;  charset=utf-8"]
++text/html;charset=" a;b" ["text/html;charset=\" a;b\""]
++bogus ["bogus"]
++ [""]
++a/b;x=y;X=z ["a/b;x=y;x=z"]
++text/plain, text/html ["text/plain, text/html"]
++multipart/form-data; boundary=AbC ["multipart/form-data; boundary=abc"]
++a/b;x=é [""]
++a/b; x=y ; z=w  ["a/b; x=y ; z=w"]
++set x/y 2 Blob false
++deleted [""]
++no body 0 [""] 0
++bytes Uint8Array 3 0 3 97,98,99
++true
++blob TypeError: Failed to execute 'blob' on 'Response': body stream already read
++bytes TypeError: Failed to execute 'bytes' on 'Response': body stream already read
++formData TypeError: Failed to execute 'formData' on 'Response': body stream already read
++text TypeError: Failed to execute 'text' on 'Response': body stream already read
++json TypeError: Failed to execute 'json' on 'Response': body stream already read
++arrayBuffer TypeError: Failed to execute 'arrayBuffer' on 'Response': body stream already read
++cloned false false b1 false text/b; x=1 TypeError: Failed to execute 'clone' on 'Response': Response body is already used
++a request's 5 ["a=1","b%0D%0A%22=x\r\ny","c=(File blob application/octet-stream 2)","d=(File n%22a%0D%0Ame.txt text/x 1)","e=(File given a/b 1)"] true
++form ["a=1","b%0D%0A%22=x\r\ny","c=(File blob application/octet-stream 2)","d=(File n%22a%0D%0Ame.txt text/x 1)","e=(File given a/b 1)"]
++params ["a=1","b=  ","=","c=%zz"]
++one ["a=v"]
++a file ["a=(File n.x Text/X; q=1 1)"] ["a=(File  text/plain 1)"]
++lower case ["a=v"] TypeError: Failed to fetch
++no name TypeError: Failed to fetch no disposition TypeError: Failed to fetch another TypeError: Failed to fetch
++quoted ["a%22b%0D%0Ac=v"] ["a\"b=v"]
++ends [] [] TypeError: Failed to fetch TypeError: Failed to fetch ["a=v"]
++its boundary TypeError: Invalid MIME type [] TypeError: Failed to fetch
++no form TypeError: Failed to fetch TypeError: Failed to fetch TypeError: Invalid MIME type []
++a response's text/html;charset=utf-8 0
++sent ["POST /echo","Content-Length: 2","Content-Type: text/b; x=1","","b1"]
++a form sent ["Content-Type: multipart/form-data; boundary=----Boundary*"] ------Boundary*
++Content-Disposition: form-data; name="a"
++
++1
++------Boundary*
++Content-Disposition: form-data; name="b%0D%0A%22"
++
++x
++y
++------Boundary*
++Content-Disposition: form-data; name="c"; filename="blob"
++Content-Type: application/octet-stream
++
++zz
++------Boundary*
++Content-Disposition: form-data; name="d"; filename="n%22a%0D%0Ame.txt"
++Content-Type: text/x
++
++q
++------Boundary*
++Content-Disposition: form-data; name="e"; filename="given"
++Content-Type: a/b
++
++w
++------Boundary*--
++
++GET TypeError: Failed to construct 'Request': Request with GET/HEAD method cannot have body.
++Response TypeError: Failed to construct 'Response': Response with null body status cannot have body
++a symbol TypeError: Failed to construct 'Response': Cannot convert a Symbol value to a string
++the end
+diff --git a/tests/pages/platform-body.html b/tests/pages/platform-body.html
+new file mode 100644
+index 0000000..34f007e
+--- /dev/null
++++ b/tests/pages/platform-body.html
+@@ -0,0 +1,56 @@
++<!doctype html>
++<html lang=en>
++<meta charset=utf-8>
++<title>What a request and a response carry</title>
++<!-- the bodies of Fetch as Chromium takes and gives them (src/script/body.c): made of a string, a buffer, a view, a Blob, a
++     File, a form's entries, and the type each has; read as a Blob, as bytes, as a form's entries, once;
++     cloned; what is refused. Served (tests/integ/script-platform.sh). -->
++<body>
++<script>
++const L = (...a) => console.log(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x)));
++const at = p => p.then(v => v, e => `${e.name}: ${e.message}`);
++const type = r => { const c = r.headers.get('content-type'); return c && c.replace(/----(WebKit|Ambitious)FormBoundary[A-Za-z0-9+/]{16}/, '----Boundary*'); };
++const form = f => [...f].map(([k, v]) => k + '=' + (typeof v === 'string' ? v : `(${v.constructor.name} ${v.name} ${v.type} ${v.size})`));
++const own = o => Object.getOwnPropertyNames(o).filter(n => !/^(body|textStream)$/.test(n)).join();
++(async () => {
++L(['blob', 'bytes', 'formData', 'arrayBuffer', 'json', 'text'].map(n => [n, typeof Response.prototype[n], Response.prototype[n].length, typeof Request.prototype[n]].join()).join(' '));
++// what a body may be made of, and its type
++const f = new FormData(); f.append('a', '1'); f.append('b\n"', 'x\ny'); f.append('c', new Blob(['zz'])); f.append('d', new File(['q'], 'n"a\r\nme.txt', { type: 'text/x' })); f.append('e', new Blob(['w'], { type: 'a/b' }), 'given');
++const made = { string: 'hé', number: 5, object: {}, blob: new Blob(['b1'], { type: 'Text/B; X=1' }), untyped: new Blob(['b2']), file: new File(['f1'], 'n', { type: 'a/f' }), buffer: new Uint8Array([1, 2]).buffer, view: new Uint8Array([9, 65, 66, 9]).subarray(1, 3), data: new DataView(new Uint8Array([9, 67, 68]).buffer, 1), form: f };
++for (const [k, v] of Object.entries(made)) {
++  const r = new Response(v), q = new Request('/x', { method: 'POST', body: v });
++  L(k, type(r), type(q), (await r.text()).replace(/----(WebKit|Ambitious)FormBoundary[A-Za-z0-9+/]{16}/g, '----Boundary*'), (await q.text()).replace(/----(WebKit|Ambitious)FormBoundary[A-Za-z0-9+/]{16}/g, '----Boundary*').length);
++}
++L('its own type', type(new Response(made.blob, { headers: { 'content-type': 'x/y' } })), type(new Request('/x', { method: 'POST', body: made.form, headers: { 'Content-Type': 'x/z' } })), type(new Response(null)), type(new Response(undefined)), type(new Response('')));
++// read as a Blob: its type the header's
++for (const c of ['text/html', 'Text/HTML;  charset=UTF-8', 'text/html;charset=" a;b"', 'bogus', '', 'a/b;x=y;X=z', 'text/plain, text/html', 'multipart/form-data; boundary=AbC', 'a/b;x=\u00e9', 'a/b; x=y ; z=w '])
++  L(c, [(await new Response('x', { headers: { 'content-type': c } }).blob()).type]);
++{ const r = new Response(made.blob); r.headers.set('content-type', 'x/y'); const b = await r.blob(); L('set', b.type, b.size, b.constructor.name, b instanceof File); const s = new Response(made.blob); s.headers.delete('content-type'); L('deleted', [(await s.blob()).type]); }
++L('no body', (await new Response().blob()).size, [(await new Response().blob()).type], (await new Response().bytes()).length);
++{ const b = await new Response('abc').bytes(); L('bytes', b.constructor.name, b.length, b.byteOffset, b.buffer.byteLength, [...b].join()); }
++// read once
++{ const r = new Response('x'); const p = r.blob(); L(r.bodyUsed); await p; for (const m of ['blob', 'bytes', 'formData', 'text', 'json', 'arrayBuffer']) L(m, await at(r[m]())); }
++{ const r = new Response(made.blob), c = r.clone(); L('cloned', r.bodyUsed, c.bodyUsed, await r.text(), c.bodyUsed, (await c.blob()).type, await at((async () => r.clone())())); }
++{ const q = new Request('/x', { method: 'POST', body: made.form }), c = q.clone(); L('a request\'s', form(await q.formData()).length, form(await c.formData()), q.bodyUsed); }
++// a form's entries read back
++L('form', form(await new Response(made.form).formData()));
++L('params', form(await new Response('a=1&b=%20+&&=&c=%zz', { headers: { 'content-type': 'Application/X-WWW-Form-Urlencoded; charset=gbk' } }).formData()));
++const multi = (body, c = 'multipart/form-data; boundary=B') => at(new Response(body, { headers: { 'content-type': c } }).formData().then(form));
++const part = (head, body = 'v') => `--B\r\n${head}\r\n\r\n${body}\r\n--B--\r\n`;
++L('one', await multi(part('Content-Disposition: form-data; name="a"')));
++L('a file', await multi(part('Content-Disposition: form-data; name="a"; filename="n.x"\r\nContent-Type: Text/X; q=1')), await multi(part('Content-Disposition: form-data; name="a"; filename=""')));
++L('lower case', await multi(part('content-disposition:form-data;name=a')), await multi(part('content-disposition: FORM-DATA; name="a"')));
++L('no name', await multi(part('Content-Disposition: form-data')), 'no disposition', await multi(part('X: y')), 'another', await multi(part('Content-Disposition: attachment; name="a"')));
++L('quoted', await multi(part('Content-Disposition: form-data; name="a%22b%0D%0Ac"')), await multi(part('Content-Disposition: form-data; name="a\\"b"')));
++L('ends', await multi('--B--\r\n'), await multi('--B--'), await multi(''), await multi('--B\r\n'), await multi('x\r\n' + part('Content-Disposition: form-data; name="a"')));
++L('its boundary', await multi('--B--', 'multipart/form-data'), await multi('--q r--\r\n', 'multipart/form-data; boundary="q r"'), await multi('--C--\r\n'));
++L('no form', await multi('a=1', 'text/plain'), await at(new Response('a=1').formData()), await at(new Response().formData()), await at(new Response(null, { headers: { 'content-type': 'application/x-www-form-urlencoded' } }).formData().then(form)));
++// what the network gives
++{ const r = await fetch('platform-body.html?h=Content-Type:Text/HTML;charset=UTF-8', { method: 'HEAD' }); const b = await r.blob(); L('a response\'s', b.type, b.size); }
++{ const r = await fetch('/echo', { method: 'POST', body: made.blob }); L('sent', (await r.text()).split('\n').filter(l => /^(content-|POST|$)/i.test(l) || l === 'b1')); }
++{ const r = await fetch('/echo', { method: 'POST', body: made.form }); const x = (await r.text()).replace(/----(WebKit|Ambitious)FormBoundary[A-Za-z0-9+/]{16}/g, '----Boundary*').split('\n\n'); L('a form sent', x[0].split('\n').filter(l => /^content-type/i.test(l)), x.slice(1).join('\n\n')); }
++// what is refused
++for (const [n, f] of [['GET', () => new Request('/x', { body: made.blob })], ['Response', () => new Response(made.blob, { status: 204 })], ['a symbol', () => new Response(Symbol('s'))]]) try { f(); L(n, 'taken'); } catch (e) { L(n, `${e.name}: ${e.message}`); }
++L('the end');
++})().catch(e => L('failed', e.stack));
 +</script>
 diff --git a/tests/pages/platform-browser.chromium b/tests/pages/platform-browser.chromium
 new file mode 100644
@@ -2213,10 +2722,10 @@ index 0000000..a00bd34
 +</script>
 diff --git a/tests/pages/platform-heavy.html b/tests/pages/platform-heavy.html
 new file mode 100644
-index 0000000..c84fe32
+index 0000000..23583c7
 --- /dev/null
 +++ b/tests/pages/platform-heavy.html
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,69 @@
 +<!doctype html><meta charset=utf-8><title>Much at once</title>
 +<!-- what would eat a careless engine's memory, time or stack: each a line, no answer of Chromium's (some of it ends there in
 +     a RangeError, or takes minutes) -->
@@ -2263,6 +2772,16 @@ index 0000000..c84fe32
 +  L('a blob', b.size, s.size, new Blob(Array.from({ length: 2e5 }, () => 'x')).size);
 +  s.text().then(x => L('its text', x.length, x.slice(0, 3)));
 +}
++(async () => {   // bodies
++  const f = new FormData(), form = { 'content-type': 'application/x-www-form-urlencoded' }, multi = { 'content-type': 'multipart/form-data; boundary=B' };
++  for (let i = 0; i < 1e5; i++) f.append('k' + i % 100, 'v' + i);
++  const g = await new Response(f).formData();
++  L('a form', [...g].length, g.getAll('k7').length, g.get('k99'));
++  L('its text', [...await new Response('a=%41&'.repeat(5e5), { headers: form }).formData()].length);
++  L('lines without an end', await new Response('--B\r\n' + 'x'.repeat(5e7), { headers: multi }).formData().catch(String));
++  L('ends of lines alone', await new Response('--B' + '\r\n'.repeat(2e7), { headers: multi }).formData().catch(String));
++  L('parts', [...await new Response('--B\r\nContent-Disposition: form-data; name=a; filename=b\r\n\r\nx\r\n'.repeat(1e5) + '--B--', { headers: multi }).formData()].length);
++})().catch(e => L(String(e)));
 +(async () => {   // tasks and locks
 +  let n = 0, last = '';
 +  const c = new TaskController();
@@ -2857,247 +3376,4 @@ index 0000000..1ae42c9
 +++ b/tests/pages/platform-timing-frame.html
 @@ -0,0 +1 @@
 +<!doctype html><title>frame</title><p>in a frame</p>
-diff --git a/tests/pages/platform-timing-import.css b/tests/pages/platform-timing-import.css
-new file mode 100644
-index 0000000..254312b
---- /dev/null
-+++ b/tests/pages/platform-timing-import.css
-@@ -0,0 +1 @@
-+@import url(platform-timing.css?import);
-diff --git a/tests/pages/platform-timing.chromium b/tests/pages/platform-timing.chromium
-new file mode 100644
-index 0000000..9f8ee6e
---- /dev/null
-+++ b/tests/pages/platform-timing.chromium
-@@ -0,0 +1,67 @@
-+Failed to load resource: the server responded with a status of 404 (Not Found)
-+Failed to load resource: the server responded with a status of 404 (Not Found)
-+timing [object PerformanceTiming] true navigationStart,unloadEventStart,unloadEventEnd,redirectStart,redirectEnd,fetchStart,domainLookupStart,domainLookupEnd,connectStart,connectEnd,secureConnectionStart,requestStart,responseStart,responseEnd,domLoading,domInteractive,domContentLoadedEventStart,domContentLoadedEventEnd,domComplete,loadEventStart,loadEventEnd,toJSON,constructor connectEnd,connectStart,domComplete,domContentLoadedEventEnd,domContentLoadedEventStart,domInteractive,domLoading,domainLookupEnd,domainLookupStart,fetchStart,loadEventEnd,loadEventStart,navigationStart,redirectEnd,redirectStart,requestStart,responseEnd,responseStart,secureConnectionStart,unloadEventEnd,unloadEventStart
-+navigation [object PerformanceNavigation] true {"type":0,"redirectCount":0} type,redirectCount,TYPE_NAVIGATE,TYPE_RELOAD,TYPE_BACK_FORWARD,TYPE_RESERVED,toJSON,constructor 2
-+page PerformanceNavigationTiming platform-timing.html 300 true true 200 http/1.1 text/html navigate 0 navigation non-blocking 0 true true true true true
-+its members name,entryType,startTime,duration,navigationId,initiatorType,deliveryType,nextHopProtocol,renderBlockingStatus,contentType,contentEncoding,redirectStart,redirectEnd,fetchStart,domainLookupStart,domainLookupEnd,connectStart,secureConnectionStart,connectEnd,requestStart,responseStart,firstInterimResponseStart,finalResponseHeadersStart,responseEnd,transferSize,encodedBodySize,decodedBodySize,responseStatus,serverTiming,unloadEventStart,unloadEventEnd,domInteractive,domContentLoadedEventStart,domContentLoadedEventEnd,domComplete,loadEventStart,loadEventEnd,type,redirectCount
-+in order redirectStart,redirectEnd redirectStart,redirectEnd true 0 0 0
-+logo.png?1x img 200 459 159 159 non-blocking image/png http/1.1 false true true
-+logo.png?bg css 200 459 159 159 non-blocking image/png http/1.1 false true true
-+logo.png?img img 200 459 159 159 non-blocking image/png http/1.1 false true true
-+logo.png?source img 200 459 159 159 non-blocking image/png http/1.1 false true true
-+missing.js script 404 300 0 0 non-blocking text/plain http/1.1 false true true
-+nothing.png img 404 309 9 9 non-blocking text/plain http/1.1 false true true
-+platform-timing-frame.html iframe 200 353 53 53 non-blocking text/html http/1.1 false true true
-+platform-timing-import.css link 200 341 41 41 blocking text/css http/1.1 false true true
-+platform-timing.css?body link 200 322 22 22 non-blocking text/css http/1.1 false true true
-+platform-timing.css?head link 200 322 22 22 blocking text/css http/1.1 false true true
-+platform-timing.css?import css 200 322 22 22 blocking text/css http/1.1 false true true
-+platform-timing.css?print link 200 322 22 22 non-blocking text/css http/1.1 false true true
-+platform-timing.js?async script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
-+platform-timing.js?body script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
-+platform-timing.js?bodyasync script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
-+platform-timing.js?bodydefer script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
-+platform-timing.js?defer script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
-+platform-timing.js?head script 200 342 42 42 blocking text/javascript http/1.1 false true true
-+platform-timing.js?module script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
-+by their start true true
-+paint ["PerformancePaintTiming first-paint true 0","PerformancePaintTiming first-contentful-paint true 0"]
-+seen ["VisibilityStateEntry visible 0 0"] true TypeError: Failed to construct 'PerformanceResourceTiming': Illegal constructor  TypeError: Failed to construct 'PerformanceNavigationTiming': Illegal constructor 
-+cleared 0
-+images img:logo.png?new
-+a script script:platform-timing.js?dyn
-+a sheet link:platform-timing.css?dyn
-+import() script:platform-timing.js?import
-+fetch fetch:platform-timing.js?1 fetch:platform-timing.js?2 fetch:platform-timing.js?3
-+after its body 1
-+a task later fetch:platform-timing.js?body
-+at once 1
-+XMLHttpRequest, sync xmlhttprequest:platform-timing.js?sync
-+state 2 0
-+state 3 0
-+state 4 1
-+loadend 1
-+XMLHttpRequest xmlhttprequest:platform-timing.js?x
-+data: 
-+Failed to load resource: the server responded with a status of 404 (Not Found)
-+Access to fetch at 'http://localhost:PORT/platform-timing.js?refused' from origin 'http://127.0.0.1:PORT' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
-+Failed to load resource: net::ERR_FAILED
-+Failed to fetch
-+missing.txt fetch 404 309 9 9 non-blocking text/plain http/1.1 false true true
-+there/platform-timing.js?no-cors fetch 0 0 0 0 non-blocking - - false false false
-+there/platform-timing.js?refused fetch 0 0 0 0 non-blocking - - false false false
-+there/platform-timing.js?allowed&h=Timing-Allow-Origin:* fetch 0 342 42 42 non-blocking - http/1.1 false true true
-+there/platform-timing.js?listed&h=Timing-Allow-Origin:http://a.test,http://127.0.0.1:PORT fetch 0 342 42 42 non-blocking - http/1.1 false true true
-+there/platform-timing.js?another&h=Timing-Allow-Origin:http://a.test fetch 0 0 0 0 non-blocking - - false false false
-+there/platform-timing.js?cors&h=Access-Control-Allow-Origin:* fetch 200 0 0 0 non-blocking text/javascript - false false false
-+there/platform-timing.js?cors-tao&h=Access-Control-Allow-Origin:*&h=Timing-Allow-Origin:* fetch 200 342 42 42 non-blocking text/javascript http/1.1 false true true
-+platform-timing.js?go&s=302&h=Location:/platform-timing.js?went fetch 200 342 42 42 non-blocking text/javascript http/1.1 true true true
-+platform-timing.js?st&h=Server-Timing:db;dur=53;desc=%22a%20b%22,cache;desc=x,total,,;dur=1,odd;DUR=x;desc fetch 200 342 42 42 non-blocking text/javascript http/1.1 false true true  [{"name":"db","duration":53,"description":"a b"},{"name":"cache","duration":0,"description":"x"},{"name":"total","duration":0,"description":""}]
-+its text
-+observed platform-timing.js?o
-+the same true true 0 true
-+buffered navigation,paint,paint,resource,visibility-state
-+pushed platform-timing.html 0
-+full resourcetimingbufferfull false false Event true 1 0
-+end 3 1
-+cleared 0
-diff --git a/tests/pages/platform-timing.css b/tests/pages/platform-timing.css
-new file mode 100644
-index 0000000..f375b17
---- /dev/null
-+++ b/tests/pages/platform-timing.css
-@@ -0,0 +1 @@
-+body { color: green }
-diff --git a/tests/pages/platform-timing.html b/tests/pages/platform-timing.html
-new file mode 100644
-index 0000000..4a2b8c7
---- /dev/null
-+++ b/tests/pages/platform-timing.html
-@@ -0,0 +1,64 @@
-+<!doctype html><html><head><meta charset=utf-8><title>What the page's time went to</title>
-+<!-- performance's entries for the page and what it loaded: which there are, who asked for each, what each says; the older timing
-+     and navigation; the paint and the visibility entries; what comes later, by an image, a script, a sheet, fetch, XMLHttpRequest,
-+     import(); across origins, with and without Timing-Allow-Origin; the buffer, full; observers of it all. Served by
-+     tests/net/platform.js -->
-+<link rel=stylesheet href="platform-timing.css?head"><link rel=stylesheet href="platform-timing.css?print" media=print><link rel=icon href="logo.png?icon">
-+<link rel=stylesheet href="platform-timing-import.css">
-+<script src="platform-timing.js?head"></script><script async src="platform-timing.js?async"></script><script defer src="platform-timing.js?defer"></script><script type=module src="platform-timing.js?module"></script>
-+<style>body { background: url(logo.png?bg) } i { background: url(logo.png?none) }</style>
-+</head><body><p>x</p>
-+<link rel=stylesheet href="platform-timing.css?body"><script src="platform-timing.js?body"></script><script src="platform-timing.js?body"></script><script src="platform-timing.js?bodyasync" async></script><script src="platform-timing.js?bodydefer" defer></script>
-+<script src="missing.js"></script>
-+<img src="logo.png?img"><img src="logo.png?img"><img src="nothing.png"><picture><source srcset="logo.png?source"><img src="logo.png?fallback"></picture><img srcset="logo.png?1x 1x, logo.png?2x 2x"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-+<iframe src="platform-timing-frame.html"></iframe>
-+<script>
-+const J = JSON.stringify, L = (...a) => console.log(a.map((x) => typeof x === 'string' ? x : x === undefined ? 'undefined' : J(x)).join(' '));
-+const t = (f) => { try { return f(); } catch (e) { return e.name + ': ' + e.message + ' ' + (e.code ?? ''); } };
-+const P = performance, O = PerformanceObserver, W = (ms) => new Promise((r) => setTimeout(r, ms));
-+const here = location.origin + '/', there = here.replace('127.0.0.1', 'localhost');
-+const nm = (e) => e.name.replace(here, '').replace(there, 'there/');
-+const say = (r) => [nm(r), r.initiatorType, r.responseStatus, r.transferSize, r.encodedBodySize, r.decodedBodySize, r.renderBlockingStatus, r.contentType || '-', r.nextHopProtocol || '-', r.redirectStart > 0, r.requestStart > 0, r.responseStart > 0, r.deliveryType, r.serverTiming.length ? J(r.serverTiming) : ''].join(' ').trim();
-+const all = () => P.getEntriesByType('resource'), names = () => all().map((r) => r.initiatorType + ':' + nm(r)).join(' ');
-+const G = (u, o) => fetch(u, o).then((r) => r.text());
-+const R = (w) => { L(w, names()); P.clearResourceTimings(); };
-+L('timing', String(P.timing), P.timing === P.timing, Object.getOwnPropertyNames(PerformanceTiming.prototype).join(), Object.keys(P.timing.toJSON()).sort().join());
-+L('navigation', String(P.navigation), P.navigation === P.navigation, P.navigation, Object.getOwnPropertyNames(PerformanceNavigation.prototype).join(), PerformanceNavigation.TYPE_BACK_FORWARD);
-+addEventListener('load', async () => {
-+  await W(200);
-+  const n = P.getEntriesByType('navigation')[0], T = P.timing;
-+  L('page', [n.constructor.name, nm(n), n.transferSize - n.encodedBodySize, n.encodedBodySize === n.decodedBodySize, n.encodedBodySize > 5000, n.responseStatus, n.nextHopProtocol, n.contentType, n.type, n.redirectCount, n.initiatorType, n.renderBlockingStatus, n.startTime].join(' '), n === P.getEntriesByType('navigation')[0], n === P.getEntries()[0], P.getEntriesByName(location.href)[0] === n, n.duration === n.loadEventEnd, n.name === location.href);
-+  L('its members', Object.keys(n.toJSON()).filter((k) => !/^(confidence|notRestoredReasons|criticalCHRestart|activationStart|worker)/.test(k)).join());
-+  const steps = ['redirectStart', 'redirectEnd', 'fetchStart', 'domainLookupStart', 'domainLookupEnd', 'connectStart', 'connectEnd', 'requestStart', 'responseStart', 'responseEnd', 'domInteractive', 'domContentLoadedEventStart', 'domContentLoadedEventEnd', 'domComplete', 'loadEventStart', 'loadEventEnd'];
-+  const rising = (o, z) => { let last = z; return steps.map((k) => { const v = o[k]; if (!v) return k; const ok = v >= last; last = v; return ok; }).filter((x) => x !== true).join(); };
-+  L('in order', rising(n, 0), rising(T, T.navigationStart), T.navigationStart === Math.floor(P.timeOrigin), T.unloadEventStart, T.secureConnectionStart, n.unloadEventStart);
-+  for (const s of all().map(say).sort()) L(s);
-+  L('by their start', all().every((r, i, a) => !i || a[i - 1].startTime <= r.startTime), all().every((r) => r.startTime <= r.fetchStart && r.duration === r.responseEnd - r.startTime && r.entryType === 'resource'));
-+  L('paint', P.getEntriesByType('paint').map((e) => [e.constructor.name, e.name, e.startTime > 0, e.duration].join(' ')));
-+  L('seen', P.getEntriesByType('visibility-state').map((e) => [e.constructor.name, e.name, e.startTime, e.duration].join(' ')), Object.getOwnPropertyNames(PerformanceResourceTiming.prototype).includes('toJSON'), t(() => new PerformanceResourceTiming()), t(() => new PerformanceNavigationTiming()));
-+  P.clearResourceTimings(); L('cleared', all().length);
-+  // what comes later, each once it is there
-+  const im = new Image(); im.src = 'logo.png?img'; await im.decode(); const im2 = new Image(); im2.src = 'logo.png?new'; await im2.decode(); document.body.append(im2); await W(20); R('images');
-+  const s = document.createElement('script'); s.src = 'platform-timing.js?dyn'; document.head.append(s); await new Promise((r) => { s.onload = r; }); await W(0); R('a script');
-+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'platform-timing.css?dyn'; document.head.append(l); await new Promise((r) => { l.onload = r; }); await W(0); R('a sheet');
-+  await import('./platform-timing.js?import'); await W(0); R('import()');
-+  await G('platform-timing.js?1'); await G(new Request('platform-timing.js?2')); await G('platform-timing.js?3', { method: 'POST', body: 'x' }); await W(20); R('fetch');
-+  await G('platform-timing.js?body'); L('after its body', all().length); await W(0); R('a task later');
-+  const x = new XMLHttpRequest(); x.open('GET', 'platform-timing.js?sync', false); x.send(); L('at once', all().length); R('XMLHttpRequest, sync');
-+  const y = new XMLHttpRequest(); y.open('GET', 'platform-timing.js?x'); y.onreadystatechange = () => { L('state', y.readyState, all().length); }; await new Promise((r) => { y.onloadend = r; y.send(); }); L('loadend', all().length); await W(10); R('XMLHttpRequest');
-+  await G('data:,x'); await W(20); R('data:');
-+  await G('missing.txt'); await G(there + 'platform-timing.js?no-cors', { mode: 'no-cors' }); await G(there + 'platform-timing.js?refused').catch((e) => L(e.message));
-+  await G(there + 'platform-timing.js?allowed&h=Timing-Allow-Origin:*', { mode: 'no-cors' }); await G(there + 'platform-timing.js?listed&h=Timing-Allow-Origin:http://a.test,' + location.origin, { mode: 'no-cors' }); await G(there + 'platform-timing.js?another&h=Timing-Allow-Origin:http://a.test', { mode: 'no-cors' });
-+  await G(there + 'platform-timing.js?cors&h=Access-Control-Allow-Origin:*'); await G(there + 'platform-timing.js?cors-tao&h=Access-Control-Allow-Origin:*&h=Timing-Allow-Origin:*');
-+  await G('platform-timing.js?go&s=302&h=Location:/platform-timing.js?went'); await G('platform-timing.js?st&h=Server-Timing:db;dur=53;desc="a b",cache;desc=x,total,,;dur=1,odd;DUR=x;desc');
-+  await W(50); for (const r of all()) L(say(r)); P.clearResourceTimings();
-+  // observed
-+  const ob = new O((l) => L('observed', l.getEntries().map(nm).join())); ob.observe({ type: 'resource' }); G('platform-timing.js?o').then(() => L('its text')); await W(100);
-+  const e = all()[0]; L('the same', e === all()[0], e === P.getEntriesByName(here + 'platform-timing.js?o')[0], P.getEntriesByName('platform-timing.js?o').length, e === P.getEntries().at(-1)); ob.disconnect();
-+  await new Promise((r) => { const seen = []; const b = new O((l) => { seen.push(...l.getEntries().map((e) => e.entryType)); b.disconnect(); r(L('buffered', seen.sort().join())); }); for (const type of ['navigation', 'paint', 'resource', 'visibility-state']) b.observe({ type, buffered: true }); });
-+  history.pushState(1, '', '?pushed'); L('pushed', nm(n), P.getEntriesByName(location.href).length); history.replaceState(1, '', here + 'platform-timing.html');
-+  // the buffer
-+  P.setResourceTimingBufferSize(1); P.clearResourceTimings(); let k = 0; P.onresourcetimingbufferfull = (e) => { L('full', e.type, e.bubbles, e.cancelable, e.constructor.name, e.target === P, all().length, k); if (k++ < 1) P.setResourceTimingBufferSize(3); };
-+  const late = [1, 2, 3].map((i) => { const m = new Image(); m.src = 'logo.png?late' + i; return m; }); await W(200); L('end', all().length, k); P.clearResourceTimings(); L('cleared', all().length);
-+});
-+</script></body></html>
-diff --git a/tests/pages/platform-timing.js b/tests/pages/platform-timing.js
-new file mode 100644
-index 0000000..36c1f8b
---- /dev/null
-+++ b/tests/pages/platform-timing.js
-@@ -0,0 +1 @@
-+window.loaded = (window.loaded || 0) + 1;
-diff --git a/tests/pages/platform-trusted.chromium b/tests/pages/platform-trusted.chromium
-new file mode 100644
-index 0000000..33b4eaa
---- /dev/null
-+++ b/tests/pages/platform-trusted.chromium
-@@ -0,0 +1,45 @@
-+3:a|1|2 "3:a|1|2" true [object TrustedHTML] 3:a|1|2 3:a|1|2 
-+"" obj TypeError: Failed to execute 'createHTML' on 'TrustedTypePolicy': 1 argument required, but only 0 present.  TypeError: Failed to execute 'createHTML' on 'TrustedTypePolicy': Cannot convert a Symbol value to a string 
-+true false false TypeError: Failed to execute 'isHTML' on 'TrustedTypePolicyFactory': 1 argument required, but only 0 present.  false true false false
-+ true true "" true true null
-+true default TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Policy with name "default" already exists. 
-+<b>x</b>
-+3:a|1|2
-+TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Failed to read the 'createHTML' property from 'TrustedTypePolicyOptions': The given value is not a function.  TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': The provided value is not of type 'TrustedTypePolicyOptions'.  q q TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Cannot convert a Symbol value to a string   TypeError: Failed to execute 'createHTML' on 'TrustedTypePolicy': Policy a b's TrustedTypePolicyOptions did not specify a 'createHTML' member.  TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Failed to read the 'createHTML' property from 'TrustedTypePolicyOptions': The given value is not a function. 
-+get script
-+get url
-+this false true 1
-+RangeError: mine  TypeError: Illegal invocation  TypeError: Illegal invocation  TypeError: Failed to construct 'TrustedTypePolicy': Illegal constructor  TypeError: Failed to construct 'TrustedTypePolicyFactory': Illegal constructor 
-+script src undefined TrustedScriptURL
-+SCRIPT SRC undefined TrustedScriptURL
-+iframe srcdoc undefined TrustedHTML
-+embed src undefined TrustedScriptURL
-+object data undefined TrustedScriptURL
-+object codebase undefined TrustedScriptURL
-+div onclick undefined TrustedScript
-+div onzz undefined null
-+a href undefined null
-+zz onclick undefined TrustedScript
-+script src http://www.w3.org/2000/svg null
-+script href http://www.w3.org/2000/svg TrustedScriptURL
-+script href http://www.w3.org/2000/svg TrustedScriptURL
-+script text undefined null
-+script src undefined TrustedScriptURL
-+script text undefined TrustedScript
-+script textContent undefined TrustedScript
-+script innerText undefined TrustedScript
-+script innerHTML undefined TrustedHTML
-+div innerHTML undefined TrustedHTML
-+div outerHTML undefined TrustedHTML
-+iframe srcdoc undefined TrustedHTML
-+embed src undefined TrustedScriptURL
-+object data undefined TrustedScriptURL
-+object codeBase undefined TrustedScriptURL
-+object codebase undefined null
-+div onclick undefined null
-+SCRIPT text undefined TrustedScript
-+zz innerHTML undefined TrustedHTML
-+svg innerHTML http://www.w3.org/2000/svg TrustedHTML
-+#document write undefined null
-+div zz undefined null
-+TypeError: Failed to execute 'getAttributeType' on 'TrustedTypePolicyFactory': 2 arguments required, but only 0 present.  TypeError: Failed to execute 'getAttributeType' on 'TrustedTypePolicyFactory': 2 arguments required, but only 1 present.  {"embed":{"attributes":{"src":"TrustedScriptURL"},"properties":{"src":"TrustedScriptURL"}},"iframe":{"attributes":{"srcdoc":"TrustedHTML"},"properties":{"srcdoc":"TrustedHTML"}},"object":{"attributes":{"codebase":"TrustedScriptURL","data":"TrustedScriptURL"},"properties":{"codeBase":"TrustedScriptURL","data":"TrustedScriptURL"}},"script":{"attributes":{"src":"TrustedScriptURL","href":"TrustedScriptURL"},"properties":{"innerText":"TrustedScript","src":"TrustedScriptURL","text":"TrustedScript","textContent":"TrustedScript","href":"TrustedScriptURL"}},"*":0} TrustedScript false
-diff --git a/tests/pages/platform-trusted.html b/tests/pages/platform-trusted.html
-new file mode 100644
-index 0000000..408417b
---- /dev/null
-+++ b/tests/pages/platform-trusted.html
-@@ -0,0 +1,23 @@
-+<!doctype html><meta charset=utf-8><title>Trusted Types</title>
-+<!-- trustedTypes: policies and what they make, each kind told from a text, which attribute and property wants which; a page
-+     that does not ask for them to be enforced -->
-+<body><script>
-+const J = JSON.stringify, S = (x) => { try { return typeof x === 'string' ? x : x === undefined ? 'undefined' : typeof x === 'number' ? String(x) : J(x) ?? String(x); } catch (e) { return '[' + e.message + ']'; } }, L = (...a) => console.log(a.map(S).join(' '));
-+const t = (f) => { try { return f(); } catch (e) { return (e && e.name) + ': ' + (e && e.message) + ' ' + (e?.code ?? ''); } };
-+const at = async (f) => { try { return await f(); } catch (e) { return 'rejected ' + (e && e.name) + ': ' + (e && e.message) + ' ' + (e?.code ?? '') + (typeof e === 'string' ? e : ''); } };
-+const own = (o) => Object.getOwnPropertyNames(o).join(), wait = (ms) => new Promise((k) => setTimeout(k, ms));
-+(async () => {
-+{ // trusted types
-+  const T = trustedTypes, p = T.createPolicy('p', { createHTML: (...a) => a.length + ':' + a.join('|'), createScript: () => null, createScriptURL: () => ({ toString: () => 'obj' }) });
-+  const h = p.createHTML('a', 1, 2); L(String(h), J(h), h instanceof TrustedHTML, Object.prototype.toString.call(h), h.toString(), h + '', own(h)); L(J(String(p.createScript('x'))), String(p.createScriptURL('x')), t(() => J(p.createHTML())), t(() => p.createHTML(Symbol('q'))));
-+  L(T.isHTML(h), T.isScript(h), T.isHTML(p.createScript('')), t(() => T.isHTML()), T.isHTML(null), T.isScriptURL(p.createScriptURL('')), T.isHTML(Object.create(h)), T.isHTML({ toString: () => 'x' }));
-+  L(String(T.emptyHTML), T.emptyHTML === T.emptyHTML, T.emptyScript === T.emptyScript, J(T.emptyHTML), T.emptyHTML instanceof TrustedHTML, T.isHTML(T.emptyHTML), T.defaultPolicy);
-+  const d = T.createPolicy('default', { createHTML: (s, ty, sink) => { L('default', s, ty, sink); return s.toUpperCase(); } }); L(T.defaultPolicy === d, d.name, t(() => T.createPolicy('default', {}))); const e = document.createElement('div'); e.innerHTML = '<b>x</b>'; L(e.innerHTML); e.innerHTML = h; L(e.innerHTML);
-+  L(t(() => T.createPolicy('q', { createHTML: 5 })), t(() => T.createPolicy('q', 5)), t(() => T.createPolicy('q', null).name), t(() => T.createPolicy('q').name), t(() => T.createPolicy(Symbol('a'))), t(() => T.createPolicy('', {}).name), t(() => T.createPolicy('a b', { createHTML: undefined }).createHTML('')), t(() => T.createPolicy('n', { createHTML: null })));
-+  const r = T.createPolicy('r', { createHTML() { L('this', this === undefined, this === globalThis, arguments.length); throw new RangeError('mine'); }, get createScript() { L('get script'); }, get createScriptURL() { L('get url'); } }); L(t(() => r.createHTML('x')), t(() => r.createHTML.call({}, 'x')), t(() => TrustedHTML.prototype.toString.call({})), t(() => new TrustedTypePolicy()), t(() => new TrustedTypePolicyFactory()));
-+  for (const [a, b, c, dd] of [['script', 'src'], ['SCRIPT', 'SRC'], ['iframe', 'srcdoc'], ['embed', 'src'], ['object', 'data'], ['object', 'codebase'], ['div', 'onclick'], ['div', 'onzz'], ['a', 'href'], ['zz', 'onclick'], ['script', 'src', 'http://www.w3.org/2000/svg'], ['script', 'href', 'http://www.w3.org/2000/svg'], ['script', 'href', 'http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink'], ['script', 'text']]) L(a, b, S(c), T.getAttributeType(...[a, b, c, dd].filter((x) => x !== undefined)));
-+  for (const [a, b, c] of [['script', 'src'], ['script', 'text'], ['script', 'textContent'], ['script', 'innerText'], ['script', 'innerHTML'], ['div', 'innerHTML'], ['div', 'outerHTML'], ['iframe', 'srcdoc'], ['embed', 'src'], ['object', 'data'], ['object', 'codeBase'], ['object', 'codebase'], ['div', 'onclick'], ['SCRIPT', 'text'], ['zz', 'innerHTML'], ['svg', 'innerHTML', 'http://www.w3.org/2000/svg'], ['#document', 'write'], ['div', 'zz']]) L(a, b, S(c), T.getPropertyType(...[a, b, c].filter((x) => x !== undefined)));
-+  L(t(() => T.getAttributeType()), t(() => T.getAttributeType('a')), t(() => J({ ...T.getTypeMapping(), '*': 0 })), T.getTypeMapping()['*'].attributes.onclick, T.getTypeMapping() === T.getTypeMapping());
-+}
-+})().catch((e) => L('FAILED ' + e.stack));
-+</script>
+diff --git a/tests/pages/platform-timing-import.css b/tests/pages/platform-timing-imp

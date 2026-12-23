@@ -1,0 +1,362 @@
+ort.css
+new file mode 100644
+index 0000000..254312b
+--- /dev/null
++++ b/tests/pages/platform-timing-import.css
+@@ -0,0 +1 @@
++@import url(platform-timing.css?import);
+diff --git a/tests/pages/platform-timing.chromium b/tests/pages/platform-timing.chromium
+new file mode 100644
+index 0000000..9f8ee6e
+--- /dev/null
++++ b/tests/pages/platform-timing.chromium
+@@ -0,0 +1,67 @@
++Failed to load resource: the server responded with a status of 404 (Not Found)
++Failed to load resource: the server responded with a status of 404 (Not Found)
++timing [object PerformanceTiming] true navigationStart,unloadEventStart,unloadEventEnd,redirectStart,redirectEnd,fetchStart,domainLookupStart,domainLookupEnd,connectStart,connectEnd,secureConnectionStart,requestStart,responseStart,responseEnd,domLoading,domInteractive,domContentLoadedEventStart,domContentLoadedEventEnd,domComplete,loadEventStart,loadEventEnd,toJSON,constructor connectEnd,connectStart,domComplete,domContentLoadedEventEnd,domContentLoadedEventStart,domInteractive,domLoading,domainLookupEnd,domainLookupStart,fetchStart,loadEventEnd,loadEventStart,navigationStart,redirectEnd,redirectStart,requestStart,responseEnd,responseStart,secureConnectionStart,unloadEventEnd,unloadEventStart
++navigation [object PerformanceNavigation] true {"type":0,"redirectCount":0} type,redirectCount,TYPE_NAVIGATE,TYPE_RELOAD,TYPE_BACK_FORWARD,TYPE_RESERVED,toJSON,constructor 2
++page PerformanceNavigationTiming platform-timing.html 300 true true 200 http/1.1 text/html navigate 0 navigation non-blocking 0 true true true true true
++its members name,entryType,startTime,duration,navigationId,initiatorType,deliveryType,nextHopProtocol,renderBlockingStatus,contentType,contentEncoding,redirectStart,redirectEnd,fetchStart,domainLookupStart,domainLookupEnd,connectStart,secureConnectionStart,connectEnd,requestStart,responseStart,firstInterimResponseStart,finalResponseHeadersStart,responseEnd,transferSize,encodedBodySize,decodedBodySize,responseStatus,serverTiming,unloadEventStart,unloadEventEnd,domInteractive,domContentLoadedEventStart,domContentLoadedEventEnd,domComplete,loadEventStart,loadEventEnd,type,redirectCount
++in order redirectStart,redirectEnd redirectStart,redirectEnd true 0 0 0
++logo.png?1x img 200 459 159 159 non-blocking image/png http/1.1 false true true
++logo.png?bg css 200 459 159 159 non-blocking image/png http/1.1 false true true
++logo.png?img img 200 459 159 159 non-blocking image/png http/1.1 false true true
++logo.png?source img 200 459 159 159 non-blocking image/png http/1.1 false true true
++missing.js script 404 300 0 0 non-blocking text/plain http/1.1 false true true
++nothing.png img 404 309 9 9 non-blocking text/plain http/1.1 false true true
++platform-timing-frame.html iframe 200 353 53 53 non-blocking text/html http/1.1 false true true
++platform-timing-import.css link 200 341 41 41 blocking text/css http/1.1 false true true
++platform-timing.css?body link 200 322 22 22 non-blocking text/css http/1.1 false true true
++platform-timing.css?head link 200 322 22 22 blocking text/css http/1.1 false true true
++platform-timing.css?import css 200 322 22 22 blocking text/css http/1.1 false true true
++platform-timing.css?print link 200 322 22 22 non-blocking text/css http/1.1 false true true
++platform-timing.js?async script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
++platform-timing.js?body script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
++platform-timing.js?bodyasync script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
++platform-timing.js?bodydefer script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
++platform-timing.js?defer script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
++platform-timing.js?head script 200 342 42 42 blocking text/javascript http/1.1 false true true
++platform-timing.js?module script 200 342 42 42 non-blocking text/javascript http/1.1 false true true
++by their start true true
++paint ["PerformancePaintTiming first-paint true 0","PerformancePaintTiming first-contentful-paint true 0"]
++seen ["VisibilityStateEntry visible 0 0"] true TypeError: Failed to construct 'PerformanceResourceTiming': Illegal constructor  TypeError: Failed to construct 'PerformanceNavigationTiming': Illegal constructor 
++cleared 0
++images img:logo.png?new
++a script script:platform-timing.js?dyn
++a sheet link:platform-timing.css?dyn
++import() script:platform-timing.js?import
++fetch fetch:platform-timing.js?1 fetch:platform-timing.js?2 fetch:platform-timing.js?3
++after its body 1
++a task later fetch:platform-timing.js?body
++at once 1
++XMLHttpRequest, sync xmlhttprequest:platform-timing.js?sync
++state 2 0
++state 3 0
++state 4 1
++loadend 1
++XMLHttpRequest xmlhttprequest:platform-timing.js?x
++data: 
++Failed to load resource: the server responded with a status of 404 (Not Found)
++Access to fetch at 'http://localhost:PORT/platform-timing.js?refused' from origin 'http://127.0.0.1:PORT' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
++Failed to load resource: net::ERR_FAILED
++Failed to fetch
++missing.txt fetch 404 309 9 9 non-blocking text/plain http/1.1 false true true
++there/platform-timing.js?no-cors fetch 0 0 0 0 non-blocking - - false false false
++there/platform-timing.js?refused fetch 0 0 0 0 non-blocking - - false false false
++there/platform-timing.js?allowed&h=Timing-Allow-Origin:* fetch 0 342 42 42 non-blocking - http/1.1 false true true
++there/platform-timing.js?listed&h=Timing-Allow-Origin:http://a.test,http://127.0.0.1:PORT fetch 0 342 42 42 non-blocking - http/1.1 false true true
++there/platform-timing.js?another&h=Timing-Allow-Origin:http://a.test fetch 0 0 0 0 non-blocking - - false false false
++there/platform-timing.js?cors&h=Access-Control-Allow-Origin:* fetch 200 0 0 0 non-blocking text/javascript - false false false
++there/platform-timing.js?cors-tao&h=Access-Control-Allow-Origin:*&h=Timing-Allow-Origin:* fetch 200 342 42 42 non-blocking text/javascript http/1.1 false true true
++platform-timing.js?go&s=302&h=Location:/platform-timing.js?went fetch 200 342 42 42 non-blocking text/javascript http/1.1 true true true
++platform-timing.js?st&h=Server-Timing:db;dur=53;desc=%22a%20b%22,cache;desc=x,total,,;dur=1,odd;DUR=x;desc fetch 200 342 42 42 non-blocking text/javascript http/1.1 false true true  [{"name":"db","duration":53,"description":"a b"},{"name":"cache","duration":0,"description":"x"},{"name":"total","duration":0,"description":""}]
++its text
++observed platform-timing.js?o
++the same true true 0 true
++buffered navigation,paint,paint,resource,visibility-state
++pushed platform-timing.html 0
++full resourcetimingbufferfull false false Event true 1 0
++end 3 1
++cleared 0
+diff --git a/tests/pages/platform-timing.css b/tests/pages/platform-timing.css
+new file mode 100644
+index 0000000..f375b17
+--- /dev/null
++++ b/tests/pages/platform-timing.css
+@@ -0,0 +1 @@
++body { color: green }
+diff --git a/tests/pages/platform-timing.html b/tests/pages/platform-timing.html
+new file mode 100644
+index 0000000..4a2b8c7
+--- /dev/null
++++ b/tests/pages/platform-timing.html
+@@ -0,0 +1,64 @@
++<!doctype html><html><head><meta charset=utf-8><title>What the page's time went to</title>
++<!-- performance's entries for the page and what it loaded: which there are, who asked for each, what each says; the older timing
++     and navigation; the paint and the visibility entries; what comes later, by an image, a script, a sheet, fetch, XMLHttpRequest,
++     import(); across origins, with and without Timing-Allow-Origin; the buffer, full; observers of it all. Served by
++     tests/net/platform.js -->
++<link rel=stylesheet href="platform-timing.css?head"><link rel=stylesheet href="platform-timing.css?print" media=print><link rel=icon href="logo.png?icon">
++<link rel=stylesheet href="platform-timing-import.css">
++<script src="platform-timing.js?head"></script><script async src="platform-timing.js?async"></script><script defer src="platform-timing.js?defer"></script><script type=module src="platform-timing.js?module"></script>
++<style>body { background: url(logo.png?bg) } i { background: url(logo.png?none) }</style>
++</head><body><p>x</p>
++<link rel=stylesheet href="platform-timing.css?body"><script src="platform-timing.js?body"></script><script src="platform-timing.js?body"></script><script src="platform-timing.js?bodyasync" async></script><script src="platform-timing.js?bodydefer" defer></script>
++<script src="missing.js"></script>
++<img src="logo.png?img"><img src="logo.png?img"><img src="nothing.png"><picture><source srcset="logo.png?source"><img src="logo.png?fallback"></picture><img srcset="logo.png?1x 1x, logo.png?2x 2x"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
++<iframe src="platform-timing-frame.html"></iframe>
++<script>
++const J = JSON.stringify, L = (...a) => console.log(a.map((x) => typeof x === 'string' ? x : x === undefined ? 'undefined' : J(x)).join(' '));
++const t = (f) => { try { return f(); } catch (e) { return e.name + ': ' + e.message + ' ' + (e.code ?? ''); } };
++const P = performance, O = PerformanceObserver, W = (ms) => new Promise((r) => setTimeout(r, ms));
++const here = location.origin + '/', there = here.replace('127.0.0.1', 'localhost');
++const nm = (e) => e.name.replace(here, '').replace(there, 'there/');
++const say = (r) => [nm(r), r.initiatorType, r.responseStatus, r.transferSize, r.encodedBodySize, r.decodedBodySize, r.renderBlockingStatus, r.contentType || '-', r.nextHopProtocol || '-', r.redirectStart > 0, r.requestStart > 0, r.responseStart > 0, r.deliveryType, r.serverTiming.length ? J(r.serverTiming) : ''].join(' ').trim();
++const all = () => P.getEntriesByType('resource'), names = () => all().map((r) => r.initiatorType + ':' + nm(r)).join(' ');
++const G = (u, o) => fetch(u, o).then((r) => r.text());
++const R = (w) => { L(w, names()); P.clearResourceTimings(); };
++L('timing', String(P.timing), P.timing === P.timing, Object.getOwnPropertyNames(PerformanceTiming.prototype).join(), Object.keys(P.timing.toJSON()).sort().join());
++L('navigation', String(P.navigation), P.navigation === P.navigation, P.navigation, Object.getOwnPropertyNames(PerformanceNavigation.prototype).join(), PerformanceNavigation.TYPE_BACK_FORWARD);
++addEventListener('load', async () => {
++  await W(200);
++  const n = P.getEntriesByType('navigation')[0], T = P.timing;
++  L('page', [n.constructor.name, nm(n), n.transferSize - n.encodedBodySize, n.encodedBodySize === n.decodedBodySize, n.encodedBodySize > 5000, n.responseStatus, n.nextHopProtocol, n.contentType, n.type, n.redirectCount, n.initiatorType, n.renderBlockingStatus, n.startTime].join(' '), n === P.getEntriesByType('navigation')[0], n === P.getEntries()[0], P.getEntriesByName(location.href)[0] === n, n.duration === n.loadEventEnd, n.name === location.href);
++  L('its members', Object.keys(n.toJSON()).filter((k) => !/^(confidence|notRestoredReasons|criticalCHRestart|activationStart|worker)/.test(k)).join());
++  const steps = ['redirectStart', 'redirectEnd', 'fetchStart', 'domainLookupStart', 'domainLookupEnd', 'connectStart', 'connectEnd', 'requestStart', 'responseStart', 'responseEnd', 'domInteractive', 'domContentLoadedEventStart', 'domContentLoadedEventEnd', 'domComplete', 'loadEventStart', 'loadEventEnd'];
++  const rising = (o, z) => { let last = z; return steps.map((k) => { const v = o[k]; if (!v) return k; const ok = v >= last; last = v; return ok; }).filter((x) => x !== true).join(); };
++  L('in order', rising(n, 0), rising(T, T.navigationStart), T.navigationStart === Math.floor(P.timeOrigin), T.unloadEventStart, T.secureConnectionStart, n.unloadEventStart);
++  for (const s of all().map(say).sort()) L(s);
++  L('by their start', all().every((r, i, a) => !i || a[i - 1].startTime <= r.startTime), all().every((r) => r.startTime <= r.fetchStart && r.duration === r.responseEnd - r.startTime && r.entryType === 'resource'));
++  L('paint', P.getEntriesByType('paint').map((e) => [e.constructor.name, e.name, e.startTime > 0, e.duration].join(' ')));
++  L('seen', P.getEntriesByType('visibility-state').map((e) => [e.constructor.name, e.name, e.startTime, e.duration].join(' ')), Object.getOwnPropertyNames(PerformanceResourceTiming.prototype).includes('toJSON'), t(() => new PerformanceResourceTiming()), t(() => new PerformanceNavigationTiming()));
++  P.clearResourceTimings(); L('cleared', all().length);
++  // what comes later, each once it is there
++  const im = new Image(); im.src = 'logo.png?img'; await im.decode(); const im2 = new Image(); im2.src = 'logo.png?new'; await im2.decode(); document.body.append(im2); await W(20); R('images');
++  const s = document.createElement('script'); s.src = 'platform-timing.js?dyn'; document.head.append(s); await new Promise((r) => { s.onload = r; }); await W(0); R('a script');
++  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'platform-timing.css?dyn'; document.head.append(l); await new Promise((r) => { l.onload = r; }); await W(0); R('a sheet');
++  await import('./platform-timing.js?import'); await W(0); R('import()');
++  await G('platform-timing.js?1'); await G(new Request('platform-timing.js?2')); await G('platform-timing.js?3', { method: 'POST', body: 'x' }); await W(20); R('fetch');
++  await G('platform-timing.js?body'); L('after its body', all().length); await W(0); R('a task later');
++  const x = new XMLHttpRequest(); x.open('GET', 'platform-timing.js?sync', false); x.send(); L('at once', all().length); R('XMLHttpRequest, sync');
++  const y = new XMLHttpRequest(); y.open('GET', 'platform-timing.js?x'); y.onreadystatechange = () => { L('state', y.readyState, all().length); }; await new Promise((r) => { y.onloadend = r; y.send(); }); L('loadend', all().length); await W(10); R('XMLHttpRequest');
++  await G('data:,x'); await W(20); R('data:');
++  await G('missing.txt'); await G(there + 'platform-timing.js?no-cors', { mode: 'no-cors' }); await G(there + 'platform-timing.js?refused').catch((e) => L(e.message));
++  await G(there + 'platform-timing.js?allowed&h=Timing-Allow-Origin:*', { mode: 'no-cors' }); await G(there + 'platform-timing.js?listed&h=Timing-Allow-Origin:http://a.test,' + location.origin, { mode: 'no-cors' }); await G(there + 'platform-timing.js?another&h=Timing-Allow-Origin:http://a.test', { mode: 'no-cors' });
++  await G(there + 'platform-timing.js?cors&h=Access-Control-Allow-Origin:*'); await G(there + 'platform-timing.js?cors-tao&h=Access-Control-Allow-Origin:*&h=Timing-Allow-Origin:*');
++  await G('platform-timing.js?go&s=302&h=Location:/platform-timing.js?went'); await G('platform-timing.js?st&h=Server-Timing:db;dur=53;desc="a b",cache;desc=x,total,,;dur=1,odd;DUR=x;desc');
++  await W(50); for (const r of all()) L(say(r)); P.clearResourceTimings();
++  // observed
++  const ob = new O((l) => L('observed', l.getEntries().map(nm).join())); ob.observe({ type: 'resource' }); G('platform-timing.js?o').then(() => L('its text')); await W(100);
++  const e = all()[0]; L('the same', e === all()[0], e === P.getEntriesByName(here + 'platform-timing.js?o')[0], P.getEntriesByName('platform-timing.js?o').length, e === P.getEntries().at(-1)); ob.disconnect();
++  await new Promise((r) => { const seen = []; const b = new O((l) => { seen.push(...l.getEntries().map((e) => e.entryType)); b.disconnect(); r(L('buffered', seen.sort().join())); }); for (const type of ['navigation', 'paint', 'resource', 'visibility-state']) b.observe({ type, buffered: true }); });
++  history.pushState(1, '', '?pushed'); L('pushed', nm(n), P.getEntriesByName(location.href).length); history.replaceState(1, '', here + 'platform-timing.html');
++  // the buffer
++  P.setResourceTimingBufferSize(1); P.clearResourceTimings(); let k = 0; P.onresourcetimingbufferfull = (e) => { L('full', e.type, e.bubbles, e.cancelable, e.constructor.name, e.target === P, all().length, k); if (k++ < 1) P.setResourceTimingBufferSize(3); };
++  const late = [1, 2, 3].map((i) => { const m = new Image(); m.src = 'logo.png?late' + i; return m; }); await W(200); L('end', all().length, k); P.clearResourceTimings(); L('cleared', all().length);
++});
++</script></body></html>
+diff --git a/tests/pages/platform-timing.js b/tests/pages/platform-timing.js
+new file mode 100644
+index 0000000..36c1f8b
+--- /dev/null
++++ b/tests/pages/platform-timing.js
+@@ -0,0 +1 @@
++window.loaded = (window.loaded || 0) + 1;
+diff --git a/tests/pages/platform-trusted.chromium b/tests/pages/platform-trusted.chromium
+new file mode 100644
+index 0000000..33b4eaa
+--- /dev/null
++++ b/tests/pages/platform-trusted.chromium
+@@ -0,0 +1,45 @@
++3:a|1|2 "3:a|1|2" true [object TrustedHTML] 3:a|1|2 3:a|1|2 
++"" obj TypeError: Failed to execute 'createHTML' on 'TrustedTypePolicy': 1 argument required, but only 0 present.  TypeError: Failed to execute 'createHTML' on 'TrustedTypePolicy': Cannot convert a Symbol value to a string 
++true false false TypeError: Failed to execute 'isHTML' on 'TrustedTypePolicyFactory': 1 argument required, but only 0 present.  false true false false
++ true true "" true true null
++true default TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Policy with name "default" already exists. 
++<b>x</b>
++3:a|1|2
++TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Failed to read the 'createHTML' property from 'TrustedTypePolicyOptions': The given value is not a function.  TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': The provided value is not of type 'TrustedTypePolicyOptions'.  q q TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Cannot convert a Symbol value to a string   TypeError: Failed to execute 'createHTML' on 'TrustedTypePolicy': Policy a b's TrustedTypePolicyOptions did not specify a 'createHTML' member.  TypeError: Failed to execute 'createPolicy' on 'TrustedTypePolicyFactory': Failed to read the 'createHTML' property from 'TrustedTypePolicyOptions': The given value is not a function. 
++get script
++get url
++this false true 1
++RangeError: mine  TypeError: Illegal invocation  TypeError: Illegal invocation  TypeError: Failed to construct 'TrustedTypePolicy': Illegal constructor  TypeError: Failed to construct 'TrustedTypePolicyFactory': Illegal constructor 
++script src undefined TrustedScriptURL
++SCRIPT SRC undefined TrustedScriptURL
++iframe srcdoc undefined TrustedHTML
++embed src undefined TrustedScriptURL
++object data undefined TrustedScriptURL
++object codebase undefined TrustedScriptURL
++div onclick undefined TrustedScript
++div onzz undefined null
++a href undefined null
++zz onclick undefined TrustedScript
++script src http://www.w3.org/2000/svg null
++script href http://www.w3.org/2000/svg TrustedScriptURL
++script href http://www.w3.org/2000/svg TrustedScriptURL
++script text undefined null
++script src undefined TrustedScriptURL
++script text undefined TrustedScript
++script textContent undefined TrustedScript
++script innerText undefined TrustedScript
++script innerHTML undefined TrustedHTML
++div innerHTML undefined TrustedHTML
++div outerHTML undefined TrustedHTML
++iframe srcdoc undefined TrustedHTML
++embed src undefined TrustedScriptURL
++object data undefined TrustedScriptURL
++object codeBase undefined TrustedScriptURL
++object codebase undefined null
++div onclick undefined null
++SCRIPT text undefined TrustedScript
++zz innerHTML undefined TrustedHTML
++svg innerHTML http://www.w3.org/2000/svg TrustedHTML
++#document write undefined null
++div zz undefined null
++TypeError: Failed to execute 'getAttributeType' on 'TrustedTypePolicyFactory': 2 arguments required, but only 0 present.  TypeError: Failed to execute 'getAttributeType' on 'TrustedTypePolicyFactory': 2 arguments required, but only 1 present.  {"embed":{"attributes":{"src":"TrustedScriptURL"},"properties":{"src":"TrustedScriptURL"}},"iframe":{"attributes":{"srcdoc":"TrustedHTML"},"properties":{"srcdoc":"TrustedHTML"}},"object":{"attributes":{"codebase":"TrustedScriptURL","data":"TrustedScriptURL"},"properties":{"codeBase":"TrustedScriptURL","data":"TrustedScriptURL"}},"script":{"attributes":{"src":"TrustedScriptURL","href":"TrustedScriptURL"},"properties":{"innerText":"TrustedScript","src":"TrustedScriptURL","text":"TrustedScript","textContent":"TrustedScript","href":"TrustedScriptURL"}},"*":0} TrustedScript false
+diff --git a/tests/pages/platform-trusted.html b/tests/pages/platform-trusted.html
+new file mode 100644
+index 0000000..408417b
+--- /dev/null
++++ b/tests/pages/platform-trusted.html
+@@ -0,0 +1,23 @@
++<!doctype html><meta charset=utf-8><title>Trusted Types</title>
++<!-- trustedTypes: policies and what they make, each kind told from a text, which attribute and property wants which; a page
++     that does not ask for them to be enforced -->
++<body><script>
++const J = JSON.stringify, S = (x) => { try { return typeof x === 'string' ? x : x === undefined ? 'undefined' : typeof x === 'number' ? String(x) : J(x) ?? String(x); } catch (e) { return '[' + e.message + ']'; } }, L = (...a) => console.log(a.map(S).join(' '));
++const t = (f) => { try { return f(); } catch (e) { return (e && e.name) + ': ' + (e && e.message) + ' ' + (e?.code ?? ''); } };
++const at = async (f) => { try { return await f(); } catch (e) { return 'rejected ' + (e && e.name) + ': ' + (e && e.message) + ' ' + (e?.code ?? '') + (typeof e === 'string' ? e : ''); } };
++const own = (o) => Object.getOwnPropertyNames(o).join(), wait = (ms) => new Promise((k) => setTimeout(k, ms));
++(async () => {
++{ // trusted types
++  const T = trustedTypes, p = T.createPolicy('p', { createHTML: (...a) => a.length + ':' + a.join('|'), createScript: () => null, createScriptURL: () => ({ toString: () => 'obj' }) });
++  const h = p.createHTML('a', 1, 2); L(String(h), J(h), h instanceof TrustedHTML, Object.prototype.toString.call(h), h.toString(), h + '', own(h)); L(J(String(p.createScript('x'))), String(p.createScriptURL('x')), t(() => J(p.createHTML())), t(() => p.createHTML(Symbol('q'))));
++  L(T.isHTML(h), T.isScript(h), T.isHTML(p.createScript('')), t(() => T.isHTML()), T.isHTML(null), T.isScriptURL(p.createScriptURL('')), T.isHTML(Object.create(h)), T.isHTML({ toString: () => 'x' }));
++  L(String(T.emptyHTML), T.emptyHTML === T.emptyHTML, T.emptyScript === T.emptyScript, J(T.emptyHTML), T.emptyHTML instanceof TrustedHTML, T.isHTML(T.emptyHTML), T.defaultPolicy);
++  const d = T.createPolicy('default', { createHTML: (s, ty, sink) => { L('default', s, ty, sink); return s.toUpperCase(); } }); L(T.defaultPolicy === d, d.name, t(() => T.createPolicy('default', {}))); const e = document.createElement('div'); e.innerHTML = '<b>x</b>'; L(e.innerHTML); e.innerHTML = h; L(e.innerHTML);
++  L(t(() => T.createPolicy('q', { createHTML: 5 })), t(() => T.createPolicy('q', 5)), t(() => T.createPolicy('q', null).name), t(() => T.createPolicy('q').name), t(() => T.createPolicy(Symbol('a'))), t(() => T.createPolicy('', {}).name), t(() => T.createPolicy('a b', { createHTML: undefined }).createHTML('')), t(() => T.createPolicy('n', { createHTML: null })));
++  const r = T.createPolicy('r', { createHTML() { L('this', this === undefined, this === globalThis, arguments.length); throw new RangeError('mine'); }, get createScript() { L('get script'); }, get createScriptURL() { L('get url'); } }); L(t(() => r.createHTML('x')), t(() => r.createHTML.call({}, 'x')), t(() => TrustedHTML.prototype.toString.call({})), t(() => new TrustedTypePolicy()), t(() => new TrustedTypePolicyFactory()));
++  for (const [a, b, c, dd] of [['script', 'src'], ['SCRIPT', 'SRC'], ['iframe', 'srcdoc'], ['embed', 'src'], ['object', 'data'], ['object', 'codebase'], ['div', 'onclick'], ['div', 'onzz'], ['a', 'href'], ['zz', 'onclick'], ['script', 'src', 'http://www.w3.org/2000/svg'], ['script', 'href', 'http://www.w3.org/2000/svg'], ['script', 'href', 'http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xlink'], ['script', 'text']]) L(a, b, S(c), T.getAttributeType(...[a, b, c, dd].filter((x) => x !== undefined)));
++  for (const [a, b, c] of [['script', 'src'], ['script', 'text'], ['script', 'textContent'], ['script', 'innerText'], ['script', 'innerHTML'], ['div', 'innerHTML'], ['div', 'outerHTML'], ['iframe', 'srcdoc'], ['embed', 'src'], ['object', 'data'], ['object', 'codeBase'], ['object', 'codebase'], ['div', 'onclick'], ['SCRIPT', 'text'], ['zz', 'innerHTML'], ['svg', 'innerHTML', 'http://www.w3.org/2000/svg'], ['#document', 'write'], ['div', 'zz']]) L(a, b, S(c), T.getPropertyType(...[a, b, c].filter((x) => x !== undefined)));
++  L(t(() => T.getAttributeType()), t(() => T.getAttributeType('a')), t(() => J({ ...T.getTypeMapping(), '*': 0 })), T.getTypeMapping()['*'].attributes.onclick, T.getTypeMapping() === T.getTypeMapping());
++}
++})().catch((e) => L('FAILED ' + e.stack));
++</script>
+diff --git a/tests/pages/platform-xhr.bytes b/tests/pages/platform-xhr.bytes
+new file mode 100644
+index 0000000..53aa310
+--- /dev/null
++++ b/tests/pages/platform-xhr.bytes
+@@ -0,0 +1 @@
++Aé€ÿz
+\ No newline at end of file
+diff --git a/tests/pages/platform-xhr.chromium b/tests/pages/platform-xhr.chromium
+new file mode 100644
+index 0000000..85f4bf1
+--- /dev/null
++++ b/tests/pages/platform-xhr.chromium
+@@ -0,0 +1,53 @@
++null
++loading null
++Blob text/html 5 true false
++[65,233,128,255,122]
++InvalidStateError: Failed to read the 'responseText' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'text' (was 'blob'). InvalidStateError: Failed to read the 'responseXML' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'document' (was 'blob').
++aborted null
++["text/html;charset=UTF-8"] ["text/html"]
++["TEXT/Plain"] ["text/plain"]
++["bogus"] ["text/xml"]
++["a/b;c=d"] ["a/b"]
++["text/plain, text/html"] ["text/plain"]
++[""] ["text/xml"]
++[" a/b "] ["a/b"]
++as ["Image/PNG; a=b"] ["image/png"]
++as ["bogus"] ["application/octet-stream"]
++as [""] ["application/octet-stream"]
++as ["a/b;"] ["application/octet-stream"]
++as ["text/plain; charset=x-user-defined"] ["text/plain"]
++as ["a/ b"] ["application/octet-stream"]
++data text/csv 3
++Failed to load resource: the server responded with a status of 404 (Not Found)
++404 404 true
++failed null 0
++Failed to load resource: net::ERR_UNSAFE_PORT
++bytes 41,fffd,fffd,7a
++["text/plain; charset=iso-8859-1"] 41,e9,20ac,ff,7a
++["text/plain; charset=utf-16le"] e941,ff80
++["text/plain;charset=\"windows-1251\""] 41,439,402,44f,7a
++["text/plain; charset=bogus"] 41,fffd,fffd,7a
++["text/html; charset=x-user-defined"] 41,f7e9,f780,f7ff,7a
++["text/xml"] 41,fffd,fffd,7a
++["application/json; charset=latin1"] 41,e9,20ac,ff,7a
++as ["text/plain; charset=x-user-defined"] 41,f7e9,f780,f7ff,7a
++as ["text/plain;charset=latin1"] 41,e9,20ac,ff,7a
++as ["text/plain"] 41,439,402,44f,7a
++as ["bogus; charset=latin1"] 41,439,402,44f,7a
++as ["charset=latin1"] 41,439,402,44f,7a
++as ["text/html; charset=shift_jis"] 41,9a3e,fffd,7a
++as a header a/b;c=d
++json Ã© ï¿½
++fetch 41,fffd,fffd,7a
++begins with a mark 61 61 61
++at once 41,f7e9,f780,f7ff,7a
++InvalidStateError: Failed to execute 'overrideMimeType' on 'XMLHttpRequest': MimeType cannot be overridden when the state is LOADING or DONE. TypeError: Failed to execute 'overrideMimeType' on 'XMLHttpRequest': Cannot convert a Symbol value to a string
++unsent undefined TypeError: Failed to execute 'overrideMimeType' on 'XMLHttpRequest': 1 argument required, but only 0 present.
++opened anew 41,e9,20ac,ff,7a
++["Content-Type: x/y","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
++["","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
++["Content-Type: multipart/form-data; boundary=----Boundary*,Content-Type: text/x\r","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
++["","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
++["Content-Type: text/plain;charset=UTF-8","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
++["Content-Type: text/html;charset=UTF-8","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
++the end
+diff --git a/tests/pages/platform-xhr.html b/tests/pages/platform-xhr.html
+new file mode 100644
+index 0000000..c5edbde
+--- /dev/null
++++ b/tests/pages/platform-xhr.html
+@@ -0,0 +1,45 @@
++<!doctype html>
++<html lang=en>
++<meta charset=utf-8>
++<title>What an XMLHttpRequest reads its answer as</title>
++<!-- XMLHttpRequest's response as a Blob, its type and whether it is one object; overrideMimeType(): the type of the Blob, the
++     characters of the text (src/script/fetch.c), as Chromium has them; Blobs and forms with files sent, what is told of an
++     upload. Served (tests/integ/script-platform.sh). -->
++<body>
++<script>
++const L = (...a) => console.log(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x)));
++const t = f => { try { return f(); } catch (e) { return `${e.name}: ${e.message}`; } };
++const x = (u, o = {}) => new Promise(done => {
++  const q = new XMLHttpRequest(); q.open(o.method || 'GET', u, !o.sync);
++  if (o.type !== undefined) q.responseType = o.type;
++  if (o.mime !== undefined) q.overrideMimeType(o.mime);
++  if (o.on) o.on(q);
++  q.onloadend = () => done(q); q.send(o.body); if (o.sync) done(q);
++});
++const bytes = 'platform-xhr.bytes', typed = c => bytes + '?h=Content-Type:' + encodeURIComponent(c);
++(async () => {
++// a Blob, once
++{ const q = await x(typed('Text/HTML; charset=UTF-8'), { type: 'blob', on: q => { L(q.response); q.onreadystatechange = () => { if (q.readyState === 3) L('loading', q.response); }; } });
++  const b = q.response; L(b.constructor.name, b.type, b.size, b === q.response, b instanceof File); L([...new Uint8Array(await b.arrayBuffer())]); L(t(() => q.responseText), t(() => q.responseXML)); q.abort(); L('aborted', q.response); }
++for (const c of ['text/html;charset=UTF-8', 'TEXT/Plain', 'bogus', 'a/b;c=d', 'text/plain, text/html', '', ' a/b ']) L([c], [(await x(typed(c), { type: 'blob' })).response.type]);
++for (const m of ['Image/PNG; a=b', 'bogus', '', 'a/b;', 'text/plain; charset=x-user-defined', 'a/ b']) L('as', [m], [(await x(bytes, { type: 'blob', mime: m })).response.type]);
++{ const q = await x('data:Text/CSV;charset=latin1,abc', { type: 'blob' }); L('data', q.response.type, q.response.size); }
++{ const q = await x('/nowhere?s=404', { type: 'blob' }); L('404', q.status, q.response.size > 0); const e = new XMLHttpRequest(); e.open('GET', 'http://localhost:1/'); e.responseType = 'blob'; e.onerror = () => L('failed', e.response, e.status); e.send(); await new Promise(r => setTimeout(r, 100)); }
++// the text's characters: of the answer's type, of the one put in its place
++const codes = s => [...s].map(c => c.codePointAt(0).toString(16)).join();
++L('bytes', codes((await x(bytes)).responseText));
++for (const c of ['text/plain; charset=iso-8859-1', 'text/plain; charset=utf-16le', 'text/plain;charset="windows-1251"', 'text/plain; charset=bogus', 'text/html; charset=x-user-defined', 'text/xml', 'application/json; charset=latin1']) L([c], codes((await x(typed(c))).responseText));
++for (const m of ['text/plain; charset=x-user-defined', 'text/plain;charset=latin1', 'text/plain', 'bogus; charset=latin1', 'charset=latin1', 'text/html; charset=shift_jis']) L('as', [m], codes((await x(typed('text/plain; charset=windows-1251'), { mime: m })).responseText));
++L('as a header', (await x(typed('a/b;c=d'), { mime: 'x/y;z=w' })).getResponseHeader('content-type'));
++L('json', (await x('data:application/json;charset=latin1,%22%C3%A9%22', { type: 'json' })).response, (await x('data:application/json,%22%E9%22', { type: 'json', mime: 'text/plain;charset=latin1' })).response);
++L('fetch', codes(await (await fetch(typed('text/plain; charset=iso-8859-1'))).text()));
++L('begins with a mark', codes((await x('data:text/plain;charset=latin1,%EF%BB%BFa')).responseText), codes((await x('data:text/plain;charset=latin1,%FF%FEa%00')).responseText), codes((await x('data:text/plain,%FF%FEa%00')).responseText));
++{ const q = await x(bytes, { sync: true, mime: 'text/plain; charset=x-user-defined' }); L('at once', codes(q.responseText)); L(t(() => q.overrideMimeType('a/b')), t(() => q.overrideMimeType(Symbol()))); }
++{ const q = new XMLHttpRequest(); L('unsent', t(() => q.overrideMimeType('a/b')), t(() => q.overrideMimeType())); q.open('GET', bytes); q.overrideMimeType('text/plain; charset=latin1'); q.open('GET', bytes); await new Promise(r => { q.onload = r; q.send(); }); L('opened anew', codes(q.responseText)); }
++// what is sent
++const echo = async b => { const told = []; const q = await x('/echo', { method: 'POST', body: b, on: q => { for (const n of ['loadstart', 'progress', 'load', 'loadend']) q.upload['on' + n] = e => told.push([n, e.loaded > 0, e.total > 0].join()); } }); return [q.responseText.split('\n').filter(l => /^content-type/i.test(l)).join().replace(/----(WebKit|Ambitious)FormBoundary.{16}/, '----Boundary*'), told.join(' ')]; };
++const f = new FormData(); f.append('a', new File(['q'], 'n.txt', { type: 'text/x' }));
++L(await echo(new Blob(['abc'], { type: 'x/y' }))); L(await echo(new Blob(['abc']))); L(await echo(f)); L(await echo(new Uint8Array([1, 2]))); L(await echo('t')); L(await echo(document));
++L('the end');
++})().catch(e => L('failed', e.stack));
++</script>

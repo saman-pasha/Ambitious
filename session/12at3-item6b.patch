@@ -1,13 +1,11 @@
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ src/beacon.c	2026-12-23 22:14:00.912770752 +0000
-@@ -0,0 +1,49 @@
-+/* src/script/beacon.c -- navigator.sendBeacon() (Beacon 3; Phase 12at, item 3): a POST no script waits for, which carries
-+   what a fetch may and is sent when its page is left, too. Its answer is told to no one but the console, when a rule or the
-+   network refused it.
-+
-+   A page's beacons and its fetches with keepalive share 64 KiB of bodies on their way (Fetch 4.6, "in-flight keepalive
-+   bytes"): a beacon past them is not sent (false), a fetch fails. A beacon's are on their way until its answer has come, a
-+   fetch's until its response's body is read. */
++++ src/leave.c	2026-12-23 23:16:18.630018745 +0000
+@@ -0,0 +1,40 @@
++/* src/script/leave.c -- what a page is told when another takes its place, in Chromium 159's order (tests/pages/platform-leave.html,
++   the server's log of it; HTML 7.4.6 and the Page Visibility API; Phase 12at, item 3): pagehide at its window, while it is
++   visible still; then its document is hidden, and visibilitychange and webkitvisibilitychange say so; then each of its frames
++   the same. What it asks for then goes out, a beacon or a fetch with keepalive; a timeout it sets then never comes, for its
++   tasks are over. */
 +#include <stdio.h>
 +#include <string.h>
 +#include <stdlib.h>
@@ -17,256 +15,181 @@
 +amb_interface(net);
 +amb_interface(script);
 +#include "../js/js.h"
-+#include "../net/url.h"
 +#include "host.h"
 +#include "script.h"
 +#include "idl.h"
-+#include "idl/beacon.h"
++#include "idl/platform.h"
 +
-+int sh_utf8(js_vm *vm, jv v, vector<char> *out);
-+int sh_body_of(js_vm *vm, jv v, vector<char> *out, vector<char> *type);
-+int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out);
-+void script_fetch_beacon(js_vm *vm, const vector<char> *url, const vector<char> *type, const vector<char> *body, int cors);
-+
-+/* a type a form's body may have (Fetch 2.2.2's safelisted Content-Type): sent across origins without asking first */
-+static int bc_simple(const vector<char> *type) {
-+    static const char *const forms[3] = { "application/x-www-form-urlencoded", "multipart/form-data", "text/plain" };
-+    size_t n = 0;
-+    while (n < len(*type) && data(*type)[n] != ';') n++;
-+    while (n && data(*type)[n - 1] == ' ') n--;
-+    if (len(*type) > 128) return 0;
-+    for (int i = 0; i < 3; i++) if (n == strlen(forms[i]) && memcmp(data(*type), forms[i], n) == 0) return 1;
-+    return !len(*type);
++static void lv_fire(js_vm *vm, uint32_t target, uint32_t iface, const char *type, uint32_t flags) {
++    if (vm->throwing == 2) return;
++    sh_dispatch(vm, target, sh_event_of(vm, iface, js_atom_ascii(vm, type), EV_TRUSTED | EV_BUBBLES | flags));
++    if (vm->throwing == 1) vm->throwing = 0;
++    sh_checkpoint(vm);
 +}
-+
-+jv script_beacon_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
-+    vector<char> ref, url, body, type;
-+    if (!sh_utf8(vm, js_arg(vm, args, argc, 0), &ref) || !sh_body_of(vm, js_arg(vm, args, argc, 1), &body, &type)) return JV_HOLE;
-+    if (!script_url_resolve(vm, data(ref), len(ref), &url)) return idl_throw(vm, "The URL argument is ill-formed or unsupported.");
-+    size_t n = len(url), at = n > 8 && memcmp(data(url), "https://", 8) == 0 ? 8 : 7;
-+    if (n < 8 || (at == 7 && memcmp(data(url), "http://", 7) != 0)) return idl_throw(vm, "Beacons are only supported over HTTP(S).");
-+    for (; at < n && data(url)[at] != '/'; at++) if (data(url)[at] == '@') return JV_FALSE;
-+    if (!script_alive_take(vm, (uint32_t)len(body))) return JV_FALSE;
-+    script_fetch_beacon(vm, &url, &type, &body, !bc_simple(&type));
-+    return JV_TRUE;
++/* the page is left (its script, its user's click or a form has navigated it): once */
++void script_page_left(js_vm *vm) {
++    struct js_host *h = vm->host;
++    if (h->left || !h->ready) return;
++    h->left = 1;
++    lv_fire(vm, JS_WINDOW, IDL_PageTransitionEvent, "pagehide", EV_CANCELABLE | EV_OF_DOC);
++    uint32_t d = jv_idx(sh_wrap(vm, 1));
++    idl_set_field(vm, d, Document_hidden, JV_TRUE);
++    idl_set_field(vm, d, Document_webkitHidden, JV_TRUE);
++    idl_set_field(vm, d, Document_visibilityState, sh_cstr(vm, "hidden"));
++    idl_set_field(vm, d, Document_webkitVisibilityState, sh_cstr(vm, "hidden"));
++    lv_fire(vm, 1, IDL_Event, "visibilitychange", 0);
++    lv_fire(vm, 1, IDL_Event, "webkitvisibilitychange", 0);
++    script_frames_left(vm);
 +}
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ src/beacon.pl	2026-12-23 22:14:00.908883314 +0000
-@@ -0,0 +1,3 @@
-+%% navigator.sendBeacon() (src/script/beacon.c).
-+area(beacon).
-+interface('Navigator', [sendBeacon]).
---- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ src/body.c	2026-12-23 22:13:16.777183396 +0000
-@@ -0,0 +1,186 @@
-+/* src/script/body.c -- what a request and a response carry (Fetch 2.2.4 and 5.3; Phase 12at, item 3): a value made bytes and
-+   the type they are sent with ("extract a body"), and a body read as a Blob, as bytes or as the entries of a form.
++++ src/leave.c	2026-12-23 23:16:18.630018745 +0000
+@@ -0,0 +1,40 @@
++/* src/script/leave.c -- what a page is told when another takes its place, in Chromium 159's order (tests/pages/platform-leave.html,
++   the server's log of it; HTML 7.4.6 and the Page Visibility API; Phase 12at, item 3): pagehide at its window, while it is
++   visible still; then its document is hidden, and visibilitychange and webkitvisibilitychange say so; then each of its frames
++   the same. What it asks for then goes out, a beacon or a fetch with keepalive; a timeout it sets then never comes, for its
++   tasks are over. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "idl/platform.h"
 +
-+   A Blob's bytes keep its type, a FormData becomes a multipart/form-data body with a boundary of its own (input.c), a
++static void lv_fire(js_vm *vm, uint32_t target, uint32_t iface, const char *type, uint32_t flags) {
++    if (vm->throwing == 2) return;
++    sh_dispatch(vm, target, sh_event_of(vm, iface, js_atom_ascii(vm, type), EV_TRUSTED | EV_BUBBLES | flags));
++    if (vm->throwing == 1) vm->throwing = 0;
++    sh_checkpoint(vm);
++}
++/* the page is left (its script, its user's click or a form has navigated it): once */
++void script_page_left(js_vm *vm) {
++    struct js_host *h = vm->host;
++    if (h->left || !h->ready) return;
++    h->left = 1;
++    lv_fire(vm, JS_WINDOW, IDL_PageTransitionEvent, "pagehide", EV_CANCELABLE | EV_OF_DOC);
++    uint32_t d = jv_idx(sh_wrap(vm, 1));
++    idl_set_field(vm, d, Document_hidden, JV_TRUE);
++    idl_set_field(vm, d, Document_webkitHidden, JV_TRUE);
++    idl_set_field(vm, d, Document_visibilityState, sh_cstr(vm, "hidden"));
++    idl_set_field(vm, d, Document_webkitVisibilityState, sh_cstr(vm, "hidden"));
++    lv_fire(vm, 1, IDL_Event, "visibilitychange", 0);
++    lv_fire(vm, 1, IDL_Event, "webkitvisibilitychange", 0);
++    script_frames_left(vm);
++}
+--- /dev/null	2026-12-23 00:38:09.160619353 +0000
++++ apply_url.py	2026-12-23 23:09:21.147878485 +0000
+@@ -0,0 +1,35 @@
++# apply_url.py -- what needs 12bo's URL and URLSearchParams: URL's two statics, a URLSearchParams as a body; run at the tree's top
++def edit(p, *subs):
++    s = open(p).read()
++    for old, new in subs:
++        assert s.count(old) == 1, (p, s.count(old), old[:100])
++        s = s.replace(old, new)
++    open(p, 'w').write(s)
++edit('src/script/url.c',
++     ('#include "idl/url.h"\n', '#include "blob.h"\n#include "idl/url.h"\n'),
++     ('''    /* there is no Blob here, the one thing a blob: URL is made of */
++    case URL_static_createObjectURL: return idl_throw(vm, "Overload resolution failed.");
++    case URL_static_revokeObjectURL: return JV_UNDEF;
++''', '''    case URL_static_createObjectURL: return sh_object_url(vm, js_arg(vm, args, argc, 0));
++    case URL_static_revokeObjectURL: {
++        uint32_t s = sh_to_string(vm, js_arg(vm, args, argc, 0));
++        if (vm->throwing) return JV_HOLE;
++        sh_object_url_off(vm, s);
++        return JV_UNDEF;
++    }
++'''))
++edit('src/script/body.c',
++ ("""   A Blob's bytes keep its type, a FormData becomes a multipart/form-data body with a boundary of its own (input.c); a buffer
++   and a view have no type, and anything else is its string.
++""", """   A Blob's bytes keep its type, a FormData becomes a multipart/form-data body with a boundary of its own (input.c), a
 +   URLSearchParams a form's text; a buffer and a view have no type, and anything else is its string.
-+
-+   Read back, a Blob has its message's Content-Type in lower case, whatever stands there; a form is read by that type's
-+   essence: a multipart body by its boundary (multipart.c), a form's text as the URL standard's parser reads it. */
-+#include <stdio.h>
-+#include <string.h>
-+#include <stdlib.h>
-+#include <vector.pl>
-+#include <amb.pl>
-+amb_interface(dom);
-+amb_interface(net);
-+amb_interface(script);
-+#include "../js/js.h"
-+#include "../js/buffers.h"
-+#include "host.h"
-+#include "script.h"
-+#include "idl.h"
-+#include "blob.h"
-+#include "body.h"
-+#include "multipart.h"
-+
-+int sh_utf8(js_vm *vm, jv v, vector<char> *out);
-+void sh_blob_bytes(js_vm *vm, uint32_t b, vector<char> *out);
-+int sh_multipart(const char *b, size_t n, const char *boundary, size_t bn, vector<char> *text, vector<sh_part> *out);
-+void script_formdata_body(js_vm *vm, uint32_t owner, vector<char> *out, char *ctype, size_t cap);
-+void script_params_text(js_vm *vm, uint32_t o, vector<char> *out);
-+
-+static void bd_type(vector<char> *type, const char *t) { append_range(*type, t, strlen(t)); }
-+static void bd_bytes(js_vm *vm, uint32_t at, uint32_t n, vector<char> *out) {
-+    append_range(*out, (const char *)data(vm->bytes) + at, n);
-+}
-+
-+int sh_body_of(js_vm *vm, jv v, vector<char> *out, vector<char> *type) {
-+    clear(*out);
-+    clear(*type);
-+    if (jv_is_nullish(v)) return 1;
-+    uint32_t o = jv_is_obj(v) ? jv_idx(v) : 0, k = o ? vm->objs[o].kind : JK_PLAIN, b = sh_blob(vm, v);
-+    js_view w;
-+    if (b) {
-+        sh_blob_bytes(vm, b, out);
-+        return sh_utf8(vm, js_get(vm, v, js_atom_ascii(vm, "type")), type);
-+    }
-+    if (o && k == JK_HOST && idl_kind(vm->objs[o].c) == HK_FORMDATA) {
-+        char ct[100];
-+        script_formdata_body(vm, vm->objs[o].a, out, ct, sizeof ct);
-+        bd_type(type, ct);
-+        return !vm->throwing;
-+    }
-+    if (o && k == JK_HOST && idl_kind(vm->objs[o].c) == HK_PARAMS) {
++"""),
++ ("void script_formdata_body(js_vm *vm, uint32_t owner, vector<char> *out, char *ctype, size_t cap);\n",
++  "void script_formdata_body(js_vm *vm, uint32_t owner, vector<char> *out, char *ctype, size_t cap);\nvoid script_params_text(js_vm *vm, uint32_t o, vector<char> *out);\n"),
++ ("""    if (o && k == JK_ARRAYBUFFER) { bd_bytes""", """    if (o && k == JK_HOST && idl_kind(vm->objs[o].c) == HK_PARAMS) {
 +        script_params_text(vm, o, out);
 +        bd_type(type, "application/x-www-form-urlencoded;charset=UTF-8");
 +        return !vm->throwing;
 +    }
-+    if (o && k == JK_ARRAYBUFFER) { bd_bytes(vm, vm->objs[o].a, vm->objs[o].b, out); return 1; }
-+    if (o && js_view_state(vm, o, &w)) {
-+        if (!w.out) bd_bytes(vm, vm->objs[w.buf].a + w.off, w.bytes, out);
-+        return 1;
-+    }
-+    bd_type(type, "text/plain;charset=UTF-8");
-+    return sh_utf8(vm, v, out);
-+}
-+
-+/* ---- read as a form's entries ---- */
-+
-+static int bd_ws(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
-+static char bd_lower(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
-+/* the essence of a type is t */
-+static int bd_is(const char *type, size_t n, const char *t) {
-+    size_t at = 0, e = 0, m = strlen(t);
-+    while (at < n && bd_ws(type[at])) at++;
-+    while (at + e < n && type[at + e] != ';') e++;
-+    while (e && bd_ws(type[at + e - 1])) e--;
-+    if (e != m) return 0;
-+    for (size_t i = 0; i < m; i++) if (bd_lower(type[at + i]) != t[i]) return 0;
-+    return 1;
-+}
-+/* a multipart type's boundary; 0 for none */
-+static int bd_boundary(const char *type, size_t n, vector<char> *out) {
-+    size_t at = 0;
-+    clear(*out);
-+    while (at < n && type[at] != ';') at++;
-+    while (at < n) {
-+        while (at < n && (type[at] == ';' || bd_ws(type[at]))) at++;
-+        size_t from = at, eq;
-+        while (at < n && type[at] != ';' && type[at] != '=') at++;
-+        eq = at;
-+        if (at >= n || type[at] == ';') continue;
-+        at++;
-+        int mine = eq - from == 8;
-+        for (size_t i = 0; mine && i < 8; i++) mine = bd_lower(type[from + i]) == "boundary"[i];
-+        if (at < n && type[at] == '"') {
-+            for (at++; at < n && type[at] != '"'; at++) {
-+                if (type[at] == '\\' && at + 1 < n) at++;
-+                if (mine) push(*out, type[at]);
-+            }
-+            while (at < n && type[at] != ';') at++;
-+        } else {
-+            size_t v = at;
-+            while (at < n && type[at] != ';') at++;
-+            size_t e = at;
-+            while (e > v && bd_ws(type[e - 1])) e--;
-+            if (mine) append_range(*out, type + v, e - v);
-+        }
-+        if (mine) return len(*out) > 0;
-+    }
-+    return 0;
-+}
-+static jv bd_refuse(js_vm *vm, const char *m) { return js_throw_msg(vm, vm->type_error_proto, m); }
-+static jv bd_str(js_vm *vm, const vector<char> *text, size_t at, size_t n) { return sh_str(vm, data(*text) + at, n); }
-+
-+static jv bd_multipart(js_vm *vm, const char *p, size_t n, const char *type, size_t tn) {
-+    vector<char> boundary, text;
-+    vector<sh_part> parts;
-+    if (!bd_boundary(type, tn, &boundary)) return bd_refuse(vm, "Invalid MIME type");
-+    if (!sh_multipart(p, n, data(boundary), len(boundary), &text, &parts)) return bd_refuse(vm, "Failed to fetch");
-+    uint32_t f = script_formdata_new(vm);
-+    push(vm->stack, jv_obj(f));
-+    for (size_t i = 0; i < len(parts) && !vm->throwing; i++) {
-+        sh_part a = parts[i];
-+        jv v;
-+        if (a.filed) {
-+            jv t = a.typed ? bd_str(vm, &text, a.type, a.type_n) : sh_cstr(vm, "text/plain");
-+            v = jv_obj(sh_file_make(vm, p + a.at, a.n, t, bd_str(vm, &text, a.file, a.file_n), js_told(vm, js_wall(vm))));
-+        } else v = sh_str(vm, p + a.at, a.n);
-+        if (!vm->throwing) script_formdata_put(vm, f, bd_str(vm, &text, a.name, a.name_n), v);
-+    }
-+    pop(vm->stack);
-+    return vm->throwing ? JV_HOLE : jv_obj(f);
-+}
-+static int bd_hex(char c) { return c >= '0' && c <= '9' ? c - '0' : bd_lower(c) >= 'a' && bd_lower(c) <= 'f' ? bd_lower(c) - 'a' + 10 : -1; }
-+/* application/x-www-form-urlencoded (URL 5.1), as UTF-8 whatever its charset says */
-+static jv bd_urlencoded(js_vm *vm, const char *p, size_t n) {
-+    uint32_t f = script_formdata_new(vm);
-+    push(vm->stack, jv_obj(f));
-+    for (size_t at = 0; at < n;) {
-+        size_t e = at;
-+        while (e < n && p[e] != '&') e++;
-+        if (e > at) {
-+            vector<char> part[2];
-+            int k = 0;
-+            for (size_t i = at; i < e; i++) {
-+                char c = p[i];
-+                if (c == '=' && !k) { k = 1; continue; }
-+                if (c == '+') c = ' ';
-+                else if (c == '%' && i + 2 < e && bd_hex(p[i + 1]) >= 0 && bd_hex(p[i + 2]) >= 0) {
-+                    c = (char)(bd_hex(p[i + 1]) * 16 + bd_hex(p[i + 2]));
-+                    i += 2;
-+                }
-+                push(part[k], c);
-+            }
-+            jv name = sh_str(vm, data(part[0]), len(part[0]));
-+            script_formdata_put(vm, f, name, sh_str(vm, data(part[1]), len(part[1])));
-+        }
-+        at = e + 1;
-+    }
-+    pop(vm->stack);
-+    return jv_obj(f);
-+}
-+
-+jv sh_body_read(js_vm *vm, int how, const char *p, size_t n, const char *type, size_t tn) {
-+    if (how == BODY_BLOB) {
-+        vector<char> t;
-+        while (tn && bd_ws(type[tn - 1])) tn--;
-+        for (size_t i = 0; i < tn; i++) push(t, bd_lower(type[i]));
-+        for (size_t i = 0; i < tn; i++) if (t[i] < 0x20 || t[i] > 0x7E) { clear(t); break; }
-+        uint32_t b = sh_blob_make(vm, p, n, sh_str(vm, data(t), len(t)));
-+        return b ? jv_obj(b) : JV_HOLE;
-+    }
-+    if (how == BODY_BYTES) {
-+        js_view w = { 0 };
-+        w.buf = js_ab_make(vm, (uint32_t)n, -1);
-+        if (vm->throwing) return JV_HOLE;
-+        if (n) memcpy(data(vm->bytes) + vm->objs[w.buf].a, p, n);
-+        w.bytes = (uint32_t)n;
-+        w.type = JTA_UINT8;
-+        w.d = (uint32_t)n;
-+        return jv_obj(js_view_make(vm, &w));
-+    }
-+    if (bd_is(type, tn, "multipart/form-data")) return bd_multipart(vm, p, n, type, tn);
-+    if (bd_is(type, tn, "application/x-www-form-urlencoded")) return bd_urlencoded(vm, p, n);
-+    return bd_refuse(vm, tn ? "Failed to fetch" : "Invalid MIME type");
-+}
++    if (o && k == JK_ARRAYBUFFER) { bd_bytes"""))
++print('fine')
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ src/body.h	2026-12-23 22:13:24.241186099 +0000
-@@ -0,0 +1,16 @@
-+/* src/script/body.h -- what a request and a response carry (src/script/body.c), for src/script/fetch.c and beacon.c. A unit
-+   that calls these declares them, for a header's prototype may not name a vector:
-+
-+     int sh_body_of(js_vm *vm, jv v, vector<char> *out, vector<char> *type);
-+         a value as a body: its bytes, and the content type it is sent with ("" for none); 0 when it threw
-+     jv sh_body_read(js_vm *vm, int how, const char *p, size_t n, const char *type, size_t tn);
-+         a body of n bytes read as a Blob, as a Uint8Array or as a FormData, type its Content-Type's text; JV_HOLE when it
-+         threw (what is no form's entries: Chromium's words). The bytes and the type are the caller's own: not in a store of the
-+         host's or the VM's, which grow meanwhile */
-+#ifndef AMB_SCRIPT_BODY_H
-+#define AMB_SCRIPT_BODY_H
-+enum { BODY_BLOB, BODY_BYTES, BODY_FORM };
-+/* input.c's: a FormData without entries; an entry put at its end, its value a string or a File */
-+uint32_t script_formdata_new(js_vm *vm);
-+void script_formdata_put(js_vm *vm, uint32_t o, jv name, jv value);
-+#endif
++++ apply_leave.py	2026-12-23 23:16:18.640903217 +0000
+@@ -0,0 +1,62 @@
++# apply_leave.py -- pagehide and visibilitychange as a page is left; run at the tree's top, once 12at-2's PageTransitionEvent and
++# EV_OF_DOC are in it
++D = '/tmp/claude-0/s/892025117140/scratchpad/at3/item6b/'
++def edit(p, *subs):
++    s = open(p).read()
++    for old, new in subs:
++        assert s.count(old) == 1, (p, s.count(old), old[:100])
++        s = s.replace(old, new)
++    open(p, 'w').write(s)
++open('src/script/leave.c', 'w').write(open(D + 'src/leave.c').read())
++edit('src/script/script.c', ('''        if (vm->throwing == 2) break;
++    }
++    vm->nest = 0;
++    return ran;
++}
++''', '''        if (vm->throwing == 2) break;
++    }
++    vm->nest = 0;
++    if (vm->host && vm->host->navigated) script_page_left(vm);
++    return ran;
++}
++'''))
++edit('src/script/host.h', ('''/* src/script/browser.c: the page is loaded''', '''/* src/script/leave.c: another page takes this one's place: what it is told of that, once; its frames then (frames.c) */
++void script_page_left(js_vm *vm);
++void script_frames_left(js_vm *vm);
++/* src/script/browser.c: the page is loaded'''))
++edit('src/script/frames.c', ('''void script_frames_roots(js_vm *vm, vector<jv> *out) {
++''', '''/* the page is left: each frame of its document is told as it was (src/script/leave.c) */
++void script_frames_left(js_vm *vm) {
++    const sh_frames *fr = vm->host->fr;
++    if (!fr) return;
++    for (uint32_t i = 0; i < fr->n; i++) {
++        uint32_t k = fr_child(fr, vm->host->frame, i);
++        js_vm *pv = k ? fr->vm[k] : 0;
++        if (!k) return;
++        if (!pv || !pv->host || !pv->host->ready) continue;
++        fr_enter(vm, pv);
++        script_page_left(pv);
++        fr_leave(vm, pv);
++    }
++}
++void script_frames_roots(js_vm *vm, vector<jv> *out) {
++'''))
++s = open('src/script/script.h').read()
++a = '    double activated_at;'
++assert s.count(a) == 1
++open('src/script/script.h', 'w').write(s.replace(a, '    uint32_t left, spare_left;               /* the page is left, and has been told so (src/script/leave.c) */\n' + a))
++edit('Makefile', ('script/body script/beacon ', 'script/body script/beacon script/leave '))
++edit('tests/integ/script-platform.sh',
++ ("#   platform-beacon: beacons and keepalive, and (platform-beacon.sent) what the server had of them;\n",
++  "#   platform-beacon: beacons and keepalive, and (platform-beacon.sent) what the server had of them;\n"
++  "#   platform-leave: what a page and its frame are told when they are left, by the beacons they send (platform-leave.sent);\n"),
++ ('''else diff "$pages/platform-beacon.sent" "$work/sent.txt"; fi
++''', '''else diff "$pages/platform-beacon.sent" "$work/sent.txt"; fi
++echo "-- what a page and its frame are told as they are left, against Chromium's:"
++: > "$work/log"
++console "http://127.0.0.1:$port/platform-leave.html"
++grep POST "$work/log" | cut -c1-150 | LC_ALL=C sort > "$work/sent.txt"
++if cmp -s "$pages/platform-leave.sent" "$work/sent.txt"; then echo "the same $(wc -l < "$work/sent.txt" | tr -d ' ') requests"
++else diff "$pages/platform-leave.sent" "$work/sent.txt"; fi
++'''))
++print('fine')
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-beacon.chromium	2026-12-23 22:12:20.016725283 +0000
-@@ -0,0 +1,41 @@
++++ fix/platform-beacon.chromium	2026-12-23 23:09:07.328982553 +0000
+@@ -0,0 +1,40 @@
 +function 1 sendBeacon true true true
 +none true
 +undefined true
@@ -280,7 +203,6 @@
 +blob true
 +json true
 +untyped true
-+params true
 +buffer true
 +view true
 +toString true
@@ -309,7 +231,7 @@
 +Failed to load resource: net::ERR_FAILED
 +the end
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-beacon.html	2026-12-23 22:12:09.516678334 +0000
++++ fix/platform-beacon.html	2026-12-23 23:07:45.427706955 +0000
 @@ -0,0 +1,40 @@
 +<!doctype html>
 +<html lang=en>
@@ -327,7 +249,7 @@
 +(async () => {
 +const d = Object.getOwnPropertyDescriptor(Navigator.prototype, 'sendBeacon'); L(typeof d.value, d.value.length, d.value.name, d.writable, d.enumerable, d.configurable);
 +s('none'); s('undefined', undefined); s('null', null); s('string', 'aé'); s('empty', ''); s('number', 5); s('object', {}); s('array', [1, 2]); s('symbol', Symbol());
-+s('blob', new Blob(['b'], { type: 'text/plain' })); s('json', new Blob(['{}'], { type: 'application/json' })); s('untyped', new Blob(['b'])); s('params', new URLSearchParams({ a: 'b c' }));
++s('blob', new Blob(['b'], { type: 'text/plain' })); s('json', new Blob(['{}'], { type: 'application/json' })); s('untyped', new Blob(['b']));
 +s('buffer', new Uint8Array([65, 66]).buffer); s('view', new Uint8Array([65, 66, 67]).subarray(1)); s('toString', { toString() { return 'ts'; } }); s('throws', { toString() { throw new RangeError('no'); } });
 +for (const u of ['data:,x', 'blob:x', 'file:///x', 'http://[', 'mailto:a@b', 'http://u:p@127.0.0.1:PORT/echo?credentials', Symbol()]) L(typeof u === 'string' ? u : 'a symbol', t(() => navigator.sendBeacon(u, 'a')));
 +L(t(() => navigator.sendBeacon()), t(() => navigator.sendBeacon('/echo?part#x', 'a')), t(() => { const n = navigator.sendBeacon; n('/echo'); }));
@@ -352,8 +274,8 @@
 +})().catch(e => L('failed', e.stack));
 +</script>
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-beacon.sent	2026-12-23 22:12:47.073181631 +0000
-@@ -0,0 +1,27 @@
++++ fix/platform-beacon.sent	2026-12-23 23:07:45.435705996 +0000
+@@ -0,0 +1,26 @@
 +GET /platform-beacon.html
 +OPTIONS /echo?refused
 +POST /echo?array | content-type: text/plain;charset=UTF-8 | 1,2
@@ -372,7 +294,6 @@
 +POST /echo?number | content-type: text/plain;charset=UTF-8 | 5
 +POST /echo?object | content-type: text/plain;charset=UTF-8 | [object Object]
 +POST /echo?p1 | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-+POST /echo?params | content-type: application/x-www-form-urlencoded;charset=UTF-8 | a=b+c
 +POST /echo?part | content-type: text/plain;charset=UTF-8 | a
 +POST /echo?small | content-type: text/plain;charset=UTF-8 | x
 +POST /echo?string | content-type: text/plain;charset=UTF-8 | aÃ©
@@ -382,8 +303,8 @@
 +POST /echo?view | BC
 +POST /echo?whole | content-type: text/plain;charset=UTF-8 | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-body.chromium	2026-12-23 22:30:02.001729364 +0000
-@@ -0,0 +1,104 @@
++++ fix/platform-body.chromium	2026-12-23 23:08:12.549877323 +0000
+@@ -0,0 +1,102 @@
 +blob,function,0,function bytes,function,0,function formData,function,0,function arrayBuffer,function,0,function json,function,0,function text,function,0,function
 +string text/plain;charset=UTF-8 text/plain;charset=UTF-8 hé 2
 +number text/plain;charset=UTF-8 text/plain;charset=UTF-8 5 1
@@ -391,7 +312,6 @@
 +blob text/b; x=1 text/b; x=1 b1 2
 +untyped null null b2 2
 +file a/f a/f f1 2
-+params application/x-www-form-urlencoded;charset=UTF-8 application/x-www-form-urlencoded;charset=UTF-8 a=1+2&b=%C3%A9 14
 +buffer null null  2
 +view null null AB 2
 +data null null CD 2
@@ -446,7 +366,7 @@
 +cloned false false b1 false text/b; x=1 TypeError: Failed to execute 'clone' on 'Response': Response body is already used
 +a request's 5 ["a=1","b%0D%0A%22=x\r\ny","c=(File blob application/octet-stream 2)","d=(File n%22a%0D%0Ame.txt text/x 1)","e=(File given a/b 1)"] true
 +form ["a=1","b%0D%0A%22=x\r\ny","c=(File blob application/octet-stream 2)","d=(File n%22a%0D%0Ame.txt text/x 1)","e=(File given a/b 1)"]
-+params ["a=1 2","b=é"] ["a=1","b=  ","=","c=%zz"]
++params ["a=1","b=  ","=","c=%zz"]
 +one ["a=v"]
 +a file ["a=(File n.x Text/X; q=1 1)"] ["a=(File  text/plain 1)"]
 +lower case ["a=v"] TypeError: Failed to fetch
@@ -483,20 +403,19 @@
 +w
 +------Boundary*--
 +
-+params sent ["Content-Type: application/x-www-form-urlencoded;charset=UTF-8","a=1+2&b=%C3%A9"]
 +GET TypeError: Failed to construct 'Request': Request with GET/HEAD method cannot have body.
 +Response TypeError: Failed to construct 'Response': Response with null body status cannot have body
 +a symbol TypeError: Failed to construct 'Response': Cannot convert a Symbol value to a string
 +the end
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-body.html	2026-12-23 22:29:53.235131784 +0000
-@@ -0,0 +1,57 @@
++++ fix/platform-body.html	2026-12-23 23:07:45.415756222 +0000
+@@ -0,0 +1,56 @@
 +<!doctype html>
 +<html lang=en>
 +<meta charset=utf-8>
 +<title>What a request and a response carry</title>
 +<!-- the bodies of Fetch as Chromium takes and gives them (src/script/body.c): made of a string, a buffer, a view, a Blob, a
-+     File, a form's entries, a query's pairs, and the type each has; read as a Blob, as bytes, as a form's entries, once;
++     File, a form's entries, and the type each has; read as a Blob, as bytes, as a form's entries, once;
 +     cloned; what is refused. Served (tests/integ/script-platform.sh). -->
 +<body>
 +<script>
@@ -509,12 +428,12 @@
 +L(['blob', 'bytes', 'formData', 'arrayBuffer', 'json', 'text'].map(n => [n, typeof Response.prototype[n], Response.prototype[n].length, typeof Request.prototype[n]].join()).join(' '));
 +// what a body may be made of, and its type
 +const f = new FormData(); f.append('a', '1'); f.append('b\n"', 'x\ny'); f.append('c', new Blob(['zz'])); f.append('d', new File(['q'], 'n"a\r\nme.txt', { type: 'text/x' })); f.append('e', new Blob(['w'], { type: 'a/b' }), 'given');
-+const made = { string: 'hé', number: 5, object: {}, blob: new Blob(['b1'], { type: 'Text/B; X=1' }), untyped: new Blob(['b2']), file: new File(['f1'], 'n', { type: 'a/f' }), params: new URLSearchParams('a=1 2&b=é'), buffer: new Uint8Array([1, 2]).buffer, view: new Uint8Array([9, 65, 66, 9]).subarray(1, 3), data: new DataView(new Uint8Array([9, 67, 68]).buffer, 1), form: f };
++const made = { string: 'hé', number: 5, object: {}, blob: new Blob(['b1'], { type: 'Text/B; X=1' }), untyped: new Blob(['b2']), file: new File(['f1'], 'n', { type: 'a/f' }), buffer: new Uint8Array([1, 2]).buffer, view: new Uint8Array([9, 65, 66, 9]).subarray(1, 3), data: new DataView(new Uint8Array([9, 67, 68]).buffer, 1), form: f };
 +for (const [k, v] of Object.entries(made)) {
 +  const r = new Response(v), q = new Request('/x', { method: 'POST', body: v });
 +  L(k, type(r), type(q), (await r.text()).replace(/----(WebKit|Ambitious)FormBoundary[A-Za-z0-9+/]{16}/g, '----Boundary*'), (await q.text()).replace(/----(WebKit|Ambitious)FormBoundary[A-Za-z0-9+/]{16}/g, '----Boundary*').length);
 +}
-+L('its own type', type(new Response(made.blob, { headers: { 'content-type': 'x/y' } })), type(new Request('/x', { method: 'POST', body: made.params, headers: { 'Content-Type': 'x/z' } })), type(new Response(null)), type(new Response(undefined)), type(new Response('')));
++L('its own type', type(new Response(made.blob, { headers: { 'content-type': 'x/y' } })), type(new Request('/x', { method: 'POST', body: made.form, headers: { 'Content-Type': 'x/z' } })), type(new Response(null)), type(new Response(undefined)), type(new Response('')));
 +// read as a Blob: its type the header's
 +for (const c of ['text/html', 'Text/HTML;  charset=UTF-8', 'text/html;charset=" a;b"', 'bogus', '', 'a/b;x=y;X=z', 'text/plain, text/html', 'multipart/form-data; boundary=AbC', 'a/b;x=\u00e9', 'a/b; x=y ; z=w '])
 +  L(c, [(await new Response('x', { headers: { 'content-type': c } }).blob()).type]);
@@ -527,7 +446,7 @@
 +{ const q = new Request('/x', { method: 'POST', body: made.form }), c = q.clone(); L('a request\'s', form(await q.formData()).length, form(await c.formData()), q.bodyUsed); }
 +// a form's entries read back
 +L('form', form(await new Response(made.form).formData()));
-+L('params', form(await new Response(made.params).formData()), form(await new Response('a=1&b=%20+&&=&c=%zz', { headers: { 'content-type': 'Application/X-WWW-Form-Urlencoded; charset=gbk' } }).formData()));
++L('params', form(await new Response('a=1&b=%20+&&=&c=%zz', { headers: { 'content-type': 'Application/X-WWW-Form-Urlencoded; charset=gbk' } }).formData()));
 +const multi = (body, c = 'multipart/form-data; boundary=B') => at(new Response(body, { headers: { 'content-type': c } }).formData().then(form));
 +const part = (head, body = 'v') => `--B\r\n${head}\r\n\r\n${body}\r\n--B--\r\n`;
 +L('one', await multi(part('Content-Disposition: form-data; name="a"')));
@@ -542,7 +461,6 @@
 +{ const r = await fetch('platform-body.html?h=Content-Type:Text/HTML;charset=UTF-8', { method: 'HEAD' }); const b = await r.blob(); L('a response\'s', b.type, b.size); }
 +{ const r = await fetch('/echo', { method: 'POST', body: made.blob }); L('sent', (await r.text()).split('\n').filter(l => /^(content-|POST|$)/i.test(l) || l === 'b1')); }
 +{ const r = await fetch('/echo', { method: 'POST', body: made.form }); const x = (await r.text()).replace(/----(WebKit|Ambitious)FormBoundary[A-Za-z0-9+/]{16}/g, '----Boundary*').split('\n\n'); L('a form sent', x[0].split('\n').filter(l => /^content-type/i.test(l)), x.slice(1).join('\n\n')); }
-+{ const r = await fetch('/echo?h=Content-Type:application/x-www-form-urlencoded', { method: 'POST', body: made.params }); L('params sent', (await r.text()).split('\n').filter(l => /^content-type|a=1/i.test(l))); }
 +// what is refused
 +for (const [n, f] of [['GET', () => new Request('/x', { body: made.blob })], ['Response', () => new Response(made.blob, { status: 204 })], ['a symbol', () => new Response(Symbol('s'))]]) try { f(); L(n, 'taken'); } catch (e) { L(n, `${e.name}: ${e.message}`); }
 +L('the end');
@@ -597,8 +515,8 @@
 @@ -0,0 +1 @@
 +<!doctype html><title>Left</title><p>There
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-objecturl.chromium	2026-12-23 22:11:37.460759732 +0000
-@@ -0,0 +1,68 @@
++++ fix/platform-objecturl.chromium	2026-12-23 23:08:30.874395875 +0000
+@@ -0,0 +1,73 @@
 +true true 59 false
 +nothing TypeError: Failed to execute 'createObjectURL' on 'URL': 1 argument required, but only 0 present.
 +undefined TypeError: Failed to execute 'createObjectURL' on 'URL': Overload resolution failed.
@@ -666,17 +584,23 @@
 +Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "". Strict MIME type checking is enforced for module scripts per HTML spec.
 +a module without a type TypeError: Failed to fetch dynamically imported module: URL
 +a frame load [true,"in the frame",true,"blob:"] hi
++pairs application/x-www-form-urlencoded;charset=UTF-8 a=1+2&b=%C3%A9 application/x-www-form-urlencoded;charset=UTF-8 [["a","1 2"],["b","é"]]
++sent ["Content-Type: application/x-www-form-urlencoded;charset=UTF-8","a=1+2&b=%C3%A9"]
++by XMLHttpRequest ["Content-Type: application/x-www-form-urlencoded;charset=UTF-8","a=1+2&b=%C3%A9"]
++by a beacon true
++a blob by XMLHttpRequest load a/b 3 xyz a/b; c=d
 +the end
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-objecturl.html	2026-12-23 22:11:25.191750713 +0000
-@@ -0,0 +1,44 @@
++++ fix/platform-objecturl.html	2026-12-23 23:07:45.443708468 +0000
+@@ -0,0 +1,52 @@
 +<!doctype html>
 +<html lang=en>
 +<meta charset=utf-8>
-+<title>A blob's URL</title>
++<title>What the interface URL gives and what takes its pairs</title>
 +<!-- URL.createObjectURL() and revokeObjectURL() (src/script/objecturl.c, src/net/blobs.c) as Chromium has them: the URL
 +     itself, what may be given one, a fetch of it, a range of it, another method, XMLHttpRequest, a script, a sheet, a
-+     module, a frame, and one taken back: what was asked for before is had. Served (tests/integ/script-platform.sh). -->
++     module, a frame, and one taken back: what was asked for before is had; a URLSearchParams as a body. Served
++     (tests/integ/script-platform.sh). -->
 +<body>
 +<script>
 +const L = (...a) => console.log(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x)));
@@ -711,6 +635,13 @@
 +{ const inner = URL.createObjectURL(new Blob(['export const seven = 7'], { type: 'text/javascript' })), v = URL.createObjectURL(new Blob([`import { seven } from '${inner}'; export default seven + 1; export const own = import.meta.url`], { type: 'text/javascript' })); L('a module', await at(import(v).then(m => [m.default, m.own === v]))); }
 +L('a module without a type', await at(import(URL.createObjectURL(new Blob(['export default 7'])))));
 +{ const s = document.createElement('iframe'), v = URL.createObjectURL(new Blob(['<!doctype html><title>in the frame</title><p>hi</p><script>parent.got = [location.href === parent.framed, document.title, origin === parent.origin, document.URL.slice(0, 5)]<\/script>'], { type: 'text/html' })), p = ev(s, 'a frame'); window.framed = v; s.src = v; document.body.append(s); URL.revokeObjectURL(v); L(await p, window.got || 'nothing', s.contentDocument && s.contentDocument.querySelector('p').textContent); }
++// a query's pairs as a body
++const p = new URLSearchParams('a=1 2&b=é'), type = r => r.headers.get('content-type'), said = x => x.split('\n').filter(l => /^content-type|a=1/i.test(l));
++L('pairs', type(new Response(p)), await new Response(p).text(), type(new Request('/x', { method: 'POST', body: p })), [...await new Response(p).formData()]);
++L('sent', said(await (await fetch('/echo', { method: 'POST', body: p })).text()));
++{ const x = new XMLHttpRequest; x.open('POST', '/echo', false); x.send(p); L('by XMLHttpRequest', said(x.responseText)); }
++L('by a beacon', navigator.sendBeacon('/echo', p));
++{ const x = new XMLHttpRequest, v = URL.createObjectURL(new Blob(['xyz'], { type: 'A/B; c=d' })); x.open('GET', v); x.responseType = 'blob'; const q = ev(x, 'a blob by XMLHttpRequest'); x.send(); L(await q, x.response.type, x.response.size, await x.response.text(), x.getResponseHeader('content-type')); }
 +L('the end');
 +})();
 +</script>
@@ -720,8 +651,8 @@
 +A��z
 \ No newline at end of file
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-xhr.chromium	2026-12-23 22:29:47.327672179 +0000
-@@ -0,0 +1,55 @@
++++ fix/platform-xhr.chromium	2026-12-23 23:08:47.748119958 +0000
+@@ -0,0 +1,53 @@
 +null
 +loading null
 +Blob text/html 5 true false
@@ -742,7 +673,6 @@
 +as ["text/plain; charset=x-user-defined"] ["text/plain"]
 +as ["a/ b"] ["application/octet-stream"]
 +data text/csv 3
-+blob a/b 3 xyz a/b; c=d
 +Failed to load resource: the server responded with a status of 404 (Not Found)
 +404 404 true
 +failed null 0
@@ -772,13 +702,12 @@
 +["Content-Type: x/y","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
 +["","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
 +["Content-Type: multipart/form-data; boundary=----Boundary*,Content-Type: text/x\r","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
-+["Content-Type: application/x-www-form-urlencoded;charset=UTF-8","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
 +["","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
 +["Content-Type: text/plain;charset=UTF-8","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
 +["Content-Type: text/html;charset=UTF-8","loadstart,false,true progress,true,true load,true,true loadend,true,true"]
 +the end
 --- /dev/null	2026-12-23 00:38:09.160619353 +0000
-+++ fix/platform-xhr.html	2026-12-23 22:29:25.956031395 +0000
++++ fix/platform-xhr.html	2026-12-23 23:07:45.423728584 +0000
 @@ -0,0 +1,45 @@
 +<!doctype html>
 +<html lang=en>
@@ -805,7 +734,7 @@
 +  const b = q.response; L(b.constructor.name, b.type, b.size, b === q.response, b instanceof File); L([...new Uint8Array(await b.arrayBuffer())]); L(t(() => q.responseText), t(() => q.responseXML)); q.abort(); L('aborted', q.response); }
 +for (const c of ['text/html;charset=UTF-8', 'TEXT/Plain', 'bogus', 'a/b;c=d', 'text/plain, text/html', '', ' a/b ']) L([c], [(await x(typed(c), { type: 'blob' })).response.type]);
 +for (const m of ['Image/PNG; a=b', 'bogus', '', 'a/b;', 'text/plain; charset=x-user-defined', 'a/ b']) L('as', [m], [(await x(bytes, { type: 'blob', mime: m })).response.type]);
-+{ const q = await x('data:Text/CSV;charset=latin1,abc', { type: 'blob' }); L('data', q.response.type, q.response.size); const r = await x(URL.createObjectURL(new Blob(['xyz'], { type: 'A/B; c=d' })), { type: 'blob' }); L('blob', r.response.type, r.response.size, await r.response.text(), r.getResponseHeader('content-type')); }
++{ const q = await x('data:Text/CSV;charset=latin1,abc', { type: 'blob' }); L('data', q.response.type, q.response.size); }
 +{ const q = await x('/nowhere?s=404', { type: 'blob' }); L('404', q.status, q.response.size > 0); const e = new XMLHttpRequest(); e.open('GET', 'http://localhost:1/'); e.responseType = 'blob'; e.onerror = () => L('failed', e.response, e.status); e.send(); await new Promise(r => setTimeout(r, 100)); }
 +// the text's characters: of the answer's type, of the one put in its place
 +const codes = s => [...s].map(c => c.codePointAt(0).toString(16)).join();
@@ -821,7 +750,7 @@
 +// what is sent
 +const echo = async b => { const told = []; const q = await x('/echo', { method: 'POST', body: b, on: q => { for (const n of ['loadstart', 'progress', 'load', 'loadend']) q.upload['on' + n] = e => told.push([n, e.loaded > 0, e.total > 0].join()); } }); return [q.responseText.split('\n').filter(l => /^content-type/i.test(l)).join().replace(/----(WebKit|Ambitious)FormBoundary.{16}/, '----Boundary*'), told.join(' ')]; };
 +const f = new FormData(); f.append('a', new File(['q'], 'n.txt', { type: 'text/x' }));
-+L(await echo(new Blob(['abc'], { type: 'x/y' }))); L(await echo(new Blob(['abc']))); L(await echo(f)); L(await echo(new URLSearchParams('a=b'))); L(await echo(new Uint8Array([1, 2]))); L(await echo('t')); L(await echo(document));
++L(await echo(new Blob(['abc'], { type: 'x/y' }))); L(await echo(new Blob(['abc']))); L(await echo(f)); L(await echo(new Uint8Array([1, 2]))); L(await echo('t')); L(await echo(document));
 +L('the end');
 +})().catch(e => L('failed', e.stack));
 +</script>
