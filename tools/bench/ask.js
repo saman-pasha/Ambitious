@@ -20,8 +20,8 @@ const PAGE = `<!DOCTYPE html><title>ask</title><body><div id=d class="a b" style
 var OURS = MEMBERS;
 function $(x) { return document.getElementById(x); }
 function el(t) { return function () { return document.createElement(t); }; }
-function rule() { return document.styleSheets[0].cssRules[0]; }
-function sheet() { return document.styleSheets[0]; }
+function sheet() { var s = document.styleSheets[0]; if (!s.cssRules.length) s.insertRule('p { color: red }'); return s; }
+function rule() { return sheet().cssRules[0]; }
 var TAGS = { Anchor: 'a', DList: 'dl', Directory: 'dir', FieldSet: 'fieldset', Heading: 'h1', IFrame: 'iframe', Image: 'img', Media: 'video', Mod: 'ins', OList: 'ol', OptGroup: 'optgroup', Paragraph: 'p', Quote: 'blockquote',
   TableCaption: 'caption', TableCell: 'td', TableCol: 'col', TableRow: 'tr', TableSection: 'tbody', TextArea: 'textarea', UList: 'ul', DataList: 'datalist', FrameSet: 'frameset' };
 var MADE = {
@@ -60,7 +60,9 @@ function wrong(d, f, what) {
 Object.keys(OURS).forEach(function (n) {
   var P = n === 'window' ? window : window[n] && window[n].prototype, make = object(n);
   if (!P) return;
-  OURS[n].forEach(function (k) {
+  OURS[n].forEach(function (k) { try { ask(n, k, P, make); } catch (e) { say(n, k, [['asked', 'the page stopped: ' + e]]); } });
+});
+function ask(n, k, P, make) {
     var d = Object.getOwnPropertyDescriptor(P, k), own = n === 'window';
     if (!d || SKIP.test(k)) return;
     if (own && (/^[A-Z]|^webkit[A-Z]/.test(k) || d.value && typeof d.value !== 'function')) return;
@@ -71,7 +73,7 @@ Object.keys(OURS).forEach(function (n) {
       say(n, k, own ? [['called', f.name + ' ' + f.length + ' ' + String(f)], ['called with new', T(function () { return new f(); }, kind)]] : wrong(d, f, 'called'));
       if (!make) return;
       var o = make();
-      say(n, k, [['with nothing', T(function () { return f.call(o); }, kind)]]);
+      if (n !== 'Document' || k !== 'replaceChildren') say(n, k, [['with nothing', T(function () { return f.call(o); }, kind)]]);
       if (f.length > 1) say(n, k, [['with one', T(function () { return f.call(o, 'a'); }, kind)]]);
       if (f.length) say(n, k, [['with symbols', T(function () { return f.apply(o, filled(f.length, function () { return Symbol('q'); })); }, kind)], ['with objects', T(function () { return f.apply(o, filled(f.length, function () { return {}; })); }, kind)]]);
     } else if (d.set && make && !own && !/^on/.test(k) && !(n === 'Document' && k === 'body')) {
@@ -82,8 +84,7 @@ Object.keys(OURS).forEach(function (n) {
         say(n, k, [['= ' + (typeof v === 'object' && v ? 'an object' : typeof v === 'string' ? JSON.stringify(v) : String(v)), s]]);
       });
     }
-  });
-});
+}
 out.forEach(function (l) { console.log('ask ' + l.replace(/\\n/g, '\\\\n')); });
 })();
 </script>`;
@@ -92,7 +93,7 @@ out.forEach(function (l) { console.log('ask ' + l.replace(/\\n/g, '\\\\n')); });
 function ours(only) {
   const m = {};
   for (const l of fs.readFileSync(path.join(root, 'tests/ambitious.idl'), 'utf8').split('\n')) {
-    const p = l.split(/ \| ?/), n = p[0].split(' : ')[0];
+    const p = l.split('|').map((x) => x.trim()), n = p[0].split(' : ')[0];
     if (p.length < 4 || /^own |^namespace /.test(n) || (only.length && !only.includes(n))) continue;
     m[n] = p[3].split(' ').filter((x) => x && !x.startsWith('@@')).map((x) => x.replace(/[=(:{].*$/, ''));
   }
