@@ -1,0 +1,92 @@
+true true object [object Location] true
+href=http://127.0.0.1:PORTA/url-location.html | origin=http://127.0.0.1:PORTA | protocol=http: | host=127.0.0.1:PORTA | hostname=127.0.0.1 | port=true | pathname=/url-location.html | search= | hash=
+http://127.0.0.1:PORTA/url-location.html http://127.0.0.1:PORTA/url-location.html true true {"location":{"ancestorOrigins":{},"href":"http://127.0.0.1:PORTA/url-location.html","origin":"http://127.0.0.1:PORTA","protocol":"http:","host":"127.0.0.1:PORTA","hostname":"127.0.0.1",its port,"pathname":"/url-location.html","search":"","hash":""}}
+ancestorOrigins,href,origin,protocol,host,hostname,port,pathname,search,hash,assign,reload,replace,toString
+valueOf,ancestorOrigins,href,origin,protocol,host,hostname,port,pathname,search,hash,assign,reload,replace,toString
+Symbol(Symbol.toPrimitive)
+valueOf:valueOf0,falsefalsefalse ancestorOrigins:get ancestorOrigins,undefined,truefalseundefined href:get href,set href,truefalseundefined origin:get origin,undefined,truefalseundefined protocol:get protocol,set protocol,truefalseundefined host:get host,set host,truefalseundefined hostname:get hostname,set hostname,truefalseundefined port:get port,set port,truefalseundefined pathname:get pathname,set pathname,truefalseundefined search:get search,set search,truefalseundefined hash:get hash,set hash,truefalseundefined assign:assign1,truefalsefalse reload:reload0,truefalsefalse replace:replace1,truefalsefalse toString:toString0,truefalsefalse
+Symbol(Symbol.toPrimitive):undefined,falsefalsefalse valueOf:valueOf0,falsefalsefalse
+location:get location,set location,truefalseundefined location:get location,set location,truefalseundefined location none constructor
+window.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://[/' is not a valid URL.
+document.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://[/' is not a valid URL.
+location.href SyntaxError: Failed to set the 'href' property on 'Location': 'http://[/' is not a valid URL.
+assign SyntaxError: Failed to execute 'assign' on 'Location': 'http://[/' is not a valid URL.
+replace SyntaxError: Failed to execute 'replace' on 'Location': 'http://[/' is not a valid URL.
+window.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://a%5Eb/C?x#y' is not a valid URL.
+document.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://a%5Eb/C?x#y' is not a valid URL.
+location.href SyntaxError: Failed to set the 'href' property on 'Location': 'http://a%5Eb/C?x#y' is not a valid URL.
+assign SyntaxError: Failed to execute 'assign' on 'Location': 'http://a%5Eb/C?x#y' is not a valid URL.
+replace SyntaxError: Failed to execute 'replace' on 'Location': 'http://a%5Eb/C?x#y' is not a valid URL.
+window.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://u:p@h:99999/x' is not a valid URL.
+document.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://u:p@h:99999/x' is not a valid URL.
+location.href SyntaxError: Failed to set the 'href' property on 'Location': 'http://u:p@h:99999/x' is not a valid URL.
+assign SyntaxError: Failed to execute 'assign' on 'Location': 'http://u:p@h:99999/x' is not a valid URL.
+replace SyntaxError: Failed to execute 'replace' on 'Location': 'http://u:p@h:99999/x' is not a valid URL.
+window.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://%25zz/' is not a valid URL.
+document.location SyntaxError: Failed to set the 'href' property on 'Location': 'http://%25zz/' is not a valid URL.
+location.href SyntaxError: Failed to set the 'href' property on 'Location': 'http://%25zz/' is not a valid URL.
+assign SyntaxError: Failed to execute 'assign' on 'Location': 'http://%25zz/' is not a valid URL.
+replace SyntaxError: Failed to execute 'replace' on 'Location': 'http://%25zz/' is not a valid URL.
+protocol 1 SyntaxError: Failed to set the 'protocol' property on 'Location': '1:' is an invalid protocol.
+protocol empty SyntaxError: Failed to set the 'protocol' property on 'Location': '' is an invalid protocol.
+protocol a b SyntaxError: Failed to set the 'protocol' property on 'Location': 'a b' is an invalid protocol.
+assign none TypeError: Failed to execute 'assign' on 'Location': 1 argument required, but only 0 present.
+replace none TypeError: Failed to execute 'replace' on 'Location': 1 argument required, but only 0 present.
+illegal TypeError: Illegal invocation
+illegal get TypeError: Illegal invocation
+illegal set TypeError: Illegal invocation
+illegal toString TypeError: Illegal invocation
+origin http://127.0.0.1:PORTA
+strict origin TypeError: Cannot set property origin of [object Location] which has only a getter
+strict assign TypeError: Cannot assign to read only property 'assign' of object '[object Location]'
+strict delete TypeError: Cannot delete property 'assign' of [object Location]
+delete false
+define TypeError: Cannot redefine property: href
+href=symbol TypeError: Failed to set the 'href' property on 'Location': Cannot convert a Symbol value to a string
+hash=symbol TypeError: Failed to set the 'hash' property on 'Location': Cannot convert a Symbol value to a string
+expando 5tring,mine
+ancestorOrigins 0 undefined null false length,contains,item,constructor true[object DOMStringList]
+item TypeError: Failed to execute 'item' on 'DOMStringList': 1 argument required, but only 0 present.
+contains TypeError: Failed to execute 'contains' on 'DOMStringList': 1 argument required, but only 0 present.
+Location() TypeError: Illegal constructor
+new Location() TypeError: Failed to construct 'Location': Illegal constructor
+typeof function0Locationtrue[object Location]
+its prototype true
+another prototype TypeError: Immutable prototype object '[object Location]' cannot have their prototype set
+the same prototype true
+hash "" http://127.0.0.1:PORTA/url-location.html []
+hash "#" http://127.0.0.1:PORTA/url-location.html []
+hash "a b\"<>`é" http://127.0.0.1:PORTA/url-location.html#a%20b%22%3C%3E%60%C3%A9 [#a%20b%22%3C%3E%60%C3%A9]
+hash "##x" http://127.0.0.1:PORTA/url-location.html##x [##x]
+hash "#" http://127.0.0.1:PORTA/url-location.html# []
+hash "" http://127.0.0.1:PORTA/url-location.html# []
+popstate #q null
+the same hash http://127.0.0.1:PORTA/url-location.html#q
+popstate #q null
+popstate #q null
+the same href http://127.0.0.1:PORTA/url-location.html#q2
+popstate #two null
+http://127.0.0.1:PORTA/url-location.html#two
+popstate #three null
+#three
+popstate #four null
+#four
+popstate #five null
+#five 2
+?pushed  true
+http://127.0.0.1:PORTA/url-location.html?pushed#six
+5 #six
+hashchange 1 http://127.0.0.1:PORTA/url-location.html http://127.0.0.1:PORTA/url-location.html#a%20b%22%3C%3E%60%C3%A9 #six
+hashchange 2 http://127.0.0.1:PORTA/url-location.html#a%20b%22%3C%3E%60%C3%A9 http://127.0.0.1:PORTA/url-location.html##x #six
+hashchange 3 http://127.0.0.1:PORTA/url-location.html##x http://127.0.0.1:PORTA/url-location.html# #six
+hashchange 4 http://127.0.0.1:PORTA/url-location.html# http://127.0.0.1:PORTA/url-location.html#q #six
+hashchange 5 http://127.0.0.1:PORTA/url-location.html#q http://127.0.0.1:PORTA/url-location.html#two #six
+hashchange 6 http://127.0.0.1:PORTA/url-location.html#two http://127.0.0.1:PORTA/url-location.html#three #six
+hashchange 7 http://127.0.0.1:PORTA/url-location.html#three http://127.0.0.1:PORTA/url-location.html#four #six
+hashchange 8 http://127.0.0.1:PORTA/url-location.html#four http://127.0.0.1:PORTA/url-location.html#five #six
+1 http://127.0.0.1:PORTA null | about: srcdoc true about:srcdoc {"0":"http://127.0.0.1:PORTA"}
+at the end http://127.0.0.1:PORTA/url-location.html?pushed#six 8
+done
+error: SecurityError: Failed to execute 'pushState' on 'History': A history state object with URL 'http://[/x' cannot be created in a document with origin 'http://127.0.0.1:PORTA' and URL 'http://127.0.0.1:PORTA/url-location.html?pushed#six'.
+-- requests
+A GET /url-location.html

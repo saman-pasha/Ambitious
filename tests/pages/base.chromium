@@ -1,0 +1,48 @@
+baseURI http://127.0.0.1:PORTA/dir/one/ http://127.0.0.1:PORTA/dir/one/ http://127.0.0.1:PORTA/dir/one/
+URL http://127.0.0.1:PORTA/base.html http://127.0.0.1:PORTA/base.html http://127.0.0.1:PORTA/base.html
+a http://127.0.0.1:PORTA/dir/one/at/link.html?q#f at/link.html?q#f
+form http://127.0.0.1:PORTA/dir/one/at/form
+button http://127.0.0.1:PORTA/dir/one/at/button
+img http://127.0.0.1:PORTA/dir/one/at/img.png http://127.0.0.1:PORTA/dir/one/at/set.png
+script http://127.0.0.1:PORTA/dir/one/at/after.js link http://127.0.0.1:PORTA/dir/one/at/link.html?q#f http://127.0.0.1:PORTA/dir/one/at/before.css
+frame http://127.0.0.1:PORTA/dir/one/at/frame.html
+bases [http://127.0.0.1:PORTA/base.html] [http://127.0.0.1:PORTA/base.html] [http://127.0.0.1:PORTA/dir/one/] [http://127.0.0.1:PORTA/dir/two/]
+style url("at/attr.png") url("http://127.0.0.1:PORTA/dir/one/at/attr.png") url("http://127.0.0.1:PORTA/dir/one/at/style.png")
+early url("http://127.0.0.1:PORTA/at/early.png")
+request http://127.0.0.1:PORTA/dir/one/at/x
+pushed http://127.0.0.1:PORTA/dir/one/at/pushed http://127.0.0.1:PORTA/dir/one/
+replaced http://127.0.0.1:PORTA/base.html http://127.0.0.1:PORTA/dir/one/
+inline module http://127.0.0.1:PORTA/dir/one/ /dir/one/at/inline.mjs http://127.0.0.1:PORTA/dir/one/y
+module /dir/one/at/after.mjs http://127.0.0.1:PORTA/dir/one/at/after.mjs
+module /dir/one/at/inline.mjs http://127.0.0.1:PORTA/dir/one/at/inline.mjs
+page /dir/one/at/frame.html http://127.0.0.1:PORTA/dir/one/at/frame.html
+ran /at/before.js
+ran /dir/one/at/after.js
+srcdoc http://127.0.0.1:PORTA/dir/one/ about:srcdoc
+fetch http://127.0.0.1:PORTA/dir/one/at/fetch.txt /dir/one/at/fetch.txt
+xhr http://127.0.0.1:PORTA/dir/one/at/xhr.txt /dir/one/at/xhr.txt
+import() /dir/one/at/dynamic.mjs module /dir/one/at/dynamic.mjs http://127.0.0.1:PORTA/dir/one/at/dynamic.mjs
+done
+-- requests
+A GET /at/before.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/before.js | accept: */* | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/early.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /base.html
+A GET /dir/one/at/after.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/after.js | accept: */* | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/after.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /dir/one/at/attr.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/body.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/dynamic.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/one/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /dir/one/at/fetch.txt | accept: */* | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /dir/one/at/frame.html | accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: iframe | sec-fetch-mode: navigate | sec-fetch-site: same-origin
+A GET /dir/one/at/imported.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/inline.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/one/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /dir/one/at/input.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/of-the-sheet.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/dir/one/at/imported.css | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/set.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/source.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/srcdoc.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/style.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/svg.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/one/at/xhr.txt | accept: */* | referer: http://127.0.0.1:PORTA/base.html | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: same-origin

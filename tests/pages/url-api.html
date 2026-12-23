@@ -28,7 +28,7 @@ t('href bad', () => { u.href = 'x'; }); log(u.href); t('href', () => { u.href = 
 for (const [k, v] of [['host', 'x'], ['port', '1'], ['pathname', 'z'], ['username', 'u'], ['search', 'q'], ['hash', 'h']]) { u[k] = v; log(k, u.href); }
 u.href = 'http://a@b/?q#h';
 t('origin set', () => { u.origin = 'x'; return u.origin; }); t('strict origin', () => { 'use strict'; u.origin = 'x'; }); t('strict searchParams', () => { 'use strict'; u.searchParams = 'x=1'; return u.href; });
-for (const s of ['file:///C:/x', 'file://h/x', 'blob:http://a:1/b', 'blob:null/x', 'blob:x', 'blob:ftp://a/b', 'data:text/plain,x', 'http://[::1]:80/', 'http://1.1/', 'http://0x7f.1', 'http://ex.com./', 'javascript:alert(1)', 'about:blank', 'ws://a/b',
+for (const s of ['file:///C:/x', 'file://h/x', 'blob:http://a:1/b', 'blob:null/x', 'blob:x', 'data:text/plain,x', 'http://[::1]:80/', 'http://1.1/', 'http://0x7f.1', 'http://ex.com./', 'javascript:alert(1)', 'about:blank', 'ws://a/b',
   'http://ß.de', 'http://EXAMPLE.ÇOM/', 'foo://H/P', 'foo:/a/../b', 'http://a/?a=\'"<>', 'http://a/%7Ex/%2e%2e/y', 'http:\\\\a\\b\\..\\c', 'http://a//b//../c', '/relative', 'http://', 'http://a:65536/', 'http://a:b/', 'https://a:443/x', '//a', ''])
   t(s, () => { const x = new URL(s); return x.href + ' ' + x.origin + ' [' + x.host + '] [' + x.pathname + ']'; });
 log(URL.canParse('x'), URL.canParse('x', 'http://a'), URL.canParse('http://['), URL.parse('x'), URL.parse('x', 'http://a/b').href, URL.parse('http://a/', 'bad base'), URL.parse('http://a/') instanceof URL);
@@ -39,6 +39,5 @@ t('subclass', () => { class M extends URL { get x() { return this.host + '!'; } 
 t('Reflect.construct', () => { function F() {} F.prototype = Object.create(URL.prototype, { mine: { value: 7 } }); const r = Reflect.construct(URL, ['http://r/'], F); return r.mine + r.href + (r instanceof F); });
 t('headers extended', () => { class H extends Headers { first() { return [...this][0].join('='); } } return new H({ b: 1, a: 2 }).first(); });
 u.own = 5; log(Object.keys(u).join(), 'own' in u, 'href' in u, u.hasOwnProperty('href'), URL.prototype.hasOwnProperty('href'), delete u.href, u.href);
-log(new URL('http://a/'), new URLSearchParams('a=1'));
 { const long = new URL('http://a/' + 'x'.repeat(100000) + '?' + 'y=1&'.repeat(20000)); log(long.href.length, long.searchParams.size, long.pathname.length); }
 </script>

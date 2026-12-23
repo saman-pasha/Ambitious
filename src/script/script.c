@@ -1048,19 +1048,26 @@ void sh_task(js_vm *vm, double delay, uint32_t kind, uint32_t arg) { sh_task_val
 void sh_task_obj(js_vm *vm, double delay, uint32_t kind, uint32_t o) { sh_task_value(vm, delay, kind, jv_obj(o)); }
 /* the document's URL: the loader's for the page, then as its fragment and history change
    it (empty with no page) */
+void sh_page_url_v(js_vm *vm, vector<char> *out);
 void sh_page_url(js_vm *vm, char *out, size_t cap) {
-    struct js_host *h = vm->host;
-    out[0] = 0;
-    if (len(h->docurl)) { snprintf(out, cap, "%.*s", (int)len(h->docurl), data(h->docurl)); return; }
-    if (!h->page || h->page >= h->nt->resource_len) return;
-    amb_span u = h->nt->resource[h->page].final_url;
-    snprintf(out, cap, "%.*s", (int)u.len, text_ptr(h->nt, u));
+    vector<char> u;
+    sh_page_url_v(vm, &u);
+    size_t n = len(u);
+    if (n >= cap) {
+        /* longer than a buffer: a script gave it a long fragment, which nothing is resolved against */
+        n = 0;
+        while (n < cap - 1 && u[n] != '#') n++;
+    }
+    memcpy(out, n ? data(u) : "", n);
+    out[n] = 0;
 }
 void sh_page_url_v(js_vm *vm, vector<char> *out) {
-    char u[8400];
-    sh_page_url(vm, u, sizeof u);
+    struct js_host *h = vm->host;
     clear(*out);
-    append_range(*out, u, strlen(u));
+    if (len(h->docurl)) { append_range(*out, data(h->docurl), len(h->docurl)); return; }
+    if (!h->page || h->page >= h->nt->resource_len) return;
+    amb_span u = h->nt->resource[h->page].final_url;
+    append_range(*out, text_ptr(h->nt, u), u.len);
 }
 
 /* a script element's src as an absolute URL, a NUL at its end; 0 when it is no URL */

@@ -1,0 +1,90 @@
+a href=http://127.0.0.1:PORTA/dir/x/at/page.html?q=1#f | origin=http://127.0.0.1:PORTA | protocol=http: | username= | password= | host=127.0.0.1:PORTA | hostname=127.0.0.1 | port=the page's | pathname=/dir/x/at/page.html | search=?q=1 | hash=#f [http://127.0.0.1:PORTA/dir/x/at/page.html?q=1#f] true
+n href= | origin= | protocol=: | username= | password= | host= | hostname= | port= | pathname= | search= | hash= [] true
+r href=http://user:pa%20ss@other.test:81/p?q#h | origin=http://other.test:81 | protocol=http: | username=user | password=pa%20ss | host=other.test:81 | hostname=other.test | port=81 | pathname=/p | search=?q | hash=#h [http://user:pa%20ss@other.test:81/p?q#h] true
+m href=mailto:x@y?z | origin=null | protocol=mailto: | username= | password= | host= | hostname= | port= | pathname=x@y | search=?z | hash= [mailto:x@y?z] true
+b href=http://[ | origin= | protocol=: | username= | password= | host= | hostname= | port= | pathname= | search= | hash= [http://[] true
+e href=http://127.0.0.1:PORTA/dir/x/y.html | origin=http://127.0.0.1:PORTA | protocol=http: | username= | password= | host=127.0.0.1:PORTA | hostname=127.0.0.1 | port=the page's | pathname=/dir/x/y.html | search= | hash= [http://127.0.0.1:PORTA/dir/x/y.html] true
+undefined undefined undefined undefined undefined
+protocol https http://127.0.0.1:PORTA/dir/x/at/page.html?q=1#f http://127.0.0.1:PORTA/dir/x/at/page.html?q=1#f
+username u: http://u%3A@127.0.0.1:PORTA/dir/x/at/page.html?q=1#f http://u%3A@127.0.0.1:PORTA/dir/x/at/page.html?q=1#f
+password p@ http://u%3A:p%40@127.0.0.1:PORTA/dir/x/at/page.html?q=1#f http://u%3A:p%40@127.0.0.1:PORTA/dir/x/at/page.html?q=1#f
+host h.test:8080 http://u%3A:p%40@h.test:8080/dir/x/at/page.html?q=1#f http://u%3A:p%40@h.test:8080/dir/x/at/page.html?q=1#f
+hostname n.test http://u%3A:p%40@n.test:8080/dir/x/at/page.html?q=1#f http://u%3A:p%40@n.test:8080/dir/x/at/page.html?q=1#f
+port 81 http://u%3A:p%40@n.test:81/dir/x/at/page.html?q=1#f http://u%3A:p%40@n.test:81/dir/x/at/page.html?q=1#f
+port  http://u%3A:p%40@n.test/dir/x/at/page.html?q=1#f http://u%3A:p%40@n.test/dir/x/at/page.html?q=1#f
+pathname new path/x http://u%3A:p%40@n.test/new%20path/x?q=1#f http://u%3A:p%40@n.test/new%20path/x?q=1#f
+search k=v w http://u%3A:p%40@n.test/new%20path/x?k=v%20w#f http://u%3A:p%40@n.test/new%20path/x?k=v%20w#f
+hash top http://u%3A:p%40@n.test/new%20path/x?k=v%20w#top http://u%3A:p%40@n.test/new%20path/x?k=v%20w#top
+hash  http://u%3A:p%40@n.test/new%20path/x?k=v%20w http://u%3A:p%40@n.test/new%20path/x?k=v%20w
+search  http://u%3A:p%40@n.test/new%20path/x http://u%3A:p%40@n.test/new%20path/x
+search null http://u%3A:p%40@n.test/new%20path/x?null http://u%3A:p%40@n.test/new%20path/x?null
+port 99999 http://u%3A:p%40@n.test/new%20path/x?null http://u%3A:p%40@n.test/new%20path/x?null
+port 443 http://u%3A:p%40@n.test/new%20path/x?null http://u%3A:p%40@n.test/new%20path/x?null
+protocol foo http://u%3A:p%40@n.test/new%20path/x?null http://u%3A:p%40@n.test/new%20path/x?null
+host [ http://u%3A:p%40@n.test/new%20path/x?null http://u%3A:p%40@n.test/new%20path/x?null
+hash undefined http://u%3A:p%40@n.test/new%20path/x?null#undefined http://u%3A:p%40@n.test/new%20path/x?null#undefined
+n host  null
+n pathname  null
+n hash  null
+n username  null
+n protocol  null
+b host http://[ http://[
+b pathname http://[ http://[
+b hash http://[ http://[
+b username http://[ http://[
+b protocol http://[ http://[
+m host mailto:x@y?z mailto:x@y?z
+m pathname mailto:x@y?z mailto:x@y?z
+m hash mailto:x@y?z#z mailto:x@y?z#z
+m username mailto:x@y?z#z mailto:x@y?z#z
+e host http://q:PORTA/dir/x/y.html http://q:PORTA/dir/x/y.html
+e pathname http://q:PORTA/w http://q:PORTA/w
+e hash http://q:PORTA/w#z http://q:PORTA/w#z
+e username http://me@q:PORTA/w#z http://me@q:PORTA/w#z
+e protocol http://me@q:PORTA/w#z http://me@q:PORTA/w#z
+r host http://user:pa%20ss@q:81/p?q#h http://user:pa%20ss@q:81/p?q#h
+r pathname http://user:pa%20ss@q:81/w?q#h http://user:pa%20ss@q:81/w?q#h
+r hash http://user:pa%20ss@q:81/w?q#z http://user:pa%20ss@q:81/w?q#z
+r username http://me:pa%20ss@q:81/w?q#z http://me:pa%20ss@q:81/w?q#z
+r protocol http://me:pa%20ss@q:81/w?q#z http://me:pa%20ss@q:81/w?q#z
+http://127.0.0.1:PORTA/dir/x/other /dir/x/other other
+http://127.0.0.1:PORTA
+TypeError Failed to set the 'hash' property on 'HTMLAnchorElement': Cannot convert a Symbol value to a string
+http://127.0.0.1:PORTA/of/an%20object
+[] [:] [] []
+true /x/y ?z http: true true
+href=http://u:p@h:444/a%20b?q%20r#s%20t | origin=http://h:444 | protocol=http: | username=u | password=p | host=h:444 | hostname=h | port=444 | pathname=/a%20b | search=?q%20r | hash=#s%20t
+[] h
+http://example.com/ /
+file:// [] file:
+href=data:x,y#z | origin=null | protocol=data: | username= | password= | host= | hostname= | port= | pathname=x,y | search= | hash=#z
+http://a
+0 null
+[] blob:http://a/b
+/dir/up?x=1#y elsewhere: cdn.test /dir/x/y.html?only /dir/x/y.html#frag /dir/x/y.html /%7euser/a%2Fb
+"http://[/a b/../c?d e#f g" |http://[/c?d%20e#f%20g| = =
+"http://u:p q@[:80/x" |http://u:p%20q@[:80/x| = =
+"http://h:99999/a/../b" |http://h:99999/b| = =
+"http://a:b/c" |http://a:b/c| = =
+"//[/x" |http://[/x| = =
+"\\\\[\\x y" |http://[/x%20y| = =
+"http://a<b|c>/x" |http://a%3Cb%7Cc%3E/x| = =
+"ws://[" |ws://[/| = =
+"http://@/x" |http:///x| = =
+"http://:80/x" |http:///x| = =
+"http://a^b:80/x?" |http://a%5Eb/x?| = =
+"http://a^b:80/x#" |http://a%5Eb/x#| = =
+"http://a^b:0080?q" |http://a%5Eb/?q| = =
+"http://a^b#z" |http://a%5Eb/#z| = =
+" http://a^\n\tb/ " |http://a%5Eb/| = =
+"http://1.2.3.4.5/x" |http://1.2.3.4.5/x| = =
+"http://1.2.3.256/x" |http://1.2.3.256/x| = =
+"http://[::1/x" |http://[::1/x| = =
+"http://[::g]/x" |http://[::g]/x| = =
+"http://a@b@[/x" |http://a%40b@[/x| = =
+"http://a%00b/" |http://a%00b/| = =
+SecurityError Failed to execute 'pushState' on 'History': A history state object with URL 'http://other.test/x' cannot be created in a document with origin 'http://127.0.0.1:PORTA' and URL 'http://127.0.0.1:PORTA/url-links.html'.
+SecurityError Failed to execute 'replaceState' on 'History': A history state object with URL 'http://[/' cannot be created in a document with origin 'http://127.0.0.1:PORTA' and URL 'http://127.0.0.1:PORTA/url-links.html'.
+done
+-- requests
+A GET /url-links.html

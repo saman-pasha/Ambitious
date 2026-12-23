@@ -34,6 +34,14 @@ static uint32_t sp_rev(const js_vm *vm) { return vm->host ? vm->host->pairs_rev 
 static uint32_t sp_length(const js_vm *vm, uint32_t a) { return vm->objs[a].b; }
 static jv sp_illegal(js_vm *vm) { return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation"); }
 
+/* a step's result: in a page `done' is its first member, as Chromium's bindings make it */
+static jv sp_result(js_vm *vm, jv v, int done) {
+    if (!vm->host) return js_iter_result(vm, v, done);
+    uint32_t r = js_obj_new(vm, JK_PLAIN, vm->object_proto);
+    js_define(vm, r, A_DONE, jv_bool(done), 0);
+    js_define(vm, r, A_VALUE, v, 0);
+    return jv_obj(r);
+}
 /* an iterator: its object, the pairs it had when they were last asked for and the host's pairs_rev then, in the
    array its x holds; the place of its next pair in its a, what it gives in its b */
 static jv sp_next(js_vm *vm, uint32_t it) {
@@ -48,15 +56,15 @@ static jv sp_next(js_vm *vm, uint32_t it) {
         }
     }
     uint32_t at = first + 2 * vm->objs[it].a, what = vm->objs[it].b;
-    if (at + 1 >= sp_length(vm, pairs)) return js_iter_result(vm, JV_UNDEF, 1);
+    if (at + 1 >= sp_length(vm, pairs)) return sp_result(vm, JV_UNDEF, 1);
     vm->objs[it].a++;
     jv k = js_array_get(vm, pairs, at), v = js_array_get(vm, pairs, at + 1);
-    if (what == SP_KEYS) return js_iter_result(vm, k, 0);
-    if (what == SP_VALUES) return js_iter_result(vm, v, 0);
+    if (what == SP_KEYS) return sp_result(vm, k, 0);
+    if (what == SP_VALUES) return sp_result(vm, v, 0);
     uint32_t pair = js_array_new(vm, 0);
     js_array_push(vm, pair, k);
     js_array_push(vm, pair, v);
-    return js_iter_result(vm, jv_obj(pair), 0);
+    return sp_result(vm, jv_obj(pair), 0);
 }
 
 jv script_pairs_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {

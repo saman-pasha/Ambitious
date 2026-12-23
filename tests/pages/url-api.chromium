@@ -1,0 +1,117 @@
+no arguments TypeError: Failed to construct 'URL': 1 argument required, but only 0 present. TypeError undefined
+no new TypeError: Failed to construct 'URL': Please use the 'new' operator, this DOM object constructor cannot be called as a function. TypeError undefined
+undefined TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+null TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+undefined of a base http://b/c/undefined
+bad TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+bad base TypeError: Failed to construct 'URL': Invalid base URL TypeError undefined
+bad base, absolute TypeError: Failed to construct 'URL': Invalid base URL TypeError undefined
+null base TypeError: Failed to construct 'URL': Invalid base URL TypeError undefined
+undefined base http://a/b
+empty base TypeError: Failed to construct 'URL': Invalid base URL TypeError undefined
+object http://o/
+throws RangeError: mine RangeError undefined
+symbol TypeError: Failed to construct 'URL': Cannot convert a Symbol value to a string TypeError undefined
+url as base http://a/b/x
+location as base x
+lone surrogate http://a/%EF%BF%BD?%EF%BF%BD#%EF%BF%BD
+white space http://a/bc
+href=http://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment | origin=http://example.com:8443 | protocol=http: | username=us%20er | password=pa%3Ass | host=example.com:8443 | hostname=example.com | port=8443 | pathname=/b%20c | search=?q=1&r=%zz | hash=#frag%20ment
+http://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment http://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment {"u":"http://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment"} http://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment [object URL] object true
+0 origin,protocol,username,password,host,hostname,port,pathname,search,searchParams,hash,href,toJSON,toString length,name,prototype,canParse,parse,createObjectURL,revokeObjectURL 1 URL true
+size,append,delete,get,getAll,has,set,sort,toString,entries,forEach,keys,values,constructor 0 URLSearchParams
+href:get href,set hreftruetrueundefined origin:get origin,undefinedtruetrueundefined protocol:get protocol,set protocoltruetrueundefined username:get username,set usernametruetrueundefined password:get password,set passwordtruetrueundefined host:get host,set hosttruetrueundefined hostname:get hostname,set hostnametruetrueundefined port:get port,set porttruetrueundefined pathname:get pathname,set pathnametruetrueundefined search:get search,set searchtruetrueundefined hash:get hash,set hashtruetrueundefined searchParams:get searchParams,undefinedtruetrueundefined toJSON:toJSON0truetruetrue toString:toString0truetruetrue
+canParse:canParse1truetruetrue parse:parse1truetruetrue createObjectURL:createObjectURL1truetruetrue revokeObjectURL:revokeObjectURL1truetruetrue
+protocol "http" http://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+protocol "ftp:x" ftp://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+protocol "foo" ftp://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+protocol "" ftp://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+protocol "1" ftp://us%20er:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+username "a b:@" ftp://a%20b%3A%40:pa%3Ass@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+password "" ftp://a%20b%3A%40@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+password "ü" ftp://a%20b%3A%40:%C3%BC@example.com:8443/b%20c?q=1&r=%zz#frag%20ment
+host "other:99" ftp://a%20b%3A%40:%C3%BC@other:99/b%20c?q=1&r=%zz#frag%20ment
+host "h:80" ftp://a%20b%3A%40:%C3%BC@h:80/b%20c?q=1&r=%zz#frag%20ment
+host "" ftp://a%20b%3A%40:%C3%BC@h:80/b%20c?q=1&r=%zz#frag%20ment
+host "[" ftp://a%20b%3A%40:%C3%BC@h:80/b%20c?q=1&r=%zz#frag%20ment
+hostname "n:1" ftp://a%20b%3A%40:%C3%BC@h:80/b%20c?q=1&r=%zz#frag%20ment
+hostname "n" ftp://a%20b%3A%40:%C3%BC@n:80/b%20c?q=1&r=%zz#frag%20ment
+port "0080x" ftp://a%20b%3A%40:%C3%BC@n:80/b%20c?q=1&r=%zz#frag%20ment
+port "" ftp://a%20b%3A%40:%C3%BC@n/b%20c?q=1&r=%zz#frag%20ment
+port "99999" ftp://a%20b%3A%40:%C3%BC@n/b%20c?q=1&r=%zz#frag%20ment
+port "x" ftp://a%20b%3A%40:%C3%BC@n/b%20c?q=1&r=%zz#frag%20ment
+port "21" ftp://a%20b%3A%40:%C3%BC@n/b%20c?q=1&r=%zz#frag%20ment
+port 81 ftp://a%20b%3A%40:%C3%BC@n:81/b%20c?q=1&r=%zz#frag%20ment
+pathname "x y/../z?#" ftp://a%20b%3A%40:%C3%BC@n:81/z%3F%23?q=1&r=%zz#frag%20ment
+pathname "" ftp://a%20b%3A%40:%C3%BC@n:81/?q=1&r=%zz#frag%20ment
+search "a=b c#d" ftp://a%20b%3A%40:%C3%BC@n:81/?a=b%20c%23d#frag%20ment
+search "" ftp://a%20b%3A%40:%C3%BC@n:81/#frag%20ment
+search "??x" ftp://a%20b%3A%40:%C3%BC@n:81/??x#frag%20ment
+hash "x y" ftp://a%20b%3A%40:%C3%BC@n:81/??x#x%20y
+hash "#" ftp://a%20b%3A%40:%C3%BC@n:81/??x#
+hash "" ftp://a%20b%3A%40:%C3%BC@n:81/??x
+hash "##z" ftp://a%20b%3A%40:%C3%BC@n:81/??x##z
+hash null ftp://a%20b%3A%40:%C3%BC@n:81/??x#null
+href bad TypeError: Failed to set the 'href' property on 'URL': Invalid URL TypeError undefined
+ftp://a%20b%3A%40:%C3%BC@n:81/??x#null
+href href=mailto:a@b?c | origin=null | protocol=mailto: | username= | password= | host= | hostname= | port= | pathname=a@b | search=?c | hash=
+href symbol TypeError: Failed to set the 'href' property on 'URL': Cannot convert a Symbol value to a string TypeError undefined
+host symbol TypeError: Failed to set the 'host' property on 'URL': Cannot convert a Symbol value to a string TypeError undefined
+host mailto:a@b?c
+port mailto:a@b?c
+pathname mailto:a@b?c
+username mailto:a@b?c
+search mailto:a@b?q
+hash mailto:a@b?q#h
+origin set http://b
+strict origin TypeError: Cannot set property origin of [object URL] which has only a getter TypeError undefined
+strict searchParams TypeError: Cannot set property searchParams of [object URL] which has only a getter TypeError undefined
+file:///C:/x file:///C:/x file:// [] [/C:/x]
+file://h/x file://h/x file:// [h] [/x]
+blob:http://a:1/b blob:http://a:1/b http://a:1 [] [http://a:1/b]
+blob:null/x blob:null/x null [] [null/x]
+blob:x blob:x null [] [x]
+data:text/plain,x data:text/plain,x null [] [text/plain,x]
+http://[::1]:80/ http://[::1]/ http://[::1] [[::1]] [/]
+http://1.1/ http://1.0.0.1/ http://1.0.0.1 [1.0.0.1] [/]
+http://0x7f.1 http://127.0.0.1/ http://127.0.0.1 [127.0.0.1] [/]
+http://ex.com./ http://ex.com./ http://ex.com. [ex.com.] [/]
+javascript:alert(1) javascript:alert(1) null [] [alert(1)]
+about:blank about:blank null [] [blank]
+ws://a/b ws://a/b ws://a [a] [/b]
+http://ß.de http://xn--zca.de/ http://xn--zca.de [xn--zca.de] [/]
+http://EXAMPLE.ÇOM/ http://example.xn--om-3ia/ http://example.xn--om-3ia [example.xn--om-3ia] [/]
+foo://H/P foo://H/P null [H] [/P]
+foo:/a/../b foo:/b null [] [/b]
+http://a/?a='"<> http://a/?a=%27%22%3C%3E http://a [a] [/]
+http://a/%7Ex/%2e%2e/y http://a/y http://a [a] [/y]
+http:\\a\b\..\c http://a/c http://a [a] [/c]
+http://a//b//../c http://a//b/c http://a [a] [//b/c]
+/relative TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+http:// TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+http://a:65536/ TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+http://a:b/ TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+http://a:443/x http://a/x http://a [a] [/x]
+//a TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+ TypeError: Failed to construct 'URL': Invalid URL TypeError undefined
+false true false null http://a/x null true
+canParse() TypeError: Failed to execute 'canParse' on 'URL': 1 argument required, but only 0 present. TypeError undefined
+parse() TypeError: Failed to execute 'parse' on 'URL': 1 argument required, but only 0 present. TypeError undefined
+canParse(undefined) true
+canParse(symbol) TypeError: Failed to execute 'canParse' on 'URL': Cannot convert a Symbol value to a string TypeError undefined
+illegal TypeError: Illegal invocation TypeError undefined
+illegal toString TypeError: Illegal invocation TypeError undefined
+illegal toJSON TypeError: Illegal invocation TypeError undefined
+prototype TypeError: Illegal invocation TypeError undefined
+createObjectURL functionfunction
+createObjectURL() TypeError: Failed to execute 'createObjectURL' on 'URL': 1 argument required, but only 0 present. TypeError undefined
+createObjectURL(1) TypeError: Failed to execute 'createObjectURL' on 'URL': Overload resolution failed. TypeError undefined
+revokeObjectURL() TypeError: Failed to execute 'revokeObjectURL' on 'URL': 1 argument required, but only 0 present. TypeError undefined
+revokeObjectURL(1) undefined
+subclass a!trueM
+Reflect.construct 7http://r/true
+headers extended a=2
+own true true false true true http://a@b/?q#h
+180010 20000 100001
+-- requests
+A GET /url-api.html

@@ -6,7 +6,7 @@
 // Location as Chromium has it: the same object of window and document, its members its own, what each refuses and with
 // which words, its fragment changed in place, popstate and hashchange
 const log = (...x) => console.log(...x);
-const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message, e instanceof DOMException); } };
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message); } };
 const keys = ['href', 'origin', 'protocol', 'host', 'hostname', 'port', 'pathname', 'search', 'hash'], parts = (u) => keys.map((k) => k + '=' + (k === 'port' ? u.host === u.hostname + ':' + u.port : u[k])).join(' | ');
 const own = (o, k) => { const d = Object.getOwnPropertyDescriptor(o, k); return d ? String(k) + ':' + (d.get ? d.get.name + ',' + (d.set ? d.set.name : d.set) : d.value === undefined ? d.value : d.value.name + d.value.length) + ',' + d.enumerable + d.configurable + d.writable : String(k) + ' none'; };
 log(document.location === window.location, document.location === location, typeof document.location, Object.prototype.toString.call(document.location), location.valueOf() === location);

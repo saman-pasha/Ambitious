@@ -1,0 +1,40 @@
+a http://127.0.0.1:PORTA/dir/five/x.html?q http://127.0.0.1:PORTA/dir/five/x.html?q#frag http://127.0.0.1:PORTA/dir/five/x.html?r
+form http://127.0.0.1:PORTA/base-frames.html http://127.0.0.1:PORTA/base-frames.html http://127.0.0.1:PORTA/base-frames.html
+i src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+i currentSrc []
+s src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+fr src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+bl src []
+ab src [about:blank]
+l href [http://127.0.0.1:PORTA/dir/five/x.html?q]
+ar href [http://127.0.0.1:PORTA/dir/five/z]
+in src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+o data [http://127.0.0.1:PORTA/dir/five/x.html?q]
+e src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+v src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+v poster [http://127.0.0.1:PORTA/dir/five/x.html?q]
+so src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+t src [http://127.0.0.1:PORTA/dir/five/x.html?q]
+bq cite [http://127.0.0.1:PORTA/dir/five/c]
+qq cite [http://127.0.0.1:PORTA/dir/five/x.html?q]
+ins cite [http://127.0.0.1:PORTA/dir/five/c]
+bad http://[
+bad http://[
+spaces http://127.0.0.1:PORTA/dir/five/at/sp%20ace.png
+http://127.0.0.1:PORTA/dir/five/at/in.png http://127.0.0.1:PORTA/dir/five/at/o http://127.0.0.1:PORTA/dir/five/at/p http://127.0.0.1:PORTA/dir/five/at/fa http://127.0.0.1:PORTA/dir/five/at/c http://127.0.0.1:PORTA/dir/five/at/f
+at/o at/p at/fa at/c
+bl about:blank http://127.0.0.1:PORTA/dir/five/x.html?q 
+ab about:blank http://127.0.0.1:PORTA/dir/five/x.html?q 
+sd about:srcdoc http://127.0.0.1:PORTA/dir/five/x.html?q http://127.0.0.1:PORTA/dir/five/y
+se about:srcdoc http://127.0.0.1:PORTA/dir/five/own/ http://127.0.0.1:PORTA/dir/five/own/y
+bl after a change http://127.0.0.1:PORTA/dir/five/x.html?q
+ab after a change http://127.0.0.1:PORTA/dir/five/x.html?q
+sd after a change http://127.0.0.1:PORTA/dir/five/x.html?q
+se after a change http://127.0.0.1:PORTA/dir/five/own/
+done
+-- requests
+A GET /base-frames.html
+A GET /dir/five/at/in.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/five/at/in.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /dir/five/at/o | accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,image/apng,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: object | sec-fetch-mode: navigate | sec-fetch-site: same-origin
+A GET /dir/five/at/p | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-frames.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
