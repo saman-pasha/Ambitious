@@ -514,7 +514,7 @@ jv js_big_binop(js_vm *vm, uint32_t op, jv a, jv b) {
         if (op == OP_DIV) return big_make(vm, &q, nx != ny);
         return big_make(vm, &r, nx);
     case OP_POW: {
-        if (ny && len(y)) return js_throw_msg(vm, vm->range_error_proto, "Exponent must be non-negative");
+        if (ny && len(y)) return js_throw_msg(vm, vm->range_error_proto, vm->host ? "Exponent must be positive" : "undefined must be positive");
         if (len(y) > 1) {
             /* a huge exponent: only 0, 1 and -1 stay small */
             if (!len(x)) { clear(r); return big_make(vm, &r, 0); }
@@ -697,7 +697,7 @@ jv js_big_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args, 
         if (which == JBG_TOSTRING && a0 != JV_UNDEF) {
             double r = js_to_number(vm, a0);
             if (vm->throwing) return JV_HOLE;
-            if (r != r || r < 2 || r > 36) return js_throw_msg(vm, vm->range_error_proto, "toString() radix must be between 2 and 36");
+            if (r != r || r < 2 || r > 36) return js_throw_msg(vm, vm->range_error_proto, "toString() radix argument must be between 2 and 36");
             radix = (uint32_t)r;
         }
         return jv_str(js_big_to_string(vm, b, radix));
@@ -726,5 +726,5 @@ void js_big_init(js_vm *vm, uint32_t first) {
         uint32_t at = js_atom_ascii(vm, pn[i]);
         js_define(vm, vm->bigint_proto, at, jv_obj(js_native_new(vm, first + pi[i], at, 0)), JS_SHAPE_HIDDEN);
     }
-    js_define(vm, vm->bigint_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "BigInt")), JS_SHAPE_HIDDEN);
+    js_define(vm, vm->bigint_proto, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "BigInt")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 }

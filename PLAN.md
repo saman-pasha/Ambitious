@@ -2213,6 +2213,35 @@ be built side by side and merged without touching each other's.
     the cascade of news.html 4.217M and 4.229M, of layout.html 5.425M and 5.418M, of the large page 55.28M and 55.22M,
     the pages in all within 0.01%, their pixels the same. The units add 80,000 instructions to a page (0.04% of news.html:
     its cascade 4.229M and 4.308M), and a font's measures are asked only where a unit needs them.
+- **12bf Errors' stacks and deep recursion, as V8 has them** (`src/js/stack.c`, new: what an error keeps of the
+  calls it was made in, their text, the call sites, what a console says of a value nothing caught; `src/js/json.c`,
+  `src/js/fromasync.c` and `src/html/place.c`, new; the places in `src/js/compile.c`, the calls in `src/js/vm.c`),
+  measured in node 22 (V8 12.4) and Chromium 159 first: `ambitious js` answers as node, a page as Chromium where
+  the two differ:
+  - an error's `stack`: the header as V8 builds it, then a line a call with V8's names (`Object.m`, `Class.m`,
+    `Function.from`, `new C`, `get x [as y]`, `async f`, `Promise.all (index 1)`, `Array.map (<anonymous>)`, an
+    eval's origin) at V8's line and column: a call's, an operator's, a property's, a pattern's, a `throw`'s place. It
+    is the accessor V8 has; `Error.stackTraceLimit`, `Error.captureStackTrace`, `Error.prepareStackTrace` with a call
+    site's 23 methods, `//# sourceURL=`. In a page the places are the document's, an `on*` attribute's counted from
+    its element's start tag's end. The places are kept beside the code, one for each third instruction, some two bytes
+    each, and read only when a stack is;
+  - V8's words for what cannot be called, constructed, iterated or taken apart, the expression named as V8 prints it;
+    an error's own message and name as the console has them, whatever was thrown;
+  - recursion through the engine's own functions as deep as V8's or deeper (a `map` callback to 12,000 levels, node's
+    3,394; a getter, `sort`, `toJSON`, `valueOf`, a proxy's traps likewise): what bounds it is the machine's stack, of
+    which the process asks for 64 MB, and past it stands V8's RangeError. The parser, JSON, regular expressions,
+    proxies over proxies and arrays in arrays are bounded by the same measure: no page ends the process by nesting;
+  - `Array.fromAsync`; the parser's early errors as V8 has them, its words with them; sloppy code's functions in blocks
+    and as an `if`'s branch (Annex B.3.3 and B.3.4), `super()`, `this` and `new.target` in arrow functions and evals,
+    the scope of parameters with defaults, the generators' and async functions' own constructors, the names functions
+    are given, `JSON.stringify`'s replacers and `toJSON`, typed arrays' `from` and `of` by subclasses,
+    `Function.prototype[Symbol.hasInstance]`.
+
+  Gate: 51 scripts of `tests/js`, 9,793 lines, each as node's; four pages, 507 lines, as Chromium's console has them
+  (`tests/integ/script-stack.sh`; `tools/bench/console.js --stacks`); of test262-parser-tests' 1,399 programs that must
+  not parse the 1,384 node refuses, and its 3,962 that must all parse; every kind of recursion to its RangeError and
+  chains of 200,000 proxies, prototypes, bound functions and nested arrays, under stack limits from 1 MB up, with no
+  crash. The cost: `docs/performance.md`.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2281,17 +2310,16 @@ be built side by side and merged without touching each other's.
     `accent-color`, `corner-shape`; **12bk** what Chromium 159 changed since 153; **12bj** anchors (10%), scroll-driven
     animations and view transitions (11%).
 
-  Of JavaScript: 12bf errors' stacks (`Error.captureStackTrace` 21%) and deep recursion (being built); then **12bu the
-  language as Chromium's V8 has it**. Of the 3,117 names under the language's own built-ins in Chromium 159, 1,283 are
-  missing here (`Temporal`'s 727 and WebAssembly's 100 among them) and 145 have other flags or lengths: `RegExp.$1` and
-  its kin, constants that can be overwritten (`Math.PI`), the generators' and async functions' own constructors,
-  `Promise.try`, `Array.fromAsync`, `Float16Array`, `Uint8Array.fromBase64`, `using` with its stacks,
-  `Intl.DurationFormat`. The language's official tests (test262, all 52,505 of them, 2026-12-23): 39,119 pass here;
-  half of the others are `Temporal`'s; of the rest 5,089 pass in Chromium 159, and those are 12bu's work, few causes
-  making most of them: an anonymous function as a pattern's or a parameter's default has no name (851), built-in
-  functions that `new` takes (440), functions in blocks (407, 12bf has them), `using` and its stacks (354), `Intl`
-  (360), `Array.prototype` on array-likes with effects (291), typed arrays that shrink meanwhile (243), iterator
-  helpers (205), early errors not raised (184), 27 that never end.
+  Of JavaScript: **12bu the language as Chromium's V8 has it**. Of the 3,117 names under the language's own built-ins in
+  Chromium 159, 1,283 were missing here before 12bf (`Temporal`'s 727 and WebAssembly's 100 among them) and 145 had
+  other flags or lengths: `RegExp.$1` and its kin, constants that can be overwritten (`Math.PI`), `Promise.try`,
+  `Float16Array`, `Uint8Array.fromBase64`, `using` with its stacks, `Intl.DurationFormat`. The language's official tests
+  (test262, all 52,505 of them, 2026-12-23): 39,119 passed here before 12bf; half of the others are `Temporal`'s; of the
+  rest 5,089 pass in Chromium 159. Few causes made most of them, some gone with 12bf (an anonymous function as a
+  pattern's or a parameter's default had no name, 851; functions in blocks, 407; `Array.fromAsync`); the others are
+  12bu's work: built-in functions that `new` takes (440), `using` and its stacks (354), `Intl` (360), `Array.prototype`
+  on array-likes with effects (291), typed arrays that shrink meanwhile (243), iterator helpers (205), early errors not
+  raised (184).
   `tests/js` follows node 22, a page sees Chromium: where the two differ, Chromium is right.
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.
