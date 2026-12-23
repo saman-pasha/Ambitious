@@ -146,7 +146,7 @@ void js_set_proto(js_vm *vm, uint32_t o, uint32_t p) {
         jv v = vm->slots[vm->objs[o].slots + e.slot];
         if (v == JV_HOLE) continue;
         /* a function of the host's not yet made (js_redefine's rule) */
-        if (jv_is_lazy(v) && !(e.flags & JS_SHAPE_ACCESSOR)) v = js_host_make(vm, o, es[q - 1]);
+        if (jv_is_lazy(v) && !(e.flags & (JS_SHAPE_ACCESSOR | JS_SHAPE_KEEP))) v = js_host_make(vm, o, es[q - 1]);
         push(keys, e.atom);
         push(flags, e.flags);
         push(vals, v);
