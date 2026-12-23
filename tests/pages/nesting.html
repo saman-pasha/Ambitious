@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Nesting</title>
+<style>
+/* tests/pages/nesting.html: nested style rules (CSS Nesting 1) in the cascade, each case an element whose data-check
+   names the values tests/integ/cssref.sh holds to Chromium's (tools/bench/cssref.js). A rule that should lose, or should
+   match nothing, makes its element red */
+body { margin: 0; color: black }
+
+/* the & and what is relative to it: a descendant, & after a compound, joined, twice, beside a type, combinators first */
+.a1 { & .b { color: green } }
+.a2 { .b { color: green } p { font-size: 20px } }
+.a3 { .c3 & { color: green } }
+.a4 { &.x { color: green } }
+.a5 { & + & { color: green } }
+.a6 { & & { color: green } }
+.a7 { && { color: green } }
+.a7 { color: red }
+.a8 { div& { color: green } p& { color: red } }
+.a9 { > .b { color: green } }
+.a10 { + .b { color: green } }
+.a11 { ~ .b { color: green } }
+.a12 { > .b & { color: green } }
+.a13 { .b, & > .c, + .d { color: green } }
+section { div& { color: red } i& { color: red } b { color: green } }
+.a14 .b14 { .c14 & { color: green } & > i { color: green } }
+
+/* & in a function's argument: no implied descendant */
+.f1 { :is(&, .b) .c { color: green } }
+.f2 { :is(.b, .c) { color: green } }
+.f3 { .p :not(&) { color: green } }
+.f4 { :has(&) { color: green } }
+.f4 { color: blue }
+.f5 { :has(> &) { font-size: 21px } }
+.f6 { &:has(> .b) { color: green } }
+.f7 { :where(&) .b { color: red } }
+.b7 { color: green }
+.f8 { &:is(.x, .y):not(.z &) { color: green } }
+.f9 { :nth-child(2 of &) { color: green } }
+
+/* the specificity of &: the most specific of its parent's list, whichever matched; :is()'s */
+.s1, #nothing { & .b { color: green } }
+.s1 .b.b.b { color: red }
+.s2, #nothing { & { color: green } }
+.s2.s2 { color: red }
+.s3, #nothing { .z { } color: red }
+.s3.s3 { color: green }
+.s4, #nothing { @media all { color: red } }
+.s4.s4 { color: green }
+.s5 .t5 { u & { color: green } }
+.s5 .t5 { color: red }
+.s6, .s6 .deep { :is(&) i { color: green } }
+.s6 i.i6 { color: red }
+
+/* the parent's list has a pseudo-element: & is not it, declarations are its */
+.pe1::before { content: "x"; & { color: red } @media all { color: green } }
+.pe2, .pe2::before { content: "x"; color: green; & { color: blue } }
+.pe3, #nothing::before { & { color: red } }
+.pe3 { color: green }
+.pe4 { &::before { content: "x"; color: red; &:not(.q) { color: red } font-size: 22px; color: green } }
+.pe5 { ::before { content: "y"; color: green } }
+
+/* deep, and several levels of the & */
+.d1 { .d2 { .d3 { .d4 { color: green } } } }
+.e1 { &.e2 { &.e3 { & &.e4, .e5 > & { color: green } } } }
+.g1 { .g2 & { .g3 & { color: green } } }
+.h1, .h2 { .h3, .h4 { &.h5, .h6 & { color: green } } }
+
+/* at the top level & is :scope, with no specificity */
+& { --top: root }
+& .t1 { color: green }
+.t1 { color: blue }
+& > body > .t2 { color: green }
+* { --top: any }
+@media all { & .t3 { color: green } }
+& { & .t4 { color: green } }
+
+/* a selector Chromium drops takes its own rule alone */
+.x1 { .b, & > .c:bogus { color: red } color: green }
+.x2 { &, { color: red } color: green }
+.x3 { &p { color: red } color: green }
+.x4 { & > { color: red } .b { color: green } }
+.x5 { :is(.b, :bogus) { color: green } }
+.x6 { ::bogus, & { color: red } color: green }
+.x7, .x7:bogus { & { color: red } }
+.x7 { color: green }
+
+/* a name with an escape */
+.md\:nest { .w-1\/2 { color: green } &.\32 3 { color: green } [title="a\"b"] { color: green } }
+
+/* states and attributes joined */
+.k1 { &[data-on] { color: green } &:first-child { font-size: 23px } &:not([data-on]) { color: blue } }
+.k2 { a:not(:hover) { color: green } a:hover { color: red } }
+</style>
+</head>
+<body>
+<div class=a1><p class=b id=a1 data-check="color">x</p></div>
+<div class=a2><p class=b id=a2 data-check="color font-size">x</p></div>
+<div class=c3><p class=a3 id=a3 data-check="color">x</p></div><p class=a3 id=a3x data-check="color">x</p>
+<p class="a4 x" id=a4 data-check="color">x</p><div class=a4><p class=x id=a4x data-check="color">x</p></div>
+<div><p class=a5 id=a5x data-check="color">x</p><p class=a5 id=a5 data-check="color">x</p></div>
+<div class=a6 id=a6x data-check="color"><p class=a6 id=a6 data-check="color">x</p></div>
+<p class=a7 id=a7 data-check="color">x</p>
+<div class=a8 id=a8 data-check="color">x</div>
+<div class=a9><p class=b id=a9 data-check="color">x</p><div><p class=b id=a9x data-check="color">x</p></div></div>
+<div><div class=a10></div><p class=b id=a10 data-check="color">x</p><p class=b id=a10x data-check="color">x</p></div>
+<div><div class=a11></div><p>-</p><p class=b id=a11 data-check="color">x</p></div>
+<div class=a12><p class=b><span class=a12 id=a12 data-check="color">x</span></p></div><div class=b><span class=a12 id=a12x data-check="color">x</span></div>
+<div><div class=a13><p class=b id=a13b data-check="color">x</p><p class=c id=a13c data-check="color">x</p><div><p class=c id=a13x data-check="color">x</p></div></div><p class=d id=a13d data-check="color">x</p></div>
+<section id=sec data-check="color"><b id=secb data-check="color">x</b></section>
+<div class=a14><div class=c14><p class=b14 id=a14 data-check="color">x<i id=a14i data-check="color">x</i></p></div></div><div class=c14><div class=a14><p class=b14 id=a14y data-check="color">x</p></div></div>
+
+<div class=f1><p class=c id=f1 data-check="color">x</p></div><div class=b><p class=c id=f1b data-check="color">x</p></div>
+<div class=f2><p class=c id=f2 data-check="color">x</p></div><div class=c id=f2x data-check="color">x</div>
+<div class=p><p class=f3 id=f3x data-check="color">x</p><p id=f3 data-check="color">x</p></div>
+<div id=f4 data-check="color"><p class=f4 id=f4x data-check="color">x</p></div>
+<div id=f5 data-check="font-size"><p class=f5 id=f5x data-check="font-size">x</p></div>
+<div class=f6 id=f6 data-check="color"><p class=b>x</p></div><div class=f6 id=f6x data-check="color">x</div>
+<div class=f7><p class="b b7" id=f7 data-check="color">x</p></div>
+<p class="f8 y" id=f8 data-check="color">x</p><div class=z><p class="f8 y" id=f8x data-check="color">x</p></div>
+<div><p>x</p><p class=f9 id=f9x data-check="color">x</p><p>x</p><p class=f9 id=f9 data-check="color">x</p></div>
+
+<div class=s1><p class=b id=s1 data-check="color">x</p></div>
+<p class=s2 id=s2 data-check="color">x</p>
+<p class=s3 id=s3 data-check="color">x</p>
+<p class=s4 id=s4 data-check="color">x</p>
+<div class=s5><u><b class=t5 id=s5 data-check="color">x</b></u></div>
+<div class=s6><i class=i6 id=s6 data-check="color">x</i></div>
+
+<p class=pe1 id=pe1 data-check="color">x</p>
+<p class=pe2 id=pe2 data-check="color">x</p>
+<p class=pe3 id=pe3 data-check="color">x</p>
+<p class=pe4 id=pe4 data-check="color font-size">x</p>
+<div class=pe5 id=pe5 data-check="color"><p id=pe5p data-check="color">x</p></div>
+
+<div class=d1><div class=d2><div class=d3><p class=d4 id=d4 data-check="color">x</p></div></div></div>
+<div class="e1 e2 e3"><p class="e1 e2 e3 e4" id=e4 data-check="color">x</p></div><div class=e5><p class="e1 e2 e3" id=e5 data-check="color">x</p></div>
+<div class=g3><div class=g2><p class=g1 id=g1 data-check="color">x</p></div></div><div class=g2><div class=g3><p class=g1 id=g1x data-check="color">x</p></div></div>
+<div class=h2><p class="h4 h5" id=h5 data-check="color">x</p></div><div class=h6><div class=h1><p class=h3 id=h6 data-check="color">x</p></div></div>
+
+<p class=t1 id=t1 data-check="color --top">x</p>
+<p class=t2 id=t2 data-check="color">x</p>
+<p class=t3 id=t3 data-check="color">x</p>
+<p class=t4 id=t4 data-check="color">x</p>
+
+<div class=x1 id=x1 data-check="color"><p class=b id=x1b data-check="color">x</p></div>
+<p class=x2 id=x2 data-check="color">x</p>
+<p class=x3 id=x3 data-check="color">x</p>
+<div class=x4 id=x4 data-check="color"><p class=b id=x4b data-check="color">x</p></div>
+<div class=x5><p class=b id=x5 data-check="color">x</p></div>
+<p class=x6 id=x6 data-check="color">x</p>
+<p class=x7 id=x7 data-check="color">x</p>
+
+<div class="md:nest 23" id=esc data-check="color"><p class="w-1/2" id=esc2 data-check="color">x</p><p title='a"b' id=esc3 data-check="color">x</p></div>
+<div><p class=k1 data-on id=k1 data-check="color font-size">x</p><p class=k1 id=k1x data-check="color font-size">x</p></div>
+<div class=k2><a id=k2 data-check="color">x</a></div>
+</body>
+</html>
