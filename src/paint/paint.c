@@ -3272,8 +3272,8 @@ static void pt_lines(const layout_tree *t, const net_loader *nt, uint32_t b, amb
         }
 }
 
-/* the painter's context, as parameters (a struct may hold no borrow) */
-#define PCTX const layout_tree *t, const net_loader *nt, amb_canvas *c, uint32_t skip_bg, const amb_fonts *f, const vector<uint32_t> *webmap, \
+/* the painter's context, as parameters (a struct may hold no borrow; __const for const: toolchain/REPORT.md, finding 45) */
+#define PCTX __const layout_tree *t, __const net_loader *nt, amb_canvas *c, uint32_t skip_bg, __const amb_fonts *f, __const vector<uint32_t> *webmap, \
     vector<pt_glyph> *entries, vector<uint32_t> *table, vector<uint8_t> *masks, vector<float> *acc, vector<uint8_t> *mask, vector<uint32_t> *icache, \
     vector<uint8_t> *ipx
 #define PARGS t, nt, c, skip_bg, f, webmap, entries, table, masks, acc, mask, icache, ipx

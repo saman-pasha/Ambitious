@@ -66,7 +66,7 @@ amb_interface(html);
 /* the end of the queue, as a handler reads it */
 #define ENC_EOQ (-1)
 /* the next item of the queue: a byte, or its end */
-#define ENC_NEXT(b) do { (b) = ENC_EOQ; if (i < n) (b) = (unsigned char)s[i++]; } while (0)
+#define ENC_NEXT(b) do { (b) = ENC_EOQ; if (i < n) (b) = (uint8_t)s[i++]; } while (0)
 /* an error, in the replacement error mode */
 #define ENC_ERR() do { enc_put(out, 0xFFFD); errors++; } while (0)
 
