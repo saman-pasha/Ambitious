@@ -2,6 +2,8 @@
 the same 46 lines
 -- the thrash page's console, against Chromium's:
 the same 2 lines
+-- the usedmargins page's console, against Chromium's:
+the same 168 lines
 -- the cascades and layouts each script's reads forced:
 R = sr(1,1,0), N = 6
 R = sr(1,1,0), N = 1

@@ -283,29 +283,6 @@ static int px_ordinary_own(js_vm *vm, uint32_t o, uint32_t key, px_desc *d) {
     return 1;
 }
 
-/* the object's own property key replaced: its flags and value (an accessor pair when the
-   flags say so), the others' places kept. The shape is made again, the keys in their order */
-static void px_reshape(js_vm *vm, uint32_t o, uint32_t key, jv nv, uint32_t nf) {
-    vector<uint32_t> es;
-    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push(es, x);
-    vector<uint32_t> keys, flags;
-    vector<jv> vals;
-    for (size_t q = len(es); q > 0; q--) {
-        uint32_t e = es[q - 1];
-        jv v = vm->slots[vm->objs[o].slots + vm->shapes[e].slot];
-        if (v == JV_HOLE) continue;
-        push(keys, vm->shapes[e].atom);
-        push(flags, vm->shapes[e].flags);
-        push(vals, v);
-    }
-    vm->objs[o].shape = js_shape_of(vm, vm->objs[o].proto);
-    vm->objs[o].cap = 0;
-    for (size_t i = 0; i < len(keys); i++) {
-        if (keys[i] == key) js_define(vm, o, key, nv, nf);
-        else js_define(vm, o, keys[i], vals[i], flags[i]);
-    }
-}
-
 /* is the key a CanonicalNumericIndexString ("-0", or a number's own string), *num its number? */
 static int px_numeric_key(js_vm *vm, uint32_t key, double *num) {
     if (js_key_is_sym(key)) return 0;
@@ -377,12 +354,13 @@ static int px_ordinary_define(js_vm *vm, uint32_t o, uint32_t key, const px_desc
     if (of == nf) {
         if (acc) {
             /* the pair in place: its getter and setter given */
+            if (vm->objs[o].flags & JO_WATCHED) js_touch(vm);
             vm->objs[jv_idx(old)].x = vm->objs[jv_idx(nv)].x;
             vm->objs[jv_idx(old)].a = vm->objs[jv_idx(nv)].a;
         } else js_define(vm, o, key, nv, nf);
         return 1;
     }
-    px_reshape(vm, o, key, nv, nf);
+    js_redefine(vm, o, key, nv, nf);
     return 1;
 }
 
@@ -458,7 +436,7 @@ static int px_elem_define_in(js_vm *vm, uint32_t o, uint32_t i, uint32_t key, co
         return 1;
     }
     /* other flags: the shape made again (a deleted entry is not in it: the element added) */
-    px_reshape(vm, o, key, nv, nf);
+    js_redefine(vm, o, key, nv, nf);
     if (!in_shape) js_define(vm, o, key, nv, nf);
     return 1;
 }
@@ -600,13 +578,17 @@ static int px_is_extensible(js_vm *vm, uint32_t o) {
     return b;
 }
 
-/* [[PreventExtensions]] of any object: 1 done, 0 refused, -1 thrown */
-static int px_prevent(js_vm *vm, uint32_t o) {
-    if (vm->objs[o].kind != JK_PROXY) { vm->objs[o].flags &= (uint16_t)~JO_EXTENSIBLE; return 1; }
+/* [[PreventExtensions]] of any object: 1 done, 0 refused, -1 thrown; how: 2 for a seal (the host's word for its refusal) */
+static int px_prevent(js_vm *vm, uint32_t o, int how) {
+    if (vm->objs[o].kind != JK_PROXY) {
+        if (vm->host && !js_host_prevent(vm, o, how)) return -1;
+        vm->objs[o].flags &= (uint16_t)~JO_EXTENSIBLE;
+        return 1;
+    }
     jv t = px_trap(vm, o, "preventExtensions");
     if (t == JV_HOLE) return -1;
     uint32_t target = vm->objs[o].a;
-    if (t == JV_UNDEF) return px_prevent(vm, target);
+    if (t == JV_UNDEF) return px_prevent(vm, target, how);
     jv r = px_call3(vm, t, o, JV_UNDEF, JV_UNDEF, JV_UNDEF, 0);
     if (vm->throwing) return -1;
     if (!js_truthy(vm, r)) return 0;
@@ -1342,7 +1324,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
     }
     case JPX_R_PREVENTEXT: case JPX_OBJ_PREVENTEXT: {
         if (which == JPX_OBJ_PREVENTEXT && !jv_is_obj(a0)) return a0;
-        int r = px_prevent(vm, jv_idx(a0));
+        int r = px_prevent(vm, jv_idx(a0), 0);
         if (r < 0) return JV_HOLE;
         if (which == JPX_R_PREVENTEXT) return jv_bool(r);
         if (!r) return js_throw_msg(vm, vm->type_error_proto, "'preventExtensions' on proxy: trap returned falsish");
@@ -1352,7 +1334,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         /* every own property non-configurable, then no new one: SetIntegrityLevel sealed */
         if (!jv_is_obj(a0)) return a0;
         uint32_t o = jv_idx(a0);
-        int r = px_prevent(vm, o);
+        int r = px_prevent(vm, o, 2);
         if (r < 0) return JV_HOLE;
         if (!r) return js_throw_msg(vm, vm->type_error_proto, "'preventExtensions' on proxy: trap returned falsish");
         if (vm->objs[o].kind != JK_PROXY) { vm->objs[o].flags |= JO_SEALED; return a0; }

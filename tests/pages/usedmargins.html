@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>used margins</title>
+<!-- what getComputedStyle has for the margins of a box beside floats and in a wide container (CSSOM 9.3): an auto margin
+     the room it takes, past the floats at its side; a percentage that part of the container's width, whatever the widths'
+     sum leaves; a length itself (PLAN.md 12be) -->
+<style>
+body { margin: 0 }
+.s { display: flow-root; width: 400px; margin: 0 0 5px }
+.s > div { overflow: hidden; height: 20px }
+i { float: left; width: 100px; height: 30px }
+u { float: right; width: 50px; height: 30px }
+</style></head><body>
+<div class="s"><div style="width:120px"></div></div>
+<div class="s" style="direction:rtl"><div style="width:120px"></div></div>
+<div class="s"><div style="width:120px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><div style="width:120px;margin:0 10px"></div></div>
+<div class="s"><div style="width:120px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><div style="width:120px;margin:0 auto"></div></div>
+<div class="s"><div style="width:120px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><div style="width:120px;margin-left:auto"></div></div>
+<div class="s"><div style="width:120px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><div style="width:120px;margin-right:auto"></div></div>
+<div class="s"><div style="width:120px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><div style="width:120px;margin:0 5%"></div></div>
+<div class="s"><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s"><div style=""></div></div>
+<div class="s" style="direction:rtl"><div style=""></div></div>
+<div class="s"><div style="margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><div style="margin:0 10px"></div></div>
+<div class="s"><div style="margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><div style="margin:0 auto"></div></div>
+<div class="s"><div style="margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><div style="margin-left:auto"></div></div>
+<div class="s"><div style="margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><div style="margin-right:auto"></div></div>
+<div class="s"><div style="margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><div style="margin:0 5%"></div></div>
+<div class="s"><div style="margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><div style="margin:0 130px 0 120px"></div></div>
+<div class="s"><div style="width:380px"></div></div>
+<div class="s" style="direction:rtl"><div style="width:380px"></div></div>
+<div class="s"><div style="width:380px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><div style="width:380px;margin:0 10px"></div></div>
+<div class="s"><div style="width:380px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><div style="width:380px;margin:0 auto"></div></div>
+<div class="s"><div style="width:380px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><div style="width:380px;margin-left:auto"></div></div>
+<div class="s"><div style="width:380px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><div style="width:380px;margin-right:auto"></div></div>
+<div class="s"><div style="width:380px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><div style="width:380px;margin:0 5%"></div></div>
+<div class="s"><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<div class="s"><i></i><div style="width:120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:120px"></div></div>
+<div class="s"><i></i><div style="width:120px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:120px;margin:0 10px"></div></div>
+<div class="s"><i></i><div style="width:120px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:120px;margin:0 auto"></div></div>
+<div class="s"><i></i><div style="width:120px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:120px;margin-left:auto"></div></div>
+<div class="s"><i></i><div style="width:120px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:120px;margin-right:auto"></div></div>
+<div class="s"><i></i><div style="width:120px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:120px;margin:0 5%"></div></div>
+<div class="s"><i></i><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s"><i></i><div style=""></div></div>
+<div class="s" style="direction:rtl"><i></i><div style=""></div></div>
+<div class="s"><i></i><div style="margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="margin:0 10px"></div></div>
+<div class="s"><i></i><div style="margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="margin:0 auto"></div></div>
+<div class="s"><i></i><div style="margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="margin-left:auto"></div></div>
+<div class="s"><i></i><div style="margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="margin-right:auto"></div></div>
+<div class="s"><i></i><div style="margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="margin:0 5%"></div></div>
+<div class="s"><i></i><div style="margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="margin:0 130px 0 120px"></div></div>
+<div class="s"><i></i><div style="width:380px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:380px"></div></div>
+<div class="s"><i></i><div style="width:380px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:380px;margin:0 10px"></div></div>
+<div class="s"><i></i><div style="width:380px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:380px;margin:0 auto"></div></div>
+<div class="s"><i></i><div style="width:380px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:380px;margin-left:auto"></div></div>
+<div class="s"><i></i><div style="width:380px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:380px;margin-right:auto"></div></div>
+<div class="s"><i></i><div style="width:380px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:380px;margin:0 5%"></div></div>
+<div class="s"><i></i><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<div class="s"><u></u><div style="width:120px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:120px"></div></div>
+<div class="s"><u></u><div style="width:120px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:120px;margin:0 10px"></div></div>
+<div class="s"><u></u><div style="width:120px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:120px;margin:0 auto"></div></div>
+<div class="s"><u></u><div style="width:120px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:120px;margin-left:auto"></div></div>
+<div class="s"><u></u><div style="width:120px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:120px;margin-right:auto"></div></div>
+<div class="s"><u></u><div style="width:120px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:120px;margin:0 5%"></div></div>
+<div class="s"><u></u><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s"><u></u><div style=""></div></div>
+<div class="s" style="direction:rtl"><u></u><div style=""></div></div>
+<div class="s"><u></u><div style="margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="margin:0 10px"></div></div>
+<div class="s"><u></u><div style="margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="margin:0 auto"></div></div>
+<div class="s"><u></u><div style="margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="margin-left:auto"></div></div>
+<div class="s"><u></u><div style="margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="margin-right:auto"></div></div>
+<div class="s"><u></u><div style="margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="margin:0 5%"></div></div>
+<div class="s"><u></u><div style="margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="margin:0 130px 0 120px"></div></div>
+<div class="s"><u></u><div style="width:380px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:380px"></div></div>
+<div class="s"><u></u><div style="width:380px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:380px;margin:0 10px"></div></div>
+<div class="s"><u></u><div style="width:380px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:380px;margin:0 auto"></div></div>
+<div class="s"><u></u><div style="width:380px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:380px;margin-left:auto"></div></div>
+<div class="s"><u></u><div style="width:380px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:380px;margin-right:auto"></div></div>
+<div class="s"><u></u><div style="width:380px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:380px;margin:0 5%"></div></div>
+<div class="s"><u></u><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><u></u><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<div class="s"><i></i><u></u><div style="width:120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:120px"></div></div>
+<div class="s"><i></i><u></u><div style="width:120px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:120px;margin:0 10px"></div></div>
+<div class="s"><i></i><u></u><div style="width:120px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:120px;margin:0 auto"></div></div>
+<div class="s"><i></i><u></u><div style="width:120px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:120px;margin-left:auto"></div></div>
+<div class="s"><i></i><u></u><div style="width:120px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:120px;margin-right:auto"></div></div>
+<div class="s"><i></i><u></u><div style="width:120px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:120px;margin:0 5%"></div></div>
+<div class="s"><i></i><u></u><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:120px;margin:0 130px 0 120px"></div></div>
+<div class="s"><i></i><u></u><div style=""></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style=""></div></div>
+<div class="s"><i></i><u></u><div style="margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="margin:0 10px"></div></div>
+<div class="s"><i></i><u></u><div style="margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="margin:0 auto"></div></div>
+<div class="s"><i></i><u></u><div style="margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="margin-left:auto"></div></div>
+<div class="s"><i></i><u></u><div style="margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="margin-right:auto"></div></div>
+<div class="s"><i></i><u></u><div style="margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="margin:0 5%"></div></div>
+<div class="s"><i></i><u></u><div style="margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="margin:0 130px 0 120px"></div></div>
+<div class="s"><i></i><u></u><div style="width:380px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:380px"></div></div>
+<div class="s"><i></i><u></u><div style="width:380px;margin:0 10px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:380px;margin:0 10px"></div></div>
+<div class="s"><i></i><u></u><div style="width:380px;margin:0 auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:380px;margin:0 auto"></div></div>
+<div class="s"><i></i><u></u><div style="width:380px;margin-left:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:380px;margin-left:auto"></div></div>
+<div class="s"><i></i><u></u><div style="width:380px;margin-right:auto"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:380px;margin-right:auto"></div></div>
+<div class="s"><i></i><u></u><div style="width:380px;margin:0 5%"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:380px;margin:0 5%"></div></div>
+<div class="s"><i></i><u></u><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<div class="s" style="direction:rtl"><i></i><u></u><div style="width:380px;margin:0 130px 0 120px"></div></div>
+<script>
+let n = 0
+for (const e of document.querySelectorAll('.s > div')) {
+  const s = getComputedStyle(e), r = e.getBoundingClientRect()
+  console.log(++n + ' (' + e.parentNode.children.length + ' ' + (e.getAttribute('style') || '') + ') at ' + r.x + ', ' + r.width + ' wide, margins ' + s.marginLeft + ' ' + s.marginRight)
+}
+</script></body></html>

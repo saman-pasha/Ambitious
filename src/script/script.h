@@ -188,9 +188,6 @@ void script_frames_run(struct sh_frames *fr, double horizon);
 uint32_t script_console_order(const js_vm *vm, uint32_t c);
 /* the VM's timers recorded as the page comes to rest */
 void script_timers_record(js_vm *vm);
-/* frame k made in the document of the VM given: its window named on that window (its
-   iframe's name), once that window is made (src/script/frames.c) */
-void script_frame_made(js_vm *vm, uint32_t k);
 /* a console message of the page's own (Chromium's, not a script's: a sandbox's refusal to
    run scripts) at the level given, in the page's order */
 void script_console_note(js_vm *vm, uint32_t level, const char *text);
@@ -239,6 +236,15 @@ struct js_host {
     uint32_t phase;           /* what runs now: a script, a listener, a timer (script_phase) */
     uint32_t nscripts;        /* the scripts run so far: each one's number */
     uint32_t protos[SCRIPT_PROTOS];   /* the host objects' prototypes, by kind: ROOTs */
+    /* the interfaces (src/script/idl.c), by their numbers: each one's prototype and its interface object (0: not made
+       yet), and the pairs of functions the instances' own accessors share, ROOTs; the atoms of the table's names and of
+       the event handler attributes' types (0: not yet), the interface of each element's name (two a name of the DOM's:
+       HTML's, SVG's); the first private key of the values the units keep on their objects, the member that
+       runs now (its native's number, for its errors' words; and a named property's key, its object's interface, while
+       one is written), the event type last looked for and its handlers' key; the
+       names of an object whose keys are asked for that come after its shape's (atoms) */
+    vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_names, idl_types, idl_tags, idl_left;
+    uint32_t idl_keys, idl_now, idl_put_key, idl_put_iface, idl_type, idl_type_key;
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node
        inserted or removed, the attributes' with each attribute set or removed; the log
        is read from log_pos on */

@@ -4,6 +4,8 @@
 //
 //   node tools/bench/idl.js > tests/chromium.idl        Chromium's
 //   node tools/bench/idl.js -a > OURS.idl               Ambitious's (bin/ambitious script, the same page)
+//   node tools/bench/idl.js -p > tests/pages/idl.html   the page itself, which the integ gate runs without node
+//                                                       (tests/integ/idl.sh, its answer tests/ambitious.idl)
 //   node tools/bench/idl.js -d tests/chromium.idl OURS.idl [NAME...]
 //                                                       what the second lacks, has beyond the first, has of another
 //                                                       kind or in another order; of the interfaces named, or of all
@@ -75,9 +77,10 @@ const PAGE = `<!DOCTYPE html><title>idl</title><body><script>
 function builtins() {
   return require('vm').runInNewContext('Object.getOwnPropertyNames(globalThis)').filter((n) => n !== 'WebAssembly' && n !== 'escape');
 }
+const pageText = (known) => PAGE.replace('BUILTINS', JSON.stringify(builtins())).replace('NAMES', JSON.stringify(known));
 function page(known) {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'amb-idl.')), 'idl.html');
-  fs.writeFileSync(f, PAGE.replace('BUILTINS', JSON.stringify(builtins())).replace('NAMES', JSON.stringify(known)));
+  fs.writeFileSync(f, pageText(known));
   return f;
 }
 async function chromiumIdl() {
@@ -90,7 +93,7 @@ async function chromiumIdl() {
   await browser.close();
   return lines;
 }
-// Ambitious makes an interface when a script first names it: the page names all of Chromium's
+// all of Chromium's names asked for, so that one that is there and not among the window's own names is seen
 function ourIdl(known) {
   const root = path.resolve(__dirname, '../..');
   const out = require('child_process').execFileSync('sh', [path.join(root, 'bin/ambitious'), 'script', page(known)], { encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -135,6 +138,7 @@ function diff(a, b, only) {
 (async () => {
   const args = process.argv.slice(2);
   if (args[0] === '-d') return diff(args[1], args[2], args.slice(3));
+  if (args[0] === '-p') return process.stdout.write(pageText([]) + '\n');
   const lines = args[0] === '-a' ? ourIdl([...parse(path.resolve(__dirname, '../../tests/chromium.idl')).keys()].filter((n) => /^\w+$/.test(n) && n !== 'window')) : await chromiumIdl();
   process.stdout.write(lines.map((l) => l + '\n').join(''));
 })();

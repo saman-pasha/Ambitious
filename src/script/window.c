@@ -38,18 +38,15 @@ amb_interface(script);
 #include "../js/js.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/window.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void sh_page_url_v(js_vm *vm, vector<char> *out);
 
-enum {
-    SW_PUSH = SH_WINDOW_FIRST, SW_REPLACE, SW_BACK, SW_FORWARD, SW_GO, SW_LENGTH, SW_STATE, SW_KEY, SW_GET_ITEM, SW_SET_ITEM,
-    SW_REMOVE_ITEM, SW_CLEAR, SW_ST_LENGTH, SW_MATCH_MEDIA, SW_MQL_MATCHES, SW_MQL_ADD, SW_MQL_REMOVE, SW_ILLEGAL, SW_STORAGE_EVENT, SW_N
-};
 enum { SW_LOCAL = 1, SW_SESSION = 2 };
 
 static uint32_t sw_atom(js_vm *vm, const char *s) { return js_atom_ascii(vm, s); }
-static void sw_def(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, sw_atom(vm, name), v, 0); }
 
 /* ---- history ---- */
 
@@ -209,22 +206,13 @@ void script_window_task(js_vm *vm, uint32_t kind, uint32_t arg) {
     push(url, 0);
     push(old, 0);
     sh_location_set(vm, data(url));
-    jv ev = sh_event_new(vm, sw_atom(vm, "popstate"), EV_TRUSTED);
-    js_set_proto(vm, jv_idx(ev), h->protos[HP_POPSTATEEVENT]);
-    js_define(vm, jv_idx(ev), sw_atom(vm, "state"), e.state, 0);
-    js_define(vm, jv_idx(ev), sw_atom(vm, "hasUAVisualTransition"), JV_FALSE, 0);
-    sh_dispatch(vm, JS_WINDOW, ev);
+    script_state_event(vm, e.state);
     /* only the fragment changed: hashchange too, in a task */
     size_t a = 0, b = 0;
     while (url[a] && url[a] != '#') a++;
     while (old[b] && old[b] != '#') b++;
-    if (a == b && memcmp(data(url), data(old), a) == 0 && strcmp(data(url) + a, data(old) + b) != 0) {
-        jv hc = sh_event_new(vm, sw_atom(vm, "hashchange"), EV_TRUSTED);
-        js_set_proto(vm, jv_idx(hc), h->protos[HP_HASHCHANGEEVENT]);
-        js_define(vm, jv_idx(hc), sw_atom(vm, "oldURL"), sh_cstr(vm, data(old)), 0);
-        js_define(vm, jv_idx(hc), sw_atom(vm, "newURL"), sh_cstr(vm, data(url)), 0);
-        sh_dispatch(vm, JS_WINDOW, hc);
-    }
+    if (a == b && memcmp(data(url), data(old), a) == 0 && strcmp(data(url) + a, data(old) + b) != 0)
+        script_hash_event(vm, sh_cstr(vm, data(old)), sh_cstr(vm, data(url)));
 }
 
 /* ---- storage ---- */
@@ -337,11 +325,6 @@ void script_storage_save(js_vm *vm) {
     defer(f) { fclose(f); }
     fwrite(data(out), 1, len(out), f);
 }
-/* the storage object of a value: its area, 0 for none */
-static uint32_t sw_area(js_vm *vm, jv thisv) {
-    if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST || vm->objs[jv_idx(thisv)].c != HK_STORAGE) return 0;
-    return vm->objs[jv_idx(thisv)].a;
-}
 /* an area's item of a key for the page's origin: its place plus one, 0 for none */
 static uint32_t sw_find(struct js_host *h, uint32_t area, const vector<char> *origin, const char *k, size_t kn) {
     for (size_t i = 0; i < len(h->items); i++) {
@@ -391,22 +374,6 @@ static void sw_write_rec(js_vm *vm, uint32_t area, script_storage_op op, const c
     s->bytes = (uint32_t)vn;
     s->secret = (uint8_t)secret;
 }
-jv script_storage_named(js_vm *vm, uint32_t o, uint32_t atom, int *handled) {
-    struct js_host *h = vm->host;
-    uint32_t idx;
-    if (js_key_is_sym(atom) || js_has(vm, vm->objs[o].proto, atom)) return JV_UNDEF;
-    (void)idx;
-    vector<char> k, origin;
-    js_str_to_utf8(vm, atom, &k);
-    if (len(k) && k[0] == 1) return JV_UNDEF;
-    sw_load(h);
-    sw_origin(vm, &origin);
-    uint32_t it = sw_find(h, vm->objs[o].a, &origin, data(k), len(k));
-    if (!it) return JV_UNDEF;
-    *handled = 1;
-    sh_item e = h->items[it - 1];
-    return sh_str(vm, data(h->stext) + e.voff, e.vlen);
-}
 static jv sw_set_item(js_vm *vm, uint32_t area, jv key, jv value) {
     struct js_host *h = vm->host;
     vector<char> k, v, origin;
@@ -420,14 +387,54 @@ static jv sw_set_item(js_vm *vm, uint32_t area, jv key, jv value) {
     sw_write_rec(vm, area, SCRIPT_STORAGE_OP_SET, data(k), len(k), len(v), sw_value_secret(data(k), len(k), data(v), len(v)));
     return JV_UNDEF;
 }
-int script_storage_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
-    if (js_key_is_sym(atom) || js_has(vm, vm->objs[o].proto, atom)) return 1;
+/* an item's record in the runtime's: its removal, or an area's clearing */
+static void sw_removed(js_vm *vm, uint32_t area, uint32_t it, const char *k, size_t kn) {
+    struct js_host *h = vm->host;
+    h->items[it - 1].live = 0;
+    if (area == SW_LOCAL) h->sdirty = 1;
+    sw_write_rec(vm, area, SCRIPT_STORAGE_OP_REMOVE, k, kn, 0, 0);
+}
+/* the item of a property's key (its number when it is an index) in o's area: its place plus one, 0 for none; its key's text */
+static uint32_t sw_item(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, vector<char> *k) {
+    vector<char> origin;
+    js_str_to_utf8(vm, key ? key : js_num_to_str(vm, (double)i), k);
+    sw_load(vm->host);
+    sw_origin(vm, &origin);
+    return sw_find(vm->host, vm->objs[o].a, &origin, data(*k), len(*k));
+}
+/* a Storage's keys as its properties (HTML 12.2.1), after the interface's own names */
+int script_window_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags) {
+    struct js_host *h = vm->host;
     vector<char> k;
-    js_str_to_utf8(vm, atom, &k);
-    if (len(k) && k[0] == 1) return 1;
+    uint32_t it = sw_item(vm, o, key, i, &k);
+    if (!it) return 0;
+    *flags = 0;
+    *v = sh_str(vm, data(h->stext) + h->items[it - 1].voff, h->items[it - 1].vlen);
+    return 1;
+}
+void script_window_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
+    (void)enumerable;
+    struct js_host *h = vm->host;
+    vector<char> origin;
+    sw_load(h);
+    sw_origin(vm, &origin);
+    for (size_t i = 0; i < len(h->items); i++) {
+        sh_item it = h->items[i];
+        if (!it.live || it.area != vm->objs[o].a || it.olen != len(origin) || memcmp(data(h->stext) + it.ooff, data(origin), it.olen) != 0) continue;
+        js_array_push(vm, arr, sh_str(vm, data(h->stext) + it.koff, it.klen));
+    }
+}
+int script_window_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled) {
     *handled = 1;
-    sw_set_item(vm, vm->objs[o].a, jv_str(atom), v);
+    sw_set_item(vm, vm->objs[o].a, jv_str(key ? key : js_num_to_str(vm, (double)i)), v);
     return !vm->throwing;
+}
+int script_window_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
+    vector<char> k;
+    uint32_t it = sw_item(vm, o, key, i, &k);
+    if (!it) return -1;
+    sw_removed(vm, vm->objs[o].a, it, data(k), len(k));
+    return 1;
 }
 
 /* ---- matchMedia ---- */
@@ -646,106 +653,126 @@ static int sw_media(const char *q, size_t n, vector<char> *ser) {
     return any;
 }
 
-jv script_window_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
-    (void)callee;
+/* ---- the members (src/script/idl/window.pl) ---- */
+
+/* the items of o's area for the page's origin: how many (key()'s: its nth, null past them) */
+static jv sw_nth(js_vm *vm, uint32_t o, double nth, int counted) {
     struct js_host *h = vm->host;
-    *handled = 1;
+    vector<char> origin;
+    sw_load(h);
+    sw_origin(vm, &origin);
+    uint32_t n = 0;
+    for (size_t i = 0; i < len(h->items); i++) {
+        sh_item it = h->items[i];
+        if (!it.live || it.area != vm->objs[o].a || it.olen != len(origin) || memcmp(data(h->stext) + it.ooff, data(origin), it.olen) != 0) continue;
+        if (!counted && (double)n == (double)(uint32_t)nth) return sh_str(vm, data(h->stext) + it.koff, it.klen);
+        n++;
+    }
+    return counted ? jv_num(n) : JV_NULL;
+}
+static void sw_clear(js_vm *vm, uint32_t area) {
+    struct js_host *h = vm->host;
+    vector<char> origin;
+    sw_load(h);
+    sw_origin(vm, &origin);
+    uint32_t n = 0;
+    for (size_t i = 0; i < len(h->items); i++) {
+        sh_item it = h->items[i];
+        if (!it.live || it.area != area || it.olen != len(origin) || memcmp(data(h->stext) + it.ooff, data(origin), it.olen) != 0) continue;
+        h->items[i].live = 0;
+        n++;
+    }
+    if (area == SW_LOCAL) h->sdirty = 1;
+    if (n) sw_write_rec(vm, area, SCRIPT_STORAGE_OP_CLEAR, "", 0, 0, 0);
+}
+/* the window's screen: the viewport's size, as a headless browser's */
+static jv sw_screen(js_vm *vm) {
+    uint32_t s = idl_new(vm, IDL_Screen, 0);
+    double w = vm->host->view_w, h = vm->host->view_h;
+    idl_set_field(vm, s, Screen_width, jv_num(w));
+    idl_set_field(vm, s, Screen_height, jv_num(h));
+    idl_set_field(vm, s, Screen_availWidth, jv_num(w));
+    idl_set_field(vm, s, Screen_availHeight, jv_num(h));
+    return jv_obj(s);
+}
+/* a MediaQueryList: its query as it was written kept, and as it is said */
+static jv sw_match_media(js_vm *vm, jv a0) {
+    vector<char> q, ser;
+    if (!sh_utf8(vm, a0, &q)) return JV_HOLE;
+    sw_media(data(q), len(q), &ser);
+    uint32_t o = idl_new(vm, IDL_MediaQueryList, HK_MQL);
+    idl_set_field(vm, o, MediaQueryList_media, sh_str(vm, data(ser), len(ser)));
+    idl_set_field(vm, o, KEPT_query, sh_str(vm, data(q), len(q)));
+    return jv_obj(o);
+}
+jv script_window_get(js_vm *vm, uint32_t m, uint32_t o) {
+    struct js_host *h = vm->host;
+    switch (m) {
+    case window_history: return jv_obj(idl_new(vm, IDL_History, 0));
+    case window_localStorage: case window_sessionStorage: {
+        uint32_t s = idl_new(vm, IDL_Storage, HK_STORAGE);
+        vm->objs[s].a = m == window_localStorage ? SW_LOCAL : SW_SESSION;
+        return jv_obj(s);
+    }
+    case window_screen: return sw_screen(vm);
+    case Screen_orientation: return jv_obj(idl_new(vm, IDL_ScreenOrientation, 0));
+    case History_length: sw_history_start(vm); return jv_num((double)len(h->hents));
+    case History_state: sw_history_start(vm); return h->hents[h->hcur].state;
+    case History_scrollRestoration: {
+        jv v = idl_field(vm, o, KEPT_restoration);
+        return v != JV_HOLE ? v : sh_cstr(vm, "auto");
+    }
+    case Storage_length: return sw_nth(vm, o, 0, 1);
+    default: {
+        /* MediaQueryList's matches: the query as it holds now */
+        jv q = idl_field(vm, o, KEPT_query);
+        vector<char> t, ser;
+        if (q == JV_HOLE || !jv_is_str(q)) return JV_FALSE;
+        js_str_to_utf8(vm, jv_idx(q), &t);
+        return jv_bool(sw_media(data(t), len(t), &ser));
+    }
+    }
+}
+/* history.scrollRestoration, one of its two words (another ignored) */
+void script_window_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+    (void)m;
+    vector<char> t;
+    if (!sh_utf8(vm, v, &t)) return;
+    if ((len(t) == 4 && memcmp(data(t), "auto", 4) == 0) || (len(t) == 6 && memcmp(data(t), "manual", 6) == 0))
+        idl_set_field(vm, o, KEPT_restoration, sh_str(vm, data(t), len(t)));
+}
+jv script_window_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    struct js_host *h = vm->host;
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1), a2 = js_arg(vm, args, argc, 2);
-    switch (id) {
-    case SW_ILLEGAL: return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
-    case SW_PUSH: case SW_REPLACE: return sw_push(vm, id == SW_REPLACE, a0, a2);
-    case SW_BACK: sw_go(vm, -1); return JV_UNDEF;
-    case SW_FORWARD: sw_go(vm, 1); return JV_UNDEF;
-    case SW_GO: {
+    switch (m) {
+    case window_matchMedia: return sw_match_media(vm, a0);
+    case History_pushState: case History_replaceState: return sw_push(vm, m == History_replaceState, a0, a2);
+    case History_back: sw_go(vm, -1); return JV_UNDEF;
+    case History_forward: sw_go(vm, 1); return JV_UNDEF;
+    case History_go: {
         double n = argc ? js_to_number(vm, a0) : 0;
         if (vm->throwing) return JV_HOLE;
         sw_go(vm, n != n ? 0 : (int)n);
         return JV_UNDEF;
     }
-    case SW_LENGTH: sw_history_start(vm); return jv_num((double)len(h->hents));
-    case SW_STATE: sw_history_start(vm); return h->hents[h->hcur].state;
-    case SW_KEY: case SW_GET_ITEM: case SW_SET_ITEM: case SW_REMOVE_ITEM: case SW_CLEAR: case SW_ST_LENGTH: {
-        uint32_t area = sw_area(vm, thisv);
-        if (!area) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        sw_load(h);
-        vector<char> origin, k;
-        sw_origin(vm, &origin);
-        if (id == SW_SET_ITEM) {
-            if (argc < 2) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'setItem' on 'Storage': 2 arguments required, but only 1 present.");
-            return sw_set_item(vm, area, a0, a1);
-        }
-        if (id == SW_ST_LENGTH || id == SW_KEY || id == SW_CLEAR) {
-            double want = id == SW_KEY ? js_to_number(vm, a0) : -1;
-            uint32_t n = 0;
-            for (size_t i = 0; i < len(h->items); i++) {
-                sh_item it = h->items[i];
-                if (!it.live || it.area != area || it.olen != len(origin) || memcmp(data(h->stext) + it.ooff, data(origin), it.olen) != 0) continue;
-                if (id == SW_KEY && (double)n == (double)(uint32_t)want) return sh_str(vm, data(h->stext) + it.koff, it.klen);
-                if (id == SW_CLEAR) h->items[i].live = 0;
-                n++;
-            }
-            if (id == SW_CLEAR) {
-                if (area == SW_LOCAL) h->sdirty = 1;
-                if (n) sw_write_rec(vm, area, SCRIPT_STORAGE_OP_CLEAR, "", 0, 0, 0);
-                return JV_UNDEF;
-            }
-            return id == SW_KEY ? JV_NULL : jv_num(n);
-        }
-        if (!sh_utf8(vm, a0, &k)) return JV_HOLE;
-        uint32_t it = sw_find(h, area, &origin, data(k), len(k));
-        if (id == SW_GET_ITEM) return it ? sh_str(vm, data(h->stext) + h->items[it - 1].voff, h->items[it - 1].vlen) : JV_NULL;
-        if (it) {
-            h->items[it - 1].live = 0;
-            if (area == SW_LOCAL) h->sdirty = 1;
-            sw_write_rec(vm, area, SCRIPT_STORAGE_OP_REMOVE, data(k), len(k), 0, 0);
-        }
+    case Storage_setItem: return sw_set_item(vm, vm->objs[o].a, a0, a1);
+    case Storage_key: {
+        double n = js_to_number(vm, a0);
+        return vm->throwing ? JV_HOLE : sw_nth(vm, o, n, 0);
+    }
+    case Storage_clear: sw_clear(vm, vm->objs[o].a); return JV_UNDEF;
+    case Storage_getItem: case Storage_removeItem: {
+        uint32_t s = js_to_string(vm, a0);
+        vector<char> k;
+        if (!s) return JV_HOLE;
+        uint32_t it = sw_item(vm, o, s, 0, &k);
+        if (m == Storage_getItem) return it ? sh_str(vm, data(h->stext) + h->items[it - 1].voff, h->items[it - 1].vlen) : JV_NULL;
+        if (it) sw_removed(vm, vm->objs[o].a, it, data(k), len(k));
         return JV_UNDEF;
     }
-    case SW_MATCH_MEDIA: {
-        vector<char> q, ser;
-        if (!argc) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'matchMedia' on 'Window': 1 argument required, but only 0 present.");
-        if (!sh_utf8(vm, a0, &q)) return JV_HOLE;
-        sw_media(data(q), len(q), &ser);
-        uint32_t o = js_obj_new(vm, JK_HOST, h->protos[HP_MEDIAQUERYLIST]);
-        vm->objs[o].c = HK_MQL;
-        js_define(vm, o, sw_atom(vm, "media"), sh_str(vm, data(ser), len(ser)), 0);
-        js_define(vm, o, sw_atom(vm, "\001query"), sh_str(vm, data(q), len(q)), JS_SHAPE_HIDDEN);
-        js_define(vm, o, sw_atom(vm, "onchange"), JV_NULL, 0);
-        return jv_obj(o);
+    /* a MediaQueryList's addListener and removeListener: change's listeners, which the fixed viewport never calls */
+    default: return JV_UNDEF;
     }
-    case SW_MQL_MATCHES: {
-        jv q = jv_is_obj(thisv) ? js_get(vm, thisv, sw_atom(vm, "\001query")) : JV_UNDEF;
-        vector<char> t, ser;
-        if (!jv_is_str(q)) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        js_str_to_utf8(vm, jv_idx(q), &t);
-        return jv_bool(sw_media(data(t), len(t), &ser));
-    }
-    case SW_MQL_ADD: case SW_MQL_REMOVE: {
-        /* change listeners (addListener, addEventListener), which the fixed viewport never calls */
-        return JV_UNDEF;
-    }
-    case SW_STORAGE_EVENT: {
-        vector<char> t;
-        if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
-        uint32_t f = 0;
-        if (jv_is_obj(a1)) {
-            if (js_truthy(vm, js_get(vm, a1, sw_atom(vm, "bubbles")))) f |= EV_BUBBLES;
-            if (js_truthy(vm, js_get(vm, a1, sw_atom(vm, "cancelable")))) f |= EV_CANCELABLE;
-        }
-        jv ev = sh_event_new(vm, js_atom(vm, js_str_utf8(vm, data(t), len(t))), f);
-        js_set_proto(vm, jv_idx(ev), h->protos[HP_STORAGEEVENT]);
-        static const char *const fs[] = { "key", "oldValue", "newValue", "url", "storageArea" };
-        for (int i = 0; i < 5; i++) {
-            jv v = jv_is_obj(a1) ? js_get(vm, a1, sw_atom(vm, fs[i])) : JV_UNDEF;
-            if (i == 3) { js_define(vm, jv_idx(ev), sw_atom(vm, fs[i]), v == JV_UNDEF ? jv_str(A_EMPTY) : v, 0); continue; }
-            js_define(vm, jv_idx(ev), sw_atom(vm, fs[i]), v == JV_UNDEF ? JV_NULL : v, 0);
-        }
-        return ev;
-    }
-    default: break;
-    }
-    *handled = 0;
-    return JV_UNDEF;
 }
 
 /* the collector's roots of this unit (script.h's sh_hent, the host's hstates): each
@@ -759,67 +786,7 @@ void script_window_roots(js_vm *vm, vector<jv> *out) {
 
 void script_window_setup(js_vm *vm) {
     struct js_host *h = vm->host;
-    uint32_t g = vm->global;
-    /* history */
-    uint32_t hp = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    static const char *const hm[] = { "pushState", "replaceState", "back", "forward", "go" };
-    static const uint32_t hn[] = { 2, 2, 0, 0, 0 };
-    for (int i = 0; i < 5; i++) sh_method(vm, hp, hm[i], SW_PUSH + (uint32_t)i, hn[i]);
-    static const char *const hg[] = { "length", "state" };
-    for (int i = 0; i < 2; i++) {
-        uint32_t a = sw_atom(vm, hg[i]);
-        js_define_accessor(vm, hp, a, jv_obj(js_native_new(vm, SW_LENGTH + (uint32_t)i, a, 0)), JV_UNDEF, 0);
-    }
-    sh_interface(vm, "History", SW_ILLEGAL, hp);
-    uint32_t hist = js_obj_new(vm, JK_PLAIN, hp);
-    sw_def(vm, hist, "scrollRestoration", sh_cstr(vm, "auto"));
     h->hstates = js_array_new(vm, 0);
-    js_define(vm, hist, sw_atom(vm, "\001states"), jv_obj(h->hstates), JS_SHAPE_HIDDEN);
-    js_define(vm, g, sw_atom(vm, "history"), jv_obj(hist), JS_SHAPE_HIDDEN);
-    /* storage */
-    uint32_t sp = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_STORAGE] = sp;
-    static const char *const sm[] = { "key", "getItem", "setItem", "removeItem", "clear" };
-    static const uint32_t sn[] = { 1, 1, 2, 1, 0 };
-    for (int i = 0; i < 5; i++) sh_method(vm, sp, sm[i], SW_KEY + (uint32_t)i, sn[i]);
-    uint32_t la = sw_atom(vm, "length");
-    js_define_accessor(vm, sp, la, jv_obj(js_native_new(vm, SW_ST_LENGTH, la, 0)), JV_UNDEF, 0);
-    sh_interface(vm, "Storage", SW_ILLEGAL, sp);
-    static const char *const areas[] = { "localStorage", "sessionStorage" };
-    for (uint32_t i = 0; i < 2; i++) {
-        uint32_t o = js_obj_new(vm, JK_HOST, sp);
-        vm->objs[o].c = HK_STORAGE;
-        vm->objs[o].a = i + 1;
-        js_define(vm, g, sw_atom(vm, areas[i]), jv_obj(o), JS_SHAPE_HIDDEN);
-    }
-    uint32_t sep = js_obj_new(vm, JK_PLAIN, h->protos[HP_EVENT]);
-    h->protos[HP_STORAGEEVENT] = sep;
-    sh_interface(vm, "StorageEvent", SW_STORAGE_EVENT, sep);
-    /* screen and the window's outer box */
-    uint32_t scp = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    sh_interface(vm, "Screen", SW_ILLEGAL, scp);
-    uint32_t scr = js_obj_new(vm, JK_PLAIN, scp);
-    static const char *const sk[] = { "width", "height", "availWidth", "availHeight", "availLeft", "availTop", "colorDepth", "pixelDepth" };
-    double sv[] = { h->view_w, h->view_h, h->view_w, h->view_h, 0, 0, 24, 24 };
-    for (int i = 0; i < 8; i++) sw_def(vm, scr, sk[i], jv_num(sv[i]));
-    sw_def(vm, scr, "isExtended", JV_FALSE);
-    uint32_t ori = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    sw_def(vm, ori, "type", sh_cstr(vm, "landscape-primary"));
-    sw_def(vm, ori, "angle", jv_num(0));
-    sw_def(vm, scr, "orientation", jv_obj(ori));
-    js_define(vm, g, sw_atom(vm, "screen"), jv_obj(scr), JS_SHAPE_HIDDEN);
-    static const char *const ok[] = { "outerWidth", "outerHeight", "screenX", "screenY", "screenLeft", "screenTop" };
-    double ov[] = { h->view_w, h->view_h, 0, 0, 0, 0 };
-    for (int i = 0; i < 6; i++) js_define(vm, g, sw_atom(vm, ok[i]), jv_num(ov[i]), JS_SHAPE_HIDDEN);
-    /* matchMedia */
-    sh_method(vm, g, "matchMedia", SW_MATCH_MEDIA, 1);
-    uint32_t mp = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_MEDIAQUERYLIST] = mp;
-    uint32_t ma = sw_atom(vm, "matches");
-    js_define_accessor(vm, mp, ma, jv_obj(js_native_new(vm, SW_MQL_MATCHES, ma, 0)), JV_UNDEF, 0);
-    sh_method(vm, mp, "addListener", SW_MQL_ADD, 1);
-    sh_method(vm, mp, "removeListener", SW_MQL_REMOVE, 1);
-    sh_method(vm, mp, "addEventListener", SW_MQL_ADD, 2);
-    sh_method(vm, mp, "removeEventListener", SW_MQL_REMOVE, 2);
-    sh_interface(vm, "MediaQueryList", SW_ILLEGAL, mp);
+    idl_set_field(vm, vm->global, window_outerWidth, jv_num(h->view_w));
+    idl_set_field(vm, vm->global, window_outerHeight, jv_num(h->view_h));
 }

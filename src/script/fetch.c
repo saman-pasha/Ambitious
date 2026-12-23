@@ -152,6 +152,7 @@ static jv sf_obj(js_vm *vm, uint32_t kind, uint32_t proto, uint32_t rec) {
     uint32_t o = js_obj_new(vm, JK_HOST, vm->host->protos[proto]);
     vm->objs[o].a = rec;
     vm->objs[o].c = kind;
+    vm->objs[o].flags |= JO_EXOTIC | JO_NAMES_FIRST;
     return jv_obj(o);
 }
 static int sf_is(js_vm *vm, jv v, uint32_t kind) { return jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_HOST && vm->objs[jv_idx(v)].c == kind; }
@@ -484,7 +485,7 @@ static int sf_body(js_vm *vm, jv v, vector<char> *out, char *ct, size_t cap) {
             for (uint32_t i = 0; i < vm->objs[o].b; i++) push(*out, (char)vm->bytes[vm->objs[o].a + i]);
             return 1;
         }
-        if (k == JK_HOST && vm->objs[o].c == HK_FORMDATA) { script_formdata_body(vm, vm->objs[o].a, out, ct, cap); return 1; }
+        if (k == JK_HOST && idl_kind(vm->objs[o].c) == HK_FORMDATA) { script_formdata_body(vm, vm->objs[o].a, out, ct, cap); return 1; }
         if (k == JK_TYPEDARRAY || k == JK_DATAVIEW) {
             uint32_t buf = vm->objs[o].a, at = vm->objs[o].c;
             uint32_t n = k == JK_DATAVIEW ? vm->objs[o].b : (uint32_t)jv_dbl(js_get(vm, v, js_atom_ascii(vm, "byteLength")));
@@ -1089,7 +1090,7 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         uint32_t target = SH_OBJECT_TARGET | jv_idx(thisv);
         if (id == SF_X_ADD) return sh_add_listener(vm, target, args, argc);
         if (id == SF_X_REMOVE) return sh_remove_listener(vm, target, args, argc);
-        if (!jv_is_obj(a0) || vm->objs[jv_idx(a0)].c != HK_EVENT) return js_throw_msg(vm, vm->type_error_proto, "dispatchEvent needs an Event");
+        if (!jv_is_obj(a0) || idl_kind(vm->objs[jv_idx(a0)].c) != HK_EVENT) return js_throw_msg(vm, vm->type_error_proto, "dispatchEvent needs an Event");
         return jv_bool(sh_dispatch(vm, target, a0));
     }
     default: break;
