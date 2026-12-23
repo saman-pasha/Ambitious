@@ -916,10 +916,17 @@ static jv st_source_name(js_vm *vm, uint32_t si, int plain) {
     return jv_str(st_string(vm, &t));
 }
 
-/* where a function's text begins (V8's function token: "function", a method's key, "get"), a program's its start */
+/* where a function's text begins (V8's function token: "function", a method's key, "get"), a program's its start. A
+   written constructor's text is its class's: its own begins at the word before its parenthesis */
 static uint32_t st_token(js_vm *vm, uint32_t func) {
     js_func f = vm->funcs[func];
-    return f.src_len && !(f.flags & JF_TOPLEVEL) ? f.src_off : f.start;
+    if (!f.src_len || (f.flags & JF_TOPLEVEL)) return f.start;
+    if (!(f.flags & JF_CLASS_CTOR) || f.start <= f.src_off + 11) return f.src_off;
+    uint32_t p = f.start;
+    while (p > f.src_off && vm->src[p - 1] != 'r') p--;
+    if (p < f.src_off + 11 || memcmp(data(vm->src) + p - 11, "constructor", 11) != 0) return f.src_off;
+    p -= 11;
+    return p > f.src_off && (vm->src[p - 1] == '"' || vm->src[p - 1] == ''') ? p - 1 : p;
 }
 
 static jv st_site(js_vm *vm, uint32_t which, uint32_t arr, uint32_t i) {

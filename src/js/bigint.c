@@ -514,7 +514,7 @@ jv js_big_binop(js_vm *vm, uint32_t op, jv a, jv b) {
         if (op == OP_DIV) return big_make(vm, &q, nx != ny);
         return big_make(vm, &r, nx);
     case OP_POW: {
-        if (ny && len(y)) return js_throw_msg(vm, vm->range_error_proto, "Exponent must be non-negative");
+        if (ny && len(y)) return js_throw_msg(vm, vm->range_error_proto, vm->host ? "Exponent must be positive" : "undefined must be positive");
         if (len(y) > 1) {
             /* a huge exponent: only 0, 1 and -1 stay small */
             if (!len(x)) { clear(r); return big_make(vm, &r, 0); }

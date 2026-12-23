@@ -602,6 +602,11 @@ jv js_run_text(js_vm *vm, uint32_t s);                               /* a text r
 void js_ag_complete(js_vm *vm, uint32_t g, int rejected, jv v, int done);
 void js_ag_drain(js_vm *vm, uint32_t g);
 int js_aiter_call(js_vm *vm, uint32_t rec, int kind, jv arg, jv *out);
+/* an iterator record of a source, stepped in the way mode (JI_*) says (src/js/vm.c) */
+uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode);
+/* Array.fromAsync (src/js/fromasync.c): the call, its awaits answered by the natives ok and err; such an answer */
+jv js_from_async(js_vm *vm, jv thisv, uint32_t args, uint32_t argc, uint32_t ok, uint32_t err);
+jv js_from_async_go(js_vm *vm, uint32_t f, int rejected, jv v);
 /* an async iterator record for a value: its Symbol.asyncIterator's, else its sync iterator's (src/js/vm.c) */
 jv js_aiter_of(js_vm *vm, jv v);
 /* an iterable's iterator (for-of's), and its next value: 0 when done */
