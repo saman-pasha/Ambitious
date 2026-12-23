@@ -1,0 +1,80 @@
+"var x = 2, y = 2; ++x ** 2" => fine 9
+"--x ** 2" => fine 4
+"x++ ** 2" => fine 4
+"++x ** ++y" => fine 64
+"++x ** 2 ** 2" => fine 625
+"-++x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"(-x) ** 2" => fine 25
+"-x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"!x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"typeof x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"delete x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"void x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"~x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"+x ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"2 ** -1" => fine 0.5
+"2 ** typeof x" => fine NaN
+"2 ** ++x" => fine 64
+"2 ** x++" => fine 64
+"++x\n** 2" => fine 64
+"++x ** 2 * 3" => fine 243
+"3 * ++x ** 2" => fine 300
+"1 + ++x ** 2" => fine 122
+"++x.y ** 2" => fine NaN
+"++x ** 2 ? 1 : 2" => fine 1
+"++x ** 2, 5" => fine 5
+"async function f() { return await x ** 2 }" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"async function f() { return (await x) ** 2 }" => fine undefined
+"async function f() { return x ** await x }" => fine undefined
+"async function f() { return await x ** await x }" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"async function f() { await ++x ** 2 }" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"async function f() { await -x ** 2 }" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"async () => await 1 ** 2" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"async () => { -await 1 ** 2 }" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"async () => (await 1) ** 2" => fine async () => (await 1) ** 2
+"async function f() { await x ++ }" => fine undefined
+"async function f() { ++await x }" => SyntaxError: Invalid left-hand side expression in prefix operation
+"async function f() { await await x ** 2 }" => SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+"function* g() { yield x ** 2 }" => fine undefined
+"new x ** 2" => TypeError: x is not a constructor
+"new Number(3) ** 2" => fine 9
+"x ** 2 = 3" => SyntaxError: Invalid left-hand side in assignment
+"++x ** 2 = 3" => SyntaxError: Invalid left-hand side in assignment
+"++x = 3" => SyntaxError: Invalid left-hand side in assignment
+"++x++" => SyntaxError: Invalid left-hand side expression in prefix operation
+"x++ ++" => SyntaxError: Unexpected token '++'
+"(++x) ** 2" => fine 196
+"var o = { p: 1, get q() { return 1 } }; delete (o?.p) + JSON.stringify(o)" => fine true{"q":1}
+"delete o?.p" => fine true
+"delete (o?.z)" => fine true
+"delete ((o?.p))" => fine true
+"delete (null?.p)" => fine true
+"delete (void 0)?.p.q" => fine true
+"var a = [1, 2]; delete (a?.[0]) + JSON.stringify(a)" => fine true[null,2]
+"delete (o.p)" => fine true
+"delete (0, o.p)" => fine true
+"delete (o?.p, 1)" => fine true
+"delete (o?.p.q)" => TypeError: Cannot convert undefined or null to object
+"delete o?.p?.q" => fine true
+"\"use strict\"; delete (Object.freeze({ a: 1 })?.a)" => TypeError: Cannot delete property 'a' of #<Object>
+"\"use strict\"; delete Object.freeze({ a: 1 })?.a" => TypeError: Cannot delete property 'a' of #<Object>
+"\"use strict\"; delete (x)" => SyntaxError: Delete of an unqualified identifier in strict mode.
+"\"use strict\"; delete ((x))" => SyntaxError: Delete of an unqualified identifier in strict mode.
+"\"use strict\"; delete (x, 1)" => fine true
+"delete (() => 1)" => fine true
+"delete this" => fine true
+"delete (this)" => fine true
+"delete new.target" => SyntaxError: new.target expression is not allowed here
+"delete super.x" => SyntaxError: 'super' keyword unexpected here
+"({ m() { delete super.x } }).m()" => ReferenceError: Unsupported reference to 'super'
+"({ m() { delete (super.x) } }).m()" => ReferenceError: Unsupported reference to 'super'
+"({ m() { delete super[(() => { throw 1 })()] } }).m()" => Number: undefined
+"class C { #p; static t(o) { delete o.#p } }" => SyntaxError: Private fields can not be deleted
+"class C { #p; static t(o) { delete (o.#p) } }" => SyntaxError: Private fields can not be deleted
+"class C { #p; static t(o) { delete ((o.#p)) } }" => SyntaxError: Private fields can not be deleted
+"class C { #p; static t(o) { delete o?.#p } }" => SyntaxError: Private fields can not be deleted
+"class C { #p; static t(o) { delete (o?.#p) } }" => SyntaxError: Private fields can not be deleted
+"class C { #p; static t(o) { delete o?.x.#p } }" => SyntaxError: Private fields can not be deleted
+"class C { #p; static t(o) { delete o.#p.x } }" => fine undefined
+"class C { #p; static t(o) { delete o?.#p.x } }" => fine undefined
+"class C { #p; static t(o) { delete (o.#p, 1) } }" => fine undefined

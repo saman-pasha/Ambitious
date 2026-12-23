@@ -1,0 +1,142 @@
+"class C { g\\u0065t x() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { s\\u0065t x(a) { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { \\u0061sync x() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { \\u0061sync *x() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { static g\\u0065t x() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { static \\u0061sync x() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { g\\u0065t; x() { } }" => fine
+"class C { g\\u0065t\nx() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { g\\u0065t = 1 }" => fine
+"class C { g\\u0065t() { } }" => fine
+"class C { g\\u0065t *x() { } }" => SyntaxError: Unexpected token '*'
+"class C { g\\u0065t [1]() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { g\\u0065t #x() { } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { g\\u0065t \"x\"() { } }" => SyntaxError: Keyword must not contain escaped characters
+"({ g\\u0065t: 1 })" => fine
+"({ g\\u0065t })" => ReferenceError: get is not defined
+"({ g\\u0065t() { } })" => fine
+"({ g\\u0065t [1]() { } })" => SyntaxError: Keyword must not contain escaped characters
+"({ g\\u0065t 1() { } })" => SyntaxError: Keyword must not contain escaped characters
+"({ g\\u0065t \"a\"() { } })" => SyntaxError: Keyword must not contain escaped characters
+"({ g\\u0065t *a() { } })" => SyntaxError: Unexpected token '*'
+"({ s\\u0065t x(a) { } })" => SyntaxError: Keyword must not contain escaped characters
+"({ \\u0061sync *x() { } })" => SyntaxError: Keyword must not contain escaped characters
+"({ \\u0061sync\nx() { } })" => SyntaxError: Unexpected identifier 'x'
+"({ \\u0061sync })" => ReferenceError: async is not defined
+"({ g\\u0065t = 1 } = {})" => fine
+"\\u0061sync x => 1" => SyntaxError: Unexpected identifier 'x'
+"(\\u0061sync x => 1)" => SyntaxError: Unexpected identifier 'x'
+"x = \\u0061sync x => 1" => SyntaxError: Unexpected identifier 'x'
+"(\\u0061sync function () { })" => SyntaxError: Unexpected token 'function'
+"x = \\u0061sync function () { }" => SyntaxError: Unexpected token 'function'
+"\\u0061sync\nfunction f() { }" => ReferenceError: async is not defined
+"\\u0061sync" => ReferenceError: async is not defined
+"var \\u0061sync = () => 1; \\u0061sync()" => fine
+"(\\u0061sync (x) => 1)" => SyntaxError: Malformed arrow function parameter list
+"\\u0061sync () => 1" => SyntaxError: Malformed arrow function parameter list
+"async () => { aw\\u0061it 1 }" => SyntaxError: Keyword must not contain escaped characters
+"async function f() { var aw\\u0061it }" => SyntaxError: Unexpected reserved word
+"async function f() { 1 + aw\\u0061it 1 }" => SyntaxError: Keyword must not contain escaped characters
+"async function f() { (aw\\u0061it) }" => SyntaxError: Keyword must not contain escaped characters
+"async function f() { for aw\\u0061it (x of y); }" => fine
+"async function f(a = aw\\u0061it 1) { }" => SyntaxError: Illegal await-expression in formal parameters of async function
+"aw\\u0061it" => ReferenceError: await is not defined
+"aw\\u0061it 1" => SyntaxError: await is only valid in async functions and the top level bodies of modules
+"var aw\\u0061it = 1; aw\\u0061it" => fine
+"({ aw\\u0061it: 1 })" => fine
+"async function f() { ({ aw\\u0061it }) }" => SyntaxError: Unexpected reserved word
+"async function aw\\u0061it() { }" => fine
+"(async function aw\\u0061it() { })" => SyntaxError: Unexpected reserved word
+"function* g() { var yi\\u0065ld }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { 1 + yi\\u0065ld }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { (yi\\u0065ld) }" => SyntaxError: Keyword must not contain escaped characters
+"function* g() { yi\\u0065ld }" => SyntaxError: Keyword must not contain escaped characters
+"function* g() { x = yi\\u0065ld 1 }" => SyntaxError: Keyword must not contain escaped characters
+"function* g() { yi\\u0065ld * [] }" => SyntaxError: Keyword must not contain escaped characters
+"\"use strict\"; yi\\u0065ld" => SyntaxError: Unexpected strict mode reserved word
+"\"use strict\"; var yi\\u0065ld" => SyntaxError: Unexpected strict mode reserved word
+"yi\\u0065ld" => ReferenceError: yield is not defined
+"yi\\u0065ld: 1" => fine
+"function* g(a = yi\\u0065ld) { }" => SyntaxError: Yield expression not allowed in formal parameter
+"function* g() { function yi\\u0065ld() { } }" => SyntaxError: Unexpected identifier 'yield'
+"\"use strict\"; function* g() { yi\\u0065ld 1 }" => SyntaxError: Keyword must not contain escaped characters
+"(function* yi\\u0065ld() { })" => SyntaxError: Unexpected identifier 'yield'
+"class C { *g() { yi\\u0065ld 1 } }" => SyntaxError: Keyword must not contain escaped characters
+"class C { static x = await }" => SyntaxError: Unexpected reserved word
+"class C { static x = () => await }" => fine
+"class C { static [await] = 1 }" => fine
+"class C { x = await }" => fine
+"class C { [await] = 1 }" => fine
+"class C { static x = (await) => 1 }" => SyntaxError: Unexpected reserved word
+"class C { static x = function await() { } }" => fine
+"class C { static x = class await { } }" => SyntaxError: Unexpected reserved word
+"class C { x = class await { } }" => fine
+"class C { static x = eval(\"await\") }" => fine
+"class C { static { eval(\"await\") } }" => fine
+"class C { static { eval(\"var await = 1; await\") } }" => fine
+"class C { static async x() { await 1 } }" => fine
+"class C { static { ((x = (y = await) => 1) => 1) } }" => SyntaxError: Unexpected reserved word
+"class C { static { ({ m(x = await) { } }) } }" => fine
+"class C { static { (async (x = await 1) => 1) } }" => SyntaxError: Unexpected reserved word
+"class C { static { (async await => 1) } }" => SyntaxError: Unexpected reserved word
+"class C { static { (async (await) => 1) } }" => SyntaxError: Unexpected reserved word
+"class C { static { async function await() { } } }" => SyntaxError: Unexpected reserved word
+"class C { static { (async function await() { }) } }" => SyntaxError: Unexpected reserved word
+"class C { static { continue await; } }" => SyntaxError: Unexpected reserved word
+"class C { static { let { x = await } = {}; } }" => SyntaxError: Unexpected reserved word
+"class C { static { for await (x of []); } }" => SyntaxError: Unexpected reserved word
+"class C { static { `${await}`; } }" => SyntaxError: Unexpected reserved word
+"class C { static { new await; } }" => SyntaxError: Unexpected reserved word
+"class C { static { import(await); } }" => SyntaxError: Unexpected reserved word
+"async function f() { (function await() { }) }" => fine
+"async function f() { function await() { } }" => SyntaxError: Unexpected reserved word
+"async function f() { class await { } }" => SyntaxError: Unexpected reserved word
+"async function f() { (class await { }) }" => SyntaxError: Unexpected reserved word
+"async function f() { await: 1 }" => SyntaxError: Unexpected token ':'
+"async function f() { break await }" => SyntaxError: Unexpected reserved word
+"async function f() { ({ await }) }" => SyntaxError: Unexpected reserved word
+"async function f() { ({ await } = {}) }" => SyntaxError: Unexpected reserved word
+"async function f() { var { await } = {} }" => SyntaxError: Unexpected reserved word
+"async function f() { (await) => 1 }" => SyntaxError: Unexpected token ')'
+"async function f() { await => 1 }" => SyntaxError: Unexpected token '=>'
+"async function f() { (x = await) => 1 }" => SyntaxError: Unexpected token ')'
+"async function f() { (x = await 1) => 1 }" => SyntaxError: Illegal await-expression in formal parameters of async function
+"async function f() { function g(await) { } }" => fine
+"async function f() { (await) }" => SyntaxError: Unexpected token ')'
+"async function f() { try { } catch (await) { } }" => SyntaxError: Unexpected reserved word
+"async function f(await) { }" => SyntaxError: Unexpected reserved word
+"async function f(x = await) { }" => SyntaxError: Illegal await-expression in formal parameters of async function
+"async function f(x = await 1) { }" => SyntaxError: Illegal await-expression in formal parameters of async function
+"async function f({ await }) { }" => SyntaxError: Unexpected reserved word
+"async function f(x = function (await) { }) { }" => fine
+"async function f(x = function await() { }) { }" => fine
+"function* g() { (function yield() { }) }" => fine
+"function* g() { function yield() { } }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { class yield { } }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { yield: 1 }" => SyntaxError: Unexpected token ':'
+"function* g() { break yield }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { ({ yield }) }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { ({ yield } = {}) }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { var { yield } = {} }" => SyntaxError: Unexpected identifier 'yield'
+"function* g() { (yield) => 1 }" => SyntaxError: Invalid destructuring assignment target
+"function* g() { yield => 1 }" => SyntaxError: Unexpected token '=>'
+"function* g() { (x = yield) => 1 }" => SyntaxError: Yield expression not allowed in formal parameter
+"function* g() { function f(yield) { } }" => fine
+"function* g(yield) { }" => SyntaxError: Unexpected identifier 'yield'
+"function* g(x = yield) { }" => SyntaxError: Yield expression not allowed in formal parameter
+"function* g({ yield }) { }" => SyntaxError: Unexpected identifier 'yield'
+"function* g(x = function (yield) { }) { }" => fine
+"function* g() { try { } catch (yield) { } }" => SyntaxError: Unexpected identifier 'yield'
+"(function () { new.target = 1 })" => SyntaxError: Invalid left-hand side in assignment
+"(function () { new.target++ })" => SyntaxError: Invalid left-hand side expression in postfix operation
+"(function () { delete new.target })" => fine
+"(function () { [new.target] = [] })" => SyntaxError: Invalid destructuring assignment target
+"(function () { for (new.target of []); })" => SyntaxError: Invalid left-hand side in for-loop
+"(() => new.target)" => SyntaxError: new.target expression is not allowed here
+"new.target" => SyntaxError: new.target expression is not allowed here
+"new.foo" => SyntaxError: Unexpected identifier 'foo'
+"(function () { new.foo })" => SyntaxError: Unexpected identifier 'foo'
+"(function () { new . target })" => fine
+"import.meta" => SyntaxError: Cannot use 'import.meta' outside a module
+"import.foo" => SyntaxError: Unexpected identifier 'foo'
+"(function () { import.meta })" => SyntaxError: Cannot use 'import.meta' outside a module

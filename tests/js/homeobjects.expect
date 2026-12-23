@@ -1,0 +1,10 @@
+a method put in a literal: basebasebasebase
+a class method put in a literal: AA
+a method as a field: AAAA
+a getter of another: basebase
+arrow in a method: basebase
+a method in an array and a shorthand: basebase
+assigned: basebase
+super property set: 5["m","z"]
+generator and async methods: basebase
+static method taken: sAsA

@@ -1,0 +1,54 @@
+"a?.b()" => TypeError: a?.b is not a function
+"(a?.b)()" => TypeError: (intermediate value) is not a function
+"((a?.b))()" => TypeError: (intermediate value) is not a function
+"(a?.c.d)()" => TypeError: (intermediate value) is not a function
+"a?.c.d()" => TypeError: a?.c.d is not a function
+"(a?.[k])()" => TypeError: (intermediate value) is not a function
+"a?.[k]()" => TypeError: a?.[k] is not a function
+"(a.b)()" => TypeError: a.b is not a function
+"((a.b))()" => TypeError: a.b is not a function
+"(a?.b)?.()" => TypeError: (intermediate value) is not a function
+"a?.b?.()" => TypeError: a?.b is not a function
+"(a?.b)(...[1])" => TypeError: (intermediate value) is not a function
+"a?.b(...[1])" => TypeError: a?.b is not a function
+"(a?.b)`x`" => TypeError: (intermediate value) is not a function
+"new (a?.b)()" => TypeError: (intermediate value) is not a constructor
+"new (a?.b)" => TypeError: (intermediate value) is not a constructor
+"new (a.b)()" => TypeError: a.b is not a constructor
+"(a?.b).c()" => TypeError: (intermediate value).c is not a function
+"(a?.b).c.d()" => TypeError: Cannot read properties of undefined (reading 'd')
+"(a?.zz).c" => TypeError: Cannot read properties of undefined (reading 'c')
+"(a?.zz)[k]" => TypeError: Cannot read properties of undefined (reading 'b')
+"a?.zz.c" => TypeError: Cannot read properties of undefined (reading 'c')
+"(nil?.b)()" => TypeError: (intermediate value) is not a function
+"(nil?.b).c" => TypeError: Cannot read properties of undefined (reading 'c')
+"(nil?.b)[k]" => TypeError: Cannot read properties of undefined (reading 'b')
+"(a?.g())()" => fine inner
+"(a?.f())()" => TypeError: (intermediate value) is not a function
+"a?.f()()" => TypeError: a?.f(...) is not a function
+"(a?.b)()()" => TypeError: (intermediate value) is not a function
+"(a?.f)()" => fine true
+"for (var q of (a?.b)) ;" => TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator))
+"for (var q of a?.b) ;" => TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator))
+"var [w] = (a?.b)" => TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator))
+"var [w] = a?.b" => TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator))
+"var {w} = (a?.zz)" => TypeError: Cannot destructure property 'w' of '(intermediate value)' as it is undefined.
+"var {w} = a?.zz" => TypeError: Cannot destructure property 'w' of '(intermediate value)' as it is undefined.
+"var {w} = nil?.zz" => TypeError: Cannot destructure property 'w' of '(intermediate value)' as it is undefined.
+"[...(a?.b)]" => TypeError: (intermediate value) is not iterable
+"[...a?.b]" => TypeError: (intermediate value) is not iterable
+"(a?.b) in 5" => TypeError: Cannot use 'in' operator to search for '1' in 5
+"1 in (a?.b)" => TypeError: Cannot use 'in' operator to search for '1' in 1
+"1 instanceof (a?.b)" => TypeError: Right-hand side of 'instanceof' is not an object
+"1 instanceof a?.b" => TypeError: Right-hand side of 'instanceof' is not an object
+"(a?.b) = 1" => SyntaxError: Invalid left-hand side in assignment
+"(a?.b)++" => SyntaxError: Invalid left-hand side expression in postfix operation
+"a?.b = 1" => SyntaxError: Invalid left-hand side in assignment
+"((a?.f))()" => fine true
+"(a?.f)(1, 2)" => fine true
+"(0, a?.f)()" => fine false
+"(a?.b, a.c)()" => TypeError: ((intermediate value) , a.c) is not a function
+"(a?.zz)(1)(2)" => TypeError: (intermediate value) is not a function
+"(a?.c)?.d()" => TypeError: (intermediate value)?.d is not a function
+"(a?.c?.d)()" => TypeError: (intermediate value) is not a function
+"a?.c?.d()" => TypeError: a?.c?.d is not a function

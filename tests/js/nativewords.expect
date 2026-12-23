@@ -356,5 +356,7 @@ from it null => no throw
 from it obj => TypeError: %Array%.from requires that the property of the first argument, items[Symbol.iterator], when exists, be a function | at Function.from (<anonymous>)
 1
 from it und => no throw
+reads 1
+from it get => no throw
 from it ret => TypeError: Result of the Symbol.iterator method is not an object | at Function.from (<anonymous>)
 from null => TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator)) | at Function.from (<anonymous>)

@@ -1,0 +1,47 @@
+return a number, break: TypeError: number 1 is not a function
+return an object, break: TypeError: object is not a function
+return null, break: left
+return undefined, break: left
+return a number, throw: thrown mine
+return a number, pattern: TypeError: number 1 is not a function
+return gives a number, break: TypeError: Iterator result 1 is not an object
+return a number, return: TypeError: number 1 is not a function
+return a string, Array.from: thrown mapper
+return a number, Map: TypeError: Iterator value 1 is not an entry object
+(a?.b)(): true
+(a?.b)() of null: TypeError: (intermediate value) is not a function
+(a?.b)?.() of null: undefined
+(a?.b)?.(): true
+(a?.b).call: true
+(a?.[k])(): true
+(a?.b.c)(): true
+(a?.b.c)() of null: TypeError: (intermediate value) is not a function
+(a?.b.c)() no function: TypeError: (intermediate value) is not a function
+(a?.b)() no function: TypeError: (intermediate value) is not a function
+(a.b?.())(): true
+((a?.b))(): true
+(a?.b)`x`: x
+(a?.b)(...[1]): 1
+(a?.#p)(): true (intermediate value) is not a function
+(super.b)(): 3
+new (a?.b)(): {"x":1}
+delete (a?.b): true{}
+++x ** 2: 9 4 4 3
+++x ** ++y: 27
+-x ** 2: SyntaxError: Unary operator used immediately before exponentiation expression. Parenthesis must be used to disambiguate operator precedence
+2 ** -x: 0.25
+++x ** 2 ** 2: 16
+order of -: a,Cannot convert a Symbol value to a number
+order of >: a,b,c,d,e,f,g,h
+order of *=: a,b,Cannot mix BigInt and other types, use explicit conversions
+get newline *: constructor,x,y,w/length,name,prototype,z,set/get,async
+get newline * in a literal: SyntaxError: Unexpected token '*'
+field on a frozen object: TypeError: Cannot define property x, object is not extensible
+field on a proxy: x{"value":1,"writable":true,"enumerable":true,"configurable":true},y{"value":2,"writable":true,"enumerable":true,"configurable":true}
+field on a refusing proxy: TypeError: 'defineProperty' on proxy: trap returned falsish for property 'x'
+field over a getter: {"value":1,"writable":true,"enumerable":true,"configurable":true}
+field over a setter of the prototype: 1
+static field name: mine
+static field on a fixed name: 9
+Math.E: 2.718281828459045 false {"value":2.718281828459045,"writable":false,"enumerable":false,"configurable":false}
+get async,get sync,call sync,get next,/,get async,get sync,call sync,get next
