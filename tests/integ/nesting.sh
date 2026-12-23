@@ -18,8 +18,8 @@ amb query "$page" "dom_attr(N, id, main), member(P, [grid_template_columns, row_
 amb query "$page" "member(I, [f1, f2]), dom_attr(N, id, I), css_explain(N, text_align, X)"
 echo "-- what lost the third card's title its weight, and the even item its border's colour:"
 amb query "$page" "member(I-P, [t3-font_weight, i2-border_left_color]), dom_attr(N, id, I), css_lost(N, P, D, Why), css_decl(D, R, _, Written, _), css_rule_path(R, Path)"
-echo "-- the nested rules of the navigation, as they are written:"
-amb query "$page" "css_rule(R, _, S, _, _), css_rule_path(R, Path), last(Path, W), sub_atom(W, 0, 1, _, '&'), atomic_list_concat(['body', _, nav|_], Path)" 2>&1 | head -5
+echo "-- the nested rules of the navigation, what each stands for and as it is written:"
+amb query "$page" "css_rule_nest(R, _), css_rule(R, _, Selector, Specificity, _), css_rule_path(R, Path), memberchk(nav, Path)"
 echo "-- the scoped rules, and how far their matches' roots are:"
 amb query "$page" "css_rule_scope(R, C), css_scope(C, Start, Limits, _, _), css_rule(R, _, S, _, _), css_match_proximity(N, R, Far), dom_attr(N, id, I)"
 echo "-- the diagnostics of the page's rules:"

@@ -2477,7 +2477,8 @@ int css_om_insert(css_om *m, uint32_t sheet, uint32_t parent, uint32_t index, co
     if (index > count) return CSS_OM_E_INDEX;
     uint32_t in_style = 0, level = om_level_of(m, parent, &in_style);
     if (keyframes) in_style = 0;
-    mode &= ~(uint32_t)CSS_OM_READ_CONSTRUCTED;
+    int constructed = (mode & CSS_OM_READ_CONSTRUCTED) != 0;
+    mode &= ~(uint32_t)CSS_OM_READ_CONSTRUCTED;                       /* (an @import is read, to be refused as one) */
     uint32_t r = om_parse_one(m, sheet, t, n, mode, keyframes, level, in_style, 0);
     if (!r && level != OM_TOP && !keyframes) {
         /* a rule that has no place here is refused as such (an @import, an @namespace, below; in a style rule what may not
@@ -2496,7 +2497,7 @@ int css_om_insert(css_om *m, uint32_t sheet, uint32_t parent, uint32_t index, co
         if (kind == CSS_OM_NAMESPACE) return CSS_OM_E_NAMESPACE_GROUP;
         if (kind == CSS_OM_IMPORT) return CSS_OM_E_IMPORT_GROUP;
     } else {
-        if (kind == CSS_OM_IMPORT && (mode & CSS_OM_READ_CONSTRUCTED)) return CSS_OM_E_CONSTRUCTED_IMPORT;
+        if (kind == CSS_OM_IMPORT && constructed) return CSS_OM_E_CONSTRUCTED_IMPORT;
         /* the sheet's order: layer statements before the imports, imports, namespaces, the rest;
            an @namespace refused there an InvalidStateError, any other rule a HierarchyRequestError */
         int refuse = kind == CSS_OM_NAMESPACE ? CSS_OM_E_STATE : CSS_OM_E_HIERARCHY;
