@@ -1895,6 +1895,13 @@ be built side by side and merged without touching each other's.
   (`Object.getOwnPropertyDescriptor(Node.prototype, 'firstChild')` is undefined, which React, Svelte and zone.js
   read), a node's own property is not seen, and a custom element's own `title` or `value` is passed over for the
   built-in one. In this order:
+  - **12bo apps drawn in the browser, and a page's text** (being built, beside 12at's first item, for an agent
+    that reads pages through Ambitious): the servers' permissions (CORS), `<base href>`, `URL` and
+    `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
+    `ambitious text PAGE`, documents of plain text. Measured on 2026-12-23, words drawn of those Chromium draws:
+    react.dev 977 of 983, nextjs.org/docs 548 of 548, MUI's guide 387 of 412 (rendered on their servers); React's
+    TodoMVC 14 of 105, a React shop 0 of 299, docsify 0 of 651 (drawn by scripts, which stop at `URL`,
+    `document.location` or `IntersectionObserver`), React 19 from a module CDN 0 of 22;
   - **12at the core platform**: item 1, the interfaces, from one table that every package below adds to
     (parents, constructors, accessors on prototypes made when first looked at, Web IDL's lookup order and checks);
     item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
@@ -1906,6 +1913,8 @@ be built side by side and merged without touching each other's.
     ARIA; **12bm forms**: `select`, fields' values and selections, `dialog`, popover, `innerText`, scrolling,
     `document.cookie`;
   - **12ay canvas 2D** with `Path2D`, `ImageData`, `OffscreenCanvas` and the geometry interfaces;
+  - **12bp what a browser refuses**: `Content-Security-Policy`, `X-Frame-Options`, `nosniff`, `integrity`, mixed
+    content, Chromium's 19 redirects, a limit on a script's time and memory (`docs/security.md`);
   - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
     Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
     12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
