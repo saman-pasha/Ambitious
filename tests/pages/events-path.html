@@ -1,0 +1,122 @@
+<!DOCTYPE html><title>An event and its path</title>
+<body><div id=a><p id=b><i id=c>x</i></p></div><div id=host></div><div id=host2></div>
+<script>
+// an event's members before, while and after it is dispatched; its path through the document and through shadow trees
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return (e && e.name) + ': ' + (e && e.message); } }
+function L(n) { var l = []; for (var i = 1; i < arguments.length; i++) l.push(T(arguments[i])); console.log(n + ' = ' + l.join(' | ')); }
+var A = document.getElementById('a'), B = document.getElementById('b'), C = document.getElementById('c'), S = Object.prototype.toString;
+function nm(t) { return t === window ? 'win' : t === document ? 'doc' : t === null ? 'null' : t === undefined ? 'undef' : t.id || (t.host ? '#' + t.host.id : t.nodeName) || S.call(t); }
+function path(e) { return e.composedPath().map(nm).join('>'); }
+// f listening for type on each target, in both passes; the function that ends it
+function on(ts, type, f, once) {
+  ts.forEach(function (t) { t.addEventListener(type, f); if (!once) t.addEventListener(type, f, true); });
+  return function () { ts.forEach(function (t) { t.removeEventListener(type, f); t.removeEventListener(type, f, true); }); };
+}
+
+L('shape', function () { return Object.getOwnPropertyNames(Event.prototype).join(); }, function () { return Object.getOwnPropertyNames(Event).join(); }, function () { return Object.getOwnPropertyNames(new Event('x')).join(); },
+  function () { return [Event.NONE, Event.CAPTURING_PHASE, Event.AT_TARGET, Event.BUBBLING_PHASE, new Event('x').AT_TARGET].join(); });
+L('made', function () {
+  var e = new Event('x');
+  return [e.type, e.target, e.srcElement, e.currentTarget, e.eventPhase, e.bubbles, e.cancelable, e.defaultPrevented, e.composed, e.returnValue, e.cancelBubble, e.isTrusted, typeof e.timeStamp, path(e)].join();
+});
+function cancelable() { return new Event('x', { cancelable: true }); }
+L('returnValue', function () { var e = cancelable(); e.returnValue = false; return [e.returnValue, e.defaultPrevented].join(); }, function () { var e = cancelable(); e.returnValue = false; e.returnValue = true; return [e.returnValue, e.defaultPrevented].join(); },
+  function () { var e = new Event('x'); e.returnValue = false; return [e.returnValue, e.defaultPrevented].join(); }, function () { var e = cancelable(); e.preventDefault(); return e.returnValue; },
+  function () { var e = cancelable(); e.returnValue = 0; return e.returnValue; }, function () { var e = cancelable(); e.returnValue = undefined; return e.returnValue; }, function () { var e = cancelable(); e.returnValue = 'no'; return e.returnValue; });
+L('cancelBubble', function () { var e = new Event('x'), l; e.cancelBubble = true; l = [e.cancelBubble]; e.cancelBubble = false; l.push(e.cancelBubble); return l.join(); },
+  function () { var e = new Event('x'); e.stopPropagation(); return e.cancelBubble; }, function () { var e = new Event('x'); e.stopImmediatePropagation(); return e.cancelBubble; });
+L('stopped before', function () {
+  var e = new Event('x', { bubbles: true }), n = 0, m, r, off = on([C], 'x', function () { n++; }, 1);
+  e.stopPropagation(); r = C.dispatchEvent(e); m = n; C.dispatchEvent(e); off();
+  return [r, m, n, e.cancelBubble].join();
+}, function () {
+  var e = new Event('x', { bubbles: true }), n = 0, off = on([C], 'x', function () { n++; }, 1);
+  e.stopImmediatePropagation(); C.dispatchEvent(e); C.dispatchEvent(e); off();
+  return n;
+}, function () {
+  var e = new Event('x', { bubbles: true }), l = [], off = on([C, A], 'x', function (e) { l.push(nm(e.currentTarget)); e.cancelBubble = true; l.push(e.cancelBubble); }, 1);
+  C.dispatchEvent(e); l.push(e.cancelBubble); off();
+  return l.join();
+});
+L('stopped on the way', function () {
+  // in the capture, at the target's first pass, at its second
+  return [document, B, C].map(function (at) {
+    var l = [], off = on([window, document, A, B, C], 'x', function (e) { l.push(nm(e.currentTarget) + e.eventPhase); if (e.currentTarget === at) e.stopPropagation(); });
+    C.dispatchEvent(new Event('x', { bubbles: true })); off();
+    return l.join(' ');
+  }).join('; ');
+});
+L('initEvent', function () { var e = new Event('x'); e.initEvent('y', true, true); return [e.type, e.bubbles, e.cancelable, e.isTrusted].join(); }, function () {
+  var e = new Event('x', { cancelable: true, bubbles: true });
+  e.preventDefault(); e.stopPropagation(); e.initEvent('y');
+  return [e.type, e.bubbles, e.cancelable, e.defaultPrevented, e.cancelBubble].join();
+}, function () { return new Event('x').initEvent(); }, function () {
+  var e = new Event('x'), l = [], off = on([C], 'x', function (e) { e.initEvent('zz', false, false); l.push(e.type, e.bubbles); }, 1);
+  C.dispatchEvent(e); off(); l.push(e.type);
+  return l.join();
+}, function () { var e = new CustomEvent('x', { detail: 5 }), l = [e.detail]; e.initCustomEvent('w', true, false, 'd'); l.push(e.type, e.bubbles, e.cancelable, e.detail); e.initCustomEvent('w'); l.push(e.detail, e.bubbles); return l.join(); });
+L('dispatched', function () {
+  var e = new Event('x', { bubbles: true, cancelable: true }), l = [], off = on([C, A], 'x', function (e) { l.push(nm(e.target), nm(e.srcElement), nm(e.currentTarget), e.eventPhase); });
+  C.dispatchEvent(e); off(); l.push('/', nm(e.target), nm(e.currentTarget), e.eventPhase, e.composedPath().length);
+  return l.join();
+}, function () { var l = [], off = on([C, document], 'x', function (e) { l.push(path(e)); }, 1); C.dispatchEvent(new Event('x', { bubbles: true })); off(); return l.join(); }, function () {
+  var l = [], off = on([window], 'x', function (e) { l.push(nm(e.target), nm(e.currentTarget), e.eventPhase, path(e)); }, 1);
+  window.dispatchEvent(new Event('x', { bubbles: true })); document.dispatchEvent(new Event('x', { bubbles: true })); document.dispatchEvent(new Event('x')); off();
+  return l.join();
+});
+L('moved while dispatched', function () {
+  var l = [], g = on([C], 'x', function (e) { B.removeChild(C); l.push('moved', e.composedPath().length); }, 1), off = on([A, B, document], 'x', function (e) { l.push(nm(e.currentTarget)); }, 1);
+  C.dispatchEvent(new Event('x', { bubbles: true })); B.appendChild(C); g(); off();
+  return l.join();
+}, function () {
+  var l = [], d = document.createElement('div'), s = d.appendChild(document.createElement('span')), off = on([d, document], 'x', function (e) { l.push(nm(e.currentTarget), path(e)); }, 1);
+  s.dispatchEvent(new Event('x', { bubbles: true })); off();
+  return l.join();
+});
+
+var sr = host.attachShadow({ mode: 'open' }), sc = host2.attachShadow({ mode: 'closed' });
+sr.innerHTML = '<b id=in><slot id=sl></slot></b>';
+sc.innerHTML = '<b id=cin><slot id=csl></slot></b>';
+var inn = sr.getElementById('in'), sl = sr.getElementById('sl'), cin = sc.getElementById('cin'), csl = sc.getElementById('csl');
+function seen(ts, at, e, f) {
+  var l = [], off = on(ts, 'x', function (e) { l.push(nm(e.currentTarget) + ':' + f(e)); });
+  at.dispatchEvent(e); off(); l.push('after ' + nm(e.target) + ' ' + nm(e.currentTarget) + ' ' + e.eventPhase + ' ' + path(e));
+  return l.join(' ');
+}
+function whole(e) { return nm(e.target) + ':' + e.eventPhase + ':' + path(e); }
+L('a shadow tree', function () { return seen([window, document, host, sr, inn], inn, new Event('x', { bubbles: true, composed: true }), whole); },
+  function () { return seen([window, document, host, sr, inn], inn, new Event('x', { bubbles: true }), whole); }, function () { return seen([window, host, sr, inn], inn, new Event('x', { composed: true }), whole); },
+  function () { return seen([window, host, sr, inn], sr, new Event('x', { bubbles: true, composed: true }), whole); });
+L('a closed one', function () { return seen([window, host2, sc, cin], cin, new Event('x', { bubbles: true, composed: true }), whole); });
+var ch = host.appendChild(document.createElement('u')), ch2 = host2.appendChild(document.createElement('u'));
+ch.id = 'ch'; ch2.id = 'ch2';
+L('slotted', function () { return seen([window, host, sr, inn, ch, sl], ch, new Event('x', { bubbles: true }), whole); }, function () { return seen([window, host2, sc, cin, ch2, csl], ch2, new Event('x', { bubbles: true }), whole); });
+// a tree in a tree: a host in the open one, its own closed, a slot in it given the open one's slot
+var h3 = inn.appendChild(document.createElement('div')), s3 = h3.attachShadow({ mode: 'closed' });
+h3.id = 'h3'; s3.innerHTML = '<em id=deep></em><slot id=s3sl></slot>'; h3.appendChild(sl);
+var deep = s3.getElementById('deep'), s3sl = s3.getElementById('s3sl');
+L('nested trees', function () { return seen([window, host, sr, inn, h3, s3, deep], deep, new Event('x', { bubbles: true, composed: true }), whole); },
+  function () { return seen([window, host, sr, h3, s3, s3sl, sl, ch], ch, new Event('x', { bubbles: true, composed: true }), whole); });
+function related(ts, at, to, init) {
+  init = init || { bubbles: true, composed: true };
+  init.relatedTarget = to;
+  var e = new MouseEvent('x', init), was = nm(e.relatedTarget);
+  return was + ' ' + seen(ts, at, e, function (e) { return nm(e.target) + ':' + nm(e.relatedTarget) + ':' + e.eventPhase; }) + ' ' + nm(e.relatedTarget);
+}
+var ways = [window, document, host, sr, inn, h3, deep, host2, sc, cin, A, C];
+L('related', function () { return related(ways, inn, cin); }, function () { return related(ways, inn, sl); }, function () { return related(ways, inn, host); }, function () { return related(ways, C, C); }, function () { return related(ways, C, deep); },
+  function () { return related(ways, deep, inn); }, function () { return related(ways, host, inn); }, function () { return related(ways, C, window); }, function () { return related(ways, C, new EventTarget()); }, function () { return related(ways, inn, cin, { bubbles: true }); });
+L('window.event', function () {
+  var l = [], off = on([window, host, sr, inn], 'x', function (e) { l.push(nm(e.currentTarget) + ':' + (window.event === e) + ':' + (window.event === undefined)); }, 1);
+  inn.dispatchEvent(new Event('x', { bubbles: true, composed: true })); off(); l.push(window.event);
+  return l.join();
+}, function () {
+  var l = [], g = on([C, inn], 'inner', function (e) { l.push(nm(e.currentTarget), e.type, window.event && window.event.type); }, 1);
+  var off = on([C], 'x', function (e) { l.push(window.event.type); C.dispatchEvent(new Event('inner')); inn.dispatchEvent(new Event('inner')); l.push(window.event.type); }, 1);
+  C.dispatchEvent(new Event('x')); off(); g();
+  return l.join();
+}, function () { var l = [], t = new EventTarget(); t.addEventListener('a', function (e) { l.push(window.event === e); }); t.dispatchEvent(new Event('a')); l.push(window.event); return l.join(); },
+  function () { var d = Object.getOwnPropertyDescriptor(window, 'event'); return [typeof d.get, typeof d.set, d.enumerable, d.configurable].join(); }, function () { event = 5; return event; });
+L('refused', function () { return Event('x'); }, function () { return new Event(); }, function () { return new Event(Symbol()); }, function () { return new Event('x', 5); }, function () { return Event.prototype.type; }, function () { return Event.prototype.preventDefault.call({}); },
+  function () { return Object.getOwnPropertyDescriptor(new Event('x'), 'isTrusted').get.call({}); }, function () { 'use strict'; new Event('x').type = 5; }, function () { 'use strict'; new Event('x').composedPath = 5; return 'ok'; });
+</script>

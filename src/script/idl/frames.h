@@ -4,14 +4,14 @@
 #ifndef AMB_IDL_FRAMES_H
 #define AMB_IDL_FRAMES_H
 enum {
-    KEPT_window_name = 262145,   /* a field */
+    KEPT_window_name = 327681,   /* a field */
     Document_URL = 2,
     HTMLIFrameElement_contentWindow = 3,
     HTMLIFrameElement_contentDocument = 4,
-    MessageEvent_data = 262149,   /* a field */
-    MessageEvent_origin = 262150,   /* a field */
-    MessageEvent_lastEventId = 262151,   /* a field */
-    MessageEvent_source = 262152,   /* a field */
+    MessageEvent_data = 327685,   /* a field */
+    MessageEvent_origin = 327686,   /* a field */
+    MessageEvent_lastEventId = 327687,   /* a field */
+    MessageEvent_source = 327688,   /* a field */
     MessageEvent_ports = 9,
     window_parent = 10,
     window_top = 11,
@@ -22,27 +22,27 @@ enum {
     window_name = 16,
     window_closed = 17,
     window_postMessage = 18,
-    AREA_frames = 4
+    AREA_frames = 5
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_trap_get = 536887297,
-    NATIVE_trap_set = 536887298,
-    NATIVE_trap_has = 536887299,
-    NATIVE_trap_delete = 536887300,
-    NATIVE_trap_keys = 536887301,
-    NATIVE_trap_descriptor = 536887302,
-    NATIVE_trap_define = 536887303,
-    NATIVE_trap_prototype = 536887304,
-    NATIVE_trap_set_prototype = 536887305,
-    NATIVE_trap_extensible = 536887306,
-    NATIVE_trap_prevent = 536887307,
-    NATIVE_trap_apply = 536887308,
-    NATIVE_trap_construct = 536887309,
-    NATIVE_stub = 536887310,
-    NATIVE_forward = 536887311,
-    NATIVE_nothing = 536887312,
-    NATIVES_frames = 4
+    NATIVE_trap_get = 536891393,
+    NATIVE_trap_set = 536891394,
+    NATIVE_trap_has = 536891395,
+    NATIVE_trap_delete = 536891396,
+    NATIVE_trap_keys = 536891397,
+    NATIVE_trap_descriptor = 536891398,
+    NATIVE_trap_define = 536891399,
+    NATIVE_trap_prototype = 536891400,
+    NATIVE_trap_set_prototype = 536891401,
+    NATIVE_trap_extensible = 536891402,
+    NATIVE_trap_prevent = 536891403,
+    NATIVE_trap_apply = 536891404,
+    NATIVE_trap_construct = 536891405,
+    NATIVE_stub = 536891406,
+    NATIVE_forward = 536891407,
+    NATIVE_nothing = 536891408,
+    NATIVES_frames = 5
 };
 jv script_frames_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_frames_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

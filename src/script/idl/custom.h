@@ -45,8 +45,7 @@ enum {
     CustomElementRegistry_get = 39,
     CustomElementRegistry_whenDefined = 40,
     CustomElementRegistry_upgrade = 41,
-    Event_composedPath = 42,
-    window_customElements = 43,
+    window_customElements = 42,
     AREA_custom = 2
 };
 jv script_custom_get(js_vm *vm, uint32_t m, uint32_t o);
