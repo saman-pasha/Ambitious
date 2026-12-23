@@ -13,10 +13,15 @@ fontfamily: 17 of 17 values agree with Chromium's
 irendervals: 13 of 13 values agree with Chromium's
 linebreakvals: 48 of 48 values agree with Chromium's
 maskvals: 71 of 71 values agree with Chromium's
+nesting-comments: 65 of 65 values agree with Chromium's
 nesting-decls: 163 of 163 values agree with Chromium's
+nesting-escapes: 33 of 33 values agree with Chromium's
+nesting-host: 97 of 97 values agree with Chromium's
+nesting-large: 11 of 11 values agree with Chromium's
 nesting-linked: 27 of 27 values agree with Chromium's
 nesting-lists: 78 of 78 values agree with Chromium's
 nesting-shadow: 146 of 146 values agree with Chromium's
+nesting-weights: 30 of 30 values agree with Chromium's
 nesting: 88 of 88 values agree with Chromium's
 objfitvals: 49 of 49 values agree with Chromium's
 property: 27 of 27 values agree with Chromium's
@@ -24,6 +29,8 @@ quirks-bgposvals: 16 of 16 values agree with Chromium's
 quirks-clipvals: 9 of 9 values agree with Chromium's
 quirks-css: 121 of 121 values agree with Chromium's
 quirks-hover: 35 of 35 values agree with Chromium's
+scope-nested: 14 of 14 values agree with Chromium's
+scope-trees: 56 of 56 values agree with Chromium's
 scope: 22 of 22 values agree with Chromium's
 shadowvals: 78 of 78 values agree with Chromium's
 sheet-order: 76 of 76 values agree with Chromium's

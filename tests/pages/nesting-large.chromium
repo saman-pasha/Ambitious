@@ -1,0 +1,12 @@
+# tests/pages/nesting-large.html in Chromium (tools/bench/cssref.js): id, property, value
+a color rgb(0,128,0)
+b color rgb(0,128,0)
+c color rgb(0,128,0)
+d color rgb(0,128,0)
+n1 color rgb(0,128,0)
+n2 color rgb(0,128,0)
+n3 color rgb(0,128,0)
+n4 color rgb(0,128,0)
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb color rgb(0,128,0)
+n6 color rgb(0,128,0)
+n7 color rgb(0,128,0)

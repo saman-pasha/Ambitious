@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<title>Scopes in one another</title>
+<style>
+/* a limit holds for the scopes within: the element past the outer scope's limit, below the inner's root */
+@scope (.a1) to (.l1) { @scope (.b1) { .x1 { color: red } } }
+/* the inner root is the outer's */
+@scope (.a2) to (.l2) { @scope (&) { .x2 { color: red } } }
+@scope (.a2) to (.l2) { @scope (:scope) { .x2 { font-size: 20px } } }
+/* three deep: the outer's limit between the second's root and the third's, at the third's root, below it */
+@scope (.a3) to (.l3) { @scope (.b3) { @scope (.c3) { .x3 { color: red } } } }
+@scope (.a4) to (.l4) { @scope (.b4) { @scope (.c4) { :scope { color: red } } } }
+@scope (.a5) to (.l5) { @scope (.b5) { @scope (.c5) { .x5 { color: red } } } }
+/* a second root of the outer scope, below the limit, brings the element in again; and its distance is the inner root's */
+@scope (.a6) to (.l6) { @scope (.b6) { .x6 { color: green } } }
+@scope (.a6) { .x6 { color: red } }
+/* a limit reckoned from the root it is of: :scope > .l */
+@scope (.a7) to (:scope > .l7) { @scope (.b7) { .x7 { color: green } } }
+@scope (.a8) to (:scope > .l8) { @scope (.b8) { .x8 { color: red } } }
+/* the inner scope's limit is not the outer's */
+@scope (.a9) { @scope (.b9) to (.l9) { .x9 { color: red } } .x9 { font-size: 20px } }
+/* of two roots the nearer weighs, whichever scope it is of */
+@scope (.r1) { @scope (.r2) { .y1 { color: green } } }
+@scope (.r2) { @scope (.r1) { .y1 { color: red } } }
+/* in a nested rule: the & of a scope in it */
+.n1 { @scope (&) to (.m1) { @scope (.o1) { .z1 { color: red } .z2 { color: green } } } }
+</style>
+<div class=a1><div class=b1><div class=l1><p class=x1 id=a data-check=color>1</p></div></div></div>
+<div class=a2><div class=l2><p class=x2 id=b data-check="color font-size">2</p></div></div>
+<div class=a3><div class=b3><div class=l3><div class=c3><p class=x3 id=c data-check=color>3</p></div></div></div></div>
+<div class=a4><div class=b4><div class=l4><div class=c4 id=d data-check=color>4</div></div></div></div>
+<div class=a5><div class=b5><div class=c5><div class=l5><p class=x5 id=e data-check=color>5</p></div></div></div></div>
+<div class=a6><div class=b6><div class=l6><div class=a6><div class=b6><p class=x6 id=f data-check=color>6</p></div></div></div></div></div>
+<div class=a7><div class=b7><div class=l7><p class=x7 id=g data-check=color>7</p></div></div></div>
+<div class=a8><div class=l8><div class=b8><p class=x8 id=h data-check=color>8</p></div></div></div>
+<div class=a9><div class=b9><div class=l9><p class=x9 id=i data-check="color font-size">9</p></div></div></div>
+<div class=r2><div class=r1><div class=r2><p class=y1 id=j data-check=color>10</p></div></div></div>
+<div class=n1><div class=o1><div class=m1><p class=z1 id=k data-check=color>11</p></div><p class=z2 id=l data-check=color>12</p></div></div>

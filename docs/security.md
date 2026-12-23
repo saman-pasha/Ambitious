@@ -135,8 +135,12 @@ after a private session and a writing query is refused.
 |---|---|---|
 | markup nested 100,000 deep | the engine crashed (`SIGSEGV`: layout, paint and the accessibility tree recurse) | the parser keeps the DOM within 512 open elements, as Blink's does (`tests/exec/hostile`) |
 | a selector nested 20,000 deep (`:is(:is(...))`) | crashed | nesting is bounded at 16; past it nothing matches |
-| descendant combinators made to backtrack (`div div ... p` over 400 divs) | exponential time | each match tests at most 4,096 compounds; those that run out share 4 million more a cascade (12bd: rules nested a dozen deep need them) |
-| a sheet's `@media` (`@supports`, `@layer`, `@scope`, `@container`) nested 100,000 deep | crashed (12bd found it) | a rule is read a thousand blocks deep, and what is deeper is passed over; a nested selector list stops at 256 KB once its `&`s are written out, a sheet's at 16 MB in all |
+| descendant combinators made to backtrack (`div div ... p` over 400 divs) | exponential time | a match past its first 256 tests of a compound (or of a selector longer than 512 bytes) keeps what it finds, for the whole cascade (`src/css/match.c`, 12bd): no test is made twice; each match has 4,096 of its own, and those that run out share 4 million more a cascade |
+| a sheet's `@media` (`@supports`, `@layer`, `@scope`, `@container`) nested 100,000 deep | crashed (12bd found it) | a rule is read a thousand blocks deep, and what is deeper is passed over |
+| the `&`s of a nested rule, fifty thousand in one compound or one argument, under a parent of 200 KB (a page of 250 KB) | what they stand for was written out for each: 6.3 GB, then abort | a rule's selectors stop at 256 KB once their `&`s are written out, a single one's as a list's, and a sheet's at 16 MB in all: the rule is dropped, the page's peak is @@MEM@@ MB |
+| forty thousand comments in one compound (240 KB) | read in quadratic time, 8 to 12 s | read once: 0.04 s |
+| ten `:is()` lists of 250 classes, more keys than the rules' index had places | the index never found a free one: no end | the index grows as it fills: 0.03 s |
+| sixty rules nested in a list of ten thousand classes, over five thousand elements | each selector's text read again for each element: 32 s | a long selector is read once a cascade: about 1 s |
 | a snapshot past 16 MiB | the reasoner exited 1 and said nothing | read a line at a time; a failed command says so |
 
 ## What is not done

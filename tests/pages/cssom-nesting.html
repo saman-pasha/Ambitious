@@ -32,7 +32,8 @@ p('-- blocks');
  '@container n (width > 1px) { .b { } }', '@starting-style { color: red }', '@scope (.x) { color: red }', '@scope (.x) to (.y) { .b { } color: red }', '@scope { > .b { } }',
  '@scope (> .x) { .b { & { } } }', '@scope (& .x) to (& .y) { & .b { } :scope > .c { } }', '@scope (.x::before) { }', '@keyframes k { from { color: red } }', '@font-face { font-family: x }',
  '@import url(x);', '@namespace url(x);', '@page { margin: 1px }', '@property --q { syntax: "*"; inherits: false }', '@counter-style q { system: cyclic; symbols: x }', '@charset "x";',
- 'color: red; color: blue; .b { } color: red !important', '.b { .c { .d { color: red } } }', '.b { & .c { } color: red; & .d { } }', '/* x */ color: red; /* y */ .b /* z */ { /* w */ }'
+ 'color: red; color: blue; .b { } color: red !important', '.b { .c { .d { color: red } } }', '.b { & .c { } color: red; & .d { } }', '/* x */ color: red; /* y */ .b /* z */ { /* w */ }',
+ '@scope (.x) { @layer q, r; .b { } }', '@scope (.x) { .b { @layer q; } }', 'foo() { } color: red; color: blue', 'url(x) { } .b { } color: red', 'foo(a; b) { } .b { } color: red', 'foo bar() { } color: red'
 ].forEach(function (x) { p(x + ' => ' + read('.a { ' + x + ' }')); });
 ['@scope (.x) { color: red; .b { } color: blue; > .c { } }', '@scope (.x) { @media all { .b { } } }', '@scope (.x) { @media all { color: red; .b { } } }', '@scope (& > .x) { }', '@scope (> .x) { }',
  '@scope (.x) to (> .y) { }', '@scope (.x) { @scope (> .y) { .b { } } }', '@media all { & .b { } > .c { } }', '@media all { color: red; .b { } }', '& { color: red }', '& .b, :is(&, .c) { }',

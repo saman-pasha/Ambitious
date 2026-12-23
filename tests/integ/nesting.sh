@@ -3,9 +3,10 @@
 # over tests/pages/nesting-page.html: a value explained by the nested rule that gave it, named by
 # the selector it stands for and the way it is written; a grouping rule's declarations in a style
 # rule; what lost, and at which step; each nested rule's path; the @scope of a rule and its match's
-# distance; the diagnostics' words for a nested rule. The values themselves are held to Chromium's
-# by tests/integ/cssref.sh (nesting, nesting-decls, nesting-shadow), the page's boxes and drawing by
-# boxes.sh and paintref.sh, the rules' reading by scripts by script-cssom.sh (cssom-nesting).
+# distance; the diagnostics' words for a nested rule; and of hosts in slots (nesting-host.html) which
+# tree's rules lost to which. The values themselves are held to Chromium's by tests/integ/cssref.sh
+# (nesting, nesting-decls, nesting-shadow, nesting-host and the others), the page's boxes and drawing
+# by boxes.sh and paintref.sh, the rules' reading by scripts by script-cssom.sh (cssom-nesting).
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-nesting.XXXXXX")
 export AMB_WORK=$work
@@ -24,4 +25,6 @@ echo "-- the scoped rules, and how far their matches' roots are:"
 amb query "$page" "css_rule_scope(R, C), css_scope(C, Start, Limits, _, _), css_rule(R, _, S, _, _), css_match_proximity(N, R, Far), dom_attr(N, id, I)"
 echo "-- the diagnostics of the page's rules:"
 amb advise "$page" | grep -E 'unused_rule|container_unmet'
+echo "-- hosts in slots: the slot's tree wins over the host's own, and loses when the two are important:"
+amb query "$AMB_ROOT/tests/pages/nesting-host.html" "member(I, [f, m]), dom_attr(N, id, I), css_lost(N, P, D, Why), css_decl(D, R, _, Written, _), css_rule(R, _, Selector, _, _)"
 rm -rf "$work"

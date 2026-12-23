@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<title>Nested rules: weights, layers, junk, siblings</title>
+<style>
+/* a component of a specificity stays at 255: two hundred and fifty-six classes are no id */
+#a { color: green } .a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a { color: red }
+/* each level doubles what its parent has */
+#b { color: green } .b { && { && { && { && { && { && { && { && { color: red } } } } } } } } }
+#c { color: green } .c { && { && { && { && { && { && { && { color: red } } } } } } } }
+#d { order: 1 } .d { && { && { && { && { && { && { && { #d&& { order: 2 } } } } } } } } }
+#e#e { order: 1 } .e { && { && { && { && { && { && { && { #e:is(&, #e) { order: 2 } } } } } } } } }
+/* a statement that orders layers holds in an @scope in a style rule, and in a style rule alone it does not */
+.no { @scope (.no) { @layer l1; } }
+@layer m1 { .f { color: green } }
+@layer l1 { .f { color: red } }
+.no { @media all { @scope (.no) { @layer l2; } } }
+@layer m2 { .f { font-size: 20px } }
+@layer l2 { .f { font-size: 30px } }
+.no { @scope (.no) { .no { @layer l3; } } }
+@layer m3 { .f { order: 1 } }
+@layer l3 { .f { order: 2 } }
+.no { @layer l4; }
+@layer m4 { .f { top: 1px } }
+@layer l4 { .f { top: 2px } }
+/* what begins with a function is neither a declaration nor a rule: it goes with what follows it, up to its semicolon */
+.g { foo() { } color: red; background-color: rgb(1, 2, 3) }
+.g { var(--x) { order: 1 } order: 2; order: 3 }
+.g { foo(a; b) { } .h { order: 4 } top: 1px; .h { order: 5 } left: 2px }
+.g { foo bar() { } top: 4px }
+.g { url(x) { } right: 3px; bottom: 5px }
+/* a + in :has() leads to the next element, and on to its siblings when they are asked */
+.i:has(+ .y ~ .z) { color: green }
+.j:has(+ .y + .z) { color: green }
+.k { &:has(+ .y ~ .z) { color: green } }
+.l:has(+ .y ~ .z .w) { color: green }
+.m:has(~ .y + .z) { color: green }
+.n:has(+ .y > .z + .w) { color: green }
+.o:has(+ .z) { color: red }
+/* the display of a control, or of what holds one, given by a rule in a scope, whose matches weigh their distance */
+@scope (.p) { p { display: inline } button { display: inline-flex } input { display: table } select { display: list-item } }
+@scope (.p) to (p) { button { display: grid } span { display: table-cell } }
+</style>
+<p class=a id=a data-check=color>x</p><p class=b id=b data-check=color>x</p><p class=c id=c data-check=color>x</p><p class=d id=d data-check=order>x</p><p class=e id=e data-check=order>x</p>
+<p class=f id=f data-check="color font-size order top">x</p>
+<div class=g id=g data-check="color background-color order top left right bottom"><p class=h id=h data-check=order>x</p></div>
+<div><p class=i id=i data-check=color>x</p><p class=y></p><p></p><p class=z></p></div>
+<div><p class=j id=j data-check=color>x</p><p class=y></p><p class=z></p></div>
+<div><p class=k id=k data-check=color>x</p><p class=y></p><p></p><p class=z></p></div>
+<div><p class=l id=l data-check=color>x</p><p class=y></p><p></p><p class=z><b class=w></b></p></div>
+<div><p class=m id=m data-check=color>x</p><p></p><p class=y></p><p class=z></p></div>
+<div><p class=n id=n data-check=color>x</p><div class=y><p class=z></p><p class=w></p></div></div>
+<div><p class=o id=o data-check=color>x</p><p></p><p class=z></p></div>
+<div class=p><p id=p1 data-check=display>x <button id=p2 data-check=display>y</button></p><button id=p3 data-check=display>y</button> <input id=p4 data-check=display> <select id=p5 data-check=display><option>z</select> <span id=p6 data-check=display>x</span></div>

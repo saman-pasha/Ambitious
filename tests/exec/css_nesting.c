@@ -1,6 +1,9 @@
-/* tests/exec/css_nesting.c -- nested rules (CSS Nesting 1, PLAN.md 12bd) read two ways and matched two ways, over sheets
+/* tests/exec/css_nesting.c -- nested rules (CSS Nesting 1, PLAN.md 12bd) read two ways and matched three ways, over sheets
    no one would write. Each round makes a sheet from a grammar of nested style rules, grouping rules, @scope, declarations
-   among them and stray punctuation, and holds the cascade (src/css/css.c, src/css/nesting.c) to two others of its own:
+   among them and stray punctuation, and holds the cascade (src/css/css.c, src/css/nesting.c) to three others of its own:
+
+     with what is found kept every rule's matches made as those of a rule that asks too much are (src/css/match.c), from
+                             the first on, must give every element and pseudo-element the values the sheet gives
 
      as the CSSOM reads it   the sheet's rules read by the CSS Object Model's parser (src/css/cssom.c, held to Chromium's
                              text by tests/integ/script-cssom.sh) and written out again must give every element and
@@ -232,10 +235,10 @@ int main(int argc, char **argv) {
     int rounds = argc > 1 ? atoi(argv[1]) : 160;
     if (argc > 2) for (int k = atoi(argv[2]); k > 0; k--) rnd(2);
     if (argc > 2) rng_state += (uint64_t)atoi(argv[2]) * 0x2545F4914F6CDD1Dull;
-    int read = 0, wrote = 0, flats = 0, broken = 0;
+    int read = 0, wrote = 0, flats = 0, broken = 0, kept = 0;
     size_t bytes = 0, rules = 0;
     for (int r = 0; r < rounds; r++) {
-        vector<char> t, om, fl, none, va, vb, vc;
+        vector<char> t, om, fl, none, va, vb, vc, vd;
         int shadow = r % 3 == 2, scopes = r % 2;
         decl_no = 0;
         items(&t, 0, shadow, scopes, 0);
@@ -247,8 +250,17 @@ int main(int argc, char **argv) {
         rules += len(m.rules);
         css_om_sheet_text(&m, s, &om);
         broken += values(&t, shadow, &va) != 0;
+        css_set_light(0);
+        broken += values(&t, shadow, &vd) != 0;
+        css_set_light(-1);
+        int same = len(va) == len(vd) && memcmp(data(va), data(vd), len(va)) == 0;
+        kept += !same;
+        if (!same) {
+            printf("round %d%s: with what is found kept, otherwise\n%.*s\n", r, shadow ? " (a shadow tree's)" : "", (int)len(t), data(t));
+            differ(&va, &vd);
+        }
         broken += values(&om, shadow, &vb) != 0;
-        int same = len(va) == len(vb) && memcmp(data(va), data(vb), len(va)) == 0;
+        same = len(va) == len(vb) && memcmp(data(va), data(vb), len(va)) == 0;
         read += !same;
         if (!same) {
             printf("round %d%s: as the CSSOM reads it, otherwise\n%.*s\n-- read as:\n%.*s\n", r, shadow ? " (a shadow tree's)" : "", (int)len(t), data(t),
@@ -267,7 +279,7 @@ int main(int argc, char **argv) {
             differ(&va, &vc);
         }
     }
-    printf("%d sheets, %zu bytes, %zu rules: %d read otherwise by the CSSOM; %d written out flat, %d otherwise; %d with a broken invariant\n",
-           rounds, bytes, rules, read, flats, wrote, broken);
-    return read || wrote || broken ? 1 : 0;
+    printf("%d sheets, %zu bytes, %zu rules: %d otherwise with what is found kept; %d read otherwise by the CSSOM; %d written out flat, %d otherwise; "
+           "%d with a broken invariant\n", rounds, bytes, rules, kept, read, flats, wrote, broken);
+    return kept || read || wrote || broken ? 1 : 0;
 }
