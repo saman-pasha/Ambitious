@@ -7822,9 +7822,10 @@ typedef struct lay_tcol { uint32_t el, col0, span, box; int32_t group; uint8_t i
 typedef struct lay_tedge { lay_lu w; uint32_t color, order; uint8_t st, set, nofill; } lay_tedge;
 /* what a table's layout keeps beside its lists: its rows and columns, its edges a row of them (two a column, two more) and
    how many of those Blink's rows of edges hold (reach: lay_tmerge), whether it collapses its borders, is laid out fixed,
-   runs from the right, has a height of its own whatever it comes to (sized), its spacing, its borders and paddings (top,
-   right, bottom, left) */
-typedef struct lay_tinfo { uint32_t nrows, ncols, epr, reach; int collapse, fixed, rtl, sized; lay_lu hs, vs; lay_lu tb[4], tp[4]; } lay_tinfo;
+   runs from the right, has a height of its own whatever it comes to (sized), its spacing (vg: the one between rows its
+   height is shared out by, which a table of no columns, placed with none, keeps), its borders and paddings (top, right,
+   bottom, left) */
+typedef struct lay_tinfo { uint32_t nrows, ncols, epr, reach; int collapse, fixed, rtl, sized; lay_lu hs, vs, vg; lay_lu tb[4], tp[4]; } lay_tinfo;
 
 /* the parts of a table's layout, as parameters */
 #define LTM vector<uint32_t> *caps, vector<lay_tcol> *tcols, vector<lay_tsec> *secs, vector<lay_trow> *rows, vector<lay_cell> *cells, \
@@ -8268,7 +8269,6 @@ static void lay_tcol_cons(LCTX, LTM) {
         }
         int in_group = tc.group >= 0;
         lay_tcon c = lay_tcol_con(LARGS, tc.el, !ti->fixed && in_group && group.has_mx, group.mx, ti->fixed);
-        if (in_group && group.gone) c.gone = 1;
         for (uint32_t q = 0; q < tc.span; q++) push(con, c);
     }
     /* the table's columns: at least to the last of theirs that may not merge */
@@ -8789,7 +8789,7 @@ static void lay_table_model(LCTX, uint32_t el, const lay_style *s, double cw, LT
     ti->sized = te.hraw.unit != LAY_AUTO;
     ti->fixed = te.tfixed && s->width.unit != LAY_AUTO && !lay_content_sized(s->width);
     ti->hs = ti->collapse ? 0 : lay_lu_d(te.hs);
-    ti->vs = ti->collapse ? 0 : lay_lu_d(te.vs);
+    ti->vs = ti->vg = ti->collapse ? 0 : lay_lu_d(te.vs);
     lay_table_parts(LARGS, el, LTA);
     lay_tcol_cons(LARGS, LTA);
     lay_table_borders(LARGS, s, cw, LTA);
@@ -9286,23 +9286,22 @@ static void lay_tcell_box(LCTX, uint32_t b, size_t ci, double cbw, const vector<
 static lay_lu lay_table_heights(LCTX, lay_lu want, double *least, vector<lay_trspan> *spans, vector<lay_tsec> *secs, vector<lay_trow> *rows,
                                 const lay_tinfo *ti) {
     int gone = 0;
-    lay_lu sum = len(*secs) ? ti->vs : 0;
     for (size_t r = 0; r < len(*rows); r++) {
         lay_trow tr = at(*rows, r);
         if (tr.gone) gone = 1;
         if (tr.base >= 0 && tr.base + tr.desc > tr.h) (*rows)[r].h = tr.base + tr.desc;
     }
-    lay_trspans_grow(data(*spans), len(*spans), data(*rows), ti->vs);
+    lay_tsecs_sum(data(*secs), len(*secs), data(*rows), ti->vg);
+    lay_trspans_grow(data(*spans), len(*spans), data(*rows), ti->vg);
     for (size_t k = 0; k < len(*secs); k++) {
         lay_tsec sg = at(*secs, k);
         lay_lu h = 0;
         if (sg.el && LAY_X(sg.el).hraw.unit == LAY_PX) h = lay_lu_d(LAY_X(sg.el).hraw.v);
-        lay_tsec_size(&sg, data(*rows), h, ti->vs);
+        lay_tsec_size(&sg, data(*rows), h, ti->vg);
         (*secs)[k] = sg;
-        if (sg.nrows) sum += sg.h + ti->vs;
     }
-    *least = lay_lu_px(sum);
-    if (want > 0) lay_tsecs_grow(data(*secs), len(*secs), data(*rows), want, ti->vs);
+    *least = lay_lu_px(lay_tsecs_total(data(*secs), len(*secs), data(*rows), ti->vs));
+    if (want > 0) lay_tsecs_grow(data(*secs), len(*secs), data(*rows), want, ti->vg);
     lay_lu grid = lay_tsecs_place(data(*secs), len(*secs), data(*rows), ti->vs);
     /* a row taken out takes its height with it, the table's own not asked again */
     return gone ? grid : lay_lu_max(grid, want);
@@ -9329,7 +9328,7 @@ static void lay_tcells_fit(LCTX, const vector<lay_lu> *coff, const vector<lay_lu
         lay_cell c = at(*cells, k);
         c.fw = lay_tcell_w(&c, coff, csz);
         c.fh = lay_tcell_h(data(*rows), c.row, c.rspan, vs);
-        c.again = !c.ortho && ((c.asks && c.fh != c.h) || lay_lu_px(c.fw) != t->box[c.box].avail);
+        c.again = !c.ortho && (c.asks || lay_lu_px(c.fw) != t->box[c.box].avail);
         t->box[c.box].avail = lay_lu_px(c.fw);
         if (c.again) again++;
         (*cells)[k] = c;
@@ -9379,7 +9378,7 @@ static void lay_table_place(LCTX, double cbw, const vector<lay_lu> *coff, LTM) {
         lay_tsec sg = at(*secs, k);
         t->box[sg.box].w = gw;
         t->box[sg.box].avail = cbw;
-        t->box[sg.box].h = sg.nrows ? lay_lu_px(sg.h) : 0;
+        t->box[sg.box].h = lay_lu_px(sg.h);
         lay_place(t, sg.box, hs, lay_lu_px(sg.y));
         for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) {
             lay_trow tr = at(*rows, r);
@@ -9416,28 +9415,32 @@ static void lay_table_place(LCTX, double cbw, const vector<lay_lu> *coff, LTM) {
         if (tr.gone || (c.fw == 0 && c.col < len(*con) && at(*con, c.col).gone)) lay_hide_tree(t, cb, 0);
     }
 }
-/* the cols' and colgroups' places: their columns, across the groups that hold rows; one taken out of no size */
+/* the cols' and colgroups' places: their columns, across the row groups of any height; one taken out of no size, and at the
+   grid's top a colgroup whose columns all are, with its cols (measured) */
 static void lay_tcols_boxes(LCTX, double cbw, const vector<lay_lu> *coff, const vector<lay_lu> *csz, LTM) {
     lay_lu y0 = -1, y1 = 0;
     size_t nc = len(*coff);
     for (size_t k = 0; k < len(*secs); k++) {
         lay_tsec sg = at(*secs, k);
-        if (!sg.nrows || !sg.h) continue;
+        if (!sg.h) continue;
         if (y0 < 0) y0 = sg.y;
         y1 = sg.y + sg.h;
     }
     if (y0 < 0) y0 = y1 = 0;
+    vector<uint8_t> off;
     vector<double> xs, ys;
     for (size_t k = 0; k < len(*tcols); k++) {
         lay_tcol tc = at(*tcols, k);
         push(xs, 0.0);
         push(ys, 0.0);
+        push(off, (uint8_t)0);
         if (!tc.box) continue;
         size_t c0 = tc.col0, c1 = tc.col0 + (tc.span ? tc.span : 1) - 1;
         if (c1 >= nc) c1 = nc - 1;
         int gone = 1;
         for (size_t c = c0; c <= c1; c++) if (!at(*con, c).gone) gone = 0;
-        double x = lay_lu_px(at(*coff, c0)), w = gone ? 0 : lay_lu_px(at(*coff, c1) + at(*csz, c1) - at(*coff, c0)), y = lay_lu_px(y0);
+        off[k] = (uint8_t)(gone && (tc.is_group || (tc.group >= 0 && at(off, (size_t)tc.group))));
+        double x = lay_lu_px(at(*coff, c0)), w = gone ? 0 : lay_lu_px(at(*coff, c1) + at(*csz, c1) - at(*coff, c0)), y = at(off, k) ? 0 : lay_lu_px(y0);
         if (ti->rtl) x = cbw - x - w;
         xs[k] = x;
         ys[k] = y;
@@ -11629,11 +11632,11 @@ static void lay_flex_item(LCTX, const lay_fx *fx, const lay_ext *e, vector<lay_f
         lay_item_heights(LARGS, fx, its, q, &is, &z, items, it.content || least, &hi, &low);
         lay_fi_get(its, q, &it);
         lo = hi;
-        if (it.el && spec >= 0 && lay_is_table(LARGS, it.el)) {
-            /* a table's own height is its grid's, its captions beside it (measured) */
+        if (it.el && (spec >= 0 || base >= 0) && lay_is_table(LARGS, it.el)) {
+            /* a table's own height is its grid's, and so is a flex-basis, its captions beside it (measured) */
             double caps = t->box[it.box].cap_top + t->box[it.box].cap_bottom;
-            spec += caps;
-            if (ie.basis.unit == LAY_AUTO) base += caps;
+            if (spec >= 0) spec += caps;
+            if (base >= 0) base += caps;
         }
     } else if (it.content || least) {
         lay_iasks = 0;

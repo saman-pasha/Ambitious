@@ -114,17 +114,30 @@ void lay_trspans_grow(lay_trspan *sp, size_t n, lay_trow *rows, lay_lu vs) {
 
 /* ---- the row groups ---- */
 
-void lay_tsec_size(lay_tsec *sg, lay_trow *rows, lay_lu h, lay_lu vs) {
+/* a group's rows' heights and the spacing between them */
+static lay_lu lay_tsec_rows(const lay_tsec *sg, const lay_trow *rows, lay_lu vs) {
     lay_lu sum = sg->nrows > 1 ? vs * (lay_lu)(sg->nrows - 1) : 0;
+    for (uint32_t r = sg->row0; r < sg->row0 + sg->nrows; r++) sum += rows[r].h;
+    return sum;
+}
+void lay_tsecs_sum(lay_tsec *secs, size_t n, const lay_trow *rows, lay_lu vs) {
+    for (size_t k = 0; k < n; k++) secs[k].h = lay_tsec_rows(&secs[k], rows, vs);
+}
+void lay_tsec_size(lay_tsec *sg, lay_trow *rows, lay_lu h, lay_lu vs) {
     float left = 100.0f;
     for (uint32_t r = sg->row0; r < sg->row0 + sg->nrows; r++) {
-        sum += rows[r].h;
         if (rows[r].pct < 0) continue;
         if (rows[r].pct > left) rows[r].pct = left;
         left -= rows[r].pct;
     }
-    if (h > sum) { lay_trows_grow(rows, sg->row0, sg->nrows, h, 0, vs, h); sum = h; }
-    sg->h = sum;
+    if (h <= sg->h) return;
+    lay_trows_grow(rows, sg->row0, sg->nrows, h, 0, vs, h);
+    sg->h = h;
+}
+lay_lu lay_tsecs_total(const lay_tsec *secs, size_t n, const lay_trow *rows, lay_lu vs) {
+    lay_lu sum = 0;
+    for (size_t k = 0; k < n; k++) sum += secs[k].nrows ? vs + lay_tsec_rows(&secs[k], rows, vs) : secs[k].h;
+    return n ? sum + vs : 0;
 }
 
 /* a group's height of its percentage of avail, no less than it has */
@@ -181,17 +194,17 @@ lay_lu lay_tsecs_place(lay_tsec *secs, size_t n, lay_trow *rows, lay_lu vs) {
     for (size_t k = 0; k < n; k++) {
         uint32_t r0 = secs[k].row0, r1 = r0 + secs[k].nrows;
         lay_lu ry = 0;
-        int shown = 0, gone = 0;
+        int shown = 0;
         if (secs[k].nrows) y += vs;
         secs[k].y = y;
         for (uint32_t r = r0; r < r1; r++) {
-            if (rows[r].gone) { rows[r].h = 0; gone = 1; }
+            if (rows[r].gone) rows[r].h = 0;
             else if (shown++) ry += vs;
             rows[r].y = ry;
             ry += rows[r].h;
         }
-        if (gone) secs[k].h = ry;
-        if (secs[k].nrows) y += secs[k].h;
+        if (secs[k].nrows) secs[k].h = ry;
+        y += secs[k].h;
     }
     return n ? y + vs : 0;
 }
