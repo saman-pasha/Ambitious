@@ -376,12 +376,14 @@ static int css_hex(char c) {
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
     return -1;
 }
-/* past the escape whose backslash is at i (CSS Syntax 3, 4.3.7): a character, or up to six hex digits and a white space */
+/* past the escape whose backslash is at i (CSS Syntax 3, 4.3.7): a character, or up to six hex digits and a white space (a
+   line's end of two characters one) */
 static size_t css_escape_end(const char *s, size_t n, size_t i) {
     i++;
     if (i >= n) return n;
     if (css_hex(s[i]) < 0) return i + 1;
     for (int k = 0; k < 6 && i < n && css_hex(s[i]) >= 0; k++) i++;
+    if (i + 1 < n && s[i] == '\r' && s[i + 1] == '\n') return i + 2;
     return i < n && css_ws(s[i]) ? i + 1 : i;
 }
 /* past the name at i: a name's characters, its escapes among them */
@@ -519,24 +521,65 @@ static size_t css_comma(const char *s, size_t n, size_t i) {
     }
     return n;
 }
-/* a comment that ends before s[i], after the text out, stands between two simple selectors of one compound in a style rule's
-   selector list (.a, a comment, .b): what follows is one's first character, what is before one's last, a { comes before the
-   ; or the } that would end a declaration, and the statement is no at-rule */
-static int css_comment_joins(const vector<char> *out, const char *s, size_t n, size_t i) {
-    size_t k = len(*out);
-    if (k == 0 || i >= n || !(s[i] == '.' || s[i] == '#' || s[i] == '[' || s[i] == ':' || s[i] == '&')) return 0;
-    char p = back(*out);
-    if (!css_namechar(p) && p != ')' && p != ']' && p != '*' && p != '&') return 0;
-    for (; i < n && s[i] != '{'; i++) {
-        if (s[i] == ';' || s[i] == '}') return 0;
-        if (s[i] == '\\') i++;
-        else if (s[i] == '"' || s[i] == '\'') i = css_string_end(s, n, i);
-        else if (s[i] == '(') i = css_block_end(s, n, i, '(', ')');
+/* past the comment whose slash is at i, and those right after it; or n */
+static size_t css_comment_end(const char *s, size_t n, size_t i) {
+    while (i + 1 < n && s[i] == '/' && s[i + 1] == '*') {
+        i += 2;
+        while (i + 1 < n && !(s[i] == '*' && s[i + 1] == '/')) i++;
+        i = i + 2 < n ? i + 2 : n;
     }
-    if (i >= n) return 0;
-    while (k > 0 && at(*out, k - 1) != '{' && at(*out, k - 1) != '}' && at(*out, k - 1) != ';') k--;
-    while (k < len(*out) && css_ws(at(*out, k))) k++;
-    return at(*out, k) != '@';
+    return i;
+}
+/* where the statement that s[i] is in ends: the { of its block, the ; or the } past it, or n; its comments and strings, and
+   what its parentheses and brackets hold, are none of these */
+static size_t css_statement_end(const char *s, size_t n, size_t i) {
+    char st[64];                            /* the brackets open, each by what closes it */
+    int k = 0;
+    for (; i < n; i++) {
+        char c = s[i];
+        if (c == '/' && i + 1 < n && s[i + 1] == '*') { i = css_comment_end(s, n, i) - 1; continue; }
+        if (!(css_scan[(unsigned char)c] & (CSS_B_BLOCK | CSS_B_DECL))) continue;
+        if (c == '\\') i++;
+        else if (c == '"' || c == '\'') i = css_string_end(s, n, i);
+        else if (c == '(' && css_url_at(s, n, i)) i = css_url_end(s, n, i);
+        else if (c == '(' || c == '[') { if (k < 64) st[k] = c == '(' ? ')' : ']'; k++; }
+        else if (k > 0 && (k > 64 ? c == ')' || c == ']' : c == st[k - 1])) k--;
+        else if (c == '}' || (k == 0 && (c == '{' || c == ';'))) return i;
+    }
+    return n;
+}
+/* the statement that comments are being taken out of: where it ends, and what a comment is in it (CSS_CM_*) */
+typedef struct css_cstmt { size_t end; int as; } css_cstmt;
+/* what a comment between two tokens is written as: a space; nothing, where selectors stand and what is on its two sides stays
+   two tokens; one of no text there, that a parser of tokens reads (a name and another, of which no selector has two) */
+enum { CSS_CM_SPACE, CSS_CM_NONE, CSS_CM_EMPTY };
+/* whether the statement the text out ends in has selectors where a comment is: before a block a style rule's, of an at-rule an
+   @scope's and an @layer's names past its own */
+static int css_statement_selects(const vector<char> *out, int block) {
+    size_t n = len(*out), k = n;
+    const char *o = data(*out);
+    while (k > 0 && o[k - 1] != '{' && o[k - 1] != '}' && o[k - 1] != ';') k--;
+    while (k < n && css_ws(o[k])) k++;
+    if (k >= n || o[k] != '@') return block;
+    size_t e = k + 1;
+    while (e < n && css_namechar(o[e])) e++;
+    return e < n && (css_eq_ci(o + k + 1, e - k - 1, "scope") || css_eq_ci(o + k + 1, e - k - 1, "layer"));
+}
+/* what the comment that ends before s[i], after the text out, is written as (CSS_CM_*). at: its statement, read once and kept for
+   the comments after it there */
+static int css_comment_as(const vector<char> *out, const char *s, size_t n, size_t i, css_cstmt *at) {
+    size_t k = len(*out);
+    if (k == 0 || i >= n) return CSS_CM_SPACE;
+    char p = back(*out), c = s[i];
+    int esc = k > 1 && at(*out, k - 2) == '\\', name = css_namechar(p) || esc, next = css_namechar(c) || c == '\\';
+    /* by itself a sign that spaces may stand around, or white space */
+    if (!name && p != ')' && p != ']' && p != '*' && p != '&' && p != ':' && p != '.' && p != '|') return CSS_CM_SPACE;
+    if (!next && c != '.' && c != '#' && c != '[' && c != ':' && c != '&' && c != '*' && c != '|') return CSS_CM_SPACE;
+    if (i >= at->end) {
+        at->end = css_statement_end(s, n, i);
+        at->as = css_statement_selects(out, at->end < n && s[at->end] == '{') ? CSS_CM_NONE : CSS_CM_SPACE;
+    }
+    return at->as == CSS_CM_NONE && name && next ? CSS_CM_EMPTY : at->as;
 }
 /* the text may have a comment in it: it has what begins one */
 static int css_has_comment(const char *s, size_t n) {
@@ -549,20 +592,20 @@ static int css_has_comment(const char *s, size_t n) {
     }
     return 0;
 }
-/* the text without its comments, each a space (nothing within a compound selector: css_comment_joins); strings kept as
-   they are */
+/* the text without its comments, each a space (within a compound selector less: css_comment_as); strings kept as they are */
 static void css_strip_comments(const char *s, size_t n, vector<char> *out) {
     size_t i = 0;
+    css_cstmt stmt = { 0, 0 };
     while (i < n) {
         size_t b = i;
         while (i < n && !(css_scan[(unsigned char)s[i]] & CSS_B_TEXT)) i++;
         if (i > b) append_range(out, s + b, i - b);
         if (i >= n) break;
         if (s[i] == '/' && i + 1 < n && s[i + 1] == '*') {
-            i += 2;
-            while (i + 1 < n && !(s[i] == '*' && s[i + 1] == '/')) i++;
-            i += 2;
-            if (!css_comment_joins(out, s, n, i)) push(out, ' ');
+            i = css_comment_end(s, n, i);
+            int as = css_comment_as(out, s, n, i, &stmt);
+            if (as == CSS_CM_SPACE) push(out, ' ');
+            else if (as == CSS_CM_EMPTY) append_range(out, "/**/", 4);
             continue;
         }
         if (s[i] == '"' || s[i] == '\'' || (s[i] == '(' && css_url_at(s, n, i))) {
@@ -4736,10 +4779,21 @@ static uint32_t css_rule_add(css_style *s, const css_pctx *cx, amb_span sel, uin
     rules_append(s, cx->sheet, r.index);
     return r.index;
 }
-/* a selector (or a list) p[a, b) as written, each run of white space one space, into out */
+/* a selector (or a list) p[a, b) as written, each run of white space one space (after the one that ends an escape's digits, a
+   part of the escape), without the comments left in it, into out */
 static void css_as_written(const char *p, size_t a, size_t b, vector<char> *out) {
     size_t i = a;
     while (i < b) {
+        if (p[i] == '\\') {
+            size_t e = css_escape_end(p, b, i);
+            int hex = i + 1 < b && css_hex(p[i + 1]) >= 0, ended = hex && css_ws(p[e - 1]);
+            append_range(out, p + i, (ended ? e - 1 - (p[e - 1] == '\n' && p[e - 2] == '\r') : e) - i);
+            if (ended) push(out, ' ');
+            i = e;
+            if (i < b && css_ws(p[i])) push(out, ' ');
+            i = css_skip_ws(p, b, i);
+            continue;
+        }
         if (p[i] == '"' || p[i] == '\'') {
             size_t e = css_string_end(p, b, i);
             size_t stop = e < b ? e + 1 : b;
@@ -4747,9 +4801,10 @@ static void css_as_written(const char *p, size_t a, size_t b, vector<char> *out)
             i = stop;
             continue;
         }
-        if (css_ws(p[i])) { if (len(*out) && back(*out) != ' ') push(out, ' '); }
+        int cm = p[i] == '/' && i + 1 < b && p[i + 1] == '*';
+        if (cm || css_ws(p[i])) { if (len(*out) && back(*out) != ' ') push(out, ' '); }
         else push(out, p[i]);
-        i++;
+        i = cm ? css_comment_end(p, b, i) : i + 1;
     }
 }
 /* each white space in s[0, n) is one blank: it is as css_as_written has it */
@@ -4817,9 +4872,11 @@ static uint32_t css_style_nested(css_style *s, css_pctx *cx, const char *pre, si
     vector<char> sel;
     vector<uint32_t> ends;
     p.prefixes = cx->prefixes;
+    if (cx->grown > CSS_MAX_GROWN) return 0;
     if (cx->where == CSS_NEST_RULE) css_nest_of(s, cx, &p);
-    if (cx->grown > CSS_MAX_GROWN || !css_nest_selectors(cx->where, &p, pre, pn, &sel, &ends)) return 0;
+    int read = css_nest_selectors(cx->where, &p, pre, pn, &sel, &ends);
     cx->grown += len(sel);
+    if (!read) return 0;
     uint32_t nest = cx->nest1 ? css_nest_place(s, cx->nest, pre, pn) : 0;
     size_t a = 0;
     for (size_t k = 0; k < len(ends); k++) {
