@@ -624,7 +624,7 @@ static void sc_part(js_vm *vm, uint32_t x, uint32_t def) {
         if (y.index >= len(h->cmap)) resize(h->cmap, (size_t)d->node_len + 64, 0u);
         h->cmap[y.index] = k;
         h->cmap[x] = 0;
-        for (size_t i = 0; i < len(vm->listeners); i++) if (vm->listeners[i].target == x) vm->listeners[i].target = y.index;
+        script_listeners_move(vm, x, y.index);
         for (uint32_t ch = d->node[x].first_child; ch; ch = d->node[x].first_child) {
             dom_remove_child(d, node_handle(d, x), node_handle(d, ch));
             dom_append_child(d, y, node_handle(d, ch));
@@ -649,6 +649,8 @@ void script_custom_parsed(js_vm *vm, uint32_t x, uint32_t parent) {
     if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML || sc_state(h, x)) return;
     uint32_t def = sc_def_for(h, x);
     if (!def || (parent < d->node_len && d->node[parent].live && sc_inert(d, parent))) return;
+    /* the microtasks owed by then, before its constructor runs (HTML 13.2.6.1) */
+    if (vm->nframes == 0 && !vm->throwing) sh_checkpoint(vm);
     uint32_t attrs = dom_take_attributes(d, x);
     h->ce_parser++;
     if (h->cdefs[def - 1].llen) sc_upgrade(vm, x, def);
