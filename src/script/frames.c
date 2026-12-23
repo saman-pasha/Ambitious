@@ -237,6 +237,7 @@ static jv fr_remote(js_vm *vm, uint32_t k, uint32_t obj) {
 
 /* an error of from's copied into to as an error of its kind, its message and name kept */
 static jv fr_error(js_vm *to, js_vm *from, uint32_t e) {
+    if (from->objs[e].c) return script_exception_copy(to, from, e);
     jv m = js_get(from, jv_obj(e), A_MESSAGE);
     jv n = js_get(from, jv_obj(e), A_NAME);
     from->throwing = 0;
@@ -307,12 +308,6 @@ static uint32_t fr_child(const sh_frames *fr, uint32_t k, uint32_t i) {
     return 0;
 }
 
-/* a DOMException named name, its message msg (UTF-8), thrown */
-static jv fr_dom_error(js_vm *vm, const char *name, const char *msg) {
-    uint32_t e = js_error_new(vm, vm->error_proto, js_str_utf8(vm, msg, strlen(msg)));
-    js_define(vm, e, A_NAME, sh_cstr(vm, name), JS_SHAPE_HIDDEN);
-    return js_throw(vm, jv_obj(e));
-}
 /* Chromium's SecurityError for a cross-origin frame's property read (set 0) or written (1),
    or for any other look at it (2); key the property's */
 static jv fr_blocked(js_vm *vm, uint32_t key, int how) {
@@ -324,7 +319,7 @@ static jv fr_blocked(js_vm *vm, uint32_t key, int how) {
     if (how == 0) snprintf(msg, sizeof msg, "Failed to read a named property '%s' from 'Window': Blocked a frame with origin \"%s\" from accessing a cross-origin frame.", data(name), o);
     else if (how == 1) snprintf(msg, sizeof msg, "Failed to set a named property '%s' on 'Window': Blocked a frame with origin \"%s\" from accessing a cross-origin frame.", data(name), o);
     else snprintf(msg, sizeof msg, "Blocked a frame with origin \"%s\" from accessing a cross-origin frame.", o);
-    return fr_dom_error(vm, "SecurityError", msg);
+    return sh_dom_error(vm, "SecurityError", msg);
 }
 
 /* the VM's postMessage of frame k: a function of its own realm whose call sends from it */
@@ -515,7 +510,7 @@ static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> 
     }
     for (size_t i = 0; i + 2 < len(*memo); i += 3)
         if (at(*memo, i) == ff && at(*memo, i + 1) == o) { *out = jv_obj(at(*memo, i + 2)); return 1; }
-    if (depth > 200) { fr_dom_error(from, "DataCloneError", "Failed to execute 'postMessage' on 'Window': the message is nested too deep."); return 0; }
+    if (depth > 200) { sh_dom_error(from, "DataCloneError", "Failed to execute 'postMessage' on 'Window': the message is nested too deep."); return 0; }
     uint32_t kind = from->objs[o].kind;
     if (kind == JK_ERROR) { *out = fr_error(to, from, o); return 1; }
     if (kind == JK_DATE) {
@@ -542,7 +537,7 @@ static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> 
         const char *what = js_is_callable(from, v) ? "function" : kind == JK_HOST ? "the node" : "the object";
         char msg[256];
         snprintf(msg, sizeof msg, "Failed to execute 'postMessage' on 'Window': %s could not be cloned.", what);
-        fr_dom_error(from, "DataCloneError", msg);
+        sh_dom_error(from, "DataCloneError", msg);
         return 0;
     }
     uint32_t c = js_obj_new(to, JK_PLAIN, to->object_proto);
@@ -590,7 +585,7 @@ static jv fr_post(js_vm *vm, uint32_t k, jv msg, jv to_) {
         else if (!net_url_origin(data(target), og, sizeof og)) {
             char m[700];
             snprintf(m, sizeof m, "Failed to execute 'postMessage' on 'Window': Invalid target origin '%s' in a call to 'postMessage'.", data(target));
-            return fr_dom_error(vm, "SyntaxError", m);
+            return sh_dom_error(vm, "SyntaxError", m);
         }
         /* an opaque origin is no other's, its own included, as a URL names none: the message
            dropped when it would be dispatched, with Chromium's console error then */

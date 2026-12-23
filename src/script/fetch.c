@@ -7,7 +7,9 @@
    and cache modes), fetched by the loader's net_fetch_as. Its answer is a host task on the
    timers' queue, 1 ms of virtual time later, as a response comes from the network: a timeout
    of 0 the script set before runs first. fetch's promise is settled then, an asynchronous
-   XMLHttpRequest's events fired then; a synchronous one's before send() returns.
+   XMLHttpRequest's events fired then; a synchronous one's before send() returns. A request that
+   can be ended meanwhile (an XMLHttpRequest, one with an AbortSignal) and that was slow to be
+   answered waits behind the timers due while it was: one of them may abort it.
 
    THE ORIGIN'S RULES are the loader's (src/net/cors.c): another origin's answer is given when
    its server says it may be, asked first by a preflight when the request is one no form could
@@ -23,14 +25,14 @@
    form could send, a response's no cookie. A response's are what its page may read of them,
    the loader's own lines of it.
 
-   What is simplified: no request can be aborted once it is answered; a response's body is
-   whole when it comes, no stream. Each request a script made is a record of the runtime
+   What is simplified: a response's body is whole when it comes, no stream. Each request a script made is a record of the runtime
    (script_request/5 ...): what asked, the method, the URL, how it ended, the loader's record
    of it. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
+#include <time.h>
 #include <vector.pl>
 #include <amb.pl>
 #include "../net/url.h"
@@ -41,6 +43,9 @@ amb_interface(script);
 #include "../js/js.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/abort.h"
+#include "idl/xhr.h"
 
 /* script.c's and input.c's, which take a vector */
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
@@ -53,8 +58,7 @@ void script_status_text(const net_loader *l, uint32_t res, vector<char> *out);
 enum {
     SF_FETCH = SH_FETCH_FIRST, SF_RESPONSE, SF_RESPONSE_ERROR, SF_RS_TEXT, SF_RS_JSON, SF_RS_BUFFER, SF_RS_CLONE,
     SF_HEADERS, SF_H_GET, SF_H_SET, SF_H_APPEND, SF_H_HAS, SF_H_DELETE, SF_H_FOREACH, SF_H_ENTRIES, SF_H_KEYS, SF_H_VALUES,
-    SF_REQUEST, SF_RQ_CLONE, SF_RQ_TEXT, SF_XHR, SF_X_OPEN, SF_X_SEND, SF_X_ABORT, SF_X_SETHDR, SF_X_GETHDR, SF_X_ALLHDRS,
-    SF_X_MIME, SF_X_ADD, SF_X_REMOVE, SF_X_DISPATCH, SF_PROGRESS, SF_H_COOKIES, SF_RESPONSE_REDIRECT, SF_RESPONSE_JSON, SF_N
+    SF_REQUEST, SF_RQ_CLONE, SF_RQ_TEXT, SF_H_COOKIES, SF_RESPONSE_REDIRECT, SF_RESPONSE_JSON, SF_N
 };
 /* a request's kind; its mode and credentials mode, as sf_modes and sf_creds name them; its redirect
    and cache modes are the loader's (src/net/ask.h) */
@@ -81,6 +85,7 @@ static const char *const sf_rtypes[5] = { "", "json", "arraybuffer", "blob", "do
 #define SRF_CREDENTIALS 256u   /* an XMLHttpRequest's withCredentials */
 #define SRF_UPLOAD 512u        /* ... whose upload was listened to when it was sent */
 #define SRF_BODY 1024u         /* a Request with a body */
+#define SRF_TOLD 2048u         /* an XMLHttpRequest whose upload's events are told */
 
 /* ---- the network text ---- */
 
@@ -468,16 +473,29 @@ static jv sf_rejected(js_vm *vm, const char *msg) {
     js_promise_settle(vm, p, 1, jv_obj(e));
     return jv_obj(p);
 }
+/* a promise rejected with a signal's reason */
+static jv sf_aborted(js_vm *vm, uint32_t signal) {
+    uint32_t p = js_promise_new(vm);
+    js_promise_settle(vm, p, 1, script_signal_reason(vm, signal));
+    return jv_obj(p);
+}
+/* the signal an object of the unit follows (a Request's KEPT_rq_signal, a Response's KEPT_rs_signal): 0 for none */
+static uint32_t sf_signal(js_vm *vm, uint32_t o, uint32_t field) {
+    jv v = idl_field(vm, o, field);
+    return jv_is_obj(v) ? jv_idx(v) : 0;
+}
 static uint32_t sf_req_push(struct js_host *h, const sh_req *q);
 /* a body read by text(), json() or arrayBuffer(): its promise, settled by a host task, as
-   a body's stream is read after the task that asked; a body already read rejects */
-static jv sf_read_body(js_vm *vm, uint32_t id, const char *what, uint32_t boff, uint32_t blen, uint32_t *used, const char *iface) {
+   a body's stream is read after the task that asked; a body already read rejects, and one
+   whose request's signal is aborted, before the read or during it */
+static jv sf_read_body(js_vm *vm, uint32_t id, const char *what, uint32_t boff, uint32_t blen, uint32_t *used, const char *iface, uint32_t signal, double sent, uint32_t took) {
     if (*used) {
         char msg[200];
         snprintf(msg, sizeof msg, "Failed to execute '%s' on '%s': body stream already read", what, iface);
         return sf_rejected(vm, msg);
     }
     *used = 1;
+    if (script_signal_reason(vm, signal) != JV_UNDEF) return sf_aborted(vm, signal);
     sh_req q;
     memset(&q, 0, sizeof q);
     q.kind = SR_BODY;
@@ -485,7 +503,11 @@ static jv sf_read_body(js_vm *vm, uint32_t id, const char *what, uint32_t boff, 
     q.flags = id;
     q.boff = boff;
     q.blen = blen;
+    q.sent = sent;
+    q.took = took;
+    q.signal = signal;
     uint32_t r = sf_req_push(vm->host, &q);
+    if (signal) script_signal_request(vm, signal, r);
     sh_task(vm, 0, SH_TASK_BODY, r);
     return jv_obj(q.obj);
 }
@@ -501,7 +523,7 @@ static void sf_body_task(js_vm *vm, uint32_t r) {
         js_promise_settle(vm, q.obj, 1, e);
     } else if (!vm->throwing) js_promise_resolve_with(vm, q.obj, v);
     /* the promise settled: the host no longer holds it */
-    vm->host->reqs[r].obj = 0;
+    vm->host->reqs[r].obj = vm->host->reqs[r].signal = 0;
 }
 
 /* whether an answer is the redirect itself, which a request in manual mode is given */
@@ -522,6 +544,8 @@ static jv sf_response_of(js_vm *vm, uint32_t id) {
     memset(&r, 0, sizeof r);
     r.type = ST_BASIC;
     r.resource = q.resource;
+    r.sent = q.sent;
+    r.took = q.took;
     r.uoff = r.boff = r.toff = r.soff = (uint32_t)len(h->ntext);
     int manual = q.redirect == ASK_MANUAL && sf_is_redirect(h->nt, q.resource);
     if (q.outcome == SCRIPT_REQ_OUTCOME_OPAQUE) r.type = ST_OPAQUE;
@@ -650,8 +674,8 @@ static int sf_body(js_vm *vm, jv v, vector<char> *out, char *ct, size_t cap) {
 }
 
 /* what a RequestInit gives, as its dictionary's conversion reads it: each member that is there, in
-   the order of their names; -1 for one that is not */
-typedef struct sf_given { int any, cache, cred, mode, redirect, method, headers, body; } sf_given;
+   the order of their names; -1 for one that is not; its signal (0: null) */
+typedef struct sf_given { int any, cache, cred, mode, redirect, method, headers, body, has_signal; uint32_t signal; } sf_given;
 
 /* a member of an init, or JV_UNDEF: 0 when its getter threw */
 static int sf_member(js_vm *vm, jv init, const char *name, jv *out, sf_given *g) {
@@ -665,7 +689,8 @@ static int sf_member(js_vm *vm, jv init, const char *name, jv *out, sf_given *g)
 static int sf_init_read(js_vm *vm, jv init, sf_given *g, vector<char> *body, char *ct, size_t cap, uint32_t hl, vector<char> *method, const char *who) {
     char msg[300];
     jv v = JV_UNDEF;
-    g->any = g->method = g->headers = g->body = 0;
+    g->any = g->method = g->headers = g->body = g->has_signal = 0;
+    g->signal = 0;
     g->cache = g->cred = g->mode = g->redirect = -1;
     if (jv_is_nullish(init)) return 1;
     if (!jv_is_obj(init)) {
@@ -697,13 +722,29 @@ static int sf_init_read(js_vm *vm, jv init, sf_given *g, vector<char> *body, cha
     if (v != JV_UNDEF && (g->mode = sf_enum(vm, v, sf_modes, 4, who, "mode", "RequestMode")) < 0) return 0;
     if (!sf_member(vm, init, "redirect", &v, g)) return 0;
     if (v != JV_UNDEF && (g->redirect = sf_enum(vm, v, sf_redirs, 3, who, "redirect", "RequestRedirect")) < 0) return 0;
-    return 1;
+    if (!sf_member(vm, init, "signal", &v, g)) return 0;
+    if (v == JV_UNDEF) return 1;
+    g->has_signal = 1;
+    g->signal = script_signal(vm, v);
+    if (g->signal || v == JV_NULL) return 1;
+    snprintf(msg, sizeof msg, "%sFailed to read the 'signal' property from 'RequestInit': Failed to convert value to 'AbortSignal'.", who);
+    js_throw_msg(vm, vm->type_error_proto, msg);
+    return 0;
 }
 static int sf_refuse(js_vm *vm, const char *who, const char *msg) {
     char m[9000];
     snprintf(m, sizeof m, "%s%s", who, msg);
     js_throw_msg(vm, vm->type_error_proto, m);
     return 0;
+}
+/* a Request object of q, which keeps its signal */
+static jv sf_request_of(js_vm *vm, sh_req q) {
+    uint32_t signal = q.signal;
+    q.signal = 0;
+    uint32_t ri = sf_req_push(vm->host, &q);
+    jv r = sf_obj(vm, HK_REQUEST, HP_REQUEST, ri);
+    if (signal) idl_set_field(vm, jv_idx(r), KEPT_rq_signal, jv_obj(signal));
+    return r;
 }
 /* a Request object's header lines: its Headers object's, once it was asked for, else those it was made with */
 static void sf_req_lines(js_vm *vm, uint32_t o, vector<char> *out) {
@@ -732,6 +773,7 @@ static int sf_input(js_vm *vm, sh_req *q, jv input, vector<char> *url, vector<ch
         q->moff = from.moff;
         q->mlen = from.mlen;
         q->flags = from.flags & SRF_BODY;
+        q->signal = sf_signal(vm, o, KEPT_rq_signal);
         h->reqs[at].flags |= from.flags & SRF_BODY ? SRF_READ : 0;
         return 1;
     }
@@ -754,7 +796,7 @@ static int sf_input(js_vm *vm, sh_req *q, jv input, vector<char> *url, vector<ch
 }
 /* fetch's and Request's input and init into the request q: its URL, its method, its header lines
    (what its guard takes of them), its body and its modes. 0 with a TypeError thrown, its words
-   after who */
+   after who; its signal, when it is given one, in its record */
 static int sf_init(js_vm *vm, sh_req *q, jv input, jv init, const char *who) {
     struct js_host *h = vm->host;
     vector<char> method, url, lines, body, more;
@@ -800,6 +842,9 @@ static int sf_init(js_vm *vm, sh_req *q, jv input, jv init, const char *who) {
     q->hlen = (uint32_t)len(lines);
     q->boff = sf_put(h, data(body), len(body));
     q->blen = (uint32_t)len(body);
+    /* its own signal, aborted when the one given is: the init's, or the Request's */
+    if (g.has_signal) q->signal = g.signal;
+    if (q->signal) q->signal = script_signal_follow(vm, q->signal);
     return 1;
 }
 static uint32_t sf_req_push(struct js_host *h, const sh_req *q) {
@@ -809,6 +854,31 @@ static uint32_t sf_req_push(struct js_host *h, const sh_req *q) {
 }
 
 /* ---- the request made ---- */
+
+static int64_t sf_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
+}
+/* an answer (fetch's its beginning, else the whole of it) that took SF_SLOW ms or more, of a request that can be ended (an
+   XMLHttpRequest, one with a signal), while a timer or a timeout is due before it came: its task again at that moment. 1
+   when it waits */
+enum { SF_SLOW = 20 };
+static int sf_waits(js_vm *vm, uint32_t id, uint32_t kind) {
+    sh_req q = vm->host->reqs[id];
+    uint32_t took = kind == SH_TASK_FETCH ? q.head : q.took;
+    double due = q.sent + took;
+    if (took < SF_SLOW || vm->now >= due || (!q.signal && q.kind != SR_XHR)) return 0;
+    for (size_t i = 0; i < len(vm->timers); i++) {
+        js_timer t = vm->timers[i];
+        if (!t.live || t.due > due) continue;
+        double k = t.rec == SH_TASK_REC ? jv_dbl(js_array_get(vm, t.args, 0)) : SH_TASK_TIMEOUT;
+        if (k != SH_TASK_TIMEOUT && k != SH_TASK_ABORT) continue;
+        sh_task(vm, due - vm->now, kind, id);
+        return 1;
+    }
+    return 0;
+}
 
 /* the request id asked for now, by the loader, as its modes have it, or refused before it (what
    Blink's fetch looks at first): its outcome and the loader's record kept with it, and the
@@ -839,7 +909,11 @@ static void sf_send(js_vm *vm, uint32_t id) {
         ask.redirect = q.redirect;
         ask.cache = q.cache;
         if (q.flags & SRF_UPLOAD) ask.flags = ASK_PREFLIGHT;
+        int64_t began = sf_ms();
         net_resource_h r = net_fetch_as(h->nt, data(url), len(url) - 1, NET_KIND_OTHER, &ask, data(method), data(body), len(body), data(hdrs), len(hdrs), h->page, "");
+        int64_t first = net_answer_began(), ended = sf_ms();
+        h->reqs[id].took = (uint32_t)(ended - began);
+        h->reqs[id].head = (uint32_t)((first >= began ? first : ended) - began);
         res = r.index;
         net_outcome no = h->nt->resource[res].outcome;
         net_tainting taint = h->nt->resource[res].tainting;
@@ -850,6 +924,7 @@ static void sf_send(js_vm *vm, uint32_t id) {
         if (taint == NET_TAINTING_OPAQUE && (no == NET_OUTCOME_OK || no == NET_OUTCOME_HTTP_ERROR)) oc = SCRIPT_REQ_OUTCOME_OPAQUE;
         if (oc == SCRIPT_REQ_OUTCOME_OK || oc == SCRIPT_REQ_OUTCOME_HTTP_ERROR) status = h->nt->resource[res].status;
     }
+    h->reqs[id].sent = vm->now;
     h->reqs[id].resource = res;
     h->reqs[id].status = status;
     h->reqs[id].outcome = oc;
@@ -906,23 +981,35 @@ static jv sf_fetch(js_vm *vm, uint32_t args, uint32_t argc) {
         js_promise_settle(vm, p, 1, e);
         return jv_obj(p);
     }
+    if (script_signal_reason(vm, q.signal) != JV_UNDEF) return sf_aborted(vm, q.signal);
     uint32_t p = js_promise_new(vm);
     q.obj = p;
     uint32_t id = sf_req_push(vm->host, &q);
     sf_send(vm, id);
+    if (q.signal) script_signal_request(vm, q.signal, id);
     sh_task(vm, 1, SH_TASK_FETCH, id);
     return jv_obj(p);
 }
+/* a signal's abort: fetch's promise, or a body's read, rejected with its reason */
+void script_fetch_abort(js_vm *vm, uint32_t id, jv reason) {
+    struct js_host *h = vm->host;
+    sh_req q = h->reqs[id];
+    if (!script_fetch_waits(vm, id)) return;
+    h->reqs[id].flags |= SRF_ABORTED;
+    h->reqs[id].obj = h->reqs[id].signal = 0;
+    if (q.rec && q.rec < h->rt->request_len) h->rt->request[q.rec].outcome = SCRIPT_REQ_OUTCOME_ABORTED;
+    js_promise_settle(vm, q.obj, 1, reason);
+}
+int script_fetch_waits(js_vm *vm, uint32_t id) { return id < len(vm->host->reqs) && vm->host->reqs[id].obj && vm->host->reqs[id].signal; }
 
-/* ---- XMLHttpRequest (XHR 3) ---- */
+/* ---- XMLHttpRequest (XHR 3; its members: src/script/idl/xhr.pl) ---- */
 
 static jv sf_progress(js_vm *vm, const char *type, double loaded, double total) {
-    jv ev = sh_event_new(vm, js_atom_ascii(vm, type), EV_TRUSTED);
+    jv ev = sh_event_of(vm, IDL_ProgressEvent, js_atom_ascii(vm, type), EV_TRUSTED);
     uint32_t e = jv_idx(ev);
-    js_set_proto(vm, e, vm->host->protos[HP_PROGRESS]);
-    js_define(vm, e, js_atom_ascii(vm, "loaded"), jv_num(loaded), 0);
-    js_define(vm, e, js_atom_ascii(vm, "total"), jv_num(total), 0);
-    js_define(vm, e, js_atom_ascii(vm, "lengthComputable"), jv_bool(total > 0), 0);
+    idl_set_field(vm, e, ProgressEvent_lengthComputable, jv_bool(total > 0));
+    idl_set_field(vm, e, ProgressEvent_loaded, jv_num(loaded));
+    idl_set_field(vm, e, ProgressEvent_total, jv_num(total));
     return ev;
 }
 /* the bytes an answer said it has: its Content-Length, unless its body came in a content coding (0:
@@ -952,61 +1039,75 @@ static void sf_xhr_state(js_vm *vm, uint32_t id, uint32_t state) {
     vm->host->reqs[id].state = state;
     sf_xhr_fire(vm, id, "readystatechange", 0);
 }
-/* an event of an XHR's upload, when it was listened to as the request was sent: loaded bytes of total */
+/* an event of an XHR's upload, where its request lets one be told: loaded bytes of total */
 static void sf_upload_fire(js_vm *vm, uint32_t id, const char *type, double loaded, double total) {
     sh_req q = vm->host->reqs[id];
-    if (!(q.flags & SRF_UPLOAD) || !jv_is_obj(vm->objs[q.obj].x)) return;
+    if (!(q.flags & SRF_TOLD) || !jv_is_obj(vm->objs[q.obj].x)) return;
     jv ev = sf_progress(vm, type, loaded, total);
     sh_dispatch(vm, SH_OBJECT_TARGET | jv_idx(vm->objs[q.obj].x), ev);
 }
-/* whether an XHR's upload is listened to: a listener of it, or a handler property */
-static int sf_upload_heard(js_vm *vm, uint32_t obj) {
-    static const char *const on[] = { "onloadstart", "onprogress", "onabort", "onerror", "onload", "ontimeout", "onloadend" };
-    if (!jv_is_obj(vm->objs[obj].x)) return 0;
-    uint32_t u = jv_idx(vm->objs[obj].x);
-    for (size_t i = 0; i < len(vm->listeners); i++) if (vm->listeners[i].live && vm->listeners[i].target == (SH_OBJECT_TARGET | u)) return 1;
-    for (int i = 0; i < 7; i++) if (js_is_callable(vm, js_get(vm, jv_obj(u), js_atom_ascii(vm, on[i])))) return 1;
-    return 0;
+/* a request that ends without an answer: its last state, then what ended it (error, abort, timeout) told its upload and it */
+static void sf_xhr_failed(js_vm *vm, uint32_t id, const char *what) {
+    sf_xhr_state(vm, id, 4);
+    sf_upload_fire(vm, id, what, 0, 0);
+    sf_upload_fire(vm, id, "loadend", 0, 0);
+    sf_xhr_fire(vm, id, what, 1);
+    sf_xhr_fire(vm, id, "loadend", 1);
 }
-/* the XHR's answer: its upload's events, its response's states and events in order; or an
-   error's, an upload under way told first */
+/* a request under way ended by its script, or by its clock */
+static void sf_xhr_end(js_vm *vm, uint32_t id, const char *what) {
+    struct js_host *h = vm->host;
+    uint32_t rec = h->reqs[id].rec;
+    h->reqs[id].flags |= SRF_ABORTED;
+    h->reqs[id].status = h->reqs[id].resp = 0;
+    if (rec && rec < h->rt->request_len) h->rt->request[rec].outcome = SCRIPT_REQ_OUTCOME_ABORTED;
+    sf_xhr_failed(vm, id, what);
+}
+/* the XHR's answer: its upload's events, its response's states and events in order; or an error's, an upload under way told
+   first. A listener that aborts it or opens it anew ends them: nothing more is told of this one, but the loadend after a load */
 static void sf_xhr_done(js_vm *vm, uint32_t id) {
     struct js_host *h = vm->host;
     sh_req q = h->reqs[id];
     if (q.flags & (SRF_ABORTED | SRF_DONE)) return;
-    h->reqs[id].flags |= SRF_DONE;
     sf_messages(vm, id, 0);
     if (sf_failed(&q)) {
+        h->reqs[id].flags |= SRF_DONE;
         h->reqs[id].status = 0;
         if (q.sync) { h->reqs[id].state = 4; return; }
-        sf_xhr_state(vm, id, 4);
-        sf_upload_fire(vm, id, "error", 0, 0);
-        sf_upload_fire(vm, id, "loadend", 0, 0);
-        sf_xhr_fire(vm, id, "error", 1);
-        sf_xhr_fire(vm, id, "loadend", 1);
+        sf_xhr_failed(vm, id, "error");
         sf_messages(vm, id, 1);
         return;
     }
     jv resp = sf_response_of(vm, id);
     h->reqs[id].resp = vm->objs[jv_idx(resp)].a;
-    if (!q.sync) {
-        if (q.blen) {
-            sf_upload_fire(vm, id, "progress", q.blen, q.blen);
-            sf_upload_fire(vm, id, "load", q.blen, q.blen);
-            sf_upload_fire(vm, id, "loadend", q.blen, q.blen);
-        }
-        sf_xhr_state(vm, id, 2);
-        sf_xhr_state(vm, id, 3);
-        sf_xhr_fire(vm, id, "progress", 1);
+    if (!q.sync && q.blen) {
+        sf_upload_fire(vm, id, "progress", q.blen, q.blen);
+        sf_upload_fire(vm, id, "load", q.blen, q.blen);
+        sf_upload_fire(vm, id, "loadend", q.blen, q.blen);
     }
+    int told = !q.sync;
+    for (uint32_t s = 2; s < 4 && told; s++) {
+        told = !(h->reqs[id].flags & SRF_ABORTED);
+        if (told) sf_xhr_state(vm, id, s);
+    }
+    if (told) sf_xhr_fire(vm, id, "progress", 1);      /* one that state 3's listener aborted, too */
+    if (h->reqs[id].flags & SRF_ABORTED) return;
+    h->reqs[id].flags |= SRF_DONE;
     sf_xhr_state(vm, id, 4);
+    if ((h->reqs[id].flags & SRF_ABORTED) || h->reqs[id].state != 4) return;
     sf_xhr_fire(vm, id, "load", 1);
     sf_xhr_fire(vm, id, "loadend", 1);
 }
-/* this XHR's record: its id, or 0 with a TypeError thrown */
-static uint32_t sf_this_xhr(js_vm *vm, jv thisv) {
-    if (!sf_is(vm, thisv, HK_XHR)) { js_throw_msg(vm, vm->type_error_proto, "Illegal invocation"); return 0; }
-    return vm->objs[jv_idx(thisv)].a;
+/* its timeout, counted from its send: a task when it is over */
+static void sf_xhr_clock(js_vm *vm, uint32_t id) {
+    sh_req q = vm->host->reqs[id];
+    if (!q.timeout || !(q.flags & SRF_SENT) || (q.flags & (SRF_DONE | SRF_ABORTED))) return;
+    double left = q.sent + q.timeout - vm->now;
+    sh_task(vm, left > 0 ? left : 0, SH_TASK_TIMEOUT, id);
+}
+static void sf_xhr_over(js_vm *vm, uint32_t id) {
+    sh_req q = vm->host->reqs[id];
+    if (q.timeout && vm->now >= q.sent + q.timeout && !(q.flags & (SRF_DONE | SRF_ABORTED))) sf_xhr_end(vm, id, "timeout");
 }
 /* an XHR's response as its responseType makes it */
 static jv sf_xhr_response(js_vm *vm, uint32_t id, int text_only) {
@@ -1014,8 +1115,8 @@ static jv sf_xhr_response(js_vm *vm, uint32_t id, int text_only) {
     sh_req q = h->reqs[id];
     if (text_only && q.rtype != RT_TEXT) {
         char msg[300];
-        snprintf(msg, sizeof msg, "Failed to read the 'responseText' property from 'XMLHttpRequest': The value is only accessible if the object's 'responseType' is '' or 'text' (was '%s').", sf_rtypes[q.rtype]);
-        return sh_dom_error(vm, "InvalidStateError", msg);
+        snprintf(msg, sizeof msg, "The value is only accessible if the object's 'responseType' is '' or 'text' (was '%s').", sf_rtypes[q.rtype]);
+        return idl_throw_dom(vm, "InvalidStateError", msg);
     }
     int have = q.resp && q.state >= 3 && !sf_failed(&q);
     if (q.rtype == RT_TEXT) {
@@ -1166,35 +1267,37 @@ static jv sf_headers_op(js_vm *vm, uint32_t id, jv thisv, uint32_t args, uint32_
     return JV_UNDEF;
 }
 
-/* XMLHttpRequest's open: its method, its URL, whether it waits */
-static jv sf_xhr_open(js_vm *vm, uint32_t xi, uint32_t args, uint32_t argc) {
+/* XMLHttpRequest's open: its method, its URL, whether it waits. One sent already is this one no more: another record */
+static jv sf_xhr_open(js_vm *vm, uint32_t o, uint32_t args, uint32_t argc) {
     struct js_host *h = vm->host;
     vector<char> method, ref, url;
     url_parts p;
-    const char *who = "Failed to execute 'open' on 'XMLHttpRequest': ";
-    if (argc < 2) {
-        char msg[120];
-        snprintf(msg, sizeof msg, "%s2 arguments required, but only %u present.", who, argc);
-        return js_throw_msg(vm, vm->type_error_proto, msg);
-    }
+    uint32_t xi = vm->objs[o].a;
     if (!sh_utf8(vm, js_arg(vm, args, argc, 1), &ref)) return JV_HOLE;
-    if (!sf_method(vm, js_arg(vm, args, argc, 0), &method, who, 1)) return JV_HOLE;
-    if (!sf_resolve(vm, &ref, h->charset - 1, &url, &p)) return sh_dom_error(vm, "SyntaxError", "Failed to execute 'open' on 'XMLHttpRequest': Invalid URL");
+    if (!sf_method(vm, js_arg(vm, args, argc, 0), &method, "Failed to execute 'open' on 'XMLHttpRequest': ", 1)) return JV_HOLE;
+    if (!sf_resolve(vm, &ref, h->charset - 1, &url, &p)) return idl_throw_dom(vm, "SyntaxError", "Invalid URL");
     sh_req q = h->reqs[xi];
-    q.sync = argc >= 3 && !js_truthy(vm, js_arg(vm, args, argc, 2));
+    uint32_t sync = argc >= 3 && !js_truthy(vm, js_arg(vm, args, argc, 2));
+    if (sync && q.timeout) return idl_throw_dom(vm, "InvalidAccessError", "Synchronous requests must not set a timeout.");
+    q.sync = sync;
     q.moff = sf_put(h, data(method), len(method));
     q.mlen = (uint32_t)len(method);
     q.uoff = sf_put(h, data(url), len(url));
     q.ulen = (uint32_t)len(url);
     q.hoff = (uint32_t)len(h->ntext);
     q.hlen = 0;
-    q.flags &= SRF_CREDENTIALS;
     q.status = 0;
     q.resp = 0;
     q.resource = 0;
     q.outcome = SCRIPT_REQ_OUTCOME_PENDING;
     q.mode = SM_CORS;
-    h->reqs[xi] = q;
+    int sent = (q.flags & SRF_SENT) != 0;
+    q.flags &= SRF_CREDENTIALS;
+    if (sent) {
+        h->reqs[xi].flags |= SRF_ABORTED;
+        xi = sf_req_push(h, &q);
+        vm->objs[o].a = xi;
+    } else h->reqs[xi] = q;
     sf_xhr_state(vm, xi, 1);
     return JV_UNDEF;
 }
@@ -1205,20 +1308,13 @@ static jv sf_xhr_header(js_vm *vm, uint32_t xi, uint32_t args, uint32_t argc) {
     const char *who = "Failed to execute 'setRequestHeader' on 'XMLHttpRequest': ";
     vector<char> n, v;
     char msg[700];
-    if (argc < 2) {
-        snprintf(msg, sizeof msg, "%s2 arguments required, but only %u present.", who, argc);
-        return js_throw_msg(vm, vm->type_error_proto, msg);
-    }
     if (!sf_bytes(vm, js_arg(vm, args, argc, 0), &n, who) || !sf_bytes(vm, js_arg(vm, args, argc, 1), &v, who)) return JV_HOLE;
-    if (q.state != 1 || (q.flags & SRF_SENT)) {
-        snprintf(msg, sizeof msg, "%sThe object's state must be OPENED.", who);
-        return sh_dom_error(vm, "InvalidStateError", msg);
-    }
+    if (q.state != 1 || (q.flags & SRF_SENT)) return idl_throw_dom(vm, "InvalidStateError", "The object's state must be OPENED.");
     int name = sf_token(data(n), len(n));
     if (!name || !sf_value(data(v), len(v))) {
         const vector<char> *bad = name ? &v : &n;
-        snprintf(msg, sizeof msg, "%s'%.*s' is not a valid HTTP header field %s.", who, (int)(len(*bad) < 400 ? len(*bad) : 400), data(*bad), name ? "value" : "name");
-        return sh_dom_error(vm, "SyntaxError", msg);
+        snprintf(msg, sizeof msg, "'%.*s' is not a valid HTTP header field %s.", (int)(len(*bad) < 400 ? len(*bad) : 400), data(*bad), name ? "value" : "name");
+        return idl_throw_dom(vm, "SyntaxError", msg);
     }
     if (script_forbidden_header(data(n), len(n), data(v), len(v))) {
         snprintf(msg, sizeof msg, "Refused to set unsafe header \"%.*s\"", (int)(len(n) < 400 ? len(n) : 400), data(n));
@@ -1243,13 +1339,12 @@ static jv sf_xhr_header(js_vm *vm, uint32_t xi, uint32_t args, uint32_t argc) {
 static jv sf_xhr_send(js_vm *vm, uint32_t xi, jv body) {
     struct js_host *h = vm->host;
     sh_req q = h->reqs[xi];
-    if (q.state != 1 || (q.flags & SRF_SENT))
-        return sh_dom_error(vm, "InvalidStateError", "Failed to execute 'send' on 'XMLHttpRequest': The object's state must be OPENED.");
+    if (q.state != 1 || (q.flags & SRF_SENT)) return idl_throw_dom(vm, "InvalidStateError", "The object's state must be OPENED.");
     char ct[64];
-    vector<char> v, lines, has;
+    vector<char> v, lines, has, url;
     const char *m = data(h->ntext) + q.moff;
     int plain = (q.mlen == 3 && memcmp(m, "GET", 3) == 0) || (q.mlen == 4 && memcmp(m, "HEAD", 4) == 0);
-    int had = !plain && !jv_is_nullish(body);
+    int simple = plain || (q.mlen == 4 && memcmp(m, "POST", 4) == 0), had = !plain && !jv_is_nullish(body);
     if (!sf_body(vm, had ? body : JV_NULL, &v, ct, sizeof ct)) return JV_HOLE;
     append_range(lines, data(h->ntext) + q.hoff, q.hlen);
     jv hv = sf_headers_new(vm, HG_NONE);
@@ -1262,11 +1357,18 @@ static jv sf_xhr_send(js_vm *vm, uint32_t xi, jv body) {
     h->reqs[xi].boff = sf_put(h, data(v), len(v));
     h->reqs[xi].blen = (uint32_t)len(v);
     h->reqs[xi].cred = q.flags & SRF_CREDENTIALS ? SC_INCLUDE : SC_SAME_ORIGIN;
-    if (had && !q.sync && sf_upload_heard(vm, q.obj)) h->reqs[xi].flags |= SRF_UPLOAD;
+    /* its upload's events are told where they give nothing away: its own origin, a request with a preflight, one the
+       upload's listeners make to have one */
+    int heard = had && !q.sync && jv_is_obj(vm->objs[q.obj].x) && script_listened(vm, SH_OBJECT_TARGET | jv_idx(vm->objs[q.obj].x));
+    append_range(url, data(h->ntext) + q.uoff, q.ulen);
+    push(url, 0);
+    if (heard) h->reqs[xi].flags |= SRF_UPLOAD | SRF_TOLD;
+    else if (!q.sync && (!simple || sf_same_origin(vm, data(url)))) h->reqs[xi].flags |= SRF_TOLD;
     sf_send(vm, xi);
     if (!q.sync) {
         sf_xhr_fire(vm, xi, "loadstart", 1);
-        sf_upload_fire(vm, xi, "loadstart", 0, (double)len(v));
+        if (had) sf_upload_fire(vm, xi, "loadstart", 0, (double)len(v));
+        sf_xhr_clock(vm, xi);
         sh_task(vm, 1, SH_TASK_XHR, xi);
         return JV_UNDEF;
     }
@@ -1274,24 +1376,30 @@ static jv sf_xhr_send(js_vm *vm, uint32_t xi, jv body) {
     q = h->reqs[xi];
     if (!sf_failed(&q)) return JV_UNDEF;
     char msg[8400];
-    snprintf(msg, sizeof msg, "Failed to execute 'send' on 'XMLHttpRequest': Failed to load '%.*s'.", (int)(q.ulen < 8000 ? q.ulen : 8000), data(h->ntext) + q.uoff);
-    return sh_dom_error(vm, "NetworkError", msg);
+    snprintf(msg, sizeof msg, "Failed to load '%.*s'.", (int)(q.ulen < 8000 ? q.ulen : 8000), data(h->ntext) + q.uoff);
+    return idl_throw_dom(vm, "NetworkError", msg);
 }
-/* getResponseHeader(name): its values joined, or null; a name the page may not read refused on the
+/* abort(): a request under way ended; then, or when it was done, nothing of it left, unless a listener opened it anew */
+static void sf_xhr_abort(js_vm *vm, uint32_t o) {
+    struct js_host *h = vm->host;
+    uint32_t xi = vm->objs[o].a, f = h->reqs[xi].flags;
+    if ((f & SRF_SENT) && !(f & (SRF_DONE | SRF_ABORTED))) sf_xhr_end(vm, xi, "abort");
+    xi = vm->objs[o].a;
+    if (h->reqs[xi].state != 4) return;
+    h->reqs[xi].state = h->reqs[xi].status = h->reqs[xi].resp = h->reqs[xi].resource = 0;
+}
+/* getResponseHeader(name) (one): its values joined, or null; a name the page may not read refused on the
    console; getAllResponseHeaders(): every one it may, a line each */
-static jv sf_xhr_headers(js_vm *vm, uint32_t id, uint32_t xi, uint32_t args, uint32_t argc) {
+static jv sf_xhr_headers(js_vm *vm, uint32_t xi, int one, jv name) {
     struct js_host *h = vm->host;
     sh_req q = h->reqs[xi];
     vector<char> n, v, lines;
-    if (id == SF_X_GETHDR) {
-        if (!argc) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'getResponseHeader' on 'XMLHttpRequest': 1 argument required, but only 0 present.");
-        if (!sf_bytes(vm, js_arg(vm, args, argc, 0), &n, "Failed to execute 'getResponseHeader' on 'XMLHttpRequest': ")) return JV_HOLE;
-    }
-    if (!q.resp || q.state < 2) return id == SF_X_GETHDR ? JV_NULL : jv_str(A_EMPTY);
+    if (one && !sf_bytes(vm, name, &n, "Failed to execute 'getResponseHeader' on 'XMLHttpRequest': ")) return JV_HOLE;
+    if (!q.resp || q.state < 2) return one ? JV_NULL : jv_str(A_EMPTY);
     jv hv = sf_headers_new(vm, HG_NONE);
     sf_resp_lines(vm, q.resp, &lines);
     sf_hdr_from(vm, jv_idx(hv), &lines);
-    if (id == SF_X_ALLHDRS) {
+    if (!one) {
         clear(lines);
         sf_hdr_lines(vm, jv_idx(hv), 1, &lines);
         return sf_latin(vm, data(lines), len(lines));
@@ -1304,6 +1412,77 @@ static jv sf_xhr_headers(js_vm *vm, uint32_t id, uint32_t xi, uint32_t args, uin
         sf_console(vm, msg);
     }
     return JV_NULL;
+}
+
+jv script_xhr_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
+    (void)m; (void)args; (void)argc; (void)newt;
+    uint32_t o = idl_new(vm, iface, 0);
+    sh_req q;
+    memset(&q, 0, sizeof q);
+    q.kind = SR_XHR;
+    q.obj = o;
+    uint32_t id = sf_req_push(vm->host, &q);
+    vm->objs[o].a = id;
+    vm->objs[o].x = JV_UNDEF;
+    return jv_obj(o);
+}
+jv script_xhr_get(js_vm *vm, uint32_t m, uint32_t o) {
+    struct js_host *h = vm->host;
+    uint32_t id = vm->objs[o].a;
+    sh_req q = h->reqs[id];
+    switch (m) {
+    case XMLHttpRequest_readyState: return jv_num(q.state);
+    case XMLHttpRequest_timeout: return jv_num(q.timeout);
+    case XMLHttpRequest_withCredentials: return jv_bool((q.flags & SRF_CREDENTIALS) != 0);
+    case XMLHttpRequest_status: return jv_num(q.state >= 2 && q.resp ? q.status : 0);
+    case XMLHttpRequest_responseType: return sh_cstr(vm, sf_rtypes[q.rtype]);
+    case XMLHttpRequest_response: case XMLHttpRequest_responseText: return sf_xhr_response(vm, id, m == XMLHttpRequest_responseText);
+    case XMLHttpRequest_upload:
+        if (!jv_is_obj(vm->objs[o].x)) {
+            uint32_t u = idl_new(vm, IDL_XMLHttpRequestUpload, 0);
+            vm->objs[o].x = jv_obj(u);
+        }
+        return vm->objs[o].x;
+    default: break;
+    }
+    /* responseURL, statusText */
+    if (!q.resp || (m == XMLHttpRequest_statusText && q.state < 2)) return jv_str(A_EMPTY);
+    sh_resp r = h->resps[q.resp];
+    return m == XMLHttpRequest_statusText ? sf_text(vm, r.soff, r.slen) : sf_text(vm, r.uoff, r.ulen);
+}
+void script_xhr_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+    struct js_host *h = vm->host;
+    uint32_t id = vm->objs[o].a;
+    sh_req q = h->reqs[id];
+    if (m == XMLHttpRequest_timeout) {
+        uint32_t ms = (uint32_t)js_to_int32(js_to_number(vm, v));
+        if (vm->throwing) return;
+        if (q.sync) { idl_throw_dom(vm, "InvalidAccessError", "Timeouts cannot be set for synchronous requests made from a document."); return; }
+        h->reqs[id].timeout = ms;
+        sf_xhr_clock(vm, id);
+    } else if (m == XMLHttpRequest_withCredentials) {
+        if (q.state > 1 || (q.flags & SRF_SENT)) { idl_throw_dom(vm, "InvalidStateError", "The value may only be set if the object's state is UNSENT or OPENED."); return; }
+        h->reqs[id].flags = js_truthy(vm, v) ? q.flags | SRF_CREDENTIALS : q.flags & ~SRF_CREDENTIALS;
+    } else {
+        vector<char> t;
+        if (!sh_utf8(vm, v, &t)) return;
+        push(t, 0);
+        static const char *const rts[] = { "text", "json", "arraybuffer", "blob", "document" };
+        if (!data(t)[0]) h->reqs[id].rtype = RT_TEXT;
+        for (uint32_t i = 0; i < 5; i++) if (strcmp(data(t), rts[i]) == 0) h->reqs[id].rtype = i;
+    }
+}
+jv script_xhr_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    uint32_t id = vm->objs[o].a;
+    switch (m) {
+    case XMLHttpRequest_open: return sf_xhr_open(vm, o, args, argc);
+    case XMLHttpRequest_setRequestHeader: return sf_xhr_header(vm, id, args, argc);
+    case XMLHttpRequest_send: return sf_xhr_send(vm, id, js_arg(vm, args, argc, 0));
+    case XMLHttpRequest_getResponseHeader: return sf_xhr_headers(vm, id, 1, js_arg(vm, args, argc, 0));
+    case XMLHttpRequest_getAllResponseHeaders: return sf_xhr_headers(vm, id, 0, JV_UNDEF);
+    case XMLHttpRequest_abort: sf_xhr_abort(vm, o); return JV_UNDEF;
+    default: return JV_UNDEF;
+    }
 }
 
 jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
@@ -1326,7 +1505,7 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
             if (id == SF_RS_CLONE) return JV_UNDEF;
             sh_req q = h->reqs[ri];
             uint32_t used = (q.flags & SRF_READ) && (q.flags & SRF_BODY);
-            jv p = sf_read_body(vm, id, what[id - SF_RS_TEXT], q.boff, q.blen, &used, "Request");
+            jv p = sf_read_body(vm, id, what[id - SF_RS_TEXT], q.boff, q.blen, &used, "Request", 0, 0, 0);
             if (q.flags & SRF_BODY) h->reqs[ri].flags |= SRF_READ;
             return p;
         }
@@ -1339,10 +1518,12 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
             vm->objs[jv_idx(hv)].b = vm->objs[jv_idx(from)].b;
             jv c = sf_obj(vm, HK_RESPONSE, HP_RESPONSE, sf_resp_push(h, &r));
             vm->objs[jv_idx(c)].x = hv;
+            uint32_t s = sf_signal(vm, jv_idx(thisv), KEPT_rs_signal);
+            if (s) idl_set_field(vm, jv_idx(c), KEPT_rs_signal, jv_obj(s));
             return c;
         }
         uint32_t used = r.used;
-        jv p = sf_read_body(vm, id, what[id - SF_RS_TEXT], r.boff, r.blen, &used, "Response");
+        jv p = sf_read_body(vm, id, what[id - SF_RS_TEXT], r.boff, r.blen, &used, "Response", sf_signal(vm, jv_idx(thisv), KEPT_rs_signal), r.sent, r.took);
         h->resps[ri].used = used && !r.nobody;
         return p;
     }
@@ -1390,8 +1571,7 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         q.kind = SR_OBJECT;
         if (!argc) return js_throw_msg(vm, vm->type_error_proto, "Failed to construct 'Request': 1 argument required, but only 0 present.");
         if (!sf_init(vm, &q, a0, a1, "Failed to construct 'Request': ")) return JV_HOLE;
-        uint32_t ri = sf_req_push(h, &q);
-        return sf_obj(vm, HK_REQUEST, HP_REQUEST, ri);
+        return sf_request_of(vm, q);
     }
     case SF_RQ_CLONE: {
         if (!sf_is(vm, thisv, HK_REQUEST)) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
@@ -1400,67 +1580,9 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         sf_req_lines(vm, jv_idx(thisv), &v);
         q.hoff = sf_put(h, data(v), len(v));
         q.hlen = (uint32_t)len(v);
-        uint32_t ri = sf_req_push(h, &q);
-        return sf_obj(vm, HK_REQUEST, HP_REQUEST, ri);
-    }
-    case SF_XHR: {
-        sh_req q;
-        memset(&q, 0, sizeof q);
-        q.kind = SR_XHR;
-        uint32_t ri = sf_req_push(h, &q);
-        jv x = sf_obj(vm, HK_XHR, HP_XHR, ri);
-        h->reqs[ri].obj = jv_idx(x);
-        return x;
-    }
-    case SF_X_OPEN: case SF_X_SETHDR: case SF_X_SEND: case SF_X_GETHDR: case SF_X_ALLHDRS: {
-        uint32_t xi = sf_this_xhr(vm, thisv);
-        if (!xi) return JV_HOLE;
-        if (id == SF_X_OPEN) return sf_xhr_open(vm, xi, args, argc);
-        if (id == SF_X_SETHDR) return sf_xhr_header(vm, xi, args, argc);
-        if (id == SF_X_SEND) return sf_xhr_send(vm, xi, a0);
-        return sf_xhr_headers(vm, id, xi, args, argc);
-    }
-    case SF_X_ABORT: {
-        uint32_t xi = sf_this_xhr(vm, thisv);
-        if (!xi) return JV_HOLE;
-        sh_req q = h->reqs[xi];
-        if ((q.flags & SRF_SENT) && !(q.flags & (SRF_DONE | SRF_ABORTED))) {
-            h->reqs[xi].flags |= SRF_ABORTED;
-            if (q.rec && q.rec < h->rt->request_len) h->rt->request[q.rec].outcome = SCRIPT_REQ_OUTCOME_ABORTED;
-            h->reqs[xi].status = 0;
-            sf_xhr_state(vm, xi, 4);
-            sf_upload_fire(vm, xi, "abort", 0, 0);
-            sf_upload_fire(vm, xi, "loadend", 0, 0);
-            sf_xhr_fire(vm, xi, "abort", 1);
-            sf_xhr_fire(vm, xi, "loadend", 1);
-        }
-        h->reqs[xi].state = 0;
-        return JV_UNDEF;
-    }
-    case SF_X_MIME: return JV_UNDEF;
-    case SF_PROGRESS: {
-        /* new ProgressEvent(type, { loaded, total, lengthComputable }) */
-        if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-        push(n, 0);
-        double loaded = 0, total = 0;
-        if (jv_is_obj(a1)) {
-            loaded = js_to_number(vm, js_get(vm, a1, js_atom_ascii(vm, "loaded")));
-            total = js_to_number(vm, js_get(vm, a1, js_atom_ascii(vm, "total")));
-            if (loaded != loaded) loaded = 0;
-            if (total != total) total = 0;
-        }
-        jv ev = sf_progress(vm, data(n), loaded, total);
-        vm->objs[jv_idx(ev)].a &= ~EV_TRUSTED;
-        return ev;
-    }
-    case SF_X_ADD: case SF_X_REMOVE: case SF_X_DISPATCH: {
-        /* an XMLHttpRequest's, or its upload's */
-        if (!sf_is(vm, thisv, HK_UPLOAD) && !sf_this_xhr(vm, thisv)) return JV_HOLE;
-        uint32_t target = SH_OBJECT_TARGET | jv_idx(thisv);
-        if (id == SF_X_ADD) return sh_add_listener(vm, target, args, argc);
-        if (id == SF_X_REMOVE) return sh_remove_listener(vm, target, args, argc);
-        if (!jv_is_obj(a0) || idl_kind(vm->objs[jv_idx(a0)].c) != HK_EVENT) return js_throw_msg(vm, vm->type_error_proto, "dispatchEvent needs an Event");
-        return jv_bool(sh_dispatch(vm, target, a0));
+        uint32_t s = sf_signal(vm, jv_idx(thisv), KEPT_rq_signal);
+        q.signal = s ? script_signal_follow(vm, s) : 0;
+        return sf_request_of(vm, q);
     }
     default: break;
     }
@@ -1510,6 +1632,15 @@ jv script_fetch_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled) {
         if (strcmp(nm, "duplex") == 0) return sh_cstr(vm, "half");
         if (strcmp(nm, "referrerPolicy") == 0 || strcmp(nm, "integrity") == 0 || strcmp(nm, "destination") == 0) return jv_str(A_EMPTY);
         if (strcmp(nm, "keepalive") == 0 || strcmp(nm, "isHistoryNavigation") == 0) return JV_FALSE;
+        if (strcmp(nm, "signal") == 0) {
+            /* its own signal, made now when none was given to it */
+            uint32_t s = sf_signal(vm, o, KEPT_rq_signal);
+            if (!s) {
+                s = script_signal_new(vm);
+                idl_set_field(vm, o, KEPT_rq_signal, jv_obj(s));
+            }
+            return jv_obj(s);
+        }
         if (strcmp(nm, "headers") == 0) {
             /* its header lines, a Headers object from the first ask on, held to its guard */
             if (jv_is_obj(vm->objs[o].x)) return vm->objs[o].x;
@@ -1523,66 +1654,7 @@ jv script_fetch_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled) {
         *handled = 0;
         return JV_UNDEF;
     }
-    if (kind == HK_XHR) {
-        sh_req q = h->reqs[rec];
-        *handled = 1;
-        if (strcmp(nm, "readyState") == 0) return jv_num(q.state);
-        if (strcmp(nm, "status") == 0) return jv_num(q.state >= 2 && q.resp ? q.status : 0);
-        if (strcmp(nm, "statusText") == 0) {
-            if (q.state < 2 || !q.resp) return jv_str(A_EMPTY);
-            sh_resp r = h->resps[q.resp];
-            return sf_text(vm, r.soff, r.slen);
-        }
-        if (strcmp(nm, "responseText") == 0) return sf_xhr_response(vm, rec, 1);
-        if (strcmp(nm, "response") == 0) return sf_xhr_response(vm, rec, 0);
-        if (strcmp(nm, "responseURL") == 0) {
-            if (!q.resp) return jv_str(A_EMPTY);
-            sh_resp r = h->resps[q.resp];
-            return sf_text(vm, r.uoff, r.ulen);
-        }
-        if (strcmp(nm, "responseType") == 0) {
-            return sh_cstr(vm, sf_rtypes[q.rtype]);
-        }
-        if (strcmp(nm, "responseXML") == 0) return JV_NULL;
-        if (strcmp(nm, "withCredentials") == 0) return jv_bool(q.flags & SRF_CREDENTIALS);
-        if (strcmp(nm, "upload") == 0) {
-            if (!jv_is_obj(vm->objs[o].x)) vm->objs[o].x = sf_obj(vm, HK_UPLOAD, HP_UPLOAD, rec);
-            return vm->objs[o].x;
-        }
-        *handled = 0;
-        return JV_UNDEF;
-    }
     return JV_UNDEF;
-}
-
-int script_fetch_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
-    struct js_host *h = vm->host;
-    *handled = 0;
-    if (vm->objs[o].c != HK_XHR || js_key_is_sym(atom)) return 1;
-    vector<char> name, val;
-    js_str_to_utf8(vm, atom, &name);
-    push(name, 0);
-    if (strcmp(data(name), "withCredentials") == 0) {
-        *handled = 1;
-        sh_req q = h->reqs[vm->objs[o].a];
-        if (q.state > 1 || (q.flags & SRF_SENT)) {
-            sh_dom_error(vm, "InvalidStateError", "Failed to set the 'withCredentials' property on 'XMLHttpRequest': The value may only be set if the object's state is UNSENT or OPENED.");
-            return 0;
-        }
-        h->reqs[vm->objs[o].a].flags = js_truthy(vm, v) ? q.flags | SRF_CREDENTIALS : q.flags & ~SRF_CREDENTIALS;
-        return 1;
-    }
-    if (strcmp(data(name), "responseType") == 0) {
-        *handled = 1;
-        if (!sh_utf8(vm, v, &val)) return 0;
-        push(val, 0);
-        static const char *const rts[] = { "text", "json", "arraybuffer", "blob", "document" };
-        uint32_t rec = vm->objs[o].a;
-        if (strcmp(data(val), "") == 0) { h->reqs[rec].rtype = RT_TEXT; return 1; }
-        for (uint32_t i = 0; i < 5; i++) if (strcmp(data(val), rts[i]) == 0) h->reqs[rec].rtype = i;
-        return 1;
-    }
-    return 1;
 }
 
 /* ---- the answers, as host tasks ---- */
@@ -1590,29 +1662,38 @@ int script_fetch_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
 void script_fetch_task(js_vm *vm, uint32_t kind, uint32_t id) {
     struct js_host *h = vm->host;
     if (!id || id >= len(h->reqs)) return;
+    if (kind == SH_TASK_TIMEOUT) { sf_xhr_over(vm, id); return; }
+    if ((h->reqs[id].flags & SRF_ABORTED) || sf_waits(vm, id, kind)) return;
     if (kind == SH_TASK_XHR) { sf_xhr_done(vm, id); return; }
     if (kind == SH_TASK_BODY) { sf_body_task(vm, id); return; }
     sh_req q = h->reqs[id];
     sf_messages(vm, id, 0);
     /* fetch's promise settled now: the host no longer holds it */
-    h->reqs[id].obj = 0;
+    h->reqs[id].obj = h->reqs[id].signal = 0;
     if (sf_failed(&q)) {
         uint32_t e = js_error_new(vm, vm->type_error_proto, js_str_ascii(vm, "Failed to fetch"));
         js_promise_settle(vm, q.obj, 1, jv_obj(e));
         return;
     }
     jv resp = sf_response_of(vm, id);
+    if (q.signal) idl_set_field(vm, jv_idx(resp), KEPT_rs_signal, jv_obj(q.signal));
     js_promise_resolve_with(vm, q.obj, resp);
 }
 
 /* ---- the collector's roots ---- */
 
-/* the engine's values this unit's state holds (script.h's sh_req): each request's object while
-   the host may use it. A Request's, a Response's Headers and an XMLHttpRequest's upload are held by
-   their object's own x, which the collector follows; a Headers object's list by the object itself */
+/* the engine's values this unit's state holds (script.h's sh_req): each request's object, and its
+   signal, while the host may use them: fetch's promise and a read's until they are settled, an
+   XMLHttpRequest while its request is under way. A Request's, a Response's Headers and an
+   XMLHttpRequest's upload are held by their object's own x, which the collector follows; a
+   Headers object's list by the object itself */
 void script_fetch_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
-    for (size_t i = 0; i < len(h->reqs); i++) if (h->reqs[i].obj) push(*out, jv_obj(h->reqs[i].obj));
+    for (size_t i = 0; i < len(h->reqs); i++) {
+        sh_req q = h->reqs[i];
+        if (q.obj && (q.kind != SR_XHR || ((q.flags & SRF_SENT) && !(q.flags & (SRF_DONE | SRF_ABORTED))))) push(*out, jv_obj(q.obj));
+        if (q.signal) push(*out, jv_obj(q.signal));
+    }
 }
 
 /* ---- the globals ---- */
@@ -1623,11 +1704,8 @@ void script_fetch_setup(js_vm *vm) {
     h->protos[HP_RESPONSE] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     h->protos[HP_REQUEST] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     h->protos[HP_HEADERS] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_XHR] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_PROGRESS] = js_obj_new(vm, JK_PLAIN, h->protos[HP_EVENT]);
-    h->protos[HP_UPLOAD] = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     sh_method(vm, g, "fetch", SF_FETCH, 1);
-    uint32_t rp = h->protos[HP_RESPONSE], qp = h->protos[HP_REQUEST], hp = h->protos[HP_HEADERS], xp = h->protos[HP_XHR];
+    uint32_t rp = h->protos[HP_RESPONSE], qp = h->protos[HP_REQUEST], hp = h->protos[HP_HEADERS];
     sh_method(vm, rp, "text", SF_RS_TEXT, 0);
     sh_method(vm, rp, "json", SF_RS_JSON, 0);
     sh_method(vm, rp, "arrayBuffer", SF_RS_BUFFER, 0);
@@ -1640,24 +1718,10 @@ void script_fetch_setup(js_vm *vm) {
     for (uint32_t i = 0; i < 9; i++) sh_method(vm, hp, hm[i], SF_H_GET + i, i == 1 || i == 2 ? 2 : i >= 6 ? 0 : 1);
     sh_method(vm, hp, "getSetCookie", SF_H_COOKIES, 0);
     js_define(vm, hp, JS_KEY_ITERATOR, js_get(vm, jv_obj(hp), js_atom_ascii(vm, "entries")), JS_SHAPE_HIDDEN);
-    static const char *const xm[] = { "open", "send", "abort", "setRequestHeader", "getResponseHeader", "getAllResponseHeaders",
-                                      "overrideMimeType", "addEventListener", "removeEventListener", "dispatchEvent" };
-    static const uint32_t xn[] = { 2, 0, 0, 2, 1, 0, 1, 2, 2, 1 };
-    for (uint32_t i = 0; i < 10; i++) sh_method(vm, xp, xm[i], SF_X_OPEN + i, xn[i]);
-    for (uint32_t i = 7; i < 10; i++) sh_method(vm, h->protos[HP_UPLOAD], xm[i], SF_X_OPEN + i, xn[i]);
-    js_define(vm, h->protos[HP_UPLOAD], JS_SYM_KEY | JSYM_TO_STRING_TAG, sh_cstr(vm, "XMLHttpRequestUpload"), JS_SHAPE_HIDDEN);
     uint32_t rc = sh_interface(vm, "Response", SF_RESPONSE, rp);
     sh_method(vm, rc, "error", SF_RESPONSE_ERROR, 0);
     sh_method(vm, rc, "redirect", SF_RESPONSE_REDIRECT, 1);
     sh_method(vm, rc, "json", SF_RESPONSE_JSON, 1);
     sh_interface(vm, "Request", SF_REQUEST, qp);
     sh_interface(vm, "Headers", SF_HEADERS, hp);
-    uint32_t xc = sh_interface(vm, "XMLHttpRequest", SF_XHR, xp);
-    sh_interface(vm, "ProgressEvent", SF_PROGRESS, h->protos[HP_PROGRESS]);
-    static const char *const states[] = { "UNSENT", "OPENED", "HEADERS_RECEIVED", "LOADING", "DONE" };
-    for (uint32_t i = 0; i < 5; i++) {
-        uint32_t a = js_atom_ascii(vm, states[i]);
-        js_define(vm, xc, a, jv_num(i), JS_SHAPE_HIDDEN);
-        js_define(vm, xp, a, jv_num(i), JS_SHAPE_HIDDEN);
-    }
 }
