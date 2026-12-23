@@ -1,0 +1,107 @@
+typeof function,1,IntersectionObserver
+no callback throws TypeError: Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present.
+no function throws TypeError: Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'.
+called throws TypeError: Failed to construct 'IntersectionObserver': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+null options 0
+options 5 throws TypeError: Failed to construct 'IntersectionObserver': The provided value is not of type 'IntersectionObserverInit'.
+[object IntersectionObserver] null 0px 0px 0px 0px 0px 0px 0px 0px [0] true false 0 false 0
+margin "10px" 10px 10px 10px 10px
+margin "10px 5%" 10px 5% 10px 5%
+margin "1px 2px 3px" 1px 2px 3px 2px
+margin "1px 2px 3px 4px" 1px 2px 3px 4px
+margin " 5% " 5% 5% 5% 5%
+margin "-5.5px" -6px -6px -6px -6px
+margin "0" throws SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+margin "0px 0" throws SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+margin "" 0px 0px 0px 0px
+margin "1em" throws SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+margin "1px 2px 3px 4px 5px" throws SyntaxError: Failed to construct 'IntersectionObserver': Extra text found at the end of rootMargin.
+margin "auto" throws SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+margin "10PX" 10px 10px 10px 10px
+margin "+3px" 3px 3px 3px 3px
+margin "1e2px" 100px 100px 100px 100px
+margin "10px,5px" throws SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+margin "calc(1px)" throws SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+margin "5.5%" 5.5% 5.5% 5.5% 5.5%
+margin "1in 1cm 3pt 1pc" 96px 37px 4px 16px
+margin "5.9px 0.1px -0.1px" 5px 0px -1px 0px
+margin "1em 5px" throws SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+margin "10px/**/5px" 10px 5px 10px 5px
+threshold 0.5 [0.5]
+threshold 1 [1]
+threshold [1,0,0.25] [0,0.25,1]
+threshold [] [0]
+threshold "0.5" [0.5]
+threshold 1.1 throws RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1
+threshold -0.1 throws RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1
+threshold null throws TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.
+threshold [0,2] throws RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1
+threshold "x" throws TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.
+threshold null [0]
+threshold [0.5,0.5] [0.5,0.5]
+threshold {} [0.10000000149011612,0.8999999761581421]
+root an element scroll
+root the document true
+root undefined null
+root text throws TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.
+root 5 throws TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.
+delay 50
+visibility throws NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.
+scrollMargin 10px 10px 10px 10px
+observe nothing throws TypeError: Failed to execute 'observe' on 'IntersectionObserver': 1 argument required, but only 0 present.
+observe null throws TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.
+observe text throws TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.
+unobserve 5 throws TypeError: Failed to execute 'unobserve' on 'IntersectionObserver': parameter 1 is not of type 'Element'.
+records []
+observe undefined
+unobserve undefined
+disconnect undefined
+unobserve one not observed undefined
+records at once 0
+margin in2 true 0.2 box 23,193,100,50 seen 23,193,100,10 root -9,43,264,160
+of the document a true 1 box 8,8,100,50 seen 8,8,100,50 root 0,0,800,600 | BODY true 0.6232 box 8,8,784,950 seen 8,8,784,592 root 0,0,800,600
+thresholds far false 0 box 8,908,100,50 seen 0,0,0,0 root 0,0,800,800 | abs true 0.5 box 750,20,100,50 seen 750,20,50,50 root 0,0,800,800
+all 1 10 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+  far false 0 box 8,908,100,50 seen 0,0,0,0 root 0,0,800,600
+  a true 1 box 8,8,100,50 seen 8,8,100,50 root 0,0,800,600
+  zero true 1 box 8,58,784,0 seen 8,58,784,0 root 0,0,800,600
+  in1 true 0.8 box 23,143,100,50 seen 23,143,100,40 root 0,0,800,600
+  in2 false 0 box 23,193,100,50 seen 0,0,0,0 root 0,0,800,600
+  inline true 1 box 8,189,43.984375,17 seen 8,189,43.984375,17 root 0,0,800,600
+  gone false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+  abs true 0.5 box 750,20,100,50 seen 750,20,50,50 root 0,0,800,600
+  left true 0 box -100,100,100,50 seen 0,100,0,50 root 0,0,800,600
+  DIV false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+within in1 false 0.8 box 23,143,100,50 seen 23,143,100,40 root 13,63,220,120 | in2 false 0 box 23,193,100,50 seen 0,0,0,0 root 13,63,220,120 | a false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+-- moved into sight
+thresholds far true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,800
+all 2 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+  far true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,600
+-- moved half out
+-- shown
+all 3 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+  gone true 1 box 8,208,100,50 seen 8,208,100,50 root 0,0,800,600
+-- hidden
+all 4 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+  gone false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+-- a change that moves nothing over
+-- out of the page and in
+all 5 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+  a false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+of the document a false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+-- the lost one put in
+all 6 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+  lost true 1 box 8,158,784,5 seen 8,158,784,5 root 0,0,800,600
+-- observed anew
+all 7 1 true true true [object IntersectionObserverEntry] 0 false number true false [object DOMRectReadOnly]
+  abs true 0.5 box 750,40,100,50 seen 750,40,50,50 root 0,0,800,600
+-- let go before its call
+0
+-- visible
+visible abs true,zero false,far true,in1 false
+-- nested clips
+clips within deep true 0.54 box 100,330,100,50 seen 100,330,90,30 root 100,300,150,60 | out false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0 | fix false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0 | DIV false 0 box 0,0,0,0 seen 0,0,0,0 root 0,0,0,0
+clips deep true 0.54 box 100,330,100,50 seen 100,330,90,30 root 0,0,800,600 | out true 0 box 400,600,100,50 seen 400,600,100,0 root 0,0,800,600 | fix true 1 box 300,400,100,50 seen 300,400,100,50 root 0,0,800,600
+-- a callback that throws
+done
+error: RangeError: of an observer 1

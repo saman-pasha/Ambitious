@@ -4,26 +4,26 @@
 #ifndef AMB_IDL_OBSERVE_H
 #define AMB_IDL_OBSERVE_H
 enum {
-    KEPT_callback = 589825,   /* a field */
+    KEPT_callback = 786433,   /* a field */
     MutationObserver_new = 2,
     MutationObserver_observe = 3,
     MutationObserver_disconnect = 4,
     MutationObserver_takeRecords = 5,
-    MutationRecord_type = 589830,   /* a field */
-    MutationRecord_target = 589831,   /* a field */
-    MutationRecord_addedNodes = 589832,   /* a field */
-    MutationRecord_removedNodes = 589833,   /* a field */
-    MutationRecord_previousSibling = 589834,   /* a field */
-    MutationRecord_nextSibling = 589835,   /* a field */
-    MutationRecord_attributeName = 589836,   /* a field */
-    MutationRecord_attributeNamespace = 589837,   /* a field */
-    MutationRecord_oldValue = 589838,   /* a field */
-    AREA_observe = 9
+    MutationRecord_type = 786438,   /* a field */
+    MutationRecord_target = 786439,   /* a field */
+    MutationRecord_addedNodes = 786440,   /* a field */
+    MutationRecord_removedNodes = 786441,   /* a field */
+    MutationRecord_previousSibling = 786442,   /* a field */
+    MutationRecord_nextSibling = 786443,   /* a field */
+    MutationRecord_attributeName = 786444,   /* a field */
+    MutationRecord_attributeNamespace = 786445,   /* a field */
+    MutationRecord_oldValue = 786446,   /* a field */
+    AREA_observe = 12
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_notify = 536907777,
-    NATIVES_observe = 9
+    NATIVE_notify = 536920065,
+    NATIVES_observe = 12
 };
 jv script_observe_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_observe_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);

@@ -731,6 +731,16 @@ static void net_base64_decode(const char *s, size_t n, vector<char> *out) {
 
 /* a media type from a file's name */
 static const char *net_type_of_name(const char *path) {
+    static const struct { const char *ext, *type; } names[] = {
+        { "html", "text/html" }, { "htm", "text/html" }, { "css", "text/css" }, { "js", "text/javascript" }, { "mjs", "text/javascript" },
+        { "png", "image/png" }, { "gif", "image/gif" }, { "jpg", "image/jpeg" }, { "jpeg", "image/jpeg" }, { "webp", "image/webp" },
+        { "svg", "image/svg+xml" }, { "bmp", "image/bmp" }, { "ico", "image/x-icon" }, { "txt", "text/plain" }, { "json", "application/json" },
+        { "xhtml", "application/xhtml+xml" }, { "xht", "application/xhtml+xml" }, { "xhtm", "application/xhtml+xml" }, { "xml", "text/xml" },
+        { "xsl", "text/xml" }, { "xslt", "text/xml" }, { "xbl", "text/xml" }, { "shtml", "text/html" }, { "shtm", "text/html" }, { "ehtml", "text/html" },
+        { "text", "text/plain" }, { "csv", "text/csv" }, { "ics", "text/calendar" }, { "pdf", "application/pdf" }, { "jfif", "image/jpeg" },
+        { "pjpeg", "image/jpeg" }, { "pjp", "image/jpeg" }, { "apng", "image/apng" }, { "avif", "image/avif" }, { "webm", "video/webm" },
+        { "mp4", "video/mp4" }, { "m4v", "video/mp4" }, { "ogv", "video/ogg" }, { "mp3", "audio/mpeg" }, { "ogg", "audio/ogg" }, { "oga", "audio/ogg" },
+        { "opus", "audio/ogg" }, { "wav", "audio/wav" }, { "flac", "audio/flac" }, { "m4a", "audio/x-m4a" } };
     size_t n = strlen(path), d = n;
     while (d > 0 && path[d - 1] != '.' && path[d - 1] != '/') d--;
     const char *ext = d > 0 && path[d - 1] == '.' ? path + d : "";
@@ -738,17 +748,7 @@ static const char *net_type_of_name(const char *path) {
     size_t k = 0;
     for (; ext[k] && k + 1 < sizeof e; k++) e[k] = net_lower(ext[k]);
     e[k] = 0;
-    if (strcmp(e, "html") == 0 || strcmp(e, "htm") == 0) return "text/html";
-    if (strcmp(e, "css") == 0) return "text/css";
-    if (strcmp(e, "js") == 0 || strcmp(e, "mjs") == 0) return "text/javascript";
-    if (strcmp(e, "png") == 0) return "image/png";
-    if (strcmp(e, "gif") == 0) return "image/gif";
-    if (strcmp(e, "jpg") == 0 || strcmp(e, "jpeg") == 0) return "image/jpeg";
-    if (strcmp(e, "webp") == 0) return "image/webp";
-    if (strcmp(e, "svg") == 0) return "image/svg+xml";
-    if (strcmp(e, "bmp") == 0) return "image/bmp";
-    if (strcmp(e, "ico") == 0) return "image/x-icon";
-    if (strcmp(e, "txt") == 0) return "text/plain";
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) if (strcmp(e, names[i].ext) == 0) return names[i].type;
     return "application/octet-stream";
 }
 
@@ -5119,6 +5119,14 @@ void net_ask_of(const dom_document *doc, uint32_t x, net_ask *ask) {
     if (c && net_ci_is(text_ptr(doc, doc->attr[c].value), doc->attr[c].value.len, "use-credentials")) ask->credentials = NET_CREDENTIALS_INCLUDE;
 }
 
+/* the next of a list of elements, 0 at its end */
+static uint32_t net_listed(const uint32_t *list, size_t n, size_t *at) {
+    if (*at >= n) return 0;
+    uint32_t x = list[*at];
+    *at += 1;
+    return x;
+}
+
 /* the record x's part has of the page pg, of a kind: 0 for none */
 static uint32_t net_part_of(const net_loader *l, uint32_t pg, uint32_t x, net_kind kind) {
     for (uint32_t r = 1; r < l->resource_len; r++)
@@ -5130,9 +5138,10 @@ static uint32_t net_part_of(const net_loader *l, uint32_t pg, uint32_t x, net_ki
    resolved against the base the document has where it stands (the fallback base before the first
    base element with an href, that one's from it on), which the record is told at the end; or, moved,
    those after the node after (the parser's nodes, below the index moved: a script's are not) whose URL,
-   with the base the record has now, is not the one they were asked for by. What it may ask for is its
-   own URL's to say, whatever its base */
-static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg, uint32_t denied, uint32_t moved, uint32_t after) {
+   with the base the record has now, is not the one they were asked for by; or, of a list, its elements'
+   (moved ~0, after 0). What it may ask for is its own URL's to say, whatever its base */
+static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg, uint32_t denied, uint32_t moved, uint32_t after,
+                                  const uint32_t *list, size_t listed) {
     char own_text[8192], base_text[8400];
     amb_span fs = l->resource[pg].final_url;
     snprintf(own_text, sizeof own_text, "%.*s", (int)fs.len, text_ptr(l, fs));
@@ -5141,6 +5150,7 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
     net_base_text(l, pg, base_text, sizeof base_text);
     int based = net_parse_abs(base_text, &base);
     uint32_t bx = moved ? 0 : net_base_element(doc, 0, 0);
+    size_t at = 0;
     /* the page's parts, in tree order, each its record made as it is met: a fetch of the
        batch, a part the profile denies, an img whose src is empty, or a URL asked for twice
        (its record filled from the first's after) */
@@ -5148,7 +5158,7 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
     vector<char> arena, ref, url;
     vector<net_part> parts;
     uint32_t images = 0;
-    uint32_t x = moved ? net_next_part(doc, after) : doc->node_len > 1 ? doc->node[1].first_child : 0;
+    uint32_t x = listed ? net_listed(list, listed, &at) : moved ? net_next_part(doc, after) : doc->node_len > 1 ? doc->node[1].first_child : 0;
     while (x) {
         if (moved && x >= moved) { x = net_next_part(doc, x); continue; }
         if (x == bx) {
@@ -5207,7 +5217,7 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
                 is_url = 1;
             }
             if (!is_url) append_range(url, data(ref), len(ref));
-            if (moved) {
+            if (moved && !listed) {
                 /* the element's part has another URL now: its first answer is no more its own */
                 uint32_t was = net_part_of(l, pg, x, kind);
                 if (!was || (l->resource[was].url.len == len(url) - 1 && memcmp(text_ptr(l, l->resource[was].url), data(url), len(url) - 1) == 0)) {
@@ -5250,6 +5260,10 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
                     if (l->resource[r].live && r != pg && l->resource[r].from == pg && l->resource[r].url.len == un &&
                         l->resource[r].mode == ask.mode && l->resource[r].credentials == ask.credentials &&
                         memcmp(text_ptr(l, l->resource[r].url), data(url), un) == 0) same = r;
+                /* a document that is an image's (src/shell/document.c) holds that image: its own answer */
+                amb_span dt = l->resource[pg].type, du = l->resource[pg].final_url;
+                if (!same && kind == NET_KIND_IMAGE && dt.len > 6 && memcmp(text_ptr(l, dt), "image/", 6) == 0 && du.len == un &&
+                    memcmp(text_ptr(l, du), data(url), un) == 0) same = pg;
                 if (same) {
                     net_resource_h h = resource_new(l);
                     pt.r = h.index;
@@ -5270,7 +5284,7 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
                 }
             }
             push(parts, pt);
-        } else if (!moved && kind == NET_KIND_IMAGE && (a || srcset || in_picture)) {
+        } else if ((!moved || listed) && kind == NET_KIND_IMAGE && (a || srcset || in_picture)) {
             /* an img whose src is empty, or which uses srcset or picture (a srcset attribute, a
                picture parent) with no source chosen and no src: its request is broken at once
                (HTML's update the image data, steps 9 and 14: no source selected), and Chromium
@@ -5288,7 +5302,7 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
             l->resource[r].type = net_text(l, "");
             l->resource[r].reason = net_text(l, a ? "the src attribute is empty" : srcset ? "the srcset attribute names no image" : "no source of its picture holds");
         }
-        x = net_next_part(doc, x);
+        x = listed ? net_listed(list, listed, &at) : net_next_part(doc, x);
     }
     if (!moved) net_base_tell(l, pg, base_text);
     net_batch(l, &jobs, &docu, &net_tls_proc, &arena);
@@ -5305,6 +5319,7 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
             l->resource[fetched].live = 1;
             l->resource[fetched].elem = pt.elem;
             l->resource[fetched].kind = pt.kind;
+            l->resource[fetched].from = pg;
             /* the first's choice is not this one's: the size again from the header */
             l->resource[fetched].srcset = 0;
             l->resource[fetched].descriptor = net_text(l, "");
@@ -5330,8 +5345,11 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
 }
 
 net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource_h page, uint32_t denied) {
-    return net_fetch_parts(l, doc, page.index, denied, 0, 0);
+    return net_fetch_parts(l, doc, page.index, denied, 0, 0, 0, 0);
 }
 void net_fetch_moved(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, uint32_t after, uint32_t made) {
-    if (page.index && page.index < l->resource_len) net_fetch_parts(l, d, page.index, denied, made, after);
+    if (page.index && page.index < l->resource_len) net_fetch_parts(l, d, page.index, denied, made, after, 0, 0);
+}
+void net_fetch_late(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, const uint32_t *list, size_t n) {
+    if (n && page.index && page.index < l->resource_len) net_fetch_parts(l, d, page.index, denied, ~0u, 0, list, n);
 }

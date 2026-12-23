@@ -120,8 +120,15 @@ static int co_rel_stylesheet(const vector<char> *rel) {
     }
     return 0;
 }
+/* the loader's resource a link element fetched (its stylesheet), 0 for none */
+static uint32_t co_link_resource(const net_loader *nt, uint32_t x) {
+    for (uint32_t r = 1; nt && r < nt->resource_len; r++)
+        if (nt->resource[r].live && nt->resource[r].elem.index == x && nt->resource[r].kind == NET_KIND_STYLESHEET) return r;
+    return 0;
+}
 /* x's sheet's origin when x has a sheet now (CSS_OM_O_STYLE, CSS_OM_O_LINK), else 0 */
-static uint32_t co_has_sheet(const dom_document *d, uint32_t x) {
+static uint32_t co_has_sheet(const struct js_host *h, uint32_t x) {
+    const dom_document *d = h->d;
     if (!co_is_elem(d, x) || !co_connected(d, x)) return 0;
     vector<char> v;
     if (co_named(d, x, "style", DOM_NAMESPACE_HTML) || co_named(d, x, "style", DOM_NAMESPACE_SVG)) {
@@ -133,7 +140,9 @@ static uint32_t co_has_sheet(const dom_document *d, uint32_t x) {
         if (!co_attr(d, x, "rel", &v) || !co_rel_stylesheet(&v)) return 0;
         if (!co_attr(d, x, "href", &v) || !len(v)) return 0;
         if (sh_attr_z(d, x, "disabled")) return 0;
-        return CSS_OM_O_LINK;
+        /* and what it names answered, if with nothing: one just made or not in the document has none, nor has a URL that is none */
+        uint32_t r = co_link_resource(h->nt, x);
+        return r && h->nt->resource[r].outcome != NET_OUTCOME_BAD_URL ? CSS_OM_O_LINK : 0;
     }
     return 0;
 }
@@ -145,12 +154,6 @@ static void co_style_text(const dom_document *d, uint32_t x, vector<char> *out) 
 }
 /* the root of x's tree (1 the document's, a shadow root) */
 static uint32_t co_tree(const dom_document *d, uint32_t x) { return dom_tree_root(d, x); }
-/* the loader's resource a link element fetched (its stylesheet), 0 for none */
-static uint32_t co_link_resource(const net_loader *nt, uint32_t x) {
-    for (uint32_t r = 1; nt && r < nt->resource_len; r++)
-        if (nt->resource[r].live && nt->resource[r].elem.index == x && nt->resource[r].kind == NET_KIND_STYLESHEET) return r;
-    return 0;
-}
 /* the loader's resource of a URL, 0 for none */
 static uint32_t co_url_resource(const net_loader *nt, const char *url) {
     size_t n = strlen(url);
@@ -217,7 +220,7 @@ static void co_check(struct js_host *h) {
         css_om_sheet sh = m->sheets[s];
         if (!sh.live || !sh.owner) continue;
         uint32_t x = sh.owner;
-        if (x >= d->node_len || !d->node[x].live || d->node[x].gen != sh.ogen || co_has_sheet(d, x) != sh.origin) { m->sheets[s].owner = 0; m->rev++; continue; }
+        if (x >= d->node_len || !d->node[x].live || d->node[x].gen != sh.ogen || co_has_sheet(h, x) != sh.origin) { m->sheets[s].owner = 0; m->rev++; continue; }
         if (sh.media_set && co_attr_sig(d, x, "media") != sh.spare) { m->sheets[s].media_set = 0; m->rev++; }
     }
     h->view_ok = 0;
@@ -230,7 +233,7 @@ static uint32_t co_owned(js_vm *vm, uint32_t x) {
     const dom_document *d = h->d;
     for (size_t s = 1; s < len(m->sheets); s++)
         if (m->sheets[s].live && m->sheets[s].owner == x && x < d->node_len && m->sheets[s].ogen == d->node[x].gen) return (uint32_t)s;
-    uint32_t origin = co_has_sheet(d, x);
+    uint32_t origin = co_has_sheet(h, x);
     if (!origin) return 0;
     if (!m->log_pos && !m->dom_rev) {
         m->log_pos = (uint32_t)d->mutation_len;
@@ -273,6 +276,12 @@ static uint32_t co_owned(js_vm *vm, uint32_t x) {
         }
     }
     return s;
+}
+void script_cssom_part(struct js_host *h, uint32_t x) {
+    css_om *m = &h->om;
+    for (size_t s = 1; s < len(m->sheets); s++)
+        if (m->sheets[s].live && m->sheets[s].owner == x) { m->sheets[s].owner = 0; m->rev++; }
+    h->view_ok = 0;
 }
 /* a sheet's rules read from its text, the first time they are asked for */
 static void co_parse(struct js_host *h, uint32_t s) {

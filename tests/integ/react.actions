@@ -1,0 +1,1 @@
+--click '#add-2' --click '#add-3' --click '#less-2' --click '#open' --wait 300 --click '#task-0' --click '#turn' --type '#q' ap --wait 100 --key Backspace --wait 100 --click '#open' --click '#clear' --click '#add-task'

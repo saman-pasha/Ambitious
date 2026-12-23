@@ -24,6 +24,10 @@ void html_sniff(const char *src, size_t n, const char *type, size_t type_len, in
    and parsed into doc as html_parse parses them */
 html_status html_parse_bytes(html_parser *p, dom_document *doc, const char *src, size_t src_len,
                              const char *type, size_t type_len, int file);
+/* void html_text_bytes(html_parser *p, const char *src, size_t n, const char *type, size_t type_len, int file,
+                        vector<char> *out): the text of a document that is not HTML's (a text, JSON), its encoding sniffed
+   likewise but for what a meta element says; a unit that calls it declares it (as HTML_DECODE_DECL, below) */
+
 /* the scripting flag every parse from now on runs with (13.2.3.5): 1 for a page whose
    scripts run, its noscript elements' content then raw text; off unless set */
 void html_set_scripting(int on);

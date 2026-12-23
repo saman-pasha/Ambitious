@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<title>namespaces</title>
+<!-- ns.html: createElementNS (src/script/names.c): an element of any namespace, its namespaceURI, prefix, localName, tagName
+     and markup; the names it and createElement refuse, in Chromium's words. -->
+<body><svg id=s viewBox="0 0 9 9" xlink:href="#a" xml:lang="en"><g/><foreignObject><p>in</p></foreignObject></svg><math id=m definitionurl=x><mi>x</mi></math><x:y id=xy a:b=c></x:y>
+<script>
+const log = (...x) => console.log(...x), $ = (id) => document.getElementById(id);
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message, e instanceof DOMException, e.code); } };
+const SVG = 'http://www.w3.org/2000/svg', MATH = 'http://www.w3.org/1998/Math/MathML', HTML = 'http://www.w3.org/1999/xhtml', XLINK = 'http://www.w3.org/1999/xlink', XML = 'http://www.w3.org/XML/1998/namespace', XMLNS = 'http://www.w3.org/2000/xmlns/';
+const show = (e) => [e.namespaceURI, e.prefix, e.localName, e.tagName, e.nodeName, e.outerHTML].join(' | ');
+for (const [ns, q] of [[SVG, 'svg'], [SVG, 'linearGradient'], [SVG, 'SVG'], [SVG, 'x:rect'], [SVG, 'unknown'], [MATH, 'math'], [MATH, 'mi'], [HTML, 'div'], [HTML, 'DIV'], [HTML, 'h:p'], [HTML, 'nothing'], [HTML, 'my-el'], [null, 'svg'], [undefined, 'a'], ['', 'b'], ['urn:x', 'y'], ['urn:x', 'p:y'], ['urn:x', 'P:Y'], [XML, 'xml:a'], [XLINK, 'a'], [HTML, 'a\u00e9'], [HTML, '\u00e9'], [SVG, 'a.b-c_d1'], [5, 'five']])
+  t(JSON.stringify([ns, q]), () => show(document.createElementNS(ns, q)));
+for (const [ns, q] of [[null, 'p:y'], ['', 'p:y'], ['urn:x', 'xml:a'], ['urn:x', 'xmlns'], ['urn:x', 'xmlns:a'], [XMLNS, 'a'], [XMLNS, 'xmlns'], [XMLNS, 'xmlns:q'], [XMLNS, 'p:q'], ['urn:x', ''], ['urn:x', ':a'], ['urn:x', 'a:'], ['urn:x', 'a:b:c'], ['urn:x', '1'], ['urn:x', 'a b'], ['urn:x', 'a>b'], ['urn:x', 'a/b'], ['urn:x', '<'], ['urn:x', '-a'], ['urn:x', 'a\u0000'], ['urn:x', 'p:1'], ['urn:x', '1:p'], ['urn:x', 'a"b'], ['urn:x', "a'b"], ['urn:x', 'a=b'], ['urn:x', '@a'], ['urn:x', '\ud800'], ['urn:x', 'a\ud800'], ['urn:x', 'a b:c'], ['urn:x', 'a>:c'], ['urn:x', '_x:y.z'], ['urn:x', '::'], [HTML, 'a:b:c'], ['urn:x', 'xml'], ['urn:x', 'XMLNS']])
+  t(JSON.stringify([ns, q]), () => show(document.createElementNS(ns, q)));
+t('none', () => document.createElementNS()); t('one', () => document.createElementNS(SVG)); t('null name', () => show(document.createElementNS(SVG, null))); t('options', () => show(document.createElementNS(HTML, 'p', { is: 'x-y' }))); t('options bad', () => show(document.createElementNS(HTML, 'p', 5))); t('options string', () => show(document.createElementNS(HTML, 'p', 'x-y')));
+for (const n of ['', '1', 'a b', '-a', 'a>b', 'a:b', ':', 'A', 'a/b', '\u00e9', '@', 'a=b', 'a"', '<', 'a\ud800', 'a\u0000', 'svg', '1a', 'a<b', null, undefined]) t('createElement ' + JSON.stringify(n), () => show(document.createElement(n)));
+for (const id of ['s', 'm', 'xy']) log(id, show($(id)).slice(0, 200)); log(show($('s').firstChild).slice(0, 150), show($('s').querySelector('p')));
+// what is drawn: an SVG made by a script, as the parser would have made it
+const g = document.body.appendChild(document.createElementNS(SVG, 'svg')); g.setAttribute('width', 40); g.setAttribute('height', 20); g.setAttribute('viewBox', '0 0 4 2');
+const r = g.appendChild(document.createElementNS(SVG, 'rect')); r.setAttributeNS(null, 'width', 2); r.setAttributeNS(null, 'height', 2); r.setAttribute('fill', 'red');
+const b = g.getBoundingClientRect(), c = r.getBoundingClientRect(); log(b.width, b.height, c.width, c.height, getComputedStyle(r).fill, g.outerHTML);
+const w = document.body.appendChild(document.createElement('svg')); log(getComputedStyle(w).display, w.getBoundingClientRect().height, getComputedStyle(g).display);
+log(document.querySelectorAll('svg').length, document.getElementsByTagName('svg').length, document.getElementsByTagName('linearGradient').length, g.querySelectorAll('rect').length, document.importNode(g, true).outerHTML, g.cloneNode(true).namespaceURI, document.createElementNS('urn:x', 'p:q').cloneNode().outerHTML);
+</script>

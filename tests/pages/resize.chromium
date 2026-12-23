@@ -1,0 +1,67 @@
+Failed to load resource: net::ERR_FILE_NOT_FOUND
+typeof function,1,ResizeObserver
+no callback throws TypeError: Failed to construct 'ResizeObserver': 1 argument required, but only 0 present.
+no function throws TypeError: Failed to construct 'ResizeObserver': parameter 1 is not of type 'Function'.
+called throws TypeError: Failed to construct 'ResizeObserver': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+[object ResizeObserver] 0
+observe nothing throws TypeError: Failed to execute 'observe' on 'ResizeObserver': 1 argument required, but only 0 present.
+observe text throws TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.
+a box undefined
+no box throws TypeError: Failed to execute 'observe' on 'ResizeObserver': Failed to read the 'box' property from 'ResizeObserverOptions': The provided value 'margin-box' is not a valid enum value of type ResizeObserverBoxOptions.
+options 5 throws TypeError: Failed to execute 'observe' on 'ResizeObserver': The provided value is not of type 'ResizeObserverOptions'.
+unobserve undefined
+unobserve again undefined
+unobserve 5 throws TypeError: Failed to execute 'unobserve' on 'ResizeObserver': parameter 1 is not of type 'Element'.
+disconnect undefined
+all 1 12 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  b 10 10 178x58 content 178x58 border 200x80 device 178x58
+  a 11 3 100x50 content 100x50 border 120x64 device 100x50
+  zero 0 0 784x0 content 784x0 border 784x0 device 784x0
+  gone 0 0 0x0 content 0x0 border 0x0 device 0x0
+  inline 0 0 0x0 content 0x0 border 0x0 device 0x0
+  v 0 0 40x90 content 90x40 border 90x40 device 90x40
+  frac 0 0 33.297x10.25 content 33.297x10.25 border 33.297x10.25 device 33x10
+  svg 0 0 30x20 content 30x20 border 30x20 device 30x20
+  rect 0 0 10x5 content 10x5 border 10x5 device 10x5
+  img 0 0 0x0 content 0x0 border 0x0 device 0x0
+  area 2 2 96x30 content 96x30 border 102x36 device 96x30
+  DIV 0 0 0x0 content 0x0 border 0x0 device 0x0
+border a 11 3 100x50 content 100x50 border 120x64 device 100x50
+device frac 0 0 33.297x10.25 content 33.297x10.25 border 33.297x10.25 device 33x10
+-- wider
+a promise
+a frame
+all 2 1 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  a 11 3 150x50 content 150x50 border 170x64 device 150x50
+border a 11 3 150x50 content 150x50 border 170x64 device 150x50
+intersection 1
+-- the padding alone
+border a 0 0 150x50 content 150x50 border 154x54 device 150x50
+-- its text
+all 3 1 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  zero 0 0 784x20 content 784x20 border 784x20 device 784x20
+-- shown
+all 4 1 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  gone 0 0 784x20 content 784x20 border 784x20 device 784x20
+-- hidden
+all 5 1 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  gone 0 0 0x0 content 0x0 border 0x0 device 0x0
+-- moved, not sized
+-- put in
+all 6 1 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  lost 0 0 784x5 content 784x5 border 784x5 device 784x5
+-- taken out
+all 7 1 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  lost 0 0 0x0 content 0x0 border 0x0 device 0x0
+-- observed anew
+all 8 1 true true [object ResizeObserverEntry] [object DOMRectReadOnly] [object ResizeObserverSize] true true
+  b 10 10 178x58 content 178x58 border 200x80 device 178x58
+-- observed again as it is
+-- one that sizes another
+outer c 0 0 20x1 content 20x1 border 20x1 device 20x1
+inner d 0 0 20x1 content 20x1 border 20x1 device 20x1
+inner d 0 0 10x1 content 10x1 border 10x1 device 10x1
+outer c 0 0 20x20 content 20x20 border 20x20 device 20x20
+-- one that throws
+done
+error: RangeError: of an observer

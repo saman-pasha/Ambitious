@@ -1,0 +1,60 @@
+<!DOCTYPE html><meta charset=utf-8>
+<!-- innertext-boxes.html: the rest of innertext-page.html's: ::first-letter and ::first-line across paragraphs,
+     options and groups, blocks in inline boxes, captions, clipped and transparent text, ruby, contents. -->
+<title>t</title><style>.w{width:5em}.w::first-line{text-transform:uppercase}.cl::first-letter{text-transform:uppercase}</style><body>
+<div id=fl2 class=w>hello <b>world</b> and more</div>
+<div id=fl3 class=w><p>first para here</p><p>second para</p></div>
+<div id=fl4 class=cl><p>first para here</p><p>second para</p></div>
+<div id=sel1><select id=s1><option disabled>x</option><option hidden>h</option><option style="display:none">n</option><hr><option>a&nbsp;&nbsp;b</option></select></div>
+<div id=nob>x<select><option>one<option>two</select><select><option>three</select>y</div>
+<div id=inl>a<span>b<div>c</div>d</span>e</div>
+<div id=tbl2><table><tbody><tr><td>a<tbody><tr><td>b</table><table><tr><td>c</table></div>
+<div id=nest><table><tr><td><table><tr><td>a<td>b<tr><td>c</table><td>d</table></div>
+<div id=cap2><table><tr><td>a</td></tr><caption>c</caption></table></div>
+<div id=trb><table><tr><td>a<br><td>b<div>c</div><tr><td>d</table></div>
+<div id=ws1> <b> </b> <i>x</i> <b> </b> </div>
+<div id=ws2>x <!-- --> <span style="display:none">n</span> y</div>
+<div id=ws3><span>x </span><span> y</span><br> <span> z</span></div>
+<div id=ws4>a <span style="white-space:pre"> </span> b</div>
+<div id=ws5>a<span style="white-space:pre">  </span> b<span style="white-space:pre">c </span></div>
+<div id=ws6 style="white-space:pre-line">a  <br>  b <span style="white-space:normal"> c
+d</span></div>
+<div id=ws7>end <span style="white-space:pre-wrap"> 
+</span> x</div>
+<div id=pt>a<p></p><p>  </p><p>b</p></div>
+<div id=btn><button id=bt>x <span>y</span><br>z</button><input type=button value=q></div>
+<div id=ruby1><ruby>a<rt>b</rt>c<rt>d</rt></ruby></div>
+<div id=ruby2><ruby><rb>a</rb><rtc><rt>b</rt></rtc></ruby></div>
+<div id=big style="font-size:0">zero</div>
+<div id=tr0 style="color:transparent">t</div>
+<div id=clip style="position:absolute;clip:rect(0,0,0,0)">sr only</div>
+<div id=marq><marquee>m</marquee></div>
+<div id=dir><div dir=rtl>אב<span dir=ltr>ab</span></div></div>
+<div id=qq><q>quoted</q> <cite>c</cite> <abbr title=t>ab</abbr></div>
+<div id=cnt style="display:contents">k<p>l</p></div>
+<div id=cnt2><div style="display:contents;visibility:hidden">k<p style="visibility:visible">l</p></div></div>
+<div id=fig><figure>f<figcaption>g</figcaption></figure></div>
+<div id=inltab>a <span style="display:inline-table">b</span> c</div>
+<div id=tabcap style="display:table-caption">a</div>
+<div id=runon>a<span style="display:block">b</span><span style="display:block">c</span>d</div>
+<div id=zw>a&#8203; b&#8203;
+c &#8203;d</div>
+<div id=nl2>a &#10; b</div>
+<div id=em1>a<em> </em>b <em></em> c</div>
+<div id=opt2>a<option>x</option><option> y </option><optgroup label=g><option>z</option></optgroup>b</div>
+<div id=dl1><dl><div><dt>a<dd>b</div><div><dt>c<dd>d</div></dl></div>
+<div id=fr><iframe srcdoc="x"></iframe></div>
+<div id=form1><form>a<label>l</label><input><select><option>o</select></form><form>b</form></div>
+<div id=foc tabindex=0 contenteditable>ed<div>it</div><div><br></div></div>
+<div id=clamp style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:50px">one two three four</div>
+<div id=vb style="display:-webkit-box"><span>a</span>b</div>
+<div id=svg1><svg><style>s{}</style><g><text>a</text><a><text>b</text></a></g><switch><text>c</text></switch><symbol><text>d</text></symbol><text display=none>e</text><text visibility=hidden>f</text></svg></div>
+<div id=svg2>x<svg style="display:block"><circle r=1><title>tt</title></circle></svg>y</div>
+<script>
+function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
+onload = () => setTimeout(() => {
+  for (var e of document.body.querySelectorAll('[id]')) T(e.id, e);
+  T('option', s1.options[0]);
+  console.log(JSON.stringify(document.body.innerText.slice(-40)));
+}, 200);
+</script>

@@ -41,6 +41,7 @@ amb_interface(net);
 amb_interface(script);
 #include "../js/js.h"
 #include "host.h"
+#include "../dom/dom.h"
 #include "script.h"
 #include "idl.h"
 #include "idl/observe.h"
@@ -225,7 +226,7 @@ void script_observe_flush(js_vm *vm) {
             else gs[g].nadd++;
             push(gn, (uint32_t)g);
             push(gn, e.other | (rem ? 0x80000000u : 0));
-        } else if (op == DOM_OP_SET_ATTRIBUTE || op == DOM_OP_SET_ATTRIBUTE_NS || op == DOM_OP_REMOVE_ATTRIBUTE || op == DOM_OP_SET_DATA) {
+        } else if (dom_op_sets(op) || dom_op_unsets(op) || op == DOM_OP_SET_DATA) {
             sh_mgroup ng;
             memset(&ng, 0, sizeof ng);
             ng.type = op == DOM_OP_SET_DATA ? SO_T_DATA : SO_T_ATTR;
@@ -307,10 +308,17 @@ static jv so_record(js_vm *vm, const sh_mrec *rec) {
         size_t nl = names_len(d, rec->name), k = 0;
         vector<char> nb;    /* the name copied first: the document is reached through the vm, which sh_str may grow */
         append_range(nb, names_ptr(d, rec->name), nl);
-        if (rec->ns) for (size_t i = 0; i < nl; i++) if (at(nb, i) == ':') k = i + 1;
+        if (rec->ns) for (size_t i = 0; i < nl && !k; i++) if (at(nb, i) == ':') k = i + 1;
         name = sh_str(vm, data(nb) + k, nl - k);
         static const char *const spaces[] = { "", "http://www.w3.org/1999/xlink", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/" };
         if (rec->ns && rec->ns < 4) ns = sh_cstr(vm, spaces[rec->ns]);
+        else if (rec->ns >= 4) {
+            /* another namespace: its URL's atom is told beside it (src/dom/dom.c's dom_attr_ns_code) */
+            uint32_t u = rec->ns - 4;
+            clear(nb);
+            append_range(nb, names_ptr(d, u), names_len(d, u));
+            ns = sh_str(vm, data(nb), len(nb));
+        }
     }
     if (rec->had) old = sh_span(vm, d, rec->old);
     if (name != JV_NULL) idl_set_field(vm, o, MutationRecord_attributeName, name);

@@ -6,7 +6,7 @@ area(elements).
 mixin('HTMLOrForeign', [dataset = same, style = same, tabIndex, focus, blur]).
 interface('HTMLElement', [
     'HTMLOrForeign', handlers, title = reflect(string), lang = reflect(string), translate, dir = reflect(enum([ltr, rtl, auto]), '', ''),
-    hidden, offsetParent, offsetTop, offsetLeft, offsetWidth, offsetHeight, innerText, click]).
+    hidden, offsetParent, offsetTop, offsetLeft, offsetWidth, offsetHeight, click]).
 interface('SVGElement', ['HTMLOrForeign', handlers]).
 interface('MathMLElement', ['HTMLOrForeign', handlers]).
 interface('HTMLUnknownElement', []).

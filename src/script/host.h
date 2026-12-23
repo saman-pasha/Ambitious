@@ -19,7 +19,7 @@
 #define idl_iface_of(c) ((c) >> 8)
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
        HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_WINDOW_NAMES, HK_UPLOAD, HK_URL,
-       HK_PARAMS, HK_PAIRITER };
+       HK_PARAMS, HK_PAIRITER, HK_ATTR, HK_ATTRS };
 /* its prototypes, in the host's protos */
 enum { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_CLASSLIST, HP_STYLE, HP_DATASET, HP_EVENT, HP_NODELIST,
        HP_HTMLCOLLECTION, HP_DOMRECT, HP_RECTLIST, HP_RESPONSE, HP_REQUEST, HP_HEADERS, HP_XHR, HP_PROGRESS, HP_UIEVENT,
@@ -54,7 +54,7 @@ enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
 #define SH_TASK_REC 0xFFFFFFFDu
 /* the host's tasks */
 enum { SH_TASK_FETCH = 1, SH_TASK_XHR, SH_TASK_BODY, SH_TASK_SCRIPT, SH_TASK_HASH, SH_TASK_NAV, SH_TASK_TRAVERSE,
-       SH_TASK_MESSAGE };
+       SH_TASK_MESSAGE, SH_TASK_PART, SH_TASK_SIGHT };
 
 /* ---- script.c's, for the other units ---- */
 /* the DOM read: an element; an HTML element of a name; a script element; an attribute of
@@ -267,6 +267,7 @@ void script_slots_check(js_vm *vm);
 void script_slots_fire(js_vm *vm);
 /* ---- window.c's: history, storage, screen, matchMedia ---- */
 void script_window_setup(js_vm *vm);
+void script_walkers_setup(js_vm *vm);
 void script_window_task(js_vm *vm, uint32_t kind, uint32_t arg);
 /* localStorage written back to the profile's storage file, when it changed */
 void script_storage_save(js_vm *vm);
@@ -286,5 +287,37 @@ void script_frames_task(js_vm *vm, uint32_t kind, uint32_t arg);
 enum { HK_SHEET = 64, HK_RULE, HK_RULES, HK_DECL, HK_MEDIA, HK_SHEETS };
 jv script_cssom_inline_style(js_vm *vm, uint32_t x);
 void script_cssom_sync(struct js_host *h);
+/* x's part let go of, or asked for anew: the sheet it had is no longer its own */
+void script_cssom_part(struct js_host *h, uint32_t x);
+/* ---- nodes put in and copied by the units of the tree (script.c): 0 with the refusal thrown; now 0, a copy whose custom
+   elements wait until they come into the page. x is in a template's contents (fragments.c) */
+int script_insert(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before);
+uint32_t script_copy(js_vm *vm, uint32_t x, int deep, int now);
+int script_in_template(const dom_document *d, uint32_t x);
+/* an index argument, as Web IDL's unsigned long: 0 when it threw */
+int sh_index_arg(js_vm *vm, jv v, uint32_t *i);
+/* ---- names.c's: an attribute set by its namespace and qualified name, taken by its local name, with what follows from
+   it; its namespace's URL ---- */
+int script_attr_put(js_vm *vm, uint32_t x, uint32_t ns, const char *url, size_t un, const char *q, size_t qn, const char *v, size_t vn);
+void script_attr_take(js_vm *vm, uint32_t x, uint32_t ns, const char *url, size_t un, const char *local, size_t ln);
+jv script_attr_ns_url(js_vm *vm, uint32_t ns, uint32_t url);
+/* ---- attrs.c's: an Attr's members as a node; whether two are equal ---- */
+jv script_attr_node_get(js_vm *vm, uint32_t m, uint32_t o);
+void script_attr_node_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
+jv script_attr_node_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
+int script_attr_equal(js_vm *vm, uint32_t o, jv v);
+/* ---- parts.c's: the parts a page's elements ask for while it lives, and their load and error events ----
+   the parse's scripts about to run; after a checkpoint, what the DOM's changes since the last look ask for,
+   fetched; one of their events (SH_TASK_PART); those the window's load waits for */
+void script_parts_begin(js_vm *vm);
+void script_parts_look(js_vm *vm);
+void script_part_task(js_vm *vm, uint32_t i);
+void script_parts_load(js_vm *vm);
+/* ---- sight.c's: ResizeObserver and IntersectionObserver ----
+   at a checkpoint, while anything is observed: a frame asked for when the layout may have changed; its look (arg 0) and the
+   intersection observers' calls after it (1). The bounding rect of an element (script.c) ---- */
+void script_sight_look(js_vm *vm);
+void script_sight_task(js_vm *vm, uint32_t arg);
+void script_bounding(js_vm *vm, uint32_t x, double *out);
 
 #endif

@@ -402,19 +402,22 @@ void script_custom_flush(js_vm *vm) {
     h->in_reactions = 1;
     while (h->ce_pos < d->mutation_len && vm->throwing != 2) {
         dom_mutation e = d->mutation[h->ce_pos];
+        int waits = h->ce_pos >= h->ce_from && h->ce_pos < h->ce_to;
         h->ce_pos++;
-        if (e.op == DOM_OP_CREATE_ELEMENT || e.op == DOM_OP_CREATE_ELEMENT_NS) {
+        if (dom_op_makes(e.op)) {
             /* an element of a defined name made without its constructor (innerHTML's, a
-               clone's): its upgrade, connected or not */
+               clone's): its upgrade, connected or not; in a template's contents, or a copy of
+               them, none until it comes into the page */
             uint32_t x = e.target;
+            if (waits) continue;
             if (x >= d->node_len || !d->node[x].live || d->node[x].ns != DOM_NAMESPACE_HTML || sc_state(h, x)) continue;
             uint32_t def = sc_def_for(h, x);
-            if (def) sc_upgrade(vm, x, def);
+            if (def && !script_in_template(d, x)) sc_upgrade(vm, x, def);
         } else if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE) {
             if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_inserted(vm, e.other);
         } else if (e.op == DOM_OP_REMOVE_CHILD) {
             if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_removed(vm, e.other);
-        } else if ((e.op == DOM_OP_SET_ATTRIBUTE || e.op == DOM_OP_SET_ATTRIBUTE_NS || e.op == DOM_OP_REMOVE_ATTRIBUTE) && e.detail && e.detail < d->detail_len) {
+        } else if ((dom_op_sets(e.op) || dom_op_unsets(e.op)) && e.detail && e.detail < d->detail_len) {
             uint32_t x = e.target;
             if (x >= d->node_len || !d->node[x].live || sc_state(h, x) != SC_CUSTOM) continue;
             dom_detail dt = d->detail[e.detail];
@@ -422,11 +425,19 @@ void script_custom_flush(js_vm *vm) {
             append_range(an, names_ptr(d, dt.name), names_len(d, dt.name));
             jv old = dt.had ? sh_span(vm, d, dt.old) : JV_NULL;
             jv now = JV_NULL;
-            if (e.op != DOM_OP_REMOVE_ATTRIBUTE && e.other < d->attr_len && d->attr[e.other].live && d->attr[e.other].owner == x)
+            if (dom_op_sets(e.op) && e.other < d->attr_len && d->attr[e.other].live && d->attr[e.other].owner == x)
                 now = sh_span(vm, d, d->attr[e.other].value);
             static const char *const spaces[] = { "", "http://www.w3.org/1999/xlink", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/" };
             jv ns = dt.ns && dt.ns < 4 ? sh_cstr(vm, spaces[dt.ns]) : JV_NULL;
-            sc_attr_cb(vm, x, data(an), len(an), old, now, ns);
+            /* one in a namespace by its local name; another namespace's URL, its atom told after the four's numbers */
+            size_t k = 0;
+            for (size_t i = 0; dt.ns && i < len(an) && !k; i++) if (at(an, i) == ':') k = i + 1;
+            if (dt.ns >= 4) {
+                vector<char> un;
+                append_range(un, names_ptr(d, dt.ns - 4), names_len(d, dt.ns - 4));
+                ns = sh_str(vm, data(un), len(un));
+            }
+            sc_attr_cb(vm, x, data(an) + k, len(an) - k, old, now, ns);
         }
     }
     /* what the form-associated elements were not told yet */
@@ -856,12 +867,12 @@ void script_slots_check(js_vm *vm) {
     uint32_t slot_atom = names_find(d, "slot", 4);
     vector<uint32_t> made;
     for (size_t i = h->sl_pos; i < d->mutation_len; i++)
-        if (d->mutation[i].op == DOM_OP_CREATE_ELEMENT || d->mutation[i].op == DOM_OP_CREATE_ELEMENT_NS) push(made, d->mutation[i].target);
+        if (dom_op_makes(d->mutation[i].op)) push(made, d->mutation[i].target);
     for (size_t i = h->sl_pos; i < d->mutation_len; i++) {
         dom_mutation e = d->mutation[i];
         uint32_t x = e.target, c = e.other;
         if (x >= d->node_len || !d->node[x].live) continue;
-        if ((e.op == DOM_OP_SET_ATTRIBUTE || e.op == DOM_OP_REMOVE_ATTRIBUTE) && e.detail && e.detail < d->detail_len && d->detail[e.detail].name == slot_atom) {
+        if ((dom_op_sets(e.op) || dom_op_unsets(e.op)) && e.detail && e.detail < d->detail_len && d->detail[e.detail].name == slot_atom) {
             sc_signal(h, d, &now, sc_slots_of(&h->sl_was, x), 0);
             sc_signal(h, d, &now, d->node[x].slot, 0);
         } else if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE || e.op == DOM_OP_REMOVE_CHILD) {

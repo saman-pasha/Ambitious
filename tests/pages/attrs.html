@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>An element's attributes as nodes: attributes, Attr, getAttributeNode and its kin</title>
+<div id=d class="a b" data-x=1 title></div>
+<svg id=s viewBox="0 0 1 1" xlink:href="#u" xml:lang=en></svg>
+<script>
+const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i);
+const t = (what, f) => { try { const v = f(); log(what, typeof v === 'object' && v ? String(v) : v); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
+const all = (e) => [...e.attributes].map((a) => a.name + '=' + JSON.stringify(a.value)).join(' ');
+const d = $('d'), s = $('s'), as = d.attributes;
+// ---- the map
+log(String(as), as === d.attributes, as.length, all(d), as[0].name, as[3].value === '', as[4], as.item(1).name, as.item(9), as['class'].value === as.item(1).value, as['class'].value, as.title.name, as.nope, 'class' in as, 0 in as, 4 in as, 'length' in as);
+log(Object.keys(as).join(), Object.getOwnPropertyNames(as).join(), JSON.stringify(Object.getOwnPropertyDescriptor(as, 'title') && Object.keys(Object.getOwnPropertyDescriptor(as, 'title'))), Object.getOwnPropertyDescriptor(as, 0).enumerable, Object.getOwnPropertyDescriptor(as, 0).writable, Object.getOwnPropertyDescriptor(as, 'title').enumerable);
+{ const names = []; for (const a of as) names.push(a.name); for (const k in as) names.push(k); log(names.join(' ')); }
+log(as.getNamedItem('CLASS').value, as.getNamedItem('nope'), as.getNamedItemNS(null, 'class').value, as.getNamedItemNS('x', 'class'), s.attributes.getNamedItemNS('http://www.w3.org/1999/xlink', 'href').name, s.attributes.getNamedItem('viewbox'), s.attributes.getNamedItem('viewBox').value);
+d.setAttribute('new', 'n'); log(as.length, as[4].name, as.new.value); d.removeAttribute('new'); log(as.length, as.new);
+t('a new one', () => { as[0] = 1; as.zzz = 2; return as[0].name + as.zzz; }); delete as.zzz;
+t('strict', () => { 'use strict'; as[0] = 1; }); t('strict delete', () => { 'use strict'; delete as[0]; }); t('strict delete', () => { 'use strict'; delete as.title; }); t('new', () => new NamedNodeMap()); t('called', () => as.getNamedItem());
+// ---- one of them
+{
+  const a = as[1]; log(String(a), a === d.attributes[1], a === d.getAttributeNode('class'), a.name, a.localName, a.prefix, a.namespaceURI, a.value, a.nodeType, a.nodeName, a.nodeValue, a.textContent, a.ownerElement === d, a.specified, a.parentNode, a.childNodes.length, a.firstChild, a.ownerDocument === document, a.isConnected, a.nextSibling, a instanceof Attr, a instanceof Node);
+  a.value = 'c'; log(d.className, a.value); a.nodeValue = 'd'; log(d.className); a.textContent = 'e'; log(d.className); d.className = 'f'; log(a.value, a.nodeValue); a.value = null; log(d.className); a.nodeValue = null; log(JSON.stringify(d.className));
+  a.value = 'last'; d.removeAttribute('class'); log(a.ownerElement, a.value, a.name, d.getAttributeNode('class')); a.value = 'own'; log(a.value, d.hasAttribute('class')); d.setAttribute('class', 'again'); log(a === d.getAttributeNode('class'), a.value, d.getAttributeNode('class').value);
+  const h = s.attributes[2]; log(h.name, h.localName, h.prefix, h.namespaceURI, h.nodeName, h.value); const l = s.attributes[3]; log(l.name, l.localName, l.prefix, l.namespaceURI);
+  t('append', () => a.appendChild(document.createTextNode('x'))); log(a.cloneNode().value, a.cloneNode() === a, a.cloneNode(true).ownerElement, a.getRootNode() === a, a.isEqualNode(a.cloneNode()), a.hasChildNodes(), a.contains(a)); t('Attr', () => new Attr());
+}
+// ---- taken, given, moved
+{
+  const e = document.createElement('p'), f = document.createElement('p'); e.setAttribute('a', '1'); e.setAttribute('b', '2');
+  const a = e.getAttributeNode('a'); log(e.getAttributeNode('A') === a, e.getAttributeNode('z'), e.getAttributeNodeNS(null, 'a') === a, e.getAttributeNodeNS('', 'a') === a, e.getAttributeNodeNS('u', 'a'), e.hasAttributes(), f.hasAttributes());
+  t('in use', () => f.setAttributeNode(a)); log(e.removeAttributeNode(a) === a, a.ownerElement, a.value, all(e), e.hasAttribute('a')); t('not its own', () => e.removeAttributeNode(a));
+  log(f.setAttributeNode(a), a.ownerElement === f, f.getAttribute('a'), all(f), f.getAttributeNode('a') === a); log(f.setAttributeNode(a) === a);
+  const b = document.createAttribute('B'); log(b.name, JSON.stringify(b.value), b.ownerElement, b.localName, b.prefix, b.namespaceURI, b.specified); b.value = 'new'; const was = e.getAttributeNode('b'); log(e.setAttributeNode(b) === was, was.ownerElement, was.value, all(e), b.ownerElement === e);
+  const x = document.createAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href'); x.value = '#x'; log(x.name, x.localName, x.prefix, x.namespaceURI, e.setAttributeNodeNS(x), all(e), e.getAttributeNS('http://www.w3.org/1999/xlink', 'href'), e.getAttributeNodeNS('http://www.w3.org/1999/xlink', 'href') === x);
+  const o = document.createAttributeNS('urn:o', 'p:q'); o.value = 'r'; e.attributes.setNamedItem(o); log(all(e), e.attributes.getNamedItemNS('urn:o', 'q') === o, e.attributes.removeNamedItemNS('urn:o', 'q') === o, all(e)); log(e.attributes.removeNamedItem('b').value, all(e));
+  t('none', () => e.attributes.removeNamedItem('b')); t('none', () => e.attributes.removeNamedItemNS('u', 'b')); t('name', () => document.createAttribute('a b')); t('name', () => document.createAttribute('')); t('name', () => document.createAttributeNS('', 'a:b')); t('type', () => e.setAttributeNode({})); t('type', () => e.removeAttributeNode(null)); t('type', () => e.attributes.setNamedItem()); t('type', () => e.attributes.setNamedItemNS(1));
+  while (e.attributes.length) e.removeAttributeNode(e.attributes[0]); log(e.outerHTML, e.hasAttributes());
+}
+// ---- changes seen elsewhere: a style, an id, a checkbox, an observer, a custom element
+{
+  const e = document.createElement('input'), a = document.createAttribute('type'), c = document.createAttribute('checked'); a.value = 'checkbox'; e.setAttributeNode(a); e.setAttributeNode(c); log(e.type, e.checked, e.matches('[checked]')); a.value = 'radio'; log(e.type); e.removeAttributeNode(a); log(e.type);
+  const st = document.createAttribute('style'); st.value = 'color: red'; e.setAttributeNode(st); log(e.style.color); st.value = 'top: 1px'; log(e.style.cssText, e.style.color === ''); e.style.top = '2px'; log(st.value); const i = document.createAttribute('id'); i.value = 'found'; document.body.append(e); e.setAttributeNode(i); log($('found') === e); i.value = 'moved'; log($('found'), $('moved') === e); e.remove();
+  customElements.define('x-a', class extends HTMLElement { static observedAttributes = ['q']; attributeChangedCallback(...r) { log('changed', r.join()); } });
+  const x = document.createElement('x-a'), q = document.createAttribute('q'); q.value = '1'; x.setAttributeNode(q); q.value = '2'; x.attributes.q.nodeValue = '3'; x.removeAttributeNode(q); q.value = '4';
+  const w = document.createElement('i'), r = document.createAttribute('r'); new MutationObserver((rs) => { for (const m of rs) log('record', m.type, m.attributeName, m.oldValue); }).observe(w, { attributes: true, attributeOldValue: true }); r.value = 'r1'; w.setAttributeNode(r); r.value = 'r2'; w.attributes.removeNamedItem('r');
+}
+{ const e = document.createElement('p'); for (const n of ['length', 'item', 'z']) e.setAttribute(n, 'v'); log(e.attributes.length, typeof e.attributes.item, e.attributes.z.value, e.attributes.getNamedItem('length').value, Object.getOwnPropertyNames(e.attributes).join()); }
+for (const [i, ks] of [['Element', ['attributes', 'getAttributeNode', 'getAttributeNodeNS', 'setAttributeNode', 'setAttributeNodeNS', 'removeAttributeNode', 'hasAttributes']], ['Document', ['createAttribute', 'createAttributeNS']], ['NamedNodeMap', ['length', 'item', 'getNamedItem', 'setNamedItemNS', 'removeNamedItem']], ['Attr', ['name', 'value', 'ownerElement', 'specified']]]) log(i, ks.map((k) => { const p = Object.getOwnPropertyDescriptor(window[i].prototype, k); return k + ':' + (p.get ? 'get' + (p.set ? '/set' : '') : p.value.length); }).join(' '));
+</script>

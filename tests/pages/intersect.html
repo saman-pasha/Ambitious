@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><head><title>IntersectionObserver</title>
+<style>body { margin: 8px; font: 16px/20px serif } .b { width: 100px; height: 50px; background: teal } #scroll { width: 200px; height: 100px; overflow: hidden; border: 5px solid; padding: 10px } #far { margin-top: 700px } .none { display: none }</style></head>
+<body><div id=a class=b></div><div id=zero></div><div id=scroll><div id=in1 class=b style="margin-top: 70px"></div><div id=in2 class=b></div></div><span id=inline>a word</span><div id=gone class="b none"></div>
+<div id=abs class=b style="position: absolute; left: 750px; top: 20px"></div><div id=left class=b style="position: absolute; left: -100px; top: 100px"></div><div id=far class=b></div>
+<script>
+const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i);
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
+const R = (r) => r ? [r.x, r.y, r.width, r.height].join(',') : String(r);
+const E = (e) => [e.target.id || e.target.nodeName, e.isIntersecting, +e.intersectionRatio.toFixed(4), 'box', R(e.boundingClientRect), 'seen', R(e.intersectionRect), 'root', R(e.rootBounds)].join(' ');
+const f = () => {};
+t('typeof', () => [typeof IntersectionObserver, IntersectionObserver.length, IntersectionObserver.name].join());
+t('no callback', () => new IntersectionObserver()); t('no function', () => new IntersectionObserver(5)); t('called', () => IntersectionObserver(f)); t('null options', () => new IntersectionObserver(f, null).thresholds + ''); t('options 5', () => new IntersectionObserver(f, 5));
+let o = new IntersectionObserver(f); log(String(o), o.root, o.rootMargin, o.scrollMargin, JSON.stringify(o.thresholds), Object.isFrozen(o.thresholds), o.thresholds === o.thresholds, o.delay, o.trackVisibility, Object.keys(o).length);
+for (const m of ['10px', '10px 5%', '1px 2px 3px', '1px 2px 3px 4px', ' 5% ', '-5.5px', '0', '0px 0', '', '1em', '1px 2px 3px 4px 5px', 'auto', '10PX', '+3px', '1e2px', '10px,5px', 'calc(1px)', '5.5%', '1in 1cm 3pt 1pc', '5.9px 0.1px -0.1px', '1em 5px', '10px/**/5px'])
+  t('margin ' + JSON.stringify(m), () => new IntersectionObserver(f, { rootMargin: m }).rootMargin);
+for (const m of [0.5, 1, [1, 0, 0.25], [], '0.5', 1.1, -0.1, NaN, [0, 2], 'x', null, [0.5, 0.5], new Set([0.1, 0.9])]) t('threshold ' + JSON.stringify(m), () => JSON.stringify(new IntersectionObserver(f, { threshold: m }).thresholds));
+t('root an element', () => new IntersectionObserver(f, { root: $('scroll') }).root.id); t('root the document', () => new IntersectionObserver(f, { root: document }).root === document); t('root undefined', () => new IntersectionObserver(f, { root: undefined }).root); t('root text', () => new IntersectionObserver(f, { root: $('inline').firstChild }).root); t('root 5', () => new IntersectionObserver(f, { root: 5 }).root);
+t('delay', () => new IntersectionObserver(f, { delay: 50 }).delay); t('visibility', () => new IntersectionObserver(f, { trackVisibility: true })); t('scrollMargin', () => new IntersectionObserver(f, { scrollMargin: '10px' }).scrollMargin);
+t('observe nothing', () => o.observe()); t('observe null', () => o.observe(null)); t('observe text', () => o.observe($('inline').firstChild)); t('unobserve 5', () => o.unobserve(5)); t('records', () => JSON.stringify(o.takeRecords())); t('observe', () => o.observe($('a'))); t('unobserve', () => o.unobserve($('a'))); t('disconnect', () => o.disconnect()); t('unobserve one not observed', () => o.unobserve($('zero')));
+let n = 0;
+const all = new IntersectionObserver(function (es, me) { log('all', ++n, es.length, me === all, this === all, Array.isArray(es), String(es[0]), Object.keys(es[0]).length, es[0].isVisible, typeof es[0].time, es[0].time > 0, es[0].boundingClientRect === es[0].boundingClientRect, String(es[0].rootBounds)); for (const e of es) log(' ', E(e)); }, {});
+for (const i of ['far', 'a', 'zero', 'in1', 'in2', 'inline', 'gone', 'abs', 'left']) all.observe($(i));
+all.observe($('a')); const lost = document.createElement('div'); all.observe(lost); log('records at once', all.takeRecords().length);
+const half = new IntersectionObserver((es) => { log('thresholds', es.map(E).join(' | ')); }, { threshold: [0, 0.25, 0.5, 0.75, 1], rootMargin: '0px 0px 200px 0px' }); half.observe($('far')); half.observe($('abs'));
+const within = new IntersectionObserver((es) => { log('within', es.map(E).join(' | ')); }, { root: $('scroll'), threshold: 1 }); for (const i of ['in1', 'in2', 'a']) within.observe($(i));
+const margin = new IntersectionObserver((es) => { log('margin', es.map(E).join(' | ')); }, { root: $('scroll'), rootMargin: '20px 10%' }); margin.observe($('in2'));
+const ofdoc = new IntersectionObserver((es) => { log('of the document', es.map(E).join(' | ')); }, { root: document }); ofdoc.observe($('a')); ofdoc.observe(document.body);
+</script>
+<script>
+const wait = (k) => new Promise((r) => setTimeout(r, k)), frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
+(async () => {
+  await wait(100); log('-- moved into sight'); $('far').style.marginTop = '0'; await frame();
+  log('-- moved half out'); $('far').style.cssText = 'position: absolute; top: 580px; left: 0; margin: 0'; await frame();
+  log('-- shown'); $('gone').className = 'b'; await frame();
+  log('-- hidden'); $('gone').className = 'none'; await frame();
+  log('-- a change that moves nothing over'); $('abs').style.top = '40px'; await frame();
+  log('-- out of the page and in'); $('a').remove(); await frame(); document.body.append($('a')); await frame();
+  log('-- the lost one put in'); lost.style.cssText = 'height: 5px'; lost.id = 'lost'; document.body.append(lost); await frame();
+  log('-- observed anew'); all.unobserve($('abs')); all.observe($('abs')); await frame();
+  log('-- let go before its call'); const q = new IntersectionObserver(() => log('never')); q.observe($('abs')); q.disconnect(); log(q.takeRecords().length); await frame();
+  log('-- visible'); const v = new IntersectionObserver((es) => log('visible', es.map((e) => e.target.id + ' ' + e.isVisible).join()), { trackVisibility: true, delay: 100 }); $('zero').style.opacity = 0.5; $('in1').style.visibility = 'hidden'; await frame(); for (const i of ['abs', 'zero', 'far', 'in1']) v.observe($(i)); await frame(); await wait(150); v.disconnect();
+  log('-- nested clips'); const box = document.createElement('div'); box.innerHTML = '<div style="overflow: hidden; width: 150px; height: 60px"><div style="overflow: hidden; width: 90px; height: 40px; margin-top: 30px"><div id=deep class=b></div></div><div id=out class=b style="position: absolute; top: 300px; left: 300px"></div><div id=fix class=b style="position: fixed; top: 400px; left: 300px"></div></div>'; box.style.cssText = 'position: absolute; top: 300px; left: 100px';
+  document.body.append(box); const c = new IntersectionObserver((es) => log('clips', es.map(E).join(' | '))), c2 = new IntersectionObserver((es) => log('clips within', es.map(E).join(' | ')), { root: box.firstChild }); for (const i of ['deep', 'out', 'fix']) { c.observe($(i)); c2.observe($(i)); } c2.observe(box.firstChild); await frame();
+  log('-- a callback that throws'); const bad = new IntersectionObserver((es) => { throw new RangeError('of an observer ' + es.length); }); bad.observe($('abs')); await frame(); bad.disconnect();
+  log('done');
+})();
+</script>

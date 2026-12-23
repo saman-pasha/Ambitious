@@ -149,7 +149,9 @@ int main(void) {
         "tests/pages/custom.html", "tests/pages/shadow.html", "tests/pages/observer.html", "tests/pages/observer-unsettled.html",
         "tests/pages/geometry.html", "tests/pages/thrash.html", "tests/pages/inserted.html", "tests/pages/inserted-order.html",
         "tests/pages/write-async.html", "tests/pages/write-dom.html", "tests/pages/foreign.html", "tests/pages/storage-keep.html",
-        "tests/pages/gc-host.html" };
+        "tests/pages/gc-host.html", "tests/pages/ns.html", "tests/pages/ns-attrs.html", "tests/pages/ns-markup.html",
+        "tests/pages/attrs.html", "tests/pages/fragments.html", "tests/pages/walkers.html", "tests/pages/intersect.html",
+        "tests/pages/resize.html" };
     int bad = 0;
     for (size_t i = 0; i < sizeof pages / sizeof pages[0]; i++) if (!run_page(pages[i], 0, 0)) bad++;
     if (!run_page("tests/pages/events.html", 0, 9)) bad++;

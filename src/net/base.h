@@ -37,5 +37,8 @@ void net_base_tell(net_loader *l, uint32_t page, const char *base);
    how many nodes the parser made, whose parts alone these are (what a script inserted keeps the URL it
    was inserted with) */
 void net_fetch_moved(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, uint32_t after, uint32_t made);
+/* the parts the n elements of the list (links and images, live) name now, asked for together: what a
+   script made or changed (src/script/parts.c). Each element's record is made; one it had is let go first */
+void net_fetch_late(net_loader *l, dom_document *d, net_resource_h page, uint32_t denied, const uint32_t *list, size_t n);
 
 #endif

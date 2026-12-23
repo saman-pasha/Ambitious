@@ -14,6 +14,9 @@
  *   ambitious load PAGE           a page fetched with what it asks for: each resource
  *   ambitious parse PAGE          an HTML file parsed: its tree, its parse errors
  *   ambitious style PAGE          the page's elements with their computed styles
+ *   ambitious text PAGE           the page's title, its address, an empty line, and its text as
+ *                                 it is rendered: its body's innerText. What is no page (a PDF)
+ *                                 or has no text (an image) is an error with its type, exit 3
  *   ambitious render PAGE PNG     the page laid out in an 800x600 viewport and drawn
  *   ambitious frames PAGE         each frame's elements with an id and their boxes in its
  *                                 viewport (src/shell/frame.c: a page's iframes' documents)
@@ -25,7 +28,8 @@
  *                                 a user's other actions the same way, in their order:
  *                                 --dblclick SELECTOR, --focus SELECTOR, --type SELECTOR TEXT
  *                                 (the element clicked, then TEXT typed), --key KEY (Enter,
- *                                 Tab, a, Shift+A ...): src/script/input.c
+ *                                 Tab, a, Shift+A ...): src/script/input.c; --wait MS: time
+ *                                 passed between them, as the page's timers have it
  *   ambitious --hover|--focus|--active SELECTOR CMD PAGE ...   any page command with the first
  *                                 element SELECTOR matches hovered, focused (as from the
  *                                 keyboard: :focus-visible too) or active, for the cascade
@@ -84,6 +88,7 @@ amb_interface(layout);
 amb_interface(a11y);
 amb_interface(script);
 
+#include "../net/base.h"
 #include "../paint/paint.h"
 #include "../css/css.h"
 #include "../js/js.h"
@@ -92,6 +97,15 @@ amb_interface(script);
 #include "../rt/amb_proc.h"
 #include "../rt/amb_prefs.h"
 #include "frame.h"
+#include "document.h"
+#include "../layout/text.h"
+
+/* (a helper that takes a vector, and one of the loader's, are declared where they are called) */
+int net_url_whole(const char *base, const char *ref, size_t n, int enc, vector<char> *out);
+net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len, net_kind kind, const char *method, const char *sent,
+                                 size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from);
+void page_text_make(const dom_document *d, const css_style *st, const layout_tree *lt, page_text *pt);
+void sh_page_url_v(js_vm *vm, vector<char> *out);
 
 /* the viewport a page is laid out in */
 #define VIEW_W 800.0
@@ -567,7 +581,8 @@ static int cmd_snapshot(const char *path) {
    scripts' engine, its host pointed at the stores there (src/script/script.h); the
    host's type by a name of one word: toolchain/REPORT.md, finding 45 */
 typedef struct js_host page_host;
-#define PAGE_STORES dom_document d; html_parser p; css_style st; layout_tree lt; net_loader nt; a11y_tree ax; \
+#define PAGE_STORES net_loader nt; PAGE_DOCUMENT
+#define PAGE_DOCUMENT dom_document d; html_parser p; css_style st; layout_tree lt; a11y_tree ax; \
     script_runtime sr; js_vm vm; page_host hs; SCRIPT_HOST(hs, vm, d, nt, sr); \
     defer(hs) { css_om_reg_clear(hs.d); } FRAME_STORES(fs, vm, hs); hs.fr = &fs.tab
 #define PAGE_ARGS &d, &p, &st, &lt, &nt, &ax, &sr, &vm, &fs
@@ -687,20 +702,22 @@ static void page_title(const dom_document *d, char *out, size_t cap) {
     out[k] = 0;
 }
 
-/* the page's record in the loader, or 0 when it could not be fetched. With a
-   profile: its site's denied kinds asked for first, the visit recorded after */
+/* the last page asked for is none: its document of a type a browser saves (src/shell/document.c) */
+static int page_is_none;
 /* the user's actions asked for (--click SELECTOR and its kin; AMB_ACTIONS a line each,
    ACTION TAB ARGUMENT [TAB TEXT]), in their order after the page's scripts: each at the
    first element its selector matches, a key by its name. The timers due run between
    actions, the last action's for the horizon */
+static int page_follow;                      /* a command shows the page that one leads to by itself, or by an action (cmd_text) */
+static double page_stays = SCRIPT_HORIZON;   /* how long the page is there, ms: until its refresh */
 static void page_clicks(const dom_document *d, js_vm *vm) {
     const char *env = getenv("AMB_ACTIONS");
     if (!env || !*env) return;
     vector<char> all;
     append_range(all, env, strlen(env));
     size_t i = 0;
-    static const char *const kinds[] = { "click", "dblclick", "focus", "type", "key" };
-    static const uint32_t codes[] = { SCRIPT_ACT_CLICK, SCRIPT_ACT_DBLCLICK, SCRIPT_ACT_FOCUS, SCRIPT_ACT_TYPE, SCRIPT_ACT_KEY };
+    static const char *const kinds[] = { "click", "dblclick", "focus", "type", "key", "wait" };
+    static const uint32_t codes[] = { SCRIPT_ACT_CLICK, SCRIPT_ACT_DBLCLICK, SCRIPT_ACT_FOCUS, SCRIPT_ACT_TYPE, SCRIPT_ACT_KEY, SCRIPT_ACT_WAIT };
     while (i < len(all)) {
         size_t e = i;
         while (e < len(all) && all[e] != '\n') e++;
@@ -710,11 +727,16 @@ static void page_clicks(const dom_document *d, js_vm *vm) {
         size_t t3 = t2;
         while (t3 < e && all[t3] != '\t') t3++;
         uint32_t kind = 0;
-        for (size_t k = 0; k < 5; k++) if (t1 - i == strlen(kinds[k]) && memcmp(data(all) + i, kinds[k], t1 - i) == 0) kind = codes[k];
+        for (size_t k = 0; k < 6; k++) if (t1 - i == strlen(kinds[k]) && memcmp(data(all) + i, kinds[k], t1 - i) == 0) kind = codes[k];
         const char *text = data(all) + (t3 < e ? t3 + 1 : e);
         size_t tn = t3 < e ? e - t3 - 1 : 0;
         double horizon = e + 1 >= len(all) ? SCRIPT_HORIZON : 0;
-        if (kind == SCRIPT_ACT_KEY) script_action(vm, kind, 0, data(all) + t2, t3 - t2, horizon);
+        if (kind == SCRIPT_ACT_WAIT) {
+            char ms[32];
+            snprintf(ms, sizeof ms, "%.*s", (int)(t3 - t2), data(all) + t2);
+            double t = atof(ms);
+            script_action(vm, kind, 0, "", 0, t > horizon ? t : horizon);
+        } else if (kind == SCRIPT_ACT_KEY) script_action(vm, kind, 0, data(all) + t2, t3 - t2, horizon);
         else {
             uint32_t x = t3 > t2 ? script_select(d, data(all) + t2, t3 - t2) : 0;
             if (!x) fprintf(stderr, "ambitious: --%.*s %.*s: no element matches\n", (int)(t1 - i), data(all) + i, (int)(t3 - t2), data(all) + t2);
@@ -722,13 +744,20 @@ static void page_clicks(const dom_document *d, js_vm *vm) {
             script_action(vm, x ? kind : 0, x, text, tn, horizon);
         }
         i = e + 1;
+        if (page_follow && vm->host->navigated) {
+            /* the rest are the next page's */
+            push(all, 0);
+            setenv("AMB_ACTIONS", i < len(all) ? data(all) + i : "", 1);
+            return;
+        }
     }
 }
 /* the virtual time the page's timers run for before its user's actions: none when there
-   are actions, which come at load as a user's would; else the horizon */
+   are actions, which come at load as a user's would; else the horizon, or as long as the
+   page stays by its own refresh, where it is followed */
 static double page_horizon(void) {
     const char *e = getenv("AMB_ACTIONS");
-    return e && *e ? 0 : SCRIPT_HORIZON;
+    return e && *e ? 0 : page_stays;
 }
 /* a user's action appended to AMB_ACTIONS: its kind, its argument, its text */
 static void add_action(const char *kind, const char *arg, const char *text) {
@@ -776,16 +805,25 @@ static void page_state(css_style *st, dom_document *d) {
     page_state_one(st, d, "active", getenv("AMB_ACTIVE"), CSS_STATE_KIND_ACTIVE);
 }
 
-static uint32_t load_page(const session *s, const char *page, dom_document *d, html_parser *p, css_style *st, layout_tree *lt, net_loader *nt,
-                          a11y_tree *ax, script_runtime *sr, js_vm *vm, amb_frames *fs) {
+/* the page's record in the loader, or 0 when it could not be fetched. With a
+   profile: its site's denied kinds asked for first, the visit recorded after */
+static uint32_t open_page(const session *s, const char *page, net_loader *nt) {
     char url[4200];
     page_url(page, url, sizeof url);
+    net_init(nt, 1);
+    loader_keep(s, nt);
+    net_resource_h ph = net_fetch(nt, url, strlen(url), NET_KIND_DOCUMENT);
+    if (nt->resource[ph.index].outcome == NET_OUTCOME_OK) return ph.index;
+    fprintf(stderr, "ambitious: cannot load %s: %s (status %u)\n", url, net_outcome_name(nt->resource[ph.index].outcome), nt->resource[ph.index].status);
+    return 0;
+}
+/* the document of the record pr shown: 0 when it is none */
+static uint32_t show_page(const session *s, uint32_t pr, dom_document *d, html_parser *p, css_style *st, layout_tree *lt, net_loader *nt,
+                          a11y_tree *ax, script_runtime *sr, js_vm *vm, amb_frames *fs) {
     dom_init(d, 1);
     html_init(p, 1);
     css_init(st, 1);
     layout_init(lt, 1);
-    net_init(nt, 1);
-    loader_keep(s, nt);
     /* localStorage kept in the profile's directory; a private session's for the run */
     if (!s->private_mode && s->profile[0]) {
         char stfile[1100];
@@ -794,12 +832,7 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
     }
     a11y_init(ax, 1);
     script_init(sr, 1);
-    net_resource_h ph = net_fetch(nt, url, strlen(url), NET_KIND_DOCUMENT);
-    uint32_t pr = ph.index;
-    if (nt->resource[pr].outcome != NET_OUTCOME_OK) {
-        fprintf(stderr, "ambitious: cannot load %s: %s (status %u)\n", url, net_outcome_name(nt->resource[pr].outcome), nt->resource[pr].status);
-        return 0;
-    }
+    net_resource_h ph = resource_handle(nt, pr);
     vector<char> src;
     append_range(src, bytes_ptr(nt, nt->resource[pr].body), nt->resource[pr].body.len);
     char final[4200], site[512], answer[700], type[300];
@@ -811,7 +844,16 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
     /* the bytes decoded in the encoding sniffed from them, the type they were served as
        and whether they are a local file's (src/html/encoding.h) */
     html_set_scripting(1);   /* the page's scripts run */
-    html_parse_bytes(p, d, data(src), len(src), type, strlen(type), strncmp(final, "file:", 5) == 0);
+    char found[200];
+    double z = s->prefs.zoom > 0 ? s->prefs.zoom : 1;
+    int what = amb_document_make(p, d, len(src) ? data(src) : "", len(src), type, final, VIEW_W / z, VIEW_H / z, found, sizeof found);
+    if (what == AMB_DOC_NONE) {
+        /* what a browser saves and shows no page of */
+        fprintf(stderr, "ambitious: %s is no page: %s\n", final, found);
+        page_is_none = 1;
+        return 0;
+    }
+    if (what != AMB_DOC_HTML) nt->resource[pr].type = text_add(nt, found, strlen(found));
     /* the encoding it was decoded with, which its forms submit in */
     if (p->encoding_len > 1) {
         amb_span en = p->encoding[p->encoding_len - 1].name;
@@ -851,6 +893,12 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
     vm->host->denied = denied;
     int scripts = !(denied & (1u << NET_KIND_SCRIPT));
     if (scripts) script_run_parse(vm);
+    page_stays = SCRIPT_HORIZON;
+    if (page_follow) {
+        double after;
+        amb_span to;
+        if (amb_document_refresh(d, &after, &to) && after * 1000 < SCRIPT_HORIZON) page_stays = after * 1000;
+    }
     int framed = amb_frames_any(d);
     if (framed) {
         /* the page laid out for its frames' boxes, in stores of this block's: its own are
@@ -886,6 +934,40 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
     snprintf(when, sizeof when, "%lld", now_seconds());
     keep(s, "visit", final, title, when, answer);
     return pr;
+}
+static uint32_t load_page(const session *s, const char *page, dom_document *d, html_parser *p, css_style *st, layout_tree *lt, net_loader *nt,
+                          a11y_tree *ax, script_runtime *sr, js_vm *vm, amb_frames *fs) {
+    uint32_t pr = open_page(s, page, nt);
+    return pr ? show_page(s, pr, d, p, st, lt, nt, ax, sr, vm, fs) : 0;
+}
+/* the record of the document the shown page pr leads to by itself: what its scripts, or its user's actions, navigated to,
+   else its refresh's; 0 when it stays (as it does for an answer that is no page: a file a browser saves) */
+static uint32_t page_next(uint32_t pr, const dom_document *d, net_loader *nt, const script_runtime *sr, const js_vm *vm) {
+    uint32_t next = 0;
+    double after;
+    amb_span to;
+    if (vm->host->navigated) next = vm->host->nav_planned < sr->navigation_len ? sr->navigation[vm->host->nav_planned].resource.index : 0;
+    else if (amb_document_refresh(d, &after, &to) && after * 1000 < SCRIPT_HORIZON) {
+        char base[8400];
+        vector<char> ref, url;
+        if (to.len) append_range(ref, text_ptr(d, to), to.len);
+        net_base_text(nt, pr, base, sizeof base);
+        if (!to.len) { amb_span u = nt->resource[pr].final_url; append_range(url, text_ptr(nt, u), u.len); }
+        else if (!net_url_whole(base, data(ref), len(ref), net_encoding(), &url)) return 0;
+        if (len(url) >= 11 && memcmp(data(url), "javascript:", 11) == 0) return 0;
+        net_resource_h r = net_fetch_request(nt, data(url), len(url), NET_KIND_DOCUMENT, "GET", "", 0, "", 0, pr);
+        next = r.index;
+    }
+    if (!next || nt->resource[next].outcome != NET_OUTCOME_OK) return 0;
+    char type[300], at[4200];
+    amb_span ty = nt->resource[next].type, b = nt->resource[next].body, u = nt->resource[next].final_url;
+    snprintf(type, sizeof type, "%.*s", (int)ty.len, text_ptr(nt, ty));
+    snprintf(at, sizeof at, "%.*s", (int)u.len, text_ptr(nt, u));
+    if (!amb_document_shown(b.len ? bytes_ptr(nt, b) : "", b.len, type, at)) return 0;
+    /* the parts of the page left are no element's of the next */
+    dom_node_h none = { 0, 0, 0 };
+    for (uint32_t r = 1; r < nt->resource_len; r++) nt->resource[r].elem = none;
+    return next;
 }
 
 /* the page's snapshot: the document's section, the parse's, the style's, the layout's, the loader's */
@@ -985,6 +1067,53 @@ static int cmd_render(const char *page, const char *png) {
     return 0;
 }
 
+/* the page's text: its title, the address it is at, an empty line, then its body's innerText as the page is rendered
+   (src/layout/text.c), and nothing after it. 3 for a document whose text is none: an image's, a film's, what is no page */
+static int page_text_out(uint32_t pr, const dom_document *d, const css_style *st, const layout_tree *lt, const net_loader *nt, js_vm *vm) {
+    amb_span ty = nt->resource[pr].type;
+    vector<char> type, out;
+    append_range(type, text_ptr(nt, ty), ty.len);
+    push(type, 0);
+    const char *t = data(type);
+    if ((strncmp(t, "image/", 6) == 0 && strcmp(t, "image/svg+xml") != 0) || strncmp(t, "video/", 6) == 0 || strncmp(t, "audio/", 6) == 0) {
+        amb_span fu = nt->resource[pr].final_url;
+        fprintf(stderr, "ambitious: %.*s is no page: %s\n", (int)fu.len, text_ptr(nt, fu), t);
+        return 3;
+    }
+    page_text_title(d, &out);
+    push(out, '\n');
+    vector<char> url;
+    sh_page_url_v(vm, &url);
+    append_range(out, data(url), len(url));
+    append_range(out, "\n\n", 2);
+    /* the body: the root element's first child of that name, or a frameset */
+    uint32_t html = d->node_len > 1 ? d->node[1].first_child : 0, body = 0;
+    while (html && d->node[html].kind != DOM_NODE_KIND_ELEMENT) html = d->node[html].next_sibling;
+    for (uint32_t c = html ? d->node[html].first_child : 0; c && !body; c = d->node[c].next_sibling)
+        if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && d->node[c].ns == DOM_NAMESPACE_HTML &&
+            (names_is(d, d->node[c].name, "body", 4) || names_is(d, d->node[c].name, "frameset", 8))) body = c;
+    page_text pt;
+    page_text_make(d, st, lt, &pt);
+    if (body) page_text_inner(d, &pt, body, &out);
+    fwrite(data(out), 1, len(out), stdout);
+    return 0;
+}
+static int cmd_text(const char *page) {
+    PAGE_SESSION;
+    net_loader nt;
+    page_follow = 1;
+    uint32_t pr = open_page(&s, page, &nt);
+    if (!pr) return 2;
+    /* a page that only leads to another (a refresh, a script's location.replace) is followed, as far as a browser would show
+       it; a chain without an end is left after 20 */
+    for (int left = 20;; left--) {
+        PAGE_DOCUMENT;
+        if (!show_page(&s, pr, PAGE_ARGS)) return 3;
+        uint32_t next = left ? page_next(pr, &d, &nt, &sr, &vm) : 0;
+        if (!next) return page_text_out(pr, &d, &st, &lt, &nt, &vm);
+        pr = next;
+    }
+}
 /* each frame's elements with an id and their boxes, in its own viewport (tests/integ/frames.sh) */
 static int cmd_frames(const char *page) {
     PAGE_SESSION;
@@ -1036,9 +1165,10 @@ static int cmd_bench(const char *page, int n) {
         amb_span ty = nt.resource[ph.index].type, fu = nt.resource[ph.index].final_url, cs = nt.resource[ph.index].charset;
         if (cs.len) snprintf(type, sizeof type, "%.*s;charset=%.*s", (int)ty.len, text_ptr(&nt, ty), (int)cs.len, text_ptr(&nt, cs));
         else snprintf(type, sizeof type, "%.*s", (int)ty.len, text_ptr(&nt, ty));
-        int file = fu.len >= 5 && memcmp(text_ptr(&nt, fu), "file:", 5) == 0;
+        char final[4200], found[200];
+        snprintf(final, sizeof final, "%.*s", (int)fu.len, text_ptr(&nt, fu));
         html_set_scripting(1);
-        html_parse_bytes(&p, &d, data(src), len(src), type, strlen(type), file);
+        if (amb_document_make(&p, &d, len(src) ? data(src) : "", len(src), type, final, VIEW_W, VIEW_H, found, sizeof found) == AMB_DOC_NONE) return 2;
         double c = now_ms();
         net_fetch_subresources(&nt, &d, ph, 0);
         double e = now_ms();
@@ -1834,7 +1964,7 @@ int main(int argc, char **argv) {
         /* a user's action after the page's scripts: at the first element a selector
            matches, or a key by its name */
         if ((strcmp(argv[1], "--click") == 0 || strcmp(argv[1], "--dblclick") == 0 || strcmp(argv[1], "--focus") == 0 ||
-             strcmp(argv[1], "--key") == 0) && argc >= 3) {
+             strcmp(argv[1], "--key") == 0 || strcmp(argv[1], "--wait") == 0) && argc >= 3) {
             add_action(argv[1] + 2, argv[2], 0);
             /* a focus is the cascade's state too (:focus, and :focus-visible as from the keyboard) */
             if (strcmp(argv[1], "--focus") == 0) setenv("AMB_FOCUS", argv[2], 1);
@@ -1881,6 +2011,7 @@ int main(int argc, char **argv) {
     if (argc >= 2 && strcmp(argv[1], "loop") == 0) return cmd_loop();
     if (argc >= 3 && strcmp(argv[1], "snapshot") == 0) return cmd_snapshot(argv[2]);
     if (argc >= 3 && strcmp(argv[1], "load") == 0) return cmd_load(argv[2]);
+    if (argc >= 3 && strcmp(argv[1], "text") == 0) return cmd_text(argv[2]);
     if (argc >= 3 && strcmp(argv[1], "parse") == 0) return cmd_parse(argv[2]);
     if (argc >= 3 && strcmp(argv[1], "style") == 0) return cmd_style(argv[2]);
     if (argc >= 4 && strcmp(argv[1], "render") == 0) return cmd_render(argv[2], argv[3]);
@@ -1892,6 +2023,6 @@ int main(int argc, char **argv) {
     if (argc >= 4 && (strcmp(argv[1], "query") == 0 || strcmp(argv[1], "why") == 0)) return cmd_reason(argv[1], argv[2], argv[3], 0);
     if (argc >= 3 && strcmp(argv[1], "advise") == 0) return cmd_reason("advise", argv[2], 0, argc >= 4 && strcmp(argv[3], "--apply") == 0);
     fprintf(stderr, "usage: ambitious [--private | --profile DIR] COMMAND -- see src/shell/main.c\n");
-    fprintf(stderr, "usage: ambitious loop | snapshot FILE | load PAGE | parse PAGE | style PAGE | render PAGE PNG | inspect PAGE [--query|--why GOAL] | query PAGE GOAL | why PAGE GOAL | advise PAGE [--apply]\n");
+    fprintf(stderr, "usage: ambitious loop | snapshot FILE | load PAGE | parse PAGE | style PAGE | text PAGE | render PAGE PNG | inspect PAGE [--query|--why GOAL] | query PAGE GOAL | why PAGE GOAL | advise PAGE [--apply]\n");
     return 2;
 }

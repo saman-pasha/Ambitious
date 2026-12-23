@@ -1,0 +1,74 @@
+<!DOCTYPE html><meta charset=utf-8>
+<!-- innertext-space.html: innerText where white space, floats, positioned boxes and parts of tables meet; the
+     languages text-transform knows. -->
+<title>t</title><body>
+<div id=a1>a <span style="white-space:pre">
+b</span></div>
+<div id=a2>a <wbr> b<wbr>
+c</div>
+<div id=a3>a <span style="float:left">f</span></div>
+<div id=a4>a <span style="float:left">f</span> <b>c</b> </div>
+<div id=a5>a <img></div>
+<div id=a6>a <span style="display:inline-block"></span> </div>
+<div id=a7>a <input> </div>
+<div id=a8><span>x <i style="display:table-cell">a</i> y</span></div>
+<div id=a9>x <i style="display:table-cell">a</i> y</div>
+<div id=b1>x <i style="display:table-row">a</i> y <i style="display:table-row-group">b</i> z</div>
+<div id=b2 style="display:flex;white-space:pre"> <i>a</i> <i>b</i> c </div>
+<table id=b3 style="white-space:pre"> <tr> <td> a </td> <td>b</td> </tr> </table>
+<div id=b4><ul><li> a </li> <li> <p> b </p> </li></ul></div>
+<div id=b5 style="white-space:pre"><b> </b><i>
+</i>x </div>
+<div id=b6>a <span style="display:none"> b </span> c</div>
+<div id=b7>a <span style="visibility:hidden"> b </span> c</div>
+<div id=b8>a<span style="visibility:hidden"> </span>c <span style="visibility:hidden">d</span> e</div>
+<div id=b9>a <span style="visibility:hidden">d<br></span> e</div>
+<div id=c1><math><semantics><mrow><mi>x</mi><mo>+</mo><mi>sin</mi></mrow><annotation encoding="application/x-tex">x+\sin</annotation></semantics></math></div>
+<div id=c2><math display=block><msup><mi>x</mi><mn>2</mn></msup><mtext> t u </mtext><mspace></mspace><ms>s</ms></math></div>
+<div id=c3><math><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable></math></div>
+<div id=c4><svg><text xml:space=preserve> a  b </text><text style="white-space:pre"> a  b </text><text> a <tspan> b </tspan> </text></svg></div>
+<div id=c5>a<object data="nothere.png">fall<p>x</p></object>b</div>
+<div id=c6>a<embed src="x">b<applet>ap</applet>c</div>
+<div id=c7>a<label>x</label><output>o</output><time>t</time>b<var> v </var></div>
+<div id=c8><select size=3><option id=c9> k  l</select></div>
+<div id=d1><details open><summary>s</summary></details><details open>x<summary>s</summary>y<summary>t</summary></details></div>
+<div id=d2>a<span style="display:ruby-text">b</span>c</div>
+<div id=d3>a<div style="display:table-column">b</div>c<div style="display:table-column-group">b</div>d</div>
+<div id=d4>a<p style="float:left">b</p><p style="position:absolute">c</p>d</div>
+<div id=d5>a<br clear=all>b<br/></div>
+<div id=d6><div>a</div> <span></span> <div>b</div></div>
+<div id=d7><div>a</div>&nbsp;<div>b</div></div>
+<div id=d8><table><tr><td>a</td>
+ </tr></table><table><tr><td></td><td>b</td></tr></table></div>
+<div id=d9><table><tr><td>a<td style="visibility:collapse">x<td>b</tr><tr><td>c</tr></table></div>
+<div id=e1><table><tr><td>a<td style="float:left">f<td style="position:absolute">g</tr></table></div>
+<div id=e2><table><tr><td>a<td style="display:block">f<td>g</tr></table></div>
+<div id=e3><table><tr><td>a<td style="display:contents">f<td>g</tr><tr style="display:contents"><td>h</table></div>
+<div id=e4><table><tr><th>a<td style="display:inline">f</tr><tr style="display:block"><td>h<td>i</table></div>
+<div id=e5>x<table style="float:left"><tr><td>a</table>y<table style="display:block"><tr><td>b<td>c<tr><td>d</table>z</div>
+<div id=e6><p>a</p>  <p>b</p>c<p>d<p>e</div>
+<div id=e7>a<section><p>b</p></section><section><h2>c</h2><p>d</p></section></div>
+<div id=e8><div><div><div>x</div></div></div><div></div><div><div></div></div><div>y</div></div>
+<div id=e9 style="white-space:pre-line">  a  
+  
+ b </div>
+<div id=f1>a&#9;b&#160;&#160;c&#8195;d&#12288; e&#8232;f&#8233;g</div>
+<div id=f2><button style="display:block">a</button><button style="float:left">b</button><button style="display:flex"><i>c</i><i>d</i></button></div>
+<div id=f3>a<b style="display:inline-grid"><i>c</i><i>d</i></b>e</div>
+<div id=f4>a<select style="display:block"><option>x</select>b<textarea style="display:block"></textarea>c</div>
+<div id=f5>a<iframe style="display:block"></iframe>b<video style="display:block"></video>c<canvas style="display:block">x</canvas>d<hr>e<svg style="display:block"></svg>f</div>
+<div id=f6>a<br><div>b</div><br>c</div>
+<div id=f7>a<br>
+<table><tr><td>b</table><br>
+c</div>
+<div id=f8 style="text-transform:uppercase">stra<b>ß</b>e i<i>\u0307</i></div>
+<div id=f9 style="text-transform:capitalize"><span>foo</span>-bar foo<span>-bar</span> x&nbsp;y 1st 2nd ab.cd o’neil ﬁn ijs éa ñu φα</div>
+<div id=g1 style="text-transform:lowercase">ΑΣ ΑΣΑ <b>ΑΣ</b>Β İI</div>
+<div id=g2 lang=nl style="text-transform:capitalize">ijsland ij IJs</div>
+<div id=g3 lang=lt style="text-transform:lowercase">Į̃ Ì</div>
+<div id=g4 lang=az-AZ style="text-transform:uppercase">iı</div>
+<div id=g5 lang=el style="text-transform:uppercase">άέήίόύώ ΐ ϊ Άΰ</div>
+<script>
+function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
+onload = () => setTimeout(() => { for (var e of document.body.querySelectorAll('[id]')) T(e.id, e); }, 200);
+</script>

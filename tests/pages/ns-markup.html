@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<title>markup written and read</title>
+<!-- ns-markup.html: a tree written as HTML and read back (src/script/script.c): what is escaped, which elements' text is not,
+     which have no end tag; a fragment parsed as its context has it (a row in a tbody, a path in an svg), a template's contents. -->
+<body><div id=h></div>
+<template id=tp><p>in <b>t</b></p><template><i>nested</i></template></template>
+<script>
+const log = (...x) => console.log(...x), h = document.getElementById('h');
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message); } };
+const SVG = 'http://www.w3.org/2000/svg', MATH = 'http://www.w3.org/1998/Math/MathML', HTML = 'http://www.w3.org/1999/xhtml', XLINK = 'http://www.w3.org/1999/xlink';
+// what innerHTML writes: escapes in text and in attributes
+h.textContent = 'a & b < c > d " e \' f \u00a0 g \u2003 h &amp; \u00ad \u200b \ud83d\ude00'; log(h.innerHTML);
+h.innerHTML = ''; h.setAttribute('q', 'a & b < c > d " e \' f \u00a0 g\nh\ti &amp;'); log(h.outerHTML); h.removeAttribute('q');
+for (const n of ['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext', 'noscript', 'textarea', 'title', 'pre', 'listing', 'option', 'template', 'svg'])
+  t('raw ' + n, () => { const e = document.createElement(n); e.append('a<b> & \u00a0 "q"'); return e.outerHTML; });
+for (const n of ['style', 'script', 'xmp', 'title'])
+  t('raw svg ' + n, () => { const e = document.createElementNS(SVG, n); e.append('a<b> & "q"'); return e.outerHTML; });
+for (const n of ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'param', 'basefont', 'bgsound', 'frame', 'keygen', 'command', 'image', 'menuitem', 'nextid'])
+  t('void ' + n, () => { const e = document.createElement(n); return e.outerHTML; });
+t('void with a child', () => { const e = document.createElement('br'); e.append('x'); return e.outerHTML + ' ' + e.innerHTML; });
+t('svg void name', () => { const e = document.createElementNS(SVG, 'br'); return e.outerHTML; });
+for (const n of ['pre', 'textarea', 'listing']) t('newline ' + n, () => { const e = document.createElement(n); e.append('\nx'); const a = e.outerHTML; h.innerHTML = a; return JSON.stringify([a, h.textContent]); });
+h.innerHTML = '<!-- c -- d --><p>x</p><!---->'; log(h.innerHTML); h.append(document.createComment('a>b')); log(h.innerHTML);
+// what it reads: the context's rules
+const inn = (name, html, ns) => { const e = ns ? document.createElementNS(ns, name) : document.createElement(name); e.innerHTML = html; return e.innerHTML; };
+for (const [n, m] of [['div', '<tr><td>x</td></tr>'], ['table', '<tr><td>x</td></tr>'], ['tbody', '<tr><td>x</td></tr>'], ['tr', '<td>x<th>y'], ['td', '<td>x'], ['select', '<option>a<option>b<div>c'], ['p', '<p>a<div>b</div>'], ['ul', '<li>a<li>b'], ['textarea', 'a<b>c</b>'], ['title', 'a<b>c</b>'], ['script', 'a<b>c</b>'], ['style', 'a<b>c</b>'], ['head', '<title>t</title><p>x'], ['html', '<p>x'], ['html', '<head><title>t</title></head><body class=q>y'], ['body', '<body class=z><p>x'], ['frameset', '<frame>'], ['colgroup', '<col><p>x'], ['caption', '<tr>x<p>y'], ['noscript', '<p>x</p>'], ['iframe', '<p>x</p>'], ['option', 'a<option>b'], ['button', 'a<button>b'], ['a', 'x<a>y'], ['form', '<form><input></form>'], ['plaintext', 'a<b>c'], ['svg', '<rect/>x'], ['template', '<tr><td>x'], ['h:x', '<p>x']])
+  t('in ' + n + ' ' + m, () => inn(n, m));
+for (const [n, m, ns] of [['svg', '<rect/><lineargradient id=a viewbox=b></lineargradient>x', SVG], ['g', '<path d="M0 0"><title>a<b>c</b></title><p>y', SVG], ['foreignObject', '<p>x<rect/>', SVG], ['title', '<p>x</p><rect/>', SVG], ['desc', '<svg><g/></svg>', SVG], ['math', '<mi>x</mi><mrow/>', MATH], ['mi', '<b>x</b><mi>y', MATH], ['annotation-xml', '<p>x', MATH], ['style', 'a<b>c</b>', SVG], ['script', 'a<b>c</b>', SVG], ['q', '<b>x</b><rect/>', 'urn:x'], ['div', '<b>x</b><rect/>', null]])
+  t('in ' + n + ' of ' + ns + ' ' + m, () => inn(n, m, ns));
+t('svg children', () => { const e = document.createElementNS(SVG, 'svg'); e.innerHTML = '<g><circle r="1"/></g>'; const c = e.firstChild.firstChild; return [c.namespaceURI, c.localName, c.tagName].join(); });
+t('table child', () => { const e = document.createElement('table'); e.innerHTML = '<tr><td>1</td></tr>'; return e.rows ? e.rows.length + e.firstChild.nodeName : e.firstChild.nodeName; });
+// a template's markup is its contents'
+const tp = document.getElementById('tp'); log(tp.innerHTML, tp.childNodes.length, tp.outerHTML);
+tp.innerHTML = '<tr><td>new</td></tr>'; log(tp.innerHTML, tp.childNodes.length, tp.outerHTML, tp.textContent === '');
+tp.append('own child'); log(tp.innerHTML, tp.childNodes.length, tp.outerHTML);
+t('clone', () => { const c = tp.cloneNode(true); return c.outerHTML; }); t('clone flat', () => tp.cloneNode(false).outerHTML);
+t('made', () => { const e = document.createElement('template'); e.innerHTML = '<li>x</li>'; return e.innerHTML + e.childNodes.length; });
+// insertAdjacentHTML's context
+h.innerHTML = '<table><tbody><tr id=r><td>a</td></tr></tbody></table>'; const r = document.getElementById('r');
+r.insertAdjacentHTML('afterend', '<tr><td>b</td></tr>'); r.insertAdjacentHTML('beforebegin', '<tr><td>c</td></tr>'); r.insertAdjacentHTML('afterbegin', '<td>d</td>'); r.insertAdjacentHTML('beforeend', '<td>e</td>'); log(h.innerHTML);
+t('adjacent where', () => r.insertAdjacentHTML('nowhere', 'x')); t('adjacent case', () => { r.insertAdjacentHTML('BeforeEnd', '<td>f</td>'); return r.children.length; });
+t('adjacent no parent', () => document.createElement('p').insertAdjacentHTML('afterend', 'x')); t('adjacent root', () => document.documentElement.insertAdjacentHTML('afterend', 'x'));
+t('adjacent html', () => { const e = document.createElement('html'); e.insertAdjacentHTML('beforeend', '<p>x</p>'); return e.innerHTML; });
+// quirks and case
+h.innerHTML = '<P CLASS=A ID=I OnClick=x DATA-Q=1>x</P><SVG VIEWBOX="0 0 1 1" PRESERVEASPECTRATIO=none xlink:href=a></SVG>'; log(h.innerHTML);
+h.innerHTML = '<p>a<b>b<i>c</b>d</i>e'; log(h.innerHTML); h.innerHTML = 'x\r\ny\rz\0w'; log(JSON.stringify(h.innerHTML)); h.innerHTML = null; log(JSON.stringify(h.innerHTML)); h.innerHTML = undefined; log(h.innerHTML);
+h.innerHTML = '&lt;&nbsp;&copy;&#x41;&notit;&unknown;'; log(h.innerHTML, h.textContent.length);
+const q = document.createElementNS('urn:x', 'p:q'); q.setAttributeNS(XLINK, 'xlink:href', 'h'); q.setAttributeNS('urn:y', 'r:s', 't'); q.append('<'); log(q.outerHTML, q.innerHTML);
+</script>

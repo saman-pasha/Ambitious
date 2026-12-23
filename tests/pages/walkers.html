@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html><head><title>TreeWalker, NodeIterator and NodeFilter</title></head>
+<body><div id=d>a<!--c--><p id=p>b<b>c</b></p><ul id=u><li>1<li><i>2</i><li>3</ul>z</div>
+<script>
+const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i), d = $('d');
+const T = (n) => n === null ? 'null' : n.nodeType === 3 ? '"' + n.data.trim() + '"' : n.nodeType === 8 ? '<!--' + n.data + '-->' : n.nodeName + (n.id ? '#' + n.id : '');
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
+const all = (w, how = 'nextNode') => { const out = []; let n; while ((n = w[how]())) out.push(T(n)); return out.join(' '); };
+log(typeof NodeFilter, NodeFilter.name, NodeFilter.length, NodeFilter.prototype, Object.getOwnPropertyNames(NodeFilter).join());
+log(NodeFilter.FILTER_ACCEPT, NodeFilter.FILTER_REJECT, NodeFilter.FILTER_SKIP, NodeFilter.SHOW_ALL, NodeFilter.SHOW_ELEMENT, NodeFilter.SHOW_TEXT, NodeFilter.SHOW_COMMENT, NodeFilter.SHOW_DOCUMENT_FRAGMENT);
+let w = document.createTreeWalker(d);
+log(String(w), w.root === d, w.currentNode === d, w.whatToShow, w.filter, w instanceof TreeWalker, TreeWalker.length);
+log(all(w)); log(T(w.currentNode)); log(all(w, 'previousNode')); log(T(w.currentNode), T(w.previousNode()), T(w.parentNode()));
+w = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); log(all(w)); w = document.createTreeWalker(d, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT); log(all(w)); w = document.createTreeWalker(document, 129); log(w.whatToShow, all(w).slice(0, 90)); w = document.createTreeWalker(document, -1); log(w.whatToShow, T(w.nextNode()));
+const skip = (n) => n.localName === 'ul' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT, no = { acceptNode(n) { return n.localName === 'ul' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } };
+w = document.createTreeWalker(d, 1, skip); log(all(w), w.filter === skip); log(all(w, 'previousNode'));
+w = document.createTreeWalker(d, 1, no); log(all(w), w.filter === no); log(all(w, 'previousNode'));
+w = document.createTreeWalker(d, 1, skip); log(T(w.firstChild()), T(w.nextSibling()), T(w.nextSibling()), T(w.nextSibling()), T(w.nextSibling()), T(w.previousSibling()), T(w.parentNode()), T(w.parentNode()));
+w = document.createTreeWalker(d, 1, no); log(T(w.lastChild()), T(w.nextSibling()), T(w.firstChild()), T(w.firstChild()), T(w.currentNode)); w.currentNode = $('u'); log(T(w.nextNode()), T(w.previousNode()), T(w.parentNode()));
+w = document.createTreeWalker(d, 1, (n) => n.localName === 'li' ? 1 : 3); log(all(w)); w.currentNode = d; log(T(w.firstChild()), T(w.nextSibling()), T(w.firstChild()), T(w.lastChild())); w.currentNode = d; log(T(w.lastChild()), T(w.previousSibling()));
+w.currentNode = document.body; log(T(w.currentNode), T(w.nextNode()), T(w.parentNode()));
+const f = document.createElement('template'); f.innerHTML = '<!--?lit$1$--><p class="a">x<!--y--></p>'; w = document.createTreeWalker(f.content, 129); log(all(w)); w = document.createTreeWalker($('p').firstChild); log(T(w.nextNode()), T(w.firstChild()), T(w.nextSibling()), T(w.parentNode()));
+const seen = []; w = document.createTreeWalker(d, 5, function (n) { seen.push([T(n), this === undefined || this === window, arguments.length].join('/')); return true; }); w.nextNode(); w.nextNode(); log(seen.join(' '));
+w = document.createTreeWalker(d, 1, { acceptNode: 5 }); t('no function', () => w.nextNode()); w = document.createTreeWalker(d, 1, {}); t('none', () => w.nextNode());
+w = document.createTreeWalker(d, 1, () => { throw new RangeError('mine'); }); t('throws', () => w.nextNode()); log(T(w.currentNode)); w = document.createTreeWalker(d, 1, () => w.nextNode()); t('within itself', () => w.nextNode());
+w = document.createTreeWalker(d, 1, () => ({ valueOf: () => 65537 })); log(T(w.nextNode())); w = document.createTreeWalker(d, 1, () => 'x'); log(T(w.nextNode()));
+t('no root', () => document.createTreeWalker()); t('null', () => document.createTreeWalker(null)); t('a filter', () => document.createTreeWalker(d, 1, 5)); t('null filter', () => document.createTreeWalker(d, 1, null).filter); t('undefined', () => document.createTreeWalker(d, undefined, undefined).whatToShow);
+t('current', () => { w.currentNode = null; }); t('current', () => { w.currentNode = 5; }); t('new', () => new TreeWalker()); t('new', () => new NodeFilter()); t('called', () => NodeFilter()); t('root', () => { 'use strict'; w.root = 5; });
+w = document.createTreeWalker(d, 1); w.nextNode(); w.currentNode.remove(); log(T(w.currentNode), T(w.nextNode()), T(w.parentNode()));
+log(Object.getOwnPropertyNames(TreeWalker.prototype).join(), Object.prototype.toString.call(NodeFilter), Object.keys(w).length);
+// NodeIterator
+d.innerHTML = 'a<!--c--><p id=p>b<b>c</b></p><ul id=u><li>1<li><i>2</i><li>3</ul>z';
+const at = (i) => T(i.referenceNode) + (i.pointerBeforeReferenceNode ? ' before' : ' after');
+let i = document.createNodeIterator(d); log(String(i), i.root === d, i.whatToShow, i.filter, at(i), i instanceof NodeIterator, i.detach());
+log(all(i)); log(at(i)); log(all(i, 'previousNode')); log(at(i)); log(T(i.nextNode()), T(i.nextNode()), at(i), T(i.previousNode()), at(i));
+i = document.createNodeIterator(d, NodeFilter.SHOW_ELEMENT, no); log(all(i)); i = document.createNodeIterator(d, 1, skip); log(all(i), '|', all(i, 'previousNode'));
+i = document.createNodeIterator(d, 1); { const gone = []; let n; while ((n = i.nextNode())) if (n.localName === 'b' || n.localName === 'li') { gone.push(T(n)); n.remove(); gone.push(at(i)); } log(gone.join(' ')); } log(d.innerHTML);
+d.innerHTML = '<p id=p>b<b>c<i>d</i></b><u>e</u></p><ul id=u><li>1</ul>z'; i = document.createNodeIterator(d); for (let k = 0; k < 6; k++) i.nextNode(); log(at(i)); $('p').querySelector('b').remove(); log(at(i)); i.previousNode(); log(at(i)); $('p').remove(); log(at(i));
+d.innerHTML = '<p id=p>b<b>c<i>d</i></b></p><ul id=u><li>1</ul>z'; i = document.createNodeIterator(d); while (i.nextNode()); while (T(i.previousNode()) !== 'I'); log(at(i)); $('p').querySelector('b').remove(); log(at(i)); log(T(i.nextNode()), T(i.nextNode())); while (i.previousNode()); log(at(i)); d.remove(); log(at(i), T(i.nextNode())); document.body.append(d);
+i = document.createNodeIterator($('u')); $('u').remove(); log(at(i), all(i)); i = document.createNodeIterator(d, 1, () => i.nextNode()); t('within itself', () => i.nextNode()); i = document.createNodeIterator(d, 1, () => { throw new RangeError('mine'); }); t('throws', () => i.nextNode()); log(at(i));
+t('none', () => document.createNodeIterator()); t('no node', () => document.createNodeIterator({})); t('a filter', () => document.createNodeIterator(d, 1, 'x')); t('new', () => new NodeIterator()); log(Object.getOwnPropertyNames(NodeIterator.prototype).join());
+</script>

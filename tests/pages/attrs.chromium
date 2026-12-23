@@ -1,0 +1,68 @@
+[object NamedNodeMap] true 4 id="d" class="a b" data-x="1" title="" id true undefined class null true a b title undefined true true false true
+0,1,2,3 0,1,2,3,id,class,data-x,title ["value","writable","enumerable","configurable"] true false false
+id class data-x title 0 1 2 3 length getNamedItem getNamedItemNS item removeNamedItem removeNamedItemNS setNamedItem setNamedItemNS
+a b null a b null xlink:href null 0 0 1 1
+5 new n
+4 undefined
+a new one id2
+strict throws TypeError: Failed to set an indexed property [0] on 'NamedNodeMap': Indexed property setter is not supported.
+strict delete throws TypeError: Failed to delete an indexed property [0] from 'NamedNodeMap': Index property deleter is not supported.
+strict delete throws TypeError: Failed to delete a named property 'title' from 'NamedNodeMap': Named property deleter is not supported.
+new throws TypeError: Failed to construct 'NamedNodeMap': Illegal constructor
+called throws TypeError: Failed to execute 'getNamedItem' on 'NamedNodeMap': 1 argument required, but only 0 present.
+[object Attr] true true class class null null a b 2 class a b a b true true null 0 null true false null true true
+c c
+d
+e
+f f
+null
+""
+null last class null
+own false
+false own again
+xlink:href href xlink http://www.w3.org/1999/xlink xlink:href #u
+xml:lang lang xml http://www.w3.org/XML/1998/namespace
+append throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': This node type does not support this method.
+own false null true true false true
+Attr throws TypeError: Failed to construct 'Attr': Illegal constructor
+true null true true null true false
+in use throws InUseAttributeError: Failed to execute 'setAttributeNode' on 'Element': The node provided is an attribute node that is already an attribute of another Element; attribute nodes must be explicitly cloned.
+true null 1 b="2" false
+not its own throws NotFoundError: Failed to execute 'removeAttributeNode' on 'Element': The node provided is owned by another element.
+null true 1 a="1" true
+true
+b "" null b null null true
+true null 2 b="new" true
+xlink:href href xlink http://www.w3.org/1999/xlink null b="new" xlink:href="#x" #x true
+b="new" xlink:href="#x" p:q="r" true true b="new" xlink:href="#x"
+new xlink:href="#x"
+none throws NotFoundError: Failed to execute 'removeNamedItem' on 'NamedNodeMap': No item with name 'b' was found.
+none throws NotFoundError: Failed to execute 'removeNamedItemNS' on 'NamedNodeMap': No item with name 'u::b' was found.
+name throws InvalidCharacterError: Failed to execute 'createAttribute' on 'Document': The localName provided ('a b') contains an invalid character.
+name throws InvalidCharacterError: Failed to execute 'createAttribute' on 'Document': The localName provided ('') contains an invalid character.
+name throws NamespaceError: Failed to execute 'createAttributeNS' on 'Document': The namespace URI provided ('') is not valid for the qualified name provided ('a:b').
+type throws TypeError: Failed to execute 'setAttributeNode' on 'Element': parameter 1 is not of type 'Attr'.
+type throws TypeError: Failed to execute 'removeAttributeNode' on 'Element': parameter 1 is not of type 'Attr'.
+type throws TypeError: Failed to execute 'setNamedItem' on 'NamedNodeMap': 1 argument required, but only 0 present.
+type throws TypeError: Failed to execute 'setNamedItemNS' on 'NamedNodeMap': parameter 1 is not of type 'Attr'.
+<p></p> false
+checkbox true true
+radio
+text
+red
+top: 1px; true
+top: 2px;
+true
+null true
+changed q,,1,
+changed q,1,2,
+changed q,2,3,
+changed q,3,,
+3 function v v 0,1,2,length,item,z
+Element attributes:get getAttributeNode:1 getAttributeNodeNS:2 setAttributeNode:1 setAttributeNodeNS:1 removeAttributeNode:1 hasAttributes:0
+Document createAttribute:1 createAttributeNS:2
+NamedNodeMap length:get item:1 getNamedItem:1 setNamedItemNS:1 removeNamedItem:1
+Attr name:get value:get/set ownerElement:get specified:get
+record attributes r null
+record attributes r r1
+record attributes r r2

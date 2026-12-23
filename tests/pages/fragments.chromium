@@ -1,0 +1,93 @@
+[object DocumentFragment] 11 #document-fragment null true null false true true true
+true true [object DocumentFragment]
+without new throws TypeError: Failed to construct 'DocumentFragment': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+"x" i "y" b#bb 2 I bb 2 bb 2 true true xy
+true  p#a p#b "x" i "y" b#bb host true
+i p#a p#b "x" "y" b#bb
+p#a i p#b "x" "y" b#bb false
+p#a "1" "2" p#b "x" "y" b#bb
+u "z" p#a "1" "2" p#b "x" "y" b#bb
+u "z" p#a "1" "2" p#b "after" "and" "x" "y" b#bb
+u "z" p#a "1" "2" p#b "after" "and" "x" "y" s q
+"only"
+an empty one "only"
+"p" "q" "only"
+into its own throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
+into itself throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent.
+div
+a text takes none throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': This node type does not support this method.
+a document in it throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': Nodes of type '#document' may not be inserted inside nodes of type '#document-fragment'.
+a doctype in it throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': Nodes of type 'html' may not be inserted inside nodes of type '#document-fragment'.
+true
+before none of its throws NotFoundError: Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node.
+div
+a shadow root |p
+cloned throws NotSupportedError: Failed to execute 'cloneNode' on 'Node': ShadowRoot nodes are not clonable.
+an object throws TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.
+nothing throws TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.
+no argument throws TypeError: Failed to execute 'appendChild' on 'Node': 1 argument required, but only 0 present.
+[object DocumentFragment] true li "two" template#in script 0 deep false null null 0
+<li class="x">one</li>two<template id="in"><b>deep</b></template><script>console.log('never: in a template')</script> true
+false 11 li "two" template#in script  1
+li "two" template#in script true true deep 
+<li class="x">one</li>two<template id="in"><b>deep</b></template> true
+<li class="x">changed</li>two<template id="in"><b>deep</b></template><script>console.log('never: in a template')</script>
+11 0
+tr "text"  <tr><td>1</td></tr>text
+<tr><td>1</td></tr>text<p></p>
+<tr><td>1</td></tr>text<p></p> 1 child
+set 11
+into its own contents throws HierarchyRequestError: Failed to execute 'append' on 'DocumentFragment': The new child element contains the parent.
+<tr><td>1</td></tr>text<p></p> 0 11
+undefined
+of a div undefined
+a stranger throws TypeError: Illegal invocation
+<p></p> <p><i a="1">x</i></p> null t 0
+a document throws NotSupportedError: Failed to execute 'importNode' on 'Document': The node provided is a document, which may not be imported.
+no node throws TypeError: Failed to execute 'importNode' on 'Document': parameter 1 is not of type 'Node'.
+none throws TypeError: Failed to execute 'importNode' on 'Document': 1 argument required, but only 0 present.
+true null false
+a document throws NotSupportedError: Failed to execute 'adoptNode' on 'Document': The node provided is of type '#document', which may not be adopted.
+no node throws TypeError: Failed to execute 'adoptNode' on 'Document': parameter 1 is not of type 'Node'.
+a shadow root throws HierarchyRequestError: Failed to execute 'adoptNode' on 'Document': The node provided is a shadow root, which may not be adopted.
+a shadow root throws NotSupportedError: Failed to execute 'importNode' on 'Document': The node provided is a shadow root, which may not be imported.
+true 1
+true true true true
+true
+true true true true true true
+1 throws TypeError: Failed to execute 'getRootNode' on 'Node': The provided value is not of type 'GetRootNodeOptions'.
+true
+0 20 10 4 2 20 10 4 4 2
+true true true true true
+16 2
+no node throws TypeError: Failed to execute 'compareDocumentPosition' on 'Node': parameter 1 is not of type 'Node'.
+true false false
+true false false false true false false true true
+"ab" i "cd"  ab true 3
+b
+script 1 script script hr
+script 2 script script hr
+Document createDocumentFragment function 0
+Document importNode function 1
+Document adoptNode function 1
+Node getRootNode function 0
+Node compareDocumentPosition function 1
+Node isEqualNode function 1
+Node isSameNode function 1
+Node normalize function 0
+Element insertAdjacentElement function 2
+Element insertAdjacentText function 2
+1 2 3 4 <i id="1"></i><p id="c"><i id="2"></i>c<i id="3"></i></p><i id="4"></i>
+undefined undefined <i id="1"></i><p id="c"><i id="2"></i>c<i id="3"></i>&lt;b&gt;</p>t<i id="4"></i>
+where throws SyntaxError: Failed to execute 'insertAdjacentElement' on 'Element': The value provided ('inside') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.
+where throws SyntaxError: Failed to execute 'insertAdjacentText' on 'Element': The value provided ('') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.
+what throws TypeError: Failed to execute 'insertAdjacentElement' on 'Element': parameter 2 is not of type 'Element'.
+null undefined
+record childList #document-fragment  #text,B,#text null null
+record childList SECTION #text,B,#text  P I
+record childList #document-fragment #text  null null
+record childList #document-fragment  #text null null
+record childList SECTION #text P null #text
+record childList SECTION  #text,#text,B,#text,I null null
+record childList SECTION #text,#text  null null
+record childList SECTION  #text #text null

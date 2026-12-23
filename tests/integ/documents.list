@@ -1,0 +1,53 @@
+/text/plain/note.txt
+/text/plain/latin1.txt
+/text/plain/latin1.txt?charset=utf-8
+/text/plain/note.txt?charset=utf-8
+/text/plain/utf16.txt
+/text/plain/bom.txt
+/text/plain/nul.txt
+/text/plain/meta.txt
+/text/plain/empty.txt
+/text/plain/page.html
+/text/plain/data.bin
+/text/plain/tall.png
+/text/css/sheet.css
+/text/javascript/code.js
+/application/x-javascript/code.js
+/text/markdown/note.md
+/text/x-anything/note.md
+/text/csv/table.csv
+/application/json/data.json
+/application/ld+json/data.json
+/application/json/data.json?charset=windows-1252
+/application/json/empty.txt
+/image/png/small%20picture.png
+/image/png/wide.png
+/image/png/tall.png
+/image/png/data.json
+/video/mp4/data.bin
+/audio/mpeg/data.bin
+/application/pdf/page.pdf
+/application/octet-stream/note.txt
+/font/woff2/data.bin
+/application/x-sh/note.txt
+/text/html/page.html
+/text/html/page.html?attach
+/none/none/page.html
+/none/none/looks-html
+/none/none/note.txt
+/none/none/data.bin
+/none/none/wide.png
+/unknown/unknown/page.html
+/nonsense/x/note.txt
+file note.txt
+file latin1.txt
+file data.json
+file sheet.css
+file code.js
+file note.md
+file table.csv
+file page.pdf
+file typeless
+file looks-html
+file page.html
+file wide.png

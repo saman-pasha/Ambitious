@@ -1,0 +1,73 @@
+function NodeFilter 0 undefined length,name,FILTER_ACCEPT,FILTER_REJECT,FILTER_SKIP,SHOW_ALL,SHOW_ELEMENT,SHOW_ATTRIBUTE,SHOW_TEXT,SHOW_CDATA_SECTION,SHOW_ENTITY_REFERENCE,SHOW_ENTITY,SHOW_PROCESSING_INSTRUCTION,SHOW_COMMENT,SHOW_DOCUMENT,SHOW_DOCUMENT_TYPE,SHOW_DOCUMENT_FRAGMENT,SHOW_NOTATION
+1 2 3 4294967295 1 4 128 1024
+[object TreeWalker] true true 4294967295 null true 0
+"a" <!--c--> P#p "b" B "c" UL#u LI "1" LI I "2" LI "3" "z"
+"z"
+"3" LI "2" I LI "1" LI UL#u "c" B "b" P#p <!--c--> "a" DIV#d
+DIV#d null null
+"a" "b" "c" "1" "2" "3" "z"
+<!--c--> P#p B UL#u LI LI I LI
+129 HTML HEAD TITLE BODY DIV#d <!--c--> P#p B UL#u LI LI I LI SCRIPT
+4294967295 html
+P#p B LI LI I LI true
+I LI LI B P#p DIV#d
+P#p B true
+P#p DIV#d
+P#p LI LI LI null LI DIV#d null
+P#p null B null B
+LI B P#p
+LI LI LI
+LI LI null null
+LI LI
+BODY LI null
+<!--?lit$1$--> P <!--y-->
+null null null null
+"a"/true/1 P#p/true/1
+no function throws TypeError: Failed to execute 'nextNode' on 'TreeWalker': Failed to execute 'acceptNode' on 'NodeFilter': The provided callback is not callable.
+none throws TypeError: Failed to execute 'nextNode' on 'TreeWalker': Failed to execute 'acceptNode' on 'NodeFilter': The provided callback is not callable.
+throws throws RangeError: mine
+DIV#d
+within itself throws InvalidStateError: Failed to execute 'nextNode' on 'TreeWalker': Filter function can't be recursive
+P#p
+null
+no root throws TypeError: Failed to execute 'createTreeWalker' on 'Document': 1 argument required, but only 0 present.
+null throws TypeError: Failed to execute 'createTreeWalker' on 'Document': parameter 1 is not of type 'Node'.
+a filter throws TypeError: Failed to execute 'createTreeWalker' on 'Document': parameter 3 is not of type 'Object'.
+null filter null
+undefined 4294967295
+current throws TypeError: Failed to set the 'currentNode' property on 'TreeWalker': Failed to convert value to 'Node'.
+current throws TypeError: Failed to set the 'currentNode' property on 'TreeWalker': Failed to convert value to 'Node'.
+new throws TypeError: Failed to construct 'TreeWalker': Illegal constructor
+new throws TypeError: NodeFilter is not a constructor
+called throws TypeError: Illegal constructor
+root throws TypeError: Cannot set property root of #<TreeWalker> which has only a getter
+P#p B P#p
+root,whatToShow,filter,currentNode,firstChild,lastChild,nextNode,nextSibling,parentNode,previousNode,previousSibling,constructor [object Function] 0
+[object NodeIterator] true 4294967295 null DIV#d before true undefined
+DIV#d "a" <!--c--> P#p "b" B "c" UL#u LI "1" LI I "2" LI "3" "z"
+"z" after
+"z" "3" LI "2" I LI "1" LI UL#u "c" B "b" P#p <!--c--> "a" DIV#d
+DIV#d before
+DIV#d "a" "a" after "a" "a" before
+DIV#d P#p B LI LI I LI
+DIV#d P#p B LI LI I LI | LI I LI LI B P#p DIV#d
+B "b" after LI UL#u after LI UL#u after LI UL#u after
+a<!--c--><p id="p">b</p><ul id="u"></ul>z
+I after
+"b" after
+"b" before
+UL#u before
+I before
+UL#u before
+UL#u LI
+DIV#d before
+DIV#d before DIV#d
+UL#u before UL#u LI "1"
+within itself throws InvalidStateError: Failed to execute 'nextNode' on 'NodeIterator': Filter function can't be recursive
+throws throws RangeError: mine
+DIV#d before
+none throws TypeError: Failed to execute 'createNodeIterator' on 'Document': 1 argument required, but only 0 present.
+no node throws TypeError: Failed to execute 'createNodeIterator' on 'Document': parameter 1 is not of type 'Node'.
+a filter throws TypeError: Failed to execute 'createNodeIterator' on 'Document': parameter 3 is not of type 'Object'.
+new throws TypeError: Failed to construct 'NodeIterator': Illegal constructor
+root,referenceNode,pointerBeforeReferenceNode,whatToShow,filter,detach,nextNode,previousNode,constructor

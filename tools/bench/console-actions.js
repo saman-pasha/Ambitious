@@ -1,4 +1,4 @@
-// tools/bench/console-actions.js PAGE [ACTION...] -- the page loaded in Chromium
+// tools/bench/console-actions.js [--text] PAGE [ACTION...] -- the page loaded in Chromium
 // (Playwright's headless shell) in an 800x600 viewport, the actions done in their order
 // once it has loaded, its timers given a second; then its console printed as
 // tools/bench/console.js prints it: each message in order, a line each, then each error
@@ -12,11 +12,15 @@
 //   --key KEY            a key pressed and released (Enter, Tab, a, Shift+A ...)
 //   --wait MS            time passed
 //   --until TEXT         time passed until the console has the message TEXT (a minute at most)
+// With --text it prints no console but what `ambitious text PAGE` does: the document's title,
+// its address, an empty line, and its body's innerText, exactly.
 // AMB_SPKI names the public keys of a test's certificates, held valid (tests/net/certs.sh's spki).
 const { chromium } = require('playwright');
 const path = require('path');
 (async () => {
   const args = process.argv.slice(2);
+  const text = args[0] === '--text';
+  if (text) args.shift();
   const target = args.shift();
   const url = /^[a-z]+:/.test(target) ? target : 'file://' + path.resolve(target);
   const browser = await chromium.launch({ args: process.env.AMB_SPKI ? ['--ignore-certificate-errors-spki-list=' + process.env.AMB_SPKI] : [] });
@@ -33,10 +37,16 @@ const path = require('path');
     else if (a === '--type') { const sel = args.shift(); await page.click(sel); await page.keyboard.type(args.shift()); }
     else if (a === '--key') await page.keyboard.press(args.shift());
     else if (a === '--wait') await page.waitForTimeout(Number(args.shift()));
-    else if (a === '--until') { const text = args.shift(); for (let i = 0; i < 600 && !lines.includes(text); i++) await page.waitForTimeout(100); }
+    else if (a === '--until') { const line = args.shift(); for (let i = 0; i < 600 && !lines.includes(line); i++) await page.waitForTimeout(100); }
     else throw new Error('unknown action ' + a);
   }
   await page.waitForTimeout(1000);
+  if (text) {
+    const all = await page.evaluate(() => document.title + '\n' + document.URL + '\n\n' + (document.body ? document.body.innerText : ''));
+    await browser.close();
+    process.stdout.write(all);
+    return;
+  }
   await browser.close();
   process.stdout.write(lines.concat(errors).map((l) => l + '\n').join(''));
 })();

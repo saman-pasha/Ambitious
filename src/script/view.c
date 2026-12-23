@@ -47,6 +47,8 @@ amb_interface(script);
 #include "script.h"
 
 void script_cssom_sync(struct js_host *h);
+int sh_connected(const dom_document *d, uint32_t x);
+void page_text_make(const dom_document *d, const css_style *st, const layout_tree *lt, page_text *pt);
 
 /* the cascade's property of a CSS name (background-color): its number, or -1. The CSS
    module names a property by its enum's word (background_color), each border side's
@@ -227,6 +229,7 @@ void script_view_update(struct js_host *h) {
     layout_init(&lt, 1);
     css_cascade(&st, d, h->nt);
     layout_run(&lt, d, &st, h->nt, h->view_w, h->view_h);
+    if (h->view_text) page_text_make(d, &st, &lt, &h->ptext);
     /* each element's style, each style's values once */
     clear(h->vstyle);
     resize(h->vstyle, (size_t)d->node_len, 0u);
@@ -332,6 +335,20 @@ static void sv_pct_margins(struct js_host *h, const layout_tree *t, uint32_t b, 
         uint32_t i = sv_val(h, x, k == 1 ? CSS_PROP_MARGIN_RIGHT : CSS_PROP_MARGIN_LEFT);
         if (i != ~0u && h->vvals[i].unit == (uint32_t)CSS_UNIT_PERCENT) h->vboxes[len(h->vboxes) - 1].m[k] = h->vvals[i].num * w / 100;
     }
+}
+
+/* the element x's innerText, appended to out: its text as it is rendered (src/layout/text.c), made with every view from
+   the first time a script asks for one; an element in no document has no rendering, and gives its textContent */
+void script_view_text(struct js_host *h, uint32_t x, vector<char> *out) {
+    if (sh_connected(h->d, x)) {
+        if (!h->view_text) h->view_ok = 0;
+        h->view_text = 1;
+        script_view_update(h);
+        page_text_inner(h->d, &h->ptext, x, out);
+        return;
+    }
+    page_text none;
+    page_text_inner(h->d, &none, x, out);
 }
 
 int script_view_fresh(struct js_host *h) { return h->view_ok && h->view_rev == dom_revision(h->d); }
@@ -449,6 +466,14 @@ int script_view_borders(struct js_host *h, uint32_t x, double *r) {
     return 1;
 }
 
+int script_view_paddings(struct js_host *h, uint32_t x, double *r) {
+    uint32_t b = sv_box(h, x);
+    if (!b || !script_view_rendered(h, x)) return 0;
+    sh_vbox v = h->vboxes[b - 1];
+    for (int k = 0; k < 4; k++) r[k] = sv_lu(v.p[k]);
+    return 1;
+}
+
 uint32_t script_view_rects(struct js_host *h, uint32_t x, double *r, uint32_t max) {
     if (!script_view_rendered(h, x)) return 0;
     if (max && script_view_border_box(h, x, r)) return 1;
@@ -537,6 +562,102 @@ uint32_t script_view_rects_of(struct js_host *h, dom_document *d, uint32_t x, do
 }
 
 uint32_t script_view_runs(const struct js_host *h) { return h->view_runs; }
+
+/* ---- what of an element is in sight (src/script/sight.c) ---- */
+
+/* x has no box and no lines of its own: not rendered, or display: contents */
+int script_view_bare(struct js_host *h, uint32_t x) {
+    return !script_view_rendered(h, x) || sv_val_is(h, sv_val(h, x, CSS_PROP_DISPLAY), "contents");
+}
+/* x's lines run down the page */
+int script_view_vertical(struct js_host *h, uint32_t x) {
+    uint32_t w = sv_val(h, x, CSS_PROP_WRITING_MODE);
+    return w != ~0u && !sv_val_is(h, w, "horizontal-tb");
+}
+static int sv_set(const struct js_host *h, uint32_t x, uint32_t p) {
+    uint32_t i = sv_val(h, x, p);
+    return i != ~0u && !sv_val_is(h, i, "none");
+}
+/* x is drawn as it is laid out, and wholly: visible, with no opacity, filter or transform on it or above it */
+int script_view_plain(struct js_host *h, uint32_t x) {
+    if (!script_view_visible(h, x)) return 0;
+    for (uint32_t y = x; y && y != 1; y = dom_flat_parent(h->d, y)) {
+        uint32_t o = sv_val(h, y, CSS_PROP_OPACITY);
+        if ((o != ~0u && h->vvals[o].unit == (uint32_t)CSS_UNIT_NUMBER && h->vvals[o].num < 1) || sv_set(h, y, CSS_PROP_TRANSFORM) || sv_set(h, y, CSS_PROP_FILTER)) return 0;
+    }
+    return 1;
+}
+/* the element whose box x's is placed in: its parent; an absolute box's the nearest that is positioned, a fixed one's none,
+   or for both the nearest that is transformed */
+static uint32_t sv_container(const struct js_host *h, uint32_t x) {
+    const dom_document *d = h->d;
+    uint32_t p = sv_val(h, x, CSS_PROP_POSITION);
+    int fixed = sv_val_is(h, p, "fixed"), out = fixed || sv_val_is(h, p, "absolute");
+    for (uint32_t y = dom_flat_parent(d, x); y && y != 1; y = dom_flat_parent(d, y)) {
+        if (!out || sv_set(h, y, CSS_PROP_TRANSFORM) || sv_set(h, y, CSS_PROP_PERSPECTIVE) || sv_set(h, y, CSS_PROP_FILTER)) return y;
+        if (!fixed && !sv_val_is(h, sv_val(h, y, CSS_PROP_POSITION), "static")) return y;
+    }
+    return 0;
+}
+/* y's box cuts what overflows it: into r, its padding box. The root element's overflow, and the body's while the root's is
+   visible, are the viewport's */
+static int sv_cuts(const struct js_host *h, uint32_t y, double *r) {
+    const dom_document *d = h->d;
+    uint32_t b = y < len(h->vbox) ? h->vbox[y] : 0, up = d->node[y].parent;
+    if (!b || up == 1) return 0;
+    uint32_t v = sv_val(h, y, CSS_PROP_OVERFLOW_X), w = sv_val(h, y, CSS_PROP_OVERFLOW_Y);
+    if ((v == ~0u || sv_val_is(h, v, "visible")) && (w == ~0u || sv_val_is(h, w, "visible"))) return 0;
+    if (d->node[up].parent == 1 && sv_val_is(h, sv_val(h, up, CSS_PROP_OVERFLOW_X), "visible") && names_is(d, d->node[y].name, "body", 4)) return 0;
+    sh_vbox q = h->vboxes[b - 1];
+    r[0] = sv_lu(q.x - q.p[3]);
+    r[1] = sv_lu(q.y - q.p[0]);
+    r[2] = sv_lu(q.w + q.p[1] + q.p[3]);
+    r[3] = sv_lu(q.h + q.p[0] + q.p[2]);
+    return 1;
+}
+/* r cut to by: 0, and empty, when they do not touch (an edge in common is a touch) */
+static int sv_cut(double *r, const double *by) {
+    double x0 = r[0] > by[0] ? r[0] : by[0], y0 = r[1] > by[1] ? r[1] : by[1];
+    double x1 = r[0] + r[2] < by[0] + by[2] ? r[0] + r[2] : by[0] + by[2], y1 = r[1] + r[3] < by[1] + by[3] ? r[1] + r[3] : by[1] + by[3];
+    int hit = x1 >= x0 && y1 >= y0;
+    r[0] = hit ? x0 : 0;
+    r[1] = hit ? y0 : 0;
+    r[2] = hit ? x1 - x0 : 0;
+    r[3] = hit ? y1 - y0 : 0;
+    return hit;
+}
+/* the rect seen of the element x cut by each box that clips it on the way up to the element root (0: the viewport), then by
+   the root's (its padding box where it clips, else its border box) with its four margins on it (percent: a bit for each
+   that is of a hundred of the root's size), which bounds is given: 1 when some of it, or an edge, is left; 0 none; -1 when
+   root does not hold x's box */
+int script_view_clip(struct js_host *h, uint32_t x, uint32_t root, const double *margin, uint32_t percent, double *seen, double *bounds) {
+    int hit = 1;
+    double r[4];
+    r[0] = r[1] = 0;
+    r[2] = h->view_w;
+    r[3] = h->view_h;
+    uint32_t y = sv_container(h, x);
+    for (size_t steps = 0; y && y != root && steps <= h->d->node_len; steps++) {
+        double c[4];
+        if (hit && sv_cuts(h, y, c)) hit = sv_cut(seen, c);
+        y = sv_container(h, y);
+    }
+    if (root) {
+        if (y != root) return -1;
+        if (!sv_cuts(h, root, r) && !script_view_border_box(h, root, r)) return -1;
+    }
+    for (int k = 0; k < 4; k++) {
+        double m = percent >> k & 1u ? sv_lu(margin[k] * (k & 1 ? r[2] : r[3]) / 100) : margin[k];
+        bounds[k] = m;
+    }
+    double t = bounds[0], e = bounds[1], b = bounds[2], l = bounds[3];
+    bounds[0] = r[0] - l;
+    bounds[1] = r[1] - t;
+    bounds[2] = r[2] + l + e;
+    bounds[3] = r[3] + t + b;
+    if (hit) hit = sv_cut(seen, bounds);
+    return hit;
+}
 
 /* the properties a computed style lists, in Chromium's order: by their names in CSS, -webkit-'s after the others.
    white-space, a shorthand there, is none of them */

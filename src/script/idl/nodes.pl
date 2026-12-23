@@ -30,10 +30,10 @@ interface('HTMLDocument', []).
 
 interface('Element', [
     'ParentNode', 'ChildNode', 'NonDocumentTypeChildNode', 'GetElements', handlers,
-    namespaceURI, localName, tagName, id = reflect(string), className = reflect(string, class), classList = same,
+    localName, tagName, id = reflect(string), className = reflect(string, class), classList = same,
     innerHTML, outerHTML, scrollTop, scrollLeft, scrollWidth, scrollHeight, clientTop, clientLeft, clientWidth, clientHeight,
-    closest, getAttribute, getAttributeNS, getAttributeNames, getBoundingClientRect, getClientRects, hasAttribute,
-    insertAdjacentHTML, matches, removeAttribute, setAttribute, setAttributeNS, toggleAttribute,
+    closest, getAttribute, getAttributeNames, getBoundingClientRect, getClientRects, hasAttribute,
+    insertAdjacentHTML, matches, removeAttribute, setAttribute, toggleAttribute,
     role = reflect(nullable), ariaAtomic = reflect(nullable, 'aria-atomic'), ariaAutoComplete = reflect(nullable, 'aria-autocomplete'),
     ariaBusy = reflect(nullable, 'aria-busy'), ariaBrailleLabel = reflect(nullable, 'aria-braillelabel'),
     ariaBrailleRoleDescription = reflect(nullable, 'aria-brailleroledescription'), ariaChecked = reflect(nullable, 'aria-checked'),

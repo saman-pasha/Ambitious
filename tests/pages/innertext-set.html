@@ -1,0 +1,41 @@
+<!DOCTYPE html><meta charset=utf-8>
+<!-- innertext-set.html: innerText and outerText set: text nodes and br elements, one record of it, the text beside
+     an element replaced joined, what cannot be set; the page's title. -->
+<title> A  title
+ here </title><body>
+<div id=h></div>
+<script>
+function kids(e) { return [...e.childNodes].map(n => n.nodeType === 3 ? JSON.stringify(n.data) : n.nodeName).join(' '); }
+function t(f) { try { return String(f()); } catch (e) { return e.name + ': ' + e.message; } }
+var h = document.getElementById('h');
+for (var v of ['', 'a', 'a\nb', '\n', 'a\r\nb\rc\n\nd', '<b>&amp;', null, undefined, 5, ' x  y ', { toString() { return 'obj'; } }]) {
+  h.innerHTML = 'old<b>x</b>';
+  h.innerText = v;
+  console.log('innerText = ' + JSON.stringify(v) + ': ' + h.childNodes.length + ' ' + kids(h) + ' | ' + h.innerHTML);
+}
+console.log(t(() => { h.innerText = Symbol('s'); return h.innerHTML; }));
+var keep = h.firstChild; h.innerText = 'again'; console.log('same text node ' + (keep === h.firstChild) + ' ' + kids(h));
+h.innerHTML = '';
+var log = [];
+var mo = new MutationObserver(r => { for (var m of r) log.push(m.type + ':' + m.target.nodeName + ' +' + m.addedNodes.length + ' -' + m.removedNodes.length); });
+mo.observe(h, { childList: true, subtree: true, characterData: true });
+h.innerText = 'x\ny'; h.innerText = 'z'; h.innerText = 'zz'; h.innerText = '';
+Promise.resolve().then(() => {
+  console.log(log.join(' | ')); log = [];
+  // outerText
+  function o(html, sel, v) { h.innerHTML = html; var e = h.querySelector(sel); var r = t(() => { e.outerText = v; return 'ok'; }); console.log('outerText ' + html + ' = ' + JSON.stringify(v) + ': ' + r + ' ' + kids(h)); }
+  o('a<b>x</b>c', 'b', 'Q'); o('<i></i><b>x</b><i></i>', 'b', 'Q'); o('a<b>x</b>c', 'b', 'Q\nR'); o('a<b>x</b>c', 'b', ''); o('<b>x</b>c', 'b', '\n'); o('a<b>x</b>', 'b', '\nz\n'); o('a<b>x</b>c', 'b', null); o('a<b>x</b>c', 'b', undefined);
+  o('<i>1</i><b>x</b>', 'b', '');
+  var det = document.createElement('p');
+  console.log(t(() => { det.outerText = 'x'; return 'ok'; }));
+  var par = document.createElement('div'); par.append('q', det, 'r'); console.log(t(() => { det.outerText = 'x'; return kids(par); }));
+  var ta = document.createElement('textarea'); ta.innerText = 'a\nb'; console.log(ta.innerHTML, ta.value.length, kids(ta));
+  var s = document.createElement('style'); s.innerText = 'p{\ncolor:red}'; console.log(kids(s));
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.innerText = 'x'; console.log(svg.childNodes.length, svg.innerText, Object.keys(svg).join());
+  var d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText'), d2 = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'outerText');
+  console.log(typeof d.get, typeof d.set, d.enumerable, d.configurable, typeof d2.get, typeof d2.set);
+  console.log(JSON.stringify(document.title), JSON.stringify(document.querySelector('title').text), JSON.stringify(document.querySelector('title').innerText));
+  document.body.innerText = 'whole\nbody'; console.log(document.body.innerHTML);
+  document.documentElement.innerText = 'root'; console.log(document.documentElement.outerHTML, document.body);
+});
+</script>

@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset=utf-8>
+<!-- innertext-hostile.html: innerText of what no page should have: a table nested 500 deep, elements nested 400 deep,
+     fifteen thousand elements of white space, a text of 4 MB, line breaks without end; asked again and again. -->
+<body><div id=h></div>
+<script>
+const h = document.getElementById('h'), show = (n, t) => console.log(n + ': ' + t.length + ' ' + JSON.stringify(t.length > 60 ? t.slice(0, 30) + '...' + t.slice(-30) : t));
+h.innerHTML = '<table><tr><td>'.repeat(500) + 'x'; show('tables', h.innerText); show('text of them', h.textContent);
+h.innerHTML = '<table><tr><td>a<td>'.repeat(120) + 'x<td>y'; show('tables of cells', h.innerText);
+h.innerHTML = ''; let e = h; for (let i = 0; i < 400; i++) { e.append('a', document.createElement(i % 3 ? 'div' : 'p'), 'b'); e = e.childNodes[1]; } e.append('x'); show('deep', h.innerText);
+h.innerHTML = '<span> </span>'.repeat(10000) + 'x' + '<i> </i>'.repeat(5000) + 'y'; show('white space', h.innerText);
+h.innerHTML = '<br>'.repeat(50000); show('breaks', h.innerText);
+h.innerHTML = '<p></p>'.repeat(20000) + 'z' + '<div></div>'.repeat(20000) + 'w'; show('paragraphs', h.innerText);
+h.innerHTML = ''; h.append('a  \n b\u00e9 '.repeat(400000)); show('long', h.innerText);
+h.style.textTransform = 'capitalize'; show('long, its words with capitals', h.innerText); h.style.textTransform = '';
+h.innerHTML = '<table>' + '<tr><td>1<td>2'.repeat(20000) + '</table>'; show('rows', h.innerText);
+h.innerHTML = '<select>' + '<option> a  b'.repeat(5000) + '</select>'; show('options', h.innerText);
+h.innerHTML = '<p>' + '<b>one</b> <i>two</i> '.repeat(2000); let n = 0; for (let i = 0; i < 300; i++) n += h.innerText.length; console.log('asked 300 times: ' + n);
+for (let i = 0; i < 40; i++) { h.firstChild.append('x'); n += h.innerText.length; } console.log('asked 40 times of a page that changes: ' + n);
+h.innerText = 'line\n'.repeat(20000); console.log('set: ' + h.childNodes.length + ' ' + h.innerText.length);
+h.innerText = '';
+</script>

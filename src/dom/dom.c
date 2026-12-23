@@ -178,6 +178,22 @@ dom_node_h dom_create_element_ns(dom_document *d, dom_namespace ns, const char *
     return dom_new_element(d, ns, DOM_OP_CREATE_ELEMENT_NS, name, name_len);
 }
 
+int dom_op_makes(dom_op op) { return op == DOM_OP_CREATE_ELEMENT || op == DOM_OP_CREATE_ELEMENT_NS || op == DOM_OP_CREATE_ELEMENT_NAMED; }
+int dom_op_sets(dom_op op) { return op == DOM_OP_SET_ATTRIBUTE || op == DOM_OP_SET_ATTRIBUTE_NS || op == DOM_OP_SET_ATTRIBUTE_IN; }
+int dom_op_unsets(dom_op op) { return op == DOM_OP_REMOVE_ATTRIBUTE || op == DOM_OP_REMOVE_ATTRIBUTE_IN; }
+
+dom_node_h dom_create_element_named(dom_document *d, dom_namespace ns, const char *url, size_t url_len, const char *prefix, size_t prefix_len,
+                                    const char *name, size_t name_len) {
+    dom_node_h none = { 0, 0, 0 };
+    if (dom_check_create_element_named(d, ns, url, url_len, prefix, prefix_len, name, name_len) != DOM_OK) return none;
+    amb_span p = text_add(d, prefix, prefix_len);
+    amb_span u = text_add(d, url, url_len);
+    dom_node_h h = dom_new_element(d, ns, DOM_OP_CREATE_ELEMENT_NAMED, name, name_len);
+    d->node[h.index].public_id = p;
+    d->node[h.index].system_id = u;
+    return h;
+}
+
 /* a node of a kind that holds data: text or comment */
 static dom_node_h dom_new_data_node(dom_document *d, dom_node_kind kind, dom_op op, const char *data, size_t data_len) {
     amb_span sp = text_add(d, data, data_len);
@@ -194,6 +210,13 @@ dom_node_h dom_create_text(dom_document *d, const char *data, size_t data_len) {
 
 dom_node_h dom_create_comment(dom_document *d, const char *data, size_t data_len) {
     return dom_new_data_node(d, DOM_NODE_KIND_COMMENT, DOM_OP_CREATE_COMMENT, data, data_len);
+}
+
+dom_node_h dom_create_fragment(dom_document *d) {
+    dom_node_h h = node_new(d);
+    d->node[h.index].kind = DOM_NODE_KIND_FRAGMENT;
+    dom_log(d, DOM_OP_CREATE_FRAGMENT, h.index, 0);
+    return h;
 }
 
 dom_node_h dom_create_doctype(dom_document *d, const char *name, size_t name_len, const char *public_id,
@@ -442,6 +465,7 @@ dom_status dom_destroy(dom_document *d, dom_node_h node) {
     return DOM_OK;
 }
 
+static uint32_t dom_attr_ns_code(const dom_document *d, uint32_t a);
 dom_status dom_set_attribute(dom_document *d, dom_node_h element, const char *name, size_t name_len,
                              const char *value, size_t value_len) {
     dom_status st = dom_check_set_attribute(d, element, name, name_len, value, value_len);
@@ -452,7 +476,7 @@ dom_status dom_set_attribute(dom_document *d, dom_node_h element, const char *na
         if (d->attr[x].name == a) {
             amb_span old = d->attr[x].value;
             d->attr[x].value = v;
-            dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE, element.index, x, DOM_DETAIL(d, 0, 0, a, (uint32_t)d->attr[x].ns, old, 1));
+            dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE, element.index, x, DOM_DETAIL(d, 0, 0, a, dom_attr_ns_code(d, x), old, 1));
             return DOM_OK;
         }
     }
@@ -490,6 +514,71 @@ dom_status dom_set_attribute_ns(dom_document *d, dom_node_h element, dom_attr_na
     return DOM_OK;
 }
 
+/* where an attribute's local name begins in its qualified one: after the prefix, when it is in a namespace */
+size_t dom_attribute_local(const dom_document *d, uint32_t a) {
+    if (d->attr[a].ns == DOM_ATTR_NAMESPACE_NULL) return 0;
+    const char *p = names_ptr(d, d->attr[a].name);
+    size_t n = names_len(d, d->attr[a].name);
+    for (size_t i = 0; i < n; i++) if (p[i] == ':') return i + 1;
+    return 0;
+}
+/* x's attribute of a namespace (another's by its URL) and a local name: 0 for none */
+uint32_t dom_attribute_in(const dom_document *d, uint32_t x, dom_attr_namespace ns, const char *url, size_t url_len, const char *local, size_t local_len) {
+    uint32_t u = ns == DOM_ATTR_NAMESPACE_OTHER ? names_find(d, url, url_len) : 0;
+    if (ns == DOM_ATTR_NAMESPACE_OTHER && !u) return 0;
+    for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) {
+        if (d->attr[a].ns != ns || d->attr[a].url != u) continue;
+        size_t k = dom_attribute_local(d, a);
+        if (names_len(d, d->attr[a].name) - k == local_len && memcmp(names_ptr(d, d->attr[a].name) + k, local, local_len) == 0) return a;
+    }
+    return 0;
+}
+/* an attribute's namespace as a detail has it */
+static uint32_t dom_attr_ns_code(const dom_document *d, uint32_t a) {
+    return (uint32_t)d->attr[a].ns + (d->attr[a].ns == DOM_ATTR_NAMESPACE_OTHER ? d->attr[a].url : 0);
+}
+
+dom_status dom_set_attribute_in(dom_document *d, dom_node_h element, dom_attr_namespace ns, const char *url, size_t url_len,
+                                const char *name, size_t name_len, const char *value, size_t value_len) {
+    dom_status st = dom_check_set_attribute_in(d, element, ns, url, url_len, name, name_len, value, value_len);
+    if (st != DOM_OK) return st;
+    size_t k = 0;
+    for (size_t i = 0; ns != DOM_ATTR_NAMESPACE_NULL && i < name_len && !k; i++) if (name[i] == ':') k = i + 1;
+    uint32_t x = dom_attribute_in(d, element.index, ns, url, url_len, name + k, name_len - k);
+    amb_span v = text_add(d, value, value_len);
+    if (x) {
+        amb_span old = d->attr[x].value;
+        d->attr[x].value = v;
+        dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE_IN, element.index, x, DOM_DETAIL(d, 0, 0, d->attr[x].name, dom_attr_ns_code(d, x), old, 1));
+        return DOM_OK;
+    }
+    uint32_t a = names_intern(d, name, name_len);
+    uint32_t u = ns == DOM_ATTR_NAMESPACE_OTHER ? names_intern(d, url, url_len) : 0;
+    dom_attr_h h = attr_new(d);
+    d->attr[h.index].name = a;
+    d->attr[h.index].ns = ns;
+    d->attr[h.index].url = u;
+    d->attr[h.index].value = v;
+    attributes_append(d, element.index, h.index);
+    amb_span none = { 0, 0 };
+    dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE_IN, element.index, h.index, DOM_DETAIL(d, 0, 0, a, dom_attr_ns_code(d, h.index), none, 0));
+    return DOM_OK;
+}
+
+dom_status dom_remove_attribute_in(dom_document *d, dom_node_h element, dom_attr_namespace ns, const char *url, size_t url_len,
+                                   const char *name, size_t name_len) {
+    dom_status st = dom_check_remove_attribute_in(d, element, ns, url, url_len, name, name_len);
+    if (st != DOM_OK) return st;
+    uint32_t x = dom_attribute_in(d, element.index, ns, url, url_len, name, name_len);
+    if (!x) return DOM_NOT_FOUND;
+    amb_span old = d->attr[x].value;
+    uint32_t a = d->attr[x].name, code = dom_attr_ns_code(d, x);
+    attributes_unlink(d, x);
+    attr_free(d, attr_handle(d, x));
+    dom_log_mutation(d, DOM_OP_REMOVE_ATTRIBUTE_IN, element.index, x, DOM_DETAIL(d, 0, 0, a, code, old, 1));
+    return DOM_OK;
+}
+
 dom_status dom_remove_attribute(dom_document *d, dom_node_h element, const char *name, size_t name_len) {
     dom_status st = dom_check_remove_attribute(d, element, name, name_len);
     if (st != DOM_OK) return st;
@@ -498,7 +587,7 @@ dom_status dom_remove_attribute(dom_document *d, dom_node_h element, const char 
     for (uint32_t x = d->node[element.index].first_attr; x; x = d->attr[x].next) {
         if (d->attr[x].name == a) {
             amb_span old = d->attr[x].value;
-            uint32_t ns = (uint32_t)d->attr[x].ns;
+            uint32_t ns = dom_attr_ns_code(d, x);
             attributes_unlink(d, x);
             attr_free(d, attr_handle(d, x));
             dom_log_mutation(d, DOM_OP_REMOVE_ATTRIBUTE, element.index, x, DOM_DETAIL(d, 0, 0, a, ns, old, 1));
@@ -519,8 +608,9 @@ dom_status dom_set_data(dom_document *d, dom_node_h node, const char *data, size
 }
 
 /* ---- serialization (the HTML fragment serialization algorithm, WHATWG 13.3) ----
-   An element of any of the three namespaces is written by its local name and
-   its attributes by their qualified names, so a foreign element keeps its
+   An element is written by its qualified name (Chromium's way: the standard has the
+   local name, of an element of the three namespaces) and its attributes by theirs, so
+   a foreign element keeps its
    adjusted case (foreignObject, viewBox) and an attribute in a namespace its
    prefix (xlink:href). Only HTML elements are void or hold raw text. */
 
@@ -555,10 +645,17 @@ static void dom_escape(FILE *out, const char *p, size_t n, int in_attr) {
     }
 }
 
+/* an element's prefix, when createElementNS gave it one, and the colon after it */
+static void dom_put_prefix(const dom_document *d, amb_span prefix, FILE *out) {
+    if (!prefix.len) return;
+    fwrite(text_ptr(d, prefix), 1, prefix.len, out);
+    fputc(':', out);
+}
 static void dom_open(const dom_document *d, uint32_t x, FILE *out) {
     dom_node r = d->node[x];
     if (r.kind == DOM_NODE_KIND_ELEMENT) {
         fputc('<', out);
+        dom_put_prefix(d, r.public_id, out);
         fputs(names_ptr(d, r.name), out);
         for (uint32_t a = r.first_attr; a; a = d->attr[a].next) {
             fputc(' ', out);
@@ -586,6 +683,7 @@ static void dom_close(const dom_document *d, uint32_t x, FILE *out) {
     dom_node r = d->node[x];
     if (r.kind == DOM_NODE_KIND_ELEMENT && !dom_is_void(d, x)) {
         fputs("</", out);
+        dom_put_prefix(d, r.public_id, out);
         fputs(names_ptr(d, r.name), out);
         fputc('>', out);
     }

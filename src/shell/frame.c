@@ -63,6 +63,7 @@ amb_interface(script);
 #include "../script/host.h"
 #include "../html/encoding.h"
 #include "frame.h"
+#include "document.h"
 
 /* the scroll bars' thickness, a classic one's, in CSS px */
 enum { FR_BAR = 15 };
@@ -385,7 +386,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     /* where its document comes from; the encoding its parent's URLs are in (the page's, or its
        parent frame's), which its own replace while its parts are fetched, styled and laid out */
     int penc = net_encoding();
-    char pbase[8400], pown[8400], url[8400], final[8400], type[512];
+    char pbase[8400], pown[8400], url[8400], final[8400], type[512], found[200];
     fr_base(fs, tnt, page, pk, pbase, sizeof pbase);
     fr_own_url(fs, tnt, page, pk, pown, sizeof pown);
     uint32_t sd = fr_attr(pd, x, "srcdoc"), sa = fr_attr(pd, x, "src");
@@ -394,6 +395,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     int scripts = allowed && (!(f->sandbox & SH_SANDBOX) || (f->sandbox & SH_SANDBOX_SCRIPTS));
     vector<char> body;
     type[0] = 0;
+    snprintf(found, sizeof found, "text/html");
     fi->source = NET_FRAME_SOURCE_BLANK;
     fi->outcome = NET_FRAME_OUTCOME_LOADED;
     snprintf(url, sizeof url, "about:blank");
@@ -477,7 +479,9 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     } else if (fi->outcome != NET_FRAME_OUTCOME_FAILED) {
         html_set_scripting(scripts);
         html_set_srcdoc(srcdoc);
-        html_parse_bytes(&fs->p[i], &fs->d[i], data(body), len(body), type, strlen(type), is_file);
+        if (srcdoc) html_parse_bytes(&fs->p[i], &fs->d[i], data(body), len(body), type, strlen(type), is_file);
+        else if (amb_document_make(&fs->p[i], &fs->d[i], len(body) ? data(body) : "", len(body), type, final, W, H, found, sizeof found) == AMB_DOC_NONE)
+            fr_blank(&fs->d[i]);        /* what a browser saves: the frame stays empty */
         html_set_srcdoc(0);
         html_set_scripting(1);
         if (fs->p[i].encoding_len > 1 && scripts) {
@@ -500,7 +504,9 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     fn->resource[pr].kind = NET_KIND_DOCUMENT;
     fn->resource[pr].outcome = fi->outcome == NET_FRAME_OUTCOME_FAILED ? NET_OUTCOME_NO_SUCH_FILE : NET_OUTCOME_OK;
     fn->resource[pr].status = 200;
-    fn->resource[pr].type = text_add(fn, "text/html", 9);
+    fn->resource[pr].type = text_add(fn, found, strlen(found));
+    /* an image's document shows the image it came as (src/net/net.c) */
+    if (strncmp(found, "image/", 6) == 0) fn->resource[pr].body = bytes_add(fn, data(body), len(body));
     fs->hs[i].page = pr;
     fs->hs[i].denied = denied;
     if (srcdoc || blank) {

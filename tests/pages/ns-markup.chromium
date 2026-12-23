@@ -1,0 +1,113 @@
+a &amp; b &lt; c &gt; d " e ' f &nbsp; g   h &amp;amp; ­ ​ 😀
+<div id="h" q="a &amp; b &lt; c &gt; d &quot; e ' f &nbsp; g
+h	i &amp;amp;"></div>
+raw style <style>a<b> &   "q"</style>
+raw script <script>a<b> &   "q"</script>
+raw xmp <xmp>a<b> &   "q"</xmp>
+raw iframe <iframe>a<b> &   "q"</iframe>
+raw noembed <noembed>a<b> &   "q"</noembed>
+raw noframes <noframes>a<b> &   "q"</noframes>
+raw plaintext <plaintext>a<b> &   "q"</plaintext>
+raw noscript <noscript>a<b> &   "q"</noscript>
+raw textarea <textarea>a&lt;b&gt; &amp; &nbsp; "q"</textarea>
+raw title <title>a&lt;b&gt; &amp; &nbsp; "q"</title>
+raw pre <pre>a&lt;b&gt; &amp; &nbsp; "q"</pre>
+raw listing <listing>a&lt;b&gt; &amp; &nbsp; "q"</listing>
+raw option <option>a&lt;b&gt; &amp; &nbsp; "q"</option>
+raw template <template></template>
+raw svg <svg>a&lt;b&gt; &amp; &nbsp; "q"</svg>
+raw svg style <style>a&lt;b&gt; &amp; "q"</style>
+raw svg script <script>a&lt;b&gt; &amp; "q"</script>
+raw svg xmp <xmp>a&lt;b&gt; &amp; "q"</xmp>
+raw svg title <title>a&lt;b&gt; &amp; "q"</title>
+void area <area>
+void base <base>
+void br <br>
+void col <col>
+void embed <embed>
+void hr <hr>
+void img <img>
+void input <input>
+void link <link>
+void meta <meta>
+void source <source>
+void track <track>
+void wbr <wbr>
+void param <param>
+void basefont <basefont>
+void bgsound <bgsound>
+void frame <frame>
+void keygen <keygen>
+void command <command></command>
+void image <image></image>
+void menuitem <menuitem></menuitem>
+void nextid <nextid></nextid>
+void with a child <br> 
+svg void name <br></br>
+newline pre ["<pre>\nx</pre>","x"]
+newline textarea ["<textarea>\nx</textarea>","x"]
+newline listing ["<listing>\nx</listing>","x"]
+<!-- c -- d --><p>x</p><!---->
+<!-- c -- d --><p>x</p><!----><!--a>b-->
+in div <tr><td>x</td></tr> x
+in table <tr><td>x</td></tr> <tbody><tr><td>x</td></tr></tbody>
+in tbody <tr><td>x</td></tr> <tr><td>x</td></tr>
+in tr <td>x<th>y <td>x</td><th>y</th>
+in td <td>x x
+in select <option>a<option>b<div>c <option>a</option><option>b<div>c</div></option>
+in p <p>a<div>b</div> <p>a</p><div>b</div>
+in ul <li>a<li>b <li>a</li><li>b</li>
+in textarea a<b>c</b> a&lt;b&gt;c&lt;/b&gt;
+in title a<b>c</b> a&lt;b&gt;c&lt;/b&gt;
+in script a<b>c</b> a<b>c</b>
+in style a<b>c</b> a<b>c</b>
+in head <title>t</title><p>x <title>t</title><p>x</p>
+in html <p>x <head></head><body><p>x</p></body>
+in html <head><title>t</title></head><body class=q>y <head><title>t</title></head><body class="q">y</body>
+in body <body class=z><p>x <p>x</p>
+in frameset <frame> <frame>
+in colgroup <col><p>x <col>
+in caption <tr>x<p>y x<p>y</p>
+in noscript <p>x</p> <p>x</p>
+in iframe <p>x</p> <p>x</p>
+in option a<option>b a<option>b</option>
+in button a<button>b a<button>b</button>
+in a x<a>y x<a>y</a>
+in form <form><input></form> <input>
+in plaintext a<b>c a<b>c
+in svg <rect/>x <rect>x</rect>
+in template <tr><td>x <tr><td>x</td></tr>
+in h:x <p>x <p>x</p>
+in svg of http://www.w3.org/2000/svg <rect/><lineargradient id=a viewbox=b></lineargradient>x <rect></rect><linearGradient id="a" viewBox="b"></linearGradient>x
+in g of http://www.w3.org/2000/svg <path d="M0 0"><title>a<b>c</b></title><p>y <path d="M0 0"><title>a<b>c</b></title></path><p>y</p>
+in foreignObject of http://www.w3.org/2000/svg <p>x<rect/> <p>x<rect></rect></p>
+in title of http://www.w3.org/2000/svg <p>x</p><rect/> <p>x</p><rect></rect>
+in desc of http://www.w3.org/2000/svg <svg><g/></svg> <svg><g></g></svg>
+in math of http://www.w3.org/1998/Math/MathML <mi>x</mi><mrow/> <mi>x</mi><mrow></mrow>
+in mi of http://www.w3.org/1998/Math/MathML <b>x</b><mi>y <b>x</b><mi>y</mi>
+in annotation-xml of http://www.w3.org/1998/Math/MathML <p>x <p>x</p>
+in style of http://www.w3.org/2000/svg a<b>c</b> a<b>c</b>
+in script of http://www.w3.org/2000/svg a<b>c</b> a<b>c</b>
+in q of urn:x <b>x</b><rect/> <b>x</b><rect></rect>
+in div of null <b>x</b><rect/> <b>x</b><rect></rect>
+svg children http://www.w3.org/2000/svg,circle,circle
+table child 1TBODY
+<p>in <b>t</b></p><template><i>nested</i></template> 0 <template id="tp"><p>in <b>t</b></p><template><i>nested</i></template></template>
+<tr><td>new</td></tr> 0 <template id="tp"><tr><td>new</td></tr></template> true
+<tr><td>new</td></tr> 1 <template id="tp"><tr><td>new</td></tr></template>
+clone <template id="tp"><tr><td>new</td></tr></template>
+clone flat <template id="tp"></template>
+made <li>x</li>0
+<table><tbody><tr><td>c</td></tr><tr id="r"><td>d</td><td>a</td><td>e</td></tr><tr><td>b</td></tr></tbody></table>
+adjacent where SyntaxError: Failed to execute 'insertAdjacentHTML' on 'Element': The value provided ('nowhere') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.
+adjacent case 4
+adjacent no parent NoModificationAllowedError: Failed to execute 'insertAdjacentHTML' on 'Element': The element has no parent.
+adjacent root NoModificationAllowedError: Failed to execute 'insertAdjacentHTML' on 'Element': The element has no parent.
+adjacent html <p>x</p>
+<p class="A" id="I" onclick="x" data-q="1">x</p><svg viewBox="0 0 1 1" preserveAspectRatio="none" xlink:href="a"></svg>
+<p>a<b>b<i>c</i></b><i>d</i>e</p>
+"x\ny\nzw"
+""
+undefined
+&lt;&nbsp;©A¬it;&amp;unknown; 17
+<p:q xlink:href="h" r:s="t">&lt;</p:q> &lt;

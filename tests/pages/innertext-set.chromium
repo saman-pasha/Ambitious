@@ -1,0 +1,32 @@
+innerText = "": 0  | 
+innerText = "a": 1 "a" | a
+innerText = "a\nb": 3 "a" BR "b" | a<br>b
+innerText = "\n": 1 BR | <br>
+innerText = "a\r\nb\rc\n\nd": 8 "a" BR "b" BR "c" BR BR "d" | a<br>b<br>c<br><br>d
+innerText = "<b>&amp;": 1 "<b>&amp;" | &lt;b&gt;&amp;amp;
+innerText = null: 0  | 
+innerText = undefined: 1 "undefined" | undefined
+innerText = 5: 1 "5" | 5
+innerText = " x  y ": 1 " x  y " |  x  y 
+innerText = {}: 1 "obj" | obj
+TypeError: Failed to set the 'innerText' property on 'HTMLElement': Cannot convert a Symbol value to a string
+same text node false "again"
+childList:DIV +3 -0 | childList:DIV +1 -3 | childList:DIV +1 -1 | childList:DIV +0 -1
+outerText a<b>x</b>c = "Q": ok "aQc"
+outerText <i></i><b>x</b><i></i> = "Q": ok I "Q" I
+outerText a<b>x</b>c = "Q\nR": ok "aQ" BR "Rc"
+outerText a<b>x</b>c = "": ok "ac"
+outerText <b>x</b>c = "\n": ok BR "c"
+outerText a<b>x</b> = "\nz\n": ok "a" BR "z" BR
+outerText a<b>x</b>c = null: ok "ac"
+outerText a<b>x</b>c = undefined: ok "aundefinedc"
+outerText <i>1</i><b>x</b> = "": ok I ""
+NoModificationAllowedError: Failed to set the 'outerText' property on 'HTMLElement': The element has no parent.
+"qxr"
+a<br>b 2 "a" BR "b"
+"p{" BR "color:red}"
+0 x innerText
+function function true true function function
+"A title here" " A  title\n here " " A  title\n here "
+whole<br>body
+<html>root</html> null

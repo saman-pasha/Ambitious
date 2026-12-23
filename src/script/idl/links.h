@@ -21,7 +21,7 @@ enum {
     HTMLImageElement_currentSrc = 15,
     Node_baseURI = 16,
     HTMLBaseElement_href = 17,
-    AREA_links = 6
+    AREA_links = 8
 };
 jv script_links_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_links_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

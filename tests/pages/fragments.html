@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Fragments, a template's contents, nodes brought and copied, roots and places</title>
+<div id=host><p id=a>a</p><p id=b>b</p></div>
+<template id=t><li class=x>one</li>two<template id=in><b>deep</b></template><script>console.log('never: in a template')</script></template>
+<div id=out></div>
+<script>
+const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i);
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
+const kids = (n) => [...n.childNodes].map((c) => c.nodeType === 3 ? JSON.stringify(c.data) : c.nodeType === 11 ? '#' : c.nodeName.toLowerCase() + (c.id ? '#' + c.id : '')).join(' ');
+const html = (n) => { const d = document.createElement('div'); d.append(n.cloneNode(true)); return d.innerHTML; };
+// ---- a fragment, made
+{
+  const f = document.createDocumentFragment();
+  log(String(f), f.nodeType, f.nodeName, f.nodeValue, f.textContent === '', f.parentNode, f.isConnected, f.ownerDocument === document, f instanceof DocumentFragment, f instanceof Node);
+  log(new DocumentFragment() instanceof DocumentFragment, new DocumentFragment().ownerDocument === document, Object.prototype.toString.call(f));
+  t('without new', () => DocumentFragment());
+  f.append('x', document.createElement('i'), 'y'); f.appendChild(document.createElement('b')).id = 'bb';
+  log(kids(f), f.childElementCount, f.firstElementChild.tagName, f.lastElementChild.id, f.children.length, f.querySelector('b').id, f.querySelectorAll('*').length, f.getElementById('bb') === f.lastChild, f.contains(f.lastChild), f.textContent);
+  const i = f.querySelector('i'), r = $('host').appendChild(f);
+  log(r === f, kids(f), kids($('host')), i.parentNode.id, i.isConnected);
+  f.append(i); log(kids(f), kids($('host')));
+  $('host').insertBefore(f, $('b')); log(kids($('host')), f.hasChildNodes());
+  f.append('1', '2'); $('host').replaceChild(f, i); log(kids($('host')));
+  f.append(document.createElement('u'), 'z'); $('a').before(f); log(kids($('host')));
+  f.append('after'); $('b').after(f, 'and'); log(kids($('host')));
+  f.append(document.createElement('s'), document.createElement('q')); $('bb').replaceWith(f); log(kids($('host')));
+  f.append('only'); $('host').replaceChildren(f); log(kids($('host')));
+  $('host').appendChild(f); log('an empty one', kids($('host')));
+  f.append('p'); $('host').prepend(f, 'q'); log(kids($('host')));
+}
+// ---- what it refuses
+{
+  const f = document.createDocumentFragment(), d = document.createElement('div'); f.append(d);
+  t('into its own', () => d.appendChild(f)); t('into itself', () => f.appendChild(f)); log(kids(f));
+  t('a text takes none', () => document.createTextNode('x').appendChild(f));
+  t('a document in it', () => f.appendChild(document)); t('a doctype in it', () => f.appendChild(document.doctype)); log(document.doctype && document.doctype.parentNode === document);
+  t('before none of its', () => $('host').insertBefore(f, document.body)); log(kids(f));
+  const s = document.createElement('div'), sr = s.attachShadow({ mode: 'open' }); sr.innerHTML = '<p>s</p>';
+  t('a shadow root', () => kids(d.appendChild(sr)) + '|' + kids(d)); t('cloned', () => sr.cloneNode(true)); t('an object', () => f.appendChild({})); t('nothing', () => f.appendChild(null)); t('no argument', () => f.appendChild());
+}
+// ---- a template's contents
+{
+  const c = $('t').content;
+  log(String(c), c === $('t').content, kids(c), $('t').childNodes.length, c.querySelector('#in').content.textContent, c.isConnected, c.parentNode, document.getElementById('in'), document.querySelectorAll('b').length);
+  log(html(c), $('t').innerHTML === html(c));
+  const n = c.cloneNode(true); log(n === c, n.nodeType, kids(n), kids(c.cloneNode(false)), n.querySelector('#in').content.childNodes.length);
+  const m = document.importNode(c, true); log(kids(m), m.ownerDocument === document, m.firstChild.ownerDocument === document, m.querySelector('#in').content.textContent, kids(document.importNode(c)));
+  m.querySelector('script').remove(); $('out').append(m); log($('out').innerHTML, $('out').querySelector('li').isConnected);
+  c.firstChild.textContent = 'changed'; log($('t').innerHTML);
+  const e = document.createElement('template'); log(e.content.nodeType, e.content.childNodes.length); e.innerHTML = '<tr><td>1</td></tr>text'; log(kids(e.content), kids(e), e.innerHTML);
+  e.content.append(document.createElement('p')); log(e.innerHTML); e.append('child'); log(e.innerHTML, e.childNodes.length, e.textContent);
+  t('set', () => { e.content = 1; return e.content.nodeType; });
+  t('into its own contents', () => e.content.append(e));
+  $('out').replaceChildren(e.content); log($('out').innerHTML, e.content.childNodes.length, e.content.nodeType);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'template'); log(svg.content);
+  t('of a div', () => document.createElement('div').content);
+  t('a stranger', () => Object.getOwnPropertyDescriptor(HTMLTemplateElement.prototype, 'content').get.call(document.body));
+}
+// ---- brought from elsewhere
+{
+  const p = $('out').appendChild(document.createElement('p')); p.innerHTML = '<i a=1>x</i>';
+  const q = document.importNode(p); log(q.outerHTML, document.importNode(p, true).outerHTML, q.parentNode, document.importNode(document.createTextNode('t')).data, document.importNode(p, false).childNodes.length);
+  t('a document', () => document.importNode(document)); t('no node', () => document.importNode({})); t('none', () => document.importNode());
+  log(document.adoptNode(p) === p, p.parentNode, $('out').contains(p)); t('a document', () => document.adoptNode(document)); t('no node', () => document.adoptNode(1));
+  const s = document.createElement('div'), sr = s.attachShadow({ mode: 'open' }); t('a shadow root', () => document.adoptNode(sr)); t('a shadow root', () => document.importNode(sr));
+  const f = document.createDocumentFragment(); f.append('k'); log(document.adoptNode(f) === f, f.childNodes.length);
+}
+// ---- the root, the place
+{
+  const f = document.createDocumentFragment(), d = document.createElement('div'), e = document.createElement('i'); d.append(e, 'x'); 
+  log(document.body.getRootNode() === document, d.getRootNode() === d, e.getRootNode() === d, document.getRootNode() === document); f.append(d); log(e.getRootNode() === f);
+  const s = document.body.appendChild(document.createElement('div')), sr = s.attachShadow({ mode: 'open' }); sr.innerHTML = '<p><b></b></p>'; const b = sr.querySelector('b');
+  log(b.getRootNode() === sr, b.getRootNode({ composed: true }) === document, b.getRootNode({}) === sr, b.getRootNode(null) === sr, sr.getRootNode() === sr, sr.getRootNode({ composed: true }) === document); t('1', () => b.getRootNode(1));
+  log($('t').content.firstChild.getRootNode() === $('t').content);
+  const c = (x, y) => x.compareDocumentPosition(y), one = document.body.firstElementChild;
+  log(c(one, one), c(document, one), c(one, document), c(one, one.nextElementSibling), c(one.nextElementSibling, one), c(d, e), c(e, d), c(e, d.lastChild), c(document.head, document.body), c(document.body, document.head.firstChild));
+  const x = c(d, one), y = c(one, d); log((x & 1) === 1, (x & 32) === 32, [2, 4].includes(x & 6), [2, 4].includes(y & 6), (x & 6) !== (y & 6)); log(Node.DOCUMENT_POSITION_CONTAINED_BY, one.DOCUMENT_POSITION_PRECEDING); t('no node', () => c(one, null)); s.remove();
+  log(one.isSameNode(one), one.isSameNode(document.body), one.isSameNode(null));
+}
+// ---- equal, and made whole
+{
+  const m = (s) => { const d = document.createElement('div'); d.innerHTML = s; return d; };
+  log(m('<p a=1 b=2>x</p>').isEqualNode(m('<p b=2 a=1>x</p>')), m('<p a=1>x</p>').isEqualNode(m('<p a=2>x</p>')), m('<p>x').isEqualNode(m('<p>y')), m('<p>x').isEqualNode(m('<p>x<i></i>')), m('<!--c-->').isEqualNode(m('<!--c-->')), m('<!--c-->').isEqualNode(m('<!--d-->')), m('x').isEqualNode(null), m('<svg viewBox="0 0 1 1"/>').isEqualNode(m('<svg viewbox="0 0 1 1"/>')), m('<template>a</template>').isEqualNode(m('<template>b</template>')));
+  const d = document.createElement('div'), i = document.createElement('i'); d.append('a', '', 'b', i, '', 'c', 'd'); i.append('', ''); const first = d.firstChild; d.normalize(); log(kids(d), kids(i), first.data, first === d.firstChild, d.childNodes.length);
+  const k = document.createElement('div'); k.append('', document.createElement('b'), ''); k.normalize(); log(kids(k));
+}
+// ---- scripts of a fragment run once all of it is in
+{
+  const f = document.createDocumentFragment(); for (const n of [1, 2]) { const s = document.createElement('script'); s.textContent = `console.log('script ${n}', kids($('out')));`; f.append(s); } f.append(document.createElement('hr')); $('out').replaceChildren(); $('out').append(f);
+}
+// ---- what a watcher is told
+{
+  const w = document.body.appendChild(document.createElement('section')); w.innerHTML = '<p></p><i></i>'; const f = document.createDocumentFragment(); f.append('1', document.createElement('b'), '2');
+  const o = new MutationObserver((rs) => { for (const r of rs) log('record', r.type, r.target.nodeName, [...r.addedNodes].map((n) => n.nodeName).join(), [...r.removedNodes].map((n) => n.nodeName).join(), r.previousSibling && r.previousSibling.nodeName, r.nextSibling && r.nextSibling.nodeName); });
+  o.observe(w, { childList: true }); o.observe(f, { childList: true }); w.insertBefore(f, w.lastChild); f.append('n'); w.replaceChild(f, w.firstChild); w.replaceChildren(); w.append('a', 'b'); w.normalize();
+}
+// ---- its shape
+for (const [i, k] of [['Document', 'createDocumentFragment'], ['Document', 'importNode'], ['Document', 'adoptNode'], ['Node', 'getRootNode'], ['Node', 'compareDocumentPosition'], ['Node', 'isEqualNode'], ['Node', 'isSameNode'], ['Node', 'normalize'], ['Element', 'insertAdjacentElement'], ['Element', 'insertAdjacentText']]) log(i, k, typeof window[i].prototype[k], window[i].prototype[k].length);
+{ const h = $('host'); h.innerHTML = '<p id=c>c</p>'; const c = $('c'), n = (id) => { const e = document.createElement('i'); e.id = id; return e; };
+  log(c.insertAdjacentElement('beforebegin', n(1)).id, c.insertAdjacentElement('AfterBegin', n(2)).id, c.insertAdjacentElement('beforeend', n(3)).id, c.insertAdjacentElement('afterend', n(4)).id, h.innerHTML); log(c.insertAdjacentText('beforeend', '<b>'), c.insertAdjacentText('afterend', 't'), h.innerHTML);
+  t('where', () => c.insertAdjacentElement('inside', n(5))); t('where', () => c.insertAdjacentText('', 'x')); t('what', () => c.insertAdjacentElement('beforeend', 'x')); log(document.createElement('p').insertAdjacentElement('afterend', n(6)), document.createElement('p').insertAdjacentText('beforebegin', 'x')); }
+</script>

@@ -922,8 +922,19 @@ static void si_unload(js_vm *vm, uint32_t n) {
         js_console(vm, 3, js_str_utf8(vm, msg, sizeof msg - 1));
     }
 }
+/* whether the answer r takes the page's place: not one without a document, nor a file a browser saves */
+int amb_document_shown(const char *src, size_t n, const char *type, const char *url);    /* src/shell/document.c */
+static int si_leaves(const net_loader *l, uint32_t r) {
+    if (l->resource[r].outcome != NET_OUTCOME_OK) return 1;
+    if (l->resource[r].status == 204 || l->resource[r].status == 205) return 0;
+    char type[300], url[512];
+    amb_span t = l->resource[r].type, u = l->resource[r].final_url, b = l->resource[r].body;
+    snprintf(type, sizeof type, "%.*s", (int)t.len, text_ptr(l, t));
+    snprintf(url, sizeof url, "%.*s", (int)u.len, text_ptr(l, u));
+    return amb_document_shown(b.len ? bytes_ptr(l, b) : "", b.len, type, url);
+}
 /* the navigation n made: beforeunload, the loader's request (the body and type kept for
-   it), the page stopped */
+   it), the page stopped, unless what came is no document */
 static void si_go(js_vm *vm, uint32_t n) {
     struct js_host *h = vm->host;
     si_unload(vm, n);
@@ -936,7 +947,7 @@ static void si_go(js_vm *vm, uint32_t n) {
                                          len(h->nav_body), hdrs, strlen(hdrs), h->page);
     h->rt->navigation[n].resource = r;
     h->rt->navigation[n].status = h->nt->resource[r.index].status;
-    h->navigated = 1;
+    h->navigated = (uint32_t)si_leaves(h->nt, r.index);
 }
 /* a navigation's record (its URL's first shown bytes: a form's GET's without the query of
    its fields, whose values are not kept); a form's planned (its task makes it), another's
@@ -1537,7 +1548,7 @@ int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t
     script_ready(vm);
     h->phase = SCRIPT_PHASE_EVENT;
     /* a press or a key activates the page (HTML 6.4.1's sticky activation); focus given alone does not */
-    if (kind != SCRIPT_ACT_FOCUS) h->activated = 1;
+    if (kind != SCRIPT_ACT_FOCUS && kind != SCRIPT_ACT_WAIT) h->activated = 1;
     int ok = 1;
     if (kind == SCRIPT_ACT_CLICK || kind == SCRIPT_ACT_DBLCLICK) ok = sh_is_elem(h->d, x) && si_click(vm, x, kind == SCRIPT_ACT_DBLCLICK ? 2 : 1);
     else if (kind == SCRIPT_ACT_FOCUS) { ok = sh_is_elem(h->d, x); if (ok) script_focus(vm, x); }
@@ -1550,7 +1561,7 @@ int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t
             si_key_named(vm, text + i, 1);
         }
     } else if (kind == SCRIPT_ACT_KEY) ok = si_key_named(vm, text, n);
-    else ok = 0;
+    else ok = kind == SCRIPT_ACT_WAIT;
     script_timers_after(vm, horizon);
     return ok;
 }

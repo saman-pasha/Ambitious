@@ -18,16 +18,18 @@ dom_contract(status([ok, stale_handle, wrong_kind, has_parent, not_a_child, woul
 %% which only its template holds (DOM 4.7, HTML 4.12.3)
 dom_contract(enum(node_kind, [document, doctype, element, text, comment, fragment])).
 
-%% an element's namespace (Infra's HTML, SVG and MathML namespaces)
-dom_contract(enum(namespace, [html, svg, mathml])).
+%% an element's namespace: Infra's HTML, SVG and MathML namespaces, or another (none, too), which only a script's
+%% createElementNS gives an element: its URL is the node's system_id
+dom_contract(enum(namespace, [html, svg, mathml, other])).
 %% a shadow root's mode: whether its host's shadowRoot shows it
 dom_contract(enum(shadow_mode, [open, closed])).
 %% how a shadow root's slots find their nodes (DOM 4.2.2.3): by the slot attribute's name,
 %% or as a script assigned them (slotAssignment manual, HTMLSlotElement's assign())
 dom_contract(enum(slot_assignment, [named, manual])).
-%% an attribute's namespace: null for no namespace, or one of the three the
-%% HTML parser gives attributes of foreign elements (HTML 13.2.6.1)
-dom_contract(enum(attr_namespace, [null, xlink, xml, xmlns])).
+%% an attribute's namespace: null for no namespace, one of the three the HTML parser
+%% gives attributes of foreign elements (HTML 13.2.6.1), or another, a script's, its URL
+%% the attribute's url
+dom_contract(enum(attr_namespace, [null, xlink, xml, xmlns, other])).
 %% a document's mode (DOM 4.5): no-quirks, or the quirks or limited-quirks mode
 %% the HTML parser sets from its DOCTYPE (HTML 13.2.6.4.1), which CSS, layout and
 %% the selectors read (the Quirks Mode Standard)
@@ -49,8 +51,8 @@ dom_contract(record(node, [
     field(data,         span(text)),       % a text or comment node's data
     field(content,      ref(node)),        % an HTML template's contents, a fragment
     field(host,         ref(node)),        % a fragment's template, or a shadow root's host
-    field(public_id,    span(text)),       % a doctype's public identifier ...
-    field(system_id,    span(text)),       % ... and its system identifier
+    field(public_id,    span(text)),       % a doctype's public identifier; an element's namespace prefix ...
+    field(system_id,    span(text)),       % ... and its system identifier; the URL of a namespace that is another
     field(doctype_ids,  u8),               % which of the two the doctype has: 1 public, 2 system
     %% an input's dirty checkedness flag (1) and, while it is set, its checkedness (2): HTML
     %% 4.10.5.4 as Chromium keeps it (src/html/forms.c), every change but its checked
@@ -81,14 +83,16 @@ dom_contract(record(attr, [
     field(name,  atom(names)),
     field(ns,    enum(attr_namespace)),
     field(value, span(text)),
-    field(next,  ref(attr))
+    field(next,  ref(attr)),
+    field(url,   atom(names))              % the URL of a namespace that is another
 ])).
 
 %% what a change was, beyond the log's entry, kept once a reader asks for it
 %% (keep_details; src/script/observe.c's MutationObserver records say it): a child's
 %% insertion or removal, its siblings there (after an insertion, before a removal); an
-%% attribute's change, its name's atom, its namespace and the value it had (had: 0 for
-%% an attribute added); a node's data change, the data it had
+%% attribute's change, its name's atom, its namespace (attr_namespace's number; another's,
+%% that number and its URL's atom) and the value it had (had: 0 for an attribute added); a
+%% node's data change, the data it had
 dom_contract(record(detail, [
     field(prev, u32),
     field(next, u32),
@@ -161,9 +165,18 @@ dom_contract(operation(create_element, [param(name, text)], handle(node),
 dom_contract(operation(create_element_ns, [param(ns, enum(namespace)), param(name, text)], handle(node),
     [pre(valid_name(name), invalid_name)],
     [creates(node)], [mutates])).
+%% an element as a script's createElementNS makes it: a namespace that may be another, by
+%% its URL (empty: none), with a prefix (empty: none)
+dom_contract(operation(create_element_named, [param(ns, enum(namespace)), param(url, text), param(prefix, text),
+                                              param(name, text)], handle(node),
+    [pre(valid_name(name), invalid_name)],
+    [creates(node)], [mutates])).
 dom_contract(operation(create_text, [param(data, text)], handle(node),
     [], [creates(node)], [mutates])).
 dom_contract(operation(create_comment, [param(data, text)], handle(node),
+    [], [creates(node)], [mutates])).
+%% a fragment of a script's, no template's and no shadow root
+dom_contract(operation(create_fragment, [], handle(node),
     [], [creates(node)], [mutates])).
 dom_contract(operation(create_doctype, [param(name, text), param(public_id, text), param(system_id, text),
                                         param(ids, u8)], handle(node),
@@ -207,6 +220,18 @@ dom_contract(operation(set_attribute_ns, [param(element, handle(node)), param(ns
     [pre(live(element), stale_handle), pre(kind_in(element, [element]), wrong_kind),
      pre(valid_name(name), invalid_name)],
     [sets(attributes, element, name)], [mutates])).
+%% an attribute by its namespace (another's by its URL) and its local name, as the DOM's
+%% methods that name both find it: set, keeping the prefix it has, or added by its qualified
+%% name; and removed
+dom_contract(operation(set_attribute_in, [param(element, handle(node)), param(ns, enum(attr_namespace)), param(url, text),
+                                          param(name, text), param(value, text)], status,
+    [pre(live(element), stale_handle), pre(kind_in(element, [element]), wrong_kind),
+     pre(valid_name(name), invalid_name)],
+    [sets(attributes, element, name)], [mutates])).
+dom_contract(operation(remove_attribute_in, [param(element, handle(node)), param(ns, enum(attr_namespace)), param(url, text),
+                                             param(name, text)], status,
+    [pre(live(element), stale_handle), pre(kind_in(element, [element]), wrong_kind)],
+    [unsets(attributes, element, name)], [mutates])).
 dom_contract(operation(remove_attribute, [param(element, handle(node)), param(name, text)], status,
     [pre(live(element), stale_handle), pre(kind_in(element, [element]), wrong_kind)],
     [unsets(attributes, element, name)], [mutates, requestable])).
@@ -300,6 +325,8 @@ dom_contract(fact(dom_first_child(handle, field(first_child)), table(node), fiel
 dom_contract(fact(dom_attr(field(owner), field(name), field(value)), table(attr), true)).
 %% an element's namespace, when it is not HTML's; a template's contents
 dom_contract(fact(dom_namespace(handle, field(ns)), table(node), (field(kind) == element, field(ns) \== html))).
+%% the URL of a namespace that is another than the three ('' for none), and the prefix there
+dom_contract(fact(dom_namespace_url(handle, field(system_id), field(public_id)), table(node), (field(kind) == element, field(ns) == other))).
 dom_contract(fact(dom_template_content(handle, field(content)), table(node), field(content) \== none)).
 %% a shadow root: its host, the root (a fragment, its tree's own), the mode; its slots'
 %% assignment, and whether it delegates focus, is clonable, serializable and declarative

@@ -4,21 +4,21 @@
 #ifndef AMB_IDL_CUSTOM_H
 #define AMB_IDL_CUSTOM_H
 enum {
-    KEPT_ei_value = 131073,   /* a field */
-    KEPT_ei_flags = 131074,   /* a field */
-    KEPT_ei_message = 131075,   /* a field */
-    KEPT_state_set = 131076,   /* a field */
-    ShadowRoot_host = 5,
-    ShadowRoot_mode = 6,
-    ShadowRoot_delegatesFocus = 7,
-    ShadowRoot_slotAssignment = 8,
-    ShadowRoot_clonable = 9,
-    ShadowRoot_serializable = 10,
-    HTMLElement_new = 11,
-    HTMLElement_attachInternals = 12,
-    Element_attachShadow = 13,
-    Element_shadowRoot = 14,
-    Element_assignedSlot = 15,
+    KEPT_ei_value = 196609,   /* a field */
+    KEPT_ei_flags = 196610,   /* a field */
+    KEPT_ei_message = 196611,   /* a field */
+    KEPT_state_set = 196612,   /* a field */
+    Element_attachShadow = 5,
+    Element_shadowRoot = 6,
+    Element_assignedSlot = 7,
+    ShadowRoot_host = 8,
+    ShadowRoot_mode = 9,
+    ShadowRoot_delegatesFocus = 10,
+    ShadowRoot_slotAssignment = 11,
+    ShadowRoot_clonable = 12,
+    ShadowRoot_serializable = 13,
+    HTMLElement_new = 14,
+    HTMLElement_attachInternals = 15,
     HTMLSlotElement_assignedNodes = 16,
     HTMLSlotElement_assignedElements = 17,
     HTMLSlotElement_assign = 18,
@@ -47,7 +47,7 @@ enum {
     CustomElementRegistry_upgrade = 41,
     Event_composedPath = 42,
     window_customElements = 43,
-    AREA_custom = 2
+    AREA_custom = 3
 };
 jv script_custom_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_custom_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);

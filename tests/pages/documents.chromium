@@ -1,0 +1,346 @@
+== /text/plain/note.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
+  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
+second	line
+third, cafÃ© â€” aÂ&nbsp;b
+
+</pre></body></html>
+-- text
+
+  First line, its  spaces kept & <b>no bold</b>
+second	line
+third, cafÃ© â€” aÂ b
+
+
+== /text/plain/latin1.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">café “quoted” € 5
+</pre></body></html>
+-- text
+café “quoted” € 5
+
+== /text/plain/latin1.txt?charset=utf-8
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">caf� �quoted� � 5
+</pre></body></html>
+-- text
+caf� �quoted� � 5
+
+== /text/plain/note.txt?charset=utf-8
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
+  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
+second	line
+third, café — a&nbsp;b
+
+</pre></body></html>
+-- text
+
+  First line, its  spaces kept & <b>no bold</b>
+second	line
+third, café — a b
+
+
+== /text/plain/utf16.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">sixteen é 中
+</pre></body></html>
+-- text
+sixteen é 中
+
+== /text/plain/bom.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">marked café
+</pre></body></html>
+-- text
+marked café
+
+== /text/plain/nul.txt
+no page
+== /text/plain/meta.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">&lt;meta charset=utf-8&gt;&lt;title&gt;t&lt;/title&gt;cafÃ©
+</pre></body></html>
+-- text
+<meta charset=utf-8><title>t</title>cafÃ©
+
+== /text/plain/empty.txt
+title: 
+<html><head></head><body></body></html>
+-- text
+
+== /text/plain/page.html
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">&lt;!DOCTYPE html&gt;&lt;title&gt;A page&lt;/title&gt;&lt;p&gt;a &lt;b&gt;page&lt;/b&gt;
+</pre></body></html>
+-- text
+<!DOCTYPE html><title>A page</title><p>a <b>page</b>
+
+== /text/plain/data.bin
+no page
+== /text/plain/tall.png
+title: tall.png (300×1200)
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>tall.png (300×1200)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/text/plain/tall.png" width="150" height="600"></body></html>
+-- text
+
+== /text/css/sheet.css
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">body { color: red }
+/* &lt;b&gt; */
+</pre></body></html>
+-- text
+body { color: red }
+/* <b> */
+
+== /text/javascript/code.js
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">if (a &lt; b &amp;&amp; c) document.write("&lt;p&gt;never&lt;/p&gt;");
+</pre></body></html>
+-- text
+if (a < b && c) document.write("<p>never</p>");
+
+== /application/x-javascript/code.js
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">if (a &lt; b &amp;&amp; c) document.write("&lt;p&gt;never&lt;/p&gt;");
+</pre></body></html>
+-- text
+if (a < b && c) document.write("<p>never</p>");
+
+== /text/markdown/note.md
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;"># A title
+
+* one
+* two
+</pre></body></html>
+-- text
+# A title
+
+* one
+* two
+
+== /text/x-anything/note.md
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;"># A title
+
+* one
+* two
+</pre></body></html>
+-- text
+# A title
+
+* one
+* two
+
+== /text/csv/table.csv
+no page
+== /application/json/data.json
+title: 
+<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "café", "list": [1, 2, {"a": null}],
+ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
+</pre><div class="json-formatter-container"></div></body></html>
+-- text
+{"name": "café", "list": [1, 2, {"a": null}],
+ "html": "<p>&amp;</p>"}
+
+== /application/ld+json/data.json
+title: 
+<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "café", "list": [1, 2, {"a": null}],
+ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
+</pre><div class="json-formatter-container"></div></body></html>
+-- text
+{"name": "café", "list": [1, 2, {"a": null}],
+ "html": "<p>&amp;</p>"}
+
+== /application/json/data.json?charset=windows-1252
+title: 
+<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "cafÃ©", "list": [1, 2, {"a": null}],
+ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
+</pre><div class="json-formatter-container"></div></body></html>
+-- text
+{"name": "cafÃ©", "list": [1, 2, {"a": null}],
+ "html": "<p>&amp;</p>"}
+
+== /application/json/empty.txt
+title: 
+<html><head></head><body></body></html>
+-- text
+
+== /image/png/small%20picture.png
+title: small picture.png (60×40)
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>small picture.png (60×40)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/small%20picture.png"></body></html>
+-- text
+
+== /image/png/wide.png
+title: wide.png (1600×900)
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>wide.png (1600×900)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/wide.png" width="800" height="450"></body></html>
+-- text
+
+== /image/png/tall.png
+title: tall.png (300×1200)
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>tall.png (300×1200)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/tall.png" width="150" height="600"></body></html>
+-- text
+
+== /image/png/data.json
+title: 
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/data.json"></body></html>
+-- text
+
+== /video/mp4/data.bin
+title: 
+<html><head><meta name="viewport" content="width=device-width"></head><body><video controls="" autoplay="" name="media" crossorigin="anonymous"><source src="http://127.0.0.1:PORT/video/mp4/data.bin" type="video/mp4"></video></body></html>
+-- text
+
+== /audio/mpeg/data.bin
+title: 
+<html><head><meta name="viewport" content="width=device-width"></head><body><video controls="" autoplay="" name="media" crossorigin="anonymous"><source src="http://127.0.0.1:PORT/audio/mpeg/data.bin" type="audio/mpeg"></video></body></html>
+-- text
+
+== /application/pdf/page.pdf
+no page
+== /application/octet-stream/note.txt
+no page
+== /font/woff2/data.bin
+no page
+== /application/x-sh/note.txt
+no page
+== /text/html/page.html
+title: A page
+<html><head><title>A page</title></head><body><p>a <b>page</b>
+</p></body></html>
+-- text
+a page
+== /text/html/page.html?attach
+no page
+== /none/none/page.html
+title: A page
+<html><head><title>A page</title></head><body><p>a <b>page</b>
+</p></body></html>
+-- text
+a page
+== /none/none/looks-html
+title: 
+<html><head></head><body><p>looks <b>like</b> HTML</p>
+</body></html>
+-- text
+looks like HTML
+== /none/none/note.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
+  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
+second	line
+third, cafÃ© â€” aÂ&nbsp;b
+
+</pre></body></html>
+-- text
+
+  First line, its  spaces kept & <b>no bold</b>
+second	line
+third, cafÃ© â€” aÂ b
+
+
+== /none/none/data.bin
+no page
+== /none/none/wide.png
+title: wide.png (1600×900)
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>wide.png (1600×900)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/none/none/wide.png" width="800" height="450"></body></html>
+-- text
+
+== /unknown/unknown/page.html
+title: A page
+<html><head><title>A page</title></head><body><p>a <b>page</b>
+</p></body></html>
+-- text
+a page
+== /nonsense/x/note.txt
+no page
+== file note.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
+  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
+second	line
+third, café — a&nbsp;b
+
+</pre></body></html>
+-- text
+
+  First line, its  spaces kept & <b>no bold</b>
+second	line
+third, café — a b
+
+
+== file latin1.txt
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">café “quoted” € 5
+</pre></body></html>
+-- text
+café “quoted” € 5
+
+== file data.json
+title: 
+<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "café", "list": [1, 2, {"a": null}],
+ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
+</pre><div class="json-formatter-container"></div></body></html>
+-- text
+{"name": "café", "list": [1, 2, {"a": null}],
+ "html": "<p>&amp;</p>"}
+
+== file sheet.css
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">body { color: red }
+/* &lt;b&gt; */
+</pre></body></html>
+-- text
+body { color: red }
+/* <b> */
+
+== file code.js
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">if (a &lt; b &amp;&amp; c) document.write("&lt;p&gt;never&lt;/p&gt;");
+</pre></body></html>
+-- text
+if (a < b && c) document.write("<p>never</p>");
+
+== file note.md
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;"># A title
+
+* one
+* two
+</pre></body></html>
+-- text
+# A title
+
+* one
+* two
+
+== file table.csv
+no page
+== file page.pdf
+no page
+== file typeless
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">words with no name
+</pre></body></html>
+-- text
+words with no name
+
+== file looks-html
+title: 
+<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">  &lt;!-- c --&gt;&lt;p&gt;looks &lt;b&gt;like&lt;/b&gt; HTML&lt;/p&gt;
+</pre></body></html>
+-- text
+  <!-- c --><p>looks <b>like</b> HTML</p>
+
+== file page.html
+title: A page
+<html><head><title>A page</title></head><body><p>a <b>page</b>
+</p></body></html>
+-- text
+a page
+== file wide.png
+title: wide.png (1600×900)
+<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>wide.png (1600×900)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="file:///ROOT/docs/wide.png" width="800" height="450"></body></html>
+-- text
+

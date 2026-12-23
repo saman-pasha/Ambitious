@@ -1,0 +1,58 @@
+<!DOCTYPE html><meta charset=utf-8>
+<!-- innertext-drawn.html: innerText beside what is drawn and has no text: SVG and MathML with and without text,
+     images, form controls; and of HTML's elements one by one. -->
+<title>t</title><body>
+<div id=a1>a<svg width=10 height=10><path d="M0 0L5 5"/></svg>b</div>
+<div id=a2>a<svg width=10 height=10><g></g></svg>b</div>
+<div id=a3>a<svg width=10 height=10><g><circle r=2 /></g></svg>b</div>
+<div id=a4>a<svg width=10 height=10><title>t</title></svg>b</div>
+<div id=a5>a<svg width=10 height=10><defs><path/></defs><use href="#x"/></svg>b</div>
+<div id=a6>a<svg width=10 height=10><image width=1 height=1 /></svg>b</div>
+<div id=a7>a<svg width=10 height=10><a><path d="M0 0"/></a></svg>b</div>
+<div id=a8>a<svg width=10 height=10><svg></svg></svg>b</div>
+<div id=a9>a<svg width=10 height=10><symbol><path/></symbol></svg>b</div>
+<div id=b1>a<svg width=10 height=10><linearGradient id=g><stop/></linearGradient></svg>b</div>
+<div id=b2>a<svg width=10 height=10><clipPath><path/></clipPath><mask><path/></mask><marker/><pattern/><filter/></svg>b</div>
+<div id=b3>a<svg width=10 height=10><text></text></svg>b</div>
+<div id=b4>a<svg width=10 height=10><rect style="display:none"/></svg>b</div>
+<div id=b5>a<svg width=10 height=10><rect style="visibility:hidden"/></svg>b</div>
+<div id=b6>a<svg width=10 height=10><style>x</style><desc>x</desc></svg>b</div>
+<div id=b7><button><svg width=10 height=10><path d="M0 0"/></svg>text</button><button>text<svg width=10 height=10><path d="M0 0"/></svg></button></div>
+<div id=b8>a <svg width=10 height=10><path d="M0 0"/></svg> b</div>
+<div id=b9>a<svg width=0 height=0><path d="M0 0"/></svg>b</div>
+<div id=c1>a<math></math>b</div>
+<div id=c2>a <math><mi>x</mi></math> b</div>
+<div id=c3>a<math><mrow></mrow></math>b</div>
+<div id=c4>a<math><mspace></mspace></math>b</div>
+<div id=c5><math><semantics><mi>x</mi><mi>y</mi><annotation>z</annotation></semantics><maction><mi>p</mi><mi>q</mi></maction><mphantom><mi>r</mi></mphantom><merror><mtext>e</mtext></merror></math></div>
+<div id=c6><math><mrow>t</mrow><mfenced><mi>u</mi></mfenced><mi> </mi></math></div>
+<div id=c7>a<math><annotation-xml>k</annotation-xml><mprescripts></mprescripts><none></none></math>b</div>
+<div id=d1>a<span style="display:inline-block"><svg width=10 height=10><path d="M0 0"/></svg></span>b</div>
+<div id=d2>a<i style="float:left"></i>b<i style="position:absolute"></i>c<i style="display:block"></i>d</div>
+<div id=d3>a<img style="float:left">b<img style="position:absolute">c</div>
+<div id=d4>a<svg style="position:absolute"><path/></svg>b</div>
+<div id=d5>a<span style="position:absolute;visibility:hidden"></span>b</div>
+<div id=d6>a<span style="position:absolute;visibility:hidden">x</span> b</div>
+<div id=d7><a href=#>x</a><span> </span><a href=#>y</a></div>
+<div id=d8><ul style="display:flex"> <li>x</li> <li>y</li></ul></div>
+<div id=d9><p>a <b> b</b> </p> <p> c</p></div>
+<div id=e1><input type=file><input type=date>x<input type=button value=v></div>
+<div id=e2>x<meter>m</meter><progress>p</progress>y</div>
+<div id=e3><select><button><selectedcontent></selectedcontent></button><option>x<option>y</select></div>
+<div id=e4>x<select><div><option>x</div><optgroup><legend>l</legend><option>y</optgroup></select>z</div>
+<div id=e5><summary>s</summary>t</div>
+<div id=e6><area>x</area><param>y</param></div>
+<div id=e7><frameset>x</frameset><noframes>nf</noframes>y<noembed>ne</noembed>z<xmp>a  <b></xmp><listing>l
+ m</listing></div>
+<div id=e8><center>a</center><font>b</font><tt>c  d</tt><dir><li>e</dir><menu><li>f</menu></div>
+<div id=e9><u>a</u><s>b</s><ins>c</ins><del>d</del><mark>e</mark><small>f</small><bdi>g</bdi><data>h</data><kbd>i</kbd><samp>j</samp><code>k  l</code></div>
+<div id=f1><hgroup><h1>a</h1><p>b</p></hgroup><main>c</main><nav>d</nav><aside>e</aside><header>f</header><footer>g</footer><article>h</article><search>i</search></div>
+<div id=f2><my-el>a</my-el><my-el>b</my-el></div>
+<div id=f3 hidden>x</div>
+<div id=f4>x<div hidden>y</div><div hidden=until-found>z</div>w</div>
+<div id=f5>x<div popover>y</div>z</div>
+<div id=f6>x<template shadowrootmode=open>y</template>z</div>
+<script>
+function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
+onload = () => setTimeout(() => { for (var e of document.body.querySelectorAll('div[id]')) T(e.id, e); }, 200);
+</script>

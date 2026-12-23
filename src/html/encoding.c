@@ -1559,7 +1559,9 @@ static int enc_detect(const char *src, size_t n, size_t high) {
     return best;
 }
 
-void html_sniff(const char *src, size_t n, const char *type, size_t type_len, int file, html_sniffed *out) {
+/* html_sniff's, of a document that is HTML's (plain 0), whose text may declare its encoding; of a text (1), which
+   declares none; of JSON (2), which is UTF-8 */
+static void enc_sniff(const char *src, size_t n, const char *type, size_t type_len, int file, int plain, html_sniffed *out) {
     int enc = -1;
     int source = HTML_ENCODING_SOURCE_DEFAULT;
     out->bom = 0;
@@ -1574,7 +1576,8 @@ void html_sniff(const char *src, size_t n, const char *type, size_t type_len, in
         enc = html_enc_of_type(type, type_len);
         if (enc >= 0) source = HTML_ENCODING_SOURCE_HTTP;
     }
-    if (enc < 0) {
+    if (enc < 0 && plain == 2) enc = HTML_ENC_UTF_8;
+    if (enc < 0 && !plain) {
         int xml = 0;
         enc = html_prescan(src, n < 1024 ? n : 1024, &xml);
         /* a meta past the first 1024 bytes: the tree builder meets it while the encoding is
@@ -1605,10 +1608,16 @@ void html_sniff(const char *src, size_t n, const char *type, size_t type_len, in
     out->source = source;
 }
 
-html_status html_parse_bytes(html_parser *p, dom_document *doc, const char *src, size_t src_len,
-                             const char *type, size_t type_len, int file) {
+void html_sniff(const char *src, size_t n, const char *type, size_t type_len, int file, html_sniffed *out) {
+    enc_sniff(src, n, type, type_len, file, 0, out);
+}
+
+/* the bytes src read in the encoding sniffed from them (plain: enc_sniff's), which is recorded in p: 1 when they are its
+   text as they are, from *from on; else 0, the text decoded into out */
+static int enc_read(html_parser *p, const char *src, size_t src_len, const char *type, size_t type_len, int file, int plain, size_t *from,
+                    vector<char> *out) {
     html_sniffed sn;
-    html_sniff(src, src_len, type, type_len, file, &sn);
+    enc_sniff(src, src_len, type, type_len, file, plain, &sn);
     size_t n = src_len - sn.bom;
     int ascii = sn.high == n;
     /* the bytes as they are, when the encoding reads them as themselves */
@@ -1624,10 +1633,23 @@ html_status html_parse_bytes(html_parser *p, dom_document *doc, const char *src,
     p->encoding[e.index].name = nm;
     p->encoding[e.index].source = (html_encoding_source)sn.source;
     p->encoding[e.index].ascii = (uint8_t)ascii;
-    if (same) return html_parse(p, doc, src + sn.bom, n);
-    vector<char> text;
-    reserve(text, n + n / 2 + 4);
-    size_t errors = html_decode(sn.enc, src + sn.bom, n, &text);
+    *from = sn.bom;
+    if (same) return 1;
+    reserve(out, n + n / 2 + 4);
+    size_t errors = html_decode(sn.enc, src + sn.bom, n, out);
     p->encoding[e.index].errors = (uint32_t)errors;
+    return 0;
+}
+html_status html_parse_bytes(html_parser *p, dom_document *doc, const char *src, size_t src_len,
+                             const char *type, size_t type_len, int file) {
+    vector<char> text;
+    size_t from = 0;
+    if (enc_read(p, src, src_len, type, type_len, file, 0, &from, &text)) return html_parse(p, doc, src + from, src_len - from);
     return html_parse(p, doc, data(text), len(text));
+}
+/* the text of a document that is not HTML's, served as type, appended to out; its encoding recorded in p */
+void html_text_bytes(html_parser *p, const char *src, size_t n, const char *type, size_t type_len, int file, vector<char> *out) {
+    size_t from = 0, e = 0;
+    while (e < type_len && type[e] != ';') e++;
+    if (enc_read(p, src, n, type, type_len, file, e >= 4 && memcmp(type + e - 4, "json", 4) == 0 ? 2 : 1, &from, out)) append_range(out, src + from, n - from);
 }

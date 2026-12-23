@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<title>Where it ends</title>
+<meta http-equiv=refresh content="600">
+<base href="docs/">
+<h1>The last page</h1>
+<p id=p>
+<button id=b onclick="this.after(' clicked')">A button</button>
+<img src="../logo.png" alt="">
+<script>p.append(location.search + location.hash, ' ', new URL('x', document.baseURI).pathname.split('/').slice(-2).join('/'));</script>

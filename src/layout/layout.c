@@ -2155,7 +2155,7 @@ static int lay_word_class(const char *s, size_t n, size_t i, size_t *bl) {
     return (c & 0xC0) == 0x80 ? 0 : 1;
 }
 /* math-auto's italic of a code point (MathML Core's italic mapping), or the code point itself */
-static uint32_t lay_math_italic(uint32_t c) {
+uint32_t lay_math_italic(uint32_t c) {
     if (c >= 'A' && c <= 'Z') return 0x1D434 + (c - 'A');
     if (c == 'h') return 0x210E;
     if (c >= 'a' && c <= 'z') return 0x1D44E + (c - 'a');

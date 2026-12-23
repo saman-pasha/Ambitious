@@ -1,0 +1,24 @@
+title set
+effects: insertion, layout, effect
+logged as an error: no price
+caught no price string
+hydrated: the same heading true
+add 2
+title to change
+title set
+add 3
+title to change
+title set
+title to change
+title set
+Clock did mount
+ticked 1
+ticked 2
+Clock updated from 2
+ticked 3
+row captured
+row clicked by INPUT
+Clock will unmount
+row captured
+cleared
+submit 

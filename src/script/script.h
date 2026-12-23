@@ -26,6 +26,7 @@
 #define AMB_SCRIPT_H
 #include <vector.pl>
 #include "../css/cssom.h"
+#include "../layout/text.h"
 
 /* a live collection (DOM 4.2.10): what it holds under its root, and a cache of its
    length and of the last item read, valid at the versions of the DOM it was read at */
@@ -45,6 +46,12 @@ typedef struct sh_list {
 typedef struct sh_vbox { uint32_t node, kind; double x, y, w, h, m[4], b[4], p[4]; } sh_vbox;
 /* a fragment of a line: its NODE (a text, an atomic or an inline element), its line */
 typedef struct sh_vfrag { uint32_t node, line; double x, y, w, h; } sh_vfrag;
+/* a part an element asked for, come or not (src/script/parts.c): the element and its generation, ok 1 when it came,
+   the loader's record of a sheet or an image, done 1 once its load or error is fired */
+typedef struct sh_part_event { uint32_t x, gen, ok, r, done; } sh_part_event;
+/* an attribute that a script has as a node (src/script/attrs.c): the element it is of (0: nobody's) and its generation,
+   its namespace, its qualified name and another namespace's URL, atoms of the document's names */
+typedef struct sh_attr_node { uint32_t elem, gen, ns, name, url; } sh_attr_node;
 /* a computed value of a style: its property (the CSS module's), unit and number, how it
    came (declared, inherited, initial), its TEXT in the view's own; a style's values are a
    run ended by one of prop ~0 */
@@ -97,6 +104,12 @@ typedef struct sh_mo { uint32_t obj, fn, run, rec; } sh_mo;
    names, TEXT in the host's filter text; transient: one a removal gave the node, from the
    registration source (a RECORD: its place plus one); whether it is live. No root */
 typedef struct sh_mreg { uint32_t mo, node, gen, opts, foff, flen, transient, source, live, spare; } sh_mreg;
+/* an element an IntersectionObserver or a ResizeObserver observes (src/script/sight.c): the observer (an OBJECT, a root
+   while it is live) and its number among them, the NODE and its generation, the run that asked for it; whether it is of
+   its size, and of which box; whether it is live, whether a frame found it changed; how many of its thresholds it had
+   passed at the last look (-1: none taken) and whether it was visible, its entries not told yet (an array, a root; 0
+   none); its box's size as last told */
+typedef struct sh_sight { uint32_t obs, serial, node, gen, run, resize, box, live, due, visible, told; int at; double w, h; } sh_sight;
 /* a record waiting in its observer's queue: its observer (a RECORD, as a registration's),
    its type, its target and siblings, NODEs each with its generation, its attribute's name
    (the DOM's name, no atom) and namespace, its old value (had: one is given; a span of
@@ -157,9 +170,10 @@ uint32_t script_select(const dom_document *d, const char *sel, size_t n);
 void script_settle(js_vm *vm);
 /* a user's action at the page after its scripts (src/script/input.c): a click at the
    element x, a double click, focus given it, text typed into it (clicked first), a key
-   pressed (text: its name, Enter, Tab, Shift+A ...); then the timers they set, as far as
-   horizon ms past now. 0 when there is no such element, or the page navigated away */
-enum { SCRIPT_ACT_CLICK = 1, SCRIPT_ACT_DBLCLICK, SCRIPT_ACT_FOCUS, SCRIPT_ACT_TYPE, SCRIPT_ACT_KEY };
+   pressed (text: its name, Enter, Tab, Shift+A ...), or none, time passing alone; then the
+   timers they set, as far as horizon ms past now. 0 when there is no such element, or the
+   page navigated away */
+enum { SCRIPT_ACT_CLICK = 1, SCRIPT_ACT_DBLCLICK, SCRIPT_ACT_FOCUS, SCRIPT_ACT_TYPE, SCRIPT_ACT_KEY, SCRIPT_ACT_WAIT };
 int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t n, double horizon);
 /* the encoding the document was decoded with, by its name (the parser's record): its
    forms submit in it, document.characterSet names it. Unset, UTF-8 */
@@ -269,6 +283,10 @@ struct js_host {
     vector<uint32_t> vbox;
     vector<sh_vbox> vboxes;
     vector<sh_vfrag> vfrags;
+    /* the page's text as it is rendered (src/layout/text.c), made with each view once a script has asked for one
+       (view_text): innerText's */
+    uint32_t view_text;
+    page_text ptext;
     /* the network (src/script/fetch.c): requests, responses, headers, their text; the
        native function that runs the host's tasks from the timers' queue, a ROOT */
     vector<sh_req> reqs;
@@ -312,6 +330,13 @@ struct js_host {
     vector<uint32_t> mnodes;
     vector<char> mfilter;
     uint32_t mreg_live, mo_pos, mo_queued, mo_fn;
+    /* what is observed of the layout (src/script/sight.c), in the order it was asked for, and how many live; the observers
+       (ROOTs) with entries to be called with, the observers made so far; whether a frame is asked for, something is
+       observed anew, a frame is at work, the timer that runs is a frame's callback; the DOM's revision at the last look */
+    vector<sh_sight> sights;
+    vector<uint32_t> sight_wait;
+    uint32_t nsights, sight_serial, sight_asked, sight_new, sight_busy, in_frame;
+    uint64_t sight_rev;
     /* custom elements: the definitions, the elements' states and each NODE's place among
        them (plus one), the construction stack (the NODEs being upgraded, ~0 once
        constructed), whenDefined's waiting promises (three a promise: the promise, a ROOT
@@ -405,6 +430,16 @@ struct js_host {
     uint32_t parse_nodes;
     vector<sh_sbase> sbase;
     uint32_t base_told, denied;
+    /* the parts elements ask for while the page lives (src/script/parts.c): on once the parse's scripts begin, the DOM's
+       log read as far as pt_pos, the events due or fired, each link that asked for something and whether the document
+       had it at the last look */
+    uint32_t pt_on, pt_pos;
+    /* the attributes that are nodes (src/script/attrs.c), on once there is one, the DOM's log read as far as at_pos for
+       those that went; the log's part that copied a template's contents, whose custom elements wait (custom.c) */
+    uint32_t at_on, at_pos, ce_from, ce_to;
+    vector<sh_attr_node> at_nodes;
+    vector<sh_part_event> pt_events;
+    vector<uint32_t> pt_links, pt_there;
     /* the CSS Object Model (src/script/cssom.c): the page's sheets, rules and declarations as its
        scripts reach them (src/css/cssom.h says each field), their wrappers ROOTs while the page
        lives */

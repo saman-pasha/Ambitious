@@ -1,6 +1,8 @@
 #!/bin/sh
 # tests/integ/script.sh -- a page's scripts through the engine and its bindings.
-# First the DOM interop pages' consoles, and the live collections' page's, each line
+# First the DOM interop pages' consoles, the live collections' page's, the tree's by
+# namespaces, attributes as nodes, fragments and walkers (ns, ns-attrs, ns-markup, attrs,
+# fragments, walkers), and what is observed of the layout (intersect, resize), each line
 # as Chromium writes it (their expected consoles: tests/pages/NAME.chromium, from
 # tools/bench/console.js). Then
 # the counter: what its script did, the button clicked twice and the page queried
@@ -14,7 +16,7 @@ amb() { sh "$AMB_ROOT/bin/ambitious" "$@" 2>&1 | sed "s|$AMB_ROOT|ROOT|g"; }
 pages="$AMB_ROOT/tests/pages"
 # a page's console as Chromium's is written: its messages, then its uncaught errors
 console() { amb script "$1" | sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' > "$work/c.txt"; amb script "$1" | sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' >> "$work/c.txt"; }
-for i in interop interop2 lists; do
+for i in interop interop2 lists ns ns-attrs ns-markup attrs fragments walkers intersect resize; do
   echo "-- the $i page's console, against Chromium's:"
   console "$pages/$i.html"
   if cmp -s "$pages/$i.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"

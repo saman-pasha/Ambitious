@@ -298,6 +298,9 @@ static const char css_ua_sheet[] =
        canvas (HTML 15.3.3) */
     "details:not([open]) > :not(summary:first-of-type) { display: none }\n"
     "dialog:not([open]) { display: none }\n"
+    /* (a popover: none can be opened, showPopover() is not there) */
+    "[popover] { position: fixed; inset: 0; width: fit-content; height: fit-content; margin: auto; border: solid; padding: 0.25em; overflow: auto; background-color: Canvas; color: CanvasText }\n"
+    "[popover]:not(dialog[open]) { display: none }\n"
     "dialog { position: absolute; left: 0; right: 0; width: fit-content; height: fit-content; margin: auto; border: solid; padding: 1em; background-color: Canvas; color: CanvasText }\n"
     /* the form controls: -webkit-small-control's font (13.333px Arial on Linux), their own spacing and alignment,
        and each kind's box, as Chromium's sheet gives them */

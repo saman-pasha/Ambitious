@@ -1,0 +1,44 @@
+<!DOCTYPE html><meta charset=utf-8>
+<!-- innertext-case.html: text-transform in innerText: where a word begins for capitalize, across inline boxes,
+     inline-blocks, replaced and positioned ones; letters whose case is more than one letter. -->
+<style>.c{text-transform:capitalize}.ib{display:inline-block}.f{float:left}.a{position:absolute}.g::before{content:"x"}.u::after{content:"y"}</style><body>
+<div id=h></div>
+<script>
+var h = document.getElementById('h');
+function t(s) { h.innerHTML = s; var e = h.querySelector('[id=x]') || h.firstElementChild; console.log(s + ' => ' + JSON.stringify(e.innerText)); }
+t('<p class=c>he<span class=ib>x</span>llo');
+t('<p class=c>he<span class=ib></span>llo');
+t('<p class=c>he<span class=ib><div>q</div></span>llo');
+t('<p class=c>he<span class=f>x</span>llo');
+t('<p class=c>he<span class=a>x</span>llo');
+t('<p class=c>he<span class=a></span>llo');
+t('<p class=c>he<img>llo');
+t('<p class=c>he<b></b>llo');
+t('<p class=c>he<b hidden>a </b>llo');
+t('<div class=c><div>ab</div>cd<div>ef</div>gh</div>');
+t('<p class="c g">abc');
+t('<p class=c>a<b class=g>bc</b>de');
+t('<p class=c>a<b class=u>b</b>de');
+t('<p class=c>ab<wbr>cd');
+t('<p class=c>ab<!-- -->cd');
+t('<p class=c>ab <!-- -->cd');
+t('<p class=c>ab<input>cd<button>ef</button>gh');
+t('<p class=c>ab<svg width=5 height=5></svg>cd');
+t('<p class=c>ab<svg width=50 height=5><text>q</text></svg>cd');
+t('<table class=c><td>ab<td>cd</table>');
+t('<p class=c><span>a</span><span>b</span> <span>c</span>');
+t('<p class=c>ab<select><option>zz</select>cd');
+t('<ul class=c><li>one two<li>three</ul>');
+t('<p>ab<span class=c>cd</span>ef');
+t('<p>ab <span class=c>cd</span>ef');
+t('<p style="text-transform:uppercase">stra\u00dfe <span style="text-transform:none">stra\u00dfe</span>');
+t('<p style="text-transform:lowercase">\u039F\u0394\u039F\u03A3 \u03A3 A\u03A3B');
+t('<p class=c>\u00dfa \u01c6a \ufb01x \u0149a');
+t('<p class=c>\u10d0\u10d1 \u13a0\uab70 \u{10428}a');
+t('<p style="text-transform:uppercase">\u10d0\u10d1 \u{10428}\u1e9e\u0149');
+t('<p class=c>1st 2nd a1b _x -y (z) [w] "q" \u2018r\u2019 \u00abs\u00bb a/b a&amp;b a+b a=b a@b x:y x;y x,y 1,a 1.a a.1');
+t('<p class=c>don\u2019t o\'clock l\'eau rock\'n\'roll \'tis');
+t('<p class=c>\u4e2d\u6587abc abc\u4e2d \u30ababc');
+t('<p class=c>a\u0301b e\u0301 \u0301x');
+t('<p class=c>caf\u00e9 \u00e9cole na\u00efve');
+</script>

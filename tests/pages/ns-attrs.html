@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<title>attributes in namespaces</title>
+<!-- ns-attrs.html: an attribute by its namespace and local name (src/script/names.c): the parser's xlink:href and xml:lang, a
+     script's; the case of a name, kept but for HTML's elements; the names refused, in Chromium's words. -->
+<body><svg id=s viewBox="0 0 9 9" xlink:href="#a" xml:lang="en" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" gradientunits=x><use/></svg><div id=d Title=T xlink:href=q xml:lang=fr a:b=c></div>
+<script>
+const log = (...x) => console.log(...x), $ = (id) => document.getElementById(id);
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message, e instanceof DOMException, e.code); } };
+const SVG = 'http://www.w3.org/2000/svg', HTML = 'http://www.w3.org/1999/xhtml', XLINK = 'http://www.w3.org/1999/xlink', XML = 'http://www.w3.org/XML/1998/namespace', XMLNS = 'http://www.w3.org/2000/xmlns/';
+const all = (e) => e.getAttributeNames().map((n) => n + '=' + e.getAttribute(n)).join('  ') + ' of xlink ' + e.getAttributeNS(XLINK, 'href');
+const s = $('s'), d = $('d'); log(all(s)); log(all(d)); log(s.getAttributeNames().join(), d.getAttributeNames().join());
+// the case of a name: an HTML element's lower-cased, another's kept
+s.setAttribute('viewBox', '1 1 2 2'); s.setAttribute('viewbox', 'low'); s.setAttribute('preserveAspectRatio', 'none'); d.setAttribute('viewBox', 'x'); log(all(s)); log(all(d));
+log(s.getAttribute('viewBox'), s.getAttribute('viewbox'), s.getAttribute('VIEWBOX'), s.hasAttribute('ViewBox'), d.getAttribute('VIEWBOX'), d.hasAttribute('viewBox')); s.removeAttribute('VIEWBOX'); s.removeAttribute('viewbox'); log(s.getAttributeNames().join()); log(s.toggleAttribute('Q'), s.toggleAttribute('q'), s.getAttributeNames().join(), s.toggleAttribute('Q'), s.getAttributeNames().join());
+log(s.getAttribute('xlink:href'), s.getAttribute('XLINK:HREF'), s.getAttributeNS(XLINK, 'href'), s.getAttributeNS(XLINK, 'xlink:href'), s.getAttributeNS(null, 'href'), s.getAttributeNS(null, 'viewBox'), s.getAttributeNS('', 'viewBox'), s.getAttributeNS(XML, 'lang'), s.getAttributeNS(XMLNS, 'xmlns'), s.getAttributeNS(XMLNS, 'xlink'), s.hasAttributeNS(XLINK, 'href'), s.hasAttributeNS(null, 'href'), d.getAttributeNS(XLINK, 'href'), d.getAttributeNS(null, 'xlink:href'), d.getAttributeNS(null, 'TITLE'));
+const u = s.querySelector('use'); u.setAttributeNS(XLINK, 'xlink:href', '#1'); u.setAttributeNS(XLINK, 'href', '#2'); log(all(u)); u.setAttributeNS(null, 'href', '#3'); log(all(u), u.outerHTML); u.setAttributeNS(XLINK, 'z:href', '#4'); log(all(u)); u.removeAttributeNS(XLINK, 'href'); log(all(u)); u.removeAttributeNS(XLINK, 'href'); u.setAttribute('xlink:href', '#5'); log(all(u), u.getAttributeNS(XLINK, 'href'), u.outerHTML); u.removeAttributeNS(null, 'xlink:href'); log(all(u)); u.removeAttributeNS(null, 'href'); log(all(u), u.getAttributeNames().length);
+u.setAttributeNS('urn:x', 'p:a', 1); u.setAttributeNS('urn:x', 'q:a', 2); u.setAttributeNS('urn:y', 'p:a', 3); log(all(u), u.outerHTML, u.getAttribute('p:a'), u.getAttribute('q:a'), u.getAttributeNS('urn:y', 'a')); u.removeAttribute('p:a'); log(all(u)); u.removeAttribute('p:a'); log(all(u));
+d.setAttributeNS(null, 'MiXed', 1); log(all(d), d.getAttribute('MiXed'), d.getAttribute('mixed'), d.getAttributeNS(null, 'MiXed'), d.outerHTML); d.removeAttribute('MiXed'); log(d.hasAttribute('mixed'), d.hasAttributeNS(null, 'MiXed'));
+for (const [ns, q] of [[null, 'p:y'], ['', 'p:y'], ['urn:x', 'xml:a'], [XML, 'xml:a'], [XML, 'q:a'], ['urn:x', 'xmlns'], ['urn:x', 'xmlns:a'], [null, 'xmlns'], [XMLNS, 'a'], [XMLNS, 'xmlns'], [XMLNS, 'xmlns:q'], [XMLNS, 'p:q'], ['urn:x', ''], [null, ''], ['urn:x', ':a'], ['urn:x', 'a:'], ['urn:x', 'a:b:c'], ['urn:x', '1'], [null, 'a b'], [null, 'a>b'], [null, 'a/b'], [null, 'a=b'], [null, '<'], [null, '='], [null, '-a'], [null, 'a\u0000'], [null, '@click'], [null, '"'], [null, '\ud800'], ['urn:x', '1:p'], ['urn:x', 'p:1'], ['urn:x', 'p:a=b']]) t(JSON.stringify([ns, q]), () => { const e = document.createElementNS(SVG, 'g'); e.setAttributeNS(ns, q, 'v'); return all(e); });
+for (const n of ['', '1', 'a b', 'a>', 'a=b', '=', '@x', ':x', 'a/b', '<', '"', '[x]', '(x)', '*x', '#x', 'a\u0000', '\u00e9', null]) t('setAttribute ' + JSON.stringify(n), () => { const e = document.createElement('p'); e.setAttribute(n, 'v'); return all(e); });
+for (const m of ['setAttributeNS', 'getAttributeNS', 'hasAttributeNS', 'removeAttributeNS', 'setAttribute', 'getAttribute', 'hasAttribute', 'removeAttribute', 'toggleAttribute']) t(m, () => u[m]());
+t('two', () => u.setAttributeNS(null, 'a')); t('one', () => u.setAttribute('a')); t('toggle bad', () => u.toggleAttribute('a b')); t('toggle empty', () => u.toggleAttribute(''));
+// what a style sheet and an observer see of them
+const st = document.head.appendChild(document.createElement('style')); st.textContent = '[viewBox] { color: rgb(1, 2, 3) } [data-n] { color: rgb(4, 5, 6) }'; const el = (...at) => { const e = document.createElementNS(SVG, 'svg'); for (const [ns, n] of at) e.setAttributeNS(ns, n, '0 0 1 1'); return document.body.appendChild(e); }, col = (e) => getComputedStyle(e).color;
+log(col(el()), col(el([null, 'viewBox'])), col(el([null, 'viewbox'])), col(el(['urn:n', 'data-n'])), col(el([null, 'viewBox'], [null, 'data-n'])), col(el([null, 'viewBox'], ['urn:n', 'data-n'])), document.querySelectorAll('[viewBox]').length, document.querySelectorAll('[data-n]').length, document.querySelectorAll('[href]').length);
+const e = el();
+new MutationObserver((r) => { for (const m of r) log(m.type, m.attributeName, m.attributeNamespace, m.oldValue); }).observe(e, { attributes: true, attributeOldValue: true });
+e.setAttribute('viewBox', '1 1 1 1'); e.setAttributeNS(XLINK, 'xlink:href', '#q'); e.setAttributeNS(XLINK, 'href', '#r'); e.setAttributeNS('urn:x', 'p:a', 1); e.setAttributeNS('urn:x', 'q:a', 2); e.removeAttributeNS('urn:x', 'a'); e.removeAttributeNS('urn:x', 'a'); e.setAttribute('p:a', 3);
+</script>

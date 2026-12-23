@@ -17,6 +17,16 @@
 #include <stdint.h>
 #include <stddef.h>
 
+/* what an operation of the mutation log is: one that makes an element, one that sets an attribute, one that removes one
+   (each by a name alone, and by a namespace too) */
+int dom_op_makes(dom_op op);
+int dom_op_sets(dom_op op);
+int dom_op_unsets(dom_op op);
+/* an attribute's local name: where it begins in its qualified name; and x's attribute of a namespace (another's by
+   its URL) and a local name, 0 for none */
+size_t dom_attribute_local(const dom_document *d, uint32_t a);
+uint32_t dom_attribute_in(const dom_document *d, uint32_t x, dom_attr_namespace ns, const char *url, size_t url_len, const char *local, size_t local_len);
+
 /* x is a shadow root: a fragment its host's shadow link names (a template's contents are not) */
 static inline int dom_is_shadow_root(const dom_document *d, uint32_t x) {
     uint32_t h = d->node[x].host;

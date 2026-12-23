@@ -1,0 +1,40 @@
+Shop (1)
+file:///ROOT/tests/pages/react-hydrate.html
+
+The shop
+Home Help
+All
+Food
+Only cheese
+Welcome! Kind: all
+Name	Price	
+Tea	€4.50	 Add
+Bread	€2.25	 Add
+Cheese & <jam>	€7.00	 Add
+Apples	€3.10	 Add
+Cart
+1 × Bread less
+
+Total: €2.25
+with 1 kinds
+
+Tasks
+
+New task 
+
+AddTurn
+ wash
+ cook
+ milk
+
+2 of 3 left
+
+Prices are without warranty & in euros.
+
+Something went wrong: no price
+
+A lazy part for you.
+
+Box of 120 by 20
+Open0
+End

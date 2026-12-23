@@ -173,7 +173,6 @@ jv script_elements_get(js_vm *vm, uint32_t m, uint32_t o) {
     case HTMLElement_offsetTop: return jv_num(sh_offset(vm, x, 1));
     case HTMLElement_offsetWidth: return jv_num(sh_offset(vm, x, 2));
     case HTMLElement_offsetHeight: return jv_num(sh_offset(vm, x, 3));
-    case HTMLElement_innerText: return sh_text_get(vm, x);
     case HTMLDataListElement_options: case HTMLSelectElement_options: return sh_collection(vm, x, LC_OPTIONS);
     case HTMLFieldSetElement_elements: case HTMLFormElement_elements: return sh_collection(vm, x, LC_FORM_ELEMENTS);
     case HTMLTableElement_rows: case HTMLTableSectionElement_rows: return sh_collection(vm, x, LC_ROWS);
@@ -210,7 +209,6 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     }
     case HTMLElement_translate: sh_set_attr_v(vm, x, "translate", sh_cstr(vm, js_truthy(vm, v) ? "yes" : "no")); return;
     case HTMLElement_hidden: se_set_hidden(vm, x, v); return;
-    case HTMLElement_innerText: sh_text_put(vm, x, v, 0); return;
     /* the checkedness and its dirty flag, the attribute left as it was */
     case HTMLInputElement_checked: form_set_checked(d, x, js_truthy(vm, v)); return;
     case HTMLInputElement_value: se_set_value(vm, o, v); return;
