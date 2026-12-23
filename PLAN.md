@@ -1891,8 +1891,9 @@ be built side by side and merged without touching each other's.
 - **12be Sizing by ratio, and the floats' and tables' leftovers** (`src/layout/ratio.c` and `ratio.h`, new, the sizes'
   arithmetic; `src/layout/floats.c` and `floats.h`, new, where a float and a box beside floats go;
   `src/layout/tablerows.c` and `tablerows.h`, new, the heights of a table's rows; `src/css/tableattr.c` and
-  `tableattr.h`, new, its attributes; `src/layout/layout.c`; `src/script/view.c`; `aspect-ratio`, `text-align-last` and
-  `tab-size`, and `text-indent`'s keywords, in `contracts/css.pl`, `src/css/css.c`, `src/css/cssom_decl.c` and
+  `tableattr.h`, new, its attributes; `src/css/oldattr.c` and `oldattr.h`, new, the old attributes of the other
+  elements; `src/layout/layout.c`; `src/script/view.c`; `aspect-ratio`, `text-align-last` and `tab-size`, and
+  `text-indent`'s keywords, in `contracts/css.pl`, `src/css/css.c`, `src/css/cssom_decl.c` and
   `prolog/amb/rules/css.pl`), each rule measured in Chromium 159 first, by hand and on random pages (`4,000` to `8,000`
   boxes or trees of each kind, every box's place and size compared), Blink's LayoutUnits kept (a size taken through a
   ratio is a 64th of a px rounded down):
@@ -1953,7 +1954,54 @@ be built side by side and merged without touching each other's.
     baselines of block-level form controls, of buttons by what they hold and of boxes that scroll (held to their border
     boxes; in an inline block a scroller's bottom margin edge); `display: -webkit-box` along a row; a fieldset of a height
     (the whole box's, its legend's room taken from the content), in an inline block and a grid too, where its legend had
-    been left out, and the legend's place across (its `text-align`, center, left or right).
+    been left out, and the legend's place across (its `text-align`, center, left or right);
+  - lines about what does not wrap: where a line may break beside an element of `white-space: nowrap` (or `pre`), an
+    atomic box in one, a space before or after one, each place held to Chromium's (a space breaks by its own style; an
+    edge between two pieces by the style of the box they part in; an atomic box by its parent's); a line that overflows
+    ends at the last place it went past; the elements that end at a line's end, empty ones and the spaces before them
+    counted, or not, as Blink counts them; the same places in the min- and max-content widths, and beside floats;
+  - a line too wide that may break nowhere, under `overflow-wrap: break-word` or `anywhere` (or `word-break:
+    break-word`), whatever does not wrap in it: broken after the most of it that fits, between two letters of what
+    wraps, after an element that does not wrap (none where a space ends that), an atomic box or a float, the ends of
+    elements counted with what they end; no break before an atomic box after a no-break space, an opening bracket or a
+    quote in the min-content width, though the line itself may break there;
+  - the spaces `white-space: pre-wrap` keeps: they hang at a line's end, on past the edges of elements, are left out
+    where a line is aligned, and count in the max-content width; those `pre` keeps take their room there; `white-space:
+    break-spaces`, a line breaking after each space and tab, none of them hanging;
+  - what stands where a line breaks, as Blink's LineBreaker leaves it: a positioned box with no offsets right after the
+    space stays on the line before where the space fits; else it goes to the next line, as it does after an empty
+    element or a float; a float met there stays, but goes on with an element still open whose text follows; a line that
+    goes back to an earlier place has the floats' band it had there; in bidirectional lines such a box is at the level
+    of the line's end;
+  - past a styled `::first-line`: a long word broken in it under `overflow-wrap`, which had ended the program where the
+    line's letters are not as wide as their own, and the elements that go on after it, each in its own strut again;
+  - the strut of every inline element on a line (no-quirks mode): an empty one, or one of an image alone, brings its
+    line height, its font and its `vertical-align` to the line, as CSS 2.1, 10.8.1 has it; in quirks mode a line of a
+    `<br>` alone the `<br>`'s own;
+  - the floats met in a line: those before its first word placed with it and kept, a later one beside it where it fits,
+    else below; taken back and placed again with the line where the line breaks before it, or goes down for want of
+    room for its first word;
+  - `text-align: -webkit-left`, `-webkit-center` and `-webkit-right`, which move the blocks in a box too, and what asks
+    for them: `center`, the `align` attribute of a `div`, a `p` and a table's parts, a `caption`; `justify-self` and
+    `justify-items` on block-level boxes (CSS Align 3, 6.1: any value but `normal`, `auto` and `stretch` shrinks the
+    box to its content and places it), `anchor-center` as `center`;
+  - the old attributes (`src/css/oldattr.c` and `oldattr.h`, new): an `hr`'s `size`, `width`, `color`, `noshade` and
+    `align`; an image's, an `iframe`'s, an `object`'s and an `embed`'s `align` (a float, or its place on the line),
+    `hspace`, `vspace` and `border`; a `br`'s `clear`; a list's `type`; a `font`'s `size` and `face`; `background` on
+    the body and on a table's parts; the body's margins; no `width` of zero on a table, nor a `width` or `height` of
+    zero on a cell;
+  - an image that could not be loaded, laid out as what Chromium makes of it, a block container of a broken image's
+    icon (16px square, floated to its start) and its alt text, which wraps: in a line an inline-block that takes
+    neither width nor height; with no alt text and a width and a height, or one of them and a ratio, a box of that size
+    edged in silver; in quirks mode such a box where it has either, whatever its text; as an item of a flex or grid
+    container, positioned, floated, in what shrinks to it (its alt text had been one line in a replaced element's box);
+  - `align-content` on block containers (CSS Align 3, 5.1): their lines, blocks, floats and the places of what is
+    positioned in them set in the middle or at the end of what a height, a minimum, or a flex or grid container leaves
+    them; the formatting context it makes, and an `output` element's;
+  - where a positioned box with no offsets stands (CSS Position 3, 4.1): met in a box of another writing mode than its
+    containing block's, at the corner that mode has there; its `align-self` in the height of the line it is met in, its
+    `justify-self` about the point the line comes to; among blocks, by both where it was block-level, by neither where
+    it was not; and a baseline that `position: relative` does not move, a box whose offsets leave it less than nothing.
 
   Gate: `tests/pages/ratio-block.html` (86 boxes of 86), `ratio-abs.html` (49 of 49), `ratio-replaced.html` (89 of 89),
   `ratio-flex.html` (165 of 165), `ratio-grid.html` (152 of 152), `flexalign.html` (397 of 397), `gridalign.html` (410
@@ -1968,10 +2016,19 @@ be built side by side and merged without touching each other's.
   (1,598), `tableanon.html` (549), `tablekinds.html` (1,302), `ctlbase.html` (1,110), `scrollbase.html` (216),
   `brends.html` (162), `fieldsets.html` (1,128), each box of theirs, 12,446 in all, within 1px of Chromium's (within
   0.02px as measured); `tableattrs.html` (2,660 of 2,660 computed values) and `bevels.html` (32 of 32 regions drawn).
-  Of the random pages, blocks 3,996 of 4,000, replaced boxes 4,000 of 4,000, positioned boxes 2,995 of 3,000, flex
-  trees 1,480 of 1,500, grid trees 1,493 of 1,500; of 9,000 trees of blocks, floats, clears and lines 8,994, where the
-  float layout before had 5,926 (in the six left Chromium keeps the place it found for a float before a margin above it
-  was known); of 10,000 tables every box; of 2,500 lines of inline elements and forced breaks 2,498 (2,256 before).
+  Of the lines and what stands in them, of blocks and old pages: `nowrap.html` (1,272), `struts.html` (66),
+  `struts-quirks.html` (66), `floatlines.html` (1,272), `blockalign.html` (1,823), `blockcontent.html` (622),
+  `altimg.html` (1,510), `quirks-altimg.html` (1,510), `absframes.html` (1,620), `absself.html` (1,596),
+  `absbreak.html` (1,474), `floatbreak.html` (1,060), `emergbreak.html` (1,677), `keptspaces.html` (1,645),
+  `firstlines.html` (491), `olddims.html` (874), `oldpage.html` (42), every box (`oldpage.html`, a page of the web's
+  first years); `alignvals.html` (271) and `oldattrs.html` (2,340 computed values). Of the random pages, blocks 3,996
+  of 4,000, replaced boxes 4,000 of 4,000, positioned boxes 2,995 of 3,000, flex trees 1,480 of 1,500, grid trees 1,493
+  of 1,500; of 9,000 trees of blocks, floats, clears and lines 8,994, where the float layout before had 5,926 (in the
+  six left Chromium keeps the place it found for a float before a margin above it was known); of 10,000 tables every
+  box; of 2,500 lines of inline elements and forced breaks all (2,256 before), of 3,000 of nowrap elements, atomic
+  boxes and floats 2,990 (2,644 before), of 2,500 of the same under `overflow-wrap` 2,486 (2,122 with those rules
+  alone), of 2,000 of kept spaces 1,995 (1,867), of 2,500 with a styled `::first-line` 2,130 (many had ended the
+  program).
 
   Cost (`docs/performance.md`; callgrind's instructions, `ambitious render`, against the build before this package): the
   large page's layout 533.4M, then 535.8M (+0.4%), its cascade 59.4M, then 59.8M (+0.7%: three values more a style); the
@@ -2347,8 +2404,6 @@ be built side by side and merged without touching each other's.
     36,846), 12bn the SVG DOM and CSS Typed OM.
 
   What style sheets use, beside them:
-  - **12be's lines** (being built): where lines break about elements that do not wrap and atomic boxes in them, and
-    `-webkit-center` with the `align` attributes, `justify-self` on blocks;
   - **12bt what a sheet may say** (being built; its media queries and its units are done, above): the
     pseudo-classes the matcher does not know (`:dir()` 16%, `:read-only` 6%, `:defined` 4%), CSS Values 4's math,
     `env()` (18%), `attr()` with a type, `if()`, `-webkit-fill-available` (14%), one check of values;
