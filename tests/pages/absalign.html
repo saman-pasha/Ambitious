@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>absolutely positioned boxes: static positions and self-alignment</title>
+<!-- CSS Position 3, 3.5.3 and 4; Flexbox 1, 4.1; Grid 1, 9.2: where a box out of flow would have been in a block, a line, a flex or a grid container, and its own alignment between its offsets (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/20px monospace }
+.s { height: 110px; width: 320px; padding: 10px 0 0 60px }
+.s > div { width: 200px; height: 80px; background: #eee }
+.p { position: relative }
+.a { position: absolute; width: 30px; height: 16px; background: #8bd }
+.w { position: absolute; background: #8bd }
+</style></head><body>
+<!-- a child of a flex or grid container, left to right -->
+<div class="s"><div id="a1" style="display:flex;"><i style="width:20px;height:10px"></i><div id="b1" class="a">ab</div></div></div>
+<div class="s"><div id="a2" style="display:flex;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b2" class="a">ab</div></div></div>
+<div class="s"><div id="a3" style="display:flex;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b3" class="a">ab</div></div></div>
+<div class="s"><div id="a4" style="display:flex;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b4" class="a">ab</div></div></div>
+<div class="s"><div id="a5" style="display:flex;"><i style="width:20px;height:10px"></i><div id="b5" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a6" style="display:flex;"><i style="width:20px;height:10px"></i><div id="b6" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a7" style="display:flex;"><i style="width:20px;height:10px"></i><div id="b7" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a8" style="display:flex;"><i style="width:20px;height:10px"></i><div id="b8" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<div class="s"><div id="a9" style="display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b9" class="a">ab</div></div></div>
+<div class="s"><div id="a10" style="display:flex;flex-direction:column;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b10" class="a">ab</div></div></div>
+<div class="s"><div id="a11" style="display:flex;flex-direction:column;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b11" class="a">ab</div></div></div>
+<div class="s"><div id="a12" style="display:flex;flex-direction:column;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b12" class="a">ab</div></div></div>
+<div class="s"><div id="a13" style="display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b13" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a14" style="display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b14" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a15" style="display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b15" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a16" style="display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b16" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<div class="s"><div id="a17" style="display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b17" class="a">ab</div></div></div>
+<div class="s"><div id="a18" style="display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b18" class="a">ab</div></div></div>
+<div class="s"><div id="a19" style="display:flex;flex-direction:row-reverse;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b19" class="a">ab</div></div></div>
+<div class="s"><div id="a20" style="display:flex;flex-direction:row-reverse;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b20" class="a">ab</div></div></div>
+<div class="s"><div id="a21" style="display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b21" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a22" style="display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b22" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a23" style="display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b23" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a24" style="display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b24" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<div class="s"><div id="a25" style="display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b25" class="a">ab</div></div></div>
+<div class="s"><div id="a26" style="display:grid;grid-template-columns:50px 60px;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b26" class="a">ab</div></div></div>
+<div class="s"><div id="a27" style="display:grid;grid-template-columns:50px 60px;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b27" class="a">ab</div></div></div>
+<div class="s"><div id="a28" style="display:grid;grid-template-columns:50px 60px;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b28" class="a">ab</div></div></div>
+<div class="s"><div id="a29" style="display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b29" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a30" style="display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b30" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a31" style="display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b31" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a32" style="display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b32" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<!-- a child of a flex or grid container, right to left -->
+<div class="s"><div id="a33" style="direction:rtl;display:flex;"><i style="width:20px;height:10px"></i><div id="b33" class="a">ab</div></div></div>
+<div class="s"><div id="a34" style="direction:rtl;display:flex;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b34" class="a">ab</div></div></div>
+<div class="s"><div id="a35" style="direction:rtl;display:flex;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b35" class="a">ab</div></div></div>
+<div class="s"><div id="a36" style="direction:rtl;display:flex;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b36" class="a">ab</div></div></div>
+<div class="s"><div id="a37" style="direction:rtl;display:flex;"><i style="width:20px;height:10px"></i><div id="b37" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a38" style="direction:rtl;display:flex;"><i style="width:20px;height:10px"></i><div id="b38" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a39" style="direction:rtl;display:flex;"><i style="width:20px;height:10px"></i><div id="b39" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a40" style="direction:rtl;display:flex;"><i style="width:20px;height:10px"></i><div id="b40" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<div class="s"><div id="a41" style="direction:rtl;display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b41" class="a">ab</div></div></div>
+<div class="s"><div id="a42" style="direction:rtl;display:flex;flex-direction:column;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b42" class="a">ab</div></div></div>
+<div class="s"><div id="a43" style="direction:rtl;display:flex;flex-direction:column;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b43" class="a">ab</div></div></div>
+<div class="s"><div id="a44" style="direction:rtl;display:flex;flex-direction:column;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b44" class="a">ab</div></div></div>
+<div class="s"><div id="a45" style="direction:rtl;display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b45" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a46" style="direction:rtl;display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b46" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a47" style="direction:rtl;display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b47" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a48" style="direction:rtl;display:flex;flex-direction:column;"><i style="width:20px;height:10px"></i><div id="b48" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<div class="s"><div id="a49" style="direction:rtl;display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b49" class="a">ab</div></div></div>
+<div class="s"><div id="a50" style="direction:rtl;display:flex;flex-direction:row-reverse;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b50" class="a">ab</div></div></div>
+<div class="s"><div id="a51" style="direction:rtl;display:flex;flex-direction:row-reverse;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b51" class="a">ab</div></div></div>
+<div class="s"><div id="a52" style="direction:rtl;display:flex;flex-direction:row-reverse;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b52" class="a">ab</div></div></div>
+<div class="s"><div id="a53" style="direction:rtl;display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b53" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a54" style="direction:rtl;display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b54" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a55" style="direction:rtl;display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b55" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a56" style="direction:rtl;display:flex;flex-direction:row-reverse;"><i style="width:20px;height:10px"></i><div id="b56" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<div class="s"><div id="a57" style="direction:rtl;display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b57" class="a">ab</div></div></div>
+<div class="s"><div id="a58" style="direction:rtl;display:grid;grid-template-columns:50px 60px;align-items:center;justify-content:center;"><i style="width:20px;height:10px"></i><div id="b58" class="a">ab</div></div></div>
+<div class="s"><div id="a59" style="direction:rtl;display:grid;grid-template-columns:50px 60px;align-items:flex-end;justify-content:end;"><i style="width:20px;height:10px"></i><div id="b59" class="a">ab</div></div></div>
+<div class="s"><div id="a60" style="direction:rtl;display:grid;grid-template-columns:50px 60px;justify-content:space-between;align-content:center;"><i style="width:20px;height:10px"></i><div id="b60" class="a">ab</div></div></div>
+<div class="s"><div id="a61" style="direction:rtl;display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b61" class="a" style="align-self:center;justify-self:end">ab</div></div></div>
+<div class="s"><div id="a62" style="direction:rtl;display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b62" class="a" style="margin:auto">ab</div></div></div>
+<div class="s"><div id="a63" style="direction:rtl;display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b63" class="a" style="margin:3px 5px 7px 11px">ab</div></div></div>
+<div class="s"><div id="a64" style="direction:rtl;display:grid;grid-template-columns:50px 60px;"><i style="width:20px;height:10px"></i><div id="b64" class="a" style="width:260px;height:120px;align-self:center;justify-self:center">ab</div></div></div>
+<!-- in a line -->
+<div class="s"><div id="a65"><span class="a" id="b65"></span><span id="c65">text</span></div></div>
+<div class="s"><div id="a66"><span id="c66">text</span> <span class="a" id="b66"></span></div></div>
+<div class="s"><div id="a67"><span id="c67">text</span><span class="a" id="b67"></span><span id="d67">more</span></div></div>
+<div class="s"><div id="a68"><span id="c68">aaaaaaaaaaaaaaaaaaaa</span> <span class="a" id="b68"></span> <span id="d68">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a69"><div style="height:10px;margin-bottom:7px"></div><span class="a" id="b69"></span><span id="c69">text</span></div></div>
+<div class="s"><div id="a70"><div class="a" id="b70"></div><span id="c70">text</span></div></div>
+<div class="s"><div id="a71"><span id="c71">text</span> <div class="a" id="b71"></div></div></div>
+<div class="s"><div id="a72"><span id="c72">text</span><div class="a" id="b72"></div><span id="d72">more</span></div></div>
+<div class="s"><div id="a73"><span id="c73">aaaaaaaaaaaaaaaaaaaa</span> <div class="a" id="b73"></div> <span id="d73">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a74"><div style="height:10px;margin-bottom:7px"></div><div class="a" id="b74"></div><span id="c74">text</span></div></div>
+<div class="s"><div id="a75" style="text-align:center;"><span class="a" id="b75"></span><span id="c75">text</span></div></div>
+<div class="s"><div id="a76" style="text-align:center;"><span id="c76">text</span> <span class="a" id="b76"></span></div></div>
+<div class="s"><div id="a77" style="text-align:center;"><span id="c77">text</span><span class="a" id="b77"></span><span id="d77">more</span></div></div>
+<div class="s"><div id="a78" style="text-align:center;"><span id="c78">aaaaaaaaaaaaaaaaaaaa</span> <span class="a" id="b78"></span> <span id="d78">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a79" style="text-align:center;"><div style="height:10px;margin-bottom:7px"></div><span class="a" id="b79"></span><span id="c79">text</span></div></div>
+<div class="s"><div id="a80" style="text-align:center;"><div class="a" id="b80"></div><span id="c80">text</span></div></div>
+<div class="s"><div id="a81" style="text-align:center;"><span id="c81">text</span> <div class="a" id="b81"></div></div></div>
+<div class="s"><div id="a82" style="text-align:center;"><span id="c82">text</span><div class="a" id="b82"></div><span id="d82">more</span></div></div>
+<div class="s"><div id="a83" style="text-align:center;"><span id="c83">aaaaaaaaaaaaaaaaaaaa</span> <div class="a" id="b83"></div> <span id="d83">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a84" style="text-align:center;"><div style="height:10px;margin-bottom:7px"></div><div class="a" id="b84"></div><span id="c84">text</span></div></div>
+<div class="s"><div id="a85" style="text-align:right;"><span class="a" id="b85"></span><span id="c85">text</span></div></div>
+<div class="s"><div id="a86" style="text-align:right;"><span id="c86">text</span> <span class="a" id="b86"></span></div></div>
+<div class="s"><div id="a87" style="text-align:right;"><span id="c87">text</span><span class="a" id="b87"></span><span id="d87">more</span></div></div>
+<div class="s"><div id="a88" style="text-align:right;"><span id="c88">aaaaaaaaaaaaaaaaaaaa</span> <span class="a" id="b88"></span> <span id="d88">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a89" style="text-align:right;"><div style="height:10px;margin-bottom:7px"></div><span class="a" id="b89"></span><span id="c89">text</span></div></div>
+<div class="s"><div id="a90" style="text-align:right;"><div class="a" id="b90"></div><span id="c90">text</span></div></div>
+<div class="s"><div id="a91" style="text-align:right;"><span id="c91">text</span> <div class="a" id="b91"></div></div></div>
+<div class="s"><div id="a92" style="text-align:right;"><span id="c92">text</span><div class="a" id="b92"></div><span id="d92">more</span></div></div>
+<div class="s"><div id="a93" style="text-align:right;"><span id="c93">aaaaaaaaaaaaaaaaaaaa</span> <div class="a" id="b93"></div> <span id="d93">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a94" style="text-align:right;"><div style="height:10px;margin-bottom:7px"></div><div class="a" id="b94"></div><span id="c94">text</span></div></div>
+<div class="s"><div id="a95" style="direction:rtl;"><span class="a" id="b95"></span><span id="c95">text</span></div></div>
+<div class="s"><div id="a96" style="direction:rtl;"><span id="c96">text</span> <span class="a" id="b96"></span></div></div>
+<div class="s"><div id="a97" style="direction:rtl;"><span id="c97">text</span><span class="a" id="b97"></span><span id="d97">more</span></div></div>
+<div class="s"><div id="a98" style="direction:rtl;"><span id="c98">aaaaaaaaaaaaaaaaaaaa</span> <span class="a" id="b98"></span> <span id="d98">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a99" style="direction:rtl;"><div style="height:10px;margin-bottom:7px"></div><span class="a" id="b99"></span><span id="c99">text</span></div></div>
+<div class="s"><div id="a100" style="direction:rtl;"><div class="a" id="b100"></div><span id="c100">text</span></div></div>
+<div class="s"><div id="a101" style="direction:rtl;"><span id="c101">text</span> <div class="a" id="b101"></div></div></div>
+<div class="s"><div id="a102" style="direction:rtl;"><span id="c102">text</span><div class="a" id="b102"></div><span id="d102">more</span></div></div>
+<div class="s"><div id="a103" style="direction:rtl;"><span id="c103">aaaaaaaaaaaaaaaaaaaa</span> <div class="a" id="b103"></div> <span id="d103">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a104" style="direction:rtl;"><div style="height:10px;margin-bottom:7px"></div><div class="a" id="b104"></div><span id="c104">text</span></div></div>
+<div class="s"><div id="a105" style="direction:rtl;text-align:center;"><span class="a" id="b105"></span><span id="c105">text</span></div></div>
+<div class="s"><div id="a106" style="direction:rtl;text-align:center;"><span id="c106">text</span> <span class="a" id="b106"></span></div></div>
+<div class="s"><div id="a107" style="direction:rtl;text-align:center;"><span id="c107">text</span><span class="a" id="b107"></span><span id="d107">more</span></div></div>
+<div class="s"><div id="a108" style="direction:rtl;text-align:center;"><span id="c108">aaaaaaaaaaaaaaaaaaaa</span> <span class="a" id="b108"></span> <span id="d108">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a109" style="direction:rtl;text-align:center;"><div style="height:10px;margin-bottom:7px"></div><span class="a" id="b109"></span><span id="c109">text</span></div></div>
+<div class="s"><div id="a110" style="direction:rtl;text-align:center;"><div class="a" id="b110"></div><span id="c110">text</span></div></div>
+<div class="s"><div id="a111" style="direction:rtl;text-align:center;"><span id="c111">text</span> <div class="a" id="b111"></div></div></div>
+<div class="s"><div id="a112" style="direction:rtl;text-align:center;"><span id="c112">text</span><div class="a" id="b112"></div><span id="d112">more</span></div></div>
+<div class="s"><div id="a113" style="direction:rtl;text-align:center;"><span id="c113">aaaaaaaaaaaaaaaaaaaa</span> <div class="a" id="b113"></div> <span id="d113">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a114" style="direction:rtl;text-align:center;"><div style="height:10px;margin-bottom:7px"></div><div class="a" id="b114"></div><span id="c114">text</span></div></div>
+<div class="s"><div id="a115" style="direction:rtl;text-align:right;"><span class="a" id="b115"></span><span id="c115">text</span></div></div>
+<div class="s"><div id="a116" style="direction:rtl;text-align:right;"><span id="c116">text</span> <span class="a" id="b116"></span></div></div>
+<div class="s"><div id="a117" style="direction:rtl;text-align:right;"><span id="c117">text</span><span class="a" id="b117"></span><span id="d117">more</span></div></div>
+<div class="s"><div id="a118" style="direction:rtl;text-align:right;"><span id="c118">aaaaaaaaaaaaaaaaaaaa</span> <span class="a" id="b118"></span> <span id="d118">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a119" style="direction:rtl;text-align:right;"><div style="height:10px;margin-bottom:7px"></div><span class="a" id="b119"></span><span id="c119">text</span></div></div>
+<div class="s"><div id="a120" style="direction:rtl;text-align:right;"><div class="a" id="b120"></div><span id="c120">text</span></div></div>
+<div class="s"><div id="a121" style="direction:rtl;text-align:right;"><span id="c121">text</span> <div class="a" id="b121"></div></div></div>
+<div class="s"><div id="a122" style="direction:rtl;text-align:right;"><span id="c122">text</span><div class="a" id="b122"></div><span id="d122">more</span></div></div>
+<div class="s"><div id="a123" style="direction:rtl;text-align:right;"><span id="c123">aaaaaaaaaaaaaaaaaaaa</span> <div class="a" id="b123"></div> <span id="d123">bbbbbbbbbbbbb</span></div></div>
+<div class="s"><div id="a124" style="direction:rtl;text-align:right;"><div style="height:10px;margin-bottom:7px"></div><div class="a" id="b124"></div><span id="c124">text</span></div></div>
+<!-- its own alignment between its offsets -->
+<div class="s"><div id="a125" class="p"><div id="b125" class="a" style="inset:10px 20px 5px 7px;justify-self:normal">xx</div></div></div>
+<div class="s"><div id="a126" class="p"><div id="b126" class="w" style="inset:10px 20px 5px 7px;justify-self:normal">xx</div></div></div>
+<div class="s"><div id="a127" class="p"><div id="b127" class="a" style="inset:10px 20px 5px 7px;justify-self:stretch">xx</div></div></div>
+<div class="s"><div id="a128" class="p"><div id="b128" class="w" style="inset:10px 20px 5px 7px;justify-self:stretch">xx</div></div></div>
+<div class="s"><div id="a129" class="p"><div id="b129" class="a" style="inset:10px 20px 5px 7px;justify-self:center">xx</div></div></div>
+<div class="s"><div id="a130" class="p"><div id="b130" class="w" style="inset:10px 20px 5px 7px;justify-self:center">xx</div></div></div>
+<div class="s"><div id="a131" class="p"><div id="b131" class="a" style="inset:10px 20px 5px 7px;justify-self:start">xx</div></div></div>
+<div class="s"><div id="a132" class="p"><div id="b132" class="w" style="inset:10px 20px 5px 7px;justify-self:start">xx</div></div></div>
+<div class="s"><div id="a133" class="p"><div id="b133" class="a" style="inset:10px 20px 5px 7px;justify-self:end">xx</div></div></div>
+<div class="s"><div id="a134" class="p"><div id="b134" class="w" style="inset:10px 20px 5px 7px;justify-self:end">xx</div></div></div>
+<div class="s"><div id="a135" class="p"><div id="b135" class="a" style="inset:10px 20px 5px 7px;justify-self:self-end">xx</div></div></div>
+<div class="s"><div id="a136" class="p"><div id="b136" class="w" style="inset:10px 20px 5px 7px;justify-self:self-end">xx</div></div></div>
+<div class="s"><div id="a137" class="p"><div id="b137" class="a" style="inset:10px 20px 5px 7px;justify-self:left">xx</div></div></div>
+<div class="s"><div id="a138" class="p"><div id="b138" class="w" style="inset:10px 20px 5px 7px;justify-self:left">xx</div></div></div>
+<div class="s"><div id="a139" class="p"><div id="b139" class="a" style="inset:10px 20px 5px 7px;justify-self:right">xx</div></div></div>
+<div class="s"><div id="a140" class="p"><div id="b140" class="w" style="inset:10px 20px 5px 7px;justify-self:right">xx</div></div></div>
+<div class="s"><div id="a141" class="p"><div id="b141" class="a" style="inset:10px 20px 5px 7px;justify-self:safe center">xx</div></div></div>
+<div class="s"><div id="a142" class="p"><div id="b142" class="w" style="inset:10px 20px 5px 7px;justify-self:safe center">xx</div></div></div>
+<div class="s"><div id="a143" class="p"><div id="b143" class="a" style="inset:10px 20px 5px 7px;align-self:normal">xx</div></div></div>
+<div class="s"><div id="a144" class="p"><div id="b144" class="w" style="inset:10px 20px 5px 7px;align-self:normal">xx</div></div></div>
+<div class="s"><div id="a145" class="p"><div id="b145" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:normal">xx</div></div></div>
+<div class="s"><div id="a146" class="p"><div id="b146" class="a" style="inset:10px 20px 5px 7px;align-self:stretch">xx</div></div></div>
+<div class="s"><div id="a147" class="p"><div id="b147" class="w" style="inset:10px 20px 5px 7px;align-self:stretch">xx</div></div></div>
+<div class="s"><div id="a148" class="p"><div id="b148" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:stretch">xx</div></div></div>
+<div class="s"><div id="a149" class="p"><div id="b149" class="a" style="inset:10px 20px 5px 7px;align-self:center">xx</div></div></div>
+<div class="s"><div id="a150" class="p"><div id="b150" class="w" style="inset:10px 20px 5px 7px;align-self:center">xx</div></div></div>
+<div class="s"><div id="a151" class="p"><div id="b151" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:center">xx</div></div></div>
+<div class="s"><div id="a152" class="p"><div id="b152" class="a" style="inset:10px 20px 5px 7px;align-self:start">xx</div></div></div>
+<div class="s"><div id="a153" class="p"><div id="b153" class="w" style="inset:10px 20px 5px 7px;align-self:start">xx</div></div></div>
+<div class="s"><div id="a154" class="p"><div id="b154" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:start">xx</div></div></div>
+<div class="s"><div id="a155" class="p"><div id="b155" class="a" style="inset:10px 20px 5px 7px;align-self:end">xx</div></div></div>
+<div class="s"><div id="a156" class="p"><div id="b156" class="w" style="inset:10px 20px 5px 7px;align-self:end">xx</div></div></div>
+<div class="s"><div id="a157" class="p"><div id="b157" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:end">xx</div></div></div>
+<div class="s"><div id="a158" class="p"><div id="b158" class="a" style="inset:10px 20px 5px 7px;align-self:safe end">xx</div></div></div>
+<div class="s"><div id="a159" class="p"><div id="b159" class="w" style="inset:10px 20px 5px 7px;align-self:safe end">xx</div></div></div>
+<div class="s"><div id="a160" class="p"><div id="b160" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:safe end">xx</div></div></div>
+<div class="s"><div id="a161" class="p" style="direction:rtl;"><div id="b161" class="a" style="inset:10px 20px 5px 7px;justify-self:normal">xx</div></div></div>
+<div class="s"><div id="a162" class="p" style="direction:rtl;"><div id="b162" class="w" style="inset:10px 20px 5px 7px;justify-self:normal">xx</div></div></div>
+<div class="s"><div id="a163" class="p" style="direction:rtl;"><div id="b163" class="a" style="inset:10px 20px 5px 7px;justify-self:stretch">xx</div></div></div>
+<div class="s"><div id="a164" class="p" style="direction:rtl;"><div id="b164" class="w" style="inset:10px 20px 5px 7px;justify-self:stretch">xx</div></div></div>
+<div class="s"><div id="a165" class="p" style="direction:rtl;"><div id="b165" class="a" style="inset:10px 20px 5px 7px;justify-self:center">xx</div></div></div>
+<div class="s"><div id="a166" class="p" style="direction:rtl;"><div id="b166" class="w" style="inset:10px 20px 5px 7px;justify-self:center">xx</div></div></div>
+<div class="s"><div id="a167" class="p" style="direction:rtl;"><div id="b167" class="a" style="inset:10px 20px 5px 7px;justify-self:start">xx</div></div></div>
+<div class="s"><div id="a168" class="p" style="direction:rtl;"><div id="b168" class="w" style="inset:10px 20px 5px 7px;justify-self:start">xx</div></div></div>
+<div class="s"><div id="a169" class="p" style="direction:rtl;"><div id="b169" class="a" style="inset:10px 20px 5px 7px;justify-self:end">xx</div></div></div>
+<div class="s"><div id="a170" class="p" style="direction:rtl;"><div id="b170" class="w" style="inset:10px 20px 5px 7px;justify-self:end">xx</div></div></div>
+<div class="s"><div id="a171" class="p" style="direction:rtl;"><div id="b171" class="a" style="inset:10px 20px 5px 7px;justify-self:self-end">xx</div></div></div>
+<div class="s"><div id="a172" class="p" style="direction:rtl;"><div id="b172" class="w" style="inset:10px 20px 5px 7px;justify-self:self-end">xx</div></div></div>
+<div class="s"><div id="a173" class="p" style="direction:rtl;"><div id="b173" class="a" style="inset:10px 20px 5px 7px;justify-self:left">xx</div></div></div>
+<div class="s"><div id="a174" class="p" style="direction:rtl;"><div id="b174" class="w" style="inset:10px 20px 5px 7px;justify-self:left">xx</div></div></div>
+<div class="s"><div id="a175" class="p" style="direction:rtl;"><div id="b175" class="a" style="inset:10px 20px 5px 7px;justify-self:right">xx</div></div></div>
+<div class="s"><div id="a176" class="p" style="direction:rtl;"><div id="b176" class="w" style="inset:10px 20px 5px 7px;justify-self:right">xx</div></div></div>
+<div class="s"><div id="a177" class="p" style="direction:rtl;"><div id="b177" class="a" style="inset:10px 20px 5px 7px;justify-self:safe center">xx</div></div></div>
+<div class="s"><div id="a178" class="p" style="direction:rtl;"><div id="b178" class="w" style="inset:10px 20px 5px 7px;justify-self:safe center">xx</div></div></div>
+<div class="s"><div id="a179" class="p" style="direction:rtl;"><div id="b179" class="a" style="inset:10px 20px 5px 7px;align-self:normal">xx</div></div></div>
+<div class="s"><div id="a180" class="p" style="direction:rtl;"><div id="b180" class="w" style="inset:10px 20px 5px 7px;align-self:normal">xx</div></div></div>
+<div class="s"><div id="a181" class="p" style="direction:rtl;"><div id="b181" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:normal">xx</div></div></div>
+<div class="s"><div id="a182" class="p" style="direction:rtl;"><div id="b182" class="a" style="inset:10px 20px 5px 7px;align-self:stretch">xx</div></div></div>
+<div class="s"><div id="a183" class="p" style="direction:rtl;"><div id="b183" class="w" style="inset:10px 20px 5px 7px;align-self:stretch">xx</div></div></div>
+<div class="s"><div id="a184" class="p" style="direction:rtl;"><div id="b184" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:stretch">xx</div></div></div>
+<div class="s"><div id="a185" class="p" style="direction:rtl;"><div id="b185" class="a" style="inset:10px 20px 5px 7px;align-self:center">xx</div></div></div>
+<div class="s"><div id="a186" class="p" style="direction:rtl;"><div id="b186" class="w" style="inset:10px 20px 5px 7px;align-self:center">xx</div></div></div>
+<div class="s"><div id="a187" class="p" style="direction:rtl;"><div id="b187" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:center">xx</div></div></div>
+<div class="s"><div id="a188" class="p" style="direction:rtl;"><div id="b188" class="a" style="inset:10px 20px 5px 7px;align-self:start">xx</div></div></div>
+<div class="s"><div id="a189" class="p" style="direction:rtl;"><div id="b189" class="w" style="inset:10px 20px 5px 7px;align-self:start">xx</div></div></div>
+<div class="s"><div id="a190" class="p" style="direction:rtl;"><div id="b190" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:start">xx</div></div></div>
+<div class="s"><div id="a191" class="p" style="direction:rtl;"><div id="b191" class="a" style="inset:10px 20px 5px 7px;align-self:end">xx</div></div></div>
+<div class="s"><div id="a192" class="p" style="direction:rtl;"><div id="b192" class="w" style="inset:10px 20px 5px 7px;align-self:end">xx</div></div></div>
+<div class="s"><div id="a193" class="p" style="direction:rtl;"><div id="b193" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:end">xx</div></div></div>
+<div class="s"><div id="a194" class="p" style="direction:rtl;"><div id="b194" class="a" style="inset:10px 20px 5px 7px;align-self:safe end">xx</div></div></div>
+<div class="s"><div id="a195" class="p" style="direction:rtl;"><div id="b195" class="w" style="inset:10px 20px 5px 7px;align-self:safe end">xx</div></div></div>
+<div class="s"><div id="a196" class="p" style="direction:rtl;"><div id="b196" class="a" style="height:120px;left:7px;top:3px;bottom:8px;align-self:safe end">xx</div></div></div>
+<div class="s"><div id="a197" class="p"><div id="b197" class="w" style="inset:0;place-self:center;aspect-ratio:2/1">xx</div></div></div>
+<div class="s"><div id="a198" class="p"><div id="b198" class="w" style="inset:0;place-self:center;aspect-ratio:2/1;width:50px">xx</div></div></div>
+<div class="s"><div id="a199" class="p"><div id="b199" class="w" style="inset:0;justify-self:stretch;align-self:start;aspect-ratio:2/1">xx</div></div></div>
+<div class="s"><div id="a200" class="p"><div id="b200" class="w" style="inset:0;margin:auto;place-self:center;width:30px;height:20px">xx</div></div></div>
+</body></html>

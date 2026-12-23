@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>aspect-ratio, text-align-last, tab-size: computed values</title>
+<html lang="en"><head><meta charset="utf-8"><title>aspect-ratio, text-align-last, tab-size, text-indent: computed values</title>
+<!-- CSS Sizing 4, 4 and CSS Text 3 and 4: what each value computes to, as Chromium serialises it; calc()s below 0; the ratio of the width and height attributes (PLAN.md 12be) -->
 <style>body { margin: 8px; font: 10px serif; } #s1 { aspect-ratio: 4 / 3; } #s2 { aspect-ratio: auto 4/3; tab-size: 5; } img { width: 4px; }</style></head><body>
 <div id="r1" data-check="aspect-ratio" style="aspect-ratio:auto"></div>
 <div id="r2" data-check="aspect-ratio" style="aspect-ratio:1"></div>
@@ -122,22 +123,55 @@
 <div id="t117" data-check="tab-size" style="tab-size:1e2"></div>
 <div id="t118" data-check="tab-size" style="tab-size:.5"></div>
 <div style="tab-size:3"><div id="c5" data-check="tab-size"></div></div><div style="font-size:20px;tab-size:2em"><div id="c6" data-check="tab-size" style="font-size:10px"></div></div>
-<div id="g119" data-check="width" style="width:calc(10px - 20px)"></div>
-<div id="g120" data-check="min-width" style="min-width:calc(10px - 20px)"></div>
-<div id="g121" data-check="max-width" style="max-width:calc(10px - 20px)"></div>
-<div id="g122" data-check="min-height" style="min-height:calc(10px - 20px)"></div>
-<div id="g123" data-check="max-height" style="max-height:calc(10px - 20px)"></div>
-<div id="g124" data-check="padding-left" style="padding-left:calc(10px - 20px)"></div>
-<div id="g125" data-check="margin-left" style="margin-left:calc(10px - 20px)"></div>
-<div id="g126" data-check="row-gap" style="row-gap:calc(10px - 20px)"></div>
-<div id="g127" data-check="flex-basis" style="flex-basis:calc(10px - 20px)"></div>
-<div id="g128" data-check="flex-grow" style="flex-grow:calc(-4)"></div>
-<div id="g129" data-check="flex-shrink" style="flex-shrink:calc(1 - 2)"></div>
-<div id="g130" data-check="border-top-left-radius" style="border-top-left-radius:calc(1px - 5px)"></div>
-<div id="g131" data-check="letter-spacing" style="letter-spacing:calc(1px - 5px)"></div>
-<div id="g132" data-check="text-indent" style="text-indent:calc(1px - 5px)"></div>
-<div id="g133" data-check="top" style="top:calc(1px - 5px)"></div>
-<div id="g134" data-check="border-left-width" style="border-style:solid;border-left-width:calc(1px - 5px)"></div>
+<div id="i119" data-check="text-indent" style="text-indent:10px"></div>
+<div id="i120" data-check="text-indent" style="text-indent:10px hanging"></div>
+<div id="i121" data-check="text-indent" style="text-indent:hanging 10px"></div>
+<div id="i122" data-check="text-indent" style="text-indent:10px each-line"></div>
+<div id="i123" data-check="text-indent" style="text-indent:each-line hanging 10px"></div>
+<div id="i124" data-check="text-indent" style="text-indent:hanging 10px each-line"></div>
+<div id="i125" data-check="text-indent" style="text-indent:10% HANGING"></div>
+<div id="i126" data-check="text-indent" style="text-indent:2em each-line"></div>
+<div id="i127" data-check="text-indent" style="text-indent:calc(1px + 5%) hanging"></div>
+<div id="i128" data-check="text-indent" style="text-indent:hanging"></div>
+<div id="i129" data-check="text-indent" style="text-indent:hanging each-line"></div>
+<div id="i130" data-check="text-indent" style="text-indent:10px hanging hanging"></div>
+<div id="i131" data-check="text-indent" style="text-indent:10px each-line 5px"></div>
+<div id="i132" data-check="text-indent" style="text-indent:0 hanging"></div>
+<div id="i133" data-check="text-indent" style="text-indent:-3px hanging"></div>
+<div id="i134" data-check="text-indent" style="text-indent:inherit"></div>
+<div id="i135" data-check="text-indent" style="text-indent:initial"></div>
+<div style="text-indent:3px each-line hanging"><div id="c7" data-check="text-indent"></div></div><div style="font-size:20px;text-indent:2em hanging"><div id="c8" data-check="text-indent" style="font-size:10px"></div></div>
+<div id="g136" data-check="width" style="width:calc(10px - 20px)"></div>
+<div id="g137" data-check="min-width" style="min-width:calc(10px - 20px)"></div>
+<div id="g138" data-check="max-width" style="max-width:calc(10px - 20px)"></div>
+<div id="g139" data-check="min-height" style="min-height:calc(10px - 20px)"></div>
+<div id="g140" data-check="max-height" style="max-height:calc(10px - 20px)"></div>
+<div id="g141" data-check="padding-left" style="padding-left:calc(10px - 20px)"></div>
+<div id="g142" data-check="margin-left" style="margin-left:calc(10px - 20px)"></div>
+<div id="g143" data-check="row-gap" style="row-gap:calc(10px - 20px)"></div>
+<div id="g144" data-check="flex-basis" style="flex-basis:calc(10px - 20px)"></div>
+<div id="g145" data-check="flex-grow" style="flex-grow:calc(-4)"></div>
+<div id="g146" data-check="flex-shrink" style="flex-shrink:calc(1 - 2)"></div>
+<div id="g147" data-check="border-top-left-radius" style="border-top-left-radius:calc(1px - 5px)"></div>
+<div id="g148" data-check="letter-spacing" style="letter-spacing:calc(1px - 5px)"></div>
+<div id="g149" data-check="text-indent" style="text-indent:calc(1px - 5px)"></div>
+<div id="g150" data-check="top" style="top:calc(1px - 5px)"></div>
+<div id="g151" data-check="opacity" style="opacity:-1"></div>
+<div id="g152" data-check="opacity" style="opacity:-10%"></div>
+<div id="g153" data-check="opacity" style="opacity:calc(-1)"></div>
+<div id="g154" data-check="opacity" style="opacity:calc(3)"></div>
+<div id="g155" data-check="order" style="order:calc(1.5)"></div>
+<div id="g156" data-check="order" style="order:calc(-1.5)"></div>
+<div id="g157" data-check="z-index" style="z-index:calc(-2.5)"></div>
+<div id="g158" data-check="font-weight" style="font-weight:calc(0)"></div>
+<div id="g159" data-check="font-weight" style="font-weight:calc(2000)"></div>
+<div id="g160" data-check="font-weight" style="font-weight:calc(450.5)"></div>
+<div id="g161" data-check="font-weight" style="font-weight:0"></div>
+<div id="g162" data-check="-webkit-line-clamp" style="-webkit-line-clamp:calc(0)"></div>
+<div id="g163" data-check="-webkit-line-clamp" style="-webkit-line-clamp:calc(1.5)"></div>
+<div id="g164" data-check="order" style="order:1.5"></div>
+<div id="g165" data-check="fill-opacity" style="fill-opacity:-10%"></div>
+<div id="g166" data-check="border-left-width" style="border-style:solid;border-left-width:calc(1px - 5px)"></div>
 <div id="s1" data-check="aspect-ratio"></div>
 <img id="s3" data-check="aspect-ratio" alt="" width="10" height="20" style="aspect-ratio:auto">
 <div id="s2" data-check="aspect-ratio tab-size text-align-last"></div>

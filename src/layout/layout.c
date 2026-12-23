@@ -9962,12 +9962,10 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
         *empty = 0;
     } else if (rh >= 0) {
         /* its ratio's, its content's where that is taller and it does not scroll (its automatic minimum); its last child's
-           bottom margin its own only where it ends with it (Blink) */
-        double was = t->box[b].h;
-        double nh = lay_auto_h(&z, t->box[b].w + edges_h, cqk == 2 ? -1 : was + vedges) - vedges;
+           bottom margin stays in it, wherever it ends (measured) */
+        double nh = lay_auto_h(&z, t->box[b].w + edges_h, cqk == 2 ? -1 : t->box[b].h + vedges) - vedges;
         t->box[b].h = nh > 0 ? nh : 0;
-        if (fabs(t->box[b].h - was) > 1e-6) eb = lay_mc_of(0);
-        if (t->box[b].h > 0) *empty = 0;
+        if (t->box[b].h > 0) { *empty = 0; eb = lay_mc_of(0); }
     } else {
         if (maxh >= 0 && t->box[b].h > maxh) { t->box[b].h = maxh; if (fill < 0) eb = lay_mc_of(0); }
         /* a box held taller by min-height keeps its last child's bottom margin, but for one that fills (the quirky
@@ -10838,7 +10836,7 @@ static void lay_flex_item(LCTX, const lay_fx *fx, const lay_ext *e, vector<lay_f
     if (row && stretch && !fx->wrap && fx->h >= 0) {
         it.tall = lay_hold_h(&z, fx->h - it.cm0 - it.cm1);
         if (it.tall < z.be) it.tall = z.be;
-    }
+    } else if (row && stretch && !fx->wrap && it.turns) lay_asked = 1;    /* laid out anew once the row is given one */
     /* its base size: flex-basis's, its main size's, or its content's */
     double lo = 0, hi = 0, low = 0, pad = row ? z.ie : z.be, spec = row ? z.w : z.h, base = -1;
     lay_len bs = ie.basis;
@@ -10854,7 +10852,7 @@ static void lay_flex_item(LCTX, const lay_fx *fx, const lay_ext *e, vector<lay_f
     } else if (it.content || least) {
         lay_iasks = 0;
         lay_item_widths(LARGS, fx, &it, &is, &z, items, &lo, &hi, &low);
-        if (lay_iasks) it.turns = 1;
+        if (lay_iasks) it.turns = lay_asked = 1;
     }
     if (it.content) {
         base = row && bs.unit == LAY_MINC ? lo : hi;
@@ -12453,6 +12451,7 @@ static void lay_grid_remeasure(LCTX, lay_gx *g, double H, const vector<lay_fi> *
     lay_style_of(LARGS, g->el, &s);
     lay_sizes z;
     lay_sizes_of(LARGS, g->el, &s, g->W, -1, -1, 0, -1, &z);
+    z.rw = 0;      /* its ratio's height would be that of the width being measured */
     g->b = lay_new_box(LARGS, 0, g->el, LAYOUT_BOX_KIND_GRID);
     t->box[g->b].w = g->W;
     lay_con cn;
@@ -12598,8 +12597,8 @@ static double lay_abs_width(LCTX, uint32_t el, const lay_style *s, double cw, do
         tall = 1;
     }
     double from = z.w >= 0 ? z.w : -1, w = z.w >= 0 ? lay_hold_w(&z, z.w) : lay_fit_w(LARGS, el, s, cw, avail, ch, &z, !both, tall && both ? 2 : 1);
-    if (z.w >= 0 && z.rw > 0 && z.mina && (z.h >= 0 || (hauto && gap >= 0)) && !lay_clip_of(LARGS, el)) {
-        /* one of its own too is no narrower than its content there */
+    if (z.w >= 0 && z.rw > 0 && z.mina && (z.h >= 0 || (hauto && gap >= 0 && !both)) && !lay_clip_of(LARGS, el)) {
+        /* one of its own too is no narrower than its content there, but where its offsets stretch it both ways */
         double lo, hi;
         lay_intrinsic_at(LARGS, el, cw, ch, z.h >= 0 ? lay_hold_h(&z, z.h) : -1, &lo, &hi, 0);
         lo -= (s->m[1].unit == LAY_AUTO ? 0 : lay_res(st, s->m[1], cw)) + (s->m[3].unit == LAY_AUTO ? 0 : lay_res(st, s->m[3], cw));
