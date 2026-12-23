@@ -652,10 +652,10 @@ static void om_unlink(css_om *m, uint32_t r) {
 static const char *const om_pclasses[] = {
     "active", "active-view-transition", "any-link", "autofill", "buffering", "checked", "closed", "current", "default", "defined",
     "disabled", "empty", "enabled", "first", "first-child", "first-of-type", "focus", "focus-visible", "focus-within", "fullscreen",
-    "future", "has-slotted", "host", "hover", "in-range", "indeterminate", "invalid", "last-child", "last-of-type", "left", "link",
+    "future", "host", "hover", "in-range", "indeterminate", "interest-source", "interest-target", "invalid", "last-child", "last-of-type", "left", "link",
     "modal", "muted", "only-child", "only-of-type", "open", "optional", "out-of-range", "past", "paused", "picture-in-picture",
     "placeholder-shown", "playing", "popover-open", "read-only", "read-write", "required", "right", "root", "scope", "seeking",
-    "stalled", "target", "target-current", "user-invalid", "user-valid", "valid", "visited", "volume-locked", "xr-overlay",
+    "stalled", "target", "target-after", "target-before", "target-current", "user-invalid", "user-valid", "valid", "visited", "volume-locked", "xr-overlay",
     "-webkit-any-link", "-webkit-autofill", "-webkit-drag", "-webkit-full-screen", "-webkit-full-screen-ancestor",
     "-webkit-full-screen-document", "-webkit-full-screen-controls-hidden", "window-inactive", "horizontal", "vertical",
     "decrement", "increment", "start", "end", "double-button", "single-button", "no-button", "corner-present",
@@ -663,9 +663,9 @@ static const char *const om_pclasses[] = {
     "nth-of-type(", "state(", "where(", "-webkit-any(", "active-view-transition-type(", 0 };
 static const char *const om_pelements[] = {
     "after", "before", "backdrop", "checkmark", "column", "cue", "details-content", "file-selector-button", "first-letter",
-    "first-line", "grammar-error", "marker", "picker-icon", "placeholder", "scroll-marker", "scroll-marker-group", "selection",
+    "first-line", "grammar-error", "marker", "permission-icon", "picker-icon", "placeholder", "scroll-marker", "scroll-marker-group", "search-text", "selection",
     "spelling-error", "target-text", "view-transition", "cue(", "highlight(", "part(", "picker(", "scroll-button(", "slotted(",
-    "view-transition-group(", "view-transition-image-pair(", "view-transition-new(", "view-transition-old(", 0 };
+    "view-transition-group(", "view-transition-group-children(", "view-transition-image-pair(", "view-transition-new(", "view-transition-old(", 0 };
 /* the scrollbar's pseudo-elements and the pseudo-classes they take */
 static const char *const om_scroll_pcs[] = { "hover", "active", "horizontal", "vertical", "decrement", "increment", "start", "end",
                                              "double-button", "single-button", "no-button", "corner-present", "window-inactive",
@@ -680,6 +680,45 @@ static int om_known(const char *const *list, const char *name, size_t n, int fn)
     }
     return 0;
 }
+/* a pseudo-element's kind, by what Chromium takes after it: a scrollbar's (its own pseudo-classes), an element of a shadow
+   tree or a box like one (any pseudo-element, and the pseudo-classes that ask nothing of the tree), ::selection, ::slotted(),
+   one a user acts on, ::before and ::after, a view transition's; any other takes nothing */
+enum { OM_PE_NONE, OM_PE_OTHER, OM_PE_SCROLLBAR, OM_PE_PART, OM_PE_SELECTION, OM_PE_SLOTTED, OM_PE_ACTED, OM_PE_BESIDE, OM_PE_VIEW };
+static int om_pe_kind(const char *n, size_t l, int fn) {
+    static const char *const part[] = { "details-content", "part(", "picker(", 0 };
+    static const char *const acted[] = { "file-selector-button", "scroll-marker", "scroll-marker-group", "scroll-button(", 0 };
+    static const char *const view[] = { "view-transition-group(", "view-transition-image-pair(", "view-transition-new(", "view-transition-old(", 0 };
+    if (l > 16 && memcmp(n, "-webkit-scrollbar", 17) == 0) return OM_PE_SCROLLBAR;
+    if (css_omx_eq(n, l, "-webkit-resizer", 15)) return OM_PE_SCROLLBAR;
+    if (l > 8 && memcmp(n, "-webkit-", 8) == 0) return OM_PE_ACTED;
+    if (om_known(part, n, l, fn)) return OM_PE_PART;
+    if (om_known(acted, n, l, fn)) return OM_PE_ACTED;
+    if (om_known(view, n, l, fn)) return OM_PE_VIEW;
+    if (css_omx_eq(n, l, "selection", 9)) return OM_PE_SELECTION;
+    if (css_omx_eq(n, l, "slotted", 7)) return OM_PE_SLOTTED;
+    return css_omx_eq(n, l, "before", 6) || css_omx_eq(n, l, "after", 5) ? OM_PE_BESIDE : OM_PE_OTHER;
+}
+/* a pseudo-class (but :is(), :where() and :not()), or a pseudo-element, may follow a pseudo-element of the kind pe */
+static int om_class_after(int pe, const char *n, size_t l, int fn) {
+    static const char *const acts[] = { "active", "focus", "focus-visible", "focus-within", "hover", 0 };
+    static const char *const tree[] = { "current", "empty", "first", "first-child", "first-of-type", "last-child", "last-of-type", "left",
+                                        "only-child", "only-of-type", "right", "root", "scope", "host", "horizontal", "vertical", "decrement",
+                                        "increment", "start", "end", "double-button", "single-button", "no-button", "corner-present", 0 };
+    static const char *const fns[] = { "dir(", "lang(", "state(", 0 };
+    if (pe == OM_PE_PART) return fn ? om_known(fns, n, l, 1) : !om_known(tree, n, l, 0);
+    if (fn) return 0;
+    if (pe == OM_PE_SCROLLBAR) return om_known(om_scroll_pcs, n, l, 0);
+    if (pe == OM_PE_SELECTION) return css_omx_eq(n, l, "window-inactive", 15);
+    if (pe == OM_PE_VIEW) return css_omx_eq(n, l, "only-child", 10);
+    return pe == OM_PE_ACTED && om_known(acts, n, l, 0);
+}
+static int om_element_after(int pe, const char *n, size_t l, int fn) {
+    static const char *const slotted[] = { "after", "backdrop", "before", "checkmark", "details-content", "file-selector-button", "marker",
+                                           "picker-icon", "placeholder", "scroll-marker", "scroll-marker-group", "view-transition", "scroll-button(", 0 };
+    if (pe == OM_PE_PART) return !(fn && (css_omx_eq(n, l, "part", 4) || css_omx_eq(n, l, "slotted", 7)));
+    if (pe == OM_PE_SLOTTED) return om_known(slotted, n, l, fn);
+    return pe == OM_PE_BESIDE && !fn && css_omx_eq(n, l, "marker", 6);
+}
 
 /* the selector parser's state: the sheet whose @namespace prefixes it may use, and where in a selector it is */
 typedef struct om_sel {
@@ -689,6 +728,7 @@ typedef struct om_sel {
     int after;         /* inside a :is(), :where() or :not() after a pseudo-element, its kind (om_compound's): what may follow that */
     int pel;           /* pseudo-elements: 0 outside functions alone, 1 in this list too (an :nth-child()'s), -1 none (an @scope's) */
     int casc;          /* read for the cascade (css_om_selector): what a forgiving list keeps for its text alone is left out */
+    int prefixes;      /* any namespace prefix is taken for a declared one (CSS_SEL_PREFIX) */
 } om_sel;
 /* what the list a selector is in makes of it: an absolute one (a sheet's, a function's), a style rule's nested one (an &
    given where it has none), :has()'s (a combinator may lead it), an @scope's (so too: what it is relative to is not written) */
@@ -699,6 +739,7 @@ static int om_sel_list(const css_om *m, const om_sel *sc, const char *p, const v
 
 /* a namespace prefix the sheet declared */
 static int om_ns_declared(const css_om *m, const om_sel *sc, const char *pre, size_t n) {
+    if (sc->prefixes) return 1;
     if (!m || !sc->sheet || sc->sheet >= len(m->sheets)) return 0;
     for (uint32_t r = m->sheets[sc->sheet].first; r; r = m->rules[r].next) {
         css_om_rule x = m->rules[r];
@@ -711,10 +752,15 @@ static int om_ns_declared(const css_om *m, const om_sel *sc, const char *pre, si
 /* An+B (CSS Syntax 3, 6.2) from the tokens [a, b): 1 and a, b in *pa, *pb */
 static int om_anb(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, long *pa, long *pb) {
     vector<char> s;
+    /* white space stands about the sign between the two alone */
+    int num = 0;
+    a = css_omt_skip(tk, a, b);
+    while (b > a && (*tk)[b - 1].t == OT_WS) b--;
     for (uint32_t i = a; i < b; i++) {
         css_omt t = (*tk)[i];
-        if (t.t == OT_WS) continue;
-        if (t.t != OT_IDENT && t.t != OT_NUM && t.t != OT_DIM && t.t != OT_DELIM) return 0;
+        if (t.t == OT_WS) { if (i == a + 1 && (*tk)[a].t == OT_DELIM) return 0; push(s, ' '); num = 0; continue; }
+        if ((t.t != OT_IDENT && t.t != OT_NUM && t.t != OT_DIM && t.t != OT_DELIM) || (t.t == OT_IDENT && num)) return 0;
+        num = t.t == OT_NUM;
         css_omx_lower(p + t.s, t.e - t.s, &s);
     }
     push(s, 0);
@@ -725,19 +771,21 @@ static int om_anb(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t
     long sign = 1, A = 0, B = 0;
     int hasn = 0, digits = 0;
     if (c[i] == '+' || c[i] == '-') { if (c[i] == '-') sign = -1; i++; }
-    while (i < n && om_digit(c[i])) { A = A * 10 + (c[i] - '0'); i++; digits = 1; if (A > 1000000000L) return 0; }
+    while (i < n && om_digit(c[i])) { A = A * 10 + (c[i] - '0'); i++; digits = 1; if (A > 2147483647L) A = 2147483647L; }
     if (i < n && c[i] == 'n') {
         hasn = 1;
         i++;
         if (!digits) A = 1;
         A *= sign;
+        while (i < n && c[i] == ' ') i++;
         if (i < n) {
             long s2 = 1;
             if (c[i] == '+') i++;
             else if (c[i] == '-') { s2 = -1; i++; }
             else return 0;
             int d2 = 0;
-            while (i < n && om_digit(c[i])) { B = B * 10 + (c[i] - '0'); i++; d2 = 1; if (B > 1000000000L) return 0; }
+            while (i < n && c[i] == ' ') i++;
+            while (i < n && om_digit(c[i])) { B = B * 10 + (c[i] - '0'); i++; d2 = 1; if (B > 2147483647L) B = 2147483647L; }
             if (!d2 || i < n) return 0;
             B *= s2;
         }
@@ -773,7 +821,7 @@ static int om_attr_sel(const css_om *m, const om_sel *sc, const char *p, const v
     vector<char> name, pre;
     int has_pre = 0;
     /* [ns|name], [*|name], [|name] */
-    if (i < b && (*tk)[i].t == OT_DELIM && p[(*tk)[i].s] == '|') { has_pre = 1; i++; }
+    if (i < b && (*tk)[i].t == OT_DELIM && p[(*tk)[i].s] == '|') i++;     /* in no namespace: written without */
     else if (i + 1 < b && (*tk)[i + 1].t == OT_DELIM && p[(*tk)[i + 1].s] == '|' && !(i + 2 < b && (*tk)[i + 2].t == OT_DELIM && p[(*tk)[i + 2].s] == '=') &&
              ((*tk)[i].t == OT_IDENT || ((*tk)[i].t == OT_DELIM && p[(*tk)[i].s] == '*'))) {
         css_omt t = (*tk)[i];
@@ -827,9 +875,31 @@ static int om_attr_sel(const css_om *m, const om_sel *sc, const char *p, const v
     return 1;
 }
 
+/* the argument of a view transition's pseudo-element, tokens (k, e): a name or * and classes, or classes alone */
+static int om_view_name(const char *p, const vector<css_omt> *tk, uint32_t k, uint32_t e, vector<char> *out) {
+    uint32_t j = css_omt_skip(tk, k + 1, e);
+    int n = 0;
+    if (j >= e) return 0;
+    css_omt t = (*tk)[j];
+    if (t.t == OT_IDENT) { vector<char> v; css_omt_text(p, &t, &v); css_omx_ident(data(v), len(v), out); j++; }
+    else {
+        push(*out, '*');
+        if (t.t != OT_DELIM || (p[t.s] != '*' && p[t.s] != '.')) return 0;
+        if (p[t.s] == '*') j++;
+    }
+    for (j = css_omt_skip(tk, j, e); j < e; j = css_omt_skip(tk, j + 2, e), n++) {
+        css_omt d = (*tk)[j];
+        if (d.t != OT_DELIM || p[d.s] != '.' || j + 1 >= e || (*tk)[j + 1].t != OT_IDENT) return 0;
+        css_omt c = (*tk)[j + 1];
+        vector<char> v;
+        css_omt_text(p, &c, &v);
+        push(*out, '.');
+        css_omx_ident(data(v), len(v), out);
+    }
+    return 1;
+}
 /* a compound selector's tokens from *ip (no white space in it); its text appended to out; 0 when it is no compound. pe:
-   what its last pseudo-element is (1 before/after-like that takes nothing after it, 2 a scrollbar's, 3 ::part(), which
-   takes user-action pseudo-classes, 4 ::selection, 5 ::slotted()), or, inside a :is(), :where() or :not() after one, that */
+   its last pseudo-element's kind (om_pe_kind), or, inside a :is(), :where() or :not() after one, that one's */
 static int om_compound(const css_om *m, const om_sel *sc, const char *p, const vector<css_omt> *tk, uint32_t *ip, uint32_t b, int depth, vector<char> *out) {
     uint32_t i = *ip;
     int any = 0, pe = depth > 0 ? sc->after : 0, univ_only = 0;
@@ -868,6 +938,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
             }
             any = 1;
             i = k + 1;
+            if (pe) return 0;
         } else if (has_pre) return 0;
     }
     while (i < b) {
@@ -930,10 +1001,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                    none in a function's argument but :nth-child()'s, and none in an @scope's prelude (measured) */
                 if (!webkit_el && !om_known(om_pelements, ln, ll, fn)) return 0;
                 if (sc->pel < 0 || (depth > 0 && !sc->pel) || (depth > 0 && sc->after)) return 0;
-                if (pe && pe != 3 && pe != 5) return 0;
-                if (pe && !(css_omx_eq(ln, ll, "before", 6) || css_omx_eq(ln, ll, "after", 5) || css_omx_eq(ln, ll, "placeholder", 11) ||
-                                 css_omx_eq(ln, ll, "marker", 6) || css_omx_eq(ln, ll, "selection", 9) || css_omx_eq(ln, ll, "file-selector-button", 20)))
-                    return 0;
+                if (pe && !om_element_after(pe, ln, ll, fn)) return 0;
                 append_range(*out, "::", 2);
                 css_omx_ident(ln, ll, out);
                 if (fn) {
@@ -948,18 +1016,19 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                         hc.pel = 0;
                         if (a2 >= e || !om_compound(m, &hc, p, tk, &j, e, depth + 1, out)) return 0;
                         if (css_omt_skip(tk, j, e) != e) return 0;
-                    } else if (css_omx_eq(ln, ll, "part", 4) || css_omx_eq(ln, ll, "highlight", 9) || css_omx_eq(ln, ll, "picker", 6) ||
-                               css_omx_eq(ln, ll, "view-transition-group", 21) || css_omx_eq(ln, ll, "view-transition-image-pair", 26) ||
-                               css_omx_eq(ln, ll, "view-transition-new", 19) || css_omx_eq(ln, ll, "view-transition-old", 19)) {
-                        /* idents, one a space apart */
+                    } else if (ll > 16 && memcmp(ln, "view-transition-", 16) == 0) {
+                        if (!om_view_name(p, tk, k, e, out)) return 0;
+                    } else if (css_omx_eq(ln, ll, "part", 4) || css_omx_eq(ln, ll, "highlight", 9) || css_omx_eq(ln, ll, "picker", 6)) {
+                        /* a part's names, one a space apart; one name (a picker's select) */
                         int nid = 0;
                         for (uint32_t j = k + 1; j < e; j++) {
                             css_omt it = (*tk)[j];
                             if (it.t == OT_WS) continue;
-                            if (it.t != OT_IDENT && !(it.t == OT_DELIM && p[it.s] == '*')) return 0;
+                            if (it.t != OT_IDENT || (nid && ln[1] != 'a') || (ln[1] == 'i' && ln[0] == 'p' && !css_omt_is(p, &it, "select"))) return 0;
                             if (nid++) push(*out, ' ');
-                            if (it.t == OT_DELIM) push(*out, '*');
-                            else { vector<char> v; css_omt_text(p, &it, &v); css_omx_ident(data(v), len(v), out); }
+                            vector<char> v;
+                            css_omt_text(p, &it, &v);
+                            css_omx_ident(data(v), len(v), out);
                         }
                         if (!nid) return 0;
                     } else if (css_omx_eq(ln, ll, "cue", 3)) {
@@ -970,10 +1039,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     push(*out, ')');
                     i = e + 1;
                 } else i = k + 1;
-                pe = css_omx_eq(ln, ll, "part", 4) ? 3 : webkit_el && ll > 18 && memcmp(ln, "-webkit-scrollbar", 17) == 0 ? 2 :
-                     css_omx_eq(ln, ll, "-webkit-resizer", 15) ? 2 : css_omx_eq(ln, ll, "selection", 9) ? 4 :
-                     css_omx_eq(ln, ll, "slotted", 7) ? 5 : 1;
-                if (css_omx_eq(ln, ll, "-webkit-scrollbar", 17)) pe = 2;
+                pe = om_pe_kind(ln, ll, fn);
                 any = 1;
                 univ_only = univ_only ? 2 : 0;
                 continue;
@@ -981,12 +1047,8 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
             /* a pseudo-class */
             if (!om_known(om_pclasses, ln, ll, fn)) return 0;
             /* after a pseudo-element: :is(), :where() and :not(), of what may stand there itself */
-            if (pe && !(fn && (css_omx_eq(ln, ll, "not", 3) || css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5)))) {
-                if (pe == 1 || pe == 5 || fn) return 0;
-                if (pe == 2 && !om_known(om_scroll_pcs, ln, ll, 0)) return 0;
-                if (pe == 4 && !css_omx_eq(ln, ll, "window-inactive", 15)) return 0;
-                if (pe == 3 && (css_omx_eq(ln, ll, "first-child", 11) || css_omx_eq(ln, ll, "last-child", 10))) return 0;
-            }
+            if (pe && !(fn && (css_omx_eq(ln, ll, "not", 3) || css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5))) &&
+                !om_class_after(pe, ln, ll, fn)) return 0;
             push(*out, ':');
             css_omx_ident(ln, ll, out);
             if (fn) {
@@ -1000,6 +1062,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     if (css_omt_skip(tk, k + 1, e) == e || !om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, 0, depth + 1, out)) return 0;
                 } else if (css_omx_eq(ln, ll, "is", 2) || css_omx_eq(ln, ll, "where", 5) || css_omx_eq(ln, ll, "-webkit-any", 11)) {
                     int forgiving = !css_omx_eq(ln, ll, "-webkit-any", 11);
+                    if (!forgiving) hc.compound = 1;
                     if (!om_sel_list(m, &hc, p, tk, k + 1, e, OM_REL_NONE, forgiving, depth + 1, out)) return 0;
                 } else if (css_omx_eq(ln, ll, "has", 3)) {
                     /* a :has() in a :has() is none (Selectors 4, 14.1) */
@@ -1008,7 +1071,7 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                 } else if (ll > 4 && memcmp(ln, "nth-", 4) == 0) {
                     /* An+B, and for nth-child and nth-last-child "of" a selector list */
                     uint32_t ofk = e;
-                    for (uint32_t j = k + 1; j < e; j++) if ((*tk)[j].t == OT_IDENT && css_omt_is(p, &(*tk)[j], "of")) { ofk = j; break; }
+                    for (uint32_t j = k + 1; j < e; j++) if ((*tk)[j].t == OT_IDENT && (*tk)[j].e - (*tk)[j].s == 2 && memcmp(p + (*tk)[j].s, "of", 2) == 0) { ofk = j; break; }
                     long A, B;
                     if (!om_anb(p, tk, k + 1, ofk, &A, &B)) return 0;
                     om_anb_text(A, B, out);
@@ -1024,12 +1087,12 @@ static int om_compound(const css_om *m, const om_sel *sc, const char *p, const v
                     if (a2 >= e || !om_compound(m, &hc, p, tk, &j, e, depth + 1, out)) return 0;
                     if (css_omt_skip(tk, j, e) != e) return 0;
                 } else if (css_omx_eq(ln, ll, "lang", 4) || css_omx_eq(ln, ll, "active-view-transition-type", 27)) {
-                    /* idents, a comma apart */
+                    /* an ident; the transition's types, a comma apart */
                     int nid = 0, want = 1;
                     for (uint32_t j = k + 1; j < e; j++) {
                         css_omt it = (*tk)[j];
                         if (it.t == OT_WS) continue;
-                        if (it.t == OT_COMMA) { if (want) return 0; want = 1; append_range(*out, ", ", 2); continue; }
+                        if (it.t == OT_COMMA) { if (want || ln[0] == 'l') return 0; want = 1; append_range(*out, ", ", 2); continue; }
                         if (it.t != OT_IDENT || !want) return 0;
                         vector<char> v;
                         css_omt_text(p, &it, &v);
@@ -1075,6 +1138,18 @@ static int om_has_amp(const char *p, const vector<css_omt> *tk, uint32_t a, uint
     for (uint32_t k = a; k < b; k++) if ((*tk)[k].t == OT_DELIM && p[(*tk)[k].s] == '&') return 1;
     return 0;
 }
+/* a compound's text has a pseudo-element of its own (none in a function's argument) */
+static int om_has_element(const char *s, size_t n) {
+    int deep = 0;
+    for (size_t i = 0; i + 1 < n; i++) {
+        if (s[i] == '\\') i++;
+        else if (s[i] == '"') { for (i++; i < n && s[i] != '"'; i++) if (s[i] == '\\') i++; }
+        else if (s[i] == '(' || s[i] == '[') deep++;
+        else if (s[i] == ')' || s[i] == ']') deep--;
+        else if (!deep && s[i] == ':' && s[i + 1] == ':') return 1;
+    }
+    return 0;
+}
 /* a complex selector [a, b), relative as OM_REL_* say: a nested rule's is given an & before it where it names none
    (in a function either) or a combinator leads it */
 static int om_complex(const css_om *m, const om_sel *sc, const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int relative, int depth, vector<char> *out) {
@@ -1107,8 +1182,11 @@ static int om_complex(const css_om *m, const om_sel *sc, const char *p, const ve
             if (comb == ' ') push(body, ' ');
             else { push(body, ' '); push(body, comb); push(body, ' '); }
         }
+        size_t at = len(body);
         if (!om_compound(m, sc, p, tk, &i, b, depth, &body)) return 0;
         first = 0;
+        /* nothing comes after a pseudo-element's compound */
+        if (i < b && om_has_element(data(body) + at, len(body) - at)) return 0;
         if (i < b && (*tk)[i].t != OT_WS && !((*tk)[i].t == OT_DELIM && (p[(*tk)[i].s] == '>' || p[(*tk)[i].s] == '+' || p[(*tk)[i].s] == '~'))) return 0;
     }
     if (relative == OM_REL_NEST && (lead || !amp)) append_range(*out, "& ", 2);
@@ -1163,14 +1241,15 @@ static int om_selector(const css_om *m, uint32_t sheet, int relative, int prelud
     if (css_omt_skip(tk, a, b) >= b) return 0;
     return om_sel_list(m, &sc, p, tk, a, b, relative, 0, 0, out);
 }
-int css_om_selector(const char *t, size_t n, int nested, int prelude, vector<char> *out) {
+int css_om_selector(const char *t, size_t n, int nested, int how, vector<char> *out) {
     vector<css_omt> tk;
     css_omt_tokens(t, n, &tk);
     uint32_t b = (uint32_t)len(tk) - 1;
     om_sel sc;
     memset(&sc, 0, sizeof sc);
-    sc.pel = prelude ? -1 : 0;
+    sc.pel = how & CSS_SEL_PRELUDE ? -1 : 0;
     sc.casc = 1;
+    sc.prefixes = (how & CSS_SEL_PREFIX) != 0;
     if (css_omt_skip(&tk, 0, b) >= b) return 0;
     return om_sel_list(0, &sc, t, &tk, 0, b, nested == 1 ? OM_REL_NEST : nested == 2 ? OM_REL_SCOPE : OM_REL_NONE, 0, 0, out);
 }

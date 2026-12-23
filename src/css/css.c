@@ -4062,7 +4062,7 @@ static uint32_t css_spec_compound(const char *s, size_t n, int depth) {
                 size_t e = css_block_end(s, n, i, '(', ')');
                 if (e >= n) return a * 65536 + b * 256 + c + extra;
                 if (css_eq_ci(ps, pn, "where")) {}
-                else if (css_eq_ci(ps, pn, "not") || css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "matches") || css_eq_ci(ps, pn, "has"))
+                else if (css_eq_ci(ps, pn, "not") || css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "has"))
                     extra += css_spec_list(s + i + 1, e - i - 1, depth + 1);
                 /* :host(), :host-context(): a pseudo-class and their argument; ::slotted(): a pseudo-element and
                    its argument (CSS Scoping 1, 3.2, 3.3); ::part(): a pseudo-element */
@@ -4183,7 +4183,8 @@ static int css_media_matches(const char *s, size_t n) {
 
 /* ---- @supports (CSS Conditional 3): its condition, over what the module reads ---- */
 
-static int css_selector_ok(const char *s, size_t n, int depth);
+static int css_selector_ok(const char *s, size_t n, int depth, int has);
+static int css_anb(const char *s, size_t n, int *a, int *b);
 
 /* a selector's pseudo-class or pseudo-element is one the matcher knows */
 static int css_pseudo_known(const char *p, size_t pn, int element, int fn) {
@@ -4192,10 +4193,9 @@ static int css_pseudo_known(const char *p, size_t pn, int element, int fn) {
         return css_eq_ci(p, pn, "before") || css_eq_ci(p, pn, "after") || css_eq_ci(p, pn, "first-line") ||
                css_eq_ci(p, pn, "first-letter") || css_eq_ci(p, pn, "marker") || css_eq_ci(p, pn, "placeholder");
     if (fn)
-        return css_eq_ci(p, pn, "not") || css_eq_ci(p, pn, "is") || css_eq_ci(p, pn, "where") || css_eq_ci(p, pn, "matches") ||
-               css_eq_ci(p, pn, "has") || css_eq_ci(p, pn, "nth-child") || css_eq_ci(p, pn, "nth-last-child") ||
-               css_eq_ci(p, pn, "nth-of-type") || css_eq_ci(p, pn, "nth-last-of-type") || css_eq_ci(p, pn, "host") ||
-               css_eq_ci(p, pn, "host-context");
+        return css_eq_ci(p, pn, "not") || css_eq_ci(p, pn, "is") || css_eq_ci(p, pn, "where") || css_eq_ci(p, pn, "has") ||
+               css_eq_ci(p, pn, "nth-child") || css_eq_ci(p, pn, "nth-last-child") || css_eq_ci(p, pn, "nth-of-type") ||
+               css_eq_ci(p, pn, "nth-last-of-type") || css_eq_ci(p, pn, "host") || css_eq_ci(p, pn, "host-context");
     char w[24];
     if (pn == 0 || pn >= sizeof w) return 0;
     for (size_t i = 0; i < pn; i++) w[i] = css_lower(p[i]);
@@ -4204,67 +4204,128 @@ static int css_pseudo_known(const char *p, size_t pn, int element, int fn) {
                           "visited checked disabled enabled hover focus focus-visible focus-within active target scope before after "
                           "first-line first-letter host");
 }
-
-/* each compound of a selector is one the matcher reads */
-static int css_selector_ok(const char *s, size_t n, int depth) {
+/* a name (a type's, a class's, an id's, an attribute's) begins at s[i] (CSS Syntax 3, 4.3.9) */
+static int css_name_starts(const char *s, size_t n, size_t i) {
+    if (i < n && s[i] == '-') { i++; if (i < n && s[i] == '-') return 1; }
+    if (i >= n) return 0;
+    char c = css_lower(s[i]);
+    return (c >= 'a' && c <= 'z') || c == '_' || (unsigned char)c >= 0x80 || (c == '\\' && i + 1 < n && s[i + 1] != '\n');
+}
+/* an attribute selector, [ to ] (e is the ]), as Chromium takes one: a name; an operator and an identifier or a string, an i
+   after it or not */
+static int css_attr_ok(const char *s, size_t i, size_t e) {
+    size_t a = css_skip_ws(s, e, i + 1);
+    if (!css_name_starts(s, e, a)) return 0;
+    a = css_skip_ws(s, e, css_name_end(s, e, a));
+    if (a >= e) return 1;
+    if (s[a] != '=' && (a + 1 >= e || s[a + 1] != '=' || !(s[a] == '~' || s[a] == '|' || s[a] == '^' || s[a] == '$' || s[a] == '*'))) return 0;
+    a = css_skip_ws(s, e, s[a] == '=' ? a + 1 : a + 2);
+    if (a >= e) return 0;
+    if (s[a] == '"' || s[a] == '\'') a = css_string_end(s, e, a) + 1;
+    else if (css_name_starts(s, e, a)) a = css_name_end(s, e, a);
+    else return 0;
+    if (a > e) return 0;
+    a = css_skip_ws(s, e, a);
+    if (a < e && css_lower(s[a]) == 'i') a = css_skip_ws(s, e, a + 1);
+    return a >= e;
+}
+/* the argument c[a, e) of the functional pseudo-class or pseudo-element p, which css_pseudo_known has, is one. has: it is
+   in a :has(), where another is none (Selectors 4, 14.1) */
+static int css_argument_ok(const char *p, size_t pn, const char *c, size_t a, size_t e, int depth, int has) {
+    int rel = css_eq_ci(p, pn, "has"), not = css_eq_ci(p, pn, "not");
+    if (css_eq_ci(p, pn, "part")) {
+        /* one or more part names (CSS Shadow Parts 1, 4.1) */
+        size_t names = 0;
+        while (a < e) {
+            a = css_skip_ws(c, e, a);
+            if (a >= e) break;
+            if (!css_name_starts(c, e, a)) return 0;
+            a = css_name_end(c, e, a);
+            names++;
+        }
+        return names > 0;
+    }
+    if (css_eq_ci(p, pn, "host") || css_eq_ci(p, pn, "host-context") || css_eq_ci(p, pn, "slotted")) {
+        /* a compound selector, one alone (CSS Scoping 1, 3.2 and 3.3) */
+        css_part one[2];
+        a = css_skip_ws(c, e, a);
+        return css_comma(c, e, a) >= e && css_split(c + a, e - a, one, 2) == 1 && css_selector_ok(c + a, e - a, depth, has);
+    }
+    if (rel && has) return 0;
+    if (!rel && !not && !css_eq_ci(p, pn, "is") && !css_eq_ci(p, pn, "where")) {
+        /* An+B, and of :nth-child() and :nth-last-child() the list after its of */
+        size_t of = css_nth_of(c + a, e - a);
+        int x, y;
+        if (!css_anb(c + a, of < e - a ? of - 2 : e - a, &x, &y)) return 0;
+        if (of >= e - a) return 1;
+        if (memcmp(c + a + of - 2, "of", 2) != 0 || !(css_eq_ci(p, pn, "nth-child") || css_eq_ci(p, pn, "nth-last-child"))) return 0;
+        a += of;
+    } else if (!rel && !not && css_skip_ws(c, e, a) >= e) return 1;       /* :is() and :where() may be empty */
+    /* a selector list, :has()'s relative */
+    for (;;) {
+        size_t z = css_comma(c, e, a);
+        a = css_skip_ws(c, z, a);
+        if (rel && a < z && (c[a] == '>' || c[a] == '+' || c[a] == '~')) a++;
+        if (!css_selector_ok(c + a, z - a, depth, has || rel)) return 0;
+        if (z >= e) return 1;
+        a = z + 1;
+    }
+}
+/* past the pseudo-class or the pseudo-element at c[i] of a compound, one the matcher knows and Chromium takes there: 0 when
+   it is none. *pe: what of its compound comes before it (0 no pseudo-element, 1 one, 2 ::part(), 3 ::slotted()) and then with
+   it; none is in a function's argument */
+static size_t css_pseudo_ok(const char *c, size_t cn, size_t i, int depth, int has, int *pe) {
+    int element = i + 1 < cn && c[i + 1] == ':', was = *pe;
+    i += element ? 2 : 1;
+    size_t b = i;
+    while (i < cn && css_namechar(c[i])) i++;
+    const char *p = c + b;
+    size_t pn = i - b;
+    int fn = i < cn && c[i] == '(';
+    if (!css_pseudo_known(p, pn, element, fn)) return 0;
+    int line = !fn && (css_eq_ci(p, pn, "first-line") || css_eq_ci(p, pn, "first-letter"));
+    if (element || line || (!fn && (css_eq_ci(p, pn, "before") || css_eq_ci(p, pn, "after")))) {
+        if (depth || was == 1 || (was && fn) || (was == 3 && line)) return 0;
+        *pe = !fn ? 1 : css_eq_ci(p, pn, "part") ? 2 : 3;
+    } else if (was && (was != 2 || fn || !(css_eq_ci(p, pn, "hover") || css_eq_ci(p, pn, "active") || css_eq_ci(p, pn, "focus")))) return 0;
+    if (!fn) return i;
+    size_t e = css_block_end(c, cn, i, '(', ')');
+    return e < cn && depth < CSS_MAX_NESTING && css_argument_ok(p, pn, c, i + 1, e, depth + 1, has) ? e + 1 : 0;
+}
+/* a compound selector whose simple selectors are each one the matcher reads and Chromium takes where it stands: a type first,
+   a pseudo-element last (2 then, else 1); 0 for another */
+static int css_compound_ok(const char *c, size_t cn, int depth, int has) {
+    int pe = 0;
+    size_t i = cn && c[0] == '*' ? 1 : css_name_starts(c, cn, 0) ? css_name_end(c, cn, 0) : 0;
+    while (i < cn) {
+        if (c[i] == ':') {
+            i = css_pseudo_ok(c, cn, i, depth, has, &pe);
+            if (!i) return 0;
+            continue;
+        }
+        if (pe) return 0;
+        if (c[i] == '&') i++;
+        else if (c[i] == '#' || c[i] == '.') {
+            if (!css_name_starts(c, cn, i + 1)) return 0;
+            i = css_name_end(c, cn, i + 1);
+        } else if (c[i] == '[') {
+            size_t e = css_block_end(c, cn, i, '[', ']');
+            if (e >= cn || !css_attr_ok(c, i, e)) return 0;
+            i = e + 1;
+        } else return 0;
+    }
+    return pe ? 2 : 1;
+}
+/* a complex selector is one Chromium takes and each compound of it one the matcher reads: none with a pseudo-element has
+   another after it */
+static int css_selector_ok(const char *s, size_t n, int depth, int has) {
     css_part parts[CSS_MAXPARTS];
     size_t k = css_split(s, n, parts, CSS_MAXPARTS);
-    if (k == 0 || depth > CSS_MAX_NESTING) return 0;
     for (size_t j = 0; j < k; j++) {
-        const char *c = s + parts[j].start;
-        size_t cn = parts[j].len, i = 0;
-        while (i < cn) {
-            char ch = c[i];
-            if (ch == '*' || ch == '&' || css_namechar(ch)) { i++; continue; }
-            if (ch == '\\') { i = css_escape_end(c, cn, i); continue; }
-            if (ch == '#' || ch == '.') { size_t b = ++i; i = css_name_end(c, cn, i); if (i == b) return 0; continue; }
-            if (ch == '[') { size_t e = css_block_end(c, cn, i, '[', ']'); if (e >= cn) return 0; i = e + 1; continue; }
-            if (ch != ':') return 0;
-            int element = i + 1 < cn && c[i + 1] == ':';
-            i += element ? 2 : 1;
-            size_t b = i;
-            while (i < cn && css_namechar(c[i])) i++;
-            int fn = i < cn && c[i] == '(';
-            if (!css_pseudo_known(c + b, i - b, element, fn)) return 0;
-            if (fn) {
-                size_t e = css_block_end(c, cn, i, '(', ')');
-                if (e >= cn) return 0;
-                int rel = css_eq_ci(c + b, i - b, "has"), not = css_eq_ci(c + b, i - b, "not");
-                if (rel || not || css_eq_ci(c + b, i - b, "is") || css_eq_ci(c + b, i - b, "where")) {
-                    /* a selector list, :has()'s relative: each of its selectors read; :not() and :has() have one */
-                    size_t a = i + 1;
-                    if ((rel || not) && css_skip_ws(c, e, a) >= e) return 0;
-                    while (a < e) {
-                        size_t z = css_comma(c, e, a);
-                        a = css_skip_ws(c, z, a);
-                        if (rel && a < z && (c[a] == '>' || c[a] == '+' || c[a] == '~')) a++;
-                        if (!css_selector_ok(c + a, z - a, depth + 1)) return 0;
-                        a = z + 1;
-                    }
-                } else if (css_eq_ci(c + b, i - b, "host") || css_eq_ci(c + b, i - b, "host-context") || css_eq_ci(c + b, i - b, "slotted")) {
-                    /* a compound selector, one alone (CSS Scoping 1, 3.2 and 3.3) */
-                    css_part one[2];
-                    size_t a = css_skip_ws(c, e, i + 1), z = e;
-                    while (z > a && css_ws(c[z - 1])) z--;
-                    if (z == a || css_comma(c, z, a) < z || css_split(c + a, z - a, one, 2) != 1 || !css_selector_ok(c + a, z - a, depth + 1)) return 0;
-                } else if (css_eq_ci(c + b, i - b, "part")) {
-                    /* one or more part names (CSS Shadow Parts 1, 4.1) */
-                    size_t a = i + 1, names = 0;
-                    while (a < e) {
-                        while (a < e && css_ws(c[a])) a++;
-                        size_t z = a;
-                        while (z < e && css_namechar(c[z])) z++;
-                        if (z == a && a < e) return 0;
-                        if (z > a) names++;
-                        a = z;
-                    }
-                    if (!names) return 0;
-                }
-                i = e + 1;
-            }
-        }
+        int ok = css_compound_ok(s + parts[j].start, parts[j].len, depth, has);
+        if (!ok || (ok == 2 && j + 1 < k)) return 0;
     }
-    return 1;
+    return k > 0;
 }
 
 static int css_supports(const char *s, size_t n, int depth);
@@ -4292,7 +4353,7 @@ static int css_supports_test(const char *in, size_t inn, int depth) {
 /* one parenthesized test, or selector() */
 static int css_supports_in(const char *s, size_t n, int depth) {
     if (n >= 2 && s[0] == '(' && s[n - 1] == ')') return css_supports_test(s + 1, n - 2, depth);
-    if (css_is_fn(s, n, "selector")) return css_selector_ok(s + 9, n - 10, 0);
+    if (css_is_fn(s, n, "selector")) return css_selector_ok(s + 9, n - 10, 0, 0);
     return 0;               /* font-tech(), font-format() and what else: not known, false */
 }
 
@@ -4396,9 +4457,9 @@ static uint32_t css_layer_rank(css_style *s, uint32_t parent, uint32_t next) {
    (css_sheet_encoding; a style element's, its document's). In a style rule (CSS Nesting 1): that rule's own records
    [nest0, nest1), one a selector (0, 0: in none), and its place as written (cnest). where: what a style rule's selector
    is relative to here (CSS_NEST_*, src/css/nesting.h); level: how many blocks deep; grown: the bytes nested rules'
-   selectors came to */
+   selectors came to; prefixes: the sheet has an @namespace, so that a selector may have a prefix */
 typedef struct css_pctx { uint32_t sheet, layer; int depth, ruled; css_origin origin; char base[2048]; dom_node_h scope_host;
-                          uint32_t scope, container; int enc; uint32_t nest0, nest1, nest; int where, level; size_t grown; } css_pctx;
+                          uint32_t scope, container; int enc; uint32_t nest0, nest1, nest; int where, level; size_t grown; int prefixes; } css_pctx;
 /* the most blocks a rule may be in, and the most bytes a sheet's nested rules' selectors may come to: past them, a rule is
    not read */
 enum { CSS_MAX_LEVELS = 1000, CSS_MAX_GROWN = 16 << 20 };
@@ -4453,46 +4514,24 @@ static void css_nest_of(const css_style *s, const css_pctx *cx, css_nest *p) {
     for (uint32_t r = cx->nest0; r < cx->nest1; r++) css_nest_add(p, text_ptr(s, s->rule[r].selector), s->rule[r].selector.len);
 }
 
-/* a list with a selector this does not read, or one with such a one in its :not() or :has(), is dropped whole when it is
-   none of Chromium's either (CSS Syntax 3, 9: an invalid selector makes its rule invalid; the CSSOM's parser says which:
-   css_om_selector) */
-static int css_list_dropped(const char *pre, size_t pn) {
-    size_t a = 0;
-    while (a <= pn) {
+/* how the selector list pre of a style rule in no other reads: 0, it is none, and its rule is dropped whole (CSS Syntax 3, 9:
+   an invalid selector makes its rule invalid); 1, as it is written; 2, as can has it, the CSSOM's text of it (css_om_selector,
+   Chromium's parser), which is without what a forgiving list leaves out: it has what the matcher does not know. The
+   browser's own sheet reads as it is written */
+static int css_list_read(const css_pctx *cx, const char *pre, size_t pn, vector<char> *can) {
+    if (cx->origin != CSS_ORIGIN_AUTHOR) return 1;
+    for (size_t a = 0;;) {
         size_t b = css_comma(pre, pn, a), sa = css_skip_ws(pre, b, a), sb = b;
         while (sb > sa && css_ws(pre[sb - 1])) sb--;
-        if (sb == sa || !css_selector_ok(pre + sa, sb - sa, 0)) {
-            vector<char> can;
-            return !css_om_selector(pre, pn, CSS_NEST_NONE, 0, &can);
-        }
-        if (b >= pn) break;
+        if (sb == sa || !css_selector_ok(pre + sa, sb - sa, 0, 0)) return css_om_selector(pre, pn, CSS_NEST_NONE, cx->prefixes ? CSS_SEL_PREFIX : 0, can) ? 2 : 0;
+        if (b >= pn) return 1;
         a = b + 1;
     }
-    return 0;
-}
-/* the specificity of a rule's selector t as written. An :is() with a pseudo-class or a pseudo-element in its list may have
-   an item that is no selector, which counts nothing (Selectors 4, 4.5): the text the CSSOM keeps is without it */
-static uint32_t css_spec_written(const char *t, size_t n) {
-    int ask = 0;
-    for (size_t i = 0; i + 4 < n && !ask; i++) {
-        if (t[i] == '\\') i++;
-        else if (t[i] == ':' && css_eq_ci(t + i + 1, 3, "is(")) {
-            size_t e = css_block_end(t, n, i + 3, '(', ')');
-            for (i += 4; i < e && !ask; i++) {
-                if (t[i] == '\\') i++;
-                else ask = t[i] == ':';
-            }
-        }
-    }
-    vector<char> can;
-    if (ask && css_om_selector(t, n, CSS_NEST_NONE, 0, &can)) return css_spec_complex(data(can), len(can), 0);
-    return css_spec_complex(t, n, 0);
 }
 /* a style rule in no other and in no @scope: each selector of its list a rule of its own, as it is written, with the
    declarations blk */
 static void css_style_plain(css_style *s, const css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
     size_t a = 0;
-    if (cx->origin == CSS_ORIGIN_AUTHOR && (memchr(pre, ',', pn) || memchr(pre, '(', pn)) && css_list_dropped(pre, pn)) return;
     while (a < pn) {
         size_t b = css_comma(pre, pn, a);
         size_t sa = css_skip_ws(pre, b, a), sb = b;
@@ -4501,7 +4540,7 @@ static void css_style_plain(css_style *s, const css_pctx *cx, const char *pre, s
             vector<char> sel;
             css_as_written(pre, sa, sb, &sel);
             amb_span sp = text_add(s, data(sel), len(sel));
-            uint32_t r = css_rule_add(s, cx, sp, cx->origin == CSS_ORIGIN_AUTHOR ? css_spec_written(data(sel), len(sel)) : css_spec_complex(data(sel), len(sel), 0), 0);
+            uint32_t r = css_rule_add(s, cx, sp, css_spec_complex(data(sel), len(sel), 0), 0);
             css_parse_block(s, r, blk, bn);
         }
         a = b + 1;
@@ -4513,6 +4552,7 @@ static uint32_t css_style_nested(css_style *s, css_pctx *cx, const char *pre, si
     css_nest p = {0};
     vector<char> sel;
     vector<uint32_t> ends;
+    p.prefixes = cx->prefixes;
     if (cx->where == CSS_NEST_RULE) css_nest_of(s, cx, &p);
     if (cx->grown > CSS_MAX_GROWN || !css_nest_selectors(cx->where, &p, pre, pn, &sel, &ends)) return 0;
     cx->grown += len(sel);
@@ -4538,8 +4578,10 @@ static void css_style_rule(css_style *s, net_loader *net, css_pctx *cx, const ch
     if (cx->where != CSS_NEST_NONE) nest = css_style_nested(s, cx, pre, pn, blk, lead);
     else {
         vector<char> can;
-        if (lead < bn && !css_om_selector(pre, pn, CSS_NEST_NONE, 0, &can)) return;
-        css_style_plain(s, cx, pre, pn, blk, lead);
+        int how = css_list_read(cx, pre, pn, &can);
+        if (!how) return;
+        if (how == 2) css_style_plain(s, cx, data(can), len(can), blk, lead);
+        else css_style_plain(s, cx, pre, pn, blk, lead);
     }
     uint32_t r1 = (uint32_t)s->rule_len;
     if (lead >= bn || r1 == r0 || cx->level >= CSS_MAX_LEVELS) return;
@@ -4613,6 +4655,7 @@ static void css_scope_rule(css_style *s, net_loader *net, css_pctx *cx, const ch
     size_t i = css_skip_ws(pre, pn, 0);
     vector<char> st, et;
     css_nest p = {0};
+    p.prefixes = cx->prefixes;
     if (cx->where == CSS_NEST_RULE) css_nest_of(s, cx, &p);
     if (i < pn && pre[i] == '(') {
         size_t e = css_block_end(pre, pn, i, '(', ')');
@@ -6100,9 +6143,10 @@ static void css_counter_style_rule(css_style *s, const css_pctx *cx, const char 
 }
 
 /* an at-rule's statement, its prelude t: @import (before any other rule), @layer's names (none in a style rule); @charset
-   and @namespace are read past */
+   is read past, and @namespace, but that it lets the sheet's selectors have prefixes */
 static void css_at_statement(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *t, size_t n) {
     if (css_eq_ci(name, nn, "import") && !cx->ruled && !cx->level) css_import(s, net, cx, t, n);
+    else if (css_eq_ci(name, nn, "namespace")) cx->prefixes = 1;
     else if (css_eq_ci(name, nn, "layer") && !cx->nest1) {
         size_t a = 0;
         while (a < n) {
@@ -6252,7 +6296,7 @@ static int css_anb(const char *s, size_t n, int *a, int *b) {
     if (css_eq_ci(s + i, e - i, "even")) { *a = 2; *b = 0; return 1; }
     int sign = 1, num = 0, digits = 0;
     if (i < e && (s[i] == '+' || s[i] == '-')) { if (s[i] == '-') sign = -1; i++; }
-    while (i < e && s[i] >= '0' && s[i] <= '9') { num = num * 10 + (s[i] - '0'); digits++; i++; }
+    while (i < e && s[i] >= '0' && s[i] <= '9') { if (num < 100000000) num = num * 10 + (s[i] - '0'); digits++; i++; }
     if (i < e && css_lower(s[i]) == 'n') {
         *a = sign * (digits ? num : 1);
         *b = 0;
@@ -6261,7 +6305,7 @@ static int css_anb(const char *s, size_t n, int *a, int *b) {
             int bs = s[i] == '-' ? -1 : 1, bn = 0, bd = 0;
             if (s[i] != '+' && s[i] != '-') return 0;
             i = css_skip_ws(s, e, i + 1);
-            while (i < e && s[i] >= '0' && s[i] <= '9') { bn = bn * 10 + (s[i] - '0'); bd++; i++; }
+            while (i < e && s[i] >= '0' && s[i] <= '9') { if (bn < 100000000) bn = bn * 10 + (s[i] - '0'); bd++; i++; }
             if (!bd) return 0;
             *b = bs * bn;
         }
@@ -6536,7 +6580,7 @@ static int css_host_allows(const char *s, size_t n, int depth) {
         if (i < n && s[i] == '(') {
             size_t e = css_block_end(s, n, i, '(', ')');
             if (e >= n) return 0;
-            if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "matches") || css_eq_ci(ps, pn, "not")) {
+            if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any") || css_eq_ci(ps, pn, "not")) {
                 if (!css_host_allows_list(s + i + 1, e - i - 1, depth + 1)) return 0;
             } else if (!css_eq_ci(ps, pn, "host") && !css_eq_ci(ps, pn, "host-context") && !css_eq_ci(ps, pn, "has")) return 0;
             i = e + 1;
@@ -6556,14 +6600,27 @@ static int css_has_host(const char *s, size_t n) {
     return 0;
 }
 
+static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int argument, int depth, int *budget);
+/* one of the selectors s[0, n), a function's argument, is a compound that is true of the featureless host x */
+static int css_featureless_list(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
+    for (size_t a = 0; a < n;) {
+        size_t b = css_comma(s, n, a);
+        css_part one[2];
+        if (css_split(s + a, b - a, one, 2) == 1 && css_featureless(d, x, ms, s + a + one[0].start, one[0].len, 1, depth, budget)) return 1;
+        a = b + 1;
+    }
+    return 0;
+}
 /* a compound against the featureless host of the rule's tree: each of its simple selectors one that may be asked of it, and
    true of it. :host, :host() and :host-context() as they say; :scope when it is the scoping root (an @scope without roots
-   at the tree's top, or one of (:host)), & never; :has() of the tree's elements, beside a :host pseudo-class alone; an
-   :is() or a :where() when one of its arguments is, a :not() when none is and one may be asked (measured) */
-static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
+   at the tree's top, or one of (:host)), an & so only where the compound is a function's whole argument; :has() of the
+   tree's elements, beside a :host pseudo-class alone; an :is() or a :where() when one of its arguments is, a :not() when
+   none is and one may be asked (measured) */
+static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int argument, int depth, int *budget) {
     size_t i = 0;
-    if (n == 0) return 0;
+    if (n == 0 || depth > CSS_MAX_NESTING || --*budget < 0) return 0;
     while (i < n) {
+        if (s[i] == '&' && argument && ms->scope == x) { i++; continue; }
         if (s[i] != ':' || (i + 1 < n && s[i + 1] == ':')) return 0;
         size_t b = ++i;
         while (i < n && css_namechar(s[i])) i++;
@@ -6576,10 +6633,10 @@ static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *
             size_t an = e - i - 1;
             int hc = css_eq_ci(ps, pn, "host-context"), ok = 0;
             if (hc || css_eq_ci(ps, pn, "host")) ok = css_host_fn(d, x, ms, hc, as, an, depth + 1, budget);
-            else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "matches"))
-                ok = css_list_matches(d, x, ms, as, an, depth + 1, budget);
+            else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any"))
+                ok = css_featureless_list(d, x, ms, as, an, depth + 1, budget);
             else if (css_eq_ci(ps, pn, "not"))
-                ok = css_host_allows_list(as, an, depth + 1) && !css_list_matches(d, x, ms, as, an, depth + 1, budget) && *budget >= 0;
+                ok = css_host_allows_list(as, an, depth + 1) && !css_featureless_list(d, x, ms, as, an, depth + 1, budget) && *budget >= 0;
             else if (css_eq_ci(ps, pn, "has")) ok = css_has_host(s, n) && css_has(d, x, ms, as, an, depth + 1, budget);
             if (!ok) return 0;
             i = e + 1;
@@ -6593,7 +6650,7 @@ static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *
 static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
     size_t i = 0;
     if (depth > CSS_MAX_NESTING || --*budget < 0) return 0;
-    if (ms->host && x == ms->host) return css_featureless(d, x, ms, s, n, depth, budget);
+    if (ms->host && x == ms->host) return css_featureless(d, x, ms, s, n, 0, depth, budget);
     if (n == 0) return 1;                       /* nothing left of it but its pseudo-element: universal */
     while (i < n) {
         char c = s[i];
@@ -6656,7 +6713,7 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
                 size_t an = e - i - 1;
                 int ok;
                 if (css_eq_ci(ps, pn, "not")) ok = !css_list_matches(d, x, ms, as, an, depth + 1, budget) && *budget >= 0;
-                else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "matches")) ok = css_list_matches(d, x, ms, as, an, depth + 1, budget);
+                else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any")) ok = css_list_matches(d, x, ms, as, an, depth + 1, budget);
                 else if (css_eq_ci(ps, pn, "has")) ok = css_has(d, x, ms, as, an, depth + 1, budget);
                 else if (css_eq_ci(ps, pn, "nth-child") || css_eq_ci(ps, pn, "nth-last-child")) {
                     size_t of = css_nth_of(as, an);
