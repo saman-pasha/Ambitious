@@ -7,7 +7,8 @@
      featureless host under :is(), :where(), :not() and :has() (Selectors 4, 3.2.1), an argument it cannot be asked being
      as if it were not there; an @scope without roots at a shadow tree's top, rooted at the host, one of (:host), limits
      and the nearest root; the host's :has(), of the tree beside a :host pseudo-class and of its own children beside none,
-     and which rules without one a host is asked at all; ::slotted() below a root of the element it is about; a tree's
+     and which rules without one a host is asked at all; ::slotted() below a root of the element it is about; :scope in
+     :host()'s argument, and a scope's roots above the host; a tree's
      cascade layers its own; the names a tree's sheets give: @keyframes of the tree that names them, @property of the
      document alone. Each element with an id and a data-check, the open shadow trees' too,
      held to Chromium's computed values (tests/pages/nesting-shadow.chromium: tools/bench/cssref.js -shadow). A rule that
@@ -177,5 +178,26 @@ div { ::slotted(b) { color: green } }
 @keyframes kf { from, to { color: rgb(4, 5, 6) } }
 p { animation: inherit }
 </style><p id="k2p" data-check="color">x</p></template></x-k2>
+
+<!-- :scope and & in the argument of :host() and :host-context(), to which no element is the scope; a scope's roots looked for
+     above the host too (as Chromium does): there :scope is none of the tree's elements -->
+<div class="outer"><div class="nearer"><x-o1 id="o1" class="k" data-check="color letter-spacing text-indent"><template shadowrootmode="open"><style>
+p { color: black }
+@scope (:host) { :host(&) { color: red } :host(:not(:scope)) { color: green } :host-context(:not(&)) { letter-spacing: 1px } }
+:host-context(:scope) { text-indent: 1px }
+@scope (:host) { :host(:scope) .h1 { color: red } :host(:not(&)) :is(.h1, :scope) { color: green } }
+@scope (.outer) { .a { color: red } :scope > .a { color: red } .b:not(:scope) { color: green } :is(&, .c) { color: green } }
+@scope (.outer) to (.nearer) { :is(:scope, .d) { color: red } }
+@scope (.nearer) to (.outer) { :is(:scope, .e) { color: green } }
+@scope (.nearer) { .f:not(:scope) { color: green } }
+@scope (.outer) { .f:not(:scope) { color: red } @scope { .g { color: green } } @scope (.nearer) { .h:not(:scope) { color: green } } }
+@scope (.nearer) { @scope (.outer) { .i:not(:scope) { color: red } } }
+@scope (:root) { .j:not(&) { color: green } }
+.outer { @scope (&) { .l:not(:scope) { color: green } } }
+</style><p id="o1h1" class="h1" data-check="color">x</p><p id="o1a" class="a" data-check="color">x</p><p id="o1b" class="b" data-check="color">x</p><p id="o1c" class="c" data-check="color">x</p><p id="o1d" class="d" data-check="color">x</p><p id="o1e" class="e" data-check="color">x</p><p id="o1f" class="f" data-check="color">x</p><p id="o1g" class="g" data-check="color">x</p><p id="o1h" class="h" data-check="color">x</p><p id="o1i" class="i" data-check="color">x</p><p id="o1j" class="j" data-check="color">x</p><p id="o1l" class="l" data-check="color">x</p><x-o2 id="o2" class="outer2"><template shadowrootmode="open"><style>
+@scope (.outer) { .a:not(:scope) { color: green } }
+@scope (.k) { .b:not(:scope) { color: green } }
+@scope (.outer2) { .c:not(:scope) { color: red } }
+</style><p id="o2a" class="a" data-check="color">x</p><p id="o2b" class="b" data-check="color">x</p><p id="o2c" class="c" data-check="color">x</p></template></x-o2></template></x-o1></div></div>
 </body>
 </html>
