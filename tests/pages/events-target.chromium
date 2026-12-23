@@ -1,0 +1,44 @@
+made = "[object EventTarget]" | TypeError: Failed to construct 'EventTarget': Please use the 'new' operator, this DOM object constructor cannot be called as a function. | "" | "0EventTarget" | true | true
+extended = "hi 5,[object EventTarget],true,X,true,true,true,true,true,2,1,true,false,1,true,,0,0" | "n" | "1falseundefined"
+add, few = TypeError: Failed to execute 'addEventListener' on 'EventTarget': 2 arguments required, but only 0 present. | TypeError: Failed to execute 'addEventListener' on 'EventTarget': 2 arguments required, but only 1 present. | undefined | undefined | TypeError: Failed to execute 'addEventListener' on 'EventTarget': parameter 2 is not of type 'Object'. | TypeError: Failed to execute 'addEventListener' on 'EventTarget': parameter 2 is not of type 'Object'. | TypeError: Failed to execute 'addEventListener' on 'EventTarget': parameter 2 is not of type 'Object'. | TypeError: Failed to execute 'addEventListener' on 'EventTarget': parameter 2 is not of type 'Object'. | undefined | TypeError: Failed to execute 'addEventListener' on 'EventTarget': Cannot convert a Symbol value to a string
+options 5 = 0
+options x = 0
+options  = 1
+options null = 1
+options undefined = 1
+options Symbol() = 0
+options 5 = 0
+options 0 = 1
+options [] = 1
+options {} = 1
+order = "type,get capture,get once,get passive,get signal" | "get capture,get once,get passive,get signal" | "type,get capture" | "get capture" | Error: c | Error: t
+remove = TypeError: Failed to execute 'removeEventListener' on 'EventTarget': 2 arguments required, but only 0 present. | TypeError: Failed to execute 'removeEventListener' on 'EventTarget': 2 arguments required, but only 1 present. | TypeError: Failed to execute 'removeEventListener' on 'EventTarget': parameter 2 is not of type 'Object'. | undefined | undefined | undefined
+dispatch = TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': 1 argument required, but only 0 present. | TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'. | TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'. | TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'. | "InvalidStateError: Failed to execute 'dispatchEvent' on 'EventTarget': The event is already being dispatched." | "truetrue" | true
+receivers = TypeError: Illegal invocation | TypeError: Illegal invocation | TypeError: Illegal invocation | 1
+duplicates = "2,4" | "1,1"
+once = "f" | "f,f,f,f"
+objects = "true,a,second" | "get,called,get,called" | "f"
+changes = "13/13h" | "1/1" | "c,late b,late doc"
+at the target = "wc1 ac1 c1.2 c2.2 b1.2 b2.2 ab3 wb3 / wc1 ac1 c1.2 c2.2 b1.2 b2.2 / wb2 wc2 / wc1 wb3" | "b1.2 c1.2" | "b c c2" | "b c"
+throwing 1,2,3,true
+no handler true
+no handler true
+no handler true
+no handler true
+no handler true
+no handler true
+handleEvent throws true
+passive false,true,true,false
+passive by default, touchstart false,false,false,false,true,true,false
+passive by default, touchmove false,false,false,false,true,true,false
+passive by default, wheel false,false,false,false,true,true,false
+passive by default, mousewheel false,false,false,false,true,true,false
+passive by default, touchend true,true,true,true,true,true,true
+passive by default, scroll true,true,true,true,true,true,true
+nested a1,b,a2
+microtasks 1,2
+many 500
+error: Error: one
+error: TypeError: Cannot read properties of null (reading 'x')
+error: RangeError: getter
+error: Error: nested

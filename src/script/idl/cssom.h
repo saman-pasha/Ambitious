@@ -84,14 +84,14 @@ enum {
     CSSStyleDeclaration_getPropertyValue = 78,
     CSSStyleDeclaration_removeProperty = 79,
     CSSStyleDeclaration_setProperty = 80,
-    AREA_cssom = 2
+    AREA_cssom = 4
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_adopted_set = 536879105,
-    NATIVE_adopted_delete = 536879106,
-    NATIVE_adopted_define = 536879107,
-    NATIVES_cssom = 2
+    NATIVE_adopted_set = 536887297,
+    NATIVE_adopted_delete = 536887298,
+    NATIVE_adopted_define = 536887299,
+    NATIVES_cssom = 4
 };
 jv script_cssom_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_cssom_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

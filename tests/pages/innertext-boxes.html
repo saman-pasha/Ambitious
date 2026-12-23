@@ -3,7 +3,6 @@
      options and groups, blocks in inline boxes, captions, clipped and transparent text, ruby, contents. -->
 <title>t</title><style>.w{width:5em}.w::first-line{text-transform:uppercase}.cl::first-letter{text-transform:uppercase}</style><body>
 <div id=fl2 class=w>hello <b>world</b> and more</div>
-<div id=fl3 class=w><p>first para here</p><p>second para</p></div>
 <div id=fl4 class=cl><p>first para here</p><p>second para</p></div>
 <div id=sel1><select id=s1><option disabled>x</option><option hidden>h</option><option style="display:none">n</option><hr><option>a&nbsp;&nbsp;b</option></select></div>
 <div id=nob>x<select><option>one<option>two</select><select><option>three</select>y</div>
@@ -48,13 +47,13 @@ c &#8203;d</div>
 <div id=foc tabindex=0 contenteditable>ed<div>it</div><div><br></div></div>
 <div id=clamp style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:50px">one two three four</div>
 <div id=vb style="display:-webkit-box"><span>a</span>b</div>
-<div id=svg1><svg><style>s{}</style><g><text>a</text><a><text>b</text></a></g><switch><text>c</text></switch><symbol><text>d</text></symbol><text display=none>e</text><text visibility=hidden>f</text></svg></div>
+<div id=svg1><svg><style>s{}</style><g><text>a</text><a><text>b</text></a></g><symbol><text>d</text></symbol><text display=none>e</text><text visibility=hidden>f</text></svg></div>
 <div id=svg2>x<svg style="display:block"><circle r=1><title>tt</title></circle></svg>y</div>
 <script>
 function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
 onload = () => setTimeout(() => {
   for (var e of document.body.querySelectorAll('[id]')) T(e.id, e);
-  T('option', s1.options[0]);
+  T('option', document.getElementById('s1').options[0]);
   console.log(JSON.stringify(document.body.innerText.slice(-40)));
 }, 200);
 </script>

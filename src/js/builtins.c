@@ -3767,7 +3767,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             else if (k == JK_BOOLEAN) t = "[object Boolean]";
             else if (k == JK_NUMBER) t = "[object Number]";
             else if (k == JK_STRING) t = "[object String]";
-            else if (k == JK_ERROR) t = "[object Error]";
+            else if (k == JK_ERROR) t = vm->objs[jv_idx(thisv)].c ? "[object Object]" : "[object Error]";
             else if (k == JK_DATE) t = "[object Date]";
             else if (k == JK_REGEXP) t = "[object RegExp]";
             else if (k == JK_ARGUMENTS) t = "[object Arguments]";
