@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf-8><title>console</title>
+<script>
+console.log('plain', 1, 'two', null, undefined, true, 1n, Symbol('s'));
+console.group('outer', 1); console.log('in outer'); console.groupCollapsed('inner'); console.warn('in inner'); console.groupEnd(); console.log('outer again'); console.groupEnd(); console.log('out');
+console.groupEnd(); console.group(); console.log('no label'); console.groupEnd();
+console.count(); console.count(); console.count('x'); console.count('default'); console.countReset(); console.count(); console.countReset('nope'); console.count(undefined); console.count(null); console.count({}); console.count('');
+console.assert(true, 'no'); console.assert(false); console.assert(false, 'message'); console.assert(false, 'fmt %s', 'x', 2); console.assert(0, { a: 1 }); console.assert(); console.assert(false, 5, 6);
+console.dir({ a: { b: { c: { d: 1 } } } }); console.dir(document.body); console.dir('s'); console.dir([1, 2]); console.dir(); console.dirxml(document.createElement('p')); console.dirxml({ a: 1 }, 2);
+console.table([[1, 2], [3, 4]]); console.table([{ a: 1, b: 2 }, { a: 3 }]); console.table([{ a: 1, b: 2 }], ['b']); console.table('x'); console.table(); console.table({ r: { c: 1 } });
+console.trace(); console.trace('here', 1); console.debug('debug'); console.info('info');
+console.clear(); console.log('after clear');
+console.timeEnd('none'); console.timeLog('none'); console.time('t'); console.time('t'); console.timeStamp('ts'); console.profile('p'); console.profileEnd('p');
+console.log(typeof console.context('c').log, console.context().toString()); console.log(console.memory !== undefined, Object.keys(console).length);
+const task = console.createTask('job'); console.log(typeof task, typeof task.run, task.run(() => 42)); try { console.createTask(''); } catch (e) { console.log(e.name + ': ' + e.message); } try { console.createTask(); } catch (e) { console.log(e.name + ': ' + e.message); }
+const { log } = console; log('unbound'); console.log('%s is %d years and %i, %f, %o %O %c styled %% %x', 'Bob', 42.5, 42.9, '1.5x', { a: 1 }, [1], 'color: red', 'rest', 'more');
+console.log('%s', Symbol('q')); console.log('%d', '12px', '%s'); console.log('%s'); console.log(5, '%s', 'x'); console.log('%s', { toString() { return 'T'; } }); console.log('%s', null, undefined); console.log('%i', Symbol('z'));
+console.error(new Error('boom').message); console.log(-0, [-0], { x: -0 }); console.log([undefined, null, , 3]); console.log(new Map([[1, { a: 2 }]]), new Set([1, 'a'])); console.log(function foo() {}, class A {}, () => 1); console.log(document, window === self);
+</script>

@@ -1,0 +1,2701 @@
+diff -ruN fx.a/tests/integ/documents.list fx/tests/integ/documents.list
+--- fx.a/tests/integ/documents.list	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/integ/documents.list	2026-12-23 18:43:41.157827142 +0000
+@@ -0,0 +1,53 @@
++/text/plain/note.txt
++/text/plain/latin1.txt
++/text/plain/latin1.txt?charset=utf-8
++/text/plain/note.txt?charset=utf-8
++/text/plain/utf16.txt
++/text/plain/bom.txt
++/text/plain/nul.txt
++/text/plain/meta.txt
++/text/plain/empty.txt
++/text/plain/page.html
++/text/plain/data.bin
++/text/plain/tall.png
++/text/css/sheet.css
++/text/javascript/code.js
++/application/x-javascript/code.js
++/text/markdown/note.md
++/text/x-anything/note.md
++/text/csv/table.csv
++/application/json/data.json
++/application/ld+json/data.json
++/application/json/data.json?charset=windows-1252
++/application/json/empty.txt
++/image/png/small%20picture.png
++/image/png/wide.png
++/image/png/tall.png
++/image/png/data.json
++/video/mp4/data.bin
++/audio/mpeg/data.bin
++/application/pdf/page.pdf
++/application/octet-stream/note.txt
++/font/woff2/data.bin
++/application/x-sh/note.txt
++/text/html/page.html
++/text/html/page.html?attach
++/none/none/page.html
++/none/none/looks-html
++/none/none/note.txt
++/none/none/data.bin
++/none/none/wide.png
++/unknown/unknown/page.html
++/nonsense/x/note.txt
++file note.txt
++file latin1.txt
++file data.json
++file sheet.css
++file code.js
++file note.md
++file table.csv
++file page.pdf
++file typeless
++file looks-html
++file page.html
++file wide.png
+diff -ruN fx.a/tests/integ/documents.sh fx/tests/integ/documents.sh
+--- fx.a/tests/integ/documents.sh	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/integ/documents.sh	2026-12-23 18:43:41.157861404 +0000
+@@ -0,0 +1,41 @@
++#!/bin/sh
++# tests/integ/documents.sh -- a document that is not HTML, opened as a page (src/shell/document.c): each file of
++# tests/pages/docs served as each type of tests/integ/documents.list, and read from the disk. Its title, its tree and its
++# text (ambitious parse, ambitious text) must be those Chromium gives it (tests/pages/documents.chromium, written by
++# tools/bench/text-references.sh): a text in a pre, JSON, an image's document, a film's; and what Chromium saves is
++# no page: `ambitious text` says its type and ends with 3. An image or a film has no text, which is the same error.
++# Then such documents in frames, and what the loader has of an image's document: the image it came as, not asked for
++# again. The server's port is written PORT.
++AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
++work=$(mktemp -d "${TMPDIR:-/tmp}/amb-docs.XXXXXX")
++unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
++export AMB_WORK=$work
++docs="$AMB_ROOT/tests/pages/docs"
++node "$AMB_ROOT/tests/net/docserve.js" "$docs" > "$work/port" 2> "$work/serve.err" &
++pid=$!
++i=0
++while [ ! -s "$work/port" ] && [ $i -lt 80 ]; do sleep 0.1; i=$((i + 1)); done
++port=$(cat "$work/port")
++canon() { sed -e "s|$docs/|/ROOT/docs/|g" -e "s/:$port\b/:PORT/g"; }
++amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null; }
++while read -r u; do
++  case "$u" in file\ *) url="file://$docs/${u#file }";; *) url="http://127.0.0.1:$port$u";; esac
++  echo "== $u"
++  amb text "$url" > "$work/text" 2> "$work/err"
++  s=$?
++  echo "$u: exit $s $(canon < "$work/err")" >> "$work/said"
++  amb parse "$url" > "$work/tree" 2> /dev/null || { echo "no page"; continue; }
++  if [ $s = 0 ]; then echo "title: $(head -1 "$work/text")"; else echo "title: $(sed -n -e 's|.*<title>\(.*\)</title>.*|\1|p' "$work/tree")"; fi
++  sed '$d' "$work/tree"
++  echo "-- text"
++  sed '1,3d' "$work/text"
++  echo
++done < "$AMB_ROOT/tests/integ/documents.list" | canon > "$work/ours"
++if cmp -s "$AMB_ROOT/tests/pages/documents.chromium" "$work/ours"; then echo "the same $(grep -c '^== ' "$work/ours") documents as Chromium's"
++else diff "$AMB_ROOT/tests/pages/documents.chromium" "$work/ours"; fi
++echo "-- what ambitious text said, and how it ended, of what has no text:"
++grep -v 'exit 0 $' "$work/said"
++echo "-- an image's document asks for its image once:"
++amb load "http://127.0.0.1:$port/image/png/wide.png" 2>&1 | canon
++kill $pid
++rm -rf "$work"
+diff -ruN fx.a/tests/integ/react.actions fx/tests/integ/react.actions
+--- fx.a/tests/integ/react.actions	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/integ/react.actions	2026-12-23 18:43:41.157912650 +0000
+@@ -0,0 +1 @@
++--click '#add-2' --click '#add-3' --click '#less-2' --click '#open' --wait 300 --click '#task-0' --click '#turn' --type '#q' ap --wait 100 --key Backspace --wait 100 --click '#open' --click '#clear' --click '#add-task'
+diff -ruN fx.a/tests/integ/react.sh fx/tests/integ/react.sh
+--- fx.a/tests/integ/react.sh	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/integ/react.sh	2026-12-23 18:43:41.157928585 +0000
+@@ -0,0 +1,34 @@
++#!/bin/sh
++# tests/integ/react.sh -- an app drawn in the browser: tests/pages/react-app.html (react-app.js, over React 18's
++# production builds in tests/pages/react/), and react-hydrate.html, the same app as a server sends it, its markup there
++# already and hydrated. Each page's console and its text (`ambitious text`) must be Chromium's exactly
++# (tests/pages/react-*.chromium and .text, written by tools/bench/text-references.sh): as loaded, then after a user's
++# clicks and keys (tests/integ/react.actions). Then the consoles again with a collection at every moment the engine may
++# collect: what React keeps on elements and in closures lives as long as it does in a browser.
++AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
++work=$(mktemp -d "${TMPDIR:-/tmp}/amb-react.XXXXXX")
++export AMB_WORK=$work
++pages="$AMB_ROOT/tests/pages"
++eval "set -- $(cat "$AMB_ROOT/tests/integ/react.actions")"
++console() { sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$1"; }
++amb() { (ulimit -v 4000000; timeout 120 sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1); }
++same() {   # what it is, Chromium's, ours
++  if cmp -s "$2" "$3"; then echo "$1: the same $(wc -l < "$3" | tr -d ' ') lines"
++  else echo "$1: differs"; diff "$2" "$3"; fi
++}
++for p in react-app react-hydrate; do
++  amb script "$pages/$p.html" > "$work/raw"
++  console "$work/raw" > "$work/c"
++  same "$p, its console" "$pages/$p.chromium" "$work/c"
++  amb text "$pages/$p.html" | sed -e "s|file://$AMB_ROOT/|file:///ROOT/|" > "$work/t"
++  same "$p, its text" "$pages/$p.text" "$work/t"
++  amb "$@" script "$pages/$p.html" > "$work/raw"
++  console "$work/raw" > "$work/c"
++  same "$p used, its console" "$pages/$p.used.chromium" "$work/c"
++  amb "$@" text "$pages/$p.html" | sed -e "s|file://$AMB_ROOT/|file:///ROOT/|" > "$work/t"
++  same "$p used, its text" "$pages/$p.used.text" "$work/t"
++  AMB_GC_STRESS=1 amb "$@" script "$pages/$p.html" > "$work/raw"
++  console "$work/raw" > "$work/c"
++  same "$p used, a collection at every moment" "$pages/$p.used.chromium" "$work/c"
++done
++rm -rf "$work"
+diff -ruN fx.a/tests/integ/text.sh fx/tests/integ/text.sh
+--- fx.a/tests/integ/text.sh	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/integ/text.sh	2026-12-23 18:43:41.157944569 +0000
+@@ -0,0 +1,28 @@
++#!/bin/sh
++# tests/integ/text.sh -- a page's text: innerText and outerText (src/layout/text.c, src/script/texts.c), each page's console
++# Chromium's line for line (tests/pages/innertext*.chromium, by tools/bench/text-references.sh):
++#   innertext: small pieces of HTML; innertext-page, -boxes: a page's elements at rest; innertext-space: white space, floats
++#   and tables; innertext-drawn: SVG, MathML and HTML's elements; innertext-case: text-transform; innertext-set: both set;
++#   innertext-hostile, under a memory limit: tables 500 deep, texts of megabytes.
++# Then `ambitious text PAGE` over whole pages: exactly the title, the address, an empty line and the body's innerText that
++# Chromium has (tests/pages/NAME.text); and what it says of a page there is none of.
++AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
++work=$(mktemp -d "${TMPDIR:-/tmp}/amb-text.XXXXXX")
++export AMB_WORK=$work
++pages="$AMB_ROOT/tests/pages"
++amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null; }
++for p in innertext innertext-page innertext-boxes innertext-space innertext-drawn innertext-case innertext-set innertext-hostile; do
++  (ulimit -v 4000000; amb script "$pages/$p.html") > "$work/raw" 2>&1
++  { sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$work/raw"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$work/raw"; } > "$work/c.txt"
++  if cmp -s "$pages/$p.chromium" "$work/c.txt"; then echo "$p: the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
++  else echo "$p: differs"; diff "$pages/$p.chromium" "$work/c.txt"; fi
++done
++for p in $(cat "$AMB_ROOT/tests/integ/text.list"); do
++  amb text "$pages/$p.html" 2>&1 | sed -e "s|file://$AMB_ROOT/|file:///ROOT/|" > "$work/t.txt"
++  if cmp -s "$pages/$p.text" "$work/t.txt"; then echo "the text of $p.html: the same $(wc -w < "$work/t.txt" | tr -d ' ') words"
++  else echo "the text of $p.html differs"; diff "$pages/$p.text" "$work/t.txt"; fi
++done
++echo "-- no page:"
++amb text "$pages/no-such-page.html" 2>&1 | sed "s|$AMB_ROOT|ROOT|g"
++amb text "$pages/no-such-page.html" > /dev/null 2>&1; echo "exit $?"
++rm -rf "$work"
+diff -ruN fx.a/tests/net/docserve.js fx/tests/net/docserve.js
+--- fx.a/tests/net/docserve.js	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/net/docserve.js	2026-12-23 18:43:41.164435865 +0000
+@@ -0,0 +1,13 @@
++// tests/net/docserve.js DIR -- each file NAME of DIR served as any type: /TYPE/SUBTYPE/NAME (/none/none/NAME: with no
++// Content-Type; ?attach: as a Content-Disposition's attachment; ?charset=X: its type's parameter); prints its port
++// (tests/integ/documents.sh)
++const http = require('http'), fs = require('fs'), path = require('path'), dir = process.argv[2];
++http.createServer((q, r) => {
++  const u = new URL(q.url, 'http://h'), m = decodeURIComponent(u.pathname).match(/^\/([^/]*)\/([^/]*)\/(.*)$/);
++  const f = m && path.join(dir, path.basename(m[3]));
++  if (!f || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; }
++  const h = m[1] === 'none' ? {} : { 'Content-Type': m[1] + '/' + m[2] + (u.searchParams.has('charset') ? ';charset=' + u.searchParams.get('charset') : '') };
++  if (u.searchParams.has('attach')) h['Content-Disposition'] = 'attachment; filename="x"';
++  r.writeHead(200, h);
++  r.end(fs.readFileSync(f));
++}).listen(0, '127.0.0.1', function () { console.log(this.address().port); });
+diff -ruN fx.a/tests/pages/attrs.html fx/tests/pages/attrs.html
+--- fx.a/tests/pages/attrs.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/attrs.html	2026-12-23 18:43:41.041469972 +0000
+@@ -0,0 +1,49 @@
++<!DOCTYPE html>
++<meta charset="utf-8">
++<title>An element's attributes as nodes: attributes, Attr, getAttributeNode and its kin</title>
++<div id=d class="a b" data-x=1 title></div>
++<svg id=s viewBox="0 0 1 1" xlink:href="#u" xml:lang=en></svg>
++<script>
++const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i);
++const t = (what, f) => { try { const v = f(); log(what, typeof v === 'object' && v ? String(v) : v); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
++const all = (e) => [...e.attributes].map((a) => a.name + '=' + JSON.stringify(a.value)).join(' ');
++const d = $('d'), s = $('s'), as = d.attributes;
++// ---- the map
++log(String(as), as === d.attributes, as.length, all(d), as[0].name, as[3].value === '', as[4], as.item(1).name, as.item(9), as['class'].value === as.item(1).value, as['class'].value, as.title.name, as.nope, 'class' in as, 0 in as, 4 in as, 'length' in as);
++log(Object.keys(as).join(), Object.getOwnPropertyNames(as).join(), JSON.stringify(Object.getOwnPropertyDescriptor(as, 'title') && Object.keys(Object.getOwnPropertyDescriptor(as, 'title'))), Object.getOwnPropertyDescriptor(as, 0).enumerable, Object.getOwnPropertyDescriptor(as, 0).writable, Object.getOwnPropertyDescriptor(as, 'title').enumerable);
++{ const names = []; for (const a of as) names.push(a.name); for (const k in as) names.push(k); log(names.join(' ')); }
++log(as.getNamedItem('CLASS').value, as.getNamedItem('nope'), as.getNamedItemNS(null, 'class').value, as.getNamedItemNS('x', 'class'), s.attributes.getNamedItemNS('http://www.w3.org/1999/xlink', 'href').name, s.attributes.getNamedItem('viewbox'), s.attributes.getNamedItem('viewBox').value);
++d.setAttribute('new', 'n'); log(as.length, as[4].name, as.new.value); d.removeAttribute('new'); log(as.length, as.new);
++t('a new one', () => { as[0] = 1; as.zzz = 2; return as[0].name + as.zzz; }); delete as.zzz;
++t('strict', () => { 'use strict'; as[0] = 1; }); t('strict delete', () => { 'use strict'; delete as[0]; }); t('strict delete', () => { 'use strict'; delete as.title; }); t('new', () => new NamedNodeMap()); t('called', () => as.getNamedItem());
++// ---- one of them
++{
++  const a = as[1]; log(String(a), a === d.attributes[1], a === d.getAttributeNode('class'), a.name, a.localName, a.prefix, a.namespaceURI, a.value, a.nodeType, a.nodeName, a.nodeValue, a.textContent, a.ownerElement === d, a.specified, a.parentNode, a.childNodes.length, a.firstChild, a.ownerDocument === document, a.isConnected, a.nextSibling, a instanceof Attr, a instanceof Node);
++  a.value = 'c'; log(d.className, a.value); a.nodeValue = 'd'; log(d.className); a.textContent = 'e'; log(d.className); d.className = 'f'; log(a.value, a.nodeValue); a.value = null; log(d.className); a.nodeValue = null; log(JSON.stringify(d.className));
++  a.value = 'last'; d.removeAttribute('class'); log(a.ownerElement, a.value, a.name, d.getAttributeNode('class')); a.value = 'own'; log(a.value, d.hasAttribute('class')); d.setAttribute('class', 'again'); log(a === d.getAttributeNode('class'), a.value, d.getAttributeNode('class').value);
++  const h = s.attributes[2]; log(h.name, h.localName, h.prefix, h.namespaceURI, h.nodeName, h.value); const l = s.attributes[3]; log(l.name, l.localName, l.prefix, l.namespaceURI);
++  t('append', () => a.appendChild(document.createTextNode('x'))); t('into', () => d.appendChild(a)); log(a.cloneNode().value, a.cloneNode() === a, a.cloneNode(true).ownerElement, a.getRootNode() === a, a.isEqualNode(a.cloneNode()), a.hasChildNodes(), a.contains(a)); t('Attr', () => new Attr());
++}
++// ---- taken, given, moved
++{
++  const e = document.createElement('p'), f = document.createElement('p'); e.setAttribute('a', '1'); e.setAttribute('b', '2');
++  const a = e.getAttributeNode('a'); log(e.getAttributeNode('A') === a, e.getAttributeNode('z'), e.getAttributeNodeNS(null, 'a') === a, e.getAttributeNodeNS('', 'a') === a, e.getAttributeNodeNS('u', 'a'), e.hasAttributes(), f.hasAttributes());
++  t('in use', () => f.setAttributeNode(a)); log(e.removeAttributeNode(a) === a, a.ownerElement, a.value, all(e), e.hasAttribute('a')); t('not its own', () => e.removeAttributeNode(a));
++  log(f.setAttributeNode(a), a.ownerElement === f, f.getAttribute('a'), all(f), f.getAttributeNode('a') === a); log(f.setAttributeNode(a) === a);
++  const b = document.createAttribute('B'); log(b.name, JSON.stringify(b.value), b.ownerElement, b.localName, b.prefix, b.namespaceURI, b.specified); b.value = 'new'; const was = e.getAttributeNode('b'); log(e.setAttributeNode(b) === was, was.ownerElement, was.value, all(e), b.ownerElement === e);
++  const x = document.createAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href'); x.value = '#x'; log(x.name, x.localName, x.prefix, x.namespaceURI, e.setAttributeNodeNS(x), all(e), e.getAttributeNS('http://www.w3.org/1999/xlink', 'href'), e.getAttributeNodeNS('http://www.w3.org/1999/xlink', 'href') === x);
++  const o = document.createAttributeNS('urn:o', 'p:q'); o.value = 'r'; e.attributes.setNamedItem(o); log(all(e), e.attributes.getNamedItemNS('urn:o', 'q') === o, e.attributes.removeNamedItemNS('urn:o', 'q') === o, all(e)); log(e.attributes.removeNamedItem('b').value, all(e));
++  t('none', () => e.attributes.removeNamedItem('b')); t('none', () => e.attributes.removeNamedItemNS('u', 'b')); t('name', () => document.createAttribute('a b')); t('name', () => document.createAttribute('')); t('name', () => document.createAttributeNS('', 'a:b')); t('type', () => e.setAttributeNode({})); t('type', () => e.removeAttributeNode(null)); t('type', () => e.attributes.setNamedItem()); t('type', () => e.attributes.setNamedItemNS(1));
++  while (e.attributes.length) e.removeAttributeNode(e.attributes[0]); log(e.outerHTML, e.hasAttributes());
++}
++// ---- changes seen elsewhere: a style, an id, a checkbox, an observer, a custom element
++{
++  const e = document.createElement('input'), a = document.createAttribute('type'), c = document.createAttribute('checked'); a.value = 'checkbox'; e.setAttributeNode(a); e.setAttributeNode(c); log(e.type, e.checked, e.matches('[checked]')); a.value = 'radio'; log(e.type); e.removeAttributeNode(a); log(e.type);
++  const st = document.createAttribute('style'); st.value = 'color: red'; e.setAttributeNode(st); log(e.style.color); st.value = 'top: 1px'; log(e.style.cssText, e.style.color === ''); e.style.top = '2px'; log(st.value); const i = document.createAttribute('id'); i.value = 'found'; document.body.append(e); e.setAttributeNode(i); log($('found') === e); i.value = 'moved'; log($('found'), $('moved') === e); e.remove();
++  customElements.define('x-a', class extends HTMLElement { static observedAttributes = ['q']; attributeChangedCallback(...r) { log('changed', r.join()); } });
++  const x = document.createElement('x-a'), q = document.createAttribute('q'); q.value = '1'; x.setAttributeNode(q); q.value = '2'; x.attributes.q.nodeValue = '3'; x.removeAttributeNode(q); q.value = '4';
++  const w = document.createElement('i'), r = document.createAttribute('r'); new MutationObserver((rs) => { for (const m of rs) log('record', m.type, m.attributeName, m.oldValue); }).observe(w, { attributes: true, attributeOldValue: true }); r.value = 'r1'; w.setAttributeNode(r); r.value = 'r2'; w.attributes.removeNamedItem('r');
++}
++{ const e = document.createElement('p'); for (const n of ['length', 'item', 'z']) e.setAttribute(n, 'v'); log(e.attributes.length, typeof e.attributes.item, e.attributes.z.value, e.attributes.getNamedItem('length').value, Object.getOwnPropertyNames(e.attributes).join()); }
++for (const [i, ks] of [['Element', ['attributes', 'getAttributeNode', 'getAttributeNodeNS', 'setAttributeNode', 'setAttributeNodeNS', 'removeAttributeNode', 'hasAttributes']], ['Document', ['createAttribute', 'createAttributeNS']], ['NamedNodeMap', ['length', 'item', 'getNamedItem', 'setNamedItemNS', 'removeNamedItem']], ['Attr', ['name', 'value', 'ownerElement', 'specified']]]) log(i, ks.map((k) => { const p = Object.getOwnPropertyDescriptor(window[i].prototype, k); return k + ':' + (p.get ? 'get' + (p.set ? '/set' : '') : p.value.length); }).join(' '));
++</script>
+diff -ruN fx.a/tests/pages/documents.chromium fx/tests/pages/documents.chromium
+--- fx.a/tests/pages/documents.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/documents.chromium	2026-12-23 18:43:41.149100999 +0000
+@@ -0,0 +1,346 @@
++== /text/plain/note.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
++  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
++second	line
++third, cafÃ© â€” aÂ&nbsp;b
++
++</pre></body></html>
++-- text
++
++  First line, its  spaces kept & <b>no bold</b>
++second	line
++third, cafÃ© â€” aÂ b
++
++
++== /text/plain/latin1.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">café “quoted” € 5
++</pre></body></html>
++-- text
++café “quoted” € 5
++
++== /text/plain/latin1.txt?charset=utf-8
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">caf� �quoted� � 5
++</pre></body></html>
++-- text
++caf� �quoted� � 5
++
++== /text/plain/note.txt?charset=utf-8
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
++  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
++second	line
++third, café — a&nbsp;b
++
++</pre></body></html>
++-- text
++
++  First line, its  spaces kept & <b>no bold</b>
++second	line
++third, café — a b
++
++
++== /text/plain/utf16.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">sixteen é 中
++</pre></body></html>
++-- text
++sixteen é 中
++
++== /text/plain/bom.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">marked café
++</pre></body></html>
++-- text
++marked café
++
++== /text/plain/nul.txt
++no page
++== /text/plain/meta.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">&lt;meta charset=utf-8&gt;&lt;title&gt;t&lt;/title&gt;cafÃ©
++</pre></body></html>
++-- text
++<meta charset=utf-8><title>t</title>cafÃ©
++
++== /text/plain/empty.txt
++title: 
++<html><head></head><body></body></html>
++-- text
++
++== /text/plain/page.html
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">&lt;!DOCTYPE html&gt;&lt;title&gt;A page&lt;/title&gt;&lt;p&gt;a &lt;b&gt;page&lt;/b&gt;
++</pre></body></html>
++-- text
++<!DOCTYPE html><title>A page</title><p>a <b>page</b>
++
++== /text/plain/data.bin
++no page
++== /text/plain/tall.png
++title: tall.png (300×1200)
++<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>tall.png (300×1200)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/text/plain/tall.png" width="150" height="600"></body></html>
++-- text
++
++== /text/css/sheet.css
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">body { color: red }
++/* &lt;b&gt; */
++</pre></body></html>
++-- text
++body { color: red }
++/* <b> */
++
++== /text/javascript/code.js
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">if (a &lt; b &amp;&amp; c) document.write("&lt;p&gt;never&lt;/p&gt;");
++</pre></body></html>
++-- text
++if (a < b && c) document.write("<p>never</p>");
++
++== /application/x-javascript/code.js
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">if (a &lt; b &amp;&amp; c) document.write("&lt;p&gt;never&lt;/p&gt;");
++</pre></body></html>
++-- text
++if (a < b && c) document.write("<p>never</p>");
++
++== /text/markdown/note.md
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;"># A title
++
++* one
++* two
++</pre></body></html>
++-- text
++# A title
++
++* one
++* two
++
++== /text/x-anything/note.md
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;"># A title
++
++* one
++* two
++</pre></body></html>
++-- text
++# A title
++
++* one
++* two
++
++== /text/csv/table.csv
++no page
++== /application/json/data.json
++title: 
++<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "café", "list": [1, 2, {"a": null}],
++ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
++</pre><div class="json-formatter-container"></div></body></html>
++-- text
++{"name": "café", "list": [1, 2, {"a": null}],
++ "html": "<p>&amp;</p>"}
++
++== /application/ld+json/data.json
++title: 
++<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "café", "list": [1, 2, {"a": null}],
++ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
++</pre><div class="json-formatter-container"></div></body></html>
++-- text
++{"name": "café", "list": [1, 2, {"a": null}],
++ "html": "<p>&amp;</p>"}
++
++== /application/json/data.json?charset=windows-1252
++title: 
++<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "cafÃ©", "list": [1, 2, {"a": null}],
++ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
++</pre><div class="json-formatter-container"></div></body></html>
++-- text
++{"name": "cafÃ©", "list": [1, 2, {"a": null}],
++ "html": "<p>&amp;</p>"}
++
++== /application/json/empty.txt
++title: 
++<html><head></head><body></body></html>
++-- text
++
++== /image/png/small%20picture.png
++title: small picture.png (60×40)
++<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>small picture.png (60×40)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/small%20picture.png"></body></html>
++-- text
++
++== /image/png/wide.png
++title: wide.png (1600×900)
++<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>wide.png (1600×900)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/wide.png" width="800" height="450"></body></html>
++-- text
++
++== /image/png/tall.png
++title: tall.png (300×1200)
++<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>tall.png (300×1200)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/tall.png" width="150" height="600"></body></html>
++-- text
++
++== /image/png/data.json
++title: 
++<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/image/png/data.json"></body></html>
++-- text
++
++== /video/mp4/data.bin
++title: 
++<html><head><meta name="viewport" content="width=device-width"></head><body><video controls="" autoplay="" name="media" crossorigin="anonymous"><source src="http://127.0.0.1:PORT/video/mp4/data.bin" type="video/mp4"></video></body></html>
++-- text
++
++== /audio/mpeg/data.bin
++title: 
++<html><head><meta name="viewport" content="width=device-width"></head><body><video controls="" autoplay="" name="media" crossorigin="anonymous"><source src="http://127.0.0.1:PORT/audio/mpeg/data.bin" type="audio/mpeg"></video></body></html>
++-- text
++
++== /application/pdf/page.pdf
++no page
++== /application/octet-stream/note.txt
++no page
++== /font/woff2/data.bin
++no page
++== /application/x-sh/note.txt
++no page
++== /text/html/page.html
++title: A page
++<html><head><title>A page</title></head><body><p>a <b>page</b>
++</p></body></html>
++-- text
++a page
++== /text/html/page.html?attach
++no page
++== /none/none/page.html
++title: A page
++<html><head><title>A page</title></head><body><p>a <b>page</b>
++</p></body></html>
++-- text
++a page
++== /none/none/looks-html
++title: 
++<html><head></head><body><p>looks <b>like</b> HTML</p>
++</body></html>
++-- text
++looks like HTML
++== /none/none/note.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
++  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
++second	line
++third, cafÃ© â€” aÂ&nbsp;b
++
++</pre></body></html>
++-- text
++
++  First line, its  spaces kept & <b>no bold</b>
++second	line
++third, cafÃ© â€” aÂ b
++
++
++== /none/none/data.bin
++no page
++== /none/none/wide.png
++title: wide.png (1600×900)
++<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>wide.png (1600×900)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="http://127.0.0.1:PORT/none/none/wide.png" width="800" height="450"></body></html>
++-- text
++
++== /unknown/unknown/page.html
++title: A page
++<html><head><title>A page</title></head><body><p>a <b>page</b>
++</p></body></html>
++-- text
++a page
++== /nonsense/x/note.txt
++no page
++== file note.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">
++  First line, its  spaces kept &amp; &lt;b&gt;no bold&lt;/b&gt;
++second	line
++third, café — a&nbsp;b
++
++</pre></body></html>
++-- text
++
++  First line, its  spaces kept & <b>no bold</b>
++second	line
++third, café — a b
++
++
++== file latin1.txt
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">café “quoted” € 5
++</pre></body></html>
++-- text
++café “quoted” € 5
++
++== file data.json
++title: 
++<html><head><meta name="color-scheme" content="light dark"><meta charset="utf-8"></head><body><pre>{"name": "café", "list": [1, 2, {"a": null}],
++ "html": "&lt;p&gt;&amp;amp;&lt;/p&gt;"}
++</pre><div class="json-formatter-container"></div></body></html>
++-- text
++{"name": "café", "list": [1, 2, {"a": null}],
++ "html": "<p>&amp;</p>"}
++
++== file sheet.css
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">body { color: red }
++/* &lt;b&gt; */
++</pre></body></html>
++-- text
++body { color: red }
++/* <b> */
++
++== file code.js
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">if (a &lt; b &amp;&amp; c) document.write("&lt;p&gt;never&lt;/p&gt;");
++</pre></body></html>
++-- text
++if (a < b && c) document.write("<p>never</p>");
++
++== file note.md
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;"># A title
++
++* one
++* two
++</pre></body></html>
++-- text
++# A title
++
++* one
++* two
++
++== file table.csv
++no page
++== file page.pdf
++no page
++== file typeless
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">words with no name
++</pre></body></html>
++-- text
++words with no name
++
++== file looks-html
++title: 
++<html><head><meta name="color-scheme" content="light dark"></head><body><pre style="word-wrap: break-word; white-space: pre-wrap;">  &lt;!-- c --&gt;&lt;p&gt;looks &lt;b&gt;like&lt;/b&gt; HTML&lt;/p&gt;
++</pre></body></html>
++-- text
++  <!-- c --><p>looks <b>like</b> HTML</p>
++
++== file page.html
++title: A page
++<html><head><title>A page</title></head><body><p>a <b>page</b>
++</p></body></html>
++-- text
++a page
++== file wide.png
++title: wide.png (1600×900)
++<html style="height: 100%;"><head><meta name="viewport" content="width=device-width, minimum-scale=0.1"><title>wide.png (1600×900)</title></head><body style="margin: 0px; height: 100%; background-color: rgb(14, 14, 14);"><img style="display: block;-webkit-user-select: none;margin: auto;cursor: zoom-in;background-color: hsl(0, 0%, 90%);transition: background-color 300ms;" src="file:///ROOT/docs/wide.png" width="800" height="450"></body></html>
++-- text
++
+diff -ruN fx.a/tests/pages/follow-click.html fx/tests/pages/follow-click.html
+--- fx.a/tests/pages/follow-click.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow-click.html	2026-12-23 18:43:41.074123192 +0000
+@@ -0,0 +1,5 @@
++<!DOCTYPE html>
++<title>Links</title>
++<p><a id=a href="follow3.html?by=click">to the last page</a>
++<p><a id=f href="#here">to a part of this one</a>
++<p id=here>here
+diff -ruN fx.a/tests/pages/follow-saved.html fx/tests/pages/follow-saved.html
+--- fx.a/tests/pages/follow-saved.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow-saved.html	2026-12-23 18:43:41.098934857 +0000
+@@ -0,0 +1,6 @@
++<!DOCTYPE html>
++<title>A file to save</title>
++<p>Your file is coming.
++<script>onload = () => { location.href = 'docs/table.csv'; };</script>
++<p id=q>
++<script>setTimeout(() => q.append('and this page stays'), 50);</script>
+diff -ruN fx.a/tests/pages/follow.html fx/tests/pages/follow.html
+--- fx.a/tests/pages/follow.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow.html	2026-12-23 18:43:41.105948277 +0000
+@@ -0,0 +1,5 @@
++<!DOCTYPE html>
++<title>Moved</title>
++<meta http-equiv=" refresh" content="0; url=nowhere.html">
++<meta http-equiv="Refresh" content=" 0.5 ,  URL = 'follow2.html?from=here' to there">
++<p>This page has moved: its refresh leads to another.
+diff -ruN fx.a/tests/pages/follow2.html fx/tests/pages/follow2.html
+--- fx.a/tests/pages/follow2.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow2.html	2026-12-23 18:43:41.122351909 +0000
+@@ -0,0 +1,7 @@
++<!DOCTYPE html>
++<title>Moved again</title>
++<p>One moment.
++<script>
++document.cookie = 'seen=1';
++setTimeout(() => { document.body.append('left'); location.replace('follow3.html' + location.search + '#end'); }, 200);
++</script>
+diff -ruN fx.a/tests/pages/follow3.html fx/tests/pages/follow3.html
+--- fx.a/tests/pages/follow3.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/follow3.html	2026-12-23 18:43:41.126667526 +0000
+@@ -0,0 +1,9 @@
++<!DOCTYPE html>
++<title>Where it ends</title>
++<meta http-equiv=refresh content="600">
++<base href="docs/">
++<h1>The last page</h1>
++<p id=p>
++<button id=b onclick="this.after(' clicked')">A button</button>
++<img src="../logo.png" alt="">
++<script>p.append(location.search + location.hash, ' ', new URL('x', document.baseURI).pathname.split('/').slice(-2).join('/'));</script>
+diff -ruN fx.a/tests/pages/fragments.html fx/tests/pages/fragments.html
+--- fx.a/tests/pages/fragments.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/fragments.html	2026-12-23 18:43:41.049001536 +0000
+@@ -0,0 +1,103 @@
++<!DOCTYPE html>
++<meta charset="utf-8">
++<title>Fragments, a template's contents, nodes brought and copied, roots and places</title>
++<div id=host><p id=a>a</p><p id=b>b</p></div>
++<template id=t><li class=x>one</li>two<template id=in><b>deep</b></template><script>console.log('never: in a template')</script></template>
++<div id=out></div>
++<script>
++const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i);
++const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
++const kids = (n) => [...n.childNodes].map((c) => c.nodeType === 3 ? JSON.stringify(c.data) : c.nodeType === 11 ? '#' : c.nodeName.toLowerCase() + (c.id ? '#' + c.id : '')).join(' ');
++const html = (n) => { const d = document.createElement('div'); d.append(n.cloneNode(true)); return d.innerHTML; };
++// ---- a fragment, made
++{
++  const f = document.createDocumentFragment();
++  log(String(f), f.nodeType, f.nodeName, f.nodeValue, f.textContent === '', f.parentNode, f.isConnected, f.ownerDocument === document, f instanceof DocumentFragment, f instanceof Node);
++  log(new DocumentFragment() instanceof DocumentFragment, new DocumentFragment().ownerDocument === document, Object.prototype.toString.call(f));
++  t('without new', () => DocumentFragment());
++  f.append('x', document.createElement('i'), 'y'); f.appendChild(document.createElement('b')).id = 'bb';
++  log(kids(f), f.childElementCount, f.firstElementChild.tagName, f.lastElementChild.id, f.children.length, f.querySelector('b').id, f.querySelectorAll('*').length, f.getElementById('bb') === f.lastChild, f.contains(f.lastChild), f.textContent);
++  const i = f.querySelector('i'), r = $('host').appendChild(f);
++  log(r === f, kids(f), kids($('host')), i.parentNode.id, i.isConnected);
++  f.append(i); log(kids(f), kids($('host')));
++  $('host').insertBefore(f, $('b')); log(kids($('host')), f.hasChildNodes());
++  f.append('1', '2'); $('host').replaceChild(f, i); log(kids($('host')));
++  f.append(document.createElement('u'), 'z'); $('a').before(f); log(kids($('host')));
++  f.append('after'); $('b').after(f, 'and'); log(kids($('host')));
++  f.append(document.createElement('s'), document.createElement('q')); $('bb').replaceWith(f); log(kids($('host')));
++  f.append('only'); $('host').replaceChildren(f); log(kids($('host')));
++  $('host').appendChild(f); log('an empty one', kids($('host')));
++  f.append('p'); $('host').prepend(f, 'q'); log(kids($('host')));
++}
++// ---- what it refuses
++{
++  const f = document.createDocumentFragment(), d = document.createElement('div'); f.append(d);
++  t('into its own', () => d.appendChild(f)); t('into itself', () => f.appendChild(f)); log(kids(f));
++  t('a text takes none', () => document.createTextNode('x').appendChild(f));
++  t('a document in it', () => f.appendChild(document)); t('a doctype in it', () => f.appendChild(document.doctype)); log(document.doctype && document.doctype.parentNode === document);
++  t('before none of its', () => $('host').insertBefore(f, document.body)); log(kids(f));
++  const s = document.createElement('div'), sr = s.attachShadow({ mode: 'open' }); sr.innerHTML = '<p>s</p>';
++  t('a shadow root', () => kids(d.appendChild(sr)) + '|' + kids(d)); t('cloned', () => sr.cloneNode(true)); t('an object', () => f.appendChild({})); t('nothing', () => f.appendChild(null)); t('no argument', () => f.appendChild());
++}
++// ---- a template's contents
++{
++  const c = $('t').content;
++  log(String(c), c === $('t').content, kids(c), $('t').childNodes.length, c.querySelector('#in').content.textContent, c.isConnected, c.parentNode, document.getElementById('in'), document.querySelectorAll('b').length);
++  log(html(c), $('t').innerHTML === html(c));
++  const n = c.cloneNode(true); log(n === c, n.nodeType, kids(n), kids(c.cloneNode(false)), n.querySelector('#in').content.childNodes.length);
++  const m = document.importNode(c, true); log(kids(m), m.ownerDocument === document, m.firstChild.ownerDocument === document, m.querySelector('#in').content.textContent, kids(document.importNode(c)));
++  m.querySelector('script').remove(); $('out').append(m); log($('out').innerHTML, $('out').querySelector('li').isConnected);
++  c.firstChild.textContent = 'changed'; log($('t').innerHTML);
++  const e = document.createElement('template'); log(e.content.nodeType, e.content.childNodes.length); e.innerHTML = '<tr><td>1</td></tr>text'; log(kids(e.content), kids(e), e.innerHTML);
++  e.content.append(document.createElement('p')); log(e.innerHTML); e.append('child'); log(e.innerHTML, e.childNodes.length, e.textContent);
++  t('set', () => { e.content = 1; return e.content.nodeType; });
++  t('into its own contents', () => e.content.append(e));
++  $('out').replaceChildren(e.content); log($('out').innerHTML, e.content.childNodes.length, e.content.nodeType);
++  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'template'); log(svg.content);
++  t('of a div', () => document.createElement('div').content);
++  t('a stranger', () => Object.getOwnPropertyDescriptor(HTMLTemplateElement.prototype, 'content').get.call(document.body));
++}
++// ---- brought from elsewhere
++{
++  const p = $('out').appendChild(document.createElement('p')); p.innerHTML = '<i a=1>x</i>';
++  const q = document.importNode(p); log(q.outerHTML, document.importNode(p, true).outerHTML, q.parentNode, document.importNode(document.createTextNode('t')).data, document.importNode(p, false).childNodes.length);
++  t('a document', () => document.importNode(document)); t('no node', () => document.importNode({})); t('none', () => document.importNode());
++  log(document.adoptNode(p) === p, p.parentNode, $('out').contains(p)); t('a document', () => document.adoptNode(document)); t('no node', () => document.adoptNode(1));
++  const s = document.createElement('div'), sr = s.attachShadow({ mode: 'open' }); t('a shadow root', () => document.adoptNode(sr)); t('a shadow root', () => document.importNode(sr));
++  const f = document.createDocumentFragment(); f.append('k'); log(document.adoptNode(f) === f, f.childNodes.length);
++}
++// ---- the root, the place
++{
++  const f = document.createDocumentFragment(), d = document.createElement('div'), e = document.createElement('i'); d.append(e, 'x'); 
++  log(document.body.getRootNode() === document, d.getRootNode() === d, e.getRootNode() === d, document.getRootNode() === document); f.append(d); log(e.getRootNode() === f);
++  const s = document.body.appendChild(document.createElement('div')), sr = s.attachShadow({ mode: 'open' }); sr.innerHTML = '<p><b></b></p>'; const b = sr.querySelector('b');
++  log(b.getRootNode() === sr, b.getRootNode({ composed: true }) === document, b.getRootNode({}) === sr, b.getRootNode(null) === sr, sr.getRootNode() === sr, sr.getRootNode({ composed: true }) === document); t('1', () => b.getRootNode(1));
++  log($('t').content.firstChild.getRootNode() === $('t').content);
++  const c = (x, y) => x.compareDocumentPosition(y), one = document.body.firstElementChild;
++  log(c(one, one), c(document, one), c(one, document), c(one, one.nextElementSibling), c(one.nextElementSibling, one), c(d, e), c(e, d), c(e, d.lastChild), c(document.head, document.body), c(document.body, document.head.firstChild));
++  const x = c(d, one), y = c(one, d); log((x & 1) === 1, (x & 32) === 32, [2, 4].includes(x & 6), [2, 4].includes(y & 6), (x & 6) !== (y & 6)); log(Node.DOCUMENT_POSITION_CONTAINED_BY, one.DOCUMENT_POSITION_PRECEDING); t('no node', () => c(one, null)); s.remove();
++  log(one.isSameNode(one), one.isSameNode(document.body), one.isSameNode(null));
++}
++// ---- equal, and made whole
++{
++  const m = (s) => { const d = document.createElement('div'); d.innerHTML = s; return d; };
++  log(m('<p a=1 b=2>x</p>').isEqualNode(m('<p b=2 a=1>x</p>')), m('<p a=1>x</p>').isEqualNode(m('<p a=2>x</p>')), m('<p>x').isEqualNode(m('<p>y')), m('<p>x').isEqualNode(m('<p>x<i></i>')), m('<!--c-->').isEqualNode(m('<!--c-->')), m('<!--c-->').isEqualNode(m('<!--d-->')), m('x').isEqualNode(null), m('<svg viewBox="0 0 1 1"/>').isEqualNode(m('<svg viewbox="0 0 1 1"/>')), m('<template>a</template>').isEqualNode(m('<template>b</template>')));
++  const d = document.createElement('div'), i = document.createElement('i'); d.append('a', '', 'b', i, '', 'c', 'd'); i.append('', ''); const first = d.firstChild; d.normalize(); log(kids(d), kids(i), first.data, first === d.firstChild, d.childNodes.length);
++  const k = document.createElement('div'); k.append('', document.createElement('b'), ''); k.normalize(); log(kids(k));
++}
++// ---- scripts of a fragment run once all of it is in
++{
++  const f = document.createDocumentFragment(); for (const n of [1, 2]) { const s = document.createElement('script'); s.textContent = `console.log('script ${n}', kids($('out')));`; f.append(s); } f.append(document.createElement('hr')); $('out').replaceChildren(); $('out').append(f);
++}
++// ---- what a watcher is told
++{
++  const w = document.body.appendChild(document.createElement('section')); w.innerHTML = '<p></p><i></i>'; const f = document.createDocumentFragment(); f.append('1', document.createElement('b'), '2');
++  const o = new MutationObserver((rs) => { for (const r of rs) log('record', r.type, r.target.nodeName, [...r.addedNodes].map((n) => n.nodeName).join(), [...r.removedNodes].map((n) => n.nodeName).join(), r.previousSibling && r.previousSibling.nodeName, r.nextSibling && r.nextSibling.nodeName); });
++  o.observe(w, { childList: true }); o.observe(f, { childList: true }); w.insertBefore(f, w.lastChild); f.append('n'); w.replaceChild(f, w.firstChild); w.replaceChildren(); w.append('a', 'b'); w.normalize();
++}
++// ---- its shape
++for (const [i, k] of [['Document', 'createDocumentFragment'], ['Document', 'importNode'], ['Document', 'adoptNode'], ['Node', 'getRootNode'], ['Node', 'compareDocumentPosition'], ['Node', 'isEqualNode'], ['Node', 'isSameNode'], ['Node', 'normalize'], ['Element', 'insertAdjacentElement'], ['Element', 'insertAdjacentText']]) log(i, k, typeof window[i].prototype[k], window[i].prototype[k].length);
++{ const h = $('host'); h.innerHTML = '<p id=c>c</p>'; const c = $('c'), n = (id) => { const e = document.createElement('i'); e.id = id; return e; };
++  log(c.insertAdjacentElement('beforebegin', n(1)).id, c.insertAdjacentElement('AfterBegin', n(2)).id, c.insertAdjacentElement('beforeend', n(3)).id, c.insertAdjacentElement('afterend', n(4)).id, h.innerHTML); log(c.insertAdjacentText('beforeend', '<b>'), c.insertAdjacentText('afterend', 't'), h.innerHTML);
++  t('where', () => c.insertAdjacentElement('inside', n(5))); t('where', () => c.insertAdjacentText('', 'x')); t('what', () => c.insertAdjacentElement('beforeend', 'x')); log(document.createElement('p').insertAdjacentElement('afterend', n(6)), document.createElement('p').insertAdjacentText('beforebegin', 'x')); }
++</script>
+diff -ruN fx.a/tests/pages/innertext-boxes.chromium fx/tests/pages/innertext-boxes.chromium
+--- fx.a/tests/pages/innertext-boxes.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-boxes.chromium	2026-12-23 18:43:40.730109597 +0000
+@@ -0,0 +1,49 @@
++fl2: "HELLO world and more"
++fl3: "FIRST para here\n\nsecond para"
++fl4: "First para here\n\nsecond para"
++sel1: "x\nh\nn\na  b"
++s1: "x\nh\nn\na  b"
++nob: "x\none\ntwo\nthree\ny"
++inl: "ab\nc\nde"
++tbl2: "a\nb\nc"
++nest: "a\tb\nc\n\td"
++cap2: "a\nc"
++trb: "a\n\tb\nc\n\nd"
++ws1: "x"
++ws2: "x y"
++ws3: "x y\nz"
++ws4: "a   b"
++ws5: "a   bc "
++ws6: "a\nb c d"
++ws7: "end  \nx"
++pt: "a\n\nb"
++btn: "x y\nz"
++bt: "x y\nz"
++ruby1: "abcd"
++ruby2: "ab"
++big: "zero"
++tr0: "t"
++clip: "sr only"
++marq: "m"
++dir: "אבab"
++qq: "quoted c ab"
++cnt: "k\n\nl"
++cnt2: "l"
++fig: "f\ng"
++inltab: "a b c"
++tabcap: "a"
++runon: "a\nb\nc\nd"
++zw: "a​ b​c ​d"
++nl2: "a b"
++em1: "a b c"
++opt2: "a\nx\ny\nz\nb"
++dl1: "a\nb\nc\nd"
++fr: ""
++form1: "al\no\nb"
++foc: "ed\nit\n\n"
++clamp: "one two three four"
++vb: "ab"
++svg1: "a\nb\nc\nd"
++svg2: "x\ny"
++option: "x"
++"d\nit\n\n\none two three four\nab\na\nb\nc\nd\nx\ny"
+diff -ruN fx.a/tests/pages/innertext-boxes.html fx/tests/pages/innertext-boxes.html
+--- fx.a/tests/pages/innertext-boxes.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-boxes.html	2026-12-23 18:43:40.732632859 +0000
+@@ -0,0 +1,60 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext-boxes.html: the rest of innertext-page.html's: ::first-letter and ::first-line across paragraphs,
++     options and groups, blocks in inline boxes, captions, clipped and transparent text, ruby, contents. -->
++<title>t</title><style>.w{width:5em}.w::first-line{text-transform:uppercase}.cl::first-letter{text-transform:uppercase}</style><body>
++<div id=fl2 class=w>hello <b>world</b> and more</div>
++<div id=fl3 class=w><p>first para here</p><p>second para</p></div>
++<div id=fl4 class=cl><p>first para here</p><p>second para</p></div>
++<div id=sel1><select id=s1><option disabled>x</option><option hidden>h</option><option style="display:none">n</option><hr><option>a&nbsp;&nbsp;b</option></select></div>
++<div id=nob>x<select><option>one<option>two</select><select><option>three</select>y</div>
++<div id=inl>a<span>b<div>c</div>d</span>e</div>
++<div id=tbl2><table><tbody><tr><td>a<tbody><tr><td>b</table><table><tr><td>c</table></div>
++<div id=nest><table><tr><td><table><tr><td>a<td>b<tr><td>c</table><td>d</table></div>
++<div id=cap2><table><tr><td>a</td></tr><caption>c</caption></table></div>
++<div id=trb><table><tr><td>a<br><td>b<div>c</div><tr><td>d</table></div>
++<div id=ws1> <b> </b> <i>x</i> <b> </b> </div>
++<div id=ws2>x <!-- --> <span style="display:none">n</span> y</div>
++<div id=ws3><span>x </span><span> y</span><br> <span> z</span></div>
++<div id=ws4>a <span style="white-space:pre"> </span> b</div>
++<div id=ws5>a<span style="white-space:pre">  </span> b<span style="white-space:pre">c </span></div>
++<div id=ws6 style="white-space:pre-line">a  <br>  b <span style="white-space:normal"> c
++d</span></div>
++<div id=ws7>end <span style="white-space:pre-wrap"> 
++</span> x</div>
++<div id=pt>a<p></p><p>  </p><p>b</p></div>
++<div id=btn><button id=bt>x <span>y</span><br>z</button><input type=button value=q></div>
++<div id=ruby1><ruby>a<rt>b</rt>c<rt>d</rt></ruby></div>
++<div id=ruby2><ruby><rb>a</rb><rtc><rt>b</rt></rtc></ruby></div>
++<div id=big style="font-size:0">zero</div>
++<div id=tr0 style="color:transparent">t</div>
++<div id=clip style="position:absolute;clip:rect(0,0,0,0)">sr only</div>
++<div id=marq><marquee>m</marquee></div>
++<div id=dir><div dir=rtl>אב<span dir=ltr>ab</span></div></div>
++<div id=qq><q>quoted</q> <cite>c</cite> <abbr title=t>ab</abbr></div>
++<div id=cnt style="display:contents">k<p>l</p></div>
++<div id=cnt2><div style="display:contents;visibility:hidden">k<p style="visibility:visible">l</p></div></div>
++<div id=fig><figure>f<figcaption>g</figcaption></figure></div>
++<div id=inltab>a <span style="display:inline-table">b</span> c</div>
++<div id=tabcap style="display:table-caption">a</div>
++<div id=runon>a<span style="display:block">b</span><span style="display:block">c</span>d</div>
++<div id=zw>a&#8203; b&#8203;
++c &#8203;d</div>
++<div id=nl2>a &#10; b</div>
++<div id=em1>a<em> </em>b <em></em> c</div>
++<div id=opt2>a<option>x</option><option> y </option><optgroup label=g><option>z</option></optgroup>b</div>
++<div id=dl1><dl><div><dt>a<dd>b</div><div><dt>c<dd>d</div></dl></div>
++<div id=fr><iframe srcdoc="x"></iframe></div>
++<div id=form1><form>a<label>l</label><input><select><option>o</select></form><form>b</form></div>
++<div id=foc tabindex=0 contenteditable>ed<div>it</div><div><br></div></div>
++<div id=clamp style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:50px">one two three four</div>
++<div id=vb style="display:-webkit-box"><span>a</span>b</div>
++<div id=svg1><svg><style>s{}</style><g><text>a</text><a><text>b</text></a></g><switch><text>c</text></switch><symbol><text>d</text></symbol><text display=none>e</text><text visibility=hidden>f</text></svg></div>
++<div id=svg2>x<svg style="display:block"><circle r=1><title>tt</title></circle></svg>y</div>
++<script>
++function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
++onload = () => setTimeout(() => {
++  for (var e of document.body.querySelectorAll('[id]')) T(e.id, e);
++  T('option', s1.options[0]);
++  console.log(JSON.stringify(document.body.innerText.slice(-40)));
++}, 200);
++</script>
+diff -ruN fx.a/tests/pages/innertext-case.chromium fx/tests/pages/innertext-case.chromium
+--- fx.a/tests/pages/innertext-case.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-case.chromium	2026-12-23 18:43:40.750567367 +0000
+@@ -0,0 +1,35 @@
++<p class=c>he<span class=ib>x</span>llo => "HeXllo"
++<p class=c>he<span class=ib></span>llo => "HeLlo"
++<p class=c>he<span class=ib><div>q</div></span>llo => "He"
++<p class=c>he<span class=f>x</span>llo => "He\nX\nllo"
++<p class=c>he<span class=a>x</span>llo => "He\nx\nllo"
++<p class=c>he<span class=a></span>llo => "He\nllo"
++<p class=c>he<img>llo => "HeLlo"
++<p class=c>he<b></b>llo => "Hello"
++<p class=c>he<b hidden>a </b>llo => "Hello"
++<div class=c><div>ab</div>cd<div>ef</div>gh</div> => "Ab\nCd\nEf\nGh"
++<p class="c g">abc => "abc"
++<p class=c>a<b class=g>bc</b>de => "Abcde"
++<p class=c>a<b class=u>b</b>de => "Abde"
++<p class=c>ab<wbr>cd => "Abcd"
++<p class=c>ab<!-- -->cd => "Abcd"
++<p class=c>ab <!-- -->cd => "Ab Cd"
++<p class=c>ab<input>cd<button>ef</button>gh => "AbCdefgh"
++<p class=c>ab<svg width=5 height=5></svg>cd => "AbCd"
++<p class=c>ab<svg width=50 height=5><text>q</text></svg>cd => "Ab\nQ\ncd"
++<table class=c><td>ab<td>cd</table> => "Ab\tCd"
++<p class=c><span>a</span><span>b</span> <span>c</span> => "Ab C"
++<p class=c>ab<select><option>zz</select>cd => "Ab\nzz\ncd"
++<ul class=c><li>one two<li>three</ul> => "One Two\nThree"
++<p>ab<span class=c>cd</span>ef => "abcdef"
++<p>ab <span class=c>cd</span>ef => "ab Cdef"
++<p style="text-transform:uppercase">straße <span style="text-transform:none">straße</span> => "STRASSE straße"
++<p style="text-transform:lowercase">ΟΔΟΣ Σ AΣB => "οδος σ aσb"
++<p class=c>ßa ǆa ﬁx ŉa => "Ssa ǅa Fix ʼNa"
++<p class=c>აბ Ꭰꭰ 𐐨a => "აბ Ꭰꭰ 𐐀a"
++<p style="text-transform:uppercase">აბ 𐐨ẞŉ => "ᲐᲑ 𐐀ẞʼN"
++<p class=c>1st 2nd a1b _x -y (z) [w] "q" ‘r’ «s» a/b a&amp;b a+b a=b a@b x:y x;y x,y 1,a 1.a a.1 => "1st 2nd A1b _X -Y (Z) [W] \"Q\" ‘R’ «S» A/B A&B A+B A=B A@B X:Y X;Y X,Y 1,A 1.A A.1"
++<p class=c>don’t o'clock l'eau rock'n'roll 'tis => "Don’t O'clock L'eau Rock'n'roll 'Tis"
++<p class=c>中文abc abc中 カabc => "中文Abc Abc中 カAbc"
++<p class=c>áb é ́x => "Áb É ́X"
++<p class=c>café école naïve => "Café École Naïve"
+diff -ruN fx.a/tests/pages/innertext-case.html fx/tests/pages/innertext-case.html
+--- fx.a/tests/pages/innertext-case.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-case.html	2026-12-23 18:43:40.753537960 +0000
+@@ -0,0 +1,44 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext-case.html: text-transform in innerText: where a word begins for capitalize, across inline boxes,
++     inline-blocks, replaced and positioned ones; letters whose case is more than one letter. -->
++<style>.c{text-transform:capitalize}.ib{display:inline-block}.f{float:left}.a{position:absolute}.g::before{content:"x"}.u::after{content:"y"}</style><body>
++<div id=h></div>
++<script>
++var h = document.getElementById('h');
++function t(s) { h.innerHTML = s; var e = h.querySelector('[id=x]') || h.firstElementChild; console.log(s + ' => ' + JSON.stringify(e.innerText)); }
++t('<p class=c>he<span class=ib>x</span>llo');
++t('<p class=c>he<span class=ib></span>llo');
++t('<p class=c>he<span class=ib><div>q</div></span>llo');
++t('<p class=c>he<span class=f>x</span>llo');
++t('<p class=c>he<span class=a>x</span>llo');
++t('<p class=c>he<span class=a></span>llo');
++t('<p class=c>he<img>llo');
++t('<p class=c>he<b></b>llo');
++t('<p class=c>he<b hidden>a </b>llo');
++t('<div class=c><div>ab</div>cd<div>ef</div>gh</div>');
++t('<p class="c g">abc');
++t('<p class=c>a<b class=g>bc</b>de');
++t('<p class=c>a<b class=u>b</b>de');
++t('<p class=c>ab<wbr>cd');
++t('<p class=c>ab<!-- -->cd');
++t('<p class=c>ab <!-- -->cd');
++t('<p class=c>ab<input>cd<button>ef</button>gh');
++t('<p class=c>ab<svg width=5 height=5></svg>cd');
++t('<p class=c>ab<svg width=50 height=5><text>q</text></svg>cd');
++t('<table class=c><td>ab<td>cd</table>');
++t('<p class=c><span>a</span><span>b</span> <span>c</span>');
++t('<p class=c>ab<select><option>zz</select>cd');
++t('<ul class=c><li>one two<li>three</ul>');
++t('<p>ab<span class=c>cd</span>ef');
++t('<p>ab <span class=c>cd</span>ef');
++t('<p style="text-transform:uppercase">stra\u00dfe <span style="text-transform:none">stra\u00dfe</span>');
++t('<p style="text-transform:lowercase">\u039F\u0394\u039F\u03A3 \u03A3 A\u03A3B');
++t('<p class=c>\u00dfa \u01c6a \ufb01x \u0149a');
++t('<p class=c>\u10d0\u10d1 \u13a0\uab70 \u{10428}a');
++t('<p style="text-transform:uppercase">\u10d0\u10d1 \u{10428}\u1e9e\u0149');
++t('<p class=c>1st 2nd a1b _x -y (z) [w] "q" \u2018r\u2019 \u00abs\u00bb a/b a&amp;b a+b a=b a@b x:y x;y x,y 1,a 1.a a.1');
++t('<p class=c>don\u2019t o\'clock l\'eau rock\'n\'roll \'tis');
++t('<p class=c>\u4e2d\u6587abc abc\u4e2d \u30ababc');
++t('<p class=c>a\u0301b e\u0301 \u0301x');
++t('<p class=c>caf\u00e9 \u00e9cole na\u00efve');
++</script>
+diff -ruN fx.a/tests/pages/innertext-drawn.chromium fx/tests/pages/innertext-drawn.chromium
+--- fx.a/tests/pages/innertext-drawn.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-drawn.chromium	2026-12-23 18:43:40.772435841 +0000
+@@ -0,0 +1,49 @@
++a1: "ab"
++a2: "ab"
++a3: "ab"
++a4: "ab"
++a5: "ab"
++a6: "ab"
++a7: "ab"
++a8: "ab"
++a9: "ab"
++b1: "ab"
++b2: "ab"
++b3: "a\nb"
++b4: "ab"
++b5: "ab"
++b6: "ab"
++b7: "texttext"
++b8: "a  b"
++b9: "ab"
++c1: "ab"
++c2: "a \n𝑥\n b"
++c3: "a\nb"
++c4: "a\nb"
++c5: "𝑥\n𝑝\ne"
++c6: "𝑢"
++c7: "a\nb"
++d1: "ab"
++d2: "a\nb\nc\nd"
++d3: "a\nb\nc"
++d4: "a\nb"
++d5: "ab"
++d6: "a b"
++d7: "x y"
++d8: "x\ny"
++d9: "a b\n\nc"
++e1: "x"
++e2: "xy"
++e3: "x\ny"
++e4: "x\nx\ny\nz"
++e5: "s\nt"
++e6: "xy"
++e7: "xyz\na  <b>\nl\n m"
++e8: "a\nbc d\ne\nf"
++e9: "abcdefghijk l"
++f1: "a\n\nb\n\nc\nd\ne\nf\ng\nh\ni"
++f2: "ab"
++f3: "x"
++f4: "xw"
++f5: "xz"
++f6: ""
+diff -ruN fx.a/tests/pages/innertext-drawn.html fx/tests/pages/innertext-drawn.html
+--- fx.a/tests/pages/innertext-drawn.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-drawn.html	2026-12-23 18:43:40.781207456 +0000
+@@ -0,0 +1,58 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext-drawn.html: innerText beside what is drawn and has no text: SVG and MathML with and without text,
++     images, form controls; and of HTML's elements one by one. -->
++<title>t</title><body>
++<div id=a1>a<svg width=10 height=10><path d="M0 0L5 5"/></svg>b</div>
++<div id=a2>a<svg width=10 height=10><g></g></svg>b</div>
++<div id=a3>a<svg width=10 height=10><g><circle r=2 /></g></svg>b</div>
++<div id=a4>a<svg width=10 height=10><title>t</title></svg>b</div>
++<div id=a5>a<svg width=10 height=10><defs><path/></defs><use href="#x"/></svg>b</div>
++<div id=a6>a<svg width=10 height=10><image width=1 height=1 /></svg>b</div>
++<div id=a7>a<svg width=10 height=10><a><path d="M0 0"/></a></svg>b</div>
++<div id=a8>a<svg width=10 height=10><svg></svg></svg>b</div>
++<div id=a9>a<svg width=10 height=10><symbol><path/></symbol></svg>b</div>
++<div id=b1>a<svg width=10 height=10><linearGradient id=g><stop/></linearGradient></svg>b</div>
++<div id=b2>a<svg width=10 height=10><clipPath><path/></clipPath><mask><path/></mask><marker/><pattern/><filter/></svg>b</div>
++<div id=b3>a<svg width=10 height=10><text></text></svg>b</div>
++<div id=b4>a<svg width=10 height=10><rect style="display:none"/></svg>b</div>
++<div id=b5>a<svg width=10 height=10><rect style="visibility:hidden"/></svg>b</div>
++<div id=b6>a<svg width=10 height=10><style>x</style><desc>x</desc></svg>b</div>
++<div id=b7><button><svg width=10 height=10><path d="M0 0"/></svg>text</button><button>text<svg width=10 height=10><path d="M0 0"/></svg></button></div>
++<div id=b8>a <svg width=10 height=10><path d="M0 0"/></svg> b</div>
++<div id=b9>a<svg width=0 height=0><path d="M0 0"/></svg>b</div>
++<div id=c1>a<math></math>b</div>
++<div id=c2>a <math><mi>x</mi></math> b</div>
++<div id=c3>a<math><mrow></mrow></math>b</div>
++<div id=c4>a<math><mspace></mspace></math>b</div>
++<div id=c5><math><semantics><mi>x</mi><mi>y</mi><annotation>z</annotation></semantics><maction><mi>p</mi><mi>q</mi></maction><mphantom><mi>r</mi></mphantom><merror><mtext>e</mtext></merror></math></div>
++<div id=c6><math><mrow>t</mrow><mfenced><mi>u</mi></mfenced><mi> </mi></math></div>
++<div id=c7>a<math><annotation-xml>k</annotation-xml><mprescripts></mprescripts><none></none></math>b</div>
++<div id=d1>a<span style="display:inline-block"><svg width=10 height=10><path d="M0 0"/></svg></span>b</div>
++<div id=d2>a<i style="float:left"></i>b<i style="position:absolute"></i>c<i style="display:block"></i>d</div>
++<div id=d3>a<img style="float:left">b<img style="position:absolute">c</div>
++<div id=d4>a<svg style="position:absolute"><path/></svg>b</div>
++<div id=d5>a<span style="position:absolute;visibility:hidden"></span>b</div>
++<div id=d6>a<span style="position:absolute;visibility:hidden">x</span> b</div>
++<div id=d7><a href=#>x</a><span> </span><a href=#>y</a></div>
++<div id=d8><ul style="display:flex"> <li>x</li> <li>y</li></ul></div>
++<div id=d9><p>a <b> b</b> </p> <p> c</p></div>
++<div id=e1><input type=file><input type=date>x<input type=button value=v></div>
++<div id=e2>x<meter>m</meter><progress>p</progress>y</div>
++<div id=e3><select><button><selectedcontent></selectedcontent></button><option>x<option>y</select></div>
++<div id=e4>x<select><div><option>x</div><optgroup><legend>l</legend><option>y</optgroup></select>z</div>
++<div id=e5><summary>s</summary>t</div>
++<div id=e6><area>x</area><param>y</param></div>
++<div id=e7><frameset>x</frameset><noframes>nf</noframes>y<noembed>ne</noembed>z<xmp>a  <b></xmp><listing>l
++ m</listing></div>
++<div id=e8><center>a</center><font>b</font><tt>c  d</tt><dir><li>e</dir><menu><li>f</menu></div>
++<div id=e9><u>a</u><s>b</s><ins>c</ins><del>d</del><mark>e</mark><small>f</small><bdi>g</bdi><data>h</data><kbd>i</kbd><samp>j</samp><code>k  l</code></div>
++<div id=f1><hgroup><h1>a</h1><p>b</p></hgroup><main>c</main><nav>d</nav><aside>e</aside><header>f</header><footer>g</footer><article>h</article><search>i</search></div>
++<div id=f2><my-el>a</my-el><my-el>b</my-el></div>
++<div id=f3 hidden>x</div>
++<div id=f4>x<div hidden>y</div><div hidden=until-found>z</div>w</div>
++<div id=f5>x<div popover>y</div>z</div>
++<div id=f6>x<template shadowrootmode=open>y</template>z</div>
++<script>
++function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
++onload = () => setTimeout(() => { for (var e of document.body.querySelectorAll('div[id]')) T(e.id, e); }, 200);
++</script>
+diff -ruN fx.a/tests/pages/innertext-hostile.html fx/tests/pages/innertext-hostile.html
+--- fx.a/tests/pages/innertext-hostile.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-hostile.html	2026-12-23 18:43:40.788435842 +0000
+@@ -0,0 +1,21 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext-hostile.html: innerText of what no page should have: a table nested 500 deep, elements nested 400 deep,
++     fifteen thousand elements of white space, a text of 4 MB, line breaks without end; asked again and again. -->
++<body><div id=h></div>
++<script>
++const h = document.getElementById('h'), show = (n, t) => console.log(n + ': ' + t.length + ' ' + JSON.stringify(t.length > 60 ? t.slice(0, 30) + '...' + t.slice(-30) : t));
++h.innerHTML = '<table><tr><td>'.repeat(500) + 'x'; show('tables', h.innerText); show('text of them', h.textContent);
++h.innerHTML = '<table><tr><td>a<td>'.repeat(120) + 'x<td>y'; show('tables of cells', h.innerText);
++h.innerHTML = ''; let e = h; for (let i = 0; i < 400; i++) { e.append('a', document.createElement(i % 3 ? 'div' : 'p'), 'b'); e = e.childNodes[1]; } e.append('x'); show('deep', h.innerText);
++h.innerHTML = '<span> </span>'.repeat(10000) + 'x' + '<i> </i>'.repeat(5000) + 'y'; show('white space', h.innerText);
++h.innerHTML = '<br>'.repeat(50000); show('breaks', h.innerText);
++h.innerHTML = '<p></p>'.repeat(20000) + 'z' + '<div></div>'.repeat(20000) + 'w'; show('paragraphs', h.innerText);
++h.innerHTML = ''; h.append('a  \n b\u00e9 '.repeat(400000)); show('long', h.innerText);
++h.style.textTransform = 'capitalize'; show('long, its words with capitals', h.innerText); h.style.textTransform = '';
++h.innerHTML = '<table>' + '<tr><td>1<td>2'.repeat(20000) + '</table>'; show('rows', h.innerText);
++h.innerHTML = '<select>' + '<option> a  b'.repeat(5000) + '</select>'; show('options', h.innerText);
++h.innerHTML = '<p>' + '<b>one</b> <i>two</i> '.repeat(2000); let n = 0; for (let i = 0; i < 300; i++) n += h.innerText.length; console.log('asked 300 times: ' + n);
++for (let i = 0; i < 40; i++) { h.firstChild.append('x'); n += h.innerText.length; } console.log('asked 40 times of a page that changes: ' + n);
++h.innerText = 'line\n'.repeat(20000); console.log('set: ' + h.childNodes.length + ' ' + h.innerText.length);
++h.innerText = '';
++</script>
+diff -ruN fx.a/tests/pages/innertext-page.chromium fx/tests/pages/innertext-page.chromium
+--- fx.a/tests/pages/innertext-page.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-page.chromium	2026-12-23 18:43:40.812435844 +0000
+@@ -0,0 +1,61 @@
++fl: "HELLO world and more words here"
++obj1: "afall bb"
++obj2: "afallb"
++obj3: "ab"
++dt: "s"
++dd: "s"
++ja: "漢字 漢字 カナ abc"
++zh: "漢字 漢字， 字"
++cr: "a\rb\nc\fd"
++cr2: "a b c"
++sh: "light child"
++sl: "child"
++ms: "x\ny z\nw"
++mo: "y z"
++og: "w"
++prebl: " \nx\n\n\ny\n  "
++wsc: "a b c"
++wsc2: "a b\nc"
++brs: "ab\ncd\ne\nf"
++pin: "a\n\nb\n\nc\n\nd\n\nefg"
++vt: "a\tc\ne"
++tr1: "a\tc"
++td1: "a"
++ov: "a\nb\nc"
++ell: "long text here"
++ts: "••••••"
++ib: "a  b"
++imgs: "a   b"
++col: "x y\nz"
++fb: "r"
++ff: "r"
++li: "i"
++ge: "x\ncss text\ny\njs text\nz"
++ttl: "x\ntt\ny"
++anc: "l1l2 s"
++ab2: "a\n\nb\n\nc\n\nd"
++fxo: "a\nb"
++fxt: "t1\nb\nt2 t3"
++grt: "x\ny"
++tbt: "x y\nz"
++nst: "a\n\nb\nc"
++sup: "x2 y1"
++lang: "Aİ"
++tcap: "A\nBc  DEfg"
++ttt: "Ab CD"
++details opened: "s\ncontent"
++details closed again: "s"
++root: "HELLO world and more words here\nafall bb\nafallb\nab\ns\n漢字 漢字 カ"
++title: "The  title"
++head: "\n\nThe  title.w{width:5em}.w::first-line{"
++script: "js text"
++shadow p: "sh "
++slot: ""
++row: "a\tc"
++cell: "a"
++tbody: "a\tc\ne"
++svg: undefined
++detached: "ab cd"
++outerText: "ab cd" "a\tc\ne"
++editContext,innerText,outerText,oncontextlost,oncontextmenu,oncontextrestored
++false false
+diff -ruN fx.a/tests/pages/innertext-page.html fx/tests/pages/innertext-page.html
+--- fx.a/tests/pages/innertext-page.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-page.html	2026-12-23 18:43:40.818406338 +0000
+@@ -0,0 +1,73 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext-page.html: innerText of a page's own elements at rest: ::first-line, images and objects, details,
++     shadow trees, white space of every kind, tables in tables, forms, math and SVG; an element not rendered, one
++     not in the document; outerText's getter. -->
++<title>The  title</title><style>.w{width:5em}.w::first-line{text-transform:uppercase}</style><body>
++<div id=fl class=w>hello world and more words here</div>
++<div id=obj1>a<object data="data:image/png,xx">fall <b>b</b></object>b</div>
++<div id=obj2>a<object>fall</object>b</div>
++<div id=obj3>a<object data="data:text/plain,hi">fall</object>b</div>
++<div id=dt><details id=dd><summary>s</summary>content</details></div>
++<div id=ja lang=ja>漢字
++漢字 カナ
++abc</div>
++<div id=zh lang=zh>漢字
++漢字，
++字</div>
++<pre id=cr>a&#13;b&#10;c&#12;d</pre><div id=cr2>a&#13;b&#13;&#10;c</div>
++<div id=sh>light <b>child</b></div>
++<div id=sl>light <b slot=x>child</b> t</div>
++<select id=ms multiple><option>x<option id=mo>  y  z <optgroup label=G id=og><option>w</optgroup></select>
++<div id=prebl style="white-space:pre"> <div>x</div>
++<div>y</div>  </div>
++<div id=wsc style="white-space-collapse:preserve-spaces">a  b
++ c</div>
++<div id=wsc2 style="white-space-collapse:preserve-breaks">a  b
++ c</div>
++<div id=brs>a<br style="display:none">b<br style="content:'x'">c<br style="visibility:hidden">d<pre>e<br>f</pre></div>
++<div id=pin>a<p style="display:inline">b</p>c<p style="display:inline-block">d</p>e<div style="display:inline">f</div>g</div>
++<table id=vt><tr id=tr1><td id=td1>a<td style="visibility:hidden">b<td>c<tr style="visibility:hidden"><td>d<tr><td>e</table>
++<div id=ov style="height:10px;overflow:hidden">a<br>b<br>c</div>
++<div id=ell style="width:30px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">long text here</div>
++<div id=ts style="-webkit-text-security:disc">secret</div>
++<div id=ib>a <span style="display:inline-block"> </span> b</div>
++<div id=imgs>a <img src="data:,"> <img> b</div>
++<div id=col style="columns:2">x y<br>z</div>
++<div id=fb style="display:flow-root">r</div>
++<div id=ff style="display:inline flow-root">r</div>
++<div id=li style="display:list-item">i</div>
++<div id=ge>x<style style="display:block">css  text</style>y<script style="display:block" type=x>js  text</script>z</div>
++<div id=ttl>x<title style="display:block">tt</title>y</div>
++<div id=anc><a href=#>l1</a><a href=#>l2</a> <span>s</span></div>
++<div id=ab2>a<div style="display:inline-block"><p>b</p></div><p style="float:left">c</p>d</div>
++<div id=fxo style="display:flex"><div style="order:2">a</div><div style="order:1">b</div></div>
++<div id=fxt style="display:flex">t1<b>b</b> t2 <!-- c --> t3</div>
++<div id=grt style="display:grid"> <i>x</i> y </div>
++<div id=tbt style="display:table"> <i>x</i> y <div>z</div></div>
++<div id=nst style="white-space:pre-line">a
++
++b  
++  c</div>
++<div id=sup>x<sup>2</sup> y<sub>1</sub></div>
++<div id=lang style="text-transform:uppercase">a<span lang=tr>i</span></div>
++<div id=tcap style="text-transform:capitalize">a<br>bc <img> d<span style="display:inline-block">ef</span>g</div>
++<div id=ttt style="text-transform:none">Ab<span style="text-transform:uppercase"> cd </span></div>
++<script>
++var S = document.getElementById('sh').attachShadow({mode:'open'}); S.innerHTML = '<p>sh <slot>fb</slot></p>q';
++var S2 = document.getElementById('sl').attachShadow({mode:'open'}); S2.innerHTML = '<p>sh <slot name=x>fb</slot></p>q';
++function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
++onload = () => setTimeout(() => {
++  for (var e of document.body.querySelectorAll('[id]')) T(e.id, e);
++  dd.open = true; T('details opened', dt); dd.open = false; T('details closed again', dt);
++  T('root', { innerText: document.documentElement.innerText.slice(0, 60) });
++  T('title', document.querySelector('title')); T('head', { innerText: document.head.innerText.slice(0, 40) });
++  T('script', { innerText: document.querySelector('body script').innerText.slice(0, 30) });
++  T('shadow p', S.querySelector('p')); T('slot', S.querySelector('slot'));
++  T('row', tr1); T('cell', td1); T('tbody', vt.tBodies[0]);
++  T('svg', document.createElementNS('http://www.w3.org/2000/svg', 'text'));
++  var det = document.createElement('div'); det.innerHTML = 'a<p>b</p> c<br>d'; T('detached', det); 
++  console.log('outerText: ' + JSON.stringify(det.outerText) + ' ' + JSON.stringify(vt.outerText));
++  console.log(Object.getOwnPropertyNames(HTMLElement.prototype).filter(k => /text/i.test(k)).join());
++  console.log('innerText' in document.createElementNS('http://www.w3.org/2000/svg', 'g'), 'innerText' in Element.prototype);
++}, 200);
++</script>
+diff -ruN fx.a/tests/pages/innertext-set.chromium fx/tests/pages/innertext-set.chromium
+--- fx.a/tests/pages/innertext-set.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-set.chromium	2026-12-23 18:43:40.820435844 +0000
+@@ -0,0 +1,32 @@
++innerText = "": 0  | 
++innerText = "a": 1 "a" | a
++innerText = "a\nb": 3 "a" BR "b" | a<br>b
++innerText = "\n": 1 BR | <br>
++innerText = "a\r\nb\rc\n\nd": 8 "a" BR "b" BR "c" BR BR "d" | a<br>b<br>c<br><br>d
++innerText = "<b>&amp;": 1 "<b>&amp;" | &lt;b&gt;&amp;amp;
++innerText = null: 0  | 
++innerText = undefined: 1 "undefined" | undefined
++innerText = 5: 1 "5" | 5
++innerText = " x  y ": 1 " x  y " |  x  y 
++innerText = {}: 1 "obj" | obj
++TypeError: Failed to set the 'innerText' property on 'HTMLElement': Cannot convert a Symbol value to a string
++same text node false "again"
++childList:DIV +3 -0 | childList:DIV +1 -3 | childList:DIV +1 -1 | childList:DIV +0 -1
++outerText a<b>x</b>c = "Q": ok "aQc"
++outerText <i></i><b>x</b><i></i> = "Q": ok I "Q" I
++outerText a<b>x</b>c = "Q\nR": ok "aQ" BR "Rc"
++outerText a<b>x</b>c = "": ok "ac"
++outerText <b>x</b>c = "\n": ok BR "c"
++outerText a<b>x</b> = "\nz\n": ok "a" BR "z" BR
++outerText a<b>x</b>c = null: ok "ac"
++outerText a<b>x</b>c = undefined: ok "aundefinedc"
++outerText <i>1</i><b>x</b> = "": ok I ""
++NoModificationAllowedError: Failed to set the 'outerText' property on 'HTMLElement': The element has no parent.
++"qxr"
++a<br>b 2 "a" BR "b"
++"p{" BR "color:red}"
++0 x innerText
++function function true true function function
++"A title here" " A  title\n here " " A  title\n here "
++whole<br>body
++<html>root</html> null
+diff -ruN fx.a/tests/pages/innertext-set.html fx/tests/pages/innertext-set.html
+--- fx.a/tests/pages/innertext-set.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-set.html	2026-12-23 18:43:40.829106013 +0000
+@@ -0,0 +1,41 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext-set.html: innerText and outerText set: text nodes and br elements, one record of it, the text beside
++     an element replaced joined, what cannot be set; the page's title. -->
++<title> A  title
++ here </title><body>
++<div id=h></div>
++<script>
++function kids(e) { return [...e.childNodes].map(n => n.nodeType === 3 ? JSON.stringify(n.data) : n.nodeName).join(' '); }
++function t(f) { try { return String(f()); } catch (e) { return e.name + ': ' + e.message; } }
++var h = document.getElementById('h');
++for (var v of ['', 'a', 'a\nb', '\n', 'a\r\nb\rc\n\nd', '<b>&amp;', null, undefined, 5, ' x  y ', { toString() { return 'obj'; } }]) {
++  h.innerHTML = 'old<b>x</b>';
++  h.innerText = v;
++  console.log('innerText = ' + JSON.stringify(v) + ': ' + h.childNodes.length + ' ' + kids(h) + ' | ' + h.innerHTML);
++}
++console.log(t(() => { h.innerText = Symbol('s'); return h.innerHTML; }));
++var keep = h.firstChild; h.innerText = 'again'; console.log('same text node ' + (keep === h.firstChild) + ' ' + kids(h));
++h.innerHTML = '';
++var log = [];
++var mo = new MutationObserver(r => { for (var m of r) log.push(m.type + ':' + m.target.nodeName + ' +' + m.addedNodes.length + ' -' + m.removedNodes.length); });
++mo.observe(h, { childList: true, subtree: true, characterData: true });
++h.innerText = 'x\ny'; h.innerText = 'z'; h.innerText = 'zz'; h.innerText = '';
++Promise.resolve().then(() => {
++  console.log(log.join(' | ')); log = [];
++  // outerText
++  function o(html, sel, v) { h.innerHTML = html; var e = h.querySelector(sel); var r = t(() => { e.outerText = v; return 'ok'; }); console.log('outerText ' + html + ' = ' + JSON.stringify(v) + ': ' + r + ' ' + kids(h)); }
++  o('a<b>x</b>c', 'b', 'Q'); o('<i></i><b>x</b><i></i>', 'b', 'Q'); o('a<b>x</b>c', 'b', 'Q\nR'); o('a<b>x</b>c', 'b', ''); o('<b>x</b>c', 'b', '\n'); o('a<b>x</b>', 'b', '\nz\n'); o('a<b>x</b>c', 'b', null); o('a<b>x</b>c', 'b', undefined);
++  o('<i>1</i><b>x</b>', 'b', '');
++  var det = document.createElement('p');
++  console.log(t(() => { det.outerText = 'x'; return 'ok'; }));
++  var par = document.createElement('div'); par.append('q', det, 'r'); console.log(t(() => { det.outerText = 'x'; return kids(par); }));
++  var ta = document.createElement('textarea'); ta.innerText = 'a\nb'; console.log(ta.innerHTML, ta.value.length, kids(ta));
++  var s = document.createElement('style'); s.innerText = 'p{\ncolor:red}'; console.log(kids(s));
++  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.innerText = 'x'; console.log(svg.childNodes.length, svg.innerText, Object.keys(svg).join());
++  var d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText'), d2 = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'outerText');
++  console.log(typeof d.get, typeof d.set, d.enumerable, d.configurable, typeof d2.get, typeof d2.set);
++  console.log(JSON.stringify(document.title), JSON.stringify(document.querySelector('title').text), JSON.stringify(document.querySelector('title').innerText));
++  document.body.innerText = 'whole\nbody'; console.log(document.body.innerHTML);
++  document.documentElement.innerText = 'root'; console.log(document.documentElement.outerHTML, document.body);
++});
++</script>
+diff -ruN fx.a/tests/pages/innertext-space.chromium fx/tests/pages/innertext-space.chromium
+--- fx.a/tests/pages/innertext-space.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-space.chromium	2026-12-23 18:43:40.833213555 +0000
+@@ -0,0 +1,60 @@
++Failed to load resource: net::ERR_FILE_NOT_FOUND
++a1: "a \nb"
++a2: "a bc"
++a3: "a\nf"
++a4: "a \nf\nc"
++a5: "a "
++a6: "a "
++a7: "a "
++a8: "x a y"
++a9: "xay"
++b1: "xaybz"
++b2: "a\nb\n c "
++b3: " a \tb"
++b4: "a\n\nb"
++b5: " \nx "
++b6: "a c"
++b7: "a c"
++b8: "ac  e"
++b9: "a e"
++c1: "𝑥\n+\nsin"
++c2: "𝑥\n2\nt u\ns"
++c3: "𝑎\n\t\n𝑏\n\n\n1"
++c4: " a  b \n a  b \na b"
++c5: "afall\n\nx\n\nb"
++c6: "abapc"
++c7: "axotb v"
++c8: "k l"
++c9: "k l"
++d1: "s\nx\ns\ny\nt"
++d2: "abc"
++d3: "a\nc\nd"
++d4: "a\n\nb\n\nc\n\nd"
++d5: "a\nb\n"
++d6: "a\nb"
++d7: "a\n \nb"
++d8: "a\n\tb"
++d9: "a\tb\nc"
++e1: "a\t\nf\ng"
++e2: "a\t\nf\ng"
++e3: "a\tfg\nh"
++e4: "a\tf\n\nh\ti"
++e5: "x\na\ny\nb\tc\nd\nz"
++e6: "a\n\nb\n\nc\n\nd\n\ne"
++e7: "a\n\nb\n\nc\n\nd"
++e8: "x\ny"
++e9: "a\n\nb"
++f1: "a b  c d　 e f g"
++f2: "a\nb\nc\nd"
++f3: "a\nc\nd\ne"
++f4: "a\nx\nb\nc"
++f5: "a\nb\nc\nd\ne\nf"
++f6: "a\n\nb\n\nc"
++f7: "a\n\nb\n\nc"
++f8: "STRASSE I\\U0307"
++f9: "Foo-Bar Foo-Bar X Y 1st 2nd Ab.Cd O’neil Fin Ijs Éa Ñu Φα"
++g1: "ας ασα αςβ i̇i"
++g2: "IJsland IJ IJs"
++g3: "į̇̃ i̇̀"
++g4: "İI"
++g5: "ΑΕΗΪΟΫΩ Ϊ Ϊ ΑΫ"
+diff -ruN fx.a/tests/pages/innertext-space.html fx/tests/pages/innertext-space.html
+--- fx.a/tests/pages/innertext-space.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext-space.html	2026-12-23 18:43:40.850420783 +0000
+@@ -0,0 +1,74 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext-space.html: innerText where white space, floats, positioned boxes and parts of tables meet; the
++     languages text-transform knows. -->
++<title>t</title><body>
++<div id=a1>a <span style="white-space:pre">
++b</span></div>
++<div id=a2>a <wbr> b<wbr>
++c</div>
++<div id=a3>a <span style="float:left">f</span></div>
++<div id=a4>a <span style="float:left">f</span> <b>c</b> </div>
++<div id=a5>a <img></div>
++<div id=a6>a <span style="display:inline-block"></span> </div>
++<div id=a7>a <input> </div>
++<div id=a8><span>x <i style="display:table-cell">a</i> y</span></div>
++<div id=a9>x <i style="display:table-cell">a</i> y</div>
++<div id=b1>x <i style="display:table-row">a</i> y <i style="display:table-row-group">b</i> z</div>
++<div id=b2 style="display:flex;white-space:pre"> <i>a</i> <i>b</i> c </div>
++<table id=b3 style="white-space:pre"> <tr> <td> a </td> <td>b</td> </tr> </table>
++<div id=b4><ul><li> a </li> <li> <p> b </p> </li></ul></div>
++<div id=b5 style="white-space:pre"><b> </b><i>
++</i>x </div>
++<div id=b6>a <span style="display:none"> b </span> c</div>
++<div id=b7>a <span style="visibility:hidden"> b </span> c</div>
++<div id=b8>a<span style="visibility:hidden"> </span>c <span style="visibility:hidden">d</span> e</div>
++<div id=b9>a <span style="visibility:hidden">d<br></span> e</div>
++<div id=c1><math><semantics><mrow><mi>x</mi><mo>+</mo><mi>sin</mi></mrow><annotation encoding="application/x-tex">x+\sin</annotation></semantics></math></div>
++<div id=c2><math display=block><msup><mi>x</mi><mn>2</mn></msup><mtext> t u </mtext><mspace></mspace><ms>s</ms></math></div>
++<div id=c3><math><mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr><mtr><mtd><mn>1</mn></mtd></mtr></mtable></math></div>
++<div id=c4><svg><text xml:space=preserve> a  b </text><text style="white-space:pre"> a  b </text><text> a <tspan> b </tspan> </text></svg></div>
++<div id=c5>a<object data="nothere.png">fall<p>x</p></object>b</div>
++<div id=c6>a<embed src="x">b<applet>ap</applet>c</div>
++<div id=c7>a<label>x</label><output>o</output><time>t</time>b<var> v </var></div>
++<div id=c8><select size=3><option id=c9> k  l</select></div>
++<div id=d1><details open><summary>s</summary></details><details open>x<summary>s</summary>y<summary>t</summary></details></div>
++<div id=d2>a<span style="display:ruby-text">b</span>c</div>
++<div id=d3>a<div style="display:table-column">b</div>c<div style="display:table-column-group">b</div>d</div>
++<div id=d4>a<p style="float:left">b</p><p style="position:absolute">c</p>d</div>
++<div id=d5>a<br clear=all>b<br/></div>
++<div id=d6><div>a</div> <span></span> <div>b</div></div>
++<div id=d7><div>a</div>&nbsp;<div>b</div></div>
++<div id=d8><table><tr><td>a</td>
++ </tr></table><table><tr><td></td><td>b</td></tr></table></div>
++<div id=d9><table><tr><td>a<td style="visibility:collapse">x<td>b</tr><tr><td>c</tr></table></div>
++<div id=e1><table><tr><td>a<td style="float:left">f<td style="position:absolute">g</tr></table></div>
++<div id=e2><table><tr><td>a<td style="display:block">f<td>g</tr></table></div>
++<div id=e3><table><tr><td>a<td style="display:contents">f<td>g</tr><tr style="display:contents"><td>h</table></div>
++<div id=e4><table><tr><th>a<td style="display:inline">f</tr><tr style="display:block"><td>h<td>i</table></div>
++<div id=e5>x<table style="float:left"><tr><td>a</table>y<table style="display:block"><tr><td>b<td>c<tr><td>d</table>z</div>
++<div id=e6><p>a</p>  <p>b</p>c<p>d<p>e</div>
++<div id=e7>a<section><p>b</p></section><section><h2>c</h2><p>d</p></section></div>
++<div id=e8><div><div><div>x</div></div></div><div></div><div><div></div></div><div>y</div></div>
++<div id=e9 style="white-space:pre-line">  a  
++  
++ b </div>
++<div id=f1>a&#9;b&#160;&#160;c&#8195;d&#12288; e&#8232;f&#8233;g</div>
++<div id=f2><button style="display:block">a</button><button style="float:left">b</button><button style="display:flex"><i>c</i><i>d</i></button></div>
++<div id=f3>a<b style="display:inline-grid"><i>c</i><i>d</i></b>e</div>
++<div id=f4>a<select style="display:block"><option>x</select>b<textarea style="display:block"></textarea>c</div>
++<div id=f5>a<iframe style="display:block"></iframe>b<video style="display:block"></video>c<canvas style="display:block">x</canvas>d<hr>e<svg style="display:block"></svg>f</div>
++<div id=f6>a<br><div>b</div><br>c</div>
++<div id=f7>a<br>
++<table><tr><td>b</table><br>
++c</div>
++<div id=f8 style="text-transform:uppercase">stra<b>ß</b>e i<i>\u0307</i></div>
++<div id=f9 style="text-transform:capitalize"><span>foo</span>-bar foo<span>-bar</span> x&nbsp;y 1st 2nd ab.cd o’neil ﬁn ijs éa ñu φα</div>
++<div id=g1 style="text-transform:lowercase">ΑΣ ΑΣΑ <b>ΑΣ</b>Β İI</div>
++<div id=g2 lang=nl style="text-transform:capitalize">ijsland ij IJs</div>
++<div id=g3 lang=lt style="text-transform:lowercase">Į̃ Ì</div>
++<div id=g4 lang=az-AZ style="text-transform:uppercase">iı</div>
++<div id=g5 lang=el style="text-transform:uppercase">άέήίόύώ ΐ ϊ Άΰ</div>
++<script>
++function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
++onload = () => setTimeout(() => { for (var e of document.body.querySelectorAll('[id]')) T(e.id, e); }, 200);
++</script>
+diff -ruN fx.a/tests/pages/innertext.chromium fx/tests/pages/innertext.chromium
+--- fx.a/tests/pages/innertext.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext.chromium	2026-12-23 18:43:40.868435847 +0000
+@@ -0,0 +1,125 @@
++plain: "a b c"
++two divs: "a\nb"
++p: "x\n\na\n\nb\n\ny"
++p div: "a\n\nb\n\nc"
++nested p: "a\n\nb"
++br: "a\nb\n\nc\n"
++br spaces: "a\nb"
++span space: "a b"
++span space sel: "b"
++span space sel2: " b"
++span trail sel: "b"
++span trail sel2: "b "
++pre: "a  b\n\tc\n\nd "
++pre 2: "a\n\nb"
++pre-wrap: " a  b \n c "
++pre-line: "a b\nc"
++nowrap: "a b c"
++break-spaces: " a  b \n c "
++pre in inline: "a  b  c"
++upper: "AÉ SS ʼN Ǆ FI Ϊ́ Я"
++upper i: "İ I\nΑ Ή Ϊ"
++lower: "aé i̇ σ ας я"
++cap: "Hello World It's A-B C_d 3rd \"Quoted\" (Paren) Élan ǅ"
++cap split: "Hello Wor Ld"
++full: "abc 1"
++hidden: "ac"
++vis: "acd"
++vis div: "ad"
++collapse: "ad"
++table: "a\tb\nc\td"
++table2: "x\ncap\nh1\th2\na\tb\nf\ny"
++tfoot first: "f\na\tb\nc"
++empty cells: "\t\ta\t\n\n\nz"
++table ws: "a\tb"
++table p: "a\n\n\t\n\nb"
++table hidden cell: "a\nd"
++inline-table: "ab\tcd"
++css table: "a\tb\nc"
++cells alone: "a\tbc"
++rows alone: "a\nb"
++flex: "a\nb\nc\nd"
++inline-flex: "x\na\nb\ny"
++grid: "a\nb"
++inline-block: "a b c"
++inline-block div: "a\nb\nc\nd"
++float: "a \nb\nc"
++float2: "a\nb\nc"
++abs: "a \nb\nc"
++fixed: "a\nb\nc"
++relative: "abc"
++contents: "ab\nc\nd"
++contents p: "abd"
++contents sel: "b\nc"
++none sel: "b  c"
++none p sel: "b  c"
++select: "a\nx\ny\nb"
++select group: "a\nx 1\ny\nz\nb"
++select empty: "ab"
++select empty group: "a\nb"
++select multi: "a\nx\ny\nb"
++select none: "ab"
++select hidden: "ab"
++select sel: "x\ny"
++option sel: "  y  z"
++optgroup sel: "x  y  z"
++option outside: "ab\n12\ncd"
++datalist: "ab"
++textarea: "ab"
++textarea sel: ""
++input: "ab"
++button: "ab cd"
++button div: "a\nb\nc\nd"
++img: "a  b"
++img block: "a\nb"
++iframe: "ab"
++video: "ab"
++object: "ab"
++object none: "ab"
++noscript: "ab"
++script: "abcd"
++ruby: "漢kan字"
++details: "a\ns\nb"
++details open: "a\ns\ncontent\n\nx\n\nb"
++details no summary: "a\nb"
++dialog: "a\ny\nb"
++fieldset: "a\nl\nf\ng\nb"
++ul: "a\n1\n2\n3\nb"
++ol: "1\n2"
++dl: "t\nd\nu\ne"
++hr: "a\nb"
++h1: "a\nh\ni\nb"
++blockquote: "a\nq\nb"
++wbr: "ab­c​d e"
++nbsp: "  a  "
++cjk newline: "漢字 漢字 カナ abc 한글 한글"
++zwsp newline: "a​b"
++svg text: "a\nx y\nz\nb"
++svg fo: "a\nx\n\ny\n\nb"
++math: "a\n𝑥\n=\n1\n2\nb"
++inert: "a\nx\nb"
++aria-hidden: "a\nx\nb"
++opacity: "a\nx\nb"
++before: "x"
++first-letter: "\"Hello world"
++first-line: "HELLO WORLD"
++bdi: "abcx"
++rtl: "שלום abc"
++comment: "ab c"
++address: "a\nb\nc\nd\ne f"
++multi br p: "a\n\n\n\nb"
++tabs normal: "a b c"
++pre tabs: "a\tb\t\tc"
++deep ws: "a"
++only spaces: "x y"
++empty div: "a\nb"
++empty p: "a\n\nb"
++col: "a"
++text in row: "ab\tc"
++list none: "a\nbc"
++marquee: "amb"
++frame ff: "a\fb\nc\fd"
++map area: "axb"
++slot: "afb"
++progress: "ab"
++label: "a  b"
+diff -ruN fx.a/tests/pages/innertext.html fx/tests/pages/innertext.html
+--- fx.a/tests/pages/innertext.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/innertext.html	2026-12-23 18:43:40.875799420 +0000
+@@ -0,0 +1,141 @@
++<!DOCTYPE html><meta charset=utf-8>
++<!-- innertext.html: an element's innerText (src/layout/text.c), one small piece of HTML after another: white space,
++     blocks and paragraphs, tables, selects, what is not rendered, what is replaced, text-transform. -->
++<body>
++<script>
++var cases = [
++['plain','a  b\n c '],
++['two divs','<div>a</div><div>b</div>'],
++['p','x<p>a</p><p>b</p>y'],
++['p div','<p>a</p><div>b</div><p></p><div></div>c'],
++['nested p','<div><p>a</p></div><div><p>b</p></div>'],
++['br','a<br>b<br><br>c<br>'],
++['br spaces','a <br> b'],
++['span space','a <span> b</span>'],
++['span space sel','a <span> b</span>','span'],
++['span space sel2','a<span> b</span>','span'],
++['span trail sel','<span>b </span>','span'],
++['span trail sel2','<span>b </span> c','span'],
++['pre','<pre>a  b\n\tc\n\nd </pre>'],
++['pre 2','<pre>\na\n</pre>b'],
++['pre-wrap','<div style="white-space:pre-wrap"> a  b \n c </div>'],
++['pre-line','<div style="white-space:pre-line"> a  b \n c </div>'],
++['nowrap','<div style="white-space:nowrap"> a  b \n c </div>'],
++['break-spaces','<div style="white-space:break-spaces"> a  b \n c </div>'],
++['pre in inline','a <span style="white-space:pre"> b </span> c'],
++['upper','<div style="text-transform:uppercase">aé ß ŉ ǆ ﬁ ΐ я</div>'],
++['upper i','<div style="text-transform:uppercase" lang=tr>i ı</div><div lang=el style="text-transform:uppercase">ά ή ΐ</div>'],
++['lower','<div style="text-transform:lowercase">AÉ İ Σ ΑΣ Я</div>'],
++['cap','<div style="text-transform:capitalize">hello world it\'s a-b c_d 3rd "quoted" (paren) élan ǆ</div>'],
++['cap split','<div style="text-transform:capitalize">he<b>llo</b> wor<b> ld</b></div>'],
++['full','<div style="text-transform:full-width">abc 1</div>'],
++['hidden','a<span style="display:none">b</span>c'],
++['vis','a<span style="visibility:hidden">b<i style="visibility:visible">c</i></span>d'],
++['vis div','a<div style="visibility:hidden">b</div>d'],
++['collapse','a<span style="visibility:collapse">b</span>d'],
++['table','<table><tr><td>a<td>b<tr><td>c<td>d</table>'],
++['table2','x<table><caption>cap</caption><thead><tr><th>h1<th>h2</thead><tbody><tr><td>a<td>b</tbody><tbody></tbody><tfoot><tr><td>f</tfoot></table>y'],
++['tfoot first','<table><tfoot><tr><td>f</tfoot><tbody><tr><td>a<td>b<tr><td>c</tbody></table>'],
++['empty cells','<table><tr><td><td><td>a<td></td></tr><tr></tr><tr><td></table>z'],
++['table ws','<table>\n<tr>\n<td> a </td>\n<td> b </td>\n</tr>\n</table>'],
++['table p','<table><tr><td><p>a</p><td><p>b</p></table>'],
++['table hidden cell','<table><tr><td>a<td style="display:none">b<tr style="display:none"><td>c<tr><td>d<tr style="display:none"><td>e</table>'],
++['inline-table','a<table style="display:inline-table"><tr><td>b<td>c</table>d'],
++['css table','<div style="display:table"><div style="display:table-row"><span style="display:table-cell">a</span><span style="display:table-cell">b</span></div><div style="display:table-row">c</div></div>'],
++['cells alone','<span style="display:table-cell">a</span> <span style="display:table-cell">b</span> c'],
++['rows alone','<div style="display:table-row">a</div><div style="display:table-row">b</div>'],
++['flex','<div style="display:flex"><span>a</span> <span>b</span> c <b>d</b></div>'],
++['inline-flex','x<div style="display:inline-flex"><span>a</span><span>b</span></div>y'],
++['grid','<div style="display:grid"><span>a</span><span>b</span></div>'],
++['inline-block','a <span style="display:inline-block"> b </span> c'],
++['inline-block div','a<div style="display:inline-block"><div>b</div><div>c</div></div>d'],
++['float','a <span style="float:left"> b </span> c'],
++['float2','a<span style="float:left">b</span>c'],
++['abs','a <span style="position:absolute"> b </span> c'],
++['fixed','a<span style="position:fixed">b</span>c'],
++['relative','a<span style="position:relative">b</span>c'],
++['contents','a<div style="display:contents">b<div>c</div></div>d'],
++['contents p','a<p style="display:contents">b</p>d'],
++['contents sel','<div id=q style="display:contents">b <div>c</div></div>','#q'],
++['none sel','<div id=q style="display:none">b <div> c</div></div>','#q'],
++['none p sel','<div style="display:none">a<p id=q>b <span> c</span></p></div>','#q'],
++['select','a<select><option>x<option selected>y</select>b'],
++['select group','a<select><option> x  1 </option><optgroup label=G><option>y<option label=lab>z</optgroup><optgroup label=E></optgroup></select>b'],
++['select empty','a<select></select>b'],
++['select empty group','a<select><optgroup></optgroup></select>b'],
++['select multi','a<select multiple><option>x<option>y</select>b'],
++['select none','a<select style="display:none"><option>x</select>b'],
++['select hidden','a<select style="visibility:hidden"><option>x</select>b'],
++['select sel','<select><option>x<option selected>y</select>','select'],
++['option sel','<select><option>x<option id=q>  y  z</select>','#q'],
++['optgroup sel','<select><optgroup id=q label=g><option>x<option>  y  z</optgroup></select>','#q'],
++['option outside','<div>ab<option>12</option>cd</div>'],
++['datalist','a<datalist><option>x</datalist>b'],
++['textarea','a<textarea>t\nu</textarea>b'],
++['textarea sel','<textarea>t\nu</textarea>','textarea'],
++['input','a<input value=v><input type=submit value=s><input type=checkbox>b'],
++['button','a<button> b  <i>c</i> </button>d'],
++['button div','a<button><div>b</div><div>c</div></button>d'],
++['img','a <img alt=xyz> b'],
++['img block','a<img alt=xyz style="display:block">b'],
++['iframe','a<iframe srcdoc=x>fall</iframe>b'],
++['video','a<video>fall</video>b<audio>x</audio><canvas>y</canvas>'],
++['object','a<object data="data:image/png,xx">fall</object>b'],
++['object none','a<object>fall</object>b'],
++['noscript','a<noscript>n</noscript>b'],
++['script','a<script>var x</'+'script>b<style>p{}</style>c<template>t</template>d'],
++['ruby','<ruby>漢<rp>(</rp><rt>kan</rt><rp>)</rp></ruby>字'],
++['details','a<details><summary>s</summary>content<p>x</p></details>b'],
++['details open','a<details open><summary>s</summary>content<p>x</p></details>b'],
++['details no summary','a<details>content</details>b'],
++['dialog','a<dialog>x</dialog><dialog open>y</dialog>b'],
++['fieldset','a<fieldset><legend>l</legend>f<br>g</fieldset>b'],
++['ul','a<ul><li>1<li>2<ul><li>3</ul></ul>b'],
++['ol','<ol><li>1<li>2</ol>'],
++['dl','<dl><dt>t<dd>d<dt>u<dd>e</dl>'],
++['hr','a<hr>b'],
++['h1','a<h1>h</h1><h2>i</h2>b'],
++['blockquote','a<blockquote>q</blockquote>b'],
++['wbr','a<wbr>b&shy;c&#8203;d&nbsp;e'],
++['nbsp','&nbsp; a &nbsp;'],
++['cjk newline','漢字\n漢字 カナ\nabc 한글\n한글'],
++['zwsp newline','a&#8203;\nb'],
++['svg text','a<svg width=50 height=20><title>T</title><desc>D</desc><text y=10>x <tspan>y</tspan></text><text y=20>z</text>raw</svg>b'],
++['svg fo','a<svg width=50 height=20><foreignObject width=50 height=20><div>x</div><p>y</p></foreignObject></svg>b'],
++['math','a<math><mi>x</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></math>b'],
++['inert','a<div inert>x</div>b'],
++['aria-hidden','a<div aria-hidden=true>x</div>b'],
++['opacity','a<div style="opacity:0;height:0;overflow:hidden">x</div>b'],
++['before','<style>.zz::before{content:"B"}.zz::after{content:"A"}</style><span class=zz>x</span>'],
++['first-letter','<style>.fl::first-letter{text-transform:uppercase;color:red}</style><div class=fl>"hello world</div>'],
++['first-line','<style>.fn::first-line{text-transform:uppercase}</style><div class=fn>hello world</div>'],
++['bdi','<bdo dir=rtl>abc</bdo><bdi>x</bdi>'],
++['rtl','<div dir=rtl>שלום abc</div>'],
++['comment','a<!-- x -->b <!-- y --> c'],
++['address','a<address>b</address>c<center>d</center><nobr>e  f</nobr>'],
++['multi br p','<p>a<br></p><p><br>b</p>'],
++['tabs normal','a\tb\r\nc'],
++['pre tabs','<pre>a\tb\t\tc</pre>'],
++['deep ws','<div> <span> </span> <b> a </b> <i> </i> </div>'],
++['only spaces','<div> </div>x<span> </span>y'],
++['empty div','a<div></div>b'],
++['empty p','a<p></p>b'],
++['col','<table><colgroup><col></colgroup><tr><td>a</table>'],
++['text in row','<div style="display:table-row">a<span style="display:table-cell">b</span>c</div>'],
++['list none','<ul style="list-style:none"><li>a</li><li style="display:inline">b</li><li style="display:inline">c</li></ul>'],
++['marquee','a<marquee>m</marquee>b'],
++['frame ff','a\fb<pre>c\fd</pre>'],
++['map area','a<map><area>x</map>b'],
++['slot','a<slot>f</slot>b'],
++['progress','a<progress>p</progress><meter>m</meter>b'],
++['label','<label>a <input> b</label>'],
++];
++for (var c of cases) {
++  var h = document.createElement('div');
++  h.innerHTML = c[1];
++  document.body.appendChild(h);
++  var t = c[2] ? h.querySelector(c[2]) : h;
++  try { console.log(c[0] + ': ' + JSON.stringify(t.innerText)); } catch (e) { console.log(c[0] + ' threw ' + e); }
++  h.remove();
++}
++</script>
+diff -ruN fx.a/tests/pages/ns-attrs.chromium fx/tests/pages/ns-attrs.chromium
+--- fx.a/tests/pages/ns-attrs.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/ns-attrs.chromium	2026-12-23 18:43:40.884435848 +0000
+@@ -0,0 +1,92 @@
++id=s  viewBox=0 0 9 9  xlink:href=#a  xml:lang=en  xmlns=http://www.w3.org/2000/svg  xmlns:xlink=http://www.w3.org/1999/xlink  gradientUnits=x of xlink #a
++id=d  title=T  xlink:href=q  xml:lang=fr  a:b=c of xlink null
++id,viewBox,xlink:href,xml:lang,xmlns,xmlns:xlink,gradientUnits id,title,xlink:href,xml:lang,a:b
++id=s  viewBox=1 1 2 2  xlink:href=#a  xml:lang=en  xmlns=http://www.w3.org/2000/svg  xmlns:xlink=http://www.w3.org/1999/xlink  gradientUnits=x  viewbox=low  preserveAspectRatio=none of xlink #a
++id=d  title=T  xlink:href=q  xml:lang=fr  a:b=c  viewbox=x of xlink null
++1 1 2 2 low null false x true
++id,viewBox,xlink:href,xml:lang,xmlns,xmlns:xlink,gradientUnits,preserveAspectRatio
++true true id,viewBox,xlink:href,xml:lang,xmlns,xmlns:xlink,gradientUnits,preserveAspectRatio,Q,q false id,viewBox,xlink:href,xml:lang,xmlns,xmlns:xlink,gradientUnits,preserveAspectRatio,q
++#a null #a null null 1 1 2 2 1 1 2 2 en http://www.w3.org/2000/svg http://www.w3.org/1999/xlink true false null q null
++xlink:href=#2 of xlink #2
++xlink:href=#2  href=#3 of xlink #2 <use xlink:href="#2" href="#3"></use>
++xlink:href=#4  href=#3 of xlink #4
++href=#3 of xlink null
++href=#3  xlink:href=#5 of xlink null null <use href="#3" xlink:href="#5"></use>
++href=#3 of xlink null
++ of xlink null 0
++p:a=2  p:a=2 of xlink null <use p:a="2" p:a="3"></use> 2 null 3
++p:a=3 of xlink null
++ of xlink null
++id=d  title=T  xlink:href=q  xml:lang=fr  a:b=c  viewbox=x  MiXed=null of xlink null null null 1 <div id="d" title="T" xlink:href="q" xml:lang="fr" a:b="c" viewbox="x" MiXed="1"></div>
++false true
++[null,"p:y"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': '' is an invalid namespace for attributes. true 14
++["","p:y"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': '' is an invalid namespace for attributes. true 14
++["urn:x","xml:a"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': 'urn:x' is an invalid namespace for attributes. true 14
++["http://www.w3.org/XML/1998/namespace","xml:a"] xml:a=v of xlink null
++["http://www.w3.org/XML/1998/namespace","q:a"] q:a=v of xlink null
++["urn:x","xmlns"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': 'urn:x' is an invalid namespace for attributes. true 14
++["urn:x","xmlns:a"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': 'urn:x' is an invalid namespace for attributes. true 14
++[null,"xmlns"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': '' is an invalid namespace for attributes. true 14
++["http://www.w3.org/2000/xmlns/","a"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': 'http://www.w3.org/2000/xmlns/' is an invalid namespace for attributes. true 14
++["http://www.w3.org/2000/xmlns/","xmlns"] xmlns=v of xlink null
++["http://www.w3.org/2000/xmlns/","xmlns:q"] xmlns:q=v of xlink null
++["http://www.w3.org/2000/xmlns/","p:q"] NamespaceError: Failed to execute 'setAttributeNS' on 'Element': 'http://www.w3.org/2000/xmlns/' is an invalid namespace for attributes. true 14
++["urn:x",""] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided is empty. true 5
++[null,""] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided is empty. true 5
++["urn:x",":a"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided (':a') has an empty namespace prefix. true 5
++["urn:x","a:"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('a:') has an empty local name. true 5
++["urn:x","a:b:c"] a:b:c=v of xlink null
++["urn:x","1"] 1=v of xlink null
++[null,"a b"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('a b') contains the invalid character ' '. true 5
++[null,"a>b"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('a>b') contains the invalid character '>'. true 5
++[null,"a/b"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('a/b') contains the invalid character '/'. true 5
++[null,"a=b"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('a=b') contains the invalid character '='. true 5
++[null,"<"] <=v of xlink null
++[null,"="] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('=') contains the invalid character '='. true 5
++[null,"-a"] -a=v of xlink null
++[null,"a\u0000"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('a ') contains the invalid character ' '. true 5
++[null,"@click"] @click=v of xlink null
++[null,"\""] "=v of xlink null
++[null,"\ud800"] �=v of xlink null
++["urn:x","1:p"] 1:p=v of xlink null
++["urn:x","p:1"] p:1=v of xlink null
++["urn:x","p:a=b"] InvalidCharacterError: Failed to execute 'setAttributeNS' on 'Element': The qualified name provided ('p:a=b') contains the invalid character '='. true 5
++setAttribute "" InvalidCharacterError: Failed to execute 'setAttribute' on 'Element': '' is not a valid attribute name. true 5
++setAttribute "1" 1=v of xlink null
++setAttribute "a b" InvalidCharacterError: Failed to execute 'setAttribute' on 'Element': 'a b' is not a valid attribute name. true 5
++setAttribute "a>" InvalidCharacterError: Failed to execute 'setAttribute' on 'Element': 'a>' is not a valid attribute name. true 5
++setAttribute "a=b" InvalidCharacterError: Failed to execute 'setAttribute' on 'Element': 'a=b' is not a valid attribute name. true 5
++setAttribute "=" InvalidCharacterError: Failed to execute 'setAttribute' on 'Element': '=' is not a valid attribute name. true 5
++setAttribute "@x" @x=v of xlink null
++setAttribute ":x" :x=v of xlink null
++setAttribute "a/b" InvalidCharacterError: Failed to execute 'setAttribute' on 'Element': 'a/b' is not a valid attribute name. true 5
++setAttribute "<" <=v of xlink null
++setAttribute "\"" "=v of xlink null
++setAttribute "[x]" [x]=v of xlink null
++setAttribute "(x)" (x)=v of xlink null
++setAttribute "*x" *x=v of xlink null
++setAttribute "#x" #x=v of xlink null
++setAttribute "a\u0000" InvalidCharacterError: Failed to execute 'setAttribute' on 'Element': 'a ' is not a valid attribute name. true 5
++setAttribute "é" é=v of xlink null
++setAttribute null null=v of xlink null
++setAttributeNS TypeError: Failed to execute 'setAttributeNS' on 'Element': 3 arguments required, but only 0 present. false undefined
++getAttributeNS TypeError: Failed to execute 'getAttributeNS' on 'Element': 2 arguments required, but only 0 present. false undefined
++hasAttributeNS TypeError: Failed to execute 'hasAttributeNS' on 'Element': 2 arguments required, but only 0 present. false undefined
++removeAttributeNS TypeError: Failed to execute 'removeAttributeNS' on 'Element': 2 arguments required, but only 0 present. false undefined
++setAttribute TypeError: Failed to execute 'setAttribute' on 'Element': 2 arguments required, but only 0 present. false undefined
++getAttribute TypeError: Failed to execute 'getAttribute' on 'Element': 1 argument required, but only 0 present. false undefined
++hasAttribute TypeError: Failed to execute 'hasAttribute' on 'Element': 1 argument required, but only 0 present. false undefined
++removeAttribute TypeError: Failed to execute 'removeAttribute' on 'Element': 1 argument required, but only 0 present. false undefined
++toggleAttribute TypeError: Failed to execute 'toggleAttribute' on 'Element': 1 argument required, but only 0 present. false undefined
++two TypeError: Failed to execute 'setAttributeNS' on 'Element': 3 arguments required, but only 2 present. false undefined
++one TypeError: Failed to execute 'setAttribute' on 'Element': 2 arguments required, but only 1 present. false undefined
++toggle bad InvalidCharacterError: Failed to execute 'toggleAttribute' on 'Element': 'a b' is not a valid attribute name. true 5
++toggle empty InvalidCharacterError: Failed to execute 'toggleAttribute' on 'Element': '' is not a valid attribute name. true 5
++rgb(0, 0, 0) rgb(1, 2, 3) rgb(1, 2, 3) rgb(0, 0, 0) rgb(4, 5, 6) rgb(1, 2, 3) 6 1 0
++attributes viewBox null null
++attributes href http://www.w3.org/1999/xlink null
++attributes href http://www.w3.org/1999/xlink #q
++attributes a urn:x null
++attributes a urn:x 1
++attributes a urn:x 2
++attributes p:a null null
+diff -ruN fx.a/tests/pages/ns-attrs.html fx/tests/pages/ns-attrs.html
+--- fx.a/tests/pages/ns-attrs.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/ns-attrs.html	2026-12-23 18:43:40.901624297 +0000
+@@ -0,0 +1,30 @@
++<!DOCTYPE html>
++<meta charset=utf-8>
++<title>attributes in namespaces</title>
++<!-- ns-attrs.html: an attribute by its namespace and local name (src/script/names.c): the parser's xlink:href and xml:lang, a
++     script's; the case of a name, kept but for HTML's elements; the names refused, in Chromium's words. -->
++<body><svg id=s viewBox="0 0 9 9" xlink:href="#a" xml:lang="en" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" gradientunits=x><use/></svg><div id=d Title=T xlink:href=q xml:lang=fr a:b=c></div>
++<script>
++const log = (...x) => console.log(...x), $ = (id) => document.getElementById(id);
++const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message, e instanceof DOMException, e.code); } };
++const SVG = 'http://www.w3.org/2000/svg', HTML = 'http://www.w3.org/1999/xhtml', XLINK = 'http://www.w3.org/1999/xlink', XML = 'http://www.w3.org/XML/1998/namespace', XMLNS = 'http://www.w3.org/2000/xmlns/';
++const all = (e) => e.getAttributeNames().map((n) => n + '=' + e.getAttribute(n)).join('  ') + ' of xlink ' + e.getAttributeNS(XLINK, 'href');
++const s = $('s'), d = $('d'); log(all(s)); log(all(d)); log(s.getAttributeNames().join(), d.getAttributeNames().join());
++// the case of a name: an HTML element's lower-cased, another's kept
++s.setAttribute('viewBox', '1 1 2 2'); s.setAttribute('viewbox', 'low'); s.setAttribute('preserveAspectRatio', 'none'); d.setAttribute('viewBox', 'x'); log(all(s)); log(all(d));
++log(s.getAttribute('viewBox'), s.getAttribute('viewbox'), s.getAttribute('VIEWBOX'), s.hasAttribute('ViewBox'), d.getAttribute('VIEWBOX'), d.hasAttribute('viewBox')); s.removeAttribute('VIEWBOX'); s.removeAttribute('viewbox'); log(s.getAttributeNames().join()); log(s.toggleAttribute('Q'), s.toggleAttribute('q'), s.getAttributeNames().join(), s.toggleAttribute('Q'), s.getAttributeNames().join());
++log(s.getAttribute('xlink:href'), s.getAttribute('XLINK:HREF'), s.getAttributeNS(XLINK, 'href'), s.getAttributeNS(XLINK, 'xlink:href'), s.getAttributeNS(null, 'href'), s.getAttributeNS(null, 'viewBox'), s.getAttributeNS('', 'viewBox'), s.getAttributeNS(XML, 'lang'), s.getAttributeNS(XMLNS, 'xmlns'), s.getAttributeNS(XMLNS, 'xlink'), s.hasAttributeNS(XLINK, 'href'), s.hasAttributeNS(null, 'href'), d.getAttributeNS(XLINK, 'href'), d.getAttributeNS(null, 'xlink:href'), d.getAttributeNS(null, 'TITLE'));
++const u = s.querySelector('use'); u.setAttributeNS(XLINK, 'xlink:href', '#1'); u.setAttributeNS(XLINK, 'href', '#2'); log(all(u)); u.setAttributeNS(null, 'href', '#3'); log(all(u), u.outerHTML); u.setAttributeNS(XLINK, 'z:href', '#4'); log(all(u)); u.removeAttributeNS(XLINK, 'href'); log(all(u)); u.removeAttributeNS(XLINK, 'href'); u.setAttribute('xlink:href', '#5'); log(all(u), u.getAttributeNS(XLINK, 'href'), u.outerHTML); u.removeAttributeNS(null, 'xlink:href'); log(all(u)); u.removeAttributeNS(null, 'href'); log(all(u), u.getAttributeNames().length);
++u.setAttributeNS('urn:x', 'p:a', 1); u.setAttributeNS('urn:x', 'q:a', 2); u.setAttributeNS('urn:y', 'p:a', 3); log(all(u), u.outerHTML, u.getAttribute('p:a'), u.getAttribute('q:a'), u.getAttributeNS('urn:y', 'a')); u.removeAttribute('p:a'); log(all(u)); u.removeAttribute('p:a'); log(all(u));
++d.setAttributeNS(null, 'MiXed', 1); log(all(d), d.getAttribute('MiXed'), d.getAttribute('mixed'), d.getAttributeNS(null, 'MiXed'), d.outerHTML); d.removeAttribute('MiXed'); log(d.hasAttribute('mixed'), d.hasAttributeNS(null, 'MiXed'));
++for (const [ns, q] of [[null, 'p:y'], ['', 'p:y'], ['urn:x', 'xml:a'], [XML, 'xml:a'], [XML, 'q:a'], ['urn:x', 'xmlns'], ['urn:x', 'xmlns:a'], [null, 'xmlns'], [XMLNS, 'a'], [XMLNS, 'xmlns'], [XMLNS, 'xmlns:q'], [XMLNS, 'p:q'], ['urn:x', ''], [null, ''], ['urn:x', ':a'], ['urn:x', 'a:'], ['urn:x', 'a:b:c'], ['urn:x', '1'], [null, 'a b'], [null, 'a>b'], [null, 'a/b'], [null, 'a=b'], [null, '<'], [null, '='], [null, '-a'], [null, 'a\u0000'], [null, '@click'], [null, '"'], [null, '\ud800'], ['urn:x', '1:p'], ['urn:x', 'p:1'], ['urn:x', 'p:a=b']]) t(JSON.stringify([ns, q]), () => { const e = document.createElementNS(SVG, 'g'); e.setAttributeNS(ns, q, 'v'); return all(e); });
++for (const n of ['', '1', 'a b', 'a>', 'a=b', '=', '@x', ':x', 'a/b', '<', '"', '[x]', '(x)', '*x', '#x', 'a\u0000', '\u00e9', null]) t('setAttribute ' + JSON.stringify(n), () => { const e = document.createElement('p'); e.setAttribute(n, 'v'); return all(e); });
++for (const m of ['setAttributeNS', 'getAttributeNS', 'hasAttributeNS', 'removeAttributeNS', 'setAttribute', 'getAttribute', 'hasAttribute', 'removeAttribute', 'toggleAttribute']) t(m, () => u[m]());
++t('two', () => u.setAttributeNS(null, 'a')); t('one', () => u.setAttribute('a')); t('toggle bad', () => u.toggleAttribute('a b')); t('toggle empty', () => u.toggleAttribute(''));
++// what a style sheet and an observer see of them
++const st = document.head.appendChild(document.createElement('style')); st.textContent = '[viewBox] { color: rgb(1, 2, 3) } [data-n] { color: rgb(4, 5, 6) }'; const el = (...at) => { const e = document.createElementNS(SVG, 'svg'); for (const [ns, n] of at) e.setAttributeNS(ns, n, '0 0 1 1'); return document.body.appendChild(e); }, col = (e) => getComputedStyle(e).color;
++log(col(el()), col(el([null, 'viewBox'])), col(el([null, 'viewbox'])), col(el(['urn:n', 'data-n'])), col(el([null, 'viewBox'], [null, 'data-n'])), col(el([null, 'viewBox'], ['urn:n', 'data-n'])), document.querySelectorAll('[viewBox]').length, document.querySelectorAll('[data-n]').length, document.querySelectorAll('[href]').length);
++const e = el();
++new MutationObserver((r) => { for (const m of r) log(m.type, m.attributeName, m.attributeNamespace, m.oldValue); }).observe(e, { attributes: true, attributeOldValue: true });
++e.setAttribute('viewBox', '1 1 1 1'); e.setAttributeNS(XLINK, 'xlink:href', '#q'); e.setAttributeNS(XLINK, 'href', '#r'); e.setAttributeNS('urn:x', 'p:a', 1); e.setAttributeNS('urn:x', 'q:a', 2); e.removeAttributeNS('urn:x', 'a'); e.removeAttributeNS('urn:x', 'a'); e.setAttribute('p:a', 3);
++</script>
+diff -ruN fx.a/tests/pages/ns-markup.chromium fx/tests/pages/ns-markup.chromium
+--- fx.a/tests/pages/ns-markup.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/ns-markup.chromium	2026-12-23 18:43:40.910872997 +0000
+@@ -0,0 +1,113 @@
++a &amp; b &lt; c &gt; d " e ' f &nbsp; g   h &amp;amp; ­ ​ 😀
++<div id="h" q="a &amp; b &lt; c &gt; d &quot; e ' f &nbsp; g
++h	i &amp;amp;"></div>
++raw style <style>a<b> &   "q"</style>
++raw script <script>a<b> &   "q"</script>
++raw xmp <xmp>a<b> &   "q"</xmp>
++raw iframe <iframe>a<b> &   "q"</iframe>
++raw noembed <noembed>a<b> &   "q"</noembed>
++raw noframes <noframes>a<b> &   "q"</noframes>
++raw plaintext <plaintext>a<b> &   "q"</plaintext>
++raw noscript <noscript>a<b> &   "q"</noscript>
++raw textarea <textarea>a&lt;b&gt; &amp; &nbsp; "q"</textarea>
++raw title <title>a&lt;b&gt; &amp; &nbsp; "q"</title>
++raw pre <pre>a&lt;b&gt; &amp; &nbsp; "q"</pre>
++raw listing <listing>a&lt;b&gt; &amp; &nbsp; "q"</listing>
++raw option <option>a&lt;b&gt; &amp; &nbsp; "q"</option>
++raw template <template></template>
++raw svg <svg>a&lt;b&gt; &amp; &nbsp; "q"</svg>
++raw svg style <style>a&lt;b&gt; &amp; "q"</style>
++raw svg script <script>a&lt;b&gt; &amp; "q"</script>
++raw svg xmp <xmp>a&lt;b&gt; &amp; "q"</xmp>
++raw svg title <title>a&lt;b&gt; &amp; "q"</title>
++void area <area>
++void base <base>
++void br <br>
++void col <col>
++void embed <embed>
++void hr <hr>
++void img <img>
++void input <input>
++void link <link>
++void meta <meta>
++void source <source>
++void track <track>
++void wbr <wbr>
++void param <param>
++void basefont <basefont>
++void bgsound <bgsound>
++void frame <frame>
++void keygen <keygen>
++void command <command></command>
++void image <image></image>
++void menuitem <menuitem></menuitem>
++void nextid <nextid></nextid>
++void with a child <br> 
++svg void name <br></br>
++newline pre ["<pre>\nx</pre>","x"]
++newline textarea ["<textarea>\nx</textarea>","x"]
++newline listing ["<listing>\nx</listing>","x"]
++<!-- c -- d --><p>x</p><!---->
++<!-- c -- d --><p>x</p><!----><!--a>b-->
++in div <tr><td>x</td></tr> x
++in table <tr><td>x</td></tr> <tbody><tr><td>x</td></tr></tbody>
++in tbody <tr><td>x</td></tr> <tr><td>x</td></tr>
++in tr <td>x<th>y <td>x</td><th>y</th>
++in td <td>x x
++in select <option>a<option>b<div>c <option>a</option><option>b<div>c</div></option>
++in p <p>a<div>b</div> <p>a</p><div>b</div>
++in ul <li>a<li>b <li>a</li><li>b</li>
++in textarea a<b>c</b> a&lt;b&gt;c&lt;/b&gt;
++in title a<b>c</b> a&lt;b&gt;c&lt;/b&gt;
++in script a<b>c</b> a<b>c</b>
++in style a<b>c</b> a<b>c</b>
++in head <title>t</title><p>x <title>t</title><p>x</p>
++in html <p>x <head></head><body><p>x</p></body>
++in html <head><title>t</title></head><body class=q>y <head><title>t</title></head><body class="q">y</body>
++in body <body class=z><p>x <p>x</p>
++in frameset <frame> <frame>
++in colgroup <col><p>x <col>
++in caption <tr>x<p>y x<p>y</p>
++in noscript <p>x</p> <p>x</p>
++in iframe <p>x</p> <p>x</p>
++in option a<option>b a<option>b</option>
++in button a<button>b a<button>b</button>
++in a x<a>y x<a>y</a>
++in form <form><input></form> <input>
++in plaintext a<b>c a<b>c
++in svg <rect/>x <rect>x</rect>
++in template <tr><td>x <tr><td>x</td></tr>
++in h:x <p>x <p>x</p>
++in svg of http://www.w3.org/2000/svg <rect/><lineargradient id=a viewbox=b></lineargradient>x <rect></rect><linearGradient id="a" viewBox="b"></linearGradient>x
++in g of http://www.w3.org/2000/svg <path d="M0 0"><title>a<b>c</b></title><p>y <path d="M0 0"><title>a<b>c</b></title></path><p>y</p>
++in foreignObject of http://www.w3.org/2000/svg <p>x<rect/> <p>x<rect></rect></p>
++in title of http://www.w3.org/2000/svg <p>x</p><rect/> <p>x</p><rect></rect>
++in desc of http://www.w3.org/2000/svg <svg><g/></svg> <svg><g></g></svg>
++in math of http://www.w3.org/1998/Math/MathML <mi>x</mi><mrow/> <mi>x</mi><mrow></mrow>
++in mi of http://www.w3.org/1998/Math/MathML <b>x</b><mi>y <b>x</b><mi>y</mi>
++in annotation-xml of http://www.w3.org/1998/Math/MathML <p>x <p>x</p>
++in style of http://www.w3.org/2000/svg a<b>c</b> a<b>c</b>
++in script of http://www.w3.org/2000/svg a<b>c</b> a<b>c</b>
++in q of urn:x <b>x</b><rect/> <b>x</b><rect></rect>
++in div of null <b>x</b><rect/> <b>x</b><rect></rect>
++svg children http://www.w3.org/2000/svg,circle,circle
++table child 1TBODY
++<p>in <b>t</b></p><template><i>nested</i></template> 0 <template id="tp"><p>in <b>t</b></p><template><i>nested</i></template></template>
++<tr><td>new</td></tr> 0 <template id="tp"><tr><td>new</td></tr></template> true
++<tr><td>new</td></tr> 1 <template id="tp"><tr><td>new</td></tr></template>
++clone <template id="tp"><tr><td>new</td></tr></template>
++clone flat <template id="tp"></template>
++made <li>x</li>0
++<table><tbody><tr><td>c</td></tr><tr id="r"><td>d</td><td>a</td><td>e</td></tr><tr><td>b</td></tr></tbody></table>
++adjacent where SyntaxError: Failed to execute 'insertAdjacentHTML' on 'Element': The value provided ('nowhere') is not one of 'beforeBegin', 'afterBegin', 'beforeEnd', or 'afterEnd'.
++adjacent case 4
++adjacent no parent NoModificationAllowedError: Failed to execute 'insertAdjacentHTML' on 'Element': The element has no parent.
++adjacent root NoModificationAllowedError: Failed to execute 'insertAdjacentHTML' on 'Element': The element has no parent.
++adjacent html <p>x</p>
++<p class="A" id="I" onclick="x" data-q="1">x</p><svg viewBox="0 0 1 1" preserveAspectRatio="none" xlink:href="a"></svg>
++<p>a<b>b<i>c</i></b><i>d</i>e</p>
++"x\ny\nzw"
++""
++undefined
++&lt;&nbsp;©A¬it;&amp;unknown; 17
++<p:q xlink:href="h" r:s="t">&lt;</p:q> &lt;
+diff -ruN fx.a/tests/pages/ns-markup.html fx/tests/pages/ns-markup.html
+--- fx.a/tests/pages/ns-markup.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/ns-markup.html	2026-12-23 18:43:40.912841185 +0000
+@@ -0,0 +1,50 @@
++<!DOCTYPE html>
++<meta charset=utf-8>
++<title>markup written and read</title>
++<!-- ns-markup.html: a tree written as HTML and read back (src/script/script.c): what is escaped, which elements' text is not,
++     which have no end tag; a fragment parsed as its context has it (a row in a tbody, a path in an svg), a template's contents. -->
++<body><div id=h></div>
++<template id=tp><p>in <b>t</b></p><template><i>nested</i></template></template>
++<script>
++const log = (...x) => console.log(...x), h = document.getElementById('h');
++const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message); } };
++const SVG = 'http://www.w3.org/2000/svg', MATH = 'http://www.w3.org/1998/Math/MathML', HTML = 'http://www.w3.org/1999/xhtml', XLINK = 'http://www.w3.org/1999/xlink';
++// what innerHTML writes: escapes in text and in attributes
++h.textContent = 'a & b < c > d " e \' f \u00a0 g \u2003 h &amp; \u00ad \u200b \ud83d\ude00'; log(h.innerHTML);
++h.innerHTML = ''; h.setAttribute('q', 'a & b < c > d " e \' f \u00a0 g\nh\ti &amp;'); log(h.outerHTML); h.removeAttribute('q');
++for (const n of ['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext', 'noscript', 'textarea', 'title', 'pre', 'listing', 'option', 'template', 'svg'])
++  t('raw ' + n, () => { const e = document.createElement(n); e.append('a<b> & \u00a0 "q"'); return e.outerHTML; });
++for (const n of ['style', 'script', 'xmp', 'title'])
++  t('raw svg ' + n, () => { const e = document.createElementNS(SVG, n); e.append('a<b> & "q"'); return e.outerHTML; });
++for (const n of ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr', 'param', 'basefont', 'bgsound', 'frame', 'keygen', 'command', 'image', 'menuitem', 'nextid'])
++  t('void ' + n, () => { const e = document.createElement(n); return e.outerHTML; });
++t('void with a child', () => { const e = document.createElement('br'); e.append('x'); return e.outerHTML + ' ' + e.innerHTML; });
++t('svg void name', () => { const e = document.createElementNS(SVG, 'br'); return e.outerHTML; });
++for (const n of ['pre', 'textarea', 'listing']) t('newline ' + n, () => { const e = document.createElement(n); e.append('\nx'); const a = e.outerHTML; h.innerHTML = a; return JSON.stringify([a, h.textContent]); });
++h.innerHTML = '<!-- c -- d --><p>x</p><!---->'; log(h.innerHTML); h.append(document.createComment('a>b')); log(h.innerHTML);
++// what it reads: the context's rules
++const inn = (name, html, ns) => { const e = ns ? document.createElementNS(ns, name) : document.createElement(name); e.innerHTML = html; return e.innerHTML; };
++for (const [n, m] of [['div', '<tr><td>x</td></tr>'], ['table', '<tr><td>x</td></tr>'], ['tbody', '<tr><td>x</td></tr>'], ['tr', '<td>x<th>y'], ['td', '<td>x'], ['select', '<option>a<option>b<div>c'], ['p', '<p>a<div>b</div>'], ['ul', '<li>a<li>b'], ['textarea', 'a<b>c</b>'], ['title', 'a<b>c</b>'], ['script', 'a<b>c</b>'], ['style', 'a<b>c</b>'], ['head', '<title>t</title><p>x'], ['html', '<p>x'], ['html', '<head><title>t</title></head><body class=q>y'], ['body', '<body class=z><p>x'], ['frameset', '<frame>'], ['colgroup', '<col><p>x'], ['caption', '<tr>x<p>y'], ['noscript', '<p>x</p>'], ['iframe', '<p>x</p>'], ['option', 'a<option>b'], ['button', 'a<button>b'], ['a', 'x<a>y'], ['form', '<form><input></form>'], ['plaintext', 'a<b>c'], ['svg', '<rect/>x'], ['template', '<tr><td>x'], ['h:x', '<p>x']])
++  t('in ' + n + ' ' + m, () => inn(n, m));
++for (const [n, m, ns] of [['svg', '<rect/><lineargradient id=a viewbox=b></lineargradient>x', SVG], ['g', '<path d="M0 0"><title>a<b>c</b></title><p>y', SVG], ['foreignObject', '<p>x<rect/>', SVG], ['title', '<p>x</p><rect/>', SVG], ['desc', '<svg><g/></svg>', SVG], ['math', '<mi>x</mi><mrow/>', MATH], ['mi', '<b>x</b><mi>y', MATH], ['annotation-xml', '<p>x', MATH], ['style', 'a<b>c</b>', SVG], ['script', 'a<b>c</b>', SVG], ['q', '<b>x</b><rect/>', 'urn:x'], ['div', '<b>x</b><rect/>', null]])
++  t('in ' + n + ' of ' + ns + ' ' + m, () => inn(n, m, ns));
++t('svg children', () => { const e = document.createElementNS(SVG, 'svg'); e.innerHTML = '<g><circle r="1"/></g>'; const c = e.firstChild.firstChild; return [c.namespaceURI, c.localName, c.tagName].join(); });
++t('table child', () => { const e = document.createElement('table'); e.innerHTML = '<tr><td>1</td></tr>'; return e.rows ? e.rows.length + e.firstChild.nodeName : e.firstChild.nodeName; });
++// a template's markup is its contents'
++const tp = document.getElementById('tp'); log(tp.innerHTML, tp.childNodes.length, tp.outerHTML);
++tp.innerHTML = '<tr><td>new</td></tr>'; log(tp.innerHTML, tp.childNodes.length, tp.outerHTML, tp.textContent === '');
++tp.append('own child'); log(tp.innerHTML, tp.childNodes.length, tp.outerHTML);
++t('clone', () => { const c = tp.cloneNode(true); return c.outerHTML; }); t('clone flat', () => tp.cloneNode(false).outerHTML);
++t('made', () => { const e = document.createElement('template'); e.innerHTML = '<li>x</li>'; return e.innerHTML + e.childNodes.length; });
++// insertAdjacentHTML's context
++h.innerHTML = '<table><tbody><tr id=r><td>a</td></tr></tbody></table>'; const r = document.getElementById('r');
++r.insertAdjacentHTML('afterend', '<tr><td>b</td></tr>'); r.insertAdjacentHTML('beforebegin', '<tr><td>c</td></tr>'); r.insertAdjacentHTML('afterbegin', '<td>d</td>'); r.insertAdjacentHTML('beforeend', '<td>e</td>'); log(h.innerHTML);
++t('adjacent where', () => r.insertAdjacentHTML('nowhere', 'x')); t('adjacent case', () => { r.insertAdjacentHTML('BeforeEnd', '<td>f</td>'); return r.children.length; });
++t('adjacent no parent', () => document.createElement('p').insertAdjacentHTML('afterend', 'x')); t('adjacent root', () => document.documentElement.insertAdjacentHTML('afterend', 'x'));
++t('adjacent html', () => { const e = document.createElement('html'); e.insertAdjacentHTML('beforeend', '<p>x</p>'); return e.innerHTML; });
++// quirks and case
++h.innerHTML = '<P CLASS=A ID=I OnClick=x DATA-Q=1>x</P><SVG VIEWBOX="0 0 1 1" PRESERVEASPECTRATIO=none xlink:href=a></SVG>'; log(h.innerHTML);
++h.innerHTML = '<p>a<b>b<i>c</b>d</i>e'; log(h.innerHTML); h.innerHTML = 'x\r\ny\rz\0w'; log(JSON.stringify(h.innerHTML)); h.innerHTML = null; log(JSON.stringify(h.innerHTML)); h.innerHTML = undefined; log(h.innerHTML);
++h.innerHTML = '&lt;&nbsp;&copy;&#x41;&notit;&unknown;'; log(h.innerHTML, h.textContent.length);
++const q = document.createElementNS('urn:x', 'p:q'); q.setAttributeNS(XLINK, 'xlink:href', 'h'); q.setAttributeNS('urn:y', 'r:s', 't'); q.append('<'); log(q.outerHTML, q.innerHTML);
++</script>
+diff -ruN fx.a/tests/pages/ns.chromium fx/tests/pages/ns.chromium
+--- fx.a/tests/pages/ns.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/ns.chromium	2026-12-23 18:43:40.922530716 +0000
+@@ -0,0 +1,93 @@
++["http://www.w3.org/2000/svg","svg"] http://www.w3.org/2000/svg |  | svg | svg | svg | <svg></svg>
++["http://www.w3.org/2000/svg","linearGradient"] http://www.w3.org/2000/svg |  | linearGradient | linearGradient | linearGradient | <linearGradient></linearGradient>
++["http://www.w3.org/2000/svg","SVG"] http://www.w3.org/2000/svg |  | SVG | SVG | SVG | <SVG></SVG>
++["http://www.w3.org/2000/svg","x:rect"] http://www.w3.org/2000/svg | x | rect | x:rect | x:rect | <x:rect></x:rect>
++["http://www.w3.org/2000/svg","unknown"] http://www.w3.org/2000/svg |  | unknown | unknown | unknown | <unknown></unknown>
++["http://www.w3.org/1998/Math/MathML","math"] http://www.w3.org/1998/Math/MathML |  | math | math | math | <math></math>
++["http://www.w3.org/1998/Math/MathML","mi"] http://www.w3.org/1998/Math/MathML |  | mi | mi | mi | <mi></mi>
++["http://www.w3.org/1999/xhtml","div"] http://www.w3.org/1999/xhtml |  | div | DIV | DIV | <div></div>
++["http://www.w3.org/1999/xhtml","DIV"] http://www.w3.org/1999/xhtml |  | DIV | DIV | DIV | <DIV></DIV>
++["http://www.w3.org/1999/xhtml","h:p"] http://www.w3.org/1999/xhtml | h | p | H:P | H:P | <h:p></h:p>
++["http://www.w3.org/1999/xhtml","nothing"] http://www.w3.org/1999/xhtml |  | nothing | NOTHING | NOTHING | <nothing></nothing>
++["http://www.w3.org/1999/xhtml","my-el"] http://www.w3.org/1999/xhtml |  | my-el | MY-EL | MY-EL | <my-el></my-el>
++[null,"svg"]  |  | svg | svg | svg | <svg></svg>
++[null,"a"]  |  | a | a | a | <a></a>
++["","b"]  |  | b | b | b | <b></b>
++["urn:x","y"] urn:x |  | y | y | y | <y></y>
++["urn:x","p:y"] urn:x | p | y | p:y | p:y | <p:y></p:y>
++["urn:x","P:Y"] urn:x | P | Y | P:Y | P:Y | <P:Y></P:Y>
++["http://www.w3.org/XML/1998/namespace","xml:a"] http://www.w3.org/XML/1998/namespace | xml | a | xml:a | xml:a | <xml:a></xml:a>
++["http://www.w3.org/1999/xlink","a"] http://www.w3.org/1999/xlink |  | a | a | a | <a></a>
++["http://www.w3.org/1999/xhtml","aé"] http://www.w3.org/1999/xhtml |  | aé | Aé | Aé | <aé></aé>
++["http://www.w3.org/1999/xhtml","é"] http://www.w3.org/1999/xhtml |  | é | é | é | <é></é>
++["http://www.w3.org/2000/svg","a.b-c_d1"] http://www.w3.org/2000/svg |  | a.b-c_d1 | a.b-c_d1 | a.b-c_d1 | <a.b-c_d1></a.b-c_d1>
++[5,"five"] 5 |  | five | five | five | <five></five>
++[null,"p:y"] NamespaceError: Failed to execute 'createElementNS' on 'Document': The namespace URI provided ('') is not valid for the qualified name provided ('p:y'). true 14
++["","p:y"] NamespaceError: Failed to execute 'createElementNS' on 'Document': The namespace URI provided ('') is not valid for the qualified name provided ('p:y'). true 14
++["urn:x","xml:a"] NamespaceError: Failed to execute 'createElementNS' on 'Document': The namespace URI provided ('urn:x') is not valid for the qualified name provided ('xml:a'). true 14
++["urn:x","xmlns"] NamespaceError: Failed to execute 'createElementNS' on 'Document': The namespace URI provided ('urn:x') is not valid for the qualified name provided ('xmlns'). true 14
++["urn:x","xmlns:a"] NamespaceError: Failed to execute 'createElementNS' on 'Document': The namespace URI provided ('urn:x') is not valid for the qualified name provided ('xmlns:a'). true 14
++["http://www.w3.org/2000/xmlns/","a"] NamespaceError: Failed to execute 'createElementNS' on 'Document': The namespace URI provided ('http://www.w3.org/2000/xmlns/') is not valid for the qualified name provided ('a'). true 14
++["http://www.w3.org/2000/xmlns/","xmlns"] http://www.w3.org/2000/xmlns/ |  | xmlns | xmlns | xmlns | <xmlns></xmlns>
++["http://www.w3.org/2000/xmlns/","xmlns:q"] http://www.w3.org/2000/xmlns/ | xmlns | q | xmlns:q | xmlns:q | <xmlns:q></xmlns:q>
++["http://www.w3.org/2000/xmlns/","p:q"] NamespaceError: Failed to execute 'createElementNS' on 'Document': The namespace URI provided ('http://www.w3.org/2000/xmlns/') is not valid for the qualified name provided ('p:q'). true 14
++["urn:x",""] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided is empty. true 5
++["urn:x",":a"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided (':a') has an empty namespace prefix. true 5
++["urn:x","a:"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('a:') has an empty local name. true 5
++["urn:x","a:b:c"] urn:x | a | b:c | a:b:c | a:b:c | <a:b:c></a:b:c>
++["urn:x","1"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('1') contains the invalid character '1'. true 5
++["urn:x","a b"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('a b') contains the invalid character ' '. true 5
++["urn:x","a>b"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('a>b') contains the invalid character '>'. true 5
++["urn:x","a/b"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('a/b') contains the invalid character '/'. true 5
++["urn:x","<"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('<') contains the invalid character '<'. true 5
++["urn:x","-a"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('-a') contains the invalid character '-'. true 5
++["urn:x","a\u0000"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('a ') contains the invalid character ' '. true 5
++["urn:x","p:1"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('p:1') contains the invalid character '1'. true 5
++["urn:x","1:p"] urn:x | 1 | p | 1:p | 1:p | <1:p></1:p>
++["urn:x","a\"b"] urn:x |  | a"b | a"b | a"b | <a"b></a"b>
++["urn:x","a'b"] urn:x |  | a'b | a'b | a'b | <a'b></a'b>
++["urn:x","a=b"] urn:x |  | a=b | a=b | a=b | <a=b></a=b>
++["urn:x","@a"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('@a') contains the invalid character '@'. true 5
++["urn:x","\ud800"] urn:x |  | � | � | � | <�></�>
++["urn:x","a\ud800"] urn:x |  | a� | a� | a� | <a�></a�>
++["urn:x","a b:c"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('a b:c') contains the invalid character ' '. true 5
++["urn:x","a>:c"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('a>:c') contains the invalid character '>'. true 5
++["urn:x","_x:y.z"] urn:x | _x | y.z | _x:y.z | _x:y.z | <_x:y.z></_x:y.z>
++["urn:x","::"] InvalidCharacterError: Failed to execute 'createElementNS' on 'Document': The qualified name provided ('::') has an empty namespace prefix. true 5
++["http://www.w3.org/1999/xhtml","a:b:c"] http://www.w3.org/1999/xhtml | a | b:c | A:B:C | A:B:C | <a:b:c></a:b:c>
++["urn:x","xml"] urn:x |  | xml | xml | xml | <xml></xml>
++["urn:x","XMLNS"] urn:x |  | XMLNS | XMLNS | XMLNS | <XMLNS></XMLNS>
++none TypeError: Failed to execute 'createElementNS' on 'Document': 2 arguments required, but only 0 present. false undefined
++one TypeError: Failed to execute 'createElementNS' on 'Document': 2 arguments required, but only 1 present. false undefined
++null name http://www.w3.org/2000/svg |  | null | null | null | <null></null>
++options http://www.w3.org/1999/xhtml |  | p | P | P | <p is="x-y"></p>
++options bad http://www.w3.org/1999/xhtml |  | p | P | P | <p></p>
++options string http://www.w3.org/1999/xhtml |  | p | P | P | <p></p>
++createElement "" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('') is not a valid name. true 5
++createElement "1" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('1') is not a valid name. true 5
++createElement "a b" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('a b') is not a valid name. true 5
++createElement "-a" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('-a') is not a valid name. true 5
++createElement "a>b" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('a>b') is not a valid name. true 5
++createElement "a:b" http://www.w3.org/1999/xhtml |  | a:b | A:B | A:B | <a:b></a:b>
++createElement ":" http://www.w3.org/1999/xhtml |  | : | : | : | <:></:>
++createElement "A" http://www.w3.org/1999/xhtml |  | a | A | A | <a></a>
++createElement "a/b" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('a/b') is not a valid name. true 5
++createElement "é" http://www.w3.org/1999/xhtml |  | é | é | é | <é></é>
++createElement "@" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('@') is not a valid name. true 5
++createElement "a=b" http://www.w3.org/1999/xhtml |  | a=b | A=B | A=B | <a=b></a=b>
++createElement "a\"" http://www.w3.org/1999/xhtml |  | a" | A" | A" | <a"></a">
++createElement "<" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('<') is not a valid name. true 5
++createElement "a\ud800" http://www.w3.org/1999/xhtml |  | a� | A� | A� | <a�></a�>
++createElement "a\u0000" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('a ') is not a valid name. true 5
++createElement "svg" http://www.w3.org/1999/xhtml |  | svg | SVG | SVG | <svg></svg>
++createElement "1a" InvalidCharacterError: Failed to execute 'createElement' on 'Document': The tag name provided ('1a') is not a valid name. true 5
++createElement "a<b" http://www.w3.org/1999/xhtml |  | a<b | A<B | A<B | <a<b></a<b>
++createElement null http://www.w3.org/1999/xhtml |  | null | NULL | NULL | <null></null>
++createElement undefined http://www.w3.org/1999/xhtml |  | undefined | UNDEFINED | UNDEFINED | <undefined></undefined>
++s http://www.w3.org/2000/svg |  | svg | svg | svg | <svg id="s" viewBox="0 0 9 9" xlink:href="#a" xml:lang="en"><g></g><foreignObject><p>in</p></foreignObject></svg>
++m http://www.w3.org/1998/Math/MathML |  | math | math | math | <math id="m" definitionURL="x"><mi>x</mi></math>
++xy http://www.w3.org/1999/xhtml |  | x:y | X:Y | X:Y | <x:y id="xy" a:b="c"></x:y>
++http://www.w3.org/2000/svg |  | g | g | g | <g></g> http://www.w3.org/1999/xhtml |  | p | P | P | <p>in</p>
++40 20 20 20 rgb(255, 0, 0) <svg width="40" height="20" viewBox="0 0 4 2"><rect width="2" height="2" fill="red"></rect></svg>
++inline 17 inline
++3 3 0 1 <svg width="40" height="20" viewBox="0 0 4 2"><rect width="2" height="2" fill="red"></rect></svg> http://www.w3.org/2000/svg <p:q></p:q>
+diff -ruN fx.a/tests/pages/ns.html fx/tests/pages/ns.html
+--- fx.a/tests/pages/ns.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/ns.html	2026-12-23 18:43:40.926518864 +0000
+@@ -0,0 +1,25 @@
++<!DOCTYPE html>
++<meta charset=utf-8>
++<title>namespaces</title>
++<!-- ns.html: createElementNS (src/script/names.c): an element of any namespace, its namespaceURI, prefix, localName, tagName
++     and markup; the names it and createElement refuse, in Chromium's words. -->
++<body><svg id=s viewBox="0 0 9 9" xlink:href="#a" xml:lang="en"><g/><foreignObject><p>in</p></foreignObject></svg><math id=m definitionurl=x><mi>x</mi></math><x:y id=xy a:b=c></x:y>
++<script>
++const log = (...x) => console.log(...x), $ = (id) => document.getElementById(id);
++const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message, e instanceof DOMException, e.code); } };
++const SVG = 'http://www.w3.org/2000/svg', MATH = 'http://www.w3.org/1998/Math/MathML', HTML = 'http://www.w3.org/1999/xhtml', XLINK = 'http://www.w3.org/1999/xlink', XML = 'http://www.w3.org/XML/1998/namespace', XMLNS = 'http://www.w3.org/2000/xmlns/';
++const show = (e) => [e.namespaceURI, e.prefix, e.localName, e.tagName, e.nodeName, e.outerHTML].join(' | ');
++for (const [ns, q] of [[SVG, 'svg'], [SVG, 'linearGradient'], [SVG, 'SVG'], [SVG, 'x:rect'], [SVG, 'unknown'], [MATH, 'math'], [MATH, 'mi'], [HTML, 'div'], [HTML, 'DIV'], [HTML, 'h:p'], [HTML, 'nothing'], [HTML, 'my-el'], [null, 'svg'], [undefined, 'a'], ['', 'b'], ['urn:x', 'y'], ['urn:x', 'p:y'], ['urn:x', 'P:Y'], [XML, 'xml:a'], [XLINK, 'a'], [HTML, 'a\u00e9'], [HTML, '\u00e9'], [SVG, 'a.b-c_d1'], [5, 'five']])
++  t(JSON.stringify([ns, q]), () => show(document.createElementNS(ns, q)));
++for (const [ns, q] of [[null, 'p:y'], ['', 'p:y'], ['urn:x', 'xml:a'], ['urn:x', 'xmlns'], ['urn:x', 'xmlns:a'], [XMLNS, 'a'], [XMLNS, 'xmlns'], [XMLNS, 'xmlns:q'], [XMLNS, 'p:q'], ['urn:x', ''], ['urn:x', ':a'], ['urn:x', 'a:'], ['urn:x', 'a:b:c'], ['urn:x', '1'], ['urn:x', 'a b'], ['urn:x', 'a>b'], ['urn:x', 'a/b'], ['urn:x', '<'], ['urn:x', '-a'], ['urn:x', 'a\u0000'], ['urn:x', 'p:1'], ['urn:x', '1:p'], ['urn:x', 'a"b'], ['urn:x', "a'b"], ['urn:x', 'a=b'], ['urn:x', '@a'], ['urn:x', '\ud800'], ['urn:x', 'a\ud800'], ['urn:x', 'a b:c'], ['urn:x', 'a>:c'], ['urn:x', '_x:y.z'], ['urn:x', '::'], [HTML, 'a:b:c'], ['urn:x', 'xml'], ['urn:x', 'XMLNS']])
++  t(JSON.stringify([ns, q]), () => show(document.createElementNS(ns, q)));
++t('none', () => document.createElementNS()); t('one', () => document.createElementNS(SVG)); t('null name', () => show(document.createElementNS(SVG, null))); t('options', () => show(document.createElementNS(HTML, 'p', { is: 'x-y' }))); t('options bad', () => show(document.createElementNS(HTML, 'p', 5))); t('options string', () => show(document.createElementNS(HTML, 'p', 'x-y')));
++for (const n of ['', '1', 'a b', '-a', 'a>b', 'a:b', ':', 'A', 'a/b', '\u00e9', '@', 'a=b', 'a"', '<', 'a\ud800', 'a\u0000', 'svg', '1a', 'a<b', null, undefined]) t('createElement ' + JSON.stringify(n), () => show(document.createElement(n)));
++for (const id of ['s', 'm', 'xy']) log(id, show($(id)).slice(0, 200)); log(show($('s').firstChild).slice(0, 150), show($('s').querySelector('p')));
++// what is drawn: an SVG made by a script, as the parser would have made it
++const g = document.body.appendChild(document.createElementNS(SVG, 'svg')); g.setAttribute('width', 40); g.setAttribute('height', 20); g.setAttribute('viewBox', '0 0 4 2');
++const r = g.appendChild(document.createElementNS(SVG, 'rect')); r.setAttributeNS(null, 'width', 2); r.setAttributeNS(null, 'height', 2); r.setAttribute('fill', 'red');
++const b = g.getBoundingClientRect(), c = r.getBoundingClientRect(); log(b.width, b.height, c.width, c.height, getComputedStyle(r).fill, g.outerHTML);
++const w = document.body.appendChild(document.createElement('svg')); log(getComputedStyle(w).display, w.getBoundingClientRect().height, getComputedStyle(g).display);
++log(document.querySelectorAll('svg').length, document.getElementsByTagName('svg').length, document.getElementsByTagName('linearGradient').length, g.querySelectorAll('rect').length, document.importNode(g, true).outerHTML, g.cloneNode(true).namespaceURI, document.createElementNS('urn:x', 'p:q').cloneNode().outerHTML);
++</script>
+diff -ruN fx.a/tests/pages/react-app.chromium fx/tests/pages/react-app.chromium
+--- fx.a/tests/pages/react-app.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-app.chromium	2026-12-23 18:43:40.936435851 +0000
+@@ -0,0 +1,4 @@
++title set
++effects: insertion, layout, effect
++logged as an error: no price
++caught no price string
+diff -ruN fx.a/tests/pages/react-app.html fx/tests/pages/react-app.html
+--- fx.a/tests/pages/react-app.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-app.html	2026-12-23 18:43:40.945170526 +0000
+@@ -0,0 +1,17 @@
++<!DOCTYPE html>
++<html lang="en"><head><meta charset="utf-8"><title>Loading</title>
++<!-- react-app.html: a React 18 app drawn in the browser (react-app.js; React's production builds are in react/, MIT):
++     every kind of hook and component, controlled fields, a lazy component, a portal, an error's boundary, SVG, a store of
++     its own. Its text and its console are held to Chromium's (tests/integ/react.sh), as loaded and after clicks. -->
++<style>
++body { font: 14px/1.4 sans-serif; margin: 12px }
++ul { padding-left: 20px } .row { display: flex; gap: 8px } .grow { flex: 1 }
++.hidden { display: none } .label { text-transform: uppercase } .low::after { content: " (few left)" }
++table { border-collapse: collapse } td, th { border: 1px solid #ccc; padding: 2px 6px }
++.toast { position: fixed; right: 8px; bottom: 8px; background: #333; color: #fff; padding: 6px }
++</style></head>
++<body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"><p>Loading...</p></div><div id="layer"></div>
++<script src="react/react.production.min.js"></script>
++<script src="react/react-dom.production.min.js"></script>
++<script src="react-app.js"></script>
++</body></html>
+diff -ruN fx.a/tests/pages/react-app.js fx/tests/pages/react-app.js
+--- fx.a/tests/pages/react-app.js	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-app.js	2026-12-23 18:43:40.949213029 +0000
+@@ -0,0 +1,118 @@
++// react-app.js -- the app of react-app.html and react-hydrate.html, written without JSX (h is createElement)
++(function () {
++  'use strict';
++  const h = React.createElement, { Component, Fragment, Suspense, createContext, forwardRef, lazy, memo, startTransition, useCallback, useContext, useDebugValue,
++    useDeferredValue, useEffect, useId, useImperativeHandle, useInsertionEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, useTransition } = React;
++  const log = (...x) => console.log(...x);
++  console.error = (e) => log('logged as an error: ' + (e && e.message || e));      // React's own report, without its stack
++  const goods = [{ id: 1, name: 'Tea', price: 4.5, left: 12 }, { id: 2, name: 'Bread', price: 2.25, left: 2 }, { id: 3, name: 'Cheese & <jam>', price: 7, left: 5 }, { id: 4, name: 'Apples', price: 3.1, left: 40 }];
++
++  // a store of its own, outside React
++  const store = { lines: new Map([[2, 1]]), all: new Set(), snap: null,
++    subscribe(f) { store.all.add(f); return () => store.all.delete(f); },
++    get() { return store.snap || (store.snap = [...store.lines].map(([id, n]) => ({ id, n }))); },
++    add(id, by) { const n = (store.lines.get(id) || 0) + by; if (n > 0) store.lines.set(id, n); else store.lines.delete(id); store.snap = null; for (const f of store.all) f(); } };
++  const useCart = () => { const lines = useSyncExternalStore(store.subscribe, store.get, store.get); useDebugValue(lines.length); return lines; };
++  const money = (x) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'EUR' }).format(x);
++
++  const Theme = createContext('light'), Lang = createContext({ hello: 'Hello' });
++  const Icon = ({ name, size = 16 }) => h('svg', { viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': true, strokeWidth: 2, className: 'icon ' + name },
++    h('title', null, name), h('path', { d: name === 'plus' ? 'M8 2v12M2 8h12' : 'M2 8h12', stroke: 'currentColor', fillRule: 'evenodd' }));
++
++  // what a class has: state, the life of a component, a snapshot before an update
++  class Clock extends Component {
++    constructor(props) { super(props); this.state = { ticks: 0 }; this.tick = this.tick.bind(this); }
++    static getDerivedStateFromProps(props, state) { return state.name === props.name ? null : { name: props.name }; }
++    componentDidMount() { log('Clock did mount'); this.timer = setInterval(this.tick, 20); }
++    tick() { if (this.state.ticks === 3) clearInterval(this.timer); else this.setState((s) => ({ ticks: s.ticks + 1 }), () => log('ticked ' + this.state.ticks)); }
++    shouldComponentUpdate(p, s) { return s.ticks !== this.state.ticks; }
++    getSnapshotBeforeUpdate(p, s) { return s.ticks; }
++    componentDidUpdate(p, s, snap) { if (snap === 2) log('Clock updated from ' + snap); }
++    componentWillUnmount() { clearInterval(this.timer); log('Clock will unmount'); }
++    render() { return h('p', { className: 'label' }, this.state.name, ' ticked ', this.state.ticks, ' times'); }
++  }
++  class Boundary extends Component {
++    constructor(props) { super(props); this.state = { error: null }; }
++    static getDerivedStateFromError(error) { return { error }; }
++    componentDidCatch(error, info) { log('caught ' + error.message, typeof info.componentStack); }
++    render() { return this.state.error ? h('p', { role: 'alert' }, 'Something went wrong: ', this.state.error.message) : this.props.children; }
++  }
++  const Broken = () => { throw new TypeError('no price'); };
++
++  const Row = memo(function Row({ item, onAdd }) {
++    return h('tr', { 'data-id': item.id }, h('td', null, item.name), h('td', { className: item.left < 3 ? 'low' : undefined }, money(item.price)),
++      h('td', null, h('button', { id: 'add-' + item.id, type: 'button', title: 'Add ' + item.name, onClick: () => onAdd(item.id) }, h(Icon, { name: 'plus' }), ' Add')));
++  });
++  function Goods({ query }) {
++    const late = useDeferredValue(query), add = useCallback((id) => { log('add ' + id); store.add(id, 1); }, []);
++    const shown = useMemo(() => goods.filter((g) => g.name.toLowerCase().includes(late.toLowerCase())), [late]);
++    return shown.length ? h('table', null, h('thead', null, h('tr', null, ['Name', 'Price', ''].map((x) => h('th', { key: x }, x)))), h('tbody', null, shown.map((g) => h(Row, { key: g.id, item: g, onAdd: add })))) : h('p', null, 'Nothing is called \u201c', late, '\u201d.');
++  }
++  function Cart() {
++    const lines = useCart(), total = lines.reduce((t, l) => t + l.n * goods.find((g) => g.id === l.id).price, 0);
++    useEffect(() => { document.title = `Shop (${lines.length})`; log('title set'); return () => log('title to change'); }, [lines]);
++    return h('section', { 'aria-label': 'Cart' }, h('h2', null, 'Cart'), lines.length === 0 && h('p', null, 'It is empty.'),
++      h('ul', null, lines.map(({ id, n }) => h('li', { key: id }, n, ' \u00d7 ', goods.find((g) => g.id === id).name, ' ', h('a', { href: '#less', id: 'less-' + id, onClick: (e) => { e.preventDefault(); store.add(id, -1); } }, 'less')))),
++      h('p', null, 'Total: ', h('strong', null, money(total)), !!total && h(Fragment, null, h('br'), 'with ', lines.length, ' kinds')));
++  }
++
++  const Field = forwardRef(function Field({ label, ...rest }, ref) {
++    const id = useId(), input = useRef(null);
++    useImperativeHandle(ref, () => ({ focus: () => input.current.focus(), get text() { return input.current.value; } }), []);
++    return h('p', null, h('label', { htmlFor: id }, label, ' '), h('input', { id, ref: input, ...rest }), h('span', { className: 'hidden' }, 'not shown'));
++  });
++  function reduce(state, a) {
++    switch (a.type) {
++      case 'type': return { ...state, text: a.text };
++      case 'add': return state.text.trim() ? { text: '', next: state.next + 1, all: [...state.all, { id: state.next, text: state.text.trim(), done: false }] } : state;
++      case 'toggle': return { ...state, all: state.all.map((t) => t.id === a.id ? { ...t, done: !t.done } : t) };
++      case 'turn': return { ...state, all: [...state.all].reverse() };
++      default: throw new Error('no such action');
++    }
++  }
++  function Tasks({ first }) {
++    const [state, send] = useReducer(reduce, first, (f) => ({ text: '', next: f.length, all: f.map((text, id) => ({ id, text, done: id === 1 })) }));
++    const field = useRef(null);
++    useEffect(() => { send({ type: 'type', text: '  milk ' }); send({ type: 'add' }); }, []);
++    return h('form', { onSubmit: (e) => { e.preventDefault(); log('submit ' + field.current.text); send({ type: 'add' }); } }, h('h2', null, 'Tasks'),
++      h(Field, { ref: field, label: 'New task', name: 'task', value: state.text, placeholder: 'What next?', onChange: (e) => send({ type: 'type', text: e.target.value }) }),
++      h('button', { id: 'add-task' }, 'Add'), h('button', { id: 'turn', type: 'button', onClick: () => send({ type: 'turn' }) }, 'Turn'),
++      h('ol', null, state.all.map((t) => h('li', { key: t.id }, h('label', null, h('input', { type: 'checkbox', id: 'task-' + t.id, checked: t.done, onChange: () => send({ type: 'toggle', id: t.id }) }), ' ', t.done ? h('del', null, t.text) : t.text)))),
++      h('p', null, state.all.filter((t) => !t.done).length, ' of ', state.all.length, ' left'));
++  }
++  const Late = lazy(() => new Promise((r) => setTimeout(() => r({ default: ({ who }) => h('p', null, 'A lazy part for ', who, '.') }), 30)));
++  function Toast({ text }) { return ReactDOM.createPortal(h('div', { className: 'toast', role: 'status' }, text), document.getElementById('layer')); }
++  function Measured() {
++    const box = useRef(null), [size, set] = useState(null), order = useRef([]);
++    useInsertionEffect(() => { order.current.push('insertion'); }, []);
++    useLayoutEffect(() => { order.current.push('layout'); const b = box.current.getBoundingClientRect(); set(b.width + ' by ' + b.height); }, []);
++    useEffect(() => { order.current.push('effect'); log('effects: ' + order.current.join(', ')); }, []);
++    return h('div', { ref: box, style: { width: 120, height: 20, lineHeight: 1, marginTop: 4, WebkitLineClamp: 3, '--gap': '2px' } }, 'Box of ', size);
++  }
++  function Search({ query, set }) {
++    const [busy, start] = useTransition(), [kind, pick] = useState('all'), hello = useContext(Lang).hello, theme = useContext(Theme);
++    return h('div', { className: 'row ' + theme, onClickCapture: () => log('row captured'), onClick: (e) => log('row clicked by ' + e.target.tagName) },
++      h('input', { id: 'q', 'aria-label': 'Search', value: query, onChange: (e) => { const v = e.target.value; start(() => set(v)); } }),
++      h('select', { id: 'kind', value: kind, onChange: (e) => pick(e.target.value) }, h('option', { value: 'all' }, 'All'), h('option', { value: 'food' }, 'Food')),
++      h('textarea', { id: 'note', defaultValue: 'a note', rows: 2 }), h('button', { id: 'clear', onClick: (e) => { e.stopPropagation(); log('cleared'); set('cheese'); pick('food'); } }, 'Only cheese'),
++      h('span', { className: 'grow' }, hello, busy ? '...' : '!', ' Kind: ', kind));
++  }
++  function App({ first }) {
++    const [query, set] = useState(''), [open, setOpen] = useState(false), [part, setPart] = useState(false);
++    useEffect(() => { startTransition(() => setPart(true)); }, []);
++    return h(Theme.Provider, { value: 'dark' }, h(Lang.Provider, { value: { hello: 'Welcome' } },
++      h('header', null, h('h1', null, 'The shop'), h('nav', null, h('a', { href: '/' }, 'Home'), ' ', h('a', { href: '/help', target: '_blank', rel: 'noreferrer' }, 'Help'))),
++      h(Search, { query, set }), h(Goods, { query }), h(Cart), h(Tasks, { first }),
++      h('p', { dangerouslySetInnerHTML: { __html: 'Prices are <b>without</b> warranty &amp; <i>in euros</i>.' } }),
++      part && h(Boundary, null, h(Broken)), part && h(Suspense, { fallback: h('p', null, 'Loading a part...') }, h(Late, { who: 'you' })), h(Measured),
++      h('button', { id: 'open', onClick: () => setOpen((o) => !o) }, open ? 'Close' : 'Open'), open && h('div', null, h(Clock, { name: 'clock', key: 'c' }), h(Toast, { text: 'Opened ' + [1, 2, 3].join('-') })),
++      null, false, undefined, true, 0, '', [h('hr', { key: 'a' }), h('small', { key: 'b' }, 'End')]));
++  }
++  const root = document.getElementById('root'), app = h(App, { first: ['wash', 'cook'] });
++  if (root.hasAttribute('data-server')) {
++    const was = root.querySelector('h1');
++    ReactDOM.hydrateRoot(root, app, { onRecoverableError: (e) => log('recovered from ' + e.message) });
++    setTimeout(() => log('hydrated: the same heading ' + (was === root.querySelector('h1'))), 200);
++  } else if (window.ReactDOMServer) window.ShopApp = app;
++  else ReactDOM.createRoot(root).render(app);
++})();
+diff -ruN fx.a/tests/pages/react-app.text fx/tests/pages/react-app.text
+--- fx.a/tests/pages/react-app.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-app.text	2026-12-23 18:43:40.960435852 +0000
+@@ -0,0 +1,40 @@
++Shop (1)
++file:///ROOT/tests/pages/react-app.html
++
++The shop
++Home Help
++All
++Food
++Only cheese
++Welcome! Kind: all
++Name	Price	
++Tea	€4.50	 Add
++Bread	€2.25	 Add
++Cheese & <jam>	€7.00	 Add
++Apples	€3.10	 Add
++Cart
++1 × Bread less
++
++Total: €2.25
++with 1 kinds
++
++Tasks
++
++New task 
++
++AddTurn
++ wash
++ cook
++ milk
++
++2 of 3 left
++
++Prices are without warranty & in euros.
++
++Something went wrong: no price
++
++A lazy part for you.
++
++Box of 120 by 20
++Open0
++End
+\ No newline at end of file
+diff -ruN fx.a/tests/pages/react-app.used.chromium fx/tests/pages/react-app.used.chromium
+--- fx.a/tests/pages/react-app.used.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-app.used.chromium	2026-12-23 18:43:40.968994111 +0000
+@@ -0,0 +1,23 @@
++title set
++effects: insertion, layout, effect
++logged as an error: no price
++caught no price string
++add 2
++title to change
++title set
++add 3
++title to change
++title set
++title to change
++title set
++Clock did mount
++ticked 1
++ticked 2
++Clock updated from 2
++ticked 3
++row captured
++row clicked by INPUT
++Clock will unmount
++row captured
++cleared
++submit 
+diff -ruN fx.a/tests/pages/react-app.used.text fx/tests/pages/react-app.used.text
+--- fx.a/tests/pages/react-app.used.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-app.used.text	2026-12-23 18:43:40.982481746 +0000
+@@ -0,0 +1,38 @@
++Shop (2)
++file:///ROOT/tests/pages/react-app.html
++
++The shop
++Home Help
++All
++Food
++Only cheese
++Welcome! Kind: food
++Name	Price	
++Cheese & <jam>	€7.00	 Add
++Cart
++1 × Bread less
++1 × Cheese & <jam> less
++
++Total: €9.25
++with 2 kinds
++
++Tasks
++
++New task 
++
++AddTurn
++ milk
++ cook
++ wash
++
++1 of 3 left
++
++Prices are without warranty & in euros.
++
++Something went wrong: no price
++
++A lazy part for you.
++
++Box of 120 by 20
++Open0
++End
+\ No newline at end of file
+diff -ruN fx.a/tests/pages/react-hydrate.chromium fx/tests/pages/react-hydrate.chromium
+--- fx.a/tests/pages/react-hydrate.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-hydrate.chromium	2026-12-23 18:43:40.989385466 +0000
+@@ -0,0 +1,5 @@
++title set
++effects: insertion, layout, effect
++logged as an error: no price
++caught no price string
++hydrated: the same heading true
+diff -ruN fx.a/tests/pages/react-hydrate.html fx/tests/pages/react-hydrate.html
+--- fx.a/tests/pages/react-hydrate.html	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-hydrate.html	2026-12-23 18:43:40.991346252 +0000
+@@ -0,0 +1,16 @@
++<!DOCTYPE html>
++<html lang="en"><head><meta charset="utf-8"><title>The shop</title>
++<!-- react-hydrate.html: react-app.html's app as a server sends it, its markup already there (written by ReactDOMServer's
++     renderToString of React 18.3.1), and hydrated: React takes the elements that are there for its own. -->
++<style>
++body { font: 14px/1.4 sans-serif; margin: 12px }
++ul { padding-left: 20px } .row { display: flex; gap: 8px } .grow { flex: 1 }
++.hidden { display: none } .label { text-transform: uppercase } .low::after { content: " (few left)" }
++table { border-collapse: collapse } td, th { border: 1px solid #ccc; padding: 2px 6px }
++.toast { position: fixed; right: 8px; bottom: 8px; background: #333; color: #fff; padding: 6px }
++</style></head>
++<body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root" data-server><header><h1>The shop</h1><nav><a href="/">Home</a> <a href="/help" target="_blank" rel="noreferrer">Help</a></nav></header><div class="row dark"><input id="q" aria-label="Search" value=""/><select id="kind"><option value="all" selected="">All</option><option value="food">Food</option></select><textarea id="note" rows="2">a note</textarea><button id="clear">Only cheese</button><span class="grow">Welcome<!-- -->!<!-- --> Kind: <!-- -->all</span></div><table><thead><tr><th>Name</th><th>Price</th><th></th></tr></thead><tbody><tr data-id="1"><td>Tea</td><td>€4.50</td><td><button id="add-1" type="button" title="Add Tea"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" stroke-width="2" class="icon plus"><title>plus</title><path d="M8 2v12M2 8h12" stroke="currentColor" fill-rule="evenodd"></path></svg> Add</button></td></tr><tr data-id="2"><td>Bread</td><td class="low">€2.25</td><td><button id="add-2" type="button" title="Add Bread"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" stroke-width="2" class="icon plus"><title>plus</title><path d="M8 2v12M2 8h12" stroke="currentColor" fill-rule="evenodd"></path></svg> Add</button></td></tr><tr data-id="3"><td>Cheese &amp; &lt;jam&gt;</td><td>€7.00</td><td><button id="add-3" type="button" title="Add Cheese &amp; &lt;jam&gt;"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" stroke-width="2" class="icon plus"><title>plus</title><path d="M8 2v12M2 8h12" stroke="currentColor" fill-rule="evenodd"></path></svg> Add</button></td></tr><tr data-id="4"><td>Apples</td><td>€3.10</td><td><button id="add-4" type="button" title="Add Apples"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" stroke-width="2" class="icon plus"><title>plus</title><path d="M8 2v12M2 8h12" stroke="currentColor" fill-rule="evenodd"></path></svg> Add</button></td></tr></tbody></table><section aria-label="Cart"><h2>Cart</h2><ul><li>1<!-- --> × <!-- -->Bread<!-- --> <a href="#less" id="less-2">less</a></li></ul><p>Total: <strong>€2.25</strong><br/>with <!-- -->1<!-- --> kinds</p></section><form><h2>Tasks</h2><p><label for=":R25:">New task<!-- --> </label><input id=":R25:" name="task" placeholder="What next?" value=""/><span class="hidden">not shown</span></p><button id="add-task">Add</button><button id="turn" type="button">Turn</button><ol><li><label><input type="checkbox" id="task-0"/> <!-- -->wash</label></li><li><label><input type="checkbox" id="task-1" checked=""/> <del>cook</del></label></li></ol><p>1<!-- --> of <!-- -->2<!-- --> left</p></form><p>Prices are <b>without</b> warranty &amp; <i>in euros</i>.</p><div style="width:120px;height:20px;line-height:1;margin-top:4px;-webkit-line-clamp:3;--gap:2px">Box of </div><button id="open">Open</button>0<hr/><small>End</small></div><div id="layer"></div>
++<script src="react/react.production.min.js"></script>
++<script src="react/react-dom.production.min.js"></script>
++<script src="react-app.js"></script>
++</body></html>
+diff -ruN fx.a/tests/pages/react-hydrate.text fx/tests/pages/react-hydrate.text
+--- fx.a/tests/pages/react-hydrate.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-hydrate.text	2026-12-23 18:43:41.000435855 +0000
+@@ -0,0 +1,40 @@
++Shop (1)
++file:///ROOT/tests/pages/react-hydrate.html
++
++The shop
++Home Help
++All
++Food
++Only cheese
++Welcome! Kind: all
++Name	Price	
++Tea	€4.50	 Add
++Bread	€2.25	 Add
++Cheese & <jam>	€7.00	 Add
++Apples	€3.10	 Add
++Cart
++1 × Bread less
++
++Total: €2.25
++with 1 kinds
++
++Tasks
++
++New task 
++
++AddTurn
++ wash
++ cook
++ milk
++
++2 of 3 left
++
++Prices are without warranty & in euros.
++
++Something went wrong: no price
++
++A lazy part for you.
++
++Box of 120 by 20
++Open0
++End
+\ No newline at end of file
+diff -ruN fx.a/tests/pages/react-hydrate.used.chromium fx/tests/pages/react-hydrate.used.chromium
+--- fx.a/tests/pages/react-hydrate.used.chromium	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-hydrate.used.chromium	2026-12-23 18:43:41.024880355 +0000
+@@ -0,0 +1,24 @@
++title set
++effects: insertion, layout, effect
++logged as an error: no price
++caught no price string
++hydrated: the same heading true
++add 2
++title to change
++title set
++add 3
++title to change
++title set
++title to change
++title set
++Clock did mount
++ticked 1
++ticked 2
++Clock updated from 2
++ticked 3
++row captured
++row clicked by INPUT
++Clock will unmount
++row captured
++cleared
++submit 
+diff -ruN fx.a/tests/pages/react-hydrate.used.text fx/tests/pages/react-hydrate.used.text
+--- fx.a/tests/pages/react-hydrate.used.text	1970-01-01 00:00:00.000000000 +0000
++++ fx/tests/pages/react-hydrate.used.text	2026-12-23 18:43:41.036435857 +0000
+@@ -0,0 +1,38 @@
++Shop (2)
++file:///ROOT/tests/pages/react-hydrate.html
++
++The shop
++Home Help
++All
++Food
++Only cheese
++Welcome! Kind: food
++Name	Price	
++Cheese & <jam>	€7.00	 Add
++Cart
++1 × Bread less
++1 × Cheese & <jam> less
++
++Total: €9.25
++with 2 kinds
++
++Tasks
++
++New task 
++
++AddTurn
++ milk
++ cook
++ wash
++
++1 of 3 left
++
++Prices are without warranty & in euros.
++
++Something went wrong: no price
++
++A lazy part for you.
++
++Box of 120 by 20
++Open0
++End
+\ No newline at end of file
+diff -ruN fx.a/tools/bench/console-actions.js fx/tools/bench/console-actions.js
+--- fx.a/tools/bench/console-actions.js	1970-01-01 00:00:00.000000000 +0000
++++ fx/tools/bench/console-actions.js	2026-12-23 18:43:41.183826366 +0000
+@@ -0,0 +1,52 @@
++// tools/bench/console-actions.js [--text] PAGE [ACTION...] -- the page loaded in Chromium
++// (Playwright's headless shell) in an 800x600 viewport, the actions done in their order
++// once it has loaded, its timers given a second; then its console printed as
++// tools/bench/console.js prints it: each message in order, a line each, then each error
++// nothing caught, `error: NAME: MESSAGE`. PAGE is a file's path or a URL (an http: page
++// served by tests/net/serve.py). The reference an Ambitious command's console is held to,
++// the same actions given to it as options (src/shell/main.c):
++//   --click SELECTOR     a user's click at the element's centre
++//   --dblclick SELECTOR  a user's double click there
++//   --focus SELECTOR     the element focused
++//   --type SELECTOR TEXT the element clicked, then TEXT typed, a key at a time
++//   --key KEY            a key pressed and released (Enter, Tab, a, Shift+A ...)
++//   --wait MS            time passed
++//   --until TEXT         time passed until the console has the message TEXT (a minute at most)
++// With --text it prints no console but what `ambitious text PAGE` does: the document's title,
++// its address, an empty line, and its body's innerText, exactly.
++// AMB_SPKI names the public keys of a test's certificates, held valid (tests/net/certs.sh's spki).
++const { chromium } = require('playwright');
++const path = require('path');
++(async () => {
++  const args = process.argv.slice(2);
++  const text = args[0] === '--text';
++  if (text) args.shift();
++  const target = args.shift();
++  const url = /^[a-z]+:/.test(target) ? target : 'file://' + path.resolve(target);
++  const browser = await chromium.launch({ args: process.env.AMB_SPKI ? ['--ignore-certificate-errors-spki-list=' + process.env.AMB_SPKI] : [] });
++  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
++  const lines = [], errors = [];
++  page.on('console', (m) => lines.push(m.text()));
++  page.on('pageerror', (e) => errors.push('error: ' + e.name + ': ' + e.message));
++  await page.goto(url, { waitUntil: 'load' });
++  while (args.length) {
++    const a = args.shift();
++    if (a === '--click') await page.click(args.shift());
++    else if (a === '--dblclick') await page.dblclick(args.shift());
++    else if (a === '--focus') await page.focus(args.shift());
++    else if (a === '--type') { const sel = args.shift(); await page.click(sel); await page.keyboard.type(args.shift()); }
++    else if (a === '--key') await page.keyboard.press(args.shift());
++    else if (a === '--wait') await page.waitForTimeout(Number(args.shift()));
++    else if (a === '--until') { const line = args.shift(); for (let i = 0; i < 600 && !lines.includes(line); i++) await page.waitForTimeout(100); }
++    else throw new Error('unknown action ' + a);
++  }
++  await page.waitForTimeout(1000);
++  if (text) {
++    const all = await page.evaluate(() => document.title + '\n' + document.URL + '\n\n' + (document.body ? document.body.innerText : ''));
++    await browser.close();
++    process.stdout.write(all);
++    return;
++  }
++  await browser.close();
++  process.stdout.write(lines.concat(errors).map((l) => l + '\n').join(''));
++})();
+diff -ruN fx.a/tools/bench/documents.js fx/tools/bench/documents.js
+--- fx.a/tools/bench/documents.js	1970-01-01 00:00:00.000000000 +0000
++++ fx/tools/bench/documents.js	2026-12-23 18:43:41.180435866 +0000
+@@ -0,0 +1,21 @@
++// tools/bench/documents.js URL... -- what document Chromium makes of each URL (tests/integ/documents.sh's reference): its
++// title, its tree as HTML, its body's innerText; or that it is no page but a download.
++const { chromium } = require('playwright');
++(async () => {
++  const browser = await chromium.launch();
++  const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 800, height: 600 } });
++  for (const url of process.argv.slice(2)) {
++    const page = await context.newPage();
++    let saved = false;
++    page.on('download', () => { saved = true; });
++    try { await page.goto(url, { waitUntil: 'load', timeout: 10000 }); } catch (e) { if (!saved) await page.waitForTimeout(300); }
++    console.log('== ' + url.replace(/^[a-z]*:\/\/[^/]*/, '').replace(/^.*\/docs\//, 'file '));
++    if (saved) console.log('no page');
++    else {
++      const d = await page.evaluate(() => [document.title, document.documentElement.outerHTML, document.body ? document.body.innerText : '']);
++      console.log('title: ' + d[0] + '\n' + d[1] + '\n-- text\n' + d[2]);
++    }
++    await page.close();
++  }
++  await browser.close();
++})();
+diff -ruN fx.a/tools/bench/text-references.sh fx/tools/bench/text-references.sh
+--- fx.a/tools/bench/text-references.sh	1970-01-01 00:00:00.000000000 +0000
++++ fx/tools/bench/text-references.sh	2026-12-23 18:43:41.183803472 +0000
+@@ -0,0 +1,39 @@
++#!/bin/sh
++# tools/bench/text-references.sh [NAME...] -- Chromium's side of tests/integ/text, react and documents: into tests/pages,
++#   NAME.chromium of the pages innertext*: the console (tools/bench/console.js);
++#   react-app and react-hydrate: NAME.chromium the console and NAME.text the text as loaded, NAME.used.* after the
++#     actions of tests/integ/react.actions (tools/bench/console-actions.js);
++#   documents.chromium: what document it makes of each line of tests/integ/documents.list (tools/bench/documents.js);
++#   NAME.text of each page of tests/integ/text.list: its title, its address, an empty line and its body's innerText.
++# All of them by default. A page's own directory is written file:///ROOT/. Review the diff before keeping it.
++AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
++pages=$AMB_ROOT/tests/pages
++bench=$AMB_ROOT/tools/bench
++unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
++root() { sed -e "s|file://$AMB_ROOT/|file:///ROOT/|"; }
++eval "set -- $(cat "$AMB_ROOT/tests/integ/react.actions") -- $*"
++acts=
++while [ "$1" != -- ]; do acts="$acts '$1'"; shift; done
++shift
++for p in ${*:-innertext innertext-page innertext-boxes innertext-space innertext-drawn innertext-case innertext-set innertext-hostile react-app react-hydrate documents $(cat "$AMB_ROOT/tests/integ/text.list")}; do
++  case $p in
++    innertext*) node "$bench/console.js" "$pages/$p.html" > "$pages/$p.chromium";;
++    react-*)
++      node "$bench/console-actions.js" "$pages/$p.html" > "$pages/$p.chromium"
++      node "$bench/console-actions.js" --text "$pages/$p.html" | root > "$pages/$p.text"
++      eval "node '$bench/console-actions.js' '$pages/$p.html' $acts" > "$pages/$p.used.chromium"
++      eval "node '$bench/console-actions.js' --text '$pages/$p.html' $acts" | root > "$pages/$p.used.text";;
++    documents)
++      work=$(mktemp -d "${TMPDIR:-/tmp}/amb-docs.XXXXXX")
++      node "$AMB_ROOT/tests/net/docserve.js" "$pages/docs" > "$work/port" &
++      pid=$!
++      while [ ! -s "$work/port" ]; do sleep 0.1; done
++      port=$(cat "$work/port")
++      node "$bench/documents.js" $(sed -e "s|^/|http://127.0.0.1:$port/|" -e "s|^file |file://$pages/docs/|" "$AMB_ROOT/tests/integ/documents.list") |
++        sed -e "s/:$port\b/:PORT/g" -e "s|file://$pages/docs/|file:///ROOT/docs/|g" > "$pages/documents.chromium"
++      kill $pid
++      rm -rf "$work";;
++    *) node "$bench/console-actions.js" --text "$pages/$p.html" | root > "$pages/$p.text";;
++  esac
++  echo "wrote $p's"
++done
