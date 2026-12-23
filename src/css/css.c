@@ -3004,6 +3004,25 @@ static int css_align_val(css_prop p, const char *s, size_t n, css_val *v) {
     css_word_val(v, w);
     return 1;
 }
+/* text-indent's value with a keyword in it (CSS Text 3, 8.1), s[0, n): a length or a percentage, and hanging, each-line or
+   both, in any order. Its keywords, 1 hanging and 2 each-line, and its length in v, its text's place in *a and *an; 0 when it
+   is none */
+static int css_indent_read(const char *s, size_t n, css_val *v, size_t *a, size_t *an) {
+    size_t st[4], ln[4], k = css_parts(s, n, st, ln, 4);
+    int words = 0, got = 0;
+    if (k < 2 || k > 3) return 0;
+    for (size_t q = 0; q < k; q++) {
+        int w = css_eq_ci(s + st[q], ln[q], "hanging") ? 1 : css_eq_ci(s + st[q], ln[q], "each-line") ? 2 : 0;
+        if (w & words) return 0;
+        words |= w;
+        if (w) continue;
+        if (got || !css_parse_val(s + st[q], ln[q], v) || css_is_global(v) || !css_valid(CSS_PROP_TEXT_INDENT, v)) return 0;
+        got = 1;
+        *a = st[q];
+        *an = ln[q];
+    }
+    return got ? words : 0;
+}
 /* a value read for the longhand p: a single value, or the text p keeps; 0 when p does not take it */
 static int css_longhand(css_prop p, const char *s, size_t n, css_val *v) {
     p = css_grammar_of(p);
@@ -3038,6 +3057,14 @@ static int css_longhand(css_prop p, const char *s, size_t n, css_val *v) {
         return 1;
     }
     if (css_is_align(p)) return css_align_val(p, s, n, v);
+    if (p == CSS_PROP_TEXT_INDENT) {
+        size_t a, an;
+        if (css_indent_read(s, n, v, &a, &an)) {
+            memset(v, 0, sizeof *v);
+            v->unit = CSS_UNIT_TEXT;
+            return 1;
+        }
+    }
     if (css_parse_val(s, n, v) && css_valid(p, v)) return 1;
     return css_quirk_now && css_quirky(p, s, n, v);
 }
@@ -7411,6 +7438,31 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
         v->pct = r[1];
         v->color = k == 2;
         v->tx = text_add(s, buf, bn > 0 ? (size_t)bn : 0);
+        return;
+    }
+    if (p == CSS_PROP_TEXT_INDENT && v->unit == CSS_UNIT_TEXT) {
+        /* with keywords: its length made computed, its text the length's and then hanging and each-line; its px and its
+           percentage in num and pct and its keywords (css_indent_read's) in color, which layout reads */
+        vector<char> src, out;
+        append_range(src, text_ptr(s, v->tx), v->tx.len);
+        css_val l;
+        size_t a, an;
+        int k = css_indent_read(data(src), len(src), &l, &a, &an);
+        if (!k) return;
+        l.tx = text_add(s, data(src) + a, an);
+        css_compute(s, env, p, &l, pv, cur);
+        if (l.unit == CSS_UNIT_EXPR) append_range(out, text_ptr(s, l.tx), l.tx.len);
+        else {
+            char buf[96];
+            size_t bn = css_value_text(&l, buf, sizeof buf);
+            append_range(out, buf, bn);
+        }
+        if (k & 1) append_range(out, " hanging", 8);
+        if (k & 2) append_range(out, " each-line", 10);
+        v->num = l.unit == CSS_UNIT_PX || l.unit == CSS_UNIT_CALC ? l.num : 0;
+        v->pct = l.unit == CSS_UNIT_PERCENT ? l.num : l.unit == CSS_UNIT_CALC ? l.pct : 0;
+        v->color = (uint32_t)k;
+        v->tx = text_add(s, data(out), len(out));
         return;
     }
     if (g == G_FAMILY) {

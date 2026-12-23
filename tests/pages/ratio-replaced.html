@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>aspect-ratio: replaced elements</title>
+<!-- CSS Sizing 4, 4.1: a picture's ratio against its natural one, elements with none; the width and height attributes' ratio (HTML 15.4.3) (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 16px/20px monospace }
+.s { position: relative; display: flow-root; width: 300px; height: 110px }
+.s > * { background: #cde }
+.b { display: block }
+</style></head><body>
+<!-- a picture 64 by 48: a ratio of its own over its natural one, unless auto stands with it -->
+<div class="s"><img id="a1" style="aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a2" style="aspect-ratio:auto 2/1" src="irender/big.png"></div>
+<div class="s"><img id="a3" style="width:100px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a4" style="width:100px;aspect-ratio:auto 2/1" src="irender/big.png"></div>
+<div class="s"><img id="a5" style="height:50px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a6" style="max-width:50px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a7" style="min-width:100px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a8" style="max-height:20px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a9" style="min-height:90px;aspect-ratio:1/1" src="irender/big.png"></div>
+<div class="s"><img id="a10" style="width:50%;padding:5px;box-sizing:border-box;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a11" style="aspect-ratio:0/1" src="irender/big.png"></div>
+<div class="s"><img id="a12" style="width:50px;height:30px;aspect-ratio:9/1" src="irender/big.png"></div>
+<div class="s"><img id="a13" class="b" style="aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a14" class="b" style="aspect-ratio:auto 2/1" src="irender/big.png"></div>
+<div class="s"><img id="a15" class="b" style="width:100px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a16" class="b" style="width:100px;aspect-ratio:auto 2/1" src="irender/big.png"></div>
+<div class="s"><img id="a17" class="b" style="height:50px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a18" class="b" style="max-width:50px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a19" class="b" style="min-width:100px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a20" class="b" style="max-height:20px;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a21" class="b" style="min-height:90px;aspect-ratio:1/1" src="irender/big.png"></div>
+<div class="s"><img id="a22" class="b" style="width:50%;padding:5px;box-sizing:border-box;aspect-ratio:2/1" src="irender/big.png"></div>
+<div class="s"><img id="a23" class="b" style="aspect-ratio:0/1" src="irender/big.png"></div>
+<div class="s"><img id="a24" class="b" style="width:50px;height:30px;aspect-ratio:9/1" src="irender/big.png"></div>
+<!-- no natural size, or none yet -->
+<div class="s"><img id="a25"></div>
+<div class="s"><img id="a26" style="aspect-ratio:2/1"></div>
+<div class="s"><img id="a27" style="width:80px;aspect-ratio:2/1"></div>
+<div class="s"><img id="a28" style="height:40px;aspect-ratio:auto 3/1"></div>
+<div class="s"><img id="a29" style="width:100%;max-height:60px;aspect-ratio:4/1"></div>
+<div class="s"><img id="a30" src="nowhere.png"></div>
+<div class="s"><img id="a31" style="aspect-ratio:2/1" src="nowhere.png"></div>
+<div class="s"><img id="a32" style="width:80px;aspect-ratio:2/1" src="nowhere.png"></div>
+<div class="s"><img id="a33" style="height:40px;aspect-ratio:auto 3/1" src="nowhere.png"></div>
+<div class="s"><img id="a34" style="width:100%;max-height:60px;aspect-ratio:4/1" src="nowhere.png"></div>
+<div class="s"><img id="a35" src="nowhere.png" alt="words"></div>
+<div class="s"><img id="a36" style="aspect-ratio:2/1" src="nowhere.png" alt="words"></div>
+<div class="s"><img id="a37" style="width:80px;aspect-ratio:2/1" src="nowhere.png" alt="words"></div>
+<div class="s"><img id="a38" style="height:40px;aspect-ratio:auto 3/1" src="nowhere.png" alt="words"></div>
+<div class="s"><img id="a39" style="width:100%;max-height:60px;aspect-ratio:4/1" src="nowhere.png" alt="words"></div>
+<div class="s"><img id="a40" src="svg-ratio.svg"></div>
+<div class="s"><img id="a41" style="aspect-ratio:2/1" src="svg-ratio.svg"></div>
+<div class="s"><img id="a42" style="width:80px;aspect-ratio:2/1" src="svg-ratio.svg"></div>
+<div class="s"><img id="a43" style="height:40px;aspect-ratio:auto 3/1" src="svg-ratio.svg"></div>
+<div class="s"><img id="a44" style="width:100%;max-height:60px;aspect-ratio:4/1" src="svg-ratio.svg"></div>
+<div class="s"><svg id="a45" class="b"></svg></div>
+<div class="s"><svg id="a46" class="b" style="aspect-ratio:2/1"></svg></div>
+<div class="s"><svg id="a47" class="b" style="width:80px;aspect-ratio:2/1"></svg></div>
+<div class="s"><svg id="a48" class="b" style="height:40px;aspect-ratio:auto 3/1"></svg></div>
+<div class="s"><svg id="a49" class="b" style="width:100%;max-height:60px;aspect-ratio:4/1"></svg></div>
+<div class="s"><svg id="a50" class="b" viewBox="0 0 40 20"></svg></div>
+<div class="s"><svg id="a51" class="b" style="aspect-ratio:2/1" viewBox="0 0 40 20"></svg></div>
+<div class="s"><svg id="a52" class="b" style="width:80px;aspect-ratio:2/1" viewBox="0 0 40 20"></svg></div>
+<div class="s"><svg id="a53" class="b" style="height:40px;aspect-ratio:auto 3/1" viewBox="0 0 40 20"></svg></div>
+<div class="s"><svg id="a54" class="b" style="width:100%;max-height:60px;aspect-ratio:4/1" viewBox="0 0 40 20"></svg></div>
+<div class="s"><canvas id="a55" class="b"></canvas></div>
+<div class="s"><canvas id="a56" class="b" style="aspect-ratio:2/1"></canvas></div>
+<div class="s"><canvas id="a57" class="b" style="width:80px;aspect-ratio:2/1"></canvas></div>
+<div class="s"><canvas id="a58" class="b" style="height:40px;aspect-ratio:auto 3/1"></canvas></div>
+<div class="s"><canvas id="a59" class="b" style="width:100%;max-height:60px;aspect-ratio:4/1"></canvas></div>
+<div class="s"><video id="a60" class="b"></video></div>
+<div class="s"><video id="a61" class="b" style="aspect-ratio:2/1"></video></div>
+<div class="s"><video id="a62" class="b" style="width:80px;aspect-ratio:2/1"></video></div>
+<div class="s"><video id="a63" class="b" style="height:40px;aspect-ratio:auto 3/1"></video></div>
+<div class="s"><video id="a64" class="b" style="width:100%;max-height:60px;aspect-ratio:4/1"></video></div>
+<div class="s"><iframe id="a65" class="b" frameborder="0"></iframe></div>
+<div class="s"><iframe id="a66" class="b" style="aspect-ratio:2/1" frameborder="0"></iframe></div>
+<div class="s"><iframe id="a67" class="b" style="width:80px;aspect-ratio:2/1" frameborder="0"></iframe></div>
+<div class="s"><iframe id="a68" class="b" style="height:40px;aspect-ratio:auto 3/1" frameborder="0"></iframe></div>
+<div class="s"><iframe id="a69" class="b" style="width:100%;max-height:60px;aspect-ratio:4/1" frameborder="0"></iframe></div>
+<!-- the width and height attributes: a ratio with auto, the sizes themselves the style's to change -->
+<div class="s"><img id="a70" width="120" height="30" src="irender/big.png"></div>
+<div class="s"><img id="a71" width="120" height="30" style="width:50px;height:auto" src="irender/big.png"></div>
+<div class="s"><img id="a72" width="120" height="30" style="height:20px;width:auto" src="irender/big.png"></div>
+<div class="s"><img id="a73" width="120" height="30" style="width:auto;height:auto" src="irender/big.png"></div>
+<div class="s"><img id="a74" width="120" height="30" style="max-width:60px;height:auto" src="irender/big.png"></div>
+<div class="s"><img id="a75" width="120" height="30"></div>
+<div class="s"><img id="a76" width="120" height="30" style="width:50px;height:auto"></div>
+<div class="s"><img id="a77" width="120" height="30" style="height:20px;width:auto"></div>
+<div class="s"><img id="a78" width="120" height="30" style="width:auto;height:auto"></div>
+<div class="s"><img id="a79" width="120" height="30" style="max-width:60px;height:auto"></div>
+<div class="s"><img id="a80" width="120" height="30" src="nowhere.png"></div>
+<div class="s"><img id="a81" width="120" height="30" style="width:50px;height:auto" src="nowhere.png"></div>
+<div class="s"><img id="a82" width="120" height="30" style="height:20px;width:auto" src="nowhere.png"></div>
+<div class="s"><img id="a83" width="120" height="30" style="width:auto;height:auto" src="nowhere.png"></div>
+<div class="s"><img id="a84" width="120" height="30" style="max-width:60px;height:auto" src="nowhere.png"></div>
+<div class="s"><video id="a85" width="120" height="30"></video></div>
+<div class="s"><video id="a86" width="120" height="30" style="width:50px;height:auto"></video></div>
+<div class="s"><video id="a87" width="120" height="30" style="height:20px;width:auto"></video></div>
+<div class="s"><video id="a88" width="120" height="30" style="width:auto;height:auto"></video></div>
+<div class="s"><video id="a89" width="120" height="30" style="max-width:60px;height:auto"></video></div>
+<div class="s"><canvas id="a90" width="120" height="30"></canvas></div>
+<div class="s"><canvas id="a91" width="120" height="30" style="width:50px;height:auto"></canvas></div>
+<div class="s"><canvas id="a92" width="120" height="30" style="height:20px;width:auto"></canvas></div>
+<div class="s"><canvas id="a93" width="120" height="30" style="width:auto;height:auto"></canvas></div>
+<div class="s"><canvas id="a94" width="120" height="30" style="max-width:60px;height:auto"></canvas></div>
+<div class="s"><input type="image" id="a95" width="120" height="30" src="irender/big.png"></div>
+<div class="s"><input type="image" id="a96" width="120" height="30" style="width:50px;height:auto" src="irender/big.png"></div>
+<div class="s"><input type="image" id="a97" width="120" height="30" style="height:20px;width:auto" src="irender/big.png"></div>
+<div class="s"><input type="image" id="a98" width="120" height="30" style="width:auto;height:auto" src="irender/big.png"></div>
+<div class="s"><input type="image" id="a99" width="120" height="30" style="max-width:60px;height:auto" src="irender/big.png"></div>
+</body></html>
