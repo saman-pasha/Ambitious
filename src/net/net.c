@@ -83,7 +83,7 @@
    viewport, the device pixel ratio its zoom makes, its font size, colour scheme and
    motion; an 800x600 viewport at 1, 16px, light, by default): srcset parsed as HTML
    says, a width descriptor's density by the length of the first entry of sizes
-   whose media condition holds (100vw when none; px, em, vw ... and calc() of them),
+   whose media condition holds (100vw when none; every unit, and calc() of them: src/css/media.c),
    src a 1x candidate when no candidate is 1x and none has a width, and of the
    densities sorted the first at the device pixel ratio or past it, else the
    greatest, as Blink picks (measured at ratios of 1, 2 and 2.5); the image's size is
@@ -92,10 +92,8 @@
    first <source> before it, among the picture's children, whose srcset has a
    candidate, whose type (its MIME type's essence, in any case; empty for any) is
    one the painter draws (PNG, GIF, JPEG, WebP, SVG: not AVIF or BMP, which
-   Chromium takes) and whose media query list holds (all and screen, not print;
-   and, or, not, only; width, height, orientation and resolution, ranges, the
-   colour scheme and reduced motion, a mouse's hover and fine pointer, a feature's
-   name alone), by the source's own sizes; the source is a fact, and its width and
+   Chromium takes) and whose media query list holds (src/css/media.c's answer, the
+   cascade's), by the source's own sizes; the source is a fact, and its width and
    height are the img's (the cascade's dimension attribute source). Else its own
    srcset and src, as above. A
    page served over http: or https: may not load a file: URL: blocked, here in
@@ -144,6 +142,7 @@ amb_implementation(net);
 #include "ask.h"
 #include "cors.h"
 #include "base.h"
+#include "../css/media.h"
 
 /* glibc's struct addrinfo: <netdb.h> declares it only under a feature macro that
    cicilang's reading of the system headers does not set (toolchain/REPORT.md,
@@ -4899,336 +4898,16 @@ static int net_srcset_parse(const char *s, size_t n, net_candidate *out, int cap
     return k;
 }
 
-/* a <length> of sizes in px: px, em and rem (16px), ex and ch (half an em), vw, vh,
-   vmin, vmax, in, cm, mm, q, pt, pc, a unitless 0; -1 when it is none */
-static double net_length(const char *s, size_t n) {
-    size_t i = 0;
-    while (i < n && ((s[i] >= '0' && s[i] <= '9') || s[i] == '.' || s[i] == '-' || s[i] == '+')) i++;
-    double v;
-    if (!i || !net_html_float(s + (s[0] == '+' ? 1 : 0), i - (s[0] == '+' ? 1 : 0), &v)) return -1e300;
-    const char *u = s + i;
-    size_t un = n - i;
-    static const char *const units[] = { "px", "em", "rem", "ex", "ch", "vw", "vh", "vmin", "vmax", "in", "cm", "mm", "q", "pt", "pc" };
-    double vmin = net_view_w < net_view_h ? net_view_w : net_view_h, vmax = net_view_w < net_view_h ? net_view_h : net_view_w;
-    double per[15] = { 1, net_em, net_em, net_em / 2, net_em / 2, net_view_w / 100, net_view_h / 100, vmin / 100, vmax / 100,
-                       96, 96 / 2.54, 96 / 25.4, 96 / 101.6, 96.0 / 72, 16 };
-    if (un == 0) return v == 0 ? 0 : -1e300;
-    for (int k = 0; k < 15; k++) if (net_ci_is(u, un, units[k])) return v * per[k];
-    return -1e300;
-}
-
-/* calc()'s sum: terms of lengths and numbers joined by + and -, each a product of
-   factors joined by * and /; a parenthesis or a nested calc() a factor. *dim says
-   whether the value is a length; -1e300 when it does not parse */
-static double net_calc_sum(const char *s, size_t n, size_t *p, int *dim, int depth);
-static double net_calc_factor(const char *s, size_t n, size_t *p, int *dim, int depth) {
-    while (*p < n && net_ascii_ws(s[*p])) (*p)++;
-    if (depth > 16) return -1e300;
-    if (*p + 5 <= n && net_ci_prefix(s + *p, n - *p, "calc(")) *p += 4;
-    if (*p < n && s[*p] == '(') {
-        (*p)++;
-        double v = net_calc_sum(s, n, p, dim, depth + 1);
-        while (*p < n && net_ascii_ws(s[*p])) (*p)++;
-        if (*p >= n || s[*p] != ')') return -1e300;
-        (*p)++;
-        return v;
-    }
-    size_t b = *p;
-    while (*p < n && ((s[*p] >= '0' && s[*p] <= '9') || s[*p] == '.' || ((s[*p] == '-' || s[*p] == '+') && *p == b))) (*p)++;
-    while (*p < n && ((s[*p] >= 'a' && s[*p] <= 'z') || (s[*p] >= 'A' && s[*p] <= 'Z') || s[*p] == '%')) (*p)++;
-    if (*p == b) return -1e300;
-    size_t e = *p, d = b;
-    while (d < e && ((s[d] >= '0' && s[d] <= '9') || s[d] == '.' || s[d] == '-' || s[d] == '+')) d++;
-    if (d == e) {
-        double v;
-        if (!net_html_float(s + b + (s[b] == '+'), e - b - (s[b] == '+'), &v)) return -1e300;
-        *dim = 0;
-        return v;
-    }
-    *dim = 1;
-    return net_length(s + b, e - b);
-}
-static double net_calc_product(const char *s, size_t n, size_t *p, int *dim, int depth) {
-    double v = net_calc_factor(s, n, p, dim, depth);
-    for (;;) {
-        if (v <= -1e299) return -1e300;
-        size_t q = *p;
-        while (q < n && net_ascii_ws(s[q])) q++;
-        if (q >= n || (s[q] != '*' && s[q] != '/')) return v;
-        *p = q;
-        char op = s[(*p)++];
-        int d2 = 0;
-        double w = net_calc_factor(s, n, p, &d2, depth);
-        if (w <= -1e299 || (*dim && d2) || (op == '/' && (d2 || w == 0))) return -1e300;
-        v = op == '*' ? v * w : v / w;
-        *dim = *dim || d2;
-    }
-}
-static double net_calc_sum(const char *s, size_t n, size_t *p, int *dim, int depth) {
-    double v = net_calc_product(s, n, p, dim, depth);
-    for (;;) {
-        if (v <= -1e299) return -1e300;
-        size_t q = *p;
-        while (q < n && net_ascii_ws(s[q])) q++;
-        if (q >= n || (s[q] != '+' && s[q] != '-') || q == *p || q + 1 >= n || !net_ascii_ws(s[q + 1])) return v;
-        char op = s[q];
-        *p = q + 1;
-        int d2 = 0;
-        double w = net_calc_product(s, n, p, &d2, depth);
-        if (w <= -1e299 || d2 != *dim) return -1e300;
-        v = op == '+' ? v + w : v - w;
-    }
-}
-
-/* a source size: a length, or calc() of lengths; -1 when it is none (a negative one too) */
-static double net_source_size(const char *s, size_t n) {
-    while (n && net_ascii_ws(s[n - 1])) n--;
-    while (n && net_ascii_ws(s[0])) { s++; n--; }
-    double v;
-    if (n > 5 && net_ci_prefix(s, n, "calc(")) {
-        size_t p = 0;
-        int dim = 0;
-        v = net_calc_factor(s, n, &p, &dim, 0);
-        while (p < n && net_ascii_ws(s[p])) p++;
-        if (p != n || (!dim && v != 0)) return -1;
-    } else v = net_length(s, n);
-    return v < 0 ? -1 : v;
-}
-
-/* the features a lone name holds of here, in a boolean context (Media Queries 4, 2.4.1):
-   those whose value is other than 0 or none, as Chromium's headless shell answers them
-   (a mouse's hover and fine pointer, colour in sRGB; prefers-color-scheme in either
-   scheme, measured); and what the others are, with a value: the keyword each holds for */
-static const char *const net_mq_on[] = { "width", "height", "aspect-ratio", "color", "color-gamut", "hover", "any-hover", "pointer",
-                                         "any-pointer", "orientation", "resolution", "update", "display-mode", "prefers-color-scheme" };
-static const char *const net_mq_name[] = { "hover", "any-hover", "pointer", "any-pointer", "color-gamut", "prefers-contrast",
-                                           "forced-colors", "update", "display-mode", "dynamic-range", "prefers-reduced-transparency",
-                                           "inverted-colors" };
-static const char *const net_mq_value[] = { "hover", "hover", "fine", "fine", "srgb", "no-preference", "none", "fast", "browser",
-                                            "standard", "no-preference", "none" };
-
-/* one media feature in its parentheses: width, height and their min- and max-,
-   in a range too ((width >= 600px), (400px < width <= 700px)), orientation,
-   resolution (1dppx, 96dpi), prefers-color-scheme and prefers-reduced-motion, of the
-   environment net_set_env sets, the pointer's and the screen's (net_mq_name), and a
-   name alone; 0 for a feature not known */
-static int net_media_feature(const char *s, size_t n) {
-    while (n && net_ascii_ws(s[n - 1])) n--;
-    while (n && net_ascii_ws(s[0])) { s++; n--; }
-    size_t id = 0;
-    while (id < n && ((s[id] >= 'a' && s[id] <= 'z') || (s[id] >= 'A' && s[id] <= 'Z') || s[id] == '-')) id++;
-    if (id == n && n > 0) {
-        for (size_t k = 0; k < sizeof net_mq_on / sizeof net_mq_on[0]; k++) if (net_ci_is(s, n, net_mq_on[k])) return 1;
-        if (net_ci_is(s, n, "prefers-reduced-motion")) return net_reduce;   /* reduce (measured) */
-        return 0;   /* monochrome, grid, a name not known */
-    }
-    size_t colon = 0;
-    while (colon < n && s[colon] != ':') colon++;
-    if (colon < n) {
-        size_t a = colon;
-        while (a && net_ascii_ws(s[a - 1])) a--;
-        const char *v = s + colon + 1;
-        size_t vn = n - colon - 1;
-        while (vn && net_ascii_ws(v[0])) { v++; vn--; }
-        double px = net_length(v, vn);
-        static const char *const fname[6] = { "width", "min-width", "max-width", "height", "min-height", "max-height" };
-        static const int fcmp[6] = { 0, 1, -1, 0, 1, -1 };
-        for (int k = 0; k < 6; k++)
-            if (net_ci_is(s, a, fname[k])) {
-                double have = k < 3 ? net_view_w : net_view_h;
-                if (px < -1e299) return 0;
-                return fcmp[k] == 0 ? have == px : fcmp[k] > 0 ? have >= px : have <= px;
-            }
-        if (net_ci_is(s, a, "orientation")) return net_ci_is(v, vn, net_view_h > net_view_w ? "portrait" : "landscape");
-        if (net_ci_is(s, a, "prefers-color-scheme")) return net_ci_is(v, vn, net_dark ? "dark" : "light");
-        if (net_ci_is(s, a, "prefers-reduced-motion")) return net_ci_is(v, vn, net_reduce ? "reduce" : "no-preference");
-        for (size_t k = 0; k < sizeof net_mq_name / sizeof net_mq_name[0]; k++)
-            if (net_ci_is(s, a, net_mq_name[k])) return net_ci_is(v, vn, net_mq_value[k]);
-        if (net_ci_is(s, a, "resolution") || net_ci_is(s, a, "min-resolution") || net_ci_is(s, a, "max-resolution")) {
-            double d = -1;
-            if (vn > 4 && net_ci_is(v + vn - 4, 4, "dppx")) net_html_float(v, vn - 4, &d);
-            else if (vn > 1 && net_ci_is(v + vn - 1, 1, "x")) net_html_float(v, vn - 1, &d);
-            else if (vn > 3 && net_ci_is(v + vn - 3, 3, "dpi")) { if (net_html_float(v, vn - 3, &d)) d /= 96; }
-            if (d < 0) return 0;
-            return net_ci_prefix(s, a, "min-") ? net_dpr >= d : net_ci_prefix(s, a, "max-") ? net_dpr <= d : net_dpr == d;
-        }
-        return 0;
-    }
-    /* a range: a value, a comparison and width or height, either way round, perhaps twice */
-    const char *t = s;
-    size_t i = 0;
-    double lo = -1e300, hi = 1e300, have = -1;
-    int lo_eq = 1, hi_eq = 1, ok = 1, named = 0;
-    double last = -1e300;
-    char lastop[3] = "";
-    while (i < n && ok) {
-        while (i < n && net_ascii_ws(t[i])) i++;
-        size_t b = i;
-        if (t[i] == '<' || t[i] == '>' || t[i] == '=') {
-            while (i < n && (t[i] == '<' || t[i] == '>' || t[i] == '=')) i++;
-            snprintf(lastop, sizeof lastop, "%.*s", (int)(i - b > 2 ? 2 : i - b), t + b);
-            continue;
-        }
-        while (i < n && !net_ascii_ws(t[i]) && t[i] != '<' && t[i] != '>' && t[i] != '=') i++;
-        if (net_ci_is(t + b, i - b, "width")) { have = net_view_w; named = 1; }
-        else if (net_ci_is(t + b, i - b, "height")) { have = net_view_h; named = 1; }
-        else {
-            double v = net_length(t + b, i - b);
-            if (v < -1e299) return 0;
-            /* the value before the name bounds it from below with < or <=, from above with > or >= */
-            if (!named) {
-                if (lastop[0] == 0) last = v;
-                else return 0;
-            } else {
-                if (strcmp(lastop, ">=") == 0 || strcmp(lastop, ">") == 0) { lo = v; lo_eq = lastop[1] == '='; }
-                else if (strcmp(lastop, "<=") == 0 || strcmp(lastop, "<") == 0) { hi = v; hi_eq = lastop[1] == '='; }
-                else if (strcmp(lastop, "=") == 0) { lo = hi = v; }
-                else return 0;
-            }
-            lastop[0] = 0;
-            continue;
-        }
-        if (last > -1e299) {
-            if (strcmp(lastop, "<=") == 0 || strcmp(lastop, "<") == 0) { lo = last; lo_eq = lastop[1] == '='; }
-            else if (strcmp(lastop, ">=") == 0 || strcmp(lastop, ">") == 0) { hi = last; hi_eq = lastop[1] == '='; }
-            else if (strcmp(lastop, "=") == 0) { lo = hi = last; }
-            else return 0;
-        }
-        lastop[0] = 0;
-    }
-    if (!named) return 0;
-    if (lo > -1e299 && (have < lo || (!lo_eq && have == lo))) return 0;
-    if (hi < 1e299 && (have > hi || (!hi_eq && have == hi))) return 0;
-    return 1;
-}
-
-/* a <media-condition>: `not' a parenthesized one, or parenthesized ones joined by
-   `and' alone or by `or' alone, each a feature or a condition in parentheses */
-static int net_media_condition(const char *s, size_t n, int depth) {
-    size_t i = 0;
-    while (i < n && net_ascii_ws(s[i])) i++;
-    if (depth > 8) return 0;
-    int neg = 0;
-    if (i + 3 < n && net_ci_prefix(s + i, n - i, "not") && net_ascii_ws(s[i + 3])) { neg = 1; i += 4; }
-    int result = -1, op = 0;   /* op: 1 and, 2 or */
-    while (i < n) {
-        while (i < n && net_ascii_ws(s[i])) i++;
-        if (i >= n) break;
-        if (s[i] != '(') {
-            size_t b = i;
-            while (i < n && !net_ascii_ws(s[i]) && s[i] != '(') i++;
-            int w = net_ci_is(s + b, i - b, "and") ? 1 : net_ci_is(s + b, i - b, "or") ? 2 : 0;
-            if (!w || (op && op != w) || result < 0) return 0;
-            op = w;
-            continue;
-        }
-        size_t b = ++i;
-        int d = 1;
-        while (i < n && d) { if (s[i] == '(') d++; else if (s[i] == ')') d--; i++; }
-        if (d) return 0;
-        const char *in = s + b;
-        size_t inn = i - b - 1, q = 0;
-        while (q < inn && net_ascii_ws(in[q])) q++;
-        int v = q < inn && (in[q] == '(' || (inn - q > 4 && net_ci_prefix(in + q, inn - q, "not") && net_ascii_ws(in[q + 3])))
-                    ? net_media_condition(in, inn, depth + 1) : net_media_feature(in, inn);
-        if (result < 0) result = v;
-        else if (op == 1) result = result && v;
-        else if (op == 2) result = result || v;
-        else return 0;
-    }
-    if (result < 0) return 0;
-    return neg ? !result : result;
-}
-
-/* the next white-space-delimited word of s from *i, up to a parenthesis: its start, and
-   *i past it */
-static size_t net_word(const char *s, size_t n, size_t *i) {
-    while (*i < n && net_ascii_ws(s[*i])) (*i)++;
-    size_t b = *i;
-    while (*i < n && !net_ascii_ws(s[*i]) && s[*i] != '(') (*i)++;
-    return b;
-}
-
-/* a <media-query> (Media Queries 4, 3): a media condition; or `not' or `only', a media
-   type and perhaps `and' a condition. Of the types, all and screen hold here; print,
-   the deprecated ones (tv, handheld ...) and what is none do not */
-static int net_media_query(const char *s, size_t n) {
-    size_t i = 0;
-    size_t b = net_word(s, n, &i);
-    if (b >= n) return 0;
-    if (s[b] == '(') return net_media_condition(s, n, 0);
-    int neg = 0;
-    if (net_ci_is(s + b, i - b, "not") || net_ci_is(s + b, i - b, "only")) {
-        int is_not = net_ci_is(s + b, i - b, "not");
-        size_t j = i;
-        while (j < n && net_ascii_ws(s[j])) j++;
-        if (j < n && s[j] == '(') return is_not ? net_media_condition(s, n, 0) : 0;
-        neg = is_not;
-        b = net_word(s, n, &i);
-    }
-    int holds = net_ci_is(s + b, i - b, "all") || net_ci_is(s + b, i - b, "screen");
-    size_t a = net_word(s, n, &i);
-    if (a < n) {
-        if (!net_ci_is(s + a, i - a, "and")) return 0;
-        holds = holds && net_media_condition(s + i, n - i, 0);
-    }
-    return neg ? !holds : holds;
-}
-
-/* a <media-query-list>, as a <source>'s media is: empty, or one of its queries (split
-   at commas outside parentheses) holds */
-static int net_media_list(const char *s, size_t n) {
-    size_t a = 0;
-    while (a < n && net_ascii_ws(s[a])) a++;
-    if (a >= n) return 1;
-    a = 0;
-    while (a <= n) {
-        size_t b = a;
-        int d = 0;
-        while (b < n && (d || s[b] != ',')) {
-            if (s[b] == '(') d++;
-            else if (s[b] == ')' && d) d--;
-            b++;
-        }
-        if (net_media_query(s + a, b - a)) return 1;
-        a = b + 1;
-    }
-    return 0;
-}
-
-/* HTML's "parse a sizes attribute": the first entry whose media condition holds, or
-   that has none, gives its length; 100vw when none does */
-static double net_sizes(const char *s, size_t n) {
-    size_t a = 0;
-    while (a < n) {
-        size_t b = a;
-        int d = 0;
-        while (b < n && (d || s[b] != ',')) { if (s[b] == '(') d++; else if (s[b] == ')' && d) d--; b++; }
-        size_t x = a, y = b;
-        while (x < y && net_ascii_ws(s[x])) x++;
-        while (y > x && net_ascii_ws(s[y - 1])) y--;
-        /* its last component: a function to its parenthesis, or a token */
-        size_t z = y;
-        if (z > x && s[z - 1] == ')') {
-            int dd = 0;
-            while (z > x) {
-                z--;
-                if (s[z] == ')') dd++;
-                else if (s[z] == '(' && --dd == 0) break;
-            }
-            while (z > x && ((s[z - 1] >= 'a' && s[z - 1] <= 'z') || (s[z - 1] >= 'A' && s[z - 1] <= 'Z') || s[z - 1] == '-')) z--;
-            if (z > x && !net_ascii_ws(s[z - 1])) z = y;    /* a parenthesized condition, no length */
-        } else
-            while (z > x && !net_ascii_ws(s[z - 1])) z--;
-        double v = z < y ? net_source_size(s + z, y - z) : -1;
-        if (v >= 0) {
-            size_t c = z;
-            while (c > x && net_ascii_ws(s[c - 1])) c--;
-            if (c == x || net_media_condition(s + x, c - x, 0)) return v;
-        }
-        a = b + 1;
-    }
-    return net_view_w;
+/* that environment, for the conditions in sizes and in a <source>'s media and the lengths of sizes (src/css/media.c); the
+   screen and whether scripts run are the cascade's */
+static void net_media_env(css_menv *e) {
+    css_media_env(e);
+    e->view_w = net_view_w;
+    e->view_h = net_view_h;
+    e->dppx = net_dpr;
+    e->dark = net_dark;
+    e->reduce = net_reduce;
+    css_menv_font(e, net_em);
 }
 
 /* the img's choice: its srcset's candidates, each density found (a width's by the
@@ -5239,7 +4918,6 @@ static double net_sizes(const char *s, size_t n) {
 typedef struct net_pick { double density, source_size; int candidates; char desc[32]; } net_pick;
 
 static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset, uint32_t src, vector<char> *url, net_pick *pk) {
-    char sizes[2048];
     amb_span v = d->attr[srcset].value, one = { 0, 0 };
     const char *text = text_ptr(d, v);
     net_candidate c[64];
@@ -5251,8 +4929,9 @@ static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset,
     for (int i = 0; i < k; i++) if (c[i].has_w) any_w = 1;
     if (any_w && sz) {
         amb_span sv = d->attr[sz].value;
-        snprintf(sizes, sizeof sizes, "%.*s", (int)sv.len, text_ptr(d, sv));
-        source = net_sizes(sizes, strlen(sizes));
+        css_menv e;
+        net_media_env(&e);
+        source = css_media_sizes(&e, text_ptr(d, sv), sv.len);
     }
     double density[65];
     for (int i = 0; i < k; i++) {
@@ -5340,8 +5019,10 @@ static uint32_t net_picture_choose(const dom_document *d, uint32_t picture, uint
         uint32_t md = net_attr(d, c, "media");
         if (md) {
             amb_span v = d->attr[md].value;
-            snprintf(text, sizeof text, "%.*s", (int)v.len, text_ptr(d, v));
-            if (!net_media_list(text, strlen(text))) continue;
+            vector<char> said;
+            css_menv e;
+            net_media_env(&e);
+            if (!css_media_text(&e, text_ptr(d, v), v.len, &said)) continue;
         }
         if (net_srcset_choose(d, c, ss, 0, url, pk)) return c;
     }

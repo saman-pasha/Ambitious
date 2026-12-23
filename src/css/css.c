@@ -9,7 +9,8 @@
    element's in its document's (the URL standard's encoding argument).
 
    Parsing has CSS Syntax 3's shapes: comments, strings, the top level's <!-- and
-   -->, at-rules (an @media whose query holds for the viewport, an @supports
+   -->, at-rules (an @media whose query holds of the viewport and the reader's
+   settings, by src/css/media.c, an @supports
    whose condition does, @layer, an @import fetched through the loader,
    @font-face, @keyframes, @property, @scope, @container and @counter-style are
    read; every other at-rule skipped), style rules, declarations with
@@ -172,6 +173,7 @@ amb_implementation(css);
 #include "../net/base.h"
 #include "cssom.h"
 #include "nesting.h"
+#include "media.h"
 
 /* the HTML module's encodings (src/html/encoding.h, whose own declarations need the DOM's and
    HTML's interfaces): the one a label names (-1 none), and a decoder into UTF-8 */
@@ -185,6 +187,8 @@ size_t html_decode(int enc, const char *src, size_t n, vector<char> *out);
    a media query's em); prefers-color-scheme and prefers-reduced-motion */
 static double css_view_w = 800.0, css_view_h = 600.0, css_font_px = 16.0;
 static int css_pref_dark = 0, css_pref_reduce = 0;
+/* the screen in CSS px, and the device's px to one of them (css_set_screen) */
+static double css_screen_w = 800.0, css_screen_h = 600.0, css_screen_dppx = 1.0;
 /* scripting (Media Queries 5, 7.1): whether the page's scripts run; they do, as Chromium's */
 static int css_scripting = 1;
 /* the document's mode, as a cascade has it (contracts/dom.pl's document_mode; the Quirks Mode
@@ -207,6 +211,11 @@ void css_set_env(double view_w, double view_h, double font_size, int dark, int r
     css_font_px = font_size > 0 ? font_size : 16.0;
     css_pref_dark = dark != 0;
     css_pref_reduce = reduced_motion != 0;
+}
+void css_set_screen(double w, double h, double dppx) {
+    css_screen_w = w > 0 ? w : 800.0;
+    css_screen_h = h > 0 ? h : 600.0;
+    css_screen_dppx = dppx > 0 ? dppx : 1.0;
 }
 /* a selector's functional pseudo-classes nest at most so deep, and one match of an
    element against a selector tests at most so many compounds: a selector made to
@@ -4362,73 +4371,26 @@ static uint32_t css_spec_list(const char *s, size_t n, int depth) {
     return best;
 }
 
-/* ---- media queries (Media Queries 4, abridged): against the viewport ---- */
+/* ---- media queries (src/css/media.c), against the reader's settings ---- */
 
-static int css_media_feature(const char *s, size_t n) {
-    size_t c = 0;
-    while (c < n && s[c] != ':') c++;
-    size_t a = css_skip_ws(s, c, 0), b = c;
-    while (b > a && css_ws(s[b - 1])) b--;
-    const char *name = s + a;
-    size_t nn = b - a;
-    if (c >= n) return css_eq_ci(name, nn, "color") || css_eq_ci(name, nn, "hover") || css_eq_ci(name, nn, "pointer") ||
-                       css_eq_ci(name, nn, "prefers-color-scheme") || (css_eq_ci(name, nn, "prefers-reduced-motion") && css_pref_reduce) ||
-                       (css_eq_ci(name, nn, "scripting") && css_scripting);
-    size_t va = css_skip_ws(s, n, c + 1), vb = n;
-    while (vb > va && css_ws(s[vb - 1])) vb--;
-    css_val v;
-    if (!css_parse_val(s + va, vb - va, &v)) return 0;
-    double px = v.unit == CSS_UNIT_PX ? v.num : v.unit == CSS_UNIT_EM ? v.num * css_font_px : v.unit == CSS_UNIT_NUMBER && v.num == 0 ? 0 : -1;
-    if (css_eq_ci(name, nn, "min-width")) return px >= 0 && CSS_VIEWPORT_W >= px;
-    if (css_eq_ci(name, nn, "max-width")) return px >= 0 && CSS_VIEWPORT_W <= px;
-    if (css_eq_ci(name, nn, "width")) return px == CSS_VIEWPORT_W;
-    if (css_eq_ci(name, nn, "min-height")) return px >= 0 && CSS_VIEWPORT_H >= px;
-    if (css_eq_ci(name, nn, "max-height")) return px >= 0 && CSS_VIEWPORT_H <= px;
-    if (css_eq_ci(name, nn, "orientation")) return css_is_word(&v, "landscape");
-    if (css_eq_ci(name, nn, "prefers-color-scheme")) return css_is_word(&v, css_pref_dark ? "dark" : "light");
-    if (css_eq_ci(name, nn, "prefers-reduced-motion")) return css_is_word(&v, css_pref_reduce ? "reduce" : "no-preference");
-    if (css_eq_ci(name, nn, "scripting")) return css_is_word(&v, css_scripting ? "enabled" : "none");
-    return 0;
+void css_media_env(css_menv *e) {
+    memset(e, 0, sizeof *e);
+    e->view_w = css_view_w;
+    e->view_h = css_view_h;
+    e->screen_w = css_screen_w;
+    e->screen_h = css_screen_h;
+    e->dppx = css_screen_dppx;
+    e->dark = css_pref_dark;
+    e->reduce = css_pref_reduce;
+    e->scripting = css_scripting;
+    css_menv_font(e, css_font_px);
 }
-
-/* one query: [not|only]? type? (and (feature))* */
-static int css_media_query(const char *s, size_t n) {
-    size_t i = css_skip_ws(s, n, 0);
-    int neg = 0, ok = 1, first = 1;
-    if (i >= n) return 0;
-    while (i < n) {
-        if (s[i] == '(') {
-            size_t e = css_block_end(s, n, i, '(', ')');
-            if (e >= n) return 0;
-            if (!css_media_feature(s + i + 1, e - i - 1)) ok = 0;
-            i = e + 1;
-        } else {
-            size_t b = i;
-            while (i < n && css_namechar(s[i])) i++;
-            if (i == b) return 0;
-            const char *w = s + b;
-            size_t wn = i - b;
-            if (first && css_eq_ci(w, wn, "not")) neg = 1;
-            else if (first && css_eq_ci(w, wn, "only")) {}
-            else if (css_eq_ci(w, wn, "and") || css_eq_ci(w, wn, "all") || css_eq_ci(w, wn, "screen")) {}
-            else ok = 0;    /* print, speech, an unknown type, or `or' */
-        }
-        first = 0;
-        i = css_skip_ws(s, n, i);
-    }
-    return neg ? !ok : ok;
-}
-
 /* a media query list: empty, or one of its queries holds */
 static int css_media_matches(const char *s, size_t n) {
-    if (css_skip_ws(s, n, 0) >= n) return 1;
-    size_t a = 0;
-    while (a < n) {
-        size_t b = css_comma(s, n, a);
-        if (css_media_query(s + a, b - a)) return 1;
-        a = b + 1;
-    }
-    return 0;
+    css_menv e;
+    vector<char> text;
+    css_media_env(&e);
+    return css_media_text(&e, s, n, &text);
 }
 
 /* ---- the sheet's rules ---- */
@@ -10417,11 +10379,12 @@ static uint32_t css_ua_keep(const char *t, size_t n) {
     return off;
 }
 
-/* the user agent's sheet, the store's first: made from the tables, or read (and kept) */
+/* the user agent's sheet, the store's first: made from the tables, or read (and kept: as a page whose scripts run has it;
+   one whose do not, a sandboxed frame's, reads it each time, its noscript not hidden) */
 static void css_ua_load(css_style *s) {
-    if (css_ua_state != 1 || s->rule_len > 1) {
+    if (css_ua_state != 1 || s->rule_len > 1 || !css_scripting) {
         css_parse_sheet(s, CSS_ORIGIN_USER_AGENT, css_ua_sheet, sizeof css_ua_sheet - 1);
-        if (css_ua_state != 0 || s->sheet_len != 2) return;
+        if (css_ua_state != 0 || s->sheet_len != 2 || !css_scripting) return;
         /* the first read: its records kept */
         css_ua_state = 1;
         for (uint32_t r = 1; r < s->rule_len && css_ua_state == 1; r++) {

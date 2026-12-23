@@ -22,10 +22,9 @@
    documents, of which a page here has none.
 
    SCREEN: 800x600, the viewport's, 24 bits; the window's outer size the viewport's, at
-   (0, 0). matchMedia(query): a MediaQueryList whose matches is the query against the
-   viewport (width, height, aspect-ratio, orientation, resolution, the user's preferences as
-   Chromium's headless shell has them, hover and pointer, color), its media the query as
-   CSSOM serializes it; the viewport never changes, so change never fires. */
+   (0, 0). matchMedia(query): a MediaQueryList whose matches is the cascade's own answer to
+   the query (src/css/media.c), its media the query as CSSOM serializes it; the viewport
+   never changes, so change never fires. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -39,7 +38,9 @@ amb_interface(script);
 #include "host.h"
 #include "script.h"
 #include "idl.h"
+#include "idl/nodes.h"
 #include "idl/window.h"
+#include "../css/media.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void sh_page_url_v(js_vm *vm, vector<char> *out);
@@ -440,218 +441,11 @@ int script_window_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
 
 /* ---- matchMedia ---- */
 
-static int sw_ws(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'; }
-/* a length in px (px, em: 16px, 0), or a ratio's value, or a resolution in dppx; -1 when not one */
-static double sw_value(const char *s, size_t n, int *ratio) {
-    *ratio = 0;
-    char buf[64];
-    if (n >= sizeof buf) return -1;
-    memcpy(buf, s, n);
-    buf[n] = 0;
-    char *slash = strchr(buf, '/');
-    if (slash) {
-        *ratio = 1;
-        double a = atof(buf), b = atof(slash + 1);
-        return b > 0 ? a / b : -1;
-    }
-    char *end = 0;
-    double v = strtod(buf, &end);
-    if (end == buf) return -1;
-    while (*end && sw_ws(*end)) end++;
-    if (!*end) return v == 0 ? 0 : (*ratio = 1, v);
-    if (strcmp(end, "px") == 0) return v;
-    if (strcmp(end, "em") == 0 || strcmp(end, "rem") == 0) return v * 16;
-    if (strcmp(end, "dppx") == 0 || strcmp(end, "x") == 0) return v;
-    if (strcmp(end, "dpi") == 0) return v / 96;
-    if (strcmp(end, "dpcm") == 0) return v * 2.54 / 96;
-    return -1;
-}
-/* a feature's value against the viewport: 1 true, 0 false, -1 not a feature this knows */
-static int sw_feature(const char *name, size_t nn, const char *val, size_t vn, int has_val, int cmp) {
-    double w = 800, hh = 600;
-#define SW_IS(s) (nn == strlen(s) && memcmp(name, s, nn) == 0)
-#define SW_VAL(s) (vn == strlen(s) && memcmp(val, s, vn) == 0)
-    int ratio = 0;
-    double v = has_val ? sw_value(val, vn, &ratio) : 0;
-    double actual = -1;
-    const char *base = name;
-    size_t bn = nn;
-    int mode = cmp;   /* 0 equal, 1 min (>=), 2 max (<=), 3 >, 4 < */
-    if (!cmp && nn > 4 && memcmp(name, "min-", 4) == 0) { base = name + 4; bn = nn - 4; mode = 1; }
-    else if (!cmp && nn > 4 && memcmp(name, "max-", 4) == 0) { base = name + 4; bn = nn - 4; mode = 2; }
-    if (bn == 5 && memcmp(base, "width", 5) == 0) actual = w;
-    else if (bn == 6 && memcmp(base, "height", 6) == 0) actual = hh;
-    else if (bn == 12 && memcmp(base, "aspect-ratio", 12) == 0) actual = w / hh;
-    else if (bn == 10 && memcmp(base, "resolution", 10) == 0) actual = 1;
-    else if (bn == 5 && memcmp(base, "color", 5) == 0) actual = 8;
-    else if (bn == 10 && memcmp(base, "monochrome", 10) == 0) actual = 0;
-    if (actual >= 0) {
-        if (!has_val) return actual != 0;
-        if (v < 0) return -1;
-        if (mode == 0) return actual == v;
-        if (mode == 1) return actual >= v;
-        if (mode == 2) return actual <= v;
-        if (mode == 3) return actual > v;
-        return actual < v;
-    }
-    if (mode) return -1;
-    if (SW_IS("orientation")) return has_val ? SW_VAL("landscape") : 1;
-    if (SW_IS("prefers-color-scheme")) return has_val ? SW_VAL("light") : 1;
-    if (SW_IS("prefers-reduced-motion") || SW_IS("prefers-contrast") || SW_IS("prefers-reduced-transparency") || SW_IS("prefers-reduced-data"))
-        return has_val ? SW_VAL("no-preference") : 0;
-    if (SW_IS("forced-colors") || SW_IS("inverted-colors")) return has_val ? SW_VAL("none") : 0;
-    if (SW_IS("hover") || SW_IS("any-hover")) return has_val ? SW_VAL("hover") : 1;
-    if (SW_IS("pointer") || SW_IS("any-pointer")) return has_val ? SW_VAL("fine") : 1;
-    if (SW_IS("display-mode")) return has_val ? SW_VAL("browser") : 1;
-    if (SW_IS("scripting")) return has_val ? SW_VAL("enabled") : 1;
-    if (SW_IS("grid")) return has_val ? SW_VAL("0") : 0;
-    if (SW_IS("color-gamut")) return has_val ? SW_VAL("srgb") : 1;
-    if (SW_IS("update")) return has_val ? SW_VAL("fast") : 1;
-#undef SW_IS
-#undef SW_VAL
-    return -1;
-}
-/* a feature in parentheses, plain or a range ((width >= 600px), (400px < width < 1000px)):
-   its value, and its serialization appended; -1 not one this reads */
-static int sw_paren(const char *s, size_t n, vector<char> *ser) {
-    size_t c = 0;
-    while (c < n && s[c] != ':' && s[c] != '<' && s[c] != '>' && s[c] != '=') c++;
-    if (c >= n) {
-        /* a boolean feature */
-        size_t a = 0, b = n;
-        while (a < b && sw_ws(s[a])) a++;
-        while (b > a && sw_ws(s[b - 1])) b--;
-        push(*ser, '(');
-        append_range(*ser, s + a, b - a);
-        push(*ser, ')');
-        return sw_feature(s + a, b - a, "", 0, 0, 0);
-    }
-    if (s[c] == ':') {
-        size_t a = 0, b = c, va = c + 1, vb = n;
-        while (a < b && sw_ws(s[a])) a++;
-        while (b > a && sw_ws(s[b - 1])) b--;
-        while (va < vb && sw_ws(s[va])) va++;
-        while (vb > va && sw_ws(s[vb - 1])) vb--;
-        push(*ser, '(');
-        append_range(*ser, s + a, b - a);
-        append_range(*ser, ": ", 2);
-        /* a ratio written with spaces about its slash */
-        for (size_t i = va; i < vb; i++) {
-            if (s[i] == '/') {
-                while (len(*ser) && (*ser)[len(*ser) - 1] == ' ') pop(*ser);
-                append_range(*ser, " / ", 3);
-                while (i + 1 < vb && sw_ws(s[i + 1])) i++;
-            } else if (!sw_ws(s[i]) || (i + 1 < vb && s[i + 1] != '/')) push(*ser, s[i]);
-        }
-        push(*ser, ')');
-        return sw_feature(s + a, b - a, s + va, vb - va, 1, 0);
-    }
-    /* a range: the text as it is, its comparisons each checked */
-    push(*ser, '(');
-    append_range(*ser, s, n);
-    push(*ser, ')');
-    /* split into operands and operators */
-    vector<uint32_t> parts;
-    size_t i = 0;
-    while (i < n) {
-        while (i < n && sw_ws(s[i])) i++;
-        size_t b = i;
-        if (i < n && (s[i] == '<' || s[i] == '>' || s[i] == '=')) { i++; if (i < n && s[i] == '=') i++; }
-        else while (i < n && !sw_ws(s[i]) && s[i] != '<' && s[i] != '>' && s[i] != '=') i++;
-        if (i > b) { push(parts, (uint32_t)b); push(parts, (uint32_t)(i - b)); }
-    }
-    size_t np = len(parts) / 2;
-    if (np != 3 && np != 5) return -1;
-    int all = 1;
-    for (size_t k = 0; k + 2 < np; k += 2) {
-        const char *l = s + parts[2 * k], *op = s + parts[2 * k + 2], *r = s + parts[2 * k + 4];
-        size_t ln = parts[2 * k + 1], opn = parts[2 * k + 3], rn = parts[2 * k + 5];
-        /* the feature's side: the name's (letters and hyphens) */
-        int name_left = (l[0] >= 'a' && l[0] <= 'z');
-        int lt = op[0] == '<', ge = opn == 2, eq = op[0] == '=';
-        int mode;
-        if (eq) mode = 0;
-        else if (name_left) mode = lt ? (ge ? 2 : 4) : (ge ? 1 : 3);
-        else mode = lt ? (ge ? 1 : 3) : (ge ? 2 : 4);
-        int got = name_left ? sw_feature(l, ln, r, rn, 1, mode ? mode : 5) : sw_feature(r, rn, l, ln, 1, mode ? mode : 5);
-        if (mode == 0) got = name_left ? sw_feature(l, ln, r, rn, 1, 0) : sw_feature(r, rn, l, ln, 1, 0);
-        if (got < 0) return -1;
-        if (!got) all = 0;
-    }
-    return all;
-}
-/* one query: [not|only] type? (and feature)*: 1, 0, or -1 when it is not one */
-static int sw_query(const char *s, size_t n, vector<char> *ser) {
-    size_t i = 0;
-    int neg = 0, ok = 1, words = 0, features = 0;
-    vector<char> type, conds;
-    while (i < n) {
-        while (i < n && sw_ws(s[i])) i++;
-        if (i >= n) break;
-        if (s[i] == '(') {
-            size_t depth = 0, e = i;
-            for (; e < n; e++) { if (s[e] == '(') depth++; else if (s[e] == ')' && --depth == 0) break; }
-            if (e >= n) return -1;
-            if (len(conds)) append_range(conds, " and ", 5);
-            int got = sw_paren(s + i + 1, e - i - 1, &conds);
-            if (got < 0) return -1;
-            if (!got) ok = 0;
-            features++;
-            i = e + 1;
-            continue;
-        }
-        size_t b = i;
-        while (i < n && !sw_ws(s[i]) && s[i] != '(') i++;
-        const char *w = s + b;
-        size_t wn = i - b;
-        words++;
-        if (wn == 3 && memcmp(w, "not", 3) == 0 && words == 1) { neg = 1; continue; }
-        if (wn == 4 && memcmp(w, "only", 4) == 0 && words == 1) { append_range(type, "only ", 5); continue; }
-        if (wn == 3 && memcmp(w, "and", 3) == 0) continue;
-        if (len(type) && type[len(type) - 1] != ' ') return -1;
-        if (wn == 3 && memcmp(w, "all", 3) == 0) { append_range(type, "all", 3); continue; }
-        if (wn == 6 && memcmp(w, "screen", 6) == 0) { append_range(type, "screen", 6); continue; }
-        if ((wn == 5 && memcmp(w, "print", 5) == 0) || (wn == 6 && memcmp(w, "speech", 6) == 0)) { append_range(type, w, wn); ok = 0; continue; }
-        return -1;
-    }
-    /* the serialization: not, the type (all omitted before conditions), the conditions */
-    if (neg) append_range(*ser, "not ", 4);
-    int all_only = len(type) == 3 && memcmp(data(type), "all", 3) == 0;
-    if (len(type) && !(all_only && features)) {
-        append_range(*ser, data(type), len(type));
-        if (features) append_range(*ser, " and ", 5);
-    }
-    append_range(*ser, data(conds), len(conds));
-    return neg ? !ok : ok;
-}
-/* a media query list: its matching and its serialization (an invalid one's text as given) */
+/* a media query list as it holds now, where the cascade is (src/css/media.c), and its text */
 static int sw_media(const char *q, size_t n, vector<char> *ser) {
-    vector<char> low;
-    for (size_t i = 0; i < n; i++) push(low, (char)(q[i] >= 'A' && q[i] <= 'Z' ? q[i] + 32 : q[i]));
-    size_t a = 0;
-    while (a < n && sw_ws(low[a])) a++;
-    if (a >= n) return 1;
-    int any = 0, bad = 0;
-    clear(*ser);
-    size_t i = 0;
-    while (i <= n) {
-        size_t e = i;
-        int depth = 0;
-        while (e < n && (low[e] != ',' || depth)) { if (low[e] == '(') depth++; else if (low[e] == ')') depth--; e++; }
-        vector<char> one;
-        int got = sw_query(data(low) + i, e - i, &one);
-        if (got < 0) bad = 1;
-        if (got > 0) any = 1;
-        if (len(*ser)) append_range(*ser, ", ", 2);
-        append_range(*ser, data(one), len(one));
-        i = e + 1;
-    }
-    if (bad) {
-        clear(*ser);
-        append_range(*ser, q, n);
-        return 0;
-    }
-    return any;
+    css_menv e;
+    css_media_env(&e);
+    return css_media_text(&e, q, n, ser);
 }
 
 /* ---- the members (src/script/idl/window.pl) ---- */
@@ -686,10 +480,12 @@ static void sw_clear(js_vm *vm, uint32_t area) {
     if (area == SW_LOCAL) h->sdirty = 1;
     if (n) sw_write_rec(vm, area, SCRIPT_STORAGE_OP_CLEAR, "", 0, 0, 0);
 }
-/* the window's screen: the viewport's size, as a headless browser's */
+/* the window's screen: the window's size, as a headless browser's */
 static jv sw_screen(js_vm *vm) {
     uint32_t s = idl_new(vm, IDL_Screen, 0);
-    double w = vm->host->view_w, h = vm->host->view_h;
+    css_menv e;
+    css_media_env(&e);
+    double w = e.screen_w, h = e.screen_h;
     idl_set_field(vm, s, Screen_width, jv_num(w));
     idl_set_field(vm, s, Screen_height, jv_num(h));
     idl_set_field(vm, s, Screen_availWidth, jv_num(w));
@@ -788,6 +584,10 @@ void script_window_roots(js_vm *vm, vector<jv> *out) {
 void script_window_setup(js_vm *vm) {
     struct js_host *h = vm->host;
     h->hstates = js_array_new(vm, 0);
-    idl_set_field(vm, vm->global, window_outerWidth, jv_num(h->view_w));
-    idl_set_field(vm, vm->global, window_outerHeight, jv_num(h->view_h));
+    /* the window itself, as large as its screen, and the px of the device to one of the page's */
+    css_menv e;
+    css_media_env(&e);
+    idl_set_field(vm, vm->global, window_outerWidth, jv_num(e.screen_w));
+    idl_set_field(vm, vm->global, window_outerHeight, jv_num(e.screen_h));
+    idl_set_field(vm, vm->global, window_devicePixelRatio, jv_num(e.dppx));
 }
