@@ -284,6 +284,7 @@ void script_arrive(js_vm *vm, uint32_t rest) {
         if (h->mreg_live) script_observe_flush(vm);
         if (made) {
             uint32_t ran = h->ce_ran;
+            script_named_now(vm);
             script_custom_flush(vm);
             if (h->ce_ran != ran) sh_checkpoint(vm);
         }

@@ -101,8 +101,23 @@ uint32_t sh_owner(js_vm *vm, uint32_t o);
 /* the live collections (src/script/script.c): one of a kind under a node, new; a list of the items of an array (its
    interface NodeList's, DOMRectList's), which stays as it is */
 enum { LC_CHILD_NODES = 1, LC_CHILDREN, LC_BY_TAG, LC_BY_CLASS, LC_BY_NAME, LC_FORMS, LC_IMAGES, LC_LINKS, LC_ANCHORS,
-       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES };
+       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES, LC_BY_ID, LC_WINDOW_NAMED, LC_DOCUMENT_NAMED };
 jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind);
+/* the collection of a kind that has a key, a script's value (JV_HOLE, thrown: it has no text): the same each time */
+jv sh_keyed_list(js_vm *vm, uint32_t root, uint32_t kind, jv arg);
+/* ---- named.c's: elements by their id and name ---- */
+/* the first element of root's tree whose id is (s, n), 0 for none */
+uint32_t script_by_id(js_vm *vm, uint32_t root, const char *s, size_t n);
+/* whether the element x goes by (s, n): LC_BY_ID, LC_WINDOW_NAMED, LC_DOCUMENT_NAMED say as what */
+int script_named_holds(const dom_document *d, uint32_t kind, uint32_t x, const char *s, size_t n);
+/* the page's elements that are the window's property (s, n): 1 with its value */
+int script_named_window(js_vm *vm, const char *s, size_t n, jv *v);
+/* the document's own property key as it reads now (JS_SHAPE_KEEP); the document's names brought up to the DOM's log,
+   always, and only when there is anything to read; an element whose attributes were given without a word in the log */
+jv script_named_value(js_vm *vm, uint32_t key);
+void script_named_sync(js_vm *vm);
+void script_named_now(js_vm *vm);
+void script_named_element(js_vm *vm, uint32_t x);
 jv sh_fixed_list(js_vm *vm, uint32_t iface, uint32_t arr);
 uint32_t sh_list_item(js_vm *vm, uint32_t list, uint32_t i);
 uint32_t sh_list_length(js_vm *vm, uint32_t list);
@@ -304,6 +319,8 @@ void script_input_task(js_vm *vm, uint32_t kind, uint32_t arg);
 /* ---- frames.c's: a page's frames, their windows and the membrane between their realms ----
    a message's dispatch (SH_TASK_MESSAGE) */
 void script_frames_task(js_vm *vm, uint32_t kind, uint32_t arg);
+/* the window of the iframe x, null when it has none */
+jv script_frame_window(js_vm *vm, uint32_t x);
 /* ---- cssom.c's: the CSS Object Model (Phase 12al; src/css/cssom.h is its model) ----
    the host objects' kinds of a sheet, a rule, a list of rules (a sheet's or a rule's), a rule's
    style, a media list and a tree's list of sheets (an element's style, HK_STYLE, and a computed

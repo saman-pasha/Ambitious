@@ -316,6 +316,13 @@ static int px_ordinary_define(js_vm *vm, uint32_t o, uint32_t key, const px_desc
     }
     if (k == JK_ARRAY && key == A_LENGTH) return px_length_define(vm, o, d);
     if ((k == JK_ARRAY || k == JK_ARGUMENTS) && js_atom_index(vm, key, &i)) return px_elem_define(vm, o, i, key, d);
+    if (vm->objs[o].flags & JO_EXOTIC) {
+        /* a host's object: a property it answers for by itself */
+        int handled = 0, r = js_host_define(vm, o, key, (d->has & PD_VALUE) ? d->value : JV_UNDEF, pd_accessor(d), &handled);
+        if (vm->throwing) return -1;
+        if (handled && r == 2) vm->refused = JSR_HOST;
+        if (handled) return r == 1;
+    }
     px_desc cur;
     int has = px_ordinary_own(vm, o, key, &cur);
     if (has < 0) return -1;
@@ -353,6 +360,7 @@ static int px_ordinary_define(js_vm *vm, uint32_t o, uint32_t key, const px_desc
     int in_shape = js_get_own(vm, o, key, &old, &of);
     if (vm->throwing) return -1;
     if (!in_shape) { js_define(vm, o, key, nv, nf); return 1; }
+    if ((of & JS_SHAPE_KEEP) && !acc) return 1;      /* the host's own: its value stays, without a word */
     if (of == nf) {
         if (acc && jv_idx(old) != vm->stack_acc) {
             /* the pair in place: its getter and setter given (every error's stack one pair: not in it) */
@@ -1125,6 +1133,10 @@ static int px_weak_key(js_vm *vm, jv k) {
 
 /* Object.defineProperty's refusal, in V8's words: a proxy's trap, or an ordinary object's */
 static jv px_define_refused(js_vm *vm, uint32_t o, uint32_t key) {
+    if (vm->refused == JSR_HOST) {
+        vm->refused = JSR_NONE;
+        if (vm->objs[o].kind != JK_PROXY && js_host_refused(vm, o, key, 2)) return JV_HOLE;
+    }
     if (vm->objs[o].kind == JK_PROXY) return px_error(vm, "'defineProperty' on proxy: trap returned falsish for property '", key, 1, "'", 0, 0, "");
     if (vm->refused == JSR_DELETE) {
         /* an array's length shortened to a non-configurable element: V8's words of the delete */
@@ -1263,7 +1275,8 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         if (!px_to_desc(vm, a2, &d)) return JV_HOLE;
         int r = px_define_desc(vm, jv_idx(a0), key, &d);
         if (r < 0) return JV_HOLE;
-        if (which == JPX_R_DEFINE) return jv_bool(r);
+        /* (what a host's object refuses is told a script that asks for it by Object.defineProperty alone) */
+        if (which == JPX_R_DEFINE) return jv_bool(r || vm->refused == JSR_HOST);
         if (!r) return px_define_refused(vm, jv_idx(a0), key);
         return a0;
     }
@@ -1391,9 +1404,10 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             px_desc cur;
             int h = px_ordinary_own(vm, o, key, &cur);
             if (h < 0) return JV_HOLE;
-            if (h && pd_data(&cur) && !cur.writable) return JV_FALSE;
+            if (h && pd_data(&cur) && !cur.writable && !(vm->objs[o].flags & JO_EXOTIC)) return JV_FALSE;
             if (!h && !(vm->objs[o].flags & JO_EXTENSIBLE)) return JV_FALSE;
-            r = js_set(vm, a0, key, a2) == 1;             /* 2: refused */
+            r = js_set(vm, a0, key, a2);                  /* 2: refused, a host's object without a word */
+            r = r == 1 || (r == 2 && vm->refused == JSR_HOST);
         } else {
             r = px_ordinary_set(vm, o, key, a2, recv) == 1;
             vm->refused = JSR_NONE;

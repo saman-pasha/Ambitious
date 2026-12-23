@@ -642,7 +642,7 @@ void js_redefine(js_vm *vm, uint32_t o, uint32_t key, jv nv, uint32_t nf) {
         if (v == JV_HOLE) continue;
         uint32_t k = vm->shapes[e].atom, f = vm->shapes[e].flags;
         if (k == key) { v = nv; f = nf; there = 1; }
-        else if (jv_is_lazy(v) && !(f & JS_SHAPE_ACCESSOR)) v = js_host_make(vm, o, e);
+        else if (jv_is_lazy(v) && !(f & (JS_SHAPE_ACCESSOR | JS_SHAPE_KEEP))) v = js_host_make(vm, o, e);
         push(keys, k);
         push(flags, f);
         push(vals, v);
@@ -1775,6 +1775,7 @@ static jv js_obj_get(js_vm *vm, uint32_t o, uint32_t atom, jv receiver, uint32_t
                     *where = JS_WHERE_ROW | row;
                     return v;
                 }
+                if (vm->shapes[e].flags & JS_SHAPE_KEEP) return js_host_make(vm, x, e);     /* (never cached) */
                 if (jv_is_lazy(v)) v = js_host_make(vm, x, e);
                 *holder = x;
                 *where = e;
@@ -1993,6 +1994,7 @@ int js_set_ic(js_vm *vm, jv objv, uint32_t atom, jv v, uint32_t ic) {
     } else if (vm->objs[o].flags & JO_EXOTIC) {
         int handled = 0;
         int ok = js_host_put(vm, o, atom, v, &handled);
+        if (handled && ok == 2) vm->refused = JSR_HOST;
         if (handled) return ok;
         ic = 0;
     } else if ((k == JK_CLOSURE || k == JK_NATIVE) && js_fn_virtual(vm, o, atom)) {
@@ -2008,6 +2010,7 @@ int js_set_ic(js_vm *vm, jv objv, uint32_t atom, jv v, uint32_t ic) {
         jv cur = vm->slots[vm->objs[o].slots + slot];
         if (vm->shapes[e].flags & JS_SHAPE_ACCESSOR) { if (cur != JV_HOLE) return js_call_setter(vm, cur, objv, v); }
         else if (((vm->shapes[e].flags & JS_SHAPE_READONLY) || (vm->objs[o].flags & JO_FROZEN)) && cur != JV_HOLE) return 2;
+        else if ((vm->shapes[e].flags & JS_SHAPE_KEEP) && cur != JV_HOLE) return 1;
         else if (cur != JV_HOLE) {
             vm->slots[vm->objs[o].slots + slot] = v;
             if (ic) { js_ic c = { sh, 0, 0, slot }; vm->ics[ic] = c; }
@@ -2058,7 +2061,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
     /* why: an array's write says (vm->refused); else the property read-only (own, up the
        prototypes, or the object frozen), only a getter's, or a new one on an object not
        extensible -- each in V8's words, the object as V8 writes it ([object Array], #<Object>) */
-    uint32_t o = jv_idx(obj), why = vm->refused;
+    uint32_t o = jv_idx(obj), why = vm->refused == JSR_HOST ? JSR_NONE : vm->refused;
     if (!why && (vm->objs[o].flags & JO_EXOTIC) && js_host_refused(vm, o, key, 0)) return;
     if (why) { key = vm->refused_key; name = js_key_name(vm, key); }
     vm->refused = JSR_NONE;
@@ -3530,6 +3533,16 @@ static jv js_global_get(js_vm *vm, uint32_t atom, uint32_t ic, int *found) {
     return JV_UNDEF;
 }
 
+/* whether strict code may assign to the global's name atom: a property of its own or its prototypes', but for one that an
+   object of the host's among them only answers for (the window's frames and elements: V8 finds no place to store in) */
+static int js_global_known(js_vm *vm, uint32_t atom) {
+    for (uint32_t x = vm->global, d = 0; x && d < JS_PROTO_MAX; x = vm->objs[x].proto, d++) {
+        if (vm->objs[x].kind != JK_PLAIN && vm->objs[x].kind != JK_HOST) return js_has(vm, x, atom);
+        if (js_shape_live(vm, x, atom)) return 1;
+    }
+    return 0;
+}
+
 /* a script's var and function declared on the global object (ECMA-262 CreateGlobalVarBinding, CreateGlobalFunctionBinding;
    an eval's configurable, a script's not): a var's property there already stays as it is; a function's takes the place
    of a configurable one, sets the value of one that is not, and is refused by one that is read-only or an accessor. A
@@ -3835,7 +3848,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             }
             /* strict code's assignment to a name nowhere declared throws */
             if (funcs[frames[fi].func].flags & JF_STRICT) {
-                int known = js_has(vm, vm->global, atom); RELOAD();
+                int known = js_global_known(vm, atom); RELOAD();
                 if (!known) { js_ref_error(vm, atom, " is not defined"); RELOAD(); break; }
             }
             int sr = js_set(vm, jv_obj(vm->global), atom, v); RELOAD();

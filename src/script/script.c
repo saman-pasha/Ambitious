@@ -59,6 +59,7 @@ amb_interface(html);
 amb_interface(net);
 amb_implementation(script);
 #include "../js/js.h"
+#include "../js/console.h"
 #include "../net/url.h"
 #include "../net/ask.h"
 #include "../dom/dom.h"
@@ -134,20 +135,24 @@ static void sh_class_text(const dom_document *d, uint32_t x, vector<char> *cls);
 /* what the console says of a value nothing caught, as Chromium's inspector describes it: an element its tag's name with its
    id and its classes ("p#a.b.c"), another node its name, a list its class and its length; the rest js_uncaught_text's */
 static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
-    uint32_t o = jv_is_obj(e) ? jv_idx(e) : 0;
-    uint32_t c = o && vm->host && vm->objs[o].kind == JK_HOST ? vm->objs[o].c : 0;
+    uint32_t n = 0;
+    if (!jv_is_obj(e) || vm->objs[jv_idx(e)].kind != JK_HOST || !js_host_describe(vm, e, out, &n)) js_uncaught_text(vm, e, out);
+}
+int js_host_describe(js_vm *vm, jv e, vector<char> *out, uint32_t *items) {
+    uint32_t o = jv_idx(e), c = vm->host ? idl_kind(vm->objs[o].c) : 0;
     if (c == HK_LIST || c == HK_CLASSLIST) {
         js_uncaught_text(vm, e, out);
         jv n = js_get(vm, e, A_LENGTH);
-        if (vm->throwing) return;
+        if (vm->throwing) return 1;
         char b[24];
-        snprintf(b, sizeof b, "(%u)", (uint32_t)js_to_number(vm, n));
+        *items = (uint32_t)js_to_number(vm, n);
+        snprintf(b, sizeof b, "(%u)", (unsigned)*items);
         append_range(*out, b, strlen(b));
-        return;
+        return 1;
     }
     const dom_document *d = vm->host ? vm->host->d : 0;
     uint32_t x = c == HK_NODE ? vm->objs[o].a : 0;
-    if (!x || x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) { js_uncaught_text(vm, e, out); return; }
+    if (!x || x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) return 0;
     if (!sh_is_elem(d, x)) {
         dom_node_kind k = d->node[x].kind;
         if (k == DOM_NODE_KIND_TEXT) append_range(*out, "#text", 5);
@@ -155,7 +160,7 @@ static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
         else if (k == DOM_NODE_KIND_FRAGMENT) append_range(*out, "#document-fragment", 18);
         else if (k == DOM_NODE_KIND_DOCTYPE) append_range(*out, "<!DOCTYPE html>", 15);
         else append_range(*out, "#document", 9);
-        return;
+        return 1;
     }
     append_range(*out, names_ptr(d, d->node[x].name), names_len(d, d->node[x].name));
     uint32_t id = sh_attr_z(d, x, "id");
@@ -168,6 +173,7 @@ static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
     sh_class_text(d, x, &cls);
     sh_tokens(data(cls), len(cls), &tk);
     for (size_t i = 0; i + 1 < len(tk); i += 2) { push(*out, '.'); append_range(*out, data(cls) + tk[i], tk[i + 1]); }
+    return 1;
 }
 /* the exception in flight, recorded as uncaught and cleared: 1; the budget past: 2 */
 int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase) {
@@ -238,7 +244,7 @@ void js_console(js_vm *vm, uint32_t level, uint32_t text) {
     }
     if (vm->echo) {
         push(t, '\n');
-        fwrite(data(t), 1, len(t), level >= 2 ? stderr : stdout);
+        fwrite(data(t), 1, len(t), level == 2 || level == 3 ? stderr : stdout);     /* (a warning, an error) */
     }
 }
 
@@ -1075,7 +1081,7 @@ static jv sh_node_array(js_vm *vm, const vector<uint32_t> *xs) {
 static int sh_lc_shallow(uint32_t k) { return k == LC_CHILD_NODES || k == LC_CHILDREN || k == LC_CELLS || k == LC_TBODIES; }
 /* those whose items an attribute decides */
 static int sh_lc_by_attr(uint32_t k) {
-    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS;
+    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS || k == LC_WINDOW_NAMED || k == LC_DOCUMENT_NAMED;
 }
 
 /* the DOM's versions brought up to its mutation log */
@@ -1153,6 +1159,7 @@ static int sh_lc_holds(const struct js_host *h, const sh_list *l, uint32_t c) {
         return any;
     }
     case LC_BY_NAME: return d->node[c].ns == DOM_NAMESPACE_HTML && sh_attr_is(d, c, "name", key, l->klen);
+    case LC_WINDOW_NAMED: case LC_DOCUMENT_NAMED: return script_named_holds(d, l->kind, c, key, l->klen);
     case LC_FORMS: return sh_named(d, c, "form");
     case LC_IMAGES: return sh_named(d, c, "img");
     case LC_LINKS: return (sh_named(d, c, "a") || sh_named(d, c, "area")) && sh_attr_z(d, c, "href");
@@ -1310,7 +1317,7 @@ static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
 jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind) { return sh_lc_new(vm, root, kind, "", 0); }
 /* a collection whose key is a script's value, its text: the one made before for the kind and the key under root (kept on
    its wrapper, in an object by the two), or a new one */
-static jv sh_lc_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
+jv sh_keyed_list(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
     vector<char> key, name;
     if (!sh_utf8(vm, arg, &key)) return JV_HOLE;
     jv w = sh_wrap(vm, root);
@@ -2086,11 +2093,8 @@ static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uin
     case Document_getElementById: {
         vector<char> want;
         if (!sh_utf8(vm, a0, &want)) return JV_HOLE;
-        for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) {
-            uint32_t ia = d->node[c].kind == DOM_NODE_KIND_ELEMENT ? sh_attr_z(d, c, "id") : 0;
-            if (ia && len(want) && d->attr[ia].value.len == len(want) && memcmp(text_ptr(d, d->attr[ia].value), data(want), len(want)) == 0) return sh_wrap(vm, c);
-        }
-        return JV_NULL;
+        uint32_t c = script_by_id(vm, x, data(want), len(want));
+        return c ? sh_wrap(vm, c) : JV_NULL;
     }
     case Document_createElement: return sh_create_element(vm, args, argc);
     case Document_createTextNode: case Document_createComment: {
@@ -2099,7 +2103,7 @@ static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uin
         dom_node_h h = m == Document_createTextNode ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
         return sh_wrap(vm, h.index);
     }
-    case Document_getElementsByName: return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
+    case Document_getElementsByName: return sh_keyed_list(vm, x, LC_BY_NAME, a0);
     case Document_write: case Document_writeln: case Document_open: case Document_close:
         /* (HTML 8.4: refused while the parser makes an element by its constructor) */
         if (vm->host->ce_parser)
@@ -2253,8 +2257,8 @@ jv script_nodes_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
         if (m == ParentNode_querySelectorAll) return sh_node_array(vm, &xs);
         return len(xs) ? sh_wrap(vm, xs[0]) : JV_NULL;
     }
-    case GetElements_getElementsByTagName: return sh_lc_keyed(vm, x, LC_BY_TAG, a0);
-    case GetElements_getElementsByClassName: return sh_lc_keyed(vm, x, LC_BY_CLASS, a0);
+    case GetElements_getElementsByTagName: return sh_keyed_list(vm, x, LC_BY_TAG, a0);
+    case GetElements_getElementsByClassName: return sh_keyed_list(vm, x, LC_BY_CLASS, a0);
     case Element_closest: case Element_getAttribute: case Element_getAttributeNS: case Element_getAttributeNames: case Element_getBoundingClientRect:
     case Element_getClientRects: case Element_hasAttribute: case Element_insertAdjacentHTML: case Element_matches: case Element_removeAttribute:
     case Element_setAttribute: case Element_setAttributeNS: case Element_toggleAttribute: return sh_element_call(vm, m, x, args, argc);
@@ -3104,6 +3108,7 @@ static void sh_run_source(js_vm *vm, uint32_t run, uint32_t x, const char *src, 
     vm->cur_run = run;
     h->phase = SCRIPT_PHASE_SCRIPT;
     h->nscripts++;
+    script_named_now(vm);
     char name[8400];
     int named = 1;
     if (un) snprintf(name, sizeof name, "%.*s", (int)un, url);

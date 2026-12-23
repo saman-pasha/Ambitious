@@ -213,6 +213,7 @@ static jv idl_accessor(js_vm *vm, uint32_t row) {
 
 jv js_host_make(js_vm *vm, uint32_t o, uint32_t e) {
     uint32_t slot = vm->shapes[e].slot, row = jv_idx(vm->slots[vm->objs[o].slots + slot]);
+    if (row == JS_LAZY_NAMED) return script_named_value(vm, vm->shapes[e].atom);
     jv v;
     if (row & 0x80000000u) v = jv_obj(idl_ctor(vm, row & 0x7FFFFFFFu));
     else if (IDL_ROWS[row].how == IDL_BY_INTERFACE) v = jv_obj(idl_ctor(vm, IDL_ROWS[row].arg1));
@@ -394,6 +395,14 @@ int idl_init(js_vm *vm, uint32_t o, jv init) {
     return 1;
 }
 
+/* a member's call over: the page's elements that name the document as they are now (src/script/named.c), then what the
+   call owes the page's code */
+static void idl_after(js_vm *vm, int watched) {
+    struct js_host *h = vm->host;
+    if (h->nm_on && h->d->mutation_len != h->nm_dpos) script_named_sync(vm);
+    if (watched) script_after_call(vm);
+}
+
 /* ---- an attribute read and written ---- */
 
 /* a receiver from another frame's realm (the membrane's proxy, src/script/frames.c): asked there, by the name */
@@ -468,7 +477,7 @@ int js_host_write(js_vm *vm, uint32_t row, jv recv, jv v) {
     else if (how == IDL_BY_FIELD) js_define(vm, o, idl_key(vm, IDL_ROWS[row].area, IDL_ROWS[row].m), v, JS_SHAPE_HIDDEN);
     else if (how == IDL_BY_HANDLER) script_handler_set(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1), v);
     else script_reflect_set(vm, row, o, v);
-    if (watched) script_after_call(vm);
+    idl_after(vm, watched);
     h->idl_now = was;
     return !vm->throwing;
 }
@@ -520,7 +529,7 @@ static jv idl_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, u
     else if (k == JHT_NEW) v = idl_construct(vm, n, callee, args, argc, newt);
     else if (newt == JV_UNDEF) v = idl_throw(vm, "Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
     else v = idl_made(vm, idl_area_new(vm, IDL_ROWS[n].area, IDL_ROWS[n].m, IDL_ROWS[n].arg1, args, argc, newt), callee, newt);
-    if (watched) script_after_call(vm);
+    idl_after(vm, watched);
     if (vm->throwing && k == JHT_CALL && (IDL_ROWS[n].flags & IDL_F_PROMISE)) v = idl_rejected(vm);
     h->idl_now = was;
     return vm->throwing ? JV_HOLE : v;
@@ -541,7 +550,7 @@ jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint
     int watched = idl_before(vm);
     jv v = (id & IDL_NATIVES) ? idl_area_native(vm, (id & ~IDL_NATIVES) >> 12, id, callee, thisv, args, argc)
                               : script_host_call(vm, id, callee, thisv, args, argc, newt, handled);
-    if (watched) script_after_call(vm);
+    idl_after(vm, watched);
     h->idl_now = was;
     return v;
 }
@@ -592,7 +601,7 @@ int js_host_put(js_vm *vm, uint32_t o, uint32_t key, jv v, int *handled) {
     h->idl_put_iface = idl_iface_of(vm->objs[o].c);
     int watched = idl_before(vm);
     int r = p ? idl_area_put(vm, p & 255, o, key, i, v, handled) : script_unlisted_put(vm, o, key, v, handled);
-    if (watched) script_after_call(vm);
+    idl_after(vm, watched);
     h->idl_now = was;
     h->idl_put_key = wk;
     h->idl_put_iface = wi;
@@ -604,7 +613,7 @@ int js_host_delete(js_vm *vm, uint32_t o, uint32_t key) {
     if (!p || (i == IDL_NAME && !(p & 256) && idl_hidden(vm, o, key))) return -1;
     int watched = idl_before(vm);
     int r = idl_area_delete(vm, p & 255, o, key, i);
-    if (watched) script_after_call(vm);
+    idl_after(vm, watched);
     return r;
 }
 /* a list's item by a number (the engine asks it of one whose properties come last: key 0) */
@@ -639,18 +648,28 @@ void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32
         else push(h->idl_left, a);
     }
 }
-/* one of an object's indexed or named properties that the unit refused, in strict code: Chromium's words */
-int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int del) {
+/* Object.defineProperty on such an object: a value is set, as an assignment sets it, and what its unit answers for takes
+   no accessor (1 done, 2 refused); a name it has not is an ordinary property (handled 0) */
+int js_host_define(js_vm *vm, uint32_t o, uint32_t key, jv v, int accessor, int *handled) {
+    uint32_t i = js_key_is_sym(key) ? IDL_NAME : idl_index(vm, key), f = 0;
+    if (!accessor) return js_host_put(vm, o, key, v, handled);
+    *handled = !js_key_is_sym(key) && (i != IDL_NAME || (idl_kind(vm->objs[o].c) == HK_WINDOW_NAMES ? !idl_hidden(vm, o, key) : js_host_own(vm, o, key, &v, &f)));
+    return 2;
+}
+/* one of an object's indexed or named properties that the unit refused, in strict code (how: 0 to set, 1 to delete) or to
+   Object.defineProperty (2): Chromium's words. The window's names refuse those not there too */
+int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int how) {
     jv v;
     uint32_t f, i = js_key_is_sym(key) ? IDL_NAME : idl_index(vm, key);
-    if (js_key_is_sym(key) || !idl_properties(vm, o) || (i == IDL_NAME && !js_host_own(vm, o, key, &v, &f))) return 0;
+    int del = how == 1, names = idl_kind(vm->objs[o].c) == HK_WINDOW_NAMES;
+    if (js_key_is_sym(key) || !idl_properties(vm, o) || (i == IDL_NAME && (names ? idl_hidden(vm, o, key) : !js_host_own(vm, o, key, &v, &f)))) return 0;
     char m[400];
-    const char *of = idl_text(IDL_IFACES[idl_iface_of(vm->objs[o].c)].name);
+    const char *of = names ? "WindowProperties" : idl_text(IDL_IFACES[idl_iface_of(vm->objs[o].c)].name);
     vector<char> t;
     js_str_to_utf8(vm, key, &t);
     int n = (int)len(t) < 160 ? (int)len(t) : 160;
-    if (i != IDL_NAME && del) snprintf(m, sizeof m, "Failed to delete an indexed property [%u] from '%s': Index property deleter is not supported.", (unsigned)i, of);
-    else if (i != IDL_NAME) snprintf(m, sizeof m, "Failed to set an indexed property [%u] on '%s': Indexed property setter is not supported.", (unsigned)i, of);
+    if (i != IDL_NAME && del) snprintf(m, sizeof m, "Failed to delete an indexed property [%u] from '%s': %s property deleter is not supported.", (unsigned)i, of, names ? "Named" : "Index");
+    else if (i != IDL_NAME) snprintf(m, sizeof m, "Failed to set an indexed property [%u] on '%s': %s property setter is not supported.", (unsigned)i, of, names ? "Named" : how ? "Index" : "Indexed");
     else if (del) snprintf(m, sizeof m, "Failed to delete a named property '%.*s' from '%s': Named property deleter is not supported.", n, data(t), of);
     else snprintf(m, sizeof m, "Failed to set a named property '%.*s' on '%s': Named property setter is not supported.", n, data(t), of);
     js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, js_str_utf8(vm, m, strlen(m)))));
