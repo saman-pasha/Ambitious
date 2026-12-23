@@ -654,6 +654,8 @@ static int css_font_unit(const char *u, size_t un, double *k) {
 /* the element's container units' bases (its query containers' content box, the small viewport's where it has none),
    which css_calc_value and css_absolutize read while a style is made; -1 while a sheet is read (a unit stays open) */
 static double css_cqw = -1, css_cqh = -1;
+/* the element whose style is made is a check box or a radio button, whose padding and border the theme draws none of */
+static int css_checks;
 
 /* the container unit u[0, un): 1 cqw, 2 cqh, 3 cqi, 4 cqb, 5 cqmin, 6 cqmax; 0 for none */
 static int css_cq_unit(const char *u, size_t un) {
@@ -8851,6 +8853,12 @@ static void css_register_compute(css_style *s, vector<css_cust> *cust, const css
     }
 }
 
+/* x is a check box or a radio button */
+static int css_is_check(const dom_document *d, uint32_t x) {
+    if (!css_is_named(d, x, "input")) return 0;
+    uint32_t a = css_attr_of(d, x, "type", 4);
+    return a && (css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "checkbox") || css_eq_ci(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "radio"));
+}
 /* an element's computed values from its matched rules' declarations under the parent
    style ps (0 at the root, whose parent values are the initial ones): its template, then
    each declaration that won made computed, and what those change of the values that hang
@@ -9088,6 +9096,21 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
         rec[CSS_PROP_WEBKIT_BOX_ORIENT] = css_value_rec(s, &out[CSS_PROP_WEBKIT_BOX_ORIENT], rec[CSS_PROP_WEBKIT_BOX_ORIENT].how,
                                                         win[CSS_PROP_WEBKIT_BOX_ORIENT], vc);
     }
+    /* a check box's and a radio button's padding and border are none while the theme draws them (Blink's
+       LayoutTheme::AdjustStyle; measured) */
+    if (css_checks && !css_word_is(&out[CSS_PROP_APPEARANCE], "none"))
+        for (int k = 0; k < 4; k++) {
+            int pp = CSS_PROP_PADDING_TOP + k, wp = CSS_PROP_BORDER_TOP_WIDTH + k;
+            css_val zero;
+            memset(&zero, 0, sizeof zero);
+            zero.unit = CSS_UNIT_PX;
+            if (out[pp].unit != CSS_UNIT_PX || out[pp].num != 0) { out[pp] = zero; rec[pp] = css_value_rec(s, &zero, rec[pp].how, win[pp], vc); }
+            if (css_word_is(&out[wp + 4], "none")) continue;
+            css_word_val(&out[wp + 4], "none");
+            rec[wp + 4] = css_value_rec(s, &out[wp + 4], rec[wp + 4].how, win[wp + 4], vc);
+            out[wp] = zero;
+            rec[wp] = css_value_rec(s, &zero, CSS_HOW_DECLARED, win[wp] ? win[wp] : win[wp + 4], vc);
+        }
     /* a mask's longhands left at their initial values under a mask-image of more than one layer: an item for each layer,
        as Chromium computes them (mask-size auto under two layers is auto, auto). getComputedStyle reads these; the
        snapshot carries no initial value, so rules/css derives the same */
@@ -9197,11 +9220,11 @@ static const css_hint css_hints[] = {
     { "body", "text", CSS_PROP_COLOR, CSS_HINT_COLOR },
     { "font", "color", CSS_PROP_COLOR, CSS_HINT_COLOR },
     { "font", "size", CSS_PROP_FONT_SIZE, CSS_HINT_FONT_SIZE },
-    { "table td th col colgroup img hr iframe embed object video canvas", "width", CSS_PROP_WIDTH, CSS_HINT_LENGTH },
+    { "table td th col colgroup img hr iframe embed object video", "width", CSS_PROP_WIDTH, CSS_HINT_LENGTH },
     /* a table's cellspacing: its two border-spacing lengths, a dimension's digits (no percentage; Blink's
        AddHTMLLengthToStyle) */
     { "table", "cellspacing", CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, CSS_HINT_SPACING },
-    { "table tr td th img iframe embed object video canvas", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
+    { "table tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
     { "td th tr thead tbody tfoot caption div p h1 h2 h3 h4 h5 h6", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN },
     { "table", "border", CSS_PROP_BORDER_TOP_WIDTH, CSS_HINT_BORDER },
     /* a cell's nowrap (HTML 15.3.8), whatever its value; an image's align left or right, a float
@@ -9997,8 +10020,10 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
         int reads = css_cq_reads(&css_cq.rule_cq, &matched);
         if (reads) css_cq_bases(s, d, &css_cq.nstyle, &css_cq.ss.first, &css_cq.known, y, 0);
         uint32_t key = css_cq_key(&css_cq.cqs, reads);
+        css_checks = css_is_check(d, y);
         uint32_t ns = css_style_make(s, &css_cq.env, &css_cq.ss, &css_cq.se, &css_cq.sslots, &css_cq.slists, &matched, ps, 0, css_cq.initial,
                                      css_cq.irec, &cust, &css_cq.vc, key);
+        css_checks = 0;
         css_cqw = -1;
         css_cqh = -1;
         if (ns != at(css_cq.nstyle, y)) {
@@ -10716,7 +10741,9 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         uint32_t ps = px ? at(nstyle, px) : 0;
         int reads = cq_on && css_cq_reads(&rule_cq, &matched);
         if (reads) css_cq_bases(s, doc, &nstyle, &ss.first, &noknown, x, 0);
+        css_checks = css_is_check(doc, x);
         uint32_t sid = css_style_make(s, &env, &ss, &se, &sslots, &slists, &matched, ps, px == 0, initial, irec, &cust, &vc, css_cq_key(&cqs, reads));
+        css_checks = 0;
         css_cqw = -1;
         css_cqh = -1;
         nstyle[x] = sid;
