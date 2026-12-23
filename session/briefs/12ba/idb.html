@@ -1,0 +1,63 @@
+<!doctype html><meta charset=utf-8><title>IndexedDB, asked</title><script>
+var n = 0, out = [];
+function log(s) { console.log(s); }
+function show(v) { try { return v === undefined ? 'undefined' : v instanceof Date ? 'Date ' + v.toISOString() : v instanceof ArrayBuffer ? 'ArrayBuffer ' + v.byteLength : typeof v == 'object' && v && v.name && v.message !== undefined ? v.name + ': ' + v.message : typeof v == 'number' ? String(v) : JSON.stringify(v); } catch (e) { return String(v); } }
+function err(f) { try { var r = f(); return 'no error ' + Object.prototype.toString.call(r); } catch (e) { return Object.prototype.toString.call(e) + ' ' + e.name + ': ' + e.message; } }
+function done(r) { return new Promise(function (res) { r.onsuccess = function () { res(r.result); }; r.onerror = function (e) { e.preventDefault(); e.stopPropagation(); res('ERROR ' + show(r.error)); }; }); }
+(async function () {
+  log('kinds ' + [typeof indexedDB, String(indexedDB), indexedDB.constructor.name, 'databases' in indexedDB, isSecureContext].join(' | '));
+  log('cmp ' + [indexedDB.cmp(1, 2), indexedDB.cmp('a', 1), indexedDB.cmp(new Date(1), 5), indexedDB.cmp([1, 'b'], [1, 'a']), indexedDB.cmp(new Uint8Array([1]), 'z'), indexedDB.cmp(-0, 0)].join(' '));
+  log('cmp errors ' + err(function () { indexedDB.cmp({}, 1); }) + ' | ' + err(function () { indexedDB.cmp(NaN, 1); }) + ' | ' + err(function () { indexedDB.cmp(1); }));
+  log('open errors ' + err(function () { indexedDB.open(); }) + ' | ' + err(function () { indexedDB.open('x', 0); }) + ' | ' + err(function () { indexedDB.open('x', -1); }) + ' | ' + err(function () { indexedDB.open('x', 'a'); }));
+  await done(indexedDB.deleteDatabase('t'));
+  var rq = indexedDB.open('t', 3), order = [];
+  log('request ' + [rq.readyState, String(rq), rq instanceof IDBOpenDBRequest, rq.source, rq.transaction, err(function () { return rq.result; }), err(function () { return rq.error; })].join(' | '));
+  rq.onupgradeneeded = function (e) {
+    var db = rq.result, tx = rq.transaction;
+    order.push('upgrade ' + e.oldVersion + '>' + e.newVersion + ' ' + e.type + ' ' + e.constructor.name + ' ' + tx.mode + ' ' + e.bubbles + ' ' + e.cancelable + ' ' + rq.readyState);
+    var a = db.createObjectStore('people', { keyPath: 'id', autoIncrement: true });
+    a.createIndex('name', 'name'); a.createIndex('mail', 'mail', { unique: true }); a.createIndex('tags', 'tags', { multiEntry: true }); a.createIndex('deep', ['a.b', 'name']);
+    db.createObjectStore('plain'); db.createObjectStore('auto', { autoIncrement: true });
+    order.push('stores ' + show(Array.from(db.objectStoreNames)) + ' ' + String(db.objectStoreNames) + ' indexes ' + show(Array.from(a.indexNames)) + ' ' + show(a.keyPath) + ' ' + a.autoIncrement + ' ' + show(a.index('deep').keyPath) + ' ' + a.index('tags').multiEntry + ' ' + a.index('mail').unique);
+    order.push('refused ' + [err(function () { db.createObjectStore('plain'); }), err(function () { db.createObjectStore('x', { keyPath: 'a b' }); }), err(function () { db.createObjectStore('x', { keyPath: '', autoIncrement: true }); }), err(function () { a.createIndex('name', 'x'); }), err(function () { a.createIndex('y', ['x'], { multiEntry: true }); }), err(function () { db.deleteObjectStore('none'); }), err(function () { db.transaction('plain'); })].join(' | '));
+    tx.oncomplete = function () { order.push('upgrade complete'); };
+  };
+  var db = await done(rq); order.forEach(log);
+  log('db ' + [db.name, db.version, String(db), db.onclose, db.onversionchange, show(await indexedDB.databases())].join(' | '));
+  log('transaction errors ' + [err(function () { db.transaction([]); }), err(function () { db.transaction('none'); }), err(function () { db.transaction('plain', 'x'); }), err(function () { db.createObjectStore('q'); }), err(function () { db.transaction('plain', 'versionchange'); })].join(' | '));
+  var seq = [], tx = db.transaction(['people', 'plain', 'auto'], 'readwrite', { durability: 'relaxed' }), P = tx.objectStore('people');
+  log('tx ' + [tx.mode, tx.durability, tx.error, tx.db === db, show(Array.from(tx.objectStoreNames)), tx.objectStore('people') === P].join(' | '));
+  tx.oncomplete = function (e) { seq.push('complete ' + e.bubbles); }; tx.addEventListener('success', function (e) { seq.push('success at the transaction ' + e.eventPhase); }, true);
+  Promise.resolve().then(function () { seq.push('microtask'); }); setTimeout(function () { seq.push('timeout 0'); }, 0);
+  var r1 = P.add({ name: 'ann', mail: 'a@x', tags: ['p', 'q', 'p'], a: { b: 1 } });
+  r1.onsuccess = function (e) { seq.push('add ' + show(r1.result) + ' ' + e.type + ' ' + (e.target === r1) + ' ' + r1.source.name); Promise.resolve().then(function () { seq.push('microtask of add'); }); };
+  P.add({ name: 'bob', mail: 'b@x', tags: ['q'] }).onsuccess = function (e) { seq.push('add ' + e.target.result); };
+  P.put({ id: 7.5, name: 'cat', mail: 'c@x', tags: 'r' }).onsuccess = function (e) { seq.push('put ' + e.target.result); };
+  P.add({ name: 'dan' }).onsuccess = function (e) { seq.push('add after 7.5: ' + e.target.result); };
+  var bad = P.add({ name: 'eve', mail: 'a@x' }); bad.onerror = function (e) { seq.push('error ' + show(bad.error) + ' ' + e.bubbles + ' ' + e.cancelable); e.preventDefault(); };
+  var bad2 = P.add({ id: 1 }); bad2.onerror = function (e) { seq.push('error ' + show(bad2.error)); e.preventDefault(); };
+  seq.push('refused ' + [err(function () { P.add(1); }), err(function () { P.add({ id: {} }); }), err(function () { P.add({ x: 1 }, 5); }), err(function () { tx.objectStore('plain').add(1); }), err(function () { tx.objectStore('plain').add(1, {}); }), err(function () { tx.objectStore('plain').add(function () {}, 1); }), err(function () { P.get(); }), err(function () { P.get(null); }), err(function () { P.index('none'); }), err(function () { tx.objectStore('none'); })].join(' | '));
+  var pl = tx.objectStore('plain'); [3, 1, 'b', 'a', new Date(5), [1, 2], [1], new Uint8Array([2, 1]).buffer, -Infinity, 2.5].forEach(function (k, i) { pl.put({ i: i, k: k }, k); });
+  tx.objectStore('auto').add('one'); tx.objectStore('auto').add('two', 10); tx.objectStore('auto').add('three');
+  await new Promise(function (r) { var old = tx.oncomplete; tx.oncomplete = function (e) { old(e); setTimeout(r, 20); }; }); seq.forEach(log);
+  log('after ' + [err(function () { tx.objectStore('plain'); }), err(function () { P.get(1); }), err(function () { tx.abort(); }), err(function () { tx.commit(); })].join(' | '));
+  var ro = function (s) { return db.transaction(s).objectStore(s); };
+  log('get ' + show(await done(ro('people').get(1))) + ' ' + show(await done(ro('people').get(99))) + ' ' + show(await done(ro('people').getKey(IDBKeyRange.lowerBound(1, true)))));
+  log('getAll ' + show(await done(ro('people').getAll())) + ' ' + show(await done(ro('people').getAllKeys(IDBKeyRange.bound(1, 7.5), 2))) + ' count ' + show(await done(ro('people').count())) + ' ' + show(await done(ro('people').count(2))));
+  log('getAll options ' + show(await done(ro('people').getAll({ query: IDBKeyRange.lowerBound(1), count: 2, direction: 'prev' }))) + ' ' + ('getAllRecords' in IDBObjectStore.prototype ? show((await done(ro('people').getAllRecords({ count: 2 }))).map(function (r) { return [r.key, r.primaryKey, r.value && r.value.name, r.constructor.name]; })) : 'no getAllRecords'));
+  log('keys in order ' + (await done(ro('plain').getAllKeys())).map(show).join(' ; '));
+  log('auto ' + show(await done(ro('auto').getAllKeys())));
+  log('index ' + show(await done(ro('people').index('tags').getAllKeys())) + ' ' + show(await done(ro('people').index('tags').getAll('q'))) + ' ' + show(await done(ro('people').index('mail').getKey('b@x'))) + ' deep ' + show(await done(ro('people').index('deep').getAllKeys())) + ' ' + show(await done(ro('people').index('tags').count())));
+  for (var dir of ['next', 'nextunique', 'prev', 'prevunique']) await new Promise(function (res) { var acc = [], q = ro('people').index('tags').openCursor(null, dir); q.onsuccess = function () { var c = q.result; if (!c) { log('cursor ' + dir + ' ' + acc.join(' ')); return res(); } acc.push(c.key + ':' + c.primaryKey + ':' + (c.value && c.value.name) + ':' + c.constructor.name + ':' + c.direction); c.continue(); }; });
+  await new Promise(function (res) { var acc = [], t = db.transaction('plain', 'readwrite'), q = t.objectStore('plain').openCursor(); q.onsuccess = function () { var c = q.result; if (!c) return; acc.push(show(c.key)); if (c.key === 1) { c.update({ changed: 1 }); acc.push(err(function () { c.continue(0); }), err(function () { c.advance(0); })); c.advance(2); acc.push(err(function () { c.continue(); })); } else if (c.key === 'a') { c.delete(); c.continue('b'); } else c.continue(); }; t.oncomplete = function () { log('cursor over keys ' + acc.join(' ; ')); res(); }; });
+  log('changed ' + show(await done(ro('plain').get(1))) + ' ' + show(await done(ro('plain').get('a'))));
+  await new Promise(function (res) { var acc = [], t = db.transaction('plain', 'readwrite'), s = t.objectStore('plain'); s.put('gone', 'k').onsuccess = function () { t.abort(); acc.push(t.error + ''); }; var late = s.get('k'); late.onerror = function (e) { acc.push('late ' + show(late.error)); }; t.onabort = function (e) { acc.push('abort ' + e.bubbles + ' ' + show(t.error)); done(ro('plain').get('k')).then(function (v) { acc.push('kept ' + show(v)); log('abort ' + acc.join(' ; ')); res(); }); }; });
+  await new Promise(function (res) { var acc = [], t = db.transaction('people', 'readwrite'), s = t.objectStore('people'), q = s.add({ id: 1 }); q.onerror = function (e) { acc.push('unhandled ' + show(q.error)); }; t.onerror = function (e) { acc.push('bubbled ' + e.target.constructor.name); }; t.onabort = function () { acc.push('aborted ' + show(t.error)); log('constraint ' + acc.join(' ; ')); res(); }; });
+  await new Promise(function (res) { var acc = [], t = db.transaction('people', 'readwrite'), s = t.objectStore('people'); s.get(1).onsuccess = function () { setTimeout(function () { log('inactive ' + err(function () { s.get(1); })); res(); }, 30); }; });
+  var ranges = [IDBKeyRange.only(3), IDBKeyRange.bound(1, 3, true), IDBKeyRange.upperBound('b', true), IDBKeyRange.lowerBound([1])]; log('ranges ' + ranges.map(function (r) { return [show(r.lower), show(r.upper), r.lowerOpen, r.upperOpen, r.includes(3)].join(','); }).join(' ; ') + ' ' + err(function () { IDBKeyRange.bound(3, 1); }) + ' ' + err(function () { IDBKeyRange.only({}); }));
+  await new Promise(function (res) { var acc = [], q2; db.onversionchange = function (e) { acc.push('versionchange ' + e.oldVersion + ' ' + e.newVersion + ' ' + e.constructor.name); }; q2 = indexedDB.open('t', 4); q2.onblocked = function (e) { acc.push('blocked ' + e.oldVersion + ' ' + e.newVersion); db.close(); acc.push(err(function () { db.transaction('plain'); })); }; q2.onupgradeneeded = function (e) { acc.push('upgrade ' + e.oldVersion + ' ' + e.newVersion); q2.transaction.objectStore('people').deleteIndex('deep'); q2.result.deleteObjectStore('auto'); q2.transaction.objectStore('plain').name = 'renamed'; }; q2.onsuccess = function () { db = q2.result; acc.push('open ' + db.version + ' ' + show(Array.from(db.objectStoreNames))); log('versions ' + acc.join(' ; ')); res(); }; });
+  log('older ' + show(await done(indexedDB.open('t', 2))));
+  await new Promise(function (res) { var acc = [], q = indexedDB.open('u', 1); q.onupgradeneeded = function () { q.result.createObjectStore('z'); q.transaction.abort(); acc.push('aborted'); }; q.onerror = function (e) { e.preventDefault(); acc.push(show(q.error) + ' ' + show(q.result === undefined ? 'undefined' : err(function () { return q.result; }))); indexedDB.databases().then(function (d) { acc.push(show(d)); log('upgrade aborted ' + acc.join(' ; ')); res(); }); }; });
+  db.close(); var del = indexedDB.deleteDatabase('t'); del.onsuccess = function (e) { log('deleted ' + e.type + ' ' + e.constructor.name + ' ' + e.oldVersion + ' ' + e.newVersion + ' ' + show(del.result)); indexedDB.databases().then(function (d) { log('left ' + show(d)); log('end'); }); };
+})().catch(function (e) { log('FAILED ' + e.name + ' ' + e.message + ' ' + e.stack); });
+</script>

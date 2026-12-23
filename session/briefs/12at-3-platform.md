@@ -7,7 +7,7 @@ Print it before and after each item. A feature every engine has (Firefox and Saf
 (`navigator.connection`, `userAgentData`, `deviceMemory`, `performance.memory`) pages ask for first: it comes last. In this order:
 
 1. **The small ones pages use most**, each some lines over what is there: `Node.getRootNode` (45%; with `composed`), `Image` and `Option` (40%), `document.all` (37%: a collection that is `undefined` to `typeof`, `==` and a condition; test262's `IsHTMLDDA`),
-   `document.visibilityState` and `hidden` (36%), `requestIdleCallback` and `cancelIdleCallback` (57%: the deadline, `timeout`), `atob` and `btoa`, `queueMicrotask`, `navigator.appVersion`, `plugins` and `mimeTypes` as headless Chromium lists them,
+   `document.visibilityState` and `hidden` (36%), `document.prerendering` (62%: false), `document.featurePolicy` (32%), `requestIdleCallback` and `cancelIdleCallback` (57%: the deadline, `timeout`), `atob` and `btoa`, `queueMicrotask`, `navigator.appVersion`, `plugins` and `mimeTypes` as headless Chromium lists them,
    `javaEnabled`, `pdfViewerEnabled`, `visualViewport`, `screen.orientation`, the bars (`locationbar`, ...), `event.srcElement` and `returnValue` if item 2 has not, `document.elementFromPoint` and `elementsFromPoint` over the shell's own hit test,
    `Element.checkVisibility`, `webkitMatchesSelector`, `self`, `isSecureContext`, `origin`, `crossOriginIsolated`, `document.fonts` (32%) as far as `ready`, `status`, `size`, `check()`, `load()` and iteration over the page's `@font-face` rules go (`FontFace` itself is
    12bb's).
@@ -26,7 +26,7 @@ Print it before and after each item. A feature every engine has (Firefox and Saf
    `upload`, `timeout`, `overrideMimeType`, `on*`; **`navigator.sendBeacon()`** (53%) and `fetch`'s `keepalive` (40%), sent when the page is left too. Streams are another package's (`body` stays away until then).
 7. **`CSS.supports()`** (both forms, over the cascade's own parser: it answers what Ambitious really does), `CSS.escape()`, `CSS.registerProperty()`.
 8. **The rest of `navigator`, `screen`, `history`, `location`**: `permissions.query()` (21%), `Notification.permission` (20%), `userActivation`, `storage.estimate()`, `connection` (52%), `userAgentData` with `getHighEntropyValues()` (63%), `deviceMemory`, `scheduler`,
-   `trustedTypes` (58%): the members that have a true answer in a headless, offline-by-default browser; measure Chromium's. Leave out what would be a pretence (`bluetooth`, `usb`, `serviceWorker`, `getBattery`, ...), so that a page that asks takes its other
+   `trustedTypes` (58%): the members that have a true answer in a headless, offline-by-default browser; measure Chromium's. Leave out what would be a pretence (`bluetooth`, `usb`, `serviceWorker`, `getBattery`, `speechSynthesis` (15%), `navigator.keyboard` and `gpu` (10% each), `AudioContext` (9%), ...), so that a page that asks takes its other
    way, and list it in `docs/limitations.md` as left out.
 
 Gates: a page an area with Chromium's console, again with a collection at every chance; a node-comparable part (`URL`, `URLSearchParams`, `structuredClone`, `atob`) also as `tests/js`-like programs if that is simpler to hold; hostile input (a 50 MB string

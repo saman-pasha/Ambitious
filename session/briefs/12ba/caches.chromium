@@ -1,0 +1,18 @@
+kinds object | [object CacheStorage] | true | CacheStorage
+open [object Cache] | REJECTS [object Error] TypeError: Failed to execute 'open' on 'CacheStorage': 1 argument required, but only 0 present. | keys ["a"] | has true false
+put undefined Response(200 default  text/plain) undefined Response(200 default  text/plain) "hello"
+Failed to load resource: the server responded with a status of 404 (File not found)
+Cache.add() failed for 'http://127.0.0.1:38211/none.txt': Response status 404 is not a successful status (200-299).
+Failed to load resource: the server responded with a status of 404 (File not found)
+Cache.addAll() failed for 'http://127.0.0.1:38211/none.txt': Response status 404 is not a successful status (200-299).
+refused REJECTS [object Error] TypeError: Failed to execute 'put' on 'Cache': parameter 2 is not of type 'Response'. | REJECTS [object Error] TypeError: Failed to execute 'put' on 'Cache': Request method 'POST' is unsupported | REJECTS [object Error] TypeError: Failed to execute 'put' on 'Cache': Request scheme 'ftp' is unsupported | REJECTS [object Error] TypeError: Failed to execute 'put' on 'Cache': Partial response (status code 206) is unsupported | REJECTS [object Error] TypeError: Failed to execute 'put' on 'Cache': Vary header contains * | REJECTS [object Error] TypeError: Failed to execute 'put' on 'Cache': 2 arguments required, but only 1 present. | REJECTS [object Error] TypeError: Failed to execute 'add' on 'Cache': Request failed | REJECTS [object Error] TypeError: Failed to execute 'addAll' on 'Cache': Request failed | REJECTS [object DOMException] InvalidStateError: Failed to execute 'addAll' on 'Cache': Cache.addAll(): duplicate requests (http://127.0.0.1:38211/caches.html) | REJECTS [object Error] TypeError: Failed to execute 'put' on 'Cache': Response body is already used
+keys [Request(GET /one.txt?x=1#frag)]
+add undefined undefined [Request(GET /one.txt?x=1#frag), Request(GET /idb.html), Request(GET /caches.html), Request(GET /idb.html?2)]
+put again undefined "again" [Request(GET /idb.html), Request(GET /caches.html), Request(GET /idb.html?2), Request(GET /one.txt?x=1)]
+matchAll [Response(200 basic /idb.html text/html), Response(200 basic /caches.html text/html), Response(200 basic /idb.html?2 text/html), Response(200 default  text/plain;charset=UTF-8)] [Response(200 basic /idb.html text/html), Response(200 basic /idb.html?2 text/html)] [Request(GET /idb.html)] undefined Response(200 basic /idb.html text/html)
+vary undefined "v2" "v2" [Request(GET /v)]
+over all "again" "of d" undefined undefined
+delete false true true false ["a"]
+deleted while open undefined Response(200 default  text/plain;charset=UTF-8) ["a"]
+storage number number false false
+end

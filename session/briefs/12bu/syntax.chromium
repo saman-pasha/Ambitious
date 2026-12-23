@@ -1,0 +1,136 @@
+Math.PI = 3; Math.PI => 3.141592653589793
+'use strict'; Math.PI = 3 => THROWS TypeError: Cannot assign to read only property 'PI' of object '#<Object>'
+'use strict'; Symbol.iterator = 1 => THROWS TypeError: Cannot assign to read only property 'iterator' of function 'function Symbol() { [native code] }'
+delete Math.PI => false
+Object.isFrozen(Math) => false
+/(a)(b)?/.exec('xaby'); [RegExp.$1, RegExp.$2, RegExp.lastMatch, RegExp['$&'], RegExp.leftContext, RegExp.rightContext, RegExp.lastParen, RegExp.input].join('|') => "a|b|ab|ab|x|y|b|xaby"
+'a1'.replace(/\d/, function () { return RegExp.lastMatch + RegExp['$`']; }) => "a1a"
+class R extends RegExp {} new R('(x)').exec('x'); RegExp.$1 === 'x' => true
+Object.getPrototypeOf(function* () {}).constructor.name => "GeneratorFunction"
+new (Object.getPrototypeOf(function* () {}).constructor)('a', 'yield a')(5).next().value => 5
+Object.getPrototypeOf(async function () {}).constructor.name => "AsyncFunction"
+Object.prototype.toString.call(function* () {}) => "[object GeneratorFunction]"
+Object.prototype.toString.call(async () => 1) => "[object AsyncFunction]"
+String(Object.getPrototypeOf(async function* () {}).prototype) => "[object AsyncGenerator]"
+String.prototype.length => 0
+String.prototype + 'x' => "x"
+Number.prototype.toFixed() => "0"
+Boolean.prototype.valueOf() => false
+Object.prototype.toString.call(Map.prototype) => "[object Map]"
+Int8Array.hasOwnProperty('from') => false
+Object.getPrototypeOf(Int8Array).from.call(Int8Array, [1, 2]).join() => "1,2"
+Object.getPrototypeOf(Int8Array)() => THROWS TypeError: Abstract class TypedArray not directly constructable
+{ using a = { [Symbol.dispose]() { globalThis.d1 = 'disposed'; } }; } globalThis.d1 => "disposed"
+(() => { let s = ''; { using a = { [Symbol.dispose]() { s += 'a'; } }, b = { [Symbol.dispose]() { s += 'b'; } }; s += '-'; } return s; })() => "-ba"
+try { using a = { [Symbol.dispose]() { throw 1; } }; throw 2; } catch (e) { [e.name, e.error, e.suppressed, e.message].join() } => "SuppressedError,1,2,An error was suppressed during disposal"
+using = 3; using => 3
+{ using x = null; String(x) } => "null"
+{ using x = {}; } => THROWS TypeError: Symbol(Symbol.dispose) is not a function
+new DisposableStack().disposed => false
+Array.fromAsync([1]) instanceof Promise => true
+Promise.try(() => 1) instanceof Promise => true
+new Float16Array([1.1, 70000, 5.96e-8]).join() => "1.099609375,Infinity,5.960464477539063e-8"
+Math.f16round(1.1) => 1.099609375
+Math.sumPrecise([1e20, 0.1, -1e20]) => 0.1
+new Uint8Array([1, 250]).toBase64() => "Afo="
+Uint8Array.fromBase64('AfoB_-', { alphabet: 'base64url', lastChunkHandling: 'loose' }).join() => "1,250,1,255"
+Uint8Array.fromHex('0aff').toHex() => "0aff"
+Uint8Array.fromHex('0a0') => THROWS SyntaxError: Input string must contain hex characters in even length
+RegExp.escape('a.b-c 1') => "\\x61\\.b\\x2dc\\x201"
+Error.isError(new TypeError) => true
+Error.isError({ __proto__: Error.prototype }) => false
+JSON.stringify({ a: JSON.rawJSON('1.0') }) => "{\"a\":1.0}"
+JSON.parse('[1.0]', (k, v, c) => c.source || v) => 1.0
+Atomics.pause() => undefined
+Iterator.concat([1], [2, 3]).toArray().join() => "1,2,3"
+Iterator.zip([[1, 2], [3, 4]]).toArray().join(';') => "1,3;2,4"
+[1, 2].values().join('-') => "1-2"
+[1, 2].values().includes(2) => true
+new Map([[1, 2]]).getOrInsert(3, 4) => 4
+new WeakMap().getOrInsertComputed({}, () => 7) => 7
+new Intl.DurationFormat('en', { style: 'long' }).format({ hours: 1, minutes: 2 }) => "1 hour, 2 minutes"
+new Intl.Locale('fa').getTextInfo().direction => "rtl"
+new Intl.Locale('de').getWeekInfo().firstDay => 1
+new Intl.Locale('en').textInfo => undefined
+Temporal.PlainDate.from('2024-02-29').add({ years: 1 }).toString() => "2025-02-28"
+Temporal.Duration.from('PT1H30M').total('minutes') => 90
+Temporal.Instant.fromEpochMilliseconds(0).toString() => "1970-01-01T00:00:00Z"
+new Date(0).toTemporalInstant().epochMilliseconds => 0
+typeof WebAssembly.instantiate => "function"
+/(?<y>\d{4})-|(?<y>\d\d)\//.exec('12/').groups.y => "12"
+/(?i:a)b/.test('Ab') => true
+/[\p{L}--[a-z]]/v.test('a') => false
+/\p{Script_Extensions=Arabic}/u.test('\u060c') => true
+'aXbX'.replaceAll('X', '$&$&') => "aXXbXX"
+'ab'.at(-1) => "b"
+'\ud800'.isWellFormed() => false
+Object.groupBy([1, 2, 3], x => x % 2 ? 'odd' : 'even').odd.join() => "1,3"
+[3, 1, 2].toSorted().join() => "1,2,3"
+structuredClone(new Map([[1, { a: 1 }]])).get(1).a => 1
+a: { break a; } 1 => 1
+label: function f() {} 1 => 1
+var let = 1; let => 1
+0777 => 511
+'use strict'; 0777 => THROWS SyntaxError: Octal literals are not allowed in strict mode.
+08.5 => 8.5
+1_000 => 1000
+1__0 => THROWS SyntaxError: Only one underscore is allowed as numeric separator
+0b101n => 5n
+x => {}\n/1/.source => "1"
+async () => { for await (x of []) ; } 1 => THROWS SyntaxError: Unexpected number
+import.meta => THROWS SyntaxError: Cannot use 'import.meta' outside a module
+import('data:text/javascript,1') instanceof Promise => true
+import.source => THROWS SyntaxError: Unexpected identifier 'source'
+new.target => THROWS SyntaxError: new.target expression is not allowed here
+({ a: 1, a: 2, __proto__: null }).a => 2
+({ __proto__: 1, __proto__: 2 }) => THROWS SyntaxError: Duplicate __proto__ fields are not allowed in object literals
+class A { static #x = 1; static t(o) { return #x in o; } } A.t(A) => true
+class A { accessor x = 1; } => THROWS SyntaxError: Unexpected identifier 'x'
+class A { static { this.y = 3; } } A.y => 3
+@dec class A {} => THROWS SyntaxError: Invalid or unexpected token
+(function f(a, b = 1, ...c) {}).length => 1
+(function () { return typeof arguments.callee; })() => "function"
+(function () { 'use strict'; return arguments.callee; })() => THROWS TypeError: 'caller', 'callee', and 'arguments' properties may not be accessed on strict mode functions or the arguments objects for calls to them
+Function('/*', '*/){').toString() => THROWS SyntaxError: Unexpected end of arg string
+new Function('a', 'b', 'return a + b').toString() => "function anonymous(a,b\n) {\nreturn a + b\n}"
+eval('var q9 = 1; delete q9') => true
+typeof document.all => "undefined"
+document.all == null => true
+void 0 ?? 1 || 2 => THROWS SyntaxError: Unexpected token '||'
+(void 0 ?? 1) || 2 => 1
+a?.b => THROWS ReferenceError: a is not defined
+null?.a.b.c => undefined
+delete null?.a => true
+new Date(2024, 0, 31).toLocaleDateString('en-US') => "1/31/2024"
+(1e21).toLocaleString('en') => "1,000,000,000,000,000,000,000"
+(123.456).toFixed(1) => "123.5"
+[1, [2, [3]]].flat(Infinity).join() => "1,2,3"
+Array.from({ length: 2 }, (_, i) => i).join() => "0,1"
+[,1].hasOwnProperty(0) => false
+[1, 2, 3].copyWithin(0, 1).join() => "2,3,3"
+[..'ab'].length => THROWS SyntaxError: Unexpected token '.'
+[...'a\ud83d\ude00'].length => 2
+Object.getOwnPropertyNames(function () {}).join() => "length,name,prototype"
+Object.getOwnPropertyNames(() => 1).join() => "length,name"
+Object.getOwnPropertyNames(class { static a() {} }).join() => "length,name,prototype,a"
+Object.keys(globalThis).length > 0 => true
+(function () { return this === globalThis; })() => true
+Reflect.ownKeys(Error('x')).join() => "stack,message"
+Object.getOwnPropertyDescriptor(Error('x'), 'stack') !== undefined => true
+Error('a', { cause: 1 }).cause => 1
+try { null.x } catch (e) { e.message } => "Cannot read properties of null (reading 'x')"
+try { undefined_name } catch (e) { e.message } => "undefined_name is not defined"
+try { ({}).x.y } catch (e) { e.message } => "Cannot read properties of undefined (reading 'y')"
+try { (1)() } catch (e) { e.message } => "1 is not a function"
+try { new (() => 1) } catch (e) { e.message } => "(intermediate value) is not a constructor"
+try { [].reduce((a, b) => a) } catch (e) { e.message } => "Reduce of empty array with no initial value"
+try { 'x'.repeat(-1) } catch (e) { e.message } => "Invalid count value: -1"
+try { BigInt(1.5) } catch (e) { e.message } => "The number 1.5 cannot be converted to a BigInt because it is not an integer"
+try { 1n + 1 } catch (e) { e.message } => "Cannot mix BigInt and other types, use explicit conversions"
+try { JSON.parse('{a') } catch (e) { e.message } => "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+try { decodeURIComponent('%') } catch (e) { e.message } => "URI malformed"
+try { null[Symbol.iterator] } catch (e) { e.message } => "object null is not iterable (cannot read property Symbol(Symbol.iterator))"
+try { let [a] = null } catch (e) { e.message } => "null is not iterable"
+try { let { a } = null } catch (e) { e.message } => "Cannot destructure property 'a' of 'null' as it is null."
+try { for (let x of 5) ; } catch (e) { e.message } => "5 is not iterable"
+try { class A { constructor() { this.x; } } A() } catch (e) { e.message } => "Class constructor A cannot be invoked without 'new'"

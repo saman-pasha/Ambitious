@@ -9,7 +9,7 @@ Your evidence is in `/tmp/claude-0/s/892025117140/scratchpad/briefs/12bt/` (Chro
 
 **Each item is a step of its own**: finish it with its gates, commit it as `READY: ...`, then go on. In this order:
 
-1. **One evaluator of media queries** (Media Queries 4 and 5), a unit of its own, `src/css/media.c`, called by the cascade (`css_media_matches` in `css.c`: today's knows no range, no `rem`, no `or`, no value of `hover` or `pointer`), by `matchMedia` and its
+1. **One evaluator of media queries** (Media Queries 4 and 5), a unit of its own, `src/css/media.c`, called by the cascade (`css_media_matches` in `css.c`: today's knows no range, no `rem`, no `or`, no value of `hover` or `pointer`), by `matchMedia` (its own evaluator knows ranges and `rem`, but no `or`, no parentheses within parentheses, no `calc()`, `vw`, `ch`) and its
    `.media` text (`src/script/window.c`), by `media` attributes, `@import`, `<picture>` and `sizes` (`src/net/net.c`), and the CSSOM's `mediaText`. The whole grammar: ranges from either side, `and`/`or`/`not` and parentheses nested, what is unknown (`<general-enclosed>`, which is neither
    true nor false), `not all` for a query that does not parse, `calc()` and every unit (of the initial font, not the root's), ratios as numbers, `only`. Every feature Chromium 159 has, with its headless answer (`-webkit-min-device-pixel-ratio`, `resolution`, `display-mode`, `update`,
    `any-pointer`, `prefers-contrast`, `forced-colors`, `scripting`, `overflow-block`, `color-gamut`, `device-width`, ...); the preferences of `css_set_env` and the scale of `--scale` still decide theirs. A query's change after the page is laid out at another width still works.

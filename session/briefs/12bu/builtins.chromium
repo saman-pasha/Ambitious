@@ -1,0 +1,3167 @@
+global Object function
+Object.length number c 1
+Object.name string c Object
+Object.prototype object  [object Object]
+Object.prototype.constructor function wc 1 "Object"
+Object.prototype.__defineGetter__ function wc 2 "__defineGetter__"
+Object.prototype.__defineGetter__.length number c 2
+Object.prototype.__defineGetter__.name string c __defineGetter__
+proto Object.prototype.__defineGetter__
+Object.prototype.__defineGetter__.__proto__.length number c 0
+Object.prototype.__defineGetter__.__proto__.name string c 
+Object.prototype.__defineGetter__.__proto__.constructor function wc 1 "Function"
+Object.prototype.__defineGetter__.__proto__.constructor.length number c 1
+Object.prototype.__defineGetter__.__proto__.constructor.name string c Function
+Object.prototype.__defineGetter__.__proto__.constructor.prototype function  0 ""
+Object.prototype.__defineGetter__.__proto__.apply function wc 2 "apply"
+Object.prototype.__defineGetter__.__proto__.apply.length number c 2
+Object.prototype.__defineGetter__.__proto__.apply.name string c apply
+Object.prototype.__defineGetter__.__proto__.bind function wc 1 "bind"
+Object.prototype.__defineGetter__.__proto__.bind.length number c 1
+Object.prototype.__defineGetter__.__proto__.bind.name string c bind
+Object.prototype.__defineGetter__.__proto__.call function wc 1 "call"
+Object.prototype.__defineGetter__.__proto__.call.length number c 1
+Object.prototype.__defineGetter__.__proto__.call.name string c call
+Object.prototype.__defineGetter__.__proto__.toString function wc 0 "toString"
+Object.prototype.__defineGetter__.__proto__.toString.length number c 0
+Object.prototype.__defineGetter__.__proto__.toString.name string c toString
+get Object.prototype.__defineGetter__.__proto__.arguments function c 0 "get arguments"
+Object.prototype.__defineGetter__.__proto__.arguments.length number c 0
+Object.prototype.__defineGetter__.__proto__.arguments.name string c get arguments
+set Object.prototype.__defineGetter__.__proto__.arguments function c 1 "set arguments"
+Object.prototype.__defineGetter__.__proto__.arguments.length number c 1
+Object.prototype.__defineGetter__.__proto__.arguments.name string c set arguments
+get Object.prototype.__defineGetter__.__proto__.caller function c 0 "get caller"
+Object.prototype.__defineGetter__.__proto__.caller.length number c 0
+Object.prototype.__defineGetter__.__proto__.caller.name string c get caller
+set Object.prototype.__defineGetter__.__proto__.caller function c 1 "set caller"
+Object.prototype.__defineGetter__.__proto__.caller.length number c 1
+Object.prototype.__defineGetter__.__proto__.caller.name string c set caller
+Object.prototype.__defineGetter__.__proto__.[Symbol.hasInstance] function  1 "[Symbol.hasInstance]"
+Object.prototype.__defineGetter__.__proto__.[Symbol.hasInstance].length number c 1
+Object.prototype.__defineGetter__.__proto__.[Symbol.hasInstance].name string c [Symbol.hasInstance]
+Object.prototype.__defineSetter__ function wc 2 "__defineSetter__"
+Object.prototype.__defineSetter__.length number c 2
+Object.prototype.__defineSetter__.name string c __defineSetter__
+Object.prototype.hasOwnProperty function wc 1 "hasOwnProperty"
+Object.prototype.hasOwnProperty.length number c 1
+Object.prototype.hasOwnProperty.name string c hasOwnProperty
+Object.prototype.__lookupGetter__ function wc 1 "__lookupGetter__"
+Object.prototype.__lookupGetter__.length number c 1
+Object.prototype.__lookupGetter__.name string c __lookupGetter__
+Object.prototype.__lookupSetter__ function wc 1 "__lookupSetter__"
+Object.prototype.__lookupSetter__.length number c 1
+Object.prototype.__lookupSetter__.name string c __lookupSetter__
+Object.prototype.isPrototypeOf function wc 1 "isPrototypeOf"
+Object.prototype.isPrototypeOf.length number c 1
+Object.prototype.isPrototypeOf.name string c isPrototypeOf
+Object.prototype.propertyIsEnumerable function wc 1 "propertyIsEnumerable"
+Object.prototype.propertyIsEnumerable.length number c 1
+Object.prototype.propertyIsEnumerable.name string c propertyIsEnumerable
+Object.prototype.toString function wc 0 "toString"
+Object.prototype.toString.length number c 0
+Object.prototype.toString.name string c toString
+Object.prototype.valueOf function wc 0 "valueOf"
+Object.prototype.valueOf.length number c 0
+Object.prototype.valueOf.name string c valueOf
+get Object.prototype.__proto__ function c 0 "get __proto__"
+Object.prototype.__proto__.length number c 0
+Object.prototype.__proto__.name string c get __proto__
+set Object.prototype.__proto__ function c 1 "set __proto__"
+Object.prototype.__proto__.length number c 1
+Object.prototype.__proto__.name string c set __proto__
+Object.prototype.toLocaleString function wc 0 "toLocaleString"
+Object.prototype.toLocaleString.length number c 0
+Object.prototype.toLocaleString.name string c toLocaleString
+Object.assign function wc 2 "assign"
+Object.assign.length number c 2
+Object.assign.name string c assign
+Object.getOwnPropertyDescriptor function wc 2 "getOwnPropertyDescriptor"
+Object.getOwnPropertyDescriptor.length number c 2
+Object.getOwnPropertyDescriptor.name string c getOwnPropertyDescriptor
+Object.getOwnPropertyDescriptors function wc 1 "getOwnPropertyDescriptors"
+Object.getOwnPropertyDescriptors.length number c 1
+Object.getOwnPropertyDescriptors.name string c getOwnPropertyDescriptors
+Object.getOwnPropertyNames function wc 1 "getOwnPropertyNames"
+Object.getOwnPropertyNames.length number c 1
+Object.getOwnPropertyNames.name string c getOwnPropertyNames
+Object.getOwnPropertySymbols function wc 1 "getOwnPropertySymbols"
+Object.getOwnPropertySymbols.length number c 1
+Object.getOwnPropertySymbols.name string c getOwnPropertySymbols
+Object.hasOwn function wc 2 "hasOwn"
+Object.hasOwn.length number c 2
+Object.hasOwn.name string c hasOwn
+Object.is function wc 2 "is"
+Object.is.length number c 2
+Object.is.name string c is
+Object.preventExtensions function wc 1 "preventExtensions"
+Object.preventExtensions.length number c 1
+Object.preventExtensions.name string c preventExtensions
+Object.seal function wc 1 "seal"
+Object.seal.length number c 1
+Object.seal.name string c seal
+Object.create function wc 2 "create"
+Object.create.length number c 2
+Object.create.name string c create
+Object.defineProperties function wc 2 "defineProperties"
+Object.defineProperties.length number c 2
+Object.defineProperties.name string c defineProperties
+Object.defineProperty function wc 3 "defineProperty"
+Object.defineProperty.length number c 3
+Object.defineProperty.name string c defineProperty
+Object.freeze function wc 1 "freeze"
+Object.freeze.length number c 1
+Object.freeze.name string c freeze
+Object.getPrototypeOf function wc 1 "getPrototypeOf"
+Object.getPrototypeOf.length number c 1
+Object.getPrototypeOf.name string c getPrototypeOf
+Object.setPrototypeOf function wc 2 "setPrototypeOf"
+Object.setPrototypeOf.length number c 2
+Object.setPrototypeOf.name string c setPrototypeOf
+Object.isExtensible function wc 1 "isExtensible"
+Object.isExtensible.length number c 1
+Object.isExtensible.name string c isExtensible
+Object.isFrozen function wc 1 "isFrozen"
+Object.isFrozen.length number c 1
+Object.isFrozen.name string c isFrozen
+Object.isSealed function wc 1 "isSealed"
+Object.isSealed.length number c 1
+Object.isSealed.name string c isSealed
+Object.keys function wc 1 "keys"
+Object.keys.length number c 1
+Object.keys.name string c keys
+Object.entries function wc 1 "entries"
+Object.entries.length number c 1
+Object.entries.name string c entries
+Object.fromEntries function wc 1 "fromEntries"
+Object.fromEntries.length number c 1
+Object.fromEntries.name string c fromEntries
+Object.values function wc 1 "values"
+Object.values.length number c 1
+Object.values.name string c values
+Object.groupBy function wc 2 "groupBy"
+Object.groupBy.length number c 2
+Object.groupBy.name string c groupBy
+global Function function
+global Array function
+Array.length number c 1
+Array.name string c Array
+Array.prototype object  [object Array]
+Array.prototype.length number w 0
+Array.prototype.constructor function wc 1 "Array"
+Array.prototype.at function wc 1 "at"
+Array.prototype.at.length number c 1
+Array.prototype.at.name string c at
+Array.prototype.concat function wc 1 "concat"
+Array.prototype.concat.length number c 1
+Array.prototype.concat.name string c concat
+Array.prototype.copyWithin function wc 2 "copyWithin"
+Array.prototype.copyWithin.length number c 2
+Array.prototype.copyWithin.name string c copyWithin
+Array.prototype.fill function wc 1 "fill"
+Array.prototype.fill.length number c 1
+Array.prototype.fill.name string c fill
+Array.prototype.find function wc 1 "find"
+Array.prototype.find.length number c 1
+Array.prototype.find.name string c find
+Array.prototype.findIndex function wc 1 "findIndex"
+Array.prototype.findIndex.length number c 1
+Array.prototype.findIndex.name string c findIndex
+Array.prototype.findLast function wc 1 "findLast"
+Array.prototype.findLast.length number c 1
+Array.prototype.findLast.name string c findLast
+Array.prototype.findLastIndex function wc 1 "findLastIndex"
+Array.prototype.findLastIndex.length number c 1
+Array.prototype.findLastIndex.name string c findLastIndex
+Array.prototype.lastIndexOf function wc 1 "lastIndexOf"
+Array.prototype.lastIndexOf.length number c 1
+Array.prototype.lastIndexOf.name string c lastIndexOf
+Array.prototype.pop function wc 0 "pop"
+Array.prototype.pop.length number c 0
+Array.prototype.pop.name string c pop
+Array.prototype.push function wc 1 "push"
+Array.prototype.push.length number c 1
+Array.prototype.push.name string c push
+Array.prototype.reverse function wc 0 "reverse"
+Array.prototype.reverse.length number c 0
+Array.prototype.reverse.name string c reverse
+Array.prototype.shift function wc 0 "shift"
+Array.prototype.shift.length number c 0
+Array.prototype.shift.name string c shift
+Array.prototype.unshift function wc 1 "unshift"
+Array.prototype.unshift.length number c 1
+Array.prototype.unshift.name string c unshift
+Array.prototype.slice function wc 2 "slice"
+Array.prototype.slice.length number c 2
+Array.prototype.slice.name string c slice
+Array.prototype.sort function wc 1 "sort"
+Array.prototype.sort.length number c 1
+Array.prototype.sort.name string c sort
+Array.prototype.splice function wc 2 "splice"
+Array.prototype.splice.length number c 2
+Array.prototype.splice.name string c splice
+Array.prototype.includes function wc 1 "includes"
+Array.prototype.includes.length number c 1
+Array.prototype.includes.name string c includes
+Array.prototype.indexOf function wc 1 "indexOf"
+Array.prototype.indexOf.length number c 1
+Array.prototype.indexOf.name string c indexOf
+Array.prototype.join function wc 1 "join"
+Array.prototype.join.length number c 1
+Array.prototype.join.name string c join
+Array.prototype.keys function wc 0 "keys"
+Array.prototype.keys.length number c 0
+Array.prototype.keys.name string c keys
+Array.prototype.entries function wc 0 "entries"
+Array.prototype.entries.length number c 0
+Array.prototype.entries.name string c entries
+Array.prototype.values function wc 0 "values"
+Array.prototype.values.length number c 0
+Array.prototype.values.name string c values
+Array.prototype.forEach function wc 1 "forEach"
+Array.prototype.forEach.length number c 1
+Array.prototype.forEach.name string c forEach
+Array.prototype.filter function wc 1 "filter"
+Array.prototype.filter.length number c 1
+Array.prototype.filter.name string c filter
+Array.prototype.flat function wc 0 "flat"
+Array.prototype.flat.length number c 0
+Array.prototype.flat.name string c flat
+Array.prototype.flatMap function wc 1 "flatMap"
+Array.prototype.flatMap.length number c 1
+Array.prototype.flatMap.name string c flatMap
+Array.prototype.map function wc 1 "map"
+Array.prototype.map.length number c 1
+Array.prototype.map.name string c map
+Array.prototype.every function wc 1 "every"
+Array.prototype.every.length number c 1
+Array.prototype.every.name string c every
+Array.prototype.some function wc 1 "some"
+Array.prototype.some.length number c 1
+Array.prototype.some.name string c some
+Array.prototype.reduce function wc 1 "reduce"
+Array.prototype.reduce.length number c 1
+Array.prototype.reduce.name string c reduce
+Array.prototype.reduceRight function wc 1 "reduceRight"
+Array.prototype.reduceRight.length number c 1
+Array.prototype.reduceRight.name string c reduceRight
+Array.prototype.toReversed function wc 0 "toReversed"
+Array.prototype.toReversed.length number c 0
+Array.prototype.toReversed.name string c toReversed
+Array.prototype.toSorted function wc 1 "toSorted"
+Array.prototype.toSorted.length number c 1
+Array.prototype.toSorted.name string c toSorted
+Array.prototype.toSpliced function wc 2 "toSpliced"
+Array.prototype.toSpliced.length number c 2
+Array.prototype.toSpliced.name string c toSpliced
+Array.prototype.with function wc 2 "with"
+Array.prototype.with.length number c 2
+Array.prototype.with.name string c with
+Array.prototype.toLocaleString function wc 0 "toLocaleString"
+Array.prototype.toLocaleString.length number c 0
+Array.prototype.toLocaleString.name string c toLocaleString
+Array.prototype.toString function wc 0 "toString"
+Array.prototype.toString.length number c 0
+Array.prototype.toString.name string c toString
+Array.prototype.[Symbol.iterator] function wc 0 "values"
+Array.prototype.[Symbol.unscopables] object c [object Object]
+Array.prototype.[Symbol.unscopables].at boolean wec true
+Array.prototype.[Symbol.unscopables].copyWithin boolean wec true
+Array.prototype.[Symbol.unscopables].entries boolean wec true
+Array.prototype.[Symbol.unscopables].fill boolean wec true
+Array.prototype.[Symbol.unscopables].find boolean wec true
+Array.prototype.[Symbol.unscopables].findIndex boolean wec true
+Array.prototype.[Symbol.unscopables].findLast boolean wec true
+Array.prototype.[Symbol.unscopables].findLastIndex boolean wec true
+Array.prototype.[Symbol.unscopables].flat boolean wec true
+Array.prototype.[Symbol.unscopables].flatMap boolean wec true
+Array.prototype.[Symbol.unscopables].includes boolean wec true
+Array.prototype.[Symbol.unscopables].keys boolean wec true
+Array.prototype.[Symbol.unscopables].toReversed boolean wec true
+Array.prototype.[Symbol.unscopables].toSorted boolean wec true
+Array.prototype.[Symbol.unscopables].toSpliced boolean wec true
+Array.prototype.[Symbol.unscopables].values boolean wec true
+Array.isArray function wc 1 "isArray"
+Array.isArray.length number c 1
+Array.isArray.name string c isArray
+Array.from function wc 1 "from"
+Array.from.length number c 1
+Array.from.name string c from
+Array.fromAsync function wc 1 "fromAsync"
+Array.fromAsync.length number c 1
+Array.fromAsync.name string c fromAsync
+Array.of function wc 0 "of"
+Array.of.length number c 0
+Array.of.name string c of
+get Array.[Symbol.species] function c 0 "get [Symbol.species]"
+Array.[Symbol.species].length number c 0
+Array.[Symbol.species].name string c get [Symbol.species]
+global String function
+String.length number c 1
+String.name string c String
+String.prototype object  [object String]
+String.prototype.length number  0
+String.prototype.constructor function wc 1 "String"
+String.prototype.anchor function wc 1 "anchor"
+String.prototype.anchor.length number c 1
+String.prototype.anchor.name string c anchor
+String.prototype.at function wc 1 "at"
+String.prototype.at.length number c 1
+String.prototype.at.name string c at
+String.prototype.big function wc 0 "big"
+String.prototype.big.length number c 0
+String.prototype.big.name string c big
+String.prototype.blink function wc 0 "blink"
+String.prototype.blink.length number c 0
+String.prototype.blink.name string c blink
+String.prototype.bold function wc 0 "bold"
+String.prototype.bold.length number c 0
+String.prototype.bold.name string c bold
+String.prototype.charAt function wc 1 "charAt"
+String.prototype.charAt.length number c 1
+String.prototype.charAt.name string c charAt
+String.prototype.charCodeAt function wc 1 "charCodeAt"
+String.prototype.charCodeAt.length number c 1
+String.prototype.charCodeAt.name string c charCodeAt
+String.prototype.codePointAt function wc 1 "codePointAt"
+String.prototype.codePointAt.length number c 1
+String.prototype.codePointAt.name string c codePointAt
+String.prototype.concat function wc 1 "concat"
+String.prototype.concat.length number c 1
+String.prototype.concat.name string c concat
+String.prototype.endsWith function wc 1 "endsWith"
+String.prototype.endsWith.length number c 1
+String.prototype.endsWith.name string c endsWith
+String.prototype.fontcolor function wc 1 "fontcolor"
+String.prototype.fontcolor.length number c 1
+String.prototype.fontcolor.name string c fontcolor
+String.prototype.fontsize function wc 1 "fontsize"
+String.prototype.fontsize.length number c 1
+String.prototype.fontsize.name string c fontsize
+String.prototype.fixed function wc 0 "fixed"
+String.prototype.fixed.length number c 0
+String.prototype.fixed.name string c fixed
+String.prototype.includes function wc 1 "includes"
+String.prototype.includes.length number c 1
+String.prototype.includes.name string c includes
+String.prototype.indexOf function wc 1 "indexOf"
+String.prototype.indexOf.length number c 1
+String.prototype.indexOf.name string c indexOf
+String.prototype.isWellFormed function wc 0 "isWellFormed"
+String.prototype.isWellFormed.length number c 0
+String.prototype.isWellFormed.name string c isWellFormed
+String.prototype.italics function wc 0 "italics"
+String.prototype.italics.length number c 0
+String.prototype.italics.name string c italics
+String.prototype.lastIndexOf function wc 1 "lastIndexOf"
+String.prototype.lastIndexOf.length number c 1
+String.prototype.lastIndexOf.name string c lastIndexOf
+String.prototype.link function wc 1 "link"
+String.prototype.link.length number c 1
+String.prototype.link.name string c link
+String.prototype.localeCompare function wc 1 "localeCompare"
+String.prototype.localeCompare.length number c 1
+String.prototype.localeCompare.name string c localeCompare
+String.prototype.match function wc 1 "match"
+String.prototype.match.length number c 1
+String.prototype.match.name string c match
+String.prototype.matchAll function wc 1 "matchAll"
+String.prototype.matchAll.length number c 1
+String.prototype.matchAll.name string c matchAll
+String.prototype.normalize function wc 0 "normalize"
+String.prototype.normalize.length number c 0
+String.prototype.normalize.name string c normalize
+String.prototype.padEnd function wc 1 "padEnd"
+String.prototype.padEnd.length number c 1
+String.prototype.padEnd.name string c padEnd
+String.prototype.padStart function wc 1 "padStart"
+String.prototype.padStart.length number c 1
+String.prototype.padStart.name string c padStart
+String.prototype.repeat function wc 1 "repeat"
+String.prototype.repeat.length number c 1
+String.prototype.repeat.name string c repeat
+String.prototype.replace function wc 2 "replace"
+String.prototype.replace.length number c 2
+String.prototype.replace.name string c replace
+String.prototype.replaceAll function wc 2 "replaceAll"
+String.prototype.replaceAll.length number c 2
+String.prototype.replaceAll.name string c replaceAll
+String.prototype.search function wc 1 "search"
+String.prototype.search.length number c 1
+String.prototype.search.name string c search
+String.prototype.slice function wc 2 "slice"
+String.prototype.slice.length number c 2
+String.prototype.slice.name string c slice
+String.prototype.small function wc 0 "small"
+String.prototype.small.length number c 0
+String.prototype.small.name string c small
+String.prototype.split function wc 2 "split"
+String.prototype.split.length number c 2
+String.prototype.split.name string c split
+String.prototype.strike function wc 0 "strike"
+String.prototype.strike.length number c 0
+String.prototype.strike.name string c strike
+String.prototype.sub function wc 0 "sub"
+String.prototype.sub.length number c 0
+String.prototype.sub.name string c sub
+String.prototype.substr function wc 2 "substr"
+String.prototype.substr.length number c 2
+String.prototype.substr.name string c substr
+String.prototype.substring function wc 2 "substring"
+String.prototype.substring.length number c 2
+String.prototype.substring.name string c substring
+String.prototype.sup function wc 0 "sup"
+String.prototype.sup.length number c 0
+String.prototype.sup.name string c sup
+String.prototype.startsWith function wc 1 "startsWith"
+String.prototype.startsWith.length number c 1
+String.prototype.startsWith.name string c startsWith
+String.prototype.toString function wc 0 "toString"
+String.prototype.toString.length number c 0
+String.prototype.toString.name string c toString
+String.prototype.toWellFormed function wc 0 "toWellFormed"
+String.prototype.toWellFormed.length number c 0
+String.prototype.toWellFormed.name string c toWellFormed
+String.prototype.trim function wc 0 "trim"
+String.prototype.trim.length number c 0
+String.prototype.trim.name string c trim
+String.prototype.trimStart function wc 0 "trimStart"
+String.prototype.trimStart.length number c 0
+String.prototype.trimStart.name string c trimStart
+String.prototype.trimLeft function wc 0 "trimStart"
+String.prototype.trimEnd function wc 0 "trimEnd"
+String.prototype.trimEnd.length number c 0
+String.prototype.trimEnd.name string c trimEnd
+String.prototype.trimRight function wc 0 "trimEnd"
+String.prototype.toLocaleLowerCase function wc 0 "toLocaleLowerCase"
+String.prototype.toLocaleLowerCase.length number c 0
+String.prototype.toLocaleLowerCase.name string c toLocaleLowerCase
+String.prototype.toLocaleUpperCase function wc 0 "toLocaleUpperCase"
+String.prototype.toLocaleUpperCase.length number c 0
+String.prototype.toLocaleUpperCase.name string c toLocaleUpperCase
+String.prototype.toLowerCase function wc 0 "toLowerCase"
+String.prototype.toLowerCase.length number c 0
+String.prototype.toLowerCase.name string c toLowerCase
+String.prototype.toUpperCase function wc 0 "toUpperCase"
+String.prototype.toUpperCase.length number c 0
+String.prototype.toUpperCase.name string c toUpperCase
+String.prototype.valueOf function wc 0 "valueOf"
+String.prototype.valueOf.length number c 0
+String.prototype.valueOf.name string c valueOf
+String.prototype.[Symbol.iterator] function wc 0 "[Symbol.iterator]"
+String.prototype.[Symbol.iterator].length number c 0
+String.prototype.[Symbol.iterator].name string c [Symbol.iterator]
+String.fromCharCode function wc 1 "fromCharCode"
+String.fromCharCode.length number c 1
+String.fromCharCode.name string c fromCharCode
+String.fromCodePoint function wc 1 "fromCodePoint"
+String.fromCodePoint.length number c 1
+String.fromCodePoint.name string c fromCodePoint
+String.raw function wc 1 "raw"
+String.raw.length number c 1
+String.raw.name string c raw
+global Number function
+Number.length number c 1
+Number.name string c Number
+Number.prototype object  [object Number]
+Number.prototype.constructor function wc 1 "Number"
+Number.prototype.toExponential function wc 1 "toExponential"
+Number.prototype.toExponential.length number c 1
+Number.prototype.toExponential.name string c toExponential
+Number.prototype.toFixed function wc 1 "toFixed"
+Number.prototype.toFixed.length number c 1
+Number.prototype.toFixed.name string c toFixed
+Number.prototype.toPrecision function wc 1 "toPrecision"
+Number.prototype.toPrecision.length number c 1
+Number.prototype.toPrecision.name string c toPrecision
+Number.prototype.toString function wc 1 "toString"
+Number.prototype.toString.length number c 1
+Number.prototype.toString.name string c toString
+Number.prototype.valueOf function wc 0 "valueOf"
+Number.prototype.valueOf.length number c 0
+Number.prototype.valueOf.name string c valueOf
+Number.prototype.toLocaleString function wc 0 "toLocaleString"
+Number.prototype.toLocaleString.length number c 0
+Number.prototype.toLocaleString.name string c toLocaleString
+Number.isFinite function wc 1 "isFinite"
+Number.isFinite.length number c 1
+Number.isFinite.name string c isFinite
+Number.isInteger function wc 1 "isInteger"
+Number.isInteger.length number c 1
+Number.isInteger.name string c isInteger
+Number.isNaN function wc 1 "isNaN"
+Number.isNaN.length number c 1
+Number.isNaN.name string c isNaN
+Number.isSafeInteger function wc 1 "isSafeInteger"
+Number.isSafeInteger.length number c 1
+Number.isSafeInteger.name string c isSafeInteger
+Number.parseFloat function wc 1 "parseFloat"
+Number.parseFloat.length number c 1
+Number.parseFloat.name string c parseFloat
+Number.parseInt function wc 2 "parseInt"
+Number.parseInt.length number c 2
+Number.parseInt.name string c parseInt
+Number.MAX_VALUE number  1.7976931348623157e+308
+Number.MIN_VALUE number  5e-324
+Number.NaN number  NaN
+Number.NEGATIVE_INFINITY number  -Infinity
+Number.POSITIVE_INFINITY number  Infinity
+Number.MAX_SAFE_INTEGER number  9007199254740991
+Number.MIN_SAFE_INTEGER number  -9007199254740991
+Number.EPSILON number  2.220446049250313e-16
+global Boolean function
+Boolean.length number c 1
+Boolean.name string c Boolean
+Boolean.prototype object  [object Boolean]
+Boolean.prototype.constructor function wc 1 "Boolean"
+Boolean.prototype.toString function wc 0 "toString"
+Boolean.prototype.toString.length number c 0
+Boolean.prototype.toString.name string c toString
+Boolean.prototype.valueOf function wc 0 "valueOf"
+Boolean.prototype.valueOf.length number c 0
+Boolean.prototype.valueOf.name string c valueOf
+global Symbol function
+Symbol.length number c 0
+Symbol.name string c Symbol
+Symbol.prototype object  [object Symbol]
+Symbol.prototype.constructor function wc 0 "Symbol"
+Symbol.prototype.toString function wc 0 "toString"
+Symbol.prototype.toString.length number c 0
+Symbol.prototype.toString.name string c toString
+Symbol.prototype.valueOf function wc 0 "valueOf"
+Symbol.prototype.valueOf.length number c 0
+Symbol.prototype.valueOf.name string c valueOf
+get Symbol.prototype.description function c 0 "get description"
+Symbol.prototype.description.length number c 0
+Symbol.prototype.description.name string c get description
+Symbol.prototype.[Symbol.toStringTag] string c Symbol
+Symbol.prototype.[Symbol.toPrimitive] function c 1 "[Symbol.toPrimitive]"
+Symbol.prototype.[Symbol.toPrimitive].length number c 1
+Symbol.prototype.[Symbol.toPrimitive].name string c [Symbol.toPrimitive]
+Symbol.for function wc 1 "for"
+Symbol.for.length number c 1
+Symbol.for.name string c for
+Symbol.keyFor function wc 1 "keyFor"
+Symbol.keyFor.length number c 1
+Symbol.keyFor.name string c keyFor
+Symbol.asyncIterator symbol  Symbol(Symbol.asyncIterator)
+Symbol.hasInstance symbol  Symbol(Symbol.hasInstance)
+Symbol.isConcatSpreadable symbol  Symbol(Symbol.isConcatSpreadable)
+Symbol.iterator symbol  Symbol(Symbol.iterator)
+Symbol.match symbol  Symbol(Symbol.match)
+Symbol.matchAll symbol  Symbol(Symbol.matchAll)
+Symbol.replace symbol  Symbol(Symbol.replace)
+Symbol.search symbol  Symbol(Symbol.search)
+Symbol.species symbol  Symbol(Symbol.species)
+Symbol.split symbol  Symbol(Symbol.split)
+Symbol.toPrimitive symbol  Symbol(Symbol.toPrimitive)
+Symbol.toStringTag symbol  Symbol(Symbol.toStringTag)
+Symbol.unscopables symbol  Symbol(Symbol.unscopables)
+Symbol.dispose symbol  Symbol(Symbol.dispose)
+Symbol.asyncDispose symbol  Symbol(Symbol.asyncDispose)
+global BigInt function
+BigInt.length number c 1
+BigInt.name string c BigInt
+BigInt.prototype object  [object BigInt]
+BigInt.prototype.constructor function wc 1 "BigInt"
+BigInt.prototype.toLocaleString function wc 0 "toLocaleString"
+BigInt.prototype.toLocaleString.length number c 0
+BigInt.prototype.toLocaleString.name string c toLocaleString
+BigInt.prototype.toString function wc 0 "toString"
+BigInt.prototype.toString.length number c 0
+BigInt.prototype.toString.name string c toString
+BigInt.prototype.valueOf function wc 0 "valueOf"
+BigInt.prototype.valueOf.length number c 0
+BigInt.prototype.valueOf.name string c valueOf
+BigInt.prototype.[Symbol.toStringTag] string c BigInt
+BigInt.asUintN function wc 2 "asUintN"
+BigInt.asUintN.length number c 2
+BigInt.asUintN.name string c asUintN
+BigInt.asIntN function wc 2 "asIntN"
+BigInt.asIntN.length number c 2
+BigInt.asIntN.name string c asIntN
+global Math object
+Math.abs function wc 1 "abs"
+Math.abs.length number c 1
+Math.abs.name string c abs
+Math.acos function wc 1 "acos"
+Math.acos.length number c 1
+Math.acos.name string c acos
+Math.acosh function wc 1 "acosh"
+Math.acosh.length number c 1
+Math.acosh.name string c acosh
+Math.asin function wc 1 "asin"
+Math.asin.length number c 1
+Math.asin.name string c asin
+Math.asinh function wc 1 "asinh"
+Math.asinh.length number c 1
+Math.asinh.name string c asinh
+Math.atan function wc 1 "atan"
+Math.atan.length number c 1
+Math.atan.name string c atan
+Math.atanh function wc 1 "atanh"
+Math.atanh.length number c 1
+Math.atanh.name string c atanh
+Math.atan2 function wc 2 "atan2"
+Math.atan2.length number c 2
+Math.atan2.name string c atan2
+Math.ceil function wc 1 "ceil"
+Math.ceil.length number c 1
+Math.ceil.name string c ceil
+Math.cbrt function wc 1 "cbrt"
+Math.cbrt.length number c 1
+Math.cbrt.name string c cbrt
+Math.expm1 function wc 1 "expm1"
+Math.expm1.length number c 1
+Math.expm1.name string c expm1
+Math.clz32 function wc 1 "clz32"
+Math.clz32.length number c 1
+Math.clz32.name string c clz32
+Math.cos function wc 1 "cos"
+Math.cos.length number c 1
+Math.cos.name string c cos
+Math.cosh function wc 1 "cosh"
+Math.cosh.length number c 1
+Math.cosh.name string c cosh
+Math.exp function wc 1 "exp"
+Math.exp.length number c 1
+Math.exp.name string c exp
+Math.floor function wc 1 "floor"
+Math.floor.length number c 1
+Math.floor.name string c floor
+Math.f16round function wc 1 "f16round"
+Math.f16round.length number c 1
+Math.f16round.name string c f16round
+Math.fround function wc 1 "fround"
+Math.fround.length number c 1
+Math.fround.name string c fround
+Math.hypot function wc 2 "hypot"
+Math.hypot.length number c 2
+Math.hypot.name string c hypot
+Math.imul function wc 2 "imul"
+Math.imul.length number c 2
+Math.imul.name string c imul
+Math.log function wc 1 "log"
+Math.log.length number c 1
+Math.log.name string c log
+Math.log1p function wc 1 "log1p"
+Math.log1p.length number c 1
+Math.log1p.name string c log1p
+Math.log2 function wc 1 "log2"
+Math.log2.length number c 1
+Math.log2.name string c log2
+Math.log10 function wc 1 "log10"
+Math.log10.length number c 1
+Math.log10.name string c log10
+Math.max function wc 2 "max"
+Math.max.length number c 2
+Math.max.name string c max
+Math.min function wc 2 "min"
+Math.min.length number c 2
+Math.min.name string c min
+Math.pow function wc 2 "pow"
+Math.pow.length number c 2
+Math.pow.name string c pow
+Math.random function wc 0 "random"
+Math.random.length number c 0
+Math.random.name string c random
+Math.round function wc 1 "round"
+Math.round.length number c 1
+Math.round.name string c round
+Math.sign function wc 1 "sign"
+Math.sign.length number c 1
+Math.sign.name string c sign
+Math.sin function wc 1 "sin"
+Math.sin.length number c 1
+Math.sin.name string c sin
+Math.sinh function wc 1 "sinh"
+Math.sinh.length number c 1
+Math.sinh.name string c sinh
+Math.sqrt function wc 1 "sqrt"
+Math.sqrt.length number c 1
+Math.sqrt.name string c sqrt
+Math.sumPrecise function wc 1 "sumPrecise"
+Math.sumPrecise.length number c 1
+Math.sumPrecise.name string c sumPrecise
+Math.tan function wc 1 "tan"
+Math.tan.length number c 1
+Math.tan.name string c tan
+Math.tanh function wc 1 "tanh"
+Math.tanh.length number c 1
+Math.tanh.name string c tanh
+Math.trunc function wc 1 "trunc"
+Math.trunc.length number c 1
+Math.trunc.name string c trunc
+Math.E number  2.718281828459045
+Math.LN10 number  2.302585092994046
+Math.LN2 number  0.6931471805599453
+Math.LOG10E number  0.4342944819032518
+Math.LOG2E number  1.4426950408889634
+Math.PI number  3.141592653589793
+Math.SQRT1_2 number  0.7071067811865476
+Math.SQRT2 number  1.4142135623730951
+Math.[Symbol.toStringTag] string c Math
+global JSON object
+JSON.parse function wc 2 "parse"
+JSON.parse.length number c 2
+JSON.parse.name string c parse
+JSON.stringify function wc 3 "stringify"
+JSON.stringify.length number c 3
+JSON.stringify.name string c stringify
+JSON.rawJSON function wc 1 "rawJSON"
+JSON.rawJSON.length number c 1
+JSON.rawJSON.name string c rawJSON
+JSON.isRawJSON function wc 1 "isRawJSON"
+JSON.isRawJSON.length number c 1
+JSON.isRawJSON.name string c isRawJSON
+JSON.[Symbol.toStringTag] string c JSON
+global Reflect object
+Reflect.defineProperty function wc 3 "defineProperty"
+Reflect.defineProperty.length number c 3
+Reflect.defineProperty.name string c defineProperty
+Reflect.deleteProperty function wc 2 "deleteProperty"
+Reflect.deleteProperty.length number c 2
+Reflect.deleteProperty.name string c deleteProperty
+Reflect.apply function wc 3 "apply"
+Reflect.apply.length number c 3
+Reflect.apply.name string c apply
+Reflect.construct function wc 2 "construct"
+Reflect.construct.length number c 2
+Reflect.construct.name string c construct
+Reflect.get function wc 2 "get"
+Reflect.get.length number c 2
+Reflect.get.name string c get
+Reflect.getOwnPropertyDescriptor function wc 2 "getOwnPropertyDescriptor"
+Reflect.getOwnPropertyDescriptor.length number c 2
+Reflect.getOwnPropertyDescriptor.name string c getOwnPropertyDescriptor
+Reflect.getPrototypeOf function wc 1 "getPrototypeOf"
+Reflect.getPrototypeOf.length number c 1
+Reflect.getPrototypeOf.name string c getPrototypeOf
+Reflect.has function wc 2 "has"
+Reflect.has.length number c 2
+Reflect.has.name string c has
+Reflect.isExtensible function wc 1 "isExtensible"
+Reflect.isExtensible.length number c 1
+Reflect.isExtensible.name string c isExtensible
+Reflect.ownKeys function wc 1 "ownKeys"
+Reflect.ownKeys.length number c 1
+Reflect.ownKeys.name string c ownKeys
+Reflect.preventExtensions function wc 1 "preventExtensions"
+Reflect.preventExtensions.length number c 1
+Reflect.preventExtensions.name string c preventExtensions
+Reflect.set function wc 3 "set"
+Reflect.set.length number c 3
+Reflect.set.name string c set
+Reflect.setPrototypeOf function wc 2 "setPrototypeOf"
+Reflect.setPrototypeOf.length number c 2
+Reflect.setPrototypeOf.name string c setPrototypeOf
+Reflect.[Symbol.toStringTag] string c Reflect
+global Proxy function
+Proxy.length number c 2
+Proxy.name string c Proxy
+Proxy.revocable function wc 2 "revocable"
+Proxy.revocable.length number c 2
+Proxy.revocable.name string c revocable
+global Promise function
+Promise.length number c 1
+Promise.name string c Promise
+Promise.prototype object  [object Promise]
+Promise.prototype.constructor function wc 1 "Promise"
+Promise.prototype.then function wc 2 "then"
+Promise.prototype.then.length number c 2
+Promise.prototype.then.name string c then
+Promise.prototype.catch function wc 1 "catch"
+Promise.prototype.catch.length number c 1
+Promise.prototype.catch.name string c catch
+Promise.prototype.finally function wc 1 "finally"
+Promise.prototype.finally.length number c 1
+Promise.prototype.finally.name string c finally
+Promise.prototype.[Symbol.toStringTag] string c Promise
+Promise.all function wc 1 "all"
+Promise.all.length number c 1
+Promise.all.name string c all
+Promise.allSettled function wc 1 "allSettled"
+Promise.allSettled.length number c 1
+Promise.allSettled.name string c allSettled
+Promise.any function wc 1 "any"
+Promise.any.length number c 1
+Promise.any.name string c any
+Promise.race function wc 1 "race"
+Promise.race.length number c 1
+Promise.race.name string c race
+Promise.resolve function wc 1 "resolve"
+Promise.resolve.length number c 1
+Promise.resolve.name string c resolve
+Promise.reject function wc 1 "reject"
+Promise.reject.length number c 1
+Promise.reject.name string c reject
+Promise.withResolvers function wc 0 "withResolvers"
+Promise.withResolvers.length number c 0
+Promise.withResolvers.name string c withResolvers
+Promise.try function wc 1 "try"
+Promise.try.length number c 1
+Promise.try.name string c try
+get Promise.[Symbol.species] function c 0 "get [Symbol.species]"
+Promise.[Symbol.species].length number c 0
+Promise.[Symbol.species].name string c get [Symbol.species]
+global Map function
+Map.length number c 0
+Map.name string c Map
+Map.prototype object  [object Map]
+Map.prototype.constructor function wc 0 "Map"
+Map.prototype.get function wc 1 "get"
+Map.prototype.get.length number c 1
+Map.prototype.get.name string c get
+Map.prototype.set function wc 2 "set"
+Map.prototype.set.length number c 2
+Map.prototype.set.name string c set
+Map.prototype.has function wc 1 "has"
+Map.prototype.has.length number c 1
+Map.prototype.has.name string c has
+Map.prototype.delete function wc 1 "delete"
+Map.prototype.delete.length number c 1
+Map.prototype.delete.name string c delete
+Map.prototype.clear function wc 0 "clear"
+Map.prototype.clear.length number c 0
+Map.prototype.clear.name string c clear
+Map.prototype.entries function wc 0 "entries"
+Map.prototype.entries.length number c 0
+Map.prototype.entries.name string c entries
+Map.prototype.forEach function wc 1 "forEach"
+Map.prototype.forEach.length number c 1
+Map.prototype.forEach.name string c forEach
+Map.prototype.keys function wc 0 "keys"
+Map.prototype.keys.length number c 0
+Map.prototype.keys.name string c keys
+get Map.prototype.size function c 0 "get size"
+Map.prototype.size.length number c 0
+Map.prototype.size.name string c get size
+Map.prototype.values function wc 0 "values"
+Map.prototype.values.length number c 0
+Map.prototype.values.name string c values
+Map.prototype.getOrInsert function wc 2 "getOrInsert"
+Map.prototype.getOrInsert.length number c 2
+Map.prototype.getOrInsert.name string c getOrInsert
+Map.prototype.getOrInsertComputed function wc 2 "getOrInsertComputed"
+Map.prototype.getOrInsertComputed.length number c 2
+Map.prototype.getOrInsertComputed.name string c getOrInsertComputed
+Map.prototype.[Symbol.toStringTag] string c Map
+Map.prototype.[Symbol.iterator] function wc 0 "entries"
+Map.groupBy function wc 2 "groupBy"
+Map.groupBy.length number c 2
+Map.groupBy.name string c groupBy
+get Map.[Symbol.species] function c 0 "get [Symbol.species]"
+Map.[Symbol.species].length number c 0
+Map.[Symbol.species].name string c get [Symbol.species]
+global Set function
+Set.length number c 0
+Set.name string c Set
+Set.prototype object  [object Set]
+Set.prototype.constructor function wc 0 "Set"
+Set.prototype.has function wc 1 "has"
+Set.prototype.has.length number c 1
+Set.prototype.has.name string c has
+Set.prototype.add function wc 1 "add"
+Set.prototype.add.length number c 1
+Set.prototype.add.name string c add
+Set.prototype.delete function wc 1 "delete"
+Set.prototype.delete.length number c 1
+Set.prototype.delete.name string c delete
+Set.prototype.difference function wc 1 "difference"
+Set.prototype.difference.length number c 1
+Set.prototype.difference.name string c difference
+Set.prototype.clear function wc 0 "clear"
+Set.prototype.clear.length number c 0
+Set.prototype.clear.name string c clear
+Set.prototype.entries function wc 0 "entries"
+Set.prototype.entries.length number c 0
+Set.prototype.entries.name string c entries
+Set.prototype.forEach function wc 1 "forEach"
+Set.prototype.forEach.length number c 1
+Set.prototype.forEach.name string c forEach
+Set.prototype.intersection function wc 1 "intersection"
+Set.prototype.intersection.length number c 1
+Set.prototype.intersection.name string c intersection
+Set.prototype.isSubsetOf function wc 1 "isSubsetOf"
+Set.prototype.isSubsetOf.length number c 1
+Set.prototype.isSubsetOf.name string c isSubsetOf
+Set.prototype.isSupersetOf function wc 1 "isSupersetOf"
+Set.prototype.isSupersetOf.length number c 1
+Set.prototype.isSupersetOf.name string c isSupersetOf
+Set.prototype.isDisjointFrom function wc 1 "isDisjointFrom"
+Set.prototype.isDisjointFrom.length number c 1
+Set.prototype.isDisjointFrom.name string c isDisjointFrom
+get Set.prototype.size function c 0 "get size"
+Set.prototype.size.length number c 0
+Set.prototype.size.name string c get size
+Set.prototype.symmetricDifference function wc 1 "symmetricDifference"
+Set.prototype.symmetricDifference.length number c 1
+Set.prototype.symmetricDifference.name string c symmetricDifference
+Set.prototype.union function wc 1 "union"
+Set.prototype.union.length number c 1
+Set.prototype.union.name string c union
+Set.prototype.values function wc 0 "values"
+Set.prototype.values.length number c 0
+Set.prototype.values.name string c values
+Set.prototype.keys function wc 0 "values"
+Set.prototype.[Symbol.toStringTag] string c Set
+Set.prototype.[Symbol.iterator] function wc 0 "values"
+get Set.[Symbol.species] function c 0 "get [Symbol.species]"
+Set.[Symbol.species].length number c 0
+Set.[Symbol.species].name string c get [Symbol.species]
+global WeakMap function
+WeakMap.length number c 0
+WeakMap.name string c WeakMap
+WeakMap.prototype object  [object WeakMap]
+WeakMap.prototype.constructor function wc 0 "WeakMap"
+WeakMap.prototype.delete function wc 1 "delete"
+WeakMap.prototype.delete.length number c 1
+WeakMap.prototype.delete.name string c delete
+WeakMap.prototype.get function wc 1 "get"
+WeakMap.prototype.get.length number c 1
+WeakMap.prototype.get.name string c get
+WeakMap.prototype.set function wc 2 "set"
+WeakMap.prototype.set.length number c 2
+WeakMap.prototype.set.name string c set
+WeakMap.prototype.has function wc 1 "has"
+WeakMap.prototype.has.length number c 1
+WeakMap.prototype.has.name string c has
+WeakMap.prototype.getOrInsert function wc 2 "getOrInsert"
+WeakMap.prototype.getOrInsert.length number c 2
+WeakMap.prototype.getOrInsert.name string c getOrInsert
+WeakMap.prototype.getOrInsertComputed function wc 2 "getOrInsertComputed"
+WeakMap.prototype.getOrInsertComputed.length number c 2
+WeakMap.prototype.getOrInsertComputed.name string c getOrInsertComputed
+WeakMap.prototype.[Symbol.toStringTag] string c WeakMap
+global WeakSet function
+WeakSet.length number c 0
+WeakSet.name string c WeakSet
+WeakSet.prototype object  [object WeakSet]
+WeakSet.prototype.constructor function wc 0 "WeakSet"
+WeakSet.prototype.delete function wc 1 "delete"
+WeakSet.prototype.delete.length number c 1
+WeakSet.prototype.delete.name string c delete
+WeakSet.prototype.has function wc 1 "has"
+WeakSet.prototype.has.length number c 1
+WeakSet.prototype.has.name string c has
+WeakSet.prototype.add function wc 1 "add"
+WeakSet.prototype.add.length number c 1
+WeakSet.prototype.add.name string c add
+WeakSet.prototype.[Symbol.toStringTag] string c WeakSet
+global WeakRef function
+WeakRef.length number c 1
+WeakRef.name string c WeakRef
+WeakRef.prototype object  [object WeakRef]
+WeakRef.prototype.constructor function wc 1 "WeakRef"
+WeakRef.prototype.deref function wc 0 "deref"
+WeakRef.prototype.deref.length number c 0
+WeakRef.prototype.deref.name string c deref
+WeakRef.prototype.[Symbol.toStringTag] string c WeakRef
+global FinalizationRegistry function
+FinalizationRegistry.length number c 1
+FinalizationRegistry.name string c FinalizationRegistry
+FinalizationRegistry.prototype object  [object FinalizationRegistry]
+FinalizationRegistry.prototype.constructor function wc 1 "FinalizationRegistry"
+FinalizationRegistry.prototype.register function wc 2 "register"
+FinalizationRegistry.prototype.register.length number c 2
+FinalizationRegistry.prototype.register.name string c register
+FinalizationRegistry.prototype.unregister function wc 1 "unregister"
+FinalizationRegistry.prototype.unregister.length number c 1
+FinalizationRegistry.prototype.unregister.name string c unregister
+FinalizationRegistry.prototype.[Symbol.toStringTag] string c FinalizationRegistry
+global Date function
+Date.length number c 7
+Date.name string c Date
+Date.prototype object  [object Object]
+Date.prototype.constructor function wc 7 "Date"
+Date.prototype.toString function wc 0 "toString"
+Date.prototype.toString.length number c 0
+Date.prototype.toString.name string c toString
+Date.prototype.toDateString function wc 0 "toDateString"
+Date.prototype.toDateString.length number c 0
+Date.prototype.toDateString.name string c toDateString
+Date.prototype.toTimeString function wc 0 "toTimeString"
+Date.prototype.toTimeString.length number c 0
+Date.prototype.toTimeString.name string c toTimeString
+Date.prototype.toISOString function wc 0 "toISOString"
+Date.prototype.toISOString.length number c 0
+Date.prototype.toISOString.name string c toISOString
+Date.prototype.toUTCString function wc 0 "toUTCString"
+Date.prototype.toUTCString.length number c 0
+Date.prototype.toUTCString.name string c toUTCString
+Date.prototype.toGMTString function wc 0 "toUTCString"
+Date.prototype.getDate function wc 0 "getDate"
+Date.prototype.getDate.length number c 0
+Date.prototype.getDate.name string c getDate
+Date.prototype.setDate function wc 1 "setDate"
+Date.prototype.setDate.length number c 1
+Date.prototype.setDate.name string c setDate
+Date.prototype.getDay function wc 0 "getDay"
+Date.prototype.getDay.length number c 0
+Date.prototype.getDay.name string c getDay
+Date.prototype.getFullYear function wc 0 "getFullYear"
+Date.prototype.getFullYear.length number c 0
+Date.prototype.getFullYear.name string c getFullYear
+Date.prototype.setFullYear function wc 3 "setFullYear"
+Date.prototype.setFullYear.length number c 3
+Date.prototype.setFullYear.name string c setFullYear
+Date.prototype.getHours function wc 0 "getHours"
+Date.prototype.getHours.length number c 0
+Date.prototype.getHours.name string c getHours
+Date.prototype.setHours function wc 4 "setHours"
+Date.prototype.setHours.length number c 4
+Date.prototype.setHours.name string c setHours
+Date.prototype.getMilliseconds function wc 0 "getMilliseconds"
+Date.prototype.getMilliseconds.length number c 0
+Date.prototype.getMilliseconds.name string c getMilliseconds
+Date.prototype.setMilliseconds function wc 1 "setMilliseconds"
+Date.prototype.setMilliseconds.length number c 1
+Date.prototype.setMilliseconds.name string c setMilliseconds
+Date.prototype.getMinutes function wc 0 "getMinutes"
+Date.prototype.getMinutes.length number c 0
+Date.prototype.getMinutes.name string c getMinutes
+Date.prototype.setMinutes function wc 3 "setMinutes"
+Date.prototype.setMinutes.length number c 3
+Date.prototype.setMinutes.name string c setMinutes
+Date.prototype.getMonth function wc 0 "getMonth"
+Date.prototype.getMonth.length number c 0
+Date.prototype.getMonth.name string c getMonth
+Date.prototype.setMonth function wc 2 "setMonth"
+Date.prototype.setMonth.length number c 2
+Date.prototype.setMonth.name string c setMonth
+Date.prototype.getSeconds function wc 0 "getSeconds"
+Date.prototype.getSeconds.length number c 0
+Date.prototype.getSeconds.name string c getSeconds
+Date.prototype.setSeconds function wc 2 "setSeconds"
+Date.prototype.setSeconds.length number c 2
+Date.prototype.setSeconds.name string c setSeconds
+Date.prototype.getTime function wc 0 "getTime"
+Date.prototype.getTime.length number c 0
+Date.prototype.getTime.name string c getTime
+Date.prototype.setTime function wc 1 "setTime"
+Date.prototype.setTime.length number c 1
+Date.prototype.setTime.name string c setTime
+Date.prototype.getTimezoneOffset function wc 0 "getTimezoneOffset"
+Date.prototype.getTimezoneOffset.length number c 0
+Date.prototype.getTimezoneOffset.name string c getTimezoneOffset
+Date.prototype.getUTCDate function wc 0 "getUTCDate"
+Date.prototype.getUTCDate.length number c 0
+Date.prototype.getUTCDate.name string c getUTCDate
+Date.prototype.setUTCDate function wc 1 "setUTCDate"
+Date.prototype.setUTCDate.length number c 1
+Date.prototype.setUTCDate.name string c setUTCDate
+Date.prototype.getUTCDay function wc 0 "getUTCDay"
+Date.prototype.getUTCDay.length number c 0
+Date.prototype.getUTCDay.name string c getUTCDay
+Date.prototype.getUTCFullYear function wc 0 "getUTCFullYear"
+Date.prototype.getUTCFullYear.length number c 0
+Date.prototype.getUTCFullYear.name string c getUTCFullYear
+Date.prototype.setUTCFullYear function wc 3 "setUTCFullYear"
+Date.prototype.setUTCFullYear.length number c 3
+Date.prototype.setUTCFullYear.name string c setUTCFullYear
+Date.prototype.getUTCHours function wc 0 "getUTCHours"
+Date.prototype.getUTCHours.length number c 0
+Date.prototype.getUTCHours.name string c getUTCHours
+Date.prototype.setUTCHours function wc 4 "setUTCHours"
+Date.prototype.setUTCHours.length number c 4
+Date.prototype.setUTCHours.name string c setUTCHours
+Date.prototype.getUTCMilliseconds function wc 0 "getUTCMilliseconds"
+Date.prototype.getUTCMilliseconds.length number c 0
+Date.prototype.getUTCMilliseconds.name string c getUTCMilliseconds
+Date.prototype.setUTCMilliseconds function wc 1 "setUTCMilliseconds"
+Date.prototype.setUTCMilliseconds.length number c 1
+Date.prototype.setUTCMilliseconds.name string c setUTCMilliseconds
+Date.prototype.getUTCMinutes function wc 0 "getUTCMinutes"
+Date.prototype.getUTCMinutes.length number c 0
+Date.prototype.getUTCMinutes.name string c getUTCMinutes
+Date.prototype.setUTCMinutes function wc 3 "setUTCMinutes"
+Date.prototype.setUTCMinutes.length number c 3
+Date.prototype.setUTCMinutes.name string c setUTCMinutes
+Date.prototype.getUTCMonth function wc 0 "getUTCMonth"
+Date.prototype.getUTCMonth.length number c 0
+Date.prototype.getUTCMonth.name string c getUTCMonth
+Date.prototype.setUTCMonth function wc 2 "setUTCMonth"
+Date.prototype.setUTCMonth.length number c 2
+Date.prototype.setUTCMonth.name string c setUTCMonth
+Date.prototype.getUTCSeconds function wc 0 "getUTCSeconds"
+Date.prototype.getUTCSeconds.length number c 0
+Date.prototype.getUTCSeconds.name string c getUTCSeconds
+Date.prototype.setUTCSeconds function wc 2 "setUTCSeconds"
+Date.prototype.setUTCSeconds.length number c 2
+Date.prototype.setUTCSeconds.name string c setUTCSeconds
+Date.prototype.valueOf function wc 0 "valueOf"
+Date.prototype.valueOf.length number c 0
+Date.prototype.valueOf.name string c valueOf
+Date.prototype.getYear function wc 0 "getYear"
+Date.prototype.getYear.length number c 0
+Date.prototype.getYear.name string c getYear
+Date.prototype.setYear function wc 1 "setYear"
+Date.prototype.setYear.length number c 1
+Date.prototype.setYear.name string c setYear
+Date.prototype.toJSON function wc 1 "toJSON"
+Date.prototype.toJSON.length number c 1
+Date.prototype.toJSON.name string c toJSON
+Date.prototype.toLocaleString function wc 0 "toLocaleString"
+Date.prototype.toLocaleString.length number c 0
+Date.prototype.toLocaleString.name string c toLocaleString
+Date.prototype.toLocaleDateString function wc 0 "toLocaleDateString"
+Date.prototype.toLocaleDateString.length number c 0
+Date.prototype.toLocaleDateString.name string c toLocaleDateString
+Date.prototype.toLocaleTimeString function wc 0 "toLocaleTimeString"
+Date.prototype.toLocaleTimeString.length number c 0
+Date.prototype.toLocaleTimeString.name string c toLocaleTimeString
+Date.prototype.toTemporalInstant function wc 0 "toTemporalInstant"
+Date.prototype.toTemporalInstant.length number c 0
+Date.prototype.toTemporalInstant.name string c toTemporalInstant
+Date.prototype.[Symbol.toPrimitive] function c 1 "[Symbol.toPrimitive]"
+Date.prototype.[Symbol.toPrimitive].length number c 1
+Date.prototype.[Symbol.toPrimitive].name string c [Symbol.toPrimitive]
+Date.now function wc 0 "now"
+Date.now.length number c 0
+Date.now.name string c now
+Date.parse function wc 1 "parse"
+Date.parse.length number c 1
+Date.parse.name string c parse
+Date.UTC function wc 7 "UTC"
+Date.UTC.length number c 7
+Date.UTC.name string c UTC
+global RegExp function
+RegExp.length number c 2
+RegExp.name string c RegExp
+RegExp.prototype object  [object Object]
+RegExp.prototype.constructor function wc 2 "RegExp"
+RegExp.prototype.exec function wc 1 "exec"
+RegExp.prototype.exec.length number c 1
+RegExp.prototype.exec.name string c exec
+get RegExp.prototype.dotAll function c 0 "get dotAll"
+RegExp.prototype.dotAll.length number c 0
+RegExp.prototype.dotAll.name string c get dotAll
+get RegExp.prototype.flags function c 0 "get flags"
+RegExp.prototype.flags.length number c 0
+RegExp.prototype.flags.name string c get flags
+get RegExp.prototype.global function c 0 "get global"
+RegExp.prototype.global.length number c 0
+RegExp.prototype.global.name string c get global
+get RegExp.prototype.hasIndices function c 0 "get hasIndices"
+RegExp.prototype.hasIndices.length number c 0
+RegExp.prototype.hasIndices.name string c get hasIndices
+get RegExp.prototype.ignoreCase function c 0 "get ignoreCase"
+RegExp.prototype.ignoreCase.length number c 0
+RegExp.prototype.ignoreCase.name string c get ignoreCase
+get RegExp.prototype.multiline function c 0 "get multiline"
+RegExp.prototype.multiline.length number c 0
+RegExp.prototype.multiline.name string c get multiline
+get RegExp.prototype.source function c 0 "get source"
+RegExp.prototype.source.length number c 0
+RegExp.prototype.source.name string c get source
+get RegExp.prototype.sticky function c 0 "get sticky"
+RegExp.prototype.sticky.length number c 0
+RegExp.prototype.sticky.name string c get sticky
+get RegExp.prototype.unicode function c 0 "get unicode"
+RegExp.prototype.unicode.length number c 0
+RegExp.prototype.unicode.name string c get unicode
+get RegExp.prototype.unicodeSets function c 0 "get unicodeSets"
+RegExp.prototype.unicodeSets.length number c 0
+RegExp.prototype.unicodeSets.name string c get unicodeSets
+RegExp.prototype.compile function wc 2 "compile"
+RegExp.prototype.compile.length number c 2
+RegExp.prototype.compile.name string c compile
+RegExp.prototype.toString function wc 0 "toString"
+RegExp.prototype.toString.length number c 0
+RegExp.prototype.toString.name string c toString
+RegExp.prototype.test function wc 1 "test"
+RegExp.prototype.test.length number c 1
+RegExp.prototype.test.name string c test
+RegExp.prototype.[Symbol.match] function wc 1 "[Symbol.match]"
+RegExp.prototype.[Symbol.match].length number c 1
+RegExp.prototype.[Symbol.match].name string c [Symbol.match]
+RegExp.prototype.[Symbol.matchAll] function wc 1 "[Symbol.matchAll]"
+RegExp.prototype.[Symbol.matchAll].length number c 1
+RegExp.prototype.[Symbol.matchAll].name string c [Symbol.matchAll]
+RegExp.prototype.[Symbol.replace] function wc 2 "[Symbol.replace]"
+RegExp.prototype.[Symbol.replace].length number c 2
+RegExp.prototype.[Symbol.replace].name string c [Symbol.replace]
+RegExp.prototype.[Symbol.search] function wc 1 "[Symbol.search]"
+RegExp.prototype.[Symbol.search].length number c 1
+RegExp.prototype.[Symbol.search].name string c [Symbol.search]
+RegExp.prototype.[Symbol.split] function wc 2 "[Symbol.split]"
+RegExp.prototype.[Symbol.split].length number c 2
+RegExp.prototype.[Symbol.split].name string c [Symbol.split]
+get RegExp.input function c 0 "get input"
+RegExp.input.length number c 0
+RegExp.input.name string c get input
+set RegExp.input function c 1 "set input"
+RegExp.input.length number c 1
+RegExp.input.name string c set input
+get RegExp.$_ function c 0 "get $_"
+RegExp.$_.length number c 0
+RegExp.$_.name string c get $_
+set RegExp.$_ function c 1 "set $_"
+RegExp.$_.length number c 1
+RegExp.$_.name string c set $_
+get RegExp.lastMatch function c 0 "get lastMatch"
+RegExp.lastMatch.length number c 0
+RegExp.lastMatch.name string c get lastMatch
+set RegExp.lastMatch function c 1 "set lastMatch"
+RegExp.lastMatch.length number c 1
+RegExp.lastMatch.name string c set lastMatch
+get RegExp.$& function c 0 "get $&"
+RegExp.$&.length number c 0
+RegExp.$&.name string c get $&
+set RegExp.$& function c 1 "set $&"
+RegExp.$&.length number c 1
+RegExp.$&.name string c set $&
+get RegExp.lastParen function c 0 "get lastParen"
+RegExp.lastParen.length number c 0
+RegExp.lastParen.name string c get lastParen
+set RegExp.lastParen function c 1 "set lastParen"
+RegExp.lastParen.length number c 1
+RegExp.lastParen.name string c set lastParen
+get RegExp.$+ function c 0 "get $+"
+RegExp.$+.length number c 0
+RegExp.$+.name string c get $+
+set RegExp.$+ function c 1 "set $+"
+RegExp.$+.length number c 1
+RegExp.$+.name string c set $+
+get RegExp.leftContext function c 0 "get leftContext"
+RegExp.leftContext.length number c 0
+RegExp.leftContext.name string c get leftContext
+set RegExp.leftContext function c 1 "set leftContext"
+RegExp.leftContext.length number c 1
+RegExp.leftContext.name string c set leftContext
+get RegExp.$` function c 0 "get $`"
+RegExp.$`.length number c 0
+RegExp.$`.name string c get $`
+set RegExp.$` function c 1 "set $`"
+RegExp.$`.length number c 1
+RegExp.$`.name string c set $`
+get RegExp.rightContext function c 0 "get rightContext"
+RegExp.rightContext.length number c 0
+RegExp.rightContext.name string c get rightContext
+set RegExp.rightContext function c 1 "set rightContext"
+RegExp.rightContext.length number c 1
+RegExp.rightContext.name string c set rightContext
+get RegExp.$' function c 0 "get $'"
+RegExp.$'.length number c 0
+RegExp.$'.name string c get $'
+set RegExp.$' function c 1 "set $'"
+RegExp.$'.length number c 1
+RegExp.$'.name string c set $'
+get RegExp.$1 function c 0 "get $1"
+RegExp.$1.length number c 0
+RegExp.$1.name string c get $1
+set RegExp.$1 function c 1 "set $1"
+RegExp.$1.length number c 1
+RegExp.$1.name string c set $1
+get RegExp.$2 function c 0 "get $2"
+RegExp.$2.length number c 0
+RegExp.$2.name string c get $2
+set RegExp.$2 function c 1 "set $2"
+RegExp.$2.length number c 1
+RegExp.$2.name string c set $2
+get RegExp.$3 function c 0 "get $3"
+RegExp.$3.length number c 0
+RegExp.$3.name string c get $3
+set RegExp.$3 function c 1 "set $3"
+RegExp.$3.length number c 1
+RegExp.$3.name string c set $3
+get RegExp.$4 function c 0 "get $4"
+RegExp.$4.length number c 0
+RegExp.$4.name string c get $4
+set RegExp.$4 function c 1 "set $4"
+RegExp.$4.length number c 1
+RegExp.$4.name string c set $4
+get RegExp.$5 function c 0 "get $5"
+RegExp.$5.length number c 0
+RegExp.$5.name string c get $5
+set RegExp.$5 function c 1 "set $5"
+RegExp.$5.length number c 1
+RegExp.$5.name string c set $5
+get RegExp.$6 function c 0 "get $6"
+RegExp.$6.length number c 0
+RegExp.$6.name string c get $6
+set RegExp.$6 function c 1 "set $6"
+RegExp.$6.length number c 1
+RegExp.$6.name string c set $6
+get RegExp.$7 function c 0 "get $7"
+RegExp.$7.length number c 0
+RegExp.$7.name string c get $7
+set RegExp.$7 function c 1 "set $7"
+RegExp.$7.length number c 1
+RegExp.$7.name string c set $7
+get RegExp.$8 function c 0 "get $8"
+RegExp.$8.length number c 0
+RegExp.$8.name string c get $8
+set RegExp.$8 function c 1 "set $8"
+RegExp.$8.length number c 1
+RegExp.$8.name string c set $8
+get RegExp.$9 function c 0 "get $9"
+RegExp.$9.length number c 0
+RegExp.$9.name string c get $9
+set RegExp.$9 function c 1 "set $9"
+RegExp.$9.length number c 1
+RegExp.$9.name string c set $9
+RegExp.escape function wc 1 "escape"
+RegExp.escape.length number c 1
+RegExp.escape.name string c escape
+get RegExp.[Symbol.species] function c 0 "get [Symbol.species]"
+RegExp.[Symbol.species].length number c 0
+RegExp.[Symbol.species].name string c get [Symbol.species]
+global Error function
+Error.length number c 1
+Error.name string c Error
+Error.prototype object  [object Object]
+Error.prototype.constructor function wc 1 "Error"
+Error.prototype.name string wc Error
+Error.prototype.message string wc 
+Error.prototype.toString function wc 0 "toString"
+Error.prototype.toString.length number c 0
+Error.prototype.toString.name string c toString
+Error.captureStackTrace function wc 2 "captureStackTrace"
+Error.captureStackTrace.length number c 2
+Error.captureStackTrace.name string c captureStackTrace
+Error.isError function wc 1 "isError"
+Error.isError.length number c 1
+Error.isError.name string c isError
+Error.stackTraceLimit number wec 10
+global AggregateError function
+AggregateError.length number c 2
+AggregateError.name string c AggregateError
+AggregateError.prototype object  [object Object]
+AggregateError.prototype.constructor function wc 2 "AggregateError"
+AggregateError.prototype.name string wc AggregateError
+AggregateError.prototype.message string wc 
+global EvalError function
+EvalError.length number c 1
+EvalError.name string c EvalError
+EvalError.prototype object  [object Object]
+EvalError.prototype.constructor function wc 1 "EvalError"
+EvalError.prototype.name string wc EvalError
+EvalError.prototype.message string wc 
+global RangeError function
+RangeError.length number c 1
+RangeError.name string c RangeError
+RangeError.prototype object  [object Object]
+RangeError.prototype.constructor function wc 1 "RangeError"
+RangeError.prototype.name string wc RangeError
+RangeError.prototype.message string wc 
+global ReferenceError function
+ReferenceError.length number c 1
+ReferenceError.name string c ReferenceError
+ReferenceError.prototype object  [object Object]
+ReferenceError.prototype.constructor function wc 1 "ReferenceError"
+ReferenceError.prototype.name string wc ReferenceError
+ReferenceError.prototype.message string wc 
+global SyntaxError function
+SyntaxError.length number c 1
+SyntaxError.name string c SyntaxError
+SyntaxError.prototype object  [object Object]
+SyntaxError.prototype.constructor function wc 1 "SyntaxError"
+SyntaxError.prototype.name string wc SyntaxError
+SyntaxError.prototype.message string wc 
+global TypeError function
+TypeError.length number c 1
+TypeError.name string c TypeError
+TypeError.prototype object  [object Object]
+TypeError.prototype.constructor function wc 1 "TypeError"
+TypeError.prototype.name string wc TypeError
+TypeError.prototype.message string wc 
+global URIError function
+URIError.length number c 1
+URIError.name string c URIError
+URIError.prototype object  [object Object]
+URIError.prototype.constructor function wc 1 "URIError"
+URIError.prototype.name string wc URIError
+URIError.prototype.message string wc 
+global SuppressedError function
+SuppressedError.length number c 3
+SuppressedError.name string c SuppressedError
+SuppressedError.prototype object  [object Object]
+SuppressedError.prototype.constructor function wc 3 "SuppressedError"
+SuppressedError.prototype.name string wc SuppressedError
+SuppressedError.prototype.message string wc 
+global ArrayBuffer function
+ArrayBuffer.length number c 1
+ArrayBuffer.name string c ArrayBuffer
+ArrayBuffer.prototype object  [object ArrayBuffer]
+ArrayBuffer.prototype.constructor function wc 1 "ArrayBuffer"
+get ArrayBuffer.prototype.byteLength function c 0 "get byteLength"
+ArrayBuffer.prototype.byteLength.length number c 0
+ArrayBuffer.prototype.byteLength.name string c get byteLength
+ArrayBuffer.prototype.slice function wc 2 "slice"
+ArrayBuffer.prototype.slice.length number c 2
+ArrayBuffer.prototype.slice.name string c slice
+get ArrayBuffer.prototype.maxByteLength function c 0 "get maxByteLength"
+ArrayBuffer.prototype.maxByteLength.length number c 0
+ArrayBuffer.prototype.maxByteLength.name string c get maxByteLength
+get ArrayBuffer.prototype.resizable function c 0 "get resizable"
+ArrayBuffer.prototype.resizable.length number c 0
+ArrayBuffer.prototype.resizable.name string c get resizable
+ArrayBuffer.prototype.resize function wc 1 "resize"
+ArrayBuffer.prototype.resize.length number c 1
+ArrayBuffer.prototype.resize.name string c resize
+ArrayBuffer.prototype.transfer function wc 0 "transfer"
+ArrayBuffer.prototype.transfer.length number c 0
+ArrayBuffer.prototype.transfer.name string c transfer
+ArrayBuffer.prototype.transferToFixedLength function wc 0 "transferToFixedLength"
+ArrayBuffer.prototype.transferToFixedLength.length number c 0
+ArrayBuffer.prototype.transferToFixedLength.name string c transferToFixedLength
+get ArrayBuffer.prototype.detached function c 0 "get detached"
+ArrayBuffer.prototype.detached.length number c 0
+ArrayBuffer.prototype.detached.name string c get detached
+ArrayBuffer.prototype.[Symbol.toStringTag] string c ArrayBuffer
+ArrayBuffer.isView function wc 1 "isView"
+ArrayBuffer.isView.length number c 1
+ArrayBuffer.isView.name string c isView
+get ArrayBuffer.[Symbol.species] function c 0 "get [Symbol.species]"
+ArrayBuffer.[Symbol.species].length number c 0
+ArrayBuffer.[Symbol.species].name string c get [Symbol.species]
+global SharedArrayBuffer MISSING
+global DataView function
+DataView.length number c 1
+DataView.name string c DataView
+DataView.prototype object  [object DataView]
+DataView.prototype.constructor function wc 1 "DataView"
+get DataView.prototype.buffer function c 0 "get buffer"
+DataView.prototype.buffer.length number c 0
+DataView.prototype.buffer.name string c get buffer
+get DataView.prototype.byteLength function c 0 "get byteLength"
+DataView.prototype.byteLength.length number c 0
+DataView.prototype.byteLength.name string c get byteLength
+get DataView.prototype.byteOffset function c 0 "get byteOffset"
+DataView.prototype.byteOffset.length number c 0
+DataView.prototype.byteOffset.name string c get byteOffset
+DataView.prototype.getInt8 function wc 1 "getInt8"
+DataView.prototype.getInt8.length number c 1
+DataView.prototype.getInt8.name string c getInt8
+DataView.prototype.setInt8 function wc 2 "setInt8"
+DataView.prototype.setInt8.length number c 2
+DataView.prototype.setInt8.name string c setInt8
+DataView.prototype.getUint8 function wc 1 "getUint8"
+DataView.prototype.getUint8.length number c 1
+DataView.prototype.getUint8.name string c getUint8
+DataView.prototype.setUint8 function wc 2 "setUint8"
+DataView.prototype.setUint8.length number c 2
+DataView.prototype.setUint8.name string c setUint8
+DataView.prototype.getInt16 function wc 1 "getInt16"
+DataView.prototype.getInt16.length number c 1
+DataView.prototype.getInt16.name string c getInt16
+DataView.prototype.setInt16 function wc 2 "setInt16"
+DataView.prototype.setInt16.length number c 2
+DataView.prototype.setInt16.name string c setInt16
+DataView.prototype.getUint16 function wc 1 "getUint16"
+DataView.prototype.getUint16.length number c 1
+DataView.prototype.getUint16.name string c getUint16
+DataView.prototype.setUint16 function wc 2 "setUint16"
+DataView.prototype.setUint16.length number c 2
+DataView.prototype.setUint16.name string c setUint16
+DataView.prototype.getInt32 function wc 1 "getInt32"
+DataView.prototype.getInt32.length number c 1
+DataView.prototype.getInt32.name string c getInt32
+DataView.prototype.setInt32 function wc 2 "setInt32"
+DataView.prototype.setInt32.length number c 2
+DataView.prototype.setInt32.name string c setInt32
+DataView.prototype.getUint32 function wc 1 "getUint32"
+DataView.prototype.getUint32.length number c 1
+DataView.prototype.getUint32.name string c getUint32
+DataView.prototype.setUint32 function wc 2 "setUint32"
+DataView.prototype.setUint32.length number c 2
+DataView.prototype.setUint32.name string c setUint32
+DataView.prototype.getFloat16 function wc 1 "getFloat16"
+DataView.prototype.getFloat16.length number c 1
+DataView.prototype.getFloat16.name string c getFloat16
+DataView.prototype.setFloat16 function wc 2 "setFloat16"
+DataView.prototype.setFloat16.length number c 2
+DataView.prototype.setFloat16.name string c setFloat16
+DataView.prototype.getFloat32 function wc 1 "getFloat32"
+DataView.prototype.getFloat32.length number c 1
+DataView.prototype.getFloat32.name string c getFloat32
+DataView.prototype.setFloat32 function wc 2 "setFloat32"
+DataView.prototype.setFloat32.length number c 2
+DataView.prototype.setFloat32.name string c setFloat32
+DataView.prototype.getFloat64 function wc 1 "getFloat64"
+DataView.prototype.getFloat64.length number c 1
+DataView.prototype.getFloat64.name string c getFloat64
+DataView.prototype.setFloat64 function wc 2 "setFloat64"
+DataView.prototype.setFloat64.length number c 2
+DataView.prototype.setFloat64.name string c setFloat64
+DataView.prototype.getBigInt64 function wc 1 "getBigInt64"
+DataView.prototype.getBigInt64.length number c 1
+DataView.prototype.getBigInt64.name string c getBigInt64
+DataView.prototype.setBigInt64 function wc 2 "setBigInt64"
+DataView.prototype.setBigInt64.length number c 2
+DataView.prototype.setBigInt64.name string c setBigInt64
+DataView.prototype.getBigUint64 function wc 1 "getBigUint64"
+DataView.prototype.getBigUint64.length number c 1
+DataView.prototype.getBigUint64.name string c getBigUint64
+DataView.prototype.setBigUint64 function wc 2 "setBigUint64"
+DataView.prototype.setBigUint64.length number c 2
+DataView.prototype.setBigUint64.name string c setBigUint64
+DataView.prototype.[Symbol.toStringTag] string c DataView
+global Atomics object
+Atomics.load function wc 2 "load"
+Atomics.load.length number c 2
+Atomics.load.name string c load
+Atomics.store function wc 3 "store"
+Atomics.store.length number c 3
+Atomics.store.name string c store
+Atomics.add function wc 3 "add"
+Atomics.add.length number c 3
+Atomics.add.name string c add
+Atomics.sub function wc 3 "sub"
+Atomics.sub.length number c 3
+Atomics.sub.name string c sub
+Atomics.and function wc 3 "and"
+Atomics.and.length number c 3
+Atomics.and.name string c and
+Atomics.or function wc 3 "or"
+Atomics.or.length number c 3
+Atomics.or.name string c or
+Atomics.xor function wc 3 "xor"
+Atomics.xor.length number c 3
+Atomics.xor.name string c xor
+Atomics.exchange function wc 3 "exchange"
+Atomics.exchange.length number c 3
+Atomics.exchange.name string c exchange
+Atomics.compareExchange function wc 4 "compareExchange"
+Atomics.compareExchange.length number c 4
+Atomics.compareExchange.name string c compareExchange
+Atomics.isLockFree function wc 1 "isLockFree"
+Atomics.isLockFree.length number c 1
+Atomics.isLockFree.name string c isLockFree
+Atomics.wait function wc 4 "wait"
+Atomics.wait.length number c 4
+Atomics.wait.name string c wait
+Atomics.waitAsync function wc 4 "waitAsync"
+Atomics.waitAsync.length number c 4
+Atomics.waitAsync.name string c waitAsync
+Atomics.notify function wc 3 "notify"
+Atomics.notify.length number c 3
+Atomics.notify.name string c notify
+Atomics.pause function wc 0 "pause"
+Atomics.pause.length number c 0
+Atomics.pause.name string c pause
+Atomics.[Symbol.toStringTag] string c Atomics
+global Int8Array function
+Int8Array.length number c 3
+Int8Array.name string c Int8Array
+Int8Array.prototype object  [object Object]
+Int8Array.prototype.constructor function wc 3 "Int8Array"
+Int8Array.prototype.BYTES_PER_ELEMENT number  1
+proto Int8Array.prototype
+Int8Array.prototype.__proto__.constructor function wc 0 "TypedArray"
+Int8Array.prototype.__proto__.constructor.length number c 0
+Int8Array.prototype.__proto__.constructor.name string c TypedArray
+Int8Array.prototype.__proto__.constructor.prototype object  [object Object]
+Int8Array.prototype.__proto__.constructor.of function wc 0 "of"
+Int8Array.prototype.__proto__.constructor.of.length number c 0
+Int8Array.prototype.__proto__.constructor.of.name string c of
+Int8Array.prototype.__proto__.constructor.from function wc 1 "from"
+Int8Array.prototype.__proto__.constructor.from.length number c 1
+Int8Array.prototype.__proto__.constructor.from.name string c from
+get Int8Array.prototype.__proto__.constructor.[Symbol.species] function c 0 "get [Symbol.species]"
+Int8Array.prototype.__proto__.constructor.[Symbol.species].length number c 0
+Int8Array.prototype.__proto__.constructor.[Symbol.species].name string c get [Symbol.species]
+get Int8Array.prototype.__proto__.buffer function c 0 "get buffer"
+Int8Array.prototype.__proto__.buffer.length number c 0
+Int8Array.prototype.__proto__.buffer.name string c get buffer
+get Int8Array.prototype.__proto__.byteLength function c 0 "get byteLength"
+Int8Array.prototype.__proto__.byteLength.length number c 0
+Int8Array.prototype.__proto__.byteLength.name string c get byteLength
+get Int8Array.prototype.__proto__.byteOffset function c 0 "get byteOffset"
+Int8Array.prototype.__proto__.byteOffset.length number c 0
+Int8Array.prototype.__proto__.byteOffset.name string c get byteOffset
+get Int8Array.prototype.__proto__.length function c 0 "get length"
+Int8Array.prototype.__proto__.length.length number c 0
+Int8Array.prototype.__proto__.length.name string c get length
+Int8Array.prototype.__proto__.entries function wc 0 "entries"
+Int8Array.prototype.__proto__.entries.length number c 0
+Int8Array.prototype.__proto__.entries.name string c entries
+Int8Array.prototype.__proto__.keys function wc 0 "keys"
+Int8Array.prototype.__proto__.keys.length number c 0
+Int8Array.prototype.__proto__.keys.name string c keys
+Int8Array.prototype.__proto__.values function wc 0 "values"
+Int8Array.prototype.__proto__.values.length number c 0
+Int8Array.prototype.__proto__.values.name string c values
+Int8Array.prototype.__proto__.at function wc 1 "at"
+Int8Array.prototype.__proto__.at.length number c 1
+Int8Array.prototype.__proto__.at.name string c at
+Int8Array.prototype.__proto__.copyWithin function wc 2 "copyWithin"
+Int8Array.prototype.__proto__.copyWithin.length number c 2
+Int8Array.prototype.__proto__.copyWithin.name string c copyWithin
+Int8Array.prototype.__proto__.every function wc 1 "every"
+Int8Array.prototype.__proto__.every.length number c 1
+Int8Array.prototype.__proto__.every.name string c every
+Int8Array.prototype.__proto__.fill function wc 1 "fill"
+Int8Array.prototype.__proto__.fill.length number c 1
+Int8Array.prototype.__proto__.fill.name string c fill
+Int8Array.prototype.__proto__.filter function wc 1 "filter"
+Int8Array.prototype.__proto__.filter.length number c 1
+Int8Array.prototype.__proto__.filter.name string c filter
+Int8Array.prototype.__proto__.find function wc 1 "find"
+Int8Array.prototype.__proto__.find.length number c 1
+Int8Array.prototype.__proto__.find.name string c find
+Int8Array.prototype.__proto__.findIndex function wc 1 "findIndex"
+Int8Array.prototype.__proto__.findIndex.length number c 1
+Int8Array.prototype.__proto__.findIndex.name string c findIndex
+Int8Array.prototype.__proto__.findLast function wc 1 "findLast"
+Int8Array.prototype.__proto__.findLast.length number c 1
+Int8Array.prototype.__proto__.findLast.name string c findLast
+Int8Array.prototype.__proto__.findLastIndex function wc 1 "findLastIndex"
+Int8Array.prototype.__proto__.findLastIndex.length number c 1
+Int8Array.prototype.__proto__.findLastIndex.name string c findLastIndex
+Int8Array.prototype.__proto__.forEach function wc 1 "forEach"
+Int8Array.prototype.__proto__.forEach.length number c 1
+Int8Array.prototype.__proto__.forEach.name string c forEach
+Int8Array.prototype.__proto__.includes function wc 1 "includes"
+Int8Array.prototype.__proto__.includes.length number c 1
+Int8Array.prototype.__proto__.includes.name string c includes
+Int8Array.prototype.__proto__.indexOf function wc 1 "indexOf"
+Int8Array.prototype.__proto__.indexOf.length number c 1
+Int8Array.prototype.__proto__.indexOf.name string c indexOf
+Int8Array.prototype.__proto__.join function wc 1 "join"
+Int8Array.prototype.__proto__.join.length number c 1
+Int8Array.prototype.__proto__.join.name string c join
+Int8Array.prototype.__proto__.lastIndexOf function wc 1 "lastIndexOf"
+Int8Array.prototype.__proto__.lastIndexOf.length number c 1
+Int8Array.prototype.__proto__.lastIndexOf.name string c lastIndexOf
+Int8Array.prototype.__proto__.map function wc 1 "map"
+Int8Array.prototype.__proto__.map.length number c 1
+Int8Array.prototype.__proto__.map.name string c map
+Int8Array.prototype.__proto__.reverse function wc 0 "reverse"
+Int8Array.prototype.__proto__.reverse.length number c 0
+Int8Array.prototype.__proto__.reverse.name string c reverse
+Int8Array.prototype.__proto__.reduce function wc 1 "reduce"
+Int8Array.prototype.__proto__.reduce.length number c 1
+Int8Array.prototype.__proto__.reduce.name string c reduce
+Int8Array.prototype.__proto__.reduceRight function wc 1 "reduceRight"
+Int8Array.prototype.__proto__.reduceRight.length number c 1
+Int8Array.prototype.__proto__.reduceRight.name string c reduceRight
+Int8Array.prototype.__proto__.set function wc 1 "set"
+Int8Array.prototype.__proto__.set.length number c 1
+Int8Array.prototype.__proto__.set.name string c set
+Int8Array.prototype.__proto__.slice function wc 2 "slice"
+Int8Array.prototype.__proto__.slice.length number c 2
+Int8Array.prototype.__proto__.slice.name string c slice
+Int8Array.prototype.__proto__.some function wc 1 "some"
+Int8Array.prototype.__proto__.some.length number c 1
+Int8Array.prototype.__proto__.some.name string c some
+Int8Array.prototype.__proto__.sort function wc 1 "sort"
+Int8Array.prototype.__proto__.sort.length number c 1
+Int8Array.prototype.__proto__.sort.name string c sort
+Int8Array.prototype.__proto__.subarray function wc 2 "subarray"
+Int8Array.prototype.__proto__.subarray.length number c 2
+Int8Array.prototype.__proto__.subarray.name string c subarray
+Int8Array.prototype.__proto__.toReversed function wc 0 "toReversed"
+Int8Array.prototype.__proto__.toReversed.length number c 0
+Int8Array.prototype.__proto__.toReversed.name string c toReversed
+Int8Array.prototype.__proto__.toSorted function wc 1 "toSorted"
+Int8Array.prototype.__proto__.toSorted.length number c 1
+Int8Array.prototype.__proto__.toSorted.name string c toSorted
+Int8Array.prototype.__proto__.with function wc 2 "with"
+Int8Array.prototype.__proto__.with.length number c 2
+Int8Array.prototype.__proto__.with.name string c with
+Int8Array.prototype.__proto__.toLocaleString function wc 0 "toLocaleString"
+Int8Array.prototype.__proto__.toLocaleString.length number c 0
+Int8Array.prototype.__proto__.toLocaleString.name string c toLocaleString
+Int8Array.prototype.__proto__.toString function wc 0 "toString"
+get Int8Array.prototype.__proto__.[Symbol.toStringTag] function c 0 "get [Symbol.toStringTag]"
+Int8Array.prototype.__proto__.[Symbol.toStringTag].length number c 0
+Int8Array.prototype.__proto__.[Symbol.toStringTag].name string c get [Symbol.toStringTag]
+Int8Array.prototype.__proto__.[Symbol.iterator] function wc 0 "values"
+Int8Array.BYTES_PER_ELEMENT number  1
+global Uint8Array function
+Uint8Array.length number c 3
+Uint8Array.name string c Uint8Array
+Uint8Array.prototype object  [object Object]
+Uint8Array.prototype.constructor function wc 3 "Uint8Array"
+Uint8Array.prototype.BYTES_PER_ELEMENT number  1
+Uint8Array.prototype.toBase64 function wc 0 "toBase64"
+Uint8Array.prototype.toBase64.length number c 0
+Uint8Array.prototype.toBase64.name string c toBase64
+Uint8Array.prototype.setFromBase64 function wc 1 "setFromBase64"
+Uint8Array.prototype.setFromBase64.length number c 1
+Uint8Array.prototype.setFromBase64.name string c setFromBase64
+Uint8Array.prototype.toHex function wc 0 "toHex"
+Uint8Array.prototype.toHex.length number c 0
+Uint8Array.prototype.toHex.name string c toHex
+Uint8Array.prototype.setFromHex function wc 1 "setFromHex"
+Uint8Array.prototype.setFromHex.length number c 1
+Uint8Array.prototype.setFromHex.name string c setFromHex
+Uint8Array.BYTES_PER_ELEMENT number  1
+Uint8Array.fromBase64 function wc 1 "fromBase64"
+Uint8Array.fromBase64.length number c 1
+Uint8Array.fromBase64.name string c fromBase64
+Uint8Array.fromHex function wc 1 "fromHex"
+Uint8Array.fromHex.length number c 1
+Uint8Array.fromHex.name string c fromHex
+global Uint8ClampedArray function
+Uint8ClampedArray.length number c 3
+Uint8ClampedArray.name string c Uint8ClampedArray
+Uint8ClampedArray.prototype object  [object Object]
+Uint8ClampedArray.prototype.constructor function wc 3 "Uint8ClampedArray"
+Uint8ClampedArray.prototype.BYTES_PER_ELEMENT number  1
+Uint8ClampedArray.BYTES_PER_ELEMENT number  1
+global Int16Array function
+Int16Array.length number c 3
+Int16Array.name string c Int16Array
+Int16Array.prototype object  [object Object]
+Int16Array.prototype.constructor function wc 3 "Int16Array"
+Int16Array.prototype.BYTES_PER_ELEMENT number  2
+Int16Array.BYTES_PER_ELEMENT number  2
+global Uint16Array function
+Uint16Array.length number c 3
+Uint16Array.name string c Uint16Array
+Uint16Array.prototype object  [object Object]
+Uint16Array.prototype.constructor function wc 3 "Uint16Array"
+Uint16Array.prototype.BYTES_PER_ELEMENT number  2
+Uint16Array.BYTES_PER_ELEMENT number  2
+global Int32Array function
+Int32Array.length number c 3
+Int32Array.name string c Int32Array
+Int32Array.prototype object  [object Object]
+Int32Array.prototype.constructor function wc 3 "Int32Array"
+Int32Array.prototype.BYTES_PER_ELEMENT number  4
+Int32Array.BYTES_PER_ELEMENT number  4
+global Uint32Array function
+Uint32Array.length number c 3
+Uint32Array.name string c Uint32Array
+Uint32Array.prototype object  [object Object]
+Uint32Array.prototype.constructor function wc 3 "Uint32Array"
+Uint32Array.prototype.BYTES_PER_ELEMENT number  4
+Uint32Array.BYTES_PER_ELEMENT number  4
+global Float16Array function
+Float16Array.length number c 3
+Float16Array.name string c Float16Array
+Float16Array.prototype object  [object Object]
+Float16Array.prototype.constructor function wc 3 "Float16Array"
+Float16Array.prototype.BYTES_PER_ELEMENT number  2
+Float16Array.BYTES_PER_ELEMENT number  2
+global Float32Array function
+Float32Array.length number c 3
+Float32Array.name string c Float32Array
+Float32Array.prototype object  [object Object]
+Float32Array.prototype.constructor function wc 3 "Float32Array"
+Float32Array.prototype.BYTES_PER_ELEMENT number  4
+Float32Array.BYTES_PER_ELEMENT number  4
+global Float64Array function
+Float64Array.length number c 3
+Float64Array.name string c Float64Array
+Float64Array.prototype object  [object Object]
+Float64Array.prototype.constructor function wc 3 "Float64Array"
+Float64Array.prototype.BYTES_PER_ELEMENT number  8
+Float64Array.BYTES_PER_ELEMENT number  8
+global BigInt64Array function
+BigInt64Array.length number c 3
+BigInt64Array.name string c BigInt64Array
+BigInt64Array.prototype object  [object Object]
+BigInt64Array.prototype.constructor function wc 3 "BigInt64Array"
+BigInt64Array.prototype.BYTES_PER_ELEMENT number  8
+BigInt64Array.BYTES_PER_ELEMENT number  8
+global BigUint64Array function
+BigUint64Array.length number c 3
+BigUint64Array.name string c BigUint64Array
+BigUint64Array.prototype object  [object Object]
+BigUint64Array.prototype.constructor function wc 3 "BigUint64Array"
+BigUint64Array.prototype.BYTES_PER_ELEMENT number  8
+BigUint64Array.BYTES_PER_ELEMENT number  8
+global Iterator function
+Iterator.length number c 0
+Iterator.name string c Iterator
+Iterator.prototype object  [object Iterator]
+get Iterator.prototype.constructor function c 0 "get constructor"
+Iterator.prototype.constructor.length number c 0
+Iterator.prototype.constructor.name string c get constructor
+set Iterator.prototype.constructor function c 1 "set constructor"
+Iterator.prototype.constructor.length number c 1
+Iterator.prototype.constructor.name string c set constructor
+Iterator.prototype.reduce function wc 1 "reduce"
+Iterator.prototype.reduce.length number c 1
+Iterator.prototype.reduce.name string c reduce
+Iterator.prototype.toArray function wc 0 "toArray"
+Iterator.prototype.toArray.length number c 0
+Iterator.prototype.toArray.name string c toArray
+Iterator.prototype.forEach function wc 1 "forEach"
+Iterator.prototype.forEach.length number c 1
+Iterator.prototype.forEach.name string c forEach
+Iterator.prototype.some function wc 1 "some"
+Iterator.prototype.some.length number c 1
+Iterator.prototype.some.name string c some
+Iterator.prototype.every function wc 1 "every"
+Iterator.prototype.every.length number c 1
+Iterator.prototype.every.name string c every
+Iterator.prototype.find function wc 1 "find"
+Iterator.prototype.find.length number c 1
+Iterator.prototype.find.name string c find
+Iterator.prototype.map function wc 1 "map"
+Iterator.prototype.map.length number c 1
+Iterator.prototype.map.name string c map
+Iterator.prototype.filter function wc 1 "filter"
+Iterator.prototype.filter.length number c 1
+Iterator.prototype.filter.name string c filter
+Iterator.prototype.take function wc 1 "take"
+Iterator.prototype.take.length number c 1
+Iterator.prototype.take.name string c take
+Iterator.prototype.drop function wc 1 "drop"
+Iterator.prototype.drop.length number c 1
+Iterator.prototype.drop.name string c drop
+Iterator.prototype.flatMap function wc 1 "flatMap"
+Iterator.prototype.flatMap.length number c 1
+Iterator.prototype.flatMap.name string c flatMap
+Iterator.prototype.join function wc 1 "join"
+Iterator.prototype.join.length number c 1
+Iterator.prototype.join.name string c join
+Iterator.prototype.includes function wc 1 "includes"
+Iterator.prototype.includes.length number c 1
+Iterator.prototype.includes.name string c includes
+Iterator.prototype.[Symbol.iterator] function wc 0 "[Symbol.iterator]"
+Iterator.prototype.[Symbol.iterator].length number c 0
+Iterator.prototype.[Symbol.iterator].name string c [Symbol.iterator]
+get Iterator.prototype.[Symbol.toStringTag] function c 0 "get [Symbol.toStringTag]"
+Iterator.prototype.[Symbol.toStringTag].length number c 0
+Iterator.prototype.[Symbol.toStringTag].name string c get [Symbol.toStringTag]
+set Iterator.prototype.[Symbol.toStringTag] function c 1 "set [Symbol.toStringTag]"
+Iterator.prototype.[Symbol.toStringTag].length number c 1
+Iterator.prototype.[Symbol.toStringTag].name string c set [Symbol.toStringTag]
+Iterator.prototype.[Symbol.dispose] function wc 0 "[Symbol.dispose]"
+Iterator.prototype.[Symbol.dispose].length number c 0
+Iterator.prototype.[Symbol.dispose].name string c [Symbol.dispose]
+Iterator.from function wc 1 "from"
+Iterator.from.length number c 1
+Iterator.from.name string c from
+Iterator.concat function wc 0 "concat"
+Iterator.concat.length number c 0
+Iterator.concat.name string c concat
+Iterator.zip function wc 1 "zip"
+Iterator.zip.length number c 1
+Iterator.zip.name string c zip
+Iterator.zipKeyed function wc 1 "zipKeyed"
+Iterator.zipKeyed.length number c 1
+Iterator.zipKeyed.name string c zipKeyed
+global AsyncIterator MISSING
+global DisposableStack function
+DisposableStack.length number c 0
+DisposableStack.name string c DisposableStack
+DisposableStack.prototype object  [object DisposableStack]
+DisposableStack.prototype.constructor function wc 0 "DisposableStack"
+DisposableStack.prototype.use function wc 1 "use"
+DisposableStack.prototype.use.length number c 1
+DisposableStack.prototype.use.name string c use
+DisposableStack.prototype.dispose function wc 0 "dispose"
+DisposableStack.prototype.dispose.length number c 0
+DisposableStack.prototype.dispose.name string c dispose
+DisposableStack.prototype.adopt function wc 2 "adopt"
+DisposableStack.prototype.adopt.length number c 2
+DisposableStack.prototype.adopt.name string c adopt
+DisposableStack.prototype.defer function wc 1 "defer"
+DisposableStack.prototype.defer.length number c 1
+DisposableStack.prototype.defer.name string c defer
+DisposableStack.prototype.move function wc 0 "move"
+DisposableStack.prototype.move.length number c 0
+DisposableStack.prototype.move.name string c move
+get DisposableStack.prototype.disposed function c 0 "get disposed"
+DisposableStack.prototype.disposed.length number c 0
+DisposableStack.prototype.disposed.name string c get disposed
+DisposableStack.prototype.[Symbol.dispose] function wc 0 "dispose"
+DisposableStack.prototype.[Symbol.toStringTag] string c DisposableStack
+global AsyncDisposableStack function
+AsyncDisposableStack.length number c 0
+AsyncDisposableStack.name string c AsyncDisposableStack
+AsyncDisposableStack.prototype object  [object AsyncDisposableStack]
+AsyncDisposableStack.prototype.constructor function wc 0 "AsyncDisposableStack"
+AsyncDisposableStack.prototype.use function wc 1 "use"
+AsyncDisposableStack.prototype.use.length number c 1
+AsyncDisposableStack.prototype.use.name string c use
+AsyncDisposableStack.prototype.disposeAsync function wc 0 "disposeAsync"
+AsyncDisposableStack.prototype.disposeAsync.length number c 0
+AsyncDisposableStack.prototype.disposeAsync.name string c disposeAsync
+AsyncDisposableStack.prototype.adopt function wc 2 "adopt"
+AsyncDisposableStack.prototype.adopt.length number c 2
+AsyncDisposableStack.prototype.adopt.name string c adopt
+AsyncDisposableStack.prototype.defer function wc 1 "defer"
+AsyncDisposableStack.prototype.defer.length number c 1
+AsyncDisposableStack.prototype.defer.name string c defer
+AsyncDisposableStack.prototype.move function wc 0 "move"
+AsyncDisposableStack.prototype.move.length number c 0
+AsyncDisposableStack.prototype.move.name string c move
+get AsyncDisposableStack.prototype.disposed function c 0 "get disposed"
+AsyncDisposableStack.prototype.disposed.length number c 0
+AsyncDisposableStack.prototype.disposed.name string c get disposed
+AsyncDisposableStack.prototype.[Symbol.asyncDispose] function wc 0 "disposeAsync"
+AsyncDisposableStack.prototype.[Symbol.toStringTag] string c AsyncDisposableStack
+global Intl object
+Intl.getCanonicalLocales function wc 1 "getCanonicalLocales"
+Intl.getCanonicalLocales.length number c 1
+Intl.getCanonicalLocales.name string c getCanonicalLocales
+Intl.supportedValuesOf function wc 1 "supportedValuesOf"
+Intl.supportedValuesOf.length number c 1
+Intl.supportedValuesOf.name string c supportedValuesOf
+Intl.DateTimeFormat function wc 0 "DateTimeFormat"
+Intl.DateTimeFormat.length number c 0
+Intl.DateTimeFormat.name string c DateTimeFormat
+Intl.DateTimeFormat.prototype object  [object Intl.DateTimeFormat]
+Intl.DateTimeFormat.prototype.constructor function wc 0 "DateTimeFormat"
+Intl.DateTimeFormat.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.DateTimeFormat.prototype.resolvedOptions.length number c 0
+Intl.DateTimeFormat.prototype.resolvedOptions.name string c resolvedOptions
+Intl.DateTimeFormat.prototype.formatToParts function wc 1 "formatToParts"
+Intl.DateTimeFormat.prototype.formatToParts.length number c 1
+Intl.DateTimeFormat.prototype.formatToParts.name string c formatToParts
+get Intl.DateTimeFormat.prototype.format function c 0 "get format"
+Intl.DateTimeFormat.prototype.format.length number c 0
+Intl.DateTimeFormat.prototype.format.name string c get format
+Intl.DateTimeFormat.prototype.formatRange function wc 2 "formatRange"
+Intl.DateTimeFormat.prototype.formatRange.length number c 2
+Intl.DateTimeFormat.prototype.formatRange.name string c formatRange
+Intl.DateTimeFormat.prototype.formatRangeToParts function wc 2 "formatRangeToParts"
+Intl.DateTimeFormat.prototype.formatRangeToParts.length number c 2
+Intl.DateTimeFormat.prototype.formatRangeToParts.name string c formatRangeToParts
+Intl.DateTimeFormat.prototype.[Symbol.toStringTag] string c Intl.DateTimeFormat
+Intl.DateTimeFormat.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.DateTimeFormat.supportedLocalesOf.length number c 1
+Intl.DateTimeFormat.supportedLocalesOf.name string c supportedLocalesOf
+Intl.NumberFormat function wc 0 "NumberFormat"
+Intl.NumberFormat.length number c 0
+Intl.NumberFormat.name string c NumberFormat
+Intl.NumberFormat.prototype object  [object Intl.NumberFormat]
+Intl.NumberFormat.prototype.constructor function wc 0 "NumberFormat"
+Intl.NumberFormat.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.NumberFormat.prototype.resolvedOptions.length number c 0
+Intl.NumberFormat.prototype.resolvedOptions.name string c resolvedOptions
+Intl.NumberFormat.prototype.formatToParts function wc 1 "formatToParts"
+Intl.NumberFormat.prototype.formatToParts.length number c 1
+Intl.NumberFormat.prototype.formatToParts.name string c formatToParts
+get Intl.NumberFormat.prototype.format function c 0 "get format"
+Intl.NumberFormat.prototype.format.length number c 0
+Intl.NumberFormat.prototype.format.name string c get format
+Intl.NumberFormat.prototype.formatRange function wc 2 "formatRange"
+Intl.NumberFormat.prototype.formatRange.length number c 2
+Intl.NumberFormat.prototype.formatRange.name string c formatRange
+Intl.NumberFormat.prototype.formatRangeToParts function wc 2 "formatRangeToParts"
+Intl.NumberFormat.prototype.formatRangeToParts.length number c 2
+Intl.NumberFormat.prototype.formatRangeToParts.name string c formatRangeToParts
+Intl.NumberFormat.prototype.[Symbol.toStringTag] string c Intl.NumberFormat
+Intl.NumberFormat.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.NumberFormat.supportedLocalesOf.length number c 1
+Intl.NumberFormat.supportedLocalesOf.name string c supportedLocalesOf
+Intl.Collator function wc 0 "Collator"
+Intl.Collator.length number c 0
+Intl.Collator.name string c Collator
+Intl.Collator.prototype object  [object Intl.Collator]
+Intl.Collator.prototype.constructor function wc 0 "Collator"
+Intl.Collator.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.Collator.prototype.resolvedOptions.length number c 0
+Intl.Collator.prototype.resolvedOptions.name string c resolvedOptions
+get Intl.Collator.prototype.compare function c 0 "get compare"
+Intl.Collator.prototype.compare.length number c 0
+Intl.Collator.prototype.compare.name string c get compare
+Intl.Collator.prototype.[Symbol.toStringTag] string c Intl.Collator
+Intl.Collator.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.Collator.supportedLocalesOf.length number c 1
+Intl.Collator.supportedLocalesOf.name string c supportedLocalesOf
+Intl.v8BreakIterator function wc 0 "v8BreakIterator"
+Intl.v8BreakIterator.length number c 0
+Intl.v8BreakIterator.name string c v8BreakIterator
+Intl.v8BreakIterator.prototype object  [object Object]
+Intl.v8BreakIterator.prototype.constructor function wc 0 "v8BreakIterator"
+Intl.v8BreakIterator.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.v8BreakIterator.prototype.resolvedOptions.length number c 0
+Intl.v8BreakIterator.prototype.resolvedOptions.name string c resolvedOptions
+get Intl.v8BreakIterator.prototype.adoptText function c 0 "get adoptText"
+Intl.v8BreakIterator.prototype.adoptText.length number c 0
+Intl.v8BreakIterator.prototype.adoptText.name string c get adoptText
+get Intl.v8BreakIterator.prototype.first function c 0 "get first"
+Intl.v8BreakIterator.prototype.first.length number c 0
+Intl.v8BreakIterator.prototype.first.name string c get first
+get Intl.v8BreakIterator.prototype.next function c 0 "get next"
+Intl.v8BreakIterator.prototype.next.length number c 0
+Intl.v8BreakIterator.prototype.next.name string c get next
+get Intl.v8BreakIterator.prototype.current function c 0 "get current"
+Intl.v8BreakIterator.prototype.current.length number c 0
+Intl.v8BreakIterator.prototype.current.name string c get current
+get Intl.v8BreakIterator.prototype.breakType function c 0 "get breakType"
+Intl.v8BreakIterator.prototype.breakType.length number c 0
+Intl.v8BreakIterator.prototype.breakType.name string c get breakType
+Intl.v8BreakIterator.prototype.[Symbol.toStringTag] string c Object
+Intl.v8BreakIterator.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.v8BreakIterator.supportedLocalesOf.length number c 1
+Intl.v8BreakIterator.supportedLocalesOf.name string c supportedLocalesOf
+Intl.PluralRules function wc 0 "PluralRules"
+Intl.PluralRules.length number c 0
+Intl.PluralRules.name string c PluralRules
+Intl.PluralRules.prototype object  [object Intl.PluralRules]
+Intl.PluralRules.prototype.constructor function wc 0 "PluralRules"
+Intl.PluralRules.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.PluralRules.prototype.resolvedOptions.length number c 0
+Intl.PluralRules.prototype.resolvedOptions.name string c resolvedOptions
+Intl.PluralRules.prototype.select function wc 1 "select"
+Intl.PluralRules.prototype.select.length number c 1
+Intl.PluralRules.prototype.select.name string c select
+Intl.PluralRules.prototype.selectRange function wc 2 "selectRange"
+Intl.PluralRules.prototype.selectRange.length number c 2
+Intl.PluralRules.prototype.selectRange.name string c selectRange
+Intl.PluralRules.prototype.[Symbol.toStringTag] string c Intl.PluralRules
+Intl.PluralRules.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.PluralRules.supportedLocalesOf.length number c 1
+Intl.PluralRules.supportedLocalesOf.name string c supportedLocalesOf
+Intl.RelativeTimeFormat function wc 0 "RelativeTimeFormat"
+Intl.RelativeTimeFormat.length number c 0
+Intl.RelativeTimeFormat.name string c RelativeTimeFormat
+Intl.RelativeTimeFormat.prototype object  [object Intl.RelativeTimeFormat]
+Intl.RelativeTimeFormat.prototype.constructor function wc 0 "RelativeTimeFormat"
+Intl.RelativeTimeFormat.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.RelativeTimeFormat.prototype.resolvedOptions.length number c 0
+Intl.RelativeTimeFormat.prototype.resolvedOptions.name string c resolvedOptions
+Intl.RelativeTimeFormat.prototype.format function wc 2 "format"
+Intl.RelativeTimeFormat.prototype.format.length number c 2
+Intl.RelativeTimeFormat.prototype.format.name string c format
+Intl.RelativeTimeFormat.prototype.formatToParts function wc 2 "formatToParts"
+Intl.RelativeTimeFormat.prototype.formatToParts.length number c 2
+Intl.RelativeTimeFormat.prototype.formatToParts.name string c formatToParts
+Intl.RelativeTimeFormat.prototype.[Symbol.toStringTag] string c Intl.RelativeTimeFormat
+Intl.RelativeTimeFormat.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.RelativeTimeFormat.supportedLocalesOf.length number c 1
+Intl.RelativeTimeFormat.supportedLocalesOf.name string c supportedLocalesOf
+Intl.ListFormat function wc 0 "ListFormat"
+Intl.ListFormat.length number c 0
+Intl.ListFormat.name string c ListFormat
+Intl.ListFormat.prototype object  [object Intl.ListFormat]
+Intl.ListFormat.prototype.constructor function wc 0 "ListFormat"
+Intl.ListFormat.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.ListFormat.prototype.resolvedOptions.length number c 0
+Intl.ListFormat.prototype.resolvedOptions.name string c resolvedOptions
+Intl.ListFormat.prototype.format function wc 1 "format"
+Intl.ListFormat.prototype.format.length number c 1
+Intl.ListFormat.prototype.format.name string c format
+Intl.ListFormat.prototype.formatToParts function wc 1 "formatToParts"
+Intl.ListFormat.prototype.formatToParts.length number c 1
+Intl.ListFormat.prototype.formatToParts.name string c formatToParts
+Intl.ListFormat.prototype.[Symbol.toStringTag] string c Intl.ListFormat
+Intl.ListFormat.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.ListFormat.supportedLocalesOf.length number c 1
+Intl.ListFormat.supportedLocalesOf.name string c supportedLocalesOf
+Intl.Locale function wc 1 "Locale"
+Intl.Locale.length number c 1
+Intl.Locale.name string c Locale
+Intl.Locale.prototype object  [object Intl.Locale]
+Intl.Locale.prototype.constructor function wc 1 "Locale"
+Intl.Locale.prototype.toString function wc 0 "toString"
+Intl.Locale.prototype.toString.length number c 0
+Intl.Locale.prototype.toString.name string c toString
+Intl.Locale.prototype.maximize function wc 0 "maximize"
+Intl.Locale.prototype.maximize.length number c 0
+Intl.Locale.prototype.maximize.name string c maximize
+Intl.Locale.prototype.minimize function wc 0 "minimize"
+Intl.Locale.prototype.minimize.length number c 0
+Intl.Locale.prototype.minimize.name string c minimize
+get Intl.Locale.prototype.language function c 0 "get language"
+Intl.Locale.prototype.language.length number c 0
+Intl.Locale.prototype.language.name string c get language
+get Intl.Locale.prototype.script function c 0 "get script"
+Intl.Locale.prototype.script.length number c 0
+Intl.Locale.prototype.script.name string c get script
+get Intl.Locale.prototype.region function c 0 "get region"
+Intl.Locale.prototype.region.length number c 0
+Intl.Locale.prototype.region.name string c get region
+get Intl.Locale.prototype.variants function c 0 "get variants"
+Intl.Locale.prototype.variants.length number c 0
+Intl.Locale.prototype.variants.name string c get variants
+get Intl.Locale.prototype.baseName function c 0 "get baseName"
+Intl.Locale.prototype.baseName.length number c 0
+Intl.Locale.prototype.baseName.name string c get baseName
+get Intl.Locale.prototype.calendar function c 0 "get calendar"
+Intl.Locale.prototype.calendar.length number c 0
+Intl.Locale.prototype.calendar.name string c get calendar
+get Intl.Locale.prototype.caseFirst function c 0 "get caseFirst"
+Intl.Locale.prototype.caseFirst.length number c 0
+Intl.Locale.prototype.caseFirst.name string c get caseFirst
+get Intl.Locale.prototype.collation function c 0 "get collation"
+Intl.Locale.prototype.collation.length number c 0
+Intl.Locale.prototype.collation.name string c get collation
+get Intl.Locale.prototype.firstDayOfWeek function c 0 "get firstDayOfWeek"
+Intl.Locale.prototype.firstDayOfWeek.length number c 0
+Intl.Locale.prototype.firstDayOfWeek.name string c get firstDayOfWeek
+get Intl.Locale.prototype.hourCycle function c 0 "get hourCycle"
+Intl.Locale.prototype.hourCycle.length number c 0
+Intl.Locale.prototype.hourCycle.name string c get hourCycle
+get Intl.Locale.prototype.numeric function c 0 "get numeric"
+Intl.Locale.prototype.numeric.length number c 0
+Intl.Locale.prototype.numeric.name string c get numeric
+get Intl.Locale.prototype.numberingSystem function c 0 "get numberingSystem"
+Intl.Locale.prototype.numberingSystem.length number c 0
+Intl.Locale.prototype.numberingSystem.name string c get numberingSystem
+Intl.Locale.prototype.getCalendars function wc 0 "getCalendars"
+Intl.Locale.prototype.getCalendars.length number c 0
+Intl.Locale.prototype.getCalendars.name string c getCalendars
+Intl.Locale.prototype.getCollations function wc 0 "getCollations"
+Intl.Locale.prototype.getCollations.length number c 0
+Intl.Locale.prototype.getCollations.name string c getCollations
+Intl.Locale.prototype.getHourCycles function wc 0 "getHourCycles"
+Intl.Locale.prototype.getHourCycles.length number c 0
+Intl.Locale.prototype.getHourCycles.name string c getHourCycles
+Intl.Locale.prototype.getNumberingSystems function wc 0 "getNumberingSystems"
+Intl.Locale.prototype.getNumberingSystems.length number c 0
+Intl.Locale.prototype.getNumberingSystems.name string c getNumberingSystems
+Intl.Locale.prototype.getTimeZones function wc 0 "getTimeZones"
+Intl.Locale.prototype.getTimeZones.length number c 0
+Intl.Locale.prototype.getTimeZones.name string c getTimeZones
+Intl.Locale.prototype.getTextInfo function wc 0 "getTextInfo"
+Intl.Locale.prototype.getTextInfo.length number c 0
+Intl.Locale.prototype.getTextInfo.name string c getTextInfo
+Intl.Locale.prototype.getWeekInfo function wc 0 "getWeekInfo"
+Intl.Locale.prototype.getWeekInfo.length number c 0
+Intl.Locale.prototype.getWeekInfo.name string c getWeekInfo
+Intl.Locale.prototype.[Symbol.toStringTag] string c Intl.Locale
+Intl.DisplayNames function wc 2 "DisplayNames"
+Intl.DisplayNames.length number c 2
+Intl.DisplayNames.name string c DisplayNames
+Intl.DisplayNames.prototype object  [object Intl.DisplayNames]
+Intl.DisplayNames.prototype.constructor function wc 2 "DisplayNames"
+Intl.DisplayNames.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.DisplayNames.prototype.resolvedOptions.length number c 0
+Intl.DisplayNames.prototype.resolvedOptions.name string c resolvedOptions
+Intl.DisplayNames.prototype.of function wc 1 "of"
+Intl.DisplayNames.prototype.of.length number c 1
+Intl.DisplayNames.prototype.of.name string c of
+Intl.DisplayNames.prototype.[Symbol.toStringTag] string c Intl.DisplayNames
+Intl.DisplayNames.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.DisplayNames.supportedLocalesOf.length number c 1
+Intl.DisplayNames.supportedLocalesOf.name string c supportedLocalesOf
+Intl.Segmenter function wc 0 "Segmenter"
+Intl.Segmenter.length number c 0
+Intl.Segmenter.name string c Segmenter
+Intl.Segmenter.prototype object  [object Intl.Segmenter]
+Intl.Segmenter.prototype.constructor function wc 0 "Segmenter"
+Intl.Segmenter.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.Segmenter.prototype.resolvedOptions.length number c 0
+Intl.Segmenter.prototype.resolvedOptions.name string c resolvedOptions
+Intl.Segmenter.prototype.segment function wc 1 "segment"
+Intl.Segmenter.prototype.segment.length number c 1
+Intl.Segmenter.prototype.segment.name string c segment
+Intl.Segmenter.prototype.[Symbol.toStringTag] string c Intl.Segmenter
+Intl.Segmenter.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.Segmenter.supportedLocalesOf.length number c 1
+Intl.Segmenter.supportedLocalesOf.name string c supportedLocalesOf
+Intl.DurationFormat function wc 0 "DurationFormat"
+Intl.DurationFormat.length number c 0
+Intl.DurationFormat.name string c DurationFormat
+Intl.DurationFormat.prototype object  [object Intl.DurationFormat]
+Intl.DurationFormat.prototype.constructor function wc 0 "DurationFormat"
+Intl.DurationFormat.prototype.resolvedOptions function wc 0 "resolvedOptions"
+Intl.DurationFormat.prototype.resolvedOptions.length number c 0
+Intl.DurationFormat.prototype.resolvedOptions.name string c resolvedOptions
+Intl.DurationFormat.prototype.format function wc 1 "format"
+Intl.DurationFormat.prototype.format.length number c 1
+Intl.DurationFormat.prototype.format.name string c format
+Intl.DurationFormat.prototype.formatToParts function wc 1 "formatToParts"
+Intl.DurationFormat.prototype.formatToParts.length number c 1
+Intl.DurationFormat.prototype.formatToParts.name string c formatToParts
+Intl.DurationFormat.prototype.[Symbol.toStringTag] string c Intl.DurationFormat
+Intl.DurationFormat.supportedLocalesOf function wc 1 "supportedLocalesOf"
+Intl.DurationFormat.supportedLocalesOf.length number c 1
+Intl.DurationFormat.supportedLocalesOf.name string c supportedLocalesOf
+Intl.[Symbol.toStringTag] string c Intl
+global Temporal object
+Temporal.Now object wc [object Temporal.Now]
+Temporal.Now.instant function wc 0 "instant"
+Temporal.Now.instant.length number c 0
+Temporal.Now.instant.name string c instant
+Temporal.Now.timeZoneId function wc 0 "timeZoneId"
+Temporal.Now.timeZoneId.length number c 0
+Temporal.Now.timeZoneId.name string c timeZoneId
+Temporal.Now.plainDateTimeISO function wc 0 "plainDateTimeISO"
+Temporal.Now.plainDateTimeISO.length number c 0
+Temporal.Now.plainDateTimeISO.name string c plainDateTimeISO
+Temporal.Now.zonedDateTimeISO function wc 0 "zonedDateTimeISO"
+Temporal.Now.zonedDateTimeISO.length number c 0
+Temporal.Now.zonedDateTimeISO.name string c zonedDateTimeISO
+Temporal.Now.plainDateISO function wc 0 "plainDateISO"
+Temporal.Now.plainDateISO.length number c 0
+Temporal.Now.plainDateISO.name string c plainDateISO
+Temporal.Now.plainTimeISO function wc 0 "plainTimeISO"
+Temporal.Now.plainTimeISO.length number c 0
+Temporal.Now.plainTimeISO.name string c plainTimeISO
+Temporal.Now.[Symbol.toStringTag] string c Temporal.Now
+Temporal.PlainDate function wc 3 "PlainDate"
+Temporal.PlainDate.length number c 3
+Temporal.PlainDate.name string c PlainDate
+Temporal.PlainDate.prototype object  [object Temporal.PlainDate]
+Temporal.PlainDate.prototype.constructor function wc 3 "PlainDate"
+get Temporal.PlainDate.prototype.era function c 0 "get era"
+Temporal.PlainDate.prototype.era.length number c 0
+Temporal.PlainDate.prototype.era.name string c get era
+get Temporal.PlainDate.prototype.eraYear function c 0 "get eraYear"
+Temporal.PlainDate.prototype.eraYear.length number c 0
+Temporal.PlainDate.prototype.eraYear.name string c get eraYear
+get Temporal.PlainDate.prototype.calendarId function c 0 "get calendarId"
+Temporal.PlainDate.prototype.calendarId.length number c 0
+Temporal.PlainDate.prototype.calendarId.name string c get calendarId
+get Temporal.PlainDate.prototype.year function c 0 "get year"
+Temporal.PlainDate.prototype.year.length number c 0
+Temporal.PlainDate.prototype.year.name string c get year
+get Temporal.PlainDate.prototype.month function c 0 "get month"
+Temporal.PlainDate.prototype.month.length number c 0
+Temporal.PlainDate.prototype.month.name string c get month
+get Temporal.PlainDate.prototype.monthCode function c 0 "get monthCode"
+Temporal.PlainDate.prototype.monthCode.length number c 0
+Temporal.PlainDate.prototype.monthCode.name string c get monthCode
+get Temporal.PlainDate.prototype.day function c 0 "get day"
+Temporal.PlainDate.prototype.day.length number c 0
+Temporal.PlainDate.prototype.day.name string c get day
+get Temporal.PlainDate.prototype.dayOfWeek function c 0 "get dayOfWeek"
+Temporal.PlainDate.prototype.dayOfWeek.length number c 0
+Temporal.PlainDate.prototype.dayOfWeek.name string c get dayOfWeek
+get Temporal.PlainDate.prototype.dayOfYear function c 0 "get dayOfYear"
+Temporal.PlainDate.prototype.dayOfYear.length number c 0
+Temporal.PlainDate.prototype.dayOfYear.name string c get dayOfYear
+get Temporal.PlainDate.prototype.weekOfYear function c 0 "get weekOfYear"
+Temporal.PlainDate.prototype.weekOfYear.length number c 0
+Temporal.PlainDate.prototype.weekOfYear.name string c get weekOfYear
+get Temporal.PlainDate.prototype.yearOfWeek function c 0 "get yearOfWeek"
+Temporal.PlainDate.prototype.yearOfWeek.length number c 0
+Temporal.PlainDate.prototype.yearOfWeek.name string c get yearOfWeek
+get Temporal.PlainDate.prototype.daysInWeek function c 0 "get daysInWeek"
+Temporal.PlainDate.prototype.daysInWeek.length number c 0
+Temporal.PlainDate.prototype.daysInWeek.name string c get daysInWeek
+get Temporal.PlainDate.prototype.daysInMonth function c 0 "get daysInMonth"
+Temporal.PlainDate.prototype.daysInMonth.length number c 0
+Temporal.PlainDate.prototype.daysInMonth.name string c get daysInMonth
+get Temporal.PlainDate.prototype.daysInYear function c 0 "get daysInYear"
+Temporal.PlainDate.prototype.daysInYear.length number c 0
+Temporal.PlainDate.prototype.daysInYear.name string c get daysInYear
+get Temporal.PlainDate.prototype.monthsInYear function c 0 "get monthsInYear"
+Temporal.PlainDate.prototype.monthsInYear.length number c 0
+Temporal.PlainDate.prototype.monthsInYear.name string c get monthsInYear
+get Temporal.PlainDate.prototype.inLeapYear function c 0 "get inLeapYear"
+Temporal.PlainDate.prototype.inLeapYear.length number c 0
+Temporal.PlainDate.prototype.inLeapYear.name string c get inLeapYear
+Temporal.PlainDate.prototype.toPlainYearMonth function wc 0 "toPlainYearMonth"
+Temporal.PlainDate.prototype.toPlainYearMonth.length number c 0
+Temporal.PlainDate.prototype.toPlainYearMonth.name string c toPlainYearMonth
+Temporal.PlainDate.prototype.toPlainMonthDay function wc 0 "toPlainMonthDay"
+Temporal.PlainDate.prototype.toPlainMonthDay.length number c 0
+Temporal.PlainDate.prototype.toPlainMonthDay.name string c toPlainMonthDay
+Temporal.PlainDate.prototype.add function wc 1 "add"
+Temporal.PlainDate.prototype.add.length number c 1
+Temporal.PlainDate.prototype.add.name string c add
+Temporal.PlainDate.prototype.subtract function wc 1 "subtract"
+Temporal.PlainDate.prototype.subtract.length number c 1
+Temporal.PlainDate.prototype.subtract.name string c subtract
+Temporal.PlainDate.prototype.with function wc 1 "with"
+Temporal.PlainDate.prototype.with.length number c 1
+Temporal.PlainDate.prototype.with.name string c with
+Temporal.PlainDate.prototype.withCalendar function wc 1 "withCalendar"
+Temporal.PlainDate.prototype.withCalendar.length number c 1
+Temporal.PlainDate.prototype.withCalendar.name string c withCalendar
+Temporal.PlainDate.prototype.until function wc 1 "until"
+Temporal.PlainDate.prototype.until.length number c 1
+Temporal.PlainDate.prototype.until.name string c until
+Temporal.PlainDate.prototype.since function wc 1 "since"
+Temporal.PlainDate.prototype.since.length number c 1
+Temporal.PlainDate.prototype.since.name string c since
+Temporal.PlainDate.prototype.equals function wc 1 "equals"
+Temporal.PlainDate.prototype.equals.length number c 1
+Temporal.PlainDate.prototype.equals.name string c equals
+Temporal.PlainDate.prototype.toPlainDateTime function wc 0 "toPlainDateTime"
+Temporal.PlainDate.prototype.toPlainDateTime.length number c 0
+Temporal.PlainDate.prototype.toPlainDateTime.name string c toPlainDateTime
+Temporal.PlainDate.prototype.toZonedDateTime function wc 1 "toZonedDateTime"
+Temporal.PlainDate.prototype.toZonedDateTime.length number c 1
+Temporal.PlainDate.prototype.toZonedDateTime.name string c toZonedDateTime
+Temporal.PlainDate.prototype.toString function wc 0 "toString"
+Temporal.PlainDate.prototype.toString.length number c 0
+Temporal.PlainDate.prototype.toString.name string c toString
+Temporal.PlainDate.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.PlainDate.prototype.toLocaleString.length number c 0
+Temporal.PlainDate.prototype.toLocaleString.name string c toLocaleString
+Temporal.PlainDate.prototype.toJSON function wc 0 "toJSON"
+Temporal.PlainDate.prototype.toJSON.length number c 0
+Temporal.PlainDate.prototype.toJSON.name string c toJSON
+Temporal.PlainDate.prototype.valueOf function wc 0 "valueOf"
+Temporal.PlainDate.prototype.valueOf.length number c 0
+Temporal.PlainDate.prototype.valueOf.name string c valueOf
+Temporal.PlainDate.prototype.[Symbol.toStringTag] string c Temporal.PlainDate
+Temporal.PlainDate.from function wc 1 "from"
+Temporal.PlainDate.from.length number c 1
+Temporal.PlainDate.from.name string c from
+Temporal.PlainDate.compare function wc 2 "compare"
+Temporal.PlainDate.compare.length number c 2
+Temporal.PlainDate.compare.name string c compare
+Temporal.PlainTime function wc 0 "PlainTime"
+Temporal.PlainTime.length number c 0
+Temporal.PlainTime.name string c PlainTime
+Temporal.PlainTime.prototype object  [object Temporal.PlainTime]
+Temporal.PlainTime.prototype.constructor function wc 0 "PlainTime"
+get Temporal.PlainTime.prototype.hour function c 0 "get hour"
+Temporal.PlainTime.prototype.hour.length number c 0
+Temporal.PlainTime.prototype.hour.name string c get hour
+get Temporal.PlainTime.prototype.minute function c 0 "get minute"
+Temporal.PlainTime.prototype.minute.length number c 0
+Temporal.PlainTime.prototype.minute.name string c get minute
+get Temporal.PlainTime.prototype.second function c 0 "get second"
+Temporal.PlainTime.prototype.second.length number c 0
+Temporal.PlainTime.prototype.second.name string c get second
+get Temporal.PlainTime.prototype.millisecond function c 0 "get millisecond"
+Temporal.PlainTime.prototype.millisecond.length number c 0
+Temporal.PlainTime.prototype.millisecond.name string c get millisecond
+get Temporal.PlainTime.prototype.microsecond function c 0 "get microsecond"
+Temporal.PlainTime.prototype.microsecond.length number c 0
+Temporal.PlainTime.prototype.microsecond.name string c get microsecond
+get Temporal.PlainTime.prototype.nanosecond function c 0 "get nanosecond"
+Temporal.PlainTime.prototype.nanosecond.length number c 0
+Temporal.PlainTime.prototype.nanosecond.name string c get nanosecond
+Temporal.PlainTime.prototype.add function wc 1 "add"
+Temporal.PlainTime.prototype.add.length number c 1
+Temporal.PlainTime.prototype.add.name string c add
+Temporal.PlainTime.prototype.subtract function wc 1 "subtract"
+Temporal.PlainTime.prototype.subtract.length number c 1
+Temporal.PlainTime.prototype.subtract.name string c subtract
+Temporal.PlainTime.prototype.with function wc 1 "with"
+Temporal.PlainTime.prototype.with.length number c 1
+Temporal.PlainTime.prototype.with.name string c with
+Temporal.PlainTime.prototype.until function wc 1 "until"
+Temporal.PlainTime.prototype.until.length number c 1
+Temporal.PlainTime.prototype.until.name string c until
+Temporal.PlainTime.prototype.since function wc 1 "since"
+Temporal.PlainTime.prototype.since.length number c 1
+Temporal.PlainTime.prototype.since.name string c since
+Temporal.PlainTime.prototype.round function wc 1 "round"
+Temporal.PlainTime.prototype.round.length number c 1
+Temporal.PlainTime.prototype.round.name string c round
+Temporal.PlainTime.prototype.equals function wc 1 "equals"
+Temporal.PlainTime.prototype.equals.length number c 1
+Temporal.PlainTime.prototype.equals.name string c equals
+Temporal.PlainTime.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.PlainTime.prototype.toLocaleString.length number c 0
+Temporal.PlainTime.prototype.toLocaleString.name string c toLocaleString
+Temporal.PlainTime.prototype.toString function wc 0 "toString"
+Temporal.PlainTime.prototype.toString.length number c 0
+Temporal.PlainTime.prototype.toString.name string c toString
+Temporal.PlainTime.prototype.toJSON function wc 0 "toJSON"
+Temporal.PlainTime.prototype.toJSON.length number c 0
+Temporal.PlainTime.prototype.toJSON.name string c toJSON
+Temporal.PlainTime.prototype.valueOf function wc 0 "valueOf"
+Temporal.PlainTime.prototype.valueOf.length number c 0
+Temporal.PlainTime.prototype.valueOf.name string c valueOf
+Temporal.PlainTime.prototype.[Symbol.toStringTag] string c Temporal.PlainTime
+Temporal.PlainTime.from function wc 1 "from"
+Temporal.PlainTime.from.length number c 1
+Temporal.PlainTime.from.name string c from
+Temporal.PlainTime.compare function wc 2 "compare"
+Temporal.PlainTime.compare.length number c 2
+Temporal.PlainTime.compare.name string c compare
+Temporal.PlainDateTime function wc 3 "PlainDateTime"
+Temporal.PlainDateTime.length number c 3
+Temporal.PlainDateTime.name string c PlainDateTime
+Temporal.PlainDateTime.prototype object  [object Temporal.PlainDateTime]
+Temporal.PlainDateTime.prototype.constructor function wc 3 "PlainDateTime"
+get Temporal.PlainDateTime.prototype.calendarId function c 0 "get calendarId"
+Temporal.PlainDateTime.prototype.calendarId.length number c 0
+Temporal.PlainDateTime.prototype.calendarId.name string c get calendarId
+get Temporal.PlainDateTime.prototype.era function c 0 "get era"
+Temporal.PlainDateTime.prototype.era.length number c 0
+Temporal.PlainDateTime.prototype.era.name string c get era
+get Temporal.PlainDateTime.prototype.eraYear function c 0 "get eraYear"
+Temporal.PlainDateTime.prototype.eraYear.length number c 0
+Temporal.PlainDateTime.prototype.eraYear.name string c get eraYear
+get Temporal.PlainDateTime.prototype.year function c 0 "get year"
+Temporal.PlainDateTime.prototype.year.length number c 0
+Temporal.PlainDateTime.prototype.year.name string c get year
+get Temporal.PlainDateTime.prototype.month function c 0 "get month"
+Temporal.PlainDateTime.prototype.month.length number c 0
+Temporal.PlainDateTime.prototype.month.name string c get month
+get Temporal.PlainDateTime.prototype.monthCode function c 0 "get monthCode"
+Temporal.PlainDateTime.prototype.monthCode.length number c 0
+Temporal.PlainDateTime.prototype.monthCode.name string c get monthCode
+get Temporal.PlainDateTime.prototype.day function c 0 "get day"
+Temporal.PlainDateTime.prototype.day.length number c 0
+Temporal.PlainDateTime.prototype.day.name string c get day
+get Temporal.PlainDateTime.prototype.hour function c 0 "get hour"
+Temporal.PlainDateTime.prototype.hour.length number c 0
+Temporal.PlainDateTime.prototype.hour.name string c get hour
+get Temporal.PlainDateTime.prototype.minute function c 0 "get minute"
+Temporal.PlainDateTime.prototype.minute.length number c 0
+Temporal.PlainDateTime.prototype.minute.name string c get minute
+get Temporal.PlainDateTime.prototype.second function c 0 "get second"
+Temporal.PlainDateTime.prototype.second.length number c 0
+Temporal.PlainDateTime.prototype.second.name string c get second
+get Temporal.PlainDateTime.prototype.millisecond function c 0 "get millisecond"
+Temporal.PlainDateTime.prototype.millisecond.length number c 0
+Temporal.PlainDateTime.prototype.millisecond.name string c get millisecond
+get Temporal.PlainDateTime.prototype.microsecond function c 0 "get microsecond"
+Temporal.PlainDateTime.prototype.microsecond.length number c 0
+Temporal.PlainDateTime.prototype.microsecond.name string c get microsecond
+get Temporal.PlainDateTime.prototype.nanosecond function c 0 "get nanosecond"
+Temporal.PlainDateTime.prototype.nanosecond.length number c 0
+Temporal.PlainDateTime.prototype.nanosecond.name string c get nanosecond
+get Temporal.PlainDateTime.prototype.dayOfWeek function c 0 "get dayOfWeek"
+Temporal.PlainDateTime.prototype.dayOfWeek.length number c 0
+Temporal.PlainDateTime.prototype.dayOfWeek.name string c get dayOfWeek
+get Temporal.PlainDateTime.prototype.dayOfYear function c 0 "get dayOfYear"
+Temporal.PlainDateTime.prototype.dayOfYear.length number c 0
+Temporal.PlainDateTime.prototype.dayOfYear.name string c get dayOfYear
+get Temporal.PlainDateTime.prototype.weekOfYear function c 0 "get weekOfYear"
+Temporal.PlainDateTime.prototype.weekOfYear.length number c 0
+Temporal.PlainDateTime.prototype.weekOfYear.name string c get weekOfYear
+get Temporal.PlainDateTime.prototype.yearOfWeek function c 0 "get yearOfWeek"
+Temporal.PlainDateTime.prototype.yearOfWeek.length number c 0
+Temporal.PlainDateTime.prototype.yearOfWeek.name string c get yearOfWeek
+get Temporal.PlainDateTime.prototype.daysInWeek function c 0 "get daysInWeek"
+Temporal.PlainDateTime.prototype.daysInWeek.length number c 0
+Temporal.PlainDateTime.prototype.daysInWeek.name string c get daysInWeek
+get Temporal.PlainDateTime.prototype.daysInMonth function c 0 "get daysInMonth"
+Temporal.PlainDateTime.prototype.daysInMonth.length number c 0
+Temporal.PlainDateTime.prototype.daysInMonth.name string c get daysInMonth
+get Temporal.PlainDateTime.prototype.daysInYear function c 0 "get daysInYear"
+Temporal.PlainDateTime.prototype.daysInYear.length number c 0
+Temporal.PlainDateTime.prototype.daysInYear.name string c get daysInYear
+get Temporal.PlainDateTime.prototype.monthsInYear function c 0 "get monthsInYear"
+Temporal.PlainDateTime.prototype.monthsInYear.length number c 0
+Temporal.PlainDateTime.prototype.monthsInYear.name string c get monthsInYear
+get Temporal.PlainDateTime.prototype.inLeapYear function c 0 "get inLeapYear"
+Temporal.PlainDateTime.prototype.inLeapYear.length number c 0
+Temporal.PlainDateTime.prototype.inLeapYear.name string c get inLeapYear
+Temporal.PlainDateTime.prototype.with function wc 1 "with"
+Temporal.PlainDateTime.prototype.with.length number c 1
+Temporal.PlainDateTime.prototype.with.name string c with
+Temporal.PlainDateTime.prototype.withCalendar function wc 1 "withCalendar"
+Temporal.PlainDateTime.prototype.withCalendar.length number c 1
+Temporal.PlainDateTime.prototype.withCalendar.name string c withCalendar
+Temporal.PlainDateTime.prototype.withPlainTime function wc 0 "withPlainTime"
+Temporal.PlainDateTime.prototype.withPlainTime.length number c 0
+Temporal.PlainDateTime.prototype.withPlainTime.name string c withPlainTime
+Temporal.PlainDateTime.prototype.add function wc 1 "add"
+Temporal.PlainDateTime.prototype.add.length number c 1
+Temporal.PlainDateTime.prototype.add.name string c add
+Temporal.PlainDateTime.prototype.subtract function wc 1 "subtract"
+Temporal.PlainDateTime.prototype.subtract.length number c 1
+Temporal.PlainDateTime.prototype.subtract.name string c subtract
+Temporal.PlainDateTime.prototype.until function wc 1 "until"
+Temporal.PlainDateTime.prototype.until.length number c 1
+Temporal.PlainDateTime.prototype.until.name string c until
+Temporal.PlainDateTime.prototype.since function wc 1 "since"
+Temporal.PlainDateTime.prototype.since.length number c 1
+Temporal.PlainDateTime.prototype.since.name string c since
+Temporal.PlainDateTime.prototype.round function wc 1 "round"
+Temporal.PlainDateTime.prototype.round.length number c 1
+Temporal.PlainDateTime.prototype.round.name string c round
+Temporal.PlainDateTime.prototype.equals function wc 1 "equals"
+Temporal.PlainDateTime.prototype.equals.length number c 1
+Temporal.PlainDateTime.prototype.equals.name string c equals
+Temporal.PlainDateTime.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.PlainDateTime.prototype.toLocaleString.length number c 0
+Temporal.PlainDateTime.prototype.toLocaleString.name string c toLocaleString
+Temporal.PlainDateTime.prototype.toJSON function wc 0 "toJSON"
+Temporal.PlainDateTime.prototype.toJSON.length number c 0
+Temporal.PlainDateTime.prototype.toJSON.name string c toJSON
+Temporal.PlainDateTime.prototype.toString function wc 0 "toString"
+Temporal.PlainDateTime.prototype.toString.length number c 0
+Temporal.PlainDateTime.prototype.toString.name string c toString
+Temporal.PlainDateTime.prototype.valueOf function wc 0 "valueOf"
+Temporal.PlainDateTime.prototype.valueOf.length number c 0
+Temporal.PlainDateTime.prototype.valueOf.name string c valueOf
+Temporal.PlainDateTime.prototype.toZonedDateTime function wc 1 "toZonedDateTime"
+Temporal.PlainDateTime.prototype.toZonedDateTime.length number c 1
+Temporal.PlainDateTime.prototype.toZonedDateTime.name string c toZonedDateTime
+Temporal.PlainDateTime.prototype.toPlainDate function wc 0 "toPlainDate"
+Temporal.PlainDateTime.prototype.toPlainDate.length number c 0
+Temporal.PlainDateTime.prototype.toPlainDate.name string c toPlainDate
+Temporal.PlainDateTime.prototype.toPlainTime function wc 0 "toPlainTime"
+Temporal.PlainDateTime.prototype.toPlainTime.length number c 0
+Temporal.PlainDateTime.prototype.toPlainTime.name string c toPlainTime
+Temporal.PlainDateTime.prototype.[Symbol.toStringTag] string c Temporal.PlainDateTime
+Temporal.PlainDateTime.from function wc 1 "from"
+Temporal.PlainDateTime.from.length number c 1
+Temporal.PlainDateTime.from.name string c from
+Temporal.PlainDateTime.compare function wc 2 "compare"
+Temporal.PlainDateTime.compare.length number c 2
+Temporal.PlainDateTime.compare.name string c compare
+Temporal.ZonedDateTime function wc 2 "ZonedDateTime"
+Temporal.ZonedDateTime.length number c 2
+Temporal.ZonedDateTime.name string c ZonedDateTime
+Temporal.ZonedDateTime.prototype object  [object Temporal.ZonedDateTime]
+Temporal.ZonedDateTime.prototype.constructor function wc 2 "ZonedDateTime"
+get Temporal.ZonedDateTime.prototype.timeZoneId function c 0 "get timeZoneId"
+Temporal.ZonedDateTime.prototype.timeZoneId.length number c 0
+Temporal.ZonedDateTime.prototype.timeZoneId.name string c get timeZoneId
+get Temporal.ZonedDateTime.prototype.calendarId function c 0 "get calendarId"
+Temporal.ZonedDateTime.prototype.calendarId.length number c 0
+Temporal.ZonedDateTime.prototype.calendarId.name string c get calendarId
+get Temporal.ZonedDateTime.prototype.era function c 0 "get era"
+Temporal.ZonedDateTime.prototype.era.length number c 0
+Temporal.ZonedDateTime.prototype.era.name string c get era
+get Temporal.ZonedDateTime.prototype.eraYear function c 0 "get eraYear"
+Temporal.ZonedDateTime.prototype.eraYear.length number c 0
+Temporal.ZonedDateTime.prototype.eraYear.name string c get eraYear
+get Temporal.ZonedDateTime.prototype.year function c 0 "get year"
+Temporal.ZonedDateTime.prototype.year.length number c 0
+Temporal.ZonedDateTime.prototype.year.name string c get year
+get Temporal.ZonedDateTime.prototype.month function c 0 "get month"
+Temporal.ZonedDateTime.prototype.month.length number c 0
+Temporal.ZonedDateTime.prototype.month.name string c get month
+get Temporal.ZonedDateTime.prototype.monthCode function c 0 "get monthCode"
+Temporal.ZonedDateTime.prototype.monthCode.length number c 0
+Temporal.ZonedDateTime.prototype.monthCode.name string c get monthCode
+get Temporal.ZonedDateTime.prototype.day function c 0 "get day"
+Temporal.ZonedDateTime.prototype.day.length number c 0
+Temporal.ZonedDateTime.prototype.day.name string c get day
+get Temporal.ZonedDateTime.prototype.hour function c 0 "get hour"
+Temporal.ZonedDateTime.prototype.hour.length number c 0
+Temporal.ZonedDateTime.prototype.hour.name string c get hour
+get Temporal.ZonedDateTime.prototype.minute function c 0 "get minute"
+Temporal.ZonedDateTime.prototype.minute.length number c 0
+Temporal.ZonedDateTime.prototype.minute.name string c get minute
+get Temporal.ZonedDateTime.prototype.second function c 0 "get second"
+Temporal.ZonedDateTime.prototype.second.length number c 0
+Temporal.ZonedDateTime.prototype.second.name string c get second
+get Temporal.ZonedDateTime.prototype.millisecond function c 0 "get millisecond"
+Temporal.ZonedDateTime.prototype.millisecond.length number c 0
+Temporal.ZonedDateTime.prototype.millisecond.name string c get millisecond
+get Temporal.ZonedDateTime.prototype.microsecond function c 0 "get microsecond"
+Temporal.ZonedDateTime.prototype.microsecond.length number c 0
+Temporal.ZonedDateTime.prototype.microsecond.name string c get microsecond
+get Temporal.ZonedDateTime.prototype.nanosecond function c 0 "get nanosecond"
+Temporal.ZonedDateTime.prototype.nanosecond.length number c 0
+Temporal.ZonedDateTime.prototype.nanosecond.name string c get nanosecond
+get Temporal.ZonedDateTime.prototype.epochMilliseconds function c 0 "get epochMilliseconds"
+Temporal.ZonedDateTime.prototype.epochMilliseconds.length number c 0
+Temporal.ZonedDateTime.prototype.epochMilliseconds.name string c get epochMilliseconds
+get Temporal.ZonedDateTime.prototype.epochNanoseconds function c 0 "get epochNanoseconds"
+Temporal.ZonedDateTime.prototype.epochNanoseconds.length number c 0
+Temporal.ZonedDateTime.prototype.epochNanoseconds.name string c get epochNanoseconds
+get Temporal.ZonedDateTime.prototype.dayOfWeek function c 0 "get dayOfWeek"
+Temporal.ZonedDateTime.prototype.dayOfWeek.length number c 0
+Temporal.ZonedDateTime.prototype.dayOfWeek.name string c get dayOfWeek
+get Temporal.ZonedDateTime.prototype.dayOfYear function c 0 "get dayOfYear"
+Temporal.ZonedDateTime.prototype.dayOfYear.length number c 0
+Temporal.ZonedDateTime.prototype.dayOfYear.name string c get dayOfYear
+get Temporal.ZonedDateTime.prototype.weekOfYear function c 0 "get weekOfYear"
+Temporal.ZonedDateTime.prototype.weekOfYear.length number c 0
+Temporal.ZonedDateTime.prototype.weekOfYear.name string c get weekOfYear
+get Temporal.ZonedDateTime.prototype.yearOfWeek function c 0 "get yearOfWeek"
+Temporal.ZonedDateTime.prototype.yearOfWeek.length number c 0
+Temporal.ZonedDateTime.prototype.yearOfWeek.name string c get yearOfWeek
+get Temporal.ZonedDateTime.prototype.hoursInDay function c 0 "get hoursInDay"
+Temporal.ZonedDateTime.prototype.hoursInDay.length number c 0
+Temporal.ZonedDateTime.prototype.hoursInDay.name string c get hoursInDay
+get Temporal.ZonedDateTime.prototype.daysInWeek function c 0 "get daysInWeek"
+Temporal.ZonedDateTime.prototype.daysInWeek.length number c 0
+Temporal.ZonedDateTime.prototype.daysInWeek.name string c get daysInWeek
+get Temporal.ZonedDateTime.prototype.daysInMonth function c 0 "get daysInMonth"
+Temporal.ZonedDateTime.prototype.daysInMonth.length number c 0
+Temporal.ZonedDateTime.prototype.daysInMonth.name string c get daysInMonth
+get Temporal.ZonedDateTime.prototype.daysInYear function c 0 "get daysInYear"
+Temporal.ZonedDateTime.prototype.daysInYear.length number c 0
+Temporal.ZonedDateTime.prototype.daysInYear.name string c get daysInYear
+get Temporal.ZonedDateTime.prototype.monthsInYear function c 0 "get monthsInYear"
+Temporal.ZonedDateTime.prototype.monthsInYear.length number c 0
+Temporal.ZonedDateTime.prototype.monthsInYear.name string c get monthsInYear
+get Temporal.ZonedDateTime.prototype.inLeapYear function c 0 "get inLeapYear"
+Temporal.ZonedDateTime.prototype.inLeapYear.length number c 0
+Temporal.ZonedDateTime.prototype.inLeapYear.name string c get inLeapYear
+get Temporal.ZonedDateTime.prototype.offsetNanoseconds function c 0 "get offsetNanoseconds"
+Temporal.ZonedDateTime.prototype.offsetNanoseconds.length number c 0
+Temporal.ZonedDateTime.prototype.offsetNanoseconds.name string c get offsetNanoseconds
+get Temporal.ZonedDateTime.prototype.offset function c 0 "get offset"
+Temporal.ZonedDateTime.prototype.offset.length number c 0
+Temporal.ZonedDateTime.prototype.offset.name string c get offset
+Temporal.ZonedDateTime.prototype.with function wc 1 "with"
+Temporal.ZonedDateTime.prototype.with.length number c 1
+Temporal.ZonedDateTime.prototype.with.name string c with
+Temporal.ZonedDateTime.prototype.withCalendar function wc 1 "withCalendar"
+Temporal.ZonedDateTime.prototype.withCalendar.length number c 1
+Temporal.ZonedDateTime.prototype.withCalendar.name string c withCalendar
+Temporal.ZonedDateTime.prototype.withPlainTime function wc 0 "withPlainTime"
+Temporal.ZonedDateTime.prototype.withPlainTime.length number c 0
+Temporal.ZonedDateTime.prototype.withPlainTime.name string c withPlainTime
+Temporal.ZonedDateTime.prototype.withTimeZone function wc 1 "withTimeZone"
+Temporal.ZonedDateTime.prototype.withTimeZone.length number c 1
+Temporal.ZonedDateTime.prototype.withTimeZone.name string c withTimeZone
+Temporal.ZonedDateTime.prototype.add function wc 1 "add"
+Temporal.ZonedDateTime.prototype.add.length number c 1
+Temporal.ZonedDateTime.prototype.add.name string c add
+Temporal.ZonedDateTime.prototype.subtract function wc 1 "subtract"
+Temporal.ZonedDateTime.prototype.subtract.length number c 1
+Temporal.ZonedDateTime.prototype.subtract.name string c subtract
+Temporal.ZonedDateTime.prototype.until function wc 1 "until"
+Temporal.ZonedDateTime.prototype.until.length number c 1
+Temporal.ZonedDateTime.prototype.until.name string c until
+Temporal.ZonedDateTime.prototype.since function wc 1 "since"
+Temporal.ZonedDateTime.prototype.since.length number c 1
+Temporal.ZonedDateTime.prototype.since.name string c since
+Temporal.ZonedDateTime.prototype.round function wc 1 "round"
+Temporal.ZonedDateTime.prototype.round.length number c 1
+Temporal.ZonedDateTime.prototype.round.name string c round
+Temporal.ZonedDateTime.prototype.equals function wc 1 "equals"
+Temporal.ZonedDateTime.prototype.equals.length number c 1
+Temporal.ZonedDateTime.prototype.equals.name string c equals
+Temporal.ZonedDateTime.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.ZonedDateTime.prototype.toLocaleString.length number c 0
+Temporal.ZonedDateTime.prototype.toLocaleString.name string c toLocaleString
+Temporal.ZonedDateTime.prototype.toString function wc 0 "toString"
+Temporal.ZonedDateTime.prototype.toString.length number c 0
+Temporal.ZonedDateTime.prototype.toString.name string c toString
+Temporal.ZonedDateTime.prototype.toJSON function wc 0 "toJSON"
+Temporal.ZonedDateTime.prototype.toJSON.length number c 0
+Temporal.ZonedDateTime.prototype.toJSON.name string c toJSON
+Temporal.ZonedDateTime.prototype.valueOf function wc 0 "valueOf"
+Temporal.ZonedDateTime.prototype.valueOf.length number c 0
+Temporal.ZonedDateTime.prototype.valueOf.name string c valueOf
+Temporal.ZonedDateTime.prototype.startOfDay function wc 0 "startOfDay"
+Temporal.ZonedDateTime.prototype.startOfDay.length number c 0
+Temporal.ZonedDateTime.prototype.startOfDay.name string c startOfDay
+Temporal.ZonedDateTime.prototype.getTimeZoneTransition function wc 1 "getTimeZoneTransition"
+Temporal.ZonedDateTime.prototype.getTimeZoneTransition.length number c 1
+Temporal.ZonedDateTime.prototype.getTimeZoneTransition.name string c getTimeZoneTransition
+Temporal.ZonedDateTime.prototype.toInstant function wc 0 "toInstant"
+Temporal.ZonedDateTime.prototype.toInstant.length number c 0
+Temporal.ZonedDateTime.prototype.toInstant.name string c toInstant
+Temporal.ZonedDateTime.prototype.toPlainDate function wc 0 "toPlainDate"
+Temporal.ZonedDateTime.prototype.toPlainDate.length number c 0
+Temporal.ZonedDateTime.prototype.toPlainDate.name string c toPlainDate
+Temporal.ZonedDateTime.prototype.toPlainTime function wc 0 "toPlainTime"
+Temporal.ZonedDateTime.prototype.toPlainTime.length number c 0
+Temporal.ZonedDateTime.prototype.toPlainTime.name string c toPlainTime
+Temporal.ZonedDateTime.prototype.toPlainDateTime function wc 0 "toPlainDateTime"
+Temporal.ZonedDateTime.prototype.toPlainDateTime.length number c 0
+Temporal.ZonedDateTime.prototype.toPlainDateTime.name string c toPlainDateTime
+Temporal.ZonedDateTime.prototype.[Symbol.toStringTag] string c Temporal.ZonedDateTime
+Temporal.ZonedDateTime.from function wc 1 "from"
+Temporal.ZonedDateTime.from.length number c 1
+Temporal.ZonedDateTime.from.name string c from
+Temporal.ZonedDateTime.compare function wc 2 "compare"
+Temporal.ZonedDateTime.compare.length number c 2
+Temporal.ZonedDateTime.compare.name string c compare
+Temporal.Duration function wc 0 "Duration"
+Temporal.Duration.length number c 0
+Temporal.Duration.name string c Duration
+Temporal.Duration.prototype object  [object Temporal.Duration]
+Temporal.Duration.prototype.constructor function wc 0 "Duration"
+get Temporal.Duration.prototype.years function c 0 "get years"
+Temporal.Duration.prototype.years.length number c 0
+Temporal.Duration.prototype.years.name string c get years
+get Temporal.Duration.prototype.months function c 0 "get months"
+Temporal.Duration.prototype.months.length number c 0
+Temporal.Duration.prototype.months.name string c get months
+get Temporal.Duration.prototype.weeks function c 0 "get weeks"
+Temporal.Duration.prototype.weeks.length number c 0
+Temporal.Duration.prototype.weeks.name string c get weeks
+get Temporal.Duration.prototype.days function c 0 "get days"
+Temporal.Duration.prototype.days.length number c 0
+Temporal.Duration.prototype.days.name string c get days
+get Temporal.Duration.prototype.hours function c 0 "get hours"
+Temporal.Duration.prototype.hours.length number c 0
+Temporal.Duration.prototype.hours.name string c get hours
+get Temporal.Duration.prototype.minutes function c 0 "get minutes"
+Temporal.Duration.prototype.minutes.length number c 0
+Temporal.Duration.prototype.minutes.name string c get minutes
+get Temporal.Duration.prototype.seconds function c 0 "get seconds"
+Temporal.Duration.prototype.seconds.length number c 0
+Temporal.Duration.prototype.seconds.name string c get seconds
+get Temporal.Duration.prototype.milliseconds function c 0 "get milliseconds"
+Temporal.Duration.prototype.milliseconds.length number c 0
+Temporal.Duration.prototype.milliseconds.name string c get milliseconds
+get Temporal.Duration.prototype.microseconds function c 0 "get microseconds"
+Temporal.Duration.prototype.microseconds.length number c 0
+Temporal.Duration.prototype.microseconds.name string c get microseconds
+get Temporal.Duration.prototype.nanoseconds function c 0 "get nanoseconds"
+Temporal.Duration.prototype.nanoseconds.length number c 0
+Temporal.Duration.prototype.nanoseconds.name string c get nanoseconds
+get Temporal.Duration.prototype.sign function c 0 "get sign"
+Temporal.Duration.prototype.sign.length number c 0
+Temporal.Duration.prototype.sign.name string c get sign
+get Temporal.Duration.prototype.blank function c 0 "get blank"
+Temporal.Duration.prototype.blank.length number c 0
+Temporal.Duration.prototype.blank.name string c get blank
+Temporal.Duration.prototype.with function wc 1 "with"
+Temporal.Duration.prototype.with.length number c 1
+Temporal.Duration.prototype.with.name string c with
+Temporal.Duration.prototype.negated function wc 0 "negated"
+Temporal.Duration.prototype.negated.length number c 0
+Temporal.Duration.prototype.negated.name string c negated
+Temporal.Duration.prototype.abs function wc 0 "abs"
+Temporal.Duration.prototype.abs.length number c 0
+Temporal.Duration.prototype.abs.name string c abs
+Temporal.Duration.prototype.add function wc 1 "add"
+Temporal.Duration.prototype.add.length number c 1
+Temporal.Duration.prototype.add.name string c add
+Temporal.Duration.prototype.subtract function wc 1 "subtract"
+Temporal.Duration.prototype.subtract.length number c 1
+Temporal.Duration.prototype.subtract.name string c subtract
+Temporal.Duration.prototype.round function wc 1 "round"
+Temporal.Duration.prototype.round.length number c 1
+Temporal.Duration.prototype.round.name string c round
+Temporal.Duration.prototype.total function wc 1 "total"
+Temporal.Duration.prototype.total.length number c 1
+Temporal.Duration.prototype.total.name string c total
+Temporal.Duration.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.Duration.prototype.toLocaleString.length number c 0
+Temporal.Duration.prototype.toLocaleString.name string c toLocaleString
+Temporal.Duration.prototype.toString function wc 0 "toString"
+Temporal.Duration.prototype.toString.length number c 0
+Temporal.Duration.prototype.toString.name string c toString
+Temporal.Duration.prototype.toJSON function wc 0 "toJSON"
+Temporal.Duration.prototype.toJSON.length number c 0
+Temporal.Duration.prototype.toJSON.name string c toJSON
+Temporal.Duration.prototype.valueOf function wc 0 "valueOf"
+Temporal.Duration.prototype.valueOf.length number c 0
+Temporal.Duration.prototype.valueOf.name string c valueOf
+Temporal.Duration.prototype.[Symbol.toStringTag] string c Temporal.Duration
+Temporal.Duration.from function wc 1 "from"
+Temporal.Duration.from.length number c 1
+Temporal.Duration.from.name string c from
+Temporal.Duration.compare function wc 2 "compare"
+Temporal.Duration.compare.length number c 2
+Temporal.Duration.compare.name string c compare
+Temporal.Instant function wc 1 "Instant"
+Temporal.Instant.length number c 1
+Temporal.Instant.name string c Instant
+Temporal.Instant.prototype object  [object Temporal.Instant]
+Temporal.Instant.prototype.constructor function wc 1 "Instant"
+get Temporal.Instant.prototype.epochMilliseconds function c 0 "get epochMilliseconds"
+Temporal.Instant.prototype.epochMilliseconds.length number c 0
+Temporal.Instant.prototype.epochMilliseconds.name string c get epochMilliseconds
+get Temporal.Instant.prototype.epochNanoseconds function c 0 "get epochNanoseconds"
+Temporal.Instant.prototype.epochNanoseconds.length number c 0
+Temporal.Instant.prototype.epochNanoseconds.name string c get epochNanoseconds
+Temporal.Instant.prototype.add function wc 1 "add"
+Temporal.Instant.prototype.add.length number c 1
+Temporal.Instant.prototype.add.name string c add
+Temporal.Instant.prototype.subtract function wc 1 "subtract"
+Temporal.Instant.prototype.subtract.length number c 1
+Temporal.Instant.prototype.subtract.name string c subtract
+Temporal.Instant.prototype.until function wc 1 "until"
+Temporal.Instant.prototype.until.length number c 1
+Temporal.Instant.prototype.until.name string c until
+Temporal.Instant.prototype.since function wc 1 "since"
+Temporal.Instant.prototype.since.length number c 1
+Temporal.Instant.prototype.since.name string c since
+Temporal.Instant.prototype.round function wc 1 "round"
+Temporal.Instant.prototype.round.length number c 1
+Temporal.Instant.prototype.round.name string c round
+Temporal.Instant.prototype.equals function wc 1 "equals"
+Temporal.Instant.prototype.equals.length number c 1
+Temporal.Instant.prototype.equals.name string c equals
+Temporal.Instant.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.Instant.prototype.toLocaleString.length number c 0
+Temporal.Instant.prototype.toLocaleString.name string c toLocaleString
+Temporal.Instant.prototype.toString function wc 0 "toString"
+Temporal.Instant.prototype.toString.length number c 0
+Temporal.Instant.prototype.toString.name string c toString
+Temporal.Instant.prototype.toJSON function wc 0 "toJSON"
+Temporal.Instant.prototype.toJSON.length number c 0
+Temporal.Instant.prototype.toJSON.name string c toJSON
+Temporal.Instant.prototype.valueOf function wc 0 "valueOf"
+Temporal.Instant.prototype.valueOf.length number c 0
+Temporal.Instant.prototype.valueOf.name string c valueOf
+Temporal.Instant.prototype.toZonedDateTimeISO function wc 1 "toZonedDateTimeISO"
+Temporal.Instant.prototype.toZonedDateTimeISO.length number c 1
+Temporal.Instant.prototype.toZonedDateTimeISO.name string c toZonedDateTimeISO
+Temporal.Instant.prototype.[Symbol.toStringTag] string c Temporal.Instant
+Temporal.Instant.from function wc 1 "from"
+Temporal.Instant.from.length number c 1
+Temporal.Instant.from.name string c from
+Temporal.Instant.fromEpochMilliseconds function wc 1 "fromEpochMilliseconds"
+Temporal.Instant.fromEpochMilliseconds.length number c 1
+Temporal.Instant.fromEpochMilliseconds.name string c fromEpochMilliseconds
+Temporal.Instant.fromEpochNanoseconds function wc 1 "fromEpochNanoseconds"
+Temporal.Instant.fromEpochNanoseconds.length number c 1
+Temporal.Instant.fromEpochNanoseconds.name string c fromEpochNanoseconds
+Temporal.Instant.compare function wc 2 "compare"
+Temporal.Instant.compare.length number c 2
+Temporal.Instant.compare.name string c compare
+Temporal.PlainYearMonth function wc 2 "PlainYearMonth"
+Temporal.PlainYearMonth.length number c 2
+Temporal.PlainYearMonth.name string c PlainYearMonth
+Temporal.PlainYearMonth.prototype object  [object Temporal.PlainYearMonth]
+Temporal.PlainYearMonth.prototype.constructor function wc 2 "PlainYearMonth"
+get Temporal.PlainYearMonth.prototype.calendarId function c 0 "get calendarId"
+Temporal.PlainYearMonth.prototype.calendarId.length number c 0
+Temporal.PlainYearMonth.prototype.calendarId.name string c get calendarId
+get Temporal.PlainYearMonth.prototype.era function c 0 "get era"
+Temporal.PlainYearMonth.prototype.era.length number c 0
+Temporal.PlainYearMonth.prototype.era.name string c get era
+get Temporal.PlainYearMonth.prototype.eraYear function c 0 "get eraYear"
+Temporal.PlainYearMonth.prototype.eraYear.length number c 0
+Temporal.PlainYearMonth.prototype.eraYear.name string c get eraYear
+get Temporal.PlainYearMonth.prototype.year function c 0 "get year"
+Temporal.PlainYearMonth.prototype.year.length number c 0
+Temporal.PlainYearMonth.prototype.year.name string c get year
+get Temporal.PlainYearMonth.prototype.month function c 0 "get month"
+Temporal.PlainYearMonth.prototype.month.length number c 0
+Temporal.PlainYearMonth.prototype.month.name string c get month
+get Temporal.PlainYearMonth.prototype.monthCode function c 0 "get monthCode"
+Temporal.PlainYearMonth.prototype.monthCode.length number c 0
+Temporal.PlainYearMonth.prototype.monthCode.name string c get monthCode
+get Temporal.PlainYearMonth.prototype.daysInYear function c 0 "get daysInYear"
+Temporal.PlainYearMonth.prototype.daysInYear.length number c 0
+Temporal.PlainYearMonth.prototype.daysInYear.name string c get daysInYear
+get Temporal.PlainYearMonth.prototype.daysInMonth function c 0 "get daysInMonth"
+Temporal.PlainYearMonth.prototype.daysInMonth.length number c 0
+Temporal.PlainYearMonth.prototype.daysInMonth.name string c get daysInMonth
+get Temporal.PlainYearMonth.prototype.monthsInYear function c 0 "get monthsInYear"
+Temporal.PlainYearMonth.prototype.monthsInYear.length number c 0
+Temporal.PlainYearMonth.prototype.monthsInYear.name string c get monthsInYear
+get Temporal.PlainYearMonth.prototype.inLeapYear function c 0 "get inLeapYear"
+Temporal.PlainYearMonth.prototype.inLeapYear.length number c 0
+Temporal.PlainYearMonth.prototype.inLeapYear.name string c get inLeapYear
+Temporal.PlainYearMonth.prototype.with function wc 1 "with"
+Temporal.PlainYearMonth.prototype.with.length number c 1
+Temporal.PlainYearMonth.prototype.with.name string c with
+Temporal.PlainYearMonth.prototype.add function wc 1 "add"
+Temporal.PlainYearMonth.prototype.add.length number c 1
+Temporal.PlainYearMonth.prototype.add.name string c add
+Temporal.PlainYearMonth.prototype.subtract function wc 1 "subtract"
+Temporal.PlainYearMonth.prototype.subtract.length number c 1
+Temporal.PlainYearMonth.prototype.subtract.name string c subtract
+Temporal.PlainYearMonth.prototype.until function wc 1 "until"
+Temporal.PlainYearMonth.prototype.until.length number c 1
+Temporal.PlainYearMonth.prototype.until.name string c until
+Temporal.PlainYearMonth.prototype.since function wc 1 "since"
+Temporal.PlainYearMonth.prototype.since.length number c 1
+Temporal.PlainYearMonth.prototype.since.name string c since
+Temporal.PlainYearMonth.prototype.equals function wc 1 "equals"
+Temporal.PlainYearMonth.prototype.equals.length number c 1
+Temporal.PlainYearMonth.prototype.equals.name string c equals
+Temporal.PlainYearMonth.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.PlainYearMonth.prototype.toLocaleString.length number c 0
+Temporal.PlainYearMonth.prototype.toLocaleString.name string c toLocaleString
+Temporal.PlainYearMonth.prototype.toString function wc 0 "toString"
+Temporal.PlainYearMonth.prototype.toString.length number c 0
+Temporal.PlainYearMonth.prototype.toString.name string c toString
+Temporal.PlainYearMonth.prototype.toJSON function wc 0 "toJSON"
+Temporal.PlainYearMonth.prototype.toJSON.length number c 0
+Temporal.PlainYearMonth.prototype.toJSON.name string c toJSON
+Temporal.PlainYearMonth.prototype.valueOf function wc 0 "valueOf"
+Temporal.PlainYearMonth.prototype.valueOf.length number c 0
+Temporal.PlainYearMonth.prototype.valueOf.name string c valueOf
+Temporal.PlainYearMonth.prototype.toPlainDate function wc 1 "toPlainDate"
+Temporal.PlainYearMonth.prototype.toPlainDate.length number c 1
+Temporal.PlainYearMonth.prototype.toPlainDate.name string c toPlainDate
+Temporal.PlainYearMonth.prototype.[Symbol.toStringTag] string c Temporal.PlainYearMonth
+Temporal.PlainYearMonth.from function wc 1 "from"
+Temporal.PlainYearMonth.from.length number c 1
+Temporal.PlainYearMonth.from.name string c from
+Temporal.PlainYearMonth.compare function wc 2 "compare"
+Temporal.PlainYearMonth.compare.length number c 2
+Temporal.PlainYearMonth.compare.name string c compare
+Temporal.PlainMonthDay function wc 2 "PlainMonthDay"
+Temporal.PlainMonthDay.length number c 2
+Temporal.PlainMonthDay.name string c PlainMonthDay
+Temporal.PlainMonthDay.prototype object  [object Temporal.PlainMonthDay]
+Temporal.PlainMonthDay.prototype.constructor function wc 2 "PlainMonthDay"
+get Temporal.PlainMonthDay.prototype.calendarId function c 0 "get calendarId"
+Temporal.PlainMonthDay.prototype.calendarId.length number c 0
+Temporal.PlainMonthDay.prototype.calendarId.name string c get calendarId
+get Temporal.PlainMonthDay.prototype.monthCode function c 0 "get monthCode"
+Temporal.PlainMonthDay.prototype.monthCode.length number c 0
+Temporal.PlainMonthDay.prototype.monthCode.name string c get monthCode
+get Temporal.PlainMonthDay.prototype.day function c 0 "get day"
+Temporal.PlainMonthDay.prototype.day.length number c 0
+Temporal.PlainMonthDay.prototype.day.name string c get day
+Temporal.PlainMonthDay.prototype.with function wc 1 "with"
+Temporal.PlainMonthDay.prototype.with.length number c 1
+Temporal.PlainMonthDay.prototype.with.name string c with
+Temporal.PlainMonthDay.prototype.equals function wc 1 "equals"
+Temporal.PlainMonthDay.prototype.equals.length number c 1
+Temporal.PlainMonthDay.prototype.equals.name string c equals
+Temporal.PlainMonthDay.prototype.toLocaleString function wc 0 "toLocaleString"
+Temporal.PlainMonthDay.prototype.toLocaleString.length number c 0
+Temporal.PlainMonthDay.prototype.toLocaleString.name string c toLocaleString
+Temporal.PlainMonthDay.prototype.toString function wc 0 "toString"
+Temporal.PlainMonthDay.prototype.toString.length number c 0
+Temporal.PlainMonthDay.prototype.toString.name string c toString
+Temporal.PlainMonthDay.prototype.toJSON function wc 0 "toJSON"
+Temporal.PlainMonthDay.prototype.toJSON.length number c 0
+Temporal.PlainMonthDay.prototype.toJSON.name string c toJSON
+Temporal.PlainMonthDay.prototype.valueOf function wc 0 "valueOf"
+Temporal.PlainMonthDay.prototype.valueOf.length number c 0
+Temporal.PlainMonthDay.prototype.valueOf.name string c valueOf
+Temporal.PlainMonthDay.prototype.toPlainDate function wc 1 "toPlainDate"
+Temporal.PlainMonthDay.prototype.toPlainDate.length number c 1
+Temporal.PlainMonthDay.prototype.toPlainDate.name string c toPlainDate
+Temporal.PlainMonthDay.prototype.[Symbol.toStringTag] string c Temporal.PlainMonthDay
+Temporal.PlainMonthDay.from function wc 1 "from"
+Temporal.PlainMonthDay.from.length number c 1
+Temporal.PlainMonthDay.from.name string c from
+Temporal.[Symbol.toStringTag] string c Temporal
+global WebAssembly object
+WebAssembly.compile function wec 1 "compile"
+WebAssembly.compile.length number c 1
+WebAssembly.compile.name string c compile
+WebAssembly.validate function wec 1 "validate"
+WebAssembly.validate.length number c 1
+WebAssembly.validate.name string c validate
+WebAssembly.instantiate function wec 1 "instantiate"
+WebAssembly.instantiate.length number c 1
+WebAssembly.instantiate.name string c instantiate
+WebAssembly.Module function wc 1 "Module"
+WebAssembly.Module.length number c 1
+WebAssembly.Module.name string c Module
+WebAssembly.Module.prototype object  [object WebAssembly.Module]
+WebAssembly.Module.prototype.constructor function wc 1 "Module"
+WebAssembly.Module.prototype.[Symbol.toStringTag] string c WebAssembly.Module
+WebAssembly.Module.imports function wec 1 "imports"
+WebAssembly.Module.imports.length number c 1
+WebAssembly.Module.imports.name string c imports
+WebAssembly.Module.exports function wec 1 "exports"
+WebAssembly.Module.exports.length number c 1
+WebAssembly.Module.exports.name string c exports
+WebAssembly.Module.customSections function wec 2 "customSections"
+WebAssembly.Module.customSections.length number c 2
+WebAssembly.Module.customSections.name string c customSections
+WebAssembly.Instance function wc 1 "Instance"
+WebAssembly.Instance.length number c 1
+WebAssembly.Instance.name string c Instance
+WebAssembly.Instance.prototype object  [object WebAssembly.Instance]
+WebAssembly.Instance.prototype.constructor function wc 1 "Instance"
+get WebAssembly.Instance.prototype.exports function ec 0 "get exports"
+WebAssembly.Instance.prototype.exports.length number c 0
+WebAssembly.Instance.prototype.exports.name string c get exports
+WebAssembly.Instance.prototype.[Symbol.toStringTag] string c WebAssembly.Instance
+WebAssembly.Table function wc 1 "Table"
+WebAssembly.Table.length number c 1
+WebAssembly.Table.name string c Table
+WebAssembly.Table.prototype object  [object WebAssembly.Table]
+WebAssembly.Table.prototype.constructor function wc 1 "Table"
+get WebAssembly.Table.prototype.length function ec 0 "get length"
+WebAssembly.Table.prototype.length.length number c 0
+WebAssembly.Table.prototype.length.name string c get length
+WebAssembly.Table.prototype.grow function wec 1 "grow"
+WebAssembly.Table.prototype.grow.length number c 1
+WebAssembly.Table.prototype.grow.name string c grow
+WebAssembly.Table.prototype.set function wec 1 "set"
+WebAssembly.Table.prototype.set.length number c 1
+WebAssembly.Table.prototype.set.name string c set
+WebAssembly.Table.prototype.get function wec 1 "get"
+WebAssembly.Table.prototype.get.length number c 1
+WebAssembly.Table.prototype.get.name string c get
+WebAssembly.Table.prototype.[Symbol.toStringTag] string c WebAssembly.Table
+WebAssembly.Memory function wc 1 "Memory"
+WebAssembly.Memory.length number c 1
+WebAssembly.Memory.name string c Memory
+WebAssembly.Memory.prototype object  [object WebAssembly.Memory]
+WebAssembly.Memory.prototype.constructor function wc 1 "Memory"
+WebAssembly.Memory.prototype.grow function wec 1 "grow"
+WebAssembly.Memory.prototype.grow.length number c 1
+WebAssembly.Memory.prototype.grow.name string c grow
+get WebAssembly.Memory.prototype.buffer function ec 0 "get buffer"
+WebAssembly.Memory.prototype.buffer.length number c 0
+WebAssembly.Memory.prototype.buffer.name string c get buffer
+WebAssembly.Memory.prototype.toFixedLengthBuffer function wec 0 "toFixedLengthBuffer"
+WebAssembly.Memory.prototype.toFixedLengthBuffer.length number c 0
+WebAssembly.Memory.prototype.toFixedLengthBuffer.name string c toFixedLengthBuffer
+WebAssembly.Memory.prototype.toResizableBuffer function wec 0 "toResizableBuffer"
+WebAssembly.Memory.prototype.toResizableBuffer.length number c 0
+WebAssembly.Memory.prototype.toResizableBuffer.name string c toResizableBuffer
+WebAssembly.Memory.prototype.[Symbol.toStringTag] string c WebAssembly.Memory
+WebAssembly.Global function wc 1 "Global"
+WebAssembly.Global.length number c 1
+WebAssembly.Global.name string c Global
+WebAssembly.Global.prototype object  [object WebAssembly.Global]
+WebAssembly.Global.prototype.constructor function wc 1 "Global"
+WebAssembly.Global.prototype.valueOf function wec 0 "valueOf"
+WebAssembly.Global.prototype.valueOf.length number c 0
+WebAssembly.Global.prototype.valueOf.name string c valueOf
+get WebAssembly.Global.prototype.value function ec 0 "get value"
+WebAssembly.Global.prototype.value.length number c 0
+WebAssembly.Global.prototype.value.name string c get value
+set WebAssembly.Global.prototype.value function ec 1 "set value"
+WebAssembly.Global.prototype.value.length number c 1
+WebAssembly.Global.prototype.value.name string c set value
+WebAssembly.Global.prototype.[Symbol.toStringTag] string c WebAssembly.Global
+WebAssembly.Tag function wc 1 "Tag"
+WebAssembly.Tag.length number c 1
+WebAssembly.Tag.name string c Tag
+WebAssembly.Tag.prototype object  [object WebAssembly.Tag]
+WebAssembly.Tag.prototype.constructor function wc 1 "Tag"
+WebAssembly.Tag.prototype.[Symbol.toStringTag] string c WebAssembly.Tag
+WebAssembly.JSTag object c [object WebAssembly.Tag]
+WebAssembly.Exception function wc 2 "Exception"
+WebAssembly.Exception.length number c 2
+WebAssembly.Exception.name string c Exception
+WebAssembly.Exception.prototype object  [object WebAssembly.Exception]
+WebAssembly.Exception.prototype.constructor function wc 2 "Exception"
+WebAssembly.Exception.prototype.getArg function wec 2 "getArg"
+WebAssembly.Exception.prototype.getArg.length number c 2
+WebAssembly.Exception.prototype.getArg.name string c getArg
+WebAssembly.Exception.prototype.is function wec 1 "is"
+WebAssembly.Exception.prototype.is.length number c 1
+WebAssembly.Exception.prototype.is.name string c is
+get WebAssembly.Exception.prototype.stack function ec 0 "get stack"
+WebAssembly.Exception.prototype.stack.length number c 0
+WebAssembly.Exception.prototype.stack.name string c get stack
+WebAssembly.Exception.prototype.[Symbol.toStringTag] string c WebAssembly.Exception
+WebAssembly.CompileError function wc 1 "CompileError"
+WebAssembly.CompileError.length number c 1
+WebAssembly.CompileError.name string c CompileError
+WebAssembly.CompileError.prototype object  [object Object]
+WebAssembly.CompileError.prototype.constructor function wc 1 "CompileError"
+WebAssembly.CompileError.prototype.name string wc CompileError
+WebAssembly.CompileError.prototype.message string wc 
+WebAssembly.LinkError function wc 1 "LinkError"
+WebAssembly.LinkError.length number c 1
+WebAssembly.LinkError.name string c LinkError
+WebAssembly.LinkError.prototype object  [object Object]
+WebAssembly.LinkError.prototype.constructor function wc 1 "LinkError"
+WebAssembly.LinkError.prototype.name string wc LinkError
+WebAssembly.LinkError.prototype.message string wc 
+WebAssembly.RuntimeError function wc 1 "RuntimeError"
+WebAssembly.RuntimeError.length number c 1
+WebAssembly.RuntimeError.name string c RuntimeError
+WebAssembly.RuntimeError.prototype object  [object Object]
+WebAssembly.RuntimeError.prototype.constructor function wc 1 "RuntimeError"
+WebAssembly.RuntimeError.prototype.name string wc RuntimeError
+WebAssembly.RuntimeError.prototype.message string wc 
+WebAssembly.compileStreaming function wec 1 "compileStreaming"
+WebAssembly.compileStreaming.length number c 1
+WebAssembly.compileStreaming.name string c compileStreaming
+WebAssembly.instantiateStreaming function wec 1 "instantiateStreaming"
+WebAssembly.instantiateStreaming.length number c 1
+WebAssembly.instantiateStreaming.name string c instantiateStreaming
+WebAssembly.Suspending function wc 1 "Suspending"
+WebAssembly.Suspending.length number c 1
+WebAssembly.Suspending.name string c Suspending
+WebAssembly.Suspending.prototype object  [object WebAssembly.Suspending]
+WebAssembly.Suspending.prototype.constructor function wc 1 "Suspending"
+WebAssembly.Suspending.prototype.[Symbol.toStringTag] string c WebAssembly.Suspending
+WebAssembly.promising function wec 1 "promising"
+WebAssembly.promising.length number c 1
+WebAssembly.promising.name string c promising
+WebAssembly.SuspendError function wc 1 "SuspendError"
+WebAssembly.SuspendError.length number c 1
+WebAssembly.SuspendError.name string c SuspendError
+WebAssembly.SuspendError.prototype object  [object Object]
+WebAssembly.SuspendError.prototype.constructor function wc 1 "SuspendError"
+WebAssembly.SuspendError.prototype.name string wc SuspendError
+WebAssembly.SuspendError.prototype.message string wc 
+WebAssembly.[Symbol.toStringTag] string c WebAssembly
+global globalThis object
+proto globalThis
+globalThis.__proto__.TEMPORARY number e 0
+globalThis.__proto__.PERSISTENT number e 1
+globalThis.__proto__.constructor function wc 0 "Window"
+globalThis.__proto__.constructor.length number c 0
+globalThis.__proto__.constructor.name string c Window
+globalThis.__proto__.constructor.prototype object  [object Window]
+globalThis.__proto__.constructor.TEMPORARY number e 0
+globalThis.__proto__.constructor.PERSISTENT number e 1
+proto globalThis.__proto__.constructor
+globalThis.__proto__.constructor.__proto__.length number c 0
+globalThis.__proto__.constructor.__proto__.name string c EventTarget
+globalThis.__proto__.constructor.__proto__.prototype object  [object EventTarget]
+globalThis.__proto__.constructor.__proto__.prototype.addEventListener function wec 2 "addEventListener"
+globalThis.__proto__.constructor.__proto__.prototype.addEventListener.length number c 2
+globalThis.__proto__.constructor.__proto__.prototype.addEventListener.name string c addEventListener
+globalThis.__proto__.constructor.__proto__.prototype.dispatchEvent function wec 1 "dispatchEvent"
+globalThis.__proto__.constructor.__proto__.prototype.dispatchEvent.length number c 1
+globalThis.__proto__.constructor.__proto__.prototype.dispatchEvent.name string c dispatchEvent
+globalThis.__proto__.constructor.__proto__.prototype.removeEventListener function wec 2 "removeEventListener"
+globalThis.__proto__.constructor.__proto__.prototype.removeEventListener.length number c 2
+globalThis.__proto__.constructor.__proto__.prototype.removeEventListener.name string c removeEventListener
+globalThis.__proto__.constructor.__proto__.prototype.when function wec 1 "when"
+globalThis.__proto__.constructor.__proto__.prototype.when.length number c 1
+globalThis.__proto__.constructor.__proto__.prototype.when.name string c when
+globalThis.__proto__.constructor.__proto__.prototype.constructor function wc 0 "EventTarget"
+globalThis.__proto__.constructor.__proto__.prototype.[Symbol.toStringTag] string c EventTarget
+globalThis.__proto__.[Symbol.toStringTag] string c Window
+proto globalThis.__proto__
+globalThis.__proto__.__proto__.[Symbol.toStringTag] string c WindowProperties
+global eval function
+eval.length number c 1
+eval.name string c eval
+global isFinite function
+isFinite.length number c 1
+isFinite.name string c isFinite
+global isNaN function
+isNaN.length number c 1
+isNaN.name string c isNaN
+global parseFloat function
+global parseInt function
+global decodeURI function
+decodeURI.length number c 1
+decodeURI.name string c decodeURI
+global decodeURIComponent function
+decodeURIComponent.length number c 1
+decodeURIComponent.name string c decodeURIComponent
+global encodeURI function
+encodeURI.length number c 1
+encodeURI.name string c encodeURI
+global encodeURIComponent function
+encodeURIComponent.length number c 1
+encodeURIComponent.name string c encodeURIComponent
+global escape function
+escape.length number c 1
+escape.name string c escape
+global unescape function
+unescape.length number c 1
+unescape.name string c unescape
+global NaN number
+global Infinity number
+global undefined undefined
+GeneratorFunction.prototype.prototype object c [object Generator]
+GeneratorFunction.prototype.prototype.constructor object c [object GeneratorFunction]
+GeneratorFunction.prototype.prototype.next function wc 1 "next"
+GeneratorFunction.prototype.prototype.next.length number c 1
+GeneratorFunction.prototype.prototype.next.name string c next
+GeneratorFunction.prototype.prototype.return function wc 1 "return"
+GeneratorFunction.prototype.prototype.return.length number c 1
+GeneratorFunction.prototype.prototype.return.name string c return
+GeneratorFunction.prototype.prototype.throw function wc 1 "throw"
+GeneratorFunction.prototype.prototype.throw.length number c 1
+GeneratorFunction.prototype.prototype.throw.name string c throw
+GeneratorFunction.prototype.prototype.[Symbol.toStringTag] string c Generator
+GeneratorFunction.prototype.constructor function c 1 "GeneratorFunction"
+GeneratorFunction.prototype.constructor.length number c 1
+GeneratorFunction.prototype.constructor.name string c GeneratorFunction
+GeneratorFunction.prototype.constructor.prototype object  [object GeneratorFunction]
+GeneratorFunction.prototype.[Symbol.toStringTag] string c GeneratorFunction
+AsyncFunction.prototype.constructor function c 1 "AsyncFunction"
+AsyncFunction.prototype.constructor.length number c 1
+AsyncFunction.prototype.constructor.name string c AsyncFunction
+AsyncFunction.prototype.constructor.prototype object  [object AsyncFunction]
+AsyncFunction.prototype.[Symbol.toStringTag] string c AsyncFunction
+AsyncGeneratorFunction.prototype.prototype object c [object AsyncGenerator]
+AsyncGeneratorFunction.prototype.prototype.constructor object c [object AsyncGeneratorFunction]
+AsyncGeneratorFunction.prototype.prototype.next function wc 1 "next"
+AsyncGeneratorFunction.prototype.prototype.next.length number c 1
+AsyncGeneratorFunction.prototype.prototype.next.name string c next
+AsyncGeneratorFunction.prototype.prototype.return function wc 1 "return"
+AsyncGeneratorFunction.prototype.prototype.return.length number c 1
+AsyncGeneratorFunction.prototype.prototype.return.name string c return
+AsyncGeneratorFunction.prototype.prototype.throw function wc 1 "throw"
+AsyncGeneratorFunction.prototype.prototype.throw.length number c 1
+AsyncGeneratorFunction.prototype.prototype.throw.name string c throw
+AsyncGeneratorFunction.prototype.prototype.[Symbol.toStringTag] string c AsyncGenerator
+proto AsyncGeneratorFunction.prototype.prototype
+AsyncGeneratorFunction.prototype.prototype.__proto__.[Symbol.asyncIterator] function wc 0 "[Symbol.asyncIterator]"
+AsyncGeneratorFunction.prototype.prototype.__proto__.[Symbol.asyncIterator].length number c 0
+AsyncGeneratorFunction.prototype.prototype.__proto__.[Symbol.asyncIterator].name string c [Symbol.asyncIterator]
+AsyncGeneratorFunction.prototype.prototype.__proto__.[Symbol.asyncDispose] function wc 0 "[Symbol.asyncDispose]"
+AsyncGeneratorFunction.prototype.prototype.__proto__.[Symbol.asyncDispose].length number c 0
+AsyncGeneratorFunction.prototype.prototype.__proto__.[Symbol.asyncDispose].name string c [Symbol.asyncDispose]
+AsyncGeneratorFunction.prototype.constructor function c 1 "AsyncGeneratorFunction"
+AsyncGeneratorFunction.prototype.constructor.length number c 1
+AsyncGeneratorFunction.prototype.constructor.name string c AsyncGeneratorFunction
+AsyncGeneratorFunction.prototype.constructor.prototype object  [object AsyncGeneratorFunction]
+AsyncGeneratorFunction.prototype.[Symbol.toStringTag] string c AsyncGeneratorFunction
+ArrayIterator.prototype.next function wc 0 "next"
+ArrayIterator.prototype.next.length number c 0
+ArrayIterator.prototype.next.name string c next
+ArrayIterator.prototype.[Symbol.toStringTag] string c Array Iterator
+MapIterator.prototype.next function wc 0 "next"
+MapIterator.prototype.next.length number c 0
+MapIterator.prototype.next.name string c next
+MapIterator.prototype.[Symbol.toStringTag] string c Map Iterator
+SetIterator.prototype.next function wc 0 "next"
+SetIterator.prototype.next.length number c 0
+SetIterator.prototype.next.name string c next
+SetIterator.prototype.[Symbol.toStringTag] string c Set Iterator
+StringIterator.prototype.next function wc 0 "next"
+StringIterator.prototype.next.length number c 0
+StringIterator.prototype.next.name string c next
+StringIterator.prototype.[Symbol.toStringTag] string c String Iterator
+RegExpStringIterator.prototype.next function wc 0 "next"
+RegExpStringIterator.prototype.next.length number c 0
+RegExpStringIterator.prototype.next.name string c next
+RegExpStringIterator.prototype.[Symbol.toStringTag] string c RegExp String Iterator

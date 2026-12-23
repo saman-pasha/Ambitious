@@ -18,7 +18,7 @@ reflecting members, but for the form controls, `HTMLDialogElement`, popover, `in
 3. **Images and embedded things**: `img`'s `width`, `height` (as rendered, or natural, or the attribute's), `naturalWidth`, `naturalHeight`, `complete`, `currentSrc`, `x`, `y`,
    `decode()`, `new Image(w, h)`; an image a script makes or whose `src` it sets is loaded, its `load` and `error` events come as tasks, and the
    layout sees it (today the loader fetches a page's parts once, after its parse); `iframe`, `object`, `embed`, `source`, `track`, `picture`,
-   `map.areas`; the media elements' state with nothing to play (`paused`, `readyState`, `canPlayType()` honestly `""`, `play()`'s rejection, `load()`).
+   `map.areas`; the media elements (`HTMLMediaElement` 39% of page loads, `canPlayType` 23%), their state with nothing to play (`paused`, `readyState`, `canPlayType()` honestly `""`, `play()`'s rejection, `load()`).
 4. **Tables**: `caption`, `tHead`, `tFoot`, `tBodies`, `rows`, `createCaption()` and its kin, `insertRow`, `deleteRow`, `insertCell`, `deleteCell`, `rowIndex`, `sectionRowIndex`,
    `cellIndex`, the refusals.
 5. **Every HTML element**: `hidden` (with `until-found`), `accessKey`, `contentEditable`, `isContentEditable`, `draggable`, `spellcheck`, `translate`, `dir`, `lang`, `inert`,

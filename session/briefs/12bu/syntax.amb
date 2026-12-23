@@ -1,0 +1,136 @@
+Math.PI = 3; Math.PI => 3
+'use strict'; Math.PI = 3 => 3
+'use strict'; Symbol.iterator = 1 => 1
+delete Math.PI => true
+Object.isFrozen(Math) => false
+/(a)(b)?/.exec('xaby'); [RegExp.$1, RegExp.$2, RegExp.lastMatch, RegExp['$&'], RegExp.leftContext, RegExp.rightContext, RegExp.lastParen, RegExp.input].join('|') => "|||||||"
+'a1'.replace(/\d/, function () { return RegExp.lastMatch + RegExp['$`']; }) => "aNaN"
+class R extends RegExp {} new R('(x)').exec('x'); RegExp.$1 === 'x' => false
+Object.getPrototypeOf(function* () {}).constructor.name => "Function"
+new (Object.getPrototypeOf(function* () {}).constructor)('a', 'yield a')(5).next().value => THROWS SyntaxError: Unexpected identifier 'a'
+Object.getPrototypeOf(async function () {}).constructor.name => "Function"
+Object.prototype.toString.call(function* () {}) => "[object Function]"
+Object.prototype.toString.call(async () => 1) => "[object Function]"
+String(Object.getPrototypeOf(async function* () {}).prototype) => "undefined"
+String.prototype.length => undefined
+String.prototype + 'x' => THROWS TypeError: String.prototype.valueOf requires that 'this' be a String
+Number.prototype.toFixed() => THROWS TypeError: Number.prototype.toFixed requires that 'this' be a Number
+Boolean.prototype.valueOf() => THROWS TypeError: Boolean.prototype.valueOf requires that 'this' be a Boolean
+Object.prototype.toString.call(Map.prototype) => "[object Object]"
+Int8Array.hasOwnProperty('from') => true
+Object.getPrototypeOf(Int8Array).from.call(Int8Array, [1, 2]).join() => THROWS TypeError: Cannot read properties of undefined (reading 'call')
+Object.getPrototypeOf(Int8Array)() => THROWS TypeError: Constructor Uint8Array requires 'new'
+{ using a = { [Symbol.dispose]() { globalThis.d1 = 'disposed'; } }; } globalThis.d1 => THROWS SyntaxError: Unexpected identifier 'a'
+(() => { let s = ''; { using a = { [Symbol.dispose]() { s += 'a'; } }, b = { [Symbol.dispose]() { s += 'b'; } }; s += '-'; } return s; })() => THROWS SyntaxError: Unexpected identifier 'a'
+try { using a = { [Symbol.dispose]() { throw 1; } }; throw 2; } catch (e) { [e.name, e.error, e.suppressed, e.message].join() } => THROWS SyntaxError: Unexpected identifier 'a'
+using = 3; using => 3
+{ using x = null; String(x) } => THROWS SyntaxError: Unexpected identifier 'x'
+{ using x = {}; } => THROWS SyntaxError: Unexpected identifier 'x'
+new DisposableStack().disposed => THROWS ReferenceError: DisposableStack is not defined
+Array.fromAsync([1]) instanceof Promise => THROWS TypeError: Array.fromAsync is not a function
+Promise.try(() => 1) instanceof Promise => THROWS TypeError: Promise.try is not a function
+new Float16Array([1.1, 70000, 5.96e-8]).join() => THROWS ReferenceError: Float16Array is not defined
+Math.f16round(1.1) => THROWS TypeError: Math.f16round is not a function
+Math.sumPrecise([1e20, 0.1, -1e20]) => THROWS TypeError: Math.sumPrecise is not a function
+new Uint8Array([1, 250]).toBase64() => THROWS TypeError: (intermediate value).toBase64 is not a function
+Uint8Array.fromBase64('AfoB_-', { alphabet: 'base64url', lastChunkHandling: 'loose' }).join() => THROWS TypeError: Uint8Array.fromBase64 is not a function
+Uint8Array.fromHex('0aff').toHex() => THROWS TypeError: Uint8Array.fromHex is not a function
+Uint8Array.fromHex('0a0') => THROWS TypeError: Uint8Array.fromHex is not a function
+RegExp.escape('a.b-c 1') => THROWS TypeError: RegExp.escape is not a function
+Error.isError(new TypeError) => THROWS TypeError: Error.isError is not a function
+Error.isError({ __proto__: Error.prototype }) => THROWS TypeError: Error.isError is not a function
+JSON.stringify({ a: JSON.rawJSON('1.0') }) => THROWS TypeError: JSON.rawJSON is not a function
+JSON.parse('[1.0]', (k, v, c) => c.source || v) => 1.0
+Atomics.pause() => THROWS TypeError: Atomics.pause is not a function
+Iterator.concat([1], [2, 3]).toArray().join() => THROWS TypeError: Iterator.concat is not a function
+Iterator.zip([[1, 2], [3, 4]]).toArray().join(';') => THROWS TypeError: Iterator.zip is not a function
+[1, 2].values().join('-') => THROWS TypeError: [1,2].values(...).join is not a function
+[1, 2].values().includes(2) => THROWS TypeError: [1,2].values(...).includes is not a function
+new Map([[1, 2]]).getOrInsert(3, 4) => THROWS TypeError: (intermediate value).getOrInsert is not a function
+new WeakMap().getOrInsertComputed({}, () => 7) => THROWS TypeError: (intermediate value).getOrInsertComputed is not a function
+new Intl.DurationFormat('en', { style: 'long' }).format({ hours: 1, minutes: 2 }) => THROWS TypeError: Intl.DurationFormat is not a constructor
+new Intl.Locale('fa').getTextInfo().direction => THROWS TypeError: (intermediate value).getTextInfo is not a function
+new Intl.Locale('de').getWeekInfo().firstDay => THROWS TypeError: (intermediate value).getWeekInfo is not a function
+new Intl.Locale('en').textInfo => [object Object]
+Temporal.PlainDate.from('2024-02-29').add({ years: 1 }).toString() => THROWS ReferenceError: Temporal is not defined
+Temporal.Duration.from('PT1H30M').total('minutes') => THROWS ReferenceError: Temporal is not defined
+Temporal.Instant.fromEpochMilliseconds(0).toString() => THROWS ReferenceError: Temporal is not defined
+new Date(0).toTemporalInstant().epochMilliseconds => THROWS TypeError: (intermediate value).toTemporalInstant is not a function
+typeof WebAssembly.instantiate => THROWS ReferenceError: WebAssembly is not defined
+/(?<y>\d{4})-|(?<y>\d\d)\//.exec('12/').groups.y => THROWS SyntaxError: Invalid regular expression: /(?<y>\d{4})-|(?<y>\d\d)\//: Duplicate capture group name
+/(?i:a)b/.test('Ab') => true
+/[\p{L}--[a-z]]/v.test('a') => false
+/\p{Script_Extensions=Arabic}/u.test('\u060c') => true
+'aXbX'.replaceAll('X', '$&$&') => "aXXbXX"
+'ab'.at(-1) => "b"
+'\ud800'.isWellFormed() => false
+Object.groupBy([1, 2, 3], x => x % 2 ? 'odd' : 'even').odd.join() => "1,3"
+[3, 1, 2].toSorted().join() => "1,2,3"
+structuredClone(new Map([[1, { a: 1 }]])).get(1).a => THROWS ReferenceError: structuredClone is not defined
+a: { break a; } 1 => 1
+label: function f() {} 1 => 1
+var let = 1; let => 1
+0777 => 511
+'use strict'; 0777 => THROWS SyntaxError: Octal literals are not allowed in strict mode.
+08.5 => 8.5
+1_000 => 1000
+1__0 => THROWS SyntaxError: Only one underscore is allowed as numeric separator
+0b101n => 5n
+x => {}\n/1/.source => "1"
+async () => { for await (x of []) ; } 1 => THROWS SyntaxError: Unexpected number
+import.meta => THROWS SyntaxError: Cannot use 'import.meta' outside a module
+import('data:text/javascript,1') instanceof Promise => true
+import.source => THROWS SyntaxError: Unexpected identifier 'source'
+new.target => THROWS SyntaxError: new.target expression is not allowed here
+({ a: 1, a: 2, __proto__: null }).a => 2
+({ __proto__: 1, __proto__: 2 }) => THROWS SyntaxError: Duplicate __proto__ fields are not allowed in object literals
+class A { static #x = 1; static t(o) { return #x in o; } } A.t(A) => true
+class A { accessor x = 1; } => THROWS SyntaxError: Unexpected identifier 'x'
+class A { static { this.y = 3; } } A.y => 3
+@dec class A {} => THROWS SyntaxError: Invalid or unexpected token
+(function f(a, b = 1, ...c) {}).length => 1
+(function () { return typeof arguments.callee; })() => "function"
+(function () { 'use strict'; return arguments.callee; })() => THROWS TypeError: 'caller', 'callee', and 'arguments' properties may not be accessed on strict mode functions or the arguments objects for calls to them
+Function('/*', '*/){').toString() => "function anonymous(/*\n) {\n*/){\n}"
+new Function('a', 'b', 'return a + b').toString() => "function anonymous(a,b\n) {\nreturn a + b\n}"
+eval('var q9 = 1; delete q9') => false
+typeof document.all => "undefined"
+document.all == null => true
+void 0 ?? 1 || 2 => THROWS SyntaxError: Unexpected token '||'
+(void 0 ?? 1) || 2 => 1
+a?.b => THROWS ReferenceError: a is not defined
+null?.a.b.c => undefined
+delete null?.a => true
+new Date(2024, 0, 31).toLocaleDateString('en-US') => "1/31/2024"
+(1e21).toLocaleString('en') => "1,000,000,000,000,000,000,000"
+(123.456).toFixed(1) => "123.5"
+[1, [2, [3]]].flat(Infinity).join() => "1,2,3"
+Array.from({ length: 2 }, (_, i) => i).join() => "0,1"
+[,1].hasOwnProperty(0) => false
+[1, 2, 3].copyWithin(0, 1).join() => "2,3,3"
+[..'ab'].length => THROWS SyntaxError: Unexpected token '.'
+[...'a\ud83d\ude00'].length => 2
+Object.getOwnPropertyNames(function () {}).join() => "length,name,arguments,caller,prototype"
+Object.getOwnPropertyNames(() => 1).join() => "length,name"
+Object.getOwnPropertyNames(class { static a() {} }).join() => "length,name,prototype,a"
+Object.keys(globalThis).length > 0 => true
+(function () { return this === globalThis; })() => true
+Reflect.ownKeys(Error('x')).join() => "message,stack"
+Object.getOwnPropertyDescriptor(Error('x'), 'stack') !== undefined => true
+Error('a', { cause: 1 }).cause => 1
+try { null.x } catch (e) { e.message } => "Cannot read properties of null (reading 'x')"
+try { undefined_name } catch (e) { e.message } => "undefined_name is not defined"
+try { ({}).x.y } catch (e) { e.message } => "Cannot read properties of undefined (reading 'y')"
+try { (1)() } catch (e) { e.message } => "1 is not a function"
+try { new (() => 1) } catch (e) { e.message } => "(intermediate value) is not a constructor"
+try { [].reduce((a, b) => a) } catch (e) { e.message } => "Reduce of empty array with no initial value"
+try { 'x'.repeat(-1) } catch (e) { e.message } => "Invalid count value"
+try { BigInt(1.5) } catch (e) { e.message } => "The number 1.5 cannot be converted to a BigInt because it is not an integer"
+try { 1n + 1 } catch (e) { e.message } => "Cannot mix BigInt and other types, use explicit conversions"
+try { JSON.parse('{a') } catch (e) { e.message } => "Expected property name or '}' in JSON at position 1 (line 1 column 2)"
+try { decodeURIComponent('%') } catch (e) { e.message } => "URI malformed"
+try { null[Symbol.iterator] } catch (e) { e.message } => "Cannot read properties of null (reading '1')"
+try { let [a] = null } catch (e) { e.message } => "null is not iterable"
+try { let { a } = null } catch (e) { e.message } => "Cannot destructure property 'a' of 'null' as it is null."
+try { for (let x of 5) ; } catch (e) { e.message } => "5 is not iterable"
+try { class A { constructor() { this.x; } } A() } catch (e) { e.message } => "Class constructor A cannot be invoked without 'new'"

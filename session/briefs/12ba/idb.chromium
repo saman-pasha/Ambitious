@@ -1,0 +1,63 @@
+kinds object | [object IDBFactory] | IDBFactory | true | true
+cmp -1 1 1 1 1 0
+cmp errors [object DOMException] DataError: Failed to execute 'cmp' on 'IDBFactory': The parameter is not a valid key. | [object DOMException] DataError: Failed to execute 'cmp' on 'IDBFactory': The parameter is not a valid key. | [object Error] TypeError: Failed to execute 'cmp' on 'IDBFactory': 2 arguments required, but only 1 present.
+open errors [object Error] TypeError: Failed to execute 'open' on 'IDBFactory': 1 argument required, but only 0 present. | [object Error] TypeError: Failed to execute 'open' on 'IDBFactory': The version provided must not be 0. | [object Error] TypeError: Failed to execute 'open' on 'IDBFactory': Value is outside the 'unsigned long long' value range. | [object Error] TypeError: Failed to execute 'open' on 'IDBFactory': Value is not of type 'unsigned long long'.
+request pending | [object IDBOpenDBRequest] | true |  |  | [object DOMException] InvalidStateError: Failed to read the 'result' property from 'IDBRequest': The request has not finished. | [object DOMException] InvalidStateError: Failed to read the 'error' property from 'IDBRequest': The request has not finished.
+upgrade 0>3 upgradeneeded IDBVersionChangeEvent versionchange false false done
+stores ["auto","people","plain"] [object DOMStringList] indexes ["deep","mail","name","tags"] "id" true ["a.b","name"] true true
+refused [object DOMException] ConstraintError: Failed to execute 'createObjectStore' on 'IDBDatabase': An object store with the specified name already exists. | [object DOMException] SyntaxError: Failed to execute 'createObjectStore' on 'IDBDatabase': The keyPath option is not a valid key path. | [object DOMException] InvalidAccessError: Failed to execute 'createObjectStore' on 'IDBDatabase': The autoIncrement option was set but the keyPath option was empty or an array. | [object DOMException] ConstraintError: Failed to execute 'createIndex' on 'IDBObjectStore': An index with the specified name already exists. | [object DOMException] InvalidAccessError: Failed to execute 'createIndex' on 'IDBObjectStore': The keyPath argument was an array and the multiEntry option is true. | [object DOMException] NotFoundError: Failed to execute 'deleteObjectStore' on 'IDBDatabase': The specified object store was not found. | [object DOMException] InvalidStateError: Failed to execute 'transaction' on 'IDBDatabase': A version change transaction is running.
+upgrade complete
+db t | 3 | [object IDBDatabase] |  |  | [{"name":"t","version":3}]
+transaction errors [object DOMException] InvalidAccessError: Failed to execute 'transaction' on 'IDBDatabase': The storeNames parameter was empty. | [object DOMException] NotFoundError: Failed to execute 'transaction' on 'IDBDatabase': One of the specified object stores was not found. | [object Error] TypeError: Failed to execute 'transaction' on 'IDBDatabase': The provided value 'x' is not a valid enum value of type IDBTransactionMode. | [object DOMException] InvalidStateError: Failed to execute 'createObjectStore' on 'IDBDatabase': The database is not running a version change transaction. | [object Error] TypeError: Failed to execute 'transaction' on 'IDBDatabase': The mode provided ('versionchange') is not one of 'readonly' or 'readwrite'.
+tx readwrite | relaxed |  | true | ["auto","people","plain"] | true
+refused [object DOMException] DataError: Failed to execute 'add' on 'IDBObjectStore': A generated key could not be inserted into the value. | [object DOMException] DataError: Failed to execute 'add' on 'IDBObjectStore': Evaluating the object store's key path yielded a value that is not a valid key. | [object DOMException] DataError: Failed to execute 'add' on 'IDBObjectStore': The object store uses in-line keys and the key parameter was provided. | [object DOMException] DataError: Failed to execute 'add' on 'IDBObjectStore': The object store uses out-of-line keys and has no key generator and the key parameter was not provided. | [object DOMException] DataError: Failed to execute 'add' on 'IDBObjectStore': The parameter is not a valid key. | [object DOMException] DataCloneError: Failed to execute 'add' on 'IDBObjectStore': function () {} could not be cloned. | [object Error] TypeError: Failed to execute 'get' on 'IDBObjectStore': 1 argument required, but only 0 present. | [object DOMException] DataError: Failed to execute 'get' on 'IDBObjectStore': No key or key range specified. | [object DOMException] NotFoundError: Failed to execute 'index' on 'IDBObjectStore': The specified index was not found. | [object DOMException] NotFoundError: Failed to execute 'objectStore' on 'IDBTransaction': The specified object store was not found.
+microtask
+timeout 0
+success at the transaction 1
+add 1 success true people
+microtask of add
+success at the transaction 1
+add 2
+success at the transaction 1
+put 7.5
+success at the transaction 1
+add after 7.5: 8
+error ConstraintError: Unable to add key to index 'mail': at least one key does not satisfy the uniqueness requirements. true true
+error ConstraintError: Key already exists in the object store.
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+success at the transaction 1
+complete false
+after [object DOMException] InvalidStateError: Failed to execute 'objectStore' on 'IDBTransaction': The transaction has finished. | [object DOMException] TransactionInactiveError: Failed to execute 'get' on 'IDBObjectStore': The transaction has finished. | [object DOMException] InvalidStateError: Failed to execute 'abort' on 'IDBTransaction': The transaction has finished. | [object DOMException] InvalidStateError: Failed to execute 'commit' on 'IDBTransaction': The transaction has finished.
+get {"name":"ann","mail":"a@x","tags":["p","q","p"],"a":{"b":1},"id":1} undefined 2
+getAll [{"name":"ann","mail":"a@x","tags":["p","q","p"],"a":{"b":1},"id":1},{"name":"bob","mail":"b@x","tags":["q"],"id":2},{"id":7.5,"name":"cat","mail":"c@x","tags":"r"},{"name":"dan","id":8}] [1,2] count 4 1
+getAll options [{"name":"dan","id":8},{"id":7.5,"name":"cat","mail":"c@x","tags":"r"}] [[1,1,"ann","IDBRecord"],[2,2,"bob","IDBRecord"]]
+keys in order -Infinity ; 1 ; 2.5 ; 3 ; Date 1970-01-01T00:00:00.005Z ; "a" ; "b" ; ArrayBuffer 2 ; [1] ; [1,2]
+auto [1,10,11]
+index [1,1,2,7.5] [{"name":"ann","mail":"a@x","tags":["p","q","p"],"a":{"b":1},"id":1},{"name":"bob","mail":"b@x","tags":["q"],"id":2}] 2 deep [1] 4
+cursor next p:1:ann:IDBCursorWithValue:next q:1:ann:IDBCursorWithValue:next q:2:bob:IDBCursorWithValue:next r:7.5:cat:IDBCursorWithValue:next
+cursor nextunique p:1:ann:IDBCursorWithValue:nextunique q:1:ann:IDBCursorWithValue:nextunique r:7.5:cat:IDBCursorWithValue:nextunique
+cursor prev r:7.5:cat:IDBCursorWithValue:prev q:2:bob:IDBCursorWithValue:prev q:1:ann:IDBCursorWithValue:prev p:1:ann:IDBCursorWithValue:prev
+cursor prevunique r:7.5:cat:IDBCursorWithValue:prevunique q:1:ann:IDBCursorWithValue:prevunique p:1:ann:IDBCursorWithValue:prevunique
+cursor over keys -Infinity ; 1 ; [object DOMException] DataError: Failed to execute 'continue' on 'IDBCursor': The parameter is less than or equal to this cursor's position. ; [object Error] TypeError: Failed to execute 'advance' on 'IDBCursor': A count argument with value 0 (zero) was supplied, must be greater than 0. ; [object DOMException] InvalidStateError: Failed to execute 'continue' on 'IDBCursor': The cursor is being iterated or has iterated past its end. ; 3 ; Date 1970-01-01T00:00:00.005Z ; "a" ; "b" ; ArrayBuffer 2 ; [1] ; [1,2]
+changed {"changed":1} undefined
+abort null ; late AbortError: The transaction was aborted, so the request cannot be fulfilled. ; abort true null ; kept undefined
+constraint unhandled ConstraintError: Key already exists in the object store. ; bubbled IDBRequest ; aborted ConstraintError: Key already exists in the object store.
+inactive [object DOMException] TransactionInactiveError: Failed to execute 'get' on 'IDBObjectStore': The transaction has finished.
+ranges 3,3,false,false,true ; 1,3,true,false,true ; undefined,"b",true,true,true ; [1],undefined,false,true,false [object DOMException] DataError: Failed to execute 'bound' on 'IDBKeyRange': The lower key is greater than the upper key. [object DOMException] DataError: Failed to execute 'only' on 'IDBKeyRange': The parameter is not a valid key.
+versions versionchange 3 4 IDBVersionChangeEvent ; blocked 3 4 ; [object DOMException] InvalidStateError: Failed to execute 'transaction' on 'IDBDatabase': The database connection is closing. ; upgrade 3 4 ; open 4 ["people","renamed"]
+older "ERROR VersionError: The requested version (2) is less than the existing version (4)."
+upgrade aborted aborted ; AbortError: Version change transaction was aborted in upgradeneeded event handler. "undefined" ; [{"name":"t","version":4}]
+deleted success IDBVersionChangeEvent 4 null undefined
+left []
+end
