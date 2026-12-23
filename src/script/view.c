@@ -106,6 +106,7 @@ static void sv_family(const char *s, size_t n, vector<char> *out) {
     }
 }
 
+static void sv_pct_margins(struct js_host *h, const layout_tree *t, uint32_t b, uint32_t x);
 void script_view_update(struct js_host *h) {
     dom_document *d = h->d;
     /* the sheets the scripts changed told the cascade (src/script/cssom.c) */
@@ -178,6 +179,7 @@ void script_view_update(struct js_host *h) {
         v.b[0] = lt.box[b].bt; v.b[1] = lt.box[b].br; v.b[2] = lt.box[b].bb; v.b[3] = lt.box[b].bl;
         v.p[0] = lt.box[b].pt; v.p[1] = lt.box[b].pr; v.p[2] = lt.box[b].pb; v.p[3] = lt.box[b].pl;
         push(h->vboxes, v);
+        sv_pct_margins(h, &lt, b, x);
         h->vbox[x] = (uint32_t)len(h->vboxes);
     }
     for (uint32_t f = 1; f < lt.frag_len; f++) {
@@ -202,6 +204,19 @@ static uint32_t sv_val(const struct js_host *h, uint32_t x, uint32_t p) {
 static int sv_val_is(const struct js_host *h, uint32_t i, const char *w) {
     size_t n = strlen(w);
     return i != ~0u && h->vvals[i].len == n && memcmp(data(h->vtext) + h->vvals[i].off, w, n) == 0;
+}
+
+/* the percentage margins of the box b, the element x's, whose container's width its widths and margins make up between them:
+   each a part of that width, as Blink reports them, not the one the sum leaves (the layout's) */
+static void sv_pct_margins(struct js_host *h, const layout_tree *t, uint32_t b, uint32_t x) {
+    uint32_t pb = t->box[b].parent;
+    if (!pb || !len(h->vboxes)) return;
+    double w = t->box[pb].w, sum = t->box[b].ml + t->box[b].bl + t->box[b].pl + t->box[b].w + t->box[b].pr + t->box[b].br + t->box[b].mr;
+    if (fabs(sum - w) > 0.01) return;
+    for (int k = 1; k < 4; k += 2) {
+        uint32_t i = sv_val(h, x, k == 1 ? CSS_PROP_MARGIN_RIGHT : CSS_PROP_MARGIN_LEFT);
+        if (i != ~0u && h->vvals[i].unit == (uint32_t)CSS_UNIT_PERCENT) h->vboxes[len(h->vboxes) - 1].m[k] = h->vvals[i].num * w / 100;
+    }
 }
 
 int script_view_fresh(struct js_host *h) { return h->view_ok && h->view_rev == dom_revision(h->d); }
