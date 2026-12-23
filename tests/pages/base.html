@@ -13,14 +13,13 @@
 <script type=module src="at/after.mjs"></script>
 <script type=module>import x from './at/inline.mjs'; say('inline module', import.meta.url, x, import.meta.resolve('./y'));</script>
 <style>@import "at/imported.css"; #s { background: url(at/style.png) }</style>
-<body background="at/body.png">
+<body>
 <img src="at/img.png" srcset="at/set.png 1x, at/set2.png 2x">
 <picture><source srcset="at/source.png"><img src="at/fallback.png"></picture>
-<div id=e>e</div><div id=s style="border-image: url(at/attr.png) 1">s</div>
+<div id=e>e</div><div id=s>s</div><div id=t style="background-image: url(at/attr.png)">t</div>
 <div class=sheet>t</div>
 <iframe src="at/frame.html"></iframe>
 <iframe srcdoc="<script>parent.say('srcdoc', document.baseURI, document.URL)</script><img src='at/srcdoc.png'>"></iframe>
-<input type=image src="at/input.png">
 <svg width=10 height=10><image href="at/svg.png" width=10 height=10 /></svg>
 <a id=a href="at/link.html?q#f">link</a>
 <form id=f action="at/form"><button id=b formaction="at/button">x</button></form>
@@ -33,13 +32,13 @@ log('img', document.images[0].src, document.images[0].currentSrc);
 log('script', document.scripts[2].src, 'link', document.links[0].href, document.querySelector('link').href);
 log('frame', document.querySelector('iframe').src);
 log('bases', ...Array.from(document.querySelectorAll('base'), (b) => '[' + b.href + ']'));
-log('style', $('s').style.borderImageSource, getComputedStyle($('s')).borderImageSource, getComputedStyle($('s')).backgroundImage);
+log('style', getComputedStyle($('s')).backgroundImage, $('t').style.backgroundImage, getComputedStyle($('t')).backgroundImage);
 log('early', getComputedStyle($('e')).backgroundImage);
 log('request', new Request('at/x').url);
 history.pushState(1, '', 'at/pushed'); log('pushed', location.href, document.baseURI);
 history.replaceState(1, '', '/base.html'); log('replaced', location.href, document.baseURI);
 addEventListener('load', async () => {
-  log(said.sort().join('\n'));
+  said.sort().forEach((x) => log(x));
   const r = await fetch('at/fetch.txt'); log('fetch', r.url, await r.text());
   const x = new XMLHttpRequest(); x.open('GET', 'at/xhr.txt');
   await new Promise((done) => { x.onload = done; x.send(); }); log('xhr', x.responseURL, x.responseText);

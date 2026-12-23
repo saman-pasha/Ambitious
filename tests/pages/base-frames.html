@@ -14,11 +14,13 @@ const $ = (id) => document.getElementById(id), log = (...x) => console.log(...x)
 log('a', $('a').href, $('h').href, $('q').href);
 log('form', $('f').action, $('g').action, $('b').formAction);
 for (const [id, p] of [['i','src'],['i','currentSrc'],['s','src'],['fr','src'],['bl','src'],['ab','src'],['l','href'],['ar','href'],['in','src'],['o','data'],['e','src'],['v','src'],['v','poster'],['so','src'],['t','src'],['bq','cite'],['qq','cite'],['ins','cite']]) log(id, p, '[' + $(id)[p] + ']');
-$('i').src = 'http://['; log('bad', $('i').src); $('a').href = 'http://['; log('bad', $('a').href);
-$('i').src = ' at/sp ace.png '; log('spaces', $('i').src);
-$('i').src = 'at/in.png'; $('o').data = 'at/o'; $('v').poster = 'at/p'; $('b').formAction = 'at/fa'; $('bq').cite = 'at/c'; $('f').action = 'at/f';
-log($('i').src, $('o').data, $('v').poster, $('b').formAction, $('bq').cite, $('f').action);
-log($('o').getAttribute('data'), $('v').getAttribute('poster'), $('b').getAttribute('formaction'), $('bq').getAttribute('cite'));
+// (members of elements that ask for nothing: a source by itself, an object that is in no document)
+const o = document.createElement('object');
+$('so').src = 'http://['; log('bad', $('so').src); $('a').href = 'http://['; log('bad', $('a').href);
+$('so').src = ' at/sp ace.png '; log('spaces', $('so').src);
+$('so').src = 'at/in.png'; o.data = 'at/o'; $('b').formAction = 'at/fa'; $('bq').cite = 'at/c'; $('f').action = 'at/f';
+log($('so').src, o.data, $('b').formAction, $('bq').cite, $('f').action);
+log(o.getAttribute('data'), $('b').getAttribute('formaction'), $('bq').getAttribute('cite'), $('f').getAttribute('action'));
 addEventListener('load', () => {
   for (const id of ['bl', 'ab', 'sd', 'se']) { const d = $(id).contentDocument; log(id, d.URL, d.baseURI, d.querySelector('a') ? d.querySelector('a').href : ''); }
   document.querySelector('base').href = '/changed/';

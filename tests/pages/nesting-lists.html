@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Selector lists</title>
+<style>
+/* tests/pages/nesting-lists.html: which selector lists are ones (CSS Syntax 3, 9: a rule whose list has an invalid
+   selector is dropped whole; Selectors 4, 18.1: an :is() and a :where() leave such a one out), as Chromium's parser has it,
+   and what a list's specificity is. A rule that should be dropped, or should lose, makes its element red */
+body { margin: 0; color: black }
+
+/* a selector that is none drops the others of its list with it */
+.v1, .v1:foo { color: red } .v1 { font-size: 20px }
+.v2, .v2::foo { color: red }
+.v3, .1 { color: red }
+.v4, #1 { color: red }
+.v5, .v5* { color: red }
+.v6, [class]p { color: red }
+.v7, .v7::before:hover { color: red }
+.v8, .v8::before .z { color: red }
+.v9, .v9:hover::after::before { color: red }
+.v10, :not() { color: red }
+.v11, :has() { color: red }
+.v12, a > > b { color: red }
+.v13, > .v13 { color: red }
+.v14, .v14 + { color: red }
+.v15,, .v15 { color: red }
+.v16, :nth-child(2 n) { color: red }
+.v17, :nth-child(+ 1) { color: red }
+.v18, :nth-of-type(1 of p) { color: red }
+.v19, svg|p { color: red }
+.v20, :matches(p) { color: red }
+.v21, .v21:not(::before) { color: red }
+.v22, .v22:not(.z:foo) { color: red }
+.v23, .v23:has(:foo) { color: red }
+.v24, .v24:has(:has(p)) { color: red }
+.v25, ::part(x) .z { color: red }
+.v26, .v26:hover() { color: red }
+
+/* an attribute selector's value is an identifier or a string, an i after it */
+.w1[title=a b] { color: red }
+.w2[title="a" s] { color: red }
+.w3[title=1] { color: red }
+.w4[title="A" i] { color: green }
+.w5[title=A i] { color: green }
+.w6[ title = a ] { color: green }
+.w7[title="a"i], .z { color: green }
+.w8[title~=] { color: red }
+
+/* what is one, though nothing matches it, or the matcher knows it not */
+.y1, .y1::selection { color: green }
+.y2, .y2::-webkit-whatever { color: green }
+.y3, .y3:popover-open { color: green }
+.y4, ::part(x):hover { color: green }
+.y5, .y5::slotted(p)::before { color: green }
+.y6, :nth-child( -n + 3 ) { color: green }
+.y7, :nth-child(n- 1 of p) { color: green }
+.y8, *|p.y8x { color: green }
+*|p.y9 { color: green }
+.y10, .\31 a { color: green }
+.y11, .--x { color: green }
+.y12, ::file-selector-button:hover { color: green }
+.y13, .y13::before::marker { color: green }
+
+/* a forgiving list leaves out what is none, and it counts nothing */
+p:is(.i1, :foo) { color: green }
+p:is(#i2:foo, .i2) { color: red } p.i2 { color: green }
+p:is(::before, .i3) { color: green }
+p:is(:foo, .i4 :foo) { color: red }
+p:not(:is(:foo)).i5 { color: green }
+p:where(:not(.i6:foo)) { color: red }
+p:is(:not(.q:foo), .i7x) { color: red }
+p:is(,.i8,) { color: green }
+
+/* :-webkit-any() is :is() with a pseudo-class's specificity */
+p:-webkit-any(.a1, .q) { color: green }
+p:-webkit-any(#a2, .a2) { color: red } p.a2 { color: green }
+.a3b, :-webkit-any(:foo) { color: red }
+.a4b, :-webkit-any(a b) { color: red }
+
+/* :has()'s selectors count, one a combinator leads too; one through an & in another holds of nothing */
+.h1:has(> #h1in) { color: green } .h1.h1.h1 { color: red }
+.h2:has(+ .h2b) { color: green } .h2 { color: red }
+.h3:has(.c) { :has(&) { color: red } }
+.h4 { &:has(.c) { color: green } }
+
+/* a comment in a compound is nothing, elsewhere a space */
+.c1/* c */.c1b { color: green }
+.c2/**/ .c2b { color: green }
+.c3/**/[title] { color: green }
+.c4:is(/**/.c4b/**/) { color: green }
+/**/.c5/**/>/**/.c5b/**/ { color: green }
+.c6:not/**/(.z) { color: red }
+</style>
+</head>
+<body>
+<p class=v1 id=v1 data-check="color font-size">x</p><p class=v2 id=v2 data-check="color">x</p><p class="v3 1" id=v3 data-check="color">x</p><p class=v4 id=v4 data-check="color">x</p><p class=v5 id=v5 data-check="color">x</p>
+<p class=v6 id=v6 data-check="color">x</p><p class=v7 id=v7 data-check="color">x</p><p class=v8 id=v8 data-check="color">x</p><p class=v9 id=v9 data-check="color">x</p><p class=v10 id=v10 data-check="color">x</p>
+<p class=v11 id=v11 data-check="color">x</p><p class=v12 id=v12 data-check="color">x</p><p class=v13 id=v13 data-check="color">x</p><p class=v14 id=v14 data-check="color">x</p><p class=v15 id=v15 data-check="color">x</p>
+<p class=v16 id=v16 data-check="color">x</p><p class=v17 id=v17 data-check="color">x</p><p class=v18 id=v18 data-check="color">x</p><p class=v19 id=v19 data-check="color">x</p><p class=v20 id=v20 data-check="color">x</p>
+<p class=v21 id=v21 data-check="color">x</p><p class=v22 id=v22 data-check="color">x</p><p class=v23 id=v23 data-check="color">x</p><p class=v24 id=v24 data-check="color">x</p><p class=v25 id=v25 data-check="color">x</p><p class=v26 id=v26 data-check="color">x</p>
+
+<p class=w1 title=a id=w1 data-check="color">x</p><p class=w2 title=a id=w2 data-check="color">x</p><p class=w3 title=1 id=w3 data-check="color">x</p><p class=w4 title=a id=w4 data-check="color">x</p>
+<p class=w5 title=a id=w5 data-check="color">x</p><p class=w6 title=a id=w6 data-check="color">x</p><p class=w7 title=A id=w7 data-check="color">x</p><p class=w8 title="" id=w8 data-check="color">x</p>
+
+<p class=y1 id=y1 data-check="color">x</p><p class=y2 id=y2 data-check="color">x</p><p class=y3 id=y3 data-check="color">x</p><p class=y4 id=y4 data-check="color">x</p><p class=y5 id=y5 data-check="color">x</p><p class=y6 id=y6 data-check="color">x</p>
+<p class=y7 id=y7 data-check="color">x</p><p class=y8x id=y8 data-check="color">x</p><p class=y9 id=y9 data-check="color">x</p><p class=1a id=y10 data-check="color">x</p><p class=--x id=y11 data-check="color">x</p><p class=y12 id=y12 data-check="color">x</p><p class=y13 id=y13 data-check="color">x</p>
+
+<p class=i1 id=i1 data-check="color">x</p><p class=i2 id=i2 data-check="color">x</p><p class=i3 id=i3 data-check="color">x</p><p class=i4 id=i4 data-check="color">x</p><p class=i5 id=i5 data-check="color">x</p><p class=i6 id=i6 data-check="color">x</p><p class=i7 id=i7 data-check="color">x</p><p class=i8 id=i8 data-check="color">x</p>
+
+<p class=a1 id=a1 data-check="color">x</p><p class=a2 id=a2 data-check="color">x</p><p class=a3b id=a3 data-check="color">x</p><p class=a4b id=a4 data-check="color">x</p>
+
+<div class=h1 id=h1 data-check="color"><i id=h1in>x</i></div><div class=h2 id=h2 data-check="color">x</div><div class=h2b>x</div>
+<div id=h3 data-check="color"><div class=h3 id=h3b data-check="color"><i class=c>x</i></div></div><div class=h4 id=h4 data-check="color"><i class=c>x</i></div>
+
+<p class="c1 c1b" id=c1 data-check="color">x</p><div class=c2><p class=c2b id=c2 data-check="color">x</p></div><p class=c3 title=x id=c3 data-check="color">x</p><p class="c4 c4b" id=c4 data-check="color">x</p><div class=c5><p class=c5b id=c5 data-check="color">x</p></div><p class=c6 id=c6 data-check="color">x</p>
+<p style="color: green; &amp; { color: red } font-size: 21px; text-indent: 5px" id=s1 data-check="color font-size text-indent">x</p>
+<p style="color: green; @media all { color: red } font-size: 21px" id=s2 data-check="color font-size">x</p>
+<p style="color: green; .x { color: red }; font-size: 21px" id=s3 data-check="color font-size">x</p>
+</body>
+</html>

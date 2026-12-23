@@ -1,0 +1,25 @@
+function function function
+number function function
+proto proto
+again proto
+1 again
+other 1
+with outer with arg
+Pq pQ PQ pq
+more more less
+1 11 2
+3,3, 3,0,3
+1,12 0,12 1,9 2,2,abc 0,4,a
+got 1 v 3 5 sym got,wide
+{"got":{"enumerable":true,"configurable":false},"set":{"enumerable":false,"configurable":true},"value":{"value":3,"writable":false,"enumerable":false,"configurable":false},"wide":{"value":5,"writable":true,"enumerable":true,"configurable":true}} function
+TypeError: Cannot convert undefined or null to object
+TypeError: Property description must be an object: 5
+TypeError: Getter must be a function: 1
+TypeError: Invalid property descriptor. Cannot both specify accessors and a value or writable attribute, #<Object>
+TypeError: Object prototype may only be an Object or null: 5
+0 null
+at1,concat1,constructor1,copyWithin2,entries0,every1,fill1,filter1,find1,findIndex1,findLast1,findLastIndex1,flat0,flatMap1,forEach1,includes1,indexOf1,join1,keys0,lastIndexOf1,map1,pop0,push1,reduce1,reduceRight1,reverse0,shift0,slice2,some1,sort1,splice2,toLocaleString0,toReversed0,toSorted1,toSpliced2,toString0,unshift1,values0,with2
+undefined false false false false TypeError
+NaN false false false false TypeError
+Infinity false false false false TypeError
+true,true,true true,true,true,true

@@ -18,7 +18,7 @@ t('user', () => { const u = new URL('http://a/'); u.username = '@'.repeat(M / 4)
 t('fragment', () => { const u = new URL('http://a/'); u.hash = ' '.repeat(M / 4) + 'z'; return u.hash.length; });
 t('no URL', () => new URL('http://[' + 'x'.repeat(M)));
 t('link', () => { const a = document.getElementById('a'); a.href = '/' + 'y'.repeat(M); a.hash = 'z'; return a.pathname.length + a.hash; });
+t('open', () => { let n = 0; for (let i = 0; i < 20000; i++) n += new URL('p' + i, location).pathname.length; return n; });
 t('location', () => { location.hash = 'z'.repeat(M); return location.href.length > M && location.hash.length === M + 1; });
 t('pushState', () => { history.pushState(0, '', '?' + 'q'.repeat(3e6)); return 'done'; });
-t('open', () => { let n = 0; for (let i = 0; i < 20000; i++) n += new URL('p' + i, location.origin).pathname.length; return n; });
 </script>

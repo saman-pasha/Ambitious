@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A page written with nested rules</title>
+<!-- PLAN.md 12bd: a page whose sheet is written as authors write nested rules: components, their parts, states and
+     media, container and layer blocks inside them; its boxes and drawing held to Chromium's (tests/integ/boxes.sh,
+     paintref.sh) -->
+<style>
+@layer reset, parts;
+@layer reset {
+  * { margin: 0; padding: 0; box-sizing: border-box }
+  ul { list-style: none; li { display: block } }
+}
+body {
+  font: 14px/20px sans-serif;
+  color: #222;
+  background: #f4f4f7;
+  & > header {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 16px;
+    background: #234;
+    color: white;
+    h1 { font-size: 18px; flex: 1 }
+    nav {
+      display: flex;
+      gap: 8px;
+      a {
+        color: inherit;
+        text-decoration: none;
+        padding: 2px 8px;
+        border-radius: 4px;
+        &.here { background: #46a; font-weight: 700 }
+        &:not(.here) { opacity: .75 }
+        & + & { margin-left: 4px }
+      }
+    }
+  }
+}
+main {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  @media (max-width: 700px) { grid-template-columns: 1fr }
+  @media (min-width: 701px) and (max-width: 900px) { gap: 14px }
+}
+@layer parts {
+  .card {
+    container-type: inline-size;
+    background: white;
+    border: 1px solid #ccd;
+    border-radius: 6px;
+    overflow: hidden;
+    .title {
+      padding: 6px 10px;
+      font-weight: 700;
+      border-bottom: 1px solid #ccd;
+      .wide & { background: #ffe9b0 }
+      &::before { content: "\2022  "; color: #46a }
+    }
+    > p, > ul { padding: 8px 10px }
+    ul > li {
+      border-left: 3px solid #46a;
+      padding-left: 6px;
+      &:nth-child(even) { border-color: #b44; background: #faf0f0 }
+      & + & { margin-top: 4px }
+    }
+    &.wide { grid-column: span 2; border-color: #a83 }
+    .foot {
+      display: block;
+      padding: 4px 10px;
+      font-size: 12px;
+      background: #eef;
+      @container (min-width: 300px) { text-align: right; background: #dfe; &::after { content: " (wide)" } }
+    }
+    color: #333
+  }
+}
+.card { &.off { color: #999; .title { font-weight: 400; text-decoration: line-through } background: #fafafa } }
+@scope (.card) to (.quote) {
+  em { color: #a33; font-style: normal }
+  .quote { border: 1px dashed #aaa; margin: 0 10px 8px; padding: 4px 8px }
+}
+</style>
+</head>
+<body>
+<header id="head"><h1 id="h">Nested</h1><nav id="nav"><a id="n1" class="here" href="#a">Home</a><a id="n2" href="#b">Work</a><a id="n3" href="#c">About</a></nav></header>
+<main id="main">
+<section class="card" id="c1"><h2 class="title" id="t1" style="font-size: 14px">First</h2><p id="p1">Some text with <em id="e1">an emphasis</em> in it, long enough for a second line.</p><span class="foot" id="f1">foot</span></section>
+<section class="card wide" id="c2"><div class="title" id="t2">Second</div><ul id="l2"><li id="i1">one</li><li id="i2">two</li><li id="i3">three</li></ul><span class="foot" id="f2">foot</span></section>
+<section class="card off" id="c3"><div class="title" id="t3">Third</div><p id="p3">Greyed out.</p><span class="foot" id="f3">foot</span></section>
+<section class="card" id="c4"><div class="title" id="t4">Fourth</div><p id="p4">Text <em id="e4">marked</em></p><div class="quote" id="q4">Quoted <em id="e5">not marked</em></div></section>
+</main>
+</body>
+</html>

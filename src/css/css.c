@@ -136,9 +136,19 @@
    ones an element assigned to the tree's slots, ::part() ones an element of a host's tree
    by its part names (and exportparts). A sheet's depth (its tree's) is its encapsulation
    context, ranked after origin and importance, before the style attribute: the outer wins a
-   normal declaration, the inner an important one (Cascade 5, 6.1). Not done: the names a
-   tree's sheets give are the document's (keyframes, font faces, counter styles, registered
-   properties), its layers ranked with the document's; :host in :is(), :where() or :not().
+   normal declaration, the inner an important one (Cascade 5, 6.1). A tree's cascade layers are
+   its own, and so are the names its sheets give (3.4): an animation-name's @keyframes are those
+   of the tree it was declared in, a counter style's those of that tree or of one about it; its
+   @font-face and @property are read past, as Chromium reads them.
+
+   Nesting (CSS Nesting 1; src/css/nesting.c): a style rule's block is its own first
+   declarations, then rules nested in it and declarations among them, in grouping rules or not
+   (css_block). Each complex selector of a nested rule is a rule record of its own, its selector
+   the one that says alone what it matches (the parent's written for its &), its place as written
+   beside it (cnest) for the reasoner; declarations after a nested rule are rules of the parent's
+   selectors at their place in the order of appearance. An @scope's rules keep their scope (cscope:
+   its roots' and limits' selectors, the scope it is in, the root of one that names none), and a
+   match its root's distance.
 
    Speed (PLAN.md 11): the user agent's sheet is read once a process
    (css_ua_load); names and keywords are found by hash; elements under one
@@ -161,6 +171,7 @@ amb_implementation(css);
 #include "../net/ask.h"
 #include "../net/base.h"
 #include "cssom.h"
+#include "nesting.h"
 
 /* the HTML module's encodings (src/html/encoding.h, whose own declarations need the DOM's and
    HTML's interfaces): the one a label names (-1 none), and a decoder into UTF-8 */
@@ -199,9 +210,11 @@ void css_set_env(double view_w, double view_h, double font_size, int dark, int r
 }
 /* a selector's functional pseudo-classes nest at most so deep, and one match of an
    element against a selector tests at most so many compounds: a selector made to
-   recurse or to backtrack without end matches nothing, and costs no more */
+   recurse or to backtrack without end matches nothing, and costs no more than the
+   CSS_MATCH_MORE tests a cascade has for the matches that run out of theirs */
 #define CSS_MAX_NESTING 16
 #define CSS_MATCH_BUDGET 4096
+#define CSS_MATCH_MORE (1 << 22)
 
 /* ---- the user agent's style sheet: the HTML Standard's rendering section (15.3), abridged; its margins and paddings
    flow-relative, as Chromium's html.css has them (a vertical page's paragraphs spaced along its block axis) ---- */
@@ -329,12 +342,68 @@ static const char css_ua_quirks_sheet[] =
 
 /* ---- reading text ---- */
 
-static int css_ws(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'; }
+/* what a byte is to the scans of a text (each byte of a sheet is asked several times): a name's character, white space, what
+   may begin a name, and what a scan stops at: a bracket, a quote or a backslash (a block's end); those that open one and a
+   comma (a list's); what parts a selector's compounds or may hold it; what a comment may begin with or stand in; what ends a
+   declaration or may hold its end */
+enum { CSS_B_NAME = 1, CSS_B_WS = 2, CSS_B_START = 4, CSS_B_BLOCK = 8, CSS_B_LIST = 16, CSS_B_PART = 32, CSS_B_TEXT = 64, CSS_B_DECL = 128 };
+static const uint8_t css_scan[256] = {
+    ['a' ... 'z'] = CSS_B_NAME | CSS_B_START, ['A' ... 'Z'] = CSS_B_NAME | CSS_B_START, ['_'] = CSS_B_NAME | CSS_B_START,
+    [128 ... 255] = CSS_B_NAME | CSS_B_START, ['0' ... '9'] = CSS_B_NAME, ['-'] = CSS_B_NAME,
+    [' '] = CSS_B_WS | CSS_B_PART, ['\t'] = CSS_B_WS | CSS_B_PART, ['\n'] = CSS_B_WS | CSS_B_PART, ['\r'] = CSS_B_WS | CSS_B_PART,
+    ['\f'] = CSS_B_WS | CSS_B_PART, ['>'] = CSS_B_PART, ['+'] = CSS_B_PART, ['~'] = CSS_B_PART, [','] = CSS_B_LIST, ['/'] = CSS_B_TEXT,
+    ['"'] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_TEXT | CSS_B_DECL, ['\''] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_TEXT | CSS_B_DECL,
+    ['\\'] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_PART | CSS_B_DECL, ['('] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_PART | CSS_B_TEXT | CSS_B_DECL,
+    ['['] = CSS_B_BLOCK | CSS_B_LIST | CSS_B_PART | CSS_B_DECL, [')'] = CSS_B_BLOCK, [']'] = CSS_B_BLOCK, ['{'] = CSS_B_BLOCK | CSS_B_DECL,
+    ['}'] = CSS_B_BLOCK, [';'] = CSS_B_DECL,
+};
+static int css_ws(char c) { return (css_scan[(unsigned char)c] & CSS_B_WS) != 0; }
 static char css_lower(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
-static int css_namechar(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || (unsigned char)c >= 0x80;
-}
+static int css_namechar(char c) { return css_scan[(unsigned char)c] & CSS_B_NAME; }
 static size_t css_skip_ws(const char *s, size_t n, size_t i) { while (i < n && css_ws(s[i])) i++; return i; }
+/* a hex digit's value, or -1 */
+static int css_hex(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    c = css_lower(c);
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return -1;
+}
+/* past the escape whose backslash is at i (CSS Syntax 3, 4.3.7): a character, or up to six hex digits and a white space */
+static size_t css_escape_end(const char *s, size_t n, size_t i) {
+    i++;
+    if (i >= n) return n;
+    if (css_hex(s[i]) < 0) return i + 1;
+    for (int k = 0; k < 6 && i < n && css_hex(s[i]) >= 0; k++) i++;
+    return i < n && css_ws(s[i]) ? i + 1 : i;
+}
+/* past the name at i: a name's characters, its escapes among them */
+static size_t css_name_end(const char *s, size_t n, size_t i) {
+    for (;;) {
+        while (i < n && css_namechar(s[i])) i++;
+        if (i >= n || s[i] != '\\') return i;
+        i = css_escape_end(s, n, i);
+    }
+}
+/* a name's (or a string's) text with its escapes read, in UTF-8, into out: its length, or cap when it holds no more */
+static size_t css_unescape(const char *s, size_t n, char *out, size_t cap) {
+    size_t k = 0;
+    for (size_t i = 0; i < n;) {
+        if (k + 4 >= cap) return cap;
+        if (s[i] != '\\') { out[k++] = s[i++]; continue; }
+        size_t e = css_escape_end(s, n, i);
+        if (i + 1 < n && css_hex(s[i + 1]) >= 0) {
+            uint32_t cp = 0;
+            for (size_t q = i + 1; q < e && css_hex(s[q]) >= 0; q++) cp = cp * 16 + (uint32_t)css_hex(s[q]);
+            if (cp == 0 || cp > 0x10ffff || (cp >= 0xd800 && cp < 0xe000)) cp = 0xfffd;
+            if (cp < 0x80) out[k++] = (char)cp;
+            else if (cp < 0x800) { out[k++] = (char)(0xc0 | cp >> 6); out[k++] = (char)(0x80 | (cp & 63)); }
+            else if (cp < 0x10000) { out[k++] = (char)(0xe0 | cp >> 12); out[k++] = (char)(0x80 | (cp >> 6 & 63)); out[k++] = (char)(0x80 | (cp & 63)); }
+            else { out[k++] = (char)(0xf0 | cp >> 18); out[k++] = (char)(0x80 | (cp >> 12 & 63)); out[k++] = (char)(0x80 | (cp >> 6 & 63)); out[k++] = (char)(0x80 | (cp & 63)); }
+        } else if (i + 1 < n) out[k++] = s[i + 1];
+        i = e;
+    }
+    return k;
+}
 static int css_eq_ci(const char *s, size_t n, const char *w) {
     size_t k = strlen(w);
     if (n != k) return 0;
@@ -356,21 +425,75 @@ static int css_word_in(const char *w, const char *l) {
     }
     return 0;
 }
-/* the closing quote of the string that begins at i, or n */
+/* the closing quote of the string that begins at i, or the line's end that ends a bad one (CSS Syntax 3, 4.3.5); or n */
 static size_t css_string_end(const char *s, size_t n, size_t i) {
     char q = s[i];
-    i++;
-    while (i < n && s[i] != q) { if (s[i] == '\\') i++; i++; }
+    for (i++; i < n; i++) {
+        char c = s[i];
+        if (!(css_scan[(unsigned char)c] & (CSS_B_BLOCK | CSS_B_WS))) continue;
+        if (c == q || c == '\n' || c == '\r' || c == '\f') return i;
+        if (c == '\\') i += i + 2 < n && s[i + 1] == '\r' && s[i + 2] == '\n' ? 2 : 1;
+    }
+    return n;
+}
+/* the ( at i opens an unquoted url(), whose text no quote, bracket or comment in it parts (CSS Syntax 3, 4.3.6) */
+static int css_url_at(const char *s, size_t n, size_t i) {
+    if (i < 3 || css_lower(s[i - 1]) != 'l' || css_lower(s[i - 2]) != 'r' || css_lower(s[i - 3]) != 'u' || (i > 3 && css_namechar(s[i - 4]))) return 0;
+    i = css_skip_ws(s, n, i + 1);
+    return i < n && s[i] != '"' && s[i] != '\'';
+}
+/* the ) that ends such a one, from i; or n */
+static size_t css_url_end(const char *s, size_t n, size_t i) {
+    while (i < n && s[i] != ')') i += s[i] == '\\' ? 2 : 1;
     return i < n ? i : n;
 }
-/* the close that matches the open at i, past strings and nesting; or n */
+/* css_block_end of a block that stands in one of another kind, from its open at i. st: the blocks open around the innermost
+   one's kind, each by what closes it and how many of its kind stand in each other */
+static size_t css_block_in(const char *s, size_t n, size_t i) {
+    char st[64], close = 0;
+    uint32_t held[64], depth = 0;
+    int k = 0;
+    for (; i < n; i++) {
+        char c = s[i], shut = 0;
+        if (!(css_scan[(unsigned char)c] & CSS_B_BLOCK)) continue;
+        if (c == '{') shut = '}';
+        else if (c == '[') shut = ']';
+        else if (c == '(' && !css_url_at(s, n, i)) shut = ')';
+        else if (c == '(') { i = css_url_end(s, n, i); if (i >= n) return n; }
+        else if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; }
+        else if (c == '\\') i++;
+        else if (c == close && --depth == 0) {
+            if (k == 1) return i;
+            k--;
+            close = st[k];
+            depth = held[k];
+        }
+        if (!shut) continue;
+        if (shut == close) { depth++; continue; }
+        if (k == 64) return n;
+        st[k] = close;
+        held[k] = depth;
+        k++;
+        close = shut;
+        depth = 1;
+    }
+    return n;
+}
+/* the close that matches the open at i, past strings, url()s and the blocks in it; or n. A bracket within another's block
+   ends only by its own close (CSS Syntax 3, 5.4.8): one left open holds all that follows, and a close alone is text */
 static size_t css_block_end(const char *s, size_t n, size_t i, char open, char close) {
-    int depth = 0;
+    uint32_t depth = 0;
     for (; i < n; i++) {
         char c = s[i];
-        if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; continue; }
-        if (c == open) depth++;
-        else if (c == close) { depth--; if (depth == 0) return i; }
+        if (!(css_scan[(unsigned char)c] & CSS_B_BLOCK)) continue;
+        if (c == close) { if (--depth == 0) return i; }
+        else if (c == '(' && css_url_at(s, n, i)) {
+            i = css_url_end(s, n, i);
+            if (i >= n || depth == 0) return i;
+        } else if (c == open) depth++;
+        else if (c == '"' || c == '\'') { i = css_string_end(s, n, i); if (i >= n) return n; }
+        else if (c == '\\') i++;
+        else if (c == '(' || c == '[' || c == '{') { i = css_block_in(s, n, i); if (i >= n) return n; }
     }
     return n;
 }
@@ -378,27 +501,64 @@ static size_t css_block_end(const char *s, size_t n, size_t i, char open, char c
 static size_t css_comma(const char *s, size_t n, size_t i) {
     for (; i < n; i++) {
         char c = s[i];
+        if (!(css_scan[(unsigned char)c] & CSS_B_LIST)) continue;
         if (c == ',') return i;
         if (c == '"' || c == '\'') i = css_string_end(s, n, i);
         else if (c == '(') i = css_block_end(s, n, i, '(', ')');
         else if (c == '[') i = css_block_end(s, n, i, '[', ']');
+        else i++;
         if (i >= n) return n;
     }
     return n;
 }
-/* the text without its comments; strings kept as they are */
+/* a comment that ends before s[i], after the text out, stands between two simple selectors of one compound in a style rule's
+   selector list (.a, a comment, .b): what follows is one's first character, what is before one's last, a { comes before the
+   ; or the } that would end a declaration, and the statement is no at-rule */
+static int css_comment_joins(const vector<char> *out, const char *s, size_t n, size_t i) {
+    size_t k = len(*out);
+    if (k == 0 || i >= n || !(s[i] == '.' || s[i] == '#' || s[i] == '[' || s[i] == ':' || s[i] == '&')) return 0;
+    char p = back(*out);
+    if (!css_namechar(p) && p != ')' && p != ']' && p != '*' && p != '&') return 0;
+    for (; i < n && s[i] != '{'; i++) {
+        if (s[i] == ';' || s[i] == '}') return 0;
+        if (s[i] == '\\') i++;
+        else if (s[i] == '"' || s[i] == '\'') i = css_string_end(s, n, i);
+        else if (s[i] == '(') i = css_block_end(s, n, i, '(', ')');
+    }
+    if (i >= n) return 0;
+    while (k > 0 && at(*out, k - 1) != '{' && at(*out, k - 1) != '}' && at(*out, k - 1) != ';') k--;
+    while (k < len(*out) && css_ws(at(*out, k))) k++;
+    return at(*out, k) != '@';
+}
+/* the text may have a comment in it: it has what begins one */
+static int css_has_comment(const char *s, size_t n) {
+    size_t i = 0;
+    while (i + 1 < n) {
+        const char *p = (const char *)memchr(s + i, '/', n - i - 1);
+        if (!p) return 0;
+        i = (size_t)(p - s) + 1;
+        if (s[i] == '*') return 1;
+    }
+    return 0;
+}
+/* the text without its comments, each a space (nothing within a compound selector: css_comment_joins); strings kept as
+   they are */
 static void css_strip_comments(const char *s, size_t n, vector<char> *out) {
     size_t i = 0;
     while (i < n) {
+        size_t b = i;
+        while (i < n && !(css_scan[(unsigned char)s[i]] & CSS_B_TEXT)) i++;
+        if (i > b) append_range(out, s + b, i - b);
+        if (i >= n) break;
         if (s[i] == '/' && i + 1 < n && s[i + 1] == '*') {
             i += 2;
             while (i + 1 < n && !(s[i] == '*' && s[i + 1] == '/')) i++;
             i += 2;
-            push(out, ' ');
+            if (!css_comment_joins(out, s, n, i)) push(out, ' ');
             continue;
         }
-        if (s[i] == '"' || s[i] == '\'') {
-            size_t e = css_string_end(s, n, i);
+        if (s[i] == '"' || s[i] == '\'' || (s[i] == '(' && css_url_at(s, n, i))) {
+            size_t e = s[i] == '(' ? css_url_end(s, n, i) : css_string_end(s, n, i);
             size_t stop = e < n ? e + 1 : n;
             append_range(out, s + i, stop - i);
             i = stop;
@@ -517,12 +677,6 @@ static const struct css_named { const char *name; uint32_t rgb; } css_colors[] =
     { "tomato", 0xff6347 }, { "turquoise", 0x40e0d0 }, { "violet", 0xee82ee }, { "wheat", 0xf5deb3 },
     { "white", 0xffffff }, { "whitesmoke", 0xf5f5f5 }, { "yellow", 0xffff00 }, { "yellowgreen", 0x9acd32 } };
 
-static int css_hex(char c) {
-    if (c >= '0' && c <= '9') return c - '0';
-    c = css_lower(c);
-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-    return -1;
-}
 static uint32_t css_byte(double x) { return x <= 0 ? 0 : x >= 255 ? 255 : (uint32_t)(x + 0.5); }
 static double css_hue(double p, double q, double t) {
     if (t < 0) t += 1;
@@ -3969,9 +4123,39 @@ static void css_add_decl(css_style *s, uint32_t rule, css_prop prop, const css_v
     decls_append(s, rule, h.index);
 }
 
+/* the text v[0, n) is no value (CSS Syntax 3, 8.2), though it is taken as written: a string in it is broken by its line's
+   end (that may be past n, among the white space up to end), a url() is a bad one, a bracket closes that none opened, or a !
+   stands in none. The parsers of the other values take none such */
+static int css_value_broken(const char *v, size_t n, size_t end) {
+    char close[64];
+    int k = 0;
+    for (size_t i = 0; i < n; i++) {
+        char c = v[i];
+        if (c == '!' && !k && !(i && i + 2 < n && v[i - 1] == '<' && v[i + 1] == '-' && v[i + 2] == '-')) return 1;     /* (a <!-- is one token) */
+        if (!(css_scan[(unsigned char)c] & CSS_B_BLOCK)) continue;
+        if (c == '\\') i++;
+        else if (c == '"' || c == '\'') {
+            i = css_string_end(v, n, i);
+            if (i < n && v[i] != c) return 1;
+            for (size_t j = n; i >= n && j < end; j++) if (v[j] == '\n' || v[j] == '\r' || v[j] == '\f') return 1;
+        } else if (c == '(' && css_url_at(v, n, i)) {
+            size_t e = css_url_end(v, n, i);
+            for (i = css_skip_ws(v, e, i + 1); i < e; i++) {
+                if (v[i] == '"' || v[i] == '\'' || v[i] == '(' || (css_ws(v[i]) && css_skip_ws(v, e, i) < e)) return 1;
+                if (v[i] == '\\') i++;
+            }
+            i = e;
+        } else if (c == '(' || c == '[' || c == '{') {
+            if (k == 64) return 1;
+            close[k++] = c == '(' ? ')' : c == '[' ? ']' : '}';
+        } else if (!k || close[--k] != c) return 1;
+    }
+    return 0;
+}
 /* a declaration: its name and value, its shorthand expanded */
 static void css_declaration(css_style *s, uint32_t rule, const char *name, size_t nn, const char *val, size_t vn) {
     int important = 0;
+    size_t end = vn;
     while (vn && css_ws(val[vn - 1])) vn--;
     if (vn >= 9 && css_eq_ci(val + vn - 9, 9, "important")) {
         size_t b = vn - 9;
@@ -3985,11 +4169,13 @@ static void css_declaration(css_style *s, uint32_t rule, const char *name, size_
     size_t vs = css_skip_ws(val, vn, 0);
     val += vs;
     vn -= vs;
+    end -= vs;
     if (nn == 0) return;
     css_val v;
     memset(&v, 0, sizeof v);
     if (nn > 2 && name[0] == '-' && name[1] == '-') {
         /* a custom property: its value as written, var() and all, read in the cascade */
+        if (css_value_broken(val, vn, end)) return;
         v.unit = CSS_UNIT_TEXT;
         uint32_t w = names_intern(s, name, nn);
         css_add_decl(s, rule, CSS_PROP_CUSTOM, &v, important, val, vn, w);
@@ -3998,6 +4184,7 @@ static void css_declaration(css_style *s, uint32_t rule, const char *name, size_
     if (vn == 0) return;
     if (css_has_var(val, vn)) {
         /* each longhand waits for the cascade: the value whole, and a shorthand's name */
+        if (css_value_broken(val, vn, end)) return;
         v.unit = CSS_UNIT_VAR;
         int sh = css_short_of(name, nn);
         if (sh >= 0) {
@@ -4021,15 +4208,22 @@ static void css_declaration(css_style *s, uint32_t rule, const char *name, size_
     }
 }
 
-/* a declaration block: name: value; ... */
+/* a declaration block: name: value; ... An at-rule in one (a style attribute's: a style rule's are css_nest_lead's to
+   part) is passed over, to its block's end or its ; */
 static void css_parse_block(css_style *s, uint32_t rule, const char *t, size_t n) {
     size_t d = 0;
     while (d < n) {
+        d = css_skip_ws(t, n, d);
         size_t e = d;
-        while (e < n && t[e] != ';') {
-            if (t[e] == '(') e = css_block_end(t, n, e, '(', ')');
-            else if (t[e] == '{') e = css_block_end(t, n, e, '{', '}');
-            else if (t[e] == '"' || t[e] == '\'') e = css_string_end(t, n, e);
+        while (e < n) {
+            char c = t[e];
+            if (!(css_scan[(unsigned char)c] & CSS_B_DECL)) { e++; continue; }
+            if (c == ';') break;
+            if (c == '(') e = css_block_end(t, n, e, '(', ')');
+            else if (c == '[') e = css_block_end(t, n, e, '[', ']');
+            else if (c == '{') { e = css_block_end(t, n, e, '{', '}'); if (t[d] == '@') break; }
+            else if (c == '\\') e++;
+            else e = css_string_end(t, n, e);
             if (e < n) e++;
         }
         size_t colon = d;
@@ -4056,9 +4250,13 @@ static size_t css_split(const char *s, size_t n, css_part *parts, size_t max) {
     while (i < n) {
         if (k == max) return 0;
         size_t b = i;
-        while (i < n && !css_ws(s[i]) && s[i] != '>' && s[i] != '+' && s[i] != '~') {
+        for (;;) {
+            while (i < n && !(css_scan[(unsigned char)s[i]] & CSS_B_PART)) i++;
+            if (i >= n) break;
             if (s[i] == '[') i = css_block_end(s, n, i, '[', ']');
             else if (s[i] == '(') i = css_block_end(s, n, i, '(', ')');
+            else if (s[i] == '\\') { i = css_escape_end(s, n, i); continue; }
+            else break;
             if (i < n) i++;
         }
         if (i == b) return 0;
@@ -4080,6 +4278,14 @@ static size_t css_split(const char *s, size_t n, css_part *parts, size_t max) {
 }
 
 static uint32_t css_spec_list(const char *s, size_t n, int depth);
+/* where the selector list of an :nth-child()'s or an :nth-last-child()'s argument begins (An+B of S), or n */
+static size_t css_nth_of(const char *s, size_t n) {
+    for (size_t i = 1; i + 3 < n; i++) {
+        if (s[i] == '(' || s[i] == '"' || s[i] == '\'' || s[i] == '.') return n;
+        if (css_ws(s[i - 1]) && css_lower(s[i]) == 'o' && css_lower(s[i + 1]) == 'f' && !css_namechar(s[i + 2]) && s[i + 2] != '\\') return i + 2;
+    }
+    return n;
+}
 
 static uint32_t css_spec_compound(const char *s, size_t n, int depth) {
     uint32_t a = 0, b = 0, c = 0, extra = 0;
@@ -4088,11 +4294,10 @@ static uint32_t css_spec_compound(const char *s, size_t n, int depth) {
     while (i < n) {
         char ch = s[i];
         if (ch == '*') { i++; continue; }
-        if (css_namechar(ch)) { c++; while (i < n && css_namechar(s[i])) i++; continue; }
+        if (css_namechar(ch) || ch == '\\') { c++; i = css_name_end(s, n, i); continue; }
         if (ch == '#' || ch == '.') {
             if (ch == '#') a++; else b++;
-            i++;
-            while (i < n && css_namechar(s[i])) i++;
+            i = css_name_end(s, n, i + 1);
             continue;
         }
         if (ch == '[') { b++; i = css_block_end(s, n, i, '[', ']') + 1; continue; }
@@ -4107,12 +4312,18 @@ static uint32_t css_spec_compound(const char *s, size_t n, int depth) {
                 size_t e = css_block_end(s, n, i, '(', ')');
                 if (e >= n) return a * 65536 + b * 256 + c + extra;
                 if (css_eq_ci(ps, pn, "where")) {}
-                else if (css_eq_ci(ps, pn, "not") || css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "matches") || css_eq_ci(ps, pn, "has"))
+                else if (css_eq_ci(ps, pn, "not") || css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "has"))
                     extra += css_spec_list(s + i + 1, e - i - 1, depth + 1);
                 /* :host(), :host-context(): a pseudo-class and their argument; ::slotted(): a pseudo-element and
                    its argument (CSS Scoping 1, 3.2, 3.3); ::part(): a pseudo-element */
                 else if (!element && (css_eq_ci(ps, pn, "host") || css_eq_ci(ps, pn, "host-context"))) { b++; extra += css_spec_list(s + i + 1, e - i - 1, depth + 1); }
                 else if (element && css_eq_ci(ps, pn, "slotted")) { c++; extra += css_spec_list(s + i + 1, e - i - 1, depth + 1); }
+                /* :nth-child(An+B of S): a pseudo-class and its list */
+                else if (!element && css_nth_of(s + i + 1, e - i - 1) < e - i - 1) {
+                    size_t of = i + 1 + css_nth_of(s + i + 1, e - i - 1);
+                    b++;
+                    extra += css_spec_list(s + of, e - of, depth + 1);
+                }
                 else if (element) c++;
                 else b++;
                 i = e + 1;
@@ -4136,12 +4347,14 @@ static uint32_t css_spec_complex(const char *s, size_t n, int depth) {
     return sum;
 }
 
-/* a list's specificity: its most specific selector's */
+/* a list's specificity: its most specific selector's (a :has()'s, which a combinator may lead) */
 static uint32_t css_spec_list(const char *s, size_t n, int depth) {
     uint32_t best = 0;
     size_t a = 0;
     while (a < n) {
         size_t b = css_comma(s, n, a);
+        a = css_skip_ws(s, b, a);
+        if (a < b && (s[a] == '>' || s[a] == '+' || s[a] == '~')) a++;
         uint32_t sp = css_spec_complex(s + a, b - a, depth);
         if (sp > best) best = sp;
         a = b + 1;
@@ -4220,46 +4433,10 @@ static int css_media_matches(const char *s, size_t n) {
 
 /* ---- the sheet's rules ---- */
 
-/* a style rule: each selector of its list a rule of its own, in the layer layer, with the
-   block's declarations */
-static void css_style_rule(css_style *s, uint32_t sheet, uint32_t layer, const char *pre, size_t pn, const char *blk, size_t bn) {
-    size_t a = 0;
-    while (a < pn) {
-        size_t b = css_comma(pre, pn, a);
-        size_t sa = css_skip_ws(pre, b, a), sb = b;
-        while (sb > sa && css_ws(pre[sb - 1])) sb--;
-        if (sb > sa) {
-            /* the selector as written, each run of white space one space */
-            vector<char> sel;
-            size_t i = sa;
-            while (i < sb) {
-                if (pre[i] == '"' || pre[i] == '\'') {
-                    size_t e = css_string_end(pre, sb, i);
-                    size_t stop = e < sb ? e + 1 : sb;
-                    append_range(sel, pre + i, stop - i);
-                    i = stop;
-                    continue;
-                }
-                if (css_ws(pre[i])) { if (len(sel) && back(sel) != ' ') push(sel, ' '); }
-                else push(sel, pre[i]);
-                i++;
-            }
-            amb_span sp = text_add(s, data(sel), len(sel));
-            css_rule_h r = rule_new(s);
-            s->rule[r.index].selector = sp;
-            s->rule[r.index].spec = css_spec_complex(data(sel), len(sel), 0);
-            s->rule[r.index].order = r.index;
-            s->rule[r.index].layer = layer;
-            rules_append(s, sheet, r.index);
-            css_parse_block(s, r.index, blk, bn);
-        }
-        a = b + 1;
-    }
-}
-
 /* ---- @supports (CSS Conditional 3): its condition, over what the module reads ---- */
 
-static int css_selector_ok(const char *s, size_t n, int depth);
+static int css_selector_ok(const char *s, size_t n, int depth, int has);
+static int css_anb(const char *s, size_t n, int *a, int *b);
 
 /* a selector's pseudo-class or pseudo-element is one the matcher knows */
 static int css_pseudo_known(const char *p, size_t pn, int element, int fn) {
@@ -4268,10 +4445,9 @@ static int css_pseudo_known(const char *p, size_t pn, int element, int fn) {
         return css_eq_ci(p, pn, "before") || css_eq_ci(p, pn, "after") || css_eq_ci(p, pn, "first-line") ||
                css_eq_ci(p, pn, "first-letter") || css_eq_ci(p, pn, "marker") || css_eq_ci(p, pn, "placeholder");
     if (fn)
-        return css_eq_ci(p, pn, "not") || css_eq_ci(p, pn, "is") || css_eq_ci(p, pn, "where") || css_eq_ci(p, pn, "matches") ||
-               css_eq_ci(p, pn, "has") || css_eq_ci(p, pn, "nth-child") || css_eq_ci(p, pn, "nth-last-child") ||
-               css_eq_ci(p, pn, "nth-of-type") || css_eq_ci(p, pn, "nth-last-of-type") || css_eq_ci(p, pn, "host") ||
-               css_eq_ci(p, pn, "host-context");
+        return css_eq_ci(p, pn, "not") || css_eq_ci(p, pn, "is") || css_eq_ci(p, pn, "where") || css_eq_ci(p, pn, "has") ||
+               css_eq_ci(p, pn, "nth-child") || css_eq_ci(p, pn, "nth-last-child") || css_eq_ci(p, pn, "nth-of-type") ||
+               css_eq_ci(p, pn, "nth-last-of-type") || css_eq_ci(p, pn, "host") || css_eq_ci(p, pn, "host-context");
     char w[24];
     if (pn == 0 || pn >= sizeof w) return 0;
     for (size_t i = 0; i < pn; i++) w[i] = css_lower(p[i]);
@@ -4280,62 +4456,155 @@ static int css_pseudo_known(const char *p, size_t pn, int element, int fn) {
                           "visited checked disabled enabled hover focus focus-visible focus-within active target scope before after "
                           "first-line first-letter host");
 }
-
-/* each compound of a selector is one the matcher reads */
-static int css_selector_ok(const char *s, size_t n, int depth) {
+/* a name (a type's, a class's, an id's, an attribute's) begins at s[i] (CSS Syntax 3, 4.3.9) */
+static int css_name_starts(const char *s, size_t n, size_t i) {
+    if (i < n && s[i] == '-') { i++; if (i < n && s[i] == '-') return 1; }
+    if (i >= n) return 0;
+    char c = css_lower(s[i]);
+    return (c >= 'a' && c <= 'z') || c == '_' || (unsigned char)c >= 0x80 || (c == '\\' && i + 1 < n && s[i + 1] != '\n');
+}
+/* an attribute selector, [ to ] (e is the ]), as Chromium takes one: a name; an operator and an identifier or a string, an i
+   after it or not */
+static int css_attr_ok(const char *s, size_t i, size_t e) {
+    size_t a = css_skip_ws(s, e, i + 1);
+    if (!css_name_starts(s, e, a)) return 0;
+    a = css_skip_ws(s, e, css_name_end(s, e, a));
+    if (a >= e) return 1;
+    if (s[a] != '=' && (a + 1 >= e || s[a + 1] != '=' || !(s[a] == '~' || s[a] == '|' || s[a] == '^' || s[a] == '$' || s[a] == '*'))) return 0;
+    a = css_skip_ws(s, e, s[a] == '=' ? a + 1 : a + 2);
+    if (a >= e) return 0;
+    if (s[a] == '"' || s[a] == '\'') a = css_string_end(s, e, a) + 1;
+    else if (css_name_starts(s, e, a)) a = css_name_end(s, e, a);
+    else return 0;
+    if (a > e) return 0;
+    a = css_skip_ws(s, e, a);
+    if (a < e && css_lower(s[a]) == 'i') a = css_skip_ws(s, e, a + 1);
+    return a >= e;
+}
+/* the argument c[a, e) of the functional pseudo-class or pseudo-element p, which css_pseudo_known has, is one. has: it is
+   in a :has(), where another is none (Selectors 4, 14.1), or in a :host(), :host-context() or ::slotted(), where none is in
+   Chromium */
+static int css_argument_ok(const char *p, size_t pn, const char *c, size_t a, size_t e, int depth, int has) {
+    int rel = css_eq_ci(p, pn, "has"), not = css_eq_ci(p, pn, "not");
+    if (css_eq_ci(p, pn, "part")) {
+        /* one or more part names (CSS Shadow Parts 1, 4.1) */
+        size_t names = 0;
+        while (a < e) {
+            a = css_skip_ws(c, e, a);
+            if (a >= e) break;
+            if (!css_name_starts(c, e, a)) return 0;
+            a = css_name_end(c, e, a);
+            names++;
+        }
+        return names > 0;
+    }
+    if (css_eq_ci(p, pn, "host") || css_eq_ci(p, pn, "host-context") || css_eq_ci(p, pn, "slotted")) {
+        /* a compound selector, one alone (CSS Scoping 1, 3.2 and 3.3) */
+        css_part one[2];
+        a = css_skip_ws(c, e, a);
+        return css_comma(c, e, a) >= e && css_split(c + a, e - a, one, 2) == 1 && css_selector_ok(c + a, e - a, depth, 1);
+    }
+    if (rel && has) return 0;
+    if (!rel && !not && !css_eq_ci(p, pn, "is") && !css_eq_ci(p, pn, "where")) {
+        /* An+B, and of :nth-child() and :nth-last-child() the list after its of */
+        size_t of = css_nth_of(c + a, e - a);
+        int x, y;
+        if (!css_anb(c + a, of < e - a ? of - 2 : e - a, &x, &y)) return 0;
+        if (of >= e - a) return 1;
+        if (memcmp(c + a + of - 2, "of", 2) != 0 || !(css_eq_ci(p, pn, "nth-child") || css_eq_ci(p, pn, "nth-last-child"))) return 0;
+        a += of;
+    } else if (!rel && !not && css_skip_ws(c, e, a) >= e) return 1;       /* :is() and :where() may be empty */
+    /* a selector list, :has()'s relative */
+    for (;;) {
+        size_t z = css_comma(c, e, a);
+        a = css_skip_ws(c, z, a);
+        if (rel && a < z && (c[a] == '>' || c[a] == '+' || c[a] == '~')) a++;
+        if (!css_selector_ok(c + a, z - a, depth, has || rel)) return 0;
+        if (z >= e) return 1;
+        a = z + 1;
+    }
+}
+/* past the pseudo-class or the pseudo-element at c[i] of a compound, one the matcher knows and Chromium takes there: 0 when
+   it is none. *pe: what of its compound comes before it (0 no pseudo-element, 1 one, 2 ::part(), 3 ::slotted()) and then with
+   it; none is in a function's argument */
+static size_t css_pseudo_ok(const char *c, size_t cn, size_t i, int depth, int has, int *pe) {
+    int element = i + 1 < cn && c[i + 1] == ':', was = *pe;
+    i += element ? 2 : 1;
+    size_t b = i;
+    while (i < cn && css_namechar(c[i])) i++;
+    const char *p = c + b;
+    size_t pn = i - b;
+    int fn = i < cn && c[i] == '(';
+    if (!css_pseudo_known(p, pn, element, fn)) return 0;
+    int line = !fn && (css_eq_ci(p, pn, "first-line") || css_eq_ci(p, pn, "first-letter"));
+    if (element || line || (!fn && (css_eq_ci(p, pn, "before") || css_eq_ci(p, pn, "after")))) {
+        if (depth || was == 1 || (was && fn) || (was == 3 && line)) return 0;
+        *pe = !fn ? 1 : css_eq_ci(p, pn, "part") ? 2 : 3;
+    } else if (was && (was != 2 || fn || !(css_eq_ci(p, pn, "hover") || css_eq_ci(p, pn, "active") || css_eq_ci(p, pn, "focus")))) return 0;
+    if (!fn) return i;
+    size_t e = css_block_end(c, cn, i, '(', ')');
+    return e < cn && depth < CSS_MAX_NESTING && css_argument_ok(p, pn, c, i + 1, e, depth + 1, has) ? e + 1 : 0;
+}
+/* a compound selector whose simple selectors are each one the matcher reads and Chromium takes where it stands: a type first,
+   a pseudo-element last (2 then, else 1); 0 for another */
+static int css_compound_ok(const char *c, size_t cn, int depth, int has) {
+    int pe = 0;
+    size_t i = cn && c[0] == '*' ? 1 : css_name_starts(c, cn, 0) ? css_name_end(c, cn, 0) : 0;
+    while (i < cn) {
+        if (c[i] == ':') {
+            i = css_pseudo_ok(c, cn, i, depth, has, &pe);
+            if (!i) return 0;
+            continue;
+        }
+        if (pe) return 0;
+        if (c[i] == '&') i++;
+        else if (c[i] == '#' || c[i] == '.') {
+            if (!css_name_starts(c, cn, i + 1)) return 0;
+            i = css_name_end(c, cn, i + 1);
+        } else if (c[i] == '[') {
+            size_t e = css_block_end(c, cn, i, '[', ']');
+            if (e >= cn || !css_attr_ok(c, i, e)) return 0;
+            i = e + 1;
+        } else return 0;
+    }
+    return pe ? 2 : 1;
+}
+/* a complex selector of types, *, classes, ids and combinators alone, each where it may stand: what most are, told at one
+   pass (0 says nothing of the others) */
+static int css_selector_plain(const char *s, size_t n) {
+    size_t i = 0;
+    for (int k = 0; k < CSS_MAXPARTS; k++) {
+        size_t b = i;
+        if (i < n && (s[i] == '*' || (css_scan[(unsigned char)s[i]] & CSS_B_START))) {
+            int name = s[i] != '*';
+            i++;
+            while (name && i < n && css_namechar(s[i])) i++;
+        }
+        while (i < n && (s[i] == '.' || s[i] == '#')) {
+            i++;
+            if (i >= n || !(css_scan[(unsigned char)s[i]] & CSS_B_START)) return 0;
+            while (i < n && css_namechar(s[i])) i++;
+        }
+        if (i == b) return 0;
+        if (i >= n) return 1;
+        size_t w = i;
+        i = css_skip_ws(s, n, i);
+        if (i < n && (s[i] == '>' || s[i] == '+' || s[i] == '~')) i = css_skip_ws(s, n, i + 1);
+        else if (i == w) return 0;
+    }
+    return 0;
+}
+/* a complex selector is one Chromium takes and each compound of it one the matcher reads: none with a pseudo-element has
+   another after it */
+static int css_selector_ok(const char *s, size_t n, int depth, int has) {
+    if (css_selector_plain(s, n)) return 1;
     css_part parts[CSS_MAXPARTS];
     size_t k = css_split(s, n, parts, CSS_MAXPARTS);
-    if (k == 0 || depth > CSS_MAX_NESTING) return 0;
     for (size_t j = 0; j < k; j++) {
-        const char *c = s + parts[j].start;
-        size_t cn = parts[j].len, i = 0;
-        while (i < cn) {
-            char ch = c[i];
-            if (ch == '*' || css_namechar(ch)) { i++; continue; }
-            if (ch == '#' || ch == '.') { size_t b = ++i; while (i < cn && css_namechar(c[i])) i++; if (i == b) return 0; continue; }
-            if (ch == '[') { size_t e = css_block_end(c, cn, i, '[', ']'); if (e >= cn) return 0; i = e + 1; continue; }
-            if (ch != ':') return 0;
-            int element = i + 1 < cn && c[i + 1] == ':';
-            i += element ? 2 : 1;
-            size_t b = i;
-            while (i < cn && css_namechar(c[i])) i++;
-            int fn = i < cn && c[i] == '(';
-            if (!css_pseudo_known(c + b, i - b, element, fn)) return 0;
-            if (fn) {
-                size_t e = css_block_end(c, cn, i, '(', ')');
-                if (e >= cn) return 0;
-                if (css_eq_ci(c + b, i - b, "not") || css_eq_ci(c + b, i - b, "is") || css_eq_ci(c + b, i - b, "where")) {
-                    /* a selector list: each of its selectors read */
-                    size_t a = i + 1;
-                    while (a < e) {
-                        size_t z = css_comma(c, e, a);
-                        if (!css_selector_ok(c + a, z - a, depth + 1)) return 0;
-                        a = z + 1;
-                    }
-                } else if (css_eq_ci(c + b, i - b, "host") || css_eq_ci(c + b, i - b, "host-context") || css_eq_ci(c + b, i - b, "slotted")) {
-                    /* a compound selector, one alone (CSS Scoping 1, 3.2 and 3.3) */
-                    css_part one[2];
-                    size_t a = css_skip_ws(c, e, i + 1), z = e;
-                    while (z > a && css_ws(c[z - 1])) z--;
-                    if (z == a || css_comma(c, z, a) < z || css_split(c + a, z - a, one, 2) != 1 || !css_selector_ok(c + a, z - a, depth + 1)) return 0;
-                } else if (css_eq_ci(c + b, i - b, "part")) {
-                    /* one or more part names (CSS Shadow Parts 1, 4.1) */
-                    size_t a = i + 1, names = 0;
-                    while (a < e) {
-                        while (a < e && css_ws(c[a])) a++;
-                        size_t z = a;
-                        while (z < e && css_namechar(c[z])) z++;
-                        if (z == a && a < e) return 0;
-                        if (z > a) names++;
-                        a = z;
-                    }
-                    if (!names) return 0;
-                }
-                i = e + 1;
-            }
-        }
+        int ok = css_compound_ok(s + parts[j].start, parts[j].len, depth, has);
+        if (!ok || (ok == 2 && j + 1 < k)) return 0;
     }
-    return 1;
+    return k > 0;
 }
 
 static int css_supports(const char *s, size_t n, int depth);
@@ -4363,7 +4632,7 @@ static int css_supports_test(const char *in, size_t inn, int depth) {
 /* one parenthesized test, or selector() */
 static int css_supports_in(const char *s, size_t n, int depth) {
     if (n >= 2 && s[0] == '(' && s[n - 1] == ')') return css_supports_test(s + 1, n - 2, depth);
-    if (css_is_fn(s, n, "selector")) return css_selector_ok(s + 9, n - 10, 0);
+    if (css_is_fn(s, n, "selector")) return css_selector_ok(s + 9, n - 10, 0, 0);
     return 0;               /* font-tech(), font-format() and what else: not known, false */
 }
 
@@ -4400,10 +4669,15 @@ static int css_supports(const char *s, size_t n, int depth) {
 
 /* ---- @layer (CSS Cascade 5) ---- */
 
-/* the layer name (one name of a dotted one) in the layer parent, made if it is new */
+/* the tree the sheets being read are in (CSS Scoping 1): a shadow root's node and its depth; 0, the document. A name a
+   sheet gives (a layer's, an @keyframes', a counter style's) is its tree's */
+static dom_node_h css_read_tree;
+static uint32_t css_read_depth;
+
+/* the layer name (one name of a dotted one) in the layer parent, made if it is new: of the tree being read */
 static uint32_t css_layer_named(css_style *s, uint32_t parent, const char *name, size_t nn) {
     for (uint32_t l = 1; l < s->layer_len; l++) {
-        if (s->layer[l].parent != parent) continue;
+        if (s->layer[l].parent != parent || s->layer[l].tree.index != css_read_tree.index) continue;
         amb_span sp = s->layer[l].name;
         const char *t = text_ptr(s, sp);
         size_t dot = sp.len;
@@ -4417,6 +4691,7 @@ static uint32_t css_layer_named(css_style *s, uint32_t parent, const char *name,
     css_layer_h h = layer_new(s);
     s->layer[h.index].name = sp;
     s->layer[h.index].parent = parent;
+    s->layer[h.index].tree = css_read_tree;
     return h.index;
 }
 
@@ -4455,98 +4730,252 @@ static uint32_t css_layer_rank(css_style *s, uint32_t parent, uint32_t next) {
 
 /* ---- @import and @font-face: what the loader fetches for a sheet ---- */
 
-/* where a sheet's rules are read: its sheet, its layer, its base URL, how deep in
-   @imports, and whether a rule other than @import has been met */
-/* a sheet being read: its sheet, layer, depth of @import, origin, base URL; the @scope its
-   rules are in (scoped; its roots' and limits' selectors) and the element a sheet's @scope
-   without roots is rooted at (a style element's parent); the encoding its URLs' queries are
-   written in (the sheet's, css_sheet_encoding; a style element's, its document's) */
-typedef struct css_pctx { uint32_t sheet, layer; int depth, ruled; css_origin origin; char base[2048]; int scoped; amb_span scope, scope_end;
-                          uint32_t scope_host, container; int enc, in_doc; } css_pctx;
+/* a sheet being read: its sheet, layer, depth of @import, whether a rule other than @import has been met, its origin, its
+   base URL; the element an @scope without roots is rooted at (its style element's or link's parent, a shadow tree's host
+   at its top); the @container and the @scope (0 none) its rules are in; the encoding its URLs' queries are written in
+   (css_sheet_encoding; a style element's, its document's). In a style rule (CSS Nesting 1): that rule's own records
+   [nest0, nest1), one a selector (0, 0: in none), and its place as written (cnest). where: what a style rule's selector
+   is relative to here (CSS_NEST_*, src/css/nesting.h); level: how many blocks deep; grown: the bytes nested rules'
+   selectors came to; prefixes: the sheet has an @namespace, so that a selector may have a prefix; in_doc: the document's
+   own (an element's, an adopted one), not one fetched */
+typedef struct css_pctx { uint32_t sheet, layer; int depth, ruled; css_origin origin; char base[2048]; dom_node_h scope_host;
+                          uint32_t scope, container; int enc; uint32_t nest0, nest1, nest; int where, level; size_t grown; int prefixes, in_doc; } css_pctx;
+/* the most blocks a rule may be in, and the most bytes a sheet's nested rules' selectors may come to: past them, a rule is
+   not read */
+enum { CSS_MAX_LEVELS = 1000, CSS_MAX_GROWN = 16 << 20 };
 
 static void css_rules(css_style *s, net_loader *net, css_pctx *cx, const char *t, size_t n);
 
-static int css_selector_ok(const char *s, size_t n, int depth);
+static void css_parse_block(css_style *s, uint32_t rule, const char *t, size_t n);
 
-/* a selector list each of whose selectors this reads */
-static int css_selector_list_ok(const char *s, size_t n) {
-    size_t a = 0;
-    while (a <= n) {
-        size_t b = css_comma(s, n, a), sa = css_skip_ws(s, b, a), sb = b;
-        while (sb > sa && css_ws(s[sb - 1])) sb--;
-        if (sb == sa || !css_selector_ok(s + sa, sb - sa, 0)) return 0;
-        if (b >= n) break;
-        a = b + 1;
+/* a rule of the context cx: its selector sel (in the store's pool), specificity spec, its place as written nest (0 none) */
+static uint32_t css_rule_add(css_style *s, const css_pctx *cx, amb_span sel, uint32_t spec, uint32_t nest) {
+    css_rule_h r = rule_new(s);
+    s->rule[r.index].selector = sel;
+    s->rule[r.index].spec = spec;
+    s->rule[r.index].order = r.index;
+    s->rule[r.index].layer = cx->layer;
+    s->rule[r.index].scope = cx->scope;
+    s->rule[r.index].container = cx->container;
+    s->rule[r.index].nest = nest;
+    rules_append(s, cx->sheet, r.index);
+    return r.index;
+}
+/* a selector (or a list) p[a, b) as written, each run of white space one space, into out */
+static void css_as_written(const char *p, size_t a, size_t b, vector<char> *out) {
+    size_t i = a;
+    while (i < b) {
+        if (p[i] == '"' || p[i] == '\'') {
+            size_t e = css_string_end(p, b, i);
+            size_t stop = e < b ? e + 1 : b;
+            append_range(out, p + i, stop - i);
+            i = stop;
+            continue;
+        }
+        if (css_ws(p[i])) { if (len(*out) && back(*out) != ' ') push(out, ' '); }
+        else push(out, p[i]);
+        i++;
     }
+}
+/* each white space in s[0, n) is one blank: it is as css_as_written has it */
+static int css_even_space(const char *s, size_t n) {
+    for (size_t i = 0; i < n; i++)
+        if ((css_scan[(unsigned char)s[i]] & CSS_B_WS) && (s[i] != ' ' || (i + 1 < n && css_ws(s[i + 1])))) return 0;
     return 1;
 }
-
-/* an @scope's prelude (Cascade 6, 2.5): [(roots)] [to (limits)], each a selector list,
-   into the context its rules are read in; 0 when it is not one */
-static int css_scope_prelude(css_style *s, const char *pre, size_t pn, css_pctx *cx) {
-    size_t i = css_skip_ws(pre, pn, 0);
-    amb_span none = { 0, 0 };
-    cx->scoped = 1;
-    cx->scope = none;
-    cx->scope_end = none;
-    if (i < pn && pre[i] == '(') {
-        size_t e = css_block_end(pre, pn, i, '(', ')');
-        if (e >= pn || !css_selector_list_ok(pre + i + 1, e - i - 1)) return 0;
-        cx->scope = text_add(s, pre + i + 1, e - i - 1);
-        i = css_skip_ws(pre, pn, e + 1);
-    }
-    if (i + 2 <= pn && css_eq_ci(pre + i, 2, "to")) {
-        i = css_skip_ws(pre, pn, i + 2);
-        if (i >= pn || pre[i] != '(') return 0;
-        size_t e = css_block_end(pre, pn, i, '(', ')');
-        if (e >= pn || !css_selector_list_ok(pre + i + 1, e - i - 1)) return 0;
-        cx->scope_end = text_add(s, pre + i + 1, e - i - 1);
-        i = css_skip_ws(pre, pn, e + 1);
-    }
-    return i >= pn;
+/* a style rule's place as written: its prelude pre, in the style rule whose place is parent (0: in none) */
+static uint32_t css_nest_place(css_style *s, uint32_t parent, const char *pre, size_t pn) {
+    vector<char> t;
+    size_t a = css_skip_ws(pre, pn, 0), b = pn;
+    while (b > a && css_ws(pre[b - 1])) b--;
+    css_as_written(pre, a, b, &t);
+    amb_span sp = text_add(s, data(t), len(t));
+    css_cnest_h h = cnest_new(s);
+    s->cnest[h.index].text = sp;
+    s->cnest[h.index].parent = parent;
+    return h.index;
+}
+/* the selectors of the style rule the context is in, for its nested rules' & */
+static void css_nest_of(const css_style *s, const css_pctx *cx, css_nest *p) {
+    for (uint32_t r = cx->nest0; r < cx->nest1; r++) css_nest_add(p, text_ptr(s, s->rule[r].selector), s->rule[r].selector.len);
 }
 
-/* the rules from r0 on, read in an @scope: scoped, their selectors matched below a scoping
-   root -- one without :scope or & as the root's descendant (:where(:scope) before it),
-   & as the root itself with no specificity of its own (:where(:scope)), as Chromium
-   matches and ranks them; the scope's own selectors add none */
-static void css_scope_rules(css_style *s, const css_pctx *cx, uint32_t r0) {
-    for (uint32_t r = r0; r < s->rule_len; r++) {
-        if (!s->rule[r].live || s->rule[r].keyframes) continue;
-        s->rule[r].scoped = 1;
-        s->rule[r].scope = cx->scope;
-        s->rule[r].scope_end = cx->scope_end;
-        s->rule[r].scope_host.index = cx->scope_host;
-        vector<char> sel, out;
-        append_range(sel, text_ptr(s, s->rule[r].selector), s->rule[r].selector.len);
-        const char *t = data(sel);
-        size_t n = len(sel);
-        int amp = 0, scope = 0;
-        for (size_t i = 0; i < n; i++) {
-            if (t[i] == '"' || t[i] == '\'') { i = css_string_end(t, n, i); continue; }
-            if (t[i] == '&') amp = 1;
-            if (t[i] == ':' && i + 6 <= n && css_eq_ci(t + i + 1, 5, "scope") && (i + 6 == n || !css_namechar(t[i + 6]))) scope = 1;
-        }
-        if (amp) {
-            for (size_t i = 0; i < n; i++) {
-                if (t[i] == '"' || t[i] == '\'') {
-                    size_t e = css_string_end(t, n, i);
-                    size_t stop = e < n ? e + 1 : n;
-                    append_range(out, t + i, stop - i);
-                    i = stop - 1;
-                    continue;
-                }
-                if (t[i] == '&') append_range(out, ":where(:scope)", 14);
-                else push(out, t[i]);
-            }
-        } else if (scope) append_range(out, t, n);
-        else {
-            append_range(out, ":where(:scope) ", 15);
-            append_range(out, t, n);
-        }
-        s->rule[r].selector = text_add(s, data(out), len(out));
-        s->rule[r].spec = css_spec_complex(data(out), len(out), 0);
+/* how the selector list pre of a style rule in no other reads: 0, it is none, and its rule is dropped whole (CSS Syntax 3, 9:
+   an invalid selector makes its rule invalid); 1, as it is written; 2, as can has it, the CSSOM's text of it (css_om_selector,
+   Chromium's parser), which is without what a forgiving list leaves out: it has what the matcher does not know. The
+   browser's own sheet reads as it is written */
+static int css_list_read(const css_pctx *cx, const char *pre, size_t pn, vector<char> *can) {
+    if (cx->origin != CSS_ORIGIN_AUTHOR) return 1;
+    for (size_t a = 0;;) {
+        size_t b = css_comma(pre, pn, a), sa = css_skip_ws(pre, b, a), sb = b;
+        while (sb > sa && css_ws(pre[sb - 1])) sb--;
+        if (sb == sa || !css_selector_ok(pre + sa, sb - sa, 0, 0)) return css_om_selector(pre, pn, CSS_NEST_NONE, cx->prefixes ? CSS_SEL_PREFIX : 0, can) ? 2 : 0;
+        if (b >= pn) return 1;
+        a = b + 1;
     }
+}
+/* a style rule in no other and in no @scope: each selector of its list a rule of its own, as it is written, with the
+   declarations blk */
+static void css_style_plain(css_style *s, const css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
+    size_t a = 0;
+    while (a < pn) {
+        size_t b = css_comma(pre, pn, a);
+        size_t sa = css_skip_ws(pre, b, a), sb = b;
+        while (sb > sa && css_ws(pre[sb - 1])) sb--;
+        if (sb > sa) {
+            vector<char> even;
+            int as = css_even_space(pre + sa, sb - sa);
+            if (!as) css_as_written(pre, sa, sb, &even);
+            const char *sel = as ? pre + sa : data(even);
+            size_t n = as ? sb - sa : len(even);
+            amb_span sp = text_add(s, sel, n);
+            uint32_t r = css_rule_add(s, cx, sp, css_spec_complex(sel, n, 0), 0);
+            css_parse_block(s, r, blk, bn);
+        }
+        a = b + 1;
+    }
+}
+/* a style rule in another, or in an @scope (CSS Nesting 1, 3; Cascade 6, 2.5): each selector of its list the one that
+   says alone what it matches (css_nest_selectors), none when the list is not one; its place as written, 0 in no style rule */
+static uint32_t css_style_nested(css_style *s, css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
+    css_nest p = {0};
+    vector<char> sel;
+    vector<uint32_t> ends;
+    p.prefixes = cx->prefixes;
+    if (cx->where == CSS_NEST_RULE) css_nest_of(s, cx, &p);
+    if (cx->grown > CSS_MAX_GROWN || !css_nest_selectors(cx->where, &p, pre, pn, &sel, &ends)) return 0;
+    cx->grown += len(sel);
+    uint32_t nest = cx->nest1 ? css_nest_place(s, cx->nest, pre, pn) : 0;
+    size_t a = 0;
+    for (size_t k = 0; k < len(ends); k++) {
+        size_t b = at(ends, k);
+        amb_span sp = text_add(s, data(sel) + a, b - a);
+        uint32_t r = css_rule_add(s, cx, sp, css_spec_complex(data(sel) + a, b - a, 0), nest);
+        css_parse_block(s, r, blk, bn);
+        a = b;
+    }
+    return nest;
+}
+
+static void css_block(css_style *s, net_loader *net, css_pctx *cx, const char *t, size_t n);
+
+/* a style rule: its selectors' rules with the declarations its block begins with, then what follows those: the rules
+   nested in it, and the declarations among them (css_block) */
+static void css_style_rule(css_style *s, net_loader *net, css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
+    uint32_t r0 = (uint32_t)s->rule_len, nest = 0;
+    size_t lead = bn && memchr(blk, '{', bn) ? css_nest_lead(blk, bn) : bn;
+    if (cx->where != CSS_NEST_NONE) nest = css_style_nested(s, cx, pre, pn, blk, lead);
+    else {
+        vector<char> can;
+        int how = css_list_read(cx, pre, pn, &can);
+        if (!how) return;
+        if (how == 2) css_style_plain(s, cx, data(can), len(can), blk, lead);
+        else css_style_plain(s, cx, pre, pn, blk, lead);
+    }
+    uint32_t r1 = (uint32_t)s->rule_len;
+    if (lead >= bn || r1 == r0 || cx->level >= CSS_MAX_LEVELS) return;
+    uint32_t n0 = cx->nest0, n1 = cx->nest1, nk = cx->nest;
+    int w = cx->where;
+    cx->nest = nest ? nest : css_nest_place(s, cx->nest, pre, pn);
+    cx->nest0 = r0;
+    cx->nest1 = r1;
+    cx->where = CSS_NEST_RULE;
+    cx->level++;
+    css_block(s, net, cx, blk + lead, bn - lead);
+    cx->level--;
+    cx->where = w;
+    cx->nest0 = n0;
+    cx->nest1 = n1;
+    cx->nest = nk;
+}
+
+/* declarations t of a block that are not its style rule's first (CSS Nesting 1, 4: a nested declarations rule): the
+   style rule's own while no rule has come after its records and they are in the context theirs are; else a rule of their
+   own at their place for each of its selectors, whose specificity it has. An @scope's are its roots', with none */
+static void css_nested_decls(css_style *s, const css_pctx *cx, const char *t, size_t n) {
+    if (cx->where == CSS_NEST_SCOPE) {
+        amb_span sp = text_add(s, ":where(:scope)", 14);
+        uint32_t r = css_rule_add(s, cx, sp, 0, cx->nest);
+        css_parse_block(s, r, t, n);
+        return;
+    }
+    uint32_t p = cx->nest0;
+    int mine = cx->nest1 == s->rule_len && s->rule[p].layer == cx->layer && s->rule[p].scope == cx->scope && s->rule[p].container == cx->container;
+    for (uint32_t q = p; q < cx->nest1; q++) {
+        uint32_t r = mine ? q : css_rule_add(s, cx, s->rule[q].selector, s->rule[q].spec, s->rule[q].nest);
+        css_parse_block(s, r, t, n);
+    }
+}
+
+static int css_at_group(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *pre, size_t pn, const char *blk, size_t bn);
+static void css_at_rule(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *pre, size_t pn, const char *blk, size_t bn);
+static void css_at_statement(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *t, size_t n);
+
+/* a block of declarations and rules in their order: a style rule's past its first declarations, a grouping rule's in a
+   style rule, an @scope's (CSS Nesting 1; CSS Syntax 3, 5.4.5) */
+static void css_block(css_style *s, net_loader *net, css_pctx *cx, const char *t, size_t n) {
+    size_t i = 0, da = 0, db = 0;           /* [da, db): the declarations since the last rule */
+    css_nitem it;
+    for (;;) {
+        int k = css_nest_item(t, n, &i, &it);
+        if (k == CSS_ITEM_DECL) { if (db == da) da = it.a; db = it.b; continue; }
+        if (db > da) css_nested_decls(s, cx, t + da, db - da);
+        da = db = 0;
+        if (k == CSS_ITEM_END) return;
+        if (k == CSS_ITEM_RULE) css_style_rule(s, net, cx, t + it.a, it.b - it.a, t + it.ba, it.bb - it.ba);
+        else if (it.block) {
+            if (!css_at_group(s, net, cx, t + it.na, it.nb - it.na, t + it.a, it.b - it.a, t + it.ba, it.bb - it.ba) && !cx->nest1)
+                css_at_rule(s, net, cx, t + it.na, it.nb - it.na, t + it.a, it.b - it.a, t + it.ba, it.bb - it.ba);
+        } else css_at_statement(s, net, cx, t + it.na, it.nb - it.na, t + it.a, it.b - it.a);
+    }
+}
+/* a grouping rule's block, read as the list it is in: in a style rule declarations and rules, elsewhere rules alone */
+static void css_group(css_style *s, net_loader *net, css_pctx *cx, const char *t, size_t n) {
+    if (cx->level >= CSS_MAX_LEVELS) return;
+    cx->level++;
+    if (cx->where == CSS_NEST_RULE) css_block(s, net, cx, t, n);
+    else css_rules(s, net, cx, t, n);
+    cx->level--;
+}
+
+/* an @scope rule (Cascade 6, 2.5): its prelude [(roots)] [to (limits)], each a selector list; its rules' selectors below a
+   root, the root's own declarations among them. Dropped when its prelude is not one */
+static void css_scope_rule(css_style *s, net_loader *net, css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
+    size_t i = css_skip_ws(pre, pn, 0);
+    vector<char> st, et;
+    css_nest p = {0};
+    p.prefixes = cx->prefixes;
+    /* in another @scope the & of its roots is that one's :scope, whatever style rules stand between (as Chromium has it) */
+    int in = cx->where == CSS_NEST_RULE && cx->scope ? CSS_NEST_ROOTS : cx->where;
+    if (in == CSS_NEST_RULE) css_nest_of(s, cx, &p);
+    if (i < pn && pre[i] == '(') {
+        size_t e = css_block_end(pre, pn, i, '(', ')');
+        if (e >= pn || !css_nest_scope(in, &p, 0, pre + i + 1, e - i - 1, &st)) return;
+        i = css_skip_ws(pre, pn, e + 1);
+    }
+    if (i + 2 < pn && css_eq_ci(pre + i, 2, "to") && css_ws(pre[i + 2])) {        /* (to( is a function) */
+        i = css_skip_ws(pre, pn, i + 2);
+        if (i >= pn || pre[i] != '(') return;
+        size_t e = css_block_end(pre, pn, i, '(', ')');
+        if (e >= pn || !css_nest_scope(in, &p, 1, pre + i + 1, e - i - 1, &et)) return;
+        i = css_skip_ws(pre, pn, e + 1);
+    }
+    if (i < pn || cx->level >= CSS_MAX_LEVELS) return;
+    amb_span ss = text_add(s, data(st), len(st)), es = text_add(s, data(et), len(et));
+    css_cscope_h h = cscope_new(s);
+    s->cscope[h.index].start = ss;
+    s->cscope[h.index].limits = es;
+    s->cscope[h.index].parent = cx->scope;
+    if (!len(st)) s->cscope[h.index].host = cx->scope_host;
+    uint32_t outer = cx->scope;
+    int w = cx->where;
+    cx->scope = h.index;
+    cx->where = CSS_NEST_SCOPE;
+    cx->level++;
+    css_block(s, net, cx, blk, bn);
+    cx->level--;
+    cx->where = w;
+    cx->scope = outer;
 }
 
 /* an @keyframes rule (CSS Animations 1, 4): its name (an identifier other than none and
@@ -4554,7 +4983,6 @@ static void css_scope_rules(css_style *s, const css_pctx *cx, uint32_t r0) {
    to, a percentage) a rule of its own with its place, in the sheet but matched by no
    element (css_index_rules leaves it out); a block whose selector this does not read is
    dropped, as the standard has it */
-static void css_parse_block(css_style *s, uint32_t rule, const char *t, size_t n);
 static void css_property_rule(css_style *s, const css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn);
 static void css_keyframes_rule(css_style *s, const css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
     size_t a = css_skip_ws(pre, pn, 0), b = pn;
@@ -4701,15 +5129,13 @@ static void css_sheet_text(const net_loader *net, uint32_t r, int enc, size_t bo
     else html_decode(enc, b + bom, n - bom, out);
 }
 
-/* the tree the sheets being read are in (CSS Scoping 1): a shadow root's node and its depth; 0, the document */
-static dom_node_h css_read_tree;
-static uint32_t css_read_depth;
-/* a sheet's text, its comments stripped, read into a new sheet of the store; in_doc: the document's own (an
-   element's, an adopted one), not one fetched; enc the encoding its URLs' queries are written in */
+/* a sheet's text, its comments stripped, read into a new sheet of the store; in_doc: the document's own (an element's, an
+   adopted one), not one fetched; host the root of its @scopes without roots; enc the encoding its URLs' queries are written in */
 static uint32_t css_sheet_read(css_style *s, net_loader *net, css_origin origin, const char *src, size_t n, const char *url,
-                               uint32_t parent, uint32_t layer, int depth, const char *base, int in_doc, uint32_t host, int enc) {
+                               uint32_t parent, uint32_t layer, int depth, const char *base, int in_doc, dom_node_h host, int enc) {
     vector<char> t;
-    css_strip_comments(src, n, &t);
+    int strip = css_has_comment(src, n);
+    if (strip) css_strip_comments(src, n, &t);
     css_sheets_read++;
     css_sheet_h sh = sheet_new(s);
     s->sheet[sh.index].origin = origin;
@@ -4728,7 +5154,8 @@ static uint32_t css_sheet_read(css_style *s, net_loader *net, css_origin origin,
     cx.enc = enc;
     cx.in_doc = in_doc;
     snprintf(cx.base, sizeof cx.base, "%s", base ? base : "");
-    css_rules(s, net, &cx, data(t), len(t));
+    if (strip) css_rules(s, net, &cx, data(t), len(t));
+    else css_rules(s, net, &cx, src, n);
     s->revision++;
     return sh.index;
 }
@@ -5151,8 +5578,6 @@ static int css_cq_prelude_ok(const css_style *s, const char *pre, size_t pn) {
     }
 }
 
-static void css_rules(css_style *s, net_loader *net, css_pctx *cx, const char *t, size_t n);
-
 /* an @container rule: its query kept (cquery: its prelude as written, white space about it gone; a style query compares
    its value as written), its rules the sheet's in it */
 static void css_container_rule(css_style *s, net_loader *net, css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
@@ -5164,11 +5589,10 @@ static void css_container_rule(css_style *s, net_loader *net, css_pctx *cx, cons
     s->cquery[h.index].text = sp;
     s->cquery[h.index].parent = cx->container;
     s->cquery[h.index].sheet = cx->sheet;
-    css_pctx sub;
-    memcpy(&sub, cx, sizeof sub);
-    sub.container = h.index;
-    css_rules(s, net, &sub, blk, bn);
-    cx->ruled = 1;
+    uint32_t outer = cx->container;
+    cx->container = h.index;
+    css_group(s, net, cx, blk, bn);
+    cx->container = outer;
 }
 
 /* ---- @counter-style (CSS Counter Styles 3) ----
@@ -5313,6 +5737,7 @@ typedef struct css_cs {
     uint16_t so[CSS_CS_SYMS], sl[CSS_CS_SYMS];
     uint16_t neg_o, neg_l, nsuf_o, nsuf_l, pre_o, pre_l, suf_o, suf_l, pads_o, pads_l;
     char fb[64], ext[64];
+    uint32_t tree;                         /* the tree of its rule, whose names its fallback and what it extends are */
     uint16_t bn;
     char buf[CSS_CS_BUF];
 } css_cs;
@@ -5614,18 +6039,29 @@ static int css_cs_symbol_code(const char *nm) {
            strcmp(nm, "disclosure-closed") == 0 ? 9 : strcmp(nm, "disclosure-open") == 0 ? 10 : 0;
 }
 
-/* the counter style named nm[0, nn) read into c, what it extends first: the page's last @counter-style of the name
-   (names with case), else the predefined style of the name (without), its extends chain resolved (a cycle, or a name
-   none defines, extends decimal). 0 when no style has the name */
-static int css_cs_resolve(const css_style *s, const char *nm, size_t nn, css_cs *c, int depth) {
-    if (depth > 16) return 0;
-    uint32_t rec = 0;
-    for (uint32_t k = s->cstyle_len; k > 1 && !rec; k--) {
-        uint32_t q = k - 1;
-        if (!s->cstyle[q].live) continue;
-        amb_span sp = s->cstyle[q].name;
-        if (sp.len == nn && memcmp(text_ptr(s, sp), nm, nn) == 0) rec = q;
+/* the last @counter-style of the name nm[0, nn) in the sheets of the tree *tree (a shadow root, 0 the document), else of
+   the tree its host is in, and so out to the document's: its record, *tree its tree; 0 when none is */
+static uint32_t css_cs_rule(const css_style *s, const dom_document *d, uint32_t *tree, const char *nm, size_t nn) {
+    for (uint32_t t = *tree;;) {
+        for (uint32_t k = s->cstyle_len; k > 1; k--) {
+            uint32_t q = k - 1;
+            if (!s->cstyle[q].live || s->sheet[s->cstyle[q].sheet].tree.index != t) continue;
+            amb_span sp = s->cstyle[q].name;
+            if (sp.len == nn && memcmp(text_ptr(s, sp), nm, nn) == 0) { *tree = t; return q; }
+        }
+        uint32_t host = t ? dom_shadow_root_host(d, t) : 0;
+        if (!host) return 0;
+        t = dom_tree_root(d, host);
+        if (!dom_is_shadow_root(d, t)) t = 0;
     }
+}
+/* the counter style named nm[0, nn) in the tree `tree` read into c, what it extends first: the page's last @counter-style
+   of the name there or in the trees about it (css_cs_rule; names with case), else the predefined style of the name
+   (without), its extends chain resolved, from its own tree (a cycle, or a name none defines, extends decimal). 0 when no
+   style has the name */
+static int css_cs_resolve(const css_style *s, const dom_document *d, uint32_t tree, const char *nm, size_t nn, css_cs *c, int depth) {
+    if (depth > 16) return 0;
+    uint32_t rec = css_cs_rule(s, d, &tree, nm, nn);
     int ua = rec ? -1 : css_cs_ua_of(nm, nn);
     if (!rec && ua < 0) return 0;
     /* the descriptors' text, and what they extend */
@@ -5634,18 +6070,20 @@ static int css_cs_resolve(const css_style *s, const char *nm, size_t nn, css_cs 
     else append_range(txt, css_cs_ua[2 * ua + 1], strlen(css_cs_ua[2 * ua + 1]));
     css_cs_init(c);
     if (!css_cs_read(c, data(txt), len(txt), !rec)) return 0;
+    c->tree = tree;
     if (!rec) c->symbol = css_cs_symbol_code(css_cs_ua[2 * ua]);
     if (c->system != CS_EXTENDS) return 1;
     /* extends: the other style's descriptors, its own given over them */
     char ext[64];
     snprintf(ext, sizeof ext, "%s", c->ext);
-    if (!css_cs_resolve(s, ext, strlen(ext), c, depth + 1) && !css_cs_resolve(s, "decimal", 7, c, depth + 1)) return 0;
+    if (!css_cs_resolve(s, d, tree, ext, strlen(ext), c, depth + 1) && !css_cs_resolve(s, d, 0, "decimal", 7, c, depth + 1)) return 0;
     if (c->system == CS_EXTENDS) return 0;
     int sys = c->system, symbol = c->symbol;
     long first = c->first;
     css_cs_read(c, data(txt), len(txt), !rec);
     c->system = sys;
     c->first = first;
+    c->tree = tree;
     if (rec) c->symbol = symbol;
     return 1;
 }
@@ -5888,30 +6326,31 @@ static int css_cs_repr(const css_cs *c, long v, vector<char> *out) {
 enum { CSS_CS_CACHE = 8 };
 static css_cs css_cs_kept[CSS_CS_CACHE];
 static uintptr_t css_cs_kstore[CSS_CS_CACHE];
-static uint32_t css_cs_krev[CSS_CS_CACHE], css_cs_kread[CSS_CS_CACHE];
+static uint32_t css_cs_krev[CSS_CS_CACHE], css_cs_kread[CSS_CS_CACHE], css_cs_ktree[CSS_CS_CACHE];
 static char css_cs_kname[CSS_CS_CACHE][64];
 static int css_cs_kok[CSS_CS_CACHE], css_cs_knext;
 
-/* the style named nm read into the cache: its slot, or -1 when no style has the name */
-static int css_cs_get(const css_style *s, const char *nm, size_t nn) {
+/* the style named nm, in the tree `tree`, read into the cache: its slot, or -1 when no style has the name */
+static int css_cs_get(const css_style *s, const dom_document *d, uint32_t tree, const char *nm, size_t nn) {
     if (nn >= 64) return -1;
     uintptr_t id = (uintptr_t)(const void *)s;
     for (int k = 0; k < CSS_CS_CACHE; k++)
-        if (css_cs_kstore[k] == id && css_cs_krev[k] == s->revision && css_cs_kread[k] == css_sheets_read && strlen(css_cs_kname[k]) == nn &&
-            memcmp(css_cs_kname[k], nm, nn) == 0)
+        if (css_cs_kstore[k] == id && css_cs_krev[k] == s->revision && css_cs_kread[k] == css_sheets_read && css_cs_ktree[k] == tree &&
+            strlen(css_cs_kname[k]) == nn && memcmp(css_cs_kname[k], nm, nn) == 0)
             return css_cs_kok[k] ? k : -1;
     int k = css_cs_knext;
     css_cs_knext = (css_cs_knext + 1) % CSS_CS_CACHE;
     css_cs_kstore[k] = id;
     css_cs_krev[k] = s->revision;
     css_cs_kread[k] = css_sheets_read;
+    css_cs_ktree[k] = tree;
     memcpy(css_cs_kname[k], nm, nn);
     css_cs_kname[k][nn] = 0;
-    css_cs_kok[k] = css_cs_resolve(s, nm, nn, &css_cs_kept[k], 0);
+    css_cs_kok[k] = css_cs_resolve(s, d, tree, nm, nn, &css_cs_kept[k], 0);
     return css_cs_kok[k] ? k : -1;
 }
 
-int css_counter_text(const css_style *s, const char *name, size_t nn, long v, int marker, vector<char> *out) {
+int css_counter_text(const css_style *s, const dom_document *d, uint32_t tree, const char *name, size_t nn, long v, int marker, vector<char> *out) {
     if (css_eq_ci(name, nn, "none")) return 0;
     if (v > 2147483647L) v = 2147483647L;
     if (v < -2147483647L - 1) v = -2147483647L - 1;
@@ -5922,8 +6361,8 @@ int css_counter_text(const css_style *s, const char *name, size_t nn, long v, in
         if (k > 0) append_range(out, num, (size_t)k);
         return 0;
     }
-    int k = css_cs_get(s, name, nn);
-    if (k < 0) k = css_cs_get(s, "decimal", 7);
+    int k = css_cs_get(s, d, tree, name, nn);
+    if (k < 0) k = css_cs_get(s, d, 0, "decimal", 7);
     if (k < 0) return 0;
     /* the representation: the style's, else its fallback's (decimal's past a second fallback) */
     vector<char> r;
@@ -5931,17 +6370,17 @@ int css_counter_text(const css_style *s, const char *name, size_t nn, long v, in
     if (!done && css_cs_kept[k].fb[0]) {
         char fb[64];
         snprintf(fb, sizeof fb, "%s", css_cs_kept[k].fb);
-        int f = css_cs_get(s, fb, strlen(fb));
+        int f = css_cs_get(s, d, css_cs_kept[k].tree, fb, strlen(fb));
         if (f >= 0) done = css_cs_repr(&css_cs_kept[f], v, &r);
-        k = css_cs_get(s, name, nn);
-        if (k < 0) k = css_cs_get(s, "decimal", 7);
+        k = css_cs_get(s, d, tree, name, nn);
+        if (k < 0) k = css_cs_get(s, d, 0, "decimal", 7);
         if (k < 0) return 0;
     }
     if (!done) {
-        int dk = css_cs_get(s, "decimal", 7);
+        int dk = css_cs_get(s, d, 0, "decimal", 7);
         if (dk >= 0) css_cs_repr(&css_cs_kept[dk], v, &r);
-        k = css_cs_get(s, name, nn);
-        if (k < 0) k = css_cs_get(s, "decimal", 7);
+        k = css_cs_get(s, d, tree, name, nn);
+        if (k < 0) k = css_cs_get(s, d, 0, "decimal", 7);
         if (k < 0) return 0;
     }
     const css_cs *c = &css_cs_kept[k];
@@ -6014,7 +6453,50 @@ static void css_counter_style_rule(css_style *s, const css_pctx *cx, const char 
     s->cstyle[h.index].sheet = cx->sheet;
 }
 
-/* a sheet's text, its comments gone: rules and at-rules */
+/* an at-rule's statement, its prelude t: @import (before any other rule), @layer's names (none in a style rule); @charset
+   is read past, and @namespace, but that it lets the sheet's selectors have prefixes */
+static void css_at_statement(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *t, size_t n) {
+    if (css_eq_ci(name, nn, "import") && !cx->ruled && !cx->level) css_import(s, net, cx, t, n);
+    else if (css_eq_ci(name, nn, "namespace")) cx->prefixes = 1;
+    else if (css_eq_ci(name, nn, "layer") && !cx->nest1) {
+        size_t a = 0;
+        while (a < n) {
+            size_t b = css_comma(t, n, a);
+            css_layer_path(s, cx->layer, t + a, b - a);
+            a = b + 1;
+        }
+    }
+}
+/* a grouping at-rule and its block, its prelude pre, its rules (and in a style rule its declarations) read where it stands:
+   @media whose query holds, @supports whose condition does, @layer name { } (or anonymous) in that layer, @scope below its
+   roots, @container each knowing its query (@starting-style's hold at no time a page is at rest: none is read). 0 when it
+   is no such rule. One may be in another a thousand deep: its stack frame is kept small (what takes room is css_at_rule's) */
+static int css_at_group(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *pre, size_t pn, const char *blk, size_t bn) {
+    if (css_eq_ci(name, nn, "media")) { if (css_media_matches(pre, pn)) css_group(s, net, cx, blk, bn); }
+    else if (css_eq_ci(name, nn, "supports")) { if (css_supports(pre, pn, 0)) css_group(s, net, cx, blk, bn); }
+    else if (css_eq_ci(name, nn, "layer")) {
+        uint32_t outer = cx->layer;
+        size_t a = css_skip_ws(pre, pn, 0);
+        cx->layer = a < pn ? css_layer_path(s, outer, pre + a, pn - a) : css_layer_anon(s, outer);
+        css_group(s, net, cx, blk, bn);
+        cx->layer = outer;
+    }
+    else if (css_eq_ci(name, nn, "scope")) css_scope_rule(s, net, cx, pre, pn, blk, bn);
+    else if (css_eq_ci(name, nn, "container")) css_container_rule(s, net, cx, pre, pn, blk, bn);
+    else return 0;
+    return 1;
+}
+/* an at-rule and its block that is no grouping rule's, outside style rules: @font-face's face is fetched, @keyframes'
+   keyframes are rules of their own, @property registers its custom property (neither a shadow tree's face nor its property
+   is one: Chromium takes the document's alone), @counter-style's style is kept; @page and the rest are not read */
+static void css_at_rule(css_style *s, net_loader *net, css_pctx *cx, const char *name, size_t nn, const char *pre, size_t pn, const char *blk, size_t bn) {
+    if (css_eq_ci(name, nn, "font-face")) { if (!css_read_tree.index) css_font_face(s, net, cx, blk, bn); }
+    else if (css_eq_ci(name, nn, "keyframes") || css_eq_ci(name, nn, "-webkit-keyframes")) css_keyframes_rule(s, cx, pre, pn, blk, bn);
+    else if (css_eq_ci(name, nn, "property")) { if (!css_read_tree.index) css_property_rule(s, cx, pre, pn, blk, bn); }
+    else if (css_eq_ci(name, nn, "counter-style")) css_counter_style_rule(s, cx, pre, pn, blk, bn);
+}
+
+/* a list of rules, their text's comments gone: a sheet's, or a grouping rule's outside a style rule */
 static void css_rules(css_style *s, net_loader *net, css_pctx *cx, const char *t, size_t n) {
     size_t i = 0;
     while (i < n) {
@@ -6028,68 +6510,37 @@ static void css_rules(css_style *s, net_loader *net, css_pctx *cx, const char *t
             if (t[k] == '"' || t[k] == '\'') k = css_string_end(t, n, k);
             else if (t[k] == '(') k = css_block_end(t, n, k, '(', ')');
             else if (t[k] == '[') k = css_block_end(t, n, k, '[', ']');
+            else if (t[k] == '\\') k++;
             if (k < n) k++;
         }
+        if (k > n) k = n;
         size_t j = i + 1;
         while (at && j < k && css_namechar(t[j])) j++;
         const char *name = t + i + 1;
         size_t nn = j - i - 1;
         if (k >= n || t[k] == ';') {
-            /* a statement: @import (before any other rule), @layer's names; @charset and
-               @namespace read past */
             size_t stop = k < n ? k : n;
-            if (at && css_eq_ci(name, nn, "import") && !cx->ruled) css_import(s, net, cx, t + j, stop - j);
-            else if (at && css_eq_ci(name, nn, "layer")) {
-                size_t a = j;
-                while (a < stop) {
-                    size_t b = css_comma(t, stop, a);
-                    css_layer_path(s, cx->layer, t + a, b - a);
-                    a = b + 1;
-                }
-            } else if (!(at && (css_eq_ci(name, nn, "charset") || css_eq_ci(name, nn, "namespace")))) cx->ruled = 1;
+            if (at) css_at_statement(s, net, cx, name, nn, t + j, stop - j);
+            if (!at || !(css_eq_ci(name, nn, "import") || css_eq_ci(name, nn, "layer") || css_eq_ci(name, nn, "charset") || css_eq_ci(name, nn, "namespace")))
+                cx->ruled = 1;
             if (k >= n) break;
             i = k + 1;
             continue;
         }
         size_t end = css_block_end(t, n, k, '{', '}');
         size_t inner = end < n ? end - k - 1 : n - k - 1;
-        if (at && css_eq_ci(name, nn, "layer")) {
-            /* @layer name { } (or anonymous): its rules in that layer */
-            css_pctx sub = *cx;
-            size_t a = css_skip_ws(t, k, j);
-            sub.layer = a < k ? css_layer_path(s, cx->layer, t + a, k - a) : css_layer_anon(s, cx->layer);
-            css_rules(s, net, &sub, t + k + 1, inner);
-            cx->ruled = 1;
-        } else if (at) {
-            /* @media whose query holds, @supports whose condition does: their rules are the
-               sheet's; @font-face's face is fetched; @keyframes' keyframes are rules of their own;
-               @property registers its custom property; @scope's rules are scoped (css_scope_rules);
-               @container's rules are the sheet's, each knowing its query; @counter-style's style is kept; @page and
-               the rest: not read */
-            if (css_eq_ci(name, nn, "media")) { if (css_media_matches(t + j, k - j)) css_rules(s, net, cx, t + k + 1, inner); }
-            else if (css_eq_ci(name, nn, "supports")) { if (css_supports(t + j, k - j, 0)) css_rules(s, net, cx, t + k + 1, inner); }
-            else if (css_eq_ci(name, nn, "font-face")) css_font_face(s, net, cx, t + k + 1, inner);
-            else if (css_eq_ci(name, nn, "keyframes") || css_eq_ci(name, nn, "-webkit-keyframes")) css_keyframes_rule(s, cx, t + j, k - j, t + k + 1, inner);
-            else if (css_eq_ci(name, nn, "property")) css_property_rule(s, cx, t + j, k - j, t + k + 1, inner);
-            else if (css_eq_ci(name, nn, "scope")) {
-                css_pctx sub = *cx;
-                if (css_scope_prelude(s, t + j, k - j, &sub)) css_rules(s, net, &sub, t + k + 1, inner);
-            } else if (css_eq_ci(name, nn, "container")) css_container_rule(s, net, cx, t + j, k - j, t + k + 1, inner);
-            else if (css_eq_ci(name, nn, "counter-style")) css_counter_style_rule(s, cx, t + j, k - j, t + k + 1, inner);
-            cx->ruled = 1;
-        } else {
-            uint32_t r0 = (uint32_t)s->rule_len;
-            css_style_rule(s, cx->sheet, cx->layer, t + i, k - i, t + k + 1, inner);
-            if (cx->scoped) css_scope_rules(s, cx, r0);
-            if (cx->container) for (uint32_t r = r0; r < s->rule_len; r++) s->rule[r].container = cx->container;
-            cx->ruled = 1;
-        }
+        if (at) {
+            if (!css_at_group(s, net, cx, name, nn, t + j, k - j, t + k + 1, inner) && !cx->nest1)
+                css_at_rule(s, net, cx, name, nn, t + j, k - j, t + k + 1, inner);
+        } else css_style_rule(s, net, cx, t + i, k - i, t + k + 1, inner);
+        cx->ruled = 1;
         i = end + 1;
     }
 }
 
 css_status css_parse_sheet(css_style *s, css_origin origin, const char *src, size_t src_len) {
-    css_sheet_read(s, 0, origin, src, src_len, 0, 0, 0, 0, 0, 0, 0, 0);
+    dom_node_h none = { 0, 0, 0 };
+    css_sheet_read(s, 0, origin, src, src_len, 0, 0, 0, 0, 0, 0, none, 0);
     return CSS_OK;
 }
 
@@ -6156,7 +6607,7 @@ static int css_anb(const char *s, size_t n, int *a, int *b) {
     if (css_eq_ci(s + i, e - i, "even")) { *a = 2; *b = 0; return 1; }
     int sign = 1, num = 0, digits = 0;
     if (i < e && (s[i] == '+' || s[i] == '-')) { if (s[i] == '-') sign = -1; i++; }
-    while (i < e && s[i] >= '0' && s[i] <= '9') { num = num * 10 + (s[i] - '0'); digits++; i++; }
+    while (i < e && s[i] >= '0' && s[i] <= '9') { if (num < 100000000) num = num * 10 + (s[i] - '0'); digits++; i++; }
     if (i < e && css_lower(s[i]) == 'n') {
         *a = sign * (digits ? num : 1);
         *b = 0;
@@ -6165,7 +6616,7 @@ static int css_anb(const char *s, size_t n, int *a, int *b) {
             int bs = s[i] == '-' ? -1 : 1, bn = 0, bd = 0;
             if (s[i] != '+' && s[i] != '-') return 0;
             i = css_skip_ws(s, e, i + 1);
-            while (i < e && s[i] >= '0' && s[i] <= '9') { bn = bn * 10 + (s[i] - '0'); bd++; i++; }
+            while (i < e && s[i] >= '0' && s[i] <= '9') { if (bn < 100000000) bn = bn * 10 + (s[i] - '0'); bd++; i++; }
             if (!bd) return 0;
             *b = bs * bn;
         }
@@ -6190,8 +6641,10 @@ static int css_nth(const dom_document *d, uint32_t x, const char *s, size_t n, i
    subject compound is matched with its pseudo-element cut (no :hover quirk for it) */
 /* tree: the shadow root of the tree the rule being matched is in (0: the document's), host its host, which
    is featureless to the rule's compounds (CSS Scoping 1, 3.1): only :host, :host() and :host-context()
-   match it, and it is the top of the tree, the parent of the root's elements, to the combinators */
-typedef struct css_mstate { uint32_t hover, focus, focus_visible, active, target, scope, pe, tree, host; } css_mstate;
+   match it, and it is the top of the tree, the parent of the root's elements, to the combinators.
+   has: in a :has(), where another, an &'s, holds of no element (Selectors 4, 14.1, as Chromium). light: the
+   :has() asked of the host is of its own tree's elements, not of those of the tree it hosts */
+typedef struct css_mstate { uint32_t hover, focus, focus_visible, active, target, scope, pe, tree, host, has, light; } css_mstate;
 /* a combinator's way up and back in the rule's tree: an element's parent (the featureless host, above
    the shadow root's own elements), its previous sibling; none past the host */
 static uint32_t css_up(const dom_document *d, uint32_t x, const css_mstate *ms) {
@@ -6237,12 +6690,14 @@ static int css_list_matches(const dom_document *d, uint32_t x, const css_mstate 
 }
 
 /* a script's selector list against the element x (querySelector, matches, closest:
-   src/script/script.c), by the matcher the cascade uses: 1 when x matches */
-int css_selector_matches(const dom_document *d, uint32_t x, const char *s, size_t n) {
+   src/script/script.c), by the matcher the cascade uses: 1 when x matches. :scope and & are
+   scope, when it is an element: the one the script asks from */
+int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n) {
     int budget = 100000;
-    css_mstate none;
-    memset(&none, 0, sizeof none);
-    return css_list_matches(d, x, &none, s, n, 0, &budget) && budget >= 0;
+    css_mstate from;
+    memset(&from, 0, sizeof from);
+    if (scope && css_is_element(d, scope)) from.scope = scope;
+    return css_list_matches(d, x, &from, s, n, 0, &budget) && budget >= 0;
 }
 
 static int css_form_control(const dom_document *d, uint32_t x) {
@@ -6324,8 +6779,15 @@ static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t
     while (ae < e && css_namechar(s[ae])) ae++;
     char an[64];
     size_t anl = ae - a;
-    if (anl == 0 || anl >= sizeof an) return 0;
-    for (size_t k = 0; k < anl; k++) an[k] = css_lower(s[a + k]);
+    if (ae < e && s[ae] == '\\') {                                  /* a name with escapes: all of it read */
+        ae = css_name_end(s, e, ae);
+        anl = css_unescape(s + a, ae - a, an, sizeof an);
+        if (anl >= sizeof an) return 0;
+        for (size_t k = 0; k < anl; k++) an[k] = css_lower(an[k]);
+    } else {
+        if (anl == 0 || anl >= sizeof an) return 0;
+        for (size_t k = 0; k < anl; k++) an[k] = css_lower(s[a + k]);
+    }
     an[anl] = 0;
     uint32_t at = css_attr_of(d, x, an, anl);
     if (!at) return 0;
@@ -6344,8 +6806,7 @@ static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t
         after = ve < e ? ve + 1 : e;
     } else {
         vs = o;
-        ve = o;
-        while (ve < e && css_namechar(s[ve])) ve++;
+        ve = css_name_end(s, e, o);
         after = ve;
     }
     after = css_skip_ws(s, e, after);
@@ -6359,6 +6820,12 @@ static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t
     const char *vp = text_ptr(d, v);
     const char *w = s + vs;
     size_t wn = ve - vs;
+    char un[512];
+    if (wn && memchr(w, '\\', wn)) {
+        wn = css_unescape(w, wn, un, sizeof un);
+        if (wn >= sizeof un) return 0;
+        w = un;
+    }
     if (op == '=') return v.len == wn && css_bytes_eq(vp, w, wn, ci);
     if (op == '~') return css_has_token(vp, v.len, w, wn, ci);
     if (op == '|') return (v.len == wn && css_bytes_eq(vp, w, wn, ci)) || (v.len > wn && css_bytes_eq(vp, w, wn, ci) && vp[wn] == '-');
@@ -6369,6 +6836,19 @@ static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t
         return 0;
     }
     return 0;
+}
+
+/* :nth-child(An+B of S), :nth-last-child(An+B of S) (Selectors 4, 14.3.1): x is of the selector list s[of, n), and its
+   place among its siblings that are is one of An+B's */
+static int css_nth_among(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t of, size_t n, int from_end, int depth, int *budget) {
+    int a, b, k = 1;
+    if (!css_anb(s, of - 2, &a, &b) || !css_list_matches(d, x, ms, s + of, n - of, depth, budget)) return 0;
+    for (uint32_t y = from_end ? css_next_element(d, x) : css_prev_element(d, x); y && *budget >= 0;
+         y = from_end ? css_next_element(d, y) : css_prev_element(d, y))
+        if (css_list_matches(d, y, ms, s + of, n - of, depth, budget)) k++;
+    k -= b;
+    if (a == 0) return k == 0;
+    return k % a == 0 && k / a >= 0;
 }
 
 /* a compound selector holds of the element x */
@@ -6387,12 +6867,32 @@ static int css_host_fn(const dom_document *d, uint32_t x, const css_mstate *ms, 
     return 0;
 }
 
-/* a compound against the featureless host of the rule's tree (CSS Scoping 1, 3.1): :host, :host() and
-   :host-context() alone match it, and a compound of nothing else does when each of them holds */
-static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
-    size_t i = 0;
-    if (n == 0) return 0;
-    while (i < n) {
+/* past the * that begins a compound of more and says nothing in it; or 0. Before a :host pseudo-class it stays, and the
+   compound is no host's (as Chromium's parser has it) */
+static size_t css_star(const char *s, size_t n) {
+    if (n < 2 || s[0] != '*') return 0;
+    size_t e = 2;
+    while (e < n && css_namechar(s[e])) e++;
+    return s[1] == ':' && (css_eq_ci(s + 2, e - 2, "host") || css_eq_ci(s + 2, e - 2, "host-context")) ? 0 : 1;
+}
+/* what of a compound may be asked of a featureless host (CSS Scoping 1, 3.1; Selectors 4, 3.2.1): the :host pseudo-classes,
+   :scope and &, :has(), and an :is(), :where() or :not() with an argument that is one compound of such (any other argument,
+   one with a combinator among them, is as if it were not there). Any other simple selector, a * alone among them, and the
+   compound matches no host */
+static int css_host_allows(const char *s, size_t n, int depth);
+static int css_host_allows_list(const char *s, size_t n, int depth) {
+    for (size_t a = 0; a < n;) {
+        size_t b = css_comma(s, n, a);
+        css_part one[2];
+        if (css_split(s + a, b - a, one, 2) == 1 && css_host_allows(s + a + one[0].start, one[0].len, depth)) return 1;
+        a = b + 1;
+    }
+    return 0;
+}
+static int css_host_allows(const char *s, size_t n, int depth) {
+    if (n == 0 || depth > CSS_MAX_NESTING) return 0;
+    for (size_t i = css_star(s, n); i < n;) {
+        if (s[i] == '&') { i++; continue; }
         if (s[i] != ':' || (i + 1 < n && s[i + 1] == ':')) return 0;
         size_t b = ++i;
         while (i < n && css_namechar(s[i])) i++;
@@ -6400,12 +6900,74 @@ static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *
         size_t pn = i - b;
         if (i < n && s[i] == '(') {
             size_t e = css_block_end(s, n, i, '(', ')');
-            int hc = css_eq_ci(ps, pn, "host-context");
-            if (e >= n || (!hc && !css_eq_ci(ps, pn, "host")) || !css_host_fn(d, x, ms, hc, s + i + 1, e - i - 1, depth + 1, budget)) return 0;
+            if (e >= n) return 0;
+            if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any") || css_eq_ci(ps, pn, "not")) {
+                if (!css_host_allows_list(s + i + 1, e - i - 1, depth + 1)) return 0;
+            } else if (!css_eq_ci(ps, pn, "host") && !css_eq_ci(ps, pn, "host-context") && !css_eq_ci(ps, pn, "has")) return 0;
+            i = e + 1;
+        } else if (!css_eq_ci(ps, pn, "host") && !css_eq_ci(ps, pn, "scope")) return 0;
+    }
+    return 1;
+}
+/* a compound has a :host pseudo-class of its own (not in a function's argument) */
+static int css_has_host(const char *s, size_t n) {
+    for (size_t i = 0; i < n;) {
+        if (s[i] == '(') { i = css_block_end(s, n, i, '(', ')'); if (i < n) i++; continue; }
+        if (s[i] != ':') { i++; continue; }
+        size_t b = ++i;
+        while (i < n && css_namechar(s[i])) i++;
+        if (css_eq_ci(s + b, i - b, "host") || css_eq_ci(s + b, i - b, "host-context")) return 1;
+    }
+    return 0;
+}
+
+static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int argument, int depth, int *budget);
+/* one of the selectors s[0, n), a function's argument, is a compound that is true of the featureless host x */
+static int css_featureless_list(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
+    for (size_t a = 0; a < n;) {
+        size_t b = css_comma(s, n, a);
+        css_part one[2];
+        if (css_split(s + a, b - a, one, 2) == 1 && css_featureless(d, x, ms, s + a + one[0].start, one[0].len, 1, depth, budget)) return 1;
+        a = b + 1;
+    }
+    return 0;
+}
+/* a compound against the featureless host of the rule's tree: each of its simple selectors one that may be asked of it, and
+   true of it. :host, :host() and :host-context() as they say; :scope when it is the scoping root (an @scope without roots
+   at the tree's top, or one of (:host)), an & so only where the compound is a function's whole argument; :has() of the
+   tree's elements beside a :host pseudo-class, of the host's own tree's (its children, what comes after it) beside none; an
+   :is() or a :where() when one of its arguments is, a :not() when none is and one may be asked (measured) */
+static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int argument, int depth, int *budget) {
+    size_t i = css_star(s, n);
+    if (n == 0 || depth > CSS_MAX_NESTING || --*budget < 0) return 0;
+    while (i < n) {
+        if (s[i] == '&' && argument && ms->scope == x) { i++; continue; }
+        if (s[i] != ':' || (i + 1 < n && s[i + 1] == ':')) return 0;
+        size_t b = ++i;
+        while (i < n && css_namechar(s[i])) i++;
+        const char *ps = s + b;
+        size_t pn = i - b;
+        if (i < n && s[i] == '(') {
+            size_t e = css_block_end(s, n, i, '(', ')');
+            if (e >= n) return 0;
+            const char *as = s + i + 1;
+            size_t an = e - i - 1;
+            int hc = css_eq_ci(ps, pn, "host-context"), ok = 0;
+            if (hc || css_eq_ci(ps, pn, "host")) ok = css_host_fn(d, x, ms, hc, as, an, depth + 1, budget);
+            else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any"))
+                ok = css_featureless_list(d, x, ms, as, an, depth + 1, budget);
+            else if (css_eq_ci(ps, pn, "not"))
+                ok = css_host_allows_list(as, an, depth + 1) && !css_featureless_list(d, x, ms, as, an, depth + 1, budget) && *budget >= 0;
+            else if (css_eq_ci(ps, pn, "has")) {
+                css_mstate m2 = *ms;
+                m2.light = !css_has_host(s, n);
+                ok = css_has(d, x, &m2, as, an, depth + 1, budget);
+            }
+            if (!ok) return 0;
             i = e + 1;
             continue;
         }
-        if (!css_eq_ci(ps, pn, "host")) return 0;
+        if (css_eq_ci(ps, pn, "scope") ? ms->scope != x : !css_eq_ci(ps, pn, "host")) return 0;
     }
     return 1;
 }
@@ -6413,15 +6975,22 @@ static int css_featureless(const dom_document *d, uint32_t x, const css_mstate *
 static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
     size_t i = 0;
     if (depth > CSS_MAX_NESTING || --*budget < 0) return 0;
-    if (ms->host && x == ms->host) return css_featureless(d, x, ms, s, n, depth, budget);
+    if (ms->host && x == ms->host) return css_featureless(d, x, ms, s, n, 0, depth, budget);
     if (n == 0) return 1;                       /* nothing left of it but its pseudo-element: universal */
     while (i < n) {
         char c = s[i];
         if (c == '*') { i++; continue; }
-        if (css_namechar(c)) {
+        if (css_namechar(c) || c == '\\') {
             char lw[64];
             size_t k = 0;
             while (i < n && css_namechar(s[i])) { if (k == sizeof lw) return 0; lw[k++] = css_lower(s[i]); i++; }
+            if (i < n && s[i] == '\\') {                      /* a name with escapes: all of it read */
+                size_t b = i - k;
+                i = css_name_end(s, n, i);
+                k = css_unescape(s + b, i - b, lw, sizeof lw);
+                if (k == sizeof lw) return 0;
+                for (size_t q = 0; q < k; q++) lw[q] = css_lower(lw[q]);
+            }
             /* in an HTML document a type selector names an element of any namespace, its
                case aside, as Chromium matches it: an SVG element keeps its mixed case */
             if (!names_is(d, d->node[x].name, lw, k) &&
@@ -6432,13 +7001,22 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
         if (c == '#' || c == '.') {
             size_t b = ++i;
             while (i < n && css_namechar(s[i])) i++;
+            const char *w = s + b;
+            size_t wn = i - b;
+            char un[256];
+            if (i < n && s[i] == '\\') {                      /* a name with escapes: all of it read */
+                i = css_name_end(s, n, i);
+                wn = css_unescape(s + b, i - b, un, sizeof un);
+                if (wn == sizeof un) return 0;
+                w = un;
+            }
             uint32_t at = css_attr_of(d, x, c == '#' ? "id" : "class", c == '#' ? 2 : 5);
             if (!at || i == b) return 0;
             amb_span v = d->attr[at].value;
             /* in quirks mode, without ASCII case (DOM 4.2.1, Selectors 4, 6.6) */
             int ci = css_doc_quirks(d);
-            if (c == '#') { if (v.len != i - b || !css_bytes_eq(text_ptr(d, v), s + b, v.len, ci)) return 0; }
-            else if (!css_has_token(text_ptr(d, v), v.len, s + b, i - b, ci)) return 0;
+            if (c == '#') { if (v.len != wn || !css_bytes_eq(text_ptr(d, v), w, wn, ci)) return 0; }
+            else if (!css_has_token(text_ptr(d, v), v.len, w, wn, ci)) return 0;
             continue;
         }
         if (c == '[') {
@@ -6460,10 +7038,13 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
                 size_t an = e - i - 1;
                 int ok;
                 if (css_eq_ci(ps, pn, "not")) ok = !css_list_matches(d, x, ms, as, an, depth + 1, budget) && *budget >= 0;
-                else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "matches")) ok = css_list_matches(d, x, ms, as, an, depth + 1, budget);
+                else if (css_eq_ci(ps, pn, "is") || css_eq_ci(ps, pn, "where") || css_eq_ci(ps, pn, "-webkit-any")) ok = css_list_matches(d, x, ms, as, an, depth + 1, budget);
                 else if (css_eq_ci(ps, pn, "has")) ok = css_has(d, x, ms, as, an, depth + 1, budget);
-                else if (css_eq_ci(ps, pn, "nth-child")) ok = css_nth(d, x, as, an, 0, 0);
-                else if (css_eq_ci(ps, pn, "nth-last-child")) ok = css_nth(d, x, as, an, 1, 0);
+                else if (css_eq_ci(ps, pn, "nth-child") || css_eq_ci(ps, pn, "nth-last-child")) {
+                    size_t of = css_nth_of(as, an);
+                    if (of < an) ok = css_nth_among(d, x, ms, as, of, an, pn == 14, depth + 1, budget);
+                    else ok = css_nth(d, x, as, an, pn == 14, 0);
+                }
                 else if (css_eq_ci(ps, pn, "nth-of-type")) ok = css_nth(d, x, as, an, 0, 1);
                 else if (css_eq_ci(ps, pn, "nth-last-of-type")) ok = css_nth(d, x, as, an, 1, 1);
                 else ok = 0;
@@ -6473,6 +7054,13 @@ static int css_compound(const dom_document *d, uint32_t x, const css_mstate *ms,
             }
             if (css_eq_ci(ps, pn, "before") || css_eq_ci(ps, pn, "after") || css_eq_ci(ps, pn, "first-line") || css_eq_ci(ps, pn, "first-letter")) return 0;
             if (!css_pseudo_holds(d, x, ms, ps, pn)) return 0;
+            continue;
+        }
+        /* an & outside every style rule (one in a style rule is written out as what its parent matches): :scope, with no
+           specificity (CSS Nesting 1, 3.1) */
+        if (c == '&') {
+            if (!css_pseudo_holds(d, x, ms, "scope", 5)) return 0;
+            i++;
             continue;
         }
         return 0;
@@ -6518,21 +7106,21 @@ static int css_rel_match(const dom_document *d, uint32_t y, uint32_t x, char lea
                          size_t k, int depth, int *budget) {
     if (!css_compound(d, y, ms, s + parts[k - 1].start, parts[k - 1].len, depth, budget)) return 0;
     if (k == 1) {
-        if (lead == '>') return css_parent_element(d, y) == x;
+        if (lead == '>') return css_up(d, y, ms) == x;
         if (lead == '+') return css_prev_element(d, y) == x;
         if (lead == '~') { for (uint32_t z = css_prev_element(d, y); z; z = css_prev_element(d, z)) if (z == x) return 1; return 0; }
-        for (uint32_t z = css_parent_element(d, y); z; z = css_parent_element(d, z)) if (z == x) return 1;
+        for (uint32_t z = css_up(d, y, ms); z; z = css_up(d, z, ms)) if (z == x) return 1;
         return 0;
     }
     char comb = parts[k - 1].comb;
-    if (comb == '>') { uint32_t z = css_parent_element(d, y); return z && css_rel_match(d, z, x, lead, ms, s, parts, k - 1, depth, budget); }
+    if (comb == '>') { uint32_t z = css_up(d, y, ms); return z && css_rel_match(d, z, x, lead, ms, s, parts, k - 1, depth, budget); }
     if (comb == '+') { uint32_t z = css_prev_element(d, y); return z && css_rel_match(d, z, x, lead, ms, s, parts, k - 1, depth, budget); }
     if (comb == '~') {
         for (uint32_t z = css_prev_element(d, y); z && *budget >= 0; z = css_prev_element(d, z))
             if (css_rel_match(d, z, x, lead, ms, s, parts, k - 1, depth, budget)) return 1;
         return 0;
     }
-    for (uint32_t z = css_parent_element(d, y); z && z != x && *budget >= 0; z = css_parent_element(d, z))
+    for (uint32_t z = css_up(d, y, ms); z && z != x && *budget >= 0; z = css_up(d, z, ms))
         if (css_rel_match(d, z, x, lead, ms, s, parts, k - 1, depth, budget)) return 1;
     return 0;
 }
@@ -6545,11 +7133,18 @@ static uint32_t css_next_under(const dom_document *d, uint32_t y, uint32_t top) 
 }
 
 /* :has(): one of its relative selectors holds of an element of its scope -- x's
-   descendants (no combinator, or >), or x's later siblings and their descendants (+, ~).
+   descendants (no combinator, or >; a featureless host's, its shadow tree's elements, or its
+   own tree's: ms->light), or x's later siblings and their descendants (+, ~; a host has none in
+   the tree it hosts).
    Its search has a budget of its own: past it, it holds of none */
 static int css_has(const dom_document *d, uint32_t x, const css_mstate *ms, const char *s, size_t n, int depth, int *budget) {
     size_t a = 0;
     int hb = 20000;
+    uint32_t top = ms->host && x == ms->host && !ms->light ? ms->tree : x;
+    css_mstate in = *ms;
+    if (ms->has) return 0;
+    in.has = 1;
+    in.light = 0;
     while (a < n) {
         size_t b = css_comma(s, n, a), i = css_skip_ws(s, b, a);
         char lead = ' ';
@@ -6558,13 +7153,13 @@ static int css_has(const dom_document *d, uint32_t x, const css_mstate *ms, cons
         size_t k = css_split(s + i, b - i, parts, CSS_MAXPARTS);
         for (size_t q = 0; q < k; q++) parts[q].start += (uint32_t)i;
         if (k > 0 && (lead == ' ' || lead == '>')) {
-            for (uint32_t y = d->node[x].first_child; y && hb > 0; y = css_next_under(d, y, x))
-                if (d->node[y].kind == DOM_NODE_KIND_ELEMENT && hb-- > 0 && css_rel_match(d, y, x, lead, ms, s, parts, k, depth, budget)) return 1;
-        } else if (k > 0) {
+            for (uint32_t y = d->node[top].first_child; y && hb > 0; y = css_next_under(d, y, top))
+                if (d->node[y].kind == DOM_NODE_KIND_ELEMENT && hb-- > 0 && css_rel_match(d, y, x, lead, &in, s, parts, k, depth, budget)) return 1;
+        } else if (k > 0 && top == x) {
             for (uint32_t z = css_next_element(d, x); z && hb > 0; z = lead == '+' ? 0 : css_next_element(d, z)) {
-                if (hb-- > 0 && css_rel_match(d, z, x, lead, ms, s, parts, k, depth, budget)) return 1;
+                if (hb-- > 0 && css_rel_match(d, z, x, lead, &in, s, parts, k, depth, budget)) return 1;
                 for (uint32_t y = d->node[z].first_child; y && hb > 0; y = css_next_under(d, y, z))
-                    if (d->node[y].kind == DOM_NODE_KIND_ELEMENT && hb-- > 0 && css_rel_match(d, y, x, lead, ms, s, parts, k, depth, budget)) return 1;
+                    if (d->node[y].kind == DOM_NODE_KIND_ELEMENT && hb-- > 0 && css_rel_match(d, y, x, lead, &in, s, parts, k, depth, budget)) return 1;
             }
         }
         a = b + 1;
@@ -6586,6 +7181,7 @@ static int css_has(const dom_document *d, uint32_t x, const css_mstate *ms, cons
 
 enum { CSS_KEY_UNIVERSAL, CSS_KEY_TYPE, CSS_KEY_ID, CSS_KEY_CLASS, CSS_KEY_ATTR };
 #define CSS_MAX_KEYS 32
+#define CSS_MAX_ALTS 256
 
 typedef struct css_key { uint32_t kind, start, len; } css_key;
 typedef struct css_bucket { uint32_t kind, len, hash, head, tail; } css_bucket;
@@ -6648,8 +7244,8 @@ static void css_bloom_add(uint64_t *m, uint32_t h) {
    reads one), each id, each class, and each attribute selector's name */
 static size_t css_compound_keys(const char *s, size_t n, css_key *k, size_t max) {
     size_t i = 0, c = 0;
-    if (n > 0 && css_namechar(s[0])) {
-        while (i < n && css_namechar(s[i])) i++;
+    if (n > 0 && (css_namechar(s[0]) || s[0] == '\\')) {
+        i = css_name_end(s, n, 0);
         k[c].kind = CSS_KEY_TYPE;
         k[c].start = 0;
         k[c].len = (uint32_t)i;
@@ -6659,7 +7255,7 @@ static size_t css_compound_keys(const char *s, size_t n, css_key *k, size_t max)
         char ch = s[i];
         if (ch == '#' || ch == '.') {
             size_t b = ++i;
-            while (i < n && css_namechar(s[i])) i++;
+            i = css_name_end(s, n, i);
             if (i > b && c < max) {
                 k[c].kind = ch == '#' ? CSS_KEY_ID : CSS_KEY_CLASS;
                 k[c].start = (uint32_t)b;
@@ -6670,8 +7266,7 @@ static size_t css_compound_keys(const char *s, size_t n, css_key *k, size_t max)
         }
         if (ch == '[') {
             size_t e = css_block_end(s, n, i, '[', ']');
-            size_t b = css_skip_ws(s, e, i + 1), ae = b;
-            while (ae < e && css_namechar(s[ae])) ae++;
+            size_t b = css_skip_ws(s, e, i + 1), ae = css_name_end(s, e, b);
             if (ae > b && c < max) {
                 k[c].kind = CSS_KEY_ATTR;
                 k[c].start = (uint32_t)b;
@@ -6686,11 +7281,22 @@ static size_t css_compound_keys(const char *s, size_t n, css_key *k, size_t max)
     }
     return c;
 }
+/* a key's hash and its length, k's of the text t: those of the name its escapes spell */
+static uint32_t css_key_at(const char *t, const css_key *k, uint32_t *kl) {
+    const char *p = t + k->start;
+    *kl = k->len;
+    if (!memchr(p, '\\', k->len)) return css_key_hash(k->kind, p, k->len);
+    char un[256];
+    size_t m = css_unescape(p, k->len, un, sizeof un);
+    *kl = (uint32_t)m;
+    return css_key_hash(k->kind, un, m);
+}
 
 /* the keys a rule is bucketed under, from its subject compound t[cs, cs+cn): the
    compound's own best key (an id, else a class, else an attribute, else its type); or,
-   for a compound that is :is(...) or :where(...) alone, each alternative's (at depth 0
-   only); or none, universal. Offsets are into t. */
+   for a compound without one, each alternative's of its first :is() or :where() all of
+   whose alternatives have one (a nested rule's &, of a list); or none, universal. Offsets
+   are into t. */
 static size_t css_bucket_keys(const char *t, size_t cs, size_t cn, css_key *out, size_t max, int depth) {
     css_key keys[CSS_MAX_KEYS];
     size_t nk = css_compound_keys(t + cs, cn, keys, CSS_MAX_KEYS);
@@ -6705,27 +7311,31 @@ static size_t css_bucket_keys(const char *t, size_t cs, size_t cn, css_key *out,
                 return 1;
             }
     }
-    if (depth > 0 || nk > 0) return 0;
+    if (depth > 3 || nk > 0) return 0;
     size_t i = cs, e = cs + cn;
-    if (i < e && t[i] == '*') i++;
-    if (i + 1 >= e || t[i] != ':') return 0;
-    size_t nb = ++i;
-    while (i < e && css_namechar(t[i])) i++;
-    if (!(css_eq_ci(t + nb, i - nb, "is") || css_eq_ci(t + nb, i - nb, "where")) || i >= e || t[i] != '(') return 0;
-    size_t close = css_block_end(t, e, i, '(', ')');
-    if (close + 1 != e) return 0;                       /* :is(...) and nothing after it */
-    size_t n = 0, alt = i + 1;
-    while (alt < close) {
-        size_t end = css_comma(t, close, alt);
-        css_part ps[CSS_MAXPARTS];
-        size_t k = css_split(t + alt, end - alt, ps, CSS_MAXPARTS);
-        if (k == 0 || n == max) return 0;
-        size_t got = css_bucket_keys(t, alt + ps[k - 1].start, ps[k - 1].len, out + n, max - n, depth + 1);
-        if (got == 0) return 0;
-        n += got;
-        alt = end + 1;
+    while (i < e) {
+        if (t[i] != ':') { i++; continue; }
+        size_t nb = ++i;
+        while (i < e && css_namechar(t[i])) i++;
+        size_t ne = i;
+        if (i >= e || t[i] != '(') continue;
+        size_t close = css_block_end(t, e, i, '(', ')');
+        if (close >= e) return 0;
+        size_t alt = i + 1, n = 0;
+        int all = css_eq_ci(t + nb, ne - nb, "is") || css_eq_ci(t + nb, ne - nb, "where");
+        while (all && alt < close) {
+            size_t end = css_comma(t, close, alt);
+            css_part ps[CSS_MAXPARTS];
+            size_t k = css_split(t + alt, end - alt, ps, CSS_MAXPARTS), got = 0;
+            if (k > 0 && n < max) got = css_bucket_keys(t, alt + ps[k - 1].start, ps[k - 1].len, out + n, max - n, depth + 1);
+            if (got == 0) all = 0;
+            n += got;
+            alt = end + 1;
+        }
+        if (all && n) return n;
+        i = close + 1;
     }
-    return n;
+    return 0;
 }
 
 /* the bucket of a key: its number from 1, or 0 */
@@ -6775,6 +7385,7 @@ static void css_index_rules(const css_style *s, uint32_t n, vector<css_part> *pa
     resize(slots, cap);
     resize(rxs, (size_t)n);
     css_bent none = { 0, 0 };
+    css_key alts[CSS_MAX_ALTS];                    /* the keys a rule is bucketed under */
     push(be, none);                                /* entry 0: the end of a bucket */
     for (uint32_t r = 1; r < n; r++) {
         if (s->rule[r].keyframes) continue;                /* a keyframe: matched by no element */
@@ -6800,13 +7411,16 @@ static void css_index_rules(const css_style *s, uint32_t n, vector<css_part> *pa
         for (size_t j = 0; j + 1 < k; j++) {
             if (ps[j + 1].comb != ' ' && ps[j + 1].comb != '>') continue;
             size_t nk = css_compound_keys(t + ps[j].start, ps[j].len, keys, CSS_MAX_KEYS);
-            for (size_t q = 0; q < nk; q++) css_bloom_add(rx.anc, css_key_hash(keys[q].kind, t + ps[j].start + keys[q].start, keys[q].len));
+            uint32_t kl;
+            for (size_t q = 0; q < nk; q++) css_bloom_add(rx.anc, css_key_at(t + ps[j].start, &keys[q], &kl));
         }
         (*rxs)[r] = rx;
-        size_t nb = css_bucket_keys(t, ps[k - 1].start, ps[k - 1].len, keys, CSS_MAX_KEYS, 0);
+        size_t nb = css_bucket_keys(t, ps[k - 1].start, ps[k - 1].len, alts, CSS_MAX_ALTS, 0);
         if (nb == 0) { css_bucket_put(bk, slots, be, CSS_KEY_UNIVERSAL, 0, css_key_hash(CSS_KEY_UNIVERSAL, "", 0), r); continue; }
-        for (size_t q = 0; q < nb; q++)
-            css_bucket_put(bk, slots, be, keys[q].kind, keys[q].len, css_key_hash(keys[q].kind, t + keys[q].start, keys[q].len), r);
+        for (size_t q = 0; q < nb; q++) {
+            uint32_t kl, h = css_key_at(t, &alts[q], &kl);
+            css_bucket_put(bk, slots, be, alts[q].kind, kl, h, r);
+        }
     }
 }
 
@@ -6856,8 +7470,59 @@ static int css_element_keys(const dom_document *d, uint32_t x, uint32_t id_atom,
     return c;
 }
 
+/* a limit of the @scope sc is x or an element above it up to root, its scoping root, that one too (Cascade 6, 2.5) */
+static int css_scope_limited(const css_style *s, const dom_document *d, uint32_t x, uint32_t root, uint32_t sc, const css_mstate *ms, int *budget) {
+    amb_span et = s->cscope[sc].limits;
+    if (!et.len) return 0;
+    css_mstate m2 = *ms;
+    m2.scope = root;
+    for (uint32_t l = x; l && *budget >= 0; l = css_up(d, l, ms)) {
+        if (css_list_matches(d, l, &m2, text_ptr(s, et), et.len, 0, budget)) return 1;
+        if (l == root) break;
+    }
+    return 0;
+}
+/* x is a scoping root of the @scope sc: it matches its roots' selectors, or is its host when it has none; of an @scope in
+   another, below a root of that one (:scope to those selectors) and in its limits */
+static int css_scope_root(const css_style *s, const dom_document *d, uint32_t x, uint32_t sc, const css_mstate *ms, int depth, int *budget) {
+    amb_span st = s->cscope[sc].start;
+    uint32_t up = s->cscope[sc].parent;
+    if (!st.len && x != s->cscope[sc].host.index) return 0;
+    if (!up) return !st.len || css_list_matches(d, x, ms, text_ptr(s, st), st.len, 0, budget);
+    for (uint32_t root = x; root && depth < 32 && *budget >= 0; root = css_up(d, root, ms)) {
+        if (!css_scope_root(s, d, root, up, ms, depth + 1, budget) || css_scope_limited(s, d, x, root, up, ms, budget)) continue;
+        css_mstate m2 = *ms;
+        m2.scope = root;
+        if (!st.len || css_list_matches(d, x, &m2, text_ptr(s, st), st.len, 0, budget)) return 1;
+    }
+    return 0;
+}
+/* the compounds ps of the rule r, which is in an @scope, hold of x: below the nearest scoping root under which they do -- x
+   or an ancestor of it in the rule's tree, the tree's host among them -- with none of the scope's limits between; *prox the
+   generations up to that root, plus one. Of a ::slotted() rule they hold of the slot sl (0 for another), as its tree sees it
+   (mt), and the root is x, the element assigned, or an ancestor of it in x's own tree (ms), where the slot's host is as any
+   element to the roots' selectors, featureless to the limits' (measured) */
+static int css_scoped_match(const css_style *s, const dom_document *d, uint32_t x, const css_mstate *ms, uint32_t sl, const css_mstate *mt, uint32_t r,
+                            const css_part *ps, uint32_t np, uint32_t *prox, int *budget) {
+    uint32_t sc = s->rule[r].scope, gen = 0;
+    css_mstate m1 = *ms, m3 = *mt;
+    m1.pe = m3.pe = 0;
+    for (uint32_t root = x; root && *budget >= 0; root = css_up(d, root, ms), gen++) {
+        if (!css_scope_root(s, d, root, sc, &m1, 0, budget) || css_scope_limited(s, d, x, root, sc, root == mt->host ? &m3 : &m1, budget)) continue;
+        css_mstate m2 = *mt;
+        m2.scope = root;
+        if (css_parts_match(d, sl ? sl : x, &m2, text_ptr(s, s->rule[r].selector), ps, np, 0, budget)) {
+            *prox = gen + 1 < 255 ? gen + 1 : 255;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* the rule r matches x (its ancestors' keys in x's filter am, then the matcher): 1, or 1
-   and its pseudo-element (shifted 8 up); 0 when it does not */
+   and its pseudo-element (shifted 8 up); 0 when it does not. *prox: a scoped rule's proximity
+   (Cascade 6, 6.1), 0 for another */
+static int css_match_more;         /* the tests left to a cascade's matches that run out of their own (CSS_MATCH_MORE at its start) */
 static uint32_t css_rule_matches(const css_style *s, const dom_document *d, uint32_t x, const css_mstate *ms, uint32_t r,
                             const vector<css_part> *parts, const vector<css_rx> *rxs, const uint64_t *am, uint32_t *prox) {
     css_rx rx = at(*rxs, r);
@@ -6872,29 +7537,15 @@ static uint32_t css_rule_matches(const css_style *s, const dom_document *d, uint
     /* whether the subject compound had a pseudo-element (the :hover quirk spares it) */
     css_mstate mp = *ms;
     mp.pe = (rx.nparts >> 8) != 0;
-    if (!s->rule[r].scoped) return css_parts_match(d, x, &mp, text_ptr(s, sel), ps, np, 0, &budget) ? 1 | (rx.nparts & ~0xffu) : 0;
-    /* a scoped rule (Cascade 6, 2.5): under the nearest scoping root it matches below -- x
-       or an ancestor that matches the roots' selector (or is the @scope's host, the root
-       element when it has none), with no limit at or above x below it -- its proximity
-       the generations between them, plus one */
-    amb_span st = s->rule[r].scope, et = s->rule[r].scope_end;
-    uint32_t host = s->rule[r].scope_host.index, gen = 0;
-    for (uint32_t root = x; root && root != 1 && css_is_element(d, root); root = d->node[root].parent, gen++) {
-        int is_root = st.len ? css_list_matches(d, root, ms, text_ptr(s, st), st.len, 0, &budget)
-                             : host ? root == host : d->node[root].parent == 1;
-        if (!is_root) continue;
-        css_mstate m2 = mp;
-        m2.scope = root;
-        int limited = 0;
-        for (uint32_t l = x; et.len && l && l != root && !limited; l = d->node[l].parent)
-            if (css_list_matches(d, l, &m2, text_ptr(s, et), et.len, 0, &budget)) limited = 1;
-        if (limited) continue;
-        if (css_parts_match(d, x, &m2, text_ptr(s, sel), ps, np, 0, &budget)) {
-            *prox = gen + 1 < 255 ? gen + 1 : 255;
-            return 1 | (rx.nparts & ~0xffu);
-        }
-    }
-    return 0;
+    if (s->rule[r].scope ? css_scoped_match(s, d, x, &mp, 0, &mp, r, ps, np, prox, &budget) : css_parts_match(d, x, &mp, text_ptr(s, sel), ps, np, 0, &budget))
+        return 1 | (rx.nparts & ~0xffu);
+    /* one that ran out of tests (rules nested a dozen deep by & &, whose :is()s double at each) is tried again with what
+       the cascade has left for such */
+    if (budget >= 0 || css_match_more <= 0) return 0;
+    int more = css_match_more, ok = s->rule[r].scope ? css_scoped_match(s, d, x, &mp, 0, &mp, r, ps, np, prox, &more)
+                                                     : css_parts_match(d, x, &mp, text_ptr(s, sel), ps, np, 0, &more);
+    css_match_more = more;
+    return ok ? 1 | (rx.nparts & ~0xffu) : 0;
 }
 
 /* ---- the cascade ---- */
@@ -8040,6 +8691,8 @@ static void css_font_size(css_style *s, const css_env *env, uint32_t w, uint32_t
     if (p == CSS_PROP_FONT_FAMILY && v.tx.len) rec[p].text = v.tx;
 }
 
+/* the tree of the sheet the declaration dc is in: a shadow root, 0 the document */
+static uint32_t css_decl_tree(const css_style *s, uint32_t dc) { return s->sheet[s->rule[s->decl[dc].rule].sheet].tree.index; }
 /* the value declaration dc gives property p of an element (its parent's values pv, its
    own computed so far out): var() substituted, a CSS-wide keyword taken, computed, a
    border's width snapped; how it came */
@@ -8053,7 +8706,13 @@ static css_how css_decl_computed(css_style *s, const css_env *env, css_prop p, u
     int initial_kw = css_is_word(v, "initial") || (unset && !(css_pf[p] & CSS_PF_INH));
     if (inherit && !is_root) { css_val_of(s, pc0, p, initial, v); how = CSS_HOW_INHERITED; }
     else if (inherit || initial_kw) { *v = initial[p]; how = CSS_HOW_INITIAL; }
-    else { css_compute(s, env, p, v, pv, out); how = CSS_HOW_DECLARED; }
+    else {
+        css_compute(s, env, p, v, pv, out);
+        how = CSS_HOW_DECLARED;
+        /* a value that may name what a sheet's @keyframes or @counter-style gives keeps, in its num, the tree it was
+           declared in, whose names those are (CSS Scoping 1, 3.4 and 3.5); it is inherited with it */
+        if (p == CSS_PROP_LIST_STYLE_TYPE || p == CSS_PROP_CONTENT || p == CSS_PROP_ANIMATION_NAME) v->num = css_decl_tree(s, dc);
+    }
     if (how == CSS_HOW_INITIAL && (css_pf[p] & CSS_PF_CC)) v->color = out[CSS_PROP_COLOR].color;
     if (css_pf[p] & CSS_PF_BW) { if (v->unit == CSS_UNIT_KEYWORD) css_compute(s, env, p, v, pv, out); css_snap_width(v, &out[p + 4], 1); }
     if (p == CSS_PROP_OUTLINE_WIDTH) { if (v->unit == CSS_UNIT_KEYWORD) css_compute(s, env, p, v, pv, out); css_snap_width(v, 0, 0); }
@@ -8223,14 +8882,21 @@ static int css_anim_progress(double t, double D, double d, double it, int dir, i
     return 1;
 }
 
-/* the @keyframes an animation's name names: of those so named, the one in the cascade
-   layer that comes last (the unlayered after every layer), the last of them in the
-   sheets' order (CSS Animations 1, 4; Cascade 5, 6.4.3) */
-static uint32_t css_find_keyframes(const css_style *s, const char *nm, size_t nl) {
+/* the tree an element's animation-name names @keyframes of: its winner w's; an inherited one's, that of the parent's
+   value, whose values are at pc0 */
+static uint32_t css_anim_tree(const css_style *s, uint32_t w, uint32_t pc0) {
+    css_val v;
+    css_decl_value(s, w, &v);
+    return css_is_word(&v, "inherit") && pc0 ? (uint32_t)s->cval[pc0 + CSS_PROP_ANIMATION_NAME].num : css_decl_tree(s, w);
+}
+/* the @keyframes an animation's name names: of those so named in the tree tree's sheets, the
+   one in the cascade layer that comes last (the unlayered after every layer), the last of
+   them in the sheets' order (CSS Animations 1, 4; Cascade 5, 6.4.3) */
+static uint32_t css_find_keyframes(const css_style *s, uint32_t tree, const char *nm, size_t nl) {
     uint32_t best = 0;
     uint64_t bk = 0;
     for (uint32_t k = 1; k < s->keyframes_len; k++) {
-        if (!s->keyframes[k].live) continue;
+        if (!s->keyframes[k].live || s->sheet[s->keyframes[k].sheet].tree.index != tree) continue;
         amb_span sp = s->keyframes[k].name;
         if (sp.len != nl || memcmp(text_ptr(s, sp), nm, nl) != 0) continue;
         uint32_t ly = s->keyframes[k].layer;
@@ -8335,6 +9001,7 @@ static void css_animate(css_style *s, const uint32_t *win, vector<css_cust> *cus
     css_list_text(s, CSS_PROP_ANIMATION_FILL_MODE, win[CSS_PROP_ANIMATION_FILL_MODE], cust, pc0, initial, is_root, &fills);
     css_list_text(s, CSS_PROP_ANIMATION_PLAY_STATE, win[CSS_PROP_ANIMATION_PLAY_STATE], cust, pc0, initial, is_root, &plays);
     size_t count = 1, a = 0, c;
+    uint32_t tree = css_anim_tree(s, win[CSS_PROP_ANIMATION_NAME], is_root ? 0 : pc0);
     while ((c = css_comma(data(names), len(names), a)) < len(names)) { count++; a = c + 1; }
     for (size_t i = 0; i < count; i++) {
         size_t st, ln;
@@ -8344,7 +9011,7 @@ static void css_animate(css_style *s, const uint32_t *win, vector<css_cust> *cus
         if (css_eq_ci(data(nm), len(nm), "none")) continue;
         size_t ns = 0, nl = len(nm);
         if (css_is_string(data(nm), nl)) { ns = 1; nl -= 2; }
-        uint32_t kf = css_find_keyframes(s, data(nm) + ns, nl);
+        uint32_t kf = css_find_keyframes(s, tree, data(nm) + ns, nl);
         if (!kf) continue;
         double D = 0, d = 0, itc = 1, x;
         int dir = 0, fill = 0, paused = 0;
@@ -9273,9 +9940,10 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
 /* ---- the computed styles kept (PLAN.md §11) ----
    An element's values are a function of its matched rules, in order, and its parent's
    values alone; so elements with the same matched rules under parents of the same style
-   share one style, computed once. A style is a number from 1: its 29 values and what
-   they record. An element's own rules (its hints, its style attribute) are its alone,
-   so an element that has them never shares. */
+   share one style, computed once: those with declarations, for a rule that has none of its
+   own (as one whose block is nested rules) gives no value. A style is a number from 1: its
+   values and what they record. An element's own rules (its hints, its style attribute) are
+   its alone, so an element that has them never shares. */
 typedef struct css_skey { uint32_t hash, parent, list, n, style, cq; } css_skey;
 
 static uint32_t css_style_find(const vector<css_skey> *se, const vector<uint32_t> *slots, const vector<uint32_t> *lists,
@@ -9314,7 +9982,9 @@ static void css_style_add(vector<css_skey> *se, vector<uint32_t> *slots, vector<
         if (!at(*slots, i)) { (*slots)[i] = (uint32_t)len(*se); return; }
 }
 
-/* the depth of the tree whose elements' own rules are being made (their sheets', one a depth) */
+/* the tree whose elements' own rules are being made (their sheets': the hints' one a depth, the style attributes' one a
+   tree, whose @keyframes they name) and its depth */
+static dom_node_h css_own_tree;
 static uint32_t css_own_depth;
 /* a rule of an element's own -- a presentational hint's, or its style attribute's --
    in the sheet *sheet (made at the first, of the depth css_own_depth) */
@@ -9323,6 +9993,7 @@ static uint32_t css_own_rule(css_style *s, uint32_t *sheet, css_origin origin, c
         css_sheet_h sh = sheet_new(s);
         s->sheet[sh.index].origin = origin;
         s->sheet[sh.index].depth = css_own_depth;
+        if (origin == CSS_ORIGIN_INLINE) s->sheet[sh.index].tree = css_own_tree;
         *sheet = sh.index;
     }
     amb_span sp = text_add(s, what, wn);
@@ -10058,6 +10729,11 @@ static uint32_t css_cq_key(vector<double> *cqs, int reads) {
     return (uint32_t)(len(*cqs) / 2);
 }
 
+/* a matched rule r as the cascade sorts it: its scope's proximity prox (0: in no @scope), the nearer the greater, above
+   its number; and the proximity such a key has */
+static uint32_t css_match_key(uint32_t prox, uint32_t r) { return (prox ? 256 - prox : 0) << 24 | r; }
+static uint32_t css_match_prox(uint32_t key) { return key >> 24 ? 256 - (key >> 24) : 0; }
+
 /* the element x's (pseudo 0) or its pseudo-element pk's candidate rules, its match records from m0 (m1 its end) in
    their order, each one's @container answered again (its record's unmet set as it is), into matched */
 static void css_cq_matched(css_style *s, const dom_document *d, uint32_t x, uint32_t pk, uint32_t m0, uint32_t m1, vector<uint32_t> *matched) {
@@ -10071,8 +10747,7 @@ static void css_cq_matched(css_style *s, const dom_document *d, uint32_t x, uint
             s->match[m].unmet = (uint8_t)!ok;
             if (!ok) continue;
         }
-        uint32_t px = s->match[m].proximity;
-        push(matched, pk ? r : (px ? 256 - px : 0) << 24 | r);
+        if (pk || s->rule[r].first_decl) push(matched, css_match_key(s->match[m].proximity, r));
     }
 }
 
@@ -10252,7 +10927,13 @@ static size_t css_top_pseudo(const char *c, size_t n, const char *w, int element
     }
     return n;
 }
+/* the sheet an @import'ed one is in at last: an importing sheet's rules and its imports' are one set */
+static uint32_t css_top_sheet(const css_style *s, uint32_t sh) {
+    while (s->sheet[sh].parent) sh = s->sheet[sh].parent;
+    return sh;
+}
 static int css_shadow_kind(const char *c, size_t n) {
+    if (!memchr(c, ':', n)) return CSS_SH_NONE;
     if (css_top_pseudo(c, n, "slotted", 1, 1) < n) return CSS_SH_SLOTTED;
     if (css_top_pseudo(c, n, "part", 1, 1) < n) return CSS_SH_PART;
     if (css_top_pseudo(c, n, "host", 0, 0) < n || css_top_pseudo(c, n, "host", 0, 1) < n || css_top_pseudo(c, n, "host-context", 0, 1) < n)
@@ -10284,13 +10965,113 @@ static int css_shadow_cut(const css_style *s, uint32_t r, const vector<css_part>
     *np = k;
     return 1;
 }
+/* where the simple selector that the compound c begins with ends (a * before others is none) */
+static size_t css_first_end(const char *c, size_t n) {
+    size_t i = css_star(c, n);
+    char open = '(';
+    if (i < n && c[i] == '[') open = '[';
+    else {
+        if (i < n && (c[i] == '&' || c[i] == '*')) return i + 1;
+        while (i < n && (c[i] == '#' || c[i] == '.' || c[i] == ':')) i++;
+        i = css_name_end(c, n, i);
+        if (i >= n || c[i] != '(') return i;
+    }
+    i = css_block_end(c, n, i, open, open == '[' ? ']' : ')');
+    return i < n ? i + 1 : n;
+}
+/* the subject compound of a list s[0, n) of one selector: its length, and *a its place; 0 for a list of more, or of none */
+static size_t css_lone(const char *s, size_t n, size_t *a) {
+    css_part ps[CSS_MAXPARTS];
+    size_t k = css_comma(s, n, 0) < n ? 0 : css_split(s, n, ps, CSS_MAXPARTS);
+    if (!k) return 0;
+    *a = ps[k - 1].start;
+    return ps[k - 1].len;
+}
+/* what files a rule in Chromium's rule sets, by its subject compound c: a key (an id, a class, an attribute, a type, a
+   pseudo-class with a set of its own), a :host pseudo-class, or nothing. The one selector of an :is() or a :where() files it as
+   the simple selector its subject begins with does, and so the one scoping root of its @scope (scope) for a :scope (measured) */
+enum { CSS_FILED_ANY, CSS_FILED_KEY, CSS_FILED_HOST };
+static int css_filed(const css_style *s, uint32_t scope, const char *c, size_t n, int depth) {
+    static const char *const sets[] = { "focus", "focus-visible", "link", "any-link", "visited", "root" };
+    css_key k[1];
+    if (depth > CSS_MAX_NESTING) return CSS_FILED_ANY;
+    if (depth) n = css_first_end(c, n);
+    if (css_compound_keys(c, n, k, 1)) return CSS_FILED_KEY;
+    for (size_t i = 0; i < n;) {
+        if (c[i] != ':') { i++; continue; }
+        size_t b = ++i, a = 0, m = 0, e = 0;
+        while (i < n && css_namechar(c[i])) i++;
+        const char *w = c + b;
+        size_t wn = i - b;
+        int fn = i < n && c[i] == '(', got = CSS_FILED_ANY;
+        if (fn && (e = css_block_end(c, n, i, '(', ')')) >= n) return CSS_FILED_ANY;
+        if (css_eq_ci(w, wn, "host") || css_eq_ci(w, wn, "host-context")) return CSS_FILED_HOST;
+        if (fn && (css_eq_ci(w, wn, "is") || css_eq_ci(w, wn, "where")) && (m = css_lone(c + i + 1, e - i - 1, &a)))
+            got = css_filed(s, scope, c + i + 1 + a, m, depth + 1);
+        else if (!fn && scope && css_eq_ci(w, wn, "scope")) {
+            const char *t = text_ptr(s, s->cscope[scope].start);
+            if ((m = css_lone(t, s->cscope[scope].start.len, &a))) got = css_filed(s, s->cscope[scope].parent, t + a, m, depth + 1);
+        } else if (!fn) for (size_t j = 0; j < sizeof sets / sizeof sets[0]; j++) if (css_eq_ci(w, wn, sets[j])) return CSS_FILED_KEY;
+        if (got != CSS_FILED_ANY) return got;
+        if (fn) i = e + 1;
+    }
+    return CSS_FILED_ANY;
+}
+/* the subject compound c names a host with the simple selector it begins with (measured: with no other): a & or a :scope (the
+   root of an @scope may be the host); an :is() (or its like), :not() or :has() with a & or a :scope anywhere in it; a function with a
+   selector whose own subject begins with a :host pseudo-class or with such a function. in: c is in a function's argument, where
+   that alone is asked */
+static int css_names_host(const char *c, size_t n, int in) {
+    size_t i = css_star(c, n), b = i + 1, e = b;
+    if (in > CSS_MAX_NESTING || i >= n) return 0;
+    if (c[i] == '&') return !in;
+    if (c[i] != ':') return 0;
+    while (e < n && css_namechar(c[e])) e++;
+    const char *w = c + b;
+    size_t wn = e - b;
+    if (css_eq_ci(w, wn, "host") || css_eq_ci(w, wn, "host-context")) return in > 0;
+    if (e >= n || c[e] != '(') return !in && css_eq_ci(w, wn, "scope");
+    size_t z = css_block_end(c, n, e, '(', ')');
+    if (!in && (css_eq_ci(w, wn, "is") || css_eq_ci(w, wn, "where") || css_eq_ci(w, wn, "-webkit-any") || css_eq_ci(w, wn, "not") || css_eq_ci(w, wn, "has")))
+        for (size_t j = e + 1; j < z; j++) {
+            if (c[j] == '&') return 1;
+            if (c[j] == '"' || c[j] == '\'') j = css_string_end(c, z, j);
+            else if (c[j] == '\\') j++;
+            else if (c[j] == ':' && z - j > 5 && css_eq_ci(c + j + 1, 5, "scope") && !css_namechar(c[j + 6])) return 1;
+        }
+    for (size_t a = e + 1; a < z;) {
+        size_t q = css_comma(c, z, a), p = 0;
+        while (a < q && (css_ws(c[a]) || c[a] == '>' || c[a] == '+' || c[a] == '~')) a++;
+        size_t m = css_lone(c + a, q - a, &p);
+        if (m && css_names_host(c + a + p, m, in + 1)) return 1;
+        a = q + 1;
+    }
+    return 0;
+}
+/* the rule r of a shadow tree, filed under nothing, its subject compound c, has its tree's host asked the rules of its sheet
+   that are: it names a host, as it is written (a nested rule's & among it) */
+static int css_opens_host(const css_style *s, uint32_t r, const char *c, size_t n) {
+    uint32_t nest = s->rule[r].nest;
+    if (n == 14 && !memcmp(c, ":where(:scope)", 14)) return s->rule[r].first_decl != 0;       /* an @scope's own declarations */
+    if (!nest) return css_names_host(c, n, 0);
+    const char *t = text_ptr(s, s->cnest[nest].text);
+    for (size_t tn = s->cnest[nest].text.len, a = 0; a < tn;) {
+        size_t q = css_comma(t, tn, a), p = 0;
+        while (a < q && (css_ws(t[a]) || t[a] == '>' || t[a] == '+' || t[a] == '~')) a++;
+        size_t m = css_lone(t + a, q - a, &p);
+        if (m && css_names_host(t + a + p, m, 0)) return 1;
+        a = q + 1;
+    }
+    return 0;
+}
 /* a ::slotted() rule r of the slot sl's tree matches x, assigned to it: the compound before it (and the
-   rest of the selector) the slot as its tree sees it, its argument x */
+   rest of the selector) the slot as its tree sees it, its argument x; in an @scope, below a scoping root of x's (*prox) */
 static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, uint32_t x, uint32_t sl, uint32_t tree, const css_mstate *ms,
-                                    uint32_t r, const vector<css_part> *parts, const vector<css_rx> *rxs) {
+                                    uint32_t r, const vector<css_part> *parts, const vector<css_rx> *rxs, uint32_t *prox) {
     css_part ps[CSS_MAXPARTS];
     uint32_t np;
     size_t aa, an, pa, pn;
+    *prox = 0;
     if (!css_shadow_cut(s, r, parts, rxs, CSS_SH_SLOTTED, ps, &np, &aa, &an, &pa, &pn) || pn) return 0;
     const char *t = text_ptr(s, s->rule[r].selector);
     int budget = CSS_MATCH_BUDGET;
@@ -10298,7 +11079,7 @@ static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, u
     m2.tree = tree;
     m2.host = dom_shadow_root_host(d, tree);
     m2.pe = 1;
-    if (!css_parts_match(d, sl, &m2, t, ps, np, 0, &budget)) return 0;
+    if (s->rule[r].scope ? !css_scoped_match(s, d, x, ms, sl, &m2, r, ps, np, prox, &budget) : !css_parts_match(d, sl, &m2, t, ps, np, 0, &budget)) return 0;
     css_mstate m3 = *ms;
     m3.tree = 0;
     m3.host = 0;
@@ -10308,10 +11089,10 @@ static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, u
 }
 /* a ::part() rule r (of the tree tree) matches x, a part of host's shadow tree under the names nm (a
    space between each): the compound before it the host, as tree sees it (its own featureless, by :host
-   alone), each part name it gives among nm, what follows it (pseudo-classes) x */
+   alone; in an @scope, below a scoping root), each part name it gives among nm, what follows it (pseudo-classes) x */
 static int css_has_word(const char *list, size_t ln, const char *w, size_t wn) { return css_has_token(list, ln, w, wn, 0); }
 static uint32_t css_part_matches(const css_style *s, const dom_document *d, uint32_t x, uint32_t host, uint32_t tree, const css_mstate *ms, uint32_t r,
-                                 const vector<css_part> *parts, const vector<css_rx> *rxs, const vector<char> *nm) {
+                                 const vector<css_part> *parts, const vector<css_rx> *rxs, const vector<char> *nm, uint32_t *prox) {
     css_part ps[CSS_MAXPARTS];
     uint32_t np;
     size_t aa, an, pa, pn;
@@ -10328,7 +11109,8 @@ static uint32_t css_part_matches(const css_style *s, const dom_document *d, uint
     m2.tree = tree;
     m2.host = tree ? dom_shadow_root_host(d, tree) : 0;
     m2.pe = 1;
-    if (!css_parts_match(d, host, &m2, t, ps, np, 0, &budget)) return 0;
+    *prox = 0;
+    if (s->rule[r].scope ? !css_scoped_match(s, d, host, &m2, 0, &m2, r, ps, np, prox, &budget) : !css_parts_match(d, host, &m2, t, ps, np, 0, &budget)) return 0;
     css_mstate m3 = *ms;
     m3.tree = 0;
     m3.host = 0;
@@ -10402,6 +11184,9 @@ static int css_style_type_ok(const dom_document *doc, uint32_t x) {
    tree's, its URLs against its base URL */
 static void css_om_adopted_read(css_style *s, net_loader *net, const dom_document *doc, uint32_t tree) {
     uint32_t n = css_om_reg_adopted_count(doc, tree);
+    /* the root of their @scopes without roots: a shadow tree's host; the document's are at none (as Chromium) */
+    dom_node_h host = { 0, 0, 0 };
+    if (tree != 1) host = node_handle(doc, dom_shadow_root_host(doc, tree));
     for (uint32_t i = 0; i < n; i++) {
         uint32_t flags = 0;
         vector<char> media, base, t;
@@ -10409,11 +11194,20 @@ static void css_om_adopted_read(css_style *s, net_loader *net, const dom_documen
         if (flags & CSS_OMR_DISABLED) continue;
         if (len(media) && !css_media_matches(data(media), len(media))) continue;
         push(base, 0);
-        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), data(base), 0, 0, 0, data(base), 1, 0, net_encoding());
+        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), data(base), 0, 0, 0, data(base), 1, host, net_encoding());
     }
+}
+/* the root of the @scopes without roots of the sheet x, a style element or a link, makes (Cascade 6, 2.5.1): the element x is
+   in, or the host at the top of a shadow tree */
+static dom_node_h css_sheet_host(const dom_document *doc, uint32_t x) {
+    dom_node_h none = { 0, 0, 0 };
+    uint32_t p = doc->node[x].parent;
+    if (!css_is_element(doc, p)) p = p ? dom_shadow_root_host(doc, p) : 0;
+    return p ? node_handle(doc, p) : none;
 }
 
 css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
+    css_match_more = CSS_MATCH_MORE;
     /* the user agent's sheet (and in quirks mode its additions), then the document's style
        elements and linked sheets, in tree order */
     css_ua_load(s);
@@ -10459,7 +11253,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             vector<char> body;
             if (om & CSS_OMS_TEXT) append_range(body, data(omt), len(omt));
             else css_sheet_text(net, r, enc, bom, &body);
-            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, 0, enc);
+            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, css_sheet_host(doc, x), enc);
             continue;
         }
         vector<char> t;
@@ -10467,16 +11261,14 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         else
             for (uint32_t ch = doc->node[x].first_child; ch; ch = doc->node[ch].next_sibling)
                 if (doc->node[ch].kind == DOM_NODE_KIND_TEXT) append_range(t, text_ptr(doc, doc->node[ch].data), doc->node[ch].data.len);
-        /* a style element's @scope without roots is rooted at its parent element */
-        uint32_t host = doc->node[x].parent && css_is_element(doc, doc->node[x].parent) ? doc->node[x].parent : 0;
         if (bx) {
             char early[4096];
             amb_span fu = net->resource[pr].final_url;
             snprintf(early, sizeof early, "%.*s", (int)fu.len, text_ptr(net, fu));
-            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), early, 0, 0, 0, early, 1, host, net_encoding());
+            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), early, 0, 0, 0, early, 1, css_sheet_host(doc, x), net_encoding());
             continue;
         }
-        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, 1, host, net_encoding());
+        css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, 1, css_sheet_host(doc, x), net_encoding());
     }
     if (om_any) css_om_adopted_read(s, net, doc, 1);
     /* each connected shadow tree's style elements and linked sheets, in its tree's order, read as its own */
@@ -10507,7 +11299,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 vector<char> body;
                 if (om & CSS_OMS_TEXT) append_range(body, data(omt), len(omt));
                 else append_range(body, bytes_ptr(net, net->resource[r].body), net->resource[r].body.len);
-                css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, 0, net_encoding());
+                css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(body), len(body), base, 0, 0, 0, base, 0, css_sheet_host(doc, x), net_encoding());
                 continue;
             }
             vector<char> t;
@@ -10515,8 +11307,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             else
                 for (uint32_t ch = doc->node[x].first_child; ch; ch = doc->node[ch].next_sibling)
                     if (doc->node[ch].kind == DOM_NODE_KIND_TEXT) append_range(t, text_ptr(doc, doc->node[ch].data), doc->node[ch].data.len);
-            uint32_t host = doc->node[x].parent && css_is_element(doc, doc->node[x].parent) ? doc->node[x].parent : 0;
-            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, 1, host, net_encoding());
+            css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), 0, 0, 0, 0, page, 1, css_sheet_host(doc, x), net_encoding());
         }
         if (om_any) css_om_adopted_read(s, net, doc, root);
     }
@@ -10632,7 +11423,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     while (scap < 2 * (size_t)doc->node_len + 2) scap *= 2;
     resize(sslots, scap);
     vector<uint32_t> matched;
-    vector<uint32_t> pmatched;          /* the pseudo-elements' rules: pseudo << 24 | rule */
+    vector<uint64_t> pmatched;          /* the pseudo-elements' rules: pseudo << 32 | css_match_key() */
     vector<css_cust> cust;
     /* the page's state: what css_set_state recorded, and the target the URL's fragment names */
     css_mstate ms;
@@ -10660,10 +11451,11 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     uint32_t univ = css_bucket_find(&bk, &slots, CSS_KEY_UNIVERSAL, 0, css_key_hash(CSS_KEY_UNIVERSAL, "", 0));
     /* each author rule's tree (its shadow root; 0 the document's), and the rules that reach out of their trees,
        by kind (css_shadow_kind): matched apart, not in the walk's buckets */
-    vector<uint32_t> rtree, xhost, xslot, xpart;
-    vector<uint8_t> rkind;
+    vector<uint32_t> rtree, xhost, xany, xslot, xpart;
+    vector<uint8_t> rkind, opens;       /* opens: the sheets whose rules filed under nothing (xany) a host is asked (css_opens_host) */
     resize(rtree, (size_t)shared);
     resize(rkind, (size_t)shared);
+    resize(opens, (size_t)s->sheet_len);
     for (uint32_t r = ua_end; r < shared; r++) {
         uint32_t sh = s->rule[r].sheet;
         rtree[r] = sh && sh < s->sheet_len ? s->sheet[sh].tree.index : 0;
@@ -10671,12 +11463,19 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         uint32_t np = rx.nparts & 0xff;
         if (s->rule[r].keyframes || !np) continue;
         css_part sp = at(parts, rx.parts + np - 1);
-        int kd = css_shadow_kind(text_ptr(s, s->rule[r].selector) + sp.start, sp.len);
+        const char *sc = text_ptr(s, s->rule[r].selector) + sp.start;
+        int kd = css_shadow_kind(sc, sp.len);
         rkind[r] = (uint8_t)kd;
-        if (kd == CSS_SH_HOST && rtree[r]) push(xhost, r);
-        else if (kd == CSS_SH_SLOTTED && rtree[r]) push(xslot, r);
+        if (kd == CSS_SH_SLOTTED && rtree[r]) push(xslot, r);
         else if (kd == CSS_SH_PART) push(xpart, r);
+        else if (rtree[r]) {
+            int f = css_filed(s, s->rule[r].scope, sc, sp.len, 0);
+            if (f == CSS_FILED_KEY) continue;
+            if (css_host_allows(sc, sp.len, 0)) { if (f == CSS_FILED_HOST) push(xhost, r); else push(xany, r); }
+            if (f == CSS_FILED_ANY && css_opens_host(s, r, sc, sp.len)) opens[css_top_sheet(s, sh)] = 1;
+        }
     }
+    for (size_t q = 0; q < len(xany); q++) if (opens[css_top_sheet(s, s->rule[at(xany, q)].sheet)]) push(xhost, at(xany, q));
     uint64_t allkeys[4] = { ~0ull, ~0ull, ~0ull, ~0ull };
     /* a document with no shadow root has none of this to do: every rule of its own tree, none reaching out */
     int scoped = doc->shadow_len > 1;
@@ -10684,9 +11483,10 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     vector<uint32_t> tsc, tdp;
     resize(tsc, (size_t)doc->node_len);
     resize(tdp, (size_t)doc->node_len);
-    uint32_t hint_sheets[CSS_CTX_DEPTHS], inline_sheets[CSS_CTX_DEPTHS];
+    uint32_t hint_sheets[CSS_CTX_DEPTHS];
     memset(hint_sheets, 0, sizeof hint_sheets);
-    memset(inline_sheets, 0, sizeof inline_sheets);
+    vector<uint32_t> inline_sheets;                     /* the style attributes', by their tree's root */
+    resize(inline_sheets, scoped ? (size_t)doc->node_len : 1);
     vector<char> pnames, pnext;
     uint32_t id_atom = names_find(doc, "id", 2), class_atom = names_find(doc, "class", 5);
     vector<uint64_t> anc;
@@ -10722,8 +11522,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 {
                     if (s->rule[r].keyframes || (scoped && r >= ua_end && (at(rtree, r) != xt || at(rkind, r)))) continue;
                     uint32_t prox, mk = css_rule_matches(s, doc, x, &ms, r, &parts, &rxs, am, &prox);
-                    if (mk == 1) push(matched, (prox ? 256 - prox : 0) << 24 | r);
-                    else if (mk) push(pmatched, (mk >> 8) << 24 | r);
+                    if (mk == 1) push(matched, css_match_key(prox, r));
+                    else if (mk) push(pmatched, (uint64_t)(mk >> 8) << 32 | css_match_key(prox, r));
                 }
         } else {
             for (int q = 0; q < nk; q++) css_bloom_add(om, kh[q]);
@@ -10754,13 +11554,13 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 if (scoped && r >= ua_end && (at(rtree, r) != xt || at(rkind, r))) continue;
                 if (r >= first_rule) {
                     uint32_t prox, mk = css_rule_matches(s, doc, x, &ms, r, &parts, &rxs, am, &prox);
-                    if (mk == 1) push(matched, (prox ? 256 - prox : 0) << 24 | r);
-                    else if (mk) push(pmatched, (mk >> 8) << 24 | r);
+                    if (mk == 1) push(matched, css_match_key(prox, r));
+                    else if (mk) push(pmatched, (uint64_t)(mk >> 8) << 32 | css_match_key(prox, r));
                 }
             }
         }
         for (int q = 0; q < 4; q++) { anc[(size_t)x * 4 + q] = am[q]; selfk[(size_t)x * 4 + q] = om[q]; }
-        /* the rules of the shadow tree x hosts whose subject is :host, :host() or :host-context() */
+        /* the rules of the shadow tree x hosts that may be asked of it (css_names_host, css_host_allows) */
         uint32_t own_root = scoped ? doc->node[x].shadow : 0;
         for (size_t q = 0; own_root && q < len(xhost); q++) {
             uint32_t r = at(xhost, q);
@@ -10769,8 +11569,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             mh.tree = own_root;
             mh.host = x;
             uint32_t prox, mk = css_rule_matches(s, doc, x, &mh, r, &parts, &rxs, allkeys, &prox);
-            if (mk == 1) push(matched, r);
-            else if (mk) push(pmatched, (mk >> 8) << 24 | r);
+            if (mk == 1) push(matched, css_match_key(prox, r));
+            else if (mk) push(pmatched, (uint64_t)(mk >> 8) << 32 | css_match_key(prox, r));
         }
         /* the ::slotted() rules of each slot x is assigned to, flattened */
         for (uint32_t sl = scoped ? doc->node[x].slot : 0, guard = 0; sl && len(xslot) && guard < 64; sl = doc->node[sl].slot, guard++) {
@@ -10778,9 +11578,9 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             for (size_t q = 0; q < len(xslot); q++) {
                 uint32_t r = at(xslot, q);
                 if (at(rtree, r) != st) continue;
-                uint32_t mk = css_slotted_matches(s, doc, x, sl, st, &ms, r, &parts, &rxs);
-                if (mk == 1) push(matched, r);
-                else if (mk) push(pmatched, (mk >> 8) << 24 | r);
+                uint32_t prox, mk = css_slotted_matches(s, doc, x, sl, st, &ms, r, &parts, &rxs, &prox);
+                if (mk == 1) push(matched, css_match_key(prox, r));
+                else if (mk) push(pmatched, (uint64_t)(mk >> 8) << 32 | css_match_key(prox, r));
             }
         }
         /* the ::part() rules of the trees around x's, by its part names and those its hosts export them as */
@@ -10794,9 +11594,9 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 for (size_t q = 0; q < len(xpart); q++) {
                     uint32_t r = at(xpart, q), rt = at(rtree, r);
                     if (rt != outer && !(level == 0 && rt == root)) continue;   /* :host::part(), of its own parts alone */
-                    uint32_t mk = css_part_matches(s, doc, x, host, rt, &ms, r, &parts, &rxs, &pnames);
-                    if (mk == 1) push(matched, r);
-                    else if (mk) push(pmatched, (mk >> 8) << 24 | r);
+                    uint32_t prox, mk = css_part_matches(s, doc, x, host, rt, &ms, r, &parts, &rxs, &pnames, &prox);
+                    if (mk == 1) push(matched, css_match_key(prox, r));
+                    else if (mk) push(pmatched, (uint64_t)(mk >> 8) << 32 | css_match_key(prox, r));
                 }
                 if (!outer) break;
                 css_export_parts(doc, host, &pnames, &pnext);
@@ -10816,26 +11616,28 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                     sorted[z - 1] = tmp;
                 }
             swap(&matched, &sorted);
-            vector<uint32_t> psorted;
+            vector<uint64_t> psorted;
             for (size_t q = 0; q < len(pmatched); q++) push(psorted, at(pmatched, q));
             for (size_t q = 1; q < len(psorted); q++)
                 for (size_t z = q; z > 0 && (at(psorted, z - 1) & 0xffffff) > (at(psorted, z) & 0xffffff); z--) {
-                    uint32_t tmp = at(psorted, z);
+                    uint64_t tmp = at(psorted, z);
                     psorted[z] = at(psorted, z - 1);
                     psorted[z - 1] = tmp;
                 }
             swap(&pmatched, &psorted);
         }
-        /* its own rules, in a sheet of its tree's depth */
+        /* its own rules, in a sheet of its tree's depth (its style attribute's, of its tree) */
         uint32_t dk = !scoped ? 0 : at(tdp, x) < CSS_CTX_DEPTHS ? at(tdp, x) : CSS_CTX_DEPTHS - 1;
         css_own_depth = dk;
-        uint32_t hs = hint_sheets[dk], is = inline_sheets[dk];
+        dom_node_h nowhere = { 0, 0, 0 };
+        css_own_tree = xt ? node_handle(doc, xt) : nowhere;
+        uint32_t hs = hint_sheets[dk], is = at(inline_sheets, xt);
         css_element_hints(s, doc, net, x, &hs, &matched);
         css_quirk_read = css_quirks;
         css_style_attr(s, doc, x, &is, &matched);
         css_quirk_read = 0;
         hint_sheets[dk] = hs;
-        inline_sheets[dk] = is;
+        inline_sheets[xt] = is;
         css_own_depth = 0;
         /* an element's own rules (its hints', its style attribute's): whether they read a container unit */
         while (cq_on && len(rule_cq) < s->rule_len) {
@@ -10855,16 +11657,15 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             css_match_h m = match_new(s);
             s->match[m.index].node = nh;
             s->match[m.index].rule = r;
-            s->match[m.index].proximity = at(matched, k) >> 24 ? 256 - (at(matched, k) >> 24) : 0;
-            if (!cq_on) continue;
+            s->match[m.index].proximity = css_match_prox(at(matched, k));
             /* a rule in an @container whose condition does not hold for the element: a match, unmet, not applied */
-            if (s->rule[r].container && !css_cq_rule_holds(s, doc, &nstyle, &ss.first, &noknown, env.rem, x, 0, r, &cqitems, &cqf, &cqn)) {
+            if (cq_on && s->rule[r].container && !css_cq_rule_holds(s, doc, &nstyle, &ss.first, &noknown, env.rem, x, 0, r, &cqitems, &cqf, &cqn)) {
                 s->match[m.index].unmet = 1;
                 continue;
             }
-            matched[kept++] = at(matched, k);
+            if (s->rule[r].first_decl) matched[kept++] = at(matched, k);
         }
-        if (cq_on) resize(matched, kept);
+        resize(matched, kept);
         /* the element's style: the one its matched rules under its parent's style made, or a new one */
         uint32_t ps = px ? at(nstyle, px) : 0;
         int reads = cq_on && css_cq_reads(&rule_cq, &matched);
@@ -10898,21 +11699,22 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         uint32_t p0 = (uint32_t)s->pstyle_len;
         for (uint32_t pk = CSS_PSEUDO_BEFORE; pk <= CSS_PSEUDO_PLACEHOLDER && len(pmatched); pk++) {
             clear(matched);
-            for (size_t q = 0; q < len(pmatched); q++) if (at(pmatched, q) >> 24 == pk) push(matched, at(pmatched, q) & 0xffffff);
+            for (size_t q = 0; q < len(pmatched); q++) if (at(pmatched, q) >> 32 == pk) push(matched, (uint32_t)at(pmatched, q));
             if (!len(matched)) continue;
             size_t pkept = 0;
             for (size_t q = 0; q < len(matched); q++) {
-                uint32_t r = at(matched, q);
+                uint32_t r = at(matched, q) & 0xffffff;
                 css_match_h m = match_new(s);
                 s->match[m.index].node = nh;
                 s->match[m.index].rule = r;
                 s->match[m.index].pseudo = (css_pseudo)pk;
+                s->match[m.index].proximity = css_match_prox(at(matched, q));
                 if (!cq_on) continue;
                 if (s->rule[r].container && !css_cq_rule_holds(s, doc, &nstyle, &ss.first, &noknown, env.rem, x, 1, r, &cqitems, &cqf, &cqn)) {
                     s->match[m.index].unmet = 1;
                     continue;
                 }
-                matched[pkept++] = r;
+                matched[pkept++] = at(matched, q);
             }
             if (cq_on) resize(matched, pkept);
             int preads = cq_on && css_cq_reads(&rule_cq, &matched);

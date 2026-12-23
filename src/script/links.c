@@ -8,9 +8,9 @@
    base URL of each classic script, which its import()s are resolved against: an external one's own
    URL, an inline one's document's base as it began.
 
-   The members of nodes that are URLs (script_link_get, script_link_set): the document's (URL,
-   documentURI, baseURI), and the elements' attributes read resolved, as HTML reflects them (href, src,
-   action, formAction, cite, poster, data, currentSrc). script.c's table of names has each of them. */
+   The members of nodes that are URLs (src/script/idl/links.pl): the document's (URL, documentURI, baseURI), a link's
+   parts, a form's action and a button's formAction, a base's href, an img's currentSrc; and script_link_attr, an
+   attribute read resolved, which every member that is one asks for (src/script/reflect.c). */
 #include <stdio.h>
 #include <string.h>
 #include <vector.pl>
@@ -23,6 +23,8 @@ amb_interface(script);
 #include "../js/js.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/links.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void script_url_part(const char *u, size_t n, int part, vector<char> *out);
@@ -321,7 +323,7 @@ void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out) {
 }
 
 /* an attribute of x as an absolute URL: the empty string without the attribute */
-static jv lk_attr(js_vm *vm, uint32_t x, const char *name) {
+jv script_link_attr(js_vm *vm, uint32_t x, const char *name) {
     const dom_document *d = vm->host->d;
     uint32_t at = sh_attr_z(d, x, name);
     if (!at) return jv_str(A_EMPTY);
@@ -331,10 +333,6 @@ static jv lk_attr(js_vm *vm, uint32_t x, const char *name) {
     append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
     lk_resolve(vm, base, data(v), len(v), &out);
     return sh_str(vm, data(out), len(out));
-}
-static int lk_one_of(const dom_document *d, uint32_t x, const char *const *names, size_t n) {
-    for (size_t i = 0; i < n; i++) if (sh_named(d, x, names[i])) return 1;
-    return 0;
 }
 /* an img's current source: the candidate its srcset or its picture chose, else its src */
 static jv lk_current_src(js_vm *vm, uint32_t x) {
@@ -346,27 +344,11 @@ static jv lk_current_src(js_vm *vm, uint32_t x) {
             append_range(u, text_ptr(l, l->resource[r].url), l->resource[r].url.len);
     if (len(u)) return sh_str(vm, data(u), len(u));
     uint32_t at = sh_attr_z(d, x, "src");
-    return at && d->attr[at].value.len ? lk_attr(vm, x, "src") : jv_str(A_EMPTY);
-}
-
-static const char *const lk_href[] = { "a", "area", "link" };
-static const char *const lk_src[] = { "img", "script", "iframe", "frame", "embed", "input", "video", "audio", "source", "track" };
-static const char *const lk_cite[] = { "blockquote", "q", "ins", "del" };
-/* the attribute a member of x reflects, 0 for none */
-static const char *lk_reflects(const dom_document *d, uint32_t x, uint32_t ln) {
-    if (ln == LN_HREF) return lk_one_of(d, x, lk_href, 3) || sh_named(d, x, "base") ? "href" : 0;
-    if (ln == LN_SRC) return lk_one_of(d, x, lk_src, 10) ? "src" : 0;
-    if (ln == LN_ACTION) return sh_named(d, x, "form") ? "action" : 0;
-    if (ln == LN_FORMACTION) return sh_named(d, x, "button") || sh_named(d, x, "input") ? "formaction" : 0;
-    if (ln == LN_CITE) return lk_one_of(d, x, lk_cite, 4) ? "cite" : 0;
-    if (ln == LN_POSTER) return sh_named(d, x, "video") ? "poster" : 0;
-    if (ln == LN_DATA) return sh_named(d, x, "object") ? "data" : 0;
-    return 0;
+    return at && d->attr[at].value.len ? script_link_attr(vm, x, "src") : jv_str(A_EMPTY);
 }
 
 /* ---- a link's parts (HTML 4.6.3, HTMLHyperlinkElementUtils): of an a or an area ---- */
 
-static int lk_link(const dom_document *d, uint32_t x) { return sh_named(d, x, "a") || sh_named(d, x, "area"); }
 /* its URL resolved: 0 with no href, or with one that is no URL */
 static int lk_link_url(js_vm *vm, uint32_t x, vector<char> *out) {
     const dom_document *d = vm->host->d;
@@ -383,30 +365,16 @@ static jv lk_part(js_vm *vm, uint32_t x, int part) {
     return len(t) ? sh_str(vm, data(t), len(t)) : jv_str(A_EMPTY);
 }
 /* a part set: its href is then the whole URL */
-static int lk_part_set(js_vm *vm, uint32_t x, int part, jv v) {
+static void lk_part_set(js_vm *vm, uint32_t x, int part, jv v) {
     dom_document *d = vm->host->d;
     vector<char> t, u, to;
-    if (part == URL_ORIGIN) return 1;
-    if (jv_is_sym(v)) {
-        static const char *const names[] = { "href", "protocol", "username", "password", "host", "hostname", "port", "pathname", "search", "hash", "origin" };
-        char msg[200];
-        snprintf(msg, sizeof msg, "Failed to set the '%s' property on '%s': Cannot convert a Symbol value to a string", names[part],
-                 sh_named(d, x, "a") ? "HTMLAnchorElement" : "HTMLAreaElement");
-        js_throw_msg(vm, vm->type_error_proto, msg);
-        return 0;
-    }
-    if (!sh_utf8(vm, v, &t)) return 0;
-    if (!lk_link_url(vm, x, &u) || !script_url_put(data(u), len(u), part, data(t), len(t), &to)) return 1;
+    if (jv_is_sym(v)) { idl_throw(vm, "Cannot convert a Symbol value to a string"); return; }
+    if (!sh_utf8(vm, v, &t)) return;
+    if (!lk_link_url(vm, x, &u) || !script_url_put(data(u), len(u), part, data(t), len(t), &to)) return;
     dom_set_attribute(d, node_handle(d, x), "href", 4, data(to), len(to));
-    return 1;
 }
-jv script_link_string(js_vm *vm, jv thisv) {
-    uint32_t x = sh_node(vm, thisv, 0);
-    int handled = 0;
-    if (vm->throwing) return JV_HOLE;
-    if (!x || !lk_link(vm->host->d, x)) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-    return script_link_get(vm, x, LN_HREF, &handled);
-}
+
+/* ---- the members (src/script/idl/links.pl) ---- */
 
 /* the document's URL, whole */
 static jv lk_page(js_vm *vm) {
@@ -414,61 +382,57 @@ static jv lk_page(js_vm *vm) {
     sh_page_url_v(vm, &u);
     return sh_str(vm, len(u) ? data(u) : "", len(u));
 }
-jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled) {
-    struct js_host *h = vm->host;
-    const dom_document *d = h->d;
+/* a base element's own URL: against the fallback base, that URL itself without one */
+static jv lk_base_href(js_vm *vm, uint32_t x) {
+    const dom_document *d = vm->host->d;
+    uint32_t at = sh_attr_z(d, x, "href");
     char u[8400];
-    *handled = 1;
-    if (ln >= LN_PART || ln == LN_TOSTRING) {
-        if (!lk_link(d, x)) { *handled = 0; return JV_UNDEF; }
-        return ln == LN_TOSTRING ? jv_obj(vm->web_protos[JW_LINK_STRING]) : lk_part(vm, x, (int)(ln - LN_PART));
-    }
-    if (ln == LN_BASEURI) { sh_base_url(vm, u, sizeof u); return sh_cstr(vm, u); }
-    if (d->node[x].kind == DOM_NODE_KIND_DOCUMENT) {
-        if (ln == LN_URL || ln == LN_DOCUMENTURI) return lk_page(vm);
-        *handled = 0;
-        return JV_UNDEF;
-    }
-    if (ln == LN_CURRENTSRC && (sh_named(d, x, "img") || sh_named(d, x, "video") || sh_named(d, x, "audio"))) return lk_current_src(vm, x);
-    const char *name = lk_reflects(d, x, ln);
-    if (!name) { *handled = 0; return JV_UNDEF; }
-    uint32_t at = sh_attr_z(d, x, name);
-    /* a form's action, a button's: the document's URL without one, or with an empty one */
-    if ((ln == LN_ACTION || ln == LN_FORMACTION) && (!at || !d->attr[at].value.len)) return lk_page(vm);
-    if (sh_named(d, x, "base")) {
-        /* a base element's own: against the fallback base, that URL itself without one */
-        vector<char> v, out;
-        if (at) append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-        lk_fallback(vm, u, sizeof u);
-        lk_resolve(vm, u, data(v), len(v), &out);
-        return sh_str(vm, data(out), len(out));
-    }
-    if (ln == LN_ACTION || ln == LN_FORMACTION) {
-        /* what is no URL, as Chromium writes one */
-        vector<char> v, out;
-        append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-        if (!script_url_resolve(vm, data(v), len(v), &out)) {
-            script_url_broken(vm, data(v), len(v), &out);
-            return sh_str(vm, len(out) ? data(out) : "", len(out));
-        }
-    }
-    return lk_attr(vm, x, name);
+    vector<char> v, out;
+    if (at) append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
+    lk_fallback(vm, u, sizeof u);
+    lk_resolve(vm, u, data(v), len(v), &out);
+    return sh_str(vm, data(out), len(out));
 }
+/* where a form goes: the document's URL without the attribute, or with an empty one; what is no URL as Chromium writes one */
+static jv lk_action(js_vm *vm, uint32_t x, const char *name) {
+    const dom_document *d = vm->host->d;
+    uint32_t at = sh_attr_z(d, x, name);
+    if (!at || !d->attr[at].value.len) return lk_page(vm);
+    vector<char> v, out;
+    append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
+    if (!script_url_resolve(vm, data(v), len(v), &out)) script_url_broken(vm, data(v), len(v), &out);
+    return sh_str(vm, len(out) ? data(out) : "", len(out));
+}
+/* a link's attribute's part of a URL: the facts give them in src/net/url.h's order */
+static int lk_which(uint32_t m) { return (int)(m - Link_protocol) + URL_PROTOCOL; }
 
-int script_link_set(js_vm *vm, uint32_t x, uint32_t ln, jv v, int *handled) {
-    dom_document *d = vm->host->d;
-    *handled = 1;
-    if (ln >= LN_PART) {
-        if (lk_link(d, x)) return lk_part_set(vm, x, (int)(ln - LN_PART), v);
-        *handled = 0;
-        return 1;
+jv script_links_get(js_vm *vm, uint32_t m, uint32_t o) {
+    uint32_t x = sh_node(vm, jv_obj(o), 1);
+    char u[8400];
+    if (!x) return JV_HOLE;
+    switch (m) {
+    case Node_baseURI: sh_base_url(vm, u, sizeof u); return sh_cstr(vm, u);
+    case Document_URL: return lk_page(vm);
+    case HTMLBaseElement_href: return lk_base_href(vm, x);
+    case HTMLFormElement_action: return lk_action(vm, x, "action");
+    case HTMLButtonElement_formAction: return lk_action(vm, x, "formaction");
+    case HTMLImageElement_currentSrc: return lk_current_src(vm, x);
+    default: return lk_part(vm, x, lk_which(m));
     }
-    /* those that have no setter */
-    if (ln == LN_BASEURI || ln == LN_URL || ln == LN_DOCUMENTURI || ln == LN_CURRENTSRC) return 1;
-    const char *name = d->node[x].kind == DOM_NODE_KIND_ELEMENT ? lk_reflects(d, x, ln) : 0;
-    if (!name) { *handled = 0; return 1; }
-    vector<char> t;
-    if (!sh_utf8(vm, v, &t)) return 0;
-    dom_set_attribute(d, node_handle(d, x), name, strlen(name), data(t), len(t));
-    return 1;
+}
+void script_links_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+    uint32_t x = sh_node(vm, jv_obj(o), 1);
+    if (!x) return;
+    if (m == HTMLBaseElement_href) sh_set_attr_v(vm, x, "href", v);
+    else if (m == HTMLFormElement_action) sh_set_attr_v(vm, x, "action", v);
+    else if (m == HTMLButtonElement_formAction) sh_set_attr_v(vm, x, "formaction", v);
+    else lk_part_set(vm, x, lk_which(m), v);
+}
+/* a link as a string: its href */
+jv script_links_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    (void)m;
+    (void)args;
+    (void)argc;
+    uint32_t x = sh_node(vm, jv_obj(o), 1);
+    return x ? script_link_attr(vm, x, "href") : JV_HOLE;
 }

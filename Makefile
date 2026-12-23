@@ -5,6 +5,7 @@
 #   make check          the toolchain against toolchain/pins
 #   make test           every gate, in order, stopping at the first RED (each gate's tests side by
 #                       side, AMB_JOBS at once)
+#   make idl            the interfaces' table from the facts of src/script/idl/ (the build does it when they changed)
 #   make golden         write tests/golden/ from the current generator and renderer (review the diff)
 #   make schema doc     the reasoning schemas and the contracts' references, in build/
 #
@@ -28,9 +29,9 @@ GEN := include/amb.pl include/amb.pl.h prolog/amb/gen_c.pl prolog/amb/contract.p
 
 # the units of the engine: the runtime, then each module's own; the tests link
 # these, and the command adds the shell's own
-UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms css/css css/cssom css/cssom_decl layout/layout layout/linebreak layout/ratio paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/base net/net a11y/a11y \
+UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms css/css css/nesting css/cssom css/cssom_decl layout/layout layout/linebreak layout/ratio layout/floats paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/base net/net a11y/a11y \
          js/vm js/compile js/builtins js/regexp js/normalize js/proxy js/typed js/bigint js/intl js/intl_data js/intl_tz js/tz_data js/module js/gc script/script script/view script/links script/url script/pairs script/location script/cors script/fetch script/input script/observe \
-         script/custom script/window script/frames script/cssom shell/frame
+         script/custom script/window script/frames script/cssom script/idl script/idl_table script/reflect script/elements shell/frame
 OBJS := $(UNITS:%=build/obj/%.o)
 # the system libraries the units link with: OpenSSL's, for https: (src/net/net.c);
 # the tests' links take them after the units
@@ -52,6 +53,18 @@ $(DEPS):
 -include $(wildcard $(DEPS))
 MACROED := $(patsubst %.d,%.o,$(shell grep -ls 'include/amb\.pl' $(DEPS)))
 $(MACROED): $(GEN) $(wildcard contracts/*.pl)
+
+# the interfaces' table and the units' cases (src/script/idl.h), written from the facts of src/script/idl/*.pl and
+# Chromium's dump: again when one of them changed, a file whose text is the same left alone
+IDL_FACTS := $(wildcard src/script/idl/*.pl)
+IDL_FILES := src/script/idl_table.c src/script/idl/interfaces.h $(IDL_FACTS:.pl=.h)
+.PHONY: idl
+idl: build/idl.stamp
+build/idl.stamp: $(IDL_FACTS) tests/chromium.idl tools/gen-idl.pl tools/gen-idl
+	@mkdir -p $(@D)
+	sh tools/gen-idl src/script
+	@touch $@
+$(IDL_FILES): build/idl.stamp ;@:
 
 build/ambitious: build/obj/shell/main.o $(OBJS)
 	$(AMB_CC) $^ $(AMB_LIBS) -o $@ < /dev/null

@@ -1,0 +1,40 @@
+<!DOCTYPE html><title>Custom elements over the interfaces, customised built-ins among them</title>
+<body><x-up id=up title=before></x-up><button is=x-btn id=b1>one</button>
+<script>
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
+function L(n) { var a = []; for (var i = 1; i < arguments.length; i++) a.push(T(arguments[i])); console.log(n + ' = ' + a.join(' | ')); }
+var $ = function (i) { return document.getElementById(i); };
+// a property given before the upgrade stays the element's own, over the class's accessor
+var up = $('up'); up.value = 'early'; up.title = 'set';
+class Up extends HTMLElement {
+  constructor() { super(); this.log = ['made']; if (this.hasOwnProperty('value')) { var v = this.value; delete this.value; this.value = v; } }
+  get value() { return 'value ' + this._v; } set value(v) { this._v = v; this.log.push('set ' + v); }
+  connectedCallback() { this.log.push('in ' + this.title); } disconnectedCallback() { this.log.push('out'); }
+}
+customElements.define('x-up', Up);
+L('upgraded', function () { return up.value + ' ' + up.log.join(); }, function () { return up instanceof Up && up.constructor === Up; }, function () { return Object.getOwnPropertyNames(up).join(); }, function () { return Object.prototype.toString.call(up); }, function () { up.remove(); return up.log.join(); });
+class Btn extends HTMLButtonElement {
+  get type() { return 'mine ' + super.type; } set type(v) { super.type = v; } get disabled() { return 'class ' + super.disabled; } focus() { return 'class focus'; }
+  get innerHTML() { return '[' + super.innerHTML + ']'; } set innerHTML(v) { super.innerHTML = v; } connectedCallback() { this.dataset.in = 'yes'; }
+}
+customElements.define('x-btn', Btn, { extends: 'button' });
+L('customised', function () { var b = $('b1'); return [b instanceof Btn, b instanceof HTMLButtonElement, b.type, b.disabled, b.focus(), b.innerHTML, b.dataset.in, b.constructor.name].join(); }, function () { var b = document.createElement('button', { is: 'x-btn' }); b.type = 'reset'; b.innerHTML = '<i>q</i>'; return b.type + b.outerHTML; }, function () { var b = new Btn(); return b.outerHTML + b.type; }, function () { return new (class extends HTMLButtonElement {})(); }, function () { return Object.prototype.toString.call(new Btn()); });
+L('of another element', function () { class A extends HTMLElement {} customElements.define('x-a', A, { extends: 'button' }); return new A(); }, function () { class B extends HTMLDivElement {} customElements.define('x-b', B); return new B(); }, function () { return customElements.get('x-btn') === Btn; }, function () { customElements.define('x-up', class extends HTMLElement {}); }, function () { customElements.define('x-c', Btn); }, function () { customElements.define('BAD', class extends HTMLElement {}); }, function () { customElements.define('x-d', {}); });
+// a mixin of classes, private names, statics, symbols
+var Named = function (B) { return class extends B { get kind() { return 'named ' + (super.kind || ''); } }; };
+class Priv extends Named(HTMLElement) { #n = 1; static make() { return new this(); } bump() { return ++this.#n; } static has(o) { return #n in o; } get [Symbol.toStringTag]() { return 'Priv'; } }
+customElements.define('x-priv', Priv);
+L('classes', function () { var p = Priv.make(); return p.kind + p.bump() + p.bump() + Priv.has(p) + Priv.has(up) + p; }, function () { return Object.getPrototypeOf(Priv.prototype).constructor.name; }, function () { return document.createElement('x-priv').localName; });
+// constructors of the page's called as functions, the old way, over Reflect.construct
+function Old() { var self = Reflect.construct(HTMLElement, [], new.target || Old); self.old = true; return self; }
+Old.prototype = Object.create(HTMLElement.prototype, { constructor: { value: Old }, title: { get: function () { return 'old title'; } } }); Object.setPrototypeOf(Old, HTMLElement);
+customElements.define('x-old', Old);
+L('without class', function () { var o = document.createElement('x-old'); return o.old + o.title + (o instanceof Old); }, function () { return new Old().localName; });
+// Babel's loops over a prototype chain, and an element's own accessors by a library
+L('observed properties', function () { var e = document.createElement('div'), seen = []; ['id', 'title', 'className'].forEach(function (k) { var p = e; while (p && !Object.getOwnPropertyDescriptor(p, k)) p = Object.getPrototypeOf(p); var d = Object.getOwnPropertyDescriptor(p, k); Object.defineProperty(e, k, { configurable: true, enumerable: d.enumerable, get: function () { return d.get.call(this); }, set: function (v) { seen.push(p.constructor.name + '.' + k + '=' + v); d.set.call(this, v); } }); }); e.id = 1; e.title = 2; e.className = 3; return seen.join() + e.outerHTML; });
+L('elements in a map', function () { var m = new Map([[$('b1'), 1]]), w = new WeakMap([[document, 2]]); return m.get(document.querySelector('button')) + w.get(document) + String(new Set([document.body, document.body]).size); });
+// a promise refused, the receiver's and the arguments' errors in it
+[customElements.whenDefined, function () { return CustomElementRegistry.prototype.whenDefined.call({}, 'x-y'); }, function () { return customElements.whenDefined(); }, function () { return customElements.whenDefined('X'); }].reduce(function (p, f, i) {
+  return p.then(function () { var r; try { r = f('x-y'); } catch (e) { console.log(i, 'threw', e.message); return; } console.log(i, String(r)); return r.then(function (v) { console.log(i, 'given', v); }, function (e) { console.log(i, e.name + ': ' + e.message); }); });
+}, Promise.resolve());
+</script>

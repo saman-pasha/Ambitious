@@ -10,7 +10,8 @@
 #   url-links: the parts of what an a or area names, read and set; what is no URL, in messages.
 # Then url-nav: each way to assign location or one of its parts, and the document it asks for
 # (url-nav.chromium, by tools/bench/navs.js); and a URL of 10 MB, its parts, its list and its
-# link, under a memory limit. As programs the same are held to node's answers (tests/js/url.js).
+# link, under a memory limit. As a program uses the two they are held to node's answers
+# (url-program.js in a page; url-program.node: TZ=UTC node tests/pages/url-program.js).
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-url.XXXXXX")
 unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
@@ -22,7 +23,7 @@ i=0
 while [ ! -s "$work/ports" ] && [ $i -lt 80 ]; do sleep 0.1; i=$((i + 1)); done
 read -r a b c < "$work/ports"
 canon() { sh "$AMB_ROOT/tests/net/corscanon.sh" "$1" "$a" "$b" "$c"; }
-console() { sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$1"; }
+console() { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$1"; }
 amb() { (ulimit -v 4000000; timeout 120 sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1); }
 for p in url-api url-params url-location url-links; do
   : > "$work/log"
@@ -41,6 +42,10 @@ sed 's/ .*//' "$pages/url-nav.chromium" | while read -r sel; do
 done | canon console > "$work/nav"
 if cmp -s "$pages/url-nav.chromium" "$work/nav"; then echo "url-nav: each of $(wc -l < "$work/nav" | tr -d ' ') assignments leads where Chromium's does"
 else echo "url-nav: differs"; diff "$pages/url-nav.chromium" "$work/nav"; fi
+amb script "http://127.0.0.1:$a/url-program.html" > "$work/raw"
+console "$work/raw" > "$work/program"
+if cmp -s "$pages/url-program.node" "$work/program"; then echo "url-program: the same $(wc -l < "$work/program" | tr -d ' ') lines as node's"
+else echo "url-program: differs from node's"; diff "$pages/url-program.node" "$work/program"; fi
 echo "-- a URL of 10 MB, under a limit of 4 GB:"
 amb script "http://127.0.0.1:$a/url-hostile.html" > "$work/raw"
 console "$work/raw" | canon console | cut -c1-200

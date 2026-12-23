@@ -7,9 +7,9 @@
 # decoded it. The requests are sorted by path (a browser asks for a page's parts in an order of
 # its own). Written alike on both sides: the browser's own name and version (user-agent,
 # sec-ch-ua), and in accept the formats Ambitious does not offer, the painter drawing none of
-# them (image/avif, image/svg+xml, application/signed-exchange: src/net/net.c's
-# net_accepts). A favicon's request is dropped, and the log's other lines (connections, the
-# other frames, HPACK's table) left out.
+# them (image/avif, application/signed-exchange: src/net/net.c's net_accepts). A favicon's
+# request is dropped, and the log's other lines (connections, the other frames, HPACK's table)
+# left out.
 tab=$(printf '\t')
 awk -v OFS="$tab" '
   /^-- [0-9]+ / { v = $2 + 0; print v, "", 0, $0; skip = 1; next }
@@ -32,6 +32,6 @@ awk -v OFS="$tab" '
     line = $0
     if (line ~ /^  user-agent: /) line = "  user-agent: (the browser'"'"'s)"
     if (line ~ /^  sec-ch-ua: /) line = "  sec-ch-ua: (the browser'"'"'s)"
-    if (line ~ /^  accept: /) { gsub(/image\/avif,|image\/svg\+xml,|,application\/signed-exchange;v=b3;q=0\.7/, "", line) }
+    if (line ~ /^  accept: /) { gsub(/image\/avif,|,application\/signed-exchange;v=b3;q=0\.7/, "", line) }
     print v, p, n++, line }
 ' | sort -t "$tab" -k1,1n -k2,2 -k3,3n | cut -f4-
