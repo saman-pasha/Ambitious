@@ -435,8 +435,8 @@ struct js_host {
        had it at the last look */
     uint32_t pt_on, pt_pos;
     /* the attributes that are nodes (src/script/attrs.c), on once there is one, the DOM's log read as far as at_pos for
-       those that went; the log's part that copied a template's contents, whose custom elements wait (custom.c) */
-    uint32_t at_on, at_pos, ce_from, ce_to;
+       those that went */
+    uint32_t at_on, at_pos;
     vector<sh_attr_node> at_nodes;
     vector<sh_part_event> pt_events;
     vector<uint32_t> pt_links, pt_there;

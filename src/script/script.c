@@ -223,10 +223,11 @@ uint32_t script_iface(js_vm *vm, uint32_t x) {
     dom_node_kind k = d->node[x].kind;
     if (k == DOM_NODE_KIND_TEXT) return IDL_Text;
     if (k == DOM_NODE_KIND_COMMENT) return IDL_Comment;
-    if (k == DOM_NODE_KIND_DOCUMENT) return IDL_HTMLDocument;
+    if (k == DOM_NODE_KIND_DOCUMENT) return dom_xml(d, x) ? IDL_XMLDocument : IDL_HTMLDocument;
     if (k == DOM_NODE_KIND_FRAGMENT) return script_shadow_host(d, x) ? IDL_ShadowRoot : IDL_DocumentFragment;
     if (k != DOM_NODE_KIND_ELEMENT) return IDL_DocumentType;
     if (d->node[x].ns == DOM_NAMESPACE_MATHML) return IDL_MathMLElement;
+    if (d->node[x].ns == DOM_NAMESPACE_OTHER) return IDL_Element;
     int svg = d->node[x].ns == DOM_NAMESPACE_SVG;
     size_t at = (size_t)d->node[x].name * 2 + (size_t)svg;
     if (at >= len(h->idl_tags)) resize(h->idl_tags, at + 64, 0u);
@@ -371,19 +372,12 @@ int sh_connected(const dom_document *d, uint32_t x) {
     while (x && x != 1) x = d->node[x].parent;
     return x == 1;
 }
-/* the document's element of a name, under its root element (body, head) */
-uint32_t sh_doc_child(const dom_document *d, const char *name) {
-    uint32_t html = sh_elem_child(d, 1, 0);
-    if (!html) return 0;
-    for (uint32_t c = d->node[html].first_child; c; c = d->node[c].next_sibling) if (sh_named(d, c, name)) return c;
-    return 0;
-}
 
-/* an element's tagName: its qualified name, an HTML element's upper-cased */
+/* an element's tagName: its qualified name, an HTML element's upper-cased, but in an XML document */
 static jv sh_tag_name(js_vm *vm, const dom_document *d, uint32_t x) {
     vector<char> b;
     script_qname(d, x, &b);
-    if (d->node[x].ns == DOM_NAMESPACE_HTML) for (size_t i = 0; i < len(b); i++) if (b[i] >= 'a' && b[i] <= 'z') b[i] = (char)(b[i] - 32);
+    if (d->node[x].ns == DOM_NAMESPACE_HTML && !dom_xml(d, x)) for (size_t i = 0; i < len(b); i++) if (b[i] >= 'a' && b[i] <= 'z') b[i] = (char)(b[i] - 32);
     return sh_str(vm, data(b), len(b));
 }
 
@@ -395,20 +389,25 @@ dom_status sh_detach(dom_document *d, uint32_t child) {
     if (!p) return DOM_OK;
     return dom_remove_child(d, node_handle(d, p), node_handle(d, child));
 }
+/* whether child may be one of parent's: a document's children are looked at by script_document_takes, a doctype is no other's */
+static int sh_may_hold(const dom_document *d, uint32_t parent, uint32_t child) {
+    dom_node_kind p = d->node[parent].kind, c = d->node[child].kind;
+    if (p == DOM_NODE_KIND_DOCUMENT) return c != DOM_NODE_KIND_DOCUMENT;
+    return (p == DOM_NODE_KIND_ELEMENT || p == DOM_NODE_KIND_FRAGMENT) && c != DOM_NODE_KIND_DOCUMENT && c != DOM_NODE_KIND_DOCTYPE;
+}
 /* child inserted into parent before before (0: at the end), moved there if it was elsewhere */
 static dom_status sh_insert(dom_document *d, uint32_t parent, uint32_t child, uint32_t before) {
-    if (child == before) return DOM_OK;
-    if (d->node[child].kind == DOM_NODE_KIND_DOCUMENT) return DOM_WRONG_KIND;
     if (children_inclusive_ancestor(d, child, parent)) return DOM_WOULD_CYCLE;
     if (before && d->node[before].parent != parent) return DOM_NOT_A_CHILD;
-    if (parent != 1 && !sh_is_elem(d, parent) && d->node[parent].kind != DOM_NODE_KIND_FRAGMENT) return DOM_WRONG_KIND;
+    if (!sh_may_hold(d, parent, child)) return DOM_WRONG_KIND;
+    if (child == before) return DOM_OK;
     dom_status st = sh_detach(d, child);
     if (st != DOM_OK) return st;
     if (before) return dom_insert_before(d, node_handle(d, parent), node_handle(d, child), node_handle(d, before));
     return dom_append_child(d, node_handle(d, parent), node_handle(d, child));
 }
 /* every child of x out (kept, parentless, for a script that holds them) */
-static void sh_empty(dom_document *d, uint32_t x) {
+void script_empty(dom_document *d, uint32_t x) {
     while (d->node[x].first_child) {
         uint32_t c = d->node[x].first_child;
         if (dom_remove_child(d, node_handle(d, x), node_handle(d, c)) != DOM_OK) break;
@@ -419,7 +418,7 @@ static void sh_set_text(dom_document *d, uint32_t x, const char *t, size_t n) {
     dom_node_kind k = d->node[x].kind;
     if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) { dom_set_data(d, node_handle(d, x), t, n); return; }
     if (k != DOM_NODE_KIND_ELEMENT && k != DOM_NODE_KIND_FRAGMENT) return;
-    sh_empty(d, x);
+    script_empty(d, x);
     if (!n) return;
     dom_node_h tn = dom_create_text(d, t, n);
     dom_append_child(d, node_handle(d, x), tn);
@@ -428,7 +427,7 @@ static void sh_set_text(dom_document *d, uint32_t x, const char *t, size_t n) {
 /* a copy of node x of the document from, made in to (with its subtree when deep): its index.
    An element keeps its namespace and its attributes theirs; a template's copy has a copy of
    its contents when deep */
-static uint32_t sh_import(dom_document *to, const dom_document *from, uint32_t x, int deep) {
+uint32_t script_import(dom_document *to, const dom_document *from, uint32_t x, int deep) {
     dom_node_kind k = from->node[x].kind;
     dom_node_h h = { 0, 0, 0 };
     if (k == DOM_NODE_KIND_ELEMENT) {
@@ -459,7 +458,7 @@ static uint32_t sh_import(dom_document *to, const dom_document *from, uint32_t x
             dom_shadow o = from->shadow[q];
             dom_node_h r = dom_attach_shadow(to, h, o.mode, o.assignment, o.delegates_focus, o.clonable, o.serializable, o.declarative);
             for (uint32_t c = r.index ? from->node[sr].first_child : 0; c; c = from->node[c].next_sibling) {
-                uint32_t y = sh_import(to, from, c, 1);
+                uint32_t y = script_import(to, from, c, 1);
                 if (y) dom_append_child(to, r, node_handle(to, y));
             }
             break;
@@ -467,7 +466,7 @@ static uint32_t sh_import(dom_document *to, const dom_document *from, uint32_t x
         uint32_t fc = from->node[x].content, tc = to->node[h.index].content;
         if (deep && fc && tc)
             for (uint32_t c = from->node[fc].first_child; c; c = from->node[c].next_sibling) {
-                uint32_t y = sh_import(to, from, c, 1);
+                uint32_t y = script_import(to, from, c, 1);
                 if (y) dom_append_child(to, node_handle(to, tc), node_handle(to, y));
             }
     } else if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) {
@@ -475,10 +474,17 @@ static uint32_t sh_import(dom_document *to, const dom_document *from, uint32_t x
         append_range(t, text_ptr(from, from->node[x].data), from->node[x].data.len);
         h = k == DOM_NODE_KIND_TEXT ? dom_create_text(to, data(t), len(t)) : dom_create_comment(to, data(t), len(t));
     } else if (k == DOM_NODE_KIND_FRAGMENT) h = dom_create_fragment(to);
-    else return 0;
+    else if (k == DOM_NODE_KIND_DOCTYPE) {
+        vector<char> nm, pub, sys;
+        append_range(nm, names_ptr(from, from->node[x].name), names_len(from, from->node[x].name));
+        append_range(pub, text_ptr(from, from->node[x].public_id), from->node[x].public_id.len);
+        append_range(sys, text_ptr(from, from->node[x].system_id), from->node[x].system_id.len);
+        h = dom_create_doctype(to, len(nm) ? data(nm) : "", len(nm), len(pub) ? data(pub) : "", len(pub), len(sys) ? data(sys) : "", len(sys),
+                               from->node[x].doctype_ids);
+    } else return 0;
     if (deep) {
         for (uint32_t c = from->node[x].first_child; c; c = from->node[c].next_sibling) {
-            uint32_t y = sh_import(to, from, c, 1);
+            uint32_t y = script_import(to, from, c, 1);
             if (y) dom_append_child(to, h, node_handle(to, y));
         }
     }
@@ -486,43 +492,45 @@ static uint32_t sh_import(dom_document *to, const dom_document *from, uint32_t x
 }
 
 static uint32_t sh_inputs(struct js_host *h);
-static void sh_start_all(struct js_host *h, uint32_t x);
 /* html parsed as a fragment (HTML 13.4) and its nodes inserted into parent before before (0: at the end). The parser's
-   context is parent, by its name and namespace, a shadow root's its host; its document is in quirks mode when the page
-   is (no DOCTYPE). The nodes are copied over; a template's go into its contents */
-static void sh_insert_html(js_vm *vm, uint32_t parent, uint32_t before, const char *html, size_t n) {
+   context is the element context, by its name and namespace, a shadow root's its host; its document is in quirks mode when
+   context's is, and has no scripts where the nodes go into a template's contents or a further document (a noscript's
+   content is then elements). The nodes are copied over */
+static void sh_insert_html(js_vm *vm, uint32_t context, uint32_t parent, uint32_t before, const char *html, size_t n) {
     dom_document *d = vm->host->d;
     dom_document f;
     html_parser hp;
     dom_init(&f, 2);
     html_init(&hp, 2);
-    if (d->node[1].mode == DOM_DOCUMENT_MODE_QUIRKS) f.node[1].mode = DOM_DOCUMENT_MODE_QUIRKS;
+    if (dom_quirks(d, context)) f.node[1].mode = DOM_DOCUMENT_MODE_QUIRKS;
     vector<char> ctx;
-    uint32_t cx = script_shadow_host(d, parent) ? d->node[parent].host : parent;
+    uint32_t cx = script_shadow_host(d, context) ? d->node[context].host : context;
     if (d->node[cx].kind == DOM_NODE_KIND_ELEMENT) {
         if (d->node[cx].ns == DOM_NAMESPACE_SVG) append_range(ctx, "svg ", 4);
         else if (d->node[cx].ns == DOM_NAMESPACE_MATHML) append_range(ctx, "math ", 5);
         append_range(ctx, names_ptr(d, d->node[cx].name), names_len(d, d->node[cx].name));
     } else append_range(ctx, "body", 4);
+    int scripting = html_scripting_flag;
+    if (!dom_of_page(d, parent) || script_in_template(d, parent)) html_set_scripting(0);
     html_parse_fragment(&hp, &f, data(ctx), len(ctx), html, n);
-    uint32_t into = d->node[parent].content && !before ? d->node[parent].content : parent;
+    html_set_scripting(scripting);
     for (uint32_t c = f.node[1].first_child; c; c = f.node[c].next_sibling) {
-        uint32_t y = sh_import(d, &f, c, 1);
+        uint32_t y = script_import(d, &f, c, 1);
         if (!y) continue;
         /* a script the fragment parser made never runs (HTML 13.4) */
-        sh_start_all(vm->host, y);
-        if (before) dom_insert_before(d, node_handle(d, into), node_handle(d, y), node_handle(d, before));
-        else dom_append_child(d, node_handle(d, into), node_handle(d, y));
+        script_never(vm->host, y);
+        if (before) dom_insert_before(d, node_handle(d, parent), node_handle(d, y), node_handle(d, before));
+        else dom_append_child(d, node_handle(d, parent), node_handle(d, y));
         if (sh_inputs(vm->host)) form_inserted(d, y);
     }
 }
 
 /* the scripts' machinery (with the page's scripts, below): started flags, a script
    element prepared, an insertion that prepares what it connected, document.write */
-static void sh_start_all(struct js_host *h, uint32_t x);
 static void sh_start_like(struct js_host *h, uint32_t from, uint32_t to);
 static void sh_prepare(js_vm *vm, uint32_t x, script_insertion how);
 static dom_status sh_insert_vm(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before);
+static dom_status sh_put(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before);
 static jv sh_write(js_vm *vm, uint32_t args, uint32_t argc, int line);
 static void sh_open(js_vm *vm);
 
@@ -966,7 +974,7 @@ static int sh_labelable(const dom_document *d, uint32_t x) {
     return sh_named(d, x, "button") || sh_named(d, x, "meter") || sh_named(d, x, "output") || sh_named(d, x, "progress") ||
            sh_named(d, x, "select") || sh_named(d, x, "textarea");
 }
-/* a label's labeled control: the first element in tree order of its for's id when that is
+/* a label's labeled control: the first element of its tree of its for's id when that is
    labelable, else (no for) its first labelable descendant; 0 when none */
 static uint32_t sh_labeled(const dom_document *d, uint32_t lab) {
     uint32_t f = sh_attr_z(d, lab, "for");
@@ -977,7 +985,8 @@ static uint32_t sh_labeled(const dom_document *d, uint32_t lab) {
     vector<char> id;
     append_range(id, text_ptr(d, d->attr[f].value), d->attr[f].value.len);
     if (!len(id)) return 0;
-    for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1))
+    uint32_t r = dom_tree_root(d, lab);
+    for (uint32_t c = sh_next_in(d, r, r); c; c = sh_next_in(d, c, r))
         if (sh_is_elem(d, c) && sh_attr_is(d, c, "id", data(id), len(id))) return sh_labelable(d, c) ? c : 0;
     return 0;
 }
@@ -1280,7 +1289,7 @@ static double sh_client(js_vm *vm, uint32_t x, uint32_t which) {
     sh_view(vm);
     double bb[4], br[4];
     if (!script_view_border_box(h, x, bb) || !script_view_borders(h, x, br)) return 0;
-    uint32_t vx = d->node[1].mode == DOM_DOCUMENT_MODE_QUIRKS ? sh_doc_child(d, "body") : sh_elem_child(d, 1, 0);
+    uint32_t vx = d->node[1].mode == DOM_DOCUMENT_MODE_QUIRKS ? script_document_part(d, 1, 1) : sh_elem_child(d, 1, 0);
     if (x == vx && which >= 2) return which == 2 ? h->view_w : h->view_h;
     if (which == 0) return sh_round(br[3]);
     if (which == 1) return sh_round(br[0]);
@@ -1384,16 +1393,17 @@ static int sh_lc_holds(const struct js_host *h, const sh_list *l, uint32_t c) {
     case LC_CHILD_NODES: case LC_CHILDREN: return 1;
     case LC_BY_TAG:
         if (l->klen == 1 && key[0] == '*') return 1;
-        /* an HTML element by its name lower-cased, a foreign one by the name as given; one with a prefix by both */
+        /* an HTML element by its name lower-cased, a foreign one, or any of an XML document, by the name as given; one with a
+           prefix by both */
         if (d->node[c].public_id.len) {
             vector<char> q;
             script_qname(d, c, &q);
             if (len(q) != l->klen) return 0;
-            int low = d->node[c].ns == DOM_NAMESPACE_HTML;
+            int low = d->node[c].ns == DOM_NAMESPACE_HTML && !dom_xml(d, c);
             for (size_t i = 0; i < len(q); i++) if (q[i] != (low && key[i] >= 'A' && key[i] <= 'Z' ? key[i] + 32 : key[i])) return 0;
             return 1;
         }
-        if (d->node[c].ns == DOM_NAMESPACE_HTML) return l->lower && d->node[c].name == l->lower;
+        if (d->node[c].ns == DOM_NAMESPACE_HTML && !dom_xml(d, c)) return l->lower && d->node[c].name == l->lower;
         return l->given && d->node[c].name == l->given;
     case LC_BY_CLASS: {
         uint32_t at = sh_attr_z(d, c, "class");
@@ -1406,7 +1416,7 @@ static int sh_lc_holds(const struct js_host *h, const sh_list *l, uint32_t c) {
             size_t b = i;
             while (i < l->klen && !sh_ws(key[i])) i++;
             if (i == b) break;
-            if (!sh_has_token_in(s, sn, key + b, i - b, d->node[1].mode == DOM_DOCUMENT_MODE_QUIRKS)) return 0;
+            if (!sh_has_token_in(s, sn, key + b, i - b, dom_quirks(d, c))) return 0;
             any = 1;
         }
         return any;
@@ -1447,10 +1457,12 @@ uint32_t sh_prev_in(const dom_document *d, uint32_t c, uint32_t scope) {
     while (d->node[p].last_child) p = d->node[p].last_child;
     return p;
 }
-/* the subtree a collection's items are found in: its root's, the document's for a form's
-   elements when the form is in it (a control's form attribute names its form from anywhere) */
+/* the subtree a collection's items are found in: its root's, a document's for a form's
+   elements when the form is in one (a control's form attribute names its form from anywhere) */
 static uint32_t sh_lc_scope(const struct js_host *h, const sh_list *l) {
-    return l->kind == LC_FORM_ELEMENTS && sh_named(h->d, l->root, "form") && sh_connected(h->d, l->root) ? 1 : l->root;
+    if (l->kind != LC_FORM_ELEMENTS || !sh_named(h->d, l->root, "form")) return l->root;
+    uint32_t r = dom_tree_root(h->d, l->root);
+    return h->d->node[r].kind == DOM_NODE_KIND_DOCUMENT ? r : l->root;
 }
 /* the collection's item after c in its order (its first when c is 0), and before c: 0 when none */
 static uint32_t sh_lc_next(const struct js_host *h, const sh_list *l, uint32_t c) {
@@ -1611,11 +1623,6 @@ jv sh_text_get(js_vm *vm, uint32_t x) {
     sh_text_of(vm->host->d, x, &t);
     return sh_str(vm, data(t), len(t));
 }
-/* the document's title element: its first connected one, 0 for none */
-static uint32_t sh_title(const dom_document *d) {
-    for (uint32_t y = 1; y < d->node_len; y++) if (d->node[y].live && sh_named(d, y, "title") && sh_connected(d, y)) return y;
-    return 0;
-}
 /* scrollWidth (which 2) and scrollHeight (3): the viewport does not scroll, so the root's is the page's, at least the
    viewport's; an element's its padding box's */
 static double sh_scroll_size(js_vm *vm, uint32_t x, uint32_t which) {
@@ -1653,10 +1660,10 @@ static jv sh_document_get(js_vm *vm, uint32_t m, uint32_t x) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     switch (m) {
-    case Document_documentElement: return sh_wrap(vm, sh_elem_child(d, 1, 0));
-    case Document_body: return sh_wrap(vm, sh_doc_child(d, "body"));
-    case Document_head: return sh_wrap(vm, sh_doc_child(d, "head"));
-    case Document_title: { uint32_t t = sh_title(d); return t ? sh_text_get(vm, t) : jv_str(A_EMPTY); }
+    case Document_documentElement: return sh_wrap(vm, sh_elem_child(d, x, 0));
+    case Document_body: return sh_wrap(vm, script_document_part(d, x, 1));
+    case Document_head: return sh_wrap(vm, script_document_part(d, x, 0));
+    case Document_title: return script_document_title(vm, x);
     case Document_readyState: return sh_cstr(vm, h->ready >= 3 ? "complete" : h->ready == 2 ? "interactive" : "loading");
     case Document_forms: return sh_collection(vm, x, LC_FORMS);
     case Document_images: return sh_collection(vm, x, LC_IMAGES);
@@ -1679,8 +1686,9 @@ static jv sh_node_get(js_vm *vm, uint32_t m, uint32_t x) {
                       k == DOM_NODE_KIND_FRAGMENT ? 11 : 10);
     case Node_nodeName:
         if (el) return sh_tag_name(vm, d, x);
+        if (k == DOM_NODE_KIND_DOCTYPE) return sh_name(vm, d, d->node[x].name);
         return sh_cstr(vm, k == DOM_NODE_KIND_TEXT ? "#text" : k == DOM_NODE_KIND_COMMENT ? "#comment" : k == DOM_NODE_KIND_DOCUMENT ? "#document" :
-                           k == DOM_NODE_KIND_FRAGMENT ? "#document-fragment" : "html");
+                           "#document-fragment");
     case Node_textContent: return el || text || k == DOM_NODE_KIND_FRAGMENT ? sh_text_get(vm, x) : JV_NULL;
     case Node_nodeValue: case CharacterData_data: return text ? sh_span(vm, d, d->node[x].data) : JV_NULL;
     case CharacterData_length: { jv s = sh_span(vm, d, d->node[x].data); return jv_num(vm->strs[jv_idx(s)].len); }
@@ -1691,8 +1699,8 @@ static jv sh_node_get(js_vm *vm, uint32_t m, uint32_t x) {
     case Node_nextSibling: return sh_wrap(vm, d->node[x].next_sibling);
     case Node_previousSibling: return sh_wrap(vm, d->node[x].prev_sibling);
     case Node_childNodes: return sh_collection(vm, x, LC_CHILD_NODES);
-    case Node_ownerDocument: return k == DOM_NODE_KIND_DOCUMENT ? JV_NULL : sh_wrap(vm, 1);
-    case Node_isConnected: return jv_bool(sh_connected(d, x));
+    case Node_ownerDocument: return k == DOM_NODE_KIND_DOCUMENT ? JV_NULL : sh_wrap(vm, dom_document_of(d, x));
+    case Node_isConnected: return jv_bool(script_root_document(d, x) != 0);
     case ParentNode_children: return sh_collection(vm, x, LC_CHILDREN);
     case ParentNode_firstElementChild: return sh_wrap(vm, sh_elem_child(d, x, 0));
     case ParentNode_lastElementChild: return sh_wrap(vm, sh_elem_child(d, x, 1));
@@ -1939,28 +1947,27 @@ void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     case Element_innerHTML: {
         vector<char> t;
         if (v != JV_NULL && !sh_utf8(vm, v, &t)) return;
-        sh_empty(d, d->node[x].content ? d->node[x].content : x);
-        sh_insert_html(vm, x, 0, data(t), len(t));
+        uint32_t into = d->node[x].content ? d->node[x].content : x;      /* a template's go into its contents */
+        script_empty(d, into);
+        sh_insert_html(vm, x, into, 0, data(t), len(t));
         return;
     }
     case Element_outerHTML: {
         vector<char> t;
         if (v != JV_NULL && !sh_utf8(vm, v, &t)) return;
         uint32_t p = d->node[x].parent;
-        if (!p) { idl_throw_dom(vm, "NoModificationAllowedError", "This element has no parent node."); return; }
-        sh_insert_html(vm, p, x, data(t), len(t));
+        if (!p) return;
+        if (d->node[p].kind == DOM_NODE_KIND_DOCUMENT) {
+            idl_throw_dom(vm, "NoModificationAllowedError", "This element's parent is a Document, which may not be modified.");
+            return;
+        }
+        sh_insert_html(vm, p, p, x, data(t), len(t));
         dom_remove_child(d, node_handle(d, p), node_handle(d, x));
         return;
     }
     case Element_classList: sh_set_attr_v(vm, x, "class", v); return;
-    case Document_title: {
-        /* its title element's text */
-        uint32_t t = sh_title(d);
-        vector<char> s;
-        if (!sh_utf8(vm, v, &s)) return;
-        if (t) sh_set_text(d, t, data(s), len(s));
-        return;
-    }
+    case Document_title: script_document_set_title(vm, x, v); return;
+    case Document_body: script_document_set_body(vm, x, v); return;
     default: return;
     }
 }
@@ -2094,6 +2101,7 @@ void script_after_call(js_vm *vm) {
 
 /* child's insertion into parent refused, in Chromium's words */
 static jv sh_refused(js_vm *vm, dom_status st, uint32_t parent, uint32_t child) {
+    if (vm->throwing) return JV_HOLE;      /* a document said what it does not take */
     dom_node_kind k = vm->host->d->node[parent].kind;
     if (st == DOM_NOT_A_CHILD) return idl_throw_dom(vm, "NotFoundError", "The node before which the new node is to be inserted is not a child of this node.");
     if (st != DOM_WRONG_KIND || k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT || k == DOM_NODE_KIND_DOCTYPE) return sh_status(vm, st);
@@ -2113,25 +2121,51 @@ int script_insert(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before) {
     if (st != DOM_OK) sh_refused(vm, st, parent, child);
     return st == DOM_OK;
 }
-/* a copy of the node x, what is in it too when deep, with what its scripts and its fields are (DOM 4.5, clone a node).
-   now: its custom elements are upgraded when the call ends, else each when it comes into the page */
-uint32_t script_copy(js_vm *vm, uint32_t x, int deep, int now) {
+/* a copy of the node x, what is in it too when deep, with what its scripts and its fields are (DOM 4.5, clone a node), the
+   document doc's (0: that of x): in another than the page's its custom elements wait until they come into the page */
+uint32_t script_copy(js_vm *vm, uint32_t x, int deep, uint32_t doc) {
     struct js_host *h = vm->host;
-    uint32_t from = (uint32_t)h->d->mutation_len, c = sh_import(h->d, h->d, x, deep);
+    if (h->d->node[x].kind == DOM_NODE_KIND_DOCUMENT) return script_document_copy(vm, x, deep);
+    if (!doc) doc = dom_document_of(h->d, x);
+    uint32_t c = script_own(h->d, doc, script_import(h->d, h->d, x, deep));
     if (!c) return 0;
-    if (!now) { h->ce_from = from; h->ce_to = (uint32_t)h->d->mutation_len; }
     sh_start_like(h, x, c);
     sh_clone_state(vm, x, c);
     return c;
 }
-/* nodes put into parent before at, in their order: 1, or 0 with the refusal thrown */
+/* the nodes as one, as the standard has it (DOM 4.2.6, convert nodes into a node): the one there is, else a new fragment
+   they are moved into; 0 with the refusal thrown */
+static uint32_t sh_as_one(js_vm *vm, const vector<uint32_t> *ns) {
+    if (len(*ns) == 1) return (*ns)[0];
+    dom_node_h f = dom_create_fragment(vm->host->d);
+    for (size_t i = 0; i < len(*ns); i++) if (!script_insert(vm, f.index, (*ns)[i], 0)) return 0;
+    return f.index;
+}
+/* nodes put into parent before at, in their order: 1, or 0 with the refusal thrown. Into a document as one: it takes all
+   or none of them */
 static int sh_insert_all(js_vm *vm, uint32_t parent, const vector<uint32_t> *ns, uint32_t at) {
     dom_document *d = vm->host->d;
+    if (d->node[parent].kind == DOM_NODE_KIND_DOCUMENT && len(*ns) > 1) {
+        uint32_t one = sh_as_one(vm, ns);
+        return one && script_insert(vm, parent, one, at);
+    }
     for (size_t i = 0; i < len(*ns); i++) {
         dom_status st = sh_insert_vm(vm, parent, (*ns)[i], at == (*ns)[i] ? d->node[at].next_sibling : at);
         if (st != DOM_OK) { sh_refused(vm, st, parent, (*ns)[i]); return 0; }
     }
     return 1;
+}
+/* old, a child of p, replaced by nw: 1, or 0 with the refusal thrown before anything moved */
+static int sh_replace(js_vm *vm, uint32_t p, uint32_t nw, uint32_t old) {
+    dom_document *d = vm->host->d;
+    dom_status st = children_inclusive_ancestor(d, nw, p) ? DOM_WOULD_CYCLE : sh_may_hold(d, p, nw) ? DOM_OK : DOM_WRONG_KIND;
+    if (st == DOM_OK && d->node[p].kind == DOM_NODE_KIND_DOCUMENT && !script_document_takes(vm, p, nw, 0, old)) return 0;
+    uint32_t next = d->node[old].next_sibling;
+    if (next == nw) next = d->node[nw].next_sibling;
+    if (st == DOM_OK) st = dom_remove_child(d, node_handle(d, p), node_handle(d, old));
+    if (st == DOM_OK) st = sh_put(vm, p, nw, next);
+    if (st != DOM_OK) sh_refused(vm, st, p, nw);
+    return st == DOM_OK;
 }
 static jv sh_replace_child(js_vm *vm, uint32_t x, jv a0, jv a1) {
     dom_document *d = vm->host->d;
@@ -2141,12 +2175,7 @@ static jv sh_replace_child(js_vm *vm, uint32_t x, jv a0, jv a1) {
     if (!old) return JV_HOLE;
     if (d->node[old].parent != x) return idl_throw_dom(vm, "NotFoundError", "The node to be replaced is not a child of this node.");
     if (nw == old) return a1;
-    if (children_inclusive_ancestor(d, nw, x)) return sh_status(vm, DOM_WOULD_CYCLE);
-    uint32_t next = d->node[old].next_sibling;
-    if (next == nw) next = d->node[nw].next_sibling;
-    dom_status st = dom_remove_child(d, node_handle(d, x), node_handle(d, old));
-    if (st == DOM_OK) st = sh_insert_vm(vm, x, nw, next);
-    return st == DOM_OK ? a1 : sh_refused(vm, st, x, nw);
+    return sh_replace(vm, x, nw, old) ? a1 : JV_HOLE;
 }
 /* before, after, replaceWith (DOM 4.2.8) */
 static jv sh_beside(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
@@ -2155,6 +2184,10 @@ static jv sh_beside(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t a
     vector<uint32_t> ns;
     if (!sh_arg_nodes(vm, args, argc, &ns)) return JV_HOLE;
     if (!p) return JV_UNDEF;
+    if (m == ChildNode_replaceWith && d->node[p].kind == DOM_NODE_KIND_DOCUMENT) {
+        uint32_t one = sh_as_one(vm, &ns);
+        return !one || (one != x && !sh_replace(vm, p, one, x)) ? JV_HOLE : JV_UNDEF;
+    }
     uint32_t at = m == ChildNode_before ? x : d->node[x].next_sibling;
     /* the reference not among those moved */
     for (int moved = 1; moved && at; ) {
@@ -2178,7 +2211,14 @@ static jv sh_children(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t
     if (m == ParentNode_replaceChildren) {
         /* none of them may hold x */
         for (size_t i = 0; i < len(ns); i++) if (children_inclusive_ancestor(d, ns[i], x)) return sh_status(vm, DOM_WOULD_CYCLE);
-        sh_empty(d, x);
+        if (d->node[x].kind == DOM_NODE_KIND_DOCUMENT && len(ns)) {
+            /* it takes them or not as it is, what goes still there */
+            uint32_t one = sh_as_one(vm, &ns);
+            if (!one || !script_document_takes(vm, x, one, 0, 0)) return JV_HOLE;
+            clear(ns);
+            push(ns, one);
+        }
+        script_empty(d, x);
     }
     return sh_insert_all(vm, x, &ns, m == ParentNode_prepend ? d->node[x].first_child : 0) ? JV_UNDEF : JV_HOLE;
 }
@@ -2210,9 +2250,8 @@ static jv sh_tree_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_
     }
     case Node_hasChildNodes: return jv_bool(d->node[x].first_child != 0);
     case Node_cloneNode: {
-        if (d->node[x].kind == DOM_NODE_KIND_DOCUMENT) return idl_throw_dom(vm, "NotSupportedError", "the document cannot be cloned");
         if (script_shadow_host(d, x)) return idl_throw_dom(vm, "NotSupportedError", "ShadowRoot nodes are not clonable.");
-        return sh_wrap(vm, script_copy(vm, x, js_truthy(vm, a0), !script_in_template(d, x)));
+        return sh_wrap(vm, script_copy(vm, x, js_truthy(vm, a0), 0));
     }
     case ChildNode_remove: {
         uint32_t p = d->node[x].parent;
@@ -2252,11 +2291,11 @@ static jv sh_adjacent_html(js_vm *vm, uint32_t x, jv a0, jv a1) {
     push(where, 0);
     int before = strcmp(data(where), "beforebegin") == 0, after = strcmp(data(where), "afterend") == 0;
     uint32_t p = d->node[x].parent;
-    if ((before || after) && (!p || p == 1)) return idl_throw_dom(vm, "NoModificationAllowedError", "The element has no parent.");
-    if (before) sh_insert_html(vm, p, x, data(html), len(html));
-    else if (after) sh_insert_html(vm, p, d->node[x].next_sibling, data(html), len(html));
-    else if (strcmp(data(where), "afterbegin") == 0) sh_insert_html(vm, x, d->node[x].first_child, data(html), len(html));
-    else if (strcmp(data(where), "beforeend") == 0) sh_insert_html(vm, x, 0, data(html), len(html));
+    if ((before || after) && (!p || d->node[p].kind == DOM_NODE_KIND_DOCUMENT)) return idl_throw_dom(vm, "NoModificationAllowedError", "The element has no parent.");
+    if (before) sh_insert_html(vm, p, p, x, data(html), len(html));
+    else if (after) sh_insert_html(vm, p, p, d->node[x].next_sibling, data(html), len(html));
+    else if (strcmp(data(where), "afterbegin") == 0) sh_insert_html(vm, x, x, d->node[x].first_child, data(html), len(html));
+    else if (strcmp(data(where), "beforeend") == 0) sh_insert_html(vm, x, x, 0, data(html), len(html));
     else {
         vector<char> t;
         append_range(t, "The value provided ('", 21);
@@ -2300,11 +2339,21 @@ static jv sh_element_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint
     default: return sh_adjacent_html(vm, x, js_arg(vm, args, argc, 0), js_arg(vm, args, argc, 1));
     }
 }
-static jv sh_create_element(js_vm *vm, uint32_t args, uint32_t argc) {
+static jv sh_create_element(js_vm *vm, uint32_t doc, uint32_t args, uint32_t argc) {
+    dom_document *d = vm->host->d;
     vector<char> nm;
     jv a1 = js_arg(vm, args, argc, 1);
     if (!sh_utf8(vm, js_arg(vm, args, argc, 0), &nm) || !script_tag_name_ok(vm, &nm)) return JV_HOLE;
+    if (dom_xml(d, doc)) {
+        /* an XML document's: its name as given, in HTML's namespace in XHTML, in none in any other */
+        amb_span ty = d->node[doc].public_id;
+        int xhtml = ty.len == 21 && memcmp(text_ptr(d, ty), "application/xhtml+xml", 21) == 0;
+        dom_node_h e = xhtml ? dom_create_element_ns(d, DOM_NAMESPACE_HTML, data(nm), len(nm)) :
+                               dom_create_element_named(d, DOM_NAMESPACE_OTHER, "", 0, "", 0, data(nm), len(nm));
+        return sh_wrap(vm, script_own(d, doc, e.index));
+    }
     for (size_t i = 0; i < len(nm); i++) if (nm[i] >= 'A' && nm[i] <= 'Z') nm[i] = (char)(nm[i] + 32);
+    if (doc != 1) { dom_node_h e = dom_create_element(d, data(nm), len(nm)); return sh_wrap(vm, script_own(d, doc, e.index)); }
     /* a custom element's name defined: the element its constructor makes */
     uint32_t def = len(vm->host->cdefs) ? script_custom_def(vm, data(nm), len(nm)) : 0;
     if (def) return script_custom_create(vm, def);
@@ -2318,7 +2367,7 @@ static jv sh_create_element(js_vm *vm, uint32_t args, uint32_t argc) {
             return script_custom_create_is(vm, data(nm), len(nm), data(is), len(is));
         }
     }
-    dom_node_h h = dom_create_element(vm->host->d, data(nm), len(nm));
+    dom_node_h h = dom_create_element(d, data(nm), len(nm));
     return h.index ? sh_wrap(vm, h.index) : sh_bad_name(vm, DOM_INVALID_NAME, "The tag name provided ('", &nm, "') is not a valid name.");
 }
 static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_t argc) {
@@ -2334,12 +2383,12 @@ static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uin
         }
         return JV_NULL;
     }
-    case Document_createElement: return sh_create_element(vm, args, argc);
+    case Document_createElement: return sh_create_element(vm, x, args, argc);
     case Document_createTextNode: case Document_createComment: {
         vector<char> t;
         if (!sh_utf8(vm, a0, &t)) return JV_HOLE;
         dom_node_h h = m == Document_createTextNode ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
-        return sh_wrap(vm, h.index);
+        return sh_wrap(vm, script_own(d, x, h.index));
     }
     case Document_getElementsByName: return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
     case Document_write: case Document_writeln: return sh_write(vm, args, argc, m == Document_writeln);
@@ -3275,7 +3324,7 @@ static void sh_start(struct js_host *h, uint32_t x) {
     h->started[x] = h->d->node[x].gen + 1;
 }
 /* the scripts of x's subtree (x too) started: innerHTML's and insertAdjacentHTML's */
-static void sh_start_all(struct js_host *h, uint32_t x) {
+void script_never(struct js_host *h, uint32_t x) {
     const dom_document *d = h->d;
     if (sh_script_elem(d, x)) sh_start(h, x);
     for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) if (sh_script_elem(d, c)) sh_start(h, c);
@@ -3466,17 +3515,20 @@ static void sh_prepare(js_vm *vm, uint32_t x, script_insertion how) {
     }
     sh_run_elem(vm, x, how, data(src), len(src), "", 0);
 }
-/* the scripts of a subtree a script connected, prepared in tree order */
+/* the scripts of a subtree a script connected, prepared in tree order; in a further document's tree they are started and
+   not run, there or, moved into the page, here */
 static void sh_inserted(js_vm *vm, uint32_t x) {
     dom_document *d = vm->host->d;
+    if (!dom_of_page(d, x)) {
+        if (script_root_document(d, x)) script_never(vm->host, x);
+        return;
+    }
     if (!sh_connected(d, x)) return;
     vector<uint32_t> xs;
     if (sh_script_elem(d, x)) push(xs, x);
     for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) if (sh_script_elem(d, c)) push(xs, c);
     for (size_t i = 0; i < len(xs); i++) if (d->node[xs[i]].live) sh_prepare(vm, xs[i], SCRIPT_INSERTION_INSERTED);
 }
-/* a node inserted by a script, and the scripts it connected prepared; a script element
-   given a child prepared too */
 /* a fragment's nodes put into parent before before, in their order (DOM 4.2.3): all of them there before a script of
    theirs runs */
 static dom_status sh_insert_fragment(js_vm *vm, uint32_t parent, uint32_t f, uint32_t before) {
@@ -3484,7 +3536,7 @@ static dom_status sh_insert_fragment(js_vm *vm, uint32_t parent, uint32_t f, uin
     /* parent in it, a template's contents or a shadow root on the way */
     for (uint32_t x = parent; x; x = d->node[x].parent ? d->node[x].parent : d->node[x].host) if (x == f) return DOM_WOULD_CYCLE;
     if (before && d->node[before].parent != parent) return DOM_NOT_A_CHILD;
-    if (parent != 1 && !sh_is_elem(d, parent) && d->node[parent].kind != DOM_NODE_KIND_FRAGMENT) return DOM_WRONG_KIND;
+    if (!sh_may_hold(d, parent, f)) return DOM_WRONG_KIND;
     vector<uint32_t> ns;
     dom_status st = DOM_OK;
     for (uint32_t c = d->node[f].first_child; c; c = d->node[c].next_sibling) push(ns, c);
@@ -3494,7 +3546,17 @@ static dom_status sh_insert_fragment(js_vm *vm, uint32_t parent, uint32_t f, uin
     if (len(ns) && sh_script_elem(d, parent)) sh_prepare(vm, parent, SCRIPT_INSERTION_INSERTED);
     return st;
 }
+/* a node inserted by a script, a document asked first whether it takes it (thrown when not) */
 static dom_status sh_insert_vm(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before) {
+    const dom_document *d = vm->host->d;
+    if (d->node[parent].kind == DOM_NODE_KIND_DOCUMENT) {
+        if (before && d->node[before].parent != parent) return DOM_NOT_A_CHILD;
+        if (!script_document_takes(vm, parent, child, before, 0)) return DOM_WRONG_KIND;
+    }
+    return sh_put(vm, parent, child, before);
+}
+/* the insertion itself, and the scripts it connected prepared; a script element given a child prepared too */
+static dom_status sh_put(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before) {
     dom_document *d = vm->host->d;
     if (d->node[child].kind == DOM_NODE_KIND_FRAGMENT) return sh_insert_fragment(vm, parent, child, before);
     dom_status st = sh_insert(d, parent, child, before);
@@ -3548,7 +3610,7 @@ static void sh_written_copy(js_vm *vm, const dom_document *f, uint32_t p, uint32
     struct js_host *h = vm->host;
     dom_document *d = h->d;
     for (uint32_t c = f->node[p].first_child; c; c = f->node[c].next_sibling) {
-        uint32_t y = sh_import(d, f, c, 1);
+        uint32_t y = script_import(d, f, c, 1);
         if (!y) continue;
         if (before) dom_insert_before(d, node_handle(d, parent), node_handle(d, y), node_handle(d, before));
         else dom_append_child(d, node_handle(d, parent), node_handle(d, y));
@@ -3592,7 +3654,7 @@ static void sh_write_here(js_vm *vm, uint32_t script) {
 static void sh_open(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
-    sh_empty(d, 1);
+    script_empty(d, 1);
     for (size_t i = 0; i < len(vm->listeners); i++) {
         js_listener l = vm->listeners[i];
         if (l.live && (l.target == JS_WINDOW || !(l.target & SH_OBJECT_TARGET))) sh_listener_gone(vm, i);
@@ -3949,7 +4011,7 @@ void script_settle(js_vm *vm) {
     /* the nodes no tree holds: destroyed, their subtrees with them */
     dom_document *d = h->d;
     for (uint32_t x = 2; x < d->node_len; x++) {
-        if (!d->node[x].live || d->node[x].parent || d->node[x].kind == DOM_NODE_KIND_DOCUMENT) continue;
+        if (!d->node[x].live || d->node[x].parent) continue;
         dom_destroy(d, node_handle(d, x));
     }
     /* a listener on a destroyed node listens on nothing: its record goes with it */
