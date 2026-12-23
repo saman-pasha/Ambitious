@@ -43,9 +43,10 @@ Each module is declared by a contract and generated into C from it:
   (`src/paint/`) draws the boxes, the text (set in outlines of the Liberation
   and DejaVu faces Chromium draws generic families with on Linux) and the
   PNG images into a PNG.
-- **Network** (`contracts/net.pl`, `src/net/`): URLs, `file:`, `data:` and
-  HTTP/1.1. It records what a page loads, who asked for each resource, where
-  from, and how each fetch ended.
+- **Network** (`contracts/net.pl`, `src/net/`): URLs, `file:`, `data:`,
+  HTTP/1.1 and HTTP/2, and what another origin's server permits (CORS). It
+  records what a page loads, who asked for each resource, where from, and how
+  each fetch ended.
 - **Accessibility** (`contracts/a11y.pl`, `src/a11y/`): the accessibility tree,
   with its roles, names and where each name came from. `ambitious inspect`
   shows a page as a developer sees it, every module's diagnostics included.

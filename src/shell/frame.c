@@ -422,7 +422,14 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
             lazy = strcasecmp(data(lv), "lazy") == 0 && by - plt_border_top(plt, x) > reach;
         }
         snprintf(fi->want, sizeof fi->want, "%s", abs);
-        if (same >= 2) fi->outcome = NET_FRAME_OUTCOME_BLOCKED;
+        /* a file of this machine is framed by a document read from one alone, as its parts are */
+        int local = strncmp(abs, "file:", 5) == 0 && strncmp(pbase, "file:", 5) != 0;
+        if (local) {
+            char m[8500];
+            snprintf(m, sizeof m, "Not allowed to load local resource: %s", abs);
+            script_console_note(fs->tab.vm[pk], 3, m);
+        }
+        if (same >= 2 || local) fi->outcome = NET_FRAME_OUTCOME_BLOCKED;
         else if (lazy) fi->outcome = NET_FRAME_OUTCOME_LAZY;
         else {
             net_resource_h rh = net_fetch(tnt, abs, strlen(abs), NET_KIND_DOCUMENT);
@@ -500,14 +507,8 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     fn->resource[pr].origin = text_add(fn, f->origin_text, strlen(f->origin_text));
     f->state = fi->outcome == NET_FRAME_OUTCOME_FAILED ? SH_FRAME_FAILED : blank ? SH_FRAME_BLANK : SH_FRAME_LOADED;
     /* named on its parent's window */
-    script_frame_made(fs->tab.vm[pk], k);
     /* a document an HTTP error brought: Chromium's console line for it */
-    if (http_status) {
-        char why[128], m[300];
-        script_reason(http_status, why, sizeof why);
-        snprintf(m, sizeof m, "Failed to load resource: the server responded with a status of %u (%s)", http_status, why);
-        script_console_note(&fs->vm[i], 3, m);
-    }
+    if (http_status) script_status_note(&fs->vm[i], tnt, fi->record);
     /* its parts, then its parse's scripts (or the sandbox's refusals) */
     if (f->state != SH_FRAME_FAILED) net_fetch_subresources(fn, &fs->d[i], ph, denied);
     fr_env(fs, k, W, H);

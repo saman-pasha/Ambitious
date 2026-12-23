@@ -1,0 +1,28 @@
+<!DOCTYPE html><title>A page of the network and local files</title>
+<!-- a page served over http: names a file of this machine every way it can: none is read (ROOT is put for its place) -->
+<link rel=stylesheet href="file://ROOT/cors-file.css">
+<style>
+@import url(file://ROOT/cors-file.css);
+@font-face { font-family: f; src: url(file://ROOT/fonts/serif-bold.woff) }
+p { background: url(file://ROOT/logo.png); font-family: f }
+</style>
+<p>text <img src="file://ROOT/logo.png">
+<iframe src='data:text/html,<script src="file://ROOT/cors-file.js"></script><img src="file://ROOT/logo.png">'></iframe>
+<iframe srcdoc='<script src="file://ROOT/cors-file.js"></script>'></iframe>
+<iframe src="file://ROOT/cors-file.html"></iframe>
+<script src="file://ROOT/cors-file.js"></script>
+<script type=module src="file://ROOT/cors-file.js"></script>
+<script>
+const no = (what) => (e) => console.log(what + ': ' + e);
+fetch('file://ROOT/cors-file.js').catch(no('fetch'));
+fetch('file://ROOT/cors-file.js', { mode: 'no-cors' }).catch(no('fetch no-cors'));
+import('file://ROOT/cors-file.js').catch((e) => console.log('import(): ' + e.name));
+const s = document.createElement('script');
+s.src = 'file://ROOT/cors-file.js';
+s.onerror = () => console.log('inserted: error');
+document.head.append(s);
+const x = new XMLHttpRequest();
+x.open('GET', 'file://ROOT/cors-file.js');
+x.onerror = () => console.log('xhr: error');
+x.send();
+</script>

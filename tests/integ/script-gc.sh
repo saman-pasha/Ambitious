@@ -13,13 +13,14 @@
 # its console against Chromium's (tests/pages/gc-host.chromium, from tools/bench/console.js),
 # without the stress and with it. Then the pages tests/integ/script-serve.py serves, with
 # the stress, under valgrind's memcheck where it is installed (as the exec gate runs its
-# programs): each run's exit status, 0 when it is clean (valgrind's errors exit 9).
+# programs): each run's exit status, 0 when it is clean (valgrind's errors exit 9); and so
+# the interfaces' pages (tests/integ/script-idl.sh's), which make and drop every function.
 # tests/exec/script_gc runs every page read from its file so, under valgrind too.
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sgc.XXXXXX")
 export AMB_WORK=$work
 echo "-- each gate of the pages' scripts, a collection at every moment between tasks, against its .expect:"
-for g in script script-cssom script-custom script-input script-modules script-net script-observe script-view script-window foreign; do
+for g in script script-cors script-cssom script-custom script-idl script-input script-modules script-net script-observe script-view script-window foreign; do
   AMB_GC_STRESS=1 sh "$AMB_ROOT/tests/integ/$g.sh" > "$work/$g.out" 2>&1 < /dev/null
   if cmp -s "$AMB_ROOT/tests/integ/$g.expect" "$work/$g.out"; then echo "$g: as its .expect"
   else echo "$g differs from its .expect:"; diff "$AMB_ROOT/tests/integ/$g.expect" "$work/$g.out" | head -20; fi
@@ -48,7 +49,7 @@ AMB_GC_DEBUG=1 sh "$AMB_ROOT/bin/ambitious" script "$page" < /dev/null 2>&1 >/de
 unset AMB_GC_STRESS
 echo "-- and without the stress, none (the page makes less than the 32 MB a first collection waits for):"
 AMB_GC_DEBUG=1 sh "$AMB_ROOT/bin/ambitious" script "$page" < /dev/null 2>&1 >/dev/null | grep -c '^gc [0-9]*:'
-echo "-- the served pages with the stress, under valgrind where it is installed: each run's exit status:"
+echo "-- the served pages and the interfaces' with the stress, under valgrind where it is installed: each run's exit status:"
 unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
 pages="$AMB_ROOT/tests/pages"
 python3 "$AMB_ROOT/tests/integ/script-serve.py" "$pages" > "$work/port" 2> "$work/serve.err" &
@@ -72,4 +73,5 @@ served "form, sent" --click '#go' script "http://127.0.0.1:$port/form.html"
 served "form, multipart" --click '#run' script "http://127.0.0.1:$port/form.html?multipart"
 served "form, formdata" --click '#go' script "http://127.0.0.1:$port/form.html?formdata"
 kill $pid
+for p in lookup kinds names window events custom; do served "idl-$p" script "$pages/idl-$p.html"; done
 rm -rf "$work"

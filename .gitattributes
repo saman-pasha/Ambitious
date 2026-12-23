@@ -1,0 +1,4 @@
+# written by 'make idl' from the facts src/script/idl/*.pl: a merge that changed both sides keeps this side's and says so;
+# 'make idl' (or make) writes them again from the merged facts, then git add
+src/script/idl_table.c -merge
+src/script/idl/*.h -merge

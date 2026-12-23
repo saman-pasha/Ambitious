@@ -59,6 +59,23 @@ delete window.ProgressEvent;
   history.pushState({ v: 7 }, '');
   await later(0);
   log('state:', history.state.v);
+  // an event the host dispatches, between whose listener and whose end a microtask collects at a
+  // loop's turns: what is made there must not take the event's place, nor the event theirs
+  let own = 0, seen = 0;
+  for (const turn of ['one', 'two', 'three']) {
+    const s = document.createElement('script');
+    s.src = 'data:text/javascript,1';
+    await new Promise((done) => {
+      s.addEventListener('load', () => done());
+      s.addEventListener('load', (e) => { seen += e.type === 'load' && e.target === s && e.currentTarget === s; });
+      document.head.append(s);
+    });
+    for (let i = 0; i < 1000; i++) ({ i });
+    const made = Array.from({ length: 200 }, (_, i) => ({ i }));
+    await later(0);
+    own += made.filter((o, i) => Object.keys(o).join() === 'i' && o.i === i).length;
+    log('turn', turn, own, seen);
+  }
 })();
 </script>
 </body>

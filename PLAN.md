@@ -1884,7 +1884,8 @@ be built side by side and merged without touching each other's.
   instructions); inline styles, now checked and written as Chromium writes them, 10,000 writes and
   5,000 reads in 24.6 ms, where the earlier splice took 15.5 (Chromium 8.7).
 - **12be Sizing by ratio, and the floats' and tables' leftovers** (`src/layout/ratio.c` and `ratio.h`, new, the
-  sizes' arithmetic; `src/layout/layout.c`; `aspect-ratio`, `text-align-last` and `tab-size`, and `text-indent`'s
+  sizes' arithmetic; `src/layout/floats.c` and `floats.h`, new, where a float and a box beside floats go;
+  `src/layout/layout.c`; `src/script/view.c`; `aspect-ratio`, `text-align-last` and `tab-size`, and `text-indent`'s
   keywords, in `contracts/css.pl`, `src/css/css.c`, `src/css/cssom_decl.c` and `prolog/amb/rules/css.pl`), each rule
   measured in Chromium 159 first, by hand and on random pages (`4,000` to `8,000` boxes or trees of each kind, every
   box's place and size compared), Blink's LayoutUnits kept (a size taken through a ratio is a 64th of a px rounded
@@ -1915,44 +1916,233 @@ be built side by side and merged without touching each other's.
     flex or grid container, in a line and in a block of either direction;
   - `text-align-last` (CSS Text 3, 7.2), under each `text-align` and direction; `text-indent`'s `hanging` and
     `each-line`, in min- and max-content widths too; `tab-size`, a number of the block's own spaces or a length, its
-    stops from the content box's start, right to left too.
+    stops from the content box's start, right to left too;
+  - floats among margins that collapse, as LayoutNG places them: a block's place in its formatting context is known
+    once a border, a padding, a line that shows, a child with a height or a clearance resolves it; a float met before
+    that goes where the margins met so far would put the block, and the block is laid out again when more margins, its
+    own or a child's, a child's child's, move it; so a float between two blocks goes after the first one's own margin,
+    at a parent's start after the parent's and what collapses through it, below what its `clear` asks, in a block of
+    its own formatting context after no margin of its container's; a block that makes its own formatting context goes
+    beside the floats where it fits, its margins the floats' room, or below them, each line-high opportunity tried in
+    turn, its margin above parted from its container's where it is pushed down; right to left too; a line breaks at
+    the space before a float; `getComputedStyle`'s margins of a box beside floats, what is left there;
+  - a `::before` or an `::after` of `display: table`, the clearfix of a great many pages: a box as wide as its text. It
+    ended the engine with a segmentation fault (its rows were looked for in the DOM by the generated box's number).
 
   Gate: `tests/pages/ratio-block.html` (86 boxes of 86), `ratio-abs.html` (49 of 49), `ratio-replaced.html` (89 of
   89), `ratio-flex.html` (165 of 165), `ratio-grid.html` (152 of 152), `flexalign.html` (397 of 397), `gridalign.html`
   (410 of 410), `absalign.html` (484 of 484), `textlast.html` (364 of 364) and `tabindent.html` (463 of 463), each box
-  within 1px of Chromium's (`tests/integ/boxes.sh`); `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
+  within 1px of Chromium's (`tests/integ/boxes.sh`), with `floatmargins.html` (890 of 890: 189 cases and 60 random trees),
+  `floatbeside.html` (684 of 684) and `gentables.html` (52 of 52); `usedmargins.html`'s console (168 lines, `tests/integ/script-view.sh`);
+  `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
   `tests/integ/paintref.sh`: a page of cards, thumbnails, a grid gallery, a hero and avatars, each by ratio);
   `aspectvals.html`'s computed values (179 of 179, `tests/integ/cssref.sh`); every other page's boxes, regions and
   values as they were. Of the random pages, blocks 3,994 of 4,000, replaced boxes 4,000 of 4,000, positioned boxes
-  2,905 of 3,000 (the rest tables, below), flex trees 1,480 of 1,500, grid trees 1,493 of 1,500.
+  2,905 of 3,000 (the rest tables, below), flex trees 1,480 of 1,500, grid trees 1,493 of 1,500; of 9,000 trees of
+  blocks, floats, clears and lines 8,994, where the float layout before had 5,926: in the six left Chromium keeps the
+  place it found for a float before a margin above it was known.
 
-  Cost (`docs/performance.md`; callgrind's instructions, `ambitious render`, against main's build): the large page's
-  layout 533.4M, then 536.5M (+0.6%), its cascade 59.4M, then 59.8M (+0.7%: three values more a style); the layout of
-  news.html, layout.html and text.html 0.1 to 0.2% less, of flex.html 11.28M, then 11.37M (+0.8%); of a page of nested
-  flex and grid containers (60 cards, 1,900 elements, five deep) 68.1M, then 76.1M (+11.7%: each item's limits resolved
+  Cost (`docs/performance.md`; callgrind's instructions, `ambitious render`, against the build before this package): the
+  large page's layout 533.4M, then 535.8M (+0.4%), its cascade 59.4M, then 59.8M (+0.7%: three values more a style); the
+  layout of news.html, layout.html and text.html 0.1 to 0.2% less, of flex.html the same (11.3M); of a page of nested
+  flex and grid containers (60 cards, 1,900 elements, five deep) 68.1M, then 72.9M (+7.0%: each item's limits resolved
   for its base size, its automatic minimum and its stretch).
+- **12bd Nested rules, and the scoped trees' leftovers** (`src/css/nesting.c` and `src/css/nesting.h`,
+  new: a block read as declarations and rules in their order, a nested rule's selectors made ones that
+  stand alone; `src/css/css.c`'s reader of rules written again about them, its matcher's featureless
+  host, its scopes, its names by tree; `src/css/cssom.c`, whose reading of nested selectors is the
+  cascade's too now; the records `cnest` and `cscope` in `contracts/css.pl`; the rules' names in
+  `prolog/amb/rules/css.pl`), each part measured in Chromium 159 first:
+  - nested style rules (CSS Nesting 1), wherever a sheet comes from: a page's, a link's, an @import's,
+    an adopted one, a shadow tree's, one a script changed. The selector list is read by the CSSOM's
+    parser (Chromium's canonical text of it: `&` given where a selector names none, a combinator that
+    leads it, `&` in functions, twice, after a type), and one that is none drops its rule alone, what
+    follows read on. Each complex selector then stands alone: what its parent matches is written for
+    its `&` (`.a { .b & { } }` is `.b .a`, `.a { &:hover { } }` `.a:hover`, a list's or a descendant's
+    parent `:is()`), so the rule buckets, the ancestor filter, the matcher and the facts take it as
+    any rule's, the specificity `:is()`'s. An `&` in no style rule is `:where(:scope)`; a parent whose
+    subject is a pseudo-element is matched by no `&`;
+  - declarations after a nested rule, and those of `@media`, `@supports`, `@container`, `@layer`,
+    `@scope` and `@starting-style` in a style rule, in their place in the order of appearance, each of
+    the rule's selectors with its own specificity; `@scope` in style rules and in one another, a
+    nested scope's root below its outer's, `:where(:scope)` declarations of its own; blocks read on
+    past what is none, a thousand deep (a sheet of 100,000 nested `@media` stopped the browser);
+  - the reasoner: a nested rule's selector is the one that stands alone, and `css_rule_path/2` how it
+    is written, the selector lists of the rules about it first (`['.card', '& .title']`):
+    `css_explain/3` names a nested rule `nested('.card .title', ['.card', '& .title'])`, a rule
+    that is not one by its selector as before, the diagnostics say both; `css_scope/5` and
+    `css_rule_scope/2` give a rule's scope, the scope that one is in and its root's element;
+  - the scoped trees' leftovers: `:host` in `:is()`, `:where()` and `:not()`, `:has()` beside it, the
+    host featureless to all else (each simple selector true, false or not askable of it, and which
+    rules it is asked at all, as Chromium files them); an `@scope` without roots in a shadow tree
+    rooted at its host, a link's or an adopted sheet's too, `::part()` and `::slotted()` in a scope, a
+    pseudo-element's rules ranked by their scope's distance; cascade layers each tree's own;
+    `@keyframes` found in the tree that declared the animation's name, `@counter-style` there and in
+    the trees about it, `@font-face` and `@property` the document's alone;
+  - on the way: escapes in selectors' names and strings (`.a\:b`), a comment within a compound
+    (`.a/**/.b`), `:nth-child(An+B of S)`, a list with one selector that is none, or a `:not()` or a
+    `:has()` with one, dropping its rule, what a forgiving list leaves out counting nothing in its
+    specificity, a bracket left open holding all that follows it, a declaration whose value has a
+    broken string or a bracket none opened passed over, an at-rule in a style attribute passed over to
+    its block's end, `&` and `:scope` in a script's selectors the element it asks from, insertRule's
+    refusals of what may not be nested.
+
+  Gate: computed values (`tests/integ/cssref.sh`): `nesting.html` 88 of 88, `nesting-decls.html` 156 of
+  156, `nesting-linked.html` 27 of 27, `nesting-lists.html` 78 of 78, `nesting-shadow.html` 128 of 128;
+  boxes (`boxes.sh`): `nesting-names.html` 19 of 19 (counters, markers), `nesting-page.html` 29 of 29,
+  `nesting-pseudo.html` 26 of 26; `nesting-page.html`'s 29 regions (`paintref.sh`); `cssom-nesting.html`'s
+  362 console lines (`script-cssom.sh`); `tests/integ/nesting.sh`, the reasoner's explanations, losses,
+  paths and scopes over a page; `tests/exec/css_nesting`, 160 made sheets of 4,329 rules, nested and
+  not, each rule read the same by the cascade and by the CSSOM, 80 of the sheets written out flat too
+  and every element's style the same, valgrind clean. Beside the gate, 1,550 made pages of such sheets
+  (850 with scopes, 600 in shadow trees) against Chromium's answers: 1,547 the same. Measured and not
+  followed: Chromium answers a `:has()` that names `&` or `:scope` once for all scoping roots; two of
+  the three pages differ by a scope's roots, which it keeps from one tree's rules for another's (the
+  third by a layer first named in an `@starting-style`: `docs/limitations.md`); an argument a forgiving
+  list drops counts as a class there when it names `&` or `:scope`.
+
+  Cost (`docs/performance.md`; callgrind's instructions against main's build): a page without nested
+  rules costs less than it did, the cascade of news.html 4.18 million (4.66 before), of layout.html
+  5.39 (5.88), of the large page 55.1 (59.4), of a sheet of 4,000 rules 202.1 (229.5): a sheet's scans
+  stop by a table of what each byte is, a selector of types, classes, ids and combinators is told
+  sound at one pass, a sheet with no comment is read where it lies. The large page with its rules
+  written nested, 56.4.
+- **12at The core platform, item 1: the interfaces** (`src/script/idl.c` and `src/script/idl.h`, the runtime and,
+  at its head, how a member, an interface, an event or a native is added; `src/script/idl/*.pl`, the facts, an area
+  a file, names alone; `tools/gen-idl.pl`, which writes from them and `tests/chromium.idl` the table
+  `src/script/idl_table.c` and each unit's cases; `src/script/reflect.c`, the content attributes reflected by table;
+  `src/script/elements.c`, the elements' members; the engine's part in `src/js/vm.c`, `proxy.c` and `js.h`). What
+  each unit found by comparing names, on every object anew, is one table of 1,897 rows over 236 interfaces, and a
+  page sees the interfaces as Chromium's bindings make them. No feature was added:
+  - each interface an object with its parent, name, length, statics and constants; its prototype's attributes real
+    accessors (the same function each read, its name, length and source text V8's), its methods, constants,
+    `Symbol.toStringTag` and `Symbol.unscopables`, in Chromium's order and with its flags; the window's own members
+    with theirs, among them the interfaces' names, `Window.prototype` over the named properties' object,
+    `EventTarget` above all of it; an attribute Chromium lets a script replace replaced by an assignment, a script's
+    `var`, `let` and `function` of the window's names as V8 has them;
+  - Web IDL's order of lookup: a list's items and a form's controls where the interface has them, then the object's
+    own properties, a class's members, the interfaces', whatever a script patches, deletes, defines, puts between or
+    asks through a proxy, `Object.create(element)` or `Reflect.get` with a receiver; `in`, `for...in`,
+    `Object.prototype.toString`, the refusals of freezing and of an index or a name written or deleted;
+  - the checks in one place, in Chromium's words: the receiver, the arguments' number, a constructor called without
+    `new`, an interface that has none, an attribute with no setter in strict code, a promise rejected in place of a
+    throw; an event's dictionary read in Web IDL's order and converted to its members' types, so that an event
+    interface that is only its fields needs no C;
+  - `HTMLInputElement`'s, `HTMLAnchorElement`'s and the other elements' members on their own prototypes, a class of a
+    custom element or a customised built-in found before them.
+
+  How it works: an interface's prototype is an ordinary object of the engine, made when its first instance or its
+  interface object is asked for, with all its keys in its shape from the start; what is not made is the functions. A
+  member's slot holds its row's number: the engine reads and writes the attribute through the row, its caches keep
+  the row, and a function is made, once, when a descriptor or a method's value is asked for. So nothing of the lookup
+  is the host's own: the order of keys, deletion, definition, descriptors, patches are the engine's ordinary rules. The
+  package was planned with prototypes empty until looked at whole; each of those operations would have needed a
+  second way for a member not there yet, where a key costs some 250 instructions. A cache that looks past prototypes
+  is kept as long as none of them changes: each is marked watched, and a change to a marked one clears the caches of
+  host objects. The interfaces are numbered in the order of their tree, so that "is it a Node" is one comparison of
+  two numbers, whatever its depth.
+
+  Found on the way, in the engine: a key deleted and still in an object's shape hid its prototype's from a cache; in
+  a `with` statement, or beside a sloppy eval's names, a comparison, a sum, a return and `i++` read the function's own
+  variable whatever the object held; `Object.create`'s second argument took values alone (no getter, no flag, no
+  symbol); the lengths of `Array.prototype`'s functions, the flags of `undefined`, `NaN`, `Infinity` and of the text
+  coders' members; a computed style listed names as the cascade writes them (`background_color`).
+
+  Gates: `tests/integ/idl.sh`, what a page sees of every interface against what was stored (`tests/ambitious.idl`)
+  and against Chromium's: nothing beyond, of another kind, length, value, flag or order, but for a short list with a
+  reason each; the counts; the generated tables current. `tests/integ/script-idl.sh`, seven pages' consoles against
+  Chromium's line for line (215 lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
+  `idl-events`, `idl-custom`), again with a collection at every chance (`tests/integ/script-gc.sh`);
+  `tests/js/lookup.js` against V8. Counted by `tools/bench/idl.js -d`: of 939 interfaces and aliases 789 were not
+  there, now 702; of the others' members 1,860 lacked, now 1,342; 157 were beyond Chromium's, now 3, and 99 of another
+  kind, now 54, all of these `fetch`'s (`Headers`, `Request`, `Response`, `XMLHttpRequest`, `ProgressEvent`), whose
+  unit joins the table once the servers' permissions (12bo) are in.
+
+  Cost (callgrind's instructions, the empty loop's subtracted, main's build before; `docs/performance.md` has the
+  times): none of the operations a page makes most is slower. `firstChild` 419, now 373; `nextSibling` 422, 376;
+  `id` 713, 637; `className =` 1,129, 1,130; `textContent =` 1,689, 1,701; `getElementById` among 1,000 elements
+  147,655, 136,228; `appendChild` 1,713, 1,304; `classList.add` 3,778, 3,042; an event's `type` 492, 127;
+  `window.innerWidth` 144, 144; a script's own property read 519, 128, and written 732, 105; `getAttribute` 1,904,
+  1,546; `createElement` 1,732, 1,497; `addEventListener` 1,207, 671; `dispatchEvent` 5,660, 4,832. A page of one
+  line of script 12.73 million, 12.56; the benchmark's scripted page 259.9 million, 254.4, its peak memory the same.
+
+  Eleven libraries from npm, a page each that uses them as an application does, run to their end in Chromium; what
+  each reads or calls there (every member of every interface recorded) that is not here yet:
+  - React 19: `createElementNS`, where it stops; `getRootNode`, `window.event`, `reportError`, `AbortController`,
+    `MessageChannel`, `contentEditable`, `defaultValue`. With these written in by a script the page runs as in
+    Chromium, but for the case of SVG's names (`viewBox`), which `createElementNS` keeps;
+  - Vue 3: `createElementNS`, where it stops; `attributes`, `requestIdleCallback`, `trustedTypes`. So too as in
+    Chromium with the first two written in;
+  - Preact 11: `createElementNS`; as in Chromium with it;
+  - Stimulus 3: `attributes` (`Attr`'s `name` and `value`), where it stops; as in Chromium with it;
+  - Alpine 3: `attributes`, where it stops; a template's `content`, `importNode`, `visibilityState`, a control's `form`;
+  - Svelte 5: `importNode`, where it stops; a template's `content`, `getRootNode`, `cancelBubble`,
+    `document.contentType`, `trustedTypes`;
+  - lit 3: `createTreeWalker`, where it stops; `importNode`, a template's `content`, `hasAttributes`, `trustedTypes`;
+  - jQuery 4: `createElementNS`, where it stops; `createDocumentFragment`, `attributes`, `document.hidden`,
+    `selectedIndex`, a column's `span`, `getRootNode`;
+  - DOMPurify 3: says it is not supported, for want of `document.implementation`, `createNodeIterator`, `NodeFilter`,
+    `DOMParser`, a template's `content`, `createDocumentFragment`, `removeAttributeNode`, `attributes`, `trustedTypes`;
+  - htmx 2: `XPathEvaluator`, where it stops; `attributes`, a template's `content`, `getRootNode`, a button's `form`,
+    `URL`, an `XMLHttpRequest`'s `timeout` and `withCredentials`;
+  - zone.js: runs, 15 of its page's 16 lines as in Chromium (`'onload' in new XMLHttpRequest()`); it patches what it
+    finds, and finds no `FileReader`, `IntersectionObserver`, `indexedDB`'s, `WebSocket`, `Worker`,
+    `PromiseRejectionEvent`, `geolocation`, `performance.mark`, `webkitRequestAnimationFrame`.
+
+  Two of Chromium's ways seen on those pages are still to come with the DOM's tree (12au): `<` and `>` in an
+  attribute's value are written `&lt;` and `&gt;` by `innerHTML`, and a `style` attribute made by `el.style` takes its
+  place among the attributes when they are next read, not when the style was set.
+- **12bo Apps drawn in the browser** (what a page of the network, a React app among them, needs before it
+  draws), each part measured in Chromium first; what is still to come of it is under "Packages to come":
+  - what another origin's server permits, as Fetch has it (`src/net/cors.c`, `src/net/cors.h`: the CORS
+    check, the preflight and its cache, the safelisted and the forbidden headers, Chromium's words;
+    `src/net/ask.h`: a request's mode, credentials, redirect and cache modes, its header lines and
+    body; `src/net/net.c`: the loader's hops held to them; `src/script/cors.c`: Chromium's console
+    lines and a header list's guards; `src/script/fetch.c`): the `Origin` header (null for a file: page and after a
+    redirect across origins), `cors`, `no-cors` and `same-origin`, the credentials modes with the profile's
+    cookies, `Access-Control-Expose-Headers` and the seven names anyone may see, a response's own headers and
+    status text; preflights by method, header name and value, their answers kept for their `Max-Age`; the
+    redirect modes, a redirect across origins and what goes past one; the cache modes over a profile's cache;
+    in `no-cors` mode the safelisted headers alone. The same for `XMLHttpRequest` (`withCredentials`,
+    `upload`), module scripts and import maps, `<script crossorigin>`, `<link crossorigin>`, sheets,
+    `@import` and `@font-face`. A page that is no file of this machine shows none in a frame either.
+    `Headers`, `Request` and `Response` checked and worded as Chromium's. A URL of any length: a `data:` one
+    whole, one past 8,191 bytes refused, never cut;
+  - two faults of the collector found on the way, both in every page before: a suspended generator's or async
+    function's frame held its environment by number, unmarked (`src/js/vm.c`; `tests/js/gcframes.js`, 24 lines
+    as node's, which the engine before got wrong), and an event could be collected by a microtask between two of its
+    listeners (`src/script/script.c`; `tests/pages/gc-host.html`).
+
+  Gate: `tests/integ/script-cors.sh`, two servers of two origins (`tests/net/cors.js`), over HTTP/1.1 and
+  HTTP/2, each page's console and each request the servers had, header for header, against Chromium's
+  (`tools/bench/cors-references.sh`): `cors.html` 90 lines and 58 requests, `cors-credentials.html` 65 and 59,
+  `cors-preflight.html` 231 and 153, `cors-xhr.html` 109 and 44, `cors-redirects.html` 78 and 61,
+  `cors-elements.html` 74 and 34, `fetch-objects.html` 115 and 13, `fetch-cache.html` 47 and 24,
+  `cors-file.html` 51 and 10; `cors-hostile.html` (heads of a megabyte, a thousand redirects) 24 lines under
+  `ulimit -v`; `cors-local.html` (an http: page naming local files every way it can: none opened); again with a
+  collection at every chance (`tests/integ/script-gc.sh`). A page of the disk costs what it did (`docs/performance.md`):
+  callgrind's instructions of `ambitious render` 0.3% more on news.html, 0.1% on the large page.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
   Nothing is developed on that branch; once its packages are on `main` it can be deleted.
 - **Packages to come.** What a page's scripts find missing was measured on 2026-12-23 name by name
   (`tools/bench/idl.js` lists every interface of a window with its members, their kinds, lengths, order and
-  flags; `tests/chromium.idl` is Chromium 159's answer): 789 of 939 interfaces are not there, and of the objects
-  that are, a `div` lacks 280 of 371 members, the document 236 of 302, a text node 47 of 80, an `input` 42 of its
-  own 59, an `img` 23 of 26, the window 987 of 1,241 names. No accessor is on a prototype
-  (`Object.getOwnPropertyDescriptor(Node.prototype, 'firstChild')` is undefined, which React, Svelte and zone.js
-  read), a node's own property is not seen, and a custom element's own `title` or `value` is passed over for the
-  built-in one. In this order:
+  flags; `tests/chromium.idl` is Chromium 159's answer, `tests/ambitious.idl` ours): 702 of 939 interfaces are not
+  there, and of the objects that are, a `div` lacks 105 of 372 members, the document 99 of 302, a text node 29 of
+  81, an `input` 39 of its own 61, an `img` 23 of 28, a `MouseEvent` 11 of 53, the window 64 of its own 235 beside
+  the interfaces. Each package below adds its members to the one table of 12at's first item (how: the head of
+  `src/script/idl.h`). In this order:
   - **12bo apps drawn in the browser, and a page's text** (being built, beside 12at's first item, for an agent
-    that reads pages through Ambitious): the servers' permissions (CORS), `<base href>`, `URL` and
+    that reads pages through Ambitious; CORS is done, above): `<base href>`, `URL` and
     `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
     `ambitious text PAGE`, documents of plain text. Measured on 2026-12-23, words drawn of those Chromium draws:
     react.dev 977 of 983, nextjs.org/docs 548 of 548, MUI's guide 387 of 412 (rendered on their servers); React's
     TodoMVC 14 of 105, a React shop 0 of 299, docsify 0 of 651 (drawn by scripts, which stop at `URL`,
-    `document.location` or `IntersectionObserver`), React 19 from a module CDN 0 of 22;
-  - **12at the core platform**: item 1, the interfaces, from one table that every package below adds to
-    (parents, constructors, accessors on prototypes made when first looked at, Web IDL's lookup order and checks);
-    item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
+    `document.location` or `IntersectionObserver`); React 19 from a module CDN 0 of 22, then 22 of 22 with CORS,
+    and a React 18 page whose `fetch` asks another host 45 of 49, then 49;
+  - **12at the core platform**: item 1, the interfaces, is done (above) but for `fetch`'s five, which join the
+    table now that 12bo's permissions are in; item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
     `unhandledrejection`), `DOMException`, `AbortController`; item 3, `URL`, `URLSearchParams`,
     `structuredClone`, `atob`, `Blob` and `File`, `performance`'s entries, `CSS.supports`, random values;
   - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content`, further documents, `Attr`,
@@ -1966,9 +2156,10 @@ be built side by side and merged without touching each other's.
   - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
     Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
     12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
-  - of CSS: 12bd nesting and 12be's floats between collapsing margins and tables (being built), 12bk what Chromium 159
-    changed since 153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj
-    anchors, scroll-driven animations and view transitions; of JavaScript: 12bf errors' stacks and deep
+  - of CSS: 12be's tables (being built), 12bk what Chromium 159 changed since
+    153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj anchors, scroll-driven
+    animations and view transitions, the pseudo-classes the matcher does not know (`docs/limitations.md`); of
+    JavaScript: 12bf errors' stacks and deep
     recursion (being built), V8's newer built-ins (`Float16Array`, `DisposableStack`, `SuppressedError`).
 - **The toolchain's findings** are cicilang's and cocolog's to fix, upstream;
   their workarounds stay until then.

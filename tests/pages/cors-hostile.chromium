@@ -1,0 +1,25 @@
+Failed to load resource: net::ERR_RESPONSE_HEADERS_TOO_BIG
+a head of a megabyte: TypeError: Failed to fetch
+twenty thousand lines: 200 20003 headers, the last x-9999=1, body "a"
+one name twenty-five thousand times: 200 2 headers, the last x-a=1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,... 75002, body "a"
+a list of twenty-five thousand names: 200 2 headers, the last x-24999=last, body "a"
+a preflight that allows them: 200 1 headers, the last content-length=1, body "a"
+Access to fetch at 'http://127.0.0.1:PORTB/raw/allow' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: Request header field x-25000 is not allowed by Access-Control-Allow-Headers in preflight response.
+Failed to load resource: net::ERR_FAILED
+a preflight that does not allow one: TypeError: Failed to fetch
+Access to fetch at 'http://127.0.0.1:PORTB/raw/control' from origin 'http://127.0.0.1:PORTA' has been blocked by CORS policy: The 'Access-Control-Allow-Origin' header contains the invalid value '*\u0001'. Have the server send the header with a valid value.
+Failed to load resource: net::ERR_FAILED
+a control byte in the origin: TypeError: Failed to fetch
+Failed to load resource: net::ERR_CONTENT_LENGTH_MISMATCH
+a body that ends early: TypeError: Failed to fetch
+Failed to load resource: net::ERR_INVALID_CHUNKED_ENCODING
+a chunk of no size: TypeError: Failed to fetch
+Failed to load resource: net::ERR_EMPTY_RESPONSE
+nothing: TypeError: Failed to fetch
+many headers of the page: 200 1 headers, the last content-type=text/plain, body "body of /r/x"
+Failed to load resource: net::ERR_TOO_MANY_REDIRECTS
+a redirect without end: TypeError: Failed to fetch
+a data: URL of three megabytes 200 3145728 3145744
+a Request of ten megabytes
+done
+-- requests

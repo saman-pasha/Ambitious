@@ -56,7 +56,7 @@ script_rules_short_text(N, T) :- dom_text_content(N, T), atom_length(T, L), L > 
 script_unsettled(T, R) :- script_timer(T, _, _, pending), script_timer_of(T, R).
 
 %% a request the browser would not let a script make or read: another origin's answer
-%% without CORS's Access-Control-Allow-Origin, a file: URL
+%% that CORS keeps from it (net_cors_refused/2 says why), a file: URL
 script_request_blocked(Q, U) :- script_request(Q, _, _, U, blocked).
 %% one that had no good answer: no response at all, or an HTTP error's
 script_request_failed(Q, U, How) :- script_request(Q, _, _, U, How), memberchk(How, [failed, http_error]).
@@ -157,7 +157,12 @@ script_diag(layout_thrash, R, Text) :-
 
 script_diag(request_blocked, Q, Text) :-
     script_request_blocked(Q, U), script_request_by(Q, R), script_rules_where(R, Where),
-    format(atom(Text), 'the script ~w asked for ~w, which was blocked: another origin answers a script only with CORS''s Access-Control-Allow-Origin, and a page may not read a file: URL', [Where, U]).
+    (   script_request_resource(Q, N), net_cors_refused(N, Why)
+    ->  format(atom(Text), 'the script ~w asked for ~w, and CORS kept the answer from it: ~w', [Where, U, Why])
+    ;   script_request_resource(Q, N), net_failure(N, Why)
+    ->  format(atom(Text), 'the script ~w asked for ~w, which was blocked: ~w', [Where, U, Why])
+    ;   format(atom(Text), 'the script ~w asked for ~w, which was refused before it was sent: its mode, its redirect mode or the scheme of its URL does not allow it', [Where, U])
+    ).
 script_diag(request_failed, Q, Text) :-
     script_request_failed(Q, U, How), script_request_by(Q, R), script_rules_where(R, Where),
     (   script_request_status(Q, S) -> true ; S = none ),
