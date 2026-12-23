@@ -2053,22 +2053,22 @@ static int lay_atomic_size(LCTX, uint32_t el, const lay_style *s, double cw, dou
    block cw wide and of a definite height ch (-1: none): what is left of it (of avail, its margins off), or (shrink) what
    its content takes of it; by its ratio where its height is definite, not narrower than its content unless it scrolls;
    within its limits, and what its ratio makes of its height's (src/layout/ratio.h). of: whose height that is: 0 its own; 1 a
-   box's positioned absolutely, whose overflow must be visible for that minimum; 2 what such a one's offsets leave it, 3
-   what a grid item is stretched to, which hold the minimum of an auto width to its limits too; 4 what a column made of a
-   flex item with none of its own, which has no such minimum (measured) */
+   box's positioned absolutely, whose overflow must be visible for that minimum; 2 what such a one's offsets leave it, which
+   hold the minimum of an auto width to its limits too; 3 what a column made of a flex item with none of its own, and what
+   normal stretches a grid item to, which have no such minimum (measured) */
 static double lay_fit_w(LCTX, uint32_t el, const lay_style *s, double cw, double avail, double ch, const lay_sizes *z, int shrink, int of) {
     int wk = s->width.unit == LAY_AUTO && shrink ? LAY_FITC : s->width.unit, clip = lay_clip_of(LARGS, el);
     double lo = 0, hi = 0, amin = -1;
     double mg = (s->m[1].unit == LAY_AUTO ? 0 : lay_res(st, s->m[1], cw)) + (s->m[3].unit == LAY_AUTO ? 0 : lay_res(st, s->m[3], cw));
     int by = z->rw > 0 && z->h >= 0;
-    if (by ? z->mina && of != 4 && (of == 1 || of == 2 ? !clip : clip != 1) : wk != LAY_AUTO) {
+    if (by ? z->mina && of != 3 && (of == 1 || of == 2 ? !clip : clip != 1) : wk != LAY_AUTO) {
         lay_intrinsic_at(LARGS, el, cw, ch, z->h >= 0 ? lay_hold_h(z, z->h) : -1, &lo, &hi, 0);
         lo -= mg;
         hi -= mg;
         if (by) {
             double l0, l1;
             lay_ratio_limits(z, &l0, &l1);
-            amin = of >= 2 && s->width.unit == LAY_AUTO && lo > l1 ? l1 : lo;
+            amin = of == 2 && s->width.unit == LAY_AUTO && lo > l1 ? l1 : lo;
         } else if (wk == LAY_MINC) hi = lo;
         else if (wk == LAY_MAXC) lo = hi;
     }
@@ -9672,7 +9672,7 @@ static void lay_block_replaced(LCTX, uint32_t b, uint32_t el, lay_style *s, doub
    a declared one, its limits taken, so that its margins follow */
 static void lay_ratio_width(LCTX, uint32_t b, uint32_t el, lay_style *s, double cw, const lay_bk *k, const lay_sizes *z, int tall, int rtl) {
     int pos = LAY_X(el).pos, fits = k->shrink || lay_is_named(d, el, "button"), shrinks = fits || lay_content_sized(s->width);
-    double v = lay_fit_w(LARGS, el, s, cw, cw, k->ch, z, fits, pos == POS_ABSOLUTE || pos == POS_FIXED ? 1 : k->fh >= 0 && !tall ? 4 : 0);
+    double v = lay_fit_w(LARGS, el, s, cw, cw, k->ch, z, fits, pos == POS_ABSOLUTE || pos == POS_FIXED ? 1 : k->fh >= 0 && !tall ? 3 : 0);
     s->width.unit = LAY_PX;
     s->width.v = s->border_box ? v : v - z->ie;
     s->maxw.unit = LAY_AUTO;
@@ -11971,7 +11971,8 @@ static int lay_control(const dom_document *d, uint32_t el) {
    does as it is laid out: lay_block). js and as its alignments across and down: stretch fills its area, any ratio passed
    over; normal does with a box that is not a picture -- but where it has a ratio on one axis alone, and not where it has a
    size of its own on the other: across, or, where stretch asks for that or it is not stretched across, down, its width
-   the ratio's then, and its height that width's (Grid 2, 6.2; measured). el 0: an anonymous item's */
+   the ratio's then, and its height that width's (Grid 2, 6.2; measured). Its width is as narrow as its content then where
+   stretch asks for its height, and not where normal does. el 0: an anonymous item's */
 static void lay_grid_item_size(LCTX, uint32_t el, double aw, double ah, int js, int as, double *fw, double *fh) {
     *fw = *fh = -1;
     if (!el) {
@@ -11992,7 +11993,7 @@ static void lay_grid_item_size(LCTX, uint32_t el, double aw, double ah, int js, 
     int down = LAY_X(el).hraw.unit != LAY_AUTO || mha ? 0 : as == AJ_STRETCH ? 2 : as == AJ_NORMAL && soft;
     if (z.rw > 0) {
         if (across == 1 && (z.h >= 0 || (down == 2 && ah >= 0))) across = 0;
-        if (down == 1 && (across || is.width.unit != LAY_AUTO)) down = 0;
+        if (down == 1 && (across || z.w >= 0)) down = 0;
     }
     double sw = aw - mw > z.ie ? aw - mw : z.ie, sh = ah - mh > z.be ? ah - mh : z.be;
     if (down && ah >= 0) {
@@ -12010,7 +12011,7 @@ static void lay_grid_item_size(LCTX, uint32_t el, double aw, double ah, int js, 
         if (across == 1) lay_ratio_limits(&z, &mn, &mx);
         *fw = sw > mx ? mx : sw;
         if (*fw < mn) *fw = mn;
-    } else if (!ctl && is.display != D_TABLE) *fw = lay_fit_w(LARGS, el, &is, aw, aw, ah, &z, 1, down && ah >= 0 ? 3 : 0);
+    } else if (!ctl && is.display != D_TABLE) *fw = lay_fit_w(LARGS, el, &is, aw, aw, ah, &z, 1, down == 1 && ah >= 0 ? 3 : 0);
 }
 
 /* a grid container as it is laid out: its box and element, its inner width, its gaps, its direction right to left (its
