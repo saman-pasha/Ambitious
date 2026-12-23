@@ -4,16 +4,16 @@
 #ifndef AMB_IDL_EXCEPTIONS_H
 #define AMB_IDL_EXCEPTIONS_H
 enum {
-    KEPT_ex_name = 393217,   /* a field */
-    KEPT_ex_message = 393218,   /* a field */
+    KEPT_ex_name = 458753,   /* a field */
+    KEPT_ex_message = 458754,   /* a field */
     DOMException_new = 3,
     DOMException_name = 4,
     DOMException_message = 5,
     DOMException_code = 6,
     QuotaExceededError_new = 7,
-    QuotaExceededError_quota = 393224,   /* a field */
-    QuotaExceededError_requested = 393225,   /* a field */
-    AREA_exceptions = 6
+    QuotaExceededError_quota = 458760,   /* a field */
+    QuotaExceededError_requested = 458761,   /* a field */
+    AREA_exceptions = 7
 };
 jv script_exceptions_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_exceptions_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);

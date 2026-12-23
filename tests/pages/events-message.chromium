@@ -1,0 +1,44 @@
+undefined undefined undefined undefined undefined
+[object Error] TypeError: Failed to execute 'postMessage' on 'Window': 1 argument required, but only 0 present. | [object DOMException] SyntaxError: Failed to execute 'postMessage' on 'Window': Invalid target origin 'nonsense' in a call to 'postMessage'. | [object DOMException] DataCloneError: Failed to execute 'postMessage' on 'Window': function f() {} could not be cloned. | [object DOMException] DataCloneError: Failed to execute 'postMessage' on 'Window': HTMLBodyElement object could not be cloned. | [object DOMException] DataCloneError: Failed to execute 'postMessage' on 'Window': Symbol(s) could not be cloned. | [object DOMException] DataCloneError: Failed to execute 'postMessage' on 'Window': function () {} could not be cloned.
+1 postMessage
+microtask
+timer set before
+handler {"a":1,"d":"1970-01-01T00:00:00.000Z","n":null,"l":[1,null,3],"s":"x","t":true,"i":0,"b":{"c":{"d":1}},"self":{"c":{"d":1}}}
+message {"a":1,"d":"1970-01-01T00:00:00.000Z","n":null,"l":[1,null,3],"s":"x","t":true,"i":0,"b":{"c":{"d":1}},"self":{"c":{"d":1}}} null true 0 "" true false false false true [object MessageEvent]
+its microtask
+date 0 true false true true
+handler "one"
+message "one" null true 0 "" true false false false true [object MessageEvent]
+its microtask
+handler "same origin"
+message "same origin" null true 0 "" true false false false true [object MessageEvent]
+its microtask
+handler "no origin"
+message "no origin" null true 0 "" true false false false true [object MessageEvent]
+its microtask
+handler "an options object"
+message "an options object" null true 0 "" true false false false true [object MessageEvent]
+its microtask
+handler "three arguments"
+message "three arguments" null true 0 "" true false false false true [object MessageEvent]
+its microtask
+Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('http://example.com') does not match the recipient window's origin ('null').
+handler {}
+message {} null true 0 "" true false false false true [object MessageEvent]
+its microtask
+error an error Error [object Error]
+handler [1,[2]]
+message [1,[2]] null true 0 "" true false false false true [object MessageEvent]
+its microtask
+handler undefined
+message undefined null true 0 "" true false false false true [object MessageEvent]
+its microtask
+handler 5
+message 5 null true 0 "" true false false false true [object MessageEvent]
+its microtask
+timer set after
+handler "later"
+message "later" null true 0 "" true false false false true [object MessageEvent]
+its microtask
+a timer after it
+done

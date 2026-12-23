@@ -1,0 +1,17 @@
+<!DOCTYPE html><title>Broken texts the browser itself calls; the window's error handler as text</title>
+<script>
+window.addEventListener('error', function (e) { console.log('error event: ' + e.message + ' | ' + String(e.filename).replace(/.*\//, '') + ':' + e.lineno + ':' + e.colno + ' | ' + e.error + ' | ' + (e.target === window)); });
+window.addEventListener('load', function () { console.log('head script\'s load'); });
+window.onresize = function () { console.log('script\'s resize'); };
+</script>
+<body onload="console.log('body load')" onresize="console.log('body\'s resize', typeof getElementById, typeof document, this === window, arguments.length)" onerror="console.log('body onerror', arguments.length, typeof message, event, source &amp;&amp; source.replace(/.*\//, ''), lineno, colno, String(error)); return true" onfocus="a b" onhashchange="console.log(event.type, event.oldURL !== event.newURL)">
+<script>window.addEventListener('load', function () { console.log('body script\'s load'); }); window.dispatchEvent(new Event('resize')); console.log(String(window.onerror)); console.log(window.onload === document.body.onload, document.body.onresize === window.onresize);</script>
+<img src="data:image/png;base64,AAAA" onerror="x y">
+<img src="data:image/png;base64,AAAA" onerror="console.log('img onerror', arguments.length, event.type, event.bubbles)">
+<svg id=s1 onload="console.log('svg load')" onclick="console.log('svg click', typeof evt, event === evt, this.id, ownerSVGElement)"><g id=g1 onclick="console.log(evt.target.id, this.id, arguments.callee.name, typeof viewBox)"></g></svg>
+<form id=f1 name=f1><input name=inner id=i1 onclick="console.log(inner.id, this.form.id, typeof action, typeof method, id)"><p id=p1 onclick="console.log(typeof inner, id)">p</p><button type=button id=b1 onclick="console.log(typeof inner, name, title)" name=bn title=tt><b id=bb onclick="console.log(typeof inner)">b</b></button></form>
+<script>[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; }); g1.dispatchEvent(new MouseEvent('click', { bubbles: true })); i1.click(); p1.click(); bb.click(); location.hash = 'x';
+console.log(String(p1.onclick)); console.log(Object.getOwnPropertyNames(p1.onclick) + ''); 
+setTimeout(function () { null.x; }, 200);
+setTimeout(function () { window.onerror = function () { console.log('five', arguments.length); }; null.y; }, 300);
+</script>

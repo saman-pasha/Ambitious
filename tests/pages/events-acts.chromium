@@ -1,0 +1,47 @@
+button type=button in a link | true | click:button3 | #l active=body
+disabled button in a link | true | click:button3 | #l active=body
+text input in a link | true | click:input3 | #l active=body
+checkbox in a link | true | click:input3 input:input change:input |  checked=true active=body
+submit in a link, no form | true | click:button3 | #l active=body
+submit in a link, in a form | true | click:button3 submit:f |  active=body
+span in a button in a link in a form | true | click:span3 submit:f |  active=body
+label in a link | true | click:label3 focusin:cb click:cb input:cb change:cb |  checked=true active=cb
+link in a label | true | click:a3 | #l checked=false active=body
+a without href in a label | true | click:a3 focusin:cb click:cb input:cb change:cb |  checked=true active=cb
+button in a label | true | click:button3 |  checked=false active=body
+span in a label | true | click:span3 focusin:cb click:cb input:cb change:cb |  checked=true active=cb
+label for | true | click:label3 focusin:cb click:cb input:cb change:cb |  checked=true active=cb
+label for a text | true | click:label3 focusin:tx click:tx |  active=tx
+label for a submit | true | click:label3 focusin:sb click:sb submit:f |  active=sb
+label of nothing | true | click:label3 |  active=body
+label for a disabled one | true | click:label3 |  checked=false active=body
+label of a div | true | click:label3 |  active=body
+label in a label | true | click:label3 focusin:tx click:tx |  checked=false active=tx
+summary | true | click:summary3 |  open=true active=body
+span in a summary | true | click:span3 |  open=false active=body
+link in a summary | true | click:a3 | #l open=false active=body
+button in a summary | true | click:button3 |  open=false active=body
+second summary | true | click:summary3 |  open=false active=body
+summary in no details | true | click:summary3 |  active=body
+details' content | true | click:p3 |  open=true active=body
+reset | true | click:input3 reset:f |  active=body
+image button | true | click:input3 submit:f |  active=body
+submit with an invalid field | true | click:button3 invalid:rq focusin:rq |  active=rq
+area | true | click:area3 | #l active=body
+svg link | true | click:a3 | #l active=body
+svg text in a link | true | click:text3 | #l active=body
+option | true | click:o23 |  active=body
+button form elsewhere | true | click:button3 submit:f |  active=body
+link with target self | true | click:a3 | #l active=body
+contenteditable link | true | click:a3 | #l active=body
+div in a link | true | click:div3 | #l active=body
+indeterminate | true | click:cb3 input:cb change:cb |  checked=false active=body
+radio checked | true | click:ra3 |  active=body
+radio in a label | true | click:label3 focusin:ra click:ra input:ra change:ra |  active=ra
+disabled fieldset's button | true | click:button3 |  active=body
+disabled fieldset's checkbox | true | click:input3 input:input change:input |  checked=true active=body
+File chooser dialog can only be shown with a user activation.
+file | true | click:input3 |  active=body
+User activation is required to show the color picker.
+color | true | click:input3 |  active=body
+hidden submit | true | click:input3 submit:f |  active=body

@@ -30,7 +30,9 @@
      case('Event_new'), lengthComputable = field(boolean), loaded = field(double), total = field(double)]). Its fields are
      the dictionary's members (read in Web IDL's order, converted to their types, refused in Chromium's words); the host's
      own is made with sh_event_of(vm, IDL_ProgressEvent, type, flags) and idl_set_field. kept(TYPE) for a field: the
-     dictionary gives it as well, but the unit's C answers it (idl_field(vm, o, IDL_KEPT(AREA_x, Interface_NAME))).
+     dictionary gives it as well, but the unit's C answers it (idl_field(vm, o, IDL_KEPT(AREA_x, Interface_NAME)));
+     given(NAME, TYPE): only the dictionary has it; list(TYPE): a FrozenArray; slot(TYPE): no dictionary gives it. An
+     event that is more than its fields has its own constructor, which begins with script_event_new (src/script/events.c).
    TO ADD AN INTERFACE: interface('Range', [...]) in a facts file; its objects are made with idl_new(vm, IDL_Range, 0).
      Its interface object, its prototype, its constants, its tag, its place on the window follow.
    TO ADD A NATIVE that is no member (a promise's step, a listener of the host's): natives([name]) in the facts file,
@@ -129,6 +131,11 @@ jv idl_field(js_vm *vm, uint32_t o, uint32_t field);
    fields, its interfaces' from the top one down (0 when it threw) */
 int idl_is_init(js_vm *vm, uint32_t iface, jv init);
 int idl_init(js_vm *vm, uint32_t o, jv init);
+/* a sequence argument: a frozen array of its items, each an object of the interface of that name; JV_HOLE, thrown, when it
+   is none (src/script/idl_init.c, as the two above) */
+jv idl_sequence(js_vm *vm, jv v, const char *of);
+/* v is an object of another frame's realm, seen through the membrane (src/script/frames.c) */
+int idl_foreign(js_vm *vm, jv v);
 /* a member whose line says same: its value on o, made when it is not yet; given */
 jv idl_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m);
 void idl_set_same(js_vm *vm, uint32_t o, uint32_t area, uint32_t m, jv v);
@@ -139,6 +146,7 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
 /* a TypeError in the words of the member that runs ("Failed to execute 'x' on 'Y': " what); the same as a DOMException;
    JV_HOLE */
 jv idl_throw(js_vm *vm, const char *what);
+jv idl_throw_of(js_vm *vm, uint32_t proto, const char *what);      /* an error of another kind than TypeError */
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
 /* whether a body's content attribute named so (onload) is the window's handler (HTML 8.1.8.2.1) */
 int idl_window_handler(const char *name, size_t len);

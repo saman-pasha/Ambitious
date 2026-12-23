@@ -15,7 +15,7 @@ enum {
     XMLHttpRequest_responseType = 9,
     XMLHttpRequest_response = 10,
     XMLHttpRequest_responseText = 11,
-    XMLHttpRequest_responseXML = 786444,   /* a field */
+    XMLHttpRequest_responseXML = 851980,   /* a field */
     XMLHttpRequest_abort = 13,
     XMLHttpRequest_getAllResponseHeaders = 14,
     XMLHttpRequest_getResponseHeader = 15,
@@ -23,10 +23,10 @@ enum {
     XMLHttpRequest_overrideMimeType = 17,
     XMLHttpRequest_send = 18,
     XMLHttpRequest_setRequestHeader = 19,
-    ProgressEvent_lengthComputable = 786452,   /* a field */
-    ProgressEvent_loaded = 786453,   /* a field */
-    ProgressEvent_total = 786454,   /* a field */
-    AREA_xhr = 12
+    ProgressEvent_lengthComputable = 851988,   /* a field */
+    ProgressEvent_loaded = 851989,   /* a field */
+    ProgressEvent_total = 851990,   /* a field */
+    AREA_xhr = 13
 };
 jv script_xhr_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_xhr_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

@@ -1,0 +1,12 @@
+<!DOCTYPE html><title>What a disabled element does with click()</title><body>
+<div id=root>
+<div id=d1 disabled>d</div><a id=a1 disabled>a</a><p id=p1 disabled>p</p>
+<fieldset id=f1 disabled><legend id=l1>l <button id=bl type=button>in the legend</button></legend><div id=d2>d</div><button id=b1 type=button>b</button><input id=i1><select id=s1><option id=o1>o</select><textarea id=t1></textarea><label id=lb1>l <input id=c1 type=checkbox></label><output id=ou1>x</output><object id=ob1></object><fieldset id=f2><button id=b2 type=button>b</button></fieldset></fieldset>
+<button id=b3 disabled>b</button><input id=i3 disabled><select id=s3 disabled><option id=o3>o<optgroup id=g3 disabled><option id=o4>x</optgroup></select><textarea id=t3 disabled></textarea><option id=o5 disabled>o</option><output id=ou3 disabled>x</output><label id=lb3 disabled>l</label><object id=ob3 disabled></object><img id=im3 disabled><details id=dt3 disabled><summary id=sm3 disabled>s</summary></details><legend id=lg3 disabled>x</legend>
+</div>
+<script>
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+var out = [];
+root.addEventListener('click', function (e) { out.push(e.target.id + (e.target === e.currentTarget ? '!' : '')); });
+[].forEach.call(root.querySelectorAll('[id]'), function (x) { x.addEventListener('click', function (e) { if (e.target === x) out.push('own'); }); out = []; x.click(); var c = out.join(' '); out = []; x.dispatchEvent(new MouseEvent('click', { bubbles: true })); console.log(x.id, x.localName, 'click():', c || 'nothing', '| dispatched:', out.join(' ') || 'nothing'); });
+</script>

@@ -1,0 +1,59 @@
+<!DOCTYPE html><title>Event constructors, given</title>
+<body><div id=a style="position:absolute;left:10px;top:20px;width:100px;height:50px;border:3px solid;padding:4px"><b id=b>x</b></div><input id=i>
+<script>
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
+function show(v) {
+  if (v === null || v === undefined || typeof v == 'number' || typeof v == 'boolean') return String(v);
+  if (typeof v == 'string') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(show).join() + ']' + (Object.isFrozen(v) ? 'frozen' : '');
+  if (typeof v == 'function') return 'function';
+  if (v === window) return 'window';
+  if (v === a) return 'a';
+  return Object.prototype.toString.call(v);
+}
+function M(n, init, keys) { console.log(n + ' ' + T(function () { var e = new window[n]('t', init); return keys.split(' ').map(function (k) { return k + '=' + show(e[k]); }).join(' '); })); }
+function R(n, init) { console.log(n + ' refused ' + T(function () { var e = new window[n]('t', init); return 'taken'; })); }
+var mouse = 'screenX screenY clientX clientY pageX pageY x y offsetX offsetY movementX movementY layerX layerY button buttons relatedTarget fromElement toElement which';
+M('MouseEvent', { clientX: 1.5, clientY: -2.7, screenX: 3.9, screenY: 4.1, button: 1.9, buttons: 7.2, movementX: 5.5, movementY: -6.5, relatedTarget: a }, mouse);
+M('MouseEvent', { clientX: '7', clientY: NaN, screenX: Infinity, button: -1, buttons: -1, detail: 3.7, view: window }, mouse + ' detail view');
+M('MouseEvent', { button: 2, relatedTarget: null, view: null }, mouse + ' view');
+M('MouseEvent', { button: 40000, buttons: 70000, clientX: 3e9 }, mouse);
+M('PointerEvent', { clientX: 1.5, clientY: -2.7, screenX: 3.9, screenY: 4.1, movementX: 5.5, pointerId: 5.5, width: 2.5, height: '3', pressure: 0.3, tangentialPressure: 0.1, tiltX: 10, tiltY: 20, twist: 30, pointerType: 'pen', isPrimary: 1 }, mouse + ' pointerId width height pressure tangentialPressure tiltX tiltY twist azimuthAngle altitudeAngle pointerType isPrimary persistentDeviceId');
+M('PointerEvent', { azimuthAngle: 1, altitudeAngle: 0.5 }, 'tiltX tiltY azimuthAngle altitudeAngle');
+M('PointerEvent', { coalescedEvents: [new PointerEvent('c')], predictedEvents: [new PointerEvent('d')] }, 'getCoalescedEvents getPredictedEvents');
+console.log(T(function () { var e = new PointerEvent('t', { coalescedEvents: [new PointerEvent('c')] }); return [show(e.getCoalescedEvents()), show(e.getPredictedEvents()), e.getCoalescedEvents() === e.getCoalescedEvents()].join(); }));
+R('PointerEvent', { coalescedEvents: [5] }); R('PointerEvent', { coalescedEvents: 5 });
+M('WheelEvent', { deltaX: 1.5, deltaY: -120, deltaZ: 3, deltaMode: 1 }, 'deltaX deltaY deltaZ deltaMode wheelDeltaX wheelDeltaY wheelDelta momentum');
+M('WheelEvent', { wheelDeltaX: 120, wheelDeltaY: 240 }, 'deltaX deltaY deltaZ deltaMode wheelDeltaX wheelDeltaY wheelDelta');
+M('WheelEvent', { deltaX: 5 }, 'deltaX deltaY wheelDeltaX wheelDeltaY wheelDelta');
+R('WheelEvent', { deltaX: NaN }); R('WheelEvent', { deltaY: Infinity }); R('WheelEvent', { deltaMode: 7 });
+M('KeyboardEvent', { key: 'a', code: 'KeyA', location: 2, repeat: 1, isComposing: 'x', ctrlKey: 1, charCode: 97, keyCode: 65, which: 5 }, 'key code location repeat isComposing ctrlKey charCode keyCode which');
+M('KeyboardEvent', { keyCode: 65 }, 'charCode keyCode which'); M('KeyboardEvent', { charCode: 65 }, 'charCode keyCode which'); M('KeyboardEvent', { location: -1 }, 'location');
+M('UIEvent', { detail: 5, which: 7, view: window }, 'detail which view sourceCapabilities'); R('UIEvent', { view: 5 }); R('UIEvent', { view: {} }); M('UIEvent', { detail: '9' }, 'detail'); R('UIEvent', { sourceCapabilities: 5 });
+M('InputEvent', { data: 'x', inputType: 'insertText', isComposing: true }, 'data inputType isComposing dataTransfer'); M('InputEvent', { data: null }, 'data'); M('InputEvent', { data: undefined }, 'data'); M('InputEvent', { data: 5, inputType: null }, 'data inputType');
+console.log(T(function () { return show(new InputEvent('t').getTargetRanges()); })); console.log(T(function () { return show(new InputEvent('t', { targetRanges: [] }).getTargetRanges()); })); R('InputEvent', { targetRanges: [5] });
+M('CompositionEvent', { data: 'x' }, 'data'); M('CompositionEvent', { data: null }, 'data'); M('FocusEvent', { relatedTarget: a }, 'relatedTarget'); R('FocusEvent', { relatedTarget: 5 }); M('FocusEvent', { relatedTarget: window }, 'relatedTarget'); M('FocusEvent', { relatedTarget: new EventTarget() }, 'relatedTarget');
+M('DragEvent', {}, 'dataTransfer clientX'); R('DragEvent', { dataTransfer: 5 }); M('DragEvent', { dataTransfer: new DataTransfer(), clientX: 2 }, 'dataTransfer clientX'); M('ClipboardEvent', { clipboardData: new DataTransfer() }, 'clipboardData'); R('ClipboardEvent', { clipboardData: {} });
+M('AnimationEvent', { animationName: 'n', elapsedTime: 1.5, pseudoElement: '::before' }, 'animationName elapsedTime pseudoElement pseudoTarget animation'); R('AnimationEvent', { elapsedTime: NaN }); M('TransitionEvent', { propertyName: 'n', elapsedTime: 1.5, pseudoElement: '::before' }, 'propertyName elapsedTime pseudoElement pseudoTarget animation');
+M('ToggleEvent', { oldState: 'open', newState: 'closed', source: a }, 'oldState newState source'); R('ToggleEvent', { source: 5 }); M('SubmitEvent', { submitter: i }, 'submitter'); R('SubmitEvent', { submitter: 5 }); R('SubmitEvent', { submitter: document }); M('SubmitEvent', { submitter: null }, 'submitter');
+M('FormDataEvent', { formData: new FormData() }, 'formData'); R('FormDataEvent', {}); R('FormDataEvent', { formData: null }); R('FormDataEvent', { formData: 5 }); R('FormDataEvent', undefined);
+M('MessageEvent', { data: a, origin: 'o', lastEventId: 5, source: window, ports: [] }, 'data origin lastEventId source ports userActivation'); R('MessageEvent', { source: 5 }); R('MessageEvent', { source: {} }); R('MessageEvent', { ports: 5 }); R('MessageEvent', { ports: [5] }); R('MessageEvent', { ports: null }); M('MessageEvent', { data: undefined }, 'data'); M('MessageEvent', { source: null }, 'source');
+console.log(T(function () { var m = new MessageChannel(), e = new MessageEvent('t', { source: m.port1, ports: [m.port1, m.port2] }); return [show(e.source), show(e.ports), e.ports === e.ports].join(); })); console.log(T(function () { var e = new MessageEvent('t'); return [e.ports === e.ports, Object.isFrozen(e.ports)].join(); }));
+M('CloseEvent', { wasClean: 1, code: 1000.7, reason: null }, 'wasClean code reason'); M('CloseEvent', { code: 70000 }, 'code'); M('CloseEvent', { code: -1 }, 'code');
+M('ErrorEvent', { message: 'm', filename: 'f', lineno: 1.5, colno: '7', error: a }, 'message filename lineno colno error'); M('ErrorEvent', { error: undefined }, 'error'); M('ErrorEvent', { error: null, message: undefined, lineno: -1 }, 'error message lineno');
+M('PromiseRejectionEvent', { promise: Promise.resolve(), reason: 5 }, 'promise reason'); R('PromiseRejectionEvent', {}); R('PromiseRejectionEvent', undefined); M('PromiseRejectionEvent', { promise: 5 }, 'promise reason'); M('PromiseRejectionEvent', { promise: null }, 'promise');
+M('ProgressEvent', { lengthComputable: 1, loaded: 1.5, total: -1 }, 'lengthComputable loaded total'); M('ProgressEvent', { loaded: 1e20 }, 'loaded'); R('ProgressEvent', { loaded: NaN }); R('ProgressEvent', { total: 'x' });
+M('PageTransitionEvent', { persisted: 1 }, 'persisted'); M('PopStateEvent', { state: a, hasUAVisualTransition: 1 }, 'state hasUAVisualTransition'); M('PopStateEvent', { state: undefined }, 'state'); M('HashChangeEvent', { oldURL: 'o', newURL: 5 }, 'oldURL newURL');
+M('StorageEvent', { key: 'k', oldValue: 5, newValue: null, url: 'u', storageArea: localStorage }, 'key oldValue newValue url storageArea'); R('StorageEvent', { storageArea: 5 }); M('StorageEvent', { key: undefined }, 'key'); M('MediaQueryListEvent', { media: 'm', matches: 1 }, 'media matches');
+M('SecurityPolicyViolationEvent', { documentURI: 'a', referrer: 'b', blockedURI: 'c', violatedDirective: 'd', effectiveDirective: 'e', originalPolicy: 'f', disposition: 'report', sourceFile: 'g', statusCode: 200, lineNumber: 5, columnNumber: 6, sample: 'h' }, 'documentURI referrer blockedURI violatedDirective effectiveDirective originalPolicy disposition sourceFile statusCode lineNumber columnNumber sample'); R('SecurityPolicyViolationEvent', { disposition: 'x' });
+M('TrackEvent', { track: null }, 'track'); R('TrackEvent', { track: 5 }); R('TrackEvent', { track: {} }); M('CustomEvent', { detail: undefined }, 'detail'); M('CustomEvent', { detail: 0 }, 'detail'); M('CommandEvent', { source: a, command: 'c' }, 'source command'); R('CommandEvent', { source: 5 });
+console.log(T(function () { var e = new MouseEvent('t', { ctrlKey: 1, modifierAltGraph: 1, modifierCapsLock: 1, modifierFn: 1, modifierFnLock: 1, modifierHyper: 1, modifierNumLock: 1, modifierScrollLock: 1, modifierSuper: 1, modifierSymbol: 1, modifierSymbolLock: 1 }); return ['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Fn', 'FnLock', 'Hyper', 'NumLock', 'ScrollLock', 'Super', 'Symbol', 'SymbolLock', 'OS', 'control', 'Accel', ''].map(function (k) { return k + ':' + e.getModifierState(k); }).join(); }));
+console.log(T(function () { return new MouseEvent('t').getModifierState(); })); console.log(T(function () { return new KeyboardEvent('t', { shiftKey: 1 }).getModifierState('Shift'); })); console.log(T(function () { return new TouchEvent('t', { shiftKey: 1 }).shiftKey; }));
+// a mouse event's coordinates once it is dispatched
+[a, b, document.body, window, new EventTarget()].forEach(function (t) { t.addEventListener('q', function (e) { console.log('dispatched', show(t), ['pageX', 'pageY', 'offsetX', 'offsetY', 'layerX', 'layerY', 'x', 'y', 'fromElement', 'toElement'].map(function (k) { return k + '=' + show(e[k]); }).join(' ')); }); var e = new MouseEvent('q', { clientX: 40, clientY: 45 }); t.dispatchEvent(e); console.log('after', e.offsetX, e.offsetY, e.layerX, e.pageX); });
+var e = new MouseEvent('mouseover', { clientX: 40, relatedTarget: b }); a.dispatchEvent(e); console.log('over', show(e.fromElement), show(e.toElement), show(e.relatedTarget)); e = new MouseEvent('mouseout', { relatedTarget: b }); a.dispatchEvent(e); console.log('out', show(e.fromElement), show(e.toElement));
+console.log(T(function () { var t = new Touch({ identifier: 1, target: a, clientX: 5.5, pageX: 7, screenX: 9, radiusX: 2, force: 0.5, rotationAngle: 1 }); return [show(t), t.identifier, show(t.target), t.clientX, t.clientY, t.pageX, t.screenX, t.radiusX, t.radiusY, t.force, t.rotationAngle].join(); }));
+console.log(T(function () { var t = new Touch({ identifier: 1, target: a }), e = new TouchEvent('t', { touches: [t], changedTouches: [t] }); return [show(e.touches), e.touches.length, e.touches[0] === t, e.touches.item(0) === t, e.touches.item(1), e.targetTouches.length, e.changedTouches.length].join(); }));
+R('TouchEvent', { touches: 5 }); R('TouchEvent', { touches: [5] }); console.log(T(function () { return new Touch(); }), T(function () { return new Touch({}); }), T(function () { return new Touch({ identifier: 1 }); }), T(function () { return new Touch({ identifier: 1, target: 5 }); }), T(function () { return 'ontouchstart' in window; }), T(function () { return typeof TouchList + typeof Touch + typeof document.createTouch; }));
+</script>

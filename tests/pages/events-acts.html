@@ -1,0 +1,57 @@
+<!DOCTYPE html><title>Which of the elements above a click acts</title><body>
+<div id=R></div>
+<script>
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+function T(label, html, pick, trusted) {
+  R.innerHTML = html; history.replaceState(null, '', '#'); var log = [], el = R.querySelector(pick || '.c');
+  ['submit', 'reset', 'input', 'change', 'toggle', 'invalid', 'focusin'].forEach(function (n) { R.addEventListener(n, function (e) { log.push(n + ':' + (e.target.id || e.target.localName)); if (n === 'submit') e.preventDefault(); }, true); });
+  R.addEventListener('click', function (e) { log.push('click:' + (e.target.id || e.target.localName) + (e.detail || '') + (e.isTrusted ? 'T' : '')); }, true);
+  var r = el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 3, clientX: 7, screenY: 9, ctrlKey: false, shiftKey: false }));
+  var d = R.querySelector('details'), c = R.querySelector('input[type=checkbox]');
+  console.log(label + ' | ' + r + ' | ' + log.join(' ') + ' | ' + location.hash + (d ? ' open=' + d.open : '') + (c ? ' checked=' + c.checked : '') + ' active=' + (document.activeElement.id || document.activeElement.localName));
+  var n = R.cloneNode(false); R.replaceWith(n); R = n; }
+var R = document.getElementById('R');
+T('button type=button in a link', '<a href="#l"><button type=button class=c>b</button></a>');
+T('disabled button in a link', '<a href="#l"><button disabled class=c>b</button></a>');
+T('text input in a link', '<a href="#l"><input class=c></a>');
+T('checkbox in a link', '<a href="#l"><input type=checkbox class=c></a>');
+T('submit in a link, no form', '<a href="#l"><button class=c>b</button></a>');
+T('submit in a link, in a form', '<form id=f><a href="#l"><button class=c>b</button></a></form>');
+T('span in a button in a link in a form', '<form id=f><a href="#l"><button><span class=c>b</span></button></a></form>');
+T('label in a link', '<a href="#l"><label class=c>x<input type=checkbox id=cb></label></a>');
+T('link in a label', '<label>x<input type=checkbox id=cb><a href="#l" class=c>l</a></label>');
+T('a without href in a label', '<label>x<input type=checkbox id=cb><a class=c>l</a></label>');
+T('button in a label', '<label>x<input type=checkbox id=cb><button type=button class=c>l</button></label>');
+T('span in a label', '<label><span class=c>x</span><input type=checkbox id=cb></label>');
+T('label for', '<label for=cb class=c>x</label><input type=checkbox id=cb>');
+T('label for a text', '<label for=tx class=c>x</label><input id=tx>');
+T('label for a submit', '<form id=f><label for=sb class=c>x</label><button id=sb>s</button></form>');
+T('label of nothing', '<label class=c>x</label>');
+T('label for a disabled one', '<label for=cb class=c>x</label><input type=checkbox id=cb disabled>');
+T('label of a div', '<label for=dv class=c>x</label><div id=dv></div>');
+T('label in a label', '<label>o<input type=checkbox id=cb><label class=c>i<input id=tx></label></label>');
+T('summary', '<details><summary class=c>s</summary>d</details>');
+T('span in a summary', '<details open><summary><span class=c>s</span></summary>d</details>');
+T('link in a summary', '<details><summary><a href="#l" class=c>s</a></summary>d</details>');
+T('button in a summary', '<details><summary><button type=button class=c>s</button></summary>d</details>');
+T('second summary', '<details><summary>s</summary><summary class=c>t</summary>d</details>');
+T('summary in no details', '<div><summary class=c>s</summary></div>');
+T('details\' content', '<details open><summary>s</summary><p class=c>d</p></details>');
+T('reset', '<form id=f><input type=reset class=c></form>');
+T('image button', '<form id=f><input type=image class=c></form>');
+T('submit with an invalid field', '<form id=f><input required id=rq><button class=c>b</button></form>');
+T('area', '<map name=m><area href="#l" class=c></map><img usemap="#m">');
+T('svg link', '<svg><a href="#l" class=c><text>t</text></a></svg>');
+T('svg text in a link', '<svg><a xlink:href="#l"><text class=c>t</text></a></svg>');
+T('option', '<select id=s><option>1<option class=c id=o2>2</select>');
+T('button form elsewhere', '<form id=f></form><button form=f class=c>b</button>');
+T('link with target self', '<a href="#l" target=_self class=c>x</a>');
+T('contenteditable link', '<a href="#l" contenteditable class=c>x</a>');
+T('div in a link', '<a href="#l"><div class=c>x</div></a>');
+T('indeterminate', '<input type=checkbox class=c id=cb checked>');
+T('radio checked', '<input type=radio class=c id=ra checked>');
+T('radio in a label', '<label class=c><input type=radio id=ra>x</label>');
+T('disabled fieldset\'s button', '<form id=f><fieldset disabled><button class=c>b</button></fieldset></form>');
+T('disabled fieldset\'s checkbox', '<fieldset disabled><input type=checkbox class=c></fieldset>');
+T('file', '<input type=file class=c>'); T('color', '<input type=color class=c>'); T('hidden submit', '<form id=f><input type=submit hidden class=c></form>');
+</script>

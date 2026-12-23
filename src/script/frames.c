@@ -498,11 +498,29 @@ static jv fr_trap_call(js_vm *vm, uint32_t id, uint32_t args, uint32_t argc) {
 
 /* ---- messages ---- */
 
+/* what a message cannot carry, by V8's text for it: a function its source, a node its interface's name; 0 */
+static int fr_unclonable(js_vm *vm, jv v) {
+    vector<char> t, m;
+    js_value_text(vm, v, &t);
+    append_range(m, "Failed to execute 'postMessage' on 'Window': ", 45);
+    if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_HOST && len(t) > 3 && t[0] == '#') {
+        append_range(m, data(t) + 2, len(t) - 3);
+        append_range(m, " object", 7);
+    } else append_range(m, data(t), len(t));
+    append_range(m, " could not be cloned.", 21);
+    push(m, 0);
+    sh_dom_error(vm, "DataCloneError", data(m));
+    return 0;
+}
 /* a structured clone of from's value v (from the VM of frame ff) made in to: memo pairs
    from's objects with their copies (shared objects and cycles kept). 0 when it cannot be
    cloned: a DataCloneError thrown in from */
 static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> *memo, jv *out, int depth) {
-    if (!jv_is_obj(v)) { *out = fr_value(to, from, ff, v); return 1; }
+    if (!jv_is_obj(v)) {
+        if (jv_is_sym(v)) return fr_unclonable(from, v);
+        *out = to == from ? v : fr_value(to, from, ff, v);
+        return 1;
+    }
     uint32_t o = jv_idx(v), k, obj;
     if (fr_proxied(from, o, &k, &obj)) {
         js_vm *ov = from->host->fr->vm[k];
@@ -533,13 +551,7 @@ static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> 
         *out = jv_obj(a);
         return 1;
     }
-    if (kind != JK_PLAIN) {
-        const char *what = js_is_callable(from, v) ? "function" : kind == JK_HOST ? "the node" : "the object";
-        char msg[256];
-        snprintf(msg, sizeof msg, "Failed to execute 'postMessage' on 'Window': %s could not be cloned.", what);
-        sh_dom_error(from, "DataCloneError", msg);
-        return 0;
-    }
+    if (kind != JK_PLAIN) return fr_unclonable(from, v);
     uint32_t c = js_obj_new(to, JK_PLAIN, to->object_proto);
     push(*memo, ff);
     push(*memo, o);
@@ -559,12 +571,23 @@ static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> 
     return 1;
 }
 
-/* the VM's frame sends message msg to frame k's window, for targetOrigin to (a string, or
-   an options object's targetOrigin): a MessageEvent queued there */
+/* the origin of the VM's document as a message names it: null for one that is no other's (a file's) */
+static void fr_origin(js_vm *vm, char *out, size_t cap) {
+    const sh_frames *fr = vm->host->fr;
+    if (fr && fr->f[vm->host->frame].state != SH_FRAME_NONE) { snprintf(out, cap, "%s", fr->f[vm->host->frame].origin_text); return; }
+    char page[8400];
+    sh_page_url(vm, page, sizeof page);
+    if (strncmp(page, "file:", 5) == 0 || !net_url_origin(page, out, cap)) snprintf(out, cap, "null");
+}
+/* the VM's frame sends message msg to frame k's window (its own: a page without frames has no other), for targetOrigin to
+   (a string, or an options object's targetOrigin): a MessageEvent queued there */
 static jv fr_post(js_vm *vm, uint32_t k, jv msg, jv to_) {
     sh_frames *fr = vm->host->fr;
     uint32_t me = vm->host->frame;
-    if (k > fr->n || fr->f[k].state == SH_FRAME_NONE) return JV_UNDEF;
+    int self = k == me;
+    if (!self && (!fr || k > fr->n || fr->f[k].state == SH_FRAME_NONE)) return JV_UNDEF;
+    char mine[600];
+    fr_origin(vm, mine, sizeof mine);
     jv tov = to_;
     if (jv_is_obj(to_)) tov = js_get(vm, to_, js_atom_ascii(vm, "targetOrigin"));
     vector<char> target;
@@ -576,12 +599,13 @@ static jv fr_post(js_vm *vm, uint32_t k, jv msg, jv to_) {
         js_str_to_utf8(vm, s, &target);
     }
     push(target, 0);
-    const char *want = fr->f[k].origin_text;
-    char mismatch[1200];
+    const char *want = self ? mine : fr->f[k].origin_text;
+    char mismatch[1400];
     mismatch[0] = 0;
-    if (strcmp(data(target), "*") != 0) {
-        char og[512];
-        if (strcmp(data(target), "/") == 0) snprintf(og, sizeof og, "%s", fr->f[me].origin_text);
+    /* (/ is the sender's own origin, a file's too) */
+    if (strcmp(data(target), "*") != 0 && !(self && strcmp(data(target), "/") == 0)) {
+        char og[600];
+        if (strcmp(data(target), "/") == 0) snprintf(og, sizeof og, "%s", mine);
         else if (!net_url_origin(data(target), og, sizeof og)) {
             char m[700];
             snprintf(m, sizeof m, "Failed to execute 'postMessage' on 'Window': Invalid target origin '%s' in a call to 'postMessage'.", data(target));
@@ -589,30 +613,34 @@ static jv fr_post(js_vm *vm, uint32_t k, jv msg, jv to_) {
         }
         /* an opaque origin is no other's, its own included, as a URL names none: the message
            dropped when it would be dispatched, with Chromium's console error then */
-        if (strcmp(og, "null") == 0 || strcmp(og, want) != 0 || !fr->f[k].origin)
+        if (strcmp(og, "null") == 0 || strcmp(og, want) != 0 || (!self && !fr->f[k].origin))
             snprintf(mismatch, sizeof mismatch,
                      "Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('%s') does not match the recipient window's origin ('%s').",
                      og, want);
     }
-    js_vm *tv = fr->vm[k];
-    fr_ready(tv);
+    js_vm *tv = self ? vm : fr->vm[k];
     vector<uint32_t> memo;
     jv data_ = JV_UNDEF;
-    fr_enter(vm, tv);
-    int ok = fr_clone(tv, vm, me, msg, &memo, &data_, 0);
-    fr_leave(vm, tv);
+    int ok;
+    if (self) ok = fr_clone(vm, vm, me, msg, &memo, &data_, 0);
+    else {
+        fr_ready(tv);
+        fr_enter(vm, tv);
+        ok = fr_clone(tv, vm, me, msg, &memo, &data_, 0);
+        fr_leave(vm, tv);
+    }
     if (!ok) return JV_HOLE;
     jv ev = sh_event_of(tv, IDL_MessageEvent, js_atom_ascii(tv, "message"), EV_TRUSTED);
     uint32_t e = jv_idx(ev);
     idl_set_field(tv, e, MessageEvent_data, data_);
-    idl_set_field(tv, e, MessageEvent_origin, sh_cstr(tv, fr->f[me].origin_text));
+    idl_set_field(tv, e, MessageEvent_origin, sh_cstr(tv, mine));
     idl_set_field(tv, e, MessageEvent_source, fr_window(tv, me));
     if (mismatch[0]) tv->objs[e].x = jv_str(js_str_utf8(tv, mismatch, strlen(mismatch)));
     if (tv->now < vm->now) tv->now = vm->now;
     if (tv->timer_seq < vm->timer_seq) tv->timer_seq = vm->timer_seq;
     sh_task_obj(tv, 0, SH_TASK_MESSAGE, e);
     if (vm->timer_seq < tv->timer_seq) vm->timer_seq = tv->timer_seq;
-    fr_env(vm);
+    if (!self) fr_env(vm);
     return JV_UNDEF;
 }
 
@@ -688,10 +716,6 @@ jv script_frames_get(js_vm *vm, uint32_t m, uint32_t o) {
     }
     case HTMLIFrameElement_contentWindow: return fr_content(vm, o, 0);
     case HTMLIFrameElement_contentDocument: return fr_content(vm, o, 1);
-    case MessageEvent_ports: {
-        /* no message port is there yet: an empty array, frozen */
-        return idl_frozen(vm, js_array_new(vm, 0));
-    }
     default: {
         /* the document's URL (documentURI too): about:srcdoc, about:blank, its own */
         vector<char> u;

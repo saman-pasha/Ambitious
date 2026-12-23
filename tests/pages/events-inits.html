@@ -1,0 +1,51 @@
+<!DOCTYPE html><title>Every event interface's dictionary, member by member</title>
+<!-- each interface: its constructor's length, whether null and no dictionary will do, the members in the order they are read, each with the
+     type its conversions show and what it is when not given -->
+<body><div id=a></div>
+<script>
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+var N = ['AnimationEvent', 'AnimationPlaybackEvent', 'AudioProcessingEvent', 'BeforeInstallPromptEvent', 'BeforeUnloadEvent', 'BlobEvent', 'CanvasPaintEvent', 'CharacterBoundsUpdateEvent', 'ClipboardChangeEvent', 'ClipboardEvent', 'CloseEvent', 'CommandEvent', 'CompositionEvent', 'ContentVisibilityAutoStateChangeEvent', 'CookieChangeEvent', 'CustomEvent', 'DeviceMotionEvent', 'DeviceOrientationEvent', 'DocumentPictureInPictureEvent', 'DragEvent', 'ElementGeometryUpdateEvent', 'ErrorEvent', 'Event', 'FocusEvent', 'FontFaceSetLoadEvent', 'FormDataEvent', 'GPUUncapturedErrorEvent', 'GamepadEvent', 'HIDConnectionEvent', 'HIDInputReportEvent', 'HashChangeEvent', 'IDBVersionChangeEvent', 'InputEvent', 'InstallResultEvent', 'InterestEvent', 'KeyboardEvent', 'MIDIConnectionEvent', 'MIDIMessageEvent', 'MediaEncryptedEvent', 'MediaKeyMessageEvent', 'MediaQueryListEvent', 'MediaStreamEvent', 'MediaStreamTrackEvent', 'MessageEvent', 'MouseEvent', 'NavigateEvent', 'NavigationCurrentEntryChangeEvent', 'OfflineAudioCompletionEvent', 'PageRevealEvent', 'PageSwapEvent', 'PageTransitionEvent', 'PaymentMethodChangeEvent', 'PaymentRequestUpdateEvent', 'PictureInPictureEvent', 'PointerEvent', 'PopStateEvent', 'PresentationConnectionAvailableEvent', 'PresentationConnectionCloseEvent', 'ProgressEvent', 'PromiseRejectionEvent', 'RTCDTMFToneChangeEvent', 'RTCDataChannelEvent', 'RTCErrorEvent', 'RTCPeerConnectionIceErrorEvent', 'RTCPeerConnectionIceEvent', 'RTCTrackEvent', 'SecurityPolicyViolationEvent', 'SensorErrorEvent', 'SnapEvent', 'SpeechRecognitionErrorEvent', 'SpeechRecognitionEvent', 'SpeechSynthesisErrorEvent', 'SpeechSynthesisEvent', 'StorageEvent', 'SubmitEvent', 'TaskPriorityChangeEvent', 'TextEvent', 'TextFormatUpdateEvent', 'TextUpdateEvent', 'ToggleEvent', 'TouchEvent', 'TrackEvent', 'TransitionEvent', 'UIEvent', 'USBConnectionEvent', 'VirtualKeyboardGeometryChangeEvent', 'WebGLContextEvent', 'WheelEvent', 'WindowControlsOverlayGeometryChangeEvent', 'XRInputSourceEvent', 'XRInputSourcesChangeEvent', 'XRLayerEvent', 'XRReferenceSpaceEvent', 'XRSessionEvent', 'XRVisibilityMaskChangeEvent'];
+var O = { x: 1 };
+function show(v) {
+  if (v === O) return 'O'; if (v === a) return 'a';
+  if (v === null || v === undefined || typeof v == 'boolean' || typeof v == 'number') return String(v);
+  if (typeof v == 'string') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(show).join() + ']' + (Object.isFrozen(v) ? 'frozen' : '');
+  return Object.prototype.toString.call(v);
+}
+function T(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message.replace(/^Failed to construct '\w+': /, '').replace(/^Failed to read the '(\w+)' property from '\w+': /, ''); } }
+// the type a member's conversions show
+function kind(at) {
+  var one = at(1.5), neg = at(-1), nul = at(null), s = at('s'), obj = at(O), m;
+  if ((m = /Failed to convert value to '(\w+)'/.exec(one))) return m[1] + (nul == 'null' ? '?' : '');
+  if (/converted to a sequence/.test(one)) return 'sequence, [] ' + at([]) + ', a ' + at(a).replace(/^TypeError: /, '');
+  if ((m = /valid enum value of type (\w+)/.exec(one))) return m[1];
+  if (obj == 'O') return 'any';
+  if (one == 'true' && nul == 'false') return 'boolean';
+  if (one == '"1.5"') return nul == 'null' ? 'string?' : nul == '"null"' ? 'string' : 'string with null ' + nul;
+  if (one == '1.5') return (nul == 'null' ? 'double?' : 'double') + (/non-finite/.test(s) ? '' : ' with s ' + s);
+  if (one == '1') return ({ '-1': 'long', '4294967295': 'unsigned long', '65535': 'unsigned short' }[neg] || 'integer with -1 ' + neg) + (nul == 'null' ? '?' : '');
+  return '1.5 ' + one + ', -1 ' + neg + ', null ' + nul + ', s ' + s + ', O ' + obj;
+}
+N.forEach(function (n) {
+  var C = window[n], keys = [], given = {}, r;
+  if (typeof C != 'function') { console.log(n + ' is not there'); return; }
+  // what is read, answered so that each required member is there
+  for (var tries = 0; tries < 8; tries++) {
+    keys = [];
+    r = T(function () { new C('t', new Proxy(given, { get: function (t, k) { keys.push(String(k)); return t[k]; } })); return 'ok'; });
+    var m = /^TypeError: (?:Required member is undefined|Failed to convert value to '(\w+)')/.exec(r), k = keys[keys.length - 1];
+    if (!m || !k) break;
+    var made = null;
+    try { made = { Window: window, Promise: Promise.resolve(), AbortSignal: new AbortController().signal, DOMException: new DOMException('m'), FormData: new FormData() }[m[1]]; } catch (e) {}
+    if (m[1] && !made) break;
+    given[k] = m[1] ? made : 5;
+  }
+  console.log(n + ' length ' + C.length + ', no dictionary ' + T(function () { new C('t'); return 'ok'; }) + ', null ' + T(function () { new C('t', null); return 'ok'; }) + ', given ' + Object.keys(given).join() + ' ' + r);
+  if (r == 'ok') console.log('  ' + keys.map(function (k) {
+    if (['bubbles', 'cancelable', 'composed'].indexOf(k) >= 0) return k;
+    function at(v) { return T(function () { var i = Object.assign({}, given); i[k] = v; return show(new C('t', i)[k]); }); }
+    return k + ': ' + kind(at) + ' = ' + at(undefined);
+  }).join('; '));
+});
+</script>

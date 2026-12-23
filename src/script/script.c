@@ -126,14 +126,22 @@ int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase) {
     jv e = vm->exception;
     vm->throwing = 0;
     vm->exception = JV_UNDEF;
+    if (vm->host && vm->host->rt) {
+        if (!script_error_event(vm, e, run, 0)) script_error_record(vm, e, run, phase);
+        return 1;
+    }
     vector<char> m;
     js_error_text(vm, e, &m);
-    if (vm->host) sh_error_rec(vm, run, phase, data(m), len(m));
-    else {
-        push(m, '\n');
-        fwrite(data(m), 1, len(m), stderr);
-    }
+    push(m, '\n');
+    fwrite(data(m), 1, len(m), stderr);
     return 1;
+}
+/* an exception on the page's console, as its text */
+void script_error_record(js_vm *vm, jv e, uint32_t run, uint32_t phase) {
+    vector<char> m;
+    js_error_text(vm, e, &m);
+    if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }   /* its text's getter threw: the text so far */
+    sh_error_rec(vm, run, phase, data(m), len(m));
 }
 
 /* an error a microtask threw that no code caught, or a promise's rejection no handler
@@ -144,11 +152,13 @@ void js_report_error(js_vm *vm, jv e, uint32_t phase) {
     jv saved = vm->exception;
     vm->throwing = 0;
     vector<char> m;
-    js_error_text(vm, e, &m);
+    if (vm->host && vm->host->rt) {
+        uint32_t run = vm->cur_run;
+        if (!script_error_event(vm, e, run, 0)) script_error_record(vm, e, run, phase);
+    } else js_error_text(vm, e, &m);
     if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }   /* its text's getter threw: the text so far */
     if (vm->throwing == 0 && was) { vm->throwing = was; vm->exception = saved; }
-    if (vm->host && vm->host->rt) sh_error_rec(vm, vm->cur_run, phase, data(m), len(m));
-    else {
+    if (!vm->host || !vm->host->rt) {
         const char *pre = phase == JS_PHASE_PROMISE ? "Uncaught (in promise) " : "Uncaught ";
         fwrite(pre, 1, strlen(pre), stderr);
         push(m, '\n');
@@ -645,7 +655,7 @@ static void sh_data_name(const vector<char> *key, vector<char> *attr) {
     }
 }
 
-/* ---- a click ---- */
+/* ---- labels, inputs ---- (a click: src/script/activate.c) */
 
 /* the document has an input element's name (its atom then kept: a name stays), looked for
    again only when the document has new names */
@@ -657,19 +667,6 @@ static uint32_t sh_inputs(struct js_host *h) {
     }
     return h->input_nm;
 }
-/* x and y have the same attribute of that name, the same value */
-static int sh_same_attr(const dom_document *d, uint32_t x, uint32_t y, const char *name) {
-    uint32_t a = sh_attr_z(d, x, name), b = sh_attr_z(d, y, name);
-    if (!a || !b) return !a && !b;
-    amb_span p = d->attr[a].value, q = d->attr[b].value;
-    return p.len == q.len && (!p.len || memcmp(text_ptr(d, p), text_ptr(d, q), p.len) == 0);
-}
-/* a click at element x: the user's click event (the host's click_ev, a pointer event of
-   the input unit's), or a script's; a checkbox's or radio's checkedness changes before it
-   (HTML's legacy-pre-activation behavior: a radio checked takes its group, src/html/forms.c),
-   and back after a cancel (a radio's group's old checked button checked again, while it is a
-   radio of x's name and form owner, as Chromium has it); a label's control is clicked after
-   it; then the click's default action: a submit or reset button's form, a link */
 static int sh_attr_is(const dom_document *d, uint32_t x, const char *name, const char *v, size_t vn);
 static int sh_input_type_is(const dom_document *d, uint32_t x, const char *t);
 /* a labelable element (HTML 4.10.2): a button, an input but a hidden one, a meter, an
@@ -681,7 +678,7 @@ static int sh_labelable(const dom_document *d, uint32_t x) {
 }
 /* a label's labeled control: the first element in tree order of its for's id when that is
    labelable, else (no for) its first labelable descendant; 0 when none */
-static uint32_t sh_labeled(const dom_document *d, uint32_t lab) {
+uint32_t sh_labeled(const dom_document *d, uint32_t lab) {
     uint32_t f = sh_attr_z(d, lab, "for");
     if (!f) {
         for (uint32_t c = sh_next_in(d, lab, lab); c; c = sh_next_in(d, c, lab)) if (sh_is_elem(d, c) && sh_labelable(d, c)) return c;
@@ -694,56 +691,6 @@ static uint32_t sh_labeled(const dom_document *d, uint32_t lab) {
         if (sh_is_elem(d, c) && sh_attr_is(d, c, "id", data(id), len(id))) return sh_labelable(d, c) ? c : 0;
     return 0;
 }
-int sh_click_at(js_vm *vm, uint32_t x, uint32_t trusted) {
-    struct js_host *h = vm->host;
-    dom_document *d = vm->host->d;
-    jv ev = h->click_ev;
-    h->click_ev = JV_UNDEF;
-    int box = 0, was = 0;
-    uint32_t old = 0;
-    if (sh_named(d, x, "input")) {
-        int ty = form_input_type(d, x);
-        if (ty == FORM_CHECKBOX) box = 1;
-        if (ty == FORM_RADIO) box = 2;
-    }
-    if (sh_attr_z(d, x, "disabled") && (sh_named(d, x, "button") || sh_named(d, x, "input"))) return 0;
-    if (box) {
-        was = form_checked(d, x);
-        /* the group's checked button before the click, x itself when it was checked (Chromium's ClickHandlingState) */
-        if (box == 2) old = was ? x : form_group_checked(d, x);
-        if (h->pt_armed) script_click_keep(vm);
-        form_set_checked(d, x, box == 1 ? !was : 1);
-    }
-    if (!jv_is_obj(ev)) ev = script_click_event(vm, trusted);
-    int ok = sh_dispatch(vm, x, ev);
-    if (box == 1 && !ok) form_set_checked(d, x, was);
-    if (box == 2 && !ok) {
-        /* the old checked button checked again while it is a radio of x's name and form owner; none, x unchecked */
-        if (!old) form_set_checked(d, x, 0);
-        else if (d->node[old].live && sh_named(d, old, "input") && form_input_type(d, old) == FORM_RADIO &&
-                 form_owner(d, old) == form_owner(d, x) && sh_same_attr(d, old, x, "name"))
-            form_set_checked(d, old, 1);
-    }
-    if (box && ok && (box == 1 || !was)) {
-        sh_fire(vm, x, "input", EV_BUBBLES | trusted);
-        sh_fire(vm, x, "change", EV_BUBBLES | trusted);
-    }
-    /* a label's activation (HTML 4.10.4): its control focused, then clicked with the
-       click's own coordinates and detail, unless the click was in the control */
-    uint32_t lab = 0;
-    for (uint32_t y = x; ok && y && y != 1 && !lab; y = d->node[y].parent) if (sh_named(d, y, "label")) lab = y;
-    uint32_t ctl = lab ? sh_labeled(d, lab) : 0;
-    for (uint32_t y = x; ctl && y; y = d->node[y].parent) if (y == ctl) ctl = 0;
-    if (ctl) {
-        script_focus(vm, ctl);
-        h->click_ev = script_click_copy(vm, ev);
-        sh_click_at(vm, ctl, trusted);
-        return ok;
-    }
-    if (ok) script_click_default(vm, x);
-    return ok;
-}
-
 /* ---- the timers: in virtual time, each one's record kept ---- */
 
 static void sh_timer_rec(js_vm *vm, size_t i) {
@@ -867,7 +814,12 @@ uint32_t js_run_timers(js_vm *vm, double until, uint32_t max) {
    script, DOMContentLoaded's listeners, a waiting script): no C code holds an engine value
    then outside the VM's tables and the host's roots, so the collector may run, as before
    each timer (js_gc_maybe: when the heap has doubled since its last collection) */
-static void sh_between(js_vm *vm) { js_gc_maybe(vm); vm->task = vm->now; }
+static void sh_between(js_vm *vm) {
+    js_gc_maybe(vm);
+    vm->task = vm->now;
+    /* the rejections of the parse's scripts told between two of them, as Chromium's parser stops for */
+    if (vm->host->parsing && len(vm->host->rejs)) script_rejections_tell(vm, SCRIPT_TELL_ALL);
+}
 
 /* ---- the host's hooks ---- */
 
@@ -2211,6 +2163,7 @@ jv script_nodes_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
     else if (kind == SH_TASK_MESSAGE) script_frames_task(vm, kind, arg);
     else if (kind == SH_TASK_ABORT) script_abort_task(vm, arg);
     else if (kind == SH_TASK_TIMEOUT) script_fetch_task(vm, kind, arg);
+    else if (kind == SH_TASK_REJECTED) script_rejections_tell(vm, SCRIPT_TELL_ONE);
     return JV_UNDEF;
 }
 
@@ -2345,6 +2298,7 @@ void script_observe_roots(js_vm *vm, vector<jv> *out);
 void script_events_roots(js_vm *vm, vector<jv> *out);
 void script_events_held(js_vm *vm, const uint8_t *live, vector<jv> *out);
 void script_abort_roots(js_vm *vm, vector<jv> *out);
+void script_errors_roots(js_vm *vm, vector<jv> *out);
 void script_abort_held(js_vm *vm, const uint8_t *live, vector<jv> *out);
 void script_custom_roots(js_vm *vm, vector<jv> *out);
 void script_window_roots(js_vm *vm, vector<jv> *out);
@@ -2367,6 +2321,7 @@ static void sh_roots(js_vm *vm, vector<jv> *out) {
     if (h->location) push(*out, jv_obj(h->location));
     script_events_roots(vm, out);
     script_abort_roots(vm, out);
+    script_errors_roots(vm, out);
     script_fetch_roots(vm, out);
     script_input_roots(vm, out);
     script_observe_roots(vm, out);
@@ -2455,7 +2410,7 @@ static int sh_script_type_ok(const dom_document *d, uint32_t x) {
 /* what a script element is, its type read (HTML 4.12.1.1): 1 a classic script, 2 a module
    script, 3 an import map, 0 none of them (a data block, or a classic script marked
    nomodule, which a browser that runs modules passes over) */
-static int sh_script_kind(const dom_document *d, uint32_t x) {
+int sh_script_kind(const dom_document *d, uint32_t x) {
     if (sh_script_type_ok(d, x)) return sh_attr_z(d, x, "nomodule") ? 0 : 1;
     uint32_t ty = sh_attr_z(d, x, "type");
     if (!ty) return 0;
@@ -2944,8 +2899,9 @@ static void sh_module_run(js_vm *vm, uint32_t x, uint32_t res, uint32_t m, const
         return;
     }
     if (!m) {
-        h->rt->run[run].outcome = en >= 12 && memcmp(err, "SyntaxError:", 12) == 0 ? SCRIPT_OUTCOME_SYNTAX_ERROR : SCRIPT_OUTCOME_THREW;
-        sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, err, en);
+        int syntax = en >= 12 && memcmp(err, "SyntaxError:", 12) == 0;
+        h->rt->run[run].outcome = syntax ? SCRIPT_OUTCOME_SYNTAX_ERROR : SCRIPT_OUTCOME_THREW;
+        if (!syntax || !script_error_event(vm, script_syntax_error(vm, err, en), run, 0)) sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, err, en);
         return;
     }
     uint32_t saved_run = vm->cur_run, saved_phase = h->phase, saved_cur = h->cur_script;
@@ -2961,10 +2917,8 @@ static void sh_module_run(js_vm *vm, uint32_t x, uint32_t res, uint32_t m, const
         vm->objs[cap].c |= JPF_HANDLED;
         sh_checkpoint(vm);
         if (vm->objs[cap].a == JP_REJECTED) {
-            vector<char> t;
-            js_error_text(vm, vm->objs[cap].x, &t);
             h->rt->run[run].outcome = SCRIPT_OUTCOME_THREW;
-            sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(t), len(t));
+            if (!script_error_event(vm, vm->objs[cap].x, run, 0)) script_error_record(vm, vm->objs[cap].x, run, SCRIPT_PHASE_SCRIPT);
         }
     }
     vm->cur_run = saved_run;
@@ -3011,7 +2965,9 @@ static void sh_run_source(js_vm *vm, uint32_t run, const char *src, size_t n) {
     if (rc == -1 || rc == -2) {
         vector<char> msg;   /* the message copied first: sh_error_rec may write to vm->out */
         append_range(msg, data(vm->out), len(vm->out));
-        sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(msg), len(msg));
+        if (!script_error_event(vm, rc == -2 ? vm->uncaught : script_syntax_error(vm, data(msg), len(msg)), run, 0))
+            sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(msg), len(msg));
+        vm->uncaught = JV_UNDEF;
     }
     if (rc != -3) sh_checkpoint(vm);
 }
@@ -3376,38 +3332,9 @@ static void sh_run_written(js_vm *vm) {
     }
 }
 
-/* the on* attributes of the page's elements: each a handler compiled as a function of
-   event, a listener and a run of source attribute */
-static void sh_attr_handlers(js_vm *vm) {
-    struct js_host *h = vm->host;
-    dom_document *d = h->d;
-    for (uint32_t x = 1; x < d->node_len; x++) {
-        if (!d->node[x].live || d->node[x].kind != DOM_NODE_KIND_ELEMENT) continue;
-        int body_ = sh_named(d, x, "body") || sh_named(d, x, "frameset");
-        for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
-            uint32_t na = d->attr[at].name;
-            size_t nl = names_len(d, na);
-            if (nl < 3 || names_ptr(d, na)[0] != 'o' || names_ptr(d, na)[1] != 'n') continue;
-            if (!sh_connected(d, x)) break;     /* a template's contents are inert */
-            /* a body's onload, onresize, onhashchange ... are the window's */
-            uint32_t target = body_ && idl_window_handler(names_ptr(d, na), nl) ? JS_WINDOW : x;
-            vector<char> type, body;
-            append_range(type, names_ptr(d, na) + 2, nl - 2);
-            append_range(body, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-            uint32_t run = sh_run_new(vm, x, SCRIPT_SOURCE_ATTRIBUTE, "", 0);
-            uint32_t func = 0;
-            vector<char> err;
-            h->nscripts++;
-            if (!js_compile(vm, data(body), len(body), h->nscripts, 1, &func, &err)) {
-                h->rt->run[run].outcome = SCRIPT_OUTCOME_SYNTAX_ERROR;
-                sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(err), len(err));
-                continue;
-            }
-            uint32_t c = js_closure_new(vm, func, 0, JV_UNDEF);
-            script_handler_attr(vm, target, js_atom(vm, js_str_utf8(vm, data(type), len(type))), c, run);
-        }
-    }
-}
+/* an on* attribute's run (src/script/handlers.c): ran, until its text is found not to compile */
+uint32_t script_run_attribute(js_vm *vm, uint32_t x) { return sh_run_new(vm, x, SCRIPT_SOURCE_ATTRIBUTE, "", 0); }
+void script_run_broken(js_vm *vm, uint32_t run) { vm->host->rt->run[run].outcome = SCRIPT_OUTCOME_SYNTAX_ERROR; }
 
 static int sh_has_scripts(const dom_document *d) {
     for (uint32_t x = 1; x < d->node_len; x++) {
@@ -3448,7 +3375,6 @@ uint32_t script_run_parse(js_vm *vm) {
     dom_document *d = h->d;
     if (!sh_has_scripts(d)) return 0;
     sh_ready(vm);
-    sh_attr_handlers(vm);
     /* the scripts there were when the parse ended, in document order: the parser's own,
        started before any runs, so a script that moves a later one does not run it */
     /* deferred: each deferred script and its resource, and whether it is a module (dmod);
@@ -3464,6 +3390,9 @@ uint32_t script_run_parse(js_vm *vm) {
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         uint32_t x = xs[i];
         if (!d->node[x].live) continue;
+        /* the on* attributes the parser has read before it, and the sheets it waits for */
+        script_handlers_parsed(vm, x);
+        script_sheets_loaded(vm, x);
         uint32_t sa = sh_attr_z(d, x, "src");
         int kind = sh_script_kind(d, x);
         if (kind == 0) {
@@ -3510,6 +3439,9 @@ uint32_t script_run_parse(js_vm *vm) {
     }
     h->parsing = 0;
     vm->throwing = 0;
+    script_handlers_parsed(vm, 0);
+    script_sheets_loaded(vm, 0);
+    script_rejections_tell(vm, SCRIPT_TELL_ALL);
     sh_sheets_tell(vm, &bad, &told, (uint32_t)len(xs));
     /* the parse's external module scripts' own files first, in document order, as Chromium's
        preload scanner asks for them before the parser reaches an inline module's imports (so
@@ -3548,6 +3480,8 @@ uint32_t script_run_parse(js_vm *vm) {
        order), then DOMContentLoaded at the document; the waiting scripts, then the
        document complete and load at the window */
     h->ready = 2;
+    h->phase = SCRIPT_PHASE_EVENT;
+    sh_fire(vm, 1, "readystatechange", 0);
     for (size_t i = 0, k = 0; i + 1 < len(deferred) && vm->throwing != 2; i += 2, k++) {
         if (!d->node[deferred[i]].live) continue;
         if (dmod[k]) {
@@ -3583,8 +3517,12 @@ void script_run_load(js_vm *vm, double horizon) {
     struct js_host *h = vm->host;
     if (!h->ready) return;
     h->phase = SCRIPT_PHASE_EVENT;
+    script_images_loaded(vm);
     h->ready = 3;
-    sh_fire(vm, JS_WINDOW, "load", 0);
+    sh_fire(vm, 1, "readystatechange", 0);
+    script_svg_loaded(vm);
+    sh_fire(vm, JS_WINDOW, "load", EV_OF_DOC);
+    sh_dispatch(vm, JS_WINDOW, sh_event_of(vm, IDL_PageTransitionEvent, js_atom_ascii(vm, "pageshow"), EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_OF_DOC));
     vm->throwing = 0;
     if (horizon >= 0) js_run_timers(vm, vm->now + horizon, 100000);
     vm->throwing = 0;
@@ -3619,7 +3557,11 @@ int script_click(js_vm *vm, uint32_t x, double horizon) { return script_action(v
 
 /* the VM made for a page whose own scripts made none, for a user's action; and the
    timers an action set, run for the horizon and recorded */
-void script_ready(js_vm *vm) { if (!vm->host->ready) sh_ready(vm); }
+void script_ready(js_vm *vm) {
+    if (vm->host->ready) return;
+    sh_ready(vm);
+    script_handlers_parsed(vm, 0);
+}
 void script_timers_after(js_vm *vm, double horizon) {
     vm->throwing = 0;
     js_run_timers(vm, vm->now + horizon, 100000);
@@ -3636,6 +3578,7 @@ uint32_t script_select(const dom_document *d, const char *sel, size_t n) {
 void script_settle(js_vm *vm) {
     struct js_host *h = vm->host;
     if (!h || !h->ready) return;
+    script_rejections_tell(vm, SCRIPT_TELL_QUIET);
     sh_timers_seen(vm);
     for (size_t i = 0; i < len(vm->timers); i++) {
         js_timer t = vm->timers[i];

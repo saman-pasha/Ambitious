@@ -1,0 +1,126 @@
+onerror 5 Uncaught Error: one events-errors.html 10 15 Error: one true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: one,events-errors.html,10,15,Error: one true false
+onerror 5 Uncaught a string events-errors.html 11 9 a string true error
+listener [object ErrorEvent],error,false,true,true,Uncaught a string,events-errors.html,11,9,a string true false
+onerror 5 Uncaught an object events-errors.html 12 9 an object true error
+listener [object ErrorEvent],error,false,true,true,Uncaught an object,events-errors.html,12,9,an object true false
+onerror 5 Uncaught null events-errors.html 13 9 null true error
+listener [object ErrorEvent],error,false,true,true,Uncaught null,events-errors.html,13,9,null true false
+onerror 5 Uncaught undefined events-errors.html 14 9 undefined true error
+listener [object ErrorEvent],error,false,true,true,Uncaught undefined,events-errors.html,14,9,undefined true false
+onerror 5 Uncaught Error: quiet events-errors.html 15 15 Error: quiet true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: quiet,events-errors.html,15,15,Error: quiet true true
+onerror 5 Uncaught Error: prevent it events-errors.html 16 15 Error: prevent it true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: prevent it,events-errors.html,16,15,Error: prevent it true false
+onerror 5 Uncaught ReferenceError: nothing is not defined events-errors.html 17 9 ReferenceError: nothing is not defined true error
+listener [object ErrorEvent],error,false,true,true,Uncaught ReferenceError: nothing is not defined,events-errors.html,17,9,ReferenceError: nothing is not defined true false
+onerror 5 Uncaught SyntaxError: Unexpected token '=' events-errors.html 18 13 SyntaxError: Unexpected token '=' true error
+listener [object ErrorEvent],error,false,true,true,Uncaught SyntaxError: Unexpected token '=',events-errors.html,18,13,SyntaxError: Unexpected token '=' true false
+onerror 5 Uncaught Error: in a listener events-errors.html 27 45 Error: in a listener true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: in a listener,events-errors.html,27,45,Error: in a listener true false
+onerror 5 Uncaught Error: in a microtask events-errors.html 28 36 Error: in a microtask true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: in a microtask,events-errors.html,28,36,Error: in a microtask true false
+onerror 5 Uncaught Error: in an observer events-errors.html 30 42 Error: in an observer true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: in an observer,events-errors.html,30,42,Error: in an observer true false
+onerror 5 Uncaught Error: reported events-errors.html 35 48 Error: reported true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: reported,events-errors.html,35,48,Error: reported true false
+undefined
+TypeError: Failed to execute 'reportError' on 'Window': 1 argument required, but only 0 present.
+onerror 5 Uncaught 5 events-errors.html 35 167 5 true error
+listener [object ErrorEvent],error,false,true,true,Uncaught 5,events-errors.html,35,167,5 true false
+undefined
+onerror 5 Uncaught undefined events-errors.html 35 223 undefined true error
+listener [object ErrorEvent],error,false,true,true,Uncaught undefined,events-errors.html,35,223,undefined true false
+undefined
+onerror 5 Uncaught null events-errors.html 35 287 null true error
+listener [object ErrorEvent],error,false,true,true,Uncaught null,events-errors.html,35,287,null true false
+undefined
+onerror 5 Uncaught Error: prevent reported events-errors.html 35 358 Error: prevent reported true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: prevent reported,events-errors.html,35,358,Error: prevent reported true false
+undefined
+onerror 5 Uncaught  events-errors.html 35 450 AbortError: d true error
+listener [object ErrorEvent],error,false,true,true,Uncaught ,events-errors.html,35,450,AbortError: d true false
+1 undefined
+onerror 5 Uncaught Mine: timer events-errors.html 21 32 Mine: timer true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Mine: timer,events-errors.html,21,32,Mine: timer true false
+onerror 5 Uncaught AbortError: dom events-errors.html 22 26 AbortError: dom true error
+listener [object ErrorEvent],error,false,true,true,Uncaught AbortError: dom,events-errors.html,22,26,AbortError: dom true false
+onerror 5 Uncaught Symbol(s) events-errors.html 23 26 Symbol(s) true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Symbol(s),events-errors.html,23,26,Symbol(s) true false
+onerror 5 Uncaught 5 events-errors.html 24 26 5 true error
+listener [object ErrorEvent],error,false,true,true,Uncaught 5,events-errors.html,24,26,5 true false
+onerror 5 Uncaught 1,2 events-errors.html 24 64 1,2 true error
+listener [object ErrorEvent],error,false,true,true,Uncaught 1,2,events-errors.html,24,64,1,2 true false
+onerror 5 Uncaught function f() {} events-errors.html 24 107 function f() {} true error
+listener [object ErrorEvent],error,false,true,true,Uncaught function f() {},events-errors.html,24,107,function f() {} true false
+onerror 5 Uncaught Error: no stack events-errors.html 25 34 Error: no stack true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: no stack,events-errors.html,25,34,Error: no stack true false
+onerror 5 Uncaught Error: in a frame events-errors.html 29 43 Error: in a frame true error
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: in a frame,events-errors.html,29,43,Error: in a frame true false
+caught r7
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true Error: r1 true true
+onunhandledrejection 1 Error: r1
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true prevent r2 true true
+onunhandledrejection 1 prevent r2
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true false r3 true true
+onunhandledrejection 1 false r3
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true r4 true true
+onunhandledrejection 1 r4
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true r6 true true
+onunhandledrejection 1 r6
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true undefined true true
+onunhandledrejection 1 undefined
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true Error: async false true
+onunhandledrejection 1 Error: async
+caught r6
+handled [object PromiseRejectionEvent] false r6 true
+a timer after r8
+unhandled [object PromiseRejectionEvent] unhandledrejection false true true r8 true true
+onunhandledrejection 1 r8
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: outer,events-errors.html,48,97,Error: outer true false
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: true returned,events-errors.html,49,79,Error: true returned true true
+null
+listener [object ErrorEvent],error,false,true,true,Uncaught Error: last,events-errors.html,50,104,Error: last true false
+img onerror 1 error [object ErrorEvent]
+img onerror 1 error [object Event]
+listener [object ErrorEvent],error,false,false,false,made,,3,0,undefined true false
+window 5 made,,3,0,undefined
+listener [object Event],error,false,false,false,,undefined,,,undefined true false
+window 1 [object Event]
+listener [object ErrorEvent],error,true,false,false,bubbling,,0,0,undefined false false
+window 5 bubbling,,0,0,undefined
+error: Error: one
+error: : a string
+error: : Object
+error: : null
+error: : undefined
+error: ReferenceError: nothing is not defined
+error: SyntaxError: Unexpected token '='
+error: Error: in a listener
+error: Error: in a microtask
+error: Error: in an observer
+error: Error: reported
+error: : 5
+error: : undefined
+error: : null
+error: AbortError: d
+error: Mine: timer
+error: AbortError: dom
+error: : Symbol(s)
+error: : 5
+error: : Array(2)
+error: : function f() {}
+error: Error: no stack
+error: : Object
+error: TypeError: Cannot convert object to primitive value
+error: TypeError: Cannot convert object to primitive value
+error: Error: in a frame
+error: Error: r1
+error: : r4
+error: : r6
+error: : undefined
+error: Error: async
+error: : r8
+error: Error: outer
+error: Error: in onerror
+error: Error: last

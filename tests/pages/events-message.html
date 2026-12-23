@@ -1,0 +1,23 @@
+<!DOCTYPE html><title>A window's messages to itself</title><body>
+<script>
+// a window posts messages to itself: what they carry, when they come, what is refused
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return Object.prototype.toString.call(e) + ' ' + e.name + ': ' + e.message; } }
+setTimeout(function () { console.log('timer set before'); }, 0);
+window.onmessage = function (e) { console.log('handler', JSON.stringify(e.data)); };
+window.addEventListener('message', function (e) {
+  console.log('message', JSON.stringify(e.data), e.origin.replace(/:\d+$/, ':PORT'), e.source === window, e.ports.length, JSON.stringify(e.lastEventId), e.isTrusted, e.bubbles, e.cancelable, e.composed, e.target === window, Object.prototype.toString.call(e));
+  Promise.resolve().then(function () { console.log('its microtask'); });
+});
+var o = { a: 1, d: new Date(0), n: null, u: undefined, l: [1, , 3], s: 'x', t: true, i: -0, b: { c: { d: 1 } } }; o.self = o.b;
+postMessage(o, '*'); o.a = 2;
+console.log(T(function () { return postMessage('one', '*'); }), T(function () { return postMessage('same origin', '/'); }), T(function () { return postMessage('no origin'); }), T(function () { return postMessage('an options object', { targetOrigin: '*' }); }), T(function () { return window.postMessage('three arguments', '*', []); }));
+console.log(T(function () { postMessage(); }), '|', T(function () { postMessage('x', 'nonsense'); }), '|', T(function () { postMessage(function f() {}, '*'); }), '|', T(function () { postMessage(document.body, '*'); }), '|', T(function () { postMessage(Symbol('s'), '*'); }), '|', T(function () { postMessage({ a: { b: function () {} } }, '*'); }));
+console.log(postMessage.length, postMessage.name);
+Promise.resolve().then(function () { console.log('microtask'); });
+postMessage('to another', 'http://example.com');
+postMessage(new Error('an error'), '*'); postMessage([1, [2]], '*'); postMessage(undefined, '*'); postMessage(5, '*');
+setTimeout(function () { console.log('timer set after'); }, 0);
+window.addEventListener('message', function (e) { if (e.data instanceof Error) console.log('error', e.data.message, e.data.name, Object.prototype.toString.call(e.data)); if (e.data && e.data.d) console.log('date', e.data.d.getTime(), e.data.self === e.data.b, 1 in e.data.l, 'u' in e.data, Object.is(e.data.i, -0)); });
+setTimeout(function () { postMessage('later', '*'); setTimeout(function () { console.log('a timer after it'); }, 0); requestAnimationFrame(function () {}); }, 20);
+setTimeout(function () { console.log('done'); }, 80);
+</script>

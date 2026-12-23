@@ -10,6 +10,6 @@ interface('Event', [
 own('Event', [isTrusted]).
 interface('CustomEvent', [constructor = case('Event_new'), detail = field(any), initCustomEvent]).
 
-%% the event being dispatched
-own('Window', [event]).
+%% the event being dispatched; an exception told as an uncaught one (src/script/errors.c)
+own('Window', [event, reportError]).
 replaceable('Window', [event]).

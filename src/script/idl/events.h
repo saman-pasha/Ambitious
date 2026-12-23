@@ -18,7 +18,7 @@ enum {
     Event_cancelable = 12,
     Event_defaultPrevented = 13,
     Event_composed = 14,
-    Event_timeStamp = 327695,   /* a field */
+    Event_timeStamp = 393231,   /* a field */
     Event_returnValue = 16,
     Event_cancelBubble = 17,
     Event_composedPath = 18,
@@ -26,10 +26,11 @@ enum {
     Event_preventDefault = 20,
     Event_stopPropagation = 21,
     Event_stopImmediatePropagation = 22,
-    CustomEvent_detail = 327703,   /* a field */
+    CustomEvent_detail = 393239,   /* a field */
     CustomEvent_initCustomEvent = 24,
     window_event = 25,
-    AREA_events = 5
+    window_reportError = 26,
+    AREA_events = 6
 };
 jv script_events_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_events_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

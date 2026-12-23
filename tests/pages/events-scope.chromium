@@ -1,0 +1,92 @@
+scope object true object object true function true undefined undefined undefined undefined function
+after null object
+var 3 function true onclick 1
+0 function onclick(event) {
+console.log('d', this === d, event.type, typeof evt); evt = 5; return
+} 1 ""
+d true click undefined
+2 function onclick(event) {
+  // a comment at its end
+} 1 ""
+3 function onclick(event) {
+'use strict'; console.log('strict', (function () { return this })())
+} 1 ""
+strict undefined
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Identifier 'event' has already been declared 7 60 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Identifier 'event' has already been declared
+4 null null null
+5 function onclick(event) {
+let x = 4; console.log(x, id)
+} 1 ""
+4 d5
+6 function onclick(event) {
+return new.target
+} 1 ""
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': await is only valid in async functions and the top level bodies of modules 10 30 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': await is only valid in async functions and the top level bodies of modules
+7 null null null
+8 function onclick(event) {
+async () => { await 1 }; console.log('d8')
+} 1 ""
+d8
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected token '}' 12 25 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected token '}'
+9 null null null
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected token '}' 13 40 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected token '}'
+10 null null null
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Invalid or unexpected token 14 26 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Invalid or unexpected token
+11 null null null
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected end of input 15 26 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected end of input
+12 null null null
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Invalid or unexpected token 16 25 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Invalid or unexpected token
+13 null null null
+14 function onclick(event) {
+yield = 1; console.log(typeof yield)
+} 1 ""
+number
+onerror Uncaught SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected identifier 'y' 18 29 SyntaxError: Failed to read the 'onclick' property from 'HTMLElement': Unexpected identifier 'y'
+15 null null null
+16 function onclick(event) {
+<!-- html comment
+console.log('d16')
+--> more
+} 1 ""
+d16
+17 function onclick(event) {
+event = 7; console.log(event, arguments[0])
+} 1 ""
+7 7
+18 function onclick(event) {
+this.x18 = 1; return x18 + 1
+} 1 ""
+ret 2
+svg object true object
+function onclick(evt) {
+console.log('svg', typeof evt, evt === arguments[0], typeof event)
+}
+var 3 undefined false onclick 0
+"length,name,prototype,true,true,object" [object Object]
+"w,o,o"
+function onclick(event) {
+console.log("detached", typeof getElementById)
+}
+detached function
+other null
+adopted null
+template null
+then null
+owner o2 object true
+option undefined
+p in form undefined
+function onresize(event) {
+console.log("resize", this === window, typeof getElementById, event.type)
+} true
+resize true undefined resize
+function onerror(event, source, lineno, colno, error) {
+console.log(arguments.length, typeof source, typeof lineno, typeof error)
+}
+function onerror(event) {
+console.log("img", arguments.length, typeof event)
+}
+img 0 undefined
+5 5.5 -6
+kept: insertText insertLineBreak insertParagraph insertOrderedList insertUnorderedList insertHorizontalRule insertFromPaste insertFromDrop insertFromYank insertTranspose insertReplacementText insertCompositionText insertLink deleteWordBackward deleteWordForward deleteSoftLineBackward deleteSoftLineForward deleteHardLineBackward deleteHardLineForward deleteContentBackward deleteContentForward deleteByCut deleteByDrag historyUndo historyRedo formatBold formatItalic formatUnderline formatStrikeThrough formatSuperscript formatSubscript formatJustifyCenter formatJustifyFull formatJustifyRight formatJustifyLeft formatIndent formatOutdent formatRemove formatSetBlockTextDirection
+not: insertFromComposition deleteEntireSoftLine deleteContent deleteCompositionText deleteByComposition formatSetInlineTextDirection formatBackColor formatFontColor formatFontName insertFromPasteAsQuotation none None inserttext insertFromPastePlainText
+motion prompt

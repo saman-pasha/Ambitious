@@ -1,0 +1,31 @@
+<!DOCTYPE html><title>Handlers of templates' contents, and reading a broken one</title><body>
+<template id=t><button onclick="hits.push('t')">a</button></template>
+<script>
+var hits = [];
+window.addEventListener('error', function (e) { console.log('error event: ' + e.message + ' | ' + e.filename.replace(/.*\//, '') + ':' + e.lineno + ':' + e.colno + ' | ' + e.error); e.preventDefault(); });
+function run(label, el) { hits = []; el.click(); console.log(label + ': ' + hits.length + ' ' + (typeof el.onclick)); }
+var T = document.getElementById('t');
+var a = T.content.cloneNode(true).firstChild; run('cloned, detached', a);
+var b = T.content.cloneNode(true).firstChild; document.body.appendChild(b); run('cloned, appended', b);
+var f = T.content.cloneNode(true); document.body.appendChild(f); run('the clone appended whole', document.body.lastChild);
+var c = document.importNode(T.content, true).firstChild; run('imported', c); document.body.appendChild(c); run('imported, appended', c);
+var d = document.importNode(T.content.firstChild, true); document.body.appendChild(d); run('imported itself, appended', d);
+var e = T.content.firstChild; document.body.appendChild(e); run('moved', e); e.setAttribute('onclick', "hits.push('again')"); run('moved, set again', e);
+var g = document.createElement('div'); g.innerHTML = '<button onclick="hits.push(1)">x</button>'; run('innerHTML, detached', g.firstChild); document.body.appendChild(g); run('innerHTML, appended', g.firstChild);
+var p = new DOMParser().parseFromString('<button onclick="hits.push(1)">x</button>', 'text/html').body.firstChild; run('DOMParser', p); document.body.appendChild(p); run('DOMParser, moved', p); var q = document.importNode(new DOMParser().parseFromString('<button onclick="hits.push(1)">x</button>', 'text/html').body.firstChild, true); run('DOMParser, imported', q);
+var r = document.createRange().createContextualFragment('<button onclick="hits.push(1)">x</button>').firstChild; run('contextual fragment', r);
+var s = document.createElement('template'); s.innerHTML = '<button onclick="hits.push(1)">x</button>'; var u = s.content.firstChild; document.body.appendChild(u); run('a template\'s innerHTML, moved', u);
+var h = document.createElement('div'); h.attachShadow({ mode: 'open' }).innerHTML = '<button onclick="hits.push(1)">x</button>'; run('a shadow tree', h.shadowRoot.firstChild);
+var w = document.createElement('div').cloneNode(); w.setAttribute('onclick', 'hits.push(1)'); run('set by script', w); run('its clone', w.cloneNode(true));
+// a broken text: the errors at a call, at a read
+var x = document.createElement('div'); x.setAttribute('onclick', 'let event;'); x.click(); console.log('after a click', x.onclick); x.click();
+x = document.createElement('div'); x.setAttribute('onclick', 'foo('); console.log('a read', x.onclick); x.click(); console.log('again', x.onclick);
+x = document.createElement('div'); x.setAttribute('onclick', '} bar(); {'); x.click(); x = document.createElement('p'); x.setAttribute('onfocus', 'a b'); x.dispatchEvent(new Event('focus'));
+x = document.createElementNS('http://www.w3.org/2000/svg', 'g'); x.setAttribute('onclick', 'a b'); x.dispatchEvent(new Event('click')); document.body.setAttribute('onload', 'a b'); console.log(window.onload); document.body.setAttribute('onfocus', 'a b'); window.dispatchEvent(new Event('focus'));
+document.body.setAttribute('onresize', 'thisIsNot.defined()'); window.dispatchEvent(new Event('resize'));
+x = document.createElement('div'); x.setAttribute('onclick', '\n\n  thisIsNot.defined()'); x.click();
+</script>
+<p id=p1 onclick="a b" onfocus='let event' oncopy="
+  x y">p</p>
+<script>var P = document.getElementById('p1'); P.click(); P.dispatchEvent(new Event('focus')); P.dispatchEvent(new Event('copy')); console.log(P.onclick);
+P.setAttribute('onpaste', 'c d'); P.onpaste;</script>

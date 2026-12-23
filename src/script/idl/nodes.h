@@ -4,9 +4,9 @@
 #ifndef AMB_IDL_NODES_H
 #define AMB_IDL_NODES_H
 enum {
-    KEPT_lists = 589825,   /* a field */
-    KEPT_value = 589826,   /* a field */
-    KEPT_edited = 589827,   /* a field */
+    KEPT_lists = 655361,   /* a field */
+    KEPT_value = 655362,   /* a field */
+    KEPT_edited = 655363,   /* a field */
     Document_location = 4,
     ParentNode_children = 5,
     ParentNode_firstElementChild = 6,
@@ -74,30 +74,30 @@ enum {
     Element_setAttribute = 68,
     Element_setAttributeNS = 69,
     Element_toggleAttribute = 70,
-    Node_nodeType = 71,
-    Node_nodeName = 72,
-    Node_isConnected = 73,
-    Node_ownerDocument = 74,
-    Node_parentNode = 75,
-    Node_parentElement = 76,
-    Node_childNodes = 77,
-    Node_firstChild = 78,
-    Node_lastChild = 79,
-    Node_previousSibling = 80,
-    Node_nextSibling = 81,
-    Node_nodeValue = 82,
-    Node_textContent = 83,
-    Node_appendChild = 84,
-    Node_cloneNode = 85,
-    Node_contains = 86,
-    Node_hasChildNodes = 87,
-    Node_insertBefore = 88,
-    Node_removeChild = 89,
-    Node_replaceChild = 90,
-    CharacterData_data = 91,
-    CharacterData_length = 92,
-    NodeList_length = 93,
-    NodeList_item = 94,
+    NodeList_length = 71,
+    NodeList_item = 72,
+    Node_nodeType = 73,
+    Node_nodeName = 74,
+    Node_isConnected = 75,
+    Node_ownerDocument = 76,
+    Node_parentNode = 77,
+    Node_parentElement = 78,
+    Node_childNodes = 79,
+    Node_firstChild = 80,
+    Node_lastChild = 81,
+    Node_previousSibling = 82,
+    Node_nextSibling = 83,
+    Node_nodeValue = 84,
+    Node_textContent = 85,
+    Node_appendChild = 86,
+    Node_cloneNode = 87,
+    Node_contains = 88,
+    Node_hasChildNodes = 89,
+    Node_insertBefore = 90,
+    Node_removeChild = 91,
+    Node_replaceChild = 92,
+    CharacterData_data = 93,
+    CharacterData_length = 94,
     HTMLCollection_namedItem = 95,
     DOMTokenList_length = 96,
     DOMTokenList_value = 97,
@@ -108,10 +108,10 @@ enum {
     DOMTokenList_replace = 102,
     DOMTokenList_item = 103,
     DOMTokenList_toString = 104,
-    DOMRectReadOnly_x = 589929,   /* a field */
-    DOMRectReadOnly_y = 589930,   /* a field */
-    DOMRectReadOnly_width = 589931,   /* a field */
-    DOMRectReadOnly_height = 589932,   /* a field */
+    DOMRectReadOnly_x = 655465,   /* a field */
+    DOMRectReadOnly_y = 655466,   /* a field */
+    DOMRectReadOnly_width = 655467,   /* a field */
+    DOMRectReadOnly_height = 655468,   /* a field */
     DOMRectReadOnly_top = 109,
     DOMRectReadOnly_right = 110,
     DOMRectReadOnly_bottom = 111,
@@ -123,13 +123,13 @@ enum {
     window_location = 117,
     window_navigator = 118,
     window_performance = 119,
-    window_innerWidth = 589944,   /* a field */
-    window_innerHeight = 589945,   /* a field */
-    window_scrollX = 589946,   /* a field */
-    window_scrollY = 589947,   /* a field */
-    window_pageXOffset = 589948,   /* a field */
-    window_pageYOffset = 589949,   /* a field */
-    window_devicePixelRatio = 589950,   /* a field */
+    window_innerWidth = 655480,   /* a field */
+    window_innerHeight = 655481,   /* a field */
+    window_scrollX = 655482,   /* a field */
+    window_scrollY = 655483,   /* a field */
+    window_pageXOffset = 655484,   /* a field */
+    window_pageYOffset = 655485,   /* a field */
+    window_devicePixelRatio = 655486,   /* a field */
     window_requestAnimationFrame = 127,
     window_cancelAnimationFrame = 128,
     window_getComputedStyle = 129,
@@ -163,12 +163,12 @@ enum {
     Navigator_maxTouchPoints = 157,
     Navigator_hardwareConcurrency = 158,
     Navigator_doNotTrack = 159,
-    AREA_nodes = 9
+    AREA_nodes = 10
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_task = 536907777,
-    NATIVES_nodes = 9
+    NATIVE_task = 536911873,
+    NATIVES_nodes = 10
 };
 jv script_nodes_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

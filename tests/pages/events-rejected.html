@@ -1,0 +1,27 @@
+<!DOCTYPE html><title>When rejections are told, and errors in odd places</title><body>
+<script>
+var L = [];
+window.addEventListener('unhandledrejection', function (e) { console.log('unhandled ' + e.reason + ' ' + (e.promise instanceof Promise) + ' ' + Object.prototype.toString.call(e) + ' ' + e.cancelable + e.bubbles + ' ' + (e.target === window) + ' at ' + where); Promise.resolve().then(function () { console.log('microtask of its listener'); }); });
+window.addEventListener('unhandledrejection', function (e) { console.log('its second listener'); e.preventDefault(); });
+window.addEventListener('rejectionhandled', function (e) { console.log('handled ' + e.reason + ' ' + Object.prototype.toString.call(e) + ' ' + e.cancelable + ' at ' + where); });
+var where = 'script 1';
+setTimeout(function () { console.log('timer 0 set before'); }, 0);
+var P1 = Promise.reject('one'), P2 = Promise.reject('two');
+setTimeout(function () { console.log('timer 0 set after'); }, 0);
+Promise.resolve().then(function () { console.log('microtask of script 1'); });
+</script>
+<script>where = 'script 2'; console.log('script 2 begins'); var P3 = Promise.reject('three'); P3.catch(function () {}); var P4 = Promise.reject('four'); Promise.resolve().then(function () { P4.catch(function () { console.log('four caught in a microtask'); }); });</script>
+<script>where = 'script 3'; console.log('script 3 begins'); document.addEventListener('DOMContentLoaded', function () { where = 'DOMContentLoaded'; console.log(where); Promise.reject('five'); });
+document.addEventListener('DOMContentLoaded', function () { where = 'DOMContentLoaded 2'; console.log(where); });
+window.addEventListener('load', function () { where = 'load'; console.log(where); var q = Promise.reject('six'); setTimeout(function () { where = 'a timer'; q.catch(function () { console.log('six caught late'); }); console.log('catch added'); }, 5); });
+window.addEventListener('load', function () { console.log('load 2'); });
+</script>
+<script>
+var d = document.createElement('div'); d.addEventListener('x', function () { Promise.reject('seven'); }); d.addEventListener('x', function () { console.log('second listener of x'); }); 
+setTimeout(function () { where = 'dispatch'; d.dispatchEvent(new Event('x')); console.log('dispatched'); }, 350);
+setTimeout(function () { where = 'async function'; (async function () { await null; throw new Error('eight'); })(); (async function () { throw 9; })(); queueMicrotask(function () { null.zz; }); }, 360);
+window.addEventListener('error', function (e) { console.log('error ' + e.message + ' ' + e.error + ' at ' + where); e.preventDefault(); });
+new MutationObserver(function () { throw new Error('of an observer'); }).observe(document.body, { attributes: true }); setTimeout(function () { where = 'observer'; document.body.setAttribute('a', 'b'); }, 370);
+setTimeout(function () { where = 'thrown values'; [function () { throw null; }, function () { throw undefined; }, function () { throw 5; }, function () { throw 'text'; }, function () { throw { a: 1 }; }, function () { throw [1, 2]; }, function () { throw document.body; }, function () { throw Symbol('s'); }, function () { throw function f() {}; }, function () { throw new DOMException('m', 'AbortError'); }, function () { class E extends Error { constructor(m) { super(m); this.name = 'Mine'; } } throw new E('hi'); }, function () { var e = new Error('changed'); e.message = 'now'; e.name = 'N'; throw e; }, function () { throw new Error(''); }, function () { throw { toString: function () { return 'own'; } }; }, function () { throw { message: 'm', name: 'n' }; }, function () { throw Object.create(Error.prototype); }].forEach(function (f, i) { setTimeout(f, i); }); }, 380);
+setTimeout(function () { where = 'reported'; [null, undefined, 5, 'text', { a: 1 }, document.body, Symbol('s'), new Error('e'), new TypeError('t'), new DOMException('m', 'AbortError')].forEach(function (v) { reportError(v); }); try { reportError(); } catch (e) { console.log(e + ''); } }, 500);
+</script>

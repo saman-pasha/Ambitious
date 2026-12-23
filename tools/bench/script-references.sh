@@ -18,7 +18,9 @@ unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY no_proxy NO_PROXY
 for p in lists geometry thrash inserted inserted-order write-async observer observer-unsettled custom shadow gc-host custom-forms clock timers; do
   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
-for p in events-target events-path events-exception events-abort; do
+for p in target path exception abort create init made given angles types enums \
+  inits handlers scope names inert broken errors rejected click acts disabled loads message; do
+  p=events-$p
   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" | sed "s|$AMB_ROOT|ROOT|g" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
 # the module page read from its file: every module's fetch refused (a file's origin is
@@ -43,6 +45,7 @@ port=$(head -1 "$work/port")
 served() { name=$1; shift; node "$AMB_ROOT/tools/bench/console-actions.js" "http://127.0.0.1:$port/$name.html" "$@" | sed "s/:$port\b/:PORT/g" > "$pages/$name.chromium" && echo "wrote $name.chromium"; }
 served fetch
 served events-net --until done
+served events-cross --until done
 served window
 served modules
 served modules-cross

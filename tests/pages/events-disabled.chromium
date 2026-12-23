@@ -1,0 +1,33 @@
+d1 div click(): own d1 | dispatched: own d1
+a1 a click(): own a1 | dispatched: own a1
+p1 p click(): own p1 | dispatched: own p1
+f1 fieldset click(): own f1 | dispatched: own f1
+l1 legend click(): own l1 | dispatched: own l1
+bl button click(): own bl | dispatched: own bl
+d2 div click(): own d2 | dispatched: own d2
+b1 button click(): nothing | dispatched: own b1
+i1 input click(): nothing | dispatched: own i1
+s1 select click(): nothing | dispatched: own s1
+o1 option click(): own o1 | dispatched: own o1
+t1 textarea click(): nothing | dispatched: own t1
+lb1 label click(): own lb1 | dispatched: own lb1
+c1 input click(): nothing | dispatched: own c1
+ou1 output click(): own ou1 | dispatched: own ou1
+ob1 object click(): own ob1 | dispatched: own ob1
+f2 fieldset click(): own f2 | dispatched: own f2
+b2 button click(): nothing | dispatched: own b2
+b3 button click(): nothing | dispatched: own b3
+i3 input click(): nothing | dispatched: own i3
+s3 select click(): nothing | dispatched: own s3
+o3 option click(): own o3 | dispatched: own o3
+g3 optgroup click(): nothing | dispatched: own g3
+o4 option click(): nothing | dispatched: own o4
+t3 textarea click(): nothing | dispatched: own t3
+o5 option click(): nothing | dispatched: own o5
+ou3 output click(): own ou3 | dispatched: own ou3
+lb3 label click(): own lb3 | dispatched: own lb3
+ob3 object click(): own ob3 | dispatched: own ob3
+im3 img click(): own im3 | dispatched: own im3
+dt3 details click(): own dt3 | dispatched: own dt3
+sm3 summary click(): own sm3 | dispatched: own sm3
+lg3 legend click(): own lg3 | dispatched: own lg3

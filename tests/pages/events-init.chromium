@@ -1,0 +1,61 @@
+UIEvent blank "\"\",false,false,false,false,0,null,true view=null detail=0"
+MouseEvent blank "\"\",false,false,false,false,0,null,true view=null detail=0 screenX=0 screenY=0 clientX=0 clientY=0 pageX=0 pageY=0 movementX=0 ctrlKey=false altKey=false shiftKey=false metaKey=false button=0 buttons=0 relatedTarget=null which=1"
+KeyboardEvent blank "\"\",false,false,false,false,0,null,true view=null key=\"\" code=\"\" location=0 ctrlKey=false altKey=false shiftKey=false metaKey=false repeat=false isComposing=false keyCode=0"
+CustomEvent blank "\"\",false,false,false,false,0,null,true detail=null"
+MessageEvent blank "\"\",false,false,false,false,0,null,true data=null origin=\"\" lastEventId=\"\" source=null ports=[]frozen"
+StorageEvent blank "\"\",false,false,false,false,0,null,true key=null oldValue=null newValue=null url=\"\" storageArea=null"
+CompositionEvent blank "\"\",false,false,false,false,0,null,true view=null data=\"\" detail=0"
+TextEvent blank "\"\",false,false,false,false,0,null,true view=null data=\"\" detail=0"
+HashChangeEvent blank "\"\",false,false,false,false,0,null,true oldURL=\"\" newURL=\"\""
+FocusEvent blank "\"\",false,false,false,false,0,null,true relatedTarget=null view=null"
+DragEvent blank "\"\",false,false,false,false,0,null,true dataTransfer=null"
+BeforeUnloadEvent blank "\"\",false,false,false,false,0,null,true returnValue=\"\""
+TransitionEvent blank "\"\",false,false,false,false,0,null,true propertyName=\"\""
+DeviceMotionEvent blank "\"\",false,false,false,false,0,null,true interval=0"
+DeviceOrientationEvent blank "\"\",false,false,false,false,0,null,true alpha=null absolute=false"
+UIEvent.initUIEvent("x") "undefined x,false,false,false,false,false view=null detail=0"
+UIEvent.initUIEvent("x",1,1,window,5.7) "undefined x,true,true,false,false,false view=window detail=5"
+UIEvent.initUIEvent("x",true,false,null,"q") "undefined x,true,false,false,false,false view=null detail=0"
+UIEvent.initUIEvent("x",true,false,5) TypeError: Failed to execute 'initUIEvent' on 'UIEvent': parameter 4 is not of type 'Window'.
+UIEvent.initUIEvent("x",true,false,undefined) "undefined x,true,false,false,false,false view=null detail=0"
+UIEvent.initUIEvent() TypeError: Failed to execute 'initUIEvent' on 'UIEvent': 1 argument required, but only 0 present.
+UIEvent.initUIEvent([object Symbol]) TypeError: Failed to execute 'initUIEvent' on 'UIEvent': Cannot convert a Symbol value to a string
+MouseEvent.initMouseEvent("click") "undefined click,false,false,false,false,false view=null detail=0 screenX=0 screenY=0 clientX=0 clientY=0 pageX=0 pageY=0 movementX=0 ctrlKey=false altKey=false shiftKey=false metaKey=false button=0 buttons=0 relatedTarget=null which=1"
+MouseEvent.initMouseEvent("click",true,true,window,1,10.7,-20.7,30.5,40.9,true,false,true,false,2.9,a) "undefined click,true,true,false,false,false view=window detail=1 screenX=10 screenY=-20 clientX=30 clientY=40 pageX=30 pageY=40 movementX=0 ctrlKey=true altKey=false shiftKey=true metaKey=false button=2 buttons=0 relatedTarget=a which=3"
+MouseEvent.initMouseEvent("mouseover",true,true,window,1,10,20,30,40,0,1,0,1,0,window) "undefined mouseover,true,true,false,false,false view=window detail=1 screenX=10 screenY=20 clientX=30 clientY=40 pageX=30 pageY=40 movementX=0 ctrlKey=false altKey=true shiftKey=false metaKey=true button=0 buttons=0 relatedTarget=window which=1"
+MouseEvent.initMouseEvent("x",1,1,window,1,1,1,1,1,0,0,0,0,0,5) TypeError: Failed to execute 'initMouseEvent' on 'MouseEvent': parameter 15 is not of type 'EventTarget'.
+MouseEvent.initMouseEvent("x",1,1,[object Object]) TypeError: Failed to execute 'initMouseEvent' on 'MouseEvent': parameter 4 is not of type 'Window'.
+MouseEvent.initMouseEvent("x",1,1,null,1,1,1,1,1,0,0,0,0,-1) "undefined x,true,true,false,false,false view=null detail=1 screenX=1 screenY=1 clientX=1 clientY=1 pageX=1 pageY=1 movementX=0 ctrlKey=false altKey=false shiftKey=false metaKey=false button=0 buttons=0 relatedTarget=null which=0"
+MouseEvent.initMouseEvent("x",1,1,null,1,NaN,10000000000,"z") "undefined x,true,true,false,false,false view=null detail=1 screenX=0 screenY=1410065408 clientX=0 clientY=0 pageX=0 pageY=0 movementX=0 ctrlKey=false altKey=false shiftKey=false metaKey=false button=0 buttons=0 relatedTarget=null which=1"
+KeyboardEvent.initKeyboardEvent("keydown") "undefined keydown,false,false,false,false,false view=null key=\"\" code=\"\" location=0 ctrlKey=false altKey=false shiftKey=false metaKey=false repeat=false isComposing=false keyCode=0"
+KeyboardEvent.initKeyboardEvent("keydown",true,true,window,"a",2,true,true,true,true,true) "undefined keydown,true,true,false,false,false view=window key=\"\" code=\"\" location=2 ctrlKey=true altKey=true shiftKey=true metaKey=true repeat=false isComposing=false keyCode=0"
+KeyboardEvent.initKeyboardEvent("x",1,1,5) TypeError: Failed to execute 'initKeyboardEvent' on 'KeyboardEvent': parameter 4 is not of type 'Window'.
+CustomEvent.initCustomEvent("c") "undefined c,false,false,false,false,false detail=null"
+CustomEvent.initCustomEvent("c",1,1,a) "undefined c,true,true,false,false,false detail=a"
+CustomEvent.initCustomEvent("c",1,1,undefined) "undefined c,true,true,false,false,false detail=null"
+CustomEvent.initCustomEvent("c",1,1,0) "undefined c,true,true,false,false,false detail=0"
+MessageEvent.initMessageEvent("m") "undefined m,false,false,false,false,false data=null origin=\"\" lastEventId=\"\" source=null ports=[]frozen"
+MessageEvent.initMessageEvent("m",1,0,a,"o",5,window,[]) "undefined m,true,false,false,false,false data=a origin=\"o\" lastEventId=\"5\" source=window ports=[]frozen"
+MessageEvent.initMessageEvent("m",1,0,a,"o",5,null,null) TypeError: Failed to execute 'initMessageEvent' on 'MessageEvent': The provided value cannot be converted to a sequence.
+MessageEvent.initMessageEvent("m",1,0,a,"o",5,7) TypeError: Failed to execute 'initMessageEvent' on 'MessageEvent': parameter 7 is not of type 'EventTarget'.
+MessageEvent.initMessageEvent("m",1,0,a,"o",5,null,7) TypeError: Failed to execute 'initMessageEvent' on 'MessageEvent': The provided value cannot be converted to a sequence.
+MessageEvent.initMessageEvent("m",1,0,a,"o",5,null,[7]) TypeError: Failed to execute 'initMessageEvent' on 'MessageEvent': Failed to convert value to 'MessagePort'.
+MessageEvent.initMessageEvent("m",1,0,undefined,undefined,undefined,undefined,undefined) "undefined m,true,false,false,false,false data=null origin=\"\" lastEventId=\"\" source=null ports=[]frozen"
+StorageEvent.initStorageEvent("s") "undefined s,false,false,false,false,false key=null oldValue=null newValue=null url=\"\" storageArea=null"
+StorageEvent.initStorageEvent("s",1,1,"k","o","n","u",[object Storage]) "undefined s,true,true,false,false,false key=\"k\" oldValue=\"o\" newValue=\"n\" url=\"u\" storageArea=[object Storage]"
+StorageEvent.initStorageEvent("s",1,1,null,null,null,null,null) "undefined s,true,true,false,false,false key=null oldValue=null newValue=null url=\"null\" storageArea=null"
+StorageEvent.initStorageEvent("s",1,1,undefined,undefined,undefined,undefined,undefined) "undefined s,true,true,false,false,false key=null oldValue=null newValue=null url=\"\" storageArea=null"
+StorageEvent.initStorageEvent("s",1,1,"k","o","n","u",5) TypeError: Failed to execute 'initStorageEvent' on 'StorageEvent': parameter 8 is not of type 'Storage'.
+CompositionEvent.initCompositionEvent("c") "undefined c,false,false,false,false,false view=null data=\"undefined\" detail=0"
+CompositionEvent.initCompositionEvent("c",1,1,window,"d","l") "undefined c,true,true,false,false,false view=window data=\"d\" detail=0"
+TextEvent.initTextEvent("textInput") "undefined textInput,false,false,false,false,false view=null data=\"undefined\" detail=0"
+TextEvent.initTextEvent("textInput",1,1,window,"d") "undefined textInput,true,true,false,false,false view=window data=\"d\" detail=0"
+TextEvent.initTextEvent("x",1,1,5) TypeError: Failed to execute 'initTextEvent' on 'TextEvent': parameter 4 is not of type 'Window'.
+during q true 1 window
+false true a
+after r false a 0 null
+made l 0 true true
+animationevent:no AnimationEvent:no BeforeUnloadEvent:BeforeUnloadEvent closeevent:no compositionevent:CompositionEvent customevent:CustomEvent devicemotionevent:DeviceMotionEvent deviceorientationevent:DeviceOrientationEvent dragevent:DragEvent errorevent:no event:Event events:Event focusevent:FocusEvent formdataevent:no hashchangeevent:HashChangeEvent htmlevents:Event keyboardevent:KeyboardEvent keyboardevents:KeyboardEvent keyevents:no messageevent:MessageEvent mouseevent:MouseEvent mouseevents:MouseEvent mousescrollevents:no mutationevent:no mutationevents:no pagetransitionevent:no pointerevent:no popstateevent:no progressevent:no storageevent:StorageEvent svgevent:no svgevents:Event svgzoomevent:no textevent:TextEvent touchevent:no trackevent:no transitionevent:TransitionEvent uievent:UIEvent uievents:UIEvent webglcontextevent:no wheelevent:no xx:no :no EVENT:Event mouseKevent:no
+TypeError: Failed to execute 'createEvent' on 'Document': 1 argument required, but only 0 present. NotSupportedError: Failed to execute 'createEvent' on 'Document': The provided event type ('null') is invalid. NotSupportedError: Failed to execute 'createEvent' on 'Document': The provided event type ('xx') is invalid. TypeError: Failed to execute 'createEvent' on 'Document': Cannot convert a Symbol value to a string 1
+InvalidStateError: Failed to execute 'dispatchEvent' on 'EventTarget': The event provided is uninitialized. true InvalidStateError: Failed to execute 'dispatchEvent' on 'EventTarget': The event provided is uninitialized. TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'. TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': 1 argument required, but only 0 present. TypeError: Failed to execute 'dispatchEvent' on 'EventTarget': parameter 1 is not of type 'Event'.
+"1,1,undefined,undefined"

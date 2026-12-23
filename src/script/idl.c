@@ -295,14 +295,15 @@ static void idl_where(js_vm *vm, char *out, size_t cap) {
     else if (k == JHT_SET) snprintf(out, cap, "Failed to set the '%s' property on '%s': ", m, i);
     else snprintf(out, cap, "Failed to execute '%s' on '%s': ", m, i);
 }
-jv idl_throw(js_vm *vm, const char *what) {
+jv idl_throw_of(js_vm *vm, uint32_t proto, const char *what) {
     char w[200];
     idl_where(vm, w, sizeof w);
     vector<char> t;
     append_range(t, w, strlen(w));
     append_range(t, what, strlen(what));
-    return js_throw(vm, jv_obj(js_error_new(vm, vm->type_error_proto, js_str_utf8(vm, data(t), len(t)))));
+    return js_throw(vm, jv_obj(js_error_new(vm, proto, js_str_utf8(vm, data(t), len(t)))));
 }
+jv idl_throw(js_vm *vm, const char *what) { return idl_throw_of(vm, vm->type_error_proto, what); }
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
     char w[200];
     idl_where(vm, w, sizeof w);
@@ -331,73 +332,10 @@ static jv idl_rejected(js_vm *vm) {
     return jv_obj(p);
 }
 
-/* ---- a constructor's dictionary ---- */
-
-int idl_is_init(js_vm *vm, uint32_t iface, jv init) {
-    if (jv_is_nullish(init) || jv_is_obj(init)) return 1;
-    char m[160];
-    snprintf(m, sizeof m, "The provided value is not of type '%sInit'.", idl_text(IDL_IFACES[iface].name));
-    idl_throw(vm, m);
-    return 0;
-}
-static jv idl_init_error(js_vm *vm, uint32_t row, const char *what) {
-    char m[300];
-    snprintf(m, sizeof m, "Failed to read the '%s' property from '%sInit': %s", idl_text(IDL_ROWS[row].name), idl_text(IDL_IFACES[IDL_ROWS[row].iface].name), what);
-    return idl_throw(vm, m);
-}
-/* a dictionary's member as its field's type (the generator's numbers: 1 any, 2 boolean, 3 string, 4 a string or null,
-   5 double, 6 long, 7 unsigned long, 8 short, 9 unsigned short, 10 float, 16 and more an interface) */
-static jv idl_convert(js_vm *vm, uint32_t row, jv v) {
-    uint32_t t = IDL_ROWS[row].arg1 >> 8;
-    if (t <= 1) return v;
-    if (t == 2) return jv_bool(js_truthy(vm, v));
-    if (t == 3 || t == 4) {
-        if (t == 4 && jv_is_nullish(v)) return JV_NULL;
-        uint32_t s = js_to_string(vm, v);
-        return s ? jv_str(s) : JV_HOLE;
-    }
-    if (t >= 16) {
-        if (idl_is(vm, v, t - 16) || (v == JV_NULL && (IDL_ROWS[row].arg1 & 255) == 1)) return v;
-        char m[120];
-        snprintf(m, sizeof m, "Failed to convert value to '%s'.", idl_text(IDL_IFACES[t - 16].name));
-        return idl_init_error(vm, row, m);
-    }
-    double d = js_to_number(vm, v);
-    if (vm->throwing) return JV_HOLE;
-    if (t == 5 || t == 10) {
-        if (d != d || d - d != 0) return idl_init_error(vm, row, t == 5 ? "The provided double value is non-finite." : "The provided float value is non-finite.");
-        return jv_num(t == 5 ? d : (double)(float)d);
-    }
-    int32_t n = js_to_int32(d);
-    return jv_num(t == 6 ? (double)n : t == 7 ? (double)(uint32_t)n : t == 8 ? (double)(int16_t)n : (double)(uint16_t)n);
-}
-int idl_init(js_vm *vm, uint32_t o, jv init) {
-    uint32_t chain[16], n = 0;
-    /* Event's own members are its flags (sh_event_init) */
-    for (uint32_t i = idl_iface_of(vm->objs[o].c); i && i != IDL_Event && n < 16; i = IDL_IFACES[i].parent) chain[n++] = i;
-    while (n > 0) {
-        uint32_t i = chain[--n];
-        for (uint32_t k = 0; k < IDL_IFACES[i].ninit; k++) {
-            uint32_t row = IDL_INITS[IDL_IFACES[i].init + k];
-            jv v = jv_is_obj(init) ? js_get(vm, init, idl_atom(vm, IDL_ROWS[row].name)) : JV_UNDEF;
-            if (vm->throwing) return 0;
-            if (v == JV_UNDEF) {
-                if ((IDL_ROWS[row].arg1 & 255) != 6) continue;
-                idl_init_error(vm, row, "Required member is undefined.");
-                return 0;
-            }
-            v = idl_convert(vm, row, v);
-            if (vm->throwing) return 0;
-            js_define(vm, o, idl_key(vm, IDL_ROWS[row].area, IDL_ROWS[row].m), v, JS_SHAPE_HIDDEN);
-        }
-    }
-    return 1;
-}
-
 /* ---- an attribute read and written ---- */
 
 /* a receiver from another frame's realm (the membrane's proxy, src/script/frames.c): asked there, by the name */
-static int idl_foreign(js_vm *vm, jv v) {
+int idl_foreign(js_vm *vm, jv v) {
     return jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_PROXY && vm->host->mhandler && vm->objs[jv_idx(v)].b == vm->host->mhandler;
 }
 /* the receiver when it is of the member's interface, else 0; none (a plain call's) is the window */
@@ -423,7 +361,12 @@ static jv idl_read(js_vm *vm, uint32_t row, uint32_t o) {
     }
     if (how == IDL_BY_FIELD) {
         jv v = idl_slot(vm, o, idl_key(vm, area, m));
-        return v != JV_HOLE ? v : idl_default(vm, row);
+        if (v != JV_HOLE) return v;
+        if ((IDL_ROWS[row].arg1 & 255) != 7) return idl_default(vm, row);
+        /* a list no dictionary gave: an empty one, from now on this object's */
+        v = idl_frozen(vm, js_array_new(vm, 0));
+        js_define(vm, o, idl_key(vm, area, m), v, JS_SHAPE_HIDDEN);
+        return v;
     }
     if (how == IDL_BY_HANDLER) return script_handler_get(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1));
     return script_reflect_get(vm, row, o);

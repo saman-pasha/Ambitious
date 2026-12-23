@@ -1,0 +1,14 @@
+<!DOCTYPE html><title>Errors of the page's own external script, and of another origin's</title><body>
+<script>
+// what window.onerror, the error event and a rejection tell of a script from another origin: no more than that there was one
+function P(u) { return String(u).replace(/.*\//, ''); }
+window.onerror = function (m, u, l, c, e) { console.log('onerror ' + [m, P(u), l, c, e].join(' | ')); return where != 'kept'; };
+window.addEventListener('error', function (e) { if (e instanceof ErrorEvent) console.log('listener ' + [e.message, P(e.filename), e.lineno, e.colno, e.error].join(' | ')); });
+window.addEventListener('unhandledrejection', function (e) { console.log('unhandled ' + e.reason); e.preventDefault(); });
+var where = 'own', b = document.body;
+</script>
+<script src="events-cross.js"></script>
+<script>b.addEventListener('x', thrower); b.dispatchEvent(new Event('x')); b.removeEventListener('x', thrower); console.log('of its own origin'); where = 'cross';</script>
+<script src="http://localhost:PORT/events-cross.js"></script>
+<script>console.log('of another'); b.addEventListener('y', thrower); b.dispatchEvent(new Event('y')); try { thrower(); } catch (e) { console.log('caught ' + e); }
+setTimeout(thrower, 40); setTimeout(function () { where = 'kept'; }, 50); setTimeout(thrower, 60); setTimeout(function () { console.log('done'); }, 100);</script>

@@ -1739,6 +1739,7 @@ void js_promise_settle(js_vm *vm, uint32_t p, int rejected, jv v) {
 }
 
 void js_promise_react(js_vm *vm, uint32_t p, jv on_ok, jv on_err, jv target, int resume) {
+    if ((vm->objs[p].c & (JPF_HANDLED | JPF_REPORTED)) == JPF_REPORTED) js_rejected_late(vm, p);
     vm->objs[p].c |= JPF_HANDLED;
     if (vm->objs[p].a == JP_PENDING) {
         uint32_t rs = vm->objs[p].b;
@@ -1997,7 +1998,7 @@ void js_run_jobs(js_vm *vm) {
     /* a rejection still without a handler when the queue is empty: reported once */
     for (size_t i = 0; i + 1 < len(vm->rejected) && vm->throwing != 2; i += 2) {
         uint32_t p = vm->rejected[i];
-        if (vm->objs[p].kind != JK_PROMISE || (vm->objs[p].c & (JPF_HANDLED | JPF_REPORTED))) continue;
+        if (vm->objs[p].kind != JK_PROMISE || (vm->objs[p].c & (JPF_HANDLED | JPF_REPORTED)) || js_rejected(vm, p, vm->rejected[i + 1])) continue;
         vm->objs[p].c |= JPF_REPORTED;
         vm->cur_run = vm->rejected[i + 1];
         js_report_error(vm, vm->objs[p].x, JS_PHASE_PROMISE);

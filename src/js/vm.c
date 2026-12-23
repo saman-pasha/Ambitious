@@ -5168,6 +5168,7 @@ int js_eval(js_vm *vm, const char *src, size_t n, const char *name, uint32_t scr
         jv e = vm->exception;
         vm->throwing = 0;
         vm->exception = JV_UNDEF;
+        vm->uncaught = e;
         js_error_text(vm, e, &vm->out);
         return -2;
     }

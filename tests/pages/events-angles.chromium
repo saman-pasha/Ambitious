@@ -1,0 +1,104 @@
+tilt 0,0 0 0 0 1.5707963267948966
+tilt 10,0 10 0 0 1.3962634015954636
+tilt 0,10 0 10 1.5707963267948966 1.3962634015954636
+tilt -10,0 -10 0 3.141592653589793 1.3962634015954636
+tilt 0,-10 0 -10 4.71238898038469 1.3962634015954636
+tilt 10,20 10 20 1.119662363149681 1.1864747974457859
+tilt -10,20 -10 20 2.021930290440112 1.1864747974457859
+tilt -10,-20 -10 -20 4.261255016739474 1.1864747974457859
+tilt 10,-20 10 -20 5.163522944029905 1.1864747974457859
+tilt 90,0 90 0 0 0
+tilt 0,90 0 90 1.5707963267948966 0
+tilt 90,45 90 45 0 0
+tilt -90,10 -90 10 0 0
+tilt 45,45 45 45 0.7853981633974483 0.6154797086703874
+tilt 89,89 89 89 0.7853981633974483 0.01234196807857017
+tilt 91,0 91 0 3.141592653589793 0.01745329251994332
+tilt 100,100 100 100 3.9269908169872414 0.12404187831712425
+tilt 180,0 180 0 0 1.5707963267948966
+tilt 200,-200 200 -200 5.497787143782138 1.0954329805478686
+tilt -100,5 -100 5 0.015425388316930844 0.17451258023892263
+tilt 360,1 360 1 1.5707963267948966 1.5533430342749532
+angle 0,0 90 0 0 0
+angle 1,0 90 90 1 0
+angle 2,0 -90 90 2 0
+angle 3,0 -90 90 3 0
+angle 4,0 -90 -90 4 0
+angle 5,0 90 -90 5 0
+angle 6,0 90 -90 6 0
+angle 1.5707963267948966,0 0 90 1.5707963267948966 0
+angle 3.141592653589793,0 -90 0 3.141592653589793 0
+angle 4.71238898038469,0 0 -90 4.71238898038469 0
+angle 6.283185307179586,0 90 0 6.283185307179586 0
+angle 1,1 19 28 1 1
+angle 0,1 33 0 0 1
+angle 7,1 26 23 7 1
+angle -1,1 19 -28 -1 1
+angle 1,2 50 61 1 2
+angle 1,-1 40 53 1 -1
+angle 1,1.5707963267948966 0 0 1 1.5707963267948966
+angle 100,100 27 -17 100 100
+PointerEvent "tiltX=5 tiltY=0 azimuthAngle=0 altitudeAngle=1.4835298641951802"
+PointerEvent "tiltX=0 tiltY=0 azimuthAngle=1 altitudeAngle=1.5707963267948966"
+PointerEvent "tiltX=33 tiltY=0 azimuthAngle=0 altitudeAngle=1"
+PointerEvent "tiltX=4 tiltY=0 azimuthAngle=0 altitudeAngle=1"
+"1,window,5.300000190734863,10000000000,0.30000001192092896,5.300000190734863,5.300000190734863,0,5.300000190734863,5.300000190734863"
+TypeError: Failed to construct 'Touch': The provided value is not of type 'TouchInit'. TypeError: Failed to construct 'Touch': The provided value is not of type 'TouchInit'. TypeError: Failed to construct 'Touch': Failed to read the 'clientX' property from 'TouchInit': The provided double value is non-finite.
+"clientX,clientY,force,identifier,pageX,pageY,radiusX,radiusY,rotationAngle,screenX,screenY,target"
+"true,[object TouchList],function,0,true,"
+"false,true" TypeError: Failed to construct 'InputDeviceCapabilities': The provided value is not of type 'InputDeviceCapabilitiesInit'.
+click() null true 0 -1  false 0 0 0 0 1 0 0 1 1 0 0 0 null null null false true true true
+layer a 290 281 288 278
+layer b 290 281 284 274
+layer p 290 281 277 249
+layer ii 290 281 277 249
+layer o1 259 272 260 272
+layer o2 259 272 260 272
+layer t1 287 248 288 248
+layer t2 287 248 288 248
+layer r1 283 236 284 236
+layer r2 283 236 284 236
+layer i 300 301 291 291
+layer bt 300 301 106 291
+layer BODY 300 301 293 293
+layer HTML 300 301 301 301
+layer #document 300 301 301 301
+CompositionEvent "data=\"\" view=null detail=0"
+AnimationPlaybackEvent "currentTime=5 timelineTime=6.5"
+DeviceOrientationEvent "alpha=1.5 beta=null gamma=3 absolute=true"
+DeviceMotionEvent "acceleration=[object DeviceMotionEventAcceleration] interval=5"
+"1,,2,,true"
+IDBVersionChangeEvent "oldVersion=3 newVersion=5 dataLoss=\"none\" dataLossMessage=\"\""
+IDBVersionChangeEvent "oldVersion=0 newVersion=null dataLoss=\"none\" dataLossMessage=\"\""
+BlobEvent "data=[object Blob] timecode=NaN"
+SpeechRecognitionErrorEvent "error=\"no-speech\" message=\"m\""
+WebGLContextEvent "statusMessage=\"m\""
+InterestEvent "source=[object HTMLDivElement]"
+SensorErrorEvent "error=[object DOMException]"
+MediaEncryptedEvent "initDataType=\"x\" initData=[object ArrayBuffer]"
+MediaStreamEvent "stream=null"
+ClipboardChangeEvent TypeError: Failed to construct 'ClipboardChangeEvent': The provided value is not of type 'ClipboardChangeEventInit'.
+"clipboardchange"
+VirtualKeyboardGeometryChangeEvent "type=\"t\""
+BeforeInstallPromptEvent "platforms=[\"x\"]frozen userChoice=[object Promise]"
+BeforeInstallPromptEvent "platforms=[]frozen"
+InstallResultEvent "result=\"aborted\""
+SpeechRecognitionEvent "resultIndex=0 results=null"
+MIDIMessageEvent "data=null"
+MIDIConnectionEvent "port=null"
+RTCPeerConnectionIceEvent "candidate=null"
+RTCDTMFToneChangeEvent "tone=\"\""
+CanvasPaintEvent "changedElements=[]frozen"
+ElementGeometryUpdateEvent "elements=[]frozen"
+CookieChangeEvent "changed=[]frozen deleted=[]frozen"
+TextFormatUpdateEvent "getTextFormats=[object Function]"
+PaymentRequestUpdateEvent "type=\"t\""
+PaymentMethodChangeEvent "methodName=\"\" methodDetails=null"
+PageRevealEvent "viewTransition=null"
+img error [object Event]true [object HTMLImageElement] false false undefined
+readystate [object Event]true false false interactive
+ready [object HTMLDocument] [object Event]true true false
+readystate [object Event]true false false complete
+load [object HTMLDocument] window 2 [object HTMLDocument] [window] [object Event]true
+pageshow [object HTMLDocument] window false [object PageTransitionEvent]true true true
+error: InvalidStateError: Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.

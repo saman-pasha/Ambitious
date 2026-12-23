@@ -152,8 +152,9 @@ typedef struct sh_mgroup {
 /* an event listener (src/script/events.c): its target (a NODE, JS_WINDOW, or SH_OBJECT_TARGET and an object's number), its
    event type, an ATOM, its callback, an object's number: a ROOT on a node or the window, its target's to hold otherwise; its
    options (SL_*); its group, its neighbours there, the next of its hash's chain or of the free places; its number, no
-   other's; the run that added it and its record in the runtime, RECORDs */
-typedef struct sh_lsn { uint32_t target, type, fn, flags, group, next, prev, hnext, serial, run, rec, spare; } sh_lsn;
+   other's; the run that added it and its record in the runtime, RECORDs; a handler's attribute, a RECORD of the DOM's,
+   while its text is its function to come (SL_TEXT) */
+typedef struct sh_lsn { uint32_t target, type, fn, flags, group, next, prev, hnext, serial, run, rec, attr; } sh_lsn;
 /* the listeners of a target and a type: the first, the last, the handler among them (0: none); the next of its hash's chain
    or of the free places */
 typedef struct sh_lgroup { uint32_t target, type, first, last, handler, hnext; } sh_lgroup;
@@ -294,6 +295,17 @@ struct js_host {
     uint32_t lsn_n, lgrp_n, lsn_free, lgrp_free, lsn_serial, ev_now, ev_type, ev_spare;
     amb_span ev_text;
     uint32_t ev_atoms[16];
+    /* the handlers that are attributes (src/script/handlers.c): how far the DOM's log was read for them; the NODE the parser's
+       have been read up to, and the parser's last (0: not begun); their texts' script number; the event type an attribute
+       is a handler of, by the attribute's number (an ATOM; 0: none) */
+    uint32_t ha_pos, ha_node, ha_end, ha_script;
+    vector<uint32_t> ha_attr;
+    /* what nothing caught (src/script/errors.c): an error being told; the rejections to tell (pairs: the promise, a ROOT,
+       with ER_LATE's bit when a handler came late, and its run), from the place rej_at on */
+    uint32_t telling, rej_at;
+    vector<uint32_t> rejs;
+    /* the node the parser's sheets' load events were told up to (src/script/loads.c) */
+    uint32_t lo_sheet;
     /* AbortSignals (src/script/abort.c): what their aborts do (the first record nobody's), the free places; the signals
        being aborted now, ROOTs */
     vector<sh_algo> algos;

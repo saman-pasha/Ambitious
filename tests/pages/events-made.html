@@ -1,0 +1,35 @@
+<!DOCTYPE html><title>Event constructors</title>
+<body><div id=a></div><input id=i>
+<script>
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
+function show(v) {
+  if (v === null || v === undefined || typeof v == 'number' || typeof v == 'boolean') return String(v);
+  if (typeof v == 'string') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(show).join() + ']' + (Object.isFrozen(v) ? 'frozen' : '');
+  if (typeof v == 'function') return 'function';
+  if (v === window) return 'window';
+  return Object.prototype.toString.call(v);
+}
+var NAMES = ['UIEvent', 'MouseEvent', 'WheelEvent', 'PointerEvent', 'KeyboardEvent', 'InputEvent', 'CompositionEvent', 'FocusEvent', 'DragEvent', 'ClipboardEvent', 'TouchEvent', 'AnimationEvent', 'TransitionEvent', 'ToggleEvent', 'SubmitEvent', 'MessageEvent', 'CloseEvent', 'ErrorEvent', 'ProgressEvent', 'PageTransitionEvent', 'PopStateEvent', 'HashChangeEvent', 'StorageEvent', 'MediaQueryListEvent', 'SecurityPolicyViolationEvent', 'TrackEvent', 'CustomEvent', 'CommandEvent', 'ContentVisibilityAutoStateChangeEvent', 'AnimationPlaybackEvent', 'InterestEvent', 'PageRevealEvent', 'PageSwapEvent', 'FontFaceSetLoadEvent', 'WebGLContextEvent', 'DeviceMotionEvent', 'DeviceOrientationEvent', 'CharacterBoundsUpdateEvent', 'TextUpdateEvent', 'GamepadEvent'];
+var EV = Object.getOwnPropertyNames(Event.prototype);
+function members(e) {
+  var l = [];
+  for (var p = Object.getPrototypeOf(e); p && p !== Event.prototype; p = Object.getPrototypeOf(p))
+    Object.getOwnPropertyNames(p).forEach(function (k) {
+      var d = Object.getOwnPropertyDescriptor(p, k);
+      if (d.get) { var v; try { v = show(e[k]); } catch (x) { v = x.name + ': ' + x.message; } l.push(k + '=' + v); }
+    });
+  return l.join(' ');
+}
+NAMES.forEach(function (n) {
+  console.log(n + ' defaults ' + T(function () { var e = new window[n]('t'); return [e.type, e.bubbles, e.cancelable, e.composed].join() + ' ' + members(e); }));
+});
+// what each reads of its dictionary, in order
+NAMES.concat('FormDataEvent', 'PromiseRejectionEvent').forEach(function (n) {
+  var l = [];
+  console.log(n + ' reads ' + T(function () { var e = new window[n]('t', new Proxy({}, { get: function (t, k) { l.push(String(k)); if (k == 'formData') return new FormData(); if (k == 'promise') return Promise.resolve(); } })); return 'ok'; }) + ' ' + l.join());
+});
+NAMES.concat('FormDataEvent', 'PromiseRejectionEvent', 'BeforeUnloadEvent', 'TextEvent').forEach(function (n) {
+  console.log(n + ' refuses ' + [function () { return new window[n](); }, function () { return new window[n]('t', 5); }, function () { return new window[n]('t', {}).type; }, function () { return new window[n]('t', null).type; }, function () { return window[n].length; }, function () { return window[n]('t'); }].map(T).join(' | '));
+});
+</script>

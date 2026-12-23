@@ -1,0 +1,19 @@
+Failed to load resource: net::ERR_FILE_NOT_FOUND
+Failed to load resource: net::ERR_FILE_NOT_FOUND
+Failed to load resource: net::ERR_FILE_NOT_FOUND
+i1: load Event false false true true false
+i2: error Event false false true true false
+i4: error Event false false true true false
+i5: error Event false false true true false
+i6: load Event false false true true false
+i7: load Event false false true true false
+i8: load Event false false true true false
+l1: error Event false false true true false
+l2: load Event false false true true false
+l3: load Event false false true true false
+n1: error Event false false true true false
+n2: load Event false false true true false
+y1: load Event false false true true false
+y2: load Event false false true true false
+captured above: error c1, load c2; bubbled 0
+the sheet made for all: 7px, rgb(1, 2, 3), 3px

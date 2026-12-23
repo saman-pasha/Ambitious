@@ -31,11 +31,20 @@
 %%   NAME = field(TYPE), field(TYPE, DEFAULT)
 %%                             a value the object holds (idl_set_field), DEFAULT until it is given; an init dictionary's
 %%                             member of the name gives it (idl_init), converted to TYPE: any (null until given), boolean,
-%%                             string, nullable (a string or null), double, float, long, ulong, short, ushort, or an interface's
-%%                             name (an object of it, or null). DEFAULT required: a dictionary must give it
+%%                             string, nullable (a string or null), double, float, long, ulong, ulonglong, short, ushort,
+%%                             object, promise (any value made one), an interface's name (an object of it, or null),
+%%                             enum(TYPE, [VALUE ...]) (one of these texts), union([INTERFACE ...]), made(INTERFACE) (an object
+%%                             of it made of a dictionary). A type whose DEFAULT is null takes null. DEFAULT required: a
+%%                             dictionary must give it
 %%   NAME = field(VALUE)       the same: a number (a double), a text (a string), true or false, null (any)
+%%   NAME = list(TYPE), list(TYPE, required)
+%%                             a FrozenArray of a TYPE: its dictionary's sequence; an empty one until it is given
+%%   NAME = slot(TYPE), slot(TYPE, DEFAULT), slot(VALUE)
+%%                             a field that no dictionary gives
 %%   NAME = kept(TYPE), kept(TYPE, DEFAULT)
 %%                             a field a dictionary gives, but read by the unit's C (idl_field(vm, o, IDL_KEPT(AREA, CASE)))
+%%   given(NAME, TYPE)         a member of its dictionary alone, for the unit's C: idl_field(vm, o, Interface_given_NAME);
+%%                             TYPE may be list(TYPE)
 %%   NAME = reflect(TYPE), reflect(TYPE, ATTRIBUTE), reflect(TYPE, ATTRIBUTE, DEFAULT)
 %%                             a content attribute read and written, no C (src/script/reflect.c); ATTRIBUTE '' is NAME
 %%                             in lower case. TYPE, in HTML's words (2.6.1): string, legacy (a string whose null is ''),
@@ -249,6 +258,10 @@ idl_item(htmlconstructor, Of, Pre, A, _, _) :- !,
 idl_item(handlers, Of, _, A, Ds, _) :- !,
     forall(( nth1(K, Ds, m(N, set, _, Fl)), sub_atom(N, 0, 2, _, on), \+ idl_named(Of, A, N) ),
            ( idl_handler_type(N, Type), idl_add(Of, K, N, set, 0, Fl, handler(Type)) )).
+idl_item(given(N, T0), Of, Pre, A, _, _) :- !,
+    ( T0 = list(T1) -> T = seq(T1), idl_typed(T1, _, _) ; idl_typed(T0, T, _) ),
+    atomic_list_concat([Pre, '_given_', N], C), idl_case(A, C, field, K), area_file(A, AN),
+    idl_add(dict(Of), AN-K, N, get, 0, usual, given(AN, K, T, undefined)).
 idl_item(iterator, Of, _, _, Ds, _) :- !, idl_has_iterator(Of, Ds), assertz(num(iter(Of), values)).
 idl_item(iterator(N), Of, _, _, Ds, _) :- !, idl_has_iterator(Of, Ds), assertz(num(iter(Of), row(N))).
 idl_item(static(T), Of, Pre, A, _, Ss) :- !,
@@ -302,6 +315,10 @@ idl_answer(case(C), Kind, A, _, How) :-
 idl_answer(field, Kind, A, C, How) :- idl_answer(field(any, undefined), Kind, A, C, How).
 idl_answer(field(X), _, A, C, field(AN, K, T, D)) :- idl_typed(X, T, D), idl_case(A, C, field, K), area_file(A, AN).
 idl_answer(field(T, D), _, A, C, field(AN, K, T, D)) :- idl_typed(T, _, _), idl_case(A, C, field, K), area_file(A, AN).
+idl_answer(list(T), Kind, A, C, How) :- idl_answer(list(T, list), Kind, A, C, How).
+idl_answer(list(T, D), _, A, C, field(AN, K, seq(T), D)) :- idl_typed(T, _, _), idl_case(A, C, field, K), area_file(A, AN).
+idl_answer(slot(X), _, A, C, slot(AN, K, T, D)) :- idl_typed(X, T, D), idl_case(A, C, field, K), area_file(A, AN).
+idl_answer(slot(T, D), _, A, C, slot(AN, K, T, D)) :- idl_typed(T, _, _), idl_case(A, C, field, K), area_file(A, AN).
 idl_answer(kept(X), Kind, A, C, kept(AN, K, T, D)) :- idl_typed(X, T, D), idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
 idl_answer(kept(T, D), Kind, A, C, kept(AN, K, T, D)) :- idl_typed(T, _, _), idl_kind(Kind, Q), idl_case(A, C, Q, K), area_file(A, AN).
 idl_answer(engine(W), _, _, _, engine(W)).
@@ -314,14 +331,24 @@ idl_typed(any, any, null) :- !.
 idl_typed(boolean, boolean, false) :- !.
 idl_typed(string, string, '') :- !.
 idl_typed(nullable, nullable, null) :- !.
-idl_typed(T, T, 0) :- memberchk(T, [double, float, long, ulong, short, ushort]), !.
+idl_typed(T, T, 0) :- memberchk(T, [double, float, long, ulong, ulonglong, short, ushort]), !.
+idl_typed(T, T, null) :- memberchk(T, [object, promise, 'ArrayBuffer', 'Uint8Array']), !.
 idl_typed(T, T, null) :- atom(T), d_iface(T, _, _, _, _), !.
+idl_typed(enum(N, [V|Vs]), enum(N, [V|Vs]), V) :- !.
+idl_typed(union(Is), union(Is), null) :- !, once(( member(I, Is), d_iface(I, _, _, _, _) )).
+idl_typed(made(I), made(I), null) :- d_iface(I, _, _, _, _), !.
 idl_typed(N, double, N) :- integer(N), !.
 idl_typed(D, any, D) :- memberchk(D, [undefined, null]), !.
 idl_typed(D, boolean, D) :- memberchk(D, [true, false]), !.
 idl_typed(D, string, D) :- atom(D).
-idl_type_no(T, N) :- nth1(N, [any, boolean, string, nullable, double, long, ulong, short, ushort, float], T), !.
-idl_type_no(T, N) :- ( num(T, K) -> N is K + 16 ; refuse(T, 'an interface no area has', []) ).
+%% a type's number (src/script/idl_init.c); an interface no area has yet is its name's
+idl_type_no(T, N) :- nth1(N, [any, boolean, string, nullable, double, long, ulong, short, ushort, float, ulonglong, object, promise], T), !.
+idl_type_no(seq(T), N) :- !, idl_type_no(T, K), N is K + 0x10000.
+idl_type_no(made(I), N) :- !, ( num(I, K) -> N is K + 0x20000 ; refuse(I, 'an interface no area has', []) ).
+idl_type_no(union(Is), N) :- !, atomic_list_concat(Is, ' or ', T), idl_name(T, K), N is K + 0x40000.
+idl_type_no(enum(E, Vs), N) :- !, atomic_list_concat([E|Vs], ';', T), idl_name(T, K), N is K + 0x8000.
+idl_type_no(T, N) :- num(T, K), !, N is K + 16.
+idl_type_no(T, N) :- idl_name(T, K), N is K + 0x4000.
 
 %% a shared case that is a field: its type and default
 idl_given_field(C, A, T, D) :-
@@ -425,7 +452,7 @@ idl_write_table(Dir, Names) :-
 idl_rows(S, Ps) :-
     format(S, '/* a member: its name, its interface, its flags, its length, who answers it */\nconst idl_row IDL_ROWS[] = {\n    { 0, 0, 0, 0, 0, 0, 0, 0, 0 },\n', []),
     nb_setval(row, 1),
-    forall(member(N-I, Ps), ( idl_rows_of(S, I, N), idl_rows_of(S, own(I), N), idl_rows_of(S, static(I), N) )),
+    forall(member(N-I, Ps), ( idl_rows_of(S, I, N), idl_rows_of(S, own(I), N), idl_rows_of(S, static(I), N), idl_rows_of(S, dict(I), N) )),
     nb_getval(row, R),
     format(S, '};\nconst uint32_t IDL_NROWS = ~w;\n', [R]),
     idl_write_inits(S, Ps).
@@ -436,15 +463,16 @@ idl_write_inits(S, Ps) :-
     format(S, '/* the rows an init dictionary gives, each interface\'s in the order Web IDL reads them */\nconst uint16_t IDL_INITS[] = {', []),
     nb_setval(init, 0),
     forall(member(_-I, Ps),
-           ( findall(X-N, idl_init_member(I, N, X), Ms0), sort(Ms0, Ms),
+           ( findall(X-N-R, idl_init_member(I, N, X, R), Ms0), sort(Ms0, Ms),
              nb_getval(init, F), length(Ms, C), E is F + C, nb_setval(init, E),
              assertz(num(inits(I), F-C)),
              ( Ms == [] -> true ; format(S, '\n   ', []) ),
-             forall(member(_-N, Ms), ( num(row(I, N), R), format(S, ' ~w,', [R]) )) )),
+             forall(member(_-_-R, Ms), format(S, ' ~w,', [R])) )),
     format(S, ' 0\n};\n', []).
-idl_init_member(I, N, X) :-
-    member(I, _, N, _, _, _, How), ( How = field(AN, K, _, _) ; How = kept(AN, K, _, _) ),
-    area_file(A, AN), case_no(A, C, K),
+idl_init_member(I, N, X, R) :-
+    ( Of = I ; Of = dict(I) ), member(Of, _, N, _, _, _, How),
+    ( How = field(AN, K, _, _) ; How = kept(AN, K, _, _) ; How = given(AN, K, _, _) ),
+    num(row(Of, N), R), area_file(A, AN), case_no(A, C, K),
     ( atom_concat(I, '_', P), atom_concat(P, _, C) -> X = 1 ; X = 0 ).
 
 idl_rows_of(S, Of, IN) :-
@@ -474,7 +502,7 @@ idl_window_row(S, IN, N, Len, H, A, M, Arg) :-
 idl_write_row(S, Of, IN, N, Kind, V, Fl, How0) :-
     ( How0 = reflect(T, '', D) -> downcase_atom(N, L), How = reflect(T, L, D) ; How = How0 ),   % the member's own name's
     idl_flags(Kind, Fl, F0),
-    ( Of = own(W) -> ( f_replaceable(W, N) -> F1 is F0 \/ 1152 ; F1 is F0 \/ 1024 ) ; Of = static(_) -> F1 is F0 \/ 2048 ; F1 = F0 ),
+    ( Of = own(W) -> ( f_replaceable(W, N) -> F1 is F0 \/ 1152 ; F1 is F0 \/ 1024 ) ; Of = static(_) -> F1 is F0 \/ 2048 ; Of = dict(_) -> F1 = 0 ; F1 = F0 ),
     idl_row_how(How, Kind, V, F1, F, H, A, M, Arg1, Arg2),
     ( Kind == method -> Len = V ; Len = 0 ),
     idl_name(N, At),
@@ -493,6 +521,8 @@ idl_flags(Kind, Fl, F) :-
 idl_row_how(value, _, V, F, F, 5, 0, 0, V, 0).
 idl_row_how(case(A, M, W), _, _, F0, F, 0, A, M, 0, 0) :- ( W == promise -> F is F0 \/ 256 ; W == same -> F is F0 \/ 512 ; F = F0 ).
 idl_row_how(field(A, M, T, D), _, _, F, F, 1, A, M, Arg1, Arg2) :- idl_default(D, K, Arg2), idl_type_no(T, N), Arg1 is K + N * 256.
+idl_row_how(slot(A, M, T, D), Kind, V, F0, F, H, A, M, Arg1, Arg2) :- idl_row_how(field(A, M, T, D), Kind, V, F0, F, H, A, M, Arg1, Arg2).
+idl_row_how(given(A, M, T, D), Kind, V, F0, F, H, A, M, Arg1, Arg2) :- idl_row_how(field(A, M, T, D), Kind, V, F0, F, H, A, M, Arg1, Arg2).
 idl_row_how(kept(A, M, T, D), _, _, F, F, 0, A, M, Arg1, Arg2) :- idl_default(D, K, Arg2), idl_type_no(T, N), Arg1 is K + N * 256.
 idl_row_how(engine(W), _, _, F, F, 3, 0, 0, At, 0) :- idl_name(W, At).
 idl_row_how(handler(T), _, _, F, F, 4, 0, M, At, 0) :- idl_name(T, At), idl_handler(T, M).
@@ -504,6 +534,7 @@ idl_default(null, 1, 0) :- !.
 idl_default(false, 2, 0) :- !.
 idl_default(true, 3, 0) :- !.
 idl_default(required, 6, 0) :- !.
+idl_default(list, 7, 0) :- !.
 idl_default(N, 4, N) :- integer(N), !.
 idl_default(A, 5, At) :- idl_name(A, At).
 

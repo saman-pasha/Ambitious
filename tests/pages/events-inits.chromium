@@ -1,0 +1,159 @@
+AnimationEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; animation: Animation? = null; animationName: string = ""; elapsedTime: double = 0; pseudoElement: string = ""
+AnimationPlaybackEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; currentTime: double? = null; timelineTime: double? = null
+AudioProcessingEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'AudioProcessingEventInit'., given inputBuffer TypeError: Failed to convert value to 'AudioBuffer'.
+BeforeInstallPromptEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; platforms: sequence, [] []frozen, a The object must have a callable @@iterator property. = []frozen
+BeforeUnloadEvent length 0, no dictionary TypeError: Illegal constructor, null TypeError: Illegal constructor, given  TypeError: Illegal constructor
+BlobEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'BlobEventInit'., given data TypeError: Failed to convert value to 'Blob'.
+CanvasPaintEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; changedElements: sequence, [] []frozen, a The object must have a callable @@iterator property. = []frozen
+CharacterBoundsUpdateEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; rangeEnd: unsigned long = 0; rangeStart: unsigned long = 0
+ClipboardChangeEvent length 0, no dictionary TypeError: The provided value is not of type 'ClipboardChangeEventInit'., null TypeError: The provided value is not of type 'ClipboardChangeEventInit'., given  TypeError: The provided value is not of type 'ClipboardChangeEventInit'.
+ClipboardEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; clipboardData: DataTransfer? = null
+CloseEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; code: unsigned short = 0; reason: string = ""; wasClean: boolean = false
+CommandEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; command: string = ""; source: Element? = null
+CompositionEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; data: string = ""
+ContentVisibilityAutoStateChangeEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; skipped: boolean = false
+CookieChangeEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; changed: sequence, [] []frozen, a The object must have a callable @@iterator property. = []frozen; deleted: sequence, [] []frozen, a The object must have a callable @@iterator property. = []frozen
+CustomEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: any = null
+DeviceMotionEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; acceleration: 1.5 TypeError: The provided value is not of type 'DeviceMotionEventAccelerationInit'., -1 TypeError: The provided value is not of type 'DeviceMotionEventAccelerationInit'., null [object DeviceMotionEventAcceleration], s TypeError: The provided value is not of type 'DeviceMotionEventAccelerationInit'., O [object DeviceMotionEventAcceleration] = null; accelerationIncludingGravity: 1.5 TypeError: The provided value is not of type 'DeviceMotionEventAccelerationInit'., -1 TypeError: The provided value is not of type 'DeviceMotionEventAccelerationInit'., null [object DeviceMotionEventAcceleration], s TypeError: The provided value is not of type 'DeviceMotionEventAccelerationInit'., O [object DeviceMotionEventAcceleration] = null; interval: double = 0; rotationRate: 1.5 TypeError: The provided value is not of type 'DeviceMotionEventRotationRateInit'., -1 TypeError: The provided value is not of type 'DeviceMotionEventRotationRateInit'., null [object DeviceMotionEventRotationRate], s TypeError: The provided value is not of type 'DeviceMotionEventRotationRateInit'., O [object DeviceMotionEventRotationRate] = null
+DeviceOrientationEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; absolute: boolean = false; alpha: double? = null; beta: double? = null; gamma: double? = null
+DocumentPictureInPictureEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'DocumentPictureInPictureEventInit'., given window ok
+  bubbles; cancelable; composed; window: Window = TypeError: Required member is undefined.
+DragEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; altKey: boolean = false; ctrlKey: boolean = false; metaKey: boolean = false; modifierAltGraph: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierCapsLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierFn: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierNumLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierScrollLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierSymbol: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; shiftKey: boolean = false; button: integer with -1 0 = 0; buttons: unsigned short = 0; clientX: long = 0; clientY: long = 0; movementX: long = 0; movementY: long = 0; region: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; relatedTarget: EventTarget? = null; screenX: long = 0; screenY: long = 0; dataTransfer: DataTransfer? = null
+ElementGeometryUpdateEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; elements: sequence, [] []frozen, a The object must have a callable @@iterator property. = []frozen
+ErrorEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; colno: unsigned long = 0; error: any = undefined; filename: string = ""; lineno: unsigned long = 0; message: string = ""
+Event length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed
+FocusEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; relatedTarget: EventTarget? = null
+FontFaceSetLoadEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; fontfaces: sequence, [] []frozen, a The object must have a callable @@iterator property. = []frozen
+FormDataEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'FormDataEventInit'., given formData ok
+  bubbles; cancelable; composed; formData: FormData = TypeError: Required member is undefined.
+GPUUncapturedErrorEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'GPUUncapturedErrorEventInit'., given error TypeError: Failed to convert value to 'GPUError'.
+GamepadEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; gamepad: Gamepad? = null
+HIDConnectionEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'HIDConnectionEventInit'., given device TypeError: Failed to convert value to 'HIDDevice'.
+HIDInputReportEvent length 0, no dictionary TypeError: Illegal constructor, null TypeError: Illegal constructor, given  TypeError: Illegal constructor
+HashChangeEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; newURL: string = ""; oldURL: string = ""
+IDBVersionChangeEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; dataLoss: IDBDataLossAmount = "none"; newVersion: integer with -1 18446744073709552000? = null; oldVersion: integer with -1 18446744073709552000 = 0
+InputEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; data: string? = null; dataTransfer: DataTransfer? = null; inputType: 1.5 "", -1 "", null "", s "", O "" = ""; isComposing: boolean = false; targetRanges: sequence, [] undefined, a The object must have a callable @@iterator property. = undefined
+InstallResultEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; result: InstallResult = "aborted"
+InterestEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; source: Element? = null
+KeyboardEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; altKey: boolean = false; ctrlKey: boolean = false; metaKey: boolean = false; modifierAltGraph: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierCapsLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierFn: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierNumLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierScrollLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierSymbol: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; shiftKey: boolean = false; charCode: long = 0; code: string = ""; isComposing: boolean = false; key: string = ""; keyCode: long = 0; location: unsigned long = 0; repeat: boolean = false
+MIDIConnectionEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; port: MIDIPort? = null
+MIDIMessageEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; data: Uint8Array? = null
+MediaEncryptedEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; initData: ArrayBuffer? = null; initDataType: string = ""
+MediaKeyMessageEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'MediaKeyMessageEventInit'., given message TypeError: Failed to convert value to 'ArrayBuffer'.
+MediaQueryListEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; matches: boolean = false; media: string = ""
+MediaStreamEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; stream: MediaStream? = null
+MediaStreamTrackEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'MediaStreamTrackEventInit'., given track TypeError: Failed to convert value to 'MediaStreamTrack'.
+MessageEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; data: any = null; lastEventId: string = ""; origin: string = ""; ports: sequence, [] []frozen, a The object must have a callable @@iterator property. = []frozen; source: EventTarget? = null; userActivation: UserActivation? = null
+MouseEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; altKey: boolean = false; ctrlKey: boolean = false; metaKey: boolean = false; modifierAltGraph: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierCapsLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierFn: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierNumLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierScrollLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierSymbol: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; shiftKey: boolean = false; button: integer with -1 0 = 0; buttons: unsigned short = 0; clientX: long = 0; clientY: long = 0; movementX: long = 0; movementY: long = 0; region: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; relatedTarget: EventTarget? = null; screenX: long = 0; screenY: long = 0
+NavigateEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'NavigateEventInit'., given destination TypeError: Failed to convert value to 'NavigationDestination'.
+NavigationCurrentEntryChangeEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'NavigationCurrentEntryChangeEventInit'., given from TypeError: Failed to convert value to 'NavigationHistoryEntry'.
+OfflineAudioCompletionEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'OfflineAudioCompletionEventInit'., given renderedBuffer TypeError: Failed to convert value to 'AudioBuffer'.
+PageRevealEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; viewTransition: ViewTransition? = null
+PageSwapEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; activation: NavigationActivation? = null; viewTransition: ViewTransition? = null
+PageTransitionEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; persisted: boolean = false
+PaymentMethodChangeEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; methodDetails: object? = null; methodName: string = ""
+PaymentRequestUpdateEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed
+PictureInPictureEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'PictureInPictureEventInit'., given pictureInPictureWindow TypeError: Failed to convert value to 'PictureInPictureWindow'.
+PointerEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; altKey: boolean = false; ctrlKey: boolean = false; metaKey: boolean = false; modifierAltGraph: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierCapsLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierFn: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierNumLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierScrollLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierSymbol: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; shiftKey: boolean = false; button: long = 0; buttons: unsigned short = 0; clientX: double = 0; clientY: double = 0; movementX: long = 0; movementY: long = 0; region: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; relatedTarget: EventTarget? = null; screenX: double = 0; screenY: double = 0; altitudeAngle: double = 1.5707963267948966; azimuthAngle: double = 0; coalescedEvents: sequence, [] undefined, a The object must have a callable @@iterator property. = undefined; height: double = 1; isPrimary: boolean = false; persistentDeviceId: long = 0; pointerId: long = 0; pointerType: string = ""; predictedEvents: sequence, [] undefined, a The object must have a callable @@iterator property. = undefined; pressure: double = 0; tangentialPressure: double = 0; tiltX: long = 0; tiltY: long = 0; twist: long = 0; width: double = 1
+PopStateEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; hasUAVisualTransition: boolean = false; state: any = null
+PresentationConnectionAvailableEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'PresentationConnectionAvailableEventInit'., given connection TypeError: Failed to convert value to 'PresentationConnection'.
+PresentationConnectionCloseEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'PresentationConnectionCloseEventInit'., given reason TypeError: The provided value '5' is not a valid enum value of type PresentationConnectionCloseReason.
+ProgressEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; lengthComputable: boolean = false; loaded: double = 0; total: double = 0
+PromiseRejectionEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'PromiseRejectionEventInit'., given promise ok
+  bubbles; cancelable; composed; promise: 1.5 [object Promise], -1 [object Promise], null [object Promise], s [object Promise], O [object Promise] = TypeError: Required member is undefined.; reason: any = undefined
+RTCDTMFToneChangeEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; tone: string = ""
+RTCDataChannelEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'RTCDataChannelEventInit'., given channel TypeError: Failed to convert value to 'RTCDataChannel'.
+RTCErrorEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'RTCErrorEventInit'., given error TypeError: Failed to convert value to 'RTCError'.
+RTCPeerConnectionIceErrorEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'RTCPeerConnectionIceErrorEventInit'., given errorCode ok
+  bubbles; cancelable; composed; address: string? = null; errorCode: unsigned short = TypeError: Required member is undefined.; errorText: string = ""; hostCandidate: string = ""; port: unsigned short? = null; url: string = ""
+RTCPeerConnectionIceEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; candidate: RTCIceCandidate? = null
+RTCTrackEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'RTCTrackEventInit'., given receiver TypeError: Failed to convert value to 'RTCRtpReceiver'.
+SecurityPolicyViolationEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; blockedURI: string = ""; columnNumber: long = 0; disposition: SecurityPolicyViolationEventDisposition = "enforce"; documentURI: string = ""; effectiveDirective: string = ""; lineNumber: long = 0; originalPolicy: string = ""; referrer: string = ""; sample: string = ""; sourceFile: string = ""; statusCode: unsigned short = 0; violatedDirective: string = ""
+SensorErrorEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'SensorErrorEventInit'., given error ok
+  bubbles; cancelable; composed; error: DOMException = TypeError: Required member is undefined.
+SnapEvent length 0, no dictionary TypeError: Illegal constructor, null TypeError: Illegal constructor, given  TypeError: Illegal constructor
+SpeechRecognitionErrorEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; error: string = ""; message: string = ""
+SpeechRecognitionEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; resultIndex: unsigned long = 0; results: SpeechRecognitionResultList? = null
+SpeechSynthesisErrorEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'SpeechSynthesisErrorEventInit'., given utterance TypeError: Failed to convert value to 'SpeechSynthesisUtterance'.
+SpeechSynthesisEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'SpeechSynthesisEventInit'., given utterance TypeError: Failed to convert value to 'SpeechSynthesisUtterance'.
+StorageEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; key: string? = null; newValue: string? = null; oldValue: string? = null; storageArea: Storage? = null; url: string = ""
+SubmitEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; submitter: HTMLElement? = null
+TaskPriorityChangeEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'TaskPriorityChangeEventInit'., given previousPriority TypeError: The provided value '5' is not a valid enum value of type TaskPriority.
+TextEvent length 0, no dictionary TypeError: Illegal constructor, null TypeError: Illegal constructor, given  TypeError: Illegal constructor
+TextFormatUpdateEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; textFormats: sequence, [] undefined, a The object must have a callable @@iterator property. = undefined
+TextUpdateEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; selectionEnd: unsigned long = 0; selectionStart: unsigned long = 0; text: string = ""; updateRangeEnd: unsigned long = 0; updateRangeStart: unsigned long = 0
+ToggleEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; newState: string = ""; oldState: string = ""; source: Element? = null
+TouchEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; altKey: boolean = false; ctrlKey: boolean = false; metaKey: boolean = false; modifierAltGraph: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierCapsLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierFn: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierNumLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierScrollLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierSymbol: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; shiftKey: boolean = false; changedTouches: sequence, [] [object TouchList], a The object must have a callable @@iterator property. = [object TouchList]; targetTouches: sequence, [] [object TouchList], a The object must have a callable @@iterator property. = [object TouchList]; touches: sequence, [] [object TouchList], a The object must have a callable @@iterator property. = [object TouchList]
+TrackEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; track: 1.5 TypeError: The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'., -1 TypeError: The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'., null null, s TypeError: The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'., O TypeError: The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'. = null
+TransitionEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; animation: Animation? = null; elapsedTime: double = 0; propertyName: string = ""; pseudoElement: string = ""
+UIEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null
+USBConnectionEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'USBConnectionEventInit'., given device TypeError: Failed to convert value to 'USBDevice'.
+VirtualKeyboardGeometryChangeEvent length 1, no dictionary ok, null ok, given  ok
+  
+WebGLContextEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; statusMessage: string = ""
+WheelEvent length 1, no dictionary ok, null ok, given  ok
+  bubbles; cancelable; composed; detail: long = 0; sourceCapabilities: InputDeviceCapabilities? = null; view: Window? = null; altKey: boolean = false; ctrlKey: boolean = false; metaKey: boolean = false; modifierAltGraph: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierCapsLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierFn: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierNumLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierScrollLock: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; modifierSymbol: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; shiftKey: boolean = false; button: integer with -1 0 = 0; buttons: unsigned short = 0; clientX: long = 0; clientY: long = 0; movementX: long = 0; movementY: long = 0; region: 1.5 undefined, -1 undefined, null undefined, s undefined, O undefined = undefined; relatedTarget: EventTarget? = null; screenX: long = 0; screenY: long = 0; deltaMode: unsigned long = 0; deltaX: double = 0; deltaY: double = 0; deltaZ: double = 0; momentum: boolean = false; wheelDeltaX: long = 0; wheelDeltaY: long = 0
+WindowControlsOverlayGeometryChangeEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'WindowControlsOverlayGeometryChangeEventInit'., given titlebarAreaRect TypeError: Failed to convert value to 'DOMRect'.
+XRInputSourceEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'XRInputSourceEventInit'., given frame TypeError: Failed to convert value to 'XRFrame'.
+XRInputSourcesChangeEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'XRInputSourcesChangeEventInit'., given added TypeError: The provided value cannot be converted to a sequence.
+XRLayerEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'XRLayerEventInit'., given layer TypeError: Failed to convert value to 'XRLayer'.
+XRReferenceSpaceEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'XRReferenceSpaceEventInit'., given referenceSpace TypeError: Failed to convert value to 'XRReferenceSpace'.
+XRSessionEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'XRSessionEventInit'., given session TypeError: Failed to convert value to 'XRSession'.
+XRVisibilityMaskChangeEvent length 2, no dictionary TypeError: 2 arguments required, but only 1 present., null TypeError: The provided value is not of type 'XRVisibilityMaskChangeEventInit'., given eye TypeError: The provided value '5' is not a valid enum value of type XREye.

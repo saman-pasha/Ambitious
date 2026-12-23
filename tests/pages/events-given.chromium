@@ -1,0 +1,120 @@
+MouseEvent "screenX=3 screenY=4 clientX=1 clientY=-3 pageX=1 pageY=-3 x=1 y=-3 offsetX=2 offsetY=-3 movementX=5 movementY=-6 layerX=1 layerY=-3 button=1 buttons=7 relatedTarget=a fromElement=a toElement=null which=2"
+MouseEvent TypeError: Failed to construct 'MouseEvent': Failed to read the 'clientY' property from 'MouseEventInit': The provided double value is non-finite.
+MouseEvent "screenX=0 screenY=0 clientX=0 clientY=0 pageX=0 pageY=0 x=0 y=0 offsetX=0 offsetY=0 movementX=0 movementY=0 layerX=0 layerY=0 button=2 buttons=0 relatedTarget=null fromElement=null toElement=null which=3 view=null"
+MouseEvent "screenX=0 screenY=0 clientX=3000000000 clientY=0 pageX=3000000000 pageY=0 x=3000000000 y=0 offsetX=3000000000 offsetY=0 movementX=0 movementY=0 layerX=2147483647 layerY=0 button=-25536 buttons=4464 relatedTarget=null fromElement=null toElement=null which=4294941761"
+PointerEvent "screenX=3.9 screenY=4.1 clientX=1.5 clientY=-2.7 pageX=1.5 pageY=-2.7 x=1.5 y=-2.7 offsetX=1.5 offsetY=-2.7 movementX=5 movementY=0 layerX=1 layerY=-3 button=0 buttons=0 relatedTarget=null fromElement=null toElement=null which=1 pointerId=5 width=2.5 height=3 pressure=0.30000001192092896 tangentialPressure=0.10000000149011612 tiltX=10 tiltY=20 twist=30 azimuthAngle=1.119662363149681 altitudeAngle=1.1864747974457859 pointerType=\"pen\" isPrimary=true persistentDeviceId=0"
+PointerEvent "tiltX=45 tiltY=57 azimuthAngle=1 altitudeAngle=0.5"
+PointerEvent "getCoalescedEvents=function getPredictedEvents=function"
+"[[object PointerEvent]],[],false"
+PointerEvent refused TypeError: Failed to construct 'PointerEvent': Failed to read the 'coalescedEvents' property from 'PointerEventInit': Failed to convert value to 'PointerEvent'.
+PointerEvent refused TypeError: Failed to construct 'PointerEvent': Failed to read the 'coalescedEvents' property from 'PointerEventInit': The provided value cannot be converted to a sequence.
+WheelEvent "deltaX=1.5 deltaY=-120 deltaZ=3 deltaMode=1 wheelDeltaX=1 wheelDeltaY=-120 wheelDelta=-120 momentum=false"
+WheelEvent "deltaX=-120 deltaY=-240 deltaZ=0 deltaMode=0 wheelDeltaX=120 wheelDeltaY=240 wheelDelta=240"
+WheelEvent "deltaX=5 deltaY=0 wheelDeltaX=5 wheelDeltaY=0 wheelDelta=5"
+WheelEvent refused TypeError: Failed to construct 'WheelEvent': Failed to read the 'deltaX' property from 'WheelEventInit': The provided double value is non-finite.
+WheelEvent refused TypeError: Failed to construct 'WheelEvent': Failed to read the 'deltaY' property from 'WheelEventInit': The provided double value is non-finite.
+WheelEvent refused "taken"
+KeyboardEvent "key=\"a\" code=\"KeyA\" location=2 repeat=true isComposing=true ctrlKey=true charCode=97 keyCode=65 which=65"
+KeyboardEvent "charCode=0 keyCode=65 which=65"
+KeyboardEvent "charCode=65 keyCode=0 which=0"
+KeyboardEvent "location=4294967295"
+UIEvent "detail=5 which=0 view=window sourceCapabilities=null"
+UIEvent refused TypeError: Failed to construct 'UIEvent': Failed to read the 'view' property from 'UIEventInit': Failed to convert value to 'Window'.
+UIEvent refused TypeError: Failed to construct 'UIEvent': Failed to read the 'view' property from 'UIEventInit': Failed to convert value to 'Window'.
+UIEvent "detail=9"
+UIEvent refused TypeError: Failed to construct 'UIEvent': Failed to read the 'sourceCapabilities' property from 'UIEventInit': Failed to convert value to 'InputDeviceCapabilities'.
+InputEvent "data=\"x\" inputType=\"insertText\" isComposing=true dataTransfer=null"
+InputEvent "data=null"
+InputEvent "data=null"
+InputEvent "data=\"5\" inputType=\"\""
+"[]"
+"[]"
+InputEvent refused TypeError: Failed to construct 'InputEvent': Failed to read the 'targetRanges' property from 'InputEventInit': Failed to convert value to 'StaticRange'.
+CompositionEvent "data=\"x\""
+CompositionEvent "data=\"null\""
+FocusEvent "relatedTarget=a"
+FocusEvent refused TypeError: Failed to construct 'FocusEvent': Failed to read the 'relatedTarget' property from 'FocusEventInit': Failed to convert value to 'EventTarget'.
+FocusEvent "relatedTarget=window"
+FocusEvent "relatedTarget=[object EventTarget]"
+DragEvent "dataTransfer=null clientX=0"
+DragEvent refused TypeError: Failed to construct 'DragEvent': Failed to read the 'dataTransfer' property from 'DragEventInit': Failed to convert value to 'DataTransfer'.
+DragEvent "dataTransfer=[object DataTransfer] clientX=2"
+ClipboardEvent "clipboardData=[object DataTransfer]"
+ClipboardEvent refused TypeError: Failed to construct 'ClipboardEvent': Failed to read the 'clipboardData' property from 'ClipboardEventInit': Failed to convert value to 'DataTransfer'.
+AnimationEvent "animationName=\"n\" elapsedTime=1.5 pseudoElement=\"::before\" pseudoTarget=null animation=null"
+AnimationEvent refused TypeError: Failed to construct 'AnimationEvent': Failed to read the 'elapsedTime' property from 'AnimationEventInit': The provided double value is non-finite.
+TransitionEvent "propertyName=\"n\" elapsedTime=1.5 pseudoElement=\"::before\" pseudoTarget=null animation=null"
+ToggleEvent "oldState=\"open\" newState=\"closed\" source=a"
+ToggleEvent refused TypeError: Failed to construct 'ToggleEvent': Failed to read the 'source' property from 'ToggleEventInit': Failed to convert value to 'Element'.
+SubmitEvent "submitter=[object HTMLInputElement]"
+SubmitEvent refused TypeError: Failed to construct 'SubmitEvent': Failed to read the 'submitter' property from 'SubmitEventInit': Failed to convert value to 'HTMLElement'.
+SubmitEvent refused TypeError: Failed to construct 'SubmitEvent': Failed to read the 'submitter' property from 'SubmitEventInit': Failed to convert value to 'HTMLElement'.
+SubmitEvent "submitter=null"
+FormDataEvent "formData=[object FormData]"
+FormDataEvent refused TypeError: Failed to construct 'FormDataEvent': Failed to read the 'formData' property from 'FormDataEventInit': Required member is undefined.
+FormDataEvent refused TypeError: Failed to construct 'FormDataEvent': Failed to read the 'formData' property from 'FormDataEventInit': Failed to convert value to 'FormData'.
+FormDataEvent refused TypeError: Failed to construct 'FormDataEvent': Failed to read the 'formData' property from 'FormDataEventInit': Failed to convert value to 'FormData'.
+FormDataEvent refused TypeError: Failed to construct 'FormDataEvent': The provided value is not of type 'FormDataEventInit'.
+MessageEvent "data=a origin=\"o\" lastEventId=\"5\" source=window ports=[]frozen userActivation=null"
+MessageEvent refused TypeError: Failed to construct 'MessageEvent': Failed to read the 'source' property from 'MessageEventInit': Failed to convert value to 'EventTarget'.
+MessageEvent refused TypeError: Failed to construct 'MessageEvent': Failed to read the 'source' property from 'MessageEventInit': Failed to convert value to 'EventTarget'.
+MessageEvent refused TypeError: Failed to construct 'MessageEvent': Failed to read the 'ports' property from 'MessageEventInit': The provided value cannot be converted to a sequence.
+MessageEvent refused TypeError: Failed to construct 'MessageEvent': Failed to read the 'ports' property from 'MessageEventInit': Failed to convert value to 'MessagePort'.
+MessageEvent refused TypeError: Failed to construct 'MessageEvent': Failed to read the 'ports' property from 'MessageEventInit': The provided value cannot be converted to a sequence.
+MessageEvent "data=null"
+MessageEvent "source=null"
+"[object MessagePort],[[object MessagePort],[object MessagePort]]frozen,true"
+"true,true"
+CloseEvent "wasClean=true code=1000 reason=\"null\""
+CloseEvent "code=4464"
+CloseEvent "code=65535"
+ErrorEvent "message=\"m\" filename=\"f\" lineno=1 colno=7 error=a"
+ErrorEvent "error=undefined"
+ErrorEvent "error=null message=\"\" lineno=4294967295"
+PromiseRejectionEvent "promise=[object Promise] reason=5"
+PromiseRejectionEvent refused TypeError: Failed to construct 'PromiseRejectionEvent': Failed to read the 'promise' property from 'PromiseRejectionEventInit': Required member is undefined.
+PromiseRejectionEvent refused TypeError: Failed to construct 'PromiseRejectionEvent': The provided value is not of type 'PromiseRejectionEventInit'.
+PromiseRejectionEvent "promise=[object Promise] reason=undefined"
+PromiseRejectionEvent "promise=[object Promise]"
+ProgressEvent "lengthComputable=true loaded=1.5 total=-1"
+ProgressEvent "loaded=100000000000000000000"
+ProgressEvent refused TypeError: Failed to construct 'ProgressEvent': Failed to read the 'loaded' property from 'ProgressEventInit': The provided double value is non-finite.
+ProgressEvent refused TypeError: Failed to construct 'ProgressEvent': Failed to read the 'total' property from 'ProgressEventInit': The provided double value is non-finite.
+PageTransitionEvent "persisted=true"
+PopStateEvent "state=a hasUAVisualTransition=true"
+PopStateEvent "state=null"
+HashChangeEvent "oldURL=\"o\" newURL=\"5\""
+StorageEvent "key=\"k\" oldValue=\"5\" newValue=null url=\"u\" storageArea=[object Storage]"
+StorageEvent refused TypeError: Failed to construct 'StorageEvent': Failed to read the 'storageArea' property from 'StorageEventInit': Failed to convert value to 'Storage'.
+StorageEvent "key=null"
+MediaQueryListEvent "media=\"m\" matches=true"
+SecurityPolicyViolationEvent "documentURI=\"a\" referrer=\"b\" blockedURI=\"c\" violatedDirective=\"d\" effectiveDirective=\"e\" originalPolicy=\"f\" disposition=\"report\" sourceFile=\"g\" statusCode=200 lineNumber=5 columnNumber=6 sample=\"h\""
+SecurityPolicyViolationEvent refused TypeError: Failed to construct 'SecurityPolicyViolationEvent': Failed to read the 'disposition' property from 'SecurityPolicyViolationEventInit': The provided value 'x' is not a valid enum value of type SecurityPolicyViolationEventDisposition.
+TrackEvent "track=null"
+TrackEvent refused TypeError: Failed to construct 'TrackEvent': Failed to read the 'track' property from 'TrackEventInit': The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'.
+TrackEvent refused TypeError: Failed to construct 'TrackEvent': Failed to read the 'track' property from 'TrackEventInit': The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'.
+CustomEvent "detail=null"
+CustomEvent "detail=0"
+CommandEvent "source=a command=\"c\""
+CommandEvent refused TypeError: Failed to construct 'CommandEvent': Failed to read the 'source' property from 'CommandEventInit': Failed to convert value to 'Element'.
+"Control:true,Shift:false,Alt:false,Meta:false,AltGraph:true,CapsLock:true,Fn:true,FnLock:false,Hyper:false,NumLock:true,ScrollLock:true,Super:false,Symbol:true,SymbolLock:false,OS:false,control:false,Accel:true,:false"
+TypeError: Failed to execute 'getModifierState' on 'MouseEvent': 1 argument required, but only 0 present.
+true
+true
+dispatched a pageX=40 pageY=45 offsetX=27 offsetY=22 layerX=30 layerY=25 x=40 y=45 fromElement=null toElement=a
+after 27 22 30 40
+dispatched [object HTMLElement] pageX=40 pageY=45 offsetX=30 offsetY=25 layerX=30 layerY=25 x=40 y=45 fromElement=null toElement=[object HTMLElement]
+after 30 25 30 40
+dispatched [object HTMLBodyElement] pageX=40 pageY=45 offsetX=32 offsetY=37 layerX=40 layerY=45 x=40 y=45 fromElement=null toElement=[object HTMLBodyElement]
+after 32 37 40 40
+dispatched window pageX=40 pageY=45 offsetX=40 offsetY=45 layerX=40 layerY=45 x=40 y=45 fromElement=null toElement=null
+after 40 45 40 40
+dispatched [object EventTarget] pageX=40 pageY=45 offsetX=40 offsetY=45 layerX=40 layerY=45 x=40 y=45 fromElement=null toElement=null
+after 40 45 40 40
+over [object HTMLElement] a [object HTMLElement]
+out a [object HTMLElement]
+"[object Touch],1,a,5.5,0,7,9,2,0,0.5,1"
+"[object TouchList],1,true,true,,0,1"
+TouchEvent refused TypeError: Failed to construct 'TouchEvent': Failed to read the 'touches' property from 'TouchEventInit': The provided value cannot be converted to a sequence.
+TouchEvent refused TypeError: Failed to construct 'TouchEvent': Failed to read the 'touches' property from 'TouchEventInit': Failed to convert value to 'Touch'.
+TypeError: Failed to construct 'Touch': 1 argument required, but only 0 present. TypeError: Failed to construct 'Touch': Failed to read the 'identifier' property from 'TouchInit': Required member is undefined. TypeError: Failed to construct 'Touch': Failed to read the 'target' property from 'TouchInit': Required member is undefined. TypeError: Failed to construct 'Touch': Failed to read the 'target' property from 'TouchInit': Failed to convert value to 'EventTarget'. false "functionfunctionundefined"

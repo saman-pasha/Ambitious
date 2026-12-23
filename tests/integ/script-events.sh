@@ -1,8 +1,11 @@
 #!/bin/sh
 # tests/integ/script-events.sh -- event targets, events and their dispatch (src/script/events.c),
-# DOMException (src/script/exception.c), AbortController and AbortSignal (src/script/abort.c),
-# and the requests they end (src/script/fetch.c), as Chromium has them: each page's console
-# against Chromium's, line for line (tests/pages/NAME.chromium, by tools/bench/script-references.sh).
+# the events' interfaces (src/script/eventkinds.c), handlers that are text (src/script/handlers.c),
+# what a click does (src/script/activate.c), errors told the page (src/script/errors.c), the
+# load events of its parts (src/script/loads.c), DOMException (src/script/exception.c),
+# AbortController and AbortSignal (src/script/abort.c), and the requests they end
+# (src/script/fetch.c), as Chromium has them: each page's console against Chromium's, line for
+# line (tests/pages/NAME.chromium, by tools/bench/script-references.sh).
 #   events-target: EventTarget as a constructor and a base class; a listener's options and
 #     conversions, what is read of them and when; duplicates, once, handleEvent, listeners
 #     added and removed while others run, their order at the target, what a listener throws,
@@ -14,6 +17,25 @@
 #     under Error, and the refusals of the DOM and the bindings, each one of them;
 #   events-abort: AbortController and AbortSignal, abort(), timeout(), any(), a reason,
 #     listeners added with a signal;
+#   events-create, events-init: document.createEvent by each name Chromium takes, and the
+#     methods that initialise what it made (initMouseEvent and its like);
+#   events-made, events-given, events-angles: the members of a new event of each interface, by
+#     default and as given: conversions, rounding, what one member says of another (which,
+#     pageX, wheelDelta, a pen's tilt and its angles);
+#   events-types, events-enums, events-inits: every event interface's dictionary: what is read
+#     of it, in which order, its members' conversions and Chromium's words when one is refused;
+#   events-handlers: el.onclick and its like: what is taken and given back, their place among
+#     the listeners, return false; events-scope: a content attribute's function: its name, its
+#     text, its scope; events-names: which names are a handler's, of an element, a body, an
+#     svg; events-inert: those of templates, of documents that run no script, of trees a script
+#     makes; events-broken: texts that do not compile, the window's error handler as text;
+#   events-errors: window.onerror, ErrorEvent, reportError(), by what was thrown and where;
+#     events-rejected: unhandledrejection and rejectionhandled, their moment; events-cross,
+#     served: a script's errors of the page's own origin and of another;
+#   events-click: a click's activation and its undoing (a checkbox, radios, a label, a link, a
+#     button); events-acts: which of nested ones acts; events-disabled: click() at what is
+#     disabled; events-loads: load and error at images, sheets and style elements, and the
+#     document's own moments; events-message: a window's messages to itself;
 #   events-net, served by tests/integ/script-serve.py: fetch, Request and Response with a
 #     signal aborted before, while and after the answer came; XMLHttpRequest's abort() and
 #     timeout, each with its events in their order.
@@ -31,12 +53,17 @@ same() {
   if cmp -s "$pages/$1.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
   else diff "$pages/$1.chromium" "$work/c.txt"; fi
 }
-for p in events-target events-path events-exception events-abort; do same "$p" "$pages/$p.html"; done
+for p in target path exception abort \
+  create init made given angles types enums inits \
+  handlers scope names inert broken \
+  errors rejected click acts disabled loads message; do
+  same "events-$p" "$pages/events-$p.html"
+done
 python3 "$AMB_ROOT/tests/integ/script-serve.py" "$pages" > "$work/port" 2> "$work/serve.err" &
 pid=$!
 i=0
 while [ ! -s "$work/port" ] && [ $i -lt 240 ]; do sleep 0.25; i=$((i + 1)); done
 port=$(head -1 "$work/port")
-same events-net "http://127.0.0.1:$port/events-net.html"
+for p in events-net events-cross; do same "$p" "http://127.0.0.1:$port/$p.html"; done
 kill $pid
 rm -rf "$work"

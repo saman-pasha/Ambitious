@@ -1,0 +1,71 @@
+symbol to double TypeError: Failed to construct 'MouseEvent': Failed to read the 'clientX' property from 'MouseEventInit': Cannot convert a Symbol value to a number
+symbol to long TypeError: Failed to construct 'MouseEvent': Failed to read the 'movementX' property from 'MouseEventInit': Cannot convert a Symbol value to a number
+symbol to string TypeError: Failed to construct 'CloseEvent': Failed to read the 'reason' property from 'CloseEventInit': Cannot convert a Symbol value to a string
+symbol to boolean true
+symbol to nullable TypeError: Failed to construct 'StorageEvent': Failed to read the 'key' property from 'StorageEventInit': Cannot convert a Symbol value to a string
+symbol to enum TypeError: Failed to construct 'SecurityPolicyViolationEvent': Failed to read the 'disposition' property from 'SecurityPolicyViolationEventInit': Cannot convert a Symbol value to a string
+bigint to double TypeError: Failed to construct 'MouseEvent': Failed to read the 'clientX' property from 'MouseEventInit': Cannot convert a BigInt value to a number
+bigint to long TypeError: Failed to construct 'MouseEvent': Failed to read the 'movementX' property from 'MouseEventInit': Cannot convert a BigInt value to a number
+valueOf throws RangeError: mine
+a getter throws RangeError: mine
+null as double 0
+float infinite TypeError: Failed to construct 'PointerEvent': Failed to read the 'pressure' property from 'PointerEventInit': The provided float value is non-finite.
+float too large TypeError: Failed to construct 'PointerEvent': Failed to read the 'pressure' property from 'PointerEventInit': The provided float value is non-finite.
+float 0.10000000149011612
+undefined, a required member TypeError: Failed to construct 'FormDataEvent': The provided value is not of type 'FormDataEventInit'.
+a function as the dictionary 0
+a string as the dictionary TypeError: Failed to construct 'CloseEvent': The provided value is not of type 'CloseEventInit'.
+ulonglong -1 18446744073709552000
+ulonglong 1e20 7766279631452242000
+ulonglong 1.9 1
+ulonglong NaN 0
+ulonglong 2**53+2 9007199254740994
+enum TypeError: Failed to construct 'SecurityPolicyViolationEvent': Failed to read the 'disposition' property from 'SecurityPolicyViolationEventInit': The provided value 'nope' is not a valid enum value of type SecurityPolicyViolationEventDisposition.
+enum report report
+union TypeError: Failed to construct 'TrackEvent': Failed to read the 'track' property from 'TrackEventInit': The provided value is not of type '(AudioTrack or TextTrack or VideoTrack)'.
+union null null
+union text track [object TextTrack]
+nested dictionary TypeError: Failed to construct 'DeviceMotionEvent': Failed to read the 'acceleration' property from 'DeviceMotionEventInit': Failed to read the 'x' property from 'DeviceMotionEventAccelerationInit': The provided double value is non-finite.
+nested dictionary 5 TypeError: Failed to construct 'DeviceMotionEvent': Failed to read the 'acceleration' property from 'DeviceMotionEventInit': The provided value is not of type 'DeviceMotionEventAccelerationInit'.
+nested dictionary null [object DeviceMotionEventAcceleration] null
+nested dictionary undefined null
+nested dictionary x 1.5,,,[object DeviceMotionEventAcceleration],true,2,,[object DeviceMotionEventRotationRate],16
+object TypeError: Failed to construct 'PaymentMethodChangeEvent': Failed to read the 'methodDetails' property from 'PaymentMethodChangeEventInit': Failed to convert value to 'object'.
+array buffer TypeError: Failed to construct 'MediaEncryptedEvent': Failed to read the 'initData' property from 'MediaEncryptedEventInit': Failed to convert value to 'ArrayBuffer'.
+array buffer [object ArrayBuffer]
+shared array buffer TypeError: Failed to construct 'MediaEncryptedEvent': Failed to read the 'initData' property from 'MediaEncryptedEventInit': Failed to convert value to 'ArrayBuffer'.
+uint8array 0,0
+int8array TypeError: Failed to construct 'MIDIMessageEvent': Failed to read the 'data' property from 'MIDIMessageEventInit': Failed to convert value to 'Uint8Array'.
+sequence of strings 3,true,true,true,false
+sequence from a Set a,b
+sequence from a string TypeError: Failed to construct 'BeforeInstallPromptEvent': Failed to read the 'platforms' property from 'BeforeInstallPromptEventInit': The provided value cannot be converted to a sequence.
+sequence null TypeError: Failed to construct 'BeforeInstallPromptEvent': Failed to read the 'platforms' property from 'BeforeInstallPromptEventInit': The provided value cannot be converted to a sequence.
+sequence undefined 0 truefalse
+sequence of symbols TypeError: Failed to construct 'BeforeInstallPromptEvent': Failed to read the 'platforms' property from 'BeforeInstallPromptEventInit': Cannot convert a Symbol value to a string
+sequence whose iterator is no function TypeError: Failed to construct 'BeforeInstallPromptEvent': Failed to read the 'platforms' property from 'BeforeInstallPromptEventInit': @@iterator must be a callable.
+sequence whose iterator gives no object TypeError: Failed to construct 'BeforeInstallPromptEvent': Failed to read the 'platforms' property from 'BeforeInstallPromptEventInit': Iterator object must be an object.
+sequence whose next throws RangeError: next
+userChoice [object Promise]
+userChoice with platforms [object Promise] false
+prompt [object Promise]
+updateWith InvalidStateError: Failed to execute 'updateWith' on 'PaymentRequestUpdateEvent': Cannot update details when the event is not trusted
+updateWith dispatched InvalidStateError: Failed to execute 'updateWith' on 'PaymentRequestUpdateEvent': Cannot update details when the event is not trusted
+requestPermission [object Promise] [object Promise]
+data transfer function null
+modifiers true,,[object TouchList],0,true,false
+unhandled promise true,[object Promise],
+getTargetRanges 1,false
+dictionary given twice read once 1
+order: type before the dictionary type,bubbles,code
+type symbol TypeError: Failed to construct 'CloseEvent': Cannot convert a Symbol value to a string
+ClipboardChangeEvent clipboardchange,text/plain,true,5,bigint,true
+ClipboardChangeEvent empty clipboardchange,,0
+ClipboardChangeEvent nothing [object ClipboardChangeEvent]
+VirtualKeyboardGeometryChangeEvent x,false
+InputDeviceCapabilities [object InputDeviceCapabilities],true,false,0,true
+userChoice rejects InvalidStateError Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.
+userChoice rejects InvalidStateError Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.
+prompt rejects InvalidStateError Failed to execute 'prompt' on 'BeforeInstallPromptEvent': The prompt() method cannot be called.
+motion prompt
+orientation prompt
+error: InvalidStateError: Failed to read the 'userChoice' property from 'BeforeInstallPromptEvent': userChoice cannot be accessed on this event.

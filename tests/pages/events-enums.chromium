@@ -1,0 +1,14 @@
+InstallResult: success aborted
+IDBDataLossAmount: none total
+MediaKeyMessageType: license-request license-renewal license-release individualization-request
+PresentationConnectionCloseReason: error closed wentaway
+SpeechSynthesisErrorCode: canceled interrupted audio-busy audio-hardware network synthesis-unavailable synthesis-failed language-unavailable voice-unavailable text-too-long invalid-argument not-allowed
+TaskPriority: user-blocking user-visible background
+XREye: none left right
+NavigationType: push replace reload traverse x
+true 0
+true true false
+true true
+true true
+ErrorEvent false false false; KeyboardEvent false false false; TouchEvent false false false; StorageEvent false false false; MouseEvent false false false; DragEvent false false false
+0.10000000149011612

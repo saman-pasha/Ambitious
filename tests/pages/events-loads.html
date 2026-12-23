@@ -1,0 +1,34 @@
+<!DOCTYPE html><title>Images' and sheets' load events, told by element</title>
+<script>
+var told = {}, late = 0;
+function t(e) { var x = e.currentTarget; (told[x.id] = told[x.id] || []).push([e.type, e.constructor.name, e.bubbles, e.cancelable, e.isTrusted, e.target === x, late ? 'late' : document.readyState == 'complete'].join(' ')); }
+</script>
+<link id=l1 rel=stylesheet href="none.css" onload="t(event)" onerror="t(event)">
+<link id=l2 rel=stylesheet href="data:text/css,p{color:rgb(1, 2, 3)}" onload="t(event)" onerror="t(event)">
+<link id=l3 rel=stylesheet href="data:text/css,p{margin:7px}" media=print onload="t(event); this.onload = null; this.media = 'all'">
+<link id=l4 rel=icon href="none.ico" onload="t(event)" onerror="t(event)">
+<style id=y1 onload="t(event)" onerror="t(event)">p { padding: 3px }</style>
+<style id=y2 onload="t(event)" onerror="t(event)"></style>
+<body>
+<p id=p>text</p>
+<img id=i1 src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onload="t(event)" onerror="t(event)">
+<img id=i2 src="none.png" onload="t(event)" onerror="t(event)">
+<img id=i3 onload="t(event)" onerror="t(event)">
+<img id=i4 src="" onload="t(event)" onerror="t(event)">
+<img id=i5 src="data:text/plain,x" onload="t(event)" onerror="t(event)">
+<img id=i6 srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7 1x" onload="t(event)" onerror="t(event)">
+<picture><source srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><img id=i7 src="none2.png" onload="t(event)" onerror="t(event)"></picture>
+<img id=i8 src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'></svg>" onload="t(event)" onerror="t(event)">
+<input id=n1 type=image src="none.png" onload="t(event)" onerror="t(event)">
+<input id=n2 type=image src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onload="t(event); this.onload = null" onerror="t(event)">
+<div id=box><img id=c1 src="none.png"><img id=c2 src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></div>
+<script>
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+var up = 0, down = [];
+box.addEventListener('error', function () { up++; }); box.addEventListener('error', function (e) { down.push(e.type + ' ' + e.target.id); }, true); box.addEventListener('load', function (e) { down.push(e.type + ' ' + e.target.id); }, true);
+window.addEventListener('load', function () { late = 1; setTimeout(function () {
+  Object.keys(told).sort().forEach(function (k) { console.log(k + ': ' + told[k].join('; ')); });
+  console.log('captured above: ' + down.sort().join(', ') + '; bubbled ' + up);
+  var s = getComputedStyle(p); console.log('the sheet made for all: ' + s.marginTop + ', ' + s.color + ', ' + s.paddingTop);
+}, 50); });
+</script>

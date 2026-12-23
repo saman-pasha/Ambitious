@@ -488,6 +488,7 @@ typedef struct js_vm {
     void (*host_held)(js_vm *vm, const uint8_t *live, vector<jv> *out);
     void (*host_dead)(js_vm *vm, const uint8_t *live);
     jv exception;                     /* the thrown value, while one is in flight */
+    jv uncaught;                      /* what js_eval's script threw (its -2), until its caller has read it */
     int throwing;
     /* why an array's [[Set]] or [[Delete]] last refused (JSR_*), the key it names, for strict
        code's TypeError (src/js/vm.c) */
@@ -890,6 +891,10 @@ void js_console(js_vm *vm, uint32_t level, uint32_t text);
 /* an error no code caught, thrown by the code of vm->cur_run in the phase given (a
    microtask's: JS_PHASE_PROMISE): the page's record, or stderr with no page */
 void js_report_error(js_vm *vm, jv e, uint32_t phase);
+/* a promise rejected that no handler took by the checkpoint's end, the run it was rejected in: 1 when the host tells of it
+   itself (a page's unhandledrejection); a handler given to one told of (src/script/errors.c) */
+int js_rejected(js_vm *vm, uint32_t p, uint32_t run);
+void js_rejected_late(js_vm *vm, uint32_t p);
 jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
 /* the host's members kept unmade (JV_LAZY_TAG; src/script/idl.c): o's shape's entry e made, its value stored and
    returned (a function; an accessor's pair); an attribute read and written by its row, without its functions (the

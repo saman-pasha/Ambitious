@@ -44,6 +44,7 @@ enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
 #define EV_LAZYPOINT 512u /* a user's mouse event whose coordinates are found when first read */
 #define EV_DISPATCH 1024u /* it is being dispatched */
 #define EV_BLANK 2048u    /* createEvent's, before its initEvent */
+#define EV_OF_DOC 4096u   /* fired at the window, its target the document: load, pageshow, beforeunload ... */
 
 /* an event's target that is no node and not the window: an object of the engine's (an
    XMLHttpRequest), its index with this bit */
@@ -53,7 +54,7 @@ enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500 };
 #define SH_TASK_REC 0xFFFFFFFDu
 /* the host's tasks */
 enum { SH_TASK_FETCH = 1, SH_TASK_XHR, SH_TASK_BODY, SH_TASK_SCRIPT, SH_TASK_HASH, SH_TASK_NAV, SH_TASK_TRAVERSE,
-       SH_TASK_MESSAGE, SH_TASK_ABORT, SH_TASK_TIMEOUT };
+       SH_TASK_MESSAGE, SH_TASK_ABORT, SH_TASK_TIMEOUT, SH_TASK_REJECTED };
 
 /* ---- script.c's, for the other units ---- */
 /* the DOM read: an element; an HTML element of a name; a script element; an attribute of
@@ -79,6 +80,14 @@ jv sh_status(js_vm *vm, dom_status st);
    unless cancelled; the view made up to date for a script's read */
 int sh_fire(js_vm *vm, uint32_t target, const char *type, uint32_t flags);
 int sh_click_at(js_vm *vm, uint32_t x, uint32_t trusted);
+/* ---- activate.c's: what a click does ---- a checkbox or a radio changed before its listeners (box: 1 or 2), what it was,
+   its group's old button; the click done, its path n steps of the host's from base on; an element taking it: a button of
+   a form, a link (src/script/input.c: 1 when it did); a label's control */
+typedef struct sh_click { uint32_t box, was, old, spare; } sh_click;
+sh_click script_click_before(js_vm *vm, uint32_t x);
+void script_click_after(js_vm *vm, uint32_t x, jv ev, sh_click c, uint32_t base, uint32_t n);
+int script_click_act(js_vm *vm, uint32_t y);
+uint32_t sh_labeled(const dom_document *d, uint32_t label);
 void sh_view(js_vm *vm);
 /* the VM made for a page that made none (a user's action needs it); an action's timers run */
 void script_ready(js_vm *vm);
@@ -125,12 +134,44 @@ int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase);
 /* ---- event targets (src/script/events.c) ---- */
 /* what an event's target is of an object: a node's number, JS_WINDOW, or SH_OBJECT_TARGET and the object's; an event
    object's target now, null for none; the function of an event handler (type its event's atom), and given one (null or no
-   object: none); the parser's handler of a content attribute, fn its function, run its run */
+   object: none); a content attribute given to a target as its handler, its text the function to come, run its run, seen: a
+   fact of the page; and taken from it */
 uint32_t sh_target_of(js_vm *vm, uint32_t o);
 jv script_event_target(js_vm *vm, uint32_t ev);
 jv script_handler_get(js_vm *vm, uint32_t o, uint32_t type);
 void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, jv v);
-void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t fn, uint32_t run);
+void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t attr, uint32_t run, int seen);
+void script_handler_gone(js_vm *vm, uint32_t target, uint32_t type);
+/* an event of an interface made from an init dictionary (JV_HOLE when it threw), from a constructor's arguments; initEvent's
+   work for the init methods: 1 done, 0 while it is dispatched, or thrown */
+jv script_event_made(js_vm *vm, uint32_t iface, uint32_t type, uint32_t flags, jv init);
+jv script_event_new(js_vm *vm, uint32_t iface, uint32_t args, uint32_t argc);
+int script_event_init(js_vm *vm, uint32_t o, uint32_t args, uint32_t argc);
+/* load at each outermost svg of the document that listens for it, before the window's */
+void script_svg_loaded(js_vm *vm);
+/* ---- handlers.c's ---- the on* attributes the parser read before node upto (0: all) made handlers; those the scripts
+   changed since; the function of one's text, an object's number, 0 for none (its text does not compile: reported) */
+void script_handlers_parsed(js_vm *vm, uint32_t upto);
+void script_handlers_sync(js_vm *vm);
+uint32_t script_handler_compile(js_vm *vm, uint32_t target, uint32_t attr, uint32_t run);
+/* ---- errors.c's ---- an exception told to the window's error listeners (reported: reportError()'s): 1 when one keeps it
+   off the console; its place; the rejections kept told (quiet: to the console alone) */
+#define ER_LATE 0x80000000u
+int script_error_event(js_vm *vm, jv e, uint32_t run, int reported);
+void script_error_place(js_vm *vm, jv e, uint32_t run, char *url, size_t cap, uint32_t *line, uint32_t *col);
+typedef enum script_tell { SCRIPT_TELL_ALL, SCRIPT_TELL_ONE, SCRIPT_TELL_QUIET } script_tell;
+void script_rejections_tell(js_vm *vm, script_tell how);
+jv script_report_error(js_vm *vm, jv e);
+jv script_syntax_error(js_vm *vm, const char *text, size_t n);      /* the compiler's text of one, as its object */
+/* ---- loads.c's ---- load or error at the parser's sheets before node upto (0: all), and at its images */
+void script_sheets_loaded(js_vm *vm, uint32_t upto);
+void script_images_loaded(js_vm *vm);
+/* script.c's: an error on the console; a run of an on* attribute's (one whose text does not compile); a script element's
+   kind (0 none, 1 classic, 2 a module, 3 an import map) */
+void script_error_record(js_vm *vm, jv e, uint32_t run, uint32_t phase);
+uint32_t script_run_attribute(js_vm *vm, uint32_t x);
+void script_run_broken(js_vm *vm, uint32_t run);
+int sh_script_kind(const dom_document *d, uint32_t x);
 /* whether a node or the window has a listener or a handler for events of a type; a target one for any */
 int script_heard(js_vm *vm, const char *type);
 int script_listened(js_vm *vm, uint32_t target);
@@ -224,9 +265,6 @@ int script_line_next(const char *head, size_t n, size_t *at, size_t *name, size_
 int script_focus(js_vm *vm, uint32_t x);
 void script_blur(js_vm *vm, uint32_t x);
 uint32_t script_active(js_vm *vm);
-/* the default action of a click at x that was not cancelled: a submit or reset button's
-   form, a link's navigation */
-void script_click_default(js_vm *vm, uint32_t x);
 /* a navigation of the page (location's, a link's): the loader's GET of the URL, its record */
 void script_navigate(js_vm *vm, uint32_t cause, const char *url, size_t n);
 /* a click event a script's click() dispatches (trusted: a label's for a user's click); a

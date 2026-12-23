@@ -1,0 +1,28 @@
+body's resize undefined object true 1
+function onerror(event, source, lineno, colno, error) {
+console.log('body onerror', arguments.length, typeof message, event, source && source.replace(/.*\//, ''), lineno, colno, String(error)); return true
+}
+true true
+g1 g1 onclick undefined
+svg click object true s1 null
+i1 f1 string string i1
+undefined p1
+undefined
+object bn tt
+function onclick(event) {
+console.log(typeof inner, id)
+}
+length,name,prototype
+error event: Uncaught SyntaxError: Unexpected identifier 'y' | events-broken.html:9:55 | SyntaxError: Unexpected identifier 'y' | true
+body onerror 5 undefined Uncaught SyntaxError: Unexpected identifier 'y' events-broken.html 9 55 SyntaxError: Unexpected identifier 'y'
+img onerror 1 error false
+hashchange true
+svg load
+head script's load
+body load
+body script's load
+error event: Uncaught TypeError: Cannot read properties of null (reading 'x') | events-broken.html:15:31 | TypeError: Cannot read properties of null (reading 'x') | true
+body onerror 5 undefined Uncaught TypeError: Cannot read properties of null (reading 'x') events-broken.html 15 31 TypeError: Cannot read properties of null (reading 'x')
+error event: Uncaught TypeError: Cannot read properties of null (reading 'y') | events-broken.html:16:104 | TypeError: Cannot read properties of null (reading 'y') | true
+five 5
+error: TypeError: Cannot read properties of null (reading 'y')

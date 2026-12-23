@@ -1,0 +1,67 @@
+microtask of script 1
+script 2 begins
+four caught in a microtask
+script 3 begins
+DOMContentLoaded
+DOMContentLoaded 2
+load
+load 2
+timer 0 set before
+timer 0 set after
+unhandled one true [object PromiseRejectionEvent] truefalse true at load
+microtask of its listener
+its second listener
+unhandled two true [object PromiseRejectionEvent] truefalse true at load
+microtask of its listener
+its second listener
+unhandled five true [object PromiseRejectionEvent] truefalse true at load
+microtask of its listener
+its second listener
+unhandled six true [object PromiseRejectionEvent] truefalse true at load
+microtask of its listener
+its second listener
+catch added
+six caught late
+handled six [object PromiseRejectionEvent] false at a timer
+second listener of x
+dispatched
+unhandled seven true [object PromiseRejectionEvent] truefalse true at dispatch
+microtask of its listener
+its second listener
+error Uncaught TypeError: Cannot read properties of null (reading 'zz') TypeError: Cannot read properties of null (reading 'zz') at async function
+unhandled 9 true [object PromiseRejectionEvent] truefalse true at async function
+microtask of its listener
+its second listener
+unhandled Error: eight true [object PromiseRejectionEvent] truefalse true at async function
+microtask of its listener
+its second listener
+error Uncaught Error: of an observer Error: of an observer at observer
+error Uncaught null null at thrown values
+error Uncaught undefined undefined at thrown values
+error Uncaught 5 5 at thrown values
+error Uncaught text text at thrown values
+error Uncaught [object Object] [object Object] at thrown values
+error Uncaught 1,2 1,2 at thrown values
+error Uncaught [object HTMLBodyElement] [object HTMLBodyElement] at thrown values
+error Uncaught function f() {} function f() {} at thrown values
+error Uncaught AbortError: m AbortError: m at thrown values
+error Uncaught Mine: hi Mine: hi at thrown values
+error Uncaught N: now N: now at thrown values
+error Uncaught Error Error at thrown values
+error Uncaught own own at thrown values
+error Uncaught [object Object] [object Object] at thrown values
+error Uncaught Error Error at thrown values
+error Uncaught null null at reported
+error Uncaught undefined undefined at reported
+error Uncaught 5 5 at reported
+error Uncaught text text at reported
+error Uncaught #<Object> [object Object] at reported
+error Uncaught #<HTMLBodyElement> [object HTMLBodyElement] at reported
+error Uncaught Error: e Error: e at reported
+error Uncaught TypeError: t TypeError: t at reported
+error Uncaught  AbortError: m at reported
+TypeError: Failed to execute 'reportError' on 'Window': 1 argument required, but only 0 present.
+error: : Symbol(s)
+error: TypeError: Cannot convert a Symbol value to a string
+error: : Symbol(s)
+error: TypeError: Cannot convert a Symbol value to a string

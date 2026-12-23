@@ -11,7 +11,7 @@ interface('HTMLIFrameElement', [contentWindow, contentDocument]).
 interface('Document', ['URL', documentURI = case('Document_URL')]).
 interface('MessageEvent', [
     constructor = case('Event_new'), data = field(any), origin = field(string), lastEventId = field(string),
-    source = field('EventTarget'), ports = same]).
+    source = field('EventTarget')]).
 
 %% the membrane's traps, and the functions of a window of another realm
 natives([

@@ -378,7 +378,8 @@ static void si_offset_fields(js_vm *vm, uint32_t ev) {
     si_set(vm, jv_obj(ev), SI_FIELD(MouseEvent_offsetX), jv_num(ox));
     si_set(vm, jv_obj(ev), SI_FIELD(MouseEvent_offsetY), jv_num(oy));
 }
-/* a mouse event's or a pointer event's fields: where, which button, which held */
+/* a mouse event's or a pointer event's fields: where, which button, which held (pointer: 1 a pointer's, 2 a click's, whose
+   pointer is not said to be the primary one) */
 static void si_mouse_fields(js_vm *vm, jv ev, uint32_t target, double x, double y, int button, int buttons, uint32_t related, int pointer) {
     struct js_host *h = vm->host;
     /* a user's click whose point no one has asked for yet: its element and its click's
@@ -392,13 +393,13 @@ static void si_mouse_fields(js_vm *vm, jv ev, uint32_t target, double x, double 
         si_set(vm, ev, SI_FIELD(MouseEvent_offsetX), jv_num(x));
         si_set(vm, ev, SI_FIELD(MouseEvent_offsetY), jv_num(y));
     }
-    if (button) si_set(vm, ev, MouseEvent_button, jv_num(button));
+    if (button) si_set(vm, ev, SI_FIELD(MouseEvent_button), jv_num(button));
     if (buttons) si_set(vm, ev, MouseEvent_buttons, jv_num(buttons));
     if (related) si_set(vm, ev, MouseEvent_relatedTarget, sh_wrap(vm, related));
     if (pointer) {
         si_set(vm, ev, PointerEvent_pointerId, jv_num(1));
         si_set(vm, ev, PointerEvent_pointerType, sh_cstr(vm, "mouse"));
-        si_set(vm, ev, PointerEvent_isPrimary, JV_TRUE);
+        if (pointer == 1) si_set(vm, ev, PointerEvent_isPrimary, JV_TRUE);
         if (buttons) si_set(vm, ev, PointerEvent_pressure, jv_num(0.5));
     }
 }
@@ -908,7 +909,7 @@ void script_unload_returned(js_vm *vm, jv ev, jv r) {
 static void si_unload(js_vm *vm, uint32_t n) {
     struct js_host *h = vm->host;
     h->unloading = 1;
-    jv ev = si_event(vm, "beforeunload", EV_TRUSTED | EV_CANCELABLE, IDL_BeforeUnloadEvent, 0);
+    jv ev = si_event(vm, "beforeunload", EV_TRUSTED | EV_CANCELABLE | EV_OF_DOC, IDL_BeforeUnloadEvent, 0);
     sh_dispatch(vm, JS_WINDOW, ev);
     h->unloading = 0;
     int asked = (vm->objs[jv_idx(ev)].a & EV_PREVENTED) || !js_str_eq(vm, jv_idx(si_rv(vm, ev)), A_EMPTY);
@@ -1144,34 +1145,31 @@ static void si_reset(js_vm *vm, uint32_t form) {
     script_custom_reset(vm, form);
 }
 
-void script_click_default(js_vm *vm, uint32_t x) {
-    struct js_host *h = vm->host;
-    const dom_document *d = h->d;
-    if (h->navigated) return;
-    /* the nearest link at or above the click, unless a button or field took it first */
-    for (uint32_t y = x; y && y != 1; y = d->node[y].parent) {
-        if (si_is(d, y, "button") || si_is(d, y, "input")) {
-            if (si_disabled(d, y)) return;
-            uint32_t form = si_form_of(d, y);
-            if (form && si_submit_button(d, y)) { si_submit(vm, form, y, 0); return; }
-            vector<char> t;
-            if (form && ((si_is(d, y, "button") && si_attr(d, y, "type", &t) && si_eq(&t, "reset")) || si_input_is(d, y, "reset"))) si_reset(vm, form);
-            return;
-        }
-        if ((si_is(d, y, "a") || si_is(d, y, "area")) && sh_attr_z(d, y, "href")) {
-            vector<char> href, target;
-            si_attr(d, y, "href", &href);
-            si_attr(d, y, "target", &target);
-            push(target, 0);
-            char base[4200], ref[8192], abs[8400];
-            sh_page_url(vm, base, sizeof base);
-            snprintf(ref, sizeof ref, "%.*s", (int)len(href), data(href));
-            if (!target[0] || strcmp(data(target), "_self") == 0) { script_navigate(vm, SCRIPT_NAV_CAUSE_LINK, data(href), len(href)); return; }
-            if (net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs))
-                si_navigate(vm, SCRIPT_NAV_CAUSE_LINK, "GET", abs, strlen(abs), "", 0, "", 0, 0, data(target), 0);
-            return;
-        }
+int script_click_act(js_vm *vm, uint32_t y) {
+    const dom_document *d = vm->host->d;
+    if (si_is(d, y, "button") || si_is(d, y, "input")) {
+        uint32_t form = form_disabled(d, y) ? 0 : si_form_of(d, y);
+        if (!form) return 0;
+        if (si_submit_button(d, y)) { si_submit(vm, form, y, 0); return 1; }
+        vector<char> t;
+        int reset = si_is(d, y, "button") ? si_attr(d, y, "type", &t) && si_eq(&t, "reset") : si_input_is(d, y, "reset");
+        if (reset) si_reset(vm, form);
+        return reset;
     }
+    int svg = d->node[y].ns == DOM_NAMESPACE_SVG && names_is(d, d->node[y].name, "a", 1);
+    const char *name = svg && !sh_attr_z(d, y, "href") ? "xlink:href" : "href";
+    if ((!svg && !si_is(d, y, "a") && !si_is(d, y, "area")) || !sh_attr_z(d, y, name)) return 0;
+    vector<char> href, target;
+    si_attr(d, y, name, &href);
+    si_attr(d, y, "target", &target);
+    push(target, 0);
+    char base[4200], ref[8192], abs[8400];
+    sh_page_url(vm, base, sizeof base);
+    snprintf(ref, sizeof ref, "%.*s", (int)len(href), data(href));
+    if (!target[0] || strcmp(data(target), "_self") == 0) script_navigate(vm, SCRIPT_NAV_CAUSE_LINK, data(href), len(href));
+    else if (net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs))
+        si_navigate(vm, SCRIPT_NAV_CAUSE_LINK, "GET", abs, strlen(abs), "", 0, "", 0, 0, data(target), 0);
+    return 1;
 }
 
 /* ---- hashchange ---- */
@@ -1450,7 +1448,7 @@ static int si_click(js_vm *vm, uint32_t x, int count) {
             at = si_common(h->d, t, u);
             if (!at) continue;
             jv ev = si_event(vm, "click", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, k);
-            si_mouse_fields(vm, ev, at, 0, 0, 0, 0, 0, 1);
+            si_mouse_fields(vm, ev, at, 0, 0, 0, 0, 0, 2);
             h->click_ev = ev;
             sh_click_at(vm, at, EV_TRUSTED);
             h->click_ev = JV_UNDEF;
@@ -1495,7 +1493,7 @@ static int si_click(js_vm *vm, uint32_t x, int count) {
         if (!at) continue;
         /* the click, a mouse event of its own, through the click's behaviour and default */
         jv ev = si_event(vm, "click", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, k);
-        si_mouse_fields(vm, ev, at, cx, cy, 0, 0, 0, 1);
+        si_mouse_fields(vm, ev, at, cx, cy, 0, 0, 0, 2);
         h->click_ev = ev;
         sh_click_at(vm, at, EV_TRUSTED);
         h->click_ev = JV_UNDEF;
@@ -1659,7 +1657,11 @@ jv script_input_get(js_vm *vm, uint32_t m, uint32_t o) {
     switch (m) {
     case MouseEvent_clientX: case MouseEvent_clientY: case MouseEvent_screenX: case MouseEvent_screenY: case MouseEvent_offsetX: case MouseEvent_offsetY:
         return si_coordinate(vm, m, o);
-    case MouseEvent_movementX: case MouseEvent_movementY: return jv_num(trunc(si_number(vm, o, SI_FIELD(m))));
+    /* none (-1), which a pointer event says, is a mouse event's 0 */
+    case MouseEvent_button: {
+        double b = si_number(vm, o, SI_FIELD(m));
+        return jv_num(b == -1 && idl_iface_of(vm->objs[o].c) != IDL_PointerEvent ? 0 : b);
+    }
     case UIEvent_which: return si_which(vm, o);
     case BeforeUnloadEvent_returnValue: return si_rv(vm, jv_obj(o));
     /* the document's encoding, by each of its names; its mode (DOM 4.5) */
@@ -1687,9 +1689,11 @@ void script_input_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
 static jv si_modifier(js_vm *vm, uint32_t o, jv a0) {
     vector<char> n;
     if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-    static const char *const keys[] = { "Shift", "Control", "Alt", "Meta" };
-    static const uint32_t fields[] = { EventModifier_shiftKey, EventModifier_ctrlKey, EventModifier_altKey, EventModifier_metaKey };
-    for (int i = 0; i < 4; i++)
+    static const char *const keys[] = { "Shift", "Control", "Alt", "Meta", "Accel", "AltGraph", "CapsLock", "Fn", "NumLock", "ScrollLock", "Symbol" };
+    static const uint32_t fields[] = { EventModifier_shiftKey, EventModifier_ctrlKey, EventModifier_altKey, EventModifier_metaKey, EventModifier_ctrlKey,
+                                       EventModifier_given_modifierAltGraph, EventModifier_given_modifierCapsLock, EventModifier_given_modifierFn,
+                                       EventModifier_given_modifierNumLock, EventModifier_given_modifierScrollLock, EventModifier_given_modifierSymbol };
+    for (int i = 0; i < 11; i++)
         if (len(n) == strlen(keys[i]) && memcmp(data(n), keys[i], len(n)) == 0) return jv_bool(idl_field(vm, o, fields[i]) == JV_TRUE);
     return JV_FALSE;
 }
@@ -1710,7 +1714,7 @@ jv script_input_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
     uint32_t x = idl_kind(vm->objs[o].c) == HK_NODE ? vm->objs[o].a : 0;
     switch (m) {
-    case EventModifier_getModifierState: return si_modifier(vm, o, a0);
+    case ModifierState_getModifierState: return si_modifier(vm, o, a0);
     case Document_hasFocus: return JV_TRUE;
     case FormData_append: case FormData_set: case FormData_get: case FormData_getAll: case FormData_has: case FormData_delete:
         return si_fd_one(vm, m, o, a0, a1);
@@ -1749,14 +1753,13 @@ jv script_click_event(js_vm *vm, uint32_t trusted) {
 jv script_click_copy(js_vm *vm, jv ev) {
     uint32_t f = vm->objs[jv_idx(ev)].a & (EV_TRUSTED | EV_LAZYPOINT);
     jv c = si_event(vm, "click", f | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, 0);
-    static const uint32_t fields[] = { UIEvent_detail, SI_FIELD(MouseEvent_clientX), SI_FIELD(MouseEvent_clientY), SI_FIELD(MouseEvent_screenX),
-                                       SI_FIELD(MouseEvent_screenY), SI_FIELD(MouseEvent_movementX), SI_FIELD(MouseEvent_movementY), MouseEvent_button, MouseEvent_buttons,
-                                       MouseEvent_relatedTarget, EventModifier_ctrlKey, EventModifier_shiftKey, EventModifier_altKey,
-                                       EventModifier_metaKey, PointerEvent_pointerId, PointerEvent_pointerType, PointerEvent_isPrimary,
-                                       PointerEvent_width, PointerEvent_height, PointerEvent_pressure, KEPT_point };
+    /* the detail and the pointer of a pointer's event alone */
+    static const uint32_t fields[] = { UIEvent_detail, PointerEvent_pointerId, PointerEvent_pointerType, SI_FIELD(MouseEvent_clientX),
+                                       SI_FIELD(MouseEvent_clientY), SI_FIELD(MouseEvent_screenX), SI_FIELD(MouseEvent_screenY), MouseEvent_buttons,
+                                       EventModifier_ctrlKey, EventModifier_shiftKey, EventModifier_altKey, EventModifier_metaKey, KEPT_point };
     /* a lazy click's point stays to be found (its number and its element copied, KEPT_point); the copy's offsets are its
        own target's, found when read */
-    for (size_t i = 0; i < sizeof fields / sizeof fields[0]; i++) {
+    for (size_t i = idl_iface_of(vm->objs[jv_idx(ev)].c) == IDL_PointerEvent ? 0 : 3; i < sizeof fields / sizeof fields[0]; i++) {
         jv v = idl_field(vm, jv_idx(ev), fields[i]);
         if (v != JV_HOLE) si_set(vm, c, fields[i], v);
     }
@@ -1838,12 +1841,12 @@ static jv si_which(js_vm *vm, uint32_t ev) {
     uint32_t i = idl_iface_of(vm->objs[ev].c);
     if (i == IDL_KeyboardEvent) return jv_num(si_number(vm, ev, KeyboardEvent_keyCode));
     if (i < IDL_MouseEvent || i > IDL_IFACES[IDL_MouseEvent].last) return jv_num(0);
-    double b = si_number(vm, ev, MouseEvent_button) + 1;
+    double b = si_number(vm, ev, SI_FIELD(MouseEvent_button)) + 1;
     if ((vm->objs[ev].a & EV_TRUSTED) && si_number(vm, ev, MouseEvent_buttons) == 0) {
         static const char *const moves[] = { "mousemove", "mouseover", "mouseout", "mouseenter", "mouseleave" };
         for (int k = 0; k < 5; k++) if (vm->objs[ev].b == si_atom(vm, moves[k])) b = 0;
     }
-    return jv_num(b > 0 ? b : 0);
+    return jv_num((double)(uint32_t)(int32_t)b);
 }
 
 /* a FormData's entries as a request's body: multipart/form-data, and its content type */

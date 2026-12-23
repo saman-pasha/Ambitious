@@ -1,0 +1,34 @@
+<!DOCTYPE html><title>Activation</title>
+<body><form id=f><input type=checkbox id=c><input type=radio name=r id=r1 checked><input type=radio name=r id=r2><input type=radio name=r id=r3><input type=submit id=sb><input type=reset id=rs><button id=bt>x</button></form>
+<label id=l for=c>label <i id=il>i</i></label><details id=d><summary id=sm>s</summary>t</details><a id=k href="#frag">link <b id=kb>b</b></a><input type=checkbox id=dis disabled><div id=o><input type=checkbox id=ic></div>
+<script>
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+var log = [];
+function done() { var r = log.join(' '); log = []; return r; }
+function st() { return [c.checked, c.indeterminate, r1.checked, r2.checked, r3.checked].join(); }
+[c, r1, r2, r3].forEach(function (e) { ['click', 'input', 'change'].forEach(function (t) { e.addEventListener(t, function (ev) { log.push(e.id + ':' + t + ':' + st() + ':' + ev.isTrusted + ':' + ev.bubbles + ':' + ev.cancelable + ':' + ev.composed + ':' + Object.prototype.toString.call(ev)); }); }); });
+c.click(); console.log('checkbox click()', done(), st());
+c.dispatchEvent(new MouseEvent('click')); console.log('a MouseEvent', done(), st());
+c.dispatchEvent(new Event('click')); console.log('an Event', done(), st());
+c.dispatchEvent(new PointerEvent('click')); console.log('a PointerEvent', done(), st());
+function no(e) { e.preventDefault(); log.push('prevented ' + st()); }
+c.addEventListener('click', no); c.indeterminate = true; console.log(c.dispatchEvent(new MouseEvent('click', { cancelable: true })), 'cancelled', done(), st()); c.click(); console.log('cancelled click()', done(), st()); c.removeEventListener('click', no); c.indeterminate = false;
+r2.click(); console.log('radio', done(), st()); r2.click(); console.log('radio again', done(), st());
+r3.addEventListener('click', no); r3.click(); console.log('radio cancelled', done(), st()); r3.removeEventListener('click', no);
+c.addEventListener('click', function g(e) { c.checked = true; c.removeEventListener('click', g); }); c.checked = false; done(); c.click(); console.log('set in a listener', done(), st());
+var x = document.createElement('input'); x.type = 'checkbox'; ['click', 'input', 'change'].forEach(function (t) { x.addEventListener(t, function () { log.push('x:' + t + x.checked); }); }); x.click(); console.log('detached', done(), x.checked);
+dis.addEventListener('click', function () { log.push('disabled clicked'); }); dis.click(); console.log('disabled click()', done(), dis.checked); dis.dispatchEvent(new MouseEvent('click')); console.log('disabled dispatch', done(), dis.checked);
+f.addEventListener('submit', function (e) { log.push('submit:' + (e.submitter && e.submitter.id)); e.preventDefault(); }); f.addEventListener('reset', function (e) { log.push('reset'); });
+sb.click(); bt.dispatchEvent(new MouseEvent('click', { bubbles: true })); bt.dispatchEvent(new Event('click')); console.log('submit', done()); rs.click(); console.log('reset', done(), st());
+l.click(); console.log('label', done(), st()); il.dispatchEvent(new MouseEvent('click', { bubbles: true })); console.log('in a label', done(), st()); il.dispatchEvent(new MouseEvent('click', { bubbles: false })); console.log('in a label, not bubbling', done(), st());
+l.addEventListener('click', no); il.click(); console.log('label cancelled', done(), st()); l.removeEventListener('click', no);
+sm.click(); console.log('summary', d.open); sm.dispatchEvent(new Event('click')); console.log('summary Event', d.open); sm.dispatchEvent(new MouseEvent('click')); console.log('summary MouseEvent', d.open);
+sm.addEventListener('click', no); sm.click(); console.log('summary cancelled', d.open);
+addEventListener('hashchange', function () { console.log('hashchange', location.hash); });
+kb.dispatchEvent(new Event('click', { bubbles: true })); console.log('link Event', location.hash); kb.dispatchEvent(new MouseEvent('click')); console.log('link not bubbling', location.hash); kb.dispatchEvent(new MouseEvent('click', { bubbles: true })); console.log('link', location.hash);
+o.addEventListener('click', no); done(); console.log(ic.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })), ic.checked, done()); ic.click(); console.log('cancelled by its parent', ic.checked, done()); ic.dispatchEvent(new MouseEvent('click', { bubbles: true })); console.log('not cancelable', ic.checked, done());
+// a dispatch in a dispatch, stopped, cancelled before
+var e = new MouseEvent('click', { cancelable: true }); e.preventDefault(); c.checked = false; done(); console.log(c.dispatchEvent(e), c.checked, done());
+e = new MouseEvent('click'); e.stopPropagation(); console.log(c.dispatchEvent(e), c.checked, done(), e.cancelBubble); c.dispatchEvent(e); console.log(c.checked, done());
+c.addEventListener('change', function () { log.push('prevents change'); }); c.onclick = function () { return false; }; c.click(); console.log('return false', done(), st());
+</script>

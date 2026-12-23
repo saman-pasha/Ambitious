@@ -1,0 +1,48 @@
+<!DOCTYPE html><title>Handlers: scope and names</title>
+<body>
+<form id=f name=ff><input id=i name=nm onclick="console.log('scope', typeof nm, nm === this, typeof ff, typeof elements, elements === this.form.elements, typeof getElementById, title === '', typeof remove, typeof append, typeof slot, typeof before, typeof closest); onclick = null; console.log('after', this.onclick, typeof onclick)"><button id=b type=button onclick="var onclick = 3; console.log('var', onclick, typeof this.onclick, this.onclick === arguments.callee, arguments.callee.name, arguments.length)">b</button></form>
+<div id=d onclick="console.log('d', this === d, event.type, typeof evt); evt = 5; return">d</div>
+<div id=d2 onclick="  // a comment at its end">d</div>
+<div id=d3 onclick="'use strict'; console.log('strict', (function () { return this })())">d</div>
+<div id=d4 onclick="let event = 4; console.log(event)">d</div>
+<div id=d5 onclick="let x = 4; console.log(x, id)">d</div>
+<div id=d6 onclick="return new.target">d</div>
+<div id=d7 onclick="await 1">d</div>
+<div id=d8 onclick="async () => { await 1 }; console.log('d8')">d</div>
+<div id=d9 onclick="}{">d</div>
+<div id=d10 onclick="} function g() {">d</div>
+<div id=d11 onclick="/*">d</div>
+<div id=d12 onclick="`">d</div>
+<div id=d13 onclick="'">d</div>
+<div id=d14 onclick="yield = 1; console.log(typeof yield)">d</div>
+<div id=d15 onclick="x y">d</div>
+<div id=d16 onclick="<!-- html comment
+console.log('d16')
+--> more">d</div>
+<div id=d17 onclick="event = 7; console.log(event, arguments[0])">d</div>
+<div id=d18 onclick="this.x18 = 1; return x18 + 1">d</div>
+<svg id=s onclick="console.log('svg', typeof evt, evt === arguments[0], typeof event)"><g/></svg>
+<script>
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
+function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
+window.onerror = function (m, u, l, c, e) { console.log('onerror', m, l, c, String(e)); return true; };
+i.click(); b.click();
+for (var n = 0; n < 19; n++) { var el = document.getElementById('d' + (n || '')); if (!el) continue; console.log(n, T(function () { return el.onclick; }), T(function () { return el.onclick && el.onclick.length; }), T(function () { return el.onclick && Object.keys(el.onclick).join(); })); el.click(); if (n == 18) console.log('ret', el.onclick()); }
+s.dispatchEvent(new MouseEvent('click')); console.log(T(function () { return s.onclick; }));
+console.log(T(function () { return [Object.getOwnPropertyNames(b.onclick).join(), b.onclick.constructor === Function, Object.getPrototypeOf(b.onclick) === Function.prototype, typeof b.onclick.prototype].join(); }), T(function () { return new b.onclick(); }));
+console.log(T(function () { b.setAttribute('onclick', 'return this === undefined ? "u" : this === window ? "w" : "o"'); var f = b.onclick; return [f(), f.call(5), f.call(b)].join(); }));
+// a detached one, one in a template, one of another document
+var x = document.createElement('div'); x.setAttribute('onclick', 'console.log("detached", typeof getElementById)'); console.log(T(function () { return x.onclick; })); x.click();
+var dd = document.implementation.createHTMLDocument('t'), y = dd.createElement('div'); y.setAttribute('onclick', 'console.log("other")'); console.log('other', T(function () { return y.onclick; })); y.click(); document.body.appendChild(y); console.log('adopted', T(function () { return y.onclick; })); y.click();
+var tm = document.createElement('template'); tm.innerHTML = '<p onclick="console.log(1)">'; var tp = tm.content.firstChild; console.log('template', T(function () { return tp.onclick; })); document.body.appendChild(tp); console.log('then', T(function () { return tp.onclick; })); tp.click();
+// form owner by attribute; labels; a fieldset
+document.body.insertAdjacentHTML('beforeend', '<form id=o2></form><input id=i2 form=o2 onclick="console.log(\'owner\', form.id, typeof elements, elements && elements === o2.elements)"><option id=op onclick="console.log(\'option\', typeof elements)"></option><div id=dq><form id=o3><p id=pp onclick="console.log(\'p in form\', typeof elements)"></p></form></div>'); i2.click(); op.click(); pp.click();
+// the event handler's place in the window: body
+document.body.setAttribute('onresize', 'console.log("resize", this === window, typeof getElementById, event.type)'); console.log(T(function () { return window.onresize; }), window.onresize === document.body.onresize); window.dispatchEvent(new Event('resize'));
+document.body.setAttribute('onerror', 'console.log(arguments.length, typeof source, typeof lineno, typeof error)'); console.log(T(function () { return window.onerror; })); 
+var im = new Image(); im.setAttribute('onerror', 'console.log("img", arguments.length, typeof event)'); console.log(T(function () { return im.onerror; })); im.onerror(); 
+console.log(T(function () { return new PointerEvent('click', { clientX: 5.5, screenY: 6.7, offsetX: 3 }).clientX; }), T(function () { return new PointerEvent('x', { clientX: 5.5 }).clientX; }), T(function () { return new PointerEvent('contextmenu', { clientX: -5.5 }).clientX; }));
+var types = 'insertText insertLineBreak insertParagraph insertOrderedList insertUnorderedList insertHorizontalRule insertFromPaste insertFromDrop insertFromYank insertTranspose insertReplacementText insertCompositionText insertFromComposition insertLink deleteWordBackward deleteWordForward deleteSoftLineBackward deleteSoftLineForward deleteEntireSoftLine deleteHardLineBackward deleteHardLineForward deleteContent deleteContentBackward deleteContentForward deleteByCut deleteByDrag deleteCompositionText deleteByComposition historyUndo historyRedo formatBold formatItalic formatUnderline formatStrikeThrough formatSuperscript formatSubscript formatJustifyCenter formatJustifyFull formatJustifyRight formatJustifyLeft formatIndent formatOutdent formatRemove formatSetBlockTextDirection formatSetInlineTextDirection formatBackColor formatFontColor formatFontName insertFromPasteAsQuotation none None inserttext insertFromPastePlainText'.split(' ');
+console.log('kept:', types.filter(function (t) { return new InputEvent('x', { inputType: t }).inputType == t; }).join(' ')); console.log('not:', types.filter(function (t) { return new InputEvent('x', { inputType: t }).inputType != t; }).join(' '));
+DeviceMotionEvent.requestPermission().then(function (v) { console.log('motion', v); }, function (e) { console.log('motion refused', String(e)); });
+</script>
