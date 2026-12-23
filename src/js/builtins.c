@@ -18,6 +18,7 @@ enum {
     /* constructors */
     N_OBJECT, N_FUNCTION, N_ARRAY, N_STRING, N_NUMBER, N_BOOLEAN, N_ERROR, N_TYPE_ERROR, N_RANGE_ERROR, N_SYNTAX_ERROR,
     N_REFERENCE_ERROR, N_EVAL_ERROR, N_DATE, N_MAP, N_SET, N_SYMBOL,
+    N_GENERATOR_FN, N_ASYNC_FN, N_ASYNCGEN_FN,      /* GeneratorFunction, AsyncFunction, AsyncGeneratorFunction */
     /* Object */
     N_OBJ_KEYS, N_OBJ_VALUES, N_OBJ_ENTRIES, N_OBJ_ASSIGN, N_OBJ_CREATE, N_OBJ_GETPROTO, N_OBJ_SETPROTO, N_OBJ_DEFPROP,
     N_OBJ_DEFPROPS, N_OBJ_NAMES, N_OBJ_FREEZE, N_OBJ_ISFROZEN, N_OBJ_FROMENTRIES, N_OBJ_GETOWNDESC, N_OBJ_IS, N_OBJ_PREVENTEXT,
@@ -95,6 +96,7 @@ static void defn(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t 
     uint32_t atom = js_atom_ascii(vm, name);
     js_define(vm, o, atom, jv_obj(js_native_new(vm, id, atom, nargs)), JS_SHAPE_HIDDEN);
 }
+#define JS_STR_MAX 536870888.0        /* V8's longest string (2^29 - 24) */
 static void defv(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, js_atom_ascii(vm, name), v, JS_SHAPE_HIDDEN); }
 
 static uint32_t ctor(js_vm *vm, const char *name, uint32_t id, uint32_t nargs, uint32_t proto) {
@@ -2156,6 +2158,7 @@ int js_native_hidden(js_vm *vm, uint32_t f) {
     case N_ARRAY: case N_FP_CALL: case N_FP_APPLY: case N_THROW_TE: case N_PR_RESOLVE_FN: case N_PR_REJECT_FN: case N_PR_FIN_OK:
     case N_PR_FIN_ERR: case N_PR_THUNK_VALUE: case N_PR_THUNK_THROW: case N_PR_ELEM_OK: case N_PR_ELEM_ERR: case N_PR_CAP_EXEC:
     case N_AG_RETURN_OK: case N_AG_RETURN_ERR: case N_AFS_UNWRAP: case N_AFS_CLOSE: case N_PX_FIRST + JPX_PROXY:
+    case N_ST_FIRST + JST_GET: case N_ST_FIRST + JST_SET:
     case N_PX_FIRST + JPX_R_APPLY: case N_PX_FIRST + JPX_R_CONSTRUCT: return 1;
     default: return 0;
     }
@@ -3169,10 +3172,11 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_OBJECT:
         if (jv_is_nullish(a0)) return jv_obj(js_obj_new(vm, JK_PLAIN, vm->object_proto));
         return js_to_object(vm, a0);
-    case N_FUNCTION: {
+    case N_FUNCTION: case N_GENERATOR_FN: case N_ASYNC_FN: case N_ASYNCGEN_FN: {
         /* new Function(p1, ..., body): the parameters' text joined by commas and the body's
            read as one function expression, in the global scope */
-        uint32_t src = js_str_ascii(vm, "(function anonymous(");
+        uint32_t src = js_str_ascii(vm, id == N_FUNCTION ? "(function anonymous(" : id == N_GENERATOR_FN ? "(function* anonymous(" :
+                                        id == N_ASYNC_FN ? "(async function anonymous(" : "(async function* anonymous(");
         for (uint32_t i = 0; i + 1 < argc; i++) {
             uint32_t ps = js_to_string(vm, arg(vm, args, argc, i));
             if (!ps) return JV_HOLE;
@@ -4044,10 +4048,18 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (vm->throwing) return JV_HOLE;
         return sobj != JV_UNDEF ? species_fill(vm, sobj, out, vm->objs[out].b) : jv_obj(out);
     }
-    case N_AP_JOIN: case N_AP_TOSTRING: {
+    case N_AP_TOSTRING: {
+        /* its join, called; an object with none as Object.prototype.toString says it */
+        AP_ON_NOTHING();
+        jv o = js_to_object(vm, thisv);
+        jv jf = vm->throwing ? JV_UNDEF : js_get(vm, o, js_atom_ascii(vm, "join"));
+        if (!vm->throwing && !js_is_callable(vm, jf)) jf = js_data_prop(vm, vm->object_proto, A_TOSTRING);
+        return vm->throwing ? JV_HOLE : js_call(vm, jf, o, 0, 0);
+    }
+    case N_AP_JOIN: {
         AP_ON_NOTHING();
         uint32_t sep = A_EMPTY;
-        if (id == N_AP_TOSTRING || a0 == JV_UNDEF) sep = js_str_ascii(vm, ",");
+        if (a0 == JV_UNDEF) sep = js_str_ascii(vm, ",");
         else { sep = js_to_string(vm, a0); if (!sep) return JV_HOLE; }
         uint32_t n = (uint32_t)len_of(vm, thisv);
         vector<uint16_t> out;
@@ -4391,6 +4403,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             if (!fill) return JV_HOLE;
             uint32_t fl = vm->strs[fill].len;
             if (!fl) return jv_str(s);
+            if (target > JS_STR_MAX) return js_throw_msg(vm, vm->range_error_proto, "Invalid string length");
             vector<uint16_t> u;
             uint32_t need = (uint32_t)target - n;
             js_str_flatten(vm, fill);
@@ -4402,7 +4415,13 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         }
         case N_SP_REPEAT: {
             double c = int_arg(vm, args, argc, 0, 0);
-            if (c < 0 || c == INFINITY || c * n > 1e9) return js_throw_msg(vm, vm->range_error_proto, "Invalid count value");
+            if (vm->throwing) return JV_HOLE;
+            if (c < 0 || c == INFINITY) {
+                uint32_t m = js_to_string(vm, jv_is_obj(a0) ? jv_num(c) : a0);
+                return js_throw(vm, jv_obj(js_error_new(vm, vm->range_error_proto, js_str_concat(vm, js_str_ascii(vm, "Invalid count value: "), m))));
+            }
+            if (!n || !c) return jv_str(A_EMPTY);
+            if (c * n > JS_STR_MAX) return js_throw_msg(vm, vm->range_error_proto, "Invalid string length");
             return jv_str(str_repeat(vm, s, (uint32_t)c));
         }
         case N_SP_SPLIT: {
@@ -5270,7 +5289,23 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, op, "__lookupSetter__", N_OP_LOOKUPSETTER, 1);
 
     uint32_t fp = vm->function_proto;
-    ctor(vm, "Function", N_FUNCTION, 1, fp);
+    uint32_t fctor = ctor(vm, "Function", N_FUNCTION, 1, fp);
+    /* GeneratorFunction, AsyncFunction, AsyncGeneratorFunction: Function's, no globals of their own */
+    static const char *const fkinds[4] = { "", "GeneratorFunction", "AsyncFunction", "AsyncGeneratorFunction" };
+    vm->fn_protos[0] = fp;
+    for (uint32_t i = 1; i < 4; i++) {
+        uint32_t p = js_obj_new(vm, JK_PLAIN, fp), c = js_native_new(vm, N_GENERATOR_FN + i - 1, js_atom_ascii(vm, fkinds[i]), 1);
+        uint32_t gp = i == 1 ? vm->generator_proto : i == 3 ? vm->async_generator_proto : 0;
+        vm->fn_protos[i] = p;
+        js_set_proto(vm, c, fctor);
+        js_define(vm, c, A_PROTOTYPE, jv_obj(p), JS_SHAPE_PROTO);
+        if (gp) {
+            js_define(vm, p, A_PROTOTYPE, jv_obj(gp), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+            js_define(vm, gp, A_CONSTRUCTOR, jv_obj(p), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+        }
+        js_define(vm, p, A_CONSTRUCTOR, jv_obj(c), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+        js_define(vm, p, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_atom_ascii(vm, fkinds[i])), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
+    }
     defn(vm, fp, "call", N_FP_CALL, 1);
     defn(vm, fp, "apply", N_FP_APPLY, 2);
     defn(vm, fp, "bind", N_FP_BIND, 1);

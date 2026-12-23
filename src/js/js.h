@@ -210,6 +210,10 @@ typedef struct js_func {
 #define JF_FIELDS 0x1000              /* a class's fields' initializer, its static fields' and blocks' (JF_STATICS), a static block */
 #define JF_STATICS 0x2000
 #define JF_BLOCK 0x4000
+/* JF_LEXCTX: an arrow function that takes the call it is made in with it, for super(), new.target, a direct eval, or a
+   this that super() makes after it; JF_ANONYM: the Function constructor's function (its name "anonymous") */
+#define JF_LEXCTX 0x8000
+#define JF_ANONYM 0x10000
 /* a source compiled (src/js/stack.c): its text's place in vm->src; its name and its sourceURL comment's (in vm->names,
    with their lengths); the lines and the columns before it in its document (an inline script's); an eval's origin: the
    function whose code called it (plus one; 0 none) and the instruction; its lines' starts, found at their first use (in
@@ -264,6 +268,7 @@ typedef struct js_frame {
 typedef struct js_ncall { uint32_t sp0, frames; } js_ncall;
 #define JFR_CONSTRUCT 1               /* a [[Construct]]: the result is this unless an object is returned */
 #define JFR_NATIVE_ENTRY 2            /* a native's call: return to C when it returns */
+#define JFR_SUPER 4                   /* a super()'s: its object the caller's this (js_super_done) */
 
 typedef struct js_handler { uint32_t frame, pc, sp, env; } js_handler;
 
@@ -276,7 +281,7 @@ typedef struct js_handler { uint32_t frame, pc, sp, env; } js_handler;
 typedef struct js_evalbind { uint32_t atom, kind, depth, slot, pkind, pcls; } js_evalbind;
 typedef struct js_evalsite { uint32_t first, n, flags; } js_evalsite;
 /* an eval's code compiled: by its mode, its site and its source (a string), the function */
-typedef struct js_evalcache { uint32_t mode, site, src, func; } js_evalcache;
+typedef struct js_evalcache { uint32_t mode, site, src, func, used; } js_evalcache;
 #define JS_EVAL_CACHE_MAX 256
 #define JS_EVAL_STRICT 1
 #define JS_EVAL_INFN 2
@@ -433,6 +438,7 @@ typedef struct js_vm {
     vector<char> out;                 /* scratch text: what a native writes */
     uint32_t global, global_lex;      /* the global object; the global lexical bindings */
     uint32_t object_proto, function_proto, array_proto, string_proto, number_proto, boolean_proto, error_proto;
+    uint32_t fn_protos[4];            /* a closure's prototype by its kind: a function's, a generator's, an async one's, an async generator's */
     uint32_t type_error_proto, range_error_proto, syntax_error_proto, reference_error_proto, date_proto, regexp_proto;
     uint32_t map_proto, set_proto, iterator_proto;
     uint32_t symbol_proto, generator_proto, promise_proto, promise_ctor, aggregate_error_proto;
@@ -1057,8 +1063,14 @@ enum {
     OP_GET_ITER,                                  /* v -> its iterator object (yield*'s) */
     OP_ITER_CLOSE,                                /* u8 quiet: iter -> : a for-of's iterator closed on an early exit (its
                                                      return called; quiet: an error that throws is lost) */
-    OP_DESTRUCT_ARR,                              /* u16 n: v -> an array pattern's array: v if an array, else the
-                                                     first n values its iterator gives (0xFFFF: all), it closed */
+    /* an array pattern: its value's iterator (an array itself) kept in a slot, undefined when it is done */
+    OP_PAT_ITER,                                  /* u16 slot: v -> */
+    OP_PAT_NEXT, OP_PAT_REST,                     /* u16 slot, u32 i: -> its i-th value; -> an array of the rest */
+    OP_PAT_CLOSE,                                 /* u16 slot, u8 quiet: closed, when not done */
+    OP_PAT_CHECK,                                 /* u32 key: v -> v: V8's TypeError when v is undefined or null: an object
+                                                     pattern's that reads no name first (key: the name it stands under) */
+    OP_NAME_FN,                                   /* u8 prefix: key fn -> key fn: fn named by its computed key (1 "get ", 2 "set ") */
+    OP_THROW_LHS,                                 /* u8 kind: v -> V8's ReferenceError: a call where a target stands */
     OP_REGEXP,                                    /* u32 regex: a literal's RegExp object, its pattern compiled with the script */
     /* async generators and for await (their iterators are records: JK_ITER, JI_ASYNC or JI_FROM_SYNC) */
     OP_AYIELD,                                    /* v -> received mode: the first request answered {v, false}; the next
