@@ -6,7 +6,9 @@
    something: an element is observed anew, or the DOM changed since the last (script_sight_look, at each checkpoint while
    anything is observed). After the frame's requestAnimationFrame callbacks: the sizes first, each observer in the order
    they were made, then again for what lies deeper in the tree while a callback changes a size there; what changed no
-   deeper waits for the next frame. Then what is in sight, whose observers are called in a task after it.
+   deeper waits for the next frame. Then what is in sight, whose observers are called in a task after it. Each look costs
+   a layout, where the page changed; so one that changes without end is looked at less and less often: after every 16
+   looks, half as often as before, down to four times a second.
 
    WHERE. The sight is the viewport's, which does not scroll, or a root element's, its margins put on; what clips an
    element on its way up to there (overflow, along its containing blocks) cuts it (src/script/view.c). A frame's own
@@ -94,7 +96,12 @@ void script_sight_look(js_vm *vm) {
     struct js_host *h = vm->host;
     if (!h->nsights || h->sight_asked || (!h->sight_new && h->sight_rev == dom_revision(h->d))) return;
     h->sight_asked = 1;
-    sh_task(vm, h->in_frame ? 0 : floor(vm->now) + 16 - vm->now, SH_TASK_SIGHT, 0);
+    double at = h->in_frame ? vm->now : floor(vm->now) + 16;
+    if (h->sight_looks >= 16) {
+        double next = h->sight_at + (16 << (h->sight_looks < 64 ? h->sight_looks / 16 : 4));
+        if (next > at) at = next;
+    }
+    sh_task(vm, at - vm->now, SH_TASK_SIGHT, 0);
 }
 /* the observer obs's callback, given its entries */
 static void sg_call(js_vm *vm, uint32_t obs, uint32_t run, uint32_t entries) {
@@ -313,6 +320,8 @@ void script_sight_task(js_vm *vm, uint32_t arg) {
     h->sight_asked = 0;
     h->sight_new = 0;
     h->sight_busy = 1;
+    h->sight_at = (int)vm->now;
+    h->sight_looks++;
     int again = sg_sizes_told(vm);
     if (vm->throwing != 2) {
         sh_view(vm);
