@@ -137,6 +137,9 @@ typedef struct sh_cdef {
    owner a form-associated one was last told of (a NODE, plus one: 0 never told) and the
    disabled state (plus one) */
 typedef struct sh_cel { uint32_t node, gen, def, state, conn, internals, isoff, islen, ftold, dtold; } sh_cel;
+/* where the text of the parser's script x, or its handlers', begins in its document (a NODE and its generation; a line and
+   a column from 1). No root */
+typedef struct sh_place { uint32_t node, gen, line, col; } sh_place;
 /* a session history entry (src/script/window.c): its URL, TEXT in the host's history text,
    whether it is the page's document's (the blank entry is not), its state, a ROOT */
 typedef struct sh_hent { uint32_t uoff, ulen, doc, spare; jv state; } sh_hent;
@@ -196,6 +199,9 @@ int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t
 /* the encoding the document was decoded with, by its name (the parser's record): its
    forms submit in it, document.characterSet names it. Unset, UTF-8 */
 void script_charset(js_vm *vm, const char *name, size_t n);
+/* the document just parsed: where its scripts and its handlers stand in its text (src/html/place.c), kept for the
+   places in their errors' stacks */
+void script_places(js_vm *vm);
 
 /* ---- a page with frames (Phase 12u: src/script/frames.c; src/shell/frame.c makes them) ----
    Each document of a page has its own VM, its realm and window: the top level's is frame
@@ -338,6 +344,7 @@ struct js_host {
        NODE); whether the parse's scripts run (an insertion point), how deep external
        scripts run, whether the document is open. No root */
     vector<uint32_t> started;
+    vector<sh_place> places;          /* the parser's scripts' and handlers', by NODE */
     vector<sh_pend> pending;
     vector<uint32_t> wpend;
     vector<char> wtext;

@@ -1,0 +1,38 @@
+// //# sourceURL= in the sources of eval and the Function constructor
+const raw = (s) => String(s).split('\n').slice(1, 2).join('|').trim().replace(/(file:\/\/)?\/[^ ():]*\/([^\/ ()]*)/g, '$2');
+const t = (l, s) => { try { (0, eval)(s); console.log(l + ': none'); } catch (e) { console.log(l + ': ' + raw(e.stack)); } };
+t('plain', 'nope\n//# sourceURL=a.js');
+t('at', 'nope\n//@ sourceURL=a.js');
+t('quote', 'nope\n//# sourceURL=a"b.js');
+t('squote', "nope\n//# sourceURL=a'b.js");
+t('space in', 'nope\n//# sourceURL=a b.js');
+t('trailing space', 'nope\n//# sourceURL=a.js   ');
+t('leading space', 'nope\n//# sourceURL=  a.js');
+t('tab', 'nope\n//#\tsourceURL=a.js');
+t('no space', 'nope\n//#sourceURL=a.js');
+t('two spaces', 'nope\n//#  sourceURL=a.js');
+t('space before eq', 'nope\n//# sourceURL =a.js');
+t('two', 'nope\n//# sourceURL=a.js\n//# sourceURL=b.js');
+t('two, second bad', 'nope\n//# sourceURL=a.js\n//# sourceURL=b c.js');
+t('two, second empty', 'nope\n//# sourceURL=a.js\n//# sourceURL=');
+t('empty', 'nope\n//# sourceURL=');
+t('first line', '//# sourceURL=a.js\nnope');
+t('same line', 'nope //# sourceURL=a.js');
+t('in string', 'nope; "//# sourceURL=a.js"');
+t('in template', 'nope; `\n//# sourceURL=a.js\n`');
+t('in block comment', 'nope; /*\n//# sourceURL=a.js\n*/');
+t('block form', 'nope; /*# sourceURL=a.js */');
+t('in function', 'nope; function f() { //# sourceURL=a.js\n }');
+t('in lazy function', 'function f() { 1; //# sourceURL=a.js\n } nope;');
+t('mapping', 'nope\n//# sourceMappingURL=a.js');
+t('unicode', 'nope\n//# sourceURL=\u00e9\u4e00.js');
+t('nbsp', 'nope\n//# sourceURL=a\u00a0b.js');
+t('crlf', 'nope\r\n//# sourceURL=a.js\r\n');
+t('ls', 'nope\u2028//# sourceURL=a.js\u2028x');
+t('after error code', 'nope; //# sourceURL=a.js');
+t('name longer', 'nope\n//# sourceURLs=a.js');
+t('url with query', 'nope\n//# sourceURL=http://x/y.js?z=1&w=(2):3');
+t('html comment', 'nope\n<!--# sourceURL=a.js');
+t('triple', 'nope\n///# sourceURL=a.js');
+t('space hash', 'nope\n// # sourceURL=a.js');
+try { new Function('nope\n//# sourceURL=fn.js')(); } catch (e) { console.log('Function: ' + raw(e.stack)); }
