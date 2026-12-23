@@ -54,6 +54,7 @@ amb_interface(layout);
 amb_interface(a11y);
 amb_interface(script);
 
+#include "../net/ask.h"
 #include "../net/base.h"
 #include "../paint/paint.h"
 #include "../css/css.h"
@@ -337,6 +338,13 @@ static uint32_t fr_scripts_in(const dom_document *d) {
     return n;
 }
 
+/* the record of the document that asks for a frame's, its parent pk's: that of the nearest one above that came by a URL (an
+   about:srcdoc's or about:blank's has its parent's rights), the page's own at last */
+static uint32_t fr_asker(const amb_frames *fs, uint32_t page, uint32_t pk) {
+    for (uint32_t a = pk; a; a = fs->tab.f[a].parent) if (fs->info[a - 1].record) return fs->info[a - 1].record;
+    return page;
+}
+
 /* frame k, its iframe x in its parent pk's document pd (laid out in plt): made, loaded,
    run, laid out, its own frames made, its load fired */
 static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document *pd, const layout_tree *plt, uint32_t x) {
@@ -438,7 +446,11 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
         if (same >= 2 || local) fi->outcome = NET_FRAME_OUTCOME_BLOCKED;
         else if (lazy) fi->outcome = NET_FRAME_OUTCOME_LAZY;
         else {
-            net_resource_h rh = net_fetch(tnt, abs, strlen(abs), NET_KIND_DOCUMENT);
+            net_ask ask;
+            memset(&ask, 0, sizeof ask);
+            ask.mode = NET_MODE_NAVIGATE;
+            ask.flags = ASK_FRAME;
+            net_resource_h rh = net_fetch_as(tnt, abs, strlen(abs), NET_KIND_DOCUMENT, &ask, "GET", "", 0, "", 0, fr_asker(fs, page, pk), pown);
             uint32_t r = rh.index;
             fi->record = r;
             tnt->resource[r].from = page;

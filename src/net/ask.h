@@ -20,10 +20,11 @@ enum { ASK_FOLLOW, ASK_ERROR, ASK_MANUAL };
 enum { ASK_DEFAULT, ASK_NO_STORE, ASK_RELOAD, ASK_NO_CACHE, ASK_FORCE_CACHE, ASK_ONLY_IF_CACHED };
 /* a preflight wanted whatever the request holds (an XMLHttpRequest whose upload is listened to);
    an element's or a module's request, whose Origin goes first of its lines, to its own origin
-   too; a font's */
+   too; a font's; a frame's document, which the page whose frame it is asks for, not its reader */
 #define ASK_PREFLIGHT 1u
 #define ASK_ORIGIN 2u
 #define ASK_FONT 4u
+#define ASK_FRAME 8u
 
 typedef struct net_ask {
     net_mode mode;

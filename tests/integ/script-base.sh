@@ -12,6 +12,7 @@
 #     member that is a URL gives for an empty attribute, one that is no URL, one absent;
 #   base-moved: a base changed as the page is read, its later parts asked for anew; a classic
 #     script's import()s, whose base is the script's.
+# Each of them once more with a collection at every chance.
 # Then base-nav: each link and form clicked, where the page went (base-nav.chromium, by
 # tools/bench/navs.js; the base elements' target too), and base-local: a page served over http:
 # whose base is a file:, which reads none of the files it names.
@@ -28,12 +29,19 @@ read -r a b c < "$work/ports"
 canon() { sh "$AMB_ROOT/tests/net/corscanon.sh" "$1" "$a" "$b" "$c"; }
 console() { sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' "$1"; sed -n -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p' "$1"; }
 amb() { (ulimit -v 4000000; timeout 120 sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1); }
+again() {   # the page $1's console once more, with a collection at every moment the engine may collect
+  (AMB_GC_STRESS=1; export AMB_GC_STRESS; amb script "http://127.0.0.1:$a/$1.html") > "$work/raw"
+  console "$work/raw" | canon console > "$work/gc"
+  sed '/^-- requests$/,$d' "$work/$1.ours" > "$work/once"
+  if ! cmp -s "$work/once" "$work/gc"; then echo "$1, with a collection at every chance: differs"; diff "$work/once" "$work/gc" | head -20; fi
+}
 for p in base base-script base-modules base-frames base-moved; do
   : > "$work/log"
   amb script "http://127.0.0.1:$a/$p.html" > "$work/raw"
   { console "$work/raw" | canon console; echo "-- requests"; canon log < "$work/log"; } > "$work/$p.ours"
   if cmp -s "$pages/$p.chromium" "$work/$p.ours"; then echo "$p: the same $(sed '/^-- requests$/,$d' "$work/$p.ours" | wc -l | tr -d ' ') lines, $(sed '1,/^-- requests$/d' "$work/$p.ours" | wc -l | tr -d ' ') requests"
   else echo "$p: differs"; diff "$pages/$p.chromium" "$work/$p.ours"; fi
+  again "$p"
 done
 sed 's/ .*//' "$pages/base-nav.chromium" | while read -r sel; do
   : > "$work/log"

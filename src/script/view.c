@@ -27,6 +27,8 @@
    its text's, the font's ascent and descent. */
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <math.h>
 #include <vector.pl>
@@ -37,6 +39,10 @@ amb_interface(css);
 amb_interface(layout);
 amb_interface(script);
 #include "../css/css.h"
+#include "../net/url.h"
+#include "../net/ask.h"
+#include "../net/base.h"
+#include "../dom/dom.h"
 #include "../js/js.h"
 #include "script.h"
 
@@ -106,6 +112,109 @@ static void sv_family(const char *s, size_t n, vector<char> *out) {
     }
 }
 
+/* ---- a computed value's URLs (CSS Values 4, 4.5) ----
+   Each url() is written with its URL whole, resolved against the sheet its declaration is in (the document's base for the
+   document's own), in double quotes; one that is empty, or a fragment alone, as it is */
+
+/* a url()'s text from i, after its (: into ref, its quotes, the white space about it and its escapes undone; the place
+   after its ) */
+static size_t sv_url_text(const char *s, size_t n, size_t i, vector<char> *ref) {
+    while (i < n && sv_space(s[i])) i++;
+    char q = 0;
+    if (i < n && (s[i] == '"' || s[i] == '\'')) q = s[i++];
+    while (i < n && (q ? s[i] != q : s[i] != ')' && !sv_space(s[i]))) {
+        if (s[i] != '\\' || i + 1 >= n) { push(*ref, s[i++]); continue; }
+        i++;
+        uint32_t c = 0;
+        int digits = 0;
+        while (i < n && digits < 6 && isxdigit((unsigned char)s[i])) {
+            c = c * 16 + (uint32_t)(s[i] <= '9' ? s[i] - '0' : (s[i] | 32) - 'a' + 10);
+            i++;
+            digits++;
+        }
+        if (!digits) { if (s[i] != '\n') push(*ref, s[i]); i++; continue; }
+        if (i < n && sv_space(s[i])) i++;
+        if (!c || c > 0x10ffff || (c >= 0xd800 && c < 0xe000)) c = 0xfffd;
+        if (c < 0x80) push(*ref, (char)c);
+        else {
+            if (c >= 0x10000) { push(*ref, (char)(0xf0 | c >> 18)); push(*ref, (char)(0x80 | (c >> 12 & 63))); }
+            else if (c >= 0x800) push(*ref, (char)(0xe0 | c >> 12));
+            if (c >= 0x800) push(*ref, (char)(0x80 | (c >> 6 & 63)));
+            else push(*ref, (char)(0xc0 | c >> 6));
+            push(*ref, (char)(0x80 | (c & 63)));
+        }
+    }
+    while (i < n && s[i] != ')') i++;
+    return i < n ? i + 1 : n;
+}
+
+/* the URL a declaration's own are resolved against, and the encoding their queries are written in: its fetched sheet's, else
+   the document's */
+static void sv_decl_base(struct js_host *h, const css_style *st, uint32_t w, char *out, size_t cap, int *enc) {
+    uint32_t r = w && w < st->decl_len ? st->decl[w].rule : 0, sh = r && r < st->rule_len ? st->rule[r].sheet : 0;
+    out[0] = 0;
+    *enc = net_encoding();
+    if (sh && sh < st->sheet_len && st->sheet[sh].url.len) {
+        amb_span u = st->sheet[sh].url;
+        snprintf(out, cap, "%.*s", (int)u.len, text_ptr(st, u));
+        *enc = st->sheet[sh].enc;
+    } else if (h->nt) net_base_text(h->nt, h->page, out, cap);
+}
+
+static int sv_has_url(const char *s, size_t n) {
+    for (size_t i = 0; i + 4 <= n; i++) if ((s[i] | 32) == 'u' && strncasecmp(s + i, "url(", 4) == 0) return 1;
+    return 0;
+}
+
+/* the text s of a value whose declaration is w, its URLs so, onto out */
+static void sv_urls(struct js_host *h, const css_style *st, uint32_t w, const char *s, size_t n, vector<char> *out) {
+    char base[8400], abs[8400];
+    int enc;
+    sv_decl_base(h, st, w, base, sizeof base, &enc);
+    for (size_t i = 0; i < n;) {
+        if (s[i] == '"' || s[i] == '\'') {
+            /* a string, copied */
+            char q = s[i];
+            do {
+                if (s[i] == '\\' && i + 1 < n) push(*out, s[i++]);
+                push(*out, s[i++]);
+            } while (i < n && s[i] != q);
+            if (i < n) push(*out, s[i++]);
+            continue;
+        }
+        int word = i > 0 && (isalnum((unsigned char)s[i - 1]) || s[i - 1] == '-' || s[i - 1] == '_' || (s[i - 1] & 0x80));
+        if (word || i + 4 > n || strncasecmp(s + i, "url(", 4) != 0) { push(*out, s[i++]); continue; }
+        vector<char> ref;
+        i = sv_url_text(s, n, i + 4, &ref);
+        push(ref, 0);
+        append_range(*out, "url(\"", 5);
+        const char *u = data(ref);
+        if (u[0] && u[0] != '#' && strncasecmp(u, "data:", 5) != 0 && net_url_resolve_enc(base, u, enc, abs, sizeof abs)) u = abs;
+        for (size_t k = 0; u[k]; k++) {
+            if (u[k] == '"' || u[k] == '\\') push(*out, '\\');
+            push(*out, u[k]);
+        }
+        append_range(*out, "\")", 2);
+    }
+}
+
+/* the declaration a value inherited is of: the property's of the nearest element above x (in the flat tree) that has one of its
+   own. firsts, each element's first value plus 1, is made at the first call of a view */
+static uint32_t sv_inherited_from(struct js_host *h, const css_style *st, uint32_t x, css_prop p, vector<uint32_t> *firsts) {
+    const dom_document *d = h->d;
+    if (!len(*firsts)) {
+        resize(*firsts, (size_t)d->node_len, 0u);
+        for (uint32_t e = 1; e < st->estyle_len; e++)
+            if (st->estyle[e].live && st->estyle[e].node.index < d->node_len) (*firsts)[st->estyle[e].node.index] = st->estyle[e].first + 1;
+    }
+    for (uint32_t y = dom_flat_parent(d, x); y; y = dom_flat_parent(d, y)) {
+        uint32_t f = (*firsts)[y];
+        if (!f) return 0;
+        if (st->cval[f - 1 + p].how != CSS_HOW_INHERITED) return st->cval[f - 1 + p].winner;
+    }
+    return 0;
+}
+
 static void sv_pct_margins(struct js_host *h, const layout_tree *t, uint32_t b, uint32_t x);
 void script_view_update(struct js_host *h) {
     dom_document *d = h->d;
@@ -123,7 +232,7 @@ void script_view_update(struct js_host *h) {
     resize(h->vstyle, (size_t)d->node_len, 0u);
     clear(h->vvals);
     clear(h->vtext);
-    vector<uint32_t> run_of;
+    vector<uint32_t> run_of, firsts;
     for (uint32_t e = 1; e < st.estyle_len; e++) {
         if (!st.estyle[e].live) continue;
         uint32_t x = st.estyle[e].node.index, sid = st.estyle[e].style, first = st.estyle[e].first;
@@ -149,6 +258,12 @@ void script_view_update(struct js_host *h) {
                     sv_family(data(txt), len(txt), &fam);
                     append_range(h->vtext, data(fam), len(fam));
                     v.len = (uint32_t)len(fam);
+                } else if (v.unit == (uint32_t)CSS_UNIT_TEXT && st.cval[c].prop != CSS_PROP_CUSTOM && sv_has_url(text_ptr(&st, t), t.len)) {
+                    vector<char> own_text;
+                    append_range(own_text, text_ptr(&st, t), t.len);
+                    if (st.cval[c].how == CSS_HOW_INHERITED) w = sv_inherited_from(h, &st, x, st.cval[c].prop, &firsts);
+                    sv_urls(h, &st, w, data(own_text), len(own_text), &h->vtext);
+                    v.len = (uint32_t)len(h->vtext) - v.off;
                 } else {
                     append_range(h->vtext, text_ptr(&st, t), t.len);
                     v.len = t.len;

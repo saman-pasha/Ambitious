@@ -400,6 +400,8 @@ struct js_host {
     vector<char> fallback, base, sbtext;
     uint64_t base_rev;
     vector<uint32_t> base_late, base_before;
+    /* how many nodes the parser made (the store's length when its scripts begin) */
+    uint32_t parse_nodes;
     vector<sh_sbase> sbase;
     uint32_t base_told, denied;
     /* the CSS Object Model (src/script/cssom.c): the page's sheets, rules and declarations as its

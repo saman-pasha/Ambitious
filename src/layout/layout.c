@@ -13129,13 +13129,32 @@ static uint32_t lay_image_url(const css_style *st, const net_loader *net, amb_sp
             memcmp(text_ptr(net, net->resource[r].url), abs_url, al) == 0) return r;
     return 0;
 }
+/* an image a declaration dcl names, asked for: the Referer the sheet's it is in, when that was fetched (measured), else the
+   page's -- never the URL a script gave a sheet it made for a base */
+static uint32_t lay_ask_image(const css_style *st, net_loader *net, uint32_t dcl, const char *abs_url) {
+    uint32_t ru = dcl && dcl < st->decl_len ? st->decl[dcl].rule : 0, sh = ru && ru < st->rule_len ? st->rule[ru].sheet : 0;
+    char by[4096];
+    by[0] = 0;
+    if (sh && sh < st->sheet_len && st->sheet[sh].url.len) {
+        amb_span su = st->sheet[sh].url;
+        for (uint32_t r = 1; r < net->resource_len && !by[0]; r++) {
+            amb_span fu = net->resource[r].final_url;
+            if (net->resource[r].live && net->resource[r].kind == NET_KIND_STYLESHEET && fu.len == su.len &&
+                memcmp(text_ptr(net, fu), text_ptr(st, su), su.len) == 0) snprintf(by, sizeof by, "%.*s", (int)su.len, text_ptr(st, su));
+        }
+    }
+    net_ask ask;
+    memset(&ask, 0, sizeof ask);
+    ask.mode = NET_MODE_NO_CORS;
+    net_resource_h h = net_fetch_as(net, abs_url, strlen(abs_url), NET_KIND_IMAGE, &ask, "GET", "", 0, "", 0, net_page_of(net), by);
+    return h.index;
+}
 /* the image a style's background (its value c) names: fetched once */
 static uint32_t lay_fetch_image(const css_style *st, net_loader *net, uint32_t c) {
     char abs_url[4096];
     uint32_t r = lay_image_url(st, net, st->cval[c].text, st->cval[c].winner, abs_url, sizeof abs_url);
     if (r || !abs_url[0]) return r;
-    net_resource_h h = net_fetch(net, abs_url, strlen(abs_url), NET_KIND_IMAGE);
-    return h.index;
+    return lay_ask_image(st, net, st->cval[c].winner, abs_url);
 }
 /* the image a style's background (its value c) names, as the loader has it: 0 when it was not fetched */
 static uint32_t lay_image_known(const css_style *st, const net_loader *nt, uint32_t c) {
@@ -13532,7 +13551,7 @@ layout_status layout_run(layout_tree *t, dom_document *doc, css_style *style, ne
                 if (style->decl[dc].prop != CSS_PROP_BACKGROUND_IMAGE) continue;
                 char abs_url[4096];
                 if (!lay_image_url(style, net, style->decl[dc].text, dc, abs_url, sizeof abs_url) && abs_url[0])
-                    net_fetch(net, abs_url, strlen(abs_url), NET_KIND_IMAGE);
+                    lay_ask_image(style, net, dc, abs_url);
             }
         }
     }

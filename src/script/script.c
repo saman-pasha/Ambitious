@@ -2995,7 +2995,7 @@ static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, const char *refe
         res = r.index;
     }
     int ok = h->nt->resource[res].outcome == NET_OUTCOME_OK;
-    if (!ok) script_net_lines(vm, res, "script", NL_BOTH);
+    if (!ok && h->nt->resource[res].outcome != NET_OUTCOME_BAD_URL) script_net_lines(vm, res, "script", NL_BOTH);
     if (ok) {
         /* the MIME type's essence: a JavaScript MIME type, strictly */
         amb_span ty = h->nt->resource[res].type;
@@ -3321,7 +3321,8 @@ static int sh_run_fetched(js_vm *vm, uint32_t x, uint32_t res, script_insertion 
         uint32_t run = sh_run_new(vm, x, SCRIPT_SOURCE_EXTERNAL, data(url), len(url));
         h->rt->run[run].outcome = SCRIPT_OUTCOME_NOT_FETCHED;
         h->rt->run[run].insert = how;
-        script_net_lines(vm, res, "script", NL_BOTH);
+        /* (one whose src is empty or no URL was never asked for: its error event alone) */
+        if (res && h->nt->resource[res].outcome != NET_OUTCOME_BAD_URL) script_net_lines(vm, res, "script", NL_BOTH);
         sh_fire(vm, x, "error", 0);
         return 0;
     }
@@ -3656,7 +3657,7 @@ static uint32_t sh_sheet_failed(const struct js_host *h, uint32_t x) {
     const net_loader *l = h->nt;
     for (uint32_t r = 1; r < l->resource_len; r++) {
         if (!l->resource[r].live || l->resource[r].elem.index != x || l->resource[r].kind != NET_KIND_STYLESHEET) continue;
-        return l->resource[r].outcome != NET_OUTCOME_OK ? r : 0;
+        return l->resource[r].outcome != NET_OUTCOME_OK && l->resource[r].outcome != NET_OUTCOME_BAD_URL ? r : 0;
     }
     return 0;
 }
@@ -3685,6 +3686,7 @@ uint32_t script_run_parse(js_vm *vm) {
     }
     uint32_t ran = 0;
     h->parsing = 1;
+    h->parse_nodes = (uint32_t)d->node_len;
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         uint32_t x = xs[i];
         script_base_reach(vm, (uint32_t)i);
