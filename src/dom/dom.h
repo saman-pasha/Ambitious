@@ -82,6 +82,15 @@ static inline uint32_t dom_flat_walk(const dom_document *d, uint32_t x, uint32_t
 static inline uint32_t dom_shadow_root_host(const dom_document *d, uint32_t x) {
     return x && x < d->node_len && dom_is_shadow_root(d, x) ? d->node[x].host : 0;
 }
+/* a holds x, or is x (a host-including inclusive ancestor, DOM 4.4): x's parents, from a template's contents and a shadow
+   root on to what they are of */
+static inline int dom_holds(const dom_document *d, uint32_t a, uint32_t x) {
+    for (size_t steps = 0; x && steps <= d->node_len; steps++) {
+        if (x == a) return 1;
+        x = d->node[x].parent ? d->node[x].parent : d->node[x].host;
+    }
+    return 0;
+}
 /* x is in the document's flat tree: its chain of flat parents reaches the document */
 static inline int dom_in_flat_tree(const dom_document *d, uint32_t x) {
     for (size_t steps = 0; x && x != 1 && steps <= d->node_len; steps++) x = dom_flat_parent(d, x);

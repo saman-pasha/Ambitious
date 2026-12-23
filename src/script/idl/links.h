@@ -5,23 +5,23 @@
 #define AMB_IDL_LINKS_H
 enum {
     Document_URL = 1,
-    Link_protocol = 2,
-    Link_username = 3,
-    Link_password = 4,
-    Link_host = 5,
-    Link_hostname = 6,
-    Link_port = 7,
-    Link_pathname = 8,
-    Link_search = 9,
-    Link_hash = 10,
-    Link_origin = 11,
-    Link_toString = 12,
-    HTMLButtonElement_formAction = 13,
+    HTMLButtonElement_formAction = 2,
+    Link_protocol = 3,
+    Link_username = 4,
+    Link_password = 5,
+    Link_host = 6,
+    Link_hostname = 7,
+    Link_port = 8,
+    Link_pathname = 9,
+    Link_search = 10,
+    Link_hash = 11,
+    Link_origin = 12,
+    Link_toString = 13,
     HTMLFormElement_action = 14,
     HTMLImageElement_currentSrc = 15,
     Node_baseURI = 16,
     HTMLBaseElement_href = 17,
-    AREA_links = 9
+    AREA_links = 13
 };
 jv script_links_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_links_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

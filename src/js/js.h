@@ -354,11 +354,9 @@ typedef struct js_regex {
     uint32_t pre, npre, lead;
 } js_regex;
 
-/* a console message, a script's error, an event listener: what the page's facts say */
+/* a console message: what the page's facts say */
 typedef struct js_msg { uint32_t level, text; } js_msg;
-/* a listener: its target (a node's index, or JS_WINDOW), its event type (an atom), its
-   function; attr when an on* attribute's handler; run and rec, its script and its record */
-typedef struct js_listener { uint32_t target, type, fn, capture, once, live, attr, run, rec; } js_listener;
+/* the window among the host's event targets (a node its index: src/script/events.c) */
 #define JS_WINDOW 0xFFFFFFFFu
 
 #define JS_STACK_MAX (1u << 20)       /* values: a call deeper than this is a RangeError */
@@ -398,7 +396,6 @@ typedef struct js_vm {
     vector<js_handler> handlers;
     vector<js_timer> timers;
     vector<js_msg> msgs;
-    vector<js_listener> listeners;
     vector<js_sym> syms;              /* the symbols: index 0 none, then the well-known ones */
     vector<js_job> jobs;              /* the microtasks, run in order from jobs_head */
     vector<uint32_t> rejected;        /* the promises rejected with no handler yet, each with its run (pairs), checked at each checkpoint */
@@ -492,6 +489,11 @@ typedef struct js_vm {
        prototypes, its records' objects and values: src/script/script.c) appended to out,
        each marked by the collector as a root (src/js/gc.c); 0 with no host */
     void (*host_roots)(js_vm *vm, vector<jv> *out);
+    /* ... and those it holds for as long as an object lives (a callback of an object's listener), asked with the objects
+       marked so far, a byte an object, until it says no more; and, all being marked, told which are left: what it keeps of
+       the others goes before their numbers are given to new ones */
+    void (*host_held)(js_vm *vm, const uint8_t *live, vector<jv> *out);
+    void (*host_dead)(js_vm *vm, const uint8_t *live);
     jv exception;                     /* the thrown value, while one is in flight */
     int throwing;
     /* why an array's [[Set]] or [[Delete]] last refused (JSR_*), the key it names, for strict

@@ -340,7 +340,7 @@ static int tx_first_child(const dom_document *d, uint32_t x) {
 }
 /* the element x of SVG's, in the element whose is pf: text is drawn in a text element and a foreignObject alone */
 static uint32_t tx_svg(const dom_document *d, uint32_t x, uint32_t f, uint32_t pf) {
-    static const char *const groups[] = { "g", "a", "switch", "svg" };
+    static const char *const groups[] = { "g", "a", "switch", "svg", "defs", "symbol", "clipPath", "mask", "pattern", "marker" };
     static const char *const texts[] = { "tspan", "textPath", "a" };
     uint32_t keep = f & ~(uint32_t)TX_KIND, p = d->node[x].parent;
     int inner = d->node[p].kind == DOM_NODE_KIND_ELEMENT && d->node[p].ns == DOM_NAMESPACE_SVG && !tx_named(d, p, "foreignObject");
@@ -354,7 +354,7 @@ static uint32_t tx_svg(const dom_document *d, uint32_t x, uint32_t f, uint32_t p
     if (tx_named(d, x, "foreignObject")) return keep | TX_BLOCK;
     for (size_t i = 0; in_text && i < 3; i++) if (tx_named(d, x, texts[i])) return keep | TX_INLINE;
     if (in_text) return TX_NONE;
-    for (size_t i = 0; i < 4; i++) {
+    for (size_t i = 0; i < sizeof groups / sizeof groups[0]; i++) {
         if (!tx_named(d, x, groups[i])) continue;
         /* an outer svg element is a replaced one, a box as its display says */
         int outer = i == 3 && !inner;
@@ -697,7 +697,8 @@ static int tx_cell_after(const dom_document *d, const page_text *pt, uint32_t x)
     if (at(pt->is, p) & TX_TABLED) return k != TX_ROW && k != TX_ROWS && k != TX_COLUMN && k != TX_CAPTION;
     return k == TX_CELL;
 }
-/* another row after the row x in its table: in its row group, or in one after that */
+/* another row after the row x in its table: in its row group, or in one after that. A row whose parent is a row stands in
+   a table of its own, with the rows after it, up to the next cell */
 static int tx_row_after(const dom_document *d, const page_text *pt, uint32_t x) {
     uint32_t p = tx_parent(d, pt, x);
     if (tx_kind(pt, p) == TX_ROWS) {
@@ -705,11 +706,11 @@ static int tx_row_after(const dom_document *d, const page_text *pt, uint32_t x) 
         x = p;
         p = tx_parent(d, pt, x);
     }
-    int in = (at(pt->is, p) & TX_TABLED) != 0;
+    int row = tx_kind(pt, p) == TX_ROW, in = (at(pt->is, p) & TX_TABLED) != 0 && !row;
     for (uint32_t n = tx_next(d, pt, x); n; n = tx_next(d, pt, n)) {
         uint32_t k = tx_kind(pt, n), c;
         if (k == TX_COLUMN || k == TX_CAPTION) continue;
-        if (k != TX_ROWS) return in || k == TX_ROW || k == TX_CELL;
+        if (k != TX_ROWS) return in || k == TX_ROW || (k == TX_CELL && !row);
         for (c = dom_flat_first(d, n); c; c = dom_flat_next(d, c)) if (tx_kind(pt, c) != TX_NONE && !(at(pt->is, c) & TX_BLANK)) return 1;
     }
     return 0;

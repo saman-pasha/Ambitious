@@ -4,9 +4,9 @@
 #ifndef AMB_IDL_ATTRS_H
 #define AMB_IDL_ATTRS_H
 enum {
-    KEPT_nodes = 65537,   /* a field */
-    KEPT_owner = 65538,   /* a field */
-    KEPT_maker = 65539,   /* a field */
+    KEPT_nodes = 131073,   /* a field */
+    KEPT_owner = 131074,   /* a field */
+    KEPT_maker = 131075,   /* a field */
     Element_attributes = 4,
     Element_getAttributeNode = 5,
     Element_getAttributeNodeNS = 6,
@@ -31,7 +31,7 @@ enum {
     NamedNodeMap_removeNamedItemNS = 25,
     NamedNodeMap_setNamedItem = 26,
     NamedNodeMap_setNamedItemNS = 27,
-    AREA_attrs = 1
+    AREA_attrs = 2
 };
 jv script_attrs_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_attrs_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

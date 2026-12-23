@@ -1,0 +1,157 @@
+Failed to load resource: the server responded with a status of 404 (Not Found)
+Failed to load resource: the server responded with a status of 404 (Not Found)
+empty src error false false true Event true
+img load false false true Event true
+missing img error false false true Event true
+missing sheet error false false true Event true
+no picture error false false true Event true
+preload load false false true Event true
+print sheet load false false true Event true
+sheet load false false true Event true
+-- a sheet put in
+at once false   4
+microtask null
+a load true 1 a.css 5
+-- one that is not there
+Failed to load resource: the server responded with a status of 404 (Not Found)
+b error true 0 b.css?s=404 6
+-- one of another type
+png load true 0 logo.png 7
+-- not in the document
+-- then in it
+c load true 1 c.css 8
+-- its address after it
+-- then
+d load true 1 d.css 9
+-- another
+at once true 1 d.css 9 true
+d load true 1 d2.css 9
+-- the same again
+-- to one that is not there
+at once true 1 d2.css 9
+Failed to load resource: the server responded with a status of 404 (Not Found)
+d error true 0 d.css?s=404 9
+-- taken away
+at once false   8
+-- what it is, after it
+-- then
+e load true 1 e.css 9
+-- something else
+at once false   8
+-- again
+e load true 1 e.css 9
+-- taken out at once
+-- moved
+f load true 1 f.css 10
+-- and again
+f load true 1 f.css 10
+-- disabled
+-- no more
+at once false   10
+h load true 1 h.css 11
+-- for print
+i load true 1 i.css 12
+-- for all
+at once true 1 i.css 12
+-- a preload
+preload style load false   12
+-- a preload
+preload image load false   12
+-- a preload
+preload fetch load false   12
+-- one that is not there
+Failed to load resource: the server responded with a status of 404 (Not Found)
+preload script error false   12
+-- a module
+modulepreload load false   12
+-- by innerHTML
+-- then in
+by innerHTML
+-- an empty address, and none
+-- new Image
+at once false 0 0 0 0
+a load true 96 32 96 32
+-- its address twice
+a load true 96 32 96 32
+-- the same again
+a load true 96 32 96 32
+-- one that is not there
+Failed to load resource: the server responded with a status of 404 (Not Found)
+a error true 0 0 0 0
+-- an empty one
+a error true 0 0 0 0
+-- none
+at once true 0 0 0 0
+-- one no URL
+a error true 0 0 0 0
+-- a data: URL
+a load true 1 1 1 1
+-- srcset
+b load true 96 32 96 32
+-- crossOrigin
+b load true 96 32 96 32
+-- put into the page
+at once true 96 32 96 32
+-- its width given
+at once 24 true 96 32 24 8
+-- taken out
+at once true 96 32 24 32
+-- from markup
+markup 96
+-- a copy
+-- decode
+c load true 96 32 96 32
+decoded true 96 32 96 32
+-- decode, there already
+d load true 96 32 96 32
+-- then
+decoded
+-- decode of one that is not there
+Failed to load resource: the server responded with a status of 404 (Not Found)
+EncodingError: The source image cannot be decoded.
+e error true 0 0 0 0
+-- decode of none
+EncodingError: The source image cannot be decoded.
+-- decode, then another address
+EncodingError: The source image cannot be decoded.
+f load true 96 32 96 32
+-- a listener at the document
+captured link
+z load true 1 z.css 14
+done
+-- requests
+A GET /at/a.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/c.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/d.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/d2.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/e.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/f.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/h.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/i.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/later.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/m.js | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /at/n.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/one.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/p.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/p.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/p.txt | accept: */* | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: empty | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/print.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/z.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png?1 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png?3 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png?4 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /logo.png?4 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png?6 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png?7 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png?9 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /parts.html
+A GET /r/a.png?s=404 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/b.css?s=404 | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/d.css?s=404 | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/j.png?s=404 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/none.css?s=404&t=text/css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/none.png?s=404 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/p.js?s=404 | accept: */* | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /r/text.png?t=image/png&b=text | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin

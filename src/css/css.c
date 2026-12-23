@@ -6810,6 +6810,18 @@ static int css_pseudo_holds(const dom_document *d, uint32_t x, const css_mstate 
     return 0;   /* :visited and what else: no such state */
 }
 
+/* the attribute of x a selector's name, in lower case, stands for: one of no namespace; an SVG or MathML element's
+   whatever its case (viewBox), as Chromium compares them in an HTML document */
+static uint32_t css_sel_attr(const dom_document *d, uint32_t x, const char *name, size_t nn) {
+    if (d->node[x].ns == DOM_NAMESPACE_HTML) {
+        uint32_t at = css_attr_of(d, x, name, nn);
+        if (!at || d->attr[at].ns == DOM_ATTR_NAMESPACE_NULL) return at;
+    }
+    for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next)
+        if (d->attr[at].ns == DOM_ATTR_NAMESPACE_NULL && names_len(d, d->attr[at].name) == nn &&
+            css_bytes_eq(names_ptr(d, d->attr[at].name), name, nn, d->node[x].ns != DOM_NAMESPACE_HTML)) return at;
+    return 0;
+}
 /* an attribute selector, [ to ] (e is the ]), holds of x */
 static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t i, size_t e) {
     size_t a = css_skip_ws(s, e, i + 1), ae = a;
@@ -6827,7 +6839,7 @@ static int css_attr_sel(const dom_document *d, uint32_t x, const char *s, size_t
     }
     for (size_t k = 0; k < anl && !xml; k++) an[k] = css_lower(an[k]);
     an[anl] = 0;
-    uint32_t at = css_attr_of(d, x, an, anl);
+    uint32_t at = css_sel_attr(d, x, an, anl);
     if (!at) return 0;
     size_t o = css_skip_ws(s, e, ae);
     if (o >= e) return 1;

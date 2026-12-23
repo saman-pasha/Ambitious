@@ -3,6 +3,7 @@
    there is none. src/net/base.h says who asks for it. */
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <vector.pl>
 #include <amb.pl>
 #include "url.h"
@@ -63,6 +64,25 @@ int net_document_base(const dom_document *d, uint32_t x, const char *fallback, i
     return from;
 }
 
+/* ---- what a document is served as ---- */
+
+static int base_token(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c && strchr("!#$%&'*+-.^_`|~", c));
+}
+int net_document_type(const net_loader *l, uint32_t r, char *out, size_t cap) {
+    amb_span ty = l->resource[r].type, cs = l->resource[r].charset, head = l->resource[r].head;
+    if (cs.len) snprintf(out, cap, "%.*s;charset=%.*s", (int)ty.len, text_ptr(l, ty), (int)cs.len, text_ptr(l, cs));
+    else snprintf(out, cap, "%.*s", (int)ty.len, text_ptr(l, ty));
+    char v[64];
+    if (!head.len || !net_header(text_ptr(l, head), head.len, "content-disposition", v, sizeof v)) return 1;
+    /* a first word that is no token is a parameter: it says nothing of saving, as Chromium has it */
+    size_t n = 0;
+    while (base_token(v[n])) n++;
+    size_t e = n;
+    while (v[e] == ' ' || v[e] == '\t') e++;
+    return !n || (v[e] && v[e] != ';') || (n == 6 && strncasecmp(v, "inline", 6) == 0);
+}
+
 void net_base_text(const net_loader *l, uint32_t page, char *out, size_t cap) {
     out[0] = 0;
     if (!page || page >= l->resource_len || !l->resource[page].live) return;
@@ -85,4 +105,10 @@ void net_base_tell(net_loader *l, uint32_t page, const char *base) {
     if (!same) b = text_add(l, base, n);
     l->resource[page].base = b;
     l->revision++;
+}
+/* 1 when the record r holds a document to show: an answer, an error's too when it comes with one, as Chromium shows it (a
+   site's own page for what it has not; an app whose server knows no page at that address, and which draws it) */
+int net_document_comes(const net_loader *l, uint32_t r) {
+    net_outcome o = l->resource[r].outcome;
+    return o == NET_OUTCOME_OK || (o == NET_OUTCOME_HTTP_ERROR && l->resource[r].body.len);
 }

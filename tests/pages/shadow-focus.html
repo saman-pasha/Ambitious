@@ -1,0 +1,48 @@
+<!DOCTYPE html><meta charset=utf-8><title>Focus in shadow trees</title>
+<!-- shadow-focus.html: elements in shadow trees are connected, take the focus, are typed into and come in Tab's order; what
+     the document, each tree and the listeners see of it, each its own side of the tree; no host goes into its own tree.
+     With shadow-focus.actions: the keys. -->
+<style>input,button{width:90px}</style>
+<body><x-out id=one></x-out><p id=q tabindex=0>q</p><x-out id=two><b slot=s tabindex=0>slotted</b><i tabindex=0>nowhere</i></x-out><div id=out></div>
+<script>
+const $ = (i) => document.getElementById(i), log = (...x) => console.log(...x);
+const N = (e) => e ? (e.localName || e.nodeName) + (e.id ? '#' + e.id : '') + (e.host ? '(' + e.host.id + ')' : '') : String(e);
+let quiet = true;
+customElements.define('x-in', class extends HTMLElement { connectedCallback() { if (this.getRootNode().host.id === 'one') log('x-in', this.isConnected, N(this.getRootNode())); } });
+customElements.define('x-out', class extends HTMLElement {
+  constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<x-in><i>w</i></x-in><input id=i value=in><slot name=s></slot><button id=b>bb</button><form id=f><input name=u form=f></form><input name=v form=f><script>log("never")<\/script>'; }
+  connectedCallback() { log('x-out', this.id, this.isConnected, this.shadowRoot.isConnected, this.shadowRoot.firstChild.isConnected); }
+});
+const o = $('one'), s = o.shadowRoot, I = s.getElementById('i'), B = s.getElementById('b'), fresh = document.createElement('x-out');
+log('one out of the document', fresh.isConnected, fresh.shadowRoot.isConnected, fresh.shadowRoot.firstChild.isConnected);
+const show = (n) => log(n, N(document.activeElement), N(s.activeElement), N($('two').shadowRoot.activeElement), document.hasFocus());
+const hear = (w, t) => { for (const k of ['focus', 'blur', 'focusin', 'focusout', 'click', 'keydown', 'input', 'change']) t.addEventListener(k, (e) => log('  ' + w, k, e.key || '', N(e.target), e.relatedTarget === undefined ? '' : N(e.relatedTarget), e.composedPath().length)); };
+hear('doc', document); hear('root', s); hear('field', I);
+show('at first');
+I.focus(); show('the field');
+B.focus(); show('the button beside it');
+$('q').focus(); show('out of the tree');
+$('two').shadowRoot.getElementById('b').focus(); show('in another tree');
+I.focus(); I.blur(); show('let go');
+I.click(); I.focus(); o.remove(); show('its host taken out');
+$('q').before(o); show('and put back');
+log('a form there', [...s.getElementById('f').elements].map((e) => e.name).join(), I.form === null, s.querySelector('[name=v]').form === s.getElementById('f'));
+log('selectors', I.matches(':focus'), o.matches(':focus-within'), document.querySelector(':focus'));
+I.focus(); log('selectors', I.matches(':focus'), o.matches(':focus-within'), o.matches(':focus'), N(document.querySelector(':focus')), N(s.querySelector(':focus')));
+$('two').querySelector('i').focus(); show('one no slot takes'); $('two').querySelector('b').focus(); show('one a slot takes'); document.activeElement.blur();
+const c = document.createElement('script'); c.textContent = 'log("a script there ran", document.currentScript)'; s.append(c);
+const T = (n, f) => { try { f(); log(n, 'done'); } catch (e) { log(n, e.name + ': ' + e.message); } };
+T('a host into its tree', () => s.firstChild.append(o));
+T('its parent', () => s.append(document.body));
+T('the document element', () => s.replaceChildren(document.documentElement));
+T('the host before', () => s.insertBefore(o, s.firstChild));
+T('the host for a child', () => s.replaceChild(o, s.firstChild));
+T('the host beside', () => s.firstChild.before(o));
+T('two deep', () => { const d = document.createElement('div'), e = d.attachShadow({ mode: 'open' }).appendChild(document.createElement('p')); e.attachShadow({ mode: 'closed' }).append(d); });
+T('a template into its contents', () => { const t = document.createElement('template'); t.content.append(t); });
+T('a host into a template in its tree', () => { const t = s.appendChild(document.createElement('template')); t.content.append(o); });
+log(o.isConnected, s.childNodes.length, N(o.parentNode), N(s.firstChild));
+const text = (n, e) => log(n, JSON.stringify(e.innerText));
+text('its field', I); text('an element in it', s.querySelector('x-in')); text('its button', B); text('the host', o); text('another', $('two')); text('its slot', $('two').shadowRoot.querySelector('slot')); text('what is slotted', $('two').querySelector('b')); text('what is not', $('two').querySelector('i'));
+I.focus(); show('at last');
+</script>

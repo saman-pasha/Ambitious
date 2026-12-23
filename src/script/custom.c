@@ -132,15 +132,14 @@ uint32_t script_shadow_host(const dom_document *d, uint32_t x) {
     uint32_t s = sc_shadow_of_root(d, x);
     return s ? d->shadow[s].host : 0;
 }
+int script_closed_root(const dom_document *d, uint32_t x) {
+    uint32_t s = sc_shadow_of_root(d, x);
+    return s && d->shadow[s].mode == DOM_SHADOW_MODE_CLOSED;
+}
 /* the shadow-including parent: a shadow root's host, else the parent */
 static uint32_t sc_up(const dom_document *d, uint32_t x) {
     uint32_t p = d->node[x].parent;
     return p ? p : script_shadow_host(d, x);
-}
-/* connected: in a document (the page's or a further one), through the shadow roots on the way */
-static int sc_connected(const dom_document *d, uint32_t x) {
-    while (x && d->node[x].kind != DOM_NODE_KIND_DOCUMENT) x = sc_up(d, x);
-    return x != 0;
 }
 /* the next node in shadow-including tree order within scope: a host's shadow tree right
    after it, before its children */
@@ -352,7 +351,7 @@ static void sc_upgrade(js_vm *vm, uint32_t x, uint32_t def) {
         append_range(an, names_ptr(d, d->attr[at].name), names_len(d, d->attr[at].name));
         sc_attr_cb(vm, x, data(an), len(an), JV_NULL, sh_span(vm, d, d->attr[at].value), JV_NULL);
     }
-    if (sc_connected(d, x)) sc_connected_cb(vm, x);
+    if (sh_connected(d, x)) sc_connected_cb(vm, x);
 }
 
 /* the elements of a definition's name within scope (the document: those connected),
@@ -407,7 +406,6 @@ static void sc_adopted(js_vm *vm, uint32_t c, uint32_t was) {
 }
 
 static void sc_face_check(js_vm *vm);
-int script_in_template(const dom_document *d, uint32_t x);
 /* the reactions to the DOM's changes since they were last read (the end of a call into the
    host): connected, disconnected, of another document, attribute changed; the log read on as
    callbacks change it */
@@ -428,9 +426,9 @@ void script_custom_flush(js_vm *vm) {
             uint32_t def = sc_def_for(h, x);
             if (def && !script_in_template(d, x)) sc_upgrade(vm, x, def);
         } else if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE) {
-            if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_inserted(vm, e.other);
+            if (e.other < d->node_len && d->node[e.other].live && sh_connected(d, e.target)) sc_inserted(vm, e.other);
         } else if (e.op == DOM_OP_REMOVE_CHILD) {
-            if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_removed(vm, e.other);
+            if (e.other < d->node_len && d->node[e.other].live && sh_connected(d, e.target)) sc_removed(vm, e.other);
         } else if (e.op == DOM_OP_ADOPT) {
             /* of another document than it was: adoptedCallback(old, new) */
             if (e.target < d->node_len && d->node[e.target].live) sc_adopted(vm, e.target, e.other ? e.other : 1);
@@ -1055,54 +1053,6 @@ static jv sc_attach_shadow(js_vm *vm, uint32_t x, jv a0) {
     }
     return sh_wrap(vm, r.index);
 }
-/* composedPath(): the path as the listener may see it (DOM 2.9): from its current target, the
-   nodes of each closed tree it is not in left out */
-static jv sc_composed_path(js_vm *vm, uint32_t o) {
-    const dom_document *d = vm->host->d;
-    jv p = idl_field(vm, o, KEPT_path);
-    uint32_t a = js_array_new(vm, 0);
-    if (!jv_is_obj(p)) return jv_obj(a);
-    jv lv = js_get(vm, p, sc_atom(vm, "length"));
-    uint32_t n = jv_is_num(lv) ? (uint32_t)jv_dbl(lv) : 0;
-    if (!n) return jv_obj(a);
-    jv cur = idl_field(vm, o, Event_currentTarget);
-    vector<jv> items;
-    vector<uint8_t> closed_root, closed_slot;
-    for (uint32_t i = 0; i < n; i++) {
-        jv it = js_array_get(vm, jv_idx(p), i);
-        push(items, it);
-        uint32_t x = jv_is_obj(it) && idl_kind(vm->objs[jv_idx(it)].c) == HK_NODE ? sh_node(vm, it, 0) : 0;
-        uint32_t rs = x ? sc_shadow_of_root(d, x) : 0;
-        push(closed_root, (uint8_t)(rs && d->shadow[rs].mode == DOM_SHADOW_MODE_CLOSED));
-        uint32_t ss = x && sh_named(d, x, "slot") ? sc_shadow_of_root(d, sc_root_of(d, x)) : 0;
-        push(closed_slot, (uint8_t)(ss && d->shadow[ss].mode == DOM_SHADOW_MODE_CLOSED));
-    }
-    if (cur == JV_HOLE || jv_is_nullish(cur)) return jv_obj(a);
-    int ci = 0, hidden = 0;
-    for (int i = (int)n - 1; i >= 0; i--) {
-        if (at(closed_root, (size_t)i)) hidden++;
-        if (at(items, (size_t)i) == cur) { ci = i; break; }
-        if (at(closed_slot, (size_t)i)) hidden--;
-    }
-    vector<jv> before;
-    int lvl = hidden, mx = hidden;
-    for (int i = ci - 1; i >= 0; i--) {
-        if (at(closed_root, (size_t)i)) lvl++;
-        if (lvl <= mx) push(before, at(items, (size_t)i));
-        if (at(closed_slot, (size_t)i)) { lvl--; if (lvl < mx) mx = lvl; }
-    }
-    for (size_t i = len(before); i > 0; i--) js_array_push(vm, a, at(before, i - 1));
-    js_array_push(vm, a, cur);
-    lvl = hidden;
-    mx = hidden;
-    for (uint32_t i = (uint32_t)ci + 1; i < n; i++) {
-        if (at(closed_slot, i)) lvl++;
-        if (lvl <= mx) js_array_push(vm, a, at(items, i));
-        if (at(closed_root, i)) { lvl--; if (lvl < mx) mx = lvl; }
-    }
-    return jv_obj(a);
-}
-
 /* an element's custom states (HTML 4.13.7.5): a Set of its own kept on the CustomStateSet, which its members ask */
 static jv sc_states_new(js_vm *vm) {
     jv set = js_get(vm, jv_obj(vm->set_proto), A_CONSTRUCTOR);
@@ -1281,6 +1231,12 @@ jv script_custom_get(js_vm *vm, uint32_t m, uint32_t o) {
     dom_shadow sr = d->shadow[s];
     switch (m) {
     case ShadowRoot_host: return sh_wrap(vm, sr.host);
+    case ShadowRoot_activeElement: {
+        /* the element with the focus, as this tree has it: its own, or the host of the tree that has it */
+        uint32_t f = vm->host->focus ? script_active(vm) : 0;
+        if (f) f = script_retarget(d, f, sr.root);
+        return sh_wrap(vm, f && dom_tree_root(d, f) == sr.root ? f : 0);
+    }
     case ShadowRoot_delegatesFocus: return jv_bool(sr.delegates_focus);
     case ShadowRoot_clonable: return jv_bool(sr.clonable);
     case ShadowRoot_serializable: return jv_bool(sr.serializable);
@@ -1289,7 +1245,6 @@ jv script_custom_get(js_vm *vm, uint32_t m, uint32_t o) {
     }
 }
 jv script_custom_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
-    if (m == Event_composedPath) return sc_composed_path(vm, o);
     if (m >= CustomElementRegistry_define && m <= CustomElementRegistry_upgrade) return sc_registry_call(vm, m, args, argc);
     if (m >= CustomStateSet_add && m <= CustomStateSet_values) return sc_states_call(vm, m, o, args, argc);
     if (idl_kind(vm->objs[o].c) == HK_INTERNALS) return sc_internals(vm, m, o, args, argc);

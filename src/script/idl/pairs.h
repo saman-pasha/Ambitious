@@ -8,16 +8,16 @@ enum {
     Pairs_forEach = 2,
     Pairs_keys = 3,
     Pairs_values = 4,
-    AREA_pairs = 14
+    AREA_pairs = 18
 };
 /* its natives (idl_native) */
 enum {
-    NATIVE_pairs_next = 536928257,
-    NATIVE_headers_entries = 536928258,
-    NATIVE_headers_forEach = 536928259,
-    NATIVE_headers_keys = 536928260,
-    NATIVE_headers_values = 536928261,
-    NATIVES_pairs = 14
+    NATIVE_pairs_next = 536944641,
+    NATIVE_headers_entries = 536944642,
+    NATIVE_headers_forEach = 536944643,
+    NATIVE_headers_keys = 536944644,
+    NATIVE_headers_values = 536944645,
+    NATIVES_pairs = 18
 };
 jv script_pairs_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_pairs_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc);

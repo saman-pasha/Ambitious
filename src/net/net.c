@@ -905,7 +905,7 @@ static int net_status_kept(const char *p, size_t n) {
 }
 
 /* a header's value, its name matched without case, from the response head */
-static int net_header(const char *head, size_t hn, const char *name, char *out, size_t cap) {
+int net_header(const char *head, size_t hn, const char *name, char *out, size_t cap) {
     size_t nl = strlen(name), i = 0;
     while (i < hn) {
         size_t e = i;
@@ -2599,6 +2599,9 @@ static int64_t net_ms(void) {
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
+/* when the last answer's first bytes came */
+static int64_t net_began;
+int64_t net_answer_began(void) { return net_began; }
 
 /* a slot's connection closed and the slot freed. Its TLS connection is marked shut down
    first, the flag alone (no close_notify goes): OpenSSL takes a session freed without it for a
@@ -3182,6 +3185,11 @@ static void net_job_fail(net_job *j, net_outcome o, const char *why) {
 }
 
 static void net_job_misdirected(net_job *j);
+/* the job's answer has begun */
+static void net_job_got(net_job *j) {
+    if (!j->x_got) net_began = net_ms();
+    j->x_got = 1;
+}
 /* the response of the HTTP/1.1 connection's job, read as far as it has come: when whole,
    parsed (net_parse_response) into the job, the connection idle again when it may carry
    another; closed, the connection closed under it. A request on a connection used before
@@ -3194,7 +3202,7 @@ static void net_h1_step(int i, vector<net_job> *jobs, vector<char> *arena, vecto
         return;
     }
     net_job *j = &(*jobs)[k];
-    if (len(c->in)) j->x_got = 1;
+    if (len(c->in)) net_job_got(j);
     size_t he = 0, ha = net_final_head((const char *)data(c->in), len(c->in), &he);
     if ((ha ? he - (ha - 1) : len(c->in)) > NET_MAX_HEAD && (ha || !closed)) {
         net_job_fail(j, NET_OUTCOME_HEADERS_TOO_LARGE, "the response's head passed 256 KB");
@@ -3417,7 +3425,7 @@ static void net_h2_step(int i, vector<net_job> *jobs, vector<char> *arena, vecto
             net_job_misdirected(&(*jobs)[k]);
         } else if (ev.kind == H2_EV_HEADERS && k >= 0) {
             net_job *j = &(*jobs)[k];
-            j->x_got = 1;
+            net_job_got(j);
             if (ev.status) {
                 char line[64];
                 j->x_status = (int)ev.status;
@@ -5271,12 +5279,12 @@ static net_status net_fetch_parts(net_loader *l, dom_document *doc, uint32_t pg,
                 net_job_new(l, &jobs, &arena, data(url), kind, &ask, pg, eh, "GET", "", 0, "", 0, 0);
                 pt.r = jobs[len(jobs) - 1].r;
             } else {
-                /* each URL fetched once: a second element asking for it, in the same mode with the same
-                   cookies, shares the first's body */
+                /* each URL fetched once for a use: a second element asking for the same, in the same mode with
+                   the same cookies, shares the first's body */
                 uint32_t same = 0;
                 size_t un = len(url) - 1;
                 for (uint32_t r = 1; r < l->resource_len && !same; r++)
-                    if (l->resource[r].live && r != pg && l->resource[r].from == pg && l->resource[r].url.len == un &&
+                    if (l->resource[r].live && r != pg && l->resource[r].from == pg && l->resource[r].kind == kind && l->resource[r].url.len == un &&
                         l->resource[r].mode == ask.mode && l->resource[r].credentials == ask.credentials &&
                         memcmp(text_ptr(l, l->resource[r].url), data(url), un) == 0) same = r;
                 /* a document that is an image's (src/shell/document.c) holds that image: its own answer */

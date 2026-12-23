@@ -18,7 +18,7 @@ interface('HTMLButtonElement', [
     disabled = reflect(boolean), name = reflect(string), type = reflect(enum([submit, reset, button]), '', submit), value = reflect(string)]).
 interface('HTMLDataElement', [value = reflect(string)]).
 interface('HTMLDataListElement', [options = same]).
-interface('HTMLDetailsElement', [name = reflect(string)]).
+interface('HTMLDetailsElement', [name = reflect(string), open = reflect(boolean)]).
 interface('HTMLDivElement', [align = reflect(string)]).
 interface('HTMLEmbedElement', [align = reflect(string), name = reflect(string), src = reflect(url), type = reflect(string)]).
 interface('HTMLFieldSetElement', [disabled = reflect(boolean), name = reflect(string), type, elements = same]).
@@ -57,7 +57,7 @@ interface('HTMLParagraphElement', [align = reflect(string)]).
 interface('HTMLParamElement', [name = reflect(string), type = reflect(string), value = reflect(string)]).
 interface('HTMLProgressElement', [max = reflect(amount, '', 1), value = reflect(double)]).
 interface('HTMLScriptElement', [
-    async, defer = reflect(boolean), htmlFor = reflect(string, for), src, textContent, innerText = case('HTMLScriptElement_textContent'),
+    async, defer = reflect(boolean), htmlFor = reflect(string, for), src, textContent,
     text = case('HTMLScriptElement_textContent'),
     type = reflect(string)]).
 interface('HTMLSelectElement', [

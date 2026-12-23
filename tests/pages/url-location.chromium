@@ -76,6 +76,7 @@ popstate #five null
 ?pushed  true
 http://127.0.0.1:PORTA/url-location.html?pushed#six
 5 #six
+in a frame 1 http://127.0.0.1:PORTA null | about: srcdoc true about:srcdoc {"0":"http://127.0.0.1:PORTA"}
 hashchange 1 http://127.0.0.1:PORTA/url-location.html http://127.0.0.1:PORTA/url-location.html#a%20b%22%3C%3E%60%C3%A9 #six
 hashchange 2 http://127.0.0.1:PORTA/url-location.html#a%20b%22%3C%3E%60%C3%A9 http://127.0.0.1:PORTA/url-location.html##x #six
 hashchange 3 http://127.0.0.1:PORTA/url-location.html##x http://127.0.0.1:PORTA/url-location.html# #six
@@ -84,7 +85,6 @@ hashchange 5 http://127.0.0.1:PORTA/url-location.html#q http://127.0.0.1:PORTA/u
 hashchange 6 http://127.0.0.1:PORTA/url-location.html#two http://127.0.0.1:PORTA/url-location.html#three #six
 hashchange 7 http://127.0.0.1:PORTA/url-location.html#three http://127.0.0.1:PORTA/url-location.html#four #six
 hashchange 8 http://127.0.0.1:PORTA/url-location.html#four http://127.0.0.1:PORTA/url-location.html#five #six
-1 http://127.0.0.1:PORTA null | about: srcdoc true about:srcdoc {"0":"http://127.0.0.1:PORTA"}
 at the end http://127.0.0.1:PORTA/url-location.html?pushed#six 8
 done
 error: SecurityError: Failed to execute 'pushState' on 'History': A history state object with URL 'http://[/x' cannot be created in a document with origin 'http://127.0.0.1:PORTA' and URL 'http://127.0.0.1:PORTA/url-location.html?pushed#six'.

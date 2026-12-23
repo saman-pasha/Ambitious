@@ -4,9 +4,9 @@
 #ifndef AMB_IDL_DOCUMENTS_H
 #define AMB_IDL_DOCUMENTS_H
 enum {
-    KEPT_written = 262145,   /* a field */
-    KEPT_design = 262146,   /* a field */
-    KEPT_standalone = 262147,   /* a field */
+    KEPT_written = 393217,   /* a field */
+    KEPT_design = 393218,   /* a field */
+    KEPT_standalone = 393219,   /* a field */
     Document_new = 4,
     Document_implementation = 5,
     Document_doctype = 6,
@@ -31,7 +31,7 @@ enum {
     DocumentType_publicId = 25,
     DocumentType_systemId = 26,
     Comment_new = 27,
-    AREA_documents = 4
+    AREA_documents = 6
 };
 jv script_documents_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_documents_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

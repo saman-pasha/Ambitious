@@ -8,13 +8,13 @@ classic /dir/six/at/of-the-script.mjs
 eval /dir/six/at/of-eval.mjs
 file /at/of-a-file.mjs
 module /at/of-a-file.mjs http://127.0.0.1:PORTA/at/of-a-file.mjs
-module /dir/seven/at/of-a-string.mjs http://127.0.0.1:PORTA/dir/seven/at/of-a-string.mjs
 module /dir/six/at/of-a-timer.mjs http://127.0.0.1:PORTA/dir/six/at/of-a-timer.mjs
 module /dir/six/at/of-eval.mjs http://127.0.0.1:PORTA/dir/six/at/of-eval.mjs
 module /dir/six/at/of-the-script.mjs http://127.0.0.1:PORTA/dir/six/at/of-the-script.mjs
+module /dir/ten/at/of-a-string.mjs http://127.0.0.1:PORTA/dir/ten/at/of-a-string.mjs
 ran /dir/eight/at/inserted.js
 ran /dir/seven/at/later.js
-string /dir/seven/at/of-a-string.mjs
+string /dir/ten/at/of-a-string.mjs
 timer /dir/six/at/of-a-timer.mjs
 done
 -- requests
@@ -29,10 +29,10 @@ A GET /dir/seven/at/later-style.png | accept: image/webp,image/apng,image/svg+xm
 A GET /dir/seven/at/later.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/base-moved.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/seven/at/later.js | accept: */* | referer: http://127.0.0.1:PORTA/base-moved.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/seven/at/later.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-moved.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
-A GET /dir/seven/at/of-a-string.mjs | accept: */* | origin: http://127.0.0.1:PORTA | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
 A GET /dir/six/at/later.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/base-moved.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/six/at/later.js | accept: */* | referer: http://127.0.0.1:PORTA/base-moved.html | sec-fetch-dest: script | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/six/at/later.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/base-moved.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /dir/six/at/of-a-timer.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/six/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
 A GET /dir/six/at/of-eval.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/six/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
 A GET /dir/six/at/of-the-script.mjs | accept: */* | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/dir/six/ | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin
+A GET /dir/ten/at/of-a-string.mjs | accept: */* | origin: http://127.0.0.1:PORTA | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: same-origin

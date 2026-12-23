@@ -157,13 +157,8 @@ static int si_input_is(const dom_document *d, uint32_t x, const char *t) {
 
 static void si_value(js_vm *vm, uint32_t x, vector<char> *out) {
     clear(*out);
-    jv v = js_get(vm, sh_wrap(vm, x), si_atom(vm, "value"));
-    if (!vm->throwing && jv_is_str(v)) js_str_to_utf8(vm, jv_idx(v), out);
-    vm->throwing = 0;
-}
-static void si_value_set(js_vm *vm, uint32_t x, const char *p, size_t n) {
-    jv s = sh_str(vm, p, n);
-    js_set(vm, sh_wrap(vm, x), si_atom(vm, "value"), s);
+    jv v = script_field_value(vm, x);
+    if (jv_is_str(v)) js_str_to_utf8(vm, jv_idx(v), out);
 }
 /* a field a key types text into: a textarea, an input of a text type */
 static int si_editable(const dom_document *d, uint32_t x) {
@@ -371,8 +366,8 @@ static double si_number(js_vm *vm, uint32_t ev, uint32_t field) {
 /* its offsets: its point's from its target's padding box, as the layout has it now; found when first read */
 static void si_offset_fields(js_vm *vm, uint32_t ev) {
     struct js_host *h = vm->host;
-    jv t = idl_field(vm, ev, Event_target);
-    uint32_t target = t != JV_HOLE && jv_is_obj(t) ? sh_node(vm, t, 0) : 0;
+    jv t = script_event_target(vm, ev);
+    uint32_t target = jv_is_obj(t) ? sh_node(vm, t, 0) : 0;
     vm->throwing = 0;
     double x = si_number(vm, ev, SI_FIELD(MouseEvent_clientX)), y = si_number(vm, ev, SI_FIELD(MouseEvent_clientY)), r[4], b[4], ox = x, oy = y;
     if (target && !sh_connected(h->d, target)) target = 0;
@@ -591,8 +586,9 @@ static void si_change_check(js_vm *vm, uint32_t x) {
     if (len(v) == len(h->fvalue) && memcmp(data(v), data(h->fvalue), len(v)) == 0) return;
     sh_fire(vm, x, "change", EV_BUBBLES);
 }
-/* focus from the element that had it (0: none) to x (0: the body), its events in order */
-static void si_focus_move(js_vm *vm, uint32_t from, uint32_t to) {
+/* focus from the element that had it (0: none) to x (0: the body), its events in order; all: an input's text all
+   selected, before it hears of the focus */
+static void si_focus_move(js_vm *vm, uint32_t from, uint32_t to, int all) {
     struct js_host *h = vm->host;
     if (from) {
         si_change_check(vm, from);
@@ -604,37 +600,45 @@ static void si_focus_move(js_vm *vm, uint32_t from, uint32_t to) {
     clear(h->fvalue);
     if (to) {
         if (si_editable(h->d, to)) si_value(vm, to, &h->fvalue);
+        if (all && h->d->node[to].live && script_caret_has(h->d, to) && si_is(h->d, to, "input")) script_caret_all(vm, to);
         si_focus_event(vm, to, "focus", from);
         si_focus_event(vm, to, "focusin", from);
     }
 }
-int script_focus(js_vm *vm, uint32_t x) {
+static int si_focus(js_vm *vm, uint32_t x, int all) {
     struct js_host *h = vm->host;
     if (!si_focusable(vm, x)) return 0;
     uint32_t cur = script_active(vm);
     uint32_t from = h->focus && cur == h->focus ? cur : 0;
     if (from == x) return 0;
-    si_focus_move(vm, from, x);
+    si_focus_move(vm, from, x, all);
     return 1;
 }
+int script_focus(js_vm *vm, uint32_t x) { return si_focus(vm, x, 0); }
 void script_blur(js_vm *vm, uint32_t x) {
     struct js_host *h = vm->host;
     if (!h->focus || script_active(vm) != x) return;
-    si_focus_move(vm, x, 0);
+    si_focus_move(vm, x, 0, 0);
 }
 /* the press's focus: the focusable area the pressed element is in, or none */
 static void si_press_focus(js_vm *vm, uint32_t x) {
-    const dom_document *d = vm->host->d;
-    for (uint32_t y = x; y && y != 1; y = d->node[y].parent)
-        if (si_focusable(vm, y)) { script_focus(vm, y); return; }
+    dom_document *d = vm->host->d;
+    dom_flatten(d);
+    for (uint32_t y = x; y && y != 1; y = dom_flat_parent(d, y))
+        if (si_focusable(vm, y)) {
+            script_focus(vm, y);
+            if (script_caret_has(d, y)) script_caret_end(vm, y);
+            return;
+        }
     if (vm->host->focus) script_blur(vm, script_active(vm));
 }
 /* Tab's move: the next (back: the previous) element of the sequential focus order */
 static void si_tab(js_vm *vm, int back) {
-    const dom_document *d = vm->host->d;
+    dom_document *d = vm->host->d;
     vector<uint32_t> order;
     vector<int> keys;
-    for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1)) {
+    dom_flatten(d);
+    for (uint32_t c = dom_flat_walk(d, 1, 1); c; c = dom_flat_walk(d, c, 1)) {
         if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) continue;
         int t = si_tab_order(vm, c);
         if (t < 0) continue;
@@ -663,7 +667,7 @@ static void si_tab(js_vm *vm, int back) {
     if (at == len(seq)) next = back ? len(seq) - 1 : 0;
     else if (back) { if (at == 0) return; next = at - 1; }
     else { if (at + 1 >= len(seq)) return; next = at + 1; }
-    script_focus(vm, seq[next]);
+    si_focus(vm, seq[next], 1);
 }
 
 /* ---- forms: the form data set (HTML 4.10.21.4) ---- */
@@ -929,8 +933,8 @@ static int si_leaves(const net_loader *l, uint32_t r) {
     if (l->resource[r].outcome != NET_OUTCOME_OK) return 1;
     if (l->resource[r].status == 204 || l->resource[r].status == 205) return 0;
     char type[300], url[512];
-    amb_span t = l->resource[r].type, u = l->resource[r].final_url, b = l->resource[r].body;
-    snprintf(type, sizeof type, "%.*s", (int)t.len, text_ptr(l, t));
+    amb_span u = l->resource[r].final_url, b = l->resource[r].body;
+    if (!net_document_type(l, r, type, sizeof type)) return 0;
     snprintf(url, sizeof url, "%.*s", (int)u.len, text_ptr(l, u));
     return amb_document_shown(b.len ? bytes_ptr(l, b) : "", b.len, type, url);
 }
@@ -1163,13 +1167,14 @@ static void si_reset(js_vm *vm, uint32_t form) {
     struct js_host *h = vm->host;
     if (!dom_of_page(h->d, form) || !sh_fire(vm, form, "reset", EV_BUBBLES | EV_CANCELABLE)) return;
     if (h->pt_armed) script_click_keep(vm);
-    uint32_t root = dom_tree_root(h->d, form);
-    for (uint32_t c = sh_next_in(h->d, root, root); c; c = sh_next_in(h->d, c, root)) {
+    uint32_t top = dom_tree_root(h->d, form);
+    for (uint32_t c = sh_next_in(h->d, top, top); c; c = sh_next_in(h->d, c, top)) {
         if (!sh_is_elem(h->d, c) || si_form_of(h->d, c) != form || (!si_is(h->d, c, "input") && !si_is(h->d, c, "textarea"))) continue;
-        jv w = sh_wrap(vm, c);
+        jv w = sh_wrap(vm, c), was = script_caret_has(h->d, c) ? script_field_value(vm, c) : JV_UNDEF;
         if (idl_field(vm, jv_idx(w), KEPT_value) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_value, JV_HOLE);
         if (idl_field(vm, jv_idx(w), KEPT_edited) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_edited, JV_HOLE);
         if (si_is(h->d, c, "input")) form_reset_checked(h->d, c);
+        if (jv_is_str(was) && !js_str_eq(vm, jv_idx(was), jv_idx(script_field_value(vm, c)))) script_caret_given(vm, c);
     }
     script_custom_reset(vm, form);
 }
@@ -1323,7 +1328,7 @@ static int si_input_event(js_vm *vm, uint32_t x, const char *type, const char *d
     si_set(vm, ev, InputEvent_inputType, sh_cstr(vm, kind));
     return sh_dispatch(vm, x, ev);
 }
-/* text put in at a field's end, as typing does: beforeinput, the value, input. What the
+/* text put in the place of what a field has selected, as typing does: beforeinput, the value, input. What the
    field takes, as Chromium's editing has it: a number field's characters of a number alone
    (0-9 . e E + -), and no more than its maxlength allows (a text field's, a textarea's, in
    UTF-16 code units); a text it takes none of fires no input. The value is the field's own
@@ -1331,8 +1336,6 @@ static int si_input_event(js_vm *vm, uint32_t x, const char *type, const char *d
 static void si_insert(js_vm *vm, uint32_t x, const char *t, size_t n, const char *kind) {
     if (!si_input_event(vm, x, "beforeinput", t, n, strcmp(kind, "insertLineBreak") != 0, kind)) return;
     const dom_document *d = vm->host->d;
-    vector<char> v;
-    if (!script_field_raw(vm, x, &v)) si_value(vm, x, &v);
     int area = si_is(d, x, "textarea"), ty = area ? -1 : form_input_type(d, x);
     for (size_t i = 0; i < n && ty == FORM_NUMBER; i++)
         if (!((t[i] >= '0' && t[i] <= '9') || t[i] == '.' || t[i] == 'e' || t[i] == 'E' || t[i] == '+' || t[i] == '-')) return;
@@ -1343,10 +1346,9 @@ static void si_insert(js_vm *vm, uint32_t x, const char *t, size_t n, const char
         while (q < len(lim) && sh_ws(lim[q])) q++;
         if (q < len(lim) && lim[q] == '+') q++;
         if (q < len(lim) && lim[q] >= '0' && lim[q] <= '9') { mx = 0; while (q < len(lim) && lim[q] >= '0' && lim[q] <= '9' && mx < 1000000000) mx = mx * 10 + (lim[q++] - '0'); }
-        if (mx >= 0 && (long)(si_units(data(v), len(v)) + si_units(t, n)) > mx) return;
+        if (mx >= 0 && (long)(script_caret_rest(vm, x) + si_units(t, n)) > mx) return;
     }
-    append_range(v, t, n);
-    si_value_set(vm, x, data(v), len(v));
+    script_caret_type(vm, x, t, n);
     si_edited(vm, x);
     si_input_event(vm, x, "input", t, n, strcmp(kind, "insertLineBreak") != 0, kind);
 }
@@ -1360,20 +1362,18 @@ static void si_press(js_vm *vm, const si_key *k, uint32_t mods) {
     /* Enter at a link follows it on the key's going down, its keypress not sent (as
        Chromium's anchor does) */
     int link = at && (si_is(d, at, "a") || si_is(d, at, "area")) && sh_attr_z(d, at, "href");
+    int del = strcmp(k->key, "Backspace") == 0 ? -1 : strcmp(k->key, "Delete") == 0 ? 1 : 0;
     if (go && strcmp(k->key, "Tab") == 0) si_tab(vm, (mods & SI_SHIFT) != 0);
     else if (go && k->ch == 13 && link) sh_click_at(vm, at, EV_TRUSTED);
-    else if (go && strcmp(k->key, "Backspace") == 0 && at && si_editable(d, at)) {
-        vector<char> v;
-        if (!script_field_raw(vm, at, &v)) si_value(vm, at, &v);
-        if (len(v) && si_input_event(vm, at, "beforeinput", "", 0, 0, "deleteContentBackward")) {
-            /* the last character, whole: its UTF-8 bytes */
-            size_t e = len(v) - 1;
-            while (e > 0 && ((unsigned char)v[e] & 0xC0) == 0x80) e--;
-            si_value_set(vm, at, data(v), e);
+    else if (go && del && at && si_editable(d, at)) {
+        const char *kind = del < 0 ? "deleteContentBackward" : "deleteContentForward";
+        if (si_input_event(vm, at, "beforeinput", "", 0, 0, kind) && script_caret_delete(vm, at, del)) {
             si_edited(vm, at);
-            si_input_event(vm, at, "input", "", 0, 0, "deleteContentBackward");
+            si_input_event(vm, at, "input", "", 0, 0, kind);
         }
-    } else if (go && k->ch && !(mods & (SI_CTRL | SI_ALT | SI_META))) {
+    } else if (go && at && script_caret_has(d, at) && (mods & SI_CTRL) && (k->key[0] | 32) == 'a' && !k->key[1]) script_caret_all(vm, at);
+    else if (go && at && script_caret_has(d, at) && !(mods & (SI_CTRL | SI_ALT | SI_META)) && script_caret_move(vm, at, k->key, (mods & SI_SHIFT) != 0)) {}
+    else if (go && k->ch && !(mods & (SI_CTRL | SI_ALT | SI_META))) {
         int press = si_key_event(vm, "keypress", k, mods);
         at = script_active(vm);
         if (press && at) {
@@ -1435,20 +1435,6 @@ static uint32_t si_lazy_hit(js_vm *vm, uint32_t x);
 
 /* a click (and a double click's second) where the element's box is: the pointer moved
    there, pressed and released, the click dispatched at the element under it */
-/* whether an event of a type has a listener anywhere: added, or an on* handler */
-static int si_heard(js_vm *vm, const char *type) {
-    uint32_t t = si_atom(vm, type);
-    for (size_t i = 0; i < len(vm->listeners); i++) {
-        js_listener l = vm->listeners[i];
-        if ((l.live || l.attr) && l.type == t) return 1;
-    }
-    char on[40];
-    snprintf(on, sizeof on, "on%s", type);
-    jv w = js_get(vm, jv_obj(vm->global), si_atom(vm, on));
-    jv dv = js_get(vm, sh_wrap(vm, 1), si_atom(vm, on));
-    vm->throwing = 0;
-    return js_is_callable(vm, w) || js_is_callable(vm, dv);
-}
 /* a click at x that needs no layout: the view not up to date (when it is, its point costs
    nothing), x with no element inside it the point could be on, nothing hidden by its
    attribute, and no listener of the pointer's moves between elements. Its events then go
@@ -1461,7 +1447,7 @@ static int si_click_lazy(js_vm *vm, uint32_t x) {
     for (uint32_t y = x; y && y != 1; y = d->node[y].parent) if (sh_attr_z(d, y, "hidden")) return 0;
     static const char *const moves[] = { "pointerover", "pointerenter", "pointerout", "pointerleave", "pointermove",
                                          "mouseover", "mouseenter", "mouseout", "mouseleave", "mousemove" };
-    for (size_t i = 0; i < sizeof moves / sizeof moves[0]; i++) if (si_heard(vm, moves[i])) return 0;
+    for (size_t i = 0; i < sizeof moves / sizeof moves[0]; i++) if (script_heard(vm, moves[i])) return 0;
     return 1;
 }
 static int si_click(js_vm *vm, uint32_t x, int count) {

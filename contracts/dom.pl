@@ -195,7 +195,8 @@ dom_contract(operation(contents_document, [param(document, handle(node))], handl
     [creates(node)], [mutates])).
 %% a node of no parent given to a document with all that is in it, its shadow trees and
 %% its templates' contents (DOM 4.5, adopt); none is logged when it is the document's
-%% already. An insertion into another document's tree does the same first
+%% already. An insertion into another document's tree does the same first. A shadow root
+%% goes with its host alone: wrong_kind
 dom_contract(operation(adopt, [param(document, handle(node)), param(node, handle(node))], status,
     [pre(live(document), stale_handle), pre(live(node), stale_handle), pre(kind_in(document, [document]), wrong_kind),
      pre(kind_in(node, [doctype, element, text, comment, fragment]), wrong_kind), pre(unset(node, parent), has_parent)],

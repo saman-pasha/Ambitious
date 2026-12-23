@@ -6,4 +6,4 @@
 <p id=p>
 <button id=b onclick="this.after(' clicked')">A button</button>
 <img src="../logo.png" alt="">
-<script>p.append(location.search + location.hash, ' ', new URL('x', document.baseURI).pathname.split('/').slice(-2).join('/'));</script>
+<script>document.getElementById('p').append(location.search + location.hash, ' ', new URL('x', document.baseURI).pathname.split('/').slice(-2).join('/'));</script>
