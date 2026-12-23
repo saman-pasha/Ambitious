@@ -1,4 +1,4 @@
-amb_snapshot(dom, 1, 36, 'fnv1a32:a3a1e9a5:11084').
+amb_snapshot(dom, 1, 36, 'fnv1a32:f40ca405:11281').
 dom_node(n(1,1,0),document).
 dom_first_child(n(1,1,0),n(1,13,0)).
 dom_node(n(1,2,0),element).
