@@ -28,8 +28,17 @@ while read -r w; do
   parents+=(-p "$c"); state="$state $p=$c"; list="$list
 - $p: \`$c\` ($what; $(git rev-list --count origin/main.."$h") commits past main)"
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
+# branches that no worktree has checked out, with commits that are neither on main nor in what is already listed
+while read -r b h; do
+  [ "$b" = main ] || git merge-base --is-ancestor "$h" origin/main && continue
+  git worktree list --porcelain | grep -qx "branch refs/heads/$b" && continue
+  parents+=(-p "$h"); state="$state $b=$h"; list="$list
+- $b: \`$h\` (a branch kept aside; $(git rev-list --count origin/main.."$h") commits past main)"
+done < <(git for-each-ref --format='%(refname:short) %(objectname)' refs/heads)
 # the briefs and scripts: text, of the scratchpad's top and of the probes' folders
-rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f45b/*.py f45b/*.sh f47/*.py f47/*.sh inv/gen.js inv/ask.js inv/missing.txt inv/claims.html inv/shadow.html briefs/* fetch/*.sh fetch/*.js fetch/*.py fetch/*.html fetch/react/r1?.html sec/*.py sec/*.html briefs/*/* *.patch prof/*.py prof/*.sh f48b/*.py f48b/*.sh f48b/large.txt f49/*.c f49/t/* pd/*.py pd/*.sh cicache/*.py; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed '/^ *Co-Authored-By:/d' "$f" > "$D/tree/session/$f"; done; cd $M
+rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f45b/*.py f45b/*.sh f47/*.py f47/*.sh inv/gen.js inv/ask.js inv/missing.txt inv/claims.html inv/shadow.html briefs/* fetch/*.sh fetch/*.js fetch/*.py fetch/*.html fetch/react/r1?.html sec/*.py sec/*.html briefs/*/* *.patch prof/*.py prof/*.sh f48b/*.py f48b/*.sh f48b/large.txt f49/*.c f49/t/* pd/*.py pd/*.sh cicache/*.py; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed -e '/^ *Co-Authored-By:/d' -e 's/[A-Za-z0-9._-]*@\(gmail\|yahoo\|hotmail\|outlook\|icloud\)\.com//g' "$f" > "$D/tree/session/$f"; done; cd $M
+# the measurements: an archive a folder, made by pause/evidence.py (which leaves out what holds an address or a key)
+[ -d $S/pause/evidence ] && mkdir -p $D/tree/session/evidence && cp $S/pause/evidence/*.tar.xz $D/tree/session/evidence/
 sum=$(cd $D/tree && find . -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-40)
 [ "$state $sum" = "$(cat $D/state 2>/dev/null)" ] && { echo "safety copy: nothing new since the last"; exit 0; }
 cat > $D/tree/README.md <<EOT
@@ -41,6 +50,7 @@ nothing is developed here, and this branch can be deleted once its packages are 
 As of $now, main at \`$(git rev-parse --short origin/main)\`:
 $list
 
+$([ -f $S/PAUSED.md ] && echo "**The work is paused** (at the user's word, 2026-12-23): \`session/PAUSED.md\` says where each package stopped, what is known to be wrong, and what comes next." && echo)
 To take one up again: \`git fetch origin $B\`, then \`git worktree add -b NAME ../NAME HASH\`.
 The packages' briefs and the scripts they use are in \`session/\`.
 EOT
