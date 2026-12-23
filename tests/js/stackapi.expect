@@ -1,0 +1,87 @@
+limit default: 10
+limit number 0: 0 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number 1: 1 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number 2: 2 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number 2.9: 2 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number -1: 0 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number 0: 0 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number NaN: 0 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit Inf: 5 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number -Infinity: 0 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit number 10000000000: 5 string stack,message get,set,enumerable,configurable falsetrueundefined
+limit string 2: no undefined stack,message get,set,enumerable,configurable falsetrueundefined
+limit object null: no undefined stack,message get,set,enumerable,configurable falsetrueundefined
+limit undefined undefined: no undefined stack,message get,set,enumerable,configurable falsetrueundefined
+limit boolean true: no undefined stack,message get,set,enumerable,configurable falsetrueundefined
+limit object [object Object]: no undefined stack,message get,set,enumerable,configurable falsetrueundefined
+limit object [object Object]: no undefined stack,message get,set,enumerable,configurable falsetrueundefined
+limit bigint 2: no undefined stack,message get,set,enumerable,configurable falsetrueundefined
+limit deleted: undefined stack,message
+limit getter: undefined stack,message 0
+limit inherited: string stack,message
+cst limit string: undefined stack get,set,enumerable,configurable falsetrueundefined
+cst limit 0: Error stack get,set,enumerable,configurable falsetrueundefined
+new limit 0: Error: zero
+on TypeError: true
+cst skip undefined: Error | at c (stackapi.js:22:96) | at b (stackapi.js:22:54) | at a (stackapi.js:22:25) | at stackapi.js:23:182
+cst skip null: Error | at c (stackapi.js:22:96) | at b (stackapi.js:22:54) | at a (stackapi.js:22:25) | at stackapi.js:23:182
+cst skip a: Error | at stackapi.js:23:182
+cst skip b: Error | at a (stackapi.js:22:25) | at stackapi.js:23:182
+cst skip c: Error | at b (stackapi.js:22:54) | at a (stackapi.js:22:25) | at stackapi.js:23:182
+cst skip other: Error
+cst skip 5: Error | at c (stackapi.js:22:96) | at b (stackapi.js:22:54) | at a (stackapi.js:22:25) | at stackapi.js:23:182
+cst skip x: Error | at c (stackapi.js:22:96) | at b (stackapi.js:22:54) | at a (stackapi.js:22:25) | at stackapi.js:23:182
+cst skip [object Object]: Error | at c (stackapi.js:22:96) | at b (stackapi.js:22:54) | at a (stackapi.js:22:25) | at stackapi.js:23:182
+cst skip Error: Error
+cst skip Q: Error
+cst rec: Error | at r (stackapi.js:24:50) | at r (stackapi.js:24:50) | at r (stackapi.js:24:50) | at stackapi.js:24:123
+cst returns: undefined
+cst skip native: Error | at stackapi.js:26:61
+cst new N: Error | at stackapi.js:27:72
+cst new M: Error | at new M (stackapi.js:27:88) | at stackapi.js:27:128
+cst new M name: MM | at new M (stackapi.js:27:88) | at stackapi.js:27:208 | at stackapi.js:27:225
+calls at construction: 0
+prepared: P:a
+calls: 1 true,2,true,true,true,[object Object],CallSite
+calls again: 1
+cst calls before read: 1
+cst prepared: P:
+  : 2 true,2,false,true,true,[object Object],CallSite
+prepare returns 5: number 5 get,set,enumerable,configurable falsetrueundefined
+prepare returns undefined: undefined get,set,enumerable,configurable falsetrueundefined
+prepare returns sites: true true
+constructed: ok
+prepare threw: in prepare
+prepare 5: Error: m | at stackapi.js:40:44
+prepare null: Error: m | at stackapi.js:41:47
+set between: after
+set after: after
+prepare nested: Error: inner 1 | at Error.prepareStackTrace (stackapi.js:43:66) | at stackapi.js:43:151
+  n: 1
+prepare getter: got 2
+engine error: Cannot read properties of null (reading 'x') 1
+TypeError.prepare: TypeError: m | at stackapi.js:46:110
+proto keys: constructor,getColumnNumber,getEnclosingColumnNumber,getEnclosingLineNumber,getEvalOrigin,getFileName,getFunction,getFunctionName,getLineNumber,getMethodName,getPosition,getPromiseIndex,getScriptNameOrSourceURL,getScriptHash,getThis,getTypeName,isAsync,isConstructor,isEval,isNative,isPromiseAll,isToplevel,toString
+own keys: 
+attrs: {"writable":false,"enumerable":false,"configurable":false}
+len: 0getThis
+tag: [object Object]
+ctor: function CallSite() { [native code] }
+proto of proto: true
+extensible: true false
+bad receiver: TypeError: CallSite method getThis expects CallSite as receiver
+bad receiver toString: TypeError: CallSite method toString expects CallSite as receiver
+plain: getThis=GLOBAL getTypeName=null getFunction=fn plain getFunctionName=plain getMethodName=null getFileName=stackapi.js getLineNumber=60 getColumnNumber=38 getEvalOrigin=undefined isToplevel=true isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=60 getEnclosingColumnNumber=17 getPosition=8280 toString=plain (stackapi.js:60:38)
+strict: getThis=undefined getTypeName=null getFunction=undefined getFunctionName=null getMethodName=null getFileName=stackapi.js getLineNumber=60 getColumnNumber=141 getEvalOrigin=undefined isToplevel=true isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=60 getEnclosingColumnNumber=106 getPosition=8383 toString=stackapi.js:60:141
+method: getThis=obj [object Object] getTypeName=Object getFunction=fn m getFunctionName=m getMethodName=m getFileName=stackapi.js getLineNumber=61 getColumnNumber=28 getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=61 getEnclosingColumnNumber=15 getPosition=8442 toString=Object.m (stackapi.js:61:28)
+getter: getThis=obj [object Object] getTypeName=Object getFunction=fn get g getFunctionName=get g getMethodName=g getFileName=stackapi.js getLineNumber=61 getColumnNumber=70 getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=61 getEnclosingColumnNumber=53 getPosition=8484 toString=get g (stackapi.js:61:70)
+ctor: getThis=undefined getTypeName=null getFunction=undefined getFunctionName=C getMethodName=null getFileName=stackapi.js getLineNumber=62 getColumnNumber=38 getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=true isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=62 getEnclosingColumnNumber=13 getPosition=8598 toString=new C (stackapi.js:62:38)
+static: getThis=undefined getTypeName=Function getFunction=undefined getFunctionName=st getMethodName=st getFileName=stackapi.js getLineNumber=62 getColumnNumber=83 getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=62 getEnclosingColumnNumber=69 getPosition=8643 toString=C.st (stackapi.js:62:83)
+native: getThis=undefined getTypeName=Array getFunction=undefined getFunctionName=map getMethodName=map getFileName=null getLineNumber=null getColumnNumber=null getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=null getScriptHash= getEnclosingLineNumber=null getEnclosingColumnNumber=null getPosition=0 toString=Array.map (<anonymous>)
+eval: getThis=GLOBAL getTypeName=null getFunction=undefined getFunctionName=eval getMethodName=null getFileName=undefined getLineNumber=1 getColumnNumber=1 getEvalOrigin=eval at <anonymous> (stackapi.js:64:16) isToplevel=true isEval=true isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=undefined getScriptHash=5614206ccb2395be31e71585125303f902d5fbf6b8b636e1416e3375f7597c6d getEnclosingLineNumber=1 getEnclosingColumnNumber=1 getPosition=0 toString=eval (eval at <anonymous> (stackapi.js:64:16), <anonymous>:1:1)
+eval sourceURL: getThis=GLOBAL getTypeName=null getFunction=undefined getFunctionName=eval getMethodName=null getFileName=undefined getLineNumber=1 getColumnNumber=1 getEvalOrigin=zz.js isToplevel=true isEval=true isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=zz.js getScriptHash=9c3e437ad108fbe9c99b2a0c99425e045f228c3f086018b446ed3976f2cb93fb getEnclosingLineNumber=1 getEnclosingColumnNumber=1 getPosition=0 toString=eval (zz.js:1:1)
+Function: getThis=GLOBAL getTypeName=null getFunction=fn anonymous getFunctionName=eval getMethodName=null getFileName=undefined getLineNumber=3 getColumnNumber=8 getEvalOrigin=eval at <anonymous> (stackapi.js:64:145) isToplevel=true isEval=true isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=undefined getScriptHash=b6e5571f02053da76761230f752fc02acb0a49337e8c85f82affb4bd941bcd07 getEnclosingLineNumber=1 getEnclosingColumnNumber=2 getPosition=32 toString=eval (eval at <anonymous> (stackapi.js:64:145), <anonymous>:3:8)
+number this: getThis=obj [object Number] getTypeName=Number getFunction=fn f getFunctionName=f getMethodName=null getFileName=stackapi.js getLineNumber=65 getColumnNumber=46 getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=65 getEnclosingColumnNumber=24 getPosition=9025 toString=Number.f (stackapi.js:65:46)
+strict number this: getThis=undefined getTypeName=Number getFunction=undefined getFunctionName=f getMethodName=null getFileName=stackapi.js getLineNumber=65 getColumnNumber=148 getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=false isAsync=false isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=65 getEnclosingColumnNumber=112 getPosition=9127 toString=Number.f (stackapi.js:65:148)
+async: getFunctionName=outer getMethodName=null getFileName=stackapi.js getLineNumber=66 getColumnNumber=117 getEvalOrigin=undefined isToplevel=true isEval=false isNative=false isConstructor=false isAsync=true isPromiseAll=false getPromiseIndex=null getScriptNameOrSourceURL=stackapi.js getScriptHash=04d513322e8e711c16b4e3cef786233564eaf69f652316791f96f6669d3286b8 getEnclosingLineNumber=66 getEnclosingColumnNumber=104 getPosition=9281 toString=async outer (stackapi.js:66:117)
+async all: getFunctionName=all getMethodName=all getFileName=null getLineNumber=null getColumnNumber=null getEvalOrigin=undefined isToplevel=false isEval=false isNative=false isConstructor=false isAsync=true isPromiseAll=true getPromiseIndex=1 getScriptNameOrSourceURL=null getScriptHash= getEnclosingLineNumber=null getEnclosingColumnNumber=null getPosition=1 toString=async Promise.all (index 1)

@@ -1,0 +1,76 @@
+nonenum other name: at Object.f (stackskip.js)
+nonenum nameless: at Object.defineProperty.value (stackskip.js)
+enum other name: at Object.f [as k] (stackskip.js)
+nonenum getter: at Object.f (stackskip.js)
+enum getter: at Object.f [as k] (stackskip.js)
+class method two: at A.m (stackskip.js)
+class method moved: at A.m [as z] (stackskip.js)
+two keys: at Object.f (stackskip.js)
+three keys: at Object.f (stackskip.js)
+same key twice in chain: at Object.f [as a] (stackskip.js)
+two keys in chain: at Object.f (stackskip.js)
+symbol only: at Object.f (stackskip.js)
+index only: at Object.f (stackskip.js)
+array element: at Array.f (stackskip.js)
+proxy: at Proxy.f (stackskip.js)
+proxy proto: at Object.f (stackskip.js)
+global: at f (stackskip.js)
+globalThis.: at f (stackskip.js)
+primitive: at String.f [as zz] (stackskip.js)
+number.call: at Number.f (stackskip.js)
+bool: at Boolean.f (stackskip.js)
+sym: at Symbol.f (stackskip.js)
+big: at BigInt.f (stackskip.js)
+in class instance: at F2.f [as q] (stackskip.js)
+null proto: at Object.f [as q] (stackskip.js)
+date: at Date.f [as q] (stackskip.js)
+map: at Map.f [as q] (stackskip.js)
+ext map: at MM.f [as q] (stackskip.js)
+arr: at Array.f [as q] (stackskip.js)
+err: at TypeError.f [as q] (stackskip.js)
+fn: at Function.f [as q] (stackskip.js)
+arrow fn: at Function.f [as q] (stackskip.js)
+bound: at Function.f [as q] (stackskip.js)
+args: at Arguments.f [as q] (stackskip.js)
+class: at KK.f [as q] (stackskip.js)
+regexp: at RegExp.f [as q] (stackskip.js)
+promise: at Promise.f [as q] (stackskip.js)
+math: at Math.f [as q] (stackskip.js)
+u8: at Uint8Array.f [as q] (stackskip.js)
+ab: at ArrayBuffer.f [as q] (stackskip.js)
+weakref: at WeakRef.f [as q] (stackskip.js)
+intl: at NumberFormat.f [as q] (stackskip.js)
+gen: at gn.f [as q] (stackskip.js)
+reflect: at Reflect.f [as q] (stackskip.js)
+new Number: at Number.f [as q] (stackskip.js)
+global Object: at Function.f [as q] (stackskip.js)
+Reflect.construct(Error,[],F): 
+Reflect.construct(Error,[],Error): 
+Reflect.construct(Error,[],bound): 
+Reflect.construct(Error,[],proxy): 
+E1: 
+E2: 
+E3: 
+E3 in E3: 
+old style: 
+old apply: 
+Error in map: 
+new Proxy(Error): 
+bound Error: 
+bound Error call: 
+Error.call: 
+AggregateError: 
+AggregateError(): 
+cst proxy: invalid_argument
+cst fn: string
+cst bound: string
+redefined: own true
+made enumerable: stack 
+made data: {"value":5,"writable":false,"enumerable":false,"configurable":true}
+cst over fixed: Cannot redefine property: stack
+cst over accessor: string 
+cst over enumerable:  false
+spread: 
+assign: 
+json: {}
+for in: 

@@ -460,6 +460,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
         html_set_scripting(scripts);
         html_set_srcdoc(srcdoc);
         html_parse_bytes(&fs->p[i], &fs->d[i], data(body), len(body), type, strlen(type), is_file);
+        script_places(&fs->vm[i]);
         html_set_srcdoc(0);
         html_set_scripting(1);
         if (fs->p[i].encoding_len > 1 && scripts) {
