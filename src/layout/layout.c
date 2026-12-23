@@ -4666,7 +4666,7 @@ static void lay_placeholder(LCTX, uint32_t b, uint32_t el, const lay_style *es) 
        box's 3px above it; a textarea's its margin box's bottom */
     {
         double ch = t->box[b].h, bottom = ch + t->box[b].pb + t->box[b].bb, above = 0, below = 0;
-        int k = input ? lay_input_kind(d, el) : LI_TEXT;
+        int k = input ? lay_input_kind(d, el) : LI_TEXT, lines = textarea;
         double widest = 0;
         long rows = 1;
         string unused;
@@ -4675,9 +4675,18 @@ static void lay_placeholder(LCTX, uint32_t b, uint32_t el, const lay_style *es) 
         if (textarea) t->box[b].baseline = bottom + t->box[b].mb;
         else if (input && (k == LI_CHECK || k == LI_RADIO || k == LI_RANGE)) t->box[b].baseline = bottom;
         else if (input && k == LI_COLOR) t->box[b].baseline = bottom - 6;
-        else if (select && lay_select(LARGS, el, es, &widest, &unused, &rows)) t->box[b].baseline = bottom - 3;
-        else if (select) t->box[b].baseline = (ch - (es->asc + es->desc)) / 2 + es->asc;
+        else if (select && lay_select(LARGS, el, es, &widest, &unused, &rows)) { t->box[b].baseline = bottom - 3; lines = 1; }
+        else if (select) {
+            /* a drop-down's text in the middle of it, no higher than the 1px its theme has above it */
+            double mid = (ch - (es->asc + es->desc)) / 2, top = LAY_X(el).app_none ? 0 : 1;
+            t->box[b].baseline = (mid > top ? mid : top) + es->asc;
+        }
         else t->box[b].baseline = (ch - es->lh) / 2 + above;
+        /* a block-level one's, for what takes its content's baselines (a flex row, a grid, a cell, an inline-block): its
+           text's, as in a line; its first and last lines' of a textarea or a list box, none of theirs an inline-block's;
+           none of a check box, a radio button or a range (measured) */
+        t->box[b].has_lbaseline = lines ? 2 : input && (k == LI_CHECK || k == LI_RADIO || k == LI_RANGE) ? 0 : 1;
+        t->box[b].lbaseline = lines ? above : t->box[b].baseline;
     }
     lay_style ps = *es;
     string txt;
@@ -4980,7 +4989,7 @@ static void lay_theme(LCTX, uint32_t b, uint32_t el) {
 static void lay_control_line(LCTX, uint32_t b, uint32_t el, const lay_style *ps, const char *s, size_t n, double x, double y, int center) {
     double tw = amb_text_width(f, ps->face, ps->fs, s, n) + ps->ls * (double)lay_cps(s, n);
     double lh = y < 0 ? t->box[b].h : ps->lh, base = 0, below = 0;
-    if (y < 0) { base = (lh - (ps->asc + ps->desc)) / 2 + ps->asc; y = 0; }
+    if (y < 0) { base = lay_is_named(d, el, "select") ? t->box[b].baseline : (lh - (ps->asc + ps->desc)) / 2 + ps->asc; y = 0; }
     else lay_leading(lh, ps->asc, ps->desc, &base, &below);
     layout_line_h lnh = line_new(t);
     uint32_t ln = lnh.index;
@@ -5120,6 +5129,10 @@ static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int d
         return t->box[b].has_baseline;
     }
     if (t->box[b].kind == LAYOUT_BOX_KIND_TABLE) return lay_table_baseline(t, b, y, 0);
+    if (t->box[b].kind == LAYOUT_BOX_KIND_REPLACED && (t->box[b].has_lbaseline == 1 || (t->box[b].has_lbaseline && !t->box[b].first_line))) {
+        *y = t->box[b].lbaseline;     /* a form control's (lay_placeholder) */
+        return 1;
+    }
     if (t->box[b].first_line) { *y = t->line[t->box[b].first_line].y + t->line[t->box[b].first_line].baseline; return 1; }
     if (depth > 32) return 0;
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) {
@@ -5141,6 +5154,10 @@ static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int
     }
     if (t->box[b].kind == LAYOUT_BOX_KIND_TABLE) return !ib && lay_table_baseline(t, b, y, 1);
     uint32_t ln = t->box[b].last_line;
+    if (t->box[b].kind == LAYOUT_BOX_KIND_REPLACED && t->box[b].has_lbaseline) {
+        if (ib && t->box[b].has_lbaseline == 2) return 0;
+        if (t->box[b].has_lbaseline == 1 || !ln) { *y = t->box[b].lbaseline; return 1; }
+    }
     if (ln) { *y = t->line[ln].y + t->line[ln].baseline; return 1; }
     if (depth > 32) return 0;
     int found = 0;
@@ -7806,8 +7823,9 @@ typedef struct lay_tspan { lay_tcon c; uint32_t col, span; } lay_tspan;
    the height of its content as it was measured, its edges with it (h), its baseline from its border box's top (base;
    negative: none, or its content does not stand on it), its border box's final width and height (fw, fh), its borders (top,
    right, bottom, left: a collapsing table's halves of the edges about it, else its own); how its content is aligned (va:
-   VA_BASELINE, VA_TOP, VA_MIDDLE or VA_BOTTOM), whether it takes percentages of its height (asks), it is of the other axis
-   (ortho), it is laid out again at its final size (again) */
+   VA_BASELINE, VA_TOP, VA_MIDDLE or VA_BOTTOM), whether it takes percentages of its height (asks: 1 where it is higher in the
+   end than it was measured, 2 always, its own height a length), it is of the other axis (ortho), it is laid out again at its
+   final size (again) */
 typedef struct lay_cell {
     uint32_t el, sec, row, col, span, rspan, box, a0, a1;
     lay_lu h, base, fw, fh, b[4];
@@ -9041,6 +9059,11 @@ static lay_lu lay_tcols_place(const vector<lay_tcon> *con, const vector<lay_lu> 
     }
     return off;
 }
+/* a column of the table is taken out */
+static int lay_tcols_gone(const vector<lay_tcon> *con) {
+    for (size_t k = 0; k < len(*con); k++) if (at(*con, k).gone) return 1;
+    return 0;
+}
 /* the table's used border-box width and its columns' sizes (sizes) and places (coff, csz: those taken out of no size):
    one it is given, its own, its ratio's of a definite height, or fit-content between its grid's min- and max-content
    widths (Blink's ComputeAssignableTableInlineSize), its limits holding any but the given one; never under its grid's
@@ -9124,7 +9147,7 @@ static void lay_table_captions(LCTX, uint32_t b, double bw, const vector<uint32_
 static void lay_table_boxes(LCTX, uint32_t b, double cbw, LTM) {
     for (size_t k = 0; k < len(*tcols); k++) {
         lay_tcol tc = at(*tcols, k);
-        if (tc.col0 >= len(*con)) continue;
+        if (len(*con) && tc.col0 >= len(*con)) continue;
         uint32_t parent = tc.group >= 0 ? at(*tcols, (size_t)tc.group).box : b;
         if (!parent) continue;
         lay_style ks;
@@ -9245,7 +9268,7 @@ static void lay_tcell_box(LCTX, uint32_t b, size_t ci, double cbw, const vector<
     lay_tscroll = ti->sized || h.unit == LAY_PX ? c.el : 0;
     if (c.ortho) lay_tcell_ortho(LARGS, cb, c.el, sw, cf, tf);
     else lay_flow_root(LARGS, cb, c.el, -1);
-    c.asks = lay_asked && (ti->sized || h.unit == LAY_PX);
+    c.asks = (uint8_t)(!lay_asked ? 0 : h.unit == LAY_PX ? 2 : ti->sized != 0);
     lay_asked = asked;
     lay_tscroll = scrolls;
     c.a1 = (uint32_t)len(*ab);
@@ -9328,6 +9351,7 @@ static void lay_tcells_fit(LCTX, const vector<lay_lu> *coff, const vector<lay_lu
         lay_cell c = at(*cells, k);
         c.fw = lay_tcell_w(&c, coff, csz);
         c.fh = lay_tcell_h(data(*rows), c.row, c.rspan, vs);
+        if (c.asks == 1 && c.fh <= c.h) c.asks = 0;
         c.again = !c.ortho && (c.asks || lay_lu_px(c.fw) != t->box[c.box].avail);
         t->box[c.box].avail = lay_lu_px(c.fw);
         if (c.again) again++;
@@ -9361,14 +9385,27 @@ static double lay_edge_less(double a, double *over) {
     return a - v;
 }
 /* the cell cb's edges held to its border box's width w, which a column of a fixed layout, or one taken out, may have less
-   than: those at the right give way first */
-static void lay_tcell_squeeze(layout_tree *t, uint32_t cb, double w) {
-    double over = lay_bw(t, cb) - w;
+   than, and to its height h, which rows taken out may have: those at the right and the bottom give way first, and what the
+   borders at the left and the top give way goes to the padding there (the end's then less than none), so that its content
+   stays where it was laid out (measured) */
+static void lay_tcell_squeeze(layout_tree *t, uint32_t cb, double w, double h) {
+    double over = lay_bw(t, cb) - w, s0 = t->box[cb].bl + t->box[cb].pl, s1 = t->box[cb].bt + t->box[cb].pt;
+    if (over >= 0.001) {
+        double pr = lay_edge_less(t->box[cb].pr, &over);
+        t->box[cb].br = lay_edge_less(t->box[cb].br, &over);
+        double pl = lay_edge_less(t->box[cb].pl, &over);
+        t->box[cb].bl = lay_edge_less(t->box[cb].bl, &over);
+        t->box[cb].pl = s0 - t->box[cb].bl;
+        t->box[cb].pr = pr + pl - t->box[cb].pl;
+    }
+    over = s1 + t->box[cb].h + t->box[cb].pb + t->box[cb].bb - h;
     if (over < 0.001) return;
-    t->box[cb].pr = lay_edge_less(t->box[cb].pr, &over);
-    t->box[cb].br = lay_edge_less(t->box[cb].br, &over);
-    t->box[cb].pl = lay_edge_less(t->box[cb].pl, &over);
-    t->box[cb].bl = lay_edge_less(t->box[cb].bl, &over);
+    double pb = lay_edge_less(t->box[cb].pb, &over);
+    t->box[cb].bb = lay_edge_less(t->box[cb].bb, &over);
+    double pt = lay_edge_less(t->box[cb].pt, &over);
+    t->box[cb].bt = lay_edge_less(t->box[cb].bt, &over);
+    t->box[cb].pt = s1 - t->box[cb].bt;
+    t->box[cb].pb = pb + pt - t->box[cb].pt;
 }
 /* the groups, rows and cells in their places in the content box, cbw wide: a group at the spacing's inset, its rows across it,
    each cell at its column (from the right in a right-to-left table), its content where it is aligned in it */
@@ -9408,16 +9445,16 @@ static void lay_table_place(LCTX, double cbw, const vector<lay_lu> *coff, LTM) {
         }
         t->box[cb].h = inner > 0 ? inner : 0;
         double w = lay_lu_px(c.fw), x = c.col < len(*coff) ? lay_lu_px(at(*coff, c.col)) - hs : 0;
-        lay_tcell_squeeze(t, cb, w);
-        if (tr.gone) t->box[cb].bt = t->box[cb].pt = t->box[cb].pb = t->box[cb].bb = 0;
+        lay_tcell_squeeze(t, cb, w, lay_lu_px(c.fh));
         lay_place(t, cb, ti->rtl ? gw - x - w : x, 0);
         /* one of a row or of columns taken out is not drawn, whatever its content's visibility */
         if (tr.gone || (c.fw == 0 && c.col < len(*con) && at(*con, c.col).gone)) lay_hide_tree(t, cb, 0);
     }
 }
 /* the cols' and colgroups' places: their columns, across the row groups of any height; one taken out of no size, and at the
-   grid's top a colgroup whose columns all are, with its cols (measured) */
-static void lay_tcols_boxes(LCTX, double cbw, const vector<lay_lu> *coff, const vector<lay_lu> *csz, LTM) {
+   table's top (its captions with it) a colgroup whose columns all are, with its cols, and the cols of a table of no cells
+   (measured) */
+static void lay_tcols_boxes(LCTX, uint32_t b, double cbw, const vector<lay_lu> *coff, const vector<lay_lu> *csz, LTM) {
     lay_lu y0 = -1, y1 = 0;
     size_t nc = len(*coff);
     for (size_t k = 0; k < len(*secs); k++) {
@@ -9427,6 +9464,7 @@ static void lay_tcols_boxes(LCTX, double cbw, const vector<lay_lu> *coff, const 
         y1 = sg.y + sg.h;
     }
     if (y0 < 0) y0 = y1 = 0;
+    double top = -t->box[b].bt - t->box[b].pt - t->box[b].cap_top;
     vector<uint8_t> off;
     vector<double> xs, ys;
     for (size_t k = 0; k < len(*tcols); k++) {
@@ -9435,12 +9473,16 @@ static void lay_tcols_boxes(LCTX, double cbw, const vector<lay_lu> *coff, const 
         push(ys, 0.0);
         push(off, (uint8_t)0);
         if (!tc.box) continue;
+        if (!nc) {
+            if (tc.group < 0) lay_place(t, tc.box, -t->box[b].bl - t->box[b].pl, top);
+            continue;
+        }
         size_t c0 = tc.col0, c1 = tc.col0 + (tc.span ? tc.span : 1) - 1;
         if (c1 >= nc) c1 = nc - 1;
         int gone = 1;
         for (size_t c = c0; c <= c1; c++) if (!at(*con, c).gone) gone = 0;
         off[k] = (uint8_t)(gone && (tc.is_group || (tc.group >= 0 && at(off, (size_t)tc.group))));
-        double x = lay_lu_px(at(*coff, c0)), w = gone ? 0 : lay_lu_px(at(*coff, c1) + at(*csz, c1) - at(*coff, c0)), y = at(off, k) ? 0 : lay_lu_px(y0);
+        double x = lay_lu_px(at(*coff, c0)), w = gone ? 0 : lay_lu_px(at(*coff, c1) + at(*csz, c1) - at(*coff, c0)), y = at(off, k) ? top : lay_lu_px(y0);
         if (ti->rtl) x = cbw - x - w;
         xs[k] = x;
         ys[k] = y;
@@ -9512,18 +9554,22 @@ static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double 
     lay_table_margins(t, b, s, cw, bw, rtl);
     lay_table_captions(LARGS, b, bw, &caps, &capb);
     lay_table_boxes(LARGS, b, cbw, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
-    if (len(con)) lay_tcols_place(&con, &sizes, ti.hs, 0, &coff0, &csz0);
+    double rw = bw - z.ie;    /* what its ratio's height is of: its grid's width, no column taken out (measured) */
+    if (len(con)) {
+        lay_lu full = lay_tcols_place(&con, &sizes, ti.hs, 0, &coff0, &csz0) + ti.hs;
+        if (lay_tcols_gone(&con)) rw = lay_lu_px(full);
+    }
     for (size_t ci = 0; ci < len(cells); ci++)
         lay_tcell_box(LARGS, b, ci, cbw, &coff0, &csz0, &spans, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
     /* the height its content box is to have (quirks mode: a table of no row groups takes none) */
-    double h = k->fh >= 0 ? k->fh - t->box[b].cap_top - t->box[b].cap_bottom : lay_hold_h(&z, z.h >= 0 ? z.h : z.rw > 0 ? lay_ratio_h(&z, bw - z.ie) : 0);
+    double h = k->fh >= 0 ? k->fh - t->box[b].cap_top - t->box[b].cap_bottom : lay_hold_h(&z, z.h >= 0 ? z.h : z.rw > 0 ? lay_ratio_h(&z, rw) : 0);
     lay_lu want = lay_lu_d(h) - lay_lu_d(z.be);
     if (want < 0 || (lay_quirks && !len(secs))) want = 0;
     double least;
     t->box[b].h = lay_lu_px(lay_table_heights(LARGS, want, &least, &spans, &secs, &rows, &ti));
     lay_tcells_fit(LARGS, &coff, &csz, &rows, &cells, ti.vs);
     lay_table_place(LARGS, cbw, &coff, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
-    lay_tcols_boxes(LARGS, cbw, &coff, &csz, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    lay_tcols_boxes(LARGS, b, cbw, &coff, &csz, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
     lay_table_capped(LARGS, b, &caps, &capb);
     if (ti.collapse && ti.epr) lay_table_cborders(LARGS, b, cbw, &edges, &ti, &secs, &rows, &coff, &csz);
     lay_tleast = least + z.be + t->box[b].cap_top + t->box[b].cap_bottom;

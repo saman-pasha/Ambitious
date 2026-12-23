@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>baselines of block-level controls</title>
+<!-- CSS 2.1, 10.8 and CSS Align 3, 9: the baselines form controls and replaced elements give flex rows, grids, table cells and inline-blocks as their blocks (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 12px/15px monospace }
+.p1 b { font-weight:400 }
+.p1 .case { position:absolute;width:250px }
+</style></head><body>
+<!-- each in a flex row, a grid, a cell, an inline-block, a flex row of last baselines, a line -->
+<section class="p1">
+<!-- text flex -->
+<div class="case" id="k1" style="left:5px;top:0px"><div id="p1" style="display:flex;align-items:baseline"><b id="a1">aa</b><input id="x1" value="xy" size=4></div></div>
+<!-- text grid -->
+<div class="case" id="k2" style="left:265px;top:0px"><div id="p2" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a2">aa</b><input id="x2" value="xy" size=4></div></div>
+<!-- text cell -->
+<div class="case" id="k3" style="left:525px;top:0px"><div id="p3" style="display:table"><div style="display:table-cell"><b id="a3">aa</b></div><div style="display:table-cell"><input id="x3" style="display:block" value="xy" size=4></div></div></div>
+<!-- text ib -->
+<div class="case" id="k4" style="left:785px;top:0px"><div id="p4"><b id="a4">aa</b><span style="display:inline-block"><input id="x4" style="display:block" value="xy" size=4></span></div></div>
+<!-- text flexlast -->
+<div class="case" id="k5" style="left:1045px;top:0px"><div id="p5" style="display:flex;align-items:last baseline"><b id="a5">aa<br>bb</b><input id="x5" value="xy" size=4></div></div>
+<!-- text plain -->
+<div class="case" id="k6" style="left:1305px;top:0px"><div id="p6"><b id="a6">aa</b><input id="x6" value="xy" size=4></div></div>
+<!-- empty flex -->
+<div class="case" id="k7" style="left:5px;top:110px"><div id="p7" style="display:flex;align-items:baseline"><b id="a7">aa</b><input id="x7" size=4></div></div>
+<!-- empty grid -->
+<div class="case" id="k8" style="left:265px;top:110px"><div id="p8" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a8">aa</b><input id="x8" size=4></div></div>
+<!-- empty cell -->
+<div class="case" id="k9" style="left:525px;top:110px"><div id="p9" style="display:table"><div style="display:table-cell"><b id="a9">aa</b></div><div style="display:table-cell"><input id="x9" style="display:block" size=4></div></div></div>
+<!-- empty ib -->
+<div class="case" id="k10" style="left:785px;top:110px"><div id="p10"><b id="a10">aa</b><span style="display:inline-block"><input id="x10" style="display:block" size=4></span></div></div>
+<!-- empty flexlast -->
+<div class="case" id="k11" style="left:1045px;top:110px"><div id="p11" style="display:flex;align-items:last baseline"><b id="a11">aa<br>bb</b><input id="x11" size=4></div></div>
+<!-- empty plain -->
+<div class="case" id="k12" style="left:1305px;top:110px"><div id="p12"><b id="a12">aa</b><input id="x12" size=4></div></div>
+<!-- ph flex -->
+<div class="case" id="k13" style="left:5px;top:220px"><div id="p13" style="display:flex;align-items:baseline"><b id="a13">aa</b><input id="x13" size=4 placeholder="pl"></div></div>
+<!-- ph grid -->
+<div class="case" id="k14" style="left:265px;top:220px"><div id="p14" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a14">aa</b><input id="x14" size=4 placeholder="pl"></div></div>
+<!-- ph cell -->
+<div class="case" id="k15" style="left:525px;top:220px"><div id="p15" style="display:table"><div style="display:table-cell"><b id="a15">aa</b></div><div style="display:table-cell"><input id="x15" style="display:block" size=4 placeholder="pl"></div></div></div>
+<!-- ph ib -->
+<div class="case" id="k16" style="left:785px;top:220px"><div id="p16"><b id="a16">aa</b><span style="display:inline-block"><input id="x16" style="display:block" size=4 placeholder="pl"></span></div></div>
+<!-- ph flexlast -->
+<div class="case" id="k17" style="left:1045px;top:220px"><div id="p17" style="display:flex;align-items:last baseline"><b id="a17">aa<br>bb</b><input id="x17" size=4 placeholder="pl"></div></div>
+<!-- ph plain -->
+<div class="case" id="k18" style="left:1305px;top:220px"><div id="p18"><b id="a18">aa</b><input id="x18" size=4 placeholder="pl"></div></div>
+<!-- tall flex -->
+<div class="case" id="k19" style="left:5px;top:330px"><div id="p19" style="display:flex;align-items:baseline"><b id="a19">aa</b><input id="x19" style="height:50px" size=4 value="xy"></div></div>
+<!-- tall grid -->
+<div class="case" id="k20" style="left:265px;top:330px"><div id="p20" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a20">aa</b><input id="x20" style="height:50px" size=4 value="xy"></div></div>
+<!-- tall cell -->
+<div class="case" id="k21" style="left:525px;top:330px"><div id="p21" style="display:table"><div style="display:table-cell"><b id="a21">aa</b></div><div style="display:table-cell"><input id="x21" style="display:block;height:50px" size=4 value="xy"></div></div></div>
+<!-- tall ib -->
+<div class="case" id="k22" style="left:785px;top:330px"><div id="p22"><b id="a22">aa</b><span style="display:inline-block"><input id="x22" style="display:block;height:50px" size=4 value="xy"></span></div></div>
+<!-- tall flexlast -->
+<div class="case" id="k23" style="left:1045px;top:330px"><div id="p23" style="display:flex;align-items:last baseline"><b id="a23">aa<br>bb</b><input id="x23" style="height:50px" size=4 value="xy"></div></div>
+<!-- tall plain -->
+<div class="case" id="k24" style="left:1305px;top:330px"><div id="p24"><b id="a24">aa</b><input id="x24" style="height:50px" size=4 value="xy"></div></div>
+<!-- pass flex -->
+<div class="case" id="k25" style="left:5px;top:440px"><div id="p25" style="display:flex;align-items:baseline"><b id="a25">aa</b><input id="x25" type=password value="xy" size=4></div></div>
+<!-- pass grid -->
+<div class="case" id="k26" style="left:265px;top:440px"><div id="p26" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a26">aa</b><input id="x26" type=password value="xy" size=4></div></div>
+<!-- pass cell -->
+<div class="case" id="k27" style="left:525px;top:440px"><div id="p27" style="display:table"><div style="display:table-cell"><b id="a27">aa</b></div><div style="display:table-cell"><input id="x27" type=password style="display:block" value="xy" size=4></div></div></div>
+<!-- pass ib -->
+<div class="case" id="k28" style="left:785px;top:440px"><div id="p28"><b id="a28">aa</b><span style="display:inline-block"><input id="x28" type=password style="display:block" value="xy" size=4></span></div></div>
+<!-- pass flexlast -->
+<div class="case" id="k29" style="left:1045px;top:440px"><div id="p29" style="display:flex;align-items:last baseline"><b id="a29">aa<br>bb</b><input id="x29" type=password value="xy" size=4></div></div>
+<!-- pass plain -->
+<div class="case" id="k30" style="left:1305px;top:440px"><div id="p30"><b id="a30">aa</b><input id="x30" type=password value="xy" size=4></div></div>
+<!-- check flex -->
+<div class="case" id="k31" style="left:5px;top:550px"><div id="p31" style="display:flex;align-items:baseline"><b id="a31">aa</b><input id="x31" type=checkbox></div></div>
+<!-- check grid -->
+<div class="case" id="k32" style="left:265px;top:550px"><div id="p32" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a32">aa</b><input id="x32" type=checkbox></div></div>
+<!-- check cell -->
+<div class="case" id="k33" style="left:525px;top:550px"><div id="p33" style="display:table"><div style="display:table-cell"><b id="a33">aa</b></div><div style="display:table-cell"><input id="x33" type=checkbox style="display:block"></div></div></div>
+<!-- check ib -->
+<div class="case" id="k34" style="left:785px;top:550px"><div id="p34"><b id="a34">aa</b><span style="display:inline-block"><input id="x34" type=checkbox style="display:block"></span></div></div>
+<!-- check flexlast -->
+<div class="case" id="k35" style="left:1045px;top:550px"><div id="p35" style="display:flex;align-items:last baseline"><b id="a35">aa<br>bb</b><input id="x35" type=checkbox></div></div>
+<!-- check plain -->
+<div class="case" id="k36" style="left:1305px;top:550px"><div id="p36"><b id="a36">aa</b><input id="x36" type=checkbox></div></div>
+<!-- radio flex -->
+<div class="case" id="k37" style="left:5px;top:660px"><div id="p37" style="display:flex;align-items:baseline"><b id="a37">aa</b><input id="x37" type=radio></div></div>
+<!-- radio grid -->
+<div class="case" id="k38" style="left:265px;top:660px"><div id="p38" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a38">aa</b><input id="x38" type=radio></div></div>
+<!-- radio cell -->
+<div class="case" id="k39" style="left:525px;top:660px"><div id="p39" style="display:table"><div style="display:table-cell"><b id="a39">aa</b></div><div style="display:table-cell"><input id="x39" type=radio style="display:block"></div></div></div>
+<!-- radio ib -->
+<div class="case" id="k40" style="left:785px;top:660px"><div id="p40"><b id="a40">aa</b><span style="display:inline-block"><input id="x40" type=radio style="display:block"></span></div></div>
+<!-- radio flexlast -->
+<div class="case" id="k41" style="left:1045px;top:660px"><div id="p41" style="display:flex;align-items:last baseline"><b id="a41">aa<br>bb</b><input id="x41" type=radio></div></div>
+<!-- radio plain -->
+<div class="case" id="k42" style="left:1305px;top:660px"><div id="p42"><b id="a42">aa</b><input id="x42" type=radio></div></div>
+<!-- range flex -->
+<div class="case" id="k43" style="left:5px;top:770px"><div id="p43" style="display:flex;align-items:baseline"><b id="a43">aa</b><input id="x43" type=range style="width:60px"></div></div>
+<!-- range grid -->
+<div class="case" id="k44" style="left:265px;top:770px"><div id="p44" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a44">aa</b><input id="x44" type=range style="width:60px"></div></div>
+<!-- range cell -->
+<div class="case" id="k45" style="left:525px;top:770px"><div id="p45" style="display:table"><div style="display:table-cell"><b id="a45">aa</b></div><div style="display:table-cell"><input id="x45" type=range style="display:block;width:60px"></div></div></div>
+<!-- range ib -->
+<div class="case" id="k46" style="left:785px;top:770px"><div id="p46"><b id="a46">aa</b><span style="display:inline-block"><input id="x46" type=range style="display:block;width:60px"></span></div></div>
+<!-- range flexlast -->
+<div class="case" id="k47" style="left:1045px;top:770px"><div id="p47" style="display:flex;align-items:last baseline"><b id="a47">aa<br>bb</b><input id="x47" type=range style="width:60px"></div></div>
+<!-- range plain -->
+<div class="case" id="k48" style="left:1305px;top:770px"><div id="p48"><b id="a48">aa</b><input id="x48" type=range style="width:60px"></div></div>
+<!-- color flex -->
+<div class="case" id="k49" style="left:5px;top:880px"><div id="p49" style="display:flex;align-items:baseline"><b id="a49">aa</b><input id="x49" type=color></div></div>
+<!-- color grid -->
+<div class="case" id="k50" style="left:265px;top:880px"><div id="p50" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a50">aa</b><input id="x50" type=color></div></div>
+<!-- color cell -->
+<div class="case" id="k51" style="left:525px;top:880px"><div id="p51" style="display:table"><div style="display:table-cell"><b id="a51">aa</b></div><div style="display:table-cell"><input id="x51" type=color style="display:block"></div></div></div>
+<!-- color ib -->
+<div class="case" id="k52" style="left:785px;top:880px"><div id="p52"><b id="a52">aa</b><span style="display:inline-block"><input id="x52" type=color style="display:block"></span></div></div>
+<!-- color flexlast -->
+<div class="case" id="k53" style="left:1045px;top:880px"><div id="p53" style="display:flex;align-items:last baseline"><b id="a53">aa<br>bb</b><input id="x53" type=color></div></div>
+<!-- color plain -->
+<div class="case" id="k54" style="left:1305px;top:880px"><div id="p54"><b id="a54">aa</b><input id="x54" type=color></div></div>
+<!-- date flex -->
+<div class="case" id="k55" style="left:5px;top:990px"><div id="p55" style="display:flex;align-items:baseline"><b id="a55">aa</b><input id="x55" type=date></div></div>
+<!-- date grid -->
+<div class="case" id="k56" style="left:265px;top:990px"><div id="p56" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a56">aa</b><input id="x56" type=date></div></div>
+<!-- date cell -->
+<div class="case" id="k57" style="left:525px;top:990px"><div id="p57" style="display:table"><div style="display:table-cell"><b id="a57">aa</b></div><div style="display:table-cell"><input id="x57" type=date style="display:block"></div></div></div>
+<!-- date ib -->
+<div class="case" id="k58" style="left:785px;top:990px"><div id="p58"><b id="a58">aa</b><span style="display:inline-block"><input id="x58" type=date style="display:block"></span></div></div>
+<!-- date flexlast -->
+<div class="case" id="k59" style="left:1045px;top:990px"><div id="p59" style="display:flex;align-items:last baseline"><b id="a59">aa<br>bb</b><input id="x59" type=date></div></div>
+<!-- date plain -->
+<div class="case" id="k60" style="left:1305px;top:990px"><div id="p60"><b id="a60">aa</b><input id="x60" type=date></div></div>
+<!-- file flex -->
+<div class="case" id="k61" style="left:5px;top:1100px"><div id="p61" style="display:flex;align-items:baseline"><b id="a61">aa</b><input id="x61" type=file style="width:200px"></div></div>
+<!-- file grid -->
+<div class="case" id="k62" style="left:265px;top:1100px"><div id="p62" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a62">aa</b><input id="x62" type=file style="width:200px"></div></div>
+<!-- file cell -->
+<div class="case" id="k63" style="left:525px;top:1100px"><div id="p63" style="display:table"><div style="display:table-cell"><b id="a63">aa</b></div><div style="display:table-cell"><input id="x63" type=file style="display:block;width:200px"></div></div></div>
+<!-- file ib -->
+<div class="case" id="k64" style="left:785px;top:1100px"><div id="p64"><b id="a64">aa</b><span style="display:inline-block"><input id="x64" type=file style="display:block;width:200px"></span></div></div>
+<!-- file flexlast -->
+<div class="case" id="k65" style="left:1045px;top:1100px"><div id="p65" style="display:flex;align-items:last baseline"><b id="a65">aa<br>bb</b><input id="x65" type=file style="width:200px"></div></div>
+<!-- file plain -->
+<div class="case" id="k66" style="left:1305px;top:1100px"><div id="p66"><b id="a66">aa</b><input id="x66" type=file style="width:200px"></div></div>
+<!-- submit flex -->
+<div class="case" id="k67" style="left:5px;top:1210px"><div id="p67" style="display:flex;align-items:baseline"><b id="a67">aa</b><input id="x67" type=submit value="go"></div></div>
+<!-- submit grid -->
+<div class="case" id="k68" style="left:265px;top:1210px"><div id="p68" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a68">aa</b><input id="x68" type=submit value="go"></div></div>
+<!-- submit cell -->
+<div class="case" id="k69" style="left:525px;top:1210px"><div id="p69" style="display:table"><div style="display:table-cell"><b id="a69">aa</b></div><div style="display:table-cell"><input id="x69" type=submit value="go" style="display:block"></div></div></div>
+<!-- submit ib -->
+<div class="case" id="k70" style="left:785px;top:1210px"><div id="p70"><b id="a70">aa</b><span style="display:inline-block"><input id="x70" type=submit value="go" style="display:block"></span></div></div>
+<!-- submit flexlast -->
+<div class="case" id="k71" style="left:1045px;top:1210px"><div id="p71" style="display:flex;align-items:last baseline"><b id="a71">aa<br>bb</b><input id="x71" type=submit value="go"></div></div>
+<!-- submit plain -->
+<div class="case" id="k72" style="left:1305px;top:1210px"><div id="p72"><b id="a72">aa</b><input id="x72" type=submit value="go"></div></div>
+<!-- imgin flex -->
+<div class="case" id="k73" style="left:5px;top:1320px"><div id="p73" style="display:flex;align-items:baseline"><b id="a73">aa</b><input id="x73" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- imgin grid -->
+<div class="case" id="k74" style="left:265px;top:1320px"><div id="p74" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a74">aa</b><input id="x74" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- imgin cell -->
+<div class="case" id="k75" style="left:525px;top:1320px"><div id="p75" style="display:table"><div style="display:table-cell"><b id="a75">aa</b></div><div style="display:table-cell"><input id="x75" type=image style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div></div>
+<!-- imgin ib -->
+<div class="case" id="k76" style="left:785px;top:1320px"><div id="p76"><b id="a76">aa</b><span style="display:inline-block"><input id="x76" type=image style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></span></div></div>
+<!-- imgin flexlast -->
+<div class="case" id="k77" style="left:1045px;top:1320px"><div id="p77" style="display:flex;align-items:last baseline"><b id="a77">aa<br>bb</b><input id="x77" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- imgin plain -->
+<div class="case" id="k78" style="left:1305px;top:1320px"><div id="p78"><b id="a78">aa</b><input id="x78" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- button flex -->
+<div class="case" id="k79" style="left:5px;top:1430px"><div id="p79" style="display:flex;align-items:baseline"><b id="a79">aa</b><button id="x79">bt</button></div></div>
+<!-- button grid -->
+<div class="case" id="k80" style="left:265px;top:1430px"><div id="p80" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a80">aa</b><button id="x80">bt</button></div></div>
+<!-- button cell -->
+<div class="case" id="k81" style="left:525px;top:1430px"><div id="p81" style="display:table"><div style="display:table-cell"><b id="a81">aa</b></div><div style="display:table-cell"><button id="x81" style="display:block">bt</button></div></div></div>
+<!-- button ib -->
+<div class="case" id="k82" style="left:785px;top:1430px"><div id="p82"><b id="a82">aa</b><span style="display:inline-block"><button id="x82" style="display:block">bt</button></span></div></div>
+<!-- button flexlast -->
+<div class="case" id="k83" style="left:1045px;top:1430px"><div id="p83" style="display:flex;align-items:last baseline"><b id="a83">aa<br>bb</b><button id="x83">bt</button></div></div>
+<!-- button plain -->
+<div class="case" id="k84" style="left:1305px;top:1430px"><div id="p84"><b id="a84">aa</b><button id="x84">bt</button></div></div>
+<!-- bigbtn flex -->
+<div class="case" id="k85" style="left:5px;top:1540px"><div id="p85" style="display:flex;align-items:baseline"><b id="a85">aa</b><button id="x85" style="height:50px">bt</button></div></div>
+<!-- bigbtn grid -->
+<div class="case" id="k86" style="left:265px;top:1540px"><div id="p86" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a86">aa</b><button id="x86" style="height:50px">bt</button></div></div>
+<!-- bigbtn cell -->
+<div class="case" id="k87" style="left:525px;top:1540px"><div id="p87" style="display:table"><div style="display:table-cell"><b id="a87">aa</b></div><div style="display:table-cell"><button id="x87" style="display:block;height:50px">bt</button></div></div></div>
+<!-- bigbtn ib -->
+<div class="case" id="k88" style="left:785px;top:1540px"><div id="p88"><b id="a88">aa</b><span style="display:inline-block"><button id="x88" style="display:block;height:50px">bt</button></span></div></div>
+<!-- bigbtn flexlast -->
+<div class="case" id="k89" style="left:1045px;top:1540px"><div id="p89" style="display:flex;align-items:last baseline"><b id="a89">aa<br>bb</b><button id="x89" style="height:50px">bt</button></div></div>
+<!-- bigbtn plain -->
+<div class="case" id="k90" style="left:1305px;top:1540px"><div id="p90"><b id="a90">aa</b><button id="x90" style="height:50px">bt</button></div></div>
+<!-- emptybtn flex -->
+<div class="case" id="k91" style="left:5px;top:1650px"><div id="p91" style="display:flex;align-items:baseline"><b id="a91">aa</b><button id="x91"></button></div></div>
+<!-- emptybtn grid -->
+<div class="case" id="k92" style="left:265px;top:1650px"><div id="p92" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a92">aa</b><button id="x92"></button></div></div>
+<!-- emptybtn cell -->
+<div class="case" id="k93" style="left:525px;top:1650px"><div id="p93" style="display:table"><div style="display:table-cell"><b id="a93">aa</b></div><div style="display:table-cell"><button id="x93" style="display:block"></button></div></div></div>
+<!-- emptybtn ib -->
+<div class="case" id="k94" style="left:785px;top:1650px"><div id="p94"><b id="a94">aa</b><span style="display:inline-block"><button id="x94" style="display:block"></button></span></div></div>
+<!-- emptybtn flexlast -->
+<div class="case" id="k95" style="left:1045px;top:1650px"><div id="p95" style="display:flex;align-items:last baseline"><b id="a95">aa<br>bb</b><button id="x95"></button></div></div>
+<!-- emptybtn plain -->
+<div class="case" id="k96" style="left:1305px;top:1650px"><div id="p96"><b id="a96">aa</b><button id="x96"></button></div></div>
+<!-- select flex -->
+<div class="case" id="k97" style="left:5px;top:1760px"><div id="p97" style="display:flex;align-items:baseline"><b id="a97">aa</b><select id="x97"><option>op</select></div></div>
+<!-- select grid -->
+<div class="case" id="k98" style="left:265px;top:1760px"><div id="p98" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a98">aa</b><select id="x98"><option>op</select></div></div>
+<!-- select cell -->
+<div class="case" id="k99" style="left:525px;top:1760px"><div id="p99" style="display:table"><div style="display:table-cell"><b id="a99">aa</b></div><div style="display:table-cell"><select id="x99" style="display:block"><option>op</select></div></div></div>
+<!-- select ib -->
+<div class="case" id="k100" style="left:785px;top:1760px"><div id="p100"><b id="a100">aa</b><span style="display:inline-block"><select id="x100" style="display:block"><option>op</select></span></div></div>
+<!-- select flexlast -->
+<div class="case" id="k101" style="left:1045px;top:1760px"><div id="p101" style="display:flex;align-items:last baseline"><b id="a101">aa<br>bb</b><select id="x101"><option>op</select></div></div>
+<!-- select plain -->
+<div class="case" id="k102" style="left:1305px;top:1760px"><div id="p102"><b id="a102">aa</b><select id="x102"><option>op</select></div></div>
+<!-- smallsel flex -->
+<div class="case" id="k103" style="left:5px;top:1870px"><div id="p103" style="display:flex;align-items:baseline"><b id="a103">aa</b><select id="x103" style="width:40px;height:16px"></select></div></div>
+<!-- smallsel grid -->
+<div class="case" id="k104" style="left:265px;top:1870px"><div id="p104" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a104">aa</b><select id="x104" style="width:40px;height:16px"></select></div></div>
+<!-- smallsel cell -->
+<div class="case" id="k105" style="left:525px;top:1870px"><div id="p105" style="display:table"><div style="display:table-cell"><b id="a105">aa</b></div><div style="display:table-cell"><select id="x105" style="display:block;width:40px;height:16px"></select></div></div></div>
+<!-- smallsel ib -->
+<div class="case" id="k106" style="left:785px;top:1870px"><div id="p106"><b id="a106">aa</b><span style="display:inline-block"><select id="x106" style="display:block;width:40px;height:16px"></select></span></div></div>
+<!-- smallsel flexlast -->
+<div class="case" id="k107" style="left:1045px;top:1870px"><div id="p107" style="display:flex;align-items:last baseline"><b id="a107">aa<br>bb</b><select id="x107" style="width:40px;height:16px"></select></div></div>
+<!-- smallsel plain -->
+<div class="case" id="k108" style="left:1305px;top:1870px"><div id="p108"><b id="a108">aa</b><select id="x108" style="width:40px;height:16px"></select></div></div>
+<!-- smallsel2 flex -->
+<div class="case" id="k109" style="left:5px;top:1980px"><div id="p109" style="display:flex;align-items:baseline"><b id="a109">aa</b><select id="x109" style="width:40px;height:16px"><option>op</select></div></div>
+<!-- smallsel2 grid -->
+<div class="case" id="k110" style="left:265px;top:1980px"><div id="p110" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a110">aa</b><select id="x110" style="width:40px;height:16px"><option>op</select></div></div>
+<!-- smallsel2 cell -->
+<div class="case" id="k111" style="left:525px;top:1980px"><div id="p111" style="display:table"><div style="display:table-cell"><b id="a111">aa</b></div><div style="display:table-cell"><select id="x111" style="display:block;width:40px;height:16px"><option>op</select></div></div></div>
+<!-- smallsel2 ib -->
+<div class="case" id="k112" style="left:785px;top:1980px"><div id="p112"><b id="a112">aa</b><span style="display:inline-block"><select id="x112" style="display:block;width:40px;height:16px"><option>op</select></span></div></div>
+<!-- smallsel2 flexlast -->
+<div class="case" id="k113" style="left:1045px;top:1980px"><div id="p113" style="display:flex;align-items:last baseline"><b id="a113">aa<br>bb</b><select id="x113" style="width:40px;height:16px"><option>op</select></div></div>
+<!-- smallsel2 plain -->
+<div class="case" id="k114" style="left:1305px;top:1980px"><div id="p114"><b id="a114">aa</b><select id="x114" style="width:40px;height:16px"><option>op</select></div></div>
+<!-- bigsel flex -->
+<div class="case" id="k115" style="left:5px;top:2090px"><div id="p115" style="display:flex;align-items:baseline"><b id="a115">aa</b><select id="x115" style="height:40px"><option>op</select></div></div>
+<!-- bigsel grid -->
+<div class="case" id="k116" style="left:265px;top:2090px"><div id="p116" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a116">aa</b><select id="x116" style="height:40px"><option>op</select></div></div>
+<!-- bigsel cell -->
+<div class="case" id="k117" style="left:525px;top:2090px"><div id="p117" style="display:table"><div style="display:table-cell"><b id="a117">aa</b></div><div style="display:table-cell"><select id="x117" style="display:block;height:40px"><option>op</select></div></div></div>
+<!-- bigsel ib -->
+<div class="case" id="k118" style="left:785px;top:2090px"><div id="p118"><b id="a118">aa</b><span style="display:inline-block"><select id="x118" style="display:block;height:40px"><option>op</select></span></div></div>
+<!-- bigsel flexlast -->
+<div class="case" id="k119" style="left:1045px;top:2090px"><div id="p119" style="display:flex;align-items:last baseline"><b id="a119">aa<br>bb</b><select id="x119" style="height:40px"><option>op</select></div></div>
+<!-- bigsel plain -->
+<div class="case" id="k120" style="left:1305px;top:2090px"><div id="p120"><b id="a120">aa</b><select id="x120" style="height:40px"><option>op</select></div></div>
+<!-- multi flex -->
+<div class="case" id="k121" style="left:5px;top:2200px"><div id="p121" style="display:flex;align-items:baseline"><b id="a121">aa</b><select id="x121" multiple size=3><option>op<option>q</select></div></div>
+<!-- multi grid -->
+<div class="case" id="k122" style="left:265px;top:2200px"><div id="p122" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a122">aa</b><select id="x122" multiple size=3><option>op<option>q</select></div></div>
+<!-- multi cell -->
+<div class="case" id="k123" style="left:525px;top:2200px"><div id="p123" style="display:table"><div style="display:table-cell"><b id="a123">aa</b></div><div style="display:table-cell"><select id="x123" multiple size=3 style="display:block"><option>op<option>q</select></div></div></div>
+<!-- multi ib -->
+<div class="case" id="k124" style="left:785px;top:2200px"><div id="p124"><b id="a124">aa</b><span style="display:inline-block"><select id="x124" multiple size=3 style="display:block"><option>op<option>q</select></span></div></div>
+<!-- multi flexlast -->
+<div class="case" id="k125" style="left:1045px;top:2200px"><div id="p125" style="display:flex;align-items:last baseline"><b id="a125">aa<br>bb</b><select id="x125" multiple size=3><option>op<option>q</select></div></div>
+<!-- multi plain -->
+<div class="case" id="k126" style="left:1305px;top:2200px"><div id="p126"><b id="a126">aa</b><select id="x126" multiple size=3><option>op<option>q</select></div></div>
+<!-- area flex -->
+<div class="case" id="k127" style="left:5px;top:2310px"><div id="p127" style="display:flex;align-items:baseline"><b id="a127">aa</b><textarea id="x127" style="width:60px;height:40px">ab
+cd</textarea></div></div>
+<!-- area grid -->
+<div class="case" id="k128" style="left:265px;top:2310px"><div id="p128" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a128">aa</b><textarea id="x128" style="width:60px;height:40px">ab
+cd</textarea></div></div>
+<!-- area cell -->
+<div class="case" id="k129" style="left:525px;top:2310px"><div id="p129" style="display:table"><div style="display:table-cell"><b id="a129">aa</b></div><div style="display:table-cell"><textarea id="x129" style="display:block;width:60px;height:40px">ab
+cd</textarea></div></div></div>
+<!-- area ib -->
+<div class="case" id="k130" style="left:785px;top:2310px"><div id="p130"><b id="a130">aa</b><span style="display:inline-block"><textarea id="x130" style="display:block;width:60px;height:40px">ab
+cd</textarea></span></div></div>
+<!-- area flexlast -->
+<div class="case" id="k131" style="left:1045px;top:2310px"><div id="p131" style="display:flex;align-items:last baseline"><b id="a131">aa<br>bb</b><textarea id="x131" style="width:60px;height:40px">ab
+cd</textarea></div></div>
+<!-- area plain -->
+<div class="case" id="k132" style="left:1305px;top:2310px"><div id="p132"><b id="a132">aa</b><textarea id="x132" style="width:60px;height:40px">ab
+cd</textarea></div></div>
+<!-- emptyarea flex -->
+<div class="case" id="k133" style="left:5px;top:2420px"><div id="p133" style="display:flex;align-items:baseline"><b id="a133">aa</b><textarea id="x133" style="width:60px;height:40px"></textarea></div></div>
+<!-- emptyarea grid -->
+<div class="case" id="k134" style="left:265px;top:2420px"><div id="p134" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a134">aa</b><textarea id="x134" style="width:60px;height:40px"></textarea></div></div>
+<!-- emptyarea cell -->
+<div class="case" id="k135" style="left:525px;top:2420px"><div id="p135" style="display:table"><div style="display:table-cell"><b id="a135">aa</b></div><div style="display:table-cell"><textarea id="x135" style="display:block;width:60px;height:40px"></textarea></div></div></div>
+<!-- emptyarea ib -->
+<div class="case" id="k136" style="left:785px;top:2420px"><div id="p136"><b id="a136">aa</b><span style="display:inline-block"><textarea id="x136" style="display:block;width:60px;height:40px"></textarea></span></div></div>
+<!-- emptyarea flexlast -->
+<div class="case" id="k137" style="left:1045px;top:2420px"><div id="p137" style="display:flex;align-items:last baseline"><b id="a137">aa<br>bb</b><textarea id="x137" style="width:60px;height:40px"></textarea></div></div>
+<!-- emptyarea plain -->
+<div class="case" id="k138" style="left:1305px;top:2420px"><div id="p138"><b id="a138">aa</b><textarea id="x138" style="width:60px;height:40px"></textarea></div></div>
+<!-- smallarea flex -->
+<div class="case" id="k139" style="left:5px;top:2530px"><div id="p139" style="display:flex;align-items:baseline"><b id="a139">aa</b><textarea id="x139" style="width:40px;height:16px;padding:0;border:1px solid"></textarea></div></div>
+<!-- smallarea grid -->
+<div class="case" id="k140" style="left:265px;top:2530px"><div id="p140" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a140">aa</b><textarea id="x140" style="width:40px;height:16px;padding:0;border:1px solid"></textarea></div></div>
+<!-- smallarea cell -->
+<div class="case" id="k141" style="left:525px;top:2530px"><div id="p141" style="display:table"><div style="display:table-cell"><b id="a141">aa</b></div><div style="display:table-cell"><textarea id="x141" style="display:block;width:40px;height:16px;padding:0;border:1px solid"></textarea></div></div></div>
+<!-- smallarea ib -->
+<div class="case" id="k142" style="left:785px;top:2530px"><div id="p142"><b id="a142">aa</b><span style="display:inline-block"><textarea id="x142" style="display:block;width:40px;height:16px;padding:0;border:1px solid"></textarea></span></div></div>
+<!-- smallarea flexlast -->
+<div class="case" id="k143" style="left:1045px;top:2530px"><div id="p143" style="display:flex;align-items:last baseline"><b id="a143">aa<br>bb</b><textarea id="x143" style="width:40px;height:16px;padding:0;border:1px solid"></textarea></div></div>
+<!-- smallarea plain -->
+<div class="case" id="k144" style="left:1305px;top:2530px"><div id="p144"><b id="a144">aa</b><textarea id="x144" style="width:40px;height:16px;padding:0;border:1px solid"></textarea></div></div>
+<!-- progress flex -->
+<div class="case" id="k145" style="left:5px;top:2640px"><div id="p145" style="display:flex;align-items:baseline"><b id="a145">aa</b><progress id="x145" style="width:40px"></progress></div></div>
+<!-- progress grid -->
+<div class="case" id="k146" style="left:265px;top:2640px"><div id="p146" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a146">aa</b><progress id="x146" style="width:40px"></progress></div></div>
+<!-- progress cell -->
+<div class="case" id="k147" style="left:525px;top:2640px"><div id="p147" style="display:table"><div style="display:table-cell"><b id="a147">aa</b></div><div style="display:table-cell"><progress id="x147" style="display:block;width:40px"></progress></div></div></div>
+<!-- progress ib -->
+<div class="case" id="k148" style="left:785px;top:2640px"><div id="p148"><b id="a148">aa</b><span style="display:inline-block"><progress id="x148" style="display:block;width:40px"></progress></span></div></div>
+<!-- progress flexlast -->
+<div class="case" id="k149" style="left:1045px;top:2640px"><div id="p149" style="display:flex;align-items:last baseline"><b id="a149">aa<br>bb</b><progress id="x149" style="width:40px"></progress></div></div>
+<!-- progress plain -->
+<div class="case" id="k150" style="left:1305px;top:2640px"><div id="p150"><b id="a150">aa</b><progress id="x150" style="width:40px"></progress></div></div>
+<!-- meter flex -->
+<div class="case" id="k151" style="left:5px;top:2750px"><div id="p151" style="display:flex;align-items:baseline"><b id="a151">aa</b><meter id="x151" style="width:40px"></meter></div></div>
+<!-- meter grid -->
+<div class="case" id="k152" style="left:265px;top:2750px"><div id="p152" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a152">aa</b><meter id="x152" style="width:40px"></meter></div></div>
+<!-- meter cell -->
+<div class="case" id="k153" style="left:525px;top:2750px"><div id="p153" style="display:table"><div style="display:table-cell"><b id="a153">aa</b></div><div style="display:table-cell"><meter id="x153" style="display:block;width:40px"></meter></div></div></div>
+<!-- meter ib -->
+<div class="case" id="k154" style="left:785px;top:2750px"><div id="p154"><b id="a154">aa</b><span style="display:inline-block"><meter id="x154" style="display:block;width:40px"></meter></span></div></div>
+<!-- meter flexlast -->
+<div class="case" id="k155" style="left:1045px;top:2750px"><div id="p155" style="display:flex;align-items:last baseline"><b id="a155">aa<br>bb</b><meter id="x155" style="width:40px"></meter></div></div>
+<!-- meter plain -->
+<div class="case" id="k156" style="left:1305px;top:2750px"><div id="p156"><b id="a156">aa</b><meter id="x156" style="width:40px"></meter></div></div>
+<!-- img flex -->
+<div class="case" id="k157" style="left:5px;top:2860px"><div id="p157" style="display:flex;align-items:baseline"><b id="a157">aa</b><img id="x157" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- img grid -->
+<div class="case" id="k158" style="left:265px;top:2860px"><div id="p158" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a158">aa</b><img id="x158" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- img cell -->
+<div class="case" id="k159" style="left:525px;top:2860px"><div id="p159" style="display:table"><div style="display:table-cell"><b id="a159">aa</b></div><div style="display:table-cell"><img id="x159" style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div></div>
+<!-- img ib -->
+<div class="case" id="k160" style="left:785px;top:2860px"><div id="p160"><b id="a160">aa</b><span style="display:inline-block"><img id="x160" style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></span></div></div>
+<!-- img flexlast -->
+<div class="case" id="k161" style="left:1045px;top:2860px"><div id="p161" style="display:flex;align-items:last baseline"><b id="a161">aa<br>bb</b><img id="x161" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- img plain -->
+<div class="case" id="k162" style="left:1305px;top:2860px"><div id="p162"><b id="a162">aa</b><img id="x162" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<!-- canvas flex -->
+<div class="case" id="k163" style="left:5px;top:2970px"><div id="p163" style="display:flex;align-items:baseline"><b id="a163">aa</b><canvas id="x163" width=20 height=15></canvas></div></div>
+<!-- canvas grid -->
+<div class="case" id="k164" style="left:265px;top:2970px"><div id="p164" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a164">aa</b><canvas id="x164" width=20 height=15></canvas></div></div>
+<!-- canvas cell -->
+<div class="case" id="k165" style="left:525px;top:2970px"><div id="p165" style="display:table"><div style="display:table-cell"><b id="a165">aa</b></div><div style="display:table-cell"><canvas id="x165" style="display:block" width=20 height=15></canvas></div></div></div>
+<!-- canvas ib -->
+<div class="case" id="k166" style="left:785px;top:2970px"><div id="p166"><b id="a166">aa</b><span style="display:inline-block"><canvas id="x166" style="display:block" width=20 height=15></canvas></span></div></div>
+<!-- canvas flexlast -->
+<div class="case" id="k167" style="left:1045px;top:2970px"><div id="p167" style="display:flex;align-items:last baseline"><b id="a167">aa<br>bb</b><canvas id="x167" width=20 height=15></canvas></div></div>
+<!-- canvas plain -->
+<div class="case" id="k168" style="left:1305px;top:2970px"><div id="p168"><b id="a168">aa</b><canvas id="x168" width=20 height=15></canvas></div></div>
+<!-- svg flex -->
+<div class="case" id="k169" style="left:5px;top:3080px"><div id="p169" style="display:flex;align-items:baseline"><b id="a169">aa</b><svg id="x169" width=20 height=15></svg></div></div>
+<!-- svg grid -->
+<div class="case" id="k170" style="left:265px;top:3080px"><div id="p170" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a170">aa</b><svg id="x170" width=20 height=15></svg></div></div>
+<!-- svg cell -->
+<div class="case" id="k171" style="left:525px;top:3080px"><div id="p171" style="display:table"><div style="display:table-cell"><b id="a171">aa</b></div><div style="display:table-cell"><svg id="x171" style="display:block" width=20 height=15></svg></div></div></div>
+<!-- svg ib -->
+<div class="case" id="k172" style="left:785px;top:3080px"><div id="p172"><b id="a172">aa</b><span style="display:inline-block"><svg id="x172" style="display:block" width=20 height=15></svg></span></div></div>
+<!-- svg flexlast -->
+<div class="case" id="k173" style="left:1045px;top:3080px"><div id="p173" style="display:flex;align-items:last baseline"><b id="a173">aa<br>bb</b><svg id="x173" width=20 height=15></svg></div></div>
+<!-- svg plain -->
+<div class="case" id="k174" style="left:1305px;top:3080px"><div id="p174"><b id="a174">aa</b><svg id="x174" width=20 height=15></svg></div></div>
+<!-- video flex -->
+<div class="case" id="k175" style="left:5px;top:3190px"><div id="p175" style="display:flex;align-items:baseline"><b id="a175">aa</b><video id="x175" style="width:40px;height:16px"></video></div></div>
+<!-- video grid -->
+<div class="case" id="k176" style="left:265px;top:3190px"><div id="p176" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a176">aa</b><video id="x176" style="width:40px;height:16px"></video></div></div>
+<!-- video cell -->
+<div class="case" id="k177" style="left:525px;top:3190px"><div id="p177" style="display:table"><div style="display:table-cell"><b id="a177">aa</b></div><div style="display:table-cell"><video id="x177" style="display:block;width:40px;height:16px"></video></div></div></div>
+<!-- video ib -->
+<div class="case" id="k178" style="left:785px;top:3190px"><div id="p178"><b id="a178">aa</b><span style="display:inline-block"><video id="x178" style="display:block;width:40px;height:16px"></video></span></div></div>
+<!-- video flexlast -->
+<div class="case" id="k179" style="left:1045px;top:3190px"><div id="p179" style="display:flex;align-items:last baseline"><b id="a179">aa<br>bb</b><video id="x179" style="width:40px;height:16px"></video></div></div>
+<!-- video plain -->
+<div class="case" id="k180" style="left:1305px;top:3190px"><div id="p180"><b id="a180">aa</b><video id="x180" style="width:40px;height:16px"></video></div></div>
+<!-- iframe flex -->
+<div class="case" id="k181" style="left:5px;top:3300px"><div id="p181" style="display:flex;align-items:baseline"><b id="a181">aa</b><iframe id="x181" style="width:40px;height:16px"></iframe></div></div>
+<!-- iframe grid -->
+<div class="case" id="k182" style="left:265px;top:3300px"><div id="p182" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a182">aa</b><iframe id="x182" style="width:40px;height:16px"></iframe></div></div>
+<!-- iframe cell -->
+<div class="case" id="k183" style="left:525px;top:3300px"><div id="p183" style="display:table"><div style="display:table-cell"><b id="a183">aa</b></div><div style="display:table-cell"><iframe id="x183" style="display:block;width:40px;height:16px"></iframe></div></div></div>
+<!-- iframe ib -->
+<div class="case" id="k184" style="left:785px;top:3300px"><div id="p184"><b id="a184">aa</b><span style="display:inline-block"><iframe id="x184" style="display:block;width:40px;height:16px"></iframe></span></div></div>
+<!-- iframe flexlast -->
+<div class="case" id="k185" style="left:1045px;top:3300px"><div id="p185" style="display:flex;align-items:last baseline"><b id="a185">aa<br>bb</b><iframe id="x185" style="width:40px;height:16px"></iframe></div></div>
+<!-- iframe plain -->
+<div class="case" id="k186" style="left:1305px;top:3300px"><div id="p186"><b id="a186">aa</b><iframe id="x186" style="width:40px;height:16px"></iframe></div></div>
+<!-- fieldset flex -->
+<div class="case" id="k187" style="left:5px;top:3410px"><div id="p187" style="display:flex;align-items:baseline"><b id="a187">aa</b><fieldset id="x187" style="width:60px"><legend>lg</legend>fs</fieldset></div></div>
+<!-- fieldset grid -->
+<div class="case" id="k188" style="left:265px;top:3410px"><div id="p188" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a188">aa</b><fieldset id="x188" style="width:60px"><legend>lg</legend>fs</fieldset></div></div>
+<!-- fieldset cell -->
+<div class="case" id="k189" style="left:525px;top:3410px"><div id="p189" style="display:table"><div style="display:table-cell"><b id="a189">aa</b></div><div style="display:table-cell"><fieldset id="x189" style="display:block;width:60px"><legend>lg</legend>fs</fieldset></div></div></div>
+<!-- fieldset ib -->
+<div class="case" id="k190" style="left:785px;top:3410px"><div id="p190"><b id="a190">aa</b><span style="display:inline-block"><fieldset id="x190" style="display:block;width:60px"><legend>lg</legend>fs</fieldset></span></div></div>
+<!-- fieldset flexlast -->
+<div class="case" id="k191" style="left:1045px;top:3410px"><div id="p191" style="display:flex;align-items:last baseline"><b id="a191">aa<br>bb</b><fieldset id="x191" style="width:60px"><legend>lg</legend>fs</fieldset></div></div>
+<!-- fieldset plain -->
+<div class="case" id="k192" style="left:1305px;top:3410px"><div id="p192"><b id="a192">aa</b><fieldset id="x192" style="width:60px"><legend>lg</legend>fs</fieldset></div></div>
+<!-- details flex -->
+<div class="case" id="k193" style="left:5px;top:3520px"><div id="p193" style="display:flex;align-items:baseline"><b id="a193">aa</b><details id="x193" style="width:60px"><summary>su</summary>de</details></div></div>
+<!-- details grid -->
+<div class="case" id="k194" style="left:265px;top:3520px"><div id="p194" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a194">aa</b><details id="x194" style="width:60px"><summary>su</summary>de</details></div></div>
+<!-- details cell -->
+<div class="case" id="k195" style="left:525px;top:3520px"><div id="p195" style="display:table"><div style="display:table-cell"><b id="a195">aa</b></div><div style="display:table-cell"><details id="x195" style="display:block;width:60px"><summary>su</summary>de</details></div></div></div>
+<!-- details ib -->
+<div class="case" id="k196" style="left:785px;top:3520px"><div id="p196"><b id="a196">aa</b><span style="display:inline-block"><details id="x196" style="display:block;width:60px"><summary>su</summary>de</details></span></div></div>
+<!-- details flexlast -->
+<div class="case" id="k197" style="left:1045px;top:3520px"><div id="p197" style="display:flex;align-items:last baseline"><b id="a197">aa<br>bb</b><details id="x197" style="width:60px"><summary>su</summary>de</details></div></div>
+<!-- details plain -->
+<div class="case" id="k198" style="left:1305px;top:3520px"><div id="p198"><b id="a198">aa</b><details id="x198" style="width:60px"><summary>su</summary>de</details></div></div>
+</section>
+</body></html>
