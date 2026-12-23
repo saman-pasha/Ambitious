@@ -1,0 +1,35 @@
+animate Animation running true 0 null 1 x active KeyframeEffect a true
+timing {"delay":0,"direction":"normal","duration":100,"easing":"linear","endDelay":0,"fill":"forwards","iterationStart":0,"iterations":1}
+computed {"delay":0,"direction":"normal","duration":100,"easing":"linear","endDelay":0,"fill":"forwards","iterationStart":0,"iterations":1,"activeDuration":100,"currentIteration":0,"endTime":100,"localTime":0,"progress":0}
+frames [{"offset":null,"easing":"linear","composite":"auto","left":"0px","computedOffset":0},{"offset":null,"easing":"linear","composite":"auto","left":"100px","computedOffset":1}]
+paused paused 250 0.25 75px
+ease 0.0934647
+finish finished 1000 1
+cancel idle  
+errors TypeError: Failed to execute 'animate' on 'Element': 1 argument required, but only 0 present. / TypeError: Failed to execute 'animate' on 'Element': Offsets must be null or in the range [0,1]. / TypeError: Failed to execute 'animate' on 'Element': duration must be non-negative or auto / TypeError: Failed to execute 'animate' on 'Element': 'x' is not a valid value for easing / TypeError: Failed to execute 'animate' on 'Element': iterationCount must be non-negative / TypeError: Failed to execute 'animate' on 'Element': parameter 1 is not of type 'object'. / TypeError: Failed to construct 'KeyframeEffect': 1 argument required, but only 0 present. / InvalidStateError: Failed to execute 'finish' on 'Animation': Cannot finish Animation with an infinite target effect end.
+all CSSAnimation:slide:running CSSAnimation:fade:running Animation:x:running Animation::running / 2 2
+transition 50px CSSTransition:color:running CSSTransition:width:running
+late {"delay":50,"direction":"reverse","duration":100,"easing":"steps(2)","endDelay":20,"fill":"none","iterationStart":0.5,"iterations":1.5,"activeDuration":150.00000000000003,"currentIteration":null,"endTime":220,"localTime":0,"progress":null}
+reverse finished 0
+reversed -1 running
+q rejected AbortError The user aborted a request.
+transitionrun t width 0 "" true true TransitionEvent
+transitionstart t width 0 "" true true TransitionEvent
+transitionrun t color 0 "" true true TransitionEvent
+transitionrun u height 0 "" true true TransitionEvent
+transitionstart u height 0 "" true true TransitionEvent
+ready true running false true
+animationstart c slide 0 "" true true AnimationEvent
+animationstart c fade 0 "" true true AnimationEvent
+transitioncancel u height 0.02 "" true true TransitionEvent
+transitionstart t color 0 "" true true TransitionEvent
+finished true finished 100
+transitionend t width 0.1 "" true true TransitionEvent
+animationend c fade 0.1 "" true true AnimationEvent
+onfinish AnimationPlaybackEvent 100 false finished 100px
+transitionend t color 0.1 "" true true TransitionEvent
+animationiteration c slide 0.2 "" true true AnimationEvent
+animationend c slide 0.4 "" true true AnimationEvent
+commit left: 100px;
+after cancel 100px 1
+end

@@ -1,0 +1,37 @@
+ctor TypeError: Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present. / TypeError: Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'. / TypeError: Failed to construct 'IntersectionObserver': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+margin SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent. / SyntaxError: Failed to construct 'IntersectionObserver': Extra text found at the end of rootMargin. / 10% 5px 10% 5px / SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.
+threshold RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1 / 0,0.5,1 / 0 / TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.
+root TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'. /  true 0px 0px 0px 0px 0 false
+observe TypeError: Failed to execute 'observe' on 'IntersectionObserver': 1 argument required, but only 0 present. / TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'. / 
+take 0
+RO ctor TypeError: Failed to construct 'ResizeObserver': 1 argument required, but only 0 present. / TypeError: Failed to execute 'observe' on 'ResizeObserver': 1 argument required, but only 0 present. / TypeError: Failed to execute 'observe' on 'ResizeObserver': Failed to read the 'box' property from 'ResizeObserverOptions': The provided value 'x' is not a valid enum value of type ResizeObserverBoxOptions.
+micro
+micro 2
+DCL
+load
+rAF 1
+micro in rAF 1
+RO true inl 0,0,0,0 c 0x0 b 0x0 d 0x0 | z 0,0,800,0 c 800x0 b 800x0 d 800x0 | none 0,0,0,0 c 0x0 b 0x0 d 0x0 | svg 0,0,30,20 c 30x20 b 30x20 d 30x20 | rc 0,0,10,5 c 10x5 b 10x5 d 10x5 | a 0,0,50,40 c 50x40 b 50x40 d 50x40 | pad 7,5,102,46 c 102x46 b 120x60 d 102x46
+RO loop 0 50
+error event ResizeObserver loop completed with undelivered notifications.  12ax-observers.html 0
+IO true 7 a true 1 box 0,0,60,40 cut 0,0,60,40 root 0,0,800,600 | pad true 1 box 0,146,120,60 cut 0,146,120,60 root 0,0,800,600 | inl true 1 box 0,206,105.97,19 cut 0,206,105.97,19 root 0,0,800,600 | z true 1 box 0,226,800,0 cut 0,226,800,0 root 0,0,800,600 | none false 0 box 0,0,0,0 cut 0,0,0,0 root 0,0,0,0 | rc true 1 box 0,226,10,5 cut 0,226,10,5 root 0,0,800,600 | far false 0 box 0,3251,800,50 cut 0,0,0,0 root 0,0,800,600
+IO margin far true 1 box 0,3251,800,50 cut 0,3251,800,50 root 0,-10000,800,20600
+IO root s1 true 1 box 3,43,200,80 cut 3,43,200,80 root 3,43,200,140 | s2 true 0.75 box 3,123,200,80 cut 3,123,200,60 root 3,43,200,140 | s3 false 0 box 3,203,200,80 cut 0,0,0,0 root 3,43,200,140 | a false 0 box 0,0,0,0 cut 0,0,0,0 root 0,0,0,0
+rAF 2
+RO true a 0,0,60,40 c 60x40 b 60x40 d 60x40
+RO loop 1 60
+error event ResizeObserver loop completed with undelivered notifications.  12ax-observers.html 0
+IO root s1 true 0.25 box 3,-17,200,80 cut 3,43,200,20 root 3,43,200,140 | s2 true 1 box 3,63,200,80 cut 3,63,200,80 root 3,43,200,140 | s3 true 0.5 box 3,143,200,80 cut 3,143,200,40 root 3,43,200,140
+rAF 3
+RO true a 0,0,70,40 c 70x40 b 70x40 d 70x40
+RO loop 2 70
+error event ResizeObserver loop completed with undelivered notifications.  12ax-observers.html 0
+idle false number true IdleDeadline
+rAF 4
+RO true a 0,0,0,0 c 0x0 b 0x0 d 0x0
+RO loop 3 0
+timer 300
+RO true a 0,0,80,40 c 80x40 b 80x40 d 80x40
+RO loop 4 80
+IO true 1 far true 1 box 0,550,800,50 cut 0,550,800,50 root 0,0,800,600
+end

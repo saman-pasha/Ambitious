@@ -1,0 +1,28 @@
+<!doctype html><meta charset=utf-8><title>animations</title>
+<style>@keyframes slide{from{left:0}50%{left:40px}to{left:100px}}@keyframes fade{to{opacity:0}}
+.b{position:relative;width:50px;height:20px}#c{animation:slide .2s 2 linear,fade .1s}#t{transition:width .1s linear,color .1s 50ms}#u{transition:height .1s}</style>
+<div id=a class=b>a</div><div id=c class=b>c</div><div id=t class=b>t</div><div id=u class=b>u</div>
+<script>
+const log = (...x) => console.log(x.join(' ')), $ = id => document.getElementById(id), n = x => x === null ? 'null' : typeof x == 'number' ? Math.round(x * 100) / 100 : x;
+const t = f => { try { return f(); } catch (e) { return e.name + ': ' + e.message; } };
+for (const ev of ['animationstart', 'animationiteration', 'animationend', 'animationcancel', 'transitionrun', 'transitionstart', 'transitionend', 'transitioncancel'])
+  document.addEventListener(ev, e => log(e.type, e.target.id, e.animationName || e.propertyName, n(e.elapsedTime), JSON.stringify(e.pseudoElement), e.bubbles, e.cancelable, e.constructor.name));
+const an = $('a').animate([{ left: '0px' }, { left: '100px' }], { duration: 100, fill: 'forwards', id: 'x' });
+log('animate', an.constructor.name, an.playState, an.pending, n(an.currentTime), n(an.startTime), an.playbackRate, an.id, an.replaceState, an.effect.constructor.name, an.effect.target.id, an.timeline === document.timeline);
+log('timing', JSON.stringify(an.effect.getTiming())); log('computed', JSON.stringify(an.effect.getComputedTiming())); log('frames', JSON.stringify(an.effect.getKeyframes()));
+an.onfinish = e => log('onfinish', e.constructor.name, n(e.currentTime), e.timelineTime === null, an.playState, getComputedStyle($('a')).left);
+an.finished.then(x => log('finished', x === an, an.playState, n(an.currentTime))); an.ready.then(x => log('ready', x === an, an.playState, an.pending, an.startTime !== null));
+const p = $('a').animate({ opacity: [0, 1], width: ['50px', '150px'] }, 1000); p.pause(); p.currentTime = 250; log('paused', p.playState, n(p.currentTime), getComputedStyle($('a')).opacity, getComputedStyle($('a')).width);
+p.effect.updateTiming({ easing: 'ease-in' }); log('ease', getComputedStyle($('a')).opacity); p.finish(); log('finish', p.playState, n(p.currentTime), getComputedStyle($('a')).opacity); p.cancel(); log('cancel', p.playState, p.currentTime, p.startTime);
+p.finished.catch(e => log('rejected', e.name, e.message));
+const q = $('a').animate({ opacity: [0, 1] }, 1000); q.finished.catch(e => log('q rejected', e.name, e.message)); q.cancel();
+log('errors', t(() => $('a').animate()), '/', t(() => $('a').animate([{ offset: 2 }], 1)), '/', t(() => $('a').animate([], { duration: -1 })), '/', t(() => $('a').animate([], { easing: 'x' })), '/', t(() => $('a').animate([], { iterations: -1 })), '/', t(() => $('a').animate(3)), '/', t(() => new KeyframeEffect()), '/', t(() => { const i = $('a').animate([], { duration: 5, iterations: Infinity }); i.finish(); }));
+log('all', document.getAnimations().map(x => x.constructor.name + ':' + (x.animationName || x.transitionProperty || x.id) + ':' + x.playState).join(' '), '/', $('c').getAnimations().length, $('a').getAnimations().length);
+getComputedStyle($('t')).width; $('t').style.width = '150px'; $('t').style.color = 'red'; log('transition', getComputedStyle($('t')).width, $('t').getAnimations().map(x => x.constructor.name + ':' + x.transitionProperty + ':' + x.playState).join(' '));
+getComputedStyle($('u')).height; $('u').style.height = '80px'; getComputedStyle($('u')).height; setTimeout(() => { $('u').style.display = 'none'; getComputedStyle($('u')).height; }, 40);
+const late = $('c').animate({ color: ['red', 'blue'] }, { delay: 50, endDelay: 20, duration: 100, direction: 'reverse', iterations: 1.5, iterationStart: .5, easing: 'steps(2)', composite: 'replace' });
+log('late', JSON.stringify(late.effect.getComputedTiming()));
+const neg = $('a').animate({ left: ['0px', '10px'] }, 100); neg.playbackRate = -1; log('reverse', neg.playState, n(neg.currentTime)); neg.reverse(); log('reversed', neg.playbackRate, neg.playState);
+setTimeout(() => { an.commitStyles(); log('commit', $('a').getAttribute('style')); an.cancel(); log('after cancel', getComputedStyle($('a')).left, document.getAnimations().length); }, 600);
+setTimeout(() => log('end'), 650);
+</script>

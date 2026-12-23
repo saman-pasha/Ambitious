@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>observers</title>
+<style>body{margin:0;font:16px/20px monospace}#sc{width:200px;height:100px;overflow:auto;border:3px solid}#sc div{height:80px}#far{margin-top:3000px;height:50px}
+#pad{box-sizing:border-box;width:120px;height:60px;padding:5px 7px;border:2px solid}#z{height:0}</style>
+<div id=a style="height:40px;width:50px">a</div><div id=sc><div id=s1>1</div><div id=s2>2</div><div id=s3>3</div></div><div id=pad>p</div><span id=inl>inline text</span><div id=z></div><div id=none style="display:none">n</div>
+<svg id=svg width=30 height=20><rect id=rc width=10 height=5 /></svg><div id=far>far</div>
+<script>
+const log = (...x) => console.log(x.join(' ')), $ = id => document.getElementById(id), r = x => x && [x.x, x.y, x.width, x.height].map(v => Math.round(v * 100) / 100).join(',');
+const t = f => { try { return f(); } catch (e) { return e.name + ': ' + e.message; } };
+const show = es => es.map(e => [e.target.id, e.isIntersecting, Math.round(e.intersectionRatio * 1000) / 1000, 'box', r(e.boundingClientRect), 'cut', r(e.intersectionRect), 'root', r(e.rootBounds)].join(' ')).join(' | ');
+log('ctor', t(() => new IntersectionObserver()), '/', t(() => new IntersectionObserver(1)), '/', t(() => IntersectionObserver(() => {})));
+log('margin', t(() => new IntersectionObserver(() => {}, { rootMargin: '1em' })), '/', t(() => new IntersectionObserver(() => {}, { rootMargin: '1px 2px 3px 4px 5px' })), '/', t(() => new IntersectionObserver(() => {}, { rootMargin: ' 10% 5PX' }).rootMargin), '/', t(() => new IntersectionObserver(() => {}, { rootMargin: '10' }).rootMargin));
+log('threshold', t(() => new IntersectionObserver(() => {}, { threshold: 2 })), '/', t(() => new IntersectionObserver(() => {}, { threshold: [1, 0, .5] }).thresholds), '/', t(() => new IntersectionObserver(() => {}, { threshold: [] }).thresholds), '/', t(() => new IntersectionObserver(() => {}, { threshold: 'x' })));
+log('root', t(() => new IntersectionObserver(() => {}, { root: 1 })), '/', new IntersectionObserver(() => {}).root, new IntersectionObserver(() => {}, { root: document }).root === document, new IntersectionObserver(() => {}).scrollMargin, new IntersectionObserver(() => {}).delay, new IntersectionObserver(() => {}).trackVisibility);
+const io = new IntersectionObserver((es, o) => { log('IO', o === io, es.length, show(es)); }, { threshold: [0, .5, 1] });
+log('observe', t(() => io.observe()), '/', t(() => io.observe({})), '/', t(() => io.unobserve($('a'))));
+for (const id of ['a', 'pad', 'inl', 'z', 'none', 'rc', 'far']) io.observe($(id));
+io.observe($('a')); log('take', io.takeRecords().length);
+const io2 = new IntersectionObserver(es => log('IO root', show(es)), { root: $('sc'), threshold: [0, .25, 1], rootMargin: '0px 0px 40px 0px' });
+for (const id of ['s1', 's2', 's3', 'a']) io2.observe($(id));
+const io3 = new IntersectionObserver(es => log('IO margin', show(es)), { rootMargin: '10000px 0px' }); io3.observe($('far'));
+const sz = x => x.map(s => Math.round(s.inlineSize * 100) / 100 + 'x' + Math.round(s.blockSize * 100) / 100).join();
+log('RO ctor', t(() => new ResizeObserver()), '/', t(() => new ResizeObserver(() => {}).observe()), '/', t(() => new ResizeObserver(() => {}).observe($('a'), { box: 'x' })));
+const ro = new ResizeObserver((es, o) => { log('RO', o === ro, es.map(e => [e.target.id, r(e.contentRect), 'c', sz(e.contentBoxSize), 'b', sz(e.borderBoxSize), 'd', sz(e.devicePixelContentBoxSize)].join(' ')).join(' | ')); });
+for (const id of ['pad', 'inl', 'z', 'none', 'svg', 'rc', 'a']) ro.observe($(id)); ro.observe($('pad'), { box: 'border-box' });
+let loops = 0; const ro2 = new ResizeObserver(es => { log('RO loop', loops, es[0].contentRect.width); if (loops++ < 3) $('a').style.width = 50 + loops * 10 + 'px'; }); ro2.observe($('a'));
+addEventListener('error', e => log('error event', e.message, e.error, e.filename.split('/').pop(), e.lineno));
+requestAnimationFrame(() => { log('rAF 1'); Promise.resolve().then(() => log('micro in rAF 1')); requestAnimationFrame(() => { log('rAF 2'); $('sc').scrollTop = 60; requestAnimationFrame(() => { log('rAF 3'); requestAnimationFrame(() => { log('rAF 4'); io.disconnect(); $('a').style.display = 'none'; }); }); }); });
+Promise.resolve().then(() => log('micro')); queueMicrotask(() => log('micro 2'));
+addEventListener('DOMContentLoaded', () => log('DCL')); addEventListener('load', () => log('load'));
+requestIdleCallback(d => log('idle', d.didTimeout, typeof d.timeRemaining(), d.timeRemaining() <= 50, d.constructor.name));
+setTimeout(() => { log('timer 300'); io2.takeRecords(); $('a').style.display = ''; scrollTo(0, 2900); io.observe($('far')); }, 300);
+setTimeout(() => log('end'), 700);
+</script>
