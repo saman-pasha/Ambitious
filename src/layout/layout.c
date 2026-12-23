@@ -4057,7 +4057,8 @@ static void lay_break_pieces(LCTX, vector<lay_piece> *ps, size_t from) {
         size_t c0 = i;
         while (i < n && at(cpk, i) == (uint32_t)k) i++;
         if (p.kind != P_WORD || c0 == i) {
-            if (p.kind == P_ATOMIC && c0 > 0 && at(*ps, at(cpk, c0 - 1)).kind == P_WORD && !(at(flags, c0) & AMB_BRK_MIN)) p.lbf |= LBF_GLUE;
+            if (p.kind == P_ATOMIC && c0 > 0 && at(*ps, at(cpk, c0 - 1)).kind == P_WORD && !(at(flags, c0) & AMB_BRK_MIN))
+                p.lbf |= LBF_GLUE;
             push(out, p);
             if (c0 < i && p.kind == P_OPEN) past = len(out);
             continue;
@@ -4140,10 +4141,10 @@ static int lay_opens(LCTX, lay_piece p) {
    LineBreaker has it (measured: tests/pages/nowrap.html). Beside an atomic box, on either side: where the style of what
    comes before wraps (a word's own, the box's parent's), or an element that ends between the two gives the line back to one
    that wraps. After a no-break space or an opening bracket or quote, the box's min-content width counts no break, which the line
-   makes all the same, but not after such an end. At a space that does not wrap: after an atomic box of a parent that wraps, or a word of a style that wraps, no
-   element opened between the two; the break is before the space. After a wbr: always; after a positioned box right after
-   a space that went into one before it (its brk) too. What lay_trail tells of stays before the break. A space that wraps
-   is the line's own business (lay_lines) */
+   makes all the same, but not after such an end. At a space that does not wrap: after an atomic box of a parent that wraps,
+   or a word of a style that wraps, no element opened between the two; the break is before the space. After a wbr: always;
+   after a positioned box right after a space that went into one before it (its brk) too. What lay_trail tells of stays
+   before the break. A space that wraps is the line's own business (lay_lines) */
 static void lay_edge_breaks(LCTX, uint32_t container, vector<lay_piece> *ps, size_t from) {
     vector<uint8_t> wrap;               /* whether the elements open wrap, the container's first */
     push(wrap, (uint8_t)lay_wraps(LARGS, container));
@@ -5619,6 +5620,20 @@ static lay_open lay_open_of(const lay_piece *p) {
     o.below = (float)below;
     o.va = p->va;
     return o;
+}
+/* the elements open where piece i begins a line, each as its own opening piece in ps has it */
+static void lay_open_again(vector<lay_open> *open, const vector<lay_piece> *ps, size_t i) {
+    size_t o = len(*open);
+    int in = 0;                         /* the elements that end before i and are not gone past yet */
+    while (i-- > 0 && o > 0) {
+        int kd = at(*ps, i).kind;
+        if (kd == P_CLOSE) in++;
+        else if (kd == P_OPEN && in > 0) in--;
+        else if (kd == P_OPEN) {
+            lay_piece p = at(*ps, i);
+            (*open)[--o] = lay_open_of(&p);
+        }
+    }
 }
 /* a line's extent: above and below its baseline, and the tallest of what is aligned with its top and its bottom */
 typedef struct lay_ext4 { double above, below, top, bottom; } lay_ext4;
@@ -7167,7 +7182,8 @@ static double lay_first_chunk(LCTX, const vector<lay_piece> *ps, size_t i) {
         w += at(*ps, c).w;
         text = kd == P_WORD || kd == P_ATOMIC || (text && kd != P_SPACE);
         /* past the end of what does not wrap a line that is too wide may break (lay_emerg_split) */
-        if (kd == P_CLOSE && text && sw == ew && lay_emerg_end(LARGS, at(*ps, c).node) && (c + 1 >= len(*ps) || at(*ps, c + 1).kind != P_CLOSE)) return w;
+        if (kd == P_CLOSE && text && sw == ew && lay_emerg_end(LARGS, at(*ps, c).node) &&
+            (c + 1 >= len(*ps) || at(*ps, c + 1).kind != P_CLOSE)) return w;
     }
     return w;
 }
@@ -7554,7 +7570,8 @@ static int lay_emerg_split(LCTX, vector<lay_piece> *ps, size_t k, size_t c, doub
             space = 0;
             may = (p.lbf & LBF_EMERG) != 0;
             double w = 0;
-            uint32_t a = may && acc + p.w + ends > room + LAY_FIT ? lay_emerg_word(LARGS, p, fmin(room - acc, p.w - LAY_FIT * 2), !found, &w) : 0;
+            uint32_t a = 0;
+            if (may && acc + p.w + ends > room + LAY_FIT) a = lay_emerg_word(LARGS, p, fmin(room - acc, p.w - LAY_FIT * 2), !found, &w);
             if (a) { bq = q; ba = a; bw = acc + w; found = 1; break; }
         }
         acc += p.w;
@@ -7827,8 +7844,8 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
                     lx = l;
                     lw = r - l;
                     /* full with a space a word of its text ends in: what opened before the float stays too */
-                    if (x > lw + LAY_FIT && osp > start && at(ps, osp - 1).kind == P_WORD && at(ps, osp - 1).node == at(ps, osp).node)
-                        gopen = 0;
+                    if (x > lw + LAY_FIT && osp > start && at(ps, osp - 1).kind == P_WORD &&
+                        at(ps, osp - 1).node == at(ps, osp).node) gopen = 0;
                 } else {
                     push(later, fb);
                     push(later, fel);
@@ -7947,7 +7964,8 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
             if (tsp > 0 || fnext)
                 for (size_t q = m; q < c && !solid; q++) solid = at(ps, q).kind == P_WORD || at(ps, q).kind == P_ATOMIC;
             int over = cw - hang > room && (solid || tsp <= 0 || cw - hang > room + tsp);
-            if (over && breakable && c < np && (at(ps, c).kind == P_SPACE ? at(ps, c).keep && at(ps, c).brk : fnext && at(ps, k - 1).keep)) {
+            if (over && breakable && c < np &&
+                (at(ps, c).kind == P_SPACE ? at(ps, c).keep && at(ps, c).brk : fnext && at(ps, k - 1).keep)) {
                 /* kept spaces go on past the edges of elements alone, or a float is met after them: they hang there */
                 size_t q = m;
                 while (q < c && at(ps, q).kind != P_WORD && at(ps, q).kind != P_ATOMIC) q++;
@@ -8077,8 +8095,9 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
         for (size_t q = 0; q + 1 < len(later); q += 2) lay_float_place(LARGS, at(later, q), at(later, q + 1), w, ox, oy, y);
         clear(later);
         if (has_fl) {
-            /* past the first line: the pieces as their own style has them */
+            /* past the first line: the pieces as their own style has them, and the elements still open too */
             for (size_t q = i; q < np; q++) ps[q] = at(rest, q);
+            lay_open_again(&open, &rest, i);
             has_fl = 0;
         }
     }

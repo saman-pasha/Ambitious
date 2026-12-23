@@ -10206,7 +10206,8 @@ static void css_element(css_style *s, const net_loader *net, css_env *env, const
         css_val_of(s, pc0, CSS_PROP_TEXT_ALIGN, initial, &pal);
         css_val_of(s, pc0, CSS_PROP_DIRECTION, initial, &pdir);
         if (css_align_own(s, matched, &pal, &pdir, &out[CSS_PROP_TEXT_ALIGN]))
-            rec[CSS_PROP_TEXT_ALIGN] = css_value_rec(s, &out[CSS_PROP_TEXT_ALIGN], rec[CSS_PROP_TEXT_ALIGN].how, win[CSS_PROP_TEXT_ALIGN], vc);
+            rec[CSS_PROP_TEXT_ALIGN] =
+                css_value_rec(s, &out[CSS_PROP_TEXT_ALIGN], rec[CSS_PROP_TEXT_ALIGN].how, win[CSS_PROP_TEXT_ALIGN], vc);
     }
     if (win[CSS_PROP_DISPLAY] && css_control_display(s, matched, &out[CSS_PROP_DISPLAY]))
         rec[CSS_PROP_DISPLAY] = css_value_rec(s, &out[CSS_PROP_DISPLAY], rec[CSS_PROP_DISPLAY].how, win[CSS_PROP_DISPLAY], vc);
@@ -10409,7 +10410,10 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
     }
     /* the CSS_HINT_ALIGNs */
     int blocks = kind != CSS_HINT_ALIGN;
-    if (css_eq_ci(t, n, "middle") || (blocks && css_eq_ci(t, n, "center"))) { css_word_val(v, blocks ? "-webkit-center" : "center"); return 1; }
+    if (css_eq_ci(t, n, "middle") || (blocks && css_eq_ci(t, n, "center"))) {
+        css_word_val(v, blocks ? "-webkit-center" : "center");
+        return 1;
+    }
     if (blocks && css_eq_ci(t, n, "left")) { css_word_val(v, "-webkit-left"); return 1; }
     if (blocks && css_eq_ci(t, n, "right")) { css_word_val(v, "-webkit-right"); return 1; }
     if (kind == CSS_HINT_ALIGN_PART && css_eq_ci(t, n, "absmiddle")) { css_word_val(v, "center"); return 1; }

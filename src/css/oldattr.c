@@ -17,10 +17,11 @@ enum { OA_NONE, OA_HR, OA_IMG, OA_INPUT, OA_OBJECT, OA_EMBED, OA_IFRAME, OA_BR, 
 /* the element named nm: which of those it is */
 static int oa_kind(const char *nm) {
     static const struct { const char *name; int kind; } kinds[] = {
-        { "li", OA_LI }, { "img", OA_IMG }, { "td", OA_TABLE }, { "tr", OA_TABLE }, { "ul", OA_UL }, { "br", OA_BR }, { "input", OA_INPUT },
-        { "table", OA_TABLE }, { "th", OA_TABLE }, { "tbody", OA_TABLE }, { "thead", OA_TABLE }, { "tfoot", OA_TABLE }, { "col", OA_TABLE },
-        { "colgroup", OA_TABLE }, { "ol", OA_OL }, { "hr", OA_HR }, { "font", OA_FONT }, { "body", OA_BODY }, { "iframe", OA_IFRAME },
-        { "object", OA_OBJECT }, { "embed", OA_EMBED }, { "pre", OA_PRE }, { "textarea", OA_TEXTAREA } };
+        { "li", OA_LI }, { "img", OA_IMG }, { "td", OA_TABLE }, { "tr", OA_TABLE }, { "ul", OA_UL }, { "br", OA_BR },
+        { "input", OA_INPUT }, { "table", OA_TABLE }, { "th", OA_TABLE }, { "tbody", OA_TABLE }, { "thead", OA_TABLE },
+        { "tfoot", OA_TABLE }, { "col", OA_TABLE }, { "colgroup", OA_TABLE }, { "ol", OA_OL }, { "hr", OA_HR }, { "font", OA_FONT },
+        { "body", OA_BODY }, { "iframe", OA_IFRAME }, { "object", OA_OBJECT }, { "embed", OA_EMBED }, { "pre", OA_PRE },
+        { "textarea", OA_TEXTAREA } };
     for (size_t k = 0; k < sizeof kinds / sizeof kinds[0]; k++)
         if (kinds[k].name[0] == nm[0] && kinds[k].name[1] == nm[1] && strcmp(kinds[k].name, nm) == 0) return kinds[k].kind;
     return OA_NONE;
@@ -92,17 +93,18 @@ static void oa_hr(vector<char> *out, const char *nm, const char *t, size_t n, in
         oa_put(out, one);
     } else if (strcmp(nm, "noshade") == 0) {
         if (!coloured) oa_put(out, "border-style:solid;border-color:#808080;background-color:#808080;");
-    } else if (strcmp(nm, "align") == 0)
-        oa_put(out, oa_is(t, n, "left") ? "margin-left:0;margin-right:auto;" : oa_is(t, n, "right") ? "margin-left:auto;margin-right:0;"
-                                                                                                    : "margin-left:auto;margin-right:auto;");
+    } else if (strcmp(nm, "align") == 0) {
+        oa_put(out, oa_is(t, n, "left") ? "margin-left:0;" : "margin-left:auto;");
+        oa_put(out, oa_is(t, n, "right") ? "margin-right:0;" : "margin-right:auto;");
+    }
 }
 /* align of an image and its kind: a float at its line's top, or a place in its line */
 static void oa_align(vector<char> *out, const char *t, size_t n) {
     static const char *const at[][2] = {
-        { "left", "float:left;vertical-align:top;" }, { "right", "float:right;vertical-align:top;" }, { "top", "vertical-align:top;" },
-        { "middle", "vertical-align:-webkit-baseline-middle;" }, { "center", "vertical-align:-webkit-baseline-middle;" },
-        { "bottom", "vertical-align:baseline;" }, { "absmiddle", "vertical-align:middle;" }, { "absbottom", "vertical-align:bottom;" },
-        { "texttop", "vertical-align:text-top;" } };
+        { "left", "float:left;vertical-align:top;" }, { "right", "float:right;vertical-align:top;" },
+        { "top", "vertical-align:top;" }, { "middle", "vertical-align:-webkit-baseline-middle;" },
+        { "center", "vertical-align:-webkit-baseline-middle;" }, { "bottom", "vertical-align:baseline;" },
+        { "absmiddle", "vertical-align:middle;" }, { "absbottom", "vertical-align:bottom;" }, { "texttop", "vertical-align:text-top;" } };
     for (size_t k = 0; k < sizeof at / sizeof at[0]; k++) if (oa_is(t, n, at[k][0])) { oa_put(out, at[k][1]); return; }
 }
 /* the attribute nm of an image, a button of one, an object, an embed or an iframe (kind) */
@@ -135,6 +137,12 @@ static const char *oa_type(int kind, const char *t, size_t n) {
     return 0;
 }
 
+/* t[0, n) can stand as font-family's value: nothing that ends a declaration or makes it important */
+static int oa_family(const char *t, size_t n) {
+    for (size_t i = 0; i < n; i++) if (t[i] == ';' || t[i] == '{' || t[i] == '}' || t[i] == '!') return 0;
+    return n > 0;
+}
+
 int css_old_attrs(const dom_document *d, uint32_t x, vector<char> *out) {
     int kind = oa_kind(names_ptr(d, d->node[x].name));
     if (kind == OA_NONE) return 0;
@@ -142,14 +150,15 @@ int css_old_attrs(const dom_document *d, uint32_t x, vector<char> *out) {
         /* an input that is an image's button alone has an image's attributes; an hr's noshade gives way to its color */
         int found = 0;
         for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) {
-            const char *nm = names_ptr(d, d->attr[a].name);
+            const char *nm = names_ptr(d, d->attr[a].name), *t = text_ptr(d, d->attr[a].value);
             if (d->attr[a].ns != DOM_ATTR_NAMESPACE_NULL) continue;
-            if (kind == OA_HR ? strcmp(nm, "color") == 0 : strcmp(nm, "type") == 0 && oa_is(text_ptr(d, d->attr[a].value), d->attr[a].value.len, "image")) found = 1;
+            if (kind == OA_HR ? strcmp(nm, "color") == 0 : strcmp(nm, "type") == 0 && oa_is(t, d->attr[a].value.len, "image")) found = 1;
         }
         if (kind == OA_INPUT && !found) return 0;
         if (kind == OA_HR) {
             for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next)
-                if (d->attr[a].ns == DOM_ATTR_NAMESPACE_NULL) oa_hr(out, names_ptr(d, d->attr[a].name), text_ptr(d, d->attr[a].value), d->attr[a].value.len, found);
+                if (d->attr[a].ns == DOM_ATTR_NAMESPACE_NULL)
+                    oa_hr(out, names_ptr(d, d->attr[a].name), text_ptr(d, d->attr[a].value), d->attr[a].value.len, found);
             return len(*out) > 0;
         }
     }
@@ -159,13 +168,15 @@ int css_old_attrs(const dom_document *d, uint32_t x, vector<char> *out) {
         size_t n = d->attr[a].value.len;
         if (kind >= OA_IMG && kind <= OA_IFRAME) oa_image(out, kind, nm, t, n);
         else if (kind == OA_BR && strcmp(nm, "clear") == 0) {
-            oa_put(out, oa_is(t, n, "all") || oa_is(t, n, "both") ? "clear:both;" : oa_is(t, n, "left") ? "clear:left;" : oa_is(t, n, "right") ? "clear:right;" : "");
+            if (oa_is(t, n, "all") || oa_is(t, n, "both")) oa_put(out, "clear:both;");
+            else if (oa_is(t, n, "left") || oa_is(t, n, "right")) oa_put(out, oa_is(t, n, "left") ? "clear:left;" : "clear:right;");
         } else if (kind >= OA_UL && kind <= OA_LI && strcmp(nm, "type") == 0) {
             const char *w = oa_type(kind, t, n);
             if (w) { oa_put(out, "list-style-type:"); oa_put(out, w); push(out, ';'); }
         } else if (kind == OA_PRE && strcmp(nm, "wrap") == 0) oa_put(out, "white-space:pre-wrap;");
-        else if (kind == OA_TEXTAREA && strcmp(nm, "wrap") == 0) oa_put(out, oa_is(t, n, "off") ? "white-space:pre;overflow-wrap:normal;" : "");
-        else if (kind == OA_FONT && strcmp(nm, "face") == 0 && n && !memchr(t, ';', n) && !memchr(t, '{', n) && !memchr(t, '}', n) && !memchr(t, '!', n)) {
+        else if (kind == OA_TEXTAREA && strcmp(nm, "wrap") == 0) {
+            if (oa_is(t, n, "off")) oa_put(out, "white-space:pre;overflow-wrap:normal;");
+        } else if (kind == OA_FONT && strcmp(nm, "face") == 0 && oa_family(t, n)) {
             oa_put(out, "font-family:");
             append_range(out, t, n);
             push(out, ';');
@@ -175,9 +186,12 @@ int css_old_attrs(const dom_document *d, uint32_t x, vector<char> *out) {
         /* its margins: marginwidth and marginheight, leftmargin and topmargin over them, whatever their order */
         static const char *const names[] = { "marginwidth", "leftmargin", "marginheight", "topmargin" };
         for (int k = 0; k < 4; k++)
-            for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next)
-                if (d->attr[a].ns == DOM_ATTR_NAMESPACE_NULL && strcmp(names_ptr(d, d->attr[a].name), names[k]) == 0)
-                    oa_length(out, text_ptr(d, d->attr[a].value), d->attr[a].value.len, k < 2 ? "margin-left" : "margin-top", k < 2 ? "margin-right" : "margin-bottom");
+            for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) {
+                if (d->attr[a].ns != DOM_ATTR_NAMESPACE_NULL || strcmp(names_ptr(d, d->attr[a].name), names[k]) != 0) continue;
+                const char *t = text_ptr(d, d->attr[a].value);
+                if (k < 2) oa_length(out, t, d->attr[a].value.len, "margin-left", "margin-right");
+                else oa_length(out, t, d->attr[a].value.len, "margin-top", "margin-bottom");
+            }
     }
     return len(*out) > 0;
 }
