@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>The order of a sheet's rules, and its layers' names</title>
+<style>
+/* tests/pages/sheet-order.html: what may stand before a sheet's @imports and its @namespaces (Cascade 5, 4.1; CSS
+   Namespaces 3, 3): what is no rule -- an unknown at-rule, one with a prelude that is none, a rule with a selector that is
+   none -- changes nothing. An @import's layer() and supports(), each at most once and in that order. A layer's name (6.4.3).
+   Each case is a sheet of its own. Values held to Chromium's by tests/integ/cssref.sh */
+body { margin: 0; color: black }
+p { margin: 0 }
+</style>
+<style>..x { } @import "data:text/css,.c1{color:green}";</style>
+<style>.x { } @import "data:text/css,.c2{color:green}";</style>
+<style>.x, ..x { } @import "data:text/css,.c3{color:green}";</style>
+<style>.x { &..y { } } @import "data:text/css,.c4{color:green}";</style>
+<style>@foo { } @import "data:text/css,.c5{color:green}";</style>
+<style>@tailwind base; @import "data:text/css,.c6{color:green}";</style>
+<style>@foo { .x { } } @import "data:text/css,.c7{color:green}";</style>
+<style>@layer q; @import "data:text/css,.c8{color:green}";</style>
+<style>@layer q { } @import "data:text/css,.c9{color:green}";</style>
+<style>@charset "utf-8"; @import "data:text/css,.c10{color:green}";</style>
+<style>@namespace svg url(http://www.w3.org/2000/svg); @import "data:text/css,.c11{color:green}";</style>
+<style>@import "data:text/css,"; @layer q; @import "data:text/css,.c12{color:green}";</style>
+<style>@import "data:text/css,"; @import "data:text/css,.c13{color:green}";</style>
+<style>@media print { } @import "data:text/css,.c14{color:green}";</style>
+<style>@supports (color: rod) { } @import "data:text/css,.c15{color:green}";</style>
+<style>@layer q r { } @import "data:text/css,.c16{color:green}";</style>
+<style>@scope (..x) { } @import "data:text/css,.c17{color:green}";</style>
+<style>@scope (.x) { } @import "data:text/css,.c18{color:green}";</style>
+<style>@starting-style x { } @import "data:text/css,.c19{color:green}";</style>
+<style>@starting-style { } @import "data:text/css,.c20{color:green}";</style>
+<style>@keyframes none { } @import "data:text/css,.c21{color:green}";</style>
+<style>@keyframes k { } @import "data:text/css,.c22{color:green}";</style>
+<style>@property --p { } @import "data:text/css,.c23{color:green}";</style>
+<style>@counter-style none { } @import "data:text/css,.c24{color:green}";</style>
+<style>@counter-style k { } @import "data:text/css,.c25{color:green}";</style>
+<style>@container { } @import "data:text/css,.c26{color:green}";</style>
+<style>@container (width > 1px) { } @import "data:text/css,.c27{color:green}";</style>
+<style>@font-face x { } @import "data:text/css,.c28{color:green}";</style>
+<style>@font-face { } @import "data:text/css,.c29{color:green}";</style>
+<style>@page { } @import "data:text/css,.c30{color:green}";</style>
+<style>@font-face; @import "data:text/css,.c31{color:green}";</style>
+<style>{ } @import "data:text/css,.c32{color:green}";</style>
+<style>@namespace svg url(http://www.w3.org/2000/svg); svg|circle, .c33 { color: green }</style>
+<style>.x { } @namespace svg url(http://www.w3.org/2000/svg); svg|circle, .c34 { color: green }</style>
+<style>..x { } @namespace svg url(http://www.w3.org/2000/svg); svg|circle, .c35 { color: green }</style>
+<style>@layer q; @namespace svg url(http://www.w3.org/2000/svg); svg|circle, .c36 { color: green }</style>
+<style>@media all { @namespace svg url(http://www.w3.org/2000/svg); svg|circle, .c37 { color: green } }</style>
+<style>svg|circle, .c38 { color: green }</style>
+<style>@namespace svg url(http://www.w3.org/2000/svg); .x { } .c39 { svg|circle, & { color: green } }</style>
+<style>.x { } @namespace svg url(http://www.w3.org/2000/svg); .c40 { svg|circle, & { color: green } }</style>
+<style>@import "data:text/css,.c41{color:green}" layer;</style>
+<style>@import "data:text/css,.c42{color:green}" layer(z);</style>
+<style>@import "data:text/css,.c43{color:green}" layer(z.y);</style>
+<style>@import "data:text/css,.c44{color:green}" layer();</style>
+<style>@import "data:text/css,.c45{color:green}" layer(z y);</style>
+<style>@import "data:text/css,.c46{color:green}" layer(z .y);</style>
+<style>@import "data:text/css,.c47{color:green}" layer(z, y);</style>
+<style>@import "data:text/css,.c48{color:green}" layer(1);</style>
+<style>@import "data:text/css,.c49{color:green}" layer(initial);</style>
+<style>@import "data:text/css,.c50{color:green}" supports(color: red) layer(z);</style>
+<style>@import "data:text/css,.c51{color:green}" layer(z) supports(color: red) screen;</style>
+<style>@import "data:text/css,.c52{color:green}" layer(z) layer(y);</style>
+<style>@import "data:text/css,.c53{color:green}" layer(z) print;</style>
+<style>@layer z { .c54 { color: green } }</style>
+<style>@layer z.y { .c55 { color: green } }</style>
+<style>@layer z y { .c56 { color: green } }</style>
+<style>@layer z..y { .c57 { color: green } }</style>
+<style>@layer .z { .c58 { color: green } }</style>
+<style>@layer z. { .c59 { color: green } }</style>
+<style>@layer z .y { .c60 { color: green } }</style>
+<style>@layer 1z { .c61 { color: green } }</style>
+<style>@layer -z { .c62 { color: green } }</style>
+<style>@layer -1 { .c63 { color: green } }</style>
+<style>@layer "z" { .c64 { color: green } }</style>
+<style>@layer z, y { .c65 { color: green } }</style>
+<style>@layer z() { .c66 { color: green } }</style>
+<style>@layer * { .c67 { color: green } }</style>
+<style>@layer initial { .c68 { color: green } }</style>
+<style>@layer z.unset { .c69 { color: green } }</style>
+<style>@layer none { .c70 { color: green } }</style>
+<style>@layer z\.y { .c71 { color: green } }</style>
+<style>@layer y0, 1, x0; @layer x0 { .c72 { color: blue } } @layer y0 { .c72 { color: green } }</style>
+<style>@layer y1, x1,; @layer x1 { .c73 { color: blue } } @layer y1 { .c73 { color: green } }</style>
+<style>@layer y2 x2; @layer x2 { .c74 { color: blue } } @layer y2 { .c74 { color: green } }</style>
+<style>@layer y3, x3; @layer x3 { .c75 { color: blue } } @layer y3 { .c75 { color: green } }</style>
+<style>@layer y4.initial, x4; @layer x4 { .c76 { color: blue } } @layer y4 { .c76 { color: green } }</style>
+</head>
+<body>
+<p class=c1 id=c1 data-check="color">x</p>
+<p class=c2 id=c2 data-check="color">x</p>
+<p class=c3 id=c3 data-check="color">x</p>
+<p class=c4 id=c4 data-check="color">x</p>
+<p class=c5 id=c5 data-check="color">x</p>
+<p class=c6 id=c6 data-check="color">x</p>
+<p class=c7 id=c7 data-check="color">x</p>
+<p class=c8 id=c8 data-check="color">x</p>
+<p class=c9 id=c9 data-check="color">x</p>
+<p class=c10 id=c10 data-check="color">x</p>
+<p class=c11 id=c11 data-check="color">x</p>
+<p class=c12 id=c12 data-check="color">x</p>
+<p class=c13 id=c13 data-check="color">x</p>
+<p class=c14 id=c14 data-check="color">x</p>
+<p class=c15 id=c15 data-check="color">x</p>
+<p class=c16 id=c16 data-check="color">x</p>
+<p class=c17 id=c17 data-check="color">x</p>
+<p class=c18 id=c18 data-check="color">x</p>
+<p class=c19 id=c19 data-check="color">x</p>
+<p class=c20 id=c20 data-check="color">x</p>
+<p class=c21 id=c21 data-check="color">x</p>
+<p class=c22 id=c22 data-check="color">x</p>
+<p class=c23 id=c23 data-check="color">x</p>
+<p class=c24 id=c24 data-check="color">x</p>
+<p class=c25 id=c25 data-check="color">x</p>
+<p class=c26 id=c26 data-check="color">x</p>
+<p class=c27 id=c27 data-check="color">x</p>
+<p class=c28 id=c28 data-check="color">x</p>
+<p class=c29 id=c29 data-check="color">x</p>
+<p class=c30 id=c30 data-check="color">x</p>
+<p class=c31 id=c31 data-check="color">x</p>
+<p class=c32 id=c32 data-check="color">x</p>
+<p class=c33 id=c33 data-check="color">x</p>
+<p class=c34 id=c34 data-check="color">x</p>
+<p class=c35 id=c35 data-check="color">x</p>
+<p class=c36 id=c36 data-check="color">x</p>
+<p class=c37 id=c37 data-check="color">x</p>
+<p class=c38 id=c38 data-check="color">x</p>
+<p class=c39 id=c39 data-check="color">x</p>
+<p class=c40 id=c40 data-check="color">x</p>
+<p class=c41 id=c41 data-check="color">x</p>
+<p class=c42 id=c42 data-check="color">x</p>
+<p class=c43 id=c43 data-check="color">x</p>
+<p class=c44 id=c44 data-check="color">x</p>
+<p class=c45 id=c45 data-check="color">x</p>
+<p class=c46 id=c46 data-check="color">x</p>
+<p class=c47 id=c47 data-check="color">x</p>
+<p class=c48 id=c48 data-check="color">x</p>
+<p class=c49 id=c49 data-check="color">x</p>
+<p class=c50 id=c50 data-check="color">x</p>
+<p class=c51 id=c51 data-check="color">x</p>
+<p class=c52 id=c52 data-check="color">x</p>
+<p class=c53 id=c53 data-check="color">x</p>
+<p class=c54 id=c54 data-check="color">x</p>
+<p class=c55 id=c55 data-check="color">x</p>
+<p class=c56 id=c56 data-check="color">x</p>
+<p class=c57 id=c57 data-check="color">x</p>
+<p class=c58 id=c58 data-check="color">x</p>
+<p class=c59 id=c59 data-check="color">x</p>
+<p class=c60 id=c60 data-check="color">x</p>
+<p class=c61 id=c61 data-check="color">x</p>
+<p class=c62 id=c62 data-check="color">x</p>
+<p class=c63 id=c63 data-check="color">x</p>
+<p class=c64 id=c64 data-check="color">x</p>
+<p class=c65 id=c65 data-check="color">x</p>
+<p class=c66 id=c66 data-check="color">x</p>
+<p class=c67 id=c67 data-check="color">x</p>
+<p class=c68 id=c68 data-check="color">x</p>
+<p class=c69 id=c69 data-check="color">x</p>
+<p class=c70 id=c70 data-check="color">x</p>
+<p class=c71 id=c71 data-check="color">x</p>
+<p class=c72 id=c72 data-check="color">x</p>
+<p class=c73 id=c73 data-check="color">x</p>
+<p class=c74 id=c74 data-check="color">x</p>
+<p class=c75 id=c75 data-check="color">x</p>
+<p class=c76 id=c76 data-check="color">x</p>
+</body>
+</html>
