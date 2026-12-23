@@ -237,26 +237,16 @@ dom_node_h dom_create_doctype(dom_document *d, const char *name, size_t name_len
     return h;
 }
 
-/* child is an inclusive ancestor of parent through a template: the DOM's
-   host-including inclusive ancestor, whose chain goes on from a template's
-   contents to the template. The generated check has walked the parent links
-   alone; a child with no children and no contents is no one's ancestor. */
-static int dom_holds_through_template(const dom_document *d, uint32_t child, uint32_t parent) {
-    if (!d->node[child].first_child && !d->node[child].content) return 0;
-    size_t steps = 0;
-    for (uint32_t x = parent; x;) {
-        if (x == child || ++steps > d->node_len) return 1;
-        uint32_t up = d->node[x].parent;
-        if (!up) up = d->node[x].host;
-        x = up;
-    }
-    return 0;
+/* child holds parent through a template's contents or a shadow tree. The generated check has walked the parent links
+   alone; a child with no children, no contents and no shadow tree is no one's ancestor. */
+static int dom_holds_by_host(const dom_document *d, uint32_t child, uint32_t parent) {
+    return (d->node[child].first_child || d->node[child].content || d->node[child].shadow) && dom_holds(d, child, parent);
 }
 
 dom_status dom_append_child(dom_document *d, dom_node_h parent, dom_node_h child) {
     dom_status st = dom_check_append_child(d, parent, child);
     if (st != DOM_OK) return st;
-    if (dom_holds_through_template(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
+    if (dom_holds_by_host(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
     children_append(d, parent.index, child.index);
     amb_span none = { 0, 0 };
     dom_log_mutation(d, DOM_OP_APPEND_CHILD, parent.index, child.index, DOM_DETAIL(d, d->node[child.index].prev_sibling, 0, 0, 0, none, 0));
@@ -266,7 +256,7 @@ dom_status dom_append_child(dom_document *d, dom_node_h parent, dom_node_h child
 dom_status dom_insert_before(dom_document *d, dom_node_h parent, dom_node_h child, dom_node_h before) {
     dom_status st = dom_check_insert_before(d, parent, child, before);
     if (st != DOM_OK) return st;
-    if (dom_holds_through_template(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
+    if (dom_holds_by_host(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
     children_insert_before(d, parent.index, child.index, before.index);
     amb_span none = { 0, 0 };
     dom_log_mutation(d, DOM_OP_INSERT_BEFORE, parent.index, child.index,

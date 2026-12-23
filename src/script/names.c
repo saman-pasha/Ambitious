@@ -83,8 +83,8 @@ static int sn_no_name(js_vm *vm, const char *before, const vector<char> *nm, con
     vector<char> m;
     append_range(m, before, strlen(before));
     append_range(m, data(*nm), len(*nm));
-    append_range(m, after, strlen(after) + 1);
-    idl_throw_dom(vm, "InvalidCharacterError", data(m));
+    append_range(m, after, strlen(after));
+    idl_throw_dom_n(vm, "InvalidCharacterError", data(m), len(m));
     return 0;
 }
 /* an attribute's name as setAttribute and toggleAttribute take it, an element's as createElement does: 0 with the error
@@ -112,8 +112,7 @@ static int sn_refuse(js_vm *vm, const vector<char> *q, const char *what, const c
     append_range(m, "') ", 3);
     append_range(m, what, strlen(what));
     if (bn) { append_range(m, bad, bn); append_range(m, "'.", 2); }
-    push(m, 0);
-    idl_throw_dom(vm, "InvalidCharacterError", data(m));
+    idl_throw_dom_n(vm, "InvalidCharacterError", data(m), len(m));
     return 0;
 }
 /* 1 with where the local name begins (0: no prefix); 0 with the error thrown. attr: an attribute's name, words: Chromium's
@@ -154,8 +153,7 @@ int script_ns_extract(js_vm *vm, const vector<char> *url, const vector<char> *q,
             append_range(m, p, n);
             append_range(m, "').", 3);
         }
-        push(m, 0);
-        idl_throw_dom(vm, "NamespaceError", data(m));
+        idl_throw_dom_n(vm, "NamespaceError", data(m), len(m));
         return 0;
     }
     return 1;

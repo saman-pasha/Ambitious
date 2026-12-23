@@ -21,7 +21,7 @@ const E = (n) => (e) => at.push([n, e.type, e.bubbles, e.cancelable, e.isTrusted
 const head = document.head, wait = (n) => new Promise((r) => setTimeout(r, n));
 const D = (l) => { const s = l.sheet; return [!!s, s ? s.cssRules.length : '', s && s.href ? s.href.replace(/.*\//, '') : '', document.styleSheets.length].join(' '); };
 const mk = (o, name) => { const l = document.createElement('link'); Object.assign(l, o); l.onload = l.onerror = (e) => at.push(name + ' ' + e.type + ' ' + D(l)); return l; };
-const step = async (name, f) => { log('-- ' + name); at.length = 0; const v = f(); if (v !== undefined) log('at once', v); await wait(250); for (const x of at) log(x); };
+const step = async (name, f) => { log('-- ' + name); at.length = 0; const v = f(); if (v !== undefined) log('at once', v); await wait(150); for (const x of at) log(x); };
 addEventListener('load', async () => {
   at.sort(); for (const x of at) log(x);
   let a, b, c;
@@ -47,10 +47,11 @@ addEventListener('load', async () => {
   await step('no more', () => { c.disabled = false; return D(c); });
   await step('for print', () => { c = mk({ rel: 'stylesheet', href: '/at/i.css', media: 'print' }, 'i'); head.append(c); });
   await step('for all', () => { c.media = 'all'; return D(c); });
-  await step('preloads', () => { for (const [as, u] of [['style', '/at/p.css'], ['image', '/at/p.png'], ['fetch', '/at/p.txt']]) { const l = mk({ rel: 'preload', href: u }, 'preload ' + as); l.as = as; head.append(l); } });
+  for (const [as, u] of [['style', '/at/p.css'], ['image', '/at/p.png'], ['fetch', '/at/p.txt']])
+    await step('a preload', () => { const l = mk({ rel: 'preload', href: u }, 'preload ' + as); l.as = as; head.append(l); });
   await step('one that is not there', () => { const l = mk({ rel: 'preload', href: '/r/p.js?s=404' }, 'preload script'); l.as = 'script'; head.append(l); });
   await step('a module', () => { head.append(mk({ rel: 'modulepreload', href: '/at/m.js' }, 'modulepreload')); });
-  await step('by innerHTML', () => { a = document.createElement('div'); a.innerHTML = '<link rel=stylesheet href="/at/n.css" onload="at.push(\'by innerHTML\')">'; });
+  await step('by innerHTML', () => { a = document.createElement('div'); a.innerHTML = '<link rel=stylesheet href="/at/n.css">'; a.firstChild.addEventListener('load', () => at.push('by innerHTML')); });
   await step('then in', () => { document.body.append(a); });
   await step('an empty address, and none', () => { head.append(mk({ rel: 'stylesheet', href: '' }, 'x'), mk({ rel: 'stylesheet', href: 'http://' }, 'y')); });
   const of = (i) => [i.complete, i.naturalWidth, i.naturalHeight, i.width, i.height].join(' '), im = (n) => { const i = new Image(); i.onload = i.onerror = (e) => at.push(n + ' ' + e.type + ' ' + of(i)); return i; };
@@ -67,7 +68,7 @@ addEventListener('load', async () => {
   await step('put into the page', () => { document.body.append(b); return of(b); });
   await step('its width given', () => { b.width = 24; b.style.border = '3px solid'; return b.getAttribute('width') + ' ' + of(b); });
   await step('taken out', () => { b.remove(); return of(b); });
-  await step('from markup', () => { c = document.createElement('div'); c.innerHTML = '<img src="logo.png?6" onload="at.push(\'markup \' + this.naturalWidth)">'; });
+  await step('from markup', () => { c = document.createElement('div'); c.innerHTML = '<img src="logo.png?6">'; c.firstChild.onload = (e) => at.push('markup ' + e.target.naturalWidth); });
   await step('a copy', () => { b = c.cloneNode(true); });
   await step('decode', () => { const i = im('c'); i.src = 'logo.png?7'; i.decode().then(() => at.push('decoded ' + of(i))); });
   await step('decode, there already', () => { a = im('d'); a.src = 'logo.png?7'; });

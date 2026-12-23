@@ -2,3 +2,4 @@
 area(texts).
 
 interface('HTMLElement', [innerText, outerText]).
+interface('HTMLScriptElement', [innerText = case('HTMLElement_innerText')]).

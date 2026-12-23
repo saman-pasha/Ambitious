@@ -400,7 +400,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
     fi->outcome = NET_FRAME_OUTCOME_LOADED;
     snprintf(url, sizeof url, "about:blank");
     snprintf(final, sizeof final, "%s", pown);
-    int srcdoc = 0, is_file = 0;
+    int srcdoc = 0, is_file = 0, saved = 0;
     uint32_t http_status = 0;
     if (sd) {
         srcdoc = 1;
@@ -458,14 +458,12 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
             tnt->resource[r].from = page;
             tnt->resource[r].elem = node_handle(pd, x);
             net_outcome o = tnt->resource[r].outcome;
-            /* an HTTP error's body is the document it shows, as any page's */
-            if (o == NET_OUTCOME_OK || (o == NET_OUTCOME_HTTP_ERROR && tnt->resource[r].body.len)) {
+            if (net_document_comes(tnt, r)) {
                 append_range(body, bytes_ptr(tnt, tnt->resource[r].body), tnt->resource[r].body.len);
-                amb_span fu = tnt->resource[r].final_url, ty = tnt->resource[r].type, cs = tnt->resource[r].charset;
+                amb_span fu = tnt->resource[r].final_url;
                 snprintf(final, sizeof final, "%.*s", (int)fu.len, text_ptr(tnt, fu));
                 snprintf(url, sizeof url, "%s", final);
-                if (cs.len) snprintf(type, sizeof type, "%.*s;charset=%.*s", (int)ty.len, text_ptr(tnt, ty), (int)cs.len, text_ptr(tnt, cs));
-                else snprintf(type, sizeof type, "%.*s", (int)ty.len, text_ptr(tnt, ty));
+                saved = !net_document_type(tnt, r, type, sizeof type);
                 is_file = strncmp(final, "file:", 5) == 0;
             } else fi->outcome = NET_FRAME_OUTCOME_FAILED;
             http_status = o == NET_OUTCOME_HTTP_ERROR ? tnt->resource[r].status : 0;
@@ -480,7 +478,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
         html_set_scripting(scripts);
         html_set_srcdoc(srcdoc);
         if (srcdoc) html_parse_bytes(&fs->p[i], &fs->d[i], data(body), len(body), type, strlen(type), is_file);
-        else if (amb_document_make(&fs->p[i], &fs->d[i], len(body) ? data(body) : "", len(body), type, final, W, H, found, sizeof found) == AMB_DOC_NONE)
+        else if (saved || amb_document_make(&fs->p[i], &fs->d[i], len(body) ? data(body) : "", len(body), type, final, W, H, found, sizeof found) == AMB_DOC_NONE)
             fr_blank(&fs->d[i]);        /* what a browser saves: the frame stays empty */
         html_set_srcdoc(0);
         html_set_scripting(1);

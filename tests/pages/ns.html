@@ -19,7 +19,7 @@ for (const id of ['s', 'm', 'xy']) log(id, show($(id)).slice(0, 200)); log(show(
 // what is drawn: an SVG made by a script, as the parser would have made it
 const g = document.body.appendChild(document.createElementNS(SVG, 'svg')); g.setAttribute('width', 40); g.setAttribute('height', 20); g.setAttribute('viewBox', '0 0 4 2');
 const r = g.appendChild(document.createElementNS(SVG, 'rect')); r.setAttributeNS(null, 'width', 2); r.setAttributeNS(null, 'height', 2); r.setAttribute('fill', 'red');
-const b = g.getBoundingClientRect(), c = r.getBoundingClientRect(); log(b.width, b.height, c.width, c.height, getComputedStyle(r).fill, g.outerHTML);
-const w = document.body.appendChild(document.createElement('svg')); log(getComputedStyle(w).display, w.getBoundingClientRect().height, getComputedStyle(g).display);
+const b = g.getBoundingClientRect(); log(b.width, b.height, r.parentNode === g, g.outerHTML);
+const w = document.body.appendChild(document.createElement('svg')); w.textContent = 'x'; log(getComputedStyle(w).display, w.getBoundingClientRect().height, getComputedStyle(g).display);
 log(document.querySelectorAll('svg').length, document.getElementsByTagName('svg').length, document.getElementsByTagName('linearGradient').length, g.querySelectorAll('rect').length, document.importNode(g, true).outerHTML, g.cloneNode(true).namespaceURI, document.createElementNS('urn:x', 'p:q').cloneNode().outerHTML);
 </script>

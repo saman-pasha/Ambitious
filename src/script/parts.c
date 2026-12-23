@@ -64,10 +64,7 @@ static int pt_word(const char *s, const char *w) {
 }
 /* a listener of x for its load or its error */
 static int pt_waited(js_vm *vm, uint32_t x) {
-    uint32_t load = js_atom_ascii(vm, "load"), error = js_atom_ascii(vm, "error");
-    for (size_t i = 0; i < len(vm->listeners); i++)
-        if (vm->listeners[i].live && vm->listeners[i].target == x && (vm->listeners[i].type == load || vm->listeners[i].type == error)) return 1;
-    return 0;
+    return script_listens(vm, x, js_atom_ascii(vm, "load")) || script_listens(vm, x, js_atom_ascii(vm, "error"));
 }
 /* whether x stands in a template's contents, whose document asks for nothing */
 static int pt_inert(const dom_document *d, uint32_t x) {

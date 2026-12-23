@@ -220,6 +220,7 @@ static uint32_t sv_inherited_from(struct js_host *h, const css_style *st, uint32
 static void sv_pct_margins(struct js_host *h, const layout_tree *t, uint32_t b, uint32_t x);
 void script_view_update(struct js_host *h) {
     dom_document *d = h->d;
+    if (h->view_held) return;
     /* the sheets the scripts changed told the cascade (src/script/cssom.c) */
     script_cssom_sync(h);
     if (h->view_ok && h->view_rev == dom_revision(d)) return;
@@ -356,7 +357,7 @@ int script_view_fresh(struct js_host *h) { return h->view_ok && h->view_rev == d
 int script_view_rendered(struct js_host *h, uint32_t x) {
     script_view_update(h);
     const dom_document *d = h->d;
-    for (uint32_t y = x; y && y != 1; y = d->node[y].parent) {
+    for (uint32_t y = x; y && y != 1; y = dom_flat_parent(d, y)) {
         uint32_t v = sv_val(h, y, CSS_PROP_DISPLAY);
         if (v == ~0u || sv_val_is(h, v, "none")) return 0;
     }

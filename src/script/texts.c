@@ -80,7 +80,7 @@ void script_texts_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     }
     uint32_t prev = d->node[x].prev_sibling, next = d->node[x].next_sibling;
     if (dom_remove_child(d, node_handle(d, p), node_handle(d, x)) != DOM_OK) return;
-    st_put(d, p, next, s, len(t), 1);
+    st_put(d, p, next, s, len(t), len(t) == 0);
     if (next) st_merge(d, d->node[next].prev_sibling);
     st_merge(d, prev);
 }

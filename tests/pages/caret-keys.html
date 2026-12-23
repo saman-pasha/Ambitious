@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset=utf-8><title>Keys in text fields</title>
+<!-- caret-keys.html: what a user's keys do to a field's text and its caret (src/script/caret.c), with caret-keys.actions:
+     text typed at the caret and in the place of what is selected, Backspace and Delete, the arrows, Home and End, with
+     Shift, Control+a; a field Tab comes to, one a script focuses, one a form reset; a field whose value a library watches
+     with a property of its own (as React does), which a user's edit goes past. -->
+<style>input,textarea{width:300px}</style>
+<form id=f><input id=a value="hello"><input id=e type=email value="a@b"><input id=n type=number value=12><textarea id=t>one
+two</textarea><input id=u value="a😀b"><input id=l value=abc maxlength=4><input id=r readonly value=fixed></form><input id=w value=own><button id=b>b</button>
+<script>
+const $ = (x) => document.getElementById(x), S = (x) => x.value === undefined ? '' : JSON.stringify(x.value) + ' ' + x.selectionStart + '-' + x.selectionEnd + ' ' + x.selectionDirection;
+for (const k of ['focusin', 'keydown', 'beforeinput', 'input', 'keyup', 'change', 'reset']) document.addEventListener(k, (e) => { const x = e.target; console.log(k, x.id || x.nodeName, e.key || e.inputType || '', e.data === undefined ? '' : JSON.stringify(e.data), S(x)); });
+$('b').onclick = () => { $('f').reset(); console.log('after the reset', S($('a')), S($('t')), S($('u')), document.activeElement.id); };
+const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+Object.defineProperty($('w'), 'value', { configurable: true, get() { return d.get.call(this); }, set(v) { console.log('its own setter', v); d.set.call(this, v); } });
+$('w').value = 'mine';
+</script>

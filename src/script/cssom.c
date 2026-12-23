@@ -79,15 +79,6 @@ static int co_is_elem(const dom_document *d, uint32_t x) { return x && x < d->no
 static int co_named(const dom_document *d, uint32_t x, const char *name, dom_namespace ns) {
     return co_is_elem(d, x) && d->node[x].ns == ns && names_is(d, d->node[x].name, name, strlen(name));
 }
-/* x is connected: in the document, its shadow roots' hosts on the way */
-static int co_connected(const dom_document *d, uint32_t x) {
-    for (size_t steps = 0; x && x != 1 && steps <= d->node_len; steps++) {
-        uint32_t p = d->node[x].parent;
-        if (!p) p = dom_shadow_root_host(d, x);
-        x = p;
-    }
-    return x == 1;
-}
 /* an attribute's value of x, into out: 1 when x has it */
 static int co_attr(const dom_document *d, uint32_t x, const char *name, vector<char> *out) {
     clear(*out);
@@ -129,7 +120,7 @@ static uint32_t co_link_resource(const net_loader *nt, uint32_t x) {
 /* x's sheet's origin when x has a sheet now (CSS_OM_O_STYLE, CSS_OM_O_LINK), else 0 */
 static uint32_t co_has_sheet(const struct js_host *h, uint32_t x) {
     const dom_document *d = h->d;
-    if (!co_is_elem(d, x) || !co_connected(d, x)) return 0;
+    if (!co_is_elem(d, x) || !sh_connected(d, x)) return 0;
     vector<char> v;
     if (co_named(d, x, "style", DOM_NAMESPACE_HTML) || co_named(d, x, "style", DOM_NAMESPACE_SVG)) {
         /* its type empty or text/css, ASCII case-insensitively, as it is written (HTML 4.2.6) */

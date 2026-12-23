@@ -1,0 +1,154 @@
+x-in true #document-fragment(one)
+x-out one true true true
+x-out two true true true
+one out of the document false false false
+at first body null null true
+  field focus  input#i null 7
+  field focusin  input#i null 7
+  root focusin  input#i null 7
+  doc focusin  x-out#one null 7
+the field x-out#one input#i null true
+  field blur  input#i button#b 2
+  field focusout  input#i button#b 2
+  root focusout  input#i button#b 2
+  root focusin  button#b input#i 2
+the button beside it x-out#one button#b null true
+  root focusout  button#b p#q 7
+  doc focusout  x-out#one p#q 7
+  doc focusin  p#q x-out#one 5
+out of the tree p#q null null true
+  doc focusout  p#q x-out#two 5
+  doc focusin  x-out#two p#q 7
+in another tree x-out#two null button#b true
+  doc focusout  x-out#two x-out#one 7
+  field focus  input#i x-out#two 7
+  field focusin  input#i x-out#two 7
+  root focusin  input#i x-out#two 7
+  doc focusin  x-out#one x-out#two 7
+  field blur  input#i null 7
+  field focusout  input#i null 7
+  root focusout  input#i null 7
+  doc focusout  x-out#one null 7
+let go body null null true
+  field click  input#i null 7
+  root click  input#i null 7
+  doc click  x-out#one null 7
+  field focus  input#i null 7
+  field focusin  input#i null 7
+  root focusin  input#i null 7
+  doc focusin  x-out#one null 7
+  field blur  input#i null 7
+  field focusout  input#i null 7
+  root focusout  input#i null 7
+  doc focusout  x-out#one null 7
+its host taken out body null null true
+x-out one true true true
+x-in true #document-fragment(one)
+and put back body null null true
+a form there u,v true true
+selectors false false null
+  field focus  input#i null 7
+  field focusin  input#i null 7
+  root focusin  input#i null 7
+  doc focusin  x-out#one null 7
+selectors true true true x-out#one input#i
+one no slot takes x-out#one input#i null true
+  field blur  input#i b 7
+  field focusout  input#i b 7
+  root focusout  input#i b 7
+  doc focusout  x-out#one b 7
+  doc focusin  b x-out#one 8
+one a slot takes b null null true
+  doc focusout  b null 8
+a script there ran null
+a host into its tree HierarchyRequestError: Failed to execute 'append' on 'Element': The new child element contains the parent.
+its parent HierarchyRequestError: Failed to execute 'append' on 'DocumentFragment': The new child element contains the parent.
+the document element HierarchyRequestError: Failed to execute 'replaceChildren' on 'DocumentFragment': The new child element contains the parent.
+the host before HierarchyRequestError: Failed to execute 'insertBefore' on 'Node': The new child element contains the parent.
+the host for a child HierarchyRequestError: Failed to execute 'replaceChild' on 'Node': The new child element contains the parent.
+the host beside HierarchyRequestError: Failed to execute 'before' on 'Element': The new child element contains the parent.
+two deep HierarchyRequestError: Failed to execute 'append' on 'DocumentFragment': The new child element contains the parent.
+a template into its contents HierarchyRequestError: Failed to execute 'append' on 'DocumentFragment': The new child element contains the parent.
+a host into a template in its tree HierarchyRequestError: Failed to execute 'append' on 'DocumentFragment': The new child element contains the parent.
+true 9 body x-in
+its field ""
+an element in it "w"
+its button "bb"
+the host ""
+another "slotted"
+its slot ""
+what is slotted "slotted"
+what is not "nowhere"
+  field focus  input#i null 7
+  field focusin  input#i null 7
+  root focusin  input#i null 7
+  doc focusin  x-out#one null 7
+at last x-out#one input#i null true
+  field keydown x input#i  7
+  root keydown x input#i  7
+  doc keydown x x-out#one  7
+  field input  input#i  7
+  root input  input#i  7
+  doc input  x-out#one  7
+  field keydown Tab input#i  7
+  root keydown Tab input#i  7
+  doc keydown Tab x-out#one  7
+  field change  input#i  2
+  root change  input#i  2
+  field blur  input#i button#b 2
+  field focusout  input#i button#b 2
+  root focusout  input#i button#b 2
+  root focusin  button#b input#i 2
+  root keydown Enter button#b  7
+  doc keydown Enter x-out#one  7
+  root click  button#b null 7
+  doc click  x-out#one null 7
+  root keydown Tab button#b  7
+  doc keydown Tab x-out#one  7
+  root focusout  button#b input 2
+  root focusin  input button#b 3
+  root keydown y input  8
+  doc keydown y x-out#one  8
+  root input  input  8
+  doc input  x-out#one  8
+  root keydown Backspace input  8
+  doc keydown Backspace x-out#one  8
+  root input  input  8
+  doc input  x-out#one  8
+  root keydown Tab input  8
+  doc keydown Tab x-out#one  8
+  root focusout  input input 3
+  root focusin  input input 2
+  root keydown Tab input  7
+  doc keydown Tab x-out#one  7
+  root focusout  input p#q 7
+  doc focusout  x-out#one p#q 7
+  doc focusin  p#q x-out#one 5
+  doc keydown Tab p#q  5
+  doc focusout  p#q x-out#two 5
+  doc focusin  x-out#two p#q 7
+  doc keydown z x-out#two  7
+  doc input  x-out#two  7
+  doc keydown Tab x-out#two  7
+  doc focusout  x-out#two b 7
+  doc focusin  b x-out#two 8
+  doc keydown Tab b  8
+  doc focusout  b x-out#two 8
+  doc focusin  x-out#two b 7
+  doc keydown Shift x-out#two  7
+  doc keydown Tab x-out#two  7
+  doc focusout  x-out#two b 7
+  doc focusin  b x-out#two 8
+  doc keydown Shift b  8
+  doc keydown Tab b  8
+  doc focusout  b x-out#two 8
+  doc focusin  x-out#two b 7
+  doc keydown Shift x-out#two  7
+  doc keydown Tab x-out#two  7
+  doc focusout  x-out#two p#q 7
+  doc focusin  p#q x-out#two 5
+  doc keydown Shift p#q  5
+  doc keydown Tab p#q  5
+  doc focusout  p#q x-out#one 5
+  root focusin  input p#q 7
+  doc focusin  x-out#one p#q 7

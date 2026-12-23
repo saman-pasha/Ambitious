@@ -94,13 +94,30 @@ static jv se_value(js_vm *vm, const dom_document *d, uint32_t x) {
     form_sanitize(d, x, data(raw), len(raw), &v);
     return sh_str(vm, data(v), len(v));
 }
+uint32_t script_field_lines(js_vm *vm, uint32_t x, uint32_t s) {
+    int area = sh_named(vm->host->d, x, "textarea"), any = 0;
+    uint32_t n = vm->strs[s].len;
+    for (uint32_t i = 0; i < n && !any; i++) { uint16_t c = js_str_at(vm, s, i); any = c == '\r' || (c == '\n' && !area); }
+    if (!any) return s;
+    vector<uint16_t> u;
+    for (uint32_t i = 0; i < n; i++) {
+        uint16_t c = js_str_at(vm, s, i);
+        if (c != '\r' && c != '\n') push(u, c);
+        else if (area && !(c == '\n' && i && js_str_at(vm, s, i - 1) == '\r')) push(u, (uint16_t)'\n');
+    }
+    return js_str_new(vm, data(u), len(u));
+}
 /* the field's own value, not its default: the attribute is left as it was; the last change a script's, not the user's
-   edit (which constraint validation's too long and too short wait for) */
-static void se_set_value(js_vm *vm, uint32_t o, jv v) {
+   edit (which constraint validation's too long and too short wait for). Another value than it had puts its caret at the end */
+static void se_set_value(js_vm *vm, uint32_t o, uint32_t x, jv v) {
     uint32_t s = v == JV_NULL ? A_EMPTY : jv_is_str(v) ? jv_idx(v) : js_to_string(vm, v);
     if (!s) return;
+    int caret = script_caret_has(vm->host->d, x);
+    jv was = caret ? se_value(vm, vm->host->d, x) : JV_UNDEF;
+    if (caret && sh_named(vm->host->d, x, "textarea")) s = script_field_lines(vm, x, s);
     idl_set_field(vm, o, KEPT_value, jv_str(s));
     if (idl_field(vm, o, KEPT_edited) != JV_HOLE) idl_set_field(vm, o, KEPT_edited, JV_FALSE);
+    if (caret && !js_str_eq(vm, jv_idx(was), jv_idx(se_value(vm, vm->host->d, x)))) script_caret_given(vm, x);
 }
 /* an option's value: its attribute, else its text, white space at its ends off and each run of it one space */
 static void se_option_text(const dom_document *d, uint32_t x, vector<char> *out) {
@@ -129,6 +146,11 @@ static jv se_select_value(js_vm *vm, const dom_document *d, uint32_t x) {
     form_options(d, x, &opts, &how);
     for (size_t i = 0; i < len(opts); i++) if (how[i]) return se_option_value(vm, d, opts[i]);
     return jv_str(A_EMPTY);
+}
+jv script_field_value(js_vm *vm, uint32_t x) {
+    const dom_document *d = vm->host->d;
+    if (sh_named(d, x, "input") || sh_named(d, x, "textarea")) return se_value(vm, d, x);
+    return sh_named(d, x, "select") ? se_select_value(vm, d, x) : sh_attr_value(vm, d, x, "value");
 }
 /* ... given one: the first option of that value selected, the others not */
 static void se_set_select(js_vm *vm, uint32_t x, jv v) {
@@ -211,7 +233,7 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     case HTMLElement_hidden: se_set_hidden(vm, x, v); return;
     /* the checkedness and its dirty flag, the attribute left as it was */
     case HTMLInputElement_checked: form_set_checked(d, x, js_truthy(vm, v)); return;
-    case HTMLInputElement_value: se_set_value(vm, o, v); return;
+    case HTMLInputElement_value: se_set_value(vm, o, x, v); return;
     case HTMLOptionElement_value: sh_set_attr_v(vm, x, "value", v); return;
     case HTMLSelectElement_value: se_set_select(vm, x, v); return;
     case HTMLOutputElement_value: sh_text_put(vm, x, v, 0); return;

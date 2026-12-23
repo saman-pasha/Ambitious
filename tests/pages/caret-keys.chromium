@@ -1,0 +1,210 @@
+its own setter mine
+focusin a   "hello" 0-0 forward
+keydown a X  "hello" 5-5 forward
+beforeinput a insertText "X" "hello" 5-5 forward
+input a insertText "X" "helloX" 6-6 forward
+keyup a X  "helloX" 6-6 forward
+keydown a ArrowLeft  "helloX" 6-6 forward
+keyup a ArrowLeft  "helloX" 5-5 forward
+keydown a ArrowLeft  "helloX" 5-5 forward
+keyup a ArrowLeft  "helloX" 4-4 forward
+keydown a Y  "helloX" 4-4 forward
+beforeinput a insertText "Y" "helloX" 4-4 forward
+input a insertText "Y" "hellYoX" 5-5 forward
+keyup a Y  "hellYoX" 5-5 forward
+keydown a Delete  "hellYoX" 5-5 forward
+beforeinput a deleteContentForward null "hellYoX" 5-5 forward
+input a deleteContentForward null "hellYX" 5-5 forward
+keyup a Delete  "hellYX" 5-5 forward
+keydown a Backspace  "hellYX" 5-5 forward
+beforeinput a deleteContentBackward null "hellYX" 5-5 forward
+input a deleteContentBackward null "hellX" 4-4 forward
+keyup a Backspace  "hellX" 4-4 forward
+keydown a Home  "hellX" 4-4 forward
+keyup a Home  "hellX" 0-0 forward
+keydown a Z  "hellX" 0-0 forward
+beforeinput a insertText "Z" "hellX" 0-0 forward
+input a insertText "Z" "ZhellX" 1-1 forward
+keyup a Z  "ZhellX" 1-1 forward
+keydown a End  "ZhellX" 1-1 forward
+keyup a End  "ZhellX" 6-6 forward
+keydown a Shift  "ZhellX" 6-6 forward
+keydown a ArrowLeft  "ZhellX" 6-6 forward
+keyup a ArrowLeft  "ZhellX" 5-6 backward
+keyup a Shift  "ZhellX" 5-6 backward
+keydown a Shift  "ZhellX" 5-6 backward
+keydown a ArrowLeft  "ZhellX" 5-6 backward
+keyup a ArrowLeft  "ZhellX" 4-6 backward
+keyup a Shift  "ZhellX" 4-6 backward
+keydown a Shift  "ZhellX" 4-6 backward
+keydown a ArrowRight  "ZhellX" 4-6 backward
+keyup a ArrowRight  "ZhellX" 5-6 backward
+keyup a Shift  "ZhellX" 5-6 backward
+keydown a Q  "ZhellX" 5-6 backward
+beforeinput a insertText "Q" "ZhellX" 5-6 backward
+input a insertText "Q" "ZhellQ" 6-6 forward
+keyup a Q  "ZhellQ" 6-6 forward
+keydown a Control  "ZhellQ" 6-6 forward
+keydown a a  "ZhellQ" 6-6 forward
+keyup a a  "ZhellQ" 0-6 forward
+keyup a Control  "ZhellQ" 0-6 forward
+keydown a ArrowRight  "ZhellQ" 0-6 forward
+keyup a ArrowRight  "ZhellQ" 6-6 forward
+keydown a Control  "ZhellQ" 6-6 forward
+keydown a a  "ZhellQ" 6-6 forward
+keyup a a  "ZhellQ" 0-6 forward
+keyup a Control  "ZhellQ" 0-6 forward
+keydown a ArrowLeft  "ZhellQ" 0-6 forward
+keyup a ArrowLeft  "ZhellQ" 0-0 forward
+keydown a Backspace  "ZhellQ" 0-0 forward
+beforeinput a deleteContentBackward null "ZhellQ" 0-0 forward
+keyup a Backspace  "ZhellQ" 0-0 forward
+keydown a Shift  "ZhellQ" 0-0 forward
+keydown a End  "ZhellQ" 0-0 forward
+keyup a End  "ZhellQ" 0-6 forward
+keyup a Shift  "ZhellQ" 0-6 forward
+keydown a Backspace  "ZhellQ" 0-6 forward
+beforeinput a deleteContentBackward null "ZhellQ" 0-6 forward
+input a deleteContentBackward null "" 0-0 forward
+keyup a Backspace  "" 0-0 forward
+keydown a Backspace  "" 0-0 forward
+beforeinput a deleteContentBackward null "" 0-0 forward
+keyup a Backspace  "" 0-0 forward
+keydown a Delete  "" 0-0 forward
+beforeinput a deleteContentForward null "" 0-0 forward
+keyup a Delete  "" 0-0 forward
+keydown a Tab  "" 0-0 forward
+change a   "" 0-0 forward
+focusin e   "a@b" null-null null
+keyup e Tab  "a@b" null-null null
+keydown e c  "a@b" null-null null
+beforeinput e insertText "c" "a@b" null-null null
+input e insertText "c" "c" null-null null
+keyup e c  "c" null-null null
+keydown e ArrowLeft  "c" null-null null
+keyup e ArrowLeft  "c" null-null null
+keydown e d  "c" null-null null
+beforeinput e insertText "d" "c" null-null null
+input e insertText "d" "dc" null-null null
+keyup e d  "dc" null-null null
+keydown e Tab  "dc" null-null null
+change e   "dc" null-null null
+focusin n   "12" null-null null
+keyup n Tab  "12" null-null null
+keydown n 3  "12" null-null null
+beforeinput n insertText "3" "12" null-null null
+input n insertText "3" "3" null-null null
+keyup n 3  "3" null-null null
+keydown n Backspace  "3" null-null null
+beforeinput n deleteContentBackward null "3" null-null null
+input n deleteContentBackward null "" null-null null
+keyup n Backspace  "" null-null null
+keydown n Tab  "" null-null null
+change n   "" null-null null
+focusin t   "one\ntwo" 0-0 forward
+keyup t Tab  "one\ntwo" 0-0 forward
+keydown t Q  "one\ntwo" 0-0 forward
+beforeinput t insertText "Q" "one\ntwo" 0-0 forward
+input t insertText "Q" "Qone\ntwo" 1-1 forward
+keyup t Q  "Qone\ntwo" 1-1 forward
+keydown t Enter  "Qone\ntwo" 1-1 forward
+beforeinput t insertLineBreak null "Qone\ntwo" 1-1 forward
+input t insertLineBreak null "Q\none\ntwo" 2-2 forward
+keyup t Enter  "Q\none\ntwo" 2-2 forward
+keydown t Home  "Q\none\ntwo" 2-2 forward
+keyup t Home  "Q\none\ntwo" 2-2 forward
+keydown t W  "Q\none\ntwo" 2-2 forward
+beforeinput t insertText "W" "Q\none\ntwo" 2-2 forward
+input t insertText "W" "Q\nWone\ntwo" 3-3 forward
+keyup t W  "Q\nWone\ntwo" 3-3 forward
+keydown t End  "Q\nWone\ntwo" 3-3 forward
+keyup t End  "Q\nWone\ntwo" 6-6 forward
+keydown t V  "Q\nWone\ntwo" 6-6 forward
+beforeinput t insertText "V" "Q\nWone\ntwo" 6-6 forward
+input t insertText "V" "Q\nWoneV\ntwo" 7-7 forward
+keyup t V  "Q\nWoneV\ntwo" 7-7 forward
+keydown t Tab  "Q\nWoneV\ntwo" 7-7 forward
+change t   "Q\nWoneV\ntwo" 7-7 forward
+focusin u   "a😀b" 0-4 forward
+keyup u Tab  "a😀b" 0-4 forward
+keydown u ArrowRight  "a😀b" 0-4 forward
+keyup u ArrowRight  "a😀b" 4-4 forward
+keydown u ArrowRight  "a😀b" 4-4 forward
+keyup u ArrowRight  "a😀b" 4-4 forward
+keydown u Backspace  "a😀b" 4-4 forward
+beforeinput u deleteContentBackward null "a😀b" 4-4 forward
+input u deleteContentBackward null "a😀" 3-3 forward
+keyup u Backspace  "a😀" 3-3 forward
+keydown u Backspace  "a😀" 3-3 forward
+beforeinput u deleteContentBackward null "a😀" 3-3 forward
+input u deleteContentBackward null "a" 1-1 forward
+keyup u Backspace  "a" 1-1 forward
+keydown u Tab  "a" 1-1 forward
+change u   "a" 1-1 forward
+focusin l   "abc" 0-3 forward
+keyup l Tab  "abc" 0-3 forward
+keydown l ArrowRight  "abc" 0-3 forward
+keyup l ArrowRight  "abc" 3-3 forward
+keydown l x  "abc" 3-3 forward
+beforeinput l insertText "x" "abc" 3-3 forward
+input l insertText "x" "abcx" 4-4 forward
+keyup l x  "abcx" 4-4 forward
+keydown l y  "abcx" 4-4 forward
+beforeinput l insertText "y" "abcx" 4-4 forward
+keyup l y  "abcx" 4-4 forward
+keydown l Shift  "abcx" 4-4 forward
+keydown l Home  "abcx" 4-4 forward
+keyup l Home  "abcx" 0-4 backward
+keyup l Shift  "abcx" 0-4 backward
+keydown l z  "abcx" 0-4 backward
+beforeinput l insertText "z" "abcx" 0-4 backward
+input l insertText "z" "z" 1-1 forward
+keyup l z  "z" 1-1 forward
+keydown l w  "z" 1-1 forward
+beforeinput l insertText "w" "z" 1-1 forward
+input l insertText "w" "zw" 2-2 forward
+keyup l w  "zw" 2-2 forward
+keydown l Tab  "zw" 2-2 forward
+change l   "zw" 2-2 forward
+focusin r   "fixed" 0-5 forward
+keyup r Tab  "fixed" 0-5 forward
+keydown r ArrowRight  "fixed" 0-5 forward
+keyup r ArrowRight  "fixed" 5-5 forward
+focusin a   "" 0-0 forward
+keydown a k  "" 0-0 forward
+beforeinput a insertText "k" "" 0-0 forward
+input a insertText "k" "k" 1-1 forward
+keyup a k  "k" 1-1 forward
+keydown a l  "k" 1-1 forward
+beforeinput a insertText "l" "k" 1-1 forward
+input a insertText "l" "kl" 2-2 forward
+keyup a l  "kl" 2-2 forward
+change a   "kl" 2-2 forward
+focusin b   "" undefined-undefined undefined
+reset f   
+after the reset "hello" 5-5 forward "one\ntwo" 7-7 forward "a😀b" 4-4 forward b
+focusin a   "hello" 5-5 forward
+keydown a m  "hello" 5-5 forward
+beforeinput a insertText "m" "hello" 5-5 forward
+input a insertText "m" "hellom" 6-6 forward
+keyup a m  "hellom" 6-6 forward
+change a   "hellom" 6-6 forward
+focusin w   "mine" 4-4 forward
+keydown w 1  "mine" 4-4 forward
+beforeinput w insertText "1" "mine" 4-4 forward
+input w insertText "1" "mine1" 5-5 forward
+keyup w 1  "mine1" 5-5 forward
+keydown w End  "mine1" 5-5 forward
+keyup w End  "mine1" 5-5 forward
+keydown w 2  "mine1" 5-5 forward
+beforeinput w insertText "2" "mine1" 5-5 forward
+input w insertText "2" "mine12" 6-6 forward
+keyup w 2  "mine12" 6-6 forward
+keydown w 3  "mine12" 6-6 forward
+beforeinput w insertText "3" "mine12" 6-6 forward
+input w insertText "3" "mine123" 7-7 forward
+keyup w 3  "mine123" 7-7 forward
+keydown w Backspace  "mine123" 7-7 forward
+beforeinput w deleteContentBackward null "mine123" 7-7 forward
+input w deleteContentBackward null "mine12" 6-6 forward
+keyup w Backspace  "mine12" 6-6 forward

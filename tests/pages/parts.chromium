@@ -53,9 +53,11 @@ h load true 1 h.css 11
 i load true 1 i.css 12
 -- for all
 at once true 1 i.css 12
--- preloads
+-- a preload
 preload style load false   12
+-- a preload
 preload image load false   12
+-- a preload
 preload fetch load false   12
 -- one that is not there
 Failed to load resource: the server responded with a status of 404 (Not Found)
@@ -97,7 +99,6 @@ at once true 96 32 24 32
 -- from markup
 markup 96
 -- a copy
-markup 96
 -- decode
 c load true 96 32 96 32
 decoded true 96 32 96 32

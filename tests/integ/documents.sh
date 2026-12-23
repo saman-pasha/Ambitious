@@ -26,7 +26,7 @@ while read -r u; do
   echo "$u: exit $s $(canon < "$work/err")" >> "$work/said"
   amb parse "$url" > "$work/tree" 2> /dev/null || { echo "no page"; continue; }
   if [ $s = 0 ]; then echo "title: $(head -1 "$work/text")"; else echo "title: $(sed -n -e 's|.*<title>\(.*\)</title>.*|\1|p' "$work/tree")"; fi
-  sed '$d' "$work/tree"
+  sed '$d' "$work/tree" | sed '1s/^.*<html/<html/'
   echo "-- text"
   sed '1,3d' "$work/text"
   echo
