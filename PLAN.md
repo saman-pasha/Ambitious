@@ -1883,6 +1883,10 @@ be built side by side and merged without touching each other's.
   ms, then 0.65; the scripted page's scripts 6.9 ms, then 7.1: the interfaces made, 0.58 million
   instructions); inline styles, now checked and written as Chromium writes them, 10,000 writes and
   5,000 reads in 24.6 ms, where the earlier splice took 15.5 (Chromium 8.7).
+- **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
+  the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
+  is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
+  Nothing is developed on that branch; once its packages are on `main` it can be deleted.
 - **Packages to come.** What a page's scripts find missing was measured on 2026-12-23 name by name
   (`tools/bench/idl.js` lists every interface of a window with its members, their kinds, lengths, order and
   flags; `tests/chromium.idl` is Chromium 159's answer): 789 of 939 interfaces are not there, and of the objects
