@@ -601,20 +601,21 @@ static void session_prefs(session *s) {
    viewport the zoom leaves (css_set_env); layout runs over that viewport, in CSS px;
    paint draws the page at the device's px, its lengths scaled zoom device px each */
 static void page_state(css_style *st, dom_document *d);
-/* the cascade, after the page's states asked for (--hover, --focus, --active), with the
-   reader's preferences: the viewport the zoom leaves, the default font size, the colour
-   scheme and reduced motion as the media queries see them */
-static void page_cascade(css_style *st, dom_document *d, net_loader *nt, const amb_prefs *pr) {
+/* the environment a page is seen in, as its media queries, viewport units, images and scripts ask of it: the viewport the
+   zoom leaves, the default font size, the colour scheme and reduced motion the reader prefers, on a screen as large as the
+   window whose device pixel ratio the zoom is */
+static void page_env(const amb_prefs *pr) {
     double z = pr && pr->zoom > 0 ? pr->zoom : 1;
-    css_set_env(VIEW_W / z, VIEW_H / z, pr ? pr->font_size : 16, pr && pr->color_scheme == AMB_SCHEME_DARK, pr && pr->reduced_motion);
+    int dark = pr && pr->color_scheme == AMB_SCHEME_DARK, still = pr && pr->reduced_motion;
+    css_set_screen(VIEW_W, VIEW_H, z);
+    css_set_env(VIEW_W / z, VIEW_H / z, pr ? pr->font_size : 16, dark, still);
+    net_set_env(VIEW_W / z, VIEW_H / z, z, pr ? pr->font_size : 16, dark, still);
+}
+/* the cascade in it, after the page's states asked for (--hover, --focus, --active) */
+static void page_cascade(css_style *st, dom_document *d, net_loader *nt, const amb_prefs *pr) {
+    page_env(pr);
     page_state(st, d);
     css_cascade(st, d, nt);
-}
-/* the environment the page's images are chosen in: the viewport the zoom leaves, the zoom its
-   device pixel ratio, the reader's font size and scheme, as the cascade's (net_set_env) */
-static void page_net_env(const amb_prefs *pr) {
-    double z = pr && pr->zoom > 0 ? pr->zoom : 1;
-    net_set_env(VIEW_W / z, VIEW_H / z, z, pr ? pr->font_size : 16, pr && pr->color_scheme == AMB_SCHEME_DARK, pr && pr->reduced_motion);
 }
 /* the layout over the viewport in CSS px: the window over the zoom */
 static void page_layout(layout_tree *lt, dom_document *d, css_style *st, net_loader *nt, const amb_prefs *pr) {
@@ -836,7 +837,11 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
         denc = html_enc_of_label(bytes_ptr(p, en), en.len);
     }
     net_set_encoding(denc);
-    page_net_env(&s->prefs);
+    page_env(&s->prefs);
+    if (s->prefs.zoom > 0) {
+        vm->host->view_w = VIEW_W / s->prefs.zoom;
+        vm->host->view_h = VIEW_H / s->prefs.zoom;
+    }
     net_fetch_subresources(nt, d, ph, denied);
     /* the scripts (unless the site's are denied), the clicks asked for, then the page at rest.
        A page with iframes (after its parse's scripts) is laid out, its frames made and loaded

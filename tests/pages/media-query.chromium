@@ -1,0 +1,908 @@
+all | all | true
+screen | screen | true
+print | print | false
+only screen | only screen | true
+not print | not print | true
+speech | speech | false
+(width) | (width) | true
+(width: 800px) | (width: 800px) | true
+(min-width: 100px) | (min-width: 100px) | true
+(max-width: 100px) | (max-width: 100px) | false
+(width >= 600px) | (width >= 600px) | true
+(400px <= width < 1000px) | (400px <= width < 1000px) | true
+(600px < width) | (600px < width) | true
+(height) | (height) | true
+(min-height: 1em) | (min-height: 1em) | true
+(orientation: landscape) | (orientation: landscape) | true
+(orientation) | (orientation) | true
+(aspect-ratio: 4/3) | (aspect-ratio: 4 / 3) | true
+(min-aspect-ratio: 1/1) | (min-aspect-ratio: 1 / 1) | true
+(aspect-ratio > 1) | (aspect-ratio > 1 / 1) | true
+(device-width: 800px) | (device-width: 800px) | true
+(min-device-width: 100px) | (min-device-width: 100px) | true
+(device-height) | (device-height) | true
+(device-aspect-ratio) | (device-aspect-ratio) | true
+(resolution: 1dppx) | (resolution: 1dppx) | true
+(min-resolution: 1dppx) | (min-resolution: 1dppx) | true
+(min-resolution: 1.5dppx) | (min-resolution: 1.5dppx) | false
+(resolution >= 96dpi) | (resolution >= 96dpi) | true
+(resolution) | (resolution) | true
+(min-resolution: 2x) | (min-resolution: 2x) | false
+(-webkit-min-device-pixel-ratio: 1) | (-webkit-min-device-pixel-ratio: 1) | true
+(-webkit-min-device-pixel-ratio: 1.5) | (-webkit-min-device-pixel-ratio: 1.5) | false
+(-webkit-device-pixel-ratio: 1) | (-webkit-device-pixel-ratio: 1) | true
+(-webkit-max-device-pixel-ratio: 1) | (-webkit-max-device-pixel-ratio: 1) | true
+(-webkit-device-pixel-ratio) | (-webkit-device-pixel-ratio) | true
+(-webkit-transform-3d) | (-webkit-transform-3d) | true
+(-webkit-animation) | (-webkit-animation) | false
+(-moz-touch-enabled) | (-moz-touch-enabled) | false
+(-ms-high-contrast: active) | (-ms-high-contrast: active) | false
+(min--moz-device-pixel-ratio: 1) | (min--moz-device-pixel-ratio: 1) | false
+(hover) | (hover) | true
+(hover: hover) | (hover: hover) | true
+(hover: none) | (hover: none) | false
+(any-hover) | (any-hover) | true
+(any-hover: hover) | (any-hover: hover) | true
+(any-hover: none) | (any-hover: none) | false
+(pointer) | (pointer) | true
+(pointer: fine) | (pointer: fine) | true
+(pointer: coarse) | (pointer: coarse) | false
+(pointer: none) | (pointer: none) | false
+(any-pointer: fine) | (any-pointer: fine) | true
+(any-pointer: coarse) | (any-pointer: coarse) | false
+(any-pointer: none) | (any-pointer: none) | false
+(update) | (update) | true
+(update: fast) | (update: fast) | true
+(update: slow) | (update: slow) | false
+(update: none) | (update: none) | false
+(scan: progressive) | (scan: progressive) | false
+(grid) | (grid) | false
+(grid: 0) | (grid: 0) | true
+(color) | (color) | true
+(min-color: 8) | (min-color: 8) | true
+(color: 8) | (color: 8) | true
+(color-index) | (color-index) | false
+(color-index: 0) | (color-index: 0) | true
+(monochrome) | (monochrome) | false
+(monochrome: 0) | (monochrome: 0) | true
+(color-gamut: srgb) | (color-gamut: srgb) | true
+(color-gamut: p3) | (color-gamut: p3) | false
+(color-gamut: rec2020) | (color-gamut: rec2020) | false
+(color-gamut) | (color-gamut) | true
+(dynamic-range: standard) | (dynamic-range: standard) | true
+(dynamic-range: high) | (dynamic-range: high) | false
+(video-dynamic-range: standard) | (video-dynamic-range: standard) | false
+(video-dynamic-range: high) | (video-dynamic-range: high) | false
+(inverted-colors: none) | (inverted-colors: none) | false
+(inverted-colors) | (inverted-colors) | false
+(prefers-color-scheme) | (prefers-color-scheme) | true
+(prefers-color-scheme: light) | (prefers-color-scheme: light) | true
+(prefers-color-scheme: dark) | (prefers-color-scheme: dark) | false
+(prefers-color-scheme: no-preference) | (prefers-color-scheme: no-preference) | false
+(prefers-reduced-motion) | (prefers-reduced-motion) | false
+(prefers-reduced-motion: reduce) | (prefers-reduced-motion: reduce) | false
+(prefers-reduced-motion: no-preference) | (prefers-reduced-motion: no-preference) | true
+(prefers-reduced-transparency) | (prefers-reduced-transparency) | false
+(prefers-reduced-transparency: no-preference) | (prefers-reduced-transparency: no-preference) | true
+(prefers-reduced-data) | (prefers-reduced-data) | false
+(prefers-reduced-data: no-preference) | (prefers-reduced-data: no-preference) | false
+(prefers-contrast) | (prefers-contrast) | false
+(prefers-contrast: no-preference) | (prefers-contrast: no-preference) | true
+(prefers-contrast: more) | (prefers-contrast: more) | false
+(prefers-contrast: custom) | (prefers-contrast: custom) | false
+(forced-colors) | (forced-colors) | false
+(forced-colors: none) | (forced-colors: none) | true
+(forced-colors: active) | (forced-colors: active) | false
+(display-mode) | (display-mode) | true
+(display-mode: browser) | (display-mode: browser) | true
+(display-mode: standalone) | (display-mode: standalone) | false
+(display-mode: fullscreen) | (display-mode: fullscreen) | false
+(display-mode: minimal-ui) | (display-mode: minimal-ui) | false
+(display-mode: picture-in-picture) | (display-mode: picture-in-picture) | false
+(display-state: normal) | (display-state: normal) | false
+(resizable: true) | (resizable: true) | false
+(scripting) | (scripting) | true
+(scripting: enabled) | (scripting: enabled) | true
+(scripting: none) | (scripting: none) | false
+(scripting: initial-only) | (scripting: initial-only) | false
+(overflow-block) | (overflow-block) | true
+(overflow-block: scroll) | (overflow-block: scroll) | true
+(overflow-inline: scroll) | (overflow-inline: scroll) | true
+(horizontal-viewport-segments) | (horizontal-viewport-segments) | true
+(horizontal-viewport-segments: 1) | (horizontal-viewport-segments: 1) | true
+(vertical-viewport-segments: 1) | (vertical-viewport-segments: 1) | true
+(device-posture: continuous) | (device-posture: continuous) | true
+(device-posture) | (device-posture) | true
+(environment-blending: opaque) | (environment-blending: opaque) | false
+(nav-controls) | (nav-controls) | false
+(shape: rect) | (shape: rect) | false
+(origin-trial-test) | (origin-trial-test) | false
+(unknown) | (unknown) | false
+(unknown: 1) | (unknown: 1) | false
+not (hover) | not (hover) | false
+not screen | not screen | false
+not all and (hover) | not all and (hover) | false
+screen and (hover) | screen and (hover) | true
+screen and (hover) and (pointer: fine) | screen and (hover) and (pointer: fine) | true
+(hover) and (pointer: fine) | (hover) and (pointer: fine) | true
+(hover) or (print) | (hover) or (print) | true
+not ((hover) and (width)) | not ((hover) and (width)) | false
+((hover)) | ((hover)) | true
+(hover) and (unknown) | (hover) and (unknown) | false
+(hover) or (unknown) | (hover) or (unknown) | true
+not (unknown) | not (unknown) | false
+screen, print | screen, print | true
+print, (hover) | print, (hover) | true
+ |  | true
+, | not all, not all | false
+screen,,print | screen, not all, print | true
+and (hover) | not all | false
+screen and | not all | false
+(width: 10) | (width: 10) | false
+(width: 0) | (width: 0) | false
+(min-width: -1px) | (min-width: -1px) | true
+(width: calc(400px * 2)) | (width: calc(800px)) | true
+(min-width: calc(1em + 1px)) | (min-width: calc(1em + 1px)) | true
+(width: env(x, 800px)) | (width: env(x, 800px)) | false
+(min-width: 40rem) | (min-width: 40rem) | true
+(min-width: 10ch) | (min-width: 10ch) | true
+(min-width: 1lh) | (min-width: 1lh) | true
+(min-width: 10vw) | (min-width: 10vw) | true
+screen and (max-width: 100px), (min-width: 1px) | screen and (max-width: 100px), (min-width: 1px) | true
+(min-width:100px)and (max-width:1000px) | (min-width: 100px) and (max-width: 1000px) | true
+(min-width: 100px) and(max-width: 1000px) | not all | false
+(aspect-ratio: 1.3333) | (aspect-ratio: 1.3333 / 1) | false
+(aspect-ratio: 0/1) | (aspect-ratio: 0 / 1) | false
+(min-aspect-ratio: 16 / 9) | (min-aspect-ratio: 16 / 9) | false
+(scripting) and (update: fast) | (scripting) and (update: fast) | true
+only (hover) | not all | false
+SCREEN AND (HOVER) | screen and (hover) | true
+(min-width: 100px) and (hover) or (print) | not all | false
+(prefers-color-scheme: light) and (prefers-reduced-motion: no-preference) | (prefers-color-scheme: light) and (prefers-reduced-motion: no-preference) | true
+layer(x) | layer(x) | false
+(width: 800px) ; | not all | false
+tv | tv | false
+handheld | handheld | false
+projection | projection | false
+braille | braille | false
+(min-width: 800.01px) | (min-width: 800.01px) | true
+(min-width: 800.015px) | (min-width: 800.015px) | true
+(min-width: 800.016px) | (min-width: 800.016px) | false
+(min-width: 800.02px) | (min-width: 800.02px) | false
+(max-width: 799.99px) | (max-width: 799.99px) | true
+(max-width: 799.985px) | (max-width: 799.985px) | true
+(max-width: 799.98px) | (max-width: 799.98px) | false
+(width: 800.01px) | (width: 800.01px) | true
+(width: 800.02px) | (width: 800.02px) | false
+(width: 799.99px) | (width: 799.99px) | true
+(width: 799.98px) | (width: 799.98px) | false
+(width > 799.999px) | (width > 799.999px) | true
+(width > 799.9999999px) | (width > 800px) | true
+(width < 800.001px) | (width < 800.001px) | true
+(width < 800.0000001px) | (width < 800px) | true
+(width >= 800.01px) | (width >= 800.01px) | true
+(width >= 800.02px) | (width >= 800.02px) | false
+(width <= 799.99px) | (width <= 799.99px) | true
+(width <= 799.98px) | (width <= 799.98px) | false
+(width = 800.01px) | (width = 800.01px) | true
+(width = 800.02px) | (width = 800.02px) | false
+(800.01px <= width) | (800.01px <= width) | true
+(height: 600.01px) | (height: 600.01px) | true
+(device-width: 800.01px) | (device-width: 800.01px) | true
+(device-width: 800.02px) | (device-width: 800.02px) | false
+(min-device-width: 800.01px) | (min-device-width: 800.01px) | true
+(aspect-ratio: 1.33332) | (aspect-ratio: 1.33332 / 1) | true
+(aspect-ratio: 1.33335) | (aspect-ratio: 1.33335 / 1) | true
+(aspect-ratio: 1.33336) | (aspect-ratio: 1.33336 / 1) | false
+(aspect-ratio: 1.3334) | (aspect-ratio: 1.3334 / 1) | false
+(aspect-ratio: 1.33333) | (aspect-ratio: 1.33333 / 1) | true
+(aspect-ratio: 1.33330) | (aspect-ratio: 1.3333 / 1) | false
+(aspect-ratio: 1.33333333) | (aspect-ratio: 1.33333 / 1) | true
+(aspect-ratio = 1.33332) | (aspect-ratio = 1.33332 / 1) | true
+(aspect-ratio >= 1.33335) | (aspect-ratio >= 1.33335 / 1) | true
+(aspect-ratio >= 1.3334) | (aspect-ratio >= 1.3334 / 1) | false
+(aspect-ratio > 1.33333) | (aspect-ratio > 1.33333 / 1) | true
+(aspect-ratio < 1.33334) | (aspect-ratio < 1.33334 / 1) | true
+(min-aspect-ratio: 1.33335) | (min-aspect-ratio: 1.33335 / 1) | true
+(min-aspect-ratio: 1.3334) | (min-aspect-ratio: 1.3334 / 1) | false
+(max-aspect-ratio: 1.3333) | (max-aspect-ratio: 1.3333 / 1) | false
+(max-aspect-ratio: 4/3) | (max-aspect-ratio: 4 / 3) | true
+(aspect-ratio: 8/6) | (aspect-ratio: 8 / 6) | true
+(aspect-ratio: 800/600) | (aspect-ratio: 800 / 600) | true
+(aspect-ratio: 800/600.01) | (aspect-ratio: 800 / 600.01) | false
+(device-aspect-ratio: 4/3) | (device-aspect-ratio: 4 / 3) | true
+(device-aspect-ratio: 1.3333) | (device-aspect-ratio: 1.3333 / 1) | false
+(device-aspect-ratio: 1.33332) | (device-aspect-ratio: 1.33332 / 1) | true
+(resolution: 1.001dppx) | (resolution: 1.001dppx) | false
+(resolution: 1.01dppx) | (resolution: 1.01dppx) | false
+(resolution: 1.02dppx) | (resolution: 1.02dppx) | false
+(min-resolution: 1.001x) | (min-resolution: 1.001x) | false
+(min-resolution: 1.01x) | (min-resolution: 1.01x) | false
+(min-resolution: 1.02x) | (min-resolution: 1.02x) | false
+(max-resolution: 0.999x) | (max-resolution: 0.999x) | false
+(max-resolution: 0.99x) | (max-resolution: 0.99x) | false
+(resolution: 96dpi) | (resolution: 96dpi) | true
+(resolution: 96.5dpi) | (resolution: 96.5dpi) | false
+(resolution: 97dpi) | (resolution: 97dpi) | false
+(resolution: 37.8dpcm) | (resolution: 37.8dpcm) | true
+(resolution: 37.795dpcm) | (resolution: 37.795dpcm) | true
+(resolution: 38dpcm) | (resolution: 38dpcm) | false
+(resolution: 37.6dpcm) | (resolution: 37.6dpcm) | false
+(resolution: 1x) | (resolution: 1x) | true
+(resolution > 0.5x) | (resolution > 0.5x) | true
+(resolution > 0.999x) | (resolution > 0.999x) | true
+(resolution < 1.001x) | (resolution < 1.001x) | true
+(resolution: 1) | (resolution: 1) | false
+(resolution: -1x) | (resolution: -1x) | false
+(resolution: 0x) | (resolution: 0x) | false
+(resolution > 0x) | (resolution > 0x) | true
+(resolution: infinite) | (resolution: infinite) | false
+(min-resolution: calc(1x * 1)) | (min-resolution: calc(1dppx)) | true
+(min-resolution: calc(48dpi * 2)) | (min-resolution: calc(1dppx)) | true
+(min-resolution: calc(1x + 48dpi)) | (min-resolution: calc(1.5dppx)) | false
+(-webkit-device-pixel-ratio: 1.001) | (-webkit-device-pixel-ratio: 1.001) | false
+(-webkit-device-pixel-ratio: 1.01) | (-webkit-device-pixel-ratio: 1.01) | false
+(-webkit-min-device-pixel-ratio: 1.01) | (-webkit-min-device-pixel-ratio: 1.01) | false
+(-webkit-min-device-pixel-ratio: 1.02) | (-webkit-min-device-pixel-ratio: 1.02) | false
+(-webkit-max-device-pixel-ratio: 0.99) | (-webkit-max-device-pixel-ratio: 0.99) | false
+(-webkit-device-pixel-ratio: 1x) | (-webkit-device-pixel-ratio: 1x) | false
+(-webkit-device-pixel-ratio: 1/1) | (-webkit-device-pixel-ratio: 1/1) | false
+(-webkit-device-pixel-ratio >= 1) | (-webkit-device-pixel-ratio >= 1) | true
+(1 <= -webkit-device-pixel-ratio) | (1 <= -webkit-device-pixel-ratio) | true
+(-webkit-device-pixel-ratio: -1) | (-webkit-device-pixel-ratio: -1) | false
+(-webkit-min-device-pixel-ratio: -1) | (-webkit-min-device-pixel-ratio: -1) | true
+(-webkit-min-device-pixel-ratio) | (-webkit-min-device-pixel-ratio) | false
+(min--webkit-device-pixel-ratio: 1) | (min--webkit-device-pixel-ratio: 1) | false
+(min-device-pixel-ratio: 1) | (min-device-pixel-ratio: 1) | false
+(device-pixel-ratio: 1) | (device-pixel-ratio: 1) | false
+(-webkit-transform-3d: 1) | (-webkit-transform-3d: 1) | true
+(-webkit-transform-3d: 0) | (-webkit-transform-3d: 0) | false
+(-webkit-transform-3d: 2) | (-webkit-transform-3d: 2) | false
+(-webkit-transform-3d: 1.5) | (-webkit-transform-3d: 1.5) | true
+(-webkit-transform-3d >= 0) | (-webkit-transform-3d >= 0) | false
+(-webkit-transform-2d) | (-webkit-transform-2d) | false
+(-webkit-transition) | (-webkit-transition) | false
+(transform-3d) | (transform-3d) | false
+(color: 8.0) | (color: 8.0) | false
+(color: 8.5) | (color: 8.5) | false
+(color: calc(8)) | (color: calc(8)) | true
+(color: calc(4 * 2)) | (color: calc(8)) | true
+(color: calc(16 / 2)) | (color: calc(8)) | true
+(color: calc(7.6)) | (color: calc(7.6)) | true
+(color: calc(7.5)) | (color: calc(7.5)) | true
+(min-color: calc(7.6)) | (min-color: calc(7.6)) | true
+(color: +8) | (color: 8) | true
+(color: -1) | (color: -1) | false
+(min-color: -1) | (min-color: -1) | true
+(color >= 8) | (color >= 8) | true
+(color > 7) | (color > 7) | true
+(7 < color < 9) | (7 < color < 9) | true
+(8 = color) | (8 = color) | true
+(max-color: 7) | (max-color: 7) | false
+(color: 8px) | (color: 8px) | false
+(color: 24) | (color: 24) | false
+(color-index >= 0) | (color-index >= 0) | true
+(color-index: 1) | (color-index: 1) | false
+(min-color-index: 0) | (min-color-index: 0) | true
+(min-color-index: 1) | (min-color-index: 1) | false
+(monochrome: 1) | (monochrome: 1) | false
+(monochrome >= 0) | (monochrome >= 0) | true
+(max-monochrome: 0) | (max-monochrome: 0) | true
+(max-monochrome: 1) | (max-monochrome: 1) | true
+(grid: 1) | (grid: 1) | false
+(grid: 2) | (grid: 2) | false
+(grid: 0.0) | (grid: 0) | true
+(grid: -0) | (grid: 0) | true
+(grid: calc(0)) | (grid: calc(0)) | true
+(grid >= 0) | (grid >= 0) | false
+(grid = 0) | (grid = 0) | false
+(0 = grid) | (0 = grid) | false
+(min-grid: 0) | (min-grid: 0) | false
+(width: 50em) | (width: 50em) | true
+(width: 50rem) | (width: 50rem) | true
+(width: 100ex) | (width: 100ex) | false
+(width: 100ch) | (width: 100ch) | true
+(width: 100ic) | (width: 100ic) | false
+(width: 100cap) | (width: 100cap) | false
+(width: 100lh) | (width: 100lh) | false
+(width: 100rlh) | (width: 100rlh) | false
+(width: 100rex) | (width: 100rex) | false
+(width: 100rch) | (width: 100rch) | true
+(width: 100rcap) | (width: 100rcap) | false
+(width: 100ric) | (width: 100ric) | false
+(width: 100vw) | (width: 100vw) | true
+(width: 100vh) | (width: 100vh) | false
+(height: 100vh) | (height: 100vh) | true
+(width: 100vi) | (width: 100vi) | true
+(height: 100vb) | (height: 100vb) | true
+(width: 100vmax) | (width: 100vmax) | true
+(height: 100vmin) | (height: 100vmin) | true
+(width: 100svw) | (width: 100svw) | true
+(width: 100lvw) | (width: 100lvw) | true
+(width: 100dvw) | (width: 100dvw) | true
+(width: 100svi) | (width: 100svi) | true
+(height: 100svb) | (height: 100svb) | true
+(height: 100dvh) | (height: 100dvh) | true
+(height: 100lvmin) | (height: 100lvmin) | true
+(width: 100dvmax) | (width: 100dvmax) | true
+(width: 100cqw) | (width: 100cqw) | true
+(min-width: 1cqw) | (min-width: 1cqw) | true
+(min-width: 1cqi) | (min-width: 1cqi) | true
+(min-width: 1cqmin) | (min-width: 1cqmin) | true
+(width: 8.333333in) | (width: 8.33333in) | true
+(min-width: 1in) | (min-width: 1in) | true
+(min-width: 1cm) | (min-width: 1cm) | true
+(min-width: 1mm) | (min-width: 1mm) | true
+(min-width: 1q) | (min-width: 1q) | true
+(min-width: 1Q) | (min-width: 1q) | true
+(min-width: 1pt) | (min-width: 1pt) | true
+(min-width: 1pc) | (min-width: 1pc) | true
+(min-width: 1foo) | (min-width: 1foo) | false
+(min-width: 1fr) | (min-width: 1fr) | false
+(min-width: 1s) | (min-width: 1s) | false
+(min-width: 50%) | (min-width: 50%) | false
+(min-width: 1deg) | (min-width: 1deg) | false
+(MIN-WIDTH: 1PX) | (min-width: 1px) | true
+(min-width: 1Em) | (min-width: 1em) | true
+(min-width: 1.50px) | (min-width: 1.5px) | true
+(min-width: +1px) | (min-width: 1px) | true
+(min-width: .5px) | (min-width: 0.5px) | true
+(min-width: 1e2px) | (min-width: 100px) | true
+(min-width: 1e-7px) | (min-width: 1e-07px) | true
+(min-width: 123456789px) | (min-width: 1.23457e+08px) | false
+(min-width > 100px) | (min-width > 100px) | false
+(100px < min-width) | (100px < min-width) | false
+(max-width < 1000px) | (max-width < 1000px) | false
+(hover > 1) | (hover > 1) | false
+(hover = hover) | (hover = hover) | false
+(hover >= none) | (hover >= none) | false
+(orientation = landscape) | (orientation = landscape) | false
+(scripting = enabled) | (scripting = enabled) | false
+(width: 1px 2px) | (width: 1px 2px) | false
+(width:) | (width:) | false
+() | () | false
+(  ) | (  ) | false
+(,) | (,) | false
+(width,) | (width,) | false
+(aspect-ratio: calc(4) / 3) | (aspect-ratio: calc(4) / 3) | true
+(aspect-ratio: calc(4) / calc(3)) | (aspect-ratio: calc(4) / calc(3)) | true
+(aspect-ratio: calc(2 * 2) / calc(1.5 + 1.5)) | (aspect-ratio: calc(4) / calc(3)) | true
+(aspect-ratio: -1/3) | (aspect-ratio: -1/3) | false
+(aspect-ratio: 4 / -3) | (aspect-ratio: 4 / -3) | false
+(aspect-ratio: 0/0) | (aspect-ratio: 1 / 0) | false
+(aspect-ratio > 0/0) | (aspect-ratio > 1 / 0) | false
+(aspect-ratio < 0/0) | (aspect-ratio < 1 / 0) | true
+(aspect-ratio: 1/0) | (aspect-ratio: 1 / 0) | false
+(aspect-ratio < 1/0) | (aspect-ratio < 1 / 0) | true
+(aspect-ratio > 0) | (aspect-ratio > 0 / 1) | true
+(aspect-ratio: 0) | (aspect-ratio: 0 / 1) | false
+(min-aspect-ratio: 0) | (min-aspect-ratio: 0 / 1) | true
+(aspect-ratio: 4 / 3 / 1) | (aspect-ratio: 4 / 3 / 1) | false
+(aspect-ratio: 4 /) | (aspect-ratio: 4 /) | false
+(aspect-ratio: / 3) | (aspect-ratio: / 3) | false
+(aspect-ratio: 4px / 3px) | (aspect-ratio: 4px / 3px) | false
+(aspect-ratio: auto) | (aspect-ratio: auto) | false
+(4/3 <= aspect-ratio) | (4 / 3 <= aspect-ratio) | true
+(1 < aspect-ratio < 2) | (1 / 1 < aspect-ratio < 2 / 1) | true
+(1/1 < aspect-ratio < 16/9) | (1 / 1 < aspect-ratio < 16 / 9) | true
+(1/1 < aspect-ratio <= 4/3) | (1 / 1 < aspect-ratio <= 4 / 3) | true
+(16/9 > aspect-ratio > 1/1) | (16 / 9 > aspect-ratio > 1 / 1) | true
+(aspect-ratio) | (aspect-ratio) | true
+(min-aspect-ratio) | (min-aspect-ratio) | false
+not (hover) and (width) | not all | false
+not not (hover) | not all | false
+not screen and (hover) | not screen and (hover) | false
+not print and (hover) | not print and (hover) | true
+not screen and (hover: none) | not screen and (hover: none) | true
+not screen and (unknown) | not screen and (unknown) | false
+not print and (unknown) | not print and (unknown) | true
+screen and (unknown) | screen and (unknown) | false
+only screen and (unknown) | only screen and (unknown) | false
+(not (hover)) | (not (hover)) | false
+((not (hover)) and (width)) | ((not (hover)) and (width)) | false
+(not (hover: none)) | (not (hover: none)) | true
+(not screen) | (not screen) | false
+(screen) | (screen) | false
+not (screen) | not (screen) | false
+(not (unknown)) | (not (unknown)) | false
+((unknown)) | ((unknown)) | false
+((unknown) or (hover)) | ((unknown) or (hover)) | true
+((unknown) and (hover)) | ((unknown) and (hover)) | false
+((unknown) and (hover: none)) | ((unknown) and (hover: none)) | false
+not ((unknown) and (hover: none)) | not ((unknown) and (hover: none)) | true
+not ((unknown) or (hover)) | not ((unknown) or (hover)) | false
+(hover) and (width) and (height) | (hover) and (width) and (height) | true
+(hover) or (width) or (height) | (hover) or (width) or (height) | true
+(hover) and (width) or (height) | not all | false
+((hover) and (width)) or (height: 1px) | ((hover) and (width)) or (height: 1px) | true
+(hover: none) or ((width) and (height)) | (hover: none) or ((width) and (height)) | true
+screen and (hover) or (width) | not all | false
+screen and ((hover) or (width)) | screen and ((hover) or (width)) | true
+screen and not (hover) | screen and not (hover) | false
+screen and (not (hover)) | screen and (not (hover)) | false
+screen and not (hover: none) | screen and not (hover: none) | true
+print and not (hover) | print and not (hover) | false
+screen or (hover) | not all | false
+all and (hover) | (hover) | true
+all and (hover) and (width) | (hover) and (width) | true
+not all | not all | false
+only all | only all | true
+only all and (hover) | only all and (hover) | true
+all, screen | all, screen | true
+ALL | all | true
+All And (Width) | (width) | true
+(HOVER: Hover) | (hover: hover) | true
+(Orientation: LANDSCAPE) | (orientation: landscape) | true
+(ORIENTATION) | (orientation) | true
+(w\69 dth) | (width) | true
+(width: 800p\78) | (width: 800px) | true
+scr\65 en | screen | true
+\73creen and (hover) | ܼreen and (hover) | false
+(width/**/:/**/800px) | (width: 800px) | true
+screen/**/and/**/(hover) | screen and (hover) | true
+/**/ screen /**/ | screen | true
+foo | foo | false
+foo and (hover) | foo and (hover) | false
+not foo | not foo | true
+not foo and (hover) | not foo and (hover) | true
+only foo | only foo | false
+--x | --x | false
+not --x | not --x | true
+and | not all | false
+or | not all | false
+not | not all | false
+only | not all | false
+layer | not all | false
+not layer | not all | false
+only layer | not all | false
+only only | not all | false
+not not | not all | false
+not only | not all | false
+not and | not all | false
+initial | initial | false
+inherit | inherit | false
+not inherit | not inherit | true
+1screen | not all | false
+"screen" | not all | false
+screen print | not all | false
+screen (hover) | not all | false
+(hover) screen | not all | false
+(hover) (width) | not all | false
+(width: 800px | (width: 800px) | true | in a sheet false
+(width | (width) | true | in a sheet false
+screen and (hover | screen and (hover) | true | in a sheet false
+((hover) | ((hover)) | true | in a sheet false
+(hover)) | not all | false
+foo(bar) | foo(bar) | false
+foo() | foo() | false
+foo(bar) or (hover) | foo(bar) or (hover) | true
+foo(bar) and (hover) | foo(bar) and (hover) | false
+not foo(bar) | not foo(bar) | false
+(foo bar baz) | (foo bar baz) | false
+(foo: ) | (foo: ) | false
+({}) | ({}) | false
+({a:b}) | ({a:b}) | false
+([a]) | ([a]) | false
+([)]) | not all | false
+(!) | (!) | false
+(;) | (;) | false
+(a;b) | (a;b) | false
+(url(x)) | (url(x)) | false
+(url(x y)) | not all | false
+("a") | ("a") | false
+('a') | ('a') | false
+(a, b) | (a, b) | false
+(foo   bar) | (foo   bar) | false
+( foo : bar ) | ( foo : bar ) | false
+(  hover  ) | (hover) | true
+(	width	:	800px	) | (width: 800px) | true
+(foo/**/bar) | (foo/**/bar) | false
+(FOO: Bar) | (FOO: Bar) | false
+(unknown: 1PX) | (unknown: 1PX) | false
+(min-width: max(1px, 2px)) | (min-width: calc(2px)) | true
+(min-width: min(1px, 2px)) | (min-width: calc(1px)) | true
+(width >= clamp(1px, 2px, 3px)) | (width >= calc(2px)) | true
+(width >= clamp(1em, 2px, 3px)) | (width >= clamp(1em, 2px, 3px)) | true
+(min-width: calc(1px + 1%)) | (min-width: calc(1px + 1%)) | false
+(min-width: calc(1%)) | (min-width: calc(1%)) | false
+(min-width: sin(30deg)) | (min-width: sin(30deg)) | false
+(min-width: calc(sin(30deg) * 100px)) | (min-width: calc(50px)) | true
+(min-width: sqrt(4)) | (min-width: sqrt(4)) | false
+(min-width: calc(sqrt(4) * 1px)) | (min-width: calc(2px)) | true
+(width: calc(800)) | (width: calc(800)) | false
+(min-width: calc(0)) | (min-width: calc(0)) | true
+(min-width: 0) | (min-width: 0) | true
+(min-width: calc(infinity * 1px)) | (min-width: calc(infinity * 1px)) | false
+(max-width: calc(infinity * 1px)) | (max-width: calc(infinity * 1px)) | true
+(min-width: calc(-infinity * 1px)) | (min-width: calc(-infinity * 1px)) | true
+(min-width: calc(NaN * 1px)) | (min-width: calc(NaN * 1px)) | true
+(max-width: calc(NaN * 1px)) | (max-width: calc(NaN * 1px)) | false
+(color >= round(1.5)) | (color >= calc(2)) | true
+(color: round(8.4)) | (color: calc(8)) | true
+(min-width: round(1.5px, 1px)) | (min-width: calc(2px)) | true
+(min-width: abs(-2px)) | (min-width: calc(2px)) | true
+(min-width: hypot(3px, 4px)) | (min-width: calc(5px)) | true
+(min-width: calc(1px * sibling-index())) | (min-width: calc(1px * sibling-index())) | false
+(min-width: calc(1em * 2 + 3px - 1rem)) | (min-width: calc(2em + 3px - 1rem)) | true
+(min-width: calc(2 * (1em + 3px))) | (min-width: calc(2em + 6px)) | true
+(min-width: calc(3px + 1em)) | (min-width: calc(1em + 3px)) | true
+(min-width: calc(3px + 1em + 1rem + 2em)) | (min-width: calc(3em + 3px + 1rem)) | true
+(min-width: calc(1rem + 1em + 3px)) | (min-width: calc(1em + 3px + 1rem)) | true
+(min-width: calc(1vw + 1em)) | (min-width: calc(1em + 1vw)) | true
+(min-width: calc(1px - 2em)) | (min-width: calc(-2em + 1px)) | true
+(min-width: calc(-1 * 2em)) | (min-width: calc(-2em)) | true
+(min-width: calc(1in + 1px)) | (min-width: calc(97px)) | true
+(min-width: calc(1in)) | (min-width: calc(96px)) | true
+(min-width: calc(1em)) | (min-width: calc(1em)) | true
+(min-width: calc(10 * 1px / 3)) | (min-width: calc(3.33333px)) | true
+(min-width: calc((1px))) | (min-width: calc(1px)) | true
+(min-width: calc( 1px )) | (min-width: calc(1px)) | true
+(min-width: calc(1px+1px)) | (min-width: calc(1px+1px)) | false
+(min-width: calc(1px + 1)) | (min-width: calc(1px + 1)) | false
+(min-width: calc(1px * 1px)) | (min-width: calc(1px * 1px)) | false
+(min-width: calc(1 / 0 * 1px)) | (min-width: calc(infinity * 1px)) | false
+(min-width: calc(1px / 1px * 1px)) | (min-width: calc((1px / 1px) * 1px)) | true
+(min-width: -webkit-calc(1px + 1px)) | (min-width: calc(2px)) | true
+(min-width: calc(pi * 1px)) | (min-width: calc(3.14159px)) | true
+(min-width: calc(e * 1px)) | (min-width: calc(2.71828px)) | true
+(min-width: max(1em, 2px)) | (min-width: max(1em, 2px)) | true
+(min-width: max(1px)) | (min-width: calc(1px)) | true
+(min-width: calc(max(1em, 2px) + 1px)) | (min-width: calc(1px + max(1em, 2px))) | true
+(min-width: calc(1px * max(1, 2))) | (min-width: calc(2px)) | true
+(aspect-ratio >= calc(1 / 2)) | (aspect-ratio >= calc(0.5) / 1) | true
+(aspect-ratio >= max(1, 0.5)) | (aspect-ratio >= calc(1) / 1) | true
+(-webkit-min-device-pixel-ratio: calc(1 / 2)) | (-webkit-min-device-pixel-ratio: calc(0.5)) | true
+(resolution >= max(0.5x, 48dpi)) | (resolution >= calc(0.5dppx)) | true
+(resolution >= calc(0.5x)) | (resolution >= calc(0.5dppx)) | true
+(resolution >= calc(96dpi)) | (resolution >= calc(1dppx)) | true
+(resolution >= calc(30dpcm)) | (resolution >= calc(0.79375dppx)) | true
+(min-width: var(--x)) | (min-width: var(--x)) | false
+(min-width: env(safe-area-inset-top)) | (min-width: env(safe-area-inset-top)) | false
+(min-width: env(safe-area-inset-top, 1px)) | (min-width: env(safe-area-inset-top, 1px)) | false
+(min-width: attr(x)) | (min-width: attr(x)) | false
+(min-width: if(media(hover): 1px)) | (min-width: if(media(hover): 1px)) | false
+(--foo: 1) | (--foo: 1) | false
+(--foo) | (--foo) | false
+(--foo > 1) | (--foo > 1) | false
+style(--a: b) | style(--a: b) | false
+supports(display: grid) | supports(display: grid) | false
+media(hover) | media(hover) | false
+(display-mode: window-controls-overlay) | (display-mode: window-controls-overlay) | false
+(display-mode: tabbed) | (display-mode: tabbed) | false
+(display-mode: borderless) | (display-mode: borderless) | false
+(display-mode: unframed) | (display-mode: unframed) | false
+(display-mode: nope) | (display-mode: nope) | false
+not (display-mode: nope) | not (display-mode: nope) | false
+not (display-mode: tabbed) | not (display-mode: tabbed) | true
+not (display-mode: borderless) | not (display-mode: borderless) | false
+not (display-mode: unframed) | not (display-mode: unframed) | true
+not (display-mode: picture-in-picture) | not (display-mode: picture-in-picture) | true
+not (display-mode: window-controls-overlay) | not (display-mode: window-controls-overlay) | true
+not (display-state: normal) | not (display-state: normal) | false
+not (display-state) | not (display-state) | false
+not (resizable) | not (resizable) | false
+not (resizable: false) | not (resizable: false) | false
+not (scan) | not (scan) | true
+not (scan: progressive) | not (scan: progressive) | true
+not (scan: interlace) | not (scan: interlace) | true
+not (scan: nope) | not (scan: nope) | false
+not (inverted-colors) | not (inverted-colors) | false
+not (inverted-colors: none) | not (inverted-colors: none) | false
+not (inverted-colors: inverted) | not (inverted-colors: inverted) | false
+not (prefers-reduced-data) | not (prefers-reduced-data) | false
+not (prefers-reduced-data: reduce) | not (prefers-reduced-data: reduce) | false
+not (video-dynamic-range) | not (video-dynamic-range) | false
+not (video-dynamic-range: high) | not (video-dynamic-range: high) | false
+not (dynamic-range: high) | not (dynamic-range: high) | true
+not (dynamic-range) | not (dynamic-range) | false
+(dynamic-range) | (dynamic-range) | true
+not (environment-blending) | not (environment-blending) | false
+not (environment-blending: opaque) | not (environment-blending: opaque) | false
+not (nav-controls) | not (nav-controls) | false
+not (nav-controls: none) | not (nav-controls: none) | false
+not (navigation-controls) | not (navigation-controls) | false
+not (shape: rect) | not (shape: rect) | false
+not (shape) | not (shape) | false
+not (device-posture: folded) | not (device-posture: folded) | true
+not (device-posture: flat) | not (device-posture: flat) | false
+not (device-posture: continuous) | not (device-posture: continuous) | false
+not (horizontal-viewport-segments: 2) | not (horizontal-viewport-segments: 2) | true
+(horizontal-viewport-segments > 0) | (horizontal-viewport-segments > 0) | true
+(min-horizontal-viewport-segments: 1) | (min-horizontal-viewport-segments: 1) | false
+not (vertical-viewport-segments: 1.5) | not (vertical-viewport-segments: 1.5) | false
+not (overflow-block: paged) | not (overflow-block: paged) | true
+not (overflow-block: optional-paged) | not (overflow-block: optional-paged) | false
+not (overflow-block: none) | not (overflow-block: none) | true
+not (overflow-inline: none) | not (overflow-inline: none) | true
+not (overflow-inline) | not (overflow-inline) | false
+(overflow-inline) | (overflow-inline) | true
+not (update: slow) | not (update: slow) | true
+not (update: nope) | not (update: nope) | false
+not (scripting: none) | not (scripting: none) | true
+not (scripting: initial-only) | not (scripting: initial-only) | true
+not (scripting: nope) | not (scripting: nope) | false
+not (prefers-color-scheme: dark) | not (prefers-color-scheme: dark) | true
+not (prefers-color-scheme: no-preference) | not (prefers-color-scheme: no-preference) | false
+not (prefers-contrast: more) | not (prefers-contrast: more) | true
+not (prefers-contrast: less) | not (prefers-contrast: less) | true
+not (prefers-contrast: custom) | not (prefers-contrast: custom) | true
+not (prefers-contrast: high) | not (prefers-contrast: high) | false
+not (prefers-contrast: forced) | not (prefers-contrast: forced) | false
+not (prefers-contrast) | not (prefers-contrast) | true
+not (prefers-reduced-motion) | not (prefers-reduced-motion) | true
+not (prefers-reduced-motion: reduce) | not (prefers-reduced-motion: reduce) | true
+not (prefers-reduced-transparency: reduce) | not (prefers-reduced-transparency: reduce) | true
+not (prefers-reduced-transparency) | not (prefers-reduced-transparency) | true
+not (forced-colors) | not (forced-colors) | true
+not (forced-colors: active) | not (forced-colors: active) | true
+not (forced-colors: nope) | not (forced-colors: nope) | false
+not (color-gamut: p3) | not (color-gamut: p3) | true
+not (color-gamut: rec2020) | not (color-gamut: rec2020) | true
+not (color-gamut: display-p3) | not (color-gamut: display-p3) | false
+not (color-gamut: srgb-linear) | not (color-gamut: srgb-linear) | false
+not (hover: none) | not (hover: none) | true
+not (hover: on-demand) | not (hover: on-demand) | false
+not (pointer: coarse) | not (pointer: coarse) | true
+not (pointer: none) | not (pointer: none) | true
+not (any-pointer: none) | not (any-pointer: none) | true
+not (any-hover: none) | not (any-hover: none) | true
+not (any-hover: on-demand) | not (any-hover: on-demand) | false
+not (orientation: portrait) | not (orientation: portrait) | true
+not (orientation: square) | not (orientation: square) | false
+not (color: 1) | not (color: 1) | true
+not (color: 1.5) | not (color: 1.5) | false
+not (color-index) | not (color-index) | true
+not (monochrome) | not (monochrome) | true
+not (grid) | not (grid) | true
+not (grid: 1) | not (grid: 1) | true
+not (grid: 2) | not (grid: 2) | false
+not (width: 10) | not (width: 10) | false
+not (width: 10px) | not (width: 10px) | true
+not (min-width) | not (min-width) | false
+not (-webkit-transform-3d: 0) | not (-webkit-transform-3d: 0) | true
+not (-webkit-transform-3d: 0px) | not (-webkit-transform-3d: 0px) | false
+not (-webkit-animation) | not (-webkit-animation) | false
+not (-webkit-transition) | not (-webkit-transition) | false
+not (-webkit-transform-2d) | not (-webkit-transform-2d) | false
+not (-webkit-video-playable-inline) | not (-webkit-video-playable-inline) | false
+(-webkit-video-playable-inline) | (-webkit-video-playable-inline) | false
+not (inline-size) | not (inline-size) | false
+not (block-size: 1px) | not (block-size: 1px) | false
+not (min-inline-size: 1px) | not (min-inline-size: 1px) | false
+not (stuck) | not (stuck) | false
+not (snapped) | not (snapped) | false
+not (scrollable) | not (scrollable) | false
+not (immersive) | not (immersive) | false
+not (prefers-text-scale) | not (prefers-text-scale) | false
+not (text-scale) | not (text-scale) | false
+not (light-level) | not (light-level) | false
+not (light-level: dim) | not (light-level: dim) | false
+not (color-scheme) | not (color-scheme) | false
+not (origin-trial-test) | not (origin-trial-test) | false
+not (fold) | not (fold) | false
+not (spanning) | not (spanning) | false
+not (screen-spanning: none) | not (screen-spanning: none) | false
+not (viewport-segments) | not (viewport-segments) | false
+not (hover) or (hover) | not all | false
+not (hover: none) and (hover) | not all | false
+(100px < width > 500px) | (100px < width > 500px) | false
+(100px > width < 900px) | (100px > width < 900px) | false
+(100px < width < 900px) | (100px < width < 900px) | true
+(100px <= width <= 900px) | (100px <= width <= 900px) | true
+(100px < width <= 800px) | (100px < width <= 800px) | true
+(900px > width > 100px) | (900px > width > 100px) | true
+(900px >= width >= 800px) | (900px >= width >= 800px) | true
+(100px = width = 800px) | (100px = width = 800px) | false
+(800px = width) | (800px = width) | true
+(800px = width = 800px) | (800px = width = 800px) | false
+(100px < width = 800px) | (100px < width = 800px) | false
+(800px = width < 900px) | (800px = width < 900px) | false
+(100px <= width) | (100px <= width) | true
+(width <= 800px <= 900px) | (width <= 800px <= 900px) | false
+(width < = 800px) | (width < = 800px) | false
+(width <  800px) | (width < 800px) | false
+(width<=800px) | (width <= 800px) | true
+(width<800px) | (width < 800px) | false
+(800px>=width) | (800px >= width) | true
+(100px<width<900px) | (100px < width < 900px) | true
+(100px < 200px) | (100px < 200px) | false
+(width < height) | (width < height) | false
+(height < width) | (height < width) | false
+(width = width) | (width = width) | false
+(width == 800px) | (width == 800px) | false
+(width => 800px) | (width => 800px) | false
+(width =< 800px) | (width =< 800px) | false
+(width <> 800px) | (width <> 800px) | false
+(width << 800px) | (width << 800px) | false
+(width > 800px 5px) | (width > 800px 5px) | false
+(100px 5px < width) | (100px 5px < width) | false
+(100px < width < ) | (100px < width < ) | false
+( < width) | ( < width) | false
+(< 100px) | (< 100px) | false
+(100px <) | (100px <) | false
+(100px) | (100px) | false
+(100px: width) | (100px: width) | false
+(width > 100px,) | (width > 100px,) | false
+(width > (100px)) | (width > (100px)) | false
+((100px) < width) | ((100px) < width) | false
+(width > 100px) and (height > 100px) | (width > 100px) and (height > 100px) | true
+(calc(100px + 1px) < width < calc(1000px - 1px)) | (calc(101px) < width < calc(999px)) | true
+(calc(1px) <= width) | (calc(1px) <= width) | true
+(max(1px, 2em) < width) | (max(1px, 2em) < width) | true
+(-1px < width) | (-1px < width) | true
+(width > -1px) | (width > -1px) | true
+(width: -1px) | (width: -1px) | false
+(max-width: -1px) | (max-width: -1px) | false
+(width >= -1em) | (width >= -1em) | true
+(1/2 < aspect-ratio < 2) | (1 / 2 < aspect-ratio < 2 / 1) | true
+(1 / 2 < aspect-ratio) | (1 / 2 < aspect-ratio) | true
+(4/3 = aspect-ratio) | (4 / 3 = aspect-ratio) | true
+(4/3 <= aspect-ratio <= 4/3) | (4 / 3 <= aspect-ratio <= 4 / 3) | true
+(calc(4) / 3 <= aspect-ratio) | (calc(4) / 3 <= aspect-ratio) | true
+(1 < aspect-ratio) | (1 / 1 < aspect-ratio) | true
+(aspect-ratio < 2 / 1) | (aspect-ratio < 2 / 1) | true
+(2 / 1 > aspect-ratio > 1 / 2) | (2 / 1 > aspect-ratio > 1 / 2) | true
+(8 <= color) | (8 <= color) | true
+(8 <= color <= 8) | (8 <= color <= 8) | true
+(1 <= color < 8) | (1 <= color < 8) | false
+(0 < monochrome) | (0 < monochrome) | false
+(0 = monochrome) | (0 = monochrome) | true
+(1x <= resolution) | (1x <= resolution) | true
+(1x <= resolution <= 2x) | (1x <= resolution <= 2x) | true
+(96dpi = resolution) | (96dpi = resolution) | true
+(1 <= -webkit-device-pixel-ratio <= 2) | (1 <= -webkit-device-pixel-ratio <= 2) | true
+(-webkit-device-pixel-ratio > 0.5) | (-webkit-device-pixel-ratio > 0.5) | true
+(1 = horizontal-viewport-segments) | (1 = horizontal-viewport-segments) | true
+(landscape = orientation) | (landscape = orientation) | false
+(width: 800px 1px) | (width: 800px 1px) | false
+(width: 800px,) | (width: 800px,) | false
+(width: 800px;) | (width: 800px;) | false
+(width : 800px) | (width: 800px) | true
+(width:800px) | (width: 800px) | true
+( width: 800px ) | (width: 800px) | true
+(width: calc(800px) | (width: calc(800px)) | true | in a sheet false
+(orientation: LANDSCAPE) | (orientation: landscape) | true
+(orientation: landscape landscape) | (orientation: landscape landscape) | false
+(orientation: "landscape") | (orientation: "landscape") | false
+(orientation: \6candscape) | (orientation: \6candscape) | false
+(\77idth: 800px) | (width: 800px) | true
+(orient\61tion: landscape) | (orientation: landscape) | true
+(--x: 1) | (--x: 1) | false
+(-foo: 1) | (-foo: 1) | false
+(foo-bar) | (foo-bar) | false
+(1foo) | (1foo) | false
+(width/**/: /**/800px) | (width: 800px) | true
+(width/**/:800px/**/) | (width: 800px) | true
+(/**/width: 800px) | (width: 800px) | true
+(width: 800px)/**/ | (width: 800px) | true
+/**/(width: 800px) | (width: 800px) | true
+(/**/) | (/**/) | false
+(foo/**/) | (foo/**/) | false
+(width >/**/ 1px) | (width > 1px) | true
+(width >/**/= 1px) | (width >= 1px) | true
+(width:800PX) | (width: 800px) | true
+(WIDTH: 800px) | (width: 800px) | true
+(MiN-WiDtH: 1EM) | (min-width: 1em) | true
+(min-width:100e0px) | (min-width: 100px) | true
+(min-width: +100px) | (min-width: 100px) | true
+(min-width: 0.1e3px) | (min-width: 100px) | true
+(min-width: 100.00px) | (min-width: 100px) | true
+(min-width: 00100px) | (min-width: 100px) | true
+(min-width: .1px) | (min-width: 0.1px) | true
+(min-width: 100.123456px) | (min-width: 100.123px) | true
+(min-width: 100.1234567px) | (min-width: 100.123px) | true
+(min-width: 1234567.891px) | (min-width: 1.23457e+06px) | false
+(max-width: 1234567px) | (max-width: 1.23457e+06px) | true
+(max-width: 12345678px) | (max-width: 1.23457e+07px) | true
+(min-width: 0.00001px) | (min-width: 1e-05px) | true
+(min-width: 1e-10px) | (min-width: 1e-10px) | true
+(resolution: 96DPI) | (resolution: 96dpi) | true
+(resolution: 1X) | (resolution: 1x) | true
+(resolution: 1Dppx) | (resolution: 1dppx) | true
+(resolution: 2.54dpcm) | (resolution: 2.54dpcm) | false
+(min-resolution: .5x) | (min-resolution: 0.5x) | true
+(min-resolution: 0dpi) | (min-resolution: 0dpi) | true
+(min-resolution: 0) | (min-resolution: 0) | false
+(max-resolution: 1.0x) | (max-resolution: 1x) | true
+(aspect-ratio: 16/9) | (aspect-ratio: 16 / 9) | false
+(aspect-ratio: 16.5/9) | (aspect-ratio: 16.5 / 9) | false
+(aspect-ratio: 1.777) | (aspect-ratio: 1.777 / 1) | false
+(aspect-ratio: 16:9) | (aspect-ratio: 16:9) | false
+(aspect-ratio: 16 9) | (aspect-ratio: 16 9) | false
+(aspect-ratio: 16/ 9) | (aspect-ratio: 16 / 9) | false
+(aspect-ratio: 1600/900) | (aspect-ratio: 1600 / 900) | false
+(max-aspect-ratio: 1/1) | (max-aspect-ratio: 1 / 1) | false
+(min-device-aspect-ratio: 1/1) | (min-device-aspect-ratio: 1 / 1) | true
+(device-aspect-ratio > 1) | (device-aspect-ratio > 1 / 1) | true
+(max-color: 8) | (max-color: 8) | true
+(color = 8) | (color = 8) | true
+(min-monochrome: 0) | (min-monochrome: 0) | true
+(max-device-pixel-ratio: 1) | (max-device-pixel-ratio: 1) | false
+(-webkit-min-device-pixel-ratio: 1x) | (-webkit-min-device-pixel-ratio: 1x) | false
+(-webkit-min-device-pixel-ratio: 1.0) | (-webkit-min-device-pixel-ratio: 1) | true
+(-webkit-min-device-pixel-ratio: 1/1) | (-webkit-min-device-pixel-ratio: 1/1) | false
+(-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi) | (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi) | false
+(min-orientation: landscape) | (min-orientation: landscape) | false
+(min-hover: hover) | (min-hover: hover) | false
+(max-grid: 1) | (max-grid: 1) | false
+(min-width: 1px) AND (hover) | (min-width: 1px) and (hover) | true
+(min-width: 1px) And (hover) aNd (color) | (min-width: 1px) and (hover) and (color) | true
+NOT (hover) | not (hover) | false
+NoT screen | not screen | false
+ONLY screen AND (hover) | only screen and (hover) | true
+SCREEN | screen | true
+Screen, PRINT | screen, print | true
+not all and (width) | not all and (width) | false
+not print and (width) | not print and (width) | true
+only print and (width) | only print and (width) | false
+all, print | all, print | true
+print, all | print, all | true
+screen and (hover)and (width) | screen and (hover) and (width) | true
+screen and(hover) | not all | false
+not screen and (hover) or (width) | not all | false
+(hover) , (width) | (hover), (width) | true
+(hover),(width) | (hover), (width) | true
+ (hover)  ,  (width)  | (hover), (width) | true
+(any-pointer) | (any-pointer) | true
+(scan) | (scan) | false
+(vertical-viewport-segments) | (vertical-viewport-segments) | true
+(device-width) | (device-width) | true
+(foo | (foo | false
+(foo bar | (foo bar | false
+foo(bar | foo(bar | false
+not (foo | not (foo | false
+(hover) and (foo | (hover) and (foo | false
+(hover) or (foo | (hover) or (foo | true | in a sheet false
+(hover) or (foo: bar( | (hover) or (foo: bar( | true | in a sheet false
+(foo 'a | (foo 'a | false
+(foo "a | (foo "a | false
+(hover) and ("a | (hover) and ("a | false
+(foo\ | (foo\ | false
+(width >= 40rem) | (width >= 40rem) | true
+(width < 48rem) | (width < 48rem) | false
+not all and (min-width: 40rem) | not all and (min-width: 40rem) | false
+not all and (min-width: 60rem) | not all and (min-width: 60rem) | true
+(min-width: 640px) and (max-width: 767.98px) | (min-width: 640px) and (max-width: 767.98px) | false
+(min-width: 576px) and (max-width: 991.98px) | (min-width: 576px) and (max-width: 991.98px) | true
+(hover: hover) and (pointer: fine) | (hover: hover) and (pointer: fine) | true
+(-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) | (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) | false
+only screen and (max-device-width: 480px) | only screen and (max-device-width: 480px) | false
+only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) | only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) | false
+screen and (-ms-high-contrast: active), (-ms-high-contrast: none) | screen and (-ms-high-contrast: active), (-ms-high-contrast: none) | false
+all and (transform-3d), (-webkit-transform-3d) | (transform-3d), (-webkit-transform-3d) | true
+\0screen | �screen | false
+screen\9 | screen\9  | false
+screen\0 | screen� | false
+(min-width:0\0) | (min-width:0\0) | false
+(-webkit-min-device-pixel-ratio:0) | (-webkit-min-device-pixel-ratio: 0) | true
+screen and (-webkit-min-device-pixel-ratio:0) | screen and (-webkit-min-device-pixel-ratio: 0) | true
+(min--moz-device-pixel-ratio: 1.3), (-o-min-device-pixel-ratio: 2.6/2), (-webkit-min-device-pixel-ratio: 1.3), (min-device-pixel-ratio: 1.3), (min-resolution: 1.3dppx) | (min--moz-device-pixel-ratio: 1.3), (-o-min-device-pixel-ratio: 2.6/2), (-webkit-min-device-pixel-ratio: 1.3), (min-device-pixel-ratio: 1.3), (min-resolution: 1.3dppx) | false
+(prefers-color-scheme: dark) and (min-width: 1px) | (prefers-color-scheme: dark) and (min-width: 1px) | false
+(prefers-color-scheme: light) and (min-width: 1px) | (prefers-color-scheme: light) and (min-width: 1px) | true
+screen and (max-width: 100%) | screen and (max-width: 100%) | false
+screen and (min-width: 480px) and (max-width: 768px), print and (orientation: landscape) | screen and (min-width: 480px) and (max-width: 768px), print and (orientation: landscape) | false
+screen and (min-width:0) and (max-width:1000px) | screen and (min-width: 0) and (max-width: 1000px) | true
+tty, tv, projection, handheld, braille, embossed, aural, screen | tty, tv, projection, handheld, braille, embossed, aural, screen | true
+(width >= 640) and (width < 1024px) | (width >= 640) and (width < 1024px) | false
+(WIDTH >= 40REM) | (width >= 40rem) | true
+(width >= 40rem) and (width < 48rem) | (width >= 40rem) and (width < 48rem) | false
+(width >= 40rem) and (width < 60rem) | (width >= 40rem) and (width < 60rem) | true
+(40rem <= width < 60rem) | (40rem <= width < 60rem) | true
+(60rem > width >= 40rem) | (60rem > width >= 40rem) | true
+(inverted-colors: inverted) | (inverted-colors: inverted) | false
+(prefers-reduced-motion: reduce), (update: slow) | (prefers-reduced-motion: reduce), (update: slow) | false
+(aspect-ratio >= 16/9) | (aspect-ratio >= 16 / 9) | false
+(aspect-ratio <= 16/9) | (aspect-ratio <= 16 / 9) | true
+(max-aspect-ratio: 16/9) and (min-aspect-ratio: 1) | (max-aspect-ratio: 16 / 9) and (min-aspect-ratio: 1 / 1) | true
+(min-width: calc(40rem + 1px)) | (min-width: calc(1px + 40rem)) | true
+(max-width: calc(100vw + 1px)) | (max-width: calc(1px + 100vw)) | true
+(max-width: calc(50vw * 2)) | (max-width: calc(100vw)) | true
+(min-width: min(50rem, 700px)) | (min-width: min(50rem, 700px)) | true
+(min-height: 50vw) | (min-height: 50vw) | true
+(height >= 37.5em) | (height >= 37.5em) | true
+(height <= 37.5em) | (height <= 37.5em) | true
+(min-width: 33.333lh) | (min-width: 33.333lh) | true
+(min-width: 1000001px) | (min-width: 1e+06px) | false
+(min-width: 40rem) and (min-width: 40rem) | (min-width: 40rem) and (min-width: 40rem) | true
+(((((hover))))) | (((((hover))))) | true
+((((((not (hover)) or (width)))))) | ((((((not (hover)) or (width)))))) | true

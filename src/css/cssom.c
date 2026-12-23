@@ -39,6 +39,7 @@
 #include "cssom.h"
 #include "cssom_int.h"
 #include "cssom_props.h"
+#include "media.h"
 
 /* ---- properties ---- */
 
@@ -1256,7 +1257,7 @@ int css_om_selector(const char *t, size_t n, int nested, int how, vector<char> *
     return om_sel_list(0, &sc, t, &tk, 0, b, nested == 1 ? OM_REL_NEST : nested == 2 ? OM_REL_SCOPE : OM_REL_NONE, 0, 0, out);
 }
 
-/* ---- media queries (Media Queries 5) and container conditions ---- */
+/* ---- container conditions, and media lists (src/css/media.c's) ---- */
 
 /* a media feature's value [a, b) as Chromium writes it: a ratio a slash with spaces about it */
 void css_omx_feature_value(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out) {
@@ -1361,17 +1362,16 @@ static int om_feature(const char *p, const vector<css_omt> *tk, uint32_t a, uint
     push(*out, ')');
     return 1;
 }
-static int om_mcond(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int allow_or, int container, vector<char> *out);
-/* a condition's operand at *i: ( condition ), ( feature ), a general enclosed one, or (container
-   queries) style() and scroll-state() */
-static int om_min_parens(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, int container, vector<char> *out) {
+static int om_mcond(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out);
+/* a condition's operand at *i: ( condition ), ( feature ), style(), scroll-state(), or a general enclosed one */
+static int om_min_parens(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<char> *out) {
     css_omt t = (*tk)[*i];
     if (t.t == OT_LPAREN && t.m < b) {
         uint32_t e = t.m;
         vector<char> v;
         if (om_feature(p, tk, *i + 1, e, &v)) { append_range(*out, data(v), len(v)); *i = e + 1; return 1; }
         clear(v);
-        if (om_mcond(p, tk, *i + 1, e, 1, container, &v)) {
+        if (om_mcond(p, tk, *i + 1, e, &v)) {
             push(*out, '(');
             append_range(*out, data(v), len(v));
             push(*out, ')');
@@ -1386,7 +1386,7 @@ static int om_min_parens(const char *p, const vector<css_omt> *tk, uint32_t *i, 
     if (t.t == OT_FUNC && t.m < b) {
         vector<char> nm;
         css_omt_text(p, &t, &nm);
-        if (container && css_omx_ieq(data(nm), len(nm), "style")) {
+        if (css_omx_ieq(data(nm), len(nm), "style")) {
             om_cat(out, "style(");
             css_omx_raw(p, tk, *i + 1, t.m, 0, out);
             push(*out, ')');
@@ -1403,7 +1403,7 @@ static int om_min_parens(const char *p, const vector<css_omt> *tk, uint32_t *i, 
     }
     return 0;
 }
-static int om_mcond(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int allow_or, int container, vector<char> *out) {
+static int om_mcond(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out) {
     uint32_t i = css_omt_skip(tk, a, b);
     while (b > i && (*tk)[b - 1].t == OT_WS) b--;
     if (i >= b) return 0;
@@ -1411,10 +1411,10 @@ static int om_mcond(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
         i = css_omt_skip(tk, i + 1, b);
         if (i >= b) return 0;
         om_cat(out, "not ");
-        if (!om_min_parens(p, tk, &i, b, container, out)) return 0;
+        if (!om_min_parens(p, tk, &i, b, out)) return 0;
         return css_omt_skip(tk, i, b) == b;
     }
-    if (!om_min_parens(p, tk, &i, b, container, out)) return 0;
+    if (!om_min_parens(p, tk, &i, b, out)) return 0;
     int mode = 0;   /* 1 and, 2 or */
     for (;;) {
         i = css_omt_skip(tk, i, b);
@@ -1422,73 +1422,19 @@ static int om_mcond(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
         css_omt t = (*tk)[i];
         int is_and = t.t == OT_IDENT && css_omt_is(p, &t, "and"), is_or = t.t == OT_IDENT && css_omt_is(p, &t, "or");
         if (!is_and && !is_or) return 0;
-        if (is_or && !allow_or) return 0;
         int md = is_and ? 1 : 2;
         if (mode && md != mode) return 0;
         mode = md;
         i = css_omt_skip(tk, i + 1, b);
         if (i >= b) return 0;
         om_cat(out, is_and ? " and " : " or ");
-        if (!om_min_parens(p, tk, &i, b, container, out)) return 0;
+        if (!om_min_parens(p, tk, &i, b, out)) return 0;
     }
-}
-/* one media query [a, b): 1 and its text, 0 when it is none (Chromium writes "not all") */
-static int om_mquery(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out) {
-    uint32_t i = css_omt_skip(tk, a, b);
-    while (b > i && (*tk)[b - 1].t == OT_WS) b--;
-    if (i >= b) return 0;
-    css_omt t = (*tk)[i];
-    if (t.t == OT_IDENT) {
-        vector<char> w, lw;
-        css_omt_text(p, &t, &w);
-        css_omx_lower(data(w), len(w), &lw);
-        int restrictor = css_omx_eq(data(lw), len(lw), "not", 3) || css_omx_eq(data(lw), len(lw), "only", 4);
-        uint32_t j = i;
-        if (restrictor) {
-            j = css_omt_skip(tk, i + 1, b);
-            if (j < b && (*tk)[j].t == OT_LPAREN && css_omx_eq(data(lw), len(lw), "not", 3)) return om_mcond(p, tk, i, b, 1, 0, out);
-            if (j >= b || (*tk)[j].t != OT_IDENT) return 0;
-        }
-        css_omt mt = (*tk)[j];
-        vector<char> ty, lty;
-        css_omt_text(p, &mt, &ty);
-        css_omx_lower(data(ty), len(ty), &lty);
-        if (css_omx_eq(data(lty), len(lty), "and", 3) || css_omx_eq(data(lty), len(lty), "or", 2) || css_omx_eq(data(lty), len(lty), "not", 3) ||
-            css_omx_eq(data(lty), len(lty), "only", 4) || css_omx_eq(data(lty), len(lty), "layer", 5))
-            return 0;
-        if (restrictor) { append_range(*out, data(lw), len(lw)); push(*out, ' '); }
-        css_omx_ident(data(lty), len(lty), out);
-        uint32_t k = css_omt_skip(tk, j + 1, b);
-        if (k >= b) return 1;
-        if ((*tk)[k].t != OT_IDENT || !css_omt_is(p, &(*tk)[k], "and")) return 0;
-        om_cat(out, " and ");
-        return om_mcond(p, tk, k + 1, b, 0, 0, out);
-    }
-    return om_mcond(p, tk, i, b, 1, 0, out);
 }
 void css_omx_media(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out) {
-    uint32_t i = css_omt_skip(tk, a, b);
-    while (b > i && (*tk)[b - 1].t == OT_WS) b--;
-    if (i >= b) return;
-    int n = 0;
-    while (i <= b) {
-        uint32_t e = i;
-        while (e < b && (*tk)[e].t != OT_COMMA) {
-            css_omt t = (*tk)[e];
-            if (t.t == OT_FUNC || t.t == OT_LPAREN || t.t == OT_LBRACK || t.t == OT_LBRACE) {
-                /* a block the text ends inside holds the rest */
-                if (t.m >= b) { e = b; break; }
-                e = t.m;
-            }
-            e++;
-        }
-        if (n++) append_range(*out, ", ", 2);
-        vector<char> q;
-        if (om_mquery(p, tk, i, e, &q)) append_range(*out, data(q), len(q));
-        else om_cat(out, "not all");
-        if (e >= b) break;
-        i = e + 1;
-    }
+    css_menv e;
+    css_media_env(&e);
+    css_media_list(&e, p, tk, a, b, out);
 }
 void css_om_media_text(const char *t, size_t n, vector<char> *out) {
     vector<css_omt> tk;
@@ -1589,7 +1535,7 @@ static int om_container(const char *p, const vector<css_omt> *tk, uint32_t a, ui
             css_omx_ident(data(v), len(v), &nm);
             k = css_omt_skip(tk, k + 1, e);
         }
-        if (k < e && !om_mcond(p, tk, k, e, 1, 1, &cq)) return 0;
+        if (k < e && !om_mcond(p, tk, k, e, &cq)) return 0;
         if (!len(nm) && !len(cq)) return 0;
         if (n++) append_range(*out, ", ", 2);
         append_range(*out, data(nm), len(nm));
