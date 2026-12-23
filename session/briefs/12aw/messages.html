@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><title>messages</title><script>
+const log = (...x) => console.log(x.join(' ')), t = f => { try { return f(); } catch (e) { return e.name + ': ' + e.message; } };
+addEventListener('error', e => log('window error', e.message)); addEventListener('unhandledrejection', e => { log('window unhandled', e.reason); e.preventDefault(); });
+const { port1, port2 } = new MessageChannel(); port1.onmessage = e => log('port1', JSON.stringify(e.data), e.ports.length, e.origin === '', e.source, e.target === port1);
+port2.addEventListener('message', e => log('port2 listener', e.data)); port2.postMessage('a'); port2.postMessage({ b: [1, , 3], d: new Date(0), m: new Map([[1, 2]]) }); port1.postMessage('held till start');
+log('ports', t(() => port1.postMessage()), '/', t(() => port1.postMessage(() => {})), '/', t(() => port1.postMessage(1, [port1])), '/', t(() => port1.postMessage(1, [{}])), '/', t(() => new MessagePort()));
+setTimeout(() => log('timer 0'), 0); Promise.resolve().then(() => log('micro')); requestAnimationFrame(() => log('rAF'));
+const c2 = new MessageChannel(); c2.port1.onmessage = () => { log('message task 1'); Promise.resolve().then(() => log('micro after message')); }; c2.port2.postMessage(1); c2.port2.postMessage(2); setTimeout(() => log('timer 0 b'), 0);
+setTimeout(() => { port2.start(); port2.close(); port1.postMessage('after close'); }, 60);
+const b1 = new BroadcastChannel('x'), b2 = new BroadcastChannel('x'), b3 = new BroadcastChannel('y'); for (const [n, b] of [['b1', b1], ['b2', b2], ['b3', b3]]) b.onmessage = e => log('broadcast to', n, e.data, e.origin === location.origin);
+b1.postMessage('hi'); b3.close(); log('closed', t(() => b3.postMessage(1)), '/', t(() => b1.postMessage(Symbol())));
+log('worker', t(() => new Worker()), '/', t(() => new Worker('http://other.test/x.js')), '/', t(() => new Worker('http://[')), '/', t(() => new Worker('worker.js', { type: 'x' })), '/', t(() => Worker('a')));
+const w = new Worker('worker.js', { name: 'nm' }); w.onmessage = e => { if (typeof e.data == 'string') log(e.data.replace(/^log /, 'W ')); else log('back', e.data.back.byteLength, e.data.back.constructor.name); };
+w.onerror = e => { log('W onerror', e.constructor.name, e.message, e.filename.split('/').pop(), e.lineno, e.colno, e.error, e.cancelable, e.bubbles); e.preventDefault(); }; w.onmessageerror = e => log('W messageerror');
+w.postMessage({ a: 1, u: undefined, n: NaN }); const buf = new ArrayBuffer(8); w.postMessage({ buf }, [buf]); log('detached', buf.byteLength, buf.detached);
+const c3 = new MessageChannel(); c3.port1.onmessage = e => log(e.data); w.postMessage('port', [c3.port2]); c3.port1.postMessage('one'); w.postMessage('throw'); w.postMessage('reject');
+const m = new Worker('module.mjs', { type: 'module' }); m.onmessage = e => log(e.data.replace(/^log /, 'M ')); m.postMessage(1);
+const bl = new Worker(URL.createObjectURL(new Blob(['postMessage("log blob worker " + location.protocol + " " + origin)']))); bl.onmessage = e => log(e.data.replace(/^log /, 'B '));
+const da = new Worker('data:text/javascript,postMessage("data worker " + origin)'); da.onmessage = e => log('D', e.data); const no = new Worker('none.js'); no.onerror = e => log('missing worker', e.constructor.name, e.message, e.type);
+const bad = new Worker('data:text/javascript,let let'); bad.onerror = e => { log('syntax', e.message, e.lineno); };
+const s1 = new SharedWorker('shared.js', 'sn'), s2 = new SharedWorker('shared.js', 'sn'); s1.port.onmessage = e => log('s1', e.data); s2.port.onmessage = e => log('s2', e.data); s2.port.postMessage('q');
+scheduler.postTask(() => log('task background'), { priority: 'background' }); scheduler.postTask(() => log('task user-visible')); scheduler.postTask(() => log('task blocking'), { priority: 'user-blocking' });
+(async () => { log('yield before'); await scheduler.yield(); log('yield after'); })(); const tc = new TaskController(); scheduler.postTask(() => log('never'), { signal: tc.signal }).catch(e => log('aborted', e.name)); tc.abort();
+if (navigator.locks) { navigator.locks.request('L', async l => { log('lock', l.name, l.mode); await new Promise(r => setTimeout(r, 30)); log('lock freed'); }); navigator.locks.request('L', { ifAvailable: true }, l => log('if available', l)); navigator.locks.request('L', l => log('lock again', l.name)); }
+setTimeout(() => { w.postMessage('close'); }, 300); setTimeout(() => { w.postMessage('gone'); w.terminate(); m.terminate(); log('end'); }, 500);
+</script>

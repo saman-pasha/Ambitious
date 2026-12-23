@@ -1,0 +1,55 @@
+ports TypeError: Failed to execute 'postMessage' on 'MessagePort': 1 argument required, but only 0 present. / DataCloneError: Failed to execute 'postMessage' on 'MessagePort': () => {} could not be cloned. / DataCloneError: Failed to execute 'postMessage' on 'MessagePort': Port at index 0 contains the source port. / DataCloneError: Failed to execute 'postMessage' on 'MessagePort': Value at index 0 does not have a transferable type. / TypeError: Failed to construct 'MessagePort': Illegal constructor
+closed InvalidStateError: Failed to execute 'postMessage' on 'BroadcastChannel': Channel is closed / DataCloneError: Failed to execute 'postMessage' on 'BroadcastChannel': Symbol() could not be cloned.
+worker TypeError: Failed to construct 'Worker': 1 argument required, but only 0 present. / SecurityError: Failed to construct 'Worker': Script at 'http://other.test/x.js' cannot be accessed from origin 'http://127.0.0.1:8931'. / SyntaxError: Failed to construct 'Worker': 'http://[' is not a valid URL. / TypeError: Failed to construct 'Worker': Failed to read the 'type' property from 'WorkerOptions': The provided value 'x' is not a valid enum value of type WorkerType. / TypeError: Failed to construct 'Worker': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+detached 0 true
+yield before
+micro
+aborted AbortError
+task blocking
+yield after
+port1 "a" 0 true  true
+timer 0
+message task 1
+micro after message
+timer 0 b
+broadcast to b2 hi true
+task user-visible
+port1 {"b":[1,null,3],"d":"1970-01-01T00:00:00.000Z","m":{}} 0 true  true
+message task 1
+micro after message
+rAF
+task background
+W worker undefined DedicatedWorkerGlobalScope nm /worker.js undefined function true false WorkerNavigator true
+W proto DedicatedWorkerGlobalScope,WorkerGlobalScope,[object DedicatedWorkerGlobalScope]
+lock L exclusive
+missing worker Event  error
+D data worker null
+if available 
+M module worker 42 module.mjs function TypeError: Failed to execute 'importScripts' on 'WorkerGlobalScope': Module scripts don't support importScripts().
+B blob worker blob: http://127.0.0.1:8931
+syntax Uncaught SyntaxError: let is disallowed as a lexically bound name 1
+window error Uncaught SyntaxError: let is disallowed as a lexically bound name
+M dynamic 42
+lock freed
+UNCAUGHT let is disallowed as a lexically bound name
+lock again L
+W imported 1 2
+s1 shared 1 MessageEvent SharedWorkerGlobalScope sn
+s2 shared 2 MessageEvent SharedWorkerGlobalScope sn
+s2 shared echo q
+W missing NetworkError Failed to execute 'importScripts' on 'WorkerGlobalScope': The script at 'http://127.0.0.1:8931/none.js' failed to load. true
+W w micro
+W w micro 2
+W w timer
+UNCAUGHT late
+W echo {"a":1,"n":null} MessageEvent true
+W got 8 ArrayBuffer 0 true true true
+back 8 ArrayBuffer
+W after transfer 0 true
+port echo one
+W w onerror Uncaught RangeError: from the worker worker.js 8 54 RangeError
+W onerror ErrorEvent Uncaught RangeError: from the worker worker.js 8 54  true false
+W w unhandled late
+W closing
+W after close
+end

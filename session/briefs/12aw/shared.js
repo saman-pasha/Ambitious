@@ -1,0 +1,1 @@
+let n = 0; onconnect = e => { const p = e.ports[0]; n++; p.postMessage('shared ' + n + ' ' + e.constructor.name + ' ' + self.constructor.name + ' ' + name); p.onmessage = m => p.postMessage('shared echo ' + m.data); };

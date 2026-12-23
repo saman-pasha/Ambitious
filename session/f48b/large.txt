@@ -1,0 +1,5 @@
+statements 1200: 5.622 1.869 same
+statements 2400: 19.609 2.749 same
+statements 4800: 70.787 7.927 same
+functions 1200: 7.918 5.831 same
+functions 2400: 21.066 10.395 same

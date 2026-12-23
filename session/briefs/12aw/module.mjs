@@ -1,0 +1,1 @@
+import { x } from './dep.mjs'; postMessage('log module worker ' + x + ' ' + import.meta.url.split('/').pop() + ' ' + typeof importScripts + ' ' + (() => { try { importScripts('part.js'); } catch (e) { return e.name + ': ' + e.message; } })()); onmessage = async e => { const m = await import('./dep.mjs'); postMessage('log dynamic ' + m.x); };

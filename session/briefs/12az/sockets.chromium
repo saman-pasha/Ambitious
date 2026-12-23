@@ -1,0 +1,59 @@
+ctor TypeError: Failed to construct 'WebSocket': 1 argument required, but only 0 present. / SyntaxError: Failed to construct 'WebSocket': The URL's scheme must be either 'http', 'https', 'ws', or 'wss'. 'ftp' is not allowed. / SyntaxError: Failed to construct 'WebSocket': The URL contains a fragment identifier ('frag'). Fragment identifiers are not allowed in WebSocket URLs. / SyntaxError: Failed to construct 'WebSocket': The subprotocol 'a' is duplicated. / SyntaxError: Failed to construct 'WebSocket': The subprotocol 'a b' is invalid. / true / true 0 3
+before open 0 InvalidStateError: Failed to execute 'send' on 'WebSocket': Still in CONNECTING state. "" 0
+echo open Event 1 "chat" ""
+buffered 13
+close errors InvalidAccessError: Failed to execute 'close' on 'WebSocket': The close code must be either 1000, or between 3000 and 4999. 1001 is neither. / SyntaxError: Failed to execute 'close' on 'WebSocket': The close reason must not be greater than 123 UTF-8 bytes.
+echo message "echo hello" true true
+echo message ArrayBuffer 1,2,3 true true
+echo message ArrayBuffer 98,108,111,98 true true
+echo message "echo 5" true true
+WebSocket is already in CLOSING or CLOSED state.
+closing 2  4
+echo close CloseEvent 3001 "done" true 3
+WebSocket connection to 'ws://127.0.0.1:8932/refuse' failed: Error during WebSocket handshake: Unexpected response code: 403
+refuse error Event 3
+refuse close CloseEvent 1006 "" false 3
+WebSocket connection to 'ws://127.0.0.1:8932/badkey' failed: Error during WebSocket handshake: Incorrect 'Sec-WebSocket-Accept' header value
+badkey error Event 3
+badkey close CloseEvent 1006 "" false 3
+parts open Event 1 "" ""
+parts message "zwei Teile é" true true
+parts message ArrayBuffer 0,1,2,3,4 true true
+WebSocket connection to 'ws://127.0.0.1:8932/parts' failed: Could not decode a text frame as UTF-8.
+parts error Event 3
+parts close CloseEvent 1006 "" false 3
+drop open Event 1 "" ""
+drop close CloseEvent 1006 "" false 3
+bye open Event 1 "" ""
+bye close CloseEvent 4001 "grund" true 3
+WebSocket connection to 'ws://127.0.0.1:9/' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+no server error
+no server close 1006 false
+headers open Event 1 "" ""
+headers message "[('Host', '127.0.0.1:8932'), ('Connection', 'Upgrade'), ('Pragma', 'no-cache'), ('Cache-Control', 'no-cache'), ('Upgrade', 'websocket'), ('Origin', 'http://127.0.0.1:8932'), ('Sec-WebSocket-Version', '13'), ('Accept-Encoding', 'gzip, deflate, br, zstd'), ('Sec-WebSocket-Extensions', 'permessage-deflate; client_max_window_bits')]" true true
+WebSocket connection to 'ws://127.0.0.1:8932/echo' failed: WebSocket is closed before the connection is established.
+closed early 2
+early error Event 3
+early close CloseEvent 1006 "" false 3
+source TypeError: Failed to construct 'EventSource': 1 argument required, but only 0 present. / SyntaxError: Failed to construct 'EventSource': Cannot open an EventSource to 'http://['. The URL is invalid. / false 1
+Failed to load resource: the server responded with a status of 404 (Not Found)
+s open 1
+s message "first\nsecond\n" "7" true message
+s tick {"n":1} 7
+s message "last id none" "" true message
+s error Event 0
+s open 1
+s message "first\nsecond\n" "7" true message
+s tick {"n":1} 7
+s message "last id none" "" true message
+s error Event 0
+s closed 2
+EventSource's response has a MIME type ("text/plain") that is not "text/event-stream". Aborting the connection.
+plain error Event 2
+gone open 1
+gone message "first\nsecond\n" "7" true message
+gone tick {"n":1} 7
+gone message "last id none" "" true message
+gone error Event 0
+gone error Event 2
+end

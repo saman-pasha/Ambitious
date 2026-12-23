@@ -1,0 +1,34 @@
+new [object ReadableStream] false RangeError: Failed to construct 'ReadableStream': Invalid type is specified / TypeError: Failed to construct 'ReadableStream': underlyingSource.start must be a function or undefined / RangeError: Failed to construct 'ReadableStream': A queuing strategy's highWaterMark property must be a nonnegative, non-NaN number / RangeError: s
+locked true TypeError: Failed to execute 'getReader' on 'ReadableStream': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader / TypeError: Failed to execute 'tee' on 'ReadableStream': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader / TypeError: Failed to execute 'cancel' on 'ReadableStream': Cannot cancel a locked stream / TypeError: Failed to construct 'ReadableStreamDefaultReader': ReadableStreamDefaultReader constructor can only accept readable streams that are not yet locked to a reader
+read {"done":false,"value":"a"} {"done":false,"value":"b2"} {"done":false,"value":"b3"} {"done":false,"value":"b4"} 
+released false TypeError: Failed to execute 'read' on 'ReadableStreamDefaultReader': This readable stream reader has been released and cannot be used to read from its previous owner stream / TypeError: This readable stream reader has been released and cannot be used to monitor the stream's state
+order start ReadableStreamDefaultController 2,pull 1,pull 1,pull 1,pull 1
+error TypeError: bad / TypeError: bad
+for await 1,2 false
+from TypeError: ReadableStream.from(...) is not a function or its return value is not async iterable
+tee true 1
+writer 2 true
+full 0
+ready 1
+closed start WritableStreamDefaultController true,write 1,write 2,close TypeError: Cannot write to a CLOSED writable stream / TypeError: Cannot close a CLOSED writable stream / TypeError: Failed to execute 'getWriter' on 'WritableStream': Cannot create writer when WritableStream is locked
+abort called why
+write failed why
+abort done
+closed failed why
+pipe  2,4,6
+sink aborted AbortError
+source cancelled AbortError
+pipe aborted AbortError: signal is aborted without reason
+pipe errors TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': Failed to read the 'readable' property from 'ReadableWritablePair': Required member is undefined. / TypeError: Failed to execute 'pipeTo' on 'ReadableStream': parameter 1 is not of type 'WritableStream'.
+byob 1 9 3 false TypeError: Failed to execute 'read' on 'ReadableStreamBYOBReader': This readable stream reader cannot be used to read as the view has byte length equal to 0
+byob on default TypeError: Failed to execute 'getReader' on 'ReadableStream': Cannot use a BYOB reader with a non-byte stream / TypeError: Failed to execute 'getReader' on 'ReadableStream': Failed to read the 'mode' property from 'ReadableStreamGetReaderOptions': The provided value 'x' is not a valid enum value of type ReadableStreamReaderMode.
+response Uint8Array13 true TypeError: Failed to execute 'text' on 'Response': body stream already read
+locked body false TypeError: Failed to execute 'text' on 'Response': body stream is locked / TypeError: Failed to execute 'clone' on 'Response': Response body is already used
+own body "made here" / TypeError: Failed to fetch
+gzip true 1000 TypeError: Failed to construct 'CompressionStream': Unsupported compression format: 'x' / TypeError: Failed to fetch
+decoder {"done":false,"value":"éA"} {"done":true} utf-8
+strategy 5 3 true TypeError: Failed to construct 'CountQueuingStrategy': 1 argument required, but only 0 present.
+fetch body ReadableStream Uint8Array
+source locked true
+moved stream {"done":false,"value":"over"}
+end

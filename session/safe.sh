@@ -11,8 +11,11 @@ remote=$(timeout 60 git ls-remote origin "refs/heads/$B" 2>/dev/null) || { echo 
 if [ -z "$remote" ] && [ -n "$last" ]; then echo "safety copy: the branch $B was deleted on GitHub: not made again"; exit 3; fi
 parents=(); list=""; state=""
 while read -r w; do
-  [ "$w" = "$M" ] && continue; [ -e "$w/.git" ] || continue
-  n=$(basename "$w"); [ -f "$D/name.$n" ] && p=$(cat "$D/name.$n") || p=$n
+  [ -e "$w/.git" ] || continue
+  if [ "$w" = "$M" ]; then       # main's own checkout: only what GitHub's main has not (a commit not pushed yet, a merge under test)
+    n=main-checkout; p=main-not-pushed; rm -f "$D/index.$n"
+    [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && git diff --quiet HEAD && continue
+  else n=$(basename "$w"); [ -f "$D/name.$n" ] && p=$(cat "$D/name.$n") || p=$n; fi
   h=$(git -C "$w" rev-parse HEAD) || continue; export GIT_INDEX_FILE=$D/index.$n
   [ -f "$GIT_INDEX_FILE" ] || git -C "$w" read-tree HEAD
   git -C "$w" add -u 2>/dev/null
@@ -23,10 +26,10 @@ while read -r w; do
   if [ "$t" = "$(git rev-parse "$h^{tree}")" ]; then c=$h; what="its commits, nothing beside them"
   else c=$(git cat-file commit "$h" | sed -n 's/^committer .* \([0-9]* [+-][0-9]*\)$/\1/p' | head -1 | { read -r d; GIT_AUTHOR_DATE="$d" GIT_COMMITTER_DATE="$d" git commit-tree "$t" -p "$h" -m "Safety copy of $p: its work that is not committed yet" -m "$TRAILER"; }); what="its commits and what is not committed yet"; fi
   parents+=(-p "$c"); state="$state $p=$c"; list="$list
-- $p: \`$c\` ($what; $(git rev-list --count main.."$h") commits past main)"
+- $p: \`$c\` ($what; $(git rev-list --count origin/main.."$h") commits past main)"
 done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
 # the briefs and scripts: text, of the scratchpad's top and of the probes' folders
-rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f45b/*.py f45b/*.sh f47/*.py f47/*.sh inv/gen.js inv/ask.js inv/missing.txt inv/claims.html inv/shadow.html briefs/* fetch/*.sh fetch/*.js fetch/*.py fetch/*.html fetch/react/r1?.html sec/*.py sec/*.html; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed '/^ *Co-Authored-By:/d' "$f" > "$D/tree/session/$f"; done; cd $M
+rm -rf $D/tree && mkdir -p $D/tree/session && cd $S && for f in *.md *.js *.sh *.py *.pl c159/*.js f45b/*.py f45b/*.sh f47/*.py f47/*.sh inv/gen.js inv/ask.js inv/missing.txt inv/claims.html inv/shadow.html briefs/* fetch/*.sh fetch/*.js fetch/*.py fetch/*.html fetch/react/r1?.html sec/*.py sec/*.html briefs/*/* *.patch prof/*.py prof/*.sh f48b/*.py f48b/*.sh f48b/large.txt f49/*.c f49/t/* pd/*.py pd/*.sh; do [ -f "$f" ] && [ "$(stat -c %s "$f")" -le 300000 ] && mkdir -p "$D/tree/session/$(dirname "$f")" && sed '/^ *Co-Authored-By:/d' "$f" > "$D/tree/session/$f"; done; cd $M
 sum=$(cd $D/tree && find . -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-40)
 [ "$state $sum" = "$(cat $D/state 2>/dev/null)" ] && { echo "safety copy: nothing new since the last"; exit 0; }
 cat > $D/tree/README.md <<EOT
@@ -35,7 +38,7 @@ cat > $D/tree/README.md <<EOT
 Made by a script every ten minutes while work is going on, so that a lost machine loses nothing. Finished work is on \`main\`;
 nothing is developed here, and this branch can be deleted once its packages are on \`main\`.
 
-As of $now, main at \`$(git rev-parse --short main)\`:
+As of $now, main at \`$(git rev-parse --short origin/main)\`:
 $list
 
 To take one up again: \`git fetch origin $B\`, then \`git worktree add -b NAME ../NAME HASH\`.
