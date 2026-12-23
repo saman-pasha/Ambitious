@@ -25,6 +25,10 @@ amb_interface(script);
 #include "script.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
+void script_url_part(const char *u, size_t n, int part, vector<char> *out);
+int script_url_put(const char *u, size_t n, int part, const char *v, size_t vn, vector<char> *out);
+int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out);
+void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out);
 
 /* ---- the document's base URL ---- */
 
@@ -170,20 +174,140 @@ uint32_t script_import_base(js_vm *vm, uint32_t script) {
 /* ---- the elements' attributes that are URLs ---- */
 
 /* a reference (n bytes) resolved, in the document's encoding, against a base, with its fragment and
-   its credentials; the text itself, its white space aside, when it is no URL */
-static void lk_resolve(js_vm *vm, const char *base, const char *s, size_t n, vector<char> *out) {
-    while (n && sh_ws(s[0])) { s++; n--; }
-    while (n && sh_ws(s[n - 1])) n--;
+   its credentials: 0 when it is no URL */
+static int lk_against(js_vm *vm, const char *base, const char *s, size_t n, vector<char> *out) {
     url_parts p;
     size_t bn = strlen(base);
     clear(*out);
     resize(*out, (vm->host->charset > 1 ? 7 : 3) * n + bn + 64);
     int ok = bn ? url_parse_enc(n ? s : "", n, base, bn, vm->host->charset - 1, data(*out), len(*out), &p)
                 : url_parse_enc(n ? s : "", n, 0, 0, vm->host->charset - 1, data(*out), len(*out), &p);
-    if (ok) { resize(*out, p.len); return; }
-    clear(*out);
-    if (n) append_range(*out, s, n);
+    resize(*out, ok ? p.len : 0);
+    return ok;
 }
+int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out) {
+    char base[8400];
+    sh_base_url(vm, base, sizeof base);
+    return lk_against(vm, base, s, n, out);
+}
+/* the same of an attribute's value: the text itself, its white space aside, when it is no URL */
+static void lk_resolve(js_vm *vm, const char *base, const char *s, size_t n, vector<char> *out) {
+    while (n && sh_ws(s[0])) { s++; n--; }
+    while (n && sh_ws(s[n - 1])) n--;
+    if (!lk_against(vm, base, s, n, out) && n) append_range(*out, s, n);
+}
+
+/* ---- a URL's parts (URL_HREF ...), read and set ---- */
+
+void script_url_part(const char *u, size_t n, int part, vector<char> *out) {
+    vector<char> t, z;
+    url_parts p;
+    clear(*out);
+    resize(t, 3 * n + 64);
+    if (!url_parse(n ? u : "", n, 0, 0, data(t), len(t), &p)) return;
+    /* a file: URL's origin as Chromium has it (the standard leaves it open) */
+    if (part == URL_ORIGIN && p.special == 2) { append_range(*out, "file://", 7); return; }
+    resize(z, p.len + 64);
+    size_t k = url_attr(data(t), &p, part, data(z), len(z));
+    append_range(*out, data(z), k);
+}
+int script_url_put(const char *u, size_t n, int part, const char *v, size_t vn, vector<char> *out) {
+    vector<char> t;
+    url_parts p, q;
+    clear(*out);
+    resize(t, 3 * n + 64);
+    if (!url_parse(n ? u : "", n, 0, 0, data(t), len(t), &p)) return 0;
+    resize(*out, p.len + 4 * vn + 64);
+    int ok = url_set(data(t), &p, part, vn ? v : "", vn, data(*out), len(*out), &q);
+    resize(*out, ok ? q.len : 0);
+    return ok;
+}
+
+/* ---- what is no URL, as Chromium writes it in its messages (and as a form's action): its scheme, what it has of
+   an authority with the host's characters no host may have escaped, and the rest as a URL's ---- */
+
+static int lk_hex(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
+static int lk_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'); }
+static int lk_eq(const vector<char> *a, const char *z) { size_t n = strlen(z); return len(*a) == n && memcmp(data(*a), z, n) == 0; }
+static void lk_host(const char *s, size_t n, vector<char> *out) {
+    static const char hex[] = "0123456789ABCDEF";
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        int a = i + 2 < n ? lk_hex(s[i + 1]) : -1, b = i + 2 < n ? lk_hex(s[i + 2]) : -1;
+        if (c == '%' && a >= 0 && b >= 0) { c = (unsigned char)(a * 16 + b); i += 2; }
+        if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
+        if (c <= 32 || c >= 127 || strchr("%<>^`{|}\"", c)) { push(*out, '%'); push(*out, hex[c >> 4]); push(*out, hex[c & 15]); }
+        else push(*out, (char)c);
+    }
+}
+void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out) {
+    vector<char> t, scheme, probe;
+    url_parts p;
+    char base[8400];
+    clear(*out);
+    while (n && (unsigned char)s[0] <= 32) { s++; n--; }
+    while (n && (unsigned char)s[n - 1] <= 32) n--;
+    for (size_t i = 0; i < n; i++) if (s[i] != '\t' && s[i] != '\n' && s[i] != '\r') push(t, s[i]);
+    n = len(t);
+    size_t at = 0;
+    while (at < n && (lk_letter(t[at]) || (at && t[at] && strchr("+-.", t[at])))) at++;
+    if (at && at < n && t[at] == ':') {
+        for (size_t i = 0; i < at; i++) push(scheme, t[i] >= 'A' && t[i] <= 'Z' ? (char)(t[i] + 32) : t[i]);
+        at++;
+    } else {
+        /* a relative one: what its base's scheme makes of its authority; nothing when the base is no base */
+        at = 0;
+        sh_base_url(vm, base, sizeof base);
+        while (base[at] && base[at] != ':') push(scheme, base[at++]);
+        at = 0;
+        if (n < 2 || (t[0] != '/' && t[0] != '\\') || (t[1] != '/' && t[1] != '\\')) return;
+    }
+    /* whether the scheme is a special one: its default port, -1 for none */
+    append_range(probe, data(scheme), len(scheme));
+    append_range(probe, "://x", 5);
+    resize(*out, len(probe) + 64);
+    int special = url_parse(data(probe), len(probe) - 1, 0, 0, data(*out), len(*out), &p) && p.special;
+    clear(*out);
+    append_range(*out, data(scheme), len(scheme));
+    push(*out, ':');
+    size_t slashes = at;
+    while (at < n && (t[at] == '/' || (special && t[at] == '\\')) && (special || at < slashes + 2)) at++;
+    size_t end = at, host = at;
+    while (end < n && t[end] != '/' && t[end] != '?' && t[end] != '#' && !(special && t[end] == '\\')) end++;
+    for (size_t i = at; i < end; i++) if (t[i] == '@') host = i + 1;
+    if (!special && at < slashes + 2) { append_range(*out, data(t) + slashes, n - slashes); return; }
+    /* the user, the password and what follows the authority, as those of a URL whose host is good */
+    clear(probe);
+    append_range(probe, data(scheme), len(scheme));
+    append_range(probe, "://", 3);
+    append_range(probe, data(t) + at, host - at);
+    push(probe, 'x');
+    append_range(probe, data(t) + end, n - end);
+    vector<char> good;
+    resize(good, 3 * len(probe) + 64);
+    if (!url_parse(data(probe), len(probe), 0, 0, data(good), len(good), &p)) { append_range(*out, data(t) + slashes, n - slashes); return; }
+    size_t hn = end - host, port = 0;
+    if (!(hn && t[host] == '[' && !memchr(data(t) + host, ']', hn)))
+        for (size_t i = host; i < end; i++) { if (t[i] == ']') port = 0; if (t[i] == ':') port = i; }
+    if (port) hn = port - host;
+    int rest = p.path_end > p.path_start + 1 || p.query_start != URL_NONE || p.fragment_start != URL_NONE;
+    if (at == end) {
+        if (rest) append_range(*out, data(good) + p.path_start, p.len - p.path_start);
+        return;
+    }
+    append_range(*out, data(good) + p.scheme_end + 1, p.host_start - p.scheme_end - 1);
+    lk_host(data(t) + host, hn, out);
+    if (port && hn) {
+        /* a port that is none, or is another than the scheme's, stays */
+        double v = 0;
+        size_t i = port + 1;
+        while (i < end && t[i] >= '0' && t[i] <= '9' && v < 1e6) v = v * 10 + (t[i++] - '0');
+        int its = (lk_eq(&scheme, "http") || lk_eq(&scheme, "ws")) ? 80 : (lk_eq(&scheme, "https") || lk_eq(&scheme, "wss")) ? 443 : lk_eq(&scheme, "ftp") ? 21 : -1;
+        if (i < end || v != its) append_range(*out, data(t) + port, end - port);
+    }
+    append_range(*out, data(good) + p.path_start, p.len - p.path_start);
+}
+
 /* an attribute of x as an absolute URL: the empty string without the attribute */
 static jv lk_attr(js_vm *vm, uint32_t x, const char *name) {
     const dom_document *d = vm->host->d;
@@ -228,11 +352,51 @@ static const char *lk_reflects(const dom_document *d, uint32_t x, uint32_t ln) {
     return 0;
 }
 
+/* ---- a link's parts (HTML 4.6.3, HTMLHyperlinkElementUtils): of an a or an area ---- */
+
+static int lk_link(const dom_document *d, uint32_t x) { return sh_named(d, x, "a") || sh_named(d, x, "area"); }
+/* its URL resolved: 0 with no href, or with one that is no URL */
+static int lk_link_url(js_vm *vm, uint32_t x, vector<char> *out) {
+    const dom_document *d = vm->host->d;
+    uint32_t at = sh_attr_z(d, x, "href");
+    vector<char> v;
+    if (!at) return 0;
+    append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
+    return script_url_resolve(vm, data(v), len(v), out);
+}
+static jv lk_part(js_vm *vm, uint32_t x, int part) {
+    vector<char> u, t;
+    if (!lk_link_url(vm, x, &u)) return part == URL_PROTOCOL ? sh_cstr(vm, ":") : jv_str(A_EMPTY);
+    script_url_part(data(u), len(u), part, &t);
+    return len(t) ? sh_str(vm, data(t), len(t)) : jv_str(A_EMPTY);
+}
+/* a part set: its href is then the whole URL */
+static int lk_part_set(js_vm *vm, uint32_t x, int part, jv v) {
+    dom_document *d = vm->host->d;
+    vector<char> t, u, to;
+    if (part == URL_ORIGIN) return 1;
+    if (!sh_utf8(vm, v, &t)) return 0;
+    if (!lk_link_url(vm, x, &u) || !script_url_put(data(u), len(u), part, data(t), len(t), &to)) return 1;
+    dom_set_attribute(d, node_handle(d, x), "href", 4, data(to), len(to));
+    return 1;
+}
+jv script_link_string(js_vm *vm, jv thisv) {
+    uint32_t x = sh_node(vm, thisv, 0);
+    int handled = 0;
+    if (vm->throwing) return JV_HOLE;
+    if (!x || !lk_link(vm->host->d, x)) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
+    return script_link_get(vm, x, LN_HREF, &handled);
+}
+
 jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     char u[8400];
     *handled = 1;
+    if (ln >= LN_PART || ln == LN_TOSTRING) {
+        if (!lk_link(d, x)) { *handled = 0; return JV_UNDEF; }
+        return ln == LN_TOSTRING ? jv_obj(vm->web_protos[JW_LINK_STRING]) : lk_part(vm, x, (int)(ln - LN_PART));
+    }
     if (ln == LN_BASEURI) { sh_base_url(vm, u, sizeof u); return sh_cstr(vm, u); }
     if (d->node[x].kind == DOM_NODE_KIND_DOCUMENT) {
         if (ln == LN_URL || ln == LN_DOCUMENTURI) { sh_page_url(vm, u, sizeof u); return sh_cstr(vm, u); }
@@ -253,12 +417,26 @@ jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled) {
         lk_resolve(vm, u, data(v), len(v), &out);
         return sh_str(vm, data(out), len(out));
     }
+    if (ln == LN_ACTION || ln == LN_FORMACTION) {
+        /* what is no URL, as Chromium writes one */
+        vector<char> v, out;
+        append_range(v, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
+        if (!script_url_resolve(vm, data(v), len(v), &out)) {
+            script_url_broken(vm, data(v), len(v), &out);
+            return sh_str(vm, len(out) ? data(out) : "", len(out));
+        }
+    }
     return lk_attr(vm, x, name);
 }
 
 int script_link_set(js_vm *vm, uint32_t x, uint32_t ln, jv v, int *handled) {
     dom_document *d = vm->host->d;
     *handled = 1;
+    if (ln >= LN_PART) {
+        if (lk_link(d, x)) return lk_part_set(vm, x, (int)(ln - LN_PART), v);
+        *handled = 0;
+        return 1;
+    }
     /* those that have no setter */
     if (ln == LN_BASEURI || ln == LN_URL || ln == LN_DOCUMENTURI || ln == LN_CURRENTSRC) return 1;
     const char *name = d->node[x].kind == DOM_NODE_KIND_ELEMENT ? lk_reflects(d, x, ln) : 0;

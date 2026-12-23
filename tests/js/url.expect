@@ -1,0 +1,130 @@
+"http://user:pass@Example.COM:8080/a/b/../c?x=1&y=2#z" http://user:pass@example.com:8080/a/c?x=1&y=2#z | http://example.com:8080 | http: | user | pass | example.com:8080 | example.com | 8080 | /a/c | ?x=1&y=2 | #z
+"../up" of http://a/b/c/d http://a/b/up | http://a | http: |  |  | a | a |  | /b/up |  | 
+"?q" of http://a/b?r#s http://a/b?q | http://a | http: |  |  | a | a |  | /b | ?q | 
+"#f" of http://a/b?r#s http://a/b?r#f | http://a | http: |  |  | a | a |  | /b | ?r | #f
+"//h/p" of https://a/ https://h/p | https://h | https: |  |  | h | h |  | /p |  | 
+"" of http://a/b?q#h http://a/b?q | http://a | http: |  |  | a | a |  | /b | ?q | 
+"x y" of http://a/ http://a/x%20y | http://a | http: |  |  | a | a |  | /x%20y |  | 
+"http://a:80/" http://a/ | http://a | http: |  |  | a | a |  | / |  | 
+"https://a:80" https://a:80/ | https://a:80 | https: |  |  | a:80 | a | 80 | / |  | 
+"mailto:a@b.c" mailto:a@b.c | null | mailto: |  |  |  |  |  | a@b.c |  | 
+"data:text/html,<p>x</p>#y" data:text/html,<p>x</p>#y | null | data: |  |  |  |  |  | text/html,<p>x</p> |  | #y
+"http://[2001:DB8::1]:8080/" http://[2001:db8::1]:8080/ | http://[2001:db8::1]:8080 | http: |  |  | [2001:db8::1]:8080 | [2001:db8::1] | 8080 | / |  | 
+"http://1.2.3" http://1.2.0.3/ | http://1.2.0.3 | http: |  |  | 1.2.0.3 | 1.2.0.3 |  | / |  | 
+"http://0300.1/" http://192.0.0.1/ | http://192.0.0.1 | http: |  |  | 192.0.0.1 | 192.0.0.1 |  | / |  | 
+"foo:bar" foo:bar | null | foo: |  |  |  |  |  | bar |  | 
+"foo://h:99/p?q" foo://h:99/p?q | null | foo: |  |  | h:99 | h | 99 | /p | ?q | 
+"x" of foo:bar TypeError
+"x" of foo://h/a/b foo://h/a/x | null | foo: |  |  | h | h |  | /a/x |  | 
+"http://ex%61mple.com/" http://example.com/ | http://example.com | http: |  |  | example.com | example.com |  | / |  | 
+"http://über.de/ü?ü#ü" http://xn--ber-goa.de/%C3%BC?%C3%BC#%C3%BC | http://xn--ber-goa.de | http: |  |  | xn--ber-goa.de | xn--ber-goa.de |  | /%C3%BC | ?%C3%BC | #%C3%BC
+"http://a/%zz%41" http://a/%zz%41 | http://a | http: |  |  | a | a |  | /%zz%41 |  | 
+"http:/a/b" http://a/b | http://a | http: |  |  | a | a |  | /b |  | 
+"http:a" of http://b/c/d http://b/c/a | http://b | http: |  |  | b | b |  | /c/a |  | 
+"http:a" of https://b/c/d http://a/ | http://a | http: |  |  | a | a |  | / |  | 
+"http://a/b;c=1,2/d" http://a/b;c=1,2/d | http://a | http: |  |  | a | a |  | /b;c=1,2/d |  | 
+"http://a/ " http://a/ | http://a | http: |  |  | a | a |  | / |  | 
+"  http://a/  " http://a/ | http://a | http: |  |  | a | a |  | / |  | 
+"http://a\t/\nb" http://a/b | http://a | http: |  |  | a | a |  | /b |  | 
+"http://a/\\b\\c" http://a//b/c | http://a | http: |  |  | a | a |  | //b/c |  | 
+"ws://a:80" ws://a/ | ws://a | ws: |  |  | a | a |  | / |  | 
+"wss://a:443/" wss://a/ | wss://a | wss: |  |  | a | a |  | / |  | 
+"ftp://a:21/b" ftp://a/b | ftp://a | ftp: |  |  | a | a |  | /b |  | 
+"http://a?b" http://a/?b | http://a | http: |  |  | a | a |  | / | ?b | 
+"http://a#b" http://a/#b | http://a | http: |  |  | a | a |  | / |  | #b
+"http://a/?b#c?d" http://a/?b#c?d | http://a | http: |  |  | a | a |  | / | ?b | #c?d
+"http://a/./b/./../c/" http://a/c/ | http://a | http: |  |  | a | a |  | /c/ |  | 
+"http://a/..//b" http://a//b | http://a | http: |  |  | a | a |  | //b |  | 
+"http://a/b/%2E%2e/c" http://a/c | http://a | http: |  |  | a | a |  | /c |  | 
+"http://a:0/" http://a:0/ | http://a:0 | http: |  |  | a:0 | a | 0 | / |  | 
+"http://a:/b" http://a/b | http://a | http: |  |  | a | a |  | /b |  | 
+"http://a.b.c./" http://a.b.c./ | http://a.b.c. | http: |  |  | a.b.c. | a.b.c. |  | / |  | 
+"http://a b/" TypeError
+"http://" TypeError
+"http://a:99999/" TypeError
+"http://[1::2::3]/" TypeError
+"nothing" TypeError
+"http://a:b@/" TypeError
+"http://:80/" TypeError
+"//x" TypeError
+"http://a/" of nothing TypeError
+"http://%00/" TypeError
+"http://1.2.3.999/" TypeError
+protocol "https" https://h/p | https://h | https: |  |  | h | h |  | /p |  | 
+protocol "https:x" https://h/p | https://h | https: |  |  | h | h |  | /p |  | 
+protocol "mailto" https://h/p | https://h | https: |  |  | h | h |  | /p |  | 
+host "x:1" https://x:1/p | https://x:1 | https: |  |  | x:1 | x | 1 | /p |  | 
+host "y" https://y:1/p | https://y:1 | https: |  |  | y:1 | y | 1 | /p |  | 
+host "z:443" https://z/p | https://z | https: |  |  | z | z |  | /p |  | 
+hostname "w:9" https://z/p | https://z | https: |  |  | z | z |  | /p |  | 
+hostname "w" https://w/p | https://w | https: |  |  | w | w |  | /p |  | 
+port "8" https://w:8/p | https://w:8 | https: |  |  | w:8 | w | 8 | /p |  | 
+port "9/x" https://w:9/p | https://w:9 | https: |  |  | w:9 | w | 9 | /p |  | 
+port "65536" https://w:9/p | https://w:9 | https: |  |  | w:9 | w | 9 | /p |  | 
+port "" https://w/p | https://w | https: |  |  | w | w |  | /p |  | 
+username "me@" https://me%40@w/p | https://w | https: | me%40 |  | w | w |  | /p |  | 
+password "s:e/c?r#e t" https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/p | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | /p |  | 
+pathname "a/b c?d#e" https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/a/b%20c%3Fd%23e | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | /a/b%20c%3Fd%23e |  | 
+pathname ".." https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/ | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | / |  | 
+search "x=1 2" https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/?x=1%202 | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | / | ?x=1%202 | 
+search "?" https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/? | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | / |  | 
+search "?a#b" https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/?a%23b | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | / | ?a%23b | 
+hash "x`y z" https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/?a%23b#x%60y%20z | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | / | ?a%23b | #x%60y%20z
+hash "#" https://me%40:s%3Ae%2Fc%3Fr%23e%20t@w/?a%23b# | https://w | https: | me%40 | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | / | ?a%23b | 
+username "" https://:s%3Ae%2Fc%3Fr%23e%20t@w/?a%23b# | https://w | https: |  | s%3Ae%2Fc%3Fr%23e%20t | w | w |  | / | ?a%23b | 
+password "" https://w/?a%23b# | https://w | https: |  |  | w | w |  | / | ?a%23b | 
+href "http://again/?a=1&a=2" http://again/?a=1&a=2 | http://again | http: |  |  | again | again |  | / | ?a=1&a=2 | 
+href TypeError
+http://again/?a=1&a=2 true true ["http://again/?a=1&a=2"]
+true false true null http://b/a
+none TypeError
+no new TypeError
+true 1,2 2
+http://again/?a=1&a=2&b=%E2%82%AC+%26+c ?a=1&a=2&b=%E2%82%AC+%26+c
+http://again/?a=2&b=%E2%82%AC+%26+c
+http://again/?a=%7E&b=%E2%82%AC+%26+c
+z=26&y=25 26 null
+http://again/?y=25&z=26
+http://again/ 0
+undefined [] 0
+null [] 0
+ [] 0
+? [] 0
+a [a=] 1
+a=b=c [a=b%3Dc] 1
+=x [=x] 1
+&&a&& [a=] 1
+%41=%42&%zz=% [A=B&%25zz=%25] 2
+a+b=c+d [a+b=c+d] 1
+�=1 [%EF%BF%BD=1] 1
+{"a":1,"b":null} [a=1&b=null] 2
+{} [] 0
+[] [] 0
+[["a","b"],["a","c"]] [a=b&a=c] 2
+{} [k=v] 1
+{} [q=1&q=2] 2
+[["a"]] TypeError
+["ab"] TypeError
+7 [7=] 1
+true [true=] 1
+[[1,2,3]] TypeError
+{} TypeError
+{} [x=y] 1
+{} [g=1] 1
+425,614,610,623,1f6001,ffff2
+a1,b2,d4,e5 a=1&c=3&d=4&e=5
+1 2 true true
+false [object URLSearchParams Iterator] [object URLSearchParams] [object URL]
+true true false false null
+a=1&b=3
+a=1&b=x%26y%3Dz&n=%0A%00%C3%A9%E4%B8%AD
+a "1" true
+b "x&y=z" true
+n "\n\u0000é中" true
+%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F+%21%22%23%24%25%26%27%28%29*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D%7E%7F=%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F+%21%22%23%24%25%26%27%28%29*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D%7E%7F
+?%00%01%02%03%04%05%06%07%08%0B%0C%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F%20!%22$%&()*+,-./0123456789:;%3C=%3E@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~%7F
+/%00%01%02%03%04%05%06%07%08%0B%0C%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F%20!%22%23$%&'()*+,-./0123456789:;%3C=%3E%3F@ABCDEFGHIJKLMNOPQRSTUVWXYZ[/]^_%60abcdefghijklmnopqrstuvwxyz%7B|%7D~%7F
+#%00%01%02%03%04%05%06%07%08%0B%0C%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F%20!%22#$%&'()*+,-./0123456789:;%3C=%3E?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_%60abcdefghijklmnopqrstuvwxyz{|}~%7F
+%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F%20!%22%23$%&'()*+,-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%7F
+7 true true true https://api.test/v1/users/7
+[["h0",5765],["h1",5766],["h2",5767],["h3",5769],["h4",5755],["h5",5756],["h6",5757]]

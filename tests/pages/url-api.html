@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<title>URL and URLSearchParams</title>
+<script>
+// the URL standard's API (6) as Chromium answers it: the constructor and its refusals, each part read and set, the
+// statics, the interface's own shape; the links' parts and what is no URL are in url-links.html
+const log = (...x) => console.log(...x);
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message, e.constructor.name, e.code); } };
+const names = ['href', 'origin', 'protocol', 'username', 'password', 'host', 'hostname', 'port', 'pathname', 'search', 'hash'];
+const parts = (u) => names.map((k) => k + '=' + u[k]).join(' | ');
+t('no arguments', () => new URL()); t('no new', () => URL('http://a/')); t('undefined', () => new URL(undefined)); t('null', () => new URL(null));
+t('undefined of a base', () => new URL(undefined, 'http://b/c/').href); t('bad', () => new URL('x')); t('bad base', () => new URL('x', 'y'));
+t('bad base, absolute', () => new URL('http://a/', 'y')); t('null base', () => new URL('x', null)); t('undefined base', () => new URL('http://a/b', undefined).href);
+t('empty base', () => new URL('http://a/', '')); t('object', () => new URL({ toString() { return 'http://o/'; } }).href);
+t('throws', () => new URL({ toString() { throw new RangeError('mine'); } })); t('symbol', () => new URL(Symbol('s')));
+t('url as base', () => new URL('../x', new URL('http://a/b/c/d')).href); t('location as base', () => new URL('x', location).pathname.split('/').pop());
+t('lone surrogate', () => new URL('http://a/\ud800?\udfff#\ud800').href); t('white space', () => new URL(' \n\thttp://a/b\nc\t ').href);
+const u = new URL('HTTPS://us%20er:pa:ss@EXAMPLE.com:8443/a/../b c?q=1&r=%zz#frag ment');
+log(parts(u)); log(String(u), u + '', JSON.stringify({ u }), u.toJSON(), Object.prototype.toString.call(u), typeof u, `${u}` === u.href);
+log(Object.keys(u).length, Object.keys(URL.prototype).join(), Object.getOwnPropertyNames(URL).join(), URL.length, URL.name, webkitURL === URL);
+log(Object.getOwnPropertyNames(URLSearchParams.prototype).join(), URLSearchParams.length, URLSearchParams.name);
+const d = (o, k) => { const x = Object.getOwnPropertyDescriptor(o, k); return k + ':' + (x.get ? x.get.name + ',' + (x.set ? x.set.name : x.set) : x.value.name + x.value.length) + x.enumerable + x.configurable + x.writable; };
+log(names.concat('searchParams', 'toJSON', 'toString').map((k) => d(URL.prototype, k)).join(' ')); log(['canParse', 'parse', 'createObjectURL', 'revokeObjectURL'].map((k) => d(URL, k)).join(' '));
+for (const [k, v] of [['protocol', 'http'], ['protocol', 'ftp:x'], ['protocol', 'foo'], ['protocol', ''], ['protocol', '1'], ['username', 'a b:@'], ['password', ''], ['password', 'ü'],
+  ['host', 'other:99'], ['host', 'h:80'], ['host', ''], ['host', '['], ['hostname', 'n:1'], ['hostname', 'n'], ['port', '0080x'], ['port', ''], ['port', '99999'], ['port', 'x'], ['port', '21'], ['port', 81],
+  ['pathname', 'x y/../z?#'], ['pathname', ''], ['search', 'a=b c#d'], ['search', ''], ['search', '??x'], ['hash', 'x y'], ['hash', '#'], ['hash', ''], ['hash', '##z'], ['hash', null]]) { u[k] = v; log(k, JSON.stringify(v), u.href); }
+t('href bad', () => { u.href = 'x'; }); log(u.href); t('href', () => { u.href = 'mailto:a@b?c'; return parts(u); }); t('href symbol', () => { u.href = Symbol('x'); }); t('host symbol', () => { u.host = Symbol('x'); });
+for (const [k, v] of [['host', 'x'], ['port', '1'], ['pathname', 'z'], ['username', 'u'], ['search', 'q'], ['hash', 'h']]) { u[k] = v; log(k, u.href); }
+u.href = 'http://a@b/?q#h';
+t('origin set', () => { u.origin = 'x'; return u.origin; }); t('strict origin', () => { 'use strict'; u.origin = 'x'; }); t('strict searchParams', () => { 'use strict'; u.searchParams = 'x=1'; return u.href; });
+for (const s of ['file:///C:/x', 'file://h/x', 'blob:http://a:1/b', 'blob:null/x', 'blob:x', 'blob:ftp://a/b', 'data:text/plain,x', 'http://[::1]:80/', 'http://1.1/', 'http://0x7f.1', 'http://ex.com./', 'javascript:alert(1)', 'about:blank', 'ws://a/b',
+  'http://ß.de', 'http://EXAMPLE.ÇOM/', 'foo://H/P', 'foo:/a/../b', 'http://a/?a=\'"<>', 'http://a/%7Ex/%2e%2e/y', 'http:\\\\a\\b\\..\\c', 'http://a//b//../c', '/relative', 'http://', 'http://a:65536/', 'http://a:b/', 'https://a:443/x', '//a', ''])
+  t(s, () => { const x = new URL(s); return x.href + ' ' + x.origin + ' [' + x.host + '] [' + x.pathname + ']'; });
+log(URL.canParse('x'), URL.canParse('x', 'http://a'), URL.canParse('http://['), URL.parse('x'), URL.parse('x', 'http://a/b').href, URL.parse('http://a/', 'bad base'), URL.parse('http://a/') instanceof URL);
+t('canParse()', () => URL.canParse()); t('parse()', () => URL.parse()); t('canParse(undefined)', () => URL.canParse(undefined, 'http://a/')); t('canParse(symbol)', () => URL.canParse(Symbol('x')));
+t('illegal', () => Object.getOwnPropertyDescriptor(URL.prototype, 'href').get.call({})); t('illegal toString', () => URL.prototype.toString.call({})); t('illegal toJSON', () => URL.prototype.toJSON.call(1)); t('prototype', () => URL.prototype.href);
+t('createObjectURL', () => typeof URL.createObjectURL + typeof URL.revokeObjectURL); t('createObjectURL()', () => URL.createObjectURL()); t('createObjectURL(1)', () => URL.createObjectURL(1)); t('revokeObjectURL()', () => URL.revokeObjectURL()); t('revokeObjectURL(1)', () => URL.revokeObjectURL(1));
+t('subclass', () => { class M extends URL { get x() { return this.host + '!'; } } const m = new M('http://a/'); return m.x + (m instanceof M) + m.constructor.name; });
+t('Reflect.construct', () => { function F() {} F.prototype = Object.create(URL.prototype, { mine: { value: 7 } }); const r = Reflect.construct(URL, ['http://r/'], F); return r.mine + r.href + (r instanceof F); });
+t('headers extended', () => { class H extends Headers { first() { return [...this][0].join('='); } } return new H({ b: 1, a: 2 }).first(); });
+u.own = 5; log(Object.keys(u).join(), 'own' in u, 'href' in u, u.hasOwnProperty('href'), URL.prototype.hasOwnProperty('href'), delete u.href, u.href);
+log(new URL('http://a/'), new URLSearchParams('a=1'));
+{ const long = new URL('http://a/' + 'x'.repeat(100000) + '?' + 'y=1&'.repeat(20000)); log(long.href.length, long.searchParams.size, long.pathname.length); }
+</script>

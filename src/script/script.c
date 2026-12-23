@@ -100,13 +100,15 @@ enum {
     HA_DEFAULTVIEW, HA_TARGET, HA_CURRENTTARGET, HA_BUBBLES, HA_CANCELABLE, HA_DEFAULTPREVENTED, HA_EVENTPHASE,
     HA_TIMESTAMP, HA_ISTRUSTED, HA_DETAIL, HA_CSSTEXT, HA_SELECTED, HA_HTMLFOR, HA_REL, HA_LENGTH, HA_CAPTURE,
     HA_ONCE, HA_LOCALNAME, HA_WINDOW, HA_DOCUMENT, HA_SELF, HA_READONLY, HA_REQUIRED, HA_ACTION, HA_METHOD,
-    HA_NAMESPACEURI, HA_HASH, HA_VALUE_STATE, HA_FORMS, HA_IMAGES, HA_LINKS, HA_ANCHORS, HA_SCRIPTS, HA_ELEMENTS,
+    HA_NAMESPACEURI, HA_VALUE_STATE, HA_FORMS, HA_IMAGES, HA_LINKS, HA_ANCHORS, HA_SCRIPTS, HA_ELEMENTS,
     HA_OPTIONS, HA_ROWS, HA_CELLS, HA_TBODIES, HA_OFFSETWIDTH, HA_OFFSETHEIGHT, HA_OFFSETTOP, HA_OFFSETLEFT,
     HA_OFFSETPARENT, HA_CLIENTWIDTH, HA_CLIENTHEIGHT, HA_CLIENTTOP, HA_CLIENTLEFT, HA_SCROLLTOP, HA_SCROLLLEFT,
     HA_SCROLLWIDTH, HA_SCROLLHEIGHT, HA_CURRENTSCRIPT, HA_ASYNC, HA_DEFER, HA_ACTIVEELEMENT, HA_COMPOSED, HA_DEFAULTCHECKED,
     HA_VALIDITY, HA_WILLVALIDATE, HA_VALIDATIONMESSAGE, HA_MEDIA,
     /* links.c's, in its order (host.h: LN_BASEURI ...) */
-    HA_BASEURI, HA_URL, HA_DOCUMENTURI, HA_CURRENTSRC, HA_FORMACTION, HA_CITE, HA_POSTER, HA_N
+    HA_BASEURI, HA_URL, HA_DOCUMENTURI, HA_CURRENTSRC, HA_FORMACTION, HA_CITE, HA_POSTER, HA_TOSTRING,
+    /* a link's parts, in the order of src/net/url.h's (URL_PROTOCOL ...) */
+    HA_PROTOCOL, HA_USERNAME, HA_PASSWORD, HA_HOST, HA_HOSTNAME, HA_PORT, HA_PATHNAME, HA_SEARCH, HA_HASH, HA_ORIGIN, HA_N
 };
 static const char *const sh_names[HA_N] = {
     "textContent", "innerHTML", "outerHTML", "innerText", "id", "className", "classList", "tagName",
@@ -118,12 +120,13 @@ static const char *const sh_names[HA_N] = {
     "defaultView", "target", "currentTarget", "bubbles", "cancelable", "defaultPrevented", "eventPhase",
     "timeStamp", "isTrusted", "detail", "cssText", "selected", "htmlFor", "rel", "length", "capture",
     "once", "localName", "window", "document", "self", "readOnly", "required", "action", "method",
-    "namespaceURI", "hash", "\001value", "forms", "images", "links", "anchors", "scripts", "elements",
+    "namespaceURI", "\001value", "forms", "images", "links", "anchors", "scripts", "elements",
     "options", "rows", "cells", "tBodies", "offsetWidth", "offsetHeight", "offsetTop", "offsetLeft",
     "offsetParent", "clientWidth", "clientHeight", "clientTop", "clientLeft", "scrollTop", "scrollLeft",
     "scrollWidth", "scrollHeight", "currentScript", "async", "defer", "activeElement", "composed", "defaultChecked",
     "validity", "willValidate", "validationMessage", "media",
-    "baseURI", "URL", "documentURI", "currentSrc", "formAction", "cite", "poster" };
+    "baseURI", "URL", "documentURI", "currentSrc", "formAction", "cite", "poster", "toString",
+    "protocol", "username", "password", "host", "hostname", "port", "pathname", "search", "hash", "origin" };
 
 /* the host's natives' numbers, from JS_HOST_NATIVES */
 enum {
@@ -134,9 +137,8 @@ enum {
     H_CREATE_TEXT, H_CREATE_COMMENT, H_CL_ADD, H_CL_REMOVE, H_CL_TOGGLE, H_CL_CONTAINS, H_CL_REPLACE, H_CL_ITEM,
     H_CL_TOSTRING, H_ST_SET, H_ST_GET, H_ST_REMOVE, H_EV_PREVENT, H_EV_STOP, H_EV_STOP_NOW, H_EVENT, H_CUSTOM_EVENT,
     H_RAF, H_CAF, H_COMPUTED, H_ALERT, H_ILLEGAL, H_WIN_ADD, H_WIN_REMOVE, H_WIN_DISPATCH, H_INSERT_ADJ_HTML,
-    H_ADOPT_TEXT, H_LIST_ITEM, H_LIST_NAMED, H_BY_NAME, H_CLIENT_RECTS, H_RECT_JSON, H_TASK, H_LOC_STRING, H_WRITE, H_WRITELN,
-    H_DOC_OPEN, H_DOC_CLOSE, H_LOC_ASSIGN, H_LOC_REPLACE, H_LOC_RELOAD, H_LOC_HREF_GET, H_LOC_HREF_SET, H_LOC_HASH_GET,
-    H_LOC_HASH_SET, H_REPLACE_CHILDREN, H_SET_ATTR_NS, H_GET_ATTR_NS
+    H_ADOPT_TEXT, H_LIST_ITEM, H_LIST_NAMED, H_BY_NAME, H_CLIENT_RECTS, H_RECT_JSON, H_TASK, H_WRITE, H_WRITELN,
+    H_DOC_OPEN, H_DOC_CLOSE, H_REPLACE_CHILDREN, H_SET_ATTR_NS, H_GET_ATTR_NS
 };
 
 
@@ -1630,8 +1632,11 @@ static jv sh_node_get(js_vm *vm, uint32_t x, uint32_t ha, int *handled) {
         if (el) return sh_attr_value(vm, d, x, ha == HA_HREF ? "href" : ha == HA_SRC ? "src" : "action");
         break;
     }
-    case HA_BASEURI: case HA_URL: case HA_DOCUMENTURI: case HA_CURRENTSRC: case HA_FORMACTION: case HA_CITE: case HA_POSTER:
+    case HA_BASEURI: case HA_URL: case HA_DOCUMENTURI: case HA_CURRENTSRC: case HA_FORMACTION: case HA_CITE: case HA_POSTER: case HA_TOSTRING:
         return script_link_get(vm, x, LN_BASEURI + (ha - HA_BASEURI), handled);
+    case HA_PROTOCOL: case HA_USERNAME: case HA_PASSWORD: case HA_HOST: case HA_HOSTNAME: case HA_PORT: case HA_PATHNAME: case HA_SEARCH: case HA_HASH:
+    case HA_ORIGIN:
+        return script_link_get(vm, x, LN_PART + URL_PROTOCOL + (ha - HA_PROTOCOL), handled);
     case HA_ALT: if (el) return sh_attr_value(vm, d, x, "alt"); break;
     case HA_NAME: if (el) return sh_attr_value(vm, d, x, "name"); break;
     case HA_PLACEHOLDER: if (el) return sh_attr_value(vm, d, x, "placeholder"); break;
@@ -1964,6 +1969,9 @@ static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled)
         switch (ha) {
         case HA_BASEURI: case HA_URL: case HA_DOCUMENTURI: case HA_CURRENTSRC: case HA_FORMACTION: case HA_CITE: case HA_POSTER:
             return script_link_set(vm, x, LN_BASEURI + (ha - HA_BASEURI), v, handled);
+        case HA_PROTOCOL: case HA_USERNAME: case HA_PASSWORD: case HA_HOST: case HA_HOSTNAME: case HA_PORT: case HA_PATHNAME: case HA_SEARCH: case HA_HASH:
+        case HA_ORIGIN:
+            return script_link_set(vm, x, LN_PART + URL_PROTOCOL + (ha - HA_PROTOCOL), v, handled);
         case HA_TEXTCONTENT: case HA_INNERTEXT: case HA_NODEVALUE: case HA_DATA: {
             if (k == DOM_NODE_KIND_DOCUMENT) return 1;
             if (ha == HA_DATA && el) return script_link_set(vm, x, LN_DATA, v, handled);
@@ -2136,43 +2144,22 @@ static void sh_run_pending(js_vm *vm, uint32_t i);
 static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
     (void)callee;
     *handled = 1;
+    jv newt = vm->host_new;
+    /* URL's and URLSearchParams's, with a page or without one */
+    if (id >= SH_URL_FIRST && id < SH_URL_END) return script_url_call(vm, id, thisv, args, argc, newt, handled);
+    if (id >= SH_PAIRS_FIRST && id < SH_PAIRS_END) return script_pairs_call(vm, id, callee, thisv, args, argc, handled);
     if (!vm->host || !vm->host->ready) { *handled = 0; return JV_UNDEF; }
     dom_document *d = vm->host->d;
-    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) return script_fetch_call(vm, id, callee, thisv, args, argc, JV_UNDEF, handled);
+    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) return script_fetch_call(vm, id, callee, thisv, args, argc, newt, handled);
     if (id >= SH_INPUT_FIRST && id < SH_INPUT_END) return script_input_call(vm, id, callee, thisv, args, argc, handled);
     if (id >= SH_OBSERVE_FIRST && id < SH_OBSERVE_END) return script_observe_call(vm, id, callee, thisv, args, argc, handled);
     if (id >= SH_CUSTOM_FIRST && id < SH_CUSTOM_END) return script_custom_call(vm, id, callee, thisv, args, argc, handled);
     if (id >= SH_WINDOW_FIRST && id < SH_WINDOW_END) return script_window_call(vm, id, callee, thisv, args, argc, handled);
-    if (id >= SH_FRAMES_FIRST && id < SH_FRAMES_END) return script_frames_call(vm, id, callee, thisv, args, argc, JV_UNDEF, handled);
+    if (id >= SH_FRAMES_FIRST && id < SH_FRAMES_END) return script_frames_call(vm, id, callee, thisv, args, argc, newt, handled);
     if (id >= SH_CSSOM_FIRST && id < SH_CSSOM_END) return script_cssom_call(vm, id, callee, thisv, args, argc, handled);
+    if (id >= SH_LOCATION_FIRST && id < SH_LOCATION_END) return script_location_call(vm, id, thisv, args, argc, handled);
+    if (id == SH_LINK_STRING) return script_link_string(vm, thisv);
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
-    /* location's: its href (a hidden part), navigations by it */
-    if (id == H_LOC_STRING || id == H_LOC_HREF_GET || id == H_LOC_HASH_GET) {
-        jv v;
-        uint32_t f;
-        if (js_get_own(vm, vm->host->location, js_atom_ascii(vm, id == H_LOC_HASH_GET ? "\001hash" : "\001href"), &v, &f)) return v;
-        return jv_str(A_EMPTY);
-    }
-    if (id == H_LOC_ASSIGN || id == H_LOC_REPLACE || id == H_LOC_HREF_SET || id == H_LOC_HASH_SET || id == H_LOC_RELOAD) {
-        vector<char> u;
-        if (id == H_LOC_RELOAD) sh_page_url_v(vm, &u);
-        else if (!sh_utf8(vm, a0, &u)) return JV_HOLE;
-        if (id == H_LOC_HASH_SET) {
-            /* the page's URL with the hash given */
-            vector<char> base;
-            sh_page_url_v(vm, &base);
-            size_t cut = 0;
-            while (cut < len(base) && base[cut] != '#') cut++;
-            vector<char> full;
-            append_range(full, data(base), cut);
-            if (!len(u) || u[0] != '#') push(full, '#');
-            append_range(full, data(u), len(u));
-            clear(u);
-            append_range(u, data(full), len(full));
-        }
-        script_navigate(vm, id == H_LOC_RELOAD ? SCRIPT_NAV_CAUSE_RELOAD : SCRIPT_NAV_CAUSE_LOCATION, data(u), len(u));
-        return JV_UNDEF;
-    }
     /* the host's tasks, from the timers' queue: an argument a number, or an object (sh_task_obj) */
     if (id == H_TASK) {
         uint32_t kind = (uint32_t)js_to_number(vm, a0), arg = jv_is_obj(a1) ? jv_idx(a1) : (uint32_t)js_to_number(vm, a1);
@@ -2683,47 +2670,11 @@ uint32_t sh_interface(js_vm *vm, const char *name, uint32_t id, uint32_t p) {
     return f;
 }
 
-/* a location's parts of a URL (HTML 7.2.4): href, protocol, host, hostname, port,
-   pathname, search, hash, origin -- a file: page's origin as Chromium writes it */
-static void sh_location_fill(js_vm *vm, uint32_t loc, const char *url) {
-    size_t n = strlen(url), i = 0;
-    while (i < n && url[i] != ':') i++;
-    size_t scheme = i < n ? i + 1 : 0, at = scheme, host0 = 0, host1 = 0;
-    if (at + 1 < n && url[at] == '/' && url[at + 1] == '/') {
-        at += 2;
-        host0 = at;
-        while (at < n && url[at] != '/' && url[at] != '?' && url[at] != '#') at++;
-        host1 = at;
-        /* the userinfo is no part of the host */
-        for (size_t k = host0; k < host1; k++) if (url[k] == '@') host0 = k + 1;
-    }
-    size_t path0 = at;
-    while (at < n && url[at] != '?' && url[at] != '#') at++;
-    size_t path1 = at, q0 = at;
-    while (at < n && url[at] != '#') at++;
-    size_t q1 = at;
-    size_t colon = host1;
-    for (size_t k = host1; k > host0; k--) {
-        if (url[k - 1] == ']') break;
-        if (url[k - 1] == ':') { colon = k - 1; break; }
-    }
-    char origin[600];
-    if (!net_url_origin(url, origin, sizeof origin)) snprintf(origin, sizeof origin, "null");
-    if (scheme == 5 && memcmp(url, "file:", 5) == 0) snprintf(origin, sizeof origin, "file://");
-    struct { const char *name; size_t off, len; } parts[] = {
-        { "\001href", 0, n }, { "protocol", 0, scheme }, { "host", host0, host1 - host0 }, { "hostname", host0, colon - host0 },
-        { "port", colon < host1 ? colon + 1 : host1, colon < host1 ? host1 - colon - 1 : 0 }, { "pathname", path0, path1 - path0 },
-        { "search", q0, q1 - q0 > 1 ? q1 - q0 : 0 }, { "\001hash", q1, n - q1 > 1 ? n - q1 : 0 } };
-    for (size_t k = 0; k < sizeof parts / sizeof parts[0]; k++)
-        js_define(vm, loc, js_atom_ascii(vm, parts[k].name), sh_str(vm, url + parts[k].off, parts[k].len), 0);
-    js_define(vm, loc, js_atom_ascii(vm, "origin"), sh_cstr(vm, origin), 0);
-}
 void sh_location_set(js_vm *vm, const char *url) {
     struct js_host *h = vm->host;
     clear(h->docurl);
     append_range(h->docurl, url, strlen(url));
     h->base_rev = 0;
-    if (h->location) sh_location_fill(vm, h->location, url);
 }
 
 /* ---- the collector's roots (vm->host_roots, src/js/gc.c) ---- */
@@ -2933,24 +2884,9 @@ static void sh_ready(js_vm *vm) {
     static const char *const scrolls[] = { "scrollX", "scrollY", "pageXOffset", "pageYOffset" };
     for (size_t i = 0; i < 4; i++) js_define(vm, g, js_atom_ascii(vm, scrolls[i]), jv_num(0), JS_SHAPE_HIDDEN);
     js_define(vm, g, js_atom_ascii(vm, "devicePixelRatio"), jv_num(1), JS_SHAPE_HIDDEN);
-    /* location: the page's URL and its parts */
-    uint32_t loc = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    char page[4200];
-    sh_page_url(vm, page, sizeof page);
-    sh_location_fill(vm, loc, page);
-    sh_method(vm, loc, "toString", H_LOC_STRING, 0);
-    sh_method(vm, loc, "assign", H_LOC_ASSIGN, 1);
-    sh_method(vm, loc, "replace", H_LOC_REPLACE, 1);
-    sh_method(vm, loc, "reload", H_LOC_RELOAD, 0);
-    static const char *const locn[] = { "href", "hash" };
-    for (int i = 0; i < 2; i++) {
-        uint32_t a = js_atom_ascii(vm, locn[i]);
-        jv get = jv_obj(js_native_new(vm, i ? H_LOC_HASH_GET : H_LOC_HREF_GET, a, 0));
-        jv set = jv_obj(js_native_new(vm, i ? H_LOC_HASH_SET : H_LOC_HREF_SET, a, 1));
-        js_define_accessor(vm, loc, a, get, set, 0);
-    }
-    h->location = loc;
-    js_define(vm, g, js_atom_ascii(vm, "location"), jv_obj(loc), JS_SHAPE_HIDDEN);
+    script_url_setup(vm);
+    script_location_setup(vm);
+    vm->web_protos[JW_LINK_STRING] = js_native_new(vm, SH_LINK_STRING, A_TOSTRING, 0);
     uint32_t nav = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     js_define(vm, nav, js_atom_ascii(vm, "userAgent"), sh_cstr(vm, "Ambitious/0.1 (a reasoning-native browser)"), 0);
     /* Chromium's headless shell's, but its user agent, which is Ambitious's own */

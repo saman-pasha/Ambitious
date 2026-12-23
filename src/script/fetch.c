@@ -45,6 +45,7 @@ amb_interface(script);
 /* script.c's and input.c's, which take a vector */
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void script_formdata_body(js_vm *vm, uint32_t owner, vector<char> *out, char *ctype, size_t cap);
+void script_params_text(js_vm *vm, uint32_t o, vector<char> *out);
 /* cors.c's: a response's header lines its page may read, its status text */
 void script_response_lines(const net_loader *l, uint32_t res, vector<char> *out);
 void script_status_text(const net_loader *l, uint32_t res, vector<char> *out);
@@ -52,7 +53,7 @@ void script_status_text(const net_loader *l, uint32_t res, vector<char> *out);
 /* the natives of this unit */
 enum {
     SF_FETCH = SH_FETCH_FIRST, SF_RESPONSE, SF_RESPONSE_ERROR, SF_RS_TEXT, SF_RS_JSON, SF_RS_BUFFER, SF_RS_CLONE,
-    SF_HEADERS, SF_H_GET, SF_H_SET, SF_H_APPEND, SF_H_HAS, SF_H_DELETE, SF_H_FOREACH, SF_H_ENTRIES, SF_H_KEYS, SF_H_VALUES,
+    SF_HEADERS, SF_H_GET, SF_H_SET, SF_H_APPEND, SF_H_HAS, SF_H_DELETE,
     SF_REQUEST, SF_RQ_CLONE, SF_RQ_TEXT, SF_XHR, SF_X_OPEN, SF_X_SEND, SF_X_ABORT, SF_X_SETHDR, SF_X_GETHDR, SF_X_ALLHDRS,
     SF_X_MIME, SF_X_ADD, SF_X_REMOVE, SF_X_DISPATCH, SF_PROGRESS, SF_H_COOKIES, SF_RESPONSE_REDIRECT, SF_RESPONSE_JSON, SF_N
 };
@@ -201,6 +202,7 @@ static void sf_hdr_add(js_vm *vm, uint32_t o, const char *n, size_t nn, const ch
     /* the value's leading and trailing white space is not its */
     while (vn && sf_ws(v[vn - 1])) vn--;
     while (vn && sf_ws(v[0])) { v++; vn--; }
+    h->pairs_rev++;
     sh_hdr e;
     e.next = 0;
     e.noff = sf_put(h, n, nn);
@@ -216,6 +218,7 @@ static void sf_hdr_add(js_vm *vm, uint32_t o, const char *n, size_t nn, const ch
 }
 static void sf_hdr_del(js_vm *vm, uint32_t o, const char *n, size_t nn) {
     struct js_host *h = vm->host;
+    h->pairs_rev++;
     for (uint32_t i = vm->objs[o].a; i; i = h->hdrs[i - 1].next) {
         sh_hdr e = h->hdrs[i - 1];
         if (e.live && e.nlen == nn && sf_ci_eq(data(h->ntext) + e.noff, n, nn)) h->hdrs[i - 1].live = 0;
@@ -399,9 +402,9 @@ static int sf_hdr_fill(js_vm *vm, uint32_t o, jv init, const char *who, const ch
     }
     return 1;
 }
-/* the header list by name and combined (Fetch's sort and combine: each Set-Cookie apart), as pairs
-   of strings in an array */
-static jv sf_hdr_sorted(js_vm *vm, uint32_t o) {
+/* the header list by name and combined (Fetch's sort and combine: each Set-Cookie apart), its names and values
+   in turn in an array */
+uint32_t script_headers_pairs(js_vm *vm, uint32_t o) {
     struct js_host *h = vm->host;
     vector<uint32_t> order;
     sf_hdr_order(vm, o, &order);
@@ -422,12 +425,10 @@ static jv sf_hdr_sorted(js_vm *vm, uint32_t o) {
             append_range(v, ", ", 2);
             append_range(v, data(h->ntext) + h->hdrs[order[i] - 1].voff, h->hdrs[order[i] - 1].vlen);
         }
-        uint32_t pair = js_array_new(vm, 0);
-        js_array_push(vm, pair, sf_latin(vm, data(n), len(n)));
-        js_array_push(vm, pair, sf_latin(vm, data(v), len(v)));
-        js_array_push(vm, out, jv_obj(pair));
+        js_array_push(vm, out, sf_latin(vm, data(n), len(n)));
+        js_array_push(vm, out, sf_latin(vm, data(v), len(v)));
     }
-    return jv_obj(out);
+    return out;
 }
 
 /* ---- Response (Fetch 5.5) ---- */
@@ -637,6 +638,11 @@ static int sf_body(js_vm *vm, jv v, vector<char> *out, char *ct, size_t cap) {
             return 1;
         }
         if (k == JK_HOST && vm->objs[o].c == HK_FORMDATA) { script_formdata_body(vm, vm->objs[o].a, out, ct, cap); return 1; }
+        if (k == JK_HOST && vm->objs[o].c == HK_PARAMS) {
+            script_params_text(vm, o, out);
+            snprintf(ct, cap, "application/x-www-form-urlencoded;charset=UTF-8");
+            return 1;
+        }
         if (k == JK_TYPEDARRAY || k == JK_DATAVIEW) {
             uint32_t buf = vm->objs[o].a, at = vm->objs[o].c;
             uint32_t n = k == JK_DATAVIEW ? vm->objs[o].b : (uint32_t)jv_dbl(js_get(vm, v, js_atom_ascii(vm, "byteLength")));
@@ -1361,28 +1367,6 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         }
         return jv_obj(out);
     }
-    case SF_H_FOREACH: case SF_H_ENTRIES: case SF_H_KEYS: case SF_H_VALUES: {
-        if (!sf_is(vm, thisv, HK_HEADERS)) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        jv pairs = sf_hdr_sorted(vm, jv_idx(thisv));
-        uint32_t pa = jv_idx(pairs);
-        if (id == SF_H_FOREACH) {
-            if (!js_is_callable(vm, a0)) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'forEach' on 'Headers': The callback provided as parameter 1 is not a function.");
-            for (uint32_t i = 0; i < vm->objs[pa].b; i++) {
-                jv pair = js_array_get(vm, pa, i);
-                jv cargs[3] = { js_array_get(vm, jv_idx(pair), 1), js_array_get(vm, jv_idx(pair), 0), thisv };
-                js_call(vm, a0, a1, cargs, 3);
-                if (vm->throwing) return JV_HOLE;
-            }
-            return JV_UNDEF;
-        }
-        uint32_t out = js_array_new(vm, 0);
-        for (uint32_t i = 0; i < vm->objs[pa].b; i++) {
-            jv pair = js_array_get(vm, pa, i);
-            if (id == SF_H_ENTRIES) js_array_push(vm, out, pair);
-            else js_array_push(vm, out, js_array_get(vm, jv_idx(pair), id == SF_H_KEYS ? 0 : 1));
-        }
-        return js_iter_of(vm, jv_obj(out));
-    }
     case SF_REQUEST: {
         sh_req q;
         memset(&q, 0, sizeof q);
@@ -1635,10 +1619,10 @@ void script_fetch_setup(js_vm *vm) {
     sh_method(vm, qp, "json", SF_RS_JSON, 0);
     sh_method(vm, qp, "arrayBuffer", SF_RS_BUFFER, 0);
     sh_method(vm, qp, "clone", SF_RQ_CLONE, 0);
-    static const char *const hm[] = { "get", "set", "append", "has", "delete", "forEach", "entries", "keys", "values" };
-    for (uint32_t i = 0; i < 9; i++) sh_method(vm, hp, hm[i], SF_H_GET + i, i == 1 || i == 2 ? 2 : i >= 6 ? 0 : 1);
+    static const char *const hm[] = { "get", "set", "append", "has", "delete" };
+    for (uint32_t i = 0; i < 5; i++) sh_method(vm, hp, hm[i], SF_H_GET + i, i == 1 || i == 2 ? 2 : 1);
     sh_method(vm, hp, "getSetCookie", SF_H_COOKIES, 0);
-    js_define(vm, hp, JS_KEY_ITERATOR, js_get(vm, jv_obj(hp), js_atom_ascii(vm, "entries")), JS_SHAPE_HIDDEN);
+    script_pairs_setup(vm, HK_HEADERS, hp);
     static const char *const xm[] = { "open", "send", "abort", "setRequestHeader", "getResponseHeader", "getAllResponseHeaders",
                                       "overrideMimeType", "addEventListener", "removeEventListener", "dispatchEvent" };
     static const uint32_t xn[] = { 2, 0, 0, 2, 1, 0, 1, 2, 2, 1 };

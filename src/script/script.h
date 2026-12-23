@@ -193,6 +193,8 @@ void script_timers_record(js_vm *vm);
 /* frame k made in the document of the VM given: its window named on that window (its
    iframe's name), once that window is made (src/script/frames.c) */
 void script_frame_made(js_vm *vm, uint32_t k);
+/* URL and URLSearchParams made for a VM with no page (ambitious js: src/script/url.c) */
+void script_url_setup(js_vm *vm);
 /* a console message of the page's own (Chromium's, not a script's: a sandbox's refusal to
    run scripts) at the level given, in the page's order */
 void script_console_note(js_vm *vm, uint32_t level, const char *text);
@@ -354,6 +356,8 @@ struct js_host {
        it), and the location object, a ROOT */
     vector<char> docurl;
     uint32_t location;
+    /* the changes made to the Headers and the FormData objects' lists (src/script/pairs.c), a number */
+    uint32_t pairs_rev;
     /* module scripts (src/script/script.c): the import maps' entries and their text; the
        URLs whose fetch for a module failed, each reported once ('\n' after each). No root:
        a module's own values are the engine's, which keeps every module */

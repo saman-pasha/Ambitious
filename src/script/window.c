@@ -41,6 +41,8 @@ amb_interface(script);
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void sh_page_url_v(js_vm *vm, vector<char> *out);
+int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out);
+void script_url_broken(js_vm *vm, const char *s, size_t n, vector<char> *out);
 
 enum {
     SW_PUSH = SH_WINDOW_FIRST, SW_REPLACE, SW_BACK, SW_FORWARD, SW_GO, SW_LENGTH, SW_STATE, SW_KEY, SW_GET_ITEM, SW_SET_ITEM,
@@ -136,42 +138,39 @@ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
         push(msg, 0);
         return sh_dom_error(vm, "DataCloneError", data(msg));
     }
-    vector<char> page, ref;
+    vector<char> page, ref, abs;
     sh_page_url_v(vm, &page);
-    char abs[8400], base[8400];
     push(page, 0);
-    sh_base_url(vm, base, sizeof base);
     if (!jv_is_nullish(url) && !sh_utf8(vm, url, &ref)) return JV_HOLE;
     /* (no URL, or an empty one, is the document's own as it is, whatever its base: measured) */
     if (len(ref)) {
-        push(ref, 0);
-        if (!net_url_resolve_enc(base, data(ref), vm->host->charset - 1, abs, sizeof abs)) {
-            char msg[600];
-            snprintf(msg, sizeof msg, "%sAn invalid URL '%s' was given.", pre[replace], data(ref));
-            return sh_dom_error(vm, "SecurityError", msg);
-        }
-        /* the fragment the resolution drops, put back */
-        size_t hn = 0;
-        while (ref[hn] && ref[hn] != '#') hn++;
-        if (ref[hn] == '#' && strlen(abs) + strlen(data(ref) + hn) < sizeof abs) strcat(abs, data(ref) + hn);
+        int ok = script_url_resolve(vm, data(ref), len(ref), &abs);
+        if (!ok) script_url_broken(vm, data(ref), len(ref), &abs);
+        push(abs, 0);
         char o1[600], o2[600];
-        int a = net_url_origin(data(page), o1, sizeof o1), b = net_url_origin(abs, o2, sizeof o2);
+        int a = net_url_origin(data(page), o1, sizeof o1), b = ok && net_url_origin(data(abs), o2, sizeof o2);
         if (!a || !b || strcmp(o1, o2) != 0) {
-            char msg[9000];
+            vector<char> msg;
+            append_range(msg, pre[replace], strlen(pre[replace]));
+            append_range(msg, "A history state object with URL '", 33);
+            append_range(msg, data(abs), len(abs) - 1);
+            append_range(msg, "' cannot be created in a document with origin '", 47);
             /* (a char array beside a string literal in a conditional is miscompiled: a toolchain finding) */
             if (!a) snprintf(o1, sizeof o1, "null");
-            snprintf(msg, sizeof msg, "%sA history state object with URL '%s' cannot be created in a document with origin '%s' and URL '%s'.", pre[replace],
-                     abs, o1, data(page));
-            return sh_dom_error(vm, "SecurityError", msg);
+            append_range(msg, o1, strlen(o1));
+            append_range(msg, "' and URL '", 11);
+            append_range(msg, data(page), len(page) - 1);
+            append_range(msg, "'.", 3);
+            return sh_dom_error(vm, "SecurityError", data(msg));
         }
-    } else snprintf(abs, sizeof abs, "%s", data(page));
+    } else append_range(abs, data(page), len(page));
     /* the states kept: the history object holds them */
     js_array_push(vm, h->hstates, cl);
     sh_hent e;
     memset(&e, 0, sizeof e);
     e.uoff = (uint32_t)len(h->htext);
-    append_range(h->htext, abs, strlen(abs));
-    e.ulen = (uint32_t)strlen(abs);
+    append_range(h->htext, data(abs), len(abs) - 1);
+    e.ulen = (uint32_t)len(abs) - 1;
     e.state = cl;
     e.doc = 1;
     if (replace) h->hents[h->hcur] = e;
@@ -180,8 +179,8 @@ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
         push(h->hents, e);
         h->hcur++;
     }
-    sh_location_set(vm, abs);
-    sw_record(vm, replace ? "replaceState" : "pushState", abs, strlen(abs));
+    sh_location_set(vm, data(abs));
+    sw_record(vm, replace ? "replaceState" : "pushState", data(abs), len(abs) - 1);
     return JV_UNDEF;
 }
 /* a traversal by delta, in a task (HTML 7.4.6.4) */

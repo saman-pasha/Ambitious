@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<title>URLSearchParams</title>
+<script>
+// URLSearchParams as Chromium answers it: made from each kind of value, read, changed, sorted, gone through while it
+// changes, and tied to its URL both ways; the iterators of Headers and FormData, which are of the same make
+const log = (...x) => console.log(...x);
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message); } };
+const P = URLSearchParams, s = (x) => String(new P(x));
+t('no new', () => P()); t('none', () => '[' + new P() + ']'); t('undefined', () => '[' + new P(undefined) + ']'); t('null', () => s(null)); t('number', () => s(5));
+t('string', () => s('?a=b&c&&=d&e==f&%20+=%zz&\u00fc=\u2603')); t('two ?', () => s('??a')); t('record', () => s({ b: 1, a: undefined, 'x y': [1, 2], 1: 2 })); t('symbol key', () => s({ b: 1, [Symbol('q')]: 1 }));
+t('hidden symbol key', () => s(Object.defineProperty({ b: 1 }, Symbol('q'), { value: 1, enumerable: false }))); t('hidden key', () => s(Object.defineProperty({ b: 1 }, 'q', { value: 1, enumerable: false })));
+t('pairs', () => s([['a', 1], ['a', 2], new Set(['x', 'y'])]));
+t('pair of 3', () => s([['a', 1, 2]])); t('pair of 1', () => s([['a']])); t('pair a string', () => s(['ab'])); t('pair a number', () => s([1])); t('pair null', () => s([null])); t('bad member', () => s([{}]));
+t('iterable', () => s({ *[Symbol.iterator]() { yield ['g', 1]; yield ['h', 2]; }, z: 1 })); t('map', () => s(new Map([['m', 1]]))); t('another', () => { const a = new P('x=1&y=2'); const b = new P(a); a.append('z', 3); return b + ' ' + a; });
+t('a function', () => '[' + s(function f() {}) + ']'); t('a string object', () => s(new String('a=b'))); t('array', () => '[' + s([]) + ']'); t('iterator null', () => s({ [Symbol.iterator]: null, a: 1 })); t('iterator bad', () => s({ [Symbol.iterator]: 5, a: 1 }));
+t('symbol value', () => s({ a: Symbol('x') })); t('symbol', () => s(Symbol('x'))); t('symbol in a pair', () => s([['a', Symbol('x')]])); t('throwing getter', () => s({ get a() { throw new RangeError('mine'); } })); t('form', () => { const f = new FormData(); f.append('a', 1); return s(f); });
+t('headers', () => s(new Headers({ b: 1, A: 2 })));
+t('surrogates', () => s('\ud800=\udc00') + s({ '\ud800': '\udc00', '\udbff': 2 }) + s([['\ud83d\ude00', '\ud83d']]));
+const p = new P('a=1&b=2&a=3&c=&a=1');
+log(p.size, p.get('a'), p.get('z'), JSON.stringify(p.getAll('a')), JSON.stringify(p.getAll('z')), p.has('a'), p.has('a', '3'), p.has('a', 9), p.has('a', undefined), p.has('z'));
+p.append('d', 'x y&=+%'); log(p + ''); p.delete('a', '3'); log(p + ''); p.delete('a', undefined); log(p + ''); p.set('b', 'new'); p.set('q', 'made'); log(p + ''); p.append('b', 2); p.append('b', 3); p.set('b', 'one'); log(p + '');
+for (const [m, ...a] of [['append'], ['append', 'a'], ['delete'], ['get'], ['getAll'], ['has'], ['set'], ['set', 'a'], ['forEach'], ['forEach', 1], ['get', Symbol('x')], ['append', 'a', Symbol('x')]]) t(m + ' ' + a.length, () => p[m](...a));
+t('illegal', () => P.prototype.get.call({}, 'a')); t('size illegal', () => Object.getOwnPropertyDescriptor(P.prototype, 'size').get.call({})); t('size set', () => { 'use strict'; p.size = 1; });
+const q = new P('z=1&a=2&\uffff=3&\ud83d\ude00=4&aa=5&A=6&a=1&=7'); q.sort(); log(decodeURIComponent(q + ''));
+{ const w = new P(); for (let i = 0; i < 200; i++) w.append('k' + (i * 7919) % 13, i); w.sort(); log(w + ''); }
+log(JSON.stringify([...p]), JSON.stringify([...p.keys()]), JSON.stringify([...p.values()]), JSON.stringify([...p.entries()]), P.prototype[Symbol.iterator] === P.prototype.entries, P.prototype[Symbol.iterator].name);
+const it = p.entries(); log(Object.prototype.toString.call(it), typeof it.next, it[Symbol.iterator]() === it, JSON.stringify(it.next()), Object.prototype.toString.call(p), typeof p);
+const ip = Object.getPrototypeOf(it); log(Object.getOwnPropertyNames(ip).join(), Object.getPrototypeOf(ip) === Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())), ip === Object.getPrototypeOf(p.keys())); t('next illegal', () => ip.next.call({}));
+{ const w = new P('a=1&b=2&c=3'), seen = []; for (const [k] of w) { seen.push(k); if (k === 'a') w.delete('a'); if (seen.length < 5) w.append('n' + seen.length, 1); } log(seen.join(), w + ''); }
+{ const w = new P('a=1&b=2&c=3'), seen = []; w.forEach(function (v, k, o) { seen.push(k + v + (o === w) + (this === seen)); if (k === 'a') w.delete('b'); if (k === 'c' && w.size < 4) w.append('d', 4); }, seen); log(seen.join()); }
+t('forEach throws', () => p.forEach(() => { throw new RangeError('mine'); }));
+{ const u = new URL('http://a/?x=1&y=a%20b&%zz=q#h'), sp = u.searchParams; log(sp === u.searchParams, sp + '', u.href); sp.append('n', 'v w'); log(u.href, u.search); sp.delete('x'); log(u.href); u.search = '?k=1'; log(sp + '', sp.size); u.href = 'http://b/?h=2&h=3'; log(sp + '', sp === u.searchParams); sp.delete('h'); log(u.href); sp.set('p', "'\"<>`~*-._!()"); log(u.href); u.search = ''; log('[' + sp + ']', u.href); sp.sort(); log(u.href); u.hash = 'z'; sp.append('', ''); log(u.href); }
+{ const u = new URL('http://a/?b=~&a=%7E'); u.searchParams.has('b'); log(u.href); u.searchParams.delete('nothing'); log(u.href); u.searchParams.sort(); log(u.href); }
+{ const u = new URL('http://a/?a=1'); const it2 = u.searchParams.entries(); it2.next(); u.search = 'b=1&c=2'; log(JSON.stringify([...it2])); u.pathname = '/z'; log(u.searchParams + '', u.href); }
+{ const u = new URL('http://a/'); const v = new URL(u); v.searchParams.set('q', 1); log(u.href, v.href); }
+t('fetch body', () => new Request('/x', { method: 'POST', body: new P('a=1 2') }).headers.get('content-type'));
+new Request('/x', { method: 'POST', body: new P('a=1 2&b=\u00fc') }).text().then((x) => log(x));
+new Response(new P('a=1')).text().then((x) => log(x)); log(new Response(new P('a=1')).headers.get('content-type'));
+log(Object.keys(p).join(), JSON.stringify(p), 'a' in p, p.a);
+t('subclass', () => { class M extends P { first() { return [...this][0]; } } return new M('a=1').first() + '' + (new M() instanceof M); });
+// the other lists of pairs
+const h = new Headers({ b: 1, 'X-Y': 2, a: 3 }); const hi = h.entries(); log(Object.prototype.toString.call(hi), typeof hi.next, JSON.stringify(hi.next()), JSON.stringify([...h.keys()]), JSON.stringify([...h.values()]), Headers.prototype[Symbol.iterator] === Headers.prototype.entries);
+{ const seen = []; for (const [k, v] of h) { seen.push(k + v); if (k === 'a') { h.delete('b'); h.set('z', 9); } } log(seen.join()); h.forEach(function (v, k, o) { seen.push(k + v + (o === h) + (this === seen)); }, seen); log(seen.join()); }
+t('headers forEach', () => h.forEach()); t('headers forEach 1', () => h.forEach(1)); t('headers next', () => Object.getPrototypeOf(hi).next.call(it));
+const f = new FormData(); f.append('a', 1); f.append('b', 'x\ny'); f.append('a', 2); const fi = f.entries(); log(Object.prototype.toString.call(fi), JSON.stringify(fi.next()), JSON.stringify([...f]), JSON.stringify([...f.keys()]), JSON.stringify([...f.values()]));
+{ const seen = []; for (const [k, v] of f) { seen.push(k + v); if (seen.length < 3) f.append('n', seen.length); if (v === '1') f.delete('b'); } log(seen.join()); f.forEach((v, k, o) => { seen.push(k + v + (o === f)); }); log(seen.join()); }
+t('form forEach', () => f.forEach()); t('form forEach 1', () => f.forEach({})); t('form next', () => Object.getPrototypeOf(fi).next.call({}));
+</script>

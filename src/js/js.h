@@ -355,6 +355,9 @@ typedef struct js_listener { uint32_t target, type, fn, capture, once, live, att
 
 /* the page the VM runs in, while a page's script runs (src/script/script.c): its stores */
 struct js_host;
+/* the web's interfaces a VM has with or without a page: URL, URLSearchParams, the iterators over an interface's pairs
+   (src/script/pairs.c), and a link's toString (src/script/links.c) */
+enum { JW_URL, JW_PARAMS, JW_PARAMS_ITER, JW_HEADERS_ITER, JW_FORMDATA_ITER, JW_LINK_STRING };
 
 /* the VM, its vectors dropped with it at its scope's end */
 typedef struct js_vm {
@@ -436,6 +439,9 @@ typedef struct js_vm {
     uint32_t (*import_base)(js_vm *vm, uint32_t script);
     uint32_t weakmap_proto, weakset_proto, weakref_proto, finreg_proto;
     uint32_t arraybuffer_proto, typedarray_proto, dataview_proto, textenc_proto, textdec_proto;
+    uint32_t web_protos[8];           /* the web's interfaces that need no page (src/script/url.c): their prototypes, by JW_ */
+    jv host_new;                      /* the new.target of the host's native being called, undefined when it is only called:
+                                         read as it begins (src/script/script.c) */
     uint32_t ta_protos[JTA_N];        /* each typed array's prototype, by its element type */
     vector<uint8_t> bytes;            /* every ArrayBuffer's bytes (src/js/typed.c) */
     vector<js_big> bigs;              /* every BigInt (src/js/bigint.c) */

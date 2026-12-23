@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<title>what assigning location, or a part of it, does</title>
+<button id=b0>document.location</button><button id=b1>pathname</button><button id=b2>search</button><button id=b3>search the same</button><button id=b4>port bad</button><button id=b5>search empty</button><button id=b6>host</button><button id=b7>hostname</button><button id=b8>protocol the same</button><button id=b9>hash the same</button><button id=b10>window.location</button><button id=b11>href the same</button><button id=b12>pathname with ? and #</button><button id=b13>protocol data</button><button id=b14>a part of a link</button><button id=b15>a URL object</button><button id=b16>assign</button><button id=b17>replace</button><button id=b18>search from URLSearchParams</button><button id=b19>location, the name alone</button>
+<a id=a href="at/link?x#y">link</a>
+<script>
+const f = [() => { document.location = 'at/x.html'; }, () => { location.pathname = 'at/p.html'; }, () => { location.search = 'a=b c'; }, () => { location.search = location.search; }, () => { location.port = 'x'; }, () => { location.search = ''; }, () => { location.host = location.host; }, () => { location.hostname = 'localhost'; }, () => { location.protocol = 'http'; }, () => { location.hash = location.hash; }, () => { window.location = 'at/w.html'; }, () => { location.href = location.href; }, () => { location.pathname = '/at/q?x#y'; }, () => { location.protocol = 'data'; },
+  () => { const a = document.getElementById('a'); a.search = '?z'; a.pathname = '/at/elsewhere'; a.click(); }, () => { location.href = new URL('at/url object', location); }, () => { location.assign('at/assign'); }, () => { location.replace('at/replace'); }, () => { location.search = new URLSearchParams({ q: 'a b&c' }); }, () => { location = 'at/bare'; }];
+f.forEach((g, i) => { document.getElementById('b' + i).onclick = g; });
+</script>

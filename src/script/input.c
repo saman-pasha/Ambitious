@@ -106,6 +106,7 @@ int script_custom_form_value(js_vm *vm, uint32_t x, vector<char> *out);
 /* script.c's, view.c's and the loader's, which take vectors or are another unit's */
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
 void sh_page_url_v(js_vm *vm, vector<char> *out);
+int script_url_resolve(js_vm *vm, const char *s, size_t n, vector<char> *out);
 void sh_text_of(const dom_document *d, uint32_t x, vector<char> *out);
 int script_view_rendered(struct js_host *h, uint32_t x);
 int script_view_visible(struct js_host *h, uint32_t x);
@@ -119,8 +120,8 @@ net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len,
 
 enum {
     SI_UIEVENT = SH_INPUT_FIRST, SI_MOUSEEVENT, SI_POINTEREVENT, SI_KEYBOARDEVENT, SI_FOCUSEVENT, SI_INPUTEVENT, SI_SUBMITEVENT,
-    SI_FORMDATAEVENT, SI_POPSTATEEVENT, SI_HASHCHANGEEVENT, SI_ILLEGAL, SI_CHARSET, SI_MODIFIER, SI_FORMDATA, SI_FD_APPEND, SI_FD_SET, SI_FD_GET, SI_FD_GETALL, SI_FD_HAS, SI_FD_DELETE, SI_FD_ENTRIES,
-    SI_FD_KEYS, SI_FD_VALUES, SI_FD_FOREACH, SI_SUBMIT, SI_REQUEST_SUBMIT, SI_RESET, SI_CHECK_VALIDITY, SI_REPORT_VALIDITY,
+    SI_FORMDATAEVENT, SI_POPSTATEEVENT, SI_HASHCHANGEEVENT, SI_ILLEGAL, SI_CHARSET, SI_MODIFIER, SI_FORMDATA, SI_FD_APPEND, SI_FD_SET, SI_FD_GET, SI_FD_GETALL, SI_FD_HAS, SI_FD_DELETE,
+    SI_SUBMIT, SI_REQUEST_SUBMIT, SI_RESET, SI_CHECK_VALIDITY, SI_REPORT_VALIDITY,
     SI_HAS_FOCUS, SI_COMPAT_MODE, SI_SET_CUSTOM, SI_VS_FIRST, SI_VS_LAST = SI_VS_FIRST + 10, SI_RV_GET, SI_RV_SET, SI_N
 };
 /* the modifier keys held, as bits */
@@ -1022,21 +1023,18 @@ static size_t si_unfrag(const char *u) {
 }
 static void si_hash_task(js_vm *vm, const char *old, const char *now);
 void script_navigate(js_vm *vm, uint32_t cause, const char *url, size_t n) {
-    char base[8400], page[8400], ref[8192], abs[8400];
-    sh_base_url(vm, base, sizeof base);
-    sh_page_url(vm, page, sizeof page);
-    snprintf(ref, sizeof ref, "%.*s", (int)n, url);
+    vector<char> abs, page;
     /* encoding-parsed: its query in the document's encoding (a link's, location's, as Chromium's) */
-    if (!net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs)) return;
-    /* the fragment kept: net_url_resolve drops it, so it is put back from the reference */
-    size_t hn = si_unfrag(ref);
-    if (ref[hn] == '#' && strlen(abs) + strlen(ref + hn) < sizeof abs) strcat(abs, ref + hn);
-    size_t a = si_unfrag(abs), b = si_unfrag(page);
-    if (abs[a] == '#' && a == b && memcmp(abs, page, a) == 0 && cause != SCRIPT_NAV_CAUSE_RELOAD) {
-        si_hash_task(vm, page, abs);
+    if (!script_url_resolve(vm, url, n, &abs)) return;
+    push(abs, 0);
+    sh_page_url_v(vm, &page);
+    push(page, 0);
+    size_t a = si_unfrag(data(abs)), b = si_unfrag(data(page));
+    if (abs[a] == '#' && a == b && memcmp(data(abs), data(page), a) == 0 && cause != SCRIPT_NAV_CAUSE_RELOAD) {
+        si_hash_task(vm, data(page), data(abs));
         return;
     }
-    si_navigate(vm, (script_nav_cause)cause, "GET", abs, strlen(abs), "", 0, "", 0, 0, "", 0);
+    si_navigate(vm, (script_nav_cause)cause, "GET", data(abs), len(abs) - 1, "", 0, "", 0, 0, "", 0);
 }
 
 /* ---- a form submitted (HTML 4.10.21.3) ---- */
@@ -1115,14 +1113,15 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
     uint32_t owner = si_form_list(vm, form, submitter);
     if (!owner || h->navigated || !sh_connected(d, form)) return;
     int enc = si_form_enc(vm, form);
-    vector<char> action, method, enctype, target, body;
-    char base[8400], ref[8192], abs[8400], ctype[200];
+    vector<char> action, method, enctype, target, body, abs;
+    char ctype[200];
     /* an action resolved against the document's base; none, or an empty one, is the document's own URL */
-    sh_base_url(vm, base, sizeof base);
     if (!si_form_attr(d, form, submitter, "formaction", "action", &action) || !len(action)) sh_page_url_v(vm, &action);
-    snprintf(ref, sizeof ref, "%.*s", (int)len(action), data(action));
     /* the action encoding-parsed, in the document's encoding (measured: form.action) */
-    if (!net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs)) return;
+    if (!script_url_resolve(vm, data(action), len(action), &abs)) return;
+    push(abs, 0);
+    resize(abs, si_unfrag(data(abs)));
+    push(abs, 0);
     int post = si_form_attr(d, form, submitter, "formmethod", "method", &method) && si_eq(&method, "post");
     si_target(vm, form, submitter, &target);
     ctype[0] = 0;
@@ -1138,7 +1137,7 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
             si_urlencoded(h, owner, enc, &body);
             snprintf(ctype, sizeof ctype, "application/x-www-form-urlencoded");
         }
-        si_navigate(vm, SCRIPT_NAV_CAUSE_FORM, "POST", abs, strlen(abs), data(body), len(body), ctype, form, submitter, data(target), owner);
+        si_navigate(vm, SCRIPT_NAV_CAUSE_FORM, "POST", data(abs), len(abs) - 1, data(body), len(body), ctype, form, submitter, data(target), owner);
         return;
     }
     /* GET: the entry list as the URL's query, in place of its own */
@@ -1146,7 +1145,7 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
     si_urlencoded(h, owner, enc, &q);
     size_t cut = 0;
     while (abs[cut] && abs[cut] != '?' && abs[cut] != '#') cut++;
-    append_range(url, abs, cut);
+    append_range(url, data(abs), cut);
     push(url, '?');
     append_range(url, data(q), len(q));
     push(url, 0);
@@ -1204,12 +1203,11 @@ void script_click_default(js_vm *vm, uint32_t x) {
             vector<char> href, target;
             si_attr(d, y, "href", &href);
             si_target(vm, y, 0, &target);
-            char base[8400], ref[8192], abs[8400];
-            sh_base_url(vm, base, sizeof base);
-            snprintf(ref, sizeof ref, "%.*s", (int)len(href), data(href));
+            vector<char> abs;
             if (!target[0] || strcmp(data(target), "_self") == 0) { script_navigate(vm, SCRIPT_NAV_CAUSE_LINK, data(href), len(href)); return; }
-            if (net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs))
-                si_navigate(vm, SCRIPT_NAV_CAUSE_LINK, "GET", abs, strlen(abs), "", 0, "", 0, 0, data(target), 0);
+            if (!script_url_resolve(vm, data(href), len(href), &abs)) return;
+            push(abs, 0);
+            si_navigate(vm, SCRIPT_NAV_CAUSE_LINK, "GET", data(abs), len(abs) - 1, "", 0, "", 0, 0, data(target), 0);
             return;
         }
     }
@@ -1218,7 +1216,7 @@ void script_click_default(js_vm *vm, uint32_t x) {
 /* ---- hashchange ---- */
 
 /* a navigation to a fragment of the page: location's hash at once, popstate at once (its
-   state the history entry's), hashchange in a task */
+   state the history entry's), hashchange in a task unless the fragment is the one there was */
 static void si_hash_task(js_vm *vm, const char *old, const char *now) {
     sh_location_set(vm, now);
     uint32_t a = js_obj_new(vm, JK_PLAIN, vm->object_proto);
@@ -1229,7 +1227,7 @@ static void si_hash_task(js_vm *vm, const char *old, const char *now) {
     si_def(vm, ev, "hasUAVisualTransition", JV_FALSE);
     sh_dispatch(vm, JS_WINDOW, ev);
     /* the URLs' object the task's own argument, which keeps it until the task runs */
-    sh_task_obj(vm, 0, SH_TASK_HASH, a);
+    if (strcmp(old, now) != 0) sh_task_obj(vm, 0, SH_TASK_HASH, a);
 }
 void script_input_task(js_vm *vm, uint32_t kind, uint32_t arg) {
     struct js_host *h = vm->host;
@@ -1591,6 +1589,18 @@ static uint32_t si_this_fd(js_vm *vm, jv thisv) {
     return jv_idx(thisv);
 }
 
+uint32_t script_formdata_pairs(js_vm *vm, uint32_t o) {
+    struct js_host *h = vm->host;
+    uint32_t out = js_array_new(vm, 0);
+    for (size_t i = 0; i < len(h->fds); i++) {
+        sh_fd e = h->fds[i];
+        if (!e.live || e.owner != o) continue;
+        js_array_push(vm, out, sh_str(vm, data(h->ntext) + e.noff, e.nlen));
+        js_array_push(vm, out, sh_str(vm, data(h->ntext) + e.voff, e.vlen));
+    }
+    return out;
+}
+
 /* ---- a form's named properties (HTML 4.10.3: [LegacyOverrideBuiltIns]) ---- */
 
 static int si_attr_is(const dom_document *d, uint32_t x, const char *name, const vector<char> *w) {
@@ -1757,6 +1767,7 @@ jv script_input_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         uint32_t o = si_this_fd(vm, thisv);
         if (!o) return JV_HOLE;
         if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
+        if (id == SI_FD_APPEND || id == SI_FD_SET || id == SI_FD_DELETE) h->pairs_rev++;
         if (id == SI_FD_APPEND || id == SI_FD_SET) {
             if (!sh_utf8(vm, a1, &v)) return JV_HOLE;
             if (id == SI_FD_SET) {
@@ -1791,32 +1802,6 @@ jv script_input_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
         if (id == SI_FD_HAS) return JV_FALSE;
         if (id == SI_FD_GET) return JV_NULL;
         return JV_UNDEF;
-    }
-    case SI_FD_ENTRIES: case SI_FD_KEYS: case SI_FD_VALUES: case SI_FD_FOREACH: {
-        uint32_t o = si_this_fd(vm, thisv);
-        if (!o) return JV_HOLE;
-        uint32_t out = js_array_new(vm, 0);
-        for (size_t i = 0; i < len(h->fds); i++) {
-            sh_fd e = h->fds[i];
-            if (!e.live || e.owner != o) continue;
-            jv k = sh_str(vm, data(h->ntext) + e.noff, e.nlen);
-            jv val = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
-            if (id == SI_FD_KEYS) { js_array_push(vm, out, k); continue; }
-            if (id == SI_FD_VALUES) { js_array_push(vm, out, val); continue; }
-            if (id == SI_FD_FOREACH) {
-                if (!js_is_callable(vm, a0)) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'forEach' on 'FormData': The callback provided as parameter 1 is not a function.");
-                jv cargs[3] = { val, k, thisv };
-                js_call(vm, a0, a1, cargs, 3);
-                if (vm->throwing) return JV_HOLE;
-                continue;
-            }
-            uint32_t pair = js_array_new(vm, 0);
-            js_array_push(vm, pair, k);
-            js_array_push(vm, pair, val);
-            js_array_push(vm, out, jv_obj(pair));
-        }
-        if (id == SI_FD_FOREACH) return JV_UNDEF;
-        return js_iter_of(vm, jv_obj(out));
     }
     case SI_SET_CUSTOM: {
         uint32_t x = sh_node(vm, thisv, 0);
@@ -1922,9 +1907,9 @@ void script_input_setup(js_vm *vm) {
     js_define_accessor(vm, h->protos[HP_DOCUMENT], cma, jv_obj(js_native_new(vm, SI_COMPAT_MODE, cma, 0)), JV_UNDEF, 0);
     uint32_t fd = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     h->protos[HP_FORMDATA] = fd;
-    static const char *const fm[] = { "append", "set", "get", "getAll", "has", "delete", "entries", "keys", "values", "forEach" };
-    for (uint32_t i = 0; i < 10; i++) sh_method(vm, fd, fm[i], SI_FD_APPEND + i, i < 2 ? 2 : i < 6 ? 1 : 0);
-    js_define(vm, fd, JS_KEY_ITERATOR, js_get(vm, jv_obj(fd), si_atom(vm, "entries")), JS_SHAPE_HIDDEN);
+    static const char *const fm[] = { "append", "set", "get", "getAll", "has", "delete" };
+    for (uint32_t i = 0; i < 6; i++) sh_method(vm, fd, fm[i], SI_FD_APPEND + i, i < 2 ? 2 : 1);
+    script_pairs_setup(vm, HK_FORMDATA, fd);
     sh_interface(vm, "FormData", SI_FORMDATA, fd);
     uint32_t elem = h->protos[HP_ELEMENT];
     sh_method(vm, elem, "submit", SI_SUBMIT, 0);

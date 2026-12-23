@@ -15,13 +15,13 @@
 /* a host object's kind, in its c slot (0: the global's prototype, which the engine makes for
    a VM with a host, src/js/builtins.c) */
 enum { HK_NODE = 1, HK_CLASSLIST, HK_STYLE, HK_DATASET, HK_EVENT, HK_LIST, HK_COMPUTED, HK_RESPONSE, HK_REQUEST, HK_HEADERS,
-       HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_UPLOAD };
+       HK_XHR, HK_FORMDATA, HK_OBSERVER, HK_STORAGE, HK_MQL, HK_VALIDITY, HK_INTERNALS, HK_UPLOAD, HK_URL, HK_PARAMS, HK_PAIRITER };
 /* its prototypes, in the host's protos */
 enum { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_CLASSLIST, HP_STYLE, HP_DATASET, HP_EVENT, HP_NODELIST,
        HP_HTMLCOLLECTION, HP_DOMRECT, HP_RECTLIST, HP_RESPONSE, HP_REQUEST, HP_HEADERS, HP_XHR, HP_PROGRESS, HP_UIEVENT,
        HP_MOUSEEVENT, HP_POINTEREVENT, HP_KEYBOARDEVENT, HP_FOCUSEVENT, HP_INPUTEVENT, HP_SUBMITEVENT, HP_FORMDATAEVENT,
        HP_POPSTATEEVENT, HP_HASHCHANGEEVENT, HP_BEFOREUNLOADEVENT, HP_FORMDATA, HP_MUTATIONOBSERVER, HP_MUTATIONRECORD, HP_SHADOWROOT,
-       HP_STORAGE, HP_STORAGEEVENT, HP_MEDIAQUERYLIST, HP_VALIDITYSTATE, HP_INTERNALS, HP_CUSTOMSTATESET, HP_UPLOAD, HP_N };
+       HP_STORAGE, HP_STORAGEEVENT, HP_MEDIAQUERYLIST, HP_VALIDITYSTATE, HP_INTERNALS, HP_CUSTOMSTATESET, HP_UPLOAD, HP_STRINGLIST, HP_N };
 
 /* the natives' numbers: script.c's from JS_HOST_NATIVES (1000), fetch.c's from SH_FETCH_FIRST,
    input.c's from SH_INPUT_FIRST, observe.c's from SH_OBSERVE_FIRST, custom.c's from
@@ -31,6 +31,11 @@ enum { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_CLASSLIST, HP_STYLE, HP
    finding) */
 enum { SH_FETCH_FIRST = 1400, SH_FETCH_END = 1500, SH_INPUT_FIRST = 1500, SH_INPUT_END = 1600, SH_OBSERVE_FIRST = 1600, SH_OBSERVE_END = 1700,
        SH_CUSTOM_FIRST = 1700, SH_CUSTOM_END = 1800, SH_WINDOW_FIRST = 1800, SH_WINDOW_END = 1900, SH_FRAMES_FIRST = 1900, SH_FRAMES_END = 2000 };
+
+/* the natives of URL and URLSearchParams (url.c), of the interfaces that are lists of pairs (pairs.c), of
+   Location (location.c), and a link's toString (links.c) */
+enum { SH_URL_FIRST = 2300, SH_URL_END = 2370, SH_PAIRS_FIRST = 2370, SH_PAIRS_END = 2380, SH_LOCATION_FIRST = 2380, SH_LOCATION_END = 2440,
+       SH_LINK_STRING = 2440 };
 
 /* an event's flags, in its a slot */
 #define EV_STOP 1u
@@ -151,10 +156,30 @@ void script_base_moved(js_vm *vm, uint32_t x);
 void script_base_keep(js_vm *vm, uint32_t script, const char *url, size_t n);
 uint32_t script_import_base(js_vm *vm, uint32_t script);
 /* the members of nodes that are URLs, in script.c's table of names from HA_BASEURI on in this order
-   (href, src, action and data are there before them); read, and set: handled when x has one */
-enum { LN_BASEURI = 1, LN_URL, LN_DOCUMENTURI, LN_CURRENTSRC, LN_FORMACTION, LN_CITE, LN_POSTER, LN_HREF, LN_SRC, LN_ACTION, LN_DATA };
+   (href, src, action and data are there before them), then the parts of a link's (LN_PART and URL_PROTOCOL ...
+   of src/net/url.h); read, and set: handled when x has one. And a link's toString called */
+enum { LN_BASEURI = 1, LN_URL, LN_DOCUMENTURI, LN_CURRENTSRC, LN_FORMACTION, LN_CITE, LN_POSTER, LN_TOSTRING, LN_HREF, LN_SRC, LN_ACTION, LN_DATA,
+       LN_PART = 32 };
 jv script_link_get(js_vm *vm, uint32_t x, uint32_t ln, int *handled);
 int script_link_set(js_vm *vm, uint32_t x, uint32_t ln, jv v, int *handled);
+jv script_link_string(js_vm *vm, jv thisv);
+
+/* ---- location.c's: Location, window.location and document.location ---- */
+void script_location_setup(js_vm *vm);
+jv script_location_call(js_vm *vm, uint32_t id, jv thisv, uint32_t args, uint32_t argc, int *handled);
+/* ---- url.c's: URL and URLSearchParams, with a page or without one (ambitious js) ----
+   a URLSearchParams's pairs, an array, from its member *first on: a name, its value, the next name */
+void script_url_setup(js_vm *vm);
+jv script_url_call(js_vm *vm, uint32_t id, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
+uint32_t script_params_pairs(js_vm *vm, uint32_t o, uint32_t *first);
+/* ---- pairs.c's: the interfaces that are lists of pairs: entries, keys, values and forEach, live ----
+   the members given to the prototype p of the objects of a kind (HK_PARAMS, HK_HEADERS, HK_FORMDATA);
+   and what a Headers and a FormData are asked for, their pairs in turn in an array: each counts its
+   changes in the host's pairs_rev */
+void script_pairs_setup(js_vm *vm, uint32_t kind, uint32_t p);
+jv script_pairs_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled);
+uint32_t script_headers_pairs(js_vm *vm, uint32_t o);
+uint32_t script_formdata_pairs(js_vm *vm, uint32_t o);
 
 /* ---- input.c's: events of the user's, focus, forms, navigation ---- */
 void script_input_setup(js_vm *vm);

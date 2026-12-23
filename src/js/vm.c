@@ -2960,6 +2960,14 @@ static jv js_new_fail(js_vm *vm, jv fn) {
     return JV_HOLE;
 }
 
+/* what a native constructor made, for the class that extends it (super() reaching Error, Array, Map, URL): the object
+   takes new.target's prototype */
+static jv js_new_derived(js_vm *vm, jv fn, jv newt, jv r) {
+    if (!jv_is_obj(newt) || newt == fn || !jv_is_obj(r) || vm->throwing) return r;
+    jv p = js_ctor_proto(vm, newt);
+    if (!vm->throwing && jv_is_obj(p) && vm->objs[jv_idx(r)].proto != jv_idx(p)) js_set_proto(vm, jv_idx(r), jv_idx(p));
+    return r;
+}
 /* a call of a function that is not a closure: a native's, or a bound one's */
 static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc, jv newt) {
     uint32_t o = jv_idx(fn);
@@ -2971,17 +2979,11 @@ static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc
         uint32_t id = vm->objs[o].a;
         if (id >= JS_HOST_NATIVES) {
             int handled = 0;
+            vm->host_new = newt;
             jv r = js_host_call(vm, id, fn, thisv, args, argc, &handled);
-            if (handled) return r;
+            if (handled) return js_new_derived(vm, fn, newt, r);
         }
-        jv r = js_native_call(vm, id, fn, thisv, args, argc, newt);
-        /* a class extending a native (super() reaching Error, Array, Map): the object the
-           native made takes new.target's prototype */
-        if (jv_is_obj(newt) && newt != fn && jv_is_obj(r) && !vm->throwing) {
-            jv p = js_ctor_proto(vm, newt);
-            if (!vm->throwing && jv_is_obj(p) && vm->objs[jv_idx(r)].proto != jv_idx(p)) js_set_proto(vm, jv_idx(r), jv_idx(p));
-        }
-        return r;
+        return js_new_derived(vm, fn, newt, js_native_call(vm, id, fn, thisv, args, argc, newt));
     }
     return js_call_bound(vm, o, args, argc, newt, newt != JV_UNDEF);
 }

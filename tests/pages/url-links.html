@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<title>the links' parts</title>
+<base href="/dir/x/y.html">
+<a id=a href="at/page.html?q=1#f">a</a><a id=n>n</a><map name=m><area id=r href="//user:pa%20ss@other.test:81/p?q#h"></map><a id=m href="mailto:x@y?z">m</a><a id=b href="http://[">b</a><a id=e href="">e</a><link id=l href="z.css"><svg><a id=s href="q"/></svg>
+<form id=f></form>
+<script>
+// a and area: the parts of the URL they name, read and set, as Chromium has them (HTML's HTMLHyperlinkElementUtils);
+// what is no URL, as Chromium writes it in its messages and in form.action
+const log = (...x) => console.log(...x), $ = (id) => document.getElementById(id);
+const keys = ['href', 'origin', 'protocol', 'username', 'password', 'host', 'hostname', 'port', 'pathname', 'search', 'hash'], parts = (u) => keys.map((k) => k + '=' + (k === 'port' && u[k] === location.port ? 'the page\'s' : u[k])).join(' | ');
+for (const id of ['a', 'n', 'r', 'm', 'b', 'e']) log(id, parts($(id)), '[' + $(id) + ']', $(id).toString() === $(id).href);
+log($('l').protocol, $('l').host, $('l').pathname, $('f').hash, document.body.search);
+const a = $('a'); for (const [k, v] of [['protocol', 'https'], ['username', 'u:'], ['password', 'p@'], ['host', 'h.test:8080'], ['hostname', 'n.test'], ['port', '81'], ['port', ''], ['pathname', 'new path/x'], ['search', 'k=v w'], ['hash', 'top'], ['hash', ''], ['search', ''], ['search', null], ['port', 99999], ['port', 443], ['protocol', 'foo'], ['host', '['], ['hash', undefined]]) { a[k] = v; log(k, v, a.href, a.getAttribute('href')); }
+for (const id of ['n', 'b', 'm', 'e', 'r']) { const x = $(id); for (const [k, v] of [['host', 'q'], ['pathname', 'w'], ['hash', 'z'], ['username', 'me'], ['protocol', 'https']]) { if (id === 'm' && k === 'protocol') continue; x[k] = v; log(id, k, x.href, x.getAttribute('href')); } }
+a.href = 'other'; log(a.href, a.pathname, a.getAttribute('href')); a.origin = 'x'; log(a.origin); try { a.hash = Symbol('x'); } catch (e) { log(e.name, e.message); } try { a.pathname = { toString() { return '/of/an object'; } }; log(a.href); } catch (e) { log(e.name, e.message); }
+const c = document.createElement('a'); log('[' + c.href + ']', '[' + c.protocol + ']', '[' + c.host + ']', '[' + c + ']'); c.href = '/x/y?z'; log(c.host === location.host, c.pathname, c.search, c.protocol, c.port === location.port, c.origin === location.origin);
+c.href = 'https://u:p@h:444/%7e/../a b?q r#s t'; log(parts(c)); c.href = 'http://h:80/'; log('[' + c.port + ']', c.host); c.href = 'HTTP://EXAMPLE.com'; log(c.href, c.pathname); c.href = 'file:///etc/x'; log(c.origin, '[' + c.host + ']', c.protocol); c.href = 'data:x,y#z'; log(parts(c)); c.href = 'blob:http://a/b'; log(c.origin);
+log(Object.keys(c).length, c.getAttribute('protocol')); c.setAttribute('hash', 'x'); log('[' + c.hash + ']', c.href);
+// the way a router finds what an address names, and whether it is of the page's origin
+const same = (href) => { const x = document.createElement('a'); x.setAttribute('href', href); return x.protocol === location.protocol && x.host === location.host ? x.pathname + x.search + x.hash : 'elsewhere: ' + x.host; };
+log(same('../up?x=1#y'), same('//cdn.test/z'), same('?only'), same('#frag'), same(''), same('/%7euser/a%2Fb'));
+const f = $('f');
+for (const s of ['http://[/a b/../c?d e#f g', 'http://u:p q@[:80/x', 'http://h:99999/a/../b', 'http://a:b/c', '//[/x', '\\\\[\\x y', 'http://a<b|c>/x', 'ws://[', 'http://@/x', 'http://:80/x', 'http://a^b:80/x?', 'http://a^b:80/x#', 'http://a^b:0080?q', 'http://a^b#z', ' http://a^\n\tb/ ', 'http://1.2.3.4.5/x', 'http://1.2.3.256/x', 'http://[::1/x', 'http://[::g]/x', 'http://a@b@[/x', 'http://a%00b/']) {
+  let m = 'fine'; try { history.pushState(0, '', s); } catch (e) { m = (e.message.match(/with URL '(.*)' cannot be created/s) || [0, e.message])[1]; }
+  let l = 'went'; try { location.replace(s); } catch (e) { l = (e.message.match(/'Location': '(.*)' is not a valid/s) || [0, e.message])[1]; }
+  f.setAttribute('action', s);
+  log(JSON.stringify(s), '|' + m + '|', l === m ? '=' : l, f.action === m ? '=' : f.action);
+}
+try { history.pushState(0, '', 'http://other.test/x'); } catch (e) { log(e.name, e.message, e instanceof DOMException); } try { history.replaceState(0, '', 'http://[/'); } catch (e) { log(e.name, e.message); }
+setTimeout(() => log('done'), 30);
+</script>

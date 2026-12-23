@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<meta charset=utf-8>
+<title>location</title>
+<body>
+<script>
+// Location as Chromium has it: the same object of window and document, its members its own, what each refuses and with
+// which words, its fragment changed in place, popstate and hashchange
+const log = (...x) => console.log(...x);
+const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, e.name + ': ' + e.message, e instanceof DOMException); } };
+const keys = ['href', 'origin', 'protocol', 'host', 'hostname', 'port', 'pathname', 'search', 'hash'], parts = (u) => keys.map((k) => k + '=' + (k === 'port' ? u.host === u.hostname + ':' + u.port : u[k])).join(' | ');
+const own = (o, k) => { const d = Object.getOwnPropertyDescriptor(o, k); return d ? String(k) + ':' + (d.get ? d.get.name + ',' + (d.set ? d.set.name : d.set) : d.value === undefined ? d.value : d.value.name + d.value.length) + ',' + d.enumerable + d.configurable + d.writable : String(k) + ' none'; };
+log(document.location === window.location, document.location === location, typeof document.location, Object.prototype.toString.call(document.location), location.valueOf() === location);
+log(parts(location)); log(location + '', location.toString(), `${location}` === location.href, location == location.href, JSON.stringify({ location }).replace(/"port":"\d+"/, 'its port'));
+log(Object.keys(location).join()); log(Object.getOwnPropertyNames(location).join()); log(Object.getOwnPropertySymbols(location).map(String).join());
+log(Object.getOwnPropertyNames(location).map((k) => own(location, k)).join(' ')); log(own(location, Symbol.toPrimitive), own(location, 'valueOf'));
+log(own(window, 'location'), own(document, 'location'), own(Document.prototype, 'location'), Object.getOwnPropertyNames(Location.prototype).join());
+for (const bad of ['http://[/', 'HTTP://A^B/C?x#y', 'https://u:p@h:99999/x', 'http://%zz']) {
+  t('window.location', () => { window.location = bad; }); t('document.location', () => { document.location = bad; }); t('location.href', () => { location.href = bad; });
+  t('assign', () => location.assign(bad)); t('replace', () => location.replace(bad));
+}
+t('protocol 1', () => { location.protocol = '1:'; }); t('protocol empty', () => { location.protocol = ''; }); t('protocol a b', () => { location.protocol = 'a b'; });
+t('assign none', () => location.assign()); t('replace none', () => location.replace()); t('illegal', () => location.assign.call({}, 'x'));
+t('illegal get', () => Object.getOwnPropertyDescriptor(location, 'href').get.call({})); t('illegal set', () => Object.getOwnPropertyDescriptor(location, 'href').set.call({}, 'x')); t('illegal toString', () => location.toString.call({}));
+t('origin', () => { location.origin = 'x'; return location.origin; }); t('strict origin', () => { 'use strict'; location.origin = 'x'; }); t('strict assign', () => { 'use strict'; location.assign = 5; }); t('strict delete', () => { 'use strict'; delete location.assign; });
+t('delete', () => delete location.href); t('define', () => Object.defineProperty(location, 'href', { value: 1 })); t('href=symbol', () => { location.href = Symbol('x'); }); t('hash=symbol', () => { location.hash = Symbol('s'); }); t('expando', () => { location.mine = 5; return location.mine + Object.keys(location).join().slice(-10); });
+const o = location.ancestorOrigins; t('ancestorOrigins', () => o.length + ' ' + o[0] + ' ' + o.item(0) + ' ' + o.contains('x') + ' ' + Object.getOwnPropertyNames(DOMStringList.prototype).join() + ' ' + (o === location.ancestorOrigins) + Object.prototype.toString.call(o)); t('item', () => o.item()); t('contains', () => o.contains());
+t('Location()', () => Location()); t('new Location()', () => new Location()); t('typeof', () => typeof Location + Location.length + Location.name + (location instanceof Location) + Object.prototype.toString.call(Location.prototype)); t('its prototype', () => Object.getPrototypeOf(location) === Location.prototype);
+t('another prototype', () => { Object.setPrototypeOf(location, null); }); t('the same prototype', () => Object.setPrototypeOf(location, Location.prototype) === location);
+for (const h of ['', '#', 'a b"<>`\u00e9', '##x', '#', '']) t('hash ' + JSON.stringify(h), () => { location.hash = h; return location.href + ' [' + location.hash + ']'; });
+let n = 0; addEventListener('hashchange', (e) => { log('hashchange', ++n, e.oldURL, e.newURL, location.hash); }); addEventListener('popstate', (e) => { log('popstate', location.hash, e.state); });
+t('the same hash', () => { location.hash = 'q'; location.hash = 'q'; location.hash = '#q'; return location.href; }); t('the same href', () => { location.href = '#q'; location.assign('#q'); return location.href + history.length; });
+document.location = '#two'; log(location.href); window.location = '#three'; log(location.hash); location = '#four'; log(document.location.hash); location.replace('#five'); log(location.hash, history.length);
+history.pushState({ s: 1 }, '', '?pushed'); log(location.search, location.hash, document.URL === location.href); history.replaceState(null, '', new URL('#six', location)); log(location.href); history.pushState(0, '', '//[/x') === 0;
+</script>
+<script>
+document.querySelector('script').location = 5; log(document.querySelector('script').location, location.hash);
+</script>
+<iframe srcdoc="<script>console.log(location.ancestorOrigins.length, location.ancestorOrigins[0], location.origin, location.host + '|', location.protocol, location.pathname, document.location === location, location.href, JSON.stringify(location.ancestorOrigins))</script>"></iframe>
+<script>setTimeout(() => { log('at the end', location.href, n); log('done'); }, 60);</script>
