@@ -144,6 +144,10 @@ int script_listened(js_vm *vm, uint32_t target);
 /* document.open(): the document's and the window's listeners gone (all); else those of the nodes destroyed. What an
    object that died listened with (the collector's hook) */
 void script_events_clear(js_vm *vm, int all);
+/* a listener's record, a fact of the page: dropped (on 0) while its node is outside the page, made again when it is back */
+void script_listener_fact(js_vm *vm, uint32_t i, int on);
+/* the nodes outside the page destroyed, but those a session's scripts may use again (src/script/keep.c) */
+void script_keep(js_vm *vm);
 void script_events_dead(js_vm *vm, const uint8_t *live);
 /* the listener at a place of the store of that number (serial) removed; that one gone, the one its target has since of that
    type, callback and options */

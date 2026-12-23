@@ -917,7 +917,10 @@ static uint32_t show_page(const session *s, uint32_t pr, dom_document *d, html_p
         if (scripts) script_run_load(vm, -1);
         script_frames_run(&fs->tab, page_horizon());
         if (scripts) page_clicks(d, vm);
-        for (uint32_t k = 0; k < fs->tab.n; k++) script_settle(&fs->vm[k]);
+        for (uint32_t k = 0; k < fs->tab.n; k++) {
+            fs->vm[k].host->stays = vm->host->stays;
+            script_settle(&fs->vm[k]);
+        }
     } else if (scripts) {
         script_run_load(vm, page_horizon());
         page_clicks(d, vm);
@@ -976,7 +979,12 @@ static int write_page_snapshot(const dom_document *d, const html_parser *p, cons
     own FILE *f = fopen(path, "w");
     if (!f) return 0;
     defer(f) { fclose(f); }
-    dom_export(d, f);
+    if (dom_has_loose(d)) {
+        /* what a session's scripts keep outside the page is no fact of it */
+        dom_document page;
+        dom_page_only(&page, d);
+        dom_export(&page, f);
+    } else dom_export(d, f);
     html_export(p, f);
     css_export(st, f);
     layout_export(lt, f);
@@ -1632,6 +1640,7 @@ static void session_restore(session *s, const char *name, vector<tab_rec> *tabs,
 static int session_page(session *s, vector<tab_rec> *tabs, vector<entry_rec> *entries, vector<click_rec> *clicks, vector<char> *pool,
                         uint32_t *cur, FILE *in, int echo) {
     PAGE_STORES;
+    hs.stays = 1;
     int loaded = 0, dirty = 1;
     char snap[700], out[700], line[8192], url[4200];
     session_path(s, "page.pl", snap, sizeof snap);

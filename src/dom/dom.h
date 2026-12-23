@@ -119,5 +119,9 @@ static inline int dom_checkedness(const dom_document *d, uint32_t x, int has_att
    roots at their own indexes and offsets, its id and its revision, into to (empty, or a copy
    made before, whose buffers are used again); not its log nor its changes' details */
 void dom_copy(dom_document *to, const dom_document *from);
+/* whether any node is in no tree of the page's: a further document's, or in none; and a copy of the page's trees alone, at
+   from's revision, for its facts */
+int dom_has_loose(const dom_document *d);
+void dom_page_only(dom_document *to, const dom_document *from);
 
 #endif

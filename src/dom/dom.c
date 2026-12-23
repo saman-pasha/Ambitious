@@ -112,6 +112,18 @@ void dom_copy(dom_document *to, const dom_document *from) {
     to->revision = from->revision;
 }
 
+int dom_has_loose(const dom_document *d) {
+    for (uint32_t x = 2; x < d->node_len; x++)
+        if (d->node[x].live && !d->node[x].parent && (!d->node[x].host || d->node[x].kind == DOM_NODE_KIND_DOCUMENT)) return 1;
+    return 0;
+}
+void dom_page_only(dom_document *to, const dom_document *from) {
+    dom_copy(to, from);
+    for (uint32_t x = 2; x < to->node_len; x++) if (to->node[x].live && !to->node[x].parent) dom_destroy(to, node_handle(to, x));
+    to->mutation_len = 0;
+    to->revision = from->revision;
+}
+
 /* the details of the changes kept from now on: the details' table begun (its first record
    says so; a change's record follows its own) */
 dom_status dom_keep_details(dom_document *d) {

@@ -39,6 +39,7 @@ amb_interface(script);
 #define SL_PASSIVE 8u
 #define SL_HANDLER 16u
 #define SL_ATTR 32u
+#define SL_UNTOLD 64u           /* its node is outside the page: it has no record now */
 #define SL_UNSAID 128u         /* its options say nothing of passive: never a kept listener's */
 /* a step's: its target is the event's as it is seen there (the event's own, or the host of its tree); it is in a shadow
    tree; the root of a closed one; a slot of a closed one the step before is assigned to */
@@ -215,6 +216,23 @@ static uint32_t ev_record(js_vm *vm, uint32_t target, uint32_t type, int capture
     h->rt->listener[l.index].run = vm->cur_run;
     h->rt->listener[l.index].capture = (uint8_t)(capture ? 1 : 0);
     return l.index;
+}
+
+void script_listener_fact(js_vm *vm, uint32_t i, int on) {
+    struct js_host *h = vm->host;
+    sh_lsn l = h->lsn[i];
+    if (!on && l.rec) {
+        if (h->rt->listener[l.rec].live) listener_free(h->rt, listener_handle(h->rt, l.rec));
+        h->lsn[i].rec = 0;
+        h->lsn[i].flags |= SL_UNTOLD;
+    } else if (on && (l.flags & SL_UNTOLD)) {
+        uint32_t run = vm->cur_run;
+        vm->cur_run = l.run;
+        uint32_t rec = ev_record(vm, l.target, l.type, (l.flags & SL_CAPTURE) != 0);
+        vm->cur_run = run;
+        h->lsn[i].rec = rec;
+        h->lsn[i].flags &= ~SL_UNTOLD;
+    }
 }
 
 /* ---- addEventListener, removeEventListener ---- */
