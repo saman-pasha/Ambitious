@@ -4271,7 +4271,12 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (r > 0) return out;
     }
     if (id >= N_SP_CHARAT && id <= N_SP_SEARCH) {
-        if (jv_is_nullish(thisv) || thisv == JV_HOLE) return called_on_nothing(vm, "String.prototype.", callee);
+        if (jv_is_nullish(thisv) || thisv == JV_HOLE) {
+            /* V8's words have these two by their old names */
+            if (id == N_SP_TRIMSTART) return js_throw_msg(vm, vm->type_error_proto, "String.prototype.trimLeft called on null or undefined");
+            if (id == N_SP_TRIMEND) return js_throw_msg(vm, vm->type_error_proto, "String.prototype.trimRight called on null or undefined");
+            return called_on_nothing(vm, "String.prototype.", callee);
+        }
         uint32_t s = this_str(vm, thisv);
         if (!s) return JV_HOLE;
         uint32_t n = vm->strs[s].len;
@@ -5242,9 +5247,9 @@ void js_builtins_init(js_vm *vm) {
         js_define(vm, p, A_CONSTRUCTOR, jv_obj(c), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
         js_define(vm, p, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_atom_ascii(vm, fkinds[i])), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
     }
-    defn(vm, fp, "call", N_FP_CALL, 1);
     defn(vm, fp, "apply", N_FP_APPLY, 2);
     defn(vm, fp, "bind", N_FP_BIND, 1);
+    defn(vm, fp, "call", N_FP_CALL, 1);
     defn(vm, fp, "toString", N_FP_TOSTRING, 0);
     vm->has_instance_fn = js_native_new(vm, N_FP_HASINSTANCE, js_atom_ascii(vm, "[Symbol.hasInstance]"), 1);
     js_define(vm, fp, JS_SYM_KEY | JSYM_HAS_INSTANCE, jv_obj(vm->has_instance_fn), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY | JS_SHAPE_FIXED);

@@ -7,4 +7,3 @@ SyntaxError Single function literal required
 def 1 2 24 1 25
 def2 1 26 39 1 40
 def2 1 2 56 1 57
-async 

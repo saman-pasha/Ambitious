@@ -3672,6 +3672,14 @@ static uint32_t p_export_decl(CC, uint32_t line, uint32_t start) {
         return n;
     }
     /* a declaration: each name it declares exported as itself */
+    if (is_kw(cc, K_ASYNC)) {
+        /* async and no function after it on its line: V8 has read async, and names it */
+        jtok t0 = cc->tok, p0 = cc->prev;
+        uint32_t pos0 = cc->pos, line0 = cc->line;
+        lx(CCA);
+        if (cc->tok.nl || !is_kw(cc, K_FUNCTION)) { cc_error(cc, line, "Unexpected token 'async'"); return node(cc, N_EMPTY, line); }
+        cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
+    }
     if (!is_decl_start(CCA) && !is_kw(cc, K_FUNCTION) && !is_kw(cc, K_ASYNC) && !is_kw(cc, K_CLASS)) {
         /* V8 names the export (its parser's current token), not what follows it */
         cc_error(cc, line, "Unexpected token 'export'");
@@ -4031,7 +4039,7 @@ static uint32_t p_stmt_in(CC) {
             if (decl) {
                 /* at a module's top level alone; elsewhere V8 names export, and reads import as an import
                    expression, which the token after it ends */
-                int top = cc->mode == JS_CC_MODULE && cc->cur_fn == 0 && cc->cur_scope == 0;
+                int top = cc->mode == JS_CC_MODULE && cc->cur_fn == 0 && cc->cur_scope == 0 && ss == SS_NONE;
                 if (!top && a == cc->kw[K_EXPORT]) { cc_error(cc, line, "Unexpected token 'export'"); return node(cc, N_EMPTY, line); }
                 if (cc->mode != JS_CC_MODULE) { cc_error(cc, line, "Cannot use import statement outside a module"); return node(cc, N_EMPTY, line); }
                 if (!top) { lx(CCA); unexpected(CCA); return node(cc, N_EMPTY, line); }

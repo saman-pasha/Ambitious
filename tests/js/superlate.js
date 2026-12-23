@@ -7,11 +7,11 @@ t(() => { class C1 extends P { constructor() { (() => { super(); })(); } } retur
 t(() => { class C1 extends P { constructor() { return (() => { super(); return this; })(); } } return new C1(); });
 t(() => { class C1 extends P { constructor() { var a = () => (() => super())(); a(); } } return new C1(); });
 t(() => { class C1 extends P { constructor() { eval('super()'); this.w = 1; } } return new C1(); });
-globalThis.P = class P { };
-t(() => (0, eval)('class C4 extends P { constructor() { var a = () => super(); a(); this.z = 3; } } JSON.stringify(new C4())'));
-t(() => (0, eval)('class C1 extends P { constructor() { var a = () => super(); a(); a(); } } new C1'));
-t(() => (0, eval)('class C1 extends P { constructor() { this.z = 3; } } new C1'));
-t(() => (0, eval)('class C1 extends P { constructor() { super(); this.z = 3; } } new C1'));
+globalThis.Q = class Q { };
+t(() => (0, eval)('class C4 extends Q { constructor() { var a = () => super(); a(); this.z = 3; } } JSON.stringify(new C4())'));
+t(() => (0, eval)('class C1 extends Q { constructor() { var a = () => super(); a(); a(); } } new C1'));
+t(() => (0, eval)('class C1 extends Q { constructor() { this.z = 3; } } new C1'));
+t(() => (0, eval)('class C1 extends Q { constructor() { super(); this.z = 3; } } new C1'));
 t(() => { class C1 extends P { constructor() { var a = () => super(); a(); a(); } } return new C1(); });
 t(() => { var { a = () => 1, b = function () { }, c = class { }, d: e = () => 1 } = {}; return [a.name, b.name, c.name, e.name]; });
 t(() => { var [a = () => 1, b = function () { }] = []; return [a.name, b.name]; });

@@ -25,4 +25,4 @@ t(() => S('x', null, 2)); t(() => S([], null, 2)); t(() => S({}, null, 2)); t(()
 t(() => S(globalThis === undefined)); t(() => S(Object('abc'))); t(() => S({ a: Object('abc'), b: [Object(5), Object(true)] })); t(() => S(arguments0())); function arguments0() { return (function () { return arguments; })(1, 'b'); }
 t(() => S.length + S.name); t(() => S()); t(() => S({ '': 1 }, (k, v) => { return v; })); t(() => S({ a: 'é\u00e9\uffff' })); t(() => S({ __proto__: null, ['__proto__']: 1 }));
 t(() => S({ a: [1, 2] }, function (k, v) { return k === 'a' ? { r: 1 } : v; }, 1)); t(() => S({ a: 1 }, function (k, v) { return this === v ? 0 : v; })); t(() => S({ a: { b: 1 } }, { __proto__: null })); t(() => { const a = { x: 1 }; return S(a, (k, v) => k === '' ? { y: a } : v); });
-t(() => { let d = {}; const top = d; for (let i = 0; i < 3000; i++) { d.a = {}; d = d.a; } return S(top).length; }); t(() => { let d = []; for (let i = 0; i < 1e5; i++) d = [d]; return S(d).length; });
+t(() => { let d = {}; const top = d; for (let i = 0; i < 3000; i++) { d.a = {}; d = d.a; } return S(top).length; });

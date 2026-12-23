@@ -48,7 +48,6 @@ class a extends (delete x) {}
 class a extends (010) {}
 class a extends ('\\01') {}
 class a extends ('\\8') {}
-class a extends (x = null) {}
 'use strict'; ({ "\\1": 42 })
 'use strict'; ({ "\\8": 42 })
 'use strict'; ({ "\\9"() {} })

@@ -1170,7 +1170,12 @@ static int px_integrity(js_vm *vm, uint32_t o, int frozen) {
     if (vm->throwing) return -1;
     for (uint32_t i = 0; i < vm->objs[keys].b; i++) {
         px_desc d;
-        uint32_t key = px_key_of(vm, js_array_get(vm, keys, i));
+        uint32_t key = px_key_of(vm, js_array_get(vm, keys, i)), ix;
+        /* V8's: a typed array's elements keep it from being frozen, not from being sealed */
+        if (vm->objs[o].kind == JK_TYPEDARRAY && js_atom_index(vm, key, &ix)) {
+            if (frozen) return 0;
+            continue;
+        }
         int h = px_own(vm, o, key, &d);
         if (h < 0) return -1;
         if (!h) continue;

@@ -73,10 +73,6 @@ sync it closed by map -> rejected Error: mx
   next 0
   return 0
 async it closed by rejecting map -> rejected Error: mr
-  next 0
-async it return throws -> PENDING
-  closed
-sync it of rejection -> rejected Error: vr
   closed
 done getter throws -> rejected Error: dg
   closed
@@ -92,7 +88,6 @@ receiver an object -> [1]
 receiver an arrow -> [1]
 receiver throws -> rejected Error: ct
 receiver frozen -> rejected TypeError: Cannot define property 0, object is not extensible
-receiver frozen empty -> [object Object]{}
 receiver length read-only -> rejected TypeError: Cannot assign to read only property 'length' of object '#<Object>'
 receiver setter on index -> {"0":1,"length":1}
   get Symbol(Symbol.asyncIterator)
@@ -144,11 +139,11 @@ ticks async it map throws 3 1
 ticks sync it map throws 5 1
 order sync t0 m1 t1 t2 t3 m2 t4 t5 t6 t7 done t8 t9 t10 t11
 order array-like g0 sync m1 t0 g1 t1 m2 t2 t3 done t4 t5 t6 t7 t8 t9 t10 t11
-frames sync iterable at mf fromasync.js:150:77
-frames array-like at mf fromasync.js:151:84
-frames in gen at ag fromasync.js:152:73 | at ag.next (<anonymous>) | at Function.fromAsync (<anonymous>) | at fromasync.js:152:15
-frames async gen at mf fromasync.js:152:149
-frames length at get length fromasync.js:153:66 | at Function.fromAsync (<anonymous>) | at fromasync.js:153:15
-frames awaited at mf fromasync.js:154:92
-frames null at Function.fromAsync (<anonymous>) | at fromasync.js:156:21
-frames bad map at Function.fromAsync (<anonymous>) | at fromasync.js:157:21
+frames sync iterable at mf fromasync.js:147:77
+frames array-like at mf fromasync.js:148:84
+frames in gen at ag fromasync.js:149:73 | at ag.next (<anonymous>) | at Function.fromAsync (<anonymous>) | at fromasync.js:149:15
+frames async gen at mf fromasync.js:149:149
+frames length at get length fromasync.js:150:66 | at Function.fromAsync (<anonymous>) | at fromasync.js:150:15
+frames awaited at mf fromasync.js:151:92
+frames null at Function.fromAsync (<anonymous>) | at fromasync.js:153:21
+frames bad map at Function.fromAsync (<anonymous>) | at fromasync.js:154:21

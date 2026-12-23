@@ -1,0 +1,362 @@
+anchor => TypeError: String.prototype.anchor called on null or undefined | at anchor (<anonymous>)
+anchor == anchor ;  ;  ; false ; true
+at => TypeError: String.prototype.at called on null or undefined | at at (<anonymous>)
+at == at ;  ;  ; false ; true
+big => TypeError: String.prototype.big called on null or undefined | at big (<anonymous>)
+big == big ;  ;  ; false ; true
+blink => TypeError: String.prototype.blink called on null or undefined | at blink (<anonymous>)
+blink == blink ;  ;  ; false ; true
+bold => TypeError: String.prototype.bold called on null or undefined | at bold (<anonymous>)
+bold == bold ;  ;  ; false ; true
+charAt => TypeError: String.prototype.charAt called on null or undefined | at charAt (<anonymous>)
+charAt == charAt ;  ;  ; false ; true
+charCodeAt => TypeError: String.prototype.charCodeAt called on null or undefined | at charCodeAt (<anonymous>)
+charCodeAt == charCodeAt ;  ;  ; false ; true
+codePointAt => TypeError: String.prototype.codePointAt called on null or undefined | at codePointAt (<anonymous>)
+codePointAt == codePointAt ;  ;  ; false ; true
+concat => TypeError: String.prototype.concat called on null or undefined | at concat (<anonymous>)
+concat == concat ;  ;  ; false ; true
+endsWith => TypeError: String.prototype.endsWith called on null or undefined | at endsWith (<anonymous>)
+endsWith == endsWith ;  ;  ; false ; true
+fixed => TypeError: String.prototype.fixed called on null or undefined | at fixed (<anonymous>)
+fixed == fixed ;  ;  ; false ; true
+fontcolor => TypeError: String.prototype.fontcolor called on null or undefined | at fontcolor (<anonymous>)
+fontcolor == fontcolor ;  ;  ; false ; true
+fontsize => TypeError: String.prototype.fontsize called on null or undefined | at fontsize (<anonymous>)
+fontsize == fontsize ;  ;  ; false ; true
+includes => TypeError: String.prototype.includes called on null or undefined | at includes (<anonymous>)
+includes == includes ;  ;  ; false ; true
+indexOf => TypeError: String.prototype.indexOf called on null or undefined | at String.indexOf (<anonymous>)
+indexOf == String.indexOf ;  ;  ; false ; true
+isWellFormed => TypeError: String.prototype.isWellFormed called on null or undefined | at isWellFormed (<anonymous>)
+isWellFormed == isWellFormed ;  ;  ; false ; true
+italics => TypeError: String.prototype.italics called on null or undefined | at italics (<anonymous>)
+italics == italics ;  ;  ; false ; true
+lastIndexOf => TypeError: String.prototype.lastIndexOf called on null or undefined | at lastIndexOf (<anonymous>)
+lastIndexOf == lastIndexOf ;  ;  ; false ; true
+link => TypeError: String.prototype.link called on null or undefined | at link (<anonymous>)
+link == link ;  ;  ; false ; true
+localeCompare => TypeError: String.prototype.localeCompare called on null or undefined | at localeCompare (<anonymous>)
+localeCompare == localeCompare ;  ;  ; false ; true
+match => TypeError: String.prototype.match called on null or undefined | at match (<anonymous>)
+match == match ;  ;  ; false ; true
+matchAll => TypeError: String.prototype.matchAll called on null or undefined | at matchAll (<anonymous>)
+matchAll == matchAll ;  ;  ; false ; true
+normalize => TypeError: String.prototype.normalize called on null or undefined | at normalize (<anonymous>)
+normalize == normalize ;  ;  ; false ; true
+padEnd => TypeError: String.prototype.padEnd called on null or undefined | at padEnd (<anonymous>)
+padEnd == padEnd ;  ;  ; false ; true
+padStart => TypeError: String.prototype.padStart called on null or undefined | at padStart (<anonymous>)
+padStart == padStart ;  ;  ; false ; true
+repeat => TypeError: String.prototype.repeat called on null or undefined | at repeat (<anonymous>)
+repeat == repeat ;  ;  ; false ; true
+replace => TypeError: String.prototype.replace called on null or undefined | at replace (<anonymous>)
+replace == replace ;  ;  ; false ; true
+replaceAll => TypeError: String.prototype.replaceAll called on null or undefined | at replaceAll (<anonymous>)
+replaceAll == replaceAll ;  ;  ; false ; true
+search => TypeError: String.prototype.search called on null or undefined | at search (<anonymous>)
+search == search ;  ;  ; false ; true
+slice => TypeError: String.prototype.slice called on null or undefined | at slice (<anonymous>)
+slice == slice ;  ;  ; false ; true
+small => TypeError: String.prototype.small called on null or undefined | at small (<anonymous>)
+small == small ;  ;  ; false ; true
+split => TypeError: String.prototype.split called on null or undefined | at split (<anonymous>)
+split == split ;  ;  ; false ; true
+startsWith => TypeError: String.prototype.startsWith called on null or undefined | at startsWith (<anonymous>)
+startsWith == startsWith ;  ;  ; false ; true
+strike => TypeError: String.prototype.strike called on null or undefined | at strike (<anonymous>)
+strike == strike ;  ;  ; false ; true
+sub => TypeError: String.prototype.sub called on null or undefined | at sub (<anonymous>)
+sub == sub ;  ;  ; false ; true
+substr => TypeError: String.prototype.substr called on null or undefined | at substr (<anonymous>)
+substr == substr ;  ;  ; false ; true
+substring => TypeError: String.prototype.substring called on null or undefined | at substring (<anonymous>)
+substring == substring ;  ;  ; false ; true
+sup => TypeError: String.prototype.sup called on null or undefined | at sup (<anonymous>)
+sup == sup ;  ;  ; false ; true
+toLocaleLowerCase => TypeError: String.prototype.toLocaleLowerCase called on null or undefined | at String.toLocaleLowerCase (<anonymous>)
+toLocaleLowerCase == String.toLocaleLowerCase ;  ;  ; false ; true
+toLocaleUpperCase => TypeError: String.prototype.toLocaleUpperCase called on null or undefined | at toLocaleUpperCase (<anonymous>)
+toLocaleUpperCase == toLocaleUpperCase ;  ;  ; false ; true
+toLowerCase => TypeError: String.prototype.toLowerCase called on null or undefined | at String.toLowerCase (<anonymous>)
+toLowerCase == String.toLowerCase ;  ;  ; false ; true
+toString => TypeError: String.prototype.toString requires that 'this' be a String | at toString (<anonymous>)
+toString == toString ;  ;  ; false ; true
+toUpperCase => TypeError: String.prototype.toUpperCase called on null or undefined | at toUpperCase (<anonymous>)
+toUpperCase == toUpperCase ;  ;  ; false ; true
+toWellFormed => TypeError: String.prototype.toWellFormed called on null or undefined | at toWellFormed (<anonymous>)
+toWellFormed == toWellFormed ;  ;  ; false ; true
+trim => TypeError: String.prototype.trim called on null or undefined | at trim (<anonymous>)
+trim == trim ;  ;  ; false ; true
+trimEnd => TypeError: String.prototype.trimRight called on null or undefined | at trimEnd (<anonymous>)
+trimEnd == trimEnd ;  ;  ; false ; true
+trimLeft => TypeError: String.prototype.trimLeft called on null or undefined | at trimStart (<anonymous>)
+trimLeft == trimStart ;  ;  ; false ; true
+trimRight => TypeError: String.prototype.trimRight called on null or undefined | at trimEnd (<anonymous>)
+trimRight == trimEnd ;  ;  ; false ; true
+trimStart => TypeError: String.prototype.trimLeft called on null or undefined | at trimStart (<anonymous>)
+trimStart == trimStart ;  ;  ; false ; true
+valueOf => TypeError: String.prototype.valueOf requires that 'this' be a String | at valueOf (<anonymous>)
+valueOf == valueOf ;  ;  ; false ; true
+buffer => TypeError: Method get DataView.prototype.buffer called on incompatible receiver #<Object> | at get buffer (<anonymous>)
+buffer == get buffer ; Object ;  ; false ; false
+buffer far => no throw
+buffer far == no throw
+byteLength => TypeError: Method get DataView.prototype.byteLength called on incompatible receiver #<Object> | at get DataView.prototype.byteLength (<anonymous>)
+byteLength == get DataView.prototype.byteLength ; Object ;  ; false ; false
+byteLength far => no throw
+byteLength far == no throw
+byteOffset => TypeError: Method get DataView.prototype.byteOffset called on incompatible receiver #<Object> | at get byteOffset (<anonymous>)
+byteOffset == get byteOffset ; Object ;  ; false ; false
+byteOffset far => no throw
+byteOffset far == no throw
+getInt8 => TypeError: Method DataView.prototype.getInt8 called on incompatible receiver #<Object> | at DataView.prototype.getInt8 (<anonymous>)
+getInt8 == DataView.prototype.getInt8 ; Object ;  ; false ; false
+getInt8 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getInt8 (<anonymous>)
+getInt8 far == DataView.prototype.getInt8 ; DataView ; getInt8 ; false ; false
+setInt8 => TypeError: Method DataView.prototype.setInt8 called on incompatible receiver #<Object> | at DataView.prototype.setInt8 (<anonymous>)
+setInt8 == DataView.prototype.setInt8 ; Object ;  ; false ; false
+setInt8 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setInt8 (<anonymous>)
+setInt8 far == DataView.prototype.setInt8 ; DataView ; setInt8 ; false ; false
+getUint8 => TypeError: Method DataView.prototype.getUint8 called on incompatible receiver #<Object> | at DataView.prototype.getUint8 (<anonymous>)
+getUint8 == DataView.prototype.getUint8 ; Object ;  ; false ; false
+getUint8 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getUint8 (<anonymous>)
+getUint8 far == DataView.prototype.getUint8 ; DataView ; getUint8 ; false ; false
+setUint8 => TypeError: Method DataView.prototype.setUint8 called on incompatible receiver #<Object> | at DataView.prototype.setUint8 (<anonymous>)
+setUint8 == DataView.prototype.setUint8 ; Object ;  ; false ; false
+setUint8 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setUint8 (<anonymous>)
+setUint8 far == DataView.prototype.setUint8 ; DataView ; setUint8 ; false ; false
+getInt16 => TypeError: Method DataView.prototype.getInt16 called on incompatible receiver #<Object> | at DataView.prototype.getInt16 (<anonymous>)
+getInt16 == DataView.prototype.getInt16 ; Object ;  ; false ; false
+getInt16 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getInt16 (<anonymous>)
+getInt16 far == DataView.prototype.getInt16 ; DataView ; getInt16 ; false ; false
+setInt16 => TypeError: Method DataView.prototype.setInt16 called on incompatible receiver #<Object> | at DataView.prototype.setInt16 (<anonymous>)
+setInt16 == DataView.prototype.setInt16 ; Object ;  ; false ; false
+setInt16 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setInt16 (<anonymous>)
+setInt16 far == DataView.prototype.setInt16 ; DataView ; setInt16 ; false ; false
+getUint16 => TypeError: Method DataView.prototype.getUint16 called on incompatible receiver #<Object> | at DataView.prototype.getUint16 (<anonymous>)
+getUint16 == DataView.prototype.getUint16 ; Object ;  ; false ; false
+getUint16 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getUint16 (<anonymous>)
+getUint16 far == DataView.prototype.getUint16 ; DataView ; getUint16 ; false ; false
+setUint16 => TypeError: Method DataView.prototype.setUint16 called on incompatible receiver #<Object> | at DataView.prototype.setUint16 (<anonymous>)
+setUint16 == DataView.prototype.setUint16 ; Object ;  ; false ; false
+setUint16 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setUint16 (<anonymous>)
+setUint16 far == DataView.prototype.setUint16 ; DataView ; setUint16 ; false ; false
+getInt32 => TypeError: Method DataView.prototype.getInt32 called on incompatible receiver #<Object> | at DataView.prototype.getInt32 (<anonymous>)
+getInt32 == DataView.prototype.getInt32 ; Object ;  ; false ; false
+getInt32 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getInt32 (<anonymous>)
+getInt32 far == DataView.prototype.getInt32 ; DataView ; getInt32 ; false ; false
+setInt32 => TypeError: Method DataView.prototype.setInt32 called on incompatible receiver #<Object> | at DataView.prototype.setInt32 (<anonymous>)
+setInt32 == DataView.prototype.setInt32 ; Object ;  ; false ; false
+setInt32 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setInt32 (<anonymous>)
+setInt32 far == DataView.prototype.setInt32 ; DataView ; setInt32 ; false ; false
+getUint32 => TypeError: Method DataView.prototype.getUint32 called on incompatible receiver #<Object> | at DataView.prototype.getUint32 (<anonymous>)
+getUint32 == DataView.prototype.getUint32 ; Object ;  ; false ; false
+getUint32 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getUint32 (<anonymous>)
+getUint32 far == DataView.prototype.getUint32 ; DataView ; getUint32 ; false ; false
+setUint32 => TypeError: Method DataView.prototype.setUint32 called on incompatible receiver #<Object> | at DataView.prototype.setUint32 (<anonymous>)
+setUint32 == DataView.prototype.setUint32 ; Object ;  ; false ; false
+setUint32 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setUint32 (<anonymous>)
+setUint32 far == DataView.prototype.setUint32 ; DataView ; setUint32 ; false ; false
+getFloat32 => TypeError: Method DataView.prototype.getFloat32 called on incompatible receiver #<Object> | at DataView.prototype.getFloat32 (<anonymous>)
+getFloat32 == DataView.prototype.getFloat32 ; Object ;  ; false ; false
+getFloat32 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getFloat32 (<anonymous>)
+getFloat32 far == DataView.prototype.getFloat32 ; DataView ; getFloat32 ; false ; false
+setFloat32 => TypeError: Method DataView.prototype.setFloat32 called on incompatible receiver #<Object> | at DataView.prototype.setFloat32 (<anonymous>)
+setFloat32 == DataView.prototype.setFloat32 ; Object ;  ; false ; false
+setFloat32 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setFloat32 (<anonymous>)
+setFloat32 far == DataView.prototype.setFloat32 ; DataView ; setFloat32 ; false ; false
+getFloat64 => TypeError: Method DataView.prototype.getFloat64 called on incompatible receiver #<Object> | at DataView.prototype.getFloat64 (<anonymous>)
+getFloat64 == DataView.prototype.getFloat64 ; Object ;  ; false ; false
+getFloat64 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getFloat64 (<anonymous>)
+getFloat64 far == DataView.prototype.getFloat64 ; DataView ; getFloat64 ; false ; false
+setFloat64 => TypeError: Method DataView.prototype.setFloat64 called on incompatible receiver #<Object> | at DataView.prototype.setFloat64 (<anonymous>)
+setFloat64 == DataView.prototype.setFloat64 ; Object ;  ; false ; false
+setFloat64 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.setFloat64 (<anonymous>)
+setFloat64 far == DataView.prototype.setFloat64 ; DataView ; setFloat64 ; false ; false
+getBigInt64 => TypeError: Method DataView.prototype.getBigInt64 called on incompatible receiver #<Object> | at DataView.prototype.getBigInt64 (<anonymous>)
+getBigInt64 == DataView.prototype.getBigInt64 ; Object ;  ; false ; false
+getBigInt64 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getBigInt64 (<anonymous>)
+getBigInt64 far == DataView.prototype.getBigInt64 ; DataView ; getBigInt64 ; false ; false
+setBigInt64 => TypeError: Method DataView.prototype.setBigInt64 called on incompatible receiver #<Object> | at DataView.prototype.setBigInt64 (<anonymous>)
+setBigInt64 == DataView.prototype.setBigInt64 ; Object ;  ; false ; false
+setBigInt64 far => TypeError: Cannot convert 1 to a BigInt | at DataView.prototype.setBigInt64 (<anonymous>)
+setBigInt64 far == DataView.prototype.setBigInt64 ; DataView ; setBigInt64 ; false ; false
+getBigUint64 => TypeError: Method DataView.prototype.getBigUint64 called on incompatible receiver #<Object> | at DataView.prototype.getBigUint64 (<anonymous>)
+getBigUint64 == DataView.prototype.getBigUint64 ; Object ;  ; false ; false
+getBigUint64 far => RangeError: Offset is outside the bounds of the DataView | at DataView.prototype.getBigUint64 (<anonymous>)
+getBigUint64 far == DataView.prototype.getBigUint64 ; DataView ; getBigUint64 ; false ; false
+setBigUint64 => TypeError: Method DataView.prototype.setBigUint64 called on incompatible receiver #<Object> | at DataView.prototype.setBigUint64 (<anonymous>)
+setBigUint64 == DataView.prototype.setBigUint64 ; Object ;  ; false ; false
+setBigUint64 far => TypeError: Cannot convert 1 to a BigInt | at DataView.prototype.setBigUint64 (<anonymous>)
+setBigUint64 far == DataView.prototype.setBigUint64 ; DataView ; setBigUint64 ; false ; false
+fcp a => RangeError: Invalid code point NaN | at Function.fromCodePoint (<anonymous>)
+fcp 1.5 => RangeError: Invalid code point 1.5 | at Function.fromCodePoint (<anonymous>)
+fcp obj => RangeError: Invalid code point NaN | at Function.fromCodePoint (<anonymous>)
+fcp big => RangeError: Invalid code point 10000000000 | at Function.fromCodePoint (<anonymous>)
+fcp -0 => no throw
+fcp inf => RangeError: Invalid code point Infinity | at Function.fromCodePoint (<anonymous>)
+wm str => TypeError: Iterator value ab is not an entry object | at new WeakMap (<anonymous>)
+wm sym => TypeError: Iterator value Symbol(x) is not an entry object | at new WeakMap (<anonymous>)
+wm null => TypeError: Iterator value null is not an entry object | at new WeakMap (<anonymous>)
+map null => TypeError: Iterator value null is not an entry object | at new Map (<anonymous>)
+new TA => TypeError: Abstract class TypedArray not directly constructable | at nativewords.js:29:19
+TA() => TypeError: Abstract class TypedArray not directly constructable | at nativewords.js:29:46
+new TA(1) => TypeError: Abstract class TypedArray not directly constructable | at nativewords.js:29:74
+Reflect TA => TypeError: Abstract class TypedArray not directly constructable | at nativewords.js:30:31
+class ext TA => TypeError: Abstract class TypedArray not directly constructable | at new X (nativewords.js:31:30)
+TA.from => TypeError: Abstract class TypedArray not directly constructable | at Function.from (<anonymous>)
+TA.of => TypeError: Abstract class TypedArray not directly constructable | at Function.of (<anonymous>)
+ta.map => TypeError: 5 is not a function | at Uint8Array.map (<anonymous>)
+ta.map obj => TypeError: #<Object> is not a function | at Uint8Array.map (<anonymous>)
+ta.map none => TypeError: undefined is not a function | at Uint8Array.map (<anonymous>)
+ta.filter => TypeError: number 5 is not a function | at Uint8Array.filter (<anonymous>)
+ta.filter obj => TypeError: object is not a function | at Uint8Array.filter (<anonymous>)
+ta.filter none => TypeError: undefined is not a function | at Uint8Array.filter (<anonymous>)
+ta.forEach => TypeError: number 5 is not a function | at Uint8Array.forEach (<anonymous>)
+ta.forEach obj => TypeError: object is not a function | at Uint8Array.forEach (<anonymous>)
+ta.forEach none => TypeError: undefined is not a function | at Uint8Array.forEach (<anonymous>)
+ta.some => TypeError: number 5 is not a function | at Uint8Array.some (<anonymous>)
+ta.some obj => TypeError: object is not a function | at Uint8Array.some (<anonymous>)
+ta.some none => TypeError: undefined is not a function | at Uint8Array.some (<anonymous>)
+ta.every => TypeError: number 5 is not a function | at Uint8Array.every (<anonymous>)
+ta.every obj => TypeError: object is not a function | at Uint8Array.every (<anonymous>)
+ta.every none => TypeError: undefined is not a function | at Uint8Array.every (<anonymous>)
+ta.find => TypeError: number 5 is not a function | at Uint8Array.find (<anonymous>)
+ta.find obj => TypeError: object is not a function | at Uint8Array.find (<anonymous>)
+ta.find none => TypeError: undefined is not a function | at Uint8Array.find (<anonymous>)
+ta.findIndex => TypeError: number 5 is not a function | at Uint8Array.findIndex (<anonymous>)
+ta.findIndex obj => TypeError: object is not a function | at Uint8Array.findIndex (<anonymous>)
+ta.findIndex none => TypeError: undefined is not a function | at Uint8Array.findIndex (<anonymous>)
+ta.findLast => TypeError: number 5 is not a function | at Uint8Array.findLast (<anonymous>)
+ta.findLast obj => TypeError: object is not a function | at Uint8Array.findLast (<anonymous>)
+ta.findLast none => TypeError: undefined is not a function | at Uint8Array.findLast (<anonymous>)
+ta.findLastIndex => TypeError: number 5 is not a function | at Uint8Array.findLastIndex (<anonymous>)
+ta.findLastIndex obj => TypeError: object is not a function | at Uint8Array.findLastIndex (<anonymous>)
+ta.findLastIndex none => TypeError: undefined is not a function | at Uint8Array.findLastIndex (<anonymous>)
+ta.reduce => TypeError: number 5 is not a function | at Uint8Array.reduce (<anonymous>)
+ta.reduce obj => TypeError: object is not a function | at Uint8Array.reduce (<anonymous>)
+ta.reduce none => TypeError: undefined is not a function | at Uint8Array.reduce (<anonymous>)
+ta.reduceRight => TypeError: number 5 is not a function | at Uint8Array.reduceRight (<anonymous>)
+ta.reduceRight obj => TypeError: object is not a function | at Uint8Array.reduceRight (<anonymous>)
+ta.reduceRight none => TypeError: undefined is not a function | at Uint8Array.reduceRight (<anonymous>)
+ta.sort => TypeError: The comparison function must be either a function or undefined: 5 | at Uint8Array.sort (<anonymous>)
+ta.sort obj => TypeError: The comparison function must be either a function or undefined: #<Object> | at Uint8Array.sort (<anonymous>)
+ta.sort none => no throw
+ta.toSorted => TypeError: The comparison function must be either a function or undefined: 5 | at Uint8Array.toSorted (<anonymous>)
+ta.toSorted obj => TypeError: The comparison function must be either a function or undefined: #<Object> | at Uint8Array.toSorted (<anonymous>)
+ta.toSorted none => no throw
+from f => TypeError: number 5 is not a function | at Function.from (<anonymous>)
+from f2 => TypeError: object is not a function | at Function.from (<anonymous>)
+from undef => TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) | at Function.from (<anonymous>)
+from null f => TypeError: number 5 is not a function | at Function.from (<anonymous>)
+from it5 => TypeError: %TypedArray%.from requires that the property of the first argument, items[Symbol.iterator], when exists, be a function | at Function.from (<anonymous>)
+from it null => no throw
+of recv => TypeError: #<Object> is not a constructor | at Object.of (<anonymous>)
+of undef => TypeError: undefined is not a constructor | at of (<anonymous>)
+of num => TypeError: 5 is not a constructor | at Number.of (<anonymous>)
+from recv => TypeError: #<Object> is not a constructor | at Object.from (<anonymous>)
+of arrow => TypeError: () => 1 is not a constructor | at Function.of (<anonymous>)
+of Array => TypeError: Method %TypedArray%.of called on incompatible receiver [object Array] | at Function.of (<anonymous>)
+from Array => TypeError: Method %TypedArray%.from called on incompatible receiver [object Array] | at Function.from (<anonymous>)
+big radix => RangeError: toString() radix argument must be between 2 and 36 | at BigInt.toString (<anonymous>)
+big radix 1 => RangeError: toString() radix argument must be between 2 and 36 | at BigInt.toString (<anonymous>)
+big radix x => RangeError: toString() radix argument must be between 2 and 36 | at BigInt.toString (<anonymous>)
+big radix sym => TypeError: Cannot convert a Symbol value to a number | at BigInt.toString (<anonymous>)
+num radix => RangeError: toString() radix argument must be between 2 and 36 | at Number.toString (<anonymous>)
+toLocaleUpperCase "x" => RangeError: Incorrect locale information provided | at String.toLocaleUpperCase (<anonymous>)
+toLocaleUpperCase 5 => no throw
+toLocaleUpperCase null => TypeError: Cannot convert undefined or null to object | at String.toLocaleUpperCase (<anonymous>)
+toLocaleUpperCase {} => no throw
+toLocaleUpperCase ["x"] => RangeError: Incorrect locale information provided | at String.toLocaleUpperCase (<anonymous>)
+toLocaleUpperCase "en-US-" => RangeError: Invalid language tag: en-us- | at String.toLocaleUpperCase (<anonymous>)
+toLocaleUpperCase "" => RangeError: Incorrect locale information provided | at String.toLocaleUpperCase (<anonymous>)
+toLocaleLowerCase "x" => RangeError: Incorrect locale information provided | at String.toLocaleLowerCase (<anonymous>)
+toLocaleLowerCase 5 => no throw
+toLocaleLowerCase null => TypeError: Cannot convert undefined or null to object | at String.toLocaleLowerCase (<anonymous>)
+toLocaleLowerCase {} => no throw
+toLocaleLowerCase ["x"] => RangeError: Incorrect locale information provided | at String.toLocaleLowerCase (<anonymous>)
+toLocaleLowerCase "en-US-" => RangeError: Invalid language tag: en-us- | at String.toLocaleLowerCase (<anonymous>)
+toLocaleLowerCase "" => RangeError: Incorrect locale information provided | at String.toLocaleLowerCase (<anonymous>)
+localeCompare "x" => RangeError: Incorrect locale information provided | at String.localeCompare (<anonymous>)
+localeCompare 5 => no throw
+localeCompare null => TypeError: Cannot convert undefined or null to object | at String.localeCompare (<anonymous>)
+localeCompare {} => no throw
+localeCompare ["x"] => RangeError: Incorrect locale information provided | at String.localeCompare (<anonymous>)
+localeCompare "en-US-" => RangeError: Invalid language tag: en-us- | at String.localeCompare (<anonymous>)
+localeCompare "" => RangeError: Incorrect locale information provided | at String.localeCompare (<anonymous>)
+normalize "x" => RangeError: The normalization form should be one of NFC, NFD, NFKC, NFKD. | at String.normalize (<anonymous>)
+normalize 5 => RangeError: The normalization form should be one of NFC, NFD, NFKC, NFKD. | at String.normalize (<anonymous>)
+normalize null => RangeError: The normalization form should be one of NFC, NFD, NFKC, NFKD. | at String.normalize (<anonymous>)
+normalize {} => RangeError: The normalization form should be one of NFC, NFD, NFKC, NFKD. | at String.normalize (<anonymous>)
+normalize ["x"] => RangeError: The normalization form should be one of NFC, NFD, NFKC, NFKD. | at String.normalize (<anonymous>)
+normalize "en-US-" => RangeError: The normalization form should be one of NFC, NFD, NFKC, NFKD. | at String.normalize (<anonymous>)
+normalize "" => RangeError: The normalization form should be one of NFC, NFD, NFKC, NFKD. | at String.normalize (<anonymous>)
+freeze ta => TypeError: Cannot freeze array buffer views with elements | at Function.freeze (<anonymous>)
+freeze ta0 => no throw
+seal ta => no throw
+pe ta => no throw
+freeze ta track => no throw
+seal ta track => no throw
+freeze dv => no throw
+false true false true true
+ipo null => TypeError: Cannot convert undefined or null to object | at isPrototypeOf (<anonymous>)
+false
+ipo null prim => no throw
+false
+ipo prim => no throw
+apply number => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:97
+Reflect.apply number => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:159
+Reflect.construct number => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:242
+apply string => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:97
+Reflect.apply string => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:159
+Reflect.construct string => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:242
+apply boolean => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:97
+Reflect.apply boolean => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:159
+Reflect.construct boolean => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:242
+apply bigint => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:97
+Reflect.apply bigint => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:159
+Reflect.construct bigint => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:242
+apply symbol => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:97
+Reflect.apply symbol => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:159
+Reflect.construct symbol => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:46:242
+Reflect.apply none => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:47:39
+Reflect.construct none => TypeError: CreateListFromArrayLike called on non-object | at nativewords.js:47:112
+2
+apply fn => no throw
+function [Symbol.hasInstance] 1 {"writable":false,"enumerable":false,"configurable":false} length,name,arguments,caller,constructor,apply,bind,call,toString,Symbol(Symbol.hasInstance)
+hi arrow => TypeError: Function has non-object prototype 'undefined' in instanceof check | at [Symbol.hasInstance] (<anonymous>)
+false false true false true
+hi none => no throw
+inst arrow => TypeError: Function has non-object prototype 'undefined' in instanceof check | at [Symbol.hasInstance] (<anonymous>)
+false
+inst arrow prim => no throw
+inst bound => TypeError: Function has non-object prototype 'undefined' in instanceof check | at [Symbol.hasInstance] (<anonymous>)
+inst obj => TypeError: Right-hand side of 'instanceof' is not callable | at nativewords.js:52:204
+inst own => TypeError: number 5 is not a function | at nativewords.js:52:247
+true
+inst own2 => no throw
+inst arrow == [Symbol.hasInstance] ; Function ;  ; false ; false
+hi arrow == [Symbol.hasInstance] ; Function ;  ; false ; false
+true false
+hi assign => TypeError: Cannot assign to read only property 'Symbol(Symbol.hasInstance)' of function 'function () { }' | at nativewords.js:55:87
+true
+hi def => no throw
+gb null => TypeError: Object.groupBy called on null or undefined | at Function.groupBy (<anonymous>)
+gb undef => TypeError: Object.groupBy called on null or undefined | at Function.groupBy (<anonymous>)
+gb fn => TypeError: 5 is not a function | at Function.groupBy (<anonymous>)
+gb obj => TypeError: #<Object> is not a function | at Function.groupBy (<anonymous>)
+gb it => TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator)) | at Function.groupBy (<anonymous>)
+gb num => TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) | at Function.groupBy (<anonymous>)
+mgb => TypeError: Map.groupBy called on null or undefined | at Function.groupBy (<anonymous>)
+mgb fn => TypeError: x is not a function | at Function.groupBy (<anonymous>)
+from it5 => TypeError: %Array%.from requires that the property of the first argument, items[Symbol.iterator], when exists, be a function | at Function.from (<anonymous>)
+[ undefined ]
+from it null => no throw
+from it obj => TypeError: %Array%.from requires that the property of the first argument, items[Symbol.iterator], when exists, be a function | at Function.from (<anonymous>)
+[ undefined ]
+from it und => no throw
+reads 1
+from it get => no throw
+from it ret => TypeError: Result of the Symbol.iterator method is not an object | at Function.from (<anonymous>)
+from null => TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator)) | at Function.from (<anonymous>)

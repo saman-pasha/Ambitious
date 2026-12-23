@@ -94,6 +94,7 @@
 "(function () { new C; class C { } })()" -> ReferenceError: Cannot access 'C' before initialization @ 1:16 1:37
 "(function () { class C { static x = C.nope.y; } })()" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:44 1:11 1:51
 "(function () { class C extends C { } })()" -> ReferenceError: Cannot access 'C' before initialization @ 1:32 1:40
+"(function g(a = b, b) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:17 1:27
 "(function g(a = nope) { })()" -> ReferenceError: nope is not defined @ 1:17 1:27
 "(function g({ a }) { })()" -> TypeError: Cannot destructure property 'a' of 'undefined' as it is undefined. @ 1:15 1:24
 "(function g({ a: { b } }) { })({})" -> TypeError: Cannot read properties of undefined (reading 'b') @ 1:20 1:31

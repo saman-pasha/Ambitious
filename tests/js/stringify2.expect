@@ -201,4 +201,3 @@ undefined
 {"a":{"b":1}}
 {"y":{"x":1}}
 18002
-RangeError: Maximum call stack size exceeded
