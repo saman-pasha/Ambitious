@@ -2337,6 +2337,8 @@ void script_input_roots(js_vm *vm, vector<jv> *out);
 void script_observe_roots(js_vm *vm, vector<jv> *out);
 void script_events_roots(js_vm *vm, vector<jv> *out);
 void script_events_held(js_vm *vm, const uint8_t *live, vector<jv> *out);
+void script_abort_roots(js_vm *vm, vector<jv> *out);
+void script_abort_held(js_vm *vm, const uint8_t *live, vector<jv> *out);
 void script_custom_roots(js_vm *vm, vector<jv> *out);
 void script_window_roots(js_vm *vm, vector<jv> *out);
 void script_frames_roots(js_vm *vm, vector<jv> *out);
