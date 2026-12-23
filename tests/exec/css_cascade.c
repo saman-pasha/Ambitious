@@ -283,7 +283,7 @@ static const tcase cases[] = {
     { "bgcolor", "<body id=t bgcolor='#ffcc00'>x", CSS_PROP_BACKGROUND_COLOR, "rgb(255, 204, 0)" },
     { "<font color>", "<font id=t color=red>x</font>", CSS_PROP_COLOR, RED },
     { "<font size>", "<font id=t size=5>x</font>", CSS_PROP_FONT_SIZE, "24px" },
-    { "<td align>", "<table><tr><td id=t align=right>x</table>", CSS_PROP_TEXT_ALIGN, "right" },
+    { "<td align>", "<table><tr><td id=t align=right>x</table>", CSS_PROP_TEXT_ALIGN, "-webkit-right" },
     { "<table width>", "<table id=t width=50%><tr><td>x</table>", CSS_PROP_WIDTH, "50%" },
     { "a hint under an author rule", "<style>font { color: green }</style><font id=t color=red>x</font>", CSS_PROP_COLOR, GREEN },
     { "a hint under the author's *", "<style>* { color: green }</style><font id=t color=red>x</font>", CSS_PROP_COLOR, GREEN },

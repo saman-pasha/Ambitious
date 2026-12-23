@@ -228,7 +228,7 @@ ok   <style media=print>: color rgb(0, 0, 0)
 ok   bgcolor: background_color rgb(255, 204, 0)
 ok   <font color>: color rgb(255, 0, 0)
 ok   <font size>: font_size 24px
-ok   <td align>: text_align right
+ok   <td align>: text_align -webkit-right
 ok   <table width>: width 50%
 ok   a hint under an author rule: color rgb(0, 128, 0)
 ok   a hint under the author's *: color rgb(0, 128, 0)

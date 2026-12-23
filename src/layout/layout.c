@@ -7922,7 +7922,7 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
                where that is the opportunity */
             int before = k > j && !breakable && (at(ps, j).bb & AMB_BRK_LINE);
             int spaces = breakable && end == start && at(ps, k - 1).keep;        /* it holds kept spaces alone before them */
-            int can_break = (breakable || after || before || (at(ps, m).bb & AMB_BRK_LINE)) && (end > start || spaces);
+            int can_break = (breakable || after || before || (m < np && (at(ps, m).bb & AMB_BRK_LINE))) && (end > start || spaces);
             size_t le = m > k ? m : spaces ? k : end, nx = before ? j : m;
             /* a space a break is after that does not wrap itself counts (one of brk 2 after the chunk) */
             double hang = 0, room = lw + LAY_FIT - x - sw - tw;
