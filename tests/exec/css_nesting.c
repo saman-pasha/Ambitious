@@ -184,7 +184,7 @@ static const char tree[] = "<div class='a b' id=x part=p><p class=b>1</p><p clas
 static int values(const vector<char> *sheet, int shadow, vector<char> *o) {
     vector<char> src;
     put(&src, "<!DOCTYPE html>");
-    put(&src, shadow ? "<div class=b><x-h class='a c'><template shadowrootmode=open><style>" : "<style>");
+    put(&src, shadow ? "<div class=b><x-h class='a c'><template shadowrootmode=open><style>\n" : "<style>\n");
     append_range(src, data(*sheet), len(*sheet));
     put(&src, "</style>");
     put(&src, shadow ? tree : body);
