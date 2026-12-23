@@ -69,8 +69,9 @@ static int pt_waited(js_vm *vm, uint32_t x) {
         if (vm->listeners[i].live && vm->listeners[i].target == x && (vm->listeners[i].type == load || vm->listeners[i].type == error)) return 1;
     return 0;
 }
-/* whether x stands in a template's contents, whose document asks for nothing */
+/* whether x stands in a template's contents or a further document, which ask for nothing */
 static int pt_inert(const dom_document *d, uint32_t x) {
+    if (!dom_of_page(d, x)) return 1;
     uint32_t r = dom_tree_root(d, x);
     for (uint32_t steps = 0; d->node[r].kind == DOM_NODE_KIND_FRAGMENT && steps < d->node_len; steps++) {
         uint32_t host = d->node[r].host;
@@ -222,8 +223,17 @@ static void pt_list(vector<uint32_t> *out, vector<uint32_t> *how, uint32_t x, in
     if (moved) (*how)[2 * k] = 1;
     else (*how)[2 * k + 1] = at;
 }
+/* the images of a tree, its shadow trees' too: listed as moved */
+static void pt_images(const dom_document *d, uint32_t top, uint32_t img, vector<uint32_t> *out, vector<uint32_t> *how) {
+    for (uint32_t x = top; x; x = sh_next_in(d, x, top)) {
+        if (d->node[x].kind != DOM_NODE_KIND_ELEMENT) continue;
+        if (d->node[x].name == img) pt_list(out, how, x, 1, 0);
+        if (d->node[x].shadow) pt_images(d, d->node[x].shadow, img, out, how);
+    }
+}
 /* what the DOM's log has had since the last look: the links and images whose own attributes were set or taken away,
-   and the links the document has more or fewer of, in the log's order */
+   the images that came from another document (or went to one), and the links the document has more or fewer of, in the
+   log's order */
 static void pt_changed(js_vm *vm, vector<uint32_t> *out, vector<uint32_t> *how) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
@@ -252,6 +262,7 @@ static void pt_changed(js_vm *vm, vector<uint32_t> *out, vector<uint32_t> *how) 
                 if (!known) { push(h->pt_links, x); push(h->pt_there, 0u); }
             }
         } else if ((e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE) && e.other && d->node[e.other].name == link) { x = e.other; moved = 1; }
+        else if (e.op == DOM_OP_ADOPT && img && d->node[x].live) { pt_images(d, x, img, out, how); continue; }
         else continue;
         pt_list(out, how, x, moved, (uint32_t)i);
     }
