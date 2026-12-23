@@ -4511,6 +4511,7 @@ static void lay_free_line(layout_tree *t, uint32_t ln);
 static void lay_box_style(LCTX, uint32_t b, uint32_t el, double cw, double ch);
 static void lay_cq_restyle(LCTX, uint32_t el, double w, double h);
 static int lay_decorated(LCTX, uint32_t el, const lay_style *es);
+static int lay_inline_kept(LCTX, uint32_t el, const lay_style *es);
 static int lay_marker_strut(LCTX, uint32_t el, const lay_style *ls, const lay_style *line, double *above, double *below);
 static void lay_ellipsize(LCTX, uint32_t ln, double limit, const lay_style *bs, int force);
 static uint32_t lay_nth_line(layout_tree *t, uint32_t b, long *n, double oy, double *bottom, uint32_t *owner);
@@ -6017,7 +6018,7 @@ static void lay_bidi_frags(LCTX, uint32_t b, uint32_t ln, const vector<lay_piece
         lay_ent en = at(ents, i);
         lay_style es;
         lay_style_of(LARGS, en.el, &es);
-        if ((es.bg & 0xff) == 0 && LAY_X(en.el).pos == POS_STATIC && !lay_decorated(LARGS, en.el, &es)) continue;
+        if (!lay_inline_kept(LARGS, en.el, &es)) continue;
         for (size_t q = 0; q < nr;) {
             lay_vr r = at(*vr, at(*ord, q));
             if (r.k < en.k0 || r.k > en.k1) { q++; continue; }
@@ -6485,7 +6486,7 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
             pop(open);
             lay_style es;
             lay_style_of(LARGS, elx, &es);
-            if ((es.bg & 0xff) != 0 || LAY_X(elx).pos != POS_STATIC || lay_decorated(LARGS, elx, &es) || LAY_X(elx).cpath) {
+            if (lay_inline_kept(LARGS, elx, &es) || LAY_X(elx).cpath) {
                 double x0b = from;
                 if (from < 0) {
                     lay_open self;
@@ -6523,7 +6524,7 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
         uint32_t elx = o.el;
         lay_style es;
         lay_style_of(LARGS, elx, &es);
-        if ((es.bg & 0xff) == 0 && LAY_X(elx).pos == POS_STATIC && !lay_decorated(LARGS, elx, &es) && !LAY_X(elx).cpath) continue;
+        if (!lay_inline_kept(LARGS, elx, &es) && !LAY_X(elx).cpath) continue;
         double from = at(starts, k);
         double x0b = from < 0 ? lay_clone_lead(LARGS, open, k, w, shift) : from + lay_res(st, es.m[3], w);
         /* past the content: the end edges of the cloned elements inside it, then its own border and padding */
@@ -10222,6 +10223,11 @@ static int lay_decorated(LCTX, uint32_t el, const lay_style *es) {
     for (int k = 0; k < 4; k++) if (e.rad[k].v != 0) return 1;
     return 0;
 }
+/* an inline element whose fragments the tree keeps: one drawn as more than its text, or a containing block (lay_inline_cb) */
+static int lay_inline_kept(LCTX, uint32_t el, const lay_style *es) {
+    if ((es->bg & 0xff) != 0 || LAY_X(el).pos != POS_STATIC || LAY_X(el).filter || LAY_X(el).backdrop) return 1;
+    return lay_decorated(LARGS, el, es);
+}
 /* the box an inline element's fragment fr draws its decorations from, when it has any (lay_decorated): the element's
    borders, paddings, colours, background layers, corners and shadows, its place left to lay_inline_strips once every
    line is where it ends (and a percentage corner to lay_radii, of the whole strip) */
@@ -13488,13 +13494,14 @@ static int lay_holds(const layout_tree *t, uint32_t b, uint32_t vp) {
     return (t->box[b].filter.len || t->box[b].backdrop.len) && t->box[b].parent != vp;
 }
 /* the inline element whose fragments make the containing block of el (CSS 2.1, 10.1, 4):
-   its nearest positioned ancestor, when that is an inline element; 0 when it is not */
-static uint32_t lay_inline_cb(LCTX, uint32_t el) {
+   its nearest positioned ancestor, or, for a fixed one too, a filtered one (Filter Effects 1, 5;
+   a transform does nothing to an inline), when that is an inline element; 0 when it is not */
+static uint32_t lay_inline_cb(LCTX, uint32_t el, int fixed) {
     uint32_t x = lay_parent_of(d, gx, el);
     for (int depth = 0; depth < 1024 && x > 1; depth++) {
         if (!(x & LAY_GEN) && d->node[x].kind != DOM_NODE_KIND_ELEMENT) return 0;
-        if (LAY_X(x).pos != POS_STATIC) return lay_display_of(LARGS, x) == D_INLINE ? x : 0;
-        if ((LAY_X(x).xform || LAY_X(x).translate || LAY_X(x).rotate || LAY_X(x).scale || LAY_X(x).persp || LAY_X(x).p3d || LAY_X(x).filter || LAY_X(x).backdrop) &&
+        if ((!fixed && LAY_X(x).pos != POS_STATIC) || LAY_X(x).filter || LAY_X(x).backdrop) return lay_display_of(LARGS, x) == D_INLINE ? x : 0;
+        if ((LAY_X(x).xform || LAY_X(x).translate || LAY_X(x).rotate || LAY_X(x).scale || LAY_X(x).persp || LAY_X(x).p3d) &&
             lay_display_of(LARGS, x) != D_INLINE) return 0;
         x = lay_parent_of(d, gx, x);
     }
@@ -13600,14 +13607,12 @@ static void lay_positioned(LCTX, uint32_t vp, double vw, double vh) {
         uint32_t cb = vp, icb = 0, f0 = 0, f1 = 0;
         for (uint32_t x = a.box; x && x != vp; x = t->box[x].parent)
             if ((!fixed && t->box[x].position != LAYOUT_POSITION_STATIC) || lay_holds(t, x, vp)) { cb = x; break; }
-        if (!fixed) {
-            icb = lay_inline_cb(LARGS, el);
-            if (icb) {
-                /* its first and last fragments */
-                uint32_t want = lay_dom(gx, icb);
-                for (uint32_t fr = 1; fr < t->frag_len; fr++)
-                    if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].node.index == want) { if (!f0) f0 = fr; f1 = fr; }
-            }
+        icb = lay_inline_cb(LARGS, el, fixed);
+        if (icb) {
+            /* its first and last fragments */
+            uint32_t want = lay_dom(gx, icb);
+            for (uint32_t fr = 1; fr < t->frag_len; fr++)
+                if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].node.index == want) { if (!f0) f0 = fr; f1 = fr; }
         }
         /* the static position in cb's content box, and cb's padding box in it */
         double sx0 = a.x, sy0 = a.y, px0 = 0, py0 = 0, cbw = vw, cbh = vh;

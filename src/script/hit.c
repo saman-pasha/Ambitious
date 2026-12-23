@@ -596,7 +596,8 @@ static int ht_unclipped(const struct js_host *h, uint32_t c, double x, double y)
     }
     return 1;
 }
-/* what the point (x, y) of the viewport meets, from the top: the first alone, or each (NODEs; a text's entry its text) */
+/* what the point (x, y) of the page meets, from the top: the first alone, or each (NODEs; a text's entry its text). A user's
+   click may be past the viewport, for no page is scrolled; the scripts' questions are kept to it (script_hit_call) */
 static void ht_find(struct js_host *h, double x, double y, int all, vector<uint32_t> *out) {
     vector<uint8_t> seen;
     uint32_t mat = ~0u;
@@ -604,7 +605,6 @@ static void ht_find(struct js_host *h, double x, double y, int all, vector<uint3
     int there = 0;
     if (!h->hit_on) { h->hit_on = 1; h->view_ok = 0; }
     script_view_update(h);
-    if (!(round(x) >= 0 && round(x) < h->view_w && round(y) >= 0 && round(y) < h->view_h)) return;
     if (all) resize(&seen, (size_t)h->d->node_len, (uint8_t)0);
     for (size_t i = len(h->hits); i > 0; i--) {
         sh_hit e = h->hits[i - 1];
