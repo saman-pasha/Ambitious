@@ -92,7 +92,7 @@ jv sh_cstr(js_vm *vm, const char *p) { return jv_str(js_str_utf8(vm, p, strlen(p
 /* a value's string as UTF-8 into out (cleared first): 0 when its conversion threw */
 int sh_utf8(js_vm *vm, jv v, vector<char> *out) {
     clear(*out);
-    uint32_t s = jv_is_str(v) ? jv_idx(v) : js_to_string(vm, v);
+    uint32_t s = idl_string(vm, v);
     if (!s) return 0;
     js_str_to_utf8(vm, s, out);
     return 1;

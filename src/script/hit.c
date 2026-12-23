@@ -11,8 +11,9 @@
 
    A POINT is a pixel, one by one from it, as Chromium tests it: mapped back through an entry's transform it is a quad,
    which must meet the entry's rectangle, inside its rounded corners, and each clip about it. The last entry it meets is
-   what is hit: a text's is its parent element's. Of the list, elementsFromPoint gives each element once, a text none; the
-   inline elements a line shows no box of are met where their text is.
+   what is hit: a text's is its parent element's. Of the list, elementsFromPoint gives each element once, a text none; an
+   inline element a line shows no box of is met from its first fragment there to its last, and a line where nothing on it
+   is, its block's.
 
    NOT HERE: the shapes of an inline SVG (the svg element answers for them), an image map's areas, the depth of planes that
    share a 3D space (the tree's order stands for it), an element scrolled (none is). */
@@ -256,30 +257,56 @@ static int ht_flows(const ht_work *w, const layout_tree *t, uint32_t ch) {
     return !(w->how[ch] & (HT_ATOMIC | HT_ITEM | HT_CONTEXT | HT_POSITIONED)) && t->box[ch].float_side == LAYOUT_FLOAT_SIDE_UNFLOATED;
 }
 
-/* the inline elements about a line's node x, inside the box that holds the line, outermost first, each met where the
-   fragment is: Chromium has no box for one that draws nothing, and finds it so. 1: one of them is positioned (the
-   fragment then comes with what is positioned in its context) */
-static int ht_inlines(HTP, uint32_t b, uint32_t fr, uint32_t x, int put) {
+/* a line's node x in the inline element e, at any depth */
+static int ht_within(const dom_document *d, uint32_t x, uint32_t e) {
+    while (x && x != e) x = dom_flat_parent(d, x);
+    return x == e;
+}
+/* where the inline element e of line ln is met, from its first fragment fr there: Chromium has no box for one that draws
+   nothing, and finds it from its first fragment's start on the line to its last one's end, as high as its text (one of
+   nothing but atomic boxes there: as high as they are) */
+static void ht_culled(HTP, uint32_t b, uint32_t fr, uint32_t e, int whole) {
+    const dom_document *d = h->d;
+    double r[4] = { t->frag[fr].x, t->frag[fr].y, t->frag[fr].x + t->frag[fr].w, t->frag[fr].y + t->frag[fr].h };
+    int text = 0;
+    for (uint32_t f = fr; f && (whole || f == fr); f = t->frag[f].next) {
+        uint32_t x = t->frag[f].node.index;
+        double y0 = t->frag[f].y, y1 = t->frag[f].y + t->frag[f].h;
+        if (!x || x >= d->node_len || !ht_within(d, x, e)) break;
+        r[0] = fmin(r[0], t->frag[f].x);
+        r[2] = fmax(r[2], t->frag[f].x + t->frag[f].w);
+        if (t->frag[f].kind == LAYOUT_FRAG_KIND_TEXT && !text && dom_flat_parent(d, x) == e) { text = 1; r[1] = y0; r[3] = y1; }
+        else if (!text) { r[1] = fmin(r[1], y0); r[3] = fmax(r[3], y1); }
+    }
+    for (int k = 0; k < 4; k++) r[k] = ht_lu(r[k]);
+    ht_push(h, w, b, e, 0, r, 0, w->fx[b]);
+}
+/* the inline elements about a line's fragment fr, of node x, inside the box that holds the line, outermost first, but those
+   met with the fragment before it already (of node had). put 0: whether one of them is positioned (the fragment then comes
+   with what is positioned in its context); 1: each where this fragment is; 2: where its part of the line is */
+static int ht_inlines(HTP, uint32_t b, uint32_t fr, uint32_t x, uint32_t had, int put) {
     const dom_document *d = h->d;
     vector<uint32_t> up;
-    double r[4] = { ht_lu(t->frag[fr].x), ht_lu(t->frag[fr].y), ht_lu(t->frag[fr].x + t->frag[fr].w), ht_lu(t->frag[fr].y + t->frag[fr].h) };
     for (uint32_t e = x; e > 1; e = dom_flat_parent(d, e)) {
         if (!sh_is_elem(d, e)) continue;
         if (e >= len(h->vbox) || h->vbox[e] || script_view_has(h, e, CSS_PROP_DISPLAY, "block")) break;
         if (!put) { if (w->out[e]) return 1; continue; }
+        if (had && ht_within(d, had, e)) break;
         if (script_view_has(h, e, CSS_PROP_DISPLAY, "inline")) push(up, e);
     }
     for (size_t i = len(up); put && i > 0; i--) {
         uint32_t e = up[i - 1];
-        if (script_view_has(h, e, CSS_PROP_VISIBILITY, "visible") && ht_open(h, w, e)) ht_push(h, w, b, e, 0, r, 0, w->fx[b]);
+        if (script_view_has(h, e, CSS_PROP_VISIBILITY, "visible") && ht_open(h, w, e)) ht_culled(HTA, b, fr, e, put == 2);
     }
     return 0;
 }
-static void ht_frag(HTP, uint32_t b, uint32_t fr) {
+/* a fragment's entries; had: the node of the one before it on its line, whose inline elements are met already; alone: it
+   comes without its line */
+static void ht_frag(HTP, uint32_t b, uint32_t fr, uint32_t had, int alone) {
     const dom_document *d = h->d;
     uint32_t x = t->frag[fr].node.index, at = t->frag[fr].atomic, k = (uint32_t)t->frag[fr].kind, fx = w->fx[b];
     if (!x || x >= d->node_len) return;
-    if (k == LAYOUT_FRAG_KIND_TEXT || k == LAYOUT_FRAG_KIND_ATOMIC) ht_inlines(HTA, b, fr, dom_flat_parent(d, x), 1);
+    if (k == LAYOUT_FRAG_KIND_TEXT || k == LAYOUT_FRAG_KIND_ATOMIC) ht_inlines(HTA, b, fr, dom_flat_parent(d, x), had, alone ? 1 : 2);
     if (k == LAYOUT_FRAG_KIND_ATOMIC) {
         if (at && !(w->how[at] & (HT_CONTEXT | HT_POSITIONED))) ht_group(HTA, at);
         return;
@@ -293,7 +320,7 @@ static void ht_frag(HTP, uint32_t b, uint32_t fr) {
 /* the fragment comes with its context's positioned boxes: it is in, or is, a positioned inline element */
 static int ht_out(HTP, uint32_t b, uint32_t fr) {
     uint32_t x = t->frag[fr].node.index;
-    return w->outs && x && x < h->d->node_len && ht_inlines(HTA, b, fr, x, 0);
+    return w->outs && x && x < h->d->node_len && ht_inlines(HTA, b, fr, x, 0, 0);
 }
 
 /* the three passes over a flow: its blocks' boxes; its floats; its lines, atomic boxes, flex and grid items */
@@ -310,10 +337,25 @@ static void ht_floats(HTP, uint32_t b) {
         else if (!(w->how[ch] & (HT_ATOMIC | HT_ITEM | HT_CONTEXT | HT_POSITIONED))) ht_group(HTA, ch);
     }
 }
+/* a line of box b: its line box, which its block answers for (Chromium's, as wide as the block's content), then what is
+   on it */
+static void ht_line(HTP, uint32_t b, uint32_t ln) {
+    const dom_document *d = h->d;
+    uint32_t c = b, x, had = 0;
+    while (c && !t->box[c].node.index) c = t->box[c].parent;
+    x = c ? t->box[c].node.index : 0;
+    if (x && x < d->node_len && sh_is_elem(d, x) && !t->box[b].hidden && ht_open(h, w, x)) {
+        double y = t->line[ln].y, x0 = t->box[b].x, x1 = x0 + t->box[b].w, r[4] = { ht_lu(x0), ht_lu(y), ht_lu(x1), ht_lu(y + t->line[ln].h) };
+        ht_push(h, w, b, x, 0, r, 0, w->fx[b]);
+    }
+    for (uint32_t fr = t->line[ln].first_frag; fr; fr = t->frag[fr].next) {
+        if (ht_out(HTA, b, fr)) { had = 0; continue; }
+        ht_frag(HTA, b, fr, had, 0);
+        if (t->frag[fr].kind != LAYOUT_FRAG_KIND_INLINE) had = t->frag[fr].node.index < d->node_len ? t->frag[fr].node.index : 0;
+    }
+}
 static void ht_lines(HTP, uint32_t b) {
-    for (uint32_t ln = t->box[b].first_line; ln; ln = t->line[ln].next)
-        for (uint32_t fr = t->line[ln].first_frag; fr; fr = t->frag[fr].next)
-            if (!ht_out(HTA, b, fr)) ht_frag(HTA, b, fr);
+    for (uint32_t ln = t->box[b].first_line; ln; ln = t->line[ln].next) ht_line(HTA, b, ln);
     for (uint32_t ch = t->box[b].first_child; ch; ch = t->box[ch].next) {
         if (ht_flows(w, t, ch)) ht_lines(HTA, ch);
         else if ((w->how[ch] & HT_ITEM) && !(w->how[ch] & (HT_CONTEXT | HT_POSITIONED))) ht_group(HTA, ch);
@@ -375,7 +417,7 @@ static void ht_context(HTP, uint32_t b) {
         }
         for (; i < len(list) && (pass || list[i].z < 0); i++) {
             ht_item it = list[i];
-            if (it.frag) ht_frag(HTA, it.box, it.frag);
+            if (it.frag) ht_frag(HTA, it.box, it.frag, 0, 1);
             else if (w->how[it.box] & HT_CONTEXT) ht_context(HTA, it.box);
             else ht_group(HTA, it.box);
         }
@@ -495,13 +537,16 @@ static int ht_in(const struct js_host *h, const ht_at *a, const double *r, uint3
     }
     return 1;
 }
-/* how often a side from (ax, ay) to (bx, by) winds about (x, y) */
+/* how often a side from (ax, ay) to (bx, by) winds about (x, y); HT_ON when the point is on it */
+#define HT_ON 0x100000
 static int ht_side(double ax, double ay, double bx, double by, double x, double y) {
+    if (x >= fmin(ax, bx) && x <= fmax(ax, bx) && y >= fmin(ay, by) && y <= fmax(ay, by) &&
+        fabs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) <= 1e-9 * (fabs(bx - ax) + fabs(by - ay))) return HT_ON;
     if ((ay <= y) == (by <= y)) return 0;
     double at = ax + (y - ay) * (bx - ax) / (by - ay);
     return at > x ? (by > ay ? 1 : -1) : 0;
 }
-/* a point in a clip-path's path: hnums from its rule on, its numbers' count before */
+/* a point in a clip-path's path, or on its edge: hnums from its rule on, its numbers' count before */
 static int ht_in_path(const struct js_host *h, uint32_t path, double x, double y) {
     uint32_t i = path, end = path + (uint32_t)h->hnums[path - 2];
     int winds = 0, evenodd = h->hnums[path - 1] != 0;
@@ -538,7 +583,8 @@ static int ht_in_path(const struct js_host *h, uint32_t path, double x, double y
         }
     }
     winds += ht_side(cx, cy, sx, sy, x, y);
-    return evenodd ? winds & 1 : winds != 0;
+    /* once on a side it is far past any winding */
+    return winds > HT_ON / 2 || (evenodd ? winds & 1 : winds != 0);
 }
 /* the point is inside each clip from c out */
 static int ht_unclipped(const struct js_host *h, uint32_t c, double x, double y) {

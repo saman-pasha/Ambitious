@@ -77,8 +77,8 @@
    fragments are). An absolutely positioned or fixed element leaves the flow:
    the flow keeps its static position, and after it each is laid out in its
    containing block -- the padding box of its nearest positioned ancestor's box,
-   or the viewport (800 x 600) for fixed or for none -- its width from its
-   offsets or shrunk to fit, auto offsets at the static position, and its box is
+   or the viewport (800 x 600) for fixed or for none; a transformed or filtered box is
+   one for both (lay_holds) -- its width from its offsets or shrunk to fit, auto offsets at the static position, and its box is
    that block's last child. When the nearest positioned ancestor is an inline element
    (10.1, 4), the containing block is the box from its first fragment's padding box's
    start and top to its last one's end and bottom, as Chromium makes it. A sticky box is where it is at rest, unscrolled (CSS
@@ -12838,6 +12838,12 @@ static uint32_t lay_grid(LCTX, uint32_t b, uint32_t el, const lay_con *cn) {
 
 /* ---- absolutely positioned boxes (CSS 2.1 10.3.7, 10.6.4), after the flow ---- */
 
+/* a box that holds what is positioned in it, absolute or fixed, whatever its own position: a transformed one, one with a
+   perspective or a 3D space of its own (Transforms 1, 3; 2, 4), a filtered one, not the root's (Filter Effects 1, 5) */
+static int lay_holds(const layout_tree *t, uint32_t b, uint32_t vp) {
+    if (t->box[b].transform.len || t->box[b].translate.len || t->box[b].rotate.len || t->box[b].scale.len || t->box[b].persp.len || t->box[b].p3d) return 1;
+    return (t->box[b].filter.len || t->box[b].backdrop.len) && t->box[b].parent != vp;
+}
 /* the inline element whose fragments make the containing block of el (CSS 2.1, 10.1, 4):
    its nearest positioned ancestor, when that is an inline element; 0 when it is not */
 static uint32_t lay_inline_cb(LCTX, uint32_t el) {
@@ -12845,6 +12851,8 @@ static uint32_t lay_inline_cb(LCTX, uint32_t el) {
     for (int depth = 0; depth < 1024 && x > 1; depth++) {
         if (!(x & LAY_GEN) && d->node[x].kind != DOM_NODE_KIND_ELEMENT) return 0;
         if (LAY_X(x).pos != POS_STATIC) return lay_display_of(LARGS, x) == D_INLINE ? x : 0;
+        if ((LAY_X(x).xform || LAY_X(x).translate || LAY_X(x).rotate || LAY_X(x).scale || LAY_X(x).persp || LAY_X(x).p3d || LAY_X(x).filter || LAY_X(x).backdrop) &&
+            lay_display_of(LARGS, x) != D_INLINE) return 0;
         x = lay_parent_of(d, gx, x);
     }
     return 0;
@@ -12923,8 +12931,8 @@ static double lay_abs_align(double a, double z, double whole, double size, int a
     return flip ? fmin(fmax(p, 0), whole - size) : fmax(fmin(p, whole - size), 0);
 }
 /* each element the flow met out of it, laid out in its containing block -- the nearest
-   positioned ancestor's padding box, the viewport's for fixed or for none; when that
-   ancestor is an inline element, the box from its first fragment's padding box's start
+   positioned ancestor's padding box, or a transformed one's (lay_holds), the viewport's
+   for none, and for fixed but in one of those; when that ancestor is an inline element, the box from its first fragment's padding box's start
    and top to its last one's end and bottom (no wider than nothing when that end is before
    that start, as Chromium has it) -- by its offsets, or its static position where they
    are auto, by its own alignment there (align-self, justify-self); its box that block's last child (an inline's: that of the box its first
@@ -12938,9 +12946,9 @@ static void lay_positioned(LCTX, uint32_t vp, double vw, double vh) {
         uint32_t si = lay_si(sx, gx, el);
         int fixed = at(*xc, si).pos == POS_FIXED;
         uint32_t cb = vp, icb = 0, f0 = 0, f1 = 0;
+        for (uint32_t x = a.box; x && x != vp; x = t->box[x].parent)
+            if ((!fixed && t->box[x].position != LAYOUT_POSITION_STATIC) || lay_holds(t, x, vp)) { cb = x; break; }
         if (!fixed) {
-            for (uint32_t x = a.box; x && x != vp; x = t->box[x].parent)
-                if (t->box[x].position != LAYOUT_POSITION_STATIC) { cb = x; break; }
             icb = lay_inline_cb(LARGS, el);
             if (icb) {
                 /* its first and last fragments */
