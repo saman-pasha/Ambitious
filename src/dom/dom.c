@@ -508,6 +508,80 @@ dom_status dom_remove_attribute(dom_document *d, dom_node_h element, const char 
     return DOM_NOT_FOUND;
 }
 
+/* ---- an element whose object a script's constructor makes for the parser (src/script/custom.c, which declares these) ----
+   Nothing of them is in the log: the element is in no tree yet, and none of the page has met it. */
+
+/* the list of x's attributes taken off it: its first (0 for none) */
+uint32_t dom_take_attributes(dom_document *d, uint32_t x) {
+    uint32_t a = d->node[x].first_attr;
+    d->node[x].first_attr = 0;
+    return a;
+}
+/* a list of attributes taken given to x, after those it has: of a name and a namespace it has already, the value alone */
+void dom_give_attributes(dom_document *d, uint32_t x, uint32_t first) {
+    if (!d->node[x].first_attr) d->node[x].first_attr = first;
+    for (uint32_t a = d->node[x].first_attr == first ? 0 : first; a;) {
+        uint32_t next = d->attr[a].next, has = 0;
+        for (uint32_t b = d->node[x].first_attr; b && !has; b = d->attr[b].next) if (d->attr[b].name == d->attr[a].name && d->attr[b].ns == d->attr[a].ns) has = b;
+        d->attr[a].next = 0;
+        if (has) {
+            d->attr[has].value = d->attr[a].value;
+            d->attr[a].owner = 0;
+            attr_free(d, attr_handle(d, a));
+        } else attributes_append(d, x, a);
+        a = next;
+    }
+    for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) d->attr[a].owner = x;
+}
+/* the shadow root x hosts, hosted by y, which has none */
+void dom_move_shadow(dom_document *d, uint32_t x, uint32_t y) {
+    uint32_t r = d->node[x].shadow;
+    if (!r || d->node[y].shadow) return;
+    for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].host == x) d->shadow[s].host = y;
+    d->node[r].host = y;
+    d->node[y].shadow = r;
+    d->node[x].shadow = 0;
+}
+
+/* A shadow root its markup declares, while the page's scripts run up to where the parser comes to it (src/script/parse.c):
+   its host has none, the record waits (its place the answer, 0 for none) */
+uint32_t dom_hide_root(dom_document *d, uint32_t root) {
+    uint32_t s = d->shadow_len;
+    while (s-- > 1) if (d->shadow[s].live && d->shadow[s].root == root) break;
+    if (!s || s >= d->shadow_len) return 0;
+    d->node[d->shadow[s].host].shadow = 0;
+    d->node[root].host = 0;
+    d->shadow[s].live = 0;
+    dom_log(d, DOM_OP_ATTACH_SHADOW, d->shadow[s].host, root);
+    return s;
+}
+/* the root of the record s its host's again */
+void dom_show_root(dom_document *d, uint32_t s, uint32_t host) {
+    uint32_t root = d->shadow[s].root;
+    d->shadow[s].live = 1;
+    d->shadow[s].host = host;
+    d->node[host].shadow = root;
+    d->node[root].host = host;
+    dom_log(d, DOM_OP_ATTACH_SHADOW, host, root);
+}
+/* or, its host having one of its own by then, the contents of the element of its template: the record is no more */
+void dom_root_contents(dom_document *d, uint32_t s, uint32_t template_) {
+    uint32_t root = d->shadow[s].root, had = d->node[template_].content;
+    d->shadow[s].live = 1;
+    shadow_free(d, shadow_handle(d, s));
+    d->node[template_].content = root;
+    d->node[root].host = template_;
+    if (had) {
+        d->node[had].host = 0;
+        dom_destroy(d, node_handle(d, had));
+    }
+}
+/* a declared root a script's attachShadow took: declared no more */
+void dom_root_taken(dom_document *d, uint32_t root) {
+    for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].root == root) d->shadow[s].declarative = 0;
+    dom_log(d, DOM_OP_ATTACH_SHADOW, d->node[root].host, root);
+}
+
 dom_status dom_set_data(dom_document *d, dom_node_h node, const char *data, size_t data_len) {
     dom_status st = dom_check_set_data(d, node, data, data_len);
     if (st != DOM_OK) return st;

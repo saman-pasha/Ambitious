@@ -27,10 +27,9 @@
    notification is a microtask, queued at an observer's first record since the last one:
    each observer with records, in the order they were made, called with them and itself.
 
-   What is not done: a script made before the parse ended sees none of the parser's own
-   insertions (the page is parsed whole before its scripts run). A box's or radio's
-   checkedness is no attribute (the DOM's state, src/html/forms.c), so a click on one makes
-   no record, as in Chromium. */
+   The parser's own insertions after an observing script are records too, one a node
+   (src/script/parse.c). A box's or radio's checkedness is no attribute (the DOM's state,
+   src/html/forms.c), so a click on one makes no record, as in Chromium. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
