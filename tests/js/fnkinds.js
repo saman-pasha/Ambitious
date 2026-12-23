@@ -1,0 +1,24 @@
+// the constructors of generator and async functions
+const show = (f) => { try { console.log(String(f())); } catch (e) { console.log('throws ' + e); } };
+const GF = (function* () { }).constructor, AF = (async () => { }).constructor, AGF = (async function* () { }).constructor;
+show(() => GF === Function); show(() => GF.name); show(() => AF.name); show(() => AGF.name);
+show(() => Object.getPrototypeOf(function* () { }) === Function.prototype);
+show(() => Object.prototype.toString.call(function* () { }));
+show(() => Object.prototype.toString.call(async () => { }));
+show(() => Object.prototype.toString.call(async function* () { }));
+show(() => Object.getPrototypeOf(GF) === Function);
+show(() => GF.prototype === Object.getPrototypeOf(function* () { }));
+show(() => GF.prototype.prototype === Object.getPrototypeOf(Object.getPrototypeOf((function* () { })())));
+show(() => GF.prototype.prototype.constructor === GF.prototype);
+show(() => typeof globalThis.GeneratorFunction);
+show(() => [...new GF('a', 'yield a; yield 2')(1)]);
+show(() => new GF('a', 'yield a')); show(() => new AF('a', 'await a')); show(() => new AGF('a', 'yield a'));
+show(() => GF('yield 1').name); show(() => GF.length);
+show(() => Object.getPrototypeOf(new GF()) === GF.prototype);
+show(() => new GF('').hasOwnProperty('prototype')); show(() => new AF('').hasOwnProperty('prototype'));
+show(() => { new (new GF('')); });
+show(() => { new (new AF('')); });
+show(() => JSON.stringify(Object.getOwnPropertyDescriptor(GF.prototype, 'constructor')));
+show(() => JSON.stringify(Object.getOwnPropertyDescriptor(GF.prototype, 'prototype')));
+show(() => JSON.stringify(Object.getOwnPropertyDescriptor(GF.prototype, Symbol.toStringTag)));
+show(() => Reflect.ownKeys(GF.prototype).map(String)); show(() => Reflect.ownKeys(AF.prototype).map(String)); show(() => Reflect.ownKeys(GF).map(String));
