@@ -57,8 +57,10 @@
      pairs, or pairs(values) for a setlike, in the interface's list, and one function in the unit
      script_AREA_pair(vm, o, i, k, v)           o's i-th pair as it is now, 0 when it has no more
    THEN: make, and sh tests/integ/idl.sh write. It writes what a page sees anew (tests/ambitious.idl) with the counts,
-     and names each member that is not as Chromium's. In a merge the generated files stay one side's (.gitattributes):
-     make writes them from both sides' facts; add them, and run the gate's write again.
+     and names each member that is not as Chromium's. node tools/bench/ask.js Interface... asks each of its members, in
+     Chromium and here, what it says to a wrong receiver and to wrong arguments and what becomes of 17 values written to
+     it, and prints what differs. In a merge the generated files stay one side's (.gitattributes): make writes them from
+     both sides' facts; add them, and run the gate's write again.
 
    HOW IT WORKS. An interface's prototype is an ordinary object, made when its first instance or its interface object
    is asked for, with all its members in its shape from the start, in Chromium's order and with its flags; what is not
