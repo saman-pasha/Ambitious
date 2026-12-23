@@ -125,6 +125,8 @@ void script_handler_set(js_vm *vm, uint32_t o, uint32_t type, uint32_t key, jv v
 /* the end of a call that may have changed the page: its changes made records, the custom elements' reactions to them
    run, the slots whose nodes changed signalled (src/script/idl.c calls it); a native of the numbers above, called */
 void script_after_call(js_vm *vm);
+/* the parser's steps made again until rest of them are left (src/script/parse.c) */
+void script_arrive(js_vm *vm, uint32_t rest);
 jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled);
 /* an object of a unit whose members are not in the table yet: a property the unit answers before the object's own, 1 and
    *v; one written (handled: the unit's) */
@@ -217,8 +219,15 @@ void script_observe_setup(js_vm *vm);
 void script_observe_flush(js_vm *vm);
 /* ---- custom.c's: custom elements and shadow trees ---- */
 void script_custom_setup(js_vm *vm);
-/* the reactions (lifecycle callbacks) to the DOM's changes since they were last read */
+/* the reactions (upgrades, lifecycle callbacks) to the DOM's changes since they were last read */
 void script_custom_flush(js_vm *vm);
+/* the parser makes the element x of a page whose scripts have defined names, to go under parent: its constructor and its
+   attributes' callbacks run, when its name is defined (src/script/parse.c) */
+void script_custom_parsed(js_vm *vm, uint32_t x, uint32_t parent);
+/* nodes of from's tree cloned, the DOM's log at at before it: a template's elements wait for a place in the document */
+void script_custom_cloned(struct js_host *h, uint32_t from, uint32_t at);
+/* x is an unknown element, whatever its name: the one a failed constructor left */
+int script_custom_unknown(const struct js_host *h, uint32_t x);
 /* the definition of a name (its place plus one, 0 for none); the element its constructor makes */
 uint32_t script_custom_def(js_vm *vm, const char *s, size_t n);
 jv script_custom_create(js_vm *vm, uint32_t def);

@@ -508,6 +508,41 @@ dom_status dom_remove_attribute(dom_document *d, dom_node_h element, const char 
     return DOM_NOT_FOUND;
 }
 
+/* ---- an element whose object a script's constructor makes for the parser (src/script/custom.c, which declares these) ----
+   Nothing of them is in the log: the element is in no tree yet, and none of the page has met it. */
+
+/* the list of x's attributes taken off it: its first (0 for none) */
+uint32_t dom_take_attributes(dom_document *d, uint32_t x) {
+    uint32_t a = d->node[x].first_attr;
+    d->node[x].first_attr = 0;
+    return a;
+}
+/* a list of attributes taken given to x, after those it has: of a name and a namespace it has already, the value alone */
+void dom_give_attributes(dom_document *d, uint32_t x, uint32_t first) {
+    if (!d->node[x].first_attr) d->node[x].first_attr = first;
+    for (uint32_t a = d->node[x].first_attr == first ? 0 : first; a;) {
+        uint32_t next = d->attr[a].next, has = 0;
+        for (uint32_t b = d->node[x].first_attr; b && !has; b = d->attr[b].next) if (d->attr[b].name == d->attr[a].name && d->attr[b].ns == d->attr[a].ns) has = b;
+        d->attr[a].next = 0;
+        if (has) {
+            d->attr[has].value = d->attr[a].value;
+            d->attr[a].owner = 0;
+            attr_free(d, attr_handle(d, a));
+        } else attributes_append(d, x, a);
+        a = next;
+    }
+    for (uint32_t a = d->node[x].first_attr; a; a = d->attr[a].next) d->attr[a].owner = x;
+}
+/* the shadow root x hosts, hosted by y, which has none */
+void dom_move_shadow(dom_document *d, uint32_t x, uint32_t y) {
+    uint32_t r = d->node[x].shadow;
+    if (!r || d->node[y].shadow) return;
+    for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].host == x) d->shadow[s].host = y;
+    d->node[r].host = y;
+    d->node[y].shadow = r;
+    d->node[x].shadow = 0;
+}
+
 dom_status dom_set_data(dom_document *d, dom_node_h node, const char *data, size_t data_len) {
     dom_status st = dom_check_set_data(d, node, data, data_len);
     if (st != DOM_OK) return st;

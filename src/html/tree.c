@@ -1047,7 +1047,13 @@ static int in_head(CTX) {
         if (IN(tag, T_NOFRAMES, T_STYLE)) { generic_text_element(ARGS, t, HTML_TZ_RAWTEXT); return 0; }
         if (tag == T_NOSCRIPT && html_scripting_flag) { generic_text_element(ARGS, t, HTML_TZ_RAWTEXT); return 0; }
         if (tag == T_NOSCRIPT) { insert_element(ARGS, t); c->mode = M_IN_HEAD_NOSCRIPT; return 0; }
-        if (tag == T_SCRIPT) { generic_text_element(ARGS, t, HTML_TZ_SCRIPT); return 0; }
+        if (tag == T_SCRIPT) {
+            /* the changes' details kept from here on: what comes after the script is taken back until it has run
+               (src/script/parse.c) */
+            if (html_scripting_flag) dom_keep_details(d);
+            generic_text_element(ARGS, t, HTML_TZ_SCRIPT);
+            return 0;
+        }
         if (tag == T_TEMPLATE) {
             afe_push_marker(afe);
             c->frameset_ok = 0;
@@ -1991,6 +1997,7 @@ static int in_foreign(CTX) {
     }
     if (k == HTML_TOKEN_KIND_START_TAG) {
         int ns = adjusted_current(c).ns;
+        if (html_scripting_flag && tk_name_is(p, t, "script")) dom_keep_details(d);    /* as an HTML script's (in_head) */
         insert_foreign(ARGS, t, ns);
         /* self-closing: popped (an SVG script's end tag would pop it too) */
         if (p->token[t].self_closing) st_pop(open);

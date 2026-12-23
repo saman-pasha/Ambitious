@@ -12,14 +12,20 @@
    the element (its super() call, HTMLElement's constructor, answers the element itself),
    then its attributeChangedCallback for each attribute it observes the element has, then
    its connectedCallback when the element is connected. document.createElement and new
-   make an element of a defined name by its constructor at once; an element the parser,
-   innerHTML or createElement made before its definition is upgraded at the definition
-   when it is in the document, else when it comes into one (customElements.upgrade does it
-   for a subtree). The callbacks come at the end of each call into the host (the
+   make an element of a defined name by its constructor at once, and so does the parser, before
+   the element has its attributes or its place (script_custom_parsed: src/script/parse.c's
+   steps); one whose constructor fails there is an HTMLUnknownElement. An element innerHTML or
+   a clone makes is upgraded as the call ends, one made before its definition at the
+   definition when it is in the document, else when it comes into one (customElements.upgrade
+   does it for a subtree); one in a template's contents, or cloned from them, not before it
+   comes into the document. The callbacks come at the end of each call into the host (the
    standard's [CEReactions]): a custom element connected (connectedCallback), removed from
    the document (disconnectedCallback), an attribute it observes set or removed
-   (attributeChangedCallback, with the old value, the new and the namespace). An error a
-   constructor or a callback throws is reported; the element's upgrade then failed.
+   (attributeChangedCallback, with the old value, the new and the namespace). Each element's
+   wait in a queue of its own, and a call runs the whole queues of the elements it touched, in
+   the order it touched them, before it returns, inside a callback too: the elements a
+   connectedCallback's innerHTML makes are upgraded at its next line. An error a constructor
+   or a callback throws is reported; the element's upgrade then failed.
 
    SHADOW TREES. attachShadow({mode, delegatesFocus, slotAssignment, clonable, serializable})
    on an element that may host one (an autonomous custom element, or article, aside,
@@ -81,6 +87,10 @@ amb_interface(script);
 #include "../html/forms.h"
 
 int sh_utf8(js_vm *vm, jv v, vector<char> *out);
+/* src/dom/dom.c's, for an element the parser makes by its constructor */
+uint32_t dom_take_attributes(dom_document *d, uint32_t x);
+void dom_give_attributes(dom_document *d, uint32_t x, uint32_t first);
+void dom_move_shadow(dom_document *d, uint32_t x, uint32_t y);
 
 /* an element's state (HTML 4.13.3): undefined, failed, custom */
 enum { SC_UNDEFINED = 1, SC_FAILED, SC_CUSTOM };
@@ -187,19 +197,22 @@ static uint32_t sc_el(struct js_host *h, uint32_t x) {
     sh_cel e = h->cels[h->cmap[x] - 1];
     return e.gen == d->node[x].gen ? h->cmap[x] : 0;
 }
-static void sc_set_state(struct js_host *h, uint32_t x, uint32_t def, uint32_t state) {
+/* the element's record, made when it has none */
+static uint32_t sc_rec(struct js_host *h, uint32_t x) {
     const dom_document *d = h->d;
     uint32_t k = sc_el(h, x);
-    if (!k) {
-        sh_cel e;
-        memset(&e, 0, sizeof e);
-        e.node = x;
-        e.gen = d->node[x].gen;
-        push(h->cels, e);
-        if (x >= len(h->cmap)) resize(h->cmap, (size_t)d->node_len + 64, 0u);
-        h->cmap[x] = (uint32_t)len(h->cels);
-        k = h->cmap[x];
-    }
+    if (k) return k;
+    sh_cel e;
+    memset(&e, 0, sizeof e);
+    e.node = x;
+    e.gen = d->node[x].gen;
+    push(h->cels, e);
+    if (x >= len(h->cmap)) resize(h->cmap, (size_t)d->node_len + 64, 0u);
+    h->cmap[x] = (uint32_t)len(h->cels);
+    return h->cmap[x];
+}
+static void sc_set_state(struct js_host *h, uint32_t x, uint32_t def, uint32_t state) {
+    uint32_t k = sc_rec(h, x);
     h->cels[k - 1].def = def;
     h->cels[k - 1].state = state;
 }
@@ -240,21 +253,16 @@ static uint32_t sc_def_for(struct js_host *h, uint32_t x) {
 }
 /* x's is value given (createElement's, a constructor's) */
 static void sc_set_is(struct js_host *h, uint32_t x, const char *s, size_t n) {
-    uint32_t k = sc_el(h, x);
-    if (!k) {
-        const dom_document *d = h->d;
-        sh_cel e;
-        memset(&e, 0, sizeof e);
-        e.node = x;
-        e.gen = d->node[x].gen;
-        push(h->cels, e);
-        if (x >= len(h->cmap)) resize(h->cmap, (size_t)d->node_len + 64, 0u);
-        h->cmap[x] = (uint32_t)len(h->cels);
-        k = h->cmap[x];
-    }
+    uint32_t k = sc_rec(h, x);
     h->cels[k - 1].isoff = (uint32_t)len(h->ctext);
     append_range(h->ctext, s, n);
     h->cels[k - 1].islen = (uint32_t)n;
+}
+/* x is the unknown element of the page that a constructor failed for as it was created (its class is HTMLUnknownElement) */
+int script_custom_unknown(const struct js_host *h, uint32_t x) {
+    if (x >= len(h->cmap) || !h->cmap[x]) return 0;
+    sh_cel e = h->cels[h->cmap[x] - 1];
+    return e.unknown && e.gen == h->d->node[x].gen;
 }
 /* an element's is value as its serialization writes it (one given, not its attribute's): 1 and its text */
 int script_custom_is_given(const struct js_host *h, uint32_t x, vector<char> *out) {
@@ -289,6 +297,7 @@ static void sc_report(js_vm *vm) {
 static void sc_callback(js_vm *vm, uint32_t x, uint32_t fn, const jv *args, uint32_t n) {
     if (!fn || vm->throwing == 2) return;
     struct js_host *h = vm->host;
+    h->ce_ran++;
     uint32_t k = sc_el(h, x);
     uint32_t saved = vm->cur_run;
     if (k && h->cels[k - 1].def) vm->cur_run = h->cdefs[h->cels[k - 1].def - 1].run;
@@ -296,63 +305,147 @@ static void sc_callback(js_vm *vm, uint32_t x, uint32_t fn, const jv *args, uint
     sc_report(vm);
     vm->cur_run = saved;
 }
-/* connectedCallback once as the element comes into the document, disconnectedCallback
-   once as it leaves (an element the call made and inserted is told once) */
-static void sc_connected_cb(js_vm *vm, uint32_t x) {
-    struct js_host *h = vm->host;
-    uint32_t k = sc_el(h, x);
-    if (!k || h->cels[k - 1].state != SC_CUSTOM || h->cels[k - 1].conn) return;
-    h->cels[k - 1].conn = 1;
-    sc_callback(vm, x, h->cdefs[h->cels[k - 1].def - 1].connected, 0, 0);
+
+/* ---- the reactions (HTML 4.13.6) ----
+   What a change of the DOM asks of an element waits in the element's own queue (sh_react, chained from its record): its
+   upgrade, its connectedCallback, its disconnectedCallback, its attributeChangedCallback with the values of that change.
+   The queues are filled from the DOM's log at the end of each call into the host (script_custom_flush), and the elements the
+   call touched then run theirs, each its whole queue: what an earlier call still owed an element comes first, so that a
+   callback that takes the next element out of the page has its connectedCallback run, then its disconnectedCallback. */
+enum { SC_R_UPGRADE = 1, SC_R_IN, SC_R_OUT, SC_R_ATTR };
+
+static void sc_owe(struct js_host *h, uint32_t x, sh_react r, vector<uint32_t> *touched) {
+    uint32_t k = sc_rec(h, x), last = h->cels[k - 1].rlast;
+    if (r.what == SC_R_UPGRADE && last && h->creact[last - 1].what == SC_R_UPGRADE) return;     /* (it waits already) */
+    push(h->creact, r);
+    h->ce_owed++;
+    uint32_t here = (uint32_t)len(h->creact);
+    if (last) h->creact[last - 1].next = here;
+    else h->cels[k - 1].rfirst = here;
+    h->cels[k - 1].rlast = here;
+    if (!len(*touched) || back(*touched) != k) push(*touched, k);
 }
-static void sc_disconnected_cb(js_vm *vm, uint32_t x) {
-    struct js_host *h = vm->host;
-    uint32_t k = sc_el(h, x);
-    if (!k || h->cels[k - 1].state != SC_CUSTOM || !h->cels[k - 1].conn) return;
-    h->cels[k - 1].conn = 0;
-    sc_callback(vm, x, h->cdefs[h->cels[k - 1].def - 1].disconnected, 0, 0);
+static void sc_owe_plain(struct js_host *h, uint32_t x, uint32_t what, vector<uint32_t> *touched) {
+    sh_react r;
+    memset(&r, 0, sizeof r);
+    r.what = what;
+    sc_owe(h, x, r, touched);
 }
-/* attributeChangedCallback(name, old, new, namespace) of a custom element that observes it */
-static void sc_attr_cb(js_vm *vm, uint32_t x, const char *name, size_t nn, jv old, jv now, jv ns) {
-    struct js_host *h = vm->host;
-    uint32_t k = sc_el(h, x);
-    if (!k || h->cels[k - 1].state != SC_CUSTOM) return;
-    sh_cdef def = h->cdefs[h->cels[k - 1].def - 1];
-    if (!def.attr_changed || !sc_observes(h, &def, name, nn)) return;
-    jv args[4] = { sh_str(vm, name, nn), old, now, ns };
-    sc_callback(vm, x, def.attr_changed, args, 4);
+/* an attribute's change owed to a custom element that observes it: name as the DOM has it, ns its namespace (then the local
+   name is the observed one), old and now its values, had and has whether there was and is one */
+static void sc_owe_attr(struct js_host *h, uint32_t x, sh_react r, vector<uint32_t> *touched) {
+    const dom_document *d = h->d;
+    sh_cdef c = h->cdefs[h->cels[sc_rec(h, x) - 1].def - 1];
+    if (!c.attr_changed) return;
+    vector<char> n;
+    size_t from = 0;
+    append_range(n, names_ptr(d, r.name), names_len(d, r.name));
+    if (r.ns) for (size_t i = 0; i < len(n); i++) if (n[i] == ':') from = i + 1;
+    if (!sc_observes(h, &c, data(n) + from, len(n) - from)) return;
+    r.what = SC_R_ATTR;
+    r.from = (uint32_t)from;
+    sc_owe(h, x, r, touched);
+}
+/* the queue of the record k emptied, unrun (its upgrade failed) */
+static void sc_owes_nothing(struct js_host *h, uint32_t k) {
+    for (uint32_t i = h->cels[k - 1].rfirst; i; i = h->creact[i - 1].next) h->ce_owed--;
+    h->cels[k - 1].rfirst = 0;
+    h->cels[k - 1].rlast = 0;
 }
 
-/* an upgrade (HTML 4.13.5): the constructor run on the element, then its observed
-   attributes' callbacks and its connectedCallback; a failure reported */
+/* what an element of the definition is told once it is made: its attributes as they are now, and that it is connected */
+static void sc_owe_first(struct js_host *h, uint32_t x, vector<uint32_t> *touched) {
+    const dom_document *d = h->d;
+    for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
+        sh_react r;
+        memset(&r, 0, sizeof r);
+        r.name = d->attr[at].name;
+        r.ns = (uint32_t)d->attr[at].ns;
+        r.has = 1;
+        r.now = d->attr[at].value;
+        sc_owe_attr(h, x, r, touched);
+    }
+}
+
+/* an upgrade (HTML 4.13.5): what the element will be told put into its queue, then the constructor run on it; a failure
+   reported, its queue emptied */
 static void sc_upgrade(js_vm *vm, uint32_t x, uint32_t def) {
     struct js_host *h = vm->host;
-    const dom_document *d = h->d;
     uint32_t st = sc_state(h, x);
     if (st == SC_CUSTOM || st == SC_FAILED) return;
     sc_set_state(h, x, def, SC_FAILED);
+    vector<uint32_t> self;
+    sc_owe_first(h, x, &self);
+    if (sc_connected(h->d, x)) sc_owe_plain(h, x, SC_R_IN, &self);
     sh_cdef c = h->cdefs[def - 1];
     push(h->cstack, x);
+    h->ce_ran++;
     uint32_t saved = vm->cur_run;
     vm->cur_run = c.run;
     jv r = js_construct(vm, jv_obj(c.ctor), 0, 0, jv_obj(c.ctor));
     vm->cur_run = saved;
     pop(h->cstack);
-    if (vm->throwing) { sc_report(vm); return; }
-    if (r != sh_wrap(vm, x)) {
-        js_throw_msg(vm, vm->type_error_proto, "Failed to construct 'CustomElement': The result must implement HTMLElement interface");
+    if (!vm->throwing && r != sh_wrap(vm, x))
+        js_throw_msg(vm, vm->type_error_proto, "custom element constructors must call super() first and must not return a different object");
+    if (vm->throwing) {
         sc_report(vm);
+        sc_owes_nothing(h, sc_rec(h, x));
         return;
     }
     sc_set_state(h, x, def, SC_CUSTOM);
     if (c.rec) h->rt->definition[c.rec].upgraded++;
-    /* its attributes, in order, then connected */
-    for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
-        vector<char> an;
-        append_range(an, names_ptr(d, d->attr[at].name), names_len(d, d->attr[at].name));
-        sc_attr_cb(vm, x, data(an), len(an), JV_NULL, sh_span(vm, d, d->attr[at].value), JV_NULL);
+}
+
+/* the queue of the record k run to its end */
+static void sc_react(js_vm *vm, uint32_t k) {
+    struct js_host *h = vm->host;
+    while (vm->throwing != 2) {
+        uint32_t i = h->cels[k - 1].rfirst;
+        if (!i) return;
+        sh_react r = h->creact[i - 1];
+        h->cels[k - 1].rfirst = r.next;
+        if (!r.next) h->cels[k - 1].rlast = 0;
+        h->ce_owed--;
+        sh_cel e = h->cels[k - 1];
+        const dom_document *d = h->d;
+        if (e.node >= d->node_len || !d->node[e.node].live || d->node[e.node].gen != e.gen) continue;
+        if (r.what == SC_R_UPGRADE) {
+            uint32_t def = sc_def_for(h, e.node);
+            if (def) sc_upgrade(vm, e.node, def);
+            continue;
+        }
+        if (e.state != SC_CUSTOM) continue;
+        sh_cdef c = h->cdefs[e.def - 1];
+        if (r.what == SC_R_IN) sc_callback(vm, e.node, c.connected, 0, 0);
+        else if (r.what == SC_R_OUT) sc_callback(vm, e.node, c.disconnected, 0, 0);
+        else {
+            static const char *const spaces[] = { "", "http://www.w3.org/1999/xlink", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/" };
+            jv args[4] = { sh_str(vm, names_ptr(d, r.name) + r.from, names_len(d, r.name) - r.from), JV_NULL, JV_NULL, JV_NULL };
+            if (r.had) args[1] = sh_span(vm, d, r.old);
+            if (r.has) args[2] = sh_span(vm, d, r.now);
+            if (r.ns && r.ns < 4) args[3] = sh_cstr(vm, spaces[r.ns]);
+            sc_callback(vm, e.node, c.attr_changed, args, 4);
+        }
     }
-    if (sc_connected(d, x)) sc_connected_cb(vm, x);
+}
+/* the elements touched run their queues; once nothing is owed to any, the queues' store is emptied */
+static void sc_react_all(js_vm *vm, const vector<uint32_t> *touched) {
+    struct js_host *h = vm->host;
+    h->in_reactions++;
+    for (size_t i = 0; i < len(*touched) && vm->throwing != 2; i++) sc_react(vm, at(*touched, i));
+    h->in_reactions--;
+    if (!h->in_reactions && !h->ce_owed) clear(h->creact);
+}
+
+/* x is in a template's contents, which belong to a document of their own without custom elements */
+static int sc_inert(const dom_document *d, uint32_t x) {
+    uint32_t r = dom_tree_root(d, x);
+    return d->node[r].kind == DOM_NODE_KIND_FRAGMENT && d->node[r].host && !dom_is_shadow_root(d, r);
+}
+/* a clone made of nodes of a template's contents: its elements wait, as those do, for a place in the document. at: how far
+   the log was before the clone */
+void script_custom_cloned(struct js_host *h, uint32_t from, uint32_t at) {
+    if (len(h->cdefs) && h->ce_pos == at && sc_inert(h->d, from)) h->ce_pos = (uint32_t)h->d->mutation_len;
 }
 
 /* the elements of a definition's name within scope (the document: those connected),
@@ -360,78 +453,71 @@ static void sc_upgrade(js_vm *vm, uint32_t x, uint32_t def) {
 static void sc_upgrade_in(js_vm *vm, uint32_t scope, uint32_t def) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
-    vector<uint32_t> xs;
+    vector<uint32_t> touched;
     for (uint32_t x = scope; x; x = sc_next(d, x, scope)) {
-        if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML) continue;
-        if (sc_def_for(h, x) == def) push(xs, x);
+        if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML || sc_state(h, x)) continue;
+        uint32_t of = sc_def_for(h, x);
+        if (of && (!def || of == def)) sc_owe_plain(h, x, SC_R_UPGRADE, &touched);
     }
-    for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) sc_upgrade(vm, xs[i], def);
+    sc_react_all(vm, &touched);
 }
 /* a node and what it holds come into the document: each element of a defined name not yet
-   upgraded upgraded, each custom one's connectedCallback */
-static void sc_inserted(js_vm *vm, uint32_t c) {
-    struct js_host *h = vm->host;
+   upgraded is owed its upgrade, each custom one its connectedCallback */
+static void sc_inserted(struct js_host *h, uint32_t c, vector<uint32_t> *touched) {
     const dom_document *d = h->d;
-    vector<uint32_t> xs;
-    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
-    for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
-        uint32_t x = xs[i];
-        if (!d->node[x].live) continue;
+    for (uint32_t x = c; x; x = sc_next(d, x, c)) {
+        if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML) continue;
         uint32_t st = sc_state(h, x);
-        if (st == SC_CUSTOM) { sc_connected_cb(vm, x); continue; }
-        if (st == SC_FAILED || d->node[x].ns != DOM_NAMESPACE_HTML) continue;
-        uint32_t def = sc_def_for(h, x);
-        if (def) sc_upgrade(vm, x, def);
+        if (st == SC_CUSTOM) sc_owe_plain(h, x, SC_R_IN, touched);
+        else if (st != SC_FAILED && sc_def_for(h, x)) sc_owe_plain(h, x, SC_R_UPGRADE, touched);
     }
 }
-static void sc_removed(js_vm *vm, uint32_t c) {
-    struct js_host *h = vm->host;
+static void sc_removed(struct js_host *h, uint32_t c, vector<uint32_t> *touched) {
     const dom_document *d = h->d;
-    vector<uint32_t> xs;
-    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) push(xs, x);
-    for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) sc_disconnected_cb(vm, xs[i]);
+    for (uint32_t x = c; x; x = sc_next(d, x, c))
+        if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) sc_owe_plain(h, x, SC_R_OUT, touched);
 }
 
 static void sc_face_check(js_vm *vm);
-/* the reactions to the DOM's changes since they were last read (the end of a call into the
-   host): connected, disconnected, attribute changed; the log read on as callbacks change it */
+/* the end of a call into the host: the reactions to the DOM's changes since the log was last read, put into their elements'
+   queues, then those run. A callback's own calls end here too, before they return */
 void script_custom_flush(js_vm *vm) {
     struct js_host *h = vm->host;
-    dom_document *d = h->d;
-    if (h->in_reactions) return;
-    h->in_reactions = 1;
+    const dom_document *d = h->d;
     while (h->ce_pos < d->mutation_len && vm->throwing != 2) {
-        dom_mutation e = d->mutation[h->ce_pos];
-        h->ce_pos++;
-        if (e.op == DOM_OP_CREATE_ELEMENT || e.op == DOM_OP_CREATE_ELEMENT_NS) {
-            /* an element of a defined name made without its constructor (innerHTML's, a
-               clone's): its upgrade, connected or not */
+        vector<uint32_t> touched;
+        for (; h->ce_pos < d->mutation_len; h->ce_pos++) {
+            dom_mutation e = d->mutation[h->ce_pos];
             uint32_t x = e.target;
-            if (x >= d->node_len || !d->node[x].live || d->node[x].ns != DOM_NAMESPACE_HTML || sc_state(h, x)) continue;
-            uint32_t def = sc_def_for(h, x);
-            if (def) sc_upgrade(vm, x, def);
-        } else if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE) {
-            if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_inserted(vm, e.other);
-        } else if (e.op == DOM_OP_REMOVE_CHILD) {
-            if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, e.target)) sc_removed(vm, e.other);
-        } else if ((e.op == DOM_OP_SET_ATTRIBUTE || e.op == DOM_OP_SET_ATTRIBUTE_NS || e.op == DOM_OP_REMOVE_ATTRIBUTE) && e.detail && e.detail < d->detail_len) {
-            uint32_t x = e.target;
-            if (x >= d->node_len || !d->node[x].live || sc_state(h, x) != SC_CUSTOM) continue;
-            dom_detail dt = d->detail[e.detail];
-            vector<char> an;
-            append_range(an, names_ptr(d, dt.name), names_len(d, dt.name));
-            jv old = dt.had ? sh_span(vm, d, dt.old) : JV_NULL;
-            jv now = JV_NULL;
-            if (e.op != DOM_OP_REMOVE_ATTRIBUTE && e.other < d->attr_len && d->attr[e.other].live && d->attr[e.other].owner == x)
-                now = sh_span(vm, d, d->attr[e.other].value);
-            static const char *const spaces[] = { "", "http://www.w3.org/1999/xlink", "http://www.w3.org/XML/1998/namespace", "http://www.w3.org/2000/xmlns/" };
-            jv ns = dt.ns && dt.ns < 4 ? sh_cstr(vm, spaces[dt.ns]) : JV_NULL;
-            sc_attr_cb(vm, x, data(an), len(an), old, now, ns);
+            if (x >= d->node_len || !d->node[x].live) continue;
+            if (e.op == DOM_OP_CREATE_ELEMENT || e.op == DOM_OP_CREATE_ELEMENT_NS) {
+                /* an element of a defined name made without its constructor (innerHTML's, a clone's): its upgrade, connected
+                   or not */
+                if (d->node[x].ns == DOM_NAMESPACE_HTML && !sc_state(h, x) && sc_def_for(h, x) && !sc_inert(d, x)) sc_owe_plain(h, x, SC_R_UPGRADE, &touched);
+            } else if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE) {
+                if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, x)) sc_inserted(h, e.other, &touched);
+            } else if (e.op == DOM_OP_REMOVE_CHILD) {
+                if (e.other < d->node_len && d->node[e.other].live && sc_connected(d, x)) sc_removed(h, e.other, &touched);
+            } else if ((e.op == DOM_OP_SET_ATTRIBUTE || e.op == DOM_OP_SET_ATTRIBUTE_NS || e.op == DOM_OP_REMOVE_ATTRIBUTE) && e.detail && e.detail < d->detail_len) {
+                if (sc_state(h, x) != SC_CUSTOM) continue;
+                dom_detail dt = d->detail[e.detail];
+                sh_react r;
+                memset(&r, 0, sizeof r);
+                r.name = dt.name;
+                r.ns = (uint32_t)dt.ns;
+                r.had = (uint32_t)dt.had;
+                r.old = dt.old;
+                if (e.op != DOM_OP_REMOVE_ATTRIBUTE && e.other < d->attr_len && d->attr[e.other].live && d->attr[e.other].owner == x) {
+                    r.has = 1;
+                    r.now = d->attr[e.other].value;
+                }
+                sc_owe_attr(h, x, r, &touched);
+            }
         }
+        sc_react_all(vm, &touched);
     }
     /* what the form-associated elements were not told yet */
-    sc_face_check(vm);
-    h->in_reactions = 0;
+    if (h->ce_face) sc_face_check(vm);
 }
 
 /* createElement(name, { is }) (DOM 4.5, create an element): an element of the local name with
@@ -443,8 +529,137 @@ jv script_custom_create_is(js_vm *vm, const char *name, size_t n, const char *is
     if (!e.index) return sh_status(vm, DOM_INVALID_NAME);
     sc_set_is(h, e.index, is, isn);
     uint32_t def = sc_def_for(h, e.index);
-    if (def) sc_upgrade(vm, e.index, def);
+    if (def) {
+        sc_upgrade(vm, e.index, def);
+        sc_react(vm, sc_rec(h, e.index));
+    }
     return sh_wrap(vm, e.index);
+}
+
+/* ---- made by the constructor: document.createElement, the parser ---- */
+
+/* a class's constructor called for a new element of its definition, autonomous: 1 and the element (of the page's, in no
+   tree, without attributes or children); 0, the exception in flight: the constructor's own, or what the standard refuses
+   its result for (DOM 4.9, create an element). where: "" or the words a message begins with */
+static int sc_make(js_vm *vm, uint32_t def, const char *where, uint32_t *out) {
+    struct js_host *h = vm->host;
+    const dom_document *d = h->d;
+    sh_cdef c = h->cdefs[def - 1];
+    uint32_t saved = vm->cur_run;
+    vm->cur_run = c.run;
+    h->ce_ran++;
+    jv r = js_construct(vm, jv_obj(c.ctor), 0, 0, jv_obj(c.ctor));
+    vm->cur_run = saved;
+    if (vm->throwing) return 0;
+    uint32_t x = jv_is_obj(r) && vm->objs[jv_idx(r)].kind == JK_HOST && idl_kind(vm->objs[jv_idx(r)].c) == HK_NODE ? sh_node(vm, r, 0) : 0;
+    const char *why = 0;
+    if (vm->throwing) return 0;
+    if (!x || d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML) why = "The result must implement HTMLElement interface";
+    char m[200];
+    if (why) {
+        snprintf(m, sizeof m, "%s%s", where, why);
+        js_throw_msg(vm, vm->type_error_proto, m);
+        return 0;
+    }
+    if (d->node[x].first_attr) why = "The result must not have attributes";
+    else if (d->node[x].first_child) why = "The result must not have children";
+    else if (d->node[x].parent) why = "The result must not have a parent";
+    else if (names_len(d, d->node[x].name) != c.nlen || memcmp(names_ptr(d, d->node[x].name), data(h->ctext) + c.noff, c.nlen)) why = "The result must have the same localName";
+    if (why) {
+        snprintf(m, sizeof m, "%s%s", where, why);
+        sh_dom_error(vm, "NotSupportedError", m);
+        return 0;
+    }
+    *out = x;
+    return 1;
+}
+/* document.createElement of a defined name: the element its constructor makes; when that fails, the error reported and an
+   unknown element of the name */
+jv script_custom_create(js_vm *vm, uint32_t def) {
+    struct js_host *h = vm->host;
+    uint32_t x = 0;
+    if (sc_make(vm, def, "Failed to execute 'createElement' on 'Document': ", &x)) return sh_wrap(vm, x);
+    if (vm->throwing != 1) return JV_HOLE;
+    sc_report(vm);
+    sh_cdef c = h->cdefs[def - 1];
+    dom_node_h e = dom_create_element(h->d, data(h->ctext) + c.noff, c.nlen);
+    if (!e.index) return sh_status(vm, DOM_INVALID_NAME);
+    sc_set_state(h, e.index, def, SC_FAILED);
+    h->cels[sc_rec(h, e.index) - 1].unknown = 1;
+    return sh_wrap(vm, e.index);
+}
+
+/* x's constructor failed: the object it was given, with all it made of it (children, attributes, a shadow root, its
+   listeners, its place), is an element of its own from now on, and x is the page's unknown element, as it was parsed */
+static void sc_part(js_vm *vm, uint32_t x, uint32_t def) {
+    struct js_host *h = vm->host;
+    dom_document *d = h->d;
+    uint32_t w = x < len(vm->wrappers) ? vm->wrappers[x] : 0, k = sc_el(h, x);
+    if (w && k) {
+        sh_cdef c = h->cdefs[def - 1];
+        dom_node_h y = dom_create_element(d, data(h->ctext) + c.noff, c.nlen);
+        if (!y.index) return;
+        vm->objs[w].a = y.index;
+        vm->objs[w].b = d->node[y.index].gen;
+        if (y.index >= len(vm->wrappers)) resize(vm->wrappers, (size_t)d->node_len + 64, 0u);
+        vm->wrappers[y.index] = w;
+        vm->wrappers[x] = 0;
+        h->cels[k - 1].node = y.index;
+        h->cels[k - 1].gen = d->node[y.index].gen;
+        if (y.index >= len(h->cmap)) resize(h->cmap, (size_t)d->node_len + 64, 0u);
+        h->cmap[y.index] = k;
+        h->cmap[x] = 0;
+        for (size_t i = 0; i < len(vm->listeners); i++) if (vm->listeners[i].target == x) vm->listeners[i].target = y.index;
+        for (uint32_t ch = d->node[x].first_child; ch; ch = d->node[x].first_child) {
+            dom_remove_child(d, node_handle(d, x), node_handle(d, ch));
+            dom_append_child(d, y, node_handle(d, ch));
+        }
+        dom_give_attributes(d, y.index, dom_take_attributes(d, x));
+        dom_move_shadow(d, x, y.index);
+        uint32_t p = d->node[x].parent;
+        if (p) dom_insert_before(d, node_handle(d, p), y, node_handle(d, x));
+        h->ce_pos = (uint32_t)d->mutation_len;
+    }
+    if (d->node[x].parent) sh_detach(d, x);
+    sc_set_state(h, x, def, SC_FAILED);
+    h->cels[sc_rec(h, x) - 1].unknown = 1;
+}
+
+/* the element x, of a name that is defined, as the parser makes it (HTML 13.2.6.1, create an element for a token), under
+   parent or before a table of its: its constructor before it has its attributes or its place, then its attributes, which it
+   is told of. Its place, and its connectedCallback, come after (script_arrive). document.write is refused meanwhile */
+void script_custom_parsed(js_vm *vm, uint32_t x, uint32_t parent) {
+    struct js_host *h = vm->host;
+    dom_document *d = h->d;
+    if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML || sc_state(h, x)) return;
+    uint32_t def = sc_def_for(h, x);
+    if (!def || (parent < d->node_len && d->node[parent].live && sc_inert(d, parent))) return;
+    uint32_t attrs = dom_take_attributes(d, x);
+    h->ce_parser++;
+    if (h->cdefs[def - 1].llen) sc_upgrade(vm, x, def);
+    else {
+        uint32_t made = 0;
+        h->ce_node = x;
+        int ok = sc_make(vm, def, "", &made);
+        h->ce_node = 0;
+        if (ok && made != x) {
+            /* another element of the name: not taken (the page's parts were asked for by x) */
+            sh_dom_error(vm, "NotSupportedError", "The result must have the same localName");
+            ok = 0;
+        }
+        if (!ok) {
+            sc_report(vm);
+            sc_part(vm, x, def);
+        }
+    }
+    h->ce_parser--;
+    if (vm->nframes == 0 && !vm->throwing) sh_checkpoint(vm);
+    /* its attributes, after those a customized built-in one's constructor gave it */
+    dom_give_attributes(d, x, attrs);
+    if (sc_state(h, x) != SC_CUSTOM) return;
+    vector<uint32_t> self;
+    sc_owe_first(h, x, &self);
+    sc_react_all(vm, &self);
 }
 
 /* ---- the natives ---- */
@@ -585,6 +800,7 @@ static jv sc_define(js_vm *vm, jv name, jv ctor, jv opts) {
     c.rec = dh.index;
     /* the callbacks keep: the constructor's object holds them as the prototype does */
     push(h->cdefs, c);
+    h->ce_face += c.face;
     uint32_t def = (uint32_t)len(h->cdefs);
     /* the DOM's changes read from here, their details kept for the attributes' old values */
     if (def == 1) {
@@ -623,6 +839,15 @@ jv script_custom_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint3
     jv proto = js_get(vm, newt, A_PROTOTYPE);
     if (vm->throwing) return JV_HOLE;
     if (!len(h->cstack)) {
+        /* the parser's element, for the first of its definition's constructed (script_custom_parsed) */
+        if (h->ce_node && !c.llen && sc_def_for(h, h->ce_node) == def) {
+            uint32_t px = h->ce_node;
+            h->ce_node = 0;
+            sc_set_state(h, px, def, SC_CUSTOM);
+            jv pw = sh_wrap(vm, px);
+            if (jv_is_obj(proto)) js_set_proto(vm, jv_idx(pw), jv_idx(proto));
+            return pw;
+        }
         /* a new element of the definition's name, or of the local name it extends */
         dom_node_h e = c.llen ? dom_create_element(d, data(h->ctext) + c.loff, c.llen) : dom_create_element(d, data(h->ctext) + c.noff, c.nlen);
         if (!e.index) return sh_status(vm, DOM_INVALID_NAME);
@@ -736,24 +961,6 @@ static void sc_face_check(js_vm *vm) {
             sc_callback(vm, x, c.f_disabled, a, 1);
         } else if (e.dtold == 0) h->cels[i].dtold = 1;
     }
-}
-
-/* document.createElement of a defined name: the element its constructor makes; when the
-   constructor throws, the error reported and an element of the name whose upgrade failed */
-jv script_custom_create(js_vm *vm, uint32_t def) {
-    struct js_host *h = vm->host;
-    sh_cdef c = h->cdefs[def - 1];
-    uint32_t saved = vm->cur_run;
-    jv r = js_construct(vm, jv_obj(c.ctor), 0, 0, jv_obj(c.ctor));
-    vm->cur_run = saved;
-    if (vm->throwing == 1) {
-        sc_report(vm);
-        dom_node_h e = dom_create_element(h->d, data(h->ctext) + c.noff, c.nlen);
-        if (!e.index) return sh_status(vm, DOM_INVALID_NAME);
-        sc_set_state(h, e.index, def, SC_FAILED);
-        return sh_wrap(vm, e.index);
-    }
-    return r;
 }
 
 /* the elements that may host a shadow root (DOM 4.2.14, attachShadow) */
@@ -1170,12 +1377,7 @@ static jv sc_registry_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) 
         uint32_t root = sh_node(vm, a0, 0);
         if (vm->throwing) return JV_HOLE;
         if (!root) return idl_throw(vm, "parameter 1 is not of type 'Node'.");
-        vector<uint32_t> xs;
-        for (uint32_t x = root; x; x = sc_next(d, x, root)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
-        for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
-            uint32_t def = sc_def_for(h, xs[i]);
-            if (def) sc_upgrade(vm, xs[i], def);
-        }
+        sc_upgrade_in(vm, root, 0);
         return JV_UNDEF;
     }
     vector<char> nm;
