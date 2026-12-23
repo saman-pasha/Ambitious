@@ -29,5 +29,6 @@ const d = document.createElement('div'); d.style.backgroundImage = 'url(at/inser
 b.href = '/dir/nine/'; log(s.src, d.style.backgroundImage);
 const x = new XMLHttpRequest(); x.open('GET', 'at/xhr.txt'); b.href = '/dir/ten/'; later((done) => x.onload = done); x.send();
 log(new Request('at/request.txt').url);
+d.style.background = 'none'; document.getElementById('l').style.background = 'none'; document.querySelector('style').remove();
 addEventListener('load', () => Promise.all(waits).then(() => { log(x.responseURL); said.sort().forEach((x) => log(x)); log('done'); }));
 </script>

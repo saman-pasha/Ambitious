@@ -310,8 +310,13 @@ enum { JMI_VAR, JMI_LEXICAL, JMI_FUNC };
 typedef struct js_modbind { uint32_t module, cell; } js_modbind;
 
 /* a timer, in virtual time */
-/* run: the script that set it (vm->cur_run then), rec its record (src/script/script.c) */
-typedef struct js_timer { uint32_t id; double due, interval; jv fn; uint32_t args, nargs, live, seq, run, rec, fired; } js_timer;
+/* delay: as it was asked; run: the script that set it (vm->cur_run then), rec its record (src/script/script.c); nest: how
+   deep it is in timers set by timers, itself counted */
+typedef struct js_timer { uint32_t id; double due, interval, delay; jv fn; uint32_t args, nargs, live, seq, run, rec, fired, nest; } js_timer;
+/* a timer set by a task more than five deep in timers waits four milliseconds at least (HTML's rule, Chromium's too) */
+#define JS_TIMER_WAIT(nest, delay) ((nest) > 5 && (delay) < 4 ? 4.0 : (delay))
+/* the number of a script that has none: a timer's text, run when it is due */
+#define JS_SCRIPT_LATER 0xFFFFFFF0u
 
 /* a BigInt: its sign, its magnitude's 32-bit limbs (least first, none for zero) a span of vm->bigl */
 typedef struct js_big { uint32_t neg, off, n; } js_big;
@@ -493,12 +498,18 @@ typedef struct js_vm {
        code's TypeError (src/js/vm.c) */
     uint32_t refused, refused_key;
     uint64_t steps, step_budget;      /* the bytecodes run; past the budget, a script is stopped */
-    double now;                       /* virtual time, ms */
+    /* the page's time, virtual, ms: now, one line for all its frames' VMs; origin, now when this VM's document began, from
+       which performance.now() counts; epoch, the wall clock at now 0, ms since 1970, which Date's times are counted on;
+       read_steps, steps when a script last read the clock (js_clock); task, now as the running task began; nest, how deep
+       it is in timers set by timers (0: it is no timer's) */
+    double now, origin, epoch, task;
+    uint64_t read_steps;
+    uint32_t nest;
     double real_clock;                /* set: performance.now() reads the real clock (benchmarks) */
     uint32_t timer_seq, timer_id, depth;
     uint64_t heap_cap;                /* the slots and units past which a script ends with a RangeError */
     uint32_t rng;
-    uint32_t script;                  /* the script running: its number, for errors */
+    uint32_t script;                  /* the script running: its number, for errors and its import()s' base */
     uint32_t cur_run;                 /* the page's script whose code runs now: its record (src/script/) */
     uint32_t natoms, nroots, ntrans;
     uint32_t digit_strs[10];
@@ -534,6 +545,9 @@ enum {
 /* the VM: made, its prototypes and globals built (src/js/builtins.c), and its limits */
 void js_init(js_vm *vm);
 void js_setup(js_vm *vm);                 /* js_init's work on a VM already zeroed: its host kept */
+double js_clock(js_vm *vm);                /* the page's time, read by a script: now, moved on by the reading */
+double js_wall(js_vm *vm);                 /* the time of day, read by a script: ms since 1970, whole */
+double js_told(js_vm *vm, double t);       /* a time of the page as its scripts are told it: from their document's start, cut to 0.1 ms */
 /* a script compiled and run as a classic script: 0 done, -1 a syntax error, -2 an
    uncaught exception, -3 the step budget spent. Its error's text goes to vm->out */
 int js_eval(js_vm *vm, const char *src, size_t n, const char *name, uint32_t script);

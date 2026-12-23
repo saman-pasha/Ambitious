@@ -5126,7 +5126,7 @@ jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t h
     int found = 0;
     for (size_t i = len(vm->eval_cache); i-- > 0 && !found;) {
         js_evalcache c = vm->eval_cache[i];
-        if (c.mode == (uint32_t)mode && c.site == site && js_str_eq(vm, c.src, src)) { func = c.func; found = 1; }
+        if (c.mode == (uint32_t)mode && c.site == site && vm->funcs[c.func].script == vm->script && js_str_eq(vm, c.src, src)) { func = c.func; found = 1; }
     }
     if (!found) {
         vector<char> text;

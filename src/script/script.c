@@ -726,7 +726,7 @@ jv sh_event_of(js_vm *vm, uint32_t iface, uint32_t type, uint32_t flags) {
     vm->objs[e].b = type;
     vm->objs[e].x = JV_UNDEF;
     idl_set_field(vm, e, Event_type, jv_str(type));
-    idl_set_field(vm, e, Event_timeStamp, jv_num(vm->now));
+    idl_set_field(vm, e, Event_timeStamp, jv_num(js_told(vm, vm->now)));
     return jv_obj(e);
 }
 jv sh_event_new(js_vm *vm, uint32_t type, uint32_t flags) { return sh_event_of(vm, IDL_Event, type, flags); }
@@ -1016,7 +1016,7 @@ static void sh_timer_rec(js_vm *vm, size_t i) {
     js_timer t = vm->timers[i];
     script_timer_h r = timer_new(h->rt);
     h->rt->timer[r.index].run = t.run;
-    double delay = t.interval >= 0 ? t.interval : t.due - vm->now;
+    double delay = t.interval >= 0 ? t.interval : t.delay;
     h->rt->timer[r.index].delay = delay > 0 ? (uint32_t)delay : 0;
     h->rt->timer[r.index].repeats = (uint8_t)(t.interval >= 0);
     h->rt->timer[r.index].state = SCRIPT_TIMER_STATE_PENDING;
@@ -1107,32 +1107,41 @@ uint32_t js_run_timers(js_vm *vm, double until, uint32_t max) {
         js_timer t = vm->timers[(size_t)best];
         if (t.due > until) break;
         if (t.due > vm->now) vm->now = t.due;
+        vm->task = vm->now;
+        vm->nest = t.nest;
+        vm->read_steps = vm->steps;
         if (t.interval >= 0) {
-            vm->timers[(size_t)best].due = vm->now + t.interval;
+            vm->timers[(size_t)best].due = vm->now + JS_TIMER_WAIT(t.nest, t.interval);
+            vm->timers[(size_t)best].nest = t.nest > 5 ? t.nest : t.nest + 1;
             vm->timers[(size_t)best].seq = ++vm->timer_seq;
         } else vm->timers[(size_t)best].live = 0;
         vm->timers[(size_t)best].fired++;
         vector<jv> av;
         for (uint32_t k = 0; t.args && k < t.nargs; k++) push(av, js_array_get(vm, t.args, k));
-        if (t.rec == 0xFFFFFFFEu) push(av, jv_num(vm->now));       /* requestAnimationFrame's time */
-        uint32_t saved = vm->cur_run;
+        if (t.rec == 0xFFFFFFFEu) push(av, jv_num(js_told(vm, vm->now)));       /* requestAnimationFrame's time */
+        uint32_t saved = vm->cur_run, script = vm->script;
         vm->cur_run = t.run;
+        /* (a text is a script of its own, whose base is the document's by now) */
+        vm->script = vm->eval_fn && t.fn == jv_obj(vm->eval_fn) ? JS_SCRIPT_LATER : t.run;
         if (vm->host) vm->host->phase = SCRIPT_PHASE_TIMER;
         js_call(vm, t.fn, JV_UNDEF, data(av), (uint32_t)len(av));
         vm->cur_run = saved;
+        vm->script = script;
         ran++;
         if (vm->throwing == 2) break;
         if (vm->throwing) sh_uncaught(vm, t.run, SCRIPT_PHASE_TIMER);
         sh_checkpoint(vm);
+        vm->nest = 0;
         if (vm->throwing == 2) break;
     }
+    vm->nest = 0;
     return ran;
 }
 /* the end of one of the page's tasks before its timers' (a script of the parse, a module
    script, DOMContentLoaded's listeners, a waiting script): no C code holds an engine value
    then outside the VM's tables and the host's roots, so the collector may run, as before
    each timer (js_gc_maybe: when the heap has doubled since its last collection) */
-static void sh_between(js_vm *vm) { js_gc_maybe(vm); }
+static void sh_between(js_vm *vm) { js_gc_maybe(vm); vm->task = vm->now; }
 
 /* ---- the host's hooks ---- */
 
@@ -2406,7 +2415,7 @@ static jv sh_window_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) {
         js_timer t;
         memset(&t, 0, sizeof t);
         t.id = ++vm->timer_id;
-        t.due = vm->now + 16;
+        t.due = floor(vm->now) + 16;       /* one frame for all that a task asks for, though it reads the clock between */
         t.interval = -1;
         t.fn = a0;
         t.live = 1;
@@ -2518,7 +2527,14 @@ jv script_nodes_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
 jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
     *handled = 1;
     if (!vm->host->ready) { *handled = 0; return JV_UNDEF; }
-    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) return script_fetch_call(vm, id, callee, thisv, args, argc, newt, handled);
+    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) {
+        jv v = script_fetch_call(vm, id, callee, thisv, args, argc, newt, handled);
+        /* what a class that extends one of the five makes is the class's */
+        if (vm->throwing || !jv_is_obj(v) || !jv_is_obj(newt) || newt == callee) return v;
+        jv p = js_get(vm, newt, A_PROTOTYPE);
+        if (jv_is_obj(p)) js_set_proto(vm, jv_idx(v), jv_idx(p));
+        return vm->throwing ? JV_HOLE : v;
+    }
     *handled = 0;
     return JV_UNDEF;
 }
@@ -2560,6 +2576,7 @@ void script_observe_roots(js_vm *vm, vector<jv> *out);
 void script_custom_roots(js_vm *vm, vector<jv> *out);
 void script_window_roots(js_vm *vm, vector<jv> *out);
 void script_frames_roots(js_vm *vm, vector<jv> *out);
+void script_frames_time(js_vm *vm);
 void script_cssom_roots(js_vm *vm, vector<jv> *out);
 /* every engine value the page's host holds outside the VM's tables, which the collector
    marks as roots: this unit's (the prototypes and the interfaces, the live collections' objects, the task
@@ -2599,6 +2616,7 @@ static void sh_ready(js_vm *vm) {
        between the page's tasks, when its heap has doubled (js_gc_maybe), the host's values
        among its roots */
     js_setup(vm);
+    script_frames_time(vm);
     vm->load_module = sh_load_module;
     vm->import_base = script_import_base;
     vm->host_roots = sh_roots;
@@ -2995,7 +3013,7 @@ static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, const char *refe
         res = r.index;
     }
     int ok = h->nt->resource[res].outcome == NET_OUTCOME_OK;
-    if (!ok && h->nt->resource[res].outcome != NET_OUTCOME_BAD_URL) script_net_lines(vm, res, "script", NL_BOTH);
+    if (!ok) script_net_lines(vm, res, "script", NL_BOTH);
     if (ok) {
         /* the MIME type's essence: a JavaScript MIME type, strictly */
         amb_span ty = h->nt->resource[res].type;
@@ -3321,8 +3339,8 @@ static int sh_run_fetched(js_vm *vm, uint32_t x, uint32_t res, script_insertion 
         uint32_t run = sh_run_new(vm, x, SCRIPT_SOURCE_EXTERNAL, data(url), len(url));
         h->rt->run[run].outcome = SCRIPT_OUTCOME_NOT_FETCHED;
         h->rt->run[run].insert = how;
-        /* (one whose src is empty or no URL was never asked for: its error event alone) */
-        if (res && h->nt->resource[res].outcome != NET_OUTCOME_BAD_URL) script_net_lines(vm, res, "script", NL_BOTH);
+        /* (one whose src is empty was never asked for: its error event alone) */
+        if (res) script_net_lines(vm, res, "script", NL_BOTH);
         sh_fire(vm, x, "error", 0);
         return 0;
     }
@@ -3657,7 +3675,7 @@ static uint32_t sh_sheet_failed(const struct js_host *h, uint32_t x) {
     const net_loader *l = h->nt;
     for (uint32_t r = 1; r < l->resource_len; r++) {
         if (!l->resource[r].live || l->resource[r].elem.index != x || l->resource[r].kind != NET_KIND_STYLESHEET) continue;
-        return l->resource[r].outcome != NET_OUTCOME_OK && l->resource[r].outcome != NET_OUTCOME_BAD_URL ? r : 0;
+        return l->resource[r].outcome != NET_OUTCOME_OK ? r : 0;
     }
     return 0;
 }

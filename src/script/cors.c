@@ -143,8 +143,10 @@ void script_net_lines(js_vm *vm, uint32_t res, const char *what, uint32_t lines)
         return;
     }
     net_outcome o = l->resource[res].outcome;
-    amb_span u = l->resource[res].final_url;
+    amb_span u = l->resource[res].final_url, no = l->resource[res].reason;
     if (o == NET_OUTCOME_OK) return;
+    /* what is no URL was never asked for (one past the bytes the loader reads would have been) */
+    if (o == NET_OUTCOME_BAD_URL && !(no.len > 24 && memcmp(text_ptr(l, no), "not a URL, or one longer", 24) == 0)) return;
     if (o == NET_OUTCOME_CORS_REFUSED) {
         if (lines & NL_REFUSAL) sc_refusal(vm, res, what);
         if (l->resource[res].cors == NET_CORS_SAME_ORIGIN_MODE) return;

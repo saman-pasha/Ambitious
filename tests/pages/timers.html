@@ -1,0 +1,34 @@
+<!DOCTYPE html><meta charset=utf-8><title>Timers</title>
+<!-- setTimeout and setInterval as Chromium has them: what they take, in which order their tasks go, how far apart those
+     set by timers are; tests/integ/script-window.sh -->
+<script>
+const t = (n, f) => { try { const v = f(); console.log(n, typeof v === 'number' ? (v > 0 ? 'an id' : v) : String(v)); } catch (e) { console.log(n, 'throws', e.name); } };
+const wait = (ms) => { const t = performance.now(); while (performance.now() - t < ms); };
+var n = 0;
+t('code', () => setTimeout('n++; var made = 5; console.log("ran", n, this === window)', 0));
+t('no code', () => setTimeout('', 0)); t('undefined', () => setTimeout(undefined, 0)); t('null', () => setTimeout(null)); t('a number', () => setTimeout(5, 1));
+t('an object', () => setTimeout({ toString() { return 'console.log("an object read")'; } })); t('broken code', () => setTimeout('n +', 0)); t('a symbol', () => setTimeout(Symbol('x')));
+t('no argument', () => setTimeout()); t('no argument, interval', () => setInterval());
+t('delay a symbol', () => setTimeout(() => {}, Symbol())); t('delay throws', () => setTimeout(() => {}, { valueOf() { throw new RangeError('mine'); } })); t('delay a bigint', () => setTimeout(() => {}, 5n)); t('delay an object', () => setTimeout(() => {}, { valueOf() { return 7; } }));
+t('clear', () => { const i = setTimeout(() => console.log('NOT CLEARED'), 0); clearInterval(String(i)); }); t('clear nothing', () => clearTimeout()); t('clear a word', () => clearTimeout('zz')); t('clear below 0', () => clearTimeout(-2)); t('clear a bigint', () => clearTimeout(5n));
+(0, setTimeout)(function () { console.log('called with', this === window, arguments.length, arguments[1]); }, 0, 'a', 'b');
+var iv = setInterval('n += 10; if (n > 40) { clearInterval(iv); console.log("interval of code", n, "made by code", typeof made); setTimeout(order, 20); }', 1);
+
+// those of no delay go before the ones that came due while the task that set them ran
+const order = () => {
+  const seq = []; setTimeout(() => seq.push('ten'), 10); setTimeout(() => seq.push('one'), 1); setTimeout(() => seq.push('zero'), 0); wait(30);
+  setTimeout(() => seq.push('zero, late'), 0); setTimeout(() => seq.push('minus'), -5); setTimeout(() => seq.push('none')); setTimeout(() => seq.push('half'), 0.5); setTimeout(() => seq.push('a word'), 'x');
+  setTimeout(() => seq.push('one, late'), 1); setTimeout(() => seq.push('2 to the 32nd'), 2 ** 32); setTimeout(() => seq.push('2 to the 31st'), 2 ** 31); setTimeout(() => seq.push('2 to the 32nd and 1'), 2 ** 32 + 1);
+  setTimeout(() => { console.log(seq.join(', ')); nested(); }, 60);
+};
+
+// a timer set by one more than five deep waits four milliseconds
+const spaced = (name, start, next) => { const at = []; let last = performance.now(); start(() => { const now = performance.now(); at.push(now - last); last = now; if (at.length === 12) { console.log(name, 'the last five took', at.slice(7).reduce((a, b) => a + b) >= 18 ? 'twenty' : 'less'); next(); return true; } return false; }); };
+const nested = () => {
+  spaced('a chain:', (turn) => { const go = () => { if (!turn()) setTimeout(go, 0); }; setTimeout(go, 0); }, () =>
+  spaced('through promises:', (turn) => { const go = () => Promise.resolve().then(() => { if (!turn()) setTimeout(go, 1); }); setTimeout(go, 1); }, () =>
+  spaced('an interval of none:', (turn) => { const i = setInterval(() => { if (turn()) clearInterval(i); }, 0); }, () => {
+    let turns = 0; const t = performance.now(), go = () => { turns++; if (performance.now() - t < 100) setTimeout(go, 0); else console.log('a page that asks again and again until 100 ms are over is asked', turns > 5 && turns < 60 ? 'some thirty times' : turns); }; go();
+  })));
+};
+</script>
