@@ -58,27 +58,29 @@ typedef struct sh_vval { uint32_t prop, unit, how, spare; double num; uint32_t o
    status, the request's mode and whether it waits (a synchronous XHR), its flags (a
    read's: its method's native number); its method, URL, header lines and body, TEXT in
    the host's network text; XHR's responseType, its Response (a RECORD of resps), its
-   RECORD in the runtime, how it ended */
+   RECORD in the runtime, how it ended; its credentials, redirect and cache modes */
 typedef struct sh_req {
     uint32_t kind, obj, resource, state;
     uint32_t status, mode, sync, flags;
     uint32_t moff, mlen, uoff, ulen;
     uint32_t hoff, hlen, boff, blen;
     uint32_t rtype, resp, rec, outcome;
+    uint32_t cred, redirect, cache, spare;
 } sh_req;
-/* a Response: its status, its type (basic, cors, opaque, default, error), whether it was
-   redirected and its body read; its URL, body, content type and status text, TEXT in the
-   network text; its Headers object, a ROOT, made when asked for (0: not yet) */
+/* a Response: its status, its type (basic, cors, opaque, default, error, opaqueredirect),
+   whether it was redirected and its body read; its URL, body, content type and status text,
+   TEXT in the network text; the loader's RECORD its header lines are of (0: a script's own);
+   whether its body is null. Its Headers object is its own object's x */
 typedef struct sh_resp {
     uint32_t status, type, redirected, used;
     uint32_t uoff, ulen, boff, blen;
     uint32_t toff, tlen, soff, slen;
-    uint32_t headers, spare;
+    uint32_t resource, nobody;
 } sh_resp;
-/* a header of a Headers object: its owner, the object, a ROOT while the header is live
-   (the list is kept by the object's index, which a dead object's successor would take);
-   its name lower-cased and value, TEXT in the network text; whether it is live */
-typedef struct sh_hdr { uint32_t owner, noff, nlen, voff, vlen, live; } sh_hdr;
+/* a header of a Headers object's list: the next of it (its place in hdrs plus one, 0 for
+   none), its name as it was given and its value, TEXT in the network text, a byte a
+   character; whether it is live */
+typedef struct sh_hdr { uint32_t next, noff, nlen, voff, vlen, live; } sh_hdr;
 /* a script waiting to run (HTML 4.12.1.1): an external one a script inserted, or one the
    parse found async; its element, a NODE, and that node's generation, the loader's RECORD
    of its src, how it came (script_insertion), whether it has run */
@@ -362,6 +364,9 @@ struct js_host {
     vector<sh_imap> imap;
     vector<char> imtext;
     vector<char> modfail;
+    /* whether the module graph being fetched is asked for with every cookie (its script element's
+       crossorigin=use-credentials) */
+    uint32_t mod_cred, spare9;
     /* the page's frames (src/script/frames.c): the table every document's host shares (0 for
        a page without frames) and this document's number in it; this VM's objects another
        frame's proxies stand for (ROOTs, kept for the page's life); this VM's proxies of

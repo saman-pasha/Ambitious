@@ -2092,6 +2092,36 @@ be built side by side and merged without touching each other's.
   Two of Chromium's ways seen on those pages are still to come with the DOM's tree (12au): `<` and `>` in an
   attribute's value are written `&lt;` and `&gt;` by `innerHTML`, and a `style` attribute made by `el.style` takes its
   place among the attributes when they are next read, not when the style was set.
+- **12bo Apps drawn in the browser** (what a page of the network, a React app among them, needs before it
+  draws), each part measured in Chromium first; what is still to come of it is under "Packages to come":
+  - what another origin's server permits, as Fetch has it (`src/net/cors.c`, `src/net/cors.h`: the CORS
+    check, the preflight and its cache, the safelisted and the forbidden headers, Chromium's words;
+    `src/net/ask.h`: a request's mode, credentials, redirect and cache modes, its header lines and
+    body; `src/net/net.c`: the loader's hops held to them; `src/script/cors.c`: Chromium's console
+    lines and a header list's guards; `src/script/fetch.c`): the `Origin` header (null for a file: page and after a
+    redirect across origins), `cors`, `no-cors` and `same-origin`, the credentials modes with the profile's
+    cookies, `Access-Control-Expose-Headers` and the seven names anyone may see, a response's own headers and
+    status text; preflights by method, header name and value, their answers kept for their `Max-Age`; the
+    redirect modes, a redirect across origins and what goes past one; the cache modes over a profile's cache;
+    in `no-cors` mode the safelisted headers alone. The same for `XMLHttpRequest` (`withCredentials`,
+    `upload`), module scripts and import maps, `<script crossorigin>`, `<link crossorigin>`, sheets,
+    `@import` and `@font-face`. A page that is no file of this machine shows none in a frame either.
+    `Headers`, `Request` and `Response` checked and worded as Chromium's. A URL of any length: a `data:` one
+    whole, one past 8,191 bytes refused, never cut;
+  - two faults of the collector found on the way, both in every page before: a suspended generator's or async
+    function's frame held its environment by number, unmarked (`src/js/vm.c`; `tests/js/gcframes.js`, 24 lines
+    as node's, which the engine before got wrong), and an event could be collected by a microtask between two of its
+    listeners (`src/script/script.c`; `tests/pages/gc-host.html`).
+
+  Gate: `tests/integ/script-cors.sh`, two servers of two origins (`tests/net/cors.js`), over HTTP/1.1 and
+  HTTP/2, each page's console and each request the servers had, header for header, against Chromium's
+  (`tools/bench/cors-references.sh`): `cors.html` 90 lines and 58 requests, `cors-credentials.html` 65 and 59,
+  `cors-preflight.html` 231 and 153, `cors-xhr.html` 109 and 44, `cors-redirects.html` 78 and 61,
+  `cors-elements.html` 74 and 34, `fetch-objects.html` 115 and 13, `fetch-cache.html` 47 and 24,
+  `cors-file.html` 51 and 10; `cors-hostile.html` (heads of a megabyte, a thousand redirects) 24 lines under
+  `ulimit -v`; `cors-local.html` (an http: page naming local files every way it can: none opened); again with a
+  collection at every chance (`tests/integ/script-gc.sh`). A page of the disk costs what it did (`docs/performance.md`):
+  callgrind's instructions of `ambitious render` 0.3% more on news.html, 0.1% on the large page.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2104,14 +2134,15 @@ be built side by side and merged without touching each other's.
   the interfaces. Each package below adds its members to the one table of 12at's first item (how: the head of
   `src/script/idl.h`). In this order:
   - **12bo apps drawn in the browser, and a page's text** (being built, beside 12at's first item, for an agent
-    that reads pages through Ambitious): the servers' permissions (CORS), `<base href>`, `URL` and
+    that reads pages through Ambitious; CORS is done, above): `<base href>`, `URL` and
     `document.location`, the namespaced methods SVG is drawn with, `innerText` as rendered and the command
     `ambitious text PAGE`, documents of plain text. Measured on 2026-12-23, words drawn of those Chromium draws:
     react.dev 977 of 983, nextjs.org/docs 548 of 548, MUI's guide 387 of 412 (rendered on their servers); React's
     TodoMVC 14 of 105, a React shop 0 of 299, docsify 0 of 651 (drawn by scripts, which stop at `URL`,
-    `document.location` or `IntersectionObserver`), React 19 from a module CDN 0 of 22;
+    `document.location` or `IntersectionObserver`); React 19 from a module CDN 0 of 22, then 22 of 22 with CORS,
+    and a React 18 page whose `fetch` asks another host 45 of 49, then 49;
   - **12at the core platform**: item 1, the interfaces, is done (above) but for `fetch`'s five, which join the
-    table after 12bo; item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
+    table now that 12bo's permissions are in; item 2, events (`EventTarget`, every event's constructor, `on*` handlers, `ErrorEvent`,
     `unhandledrejection`), `DOMException`, `AbortController`; item 3, `URL`, `URLSearchParams`,
     `structuredClone`, `atob`, `Blob` and `File`, `performance`'s entries, `CSS.supports`, random values;
   - **12au the DOM's tree**: `createElementNS`, fragments, a template's `content`, further documents, `Attr`,

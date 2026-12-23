@@ -1,0 +1,24 @@
+a
+block of an async function kept
+turn 0 0
+arguments 3 two 3
+mapped arguments mapped mapped b function
+sent one at a
+b
+written after
+turn 1 1
+page 1
+read page 1
+turn 2 2
+sent two at b
+last
+in a try
+page 2
+read page 2
+thrown after a collection
+closed
+{"value":"end","done":true}
+finally
+page 3
+read page 3
+pages done
