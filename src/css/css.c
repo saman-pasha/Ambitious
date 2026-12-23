@@ -4492,9 +4492,9 @@ static int css_attr_ok(const char *s, size_t i, size_t e) {
     if (a < e && css_lower(s[a]) == 'i') a = css_skip_ws(s, e, a + 1);
     return a >= e;
 }
-/* the argument c[a, e) of the functional pseudo-class or pseudo-element p, which css_pseudo_known has, is one. has: it is
-   in a :has(), where another is none (Selectors 4, 14.1), or in a :host(), :host-context() or ::slotted(), where none is in
-   Chromium */
+/* the argument c[a, e) of the functional pseudo-class or pseudo-element p, which css_pseudo_known has, is one. has: 1, it is
+   in a :has(), where another is none (Selectors 4, 14.1); 2, in a :host(), :host-context() or ::slotted(), where none is in
+   Chromium, and where each selector of a function's list is one compound */
 static int css_argument_ok(const char *p, size_t pn, const char *c, size_t a, size_t e, int depth, int has) {
     int rel = css_eq_ci(p, pn, "has"), not = css_eq_ci(p, pn, "not");
     if (css_eq_ci(p, pn, "part")) {
@@ -4513,7 +4513,7 @@ static int css_argument_ok(const char *p, size_t pn, const char *c, size_t a, si
         /* a compound selector, one alone (CSS Scoping 1, 3.2 and 3.3) */
         css_part one[2];
         a = css_skip_ws(c, e, a);
-        return css_comma(c, e, a) >= e && css_split(c + a, e - a, one, 2) == 1 && css_selector_ok(c + a, e - a, depth, 1);
+        return css_comma(c, e, a) >= e && css_split(c + a, e - a, one, 2) == 1 && css_selector_ok(c + a, e - a, depth, 2);
     }
     if (rel && has) return 0;
     if (!rel && !not && !css_eq_ci(p, pn, "is") && !css_eq_ci(p, pn, "where")) {
@@ -4530,7 +4530,7 @@ static int css_argument_ok(const char *p, size_t pn, const char *c, size_t a, si
         size_t z = css_comma(c, e, a);
         a = css_skip_ws(c, z, a);
         if (rel && a < z && (c[a] == '>' || c[a] == '+' || c[a] == '~')) a++;
-        if (!css_selector_ok(c + a, z - a, depth, has || rel)) return 0;
+        if (!css_selector_ok(c + a, z - a, depth, has ? has : rel)) return 0;
         if (z >= e) return 1;
         a = z + 1;
     }
@@ -4608,9 +4608,10 @@ static int css_selector_plain(const char *s, size_t n) {
 /* a complex selector is one Chromium takes and each compound of it one the matcher reads: none with a pseudo-element has
    another after it */
 static int css_selector_ok(const char *s, size_t n, int depth, int has) {
-    if (css_selector_plain(s, n)) return 1;
+    if (has != 2 && css_selector_plain(s, n)) return 1;
     css_part parts[CSS_MAXPARTS];
     size_t k = css_split(s, n, parts, CSS_MAXPARTS);
+    if (has == 2 && k > 1) return 0;
     for (size_t j = 0; j < k; j++) {
         int ok = css_compound_ok(s + parts[j].start, parts[j].len, depth, has);
         if (!ok || (ok == 2 && j + 1 < k)) return 0;
@@ -6771,10 +6772,19 @@ static int css_list_each(const dom_document *d, uint32_t x, const css_mstate *ms
 
 /* a script's selector list against the element x (querySelector, matches, closest:
    src/script/script.c), by the matcher the cascade uses: 1 when x matches. :scope and & are
-   scope, when it is an element: the one the script asks from */
+   scope, when it is an element: the one the script asks from. Its comments are taken out of
+   it as out of a style rule's */
 int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n) {
     int budget = 100000;
     css_mstate from;
+    vector<char> rule, bare;
+    if (memchr(s, '/', n) && css_has_comment(s, n)) {
+        append_range(rule, s, n);
+        push(rule, '{');
+        css_strip_comments(data(rule), len(rule), &bare);
+        s = data(bare);
+        n = len(bare) && back(bare) == '{' ? len(bare) - 1 : len(bare);
+    }
     memset(&from, 0, sizeof from);
     if (scope && css_is_element(d, scope)) from.scope = scope;
     return css_list_matches(d, x, &from, s, n, 0, &budget) && budget >= 0;
@@ -7617,11 +7627,11 @@ static int css_element_keys(const dom_document *d, uint32_t x, uint32_t id_atom,
 
 /* the compounds ps of the rule r, which is in an @scope, hold of x: below the nearest of the scoping roots x is in the scope
    of (css_scope_roots) under which they do; *prox the generations up to that root, plus one. Of a ::slotted() rule they hold of
-   the slot sl (0 for another), as its tree sees it (mt), and the root is x, the element assigned, or an ancestor of it in x's own
-   tree (ms), where the slot's host is as any element to the roots' selectors, featureless to the limits' (measured) */
+   the slot sl (0 for another), as its tree sees it (mt), and the root is x, the element assigned, or an ancestor of it as ms
+   has them */
 static int css_scoped_match(const css_style *s, const dom_document *d, uint32_t x, const css_mstate *ms, uint32_t sl, const css_mstate *mt, uint32_t r,
                             const css_part *ps, uint32_t np, uint32_t *prox, int *budget) {
-    uint32_t roots = css_scope_roots(s, d, x, s->rule[r].scope, ms, sl ? mt : 0, budget);
+    uint32_t roots = css_scope_roots(s, d, x, s->rule[r].scope, ms, budget);
     while (roots && *budget >= 0) {
         css_mstate m2 = *mt;
         roots = css_scope_next(roots, &m2.scope);
@@ -11198,8 +11208,9 @@ static int css_shadow_kind(const char *c, size_t n) {
     return CSS_SH_NONE;
 }
 /* where a rule's ::slotted( or ::part( cuts its subject compound, found once in a cascade, not for each element: in got, 1; 2:
-   it has none. of_host: 1 when what is before a ::part() is not its own tree's host by name, 2 when it is (0: not asked yet) */
-typedef struct css_cut { uint32_t len, aa, an, pa, pn; uint8_t got, of_host; } css_cut;
+   it has none. scoped: its argument names the scoping root (an & or a :scope). of_host: 1 when what is before a ::part() is not
+   its own tree's host by name, 2 when it is (0: not asked yet) */
+typedef struct css_cut { uint32_t len, aa, an, pa, pn; uint8_t got, scoped, of_host; } css_cut;
 static vector<css_cut> css_cuts;
 /* the rule r's subject compound cut at its ::slotted( or ::part( (kind's): the rule's parts with the
    subject cut to what comes before it, in ps (np of them); the argument's place in the selector; what
@@ -11220,8 +11231,9 @@ static int css_shadow_cut(const css_style *s, uint32_t r, const vector<css_part>
         size_t close = at0 < cn ? css_block_end(t, cs + cn, open, '(', ')') : cs + cn;
         c.got = 2;
         if (close < cs + cn) {
-            css_cut m = { (uint32_t)at0, (uint32_t)(open + 1), (uint32_t)(close - open - 1), (uint32_t)(close + 1), (uint32_t)(cs + cn - close - 1), 1, 0 };
+            css_cut m = { (uint32_t)at0, (uint32_t)(open + 1), (uint32_t)(close - open - 1), (uint32_t)(close + 1), (uint32_t)(cs + cn - close - 1), 1, 0, 0 };
             c = m;
+            c.scoped = (uint8_t)css_nest_names(t + c.aa, c.an);
         }
         css_cuts[r] = c;
     }
@@ -11333,8 +11345,10 @@ static int css_opens_host(const css_style *s, uint32_t r, const char *c, size_t 
     }
     return 0;
 }
-/* a ::slotted() rule r of the slot sl's tree matches x, assigned to it: the compound before it (and the
-   rest of the selector) the slot as its tree sees it, its argument x; in an @scope, below a scoping root of x's (*prox) */
+/* a ::slotted() rule r of the slot sl's tree matches x, assigned to it: the compound before it (and the rest of the
+   selector) the slot as its tree sees it, its argument x, in which no element is the scoping root; in an @scope, below a
+   scoping root of x's (*prox): to the roots' selectors, and the limits', the slot's host is as any element is, or, where the
+   argument names the root, as its tree sees it (measured) */
 static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, uint32_t x, uint32_t sl, uint32_t tree, const css_mstate *ms,
                                     uint32_t r, const vector<css_part> *parts, const vector<css_rx> *rxs, uint32_t *prox) {
     css_part ps[CSS_MAXPARTS];
@@ -11350,11 +11364,13 @@ static uint32_t css_slotted_matches(const css_style *s, const dom_document *d, u
     m3.tree = 0;
     m3.host = 0;
     m3.pe = 1;
+    m3.scope = CSS_NO_SCOPE;
+    const css_mstate *up = at(css_cuts, r).scoped ? &m2 : ms;
     css_trial tr = css_trial_of(s, r);
     int ok;
     do {
         ok = css_compound(d, x, &m3, t + aa, an, 1, &tr.budget) &&
-             (s->rule[r].scope ? css_scoped_match(s, d, x, ms, sl, &m2, r, ps, np, prox, &tr.budget) : css_parts_match(d, sl, &m2, t, ps, np, 0, &tr.budget));
+             (s->rule[r].scope ? css_scoped_match(s, d, x, up, sl, &m2, r, ps, np, prox, &tr.budget) : css_parts_match(d, sl, &m2, t, ps, np, 0, &tr.budget));
     } while (css_trial_again(&tr, s, r, ok));
     return ok ? 1 | (at(*rxs, r).nparts & ~0xffu) : 0;
 }

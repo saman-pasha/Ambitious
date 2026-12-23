@@ -108,7 +108,7 @@ static vector<css_mlist> memo_lists;        /* from 1 */
 static vector<css_malt> memo_alts;
 static vector<css_part> memo_parts;
 
-static css_mtab scope_known;                /* an @scope, an element, its state's tree, a slot's or not: a list of roots */
+static css_mtab scope_known;                /* an @scope, an element, its state's tree: a list of roots */
 /* a scoping root of a list: the next, one further up, and the furthest of them */
 typedef struct css_mroot { uint32_t root, next, far; } css_mroot;
 static vector<css_mroot> scope_list;        /* from 1 */
@@ -345,28 +345,25 @@ static uint32_t scope_push(uint32_t x, uint32_t next) {
 typedef struct css_mway { uint32_t node, tree, host; } css_mway;
 
 /* the element at w is a limit of the @scope sc under its root (Cascade 6, 2.5) */
-static int scope_limited(const css_style *s, const dom_document *d, const css_mway *w, uint32_t sc, uint32_t root, const css_mstate *ms,
-                         const css_mstate *slot, int *budget) {
+static int scope_limited(const css_style *s, const dom_document *d, const css_mway *w, uint32_t sc, uint32_t root, const css_mstate *ms, int *budget) {
     amb_span et = s->cscope[sc].limits;
     if (!et.len) return 0;
     css_mstate m = *ms;
     m.tree = w->tree;
     m.host = w->host;
-    if (slot && root == slot->host) m = *slot;
     m.pe = 0;
     m.scope = root;
     return css_sel_list(d, w->node, &m, text_ptr(s, et), et.len, 0, budget);
 }
 /* those of the scoping roots above, a list, of sc that the element at w is no limit under */
-static uint32_t scope_kept(const css_style *s, const dom_document *d, const css_mway *w, uint32_t sc, uint32_t above, const css_mstate *ms,
-                           const css_mstate *slot, int *budget) {
+static uint32_t scope_kept(const css_style *s, const dom_document *d, const css_mway *w, uint32_t sc, uint32_t above, const css_mstate *ms, int *budget) {
     if (!s->cscope[sc].limits.len) return above;
     vector<uint32_t> kept;
     int all = 1;
     for (uint32_t q = above; q && *budget >= 0;) {
         uint32_t root;
         q = css_scope_next(q, &root);
-        if (scope_limited(s, d, w, sc, root, ms, slot, budget)) all = 0;
+        if (scope_limited(s, d, w, sc, root, ms, budget)) all = 0;
         else push(kept, root);
     }
     if (all) return above;
@@ -377,12 +374,12 @@ static uint32_t scope_kept(const css_style *s, const dom_document *d, const css_
 /* the roots of the @scope sc at the element at w: above, a list, those of the element above it; outer those of the @scope that
    sc is in, at this element */
 static uint32_t scope_at(const css_style *s, const dom_document *d, const css_mway *w, uint32_t sc, uint32_t above, uint32_t outer,
-                         const css_mstate *ms, const css_mstate *slot, int *budget) {
+                         const css_mstate *ms, int *budget) {
     amb_span st = s->cscope[sc].start;
     int in = s->cscope[sc].parent != 0, is = 0;
     uint32_t got = 0;
     if (--*budget < 0 || (in && !outer)) return 0;
-    if (above && !(in && at(scope_list, outer).far == w->node)) got = scope_kept(s, d, w, sc, above, ms, slot, budget);
+    if (above && !(in && at(scope_list, outer).far == w->node)) got = scope_kept(s, d, w, sc, above, ms, budget);
     css_mstate m = *ms;
     m.tree = w->tree;
     m.host = w->host;
@@ -393,13 +390,12 @@ static uint32_t scope_at(const css_style *s, const dom_document *d, const css_mw
         o = css_scope_next(o, &m.scope);
         is = css_sel_list(d, w->node, &m, text_ptr(s, st), st.len, 0, budget);
     }
-    /* it may be a limit under itself (@scope (.a) to (.a)) */
-    if (is && !scope_limited(s, d, w, sc, w->node, ms, slot, budget)) got = scope_push(w->node, got);
+    /* it may be a limit under itself (@scope (.a) to (&)) */
+    if (is && !scope_limited(s, d, w, sc, w->node, ms, budget)) got = scope_push(w->node, got);
     return got;
 }
-uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, uint32_t sc, const css_mstate *ms, const css_mstate *slot, int *budget) {
-    uint32_t sl = slot ? 1 : 0;
-    int64_t got = mt_get(&scope_known, sc, x, ms->tree, sl);
+uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, uint32_t sc, const css_mstate *ms, int *budget) {
+    int64_t got = mt_get(&scope_known, sc, x, ms->tree, 0);
     if (got >= 0) return (uint32_t)got;
     if (scope_known.n > MEMO_MOST / 2 || len(scope_list) > MEMO_MOST) {
         scope_known = (css_mtab){0};
@@ -412,7 +408,7 @@ uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, 
     for (uint32_t e = x; e; e = scope_up(d, e, &m)) {
         css_mway w = { e, m.tree, m.host };
         push(way, w);
-        if (e != x && mt_get(&scope_known, sc, e, m.tree, sl) >= 0) break;
+        if (e != x && mt_get(&scope_known, sc, e, m.tree, 0) >= 0) break;
     }
     for (size_t k = len(in); k-- > 0;) {
         uint32_t c = at(in, k);
@@ -420,12 +416,12 @@ uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, 
         for (size_t i = len(way); i-- > 0;) {
             css_mway w = at(way, i);
             uint32_t above = (uint32_t)got;
-            got = mt_get(&scope_known, c, w.node, w.tree, sl);
+            got = mt_get(&scope_known, c, w.node, w.tree, 0);
             if (got >= 0) continue;
-            int64_t outer = k + 1 < len(in) ? mt_get(&scope_known, at(in, k + 1), w.node, w.tree, sl) : 0;
-            got = scope_at(s, d, &w, c, above, outer > 0 ? (uint32_t)outer : 0, ms, slot, budget);
+            int64_t outer = k + 1 < len(in) ? mt_get(&scope_known, at(in, k + 1), w.node, w.tree, 0) : 0;
+            got = scope_at(s, d, &w, c, above, outer > 0 ? (uint32_t)outer : 0, ms, budget);
             if (*budget < 0) return 0;
-            mt_put(&scope_known, c, w.node, w.tree, sl, (uint32_t)got);
+            mt_put(&scope_known, c, w.node, w.tree, 0, (uint32_t)got);
         }
     }
     return (uint32_t)got;
