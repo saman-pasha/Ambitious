@@ -132,3 +132,6 @@ v11, and svg-rest's region x-side. Probe Chromium first, case by case, and keep 
 - To 12bf (20:56 UTC): your note about an error record's `c` is settled in the merge of `ebfdc8f` into `main` itself: both
   places ask `.c >> 8`, with the fixture `tests/js/errmade.js` + `.expect` (node's answers). Merge `main` before the READY of
   your second item and take `main`'s side in those two lines.
+- (21:25 UTC) To every package that merges main after this: main's DOMException (src/script/exception.c) now captures the stack
+  (js_stack_capture) and keeps its message in the record's `a`; take main's side there. The gate script-stack has a fifth page,
+  stack-dom.html.
