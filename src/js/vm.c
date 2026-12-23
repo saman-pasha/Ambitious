@@ -287,7 +287,26 @@ uint32_t js_atom(js_vm *vm, uint32_t s) {
     }
 }
 
-uint32_t js_atom_ascii(js_vm *vm, const char *p) { return js_atom(vm, js_str_ascii(vm, p)); }
+/* the atom of a UTF-8 text: an ASCII one looked for by its characters, a string made only where there is no atom yet */
+uint32_t js_atom_utf8(js_vm *vm, const char *p, size_t n) {
+    uint32_t h = 2166136261u, hi = 0;
+    for (size_t i = 0; i < n; i++) { h ^= (uint8_t)p[i]; h *= 16777619u; hi |= (uint8_t)p[i]; }
+    if (hi < 0x80) {
+        h |= 1;
+        size_t mask = len(vm->atom_slots) - 1;
+        for (size_t i = h & mask;; i = (i + 1) & mask) {
+            uint32_t t = at(vm->atom_slots, i);
+            if (!t) break;
+            if (vm->strs[t].hash != h || vm->strs[t].len != n) continue;
+            uint32_t o = vm->strs[t].off;
+            size_t k = 0;
+            while (k < n && vm->units[o + k] == (uint8_t)p[k]) k++;
+            if (k == n) return t;
+        }
+    }
+    return js_atom(vm, js_str_utf8(vm, p, n));
+}
+uint32_t js_atom_ascii(js_vm *vm, const char *p) { return js_atom_utf8(vm, p, strlen(p)); }
 
 int js_atom_index(js_vm *vm, uint32_t atom, uint32_t *index) {
     if (js_key_is_sym(atom)) return 0;
@@ -2177,6 +2196,12 @@ jv js_get_value(js_vm *vm, jv obj, jv key) {
                 jv v = vm->slots[vm->objs[o].a + index];
                 if (v != JV_HOLE) return v;
             }
+            /* an arguments object's */
+            if (vm->objs[o].kind == JK_ARGUMENTS && index < vm->objs[vm->objs[o].a].b) {
+                jv v = vm->slots[vm->objs[vm->objs[o].a].a + index];
+                uint32_t cell = js_args_cell(vm, o, index);
+                if (v != JV_HOLE) return cell ? vm->slots[cell - 1] : v;
+            }
             /* a typed array's element, or nothing past its end (no prototype has its indexes) */
             if (vm->objs[o].kind == JK_TYPEDARRAY) return index < vm->objs[o].b ? js_ta_get(vm, o, index) : JV_UNDEF;
             /* a host's list's item */
@@ -2508,17 +2533,18 @@ static jv js_add_slow(js_vm *vm, jv a, jv b) {
     return jv_num(x + y);
 }
 
-/* a < b (or b < a, swapped): 1, 0, or -1 for undefined (a NaN) */
-static int js_less(js_vm *vm, jv a, jv b) {
+/* a < b: 1, 0, or -1 for undefined (a NaN); right: b the operator's left operand, converted first (a > b, a <= b) */
+static int js_less(js_vm *vm, jv a, jv b, int right) {
     if (jv_is_num(a) && jv_is_num(b)) {
         double x = jv_dbl(a), y = jv_dbl(b);
         if (x != x || y != y) return -1;
         return x < y;
     }
-    jv pa = js_to_primitive(vm, a, 0);
+    jv pa = js_to_primitive(vm, right ? b : a, 0);
     if (vm->throwing) return 0;
-    jv pb = js_to_primitive(vm, b, 0);
+    jv pb = js_to_primitive(vm, right ? a : b, 0);
     if (vm->throwing) return 0;
+    if (right) { jv t = pa; pa = pb; pb = t; }
     if (jv_is_str(pa) && jv_is_str(pb)) return js_str_cmp(vm, jv_idx(pa), jv_idx(pb)) < 0;
     if (jv_is_big(pa) || jv_is_big(pb)) {
         /* a BigInt against a BigInt, a number, or a string's digits (none: undefined) */
@@ -2579,101 +2605,27 @@ uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode) {
     return it;
 }
 
-/* string s put in a set of strings (open addressing, each one's index plus one; n held): 1 when it was there */
-static int js_strset_put(js_vm *vm, vector<uint32_t> *set, size_t *n, uint32_t s) {
-    if ((*n + 1) * 2 > len(*set)) {
-        size_t cap = len(*set) ? len(*set) * 2 : 64;
-        vector<uint32_t> old;
-        for (size_t i = 0; i < len(*set); i++) if ((*set)[i]) push(old, (*set)[i]);
-        clear(*set);
-        resize(*set, cap, 0);
-        for (size_t i = 0; i < len(old); i++) {
-            size_t j = js_str_hash(vm, old[i] - 1) & (cap - 1);
-            while ((*set)[j]) j = (j + 1) & (cap - 1);
-            (*set)[j] = old[i];
-        }
-    }
-    size_t m = len(*set) - 1, j = js_str_hash(vm, s) & m;
-    for (; (*set)[j]; j = (j + 1) & m) if (js_str_eq(vm, (*set)[j] - 1, s)) return 1;
-    (*set)[j] = s + 1;
-    (*n)++;
-    return 0;
-}
-
-/* for-in's keys: the enumerable string keys of the object and its prototypes, each once, a key of an object nearer
-   (enumerable or not) hiding a prototype's of its name (ECMA-262's EnumerateObjectProperties, V8's): the keys not
-   enumerable of the objects below a prototype looked at only when it has keys to enumerate (a proxy's not, whose
-   traps would be called again) */
-static uint32_t js_iter_keys(js_vm *vm, jv v) {
-    uint32_t keys = js_array_new(vm, 0);
-    if (jv_is_obj(v) || jv_is_str(v)) {
-        jv ov = js_to_object(vm, v);
-        uint32_t all = js_array_new(vm, 0), hidden = js_array_new(vm, 0);
-        vector<uint32_t> seen;
-        size_t nseen = 0;
-        uint32_t below = jv_idx(ov);       /* the first object whose keys not enumerable are not yet in seen */
-        for (uint32_t x = jv_idx(ov), depth = 0; x; x = vm->objs[x].proto, depth++) {
-            uint32_t from = vm->objs[all].b;
-            js_own_keys(vm, x, 1, all);
-            if (depth && vm->objs[all].b > from) {
-                for (uint32_t y = below; y && y != x; y = vm->objs[y].proto) {
-                    if (vm->objs[y].kind == JK_PROXY) continue;
-                    uint32_t h0 = vm->objs[hidden].b;
-                    js_own_keys(vm, y, 0, hidden);
-                    for (uint32_t i = h0; i < vm->objs[hidden].b; i++) js_strset_put(vm, &seen, &nseen, jv_idx(js_array_get(vm, hidden, i)));
-                }
-                below = x;
-            }
-            for (uint32_t i = from; i < vm->objs[all].b; i++) {
-                jv k = js_array_get(vm, all, i);
-                if (!js_strset_put(vm, &seen, &nseen, jv_idx(k))) js_array_push(vm, keys, k);
-            }
-        }
-    }
-    return js_iter_new(vm, keys, JI_KEYS);
-}
-
 /* an iterable's iterator, a TypeError naming it as the site at pc says (0: a native's) */
 static jv js_iter_of_at(js_vm *vm, jv v, uint32_t pc);
 jv js_iter_of(js_vm *vm, jv v) { return js_iter_of_at(vm, v, 0); }
 static jv js_iter_of_at(js_vm *vm, jv v, uint32_t pc) {
-    if (jv_is_str(v)) return jv_obj(js_iter_new(vm, jv_idx(v), JI_STRING));
-    if (jv_is_obj(v)) {
-        uint32_t o = jv_idx(v);
-        uint32_t k = vm->objs[o].kind;
-        if (k == JK_ARRAY || k == JK_TYPEDARRAY) return jv_obj(js_iter_new(vm, o, JI_ARRAY));
-        /* an arguments object by its length and its elements, as Array.prototype.values reads one */
-        if (k == JK_ARGUMENTS) return jv_obj(js_iter_new(vm, o, JI_ARRAY));
-        if (k == JK_MAP) return jv_obj(js_iter_new(vm, o, JI_MAP));
-        if (k == JK_SET) return jv_obj(js_iter_new(vm, o, JI_SET));
-        if (k == JK_ITER) return v;
-        if (k == JK_GENERATOR) return jv_obj(js_iter_new(vm, o, JI_GEN));
-        if (k == JK_STRING) return jv_obj(js_iter_new(vm, jv_idx(vm->objs[o].x), JI_STRING));
-        /* the iteration protocol: obj[Symbol.iterator](), its next */
-        jv f = js_get(vm, v, JS_KEY_ITERATOR);
+    if (jv_is_nullish(v)) return js_not_iterable(vm, v, pc);
+    if (js_iter_plain(vm, v)) return js_iter_by_kind(vm, v);
+    jv f = js_get(vm, v, JS_KEY_ITERATOR);
+    if (vm->throwing) return JV_HOLE;
+    if (js_is_callable(vm, f)) return js_iter_with(vm, v, f);
+    /* an array-like host collection: by its length */
+    if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_HOST) {
+        jv n = js_get(vm, v, A_LENGTH);
         if (vm->throwing) return JV_HOLE;
-        if (js_is_callable(vm, f)) {
-            jv it = js_call(vm, f, v, 0, 0);
-            if (vm->throwing) return JV_HOLE;
-            if (!jv_is_obj(it)) return js_throw_msg(vm, vm->type_error_proto, "Result of the Symbol.iterator method is not an object");
-            uint32_t io = jv_idx(it);
-            if (vm->objs[io].kind == JK_ITER) return it;
-            if (vm->objs[io].kind == JK_GENERATOR) return jv_obj(js_iter_new(vm, io, JI_GEN));
-            jv next = js_get(vm, it, A_NEXT);
-            if (vm->throwing) return JV_HOLE;
-            uint32_t w = js_iter_new(vm, io, JI_PROTOCOL);
-            vm->objs[w].x = next;
-            return jv_obj(w);
-        }
-        /* an array-like host collection: by its length */
-        if (k == JK_HOST) {
-            jv n = js_get(vm, v, A_LENGTH);
-            if (vm->throwing) return JV_HOLE;
-            if (jv_is_num(n)) return jv_obj(js_iter_new(vm, o, JI_ARRAY));
-        }
+        if (jv_is_num(n)) return js_iter_by_kind(vm, v);
     }
     return js_not_iterable(vm, v, pc);
 }
+/* an array iterated by its kind, no script in the way (src/js/iterate.c's first way, and its iterators' next) */
+#define WAY_STANDS(w) (slots[objs[vm->ways[w].proto].slots + vm->ways[w].slot] == vm->ways[w].fn)
+#define PLAIN_ARRAY(v) (jv_is_obj(v) && objs[jv_idx(v)].kind == JK_ARRAY && !objs[jv_idx(v)].shape && objs[jv_idx(v)].proto == vm->ways[0].proto && \
+                        WAY_STANDS(0) && WAY_STANDS(5))
 
 /* the iterator's next value into *out: 0 when it is done */
 int js_iter_step(js_vm *vm, uint32_t it, jv *out) {
@@ -2704,7 +2656,8 @@ int js_iter_step(js_vm *vm, uint32_t it, jv *out) {
         return 1;
     }
     if (mode == JI_REGEXP) return js_re_iter_step(vm, it, out);
-    if (mode == JI_KEYS || mode == JI_ARRAY || mode == JI_ARRAY_KEYS || mode == JI_ARRAY_ENTRIES) {
+    if (mode == JI_KEYS) return js_forin_step(vm, it, out);
+    if (mode == JI_ARRAY || mode == JI_ARRAY_KEYS || mode == JI_ARRAY_ENTRIES) {
         /* past the end once, done for good (the array may grow after) */
         if (i == 0xFFFFFFFFu) return 0;
         uint32_t n;
@@ -2825,7 +2778,7 @@ void js_iter_close(js_vm *vm, uint32_t it) {
         if (!vm->throwing && js_is_callable(vm, rf)) {
             jv r = js_call(vm, rf, jv_obj(src), 0, 0);
             if (!vm->throwing && !jv_is_obj(r)) js_result_error(vm, r);
-        }
+        } else if (!vm->throwing && !jv_is_nullish(rf)) js_not_function(vm, rf);
     }
     if (was) { vm->throwing = was; vm->exception = saved; }
 }
@@ -2889,10 +2842,10 @@ static jv js_aiter_of_at(js_vm *vm, jv v, uint32_t pc) {
     jv f = js_get(vm, v, JS_KEY_ASYNC_ITERATOR);
     if (vm->throwing) return JV_HOLE;
     if (jv_is_nullish(f)) {
-        jv sf = jv_is_obj(v) || jv_is_str(v) ? js_get(vm, v, JS_KEY_ITERATOR) : JV_UNDEF;
+        jv sf = js_get(vm, v, JS_KEY_ITERATOR);
         if (vm->throwing) return JV_HOLE;
         if (!js_is_callable(vm, sf)) return js_call_error(vm, pc, sf, 0);
-        jv it = js_iter_of_at(vm, v, pc);
+        jv it = js_iter_with(vm, v, sf);
         if (vm->throwing) return JV_HOLE;
         return jv_obj(js_iter_new(vm, jv_idx(it), JI_FROM_SYNC));
     }
@@ -2921,22 +2874,33 @@ static jv js_gen_held(uint32_t o) { return o ? jv_obj(o) : JV_UNDEF; }
 
 static void js_gen_save(js_vm *vm, uint32_t fi, uint32_t pc, uint32_t sp) {
     js_frame f = vm->frames[fi];
-    uint32_t g = f.gen;
-    uint32_t arr = vm->objs[g].b;
-    if (!arr) { arr = js_array_new(vm, 0); vm->objs[g].b = arr; }
-    else js_array_set_length(vm, arr, 0);
-    uint32_t nh = vm->nhandlers - f.handlers;
-    jv head[JS_GEN_HEAD] = { jv_num(pc), js_gen_held(f.env), js_gen_held(f.callee), jv_num(f.argc), jv_num(f.func),
-                             jv_num(f.flags & ~(uint32_t)JFR_NATIVE_ENTRY), f.thisv, f.newt, js_gen_held(f.args), jv_num(nh),
-                             f.base - f.sp0 == 2 ? vm->stack[f.sp0] : JV_UNDEF };
-    for (uint32_t i = 0; i < JS_GEN_HEAD; i++) js_array_push(vm, arr, head[i]);
-    for (uint32_t h = f.handlers; h < vm->nhandlers; h++) {
-        js_handler hd = vm->handlers[h];
-        js_array_push(vm, arr, jv_num(hd.pc));
-        js_array_push(vm, arr, jv_num(hd.sp - f.base));
-        js_array_push(vm, arr, js_gen_held(hd.env));
+    uint32_t arr = vm->objs[f.gen].b, nh = vm->nhandlers - f.handlers, n = JS_GEN_HEAD + 3 * nh + (sp - f.base);
+    if (!arr) { arr = js_array_new(vm, 0); vm->objs[f.gen].b = arr; }
+    vm->objs[arr].b = 0;
+    js_array_room(vm, arr, n);
+    vm->objs[arr].b = n;
+    uint32_t at = vm->objs[arr].a;
+    const uint64_t *stack = data(vm->stack);
+    const js_handler *hands = data(vm->handlers);
+    uint64_t *slots = data(vm->slots);
+    slots[at] = jv_num(pc);
+    slots[at + 1] = js_gen_held(f.env);
+    slots[at + 2] = js_gen_held(f.callee);
+    slots[at + 3] = jv_num(f.argc);
+    slots[at + 4] = jv_num(f.func);
+    slots[at + 5] = jv_num(f.flags & ~(uint32_t)JFR_NATIVE_ENTRY);
+    slots[at + 6] = f.thisv;
+    slots[at + 7] = f.newt;
+    slots[at + 8] = js_gen_held(f.args);
+    slots[at + 9] = jv_num(nh);
+    slots[at + 10] = f.base - f.sp0 == 2 ? stack[f.sp0] : JV_UNDEF;
+    at += JS_GEN_HEAD;
+    for (uint32_t h = f.handlers; h < f.handlers + nh; h++, at += 3) {
+        slots[at] = jv_num(hands[h].pc);
+        slots[at + 1] = jv_num(hands[h].sp - f.base);
+        slots[at + 2] = js_gen_held(hands[h].env);
     }
-    for (uint32_t i = f.base; i < sp; i++) js_array_push(vm, arr, vm->stack[i]);
+    for (uint32_t i = f.base; i < sp; i++) slots[at++] = stack[i];
 }
 
 static uint32_t js_gen_num(js_vm *vm, uint32_t arr, uint32_t i) { return (uint32_t)jv_dbl(vm->slots[vm->objs[arr].a + i]); }
@@ -3079,7 +3043,7 @@ static void js_yield_star(js_vm *vm, jv it, jv recv, int mode, jv *out, int *fin
 
 /* an iterable's iterator object (yield*'s): what Symbol.iterator gives; a generator itself */
 static jv js_iterator_object(js_vm *vm, jv v, uint32_t pc) {
-    if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_GENERATOR) return v;
+    if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_GENERATOR && !vm->objs[jv_idx(v)].shape) return v;
     if (jv_is_nullish(v)) return js_not_iterable(vm, v, pc);
     jv f = js_get(vm, v, JS_KEY_ITERATOR);
     if (vm->throwing) return JV_HOLE;
@@ -3103,6 +3067,12 @@ static jv js_ctor_proto(js_vm *vm, jv ctor) {
         }
     }
     return js_get(vm, ctor, A_PROTOTYPE);
+}
+
+uint32_t js_new_proto(js_vm *vm, jv newt, jv callee, uint32_t own_proto) {
+    if (newt == callee || !jv_is_obj(newt)) return own_proto;
+    jv p = js_ctor_proto(vm, newt);
+    return !vm->throwing && jv_is_obj(p) ? jv_idx(p) : own_proto;
 }
 
 /* room on the value stack for sp values and in the frames for n frames: each grows by
@@ -3152,43 +3122,43 @@ static jv js_call_over(js_vm *vm, jv fn, jv thisv) {
 
 /* a frame for the closure c, its argc arguments the values below vm->sp */
 static int js_enter(js_vm *vm, uint32_t c, jv thisv, uint32_t argc, jv newt, uint32_t flags, uint32_t sp0) {
-    if (!js_room(vm, vm->sp + JS_STACK_MARGIN + vm->funcs[vm->objs[c].a].nslots, vm->nframes + 2)) {
+    uint32_t func = vm->objs[c].a, n = vm->nframes;
+    uint32_t ff = vm->funcs[func].flags, np = vm->funcs[func].nparams, ns = vm->funcs[func].nslots;
+    uint32_t want = vm->sp + JS_STACK_MARGIN + ns;
+    if ((want > len(vm->stack) || n + 2 > len(vm->frames)) && !js_room(vm, want, n + 2)) {
         js_call_over(vm, jv_obj(c), thisv);
         return 0;
     }
-    /* a sloppy function's this: undefined and null the global object, a primitive its wrapper */
-    if (!(vm->funcs[vm->objs[c].a].flags & (JF_STRICT | JF_ARROW)) && !(flags & JFR_CONSTRUCT) &&
-        !jv_is_obj(thisv) && !jv_is_nullish(thisv) && thisv != JV_HOLE)
-        thisv = js_to_object(vm, thisv);
-    const js_obj *objs = data(vm->objs);
-    const js_func *funcs = data(vm->funcs);
-    uint32_t func = objs[c].a;
-    uint32_t ff = funcs[func].flags, np = funcs[func].nparams, ns = funcs[func].nslots;
-    uint32_t base = vm->sp - argc;
-    js_frame fr;
-    fr.gen = 0;
-    fr.func = func;
-    fr.pc = funcs[func].code;
-    fr.base = base;
-    fr.env = objs[c].b;
-    fr.callee = c;
-    fr.argc = argc;
-    fr.sp0 = sp0;
-    fr.flags = flags;
-    fr.newt = newt;
-    fr.handlers = vm->nhandlers;
-    fr.args = 0;
     if (ff & JF_LEXCTX) {
-        fr.newt = objs[c].x;
-        fr.thisv = vm->slots[objs[objs[jv_idx(objs[c].x)].a].a + JCX_THIS];
-    } else if (ff & JF_ARROW) fr.thisv = objs[c].x;
-    else if (!(ff & JF_STRICT) && (jv_is_nullish(thisv) || thisv == JV_HOLE) && !(flags & JFR_CONSTRUCT)) fr.thisv = jv_obj(vm->global);
-    else fr.thisv = thisv;
-    if (ff & (JF_ARGUMENTS | JF_HAS_REST)) {
-        uint32_t arr = js_array_new(vm, argc);
-        for (uint32_t i = 0; i < argc; i++) vm->slots[vm->objs[arr].a + i] = vm->stack[base + i];
-        fr.args = arr;
+        newt = vm->objs[c].x;
+        thisv = vm->slots[vm->objs[vm->objs[jv_idx(newt)].a].a + JCX_THIS];
+    } else if (ff & JF_ARROW) thisv = vm->objs[c].x;
+    else if (!(ff & JF_STRICT) && !(flags & JFR_CONSTRUCT) && !jv_is_obj(thisv)) {
+        /* a sloppy function's this: undefined and null the global object, a primitive its wrapper */
+        if (jv_is_nullish(thisv) || thisv == JV_HOLE) thisv = jv_obj(vm->global);
+        else thisv = js_to_object(vm, thisv);
     }
+    uint32_t base = vm->sp - argc, arr = 0;
+    if (ff & (JF_ARGUMENTS | JF_HAS_REST)) {
+        arr = js_array_new(vm, argc);
+        for (uint32_t i = 0; i < argc; i++) vm->slots[vm->objs[arr].a + i] = vm->stack[base + i];
+    }
+    uint32_t env = vm->objs[c].b, code = vm->funcs[func].code, hands = vm->nhandlers;
+    js_frame *frames = data(vm->frames);
+    frames[n].func = func;
+    frames[n].pc = code;
+    frames[n].base = base;
+    frames[n].env = env;
+    frames[n].callee = c;
+    frames[n].argc = argc;
+    frames[n].sp0 = sp0;
+    frames[n].flags = flags;
+    frames[n].thisv = thisv;
+    frames[n].newt = newt;
+    frames[n].args = arr;
+    frames[n].handlers = hands;
+    frames[n].gen = 0;
+    vm->nframes = n + 1;
     uint64_t *stack = data(vm->stack);
     uint32_t sp = base + (argc > np ? np : argc);
     if (argc > np && js_fn_sloppy(ff)) {
@@ -3200,29 +3170,88 @@ static int js_enter(js_vm *vm, uint32_t c, jv thisv, uint32_t argc, jv newt, uin
         sp += k;
     } else while (sp < base + ns) stack[sp++] = JV_UNDEF;
     vm->sp = sp;
-    js_frame *frames = data(vm->frames);
-    frames[vm->nframes++] = fr;
     return 1;
 }
 
-/* a bound function called or constructed: its target with the arguments bound to it before the call's own; a chain of them
-   (a bind of a bind of a bind) at once, the innermost's this and its arguments first */
-static jv js_call_bound(js_vm *vm, uint32_t b, uint32_t args, uint32_t argc, jv newt, int construct) {
-    vector<uint32_t> chain;
-    uint32_t t = b;
-    while (vm->objs[t].kind == JK_BOUND) {
-        push(chain, t);
-        if (newt == jv_obj(t)) newt = jv_obj(vm->objs[t].a);
-        t = vm->objs[t].a;
+/* the bound function at `at` on the stack, about to be called or constructed with the argc arguments after it: its target put
+   in its place, the arguments bound to it before the call's own, a chain of them (a bind of a bind) at once, the
+   innermost's first. Called (newt 0), the innermost's this goes below it; constructed, a new.target that is one of them
+   becomes the target. The arguments there are then; ~0u: no room for them */
+static uint32_t js_unbind(js_vm *vm, uint32_t at, uint32_t argc, jv *newt) {
+    uint32_t b = jv_idx(vm->stack[at]), last = b;
+    uint64_t more = 0;
+    for (uint32_t t = b; vm->objs[t].kind == JK_BOUND; t = vm->objs[t].a) {
+        more += vm->objs[t].c;
+        if (newt && *newt == jv_obj(t)) *newt = jv_obj(vm->objs[t].a);
+        last = t;
     }
-    vector<jv> all;
-    for (size_t i = len(chain); i-- > 0;) {
-        uint32_t c = chain[i], n = vm->objs[c].c;
-        for (uint32_t k = 0; k < n; k++) push(all, vm->slots[vm->objs[c].b + k]);
+    if (more > JS_STACK_MAX || !js_room(vm, at + 1 + argc + (uint32_t)more + JS_STACK_MARGIN, vm->nframes + 2)) return ~0u;
+    const js_obj *objs = data(vm->objs);
+    const uint64_t *slots = data(vm->slots);
+    uint64_t *stack = data(vm->stack);
+    uint32_t n = (uint32_t)more, put = at + 1 + n;
+    if (n) for (uint32_t i = argc; i-- > 0;) stack[put + i] = stack[at + 1 + i];
+    for (uint32_t t = b; objs[t].kind == JK_BOUND; t = objs[t].a) {
+        put -= objs[t].c;
+        for (uint32_t i = 0; i < objs[t].c; i++) stack[put + i] = slots[objs[t].b + i];
     }
-    for (uint32_t i = 0; i < argc; i++) push(all, vm->stack[args + i]);
-    if (construct) return js_construct(vm, jv_obj(t), data(all), (uint32_t)len(all), newt);
-    return js_call(vm, jv_obj(t), vm->objs[chain[len(chain) - 1]].x, data(all), (uint32_t)len(all));
+    stack[at] = jv_obj(objs[last].a);
+    if (!newt) stack[at - 1] = objs[last].x;
+    vm->sp = at + 1 + n + argc;
+    return n + argc;
+}
+
+/* Function.prototype.apply's list put on the stack from sp on: how many it has, ~0u when it threw */
+static uint32_t js_apply_list(js_vm *vm, jv list, uint32_t sp) {
+    if (jv_is_nullish(list)) return 0;
+    if (!jv_is_obj(list)) { js_throw_msg(vm, vm->type_error_proto, "CreateListFromArrayLike called on non-object"); return ~0u; }
+    uint32_t o = jv_idx(list), a = vm->objs[o].kind == JK_ARRAY ? o : 0;
+    double d = a ? vm->objs[a].b : 0;
+    if (!a) {
+        jv lv = js_get(vm, list, A_LENGTH);
+        if (vm->throwing) return ~0u;
+        d = js_to_number(vm, lv);
+        if (vm->throwing) return ~0u;
+    }
+    if (d > 134217727) { js_throw_msg(vm, vm->range_error_proto, "Invalid array length"); return ~0u; }
+    uint32_t n = d >= 1 ? (d > JS_STACK_MAX ? JS_STACK_MAX : (uint32_t)d) : 0;
+    if (!js_room(vm, sp + n + JS_STACK_MARGIN, vm->nframes + 2)) {
+        js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
+        return ~0u;
+    }
+    for (uint32_t i = 0; i < n; i++) {
+        jv v = a && i < vm->objs[a].b ? vm->slots[vm->objs[a].a + i] : JV_HOLE;
+        if (v == JV_HOLE) v = js_get_value(vm, list, jv_num(i));
+        if (vm->throwing) return ~0u;
+        vm->stack[sp + i] = v;
+        vm->sp = sp + i + 1;
+    }
+    return n;
+}
+
+/* what is called or constructed (newt) at `at` on the stack: a bound function, or Function.prototype.call or apply given
+   a function: the one it stands for put in its place with its this and its arguments, how many it returns. ~0u when it
+   is none of them (or refuses its call itself), or threw */
+static uint32_t js_stand_in(js_vm *vm, uint32_t at, uint32_t argc, jv *newt) {
+    uint32_t o = jv_idx(vm->stack[at]);
+    if (vm->objs[o].kind == JK_BOUND) {
+        if (newt && !js_is_constructor(vm, jv_obj(o))) return ~0u;
+        uint32_t n = js_unbind(vm, at, argc, newt);
+        if (n == ~0u) js_call_over(vm, jv_obj(o), newt ? JV_UNDEF : vm->stack[at - 1]);
+        return n;
+    }
+    if (newt || (o != vm->call_fns[0] && o != vm->call_fns[1]) || !js_is_callable(vm, vm->stack[at - 1])) return ~0u;
+    jv a0 = argc ? vm->stack[at + 1] : JV_UNDEF;
+    uint32_t n = argc ? argc - 1 : 0;
+    if (o == vm->call_fns[1]) {
+        n = js_apply_list(vm, argc > 1 ? vm->stack[at + 2] : JV_UNDEF, at + 1 + argc);
+        if (n == ~0u) return ~0u;
+        for (uint32_t i = 0; i < n; i++) vm->stack[at + 1 + i] = vm->stack[at + 1 + argc + i];
+    } else for (uint32_t i = 0; i < n; i++) vm->stack[at + 1 + i] = vm->stack[at + 2 + i];
+    vm->stack[at] = vm->stack[at - 1];
+    vm->stack[at - 1] = a0;
+    vm->sp = at + 1 + n;
+    return n;
 }
 
 /* a class's heritage (ClassDefinitionEvaluation's): null, or a constructor whose prototype
@@ -3252,7 +3281,7 @@ static jv js_new_fail(js_vm *vm, jv fn) {
     return JV_HOLE;
 }
 
-/* a call of a function that is not a closure: a native's, or a bound one's */
+/* a call of a function that is not a closure: a native's, or a proxy's */
 static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc, jv newt) {
     uint32_t o = jv_idx(fn);
     /* constructed (newt given): a constructor only. js_construct has asked already; the
@@ -3270,14 +3299,15 @@ static jv js_call_other(js_vm *vm, jv fn, jv thisv, uint32_t args, uint32_t argc
         /* a class extending a native (super() reaching Error, Array, Map): the object the
            native made takes new.target's prototype */
         if (jv_is_obj(newt) && newt != fn && jv_is_obj(r) && !vm->throwing) {
-            /* (an error another constructor made, a class's or Reflect.construct's) */
-            if (vm->objs[jv_idx(r)].kind == JK_ERROR) vm->objs[jv_idx(r)].c = 1;
-            jv p = js_ctor_proto(vm, newt);
+            /* (an error another constructor made, a class's or Reflect.construct's; a collection has its prototype) */
+            uint32_t k = vm->objs[jv_idx(r)].kind;
+            if (k == JK_ERROR) vm->objs[jv_idx(r)].c |= 1;
+            jv p = k == JK_MAP || k == JK_SET ? JV_UNDEF : js_ctor_proto(vm, newt);
             if (!vm->throwing && jv_is_obj(p) && vm->objs[jv_idx(r)].proto != jv_idx(p)) js_set_proto(vm, jv_idx(r), jv_idx(p));
         }
         return r;
     }
-    return js_call_bound(vm, o, args, argc, newt, newt != JV_UNDEF);
+    return js_not_function(vm, fn);
 }
 
 jv js_call(js_vm *vm, jv fn, jv thisv, const jv *argv, uint32_t argc) {
@@ -3295,22 +3325,8 @@ jv js_call(js_vm *vm, jv fn, jv thisv, const jv *argv, uint32_t argc) {
         uint32_t func = objs[o].a;
         uint32_t ff = funcs[func].flags, np = funcs[func].nparams, ns = funcs[func].nslots;
         if (sp0 + argc + ns + JS_STACK_MARGIN < len(vm->stack)) {
-            js_frame fr;
-            fr.gen = 0;
-            fr.func = func;
-            fr.pc = funcs[func].code;
-            fr.base = sp0 + 2;
-            fr.env = objs[o].b;
-            fr.callee = o;
-            fr.argc = argc;
-            fr.sp0 = sp0;
-            fr.flags = JFR_NATIVE_ENTRY;
-            fr.newt = JV_UNDEF;
-            fr.handlers = vm->nhandlers;
-            fr.args = 0;
-            if (ff & JF_ARROW) fr.thisv = objs[o].x;
-            else if (!(ff & JF_STRICT) && (jv_is_nullish(thisv) || thisv == JV_HOLE)) fr.thisv = jv_obj(vm->global);
-            else fr.thisv = thisv;
+            uint32_t env = objs[o].b, code = funcs[func].code, hands = vm->nhandlers, n = vm->nframes;
+            jv tv = ff & JF_ARROW ? objs[o].x : !(ff & JF_STRICT) && !jv_is_obj(thisv) ? jv_obj(vm->global) : thisv;
             uint64_t *stack = data(vm->stack);
             stack[sp0] = thisv;
             stack[sp0 + 1] = fn;
@@ -3321,8 +3337,19 @@ jv js_call(js_vm *vm, jv fn, jv thisv, const jv *argv, uint32_t argc) {
             if (argc > np && js_fn_sloppy(ff)) for (uint32_t i = np; i < argc; i++) stack[top++] = argv[i];
             vm->sp = top;
             js_frame *frames = data(vm->frames);
-            uint32_t n = vm->nframes;
-            frames[n] = fr;
+            frames[n].func = func;
+            frames[n].pc = code;
+            frames[n].base = base;
+            frames[n].env = env;
+            frames[n].callee = o;
+            frames[n].argc = argc;
+            frames[n].sp0 = sp0;
+            frames[n].flags = JFR_NATIVE_ENTRY;
+            frames[n].thisv = tv;
+            frames[n].newt = JV_UNDEF;
+            frames[n].args = 0;
+            frames[n].handlers = hands;
+            frames[n].gen = 0;
             vm->nframes = n + 1;
             vm->depth++;
             jv r = js_run(vm, n);
@@ -3339,6 +3366,12 @@ jv js_call(js_vm *vm, jv fn, jv thisv, const jv *argv, uint32_t argc) {
         stack[sp0 + 1] = fn;
         for (uint32_t i = 0; i < argc; i++) stack[sp0 + 2 + i] = argv[i];
         vm->sp = sp0 + 2 + argc;
+    }
+    if (vm->objs[jv_idx(fn)].kind == JK_BOUND) {
+        argc = js_unbind(vm, sp0 + 1, argc, 0);
+        if (argc == ~0u) { vm->sp = sp0; return js_call_over(vm, fn, thisv); }
+        thisv = vm->stack[sp0];
+        fn = vm->stack[sp0 + 1];
     }
     uint32_t o = jv_idx(fn);
     jv r;
@@ -3363,16 +3396,19 @@ jv js_construct(js_vm *vm, jv fn, const jv *argv, uint32_t argc, jv newt) {
     if (vm->throwing) return JV_HOLE;
     if (C_LOW(vm)) return js_call_over(vm, fn, JV_UNDEF);
     if (!js_is_constructor(vm, fn)) return js_not_constructor(vm, fn);
-    uint32_t o = jv_idx(fn);
     uint32_t sp0 = vm->sp;
     if (!js_room(vm, sp0 + argc + JS_STACK_MARGIN, vm->nframes + 2)) return js_call_over(vm, fn, JV_UNDEF);
     vm->stack[vm->sp++] = JV_UNDEF;
     vm->stack[vm->sp++] = fn;
     for (uint32_t i = 0; i < argc; i++) vm->stack[vm->sp++] = argv[i];
+    if (vm->objs[jv_idx(fn)].kind == JK_BOUND) {
+        argc = js_unbind(vm, sp0 + 1, argc, &newt);
+        if (argc == ~0u) { vm->sp = sp0; return js_call_over(vm, fn, JV_UNDEF); }
+        fn = vm->stack[sp0 + 1];
+    }
+    uint32_t o = jv_idx(fn);
     jv r;
     if (vm->objs[o].kind == JK_CLOSURE) {
-        js_func f = vm->funcs[vm->objs[o].a];
-        if (f.flags & (JF_ARROW | JF_METHOD | JF_GENERATOR | JF_ASYNC)) { vm->sp = sp0; return js_not_constructor(vm, fn); }
         jv thisv = JV_HOLE;
         if (!(vm->objs[o].flags & JO_DERIVED)) {
             jv p = js_ctor_proto(vm, newt);
@@ -3556,19 +3592,22 @@ static void js_global_func(js_vm *vm, uint32_t atom, jv f, int eval) {
    (valueOf and toString may run, and throw: NaN then, vm->throwing set) */
 /* a - b, a * b, a / b, a % b, a ** b, a & b ... a >>> b for any operands: numbers, or
    BigInts both (one of each is a TypeError) */
+static jv js_operand(js_vm *vm, jv v) {
+    if (jv_is_num(v)) return v;
+    jv p = js_to_primitive(vm, v, 0);
+    if (vm->throwing || jv_is_num(p) || jv_is_big(p)) return p;
+    return jv_num(js_to_number(vm, p));
+}
 static jv js_arith_slow(js_vm *vm, uint32_t op, jv a, jv b) {
-    jv pa = jv_is_num(a) ? a : js_to_primitive(vm, a, 0);
+    jv pa = js_operand(vm, a);
     if (vm->throwing) return JV_HOLE;
-    jv pb = jv_is_num(b) ? b : js_to_primitive(vm, b, 0);
+    jv pb = js_operand(vm, b);
     if (vm->throwing) return JV_HOLE;
     if (jv_is_big(pa) || jv_is_big(pb)) {
         if (jv_is_big(pa) && jv_is_big(pb)) return js_big_binop(vm, op, pa, pb);
         return js_throw_msg(vm, vm->type_error_proto, "Cannot mix BigInt and other types, use explicit conversions");
     }
-    double x = jv_is_num(pa) ? jv_dbl(pa) : js_to_number(vm, pa);
-    if (vm->throwing) return JV_HOLE;
-    double y = jv_is_num(pb) ? jv_dbl(pb) : js_to_number(vm, pb);
-    if (vm->throwing) return JV_HOLE;
+    double x = jv_dbl(pa), y = jv_dbl(pb);
     if (op == OP_SUB) return jv_num(x - y);
     if (op == OP_MUL) return jv_num(x * y);
     if (op == OP_DIV) return jv_num(x / y);
@@ -3588,7 +3627,7 @@ static int js_cmp_slow(js_vm *vm, uint32_t cmp, jv a, jv b) {
         int r = cmp <= 5 ? js_strict_eq(vm, a, b) : js_loose_eq(vm, a, b);
         return cmp == 5 || cmp == 7 ? !r : r;
     }
-    int l = cmp == 0 || cmp == 3 ? js_less(vm, a, b) : js_less(vm, b, a);
+    int l = cmp == 0 || cmp == 3 ? js_less(vm, a, b, 0) : js_less(vm, b, a, 1);
     return cmp == 0 || cmp == 2 ? l == 1 : l == 0;
 }
 
@@ -3937,6 +3976,11 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             jv v = stack[--sp];
             uint32_t o = jv_idx(stack[sp - 1]);
             if (jv_is_obj(v) && objs[jv_idx(v)].kind == JK_CLOSURE && (funcs[objs[jv_idx(v)].a].flags & JF_METHOD)) objs[jv_idx(v)].c = o;
+            if (objs[o].kind == JK_PROXY || !(objs[o].flags & JO_EXTENSIBLE)) {       /* (a field's, of what a constructor gave back) */
+                SYNC();
+                js_create_data_throw(vm, jv_obj(o), jv_str(atom), v); RELOAD();
+                break;
+            }
             js_define(vm, o, atom, v, op == OP_DEF_METHOD ? JS_SHAPE_HIDDEN : 0); RELOAD();
             break;
         }
@@ -3953,7 +3997,8 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                 break;
             }
             if (jv_is_obj(v) && objs[jv_idx(v)].kind == JK_CLOSURE && (funcs[objs[jv_idx(v)].a].flags & JF_METHOD)) objs[jv_idx(v)].c = o;
-            js_define(vm, o, key, v, op == OP_DEF_METHOD_ELEM ? JS_SHAPE_HIDDEN : 0); RELOAD();
+            if (objs[o].kind == JK_PROXY || !(objs[o].flags & JO_EXTENSIBLE)) { js_create_data_throw(vm, jv_obj(o), k, v); RELOAD(); if (vm->throwing) break; }
+            else { js_define(vm, o, key, v, op == OP_DEF_METHOD_ELEM ? JS_SHAPE_HIDDEN : 0); RELOAD(); }
             sp -= 2;
             break;
         }
@@ -4246,23 +4291,23 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                     /* a sloppy function's this a primitive: boxed, on the general path */
                     int boxed = !(fl & (JF_STRICT | JF_ARROW)) && !jv_is_obj(tv0) && !jv_is_nullish(tv0) && tv0 != JV_HOLE;
                     if (!boxed && n + 1 < len(vm->frames) && sp + ns + JS_STACK_MARGIN < len(vm->stack)) {
+                        uint32_t env0 = objs[o].b, code0 = funcs[func].code, hands0 = vm->nhandlers;
+                        if (fl & JF_ARROW) tv0 = objs[o].x;
+                        else if (!(fl & JF_STRICT) && !jv_is_obj(tv0)) tv0 = jv_obj(vm->global);
                         frames[fi].pc = pc + 2;
-                        js_frame fr;
-                        fr.gen = 0;
-                        fr.func = func;
-                        fr.pc = funcs[func].code;
-                        fr.base = nb;
-                        fr.env = objs[o].b;
-                        fr.callee = o;
-                        fr.argc = argc0;
-                        fr.flags = 0;
-                        fr.newt = JV_UNDEF;
-                        fr.args = 0;
-                        fr.handlers = vm->nhandlers;
-                        if (fl & JF_ARROW) fr.thisv = objs[o].x;
-                        else if (!(fl & JF_STRICT) && (jv_is_nullish(tv0) || tv0 == JV_HOLE)) fr.thisv = jv_obj(vm->global);
-                        else fr.thisv = tv0;
-                        fr.sp0 = op == OP_CALL ? nb - 2 : nb - 1;
+                        frames[n].func = func;
+                        frames[n].pc = code0;
+                        frames[n].base = nb;
+                        frames[n].env = env0;
+                        frames[n].callee = o;
+                        frames[n].argc = argc0;
+                        frames[n].sp0 = op == OP_CALL ? nb - 2 : nb - 1;
+                        frames[n].flags = 0;
+                        frames[n].thisv = tv0;
+                        frames[n].newt = JV_UNDEF;
+                        frames[n].args = 0;
+                        frames[n].handlers = hands0;
+                        frames[n].gen = 0;
                         uint32_t top = nb + (argc0 > np ? np : argc0);
                         if (argc0 > np && js_fn_sloppy(fl)) {
                             /* a sloppy function's arguments past its parameters: kept above its slots (js_enter's) */
@@ -4272,9 +4317,8 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                             top += k;
                         } else while (top < nb + ns) stack[top++] = JV_UNDEF;
                         vm->nframes = n + 1;
-                        frames[n] = fr;
                         fi = n;
-                        pc = fr.pc;
+                        pc = code0;
                         base = nb;
                         sp = top;
                         goto next;
@@ -4321,7 +4365,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             } else if (construct) { callee = stack[sp0]; thisv = JV_HOLE; newt = callee; }
             else { callee = stack[sp0 + 1]; thisv = stack[sp0]; }
             /* (the frame's pc past the operands: an error's site is found by it) */
-            frames[fi].pc = pc;
+        called:
             SYNC();
             if (!CALLABLE(callee)) { js_call_fail(vm, op, fi, callee); RELOAD(); break; }
             uint32_t o = jv_idx(callee);
@@ -4351,6 +4395,18 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             }
             /* (a native or bound function constructed that is no constructor: js_call_other's error) */
             uint32_t at = sp0 + (construct || super ? 0 : 1);
+            if (objs[o].kind == JK_BOUND || o == vm->call_fns[0] || o == vm->call_fns[1]) {
+                /* the function it stands for, called in its place */
+                uint32_t n = js_stand_in(vm, at, argc, construct || super ? &newt : 0); RELOAD();
+                if (vm->throwing) break;
+                if (n != ~0u) {
+                    argc = n;
+                    callee = stack[at];
+                    if (!construct && !super) thisv = stack[sp0];
+                    sp = vm->sp;
+                    goto called;
+                }
+            }
             frames[fi].pc = pc | JS_PC_NATIVE;
             frames[fi].nsp = construct || super ? at | JS_PC_NATIVE : at;
             jv r = js_call_other(vm, callee, thisv, at + 1, argc, newt); RELOAD();
@@ -4675,7 +4731,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             js_throw_msg(vm, vm->type_error_proto, "Assignment to constant variable."); RELOAD();
             break;
         }
-        case OP_ITER_IN: { SYNC(); { jv rv_ = jv_obj(js_iter_keys(vm, stack[sp - 1])); RELOAD(); stack[sp - 1] = rv_; } break; }
+        case OP_ITER_IN: { SYNC(); { jv rv_ = js_forin(vm, stack[sp - 1]); RELOAD(); stack[sp - 1] = rv_; } break; }
         case OP_ITER_OF: {
             SYNC();
             jv it = js_iter_of_at(vm, stack[sp - 1], pc - 1); RELOAD();
@@ -4869,7 +4925,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             uint32_t slot = RD16(pc);
             pc += 2;
             jv v = stack[--sp];
-            if (!jv_is_obj(v) || objs[jv_idx(v)].kind != JK_ARRAY) {
+            if (!PLAIN_ARRAY(v)) {
                 SYNC();
                 v = js_iter_of_at(vm, v, pc - 3); RELOAD();
                 if (vm->throwing) break;
@@ -5104,7 +5160,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             stack[sp++] = r;
             goto next;
         }
-        case OP_DYN_GET: case OP_DYN_PUT: {
+        case OP_DYN_GET: case OP_DYN_PUT: case OP_DYN_DEL: {
             /* a name looked for in a dynamic scope's object: a with's (HasProperty, its
                unscopables heeded) or a sloppy function's eval vars */
             uint32_t depth = code[pc], cell = RD16(pc + 1), atom = RD32(pc + 3), fl = code[pc + 7];
@@ -5134,12 +5190,27 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                 if (vm->throwing) break;
                 if (fl & 2) stack[sp - 1] = o;
                 stack[sp++] = v;
+            } else if (op == OP_DYN_DEL) {
+                int dr = js_delete(vm, jv_idx(o), atom); RELOAD();
+                if (vm->throwing) break;
+                stack[sp++] = jv_bool(dr);
             } else {
                 js_set(vm, o, atom, stack[sp - 1]); RELOAD();
                 if (vm->throwing) break;
                 if (!(fl & 4)) sp--;
             }
             pc = (uint32_t)((int32_t)(at + 4) + off);
+            goto next;
+        }
+        case OP_DEL_NAME: {
+            uint32_t atom = RD32(pc);
+            pc += 4;
+            SYNC();
+            /* (a script's let, const or class stays) */
+            int lex = js_shape_find(vm, objs[vm->global_lex].shape, atom) != 0; RELOAD();
+            int dr = lex ? 0 : js_delete(vm, vm->global, atom); RELOAD();
+            if (vm->throwing) break;
+            stack[sp++] = jv_bool(dr);
             goto next;
         }
         case OP_EVALVAR_DEF: {
@@ -5448,7 +5519,7 @@ void js_setup(js_vm *vm) {
 
 /* the compiler's message thrown as a SyntaxError, without its own "SyntaxError: " and its " (line N)" (V8's message names
    no line: the error's position is the eval's); a source too deep for the C stack a RangeError */
-static jv js_compile_error(js_vm *vm, vector<char> *msg) {
+jv js_compile_error(js_vm *vm, vector<char> *msg) {
     vector<char> err;
     append_range(err, data(*msg), len(*msg));
     if (len(err) > 12 && memcmp(data(err), "RangeError: ", 12) == 0) {

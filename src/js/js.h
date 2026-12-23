@@ -294,6 +294,8 @@ typedef struct js_handler { uint32_t frame, pc, sp, env; } js_handler;
    and whether the site stands in a function (a sloppy eval's vars go to that function) */
 /* pkind: a private name's PV_ flags plus one (0: no private name), pcls its class's name -- for the eval's code to
    name the private names of the classes around its site, as V8's does */
+/* where a built-in prototype keeps what iterates its objects, and the function the engine put there (src/js/iterate.c) */
+typedef struct js_way { uint32_t proto, slot; jv fn; } js_way;
 typedef struct js_evalbind { uint32_t atom, kind, depth, slot, pkind, pcls; } js_evalbind;
 typedef struct js_evalsite { uint32_t first, n, flags; } js_evalsite;
 /* an eval's code compiled: by its mode, its site and its source (a string), the function */
@@ -301,6 +303,11 @@ typedef struct js_evalcache { uint32_t mode, site, src, func, used; } js_evalcac
 #define JS_EVAL_CACHE_MAX 256
 #define JS_EVAL_STRICT 1
 #define JS_EVAL_INFN 2
+/* what the site's function lets the code hold: super(), super.x, new.target; and (a class's initializer's) no arguments */
+#define JS_EVAL_SUPERC 4
+#define JS_EVAL_SUPER 8
+#define JS_EVAL_NEWT 16
+#define JS_EVAL_NOARGS 32
 
 /* a module (src/js/module.c, ECMA-262 16.2.1): its URL (a string, its key), its code (a
    function whose environment, made when the module is linked, holds its top-level
@@ -466,6 +473,7 @@ typedef struct js_vm {
     uint32_t async_iterator_proto, async_generator_proto;
     vector<js_evalbind> eval_binds;   /* the direct evals' sites' bindings */
     vector<js_evalsite> eval_sites;
+    js_way ways[10];                  /* how the built-in collections are iterated: src/js/iterate.c's */
     uint32_t eval_site;               /* the site a direct eval's code is compiled for */
     uint32_t eval_fn;                 /* eval itself: a call of it by its name is a direct eval */
     vector<js_evalcache> eval_cache;  /* the evals' code compiled, newest last: the same code at the same site compiled once */
@@ -522,6 +530,7 @@ typedef struct js_vm {
     js_job job_running;               /* the microtask running, whose target only it may hold: a root of the collector */
     uint32_t error_ctor, type_error_ctor, range_error_ctor, syntax_error_ctor, reference_error_ctor, eval_error_proto;
     uint32_t throw_te;                /* %ThrowTypeError%: an unmapped arguments object's callee, both its get and its set */
+    uint32_t call_fns[2];             /* Function.prototype.call and apply: called, the function they are given runs in their place */
     uint32_t gen_fns[3];              /* %GeneratorPrototype%'s next, throw and return: a generator the engine resumes itself, in V8's stacks */
     uint32_t uri_error_proto;         /* URIError.prototype (the URI functions' errors) */
     uint32_t array_values;            /* %Array.prototype.values%: an arguments object's Symbol.iterator */
@@ -606,6 +615,9 @@ int js_eval(js_vm *vm, const char *src, size_t n, const char *name, uint32_t scr
    from index args (no pointer into the stack is ever held) */
 jv js_call(js_vm *vm, jv fn, jv thisv, const jv *argv, uint32_t argc);
 jv js_construct(js_vm *vm, jv fn, const jv *argv, uint32_t argc, jv newt);
+/* the prototype of what the native constructor callee makes: new.target's, when that is another and has one, else own
+   (vm->throwing when its reading threw). A collection's constructor asks before its iterable is read */
+uint32_t js_new_proto(js_vm *vm, jv newt, jv callee, uint32_t own_proto);
 jv js_arg(js_vm *vm, uint32_t args, uint32_t argc, uint32_t i);
 
 /* symbols: a new one of a description (a string, 0 for none); a key's printable name */
@@ -645,6 +657,21 @@ jv js_aiter_of(js_vm *vm, jv v);
 /* an iterable's iterator (for-of's), and its next value: 0 when done */
 jv js_iter_of(js_vm *vm, jv v);
 int js_iter_step(js_vm *vm, uint32_t it, jv *out);
+/* src/js/iterate.c: whether a value is iterated by its kind, nothing changed (no property read); its iterator so; its
+   iterator by its Symbol.iterator, read before; what the built-in prototypes hold kept, once they are made */
+int js_iter_plain(js_vm *vm, jv v);
+jv js_iter_by_kind(js_vm *vm, jv v);
+jv js_iter_with(js_vm *vm, jv v, jv f);
+void js_ways_init(js_vm *vm);
+/* Array.from (c: the constructor it is called on, undefined for Array's), Object.fromEntries, Object.groupBy and
+   Map.groupBy; a new collection filled from an iterable through its adder (0: it threw) */
+jv js_array_from(js_vm *vm, jv c, jv items, jv map, jv thisa);
+jv js_from_entries(js_vm *vm, jv items);
+jv js_group_by(js_vm *vm, jv items, jv f, int map);
+int js_coll_fill(js_vm *vm, uint32_t c, jv items, uint32_t adder);
+/* for-in (src/js/forin.c): the iterator over an object's keys (a hole when a trap threw), its next key */
+jv js_forin(js_vm *vm, jv v);
+int js_forin_step(js_vm *vm, uint32_t it, jv *out);
 int js_helper_step(js_vm *vm, uint32_t it, jv *out);   /* an Iterator Helper's next value (src/js/builtins.c): 1, 0 done */
 void js_iter_close(js_vm *vm, uint32_t it);
 /* a sync iterator sent next (mode 0), throw (1) or return (2): its result's value and
@@ -706,6 +733,7 @@ int js_proxy_has(js_vm *vm, uint32_t p, uint32_t key);
 int js_proxy_delete(js_vm *vm, uint32_t p, uint32_t key);
 int js_proxy_get_own(js_vm *vm, uint32_t p, uint32_t key, jv *v, uint32_t *flags);
 void js_proxy_own_keys(js_vm *vm, uint32_t p, int strings, int symbols, int enumerable_only, uint32_t arr);
+void js_proxy_forin_keys(js_vm *vm, uint32_t p, uint32_t arr);
 jv js_proxy_get_proto(js_vm *vm, uint32_t p);
 jv js_proxy_call(js_vm *vm, uint32_t p, jv thisv, uint32_t args, uint32_t argc, jv newt);
 enum { JPX_PROXY, JPX_REVOCABLE, JPX_REVOKE,
@@ -834,6 +862,7 @@ void js_str_to_utf8(js_vm *vm, uint32_t s, vector<char> *out);
 uint16_t js_str_at(js_vm *vm, uint32_t s, uint32_t i);
 uint32_t js_atom(js_vm *vm, uint32_t s);              /* the atom of a string: its interned string's id */
 uint32_t js_atom_ascii(js_vm *vm, const char *s);
+uint32_t js_atom_utf8(js_vm *vm, const char *s, size_t n);
 int js_atom_index(js_vm *vm, uint32_t atom, uint32_t *index);   /* an array index's atom: "0" .. "4294967294" */
 
 /* objects */
@@ -970,6 +999,7 @@ void js_args_unmap_all(js_vm *vm, uint32_t o);
    form ("function push() { [native code] }"); 0 when o is not callable */
 uint32_t js_func_source(js_vm *vm, uint32_t o);
 jv js_not_function(js_vm *vm, jv v);                                  /* "number 5 is not a function" */
+jv js_compile_error(js_vm *vm, vector<char> *msg);                    /* js_compile's err thrown, in V8's words */
 jv js_not_constructor(js_vm *vm, jv v);
 /* a native that calls its receiver (Function.prototype.call, apply) given no function: V8
    names the script's call of the native ("f.call is not a function"), else the value */
@@ -1182,6 +1212,9 @@ enum {
                                                      this below set to it): its value pushed, jump */
     OP_DYN_PUT,                                   /* u8 depth, u16 cell, u32 atom, u8 flags, i32: v -> (v if flags 4):
                                                      the cell's object has the name: set, jump; else v left */
+    OP_DYN_DEL,                                   /* u8 depth, u16 cell, u32 atom, u8 flags, i32: the cell's object has
+                                                     the name: deleted, whether it went pushed, jump */
+    OP_DEL_NAME,                                  /* u32 atom: -> bool: delete of a name no scope declares, the global object's */
     OP_EVALVAR_DEF,                               /* u8 depth, u16 cell, u32 atom, u8 func: v -> : a sloppy eval's var
                                                      (or function) declared in its caller's eval vars object */
     OP_TO_OBJECT,                                 /* v -> ToObject(v): with's object */

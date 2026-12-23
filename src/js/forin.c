@@ -1,0 +1,111 @@
+/* for-in, as V8 has it (ECMA-262's EnumerateObjectProperties): the enumerable string keys of the object and of its
+   prototypes, each once, a key of an object nearer, enumerable or not, hiding a prototype's of its name; and each key
+   asked for again when its turn comes, one deleted before it passed over. A proxy says its keys (ownKeys) and its
+   prototype (getPrototypeOf) first, then of each key in its turn what it is (getOwnPropertyDescriptor); above a proxy
+   among the prototypes V8 looks no further for keys, above one that is the object itself it does. */
+#include <stdlib.h>
+#include "js.h"
+
+#define FORIN_PROXIES 102400u       /* a chain of prototypes past more proxies than these is V8's stack overflow */
+
+/* string s put in a set of strings (open addressing, each one's index plus one; n held): 1 when it was there */
+static int js_strset_put(js_vm *vm, vector<uint32_t> *set, size_t *n, uint32_t s) {
+    if ((*n + 1) * 2 > len(*set)) {
+        size_t cap = len(*set) ? len(*set) * 2 : 64;
+        vector<uint32_t> old;
+        for (size_t i = 0; i < len(*set); i++) if ((*set)[i]) push(old, (*set)[i]);
+        clear(*set);
+        resize(*set, cap, 0);
+        for (size_t i = 0; i < len(old); i++) {
+            size_t j = js_str_hash(vm, old[i] - 1) & (cap - 1);
+            while ((*set)[j]) j = (j + 1) & (cap - 1);
+            (*set)[j] = old[i];
+        }
+    }
+    size_t m = len(*set) - 1, j = js_str_hash(vm, s) & m;
+    for (; (*set)[j]; j = (j + 1) & m) if (js_str_eq(vm, (*set)[j] - 1, s)) return 1;
+    (*set)[j] = s + 1;
+    (*n)++;
+    return 0;
+}
+
+/* the proxy x's prototype in its place, np proxies passed: 0 when that threw */
+static int fi_past(js_vm *vm, uint32_t *x, uint32_t *np) {
+    *np += 1;
+    if (*np > FORIN_PROXIES) { js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded"); return 0; }
+    jv p = js_proxy_get_proto(vm, *x);
+    if (vm->throwing) return 0;
+    *x = jv_is_obj(p) ? jv_idx(p) : 0;
+    return 1;
+}
+
+/* the iterator over v's keys, its array the object they are of and then the keys (none for undefined, null, a number);
+   a hole when a proxy's trap threw */
+jv js_forin(js_vm *vm, jv v) {
+    uint32_t keys = js_array_new(vm, 0), it = js_iter_new(vm, keys, JI_KEYS);
+    js_array_push(vm, keys, JV_UNDEF);
+    vm->objs[it].b = 1;
+    if (!jv_is_obj(v) && !jv_is_str(v)) return jv_obj(it);
+    uint32_t o = jv_idx(js_to_object(vm, v)), all = js_array_new(vm, 0), hidden = js_array_new(vm, 0), np = 0;
+    int from_proxy = vm->objs[o].kind == JK_PROXY;
+    vector<uint32_t> seen, path;        /* the keys so far; the objects passed (no proxies: their traps would be asked again) */
+    size_t nseen = 0, below = 0;        /* path's objects from below on: their keys not enumerable are not yet in seen */
+    vm->slots[vm->objs[keys].a] = jv_obj(o);
+    for (uint32_t x = o; x;) {
+        uint32_t from = vm->objs[all].b;
+        int px = vm->objs[x].kind == JK_PROXY;
+        if (px) js_proxy_forin_keys(vm, x, all);
+        else js_own_keys(vm, x, 1, all);
+        if (vm->throwing) return JV_HOLE;
+        if (below < len(path) && vm->objs[all].b > from) {
+            uint32_t h0 = vm->objs[hidden].b;
+            for (; below < len(path); below++) js_own_keys(vm, path[below], 0, hidden);
+            for (uint32_t i = h0; i < vm->objs[hidden].b; i++) js_strset_put(vm, &seen, &nseen, jv_idx(js_array_get(vm, hidden, i)));
+        }
+        for (uint32_t i = from; i < vm->objs[all].b; i++) {
+            jv k = js_array_get(vm, all, i);
+            if (!js_strset_put(vm, &seen, &nseen, jv_idx(k))) js_array_push(vm, keys, k);
+        }
+        if (!px) { push(path, x); x = vm->objs[x].proto; }
+        else if (!fi_past(vm, &x, &np)) return JV_HOLE;
+        else if (!from_proxy) break;
+    }
+    return jv_obj(it);
+}
+
+/* whether o has the key still, by itself or its prototypes, a proxy's enumerable: 0 too when that threw */
+static int fi_there(js_vm *vm, uint32_t o, uint32_t key) {
+    uint32_t np = 0, i = 0, k0 = vm->objs[o].kind;
+    if ((k0 == JK_ARRAY || k0 == JK_TYPEDARRAY) && js_atom_index(vm, key, &i) && i < vm->objs[o].b &&
+        (k0 == JK_TYPEDARRAY || vm->slots[vm->objs[o].a + i] != JV_HOLE)) return 1;      /* (no atom made of an index) */
+    uint32_t atom = js_atom(vm, key);
+    for (uint32_t x = o; x;) {
+        uint32_t k = vm->objs[x].kind;
+        jv v = JV_UNDEF;
+        uint32_t fl = 0;
+        if (k == JK_PROXY) {
+            int h = js_proxy_get_own(vm, x, atom, &v, &fl);
+            if (vm->throwing) return 0;
+            if (h) return !(fl & JS_SHAPE_HIDDEN);
+            if (!fi_past(vm, &x, &np)) return 0;
+            continue;
+        }
+        uint32_t e = js_shape_find(vm, vm->objs[x].shape, atom);
+        if (e && vm->slots[vm->objs[x].slots + vm->shapes[e].slot] != JV_HOLE) return 1;
+        if ((k != JK_PLAIN || (vm->objs[x].flags & JO_EXOTIC)) && js_get_own(vm, x, atom, &v, &fl)) return 1;
+        x = vm->objs[x].proto;
+    }
+    return 0;
+}
+
+/* the next key into *out: 0 past the last, or when a trap threw */
+int js_forin_step(js_vm *vm, uint32_t it, jv *out) {
+    uint32_t keys = vm->objs[it].a;
+    while (vm->objs[it].b < vm->objs[keys].b) {
+        uint32_t a = vm->objs[keys].a, i = vm->objs[it].b++;
+        jv k = vm->slots[a + i], o = vm->slots[a];
+        if (fi_there(vm, jv_idx(o), jv_idx(k))) { *out = k; return 1; }
+        if (vm->throwing) return 0;
+    }
+    return 0;
+}
