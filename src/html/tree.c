@@ -63,6 +63,9 @@ amb_implementation(html);
 
 /* the scripting flag (13.2.3.5): the parser of a document whose scripts run */
 void html_set_scripting(int on) { html_scripting_flag = on != 0; }
+/* whether a document's templates may declare shadow roots (13.2.6.4.4): not those of a document a script parses */
+static int html_shadows_flag = 1;
+void html_set_shadows(int on) { html_shadows_flag = on != 0; }
 /* an iframe srcdoc document's parse (13.2.6.4.1): its DOCTYPE, or the lack of one, sets no mode */
 static int html_srcdoc_flag = 0;
 void html_set_srcdoc(int on) { html_srcdoc_flag = on != 0; }
@@ -1013,7 +1016,7 @@ static int html_shadow_host_ok(const dom_document *d, uint32_t x) {
    tree, and is never in the document. 1 when it was so; 0, a template inserted as any other */
 static int declarative_shadow(CTX, uint32_t t) {
     uint32_t ma = tk_attr(p, t, "shadowrootmode");
-    if (!ma || c->fragment || st_len(open) < 2) return 0;
+    if (!ma || c->fragment || !html_shadows_flag || st_len(open) < 2) return 0;
     int opened = tk_attr_value_is_ci(p, ma, "open"), closed = tk_attr_value_is_ci(p, ma, "closed");
     if (!opened && !closed) return 0;
     html_open ac = adjusted_current(c);

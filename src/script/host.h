@@ -289,11 +289,29 @@ jv script_cssom_inline_style(js_vm *vm, uint32_t x);
 void script_cssom_sync(struct js_host *h);
 /* x's part let go of, or asked for anew: the sheet it had is no longer its own */
 void script_cssom_part(struct js_host *h, uint32_t x);
-/* ---- nodes put in and copied by the units of the tree (script.c): 0 with the refusal thrown; now 0, a copy whose custom
-   elements wait until they come into the page. x is in a template's contents (fragments.c) */
+/* ---- nodes put in and copied by the units of the tree (script.c): one put in, 0 with the refusal thrown; a copy, the
+   document doc's (0: x's own); a copy of another store's node; every child out; x and all in it scripts that never run */
 int script_insert(js_vm *vm, uint32_t parent, uint32_t child, uint32_t before);
-uint32_t script_copy(js_vm *vm, uint32_t x, int deep, int now);
-int script_in_template(const dom_document *d, uint32_t x);
+uint32_t script_copy(js_vm *vm, uint32_t x, int deep, uint32_t doc);
+uint32_t script_import(dom_document *to, const dom_document *from, uint32_t x, int deep);
+void script_empty(dom_document *d, uint32_t x);
+void script_never(struct js_host *h, uint32_t x);
+/* ---- documents.c's: the documents a script makes beside the page's ----
+   a node just made given to the document doc (as doc's own), and it; the document whose tree x is in, through the shadow
+   roots on the way (0: none); a document's head or body (0: none); its title read and set, its body set; whether it takes
+   the node nw before before (0: at the end) or in old's place: 0 with the refusal thrown; a document's copy; and what the
+   table's members answer for another document than the page's: 1 when they do, by the member's name, *v the answer */
+uint32_t script_own(dom_document *d, uint32_t doc, uint32_t x);
+uint32_t script_root_document(const dom_document *d, uint32_t x);
+uint32_t script_document_part(const dom_document *d, uint32_t doc, int body);
+jv script_document_title(js_vm *vm, uint32_t doc);
+void script_document_set_title(js_vm *vm, uint32_t doc, jv v);
+void script_document_set_body(js_vm *vm, uint32_t doc, jv v);
+int script_document_takes(js_vm *vm, uint32_t doc, uint32_t nw, uint32_t before, uint32_t old);
+uint32_t script_document_copy(js_vm *vm, uint32_t x, int deep);
+int script_document_get(js_vm *vm, uint32_t row, uint32_t o, jv *v);
+int script_document_set(js_vm *vm, uint32_t row, uint32_t o, jv v);
+int script_document_call(js_vm *vm, uint32_t row, uint32_t o, uint32_t args, uint32_t argc, jv *v);
 /* an index argument, as Web IDL's unsigned long: 0 when it threw */
 int sh_index_arg(js_vm *vm, jv v, uint32_t *i);
 /* ---- names.c's: an attribute set by its namespace and qualified name, taken by its local name, with what follows from

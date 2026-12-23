@@ -15,6 +15,8 @@
    them): base elements the parser has not come to yet, which a script of the parse does not have */
 uint32_t net_base_element(const dom_document *d, const uint32_t *late, size_t nlate);
 uint32_t net_base_target(const dom_document *d, const uint32_t *late, size_t nlate);
+/* the first with an href of a further document's tree, root its node (contracts/dom.pl, create_document) */
+uint32_t net_base_of(const dom_document *d, uint32_t root);
 
 /* where a document's base came from: its fallback base URL; a base element's href; the fallback, that
    href being a data: or a javascript: URL, which no base may be */

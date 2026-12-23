@@ -18,10 +18,11 @@
 
 :- dynamic dom_node/2, dom_element/2, dom_text/2, dom_comment/2, dom_doctype/2,
            dom_parent/2, dom_next_sibling/2, dom_first_child/2, dom_attr/3,
-           dom_namespace/2, dom_namespace_url/3, dom_template_content/2, dom_attr_namespace/3, dom_mode/2,
+           dom_namespace/2, dom_namespace_url/3, dom_template_content/2, dom_belongs/2, dom_attr_namespace/3, dom_mode/2,
            dom_shadow_root/3, dom_shadow_options/6, dom_assigned_slot/2, dom_manual_slot/2, dom_slot_first/2, dom_slot_next/2.
 
-dom_root(N) :- dom_node(N, document).
+%% the page's document: a further one belongs to itself
+dom_root(N) :- dom_node(N, document), \+ dom_belongs(N, _).
 
 %% the document's mode: quirks or limited_quirks when dom_mode/2 says so (the HTML
 %% parser's, from its DOCTYPE), else no_quirks
