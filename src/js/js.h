@@ -588,6 +588,8 @@ void js_promise_resolve_with(js_vm *vm, uint32_t p, jv v);
 uint32_t js_promise_of(js_vm *vm, jv v);
 void js_promise_react(js_vm *vm, uint32_t p, jv on_ok, jv on_err, jv target, int resume);
 void js_job_push(js_vm *vm, uint32_t kind, uint32_t mode, jv fn, jv arg, jv target);
+/* setTimeout's (setInterval's: repeat) timer, made from its arguments: its number, JV_HOLE when it threw */
+jv js_add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat);
 void js_run_jobs(js_vm *vm);
 /* the phase an error a microtask threw is reported in (the script module's promise phase) */
 #define JS_PHASE_PROMISE 3u

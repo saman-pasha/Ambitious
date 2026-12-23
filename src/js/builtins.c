@@ -1491,11 +1491,17 @@ static int this_date(js_vm *vm, jv thisv, const char *name, double *t) {
 
 /* ---- timers ---- */
 
-static jv add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat) {
+/* setTimeout and setInterval; in a page, what is no function is text, run as a script when it is due (HTML 8.6) */
+jv js_add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat) {
     jv fn = arg(vm, args, argc, 0);
-    double delay = argc > 1 ? js_to_number(vm, arg(vm, args, argc, 1)) : 0;
-    if (delay != delay || delay < 0) delay = 0;
-    if (!js_is_callable(vm, fn)) return jv_num(0);
+    if (!js_is_callable(vm, fn)) {
+        uint32_t s = vm->host ? js_to_string(vm, fn) : 0;
+        if (!s) return vm->throwing ? JV_HOLE : jv_num(0);
+        fn = jv_str(s);
+    }
+    double delay = argc > 1 ? (double)js_to_int32(js_to_number(vm, arg(vm, args, argc, 1))) : 0;
+    if (vm->throwing) return JV_HOLE;
+    if (delay < 0) delay = 0;
     js_timer t;
     memset(&t, 0, sizeof t);
     t.id = ++vm->timer_id;
@@ -4759,8 +4765,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (hs < 0) return value_error(vm, "Invalid hint: ", a0, "");
         return js_ordinary_to_primitive(vm, thisv, hs);
     }
-    case N_SET_TIMEOUT: return add_timer(vm, args, argc, 0);
-    case N_SET_INTERVAL: return add_timer(vm, args, argc, 1);
+    case N_SET_TIMEOUT: return js_add_timer(vm, args, argc, 0);
+    case N_SET_INTERVAL: return js_add_timer(vm, args, argc, 1);
     case N_CLEAR_TIMEOUT: {
         double d = js_to_number(vm, a0);
         for (size_t i = 0; i < len(vm->timers); i++) if (vm->timers[i].id == (uint32_t)d) vm->timers[i].live = 0;
@@ -5162,11 +5168,14 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, g, "isFinite", N_IS_FINITE, 1);
     defn(vm, g, "eval", N_EVAL, 1);
     vm->eval_fn = jv_idx(js_get(vm, jv_obj(g), js_atom_ascii(vm, "eval")));
-    defn(vm, g, "setTimeout", N_SET_TIMEOUT, 2);
-    defn(vm, g, "setInterval", N_SET_INTERVAL, 2);
-    defn(vm, g, "clearTimeout", N_CLEAR_TIMEOUT, 1);
-    defn(vm, g, "clearInterval", N_CLEAR_TIMEOUT, 1);
-    defn(vm, g, "queueMicrotask", N_QUEUE_MICROTASK, 1);
+    if (!vm->host) {
+        /* a page's are its window's members (src/script/idl) */
+        defn(vm, g, "setTimeout", N_SET_TIMEOUT, 2);
+        defn(vm, g, "setInterval", N_SET_INTERVAL, 2);
+        defn(vm, g, "clearTimeout", N_CLEAR_TIMEOUT, 1);
+        defn(vm, g, "clearInterval", N_CLEAR_TIMEOUT, 1);
+        defn(vm, g, "queueMicrotask", N_QUEUE_MICROTASK, 1);
+    }
     defn(vm, g, "decodeURI", N_DECODE_URI, 1);
     defn(vm, g, "decodeURIComponent", N_DECODE_URIC, 1);
     defn(vm, g, "encodeURI", N_ENCODE_URI, 1);

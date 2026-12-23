@@ -3,7 +3,7 @@ area(elements).
 
 %% ---- the members ----
 
-mixin('HTMLOrForeign', [dataset = same, style = same, tabIndex, focus, blur]).
+mixin('HTMLOrForeign', [dataset = same, style = forwards(cssText, same), tabIndex, focus, blur]).
 interface('HTMLElement', [
     'HTMLOrForeign', handlers, title = reflect(string), lang = reflect(string), translate, dir = reflect(enum([ltr, rtl, auto]), '', ''),
     hidden, offsetParent, offsetTop, offsetLeft, offsetWidth, offsetHeight, innerText, click]).

@@ -99,16 +99,12 @@ static uint32_t idl_function(js_vm *vm, uint32_t row, uint32_t kind) {
     }
     return js_native_new(vm, js_table_id(row, kind), name, n);
 }
-/* a function of Array.prototype's, as it is; of the global's own (setTimeout), below one of the table's, which keeps it:
-   its receiver, its arguments' number and its length are Chromium's */
+/* a function of Array.prototype's, as it is */
 static jv idl_engine(js_vm *vm, uint32_t row) {
     jv v = JV_UNDEF;
-    uint32_t f = 0, what = idl_atom(vm, IDL_ROWS[row].arg1);
-    if (IDL_ROWS[row].iface != IDL_Window) { js_get_own(vm, vm->array_proto, what, &v, &f); return v; }
-    js_get_own(vm, vm->global, what, &v, &f);
-    uint32_t t = idl_function(vm, row, JHT_CALL);
-    vm->objs[t].x = v;
-    return jv_obj(t);
+    uint32_t f = 0;
+    js_get_own(vm, vm->array_proto, idl_atom(vm, IDL_ROWS[row].arg1), &v, &f);
+    return v;
 }
 /* a member as its object's slot first holds it: a constant, the engine's function, else its row, unmade */
 static jv idl_unmade(js_vm *vm, uint32_t row) {
@@ -249,13 +245,11 @@ uint32_t js_host_global_proto(js_vm *vm) {
     idl_start(vm);
     return idl_proto(vm, IDL_Window);
 }
-/* the window's members put on the global: the interfaces first, then its attributes and methods; a function the engine
-   made there is taken off and given its place */
+/* the window's members put on the global: the interfaces first, then its attributes and methods */
 void idl_window(js_vm *vm) {
     uint32_t first = IDL_IFACES[IDL_Window].ofirst, n = IDL_IFACES[IDL_Window].on;
     vector<js_prop> ps;
     idl_push_rows(vm, &ps, first, n);
-    for (uint32_t r = first; r < first + n; r++) if (IDL_ROWS[r].how == IDL_BY_ENGINE) js_delete(vm, vm->global, idl_atom(vm, IDL_ROWS[r].name));
     js_define_all(vm, vm->global, data(ps), (uint32_t)len(ps));
 }
 
@@ -353,8 +347,9 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
     push(t, 0);
     return sh_dom_error(vm, name, data(t));
 }
-/* a receiver of another interface: the bare words, but where they reject a promise */
+/* a receiver of another interface: the bare words, but where they reject a promise; nothing where Web IDL is lenient */
 static jv idl_illegal(js_vm *vm, uint32_t row) {
+    if (IDL_ROWS[row].flags & IDL_F_LENIENT) return JV_UNDEF;
     return (IDL_ROWS[row].flags & IDL_F_PROMISE) ? idl_throw(vm, "Illegal invocation") : js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
 }
 static jv idl_few(js_vm *vm, uint32_t need, uint32_t got) {
@@ -381,8 +376,8 @@ int idl_is_init(js_vm *vm, uint32_t iface, jv init) {
     idl_throw(vm, m);
     return 0;
 }
-/* a dictionary's member as its field's type (the generator's numbers: 1 any, 2 boolean, 3 string, 4 a string or null,
-   5 double, 6 long, 7 unsigned long, 8 short, 9 unsigned short, 10 float, 16 and more an interface) */
+/* a value as its field's type: a dictionary's member, one written to an attribute (the generator's numbers: 1 any, 2 boolean, 3 string, 4 a string or null,
+   5 double, 6 long, 7 unsigned long, 8 short, 9 unsigned short, 10 float, 11 unrestricted double, 16 and more an interface) */
 static jv idl_convert(js_vm *vm, uint32_t row, jv v) {
     uint32_t t = IDL_ROWS[row].arg1 >> 8;
     if (t <= 1) return v;
@@ -400,6 +395,7 @@ static jv idl_convert(js_vm *vm, uint32_t row, jv v) {
     }
     double d = js_to_number(vm, v);
     if (vm->throwing) return JV_HOLE;
+    if (t == 11) return jv_num(d);
     if (t == 5 || t == 10) {
         if (d != d || d - d != 0) return idl_throw(vm, t == 5 ? "The provided double value is non-finite." : "The provided float value is non-finite.");
         return jv_num(t == 5 ? d : (double)(float)d);
@@ -510,16 +506,27 @@ int js_host_write(js_vm *vm, uint32_t row, jv recv, jv v) {
     if (!(f & (IDL_F_SETTABLE | IDL_F_REPLACEABLE))) return 2;
     uint32_t o = idl_this(vm, IDL_ROWS[row].iface, recv);
     if (!o && idl_foreign(vm, recv)) return js_set(vm, recv, idl_atom(vm, IDL_ROWS[row].name), v);
-    if (!o) { idl_illegal(vm, row); return 0; }
+    if (!o) { idl_illegal(vm, row); return !vm->throwing; }
     if (f & IDL_F_REPLACEABLE) { js_redefine(vm, o, idl_atom(vm, IDL_ROWS[row].name), v, 0); return 1; }
     struct js_host *h = vm->host;
     uint32_t was = h->idl_now, frames = h->idl_frames;
     h->idl_now = js_table_id(row, JHT_SET);
     h->idl_frames = vm->nframes;
+    if (f & IDL_F_FORWARDS) {
+        /* [PutForwards]: the object it gives is asked for as a script would, the value written to its attribute */
+        jv q = js_get(vm, jv_obj(o), idl_atom(vm, IDL_ROWS[row].name));
+        if (!vm->throwing && !jv_is_obj(q)) idl_throw(vm, "The attribute value is not an object");
+        if (!vm->throwing) js_set(vm, q, idl_atom(vm, IDL_ROWS[row].arg1), v);
+        h->idl_now = was;
+        h->idl_frames = frames;
+        return !vm->throwing;
+    }
     int watched = idl_before(vm);
     if (how == IDL_BY_CASE) idl_area_set(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, v);
-    else if (how == IDL_BY_FIELD) js_define(vm, o, idl_key(vm, IDL_ROWS[row].area, IDL_ROWS[row].m), v, JS_SHAPE_HIDDEN);
-    else if (how == IDL_BY_HANDLER)
+    else if (how == IDL_BY_FIELD) {
+        jv t = idl_convert(vm, row, v);
+        if (!vm->throwing) js_define(vm, o, idl_key(vm, IDL_ROWS[row].area, IDL_ROWS[row].m), t, JS_SHAPE_HIDDEN);
+    } else if (how == IDL_BY_HANDLER)
         script_handler_set(vm, idl_handler_of(vm, row, o), idl_atom(vm, IDL_ROWS[row].arg1), h->idl_keys + IDL_HANDLER_AT + IDL_ROWS[row].m, jv_is_obj(v) ? v : JV_NULL);
     else script_reflect_set(vm, row, o, v);
     if (watched) script_after_call(vm);
@@ -594,16 +601,16 @@ static jv idl_next(js_vm *vm, jv callee, jv thisv) {
 
 /* ---- a function of the table called ---- */
 
-static jv idl_method(js_vm *vm, uint32_t row, jv callee, jv thisv, uint32_t args, uint32_t argc) {
+static jv idl_method(js_vm *vm, uint32_t row, jv thisv, uint32_t args, uint32_t argc) {
     uint32_t f = IDL_ROWS[row].flags, o = (f & IDL_F_STATIC) ? 0 : idl_this(vm, IDL_ROWS[row].iface, thisv);
     int foreign = !o && !(f & IDL_F_STATIC);
     if (foreign && !idl_foreign(vm, thisv)) return idl_illegal(vm, row);
     if (!foreign && argc < IDL_ROWS[row].len) return idl_few(vm, IDL_ROWS[row].len, argc);
     if (!foreign && IDL_ROWS[row].how == IDL_BY_PAIRS) return idl_walk(vm, row, o, args, argc);
-    if (!foreign && IDL_ROWS[row].how != IDL_BY_ENGINE) return idl_area_call(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, args, argc);
-    /* another realm's object: its own method of the name; or the engine's function below this one, which says its errors itself */
+    if (!foreign) return idl_area_call(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, args, argc);
+    /* another realm's object: its own method of the name */
     vm->host->idl_now = 0;
-    jv fn = foreign ? js_get(vm, thisv, idl_atom(vm, IDL_ROWS[row].name)) : vm->objs[jv_idx(callee)].x;
+    jv fn = js_get(vm, thisv, idl_atom(vm, IDL_ROWS[row].name));
     if (vm->throwing) return JV_HOLE;
     vector<jv> as;
     for (uint32_t i = 0; i < argc; i++) push(as, js_arg(vm, args, argc, i));
@@ -638,7 +645,7 @@ static jv idl_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, u
     h->idl_frames = vm->nframes;
     int watched = idl_before(vm);
     jv v;
-    if (k == JHT_CALL) v = idl_method(vm, n, callee, thisv, args, argc);
+    if (k == JHT_CALL) v = idl_method(vm, n, thisv, args, argc);
     else if (k == JHT_NEW) v = idl_construct(vm, n, callee, args, argc, newt);
     else if (newt == JV_UNDEF) v = idl_throw(vm, "Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
     else v = idl_made(vm, idl_area_new(vm, IDL_ROWS[n].area, IDL_ROWS[n].m, IDL_ROWS[n].arg1, args, argc, newt), callee, newt);
