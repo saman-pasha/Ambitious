@@ -28,6 +28,22 @@ body { margin: 0; color: black }
 .g4 { @starting-style { color: red } }
 .g5 { color: red; @media all { @supports (color: red) { & { color: green } > .b { color: green } } } }
 
+/* @starting-style, whose style rules hold at no time a page is at rest: the at-rules among them are read as elsewhere, and a
+   layer first named there has its place in the layers' order */
+@starting-style { .y1 { color: red !important; & { color: red } } @layer sa { .y1 { color: red } } }
+@layer sb { .y1 { color: green } }
+@layer sa { .y1 { color: red } }
+.y2 { @starting-style { .z { @layer sc { color: red } } } }
+@layer sd { .y2 { color: green } }
+@layer sc { .y2 { color: red } }
+@starting-style { ..z { @layer se { } } }
+@starting-style no { @layer se { } }
+@layer sf { .y3 { color: red } }
+@layer se { .y3 { color: green } }
+@starting-style { @keyframes ky { to { letter-spacing: 3px } } @property --y { syntax: "<length>"; inherits: false; initial-value: 7px } }
+.y4 { animation: ky 1s -9s forwards; word-spacing: var(--y) }
+.y5 { color: green; @starting-style { color: red; & { color: red } @media all { color: red } @scope (&) { :scope { color: red } } } }
+
 /* cascade layers named in a style rule */
 .l1 { @layer low { color: red } color: green }
 @layer low { .l1 { color: red; font-size: 22px } }
@@ -192,6 +208,12 @@ y"; --c: 1; --c: url(it's); --d: 1; --d: url( x ) ; --e: 1; --e: url(a b); --f: 
 <div class=u21 id=u21 data-check="color"><p class=u22 id=u22 data-check="color">x</p></div>
 <p class=u23 id=u23 data-check="color">x</p>
 <div class=u24><p id=u24 data-check="color">x</p></div>
+
+<p class=y1 id=y1 data-check="color">x</p>
+<p class=y2 id=y2 data-check="color">x</p>
+<p class=y3 id=y3 data-check="color">x</p>
+<p class=y4 id=y4 data-check="letter-spacing word-spacing --y">x</p>
+<p class=y5 id=y5 data-check="color">x</p>
 
 <p class=w1 id=w1 data-check="--a --b --c --d --e --f --g --h">x</p>
 <p class=w2 id=w2 data-check="--a --c --e --f">x</p>
