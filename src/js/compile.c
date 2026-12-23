@@ -891,8 +891,9 @@ static uint32_t v8_pos(js_cc *cc, uint32_t n) {
 /* ---- the names V8 infers for functions that have none (its FuncNameInferrer) ----
    An assignment expression, a declarator, a literal's property and a class's element each open a state; the names read
    in it are kept until it closes, and the functions read meanwhile wait, past the statement's end too: at an
-   assignment's = (a declarator's, a property's end) each takes the names joined by dots; a call takes the last off. A function compiled when it is first called has a state of its
-   own, which begins with its name when that is a constructor's (a capital first). */
+   assignment's = (a declarator's, a property's end) each takes the names joined by dots; a call takes the last off. A
+   function compiled when it is first called has a state of its own, which begins with its name when that is a
+   constructor's (a capital first). */
 static uint32_t inf_open(js_cc *cc) {
     cc->inf_depth++;
     return (uint32_t)len(cc->inf_names);
