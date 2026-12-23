@@ -80,7 +80,7 @@ typedef struct idl_row { uint32_t name; uint16_t iface, flags; uint8_t len, how,
 /* an interface: its name, the one above it and the last below it; its members' rows (its prototype's, its instances' own,
    its interface object's: the first and how many); its constructor's length, area and case; its tag, its unscopables;
    its iterator (a row, or 65535 Array.prototype.values); its flags (1 a namespace, 2 below Error, 4 constructed in
-   Chromium, 8 by HTML's constructor of elements); the area that answers its objects' properties by index and name (256
+   Chromium, 8 by HTML's constructor of elements, 16 its iterator is Symbol.asyncIterator); the area that answers its objects' properties by index and name (256
    more: first); its fields that a dictionary gives (IDL_INITS: the first and how many) */
 typedef struct idl_iface {
     uint32_t name, parent, last, first, n, ofirst, on, sfirst, sn, ctor_len, ctor_area, ctor_m, tag, unscopables, iterator, flags, properties, init, ninit;
@@ -153,6 +153,7 @@ uint32_t idl_native(js_vm *vm, uint32_t id, jv x);
 /* a TypeError in the words of the member that runs ("Failed to execute 'x' on 'Y': " what); the same as a DOMException;
    JV_HOLE */
 jv idl_throw(js_vm *vm, const char *what);
+jv idl_throw_error(js_vm *vm, uint32_t proto, const char *what);      /* ... an error of another prototype (vm->range_error_proto) */
 jv idl_throw_dom(js_vm *vm, const char *name, const char *what);
 jv idl_throw_dom_n(js_vm *vm, const char *name, const char *what, size_t n);
 /* the member of a dictionary of the unit's own that is read and converted from now on, for the words of its errors ("Failed to

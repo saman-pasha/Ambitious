@@ -17,6 +17,7 @@
    An observer with something observed is kept by the host with its callback; the element is known by its number and
    its generation, one the page destroyed is dropped. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <math.h>
@@ -189,6 +190,10 @@ static uint32_t sg_size_entry(js_vm *vm, uint32_t i) {
     }
     return e;
 }
+static int sg_order(const void *a, const void *b) {
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return x < y ? -1 : x > y;
+}
 /* the sizes that changed, told (Resize Observer 3.4 and HTML's update of the rendering): 1 when one changed that waits for
    the next frame, no deeper than what was told last */
 static int sg_sizes_told(js_vm *vm) {
@@ -199,8 +204,9 @@ static int sg_sizes_told(js_vm *vm) {
     if (!any) return 0;
     for (;;) {
         /* those that changed, deeper than the last told */
-        uint32_t shallow = ~0u, last = 0;
+        uint32_t shallow = ~0u;
         int more = 0;
+        vector<uint64_t> due;
         sh_view(vm);
         for (size_t i = 0; i < len(h->sights); i++) {
             h->sights[i].due = 0;
@@ -214,25 +220,21 @@ static int sg_sizes_told(js_vm *vm) {
             if (depth <= least) { more = 1; continue; }
             if (depth < shallow) shallow = depth;
             h->sights[i].due = 1;
+            push(due, (uint64_t)s.serial << 32 | i);
         }
         if (shallow == ~0u) return more;
-        /* each observer's, in the order the observers were made */
-        for (;;) {
-            uint32_t next = ~0u, obs = 0, run = 0;
-            for (size_t i = 0; i < len(h->sights); i++)
-                if (h->sights[i].due && h->sights[i].live && h->sights[i].serial > last && h->sights[i].serial < next) {
-                    next = h->sights[i].serial;
-                    obs = h->sights[i].obs;
-                    run = h->sights[i].run;
-                }
-            if (next == ~0u) break;
-            last = next;
-            uint32_t es = js_array_new(vm, 0);
-            for (size_t i = 0; i < len(h->sights); i++) {
-                if (!h->sights[i].due || !h->sights[i].live || h->sights[i].serial != next) continue;
+        /* each observer's, in the order the observers were made (a callback may drop one that is due, or add more) */
+        if (len(due) > 1) qsort(data(due), len(due), sizeof(uint64_t), sg_order);
+        for (size_t k = 0; k < len(due);) {
+            uint32_t serial = (uint32_t)(due[k] >> 32), obs = 0, run = 0, es = js_array_new(vm, 0);
+            for (; k < len(due) && (uint32_t)(due[k] >> 32) == serial; k++) {
+                uint32_t i = (uint32_t)due[k];
+                if (!h->sights[i].due || !h->sights[i].live) continue;
                 h->sights[i].due = 0;
-                js_array_push(vm, es, jv_obj(sg_size_entry(vm, (uint32_t)i)));
+                if (!obs) { obs = h->sights[i].obs; run = h->sights[i].run; }
+                js_array_push(vm, es, jv_obj(sg_size_entry(vm, i)));
             }
+            if (!obs) continue;
             sg_call(vm, obs, run, es);
             if (vm->throwing) return 0;
         }
@@ -308,27 +310,40 @@ static uint32_t sg_take(js_vm *vm, uint32_t obs) {
     }
     return a;
 }
+/* the observers that wait for their calls, called, each with its entries: those found through one list of all that have some,
+   by their observers' numbers (a callback may take another's, drop it, observe more) */
+static void sg_calls(js_vm *vm) {
+    struct js_host *h = vm->host;
+    vector<uint32_t> obs;
+    vector<uint64_t> told;
+    append_range(obs, data(h->sight_wait), len(h->sight_wait));
+    for (size_t i = 0; i < len(h->sights); i++) if (h->sights[i].told) push(told, (uint64_t)h->sights[i].serial << 32 | i);
+    if (len(told) > 1) qsort(data(told), len(told), sizeof(uint64_t), sg_order);
+    /* (those that wait stay among the host's roots till each is called) */
+    for (size_t k = 0; k < len(obs) && vm->throwing != 2; k++) {
+        uint32_t serial = vm->objs[obs[k]].a, run = 0, es = js_array_new(vm, 0);
+        size_t lo = 0, hi = len(told);
+        while (lo < hi) {
+            size_t m = (lo + hi) / 2;
+            if ((uint32_t)(told[m] >> 32) < serial) lo = m + 1; else hi = m;
+        }
+        for (; lo < len(told) && (uint32_t)(told[lo] >> 32) == serial; lo++) {
+            uint32_t i = (uint32_t)told[lo], t = i < len(h->sights) && h->sights[i].serial == serial ? h->sights[i].told : 0;
+            if (!t) continue;
+            h->sights[i].told = 0;
+            run = h->sights[i].run;
+            for (uint32_t q = 0; q < sg_len(vm, t); q++) js_array_push(vm, es, js_array_get(vm, t, q));
+        }
+        if (sg_len(vm, es)) sg_call(vm, obs[k], run, es);
+    }
+    size_t rest = len(h->sight_wait);
+    for (size_t k = len(obs); k < rest; k++) h->sight_wait[k - len(obs)] = h->sight_wait[k];
+    resize(h->sight_wait, rest - len(obs), 0u);
+}
 /* a frame's look at the layout, or (arg 1) the calls of those it found something for */
 void script_sight_task(js_vm *vm, uint32_t arg) {
     struct js_host *h = vm->host;
-    if (arg) {
-        vector<uint32_t> obs, run;
-        for (size_t k = 0; k < len(h->sight_wait); k++) {
-            push(obs, h->sight_wait[k]);
-            uint32_t r = 0;
-            for (size_t i = 0; i < len(h->sights); i++) if (h->sights[i].obs == h->sight_wait[k]) r = h->sights[i].run;
-            push(run, r);
-        }
-        /* (those that wait stay among the host's roots till each is called) */
-        for (size_t k = 0; k < len(obs) && vm->throwing != 2; k++) {
-            uint32_t es = sg_take(vm, obs[k]);
-            if (sg_len(vm, es)) sg_call(vm, obs[k], run[k], es);
-        }
-        size_t rest = len(h->sight_wait);
-        for (size_t k = len(obs); k < rest; k++) h->sight_wait[k - len(obs)] = h->sight_wait[k];
-        resize(h->sight_wait, rest - len(obs), 0u);
-        return;
-    }
+    if (arg) { sg_calls(vm); return; }
     h->sight_asked = 0;
     h->sight_new = 0;
     h->sight_busy = 1;

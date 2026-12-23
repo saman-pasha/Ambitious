@@ -290,6 +290,7 @@ struct js_host {
        of a unit's own, its member and its name; a named property's key and its object's interface, while one is
        written); the names of an object whose keys are asked for that come after its shape's (atoms) */
     vector<uint32_t> idl_protos, idl_ctors, idl_pairs, idl_walks, idl_names, idl_tags, idl_left;
+    uint32_t streams[4];      /* a stream's iterators' prototype, the two queuing strategies' size functions (src/script/streams.c): ROOTs (0: not made yet) */
     uint32_t idl_keys, idl_now, idl_frames, idl_outer, idl_put_key, idl_put_iface;
     char idl_member[32], idl_dictionary[32];
     /* the DOM's versions, as its mutation log says them: the tree's moves with each node

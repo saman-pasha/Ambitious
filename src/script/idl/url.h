@@ -32,7 +32,7 @@ enum {
     URLSearchParams_set = 26,
     URLSearchParams_sort = 27,
     URLSearchParams_toString = 28,
-    AREA_url = 21
+    AREA_url = 22
 };
 jv script_url_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_url_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

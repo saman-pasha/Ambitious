@@ -6,7 +6,8 @@
                     type, callback and capture, for one removed and added again since is taken away too, as in Chromium;
      AB_REQUEST     a request of src/script/fetch.c, or a body's read: its record, which the abort ends;
      AB_DEPENDENT   a signal made of this one (AbortSignal.any's, a Request's), aborted with it, its reason the same;
-     AB_SOURCE      on a signal made of others: one of those; none of them is made of others itself.
+     AB_SOURCE      on a signal made of others: one of those; none of them is made of others itself;
+     AB_PIPE        a pipe between two streams (src/script/streams.c), which the abort shuts down.
    An abort gives every signal its reason first; then each one's records run and its event is fired: its own, then those
    made of it, in the order they were made.
 
@@ -26,7 +27,7 @@ amb_interface(script);
 #include "idl.h"
 #include "idl/abort.h"
 
-enum { AB_LISTENER = 1, AB_REQUEST, AB_DEPENDENT, AB_SOURCE };
+enum { AB_LISTENER = 1, AB_REQUEST, AB_DEPENDENT, AB_SOURCE, AB_PIPE };
 
 /* ---- a signal's records ---- */
 
@@ -79,6 +80,12 @@ void script_signal_listener(js_vm *vm, uint32_t s, uint32_t l) {
     h->algos[i].flags = r.flags;
 }
 void script_signal_request(js_vm *vm, uint32_t s, uint32_t id) { ab_add(vm, s, AB_REQUEST, id); }
+void script_signal_pipe(js_vm *vm, uint32_t s, uint32_t p) { ab_add(vm, s, AB_PIPE, p); }
+void script_signal_unpipe(js_vm *vm, uint32_t s, uint32_t p) {
+    struct js_host *h = vm->host;
+    for (uint32_t i = vm->objs[s].a; i; i = h->algos[i].next)
+        if (h->algos[i].kind == AB_PIPE && h->algos[i].a == p) { ab_take(vm, i); return; }
+}
 
 /* r made of s, once: the last of s's records says whether it is already */
 static void ab_link(js_vm *vm, uint32_t r, uint32_t s) {
@@ -122,9 +129,10 @@ static void ab_run(js_vm *vm, uint32_t s) {
     for (uint32_t i = vm->objs[s].a, next; i; i = next) {
         sh_algo r = h->algos[i];
         next = r.next;
-        if (r.kind != AB_LISTENER && r.kind != AB_REQUEST) continue;
+        if (r.kind == AB_DEPENDENT || r.kind == AB_SOURCE) continue;
         ab_take(vm, i);
         if (r.kind == AB_LISTENER) script_listener_off(vm, r.a, r.b, r.target, r.type, r.fn, r.flags);
+        else if (r.kind == AB_PIPE) script_pipe_abort(vm, r.a, vm->objs[s].x);
         else script_fetch_abort(vm, r.a, vm->objs[s].x);
     }
     jv ev = sh_event_new(vm, js_atom_ascii(vm, "abort"), EV_TRUSTED);
@@ -147,6 +155,7 @@ static void ab_abort(js_vm *vm, uint32_t s, jv reason) {
     for (size_t k = from; k < to && vm->throwing != 2; k++) ab_run(vm, h->aborting[k]);
     resize(h->aborting, from);
 }
+void script_signal_abort(js_vm *vm, uint32_t s, jv reason) { ab_abort(vm, s, reason); }
 /* AbortSignal.timeout()'s moment come */
 void script_abort_task(js_vm *vm, uint32_t s) {
     if (vm->objs[s].x == JV_UNDEF) ab_abort(vm, s, jv_obj(script_dom_exception(vm, "TimeoutError", "signal timed out", 16)));
@@ -219,7 +228,7 @@ void script_abort_roots(js_vm *vm, vector<jv> *out) {
 static int ab_heard(js_vm *vm, uint32_t s) {
     struct js_host *h = vm->host;
     if (script_listens(vm, SH_OBJECT_TARGET | s, js_atom_ascii(vm, "abort"))) return 1;
-    for (uint32_t i = vm->objs[s].a; i; i = h->algos[i].next) if (h->algos[i].kind == AB_LISTENER || h->algos[i].kind == AB_REQUEST) return 1;
+    for (uint32_t i = vm->objs[s].a; i; i = h->algos[i].next) if (h->algos[i].kind != AB_DEPENDENT && h->algos[i].kind != AB_SOURCE) return 1;
     return 0;
 }
 void script_abort_held(js_vm *vm, const uint8_t *live, vector<jv> *out) {
@@ -227,6 +236,7 @@ void script_abort_held(js_vm *vm, const uint8_t *live, vector<jv> *out) {
     for (size_t i = 1; i < len(h->algos); i++) {
         sh_algo r = h->algos[i];
         if (r.kind == AB_DEPENDENT && live[r.sig] && !live[r.a] && vm->objs[r.a].x == JV_UNDEF && ab_heard(vm, r.a)) push(*out, jv_obj(r.a));
+        if (r.kind == AB_PIPE && live[r.sig] && !live[r.a]) push(*out, jv_obj(r.a));
     }
 }
 void script_abort_dead(js_vm *vm, const uint8_t *live) {

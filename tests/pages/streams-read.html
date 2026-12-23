@@ -1,0 +1,102 @@
+<!doctype html><meta charset="utf-8"><title>streams, read</title>
+<!-- the Streams Standard's default readable streams: their constructor, controller and reader, what each refuses in Chromium's
+     words, and the order of what waits (12av) -->
+<script>
+const log = (...x) => console.log(x.map(show).join(' '));
+const show = v => typeof v == 'string' ? v : v instanceof Error ? v.name + ': ' + v.message : v === undefined ? 'undefined' : typeof v == 'object' && v ? JSON.stringify(v, (k, x) => x === undefined ? 'undefined' : x) : String(v);
+const t = f => { try { return show(f()); } catch (e) { return show(e); } };
+const at = async p => { try { return show(await p); } catch (e) { return 'refused with ' + show(e); } };
+const turns = async n => { for (let i = 0; i < n; i++) await 0; };
+addEventListener('unhandledrejection', e => { log('unhandled', e.reason); e.preventDefault(); });
+const section = (name, f) => async () => { log('== ' + name); await f(); };
+const run = [];
+run.push(section('the constructor', async () => {
+  const s = new ReadableStream();
+  log(String(s), s.locked, Object.keys(s), s instanceof ReadableStream, ReadableStream.length, ReadableStream.name);
+  log(t(() => ReadableStream()), t(() => new ReadableStream(1)), t(() => new ReadableStream(null)), t(() => new ReadableStream({}, 1)));
+  for (const src of [{ start: 1 }, { pull: 'x' }, { cancel: {} }, { type: 'x' }, { type: '' }, { type: null }, { autoAllocateChunkSize: 0, type: 'bytes' }, { autoAllocateChunkSize: 0 }, { autoAllocateChunkSize: -1 }]) log(show(src), t(() => new ReadableStream(src)));
+  for (const q of [{ highWaterMark: -1 }, { highWaterMark: NaN }, { highWaterMark: 'x' }, { highWaterMark: Infinity }, { highWaterMark: null }, { highWaterMark: Symbol() }, { size: 1 }, { size: null }, { size: undefined }]) log(t(() => String(q.highWaterMark) + ' ' + typeof q.size), t(() => new ReadableStream({}, q)));
+  const read = []; const probe = what => new Proxy({}, { get(o, k) { read.push(what + '.' + String(k)); return undefined; }, has(o, k) { read.push(what + ' has ' + String(k)); return false; } });
+  new ReadableStream(probe('source'), probe('strategy')); log(read);
+  log(t(() => new ReadableStream({ start() { throw new RangeError('at the start'); } })), t(() => new ReadableStream({ get start() { throw 7; } })));
+  class Mine extends ReadableStream { constructor(...a) { super(...a); this.own = 1; } get more() { return 2; } }
+  const m = new Mine({ start(c) { c.enqueue('m'); c.close(); } }); log(m.own, m.more, m instanceof ReadableStream, Object.getPrototypeOf(m) === Mine.prototype, await at(m.getReader().read()));
+}));
+run.push(section('the controller', async () => {
+  let c, self; const src = { start(x) { c = x; self = this; return 'ignored'; } };
+  const s = new ReadableStream(src, { highWaterMark: 3, size(x) { return x.length; } });
+  log(String(c), self === src, c.desiredSize, Object.getPrototypeOf(c) === ReadableStreamDefaultController.prototype, t(() => new ReadableStreamDefaultController()));
+  c.enqueue('ab'); log(c.desiredSize); c.enqueue('cde'); log(c.desiredSize);
+  log(t(() => c.enqueue(5)), t(() => c.desiredSize), await at(s.getReader().closed), t(() => c.enqueue('x')), t(() => c.close()), t(() => c.error('again')));
+  const bad = []; for (const size of [-1, NaN, Infinity, 'x', undefined]) { let k; const r = new ReadableStream({ start(x) { k = x; } }, { size: () => size }); bad.push(t(() => k.enqueue(1)) + ' / ' + await at(r.getReader().read())); } log(bad.join('; '));
+  let e; const er = new ReadableStream({ start(x) { e = x; } }, { size() { throw new Error('no size'); } }); log(t(() => e.enqueue(1)), await at(er.getReader().read()));
+  let d; const ds = new ReadableStream({ start(x) { d = x; } }); d.enqueue('last'); d.close(); log(t(() => d.enqueue(1)), t(() => d.close()), d.desiredSize, t(() => d.error('late')));
+  const dr = ds.getReader(); log(await at(dr.read()), await at(dr.closed));
+  let f; new ReadableStream({ start(x) { f = x; } }); f.close(); log(f.desiredSize, t(() => f.enqueue(1)), t(() => f.close()), t(() => f.error(1)));
+  log(t(() => ReadableStreamDefaultController.prototype.desiredSize), t(() => ReadableStreamDefaultController.prototype.enqueue.call({})));
+}));
+run.push(section('the reader', async () => {
+  let c; const s = new ReadableStream({ start(x) { c = x; } }); const r = s.getReader(); log(String(r), s.locked, r.closed instanceof Promise, r.closed === r.closed, r.closed === r.closed);
+  for (const f of [() => s.getReader(), () => s.tee(), () => s.pipeThrough(new TransformStream()), () => new ReadableStreamDefaultReader(s), () => new ReadableStreamDefaultReader(), () => new ReadableStreamDefaultReader({}), () => ReadableStreamDefaultReader(s), () => s.getReader({ mode: 'x' }), () => s.getReader({ mode: undefined }), () => s.getReader(1), () => s.getReader(null)]) log(t(f));
+  log(await at(s.cancel('why')), await at(s.pipeTo(new WritableStream())));
+  const order = []; r.closed.then(() => order.push('closed')); const p1 = r.read().then(v => order.push('1 ' + show(v))), p2 = r.read().then(v => order.push('2 ' + show(v))), p3 = r.read().then(v => order.push('3 ' + show(v)));
+  c.enqueue('a'); order.push('enqueued a'); c.enqueue('b'); c.close(); order.push('closed called'); await p3; await turns(3); log(order.join(', '));
+  r.releaseLock(); r.releaseLock(); log(s.locked, await at(r.read()), await at(r.closed), await at(r.cancel()));
+  let k; const w = new ReadableStream({ start(x) { k = x; } }); const wr = w.getReader(); const pending = at(wr.read()), closed = at(wr.closed); wr.releaseLock(); log(await pending, await closed, w.locked);
+  const wr2 = w.getReader(); k.enqueue('for the second'); log(await at(wr2.read())); k.error(new URIError('broken')); log(await at(wr2.read()), await at(wr2.closed), await at(wr2.cancel()));
+  const o = Object.getOwnPropertyDescriptor(ReadableStreamDefaultReader.prototype, 'closed').get; log(await at(o.call({})), await at(ReadableStreamDefaultReader.prototype.read.call({})), await at(ReadableStreamDefaultReader.prototype.cancel.call(s)), t(() => ReadableStreamDefaultReader.prototype.releaseLock.call(s)));
+  const res = await wr2.read().catch(() => 0); const v = new ReadableStream({ start(x) { x.enqueue(1); } }).getReader(); const one = await v.read(); log(Object.keys(one), Object.getPrototypeOf(one) === Object.prototype, one.value, one.done);
+}));
+run.push(section('pull', async () => {
+  const seen = []; let n = 0;
+  const s = new ReadableStream({ start(c) { seen.push('start ' + c.desiredSize); return Promise.resolve().then(() => seen.push('started')); }, pull(c) { seen.push('pull ' + c.desiredSize); if (n < 5) c.enqueue(n++); else c.close(); } }, { highWaterMark: 2 });
+  seen.push('made'); await turns(8); log(seen.join(', ')); seen.length = 0;
+  const r = s.getReader(); for (;;) { const x = await r.read(); seen.push('got ' + show(x)); if (x.done) break; } log(seen.join(', '));
+  const zero = []; const z = new ReadableStream({ pull(c) { zero.push('pull ' + c.desiredSize); c.enqueue('z' + zero.length); } }, { highWaterMark: 0 }); await turns(5); log(zero); const zr = z.getReader(); log(await at(zr.read()), await at(zr.read())); await turns(5); log(zero);
+  const slow = []; let go; const sl = new ReadableStream({ pull(c) { slow.push('pull'); return new Promise(f => go = f); } }); await turns(4); const sr = sl.getReader(); const rp = sr.read(); await turns(4); log(slow); go(); await turns(4); log(slow);
+  const bad = new ReadableStream({ pull() { throw new EvalError('in pull'); } }); log(await at(bad.getReader().read())); const rej = new ReadableStream({ pull() { return Promise.reject('rejected'); } }); log(await at(rej.getReader().closed));
+  const sb = new ReadableStream({ start() { return Promise.reject(new Error('no start')); }, pull() { log('never pulled'); } }); log(await at(sb.getReader().read()));
+  const many = { n: 0 }; const ms = new ReadableStream({ pull(c) { if (many.n++ < 20000) c.enqueue(many.n); else c.close(); } }, { highWaterMark: 1e9 }); const mr = ms.getReader(); let sum = 0; for (;;) { const x = await mr.read(); if (x.done) break; sum += x.value; } log(sum);
+}));
+run.push(section('cancel', async () => {
+  const seen = []; const mk = (cancel, more) => new ReadableStream({ start(c) { c.enqueue('x'); if (more) more(c); }, cancel });
+  let s = mk(function (r) { seen.push('cancel ' + show(r) + ' ' + (this && 'cancel' in this)); return 'result'; }); log(await at(s.cancel('why')), s.locked, await at(s.getReader().read()), seen); 
+  s = mk(() => { throw new Error('in cancel'); }); log(await at(s.cancel())); s = mk(() => Promise.reject('rejected')); log(await at(s.cancel())); s = mk(); log(await at(s.cancel()), await at(s.cancel()));
+  s = mk(() => {}, c => c.error('broken')); log(await at(s.cancel())); s = mk(() => seen.push('never'), c => c.close()); log(await at(s.cancel()), seen.length);
+  let c; s = new ReadableStream({ start(x) { c = x; }, cancel() { seen.push(t(() => c.enqueue(1)), t(() => c.close()), String(c.desiredSize)); } }); const r = s.getReader(); const p = r.read(), q = r.closed; const order = []; p.then(v => order.push('read ' + show(v))); q.then(() => order.push('closed')); r.cancel('stop').then(v => order.push('cancelled ' + show(v))); await turns(6); log(order, seen.slice(1));
+}));
+run.push(section('gone through', async () => {
+  const mk = (n, more = {}) => { let i = 0; return new ReadableStream({ pull(c) { if (i < n) c.enqueue(i++); else c.close(); }, ...more }); };
+  let got = []; for await (const x of mk(3)) got.push(x); log(got);
+  let s = mk(5, { cancel(r) { got.push('cancel ' + show(r)); } }); got = []; for await (const x of s) { got.push(x); if (x == 1) break; } log(got, s.locked, await at(s.getReader().read()));
+  s = mk(5, { cancel() { got.push('cancel'); } }); got = []; for await (const x of s.values({ preventCancel: true })) { got.push(x); if (x == 1) break; } log(got, s.locked); for await (const x of s) got.push(x); log(got);
+  s = mk(5, { cancel(r) { got.push('cancel ' + show(r)); } }); got = []; try { for await (const x of s) { throw 'out'; } } catch (e) { got.push(e); } log(got);
+  const it = mk(3).values(); log(String(it), Object.keys(it), typeof it.next, typeof it.return, typeof it.throw, it[Symbol.asyncIterator]() === it, Object.getPrototypeOf(Object.getPrototypeOf(it)) === Object.getPrototypeOf(Object.getPrototypeOf((async function* () { })()).constructor.prototype || {}));
+  log(Object.getOwnPropertyNames(Object.getPrototypeOf(it)), it.next.length, it.return.length, it.next.name, ReadableStream.prototype.values === ReadableStream.prototype[Symbol.asyncIterator], ReadableStream.prototype.values.name, ReadableStream.prototype.values.length);
+  const a = it.next(), b = it.next(), c = it.next(), d = it.next(); log(await at(d), await at(c), await at(b), await at(a), await at(it.return('r')), await at(it.next()));
+  const i2 = mk(3).values(); log(await at(i2.next()), await at(i2.return('early')), await at(i2.next()), await at(i2.return('again'))); log(await at(i2.next.call({})), await at(i2.return.call(1)));
+  const er = new ReadableStream({ pull(c) { c.error(new Error('mid')); } }); got = []; try { for await (const x of er) got.push(x); } catch (e) { got.push(show(e)); } log(got, er.locked, t(() => s.values(1)), t(() => { const l = mk(1); l.getReader(); l.values(); }));
+}));
+run.push(section('tee', async () => {
+  let pulls = 0; const s = new ReadableStream({ pull(c) { pulls++; if (pulls < 4) c.enqueue({ n: pulls }); else c.close(); }, cancel(r) { log('cancelled', r); } }); const two = s.tee(); log(Array.isArray(two), two.length, s.locked, two[0] instanceof ReadableStream); await turns(6); log(pulls);
+  const [a, b] = two.map(x => x.getReader()); const x = await a.read(); await turns(6); log(x, pulls); const y = await b.read(); log(x.value === y.value, pulls); log(await at(a.read()), await at(a.read()), await at(a.read()), await at(a.closed)); log(await at(b.read()), await at(b.read()), await at(b.read()), await at(b.closed));
+  const [e, f] = new ReadableStream({ start(c) { c.enqueue(1); c.error(new Error('torn')); } }).tee(); log(await at(e.getReader().read()), await at(f.getReader().closed));
+  const [g, h] = new ReadableStream({ cancel(r) { log('both cancelled', r); return 'x'; } }).tee(); const order = []; const pg = g.cancel('g').then(v => order.push('g ' + show(v))); await turns(5); order.push('then'); const ph = h.cancel('h').then(v => order.push('h ' + show(v))); await pg; await ph; log(order);
+  const [i, j] = new ReadableStream({ cancel() { throw new Error('refuses'); } }).tee(); log(await Promise.all([at(i.cancel()), at(j.cancel())]));
+}));
+run.push(section('from', async () => {
+  const take = async s => { const o = []; for await (const x of s) o.push(x); return o; };
+  log(await take(ReadableStream.from([1, Promise.resolve(2), 3])), await take(ReadableStream.from('héy')), await take(ReadableStream.from(new Set([4, 5]))), await take(ReadableStream.from((async function* () { yield 'g'; yield 'h'; })())), await take(ReadableStream.from(new ReadableStream({ start(c) { c.enqueue('s'); c.close(); } }))));
+  log(t(() => ReadableStream.from()), t(() => ReadableStream.from(1)), t(() => ReadableStream.from(null)), t(() => ReadableStream.from({})), t(() => ReadableStream.from({ [Symbol.iterator]: 1 })), t(() => ReadableStream.from({ [Symbol.asyncIterator]() { return 1; } })), ReadableStream.from.length);
+  const calls = []; const it = { next() { calls.push('next'); return { value: calls.length, done: calls.length > 3 }; }, return(v) { calls.push('return ' + show(v)); return {}; }, [Symbol.iterator]() { calls.push('open'); return this; } }; const s = ReadableStream.from(it); await turns(5); log(calls); const r = s.getReader(); log(await at(r.read())); await turns(5); log(calls, await at(r.cancel('enough')), calls);
+  const bad = { [Symbol.asyncIterator]: () => ({ next: () => 1 }) }; log(await at(ReadableStream.from(bad).getReader().read())); const bad2 = { [Symbol.asyncIterator]: () => ({ next: async () => 1 }) }; log(await at(ReadableStream.from(bad2).getReader().read())); const bad3 = { [Symbol.asyncIterator]: () => ({ next: () => { throw new Error('next'); } }) }; log(await at(ReadableStream.from(bad3).getReader().read()));
+  const nr = { [Symbol.asyncIterator]: () => ({ next: async () => ({ value: 1 }), return: 1 }) }; log(await at(ReadableStream.from(nr).cancel())); const nr2 = { [Symbol.asyncIterator]: () => ({ next: async () => ({ value: 1 }), return: async () => 1 }) }; log(await at(ReadableStream.from(nr2).cancel('x'))); const nr3 = { [Symbol.asyncIterator]: () => ({ next: async () => ({ value: 1 }) }) }; log(await at(ReadableStream.from(nr3).cancel('x')));
+}));
+run.push(section('the strategies', async () => {
+  const c = new CountQueuingStrategy({ highWaterMark: 4 }), b = new ByteLengthQueuingStrategy({ highWaterMark: 9 }); log(String(c), String(b), c.highWaterMark, b.highWaterMark, c.size(), c.size('abc'), b.size({ byteLength: 7 }), b.size(new Uint8Array(3)), b.size('x'), t(() => b.size()), t(() => b.size(null)));
+  log(c.size === new CountQueuingStrategy({ highWaterMark: 1 }).size, c.size.name, c.size.length, b.size.name, b.size.length, t(() => new c.size()), Object.getOwnPropertyDescriptor(CountQueuingStrategy.prototype, 'size').set === undefined);
+  log(t(() => new CountQueuingStrategy()), t(() => new CountQueuingStrategy({})), t(() => new CountQueuingStrategy(1)), t(() => new CountQueuingStrategy({ highWaterMark: 'x' }).highWaterMark), t(() => new ByteLengthQueuingStrategy({ highWaterMark: -5 }).highWaterMark), t(() => new ReadableStream({}, new CountQueuingStrategy({ highWaterMark: -5 }))), t(() => CountQueuingStrategy({ highWaterMark: 1 })));
+  let k; new ReadableStream({ start(x) { k = x; } }, new ByteLengthQueuingStrategy({ highWaterMark: 10 })); k.enqueue(new Uint8Array(4)); log(k.desiredSize); log(t(() => k.enqueue('no length')));
+}));
+(async () => { for (const f of run) { try { await f(); } catch (e) { log('STOPPED', e, e.stack && e.stack.split('\n')[1]); } } log('end'); })();
+</script>

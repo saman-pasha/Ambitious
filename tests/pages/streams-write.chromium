@@ -1,0 +1,146 @@
+== the constructor
+[object WritableStream] false 0 TypeError: Failed to construct 'WritableStream': Please use the 'new' operator, this DOM object constructor cannot be called as a function. {} TypeError: Failed to construct 'WritableStream': Cannot convert undefined or null to object
+{"start":1} TypeError: Failed to construct 'WritableStream': underlyingSink.start must be a function or undefined
+{"write":"x"} TypeError: Failed to construct 'WritableStream': underlyingSink.write must be a function or undefined
+{"close":{}} TypeError: Failed to construct 'WritableStream': underlyingSink.close must be a function or undefined
+{"abort":0} TypeError: Failed to construct 'WritableStream': underlyingSink.abort must be a function or undefined
+{"type":"x"} RangeError: Failed to construct 'WritableStream': Invalid type is specified
+{"type":""} RangeError: Failed to construct 'WritableStream': Invalid type is specified
+{"type":"undefined"} {}
+{"type":null} RangeError: Failed to construct 'WritableStream': Invalid type is specified
+RangeError: Failed to construct 'WritableStream': A queuing strategy's highWaterMark property must be a nonnegative, non-NaN number TypeError: Failed to construct 'WritableStream': A queuing strategy's size property must be a function RangeError: at the start
+["strategy.size","strategy.highWaterMark","sink.type","sink.write","sink.close","sink.abort","sink.start"]
+[object WritableStreamDefaultController] true true true false TypeError: Failed to construct 'WritableStreamDefaultController': Illegal constructor TypeError: Illegal invocation TypeError: Illegal invocation
+== the writer
+[object WritableStreamDefaultWriter] true 2 true true undefined
+TypeError: Failed to execute 'getWriter' on 'WritableStream': Cannot create writer when WritableStream is locked
+TypeError: Failed to construct 'WritableStreamDefaultWriter': Cannot create writer when WritableStream is locked
+TypeError: Failed to construct 'WritableStreamDefaultWriter': 1 argument required, but only 0 present.
+TypeError: Failed to construct 'WritableStreamDefaultWriter': parameter 1 is not of type 'WritableStream'.
+TypeError: Failed to construct 'WritableStreamDefaultWriter': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+refused with TypeError: Failed to execute 'abort' on 'WritableStream': Cannot abort a locked stream refused with TypeError: Failed to execute 'close' on 'WritableStream': Cannot close a locked stream
+1 true
+0 false
+-1 ["start","write a true"]
+["start","write a true"]
+["a undefined"] ["start","write a true","write b true"] 0
+["a undefined","b undefined","ready undefined"] ["start","write a true","write b true","write c true"] 1
+1 refused with TypeError: Cannot write to a closing writable stream refused with TypeError: Failed to execute 'close' on 'WritableStreamDefaultWriter': Cannot close a writable stream that has already been requested to be closed
+["a undefined","b undefined","ready undefined","c undefined","close undefined","closed undefined"] ["start","write a true","write b true","write c true","close 0"] 0
+refused with TypeError: Cannot write to a CLOSED writable stream refused with TypeError: Cannot close a CLOSED writable stream undefined undefined undefined
+false TypeError: Failed to read the 'desiredSize' property from 'WritableStreamDefaultWriter': This writable stream writer has been released and cannot be used to get the desiredSize refused with TypeError: Failed to execute 'write' on 'WritableStreamDefaultWriter': This writable stream writer has been released and cannot be written to refused with TypeError: Failed to execute 'close' on 'WritableStreamDefaultWriter': This writable stream writer has been released and cannot be closed refused with TypeError: Failed to execute 'abort' on 'WritableStreamDefaultWriter': This writable stream writer has been released and cannot be aborted refused with TypeError: This writable stream writer has been released and cannot be used to monitor the stream's state refused with TypeError: This writable stream writer has been released and cannot be used to monitor the stream's state
+refused with TypeError: Cannot close a CLOSED writable stream undefined
+refused with TypeError: Failed to execute 'write' on 'WritableStreamDefaultWriter': Illegal invocation
+refused with TypeError: Failed to execute 'close' on 'WritableStreamDefaultWriter': Illegal invocation
+refused with TypeError: Failed to execute 'abort' on 'WritableStreamDefaultWriter': Illegal invocation
+refused with TypeError: Failed to read the 'closed' property from 'WritableStreamDefaultWriter': Illegal invocation
+refused with TypeError: Failed to read the 'ready' property from 'WritableStreamDefaultWriter': Illegal invocation
+TypeError: Illegal invocation TypeError: Illegal invocation refused with TypeError: Failed to execute 'abort' on 'WritableStream': Illegal invocation TypeError: Illegal invocation
+["refused with TypeError: This writable stream writer has been released and cannot be used to monitor the stream's state","undefined"]
+refused with TypeError: This writable stream writer has been released and cannot be used to monitor the stream's state refused with TypeError: This writable stream writer has been released and cannot be used to monitor the stream's state
+== errors of a sink
+start ready undefined, write refused with Error: start, write 2 refused with Error: start, close refused with Error: start, closed refused with Error: start null
+write ready undefined, write refused with Error: write, write 2 refused with Error: write, close refused with Error: write, closed refused with Error: write null
+later ready undefined, write refused with later, write 2 refused with later, close refused with later, closed refused with later null
+close ready undefined, write undefined, write 2 undefined, close refused with Error: close, closed refused with Error: close null
+refused with Error: by itself refused with Error: by itself refused with Error: by itself refused with TypeError: Cannot close a ERRORED writable stream undefined null
+refused with TypeError: Cannot close a ERRORED writable stream undefined
+refused with Error: size refused with Error: size
+refused with RangeError: Failed to execute 'write' on 'WritableStreamDefaultWriter': The return value of a queuing strategy's size function must be a finite, non-NaN, non-negative number
+[] 0
+[]
+== abort
+true ["write 1","signal why"] null refused with why refused with why
+[] ["write 1","signal why"]
+["w1 undefined","w2 refused with why","abort undefined","abort 2 undefined","closed refused with why"] ["write 1","signal why","abort why"]
+refused with Error: in abort refused with q
+undefined refused with undefined refused with TypeError: Failed to execute 'abort' on 'WritableStream': Cannot abort a locked stream
+[]
+[]
+== transforms
+[object TransformStream] true true true 0 TypeError: Failed to construct 'TransformStream': Please use the 'new' operator, this DOM object constructor cannot be called as a function. {} TypeError: Failed to construct 'TransformStreamDefaultController': Illegal constructor
+{"start":1} TypeError: Failed to construct 'TransformStream': transformer.start must be a function or undefined
+{"transform":"x"} TypeError: Failed to construct 'TransformStream': transformer.transform must be a function or undefined
+{"flush":{}} TypeError: Failed to construct 'TransformStream': transformer.flush must be a function or undefined
+{"cancel":0} {}
+{"readableType":"x"} RangeError: Failed to construct 'TransformStream': Invalid readableType was specified
+{"writableType":"x"} RangeError: Failed to construct 'TransformStream': Invalid writableType was specified
+{"readableType":"undefined"} {}
+["writable.size","writable.highWaterMark","readable.size","readable.highWaterMark","transformer.writableType","transformer.readableType","transformer.transform","transformer.flush","transformer.start"]
+RangeError: Failed to construct 'TransformStream': A queuing strategy's highWaterMark property must be a nonnegative, non-NaN number TypeError: Failed to construct 'TransformStream': A queuing strategy's size property must be a function Error: start
+1 0
+[] ["start [object TransformStreamDefaultController] 0"]
+{"done":false,"value":"a!"}
+{"done":false,"value":"a?"}
+{"done":false,"value":"b!"}
+{"done":false,"value":"b?"}
+{"done":false,"value":"end"}
+{"done":true,"value":"undefined"}
+["a undefined","b undefined","close undefined"] ["start [object TransformStreamDefaultController] 0","transform a true","transform b true","flush true"] undefined undefined
+[1,2]
+["readable closed refused with Error: in transform","read refused with Error: in transform","write refused with Error: in transform","closed refused with Error: in transform"]
+["read refused with Error: in flush","close refused with Error: in flush"]
+-1
+-1 TypeError: Failed to execute 'enqueue' on 'TransformStreamDefaultController': Cannot enqueue a chunk into a readable stream that is closed or has been requested to be closed undefined {"done":false,"value":"one"} {"done":true,"value":"undefined"} refused with TypeError: The transform stream has been terminated refused with TypeError: The transform stream has been terminated
+refused with Error: at once refused with Error: at once
+null TypeError: Failed to execute 'enqueue' on 'TransformStreamDefaultController': Cannot enqueue a chunk into an errored readable stream undefined TypeError: Illegal invocation
+undefined [] refused with enough
+undefined [] refused with left
+undefined refused with x
+== pipes
+true true true
+undefined [0,1,2,"closed"] false false undefined
+undefined [0,1] false
+[0,1,"more"]
+refused with Error: source ["aborted Error: source"]
+refused with source 2 [] false
+source cancelled Error: sink
+refused with Error: sink false {"done":true,"value":"undefined"}
+refused with Error: sink false
+{"done":false,"value":1}
+source cancelled TypeError: Destination stream closed
+refused with TypeError: Destination stream closed
+undefined
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': Failed to read the 'signal' property from 'StreamPipeOptions': Failed to convert value to 'AbortSignal'.
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': Failed to read the 'signal' property from 'StreamPipeOptions': Failed to convert value to 'AbortSignal'.
+undefined
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': parameter 1 is not of type 'WritableStream'.
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': parameter 1 is not of type 'WritableStream'.
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': parameter 1 is not of type 'WritableStream'.
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': parameter 1 is not of type 'WritableStream'.
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': parameter 1 is not of type 'WritableStream'.
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': The provided value is not of type 'StreamPipeOptions'. refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': Illegal invocation
+refused with TypeError: Failed to execute 'pipeTo' on 'ReadableStream': Cannot pipe to a locked stream
+[] [0]
+source cancelled Error: user
+["pipe refused with Error: user"] [0,"aborted Error: user"] false
+source cancelled before
+refused with before ["aborted before"]
+refused with before []
+true true true false
+[0,10,20]
+true
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': The provided value is not of type 'ReadableWritablePair'.
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': The provided value is not of type 'ReadableWritablePair'.
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': Failed to read the 'readable' property from 'ReadableWritablePair': Required member is undefined.
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': Failed to read the 'readable' property from 'ReadableWritablePair': Failed to convert value to 'ReadableStream'.
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': Failed to read the 'writable' property from 'ReadableWritablePair': Required member is undefined.
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': Failed to read the 'readable' property from 'ReadableWritablePair': Failed to convert value to 'ReadableStream'.
+TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': parameter 1's 'writable' is locked TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': The provided value is not of type 'StreamPipeOptions'. TypeError: Failed to execute 'pipeThrough' on 'ReadableStream': Failed to read the 'signal' property from 'StreamPipeOptions': Failed to convert value to 'AbortSignal'.
+["preventAbort","preventCancel","preventClose","signal"]
+undefined ["<1>","<3>",".","closed"]
+[0,1,2,"closed"] [0,1,2,"closed"]
+[0,5000,10000,15000]
+source cancelled Error: mid pipe
+refused with Error: mid pipe ["aborted Error: mid pipe"]
+== texts
+[object TextDecoderStream] utf-8 false false true 0
+["éA","�"]
+["﻿A"]
+["AB","\u0000"]
+refused with TypeError: The encoded data is not valid. refused with TypeError: The encoded data is not valid. refused with TypeError: The provided value is not of type '(ArrayBuffer or ArrayBufferView)'. RangeError: Failed to construct 'TextDecoderStream': The encoding label provided ('no-such') is invalid. TypeError: Failed to construct 'TextDecoderStream': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+[object TextEncoderStream] utf-8 0 true TypeError: Failed to construct 'TextEncoderStream': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
+[[97,195,169],[240,159,152,128],[239,191,189,120],[53],[239,191,189]]
+refused with TypeError: Cannot convert a Symbol value to a string
+["one ","two"]
+end

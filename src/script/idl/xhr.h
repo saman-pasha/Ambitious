@@ -23,10 +23,10 @@ enum {
     XMLHttpRequest_overrideMimeType = 17,
     XMLHttpRequest_send = 18,
     XMLHttpRequest_setRequestHeader = 19,
-    ProgressEvent_lengthComputable = 1572884,   /* a field */
-    ProgressEvent_loaded = 1572885,   /* a field */
-    ProgressEvent_total = 1572886,   /* a field */
-    AREA_xhr = 24
+    ProgressEvent_lengthComputable = 1638420,   /* a field */
+    ProgressEvent_loaded = 1638421,   /* a field */
+    ProgressEvent_total = 1638422,   /* a field */
+    AREA_xhr = 25
 };
 jv script_xhr_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_xhr_set(js_vm *vm, uint32_t m, uint32_t o, jv v);

@@ -1688,3 +1688,34 @@ void js_typed_shared(js_vm *vm) {
     if (values != JV_UNDEF) js_define(vm, tp, JS_SYM_KEY | JSYM_ITERATOR, values, JS_SHAPE_HIDDEN);
     vm->throwing = 0;
 }
+
+/* ---- for a host's C (js.h) ---- */
+
+uint32_t js_decoder_new(js_vm *vm, const char *label, size_t n, int fatal, int ignore_bom) {
+    int enc = html_enc_of_label(label, n);
+    uint32_t kind = enc < 0 ? TK_NONE : td_kind(enc);
+    if (kind == TK_NONE) return 0;
+    uint32_t o = js_obj_new(vm, JK_PLAIN, vm->textdec_proto);
+    vm->objs[o].a = (fatal ? TD_FATAL : 0u) | (ignore_bom ? TD_IGNOREBOM : 0u);
+    vm->objs[o].b = (uint32_t)enc;
+    vm->objs[o].c = kind;
+    vm->objs[o].flags |= TD_DECODER;
+    return o;
+}
+uint32_t js_decoder_name(js_vm *vm, uint32_t o) {
+    char nm[40];
+    td_name((int)vm->objs[o].b, nm, sizeof nm);
+    return js_str_ascii(vm, nm);
+}
+jv js_decoder_text(js_vm *vm, uint32_t o, jv chunk, int stream) {
+    uint32_t p = 0, n = 0;
+    if (chunk != JV_UNDEF && !buffer_source(vm, chunk, &p, &n)) return JV_UNDEF;
+    vector<char> in;
+    for (uint32_t i = 0; i < n; i++) push(in, (char)vm->bytes[p + i]);
+    return td_decode(vm, o, data(in), n, stream);
+}
+uint32_t js_bytes_new(js_vm *vm, const uint8_t *b, size_t n) {
+    uint32_t r = ta_new(vm, JTA_UINT8, (uint32_t)n, 0, 0, 0), dst = ta_at(vm, r, 0);
+    for (size_t i = 0; i < n; i++) vm->bytes[dst + i] = b[i];
+    return r;
+}

@@ -734,6 +734,13 @@ void js_proxy_init(js_vm *vm, uint32_t first);
 jv js_ta_get(js_vm *vm, uint32_t o, uint32_t i);
 int js_ta_set(js_vm *vm, uint32_t o, uint32_t i, jv v);
 uint32_t js_ta_length(js_vm *vm, uint32_t o);
+/* for a host's C: a decoder of a label's encoding, the object new TextDecoder(label, { fatal, ignoreBOM }) makes (0: no
+   such encoding); its encoding's name, a string; a chunk's text by it, more to follow (stream) or not: undefined when the
+   chunk is no bytes (JV_UNDEF for the last call's, none), JV_HOLE when it threw; a Uint8Array of n bytes */
+uint32_t js_decoder_new(js_vm *vm, const char *label, size_t n, int fatal, int ignore_bom);
+uint32_t js_decoder_name(js_vm *vm, uint32_t o);
+jv js_decoder_text(js_vm *vm, uint32_t o, jv chunk, int stream);
+uint32_t js_bytes_new(js_vm *vm, const uint8_t *b, size_t n);
 enum { JTN_AB, JTN_AB_ISVIEW, JTN_AB_BYTELENGTH, JTN_AB_SLICE, JTN_AB_RESIZABLE, JTN_AB_MAXLENGTH,
        JTN_CTOR, JTN_FROM, JTN_OF, JTN_BUFFER, JTN_BYTELENGTH, JTN_BYTEOFFSET, JTN_LENGTH, JTN_TAG,
        JTN_SET, JTN_SUBARRAY, JTN_SLICE, JTN_FILL, JTN_MAP, JTN_FILTER, JTN_SORT, JTN_TOSORTED, JTN_REVERSE,
