@@ -34,6 +34,23 @@
    is visible: it is the viewport's); and through an empty box. A min-width of
    min-content (the user agent's on a fieldset) is the content's.
 
+   Sizing by ratio (CSS Sizing 4, 4; src/layout/ratio.h has the arithmetic, in
+   Blink's LayoutUnits). An aspect-ratio makes an auto width of a definite height,
+   at least the content's min-content (its automatic minimum, unless it scrolls or
+   has a min-width), and otherwise an auto height of the width, at least the
+   content's height (unless it scrolls or has a min-height); one axis's minimum and
+   maximum hold the other's auto size through it. It is the border box's ratio under
+   box-sizing: border-box, the content box's otherwise and beside auto. A box whose
+   height is its ratio's keeps its last child's margin in, and is definite for its
+   content's percentages. An absolutely positioned box's offsets make one size
+   definite, the block axis's only when the inline one's do not; a flex item's base
+   size, its automatic minimum and its cross size, a grid item's size (stretched in
+   one axis alone) and its contributions to its tracks go through it, the container
+   laying an item out again when its size in one axis comes of the other's. A replaced
+   element takes the ratio named, or its natural one beside auto; an img of width and
+   height attributes has theirs until it has its own. Not done: a table's box, whose
+   ratio (and min- and max-height) are not read.
+
    Fieldsets (HTML 15.3.13). The rendered legend is shrunk to fit and set on the
    top border, its auto margins aligning it (right to left, from the right); a
    legend wider than the content box overflows the border box from its start, and
@@ -131,7 +148,10 @@
    vertical-align as Chromium shifts it (sub, super, text-top, text-bottom,
    middle, a length, a percentage of the line height; top and bottom against
    the line box); it is aligned left, right, centre or justified (start and end
-   as the direction has them). A word too wide for what is left of its line is
+   as the direction has them), its last line and one before a forced break as
+   text-align-last says; text-indent on the first line, or on every other with
+   hanging, and after a forced break too with each-line; a kept tab to the next stop
+   of tab-size from the content box's start. A word too wide for what is left of its line is
    broken by a hyphen (hyphens: manual at its soft hyphens, which are otherwise
    not drawn; auto there, else at the points Liang's algorithm finds with TeX's
    American English patterns, tools/gen-hyph.py, two letters at least each
