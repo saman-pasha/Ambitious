@@ -121,7 +121,8 @@ after a private session and a writing query is refused.
 |---|---|---|
 | markup nested 100,000 deep | the engine crashed (`SIGSEGV`: layout, paint and the accessibility tree recurse) | the parser keeps the DOM within 512 open elements, as Blink's does (`tests/exec/hostile`) |
 | a selector nested 20,000 deep (`:is(:is(...))`) | crashed | nesting is bounded at 16; past it nothing matches |
-| descendant combinators made to backtrack (`div div ... p` over 400 divs) | exponential time | each match tests at most 4,096 compounds |
+| descendant combinators made to backtrack (`div div ... p` over 400 divs) | exponential time | each match tests at most 4,096 compounds; those that run out share 4 million more a cascade (12bd: rules nested a dozen deep need them) |
+| a sheet's `@media` (`@supports`, `@layer`, `@scope`, `@container`) nested 100,000 deep | crashed (12bd found it) | a rule is read a thousand blocks deep, and what is deeper is passed over; a nested selector list stops at 256 KB once its `&`s are written out, a sheet's at 16 MB in all |
 | a snapshot past 16 MiB | the reasoner exited 1 and said nothing | read a line at a time; a failed command says so |
 
 ## What is not done
