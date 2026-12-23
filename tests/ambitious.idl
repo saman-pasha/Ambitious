@@ -123,7 +123,7 @@ HTMLUListElement : HTMLElement | none |  | type= @@toStringTag:HTMLUListElement
 HTMLUnknownElement : HTMLElement | none |  | @@toStringTag:HTMLUnknownElement
 HTMLVideoElement : HTMLMediaElement | none |  | @@toStringTag:HTMLVideoElement
 HashChangeEvent : Event | new(1) |  | oldURL newURL @@toStringTag:HashChangeEvent
-Headers | new(0) |  | get()1{wc} set()2{wc} append()2{wc} has()1{wc} delete()1{wc} forEach()1{wc} entries()0{wc} keys()0{wc} values()0{wc} @@iterator()0
+Headers | new(0) |  | get()1{wc} set()2{wc} append()2{wc} has()1{wc} delete()1{wc} forEach()1{wc} entries()0{wc} keys()0{wc} values()0{wc} getSetCookie()0{wc} @@iterator()0
 History | none |  | length scrollRestoration= state back()0 forward()0 go()0 pushState()2 replaceState()2 @@toStringTag:History
 InputEvent : UIEvent | new(1) |  | data isComposing inputType @@toStringTag:InputEvent
 KeyboardEvent : UIEvent | new(1) | DOM_KEY_LOCATION_STANDARD:0 DOM_KEY_LOCATION_LEFT:1 DOM_KEY_LOCATION_RIGHT:2 DOM_KEY_LOCATION_NUMPAD:3 | key code location ctrlKey shiftKey altKey metaKey repeat isComposing charCode keyCode DOM_KEY_LOCATION_STANDARD:0 DOM_KEY_LOCATION_LEFT:1 DOM_KEY_LOCATION_RIGHT:2 DOM_KEY_LOCATION_NUMPAD:3 getModifierState()1 @@toStringTag:KeyboardEvent
@@ -141,8 +141,8 @@ NodeList | none |  | entries()0 keys()0 values()0 forEach()1 length item()1 @@to
 PointerEvent : MouseEvent | new(1) |  | pointerId width height pressure pointerType isPrimary @@toStringTag:PointerEvent
 PopStateEvent : Event | new(1) |  | state hasUAVisualTransition @@toStringTag:PopStateEvent
 ProgressEvent : Event | new(0) |  | @@toStringTag:ProgressEvent{wc}
-Request | new(0) |  | text()0{wc} json()0{wc} arrayBuffer()0{wc} clone()0{wc}
-Response | new(0) | error()0{wc} | text()0{wc} json()0{wc} arrayBuffer()0{wc} clone()0{wc}
+Request | new(1) |  | text()0{wc} json()0{wc} arrayBuffer()0{wc} clone()0{wc}
+Response | new(0) | error()0{wc} redirect()1{wc} json()1{wc} | text()0{wc} json()0{wc} arrayBuffer()0{wc} clone()0{wc}
 SVGAElement : SVGGraphicsElement | none |  | @@toStringTag:SVGAElement
 SVGAnimateElement : SVGAnimationElement | none |  | @@toStringTag:SVGAnimateElement
 SVGAnimateMotionElement : SVGAnimationElement | none |  | @@toStringTag:SVGAnimateMotionElement
