@@ -1,0 +1,1403 @@
+var { | (c) -> SyntaxError: Invalid destructuring assignment target
+var { | w.x -> SyntaxError: Illegal property in declaration context
+var { | w[0] -> SyntaxError: Invalid destructuring assignment target
+var { | w[i] -> SyntaxError: Illegal property in declaration context
+var { | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+var { | (w.x) -> SyntaxError: Illegal property in declaration context
+var { | (w[0]) -> SyntaxError: Illegal property in declaration context
+var { | f() -> SyntaxError: Invalid destructuring assignment target
+var { | 1 -> SyntaxError: Invalid destructuring assignment target
+var { | "s" -> SyntaxError: Invalid destructuring assignment target
+var { | a + 1 -> SyntaxError: Invalid destructuring assignment target
+var { | -a -> SyntaxError: Invalid destructuring assignment target
+var { | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+var { | ([c]) -> SyntaxError: Invalid destructuring assignment target
+var { | ({c}) -> SyntaxError: Invalid destructuring assignment target
+var { | (c, d) -> SyntaxError: Invalid destructuring assignment target
+var { | function () {} -> SyntaxError: Invalid destructuring assignment target
+var { | () => 1 -> SyntaxError: Invalid destructuring assignment target
+var { | x => x -> SyntaxError: Invalid destructuring assignment target
+var { | this -> SyntaxError: Invalid destructuring assignment target
+var { | this.x -> SyntaxError: Illegal property in declaration context
+var { | new K -> SyntaxError: Invalid destructuring assignment target
+var { | new K.x -> SyntaxError: Invalid destructuring assignment target
+var { | a.b.c -> SyntaxError: Illegal property in declaration context
+var { | a().b -> SyntaxError: Illegal property in declaration context
+var { | `t` -> SyntaxError: Invalid destructuring assignment target
+var { | /r/ -> SyntaxError: Invalid destructuring assignment target
+var { | null -> SyntaxError: Invalid destructuring assignment target
+var { | null.x -> SyntaxError: Illegal property in declaration context
+var { | a++ -> SyntaxError: Invalid destructuring assignment target
+var { | ++a -> SyntaxError: Invalid destructuring assignment target
+var { | a?.b -> SyntaxError: Invalid destructuring assignment target
+var { | await -> ok
+var { | yield -> ok
+var { | let -> ok
+var { | static -> ok
+var { | eval -> ok
+var { | c d -> SyntaxError: Unexpected identifier 'd'
+var { | super.x -> SyntaxError: 'super' keyword unexpected here
+var { | new.target -> SyntaxError: Invalid destructuring assignment target
+var { | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+var { | class {} -> SyntaxError: Invalid destructuring assignment target
+var { | [c].x -> SyntaxError: Illegal property in declaration context
+var { | ({}).x -> SyntaxError: Illegal property in declaration context
+var { | [c][0] -> SyntaxError: Invalid destructuring assignment target
+var { | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+var { | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+var { | (c).x -> SyntaxError: Illegal property in declaration context
+var { | ((c)) -> SyntaxError: Invalid destructuring assignment target
+var { | [(c)] -> SyntaxError: Invalid destructuring assignment target
+var { | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+var { | [w.x] -> SyntaxError: Illegal property in declaration context
+var { | { v: w.x } -> SyntaxError: Illegal property in declaration context
+var { | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+var { | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+var { | { ...w.x } -> SyntaxError: Illegal property in declaration context
+var { | [...w.x] -> SyntaxError: Illegal property in declaration context
+var { | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+var { | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+var { | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+var { | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+var {= | (c) -> SyntaxError: Invalid destructuring assignment target
+var {= | w.x -> SyntaxError: Illegal property in declaration context
+var {= | w[0] -> SyntaxError: Invalid destructuring assignment target
+var {= | w[i] -> SyntaxError: Illegal property in declaration context
+var {= | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+var {= | (w.x) -> SyntaxError: Illegal property in declaration context
+var {= | (w[0]) -> SyntaxError: Illegal property in declaration context
+var {= | f() -> SyntaxError: Invalid destructuring assignment target
+var {= | 1 -> SyntaxError: Invalid left-hand side in assignment
+var {= | "s" -> SyntaxError: Invalid left-hand side in assignment
+var {= | a + 1 -> SyntaxError: Invalid left-hand side in assignment
+var {= | -a -> SyntaxError: Invalid left-hand side in assignment
+var {= | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+var {= | ([c]) -> SyntaxError: Invalid destructuring assignment target
+var {= | ({c}) -> SyntaxError: Invalid destructuring assignment target
+var {= | (c, d) -> SyntaxError: Invalid left-hand side in assignment
+var {= | function () {} -> SyntaxError: Invalid left-hand side in assignment
+var {= | () => 1 -> SyntaxError: Invalid left-hand side in assignment
+var {= | x => x -> SyntaxError: Invalid destructuring assignment target
+var {= | this -> SyntaxError: Invalid left-hand side in assignment
+var {= | this.x -> SyntaxError: Illegal property in declaration context
+var {= | new K -> SyntaxError: Invalid left-hand side in assignment
+var {= | new K.x -> SyntaxError: Invalid left-hand side in assignment
+var {= | a.b.c -> SyntaxError: Illegal property in declaration context
+var {= | a().b -> SyntaxError: Illegal property in declaration context
+var {= | `t` -> SyntaxError: Invalid left-hand side in assignment
+var {= | /r/ -> SyntaxError: Invalid left-hand side in assignment
+var {= | null -> SyntaxError: Invalid left-hand side in assignment
+var {= | null.x -> SyntaxError: Illegal property in declaration context
+var {= | a++ -> SyntaxError: Invalid left-hand side in assignment
+var {= | ++a -> SyntaxError: Invalid left-hand side in assignment
+var {= | a?.b -> SyntaxError: Invalid left-hand side in assignment
+var {= | await -> ok
+var {= | yield -> ok
+var {= | let -> ok
+var {= | static -> ok
+var {= | eval -> ok
+var {= | c d -> SyntaxError: Unexpected identifier 'd'
+var {= | super.x -> SyntaxError: 'super' keyword unexpected here
+var {= | new.target -> SyntaxError: Invalid left-hand side in assignment
+var {= | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+var {= | class {} -> SyntaxError: Invalid left-hand side in assignment
+var {= | [c].x -> SyntaxError: Illegal property in declaration context
+var {= | ({}).x -> SyntaxError: Illegal property in declaration context
+var {= | [c][0] -> SyntaxError: Invalid destructuring assignment target
+var {= | async () => 1 -> SyntaxError: Invalid left-hand side in assignment
+var {= | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+var {= | (c).x -> SyntaxError: Illegal property in declaration context
+var {= | ((c)) -> SyntaxError: Invalid destructuring assignment target
+var {= | [(c)] -> SyntaxError: Invalid destructuring assignment target
+var {= | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+var {= | [w.x] -> SyntaxError: Illegal property in declaration context
+var {= | { v: w.x } -> SyntaxError: Illegal property in declaration context
+var {= | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+var {= | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+var {= | { ...w.x } -> SyntaxError: Illegal property in declaration context
+var {= | [...w.x] -> SyntaxError: Illegal property in declaration context
+var {= | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+var {= | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+var {= | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+var {= | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+let [ | (c) -> SyntaxError: Invalid destructuring assignment target
+let [ | w.x -> SyntaxError: Illegal property in declaration context
+let [ | w[0] -> SyntaxError: Invalid destructuring assignment target
+let [ | w[i] -> SyntaxError: Illegal property in declaration context
+let [ | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+let [ | (w.x) -> SyntaxError: Illegal property in declaration context
+let [ | (w[0]) -> SyntaxError: Illegal property in declaration context
+let [ | f() -> SyntaxError: Invalid destructuring assignment target
+let [ | 1 -> SyntaxError: Invalid destructuring assignment target
+let [ | "s" -> SyntaxError: Invalid destructuring assignment target
+let [ | a + 1 -> SyntaxError: Invalid destructuring assignment target
+let [ | -a -> SyntaxError: Invalid destructuring assignment target
+let [ | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+let [ | ([c]) -> SyntaxError: Invalid destructuring assignment target
+let [ | ({c}) -> SyntaxError: Invalid destructuring assignment target
+let [ | (c, d) -> SyntaxError: Invalid destructuring assignment target
+let [ | function () {} -> SyntaxError: Invalid destructuring assignment target
+let [ | () => 1 -> SyntaxError: Invalid destructuring assignment target
+let [ | x => x -> SyntaxError: Invalid destructuring assignment target
+let [ | this -> SyntaxError: Invalid destructuring assignment target
+let [ | this.x -> SyntaxError: Illegal property in declaration context
+let [ | new K -> SyntaxError: Invalid destructuring assignment target
+let [ | new K.x -> SyntaxError: Invalid destructuring assignment target
+let [ | a.b.c -> SyntaxError: Illegal property in declaration context
+let [ | a().b -> SyntaxError: Illegal property in declaration context
+let [ | `t` -> SyntaxError: Invalid destructuring assignment target
+let [ | /r/ -> SyntaxError: Invalid destructuring assignment target
+let [ | null -> SyntaxError: Invalid destructuring assignment target
+let [ | null.x -> SyntaxError: Illegal property in declaration context
+let [ | a++ -> SyntaxError: Invalid destructuring assignment target
+let [ | ++a -> SyntaxError: Invalid destructuring assignment target
+let [ | a?.b -> SyntaxError: Invalid destructuring assignment target
+let [ | await -> ok
+let [ | yield -> ok
+let [ | let -> SyntaxError: let is disallowed as a lexically bound name
+let [ | static -> ok
+let [ | eval -> ok
+let [ | c d -> SyntaxError: Unexpected identifier 'd'
+let [ | super.x -> SyntaxError: 'super' keyword unexpected here
+let [ | new.target -> SyntaxError: Invalid destructuring assignment target
+let [ | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+let [ | class {} -> SyntaxError: Invalid destructuring assignment target
+let [ | [c].x -> SyntaxError: Illegal property in declaration context
+let [ | ({}).x -> SyntaxError: Illegal property in declaration context
+let [ | [c][0] -> SyntaxError: Invalid destructuring assignment target
+let [ | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+let [ | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+let [ | (c).x -> SyntaxError: Illegal property in declaration context
+let [ | ((c)) -> SyntaxError: Invalid destructuring assignment target
+let [ | [(c)] -> SyntaxError: Invalid destructuring assignment target
+let [ | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+let [ | [w.x] -> SyntaxError: Illegal property in declaration context
+let [ | { v: w.x } -> SyntaxError: Illegal property in declaration context
+let [ | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+let [ | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+let [ | { ...w.x } -> SyntaxError: Illegal property in declaration context
+let [ | [...w.x] -> SyntaxError: Illegal property in declaration context
+let [ | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+let [ | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+let [ | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+let [ | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+const [, | (c) -> SyntaxError: Invalid destructuring assignment target
+const [, | w.x -> SyntaxError: Illegal property in declaration context
+const [, | w[0] -> SyntaxError: Invalid destructuring assignment target
+const [, | w[i] -> SyntaxError: Illegal property in declaration context
+const [, | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+const [, | (w.x) -> SyntaxError: Illegal property in declaration context
+const [, | (w[0]) -> SyntaxError: Illegal property in declaration context
+const [, | f() -> SyntaxError: Invalid destructuring assignment target
+const [, | 1 -> SyntaxError: Invalid destructuring assignment target
+const [, | "s" -> SyntaxError: Invalid destructuring assignment target
+const [, | a + 1 -> SyntaxError: Invalid destructuring assignment target
+const [, | -a -> SyntaxError: Invalid destructuring assignment target
+const [, | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+const [, | ([c]) -> SyntaxError: Invalid destructuring assignment target
+const [, | ({c}) -> SyntaxError: Invalid destructuring assignment target
+const [, | (c, d) -> SyntaxError: Invalid destructuring assignment target
+const [, | function () {} -> SyntaxError: Invalid destructuring assignment target
+const [, | () => 1 -> SyntaxError: Invalid destructuring assignment target
+const [, | x => x -> SyntaxError: Invalid destructuring assignment target
+const [, | this -> SyntaxError: Invalid destructuring assignment target
+const [, | this.x -> SyntaxError: Illegal property in declaration context
+const [, | new K -> SyntaxError: Invalid destructuring assignment target
+const [, | new K.x -> SyntaxError: Invalid destructuring assignment target
+const [, | a.b.c -> SyntaxError: Illegal property in declaration context
+const [, | a().b -> SyntaxError: Illegal property in declaration context
+const [, | `t` -> SyntaxError: Invalid destructuring assignment target
+const [, | /r/ -> SyntaxError: Invalid destructuring assignment target
+const [, | null -> SyntaxError: Invalid destructuring assignment target
+const [, | null.x -> SyntaxError: Illegal property in declaration context
+const [, | a++ -> SyntaxError: Invalid destructuring assignment target
+const [, | ++a -> SyntaxError: Invalid destructuring assignment target
+const [, | a?.b -> SyntaxError: Invalid destructuring assignment target
+const [, | await -> ok
+const [, | yield -> ok
+const [, | let -> SyntaxError: let is disallowed as a lexically bound name
+const [, | static -> ok
+const [, | eval -> ok
+const [, | c d -> SyntaxError: Unexpected identifier 'd'
+const [, | super.x -> SyntaxError: 'super' keyword unexpected here
+const [, | new.target -> SyntaxError: Invalid destructuring assignment target
+const [, | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+const [, | class {} -> SyntaxError: Invalid destructuring assignment target
+const [, | [c].x -> SyntaxError: Illegal property in declaration context
+const [, | ({}).x -> SyntaxError: Illegal property in declaration context
+const [, | [c][0] -> SyntaxError: Invalid destructuring assignment target
+const [, | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+const [, | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+const [, | (c).x -> SyntaxError: Illegal property in declaration context
+const [, | ((c)) -> SyntaxError: Invalid destructuring assignment target
+const [, | [(c)] -> SyntaxError: Invalid destructuring assignment target
+const [, | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+const [, | [w.x] -> SyntaxError: Illegal property in declaration context
+const [, | { v: w.x } -> SyntaxError: Illegal property in declaration context
+const [, | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+const [, | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+const [, | { ...w.x } -> SyntaxError: Illegal property in declaration context
+const [, | [...w.x] -> SyntaxError: Illegal property in declaration context
+const [, | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+const [, | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+const [, | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+const [, | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+for of | (c) -> SyntaxError: Invalid destructuring assignment target
+for of | w.x -> SyntaxError: Illegal property in declaration context
+for of | w[0] -> SyntaxError: Invalid destructuring assignment target
+for of | w[i] -> SyntaxError: Illegal property in declaration context
+for of | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+for of | (w.x) -> SyntaxError: Illegal property in declaration context
+for of | (w[0]) -> SyntaxError: Illegal property in declaration context
+for of | f() -> SyntaxError: Invalid destructuring assignment target
+for of | 1 -> SyntaxError: Invalid destructuring assignment target
+for of | "s" -> SyntaxError: Invalid destructuring assignment target
+for of | a + 1 -> SyntaxError: Invalid destructuring assignment target
+for of | -a -> SyntaxError: Invalid destructuring assignment target
+for of | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+for of | ([c]) -> SyntaxError: Invalid destructuring assignment target
+for of | ({c}) -> SyntaxError: Invalid destructuring assignment target
+for of | (c, d) -> SyntaxError: Invalid destructuring assignment target
+for of | function () {} -> SyntaxError: Invalid destructuring assignment target
+for of | () => 1 -> SyntaxError: Invalid destructuring assignment target
+for of | x => x -> SyntaxError: Invalid destructuring assignment target
+for of | this -> SyntaxError: Invalid destructuring assignment target
+for of | this.x -> SyntaxError: Illegal property in declaration context
+for of | new K -> SyntaxError: Invalid destructuring assignment target
+for of | new K.x -> SyntaxError: Invalid destructuring assignment target
+for of | a.b.c -> SyntaxError: Illegal property in declaration context
+for of | a().b -> SyntaxError: Illegal property in declaration context
+for of | `t` -> SyntaxError: Invalid destructuring assignment target
+for of | /r/ -> SyntaxError: Invalid destructuring assignment target
+for of | null -> SyntaxError: Invalid destructuring assignment target
+for of | null.x -> SyntaxError: Illegal property in declaration context
+for of | a++ -> SyntaxError: Invalid destructuring assignment target
+for of | ++a -> SyntaxError: Invalid destructuring assignment target
+for of | a?.b -> SyntaxError: Invalid destructuring assignment target
+for of | await -> ok
+for of | yield -> ok
+for of | let -> SyntaxError: let is disallowed as a lexically bound name
+for of | static -> ok
+for of | eval -> ok
+for of | c d -> SyntaxError: Unexpected identifier 'd'
+for of | super.x -> SyntaxError: 'super' keyword unexpected here
+for of | new.target -> SyntaxError: Invalid destructuring assignment target
+for of | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+for of | class {} -> SyntaxError: Invalid destructuring assignment target
+for of | [c].x -> SyntaxError: Illegal property in declaration context
+for of | ({}).x -> SyntaxError: Illegal property in declaration context
+for of | [c][0] -> SyntaxError: Invalid destructuring assignment target
+for of | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+for of | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+for of | (c).x -> SyntaxError: Illegal property in declaration context
+for of | ((c)) -> SyntaxError: Invalid destructuring assignment target
+for of | [(c)] -> SyntaxError: Invalid destructuring assignment target
+for of | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+for of | [w.x] -> SyntaxError: Illegal property in declaration context
+for of | { v: w.x } -> SyntaxError: Illegal property in declaration context
+for of | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+for of | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+for of | { ...w.x } -> SyntaxError: Illegal property in declaration context
+for of | [...w.x] -> SyntaxError: Illegal property in declaration context
+for of | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+for of | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+for of | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+for of | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+for in | (c) -> SyntaxError: Invalid destructuring assignment target
+for in | w.x -> SyntaxError: Illegal property in declaration context
+for in | w[0] -> SyntaxError: Invalid destructuring assignment target
+for in | w[i] -> SyntaxError: Illegal property in declaration context
+for in | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+for in | (w.x) -> SyntaxError: Illegal property in declaration context
+for in | (w[0]) -> SyntaxError: Illegal property in declaration context
+for in | f() -> SyntaxError: Invalid destructuring assignment target
+for in | 1 -> SyntaxError: Invalid destructuring assignment target
+for in | "s" -> SyntaxError: Invalid destructuring assignment target
+for in | a + 1 -> SyntaxError: Invalid destructuring assignment target
+for in | -a -> SyntaxError: Invalid destructuring assignment target
+for in | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+for in | ([c]) -> SyntaxError: Invalid destructuring assignment target
+for in | ({c}) -> SyntaxError: Invalid destructuring assignment target
+for in | (c, d) -> SyntaxError: Invalid destructuring assignment target
+for in | function () {} -> SyntaxError: Invalid destructuring assignment target
+for in | () => 1 -> SyntaxError: Invalid destructuring assignment target
+for in | x => x -> SyntaxError: Invalid destructuring assignment target
+for in | this -> SyntaxError: Invalid destructuring assignment target
+for in | this.x -> SyntaxError: Illegal property in declaration context
+for in | new K -> SyntaxError: Invalid destructuring assignment target
+for in | new K.x -> SyntaxError: Invalid destructuring assignment target
+for in | a.b.c -> SyntaxError: Illegal property in declaration context
+for in | a().b -> SyntaxError: Illegal property in declaration context
+for in | `t` -> SyntaxError: Invalid destructuring assignment target
+for in | /r/ -> SyntaxError: Invalid destructuring assignment target
+for in | null -> SyntaxError: Invalid destructuring assignment target
+for in | null.x -> SyntaxError: Illegal property in declaration context
+for in | a++ -> SyntaxError: Invalid destructuring assignment target
+for in | ++a -> SyntaxError: Invalid destructuring assignment target
+for in | a?.b -> SyntaxError: Invalid destructuring assignment target
+for in | await -> ok
+for in | yield -> ok
+for in | let -> ok
+for in | static -> ok
+for in | eval -> ok
+for in | c d -> SyntaxError: Unexpected identifier 'd'
+for in | super.x -> SyntaxError: 'super' keyword unexpected here
+for in | new.target -> SyntaxError: Invalid destructuring assignment target
+for in | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+for in | class {} -> SyntaxError: Invalid destructuring assignment target
+for in | [c].x -> SyntaxError: Illegal property in declaration context
+for in | ({}).x -> SyntaxError: Illegal property in declaration context
+for in | [c][0] -> SyntaxError: Invalid destructuring assignment target
+for in | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+for in | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+for in | (c).x -> SyntaxError: Illegal property in declaration context
+for in | ((c)) -> SyntaxError: Invalid destructuring assignment target
+for in | [(c)] -> SyntaxError: Invalid destructuring assignment target
+for in | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+for in | [w.x] -> SyntaxError: Illegal property in declaration context
+for in | { v: w.x } -> SyntaxError: Illegal property in declaration context
+for in | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+for in | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+for in | { ...w.x } -> SyntaxError: Illegal property in declaration context
+for in | [...w.x] -> SyntaxError: Illegal property in declaration context
+for in | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+for in | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+for in | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+for in | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+catch | (c) -> SyntaxError: Invalid destructuring assignment target
+catch | w.x -> SyntaxError: Illegal property in declaration context
+catch | w[0] -> SyntaxError: Invalid destructuring assignment target
+catch | w[i] -> SyntaxError: Illegal property in declaration context
+catch | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+catch | (w.x) -> SyntaxError: Illegal property in declaration context
+catch | (w[0]) -> SyntaxError: Illegal property in declaration context
+catch | f() -> SyntaxError: Invalid destructuring assignment target
+catch | 1 -> SyntaxError: Invalid destructuring assignment target
+catch | "s" -> SyntaxError: Invalid destructuring assignment target
+catch | a + 1 -> SyntaxError: Invalid destructuring assignment target
+catch | -a -> SyntaxError: Invalid destructuring assignment target
+catch | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+catch | ([c]) -> SyntaxError: Invalid destructuring assignment target
+catch | ({c}) -> SyntaxError: Invalid destructuring assignment target
+catch | (c, d) -> SyntaxError: Invalid destructuring assignment target
+catch | function () {} -> SyntaxError: Invalid destructuring assignment target
+catch | () => 1 -> SyntaxError: Invalid destructuring assignment target
+catch | x => x -> SyntaxError: Invalid destructuring assignment target
+catch | this -> SyntaxError: Invalid destructuring assignment target
+catch | this.x -> SyntaxError: Illegal property in declaration context
+catch | new K -> SyntaxError: Invalid destructuring assignment target
+catch | new K.x -> SyntaxError: Invalid destructuring assignment target
+catch | a.b.c -> SyntaxError: Illegal property in declaration context
+catch | a().b -> SyntaxError: Illegal property in declaration context
+catch | `t` -> SyntaxError: Invalid destructuring assignment target
+catch | /r/ -> SyntaxError: Invalid destructuring assignment target
+catch | null -> SyntaxError: Invalid destructuring assignment target
+catch | null.x -> SyntaxError: Illegal property in declaration context
+catch | a++ -> SyntaxError: Invalid destructuring assignment target
+catch | ++a -> SyntaxError: Invalid destructuring assignment target
+catch | a?.b -> SyntaxError: Invalid destructuring assignment target
+catch | await -> ok
+catch | yield -> ok
+catch | let -> SyntaxError: let is disallowed as a lexically bound name
+catch | static -> ok
+catch | eval -> ok
+catch | c d -> SyntaxError: Unexpected identifier 'd'
+catch | super.x -> SyntaxError: 'super' keyword unexpected here
+catch | new.target -> SyntaxError: Invalid destructuring assignment target
+catch | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+catch | class {} -> SyntaxError: Invalid destructuring assignment target
+catch | [c].x -> SyntaxError: Illegal property in declaration context
+catch | ({}).x -> SyntaxError: Illegal property in declaration context
+catch | [c][0] -> SyntaxError: Invalid destructuring assignment target
+catch | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+catch | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+catch | (c).x -> SyntaxError: Illegal property in declaration context
+catch | ((c)) -> SyntaxError: Invalid destructuring assignment target
+catch | [(c)] -> SyntaxError: Invalid destructuring assignment target
+catch | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+catch | [w.x] -> SyntaxError: Illegal property in declaration context
+catch | { v: w.x } -> SyntaxError: Illegal property in declaration context
+catch | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+catch | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+catch | { ...w.x } -> SyntaxError: Illegal property in declaration context
+catch | [...w.x] -> SyntaxError: Illegal property in declaration context
+catch | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+catch | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+catch | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+catch | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+catch [ | (c) -> SyntaxError: Invalid destructuring assignment target
+catch [ | w.x -> SyntaxError: Illegal property in declaration context
+catch [ | w[0] -> SyntaxError: Invalid destructuring assignment target
+catch [ | w[i] -> SyntaxError: Illegal property in declaration context
+catch [ | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+catch [ | (w.x) -> SyntaxError: Illegal property in declaration context
+catch [ | (w[0]) -> SyntaxError: Illegal property in declaration context
+catch [ | f() -> SyntaxError: Invalid destructuring assignment target
+catch [ | 1 -> SyntaxError: Invalid destructuring assignment target
+catch [ | "s" -> SyntaxError: Invalid destructuring assignment target
+catch [ | a + 1 -> SyntaxError: Invalid destructuring assignment target
+catch [ | -a -> SyntaxError: Invalid destructuring assignment target
+catch [ | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+catch [ | ([c]) -> SyntaxError: Invalid destructuring assignment target
+catch [ | ({c}) -> SyntaxError: Invalid destructuring assignment target
+catch [ | (c, d) -> SyntaxError: Invalid destructuring assignment target
+catch [ | function () {} -> SyntaxError: Invalid destructuring assignment target
+catch [ | () => 1 -> SyntaxError: Invalid destructuring assignment target
+catch [ | x => x -> SyntaxError: Invalid destructuring assignment target
+catch [ | this -> SyntaxError: Invalid destructuring assignment target
+catch [ | this.x -> SyntaxError: Illegal property in declaration context
+catch [ | new K -> SyntaxError: Invalid destructuring assignment target
+catch [ | new K.x -> SyntaxError: Invalid destructuring assignment target
+catch [ | a.b.c -> SyntaxError: Illegal property in declaration context
+catch [ | a().b -> SyntaxError: Illegal property in declaration context
+catch [ | `t` -> SyntaxError: Invalid destructuring assignment target
+catch [ | /r/ -> SyntaxError: Invalid destructuring assignment target
+catch [ | null -> SyntaxError: Invalid destructuring assignment target
+catch [ | null.x -> SyntaxError: Illegal property in declaration context
+catch [ | a++ -> SyntaxError: Invalid destructuring assignment target
+catch [ | ++a -> SyntaxError: Invalid destructuring assignment target
+catch [ | a?.b -> SyntaxError: Invalid destructuring assignment target
+catch [ | await -> ok
+catch [ | yield -> ok
+catch [ | let -> SyntaxError: let is disallowed as a lexically bound name
+catch [ | static -> ok
+catch [ | eval -> ok
+catch [ | c d -> SyntaxError: Unexpected identifier 'd'
+catch [ | super.x -> SyntaxError: 'super' keyword unexpected here
+catch [ | new.target -> SyntaxError: Invalid destructuring assignment target
+catch [ | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+catch [ | class {} -> SyntaxError: Invalid destructuring assignment target
+catch [ | [c].x -> SyntaxError: Illegal property in declaration context
+catch [ | ({}).x -> SyntaxError: Illegal property in declaration context
+catch [ | [c][0] -> SyntaxError: Invalid destructuring assignment target
+catch [ | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+catch [ | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+catch [ | (c).x -> SyntaxError: Illegal property in declaration context
+catch [ | ((c)) -> SyntaxError: Invalid destructuring assignment target
+catch [ | [(c)] -> SyntaxError: Invalid destructuring assignment target
+catch [ | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+catch [ | [w.x] -> SyntaxError: Illegal property in declaration context
+catch [ | { v: w.x } -> SyntaxError: Illegal property in declaration context
+catch [ | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+catch [ | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+catch [ | { ...w.x } -> SyntaxError: Illegal property in declaration context
+catch [ | [...w.x] -> SyntaxError: Illegal property in declaration context
+catch [ | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+catch [ | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+catch [ | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+catch [ | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+param { | (c) -> SyntaxError: Invalid destructuring assignment target
+param { | w.x -> SyntaxError: Illegal property in declaration context
+param { | w[0] -> SyntaxError: Invalid destructuring assignment target
+param { | w[i] -> SyntaxError: Illegal property in declaration context
+param { | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+param { | (w.x) -> SyntaxError: Illegal property in declaration context
+param { | (w[0]) -> SyntaxError: Illegal property in declaration context
+param { | f() -> SyntaxError: Invalid destructuring assignment target
+param { | 1 -> SyntaxError: Invalid destructuring assignment target
+param { | "s" -> SyntaxError: Invalid destructuring assignment target
+param { | a + 1 -> SyntaxError: Invalid destructuring assignment target
+param { | -a -> SyntaxError: Invalid destructuring assignment target
+param { | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+param { | ([c]) -> SyntaxError: Invalid destructuring assignment target
+param { | ({c}) -> SyntaxError: Invalid destructuring assignment target
+param { | (c, d) -> SyntaxError: Invalid destructuring assignment target
+param { | function () {} -> SyntaxError: Invalid destructuring assignment target
+param { | () => 1 -> SyntaxError: Invalid destructuring assignment target
+param { | x => x -> SyntaxError: Invalid destructuring assignment target
+param { | this -> SyntaxError: Invalid destructuring assignment target
+param { | this.x -> SyntaxError: Illegal property in declaration context
+param { | new K -> SyntaxError: Invalid destructuring assignment target
+param { | new K.x -> SyntaxError: Invalid destructuring assignment target
+param { | a.b.c -> SyntaxError: Illegal property in declaration context
+param { | a().b -> SyntaxError: Illegal property in declaration context
+param { | `t` -> SyntaxError: Invalid destructuring assignment target
+param { | /r/ -> SyntaxError: Invalid destructuring assignment target
+param { | null -> SyntaxError: Invalid destructuring assignment target
+param { | null.x -> SyntaxError: Illegal property in declaration context
+param { | a++ -> SyntaxError: Invalid destructuring assignment target
+param { | ++a -> SyntaxError: Invalid destructuring assignment target
+param { | a?.b -> SyntaxError: Invalid destructuring assignment target
+param { | await -> ok
+param { | yield -> ok
+param { | let -> ok
+param { | static -> ok
+param { | eval -> ok
+param { | c d -> SyntaxError: Unexpected identifier 'd'
+param { | super.x -> SyntaxError: 'super' keyword unexpected here
+param { | new.target -> SyntaxError: Invalid destructuring assignment target
+param { | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+param { | class {} -> SyntaxError: Invalid destructuring assignment target
+param { | [c].x -> SyntaxError: Illegal property in declaration context
+param { | ({}).x -> SyntaxError: Illegal property in declaration context
+param { | [c][0] -> SyntaxError: Invalid destructuring assignment target
+param { | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+param { | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+param { | (c).x -> SyntaxError: Illegal property in declaration context
+param { | ((c)) -> SyntaxError: Invalid destructuring assignment target
+param { | [(c)] -> SyntaxError: Invalid destructuring assignment target
+param { | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+param { | [w.x] -> SyntaxError: Illegal property in declaration context
+param { | { v: w.x } -> SyntaxError: Illegal property in declaration context
+param { | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+param { | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+param { | { ...w.x } -> SyntaxError: Illegal property in declaration context
+param { | [...w.x] -> SyntaxError: Illegal property in declaration context
+param { | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+param { | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+param { | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+param { | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+param [= | (c) -> SyntaxError: Invalid destructuring assignment target
+param [= | w.x -> SyntaxError: Illegal property in declaration context
+param [= | w[0] -> SyntaxError: Invalid destructuring assignment target
+param [= | w[i] -> SyntaxError: Illegal property in declaration context
+param [= | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+param [= | (w.x) -> SyntaxError: Illegal property in declaration context
+param [= | (w[0]) -> SyntaxError: Illegal property in declaration context
+param [= | f() -> SyntaxError: Invalid destructuring assignment target
+param [= | 1 -> SyntaxError: Invalid left-hand side in assignment
+param [= | "s" -> SyntaxError: Invalid left-hand side in assignment
+param [= | a + 1 -> SyntaxError: Invalid left-hand side in assignment
+param [= | -a -> SyntaxError: Invalid left-hand side in assignment
+param [= | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+param [= | ([c]) -> SyntaxError: Invalid destructuring assignment target
+param [= | ({c}) -> SyntaxError: Invalid destructuring assignment target
+param [= | (c, d) -> SyntaxError: Invalid left-hand side in assignment
+param [= | function () {} -> SyntaxError: Invalid left-hand side in assignment
+param [= | () => 1 -> SyntaxError: Invalid left-hand side in assignment
+param [= | x => x -> SyntaxError: Invalid destructuring assignment target
+param [= | this -> SyntaxError: Invalid left-hand side in assignment
+param [= | this.x -> SyntaxError: Illegal property in declaration context
+param [= | new K -> SyntaxError: Invalid left-hand side in assignment
+param [= | new K.x -> SyntaxError: Invalid left-hand side in assignment
+param [= | a.b.c -> SyntaxError: Illegal property in declaration context
+param [= | a().b -> SyntaxError: Illegal property in declaration context
+param [= | `t` -> SyntaxError: Invalid left-hand side in assignment
+param [= | /r/ -> SyntaxError: Invalid left-hand side in assignment
+param [= | null -> SyntaxError: Invalid left-hand side in assignment
+param [= | null.x -> SyntaxError: Illegal property in declaration context
+param [= | a++ -> SyntaxError: Invalid left-hand side in assignment
+param [= | ++a -> SyntaxError: Invalid left-hand side in assignment
+param [= | a?.b -> SyntaxError: Invalid left-hand side in assignment
+param [= | await -> ok
+param [= | yield -> ok
+param [= | let -> ok
+param [= | static -> ok
+param [= | eval -> ok
+param [= | c d -> SyntaxError: Unexpected identifier 'd'
+param [= | super.x -> SyntaxError: 'super' keyword unexpected here
+param [= | new.target -> SyntaxError: Invalid left-hand side in assignment
+param [= | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+param [= | class {} -> SyntaxError: Invalid left-hand side in assignment
+param [= | [c].x -> SyntaxError: Illegal property in declaration context
+param [= | ({}).x -> SyntaxError: Illegal property in declaration context
+param [= | [c][0] -> SyntaxError: Invalid destructuring assignment target
+param [= | async () => 1 -> SyntaxError: Invalid left-hand side in assignment
+param [= | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+param [= | (c).x -> SyntaxError: Illegal property in declaration context
+param [= | ((c)) -> SyntaxError: Invalid destructuring assignment target
+param [= | [(c)] -> SyntaxError: Invalid destructuring assignment target
+param [= | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+param [= | [w.x] -> SyntaxError: Illegal property in declaration context
+param [= | { v: w.x } -> SyntaxError: Illegal property in declaration context
+param [= | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+param [= | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+param [= | { ...w.x } -> SyntaxError: Illegal property in declaration context
+param [= | [...w.x] -> SyntaxError: Illegal property in declaration context
+param [= | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+param [= | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+param [= | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+param [= | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+method | (c) -> SyntaxError: Invalid destructuring assignment target
+method | w.x -> SyntaxError: Illegal property in declaration context
+method | w[0] -> SyntaxError: Invalid destructuring assignment target
+method | w[i] -> SyntaxError: Illegal property in declaration context
+method | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+method | (w.x) -> SyntaxError: Illegal property in declaration context
+method | (w[0]) -> SyntaxError: Illegal property in declaration context
+method | f() -> SyntaxError: Invalid destructuring assignment target
+method | 1 -> SyntaxError: Invalid destructuring assignment target
+method | "s" -> SyntaxError: Invalid destructuring assignment target
+method | a + 1 -> SyntaxError: Invalid destructuring assignment target
+method | -a -> SyntaxError: Invalid destructuring assignment target
+method | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+method | ([c]) -> SyntaxError: Invalid destructuring assignment target
+method | ({c}) -> SyntaxError: Invalid destructuring assignment target
+method | (c, d) -> SyntaxError: Invalid destructuring assignment target
+method | function () {} -> SyntaxError: Invalid destructuring assignment target
+method | () => 1 -> SyntaxError: Invalid destructuring assignment target
+method | x => x -> SyntaxError: Invalid destructuring assignment target
+method | this -> SyntaxError: Invalid destructuring assignment target
+method | this.x -> SyntaxError: Illegal property in declaration context
+method | new K -> SyntaxError: Invalid destructuring assignment target
+method | new K.x -> SyntaxError: Invalid destructuring assignment target
+method | a.b.c -> SyntaxError: Illegal property in declaration context
+method | a().b -> SyntaxError: Illegal property in declaration context
+method | `t` -> SyntaxError: Invalid destructuring assignment target
+method | /r/ -> SyntaxError: Invalid destructuring assignment target
+method | null -> SyntaxError: Invalid destructuring assignment target
+method | null.x -> SyntaxError: Illegal property in declaration context
+method | a++ -> SyntaxError: Invalid destructuring assignment target
+method | ++a -> SyntaxError: Invalid destructuring assignment target
+method | a?.b -> SyntaxError: Invalid destructuring assignment target
+method | await -> ok
+method | yield -> ok
+method | let -> ok
+method | static -> ok
+method | eval -> ok
+method | c d -> SyntaxError: Unexpected identifier 'd'
+method | super.x -> SyntaxError: Illegal property in declaration context
+method | new.target -> SyntaxError: Invalid destructuring assignment target
+method | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+method | class {} -> SyntaxError: Invalid destructuring assignment target
+method | [c].x -> SyntaxError: Illegal property in declaration context
+method | ({}).x -> SyntaxError: Illegal property in declaration context
+method | [c][0] -> SyntaxError: Invalid destructuring assignment target
+method | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+method | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+method | (c).x -> SyntaxError: Illegal property in declaration context
+method | ((c)) -> SyntaxError: Invalid destructuring assignment target
+method | [(c)] -> SyntaxError: Invalid destructuring assignment target
+method | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+method | [w.x] -> SyntaxError: Illegal property in declaration context
+method | { v: w.x } -> SyntaxError: Illegal property in declaration context
+method | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+method | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+method | { ...w.x } -> SyntaxError: Illegal property in declaration context
+method | [...w.x] -> SyntaxError: Illegal property in declaration context
+method | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+method | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+method | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+method | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+arrow { | (c) -> SyntaxError: Invalid destructuring assignment target
+arrow { | w.x -> SyntaxError: Illegal property in declaration context
+arrow { | w[0] -> SyntaxError: Illegal property in declaration context
+arrow { | w[i] -> SyntaxError: Illegal property in declaration context
+arrow { | w[i + 1] -> SyntaxError: Illegal property in declaration context
+arrow { | (w.x) -> SyntaxError: Illegal property in declaration context
+arrow { | (w[0]) -> SyntaxError: Illegal property in declaration context
+arrow { | f() -> SyntaxError: Invalid destructuring assignment target
+arrow { | 1 -> SyntaxError: Invalid destructuring assignment target
+arrow { | "s" -> SyntaxError: Invalid destructuring assignment target
+arrow { | a + 1 -> SyntaxError: Invalid destructuring assignment target
+arrow { | -a -> SyntaxError: Invalid destructuring assignment target
+arrow { | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+arrow { | ([c]) -> SyntaxError: Invalid destructuring assignment target
+arrow { | ({c}) -> SyntaxError: Invalid destructuring assignment target
+arrow { | (c, d) -> SyntaxError: Invalid destructuring assignment target
+arrow { | function () {} -> SyntaxError: Invalid destructuring assignment target
+arrow { | () => 1 -> SyntaxError: Invalid destructuring assignment target
+arrow { | x => x -> SyntaxError: Invalid destructuring assignment target
+arrow { | this -> SyntaxError: Invalid destructuring assignment target
+arrow { | this.x -> SyntaxError: Illegal property in declaration context
+arrow { | new K -> SyntaxError: Invalid destructuring assignment target
+arrow { | new K.x -> SyntaxError: Invalid destructuring assignment target
+arrow { | a.b.c -> SyntaxError: Illegal property in declaration context
+arrow { | a().b -> SyntaxError: Illegal property in declaration context
+arrow { | `t` -> SyntaxError: Invalid destructuring assignment target
+arrow { | /r/ -> SyntaxError: Invalid destructuring assignment target
+arrow { | null -> SyntaxError: Invalid destructuring assignment target
+arrow { | null.x -> SyntaxError: Illegal property in declaration context
+arrow { | a++ -> SyntaxError: Invalid destructuring assignment target
+arrow { | ++a -> SyntaxError: Invalid destructuring assignment target
+arrow { | a?.b -> SyntaxError: Invalid destructuring assignment target
+arrow { | await -> ok
+arrow { | yield -> ok
+arrow { | let -> ok
+arrow { | static -> ok
+arrow { | eval -> ok
+arrow { | c d -> SyntaxError: Unexpected identifier 'd'
+arrow { | super.x -> SyntaxError: 'super' keyword unexpected here
+arrow { | new.target -> SyntaxError: Invalid destructuring assignment target
+arrow { | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+arrow { | class {} -> SyntaxError: Invalid destructuring assignment target
+arrow { | [c].x -> SyntaxError: Illegal property in declaration context
+arrow { | ({}).x -> SyntaxError: Illegal property in declaration context
+arrow { | [c][0] -> SyntaxError: Illegal property in declaration context
+arrow { | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+arrow { | c.x.y[1] -> SyntaxError: Illegal property in declaration context
+arrow { | (c).x -> SyntaxError: Illegal property in declaration context
+arrow { | ((c)) -> SyntaxError: Invalid destructuring assignment target
+arrow { | [(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow { | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+arrow { | [w.x] -> SyntaxError: Illegal property in declaration context
+arrow { | { v: w.x } -> SyntaxError: Illegal property in declaration context
+arrow { | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+arrow { | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+arrow { | { ...w.x } -> SyntaxError: Illegal property in declaration context
+arrow { | [...w.x] -> SyntaxError: Illegal property in declaration context
+arrow { | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow { | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+arrow { | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+arrow { | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+arrow [ | (c) -> SyntaxError: Invalid destructuring assignment target
+arrow [ | w.x -> SyntaxError: Illegal property in declaration context
+arrow [ | w[0] -> SyntaxError: Illegal property in declaration context
+arrow [ | w[i] -> SyntaxError: Illegal property in declaration context
+arrow [ | w[i + 1] -> SyntaxError: Illegal property in declaration context
+arrow [ | (w.x) -> SyntaxError: Illegal property in declaration context
+arrow [ | (w[0]) -> SyntaxError: Illegal property in declaration context
+arrow [ | f() -> SyntaxError: Invalid destructuring assignment target
+arrow [ | 1 -> SyntaxError: Invalid destructuring assignment target
+arrow [ | "s" -> SyntaxError: Invalid destructuring assignment target
+arrow [ | a + 1 -> SyntaxError: Invalid destructuring assignment target
+arrow [ | -a -> SyntaxError: Invalid destructuring assignment target
+arrow [ | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+arrow [ | ([c]) -> SyntaxError: Invalid destructuring assignment target
+arrow [ | ({c}) -> SyntaxError: Invalid destructuring assignment target
+arrow [ | (c, d) -> SyntaxError: Invalid destructuring assignment target
+arrow [ | function () {} -> SyntaxError: Invalid destructuring assignment target
+arrow [ | () => 1 -> SyntaxError: Invalid destructuring assignment target
+arrow [ | x => x -> SyntaxError: Invalid destructuring assignment target
+arrow [ | this -> SyntaxError: Invalid destructuring assignment target
+arrow [ | this.x -> SyntaxError: Illegal property in declaration context
+arrow [ | new K -> SyntaxError: Invalid destructuring assignment target
+arrow [ | new K.x -> SyntaxError: Invalid destructuring assignment target
+arrow [ | a.b.c -> SyntaxError: Illegal property in declaration context
+arrow [ | a().b -> SyntaxError: Illegal property in declaration context
+arrow [ | `t` -> SyntaxError: Invalid destructuring assignment target
+arrow [ | /r/ -> SyntaxError: Invalid destructuring assignment target
+arrow [ | null -> SyntaxError: Invalid destructuring assignment target
+arrow [ | null.x -> SyntaxError: Illegal property in declaration context
+arrow [ | a++ -> SyntaxError: Invalid destructuring assignment target
+arrow [ | ++a -> SyntaxError: Invalid destructuring assignment target
+arrow [ | a?.b -> SyntaxError: Invalid destructuring assignment target
+arrow [ | await -> ok
+arrow [ | yield -> ok
+arrow [ | let -> ok
+arrow [ | static -> ok
+arrow [ | eval -> ok
+arrow [ | c d -> SyntaxError: Unexpected identifier 'd'
+arrow [ | super.x -> SyntaxError: 'super' keyword unexpected here
+arrow [ | new.target -> SyntaxError: Invalid destructuring assignment target
+arrow [ | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+arrow [ | class {} -> SyntaxError: Invalid destructuring assignment target
+arrow [ | [c].x -> SyntaxError: Illegal property in declaration context
+arrow [ | ({}).x -> SyntaxError: Illegal property in declaration context
+arrow [ | [c][0] -> SyntaxError: Illegal property in declaration context
+arrow [ | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+arrow [ | c.x.y[1] -> SyntaxError: Illegal property in declaration context
+arrow [ | (c).x -> SyntaxError: Illegal property in declaration context
+arrow [ | ((c)) -> SyntaxError: Invalid destructuring assignment target
+arrow [ | [(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow [ | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+arrow [ | [w.x] -> SyntaxError: Illegal property in declaration context
+arrow [ | { v: w.x } -> SyntaxError: Illegal property in declaration context
+arrow [ | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+arrow [ | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+arrow [ | { ...w.x } -> SyntaxError: Illegal property in declaration context
+arrow [ | [...w.x] -> SyntaxError: Illegal property in declaration context
+arrow [ | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow [ | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+arrow [ | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+arrow [ | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+arrow = | (c) -> SyntaxError: Invalid destructuring assignment target
+arrow = | w.x -> SyntaxError: Illegal property in declaration context
+arrow = | w[0] -> SyntaxError: Illegal property in declaration context
+arrow = | w[i] -> SyntaxError: Illegal property in declaration context
+arrow = | w[i + 1] -> SyntaxError: Illegal property in declaration context
+arrow = | (w.x) -> SyntaxError: Illegal property in declaration context
+arrow = | (w[0]) -> SyntaxError: Illegal property in declaration context
+arrow = | f() -> SyntaxError: Invalid destructuring assignment target
+arrow = | 1 -> SyntaxError: Invalid left-hand side in assignment
+arrow = | "s" -> SyntaxError: Invalid left-hand side in assignment
+arrow = | a + 1 -> SyntaxError: Invalid left-hand side in assignment
+arrow = | -a -> SyntaxError: Invalid left-hand side in assignment
+arrow = | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+arrow = | ([c]) -> SyntaxError: Invalid left-hand side in assignment
+arrow = | ({c}) -> SyntaxError: Invalid left-hand side in assignment
+arrow = | (c, d) -> SyntaxError: Invalid left-hand side in assignment
+arrow = | function () {} -> SyntaxError: Invalid left-hand side in assignment
+arrow = | () => 1 -> SyntaxError: Invalid left-hand side in assignment
+arrow = | x => x -> SyntaxError: Invalid destructuring assignment target
+arrow = | this -> SyntaxError: Invalid left-hand side in assignment
+arrow = | this.x -> SyntaxError: Illegal property in declaration context
+arrow = | new K -> SyntaxError: Invalid left-hand side in assignment
+arrow = | new K.x -> SyntaxError: Invalid left-hand side in assignment
+arrow = | a.b.c -> SyntaxError: Illegal property in declaration context
+arrow = | a().b -> SyntaxError: Illegal property in declaration context
+arrow = | `t` -> SyntaxError: Invalid left-hand side in assignment
+arrow = | /r/ -> SyntaxError: Invalid left-hand side in assignment
+arrow = | null -> SyntaxError: Invalid left-hand side in assignment
+arrow = | null.x -> SyntaxError: Illegal property in declaration context
+arrow = | a++ -> SyntaxError: Invalid left-hand side in assignment
+arrow = | ++a -> SyntaxError: Invalid left-hand side in assignment
+arrow = | a?.b -> SyntaxError: Invalid left-hand side in assignment
+arrow = | await -> ok
+arrow = | yield -> ok
+arrow = | let -> ok
+arrow = | static -> ok
+arrow = | eval -> ok
+arrow = | c d -> SyntaxError: Unexpected identifier 'd'
+arrow = | super.x -> SyntaxError: 'super' keyword unexpected here
+arrow = | new.target -> SyntaxError: Invalid left-hand side in assignment
+arrow = | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+arrow = | class {} -> SyntaxError: Invalid left-hand side in assignment
+arrow = | [c].x -> SyntaxError: Illegal property in declaration context
+arrow = | ({}).x -> SyntaxError: Illegal property in declaration context
+arrow = | [c][0] -> SyntaxError: Illegal property in declaration context
+arrow = | async () => 1 -> SyntaxError: Invalid left-hand side in assignment
+arrow = | c.x.y[1] -> SyntaxError: Illegal property in declaration context
+arrow = | (c).x -> SyntaxError: Illegal property in declaration context
+arrow = | ((c)) -> SyntaxError: Invalid destructuring assignment target
+arrow = | [(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow = | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+arrow = | [w.x] -> SyntaxError: Illegal property in declaration context
+arrow = | { v: w.x } -> SyntaxError: Illegal property in declaration context
+arrow = | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+arrow = | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+arrow = | { ...w.x } -> SyntaxError: Illegal property in declaration context
+arrow = | [...w.x] -> SyntaxError: Illegal property in declaration context
+arrow = | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow = | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+arrow = | { ...[c] } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+arrow = | { ...{c} } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+async | (c) -> SyntaxError: Invalid destructuring assignment target
+async | w.x -> SyntaxError: Illegal property in declaration context
+async | w[0] -> SyntaxError: Illegal property in declaration context
+async | w[i] -> SyntaxError: Illegal property in declaration context
+async | w[i + 1] -> SyntaxError: Illegal property in declaration context
+async | (w.x) -> SyntaxError: Illegal property in declaration context
+async | (w[0]) -> SyntaxError: Illegal property in declaration context
+async | f() -> SyntaxError: Invalid destructuring assignment target
+async | 1 -> SyntaxError: Invalid destructuring assignment target
+async | "s" -> SyntaxError: Invalid destructuring assignment target
+async | a + 1 -> SyntaxError: Invalid destructuring assignment target
+async | -a -> SyntaxError: Invalid destructuring assignment target
+async | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+async | ([c]) -> SyntaxError: Invalid destructuring assignment target
+async | ({c}) -> SyntaxError: Invalid destructuring assignment target
+async | (c, d) -> SyntaxError: Invalid destructuring assignment target
+async | function () {} -> SyntaxError: Invalid destructuring assignment target
+async | () => 1 -> SyntaxError: Invalid destructuring assignment target
+async | x => x -> SyntaxError: Invalid destructuring assignment target
+async | this -> SyntaxError: Invalid destructuring assignment target
+async | this.x -> SyntaxError: Illegal property in declaration context
+async | new K -> SyntaxError: Invalid destructuring assignment target
+async | new K.x -> SyntaxError: Invalid destructuring assignment target
+async | a.b.c -> SyntaxError: Illegal property in declaration context
+async | a().b -> SyntaxError: Illegal property in declaration context
+async | `t` -> SyntaxError: Invalid destructuring assignment target
+async | /r/ -> SyntaxError: Invalid destructuring assignment target
+async | null -> SyntaxError: Invalid destructuring assignment target
+async | null.x -> SyntaxError: Illegal property in declaration context
+async | a++ -> SyntaxError: Invalid destructuring assignment target
+async | ++a -> SyntaxError: Invalid destructuring assignment target
+async | a?.b -> SyntaxError: Invalid destructuring assignment target
+async | await -> SyntaxError: 'await' is not a valid identifier name in an async function
+async | yield -> ok
+async | let -> ok
+async | static -> ok
+async | eval -> ok
+async | c d -> SyntaxError: Unexpected identifier 'd'
+async | super.x -> SyntaxError: 'super' keyword unexpected here
+async | new.target -> SyntaxError: Invalid destructuring assignment target
+async | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+async | class {} -> SyntaxError: Invalid destructuring assignment target
+async | [c].x -> SyntaxError: Illegal property in declaration context
+async | ({}).x -> SyntaxError: Illegal property in declaration context
+async | [c][0] -> SyntaxError: Illegal property in declaration context
+async | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+async | c.x.y[1] -> SyntaxError: Illegal property in declaration context
+async | (c).x -> SyntaxError: Illegal property in declaration context
+async | ((c)) -> SyntaxError: Invalid destructuring assignment target
+async | [(c)] -> SyntaxError: Invalid destructuring assignment target
+async | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+async | [w.x] -> SyntaxError: Illegal property in declaration context
+async | { v: w.x } -> SyntaxError: Illegal property in declaration context
+async | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+async | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+async | { ...w.x } -> SyntaxError: Illegal property in declaration context
+async | [...w.x] -> SyntaxError: Illegal property in declaration context
+async | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+async | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+async | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+async | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+asgn { | (c) -> ok
+asgn { | w.x -> ok
+asgn { | w[0] -> ok
+asgn { | w[i] -> ok
+asgn { | w[i + 1] -> ok
+asgn { | (w.x) -> ok
+asgn { | (w[0]) -> ok
+asgn { | f() -> SyntaxError: Invalid destructuring assignment target
+asgn { | 1 -> SyntaxError: Invalid destructuring assignment target
+asgn { | "s" -> SyntaxError: Invalid destructuring assignment target
+asgn { | a + 1 -> SyntaxError: Invalid destructuring assignment target
+asgn { | -a -> SyntaxError: Invalid destructuring assignment target
+asgn { | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+asgn { | ([c]) -> SyntaxError: Invalid destructuring assignment target
+asgn { | ({c}) -> SyntaxError: Invalid destructuring assignment target
+asgn { | (c, d) -> SyntaxError: Invalid destructuring assignment target
+asgn { | function () {} -> SyntaxError: Invalid destructuring assignment target
+asgn { | () => 1 -> SyntaxError: Invalid destructuring assignment target
+asgn { | x => x -> SyntaxError: Invalid destructuring assignment target
+asgn { | this -> SyntaxError: Invalid destructuring assignment target
+asgn { | this.x -> ok
+asgn { | new K -> SyntaxError: Invalid destructuring assignment target
+asgn { | new K.x -> SyntaxError: Invalid destructuring assignment target
+asgn { | a.b.c -> ok
+asgn { | a().b -> ok
+asgn { | `t` -> SyntaxError: Invalid destructuring assignment target
+asgn { | /r/ -> SyntaxError: Invalid destructuring assignment target
+asgn { | null -> SyntaxError: Invalid destructuring assignment target
+asgn { | null.x -> ok
+asgn { | a++ -> SyntaxError: Invalid destructuring assignment target
+asgn { | ++a -> SyntaxError: Invalid destructuring assignment target
+asgn { | a?.b -> SyntaxError: Invalid destructuring assignment target
+asgn { | await -> ok
+asgn { | yield -> ok
+asgn { | let -> ok
+asgn { | static -> ok
+asgn { | eval -> ok
+asgn { | c d -> SyntaxError: Unexpected identifier 'd'
+asgn { | super.x -> SyntaxError: 'super' keyword unexpected here
+asgn { | new.target -> SyntaxError: Invalid destructuring assignment target
+asgn { | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+asgn { | class {} -> SyntaxError: Invalid destructuring assignment target
+asgn { | [c].x -> ok
+asgn { | ({}).x -> ok
+asgn { | [c][0] -> ok
+asgn { | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+asgn { | c.x.y[1] -> ok
+asgn { | (c).x -> ok
+asgn { | ((c)) -> ok
+asgn { | [(c)] -> ok
+asgn { | { v: (c) } -> ok
+asgn { | [w.x] -> ok
+asgn { | { v: w.x } -> ok
+asgn { | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+asgn { | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+asgn { | { ...w.x } -> ok
+asgn { | [...w.x] -> ok
+asgn { | [...(c)] -> ok
+asgn { | { ...(c) } -> ok
+asgn { | { ...[c] } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+asgn { | { ...{c} } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+asgn [ | (c) -> ok
+asgn [ | w.x -> ok
+asgn [ | w[0] -> ok
+asgn [ | w[i] -> ok
+asgn [ | w[i + 1] -> ok
+asgn [ | (w.x) -> ok
+asgn [ | (w[0]) -> ok
+asgn [ | f() -> SyntaxError: Invalid destructuring assignment target
+asgn [ | 1 -> SyntaxError: Invalid destructuring assignment target
+asgn [ | "s" -> SyntaxError: Invalid destructuring assignment target
+asgn [ | a + 1 -> SyntaxError: Invalid destructuring assignment target
+asgn [ | -a -> SyntaxError: Invalid destructuring assignment target
+asgn [ | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+asgn [ | ([c]) -> SyntaxError: Invalid destructuring assignment target
+asgn [ | ({c}) -> SyntaxError: Invalid destructuring assignment target
+asgn [ | (c, d) -> SyntaxError: Invalid destructuring assignment target
+asgn [ | function () {} -> SyntaxError: Invalid destructuring assignment target
+asgn [ | () => 1 -> SyntaxError: Invalid destructuring assignment target
+asgn [ | x => x -> SyntaxError: Invalid destructuring assignment target
+asgn [ | this -> SyntaxError: Invalid destructuring assignment target
+asgn [ | this.x -> ok
+asgn [ | new K -> SyntaxError: Invalid destructuring assignment target
+asgn [ | new K.x -> SyntaxError: Invalid destructuring assignment target
+asgn [ | a.b.c -> ok
+asgn [ | a().b -> ok
+asgn [ | `t` -> SyntaxError: Invalid destructuring assignment target
+asgn [ | /r/ -> SyntaxError: Invalid destructuring assignment target
+asgn [ | null -> SyntaxError: Invalid destructuring assignment target
+asgn [ | null.x -> ok
+asgn [ | a++ -> SyntaxError: Invalid destructuring assignment target
+asgn [ | ++a -> SyntaxError: Invalid destructuring assignment target
+asgn [ | a?.b -> SyntaxError: Invalid destructuring assignment target
+asgn [ | await -> ok
+asgn [ | yield -> ok
+asgn [ | let -> ok
+asgn [ | static -> ok
+asgn [ | eval -> ok
+asgn [ | c d -> SyntaxError: Unexpected identifier 'd'
+asgn [ | super.x -> SyntaxError: 'super' keyword unexpected here
+asgn [ | new.target -> SyntaxError: Invalid destructuring assignment target
+asgn [ | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+asgn [ | class {} -> SyntaxError: Invalid destructuring assignment target
+asgn [ | [c].x -> ok
+asgn [ | ({}).x -> ok
+asgn [ | [c][0] -> ok
+asgn [ | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+asgn [ | c.x.y[1] -> ok
+asgn [ | (c).x -> ok
+asgn [ | ((c)) -> ok
+asgn [ | [(c)] -> ok
+asgn [ | { v: (c) } -> ok
+asgn [ | [w.x] -> ok
+asgn [ | { v: w.x } -> ok
+asgn [ | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+asgn [ | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+asgn [ | { ...w.x } -> ok
+asgn [ | [...w.x] -> ok
+asgn [ | [...(c)] -> ok
+asgn [ | { ...(c) } -> ok
+asgn [ | { ...[c] } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+asgn [ | { ...{c} } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+asgn [= | (c) -> ok
+asgn [= | w.x -> ok
+asgn [= | w[0] -> ok
+asgn [= | w[i] -> ok
+asgn [= | w[i + 1] -> ok
+asgn [= | (w.x) -> ok
+asgn [= | (w[0]) -> ok
+asgn [= | f() -> SyntaxError: Invalid destructuring assignment target
+asgn [= | 1 -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | "s" -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | a + 1 -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | -a -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+asgn [= | ([c]) -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | ({c}) -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | (c, d) -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | function () {} -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | () => 1 -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | x => x -> SyntaxError: Invalid destructuring assignment target
+asgn [= | this -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | this.x -> ok
+asgn [= | new K -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | new K.x -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | a.b.c -> ok
+asgn [= | a().b -> ok
+asgn [= | `t` -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | /r/ -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | null -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | null.x -> ok
+asgn [= | a++ -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | ++a -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | a?.b -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | await -> ok
+asgn [= | yield -> ok
+asgn [= | let -> ok
+asgn [= | static -> ok
+asgn [= | eval -> ok
+asgn [= | c d -> SyntaxError: Unexpected identifier 'd'
+asgn [= | super.x -> SyntaxError: 'super' keyword unexpected here
+asgn [= | new.target -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+asgn [= | class {} -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | [c].x -> ok
+asgn [= | ({}).x -> ok
+asgn [= | [c][0] -> ok
+asgn [= | async () => 1 -> SyntaxError: Invalid left-hand side in assignment
+asgn [= | c.x.y[1] -> ok
+asgn [= | (c).x -> ok
+asgn [= | ((c)) -> ok
+asgn [= | [(c)] -> ok
+asgn [= | { v: (c) } -> ok
+asgn [= | [w.x] -> ok
+asgn [= | { v: w.x } -> ok
+asgn [= | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+asgn [= | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+asgn [= | { ...w.x } -> ok
+asgn [= | [...w.x] -> ok
+asgn [= | [...(c)] -> ok
+asgn [= | { ...(c) } -> ok
+asgn [= | { ...[c] } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+asgn [= | { ...{c} } -> SyntaxError: `...` must be followed by an assignable reference in assignment contexts
+var | (c) -> SyntaxError: Unexpected token '('
+var | w.x -> SyntaxError: Unexpected token '.'
+var | w[0] -> SyntaxError: Unexpected token '['
+var | w[i] -> SyntaxError: Unexpected token '['
+var | w[i + 1] -> SyntaxError: Unexpected token '['
+var | (w.x) -> SyntaxError: Unexpected token '('
+var | (w[0]) -> SyntaxError: Unexpected token '('
+var | f() -> SyntaxError: Unexpected token '('
+var | 1 -> SyntaxError: Unexpected number
+var | "s" -> SyntaxError: Unexpected string
+var | a + 1 -> SyntaxError: Unexpected token '+'
+var | -a -> SyntaxError: Unexpected token '-'
+var | a ? b : c -> SyntaxError: Unexpected token '?'
+var | ([c]) -> SyntaxError: Unexpected token '('
+var | ({c}) -> SyntaxError: Unexpected token '('
+var | (c, d) -> SyntaxError: Unexpected token '('
+var | function () {} -> SyntaxError: Unexpected token 'function'
+var | () => 1 -> SyntaxError: Unexpected token '('
+var | x => x -> SyntaxError: Unexpected token '=>'
+var | this -> SyntaxError: Unexpected token 'this'
+var | this.x -> SyntaxError: Unexpected token 'this'
+var | new K -> SyntaxError: Unexpected token 'new'
+var | new K.x -> SyntaxError: Unexpected token 'new'
+var | a.b.c -> SyntaxError: Unexpected token '.'
+var | a().b -> SyntaxError: Unexpected token '('
+var | `t` -> SyntaxError: Unexpected template string
+var | /r/ -> SyntaxError: Unexpected token '/'
+var | null -> SyntaxError: Unexpected token 'null'
+var | null.x -> SyntaxError: Unexpected token 'null'
+var | a++ -> SyntaxError: Unexpected token '++'
+var | ++a -> SyntaxError: Unexpected token '++'
+var | a?.b -> SyntaxError: Unexpected token '?.'
+var | await -> ok
+var | yield -> ok
+var | let -> ok
+var | static -> ok
+var | eval -> ok
+var | c d -> SyntaxError: Unexpected identifier 'd'
+var | super.x -> SyntaxError: Unexpected token 'super'
+var | new.target -> SyntaxError: Unexpected token 'new'
+var | #p -> SyntaxError: Unexpected identifier '#p'
+var | class {} -> SyntaxError: Unexpected token 'class'
+var | [c].x -> SyntaxError: Missing initializer in destructuring declaration
+var | ({}).x -> SyntaxError: Unexpected token '('
+var | [c][0] -> SyntaxError: Missing initializer in destructuring declaration
+var | async () => 1 -> SyntaxError: Unexpected token '('
+var | c.x.y[1] -> SyntaxError: Unexpected token '.'
+var | (c).x -> SyntaxError: Unexpected token '('
+var | ((c)) -> SyntaxError: Unexpected token '('
+var | [(c)] -> SyntaxError: Invalid destructuring assignment target
+var | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+var | [w.x] -> SyntaxError: Illegal property in declaration context
+var | { v: w.x } -> SyntaxError: Illegal property in declaration context
+var | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+var | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+var | { ...w.x } -> SyntaxError: Illegal property in declaration context
+var | [...w.x] -> SyntaxError: Illegal property in declaration context
+var | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+var | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+var | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+var | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+var rest | (c) -> SyntaxError: Invalid destructuring assignment target
+var rest | w.x -> SyntaxError: Illegal property in declaration context
+var rest | w[0] -> SyntaxError: Invalid destructuring assignment target
+var rest | w[i] -> SyntaxError: Illegal property in declaration context
+var rest | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+var rest | (w.x) -> SyntaxError: Illegal property in declaration context
+var rest | (w[0]) -> SyntaxError: Illegal property in declaration context
+var rest | f() -> SyntaxError: Invalid destructuring assignment target
+var rest | 1 -> SyntaxError: Invalid destructuring assignment target
+var rest | "s" -> SyntaxError: Invalid destructuring assignment target
+var rest | a + 1 -> SyntaxError: Invalid destructuring assignment target
+var rest | -a -> SyntaxError: Invalid destructuring assignment target
+var rest | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+var rest | ([c]) -> SyntaxError: Invalid destructuring assignment target
+var rest | ({c}) -> SyntaxError: Invalid destructuring assignment target
+var rest | (c, d) -> SyntaxError: Invalid destructuring assignment target
+var rest | function () {} -> SyntaxError: Invalid destructuring assignment target
+var rest | () => 1 -> SyntaxError: Invalid destructuring assignment target
+var rest | x => x -> SyntaxError: Invalid destructuring assignment target
+var rest | this -> SyntaxError: Invalid destructuring assignment target
+var rest | this.x -> SyntaxError: Illegal property in declaration context
+var rest | new K -> SyntaxError: Invalid destructuring assignment target
+var rest | new K.x -> SyntaxError: Invalid destructuring assignment target
+var rest | a.b.c -> SyntaxError: Illegal property in declaration context
+var rest | a().b -> SyntaxError: Illegal property in declaration context
+var rest | `t` -> SyntaxError: Invalid destructuring assignment target
+var rest | /r/ -> SyntaxError: Invalid destructuring assignment target
+var rest | null -> SyntaxError: Invalid destructuring assignment target
+var rest | null.x -> SyntaxError: Illegal property in declaration context
+var rest | a++ -> SyntaxError: Invalid destructuring assignment target
+var rest | ++a -> SyntaxError: Invalid destructuring assignment target
+var rest | a?.b -> SyntaxError: Invalid destructuring assignment target
+var rest | await -> ok
+var rest | yield -> ok
+var rest | let -> ok
+var rest | static -> ok
+var rest | eval -> ok
+var rest | c d -> SyntaxError: Unexpected identifier 'd'
+var rest | super.x -> SyntaxError: 'super' keyword unexpected here
+var rest | new.target -> SyntaxError: Invalid destructuring assignment target
+var rest | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+var rest | class {} -> SyntaxError: Invalid destructuring assignment target
+var rest | [c].x -> SyntaxError: Illegal property in declaration context
+var rest | ({}).x -> SyntaxError: Illegal property in declaration context
+var rest | [c][0] -> SyntaxError: Invalid destructuring assignment target
+var rest | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+var rest | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+var rest | (c).x -> SyntaxError: Illegal property in declaration context
+var rest | ((c)) -> SyntaxError: Invalid destructuring assignment target
+var rest | [(c)] -> SyntaxError: Invalid destructuring assignment target
+var rest | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+var rest | [w.x] -> SyntaxError: Illegal property in declaration context
+var rest | { v: w.x } -> SyntaxError: Illegal property in declaration context
+var rest | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+var rest | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+var rest | { ...w.x } -> SyntaxError: Illegal property in declaration context
+var rest | [...w.x] -> SyntaxError: Illegal property in declaration context
+var rest | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+var rest | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+var rest | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+var rest | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+obj rest | (c) -> SyntaxError: Invalid destructuring assignment target
+obj rest | w.x -> SyntaxError: Illegal property in declaration context
+obj rest | w[0] -> SyntaxError: Invalid destructuring assignment target
+obj rest | w[i] -> SyntaxError: Illegal property in declaration context
+obj rest | w[i + 1] -> SyntaxError: Invalid destructuring assignment target
+obj rest | (w.x) -> SyntaxError: Illegal property in declaration context
+obj rest | (w[0]) -> SyntaxError: Illegal property in declaration context
+obj rest | f() -> SyntaxError: Invalid destructuring assignment target
+obj rest | 1 -> SyntaxError: Invalid destructuring assignment target
+obj rest | "s" -> SyntaxError: Invalid destructuring assignment target
+obj rest | a + 1 -> SyntaxError: Invalid destructuring assignment target
+obj rest | -a -> SyntaxError: Invalid destructuring assignment target
+obj rest | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+obj rest | ([c]) -> SyntaxError: Invalid destructuring assignment target
+obj rest | ({c}) -> SyntaxError: Invalid destructuring assignment target
+obj rest | (c, d) -> SyntaxError: Invalid destructuring assignment target
+obj rest | function () {} -> SyntaxError: Invalid destructuring assignment target
+obj rest | () => 1 -> SyntaxError: Invalid destructuring assignment target
+obj rest | x => x -> SyntaxError: Invalid destructuring assignment target
+obj rest | this -> SyntaxError: Invalid destructuring assignment target
+obj rest | this.x -> SyntaxError: Illegal property in declaration context
+obj rest | new K -> SyntaxError: Invalid destructuring assignment target
+obj rest | new K.x -> SyntaxError: Invalid destructuring assignment target
+obj rest | a.b.c -> SyntaxError: Illegal property in declaration context
+obj rest | a().b -> SyntaxError: Illegal property in declaration context
+obj rest | `t` -> SyntaxError: Invalid destructuring assignment target
+obj rest | /r/ -> SyntaxError: Invalid destructuring assignment target
+obj rest | null -> SyntaxError: Invalid destructuring assignment target
+obj rest | null.x -> SyntaxError: Illegal property in declaration context
+obj rest | a++ -> SyntaxError: Invalid destructuring assignment target
+obj rest | ++a -> SyntaxError: Invalid destructuring assignment target
+obj rest | a?.b -> SyntaxError: Invalid destructuring assignment target
+obj rest | await -> ok
+obj rest | yield -> ok
+obj rest | let -> ok
+obj rest | static -> ok
+obj rest | eval -> ok
+obj rest | c d -> SyntaxError: Rest element must be last element
+obj rest | super.x -> SyntaxError: 'super' keyword unexpected here
+obj rest | new.target -> SyntaxError: Invalid destructuring assignment target
+obj rest | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+obj rest | class {} -> SyntaxError: Invalid destructuring assignment target
+obj rest | [c].x -> SyntaxError: Illegal property in declaration context
+obj rest | ({}).x -> SyntaxError: Illegal property in declaration context
+obj rest | [c][0] -> SyntaxError: Invalid destructuring assignment target
+obj rest | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+obj rest | c.x.y[1] -> SyntaxError: Invalid destructuring assignment target
+obj rest | (c).x -> SyntaxError: Illegal property in declaration context
+obj rest | ((c)) -> SyntaxError: Invalid destructuring assignment target
+obj rest | [(c)] -> SyntaxError: Invalid destructuring assignment target
+obj rest | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+obj rest | [w.x] -> SyntaxError: Illegal property in declaration context
+obj rest | { v: w.x } -> SyntaxError: Illegal property in declaration context
+obj rest | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+obj rest | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+obj rest | { ...w.x } -> SyntaxError: Illegal property in declaration context
+obj rest | [...w.x] -> SyntaxError: Illegal property in declaration context
+obj rest | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+obj rest | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+obj rest | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+obj rest | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+arrow rest | (c) -> SyntaxError: Invalid destructuring assignment target
+arrow rest | w.x -> SyntaxError: Illegal property in declaration context
+arrow rest | w[0] -> SyntaxError: Illegal property in declaration context
+arrow rest | w[i] -> SyntaxError: Illegal property in declaration context
+arrow rest | w[i + 1] -> SyntaxError: Illegal property in declaration context
+arrow rest | (w.x) -> SyntaxError: Illegal property in declaration context
+arrow rest | (w[0]) -> SyntaxError: Illegal property in declaration context
+arrow rest | f() -> SyntaxError: Invalid destructuring assignment target
+arrow rest | 1 -> SyntaxError: Invalid destructuring assignment target
+arrow rest | "s" -> SyntaxError: Invalid destructuring assignment target
+arrow rest | a + 1 -> SyntaxError: Invalid destructuring assignment target
+arrow rest | -a -> SyntaxError: Invalid destructuring assignment target
+arrow rest | a ? b : c -> SyntaxError: Invalid destructuring assignment target
+arrow rest | ([c]) -> SyntaxError: Invalid destructuring assignment target
+arrow rest | ({c}) -> SyntaxError: Invalid destructuring assignment target
+arrow rest | (c, d) -> SyntaxError: Invalid destructuring assignment target
+arrow rest | function () {} -> SyntaxError: Invalid destructuring assignment target
+arrow rest | () => 1 -> SyntaxError: Invalid destructuring assignment target
+arrow rest | x => x -> SyntaxError: Invalid destructuring assignment target
+arrow rest | this -> SyntaxError: Invalid destructuring assignment target
+arrow rest | this.x -> SyntaxError: Illegal property in declaration context
+arrow rest | new K -> SyntaxError: Invalid destructuring assignment target
+arrow rest | new K.x -> SyntaxError: Invalid destructuring assignment target
+arrow rest | a.b.c -> SyntaxError: Illegal property in declaration context
+arrow rest | a().b -> SyntaxError: Illegal property in declaration context
+arrow rest | `t` -> SyntaxError: Invalid destructuring assignment target
+arrow rest | /r/ -> SyntaxError: Invalid destructuring assignment target
+arrow rest | null -> SyntaxError: Invalid destructuring assignment target
+arrow rest | null.x -> SyntaxError: Illegal property in declaration context
+arrow rest | a++ -> SyntaxError: Invalid destructuring assignment target
+arrow rest | ++a -> SyntaxError: Invalid destructuring assignment target
+arrow rest | a?.b -> SyntaxError: Invalid destructuring assignment target
+arrow rest | await -> ok
+arrow rest | yield -> ok
+arrow rest | let -> ok
+arrow rest | static -> ok
+arrow rest | eval -> ok
+arrow rest | c d -> SyntaxError: Unexpected identifier 'd'
+arrow rest | super.x -> SyntaxError: 'super' keyword unexpected here
+arrow rest | new.target -> SyntaxError: Invalid destructuring assignment target
+arrow rest | #p -> SyntaxError: Private field '#p' must be declared in an enclosing class
+arrow rest | class {} -> SyntaxError: Invalid destructuring assignment target
+arrow rest | [c].x -> SyntaxError: Illegal property in declaration context
+arrow rest | ({}).x -> SyntaxError: Illegal property in declaration context
+arrow rest | [c][0] -> SyntaxError: Illegal property in declaration context
+arrow rest | async () => 1 -> SyntaxError: Invalid destructuring assignment target
+arrow rest | c.x.y[1] -> SyntaxError: Illegal property in declaration context
+arrow rest | (c).x -> SyntaxError: Illegal property in declaration context
+arrow rest | ((c)) -> SyntaxError: Invalid destructuring assignment target
+arrow rest | [(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow rest | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+arrow rest | [w.x] -> SyntaxError: Illegal property in declaration context
+arrow rest | { v: w.x } -> SyntaxError: Illegal property in declaration context
+arrow rest | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+arrow rest | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+arrow rest | { ...w.x } -> SyntaxError: Illegal property in declaration context
+arrow rest | [...w.x] -> SyntaxError: Illegal property in declaration context
+arrow rest | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+arrow rest | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+arrow rest | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+arrow rest | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+param rest | (c) -> SyntaxError: Unexpected token '('
+param rest | w.x -> SyntaxError: Unexpected token '.'
+param rest | w[0] -> SyntaxError: Unexpected token '['
+param rest | w[i] -> SyntaxError: Unexpected token '['
+param rest | w[i + 1] -> SyntaxError: Unexpected token '['
+param rest | (w.x) -> SyntaxError: Unexpected token '('
+param rest | (w[0]) -> SyntaxError: Unexpected token '('
+param rest | f() -> SyntaxError: Unexpected token '('
+param rest | 1 -> SyntaxError: Unexpected number
+param rest | "s" -> SyntaxError: Unexpected string
+param rest | a + 1 -> SyntaxError: Unexpected token '+'
+param rest | -a -> SyntaxError: Unexpected token '-'
+param rest | a ? b : c -> SyntaxError: Unexpected token '?'
+param rest | ([c]) -> SyntaxError: Unexpected token '('
+param rest | ({c}) -> SyntaxError: Unexpected token '('
+param rest | (c, d) -> SyntaxError: Unexpected token '('
+param rest | function () {} -> SyntaxError: Unexpected token 'function'
+param rest | () => 1 -> SyntaxError: Unexpected token '('
+param rest | x => x -> SyntaxError: Unexpected token '=>'
+param rest | this -> SyntaxError: Unexpected token 'this'
+param rest | this.x -> SyntaxError: Unexpected token 'this'
+param rest | new K -> SyntaxError: Unexpected token 'new'
+param rest | new K.x -> SyntaxError: Unexpected token 'new'
+param rest | a.b.c -> SyntaxError: Unexpected token '.'
+param rest | a().b -> SyntaxError: Unexpected token '('
+param rest | `t` -> SyntaxError: Unexpected template string
+param rest | /r/ -> SyntaxError: Unexpected token '/'
+param rest | null -> SyntaxError: Unexpected token 'null'
+param rest | null.x -> SyntaxError: Unexpected token 'null'
+param rest | a++ -> SyntaxError: Unexpected token '++'
+param rest | ++a -> SyntaxError: Unexpected token '++'
+param rest | a?.b -> SyntaxError: Unexpected token '?.'
+param rest | await -> ok
+param rest | yield -> ok
+param rest | let -> ok
+param rest | static -> ok
+param rest | eval -> ok
+param rest | c d -> SyntaxError: Unexpected identifier 'd'
+param rest | super.x -> SyntaxError: Unexpected token 'super'
+param rest | new.target -> SyntaxError: Unexpected token 'new'
+param rest | #p -> SyntaxError: Unexpected identifier '#p'
+param rest | class {} -> SyntaxError: Unexpected token 'class'
+param rest | [c].x -> SyntaxError: Unexpected token '.'
+param rest | ({}).x -> SyntaxError: Unexpected token '('
+param rest | [c][0] -> SyntaxError: Unexpected token '['
+param rest | async () => 1 -> SyntaxError: Unexpected token '('
+param rest | c.x.y[1] -> SyntaxError: Unexpected token '.'
+param rest | (c).x -> SyntaxError: Unexpected token '('
+param rest | ((c)) -> SyntaxError: Unexpected token '('
+param rest | [(c)] -> SyntaxError: Invalid destructuring assignment target
+param rest | { v: (c) } -> SyntaxError: Invalid destructuring assignment target
+param rest | [w.x] -> SyntaxError: Illegal property in declaration context
+param rest | { v: w.x } -> SyntaxError: Illegal property in declaration context
+param rest | { c() {} } -> SyntaxError: Invalid destructuring assignment target
+param rest | { get c() { return 1 } } -> SyntaxError: Invalid destructuring assignment target
+param rest | { ...w.x } -> SyntaxError: Illegal property in declaration context
+param rest | [...w.x] -> SyntaxError: Illegal property in declaration context
+param rest | [...(c)] -> SyntaxError: Invalid destructuring assignment target
+param rest | { ...(c) } -> SyntaxError: Invalid destructuring assignment target
+param rest | { ...[c] } -> SyntaxError: `...` must be followed by an identifier in declaration contexts
+param rest | { ...{c} } -> SyntaxError: `...` must be followed by an identifier in declaration contexts

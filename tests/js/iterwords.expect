@@ -1,0 +1,320 @@
+var { u: [c] = 5 } = {}  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: [c] = zz } = {}  [5]  TypeError: zz is not iterable  @ 16
+var { u: [c] = zz.y } = {}  [5]  TypeError: zz.y is not iterable  @ 19
+var { u: [c] = zf() } = {}  [5]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var { u: { c } = 5 } = {}  [5]  ok undefined
+var { u: { c } = zz } = {}  [5]  ok undefined
+var { u: { c } = zz.y } = {}  [5]  TypeError: Cannot destructure property 'c' of 'zz.y' as it is undefined.  @ 12
+var { u: { c } = zf() } = {}  [5]  ok undefined
+var { u: [c] = [] } = { u: 5 }  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: { c } = {} } = { u: 5 }  [5]  ok undefined
+var { u: { c } = {} } = zo  [5]  ok undefined
+var { u: [c] = [] } = zo  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: { c } = zf() } = zo  [5]  ok undefined
+var { u: [c] = zf() } = zo  [5]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var [[c] = 5] = []  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [[c] = zz] = []  [5]  TypeError: zz is not iterable  @ 12
+var [{ c } = 5] = []  [5]  ok undefined
+var [{ c } = zz] = []  [5]  ok undefined
+var [[c] = []] = [5]  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c } = {}] = [5]  [5]  ok undefined
+var [[c]] = [5]  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [5]  [5]  ok undefined
+var [[c]] = [zz]  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [zz]  [5]  ok undefined
+var c; ({ u: [c] = 5 } = {})  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 14
+var c; ({ u: { c } = 5 } = {})  [5]  ok [object Object]
+var c; ({ u: { c } = zz } = {})  [5]  ok [object Object]
+var c; [[c] = 5] = []  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9
+var c; [{ c } = 5] = []  [5]  ok 
+var c; [{ c } = zz] = []  [5]  ok 
+var c; ({ u: [c] } = zo)  [5]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 14
+var c; ({ u: { c } } = zo)  [5]  ok [object Object]
+(([a] = 5) => 1)()  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 17
+(([a] = zz) => 1)()  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 18
+(([a] = zz.y) => 1)()  [5]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 12 20
+(([a] = zf()) => 1)()  [5]  TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 20
+(({ a } = 5) => 1)()  [5]  ok 1
+(({ a } = zz) => 1)()  [5]  ok 1
+(({ a } = zf()) => 1)()  [5]  ok 1
+(([a]) => 1)(5)  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)(5)  [5]  ok 1
+(([a] = []) => 1)(5)  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 18
+(({ a } = {}) => 1)(5)  [5]  ok 1
+(([a]) => 1)(zz)  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)(zz)  [5]  ok 1
+(({ u: [a] }) => 1)({})  [5]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'undefined' as it is undefined.  @ 8 20
+(({ u: { a } }) => 1)({})  [5]  TypeError: Cannot read properties of undefined (reading 'a')  @ 10 22
+(({ u: [a] = 5 }) => 1)({})  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 8 24
+(({ u: { a } = 5 }) => 1)({})  [5]  ok 1
+(({ u: [a] = zz }) => 1)({})  [5]  TypeError: zz is not iterable  @ 14 25
+(({ u: { a } = zz }) => 1)({})  [5]  ok 1
+(([{ a }]) => 1)([])  [5]  TypeError: Cannot read properties of undefined (reading 'a')  @ 6 17
+(([[a]]) => 1)([])  [5]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 4 15
+(([{ a } = zz]) => 1)([])  [5]  ok 1
+for (var { u: [c] } of [zo]) ;  [5]  TypeError: .for is not iterable (cannot read property Symbol(Symbol.iterator))  @ 15
+for (var { u: { c } } of [zo]) ;  [5]  ok undefined
+for (var { u: { c } = zz } of [{}]) ;  [5]  ok undefined
+for (var [c] of [zz]) ;  [5]  TypeError: .for is not iterable  @ 12
+for (var { c } of [zz]) ;  [5]  ok undefined
+try { throw zz; } catch ({ c }) { }  [5]  ok undefined
+try { throw zz; } catch ([c]) { }  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 7
+try { throw zo; } catch ({ u: [c] }) { }  [5]  TypeError: .catch is not iterable (cannot read property Symbol(Symbol.iterator))  @ 31
+try { throw zo; } catch ({ u: { c } }) { }  [5]  ok undefined
+var [c] = zz  [5]  TypeError: zz is not iterable  @ 11
+var { c } = zz  [5]  ok undefined
+var { u: { v: { c } } } = { u: zo }  [5]  TypeError: Cannot read properties of undefined (reading 'c')  @ 17
+var { u: { v: { c } } } = { u: { v: zz } }  [5]  ok undefined
+var { u: { v: [c] } } = { u: { v: zz } }  [5]  TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator))  @ 15
+var { ["u"]: [c] } = zo  [5]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 14
+var { ["u"]: { c } } = zo  [5]  ok undefined
+var { "u": [c] } = zo  [5]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 12
+var { 5: [c] } = zo  [5]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 10
+var { 5: { c } } = zo  [5]  TypeError: Cannot read properties of undefined (reading 'c')  @ 12
+var { ["u"]: { c } = zz } = {}  [5]  ok undefined
+var { u: { ["c"]: d } } = zo  [5]  ok undefined
+var { u: { ["c"]: d } = zz } = {}  [5]  ok undefined
+var { u: {} } = zo  [5]  ok undefined
+var { u: {} = zz } = {}  [5]  ok undefined
+var { u: [] } = zo  [5]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: [] = zz } = {}  [5]  TypeError: zz is not iterable  @ 15
+var { u: [c] = null } = {}  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: [c] = zz } = {}  [null]  TypeError: zz is not iterable  @ 16
+var { u: [c] = zz.y } = {}  [null]  TypeError: Cannot read properties of null (reading 'y')  @ 19
+var { u: [c] = zf() } = {}  [null]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var { u: { c } = null } = {}  [null]  TypeError: Cannot destructure property 'c' of 'null' as it is null.  @ 12
+var { u: { c } = zz } = {}  [null]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 12
+var { u: { c } = zz.y } = {}  [null]  TypeError: Cannot read properties of null (reading 'y')  @ 21
+var { u: { c } = zf() } = {}  [null]  TypeError: Cannot destructure property 'c' of 'zf(...)' as it is null.  @ 12
+var { u: [c] = [] } = { u: null }  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: { c } = {} } = { u: null }  [null]  TypeError: Cannot destructure property 'c' of '{}' as it is null.  @ 12
+var { u: { c } = {} } = zo  [null]  TypeError: Cannot destructure property 'c' of '{}' as it is null.  @ 12
+var { u: [c] = [] } = zo  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: { c } = zf() } = zo  [null]  TypeError: Cannot destructure property 'c' of 'zf(...)' as it is null.  @ 12
+var { u: [c] = zf() } = zo  [null]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var [[c] = null] = []  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [[c] = zz] = []  [null]  TypeError: zz is not iterable  @ 12
+var [{ c } = null] = []  [null]  TypeError: Cannot destructure property 'c' of 'null' as it is null.  @ 8
+var [{ c } = zz] = []  [null]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 8
+var [[c] = []] = [null]  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c } = {}] = [null]  [null]  TypeError: Cannot destructure property 'c' of '{}' as it is null.  @ 8
+var [[c]] = [null]  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [null]  [null]  TypeError: Cannot read properties of null (reading 'c')  @ 8
+var [[c]] = [zz]  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [zz]  [null]  TypeError: Cannot read properties of null (reading 'c')  @ 8
+var c; ({ u: [c] = null } = {})  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 14
+var c; ({ u: { c } = null } = {})  [null]  TypeError: Cannot destructure property 'c' of 'null' as it is null.  @ 16
+var c; ({ u: { c } = zz } = {})  [null]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 16
+var c; [[c] = null] = []  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9
+var c; [{ c } = null] = []  [null]  TypeError: Cannot destructure property 'c' of 'null' as it is null.  @ 11
+var c; [{ c } = zz] = []  [null]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 11
+var c; ({ u: [c] } = zo)  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is null.  @ 14
+var c; ({ u: { c } } = zo)  [null]  TypeError: Cannot read properties of null (reading 'c')  @ 16
+(([a] = null) => 1)()  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 20
+(([a] = zz) => 1)()  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 18
+(([a] = zz.y) => 1)()  [null]  TypeError: Cannot read properties of null (reading 'y')  @ 12 20
+(([a] = zf()) => 1)()  [null]  TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 20
+(({ a } = null) => 1)()  [null]  TypeError: Cannot destructure property 'a' of '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 5 22
+(({ a } = zz) => 1)()  [null]  TypeError: Cannot destructure property 'a' of '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 5 20
+(({ a } = zf()) => 1)()  [null]  TypeError: Cannot destructure property 'a' of '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 5 22
+(([a]) => 1)(null)  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)(null)  [null]  TypeError: Cannot destructure property 'a' of 'object null' as it is null.  @ 5 15
+(([a] = []) => 1)(null)  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 18
+(({ a } = {}) => 1)(null)  [null]  TypeError: Cannot destructure property 'a' of '(intermediate value)(intermediate value)(intermediate value)' as it is null.  @ 5 20
+(([a]) => 1)(zz)  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)(zz)  [null]  TypeError: Cannot destructure property 'a' of 'object null' as it is null.  @ 5 15
+(({ u: [a] }) => 1)({})  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'undefined' as it is undefined.  @ 8 20
+(({ u: { a } }) => 1)({})  [null]  TypeError: Cannot read properties of undefined (reading 'a')  @ 10 22
+(({ u: [a] = null }) => 1)({})  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 8 27
+(({ u: { a } = null }) => 1)({})  [null]  TypeError: Cannot destructure property 'a' of 'null' as it is null.  @ 10 29
+(({ u: [a] = zz }) => 1)({})  [null]  TypeError: zz is not iterable  @ 14 25
+(({ u: { a } = zz }) => 1)({})  [null]  TypeError: Cannot destructure property 'a' of 'zz' as it is null.  @ 10 27
+(([{ a }]) => 1)([])  [null]  TypeError: Cannot read properties of undefined (reading 'a')  @ 6 17
+(([[a]]) => 1)([])  [null]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 4 15
+(([{ a } = zz]) => 1)([])  [null]  TypeError: Cannot destructure property 'a' of 'zz' as it is null.  @ 6 22
+for (var { u: [c] } of [zo]) ;  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of '.for' as it is null.  @ 15
+for (var { u: { c } } of [zo]) ;  [null]  TypeError: Cannot read properties of null (reading 'c')  @ 17
+for (var { u: { c } = zz } of [{}]) ;  [null]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 17
+for (var [c] of [zz]) ;  [null]  TypeError: .for is not iterable  @ 12
+for (var { c } of [zz]) ;  [null]  TypeError: Cannot destructure property 'c' of '.for' as it is null.  @ 12
+try { throw zz; } catch ({ c }) { }  [null]  TypeError: Cannot destructure property 'c' of '.catch' as it is null.  @ 28
+try { throw zz; } catch ([c]) { }  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 7
+try { throw zo; } catch ({ u: [c] }) { }  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of '.catch' as it is null.  @ 31
+try { throw zo; } catch ({ u: { c } }) { }  [null]  TypeError: Cannot read properties of null (reading 'c')  @ 33
+var [c] = zz  [null]  TypeError: zz is not iterable  @ 11
+var { c } = zz  [null]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 7
+var { u: { v: { c } } } = { u: zo }  [null]  TypeError: Cannot read properties of undefined (reading 'c')  @ 17
+var { u: { v: { c } } } = { u: { v: zz } }  [null]  TypeError: Cannot read properties of null (reading 'c')  @ 17
+var { u: { v: [c] } } = { u: { v: zz } }  [null]  TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))  @ 15
+var { ["u"]: [c] } = zo  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is null.  @ 14
+var { ["u"]: { c } } = zo  [null]  TypeError: Cannot read properties of null (reading 'c')  @ 16
+var { "u": [c] } = zo  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is null.  @ 12
+var { 5: [c] } = zo  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 10
+var { 5: { c } } = zo  [null]  TypeError: Cannot read properties of undefined (reading 'c')  @ 12
+var { ["u"]: { c } = zz } = {}  [null]  TypeError: Cannot destructure property 'c' of 'zz' as it is null.  @ 16
+var { u: { ["c"]: d } } = zo  [null]  TypeError: Cannot destructure property 'u' of 'zo' as it is null.  @ 10
+var { u: { ["c"]: d } = zz } = {}  [null]  TypeError: Cannot destructure 'zz' as it is null.  @ 10
+var { u: {} } = zo  [null]  TypeError: Cannot destructure property 'u' of 'zo' as it is null.  @ 10
+var { u: {} = zz } = {}  [null]  TypeError: Cannot destructure 'zz' as it is null.  @ 10
+var { u: [] } = zo  [null]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is null.  @ 10
+var { u: [] = zz } = {}  [null]  TypeError: zz is not iterable  @ 15
+var { u: [c] = undefined } = {}  [undefined]  TypeError: undefined is not iterable  @ 16
+var { u: [c] = zz } = {}  [undefined]  TypeError: zz is not iterable  @ 16
+var { u: [c] = zz.y } = {}  [undefined]  TypeError: Cannot read properties of undefined (reading 'y')  @ 19
+var { u: [c] = zf() } = {}  [undefined]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var { u: { c } = undefined } = {}  [undefined]  TypeError: Cannot destructure property 'c' of 'undefined' as it is undefined.  @ 12
+var { u: { c } = zz } = {}  [undefined]  TypeError: Cannot destructure property 'c' of 'zz' as it is undefined.  @ 12
+var { u: { c } = zz.y } = {}  [undefined]  TypeError: Cannot read properties of undefined (reading 'y')  @ 21
+var { u: { c } = zf() } = {}  [undefined]  TypeError: Cannot destructure property 'c' of 'zf(...)' as it is undefined.  @ 12
+var { u: [c] = [] } = { u: undefined }  [undefined]  ok undefined
+var { u: { c } = {} } = { u: undefined }  [undefined]  ok undefined
+var { u: { c } = {} } = zo  [undefined]  ok undefined
+var { u: [c] = [] } = zo  [undefined]  ok undefined
+var { u: { c } = zf() } = zo  [undefined]  TypeError: Cannot destructure property 'c' of 'zf(...)' as it is undefined.  @ 12
+var { u: [c] = zf() } = zo  [undefined]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var [[c] = undefined] = []  [undefined]  TypeError: undefined is not iterable  @ 12
+var [[c] = zz] = []  [undefined]  TypeError: zz is not iterable  @ 12
+var [{ c } = undefined] = []  [undefined]  TypeError: Cannot destructure property 'c' of 'undefined' as it is undefined.  @ 8
+var [{ c } = zz] = []  [undefined]  TypeError: Cannot destructure property 'c' of 'zz' as it is undefined.  @ 8
+var [[c] = []] = [undefined]  [undefined]  ok undefined
+var [{ c } = {}] = [undefined]  [undefined]  ok undefined
+var [[c]] = [undefined]  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [undefined]  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 8
+var [[c]] = [zz]  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [zz]  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 8
+var c; ({ u: [c] = undefined } = {})  [undefined]  TypeError: undefined is not iterable  @ 20
+var c; ({ u: { c } = undefined } = {})  [undefined]  TypeError: Cannot destructure property 'c' of 'undefined' as it is undefined.  @ 16
+var c; ({ u: { c } = zz } = {})  [undefined]  TypeError: Cannot destructure property 'c' of 'zz' as it is undefined.  @ 16
+var c; [[c] = undefined] = []  [undefined]  TypeError: undefined is not iterable  @ 15
+var c; [{ c } = undefined] = []  [undefined]  TypeError: Cannot destructure property 'c' of 'undefined' as it is undefined.  @ 11
+var c; [{ c } = zz] = []  [undefined]  TypeError: Cannot destructure property 'c' of 'zz' as it is undefined.  @ 11
+var c; ({ u: [c] } = zo)  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 14
+var c; ({ u: { c } } = zo)  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 16
+(([a] = undefined) => 1)()  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 25
+(([a] = zz) => 1)()  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 18
+(([a] = zz.y) => 1)()  [undefined]  TypeError: Cannot read properties of undefined (reading 'y')  @ 12 20
+(([a] = zf()) => 1)()  [undefined]  TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 20
+(({ a } = undefined) => 1)()  [undefined]  TypeError: Cannot destructure property 'a' of '(intermediate value)(intermediate value)(intermediate value)' as it is undefined.  @ 5 27
+(({ a } = zz) => 1)()  [undefined]  TypeError: Cannot destructure property 'a' of '(intermediate value)(intermediate value)(intermediate value)' as it is undefined.  @ 5 20
+(({ a } = zf()) => 1)()  [undefined]  TypeError: Cannot destructure property 'a' of '(intermediate value)(intermediate value)(intermediate value)' as it is undefined.  @ 5 22
+(([a]) => 1)(undefined)  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)(undefined)  [undefined]  TypeError: Cannot destructure property 'a' of 'undefined' as it is undefined.  @ 5 15
+(([a] = []) => 1)(undefined)  [undefined]  ok 1
+(({ a } = {}) => 1)(undefined)  [undefined]  ok 1
+(([a]) => 1)(zz)  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)(zz)  [undefined]  TypeError: Cannot destructure property 'a' of 'undefined' as it is undefined.  @ 5 15
+(({ u: [a] }) => 1)({})  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'undefined' as it is undefined.  @ 8 20
+(({ u: { a } }) => 1)({})  [undefined]  TypeError: Cannot read properties of undefined (reading 'a')  @ 10 22
+(({ u: [a] = undefined }) => 1)({})  [undefined]  TypeError: undefined is not iterable  @ 14 32
+(({ u: { a } = undefined }) => 1)({})  [undefined]  TypeError: Cannot destructure property 'a' of 'undefined' as it is undefined.  @ 10 34
+(({ u: [a] = zz }) => 1)({})  [undefined]  TypeError: zz is not iterable  @ 14 25
+(({ u: { a } = zz }) => 1)({})  [undefined]  TypeError: Cannot destructure property 'a' of 'zz' as it is undefined.  @ 10 27
+(([{ a }]) => 1)([])  [undefined]  TypeError: Cannot read properties of undefined (reading 'a')  @ 6 17
+(([[a]]) => 1)([])  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 4 15
+(([{ a } = zz]) => 1)([])  [undefined]  TypeError: Cannot destructure property 'a' of 'zz' as it is undefined.  @ 6 22
+for (var { u: [c] } of [zo]) ;  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of '.for' as it is undefined.  @ 15
+for (var { u: { c } } of [zo]) ;  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 17
+for (var { u: { c } = zz } of [{}]) ;  [undefined]  TypeError: Cannot destructure property 'c' of 'zz' as it is undefined.  @ 17
+for (var [c] of [zz]) ;  [undefined]  TypeError: .for is not iterable  @ 12
+for (var { c } of [zz]) ;  [undefined]  TypeError: Cannot destructure property 'c' of '.for' as it is undefined.  @ 12
+try { throw zz; } catch ({ c }) { }  [undefined]  TypeError: Cannot destructure property 'c' of '.catch' as it is undefined.  @ 28
+try { throw zz; } catch ([c]) { }  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 7
+try { throw zo; } catch ({ u: [c] }) { }  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of '.catch' as it is undefined.  @ 31
+try { throw zo; } catch ({ u: { c } }) { }  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 33
+var [c] = zz  [undefined]  TypeError: zz is not iterable  @ 11
+var { c } = zz  [undefined]  TypeError: Cannot destructure property 'c' of 'zz' as it is undefined.  @ 7
+var { u: { v: { c } } } = { u: zo }  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 17
+var { u: { v: { c } } } = { u: { v: zz } }  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 17
+var { u: { v: [c] } } = { u: { v: zz } }  [undefined]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 15
+var { ["u"]: [c] } = zo  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 14
+var { ["u"]: { c } } = zo  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 16
+var { "u": [c] } = zo  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 12
+var { 5: [c] } = zo  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 10
+var { 5: { c } } = zo  [undefined]  TypeError: Cannot read properties of undefined (reading 'c')  @ 12
+var { ["u"]: { c } = zz } = {}  [undefined]  TypeError: Cannot destructure property 'c' of 'zz' as it is undefined.  @ 16
+var { u: { ["c"]: d } } = zo  [undefined]  TypeError: Cannot destructure property 'u' of 'zo' as it is undefined.  @ 10
+var { u: { ["c"]: d } = zz } = {}  [undefined]  TypeError: Cannot destructure 'zz' as it is undefined.  @ 10
+var { u: {} } = zo  [undefined]  TypeError: Cannot destructure property 'u' of 'zo' as it is undefined.  @ 10
+var { u: {} = zz } = {}  [undefined]  TypeError: Cannot destructure 'zz' as it is undefined.  @ 10
+var { u: [] } = zo  [undefined]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 10
+var { u: [] = zz } = {}  [undefined]  TypeError: zz is not iterable  @ 15
+var { u: [c] = {} } = {}  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: [c] = zz } = {}  [{}]  TypeError: zz is not iterable  @ 16
+var { u: [c] = zz.y } = {}  [{}]  TypeError: zz.y is not iterable  @ 19
+var { u: [c] = zf() } = {}  [{}]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var { u: { c } = {} } = {}  [{}]  ok undefined
+var { u: { c } = zz } = {}  [{}]  ok undefined
+var { u: { c } = zz.y } = {}  [{}]  ok undefined
+var { u: { c } = zf() } = {}  [{}]  ok undefined
+var { u: [c] = [] } = { u: {} }  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: { c } = {} } = { u: {} }  [{}]  ok undefined
+var { u: { c } = {} } = zo  [{}]  ok undefined
+var { u: [c] = [] } = zo  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: { c } = zf() } = zo  [{}]  ok undefined
+var { u: [c] = zf() } = zo  [{}]  TypeError: zf is not a function or its return value is not iterable  @ 16
+var [[c] = {}] = []  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [[c] = zz] = []  [{}]  TypeError: zz is not iterable  @ 12
+var [{ c } = {}] = []  [{}]  ok undefined
+var [{ c } = zz] = []  [{}]  ok undefined
+var [[c] = []] = [{}]  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c } = {}] = [{}]  [{}]  ok undefined
+var [[c]] = [{}]  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [{}]  [{}]  ok undefined
+var [[c]] = [zz]  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 6
+var [{ c }] = [zz]  [{}]  ok undefined
+var c; ({ u: [c] = {} } = {})  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 14
+var c; ({ u: { c } = {} } = {})  [{}]  ok [object Object]
+var c; ({ u: { c } = zz } = {})  [{}]  ok [object Object]
+var c; [[c] = {}] = []  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9
+var c; [{ c } = {}] = []  [{}]  ok 
+var c; [{ c } = zz] = []  [{}]  ok 
+var c; ({ u: [c] } = zo)  [{}]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 14
+var c; ({ u: { c } } = zo)  [{}]  ok [object Object]
+(([a] = {}) => 1)()  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 18
+(([a] = zz) => 1)()  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 18
+(([a] = zz.y) => 1)()  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 12 20
+(([a] = zf()) => 1)()  [{}]  TypeError: zf is not iterable (cannot read property Symbol(Symbol.iterator))  @ 9 20
+(({ a } = {}) => 1)()  [{}]  ok 1
+(({ a } = zz) => 1)()  [{}]  ok 1
+(({ a } = zf()) => 1)()  [{}]  ok 1
+(([a]) => 1)({})  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)({})  [{}]  ok 1
+(([a] = []) => 1)({})  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 18
+(({ a } = {}) => 1)({})  [{}]  ok 1
+(([a]) => 1)(zz)  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 2 13
+(({ a }) => 1)(zz)  [{}]  ok 1
+(({ u: [a] }) => 1)({})  [{}]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'undefined' as it is undefined.  @ 8 20
+(({ u: { a } }) => 1)({})  [{}]  TypeError: Cannot read properties of undefined (reading 'a')  @ 10 22
+(({ u: [a] = {} }) => 1)({})  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 8 25
+(({ u: { a } = {} }) => 1)({})  [{}]  ok 1
+(({ u: [a] = zz }) => 1)({})  [{}]  TypeError: zz is not iterable  @ 14 25
+(({ u: { a } = zz }) => 1)({})  [{}]  ok 1
+(([{ a }]) => 1)([])  [{}]  TypeError: Cannot read properties of undefined (reading 'a')  @ 6 17
+(([[a]]) => 1)([])  [{}]  TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))  @ 4 15
+(([{ a } = zz]) => 1)([])  [{}]  ok 1
+for (var { u: [c] } of [zo]) ;  [{}]  TypeError: .for is not iterable (cannot read property Symbol(Symbol.iterator))  @ 15
+for (var { u: { c } } of [zo]) ;  [{}]  ok undefined
+for (var { u: { c } = zz } of [{}]) ;  [{}]  ok undefined
+for (var [c] of [zz]) ;  [{}]  TypeError: .for is not iterable  @ 12
+for (var { c } of [zz]) ;  [{}]  ok undefined
+try { throw zz; } catch ({ c }) { }  [{}]  ok undefined
+try { throw zz; } catch ([c]) { }  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 7
+try { throw zo; } catch ({ u: [c] }) { }  [{}]  TypeError: .catch is not iterable (cannot read property Symbol(Symbol.iterator))  @ 31
+try { throw zo; } catch ({ u: { c } }) { }  [{}]  ok undefined
+var [c] = zz  [{}]  TypeError: zz is not iterable  @ 11
+var { c } = zz  [{}]  ok undefined
+var { u: { v: { c } } } = { u: zo }  [{}]  TypeError: Cannot read properties of undefined (reading 'c')  @ 17
+var { u: { v: { c } } } = { u: { v: zz } }  [{}]  ok undefined
+var { u: { v: [c] } } = { u: { v: zz } }  [{}]  TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator))  @ 15
+var { ["u"]: [c] } = zo  [{}]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 14
+var { ["u"]: { c } } = zo  [{}]  ok undefined
+var { "u": [c] } = zo  [{}]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 12
+var { 5: [c] } = zo  [{}]  TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'zo' as it is undefined.  @ 10
+var { 5: { c } } = zo  [{}]  TypeError: Cannot read properties of undefined (reading 'c')  @ 12
+var { ["u"]: { c } = zz } = {}  [{}]  ok undefined
+var { u: { ["c"]: d } } = zo  [{}]  ok undefined
+var { u: { ["c"]: d } = zz } = {}  [{}]  ok undefined
+var { u: {} } = zo  [{}]  ok undefined
+var { u: {} = zz } = {}  [{}]  ok undefined
+var { u: [] } = zo  [{}]  TypeError: zo is not iterable (cannot read property Symbol(Symbol.iterator))  @ 10
+var { u: [] = zz } = {}  [{}]  TypeError: zz is not iterable  @ 15

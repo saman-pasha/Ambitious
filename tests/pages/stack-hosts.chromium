@@ -1,0 +1,56 @@
+ctor Error: c
+    at new <anonymous> (stack-hosts.html:6:105)
+    at stack-hosts.html:6:18
+conn Error: cc
+    at HTMLElement.connectedCallback (stack-hosts.html:6:166)
+    at stack-hosts.html:6:18
+ctor Error: c
+    at new <anonymous> (stack-hosts.html:6:105)
+    at stack-hosts.html:9:12
+ctor Error: c
+    at new <anonymous> (stack-hosts.html:6:105)
+    at stack-hosts.html:9:34
+he Error: he
+    at Object.handleEvent (stack-hosts.html:10:49)
+    at stack-hosts.html:10:117
+win Error: win
+    at stack-hosts.html:11:59
+    at stack-hosts.html:11:82
+arrow Error: arrow
+    at HTMLBodyElement.<anonymous> (stack-hosts.html:12:69)
+    at stack-hosts.html:12:108
+dom te TypeError: Failed to execute 'appendChild' on 'Node': parameter 1 is not of type 'Node'.
+    at stack-hosts.html:13:23
+dom ex SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
+    at stack-hosts.html:14:18 SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
+    at stack-hosts.html:14:18
+dom ex2 HierarchyRequestError: Failed to execute 'insertBefore' on 'Node': The new child element contains the parent.
+    at stack-hosts.html:15:23 HierarchyRequestError: Failed to execute 'insertBefore' on 'Node': The new child element contains the parent.
+    at stack-hosts.html:15:23
+mo ctor TypeError: Failed to construct 'MutationObserver': 1 argument required, but only 0 present.
+    at named (stack-hosts.html:16:29)
+    at stack-hosts.html:16:98
+126 TypeError: Cannot read properties of null (reading 'x')
+    at named.js:1:69
+    at named.js:1:99
+Error: srcdoc
+    at about:srcdoc:1:21
+Error: 5
+    at HTMLParagraphElement.onclick (about:srcdoc:1:106)
+    at about:srcdoc:1:136
+mo Error: mo
+    at MutationObserver.mo (stack-hosts.html:25:68)
+raf Error: raf
+    at raf (stack-hosts.html:26:71)
+inserted module Error: im
+    at <anonymous>:1:32
+data Error: d
+    at data:text/javascript,console.log('data', new Error('d')):1:21
+Error: rewritten
+    at <anonymous>:1:13
+    at steps (stack-hosts.html:29:39)
+error: TypeError: number 1 is not a function
+    at Number.forEach (<anonymous>)
+    at stack-hosts.html:17:56
+    at Array.forEach (<anonymous>)
+    at stack-hosts.html:17:7

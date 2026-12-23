@@ -1,0 +1,89 @@
+plain: 9100 at least Maximum call stack size exceeded
+map: 2700 at least Maximum call stack size exceeded
+forEach: 3100 at least Maximum call stack size exceeded
+filter: 2200 at least Maximum call stack size exceeded
+reduce: 3000 at least Maximum call stack size exceeded
+some: 3100 at least Maximum call stack size exceeded
+find: 3100 at least Maximum call stack size exceeded
+sort: 1700 at least Maximum call stack size exceeded
+flatMap: 2100 at least Maximum call stack size exceeded
+from: 2700 at least Maximum call stack size exceeded
+arrow: 2000 at least Maximum call stack size exceeded
+getter: 2500 at least Maximum call stack size exceeded
+setter: 2500 at least Maximum call stack size exceeded
+toJSON: 200 at least Maximum call stack size exceeded
+replacer: 200 at least Maximum call stack size exceeded
+reviver: 460 at least Maximum call stack size exceeded
+valueOf: 3400 at least Maximum call stack size exceeded
+valueOf2: 2700 at least Maximum call stack size exceeded
+toString: 3800 at least Maximum call stack size exceeded
+toPrim: 3700 at least Maximum call stack size exceeded
+join: 2300 at least Maximum call stack size exceeded
+proxyGet: 2400 at least Maximum call stack size exceeded
+proxySet: 430 at least Maximum call stack size exceeded
+proxyHas: 2000 at least Maximum call stack size exceeded
+proxyApply: 3700 at least Maximum call stack size exceeded
+proxyConstruct: 2700 at least Maximum call stack size exceeded
+call: 8300 at least Maximum call stack size exceeded
+apply: 7700 at least Maximum call stack size exceeded
+bound: 10000 at least Maximum call stack size exceeded
+reflect: 7100 at least Maximum call stack size exceeded
+reflectConstruct: 4500 at least Maximum call stack size exceeded
+construct: 3800 at least Maximum call stack size exceeded
+cls: 3800 at least Maximum call stack size exceeded
+derived: 1700 at least Maximum call stack size exceeded
+iterator: 3500 at least Maximum call stack size exceeded
+gen: 3800 at least Maximum call stack size exceeded
+genFor: 3200 at least Maximum call stack size exceeded
+genSpread: 2500 at least Maximum call stack size exceeded
+replace: 680 at least Maximum call stack size exceeded
+replaceStr: 3100 at least Maximum call stack size exceeded
+evalDirect: 3300 at least Maximum call stack size exceeded
+evalIndirect: 900 at least Maximum call stack size exceeded
+hasInstance: 5000 at least Maximum call stack size exceeded
+mapForEach: 3400 at least Maximum call stack size exceeded
+setForEach: 3400 at least Maximum call stack size exceeded
+typedMap: 2500 at least Maximum call stack size exceeded
+then: 2500 at least Maximum call stack size exceeded
+taggedTemplate: 8300 at least Maximum call stack size exceeded
+optional: 10000 at least Maximum call stack size exceeded
+defineProperty: 530 at least Maximum call stack size exceeded
+assign: 550 at least Maximum call stack size exceeded
+spreadObj: 460 at least Maximum call stack size exceeded
+entries: 580 at least Maximum call stack size exceeded
+errorStack: 620 at least Maximum call stack size exceeded
+proxyGetChain: V8's RangeError, or 1
+proxyHasChain: V8's RangeError, or true
+proxyKeysChain: V8's RangeError, or 1
+proxyTypeof: function
+proxyAsProto: V8's RangeError, or 1
+proxyForIn: V8's RangeError, or x
+proxyInstanceof: V8's RangeError, or false
+proxyJson: V8's RangeError, or {"x":1}
+proxyToString: V8's RangeError, or [object Object]
+boundChain: 1
+boundArgs: 20000
+boundNew: object
+boundInstanceof: V8's RangeError, or false
+protoChain: 1
+protoMiss: undefined
+protoSet: 1
+protoForIn: x
+arrJoin: RangeError: Maximum call stack size exceeded
+arrFlat: V8's RangeError, or 1
+jsonNest: V8's RangeError, or 200002
+jsonNestObj: V8's RangeError, or 600002
+jsonParse: 100000
+jsonParseObj: 100000
+jsonReviver: V8's RangeError, or object
+ropeLeft: 200098
+ropeRight: 200098
+thenChain: made
+resolveChain: made
+helperChain: RangeError: Maximum call stack size exceeded
+helperFlat: RangeError: Maximum call stack size exceeded
+genNest: RangeError: Maximum call stack size exceeded
+errorCause: Error: y
+aggregate: AggregateError: y
+thenChain settled 1
+resolveChain settled 3

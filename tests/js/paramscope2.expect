@@ -1,0 +1,69 @@
+block fn over a param -> number
+block fn over a param, default -> number
+block fn over a param and var -> number
+block fn over a param and var, default -> number
+block fn over a pattern -> number
+block fn over a rest -> object
+block fn, not a param -> function
+block fn arguments -> function
+block fn arguments, default -> function
+fn over a param mapped -> function
+fn over a param, called with none -> 7
+fn over a param, two -> 8
+fn over a param, var too -> function
+fn over a param, var set -> number
+fn over a param, captured -> 7
+fn over a pattern -> function
+fn over a rest -> function
+arrow, fn over a param -> function
+arrow, var over a param -> 3
+arrow, var over a param set -> [4,3]
+var over a pattern -> [9,1,1]
+var over a rest -> [2,3]
+generator, var over a param -> [1,2,1]
+strict, var over a param -> 1
+method, var over a param -> [2,1]
+ctor, var over a param -> [2,1]
+body name in a class in a param -> ["inner","outer"]
+body name in a nested default -> ["inner","outer"]
+body name in a key -> ["inner",1]
+body name in a template -> ["inner","outer"]
+body name written in a param -> ["inner","set","set"]
+body name typeof in a param -> ["undefined",1]
+body name absent outside -> ReferenceError: nope is not defined
+body fn absent outside -> ReferenceError: nope is not defined
+body class absent outside -> ReferenceError: Nope is not defined
+own name in a param -> ["function","undefined"]
+own name in the body -> function
+arguments in a param -> [0,0]
+arguments let -> ["object",1]
+arguments var set -> 5
+arguments var in a block -> object
+arguments var in a for -> 2
+arguments var mapped -> 2
+arguments var, arrow -> undefined
+arguments var, default and use -> true
+arguments var, default and use, set -> [3,"object"]
+arguments a param -> 1
+arguments a param and var -> 1
+arguments a pattern -> 4
+arguments a default -> 6
+arguments a fn -> function
+for in value with a function -> undefined
+for value with eval -> ReferenceError: Cannot access 'x' before initialization
+for value with eval and a name -> ReferenceError: Cannot access 'x' before initialization
+for value captured then eval -> 1
+for value nested -> [1,2,4,6]
+for value shadowed by a parameter -> ["a!",2]
+for value in a generator -> [1,2,3]
+for in of a member -> [1,2]
+for in key -> ["a"]
+for dead closure kept -> ReferenceError: Cannot access 'x' before initialization
+switch in a param -> 2
+let after a param of the name -> Identifier 'a' has already been declared
+fn after a param pattern -> Identifier 'a' has already been declared
+eval in a param and the body -> [2,1]
+later twice -> [1,1]
+later in a method -> 2
+later in a method called -> ReferenceError: Cannot access 'b' before initialization
+recursion -> 3
