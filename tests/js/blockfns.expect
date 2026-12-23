@@ -1,0 +1,183 @@
+undefined undefined undefined
+1 2 undefined 3 top5
+1
+inner
+2
+number
+undefined
+undefined
+undefined
+function
+undefined
+function
+function
+number
+function
+number
+number
+number
+number
+undefined
+1
+function
+object 2
+function
+object
+number
+2
+1
+2
+2
+function
+undefined function
+number
+function
+number
+function
+function
+number
+3
+undefined
+function
+2
+undefined
+SyntaxError
+function true undefined
+function true
+undefined
+undefined
+undefined
+undefined
+undefined
+undefined
+undefined
+1
+undefined
+false true
+1
+number
+9
+done
+undefined
+function
+undefined
+undefined
+function
+function
+function
+true
+SyntaxError: Identifier 'f' has already been declared
+SyntaxError: Identifier 'f' has already been declared
+function
+number
+7
+true
+SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+function,function,function
+undefined
+undefined
+Function
+1
+number function
+number function
+function number
+function
+undefined
+undefined
+SyntaxError: Identifier 'f' has already been declared
+SyntaxError: Identifier 'f' has already been declared
+SyntaxError: Identifier 'f' has already been declared
+SyntaxError: Identifier 'f' has already been declared
+SyntaxError: Identifier 'f' has already been declared
+2
+SyntaxError: Identifier 'f' has already been declared
+SyntaxError: Identifier 'f' has already been declared
+SyntaxError: Identifier 'f' has already been declared
+number
+function
+class f {}
+undefined
+number
+number
+true
+number
+number
+undefined function
+2
+1
+2
+2
+2
+w
+l
+1
+function
+4
+5
+function
+number
+5 function
+nested
+undefined
+function
+3
+function
+number
+function
+number
+object
+a
+5
+undefined
+object
+function
+function
+function
+2
+2
+1
+f
+undefined
+outer
+undefined
+undefined
+1 1
+2 SyntaxError: Identifier 'f' has already been declared
+3 SyntaxError: Identifier 'f' has already been declared
+4 ReferenceError: Cannot access 'b' before initialization
+5 5
+6 1
+7 number
+8 9
+9 1
+10 undefined
+11 11
+12 undefined
+13 function
+14 function
+15 15
+16 16,function
+17 function
+18 18
+19 19
+20 20
+21 21
+22 22,undefined
+23 23
+24 24
+25 false
+26 26
+27 object
+28 number
+29 SyntaxError: Identifier 'i' has already been declared
+30 undefined
+31 f0object
+32 32
+33 b
+34 undefined
+35 35
+36 function
+37 undefined
+38 function
+39 function
+40 40
