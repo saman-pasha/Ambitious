@@ -23,6 +23,117 @@ index 0000000..433937e
 +/* one made over a buffer it fits */
 +uint32_t js_view_make(js_vm *vm, const js_view *w);
 +#endif
+diff --git a/src/net/blobs.c b/src/net/blobs.c
+new file mode 100644
+index 0000000..75f664f
+--- /dev/null
++++ b/src/net/blobs.c
+@@ -0,0 +1,80 @@
++/* src/net/blobs.c -- the blobs a page's scripts have given URLs to (URL.createObjectURL, src/script/objecturl.c), as the
++   loader finds them for a request (W3C File API 8): the image, script, style sheet, frame or fetch of a blob: URL.
++
++   A record has the URL, the origin of the page that made it, the blob's type and its bytes, copied into the loader's store
++   as the URL is made: a blob lives in the scripts' heap, and the loader asks when no script runs. A blob given several URLs
++   is copied once. A URL taken back (revokeObjectURL) is found no more by a script's request; an element whose src it was
++   finds it still, for in a browser its request went out as the src was set, and here elements are asked for together, after
++   the scripts. Its bytes stay until the page goes, as every resource's do. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++#include "blobs.h"
++
++uint32_t net_blob_add(net_loader *l, const char *url, const char *origin, const char *type, const char *bytes, size_t n, uint32_t same) {
++    amb_span u = text_add(l, url, strlen(url)), o = text_add(l, origin, strlen(origin)), t = text_add(l, type, strlen(type)), b;
++    if (same && same < l->blob_len && l->blob[same].body.len == n && memcmp(bytes_ptr(l, l->blob[same].body), bytes, n) == 0) b = l->blob[same].body;
++    else b = bytes_add(l, bytes, n);
++    net_blob_h h = blob_new(l);
++    l->blob[h.index].url = u;
++    l->blob[h.index].origin = o;
++    l->blob[h.index].type = t;
++    l->blob[h.index].body = b;
++    l->revision++;
++    return h.index;
++}
++
++static int nb_is(const net_loader *l, amb_span sp, const char *s, size_t n) { return sp.len == n && memcmp(text_ptr(l, sp), s, n) == 0; }
++
++uint32_t net_blob_find(const net_loader *l, const char *url, size_t n, const char *origin, int gone) {
++    for (uint32_t i = l->blob_len; i > 1; i--)
++        if (nb_is(l, l->blob[i - 1].url, url, n)) return (gone || !l->blob[i - 1].revoked) && nb_is(l, l->blob[i - 1].origin, origin, strlen(origin)) ? i - 1 : 0;
++    return 0;
++}
++
++void net_blob_off(net_loader *l, const char *url, size_t n) {
++    for (uint32_t i = 1; i < l->blob_len; i++)
++        if (nb_is(l, l->blob[i].url, url, n)) l->blob[i].revoked = 1;
++}
++
++/* a number of v's from *i on; -1 when there is none, or it is past what a blob may be long */
++static int64_t nb_number(const char *v, size_t vn, size_t *i) {
++    int64_t k = 0;
++    size_t from = *i;
++    while (*i < vn && v[*i] >= '0' && v[*i] <= '9' && k < ((int64_t)1 << 40)) { k = k * 10 + (v[*i] - '0'); (*i)++; }
++    return *i > from ? k : -1;
++}
++static void nb_blanks(const char *v, size_t vn, size_t *i) { while (*i < vn && (v[*i] == ' ' || v[*i] == '\t')) (*i)++; }
++
++/* bytes=A-B, bytes=A- or bytes=-N, with white space where Chromium has it */
++int net_blob_range(const char *v, size_t vn, size_t n, size_t *from, size_t *len) {
++    static const char unit[] = "bytes";
++    size_t i = 0;
++    nb_blanks(v, vn, &i);
++    for (size_t k = 0; k < 5; k++, i++) if (i >= vn || (v[i] | 32) != unit[k]) return 0;
++    nb_blanks(v, vn, &i);
++    if (i >= vn || v[i] != '=') return 0;
++    i++;
++    nb_blanks(v, vn, &i);
++    int64_t a = nb_number(v, vn, &i);
++    nb_blanks(v, vn, &i);
++    if (i >= vn || v[i] != '-') return 0;
++    i++;
++    nb_blanks(v, vn, &i);
++    int64_t b = nb_number(v, vn, &i);
++    nb_blanks(v, vn, &i);
++    if (i < vn || (a < 0 && b <= 0)) return 0;
++    if (a < 0) {
++        *len = b < (int64_t)n ? (size_t)b : n;
++        *from = n - *len;
++        return n > 0;
++    }
++    if (a >= (int64_t)n || (b >= 0 && b < a)) return 0;
++    *from = (size_t)a;
++    *len = (b < 0 || b >= (int64_t)n ? n : (size_t)b + 1) - *from;
++    return 1;
++}
+diff --git a/src/net/blobs.h b/src/net/blobs.h
+new file mode 100644
+index 0000000..fa6b17f
+--- /dev/null
++++ b/src/net/blobs.h
+@@ -0,0 +1,19 @@
++/* src/net/blobs.h -- the blobs a page's scripts have given URLs to (src/net/blobs.c), as the loader (src/net/net.c) and
++   URL.createObjectURL (src/script/objecturl.c) use them. Included after the interfaces of dom and net. */
++#ifndef NET_BLOBS_H
++#define NET_BLOBS_H
++#include <stdint.h>
++#include <stddef.h>
++
++/* a blob: URL kept, with what a request for it gets: the origin of the page that made it, a type (or none, "") and n bytes,
++   copied -- unless another record (same, 0 for none) has them already. Its record's number */
++uint32_t net_blob_add(net_loader *l, const char *url, const char *origin, const char *type, const char *bytes, size_t n, uint32_t same);
++/* the record of a URL of n bytes, asked for by a page of an origin; one taken back too when gone says so; 0 for none */
++uint32_t net_blob_find(const net_loader *l, const char *url, size_t n, const char *origin, int gone);
++/* a URL taken back: a request made from now on does not find it */
++void net_blob_off(net_loader *l, const char *url, size_t n);
++/* the part of n bytes a Range header asks for (its value, vn bytes, as Chromium reads one of a blob's): 1, or 0 when there
++   is no such part */
++int net_blob_range(const char *v, size_t vn, size_t n, size_t *from, size_t *len);
++
++#endif
 diff --git a/src/net/jar.c b/src/net/jar.c
 new file mode 100644
 index 0000000..2d26cd1
@@ -678,7 +789,7 @@ index 0000000..a791e38
 +#endif
 diff --git a/src/script/agent.c b/src/script/agent.c
 new file mode 100644
-index 0000000..bfe874f
+index 0000000..9e3588f
 --- /dev/null
 +++ b/src/script/agent.c
 @@ -0,0 +1,325 @@
@@ -757,7 +868,7 @@ index 0000000..bfe874f
 +                                         "uaFullVersion", "wow64" };
 +    uint32_t list = js_array_new(vm, 0), out = js_obj_new(vm, JK_PLAIN, vm->object_proto);
 +    int asked[11] = { 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0 };
-+    if (!sh_sequence(vm, v, list, SH_STRINGS, "")) return JV_HOLE;
++    if (!sh_sequence(vm, v, list, SQ_STRINGS, "")) return JV_HOLE;
 +    for (uint32_t i = 0; i < vm->objs[list].b; i++) {
 +        vector<char> t;
 +        js_str_to_utf8(vm, jv_idx(js_array_get(vm, list, i)), &t);
@@ -906,7 +1017,7 @@ index 0000000..bfe874f
 +    if (vm->throwing) return JV_HOLE;
 +    if (acts != JV_UNDEF) {
 +        uint32_t list = js_array_new(vm, 0);
-+        if (!sh_sequence(vm, acts, list, SH_OBJECTS, "Failed to read the 'actions' property from 'NotificationOptions': ")) return JV_HOLE;
++        if (!sh_sequence(vm, acts, list, SQ_OBJECTS, "Failed to read the 'actions' property from 'NotificationOptions': ")) return JV_HOLE;
 +        if (vm->objs[list].b) return idl_throw(vm, "Actions are only supported for persistent notifications shown using ServiceWorkerRegistration.showNotification().");
 +    }
 +    idl_set_field(vm, o, KEPT_nt_actions, idl_frozen(vm, js_array_new(vm, 0)));
@@ -1009,7 +1120,7 @@ index 0000000..bfe874f
 +}
 diff --git a/src/script/blob.c b/src/script/blob.c
 new file mode 100644
-index 0000000..021e8b2
+index 0000000..e5fdd32
 --- /dev/null
 +++ b/src/script/blob.c
 @@ -0,0 +1,399 @@
@@ -1149,7 +1260,7 @@ index 0000000..021e8b2
 +    uint32_t list = js_array_new(vm, 0), s, n = 0;
 +    jv v, type = jv_str(A_EMPTY);
 +    double when = 0;
-+    if ((file || parts != JV_UNDEF) && !sh_sequence(vm, parts, list, SH_VALUES, "")) return JV_HOLE;
++    if ((file || parts != JV_UNDEF) && !sh_sequence(vm, parts, list, SQ_VALUES, "")) return JV_HOLE;
 +    for (uint32_t i = 0; i < vm->objs[list].b; i++) {
 +        jv x = js_array_get(vm, list, i);
 +        js_view w;
@@ -1414,10 +1525,10 @@ index 0000000..021e8b2
 +}
 diff --git a/src/script/blob.h b/src/script/blob.h
 new file mode 100644
-index 0000000..8cf09ce
+index 0000000..ca3707d
 --- /dev/null
 +++ b/src/script/blob.h
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,20 @@
 +/* src/script/blob.h -- Blobs and Files as the other units have them (src/script/blob.c). A unit that wants a blob's bytes
 +   declares, for a header's prototype may not name a vector:
 +
@@ -1434,10 +1545,134 @@ index 0000000..8cf09ce
 +uint32_t sh_file_make(js_vm *vm, const void *p, size_t n, jv type, jv name, double modified);
 +/* a File over a blob's bytes and of its type */
 +uint32_t sh_file_of(js_vm *vm, uint32_t b, jv name, double modified);
++/* URL.createObjectURL(v) and URL.revokeObjectURL(s) (src/script/objecturl.c) */
++jv sh_object_url(js_vm *vm, jv v);
++void sh_object_url_off(js_vm *vm, uint32_t s);
 +#endif
+diff --git a/src/script/clipboard.c b/src/script/clipboard.c
+new file mode 100644
+index 0000000..52924eb
+--- /dev/null
++++ b/src/script/clipboard.c
+@@ -0,0 +1,115 @@
++/* src/script/clipboard.c -- navigator.clipboard (W3C Clipboard API; Phase 12at, item 3): what a page may copy and paste,
++   which without a screen is nothing: Chromium without one refuses each request, a click before it or not, and so does
++   Ambitious. A ClipboardItem is made and read all the same, for a page makes it before it asks. */
++#include <stdio.h>
++#include <string.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "blob.h"
++#include "idl/clipboard.h"
++
++int sh_utf8(js_vm *vm, jv v, vector<char> *out);
++
++/* a promise refused in a task of its own, as Chromium's other process answers */
++static jv cb_refuse(js_vm *vm, const char *words) {
++    uint32_t p = js_promise_new(vm);
++    sh_task_call(vm, SH_ANSWERS, jv_obj(idl_native(vm, NATIVE_clipboard_refused, jv_obj(p))), jv_obj(script_dom_exception(vm, "NotAllowedError", words)));
++    return jv_obj(p);
++}
++
++/* new ClipboardItem(items): a record of types, each a string, a Blob or a promise of one */
++static jv cb_item(js_vm *vm, uint32_t iface, jv items) {
++    if (!jv_is_obj(items)) return idl_throw(vm, "Only objects can be converted to record<K,V> types");
++    uint32_t keys = js_array_new(vm, 0), types = js_array_new(vm, 0), given = js_array_new(vm, 0);
++    js_own_keys(vm, jv_idx(items), 1, keys);
++    for (uint32_t i = 0; i < vm->objs[keys].b && !vm->throwing; i++) {
++        jv k = js_array_get(vm, keys, i), v = js_get(vm, items, js_atom(vm, jv_idx(k)));
++        js_array_push(vm, types, k);
++        js_array_push(vm, given, v);
++    }
++    if (vm->throwing) return JV_HOLE;
++    if (!vm->objs[types].b) return idl_throw(vm, "Empty dictionary argument");
++    uint32_t o = idl_new(vm, iface, 0);
++    idl_set_field(vm, o, KEPT_ci_types, jv_obj(types));
++    idl_set_field(vm, o, KEPT_ci_given, jv_obj(given));
++    return jv_obj(o);
++}
++static jv cb_types(js_vm *vm, uint32_t o) {
++    uint32_t types = jv_idx(idl_field(vm, o, KEPT_ci_types)), out = js_array_new(vm, 0);
++    for (uint32_t i = 0; i < vm->objs[types].b; i++) js_array_push(vm, out, js_array_get(vm, types, i));
++    return idl_frozen(vm, out);
++}
++/* what a type was given as, a Blob: a string made one of that type */
++static jv cb_type(js_vm *vm, uint32_t o, jv type) {
++    uint32_t s = sh_to_string(vm, type), types = jv_idx(idl_field(vm, o, KEPT_ci_types)), given = jv_idx(idl_field(vm, o, KEPT_ci_given));
++    if (!s) return JV_HOLE;
++    for (uint32_t i = 0; i < vm->objs[types].b; i++) {
++        jv k = js_array_get(vm, types, i);
++        if (!js_strict_eq(vm, k, jv_str(s))) continue;
++        uint32_t p = js_promise_of(vm, js_array_get(vm, given, i)), q = js_promise_new(vm);
++        js_promise_react(vm, p, jv_obj(idl_native(vm, NATIVE_clipboard_came, k)), JV_UNDEF, jv_obj(q), 0);
++        return jv_obj(q);
++    }
++    return idl_throw_dom(vm, "NotFoundError", "The type was not found");
++}
++static jv cb_supports(js_vm *vm, jv type) {
++    static const char *const known[] = { "text/plain", "text/html", "image/png", "image/svg+xml" };
++    vector<char> t;
++    if (!sh_utf8(vm, type, &t)) return JV_HOLE;
++    push(t, 0);
++    for (int i = 0; i < 4; i++) if (strcmp(data(t), known[i]) == 0) return JV_TRUE;
++    /* a page's own kind: "web " and a MIME type */
++    const char *slash = strncmp(data(t), "web ", 4) == 0 ? strchr(data(t) + 4, '/') : 0;
++    return jv_bool(slash && slash > data(t) + 4 && slash[1]);
++}
++static jv cb_write(js_vm *vm, jv items) {
++    uint32_t list = js_array_new(vm, 0);
++    if (!sh_sequence(vm, items, list, SQ_VALUES, "")) return JV_HOLE;
++    for (uint32_t i = 0; i < vm->objs[list].b; i++)
++        if (!idl_is(vm, js_array_get(vm, list, i), IDL_ClipboardItem)) return idl_throw(vm, "Failed to convert value to 'ClipboardItem'.");
++    if (!vm->objs[list].b) return JV_UNDEF;
++    if (vm->objs[list].b > 1) return idl_throw_dom(vm, "NotAllowedError", "Support for multiple ClipboardItems is not implemented.");
++    return cb_refuse(vm, "Failed to execute 'write' on 'Clipboard': Write permission denied.");
++}
++
++/* ---- the table's ---- */
++
++jv script_clipboard_get(js_vm *vm, uint32_t m, uint32_t o) {
++    return m == Navigator_clipboard ? jv_obj(idl_new(vm, IDL_Clipboard, 0)) : cb_types(vm, o);
++}
++jv script_clipboard_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
++    (void)m; (void)newt;
++    return cb_item(vm, iface, js_arg(vm, args, argc, 0));
++}
++jv script_clipboard_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
++    jv a0 = js_arg(vm, args, argc, 0);
++    switch (m) {
++    case Clipboard_read:
++        if (!jv_is_nullish(a0) && !jv_is_obj(a0)) return idl_throw(vm, "The provided value is not of type 'ClipboardUnsanitizedFormats'.");
++        return cb_refuse(vm, "Failed to execute 'read' on 'Clipboard': Read permission denied.");
++    case Clipboard_readText: return cb_refuse(vm, "Failed to execute 'readText' on 'Clipboard': Read permission denied.");
++    case Clipboard_write: return cb_write(vm, a0);
++    case Clipboard_writeText:
++        if (!sh_to_string(vm, a0)) return JV_HOLE;
++        return cb_refuse(vm, "Failed to execute 'writeText' on 'Clipboard': Write permission denied.");
++    case ClipboardItem_static_supports: return cb_supports(vm, a0);
++    default: return cb_type(vm, o, a0);
++    }
++}
++jv script_clipboard_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
++    jv x = vm->objs[jv_idx(callee)].x, v = js_arg(vm, args, argc, 0);
++    (void)thisv;
++    if (id == NATIVE_clipboard_refused) { js_promise_settle(vm, jv_idx(x), 1, v); return JV_UNDEF; }
++    vector<char> t;
++    if (sh_blob(vm, v)) return v;
++    if (!sh_utf8(vm, v, &t)) return JV_HOLE;
++    uint32_t b = sh_blob_make(vm, len(t) ? data(t) : "", len(t), x);
++    return b ? jv_obj(b) : JV_HOLE;
++}
 diff --git a/src/script/clone.c b/src/script/clone.c
 new file mode 100644
-index 0000000..d654c24
+index 0000000..7437edb
 --- /dev/null
 +++ b/src/script/clone.c
 @@ -0,0 +1,630 @@
@@ -2065,7 +2300,7 @@ index 0000000..d654c24
 +        if (vm->throwing) return JV_HOLE;
 +        if (t != JV_UNDEF) {
 +            list = js_array_new(vm, 0);
-+            if (!sh_sequence(vm, t, list, SH_OBJECTS, "Failed to read the 'transfer' property from 'StructuredSerializeOptions': ")) return JV_HOLE;
++            if (!sh_sequence(vm, t, list, SQ_OBJECTS, "Failed to read the 'transfer' property from 'StructuredSerializeOptions': ")) return JV_HOLE;
 +        }
 +    }
 +    sh_cloned c;
@@ -2919,7 +3154,7 @@ index 0000000..85231fd
 +hidden([nt_vibrate, nt_actions]).
 diff --git a/src/script/idl/blob.pl b/src/script/idl/blob.pl
 new file mode 100644
-index 0000000..dcc7c57
+index 0000000..199522a
 --- /dev/null
 +++ b/src/script/idl/blob.pl
 @@ -0,0 +1,18 @@
@@ -2939,8 +3174,25 @@ index 0000000..dcc7c57
 +
 +%% a reader's loadstart; its end
 +natives([reader_start, reader_load]).
-+%% a reader's read, by its number; an input's files
-+hidden([reader_turn, input_files]).
++%% a reader's read, by its number; an input's files; the loader's record of a blob that has a URL (objecturl.c)
++hidden([reader_turn, input_files, blob_record]).
+diff --git a/src/script/idl/clipboard.pl b/src/script/idl/clipboard.pl
+new file mode 100644
+index 0000000..c07722e
+--- /dev/null
++++ b/src/script/idl/clipboard.pl
+@@ -0,0 +1,11 @@
++%% navigator.clipboard (src/script/clipboard.c; W3C Clipboard API), a secure context's alone.
++area(clipboard).
++
++interface('Navigator', [clipboard = same]).
++interface('Clipboard', [handlers, read = promise, readText = promise, write = promise, writeText = promise]).
++interface('ClipboardItem', [constructor, static(supports), types, getType = promise]).
++
++%% a request refused; what a type of an item has come to
++natives([clipboard_refused, clipboard_came]).
++%% an item's types and what each is given as, two lists
++hidden([ci_types, ci_given]).
 diff --git a/src/script/idl/clone.pl b/src/script/idl/clone.pl
 new file mode 100644
 index 0000000..40c0eff
@@ -3337,9 +3589,235 @@ index 0000000..07bf046
 +    }
 +    return JV_UNDEF;
 +}
+diff --git a/src/script/multipart.c b/src/script/multipart.c
+new file mode 100644
+index 0000000..73b5399
+--- /dev/null
++++ b/src/script/multipart.c
+@@ -0,0 +1,140 @@
++/* src/script/multipart.c -- a multipart/form-data body taken apart as Chromium 159 does it (measured: tests/pages/
++   platform-formdata.html; RFC 7578, and Blink's MultipartParser).
++
++   A DELIMITER is a line of "--" and the boundary; the body's first may be its beginning, and what is before it is passed
++   over. After it come white space and a line's end, for another part, or "--", the end: what is after that is passed over
++   too, but it must be there. A boundary followed by anything else makes the whole no multipart.
++
++   A PART is its header lines, an empty line, and its bytes up to the next delimiter. Its Content-Disposition (the first)
++   must be form-data with a name; one with a filename is a file, of its Content-Type or else text/plain. The lines are UTF-8. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include "multipart.h"
++
++int sh_multipart(const char *b, size_t n, const char *boundary, size_t bn, vector<char> *text, vector<sh_part> *out);
++
++static char mp_low(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
++static int mp_blank(char c) { return c == ' ' || c == '\t'; }
++
++/* where a delimiter's boundary ends, from i on, CRLF before it (or, with first, the body's beginning); 0 for none. *body:
++   where the bytes before it end */
++static size_t mp_delimiter(const char *b, size_t n, size_t i, const char *boundary, size_t bn, int first, size_t *body) {
++    if (first && n >= bn + 2 && b[0] == '-' && b[1] == '-' && memcmp(b + 2, boundary, bn) == 0) { *body = 0; return bn + 2; }
++    for (; i + 4 + bn <= n; i++) {
++        const char *p = memchr(b + i, '\r', n - i);
++        if (!p) return 0;
++        i = (size_t)(p - b);
++        if (i + 4 + bn > n) return 0;
++        if (b[i + 1] == '\n' && b[i + 2] == '-' && b[i + 3] == '-' && memcmp(b + i + 4, boundary, bn) == 0) { *body = i; return i + 4 + bn; }
++    }
++    return 0;
++}
++
++/* a token, or a quoted string without its quotes and backslashes, at *i of a header's value, put into the text; 0 for none */
++static int mp_word(const char *v, size_t vn, size_t *i, vector<char> *text, size_t *at, size_t *k) {
++    size_t j = *i;
++    *at = len(*text);
++    if (j < vn && v[j] == '"') {
++        for (j++; j < vn && v[j] != '"'; j++) {
++            if (v[j] == '\\' && j + 1 < vn) j++;
++            push(*text, v[j]);
++        }
++        if (j >= vn) return 0;
++        *i = j + 1;
++        *k = len(*text) - *at;
++        return 1;
++    }
++    while (j < vn && !mp_blank(v[j]) && !strchr(";=,\"()<>@:\\/[]?{}", v[j])) push(*text, v[j++]);
++    *k = len(*text) - *at;
++    if (j == *i) return 0;
++    *i = j;
++    return 1;
++}
++static void mp_blanks(const char *v, size_t vn, size_t *i) { while (*i < vn && mp_blank(v[*i])) (*i)++; }
++
++static int mp_named(const char *t, size_t n, const char *w) { return strlen(w) == n && memcmp(t, w, n) == 0; }
++
++/* a Content-Disposition's value: form-data, and its name and filename (each the last given) */
++static int mp_disposition(const char *v, size_t vn, vector<char> *text, sh_part *p) {
++    size_t i = 0, at, k, named = 0;
++    mp_blanks(v, vn, &i);
++    if (!mp_word(v, vn, &i, text, &at, &k) || !mp_named(data(*text) + at, k, "form-data")) return 0;
++    for (;;) {
++        size_t name, name_n;
++        mp_blanks(v, vn, &i);
++        if (i >= vn) return named != 0;
++        if (v[i] != ';') return 0;
++        i++;
++        mp_blanks(v, vn, &i);
++        if (!mp_word(v, vn, &i, text, &name, &name_n)) return 0;
++        mp_blanks(v, vn, &i);
++        if (i >= vn || v[i] != '=') return 0;
++        i++;
++        mp_blanks(v, vn, &i);
++        if (!mp_word(v, vn, &i, text, &at, &k)) return 0;
++        if (mp_named(data(*text) + name, name_n, "name")) { p->name = at; p->name_n = k; named = 1; }
++        else if (mp_named(data(*text) + name, name_n, "filename")) { p->file = at; p->file_n = k; p->filed = 1; }
++    }
++}
++
++static int mp_header(const char *l, size_t n, const char *name) {
++    size_t k = strlen(name);
++    if (n < k) return 0;
++    for (size_t i = 0; i < k; i++) if (mp_low(l[i]) != name[i]) return 0;
++    while (k < n && mp_blank(l[k])) k++;
++    return k < n && l[k] == ':' ? (int)k + 1 : 0;
++}
++
++/* a part's header lines from i on, one that begins with white space the last one's rest; where its bytes begin, 0 when the
++   lines do not end or have not what they must */
++static size_t mp_lines(const char *b, size_t n, size_t i, vector<char> *text, sh_part *p) {
++    int have = 0;
++    vector<char> line;
++    memset(p, 0, sizeof *p);
++    for (;;) {
++        clear(line);
++        for (;;) {
++            size_t e = i;
++            while (e < n && b[e] != '\n') e++;
++            if (e >= n) return 0;
++            append_range(line, b + i, e - i);
++            i = e + 1;
++            if (len(line) && line[len(line) - 1] == '\r') resize(line, len(line) - 1);
++            if (!len(line) || i >= n || !mp_blank(b[i])) break;
++        }
++        if (!len(line)) return have ? i : 0;
++        size_t e = len(line);
++        while (e && mp_blank(line[e - 1])) e--;
++        int d = mp_header(data(line), e, "content-disposition"), t = mp_header(data(line), e, "content-type");
++        if (d && !have) {
++            have = 1;
++            if (!mp_disposition(data(line) + d, e - (size_t)d, text, p)) return 0;
++        } else if (t && !p->typed) {
++            size_t s = (size_t)t;
++            mp_blanks(data(line), e, &s);
++            p->typed = 1;
++            p->type = len(*text);
++            p->type_n = e - s;
++            append_range(text, data(line) + s, e - s);
++        }
++    }
++}
++
++int sh_multipart(const char *b, size_t n, const char *boundary, size_t bn, vector<char> *text, vector<sh_part> *out) {
++    size_t end = 0, i = mp_delimiter(b, n, 0, boundary, bn, 1, &end);
++    while (i) {
++        if (i + 1 < n && b[i] == '-') return b[i + 1] == '-';
++        while (i < n && mp_blank(b[i])) i++;
++        if (i + 1 >= n || b[i] != '\r' || b[i + 1] != '\n') return 0;
++        sh_part p;
++        size_t from = mp_lines(b, n, i + 2, text, &p);
++        if (!from) return 0;
++        i = mp_delimiter(b, n, from, boundary, bn, 0, &end);
++        p.at = from;
++        p.n = end - from;
++        if (i) push(*out, p);
++    }
++    return 0;
++}
+diff --git a/src/script/multipart.h b/src/script/multipart.h
+new file mode 100644
+index 0000000..8540112
+--- /dev/null
++++ b/src/script/multipart.h
+@@ -0,0 +1,13 @@
++/* src/script/multipart.h -- a multipart/form-data body taken apart (src/script/multipart.c), for Response.formData() and
++   Request.formData(). A unit that calls it declares, for a header's prototype may not name a vector:
++
++     int sh_multipart(const char *b, size_t n, const char *boundary, size_t bn, vector<char> *text, vector<sh_part> *out);
++         the parts of the body of n bytes, their names, file names and types put into text; 0 when it is none */
++#ifndef AMB_SCRIPT_MULTIPART_H
++#define AMB_SCRIPT_MULTIPART_H
++#include <stdint.h>
++#include <stddef.h>
++/* a part: its name, its file's name and its type (places in the text, their lengths), whether it has a file name and a type,
++   and its bytes (a place in the body) */
++typedef struct sh_part { size_t name, name_n, file, file_n, type, type_n, at, n; int filed, typed; } sh_part;
++#endif
+diff --git a/src/script/objecturl.c b/src/script/objecturl.c
+new file mode 100644
+index 0000000..e4908d4
+--- /dev/null
++++ b/src/script/objecturl.c
+@@ -0,0 +1,55 @@
++/* src/script/objecturl.c -- URL.createObjectURL and URL.revokeObjectURL (W3C File API 8; Phase 12at, item 3): a blob's bytes
++   given to the loader (src/net/blobs.c) under a URL of the page's origin and a random name, for whatever asks for it: an
++   image, a script, a style sheet, a frame, a fetch. The interface URL is src/script/url.c's, which calls these. */
++#include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
++#include <vector.pl>
++#include <amb.pl>
++amb_interface(dom);
++amb_interface(net);
++amb_interface(script);
++#include "../js/js.h"
++#include "../net/blobs.h"
++#include "host.h"
++#include "script.h"
++#include "idl.h"
++#include "blob.h"
++#include "idl/blob.h"
++
++void sh_blob_bytes(js_vm *vm, uint32_t b, vector<char> *out);
++
++jv sh_object_url(js_vm *vm, jv v) {
++    struct js_host *h = vm->host;
++    uint32_t b = sh_blob(vm, v);
++    if (!b) return idl_throw(vm, "Overload resolution failed.");
++    jv id = script_uuid(vm);
++    if (id == JV_HOLE) return JV_HOLE;
++    vector<char> url, name, type, bytes;
++    char origin[600];
++    amb_span o = { 0, 0 };
++    if (h->page && h->page < h->nt->resource_len) o = h->nt->resource[h->page].origin;
++    if (o.len) snprintf(origin, sizeof origin, "%.*s", (int)o.len, text_ptr(h->nt, o));
++    else snprintf(origin, sizeof origin, "null");
++    js_str_to_utf8(vm, jv_idx(id), &name);
++    append_range(url, "blob:", 5);
++    append_range(url, origin, strlen(origin));
++    push(url, '/');
++    append_range(url, data(name), len(name));
++    push(url, 0);
++    js_str_to_utf8(vm, jv_idx(idl_field(vm, b, Blob_type)), &type);
++    push(type, 0);
++    sh_blob_bytes(vm, b, &bytes);
++    jv before = idl_field(vm, b, KEPT_blob_record);
++    uint32_t same = 0;
++    if (jv_is_num(before)) same = (uint32_t)jv_dbl(before);
++    uint32_t r = net_blob_add(h->nt, data(url), origin, data(type), data(bytes), len(bytes), same);
++    idl_set_field(vm, b, KEPT_blob_record, jv_num(r));
++    return jv_str(js_str_utf8(vm, data(url), len(url) - 1));
++}
++
++void sh_object_url_off(js_vm *vm, uint32_t s) {
++    vector<char> url;
++    js_str_to_utf8(vm, s, &url);
++    net_blob_off(vm->host->nt, data(url), len(url));
++}
 diff --git a/src/script/performance.c b/src/script/performance.c
 new file mode 100644
-index 0000000..cc26a84
+index 0000000..64ebb28
 --- /dev/null
 +++ b/src/script/performance.c
 @@ -0,0 +1,996 @@
@@ -4104,7 +4582,7 @@ index 0000000..cc26a84
 +        o[i] = js_get(vm, init, js_atom_ascii(vm, members[i]));
 +        if (vm->throwing) return JV_HOLE;
 +        if (o[i] == JV_UNDEF) continue;
-+        if (i == 2 && !sh_sequence(vm, o[i], list, SH_STRINGS, "Failed to read the 'entryTypes' property from 'PerformanceObserverInit': ")) return JV_HOLE;
++        if (i == 2 && !sh_sequence(vm, o[i], list, SQ_STRINGS, "Failed to read the 'entryTypes' property from 'PerformanceObserverInit': ")) return JV_HOLE;
 +        if (i == 3 && !(type = sh_to_string(vm, o[i]))) return JV_HOLE;
 +    }
 +    int buffered = js_truthy(vm, o[0]);
@@ -4341,10 +4819,10 @@ index 0000000..cc26a84
 +}
 diff --git a/src/script/scheduler.c b/src/script/scheduler.c
 new file mode 100644
-index 0000000..44800a9
+index 0000000..b63b839
 --- /dev/null
 +++ b/src/script/scheduler.c
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,331 @@
 +/* src/script/scheduler.c -- scheduler.postTask() and yield(), TaskController and TaskSignal (WICG scheduling-apis; Phase
 +   12at, item 3).
 +
@@ -4377,8 +4855,9 @@ index 0000000..44800a9
 +jv script_events_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
 +
 +/* a task's places: its callback (undefined: a yield), its promise, the signal that ends it, its priority or the signal that has
-+   it, whether it has begun or ended, the priority its place in the queue is of, the function its signal calls */
-+enum { SC_FN, SC_PROMISE, SC_SIGNAL, SC_BY, SC_DONE, SC_AS, SC_ABORT, SC_N };
++   it, whether it has begun or ended, the priority its place in the queue is of, the function its signal calls, its timer's
++   place among the page's */
++enum { SC_FN, SC_PROMISE, SC_SIGNAL, SC_BY, SC_DONE, SC_AS, SC_ABORT, SC_TIMER, SC_N };
 +enum { SC_BLOCKING = 1, SC_VISIBLE, SC_BACKGROUND };
 +
 +/* ---- priorities ---- */
@@ -4432,11 +4911,15 @@ index 0000000..44800a9
 +    if (p == SC_VISIBLE) return on ? -1 : vm->task;
 +    return vm->now + (on ? 0.1 : 0.2);
 +}
++static void sc_timer(js_vm *vm, uint32_t task, double delay, jv fn) {
++    sh_task_call(vm, delay, fn, jv_obj(task));
++    js_array_set(vm, task, SC_TIMER, jv_num((double)(len(vm->timers) - 1)));
++}
 +static void sc_queue(js_vm *vm, uint32_t task) {
 +    int p = sc_of(vm, js_array_get(vm, task, SC_BY));
 +    double due = sc_moment(vm, p, js_array_get(vm, task, SC_FN) == JV_UNDEF);
 +    js_array_set(vm, task, SC_AS, jv_num(p));
-+    sh_task_call(vm, 0, sc_native(vm, KEPT_sched_run, NATIVE_sched_run), jv_obj(task));
++    sc_timer(vm, task, 0, sc_native(vm, KEPT_sched_run, NATIVE_sched_run));
 +    vm->timers[len(vm->timers) - 1].due = due;
 +}
 +/* the task a timer of the queue is for, 0 when it is another's */
@@ -4499,7 +4982,8 @@ index 0000000..44800a9
 +    if (js_array_get(vm, task, SC_DONE) != JV_UNDEF) return;
 +    js_array_set(vm, task, SC_DONE, JV_TRUE);
 +    jv run = idl_field(vm, vm->global, KEPT_sched_run), due = idl_field(vm, vm->global, KEPT_sched_due);
-+    for (size_t i = 0; i < len(vm->timers); i++) if (sc_task(vm, vm->timers[i], run, due) == task) vm->timers[i].live = 0;
++    size_t i = (size_t)jv_dbl(js_array_get(vm, task, SC_TIMER));
++    if (i < len(vm->timers) && sc_task(vm, vm->timers[i], run, due) == task) vm->timers[i].live = 0;
 +    js_promise_settle(vm, jv_idx(js_array_get(vm, task, SC_PROMISE)), 1, why);
 +}
 +
@@ -4511,9 +4995,9 @@ index 0000000..44800a9
 +        return jv_obj(p);
 +    }
 +    task = js_array_new(vm, 0);
-+    jv places[SC_N] = { fn, jv_obj(p), signal, by, JV_UNDEF, JV_UNDEF, JV_UNDEF };
++    jv places[SC_N] = { fn, jv_obj(p), signal, by, JV_UNDEF, JV_UNDEF, JV_UNDEF, JV_UNDEF };
 +    for (int i = 0; i < SC_N; i++) js_array_push(vm, task, places[i]);
-+    if (delay > 0) sh_task_call(vm, delay, sc_native(vm, KEPT_sched_due, NATIVE_sched_due), jv_obj(task));
++    if (delay > 0) sc_timer(vm, task, delay, sc_native(vm, KEPT_sched_due, NATIVE_sched_due));
 +    else sc_queue(vm, task);
 +    if (s) {
 +        uint32_t f = idl_native(vm, NATIVE_sched_abort, jv_obj(task));

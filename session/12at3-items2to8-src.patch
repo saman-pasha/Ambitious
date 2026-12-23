@@ -1,23 +1,23 @@
 diff --git a/Makefile b/Makefile
-index 2d4b331..f4dc5c2 100644
+index 78f442f..34fe651 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -29,10 +29,11 @@ GEN := include/amb.pl include/amb.pl.h prolog/amb/gen_c.pl prolog/amb/contract.p
  
  # the units of the engine: the runtime, then each module's own; the tests link
  # these, and the command adds the shell's own
--UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms html/place css/css css/nesting css/cssom css/cssom_decl css/cssmath css/media css/tableattr layout/layout layout/linebreak layout/ratio layout/floats layout/tablerows paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/net a11y/a11y \
-+UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms html/place css/css css/nesting css/cssom css/cssom_decl css/cssmath css/media css/tableattr layout/layout layout/linebreak layout/ratio layout/floats layout/tablerows paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/jar net/net a11y/a11y \
+-UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms html/place css/css css/nesting css/cssom css/cssom_decl css/cssmath css/media css/tableattr layout/layout layout/linebreak layout/ratio layout/floats layout/tablerows layout/measure paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/net a11y/a11y \
++UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms html/place css/css css/nesting css/cssom css/cssom_decl css/cssmath css/media css/tableattr layout/layout layout/linebreak layout/ratio layout/floats layout/tablerows layout/measure paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/jar net/blobs net/net a11y/a11y \
           js/vm js/compile js/builtins js/regexp js/normalize js/proxy js/typed js/bigint js/intl js/intl_data js/intl_tz js/tz_data js/module js/gc js/stack js/json js/fromasync script/script script/view script/cors script/fetch script/input script/observe \
           script/custom script/window script/frames script/cssom script/events script/exception script/abort script/idl script/idl_table script/reflect script/elements \
 -         script/platform script/idle script/policy script/hit script/iterate script/fonts shell/frame
 +         script/platform script/idle script/policy script/hit script/iterate script/fonts \
-+         script/cookies script/clone script/crypto script/cssns script/performance script/agent script/scheduler script/trusted script/locks script/blob shell/frame
++         script/cookies script/clone script/crypto script/cssns script/performance script/agent script/scheduler script/trusted script/locks script/blob script/objecturl script/multipart script/clipboard shell/frame
  OBJS := $(UNITS:%=build/obj/%.o)
  # the system libraries the units link with: OpenSSL's, for https: (src/net/net.c);
  # the tests' links take them after the units
 diff --git a/contracts/net.pl b/contracts/net.pl
-index 172ab98..b9df4fb 100644
+index 172ab98..2d27a19 100644
 --- a/contracts/net.pl
 +++ b/contracts/net.pl
 @@ -172,20 +172,22 @@ net_contract(record(frame, [
@@ -54,7 +54,7 @@ index 172ab98..b9df4fb 100644
  net_contract(record(cookie, [
      field(name,       span(text)),
      field(value,      span(text)),           % never a fact: a value may be a secret
-@@ -197,17 +199,27 @@ net_contract(record(cookie, [
+@@ -197,17 +199,32 @@ net_contract(record(cookie, [
      field(same_site,  enum(same_site)),
      field(persistent, bool),                 % it has an expiry, and is kept in the jar's file
      field(expires,    i64),                  % that expiry, seconds since the epoch, at most 400 days on
@@ -82,9 +82,34 @@ index 172ab98..b9df4fb 100644
 +%% at the top, and whether a document from there down is of another
 +net_contract(record(keeping, [field(jar, span(text)), field(cache, span(text)), field(dirty, bool), field(top, span(text)),
 +    field(cross, bool)])).
++
++%% a blob: URL that a script of the page made (URL.createObjectURL, src/net/blobs.c): the origin of the page that made it,
++%% the blob's type and its bytes, which a request for the URL gets; whether it was taken back
++net_contract(record(blob, [field(url, span(text)), field(origin, span(text)), field(type, span(text)), field(body, span(bytes)),
++    field(revoked, bool)])).
  
  net_contract(handle(resource, rs)).
  net_contract(handle(hop, hp)).
+@@ -215,16 +232,18 @@ net_contract(handle(cookie, ck)).
+ net_contract(handle(sent, sn)).
+ net_contract(handle(keeping, kp)).
+ net_contract(handle(frame, fm)).
++net_contract(handle(blob, bb)).
+ 
+ %% ---- OWNERSHIP --------------------------------------------------------------
+ 
+-net_contract(store(loader, [table(resource), table(hop), table(cookie), table(sent), table(keeping), table(frame), pool(text), pool(bytes)])).
++net_contract(store(loader, [table(resource), table(hop), table(cookie), table(sent), table(keeping), table(frame), table(blob), pool(text), pool(bytes)])).
+ net_contract(owns(loader, frame, store)).
+ net_contract(owns(loader, resource, store)).
+ net_contract(owns(loader, hop, store)).
+ net_contract(owns(loader, cookie, store)).
+ net_contract(owns(loader, sent, store)).
+ net_contract(owns(loader, keeping, store)).
++net_contract(owns(loader, blob, store)).
+ 
+ %% ---- OPERATIONS -------------------------------------------------------------
+ 
 diff --git a/prolog/amb/rules/net.pl b/prolog/amb/rules/net.pl
 index af2ab8d..3dc3497 100644
 --- a/prolog/amb/rules/net.pl
@@ -105,10 +130,10 @@ index af2ab8d..3dc3497 100644
  %% the outcomes that do not say why by themselves: their diagnostic adds the reason
  %% (net_failure/2 has every failure's)
 diff --git a/src/css/css.c b/src/css/css.c
-index 5076847..d209c2f 100644
+index 56c1eab..a147adc 100644
 --- a/src/css/css.c
 +++ b/src/css/css.c
-@@ -4161,20 +4161,24 @@ static int css_value_broken(const char *v, size_t n, size_t end) {
+@@ -4229,20 +4229,24 @@ static int css_value_broken(const char *v, size_t n, size_t end) {
      }
      return 0;
  }
@@ -144,7 +169,7 @@ index 5076847..d209c2f 100644
      size_t vs = css_skip_ws(val, vn, 0);
      val += vs;
      vn -= vs;
-@@ -4570,32 +4574,50 @@ static int css_selector_ok(const char *s, size_t n, int depth, int has) {
+@@ -4657,32 +4661,50 @@ static int css_selector_ok(const char *s, size_t n, int depth, int has) {
  }
  
  static int css_supports(const char *s, size_t n, int depth);
@@ -215,7 +240,7 @@ index 5076847..d209c2f 100644
  }
  
  static int css_supports(const char *s, size_t n, int depth) {
-@@ -4629,6 +4651,41 @@ static int css_supports(const char *s, size_t n, int depth) {
+@@ -4716,6 +4738,41 @@ static int css_supports(const char *s, size_t n, int depth) {
      return k % 2 == 1 ? v : 0;
  }
  
@@ -257,7 +282,7 @@ index 5076847..d209c2f 100644
  /* ---- @layer (CSS Cascade 5) ---- */
  
  /* the tree the sheets being read are in (CSS Scoping 1): a shadow root's node and its depth; 0, the document. A name a
-@@ -9408,8 +9465,8 @@ static int css_syntax_type(const char *ty, size_t tn, const char *p, size_t pn,
+@@ -9567,8 +9624,8 @@ static int css_syntax_type(const char *ty, size_t tn, const char *p, size_t pn,
  }
  
  /* a registered property's syntax (the text of its string) is valid: * alone, or its
@@ -268,7 +293,7 @@ index 5076847..d209c2f 100644
  static int css_syntax_ok(const char *syn, size_t sn) {
      static const char *const types = "length number percentage length-percentage color image url integer angle time resolution "
                                       "transform-function transform-list custom-ident string";
-@@ -9426,15 +9483,19 @@ static int css_syntax_ok(const char *syn, size_t sn) {
+@@ -9585,15 +9642,19 @@ static int css_syntax_ok(const char *syn, size_t sn) {
          if (syn[ca] == '<') {
              if (cb - ca < 3 || syn[cb - 1] != '>' || cb - ca - 2 >= 24) return 0;
              char w[24];
@@ -292,7 +317,7 @@ index 5076847..d209c2f 100644
  }
  
  /* a registered property's value v (its var()s replaced) against its syntax syn: 1 when a
-@@ -9507,11 +9568,42 @@ static uint32_t css_regprop_of(const css_style *s, uint32_t name) {
+@@ -9666,11 +9727,42 @@ static uint32_t css_regprop_of(const css_style *s, uint32_t name) {
      return best;
  }
  
@@ -340,7 +365,7 @@ index 5076847..d209c2f 100644
  static int css_property_rule(css_style *s, const css_pctx *cx, const char *pre, size_t pn, const char *blk, size_t bn) {
      size_t a = css_skip_ws(pre, pn, 0), b = pn;
      while (b > a && css_ws(pre[b - 1])) b--;
-@@ -9541,26 +9633,11 @@ static int css_property_rule(css_style *s, const css_pctx *cx, const char *pre,
+@@ -9700,26 +9792,11 @@ static int css_property_rule(css_style *s, const css_pctx *cx, const char *pre,
          }
          i = e + 1;
      }
@@ -370,10 +395,10 @@ index 5076847..d209c2f 100644
      s->regprop[h.index].name = names_intern(s, pre + a, b - a);
      s->regprop[h.index].syntax = text_add(s, syn, sn);
 diff --git a/src/css/css.h b/src/css/css.h
-index efdcd95..5faa00d 100644
+index 7e1b962..bb6b587 100644
 --- a/src/css/css.h
 +++ b/src/css/css.h
-@@ -49,6 +49,16 @@ void css_set_scripting(int on);
+@@ -54,6 +54,16 @@ void css_set_scripting(int on);
  /* a script's selector list against the element x (src/script): 1 when x matches */
  int css_selector_matches(const dom_document *d, uint32_t x, uint32_t scope, const char *s, size_t n);
  
@@ -460,18 +485,19 @@ index 093ff84..f76d967 100644
 +    return o;
 +}
 diff --git a/src/net/net.c b/src/net/net.c
-index 45d6ea2..e9318c6 100644
+index 45d6ea2..e4affb3 100644
 --- a/src/net/net.c
 +++ b/src/net/net.c
-@@ -140,6 +140,7 @@
+@@ -140,6 +140,8 @@
  amb_interface(dom);
  amb_implementation(net);
  #include "ask.h"
 +#include "jar.h"
++#include "blobs.h"
  #include "cors.h"
  #include "../css/media.h"
  
-@@ -1040,11 +1041,15 @@ static net_outcome net_parse_response(const char *p, size_t n, int *status, vect
+@@ -1040,11 +1042,15 @@ static net_outcome net_parse_response(const char *p, size_t n, int *status, vect
  
  /* ---- the clock and dates ---- */
  
@@ -490,7 +516,7 @@ index 45d6ea2..e9318c6 100644
  
  /* the days from 1970-01-01 to a date of the proleptic Gregorian calendar */
  static int64_t net_days_from_civil(int64_t y, int64_t m, int64_t d) {
-@@ -1142,12 +1147,26 @@ static const char *const net_suffixes2[] = {
+@@ -1142,12 +1148,26 @@ static const char *const net_suffixes2[] = {
  };
  
  /* a domain that is a public suffix: one label, or one of the list's two */
@@ -518,7 +544,7 @@ index 45d6ea2..e9318c6 100644
  /* a URL's site, the scheme and the registrable domain (an address, or one label,
     for itself), serialized: https://example.com; null for an opaque URL */
  static void net_site_of(const net_url *u, char *out, size_t cap) {
-@@ -1156,17 +1175,8 @@ static void net_site_of(const net_url *u, char *out, size_t cap) {
+@@ -1156,17 +1176,8 @@ static void net_site_of(const net_url *u, char *out, size_t cap) {
      net_bare_host(u->host, host, sizeof host);
      size_t hn = strlen(host);
      if (hn && host[hn - 1] == '.') host[--hn] = 0;
@@ -538,7 +564,7 @@ index 45d6ea2..e9318c6 100644
  }
  
  /* whether a request for u, from a page at pu, is same-site (5.2): their sites the same */
-@@ -1184,35 +1194,9 @@ int net_url_site(const char *url, char *out, size_t cap) {
+@@ -1184,35 +1195,9 @@ int net_url_site(const char *url, char *out, size_t cap) {
      return 1;
  }
  
@@ -577,7 +603,7 @@ index 45d6ea2..e9318c6 100644
  
  static int net_ci_prefix(const char *s, size_t n, const char *p) {
      size_t pn = strlen(p);
-@@ -1221,244 +1205,59 @@ static int net_ci_prefix(const char *s, size_t n, const char *p) {
+@@ -1221,244 +1206,59 @@ static int net_ci_prefix(const char *s, size_t n, const char *p) {
      return 1;
  }
  static int net_ci_is(const char *s, size_t n, const char *w) { return strlen(w) == n && net_ci_prefix(s, n, w); }
@@ -851,7 +877,7 @@ index 45d6ea2..e9318c6 100644
          int had = 0;
          for (uint32_t q = 1; q < l->sent_len && !had; q++) if (l->sent[q].live && l->sent[q].resource == r && l->sent[q].cookie == c) had = 1;
          if (!had) {
-@@ -1467,123 +1266,6 @@ static void net_cookie_header(net_loader *l, const net_url *u, int same, uint32_
+@@ -1467,123 +1267,6 @@ static void net_cookie_header(net_loader *l, const net_url *u, int same, uint32_
              l->sent[sh.index].cookie = c;
          }
      }
@@ -975,7 +1001,7 @@ index 45d6ea2..e9318c6 100644
  }
  
  net_status net_keep(net_loader *l, const char *jar, size_t jar_len, const char *cache, size_t cache_len) {
-@@ -1594,7 +1276,7 @@ net_status net_keep(net_loader *l, const char *jar, size_t jar_len, const char *
+@@ -1594,7 +1277,7 @@ net_status net_keep(net_loader *l, const char *jar, size_t jar_len, const char *
      if (jar_len) {
          char path[1100];
          snprintf(path, sizeof path, "%.*s", (int)jar_len, jar);
@@ -984,7 +1010,7 @@ index 45d6ea2..e9318c6 100644
      }
      l->revision++;
      return NET_OK;
-@@ -2465,7 +2147,8 @@ typedef struct net_job {
+@@ -2465,7 +2148,8 @@ typedef struct net_job {
      size_t sent, sent_n;           /* the request's body, in the arena */
      size_t hdrs, hdrs_n;           /* the caller's header lines, in the arena */
      uint32_t priority, incremental;   /* Chromium's priority for it: 0 (highest) to 4; RFC 9218's i */
@@ -994,7 +1020,86 @@ index 45d6ea2..e9318c6 100644
      net_outcome out;
      int status;
      net_route rt;
-@@ -4299,8 +3982,7 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
+@@ -4149,11 +3833,12 @@ static int net_job_rules(net_job *j, const net_url *page, vector<char> *arena) {
+     }
+     net_origin_text(u, o, sizeof o);
+     int cross = strcmp(o, "null") == 0 || strcmp(o, j->origin) != 0;
+-    if (j->ask.mode == NET_MODE_SAME_ORIGIN && cross && !inline_data) {
++    if (inline_data || blob) cross = 0;
++    if (j->ask.mode == NET_MODE_SAME_ORIGIN && cross) {
+         net_job_refuse(j, NET_CORS_SAME_ORIGIN_MODE, "", 0, 0, arena);
+         return 0;
+     }
+-    if (j->ask.mode != NET_MODE_NAVIGATE && cross && !inline_data && j->tainting == NET_TAINTING_BASIC)
++    if (j->ask.mode != NET_MODE_NAVIGATE && cross && j->tainting == NET_TAINTING_BASIC)
+         j->tainting = j->ask.mode == NET_MODE_CORS ? NET_TAINTING_CORS : NET_TAINTING_OPAQUE;
+     int site = net_fetch_site(u, page);
+     if (page && strcmp(j->origin, "null") == 0) site = 3;
+@@ -4252,7 +3937,44 @@ static int net_job_route(net_job *j) {
+     return 1;
+ }
+ 
+-/* its next hop begun: its rules held (net_job_rules); a file: or data: URL read; a scheme not
++/* a blob: URL's answer (Fetch's scheme fetch; blobs.h): the bytes its page gave it, or the part a Range asks for, to a GET
++   alone; an element's request finds one that was taken back since its src was set */
++static void net_job_blob(net_loader *l, net_job *j, vector<char> *arena) {
++    char url[8192], line[200];
++    size_t un = net_url_text(&j->u, url, sizeof url), from = 0, n;
++    uint32_t b = net_blob_find(l, url, un, j->origin, l->resource[j->r].elem.index != 0);
++    if (!b) { net_job_end(j, NET_OUTCOME_NO_SUCH_FILE, "no such blob"); return; }
++    if (strcmp(j->meth, "GET") != 0) { net_job_end(j, NET_OUTCOME_MALFORMED, "a blob: URL answers a GET alone"); return; }
++    amb_span body = l->blob[b].body, t = l->blob[b].type;
++    vector<char> head;
++    n = body.len;
++    j->status = 200;
++    if (net_header(data(*arena) + j->hdrs, j->hdrs_n, "range", line, sizeof line)) {
++        if (!net_blob_range(line, strlen(line), body.len, &from, &n)) { net_job_end(j, NET_OUTCOME_MALFORMED, "no such part of the blob"); return; }
++        j->status = 206;
++    }
++    snprintf(line, sizeof line, "HTTP/1.1 %d OK\r\nContent-Length: %zu\r\n", j->status, n);
++    append_range(head, line, strlen(line));
++    if (j->status == 206) {
++        snprintf(line, sizeof line, "Content-Range: bytes %zu-%zu/%u\r\n", from, from + n - 1, body.len);
++        append_range(head, line, strlen(line));
++    }
++    if (t.len) {
++        append_range(head, "Content-Type: ", 14);
++        append_range(head, text_ptr(l, t), t.len);
++        append_range(head, "\r\n", 2);
++    }
++    j->head = len(*arena);
++    j->head_n = len(head);
++    append_range(arena, data(head), len(head));
++    net_type_of_head(data(head), len(head), j->type, sizeof j->type, j->charset, sizeof j->charset);
++    j->body = len(*arena);
++    j->body_n = n;
++    append_range(arena, (const char *)bytes_ptr(l, body) + from, n);
++    j->out = NET_OUTCOME_OK;
++}
++
++/* its next hop begun: its rules held (net_job_rules); a file: or data: URL read, a blob: one found; a scheme not
+    fetched here refused; its preflight, when it wants one; else the cache's copy taken, no
+    request made -- each the fetch's end but the preflight. Else its request made (its Cookie, a
+    stale copy's validators) for its exchange: 1 */
+@@ -4279,11 +4001,14 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
+         append_range(arena, data(body), len(body));
+         return 0;
+     }
++    if (strcmp(u->scheme, "blob") == 0) {
++        net_job_blob(l, j, arena);
++        return 0;
++    }
+     if (strcmp(u->scheme, "http") != 0 && strcmp(u->scheme, "https") != 0) {
+         char why[200];
+-        int blob = strcmp(u->scheme, "blob") == 0;
+-        snprintf(why, sizeof why, blob ? "no such blob" : "%s: is not a scheme fetched here", u->scheme);
+-        net_job_end(j, blob ? NET_OUTCOME_NO_SUCH_FILE : NET_OUTCOME_UNSUPPORTED_SCHEME, why);
++        snprintf(why, sizeof why, "%s: is not a scheme fetched here", u->scheme);
++        net_job_end(j, NET_OUTCOME_UNSUPPORTED_SCHEME, why);
+         return 0;
+     }
+     net_url_text(u, j->here, sizeof j->here);
+@@ -4299,8 +4024,7 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
              net_job_end(j, NET_OUTCOME_CACHE_MISS, "only the cache was asked, and it has no copy");
              return 0;
          }
@@ -1004,7 +1109,7 @@ index 45d6ea2..e9318c6 100644
          /* the compression dictionary it offers, if one is kept for it */
          j->dict = 0;
          j->dict_kept = 0;
-@@ -4311,7 +3993,7 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
+@@ -4311,7 +4035,7 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
              snprintf(j->dict_sf, sizeof j->dict_sf, "%s", net_dicts[dk].sf);
              snprintf(j->dict_id, sizeof j->dict_id, "%s", net_dicts[dk].f.id);
          }
@@ -1013,7 +1118,7 @@ index 45d6ea2..e9318c6 100644
          char vv[1024];
          if (j->cached && net_header(data(*arena) + j->c_head, j->c_head_n, "etag", vv, sizeof vv)) net_line(&valid, "If-None-Match", vv);
          if (j->cached && net_header(data(*arena) + j->c_head, j->c_head_n, "last-modified", vv, sizeof vv)) net_line(&valid, "If-Modified-Since", vv);
-@@ -4533,7 +4215,7 @@ static void net_job_answer(net_loader *l, net_job *j, const net_url *page, vecto
+@@ -4533,7 +4257,7 @@ static void net_job_answer(net_loader *l, net_job *j, const net_url *page, vecto
          return;
      }
      for (int32_t p = j->x_first; p >= 0; p = (*pieces)[p].next) append_range(body, data(*arena) + (*pieces)[p].off, (*pieces)[p].len);
@@ -1022,7 +1127,7 @@ index 45d6ea2..e9318c6 100644
      if (j->status == 304 && j->cached) {
          net_job_revalidated(j, &head, arena);
          return;
-@@ -4735,7 +4417,7 @@ net_resource_h net_fetch_as(net_loader *l, const char *url, size_t url_len, net_
+@@ -4735,7 +4459,7 @@ net_resource_h net_fetch_as(net_loader *l, const char *url, size_t url_len, net_
      const net_url *asker = 0;
      if (has_page) asker = &page;
      uint32_t r = net_get_by(l, data(u), kind, ask, has_page ? from : 0, none, asker, &net_tls_proc, method, sent, sent_n, hdrs, hdrs_n, referrer);
@@ -1031,7 +1136,7 @@ index 45d6ea2..e9318c6 100644
      l->revision++;
      return resource_handle(l, r);
  }
-@@ -5298,7 +4980,7 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
+@@ -5298,7 +5022,7 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
              l->resource[fetched].source = node_handle(doc, pt.source);
          }
      }
@@ -1174,6 +1279,23 @@ index fac28ec..bde0733 100644
      return 0;
  }
  void script_abort_held(js_vm *vm, const uint8_t *live, vector<jv> *out) {
+diff --git a/src/script/cors.c b/src/script/cors.c
+index d1bf270..b343fc7 100644
+--- a/src/script/cors.c
++++ b/src/script/cors.c
+@@ -122,9 +122,10 @@ static void sc_refusal(js_vm *vm, uint32_t res, const char *what) {
+ static const char *sc_malformed(const net_loader *l, uint32_t res) {
+     static const char *const words[] = { "a data: URL", "net::ERR_INVALID_URL", "the server sent nothing", "net::ERR_EMPTY_RESPONSE",
+         "the body ended", "net::ERR_CONTENT_LENGTH_MISMATCH", "a chunk's size", "net::ERR_INVALID_CHUNKED_ENCODING",
+-        "the chunks ended", "net::ERR_INCOMPLETE_CHUNKED_ENCODING", "the response has no HTTP", "net::ERR_INVALID_HTTP_RESPONSE" };
++        "the chunks ended", "net::ERR_INCOMPLETE_CHUNKED_ENCODING", "the response has no HTTP", "net::ERR_INVALID_HTTP_RESPONSE",
++        "a blob: URL answers", "net::ERR_METHOD_NOT_SUPPORTED", "no such part", "net::ERR_REQUEST_RANGE_NOT_SATISFIABLE" };
+     amb_span why = l->resource[res].reason;
+-    for (int i = 0; i < 12; i += 2) {
++    for (int i = 0; i < 16; i += 2) {
+         size_t n = strlen(words[i]);
+         if (why.len >= n && memcmp(text_ptr(l, why), words[i], n) == 0) return words[i + 1];
+     }
 diff --git a/src/script/cssom.c b/src/script/cssom.c
 index a10e3b8..b9120aa 100644
 --- a/src/script/cssom.c
@@ -1237,7 +1359,7 @@ index 5bd5e97..713367e 100644
          uint32_t e = js_error_new(vm, vm->type_error_proto, js_str_ascii(vm, "Failed to fetch"));
          js_promise_settle(vm, q.obj, 1, jv_obj(e));
 diff --git a/src/script/frames.c b/src/script/frames.c
-index 9a9a930..bdfde3e 100644
+index 9a9a930..a8ca3e6 100644
 --- a/src/script/frames.c
 +++ b/src/script/frames.c
 @@ -32,13 +32,12 @@
@@ -1330,7 +1452,7 @@ index 9a9a930..bdfde3e 100644
 +    if (vm->throwing) return 0;
 +    if (t != JV_UNDEF) {
 +        *list = js_array_new(vm, 0);
-+        if (!sh_sequence(vm, t, *list, SH_OBJECTS, before)) return 0;
++        if (!sh_sequence(vm, t, *list, SQ_OBJECTS, before)) return 0;
 +    }
 +    if (options) {
 +        jv origin = JV_UNDEF;
@@ -1490,7 +1612,7 @@ index 9a9a930..bdfde3e 100644
  
  /* the window's frames, by their place in the document and by their names */
 diff --git a/src/script/host.h b/src/script/host.h
-index 6036dbe..a1a24dd 100644
+index 6036dbe..6082efb 100644
 --- a/src/script/host.h
 +++ b/src/script/host.h
 @@ -153,9 +153,15 @@ uint32_t script_signal(js_vm *vm, jv v);
@@ -1538,7 +1660,7 @@ index 6036dbe..a1a24dd 100644
 +void script_cookies_changed(js_vm *vm);
 +/* src/script/iterate.c: v as a sequence of objects, of strings, or of whatever it has, each pushed onto the array arr; before,
 +   what a refusal says first. 0 when it threw */
-+enum { SH_OBJECTS, SH_STRINGS, SH_VALUES };
++enum { SQ_OBJECTS, SQ_STRINGS, SQ_VALUES };
 +int sh_sequence(js_vm *vm, jv v, uint32_t arr, int what, const char *before);
 +/* src/script/clone.c: a table of numbers by numbers (0: none) */
 +uint32_t sh_ids_get(const sh_ids *m, uint32_t key);
@@ -1558,10 +1680,10 @@ index 6036dbe..a1a24dd 100644
  jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled);
  /* the input unit's host tasks: hashchange, a form's planned navigation */
 diff --git a/src/script/idl.c b/src/script/idl.c
-index 246deef..fd4bab2 100644
+index e54b48c..0bcaa8b 100644
 --- a/src/script/idl.c
 +++ b/src/script/idl.c
-@@ -312,9 +312,6 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
+@@ -315,9 +315,6 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
      push(t, 0);
      return sh_dom_error(vm, name, data(t));
  }
@@ -1667,7 +1789,7 @@ index ead0d40..263c46e 100644
      if (kind == SCRIPT_ACT_CLICK || kind == SCRIPT_ACT_DBLCLICK) ok = sh_is_elem(h->d, x) && si_click(vm, x, kind == SCRIPT_ACT_DBLCLICK ? 2 : 1);
      else if (kind == SCRIPT_ACT_FOCUS) { ok = sh_is_elem(h->d, x); if (ok) script_focus(vm, x); }
 diff --git a/src/script/iterate.c b/src/script/iterate.c
-index c6660ab..7394405 100644
+index c6660ab..4182e22 100644
 --- a/src/script/iterate.c
 +++ b/src/script/iterate.c
 @@ -80,3 +80,28 @@ jv sh_for_each(js_vm *vm, uint32_t iface, uint32_t o, jv fn, jv self) {
@@ -1688,10 +1810,10 @@ index c6660ab..7394405 100644
 +    }
 +    jv it = js_iter_of(vm, v);
 +    while (!vm->throwing && js_iter_step(vm, jv_idx(it), &x)) {
-+        if (what == SH_STRINGS) {
++        if (what == SQ_STRINGS) {
 +            uint32_t s = sh_to_string(vm, x);
 +            if (s) js_array_push(vm, arr, jv_str(s));
-+        } else if (what == SH_VALUES || jv_is_obj(x)) js_array_push(vm, arr, x);
++        } else if (what == SQ_VALUES || jv_is_obj(x)) js_array_push(vm, arr, x);
 +        else {
 +            snprintf(m, sizeof m, "%sFailed to convert value to 'object'.", before);
 +            idl_throw(vm, m);
@@ -1700,7 +1822,7 @@ index c6660ab..7394405 100644
 +    return !vm->throwing;
 +}
 diff --git a/src/script/platform.c b/src/script/platform.c
-index cd6881a..df49587 100644
+index cd6881a..52b0eb6 100644
 --- a/src/script/platform.c
 +++ b/src/script/platform.c
 @@ -166,7 +166,7 @@ static jv pf_option_index(js_vm *vm, uint32_t x) {
@@ -1730,7 +1852,7 @@ index cd6881a..df49587 100644
 +static const pf_secured pf_secrets[] = {
 +    { 0, "cookieStore" }, { 0, "CookieStore" }, { 0, "CookieChangeEvent" }, { 0, "StorageManager" }, { 0, "LockManager" }, { 0, "Lock" },
 +    { IDL_Crypto, "randomUUID" }, { IDL_Navigator, "deviceMemory" }, { IDL_Navigator, "userAgentData" }, { IDL_Navigator, "storage" },
-+    { IDL_Navigator, "locks" } };
++    { IDL_Navigator, "locks" }, { IDL_Navigator, "clipboard" }, { 0, "Clipboard" }, { 0, "ClipboardItem" } };
 +void script_secure_off(js_vm *vm, uint32_t iface) {
 +    if (pf_secure(vm)) return;
 +    for (size_t i = 0; i < sizeof pf_secrets / sizeof pf_secrets[0]; i++)
@@ -2205,7 +2327,7 @@ index c945c32..40ccee7 100644
      if (scripts && f->state == SH_FRAME_LOADED) script_run_parse(&fs->vm[i]);
      else if (allowed && f->state == SH_FRAME_LOADED) {
 diff --git a/tools/bench/platform-references.sh b/tools/bench/platform-references.sh
-index 18cd354..b03216e 100644
+index 18cd354..ee55a1b 100644
 --- a/tools/bench/platform-references.sh
 +++ b/tools/bench/platform-references.sh
 @@ -1,8 +1,8 @@
@@ -2227,7 +2349,7 @@ index 18cd354..b03216e 100644
  wrote() { cp "$work/out" "$pages/$1.chromium" && echo "wrote $1.chromium"; }
 -for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit; do
 +for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit platform-clone platform-marks platform-css \
-+    platform-scheduler platform-trusted platform-locks platform-blob; do
++    platform-scheduler platform-trusted platform-locks platform-blob platform-clipboard; do
    asked "$p" || continue
    node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" | grep -v '^Failed to load resource: net::ERR_FILE_NOT_FOUND$\|^Failed to decode downloaded font: \|^OTS parsing error: ' > "$work/out"
    wrote "$p"

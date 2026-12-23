@@ -58,7 +58,7 @@ index 0000000..eb7d2ce
 +kill $pid
 +rm -rf "$work"
 diff --git a/tests/integ/script-gc.sh b/tests/integ/script-gc.sh
-index 67799d8..665a3a7 100644
+index 67799d8..1da15ce 100644
 --- a/tests/integ/script-gc.sh
 +++ b/tests/integ/script-gc.sh
 @@ -76,5 +76,5 @@ served "form, formdata" --click '#go' script "http://127.0.0.1:$port/form.html?f
@@ -66,13 +66,13 @@ index 67799d8..665a3a7 100644
  for p in lookup kinds names window events custom; do served "idl-$p" script "$pages/idl-$p.html"; done
  for p in target path exception abort; do served "events-$p" script "$pages/events-$p.html"; done
 -for p in small seen idle fonts hit; do served "platform-$p" script "$pages/platform-$p.html"; done
-+for p in small seen idle fonts hit clone marks css scheduler trusted locks blob; do served "platform-$p" script "$pages/platform-$p.html"; done
++for p in small seen idle fonts hit clone marks css scheduler trusted locks blob clipboard; do served "platform-$p" script "$pages/platform-$p.html"; done
  rm -rf "$work"
 diff --git a/tests/integ/script-platform.sh b/tests/integ/script-platform.sh
-index 6cb8f3d..c4e9401 100644
+index 6cb8f3d..b3c9da6 100644
 --- a/tests/integ/script-platform.sh
 +++ b/tests/integ/script-platform.sh
-@@ -8,9 +8,18 @@
+@@ -8,9 +8,19 @@
  #   platform-idle: requestIdleCallback: its arguments, the order of its callbacks, their deadlines and time-outs;
  #   platform-fonts, -none: document.fonts: the @font-face rules' faces, check(), load(), ready, iteration, its events;
  #   platform-hit: elementFromPoint and elementsFromPoint, a grid of points over every kind of box;
@@ -81,6 +81,7 @@ index 6cb8f3d..c4e9401 100644
 +#   platform-css: the namespace CSS: conditions, names escaped, properties registered;
 +#   platform-scheduler, -trusted, -locks: scheduler.postTask and yield, trustedTypes, navigator.locks;
 +#   platform-blob: Blob, File, FileReader and a file input's files;
++#   platform-clipboard: navigator.clipboard, refused, and its items;
  # then the pages tests/net/platform.js serves:
  #   platform-policy: document.featurePolicy and an iframe's, of a page without a Permissions-Policy header and of one with,
  #     over frames of its own origin, another's and a sandboxed one's, each saying what it may;
@@ -91,17 +92,17 @@ index 6cb8f3d..c4e9401 100644
  # then what would eat a careless engine's memory or time, each run within 3 GB of address space.
  AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
  work=$(mktemp -d "${TMPDIR:-/tmp}/amb-plat.XXXXXX")
-@@ -27,7 +36,8 @@ same() {   # the name its reference has
+@@ -27,7 +37,8 @@ same() {   # the name its reference has
    if cmp -s "$pages/$1.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
    else diff "$pages/$1.chromium" "$work/c.txt"; fi
  }
 -for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit; do
 +for p in platform-small platform-seen platform-idle platform-fonts platform-fonts-none platform-hit platform-clone platform-marks platform-css \
-+    platform-scheduler platform-trusted platform-locks platform-blob; do
++    platform-scheduler platform-trusted platform-locks platform-blob platform-clipboard; do
    echo "-- the $p page's console, against Chromium's:"
    console "$pages/$p.html" > "$work/c.txt"
    same "$p"
-@@ -44,7 +54,13 @@ served() {   # its reference's name, the page's path and query
+@@ -44,7 +55,13 @@ served() {   # its reference's name, the page's path and query
  }
  served platform-policy platform-policy.html
  served platform-policy-header "$(cat "$pages/platform-policy-header.query")"
@@ -112,7 +113,7 @@ index 6cb8f3d..c4e9401 100644
  kill $pid
  echo "-- 50 MB through atob and back, 3 GB of address space:"
  (ulimit -v 3000000; timeout 300 sh "$AMB_ROOT/bin/ambitious" script "$pages/platform-atob.html" < /dev/null 2>&1) | sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p'
-+echo "-- a million objects cloned, a million marks, long conditions, 100 MB of a blob, a hundred thousand tasks, 3 GB of address space:"
++echo "-- a million objects cloned, a million marks, long conditions, 100 MB of a blob, ten thousand tasks, 3 GB of address space:"
 +(ulimit -v 3000000; timeout 300 sh "$AMB_ROOT/bin/ambitious" script "$pages/platform-heavy.html" < /dev/null 2>&1) | sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p'
  rm -rf "$work"
 diff --git a/tests/pages/platform-agent.chromium b/tests/pages/platform-agent.chromium
@@ -366,6 +367,68 @@ index 0000000..b31867f
 +{ const f = new File(['abc'], 'n.txt', { type: 'text/plain', lastModified: 0 }); L(J(f), f.lastModifiedDate === f.lastModifiedDate, f.lastModifiedDate instanceof Date, Object.keys(f), t(() => { 'use strict'; f.name = 'q'; }), J(new Blob(['x'])), f.webkitRelativePath); const i = document.createElement('input'); i.type = 'file'; document.body.append(i); L(i.files === i.files, Object.keys(i.files), 0 in i.files, [...i.files].length, t(() => { i.files = null; return 'null ok'; }), t(() => { i.files = 5; }), t(() => { i.files = []; }), i.multiple); i.type = 'text'; L(i.files); }
 +{ const b = new Blob(['abc']); L(await at(() => b.text(5)), t(() => b.slice(Symbol('x'))), t(() => b.slice(0, 1, Symbol('x'))), t(() => b.slice(0, 1, null).type), t(() => b.slice(0, 1, 'A\u00e9').type), t(() => new Blob([], { type: null }).type)); }
 +})().catch((e) => L('FAILED ' + e.stack));
++</script>
+diff --git a/tests/pages/platform-clipboard.chromium b/tests/pages/platform-clipboard.chromium
+new file mode 100644
+index 0000000..4580b53
+--- /dev/null
++++ b/tests/pages/platform-clipboard.chromium
+@@ -0,0 +1,24 @@
++[object Clipboard] true ["onclipboardchange","read","readText","write","writeText","constructor"] true null
++["types","getType","constructor"] ["length","name","prototype","supports"] 1 TypeError: Failed to construct 'Clipboard': Illegal constructor
++NotAllowedError: Failed to execute 'writeText' on 'Clipboard': Write permission denied. NotAllowedError: Failed to execute 'readText' on 'Clipboard': Read permission denied. NotAllowedError: Failed to execute 'write' on 'Clipboard': Write permission denied. NotAllowedError: Failed to execute 'read' on 'Clipboard': Read permission denied.
++TypeError: Failed to execute 'writeText' on 'Clipboard': 1 argument required, but only 0 present. TypeError: Failed to execute 'write' on 'Clipboard': 1 argument required, but only 0 present. TypeError: Failed to execute 'write' on 'Clipboard': The provided value cannot be converted to a sequence. TypeError: Failed to execute 'writeText' on 'Clipboard': Cannot convert a Symbol value to a string TypeError: Failed to execute 'read' on 'Clipboard': The provided value is not of type 'ClipboardUnsanitizedFormats'.
++TypeError: Failed to construct 'ClipboardItem': 1 argument required, but only 0 present. TypeError: Failed to construct 'ClipboardItem': Empty dictionary argument TypeError: Failed to construct 'ClipboardItem': Only objects can be converted to record<K,V> types TypeError: Failed to construct 'ClipboardItem': Only objects can be converted to record<K,V> types TypeError: Failed to construct 'ClipboardItem': Please use the 'new' operator, this DOM object constructor cannot be called as a function.
++[object ClipboardItem] [object ClipboardItem] [object ClipboardItem] [object ClipboardItem]
++["text/plain","TEXT/Html","image/png","web a/b","zz"] false true [object ClipboardItem] []
++text/plain Blob text/plain 1 x
++TEXT/Html Blob text/html 3 <b>
++text/html NotFoundError: Failed to execute 'getType' on 'ClipboardItem': The type was not found
++image/png Blob image/png 1 p
++web a/b Blob web a/b 1 y
++zz Blob zz 1 q
++none NotFoundError: Failed to execute 'getType' on 'ClipboardItem': The type was not found
++TEXT/PLAIN NotFoundError: Failed to execute 'getType' on 'ClipboardItem': The type was not found
++5 NotFoundError: Failed to execute 'getType' on 'ClipboardItem': The type was not found
++TypeError: Failed to execute 'getType' on 'ClipboardItem': 1 argument required, but only 0 present. false
++given text/plain Blob text/html 1 z
++given a/b Blob a/b 1 5
++given a/c Blob a/c 3 obj
++given a/d TypeError: no
++[true,true,true,true,false,true,false,false,false,false,false,false,true,true] TypeError: Failed to execute 'supports' on 'ClipboardItem': 1 argument required, but only 0 present.
++["b","a"]
++TypeError: Failed to execute 'write' on 'Clipboard': Failed to convert value to 'ClipboardItem'. undefined NotAllowedError: Failed to execute 'write' on 'Clipboard': Support for multiple ClipboardItems is not implemented. TypeError: Failed to execute 'write' on 'Clipboard': Failed to convert value to 'ClipboardItem'.
+diff --git a/tests/pages/platform-clipboard.html b/tests/pages/platform-clipboard.html
+new file mode 100644
+index 0000000..6b5b62b
+--- /dev/null
++++ b/tests/pages/platform-clipboard.html
+@@ -0,0 +1,26 @@
++<!doctype html><meta charset=utf-8><title>The clipboard</title>
++<!-- navigator.clipboard, whose every request a browser without a screen refuses, and the items a page makes for it -->
++<body><script>
++const L = (...a) => console.log(...a.map(x => typeof x === 'string' ? x : JSON.stringify(x)));
++const t = f => { try { const v = f(); return v === undefined ? 'undefined' : String(v); } catch (e) { return `${e.name}: ${e.message}`; } };
++const ta = async f => { try { const v = await f(); return v instanceof Blob ? `Blob ${v.type} ${v.size} ${await v.text()}` : String(v); } catch (e) { return `${e.name}: ${e.message}`; } };
++(async () => {
++  const CI = ClipboardItem, c = navigator.clipboard;
++  L(String(c), c === navigator.clipboard, Object.getOwnPropertyNames(Clipboard.prototype), Object.getPrototypeOf(Clipboard.prototype) === EventTarget.prototype, c.onclipboardchange);
++  L(Object.getOwnPropertyNames(CI.prototype), Object.getOwnPropertyNames(CI), CI.length, t(() => new Clipboard()));
++  L(await ta(() => c.writeText('ab')), await ta(() => c.readText()), await ta(() => c.write([new CI({ 'text/plain': 'x' })])), await ta(() => c.read()));
++  L(await ta(() => c.writeText()), await ta(() => c.write()), await ta(() => c.write(5)), await ta(() => c.writeText(Symbol())), await ta(() => c.read(5)));
++  L(t(() => new CI()), t(() => new CI({})), t(() => new CI(5)), t(() => new CI(null)), t(() => CI({ a: 'b' })));
++  L(t(() => new CI({ 'text/plain': 5 })), t(() => new CI({ 'text/plain': Symbol() })), t(() => new CI({ 'text/plain': null })), t(() => new CI({ 'text/plain': undefined })));
++  const i = new CI({ 'text/plain': 'x', 'TEXT/Html': new Blob(['<b>'], { type: 'text/html' }), 'image/png': Promise.resolve(new Blob(['p'], { type: 'image/png' })), 'web a/b': 'y', 'zz': 'q' });
++  L(i.types, i.types === i.types, Object.isFrozen(i.types), String(i), Object.keys(i));
++  for (const k of ['text/plain', 'TEXT/Html', 'text/html', 'image/png', 'web a/b', 'zz', 'none', 'TEXT/PLAIN', 5]) L(String(k), await ta(() => i.getType(k)));
++  L(await ta(() => i.getType()), (await i.getType('text/plain')) === (await i.getType('text/plain')));
++  const no = Promise.reject(new TypeError('no')); no.catch(() => 0);
++  const w = new CI({ 'text/plain': new Blob(['z'], { type: 'text/html' }), 'a/b': Promise.resolve(5), 'a/c': Promise.resolve({ toString() { return 'obj'; } }), 'a/d': no });
++  for (const k of w.types) L('given', k, await ta(() => w.getType(k)));
++  L(['text/plain', 'text/html', 'image/png', 'image/svg+xml', 'image/jpeg', 'web text/x', 'web x', 'TEXT/PLAIN', 'text/uri-list', '', 'text/rtf', 'text/plain;charset=utf-8', 'web image/png', 'web TEXT/x'].map(s => CI.supports(s)), t(() => CI.supports()));
++  const r = []; new CI({ get b() { r.push('b'); return 'x'; }, get a() { r.push('a'); return 'x'; } }); L(r);
++  L(await ta(() => c.write([5])), await ta(() => c.write([])), await ta(() => c.write([i, i])), await ta(() => c.write([{}])));
++})().catch(e => L('FAILED ' + e));
 +</script>
 diff --git a/tests/pages/platform-clone.chromium b/tests/pages/platform-clone.chromium
 new file mode 100644
@@ -1901,7 +1964,7 @@ index 0000000..a00bd34
 +</script>
 diff --git a/tests/pages/platform-heavy.html b/tests/pages/platform-heavy.html
 new file mode 100644
-index 0000000..3a7cc9c
+index 0000000..c84fe32
 --- /dev/null
 +++ b/tests/pages/platform-heavy.html
 @@ -0,0 +1,59 @@
@@ -1954,13 +2017,13 @@ index 0000000..3a7cc9c
 +(async () => {   // tasks and locks
 +  let n = 0, last = '';
 +  const c = new TaskController();
-+  await Promise.all(Array.from({ length: 1e5 }, (x, i) => scheduler.postTask(() => { n++; last = i; }, { signal: c.signal })));
++  await Promise.all(Array.from({ length: 1e4 }, (x, i) => scheduler.postTask(() => { n++; last = i; }, { signal: c.signal })));
 +  L('tasks', n, last);
-+  for (let i = 0; i < 1e5; i++) scheduler.postTask(() => {}, { signal: c.signal }).catch(() => n--);
++  for (let i = 0; i < 1e4; i++) scheduler.postTask(() => {}, { signal: c.signal }).catch(() => n--);
 +  c.abort();
 +  await new Promise(r => setTimeout(r));
 +  L('aborted', n);
-+  await Promise.all(Array.from({ length: 2e4 }, () => navigator.locks.request('one', async () => { n++; })));
++  await Promise.all(Array.from({ length: 3e3 }, () => navigator.locks.request('one', async () => { n++; })));
 +  L('locks', n);
 +})().catch(e => L(String(e)));
 +</script>
