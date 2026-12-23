@@ -3,7 +3,8 @@
 #
 #   make                the modules and the ambitious binary, in build/
 #   make check          the toolchain against toolchain/pins
-#   make test           every gate, in order, stopping at the first RED
+#   make test           every gate, in order, stopping at the first RED (each gate's tests side by
+#                       side, AMB_JOBS at once)
 #   make golden         write tests/golden/ from the current generator and renderer (review the diff)
 #   make schema doc     the reasoning schemas and the contracts' references, in build/
 #
@@ -16,8 +17,9 @@ SHELL := /bin/sh
 AMB_ROOT := $(CURDIR)
 export AMB_ROOT
 ENV := . $(AMB_ROOT)/toolchain/env.sh &&
-# a compile cut off at 15 minutes: a toolchain fault, not the machine's load (src/js/intl.c takes
-# about 250 s when four builds share the box); one cut off or failed leaves no object behind
+# a compile cut off at 15 minutes: a toolchain fault, not the machine's load (src/js/intl.c, the longest,
+# takes about 260 s; toolchain/REPORT.md, finding 45, was found by the cap); one cut off or failed leaves
+# no object behind
 CAP := timeout 900
 .DELETE_ON_ERROR:
 AMB_CC := $(ENV) $(CAP) "$$AMB_CICILANG" $$AMB_CICILANG_FLAGS
@@ -38,9 +40,16 @@ export AMB_OBJS := $(OBJS:%=$(AMB_ROOT)/%) $(AMB_LIBS)
 .PHONY: all check test test-contract test-gen test-exec test-js test-safe test-reason test-html test-integ golden schema doc clean bench
 all: build/ambitious schema
 
-build/obj/%.o: src/%.c $(GEN) $(wildcard contracts/*.pl) $(wildcard src/*/*.h)
+# what each unit includes, written by the compile that read it: a header's edit rebuilds the units that include it, a
+# contract's every unit (their macros read it through the generator). A unit with no .d yet is built; the object is
+# touched last, so that it is never older than its .d
+DEPS := $(OBJS:.o=.d) build/obj/shell/main.d
+build/obj/%.o: src/%.c build/obj/%.d $(GEN) $(wildcard contracts/*.pl)
 	@mkdir -p $(@D)
-	$(AMB_CC) -c $< -o $@ < /dev/null
+	$(AMB_CC) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@ < /dev/null
+	@touch $@
+$(DEPS):
+-include $(wildcard $(DEPS))
 
 build/ambitious: build/obj/shell/main.o $(OBJS)
 	$(AMB_CC) $^ $(AMB_LIBS) -o $@ < /dev/null

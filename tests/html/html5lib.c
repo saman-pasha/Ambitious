@@ -62,13 +62,13 @@ static void dump(const dom_document *d, uint32_t x, int depth, vector<char> *o) 
         vector<char> names;
         vector<size_t> starts;
         for (uint32_t a = r.first_attr; a; a = d->attr[a].next) {
-            push_back(as, a);
-            push_back(starts, len(names));
+            push(as, a);
+            push(starts, len(names));
             attr_name(d, a, &names);
         }
-        push_back(starts, len(names));
+        push(starts, len(names));
         vector<size_t> order;
-        for (size_t i = 0; i < len(as); i++) push_back(order, i);
+        for (size_t i = 0; i < len(as); i++) push(order, i);
         for (size_t i = 1; i < len(order); i++)
             for (size_t j = i; j > 0; j--) {
                 size_t k1 = at(order, j - 1), k2 = at(order, j);
@@ -129,7 +129,7 @@ static int run_case(const char *dat, size_t dat_len, const char *ctx, size_t ctx
     else html_parse(&p, &d, dat, dat_len);
     vector<char> got;
     dump(&d, 1, 0, &got);
-    while (len(got) && at(got, len(got) - 1) == '\n') pop_back(got);
+    while (len(got) && at(got, len(got) - 1) == '\n') pop(got);
     int ok = len(got) == want_len && memcmp(data(got), want, want_len) == 0;
     if (!ok && verbose) {
         printf("== FAIL %s #%d%s%.*s\n-- data:\n%.*s\n-- want:\n%.*s\n-- got:\n%.*s\n", file, no, fragment ? " fragment " : "",
@@ -144,12 +144,12 @@ int main(int argc, char **argv) {
         if (strcmp(argv[ai], "-v") == 0) { verbose = 1; continue; }
         vector<char> text;
         if (!read_all(argv[ai], &text)) { printf("cannot read %s\n", argv[ai]); return 2; }
-        push_back(text, '\n');
+        push(text, '\n');
         const char *base = strrchr(argv[ai], '/') ? strrchr(argv[ai], '/') + 1 : argv[ai];
         /* the lines, by offsets into text */
         vector<size_t> ls, le;
         size_t st = 0;
-        for (size_t i = 0; i < len(text); i++) if (at(text, i) == '\n') { push_back(ls, st); push_back(le, i); st = i + 1; }
+        for (size_t i = 0; i < len(text); i++) if (at(text, i) == '\n') { push(ls, st); push(le, i); st = i + 1; }
         int fpass = 0, ffail = 0, fskip = 0, no = 0;
         size_t li = 0, nl = len(ls);
         while (li < nl) {
@@ -172,12 +172,12 @@ int main(int argc, char **argv) {
                     li++;
                     continue;
                 }
-                if (section == 1) { if (!first_data) push_back(dat, '\n'); append_range(dat, t + a, b - a); first_data = 0; }
+                if (section == 1) { if (!first_data) push(dat, '\n'); append_range(dat, t + a, b - a); first_data = 0; }
                 else if (section == 4) { append_range(ctx, t + a, b - a); fragment = 1; section = 2; }
-                else if (section == 3) { if (!first_doc) push_back(want, '\n'); append_range(want, t + a, b - a); first_doc = 0; }
+                else if (section == 3) { if (!first_doc) push(want, '\n'); append_range(want, t + a, b - a); first_doc = 0; }
                 li++;
             }
-            while (len(want) && at(want, len(want) - 1) == '\n') pop_back(want);
+            while (len(want) && at(want, len(want) - 1) == '\n') pop(want);
             html_set_scripting(script_on);
             int r = run_case(data(dat), len(dat), data(ctx), len(ctx), fragment, data(want), len(want), verbose, base, no);
             if (r) fpass++; else ffail++;

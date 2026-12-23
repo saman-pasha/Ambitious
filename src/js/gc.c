@@ -38,19 +38,16 @@ typedef struct gc_state {
     vector<uint32_t> finregs;         /* the FinalizationRegistries met */
     vector<jv> cleanups;              /* each target that died: its registry's cleanup, its held value */
 } gc_state;
-#define GC_STATE_DROP(g) vector_uint8_t_drop(&(g).om); vector_uint8_t_drop(&(g).sm); vector_uint8_t_drop(&(g).bm); \
-    vector_uint32_t_drop(&(g).ostack); vector_uint32_t_drop(&(g).sstack); vector_uint32_t_drop(&(g).weaks); \
-    vector_uint32_t_drop(&(g).finregs); vector_jv_drop(&(g).cleanups)
 
 static void mark_obj(js_vm *vm, gc_state *g, uint32_t o) {
     if (!o || o >= len(vm->objs) || g->om[o]) return;
     g->om[o] = 1;
-    push_back(g->ostack, o);
+    push(g->ostack, o);
 }
 static void mark_str(js_vm *vm, gc_state *g, uint32_t s) {
     if (s >= len(vm->strs) || g->sm[s]) return;
     g->sm[s] = 1;
-    if (vm->strs[s].rope) push_back(g->sstack, s);
+    if (vm->strs[s].rope) push(g->sstack, s);
 }
 static void mark_val(js_vm *vm, gc_state *g, jv v) {
     if (jv_is_obj(v)) mark_obj(vm, g, jv_idx(v));
@@ -87,7 +84,7 @@ static void visit_obj(js_vm *vm, gc_state *g, uint32_t o) {
         /* a weak one's entries array is kept, its keys and values left to the ephemerons */
         if (weak_coll(vm, o)) {
             if (x.a && !g->om[x.a]) g->om[x.a] = 1;
-            push_back(g->weaks, o);
+            push(g->weaks, o);
         } else mark_obj(vm, g, x.a);
         mark_obj(vm, g, x.c);
         break;
@@ -113,11 +110,11 @@ static void visit_obj(js_vm *vm, gc_state *g, uint32_t o) {
                 uint32_t base = vm->objs[x.a].a, n = vm->objs[x.a].b;
                 for (uint32_t i = 1; i < n; i += 3) mark_val(vm, g, vm->slots[base + i]);
             }
-            push_back(g->finregs, o);
+            push(g->finregs, o);
             break;
         }
         /* a WeakRef's target is weak; any other kind's x a value (a wrapper's, a date's, ...) */
-        if (weak_ref(vm, o)) push_back(g->weaks, o);
+        if (weak_ref(vm, o)) push(g->weaks, o);
         else mark_val(vm, g, x.x);
         break;
     }
@@ -127,13 +124,13 @@ static void drain(js_vm *vm, gc_state *g) {
     for (;;) {
         if (len(g->ostack)) {
             uint32_t o = back(g->ostack);
-            pop_back(g->ostack);
+            pop(g->ostack);
             visit_obj(vm, g, o);
             continue;
         }
         if (len(g->sstack)) {
             uint32_t s = back(g->sstack);
-            pop_back(g->sstack);
+            pop(g->sstack);
             mark_str(vm, g, vm->strs[s].left);
             mark_str(vm, g, vm->strs[s].right);
             continue;
@@ -292,8 +289,8 @@ static void finalize(js_vm *vm, gc_state *g) {
         for (uint32_t i = 0; i + 2 < n; i += 3) {
             jv t = vm->slots[base + i], h = vm->slots[base + i + 1], tk = vm->slots[base + i + 2];
             if (jv_is_obj(t) && !g->om[jv_idx(t)]) {
-                push_back(g->cleanups, vm->objs[o].x);
-                push_back(g->cleanups, h);
+                push(g->cleanups, vm->objs[o].x);
+                push(g->cleanups, h);
                 continue;
             }
             if (jv_is_obj(tk) && !g->om[jv_idx(tk)]) tk = JV_UNDEF;
@@ -394,11 +391,11 @@ static void compact_slots(js_vm *vm) {
     for (size_t o = 1; o < len(vm->objs); o++) {
         js_obj x = vm->objs[o];
         if (x.kind == JK_FREE) continue;
-        if (x.cap) { gc_range r = { x.slots, x.cap, (uint32_t)o, 0 }; push_back(rs, r); }
-        if (x.kind == JK_ARRAY && x.b) { gc_range r = { x.a, x.b, (uint32_t)o, 1 }; push_back(rs, r); }
-        if (x.kind == JK_BOUND && x.c) { gc_range r = { x.b, x.c, (uint32_t)o, 2 }; push_back(rs, r); }
+        if (x.cap) { gc_range r = { x.slots, x.cap, (uint32_t)o, 0 }; push(rs, r); }
+        if (x.kind == JK_ARRAY && x.b) { gc_range r = { x.a, x.b, (uint32_t)o, 1 }; push(rs, r); }
+        if (x.kind == JK_BOUND && x.c) { gc_range r = { x.b, x.c, (uint32_t)o, 2 }; push(rs, r); }
     }
-    for (size_t i = 0; i < len(rs); i++) push_back(order, (uint64_t)rs[i].off << 32 | (uint64_t)i);
+    for (size_t i = 0; i < len(rs); i++) push(order, (uint64_t)rs[i].off << 32 | (uint64_t)i);
     sort_u64(&order);
     uint32_t dst = 0;
     uint64_t *sl = data(vm->slots);
@@ -422,7 +419,7 @@ static void compact_units(js_vm *vm) {
     for (size_t s = 1; s < len(vm->strs); s++) {
         js_str x = vm->strs[s];
         if (x.rope || !x.len) continue;
-        push_back(order, (uint64_t)x.off << 32 | (uint64_t)s);
+        push(order, (uint64_t)x.off << 32 | (uint64_t)s);
     }
     sort_u64(&order);
     uint32_t dst = 0;
@@ -458,7 +455,7 @@ static void compact_limbs(js_vm *vm) {
     for (size_t b = 0; b < len(vm->bigs); b++) {
         js_big x = vm->bigs[b];
         if (x.neg == 2 || !x.n) continue;
-        push_back(order, (uint64_t)x.off << 32 | (uint64_t)b);
+        push(order, (uint64_t)x.off << 32 | (uint64_t)b);
     }
     sort_u64(&order);
     uint32_t dst = 0;
@@ -492,7 +489,6 @@ void js_gc(js_vm *vm) {
     uint64_t before = heap_size(vm, len(vm->objs), len(vm->strs));
     gc_state g;
     memset(&g, 0, sizeof g);
-    defer(g) { GC_STATE_DROP(g); }
     resize(g.om, len(vm->objs), 0);
     resize(g.sm, len(vm->strs), 0);
     resize(g.bm, len(vm->bigs), 0);
@@ -530,7 +526,7 @@ void js_gc(js_vm *vm) {
         t.run = vm->cur_run;
         t.args = args;
         t.nargs = 1;
-        push_back(vm->timers, t);
+        push(vm->timers, t);
     }
     vm->gc_count++;
     uint64_t lo = 0, ls = 0;

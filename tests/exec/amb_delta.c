@@ -72,7 +72,7 @@ static void mutate(const vector<fact> *a, vector<fact> *b) {
     clear(*b);
     for (uint32_t p = 0; p < NPRED; p++) {
         vector<fact> run;
-        for (size_t i = 0; i < len(*a); i++) if (at(*a, i).pred == p) push_back(run, at(*a, i));
+        for (size_t i = 0; i < len(*a); i++) if (at(*a, i).pred == p) push(run, at(*a, i));
         uint32_t edits = rnd(4) == 0 ? 0 : 1 + rnd(5);
         for (uint32_t e = 0; e < edits; e++) {
             uint32_t what = rnd(5);
@@ -81,10 +81,10 @@ static void mutate(const vector<fact> *a, vector<fact> *b) {
             if (what == 0 && n) {                          /* a fact retracted */
                 size_t at_ = rnd((uint32_t)n);
                 for (size_t i = at_; i + 1 < n; i++) run[i] = at(run, i + 1);
-                pop_back(run);
+                pop(run);
             } else if (what == 1 || n == 0) {              /* a fact put anywhere */
                 size_t at_ = rnd((uint32_t)n + 1);
-                push_back(run, f);
+                push(run, f);
                 for (size_t i = n; i > at_; i--) run[i] = at(run, i - 1);
                 run[at_] = f;
             } else if (what == 2) {                        /* one changed in place */
@@ -94,9 +94,9 @@ static void mutate(const vector<fact> *a, vector<fact> *b) {
                 fact t = at(run, i);
                 run[i] = at(run, j);
                 run[j] = t;
-            } else push_back(run, f);                      /* one added at the end */
+            } else push(run, f);                      /* one added at the end */
         }
-        for (size_t i = 0; i < len(run); i++) push_back(b, at(run, i));
+        for (size_t i = 0; i < len(run); i++) push(b, at(run, i));
     }
 }
 
@@ -137,10 +137,10 @@ static int apply(vector<fact> *held, const char *t, size_t n, uint32_t *headers,
             if (block == 2) {
                 /* the predicate's facts made again: the others' kept, its own after them */
                 vector<fact> rest;
-                for (size_t j = 0; j < len(*held); j++) if (at(*held, j).pred != bp) push_back(rest, at(*held, j));
+                for (size_t j = 0; j < len(*held); j++) if (at(*held, j).pred != bp) push(rest, at(*held, j));
                 clear(*held);
-                for (size_t j = 0; j < len(rest); j++) push_back(held, at(rest, j));
-                for (size_t j = 0; j < len(made); j++) push_back(held, at(made, j));
+                for (size_t j = 0; j < len(rest); j++) push(held, at(rest, j));
+                for (size_t j = 0; j < len(made); j++) push(held, at(made, j));
             }
             block = 0;
         }
@@ -159,28 +159,28 @@ static int apply(vector<fact> *held, const char *t, size_t n, uint32_t *headers,
             (*rebuilds)++;
             clear(old);
             clear(made);
-            for (size_t j = 0; j < len(*held); j++) if (at(*held, j).pred == bp) push_back(old, at(*held, j));
+            for (size_t j = 0; j < len(*held); j++) if (at(*held, j).pred == bp) push(old, at(*held, j));
             cur = 0;
             continue;
         }
         if (ln > 4 && (l[0] == '-' || l[0] == '+') && l[1] == '(') {
             fact f;
             if (!read_fact(l + 2, ln - 4, &f) || f.pred != bp || !block) return 0;
-            if (l[0] == '+' && block == 2) { push_back(made, f); continue; }
-            if (l[0] == '+') { push_back(held, f); continue; }
+            if (l[0] == '+' && block == 2) { push(made, f); continue; }
+            if (l[0] == '+') { push(held, f); continue; }
             if (block != 1) return 0;
             /* the first fact held equal to it */
             size_t j = 0;
             while (j < len(*held) && !(at(*held, j).pred == f.pred && at(*held, j).k == f.k && at(*held, j).v == f.v)) j++;
             if (j == len(*held)) return 0;
             for (; j + 1 < len(*held); j++) (*held)[j] = at(*held, j + 1);
-            pop_back(*held);
+            pop(*held);
             continue;
         }
         unsigned a = 0, c = 0;
         if (block == 2 && sscanf(l, "amb_keep(%u,%u).", &a, &c) == 2) {
             if (a < cur || c == 0 || (size_t)a + c > len(old)) return 0;
-            for (unsigned j = 0; j < c; j++) push_back(made, at(old, a + j));
+            for (unsigned j = 0; j < c; j++) push(made, at(old, a + j));
             cur = a + c;
             continue;
         }
@@ -229,7 +229,7 @@ int main(void) {
         vector<fact> a;
         vector<fact> b;
         uint32_t n = rnd(40);
-        for (uint32_t i = 0; i < n; i++) { fact f = { rnd(NPRED), 1 + rnd(12), rnd(3) }; push_back(a, f); }
+        for (uint32_t i = 0; i < n; i++) { fact f = { rnd(NPRED), 1 + rnd(12), rnd(3) }; push(a, f); }
         mutate(&a, &b);
         vector<char> ta;
         vector<char> tb;
@@ -240,7 +240,7 @@ int main(void) {
         int r = delta_of(&ta, &tb, &d, &st);
         if (r != 1) { printf("trial %d: the delta answered %d\n", t, r); continue; }
         vector<fact> held;
-        for (size_t i = 0; i < len(a); i++) push_back(held, at(a, i));
+        for (size_t i = 0; i < len(a); i++) push(held, at(a, i));
         uint32_t hs = 0, e = 0, rb = 0;
         if (!apply(&held, data(d), len(d), &hs, &e, &rb)) { printf("trial %d: the delta does not apply:\n%.*s", t, (int)len(d), data(d)); continue; }
         if (!same_runs(&held, &b)) { printf("trial %d: the facts held are not the new snapshot's:\n%.*s", t, (int)len(d), data(d)); continue; }

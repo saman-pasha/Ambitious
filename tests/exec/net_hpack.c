@@ -33,7 +33,7 @@ static void unhex(const char *s, vector<uint8_t> *out) {
         if (v < 0) continue;
         if (hi < 0) hi = v;
         else {
-            push_back(out, (uint8_t)(hi * 16 + v));
+            push(out, (uint8_t)(hi * 16 + v));
             hi = -1;
         }
     }
@@ -50,7 +50,7 @@ static void add(vector<hpack_field> *fs, vector<uint8_t> *b, const char *name, c
     append_range(b, name, strlen(name));
     f.value = (uint32_t)len(*b);
     append_range(b, value, strlen(value));
-    push_back(fs, f);
+    push(fs, f);
 }
 
 static void show_fields(const vector<hpack_field> *fs, const vector<uint8_t> *b) {
@@ -109,8 +109,6 @@ static void sequence(const char *title, uint32_t limit, int huffman, const char 
     hpack_table dec, enc;
     memset(&dec, 0, sizeof dec);
     memset(&enc, 0, sizeof enc);
-    defer(dec) { HPACK_TABLE_DROP(dec); }
-    defer(enc) { HPACK_TABLE_DROP(enc); }
     hpack_init(&dec, limit);
     hpack_init(&enc, limit);
     printf("== %s\n", title);
@@ -125,7 +123,6 @@ static void sequence(const char *title, uint32_t limit, int huffman, const char 
 static void refuse(const char *label, const char *hex, uint32_t limit) {
     hpack_table t;
     memset(&t, 0, sizeof t);
-    defer(t) { HPACK_TABLE_DROP(t); }
     hpack_init(&t, limit);
     vector<uint8_t> in, b;
     vector<hpack_field> fs;
@@ -138,11 +135,11 @@ static void refuse(const char *label, const char *hex, uint32_t limit) {
 
 /* a literal with incremental indexing, its name new and raw, its value count bytes of ch */
 static void lit(vector<uint8_t> *in, const char *name, char ch, int count) {
-    push_back(in, (uint8_t)0x40);
+    push(in, (uint8_t)0x40);
     hpack_int_encode((uint32_t)strlen(name), 7, 0, in);
     append_range(in, name, strlen(name));
     hpack_int_encode((uint32_t)count, 7, 0, in);
-    for (int i = 0; i < count; i++) push_back(in, (uint8_t)ch);
+    for (int i = 0; i < count; i++) push(in, (uint8_t)ch);
 }
 
 /* what a decoding came to: "decoded", or its reason (no ?: over the array: toolchain/REPORT.md,
@@ -174,12 +171,10 @@ static void chromium_blocks(void) {
         size_t k;
         while ((k = fread(buf, 1, sizeof buf, f)) > 0) append_range(text, buf, k);
     }
-    push_back(text, 0);
+    push(text, 0);
     hpack_table enc, dec;
     memset(&enc, 0, sizeof enc);
     memset(&dec, 0, sizeof dec);
-    defer(enc) { HPACK_TABLE_DROP(enc); }
-    defer(dec) { HPACK_TABLE_DROP(dec); }
     hpack_init(&enc, 4096);
     hpack_init(&dec, 4096);
     vector<hpack_field> ls;
@@ -260,8 +255,6 @@ int main(void) {
             hpack_table dec, enc;
             memset(&dec, 0, sizeof dec);
             memset(&enc, 0, sizeof enc);
-            defer(dec) { HPACK_TABLE_DROP(dec); }
-            defer(enc) { HPACK_TABLE_DROP(enc); }
             hpack_init(&dec, 4096);
             hpack_init(&enc, 4096);
             const char *const *nv = c21;
@@ -318,7 +311,6 @@ int main(void) {
     {
         hpack_table t;
         memset(&t, 0, sizeof t);
-        defer(t) { HPACK_TABLE_DROP(t); }
         hpack_init(&t, 100);
         char why[200];
         vector<uint8_t> in, b;
@@ -358,7 +350,6 @@ int main(void) {
     {
         hpack_table t;
         memset(&t, 0, sizeof t);
-        defer(t) { HPACK_TABLE_DROP(t); }
         hpack_init(&t, 4096);
         char why[200];
         vector<uint8_t> in, b;
@@ -383,8 +374,6 @@ int main(void) {
         hpack_table enc, dec;
         memset(&enc, 0, sizeof enc);
         memset(&dec, 0, sizeof dec);
-        defer(enc) { HPACK_TABLE_DROP(enc); }
-        defer(dec) { HPACK_TABLE_DROP(dec); }
         hpack_init(&enc, 4096);
         hpack_init(&dec, 65536);
         static const char *const names[12] = { ":method", ":path", ":authority", "accept", "cookie", "x-trace", "user-agent", "referer",
@@ -433,13 +422,12 @@ int main(void) {
         for (int round = 0; round < 20000; round++) {
             hpack_table t;
             memset(&t, 0, sizeof t);
-            defer(t) { HPACK_TABLE_DROP(t); }
             hpack_init(&t, 4096);
             vector<uint8_t> in, b;
             vector<hpack_field> fs;
             if (round % 4 == 3) {
                 int n = (int)(rnd(&x) % 64);
-                for (int k = 0; k < n; k++) push_back(in, (uint8_t)rnd(&x));
+                for (int k = 0; k < n; k++) push(in, (uint8_t)rnd(&x));
             } else {
                 unhex(seeds[rnd(&x) % 4], &in);
                 int k = 1 + (int)(rnd(&x) % 4);

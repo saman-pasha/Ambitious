@@ -88,7 +88,6 @@ static int broken_woff2(const vector<uint8_t> *src, uint32_t seed, unsigned long
         else b[p] ^= (uint8_t)(1u << ((x >> 16) % 8));
     }
     amb_fonts g = {0};
-    defer(g) { AMB_FONTS_DROP(g); }
     amb_fonts_load(&g);
     int face = amb_fonts_add(&g, data(b), len(b));
     if (face < 0) return 0;
@@ -149,7 +148,6 @@ int main(void) {
     static const char *const woff2[4] = { "serif-bold.woff2", "oblique-hmtx.woff2", "oblique-null.woff2", "sans-cff.woff2" };
     static const char *const orig[4] = { "serif-bold.woff", "oblique.ttf", "oblique.ttf", "sans-cff.otf" };
     amb_fonts f = {0};
-    defer(f) { AMB_FONTS_DROP(f); }
     amb_fonts_load(&f);
     vector<float> acc;
     for (int k = 0; k < 4; k++) {

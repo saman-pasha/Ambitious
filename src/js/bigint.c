@@ -14,12 +14,12 @@
 
 /* ---- magnitudes ---- */
 
-static void mag_trim(vector<uint32_t> *m) { while (len(*m) && (*m)[len(*m) - 1] == 0) pop_back(*m); }
+static void mag_trim(vector<uint32_t> *m) { while (len(*m) && (*m)[len(*m) - 1] == 0) pop(*m); }
 
 static void big_load(js_vm *vm, jv v, vector<uint32_t> *m, int *neg) {
     js_big b = vm->bigs[jv_idx(v)];
     clear(*m);
-    for (uint32_t i = 0; i < b.n; i++) push_back(*m, vm->bigl[b.off + i]);
+    for (uint32_t i = 0; i < b.n; i++) push(*m, vm->bigl[b.off + i]);
     *neg = (int)b.neg;
 }
 
@@ -32,7 +32,7 @@ static jv big_push(js_vm *vm, js_big b) {
         vm->bigs[i] = b;
         return jv_big(i);
     }
-    push_back(vm->bigs, b);
+    push(vm->bigs, b);
     return jv_big((uint32_t)(len(vm->bigs) - 1));
 }
 
@@ -44,7 +44,7 @@ static jv big_make(js_vm *vm, vector<uint32_t> *m, int neg) {
     b.off = (uint32_t)len(vm->bigl);
     b.n = (uint32_t)len(*m);
     b.neg = b.n ? (uint32_t)(neg != 0) : 0;
-    for (size_t i = 0; i < len(*m); i++) push_back(vm->bigl, (*m)[i]);
+    for (size_t i = 0; i < len(*m); i++) push(vm->bigl, (*m)[i]);
     return big_push(vm, b);
 }
 
@@ -63,8 +63,8 @@ static jv big_make_u64(js_vm *vm, uint64_t u, int neg) {
     b.off = (uint32_t)len(vm->bigl);
     b.n = u ? (u >> 32 ? 2u : 1u) : 0u;
     b.neg = u ? (uint32_t)(neg != 0) : 0;
-    if (u) push_back(vm->bigl, (uint32_t)u);
-    if (u >> 32) push_back(vm->bigl, (uint32_t)(u >> 32));
+    if (u) push(vm->bigl, (uint32_t)u);
+    if (u >> 32) push(vm->bigl, (uint32_t)(u >> 32));
     return big_push(vm, b);
 }
 
@@ -83,12 +83,12 @@ static void mag_add(vector<uint32_t> *a, vector<uint32_t> *b, vector<uint32_t> *
     uint64_t carry = 0;
     for (size_t i = 0; i < n; i++) {
         uint64_t s = (uint64_t)(i < len(*a) ? (*a)[i] : 0) + (i < len(*b) ? (*b)[i] : 0) + carry;
-        push_back(r, (uint32_t)s);
+        push(r, (uint32_t)s);
         carry = s >> 32;
     }
-    if (carry) push_back(r, (uint32_t)carry);
+    if (carry) push(r, (uint32_t)carry);
     clear(*out);
-    for (size_t i = 0; i < len(r); i++) push_back(*out, r[i]);
+    for (size_t i = 0; i < len(r); i++) push(*out, r[i]);
 }
 
 /* a - b, a at least b */
@@ -99,11 +99,11 @@ static void mag_sub(vector<uint32_t> *a, vector<uint32_t> *b, vector<uint32_t> *
         int64_t t = (int64_t)(*a)[i] - (int64_t)(i < len(*b) ? (*b)[i] : 0) - borrow;
         borrow = t < 0;
         if (t < 0) t += (int64_t)1 << 32;
-        push_back(r, (uint32_t)t);
+        push(r, (uint32_t)t);
     }
     mag_trim(&r);
     clear(*out);
-    for (size_t i = 0; i < len(r); i++) push_back(*out, r[i]);
+    for (size_t i = 0; i < len(r); i++) push(*out, r[i]);
 }
 
 static void mag_mul(vector<uint32_t> *a, vector<uint32_t> *b, vector<uint32_t> *out) {
@@ -127,7 +127,7 @@ static void mag_mul(vector<uint32_t> *a, vector<uint32_t> *b, vector<uint32_t> *
     }
     mag_trim(&r);
     clear(*out);
-    for (size_t i = 0; i < len(r); i++) push_back(*out, r[i]);
+    for (size_t i = 0; i < len(r); i++) push(*out, r[i]);
 }
 
 /* a / d and a % d for one limb d */
@@ -142,7 +142,7 @@ static uint32_t mag_divsmall(vector<uint32_t> *a, uint32_t d, vector<uint32_t> *
     }
     mag_trim(&r);
     clear(*q);
-    for (size_t i = 0; i < len(r); i++) push_back(*q, r[i]);
+    for (size_t i = 0; i < len(r); i++) push(*q, r[i]);
     return (uint32_t)rem;
 }
 
@@ -158,13 +158,13 @@ static void mag_divmod(vector<uint32_t> *a, vector<uint32_t> *b, vector<uint32_t
     if (mag_cmp(a, b) < 0) {
         clear(*q);
         clear(*r);
-        for (size_t i = 0; i < len(*a); i++) push_back(*r, (*a)[i]);
+        for (size_t i = 0; i < len(*a); i++) push(*r, (*a)[i]);
         return;
     }
     if (len(*b) == 1) {
         uint32_t rem = mag_divsmall(a, (*b)[0], q);
         clear(*r);
-        if (rem) push_back(*r, rem);
+        if (rem) push(*r, rem);
         return;
     }
     uint32_t n = (uint32_t)len(*b), m = (uint32_t)len(*a) - n;
@@ -219,12 +219,12 @@ static void mag_divmod(vector<uint32_t> *a, vector<uint32_t> *b, vector<uint32_t
     }
     mag_trim(&qq);
     clear(*q);
-    for (size_t i = 0; i < len(qq); i++) push_back(*q, qq[i]);
+    for (size_t i = 0; i < len(qq); i++) push(*q, qq[i]);
     /* the remainder, shifted back */
     clear(*r);
     for (uint32_t i = 0; i < n; i++) {
         uint32_t lo = u[i] >> s, hi = (s && i + 1 < n + 1) ? u[i + 1] << (32 - s) : 0;
-        push_back(*r, s ? (lo | hi) : u[i]);
+        push(*r, s ? (lo | hi) : u[i]);
     }
     mag_trim(r);
 }
@@ -236,13 +236,13 @@ static void mag_shl(vector<uint32_t> *a, uint64_t bits, vector<uint32_t> *out) {
     uint32_t carry = 0;
     for (size_t i = 0; i < len(*a); i++) {
         uint32_t x = (*a)[i];
-        push_back(r, s ? (x << s | carry) : x);
+        push(r, s ? (x << s | carry) : x);
         carry = s ? x >> (32 - s) : 0;
     }
-    if (carry) push_back(r, carry);
+    if (carry) push(r, carry);
     mag_trim(&r);
     clear(*out);
-    for (size_t i = 0; i < len(r); i++) push_back(*out, r[i]);
+    for (size_t i = 0; i < len(r); i++) push(*out, r[i]);
 }
 
 /* a >> bits; *lost when a one bit was shifted out */
@@ -255,14 +255,14 @@ static void mag_shr(vector<uint32_t> *a, uint64_t bits, vector<uint32_t> *out, i
     if (limbs < len(*a) && s && ((*a)[limbs] & ((1u << s) - 1))) *lost = 1;
     for (uint64_t i = limbs; i < len(*a); i++) {
         uint32_t lo = (*a)[i] >> s, hi = (s && i + 1 < len(*a)) ? (*a)[i + 1] << (32 - s) : 0;
-        push_back(r, s ? (lo | hi) : (*a)[i]);
+        push(r, s ? (lo | hi) : (*a)[i]);
     }
     mag_trim(&r);
     clear(*out);
-    for (size_t i = 0; i < len(r); i++) push_back(*out, r[i]);
+    for (size_t i = 0; i < len(r); i++) push(*out, r[i]);
 }
 
-static void mag_one(vector<uint32_t> *m) { clear(*m); push_back(*m, 1); }
+static void mag_one(vector<uint32_t> *m) { clear(*m); push(*m, 1); }
 
 /* ---- making and reading BigInts ---- */
 
@@ -278,8 +278,8 @@ jv js_big_from_double(js_vm *vm, double d) {
     int e;
     double f = frexp(d, &e);              /* d = f * 2^e, f in [0.5, 1) */
     uint64_t mant = (uint64_t)ldexp(f, 53);
-    push_back(m, (uint32_t)mant);
-    push_back(m, (uint32_t)(mant >> 32));
+    push(m, (uint32_t)mant);
+    push(m, (uint32_t)(mant >> 32));
     vector<uint32_t> r;
     mag_shl(&m, (uint64_t)(e - 53), &r);
     return big_make(vm, &r, neg);
@@ -381,16 +381,16 @@ uint32_t js_big_to_string(js_vm *vm, jv v, uint32_t radix) {
     while (len(m)) {
         uint32_t rem = mag_divsmall(&m, chunk, &q);
         clear(m);
-        for (size_t i = 0; i < len(q); i++) push_back(m, q[i]);
+        for (size_t i = 0; i < len(q); i++) push(m, q[i]);
         for (uint32_t k = 0; k < per && (len(m) || rem); k++) {
             uint32_t dgt = rem % radix;
             rem /= radix;
-            push_back(digits, (char)(dgt < 10 ? '0' + dgt : 'a' + dgt - 10));
+            push(digits, (char)(dgt < 10 ? '0' + dgt : 'a' + dgt - 10));
         }
     }
     vector<char> out;
-    if (neg) push_back(out, '-');
-    for (size_t i = len(digits); i > 0; i--) push_back(out, digits[i - 1]);
+    if (neg) push(out, '-');
+    for (size_t i = len(digits); i > 0; i--) push(out, digits[i - 1]);
     return js_str_utf8(vm, data(out), len(out));
 }
 
@@ -422,7 +422,7 @@ static jv big_parse_units(js_vm *vm, uint32_t o, uint32_t n, int literal) {
         }
     }
     vector<uint32_t> m, t, base;
-    push_back(base, radix);
+    push(base, radix);
     int any = 0;
     for (; i < n; i++) {
         uint16_t c = vm->units[o + i];
@@ -431,7 +431,7 @@ static jv big_parse_units(js_vm *vm, uint32_t o, uint32_t n, int literal) {
         if (dgt >= radix) return JV_HOLE;
         mag_mul(&m, &base, &t);
         vector<uint32_t> d1;
-        if (dgt) push_back(d1, dgt);
+        if (dgt) push(d1, dgt);
         mag_add(&t, &d1, &m);
         any = 1;
     }
@@ -453,7 +453,7 @@ jv js_big_literal(js_vm *vm, const char *text, size_t n) {
 /* two's complement in k limbs (k past the magnitude's: the sign limbs) */
 static void twos(vector<uint32_t> *m, int neg, size_t k, vector<uint32_t> *out) {
     clear(*out);
-    for (size_t i = 0; i < k; i++) push_back(*out, i < len(*m) ? (*m)[i] : 0);
+    for (size_t i = 0; i < k; i++) push(*out, i < len(*m) ? (*m)[i] : 0);
     if (!neg) return;
     /* -m: every limb inverted, then one added */
     uint64_t carry = 1;
@@ -524,16 +524,16 @@ jv js_big_binop(js_vm *vm, uint32_t op, jv a, jv b) {
         uint32_t e = len(y) ? y[0] : 0;
         mag_one(&r);
         vector<uint32_t> base, t;
-        for (size_t i = 0; i < len(x); i++) push_back(base, x[i]);
+        for (size_t i = 0; i < len(x); i++) push(base, x[i]);
         int neg = nx && (e & 1);
         while (e) {
-            if (e & 1) { mag_mul(&r, &base, &t); clear(r); for (size_t i = 0; i < len(t); i++) push_back(r, t[i]); }
+            if (e & 1) { mag_mul(&r, &base, &t); clear(r); for (size_t i = 0; i < len(t); i++) push(r, t[i]); }
             e >>= 1;
             if (e) {
                 if (len(base) > JS_BIG_LIMBS / 2) return js_throw_msg(vm, vm->range_error_proto, "Maximum BigInt size exceeded");
                 mag_mul(&base, &base, &t);
                 clear(base);
-                for (size_t i = 0; i < len(t); i++) push_back(base, t[i]);
+                for (size_t i = 0; i < len(t); i++) push(base, t[i]);
             }
             if (len(r) > JS_BIG_LIMBS) return js_throw_msg(vm, vm->range_error_proto, "Maximum BigInt size exceeded");
         }
@@ -546,7 +546,7 @@ jv js_big_binop(js_vm *vm, uint32_t op, jv a, jv b) {
         twos(&y, ny, k, &ty);
         for (size_t i = 0; i < k; i++) {
             uint32_t v = op == OP_BAND ? (tx[i] & ty[i]) : op == OP_BOR ? (tx[i] | ty[i]) : (tx[i] ^ ty[i]);
-            push_back(r, v);
+            push(r, v);
         }
         return from_twos(vm, &r);
     }
@@ -556,7 +556,7 @@ jv js_big_binop(js_vm *vm, uint32_t op, jv a, jv b) {
         if (ny) left = !left;
         if (len(y) > 1 || (len(y) == 1 && y[0] > 32u * JS_BIG_LIMBS)) {
             if (left && len(x)) return js_throw_msg(vm, vm->range_error_proto, "Maximum BigInt size exceeded");
-            if (!left) { clear(r); if (nx && len(x)) push_back(r, 1); return big_make(vm, &r, nx && len(x)); }
+            if (!left) { clear(r); if (nx && len(x)) push(r, 1); return big_make(vm, &r, nx && len(x)); }
             clear(r);
             return big_make(vm, &r, 0);
         }
@@ -618,7 +618,7 @@ static jv big_as_n(js_vm *vm, jv a, uint64_t bits, int is_signed) {
     if (is_signed && top) {
         /* the sign bit set: the value minus 2^bits, its high limbs filled with ones */
         if (rbits) t[keep - 1] |= ~((1u << rbits) - 1);
-        push_back(t, 0xFFFFFFFFu);
+        push(t, 0xFFFFFFFFu);
         return from_twos(vm, &t);
     }
     return big_make(vm, &t, 0);
@@ -639,7 +639,7 @@ jv js_to_bigint(js_vm *vm, jv v) {
         js_str_to_utf8(vm, jv_idx(p), &m);
         const char *post = " to a BigInt";
         append_range(m, post, strlen(post));
-        push_back(m, 0);
+        push(m, 0);
         return js_throw_msg(vm, vm->syntax_error_proto, data(m));
     }
     if (jv_is_num(p)) {

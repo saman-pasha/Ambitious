@@ -9,6 +9,7 @@
 # started again with the whole snapshot, and one that does not answer in time is
 # ended. Last, advice with the sandbox and without it is the same on four pages.
 # Paths are written ROOT, the file outside ESCAPE.
+# alone: a limit of 2 s of CPU has to come before one of 3 s of the clock
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-sandbox.XXXXXX")
 export AMB_WORK=$work/session

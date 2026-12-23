@@ -58,7 +58,6 @@ static void run(const char *what, const vector<char> *src) {
     layout_run(&lt, &d, &st, 0, 800, 600);
     a11y_build(&ax, &d, &st);
     amb_canvas c = {0};
-    defer(c) { AMB_CANVAS_DROP(c); }
     amb_paint(&lt, 0, &c);
     size_t foreign = 0, fragments = 0;
     for (uint32_t x = 1; x < d.node_len; x++) {

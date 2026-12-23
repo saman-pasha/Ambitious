@@ -122,7 +122,7 @@ static int inf_codes(const uint8_t *in, size_t n, inf_bits *b, const inf_huff *l
         if (sym < 0) return 0;
         if (sym < 256) {
             if (len(*out) >= cap) return 0;
-            push_back(out, (uint8_t)sym);
+            push(out, (uint8_t)sym);
             continue;
         }
         if (sym == 256) return 1;
@@ -134,7 +134,7 @@ static int inf_codes(const uint8_t *in, size_t n, inf_bits *b, const inf_huff *l
         size_t dist = inf_dbase[ds] + (size_t)inf_need(in, n, b, inf_dext[ds]);
         if (b->bad || dist > len(*out) || len(*out) + length > cap) return 0;
         size_t from = len(*out) - dist;
-        for (size_t k = 0; k < length; k++) push_back(out, at(*out, from + k));
+        for (size_t k = 0; k < length; k++) push(out, at(*out, from + k));
     }
 }
 
@@ -546,7 +546,7 @@ static int gif_scan(const uint8_t *p, size_t n, gif_head *g, vector<gif_frame> *
         f.trans = trans;
         f.disposal = disposal;
         f.delay = delay;
-        push_back(frames, f);
+        push(frames, f);
         trans = -1;
         disposal = 0;
         delay = 0;
@@ -673,7 +673,7 @@ int amb_gif_frame(const uint8_t *p, size_t n, uint32_t index, vector<uint8_t> *r
     uint32_t count = (uint32_t)len(frames);
     if (index == AMB_IMAGE_AT_REST) {
         vector<uint32_t> ms;
-        for (uint32_t k = 0; k < count; k++) push_back(ms, 10 * at(frames, k).delay);
+        for (uint32_t k = 0; k < count; k++) push(ms, 10 * at(frames, k).delay);
         index = amb_image_frame_at(data(ms), count, g.plays, AMB_IMAGE_REST_MS);
     }
     if (index >= count) return 0;

@@ -46,7 +46,6 @@ static void run(const char *what, const vector<char> *src) {
     layout_run(&lt, &d, &st, 0, 800, 600);
     a11y_build(&ax, &d, &st);
     amb_canvas c = {0};
-    defer(c) { AMB_CANVAS_DROP(c); }
     amb_paint(&lt, 0, &c);
     /* the paragraph's colour: red only where a selector really matched */
     const char *color = "?";

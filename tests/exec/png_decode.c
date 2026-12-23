@@ -8,6 +8,7 @@
 #include "../../src/paint/image.h"
 
 amb_interface(dom);
+amb_interface(css);
 amb_interface(layout);
 amb_interface(net);
 #include "../../src/paint/paint.h"
@@ -42,7 +43,6 @@ int main(void) {
     }
     /* a canvas written by the painter and read back */
     amb_canvas c = {0};
-    defer(c) { AMB_CANVAS_DROP(c); }
     c.w = 37;
     c.h = 19;
     resize(&c.px, (size_t)c.w * c.h * 3);

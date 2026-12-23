@@ -36,6 +36,7 @@
 #
 # The ports are written by name: H2, H1, GOAWAY, FOUR, RESET, PROXY, BIG, CACHE, PLAIN, DROP,
 # FAR; P and Q for the pooling's and the resumption's servers, D the dictionaries', MUTE and LATE the waits'.
+# alone: the loader's timeouts and retries are measured here
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-h2.XXXXXX")
 # the environment's proxies are not the tests': the one test of a proxy names its own

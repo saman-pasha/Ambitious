@@ -83,7 +83,6 @@ static void mutate_and_draw(const vector<uint8_t> *src, const char *tag, uint32_
         else b[p] = (uint8_t)(x >> 16);
     }
     amb_fonts g = {0};
-    defer(g) { AMB_FONTS_DROP(g); }
     amb_fonts_load(&g);
     int face = amb_fonts_add(&g, data(b), len(b));
     if (face < 0) return;
@@ -101,7 +100,6 @@ static void mutate_and_draw(const vector<uint8_t> *src, const char *tag, uint32_
 
 int main(void) {
     amb_fonts f = {0};
-    defer(f) { AMB_FONTS_DROP(f); }
     amb_fonts_load(&f);
     show(&f, AMB_FACE_SANS, "built-in sans");
     show(&f, AMB_FACE_SERIF_BOLD, "built-in serif bold");

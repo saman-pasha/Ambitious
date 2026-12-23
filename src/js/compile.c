@@ -212,15 +212,8 @@ typedef struct js_cc {
     char errmsg[240];
 } js_cc;
 
-#define JS_CC_DROP(c) vector_jnode_drop(&(c).nodes); vector_uint32_t_drop(&(c).lists); vector_uint32_t_drop(&(c).tmp); \
-    vector_jscope_drop(&(c).scopes); vector_jdecl_drop(&(c).decls); vector_jref_drop(&(c).refs); vector_jfn_drop(&(c).fns); \
-    vector_jclass_drop(&(c).classes); vector_jpriv_drop(&(c).privs); vector_jctx_drop(&(c).ctx); vector_uint32_t_drop(&(c).mreqs); \
-    vector_jmimp_drop(&(c).mimps); vector_jmexp_drop(&(c).mexps); vector_uint32_t_drop(&(c).export_names); \
-    vector_jdkey_drop(&(c).dkeys); vector_uint32_t_drop(&(c).fn_decl); vector_uint32_t_drop(&(c).decl_next); \
-    vector_uint32_t_drop(&(c).scope_cls); vector_uint32_t_drop(&(c).plabels); \
-    vector_uint32_t_drop(&(c).pnames); vector_uint8_t_drop(&(c).paren); vector_jdkey_drop(&(c).vkeys)
-
-#define CC js_vm *vm, const char *src, uint32_t srcn, js_cc *cc
+/* every routine's context (__const for const: toolchain/REPORT.md, finding 45) */
+#define CC js_vm *vm, __const char *src, uint32_t srcn, js_cc *cc
 #define CCA vm, src, srcn, cc
 
 static void cc_error(js_cc *cc, uint32_t line, const char *m) {
@@ -239,19 +232,19 @@ static int lx_hex(uint8_t c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' 
 
 static void lx_push_cp(vector<uint16_t> *u, uint32_t cp) {
     if (cp >= 0x10000) {
-        push_back(u, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10)));
-        push_back(u, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF)));
-    } else push_back(u, (uint16_t)cp);
+        push(u, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10)));
+        push(u, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF)));
+    } else push(u, (uint16_t)cp);
 }
 /* a code point as UTF-8 */
 static void lx_put_utf8(vector<char> *b, uint32_t cp) {
-    if (cp < 0x80) { push_back(b, (char)cp); return; }
-    if (cp < 0x800) { push_back(b, (char)(0xC0 | cp >> 6)); push_back(b, (char)(0x80 | (cp & 0x3F))); return; }
-    if (cp < 0x10000) { push_back(b, (char)(0xE0 | cp >> 12)); push_back(b, (char)(0x80 | (cp >> 6 & 0x3F))); push_back(b, (char)(0x80 | (cp & 0x3F))); return; }
-    push_back(b, (char)(0xF0 | cp >> 18));
-    push_back(b, (char)(0x80 | (cp >> 12 & 0x3F)));
-    push_back(b, (char)(0x80 | (cp >> 6 & 0x3F)));
-    push_back(b, (char)(0x80 | (cp & 0x3F)));
+    if (cp < 0x80) { push(b, (char)cp); return; }
+    if (cp < 0x800) { push(b, (char)(0xC0 | cp >> 6)); push(b, (char)(0x80 | (cp & 0x3F))); return; }
+    if (cp < 0x10000) { push(b, (char)(0xE0 | cp >> 12)); push(b, (char)(0x80 | (cp >> 6 & 0x3F))); push(b, (char)(0x80 | (cp & 0x3F))); return; }
+    push(b, (char)(0xF0 | cp >> 18));
+    push(b, (char)(0x80 | (cp >> 12 & 0x3F)));
+    push(b, (char)(0x80 | (cp >> 6 & 0x3F)));
+    push(b, (char)(0x80 | (cp & 0x3F)));
 }
 
 /* one UTF-8 character at src[i]: its code point, its length in *k */
@@ -298,36 +291,36 @@ static void lx_esc_err(js_cc *cc, int str, uint32_t tb, const char *m) {
 static uint32_t lx_escape(CC, uint32_t i, vector<uint16_t> *u, int str) {
     if (i >= srcn) { cc_error(cc, cc->line, "Invalid or unexpected token"); return i; }
     char c = src[i];
-    if (c == 'n') { push_back(u, (uint16_t)'\n'); return i + 1; }
-    if (c == 't') { push_back(u, (uint16_t)'\t'); return i + 1; }
-    if (c == 'r') { push_back(u, (uint16_t)'\r'); return i + 1; }
-    if (c == 'b') { push_back(u, (uint16_t)'\b'); return i + 1; }
-    if (c == 'f') { push_back(u, (uint16_t)'\f'); return i + 1; }
-    if (c == 'v') { push_back(u, (uint16_t)0x0B); return i + 1; }
-    if (c == '0' && !(i + 1 < srcn && src[i + 1] >= '0' && src[i + 1] <= '9')) { push_back(u, (uint16_t)0); return i + 1; }
+    if (c == 'n') { push(u, (uint16_t)'\n'); return i + 1; }
+    if (c == 't') { push(u, (uint16_t)'\t'); return i + 1; }
+    if (c == 'r') { push(u, (uint16_t)'\r'); return i + 1; }
+    if (c == 'b') { push(u, (uint16_t)'\b'); return i + 1; }
+    if (c == 'f') { push(u, (uint16_t)'\f'); return i + 1; }
+    if (c == 'v') { push(u, (uint16_t)0x0B); return i + 1; }
+    if (c == '0' && !(i + 1 < srcn && src[i + 1] >= '0' && src[i + 1] <= '9')) { push(u, (uint16_t)0); return i + 1; }
     if (str == 2 && c >= '0' && c <= '9') {
         /* a template has no octal escape, nor \8 and \9 */
         lx_esc_err(cc, 2, c >= '8' ? TB_8_9 : TB_OCTAL, 0);
-        push_back(u, (uint16_t)c);
+        push(u, (uint16_t)c);
         return i + 1;
     }
     if (str && c >= '0' && c <= '7') {
         /* a legacy octal escape: \0 to \377, up to three digits after a 0 to 3, two after a 4 to 7 */
         uint32_t v = (uint32_t)(c - '0'), j = i + 1, nd = 1, max = c <= '3' ? 3 : 2;
         while (nd < max && j < srcn && src[j] >= '0' && src[j] <= '7') { v = v * 8 + (uint32_t)(src[j] - '0'); j++; nd++; }
-        push_back(u, (uint16_t)v);
+        push(u, (uint16_t)v);
         cc->lex_oct = JL_OCTAL_ESCAPE;
         return j;
     }
     if (str && (c == '8' || c == '9')) {
-        push_back(u, (uint16_t)c);
+        push(u, (uint16_t)c);
         if (cc->lex_oct != JL_OCTAL_ESCAPE) cc->lex_oct = JL_8_9;
         return i + 1;
     }
     if (c == 'x') {
         int h1 = i + 1 < srcn ? lx_hex((uint8_t)src[i + 1]) : -1, h2 = i + 2 < srcn ? lx_hex((uint8_t)src[i + 2]) : -1;
         if (h1 < 0 || h2 < 0) { lx_esc_err(cc, str, TB_HEX, "Invalid hexadecimal escape sequence"); return i + 1; }
-        push_back(u, (uint16_t)(h1 * 16 + h2));
+        push(u, (uint16_t)(h1 * 16 + h2));
         return i + 3;
     }
     if (c == 'u') {
@@ -352,7 +345,7 @@ static uint32_t lx_escape(CC, uint32_t i, vector<uint16_t> *u, int str) {
             if (h < 0) { lx_esc_err(cc, str, TB_UNICODE, "Invalid Unicode escape sequence"); return i + j; }
             cp = cp * 16 + (uint32_t)h;
         }
-        push_back(u, (uint16_t)cp);
+        push(u, (uint16_t)cp);
         return i + 5;
     }
     if (c == '\r') { if (i + 1 < srcn && src[i + 1] == '\n') i++; cc->line++; return i + 1; }
@@ -392,7 +385,7 @@ static void lx_template(CC, uint32_t i) {
         if (c == '`') { t.aux = 1; i++; break; }
         if (c == '$' && i + 1 < srcn && src[i + 1] == '{') { t.aux = 0; i += 2; break; }
         if (c == '\\') { i = lx_escape(CCA, i + 1, &u, 2); continue; }
-        if (c == '\r') { push_back(u, (uint16_t)'\n'); if (i + 1 < srcn && src[i + 1] == '\n') i++; cc->line++; i++; continue; }
+        if (c == '\r') { push(u, (uint16_t)'\n'); if (i + 1 < srcn && src[i + 1] == '\n') i++; cc->line++; i++; continue; }
         if (c == '\n') cc->line++;
         uint32_t k;
         uint32_t cp = lx_utf8(src, srcn, i, &k);
@@ -454,12 +447,12 @@ static void lx(CC) {
            the rest by lx_id_at) */
         vector<char> b;
         uint32_t nc = 0;
-        if (c == '#') { push_back(b, '#'); i++; }
+        if (c == '#') { push(b, '#'); i++; }
         while (i < srcn) {
             uint8_t ch = (uint8_t)src[i];
             if (ch < 0x80 && ch != '\\') {
                 if (!(nc ? lx_idchar(ch) : lx_idstart(ch))) break;
-                push_back(b, src[i]);
+                push(b, src[i]);
                 i++;
                 nc++;
                 continue;
@@ -481,7 +474,7 @@ static void lx(CC) {
             }
             uint32_t k = 1;
             if (!lx_id_at(src, srcn, i, nc > 0, &k)) break;
-            for (uint32_t q = 0; q < k; q++) push_back(b, src[i + q]);
+            for (uint32_t q = 0; q < k; q++) push(b, src[i + q]);
             i += k;
             nc++;
         }
@@ -730,14 +723,14 @@ static void unexpected_tok(CC, jtok t) {
     if (t.type == T_PUNCT) {
         append_range(b, "Unexpected token '", 18);
         append_range(b, src + t.start, t.end > t.start ? t.end - t.start : 0);
-        push_back(b, '\'');
-        push_back(b, 0);
+        push(b, '\'');
+        push(b, 0);
         cc_error(cc, t.line, data(b));
         return;
     }
     vector<char> s;
     js_str_to_utf8(vm, t.str, &s);
-    push_back(s, 0);
+    push(s, 0);
     const char *nm = data(s);
     int kw = 0;
     for (uint32_t i = 0; i < sizeof js_kw_reserved; i++) if (t.str == cc->kw[js_kw_reserved[i]]) kw = 1;
@@ -753,8 +746,8 @@ static void unexpected_tok(CC, jtok t) {
     if (ctx && !sr) append_range(b, "Unexpected token '", 18);
     else append_range(b, "Unexpected identifier '", 23);
     append_range(b, nm, strlen(nm));
-    push_back(b, '\'');
-    push_back(b, 0);
+    push(b, '\'');
+    push(b, 0);
     cc_error(cc, t.line, data(b));
 }
 static void unexpected(CC) { unexpected_tok(CCA, cc->tok); }
@@ -781,7 +774,7 @@ static uint32_t node(js_cc *cc, uint32_t k, uint32_t line) {
     memset(&n, 0, sizeof n);
     n.k = (uint16_t)k;
     n.line = line;
-    push_back(cc->nodes, n);
+    push(cc->nodes, n);
     return (uint32_t)(len(cc->nodes) - 1);
 }
 
@@ -791,14 +784,14 @@ static uint32_t node(js_cc *cc, uint32_t k, uint32_t line) {
 typedef struct jlist { uint32_t off, count; } jlist;
 static jlist list_take(js_cc *cc, size_t mark) {
     jlist r = { (uint32_t)len(cc->lists), (uint32_t)(len(cc->tmp) - mark) };
-    for (size_t i = mark; i < len(cc->tmp); i++) push_back(cc->lists, at(cc->tmp, i));
+    for (size_t i = mark; i < len(cc->tmp); i++) push(cc->lists, at(cc->tmp, i));
     resize(cc->tmp, mark);
     return r;
 }
 
 static uint32_t scope_new(js_cc *cc, uint32_t kind) {
     jscope s = { cc->cur_scope, cc->cur_fn, kind, 0, 0, 0, 0, 0, 0 };
-    push_back(cc->scopes, s);
+    push(cc->scopes, s);
     return (uint32_t)(len(cc->scopes) - 1);
 }
 
@@ -859,10 +852,10 @@ static void vk_add(js_cc *cc, uint32_t sc, uint32_t atom, uint32_t id) {
     if ((size_t)cc->nvkeys * 2 + 2 > len(cc->vkeys)) {
         size_t cap = len(cc->vkeys) ? len(cc->vkeys) * 2 : 64;
         vector<jdkey> old;
-        for (size_t i = 0; i < len(cc->vkeys); i++) if (cc->vkeys[i].decl) push_back(old, cc->vkeys[i]);
+        for (size_t i = 0; i < len(cc->vkeys); i++) if (cc->vkeys[i].decl) push(old, cc->vkeys[i]);
         clear(cc->vkeys);
         jdkey z = { 0, 0, 0 };
-        for (size_t i = 0; i < cap; i++) push_back(cc->vkeys, z);
+        for (size_t i = 0; i < cap; i++) push(cc->vkeys, z);
         cc->nvkeys = 0;
         for (size_t i = 0; i < len(old); i++) vk_put(cc, old[i]);
     }
@@ -883,10 +876,10 @@ static void scope_append(js_cc *cc, uint32_t sc, uint32_t id) {
         /* the table doubled, its keys put again */
         size_t cap = len(cc->dkeys) ? len(cc->dkeys) * 2 : 64;
         vector<jdkey> old;
-        for (size_t i = 0; i < len(cc->dkeys); i++) if (cc->dkeys[i].decl) push_back(old, cc->dkeys[i]);
+        for (size_t i = 0; i < len(cc->dkeys); i++) if (cc->dkeys[i].decl) push(old, cc->dkeys[i]);
         clear(cc->dkeys);
         jdkey z = { 0, 0, 0 };
-        for (size_t i = 0; i < cap; i++) push_back(cc->dkeys, z);
+        for (size_t i = 0; i < cap; i++) push(cc->dkeys, z);
         cc->ndkeys = 0;
         for (size_t i = 0; i < len(old); i++) dk_insert(cc, old[i]);
     }
@@ -899,7 +892,7 @@ static void redeclared(CC, uint32_t atom, uint32_t line) {
     append_range(m, "Identifier '", 12);
     js_str_to_utf8(vm, atom, &m);
     append_range(m, "' has already been declared", 27);
-    push_back(m, 0);
+    push(m, 0);
     cc_error(cc, line, data(m));
 }
 static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
@@ -908,8 +901,8 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
        that block, and it is no catch's block */
     int annexb = cc->annexb_if != 0;
     cc->annexb_if = 0;
-    if (cc->exporting && sc == 0) push_back(cc->export_names, atom);
-    if (cc->pn_scope && sc == cc->pn_scope - 1) push_back(cc->pnames, atom);
+    if (cc->exporting && sc == 0) push(cc->export_names, atom);
+    if (cc->pn_scope && sc == cc->pn_scope - 1) push(cc->pnames, atom);
     /* V8's redeclaration errors past one scope: a var (or an eval's function) hoisted through scopes that declare its
        name lexically (a catch's simple parameter excepted: Annex B), and a lexical declaration where a var passed, or
        in a catch's block of its parameter's name */
@@ -955,7 +948,7 @@ static uint32_t declare(CC, uint32_t atom, uint32_t kind, uint32_t line) {
     /* a sloppy direct eval's var (or function) its caller has no binding for: its caller's
        eval vars object's */
     if (cc->scopes[sc].synth) { d.kind = D_EVALVAR; d.fn = JS_SYNTH_FN; }
-    push_back(cc->decls, d);
+    push(cc->decls, d);
     uint32_t id = (uint32_t)(len(cc->decls) - 1);
     /* the scope's list in declaration order: appended at its end */
     scope_append(cc, sc, id);
@@ -972,7 +965,7 @@ static uint32_t dyn_decl(js_cc *cc, uint32_t sc, uint32_t kind, uint32_t atom) {
     d.kind = kind;
     d.fn = cc->scopes[sc].fn;
     d.captured = 1;
-    push_back(cc->decls, d);
+    push(cc->decls, d);
     uint32_t id = (uint32_t)(len(cc->decls) - 1);
     scope_append(cc, sc, id);
     cc->scopes[sc].dyn = id;
@@ -983,7 +976,7 @@ static uint32_t dyn_decl(js_cc *cc, uint32_t sc, uint32_t kind, uint32_t atom) {
 
 static uint32_t ref_new(js_cc *cc, uint32_t atom) {
     jref r = { cc->cur_scope, atom, 0, cc->cur_fn };
-    push_back(cc->refs, r);
+    push(cc->refs, r);
     return (uint32_t)(len(cc->refs) - 1);
 }
 
@@ -1017,7 +1010,7 @@ static void priv_error(CC, uint32_t line, const char *a, uint32_t name, const ch
     append_range(m, a, strlen(a));
     js_str_to_utf8(vm, name, &m);
     append_range(m, b, strlen(b));
-    push_back(m, 0);
+    push(m, 0);
     cc_error(cc, line, data(m));
 }
 /* class ci's private name declared (its kind's): a getter and a setter of one name (both static or neither) one
@@ -1049,7 +1042,7 @@ static uint32_t priv_declare(CC, uint32_t ci, uint32_t name, uint32_t kind, int 
     if (kind == PV_METHOD) p.fn_decl = declare(CCA, priv_hidden(vm, name, " fn"), D_CONST, line);
     if (kind == PV_GET) p.get_decl = declare(CCA, priv_hidden(vm, name, " get"), D_CONST, line);
     if (kind == PV_SET) p.set_decl = declare(CCA, priv_hidden(vm, name, " set"), D_CONST, line);
-    push_back(cc->privs, p);
+    push(cc->privs, p);
     uint32_t pi = (uint32_t)len(cc->privs);
     cc->decls[p.decl].priv = pi;
     /* the class's private names in their order */
@@ -1089,7 +1082,7 @@ static int is_name_tok(js_cc *cc) { return cc->tok.type == T_NAME; }
 
 /* a node written in parentheses ((a), ({}) ...), as a pattern's check reads it */
 static void paren_mark(js_cc *cc, uint32_t n) {
-    while (len(cc->paren) <= n) push_back(cc->paren, 0);
+    while (len(cc->paren) <= n) push(cc->paren, 0);
     cc->paren[n] = 1;
 }
 static int paren_is(js_cc *cc, uint32_t n) { return n < len(cc->paren) && cc->paren[n]; }
@@ -1175,7 +1168,7 @@ static void p_params(CC, uint32_t fi) {
         if (rest && !is_p(cc, P_RPAREN) && !cc->err) { cc_error(cc, cc->tok.line, "Rest parameter must be last formal parameter"); break; }
         if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[p].b = p_assign(CCA, 0); counting = 0; cc->fns[fi].flags |= JF_NONSIMPLE; }
         if (counting) formal++;
-        push_back(cc->tmp, p);
+        push(cc->tmp, p);
         if (!is_p(cc, P_RPAREN)) expect_p(CCA, P_COMMA, "',' between parameters");
     }
     /* a name bound twice: V8's early error in strict code, an arrow's, a method's and a list not simple (a sloppy
@@ -1217,7 +1210,7 @@ static int name_refused_as(CC, jtok t, int strict, int gen, int asy) {
     if (t.str == cc->kw[K_LET] || t.str == cc->kw[K_STATIC]) return 1;
     vector<char> b;
     js_str_to_utf8(vm, t.str, &b);
-    push_back(b, 0);
+    push(b, 0);
     return lx_future_strict(data(b));
 }
 static int name_refused(CC, jtok t, int strict) { return name_refused_as(CCA, t, strict, in_generator(cc) != 0, in_async(cc) != 0); }
@@ -1239,7 +1232,7 @@ static uint32_t pnames_dup(js_cc *cc, size_t mark) {
     size_t n = len(cc->pnames) - mark;
     if (n < 2) return 0;
     vector<uint32_t> v;
-    for (size_t i = mark; i < len(cc->pnames); i++) push_back(v, cc->pnames[i]);
+    for (size_t i = mark; i < len(cc->pnames); i++) push(v, cc->pnames[i]);
     qsort(data(v), n, sizeof(uint32_t), u32_cmp);
     for (size_t i = 1; i < n; i++) if (v[i] == v[i - 1]) return v[i];
     return 0;
@@ -1248,7 +1241,7 @@ static uint32_t pnames_dup(js_cc *cc, size_t mark) {
 /* statements to a closing brace (not taken): a list */
 static void p_statements(CC, uint32_t *off, uint32_t *count) {
     size_t mark = len(cc->tmp);
-    while (!is_p(cc, P_RBRACE) && cc->tok.type != T_EOF && !cc->err) push_back(cc->tmp, p_stmt(CCA));
+    while (!is_p(cc, P_RBRACE) && cc->tok.type != T_EOF && !cc->err) push(cc->tmp, p_stmt(CCA));
     { jlist tl_ = list_take(cc, mark); *off = tl_.off; *count = tl_.count; }
 }
 
@@ -1263,7 +1256,7 @@ static void p_body(CC, uint32_t fi, uint32_t *off, uint32_t *count) {
     while (!is_p(cc, P_RBRACE) && cc->tok.type != T_EOF && !cc->err) {
         jtok t = cc->tok;
         uint32_t st = p_stmt(CCA);
-        push_back(cc->tmp, st);
+        push(cc->tmp, st);
         if (!prologue) continue;
         jnode sn = cc->nodes[st];
         if (t.type != T_STR || sn.k != N_EXPR || cc->nodes[sn.a].k != N_STR) { prologue = 0; continue; }
@@ -1334,7 +1327,7 @@ static uint32_t fn_new(js_cc *cc, uint32_t name, uint32_t flags, uint32_t line, 
     f.line = line;
     f.src_start = start;
     f.parent = cc->cur_fn;
-    push_back(cc->fns, f);
+    push(cc->fns, f);
     return (uint32_t)(len(cc->fns) - 1);
 }
 
@@ -1431,7 +1424,7 @@ static uint32_t p_name_arrow(CC, uint32_t a, uint32_t flags, uint32_t line, uint
     uint32_t p = node(cc, N_PARAM, line);
     cc->nodes[p].a = ident_node(CCA, a, line);
     size_t mark = len(cc->tmp);
-    push_back(cc->tmp, p);
+    push(cc->tmp, p);
     { jlist tl_ = list_take(cc, mark); cc->fns[fi].params = tl_.off; cc->fns[fi].nparams = tl_.count; }
     cc->fns[fi].nformal = 1;
     cc->cur_fn = saved_fn;
@@ -1483,7 +1476,7 @@ static uint32_t raw_part(CC, jtok t) {
     vector<uint16_t> u;
     uint32_t end = t.end - (t.aux ? 1 : 2);
     for (uint32_t i = t.start; i < end && i < srcn; ) {
-        if (src[i] == '\r') { push_back(u, (uint16_t)'\n'); i += i + 1 < end && src[i + 1] == '\n' ? 2 : 1; continue; }
+        if (src[i] == '\r') { push(u, (uint16_t)'\n'); i += i + 1 < end && src[i + 1] == '\n' ? 2 : 1; continue; }
         uint32_t k;
         uint32_t cp = lx_utf8(src, srcn, i, &k);
         lx_push_cp(&u, cp);
@@ -1501,10 +1494,10 @@ static uint32_t p_template(CC) {
         cc->nodes[s].s = cc->tok.str;
         cc->nodes[s].b = raw_part(CCA, cc->tok);
         cc->nodes[s].op = (uint16_t)cc->tok.oct;      /* an escape no cooked string has (TB_*): a tag's undefined */
-        push_back(cc->tmp, s);
+        push(cc->tmp, s);
         if (cc->tok.aux) { lx(CCA); break; }
         lx(CCA);
-        push_back(cc->tmp, p_expr(CCA, 0));
+        push(cc->tmp, p_expr(CCA, 0));
         if (!is_p(cc, P_RBRACE)) { cc_error(cc, cc->tok.line, "Missing } in template expression"); break; }
         lx_template(CCA, cc->tok.start + 1);
         if (cc->err) break;
@@ -1518,15 +1511,15 @@ static uint32_t p_array(CC) {
     lx(CCA);
     size_t mark = len(cc->tmp);
     while (!is_p(cc, P_RBRACK) && !cc->err) {
-        if (is_p(cc, P_COMMA)) { lx(CCA); push_back(cc->tmp, node(cc, N_HOLE, cc->tok.line)); continue; }
+        if (is_p(cc, P_COMMA)) { lx(CCA); push(cc->tmp, node(cc, N_HOLE, cc->tok.line)); continue; }
         if (is_p(cc, P_ELLIPSIS)) {
             uint32_t s = node(cc, N_SPREAD, cc->tok.line);
             lx(CCA);
             cc->nodes[s].pos = tok_start(cc);
             cc->nodes[s].a = p_assign(CCA, 0);
             cc->nodes[s].d = cc->prev.end;
-            push_back(cc->tmp, s);
-        } else push_back(cc->tmp, p_assign(CCA, 0));
+            push(cc->tmp, s);
+        } else push(cc->tmp, p_assign(CCA, 0));
         if (!is_p(cc, P_RBRACK)) {
             expect_p(CCA, P_COMMA, "',' between array elements");
             if (is_p(cc, P_RBRACK)) cc->nodes[n].d |= NF_TRAIL;
@@ -1608,7 +1601,7 @@ static uint32_t p_object(CC) {
                 } else cc->nodes[p].b = id;
             } else { unexpected(CCA); break; }
         }
-        push_back(cc->tmp, p);
+        push(cc->tmp, p);
         if (!is_p(cc, P_RBRACE)) {
             expect_p(CCA, P_COMMA, "',' between properties");
             if (is_p(cc, P_RBRACE)) cc->nodes[n].d |= NF_TRAIL;
@@ -1667,7 +1660,7 @@ static uint32_t to_pattern(CC, uint32_t e) {
                 if (cc->nodes[t].k == N_PELEM) pe = t;
                 else cc->nodes[pe].a = t;
             }
-            push_back(cc->tmp, pe);
+            push(cc->tmp, pe);
         }
         { jlist tl_ = list_take(cc, mark); cc->nodes[p].a = tl_.off; cc->nodes[p].b = tl_.count; }
         return p;
@@ -1706,7 +1699,7 @@ static uint32_t to_pattern(CC, uint32_t e) {
                     cc->nodes[pe].b = cc->nodes[v].b;
                 } else cc->nodes[pe].a = (cc->nodes[pr].d & NF_SHORT) ? to_pattern(CCA, v) : to_pattern_el(CCA, v);
             } else cc_error(cc, cc->nodes[pr].line, "Invalid destructuring assignment target");
-            push_back(cc->tmp, pe);
+            push(cc->tmp, pe);
         }
         { jlist tl_ = list_take(cc, mark); cc->nodes[p].a = tl_.off; cc->nodes[p].b = tl_.count; }
         return p;
@@ -1740,14 +1733,14 @@ static uint32_t p_binding(CC, uint32_t kind) {
         size_t mark = len(cc->tmp);
         while (!is_p(cc, P_RBRACK) && !cc->err) {
             uint32_t pe = node(cc, N_PELEM, cc->tok.line);
-            if (is_p(cc, P_COMMA)) { lx(CCA); push_back(cc->tmp, pe); continue; }
+            if (is_p(cc, P_COMMA)) { lx(CCA); push(cc->tmp, pe); continue; }
             int rest = is_p(cc, P_ELLIPSIS);
             if (rest) { lx(CCA); cc->nodes[pe].op = NF_REST; }
             cc->nodes[pe].a = p_binding(CCA, kind);
             if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Invalid destructuring assignment target"); break; }
             if (rest && !is_p(cc, P_RBRACK) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
             if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); }
-            push_back(cc->tmp, pe);
+            push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACK)) expect_p(CCA, P_COMMA, "',' in an array pattern");
         }
         expect_p(CCA, P_RBRACK, "']'");
@@ -1783,7 +1776,7 @@ static uint32_t p_binding(CC, uint32_t kind) {
                 } else unexpected(CCA);
                 if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); }
             }
-            push_back(cc->tmp, pe);
+            push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACE)) expect_p(CCA, P_COMMA, "',' in an object pattern");
         }
         expect_p(CCA, P_RBRACE, "'}'");
@@ -1806,8 +1799,8 @@ static uint32_t p_args(CC, uint32_t n) {
             cc->nodes[s].pos = tok_start(cc);
             cc->nodes[s].a = p_assign(CCA, 0);
             cc->nodes[s].d = cc->prev.end;
-            push_back(cc->tmp, s);
-        } else push_back(cc->tmp, p_assign(CCA, 0));
+            push(cc->tmp, s);
+        } else push(cc->tmp, p_assign(CCA, 0));
         /* after an argument a comma or the ), else V8's own words for it (ParseArguments) */
         if (is_p(cc, P_RPAREN) || cc->err) break;
         if (!is_p(cc, P_COMMA)) { cc_error(cc, cc->tok.line, "missing ) after argument list"); break; }
@@ -1858,7 +1851,7 @@ static uint32_t p_primary(CC) {
             vector<char> rerr;
             uint32_t re = 0;
             if (!cc->err && js_re_check(vm, cc->tok.str, cc->tok.aux, &re, &rerr)) {
-                push_back(rerr, 0);
+                push(rerr, 0);
                 cc_error(cc, line, data(rerr));
             }
             cc->nodes[n].b = re;
@@ -2132,8 +2125,8 @@ static uint32_t p_call(CC) {
             cc->nodes[n].pos = start;
             cc->nodes[n].d = tend;
             size_t mark = len(cc->tmp);
-            push_back(cc->tmp, t);
-            for (uint32_t i = 1; i < cc->nodes[t].b; i += 2) push_back(cc->tmp, cc->lists[cc->nodes[t].a + i]);
+            push(cc->tmp, t);
+            for (uint32_t i = 1; i < cc->nodes[t].b; i += 2) push(cc->tmp, cc->lists[cc->nodes[t].a + i]);
             { jlist tl_ = list_take(cc, mark); cc->nodes[n].b = tl_.off; cc->nodes[n].c = tl_.count; }
             e = n;
         } else break;
@@ -2288,7 +2281,7 @@ static uint32_t p_binary(CC, int min_prec, int no_in) {
         uint32_t right = p_binary(CCA, prec + 1, no_in);
         if (!cc->err && nullish_mix(cc, right, op)) {
             jnode rn = cc->nodes[right];
-            cc_error(cc, line, rn.op == P_NULLISH ? "Unexpected token '??'" : rn.op == P_OR ? "Unexpected token '||'" : "Unexpected token '&&'");
+            cc_error(cc, line, rn.op == P_NULLISH ? "Unexpected token '?\?'" : rn.op == P_OR ? "Unexpected token '||'" : "Unexpected token '&&'");
             break;
         }
         uint32_t n = node(cc, op == P_AND || op == P_OR || op == P_NULLISH ? N_LOGICAL : N_BINARY, line);
@@ -2455,7 +2448,7 @@ static uint32_t p_class(CC, int is_decl) {
         k.extends = p_call(CCA);
         k.h_end = (uint32_t)len(cc->refs);
     }
-    push_back(cc->classes, k);
+    push(cc->classes, k);
     uint32_t ci = (uint32_t)(len(cc->classes) - 1);
     expect_p(CCA, P_LBRACE, "'{' before a class's body");
     uint32_t saved_in = cc->in_class;
@@ -2494,7 +2487,7 @@ static uint32_t p_class(CC, int is_decl) {
                 cc->nodes[p].op = PK_BLOCK;
                 cc->nodes[p].d = flags;
                 cc->nodes[p].b = bf;
-                push_back(cc->tmp, p);
+                push(cc->tmp, p);
                 continue;
             }
         }
@@ -2597,7 +2590,7 @@ static uint32_t p_class(CC, int is_decl) {
             cc->cur_scope = saved_scope;
             semi(CCA);
         }
-        push_back(cc->tmp, p);
+        push(cc->tmp, p);
     }
     uint32_t cend = cc->tok.end;
     expect_p(CCA, P_RBRACE, "'}' after a class's body");
@@ -2666,7 +2659,7 @@ static uint32_t p_var(CC, uint32_t kind, int no_in, int need_init) {
         else if (need_init && (kind == D_CONST || cc->nodes[cc->nodes[d].a].k != N_IDENT))
             cc_error(cc, cc->tok.line, cc->nodes[cc->nodes[d].a].k != N_IDENT ? "Missing initializer in destructuring declaration" :
                                                                                "Missing initializer in const declaration");
-        push_back(cc->tmp, d);
+        push(cc->tmp, d);
         if (!is_p(cc, P_COMMA) || cc->err) break;
         lx(CCA);
     }
@@ -2716,7 +2709,7 @@ static int is_name(js_cc *cc, uint32_t k) { return cc->tok.type == T_NAME && cc-
 /* a request: its specifier (a string) added once, its index */
 static uint32_t mod_request(CC, uint32_t spec) {
     for (size_t i = 0; i < len(cc->mreqs); i++) if (js_str_eq(vm, cc->mreqs[i], spec)) return (uint32_t)i;
-    push_back(cc->mreqs, spec);
+    push(cc->mreqs, spec);
     return (uint32_t)(len(cc->mreqs) - 1);
 }
 
@@ -2757,9 +2750,9 @@ static void mod_import_binding(CC, uint32_t local, uint32_t name, uint32_t line)
         e.decl = declare(CCA, local, D_IMPORT, line);
         js_modbind b = { 0, 0 };
         cc->decls[e.decl].param = (uint32_t)len(vm->mod_binds);
-        push_back(vm->mod_binds, b);
+        push(vm->mod_binds, b);
     }
-    push_back(cc->mimps, e);
+    push(cc->mimps, e);
 }
 
 static uint32_t p_import_decl(CC, uint32_t line) {
@@ -2813,7 +2806,7 @@ static uint32_t p_import_decl(CC, uint32_t line) {
 
 static void mod_export(js_cc *cc, uint32_t kind, uint32_t name, uint32_t local, uint32_t req, uint32_t import) {
     jmexp e = { kind, name, local, req, import };
-    push_back(cc->mexps, e);
+    push(cc->mexps, e);
 }
 
 static uint32_t p_func_decl(CC, uint32_t flags, uint32_t line, uint32_t start);
@@ -2939,7 +2932,7 @@ static int let_decl(CC) {
         if (strict) {
             vector<char> b;
             js_str_to_utf8(vm, cc->tok.str, &b);
-            push_back(b, 0);
+            push(b, 0);
             d = !lx_future_strict(data(b));
         }
     }
@@ -3198,9 +3191,9 @@ static uint32_t p_stmt_in(CC) {
                 else { unexpected(CCA); break; }
                 expect_p(CCA, P_COLON, "':'");
                 size_t m2 = len(cc->tmp);
-                while (!is_kw(cc, K_CASE) && !is_kw(cc, K_DEFAULT) && !is_p(cc, P_RBRACE) && !cc->err) push_back(cc->tmp, p_stmt(CCA));
+                while (!is_kw(cc, K_CASE) && !is_kw(cc, K_DEFAULT) && !is_p(cc, P_RBRACE) && !cc->err) push(cc->tmp, p_stmt(CCA));
                 { jlist tl_ = list_take(cc, m2); cc->nodes[cs].b = tl_.off; cc->nodes[cs].c = tl_.count; }
-                push_back(cc->tmp, cs);
+                push(cc->tmp, cs);
             }
             expect_p(CCA, P_RBRACE, "'}'");
             { jlist tl_ = list_take(cc, mark); cc->nodes[n].b = tl_.off; cc->nodes[n].c = tl_.count; }
@@ -3258,8 +3251,8 @@ static uint32_t p_stmt_in(CC) {
             uint32_t n = node(cc, N_LABEL, line);
             cc->nodes[n].s = a;
             size_t lmark = len(cc->plabels);
-            push_back(cc->plabels, a);
-            push_back(cc->plabels, cc->cur_fn);
+            push(cc->plabels, a);
+            push(cc->plabels, cc->cur_fn);
             cc->ssc = ss == SS_NONE || ss == SS_LABEL ? SS_LABEL : SS_LABEL_IN;
             uint32_t body = p_stmt(CCA);
             resize(cc->plabels, lmark);
@@ -3286,7 +3279,7 @@ static uint32_t args_decl(js_cc *cc, uint32_t f) {
     d.atom = cc->kw[K_ARGUMENTS];
     d.kind = D_ARGS;
     d.fn = f;
-    push_back(cc->decls, d);
+    push(cc->decls, d);
     uint32_t id = (uint32_t)(len(cc->decls) - 1);
     scope_append(cc, sc, id);
     cc->fns[f].args_decl = id;
@@ -3318,7 +3311,7 @@ static int heritage_hides(js_cc *cc, uint32_t s, uint32_t ref, uint32_t d) {
 static void resolve(js_cc *cc) {
     /* each scope's class, the first whose scope it is */
     clear(cc->scope_cls);
-    for (size_t s = 0; s < len(cc->scopes); s++) push_back(cc->scope_cls, 0);
+    for (size_t s = 0; s < len(cc->scopes); s++) push(cc->scope_cls, 0);
     for (size_t i = len(cc->classes); i > 0; i--) {
         uint32_t s = cc->classes[i - 1].scope;
         cc->scope_cls[s] = (uint32_t)i;
@@ -3385,7 +3378,7 @@ static void resolve(js_cc *cc) {
 
 /* ---- the code ---- */
 
-static void emit(js_vm *vm, uint32_t b) { push_back(vm->code, (uint8_t)b); }
+static void emit(js_vm *vm, uint32_t b) { push(vm->code, (uint8_t)b); }
 static void emit16(js_vm *vm, uint32_t v) { emit(vm, v & 255); emit(vm, v >> 8 & 255); }
 static void emit32(js_vm *vm, uint32_t v) { emit(vm, v & 255); emit(vm, v >> 8 & 255); emit(vm, v >> 16 & 255); emit(vm, v >> 24 & 255); }
 static uint32_t here(js_vm *vm) { return (uint32_t)len(vm->code); }
@@ -3406,11 +3399,11 @@ static uint32_t chain_add(js_vm *vm, uint32_t op, uint32_t head) { emit(vm, op);
 static void chain_end(js_vm *vm, uint32_t head, uint32_t target) {
     while (head) { uint32_t next = rd32c(vm, head); patch_to(vm, head, target); head = next; }
 }
-static uint32_t new_ic(js_vm *vm) { js_ic c = { 0, 0, 0, 0 }; push_back(vm->ics, c); return (uint32_t)(len(vm->ics) - 1); }
+static uint32_t new_ic(js_vm *vm) { js_ic c = { 0, 0, 0, 0 }; push(vm->ics, c); return (uint32_t)(len(vm->ics) - 1); }
 static void emit_atom_ic(js_vm *vm, uint32_t op, uint32_t atom) { emit(vm, op); emit32(vm, atom); emit32(vm, new_ic(vm)); }
 static void emit_num(js_vm *vm, double d) {
     if (d >= -2147483648.0 && d <= 2147483647.0 && d == (double)(int32_t)d && !(d == 0 && signbit(d))) { emit(vm, OP_INT); emit32(vm, (uint32_t)(int32_t)d); return; }
-    push_back(vm->consts, jv_num(d));
+    push(vm->consts, jv_num(d));
     emit(vm, OP_CONST);
     emit32(vm, (uint32_t)(len(vm->consts) - 1));
 }
@@ -3427,7 +3420,7 @@ static void site_at(js_vm *vm, js_cc *cc, uint32_t kind, uint32_t pos, uint32_t 
     s.start = end > pos ? cc->src_base + pos : 0;
     s.end = end > pos ? cc->src_base + end : 0;
     s.kind = kind | ((f & JF_GENERATOR) ? JSS_GENERATOR : 0) | ((f & JF_ASYNC) ? JSS_ASYNC : 0);
-    push_back(vm->sites, s);
+    push(vm->sites, s);
 }
 
 static void gen_expr(CC, uint32_t n);
@@ -3525,12 +3518,12 @@ static uint32_t gen_eval_site(CC, uint32_t site) {
                 b.pkind = q.kind + 1;
                 b.pcls = cc->classes[q.cls - 1].name;
             }
-            push_back(vm->eval_binds, b);
+            push(vm->eval_binds, b);
             es.n++;
         }
         if (s == 0) break;
     }
-    push_back(vm->eval_sites, es);
+    push(vm->eval_sites, es);
     return (uint32_t)(len(vm->eval_sites) - 1);
 }
 static void gen_get_static(CC, uint32_t atom, uint32_t d, uint32_t scope) {
@@ -3643,7 +3636,7 @@ static void ctx_push(js_cc *cc, uint32_t kind, uint32_t nd, uint32_t label) {
     c.kind = kind;
     c.node = nd;
     c.label = label;
-    push_back(cc->ctx, c);
+    push(cc->ctx, c);
 }
 
 static void gen_block_enter(CC, uint32_t sc) {
@@ -3657,7 +3650,7 @@ static void gen_block_enter(CC, uint32_t sc) {
 static void gen_block_leave(CC, uint32_t sc) {
     if (cc->scopes[sc].has_env) {
         emit(vm, OP_LEAVE_ENV);
-        pop_back(cc->ctx);
+        pop(cc->ctx);
     }
 }
 
@@ -3686,10 +3679,10 @@ static void unwind_to(CC, size_t depth, int for_return) {
             emit(vm, OP_END_TRY);
             /* the finally block run here, the contexts above it put aside */
             vector<jctx> saved;
-            for (size_t j = i - 1; j < len(cc->ctx); j++) push_back(saved, cc->ctx[j]);
+            for (size_t j = i - 1; j < len(cc->ctx); j++) push(saved, cc->ctx[j]);
             resize(cc->ctx, i - 1);
             gen_stmt(CCA, c.node);
-            for (size_t j = 0; j < len(saved); j++) push_back(cc->ctx, at(saved, j));
+            for (size_t j = 0; j < len(saved); j++) push(cc->ctx, at(saved, j));
         }
     }
 }
@@ -4280,7 +4273,7 @@ static void gen_pattern(CC, uint32_t p, int init) {
                     uint32_t ks = new_slot(cc);
                     emit(vm, OP_SET_LOC);
                     emit16(vm, ks);
-                    push_back(cc->tmp, ks);
+                    push(cc->tmp, ks);
                 }
                 emit(vm, OP_GET_ELEM);
             }
@@ -4469,7 +4462,7 @@ static void gen_expr(CC, uint32_t n) {
         else if (e.op == 2) emit(vm, OP_TRUE);
         else if (e.op == 3) emit(vm, OP_FALSE);
         else if (e.op == 4) {
-            push_back(vm->consts, jv_big(e.s));
+            push(vm->consts, jv_big(e.s));
             emit(vm, OP_CONST);
             emit32(vm, (uint32_t)(len(vm->consts) - 1));
         } else emit_num(vm, e.num);
@@ -4488,7 +4481,7 @@ static void gen_expr(CC, uint32_t n) {
             js_define(vm, cooked, js_atom_ascii(vm, "raw"), jv_obj(raw), JS_SHAPE_HIDDEN);
             vm->objs[raw].flags = (uint16_t)((vm->objs[raw].flags | JO_FROZEN) & ~JO_EXTENSIBLE);
             vm->objs[cooked].flags = (uint16_t)((vm->objs[cooked].flags | JO_FROZEN) & ~JO_EXTENSIBLE);
-            push_back(vm->consts, jv_obj(cooked));
+            push(vm->consts, jv_obj(cooked));
             emit(vm, OP_CONST);
             emit32(vm, (uint32_t)(len(vm->consts) - 1));
             return;
@@ -4826,7 +4819,7 @@ static void gen_try(CC, uint32_t n) {
         uint32_t h = jump_fwd(vm, OP_TRY);
         ctx_push(cc, CX_TRY, 0, 0);
         gen_stmt(CCA, t.a);
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         emit(vm, OP_END_TRY);
         uint32_t end = jump_fwd(vm, OP_JMP);
         patch_to(vm, h, here(vm));
@@ -4842,7 +4835,7 @@ static void gen_try(CC, uint32_t n) {
     uint32_t h1 = jump_fwd(vm, OP_TRY);
     ctx_push(cc, CX_FINALLY, t.d, 0);
     gen_stmt(CCA, t.a);
-    pop_back(cc->ctx);
+    pop(cc->ctx);
     emit(vm, OP_END_TRY);
     uint32_t fin = jump_fwd(vm, OP_JMP);
     uint32_t h2 = 0;
@@ -4855,7 +4848,7 @@ static void gen_try(CC, uint32_t n) {
         else emit(vm, OP_POP);
         gen_stmt(CCA, t.c);
         gen_block_leave(CCA, t.s);
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         emit(vm, OP_END_TRY);
         patch_to(vm, fin, here(vm));
         gen_stmt(CCA, t.d);
@@ -4888,7 +4881,7 @@ static void gen_loop_ctx(js_cc *cc, uint32_t label_iter, uint32_t cont_pc, int h
     c.label = label_iter;
     c.cont_pc = cont_pc;
     c.has_cont = (uint32_t)has_cont;
-    push_back(cc->ctx, c);
+    push(cc->ctx, c);
 }
 
 /* return c ? a : b: each branch its own return, no jump between them */
@@ -4958,7 +4951,7 @@ static void gen_stmt(CC, uint32_t n) {
             patch_to(vm, gen_test_jump(CCA, s.a, 1), top);
         }
         chain_end(vm, cc->ctx[me].brk, here(vm));
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         return;
     }
     case N_DO: {
@@ -4970,7 +4963,7 @@ static void gen_stmt(CC, uint32_t n) {
         uint32_t back = gen_test_jump(CCA, s.b, 1);
         patch_to(vm, back, top);
         chain_end(vm, cc->ctx[me].brk, here(vm));
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         return;
     }
     case N_FOR: {
@@ -4995,7 +4988,7 @@ static void gen_stmt(CC, uint32_t n) {
             patch_to(vm, gen_test_jump(CCA, s.b, 1), top);
         } else jump_to(vm, OP_JMP, top);
         chain_end(vm, cc->ctx[me].brk, here(vm));
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         gen_block_leave(CCA, sc);
         return;
     }
@@ -5033,9 +5026,9 @@ static void gen_stmt(CC, uint32_t n) {
         patch_to(vm, done, here(vm));
         if (s.op) emit(vm, OP_END_TRY);
         chain_end(vm, cc->ctx[me].brk, here(vm));
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         if (s.op) {
-            pop_back(cc->ctx);
+            pop(cc->ctx);
             uint32_t end = jump_fwd(vm, OP_JMP);
             patch_to(vm, h, here(vm));
             emit(vm, OP_SWAP);
@@ -5088,7 +5081,7 @@ static void gen_stmt(CC, uint32_t n) {
         cc->ctx[me].has_cont = lk == N_FOR || lk == N_FORIN || lk == N_WHILE || lk == N_DO;
         gen_stmt(CCA, s.a);
         chain_end(vm, cc->ctx[me].brk, here(vm));
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         return;
     }
     case N_SWITCH: {
@@ -5103,12 +5096,12 @@ static void gen_stmt(CC, uint32_t n) {
         uint32_t deflt = 0;
         for (uint32_t i = 0; i < s.c; i++) {
             jnode cs = cc->nodes[cc->lists[s.b + i]];
-            if (cs.d) { deflt = i + 1; push_back(cc->tmp, 0); continue; }
+            if (cs.d) { deflt = i + 1; push(cc->tmp, 0); continue; }
             emit(vm, OP_GET_LOC);
             emit16(vm, tmp);
             gen_expr(CCA, cs.a);
             emit(vm, OP_SEQ);
-            push_back(cc->tmp, jump_fwd(vm, OP_JT));
+            push(cc->tmp, jump_fwd(vm, OP_JT));
         }
         uint32_t to_default = jump_fwd(vm, OP_JMP);
         for (uint32_t i = 0; i < s.c; i++) {
@@ -5121,7 +5114,7 @@ static void gen_stmt(CC, uint32_t n) {
         if (!deflt) patch_to(vm, to_default, here(vm));
         resize(cc->tmp, mark);
         chain_end(vm, cc->ctx[me].brk, here(vm));
-        pop_back(cc->ctx);
+        pop(cc->ctx);
         gen_block_leave(CCA, s.s);
         return;
     }
@@ -5136,8 +5129,8 @@ static void index_fn_decls(js_cc *cc) {
     clear(cc->fn_decl);
     clear(cc->decl_next);
     vector<uint32_t> tail;
-    for (size_t f = 0; f < nf; f++) { push_back(cc->fn_decl, 0); push_back(tail, 0); }
-    for (size_t d = 0; d < nd; d++) push_back(cc->decl_next, 0);
+    for (size_t f = 0; f < nf; f++) { push(cc->fn_decl, 0); push(tail, 0); }
+    for (size_t d = 0; d < nd; d++) push(cc->decl_next, 0);
     for (size_t d = 1; d < nd; d++) {
         uint32_t f = cc->decls[d].fn;
         if (f >= nf) continue;
@@ -5279,7 +5272,7 @@ static void gen_function(CC, uint32_t f) {
                     emit(vm, OP_ARGUMENTS_MAPPED);
                     emit16(vm, F.nparams);
                     size_t mark = len(cc->tmp);
-                    for (uint32_t i = 0; i < F.nparams; i++) push_back(cc->tmp, 0xFFFF);
+                    for (uint32_t i = 0; i < F.nparams; i++) push(cc->tmp, 0xFFFF);
                     for (uint32_t q = cc->scopes[fs].first; q; q = cc->decls[q].next) {
                         jdecl y = cc->decls[q];
                         if (y.kind == D_PARAM && y.param && y.param <= F.nparams && y.captured) cc->tmp[mark + y.param - 1] = y.envslot;
@@ -5410,7 +5403,7 @@ static void mod_resolve_exports(js_vm *vm, js_cc *cc) {
             append_range(m, "Export '", 8);
             js_str_to_utf8(vm, e.local, &m);
             append_range(m, "' is not defined in module", 26);
-            push_back(m, 0);
+            push(m, 0);
             cc_error(cc, 1, data(m));
             return;
         }
@@ -5435,21 +5428,21 @@ static void mod_record(js_vm *vm, js_cc *cc) {
     if (cc->fns[0].flags & JF_ASYNC) vm->modules[m].flags |= JMF_TLA;
     vm->modules[m].req = (uint32_t)len(vm->mod_reqs);
     vm->modules[m].nreq = (uint32_t)len(cc->mreqs);
-    for (size_t i = 0; i < len(cc->mreqs); i++) { js_modreq r = { cc->mreqs[i], 0 }; push_back(vm->mod_reqs, r); }
+    for (size_t i = 0; i < len(cc->mreqs); i++) { js_modreq r = { cc->mreqs[i], 0 }; push(vm->mod_reqs, r); }
     vm->modules[m].imp = (uint32_t)len(vm->mod_imps);
     vm->modules[m].nimp = (uint32_t)len(cc->mimps);
     for (size_t i = 0; i < len(cc->mimps); i++) {
         jmimp e = cc->mimps[i];
         jdecl x = cc->decls[e.decl];
         js_modimp r = { e.req, e.name, e.name ? x.param : 0, e.name ? 0 : x.envslot };
-        push_back(vm->mod_imps, r);
+        push(vm->mod_imps, r);
     }
     vm->modules[m].exp = (uint32_t)len(vm->mod_exps);
     vm->modules[m].nexp = (uint32_t)len(cc->mexps);
     for (size_t i = 0; i < len(cc->mexps); i++) {
         jmexp e = cc->mexps[i];
         js_modexp r = { e.kind, e.name, e.kind == JX_LOCAL ? cc->decls[e.local].envslot : 0, e.req, e.import };
-        push_back(vm->mod_exps, r);
+        push(vm->mod_exps, r);
     }
     vm->modules[m].init = (uint32_t)len(vm->mod_inits);
     uint32_t n = 0;
@@ -5459,7 +5452,7 @@ static void mod_record(js_vm *vm, js_cc *cc) {
         if (x.kind == D_IMPORT) continue;
         if (x.kind == D_FUNC && x.init) { r.kind = JMI_FUNC; r.func = cc->fns[x.init - 1].id; }
         else if (x.kind == D_VAR || x.kind == D_FUNC) r.kind = JMI_VAR;
-        push_back(vm->mod_inits, r);
+        push(vm->mod_inits, r);
         n++;
     }
     vm->modules[m].ninit = n;
@@ -5468,18 +5461,17 @@ static void mod_record(js_vm *vm, js_cc *cc) {
 int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, uint32_t *func, vector<char> *err) {
     js_cc ccs;
     memset(&ccs, 0, sizeof ccs);
-    defer(ccs) { JS_CC_DROP(ccs); }
     js_cc *cc = &ccs;
     uint32_t srcn = (uint32_t)n;
     jnode n0;
     memset(&n0, 0, sizeof n0);
-    push_back(cc->nodes, n0);
-    push_back(cc->lists, 0);
+    push(cc->nodes, n0);
+    push(cc->lists, 0);
     jdecl d0;
     memset(&d0, 0, sizeof d0);
-    push_back(cc->decls, d0);
+    push(cc->decls, d0);
     jref r0 = { 0, 0, 0, 0 };
-    push_back(cc->refs, r0);
+    push(cc->refs, r0);
     for (int k = 0; k < KW_N; k++) cc->kw[k] = js_atom_ascii(vm, js_kw_names[k]);
     cc->ev_atom = js_atom_ascii(vm, " ev");
     cc->with_atom = js_atom_ascii(vm, " with");
@@ -5497,14 +5489,14 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
     /* the script: function 0 in scope 0 (a handler's body: a function of event; a
        strict eval's code: a function, its vars its own) */
     jscope s0 = { 0, 0, ((mode == JS_CC_HANDLER || strict) && mode != JS_CC_DIRECT) || mode == JS_CC_MODULE ? SC_FUNC : SC_SCRIPT, 0, 0, 0, 0, 0, 0 };
-    push_back(cc->scopes, s0);
+    push(cc->scopes, s0);
     jfn f0;
     memset(&f0, 0, sizeof f0);
     f0.flags = (strict ? JF_STRICT : 0) | (mode == JS_CC_HANDLER ? 0 : JF_TOPLEVEL);
     /* a module's code: strict, its this undefined (an arrow's, of none), await allowed
        at its top level (async only when it awaits there) */
     if (mode == JS_CC_MODULE) f0.flags = JF_STRICT | JF_ARROW | JF_ASYNC | JF_TOPLEVEL;
-    push_back(cc->fns, f0);
+    push(cc->fns, f0);
     cc->cur_fn = 0;
     cc->cur_scope = 0;
     if (mode == JS_CC_DIRECT) {
@@ -5523,7 +5515,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
         if (levels > 256) levels = 256;
         for (uint32_t k = levels; k > 0; k--) {
             jscope ls = { cc->cur_scope, 0, SC_BLOCK, 1, 0, 0, 0, 1, 0 };
-            push_back(cc->scopes, ls);
+            push(cc->scopes, ls);
             lv[k - 1] = (uint32_t)(len(cc->scopes) - 1);
             cc->cur_scope = lv[k - 1];
         }
@@ -5539,7 +5531,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
             d.captured = 1;
             d.envslot = b.slot;
             d.fn = JS_SYNTH_FN;
-            push_back(cc->decls, d);
+            push(cc->decls, d);
             uint32_t id = (uint32_t)(len(cc->decls) - 1);
             scope_append(cc, ls, id);
             if (b.kind == D_EV || b.kind == D_WITH) { cc->scopes[ls].dyn = id; cc->ndyn++; }
@@ -5549,7 +5541,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
                 jclass k;
                 memset(&k, 0, sizeof k);
                 k.name = b.pcls;
-                push_back(cc->classes, k);
+                push(cc->classes, k);
                 jpriv q;
                 memset(&q, 0, sizeof q);
                 js_str_flatten(vm, b.atom);
@@ -5558,7 +5550,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
                 q.kind = b.pkind - 1;
                 q.decl = id;
                 q.hidden = b.atom;
-                push_back(cc->privs, q);
+                push(cc->privs, q);
                 uint32_t pi = (uint32_t)len(cc->privs);
                 cc->decls[id].priv = pi;
                 cc->classes[q.cls - 1].pfirst = pi;
@@ -5571,7 +5563,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
         for (uint32_t k = 0; k < levels; k++) if (cc->scopes[lv[k]].kind != SC_FUNC || strict || !(es.flags & JS_EVAL_INFN)) cc->scopes[lv[k]].synth = 0;
         cc->nsynth = levels;
         jscope fsc = { cc->cur_scope, 0, strict ? SC_FUNC : SC_BLOCK, 0, 0, 0, 0, 0, 0 };
-        push_back(cc->scopes, fsc);
+        push(cc->scopes, fsc);
         cc->cur_scope = (uint32_t)(len(cc->scopes) - 1);
         cc->fns[0].scope = cc->cur_scope;
         cc->fns[0].flags |= JF_ARROW;
@@ -5597,7 +5589,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
         uint32_t p = node(cc, N_PARAM, 1);
         cc->nodes[p].a = ident_node(vm, src, srcn, cc, ev, 1);
         size_t mark = len(cc->tmp);
-        push_back(cc->tmp, p);
+        push(cc->tmp, p);
         { jlist tl_ = list_take(cc, mark); cc->fns[0].params = tl_.off; cc->fns[0].nparams = tl_.count; }
         cc->fns[0].nformal = 1;
     }
@@ -5645,7 +5637,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
             jf.src_off = jf.src_len ? cc->src_base + F.src_start : 0;
             jf.arity = F.nformal;
             jf.module = mode == JS_CC_MODULE ? vm->mod_compiling : 0;
-            push_back(vm->funcs, jf);
+            push(vm->funcs, jf);
             cc->fns[f].id = (uint32_t)(len(vm->funcs) - 1);
         }
         index_fn_decls(cc);
@@ -5879,13 +5871,13 @@ static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32
         }
         /* the chain down its left: one flat operation, as V8's parser makes it */
         vector<uint32_t> items;
-        push_back(items, e.b);
+        push(items, e.b);
         uint32_t x = e.a;
         while (cc->nodes[x].k == e.k && (e.k == N_SEQ || cc->nodes[x].op == e.op) && !(e.k == N_BINARY && pr_num(cc, x, &v))) {
-            push_back(items, cc->nodes[x].b);
+            push(items, cc->nodes[x].b);
             x = cc->nodes[x].a;
         }
-        push_back(items, x);
+        push(items, x);
         pr_put(out, np, "(");
         for (size_t i = len(items); i-- > 0;) {
             pr_find(vm, cc, items[i], 1, out, np);
@@ -5957,7 +5949,6 @@ int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
     append_range(text, data(vm->src) + s.start, s.end - s.start);
     js_cc ccs;
     memset(&ccs, 0, sizeof ccs);
-    defer(ccs) { JS_CC_DROP(ccs); }
     js_cc *cc = &ccs;
     cc->mode = JS_CC_SITE;
     const char *src = data(text);
@@ -5965,20 +5956,20 @@ int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
     /* read as the code it stands in reads (yield and await operators there), with no scopes */
     jnode n0;
     memset(&n0, 0, sizeof n0);
-    push_back(cc->nodes, n0);
-    push_back(cc->lists, 0);
+    push(cc->nodes, n0);
+    push(cc->lists, 0);
     jdecl d0;
     memset(&d0, 0, sizeof d0);
-    push_back(cc->decls, d0);
+    push(cc->decls, d0);
     jref r0 = { 0, 0, 0, 0 };
-    push_back(cc->refs, r0);
+    push(cc->refs, r0);
     for (int k = 0; k < KW_N; k++) cc->kw[k] = js_atom_ascii(vm, js_kw_names[k]);
     jscope s0 = { 0, 0, SC_FUNC, 0, 0, 0, 0, 0, 0 };
-    push_back(cc->scopes, s0);
+    push(cc->scopes, s0);
     jfn f0;
     memset(&f0, 0, sizeof f0);
     f0.flags = ((s.kind & JSS_GENERATOR) ? JF_GENERATOR : 0) | ((s.kind & JSS_ASYNC) ? JF_ASYNC : 0);
-    push_back(cc->fns, f0);
+    push(cc->fns, f0);
     pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
     cc->line = 1;
     cc->tok.type = T_EOF;

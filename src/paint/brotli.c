@@ -100,8 +100,8 @@ static void amb_hone(uint32_t s, vector<amb_hcode> *codes, vector<uint16_t> *poo
     memset(&c, 0, sizeof c);
     c.first = (uint32_t)len(*pool);
     c.nsym = 1;
-    push_back(pool, (uint16_t)s);
-    push_back(codes, c);
+    push(pool, (uint16_t)s);
+    push(codes, c);
 }
 
 /* the code of the symbols' lengths (lens: 0 for none, of an alphabet of n) pushed to
@@ -123,7 +123,7 @@ static void amb_hmake(const uint8_t *lens, uint32_t n, vector<amb_hcode> *codes,
     resize(pool, c.first + total);
     for (uint32_t s = 0; s < n; s++)
         if (lens[s]) (*pool)[c.first + offs[lens[s]]++] = (uint16_t)s;
-    push_back(codes, c);
+    push(codes, c);
 }
 
 /* the next symbol of code k: its code's bits read, the first of them its highest */
@@ -291,12 +291,9 @@ static int amb_cmap(const uint8_t *in, amb_bits *b, uint32_t size, vector<uint8_
 static vector<uint8_t> amb_bdict;
 static int amb_bdict_kept;
 
-static void amb_bdict_drop(void) { vector_uint8_t_drop(&amb_bdict); }
-
 static int amb_bdict_ready(void) {
     if (amb_bdict_kept) return len(amb_bdict) == AMB_BROTLI_DICT_SIZE;
     amb_bdict_kept = 1;
-    atexit(amb_bdict_drop);
     uint8_t six[256];
     for (int c = 0; c < 256; c++) six[c] = 64;
     for (int c = 0; c < 26; c++) { six['A' + c] = (uint8_t)c; six['a' + c] = (uint8_t)(26 + c); }
@@ -313,7 +310,7 @@ static int amb_bdict_ready(void) {
             bits += 6;
             if (bits >= 8) {
                 bits -= 8;
-                push_back(amb_bdict, (uint8_t)(acc >> bits));
+                push(amb_bdict, (uint8_t)(acc >> bits));
             }
         }
     return len(amb_bdict) == AMB_BROTLI_DICT_SIZE;
@@ -412,7 +409,7 @@ static int amb_bmeta(const uint8_t *in, amb_bits *b, vector<uint8_t> *out, size_
     }
     uint32_t pd = amb_bget(in, b, 6), npostfix = pd & 3, ndirect = (pd >> 2) << npostfix;
     vector<uint8_t> modes, cmapl, cmapd;
-    for (uint32_t k = 0; k < nbl[0]; k++) push_back(modes, (uint8_t)amb_bget(in, b, 2));
+    for (uint32_t k = 0; k < nbl[0]; k++) push(modes, (uint8_t)amb_bget(in, b, 2));
     uint32_t ntreesl, ntreesd;
     if (b->bad || !amb_cmap(in, b, nbl[0] << 6, &cmapl, &ntreesl) || !amb_cmap(in, b, nbl[2] << 2, &cmapd, &ntreesd)) return 0;
     /* the codes: the literals', the commands', the distances' */
@@ -449,7 +446,7 @@ static int amb_bmeta(const uint8_t *in, amb_bits *b, vector<uint8_t> *out, size_
             uint32_t ctx = amb_brotli_context[512 * mode + p1] | amb_brotli_context[512 * mode + 256 + p2];
             uint32_t tree = at(cmapl, (btype[0] << 6) + ctx);
             if (tree >= ntreesl) return 0;
-            push_back(*out, (uint8_t)amb_hsym(in, b, &codes, lit0 + tree, &pool));
+            push(*out, (uint8_t)amb_hsym(in, b, &codes, lit0 + tree, &pool));
             if (b->bad) {
                 /* a literal whose code ran past the input is none: the stream stops before it */
                 resize(*out, len(*out) - 1);
@@ -513,7 +510,7 @@ static int amb_bmeta(const uint8_t *in, amb_bits *b, vector<uint8_t> *out, size_
                 last[0] = d;
             }
             size_t from = len(*out) - (size_t)d;
-            for (size_t k = 0; k < copy; k++) push_back(*out, at(*out, from + k));
+            for (size_t k = 0; k < copy; k++) push(*out, at(*out, from + k));
         }
     }
     return !b->bad;

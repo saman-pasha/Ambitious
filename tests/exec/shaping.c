@@ -614,7 +614,6 @@ static void print_text(const char *s, size_t n) {
 
 int main(void) {
     amb_fonts f = {0};
-    defer(f) { AMB_FONTS_DROP(f); }
     amb_fonts_load(&f);
     int faces[SH_FONTS];
     for (int k = 0; k < SH_FONTS; k++) {

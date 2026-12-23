@@ -213,8 +213,7 @@ void css_om_reg_adopted_at(const void *doc, uint32_t tree, uint32_t i, uint32_t 
                            vector<char> *text);
 
 /* a declaration list apart from the model (an element's style attribute's, a block's as it is
-   changed): its declarations and their texts. A local one is zeroed first and dropped by hand
-   (CSS_OM_DL_DROP): a struct's vectors are not autodropped */
+   changed): its declarations and their texts, dropped with it */
 typedef struct css_om_dl {
     vector<css_om_decl> d;
     vector<char> t;
@@ -245,10 +244,5 @@ typedef struct css_om {
     uint32_t log_pos, rev, told, on;
     uint32_t warn, spare1, spare2, spare3;
 } css_om;
-#define CSS_OM_DL_DROP(x) vector_css_om_decl_drop(&(x).d); vector_char_drop(&(x).t)
-#define CSS_OM_DROP(x) vector_css_om_sheet_drop(&(x).sheets); vector_css_om_rule_drop(&(x).rules); \
-    vector_css_om_decl_drop(&(x).decls); vector_css_om_block_drop(&(x).blocks); vector_char_drop(&(x).text); \
-    vector_uint32_t_drop(&(x).adopted); vector_uint32_t_drop(&(x).trees); vector_uint32_t_drop(&(x).protos); \
-    vector_uint32_t_drop(&(x).aux); vector_css_om_inline_drop(&(x).inl); vector_uint32_t_drop(&(x).inl_at)
 
 #endif

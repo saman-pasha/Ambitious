@@ -35,15 +35,15 @@ static int read_fixture(const char *name, vector<uint8_t> *out) {
     return 1;
 }
 
-static void put16(vector<uint8_t> *b, uint32_t v) { push_back(*b, (uint8_t)v); push_back(*b, (uint8_t)(v >> 8)); }
+static void put16(vector<uint8_t> *b, uint32_t v) { push(*b, (uint8_t)v); push(*b, (uint8_t)(v >> 8)); }
 static void put32(vector<uint8_t> *b, uint32_t v) { put16(b, v & 0xffff); put16(b, v >> 16); }
 
 /* a BMP made here: a file header, a 40-byte info header of w x h, bits, compression comp, the palette's
    entries (npal, each 4 bytes of value fill), then data's n bytes */
 static void make_bmp(vector<uint8_t> *b, int32_t w, int32_t h, uint32_t bits, uint32_t comp, uint32_t npal, const uint8_t *d, size_t n) {
     clear(*b);
-    push_back(*b, (uint8_t)'B');
-    push_back(*b, (uint8_t)'M');
+    push(*b, (uint8_t)'B');
+    push(*b, (uint8_t)'M');
     put32(b, (uint32_t)(54 + 4 * npal + n));
     put32(b, 0);
     put32(b, 54 + 4 * npal);
@@ -110,10 +110,10 @@ int main(void) {
     clear(b);
     put16(&b, 0); put16(&b, 1); put16(&b, 3);
     for (int k = 0; k < 3; k++) {
-        push_back(b, (uint8_t)16); push_back(b, (uint8_t)16); push_back(b, (uint8_t)0); push_back(b, (uint8_t)0);
+        push(b, (uint8_t)16); push(b, (uint8_t)16); push(b, (uint8_t)0); push(b, (uint8_t)0);
         put16(&b, 1); put16(&b, 32); put32(&b, 1000); put32(&b, k == 2 ? 54 : 999999);
     }
-    for (int k = 0; k < 10; k++) push_back(b, (uint8_t)k);
+    for (int k = 0; k < 10; k++) push(b, (uint8_t)k);
     report("bad_ico_entries", &b);
     clear(b);
     put16(&b, 0); put16(&b, 1); put16(&b, 60000);

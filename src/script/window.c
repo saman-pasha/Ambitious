@@ -96,14 +96,14 @@ static void sw_history_start(js_vm *vm) {
     append_range(h->htext, "about:blank", 11);
     blank.ulen = 11;
     blank.state = JV_NULL;
-    push_back(h->hents, blank);
+    push(h->hents, blank);
     memset(&here, 0, sizeof here);
     here.uoff = (uint32_t)len(h->htext);
     append_range(h->htext, data(page), len(page));
     here.ulen = (uint32_t)len(page);
     here.state = JV_NULL;
     here.doc = 1;
-    push_back(h->hents, here);
+    push(h->hents, here);
     h->hcur = 1;
 }
 /* a navigation record of the reasoner's for a history change */
@@ -133,16 +133,16 @@ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
         append_range(msg, pre[replace], strlen(pre[replace]));
         append_range(msg, data(what), len(what));
         append_range(msg, " could not be cloned.", 21);
-        push_back(msg, 0);
+        push(msg, 0);
         return sh_dom_error(vm, "DataCloneError", data(msg));
     }
     vector<char> page, ref;
     sh_page_url_v(vm, &page);
     char abs[8400];
-    push_back(page, 0);
+    push(page, 0);
     if (!jv_is_nullish(url)) {
         if (!sh_utf8(vm, url, &ref)) return JV_HOLE;
-        push_back(ref, 0);
+        push(ref, 0);
         if (!net_url_resolve_enc(data(page), data(ref), vm->host->charset - 1, abs, sizeof abs)) {
             char msg[600];
             snprintf(msg, sizeof msg, "%sAn invalid URL '%s' was given.", pre[replace], data(ref));
@@ -174,8 +174,8 @@ static jv sw_push(js_vm *vm, int replace, jv state, jv url) {
     e.doc = 1;
     if (replace) h->hents[h->hcur] = e;
     else {
-        while (len(h->hents) > (size_t)h->hcur + 1) pop_back(h->hents);
-        push_back(h->hents, e);
+        while (len(h->hents) > (size_t)h->hcur + 1) pop(h->hents);
+        push(h->hents, e);
         h->hcur++;
     }
     sh_location_set(vm, abs);
@@ -201,13 +201,13 @@ void script_window_task(js_vm *vm, uint32_t kind, uint32_t arg) {
     h->hcur = arg;
     if (!e.doc) {
         /* the blank entry: another document's */
-        push_back(url, 0);
+        push(url, 0);
         script_navigate(vm, SCRIPT_NAV_CAUSE_HISTORY, data(url), len(url) - 1);
         h->navigated = 1;
         return;
     }
-    push_back(url, 0);
-    push_back(old, 0);
+    push(url, 0);
+    push(old, 0);
     sh_location_set(vm, data(url));
     jv ev = sh_event_new(vm, sw_atom(vm, "popstate"), EV_TRUSTED);
     js_set_proto(vm, jv_idx(ev), h->protos[HP_POPSTATEEVENT]);
@@ -235,7 +235,7 @@ static void sw_escape(const char *s, size_t n, vector<char> *out) {
         if (s[i] == '\\') append_range(*out, "\\\\", 2);
         else if (s[i] == '\t') append_range(*out, "\\t", 2);
         else if (s[i] == '\n') append_range(*out, "\\n", 2);
-        else push_back(*out, s[i]);
+        else push(*out, s[i]);
     }
 }
 static void sw_unescape(const char *s, size_t n, vector<char> *out) {
@@ -243,8 +243,8 @@ static void sw_unescape(const char *s, size_t n, vector<char> *out) {
     for (size_t i = 0; i < n; i++) {
         if (s[i] == '\\' && i + 1 < n) {
             i++;
-            push_back(*out, s[i] == 't' ? '\t' : s[i] == 'n' ? '\n' : s[i]);
-        } else push_back(*out, s[i]);
+            push(*out, s[i] == 't' ? '\t' : s[i] == 'n' ? '\n' : s[i]);
+        } else push(*out, s[i]);
     }
 }
 /* a stored item: its area, origin, key and value in the host's storage text */
@@ -262,13 +262,13 @@ static void sw_item_add(struct js_host *h, uint32_t area, const char *o, size_t 
     append_range(h->stext, v, vn);
     it.vlen = (uint32_t)vn;
     it.live = 1;
-    push_back(h->items, it);
+    push(h->items, it);
 }
 /* the page's origin, as storage keys it (a file: page's file://) */
 static void sw_origin(js_vm *vm, vector<char> *out) {
     vector<char> page;
     sh_page_url_v(vm, &page);
-    push_back(page, 0);
+    push(page, 0);
     char o[600];
     if (strncmp(data(page), "file:", 5) == 0) snprintf(o, sizeof o, "file://");
     else if (!net_url_origin(data(page), o, sizeof o)) snprintf(o, sizeof o, "null");
@@ -282,7 +282,7 @@ static void sw_load(struct js_host *h) {
     if (!len(h->spath)) return;
     vector<char> path;
     append_range(path, data(h->spath), len(h->spath));
-    push_back(path, 0);
+    push(path, 0);
     vector<char> all;
     {
         own FILE *f = fopen(data(path), "rb");
@@ -324,14 +324,14 @@ void script_storage_save(js_vm *vm) {
         sh_item it = h->items[i];
         if (!it.live || it.area != SW_LOCAL) continue;
         sw_escape(data(h->stext) + it.ooff, it.olen, &out);
-        push_back(out, '\t');
+        push(out, '\t');
         sw_escape(data(h->stext) + it.koff, it.klen, &out);
-        push_back(out, '\t');
+        push(out, '\t');
         sw_escape(data(h->stext) + it.voff, it.vlen, &out);
-        push_back(out, '\n');
+        push(out, '\n');
     }
     append_range(path, data(h->spath), len(h->spath));
-    push_back(path, 0);
+    push(path, 0);
     own FILE *f = fopen(data(path), "wb");
     if (!f) return;
     defer(f) { fclose(f); }
@@ -356,8 +356,8 @@ static int sw_key_secret(const char *k, size_t n) {
     static const char *const words[] = { "token", "password", "passwd", "secret", "auth", "session", "credential", "apikey", "api_key", "api-key",
                                          "jwt", "bearer", "private" };
     vector<char> low;
-    for (size_t i = 0; i < n; i++) push_back(low, (char)(k[i] >= 'A' && k[i] <= 'Z' ? k[i] + 32 : k[i]));
-    push_back(low, 0);
+    for (size_t i = 0; i < n; i++) push(low, (char)(k[i] >= 'A' && k[i] <= 'Z' ? k[i] + 32 : k[i]));
+    push(low, 0);
     for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) if (strstr(data(low), words[i])) return 1;
     return 0;
 }
@@ -513,9 +513,9 @@ static int sw_paren(const char *s, size_t n, vector<char> *ser) {
         size_t a = 0, b = n;
         while (a < b && sw_ws(s[a])) a++;
         while (b > a && sw_ws(s[b - 1])) b--;
-        push_back(*ser, '(');
+        push(*ser, '(');
         append_range(*ser, s + a, b - a);
-        push_back(*ser, ')');
+        push(*ser, ')');
         return sw_feature(s + a, b - a, "", 0, 0, 0);
     }
     if (s[c] == ':') {
@@ -524,24 +524,24 @@ static int sw_paren(const char *s, size_t n, vector<char> *ser) {
         while (b > a && sw_ws(s[b - 1])) b--;
         while (va < vb && sw_ws(s[va])) va++;
         while (vb > va && sw_ws(s[vb - 1])) vb--;
-        push_back(*ser, '(');
+        push(*ser, '(');
         append_range(*ser, s + a, b - a);
         append_range(*ser, ": ", 2);
         /* a ratio written with spaces about its slash */
         for (size_t i = va; i < vb; i++) {
             if (s[i] == '/') {
-                while (len(*ser) && (*ser)[len(*ser) - 1] == ' ') pop_back(*ser);
+                while (len(*ser) && (*ser)[len(*ser) - 1] == ' ') pop(*ser);
                 append_range(*ser, " / ", 3);
                 while (i + 1 < vb && sw_ws(s[i + 1])) i++;
-            } else if (!sw_ws(s[i]) || (i + 1 < vb && s[i + 1] != '/')) push_back(*ser, s[i]);
+            } else if (!sw_ws(s[i]) || (i + 1 < vb && s[i + 1] != '/')) push(*ser, s[i]);
         }
-        push_back(*ser, ')');
+        push(*ser, ')');
         return sw_feature(s + a, b - a, s + va, vb - va, 1, 0);
     }
     /* a range: the text as it is, its comparisons each checked */
-    push_back(*ser, '(');
+    push(*ser, '(');
     append_range(*ser, s, n);
-    push_back(*ser, ')');
+    push(*ser, ')');
     /* split into operands and operators */
     vector<uint32_t> parts;
     size_t i = 0;
@@ -550,7 +550,7 @@ static int sw_paren(const char *s, size_t n, vector<char> *ser) {
         size_t b = i;
         if (i < n && (s[i] == '<' || s[i] == '>' || s[i] == '=')) { i++; if (i < n && s[i] == '=') i++; }
         else while (i < n && !sw_ws(s[i]) && s[i] != '<' && s[i] != '>' && s[i] != '=') i++;
-        if (i > b) { push_back(parts, (uint32_t)b); push_back(parts, (uint32_t)(i - b)); }
+        if (i > b) { push(parts, (uint32_t)b); push(parts, (uint32_t)(i - b)); }
     }
     size_t np = len(parts) / 2;
     if (np != 3 && np != 5) return -1;
@@ -619,7 +619,7 @@ static int sw_query(const char *s, size_t n, vector<char> *ser) {
 /* a media query list: its matching and its serialization (an invalid one's text as given) */
 static int sw_media(const char *q, size_t n, vector<char> *ser) {
     vector<char> low;
-    for (size_t i = 0; i < n; i++) push_back(low, (char)(q[i] >= 'A' && q[i] <= 'Z' ? q[i] + 32 : q[i]));
+    for (size_t i = 0; i < n; i++) push(low, (char)(q[i] >= 'A' && q[i] <= 'Z' ? q[i] + 32 : q[i]));
     size_t a = 0;
     while (a < n && sw_ws(low[a])) a++;
     if (a >= n) return 1;
@@ -753,8 +753,8 @@ jv script_window_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
    text, no value) */
 void script_window_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
-    for (size_t i = 0; i < len(h->hents); i++) push_back(*out, h->hents[i].state);
-    if (h->hstates) push_back(*out, jv_obj(h->hstates));
+    for (size_t i = 0; i < len(h->hents); i++) push(*out, h->hents[i].state);
+    if (h->hstates) push(*out, jv_obj(h->hstates));
 }
 
 void script_window_setup(js_vm *vm) {

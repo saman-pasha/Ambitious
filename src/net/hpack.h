@@ -32,9 +32,6 @@ typedef struct hpack_table hpack_table;
 /* a table whose maximum size may be set as high as limit (its decoder's
    SETTINGS_HEADER_TABLE_SIZE); its size starts at RFC 7541's 4096, or limit if less */
 void hpack_init(hpack_table *t, uint32_t limit);
-/* its vectors dropped, by its owner (a function given a pointer to the table may not drop
-   them: toolchain/REPORT.md, finding 10) */
-#define HPACK_TABLE_DROP(t) vector_hpack_entry_drop(&(t).ents); vector_uint8_t_drop(&(t).bytes)
 
 /* a header block decoded (RFC 7541 3, 6): its fields and their bytes appended to fields
    and bytes, the table brought up to date. HPACK_OK; HPACK_BAD with why in words; or

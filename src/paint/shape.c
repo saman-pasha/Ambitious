@@ -365,7 +365,6 @@ typedef struct ot_want { uint32_t tag, mask; uint8_t stage, zwj, zwnj; } ot_want
 
 static vector<ot_lookup> ot_lks;
 static vector<ot_plan> ot_plans;
-static int ot_kept;
 
 /* each font's glyphs' GDEF classes (ot_gdef_props), read at its first run: its id, where they
    begin in ot_gpv, how many */
@@ -373,21 +372,10 @@ typedef struct ot_gpc { uint32_t id, first, count; } ot_gpc;
 static vector<ot_gpc> ot_gpcs;
 static vector<uint16_t> ot_gpv;
 
-static void ot_static_drop(void) {
-    vector_ot_lookup_drop(&ot_lks);
-    vector_ot_plan_drop(&ot_plans);
-    vector_ot_gpc_drop(&ot_gpcs);
-    vector_uint16_t_drop(&ot_gpv);
-}
-
 /* the GDEF classes of a font's glyphs (it has a GlyphClassDef): their entry in ot_gpcs */
 static ot_gpc ot_gdef_classes(const uint8_t *p, size_t n, const amb_otf *t) {
     for (size_t k = 0; k < len(ot_gpcs); k++)
         if (at(ot_gpcs, k).id == t->id) return at(ot_gpcs, k);
-    if (!ot_kept) {
-        atexit(ot_static_drop);
-        ot_kept = 1;
-    }
     if (len(ot_gpcs) >= 32 || len(ot_gpv) + t->nglyphs > (4u << 20)) {
         clear(ot_gpcs);
         clear(ot_gpv);
@@ -398,7 +386,7 @@ static ot_gpc ot_gdef_classes(const uint8_t *p, size_t n, const amb_otf *t) {
     e.count = t->nglyphs;
     resize(ot_gpv, len(ot_gpv) + t->nglyphs);
     for (uint32_t g = 0; g < t->nglyphs; g++) ot_gpv[e.first + g] = (uint16_t)ot_gdef_props(p, n, t->gdef, g);
-    push_back(ot_gpcs, e);
+    push(ot_gpcs, e);
     return e;
 }
 
@@ -467,10 +455,6 @@ static uint32_t ot_plan_of(const uint8_t *p, size_t n, const amb_otf *t, int scr
     for (uint32_t k = 0; k < (uint32_t)len(ot_plans); k++) {
         ot_plan q = at(ot_plans, k);
         if (q.id == t->id && q.script == (uint32_t)script && q.flags == key) return k;
-    }
-    if (!ot_kept) {
-        atexit(ot_static_drop);
-        ot_kept = 1;
     }
     if (len(ot_plans) >= 512) {
         clear(ot_plans);
@@ -579,7 +563,7 @@ static uint32_t ot_plan_of(const uint8_t *p, size_t n, const amb_otf *t, int scr
                 uint32_t li = ot_u16(p, n, fe + 4 + 2 * (size_t)j);
                 if (li >= nl) continue;
                 lk.index = (uint16_t)li;
-                push_back(ot_lks, lk);
+                push(ot_lks, lk);
             }
         }
         /* sorted by stage, then index; one lookup of a stage merged: its masks together, its
@@ -642,7 +626,7 @@ static uint32_t ot_plan_of(const uint8_t *p, size_t n, const amb_otf *t, int scr
     pl.apply_kern = (uint8_t)(t->kern && kern && (!has_kern || !pl.apply_gpos));
     pl.info = (uint8_t)((shaper == 1 ? AMB_PI_ARABIC : 0) | (shaper == 2 ? AMB_PI_HEBREW : 0) | (has_mark ? AMB_PI_GPOS_MARK : 0) |
                         (has_vert ? AMB_PI_VERT : 0));
-    push_back(ot_plans, pl);
+    push(ot_plans, pl);
     return (uint32_t)len(ot_plans) - 1;
 }
 
@@ -665,8 +649,8 @@ typedef struct ot_ctx {
 } ot_ctx;
 
 /* the buffer: in, the glyphs from *idx on still to be taken (those before it taken); out,
-   GSUB's output so far */
-#define OTX const uint8_t *p, size_t n, ot_ctx *c, vector<amb_otg> *in, vector<amb_otg> *out, size_t *idx
+   GSUB's output so far (__const for const: toolchain/REPORT.md, finding 45) */
+#define OTX __const uint8_t *p, size_t n, ot_ctx *c, vector<amb_otg> *in, vector<amb_otg> *out, size_t *idx
 #define OTA p, n, c, in, out, idx
 
 /* a glyph's properties match a lookup's (HarfBuzz's check_glyph_property) */
@@ -762,7 +746,7 @@ static size_t ot_back_len(const ot_ctx *c, const vector<amb_otg> *out, size_t id
 /* ---- the buffer ---- */
 
 static void ot_next_glyph(OTX) {
-    if (c->hout) push_back(out, at(*in, *idx));
+    if (c->hout) push(out, at(*in, *idx));
     (*idx)++;
 }
 
@@ -802,7 +786,7 @@ static void ot_replace(OTX, uint32_t g) {
     ot_set_class(OTA, g, 0, 0, 0);
     amb_otg cur = at(*in, *idx);
     cur.gid = g;
-    if (c->hout) push_back(out, cur);
+    if (c->hout) push(out, cur);
     else (*in)[*idx] = cur;
     (*idx)++;
 }
@@ -830,7 +814,7 @@ static void ot_move_to(OTX, size_t i) {
     if (ol < i) {
         size_t cnt = i - ol;
         for (size_t k = 0; k < cnt && *idx < len(*in); k++) {
-            push_back(out, at(*in, *idx));
+            push(out, at(*in, *idx));
             (*idx)++;
         }
     } else if (ol > i) {
@@ -933,7 +917,7 @@ static void ot_ligate(OTX, uint32_t count, size_t *pos, size_t end, uint32_t g, 
     ot_set_class(OTA, g, klass, 1, 0);
     cur = at(*in, *idx);
     cur.gid = g;
-    push_back(out, cur);
+    push(out, cur);
     (*idx)++;
     for (uint32_t i = 1; i < count; i++) {
         while (*idx < pos[i] && *idx < len(*in)) {
@@ -1142,7 +1126,7 @@ static int ot_gsub(OTX, size_t st, uint32_t type) {
             ot_set_class(OTA, s, klass, 0, 1);
             amb_otg o = at(*in, *idx);
             o.gid = s;
-            push_back(out, o);
+            push(out, o);
         }
         (*idx)++;
         return 1;
@@ -1746,11 +1730,11 @@ int32_t amb_ot_pair_kern(const uint8_t *p, size_t n, const amb_otf *t, int scrip
     int classes = t->gdef && ot_at(p, n, t->gdef, 4);
     g.gid = a;
     if (classes) g.props = (uint16_t)ot_gdef_props(p, n, t->gdef, a);
-    push_back(buf, g);
+    push(buf, g);
     g.gid = b;
     g.cluster = 1;
     if (classes) g.props = (uint16_t)ot_gdef_props(p, n, t->gdef, b);
-    push_back(buf, g);
+    push(buf, g);
     amb_ot_position(p, n, t, script, 0, &buf);
     return at(buf, 0).ax + at(buf, 1).ax;
 }

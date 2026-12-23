@@ -60,6 +60,7 @@
 # against Chromium's (tests/net/query.chromium).
 #
 # The ports are written by name: PORT, HTTP2, TLS, TLS12, PROXY, CODED, CACHE, V6.
+# alone: the loader's timeouts and retries are measured here
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/amb-net.XXXXXX")
 # the environment's proxies are not the tests': each test names its own

@@ -236,28 +236,28 @@ static int sv_flag(const char *s, size_t n, size_t *i, int *out) {
 enum { SV_M = 'M', SV_L = 'L', SV_C = 'C', SV_Q = 'Q', SV_K = 'K', SV_Z = 'Z' };
 
 static void sv_put2(vector<double> *out, int cmd, double x, double y) {
-    push_back(out, (double)cmd);
-    push_back(out, x);
-    push_back(out, y);
+    push(out, (double)cmd);
+    push(out, x);
+    push(out, y);
 }
 static void sv_put_c(vector<double> *out, int cmd, double x1, double y1, double x2, double y2, double x, double y) {
-    push_back(out, (double)cmd);
-    push_back(out, x1);
-    push_back(out, y1);
-    push_back(out, x2);
-    push_back(out, y2);
-    push_back(out, x);
-    push_back(out, y);
+    push(out, (double)cmd);
+    push(out, x1);
+    push(out, y1);
+    push(out, x2);
+    push(out, y2);
+    push(out, x);
+    push(out, y);
 }
 static void sv_put_cubic(vector<double> *out, double x1, double y1, double x2, double y2, double x, double y) {
     sv_put_c(out, SV_C, x1, y1, x2, y2, x, y);
 }
 static void sv_put_quad(vector<double> *out, double x1, double y1, double x, double y) {
-    push_back(out, (double)SV_Q);
-    push_back(out, x1);
-    push_back(out, y1);
-    push_back(out, x);
-    push_back(out, y);
+    push(out, (double)SV_Q);
+    push(out, x1);
+    push(out, y1);
+    push(out, x);
+    push(out, y);
 }
 /* the values a command takes after its letter */
 static int sv_args(int c) { return c == SV_C || c == SV_K ? 6 : c == SV_Q ? 4 : c == SV_Z ? 0 : 2; }
@@ -321,13 +321,13 @@ static void sv_arc(vector<double> *out, double x1, double y1, double rx, double 
    them): its kind (SV_M, SV_L, SV_C, SV_Q, SV_Z), its end point, and its tangents at its
    start and its end, appended to feat */
 static void sv_feat(vector<double> *feat, int kind, double x, double y, double sx, double sy, double ex, double ey) {
-    push_back(feat, (double)kind);
-    push_back(feat, x);
-    push_back(feat, y);
-    push_back(feat, sx);
-    push_back(feat, sy);
-    push_back(feat, ex);
-    push_back(feat, ey);
+    push(feat, (double)kind);
+    push(feat, x);
+    push(feat, y);
+    push(feat, sx);
+    push(feat, sy);
+    push(feat, ex);
+    push(feat, ey);
 }
 /* a quadratic's tangents, from (x0, y0) by its control (qx, qy) to (x, y): a zero one the other's */
 static void sv_feat_quad(vector<double> *feat, int kind, double x0, double y0, double qx, double qy, double x, double y) {
@@ -451,7 +451,7 @@ static size_t sv_path_data(const char *s, size_t n, vector<double> *out, vector<
             cx = x; cy = y;
             prev = 'A';
         } else {
-            push_back(out, (double)SV_Z);
+            push(out, (double)SV_Z);
             sv_feat(feat, SV_Z, sx, sy, sx - cx, sy - cy, sx - cx, sy - cy);
             cx = sx; cy = sy;
             closed = 1;
@@ -515,10 +515,10 @@ static void sv_marker_places(const vector<double> *feat, vector<double> *pos) {
         out[0] = r[3];
         out[1] = r[4];
         if (e > 0) {
-            push_back(pos, e == 1 ? 0.0 : 1.0);
-            push_back(pos, ox);
-            push_back(pos, oy);
-            push_back(pos, 0.0);
+            push(pos, e == 1 ? 0.0 : 1.0);
+            push(pos, ox);
+            push(pos, oy);
+            push(pos, 0.0);
             sv_mark_angle(pos, last, kind == SV_M, in, out, first_out, first_at);
         }
         in[0] = r[5];
@@ -530,10 +530,10 @@ static void sv_marker_places(const vector<double> *feat, vector<double> *pos) {
         last = kind;
     }
     if (!nf) return;
-    push_back(pos, 2.0);
-    push_back(pos, ox);
-    push_back(pos, oy);
-    push_back(pos, 0.0);
+    push(pos, 2.0);
+    push(pos, ox);
+    push(pos, oy);
+    push(pos, 0.0);
     sv_mark_angle(pos, last, 1, in, out, first_out, first_at);
 }
 /* the segments' features of a path of moves, lines and closes alone (a polyline's, a
@@ -603,8 +603,8 @@ typedef struct sv_walk { double vw, vh; uint32_t src[SI_N]; } sv_walk;
 
 /* the scene's context: the document, its style, each node's first value, the fonts, the
    scene's text, the gradients' count so far, the uses being expanded (no use is expanded
-   inside itself) and the elements visited so far */
-#define SB const dom_document *d, const css_style *st, const vector<uint32_t> *firsts, const amb_fonts *f, vector<char> *out, uint32_t *ids, \
+   inside itself) and the elements visited so far (__const for const: toolchain/REPORT.md, finding 45) */
+#define SB __const dom_document *d, __const css_style *st, __const vector<uint32_t> *firsts, __const amb_fonts *f, vector<char> *out, uint32_t *ids, \
            vector<uint32_t> *uses, uint32_t *work
 #define SA d, st, firsts, f, out, ids, uses, work
 /* the elements a scene visits at most, uses' copies counted (a use of uses of uses ... stops) */
@@ -973,7 +973,7 @@ static void sv_ellipse_path(vector<double> *p, double cx, double cy, double rx, 
     sv_corner(p, cx, cy + ry, cx - rx, cy + ry, cx - rx, cy);
     sv_corner(p, cx - rx, cy, cx - rx, cy - ry, cx, cy - ry);
     sv_corner(p, cx, cy - ry, cx + rx, cy - ry, cx + rx, cy);
-    push_back(p, (double)SV_Z);
+    push(p, (double)SV_Z);
 }
 /* a list of points (polyline, polygon): pairs of numbers, read up to an error; an odd
    number's last dropped */
@@ -989,7 +989,7 @@ static void sv_points(const char *s, size_t n, int close, vector<double> *p) {
         sv_put2(p, k ? SV_L : SV_M, x, y);
         k++;
     }
-    if (close && k) push_back(p, (double)SV_Z);
+    if (close && k) push(p, (double)SV_Z);
 }
 
 /* a geometry property of x (SVG 2, 9.2-9.6: cx, cy, r, rx, ry, x, y, width, height): a rule's
@@ -1058,7 +1058,7 @@ static int sv_geometry(const dom_document *d, const css_style *st, const vector<
             sv_put2(p, SV_L, rx0 + rw, ry0);
             sv_put2(p, SV_L, rx0 + rw, ry0 + rh);
             sv_put2(p, SV_L, rx0, ry0 + rh);
-            push_back(p, (double)SV_Z);
+            push(p, (double)SV_Z);
             return 1;
         }
         /* as Skia adds a round rect: from its left side's lower end, clockwise */
@@ -1072,7 +1072,7 @@ static int sv_geometry(const dom_document *d, const css_style *st, const vector<
         sv_corner(p, x1, y1 - ry, x1, y1, x1 - rx, y1);
         sv_put2(p, SV_L, rx0 + rx, y1);
         sv_corner(p, rx0 + rx, y1, rx0, y1, rx0, y1 - ry);
-        push_back(p, (double)SV_Z);
+        push(p, (double)SV_Z);
         return 1;
     }
     if (sv_is(d, x, "circle")) {
@@ -1268,7 +1268,7 @@ static int sv_pattern(SB, uint32_t pat, const double *bb, const sv_walk *w, uint
     sv_walk root;
     if (!sv_root_walk(st, firsts, holder, w->vw, w->vh, &root)) return 0;
     vector<char> body;
-    push_back(uses, chain[0]);
+    push(uses, chain[0]);
     for (uint32_t c = d->node[holder].first_child; c; c = d->node[c].next_sibling) sv_node(d, st, firsts, f, &body, ids, uses, work, c, &root, tt, 1);
     resize(uses, len(*uses) - 1);
     uint32_t id = ++*ids;
@@ -1338,8 +1338,8 @@ static int sv_resolve(SB, const sv_paint *p, const double *bb, const sv_walk *w,
         uint32_t col = c0 ? st->cval[c0 + CSS_PROP_STOP_COLOR].color : 0x000000ff;
         double op = c0 ? st->cval[c0 + CSS_PROP_STOP_OPACITY].num : 1;
         uint32_t a = (uint32_t)floor((col & 0xff) * (op < 0 ? 0 : op > 1 ? 1 : op) + 0.5);
-        push_back(stops, off);
-        push_back(stops, (double)((col & 0xffffff00u) | a));
+        push(stops, off);
+        push(stops, (double)((col & 0xffffff00u) | a));
     }
     size_t ns = len(stops) / 2;
     if (ns == 1) { *rgba = (uint32_t)at(stops, 1); return 1; }
@@ -1544,7 +1544,7 @@ static int sv_mask_block(SB, uint32_t mk, const double *bb, int hb, const sv_wal
     sv_n(out, r[3]);
     sv_m(out, mm);
     sv_w(out, "\n");
-    push_back(uses, mk);
+    push(uses, mk);
     for (uint32_t c = d->node[mk].first_child; c; c = d->node[c].next_sibling) sv_node(SA, c, &root, cm, depth + 1);
     resize(uses, len(*uses) - 1);
     sv_w(out, "E\n");
@@ -1638,7 +1638,7 @@ static int sv_filter_block(SB, uint32_t flt, const double *bb, int hb, const sv_
     if (!(r[2] > 0 && r[3] > 0)) return 0;
     vector<uint32_t> prims;
     for (uint32_t c = d->node[flt].first_child; c; c = d->node[c].next_sibling)
-        if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && d->node[c].ns == DOM_NAMESPACE_SVG && len(prims) < 64) push_back(prims, c);
+        if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && d->node[c].ns == DOM_NAMESPACE_SVG && len(prims) < 64) push(prims, c);
     if (!len(prims)) return 0;
     vector<double> subs;   /* each primitive's subregion */
     vector<char> lines;
@@ -1654,7 +1654,7 @@ static int sv_filter_block(SB, uint32_t flt, const double *bb, int hb, const sv_
         vector<int32_t> merged;
         if (kind == SV_FE_MERGE)
             for (uint32_t mn = d->node[fe].first_child; mn; mn = d->node[mn].next_sibling)
-                if (sv_is(d, mn, "feMergeNode") && len(merged) < 64) push_back(merged, (int32_t)sv_fe_input(d, mn, "in", &prims, (int)k));
+                if (sv_is(d, mn, "feMergeNode") && len(merged) < 64) push(merged, (int32_t)sv_fe_input(d, mn, "in", &prims, (int)k));
         /* the subregion: the union of the inputs' (a source's, or none's, the region) */
         double u[4] = { 1e300, 1e300, -1e300, -1e300 };
         int ins[66], nin = 0;
@@ -1677,7 +1677,7 @@ static int sv_filter_block(SB, uint32_t flt, const double *bb, int hb, const sv_
         if (given) sr[2] = pbox ? val * bw : val;
         val = sv_len_attr(d, fe, "height", pbox ? 1 : w->vh, fs, 0, &given);
         if (given) sr[3] = pbox ? val * bh : val;
-        for (int q = 0; q < 4; q++) push_back(subs, sr[q]);
+        for (int q = 0; q < 4; q++) push(subs, sr[q]);
         /* (feImage's result its picture's, sRGB, whatever space it is asked in) */
         int linear = kind != SV_FE_IMAGE &&
                      !(c0 && (sv_word_is(st, c0 + CSS_PROP_COLOR_INTERPOLATION_FILTERS, "srgb") || sv_word_is(st, c0 + CSS_PROP_COLOR_INTERPOLATION_FILTERS, "auto")));
@@ -1865,7 +1865,7 @@ static int sv_filter_block(SB, uint32_t flt, const double *bb, int hb, const sv_
                 for (uint32_t a = d->node[fe].parent; a; a = d->node[a].parent) if (a == ref) self = 1;
                 sv_walk rw;
                 if (!self && sv_root_walk(st, firsts, d->node[ref].parent ? d->node[ref].parent : ref, w->vw, w->vh, &rw)) {
-                    push_back(uses, ref);
+                    push(uses, ref);
                     sv_node(d, st, firsts, f, &lines, ids, uses, work, ref, &rw, sv_mul(mm, sv_make(1, 0, 0, 1, sr[0], sr[1])), 1);
                     resize(uses, len(*uses) - 1);
                 }
@@ -1973,7 +1973,7 @@ static int sv_css_filter_run(const char *s, size_t n, double *ext, sv_mat mm, ve
             }
             if (op.v[2] < 0) op.v[2] = 0;
             reach += fabs(op.v[0]) + fabs(op.v[1]) + 3 * op.v[2] + 1;
-            push_back(ops, op);
+            push(ops, op);
             continue;
         }
         /* the one argument: a number, a percentage, a length (px) or an angle (degrees) */
@@ -2025,7 +2025,7 @@ static int sv_css_filter_run(const char *s, size_t n, double *ext, sv_mat mm, ve
             op.kind = SV_FE_MATRIX;
             memcpy(op.v, m, sizeof m);
         }
-        push_back(ops, op);
+        push(ops, op);
     }
     if (!len(ops)) return 0;
     double r[4] = { ext[0] - reach, ext[1] - reach, ext[2] - ext[0] + 2 * reach, ext[3] - ext[1] + 2 * reach };
@@ -2107,12 +2107,12 @@ static int sv_group_open(SB, uint32_t x, uint32_t cp, uint32_t mk, uint32_t fcv,
             int url = more && pl >= 4 && memcmp(data(t) + pa, "url(", 4) == 0;
             if ((!more || url) && len(run)) {
                 size_t from = len(fblk);
-                if (hb && sv_css_filter_run(data(run), len(run), ext, mm, &fblk)) push_back(fat, from);
+                if (hb && sv_css_filter_run(data(run), len(run), ext, mm, &fblk)) push(fat, from);
                 clear(run);
             }
             if (!more) break;
             if (!url) {
-                if (len(run)) push_back(run, ' ');
+                if (len(run)) push(run, ' ');
                 append_range(run, data(t) + pa, pl);
                 continue;
             }
@@ -2120,7 +2120,7 @@ static int sv_group_open(SB, uint32_t x, uint32_t cp, uint32_t mk, uint32_t fcv,
             if (!flt || !sv_is(d, flt, "filter")) continue;
             size_t from = len(fblk);
             if (!sv_filter_block(d, st, firsts, f, &fblk, ids, uses, work, flt, bb, hb, w, mm, ext)) { ok = 0; break; }
-            push_back(fat, from);
+            push(fat, from);
         }
         if (!ok) return -1;
     }
@@ -2218,7 +2218,7 @@ static void sv_stroke_words(const css_style *st, const sv_walk *w, double sw, do
             if (!sv_number(data(t), len(t), &i, &v)) { clear(dash); break; }
             if (i < len(t) && at(t, i) == '%') { v = v * sv_diag(w) / 100; i++; }
             else if (i + 1 < len(t) && at(t, i) == 'p' && at(t, i + 1) == 'x') i += 2;
-            push_back(dash, v * dk);
+            push(dash, v * dk);
         }
     }
     if (dk == 0) clear(dash);
@@ -2355,7 +2355,7 @@ static void sv_marker(SB, uint32_t me, int type, double px, double py, double an
         sv_n(out, mh);
         sv_w(out, " Z\n");
     }
-    push_back(uses, me);
+    push(uses, me);
     for (uint32_t c = d->node[me].first_child; c; c = d->node[c].next_sibling) sv_node(SA, c, &root, cm, depth + 1);
     resize(uses, len(*uses) - 1);
     if (clip) sv_w(out, "e\n");
@@ -2423,7 +2423,7 @@ static void sv_use(SB, uint32_t x, const sv_walk *w, sv_mat m, int depth) {
     int g;
     double ux = sv_len_attr(d, x, "x", w->vw, fs, 0, &g), uy = sv_len_attr(d, x, "y", w->vh, fs, 0, &g);
     sv_mat um = sv_mul(m, sv_make(1, 0, 0, 1, ux, uy));
-    push_back(uses, ref);
+    push(uses, ref);
     if (sv_is(d, ref, "symbol") || sv_is(d, ref, "svg")) {
         uint32_t c0 = sv_first(firsts, ref);
         if (!(c0 && sv_word_is(st, c0 + CSS_PROP_DISPLAY, "none"))) {
@@ -2600,7 +2600,7 @@ typedef struct sv_char { uint32_t cp, el, set; double x, y, dx, dy, rot; } sv_ch
    each element's own walk into ws (its index in els, with its style) */
 static void sv_text_chars(const dom_document *d, uint32_t x, vector<sv_char> *cs, vector<uint32_t> *els, int *space, int depth) {
     if (depth > 32) return;
-    push_back(els, x);
+    push(els, x);
     uint32_t ei = (uint32_t)len(*els) - 1;
     for (uint32_t c = d->node[x].first_child; c; c = d->node[c].next_sibling) {
         if (d->node[c].kind == DOM_NODE_KIND_TEXT) {
@@ -2620,7 +2620,7 @@ static void sv_text_chars(const dom_document *d, uint32_t x, vector<sv_char> *cs
                 ch.el = ei;
                 ch.set = 0;
                 ch.x = ch.y = ch.dx = ch.dy = ch.rot = 0;
-                push_back(cs, ch);
+                push(cs, ch);
             }
         } else if (sv_is(d, c, "tspan") || sv_is(d, c, "a") || sv_is(d, c, "textPath")) sv_text_chars(d, c, cs, els, space, depth + 1);
     }
@@ -2710,8 +2710,8 @@ static double sv_measure(const vector<double> *p, double tol, vector<double> *cv
         if (c == SV_Z) { kind = SV_L; q[2] = sx; q[3] = sy; }
         else for (int j = 0; j < k; j++) q[2 + j] = at(*p, i + 1 + (size_t)j);
         uint32_t ci = (uint32_t)len(*cv);
-        push_back(cv, (double)kind);
-        for (int j = 0; j < 8; j++) push_back(cv, q[j]);
+        push(cv, (double)kind);
+        for (int j = 0; j < 8; j++) push(cv, q[j]);
         if (kind == SV_L) sv_mseg_add(ms, &dist, hypot(q[2] - q[0], q[3] - q[1]), ci, SV_TMAX);
         else if (kind == SV_Q) sv_meas_bez(q, 1, &dist, 0, SV_TMAX, ci, tol, ms);
         else if (kind == SV_K) sv_meas_arc(q, &dist, 0, q[0], q[1], SV_TMAX, q[6], q[7], ci, tol, ms);
@@ -2765,11 +2765,11 @@ static void sv_glyph_outline(const amb_fonts *f, const sv_sglyph *sg, double fs,
     while (i < len(g)) {
         int cmd = (int)at(g, i);
         int k = cmd == SV_C ? 6 : cmd == SV_Q ? 4 : cmd == SV_Z ? 0 : 2;
-        push_back(p, (double)cmd);
+        push(p, (double)cmd);
         for (int q = 0; q < k; q += 2) {
             double x = at(g, i + 1 + (size_t)q), y = at(g, i + 2 + (size_t)q);
-            push_back(p, sv_ax(t, x, y));
-            push_back(p, sv_ay(t, x, y));
+            push(p, sv_ax(t, x, y));
+            push(p, sv_ay(t, x, y));
         }
         i += (size_t)k + 1;
     }
@@ -2827,10 +2827,10 @@ static void sv_text_shape(const css_style *st, const amb_fonts *f, const vector<
     vector<char> tx;
     vector<uint32_t> bo, bchar;
     for (size_t i = 0; i < n; i++) {
-        push_back(bo, (uint32_t)len(tx));
+        push(bo, (uint32_t)len(tx));
         sv_utf8(&tx, at(*cs, i).cp);
     }
-    push_back(bo, (uint32_t)len(tx));
+    push(bo, (uint32_t)len(tx));
     resize(bchar, len(tx) + 1);
     for (size_t i = 0; i < n; i++) bchar[at(bo, i)] = (uint32_t)i;
     /* each character's direction: strong (a script's letter; a mark its base's), or a neutral's
@@ -2908,7 +2908,7 @@ static void sv_text_shape(const css_style *st, const amb_fonts *f, const vector<
                 sg.flags = g.flags;
                 sg.ox = pen - p0 + g.dx * sc;
                 sg.oy = -g.dy * sc;
-                push_back(gl, sg);
+                push(gl, sg);
                 pen += g.ax * sc;
                 k++;
             }
@@ -2953,7 +2953,7 @@ static int sv_text_layout(const dom_document *d, const css_style *st, const vect
             for (size_t q = 0; q < k; q++) if (at(els, q) == d->node[e].parent) pw = at(ws, q);
             sv_inherit(st, firsts, e, &pw, &cw);
         } else cw = *w;
-        push_back(ws, cw);
+        push(ws, cw);
     }
     /* the lists: the text's, then each tspan's over its own characters */
     for (size_t k = 0; k < ne; k++) {
@@ -2982,7 +2982,7 @@ static int sv_text_layout(const dom_document *d, const css_style *st, const vect
     vector<sv_sglyph> gl;
     vector<uint8_t> rtl, rs;
     vector<double> vo, rw;
-    for (size_t i = 0; i < n; i++) push_back(tps, sv_text_path_of(d, at(els, at(cs, i).el), x));
+    for (size_t i = 0; i < n; i++) push(tps, sv_text_path_of(d, at(els, at(cs, i).el), x));
     sv_text_shape(st, f, &cs, &ws, &tps, &adv, &gl, &gf, &gn, &rtl, &vo, &rw, &rs);
     /* a cluster's later characters (a ligature's, marks) are no typographic characters of their
        own: placed with it, never drawn */
@@ -3511,7 +3511,7 @@ static void sv_rpath(const char *s, size_t n, size_t *i, vector<double> *p) {
             double v[4];
             for (int q = 0; q < 4; q++) v[q] = sv_rnum(s, n, i);
             sv_put_quad(p, v[0], v[1], v[2], v[3]);
-        } else if (c == 'Z') push_back(p, (double)SV_Z);
+        } else if (c == 'Z') push(p, (double)SV_Z);
     }
 }
 static void sv_skip_line(const char *s, size_t n, size_t *i) {
@@ -3535,13 +3535,13 @@ static void sv_flatten(const vector<double> *p, sv_mat m, double tol, vector<dou
     while (i < n) {
         int c = (int)at(*p, i);
         if (c == SV_M) {
-            if (open) { push_back(subs, start); push_back(subs, (uint32_t)(len(*pts) / 2) - start); push_back(subs, flags); }
+            if (open) { push(subs, start); push(subs, (uint32_t)(len(*pts) / 2) - start); push(subs, flags); }
             cx = at(*p, i + 1);
             cy = at(*p, i + 2);
             start = (uint32_t)(len(*pts) / 2);
-            push_back(pts, sv_ax(m, cx, cy));
-            push_back(pts, sv_ay(m, cx, cy));
-            push_back(corner, (uint8_t)1);
+            push(pts, sv_ax(m, cx, cy));
+            push(pts, sv_ay(m, cx, cy));
+            push(corner, (uint8_t)1);
             open = 1;
             flags = 0;
             i += 3;
@@ -3549,9 +3549,9 @@ static void sv_flatten(const vector<double> *p, sv_mat m, double tol, vector<dou
             cx = at(*p, i + 1);
             cy = at(*p, i + 2);
             if (open) {
-                push_back(pts, sv_ax(m, cx, cy));
-                push_back(pts, sv_ay(m, cx, cy));
-                push_back(corner, (uint8_t)1);
+                push(pts, sv_ax(m, cx, cy));
+                push(pts, sv_ay(m, cx, cy));
+                push(corner, (uint8_t)1);
                 flags |= 2;
             }
             i += 3;
@@ -3572,9 +3572,9 @@ static void sv_flatten(const vector<double> *p, sv_mat m, double tol, vector<dou
                 for (int k = 0; k <= segs + 1; k++) {
                     double t = k == 0 ? 1e-4 : k == segs + 1 ? 1 : k == segs ? 1 - 1e-4 : (double)k / segs, u = 1 - t;
                     double b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t;
-                    push_back(pts, b0 * z[0] + b1 * z[2] + b2 * z[4] + b3 * z[6]);
-                    push_back(pts, b0 * z[1] + b1 * z[3] + b2 * z[5] + b3 * z[7]);
-                    push_back(corner, (uint8_t)(k == segs + 1));
+                    push(pts, b0 * z[0] + b1 * z[2] + b2 * z[4] + b3 * z[6]);
+                    push(pts, b0 * z[1] + b1 * z[3] + b2 * z[5] + b3 * z[7]);
+                    push(corner, (uint8_t)(k == segs + 1));
                 }
                 flags |= 2;
             }
@@ -3583,15 +3583,15 @@ static void sv_flatten(const vector<double> *p, sv_mat m, double tol, vector<dou
             i += (size_t)sv_args(c) + 1;
         } else {
             if (open) {
-                push_back(subs, start);
-                push_back(subs, (uint32_t)(len(*pts) / 2) - start);
-                push_back(subs, flags | 3);
+                push(subs, start);
+                push(subs, (uint32_t)(len(*pts) / 2) - start);
+                push(subs, flags | 3);
             }
             open = 0;
             i++;
         }
     }
-    if (open) { push_back(subs, start); push_back(subs, (uint32_t)(len(*pts) / 2) - start); push_back(subs, flags); }
+    if (open) { push(subs, start); push(subs, (uint32_t)(len(*pts) / 2) - start); push(subs, flags); }
 }
 
 /* a polygon of k points (q) added to edges under m, wound one way: its area made positive,
@@ -3608,10 +3608,10 @@ static void sv_poly(const double *q, int k, sv_mat m, vector<double> *edges) {
         double x0 = sv_ax(m, q[2 * a0], q[2 * a0 + 1]), y0 = sv_ay(m, q[2 * a0], q[2 * a0 + 1]);
         double x1 = sv_ax(m, q[2 * a1], q[2 * a1 + 1]), y1 = sv_ay(m, q[2 * a1], q[2 * a1 + 1]);
         if (y0 == y1) continue;
-        push_back(edges, x0);
-        push_back(edges, y0);
-        push_back(edges, x1);
-        push_back(edges, y1);
+        push(edges, x0);
+        push(edges, y0);
+        push(edges, x1);
+        push(edges, y1);
     }
 }
 /* a disc of radius r about (cx, cy), its sides within 0.05 of the device's px of its circle
@@ -3622,8 +3622,8 @@ static void sv_disc(double cx, double cy, double r, double rd, sv_mat m, vector<
     clear(*tmp);
     for (int j = 0; j < k; j++) {
         double t = 2 * M_PI * j / k;
-        push_back(tmp, cx + r * cos(t));
-        push_back(tmp, cy + r * sin(t));
+        push(tmp, cx + r * cos(t));
+        push(tmp, cy + r * sin(t));
     }
     sv_poly(data(*tmp), k, m, edges);
 }
@@ -3651,9 +3651,9 @@ static void sv_stroke_line(const double *q, const uint8_t *cf, int k, int closed
             if (cf[j]) (*ccf)[c / 2 - 1] = 1;
             continue;
         }
-        push_back(cl, x);
-        push_back(cl, y);
-        push_back(ccf, cf[j]);
+        push(cl, x);
+        push(cl, y);
+        push(ccf, cf[j]);
     }
     int np = (int)(len(*cl) / 2);
     if (closed && np > 1 && fabs(at(*cl, 0) - at(*cl, 2 * np - 2)) < 1e-9 && fabs(at(*cl, 1) - at(*cl, 2 * np - 1)) < 1e-9) {
@@ -3771,7 +3771,7 @@ static void sv_mseg_add(vector<sv_mseg> *ms, double *dist, double d, uint32_t ci
         m.dist = *dist;
         m.ci = ci;
         m.t = (uint32_t)t;
-        push_back(ms, m);
+        push(ms, m);
     }
 }
 /* a cubic's or a quadratic's pieces (q: the piece from mint to maxt), halved as Skia halves them */
@@ -3922,8 +3922,8 @@ static int sv_dash_path(const vector<double> *p, const double *dash, int nd, dou
             for (int k = 2; k < 8; k++) q[k] = 0;
             int k = sv_args(c);
             for (int j = 0; j < k; j++) q[2 + j] = at(*p, i + 1 + (size_t)j);
-            push_back(cv, (double)c);
-            for (int j = 0; j < 8; j++) push_back(cv, q[j]);
+            push(cv, (double)c);
+            for (int j = 0; j < 8; j++) push(cv, q[j]);
             if (c == SV_L) sv_mseg_add(ms, &dist, hypot(q[2] - q[0], q[3] - q[1]), ci, SV_TMAX);
             else if (c == SV_Q) sv_meas_bez(q, 1, &dist, 0, SV_TMAX, ci, tol, ms);
             else if (c == SV_K) sv_meas_arc(q, &dist, 0, q[0], q[1], SV_TMAX, q[6], q[7], ci, tol, ms);
@@ -3935,8 +3935,8 @@ static int sv_dash_path(const vector<double> *p, const double *dash, int nd, dou
         if (closed) {
             uint32_t ci = (uint32_t)len(*cv);
             double q[8] = { cx, cy, sx, sy, 0, 0, 0, 0 };
-            push_back(cv, (double)SV_L);
-            for (int k = 0; k < 8; k++) push_back(cv, q[k]);
+            push(cv, (double)SV_L);
+            for (int k = 0; k < 8; k++) push(cv, q[k]);
             sv_mseg_add(ms, &dist, hypot(sx - cx, sy - cy), ci, SV_TMAX);
         }
         size_t m1 = len(*ms);
@@ -4023,7 +4023,7 @@ static int sv_cover(vector<double> *edges, int evenodd, int w, int h, int *b, ve
     for (int r = 0; r < bh; r++) {
         int y = by0 + r;
         uint32_t from = r == 0 ? 0 : at(*order, (size_t)r - 1), to = at(*order, (size_t)r);
-        for (uint32_t s = from; s < to; s++) push_back(act, at(*order, base + s));
+        for (uint32_t s = from; s < to; s++) push(act, at(*order, base + s));
         /* those that end above this row leave */
         size_t keep = 0;
         for (size_t q = 0; q < len(*act); q++) {
@@ -4043,8 +4043,8 @@ static int sv_cover(vector<double> *edges, int evenodd, int w, int h, int *b, ve
                 if (sy < lo || sy >= hi) continue;
                 double xx = x0 + (sy - y0) * (x1 - x0) / (y1 - y0);
                 /* in order by x: the crossings kept sorted as they come */
-                push_back(xs, xx);
-                push_back(xs, y1 > y0 ? 1.0 : -1.0);
+                push(xs, xx);
+                push(xs, y1 > y0 ? 1.0 : -1.0);
                 size_t m = len(*xs) / 2 - 1;
                 while (m > 0 && at(*xs, 2 * m - 2) > xx) {
                     (*xs)[2 * m] = at(*xs, 2 * m - 2);
@@ -4216,14 +4216,14 @@ static void sv_paint_cov(vector<float> *lay, size_t loff, int w, const vector<fl
    the viewport's CSS px to its px, and how deep in tiles, masks and images drawn for others
    it is (8 at most). The drawing's context (RC) holds it, the layers and their masks, the
    gradients and patterns, scratch, and the loader an image element's resource comes from
-   (none: images are not drawn) */
+   (none: images are not drawn) (__const for const: toolchain/REPORT.md, finding 45) */
 typedef struct sv_dev { int w, h, x0, y0, depth; sv_mat dev; } sv_dev;
 
-#define RC const sv_dev *dv, vector<float> *lay, vector<double> *lop, vector<float> *masks, vector<int32_t> *lmk, vector<double> *gr, \
+#define RC __const sv_dev *dv, vector<float> *lay, vector<double> *lop, vector<float> *masks, vector<int32_t> *lmk, vector<double> *gr, \
            vector<uint32_t> *gix, vector<double> *path, vector<double> *edges, vector<float> *cov, vector<double> *pts, vector<uint8_t> *corner, \
            vector<uint32_t> *subs, vector<double> *dp, vector<sv_mseg> *dcf, vector<double> *ds, vector<double> *tmp, vector<double> *cl, \
            vector<uint8_t> *ccf, vector<double> *xs, vector<uint32_t> *order, vector<uint32_t> *act, vector<float> *acc, vector<float> *tiles, \
-           const net_loader *nt
+           __const net_loader *nt
 #define RA dv, lay, lop, masks, lmk, gr, gix, path, edges, cov, pts, corner, subs, dp, dcf, ds, tmp, cl, ccf, xs, order, act, acc, tiles, nt
 
 static size_t sv_top(RC) { return len(*lay) - (size_t)dv->w * (size_t)dv->h * 4; }
@@ -4310,10 +4310,10 @@ static void sv_fill_edges(RC, sv_mat full) {
             uint32_t l = j + 1 == c ? 0 : j + 1;
             double x0 = at(*pts, 2 * (b + j)), y0 = at(*pts, 2 * (b + j) + 1), x1 = at(*pts, 2 * (b + l)), y1 = at(*pts, 2 * (b + l) + 1);
             if (y0 == y1) continue;
-            push_back(edges, x0);
-            push_back(edges, y0);
-            push_back(edges, x1);
-            push_back(edges, y1);
+            push(edges, x0);
+            push(edges, y0);
+            push(edges, x1);
+            push(edges, y1);
         }
     }
 }
@@ -4444,16 +4444,16 @@ static int sv_hairline(const vector<double> *p, sv_mat full, int cap, int w, int
         if (c == SV_M) {
             cx = sx = at(*p, i + 1);
             cy = sy = at(*p, i + 2);
-            push_back(starts, (uint32_t)(len(*line) / 2));
-            push_back(line, sv_ax(full, cx, cy));
-            push_back(line, sv_ay(full, cx, cy));
+            push(starts, (uint32_t)(len(*line) / 2));
+            push(line, sv_ax(full, cx, cy));
+            push(line, sv_ay(full, cx, cy));
             i += 3;
             continue;
         }
         if (!len(starts)) { i += (size_t)sv_args(c) + 1; continue; }
         if (c == SV_Z) {
-            push_back(line, sv_ax(full, sx, sy));
-            push_back(line, sv_ay(full, sx, sy));
+            push(line, sv_ax(full, sx, sy));
+            push(line, sv_ay(full, sx, sy));
             cx = sx;
             cy = sy;
             i++;
@@ -4462,8 +4462,8 @@ static int sv_hairline(const vector<double> *p, sv_mat full, int cap, int w, int
         if (c == SV_L) {
             cx = at(*p, i + 1);
             cy = at(*p, i + 2);
-            push_back(line, sv_ax(full, cx, cy));
-            push_back(line, sv_ay(full, cx, cy));
+            push(line, sv_ax(full, cx, cy));
+            push(line, sv_ay(full, cx, cy));
             i += 3;
             continue;
         }
@@ -4483,15 +4483,15 @@ static int sv_hairline(const vector<double> *p, sv_mat full, int cap, int w, int
                 x = u * u * u * z[0] + 3 * u * u * t * z[2] + 3 * u * t * t * z[4] + t * t * t * z[6];
                 y = u * u * u * z[1] + 3 * u * u * t * z[3] + 3 * u * t * t * z[5] + t * t * t * z[7];
             }
-            push_back(line, x);
-            push_back(line, y);
+            push(line, x);
+            push(line, y);
         }
         cx = q[6];
         cy = q[7];
         i += (size_t)sv_args(c) + 1;
     }
     size_t np = len(*line) / 2;
-    push_back(starts, (uint32_t)np);
+    push(starts, (uint32_t)np);
     for (size_t k = 0; k < np; k++) {
         lo[0] = fmin(lo[0], at(*line, 2 * k)); hi[0] = fmax(hi[0], at(*line, 2 * k));
         lo[1] = fmin(lo[1], at(*line, 2 * k + 1)); hi[1] = fmax(hi[1], at(*line, 2 * k + 1));
@@ -4533,11 +4533,11 @@ static void sv_path_map(const vector<double> *p, sv_mat m, vector<double> *out) 
     while (i < n) {
         int c = (int)at(*p, i);
         int k = sv_args(c);
-        push_back(out, (double)c);
+        push(out, (double)c);
         for (int q = 0; q < k; q += 2) {
             double x = at(*p, i + 1 + (size_t)q), y = at(*p, i + 2 + (size_t)q);
-            push_back(out, sv_ax(m, x, y));
-            push_back(out, sv_ay(m, x, y));
+            push(out, sv_ax(m, x, y));
+            push(out, sv_ay(m, x, y));
         }
         i += (size_t)k + 1;
     }
@@ -4614,14 +4614,14 @@ static void sv_read_grad(const char *s, size_t n, size_t *i, int radial, RC) {
     if (id == 0 || id > 100000) { sv_skip_line(s, n, i); return; }
     if (len(*gix) <= id) resize(gix, (size_t)id + 1);
     (*gix)[id] = (uint32_t)len(*gr) + 1;
-    push_back(gr, (double)radial);
-    for (int k = 0; k < 6 + (radial ? 6 : 4) + 1; k++) push_back(gr, sv_rnum(s, n, i));
+    push(gr, (double)radial);
+    for (int k = 0; k < 6 + (radial ? 6 : 4) + 1; k++) push(gr, sv_rnum(s, n, i));
     int ns = (int)sv_rnum(s, n, i);
     if (ns < 0 || ns > 4096) ns = 0;
-    push_back(gr, (double)ns);
+    push(gr, (double)ns);
     for (int k = 0; k < ns; k++) {
-        push_back(gr, sv_rnum(s, n, i));
-        push_back(gr, (double)sv_rhex(s, n, i));
+        push(gr, sv_rnum(s, n, i));
+        push(gr, (double)sv_rhex(s, n, i));
     }
     sv_skip_line(s, n, i);
 }
@@ -4665,10 +4665,10 @@ static void sv_read_pattern(const char *s, size_t n, size_t *i, RC) {
     if (id == 0 || id > 100000) return;
     if (len(*gix) <= id) resize(gix, (size_t)id + 1);
     (*gix)[id] = (uint32_t)len(*gr) + 1;
-    push_back(gr, 2.0);
-    for (int k = 0; k < 8; k++) push_back(gr, v[k]);
-    push_back(gr, (double)from);
-    push_back(gr, (double)to);
+    push(gr, 2.0);
+    for (int k = 0; k < 8; k++) push(gr, v[k]);
+    push(gr, (double)from);
+    push(gr, (double)to);
 }
 
 /* the flattened path (pts, subs) is one rectangle along the axes, as SkPath::isRect finds one */
@@ -4750,7 +4750,7 @@ static void sv_mask_apply(const char *s, size_t n, size_t *i, RC, int32_t *mk) {
         sv_put2(path, SV_L, rx + rw, ry);
         sv_put2(path, SV_L, rx + rw, ry + rh);
         sv_put2(path, SV_L, rx, ry + rh);
-        push_back(path, (double)SV_Z);
+        push(path, (double)SV_Z);
         sv_fill_edges(RA, full);
         any = any && sv_cover(edges, 0, dv->w, dv->h, b, cov, xs, order, act, acc);
         for (size_t q = 0; q < len(*cov); q++) (*cov)[q] = at(*cov, q) >= 0.5f ? 1.0f : 0.0f;
@@ -5166,7 +5166,7 @@ static void sv_filter_apply(const char *s, size_t from, size_t to, RC, size_t to
         for (int q = 0; q < 4; q++) sr[q] = sv_rnum(s, to, &i);
         size_t base = len(res);
         resize(res, base + NP * 4);
-        push_back(spaces, linear);
+        push(spaces, linear);
         if (i1 >= p) i1 = SV_IN_NONE;
         if (i2 >= p) i2 = SV_IN_NONE;
         /* the subregion's px (rounded out), which crops the result */
@@ -5691,11 +5691,11 @@ static void sv_push(const char *s, size_t n, size_t *i, RC) {
         } else *i = save;
     }
     resize(lay, len(*lay) + px * 4);
-    push_back(lop, op);
-    push_back(lop, ffrom);
-    push_back(lop, fto);
-    push_back(lop, (double)lin);
-    push_back(lmk, mk);
+    push(lop, op);
+    push(lop, ffrom);
+    push(lop, fto);
+    push(lop, (double)lin);
+    push(lmk, mk);
 }
 
 static void sv_filter_apply(const char *s, size_t from, size_t to, RC, size_t top);
@@ -5766,10 +5766,10 @@ static const char sv_b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 static void sv_b64_put(vector<char> *out, const uint8_t *p, size_t n) {
     for (size_t k = 0; k < n; k += 3) {
         uint32_t v = (uint32_t)p[k] << 16 | (k + 1 < n ? (uint32_t)p[k + 1] << 8 : 0) | (k + 2 < n ? p[k + 2] : 0);
-        push_back(out, sv_b64[v >> 18 & 63]);
-        push_back(out, sv_b64[v >> 12 & 63]);
-        push_back(out, k + 1 < n ? sv_b64[v >> 6 & 63] : '=');
-        push_back(out, k + 2 < n ? sv_b64[v & 63] : '=');
+        push(out, sv_b64[v >> 18 & 63]);
+        push(out, sv_b64[v >> 12 & 63]);
+        push(out, k + 1 < n ? sv_b64[v >> 6 & 63] : '=');
+        push(out, k + 2 < n ? sv_b64[v & 63] : '=');
     }
 }
 static void sv_b64_get(const char *s, size_t n, vector<uint8_t> *out) {
@@ -5784,7 +5784,7 @@ static void sv_b64_get(const char *s, size_t n, vector<uint8_t> *out) {
         bits += 6;
         if (bits >= 8) {
             bits -= 8;
-            push_back(out, (uint8_t)(acc >> bits & 0xff));
+            push(out, (uint8_t)(acc >> bits & 0xff));
         }
     }
 }
@@ -5801,9 +5801,9 @@ static int sv_data_url(const char *s, size_t n, vector<uint8_t> *out) {
     for (size_t k = comma + 1; k < n; k++) {
         int hi, lo;
         if (s[k] == '%' && k + 2 < n && (hi = sv_hexval(s[k + 1])) >= 0 && (lo = sv_hexval(s[k + 2])) >= 0) {
-            push_back(raw, (uint8_t)(hi << 4 | lo));
+            push(raw, (uint8_t)(hi << 4 | lo));
             k += 2;
-        } else push_back(raw, (uint8_t)s[k]);
+        } else push(raw, (uint8_t)s[k]);
     }
     clear(*out);
     if (b64) sv_b64_get((const char *)data(raw), len(raw), out);
@@ -5896,7 +5896,7 @@ static void sv_draw_image(const char *s, size_t n, size_t *i, RC) {
             if (given || autow || autoh || none) return;
             clear(rgba);
             for (int q = 0; q < 224; q++)
-                for (int c = 0; c < 4; c++) push_back(rgba, (uint8_t)(sv_broken_px[q] >> (24 - 8 * c)));
+                for (int c = 0; c < 4; c++) push(rgba, (uint8_t)(sv_broken_px[q] >> (24 - 8 * c)));
             pw = 14;
             ph = 16;
             rw0 = rh0 = 0;
@@ -5951,7 +5951,7 @@ static void sv_draw_image(const char *s, size_t n, size_t *i, RC) {
     sv_put2(path, SV_L, cx1, cy0);
     sv_put2(path, SV_L, cx1, cy1);
     sv_put2(path, SV_L, cx0, cy1);
-    push_back(path, (double)SV_Z);
+    push(path, (double)SV_Z);
     sv_fill_edges(RA, full);
     int b[4];
     if (!sv_cover(edges, 0, dv->w, dv->h, b, cov, xs, order, act, acc)) return;
@@ -6042,7 +6042,6 @@ static void sv_render(const char *s, size_t n, size_t i, int w, int h, sv_mat de
     vector<sv_mseg> dcfv;
     resize(layv, (size_t)dvv.w * (size_t)dvv.h * 4);
     amb_fonts fonts = {0};
-    defer(fonts) { AMB_FONTS_DROP(fonts); }
     int fonts_loaded = 0;
     while (sv_tok(s, n, &i, 0, &a, &k)) {
         char cmd = s[a];
@@ -6239,10 +6238,10 @@ int amb_path_coverage(const vector<double> *path, const double *m, int evenodd, 
             uint32_t l = j + 1 == c ? 0 : j + 1;
             double x0 = at(pts, 2 * (b + j)), y0 = at(pts, 2 * (b + j) + 1), x1 = at(pts, 2 * (b + l)), y1 = at(pts, 2 * (b + l) + 1);
             if (y0 == y1) continue;
-            push_back(edges, x0);
-            push_back(edges, y0);
-            push_back(edges, x1);
-            push_back(edges, y1);
+            push(edges, x0);
+            push(edges, y0);
+            push(edges, x1);
+            push(edges, y1);
         }
     }
     return sv_cover(&edges, evenodd, w, h, box, cov, &xs, &order, &act, &acc);
@@ -6250,7 +6249,6 @@ int amb_path_coverage(const vector<double> *path, const double *m, int evenodd, 
 
 void amb_svg_coverage(const char *scene, size_t n, uint32_t w, uint32_t h, vector<uint8_t> *out) {
     amb_canvas c = {0};
-    defer(c) { AMB_CANVAS_DROP(c); }
     c.w = w;
     c.h = h;
     c.oy = 0;
@@ -6264,7 +6262,7 @@ void amb_svg_coverage(const char *scene, size_t n, uint32_t w, uint32_t h, vecto
     for (size_t k = 0; k < len(c.px); k++) c.px[k] = 255;
     amb_svg_draw(&c, scene, n, 0, 0, 1, 1);
     clear(*out);
-    for (size_t k = 0; k < (size_t)w * h; k++) push_back(out, (uint8_t)(255 - c.px[3 * k]));
+    for (size_t k = 0; k < (size_t)w * h; k++) push(out, (uint8_t)(255 - c.px[3 * k]));
 }
 
 /* ---- SVG documents: their natural size, and their drawing ---- */
@@ -6400,17 +6398,17 @@ static const char sv_ns_svg[] = "http://www.w3.org/2000/svg";
 static const char sv_ns_xlink[] = "http://www.w3.org/1999/xlink";
 
 static void sv_utf8(vector<char> *out, uint32_t cp) {
-    if (cp < 0x80) push_back(out, (char)cp);
-    else if (cp < 0x800) { push_back(out, (char)(0xc0 | cp >> 6)); push_back(out, (char)(0x80 | (cp & 0x3f))); }
+    if (cp < 0x80) push(out, (char)cp);
+    else if (cp < 0x800) { push(out, (char)(0xc0 | cp >> 6)); push(out, (char)(0x80 | (cp & 0x3f))); }
     else if (cp < 0x10000) {
-        push_back(out, (char)(0xe0 | cp >> 12));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3f)));
-        push_back(out, (char)(0x80 | (cp & 0x3f)));
+        push(out, (char)(0xe0 | cp >> 12));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3f)));
+        push(out, (char)(0x80 | (cp & 0x3f)));
     } else {
-        push_back(out, (char)(0xf0 | cp >> 18));
-        push_back(out, (char)(0x80 | (cp >> 12 & 0x3f)));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3f)));
-        push_back(out, (char)(0x80 | (cp & 0x3f)));
+        push(out, (char)(0xf0 | cp >> 18));
+        push(out, (char)(0x80 | (cp >> 12 & 0x3f)));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3f)));
+        push(out, (char)(0x80 | (cp & 0x3f)));
     }
 }
 /* text from s[a, b), its five predefined entities and character references made what they
@@ -6418,7 +6416,7 @@ static void sv_utf8(vector<char> *out, uint32_t cp) {
 static int sv_xml_text(const char *s, size_t a, size_t b, vector<char> *out) {
     size_t i = a;
     while (i < b) {
-        if (s[i] != '&') { push_back(out, s[i]); i++; continue; }
+        if (s[i] != '&') { push(out, s[i]); i++; continue; }
         size_t e = i + 1;
         while (e < b && s[e] != ';' && e - i < 12) e++;
         if (e >= b || s[e] != ';') return 0;
@@ -6569,7 +6567,7 @@ static uint32_t sv_xml_parse(const char *p, size_t n, dom_document *d, vector<ch
                 append_range(uris, data(val), len(val));
                 b.ul = len(val);
                 b.depth = depth;
-                push_back(binds, b);
+                push(binds, b);
             }
             k = v1 + 1;
         }
@@ -6625,7 +6623,7 @@ static uint32_t sv_xml_parse(const char *p, size_t n, dom_document *d, vector<ch
         if (closes) {
             while (len(binds) && at(binds, len(binds) - 1).depth >= depth) resize(binds, len(binds) - 1);
             if (!el) skip--;
-        } else push_back(open, el);
+        } else push(open, el);
         i = te + 1;
     }
     return len(open) == 0 ? root : 0;
@@ -6650,7 +6648,6 @@ static int sv_doc_scene(const uint8_t *bytes, size_t n, double vw, double vh, ve
         if (x < d.node_len && !at(firsts, x)) firsts[x] = st.estyle[e].first;
     }
     amb_fonts f = {0};
-    defer(f) { AMB_FONTS_DROP(f); }
     amb_fonts_load(&f);
     vector<char> sc;
     amb_svg_scene(&d, &st, &firsts, &f, root, vw, vh, &sc);
@@ -6678,7 +6675,7 @@ static int sv_doc_scene(const uint8_t *bytes, size_t n, double vw, double vh, ve
                 sv_b64_put(scene, data(bytes), len(bytes));
             }
         }
-        if (e < n2) push_back(scene, '\n');
+        if (e < n2) push(scene, '\n');
         i = e + 1;
     }
     return 1;

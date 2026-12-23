@@ -66,14 +66,14 @@ static void html_err(html_parser *p, html_error_code code, uint32_t line, uint32
 }
 
 static void html_put_utf8(vector<char> *b, uint32_t cp) {
-    if (cp < 0x80) push_back(b, (char)cp);
-    else if (cp < 0x800) { push_back(b, (char)(0xC0 | (cp >> 6))); push_back(b, (char)(0x80 | (cp & 0x3F))); }
+    if (cp < 0x80) push(b, (char)cp);
+    else if (cp < 0x800) { push(b, (char)(0xC0 | (cp >> 6))); push(b, (char)(0x80 | (cp & 0x3F))); }
     else if (cp < 0x10000) {
-        push_back(b, (char)(0xE0 | (cp >> 12))); push_back(b, (char)(0x80 | ((cp >> 6) & 0x3F)));
-        push_back(b, (char)(0x80 | (cp & 0x3F)));
+        push(b, (char)(0xE0 | (cp >> 12))); push(b, (char)(0x80 | ((cp >> 6) & 0x3F)));
+        push(b, (char)(0x80 | (cp & 0x3F)));
     } else {
-        push_back(b, (char)(0xF0 | (cp >> 18))); push_back(b, (char)(0x80 | ((cp >> 12) & 0x3F)));
-        push_back(b, (char)(0x80 | ((cp >> 6) & 0x3F))); push_back(b, (char)(0x80 | (cp & 0x3F)));
+        push(b, (char)(0xF0 | (cp >> 18))); push(b, (char)(0x80 | ((cp >> 12) & 0x3F)));
+        push(b, (char)(0x80 | ((cp >> 6) & 0x3F))); push(b, (char)(0x80 | (cp & 0x3F)));
     }
 }
 
@@ -123,7 +123,7 @@ static size_t html_charref(html_parser *p, const char *in, size_t n, size_t at, 
         }
         if (j == start) {
             html_err(p, HTML_ERROR_CODE_ABSENCE_OF_DIGITS_IN_NUMERIC_CHARACTER_REFERENCE, line, col);
-            for (size_t k = at; k < start; k++) push_back(out, in[k]);
+            for (size_t k = at; k < start; k++) push(out, in[k]);
             return start - at;
         }
         if (j < n && in[j] == ';') j++;
@@ -151,7 +151,7 @@ static size_t html_charref(html_parser *p, const char *in, size_t n, size_t at, 
         if (e < 0) continue;
         int semi = in[i + m - 1] == ';';
         if (in_attr && !semi && i + m < n && (in[i + m] == '=' || html_alpha(in[i + m]) || html_digit(in[i + m]))) {
-            for (size_t k = at; k < i + m; k++) push_back(out, in[k]);
+            for (size_t k = at; k < i + m; k++) push(out, in[k]);
             return i + m - at;
         }
         if (!semi) html_err(p, HTML_ERROR_CODE_MISSING_SEMICOLON_AFTER_CHARACTER_REFERENCE, line, col);
@@ -161,7 +161,7 @@ static size_t html_charref(html_parser *p, const char *in, size_t n, size_t at, 
     }
     if (avail > 0 && i + avail < n && in[i + avail] == ';')
         html_err(p, HTML_ERROR_CODE_UNKNOWN_NAMED_CHARACTER_REFERENCE, line, col);
-    push_back(out, '&');
+    push(out, '&');
     return 1;
 }
 
@@ -329,7 +329,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
         int c = i < n ? (unsigned char)in[i] : -1;
         /* consume: c is read, and the cursor moves past it */
 #define ADV() do { if (i < n) { if (in[i] == '\n') { line++; col = 1; } else col++; i++; } } while (0)
-#define CHAR(x) do { if (len(chars) == 0) { cline = line; ccol = col; } push_back(chars, (char)(x)); } while (0)
+#define CHAR(x) do { if (len(chars) == 0) { cline = line; ccol = col; } push(chars, (char)(x)); } while (0)
 #define ERR(code) html_err(p, HTML_ERROR_CODE_##code, line, col)
         /* where the run stops for the tree builder, to go on from there */
 #define STOP(why, next) do { z->i = i; z->line = line; z->col = col; z->tline = tline; z->tcol = tcol; z->last_start = last_tok; \
@@ -417,7 +417,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
             else if (c == '>') { ADV(); EMIT(); }
             else if (c == 0) { ERR(UNEXPECTED_NULL_CHARACTER); ADV(); html_put_fffd(&tname); }
             else if (c == -1) { ERR(EOF_IN_TAG); html_drop_token(p, tok); html_new_token(p, HTML_TOKEN_KIND_EOF, line, col); return HTML_OK; }
-            else { push_back(tname, (char)html_lower(c)); ADV(); }
+            else { push(tname, (char)html_lower(c)); ADV(); }
             break;
         case S_RCDATA_LT:
         case S_RAWTEXT_LT:
@@ -458,7 +458,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
                 else if (c == '/') { ADV(); state = S_SELF_CLOSING; }
                 else { ADV(); EMIT(); }
             } else if (html_alpha(c)) {
-                push_back(tname, (char)html_lower(c)); push_back(tmp, (char)c); ADV();
+                push(tname, (char)html_lower(c)); push(tmp, (char)c); ADV();
             } else {
                 CHAR('<'); CHAR('/');
                 for (size_t k = 0; k < len(tmp); k++) CHAR(at(tmp, k));
@@ -499,7 +499,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
                 CHAR(c); ADV();
                 if (state == S_SCRIPT_DESC_START) state = is_script ? S_SCRIPT_DESC : S_SCRIPT_ESC;
                 else state = is_script ? S_SCRIPT_ESC : S_SCRIPT_DESC;
-            } else if (html_alpha(c)) { push_back(tmp, (char)html_lower(c)); CHAR(c); ADV(); }
+            } else if (html_alpha(c)) { push(tmp, (char)html_lower(c)); CHAR(c); ADV(); }
             else state = state == S_SCRIPT_DESC_START ? S_SCRIPT_ESC : S_SCRIPT_DESC;
             break;
         case S_SCRIPT_DESC:
@@ -528,7 +528,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
             else if (c == '=') {
                 ERR(UNEXPECTED_EQUALS_SIGN_BEFORE_ATTRIBUTE_NAME);
                 html_commit_attr(p, tok, &an, &av, line, col);
-                push_back(an, '='); ADV(); state = S_ATTR_NAME;
+                push(an, '='); ADV(); state = S_ATTR_NAME;
             } else { html_commit_attr(p, tok, &an, &av, line, col); state = S_ATTR_NAME; }
             break;
         case S_ATTR_NAME:
@@ -537,7 +537,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
             else if (c == 0) { ERR(UNEXPECTED_NULL_CHARACTER); ADV(); html_put_fffd(&an); }
             else {
                 if (c == '"' || c == '\'' || c == '<') ERR(UNEXPECTED_CHARACTER_IN_ATTRIBUTE_NAME);
-                push_back(an, (char)html_lower(c)); ADV();
+                push(an, (char)html_lower(c)); ADV();
             }
             break;
         case S_AFTER_ATTR_NAME:
@@ -564,7 +564,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
                 for (size_t m = 0; m < k; m++) ADV();
             } else if (c == 0) { ERR(UNEXPECTED_NULL_CHARACTER); ADV(); html_put_fffd(&av); }
             else if (c == -1) { ERR(EOF_IN_TAG); html_drop_token(p, tok); html_new_token(p, HTML_TOKEN_KIND_EOF, line, col); return HTML_OK; }
-            else { push_back(av, (char)c); ADV(); }
+            else { push(av, (char)c); ADV(); }
             break;
         }
         case S_ATTR_VALUE_UNQ:
@@ -577,7 +577,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
             else if (c == -1) { ERR(EOF_IN_TAG); html_drop_token(p, tok); html_new_token(p, HTML_TOKEN_KIND_EOF, line, col); return HTML_OK; }
             else {
                 if (c == '"' || c == '\'' || c == '<' || c == '=' || c == '`') ERR(UNEXPECTED_CHARACTER_IN_UNQUOTED_ATTRIBUTE_VALUE);
-                push_back(av, (char)c); ADV();
+                push(av, (char)c); ADV();
             }
             break;
         case S_AFTER_ATTR_VALUE_Q:
@@ -596,7 +596,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
             if (c == '>') { ADV(); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
             else if (c == -1) { html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
             else if (c == 0) { ERR(UNEXPECTED_NULL_CHARACTER); ADV(); html_put_fffd(&cdata); }
-            else { push_back(cdata, (char)c); ADV(); }
+            else { push(cdata, (char)c); ADV(); }
             break;
         case S_MARKUP_DECL:
             html_flush_chars(p, &chars, cline, ccol);
@@ -612,7 +612,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
                 if (section) { for (int k = 0; k < 7; k++) ADV(); state = S_CDATA; }
                 else {
                     ERR(CDATA_IN_HTML_CONTENT);
-                    for (int k = 0; k < 7; k++) { push_back(cdata, in[i]); ADV(); }
+                    for (int k = 0; k < 7; k++) { push(cdata, in[i]); ADV(); }
                     state = S_BOGUS_COMMENT;
                 }
             } else { ERR(INCORRECTLY_OPENED_COMMENT); state = S_BOGUS_COMMENT; }
@@ -644,18 +644,18 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
             if (c == '-') { ADV(); state = S_COMMENT_END; }
             else if (c == '>') { ERR(ABRUPT_CLOSING_OF_EMPTY_COMMENT); ADV(); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
             else if (c == -1) { ERR(EOF_IN_COMMENT); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
-            else { push_back(cdata, '-'); state = S_COMMENT; }
+            else { push(cdata, '-'); state = S_COMMENT; }
             break;
         case S_COMMENT:
-            if (c == '<') { ADV(); push_back(cdata, '<'); state = S_COMMENT_LT; }
+            if (c == '<') { ADV(); push(cdata, '<'); state = S_COMMENT_LT; }
             else if (c == '-') { ADV(); state = S_COMMENT_END_DASH; }
             else if (c == 0) { ERR(UNEXPECTED_NULL_CHARACTER); ADV(); html_put_fffd(&cdata); }
             else if (c == -1) { ERR(EOF_IN_COMMENT); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
-            else { push_back(cdata, (char)c); ADV(); }
+            else { push(cdata, (char)c); ADV(); }
             break;
         case S_COMMENT_LT:
-            if (c == '!') { ADV(); push_back(cdata, '!'); state = S_COMMENT_LT_BANG; }
-            else if (c == '<') { ADV(); push_back(cdata, '<'); }
+            if (c == '!') { ADV(); push(cdata, '!'); state = S_COMMENT_LT_BANG; }
+            else if (c == '<') { ADV(); push(cdata, '<'); }
             else state = S_COMMENT;
             break;
         case S_COMMENT_LT_BANG:
@@ -671,20 +671,20 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
         case S_COMMENT_END_DASH:
             if (c == '-') { ADV(); state = S_COMMENT_END; }
             else if (c == -1) { ERR(EOF_IN_COMMENT); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
-            else { push_back(cdata, '-'); state = S_COMMENT; }
+            else { push(cdata, '-'); state = S_COMMENT; }
             break;
         case S_COMMENT_END:
             if (c == '>') { ADV(); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
             else if (c == '!') { ADV(); state = S_COMMENT_END_BANG; }
-            else if (c == '-') { ADV(); push_back(cdata, '-'); }
+            else if (c == '-') { ADV(); push(cdata, '-'); }
             else if (c == -1) { ERR(EOF_IN_COMMENT); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
-            else { push_back(cdata, '-'); push_back(cdata, '-'); state = S_COMMENT; }
+            else { push(cdata, '-'); push(cdata, '-'); state = S_COMMENT; }
             break;
         case S_COMMENT_END_BANG:
-            if (c == '-') { ADV(); push_back(cdata, '-'); push_back(cdata, '-'); push_back(cdata, '!'); state = S_COMMENT_END_DASH; }
+            if (c == '-') { ADV(); push(cdata, '-'); push(cdata, '-'); push(cdata, '!'); state = S_COMMENT_END_DASH; }
             else if (c == '>') { ERR(INCORRECTLY_CLOSED_COMMENT); ADV(); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
             else if (c == -1) { ERR(EOF_IN_COMMENT); html_emit_comment(p, &cdata, tline, tcol); state = S_DATA; }
-            else { push_back(cdata, '-'); push_back(cdata, '-'); push_back(cdata, '!'); state = S_COMMENT; }
+            else { push(cdata, '-'); push(cdata, '-'); push(cdata, '!'); state = S_COMMENT; }
             break;
         case S_DOCTYPE:
             clear(dname); clear(dpub); clear(dsys); dids = 0; dname_set = 0; dquirks = 0;
@@ -698,14 +698,14 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
             else if (c == '>') { ERR(MISSING_DOCTYPE_NAME); ADV(); html_emit_doctype(p, &dname, &dpub, &dsys, 0, 0, 1, tline, tcol); state = S_DATA; }
             else if (c == -1) { ERR(EOF_IN_DOCTYPE); html_emit_doctype(p, &dname, &dpub, &dsys, 0, 0, 1, tline, tcol); state = S_DATA; }
             else if (c == 0) { ERR(UNEXPECTED_NULL_CHARACTER); ADV(); html_put_fffd(&dname); dname_set = 1; state = S_DOCTYPE_NAME; }
-            else { push_back(dname, (char)html_lower(c)); ADV(); dname_set = 1; state = S_DOCTYPE_NAME; }
+            else { push(dname, (char)html_lower(c)); ADV(); dname_set = 1; state = S_DOCTYPE_NAME; }
             break;
         case S_DOCTYPE_NAME:
             if (html_ws(c)) { ADV(); state = S_AFTER_DOCTYPE_NAME; }
             else if (c == '>') { ADV(); html_emit_doctype(p, &dname, &dpub, &dsys, dids, dname_set, dquirks, tline, tcol); state = S_DATA; }
             else if (c == 0) { ERR(UNEXPECTED_NULL_CHARACTER); ADV(); html_put_fffd(&dname); }
             else if (c == -1) { ERR(EOF_IN_DOCTYPE); html_emit_doctype(p, &dname, &dpub, &dsys, dids, dname_set, 1, tline, tcol); state = S_DATA; }
-            else { push_back(dname, (char)html_lower(c)); ADV(); }
+            else { push(dname, (char)html_lower(c)); ADV(); }
             break;
         case S_AFTER_DOCTYPE_NAME:
             if (html_ws(c)) ADV();
@@ -737,7 +737,7 @@ html_status html_tokenize_run(html_parser *p, const char *in, size_t n, html_tz 
                 if (pub) ERR(ABRUPT_DOCTYPE_PUBLIC_IDENTIFIER); else ERR(ABRUPT_DOCTYPE_SYSTEM_IDENTIFIER);
                 ADV(); html_emit_doctype(p, &dname, &dpub, &dsys, dids, dname_set, 1, tline, tcol); state = S_DATA;
             } else if (c == -1) { ERR(EOF_IN_DOCTYPE); html_emit_doctype(p, &dname, &dpub, &dsys, dids, dname_set, 1, tline, tcol); state = S_DATA; }
-            else { if (pub) push_back(dpub, (char)c); else push_back(dsys, (char)c); ADV(); }
+            else { if (pub) push(dpub, (char)c); else push(dsys, (char)c); ADV(); }
             break;
         }
         case S_AFTER_DOCTYPE_PUBLIC_ID:

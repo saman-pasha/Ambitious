@@ -27,7 +27,7 @@ static int hex_digit(int c) {
 static void unhex(const char *p, size_t n, vector<char> *out) {
     clear(out);
     if (n == 1 && p[0] == '-') return;
-    for (size_t i = 0; i + 1 < n; i += 2) push_back(out, (char)(hex_digit((unsigned char)p[i]) * 16 + hex_digit((unsigned char)p[i + 1])));
+    for (size_t i = 0; i + 1 < n; i += 2) push(out, (char)(hex_digit((unsigned char)p[i]) * 16 + hex_digit((unsigned char)p[i + 1])));
 }
 
 /* the code points of the UTF-8 the decoder wrote */
@@ -41,7 +41,7 @@ static void code_points(const vector<char> *u, vector<uint32_t> *cps) {
         else if (b >= 0xC0) { cp = b & 0x1F; k = 1; }
         i++;
         for (uint32_t j = 0; j < k && i < n; j++, i++) cp = (cp << 6) | ((unsigned char)at(*u, i) & 0x3F);
-        push_back(cps, cp);
+        push(cps, cp);
     }
 }
 
@@ -136,8 +136,8 @@ int main(void) {
             for (int b4 = quads ? 0x30 : -1; b4 <= (quads ? 0x39 : -1); b4++) {
                 clear(&bytes);
                 append_range(bytes, data(prefix), len(prefix));
-                push_back(bytes, (char)b3);
-                if (b4 >= 0) push_back(bytes, (char)b4);
+                push(bytes, (char)b3);
+                if (b4 >= 0) push(bytes, (char)b4);
                 errors += decode(enc, &bytes, &cps);
                 points += len(cps);
                 h = fnv(h, &cps);

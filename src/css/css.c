@@ -391,7 +391,7 @@ static void css_strip_comments(const char *s, size_t n, vector<char> *out) {
             i += 2;
             while (i + 1 < n && !(s[i] == '*' && s[i + 1] == '/')) i++;
             i += 2;
-            push_back(out, ' ');
+            push(out, ' ');
             continue;
         }
         if (s[i] == '"' || s[i] == '\'') {
@@ -401,7 +401,7 @@ static void css_strip_comments(const char *s, size_t n, vector<char> *out) {
             i = stop;
             continue;
         }
-        push_back(out, s[i]);
+        push(out, s[i]);
         i++;
     }
 }
@@ -1328,6 +1328,7 @@ static int css_kw_of(css_prop p, const char *w) {
     return 0;
 }
 
+static int css_system_color(const char *w, size_t n, int dark, uint32_t *rgba);
 /* the values a property takes, read as a single value (every property takes the global
    keywords); auto, for a property whose keywords hold it, is kept as that keyword */
 static int css_valid(css_prop p, css_val *v) {
@@ -2024,7 +2025,7 @@ static int css_bg_position_axes(const char *s, size_t n, const css_cenv *e, int 
     vector<char> t;
     for (size_t j = 0; j < k; j++) {
         double q;
-        if (j) push_back(t, ' ');
+        if (j) push(t, ' ');
         append_range(t, s + st[j], ln[j]);
         if (quirky && css_number(s + st[j], ln[j], &q) == ln[j]) append_range(t, "px", 2);
     }
@@ -2124,19 +2125,19 @@ static int css_shape_round(const char *s, size_t n, const css_cenv *e, int ellip
     if (ellipse ? !(k0 == 1 && k1 == 1) : k0 != 1) {
         css_radius_text(k0, &r0, out);
         if (ellipse) {
-            push_back(*out, ' ');
+            push(*out, ' ');
             css_radius_text(k1, &r1, out);
         }
         any = 1;
     }
     if (has_pos) {
-        if (any) push_back(*out, ' ');
+        if (any) push(*out, ' ');
         append_range(*out, "at ", 3);
         css_pos_text(&px, out);
-        push_back(*out, ' ');
+        push(*out, ' ');
         css_pos_text(&py, out);
     }
-    push_back(*out, ')');
+    push(*out, ')');
     return 1;
 }
 /* a shape's round: border-radius's syntax, up to four <length-percentage>s not below 0, then a slash and up to four
@@ -2186,9 +2187,9 @@ static void css_four_text(const css_lin *x, vector<char> *out) {
         }
     }
     append_range(*out, data(a), len(a));
-    if (k >= 2) { push_back(*out, ' '); append_range(*out, data(b), len(b)); }
-    if (k >= 3) { push_back(*out, ' '); append_range(*out, data(c), len(c)); }
-    if (k >= 4) { push_back(*out, ' '); append_range(*out, data(d), len(d)); }
+    if (k >= 2) { push(*out, ' '); append_range(*out, data(b), len(b)); }
+    if (k >= 3) { push(*out, ' '); append_range(*out, data(c), len(c)); }
+    if (k >= 4) { push(*out, ' '); append_range(*out, data(d), len(d)); }
 }
 /* inset()'s text: its offsets, then round and its radii unless they are all 0 (the vertical ones after a slash when
    they differ from the horizontal) */
@@ -2209,7 +2210,7 @@ static void css_inset_text(const css_lin *o, int round, const css_lin *rh, const
             append_range(*out, data(v), len(v));
         }
     }
-    push_back(*out, ')');
+    push(*out, ')');
 }
 /* inset()'s arguments: one to four offsets (below 0 they may be), then round and the radii */
 static int css_shape_inset(const char *s, size_t n, const css_cenv *e, css_lin *o, css_lin *rh, css_lin *rv, int *round) {
@@ -2296,7 +2297,7 @@ static int css_shape_polygon(const char *s, size_t n, const css_cenv *e, vector<
             if (!css_shape_lp(s + a + st[0], ln[0], e, 1, &x) || !css_shape_lp(s + a + st[1], ln[1], e, 1, &y)) return 0;
             if (points++) append_range(*out, ", ", 2);
             css_pos_text(&x, out);
-            push_back(*out, ' ');
+            push(*out, ' ');
             css_pos_text(&y, out);
         }
         first = 0;
@@ -2304,7 +2305,7 @@ static int css_shape_polygon(const char *s, size_t n, const css_cenv *e, vector<
         a = b + 1;
     }
     if (!points) return 0;
-    push_back(*out, ')');
+    push(*out, ')');
     return 1;
 }
 static int css_path_wsp(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'; }
@@ -2364,8 +2365,8 @@ static int css_path_norm(const char *s, size_t n, vector<char> *out) {
             if (!used) return 0;
             i += used;
         }
-        if (len(*out)) push_back(*out, ' ');
-        push_back(*out, up);
+        if (len(*out)) push(*out, ' ');
+        push(*out, up);
         if (up == 'Z') {
             cx = sx;
             cy = sy;
@@ -2410,7 +2411,7 @@ static int css_shape_path(const char *s, size_t n, vector<char> *out) {
     if (!css_path_norm(s + i + 1, e - i - 2, &d)) return 0;
     append_range(*out, "path(", 5);
     if (evenodd) append_range(*out, "evenodd, ", 9);
-    push_back(*out, '"');
+    push(*out, '"');
     append_range(*out, data(d), len(d));
     append_range(*out, "\")", 2);
     return 1;
@@ -2459,7 +2460,7 @@ static int css_clip_text(const char *s, size_t n, const css_cenv *e, vector<char
     clear(*out);
     if (got_shape) append_range(*out, data(shape), len(shape));
     if (box >= 0 && !(got_shape && box == 0)) {
-        if (got_shape) push_back(*out, ' ');
+        if (got_shape) push(*out, ' ');
         append_range(*out, boxes[box], strlen(boxes[box]));
     }
     return 1;
@@ -2754,15 +2755,15 @@ static amb_span css_family_text(css_style *s, const char *src, size_t n) {
             char q = src[i];
             for (size_t j = i + 1; j < e && src[j] != q; j++) {
                 if (src[j] == '\\' && j + 1 < e) j++;
-                push_back(name, src[j]);
+                push(name, src[j]);
             }
         } else {
             int sp = 0;
             for (size_t j = i; j < e; j++) {
                 if (css_ws(src[j])) { sp = 1; continue; }
-                if (sp && len(name)) push_back(name, ' ');
+                if (sp && len(name)) push(name, ' ');
                 sp = 0;
-                push_back(name, src[j]);
+                push(name, src[j]);
             }
         }
         if (!len(name)) continue;
@@ -2771,7 +2772,7 @@ static amb_span css_family_text(css_style *s, const char *src, size_t n) {
         for (size_t j = 0; j < len(name) && k + 1 < sizeof low; j++) low[k++] = css_lower(at(name, j));
         low[k] = 0;
         int is_generic = k == len(name) && css_word_in(low, generic);
-        if (len(out)) { push_back(out, ','); push_back(out, ' '); }
+        if (len(out)) { push(out, ','); push(out, ' '); }
         if (!quoted && is_generic) { append_range(out, low, k); continue; }
         /* one identifier: no space, a letter, an underscore, a hyphen or a non-ASCII byte first (a hyphen's not
            followed by a digit), letters, digits, underscores and hyphens after */
@@ -2784,12 +2785,12 @@ static amb_span css_family_text(css_style *s, const char *src, size_t n) {
         if (len(name) > 1 && at(name, 0) == '-' && at(name, 1) >= '0' && at(name, 1) <= '9') ident = 0;
         if (quoted && (is_generic || (k == len(name) && css_word_in(low, "inherit initial unset default revert revert-layer")))) ident = 0;
         if (ident) { append_range(out, data(name), len(name)); continue; }
-        push_back(out, '"');
+        push(out, '"');
         for (size_t j = 0; j < len(name); j++) {
-            if (at(name, j) == '"' || at(name, j) == '\\') push_back(out, '\\');
-            push_back(out, at(name, j));
+            if (at(name, j) == '"' || at(name, j) == '\\') push(out, '\\');
+            push(out, at(name, j));
         }
-        push_back(out, '"');
+        push(out, '"');
     }
     return text_add(s, data(out), len(out));
 }
@@ -3112,7 +3113,7 @@ static int css_background(const char *val, size_t vn, css_items *it) {
             if (c == '(') { size_t e = css_block_end(val, b, i, '(', ')'); size_t stop = e < b ? e + 1 : b; append_range(lay, val + i, stop - i); i = stop - 1; continue; }
             if (c == '"' || c == '\'') { size_t e = css_string_end(val, b, i); size_t stop = e < b ? e + 1 : b; append_range(lay, val + i, stop - i); i = stop - 1; continue; }
             if (c == '/') { append_range(lay, " / ", 3); continue; }
-            push_back(lay, c);
+            push(lay, c);
         }
         size_t st[CSS_MAXPARTS], ln[CSS_MAXPARTS];
         size_t k = css_parts(data(lay), len(lay), st, ln, CSS_MAXPARTS);
@@ -3124,7 +3125,7 @@ static int css_background(const char *val, size_t vn, css_items *it) {
             uint32_t c;
             if (pn == 1 && p[0] == '/') { if (!has_pos || after_slash || has_size) return 0; after_slash = 1; continue; }
             if (after_slash && (css_eq_ci(p, pn, "cover") || css_eq_ci(p, pn, "contain") || css_eq_ci(p, pn, "auto") || css_is_length(p, pn, 1, 0))) {
-                if (len(lsize)) push_back(lsize, ' ');
+                if (len(lsize)) push(lsize, ' ');
                 append_range(lsize, p, pn);
                 has_size = 1;
                 continue;
@@ -3139,14 +3140,14 @@ static int css_background(const char *val, size_t vn, css_items *it) {
             }
             if (css_eq_ci(p, pn, "repeat-x") || css_eq_ci(p, pn, "repeat-y") || css_eq_ci(p, pn, "repeat") || css_eq_ci(p, pn, "no-repeat") ||
                 css_eq_ci(p, pn, "space") || css_eq_ci(p, pn, "round")) {
-                if (len(lrep)) push_back(lrep, ' ');
+                if (len(lrep)) push(lrep, ' ');
                 append_range(lrep, p, pn);
                 continue;
             }
             if (css_eq_ci(p, pn, "left") || css_eq_ci(p, pn, "right") || css_eq_ci(p, pn, "top") || css_eq_ci(p, pn, "bottom") ||
                 css_eq_ci(p, pn, "center") || css_is_length(p, pn, 1, 1)) {
                 if (has_size) return 0;
-                if (len(lpos)) push_back(lpos, ' ');
+                if (len(lpos)) push(lpos, ' ');
                 append_range(lpos, p, pn);
                 has_pos = 1;
                 continue;
@@ -3232,7 +3233,7 @@ static int css_mask(const char *val, size_t vn, css_items *it) {
             if (c == '(') { size_t e = css_block_end(val, b, i, '(', ')'); size_t stop = e < b ? e + 1 : b; append_range(lay, val + i, stop - i); i = stop - 1; continue; }
             if (c == '"' || c == '\'') { size_t e = css_string_end(val, b, i); size_t stop = e < b ? e + 1 : b; append_range(lay, val + i, stop - i); i = stop - 1; continue; }
             if (c == '/') { append_range(lay, " / ", 3); continue; }
-            push_back(lay, c);
+            push(lay, c);
         }
         size_t st[CSS_MAXPARTS], ln[CSS_MAXPARTS];
         size_t k = css_parts(data(lay), len(lay), st, ln, CSS_MAXPARTS);
@@ -3243,7 +3244,7 @@ static int css_mask(const char *val, size_t vn, css_items *it) {
             size_t pn = ln[j];
             if (pn == 1 && p[0] == '/') { if (!has_pos || after_slash || has_size) return 0; after_slash = 1; continue; }
             if (after_slash && (css_eq_ci(p, pn, "cover") || css_eq_ci(p, pn, "contain") || css_eq_ci(p, pn, "auto") || css_is_length(p, pn, 1, 0))) {
-                if (len(lsize)) push_back(lsize, ' ');
+                if (len(lsize)) push(lsize, ' ');
                 append_range(lsize, p, pn);
                 has_size = 1;
                 continue;
@@ -3258,14 +3259,14 @@ static int css_mask(const char *val, size_t vn, css_items *it) {
             }
             if (css_eq_ci(p, pn, "repeat-x") || css_eq_ci(p, pn, "repeat-y") || css_eq_ci(p, pn, "repeat") || css_eq_ci(p, pn, "no-repeat") ||
                 css_eq_ci(p, pn, "space") || css_eq_ci(p, pn, "round")) {
-                if (len(lrep)) push_back(lrep, ' ');
+                if (len(lrep)) push(lrep, ' ');
                 append_range(lrep, p, pn);
                 continue;
             }
             if (css_eq_ci(p, pn, "left") || css_eq_ci(p, pn, "right") || css_eq_ci(p, pn, "top") || css_eq_ci(p, pn, "bottom") ||
                 css_eq_ci(p, pn, "center") || css_is_length(p, pn, 1, 1)) {
                 if (has_size) return 0;
-                if (len(lpos)) push_back(lpos, ' ');
+                if (len(lpos)) push(lpos, ' ');
                 append_range(lpos, p, pn);
                 has_pos = 1;
                 continue;
@@ -4112,8 +4113,8 @@ static void css_style_rule(css_style *s, uint32_t sheet, uint32_t layer, const c
                     i = stop;
                     continue;
                 }
-                if (css_ws(pre[i])) { if (len(sel) && back(sel) != ' ') push_back(sel, ' '); }
-                else push_back(sel, pre[i]);
+                if (css_ws(pre[i])) { if (len(sel) && back(sel) != ' ') push(sel, ' '); }
+                else push(sel, pre[i]);
                 i++;
             }
             amb_span sp = text_add(s, data(sel), len(sel));
@@ -4283,7 +4284,7 @@ static uint32_t css_layer_named(css_style *s, uint32_t parent, const char *name,
         if (sp.len - dot == nn && memcmp(t + dot, name, nn) == 0) return l;
     }
     vector<char> full;
-    if (parent) { amb_span pp = s->layer[parent].name; append_range(full, text_ptr(s, pp), pp.len); push_back(full, '.'); }
+    if (parent) { amb_span pp = s->layer[parent].name; append_range(full, text_ptr(s, pp), pp.len); push(full, '.'); }
     append_range(full, name, nn);
     amb_span sp = text_add(s, data(full), len(full));
     css_layer_h h = layer_new(s);
@@ -4409,7 +4410,7 @@ static void css_scope_rules(css_style *s, const css_pctx *cx, uint32_t r0) {
                     continue;
                 }
                 if (t[i] == '&') append_range(out, ":where(:scope)", 14);
-                else push_back(out, t[i]);
+                else push(out, t[i]);
             }
         } else if (scope) append_range(out, t, n);
         else {
@@ -5173,17 +5174,17 @@ typedef struct css_cs {
 #define CSS_CS_UNSET 0xffff
 
 static void css_put_cp(vector<char> *out, uint32_t cp) {
-    if (cp < 0x80) push_back(out, (char)cp);
-    else if (cp < 0x800) { push_back(out, (char)(0xC0 | cp >> 6)); push_back(out, (char)(0x80 | (cp & 0x3F))); }
+    if (cp < 0x80) push(out, (char)cp);
+    else if (cp < 0x800) { push(out, (char)(0xC0 | cp >> 6)); push(out, (char)(0x80 | (cp & 0x3F))); }
     else if (cp < 0x10000) {
-        push_back(out, (char)(0xE0 | cp >> 12));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xE0 | cp >> 12));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
     } else {
-        push_back(out, (char)(0xF0 | cp >> 18));
-        push_back(out, (char)(0x80 | (cp >> 12 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xF0 | cp >> 18));
+        push(out, (char)(0x80 | (cp >> 12 & 0x3F)));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
     }
 }
 static void css_cs_put_cp(css_cs *c, uint32_t cp) {
@@ -5244,7 +5245,7 @@ static int css_cs_symbol(css_cs *c, const char *t, size_t n, size_t *i, uint16_t
 static void css_string_text(const char *t, size_t n, vector<char> *out) {
     if (n < 2) return;
     for (size_t p = 1; p + 1 < n;) {
-        if (t[p] != '\\') { push_back(out, t[p]); p++; continue; }
+        if (t[p] != '\\') { push(out, t[p]); p++; continue; }
         p++;
         if (p + 1 >= n) break;
         if (t[p] == '\n') { p++; continue; }
@@ -5257,7 +5258,7 @@ static void css_string_text(const char *t, size_t n, vector<char> *out) {
             p++;
             k++;
         }
-        if (k == 0) { push_back(out, t[p]); p++; continue; }
+        if (k == 0) { push(out, t[p]); p++; continue; }
         if (p + 1 < n && css_ws(t[p])) p++;
         if (cp == 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
         css_put_cp(out, cp);
@@ -5834,7 +5835,7 @@ static void css_counter_style_rule(css_style *s, const css_pctx *cx, const char 
         size_t x = css_skip_ws(blk, e, d), y = e;
         while (y > x && css_ws(blk[y - 1])) y--;
         if (y > x) {
-            if (len(t)) push_back(t, ' ');
+            if (len(t)) push(t, ' ');
             for (size_t q = x; q < y; q++) {
                 if (blk[q] == '"' || blk[q] == '\'') {
                     size_t qe = css_string_end(blk, y, q);
@@ -5843,10 +5844,10 @@ static void css_counter_style_rule(css_style *s, const css_pctx *cx, const char 
                     q = stop - 1;
                     continue;
                 }
-                if (css_ws(blk[q])) { if (back(t) != ' ') push_back(t, ' '); }
-                else push_back(t, blk[q]);
+                if (css_ws(blk[q])) { if (back(t) != ' ') push(t, ' '); }
+                else push(t, blk[q]);
             }
-            push_back(t, ';');
+            push(t, ';');
             size_t colon = x;
             while (colon < y && blk[colon] != ':') colon++;
             size_t ne = colon;
@@ -6602,7 +6603,7 @@ static void css_bucket_put(vector<css_bucket> *bk, vector<uint32_t> *slots, vect
         uint32_t x = at(*slots, i);
         if (!x) {
             css_bucket e = { kind, kl, h, 0, 0 };
-            push_back(bk, e);
+            push(bk, e);
             (*slots)[i] = (uint32_t)len(*bk);
             b = (uint32_t)len(*bk);
             break;
@@ -6613,7 +6614,7 @@ static void css_bucket_put(vector<css_bucket> *bk, vector<uint32_t> *slots, vect
     css_bucket e = at(*bk, b - 1);
     if (e.tail && at(*be, e.tail).rule == r) return;
     css_bent en = { r, 0 };
-    push_back(be, en);
+    push(be, en);
     uint32_t ei = (uint32_t)(len(*be) - 1);
     if (e.tail) (*be)[e.tail].next = ei;
     else e.head = ei;
@@ -6629,7 +6630,7 @@ static void css_index_rules(const css_style *s, uint32_t n, vector<css_part> *pa
     resize(slots, cap);
     resize(rxs, (size_t)n);
     css_bent none = { 0, 0 };
-    push_back(be, none);                                /* entry 0: the end of a bucket */
+    push(be, none);                                /* entry 0: the end of a bucket */
     for (uint32_t r = 1; r < n; r++) {
         if (s->rule[r].keyframes) continue;                /* a keyframe: matched by no element */
         amb_span sel = s->rule[r].selector;
@@ -6647,7 +6648,7 @@ static void css_index_rules(const css_style *s, uint32_t n, vector<css_part> *pa
         }
         rx.parts = (uint32_t)len(*parts);
         rx.nparts = (uint32_t)k | pseudo << 8;
-        for (size_t j = 0; j < k; j++) push_back(parts, ps[j]);
+        for (size_t j = 0; j < k; j++) push(parts, ps[j]);
         if (k == 0) { (*rxs)[r] = rx; continue; }        /* not a selector this reads: it matches nothing */
         css_key keys[CSS_MAX_KEYS];
         /* the ancestors' keys: each compound followed by a descendant or child combinator */
@@ -6882,7 +6883,7 @@ static int css_absolutize(const char *t, size_t n, double em, double rem, uint32
             i = ue;
             continue;
         }
-        push_back(out, c);
+        push(out, c);
         i++;
     }
     return changed;
@@ -6897,7 +6898,7 @@ static void css_filter_colours(css_style *s, css_val *v) {
     size_t n = len(src), i = 0, st, ln;
     int changed = 0;
     while (css_next_part(t, n, &i, &st, &ln)) {
-        if (len(out)) push_back(out, ' ');
+        if (len(out)) push(out, ' ');
         const char *p = t + st;
         if (css_is_fn(p, ln, "drop-shadow")) {
             const char *a = p + 12;
@@ -6907,7 +6908,7 @@ static void css_filter_colours(css_style *s, css_val *v) {
             if (!coloured) {
                 append_range(out, "drop-shadow(currentcolor ", 25);
                 append_range(out, a, an);
-                push_back(out, ')');
+                push(out, ')');
                 changed = 1;
                 continue;
             }
@@ -6947,7 +6948,7 @@ static void css_anim_computed(css_style *s, css_val *v) {
                 append_range(out, ", ", 2);
                 append_range(out, ar + ps, pl);
             }
-            push_back(out, ')');
+            push(out, ')');
         } else if (open < xl && css_eq_ci(x, open, "linear")) {
             /* its stops, each output at its input (css_ease_at's places) */
             const char *ar = x + open + 1;
@@ -6987,7 +6988,7 @@ static void css_anim_computed(css_style *s, css_val *v) {
                     int bn = snprintf(buf, sizeof buf, "%s%g %g%%", k ? ", " : "", o[k], in[k]);
                     if (bn > 0) append_range(out, buf, (size_t)bn);
                 }
-                push_back(out, ')');
+                push(out, ')');
             } else append_range(out, x, xl);
         } else append_range(out, x, xl);
         if (b >= n) break;
@@ -7112,8 +7113,8 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
             if (b > a + 1 && (at(src, a) == '"' || at(src, a) == '\'') && at(src, b - 1) == at(src, a)) { a++; b--; }
             append_range(out, "url(\"", 5);
             for (size_t k = a; k < b; k++) {
-                if (at(src, k) == '"' || at(src, k) == '\\') push_back(out, '\\');
-                push_back(out, at(src, k));
+                if (at(src, k) == '"' || at(src, k) == '\\') push(out, '\\');
+                push(out, at(src, k));
             }
             append_range(out, "\")", 2);
             v->tx = text_add(s, data(out), len(out));
@@ -7164,8 +7165,8 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
         while (a <= n) {
             size_t b = css_comma(data(src), n, a), i0 = css_skip_ws(data(src), b, a), i1 = b;
             while (i1 > i0 && css_ws(at(src, i1 - 1))) i1--;
-            push_back(items, i0);
-            push_back(items, i1);
+            push(items, i0);
+            push(items, i1);
             a = b + 1;
         }
         size_t ni = len(items) / 2;
@@ -7184,7 +7185,7 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
                 int off1 = !(css_eq_ci(q + pst[1], pln[1], "left") || css_eq_ci(q + pst[1], pln[1], "right") ||
                              css_eq_ci(q + pst[1], pln[1], "top") || css_eq_ci(q + pst[1], pln[1], "bottom") || css_eq_ci(q + pst[1], pln[1], "center"));
                 for (size_t j = 0; j < 3; j++) {
-                    if (j) push_back(four, ' ');
+                    if (j) push(four, ' ');
                     append_range(four, q + pst[j], pln[j]);
                     if (j == 0 && !off1) append_range(four, " 0%", 3);
                 }
@@ -7194,7 +7195,7 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
             }
             if (p == CSS_PROP_MASK_POSITION && css_position_axes(q, qn, &e, &x, &y)) {
                 css_pos_text(&x, &out);
-                push_back(out, ' ');
+                push(out, ' ');
                 css_pos_text(&y, &out);
                 continue;
             }
@@ -7239,8 +7240,8 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
         while (a <= n) {
             size_t b = css_comma(data(src), n, a), i0 = css_skip_ws(data(src), b, a), i1 = b;
             while (i1 > i0 && css_ws(at(src, i1 - 1))) i1--;
-            push_back(items, i0);
-            push_back(items, i1);
+            push(items, i0);
+            push(items, i1);
             a = b + 1;
         }
         size_t ni = len(items) / 2;
@@ -7251,7 +7252,7 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
             css_lin x, y;
             if (css_bg_position_axes(data(src) + i0, i1 - i0, &e, 1, &x, &y)) {
                 css_pos_text(&x, &out);
-                push_back(out, ' ');
+                push(out, ' ');
                 css_pos_text(&y, &out);
             } else append_range(out, data(src) + i0, i1 - i0);
         }
@@ -7277,7 +7278,7 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
                 l.px = r[q];
                 css_pos_text(&l, &out);
             }
-            push_back(out, ')');
+            push(out, ')');
             v->tx = text_add(s, data(out), len(out));
         }
         return;
@@ -7291,7 +7292,7 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
         css_lin x, y;
         if (css_position_axes(data(src), len(src), &e, &x, &y)) {
             css_pos_text(&x, &out);
-            push_back(out, ' ');
+            push(out, ' ');
             css_pos_text(&y, &out);
             v->tx = text_add(s, data(out), len(out));
         }
@@ -7312,9 +7313,9 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
         size_t i = 0, st, ln, pend = 0;
         int k;
         while (css_next_part(data(src), len(src), &i, &st, &ln)) {
-            if (css_is_int(data(src) + st, ln, &k)) { pend = 0; push_back(out, ' '); append_range(out, data(src) + st, ln); continue; }
+            if (css_is_int(data(src) + st, ln, &k)) { pend = 0; push(out, ' '); append_range(out, data(src) + st, ln); continue; }
             if (pend) append_range(out, p == CSS_PROP_COUNTER_RESET ? " 0" : " 1", 2);
-            if (len(out)) push_back(out, ' ');
+            if (len(out)) push(out, ' ');
             append_range(out, data(src) + st, ln);
             pend = 1;
         }
@@ -7331,20 +7332,20 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
             /* a string as Chromium serializes it: in double quotes, its escapes made characters */
             vector<char> sv;
             css_string_text(t, n, &sv);
-            push_back(out, '"');
+            push(out, '"');
             for (size_t k = 0; k < len(sv); k++) {
                 char ch = at(sv, k);
-                if (ch == '"' || ch == '\\') push_back(out, '\\');
-                push_back(out, ch);
+                if (ch == '"' || ch == '\\') push(out, '\\');
+                push(out, ch);
             }
-            push_back(out, '"');
+            push(out, '"');
         } else if (p == CSS_PROP_CONTAINER_TYPE) {
             int inl = 0;
             while (css_next_part(t, n, &i, &st, &ln)) if (css_eq_ci(t + st, ln, "inline-size")) inl = 1;
             if (inl) append_range(out, "inline-size scroll-state", 24);
             else append_range(out, "size scroll-state", 17);
         } else
-            while (css_next_part(t, n, &i, &st, &ln)) { if (len(out)) push_back(out, ' '); append_range(out, t + st, ln); }
+            while (css_next_part(t, n, &i, &st, &ln)) { if (len(out)) push(out, ' '); append_range(out, t + st, ln); }
         v->tx = text_add(s, data(out), len(out));
         return;
     }
@@ -7537,7 +7538,7 @@ static int css_subst(css_style *s, const char *t, size_t n, vector<css_cust> *cu
                 i = stop;
                 continue;
             }
-            push_back(out, t[i]);
+            push(out, t[i]);
             i++;
             continue;
         }
@@ -7666,9 +7667,6 @@ static void css_blockify(css_val *v) {
    parent style, so it is the style's), which blockifies them */
 typedef struct css_styles { vector<uint32_t> first; vector<css_cust> cpool; vector<uint32_t> cfirst; vector<uint32_t> ccount;
                             vector<uint32_t> tmpl_of; vector<css_val> tv; vector<css_rec> tr; vector<uint8_t> fsx; vector<uint8_t> lflex; } css_styles;
-#define CSS_STYLES_DROP(x) vector_uint32_t_drop(&(x).first); vector_css_cust_drop(&(x).cpool); \
-    vector_uint32_t_drop(&(x).cfirst); vector_uint32_t_drop(&(x).ccount); vector_uint32_t_drop(&(x).tmpl_of); \
-    vector_css_val_drop(&(x).tv); vector_css_rec_drop(&(x).tr); vector_uint8_t_drop(&(x).fsx); vector_uint8_t_drop(&(x).lflex)
 /* a font size's origin, as Chromium's FontDescription keeps it: the absolute keyword it
    is (its column + 1; 0 for another), whether it is absolute (a length that is not
    relative to the parent's size, or relative to an absolute one), whether its family is
@@ -7777,7 +7775,7 @@ static uint32_t css_template(css_style *s, css_styles *ss, uint32_t ps, const cs
         if (k == CSS_PROP_DISPLAY) fix = css_display_fix(&out[k], out, pflex, ps == 0);
         if (fix) rec[k] = css_value_rec(s, &out[k], CSS_HOW_INITIAL, 0, vc);
     }
-    for (int k = 0; k < CSS_NPROPS; k++) { push_back(ss->tv, out[k]); push_back(ss->tr, rec[k]); }
+    for (int k = 0; k < CSS_NPROPS; k++) { push(ss->tv, out[k]); push(ss->tr, rec[k]); }
     ss->tmpl_of[ps] = ti;
     return ti;
 }
@@ -7805,7 +7803,7 @@ static int css_text_font_relative(const css_style *s, amb_span tx) {
    A size that rule changes, which no declaration of its own gave, is recorded as its
    family's declaration gave it (the reasoner's derived values read the declared ones).
    *fso: the size's origin, for the element's children */
-static void css_font_size(css_style *s, const css_env *env, uint32_t w, uint32_t wfam, const vector<css_cust> *cust, uint32_t pc0,
+static void css_font_size(css_style *s, const css_env *env, uint32_t w, uint32_t wfam, vector<css_cust> *cust, uint32_t pc0,
                           const css_val *initial, const css_par *pv, uint8_t pfso, int is_root, css_val *out, css_rec *rec,
                           vector<css_vtext> *vc, uint8_t *fso) {
     css_prop p = CSS_PROP_FONT_SIZE;
@@ -8183,7 +8181,7 @@ static void css_animate(css_style *s, const uint32_t *win, vector<css_cust> *cus
         vector<uint32_t> kr;
         for (uint32_t r = 1; r < s->rule_len; r++) {
             if (!s->rule[r].live || s->rule[r].keyframes != kf) continue;
-            push_back(kr, r);
+            push(kr, r);
             size_t q = len(kr) - 1;
             while (q > 0 && s->rule[at(kr, q - 1)].offset > s->rule[r].offset) { kr[q] = at(kr, q - 1); q--; }
             kr[q] = r;
@@ -8209,7 +8207,7 @@ static void css_animate(css_style *s, const uint32_t *win, vector<css_cust> *cus
                 int done = 0;
                 for (size_t z = 0; z < len(cseen) && !done; z++) done = at(cseen, z) == name;
                 if (done) continue;
-                push_back(cseen, name);
+                push(cseen, name);
                 css_anim_custom(s, &kr, name, prog, data(ease), len(ease), cust, pem, rem);
             }
     }
@@ -8252,7 +8250,7 @@ static void css_tokens(const char *t, size_t n, vector<css_tok> *out) {
             while (e < n && (css_namechar(t[e]) || t[e] == '#')) e++;
             k.n = e - i;
         } else k.n = 1;
-        push_back(out, k);
+        push(out, k);
         i += k.n;
     }
 }
@@ -8278,8 +8276,8 @@ static int css_interp_tokens(const char *a, size_t an, const char *b, size_t bn,
     css_tokens(b, bn, &tb);
     /* white space is not a token that must pair: the tokens with it dropped */
     vector<css_tok> xa, xb;
-    for (size_t i = 0; i < len(ta); i++) if (!(at(ta, i).n == 1 && !at(ta, i).num && css_ws(a[at(ta, i).s]))) push_back(xa, at(ta, i));
-    for (size_t i = 0; i < len(tb); i++) if (!(at(tb, i).n == 1 && !at(tb, i).num && css_ws(b[at(tb, i).s]))) push_back(xb, at(tb, i));
+    for (size_t i = 0; i < len(ta); i++) if (!(at(ta, i).n == 1 && !at(ta, i).num && css_ws(a[at(ta, i).s]))) push(xa, at(ta, i));
+    for (size_t i = 0; i < len(tb); i++) if (!(at(tb, i).n == 1 && !at(tb, i).num && css_ws(b[at(tb, i).s]))) push(xb, at(tb, i));
     if (len(xa) != len(xb)) return 0;
     for (size_t i = 0; i < len(xa); i++) {
         css_tok p = at(xa, i), q = at(xb, i);
@@ -8327,9 +8325,9 @@ static void css_identity_fns(const char *t, size_t n, vector<char> *out) {
         const char *fn = t + pa;
         size_t open = 0;
         while (open < pl && fn[open] != '(') open++;
-        if (len(*out)) push_back(*out, ' ');
+        if (len(*out)) push(*out, ' ');
         append_range(*out, fn, open);
-        push_back(*out, '(');
+        push(*out, '(');
         size_t j = 0, xa, xl;
         int k = 0;
         const char *args = fn + open + 1;
@@ -8351,7 +8349,7 @@ static void css_identity_fns(const char *t, size_t n, vector<char> *out) {
             append_range(*out, v, strlen(v));
             k++;
         }
-        push_back(*out, ')');
+        push(*out, ')');
     }
 }
 
@@ -8574,7 +8572,7 @@ static int css_syntax_match(const char *syn, size_t sn, const char *v, size_t vn
                 size_t k = css_parts(x, xn, st, ln, CSS_MAXPARTS);
                 ok = k > 0;
                 for (size_t j = 0; j < k && ok; j++) {
-                    if (j && out) push_back(got, ' ');
+                    if (j && out) push(got, ' ');
                     ok = css_syntax_type(ty, tn, x + st[j], ln[j], e, out ? &got : 0);
                 }
             } else {
@@ -8725,7 +8723,7 @@ static void css_anim_custom(css_style *s, const vector<uint32_t> *kr, uint32_t n
     c.winner = f >= 0.5 ? (k1 ? k1 : k0) : (k0 ? k0 : k1);
     c.state = len(res) ? 2 : 3;
     if (q < len(*cust)) (*cust)[q] = c;
-    else push_back(*cust, c);
+    else push(*cust, c);
 }
 
 /* an element's registered custom properties (cust) as the cascade leaves them (CSS
@@ -8764,7 +8762,7 @@ static void css_register_customs(css_style *s, vector<css_cust> *cust, const css
             for (uint32_t z = 0; z < pn; z++)
                 if (at(ss->cpool, pf + z).name == name) { c.value = at(ss->cpool, pf + z).value; c.how = CSS_HOW_INHERITED; }
         if (here) (*cust)[q] = c;
-        else push_back(*cust, c);
+        else push(*cust, c);
     }
 }
 
@@ -8809,8 +8807,8 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
         if (rg && !s->regprop[rg].inherits) continue;
         c.how = CSS_HOW_INHERITED;
         c.winner = 0;
-        push_back(cust, c);
-        push_back(crank, 0);
+        push(cust, c);
+        push(crank, 0);
     }
     int any = 0;
     /* a declaration's rank, and after its specificity its rule's scope proximity (Cascade 6,
@@ -8822,7 +8820,7 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
     uint8_t bestc[CSS_NPROPS];
     memset(bestc, 0, sizeof bestc);
     vector<uint8_t> cctx;
-    for (size_t q = 0; q < len(crank); q++) push_back(cctx, (uint8_t)0);
+    for (size_t q = 0; q < len(crank); q++) push(cctx, (uint8_t)0);
     /* a flow-relative declaration (CSS Logical 1) taken for the physical property the writing mode and direction the
        element inherits make it; when a declaration of its own sets either, they are taken again below */
     int logi = 0, wdset = 0, wm0 = css_wm_of(&out[CSS_PROP_WRITING_MODE]), rtl0 = css_word_is(&out[CSS_PROP_DIRECTION], "rtl");
@@ -8854,9 +8852,9 @@ static void css_element(css_style *s, const css_env *env, const vector<uint32_t>
                 memset(&c, 0, sizeof c);
                 c.name = name;
                 c.state = 3;
-                push_back(cust, c);
-                push_back(crank, 0);
-                push_back(cctx, (uint8_t)0);
+                push(cust, c);
+                push(crank, 0);
+                push(cctx, (uint8_t)0);
             }
             if (at(cctx, q) > kc || (at(cctx, q) == kc && at(crank, q) > rk)) continue;
             crank[q] = rk;
@@ -9082,8 +9080,8 @@ static uint32_t css_style_find(const vector<css_skey> *se, const vector<uint32_t
 static void css_style_add(vector<css_skey> *se, vector<uint32_t> *slots, vector<uint32_t> *lists, const vector<uint32_t> *matched,
                           uint32_t parent, uint32_t h, uint32_t style, uint32_t cq) {
     css_skey k = { h, parent, (uint32_t)len(*lists), (uint32_t)len(*matched), style, cq };
-    for (size_t q = 0; q < len(*matched); q++) push_back(lists, at(*matched, q));
-    push_back(se, k);
+    for (size_t q = 0; q < len(*matched); q++) push(lists, at(*matched, q));
+    push(se, k);
     if (len(*se) * 2 >= len(*slots)) {
         /* half full: the slots doubled and every key put again (container queries' restyles add styles) */
         size_t cap = len(*slots) * 2;
@@ -9249,7 +9247,7 @@ static void css_svg_hints(css_style *s, const dom_document *d, uint32_t x, uint3
             continue;
         vector<char> t;
         append_range(t, nm, nn);
-        push_back(t, ':');
+        push(t, ':');
         append_range(t, data(v), vn);
         int prop = css_prop_of(nm, nn);
         size_t a0 = css_skip_ws(data(v), vn, 0), b0 = vn;
@@ -9258,7 +9256,7 @@ static void css_svg_hints(css_style *s, const dom_document *d, uint32_t x, uint3
         if (prop >= 0 && prop < CSS_NPROPS && css_pdefs[prop].gram == G_LEN && b0 > a0 && css_number(data(v) + a0, b0 - a0, &num) == b0 - a0) append_range(t, "px", 2);
         if (!r) {
             r = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "the presentation attributes", 27, 1);
-            push_back(matched, r);
+            push(matched, r);
         }
         css_parse_block(s, r, data(t), len(t));
     }
@@ -9303,7 +9301,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
                 if ((size_t)tn >= sizeof text) tn = (int)sizeof text - 1;
                 uint32_t r = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, what, (size_t)wn, 1);
                 css_add_decl(s, r, css_hints[h].prop, &sv, 0, text, (size_t)tn, 0);
-                push_back(matched, r);
+                push(matched, r);
                 continue;
             }
         }
@@ -9330,7 +9328,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
             css_word_val(&top, "top");
             css_add_decl(s, r, CSS_PROP_VERTICAL_ALIGN, &top, 0, text, (size_t)tn, 0);
         }
-        push_back(matched, r);
+        push(matched, r);
     }
     /* dir (HTML 15.3.6), a hint as Chromium maps it: ltr and rtl its direction; and every
        dir but a bdi's, a bdo's and an output's isolates (auto a pre's or a textarea's
@@ -9352,7 +9350,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
         css_word_val(&v, autod && css_word_in(names_ptr(d, d->node[x].name), "pre textarea") ? "plaintext" : "isolate");
         css_add_decl(s, r, CSS_PROP_UNICODE_BIDI, &v, 0, text, strlen(text), 0);
     }
-    push_back(matched, r);
+    push(matched, r);
 }
 
 static void css_style_attr(css_style *s, const dom_document *d, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched) {
@@ -9363,7 +9361,7 @@ static void css_style_attr(css_style *s, const dom_document *d, uint32_t x, uint
     vector<char> t;
     css_strip_comments(text_ptr(d, sp), sp.len, &t);
     css_parse_block(s, r, data(t), len(t));
-    push_back(matched, r);
+    push(matched, r);
 }
 
 /* the stylesheet the loader fetched for the link element x: its record, or 0 */
@@ -9481,15 +9479,15 @@ static uint32_t css_style_make(css_style *s, css_env *env, css_styles *ss, vecto
         css_element(s, env, matched, ss, ps, initial, irec, is_root, out, rec, cust, vc, &fso);
         if (is_root) env->rem = out[CSS_PROP_FONT_SIZE].num;      /* the root's size: the rem of the rest */
         sid = (uint32_t)len(ss->first);
-        push_back(ss->cfirst, (uint32_t)len(ss->cpool));
+        push(ss->cfirst, (uint32_t)len(ss->cpool));
         uint32_t nc = 0;
         for (size_t q = 0; q < len(*cust); q++) {
             css_cust c = at(*cust, q);
             if (c.state != 2) continue;                          /* an invalid one is no property of the style's */
-            push_back(ss->cpool, c);
+            push(ss->cpool, c);
             nc++;
         }
-        push_back(ss->ccount, nc);
+        push(ss->ccount, nc);
         css_style_add(se, sslots, slists, matched, ps, sh, sid, cq);
         /* the new style's values, recorded once: enum(prop)'s order, then its custom
            properties (those its own declarations gave, invalid ones too) */
@@ -9512,12 +9510,12 @@ static uint32_t css_style_make(css_style *s, css_env *env, css_styles *ss, vecto
             cr.winner = c.winner;
             css_put(s, sid, CSS_PROP_CUSTOM, &cv, cr);
         }
-        push_back(ss->first, first);
-        push_back(ss->fsx, fso);
+        push(ss->first, first);
+        push(ss->fsx, fso);
         const css_val *dv = &out[CSS_PROP_DISPLAY];
         uint8_t lf = css_word_is(dv, "contents") ? (ps && ps < len(ss->lflex) ? at(ss->lflex, ps) : 0)
                      : (uint8_t)(css_word_is(dv, "flex") || css_word_is(dv, "inline-flex") || css_word_is(dv, "grid") || css_word_is(dv, "inline-grid"));
-        push_back(ss->lflex, lf);
+        push(ss->lflex, lf);
     }
     return sid;
 }
@@ -9556,7 +9554,6 @@ typedef struct css_cqx {
     vector<uint32_t> cqf, cqn;
 } css_cqx;
 static css_cqx css_cq;
-static int css_cq_exit;
 static void css_styles_swap(css_styles *a, css_styles *b) {
     swap(&a->first, &b->first);
     swap(&a->cpool, &b->cpool);
@@ -9568,10 +9565,9 @@ static void css_styles_swap(css_styles *a, css_styles *b) {
     swap(&a->fsx, &b->fsx);
     swap(&a->lflex, &b->lflex);
 }
-/* the kept state's buffers freed (at exit, and when a cascade keeps none) */
+/* the kept state's buffers freed when a cascade keeps none (the process's end drops the state itself) */
 static void css_cq_free(void) {
     css_styles none = {0};
-    defer(none) { CSS_STYLES_DROP(none); }
     css_styles_swap(&css_cq.ss, &none);
     vector<css_skey> a;
     vector<uint32_t> b, c, d0, e0, f0, g0, h0, i0;
@@ -9679,7 +9675,7 @@ static void css_cq_read(const css_style *s, vector<css_cqi> *items, vector<uint3
                 memset(&c, 0, sizeof c);
                 if (cl) css_cq_cond(s, &c, t + a + ca, cl, 0, 0, &it.axes);
                 for (size_t i = 0; i + 6 <= cl && !it.sty; i++) it.sty = css_bytes_eq(t + a + ca + i, "style(", 6, 1);
-                push_back(items, it);
+                push(items, it);
             }
             if (b >= n) break;
             a = b + 1;
@@ -9789,8 +9785,8 @@ static uint32_t css_cq_key(vector<double> *cqs, int reads) {
     if (!reads) return 0;
     for (size_t k = 0; k + 1 < len(*cqs); k += 2)
         if (at(*cqs, k) == css_cqw && at(*cqs, k + 1) == css_cqh) return (uint32_t)(k / 2) + 1;
-    push_back(cqs, css_cqw);
-    push_back(cqs, css_cqh);
+    push(cqs, css_cqw);
+    push(cqs, css_cqh);
     return (uint32_t)(len(*cqs) / 2);
 }
 
@@ -9808,7 +9804,7 @@ static void css_cq_matched(css_style *s, const dom_document *d, uint32_t x, uint
             if (!ok) continue;
         }
         uint32_t px = s->match[m].proximity;
-        push_back(matched, pk ? r : (px ? 256 - px : 0) << 24 | r);
+        push(matched, pk ? r : (px ? 256 - px : 0) << 24 | r);
     }
 }
 
@@ -9836,7 +9832,7 @@ static void css_cq_pseudos(css_style *s, const dom_document *d, uint32_t x, uint
         s->pstyle[q].style = psid;
         s->pstyle[q].first = first;
         css_restyled ch = { x, pk, psid, first };
-        push_back(out, ch);
+        push(out, ch);
     }
 }
 
@@ -9890,7 +9886,7 @@ int css_container_restyle(css_style *s, const dom_document *d, uint32_t x, doubl
                 s->estyle[e].first = at(css_cq.ss.first, ns);
             }
             css_restyled ch = { y, 0, ns, at(css_cq.ss.first, ns) };
-            push_back(out, ch);
+            push(out, ch);
         }
         css_cq_pseudos(s, d, y, ns, &matched, &cust, out);
     }
@@ -10090,7 +10086,7 @@ static void css_export_parts(const dom_document *d, uint32_t host, const vector<
         while (b < be && css_ws(t[b])) b++;
         while (be > b && css_ws(t[be - 1])) be--;
         if (ae > a && be > b && css_has_word(data(*nm), len(*nm), t + a, ae - a)) {
-            if (len(*out)) push_back(*out, ' ');
+            if (len(*out)) push(*out, ' ');
             append_range(*out, t + b, be - b);
         }
         i = e + 1;
@@ -10142,7 +10138,7 @@ static void css_om_adopted_read(css_style *s, net_loader *net, const dom_documen
         css_om_reg_adopted_at(doc, tree, i, &flags, &media, &base, &t);
         if (flags & CSS_OMR_DISABLED) continue;
         if (len(media) && !css_media_matches(data(media), len(media))) continue;
-        push_back(base, 0);
+        push(base, 0);
         css_sheet_read(s, net, CSS_ORIGIN_AUTHOR, data(t), len(t), data(base), 0, 0, 0, data(base), 0, net_encoding());
     }
 }
@@ -10346,7 +10342,6 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     }
     /* the styles, from 1 (style 0 a row unused), and each element's */
     css_styles ss = {0};
-    defer(ss) { CSS_STYLES_DROP(ss); }
     resize(&ss.first, 1);
     resize(&ss.fsx, 1);
     resize(&ss.lflex, 1);
@@ -10402,9 +10397,9 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         css_part sp = at(parts, rx.parts + np - 1);
         int kd = css_shadow_kind(text_ptr(s, s->rule[r].selector) + sp.start, sp.len);
         rkind[r] = (uint8_t)kd;
-        if (kd == CSS_SH_HOST && rtree[r]) push_back(xhost, r);
-        else if (kd == CSS_SH_SLOTTED && rtree[r]) push_back(xslot, r);
-        else if (kd == CSS_SH_PART) push_back(xpart, r);
+        if (kd == CSS_SH_HOST && rtree[r]) push(xhost, r);
+        else if (kd == CSS_SH_SLOTTED && rtree[r]) push(xslot, r);
+        else if (kd == CSS_SH_PART) push(xpart, r);
     }
     uint64_t allkeys[4] = { ~0ull, ~0ull, ~0ull, ~0ull };
     /* a document with no shadow root has none of this to do: every rule of its own tree, none reaching out */
@@ -10451,8 +10446,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 {
                     if (s->rule[r].keyframes || (scoped && r >= ua_end && (at(rtree, r) != xt || at(rkind, r)))) continue;
                     uint32_t prox, mk = css_rule_matches(s, doc, x, &ms, r, &parts, &rxs, am, &prox);
-                    if (mk == 1) push_back(matched, (prox ? 256 - prox : 0) << 24 | r);
-                    else if (mk) push_back(pmatched, (mk >> 8) << 24 | r);
+                    if (mk == 1) push(matched, (prox ? 256 - prox : 0) << 24 | r);
+                    else if (mk) push(pmatched, (mk >> 8) << 24 | r);
                 }
         } else {
             for (int q = 0; q < nk; q++) css_bloom_add(om, kh[q]);
@@ -10483,8 +10478,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 if (scoped && r >= ua_end && (at(rtree, r) != xt || at(rkind, r))) continue;
                 if (r >= first_rule) {
                     uint32_t prox, mk = css_rule_matches(s, doc, x, &ms, r, &parts, &rxs, am, &prox);
-                    if (mk == 1) push_back(matched, (prox ? 256 - prox : 0) << 24 | r);
-                    else if (mk) push_back(pmatched, (mk >> 8) << 24 | r);
+                    if (mk == 1) push(matched, (prox ? 256 - prox : 0) << 24 | r);
+                    else if (mk) push(pmatched, (mk >> 8) << 24 | r);
                 }
             }
         }
@@ -10498,8 +10493,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
             mh.tree = own_root;
             mh.host = x;
             uint32_t prox, mk = css_rule_matches(s, doc, x, &mh, r, &parts, &rxs, allkeys, &prox);
-            if (mk == 1) push_back(matched, r);
-            else if (mk) push_back(pmatched, (mk >> 8) << 24 | r);
+            if (mk == 1) push(matched, r);
+            else if (mk) push(pmatched, (mk >> 8) << 24 | r);
         }
         /* the ::slotted() rules of each slot x is assigned to, flattened */
         for (uint32_t sl = scoped ? doc->node[x].slot : 0, guard = 0; sl && len(xslot) && guard < 64; sl = doc->node[sl].slot, guard++) {
@@ -10508,8 +10503,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 uint32_t r = at(xslot, q);
                 if (at(rtree, r) != st) continue;
                 uint32_t mk = css_slotted_matches(s, doc, x, sl, st, &ms, r, &parts, &rxs);
-                if (mk == 1) push_back(matched, r);
-                else if (mk) push_back(pmatched, (mk >> 8) << 24 | r);
+                if (mk == 1) push(matched, r);
+                else if (mk) push(pmatched, (mk >> 8) << 24 | r);
             }
         }
         /* the ::part() rules of the trees around x's, by its part names and those its hosts export them as */
@@ -10524,8 +10519,8 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                     uint32_t r = at(xpart, q), rt = at(rtree, r);
                     if (rt != outer && !(level == 0 && rt == root)) continue;   /* :host::part(), of its own parts alone */
                     uint32_t mk = css_part_matches(s, doc, x, host, rt, &ms, r, &parts, &rxs, &pnames);
-                    if (mk == 1) push_back(matched, r);
-                    else if (mk) push_back(pmatched, (mk >> 8) << 24 | r);
+                    if (mk == 1) push(matched, r);
+                    else if (mk) push(pmatched, (mk >> 8) << 24 | r);
                 }
                 if (!outer) break;
                 css_export_parts(doc, host, &pnames, &pnext);
@@ -10537,7 +10532,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         /* the cascade's order of the rules matched apart: their own (css_ctx and the rest sort them) */
         if (own_root || doc->node[x].slot || pa) {
             vector<uint32_t> sorted;
-            for (size_t q = 0; q < len(matched); q++) push_back(sorted, at(matched, q));
+            for (size_t q = 0; q < len(matched); q++) push(sorted, at(matched, q));
             for (size_t q = 1; q < len(sorted); q++)
                 for (size_t z = q; z > 0 && (at(sorted, z - 1) & 0xffffff) > (at(sorted, z) & 0xffffff); z--) {
                     uint32_t tmp = at(sorted, z);
@@ -10546,7 +10541,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 }
             swap(&matched, &sorted);
             vector<uint32_t> psorted;
-            for (size_t q = 0; q < len(pmatched); q++) push_back(psorted, at(pmatched, q));
+            for (size_t q = 0; q < len(pmatched); q++) push(psorted, at(pmatched, q));
             for (size_t q = 1; q < len(psorted); q++)
                 for (size_t z = q; z > 0 && (at(psorted, z - 1) & 0xffffff) > (at(psorted, z) & 0xffffff); z--) {
                     uint32_t tmp = at(psorted, z);
@@ -10574,7 +10569,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
                 amb_span tx = s->decl[dc].text;
                 k = css_text_cq(text_ptr(s, tx), tx.len) != 0;
             }
-            push_back(rule_cq, k);
+            push(rule_cq, k);
         }
         dom_node_h nh = node_handle(doc, x);
         uint32_t m0 = (uint32_t)s->match_len;
@@ -10625,7 +10620,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         uint32_t p0 = (uint32_t)s->pstyle_len;
         for (uint32_t pk = CSS_PSEUDO_BEFORE; pk <= CSS_PSEUDO_PLACEHOLDER && len(pmatched); pk++) {
             clear(matched);
-            for (size_t q = 0; q < len(pmatched); q++) if (at(pmatched, q) >> 24 == pk) push_back(matched, at(pmatched, q) & 0xffffff);
+            for (size_t q = 0; q < len(pmatched); q++) if (at(pmatched, q) >> 24 == pk) push(matched, at(pmatched, q) & 0xffffff);
             if (!len(matched)) continue;
             size_t pkept = 0;
             for (size_t q = 0; q < len(matched); q++) {
@@ -10674,8 +10669,7 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     s->revision++;
     /* the state layout's restyles need, kept (src/css/css.h: css_container_restyle); the last cascade's dropped */
     if (cq_on) {
-        if (!css_cq_exit) { css_cq_exit = 1; atexit(css_cq_free); }
-        css_cq.store = (uintptr_t)(const void *)s;
+            css_cq.store = (uintptr_t)(const void *)s;
         css_cq.doc = (uintptr_t)(const void *)doc;
         css_cq.revision = s->revision;
         memcpy(&css_cq.env, &env, sizeof env);

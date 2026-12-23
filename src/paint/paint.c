@@ -162,7 +162,7 @@ static uint32_t pt_glyph_xf(const amb_fonts *f, vector<pt_glyph> *entries, vecto
         g.oy = oy;
     }
     uint32_t e = (uint32_t)len(*entries);
-    push_back(entries, g);
+    push(entries, g);
     (*table)[i] = e + 1;
     if (2 * len(*entries) > len(*table)) {
         /* twice the slots, every entry placed again */
@@ -190,7 +190,7 @@ static void pt_run(const layout_tree *t, uint32_t fr, const amb_fonts *f, int fa
             amb_rglyph g;
             memcpy(&g, p + o, sizeof g);
             if (g.face == AMB_RGLYPH_OWN) g.face = (uint16_t)face;
-            push_back(run, g);
+            push(run, g);
         }
         return;
     }
@@ -215,7 +215,7 @@ static void pt_run(const layout_tree *t, uint32_t fr, const amb_fonts *f, int fa
         amb_shaped_pen(f, &s, size, &along, &across);
         g.x = x + along;
         g.y = (float)across;
-        push_back(run, g);
+        push(run, g);
         x += amb_shaped_advance(f, &s, size);
         if (k + 1 < len(gl) && at(gl, k + 1).cluster == s.cluster) continue;
         /* the cluster's letters and spaces: to the next one's start */
@@ -880,8 +880,6 @@ static void pt_side_split(amb_canvas *c, double x0, double y0, double x1, double
     amb_canvas k0, k1;
     memset(&k0, 0, sizeof k0);
     memset(&k1, 0, sizeof k1);
-    defer(k0) { AMB_CANVAS_DROP(k0); }
-    defer(k1) { AMB_CANVAS_DROP(k1); }
     k0.w = k1.w = (uint32_t)(zx - ax);
     k0.h = k1.h = (uint32_t)(zy - ay);
     k0.oy = k1.oy = c->oy + ay;
@@ -1030,17 +1028,17 @@ static void pt_arc(vector<double> *px, vector<double> *py, vector<double> *cum, 
     double arc = pt_skia_arc(rx, ry, t0, t0 + 0.5 * M_PI, 0), s0 = back(*cum);
     for (int i = 1; i <= 16; i++) {
         double th = t0 + 0.5 * M_PI * i / 16.0;
-        push_back(px, cx + rx * cos(th));
-        push_back(py, cy + ry * sin(th));
-        push_back(cum, s0 + arc * i / 16.0);
+        push(px, cx + rx * cos(th));
+        push(py, cy + ry * sin(th));
+        push(cum, s0 + arc * i / 16.0);
     }
 }
 /* a straight segment to (x, y), its length along the line */
 static void pt_line_to(vector<double> *px, vector<double> *py, vector<double> *cum, double x, double y) {
     double dx = x - back(*px), dy = y - back(*py);
-    push_back(px, x);
-    push_back(py, y);
-    push_back(cum, back(*cum) + sqrt(dx * dx + dy * dy));
+    push(px, x);
+    push(py, y);
+    push(cum, back(*cum) + sqrt(dx * dx + dy * dy));
 }
 
 /* a polyline (px, py; cum each point's length along it) in dashes or dots, w thick, in col:
@@ -1065,8 +1063,8 @@ static void pt_dash_path(amb_canvas *c, const vector<double> *px, const vector<d
             pt_along(px, py, cum, a, &x, &y, &nx, &ny);
             for (int k = 0; k < 24; k++) {
                 double th = 2 * M_PI * k / 24;
-                push_back(xs, x + w / 2 * cos(th));
-                push_back(ys, y + w / 2 * sin(th));
+                push(xs, x + w / 2 * cos(th));
+                push(ys, y + w / 2 * sin(th));
             }
         } else {
             /* the stretch's points (its ends, the line's points between), the band's left
@@ -1074,17 +1072,17 @@ static void pt_dash_path(amb_canvas *c, const vector<double> *px, const vector<d
             clear(ss);
             clear(rx);
             clear(ry);
-            push_back(ss, a);
-            for (size_t i = 1; i + 1 < len(*cum); i++) if (at(*cum, i) > a && at(*cum, i) < z) push_back(ss, at(*cum, i));
-            push_back(ss, z);
+            push(ss, a);
+            for (size_t i = 1; i + 1 < len(*cum); i++) if (at(*cum, i) > a && at(*cum, i) < z) push(ss, at(*cum, i));
+            push(ss, z);
             for (size_t k = 0; k < len(ss); k++) {
                 pt_along(px, py, cum, at(ss, k), &x, &y, &nx, &ny);
-                push_back(xs, x + nx * w / 2);
-                push_back(ys, y + ny * w / 2);
-                push_back(rx, x - nx * w / 2);
-                push_back(ry, y - ny * w / 2);
+                push(xs, x + nx * w / 2);
+                push(ys, y + ny * w / 2);
+                push(rx, x - nx * w / 2);
+                push(ry, y - ny * w / 2);
             }
-            for (size_t k = len(rx); k-- > 0;) { push_back(xs, at(rx, k)); push_back(ys, at(ry, k)); }
+            for (size_t k = len(rx); k-- > 0;) { push(xs, at(rx, k)); push(ys, at(ry, k)); }
         }
         pt_poly(c, &xs, &ys, col, acc);
     }
@@ -1100,9 +1098,9 @@ static void pt_round_side(amb_canvas *c, int side, int bs, uint32_t col, double 
     double cy[4] = { cl[1] + cr[4], cl[1] + cr[5], cl[3] - cr[6], cl[3] - cr[7] };
     vector<double> px, py, cum;
     if (side < 0) {
-        push_back(px, cl[0] + cr[0]);
-        push_back(py, cl[1]);
-        push_back(cum, 0.0);
+        push(px, cl[0] + cr[0]);
+        push(py, cl[1]);
+        push(cum, 0.0);
         pt_line_to(&px, &py, &cum, cl[2] - cr[1], cl[1]);
         pt_arc(&px, &py, &cum, cx[1], cy[1], cr[1], cr[5], 1.5 * M_PI);
         pt_line_to(&px, &py, &cum, cl[2], cl[3] - cr[6]);
@@ -1119,17 +1117,17 @@ static void pt_round_side(amb_canvas *c, int side, int bs, uint32_t col, double 
     for (int i = 0; i <= 16; i++) {
         int k = i <= 8 ? ca : cb;
         double th = i <= 8 ? ta + (tm - ta) * i / 8.0 : tm + 0.25 * M_PI * (i - 8) / 8.0;
-        push_back(px, cx[k] + cr[k] * cos(th));
-        push_back(py, cy[k] + cr[k + 4] * sin(th));
+        push(px, cx[k] + cr[k] * cos(th));
+        push(py, cy[k] + cr[k + 4] * sin(th));
         if (i == 8) {
-            push_back(px, cx[cb] + cr[cb] * cos(tm));
-            push_back(py, cy[cb] + cr[cb + 4] * sin(tm));
+            push(px, cx[cb] + cr[cb] * cos(tm));
+            push(py, cy[cb] + cr[cb + 4] * sin(tm));
         }
     }
-    push_back(cum, 0.0);
+    push(cum, 0.0);
     for (size_t k = 1; k < len(px); k++) {
         double dx = at(px, k) - at(px, k - 1), dy = at(py, k) - at(py, k - 1);
-        push_back(cum, at(cum, k - 1) + sqrt(dx * dx + dy * dy));
+        push(cum, at(cum, k - 1) + sqrt(dx * dx + dy * dy));
     }
     pt_dash_path(c, &px, &py, &cum, bs, w, col, 0, acc);
 }
@@ -1199,8 +1197,8 @@ static void pt_stops(const char *s, size_t n, size_t from, double len0, vector<p
         st0.g = (rgba >> 16 & 0xff) / 255.0 * al;
         st0.b = (rgba >> 8 & 0xff) / 255.0 * al;
         st0.pos = pos;
-        push_back(out, st0);
-        if (pos2 >= 0) { st0.pos = pos2; push_back(out, st0); }
+        push(out, st0);
+        if (pos2 >= 0) { st0.pos = pos2; push(out, st0); }
     }
     /* places not given: the first 0, the last 1, the rest evenly between; none before the one before */
     size_t m = len(*out);
@@ -1349,8 +1347,6 @@ static void pt_gradient_tile(const char *s, size_t n, double tw, double th, doub
     amb_canvas k0, k1;
     memset(&k0, 0, sizeof k0);
     memset(&k1, 0, sizeof k1);
-    defer(k0) { AMB_CANVAS_DROP(k0); }
-    defer(k1) { AMB_CANVAS_DROP(k1); }
     k0.w = k1.w = *w;
     k0.h = k1.h = *h;
     k0.zoom = k1.zoom = zoom;
@@ -1602,7 +1598,7 @@ static int pt_filter_ops(const char *s, size_t n, vector<pt_fop> *ops) {
             op.x = v[0];
             op.y = v[1];
             op.blur = v[2] > 0 ? v[2] : 0;
-            push_back(*ops, op);
+            push(*ops, op);
             continue;
         }
         /* the one argument: a number, a percentage, a length (px) or an angle */
@@ -1628,7 +1624,7 @@ static int pt_filter_ops(const char *s, size_t n, vector<pt_fop> *ops) {
             /* the four whose amount is a share, at most all of it */
             if ((op.kind == PF_GRAYSCALE || op.kind == PF_INVERT || op.kind == PF_OPACITY || op.kind == PF_SEPIA) && op.a > 1) op.a = 1;
         }
-        push_back(*ops, op);
+        push(*ops, op);
     }
     return 1;
 }
@@ -1736,7 +1732,7 @@ static void pt_box_shadows(amb_canvas *c, const char *s, size_t n, double x0, do
                            int want_inset, const double *bw, const double *prad, int opaque) {
     vector<size_t> starts;
     size_t i = 0, a, ln;
-    while (pt_layer(s, n, &i, &a, &ln)) { push_back(starts, a); push_back(starts, ln); }
+    while (pt_layer(s, n, &i, &a, &ln)) { push(starts, a); push(starts, ln); }
     for (size_t q = len(starts); q >= 2; q -= 2) {
         const char *t = s + at(starts, q - 2);
         size_t tl = at(starts, q - 1), j = 0, pa, pl;
@@ -1864,10 +1860,10 @@ static void pt_broken_icon_at(amb_canvas *c, double x, double y) {
     vector<uint8_t> px;
     for (int k = 0; k < 256; k++) {
         uint32_t v = pt_broken_icon[k];
-        push_back(px, (uint8_t)(v >> 24));
-        push_back(px, (uint8_t)(v >> 16));
-        push_back(px, (uint8_t)(v >> 8));
-        push_back(px, (uint8_t)v);
+        push(px, (uint8_t)(v >> 24));
+        push(px, (uint8_t)(v >> 16));
+        push(px, (uint8_t)(v >> 8));
+        push(px, (uint8_t)v);
     }
     pt_image(c, &px, 16, 16, x, y, 16 * z, 16 * z);
 }
@@ -1884,10 +1880,10 @@ static void pt_broken(amb_canvas *c, double x, double y, double w, double h) {
     vector<uint8_t> px;
     for (int k = 0; k < 256; k++) {
         uint32_t v = pt_broken_icon[k];
-        push_back(px, (uint8_t)(v >> 24));
-        push_back(px, (uint8_t)(v >> 16));
-        push_back(px, (uint8_t)(v >> 8));
-        push_back(px, (uint8_t)v);
+        push(px, (uint8_t)(v >> 24));
+        push(px, (uint8_t)(v >> 16));
+        push(px, (uint8_t)(v >> 8));
+        push(px, (uint8_t)v);
     }
     double cx0 = c->cx0, cy0 = c->cy0, cx1 = c->cx1, cy1 = c->cy1;
     if (c->cx0 < x + z) c->cx0 = x + z;
@@ -1924,9 +1920,9 @@ static void pt_keep(const amb_canvas *c, int x0, int y0, int x1, int y1, vector<
     for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++) {
             size_t i = ((size_t)y * c->w + (size_t)x) * 3;
-            push_back(*out, c->px[i]);
-            push_back(*out, c->px[i + 1]);
-            push_back(*out, c->px[i + 2]);
+            push(*out, c->px[i]);
+            push(*out, c->px[i + 1]);
+            push(*out, c->px[i + 2]);
         }
 }
 /* what was drawn over the pixels pt_keep kept, held to the rounded rectangle (x0, y0)-(x1, y1) with radii r (page
@@ -1955,21 +1951,12 @@ static void pt_round_clip(amb_canvas *c, int kx0, int ky0, int kx1, int ky1, con
 typedef struct pt_frame { uint32_t doc, node, w, h; size_t off; } pt_frame;
 static vector<pt_frame> pt_frames;
 static vector<uint8_t> pt_fpx;
-static int pt_frames_kept;
-static void pt_frames_drop(void) {
-    vector_pt_frame_drop(&pt_frames);
-    vector_uint8_t_drop(&pt_fpx);
-}
 void amb_paint_frame_put(uint32_t doc, uint32_t node, const amb_canvas *b, const amb_canvas *w) {
     if (b->w != w->w || b->h != w->h || len(b->px) != (size_t)b->w * b->h * 3 || len(w->px) != len(b->px)) return;
-    if (!pt_frames_kept) {
-        pt_frames_kept = 1;
-        atexit(pt_frames_drop);
-    }
     pt_frame f = { doc, node, b->w, b->h, len(pt_fpx) };
     append_range(pt_fpx, data(b->px), len(b->px));
     append_range(pt_fpx, data(w->px), len(w->px));
-    push_back(pt_frames, f);
+    push(pt_frames, f);
 }
 void amb_paint_frames_forget(void) {
     clear(pt_frames);
@@ -2165,10 +2152,10 @@ static int pt_cached_image(const net_loader *nt, uint32_t r, vector<uint32_t> *i
         if (amb_image_decode(data(bytes), len(bytes), &rgba, w, h)) append_range(ipx, data(rgba), len(rgba));
         else { *w = 0; *h = 0; }
     }
-    push_back(icache, r);
-    push_back(icache, (uint32_t)*off);
-    push_back(icache, *w);
-    push_back(icache, *h);
+    push(icache, r);
+    push(icache, (uint32_t)*off);
+    push(icache, *w);
+    push(icache, *h);
     return *w > 0;
 }
 
@@ -2321,7 +2308,7 @@ static void pt_layers(const layout_tree *t, const net_loader *nt, uint32_t b, am
     append_range(rep, text_ptr(t, sp), sp.len);
     vector<size_t> layers;
     size_t i = 0, a, ln;
-    while (pt_layer(data(img), len(img), &i, &a, &ln)) { push_back(layers, a); push_back(layers, ln); }
+    while (pt_layer(data(img), len(img), &i, &a, &ln)) { push(layers, a); push(layers, ln); }
     size_t nl = len(layers) / 2;
     for (size_t q = nl; q >= 1; q--) {
         size_t pa = 0, pl = 0, sa = 0, sl = 0, ra = 0, rl = 0;
@@ -2406,8 +2393,8 @@ static void pt_theme_stroke(amb_canvas *c, const double *px, const double *py, i
                 ny = ml > 0 ? my / ml / dot : ay;
             }
             double s = side ? -h : h;
-            push_back(xs, px[i] + nx * s);
-            push_back(ys, py[i] + ny * s);
+            push(xs, px[i] + nx * s);
+            push(ys, py[i] + ny * s);
         }
     }
     pt_poly(c, &xs, &ys, col, acc);
@@ -2903,7 +2890,7 @@ static void pt_text_shadows(const layout_tree *t, uint32_t fr, amb_canvas *c, co
     int face = pt_face_of(t, fr, webmap), slant = t->frag[fr].italic || amb_face_italic(face);
     vector<size_t> starts;
     size_t i = 0, a, ln;
-    while (pt_layer(data(sh), len(sh), &i, &a, &ln)) { push_back(starts, a); push_back(starts, ln); }
+    while (pt_layer(data(sh), len(sh), &i, &a, &ln)) { push(starts, a); push(starts, ln); }
     for (size_t q = len(starts); q >= 2; q -= 2) {
         const char *s0 = data(sh) + at(starts, q - 2);
         size_t sl = at(starts, q - 1), j = 0, pa, pl;
@@ -2933,7 +2920,6 @@ static void pt_text_shadows(const layout_tree *t, uint32_t fr, amb_canvas *c, co
         if (mw <= 0 || mh <= 0 || (double)mw * mh > 4e6) continue;
         amb_canvas m;
         memset(&m, 0, sizeof m);
-        defer(m) { AMB_CANVAS_DROP(m); }
         m.w = (uint32_t)mw;
         m.h = (uint32_t)mh;
         m.oy = my0;
@@ -2977,13 +2963,13 @@ static int pt_disclosure(const layout_tree *t, uint32_t fr, amb_canvas *c, vecto
     vector<double> xs, ys;
     if (open) {
         double inset = sz * (1 - 0.8660254) / 2;
-        push_back(xs, x0); push_back(ys, y0 + inset);
-        push_back(xs, x0 + sz); push_back(ys, y0 + inset);
-        push_back(xs, x0 + sz / 2); push_back(ys, y0 + sz - inset);
+        push(xs, x0); push(ys, y0 + inset);
+        push(xs, x0 + sz); push(ys, y0 + inset);
+        push(xs, x0 + sz / 2); push(ys, y0 + sz - inset);
     } else {
-        push_back(xs, x0); push_back(ys, y0);
-        push_back(xs, x0 + sz * 0.8660254); push_back(ys, y0 + sz / 2);
-        push_back(xs, x0); push_back(ys, y0 + sz);
+        push(xs, x0); push(ys, y0);
+        push(xs, x0 + sz * 0.8660254); push(ys, y0 + sz / 2);
+        push(xs, x0); push(ys, y0 + sz);
     }
     pt_poly(c, &xs, &ys, t->frag[fr].fill, acc);
     return 1;
@@ -3275,7 +3261,7 @@ static void pt_lines(const layout_tree *t, const net_loader *nt, uint32_t b, amb
             int seen = 0;
             for (size_t q = 0; q < len(clipped) && !seen; q++) seen = at(clipped, q) == cb;
             if (seen) continue;
-            push_back(clipped, cb);
+            push(clipped, cb);
             vector<uint8_t> before;
             resize(&before, len(c->px));
             memcpy(data(before), data(c->px), len(c->px));
@@ -3355,7 +3341,6 @@ static void pt_text_bg(PCTX, uint32_t b) {
     if (kh <= 0 || c->w == 0) return;
     amb_canvas k;
     memset(&k, 0, sizeof k);
-    defer(k) { AMB_CANVAS_DROP(k); }
     k.w = c->w;
     k.h = (uint32_t)kh;
     k.oy = c->oy + r0;
@@ -3722,8 +3707,6 @@ static void pt_plane_draw(PCTX, uint32_t b, int ctx, const double *m) {
     amb_canvas k0, k1;
     memset(&k0, 0, sizeof k0);
     memset(&k1, 0, sizeof k1);
-    defer(k0) { AMB_CANVAS_DROP(k0); }
-    defer(k1) { AMB_CANVAS_DROP(k1); }
     pt_canvas_like(c, 0, &k0);
     pt_canvas_like(c, 1, &k1);
     pt_effects_plain(PARGS_C(&k0), b, ctx);
@@ -3772,7 +3755,7 @@ static void pt_planes(const layout_tree *t, uint32_t b, const double *m, vector<
     double bx, by, bw, bh;
     pt_border_box(t, b, &bx, &by, &bw, &bh);
     p.z = m[8] * (bx + bw / 2) + m[9] * (by + bh / 2) + m[11];
-    push_back(*out, p);
+    push(*out, p);
     if (!pt_p3d(t, b)) return;
     for (uint32_t ch = t->box[b].first_child; ch; ch = t->box[ch].next) {
         if (!pt_in_3d(t, ch)) continue;
@@ -3818,8 +3801,6 @@ static void pt_planes_draw(PCTX, uint32_t b, int ctx, const vector<pt_plane> *pl
         amb_canvas k0, k1;
         memset(&k0, 0, sizeof k0);
         memset(&k1, 0, sizeof k1);
-        defer(k0) { AMB_CANVAS_DROP(k0); }
-        defer(k1) { AMB_CANVAS_DROP(k1); }
         pt_canvas_like(c, 0, &k0);
         pt_canvas_like(c, 1, &k1);
         int mine = x.box == b ? ctx : 1;
@@ -3831,7 +3812,7 @@ static void pt_planes_draw(PCTX, uint32_t b, int ctx, const vector<pt_plane> *pl
         int r0 = dr[0], r1 = dr[1], r2 = dr[2], r3 = dr[3];
         size_t rw = (size_t)(r2 - r0), rh = (size_t)(r3 - r1);
         if ((double)len(bl) + (double)rw * rh * 3 > 6e7) { whole = 1; break; }
-        push_back(rect, r0); push_back(rect, r1); push_back(rect, r2); push_back(rect, r3); push_back(rect, (int64_t)len(bl));
+        push(rect, r0); push(rect, r1); push(rect, r2); push(rect, r3); push(rect, (int64_t)len(bl));
         for (size_t y = 0; y < rh; y++) {
             size_t from = (((size_t)r1 + y) * c->w + (size_t)r0) * 3;
             append_range(bl, data(k0.px) + from, rw * 3);
@@ -3840,10 +3821,10 @@ static void pt_planes_draw(PCTX, uint32_t b, int ctx, const vector<pt_plane> *pl
         double iv[9] = { hm[4] * hm[8] - hm[5] * hm[7], hm[2] * hm[7] - hm[1] * hm[8], hm[1] * hm[5] - hm[2] * hm[4],
                          hm[5] * hm[6] - hm[3] * hm[8], hm[0] * hm[8] - hm[2] * hm[6], hm[2] * hm[3] - hm[0] * hm[5],
                          hm[3] * hm[7] - hm[4] * hm[6], hm[1] * hm[6] - hm[0] * hm[7], hm[0] * hm[4] - hm[1] * hm[3] };
-        for (int q = 0; q < 9; q++) push_back(hv, iv[q]);
-        push_back(hv, dh);
-        push_back(hv, m[8]); push_back(hv, m[9]); push_back(hv, m[11]);
-        push_back(hv, m[12]); push_back(hv, m[13]); push_back(hv, m[15]);
+        for (int q = 0; q < 9; q++) push(hv, iv[q]);
+        push(hv, dh);
+        push(hv, m[8]); push(hv, m[9]); push(hv, m[11]);
+        push(hv, m[12]); push(hv, m[13]); push(hv, m[15]);
         /* where it lands on the canvas: its rectangle's corners through the homography; all of the canvas when a corner
            lies behind the viewer */
         for (int q = 0; q < 4; q++) {
@@ -3912,9 +3893,9 @@ static void pt_planes_draw(PCTX, uint32_t b, int ctx, const vector<pt_plane> *pl
                 double depth = fabs(ww) > 1e-12 ? zz / ww : zz;
                 /* by depth, the farthest first; the tree's order between equals */
                 size_t n0 = len(ord), q = n0;
-                push_back(ord, (uint32_t)n0);
-                push_back(zs, depth);
-                push_back(cs, col[0]); push_back(cs, col[1]); push_back(cs, col[2]); push_back(cs, al);
+                push(ord, (uint32_t)n0);
+                push(zs, depth);
+                push(cs, col[0]); push(cs, col[1]); push(cs, col[2]); push(cs, al);
                 while (q > 0 && at(zs, at(ord, q - 1)) > depth + 1e-9) { ord[q] = at(ord, q - 1); q--; }
                 ord[q] = (uint32_t)n0;
             }
@@ -3977,8 +3958,6 @@ static void pt_filtered(PCTX, uint32_t b, int ctx, const vector<pt_fop> *ops) {
     amb_canvas k0, k1;
     memset(&k0, 0, sizeof k0);
     memset(&k1, 0, sizeof k1);
-    defer(k0) { AMB_CANVAS_DROP(k0); }
-    defer(k1) { AMB_CANVAS_DROP(k1); }
     pt_canvas_like(c, 0, &k0);
     pt_canvas_like(c, 1, &k1);
     pt_effects_draw(PARGS_C(&k0), b, ctx);
@@ -4033,12 +4012,12 @@ static void pt_fx_entries(const char *s, size_t n, vector<size_t> *ents) {
         while (e < n && s[e] != '\n') e++;
         if (e - i >= 3 && (s[i] == 'f' || s[i] == 'c' || s[i] == 'm') && s[i + 1] == ' ' && s[i + 2] >= '0' && s[i + 2] <= '9') {
             if (len(*ents)) (*ents)[len(*ents) - 3] = i;
-            push_back(ents, (size_t)s[i]);
-            push_back(ents, (size_t)(s[i + 2] - '0'));
-            push_back(ents, e < n ? e + 1 : n);
-            push_back(ents, n);
-            push_back(ents, e - i >= 5 && s[i + 4] >= '0' && s[i + 4] <= '9' ? (size_t)(s[i + 4] - '0') : 0);
-            push_back(ents, e - i >= 7 && s[i + 6] >= '0' && s[i + 6] <= '9' ? (size_t)(s[i + 6] - '0') : 0);
+            push(ents, (size_t)s[i]);
+            push(ents, (size_t)(s[i + 2] - '0'));
+            push(ents, e < n ? e + 1 : n);
+            push(ents, n);
+            push(ents, e - i >= 5 && s[i + 4] >= '0' && s[i + 4] <= '9' ? (size_t)(s[i + 4] - '0') : 0);
+            push(ents, e - i >= 7 && s[i + 6] >= '0' && s[i + 6] <= '9' ? (size_t)(s[i + 6] - '0') : 0);
         }
         i = e < n ? e + 1 : n;
     }
@@ -4131,8 +4110,6 @@ static void pt_fx(PCTX, uint32_t b, int ctx) {
     amb_canvas k0, k1;
     memset(&k0, 0, sizeof k0);
     memset(&k1, 0, sizeof k1);
-    defer(k0) { AMB_CANVAS_DROP(k0); }
-    defer(k1) { AMB_CANVAS_DROP(k1); }
     pt_canvas_like(c, 0, &k0);
     pt_canvas_like(c, 1, &k1);
     pt_effects_draw(PARGS_C(&k0), b, ctx);
@@ -4233,8 +4210,6 @@ static void pt_fx(PCTX, uint32_t b, int ctx) {
             amb_canvas m0, m1;
             memset(&m0, 0, sizeof m0);
             memset(&m1, 0, sizeof m1);
-            defer(m0) { AMB_CANVAS_DROP(m0); }
-            defer(m1) { AMB_CANVAS_DROP(m1); }
             m0.w = m1.w = c->w;
             m0.h = m1.h = (uint32_t)h;
             m0.oy = m1.oy = c->oy + L[1];
@@ -4494,15 +4469,15 @@ static int pt_clip_shape(const layout_tree *t, uint32_t b, double z, double *rr,
             size_t pk = pt_clip_parts(a + i, e - i, st, ln, 3);
             if (pk == 1 && pt_is(a + i + st[0], ln[0], "evenodd")) *evenodd = 1;
             else if (pk == 2) {
-                push_back(*path, first ? 'M' : 'L');
-                push_back(*path, ref[0] + pt_clip_lp(a + i + st[0], ln[0], w, z));
-                push_back(*path, ref[1] + pt_clip_lp(a + i + st[1], ln[1], h, z));
+                push(*path, first ? 'M' : 'L');
+                push(*path, ref[0] + pt_clip_lp(a + i + st[0], ln[0], w, z));
+                push(*path, ref[1] + pt_clip_lp(a + i + st[1], ln[1], h, z));
                 first = 0;
             }
             i = e + 1;
         }
         if (first) return 0;
-        push_back(*path, 'Z');
+        push(*path, 'Z');
         return 2;
     }
     if (pt_is(s, open, "path")) {
@@ -4518,12 +4493,12 @@ static int pt_clip_shape(const layout_tree *t, uint32_t b, double z, double *rr,
         /* its coordinates CSS px from the reference box's top left */
         for (size_t j = 0; j < len(raw);) {
             int c = (int)at(raw, j);
-            push_back(*path, at(raw, j));
+            push(*path, at(raw, j));
             j++;
             int pts = c == 'M' || c == 'L' ? 1 : c == 'C' ? 3 : 0;
             for (int q = 0; q < pts && j + 1 < len(raw); q++, j += 2) {
-                push_back(*path, ref[0] + at(raw, j) * z);
-                push_back(*path, ref[1] + at(raw, j + 1) * z);
+                push(*path, ref[0] + at(raw, j) * z);
+                push(*path, ref[1] + at(raw, j + 1) * z);
             }
         }
         return 2;
@@ -4778,7 +4753,7 @@ static void pt_order(PCTX, const vector<uint32_t> *list, int neg) {
     for (size_t q = 0; q < len(*list); q++) {
         uint32_t x = at(*list, q);
         if ((t->box[x].z < 0) != (neg != 0)) continue;
-        push_back(ord, x);
+        push(ord, x);
         size_t k = len(ord) - 1;
         while (k > 0 && t->box[at(ord, k - 1)].z > t->box[x].z) { ord[k] = at(ord, k - 1); k--; }
         ord[k] = x;
@@ -4837,8 +4812,8 @@ static void pt_flow(PCTX, uint32_t b, vector<uint32_t> *later, int with_box) {
     } else
     for (uint32_t ch = t->box[b].first_child; ch; ch = t->box[ch].next) {
         if (pt_positioned(t, ch)) {
-            if (holds) push_back(inner, ch);
-            else push_back(later, ch);
+            if (holds) push(inner, ch);
+            else push(later, ch);
             continue;
         }
         if (pt_in_3d(t, ch)) continue;
@@ -4869,7 +4844,7 @@ static int pt_plain(const layout_tree *t, uint32_t x) {
 /* a child of a flow drawn in its place: one positioned kept in list for its stacking context, one of an effect through
    it, else its flow */
 static void pt_child(PCTX, uint32_t ch, vector<uint32_t> *list) {
-    if (pt_positioned(t, ch)) { push_back(list, ch); return; }
+    if (pt_positioned(t, ch)) { push(list, ch); return; }
     if (pt_in_3d(t, ch)) return;
     if (!pt_plain(t, ch)) { pt_effects(PARGS, ch, 0); return; }
     pt_flow(PARGS, ch, list, 1);
@@ -4917,7 +4892,7 @@ static void pt_table_flow(PCTX, uint32_t b, vector<uint32_t> *list) {
 static void pt_collect(const layout_tree *t, uint32_t b, vector<uint32_t> *later) {
     for (uint32_t ch = t->box[b].first_child; ch; ch = t->box[ch].next) {
         if (pt_positioned(t, ch)) {
-            push_back(later, ch);
+            push(later, ch);
             /* one of z-index auto: what is positioned in it is this context's too (but a clipping one's, its own) */
             if (!pt_context(t, ch) && !t->box[ch].clip && !pt_css_clips(t, ch)) pt_collect(t, ch, later);
             continue;
@@ -4946,7 +4921,6 @@ static void pt_ctx(PCTX, uint32_t b) {
    own height when shorter) */
 static void pt_paint(const layout_tree *t, const net_loader *nt, amb_canvas *c, double oy, double maxh) {
     amb_fonts f = {0};
-    defer(f) { AMB_FONTS_DROP(f); }
     amb_fonts_load(&f);
     /* the web fonts the fragments are set in, each read once */
     vector<uint32_t> webmap;
@@ -4960,8 +4934,8 @@ static void pt_paint(const layout_tree *t, const net_loader *nt, amb_canvas *c, 
         amb_span body = nt->resource[r].body;
         append_range(bytes, (const uint8_t *)bytes_ptr(nt, body), body.len);
         int face = amb_fonts_add(&f, data(bytes), len(bytes));
-        push_back(webmap, r);
-        push_back(webmap, (uint32_t)(face < 0 ? AMB_FACE_SERIF : face));
+        push(webmap, r);
+        push(webmap, (uint32_t)(face < 0 ? AMB_FACE_SERIF : face));
     }
     uint32_t vp = 0;
     for (uint32_t b = 1; b < t->box_len && !vp; b++) if (t->box[b].live && t->box[b].kind == LAYOUT_BOX_KIND_VIEWPORT) vp = b;
@@ -5054,7 +5028,7 @@ static void pt_scale_px(const char *s, size_t n, double z, vector<char> *out) {
             i = u;
             continue;
         }
-        push_back(*out, ch);
+        push(*out, ch);
         i++;
     }
 }
@@ -5236,16 +5210,16 @@ static uint32_t pt_crc(uint32_t crc, const uint8_t *p, size_t n) {
 }
 
 static void pt_be32(vector<uint8_t> *o, uint32_t v) {
-    push_back(o, (uint8_t)(v >> 24));
-    push_back(o, (uint8_t)(v >> 16));
-    push_back(o, (uint8_t)(v >> 8));
-    push_back(o, (uint8_t)v);
+    push(o, (uint8_t)(v >> 24));
+    push(o, (uint8_t)(v >> 16));
+    push(o, (uint8_t)(v >> 8));
+    push(o, (uint8_t)v);
 }
 
 static int pt_chunk(FILE *out, const char *type, const vector<uint8_t> *body) {
     vector<uint8_t> head;
     pt_be32(&head, (uint32_t)len(*body));
-    for (int i = 0; i < 4; i++) push_back(head, (uint8_t)type[i]);
+    for (int i = 0; i < 4; i++) push(head, (uint8_t)type[i]);
     uint32_t crc = pt_crc(0, data(head) + 4, 4);
     crc = pt_crc(crc, data(*body), len(*body));
     vector<uint8_t> tail;
@@ -5259,7 +5233,7 @@ static void pt_bits(vector<uint8_t> *o, uint32_t *acc, int *n, uint32_t v, int k
     *acc |= v << *n;
     *n += k;
     while (*n >= 8) {
-        push_back(o, (uint8_t)(*acc & 0xff));
+        push(o, (uint8_t)(*acc & 0xff));
         *acc >>= 8;
         *n -= 8;
     }
@@ -5287,8 +5261,8 @@ static const uint8_t pt_dext[30] = { 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6
 static void pt_deflate(const vector<uint8_t> *in, vector<uint8_t> *o) {
     uint32_t acc = 0;
     int nb = 0;
-    push_back(o, 0x78);
-    push_back(o, 0x01);
+    push(o, 0x78);
+    push(o, 0x01);
     pt_bits(o, &acc, &nb, 1, 1);
     pt_bits(o, &acc, &nb, 1, 2);
     vector<uint32_t> head;
@@ -5321,7 +5295,7 @@ static void pt_deflate(const vector<uint8_t> *in, vector<uint8_t> *o) {
         i++;
     }
     pt_sym(o, &acc, &nb, 256);
-    if (nb > 0) push_back(o, (uint8_t)(acc & 0xff));
+    if (nb > 0) push(o, (uint8_t)(acc & 0xff));
     /* Adler-32 of the bytes */
     uint32_t a = 1, b = 0;
     for (size_t k = 0; k < n; k++) { a = (a + at(*in, k)) % 65521; b = (b + a) % 65521; }
@@ -5334,11 +5308,11 @@ int amb_png_write(const amb_canvas *c, FILE *out) {
     vector<uint8_t> ihdr;
     pt_be32(&ihdr, c->w);
     pt_be32(&ihdr, c->h);
-    push_back(ihdr, 8);
-    push_back(ihdr, 2);
-    push_back(ihdr, 0);
-    push_back(ihdr, 0);
-    push_back(ihdr, 0);
+    push(ihdr, 8);
+    push(ihdr, 2);
+    push(ihdr, 0);
+    push(ihdr, 0);
+    push(ihdr, 0);
     if (!pt_chunk(out, "IHDR", &ihdr)) return 0;
     /* each row filtered: None, Sub or Up, whichever leaves the smallest sum */
     size_t row = (size_t)c->w * 3;
@@ -5355,10 +5329,10 @@ int amb_png_write(const amb_canvas *c, FILE *out) {
         }
         int ft = sums[1] < sums[0] ? 1 : 0;
         if (sums[2] < sums[ft]) ft = 2;
-        push_back(raw, (uint8_t)ft);
+        push(raw, (uint8_t)ft);
         for (size_t x = 0; x < row; x++) {
             int v = at(c->px, base + x), left = x >= 3 ? at(c->px, base + x - 3) : 0, up = y ? at(c->px, base + x - row) : 0;
-            push_back(raw, (uint8_t)(ft == 0 ? v : ft == 1 ? (v - left) & 0xff : (v - up) & 0xff));
+            push(raw, (uint8_t)(ft == 0 ? v : ft == 1 ? (v - left) & 0xff : (v - up) & 0xff));
         }
     }
     vector<uint8_t> z;

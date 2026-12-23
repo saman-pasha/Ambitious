@@ -10,9 +10,9 @@ taken from a README. Moved on 2026-11-12 to cicilang 0.301 and cocolog 3.62.3
 | | commit | version | built by |
 |---|---|---|---|
 | Cicili | `3ba2ca4` | 3.3.0 | SBCL 2.2.9.debian, from the checkout |
-| ZiguratIP | `2a65f81` | 1.0.2 | `make MODE=Release` — 14 libraries, `parsi`, `parsic`, `ziguratip`, the Parsi objects |
-| cocolog | `bf956d1` | 3.62.3 | `make`, `make schema`, `make modules` — 17 modules |
-| cicilang | `1b5b6e8` | 0.301 | `module/build.sh`, `module/build-llvm.sh` |
+| ZiguratIP | `a535aa9` | 1.0.9 | `make MODE=Release` — 14 libraries, `parsi`, `parsic`, `ziguratip`, the Parsi objects |
+| cocolog | `f395e93` | 4.0.3 | `make`, `make schema`, `make modules` — 17 modules |
+| cicilang | `badc788` | 1.6.195 | `module/build.sh`, `module/build-llvm.sh` |
 | LLVM | — | 18.1.3 | Ubuntu's `llvm-18-dev`, embedded through llvm-c |
 | clang | — | 18.1.3 | Ubuntu's, for the neighbours' native builds and the link |
 
@@ -21,12 +21,12 @@ to them and was GREEN at the end of this run:
 
 ```text
 ok       cicili     .../cicili at 3ba2ca4
-ok       ziguratip  .../ziguratip at 2a65f81
-ok       cocolog    .../cocolog at bf956d1
-ok       cicilang   .../cicilang at 1b5b6e8
-ok       cocolog    cocolog 3.62.3
+ok       ziguratip  .../ZiguratIP at a535aa9
+ok       cocolog    .../cocolog at f395e93
+ok       cicilang   .../cicilang at badc788
+ok       cocolog    cocolog 4.0.3
 ok       cocolog    answers 42
-ok       cicilang   cicilang 0.301 (cocolog 3.62.3; LLVM 18.1.3)
+ok       cicilang   cicilang 1.6.195 (cocolog 4.0.3; LLVM 18.1.3)
 ok       cicilang   builds and runs a ccllib program (--no-kb)
 ok       contracts  the DOM contract validates
 GREEN: the toolchain
@@ -120,6 +120,66 @@ hold to, each a correction:
   may grow (now returned, and written after it).
 
 Every gate was GREEN on 0.301 after these: the eight stages of `make test`.
+
+## The move to 1.6.195
+
+On 2026-12-23 the toolchain moved to its neighbours' heads, in a new container
+built from nothing by `toolchain/bootstrap.sh`: cicilang 1.6.195 (`badc788`,
+216 commits on), cocolog 4.0.3 (`f395e93`, 111) and ZiguratIP 1.0.9
+(`a535aa9`, 7); Cicili stays. `toolchain/check.sh` was GREEN after its own
+program changed `push_back` to `push`. Six of cicilang's changes reached
+Ambitious's sources:
+
+- **ccllib keeps the short names alone** (1.6.138): `push_back` and `pop_back`
+  are `push` and `pop` (2,444 uses in 58 files, renamed by word).
+- **A struct drops the vectors it holds** (1.6.137), at its scope's end, at an
+  assignment over it, and a global's after `main`; a drop by hand of what its
+  scope drops is refused. The thirteen `*_DROP` macros (the VM's, the script
+  host's, a canvas's, the CSSOM's, ...), their 75 `defer`s and the five exit
+  handlers of the static caches went, and with them every place that had to
+  remember one. What a scope does beside dropping stays: the host's defer
+  clears its CSSOM registry (`css_om_reg_clear`), the frames' forgets their
+  drawings. A slot of a static table is reset by an assignment of an empty
+  value (`net_pool[i] = (net_conn){0};`), which drops the old one first.
+- **A name is declared before its use** (1.1.2, finding 43's rule): nine
+  functions called above their definitions have prototypes now, and layout's
+  size of the initial containing block is declared before its first reader.
+- **A name is declared once in a block** (finding 39's rule), and a function's
+  body is its parameters' block, also of those that a macro writes: the global
+  object's makers held two `gp`s, the script host a number and an array both
+  called `nav`, and one of layout's functions a number called `sc` as a
+  parameter of `LCTX` is. Each second one has a name of its own now.
+- **A pointer into a vector is dead after a push** in more places: the checker
+  walks a loop's body again until its state settles, and so refused
+  `for (i = from; i < objs[args].b; i++) js_array_push(…)` in the VM's
+  `OP_REST`. It was no fault in fact (that push moves the arrays' slots and
+  never the objects, which a call taking the whole VM cannot say); the count is
+  read once, before the loop, and both are content. So with a pointer into
+  layout's table of styles handed to a call that takes the table too
+  (`lay_text_pieces`): the style is copied first, as its neighbours do.
+- **clang's warnings are said.** The tree had 20, and has none: two `const`
+  pointers passed where the callee takes a plain one, a trigraph (`??'` in a
+  message is `^`), `/*` inside a comment, and text passed as `uint8_t *`. The
+  interpreter's `switch`, whose spare cases ran past 255 (77 warnings more),
+  names its range (`case OP_NOPS ... 255:`).
+
+And one change costs time: since 1.6.188 a file that uses a macro with `const`
+in it is read again for each of its names, and `src/layout/layout.c` was cut
+off at fifteen minutes. Eight macros say `__const` now, and it compiles in
+102 s (finding 45, with the patch that cures it).
+
+The compiler writes a unit's dependencies as clang does (`-MMD -MP -MF`), so
+the Makefile keeps a `.d` beside each object: a header's edit now rebuilds the
+units that include it, not all fifty.
+
+Findings 20, 37, 38, 39, 41 and 43 are closed, each reduction run again: a
+struct's vectors start empty, `own` as a name is refused by name, an own
+element moved out needs its `move`, a second declaration in a block is
+refused, an embedded store opens under `ulimit -v`, and a call of an undeclared
+function is refused in clang's words. Open still are 31 (a large struct's
+assignment, minutes in LLVM's `-O2`), 40 (`anon` as a name), 42 (a constant
+table's cost: 100,000 elements took 13.7 s) and the wording of 44. Findings 45
+and 46 are new.
 
 ## Findings
 
@@ -856,3 +916,65 @@ neighbours.
     or, failing that, "count is called before it is declared" at the call. Finding 43 is
     the other half: a later function found for a call is not checked against its
     parameters.
+
+45. **A file's compile time grows with the square of its length once a macro that it uses
+    holds a specifier** (since 1.6.188). `dr_macro_holds/2` then has the file's tokens
+    walked with the macros' bodies in place, for a duplicate specifier that a macro writes,
+    and every identifier met asks `dr_file_defs/3` which lines of the file define it. The
+    answer is a walk of all the lines, and only the last name's is kept: identifiers times
+    lines. The reduction, `python3 repro.py 800 > big.c`, then
+    `cicilang -fsyntax-only big.c`:
+
+    ```python
+    import sys
+    n = int(sys.argv[1])
+    print('#define CTX const int *p, int n')
+    for k in range(n):
+        print(f'static int f{k}(CTX) {{\n    int a{k} = p[n], b{k} = p[n + 1];\n    return a{k} * b{k} + n;\n}}')
+    print('int main(void) { int v[2] = { 1, 2 }; return f0(v, 0); }')
+    ```
+
+    | functions | lines | 1.6.195 | 1.6.195 and the patch | 0.301 |
+    |---|---|---|---|---|
+    | 200 | 802 | 2.9 s | 1.3 s | 0.6 s |
+    | 400 | 1,602 | 9.4 s | 3.2 s | 0.8 s |
+    | 800 | 3,202 | 32.7 s | 4.8 s | 1.6 s |
+
+    The cure, tried in a private copy, is `toolchain/cicilang-45.patch`: one walk of the
+    lines keeps every name's definitions, each under a key of its own. It applies to
+    `badc788`, and all 51 of Ambitious's units give the same objects with it, byte for byte.
+
+    Ambitious's own way around it, until a release has the cure: the eight macros that hold
+    `const` in its large files say `__const`, which the walk's gate does not look for and
+    every check reads as `const` (the objects are the same again). CPU time on 1.6.195:
+
+    | unit | lines | `const` | `__const` |
+    |---|---|---|---|
+    | `src/layout/layout.c` | 12,133 | cut off at 900 s | 102 s |
+    | `src/paint/svg.c` | 6,745 | 304 s | 50 s |
+    | `src/js/compile.c` | 5,987 | 258 s | 36 s |
+    | `src/a11y/a11y.c` | 2,555 | 76 s | 27 s |
+    | `src/html/tree.c` | 2,196 | 42 s | 14 s |
+    | `src/paint/shape.c` | 1,740 | 23 s | 10 s |
+
+46. **The borrow check does not see a `const` that a typedef holds**, and refuses a call that
+    it takes when the `const` is written out:
+
+    ```c
+    #include <stdio.h>
+    #include <vector.pl>
+    typedef const vector<int> ints;
+    static int sum(const int *p, ints *v) { return *p + (int)len(*v); }
+    int main(void) {
+        vector<int> v;
+        push(v, 1);
+        printf("%d\n", sum(data(v), &v));
+        return 0;
+    }
+    ```
+
+    gives `a borrow handed to a call that may replace its owner: 'v.data' in call(sum)`.
+    With `const vector<int> *v` for `ints *v`, or with the typedef plain and `const ints *v`,
+    it prints 2. An assignment through such a typedef is refused as it should be, so the
+    type's `const` is known. Asked for: the owner's type resolved before its `const` is
+    looked at.

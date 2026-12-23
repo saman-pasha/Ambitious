@@ -24,17 +24,17 @@ static const char *const kinds[8] = { "none", "headers", "data", "reset", "goawa
 
 static uint32_t get32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 static void put32(vector<uint8_t> *o, uint32_t v) {
-    push_back(o, (uint8_t)(v >> 24));
-    push_back(o, (uint8_t)(v >> 16));
-    push_back(o, (uint8_t)(v >> 8));
-    push_back(o, (uint8_t)v);
+    push(o, (uint8_t)(v >> 24));
+    push(o, (uint8_t)(v >> 16));
+    push(o, (uint8_t)(v >> 8));
+    push(o, (uint8_t)v);
 }
 static void frame(vector<uint8_t> *o, uint32_t len, uint32_t type, uint32_t flags, uint32_t stream) {
-    push_back(o, (uint8_t)(len >> 16));
-    push_back(o, (uint8_t)(len >> 8));
-    push_back(o, (uint8_t)len);
-    push_back(o, (uint8_t)type);
-    push_back(o, (uint8_t)flags);
+    push(o, (uint8_t)(len >> 16));
+    push(o, (uint8_t)(len >> 8));
+    push(o, (uint8_t)len);
+    push(o, (uint8_t)type);
+    push(o, (uint8_t)flags);
     put32(o, stream);
 }
 static void add(vector<hpack_field> *fs, vector<uint8_t> *b, const char *name, const char *value) {
@@ -42,13 +42,12 @@ static void add(vector<hpack_field> *fs, vector<uint8_t> *b, const char *name, c
     append_range(b, name, strlen(name));
     f.value = (uint32_t)len(*b);
     append_range(b, value, strlen(value));
-    push_back(fs, f);
+    push(fs, f);
 }
 
 /* the server's side: its HPACK tables (one to encode its heads, one to decode the
    client's) */
 typedef struct server { hpack_table enc, dec; } server;
-#define SERVER_DROP(s) HPACK_TABLE_DROP((s).enc); HPACK_TABLE_DROP((s).dec)
 
 /* a head the server sends: a header block of "name", "value" pairs, ending at a null
    name, in HEADERS (split over CONTINUATIONs of pieces bytes when pieces is not 0) */
@@ -142,8 +141,8 @@ static void feed(h2_conn *c, server *sv, const vector<uint8_t> *in, int heads) {
 static void settings(vector<uint8_t> *o, const uint32_t *kv, int n) {
     frame(o, (uint32_t)(6 * n), H2_SETTINGS, 0, 0);
     for (int i = 0; i < 2 * n; i += 2) {
-        push_back(o, (uint8_t)(kv[i] >> 8));
-        push_back(o, (uint8_t)kv[i]);
+        push(o, (uint8_t)(kv[i] >> 8));
+        push(o, (uint8_t)kv[i]);
         put32(o, kv[i + 1]);
     }
 }
@@ -169,8 +168,6 @@ static void error_case(const char *title, int open, void (*make)(server *, vecto
     server sv;
     memset(&c, 0, sizeof c);
     memset(&sv, 0, sizeof sv);
-    defer(c) { H2_CONN_DROP(c); }
-    defer(sv) { SERVER_DROP(sv); }
     hpack_init(&sv.enc, 4096);
     hpack_init(&sv.dec, 4096);
     vector<uint8_t> out, in;
@@ -188,22 +185,22 @@ static void error_case(const char *title, int open, void (*make)(server *, vecto
 }
 
 static const char *const ok_head[] = { ":status", "200", "content-type", "text/css", 0 };
-static void e_first(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 8, H2_PING, 0, 0); for (int i = 0; i < 8; i++) push_back(in, 0); }
+static void e_first(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 8, H2_PING, 0, 0); for (int i = 0; i < 8; i++) push(in, 0); }
 static void e_big(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 16385, H2_DATA, 0, 1); }
-static void e_data0(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 1, H2_DATA, 0, 0); push_back(in, 'x'); }
+static void e_data0(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 1, H2_DATA, 0, 0); push(in, 'x'); }
 static void e_even(server *sv, vector<uint8_t> *in) { server_head(sv, in, 2, 0, ok_head, 0); }
 static void e_idle(server *sv, vector<uint8_t> *in) { server_head(sv, in, 9, 0, ok_head, 0); }
-static void e_cont(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 1, H2_CONTINUATION, H2_END_HEADERS, 1); push_back(in, 0x88); }
+static void e_cont(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 1, H2_CONTINUATION, H2_END_HEADERS, 1); push(in, 0x88); }
 static void e_interleave(server *sv, vector<uint8_t> *in) {
     (void)sv;
     frame(in, 1, H2_HEADERS, 0, 1);
-    push_back(in, 0x88);
+    push(in, 0x88);
     frame(in, 8, H2_PING, 0, 0);
-    for (int i = 0; i < 8; i++) push_back(in, 0);
+    for (int i = 0; i < 8; i++) push(in, 0);
 }
-static void e_push(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 5, H2_PUSH_PROMISE, H2_END_HEADERS, 1); put32(in, 2); push_back(in, 0x88); }
+static void e_push(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 5, H2_PUSH_PROMISE, H2_END_HEADERS, 1); put32(in, 2); push(in, 0x88); }
 static void e_set1(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 0, H2_SETTINGS, 0, 1); }
-static void e_set7(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 7, H2_SETTINGS, 0, 0); for (int i = 0; i < 7; i++) push_back(in, 0); }
+static void e_set7(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 7, H2_SETTINGS, 0, 0); for (int i = 0; i < 7; i++) push(in, 0); }
 static void e_push2(server *sv, vector<uint8_t> *in) { (void)sv; static const uint32_t kv[2] = { 2, 2 }; settings(in, kv, 1); }
 static void e_window(server *sv, vector<uint8_t> *in) { (void)sv; static const uint32_t kv[2] = { 4, 0x80000000u }; settings(in, kv, 1); }
 static void e_frame(server *sv, vector<uint8_t> *in) { (void)sv; static const uint32_t kv[2] = { 5, 100 }; settings(in, kv, 1); }
@@ -212,14 +209,14 @@ static void e_wu_over(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 4, 
 static void e_pad(server *sv, vector<uint8_t> *in) {
     server_head(sv, in, 1, 0, ok_head, 0);
     frame(in, 3, H2_DATA, H2_PADDED, 1);
-    push_back(in, 3);
-    push_back(in, 'a');
-    push_back(in, 'b');
+    push(in, 3);
+    push(in, 'a');
+    push(in, 'b');
 }
-static void e_hpack(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 2, H2_HEADERS, H2_END_HEADERS, 1); push_back(in, 0x80); push_back(in, 0x80); }
-static void e_rst3(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 3, H2_RST_STREAM, 0, 1); for (int i = 0; i < 3; i++) push_back(in, 0); }
+static void e_hpack(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 2, H2_HEADERS, H2_END_HEADERS, 1); push(in, 0x80); push(in, 0x80); }
+static void e_rst3(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 3, H2_RST_STREAM, 0, 1); for (int i = 0; i < 3; i++) push(in, 0); }
 static void e_goaway1(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 8, H2_GOAWAY, 0, 1); put32(in, 0); put32(in, 0); }
-static void e_ping7(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 7, H2_PING, 0, 0); for (int i = 0; i < 7; i++) push_back(in, 0); }
+static void e_ping7(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 7, H2_PING, 0, 0); for (int i = 0; i < 7; i++) push(in, 0); }
 /* stream errors */
 static void e_upper(server *sv, vector<uint8_t> *in) {
     static const char *const h[] = { ":status", "200", "Content-Type", "text/css", 0 };
@@ -261,16 +258,16 @@ static void e_101(server *sv, vector<uint8_t> *in) {
     static const char *const h[] = { ":status", "101", 0 };
     server_head(sv, in, 1, 0, h, 0);
 }
-static void e_nohead(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 2, H2_DATA, 0, 1); push_back(in, 'h'); push_back(in, 'i'); }
+static void e_nohead(server *sv, vector<uint8_t> *in) { (void)sv; frame(in, 2, H2_DATA, 0, 1); push(in, 'h'); push(in, 'i'); }
 static void e_after(server *sv, vector<uint8_t> *in) {
     static const char *const h[] = { ":status", "200", 0 };
     server_head(sv, in, 1, 0, h, 0);
     frame(in, 2, H2_DATA, H2_END_STREAM, 1);
-    push_back(in, 'h');
-    push_back(in, 'i');
+    push(in, 'h');
+    push(in, 'i');
     frame(in, 2, H2_DATA, 0, 1);
-    push_back(in, 'h');
-    push_back(in, 'i');
+    push(in, 'h');
+    push(in, 'i');
 }
 static void e_trailers(server *sv, vector<uint8_t> *in) {
     static const char *const h[] = { ":status", "200", 0 };
@@ -298,8 +295,6 @@ int main(void) {
     server sv;
     memset(&c, 0, sizeof c);
     memset(&sv, 0, sizeof sv);
-    defer(c) { H2_CONN_DROP(c); }
-    defer(sv) { SERVER_DROP(sv); }
     hpack_init(&sv.enc, 4096);
     hpack_init(&sv.dec, 8192);   /* the table the server's SETTINGS will offer */
     vector<uint8_t> out;
@@ -338,19 +333,19 @@ int main(void) {
         hpack_encode(&sv.enc, data(fs), len(fs), data(b), HPACK_INDEX_ALL, 1, &block);
         size_t n = len(block), k1 = n / 3, k2 = n / 3;
         frame(&in, (uint32_t)(1 + 5 + k1 + 4), H2_HEADERS, H2_PADDED | H2_PRIORITY_FLAG, 1);
-        push_back(in, 4);
+        push(in, 4);
         put32(&in, 0);
-        push_back(in, 15);
+        push(in, 15);
         append_range(in, data(block), k1);
-        for (int i = 0; i < 4; i++) push_back(in, 0);
+        for (int i = 0; i < 4; i++) push(in, 0);
         frame(&in, (uint32_t)k2, H2_CONTINUATION, 0, 1);
         append_range(in, data(block) + k1, k2);
         frame(&in, (uint32_t)(n - k1 - k2), H2_CONTINUATION, H2_END_HEADERS, 1);
         append_range(in, data(block) + k1 + k2, n - k1 - k2);
         frame(&in, 1 + 11 + 5, H2_DATA, H2_PADDED | H2_END_STREAM, 1);
-        push_back(in, 5);
+        push(in, 5);
         append_range(in, "<p>hello</p", 11);
-        for (int i = 0; i < 5; i++) push_back(in, 0);
+        for (int i = 0; i < 5; i++) push(in, 0);
         feed(&c, &sv, &in, 1);
     }
     printf("== stream 3: a 103, then its head, DATA in three pieces, trailers\n");
@@ -427,8 +422,6 @@ int main(void) {
         server s2;
         memset(&d, 0, sizeof d);
         memset(&s2, 0, sizeof s2);
-        defer(d) { H2_CONN_DROP(d); }
-        defer(s2) { SERVER_DROP(s2); }
         hpack_init(&s2.enc, 4096);
         hpack_init(&s2.dec, 4096);
         vector<uint8_t> o, i2;
@@ -510,8 +503,6 @@ int main(void) {
             server s2;
             memset(&d, 0, sizeof d);
             memset(&s2, 0, sizeof s2);
-            defer(d) { H2_CONN_DROP(d); }
-            defer(s2) { SERVER_DROP(s2); }
             hpack_init(&s2.enc, 4096);
             hpack_init(&s2.dec, 4096);
             vector<uint8_t> o, i2;

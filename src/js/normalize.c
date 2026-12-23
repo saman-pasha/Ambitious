@@ -68,9 +68,9 @@ static uint32_t nm_find(const uint32_t *t, uint32_t n, uint32_t c, uint32_t *at)
 static void nm_decompose(uint32_t c, int compat, vector<uint32_t> *out) {
     if (c - NM_SBASE < NM_SCOUNT) {
         uint32_t s = c - NM_SBASE;
-        push_back(*out, NM_LBASE + s / NM_NCOUNT);
-        push_back(*out, NM_VBASE + (s % NM_NCOUNT) / NM_TCOUNT);
-        if (s % NM_TCOUNT) push_back(*out, NM_TBASE + s % NM_TCOUNT);
+        push(*out, NM_LBASE + s / NM_NCOUNT);
+        push(*out, NM_VBASE + (s % NM_NCOUNT) / NM_TCOUNT);
+        if (s % NM_TCOUNT) push(*out, NM_TBASE + s % NM_TCOUNT);
         return;
     }
     uint32_t at = 0, l = 0;
@@ -78,8 +78,8 @@ static void nm_decompose(uint32_t c, int compat, vector<uint32_t> *out) {
         if (compat) l = nm_find(uni_nfkd, UNI_NFKD_N, c, &at);
         if (!l && c >= 0xC0) l = nm_find(uni_nfd, UNI_NFD_N, c, &at);
     }
-    if (!l) { push_back(*out, c); return; }
-    for (uint32_t k = 0; k < l; k++) push_back(*out, uni_dec[at + k]);
+    if (!l) { push(*out, c); return; }
+    for (uint32_t k = 0; k < l; k++) push(*out, uni_dec[at + k]);
 }
 
 /* the primary composite of a then b, 0 for none (Hangul's by their arithmetic) */
@@ -170,7 +170,7 @@ jv js_str_normalize(js_vm *vm, uint32_t s, jv formv) {
                 c = 0x10000 + ((c - 0xD800) << 10) + (src[i + 1] - 0xDC00u);
                 i++;
             }
-            if (c < 0xA0) push_back(d, c);
+            if (c < 0xA0) push(d, c);
             else nm_decompose(c, compat, &d);
         }
     }
@@ -206,8 +206,8 @@ jv js_str_normalize(js_vm *vm, uint32_t s, jv formv) {
     }
     for (uint32_t i = 0; i < m; i++) {
         uint32_t c = d[i];
-        if (c >= 0x10000) { push_back(u, (uint16_t)(0xD800 + ((c - 0x10000) >> 10))); push_back(u, (uint16_t)(0xDC00 + ((c - 0x10000) & 0x3FF))); }
-        else push_back(u, (uint16_t)c);
+        if (c >= 0x10000) { push(u, (uint16_t)(0xD800 + ((c - 0x10000) >> 10))); push(u, (uint16_t)(0xDC00 + ((c - 0x10000) & 0x3FF))); }
+        else push(u, (uint16_t)c);
     }
     return jv_str(js_str_new(vm, data(u), len(u)));
 }

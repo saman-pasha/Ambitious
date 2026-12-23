@@ -122,8 +122,8 @@ int main(void) {
         vector<uint32_t> cps;
         vector<uint8_t> sty;
         for (size_t k = 0; k < lb_len[c]; k++) {
-            push_back(cps, lb_cps[off + k]);
-            push_back(sty, 0);
+            push(cps, lb_cps[off + k]);
+            push(sty, 0);
         }
         off += lb_len[c];
         printf("case %d:", c);
@@ -146,7 +146,7 @@ int main(void) {
             s.shy = lb_cfg[g][3];
             s.wrap = 1;
             vector<amb_lbstyle> styles;
-            push_back(styles, s);
+            push(styles, s);
             vector<uint8_t> out;
             amb_line_breaks(&cps, &sty, &styles, &out);
             char what[64];

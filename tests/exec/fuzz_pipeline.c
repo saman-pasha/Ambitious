@@ -54,10 +54,10 @@ static void gen(vector<char> *out, int depth) {
             append_range(out, open, (size_t)on);
             for (uint32_t a = rnd(3); a > 0; a--) {
                 size_t ai = rnd(sizeof attrs / sizeof attrs[0]);
-                push_back(out, ' ');
+                push(out, ' ');
                 append_range(out, attrs[ai], strlen(attrs[ai]));
             }
-            push_back(out, '>');
+            push(out, '>');
             gen(out, depth + 1);
             if (rnd(5)) {
                 size_t ct = rnd(10) ? tg : rnd(sizeof tags / sizeof tags[0]);
@@ -70,7 +70,7 @@ static void gen(vector<char> *out, int depth) {
             append_range(out, sheets[si], strlen(sheets[si]));
             if (rnd(4)) append_range(out, "</style>", 8);
         } else {
-            for (uint32_t b = rnd(12); b > 0; b--) push_back(out, (char)(rnd(256)));
+            for (uint32_t b = rnd(12); b > 0; b--) push(out, (char)(rnd(256)));
         }
     }
 }
@@ -101,7 +101,6 @@ int main(void) {
         layout_run(&lt, &d, &st, 0, 400 + rnd(500), 300);
         a11y_build(&ax, &d, &st);
         amb_canvas c = {0};
-        defer(c) { AMB_CANVAS_DROP(c); }
         amb_paint(&lt, 0, &c);
         dom_export(&d, sink);
         html_export(&p, sink);

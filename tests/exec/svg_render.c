@@ -343,7 +343,6 @@ int main(void) {
     }
     for (size_t i = 0; i < sizeof bad_images / sizeof bad_images[0]; i++) {
         amb_canvas c = {0};
-        defer(c) { AMB_CANVAS_DROP(c); }
         c.w = 10;
         c.h = 10;
         c.cx1 = 10;

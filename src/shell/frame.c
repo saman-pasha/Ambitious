@@ -88,7 +88,7 @@ static void fr_attr_text(const dom_document *d, uint32_t at_, vector<char> *out,
         while (b > a && (t[b - 1] == ' ' || t[b - 1] == '\t' || t[b - 1] == '\n' || t[b - 1] == '\r' || t[b - 1] == '\f')) b--;
     }
     append_range(*out, t + a, b - a);
-    push_back(*out, 0);
+    push(*out, 0);
 }
 
 /* the next node after x in tree order under the document (not into a template's contents) */
@@ -253,7 +253,7 @@ static void fr_env(const amb_frames *fs, uint32_t k, double W, double H) {
 /* frame k's scroll bars in its viewport W x H, its document styled in st: laid out (in
    stores of this call's) without the room they take, then again with it, until they hold;
    the scroll extent of the last layout, which the bars found were laid out with */
-static void fr_fit(amb_frames *fs, uint32_t k, const css_style *st, double W, double H) {
+static void fr_fit(amb_frames *fs, uint32_t k, css_style *st, double W, double H) {
     uint32_t i = k - 1, id = k + 1;
     amb_frame_info *fi = &fs->info[i];
     int barless = fs->tab.f[k].state == SH_FRAME_FAILED || fi->sbno;
@@ -552,7 +552,7 @@ static void fr_children(amb_frames *fs, FR_CX, uint32_t pk, const layout_tree *p
     if (pk) {
         dom_document *pd = &fs->d[pk - 1];
         if (pd->node_len > 1)
-            for (uint32_t x = pd->node[1].first_child; x; x = fr_next(pd, x)) if (fr_is_iframe(pd, x)) push_back(xs, x);
+            for (uint32_t x = pd->node[1].first_child; x; x = fr_next(pd, x)) if (fr_is_iframe(pd, x)) push(xs, x);
         for (size_t q = 0; q < len(xs); q++) {
             if (fs->tab.n >= SCRIPT_FRAMES) return;
             uint32_t k = ++fs->tab.n;
@@ -562,7 +562,7 @@ static void fr_children(amb_frames *fs, FR_CX, uint32_t pk, const layout_tree *p
     }
     dom_document *pd = td;
     if (pd->node_len > 1)
-        for (uint32_t x = pd->node[1].first_child; x; x = fr_next(pd, x)) if (fr_is_iframe(pd, x)) push_back(xs, x);
+        for (uint32_t x = pd->node[1].first_child; x; x = fr_next(pd, x)) if (fr_is_iframe(pd, x)) push(xs, x);
     for (size_t q = 0; q < len(xs); q++) {
         if (fs->tab.n >= SCRIPT_FRAMES) return;
         uint32_t k = ++fs->tab.n;
@@ -713,7 +713,6 @@ static void fr_draw(amb_frames *fs, uint32_t k, uint32_t under, int transparent,
     uint32_t was = vp ? lt->box[vp].background : 0;
     if (vp && transparent) lt->box[vp].background = under;
     amb_canvas c = {0};
-    defer(c) { AMB_CANVAS_DROP(c); }
     if (fs->tab.f[k].state != SH_FRAME_FAILED && fi->vh >= 1 && fi->vw >= 1) amb_paint_view(lt, &fs->nt[i], &c, 0, fi->vh);
     if (vp) lt->box[vp].background = was;
     uint32_t W = (uint32_t)fi->w, H = (uint32_t)fi->h;
@@ -755,9 +754,7 @@ void amb_frames_paint(amb_frames *fs, const css_style *st) {
         int iframe_dark = fr_scheme_dark(pk ? &fs->st[pk - 1] : st, fs->tab.f[k].iframe);
         int transparent = fs->tab.f[k].state == SH_FRAME_FAILED || iframe_dark == (int)fi->scheme_dark;
         amb_canvas b = {0};
-        defer(b) { AMB_CANVAS_DROP(b); }
         amb_canvas w = {0};
-        defer(w) { AMB_CANVAS_DROP(w); }
         /* a root (or body) of an opaque background covers the canvas: one drawing is both */
         if (transparent && !fr_opaque_root(&fs->lt[k - 1])) {
             fr_draw(fs, k, 0x000000ffu, 1, &b);
@@ -813,11 +810,11 @@ static void fr_path(const amb_frames *fs, const dom_document *top, uint32_t k, v
     if (!k) return;
     uint32_t pk = fs->tab.f[k].parent;
     fr_path(fs, top, pk, out);
-    if (len(*out)) push_back(*out, '/');
+    if (len(*out)) push(*out, '/');
     const dom_document *pd = pk ? &fs->d[pk - 1] : top;
     uint32_t x = fs->tab.f[k].iframe, a = x < pd->node_len ? fr_attr(pd, x, "id") : 0;
     if (a) append_range(*out, text_ptr(pd, pd->attr[a].value), pd->attr[a].value.len);
-    else push_back(*out, '?');
+    else push(*out, '?');
 }
 
 /* whether the node n has a box of its own in t (a block, an atomic inline ...: not an inline

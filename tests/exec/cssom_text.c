@@ -22,7 +22,6 @@ int main(void) {
     char line[8192];
     css_om m;
     memset(&m, 0, sizeof m);
-    defer(m) { CSS_OM_DROP(m); }
     while (fgets(line, sizeof line, f)) {
         size_t n = strlen(line);
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) line[--n] = 0;
@@ -33,7 +32,7 @@ int main(void) {
             for (uint32_t i = 0; i < css_om_count(&m, s, 0); i++) {
                 vector<char> t;
                 css_om_rule_text(&m, css_om_at(&m, s, 0, i), &t);
-                push_back(t, 0);
+                push(t, 0);
                 printf("  %u: %s\n", i, data(t));
             }
         } else if (!strncmp(line, "rule: ", 6)) {
@@ -42,7 +41,7 @@ int main(void) {
             int e = css_om_insert(&m, s, 0, 0, line + 6, n - 6, 0, &r);
             vector<char> t;
             if (!e) css_om_rule_text(&m, r, &t);
-            push_back(t, 0);
+            push(t, 0);
             printf("%s -> %s %s\n", line, e ? "ERR" : "0", data(t));
         } else if (!strncmp(line, "decl: ", 6)) {
             css_om_dl dl;
@@ -50,19 +49,18 @@ int main(void) {
             css_om_parse_decls(&dl, line + 6, n - 6, CSS_OM_B_STYLE);
             vector<char> t;
             css_om_decls_text(&dl, CSS_OM_B_STYLE, &t);
-            push_back(t, 0);
+            push(t, 0);
             printf("%s -> \"%s\" [", line, data(t));
             for (uint32_t i = 0; i < css_om_decl_count(&dl); i++) {
                 vector<char> nm, v;
                 css_om_decl_name(&dl, i, &nm);
                 css_om_get(&dl, CSS_OM_B_STYLE, data(nm), len(nm), &v);
                 int imp = css_om_important(&dl, CSS_OM_B_STYLE, data(nm), len(nm));
-                push_back(nm, 0);
-                push_back(v, 0);
+                push(nm, 0);
+                push(v, 0);
                 printf("%s%s=%s%s", i ? "; " : "", data(nm), data(v), imp ? "!" : "");
             }
             printf("]\n");
-            CSS_OM_DL_DROP(dl);
         }
     }
     return 0;

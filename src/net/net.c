@@ -618,9 +618,9 @@ static int net_proxy_for(const net_url *u, net_proxy_t *px, char *why, size_t ca
             vector<char> cred;
             for (size_t i = 0; i + 1 < at; i++) {
                 if (a[i] == '%' && i + 2 < at - 1 && net_hexval(a[i + 1]) >= 0 && net_hexval(a[i + 2]) >= 0) {
-                    push_back(cred, (char)(net_hexval(a[i + 1]) * 16 + net_hexval(a[i + 2])));
+                    push(cred, (char)(net_hexval(a[i + 1]) * 16 + net_hexval(a[i + 2])));
                     i += 2;
-                } else push_back(cred, a[i]);
+                } else push(cred, a[i]);
             }
             net_base64_encode(data(cred), len(cred), px->auth, sizeof px->auth);
         }
@@ -646,9 +646,9 @@ static void net_percent_decode(const char *s, size_t n, vector<char> *out) {
     for (size_t i = 0; i < n; i++) {
         if (s[i] == '%' && i + 2 < n) {
             int a = net_hexval(s[i + 1]), b = net_hexval(s[i + 2]);
-            if (a >= 0 && b >= 0) { push_back(out, (char)(a * 16 + b)); i += 2; continue; }
+            if (a >= 0 && b >= 0) { push(out, (char)(a * 16 + b)); i += 2; continue; }
         }
-        push_back(out, s[i]);
+        push(out, s[i]);
     }
 }
 static int net_b64(char c) {
@@ -667,7 +667,7 @@ static void net_base64_decode(const char *s, size_t n, vector<char> *out) {
         if (v < 0) continue;
         acc = acc << 6 | (uint32_t)v;
         bits += 6;
-        if (bits >= 8) { bits -= 8; push_back(out, (char)(acc >> bits & 0xff)); }
+        if (bits >= 8) { bits -= 8; push(out, (char)(acc >> bits & 0xff)); }
     }
 }
 
@@ -717,7 +717,7 @@ static void net_image_size(const vector<char> *b, uint32_t *w, uint32_t *h) {
 static net_outcome net_get_file(const net_url *u, vector<char> *body, char *type, size_t tcap, char *why, size_t wcap) {
     vector<char> path;
     net_percent_decode(u->path, strlen(u->path), &path);
-    push_back(path, 0);
+    push(path, 0);
     own FILE *f = fopen(data(path), "rb");
     if (!f) { snprintf(why, wcap, "%s", strerror(errno)); return NET_OUTCOME_NO_SUCH_FILE; }
     defer(f) { fclose(f); }
@@ -1354,7 +1354,7 @@ static void net_cookie_header(net_loader *l, const net_url *u, int same, uint32_
         if (!net_path_match(u->path, cp, strlen(cp))) continue;
         if (l->cookie[c].secure && !secure) continue;
         if (l->cookie[c].same_site != NET_SAME_SITE_NO_RESTRICTION && !same) continue;
-        push_back(pick, c);
+        push(pick, c);
     }
     if (len(pick) == 0) return;
     /* longest path first, then the oldest, then the first made (an insertion sort: a request's few) */
@@ -1376,7 +1376,7 @@ static void net_cookie_header(net_loader *l, const net_url *u, int same, uint32_
         uint32_t c = pick[k];
         if (k) append_range(out, "; ", 2);
         amb_span nm = l->cookie[c].name, v = l->cookie[c].value;
-        if (nm.len) { append_range(out, text_ptr(l, nm), nm.len); push_back(out, '='); }
+        if (nm.len) { append_range(out, text_ptr(l, nm), nm.len); push(out, '='); }
         if (v.len) append_range(out, text_ptr(l, v), v.len);
         l->cookie[c].seen = 1;
         int had = 0;
@@ -1945,8 +1945,7 @@ static const char *net_dict_dest(net_kind kind) {
 
 /* a dictionary's place freed */
 static void net_dict_forget(int k) {
-    vector_uint8_t_drop(&net_dicts[k].bytes);
-    memset(&net_dicts[k], 0, sizeof net_dicts[k]);
+    net_dicts[k] = (net_dictionary){0};
 }
 
 /* a dictionary's SHA-256 as hex, and as Available-Dictionary writes it */
@@ -1969,10 +1968,10 @@ static void net_dict_field_write(const net_dict_field *f, char *out, size_t cap)
     vector<char> o;
     append_range(o, "match=\"", 7);
     for (size_t i = 0; f->match[i]; i++) {
-        if (f->match[i] == '"' || f->match[i] == '\\') push_back(o, '\\');
-        push_back(o, f->match[i]);
+        if (f->match[i] == '"' || f->match[i] == '\\') push(o, '\\');
+        push(o, f->match[i]);
     }
-    push_back(o, '"');
+    push(o, '"');
     if (f->has_dest) {
         append_range(o, ", match-dest=(", 14);
         size_t a = 0, n = strlen(f->dest);
@@ -1980,25 +1979,25 @@ static void net_dict_field_write(const net_dict_field *f, char *out, size_t cap)
         while (a < n) {
             size_t b = a;
             while (b < n && f->dest[b] != '\n') b++;
-            if (!first) push_back(o, ' ');
+            if (!first) push(o, ' ');
             first = 0;
-            push_back(o, '"');
+            push(o, '"');
             for (size_t i = a; i < b; i++) {
-                if (f->dest[i] == '"' || f->dest[i] == '\\') push_back(o, '\\');
-                push_back(o, f->dest[i]);
+                if (f->dest[i] == '"' || f->dest[i] == '\\') push(o, '\\');
+                push(o, f->dest[i]);
             }
-            push_back(o, '"');
+            push(o, '"');
             a = b + 1;
         }
-        push_back(o, ')');
+        push(o, ')');
     }
     if (f->id[0]) {
         append_range(o, ", id=\"", 6);
         for (size_t i = 0; f->id[i]; i++) {
-            if (f->id[i] == '"' || f->id[i] == '\\') push_back(o, '\\');
-            push_back(o, f->id[i]);
+            if (f->id[i] == '"' || f->id[i] == '\\') push(o, '\\');
+            push(o, f->id[i]);
         }
-        push_back(o, '"');
+        push(o, '"');
     }
     snprintf(out, cap, "%.*s", (int)len(o), data(o));
 }
@@ -2457,10 +2456,7 @@ static void net_conn_close(int i) {
     }
     net_pool_ssl[i] = 0;
     if (net_pool[i].state != NC_FREE && net_pool[i].fd >= 0) close(net_pool[i].fd);
-    vector_uint8_t_drop(&net_pool[i].in);
-    vector_uint8_t_drop(&net_pool[i].out);
-    H2_CONN_DROP(net_pool[i].h);
-    memset(&net_pool[i], 0, sizeof net_pool[i]);
+    net_pool[i] = (net_conn){0};
     net_pool[i].fd = -1;
     net_pool[i].busy = -1;
     net_pool[i].peer = -1;
@@ -2880,7 +2876,7 @@ static int net_conn_read(int i) {
             ERR_clear_error();
             int r = SSL_read(net_pool_ssl[i], buf, (int)sizeof buf);
             if (r > 0) {
-                append_range(c->in, buf, (size_t)r);
+                append_range(c->in, (const uint8_t *)buf, (size_t)r);
                 c->touched = net_ms();
                 continue;
             }
@@ -2895,7 +2891,7 @@ static int net_conn_read(int i) {
         }
         ssize_t k = recv(c->fd, buf, sizeof buf, 0);
         if (k > 0) {
-            append_range(c->in, buf, (size_t)k);
+            append_range(c->in, (const uint8_t *)buf, (size_t)k);
             c->touched = net_ms();
             continue;
         }
@@ -3004,7 +3000,7 @@ static void net_piece_add(net_job *j, vector<net_piece> *pieces, vector<char> *a
     net_piece pc = { len(*arena), n, -1 };
     append_range(arena, p, n);
     int32_t at = (int32_t)len(*pieces);
-    push_back(pieces, pc);
+    push(pieces, pc);
     if (j->x_last >= 0) (*pieces)[j->x_last].next = at;
     else j->x_first = at;
     j->x_last = at;
@@ -3031,6 +3027,7 @@ static void net_job_fail(net_job *j, net_outcome o, const char *why) {
     j->x_state = X_DONE;
 }
 
+static void net_job_misdirected(net_job *j);
 /* the response of the HTTP/1.1 connection's job, read as far as it has come: when whole,
    parsed (net_parse_response) into the job, the connection idle again when it may carry
    another; closed, the connection closed under it. A request on a connection used before
@@ -3123,14 +3120,14 @@ static void net_h2_fields(const net_job *j, const vector<char> *arena, vector<hp
     static const char *const pseudo[4] = { ":method", ":authority", ":scheme", ":path" };
     for (int k = 0; k < 4; k++) {
         hpack_field f = { (uint32_t)len(*fb), (uint32_t)strlen(pseudo[k]), 0, 0, 0 };
-        append_range(fb, pseudo[k], strlen(pseudo[k]));
+        append_range(fb, (const uint8_t *)pseudo[k], strlen(pseudo[k]));
         f.value = (uint32_t)len(*fb);
-        if (k == 0) append_range(fb, j->meth, strlen(j->meth));
-        else if (k == 1) append_range(fb, j->x_authority, strlen(j->x_authority));
-        else if (k == 2) append_range(fb, "https", 5);
-        else append_range(fb, data(*arena) + j->x_target, j->x_target_n);
+        if (k == 0) append_range(fb, (const uint8_t *)j->meth, strlen(j->meth));
+        else if (k == 1) append_range(fb, (const uint8_t *)j->x_authority, strlen(j->x_authority));
+        else if (k == 2) append_range(fb, (const uint8_t *)"https", 5);
+        else append_range(fb, (const uint8_t *)data(*arena) + j->x_target, j->x_target_n);
         f.vlen = (uint32_t)(len(*fb) - f.value);
-        push_back(fs, f);
+        push(fs, f);
     }
     const char *s = data(*arena) + j->x_lines;
     size_t n = j->x_lines_n, i = 0;
@@ -3156,11 +3153,11 @@ static void net_h2_fields(const net_job *j, const vector<char> *arena, vector<hp
                     while (b < vb && s[b] != ';') b++;
                 }
                 hpack_field f = { (uint32_t)len(*fb), (uint32_t)(c - i), 0, 0, 0 };
-                for (size_t q = i; q < c; q++) push_back(fb, (uint8_t)net_lower(s[q]));
+                for (size_t q = i; q < c; q++) push(fb, (uint8_t)net_lower(s[q]));
                 f.value = (uint32_t)len(*fb);
-                append_range(fb, s + a, b - a);
+                append_range(fb, (const uint8_t *)s + a, b - a);
                 f.vlen = (uint32_t)(b - a);
-                push_back(fs, f);
+                push(fs, f);
                 if (b >= vb) break;
                 a = b + 1;
                 if (a < vb && s[a] == ' ') a++;
@@ -3175,10 +3172,10 @@ static void net_h2_fields(const net_job *j, const vector<char> *arena, vector<hp
     else if (j->incremental) snprintf(pv, sizeof pv, "i");
     if (pv[0]) {
         hpack_field f = { (uint32_t)len(*fb), 8, 0, (uint32_t)strlen(pv), 0 };
-        append_range(fb, "priority", 8);
+        append_range(fb, (const uint8_t *)"priority", 8);
         f.value = (uint32_t)len(*fb);
-        append_range(fb, pv, strlen(pv));
-        push_back(fs, f);
+        append_range(fb, (const uint8_t *)pv, strlen(pv));
+        push(fs, f);
     }
 }
 
@@ -3367,7 +3364,7 @@ static void net_attach(int i, int k, vector<net_job> *jobs, vector<char> *arena)
     } else {
         j->x_reused = c->served > 0;
         c->busy = k;
-        append_range(c->out, data(*arena) + j->x_req, j->x_req_n);
+        append_range(c->out, (const uint8_t *)data(*arena) + j->x_req, j->x_req_n);
     }
     net_route_of(c, j);
     c->touched = net_ms();
@@ -3528,7 +3525,7 @@ static void net_conn_step(int i, vector<net_job> *jobs, vector<char> *arena, vec
             char req[1400];
             int n = snprintf(req, sizeof req, "CONNECT %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: Ambitious/0.1\r\n%s%s%s\r\n", c->target, c->target,
                              c->auth[0] ? "Proxy-Authorization: Basic " : "", c->auth, c->auth[0] ? "\r\n" : "");
-            if (n > 0 && (size_t)n < sizeof req) append_range(c->out, req, (size_t)n);
+            if (n > 0 && (size_t)n < sizeof req) append_range(c->out, (const uint8_t *)req, (size_t)n);
             c->state = NC_TUNNEL;
         } else if (c->tls) {
             if (!net_tls_begin(i, t)) {
@@ -3740,13 +3737,13 @@ static void net_request_build(net_job *j, const net_url *page, const char *cooki
     whole[0] = 0;
     if (j->x_via && !j->x_https) snprintf(whole, sizeof whole, "%s://%s", u->scheme, j->x_authority);
     append_range(req, j->meth, strlen(j->meth));
-    push_back(req, ' ');
+    push(req, ' ');
     size_t target = len(req);
     append_range(req, whole, strlen(whole));
     size_t path = len(req);
     append_range(req, u->path, strlen(u->path));
     if (u->has_query) {
-        push_back(req, '?');
+        push(req, '?');
         append_range(req, u->query, strlen(u->query));
     }
     size_t target_end = len(req);
@@ -3806,12 +3803,12 @@ static void net_request_build(net_job *j, const net_url *page, const char *cooki
         if (j->dict_id[0]) {
             char idv[1100];
             vector<char> q;
-            push_back(q, '"');
+            push(q, '"');
             for (size_t i = 0; j->dict_id[i]; i++) {
-                if (j->dict_id[i] == '"' || j->dict_id[i] == '\\') push_back(q, '\\');
-                push_back(q, j->dict_id[i]);
+                if (j->dict_id[i] == '"' || j->dict_id[i] == '\\') push(q, '\\');
+                push(q, j->dict_id[i]);
             }
-            push_back(q, '"');
+            push(q, '"');
             snprintf(idv, sizeof idv, "%.*s", (int)len(q), data(q));
             net_line(&req, "Dictionary-ID", idv);
         }
@@ -4137,7 +4134,7 @@ static void net_job_record(net_loader *l, net_job *j, const net_url *page, const
 /* a fetch begun, its record made: its URL parsed (one that is not a URL recorded so at
    once), the caller's body and header lines kept in the arena, its priority Chromium's for
    its kind (a part's priority may be set after). The job is made in its place, zeroed by
-   resize: a net_job passed by value (push_back) is a copy of 45 KB that the optimizer
+   resize: a net_job passed by value (push) is a copy of 45 KB that the optimizer
    takes minutes and gigabytes over (toolchain/REPORT.md, finding 31) */
 static void net_job_new(net_loader *l, vector<net_job> *jobs, vector<char> *arena, const char *url, net_kind kind, uint32_t from, dom_node_h elem,
                         const char *method, const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n, int nav) {
@@ -5024,7 +5021,7 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                     }
                 }
             }
-            push_back(parts, pt);
+            push(parts, pt);
         } else if (kind == NET_KIND_IMAGE && (a || srcset || in_picture)) {
             /* an img whose src is empty, or which uses srcset or picture (a srcset attribute, a
                picture parent) with no source chosen and no src: its request is broken at once

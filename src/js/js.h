@@ -356,7 +356,7 @@ typedef struct js_listener { uint32_t target, type, fn, capture, once, live, att
 /* the page the VM runs in, while a page's script runs (src/script/script.c): its stores */
 struct js_host;
 
-/* the VM. Its owner drops its vectors (JS_VM_DROP): a struct's are not autodropped */
+/* the VM, its vectors dropped with it at its scope's end */
 typedef struct js_vm {
     vector<js_obj> objs;
     vector<uint64_t> slots;                 /* every object's slots and every array's elements */
@@ -501,22 +501,6 @@ typedef struct js_vm {
     uint32_t nstab, ntabs;
 } js_vm;
 
-#define JS_VM_DROP(v) vector_js_obj_drop(&(v).objs); vector_uint64_t_drop(&(v).slots); vector_js_shape_drop(&(v).shapes); \
-    vector_uint32_t_drop(&(v).trans); vector_uint32_t_drop(&(v).roots); vector_uint16_t_drop(&(v).units); vector_js_str_drop(&(v).strs); \
-    vector_uint32_t_drop(&(v).atom_slots); vector_js_func_drop(&(v).funcs); vector_uint8_t_drop(&(v).code); vector_uint64_t_drop(&(v).consts); \
-    vector_js_ic_drop(&(v).ics); vector_uint64_t_drop(&(v).stack); vector_js_frame_drop(&(v).frames); \
-    vector_js_handler_drop(&(v).handlers); vector_js_timer_drop(&(v).timers); vector_js_msg_drop(&(v).msgs); \
-    vector_js_listener_drop(&(v).listeners); vector_uint32_t_drop(&(v).lookup); vector_char_drop(&(v).out); \
-    vector_uint32_t_drop(&(v).wrappers); vector_uint32_t_drop(&(v).hatoms); vector_js_sym_drop(&(v).syms); \
-    vector_js_job_drop(&(v).jobs); vector_uint32_t_drop(&(v).rejected); vector_js_regex_drop(&(v).regexes); \
-    vector_uint32_t_drop(&(v).re_code); vector_uint32_t_drop(&(v).re_hash); vector_uint32_t_drop(&(v).re_stack); \
-    vector_uint32_t_drop(&(v).re_caps); vector_uint32_t_drop(&(v).re_regs); vector_uint8_t_drop(&(v).bytes); \
-    vector_js_big_drop(&(v).bigs); vector_uint32_t_drop(&(v).bigl); vector_js_evalbind_drop(&(v).eval_binds); \
-    vector_js_evalsite_drop(&(v).eval_sites); vector_js_evalcache_drop(&(v).eval_cache); \
-    vector_js_module_drop(&(v).modules); vector_js_modreq_drop(&(v).mod_reqs); vector_js_modimp_drop(&(v).mod_imps); \
-    vector_js_modexp_drop(&(v).mod_exps); vector_js_modinit_drop(&(v).mod_inits); vector_js_modbind_drop(&(v).mod_binds); \
-    vector_char_drop(&(v).src); vector_js_site_drop(&(v).sites); vector_uint32_t_drop(&(v).shape_tid); \
-    vector_uint32_t_drop(&(v).shape_same); vector_js_skey_drop(&(v).stab); vector_uint32_t_drop(&(v).tab_shapes)
 
 /* ---- the atoms every part names (src/js/vm.c makes them first, in this order) ---- */
 enum {
@@ -1051,8 +1035,6 @@ enum {
     OP_NOP,
     OP_NOPS
 };
-/* the interpreter's switch covers every byte: the values past the opcodes, 8 at a time */
-#define OP_UNUSED8(b) case (b): case (b) + 1: case (b) + 2: case (b) + 3: case (b) + 4: case (b) + 5: case (b) + 6: case (b) + 7:
 
 /* the timers run in virtual time up to until, at most max of them (src/script/script.c) */
 uint32_t js_run_timers(js_vm *vm, double until, uint32_t max);

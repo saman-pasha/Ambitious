@@ -83,7 +83,7 @@ static void sv_family(const char *s, size_t n, vector<char> *out) {
         int quoted = 0;
         if (s[i] == '"' || s[i] == '\'') {
             char q = s[i++];
-            while (i < n && s[i] != q) push_back(fam, s[i++]);
+            while (i < n && s[i] != q) push(fam, s[i++]);
             if (i < n) i++;
             quoted = 1;
             while (i < n && s[i] != ',') i++;
@@ -94,15 +94,15 @@ static void sv_family(const char *s, size_t n, vector<char> *out) {
             while (e > b && sv_space(s[e - 1])) e--;
             /* a name not quoted: its words, one space between each */
             for (size_t c = b; c < e; c++) {
-                if (sv_space(s[c])) { if (len(fam) && fam[len(fam) - 1] != ' ') { push_back(fam, ' '); quoted = 1; } continue; }
-                push_back(fam, s[c]);
+                if (sv_space(s[c])) { if (len(fam) && fam[len(fam) - 1] != ' ') { push(fam, ' '); quoted = 1; } continue; }
+                push(fam, s[c]);
             }
         }
         if (!len(fam)) continue;
         if (len(*out)) append_range(*out, ", ", 2);
-        if (quoted) push_back(*out, '"');
+        if (quoted) push(*out, '"');
         append_range(*out, data(fam), len(fam));
-        if (quoted) push_back(*out, '"');
+        if (quoted) push(*out, '"');
     }
 }
 
@@ -152,12 +152,12 @@ void script_view_update(struct js_host *h) {
                     append_range(h->vtext, text_ptr(&st, t), t.len);
                     v.len = t.len;
                 }
-                push_back(h->vvals, v);
+                push(h->vvals, v);
             }
             sh_vval end;
             memset(&end, 0, sizeof end);
             end.prop = ~0u;
-            push_back(h->vvals, end);
+            push(h->vvals, end);
         }
         h->vstyle[x] = run_of[sid];
     }
@@ -177,7 +177,7 @@ void script_view_update(struct js_host *h) {
         v.m[0] = lt.box[b].mt; v.m[1] = lt.box[b].mr; v.m[2] = lt.box[b].mb; v.m[3] = lt.box[b].ml;
         v.b[0] = lt.box[b].bt; v.b[1] = lt.box[b].br; v.b[2] = lt.box[b].bb; v.b[3] = lt.box[b].bl;
         v.p[0] = lt.box[b].pt; v.p[1] = lt.box[b].pr; v.p[2] = lt.box[b].pb; v.p[3] = lt.box[b].pl;
-        push_back(h->vboxes, v);
+        push(h->vboxes, v);
         h->vbox[x] = (uint32_t)len(h->vboxes);
     }
     for (uint32_t f = 1; f < lt.frag_len; f++) {
@@ -186,7 +186,7 @@ void script_view_update(struct js_host *h) {
         v.node = lt.frag[f].node.index;
         v.line = lt.frag[f].line;
         v.x = lt.frag[f].x; v.y = lt.frag[f].y; v.w = lt.frag[f].w; v.h = lt.frag[f].h;
-        push_back(h->vfrags, v);
+        push(h->vfrags, v);
     }
     h->view_rev = dom_revision(d);
     h->view_ok = 1;

@@ -21,7 +21,7 @@ static uint32_t mod_new(js_vm *vm, uint32_t url) {
     memset(&m, 0, sizeof m);
     m.url = url;
     m.error = JV_UNDEF;
-    push_back(vm->modules, m);
+    push(vm->modules, m);
     return (uint32_t)(len(vm->modules) - 1);
 }
 
@@ -49,18 +49,18 @@ static void path_normalize(const char *p, size_t n, vector<char> *out) {
         size_t k = j - i;
         if (k == 1 && p[i] == '.') { i = j; continue; }
         if (k == 2 && p[i] == '.' && p[i + 1] == '.') {
-            if (len(starts)) { resize(out, at(starts, len(starts) - 1)); pop_back(starts); }
+            if (len(starts)) { resize(out, at(starts, len(starts) - 1)); pop(starts); }
             i = j;
             continue;
         }
         if (k) {
-            push_back(starts, len(*out));
-            push_back(out, '/');
+            push(starts, len(*out));
+            push(out, '/');
             append_range(out, p + i, k);
         }
         i = j;
     }
-    if (!len(*out)) push_back(out, '/');
+    if (!len(*out)) push(out, '/');
 }
 
 static int file_loader(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *url, uint32_t *source) {
@@ -81,7 +81,7 @@ static int file_loader(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *ur
             append_range(path, data(base) + from, cut - from);
         } else {
             char cwd[4096];
-            if (getcwd(cwd, sizeof cwd)) { append_range(path, cwd, strlen(cwd)); push_back(path, '/'); }
+            if (getcwd(cwd, sizeof cwd)) { append_range(path, cwd, strlen(cwd)); push(path, '/'); }
         }
         append_range(path, sp, sn);
     } else {
@@ -91,7 +91,7 @@ static int file_loader(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t *ur
         return 0;
     }
     path_normalize(data(path), len(path), &norm);
-    push_back(norm, 0);
+    push(norm, 0);
     vector<char> text;
     {
         own FILE *f = fopen(data(norm), "rb");
@@ -182,7 +182,7 @@ static uint32_t req_spec(js_vm *vm, uint32_t m, uint32_t r) { return vm->mod_req
 static int mod_resolve(js_vm *vm, uint32_t m, uint32_t name, vector<uint64_t> *seen, uint32_t *rm, uint32_t *rc) {
     uint64_t key = (uint64_t)m << 32 | name;
     for (size_t i = 0; i < len(*seen); i++) if ((*seen)[i] == key) return 0;
-    push_back(seen, key);
+    push(seen, key);
     uint32_t exp = vm->modules[m].exp, n = vm->modules[m].nexp;
     for (uint32_t i = 0; i < n; i++) {
         js_modexp e = vm->mod_exps[exp + i];
@@ -224,11 +224,11 @@ static int mod_resolve_name(js_vm *vm, uint32_t m, uint32_t name, uint32_t *rm, 
    (default not among those), each once */
 static void mod_export_names(js_vm *vm, uint32_t m, vector<uint32_t> *seen, vector<uint32_t> *names) {
     for (size_t i = 0; i < len(*seen); i++) if ((*seen)[i] == m) return;
-    push_back(seen, m);
+    push(seen, m);
     uint32_t exp = vm->modules[m].exp, n = vm->modules[m].nexp;
     for (uint32_t i = 0; i < n; i++) {
         js_modexp e = vm->mod_exps[exp + i];
-        if (e.kind != JX_STAR) push_back(names, e.name);
+        if (e.kind != JX_STAR) push(names, e.name);
     }
     for (uint32_t i = 0; i < n; i++) {
         js_modexp e = vm->mod_exps[exp + i];
@@ -242,7 +242,7 @@ static void mod_export_names(js_vm *vm, uint32_t m, vector<uint32_t> *seen, vect
             if (nm == A_DEFAULT) continue;
             int dup = 0;
             for (size_t j = 0; j < len(*names) && !dup; j++) if ((*names)[j] == nm) dup = 1;
-            if (!dup) push_back(names, nm);
+            if (!dup) push(names, nm);
         }
     }
 }
@@ -265,7 +265,7 @@ jv js_module_namespace(js_vm *vm, uint32_t m) {
     mod_export_names(vm, m, &seen, &names);
     for (size_t i = 0; i < len(names); i++) {
         uint32_t rm = 0, rc = 0;
-        if (mod_resolve_name(vm, m, at(names, i), &rm, &rc) == 1) push_back(keep, at(names, i));
+        if (mod_resolve_name(vm, m, at(names, i), &rm, &rc) == 1) push(keep, at(names, i));
     }
     /* insertion by code units: a module exports few names */
     for (size_t i = 1; i < len(keep); i++) {
@@ -361,7 +361,7 @@ static int mod_link_inner(js_vm *vm, uint32_t m, vector<uint32_t> *stack, uint32
     vm->modules[m].dfs = *index;
     vm->modules[m].anc = *index;
     (*index)++;
-    push_back(stack, m);
+    push(stack, m);
     uint32_t n = vm->modules[m].nreq;
     for (uint32_t i = 0; i < n; i++) {
         uint32_t c = req_module(vm, m, i);
@@ -372,7 +372,7 @@ static int mod_link_inner(js_vm *vm, uint32_t m, vector<uint32_t> *stack, uint32
     if (vm->modules[m].anc == vm->modules[m].dfs) {
         for (;;) {
             uint32_t x = (*stack)[len(*stack) - 1];
-            pop_back(stack);
+            pop(stack);
             vm->modules[x].status = JM_LINKED;
             if (x == m) break;
         }
@@ -438,7 +438,7 @@ static int mod_eval_inner(js_vm *vm, uint32_t m, vector<uint32_t> *stack, uint32
     vm->modules[m].anc = *index;
     vm->modules[m].pending = 0;
     (*index)++;
-    push_back(stack, m);
+    push(stack, m);
     uint32_t n = vm->modules[m].nreq;
     for (uint32_t i = 0; i < n; i++) {
         uint32_t c = req_module(vm, m, i);
@@ -463,7 +463,7 @@ static int mod_eval_inner(js_vm *vm, uint32_t m, vector<uint32_t> *stack, uint32
     if (vm->modules[m].anc == vm->modules[m].dfs) {
         for (;;) {
             uint32_t x = (*stack)[len(*stack) - 1];
-            pop_back(stack);
+            pop(stack);
             vm->modules[x].status = (vm->modules[x].flags & JMF_ASYNC_EVAL) ? JM_EVALUATING_ASYNC : JM_EVALUATED;
             vm->modules[x].cycle_root = m;
             if (x == m) break;
@@ -508,7 +508,7 @@ static void mod_gather(js_vm *vm, uint32_t m, vector<uint32_t> *list) {
         if (in || mod_failed(vm, p)) continue;
         if (vm->modules[p].pending) vm->modules[p].pending--;
         if (vm->modules[p].pending == 0) {
-            push_back(list, p);
+            push(list, p);
             if (!(vm->modules[p].flags & JMF_TLA)) mod_gather(vm, p, list);
         }
     }
@@ -616,7 +616,7 @@ jv js_module_dynamic(js_vm *vm, jv spec, uint32_t referrer) {
     t.seq = ++vm->timer_seq;
     t.run = vm->cur_run;
     t.rec = JS_TIMER_MODULE;
-    push_back(vm->timers, t);
+    push(vm->timers, t);
     return jv_obj(p);
 }
 
@@ -694,6 +694,6 @@ void js_module_init(js_vm *vm, uint32_t first) {
     if (!len(vm->modules)) {
         js_module none;
         memset(&none, 0, sizeof none);
-        push_back(vm->modules, none);
+        push(vm->modules, none);
     }
 }

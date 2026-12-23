@@ -52,7 +52,7 @@ static jv px_trap(js_vm *vm, uint32_t p, const char *name) {
     if (!js_is_callable(vm, t)) {
         /* GetMethod's error, V8's words: the value, the trap's name, the handler */
         vector<char> m;
-        push_back(m, '\'');
+        push(m, '\'');
         px_value_text(vm, t, &m);
         const char *a = "' returned for property '";
         append_range(m, a, strlen(a));
@@ -62,7 +62,7 @@ static jv px_trap(js_vm *vm, uint32_t p, const char *name) {
         px_value_text(vm, jv_obj(h), &m);
         const char *c = "' is not a function";
         append_range(m, c, strlen(c));
-        push_back(m, 0);
+        push(m, 0);
         return js_throw_msg(vm, vm->type_error_proto, data(m));
     }
     return t;
@@ -100,7 +100,7 @@ static void px_value_text(js_vm *vm, jv v, vector<char> *out) {
     vm->throwing = 0;
     if (jv_is_str(nm) && vm->strs[jv_idx(nm)].len) js_str_to_utf8(vm, jv_idx(nm), out);
     else { const char *t = "Object"; append_range(*out, t, strlen(t)); }
-    push_back(*out, '>');
+    push(*out, '>');
 }
 /* a TypeError of V8's: pre, then key's text when key, mid, then a value's text when has_v, post */
 static jv px_error(js_vm *vm, const char *pre, uint32_t key, int has_key, const char *mid, jv v, int has_v, const char *post) {
@@ -110,7 +110,7 @@ static jv px_error(js_vm *vm, const char *pre, uint32_t key, int has_key, const 
     append_range(m, mid, strlen(mid));
     if (has_v) px_value_text(vm, v, &m);
     append_range(m, post, strlen(post));
-    push_back(m, 0);
+    push(m, 0);
     return js_throw_msg(vm, vm->type_error_proto, data(m));
 }
 
@@ -287,16 +287,16 @@ static int px_ordinary_own(js_vm *vm, uint32_t o, uint32_t key, px_desc *d) {
    flags say so), the others' places kept. The shape is made again, the keys in their order */
 static void px_reshape(js_vm *vm, uint32_t o, uint32_t key, jv nv, uint32_t nf) {
     vector<uint32_t> es;
-    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push_back(es, x);
+    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push(es, x);
     vector<uint32_t> keys, flags;
     vector<jv> vals;
     for (size_t q = len(es); q > 0; q--) {
         uint32_t e = es[q - 1];
         jv v = vm->slots[vm->objs[o].slots + vm->shapes[e].slot];
         if (v == JV_HOLE) continue;
-        push_back(keys, vm->shapes[e].atom);
-        push_back(flags, vm->shapes[e].flags);
-        push_back(vals, v);
+        push(keys, vm->shapes[e].atom);
+        push(flags, vm->shapes[e].flags);
+        push(vals, v);
     }
     vm->objs[o].shape = js_shape_of(vm, vm->objs[o].proto);
     vm->objs[o].cap = 0;
@@ -710,9 +710,9 @@ jv js_proxy_get(js_vm *vm, uint32_t p, uint32_t key, jv receiver) {
             const char *c = "' but got '";
             append_range(m, c, strlen(c));
             px_value_text(vm, r, &m);
-            push_back(m, '\'');
-            push_back(m, ')');
-            push_back(m, 0);
+            push(m, '\'');
+            push(m, ')');
+            push(m, 0);
             return js_throw_msg(vm, vm->type_error_proto, data(m));
         }
         if (pd_accessor(&td) && td.get == JV_UNDEF && r != JV_UNDEF)
@@ -909,7 +909,7 @@ jv js_proxy_call(js_vm *vm, uint32_t p, jv thisv, uint32_t args, uint32_t argc, 
     if (t == JV_HOLE) return JV_HOLE;
     uint32_t target = vm->objs[p].a;
     vector<jv> av;
-    for (uint32_t i = 0; i < argc; i++) push_back(av, js_arg(vm, args, argc, i));
+    for (uint32_t i = 0; i < argc; i++) push(av, js_arg(vm, args, argc, i));
     if (t == JV_UNDEF) {
         if (construct) return js_construct(vm, jv_obj(target), data(av), (uint32_t)len(av), newt == jv_obj(p) ? jv_obj(target) : newt);
         return js_call(vm, jv_obj(target), thisv, data(av), (uint32_t)len(av));
@@ -1127,7 +1127,7 @@ static int px_list(js_vm *vm, jv a, vector<jv> *out) {
     for (uint32_t i = 0; i < (uint32_t)n; i++) {
         jv v = js_get_value(vm, a, jv_num(i));
         if (vm->throwing) return 0;
-        push_back(*out, v);
+        push(*out, v);
     }
     return 1;
 }
@@ -1152,7 +1152,7 @@ static jv px_define_refused(js_vm *vm, uint32_t o, uint32_t key) {
         const char *b = "' of ";
         append_range(m, b, strlen(b));
         js_value_text(vm, jv_obj(o), &m);
-        push_back(m, 0);
+        push(m, 0);
         return js_throw_msg(vm, vm->type_error_proto, data(m));
     }
     if (px_bad_index(vm, o, key)) return js_throw_msg(vm, vm->type_error_proto, "Invalid typed array index");
@@ -1191,6 +1191,7 @@ static void px_keep(js_vm *vm, jv t) {
     js_array_push(vm, vm->kept, t);
 }
 
+static jv px_incompatible(js_vm *vm, const char *what, jv v);
 jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt) {
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1), a2 = js_arg(vm, args, argc, 2);
     (void)callee;
@@ -1236,7 +1237,7 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             if (a0 != JV_NULL && !jv_is_obj(a0)) js_str_to_utf8(vm, js_typeof(vm, a0), &m);
             const char *post = " and not a function";
             append_range(m, post, strlen(post));
-            push_back(m, 0);
+            push(m, 0);
             return js_throw_msg(vm, vm->type_error_proto, data(m));
         }
         vector<jv> av;
@@ -1283,8 +1284,8 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             if (vm->throwing) return JV_HOLE;
             px_desc d;
             if (!px_to_desc(vm, dv, &d)) return JV_HOLE;
-            push_back(ks, key);
-            push_back(ds, d);
+            push(ks, key);
+            push(ds, d);
         }
         for (size_t i = 0; i < len(ks); i++) {
             px_desc d = ds[i];

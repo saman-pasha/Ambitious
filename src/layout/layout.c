@@ -274,8 +274,9 @@ amb_implementation(layout);
 /* the run's context, as parameters: a struct may hold no borrow. sx: each node's style
    (0 for none); sc: each style as layout reads it, made once a run. The cascade's store and
    the tables of styles change in a run where a query container is laid out: its subtree is
-   restyled (lay_cq_restyle), new styles added, nodes' styles and pseudo-elements' replaced */
-#define LCTX layout_tree *t, const dom_document *d, css_style *st, const net_loader *nt, const amb_fonts *f, vector<uint32_t> *sx, \
+   restyled (lay_cq_restyle), new styles added, nodes' styles and pseudo-elements' replaced
+   (__const for const: toolchain/REPORT.md, finding 45) */
+#define LCTX layout_tree *t, __const dom_document *d, css_style *st, __const net_loader *nt, __const amb_fonts *f, vector<uint32_t> *sx, \
     vector<lay_style> *sc, vector<lay_gen> *gx, vector<lay_ext> *xc, vector<lay_abs> *ab, vector<lay_flt> *fl
 #define LARGS t, d, st, nt, f, sx, sc, gx, xc, ab, fl
 /* the context with another block formatting context's floats */
@@ -1114,9 +1115,9 @@ static void lay_item(vector<lay_seg> *segs, vector<uint32_t> *items, uint32_t no
         s.first = (uint32_t)len(*items);
         s.n = 0;
         s.block = 0;
-        push_back(segs, s);
+        push(segs, s);
     }
-    push_back(items, node);
+    push(items, node);
     (*segs)[len(*segs) - 1].n++;
 }
 static void lay_collect(LCTX, uint32_t parent, vector<lay_seg> *segs, vector<uint32_t> *items);
@@ -1152,7 +1153,7 @@ static void lay_collect_el(LCTX, uint32_t c, vector<lay_seg> *segs, vector<uint3
         s.first = 0;
         s.n = 0;
         s.block = (pos == POS_ABSOLUTE || pos == POS_FIXED) ? SEG_ABS : SEG_FLOAT;
-        push_back(segs, s);
+        push(segs, s);
         return;
     }
     if (dsp == D_CONTENTS || (dsp == D_INLINE && lay_holds_block(LARGS, c))) { lay_collect(LARGS, c, segs, items); return; }
@@ -1162,7 +1163,7 @@ static void lay_collect_el(LCTX, uint32_t c, vector<lay_seg> *segs, vector<uint3
         s.first = 0;
         s.n = 0;
         s.block = SEG_BLOCK;
-        push_back(segs, s);
+        push(segs, s);
         return;
     }
     lay_item(segs, items, c);
@@ -1280,6 +1281,8 @@ static void lay_piece_style(lay_piece *p, const lay_style *s) {
     p->hidden = s->hidden;
 }
 
+/* the initial containing block's size (the viewport's), which an orthogonal flow's available inline size falls back to */
+static double lay_icb_w = 800, lay_icb_h = 600;
 static void lay_intrinsic(LCTX, uint32_t el, double cw, double *mn, double *mx);
 static void lay_grid_intrinsic(LCTX, uint32_t el, double cw, double *mn, double *mx);
 
@@ -1327,7 +1330,7 @@ static double lay_svg_ratio(const dom_document *d, uint32_t el) {
     if (!a) return 0;
     vector<char> v;
     append_range(v, text_ptr(d, d->attr[a].value), d->attr[a].value.len);
-    push_back(v, 0);
+    push(v, 0);
     double n[4];
     size_t i = 0;
     for (int k = 0; k < 4; k++) {
@@ -1406,11 +1409,11 @@ static int lay_alt_text(const dom_document *d, uint32_t el, vector<char> *out) {
     for (size_t i = 0; i < v.len; i++) {
         char c = src[i];
         int white = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
-        if (white) { if (!sp) push_back(out, ' '); sp = 1; continue; }
-        push_back(out, c);
+        if (white) { if (!sp) push(out, ' '); sp = 1; continue; }
+        push(out, c);
         sp = 0;
     }
-    while (len(*out) && back(*out) == ' ') pop_back(out);
+    while (len(*out) && back(*out) == ' ') pop(out);
     return 1;
 }
 
@@ -1446,8 +1449,8 @@ static void lay_collapsed_text(const dom_document *d, uint32_t x, string *out, i
             const char *src = text_ptr(d, v);
             for (size_t i = 0; i < v.len; i++) {
                 char ch = src[i];
-                if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f') { if (!*sp) push_back(*out, ' '); *sp = 1; continue; }
-                push_back(*out, ch);
+                if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\f') { if (!*sp) push(*out, ' '); *sp = 1; continue; }
+                push(*out, ch);
                 *sp = 0;
             }
         } else if (d->node[c].kind == DOM_NODE_KIND_ELEMENT && depth < 32 && !lay_is_named(d, c, "script")) lay_collapsed_text(d, c, out, sp, depth + 1);
@@ -1460,8 +1463,9 @@ static void lay_option_label(const dom_document *d, uint32_t opt, string *out) {
     if (a && d->attr[a].value.len) { append(*out, text_ptr(d, d->attr[a].value), d->attr[a].value.len); return; }
     int sp = 1;
     lay_collapsed_text(d, opt, out, &sp, 0);
-    while (len(*out) && back(*out) == ' ') pop_back(*out);
+    while (len(*out) && back(*out) == ' ') pop(*out);
 }
+static size_t lay_cps(const char *s, size_t n);
 /* a select's list box or drop-down (HTML 4.10.7): a list box when it has multiple or a size above 1, its rows the
    size (4 for multiple without one); its options' widest label in s's font, in *widest; its selected option's label
    (the last with selected, else the first that is not disabled, else the first) in *shown. The options are its
@@ -1625,8 +1629,8 @@ static double lay_dw(LCTX, const lay_style *s, const char *q) {
 static double lay_dpart(LCTX, const lay_style *s, vector<char> *texts, vector<uint8_t> *fields, int field, const char *shown,
                         const char *ph, const char *mx) {
     append_range(*texts, shown, strlen(shown));
-    push_back(*texts, (char)0);
-    push_back(*fields, (uint8_t)field);
+    push(*texts, (char)0);
+    push(*fields, (uint8_t)field);
     double w = lay_dw(LARGS, s, shown);
     if (field) w = fmax(w, fmax(lay_dw(LARGS, s, ph), lay_dw(LARGS, s, mx))) + 2;
     return w;
@@ -1985,17 +1989,17 @@ static void lay_transform(const char *s, size_t n, int tt, vector<char> *out) {
     if (tt == TT_MATH_AUTO) {
         size_t z = 0;
         uint32_t c = n ? lay_math_italic(amb_utf8_next(s, n, &z)) : 0;
-        if (n && c < 0x80) push_back(out, (char)c);
-        else if (n && c < 0x800) { push_back(out, (char)(0xC0 | c >> 6)); push_back(out, (char)(0x80 | (c & 0x3F))); }
+        if (n && c < 0x80) push(out, (char)c);
+        else if (n && c < 0x800) { push(out, (char)(0xC0 | c >> 6)); push(out, (char)(0x80 | (c & 0x3F))); }
         else if (n && c < 0x10000) {
-            push_back(out, (char)(0xE0 | c >> 12));
-            push_back(out, (char)(0x80 | (c >> 6 & 0x3F)));
-            push_back(out, (char)(0x80 | (c & 0x3F)));
+            push(out, (char)(0xE0 | c >> 12));
+            push(out, (char)(0x80 | (c >> 6 & 0x3F)));
+            push(out, (char)(0x80 | (c & 0x3F)));
         } else if (n) {
-            push_back(out, (char)(0xF0 | c >> 18));
-            push_back(out, (char)(0x80 | (c >> 12 & 0x3F)));
-            push_back(out, (char)(0x80 | (c >> 6 & 0x3F)));
-            push_back(out, (char)(0x80 | (c & 0x3F)));
+            push(out, (char)(0xF0 | c >> 18));
+            push(out, (char)(0x80 | (c >> 12 & 0x3F)));
+            push(out, (char)(0x80 | (c >> 6 & 0x3F)));
+            push(out, (char)(0x80 | (c & 0x3F)));
         }
         if (z < n) append_range(out, s + z, n - z);
         return;
@@ -2020,13 +2024,13 @@ static void lay_transform(const char *s, size_t n, int tt, vector<char> *out) {
         if (c < 0x80) {
             if (up && c >= 'a' && c <= 'z') c = (unsigned char)(c - 32);
             else if (tt == TT_LOWER && c >= 'A' && c <= 'Z') c = (unsigned char)(c + 32);
-            push_back(out, (char)c);
+            push(out, (char)c);
         } else if (c == 0xC3 && bl == 2) {
             unsigned char e = (unsigned char)s[i + 1];
             if (up && e >= 0xA0 && e <= 0xBE && e != 0xB7) e = (unsigned char)(e - 0x20);
             else if (tt == TT_LOWER && e >= 0x80 && e <= 0x9E && e != 0x97) e = (unsigned char)(e + 0x20);
-            push_back(out, (char)c);
-            push_back(out, (char)e);
+            push(out, (char)c);
+            push(out, (char)e);
         } else append_range(out, s + i, bl);
         i += bl;
     }
@@ -2139,7 +2143,7 @@ static void lay_chars(LCTX, const lay_style *s, uint32_t node, uint32_t pe, cons
         p.len = (uint32_t)(b - a);
         p.ls = 0;
         p.wsp = 0;
-        push_back(ps, p);
+        push(ps, p);
         *sp = 0;
         return;
     }
@@ -2151,10 +2155,10 @@ static void lay_chars(LCTX, const lay_style *s, uint32_t node, uint32_t pe, cons
         int white = c == ' ' || c == '\t' || c == '\r' || c == '\f' || c == '\n';
         if (c == '\n' && s->ws != WS_NORMAL && s->ws != WS_NOWRAP) {
             /* a kept newline: a forced break, and in pre-line the spaces before it go */
-            if (s->ws == WS_PRE_LINE && len(*ps) && back(*ps).kind == P_SPACE && !back(*ps).keep) pop_back(ps);
+            if (s->ws == WS_PRE_LINE && len(*ps) && back(*ps).kind == P_SPACE && !back(*ps).keep) pop(ps);
             p.kind = P_BREAK;
             p.w = 0;
-            push_back(ps, p);
+            push(ps, p);
             *sp = collapse;
             i++;
             continue;
@@ -2167,7 +2171,7 @@ static void lay_chars(LCTX, const lay_style *s, uint32_t node, uint32_t pe, cons
                 p.keep = 0;
                 p.off = (uint32_t)i;
                 p.len = 1;
-                push_back(ps, p);
+                push(ps, p);
                 *sp = 1;
             }
             i++;
@@ -2184,7 +2188,7 @@ static void lay_chars(LCTX, const lay_style *s, uint32_t node, uint32_t pe, cons
             p.keep = 1;
             p.off = (uint32_t)i;
             p.len = (uint32_t)(j - i);
-            push_back(ps, p);
+            push(ps, p);
             *sp = 0;
             i = j;
             continue;
@@ -2214,7 +2218,7 @@ static void lay_chars(LCTX, const lay_style *s, uint32_t node, uint32_t pe, cons
         p.w = 0;
         p.brk = 0;
         p.keep = 0;
-        push_back(ps, p);
+        push(ps, p);
         p.rtl = 0;
         p.soft = 0;
         p.lbf = 0;
@@ -2235,13 +2239,12 @@ static void lay_text_pieces(LCTX, uint32_t node, int deco, vector<lay_piece> *ps
         lay_chars(LARGS, &s, node, pe, data(gt), len(gt), deco, ps, sp, ih);
         return;
     }
-    /* a text node's, in its parent's style (read in place: the run's styles grow only where a query container is
-       restyled, in lay_block, which lay_chars never reaches) */
+    /* a text node's, in its parent's style */
     uint32_t pe = dom_flat_parent(d, node);
     if (!pe) pe = d->node[node].parent;
-    uint32_t si = pe < len(*sx) ? at(*sx, pe) & LAY_SMASK : 0;
+    lay_style_of(LARGS, pe, &s);
     amb_span span = d->node[node].data;
-    lay_chars(LARGS, data(*sc) + si, node, pe, text_ptr(d, span), span.len, deco, ps, sp, ih);
+    lay_chars(LARGS, &s, node, pe, text_ptr(d, span), span.len, deco, ps, sp, ih);
 }
 /* ---- shaping: runs of pieces measured as Chromium shapes them ---- */
 
@@ -2278,14 +2281,14 @@ static int lay_tabbed(LCTX, lay_piece p) {
    letters, soft hyphens and bidi controls out), appended to out */
 static void lay_shape_bytes(LCTX, const vector<lay_piece> *ps, size_t k, vector<char> *out) {
     lay_piece p = at(*ps, k);
-    if (p.kind == P_SPACE && !p.keep) { push_back(out, ' '); return; }
+    if (p.kind == P_SPACE && !p.keep) { push(out, ' '); return; }
     size_t from = len(*out);
     lay_piece_text(t, d, gx, ps, k, k + 1, out);
     /* a soft hyphen's hyphen (hy 2) is shaped apart, as Blink shapes it (lay_frag_glyphs) */
-    if (p.kind == P_WORD && p.hy == 2 && len(*out) > from) pop_back(out);
+    if (p.kind == P_WORD && p.hy == 2 && len(*out) > from) pop(out);
     if (p.kind == P_WORD && p.rtl) {
         vector<char> w;
-        for (size_t q = from; q < len(*out); q++) push_back(w, at(*out, q));
+        for (size_t q = from; q < len(*out); q++) push(w, at(*out, q));
         resize(out, from);
         lay_strip_controls(&w);
         append_range(out, data(w), len(w));
@@ -2345,7 +2348,7 @@ static void lay_ctx_bytes(LCTX, const vector<lay_piece> *ps, size_t k, vector<ch
     lay_piece p = at(*ps, k);
     if (p.kind == P_WORD || p.kind == P_SPACE) lay_shape_bytes(LARGS, ps, k, out);
     else if (p.kind == P_ATOMIC) append_range(out, "\xEF\xBF\xBC", 3);
-    else if (p.kind == P_BREAK) push_back(out, '\n');
+    else if (p.kind == P_BREAK) push(out, '\n');
 }
 
 /* the last five code points of text (the context before a run), or its first five (after one),
@@ -2353,12 +2356,12 @@ static void lay_ctx_bytes(LCTX, const vector<lay_piece> *ps, size_t k, vector<ch
 static void lay_ctx_tail(const vector<char> *all, vector<char> *out) {
     size_t i = 0, c = lay_cps(data(*all), len(*all));
     while (c > 5 && i < len(*all)) { amb_utf8_next(data(*all), len(*all), &i); c--; }
-    for (size_t q = i; q < len(*all); q++) push_back(out, at(*all, q));
+    for (size_t q = i; q < len(*all); q++) push(out, at(*all, q));
 }
 static void lay_ctx_head(const vector<char> *all, vector<char> *out) {
     size_t i = 0;
     for (int c = 0; c < 5 && i < len(*all); c++) amb_utf8_next(data(*all), len(*all), &i);
-    for (size_t q = 0; q < i; q++) push_back(out, at(*all, q));
+    for (size_t q = 0; q < i; q++) push(out, at(*all, q));
 }
 
 /* the context HarfBuzz is given about a run (Blink shapes each run in its paragraph's whole
@@ -2392,11 +2395,11 @@ static void lay_run_shape(LCTX, const vector<lay_piece> *ps, size_t a, size_t b,
     int comb = at(*ps, a).orient == 4;      /* a combined text, alone in its box */
     if (!comb) lay_ctx_before(LARGS, ps, a, tx);
     for (size_t k = a; k < b; k++) {
-        push_back(at0, (uint32_t)len(*tx));
+        push(at0, (uint32_t)len(*tx));
         lay_piece q = at(*ps, k);
         if (q.kind == P_WORD || q.kind == P_SPACE) lay_shape_bytes(LARGS, ps, k, tx);
     }
-    push_back(at0, (uint32_t)len(*tx));
+    push(at0, (uint32_t)len(*tx));
     size_t from = at(*at0, 0), to = len(*tx);
     if (!comb) lay_ctx_after(LARGS, ps, b - 1, tx);
     lay_piece p0 = at(*ps, a);
@@ -2529,7 +2532,7 @@ static lay_sce lay_run_cached(LCTX, const vector<lay_piece> *ps, size_t a, size_
     append_range(lay_ar_tx, data(tx), len(tx));
     append_range(lay_ar_at, data(at0), len(at0));
     append_range(lay_ar_gl, data(gl), len(gl));
-    push_back(lay_ar, en);
+    push(lay_ar, en);
     lay_ar_index((uint32_t)len(lay_ar) - 1);
     return en;
 }
@@ -2719,8 +2722,8 @@ static void lay_frag_glyphs(LCTX, const vector<lay_piece> *ps, size_t k, size_t 
         uint32_t id = at(*ps, i).run;
         size_t e = i + 1;
         while (id && e < r && at(*ps, e).run == id) e++;
-        push_back(segs, (uint32_t)i);
-        push_back(segs, (uint32_t)e);
+        push(segs, (uint32_t)i);
+        push(segs, (uint32_t)e);
         i = e;
     }
     vector<char> out;
@@ -2858,7 +2861,7 @@ static void lay_pack_glyphs(LCTX, const lay_piece *pp, const vector<char> *tx, s
     vector<uint32_t> starts;
     for (size_t g = g0; g < g1 && (p.ls != 0 || p.wsp != 0); g++) {
         uint32_t c = at(*gl, g).cluster;
-        if (c >= b0 && c < b1) push_back(starts, c);
+        if (c >= b0 && c < b1) push(starts, c);
     }
     size_t ns = len(starts);
     int up_order = 1, down_order = 1;
@@ -2882,7 +2885,7 @@ static void lay_pack_glyphs(LCTX, const lay_piece *pp, const vector<char> *tx, s
     size_t u = 0;
     for (size_t i = 0; i < ns; i++) if (!u || at(starts, u - 1) != at(starts, i)) starts[u++] = at(starts, i);
     resize(starts, u);
-    double x = *px, sc = p.size / amb_face_upem(f, p.face);
+    double x = *px, em = p.size / amb_face_upem(f, p.face);
     size_t o = len(*out), w = 0;
     resize(out, o + (g1 - g0) * sizeof(amb_rglyph));
     if (p.orient == 1 || p.orient == 2) {
@@ -2895,7 +2898,7 @@ static void lay_pack_glyphs(LCTX, const lay_piece *pp, const vector<char> *tx, s
     for (size_t g = g0; g < g1; g++) {
         amb_shaped s = at(*gl, g);
         if (s.cluster < b0 || s.cluster >= b1) continue;
-        double gs = s.face == p.face ? sc : p.size / amb_face_upem(f, s.face);
+        double gs = s.face == p.face ? em : p.size / amb_face_upem(f, s.face);
         amb_rglyph rg;
         memset(&rg, 0, sizeof rg);
         rg.gid = s.gid;
@@ -3031,13 +3034,13 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
     if (pos == POS_ABSOLUTE || pos == POS_FIXED || LAY_X(node).flt) {
         /* out of the flow: its static position, or the float placed where the line is */
         p.kind = (pos == POS_ABSOLUTE || pos == POS_FIXED) ? P_ABS : P_FLOAT;
-        push_back(ps, p);
+        push(ps, p);
         return;
     }
     if (lay_is_named(d, node, "br")) {
-        if (len(*ps) && back(*ps).kind == P_SPACE && !back(*ps).keep) pop_back(ps);
+        if (len(*ps) && back(*ps).kind == P_SPACE && !back(*ps).keep) pop(ps);
         p.kind = P_BREAK;
-        push_back(ps, p);
+        push(ps, p);
         *sp = 1;
         return;
     }
@@ -3053,7 +3056,7 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
             p.aw = (float)t->box[ob].w;
             p.ah = (float)t->box[ob].h;
             p.w = t->box[ob].ml + t->box[ob].bl + t->box[ob].pl + t->box[ob].w + t->box[ob].pr + t->box[ob].br + t->box[ob].mr;
-            push_back(ps, p);
+            push(ps, p);
             *sp = 0;
             return;
         }
@@ -3080,7 +3083,7 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
             else p.shift -= (float)(pst.fs / 3 + 1);
         } else if (va == VA_LEN) p.shift -= (float)lay_res(st, LAY_X(node).valen, s.lh);
         else if (va != VA_BASELINE) p.va = (uint8_t)va;
-        push_back(ps, p);
+        push(ps, p);
         *sp = 0;
         return;
     }
@@ -3094,7 +3097,7 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
     p.kind = P_OPEN;
     p.bg = s.bg;
     p.w = lay_res(st, s.m[3], cw) + s.b[3] + lay_res(st, s.p[3], cw);
-    push_back(ps, p);
+    push(ps, p);
     if (lay_is_named(d, node, "wbr")) lay_lb_marks++;
     if (node & LAY_GEN) lay_node_pieces(LARGS, node | LAY_GTEXT, inner, cw, ps, sp, &in);
     else {
@@ -3114,7 +3117,7 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
     }
     p.kind = P_CLOSE;
     p.w = lay_res(st, s.p[1], cw) + s.b[1] + lay_res(st, s.m[1], cw);
-    push_back(ps, p);
+    push(ps, p);
 }
 /* ---- line breaking: the break opportunities in a run's words (src/layout/linebreak.h) ---- */
 
@@ -3256,7 +3259,7 @@ static void lay_break_pieces(LCTX, vector<lay_piece> *ps, size_t from) {
             while (q < len(styles) && !lay_lbs_eq(at(styles, q), s)) q++;
             if (q == len(styles)) {
                 if (len(styles) >= 250) q = 0;
-                else push_back(styles, s);
+                else push(styles, s);
             }
             last_el = el;
             last_si = (uint8_t)q;
@@ -3268,10 +3271,10 @@ static void lay_break_pieces(LCTX, vector<lay_piece> *ps, size_t from) {
             while (z < len(b)) {
                 size_t z0 = z;
                 uint32_t cp = (unsigned char)at(b, z) < 0x80 ? (uint32_t)(unsigned char)at(b, z++) : amb_utf8_next(data(b), len(b), &z);
-                push_back(cps, cp);
-                push_back(cpk, (uint32_t)k);
-                push_back(cpo, (uint32_t)z0);
-                push_back(cps_st, last_si);
+                push(cps, cp);
+                push(cpk, (uint32_t)k);
+                push(cpo, (uint32_t)z0);
+                push(cps_st, last_si);
             }
             continue;
         }
@@ -3283,10 +3286,10 @@ static void lay_break_pieces(LCTX, vector<lay_piece> *ps, size_t from) {
         else if (p.kind == P_OPEN && lay_is_named(d, p.node, "wbr")) c = 0x200B;
         else continue;
         for (uint32_t q = 0; q < count; q++) {
-            push_back(cps, c);
-            push_back(cpk, (uint32_t)k);
-            push_back(cpo, q);
-            push_back(cps_st, last_si);
+            push(cps, c);
+            push(cpk, (uint32_t)k);
+            push(cpo, q);
+            push(cps_st, last_si);
         }
     }
     size_t n = len(cps);
@@ -3302,7 +3305,7 @@ static void lay_break_pieces(LCTX, vector<lay_piece> *ps, size_t from) {
         p.lbf = 0;
         size_t c0 = i;
         while (i < n && at(cpk, i) == (uint32_t)k) i++;
-        if (p.kind != P_WORD || c0 == i) { push_back(out, p); continue; }
+        if (p.kind != P_WORD || c0 == i) { push(out, p); continue; }
         uint8_t emerg = (uint8_t)(LAY_X(p.elem).owrap || LAY_X(p.elem).wbrk == 3 ? LBF_EMERG : 0);
         /* a break before the word, after a word or a wbr: before the inline elements opened since the last one
            closed before it (their open tags go to the next line in Blink, its close tags stay) */
@@ -3360,7 +3363,7 @@ static void lay_break_pieces(LCTX, vector<lay_piece> *ps, size_t from) {
                 int cl = lay_word_class(data(raw), start, zz, &bl);
                 q.tt = (uint8_t)(cl >= 1 && cl <= 3 ? (tt0 | TT_MID) : tt0);
             }
-            if (q.len) push_back(out, q);
+            if (q.len) push(out, q);
             start = end;
             bb = fl;
         }
@@ -4020,8 +4023,8 @@ static void lay_placeholder(LCTX, uint32_t b, uint32_t el, const lay_style *es) 
                 if (src[i] == '\n' || src[i] == '\r') continue;
                 if (kind == LI_PASSWORD) {
                     if (((uint8_t)src[i] & 0xC0) == 0x80) continue;
-                    push_back(txt, (char)0xE2); push_back(txt, (char)0x80); push_back(txt, (char)0xA2);
-                } else push_back(txt, src[i]);
+                    push(txt, (char)0xE2); push(txt, (char)0x80); push(txt, (char)0xA2);
+                } else push(txt, src[i]);
             }
         }
         if (!len(txt)) {
@@ -4034,11 +4037,11 @@ static void lay_placeholder(LCTX, uint32_t b, uint32_t el, const lay_style *es) 
             for (size_t i = 0; i < pv.len; i++) {
                 char c = src[i];
                 int white = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
-                if (white) { if (!sp) push_back(txt, ' '); sp = 1; continue; }
-                push_back(txt, c);
+                if (white) { if (!sp) push(txt, ' '); sp = 1; continue; }
+                push(txt, c);
                 sp = 0;
             }
-            while (len(txt) && back(txt) == ' ') pop_back(txt);
+            while (len(txt) && back(txt) == ' ') pop(txt);
         } else if (textarea) {
             /* a textarea's text: its lines, each broken where it reaches the box's width (the scroll bar's 15px its
                intrinsic width keeps is no room taken: Chromium's scroll bars here overlay) */
@@ -4418,7 +4421,7 @@ static void lay_piece_bytes(const char *tx, size_t n, int word, int tt, uint32_t
     if (off >= n) return;
     if (off + ln > n) ln = (uint32_t)(n - off);
     if (word && tt) { lay_transform(tx + off, ln, tt, out); return; }
-    for (uint32_t i = off; i < off + ln; i++) push_back(out, tx[i] == '\t' ? ' ' : tx[i]);     /* a tab: a space as laid out */
+    for (uint32_t i = off; i < off + ln; i++) push(out, tx[i] == '\t' ? ' ' : tx[i]);     /* a tab: a space as laid out */
 }
 /* the text of pieces [a, b) of one text node (or a pseudo-element's content), white space
    as laid out, into out */
@@ -4426,7 +4429,7 @@ static void lay_piece_text(const layout_tree *t, const dom_document *d, const ve
                            vector<char> *out) {
     for (size_t k = a; k < b; k++) {
         lay_piece p = at(*ps, k);
-        if (p.kind == P_SPACE && !p.keep) { push_back(out, ' '); continue; }
+        if (p.kind == P_SPACE && !p.keep) { push(out, ' '); continue; }
         if (p.kind != P_WORD && p.kind != P_SPACE) continue;
         size_t from = len(*out);
         if (p.node & LAY_GEN) {
@@ -4436,21 +4439,21 @@ static void lay_piece_text(const layout_tree *t, const dom_document *d, const ve
             amb_span sp = d->node[p.node].data;
             const char *tx = text_ptr(d, sp);
             if (p.kind == P_WORD && p.tt && p.off + p.len <= sp.len) lay_transform(tx + p.off, p.len, p.tt, out);
-            else for (uint32_t i = p.off; i < p.off + p.len && i < sp.len; i++) push_back(out, tx[i] == '\t' ? ' ' : tx[i]);
+            else for (uint32_t i = p.off; i < p.off + p.len && i < sp.len; i++) push(out, tx[i] == '\t' ? ' ' : tx[i]);
         }
         if (p.kind != P_WORD || !(p.hy || p.soft)) continue;
         if (p.hy) {
             /* the word's own bytes: soft hyphens out, the hyphen it is broken by */
             vector<char> wd;
-            for (size_t q = from; q < len(*out); q++) push_back(wd, at(*out, q));
+            for (size_t q = from; q < len(*out); q++) push(wd, at(*out, q));
             resize(out, from);
             lay_strip_soft(&wd);
-            push_back(wd, '-');
+            push(wd, '-');
             append_range(out, data(wd), len(wd));
         } else {
             /* soft hyphens where the word is not broken: none drawn */
             vector<char> wd;
-            for (size_t q = from; q < len(*out); q++) push_back(wd, at(*out, q));
+            for (size_t q = from; q < len(*out); q++) push(wd, at(*out, q));
             resize(out, from);
             lay_strip_soft(&wd);
             append_range(out, data(wd), len(wd));
@@ -4583,7 +4586,7 @@ static void lay_bidi_sequence(vector<lay_bu> *u, const vector<uint32_t> *idx, co
     int sos = ((lv > before ? lv : before) & 1) ? BC_R : BC_L, eos = ((lv > after ? lv : after) & 1) ? BC_R : BC_L;
     int dir = (lv & 1) ? BC_R : BC_L;
     vector<uint8_t> tc;
-    for (size_t k = 0; k < m; k++) push_back(tc, at(*u, at(*idx, at(*seq, k))).cls);
+    for (size_t k = 0; k < m; k++) push(tc, at(*u, at(*idx, at(*seq, k))).cls);
     /* W1: a non-spacing mark the class before it (ON after an isolate's initiator or end) */
     for (size_t k = 0; k < m; k++) {
         if (at(tc, k) != BC_NSM) continue;
@@ -4630,14 +4633,14 @@ static void lay_bidi_sequence(vector<lay_bu> *u, const vector<uint32_t> *idx, co
         int kind = lay_bidi_bracket(cp, &pair);
         if (kind == 1) {
             if (len(stk) >= 126) break;
-            push_back(stk, pair);
-            push_back(stk, (uint32_t)k);
+            push(stk, pair);
+            push(stk, (uint32_t)k);
         } else if (kind == 2) {
             if (cp == 0x232A) cp = 0x3009;
             for (size_t s = len(stk); s >= 2; s -= 2) {
                 if (at(stk, s - 2) != cp) continue;
-                push_back(pairs, at(stk, s - 1));
-                push_back(pairs, (uint32_t)k);
+                push(pairs, at(stk, s - 1));
+                push(pairs, (uint32_t)k);
                 resize(&stk, s - 2);
                 break;
             }
@@ -4706,7 +4709,7 @@ static void lay_bidi_resolve(vector<lay_bu> *u, int para) {
     for (size_t i = 0; i < n; i++) {
         int c = at(*u, i).orig;
         if (c == BC_RLE || c == BC_LRE || c == BC_RLO || c == BC_LRO || c == BC_PDF || c == BC_BN) continue;
-        push_back(idx, (uint32_t)i);
+        push(idx, (uint32_t)i);
     }
     size_t m = len(idx);
     /* BD9: each isolate's initiator and its matching PDI, mates (places in idx; -1 none) */
@@ -4715,10 +4718,10 @@ static void lay_bidi_resolve(vector<lay_bu> *u, int para) {
     vector<uint32_t> stk;
     for (size_t q = 0; q < m; q++) {
         int c = at(*u, at(idx, q)).orig;
-        if (c == BC_LRI || c == BC_RLI || c == BC_FSI) push_back(stk, (uint32_t)q);
+        if (c == BC_LRI || c == BC_RLI || c == BC_FSI) push(stk, (uint32_t)q);
         else if (c == BC_PDI && len(stk)) {
             uint32_t o = back(stk);
-            pop_back(&stk);
+            pop(&stk);
             mate[o] = (int32_t)q;
             mate[q] = (int32_t)o;
         } else if (c == BC_B) clear(&stk);
@@ -4731,8 +4734,8 @@ static void lay_bidi_resolve(vector<lay_bu> *u, int para) {
         int lv = at(*u, at(idx, q)).elvl;
         while (e < m && at(*u, at(idx, e)).elvl == lv) e++;
         for (size_t z = q; z < e; z++) runof[z] = (uint32_t)len(rs);
-        push_back(rs, (uint32_t)q);
-        push_back(re, (uint32_t)e);
+        push(rs, (uint32_t)q);
+        push(re, (uint32_t)e);
         q = e;
     }
     /* each sequence: a run that a matched PDI does not begin, and those an initiator it ends with goes on in */
@@ -4743,7 +4746,7 @@ static void lay_bidi_resolve(vector<lay_bu> *u, int para) {
         clear(&seq);
         size_t rr = r;
         for (int guard = 0; guard < 4096; guard++) {
-            for (uint32_t q = at(rs, rr); q < at(re, rr); q++) push_back(seq, q);
+            for (uint32_t q = at(rs, rr); q < at(re, rr); q++) push(seq, q);
             uint32_t last = at(re, rr) - 1;
             int c = at(*u, at(idx, last)).orig;
             if ((c != BC_LRI && c != BC_RLI && c != BC_FSI) || at(mate, last) < 0) break;
@@ -4773,17 +4776,17 @@ static uint32_t lay_bidi_mirror(uint32_t cp) {
 
 /* a code point's UTF-8 into out */
 static void lay_put_utf8(vector<char> *out, uint32_t cp) {
-    if (cp < 0x80) push_back(out, (char)cp);
-    else if (cp < 0x800) { push_back(out, (char)(0xC0 | cp >> 6)); push_back(out, (char)(0x80 | (cp & 0x3F))); }
+    if (cp < 0x80) push(out, (char)cp);
+    else if (cp < 0x800) { push(out, (char)(0xC0 | cp >> 6)); push(out, (char)(0x80 | (cp & 0x3F))); }
     else if (cp < 0x10000) {
-        push_back(out, (char)(0xE0 | cp >> 12));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xE0 | cp >> 12));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
     } else {
-        push_back(out, (char)(0xF0 | cp >> 18));
-        push_back(out, (char)(0x80 | (cp >> 12 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xF0 | cp >> 18));
+        push(out, (char)(0x80 | (cp >> 12 & 0x3F)));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
     }
 }
 
@@ -4797,7 +4800,7 @@ static void lay_bidi_reverse(const vector<char> *in, vector<char> *out) {
         uint32_t cp = amb_utf8_next(data(*in), len(*in), &z);
         uint32_t mc = lay_bidi_mirror(cp);
         if (mc != cp) lay_put_utf8(out, mc);
-        else for (size_t k = b0; k < q; k++) push_back(out, at(*in, k));
+        else for (size_t k = b0; k < q; k++) push(out, at(*in, k));
         q = b0;
     }
 }
@@ -4852,7 +4855,7 @@ static void lay_bidi_units(LCTX, vector<lay_piece> *ps, vector<lay_bu> *u) {
                 b.off = p.off + (uint32_t)z0;
                 b.len = (uint8_t)(z - z0);
                 b.orig = (uint8_t)lay_bidi_class(cp);
-                push_back(u, b);
+                push(u, b);
             }
         } else if (p.kind == P_OPEN || p.kind == P_CLOSE) {
             lay_ext e = LAY_X(p.node);
@@ -4870,18 +4873,18 @@ static void lay_bidi_units(LCTX, vector<lay_piece> *ps, vector<lay_bu> *u) {
                 if (iso) ctl[nc++] = BC_PDI;
             }
             b.orig = BC_BN;
-            if (p.kind == P_OPEN) { p.bu = (uint32_t)len(*u); push_back(u, b); }
+            if (p.kind == P_OPEN) { p.bu = (uint32_t)len(*u); push(u, b); }
             for (int q = 0; q < nc; q++) {
                 lay_bu cb = b;
                 cb.orig = ctl[q];
-                push_back(u, cb);
+                push(u, cb);
             }
-            if (p.kind == P_CLOSE) { p.bu = (uint32_t)len(*u); push_back(u, b); }
+            if (p.kind == P_CLOSE) { p.bu = (uint32_t)len(*u); push(u, b); }
         } else {
             p.bu = (uint32_t)len(*u);
             b.cp = p.kind == P_SPACE ? 0x20 : p.kind == P_BREAK ? 0x2029 : 0xFFFC;
             b.orig = (uint8_t)(p.kind == P_SPACE ? BC_WS : p.kind == P_BREAK ? BC_B : BC_ON);
-            push_back(u, b);
+            push(u, b);
         }
         (*ps)[k] = p;
     }
@@ -4919,10 +4922,10 @@ static void lay_run_bytes(LCTX, const lay_piece *p, uint32_t o0, uint32_t o1, ve
     vector<char> raw, tw;
     lay_src_bytes(LARGS, p->node, o0, o1 - o0, &raw);
     if (p->kind == P_WORD && p->tt) lay_transform(data(raw), len(raw), p->tt, &tw);
-    else for (size_t i = 0; i < len(raw); i++) push_back(tw, at(raw, i) == '\t' ? ' ' : at(raw, i));
+    else for (size_t i = 0; i < len(raw); i++) push(tw, at(raw, i) == '\t' ? ' ' : at(raw, i));
     if (p->kind == P_WORD && p->soft) lay_strip_soft(&tw);
     lay_strip_controls(&tw);
-    if (p->kind == P_WORD && p->hy && o1 == p->off + p->len) push_back(tw, '-');
+    if (p->kind == P_WORD && p->hy && o1 == p->off + p->len) push(tw, '-');
     append_range(out, data(tw), len(tw));
 }
 
@@ -4956,7 +4959,7 @@ static void lay_bidi_line(LCTX, const vector<lay_piece> *ps, size_t a, size_t en
                 if (b.orig == BC_S) tab = 1;
                 if (lv >= 0 && b.lvl != lv && p.kind == P_WORD) {
                     r.o1 = b.off;
-                    push_back(vr, r);
+                    push(vr, r);
                     r.o0 = b.off;
                 }
                 if (lv < 0 || p.kind == P_WORD) lv = b.lvl;
@@ -4965,7 +4968,7 @@ static void lay_bidi_line(LCTX, const vector<lay_piece> *ps, size_t a, size_t en
             }
             r.o1 = p.off + p.len;
             if (lv < 0 || tab) r.lvl = tab ? para : r.lvl;
-            push_back(vr, r);
+            push(vr, r);
             if (len(*vr) - first > 1)
                 for (size_t z = first; z < len(*vr); z++) {
                     lay_vr s = at(*vr, z);
@@ -4992,7 +4995,7 @@ static void lay_bidi_line(LCTX, const vector<lay_piece> *ps, size_t a, size_t en
             }
         }
         if (p.kind == P_BREAK) r.lvl = para;
-        push_back(vr, r);
+        push(vr, r);
     }
     /* L1: the trailing white space, at the paragraph's level */
     for (size_t q = len(*vr); q > 0; q--) {
@@ -5004,7 +5007,7 @@ static void lay_bidi_line(LCTX, const vector<lay_piece> *ps, size_t a, size_t en
     size_t nr = len(*vr);
     int maxl = 0, minodd = 1000;
     for (size_t q = 0; q < nr; q++) {
-        push_back(ord, (uint32_t)q);
+        push(ord, (uint32_t)q);
         int l = at(*vr, q).lvl;
         if (l > maxl) maxl = l;
         if ((l & 1) && l < minodd) minodd = l;
@@ -5027,10 +5030,10 @@ static void lay_bidi_line(LCTX, const vector<lay_piece> *ps, size_t a, size_t en
     for (size_t q = 0; q < nr; q++) pos[at(*ord, q)] = (uint32_t)q;
     for (size_t q = 0; q < nr; q++) {
         int kd = at(*ps, at(*vr, q).k).kind;
-        if (kd == P_OPEN) push_back(stk, (uint32_t)q);
+        if (kd == P_OPEN) push(stk, (uint32_t)q);
         else if (kd == P_CLOSE && len(stk)) {
             uint32_t o = back(stk);
-            pop_back(&stk);
+            pop(&stk);
             if (at(pos, q) < at(pos, o)) {
                 double tw = at(*vr, o).w;
                 (*vr)[o].w = at(*vr, q).w;
@@ -5110,8 +5113,8 @@ static void lay_bidi_frags(LCTX, uint32_t b, uint32_t ln, const vector<lay_piece
         en.shift = o.shift;
         en.rx = o.rx;
         en.ry = o.ry;
-        push_back(estk, (uint32_t)len(ents));
-        push_back(ents, en);
+        push(estk, (uint32_t)len(ents));
+        push(ents, en);
     }
     for (size_t k = a; k < end; k++) {
         lay_piece p = at(*ps, k);
@@ -5123,18 +5126,18 @@ static void lay_bidi_frags(LCTX, uint32_t b, uint32_t ln, const vector<lay_piece
             en.shift = p.shift;
             en.rx = p.rx;
             en.ry = p.ry;
-            push_back(estk, (uint32_t)len(ents));
-            push_back(ents, en);
+            push(estk, (uint32_t)len(ents));
+            push(ents, en);
             lay_open o;
             o.el = p.node;
             o.shift = p.shift;
             o.rx = p.rx;
             o.ry = p.ry;
-            push_back(open, o);
+            push(open, o);
         } else if (p.kind == P_CLOSE && len(estk)) {
             ents[back(estk)].k1 = (uint32_t)k;
-            pop_back(&estk);
-            if (len(*open)) pop_back(open);
+            pop(&estk);
+            if (len(*open)) pop(open);
         }
     }
     for (size_t i = 0; i < len(ents); i++) {
@@ -5211,7 +5214,7 @@ static void lay_bidi_frags(LCTX, uint32_t b, uint32_t ln, const vector<lay_piece
             sa.box = b;
             sa.x = x0 + px;
             sa.y = y;
-            push_back(ab, sa);
+            push(ab, sa);
             q++;
             continue;
         }
@@ -5249,12 +5252,12 @@ static void lay_bidi_frags(LCTX, uint32_t b, uint32_t ln, const vector<lay_piece
                 lay_vr s = at(*vr, at(*ord, rtl ? g1 - 1 - z : g0 + z));
                 lay_piece p2 = at(*ps, s.k);
                 if (!lay_vr_whole(&s, &p2) || (p2.kind == P_WORD && p2.sdir == 3)) whole = 0;
-                if (p2.kind == P_SPACE && !p2.keep) push_back(lt, ' ');
+                if (p2.kind == P_SPACE && !p2.keep) push(lt, ' ');
                 else lay_run_bytes(LARGS, &p2, s.o0, s.o1, &lt);
             }
             size_t lto = len(lt);
             vector<char> body;
-            for (size_t q2 = lf; q2 < lto; q2++) push_back(body, at(lt, q2));
+            for (size_t q2 = lf; q2 < lto; q2++) push(body, at(lt, q2));
             clear(cx);
             if (lw && sl.o1 < pl.off + pl.len) {
                 lay_run_bytes(LARGS, &pl, sl.o1, pl.off + pl.len, &cx);
@@ -5369,11 +5372,11 @@ static double lay_clone_edge(LCTX, uint32_t el, int end, double cw) {
    part of where the line breaks; a fragment may reach past the line) */
 static double lay_clone_ends(LCTX, const vector<lay_piece> *ps, size_t a, size_t end, const vector<lay_open> *open, double cw) {
     vector<uint32_t> stk;
-    for (size_t q = 0; q < len(*open); q++) push_back(stk, at(*open, q).el);
+    for (size_t q = 0; q < len(*open); q++) push(stk, at(*open, q).el);
     for (size_t k = a; k < end; k++) {
         lay_piece p = at(*ps, k);
-        if (p.kind == P_OPEN) push_back(stk, p.node);
-        else if (p.kind == P_CLOSE && len(stk)) pop_back(&stk);
+        if (p.kind == P_OPEN) push(stk, p.node);
+        else if (p.kind == P_CLOSE && len(stk)) pop(&stk);
     }
     double sum = 0;
     for (size_t q = 0; q < len(stk); q++) sum += lay_clone_edge(LARGS, at(stk, q), 1, cw);
@@ -5463,7 +5466,7 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
     int spaces = 0;
     for (size_t k = a; k < end; k++) {
         lay_piece p = at(*ps, k);
-        push_back(xs, x);
+        push(xs, x);
         if (p.kind == P_SPACE && !p.keep) spaces++;
         int edge = 0;
         if (lay_lhq && (p.kind == P_OPEN || p.kind == P_CLOSE)) {
@@ -5488,7 +5491,7 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
         }
         if (p.kind == P_ATOMIC) {
             uint32_t ab0 = lay_atomic(LARGS, b, &p, w);
-            push_back(atoms, ab0);
+            push(atoms, ab0);
             double mh = t->box[ab0].mt + lay_border_height(t, ab0) + t->box[ab0].mb;
             double base = lay_atomic_baseline(t, ab0);
             if (p.va == VA_MIDDLE || p.va == VA_TEXT_TOP || p.va == VA_TEXT_BOTTOM) {
@@ -5499,7 +5502,7 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
                 else if (p.va == VA_TEXT_TOP) base = pst.asc;
                 else base = mh - pst.desc;
             }
-            push_back(abase, base);
+            push(abase, base);
             if (p.va == VA_TOP) { if (mh > top_h) top_h = mh; }
             else if (p.va == VA_BOTTOM) { if (mh > bottom_h) bottom_h = mh; }
             else {
@@ -5562,8 +5565,8 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
     vector<uint64_t> made;           /* each fragment made, by its element's order: key << 32 | fragment */
     size_t n0 = len(*open);
     vector<uint32_t> stk;            /* the elements open as the text runs go: at the line's start, its open ones */
-    for (size_t k = 0; k < n0; k++) push_back(stk, at(*open, k).el);
-    for (size_t k = 0; k < n0; k++) { push_back(starts, -1.0); push_back(okey, (uint32_t)k); }
+    for (size_t k = 0; k < n0; k++) push(stk, at(*open, k).el);
+    for (size_t k = 0; k < n0; k++) { push(starts, -1.0); push(okey, (uint32_t)k); }
     double gap = 0;
     for (size_t k = a; k < end; k++) {
         lay_piece p = at(*ps, k);
@@ -5576,7 +5579,7 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
             sa.box = b;
             sa.x = x0 + px;
             sa.y = y;
-            push_back(ab, sa);
+            push(ab, sa);
         }
         if (p.kind == P_OPEN) {
             lay_open o;
@@ -5584,18 +5587,18 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
             o.shift = p.shift;
             o.rx = p.rx;
             o.ry = p.ry;
-            push_back(open, o);
-            push_back(starts, px);
-            push_back(okey, (uint32_t)(n0 + (k - a)));
+            push(open, o);
+            push(starts, px);
+            push(okey, (uint32_t)(n0 + (k - a)));
         }
         if (p.kind == P_CLOSE && len(*open)) {
             /* its background, from its start on this line (or the line's start) to here */
             double from = back(starts);
             uint64_t key = back(okey);
-            pop_back(&starts);
-            pop_back(&okey);
+            pop(&starts);
+            pop(&okey);
             uint32_t elx = back(*open).el;
-            pop_back(open);
+            pop(open);
             lay_style es;
             lay_style_of(LARGS, elx, &es);
             if ((es.bg & 0xff) != 0 || LAY_X(elx).pos != POS_STATIC || lay_decorated(LARGS, elx, &es) || LAY_X(elx).cpath) {
@@ -5604,9 +5607,9 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
                     lay_open self;
                     memset(&self, 0, sizeof self);
                     self.el = elx;
-                    push_back(open, self);
+                    push(open, self);
                     x0b = lay_clone_lead(LARGS, open, len(*open) - 1, w, shift);
-                    pop_back(open);
+                    pop(open);
                 }
                 layout_frag_h fh = frag_new(t);
                 uint32_t fr = fh.index;
@@ -5622,11 +5625,11 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
                 lay_inline_piece(LARGS, fr, elx, &es, w);
                 /* the clip of the innermost element about it, itself first, whose clip-path clips */
                 vector<uint32_t> up;
-                for (size_t q = 0; q < len(*open); q++) push_back(up, at(*open, q).el);
-                push_back(up, elx);
+                for (size_t q = 0; q < len(*open); q++) push(up, at(*open, q).el);
+                push(up, elx);
                 uint32_t cb = lay_inline_clip_of(LARGS, b, &up, w, &made);
                 if (cb) t->frag[fr].clip = cb;
-                push_back(made, key << 32 | fr);
+                push(made, key << 32 | fr);
             }
         }
     }
@@ -5656,10 +5659,10 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
         t->frag[fr].hidden = es.hidden != 0;
         lay_inline_piece(LARGS, fr, elx, &es, w);
         vector<uint32_t> up;
-        for (size_t q = 0; q <= k; q++) push_back(up, at(*open, q).el);
+        for (size_t q = 0; q <= k; q++) push(up, at(*open, q).el);
         uint32_t cb = lay_inline_clip_of(LARGS, b, &up, w, &made);
         if (cb) t->frag[fr].clip = cb;
-        push_back(made, (uint64_t)at(okey, k) << 32 | fr);
+        push(made, (uint64_t)at(okey, k) << 32 | fr);
     }
     for (size_t q = 1; q < len(made); q++) {
         uint64_t m = at(made, q);
@@ -5700,8 +5703,8 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
         }
         if (p.kind != P_WORD && !(p.kind == P_SPACE && p.keep)) {
             if (p.kind == P_SPACE) gap += extra;
-            if (p.kind == P_OPEN) push_back(stk, p.node);
-            else if (p.kind == P_CLOSE && len(stk)) pop_back(&stk);
+            if (p.kind == P_OPEN) push(stk, p.node);
+            else if (p.kind == P_CLOSE && len(stk)) pop(&stk);
             k++;
             continue;
         }
@@ -5845,7 +5848,7 @@ static void lay_float_place(LCTX, uint32_t fb, uint32_t el, double cw, double ox
     q.w = mw;
     q.h = mh;
     q.side = side;
-    push_back(fl, q);
+    push(fl, q);
     lay_place(t, fb, fx + t->box[fb].ml, fy - oy + t->box[fb].mt);
 }
 
@@ -5860,7 +5863,7 @@ static void lay_run_oof(LCTX, uint32_t b, const vector<lay_piece> *ps, double w,
             sa.box = b;
             sa.x = 0;
             sa.y = y;
-            push_back(ab, sa);
+            push(ab, sa);
         } else if (p.kind == P_FLOAT) {
             uint32_t fb = lay_float_box(LARGS, b, p.node, w, lay_line_pch);
             lay_float_place(LARGS, fb, p.node, w, ox, oy, y);
@@ -6061,7 +6064,7 @@ static int lay_hyph_split(LCTX, const vector<lay_piece> *ps, size_t k, int g, do
     uint8_t ok[64];
     lay_hyph_points(g, lw, z - a, ok);
     vector<uint32_t> cuts;
-    for (uint32_t q = 1; q < z - a; q++) if (ok[q]) push_back(cuts, a + q);
+    for (uint32_t q = 1; q < z - a; q++) if (ok[q]) push(cuts, a + q);
     double hw = lay_hyphen_width(LARGS, p);
     for (size_t c = len(cuts); c >= 1; c--) {
         uint32_t kb = at(cuts, c - 1);
@@ -6088,10 +6091,10 @@ static int lay_hyph_parts(LCTX, const vector<lay_piece> *ps, size_t k, double *f
     uint8_t ok[64];
     lay_hyph_points(g, lw, z - a, ok);
     vector<uint32_t> cuts;
-    push_back(cuts, 0);
-    for (uint32_t q = 1; q < z - a; q++) if (ok[q]) push_back(cuts, a + q);
+    push(cuts, 0);
+    for (uint32_t q = 1; q < z - a; q++) if (ok[q]) push(cuts, a + q);
     if (len(cuts) < 2) return 0;
-    push_back(cuts, (uint32_t)len(tw));
+    push(cuts, (uint32_t)len(tw));
     double hw = lay_hyphen_width(LARGS, p);
     *mid = 0;
     for (size_t c = 0; c + 1 < len(cuts); c++) {
@@ -6123,7 +6126,7 @@ static void lay_hyph_apply(LCTX, vector<lay_piece> *ps, size_t k, uint32_t keep,
     lay_strip_soft(&tw);
     q.w = amb_text_width(f, q.face, q.size, data(tw), len(tw)) + q.ls * (double)lay_cps(data(tw), len(tw));
     (*ps)[k] = p;
-    push_back(ps, q);
+    push(ps, q);
     for (size_t z = len(*ps) - 1; z > k + 1; z--) (*ps)[z] = at(*ps, z - 1);
     (*ps)[k + 1] = q;
 }
@@ -6176,7 +6179,7 @@ static void lay_piece_cut(LCTX, vector<lay_piece> *ps, size_t q, uint32_t a, dou
     if ((r.tt & ~TT_MID) == TT_CAPITALIZE) r.tt |= TT_MID;
     r.w = lay_part_width(LARGS, r, 0, r.len);
     (*ps)[q] = p;
-    push_back(ps, r);
+    push(ps, r);
     for (size_t z = len(*ps) - 1; z > q + 1; z--) (*ps)[z] = at(*ps, z - 1);
     (*ps)[q + 1] = r;
 }
@@ -6197,10 +6200,10 @@ static int lay_emerg_split(LCTX, vector<lay_piece> *ps, size_t k, size_t c, doub
         vector<uint32_t> cps, cpo;
         size_t z = 0;
         while (z < len(raw)) {
-            push_back(cpo, (uint32_t)z);
-            push_back(cps, amb_utf8_next(data(raw), len(raw), &z));
+            push(cpo, (uint32_t)z);
+            push(cps, amb_utf8_next(data(raw), len(raw), &z));
         }
-        push_back(cpo, (uint32_t)len(raw));
+        push(cpo, (uint32_t)len(raw));
         vector<uint8_t> gb;
         amb_lb_graphemes(&cps, &gb);
         uint32_t best = 0;
@@ -6276,7 +6279,7 @@ static void lay_first_letter(LCTX, vector<lay_piece> *ps, uint32_t gi, double cw
     if (r.tt == TT_CAPITALIZE) r.tt |= TT_MID;
     r.w = amb_text_width(f, r.face, r.size, data(wt) + cut, len(wt) - cut) + r.ls * (double)lay_cps(data(wt) + cut, len(wt) - cut);
     vector<lay_piece> out;
-    for (size_t q = 0; q < k; q++) push_back(out, at(*ps, q));
+    for (size_t q = 0; q < k; q++) push(out, at(*ps, q));
     lay_piece o;
     memset(&o, 0, sizeof o);
     lay_piece_style(&o, &g);
@@ -6285,13 +6288,13 @@ static void lay_first_letter(LCTX, vector<lay_piece> *ps, uint32_t gi, double cw
     o.kind = P_OPEN;
     o.bg = g.bg;
     o.w = lay_res(st, g.m[3], cw) + g.b[3] + lay_res(st, g.p[3], cw);
-    push_back(out, o);
-    push_back(out, a);
+    push(out, o);
+    push(out, a);
     o.kind = P_CLOSE;
     o.w = lay_res(st, g.p[1], cw) + g.b[1] + lay_res(st, g.m[1], cw);
-    push_back(out, o);
-    if (r.len > 0) push_back(out, r);
-    for (size_t q = k + 1; q < len(*ps); q++) push_back(out, at(*ps, q));
+    push(out, o);
+    if (r.len > 0) push(out, r);
+    for (size_t q = k + 1; q < len(*ps); q++) push(out, at(*ps, q));
     clear(ps);
     append_range(ps, data(out), len(out));
 }
@@ -6440,8 +6443,8 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
                     lx = l;
                     lw = r - l;
                 } else {
-                    push_back(later, fb);
-                    push_back(later, fel);
+                    push(later, fb);
+                    push(later, fel);
                 }
                 end = j + 1;
                 j++;
@@ -6712,6 +6715,7 @@ static int lay_marker_spot(const layout_tree *t, uint32_t b, uint32_t *owner, ui
     return 0;
 }
 
+static void lay_unquote(const char *s, size_t n, vector<char> *out);
 /* a list item's marker: its text into out -- a symbol's character, or for a marker of text (list 4) the string
    list-style-type gives, or its ordinal as its counter style writes it with its prefix and suffix (CSS Counter
    Styles 3: decimal's suffix a full stop and a space) */
@@ -6724,9 +6728,9 @@ static void lay_marker_text(LCTX, uint32_t el, const lay_style *ls, vector<char>
     else if (list == 9) cp = 0x25B8;     /* disclosure-closed: a small triangle pointing to the end */
     else if (list == 10) cp = 0x25BE;    /* disclosure-open: one pointing down */
     if (cp) {
-        push_back(out, (char)(0xE0 | cp >> 12));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xE0 | cp >> 12));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
         return;
     }
     uint32_t c = ls->lcv;
@@ -7017,7 +7021,7 @@ static void lay_table_parts(LCTX, uint32_t table, LTM) {
     int in_run = 0;
     for (uint32_t c = d->node[table].first_child; c; c = d->node[c].next_sibling) {
         int dsp = lay_display_of(LARGS, c);
-        if (dsp == D_CAPTION) { push_back(caps, c); in_run = 0; continue; }
+        if (dsp == D_CAPTION) { push(caps, c); in_run = 0; continue; }
         if (dsp == D_NONE && d->node[c].kind == DOM_NODE_KIND_ELEMENT && LAY_X(c).tcol) {
             /* a column group with its col children, or a col */
             int is_group = LAY_X(c).tcol == 2;
@@ -7027,7 +7031,7 @@ static void lay_table_parts(LCTX, uint32_t table, LTM) {
             tc.group = -1;
             tc.is_group = (uint8_t)is_group;
             int32_t gi = (int32_t)len(*tcols);
-            push_back(tcols, tc);
+            push(tcols, tc);
             if (is_group)
                 for (uint32_t k = d->node[c].first_child; k; k = d->node[k].next_sibling) {
                     if (d->node[k].kind != DOM_NODE_KIND_ELEMENT || lay_display_of(LARGS, k) != D_NONE || LAY_X(k).tcol != 1) continue;
@@ -7035,7 +7039,7 @@ static void lay_table_parts(LCTX, uint32_t table, LTM) {
                     memset(&kc, 0, sizeof kc);
                     kc.el = k;
                     kc.group = gi;
-                    push_back(tcols, kc);
+                    push(tcols, kc);
                     (*tcols)[(size_t)gi].is_group = 2;
                 }
             in_run = 0;
@@ -7045,12 +7049,12 @@ static void lay_table_parts(LCTX, uint32_t table, LTM) {
             int g = LAY_X(c).tgroup;
             if (g == 1 && !head) head = c;
             else if (g == 2 && !foot) foot = c;
-            else { push_back(groups, c); push_back(runs, 0); }
+            else { push(groups, c); push(runs, 0); }
             in_run = 0;
             continue;
         }
         if (dsp == D_ROW) {
-            if (!in_run) { push_back(groups, c); push_back(runs, 1); }
+            if (!in_run) { push(groups, c); push(runs, 1); }
             in_run = 1;
             continue;
         }
@@ -7073,10 +7077,10 @@ static void lay_table_parts(LCTX, uint32_t table, LTM) {
             for (uint32_t r = an ? g : d->node[g].first_child; r; r = d->node[r].next_sibling) {
                 int rd = lay_display_of(LARGS, r);
                 if (an && (rd == D_ROW_GROUP || rd == D_CAPTION || (rd == D_NONE && d->node[r].kind == DOM_NODE_KIND_ELEMENT && LAY_X(r).tcol))) break;
-                if (rd == D_ROW) push_back(grow, r);
+                if (rd == D_ROW) push(grow, r);
             }
             sg.nrows = (uint32_t)len(grow);
-            push_back(secs, sg);
+            push(secs, sg);
             vector<uint32_t> busy;            /* each column: the rows a cell spanning rows above still holds it for */
             for (size_t rk = 0; rk < len(grow); rk++) {
                 uint32_t r = at(grow, rk);
@@ -7085,7 +7089,7 @@ static void lay_table_parts(LCTX, uint32_t table, LTM) {
                 tr.el = r;
                 tr.sec = si;
                 uint32_t ri = (uint32_t)len(*rows);
-                push_back(rows, tr);
+                push(rows, tr);
                 uint32_t col = 0;
                 for (uint32_t cell = d->node[r].first_child; cell; cell = d->node[cell].next_sibling) {
                     if (lay_display_of(LARGS, cell) != D_CELL) continue;
@@ -7110,7 +7114,7 @@ static void lay_table_parts(LCTX, uint32_t table, LTM) {
                     uint32_t maxc = ti->fixed ? col + lc.span : col + 1;
                     if (maxc > ti->ncols) ti->ncols = maxc;
                     col += lc.span;
-                    push_back(cells, lc);
+                    push(cells, lc);
                 }
                 for (size_t q = 0; q < len(busy); q++) if (at(busy, q) > 0) busy[q] = at(busy, q) - 1;
             }
@@ -7336,12 +7340,12 @@ static void lay_tcol_cons(LCTX, LTM) {
         lay_tcol tc = at(*tcols, k);
         if (tc.is_group) {
             group = lay_tcol_con(LARGS, tc.el, 0, 0, ti->fixed);
-            if (tc.is_group == 1) for (uint32_t q = 0; q < tc.span; q++) push_back(con, group);
+            if (tc.is_group == 1) for (uint32_t q = 0; q < tc.span; q++) push(con, group);
             continue;
         }
         int in_group = tc.group >= 0;
         lay_tcon c = lay_tcol_con(LARGS, tc.el, !ti->fixed && in_group && group.has_mx, group.mx, ti->fixed);
-        for (uint32_t q = 0; q < tc.span; q++) push_back(con, c);
+        for (uint32_t q = 0; q < tc.span; q++) push(con, c);
     }
     /* the table's columns: at least to the last of theirs that may not merge */
     size_t last = len(*con);
@@ -7744,7 +7748,7 @@ static void lay_table_columns(LCTX, double cw, LTM) {
             sp.c = cc;
             sp.col = c.col;
             sp.span = c.span;
-            push_back(spans, sp);
+            push(spans, sp);
         }
     }
     /* columns for the cells: the defaults past the col elements', or those past the cells that may merge cut off */
@@ -7753,7 +7757,7 @@ static void lay_table_columns(LCTX, double cw, LTM) {
         memset(&dc, 0, sizeof dc);
         dc.fixed = (uint8_t)ti->fixed;
         dc.mergeable = (uint8_t)!ti->fixed;
-        while (len(*con) < ti->ncols) push_back(con, dc);
+        while (len(*con) < ti->ncols) push(con, dc);
     } else if (len(*con) > ti->ncols) {
         size_t last = len(*con);
         while (last > ti->ncols && at(*con, last - 1).mergeable) last--;
@@ -7911,12 +7915,12 @@ static void lay_trows_grow(vector<lay_trow> *rows, uint32_t r0, uint32_t n, lay_
     for (uint32_t i = r0; i < r0 + n; i++) {
         lay_trow r = at(*rows, i);
         total += r.h;
-        if (rowspan && i != r0 && r.rspan_start) push_back(spans, i);
-        if (r.h == 0) { push_back(empty, i); if (!r.constrained) push_back(unc_empty, i); }
+        if (rowspan && i != r0 && r.rspan_start) push(spans, i);
+        if (r.h == 0) { push(empty, i); if (!r.constrained) push(unc_empty, i); }
         else {
-            push_back(nonempty, i);
+            push(nonempty, i);
             if (r.constrained) nconstrained++;
-            else { push_back(unc, i); unc_total += r.h; }
+            else { push(unc, i); unc_total += r.h; }
         }
     }
     lay_lu dist = (want - vs * (lay_lu)(n - 1)) - total;
@@ -7994,7 +7998,7 @@ static void lay_tsecs_grow(vector<lay_tsec> *secs, vector<lay_trow> *rows, lay_l
         for (size_t k = 0; k < n; k++) {
             lay_tsec sg = at(*secs, k);
             if ((bodies && !sg.body) || (pass == 0 && sg.constrained)) continue;
-            push_back(grow, (uint32_t)k);
+            push(grow, (uint32_t)k);
             gsum += sg.h;
         }
     lay_lu dist = avail - minsum, rest = dist;
@@ -8079,8 +8083,8 @@ static void lay_table_cborders(LCTX, uint32_t b, const vector<lay_tedge> *edges,
         if (!sg.nrows) continue;
         /* the group's rows' offsets in it, and its end */
         vector<lay_lu> ro;
-        for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) push_back(ro, at(*rows, r).y);
-        push_back(ro, sg.h);
+        for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) push(ro, at(*rows, r).y);
+        push(ro, sg.h);
         for (int64_t e = (int64_t)sg.row0 * epr; e < ne; e++) {
             int64_t trow = e / epr, tcol = e % epr / 2, frow = trow - (int64_t)sg.row0;
             if (frow >= (int64_t)len(ro)) { painted = trow - 1; break; }
@@ -8199,11 +8203,11 @@ static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double 
     int first = 1;
     for (size_t i = 0; i < nc; i++) {
         lay_lu sz = at(sizes, i);
-        if (at(con_v, i).mergeable && sz == 0) { push_back(coff, off); push_back(csz, 0); continue; }
+        if (at(con_v, i).mergeable && sz == 0) { push(coff, off); push(csz, 0); continue; }
         if (!first) off += info.hs;
         first = 0;
-        push_back(coff, off);
-        push_back(csz, sz);
+        push(coff, off);
+        push(csz, sz);
         off += sz;
     }
     lay_lu tw;
@@ -8227,7 +8231,7 @@ static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double 
     vector<uint32_t> capb;                         /* each caption's box */
     for (size_t k = 0; k < len(caps_v); k++) {
         uint32_t cap = at(caps_v, k);
-        if (LAY_X(cap).capb) { push_back(capb, 0u); continue; }
+        if (LAY_X(cap).capb) { push(capb, 0u); continue; }
         lay_mc cmt, cmb;
         int empty;
         lay_bk bk;
@@ -8235,7 +8239,7 @@ static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double 
         bk.ch = -1;
         bk.fw = -1;
         uint32_t cb = lay_block(LARGS, b, cap, bw, 0, 0, 0, 0, &bk, &cmt, &cmb, &empty);
-        push_back(capb, cb);
+        push(capb, cb);
         top += t->box[cb].mt + lay_border_height(t, cb) + t->box[cb].mb;
     }
     t->box[b].cap_top = top;
@@ -8353,8 +8357,8 @@ static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double 
             if (css_fixed || css_pct) rows_v[c.row].constrained = 1;
             if (need > at(rows_v, c.row).h) rows_v[c.row].h = need;
         } else {
-            push_back(spanned, (uint32_t)ci);
-            push_back(span_min, need);
+            push(spanned, (uint32_t)ci);
+            push(span_min, need);
         }
     }
     /* the cells spanning rows, in Blink's order (a cell inside another's rows first; else the lower), each sharing out what
@@ -8526,8 +8530,8 @@ static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double 
     /* a collapsing table's edges, from its columns' lines and its groups' rows */
     if (info.collapse && info.epr) {
         vector<lay_lu> cx;
-        for (size_t i = 0; i < nc; i++) push_back(cx, at(coff, i));
-        if (nc) push_back(cx, at(coff, nc - 1) + at(csz, nc - 1));
+        for (size_t i = 0; i < nc; i++) push(cx, at(coff, i));
+        if (nc) push(cx, at(coff, nc - 1) + at(csz, nc - 1));
         lay_table_cborders(LARGS, b, &edges_v, &info, &secs_v, &rows_v, &cx);
     }
 }
@@ -8624,7 +8628,7 @@ static void lay_flow_in(LCTX, uint32_t b, uint32_t el, int bfc, int height_auto,
     }
     for (size_t k = 0; k < len(segs); k++) {
         lay_seg sg = at(segs, k);
-        if (sg.block == SEG_FLOAT) { push_back(waiting, sg.node); continue; }
+        if (sg.block == SEG_FLOAT) { push(waiting, sg.node); continue; }
         if (sg.block == SEG_ABS) {
             /* out of the flow: its static position, where its top margin edge would be */
             lay_abs sa;
@@ -8632,7 +8636,7 @@ static void lay_flow_in(LCTX, uint32_t b, uint32_t el, int bfc, int height_auto,
             sa.box = b;
             sa.x = 0;
             sa.y = cursor + lay_mc_v(pending);
-            push_back(ab, sa);
+            push(ab, sa);
             continue;
         }
         if (sg.block == SEG_RUN) {
@@ -8926,7 +8930,7 @@ static void lay_inline_piece(LCTX, uint32_t fr, uint32_t el, const lay_style *es
 static void lay_inline_strips(layout_tree *t) {
     vector<uint32_t> frs;
     for (uint32_t fr = 1; fr < t->frag_len; fr++)
-        if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].piece) push_back(frs, fr);
+        if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].piece) push(frs, fr);
     vector<uint8_t> done;
     resize(done, len(frs), 0);
     vector<uint32_t> group;
@@ -8942,7 +8946,7 @@ static void lay_inline_strips(layout_tree *t) {
             if (at(done, j) || t->box[bj].node.index != node || t->box[bj].pseudo != ps) continue;
             if (t->box[b0].clone && j != i) continue;
             done[j] = 1;
-            push_back(group, at(frs, j));
+            push(group, at(frs, j));
             total += t->frag[at(frs, j)].w;
         }
         double off = 0;
@@ -9035,9 +9039,7 @@ static void lay_box_style(LCTX, uint32_t b, uint32_t el, double cw, double ch) {
     }
 }
 
-/* the initial containing block's size (the viewport's), which an orthogonal flow's available inline size falls back to;
-   and the element lay_block lays out in its own frame though its parent's is another (lay_wm_root's) */
-static double lay_icb_w = 800, lay_icb_h = 600;
+/* the element lay_block lays out in its own frame though its parent's is another (lay_wm_root's) */
 static uint32_t lay_wm_own;
 static uint32_t lay_block(LCTX, uint32_t parent, uint32_t el, double cw, const vector<uint32_t> *items, uint32_t first, uint32_t n,
                           uint32_t style_el, const lay_bk *k, lay_mc *mt, lay_mc *mb, int *empty);
@@ -9173,7 +9175,7 @@ static void lay_free_subtree(layout_tree *t, uint32_t b, int depth) {
 static double lay_wm_extent(LCTX, uint32_t el, double cw, int pf, int cf) {
     size_t nab = len(*ab), nwb = len(lay_wm_boxes);
     vector<uint32_t> keep;
-    for (size_t q = 0; q < nwb; q++) push_back(keep, at(lay_wm_boxes, q));
+    for (size_t q = 0; q < nwb; q++) push(keep, at(lay_wm_boxes, q));
     lay_bk k;
     k.ox = 0;
     k.oy = 0;
@@ -9190,7 +9192,7 @@ static double lay_wm_extent(LCTX, uint32_t el, double cw, int pf, int cf) {
     lay_free_subtree(t, b, 0);
     resize(ab, nab);
     clear(lay_wm_boxes);
-    for (size_t q = 0; q < nwb; q++) push_back(lay_wm_boxes, at(keep, q));
+    for (size_t q = 0; q < nwb; q++) push(lay_wm_boxes, at(keep, q));
     return w;
 }
 
@@ -9499,7 +9501,7 @@ static int lay_arg(const char *s, size_t n, size_t *i, size_t *a, size_t *an) {
 static void lay_unquote(const char *s, size_t n, vector<char> *out) {
     if (n < 2) return;
     for (size_t i = 1; i + 1 < n; i++) {
-        if (s[i] != '\\') { push_back(out, s[i]); continue; }
+        if (s[i] != '\\') { push(out, s[i]); continue; }
         i++;
         if (i + 1 >= n) break;
         if (s[i] == '\n') continue;
@@ -9513,21 +9515,21 @@ static void lay_unquote(const char *s, size_t n, vector<char> *out) {
             i++;
             k++;
         }
-        if (k == 0) { push_back(out, s[i]); continue; }
+        if (k == 0) { push(out, s[i]); continue; }
         if (i + 1 < n && s[i] == ' ') i++;
         i--;
         if (cp == 0 || cp > 0x10FFFF) cp = 0xFFFD;
-        if (cp < 0x80) push_back(out, (char)cp);
-        else if (cp < 0x800) { push_back(out, (char)(0xC0 | cp >> 6)); push_back(out, (char)(0x80 | (cp & 0x3F))); }
+        if (cp < 0x80) push(out, (char)cp);
+        else if (cp < 0x800) { push(out, (char)(0xC0 | cp >> 6)); push(out, (char)(0x80 | (cp & 0x3F))); }
         else if (cp < 0x10000) {
-            push_back(out, (char)(0xE0 | cp >> 12));
-            push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-            push_back(out, (char)(0x80 | (cp & 0x3F)));
+            push(out, (char)(0xE0 | cp >> 12));
+            push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+            push(out, (char)(0x80 | (cp & 0x3F)));
         } else {
-            push_back(out, (char)(0xF0 | cp >> 18));
-            push_back(out, (char)(0x80 | (cp >> 12 & 0x3F)));
-            push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-            push_back(out, (char)(0x80 | (cp & 0x3F)));
+            push(out, (char)(0xF0 | cp >> 18));
+            push(out, (char)(0x80 | (cp >> 12 & 0x3F)));
+            push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+            push(out, (char)(0x80 | (cp & 0x3F)));
         }
     }
 }
@@ -9621,7 +9623,7 @@ static void lay_counters(const css_style *st, uint32_t c0, vector<lay_ctr> *ctr,
                 lay_ctr nc;
                 nc.name = name;
                 nc.v = v;
-                push_back(ctr, nc);
+                push(ctr, nc);
             }
         }
     }
@@ -9737,16 +9739,16 @@ static void lay_cq_save(uint32_t x, const vector<lay_ctr> *ctr, int depth) {
     if (x >= len(lay_cq_at)) resize(&lay_cq_at, (size_t)x + 1);
     uint32_t k = at(lay_cq_at, x);
     if (!k) {
-        push_back(lay_cq_off, 0);
-        push_back(lay_cq_cnt, 0);
-        push_back(lay_cq_depth, 0);
+        push(lay_cq_off, 0);
+        push(lay_cq_cnt, 0);
+        push(lay_cq_depth, 0);
         k = (uint32_t)len(lay_cq_off);
         lay_cq_at[x] = k;
     }
     lay_cq_off[k - 1] = (uint32_t)len(lay_cq_pool);
     lay_cq_cnt[k - 1] = (uint32_t)len(*ctr);
     lay_cq_depth[k - 1] = depth;
-    for (size_t q = 0; q < len(*ctr); q++) push_back(lay_cq_pool, at(*ctr, q));
+    for (size_t q = 0; q < len(*ctr); q++) push(lay_cq_pool, at(*ctr, q));
 }
 
 /* the walk that gives each ::before and ::after its text, in tree order, which counters
@@ -9804,7 +9806,7 @@ static void lay_cq_gen(LCTX, uint32_t el) {
     if (el >= len(lay_cq_at) || !at(lay_cq_at, el)) return;
     uint32_t k = at(lay_cq_at, el) - 1;
     vector<lay_ctr> ctr;
-    for (uint32_t q = 0; q < at(lay_cq_cnt, k); q++) push_back(ctr, at(lay_cq_pool, (size_t)at(lay_cq_off, k) + q));
+    for (uint32_t q = 0; q < at(lay_cq_cnt, k); q++) push(ctr, at(lay_cq_pool, (size_t)at(lay_cq_off, k) + q));
     int depth = at(lay_cq_depth, k);
     lay_gen_walk(t, d, st, sx, xc, sc, gx, el, &ctr, &depth, 0, 0);
 }
@@ -9859,7 +9861,7 @@ static void lay_items(LCTX, uint32_t b, uint32_t el, vector<lay_fi> *its, vector
             sa.box = b;
             sa.x = 0;
             sa.y = 0;
-            push_back(ab, sa);
+            push(ab, sa);
             continue;
         }
         lay_fi it;
@@ -9879,7 +9881,7 @@ static void lay_items(LCTX, uint32_t b, uint32_t el, vector<lay_fi> *its, vector
             it.shrink = LAY_X(sg.node).shrink;
         }
         /* in order: order, then the tree's */
-        push_back(its, it);
+        push(its, it);
         size_t q = len(*its) - 1;
         while (q > 0 && at(*its, q - 1).order > it.order) { (*its)[q] = at(*its, q - 1); q--; }
         (*its)[q] = it;
@@ -10022,16 +10024,16 @@ static void lay_flex(LCTX, uint32_t b, uint32_t el, double defh) {
     }
     /* the lines: one, or as many as the main size holds with wrap */
     vector<uint32_t> lstart;          /* each line's first item, then the end */
-    push_back(lstart, 0);
+    push(lstart, 0);
     if (e.fwrap && main_avail >= 0) {
         double used = 0;
         for (size_t q = 0; q < ni; q++) {
             double o = at(its, q).hypo + at(its, q).mm0 + at(its, q).mm1;
-            if (q > back(lstart) && used + gap_main + o > main_avail + 0.01) { push_back(lstart, (uint32_t)q); used = o; }
+            if (q > back(lstart) && used + gap_main + o > main_avail + 0.01) { push(lstart, (uint32_t)q); used = o; }
             else used += (q > back(lstart) ? gap_main : 0) + o;
         }
     }
-    push_back(lstart, (uint32_t)ni);
+    push(lstart, (uint32_t)ni);
     size_t nl = len(lstart) - 1;
     /* each line's flexible lengths (9.7) */
     for (size_t l = 0; l < nl; l++) {
@@ -10135,9 +10137,9 @@ static void lay_flex(LCTX, uint32_t b, uint32_t el, double defh) {
         if (up0 > -1e29 && up0 + dn0 > c) c = up0 + dn0;
         if (up1 > -1e29 && up1 + dn1 > c) c = up1 + dn1;
         if (nl == 1 && !e.fwrap && cross_avail >= 0) c = cross_avail;
-        push_back(lcross, c);
-        push_back(lup, up0);
-        push_back(ldn, dn1);
+        push(lcross, c);
+        push(lup, up0);
+        push(ldn, dn1);
         cross_total += c + (l > 0 ? gap_cross : 0);
     }
     /* align-content: the lines in the container's cross size, when it has one */
@@ -10152,7 +10154,7 @@ static void lay_flex(LCTX, uint32_t b, uint32_t el, double defh) {
     }
     double cy = lstart_off;
     for (size_t l = 0; l < nl; l++) {
-        push_back(lpos, cy);
+        push(lpos, cy);
         cy += at(lcross, l) + gap_cross + lbetween;
     }
     if (e.fwrap == 2) {
@@ -10309,7 +10311,7 @@ static void lay_line_names(const char *s, size_t n, int32_t line, vector<lay_lna
         lay_lname x;
         x.h = lay_hash(s + b, i - b);
         x.line = line;
-        push_back(names, x);
+        push(names, x);
     }
 }
 
@@ -10375,8 +10377,8 @@ static void lay_tracks_in(const char *s, size_t n, double avail, double gap, vec
             if (count > 1000) count = 1000;
             for (long c = 0; c < count; c++) {
                 int32_t base = (int32_t)len(*out);
-                for (size_t q = 0; q < len(onames); q++) { lay_lname x = at(onames, q); x.line += base; push_back(names, x); }
-                for (size_t q = 0; q < len(one); q++) push_back(out, at(one, q));
+                for (size_t q = 0; q < len(onames); q++) { lay_lname x = at(onames, q); x.line += base; push(names, x); }
+                for (size_t q = 0; q < len(one); q++) push(out, at(one, q));
             }
             continue;
         }
@@ -10385,7 +10387,7 @@ static void lay_tracks_in(const char *s, size_t n, double avail, double gap, vec
             if (!lay_arg(p + fa, fn, &j, &xa, &xn) || !lay_arg(p + fa, fn, &j, &ya, &yn)) continue;
             if (!lay_track_one(p + fa + xa, xn, avail, &tk.mink, &tk.minv, &unused) || !lay_track_one(p + fa + ya, yn, avail, &tk.maxk, &tk.maxv, &unused)) continue;
             if (tk.mink == TK_FR) tk.mink = TK_AUTO;
-            push_back(out, tk);
+            push(out, tk);
             continue;
         }
         if (lay_call(p, ln, "fit-content", &fa, &fn)) {
@@ -10395,7 +10397,7 @@ static void lay_tracks_in(const char *s, size_t n, double avail, double gap, vec
             tk.mink = TK_AUTO;
             tk.maxk = TK_FIT;
             tk.maxv = v;
-            push_back(out, tk);
+            push(out, tk);
             continue;
         }
         int kk;
@@ -10405,7 +10407,7 @@ static void lay_tracks_in(const char *s, size_t n, double avail, double gap, vec
         tk.minv = v;
         tk.maxk = kk;
         tk.maxv = v;
-        push_back(out, tk);
+        push(out, tk);
     }
 }
 
@@ -10442,7 +10444,7 @@ static void lay_areas(const char *s, size_t n, vector<lay_area> *areas, uint32_t
                 ar.r1 = *rows + 1;
                 ar.c0 = c;
                 ar.c1 = c + 1;
-                push_back(areas, ar);
+                push(areas, ar);
             } else {
                 lay_area ar = at(*areas, z);
                 if (*rows + 1 > ar.r1) ar.r1 = *rows + 1;
@@ -10638,11 +10640,11 @@ static void lay_spread(vector<lay_track> *tr, const vector<lay_gc> *gc, const ve
             if (r < 0) r = 0;
             /* past the limits: a track whose max is intrinsic (steps 1, 2), max-content (3), any (5, 6) */
             int bz = !a ? 0 : step <= 2 ? lay_tk_imax(tk) : step == 3 ? lay_tk_maxc(tk) : 1;
-            push_back(inc, 0.0);
-            push_back(room, r);
-            push_back(w, flex ? tk.maxv : 1.0);
-            push_back(aff, (uint8_t)a);
-            push_back(beyond, (uint8_t)bz);
+            push(inc, 0.0);
+            push(room, r);
+            push(w, flex ? tk.maxv : 1.0);
+            push(aff, (uint8_t)a);
+            push(beyond, (uint8_t)bz);
             naff += a;
             nbeyond += bz;
             if (flex && a) frs += tk.maxv;
@@ -10663,7 +10665,7 @@ static void lay_spread(vector<lay_track> *tr, const vector<lay_gc> *gc, const ve
                     r = tk.maxv - (on_limit && tk.limit < LAY_INF ? tk.limit : tk.base);
                     if (r < at(inc, k)) r = at(inc, k);
                 }
-                push_back(past, r);
+                push(past, r);
             }
             if (nbeyond) space = lay_fill(&inc, &past, &w, &beyond, space);
             if (space > 1e-9) {
@@ -10768,7 +10770,7 @@ static void lay_size_tracks(vector<lay_track> *tr, const vector<lay_gc> *gc, dou
     vector<uint32_t> group;
     for (size_t span = 2; span <= maxspan; span++) {
         clear(&group);
-        for (size_t g = 0; g < ng; g++) if (at(*gc, g).span == span && at(*gc, g).first < n && !at(crosses, g)) push_back(&group, (uint32_t)g);
+        for (size_t g = 0; g < ng; g++) if (at(*gc, g).span == span && at(*gc, g).first < n && !at(crosses, g)) push(&group, (uint32_t)g);
         if (!len(group)) continue;
         for (int step = 1; step <= 6; step++) {
             if (step == 4) {
@@ -10779,7 +10781,7 @@ static void lay_size_tracks(vector<lay_track> *tr, const vector<lay_gc> *gc, dou
         }
     }
     clear(&group);
-    for (size_t g = 0; g < ng; g++) if (at(crosses, g)) push_back(&group, (uint32_t)g);
+    for (size_t g = 0; g < ng; g++) if (at(crosses, g)) push(&group, (uint32_t)g);
     if (len(group)) for (int step = 1; step <= 3; step++) lay_spread(tr, gc, &group, gap, step, 1);
     /* 11.5.5: a growth limit still none is the base size */
     for (size_t q = 0; q < n; q++) if (at(*tr, q).limit >= LAY_INF || at(*tr, q).limit < at(*tr, q).base) (*tr)[q].limit = at(*tr, q).base;
@@ -10793,10 +10795,10 @@ static void lay_size_tracks(vector<lay_track> *tr, const vector<lay_gc> *gc, dou
         vector<double> inc, room, w;
         vector<uint8_t> open;
         for (size_t q = 0; q < n; q++) {
-            push_back(inc, 0.0);
-            push_back(room, at(*tr, q).limit - at(*tr, q).base);
-            push_back(w, 1.0);
-            push_back(open, (uint8_t)1);
+            push(inc, 0.0);
+            push(room, at(*tr, q).limit - at(*tr, q).base);
+            push(w, 1.0);
+            push(open, (uint8_t)1);
         }
         lay_fill(&inc, &room, &w, &open, avail - total);
         for (size_t q = 0; q < n; q++) (*tr)[q].base = at(*tr, q).base + at(inc, q);
@@ -10954,10 +10956,10 @@ static void lay_grid_place(LCTX, uint32_t el, const vector<lay_fi> *its, double 
     for (size_t z = 0; z < len(areas); z++) {
         lay_area ar = at(areas, z);
         lay_lname x;
-        x.h = ar.hs; x.line = (int32_t)ar.c0 + 1; push_back(ncol, x);
-        x.h = ar.he; x.line = (int32_t)ar.c1 + 1; push_back(ncol, x);
-        x.h = ar.hs; x.line = (int32_t)ar.r0 + 1; push_back(nrow, x);
-        x.h = ar.he; x.line = (int32_t)ar.r1 + 1; push_back(nrow, x);
+        x.h = ar.hs; x.line = (int32_t)ar.c0 + 1; push(ncol, x);
+        x.h = ar.he; x.line = (int32_t)ar.c1 + 1; push(ncol, x);
+        x.h = ar.hs; x.line = (int32_t)ar.r0 + 1; push(nrow, x);
+        x.h = ar.he; x.line = (int32_t)ar.r1 + 1; push(nrow, x);
     }
     long nx0 = (long)len(tcol) > (long)acols ? (long)len(tcol) : (long)acols;
     long nx1 = (long)len(trow) > (long)arows ? (long)len(trow) : (long)arows;
@@ -10994,7 +10996,7 @@ static void lay_grid_place(LCTX, uint32_t el, const vector<lay_fi> *its, double 
         g.by = g.d0 || g.d1 ? LAYOUT_GRID_BY_LINES : LAYOUT_GRID_BY_AUTO;
         if (cs.kind == GL_NAME && ce.kind == GL_NAME && rs.kind == GL_NAME && re.kind == GL_NAME && cs.h == ce.h && cs.h == rs.h && cs.h == re.h)
             for (size_t z = 0; z < len(areas); z++) if (at(areas, z).h == cs.h) { g.by = LAYOUT_GRID_BY_AREA; g.area = (uint32_t)z + 1; }
-        push_back(gp, g);
+        push(gp, g);
     }
     /* the implicit grid: tracks before the explicit grid's first line as the definite lines
        need them (lead), then each definite line made a track's index */
@@ -11085,8 +11087,8 @@ static void lay_grid_place(LCTX, uint32_t el, const vector<lay_fi> *its, double 
         if (g.s1 + g.n1 > cnt1) cnt1 = g.s1 + g.n1;
     }
     /* the tracks: the templates', grid-auto-*'s before and after them */
-    for (long c = 0; c < cnt0; c++) push_back(cols, lay_track_at(&tcol, &acol, c + 1 - lead0));
-    for (long r = 0; r < cnt1; r++) push_back(rows, lay_track_at(&trow, &arow, r + 1 - lead1));
+    for (long c = 0; c < cnt0; c++) push(cols, lay_track_at(&tcol, &acol, c + 1 - lead0));
+    for (long r = 0; r < cnt1; r++) push(rows, lay_track_at(&trow, &arow, r + 1 - lead1));
     /* an auto-fit repeat's tracks that no item is in collapse (Grid 1, 7.2.3.2): 0px, and the gutters beside them
        collapse too: a gutter is between two tracks that did not */
     *lcols = lay_collapse(cols, gp, 0);
@@ -11148,7 +11150,7 @@ static void lay_grid_cols_gc(LCTX, uint32_t el, const vector<lay_fi> *its, const
                 else if (fixed_max && c.minc > maxes) c.minc = maxes;
             } else if (fixed_max && c.minc > maxes) c.minc = maxes;
         }
-        push_back(gc, c);
+        push(gc, c);
     }
 }
 
@@ -11303,7 +11305,7 @@ static void lay_grid(LCTX, uint32_t b, uint32_t el, double defh) {
         c.minc = it.cross + shim;
         if (it.el && LAY_X(it.el).clip == 1 && LAY_X(it.el).minh.unit == LAY_AUTO)
             c.minc = t->box[it.box].mt + t->box[it.box].bt + t->box[it.box].pt + t->box[it.box].pb + t->box[it.box].bb + t->box[it.box].mb;
-        push_back(gc, c);
+        push(gc, c);
     }
     int ac = e.ac;
     double rdrop = rgap * (double)((nrows ? nrows - 1 : 0) - (lrows ? lrows - 1 : 0));
@@ -11569,7 +11571,7 @@ static uint32_t lay_image_url(const css_style *st, const net_loader *net, amb_sp
     abs_url[0] = 0;
     vector<char> v;
     append_range(v, text_ptr(st, sp), sp.len);
-    push_back(v, 0);
+    push(v, 0);
     const char *u = strstr(data(v), "url(");
     if (!u) return 0;
     size_t i = (size_t)(u - data(v)) + 4, n = len(v) - 1;
@@ -11752,7 +11754,7 @@ static void lay_sticky(LCTX, uint32_t vp, double vw, double vh) {
         int again = 0;
         for (size_t k = 0; k < len(seen) && !again; k++) again = at(seen, k) == el;
         if (again) continue;
-        push_back(seen, el);
+        push(seen, el);
         /* its box: its fragments' union; its containing block: the block whose line holds its first, an anonymous one's
            parent */
         double bb[4] = { 1e30, 1e30, -1e30, -1e30 }, sp[4], cr[4], m[4], dx, dy;
@@ -11910,7 +11912,6 @@ layout_status layout_run(layout_tree *t, dom_document *doc, css_style *style, ne
     /* the flat tree's links, which every walk of the DOM here takes (src/dom/dom.h) */
     dom_flatten(doc);
     amb_fonts fonts = {0};
-    defer(fonts) { AMB_FONTS_DROP(fonts); }
     amb_fonts_load(&fonts);
     lay_rb_run = 0;                   /* no run shaped yet in these fonts */
     lay_ar_clear();
@@ -11942,7 +11943,7 @@ layout_status layout_run(layout_tree *t, dom_document *doc, css_style *style, ne
                 g.el = x;
                 g.pseudo = (uint32_t)style->pstyle[q].pseudo;
                 g.style = style->pstyle[q].style;
-                push_back(gens, g);
+                push(gens, g);
                 if (g.style >= len(style_first)) resize(style_first, (size_t)g.style + 1);
                 /* a ::before or an ::after not generated (its content none): kept, for a query container's restyle */
                 if (!style->pstyle[q].first) continue;
@@ -12003,7 +12004,7 @@ layout_status layout_run(layout_tree *t, dom_document *doc, css_style *style, ne
     int has_cq = 0;
     for (size_t k = 0; k < len(exts) && !has_cq; k++) if (at(exts, k).cq) has_cq = 1;
     if (has_cq) {
-        for (size_t k = 0; k < len(webface); k++) push_back(lay_cq_wf, at(webface, k));
+        for (size_t k = 0; k < len(webface); k++) push(lay_cq_wf, at(webface, k));
         for (uint32_t r = 1; r < style->rule_len && net; r++) {
             if (!style->rule[r].container) continue;
             for (uint32_t dc = style->rule[r].first_decl; dc; dc = style->decl[dc].next) {

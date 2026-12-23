@@ -63,15 +63,6 @@ static vector<uint32_t> amb_cov;
 static amb_face amb_sf[AMB_WEBFIRST];
 static amb_vmet amb_svm[AMB_WEBFIRST];
 static uint8_t amb_font_state[AMB_FONT_FACES];
-static int amb_s_kept;
-
-/* the static faces' tables dropped when the process exits */
-static void amb_static_drop(void) {
-    vector_uint8_t_drop(&amb_sb);
-    vector_amb_glyph_drop(&amb_sg);
-    vector_amb_kern_drop(&amb_sk);
-    vector_uint32_t_drop(&amb_cov);
-}
 
 /* each base64 character's six bits; 64 for none (the padding) */
 static uint8_t amb_b64[256];
@@ -249,7 +240,7 @@ static void amb_map(vector<amb_glyph> *gl, const uint8_t *p, size_t n, const amb
     } else g.advance = (uint16_t)amb_u16(p, n, t->hmtx + 4 * (size_t)(gid < nhm ? gid : nhm - 1));
     g.kcount = 0;
     g.kfirst = 0;
-    push_back(gl, g);
+    push(gl, g);
 }
 
 /* a cmap's Unicode subtable (format 12 over format 4) at its offset: its format into
@@ -419,7 +410,7 @@ static int amb_sfnt_face(const uint8_t *p, size_t n, size_t dir, uint32_t base, 
         nd.advance = (uint16_t)(strike ? amb_u16(p, n, t.hmtx) * fc->upem / amb_u16(p, n, t.head + 18) : amb_u16(p, n, t.hmtx));
         nd.kcount = 0;
         nd.kfirst = 0;
-        push_back(gl, nd);
+        push(gl, nd);
     }
     fc->fallback = (uint32_t)len(*gl) - 1;
     /* the code points in order (cmap's are): each found by halves */
@@ -456,7 +447,7 @@ static int amb_sfnt_face(const uint8_t *p, size_t n, size_t dir, uint32_t base, 
                     amb_kern kk;
                     kk.pair = pair;
                     kk.value = amb_s16(p, n, q + 4);
-                    push_back(kn, kk);
+                    push(kn, kk);
                 }
             }
             if (sublen < 6) break;
@@ -489,7 +480,7 @@ static int amb_woff_inflate(const uint8_t *in, size_t n, vector<uint8_t> *out, s
     return amb_inflate(in, n, out, cap);
 }
 
-static void amb_be16(vector<uint8_t> *o, uint32_t v) { push_back(o, (uint8_t)(v >> 8)); push_back(o, (uint8_t)v); }
+static void amb_be16(vector<uint8_t> *o, uint32_t v) { push(o, (uint8_t)(v >> 8)); push(o, (uint8_t)v); }
 static void amb_be32(vector<uint8_t> *o, uint32_t v) { amb_be16(o, v >> 16); amb_be16(o, v & 0xffff); }
 
 static int amb_woff(const uint8_t *p, size_t n, vector<uint8_t> *sf) {
@@ -499,12 +490,12 @@ static int amb_woff(const uint8_t *p, size_t n, vector<uint8_t> *sf) {
     amb_be16(sf, nt);
     amb_be16(sf, 0); amb_be16(sf, 0); amb_be16(sf, 0);
     size_t dir = len(*sf);
-    for (uint32_t i = 0; i < nt; i++) for (int k = 0; k < 16; k++) push_back(sf, 0);
+    for (uint32_t i = 0; i < nt; i++) for (int k = 0; k < 16; k++) push(sf, 0);
     for (uint32_t i = 0; i < nt; i++) {
         size_t r = 44 + 20 * (size_t)i;
         uint32_t off = amb_u32(p, n, r + 4), clen = amb_u32(p, n, r + 8), olen = amb_u32(p, n, r + 12);
         if ((size_t)off + clen > n || olen > (1u << 24)) return 0;
-        while (len(*sf) % 4) push_back(sf, 0);
+        while (len(*sf) % 4) push(sf, 0);
         uint32_t at_off = (uint32_t)len(*sf);
         if (clen == olen) append_range(sf, p + off, clen);
         else {
@@ -642,7 +633,7 @@ static int amb_woff2_glyf(const uint8_t *t, size_t tn, vector<uint8_t> *glyf, ve
                 if (!amb_u255(t, e[1], &c[1], &np)) return 0;
                 total += np;
                 if (total >= (1u << 16)) return 0;
-                push_back(offs, total);
+                push(offs, total);
             }
             if (total > e[2] - c[2]) return 0;
             clear(xs);
@@ -684,9 +675,9 @@ static int amb_woff2_glyf(const uint8_t *t, size_t tn, vector<uint8_t> *glyf, ve
                 c[3] += nb;
                 x += dx;
                 y += dy;
-                push_back(xs, x);
-                push_back(ys, y);
-                push_back(on, (uint8_t)!(f >> 7));
+                push(xs, x);
+                push(ys, y);
+                push(on, (uint8_t)!(f >> 7));
             }
             c[2] += total;
             uint32_t ilen;
@@ -737,10 +728,10 @@ static int amb_woff2_glyf(const uint8_t *t, size_t tn, vector<uint8_t> *glyf, ve
                 if (fl == last && repeat != 255) {
                     gb[len(gb) - 1 - (repeat ? 1 : 0)] |= 0x08;
                     if (repeat) gb[len(gb) - 1] = (uint8_t)(repeat + 1);
-                    else push_back(gb, 1);
+                    else push(gb, 1);
                     repeat++;
                 } else {
-                    push_back(gb, (uint8_t)fl);
+                    push(gb, (uint8_t)fl);
                     repeat = 0;
                 }
                 last = fl;
@@ -751,18 +742,18 @@ static int amb_woff2_glyf(const uint8_t *t, size_t tn, vector<uint8_t> *glyf, ve
                 int32_t prev = 0;
                 for (k = 0; k < total; k++) {
                     int32_t v = axis ? at(ys, k) : at(xs, k), d = v - prev;
-                    if (d != 0 && d > -256 && d < 256) push_back(gb, (uint8_t)(d < 0 ? -d : d));
+                    if (d != 0 && d > -256 && d < 256) push(gb, (uint8_t)(d < 0 ? -d : d));
                     else if (d != 0) amb_be16(&gb, (uint32_t)d & 0xffff);
                     prev = v;
                 }
             }
         } else if (have_bbox) return 0;                  /* an empty glyph has no box */
-        push_back(*xmin, x0);
+        push(*xmin, x0);
         uint32_t here = (uint32_t)len(*glyf);
         if (*ifmt == 0) amb_be16(loca, here >> 1);
         else amb_be32(loca, here);
         append_range(*glyf, data(gb), len(gb));
-        while (len(*glyf) % 4) push_back(*glyf, 0);
+        while (len(*glyf) % 4) push(*glyf, 0);
     }
     uint32_t end = (uint32_t)len(*glyf);
     if (*ifmt == 0 && end >= 0x20000) return 0;
@@ -868,7 +859,7 @@ static int amb_woff2(const uint8_t *p, size_t n, vector<uint8_t> *sf) {
     amb_be16(sf, es);
     amb_be16(sf, 16 * nt - 16 * sr);
     size_t dir = len(*sf);
-    for (uint32_t i = 0; i < 16 * nt; i++) push_back(*sf, 0);
+    for (uint32_t i = 0; i < 16 * nt; i++) push(*sf, 0);
     for (uint32_t k = 0; k < nt; k++) {
         uint32_t i = order[k];
         size_t off = len(*sf);
@@ -877,7 +868,7 @@ static int amb_woff2(const uint8_t *p, size_t n, vector<uint8_t> *sf) {
         else if ((int)i == hi && hx) append_range(*sf, data(hmtx), len(hmtx));
         else append_range(*sf, data(raw) + start[i], tlen[i]);
         size_t tl = len(*sf) - off;
-        while (len(*sf) % 4) push_back(*sf, 0);
+        while (len(*sf) % 4) push(*sf, 0);
         uint32_t sum = 0;
         for (size_t q = off; q < off + tl; q += 4)
             sum += (uint32_t)at(*sf, q) << 24 | (uint32_t)(q + 1 < len(*sf) ? at(*sf, q + 1) : 0) << 16 |
@@ -904,10 +895,6 @@ static const uint8_t amb_font_of[AMB_NBUILTIN] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
    Its data is the program's own, so a font that cannot be read is a broken build. */
 static void amb_font_read(int k) {
     if (AMB_FONT_FACES != 20) abort();
-    if (!amb_s_kept) {
-        atexit(amb_static_drop);
-        amb_s_kept = 1;
-    }
     /* the font decoded, then unpacked into the static bytes' end */
     vector<uint8_t> z;
     resize(&z, amb_font_packed[k]);
@@ -977,10 +964,6 @@ static long amb_font_dir(const uint8_t *h, size_t n, uint32_t index) {
    points it has glyphs for (cheaper than reading a collection of CJK fonts whole) */
 static void amb_sys_probe(int s) {
     amb_sys_state[s] = 3;
-    if (!amb_s_kept) {
-        atexit(amb_static_drop);
-        amb_s_kept = 1;
-    }
     vector<uint8_t> h;
     if (amb_file_read(amb_sys_path[s], 0, 4096, &h) < 12) return;
     long dir = amb_font_dir(data(h), len(h), amb_sys_ttc[s]);
@@ -1010,8 +993,8 @@ static void amb_sys_probe(int s) {
         size_t k = len(amb_cov);
         if (k > 2 * amb_sys_run[s] && at(amb_cov, k - 1) + 1 == c) amb_cov[k - 1] = c;
         else {
-            push_back(amb_cov, c);
-            push_back(amb_cov, c);
+            push(amb_cov, c);
+            push(amb_cov, c);
         }
     }
     amb_sys_nruns[s] = (uint32_t)len(amb_cov) / 2 - amb_sys_run[s];
@@ -1509,7 +1492,7 @@ static void amb_norm_push(vector<amb_otg> *buf, uint32_t cp, uint32_t gid, uint3
     g.mask = mask;
     g.action = 7;
     g.ccc = (uint8_t)amb_ccc_of(cp);
-    push_back(buf, g);
+    push(buf, g);
 }
 
 /* cp decomposed into what the face has glyphs for (HarfBuzz's decompose, its shortest form) */
@@ -1598,14 +1581,14 @@ static void amb_thai_am(vector<amb_otg> *buf) {
     vector<amb_otg> o;
     for (size_t i = 0; i < len(*buf); i++) {
         amb_otg g = at(*buf, i);
-        if ((g.cp & ~0x80u) != 0x0E33) { push_back(o, g); continue; }
+        if ((g.cp & ~0x80u) != 0x0E33) { push(o, g); continue; }
         amb_otg nk = g;
         nk.cp = g.cp - 0x0E33 + 0x0E4D;
         nk.ccc = (uint8_t)amb_ccc_of(nk.cp);
         g.cp -= 1;
         g.ccc = 0;
-        push_back(o, nk);
-        push_back(o, g);
+        push(o, nk);
+        push(o, g);
         size_t end = len(o), start = end - 2;
         while (start > 0) {
             uint32_t u = at(o, start - 1).cp & ~0x80u;
@@ -1664,16 +1647,16 @@ static void amb_normalize(const amb_fonts *f, int face, int info, vector<amb_otg
        the composite (Hebrew's presentation forms too, with no GPOS mark feature) */
     vector<amb_otg> o;
     size_t starter = 0;
-    push_back(o, at(*buf, 0));
+    push(o, at(*buf, 0));
     for (size_t i = 1; i < cnt; i++) {
         amb_otg x = at(*buf, i);
         if (amb_mark_of(x.cp) && (starter == len(o) - 1 || back(o).ccc < x.ccc)) {
             uint32_t comp = amb_compose(at(o, starter).cp, x.cp), gid;
             if (!comp && (info & AMB_PI_HEBREW) && !(info & AMB_PI_GPOS_MARK)) comp = amb_hebrew_compose(at(o, starter).cp, x.cp);
             if (comp && amb_gid_of(f, face, comp, &gid)) {
-                push_back(o, x);
+                push(o, x);
                 amb_norm_merge(&o, starter, len(o));
-                pop_back(&o);
+                pop(&o);
                 amb_otg st = at(o, starter);
                 st.cp = comp;
                 st.gid = gid;
@@ -1682,7 +1665,7 @@ static void amb_normalize(const amb_fonts *f, int face, int info, vector<amb_otg
                 continue;
             }
         }
-        push_back(o, x);
+        push(o, x);
         if (x.ccc == 0) starter = len(o) - 1;
     }
     swap(buf, &o);
@@ -1745,7 +1728,7 @@ static void amb_shape_run(const amb_fonts *f, int face, int script, int flags, c
     reserve(raw, b - a);
     reserve(buf, b - a + 4);
     reserve(gstart, b - a);
-    for (size_t k = a; k < b; k = amb_grapheme_end(cps, k, b)) push_back(gstart, (uint32_t)k);
+    for (size_t k = a; k < b; k = amb_grapheme_end(cps, k, b)) push(gstart, (uint32_t)k);
     size_t ng = len(gstart);
     for (size_t gi = 0; gi < ng; gi++) {
         size_t gx = reverse ? ng - 1 - gi : gi;
@@ -1800,7 +1783,7 @@ static void amb_shape_run(const amb_fonts *f, int face, int script, int flags, c
         int32_t fw = has_fig && fc.nhm ? (int32_t)amb_u16(p, fc.size, fc.hmtx + 4 * (size_t)(fig < fc.nhm ? fig : fc.nhm - 1)) : -1;
         int32_t sw = has_stop && fc.nhm ? (int32_t)amb_u16(p, fc.size, fc.hmtx + 4 * (size_t)(stop < fc.nhm ? stop : fc.nhm - 1)) : -1;
         amb_run_advances(p, fc.size, &fc, has_space ? space : 0xFFFFFFFFu, &buf, fw, sw);
-        for (size_t q = 0; q < len(buf); q++) push_back(before, at(buf, q).ax);
+        for (size_t q = 0; q < len(buf); q++) push(before, at(buf, q).ax);
         amb_ot_position(p, fc.size, &t, script, sflags, &buf);
     } else {
         const uint8_t *p = data(f->bytes) + fc.base;
@@ -1808,7 +1791,7 @@ static void amb_shape_run(const amb_fonts *f, int face, int script, int flags, c
         int32_t fw = has_fig && fc.nhm ? (int32_t)amb_u16(p, fc.size, fc.hmtx + 4 * (size_t)(fig < fc.nhm ? fig : fc.nhm - 1)) : -1;
         int32_t sw = has_stop && fc.nhm ? (int32_t)amb_u16(p, fc.size, fc.hmtx + 4 * (size_t)(stop < fc.nhm ? stop : fc.nhm - 1)) : -1;
         amb_run_advances(p, fc.size, &fc, has_space ? space : 0xFFFFFFFFu, &buf, fw, sw);
-        for (size_t q = 0; q < len(buf); q++) push_back(before, at(buf, q).ax);
+        for (size_t q = 0; q < len(buf); q++) push(before, at(buf, q).ax);
         amb_ot_position(p, fc.size, &t, script, sflags, &buf);
     }
     size_t cnt = len(buf), o0 = len(*out);
@@ -1830,7 +1813,7 @@ static void amb_shape_run(const amb_fonts *f, int face, int script, int flags, c
             o.flags = AMB_SHAPED_HIDDEN;
             if (has_space) o.gid = space;
         }
-        push_back(out, o);
+        push(out, o);
     }
     if (up) amb_upright(f, face, &fc, &buf, o0, out);
 }
@@ -1898,7 +1881,7 @@ void amb_shape(const amb_fonts *f, int face, const char *s, size_t n, size_t fro
         c.script = (int16_t)(c.cp < 0x41 ? AMB_SC_COMMON : amb_script_of(c.cp));
         c.face = -1;
         c.seg = 0;
-        push_back(cps, c);
+        push(cps, c);
         prev = c.cp;
     }
     size_t cnt = len(cps);
@@ -1945,8 +1928,8 @@ void amb_shape(const amb_fonts *f, int face, const char *s, size_t n, size_t fro
     for (size_t a = 0; a < cnt;) {
         size_t b = a + 1;
         while (b < cnt && at(cps, b).face == at(cps, a).face && at(cps, b).script == at(cps, a).script && at(cps, b).seg == at(cps, a).seg) b++;
-        push_back(bounds, (uint32_t)a);
-        push_back(bounds, (uint32_t)b);
+        push(bounds, (uint32_t)a);
+        push(bounds, (uint32_t)b);
         a = b;
     }
     size_t nr = len(bounds) / 2;
@@ -2095,10 +2078,10 @@ static void amb_outline(const uint8_t *p, size_t n, const amb_face *fc, uint32_t
         vector<uint8_t> flags;
         while (len(flags) < npts && fl < qe) {
             uint8_t f = p[fl++];
-            push_back(flags, f);
+            push(flags, f);
             if (f & 8) {
                 uint32_t r = fl < qe ? p[fl++] : 0;
-                for (uint32_t k = 0; k < r && len(flags) < npts; k++) push_back(flags, f);
+                for (uint32_t k = 0; k < r && len(flags) < npts; k++) push(flags, f);
             }
         }
         if (len(flags) < npts) return;
@@ -2109,7 +2092,7 @@ static void amb_outline(const uint8_t *p, size_t n, const amb_face *fc, uint32_t
             uint8_t f = at(flags, k);
             if (f & 2) { if (xi >= qe) return; v += (f & 16) ? p[xi] : -(int32_t)p[xi]; xi++; }
             else if (!(f & 16)) { v += amb_s16(p, n, xi); xi += 2; }
-            push_back(xs, v);
+            push(xs, v);
         }
         v = 0;
         size_t yi = xi;
@@ -2125,7 +2108,7 @@ static void amb_outline(const uint8_t *p, size_t n, const amb_face *fc, uint32_t
             pt.on = (uint8_t)(f & 1);
             pt.end = (uint8_t)(k == end);
             if (k == end && cont + 1 < (uint32_t)nc) { cont++; end = amb_u16(p, n, ends + 2 * (size_t)cont); }
-            push_back(pts, pt);
+            push(pts, pt);
         }
         return;
     }
@@ -2343,7 +2326,7 @@ static void amb_cs_pt(vector<amb_pt> *pts, double x, double y, uint8_t on) {
     q.y = (int16_t)(y < -32768 ? -32768 : y > 32767 ? 32767 : amb_round(y));
     q.on = on;
     q.end = 0;
-    push_back(pts, q);
+    push(pts, q);
 }
 
 /* the open contour closed: its last point its end */
@@ -2797,8 +2780,8 @@ static int amb_mask_xf(const amb_fonts *f, int by, uint32_t gid, double size, do
 
 /* a path command into out: its letter as a number, then its points */
 static void amb_path_cmd(vector<double> *out, char c, int n, const double *v) {
-    push_back(out, (double)c);
-    for (int k = 0; k < n; k++) push_back(out, v[k]);
+    push(out, (double)c);
+    for (int k = 0; k < n; k++) push(out, v[k]);
 }
 
 int amb_glyph_path(const amb_fonts *f, int face, uint32_t cp, double size, int italic, vector<double> *out) {

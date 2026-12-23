@@ -315,14 +315,14 @@ static void si_encode(int enc, const char *s, size_t n, vector<char> *out) {
         }
         uint32_t err = 0;
         size_t got = html_encode_cp(enc, cp, b, &state, &err);
-        for (size_t q = 0; q < got; q++) push_back(*out, (char)b[q]);
+        for (size_t q = 0; q < got; q++) push(*out, (char)b[q]);
         if (err) {
             char ref[16];
             int rn = snprintf(ref, sizeof ref, "&#%u;", err);
             for (int q = 0; q < rn; q++) {
                 uint32_t e2 = 0;
                 size_t g2 = html_encode_cp(enc, (unsigned char)ref[q], b, &state, &e2);
-                for (size_t k = 0; k < g2; k++) push_back(*out, (char)b[k]);
+                for (size_t k = 0; k < g2; k++) push(*out, (char)b[k]);
             }
         }
         if (cp == 0xFFFFFFFFu) break;
@@ -485,7 +485,7 @@ static uint32_t si_common(const dom_document *d, uint32_t a, uint32_t b) {
 /* the elements from x up to the root, in order (x first) */
 static void si_chain(const dom_document *d, uint32_t x, vector<uint32_t> *out) {
     clear(*out);
-    for (uint32_t y = x; y && y != 1; y = d->node[y].parent) push_back(*out, y);
+    for (uint32_t y = x; y && y != 1; y = d->node[y].parent) push(*out, y);
 }
 static int si_in(const vector<uint32_t> *chain, uint32_t x) {
     for (size_t i = 0; i < len(*chain); i++) if ((*chain)[i] == x) return 1;
@@ -658,8 +658,8 @@ static void si_tab(js_vm *vm, int back) {
         if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) continue;
         int t = si_tab_order(vm, c);
         if (t < 0) continue;
-        push_back(order, c);
-        push_back(keys, t);
+        push(order, c);
+        push(keys, t);
     }
     /* positive tabindexes first, ascending, the document's order among equals; then 0s */
     vector<uint32_t> seq;
@@ -670,10 +670,10 @@ static void si_tab(js_vm *vm, int back) {
                 int next = 0;
                 for (size_t i = 0; i < len(keys); i++) if (keys[i] > last && (!next || keys[i] < next)) next = keys[i];
                 if (!next) break;
-                for (size_t i = 0; i < len(keys); i++) if (keys[i] == next) push_back(seq, order[i]);
+                for (size_t i = 0; i < len(keys); i++) if (keys[i] == next) push(seq, order[i]);
                 last = next;
             }
-        } else for (size_t i = 0; i < len(keys); i++) if (keys[i] == 0) push_back(seq, order[i]);
+        } else for (size_t i = 0; i < len(keys); i++) if (keys[i] == 0) push(seq, order[i]);
     }
     if (!len(seq)) return;
     uint32_t cur = vm->host->focus ? script_active(vm) : 0;
@@ -704,7 +704,7 @@ static void si_crlf(const char *s, size_t n, vector<char> *out) {
     for (size_t i = 0; i < n; i++) {
         if (s[i] == '\r') { append_range(*out, "\r\n", 2); if (i + 1 < n && s[i + 1] == '\n') i++; }
         else if (s[i] == '\n') append_range(*out, "\r\n", 2);
-        else push_back(*out, s[i]);
+        else push(*out, s[i]);
     }
 }
 /* an option's value: its value attribute, else its text with white space collapsed */
@@ -714,10 +714,10 @@ static void si_option_value(const dom_document *d, uint32_t o, vector<char> *out
     sh_text_of(d, o, &t);
     clear(*out);
     for (size_t i = 0; i < len(t); i++) {
-        if (sh_ws(t[i])) { if (len(*out) && (*out)[len(*out) - 1] != ' ') push_back(*out, ' '); }
-        else push_back(*out, t[i]);
+        if (sh_ws(t[i])) { if (len(*out) && (*out)[len(*out) - 1] != ' ') push(*out, ' '); }
+        else push(*out, t[i]);
     }
-    while (len(*out) && (*out)[len(*out) - 1] == ' ') pop_back(*out);
+    while (len(*out) && (*out)[len(*out) - 1] == ' ') pop(*out);
 }
 /* an entry of the list owner's: its name, value and control */
 static void si_fd_add(struct js_host *h, uint32_t owner, const char *n, size_t nn, const char *v, size_t vn, uint32_t control) {
@@ -732,7 +732,7 @@ static void si_fd_add(struct js_host *h, uint32_t owner, const char *n, size_t n
     e.vlen = (uint32_t)vn;
     e.control = control;
     e.live = 1;
-    push_back(h->fds, e);
+    push(h->fds, e);
 }
 /* a form's entry list, as the list of owner: each control the form owns, in tree order,
    that has a name and is not disabled; a button only as the submitter */
@@ -784,8 +784,8 @@ static void si_entries(js_vm *vm, uint32_t form, uint32_t submitter, uint32_t ow
             vector<char> nx;
             si_attr(d, c, "name", &name);
             append_range(nx, data(name), len(name));
-            if (len(nx)) push_back(nx, '.');
-            push_back(nx, 'x');
+            if (len(nx)) push(nx, '.');
+            push(nx, 'x');
             si_fd_add(h, owner, data(nx), len(nx), "0", 1, c);
             nx[len(nx) - 1] = 'y';
             si_fd_add(h, owner, data(nx), len(nx), "0", 1, c);
@@ -832,13 +832,13 @@ static void si_entries(js_vm *vm, uint32_t form, uint32_t submitter, uint32_t ow
 /* the entries of a list as application/x-www-form-urlencoded (URL 5.2): a byte kept, a
    space +, the rest %XX; names and values' newlines CRLF */
 static void si_urlbyte(vector<char> *out, unsigned char c) {
-    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '*' || c == '-' || c == '.' || c == '_') push_back(*out, (char)c);
-    else if (c == ' ') push_back(*out, '+');
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '*' || c == '-' || c == '.' || c == '_') push(*out, (char)c);
+    else if (c == ' ') push(*out, '+');
     else {
         static const char hex[] = "0123456789ABCDEF";
-        push_back(*out, '%');
-        push_back(*out, hex[c >> 4]);
-        push_back(*out, hex[c & 15]);
+        push(*out, '%');
+        push(*out, hex[c >> 4]);
+        push(*out, hex[c & 15]);
     }
 }
 static void si_urlencoded(struct js_host *h, uint32_t owner, int enc, vector<char> *out) {
@@ -853,10 +853,10 @@ static void si_urlencoded(struct js_host *h, uint32_t owner, int enc, vector<cha
         clear(t);
         si_crlf(data(h->ntext) + e.voff, e.vlen, &t);
         si_encode(enc, data(t), len(t), &v);
-        if (!first) push_back(*out, '&');
+        if (!first) push(*out, '&');
         first = 0;
         for (size_t k = 0; k < len(n); k++) si_urlbyte(out, (unsigned char)n[k]);
-        push_back(*out, '=');
+        push(*out, '=');
         for (size_t k = 0; k < len(v); k++) si_urlbyte(out, (unsigned char)v[k]);
     }
 }
@@ -877,7 +877,7 @@ static void si_multipart(struct js_host *h, uint32_t owner, int enc, const char 
             if (c == '"') append_range(*out, "%22", 3);
             else if (c == '\n') append_range(*out, "%0A", 3);
             else if (c == '\r') append_range(*out, "%0D", 3);
-            else push_back(*out, c);
+            else push(*out, c);
         }
         append_range(*out, "\"\r\n\r\n", 5);
         si_crlf(data(h->ntext) + e.voff, e.vlen, &t);
@@ -898,7 +898,7 @@ static void si_text_plain(struct js_host *h, uint32_t owner, int enc, vector<cha
         si_crlf(data(h->ntext) + e.noff, e.nlen, &c);
         si_encode(enc, data(c), len(c), &t);
         append_range(*out, data(t), len(t));
-        push_back(*out, '=');
+        push(*out, '=');
         clear(c);
         si_crlf(data(h->ntext) + e.voff, e.vlen, &c);
         si_encode(enc, data(c), len(c), &t);
@@ -1055,12 +1055,12 @@ static int si_form_valid(js_vm *vm, uint32_t form, int report) {
         int face = script_custom_face(h, c);
         if ((!script_listed(h->d, c) && !face) || form_owner(h->d, c) != form) continue;
         if (!(face ? script_custom_will_validate(vm, c) : form_will_validate(h->d, c)) || !si_flags(vm, c)) continue;
-        push_back(bad, c);
+        push(bad, c);
     }
     vector<uint32_t> unhandled;
     for (size_t i = 0; i < len(bad); i++) {
         if (h->navigated) return 0;
-        if (sh_fire(vm, bad[i], "invalid", EV_CANCELABLE)) push_back(unhandled, bad[i]);
+        if (sh_fire(vm, bad[i], "invalid", EV_CANCELABLE)) push(unhandled, bad[i]);
     }
     if (!report || !len(bad)) return len(bad) == 0;
     int shown = 0;
@@ -1108,7 +1108,7 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
     if (!net_url_resolve_enc(base, ref, vm->host->charset - 1, abs, sizeof abs)) return;
     int post = si_form_attr(d, form, submitter, "formmethod", "method", &method) && si_eq(&method, "post");
     si_form_attr(d, form, submitter, "formtarget", "target", &target);
-    push_back(target, 0);
+    push(target, 0);
     ctype[0] = 0;
     if (post) {
         if (si_form_attr(d, form, submitter, "formenctype", "enctype", &enctype) && si_eq(&enctype, "multipart/form-data")) {
@@ -1131,9 +1131,9 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
     size_t cut = 0;
     while (abs[cut] && abs[cut] != '?' && abs[cut] != '#') cut++;
     append_range(url, abs, cut);
-    push_back(url, '?');
+    push(url, '?');
     append_range(url, data(q), len(q));
-    push_back(url, 0);
+    push(url, 0);
     si_navigate(vm, SCRIPT_NAV_CAUSE_FORM, "GET", data(url), cut, "", 0, "", form, submitter, data(target), owner);
 }
 /* implicit submission (HTML 4.10.21.2): the form's default button clicked, or the form
@@ -1188,7 +1188,7 @@ void script_click_default(js_vm *vm, uint32_t x) {
             vector<char> href, target;
             si_attr(d, y, "href", &href);
             si_attr(d, y, "target", &target);
-            push_back(target, 0);
+            push(target, 0);
             char base[4200], ref[8192], abs[8400];
             sh_page_url(vm, base, sizeof base);
             snprintf(ref, sizeof ref, "%.*s", (int)len(href), data(href));
@@ -1633,7 +1633,7 @@ jv script_input_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
                                     "Failed to construct 'FormDataEvent': Failed to read the 'formData' property from 'FormDataEventInit': Required member is undefined.");
         }
         if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-        push_back(n, 0);
+        push(n, 0);
         uint32_t flags = 0;
         double detail = 0;
         if (jv_is_obj(a1)) {
@@ -1716,7 +1716,7 @@ jv script_input_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
     switch (id) {
     case SI_MODIFIER: {
         if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-        push_back(n, 0);
+        push(n, 0);
         static const char *const keys[] = { "Shift", "Control", "Alt", "Meta" };
         static const char *const fields[] = { "shiftKey", "ctrlKey", "altKey", "metaKey" };
         for (int i = 0; i < 4; i++)
@@ -2048,8 +2048,8 @@ void script_input_roots(js_vm *vm, vector<jv> *out) {
     for (size_t i = 0; i < len(h->fds); i++) {
         sh_fd e = h->fds[i];
         if (!e.live || !e.owner || e.owner == last) continue;
-        push_back(*out, jv_obj(e.owner));
+        push(*out, jv_obj(e.owner));
         last = e.owner;
     }
-    if (jv_is_obj(h->click_ev)) push_back(*out, h->click_ev);
+    if (jv_is_obj(h->click_ev)) push(*out, h->click_ev);
 }

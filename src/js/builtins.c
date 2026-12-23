@@ -135,14 +135,14 @@ void js_set_proto(js_vm *vm, uint32_t o, uint32_t p) {
        elements are not the shape's), each defined again on a shape of p's */
     vector<uint32_t> es, keys, flags;
     vector<jv> vals;
-    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push_back(es, x);
+    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push(es, x);
     for (size_t q = len(es); q > 0; q--) {
         js_shape e = vm->shapes[es[q - 1]];
         jv v = vm->slots[vm->objs[o].slots + e.slot];
         if (v == JV_HOLE) continue;
-        push_back(keys, e.atom);
-        push_back(flags, e.flags);
-        push_back(vals, v);
+        push(keys, e.atom);
+        push(flags, e.flags);
+        push(vals, v);
     }
     vm->objs[o].proto = p;
     vm->objs[o].shape = js_shape_of(vm, p);
@@ -296,8 +296,8 @@ static uint32_t str_trim(js_vm *vm, uint32_t s, int start, int end) {
 
 /* a code point as UTF-16 */
 static void put_cp(vector<uint16_t> *u, uint32_t c) {
-    if (c > 0xFFFF) { push_back(*u, (uint16_t)(0xD800 + ((c - 0x10000) >> 10))); push_back(*u, (uint16_t)(0xDC00 + ((c - 0x10000) & 0x3FF))); }
-    else push_back(*u, (uint16_t)c);
+    if (c > 0xFFFF) { push(*u, (uint16_t)(0xD800 + ((c - 0x10000) >> 10))); push(*u, (uint16_t)(0xDC00 + ((c - 0x10000) & 0x3FF))); }
+    else push(*u, (uint16_t)c);
 }
 /* the code point at i (a pair whole), *w its width */
 static uint32_t cp_at(js_vm *vm, uint32_t o, uint32_t n, uint32_t i, uint32_t *w) {
@@ -351,7 +351,7 @@ static uint32_t str_case(js_vm *vm, uint32_t s, int upper) {
         if (c < 128) {
             if (upper && c >= 'a' && c <= 'z') c -= 32;
             else if (!upper && c >= 'A' && c <= 'Z') c += 32;
-            push_back(u, (uint16_t)c);
+            push(u, (uint16_t)c);
             continue;
         }
         uint32_t w = 1;
@@ -374,7 +374,7 @@ static uint32_t str_repeat(js_vm *vm, uint32_t s, uint32_t count) {
     js_str_flatten(vm, s);
     uint32_t n = vm->strs[s].len, o = vm->strs[s].off;
     vector<uint16_t> u;
-    for (uint32_t k = 0; k < count; k++) for (uint32_t i = 0; i < n; i++) push_back(u, vm->units[o + i]);
+    for (uint32_t k = 0; k < count; k++) for (uint32_t i = 0; i < n; i++) push(u, vm->units[o + i]);
     return js_str_new(vm, data(u), len(u));
 }
 
@@ -387,12 +387,12 @@ static void replacement(js_vm *vm, uint32_t rep, uint32_t s, uint32_t pos, uint3
         uint16_t c = vm->units[o + i];
         if (c == '$' && i + 1 < n) {
             uint16_t d = vm->units[o + i + 1];
-            if (d == '$') { push_back(out, (uint16_t)'$'); i++; continue; }
-            if (d == '&') { for (uint32_t k = 0; k < mlen; k++) push_back(out, vm->units[so + pos + k]); i++; continue; }
-            if (d == '`') { for (uint32_t k = 0; k < pos; k++) push_back(out, vm->units[so + k]); i++; continue; }
-            if (d == '\'') { for (uint32_t k = pos + mlen; k < sn; k++) push_back(out, vm->units[so + k]); i++; continue; }
+            if (d == '$') { push(out, (uint16_t)'$'); i++; continue; }
+            if (d == '&') { for (uint32_t k = 0; k < mlen; k++) push(out, vm->units[so + pos + k]); i++; continue; }
+            if (d == '`') { for (uint32_t k = 0; k < pos; k++) push(out, vm->units[so + k]); i++; continue; }
+            if (d == '\'') { for (uint32_t k = pos + mlen; k < sn; k++) push(out, vm->units[so + k]); i++; continue; }
         }
-        push_back(out, c);
+        push(out, c);
     }
 }
 
@@ -421,35 +421,35 @@ static jv str_replace(js_vm *vm, uint32_t s, jv pat, jv rep, int all) {
         if (at_i < 0) break;
         uint32_t pos = (uint32_t)at_i;
         js_str_flatten(vm, s);
-        for (uint32_t k = from; k < pos; k++) push_back(out, vm->units[vm->strs[s].off + k]);
+        for (uint32_t k = from; k < pos; k++) push(out, vm->units[vm->strs[s].off + k]);
         if (fn) {
             jv res = callback(vm, rep, JV_UNDEF, jv_str(js_str_sub(vm, s, pos, pos + pl)), jv_num(pos), jv_str(s));
             if (vm->throwing) return JV_HOLE;
             uint32_t rs = js_to_string(vm, res);
             if (!rs) return JV_HOLE;
             js_str_flatten(vm, rs);
-            for (uint32_t k = 0; k < vm->strs[rs].len; k++) push_back(out, vm->units[vm->strs[rs].off + k]);
+            for (uint32_t k = 0; k < vm->strs[rs].len; k++) push(out, vm->units[vm->strs[rs].off + k]);
         } else replacement(vm, r, s, pos, pl, &out);
         from = pos + pl;
         if (pl == 0) {
-            if (pos < vm->strs[s].len) push_back(out, vm->units[vm->strs[s].off + pos]);
+            if (pos < vm->strs[s].len) push(out, vm->units[vm->strs[s].off + pos]);
             from = pos + 1;
             if (from > vm->strs[s].len) break;
         }
         if (!all) break;
     }
     js_str_flatten(vm, s);
-    for (uint32_t k = from; k < vm->strs[s].len; k++) push_back(out, vm->units[vm->strs[s].off + k]);
+    for (uint32_t k = from; k < vm->strs[s].len; k++) push(out, vm->units[vm->strs[s].off + k]);
     return jv_str(js_str_new(vm, data(out), len(out)));
 }
 
 /* ---- JSON ---- */
 
-static void out_ascii(vector<uint16_t> *o, const char *s) { while (*s) { push_back(o, (uint16_t)(uint8_t)*s); s++; } }
+static void out_ascii(vector<uint16_t> *o, const char *s) { while (*s) { push(o, (uint16_t)(uint8_t)*s); s++; } }
 
 static void json_quote(js_vm *vm, uint32_t s, vector<uint16_t> *o) {
     js_str_flatten(vm, s);
-    push_back(o, (uint16_t)'"');
+    push(o, (uint16_t)'"');
     uint32_t n = vm->strs[s].len, off = vm->strs[s].off;
     for (uint32_t i = 0; i < n; i++) {
         uint16_t c = vm->units[off + i];
@@ -464,18 +464,18 @@ static void json_quote(js_vm *vm, uint32_t s, vector<uint16_t> *o) {
         else if (c >= 0xD800 && c <= 0xDFFF) {
             /* a surrogate pair as it is; a lone surrogate escaped (well-formed JSON.stringify, ES2019) */
             uint16_t d = i + 1 < n ? vm->units[off + i + 1] : 0;
-            if (c <= 0xDBFF && d >= 0xDC00 && d <= 0xDFFF) { push_back(o, c); push_back(o, d); i++; }
+            if (c <= 0xDBFF && d >= 0xDC00 && d <= 0xDFFF) { push(o, c); push(o, d); i++; }
             else { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); out_ascii(o, b); }
         }
-        else push_back(o, c);
+        else push(o, c);
     }
-    push_back(o, (uint16_t)'"');
+    push(o, (uint16_t)'"');
 }
 
 static void json_indent(vector<uint16_t> *o, uint32_t gap, uint32_t depth) {
     if (!gap) return;
-    push_back(o, (uint16_t)'\n');
-    for (uint32_t i = 0; i < gap * depth; i++) push_back(o, (uint16_t)' ');
+    push(o, (uint16_t)'\n');
+    for (uint32_t i = 0; i < gap * depth; i++) push(o, (uint16_t)' ');
 }
 
 /* the value's JSON into o: 0 when it has none (undefined, a function) */
@@ -506,21 +506,21 @@ static int json_write(js_vm *vm, jv v, vector<uint16_t> *o, uint32_t gap, uint32
     if (!jv_is_obj(v) || js_is_callable(vm, v)) return 0;
     uint32_t ob = jv_idx(v);
     for (size_t i = 0; i < len(*stack); i++) if (at(*stack, i) == ob) { js_throw_msg(vm, vm->type_error_proto, "Converting circular structure to JSON"); return 0; }
-    push_back(stack, ob);
+    push(stack, ob);
     if (vm->objs[ob].kind == JK_ARRAY || (vm->objs[ob].kind == JK_PROXY && is_array_spec(vm, v))) {
-        push_back(o, (uint16_t)'[');
+        push(o, (uint16_t)'[');
         uint32_t n = (uint32_t)len_of(vm, v);
         for (uint32_t i = 0; i < n && !vm->throwing; i++) {
-            if (i) push_back(o, (uint16_t)',');
+            if (i) push(o, (uint16_t)',');
             json_indent(o, gap, depth + 1);
             jv ev = elem_of(vm, v, i);
             if (vm->throwing) break;
             if (!json_write(vm, ev, o, gap, depth + 1, stack)) out_ascii(o, "null");
         }
         if (n) json_indent(o, gap, depth);
-        push_back(o, (uint16_t)']');
+        push(o, (uint16_t)']');
     } else {
-        push_back(o, (uint16_t)'{');
+        push(o, (uint16_t)'{');
         uint32_t keys = js_array_new(vm, 0);
         js_own_keys(vm, ob, 1, keys);
         int first = 1;
@@ -529,18 +529,18 @@ static int json_write(js_vm *vm, jv v, vector<uint16_t> *o, uint32_t gap, uint32
             jv pv = js_get(vm, v, js_atom(vm, ks));
             if (vm->throwing) break;
             size_t mark = len(*o);
-            if (!first) push_back(o, (uint16_t)',');
+            if (!first) push(o, (uint16_t)',');
             json_indent(o, gap, depth + 1);
             json_quote(vm, ks, o);
-            push_back(o, (uint16_t)':');
-            if (gap) push_back(o, (uint16_t)' ');
+            push(o, (uint16_t)':');
+            if (gap) push(o, (uint16_t)' ');
             if (!json_write(vm, pv, o, gap, depth + 1, stack)) { resize(*o, mark); continue; }
             first = 0;
         }
         if (!first) json_indent(o, gap, depth);
-        push_back(o, (uint16_t)'}');
+        push(o, (uint16_t)'}');
     }
-    pop_back(stack);
+    pop(stack);
     return 1;
 }
 
@@ -570,12 +570,12 @@ static uint32_t jp_string(js_vm *vm, jp *p) {
         if (c == '\\') {
             if (p->i + 1 >= p->n) { jp_fail(p, JPE_END, p->n); return A_EMPTY; }
             uint16_t d = vm->units[p->off + p->i + 1];
-            if (d == 'n') push_back(u, (uint16_t)'\n');
-            else if (d == 't') push_back(u, (uint16_t)'\t');
-            else if (d == 'r') push_back(u, (uint16_t)'\r');
-            else if (d == 'b') push_back(u, (uint16_t)'\b');
-            else if (d == 'f') push_back(u, (uint16_t)'\f');
-            else if (d == '"' || d == '\\' || d == '/') push_back(u, d);
+            if (d == 'n') push(u, (uint16_t)'\n');
+            else if (d == 't') push(u, (uint16_t)'\t');
+            else if (d == 'r') push(u, (uint16_t)'\r');
+            else if (d == 'b') push(u, (uint16_t)'\b');
+            else if (d == 'f') push(u, (uint16_t)'\f');
+            else if (d == '"' || d == '\\' || d == '/') push(u, d);
             else if (d == 'u') {
                 uint32_t cp = 0;
                 p->i += 2;
@@ -587,13 +587,13 @@ static uint32_t jp_string(js_vm *vm, jp *p) {
                     cp = cp * 16 + (uint32_t)x;
                     p->i++;
                 }
-                push_back(u, (uint16_t)cp);
+                push(u, (uint16_t)cp);
                 continue;
             } else { jp_fail(p, JPE_BAD_ESC, p->i + 1); return A_EMPTY; }
             p->i += 2;
             continue;
         }
-        push_back(u, c);
+        push(u, c);
         p->i++;
     }
     return js_str_new(vm, data(u), len(u));
@@ -668,7 +668,7 @@ typedef struct jp_rec { jv snap; uint32_t from, to, kid0, nkid, prim; } jp_rec;
 
 static uint32_t jp_rec_add(vector<jp_rec> *recs, jv snap, uint32_t from, uint32_t to, uint32_t kid0, uint32_t nkid, uint32_t prim) {
     jp_rec r = { snap, from, to, kid0, nkid, prim };
-    push_back(*recs, r);
+    push(*recs, r);
     return (uint32_t)len(*recs) - 1;
 }
 
@@ -699,7 +699,7 @@ static jv jp_parse(js_vm *vm, jp *p, vector<jp_rec> *recs, vector<uint32_t> *kid
             if (!(p->i < p->n && vm->units[p->off + p->i] == (is_obj ? '}' : ']'))) {
                 jp_open f = { o, 0, (uint32_t)len(pending), is_obj };
                 if (is_obj && !jp_key(vm, p, &f.atom, JPE_PROP_OR_BRACE)) return JV_UNDEF;
-                push_back(open, f);
+                push(open, f);
                 continue;
             }
             p->i++;
@@ -727,8 +727,8 @@ static jv jp_parse(js_vm *vm, jp *p, vector<jp_rec> *recs, vector<uint32_t> *kid
             if (is_obj) js_define(vm, o, open[top].atom, v, 0);
             else js_array_push(vm, o, v);
             if (track) {
-                push_back(pending, is_obj ? open[top].atom : 0u);
-                push_back(pending, vrec);
+                push(pending, is_obj ? open[top].atom : 0u);
+                push(pending, vrec);
             }
             jp_ws(vm, p);
             uint16_t d = p->i < p->n ? vm->units[p->off + p->i] : 0;
@@ -749,12 +749,12 @@ static jv jp_parse(js_vm *vm, jp *p, vector<jp_rec> *recs, vector<uint32_t> *kid
             v = jv_obj(o);
             if (track) {
                 uint32_t mark = open[top].mark, k0 = (uint32_t)(len(*kids) / 2), nk = (uint32_t)((len(pending) - mark) / 2);
-                for (size_t q = mark; q < len(pending); q++) push_back(*kids, at(pending, q));
+                for (size_t q = mark; q < len(pending); q++) push(*kids, at(pending, q));
                 resize(pending, mark);
                 js_array_push(vm, keep, v);
                 vrec = jp_rec_add(recs, v, 0, 0, k0, nk, 0);
             }
-            pop_back(open);
+            pop(open);
         }
     }
 }
@@ -873,23 +873,23 @@ static uint32_t jp_message(js_vm *vm, const jp *p) {
             while (k < sl && vm->units[p->off + k] == (uint16_t)special[q][k]) k++;
             if (k == sl) {
                 vector<uint16_t> m;
-                push_back(m, (uint16_t)'"');
-                for (size_t r = 0; r < sl; r++) push_back(m, (uint16_t)special[q][r]);
+                push(m, (uint16_t)'"');
+                for (size_t r = 0; r < sl; r++) push(m, (uint16_t)special[q][r]);
                 const char *tail = "\" is not valid JSON";
-                for (size_t r = 0; tail[r]; r++) push_back(m, (uint16_t)tail[r]);
+                for (size_t r = 0; tail[r]; r++) push(m, (uint16_t)tail[r]);
                 return js_str_new(vm, data(m), len(m));
             }
         }
         vector<uint16_t> m;
         const char *head = "Unexpected token '";
-        for (size_t r = 0; head[r]; r++) push_back(m, (uint16_t)head[r]);
+        for (size_t r = 0; head[r]; r++) push(m, (uint16_t)head[r]);
         uint32_t pos = p->epos, tl = 1;
         if (pos + 1 < p->n && vm->units[p->off + pos] >= 0xD800 && vm->units[p->off + pos] < 0xDC00 && vm->units[p->off + pos + 1] >= 0xDC00 &&
             vm->units[p->off + pos + 1] < 0xE000) tl = 2;
-        for (uint32_t r = 0; r < tl; r++) push_back(m, vm->units[p->off + pos + r]);
-        push_back(m, (uint16_t)'\'');
-        push_back(m, (uint16_t)',');
-        push_back(m, (uint16_t)' ');
+        for (uint32_t r = 0; r < tl; r++) push(m, vm->units[p->off + pos + r]);
+        push(m, (uint16_t)'\'');
+        push(m, (uint16_t)',');
+        push(m, (uint16_t)' ');
         uint32_t s0 = 0, s1 = p->n;
         int lead = 0, trail = 0;
         if (p->n >= 21) {
@@ -897,13 +897,13 @@ static uint32_t jp_message(js_vm *vm, const jp *p) {
             else if (pos < p->n - 10) { s0 = pos - 10; s1 = pos + 10; lead = trail = 1; }
             else { s0 = pos - 10; lead = 1; }
         }
-        if (lead) for (int r = 0; r < 3; r++) push_back(m, (uint16_t)'.');
-        push_back(m, (uint16_t)'"');
-        for (uint32_t r = s0; r < s1 && r < p->n; r++) push_back(m, vm->units[p->off + r]);
-        push_back(m, (uint16_t)'"');
-        if (trail) for (int r = 0; r < 3; r++) push_back(m, (uint16_t)'.');
+        if (lead) for (int r = 0; r < 3; r++) push(m, (uint16_t)'.');
+        push(m, (uint16_t)'"');
+        for (uint32_t r = s0; r < s1 && r < p->n; r++) push(m, vm->units[p->off + r]);
+        push(m, (uint16_t)'"');
+        if (trail) for (int r = 0; r < 3; r++) push(m, (uint16_t)'.');
         const char *tail = " is not valid JSON";
-        for (size_t r = 0; tail[r]; r++) push_back(m, (uint16_t)tail[r]);
+        for (size_t r = 0; tail[r]; r++) push(m, (uint16_t)tail[r]);
         return js_str_new(vm, data(m), len(m));
     }
     /* line and column, 1-based: lines broken at LF (CR LF one break, a lone CR one) */
@@ -1508,7 +1508,7 @@ static jv add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat) {
         t.args = extra;
         t.nargs = argc - 2;
     }
-    push_back(vm->timers, t);
+    push(vm->timers, t);
     return jv_num(t.id);
 }
 
@@ -1671,7 +1671,7 @@ uint32_t js_promise_new(js_vm *vm) {
 
 void js_job_push(js_vm *vm, uint32_t kind, uint32_t mode, jv fn, jv arg, jv target) {
     js_job j = { kind, mode, vm->cur_run, fn, arg, target };
-    push_back(vm->jobs, j);
+    push(vm->jobs, j);
 }
 
 static void promise_queue(js_vm *vm, jv on_ok, jv on_err, jv target, int resume, int rejected, jv v) {
@@ -1693,7 +1693,7 @@ void js_promise_settle(js_vm *vm, uint32_t p, int rejected, jv v) {
             promise_queue(vm, on_ok, on_err, target, resume, rejected, v);
         }
     }
-    if (rejected && !(vm->objs[p].c & JPF_HANDLED)) { push_back(vm->rejected, p); push_back(vm->rejected, vm->cur_run); }
+    if (rejected && !(vm->objs[p].c & JPF_HANDLED)) { push(vm->rejected, p); push(vm->rejected, vm->cur_run); }
 }
 
 void js_promise_react(js_vm *vm, uint32_t p, jv on_ok, jv on_err, jv target, int resume) {
@@ -2153,7 +2153,7 @@ static jv uri_encode(js_vm *vm, uint32_t s, int full) {
     vector<uint16_t> out;
     for (uint32_t i = 0; i < n; i++) {
         uint16_t c = vm->units[vm->strs[s].off + i];
-        if (uri_kept(c, full)) { push_back(out, c); continue; }
+        if (uri_kept(c, full)) { push(out, c); continue; }
         uint32_t cp = c;
         if (c >= 0xDC00 && c <= 0xDFFF) return uri_malformed(vm);
         if (c >= 0xD800 && c <= 0xDBFF) {
@@ -2172,9 +2172,9 @@ static jv uri_encode(js_vm *vm, uint32_t s, int full) {
             b[k++] = (uint8_t)(0x80 | (cp >> 6 & 0x3F)); b[k++] = (uint8_t)(0x80 | (cp & 0x3F));
         }
         for (int q = 0; q < k; q++) {
-            push_back(out, (uint16_t)'%');
-            push_back(out, (uint16_t)hx[b[q] >> 4]);
-            push_back(out, (uint16_t)hx[b[q] & 15]);
+            push(out, (uint16_t)'%');
+            push(out, (uint16_t)hx[b[q] >> 4]);
+            push(out, (uint16_t)hx[b[q] & 15]);
         }
     }
     return jv_str(js_str_new(vm, data(out), len(out)));
@@ -2193,7 +2193,7 @@ static jv uri_decode(js_vm *vm, uint32_t s, int full) {
     vector<uint16_t> out;
     for (uint32_t k = 0; k < n; k++) {
         uint16_t c = vm->units[vm->strs[s].off + k];
-        if (c != '%') { push_back(out, c); continue; }
+        if (c != '%') { push(out, c); continue; }
         uint32_t start = k;
         if (k + 2 >= n) return uri_malformed(vm);
         int b = uri_byte(vm, s, n, k);
@@ -2201,8 +2201,8 @@ static jv uri_decode(js_vm *vm, uint32_t s, int full) {
         k += 2;
         if (b < 0x80) {
             /* decodeURI keeps a reserved character's escape as it was */
-            if (full && strchr(";/?:@&=+$,#", b)) for (uint32_t q = start; q <= k; q++) push_back(out, vm->units[vm->strs[s].off + q]);
-            else push_back(out, (uint16_t)b);
+            if (full && strchr(";/?:@&=+$,#", b)) for (uint32_t q = start; q <= k; q++) push(out, vm->units[vm->strs[s].off + q]);
+            else push(out, (uint16_t)b);
             continue;
         }
         int nb = (b & 0xE0) == 0xC0 ? 2 : (b & 0xF0) == 0xE0 ? 3 : (b & 0xF8) == 0xF0 ? 4 : 0;
@@ -2219,8 +2219,8 @@ static jv uri_decode(js_vm *vm, uint32_t s, int full) {
         /* no overlong form, no surrogate, nothing past U+10FFFF */
         uint32_t least = nb == 2 ? 0x80 : nb == 3 ? 0x800 : 0x10000;
         if (cp < least || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return uri_malformed(vm);
-        if (cp < 0x10000) push_back(out, (uint16_t)cp);
-        else { cp -= 0x10000; push_back(out, (uint16_t)(0xD800 + (cp >> 10))); push_back(out, (uint16_t)(0xDC00 + (cp & 0x3FF))); }
+        if (cp < 0x10000) push(out, (uint16_t)cp);
+        else { cp -= 0x10000; push(out, (uint16_t)(0xD800 + (cp >> 10))); push(out, (uint16_t)(0xDC00 + (cp & 0x3FF))); }
     }
     return jv_str(js_str_new(vm, data(out), len(out)));
 }
@@ -2230,12 +2230,12 @@ static jv js_escape(js_vm *vm, uint32_t s) {
     vector<uint16_t> out;
     for (uint32_t i = 0; i < vm->strs[s].len; i++) {
         uint16_t c = vm->units[vm->strs[s].off + i];
-        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c && c < 128 && strchr("@*_+-./", (int)c))) push_back(out, c);
-        else if (c < 256) { push_back(out, (uint16_t)'%'); push_back(out, (uint16_t)hx[c >> 4]); push_back(out, (uint16_t)hx[c & 15]); }
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || (c && c < 128 && strchr("@*_+-./", (int)c))) push(out, c);
+        else if (c < 256) { push(out, (uint16_t)'%'); push(out, (uint16_t)hx[c >> 4]); push(out, (uint16_t)hx[c & 15]); }
         else {
-            push_back(out, (uint16_t)'%');
-            push_back(out, (uint16_t)'u');
-            for (int sh = 12; sh >= 0; sh -= 4) push_back(out, (uint16_t)hx[(c >> sh) & 15]);
+            push(out, (uint16_t)'%');
+            push(out, (uint16_t)'u');
+            for (int sh = 12; sh >= 0; sh -= 4) push(out, (uint16_t)hx[(c >> sh) & 15]);
         }
     }
     return jv_str(js_str_new(vm, data(out), len(out)));
@@ -2256,7 +2256,7 @@ static jv js_unescape(js_vm *vm, uint32_t s) {
                 k += 2;
             }
         }
-        push_back(out, c);
+        push(out, c);
     }
     return jv_str(js_str_new(vm, data(out), len(out)));
 }
@@ -2722,27 +2722,27 @@ static jv string_html(js_vm *vm, jv thisv, const char *name, const char *tag, co
     uint32_t s = js_to_string(vm, thisv);
     if (!s) return JV_HOLE;
     vector<char> o;
-    push_back(o, '<');
+    push(o, '<');
     append_range(o, tag, strlen(tag));
     if (attr) {
         uint32_t v = js_to_string(vm, value);
         if (!v) return JV_HOLE;
-        push_back(o, ' ');
+        push(o, ' ');
         append_range(o, attr, strlen(attr));
         append_range(o, "=\"", 2);
         vector<char> vt;
         js_str_to_utf8(vm, v, &vt);
         for (size_t i = 0; i < len(vt); i++) {
             if (at(vt, i) == '"') append_range(o, "&quot;", 6);
-            else push_back(o, at(vt, i));
+            else push(o, at(vt, i));
         }
-        push_back(o, '"');
+        push(o, '"');
     }
-    push_back(o, '>');
+    push(o, '>');
     js_str_to_utf8(vm, s, &o);
     append_range(o, "</", 2);
     append_range(o, tag, strlen(tag));
-    push_back(o, '>');
+    push(o, '>');
     return jv_str(js_str_utf8(vm, data(o), len(o)));
 }
 
@@ -3014,7 +3014,7 @@ static jv ga_sort(js_vm *vm, jv o, jv cmp) {
         if (!has) continue;
         jv x = ga_get(vm, o, k);
         if (vm->throwing) return JV_HOLE;
-        push_back(v, x);
+        push(v, x);
     }
     resize(tmp, len(v));
     int err = 0;
@@ -3771,7 +3771,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     case N_FP_CALL: {
         if (!js_is_callable(vm, thisv)) return js_caller_not_function(vm, thisv);
         vector<jv> av;
-        for (uint32_t i = 1; i < argc; i++) push_back(av, arg(vm, args, argc, i));
+        for (uint32_t i = 1; i < argc; i++) push(av, arg(vm, args, argc, i));
         return js_call(vm, thisv, a0, data(av), (uint32_t)len(av));
     }
     case N_FP_APPLY: {
@@ -3779,7 +3779,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         vector<jv> av;
         if (!jv_is_nullish(a1)) {
             uint32_t n = (uint32_t)len_of(vm, a1);
-            for (uint32_t i = 0; i < n && !vm->throwing; i++) push_back(av, elem_of(vm, a1, i));
+            for (uint32_t i = 0; i < n && !vm->throwing; i++) push(av, elem_of(vm, a1, i));
         }
         if (vm->throwing) return JV_HOLE;
         return js_call(vm, thisv, a0, data(av), (uint32_t)len(av));
@@ -3795,7 +3795,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         vm->objs[b].x = a0;
         uint32_t n = argc > 1 ? argc - 1 : 0;
         uint32_t off = (uint32_t)len(vm->slots);
-        for (uint32_t i = 0; i < n; i++) push_back(vm->slots, arg(vm, args, argc, i + 1));
+        for (uint32_t i = 0; i < n; i++) push(vm->slots, arg(vm, args, argc, i + 1));
         vm->objs[b].b = off;
         vm->objs[b].c = n;
         uint32_t sp0 = vm->sp;
@@ -3931,7 +3931,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             uint32_t removed = js_array_new(vm, 0);
             for (uint32_t i = 0; i < del; i++) js_array_push(vm, removed, vm->slots[vm->objs[a].a + start + i]);
             vector<jv> tail;
-            for (uint32_t i = start + del; i < n; i++) push_back(tail, vm->slots[vm->objs[a].a + i]);
+            for (uint32_t i = start + del; i < n; i++) push(tail, vm->slots[vm->objs[a].a + i]);
             js_array_set_length(vm, a, start + ins + (uint32_t)len(tail));
             for (uint32_t i = 0; i < ins; i++) vm->slots[vm->objs[a].a + start + i] = arg(vm, args, argc, i + 2);
             for (size_t i = 0; i < len(tail); i++) vm->slots[vm->objs[a].a + start + ins + i] = at(tail, i);
@@ -4012,14 +4012,14 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         vector<uint16_t> out;
         js_str_flatten(vm, sep);
         for (uint32_t i = 0; i < n && !vm->throwing; i++) {
-            if (i) for (uint32_t k = 0; k < vm->strs[sep].len; k++) push_back(out, vm->units[vm->strs[sep].off + k]);
+            if (i) for (uint32_t k = 0; k < vm->strs[sep].len; k++) push(out, vm->units[vm->strs[sep].off + k]);
             jv v = elem_of(vm, thisv, i);
             if (jv_is_nullish(v)) continue;
             uint32_t s = js_to_string(vm, v);
             if (!s) return JV_HOLE;
             js_str_flatten(vm, s);
             uint32_t o = vm->strs[s].off, sl = vm->strs[s].len;
-            for (uint32_t k = 0; k < sl; k++) push_back(out, vm->units[o + k]);
+            for (uint32_t k = 0; k < sl; k++) push(out, vm->units[o + k]);
         }
         if (vm->throwing) return JV_HOLE;
         return jv_str(js_str_new(vm, data(out), len(out)));
@@ -4158,7 +4158,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         for (uint32_t i = 0; i < n; i++) {
             jv x = vm->slots[vm->objs[a].a + i];
             if (x == JV_HOLE) holes++;
-            else push_back(v, x);
+            else push(v, x);
         }
         resize(tmp, len(v));
         int err = 0;
@@ -4199,7 +4199,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     /* ---- String ---- */
     case N_STR_FROMCHARCODE: {
         vector<uint16_t> u;
-        for (uint32_t i = 0; i < argc; i++) push_back(u, (uint16_t)(js_to_int32(js_to_number(vm, arg(vm, args, argc, i))) & 0xFFFF));
+        for (uint32_t i = 0; i < argc; i++) push(u, (uint16_t)(js_to_int32(js_to_number(vm, arg(vm, args, argc, i))) & 0xFFFF));
         /* one ASCII unit, an atom (not U+0000, which a C string can't hold: its string is "\0", not "") */
         if (len(u) == 1 && at(u, 0) < 128 && at(u, 0) != 0) {
             char b[2] = { (char)at(u, 0), 0 };
@@ -4232,8 +4232,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             double d = js_to_number(vm, arg(vm, args, argc, i));
             if (d != d || d < 0 || d > 0x10FFFF || d != trunc(d)) return js_throw_msg(vm, vm->range_error_proto, "Invalid code point");
             uint32_t cp = (uint32_t)d;
-            if (cp >= 0x10000) { push_back(u, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10))); push_back(u, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF))); }
-            else push_back(u, (uint16_t)cp);
+            if (cp >= 0x10000) { push(u, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10))); push(u, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF))); }
+            else push(u, (uint16_t)cp);
         }
         return jv_str(js_str_new(vm, data(u), len(u)));
     }
@@ -4353,9 +4353,9 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             uint32_t need = (uint32_t)target - n;
             js_str_flatten(vm, fill);
             js_str_flatten(vm, s);
-            if (id == N_SP_PADEND) for (uint32_t i = 0; i < n; i++) push_back(u, vm->units[vm->strs[s].off + i]);
-            for (uint32_t i = 0; i < need; i++) push_back(u, vm->units[vm->strs[fill].off + i % fl]);
-            if (id == N_SP_PADSTART) for (uint32_t i = 0; i < n; i++) push_back(u, vm->units[vm->strs[s].off + i]);
+            if (id == N_SP_PADEND) for (uint32_t i = 0; i < n; i++) push(u, vm->units[vm->strs[s].off + i]);
+            for (uint32_t i = 0; i < need; i++) push(u, vm->units[vm->strs[fill].off + i % fl]);
+            if (id == N_SP_PADSTART) for (uint32_t i = 0; i < n; i++) push(u, vm->units[vm->strs[s].off + i]);
             return jv_str(js_str_new(vm, data(u), len(u)));
         }
         case N_SP_REPEAT: {
@@ -4891,7 +4891,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             for (double i = 0; i < n; i++) {
                 jv v = i == ix ? a1 : elem_of(vm, o, (uint32_t)i);
                 if (vm->throwing) return JV_HOLE;
-                push_back(out, v);
+                push(out, v);
             }
         } else if (id == N_AP_TOSPLICED) {
             double st = 0, skip = 0;
@@ -4914,20 +4914,20 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             for (double i = 0; i < st; i++) {
                 jv v = elem_of(vm, o, (uint32_t)i);
                 if (vm->throwing) return JV_HOLE;
-                push_back(out, v);
+                push(out, v);
             }
-            for (uint32_t i = 2; i < argc; i++) push_back(out, arg(vm, args, argc, i));
+            for (uint32_t i = 2; i < argc; i++) push(out, arg(vm, args, argc, i));
             for (double i = st + skip; i < n; i++) {
                 jv v = elem_of(vm, o, (uint32_t)i);
                 if (vm->throwing) return JV_HOLE;
-                push_back(out, v);
+                push(out, v);
             }
         } else {
             if (n > 4294967295.0) return js_throw_msg(vm, vm->range_error_proto, "Invalid array length");
             for (double i = 0; i < n; i++) {
                 jv v = elem_of(vm, o, (uint32_t)(id == N_AP_TOREVERSED ? n - 1 - i : i));
                 if (vm->throwing) return JV_HOLE;
-                push_back(out, v);
+                push(out, v);
             }
             if (id == N_AP_TOSORTED) {
                 vector<jv> tmp;
@@ -4982,11 +4982,11 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             int lone = 0;
             if (c >= 0xD800 && c <= 0xDBFF) {
                 uint16_t d = i + 1 < n ? vm->units[vm->strs[s].off + i + 1] : 0;
-                if (d >= 0xDC00 && d <= 0xDFFF) { push_back(out, c); push_back(out, d); i++; continue; }
+                if (d >= 0xDC00 && d <= 0xDFFF) { push(out, c); push(out, d); i++; continue; }
                 lone = 1;
             } else if (c >= 0xDC00 && c <= 0xDFFF) lone = 1;
-            if (lone) { ok = 0; push_back(out, (uint16_t)0xFFFD); }
-            else push_back(out, c);
+            if (lone) { ok = 0; push(out, (uint16_t)0xFFFD); }
+            else push(out, c);
         }
         if (id == N_SP_ISWELLFORMED) return jv_bool(ok);
         return ok ? jv_str(s) : jv_str(js_str_new(vm, data(out), len(out)));
@@ -5533,11 +5533,11 @@ void js_builtins_init(js_vm *vm) {
     }
 
     /* generators */
-    uint32_t gp = vm->generator_proto;
-    defn(vm, gp, "next", N_GEN_NEXT, 1);
-    defn(vm, gp, "return", N_GEN_RETURN, 1);
-    defn(vm, gp, "throw", N_GEN_THROW, 1);
-    js_define(vm, gp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Generator")), JS_SHAPE_HIDDEN);
+    uint32_t genp = vm->generator_proto;
+    defn(vm, genp, "next", N_GEN_NEXT, 1);
+    defn(vm, genp, "return", N_GEN_RETURN, 1);
+    defn(vm, genp, "throw", N_GEN_THROW, 1);
+    js_define(vm, genp, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Generator")), JS_SHAPE_HIDDEN);
     /* async iterators and async generators */
     js_define(vm, vm->async_iterator_proto, JS_KEY_ASYNC_ITERATOR, jv_obj(js_native_new(vm, N_ITP_SELF, js_str_ascii(vm, "[Symbol.asyncIterator]"), 0)), JS_SHAPE_HIDDEN);
     uint32_t agp = vm->async_generator_proto;

@@ -49,7 +49,7 @@ if [ -x "$AMB_CICILANG" ]; then
 #include <vector.pl>
 int main(void) {
     vector<int> v;
-    for (int i = 1; i <= 4; i++) push_back(v, i * i);
+    for (int i = 1; i <= 4; i++) push(v, i * i);
     printf("ccllib %zu %d\n", len(v), back(v));
     return 0;
 }

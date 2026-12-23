@@ -18,10 +18,10 @@ A decision that changes is edited where it stands, and the reason is noted.
 
 | Part | Role in Ambitious | What it provides that the plan depends on |
 |---|---|---|
-| **cicilang** (0.301) | Compiler for every browser module | Safe Modern C (C17/C23) lowered to LLVM IR; the ownership check (`own`, `move`, borrows, `x tie y`); `defer`; `:=`; macros written in cocolog (`#include "m.pl"`, `#cocolog … #end`); **type macros** (`vector<int>`), **C text with holes** (`ccl_c_items/3`), functions made at their first call (`fn_N/3`), calls found by the first argument's type, **autodrop** |
+| **cicilang** (1.6.195) | Compiler for every browser module | Safe Modern C (C17/C23) lowered to LLVM IR; the ownership check (`own`, `move`, borrows, `x tie y`); `defer`; `:=`; macros written in cocolog (`#include "m.pl"`, `#cocolog … #end`); **type macros** (`vector<int>`), **C text with holes** (`ccl_c_items/3`), functions made at their first call (`fn_N/3`), calls found by the first argument's type, **autodrop**, of a struct's vectors too |
 | **ccllib** | The standard library of that C | `vector`, `array`, `deque`, `list`, `forward_list`, `stack`, `queue`, `priority_queue`, `set`/`multiset`, `map`/`multimap`, the four `unordered_*`. Each is a cocolog macro file. |
-| **cocolog** (3.62.3) | Reasoning, contracts, generation | A Prolog in the SWI-Prolog 9.0.4 dialect, with one namespace. It has an MVCC store embedded over ZiguratIP (`--embed DIR`), `library(process)`, `library(html)`/`xml`/`json`, and the flow libraries for charting and debugging Prolog. |
-| **ZiguratIP** (1.0.2) | Durable store | MVCC storage engine. It is reached only as cocolog's store, as cicilang reaches it. |
+| **cocolog** (4.0.3) | Reasoning, contracts, generation | A Prolog in the SWI-Prolog 9.0.4 dialect, with one namespace. It has an MVCC store embedded over ZiguratIP (`--embed DIR`), `library(process)`, `library(html)`/`xml`/`json`, and the flow libraries for charting and debugging Prolog. |
+| **ZiguratIP** (1.0.9) | Durable store | MVCC storage engine. It is reached only as cocolog's store, as cicilang reaches it. |
 | **Cicili** (3.3.0) | Builds the toolchain | Transpiles cocolog, ZiguratIP's MVCCS and cicilang's native modules. No browser module is written in it. |
 | **LLVM** (18) | Back end | Embedded in cicilang through llvm-c. |
 
@@ -30,15 +30,18 @@ in cicilang's C with ccllib. `cicilang++` and libc++ are not used.
 
 ### 1.2 Constraints that shape every design below
 
-1. **A ccllib element holds no pointer** (CCLLIB.md's open decision 2).
+1. **A ccllib element held no pointer** when the design was made (CCLLIB.md's
+   decision 2; since cicilang 1.6.141 an element may own what it points to).
    Therefore every browser structure is an *index arena of plain records*,
    and all text lives in byte pools addressed by `(offset, length)`. This is
    the architecture's §2.5 (stable identity) arrived at from the other side.
-2. **Instance types do not nest, and a plain struct's instance-typed member
-   is not dropped.** Therefore each module's state is one *store*. Its type
-   is made by Ambitious's own type macro, generated from the module's
-   contract: one struct of own buffers with one drop. Autodrop then applies
-   to it like to any ccllib object.
+2. **Instance types did not nest, and a plain struct's instance-typed member
+   was not dropped,** until cicilang 1.6.137. Therefore each module's state is
+   one *store*. Its type is made by Ambitious's own type macro, generated from
+   the module's contract: one struct of own buffers with one drop. Autodrop
+   then applies to it like to any ccllib object; and since 1.6.137 to the
+   engine's own structs of vectors (the VM, the host, a canvas), so none is
+   dropped by hand: the compiler refuses a second drop.
 3. **cocolog has one namespace, and every predicate of an included macro
    file is a macro.** Therefore all Prolog that Ambitious defines is
    prefixed: `amb_` for the reasoner and tools, `ambm_` inside the
@@ -53,8 +56,9 @@ in cicilang's C with ccllib. `cicilang++` and libc++ are not used.
 5. **A C text is not preprocessed.** `NULL`, `stdout`, `EOF` and `errno` are
    no names inside generated text, so generated code writes `0` and calls
    runtime helpers instead.
-6. **ccllib has no `string` yet.** Ambitious keeps its text in the stores'
-   byte pools and its spans, and moves to ccllib's `string` when it lands.
+6. **ccllib had no `string`** when the design was made. Ambitious keeps its
+   text in the stores' byte pools and its spans; ccllib's `string` (since
+   cicilang 0.291) is used where a text is built on its own.
 
 ---
 

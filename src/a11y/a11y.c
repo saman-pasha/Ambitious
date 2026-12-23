@@ -195,10 +195,10 @@ enum { T_REF = 1, T_ALL = 2, T_TARGET = 4 };
    not yet asked); the ids, and the labels with for, are indexed when first asked. What the build finds before its walk:
    gen each element's first pseudo-element style (its place in the style's table, 0 none); owner the element that owns
    each one by aria-owns (0 none; AX_MET added once the walk has met it there); rmiss each radio button whose group
-   misses a checked button it needs */
-#define ACTX a11y_tree *t, const dom_document *d, const css_style *st, const vector<uint32_t> *sx, vector<uint8_t> *ek, \
-             vector<uint8_t> *ak, uint32_t *aid, const uint32_t *cw, vector<uint32_t> *ids, vector<uint32_t> *labels, \
-             const vector<uint32_t> *gen, vector<uint32_t> *owner, vector<uint8_t> *rmiss
+   misses a checked button it needs. (__const for const: toolchain/REPORT.md, finding 45) */
+#define ACTX a11y_tree *t, __const dom_document *d, __const css_style *st, __const vector<uint32_t> *sx, vector<uint8_t> *ek, \
+             vector<uint8_t> *ak, uint32_t *aid, __const uint32_t *cw, vector<uint32_t> *ids, vector<uint32_t> *labels, \
+             __const vector<uint32_t> *gen, vector<uint32_t> *owner, vector<uint8_t> *rmiss
 #define AARGS t, d, st, sx, ek, ak, aid, cw, ids, labels, gen, owner, rmiss
 #define AX_MET 0x80000000u
 
@@ -474,11 +474,11 @@ static uint32_t ax_by_id(ACTX, uint32_t from, const char *p, size_t n) {
 static void ax_put(vector<char> *out, const char *s, size_t n) {
     for (size_t i = 0; i < n; i++) {
         char c = s[i];
-        if (ax_white(c)) { if (len(*out) && back(*out) != ' ') push_back(out, ' '); }
-        else push_back(out, c);
+        if (ax_white(c)) { if (len(*out) && back(*out) != ' ') push(out, ' '); }
+        else push(out, c);
     }
 }
-static void ax_space(vector<char> *out) { if (len(*out) && back(*out) != ' ') push_back(out, ' '); }
+static void ax_space(vector<char> *out) { if (len(*out) && back(*out) != ' ') push(out, ' '); }
 static int ax_says(const vector<char> *v, size_t from) {
     for (size_t i = from; i < len(*v); i++) if (at(*v, i) != ' ') return 1;
     return 0;
@@ -665,10 +665,10 @@ static void ax_table_rows(ACTX, uint32_t x, vector<uint32_t> *rows) {
     for (int pass = 0; pass < 3; pass++)
         for (uint32_t c = d->node[x].first_child; c; c = d->node[c].next_sibling) {
             int ck = ax_kind(AARGS, c);
-            if (pass == 1 && ck == E_TR) { push_back(*rows, c); continue; }
+            if (pass == 1 && ck == E_TR) { push(*rows, c); continue; }
             if (!((pass == 0 && c == th) || (pass == 1 && ck == E_TBODY) || (pass == 2 && c == tf))) continue;
             for (uint32_t r = d->node[c].first_child; r; r = d->node[r].next_sibling)
-                if (ax_kind(AARGS, r) == E_TR) push_back(*rows, r);
+                if (ax_kind(AARGS, r) == E_TR) push(*rows, r);
         }
 }
 /* Chromium's guess that a table holds data, not layout (Blink's AXNodeObject::IsDataTable, measured on
@@ -1199,24 +1199,24 @@ static int ax_part(ACTX, uint32_t y, int k, int flags, uint32_t self, vector<cha
 
 /* a code point into out, in UTF-8 */
 static void ax_utf8(vector<char> *out, uint32_t cp) {
-    if (cp < 0x80) push_back(out, (char)cp);
-    else if (cp < 0x800) { push_back(out, (char)(0xC0 | cp >> 6)); push_back(out, (char)(0x80 | (cp & 0x3F))); }
+    if (cp < 0x80) push(out, (char)cp);
+    else if (cp < 0x800) { push(out, (char)(0xC0 | cp >> 6)); push(out, (char)(0x80 | (cp & 0x3F))); }
     else if (cp < 0x10000) {
-        push_back(out, (char)(0xE0 | cp >> 12));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xE0 | cp >> 12));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
     } else {
-        push_back(out, (char)(0xF0 | cp >> 18));
-        push_back(out, (char)(0x80 | (cp >> 12 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xF0 | cp >> 18));
+        push(out, (char)(0x80 | (cp >> 12 & 0x3F)));
+        push(out, (char)(0x80 | (cp >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
     }
 }
 /* a CSS string, its quotes s[0] and s[n - 1], into out with its escapes read */
 static void ax_unquote(const char *s, size_t n, vector<char> *out) {
     if (n < 2) return;
     for (size_t i = 1; i + 1 < n; i++) {
-        if (s[i] != '\\') { push_back(out, s[i]); continue; }
+        if (s[i] != '\\') { push(out, s[i]); continue; }
         i++;
         if (i + 1 >= n) break;
         if (s[i] == '\n') continue;
@@ -1230,7 +1230,7 @@ static void ax_unquote(const char *s, size_t n, vector<char> *out) {
             i++;
             k++;
         }
-        if (k == 0) { push_back(out, s[i]); continue; }
+        if (k == 0) { push(out, s[i]); continue; }
         if (i + 1 < n && ax_white(s[i])) i++;
         i--;
         if (cp == 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) cp = 0xFFFD;
@@ -1633,9 +1633,9 @@ static int ax_labels_text(ACTX, uint32_t x, vector<char> *out) {
     uint32_t ida = d->node[x].first_attr ? ax_get(AARGS, x, K_ID) : 0;
     if (ida && aid[K_FOR] && d->attr[ida].value.len) {
         if (!len(*labels)) {
-            push_back(labels, 0);
+            push(labels, 0);
             for (uint32_t l = 1; l < d->node_len; l++)
-                if (d->node[l].live && ax_kind(AARGS, l) == E_LABEL && ax_get(AARGS, l, K_FOR) && ax_connected(d, l)) push_back(labels, l);
+                if (d->node[l].live && ax_kind(AARGS, l) == E_LABEL && ax_get(AARGS, l, K_FOR) && ax_connected(d, l)) push(labels, l);
         }
         amb_span idv = d->attr[ida].value;
         uint32_t root = dom_tree_root(d, x);
@@ -2240,7 +2240,7 @@ static int ax_visit(ACTX, vector<uint8_t> *sel, vector<ax_radio> *radios, vector
     t->anode[a].level = (uint32_t)(lv > 0 && lv < 100000 ? lv : 0);
     if (k == E_INPUT && ty == IT_RADIO) {
         uint32_t na = ax_get(AARGS, c, K_NAME);
-        if (na && d->attr[na].value.len) { ax_radio r = { a, f->form, na }; push_back(radios, r); }
+        if (na && d->attr[na].value.len) { ax_radio r = { a, f->form, na }; push(radios, r); }
     }
     g->parent = a;
     if (live) g->live = a;
@@ -2317,7 +2317,7 @@ static void ax_walk(ACTX, vector<uint8_t> *sel, vector<ax_radio> *radios, vector
     memset(&f0, 0, sizeof f0);
     f0.x = root;
     f0.next = dom_flat_first(d, root);
-    push_back(stack, f0);
+    push(stack, f0);
     while (len(stack)) {
         size_t top = len(stack) - 1;
         uint32_t c = at(stack, top).next;
@@ -2330,12 +2330,12 @@ static void ax_walk(ACTX, vector<uint8_t> *sel, vector<ax_radio> *radios, vector
             c = ax_next_owned(AARGS, &fo);
             stack[top].oa = fo.oa;
             stack[top].op = fo.op;
-            if (!c) { pop_back(stack); continue; }
+            if (!c) { pop(stack); continue; }
         }
         ax_frame f = at(stack, top);
         ax_frame g;
         memset(&g, 0, sizeof g);
-        if (ax_visit(AARGS, sel, radios, name, desc, &f, c, &g)) push_back(stack, g);
+        if (ax_visit(AARGS, sel, radios, name, desc, &f, c, &g)) push(stack, g);
     }
 }
 

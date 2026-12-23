@@ -3,7 +3,7 @@
    the system faces (the machine's fonts Chromium falls back to, read from their files
    when a page first needs them) and a page's web fonts (@font-face: TrueType, OpenType
    with TrueType, CFF or CFF2 outlines, WOFF, WOFF2), each read by one sfnt reader into an
-   amb_fonts, whose owner drops its vectors (AMB_FONTS_DROP). Layout asks it for advances,
+   amb_fonts, its vectors dropped with it. Layout asks it for advances,
    kerning and metrics; paint for each glyph's coverage at a size.
 
    The built-in faces are the ones Chromium draws with on a Linux machine whose fonts are
@@ -121,9 +121,6 @@ typedef struct amb_fonts {
     amb_face face[AMB_MAXWEB];
     amb_vmet vmet[AMB_MAXWEB];                /* each one's vertical metrics */
 } amb_fonts;
-
-/* the owner of an amb_fonts drops its vectors: a struct's are not autodropped */
-#define AMB_FONTS_DROP(f) vector_amb_glyph_drop(&(f).glyphs); vector_amb_kern_drop(&(f).kerns); vector_uint8_t_drop(&(f).bytes)
 
 /* f made the built-in and system faces alone (its web fonts dropped); their fonts are
    read when a face is first asked for, once a process */

@@ -156,7 +156,6 @@ static void glyph_runs(void) {
         append_range(page, "</p>", 4);
     }
     amb_fonts f = {0};
-    defer(f) { AMB_FONTS_DROP(f); }
     amb_fonts_load(&f);
     dom_document d;
     html_parser p;

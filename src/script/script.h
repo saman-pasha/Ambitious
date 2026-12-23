@@ -8,7 +8,7 @@
    stores a borrow only where it can follow it, so the host is filled where the stores
    are declared (SCRIPT_HOST), never inside a function given them. The host also holds
    what the page's scripts keep beside the engine's heap (its live collections' caches,
-   the versions they are read at): vectors, which SCRIPT_HOST_DROP frees.
+   the versions they are read at): vectors, dropped with it at its scope's end.
 
    THE COLLECTOR'S ROOTS. The engine's collector runs for a page between its tasks
    (src/js/gc.c), and asks the host for every engine value it holds (vm->host_roots):
@@ -391,22 +391,5 @@ struct js_host {
     (h).view_w = 800; (h).view_h = 600; \
     (vm).host = &(h); css_om_reg_clear(&(d)); \
 } while (0)
-/* the host's own vectors freed: a struct's are not autodropped */
-#define SCRIPT_HOST_DROP(h) vector_sh_list_drop(&(h).lists); vector_char_drop(&(h).keys); \
-    vector_uint32_t_drop(&(h).vstyle); vector_sh_vval_drop(&(h).vvals); vector_char_drop(&(h).vtext); \
-    vector_uint32_t_drop(&(h).vbox); vector_sh_vbox_drop(&(h).vboxes); vector_sh_vfrag_drop(&(h).vfrags); \
-    vector_sh_req_drop(&(h).reqs); vector_sh_resp_drop(&(h).resps); vector_sh_hdr_drop(&(h).hdrs); vector_char_drop(&(h).ntext); \
-    vector_uint32_t_drop(&(h).started); vector_sh_pend_drop(&(h).pending); vector_uint32_t_drop(&(h).wpend); \
-    vector_char_drop(&(h).wtext); vector_uint32_t_drop(&(h).wnodes); vector_char_drop(&(h).fvalue); vector_sh_fd_drop(&(h).fds); \
-    vector_char_drop(&(h).docurl); vector_char_drop(&(h).nav_url); vector_char_drop(&(h).nav_body); \
-    vector_char_drop(&(h).nav_ctype); vector_sh_mo_drop(&(h).mos); vector_sh_mreg_drop(&(h).mregs); vector_sh_mrec_drop(&(h).mrecs); \
-    vector_uint32_t_drop(&(h).mnodes); vector_char_drop(&(h).mfilter); vector_sh_cdef_drop(&(h).cdefs); vector_sh_cel_drop(&(h).cels); \
-    vector_uint32_t_drop(&(h).iface); vector_uint32_t_drop(&(h).iproto); \
-    vector_uint32_t_drop(&(h).cmap); vector_uint32_t_drop(&(h).cstack); vector_uint32_t_drop(&(h).cwait); vector_char_drop(&(h).ctext); \
-    vector_sh_hent_drop(&(h).hents); vector_char_drop(&(h).htext); vector_sh_item_drop(&(h).items); vector_char_drop(&(h).stext); \
-    vector_char_drop(&(h).spath); vector_sh_imap_drop(&(h).imap); vector_char_drop(&(h).imtext); vector_char_drop(&(h).modfail); \
-    vector_uint32_t_drop(&(h).exports); vector_uint32_t_drop(&(h).remotes); vector_uint32_t_drop(&(h).cseq); vector_uint32_t_drop(&(h).xwins); \
-    vector_uint32_t_drop(&(h).sl_was); vector_uint32_t_drop(&(h).sl_sig); store_dom_store_tag_drop(&(h).pt_doc); \
-    CSS_OM_DROP((h).om); css_om_reg_clear((h).d)
 
 #endif

@@ -168,18 +168,13 @@ typedef struct re_parser {
     uint32_t cur;                 /* the flags i, m and s where the parser is (the modifiers change them) */
     uint32_t err;
 } re_parser;
-#define RE_PARSER_DROP(p) vector_uint32_t_drop(&(p).pat); vector_re_node_drop(&(p).nodes); vector_uint32_t_drop(&(p).lists); \
-    vector_uint32_t_drop(&(p).tmp); vector_uint32_t_drop(&(p).ranges); vector_uint32_t_drop(&(p).cls); \
-    vector_uint32_t_drop(&(p).names); vector_uint32_t_drop(&(p).namech); vector_uint32_t_drop(&(p).vr); \
-    vector_uint32_t_drop(&(p).vl); vector_uint32_t_drop(&(p).vs); vector_uint32_t_drop(&(p).vc); \
-    vector_uint32_t_drop(&(p).stmp); vector_uint32_t_drop(&(p).srt)
 
 static uint32_t rn_new(re_parser *p, uint32_t kind) {
     re_node n;
     memset(&n, 0, sizeof n);
     n.kind = kind;
     n.fl = p->cur;
-    push_back(p->nodes, n);
+    push(p->nodes, n);
     return (uint32_t)(len(p->nodes) - 1);
 }
 static void re_fail(re_parser *p, uint32_t e) { if (!p->err) p->err = e; }
@@ -222,7 +217,7 @@ static void rp_prescan(re_parser *p) {
 
 /* ---- classes ---- */
 
-static void cls_add(re_parser *p, uint32_t lo, uint32_t hi) { push_back(p->cls, lo); push_back(p->cls, hi); }
+static void cls_add(re_parser *p, uint32_t lo, uint32_t hi) { push(p->cls, lo); push(p->cls, hi); }
 /* the pairs [first, first + npairs) of r into the class, or their complement up to top */
 static void cls_add_ranges(re_parser *p, const uint32_t *r, uint32_t first, uint32_t npairs, int negate, uint32_t top) {
     if (!negate) { for (uint32_t i = first; i < first + npairs; i++) cls_add(p, r[2 * i], r[2 * i + 1]); return; }
@@ -267,7 +262,7 @@ static void cls_take(re_parser *p, uint32_t *off, uint32_t *n) {
         uint32_t lo = p->cls[2 * i], hi = p->cls[2 * i + 1];
         if (m > 0 && lo <= p->ranges[len(p->ranges) - 1] + 1) {
             if (hi > p->ranges[len(p->ranges) - 1]) p->ranges[len(p->ranges) - 1] = hi;
-        } else { push_back(p->ranges, lo); push_back(p->ranges, hi); m++; }
+        } else { push(p->ranges, lo); push(p->ranges, hi); m++; }
     }
     *n = m;
     clear(p->cls);
@@ -473,8 +468,8 @@ static int rp_group_name(re_parser *p, uint32_t *off, uint32_t *n) {
         int ok = c == '$' || c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (k > 0 && re_digit(c)) ||
                  (c >= 0x80 && (k > 0 ? js_uni_id_part((uint32_t)c) : js_uni_id_start((uint32_t)c)));
         if (!ok) return 0;
-        if (c > 0xFFFF) { push_back(p->namech, (uint32_t)(0xD800 + ((c - 0x10000) >> 10))); push_back(p->namech, (uint32_t)(0xDC00 + ((c - 0x10000) & 0x3FF))); k += 2; }
-        else { push_back(p->namech, (uint32_t)c); k++; }
+        if (c > 0xFFFF) { push(p->namech, (uint32_t)(0xD800 + ((c - 0x10000) >> 10))); push(p->namech, (uint32_t)(0xDC00 + ((c - 0x10000) & 0x3FF))); k += 2; }
+        else { push(p->namech, (uint32_t)c); k++; }
     }
     *n = k;
     return k > 0;
@@ -563,7 +558,7 @@ static re_cset cs_make(re_parser *p, uint32_t rmark, uint32_t smark, uint32_t ma
         uint32_t lo = p->cls[rmark + 2 * i], hi = p->cls[rmark + 2 * i + 1];
         size_t top = len(p->vr);
         if (s.rn > 0 && lo <= p->vr[top - 1] + 1) { if (hi > p->vr[top - 1]) p->vr[top - 1] = hi; }
-        else { push_back(p->vr, lo); push_back(p->vr, hi); s.rn++; }
+        else { push(p->vr, lo); push(p->vr, hi); s.rn++; }
     }
     resize(p->cls, rmark, 0);
     uint32_t m = (uint32_t)(len(p->stmp) - smark);
@@ -572,7 +567,7 @@ static re_cset cs_make(re_parser *p, uint32_t rmark, uint32_t smark, uint32_t ma
     for (uint32_t i = 0; i < m; i++) {
         uint32_t id = p->stmp[smark + i];
         if (s.sn > 0 && rs_order(p, p->vl[len(p->vl) - 1], id, 0) == 0) continue;
-        push_back(p->vl, id);
+        push(p->vl, id);
         s.sn++;
     }
     resize(p->stmp, smark, 0);
@@ -583,7 +578,7 @@ static re_cset cs_make(re_parser *p, uint32_t rmark, uint32_t smark, uint32_t ma
 /* a set's pieces into the class being read */
 static void rv_append(re_parser *p, re_cset s) {
     for (uint32_t i = 0; i < s.rn; i++) cls_add(p, p->vr[2 * (s.ro + i)], p->vr[2 * (s.ro + i) + 1]);
-    for (uint32_t i = 0; i < s.sn; i++) { uint32_t id = p->vl[s.so + i]; push_back(p->stmp, id); }
+    for (uint32_t i = 0; i < s.sn; i++) { uint32_t id = p->vl[s.so + i]; push(p->stmp, id); }
 }
 
 /* the strings of a in b too (and), or not in b (else), from the set's own order */
@@ -595,7 +590,7 @@ static void cs_strings(re_parser *p, re_cset a, re_cset b, int and_, re_cset *s)
         int c = j < b.sn ? rs_order(p, p->vl[a.so + i], p->vl[b.so + j], 0) : -1;
         if (c > 0) { j++; continue; }
         uint32_t id = p->vl[a.so + i];
-        if ((c == 0) == (and_ != 0)) { push_back(p->vl, id); s->sn++; }
+        if ((c == 0) == (and_ != 0)) { push(p->vl, id); s->sn++; }
         i++;
         if (c == 0) j++;
     }
@@ -610,7 +605,7 @@ static re_cset cs_inter(re_parser *p, re_cset a, re_cset b) {
         uint32_t alo = p->vr[2 * (a.ro + i)], ahi = p->vr[2 * (a.ro + i) + 1];
         uint32_t blo = p->vr[2 * (b.ro + j)], bhi = p->vr[2 * (b.ro + j) + 1];
         uint32_t lo = alo > blo ? alo : blo, hi = ahi < bhi ? ahi : bhi;
-        if (lo <= hi) { push_back(p->vr, lo); push_back(p->vr, hi); s.rn++; }
+        if (lo <= hi) { push(p->vr, lo); push(p->vr, hi); s.rn++; }
         if (ahi < bhi) i++;
         else j++;
     }
@@ -631,12 +626,12 @@ static re_cset cs_minus(re_parser *p, re_cset a, re_cset b) {
         int done = 0;
         while (k < b.rn && p->vr[2 * (b.ro + k)] <= hi) {
             uint32_t blo = p->vr[2 * (b.ro + k)], bhi = p->vr[2 * (b.ro + k) + 1];
-            if (blo > cur) { push_back(p->vr, cur); push_back(p->vr, blo - 1); s.rn++; }
+            if (blo > cur) { push(p->vr, cur); push(p->vr, blo - 1); s.rn++; }
             if (bhi >= hi) { done = 1; break; }
             if (bhi + 1 > cur) cur = bhi + 1;
             k++;
         }
-        if (!done && cur <= hi) { push_back(p->vr, cur); push_back(p->vr, hi); s.rn++; }
+        if (!done && cur <= hi) { push(p->vr, cur); push(p->vr, hi); s.rn++; }
     }
     cs_strings(p, a, b, 0, &s);
     s.may = a.may;
@@ -650,10 +645,10 @@ static re_cset cs_complement(re_parser *p, re_cset a) {
     uint32_t from = 0;
     for (uint32_t i = 0; i < a.rn; i++) {
         uint32_t lo = p->vr[2 * (a.ro + i)], hi = p->vr[2 * (a.ro + i) + 1];
-        if (lo > from) { push_back(p->vr, from); push_back(p->vr, lo - 1); s.rn++; }
+        if (lo > from) { push(p->vr, from); push(p->vr, lo - 1); s.rn++; }
         if (hi + 1 > from) from = hi + 1;
     }
-    if (from <= 0x10FFFF) { push_back(p->vr, from); push_back(p->vr, 0x10FFFF); s.rn++; }
+    if (from <= 0x10FFFF) { push(p->vr, from); push(p->vr, 0x10FFFF); s.rn++; }
     s.so = (uint32_t)len(p->vl);
     return s;
 }
@@ -688,10 +683,10 @@ static void rv_strprop(re_parser *p, uint32_t k) {
         uint32_t w = uni_strprops[t].off, end = w + uni_strprops[t].len;
         while (w < end) {
             uint32_t n = uni_seqs[w], off = (uint32_t)len(p->vc);
-            for (uint32_t j = 0; j < n; j++) push_back(p->vc, rv_canon(p, uni_seqs[w + 1 + j]));
-            push_back(p->vs, off);
-            push_back(p->vs, n);
-            push_back(p->stmp, (uint32_t)(len(p->vs) / 2 - 1));
+            for (uint32_t j = 0; j < n; j++) push(p->vc, rv_canon(p, uni_seqs[w + 1 + j]));
+            push(p->vs, off);
+            push(p->vs, n);
+            push(p->stmp, (uint32_t)(len(p->vs) / 2 - 1));
             w += n + 1;
         }
     }
@@ -772,9 +767,9 @@ static int rv_strings(re_parser *p, uint32_t *may) {
                 cls_add(p, ch, ch);
             } else {
                 *may = 1;
-                push_back(p->vs, off);
-                push_back(p->vs, n);
-                push_back(p->stmp, (uint32_t)(len(p->vs) / 2 - 1));
+                push(p->vs, off);
+                push(p->vs, n);
+                push(p->stmp, (uint32_t)(len(p->vs) / 2 - 1));
             }
             p->pos++;
             if (c == '}') return 1;
@@ -783,7 +778,7 @@ static int rv_strings(re_parser *p, uint32_t *may) {
         }
         int64_t x = rv_char(p);
         if (x < 0) return 0;
-        push_back(p->vc, rv_canon(p, (uint32_t)x));
+        push(p->vc, rv_canon(p, (uint32_t)x));
     }
 }
 
@@ -907,7 +902,7 @@ static int rv_class(re_parser *p, re_cset *out) {
 /* a v set as the tree's node: a class when it holds no string, else a STRSET */
 static uint32_t rv_node(re_parser *p, re_cset s) {
     uint32_t off = (uint32_t)(len(p->ranges) / 2);
-    for (uint32_t i = 0; i < 2 * s.rn; i++) { uint32_t w = p->vr[2 * s.ro + i]; push_back(p->ranges, w); }
+    for (uint32_t i = 0; i < 2 * s.rn; i++) { uint32_t w = p->vr[2 * s.ro + i]; push(p->ranges, w); }
     if (s.sn == 0) {
         uint32_t n = rn_new(p, RN_CLASS);
         p->nodes[n].a = off;
@@ -1098,9 +1093,9 @@ static uint32_t rp_term(re_parser *p) {
                 for (size_t i = 0; i < len(p->names); i += 3)
                     if (re_name_eq(p, p->names[i + 1], p->names[i + 2], off, nl)) { re_fail(p, RE_E_DUP_NAME); return 0; }
                 group = ++p->ngroups;
-                push_back(p->names, group);
-                push_back(p->names, off);
-                push_back(p->names, nl);
+                push(p->names, group);
+                push(p->names, off);
+                push(p->names, nl);
             } else if (d == 'i' || d == 'm' || d == 's' || d == '-') {
                 /* the modifiers (?ims-ims: ...): the flags they add, then those they take away */
                 uint32_t add = 0, rem = 0, seen = 0, dash = 0;
@@ -1185,11 +1180,11 @@ static uint32_t rp_term(re_parser *p) {
 
 static uint32_t rp_alternative(re_parser *p) {
     size_t mark = len(p->tmp);
-    while (!p->err && rp_at(p, 0) >= 0 && !rp_is(p, 0, '|') && !rp_is(p, 0, ')')) push_back(p->tmp, rp_term(p));
+    while (!p->err && rp_at(p, 0) >= 0 && !rp_is(p, 0, '|') && !rp_is(p, 0, ')')) push(p->tmp, rp_term(p));
     uint32_t n = rn_new(p, RN_SEQ);
     p->nodes[n].a = (uint32_t)len(p->lists);
     p->nodes[n].b = (uint32_t)(len(p->tmp) - mark);
-    for (size_t i = mark; i < len(p->tmp); i++) push_back(p->lists, p->tmp[i]);
+    for (size_t i = mark; i < len(p->tmp); i++) push(p->lists, p->tmp[i]);
     resize(p->tmp, mark, 0);
     return n;
 }
@@ -1198,12 +1193,12 @@ static uint32_t rp_disjunction(re_parser *p) {
     uint32_t first = rp_alternative(p);
     if (!rp_is(p, 0, '|')) return first;
     size_t mark = len(p->tmp);
-    push_back(p->tmp, first);
-    while (!p->err && rp_is(p, 0, '|')) { p->pos++; push_back(p->tmp, rp_alternative(p)); }
+    push(p->tmp, first);
+    while (!p->err && rp_is(p, 0, '|')) { p->pos++; push(p->tmp, rp_alternative(p)); }
     uint32_t n = rn_new(p, RN_ALT);
     p->nodes[n].a = (uint32_t)len(p->lists);
     p->nodes[n].b = (uint32_t)(len(p->tmp) - mark);
-    for (size_t i = mark; i < len(p->tmp); i++) push_back(p->lists, p->tmp[i]);
+    for (size_t i = mark; i < len(p->tmp); i++) push(p->lists, p->tmp[i]);
     resize(p->tmp, mark, 0);
     return n;
 }
@@ -1242,7 +1237,7 @@ enum {
 
 typedef struct re_comp { vector<uint32_t> code; uint32_t nloops; uint32_t err; } re_comp;
 
-static void rc_emit(re_comp *c, uint32_t w) { push_back(c->code, w); }
+static void rc_emit(re_comp *c, uint32_t w) { push(c->code, w); }
 static uint32_t rc_here(re_comp *c) { return (uint32_t)len(c->code); }
 /* the offset word at `at` patched to jump to target (from the end of its instruction, end) */
 static void rc_patch(re_comp *c, uint32_t at, uint32_t end, uint32_t target) { c->code[at] = (uint32_t)((int32_t)target - (int32_t)end); }
@@ -1279,7 +1274,7 @@ static void rc_strset(re_parser *p, re_comp *c, uint32_t n, uint32_t back) {
     for (uint32_t i = 0; i < x.b; i++) {
         uint32_t id = p->vl[x.a + i];
         if (p->vs[2 * id + 1] == 0) empty = 1;
-        else push_back(p->stmp, id);
+        else push(p->stmp, id);
     }
     uint32_t ns = (uint32_t)len(p->stmp) - at;
     rs_sort_ids(p, at, ns, back ? 2 : 1);
@@ -1295,11 +1290,11 @@ static void rc_strset(re_parser *p, re_comp *c, uint32_t n, uint32_t back) {
             uint32_t last = t[5 * cur + 2];
             if (last && t[5 * last] == ch) { cur = last; continue; }
             uint32_t m = (uint32_t)(len(t) / 5);
-            push_back(t, ch);
-            push_back(t, 0);
-            push_back(t, 0);
-            push_back(t, 0);
-            push_back(t, 0);
+            push(t, ch);
+            push(t, 0);
+            push(t, 0);
+            push(t, 0);
+            push(t, 0);
             if (last) t[5 * last + 3] = m;
             else t[5 * cur + 1] = m;
             t[5 * cur + 2] = m;
@@ -1316,10 +1311,10 @@ static void rc_strset(re_parser *p, re_comp *c, uint32_t n, uint32_t back) {
     resize(patch, 2 * nt, 0);
     uint32_t alt = 0;
     if (nt > 1 && (x.d || empty)) { rc_emit(c, RE_SPLIT); alt = rc_here(c); rc_emit(c, 0); }
-    if (nt > 1) push_back(stack, 0);
+    if (nt > 1) push(stack, 0);
     while (len(stack)) {
         uint32_t m = stack[len(stack) - 1];
-        pop_back(stack);
+        pop(stack);
         if (m) c->code[patch[2 * m]] = rc_here(c) - patch[2 * m + 1];
         uint32_t nk = 0;
         for (uint32_t k = t[5 * m + 1]; k; k = t[5 * k + 3]) nk++;
@@ -1339,10 +1334,10 @@ static void rc_strset(re_parser *p, re_comp *c, uint32_t n, uint32_t back) {
         if (t[5 * m + 4]) {
             if (split) rc_patch(c, split, split + 1, rc_here(c));
             rc_emit(c, RE_JMP);
-            push_back(ends, rc_here(c));
+            push(ends, rc_here(c));
             rc_emit(c, 0);
         }
-        for (uint32_t k = t[5 * m + 1]; k; k = t[5 * k + 3]) push_back(stack, k);
+        for (uint32_t k = t[5 * m + 1]; k; k = t[5 * k + 3]) push(stack, k);
     }
     if (alt) rc_patch(c, alt, alt + 1, rc_here(c));
     if (x.d) {
@@ -1353,7 +1348,7 @@ static void rc_strset(re_parser *p, re_comp *c, uint32_t n, uint32_t back) {
         for (uint32_t i = 0; i < 2 * x.d; i++) rc_emit(c, p->ranges[2 * x.c + i]);
         if (empty) {
             rc_emit(c, RE_JMP);
-            push_back(ends, rc_here(c));
+            push(ends, rc_here(c));
             rc_emit(c, 0);
             rc_patch(c, es, es + 1, rc_here(c));
         }
@@ -1395,7 +1390,7 @@ static void rc_node(re_parser *p, re_comp *c, uint32_t n, uint32_t back) {
             rc_node(p, c, p->lists[x.a + i], back);
             if (i + 1 < x.b) {
                 rc_emit(c, RE_JMP);
-                push_back(ends, rc_here(c));
+                push(ends, rc_here(c));
                 rc_emit(c, 0);
                 rc_patch(c, split, split + 1, rc_here(c));
             }
@@ -1652,7 +1647,7 @@ static void re_error_text(js_vm *vm, uint32_t src, uint32_t flags, uint32_t fs, 
     const char *pre = "Invalid regular expression: /";
     append_range(*m, pre, strlen(pre));
     js_str_to_utf8(vm, src, m);
-    push_back(*m, '/');
+    push(*m, '/');
     if (fs) js_str_to_utf8(vm, fs, m);
     else {
         char fb[12];
@@ -1675,7 +1670,7 @@ uint32_t js_re_compile(js_vm *vm, uint32_t src, uint32_t flags) {
     if (re) return re;
     vector<char> m;
     re_error_text(vm, src, flags, 0, re_errors[why], &m);
-    push_back(m, 0);
+    push(m, 0);
     js_throw_msg(vm, vm->syntax_error_proto, data(m));
     return 0;
 }
@@ -1692,10 +1687,9 @@ static uint32_t re_compile(js_vm *vm, uint32_t src, uint32_t flags, uint32_t *wh
             if (vm->regexes[r].source == atom && vm->regexes[r].flags == flags) return r;
         }
     }
-    if (len(vm->regexes) == 0) { js_regex r0; memset(&r0, 0, sizeof r0); push_back(vm->regexes, r0); }
+    if (len(vm->regexes) == 0) { js_regex r0; memset(&r0, 0, sizeof r0); push(vm->regexes, r0); }
     re_parser ps;
     memset(&ps, 0, sizeof ps);
-    defer(ps) { RE_PARSER_DROP(ps); }
     re_parser *p = &ps;
     p->flags = flags;
     p->cur = flags & (RF_I | RF_M | RF_S);
@@ -1708,12 +1702,12 @@ static uint32_t re_compile(js_vm *vm, uint32_t src, uint32_t flags, uint32_t *wh
                 c = 0x10000 + ((c - 0xD800) << 10) + (vm->units[o + i + 1] - 0xDC00u);
                 i++;
             }
-            push_back(p->pat, c);
+            push(p->pat, c);
         }
     }
     re_node n0;
     memset(&n0, 0, sizeof n0);
-    push_back(p->nodes, n0);
+    push(p->nodes, n0);
     rp_prescan(p);
     uint32_t root = rp_disjunction(p);
     if (!p->err && rp_at(p, 0) >= 0) re_fail(p, rp_is(p, 0, ')') ? RE_E_UNMATCHED_PAREN : RE_E_GROUP);
@@ -1729,7 +1723,6 @@ static uint32_t re_compile(js_vm *vm, uint32_t src, uint32_t flags, uint32_t *wh
     if (p->err) { *why = p->err; return 0; }
     re_comp cs;
     memset(&cs, 0, sizeof cs);
-    defer(cs) { vector_uint32_t_drop(&cs.code); }
     re_comp *c = &cs;
     rc_emit(c, RE_SAVE);
     rc_emit(c, 0);
@@ -1760,7 +1753,7 @@ static uint32_t re_compile(js_vm *vm, uint32_t src, uint32_t flags, uint32_t *wh
             r.high = f.high;
         }
     }
-    for (size_t i = 0; i < len(c->code); i++) push_back(vm->re_code, c->code[i]);
+    for (size_t i = 0; i < len(c->code); i++) push(vm->re_code, c->code[i]);
     r.lead = rc_lead(p, data(c->code), (uint32_t)len(c->code));
     {
         /* a literal prefix and its Horspool skips, by a code unit's low byte (ASCII folded with i) */
@@ -1771,8 +1764,8 @@ static uint32_t re_compile(js_vm *vm, uint32_t src, uint32_t flags, uint32_t *wh
                the shift after a place that was not a match follows the table at 256 */
             r.pre = (uint32_t)len(vm->re_code);
             r.npre = np;
-            for (uint32_t i = 0; i < np; i++) push_back(vm->re_code, pre[i]);
-            for (uint32_t b = 0; b < 257; b++) push_back(vm->re_code, np);
+            for (uint32_t i = 0; i < np; i++) push(vm->re_code, pre[i]);
+            for (uint32_t b = 0; b < 257; b++) push(vm->re_code, np);
             for (uint32_t i = 0; i + 1 < np; i++) vm->re_code[r.pre + np + (pre[i] & 0xFF)] = np - 1 - i;
             if ((flags & RF_I)) for (uint32_t i = 0; i + 1 < np; i++)
                 if (pre[i] >= 'a' && pre[i] <= 'z') vm->re_code[r.pre + np + (pre[i] - 32)] = np - 1 - i;
@@ -1788,12 +1781,12 @@ static uint32_t re_compile(js_vm *vm, uint32_t src, uint32_t flags, uint32_t *wh
         for (uint32_t g = 0; g <= p->ngroups; g++) js_array_push(vm, arr, JV_UNDEF);
         for (size_t j = 0; j < len(p->names); j += 3) {
             vector<uint16_t> u;
-            for (uint32_t k = 0; k < p->names[j + 2]; k++) push_back(u, (uint16_t)p->namech[p->names[j + 1] + k]);
+            for (uint32_t k = 0; k < p->names[j + 2]; k++) push(u, (uint16_t)p->namech[p->names[j + 1] + k]);
             js_array_set(vm, arr, p->names[j], jv_str(js_str_new(vm, data(u), len(u))));
         }
         r.names = arr;
     }
-    push_back(vm->regexes, r);
+    push(vm->regexes, r);
     uint32_t id = (uint32_t)(len(vm->regexes) - 1);
     if (2 * len(vm->regexes) > len(vm->re_hash)) {
         /* the table doubled, every regex placed again */
@@ -1840,10 +1833,10 @@ int js_re_check(js_vm *vm, uint32_t src, uint32_t flags_str, uint32_t *re, vecto
 enum { BT_CHOICE, BT_CAP, BT_REG, BT_SIMPLE, BT_SIMPLE_LAZY, BT_LOOK };
 
 static void bt_push(vector<uint32_t> *st, uint32_t kind, uint32_t a, uint32_t b, uint32_t c) {
-    push_back(*st, kind);
-    push_back(*st, a);
-    push_back(*st, b);
-    push_back(*st, c);
+    push(*st, kind);
+    push(*st, a);
+    push(*st, b);
+    push(*st, c);
 }
 
 /* the character at i reading forward (with u a pair whole): *w its width */
@@ -2329,7 +2322,7 @@ static jv re_not_object(js_vm *vm, const char *what, jv v) {
     uint32_t s = jv_is_sym(v) ? js_sym_text(vm, jv_idx(v)) : js_to_string(vm, v);
     if (s) js_str_to_utf8(vm, s, &m);
     vm->throwing = 0;
-    push_back(m, 0);
+    push(m, 0);
     return js_throw_msg(vm, vm->type_error_proto, data(m));
 }
 
@@ -2405,7 +2398,7 @@ static int re_builtin_exec(js_vm *vm, jv rxv, uint32_t re, uint32_t s) {
 static jv re_result(js_vm *vm, uint32_t re, uint32_t s) {
     js_regex r = vm->regexes[re];
     vector<uint32_t> caps;
-    for (uint32_t k = 0; k < 2 * r.ngroups; k++) push_back(caps, vm->re_caps[k]);
+    for (uint32_t k = 0; k < 2 * r.ngroups; k++) push(caps, vm->re_caps[k]);
     uint32_t arr = js_array_new(vm, 0);
     for (uint32_t g = 0; g < r.ngroups; g++) {
         uint32_t a = caps[2 * g], b = caps[2 * g + 1];
@@ -2458,29 +2451,29 @@ static void re_substitute(js_vm *vm, uint32_t tpl, uint32_t s, const uint32_t *c
     uint32_t pos = caps[0], end = caps[1];
     for (uint32_t i = 0; i < tn; i++) {
         uint16_t c = vm->units[vm->strs[tpl].off + i];
-        if (c != '$' || i + 1 >= tn) { push_back(*out, c); goto next; }
+        if (c != '$' || i + 1 >= tn) { push(*out, c); goto next; }
         {
             uint16_t d = vm->units[vm->strs[tpl].off + i + 1];
-            if (d == '$') { push_back(*out, (uint16_t)'$'); i++; goto next; }
-            if (d == '&') { for (uint32_t k = pos; k < end; k++) push_back(*out, vm->units[vm->strs[s].off + k]); i++; goto next; }
-            if (d == '`') { for (uint32_t k = 0; k < pos; k++) push_back(*out, vm->units[vm->strs[s].off + k]); i++; goto next; }
-            if (d == '\'') { for (uint32_t k = end; k < sn; k++) push_back(*out, vm->units[vm->strs[s].off + k]); i++; goto next; }
+            if (d == '$') { push(*out, (uint16_t)'$'); i++; goto next; }
+            if (d == '&') { for (uint32_t k = pos; k < end; k++) push(*out, vm->units[vm->strs[s].off + k]); i++; goto next; }
+            if (d == '`') { for (uint32_t k = 0; k < pos; k++) push(*out, vm->units[vm->strs[s].off + k]); i++; goto next; }
+            if (d == '\'') { for (uint32_t k = end; k < sn; k++) push(*out, vm->units[vm->strs[s].off + k]); i++; goto next; }
             if (d >= '0' && d <= '9') {
                 uint32_t g = d - '0', used = 1;
                 if (i + 2 < tn) {
                     uint16_t e = vm->units[vm->strs[tpl].off + i + 2];
                     if (e >= '0' && e <= '9' && g * 10 + (e - '0') < ngroups && g * 10 + (e - '0') > 0) { g = g * 10 + (e - '0'); used = 2; }
                 }
-                if (g == 0 || g >= ngroups) { push_back(*out, c); goto next; }
+                if (g == 0 || g >= ngroups) { push(*out, c); goto next; }
                 uint32_t a = caps[2 * g], b = caps[2 * g + 1];
-                if (a != RE_INF && b != RE_INF) for (uint32_t k = a; k < b; k++) push_back(*out, vm->units[vm->strs[s].off + k]);
+                if (a != RE_INF && b != RE_INF) for (uint32_t k = a; k < b; k++) push(*out, vm->units[vm->strs[s].off + k]);
                 i += used;
                 goto next;
             }
             if (d == '<' && groups != JV_UNDEF) {
                 uint32_t close = i + 2;
                 while (close < tn && vm->units[vm->strs[tpl].off + close] != '>') close++;
-                if (close >= tn) { push_back(*out, c); goto next; }
+                if (close >= tn) { push(*out, c); goto next; }
                 uint32_t nm = js_str_sub(vm, tpl, i + 2, close);
                 jv v = js_get(vm, groups, js_atom(vm, nm));
                 if (vm->throwing) return;
@@ -2490,12 +2483,12 @@ static void re_substitute(js_vm *vm, uint32_t tpl, uint32_t s, const uint32_t *c
                     js_str_flatten(vm, vs);
                     js_str_flatten(vm, tpl);
                     js_str_flatten(vm, s);
-                    for (uint32_t k = 0; k < vm->strs[vs].len; k++) push_back(*out, vm->units[vm->strs[vs].off + k]);
+                    for (uint32_t k = 0; k < vm->strs[vs].len; k++) push(*out, vm->units[vm->strs[vs].off + k]);
                 }
                 i = close;
                 goto next;
             }
-            push_back(*out, c);
+            push(*out, c);
         }
     next:;
     }
@@ -2524,8 +2517,8 @@ static int re_global_matches(js_vm *vm, jv rxv, uint32_t re, uint32_t s, uint32_
         if (rc < 0) return 0;
         if (rc == 0) break;
         if (keep == 2) {
-            push_back(*all, vm->re_caps[0]);
-            push_back(*all, vm->re_caps[1]);
+            push(*all, vm->re_caps[0]);
+            push(*all, vm->re_caps[1]);
         } else {
             const uint32_t *cp = data(vm->re_caps);
             append_range(*all, cp, keep);
@@ -2551,7 +2544,7 @@ static jv re_replace(js_vm *vm, jv rxv, uint32_t re, uint32_t s, jv rep) {
     else {
         int rc = re_builtin_exec(vm, rxv, re, s);
         if (rc < 0) return JV_HOLE;
-        if (rc) for (uint32_t k = 0; k < 2 * ng; k++) push_back(all, vm->re_caps[k]);
+        if (rc) for (uint32_t k = 0; k < 2 * ng; k++) push(all, vm->re_caps[k]);
     }
     uint32_t nm = (uint32_t)(len(all) / (2 * ng));
     js_str_flatten(vm, s);
@@ -2598,7 +2591,7 @@ static jv re_replace(js_vm *vm, jv rxv, uint32_t re, uint32_t s, jv rep) {
     }
     for (uint32_t m = 0; m < nm; m++) {
         vector<uint32_t> caps;
-        for (uint32_t k = 0; k < 2 * ng; k++) push_back(caps, all[m * 2 * ng + k]);
+        for (uint32_t k = 0; k < 2 * ng; k++) push(caps, all[m * 2 * ng + k]);
         uint32_t pos = caps[0], end = caps[1];
         jv groups = JV_UNDEF;
         if (r.names) {
@@ -2615,12 +2608,12 @@ static jv re_replace(js_vm *vm, jv rxv, uint32_t re, uint32_t s, jv rep) {
         if (fn) {
             vector<jv> av;
             for (uint32_t g = 0; g < ng; g++) {
-                if (caps[2 * g] == RE_INF || caps[2 * g + 1] == RE_INF) push_back(av, JV_UNDEF);
-                else push_back(av, jv_str(js_str_sub(vm, s, caps[2 * g], caps[2 * g + 1])));
+                if (caps[2 * g] == RE_INF || caps[2 * g + 1] == RE_INF) push(av, JV_UNDEF);
+                else push(av, jv_str(js_str_sub(vm, s, caps[2 * g], caps[2 * g + 1])));
             }
-            push_back(av, jv_num(pos));
-            push_back(av, jv_str(s));
-            if (groups != JV_UNDEF) push_back(av, groups);
+            push(av, jv_num(pos));
+            push(av, jv_str(s));
+            if (groups != JV_UNDEF) push(av, groups);
             jv res = js_call(vm, rep, JV_UNDEF, data(av), (uint32_t)len(av));
             if (vm->throwing) return JV_HOLE;
             uint32_t rs = js_to_string(vm, res);
@@ -2676,7 +2669,7 @@ static jv re_split(js_vm *vm, uint32_t re, uint32_t s, jv limit) {
         /* an empty match where the last piece ended: the next place tried */
         if (e == p) { q = re_advance(vm, s, at, uni); continue; }
         vector<uint32_t> caps;
-        for (uint32_t k = 0; k < 2 * ng; k++) push_back(caps, vm->re_caps[k]);
+        for (uint32_t k = 0; k < 2 * ng; k++) push(caps, vm->re_caps[k]);
         js_array_push(vm, arr, jv_str(js_str_sub(vm, s, p, at)));
         if (vm->objs[arr].b >= lim) return jv_obj(arr);
         p = e;
@@ -2700,15 +2693,15 @@ static uint32_t re_source_text(js_vm *vm, uint32_t src) {
     int in_class = 0;
     for (uint32_t i = 0; i < n; i++) {
         uint16_t c = vm->units[vm->strs[src].off + i];
-        if (c == '\\' && i + 1 < n) { push_back(u, c); push_back(u, vm->units[vm->strs[src].off + i + 1]); i++; continue; }
+        if (c == '\\' && i + 1 < n) { push(u, c); push(u, vm->units[vm->strs[src].off + i + 1]); i++; continue; }
         if (c == '[') in_class = 1;
         else if (c == ']') in_class = 0;
-        if (c == '/' && !in_class) { push_back(u, (uint16_t)'\\'); push_back(u, c); continue; }
-        if (c == '\n') { push_back(u, (uint16_t)'\\'); push_back(u, (uint16_t)'n'); continue; }
-        if (c == '\r') { push_back(u, (uint16_t)'\\'); push_back(u, (uint16_t)'r'); continue; }
-        if (c == 0x2028) { push_back(u, (uint16_t)'\\'); push_back(u, (uint16_t)'u'); push_back(u, (uint16_t)'2'); push_back(u, (uint16_t)'0'); push_back(u, (uint16_t)'2'); push_back(u, (uint16_t)'8'); continue; }
-        if (c == 0x2029) { push_back(u, (uint16_t)'\\'); push_back(u, (uint16_t)'u'); push_back(u, (uint16_t)'2'); push_back(u, (uint16_t)'0'); push_back(u, (uint16_t)'2'); push_back(u, (uint16_t)'9'); continue; }
-        push_back(u, c);
+        if (c == '/' && !in_class) { push(u, (uint16_t)'\\'); push(u, c); continue; }
+        if (c == '\n') { push(u, (uint16_t)'\\'); push(u, (uint16_t)'n'); continue; }
+        if (c == '\r') { push(u, (uint16_t)'\\'); push(u, (uint16_t)'r'); continue; }
+        if (c == 0x2028) { push(u, (uint16_t)'\\'); push(u, (uint16_t)'u'); push(u, (uint16_t)'2'); push(u, (uint16_t)'0'); push(u, (uint16_t)'2'); push(u, (uint16_t)'8'); continue; }
+        if (c == 0x2029) { push(u, (uint16_t)'\\'); push(u, (uint16_t)'u'); push(u, (uint16_t)'2'); push(u, (uint16_t)'0'); push(u, (uint16_t)'2'); push(u, (uint16_t)'9'); continue; }
+        push(u, c);
     }
     return js_str_new(vm, data(u), len(u));
 }
@@ -2934,9 +2927,9 @@ static int re_substitute_any(js_vm *vm, uint32_t matched, uint32_t s, uint32_t p
     uint32_t tn = vm->strs[tpl].len, sn = vm->strs[s].len;
     for (uint32_t i = 0; i < tn;) {
         uint16_t c = vm->units[vm->strs[tpl].off + i];
-        if (c != '$' || i + 1 >= tn) { push_back(*out, c); i++; continue; }
+        if (c != '$' || i + 1 >= tn) { push(*out, c); i++; continue; }
         uint16_t d = vm->units[vm->strs[tpl].off + i + 1];
-        if (d == '$') { push_back(*out, (uint16_t)'$'); i += 2; continue; }
+        if (d == '$') { push(*out, (uint16_t)'$'); i += 2; continue; }
         if (d == '&') { re_append(vm, matched, 0, vm->strs[matched].len, out); i += 2; continue; }
         if (d == '`') { re_append(vm, s, 0, position < sn ? position : sn, out); i += 2; continue; }
         if (d == '\'') {
@@ -2960,7 +2953,7 @@ static int re_substitute_any(js_vm *vm, uint32_t matched, uint32_t s, uint32_t p
         if (d == '<') {
             uint32_t gt = i + 2;
             while (gt < tn && vm->units[vm->strs[tpl].off + gt] != '>') gt++;
-            if (gt >= tn || named == JV_UNDEF) { push_back(*out, (uint16_t)'$'); push_back(*out, (uint16_t)'<'); i += 2; continue; }
+            if (gt >= tn || named == JV_UNDEF) { push(*out, (uint16_t)'$'); push(*out, (uint16_t)'<'); i += 2; continue; }
             jv cap = js_get_value(vm, named, jv_str(js_str_sub(vm, tpl, i + 2, gt)));
             if (vm->throwing) return 0;
             if (cap != JV_UNDEF) {
@@ -2971,7 +2964,7 @@ static int re_substitute_any(js_vm *vm, uint32_t matched, uint32_t s, uint32_t p
             i = gt + 1;
             continue;
         }
-        push_back(*out, (uint16_t)'$');
+        push(*out, (uint16_t)'$');
         i++;
     }
     return 1;
@@ -2999,7 +2992,7 @@ static jv re_m_replace(js_vm *vm, jv rxv, uint32_t s, jv rep, int plain) {
         jv r = re_exec_any(vm, rxv, s);
         if (r == JV_HOLE) return JV_HOLE;
         if (r == JV_NULL) break;
-        push_back(results, r);
+        push(results, r);
         if (!global) break;
         if (!re_bump_empty(vm, rxv, r, s, uni, 0)) return JV_HOLE;
     }
@@ -3033,18 +3026,18 @@ static jv re_m_replace(js_vm *vm, jv rxv, uint32_t s, jv rep, int plain) {
                 if (!cs) return JV_HOLE;
                 cv = jv_str(cs);
             }
-            push_back(caps, cv);
+            push(caps, cv);
         }
         jv named = js_get(vm, r, js_atom_ascii(vm, "groups"));
         if (vm->throwing) return JV_HOLE;
         vector<uint16_t> piece;
         if (fn) {
             vector<jv> av;
-            push_back(av, jv_str(matched));
-            for (size_t c = 0; c < len(caps); c++) push_back(av, caps[c]);
-            push_back(av, jv_num(pos));
-            push_back(av, jv_str(s));
-            if (named != JV_UNDEF) push_back(av, named);
+            push(av, jv_str(matched));
+            for (size_t c = 0; c < len(caps); c++) push(av, caps[c]);
+            push(av, jv_num(pos));
+            push(av, jv_str(s));
+            if (named != JV_UNDEF) push(av, named);
             jv rv = js_call(vm, rep, JV_UNDEF, data(av), (uint32_t)len(av));
             if (vm->throwing) return JV_HOLE;
             uint32_t rs = js_to_string(vm, rv);
@@ -3221,14 +3214,14 @@ static jv re_get_method(js_vm *vm, jv v, uint32_t sym, int prop) {
                      sym == JSYM_REPLACE ? "Symbol.replace" : sym == JSYM_SEARCH ? "Symbol.search" : "Symbol.split";
     const char *mid = "' returned for property 'Symbol(", *mid2 = ")' of object '", *end = "' is not a function";
     vector<char> m;
-    push_back(m, '\'');
+    push(m, '\'');
     js_value_text(vm, f, &m);
     append_range(m, mid, strlen(mid));
     append_range(m, nm, strlen(nm));
     append_range(m, mid2, strlen(mid2));
     js_value_text(vm, v, &m);
     append_range(m, end, strlen(end));
-    push_back(m, 0);
+    push(m, 0);
     return js_throw_msg(vm, vm->type_error_proto, data(m));
 }
 
@@ -3340,8 +3333,8 @@ jv js_re_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args, u
                 const char *pre = "Invalid flags supplied to RegExp constructor '";
                 append_range(m, pre, strlen(pre));
                 js_str_to_utf8(vm, fs, &m);
-                push_back(m, '\'');
-                push_back(m, 0);
+                push(m, '\'');
+                push(m, 0);
                 return js_throw_msg(vm, vm->syntax_error_proto, data(m));
             }
         }
@@ -3376,8 +3369,8 @@ jv js_re_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args, u
                 const char *pre = "Invalid flags supplied to RegExp constructor '";
                 append_range(m, pre, strlen(pre));
                 js_str_to_utf8(vm, fs, &m);
-                push_back(m, '\'');
-                push_back(m, 0);
+                push(m, '\'');
+                push(m, 0);
                 return js_throw_msg(vm, vm->syntax_error_proto, data(m));
             }
         }

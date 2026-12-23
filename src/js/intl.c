@@ -95,7 +95,7 @@ static uint32_t db_find_z(uint32_t table, uint32_t count, const char *key) { ret
 /* the data's string as a JS string (UTF-8 to UTF-16) */
 static uint32_t db_jstr(js_vm *vm, uint32_t off) {
     vector<char> b;
-    for (uint32_t c; (c = db8(off)); off++) push_back(b, (char)c);
+    for (uint32_t c; (c = db8(off)); off++) push(b, (char)c);
     return js_str_utf8(vm, data(b), len(b));
 }
 
@@ -1197,7 +1197,7 @@ static void receiver_text(js_vm *vm, jv v, vector<char> *out) {
         append_range(*out, "#<", 2);
         if (jv_is_str(n) && vm->strs[jv_idx(n)].len) js_str_to_utf8(vm, jv_idx(n), out);
         else append_range(*out, "Object", 6);
-        push_back(*out, '>');
+        push(*out, '>');
         return;
     }
     if (jv_is_sym(v)) { append_range(*out, "Symbol()", 8); return; }
@@ -1529,7 +1529,7 @@ static void dec_from_big(js_vm *vm, jv b, dec *x) {
     js_str_flatten(vm, s);
     uint32_t n = vm->strs[s].len, o = vm->strs[s].off, i = 0;
     vector<uint16_t> u;
-    for (uint32_t k = 0; k < n; k++) push_back(u, vm->units[o + k]);
+    for (uint32_t k = 0; k < n; k++) push(u, vm->units[o + k]);
     int neg = n && u[0] == '-';
     if (neg) i = 1;
     dec_from_text(data(u) + i, n - i, x);
@@ -1553,7 +1553,7 @@ static int to_intl_mv(js_vm *vm, jv v, dec *x) {
     vector<uint16_t> u;
     {
         uint32_t n = vm->strs[s].len, o = vm->strs[s].off;
-        for (uint32_t k = 0; k < n; k++) push_back(u, vm->units[o + k]);
+        for (uint32_t k = 0; k < n; k++) push(u, vm->units[o + k]);
     }
     uint32_t a = 0, b = (uint32_t)len(u);
     while (a < b && js_space(u[a])) a++;
@@ -2017,16 +2017,16 @@ static const char *const pt_names[] = { "literal", "integer", "group", "decimal"
     "infinity", "approximatelySign", "unit" };
 
 static void put_u(vector<uint16_t> *tx, vector<uint8_t> *ty, const uint16_t *u, uint32_t n, uint32_t type) {
-    for (uint32_t i = 0; i < n; i++) { push_back(*tx, u[i]); push_back(*ty, (uint8_t)type); }
+    for (uint32_t i = 0; i < n; i++) { push(*tx, u[i]); push(*ty, (uint8_t)type); }
 }
 static void put_c(vector<uint16_t> *tx, vector<uint8_t> *ty, uint32_t c, uint32_t type) {
     if (c >= 0x10000) {
-        push_back(*tx, (uint16_t)(0xD800 + ((c - 0x10000) >> 10)));
-        push_back(*ty, (uint8_t)type);
+        push(*tx, (uint16_t)(0xD800 + ((c - 0x10000) >> 10)));
+        push(*ty, (uint8_t)type);
         c = 0xDC00 + ((c - 0x10000) & 0x3FF);
     }
-    push_back(*tx, (uint16_t)c);
-    push_back(*ty, (uint8_t)type);
+    push(*tx, (uint16_t)c);
+    push(*ty, (uint8_t)type);
 }
 /* a record's field appended, its type given */
 static void put_fld(vector<uint16_t> *tx, vector<uint8_t> *ty, uint32_t rec, uint32_t f, uint32_t type) {
@@ -2560,7 +2560,7 @@ static uint32_t cp_before_u(vector<uint16_t> *tx, uint32_t i) {
 
 /* the segments [a, b) of a rendering copied to out */
 static void copy_segs(vector<uint16_t> *tx, vector<uint8_t> *ty, const nfinfo *inf, int a, int b, vector<uint16_t> *ot, vector<uint8_t> *oy) {
-    for (uint32_t i = inf->cut[a]; i < inf->cut[b]; i++) { push_back(*ot, (*tx)[i]); push_back(*oy, (*ty)[i]); }
+    for (uint32_t i = inf->cut[a]; i < inf->cut[b]; i++) { push(*ot, (*tx)[i]); push(*oy, (*ty)[i]); }
 }
 static const uint16_t nbsp[1] = { 0xA0 };
 
@@ -2588,7 +2588,7 @@ static int ignorable(uint32_t c) {
 static void parts_of(vector<uint16_t> *tx, vector<uint8_t> *ty, vector<uint8_t> *src, vector<uint32_t> *out) {
     uint32_t n = (uint32_t)len(*tx);
     vector<uint8_t> txb;
-    for (uint32_t i = 0; i < n; i++) push_back(txb, (*ty)[i]);
+    for (uint32_t i = 0; i < n; i++) push(txb, (*ty)[i]);
     uint32_t i = 0;
     while (i < n) {
         uint32_t j = i + 1;
@@ -2605,9 +2605,9 @@ static void parts_of(vector<uint16_t> *tx, vector<uint8_t> *ty, vector<uint8_t> 
     while (i < n) {
         uint32_t j = i + 1;
         while (j < n && txb[j] == txb[i] && (!src || (*src)[j] == (*src)[i]) && (txb[i] == PT_LITERAL || (*ty)[j] == (*ty)[i])) j++;
-        push_back(*out, i);
-        push_back(*out, j);
-        push_back(*out, txb[i]);
+        push(*out, i);
+        push(*out, j);
+        push(*out, txb[i]);
         i = j;
     }
 }
@@ -2668,12 +2668,12 @@ static int pattern_ws(uint32_t c) { return (c >= 9 && c <= 13) || c == ' ' || c 
 /* units appended with a source */
 static void put_src(vector<uint16_t> *ot, vector<uint8_t> *oy, vector<uint8_t> *os, vector<uint16_t> *tx, vector<uint8_t> *ty,
                     uint32_t a, uint32_t b, uint32_t src) {
-    for (uint32_t i = a; i < b; i++) { push_back(*ot, (*tx)[i]); push_back(*oy, (*ty)[i]); push_back(*os, (uint8_t)src); }
+    for (uint32_t i = a; i < b; i++) { push(*ot, (*tx)[i]); push(*oy, (*ty)[i]); push(*os, (uint8_t)src); }
 }
 static void put_lit(vector<uint16_t> *ot, vector<uint8_t> *oy, vector<uint8_t> *os, uint32_t c, uint32_t src) {
-    push_back(*ot, (uint16_t)c);
-    push_back(*oy, PT_LITERAL);
-    push_back(*os, (uint8_t)src);
+    push(*ot, (uint16_t)c);
+    push(*oy, PT_LITERAL);
+    push(*os, (uint8_t)src);
 }
 
 /* one end of a range: its number and inner modifier, its middle unless collapsed, its outer
@@ -2745,7 +2745,7 @@ static jv nf_format_range(js_vm *vm, uint32_t nf, jv start, jv end, int to_parts
         nfinfo ia;
         nf_render(&oa, &xs, -1, &ta, &ya, &ia);
         nf_assemble(&ta, &ya, &ia, &ot, &oy);
-        for (uint32_t k = 0; k < len(ot); k++) push_back(os, 2);
+        for (uint32_t k = 0; k < len(ot); k++) push(os, 2);
     } else {
         /* the outer collapses when alike, then the middle when alike and of more than one
            code point; the inner never (collapse auto) */
@@ -3002,7 +3002,7 @@ static jv nf_new(js_vm *vm, jv locales, jv options, jv newt, const char *method)
             const char *a = "Invalid unit argument for Intl.NumberFormat() '";
             append_range(m, a, strlen(a));
             js_str_to_utf8(vm, units, &m);
-            push_back(m, '\'');
+            push(m, '\'');
             return js_throw(vm, jv_obj(js_error_new(vm, vm->range_error_proto, js_str_utf8(vm, data(m), len(m)))));
         }
     }
@@ -3399,7 +3399,7 @@ static int dskel_bucket(const dskel *s) {
 static void dskel_text(const dskel *s, vector<uint16_t> *out) {
     for (int i = 0; i < DF_N; i++) {
         if (i == DF_DAYPERIOD && s->added_a) continue;
-        for (int k = 0; k < s->ln[i]; k++) push_back(*out, (uint16_t)s->ch[i]);
+        for (int k = 0; k < s->ln[i]; k++) push(*out, (uint16_t)s->ch[i]);
     }
 }
 
@@ -3427,7 +3427,7 @@ static void dp_add(dmap *m, const uint16_t *pat, uint32_t n, const uint16_t *ske
     }
     /* PatternMap::add: the same base and types overwrite the pattern, else appended */
     uint32_t off = (uint32_t)len(m->text);
-    for (uint32_t i = 0; i < n; i++) push_back(m->text, pat[i]);
+    for (uint32_t i = 0; i < n; i++) push(m->text, pat[i]);
     for (size_t i = 0; i < len(m->e); i++) {
         if (m->e[i].bucket == b && dskel_base_eq(&m->e[i].sk, &s) && dskel_types_eq(&m->e[i].sk, &s)) {
             m->e[i].off = off;
@@ -3442,7 +3442,7 @@ static void dp_add(dmap *m, const uint16_t *pat, uint32_t n, const uint16_t *ske
     e.n = n;
     e.specified = skel != 0;
     e.bucket = b;
-    push_back(m->e, e);
+    push(m->e, e);
 }
 
 /* a generator: its locale's data, its default hour letter (fDefaultHourFormatChar), its
@@ -3486,25 +3486,25 @@ static void dp_adjust(const dgen *g, const uint16_t *pat, uint32_t n, const dske
         if (c0 == '\'') {
             uint32_t e = quote_end(pat, &t, i);
             for (uint32_t k = i; k <= e && k < t.n; k++)
-                for (uint32_t u = 0; u < t.len[k]; u++) push_back(*out, pat[t.off[k] + u]);
+                for (uint32_t u = 0; u < t.len[k]; u++) push(*out, pat[t.off[k] + u]);
             i = e;
             continue;
         }
         int row = -1;
         if (is_letter16(c0)) row = canonical_row(c0, t.len[i]);
         if (row < 0) {
-            for (uint32_t k = 0; k < t.len[i]; k++) push_back(*out, pat[t.off[i] + k]);
+            for (uint32_t k = 0; k < t.len[i]; k++) push(*out, pat[t.off[i] + k]);
             continue;
         }
         int f = dt_types[row].field;
         if ((flags & DTPG_FIXFRAC) && f == DF_SECOND) {
-            for (uint32_t k = 0; k < t.len[i]; k++) push_back(*out, pat[t.off[i] + k]);
-            for (uint32_t k = 0; k < g->ndecimal; k++) push_back(*out, g->decimal[k]);
-            for (uint32_t k = 0; k < req->ln[DF_FRACTIONAL]; k++) push_back(*out, (uint16_t)req->ch[DF_FRACTIONAL]);
+            for (uint32_t k = 0; k < t.len[i]; k++) push(*out, pat[t.off[i] + k]);
+            for (uint32_t k = 0; k < g->ndecimal; k++) push(*out, g->decimal[k]);
+            for (uint32_t k = 0; k < req->ln[DF_FRACTIONAL]; k++) push(*out, (uint16_t)req->ch[DF_FRACTIONAL]);
             continue;
         }
         if (req->type[f] == 0) {
-            for (uint32_t k = 0; k < t.len[i]; k++) push_back(*out, pat[t.off[i] + k]);
+            for (uint32_t k = 0; k < t.len[i]; k++) push(*out, pat[t.off[i] + k]);
             continue;
         }
         uint32_t req_ch = req->ch[f];
@@ -3528,14 +3528,14 @@ static void dp_adjust(const dgen *g, const uint16_t *pat, uint32_t n, const dske
             else if (req_ch == 'k' && dc == 'H') c = 'H';
             else if (req_ch == 'K' && dc == 'h') c = 'h';
         }
-        for (int k = 0; k < adj; k++) push_back(*out, (uint16_t)c);
+        for (int k = 0; k < adj; k++) push(*out, (uint16_t)c);
     }
 }
 
 /* an entry's pattern adjusted */
 static void dp_adjust_entry(dgen *g, int bi, int flags, const dskel *req, vector<uint16_t> *out) {
     vector<uint16_t> pat;
-    for (uint32_t k = 0; k < g->m.e[bi].n; k++) push_back(pat, g->m.text[g->m.e[bi].off + k]);
+    for (uint32_t k = 0; k < g->m.e[bi].n; k++) push(pat, g->m.text[g->m.e[bi].off + k]);
     dskel spec = g->m.e[bi].sk;
     dp_adjust(g, data(pat), (uint32_t)len(pat), &spec, g->m.e[bi].specified, flags, req, out);
 }
@@ -3555,11 +3555,11 @@ static void simple_format(const uint16_t *pat, uint32_t n, vector<uint16_t> *a0,
             vector<uint16_t> *a = a0;
             if (k == 1) a = a1;
             if (k == 2) a = a2;
-            if (a) for (size_t j = 0; j < len(*a); j++) push_back(*out, (*a)[j]);
+            if (a) for (size_t j = 0; j < len(*a); j++) push(*out, (*a)[j]);
             i += 2;
             continue;
         }
-        push_back(*out, c);
+        push(*out, c);
     }
 }
 
@@ -3597,10 +3597,10 @@ static void dp_best_appending(dgen *g, const dskel *req, int fields, int flags, 
         int sf = (1 << DF_SECOND) | (1 << DF_FRACTIONAL);
         if ((missing & sf) == (1 << DF_FRACTIONAL) && (fields & sf) == sf) {
             vector<uint16_t> cur, fixed;
-            for (size_t k = 0; k < len(*out); k++) push_back(cur, (*out)[k]);
+            for (size_t k = 0; k < len(*out); k++) push(cur, (*out)[k]);
             dp_adjust(g, data(cur), (uint32_t)len(cur), &spec, has_spec, flags | DTPG_FIXFRAC, req, &fixed);
             clear(*out);
-            for (size_t k = 0; k < len(fixed); k++) push_back(*out, fixed[k]);
+            for (size_t k = 0; k < len(fixed); k++) push(*out, fixed[k]);
             missing &= ~(1 << DF_FRACTIONAL);
             continue;
         }
@@ -3616,17 +3616,17 @@ static void dp_best_appending(dgen *g, const dskel *req, int fields, int flags, 
         uint32_t an = append_item(g, top, ap, 64);
         uint32_t nn = fld_units(rec_get(g->li, RKEY(IDK_FIELDNAMES, 0)), (uint32_t)top, nm, 64);
         vector<uint16_t> name, res;
-        push_back(name, (uint16_t)'\'');
-        if (nn) { for (uint32_t k = 0; k < nn; k++) push_back(name, nm[k]); }
+        push(name, (uint16_t)'\'');
+        if (nn) { for (uint32_t k = 0; k < nn; k++) push(name, nm[k]); }
         else {
-            push_back(name, (uint16_t)'F');
-            if (top >= 10) push_back(name, (uint16_t)'1');
-            push_back(name, (uint16_t)('0' + top % 10));
+            push(name, (uint16_t)'F');
+            if (top >= 10) push(name, (uint16_t)'1');
+            push(name, (uint16_t)('0' + top % 10));
         }
-        push_back(name, (uint16_t)'\'');
+        push(name, (uint16_t)'\'');
         simple_format(ap, an, out, &tmp, &name, &res);
         clear(*out);
-        for (size_t k = 0; k < len(res); k++) push_back(*out, res[k]);
+        for (size_t k = 0; k < len(res); k++) push(*out, res[k]);
         last = missing;
     }
 }
@@ -3715,8 +3715,8 @@ static void dp_best_pattern(dgen *g, const uint16_t *skel, uint32_t sn, int flag
     vector<uint16_t> dpat, tpat;
     dp_best_appending(g, &req, needed & date_mask, flags, &dpat);
     dp_best_appending(g, &req, needed & time_mask, flags, &tpat);
-    if (!len(dpat)) { for (size_t k = 0; k < len(tpat); k++) push_back(*out, tpat[k]); return; }
-    if (!len(tpat)) { for (size_t k = 0; k < len(dpat); k++) push_back(*out, dpat[k]); return; }
+    if (!len(dpat)) { for (size_t k = 0; k < len(tpat); k++) push(*out, tpat[k]); return; }
+    if (!len(tpat)) { for (size_t k = 0; k < len(dpat); k++) push(*out, dpat[k]); return; }
     /* the glue by the month's width (and a weekday's): the atTime patterns */
     int style = 3;
     if (req.bln[DF_MONTH] == 4) {
@@ -4254,8 +4254,8 @@ static void dtf_fields(const dctx *c, double t, dfields *f) {
    over CLDR's (src/js/intl_tz.c) ---- */
 
 static uint32_t region_name(int li, const char *code, int is_short, uint16_t *buf, uint32_t cap);
-static void tz_put(vector<uint16_t> *out, const uint16_t *b, uint32_t n) { for (uint32_t i = 0; i < n; i++) push_back(*out, b[i]); }
-static void tz_put_ascii(vector<uint16_t> *out, const char *s) { for (size_t i = 0; s[i]; i++) push_back(*out, (uint16_t)(uint8_t)s[i]); }
+static void tz_put(vector<uint16_t> *out, const uint16_t *b, uint32_t n) { for (uint32_t i = 0; i < n; i++) push(*out, b[i]); }
+static void tz_put_ascii(vector<uint16_t> *out, const char *s) { for (size_t i = 0; s[i]; i++) push(*out, (uint16_t)(uint8_t)s[i]); }
 
 /* a resources table's value for a key (intl_tz's, pairs of words sorted by key): 0 none */
 static uint32_t it_res_in(uint32_t table, uint32_t n, uint32_t key) {
@@ -4749,16 +4749,16 @@ static void hc_replace(vector<uint16_t> *p, int hc) {
     uint32_t last = 0;
     for (size_t i = 0; i < len(*p); i++) {
         uint32_t ch = (*p)[i];
-        if (ch == '\'') { rep = !rep; push_back(r, (uint16_t)ch); }
+        if (ch == '\'') { rep = !rep; push(r, (uint16_t)ch); }
         else if (ch == 'H' || ch == 'h' || ch == 'K' || ch == 'k') {
-            if (rep && last == 'd') push_back(r, (uint16_t)' ');
-            if (rep) push_back(r, (uint16_t)hc_letters[hc]);
-            else push_back(r, (uint16_t)ch);
-        } else push_back(r, (uint16_t)ch);
+            if (rep && last == 'd') push(r, (uint16_t)' ');
+            if (rep) push(r, (uint16_t)hc_letters[hc]);
+            else push(r, (uint16_t)ch);
+        } else push(r, (uint16_t)ch);
         last = ch;
     }
     clear(*p);
-    for (size_t i = 0; i < len(r); i++) push_back(*p, r[i]);
+    for (size_t i = 0; i < len(r); i++) push(*p, r[i]);
 }
 
 /* the option components: V8's table, by property: its values' skeletons */
@@ -4781,20 +4781,20 @@ static void style_pattern(dgen *g, int ds, int ts, int hc, vector<uint16_t> *out
     uint16_t b[200];
     if (ds >= 0 && ts < 0) {
         uint32_t n = fld_units(rec_get(g->li, RKEY(IDK_DATEFMT, 0)), (uint32_t)ds, b, 200);
-        for (uint32_t i = 0; i < n; i++) push_back(*out, b[i]);
+        for (uint32_t i = 0; i < n; i++) push(*out, b[i]);
         return;
     }
     vector<uint16_t> tp, dpt;
     uint32_t n = fld_units(rec_get(g->li, RKEY(IDK_TIMEFMT, 0)), (uint32_t)ts, b, 200);
-    for (uint32_t i = 0; i < n; i++) push_back(tp, b[i]);
+    for (uint32_t i = 0; i < n; i++) push(tp, b[i]);
     if (ds >= 0) {
         n = fld_units(rec_get(g->li, RKEY(IDK_DATEFMT, 0)), (uint32_t)ds, b, 200);
-        for (uint32_t i = 0; i < n; i++) push_back(dpt, b[i]);
+        for (uint32_t i = 0; i < n; i++) push(dpt, b[i]);
         uint32_t glue = rec_get(g->li, RKEY(IDK_DTGLUE, 1));
         if (!glue) glue = rec_get(g->li, RKEY(IDK_DTGLUE, 0));
         n = fld_units(glue, (uint32_t)ds, b, 200);
         simple_format(b, n, &tp, &dpt, 0, out);
-    } else for (size_t i = 0; i < len(tp); i++) push_back(*out, tp[i]);
+    } else for (size_t i = 0; i < len(tp); i++) push(*out, tp[i]);
     if (hc == hc_of_pattern(data(*out), (uint32_t)len(*out))) return;
     /* the cycle differs: the skeleton's hour letters the cycle's, its day periods dropped */
     dskel s;
@@ -4805,7 +4805,7 @@ static void style_pattern(dgen *g, int ds, int ts, int hc, vector<uint16_t> *out
         uint32_t c = sk[i];
         if (c == 'a' || c == 'b' || c == 'B') continue;
         if (c == 'h' || c == 'H' || c == 'K' || c == 'k') c = (uint32_t)hc_letters[hc];
-        push_back(sk2, (uint16_t)c);
+        push(sk2, (uint16_t)c);
     }
     clear(*out);
     dp_best_pattern(g, data(sk2), (uint32_t)len(sk2), DTPG_MATCH_HOUR, out);
@@ -4938,7 +4938,7 @@ static jv dtf_new(js_vm *vm, jv locales, jv options, jv newt, int required, int 
             int fsd = number_option(vm, js_get(vm, opts, js_atom_ascii(vm, "fractionalSecondDigits")), 1, 3, 0, "fractionalSecondDigits");
             if (fsd < 0 || vm->throwing) return JV_HOLE;
             if (fsd > 0) explicit_mask |= 1 << DC_FSD;
-            for (int k = 0; k < fsd; k++) push_back(skel, (uint16_t)'S');
+            for (int k = 0; k < fsd; k++) push(skel, (uint16_t)'S');
         }
         int v = get_option_str(vm, opts, dt_comps[i].prop, dt_comps[i].values, svc, 0);
         if (v == -2) return JV_HOLE;
@@ -4946,11 +4946,11 @@ static jv dtf_new(js_vm *vm, jv locales, jv options, jv newt, int required, int 
         explicit_mask |= 1 << i;
         if (i == DC_HOUR) {
             has_hour = 1;
-            push_back(skel, (uint16_t)hc_letters[hc]);
-            if (v == 0) push_back(skel, (uint16_t)hc_letters[hc]);
+            push(skel, (uint16_t)hc_letters[hc]);
+            if (v == 0) push(skel, (uint16_t)hc_letters[hc]);
             continue;
         }
-        for (size_t k = 0; dt_comps[i].skel[v][k]; k++) push_back(skel, (uint16_t)dt_comps[i].skel[v][k]);
+        for (size_t k = 0; dt_comps[i].skel[v][k]; k++) push(skel, (uint16_t)dt_comps[i].skel[v][k]);
     }
     static const char *const fm[] = { "basic", "best fit", 0 };
     if (get_option_str(vm, opts, "formatMatcher", fm, svc, 0) == -2) return JV_HOLE;
@@ -4962,7 +4962,6 @@ static jv dtf_new(js_vm *vm, jv locales, jv options, jv newt, int required, int 
     if (ts >= 0) dtf_hc = hc;
     dgen g;
     memset(&g, 0, sizeof g);
-    defer(g) { vector_dpent_drop(&g.m.e); vector_uint16_t_drop(&g.m.text); }
     dgen_init(&g, li, hour_char, nsi);
     vector<uint16_t> pat;
     if (ds >= 0 || ts >= 0) {
@@ -4976,11 +4975,11 @@ static jv dtf_new(js_vm *vm, jv locales, jv options, jv newt, int required, int 
         int time_bits = (1 << DC_DAYPERIOD) | (1 << DC_HOUR) | (1 << DC_MINUTE) | (1 << DC_SECOND) | (1 << DC_FSD);
         if ((required == DQ_DATE || required == DQ_ANY) && (explicit_mask & date_bits)) need = 0;
         if ((required == DQ_TIME || required == DQ_ANY) && (explicit_mask & time_bits)) need = 0;
-        if (need && (defaults == DD_DATE || defaults == DD_ALL)) { push_back(skel, (uint16_t)'y'); push_back(skel, (uint16_t)'M'); push_back(skel, (uint16_t)'d'); }
+        if (need && (defaults == DD_DATE || defaults == DD_ALL)) { push(skel, (uint16_t)'y'); push(skel, (uint16_t)'M'); push(skel, (uint16_t)'d'); }
         if (need && (defaults == DD_TIME || defaults == DD_ALL)) {
-            push_back(skel, (uint16_t)hc_letters[hc]);
-            push_back(skel, (uint16_t)'m');
-            push_back(skel, (uint16_t)'s');
+            push(skel, (uint16_t)hc_letters[hc]);
+            push(skel, (uint16_t)'m');
+            push(skel, (uint16_t)'s');
         }
         if (has_hour) dtf_hc = hc;
         dp_best_pattern(&g, data(skel), (uint32_t)len(skel), DTPG_MATCH_HOUR, &pat);
@@ -5037,7 +5036,7 @@ static uint32_t dtf_pattern(js_vm *vm, uint32_t o, vector<uint16_t> *buf) {
     uint32_t s = jv_idx(slot_get(vm, o, DFS_PATTERN));
     js_str_flatten(vm, s);
     uint32_t n = vm->strs[s].len, off = vm->strs[s].off;
-    for (uint32_t i = 0; i < n; i++) push_back(*buf, vm->units[off + i]);
+    for (uint32_t i = 0; i < n; i++) push(*buf, vm->units[off + i]);
     return n;
 }
 static void dtf_ctx(js_vm *vm, uint32_t o, dctx *c) {
@@ -5166,9 +5165,9 @@ static jv dtf_format_value(js_vm *vm, uint32_t o, jv v, int to_parts) {
     while (i < len(tx)) {
         size_t j = i + 1;
         while (j < len(tx) && ty[j] == ty[i]) j++;
-        push_back(pt, (uint32_t)i);
-        push_back(pt, (uint32_t)j);
-        push_back(pt, (uint32_t)ty[i]);
+        push(pt, (uint32_t)i);
+        push(pt, (uint32_t)j);
+        push(pt, (uint32_t)ty[i]);
         i = j;
     }
     return parts_array(vm, &tx, &pt, dp_names, 0);
@@ -5383,7 +5382,7 @@ static int units_has_char(const uint16_t *p, uint32_t n, uint32_t c) {
 /* adjustFieldWidth: the pattern's fields widened to the input skeleton's */
 static void di_adjust_width(const uint16_t *in, uint32_t inn, const uint16_t *best, uint32_t bn, const uint16_t *pat, uint32_t pn, int diff, vector<uint16_t> *out) {
     vector<uint16_t> a;
-    for (uint32_t i = 0; i < pn; i++) push_back(a, pat[i]);
+    for (uint32_t i = 0; i < pn; i++) push(a, pat[i]);
     int inw[58], bw[58];
     sk_widths(in, inn, inw);
     sk_widths(best, bn, bw);
@@ -5404,13 +5403,13 @@ static void di_adjust_width(const uint16_t *in, uint32_t inn, const uint16_t *be
             if (sc == 'L') sc = 'M';
             int fc = bw[sc - 'A'], ic = inw[sc - 'A'];
             if (fc == count && ic > fc) {
-                for (int k = 0; k < ic - fc; k++) push_back(*out, (uint16_t)prev);
+                for (int k = 0; k < ic - fc; k++) push(*out, (uint16_t)prev);
             }
             count = 0;
         }
-        push_back(*out, (uint16_t)ch);
+        push(*out, (uint16_t)ch);
         if (ch == '\'') {
-            if (i + 1 < len(a) && a[i + 1] == '\'') { push_back(*out, a[i + 1]); i++; }
+            if (i + 1 < len(a) && a[i + 1] == '\'') { push(*out, a[i + 1]); i++; }
             else q = !q;
         } else if (!q && is_letter16(ch)) { prev = ch; ++count; }
     }
@@ -5418,7 +5417,7 @@ static void di_adjust_width(const uint16_t *in, uint32_t inn, const uint16_t *be
         uint32_t sc = prev;
         if (sc == 'L') sc = 'M';
         int fc = bw[sc - 'A'], ic = inw[sc - 'A'];
-        if (fc == count && ic > fc) for (int k = 0; k < ic - fc; k++) push_back(*out, (uint16_t)prev);
+        if (fc == count && ic > fc) for (int k = 0; k < ic - fc; k++) push(*out, (uint16_t)prev);
     }
 }
 
@@ -5487,7 +5486,7 @@ static void di_normalize_hour(dgen *g, const uint16_t *sk, uint32_t n, vector<ui
             dl++;
         } else if (hc && dc) break;
     }
-    for (uint32_t i = 0; i < n; i++) push_back(*out, sk[i]);
+    for (uint32_t i = 0; i < n; i++) push(*out, sk[i]);
     if (!hc) return;
     uint16_t one = (uint16_t)hc;
     uint16_t cpat[DI_MAX];
@@ -5508,20 +5507,20 @@ static void di_normalize_hour(dgen *g, const uint16_t *sk, uint32_t n, vector<ui
     else if (units_has_char(lit, ln, 'B')) dc = 'B';
     else if (!dc) dc = 'a';
     vector<uint16_t> hd;
-    push_back(hd, (uint16_t)hour);
+    push(hd, (uint16_t)hour);
     if (hour != 'H' && hour != 'k') {
         int nl = 1;
         if (dl >= 5 || hl >= 5) nl = 5;
         else if (dl >= 3 || hl >= 3) nl = 3;
-        for (int i = 0; i < nl; i++) push_back(hd, (uint16_t)dc);
+        for (int i = 0; i < nl; i++) push(hd, (uint16_t)dc);
     }
     vector<uint16_t> r;
-    for (uint32_t i = 0; i < hs; i++) push_back(r, sk[i]);
-    for (size_t i = 0; i < len(hd); i++) push_back(r, hd[i]);
-    for (uint32_t i = hs + hl; i < n; i++) push_back(r, sk[i]);
+    for (uint32_t i = 0; i < hs; i++) push(r, sk[i]);
+    for (size_t i = 0; i < len(hd); i++) push(r, hd[i]);
+    for (uint32_t i = hs + hl; i < n; i++) push(r, sk[i]);
     if (ds > hs) ds = ds + (uint32_t)len(hd) - hl;
     clear(*out);
-    for (size_t i = 0; i < len(r); i++) if (i < ds || i >= ds + dl) push_back(*out, r[i]);
+    for (size_t i = 0; i < len(r); i++) if (i < ds || i >= ds + dl) push(*out, r[i]);
 }
 
 /* getDateTimeSkeleton: the date and time skeletons and their normal forms */
@@ -5531,43 +5530,43 @@ static void di_split_skeleton(const uint16_t *sk, uint32_t n, vector<uint16_t> *
     for (uint32_t i = 0; i < n; i++) {
         uint32_t ch = sk[i];
         switch (ch) {
-        case 'E': push_back(*date, (uint16_t)ch); ec++; break;
-        case 'd': push_back(*date, (uint16_t)ch); dc++; break;
-        case 'M': push_back(*date, (uint16_t)ch); mc++; break;
-        case 'y': push_back(*date, (uint16_t)ch); yc++; break;
+        case 'E': push(*date, (uint16_t)ch); ec++; break;
+        case 'd': push(*date, (uint16_t)ch); dc++; break;
+        case 'M': push(*date, (uint16_t)ch); mc++; break;
+        case 'y': push(*date, (uint16_t)ch); yc++; break;
         case 'G': case 'Y': case 'u': case 'Q': case 'q': case 'L': case 'l': case 'W': case 'w': case 'D': case 'F': case 'g':
         case 'e': case 'c': case 'U': case 'r':
-            push_back(*ndate, (uint16_t)ch);
-            push_back(*date, (uint16_t)ch);
+            push(*ndate, (uint16_t)ch);
+            push(*date, (uint16_t)ch);
             break;
         case 'h': case 'H': case 'k': case 'K':
-            push_back(*time, (uint16_t)ch);
+            push(*time, (uint16_t)ch);
             if (!hour) hour = ch;
             break;
-        case 'm': push_back(*time, (uint16_t)ch); minc++; break;
-        case 'z': zc++; push_back(*time, (uint16_t)ch); break;
-        case 'v': vc++; push_back(*time, (uint16_t)ch); break;
+        case 'm': push(*time, (uint16_t)ch); minc++; break;
+        case 'z': zc++; push(*time, (uint16_t)ch); break;
+        case 'v': vc++; push(*time, (uint16_t)ch); break;
         case 'a': case 'V': case 'Z': case 'j': case 's': case 'S': case 'A': case 'b': case 'B':
-            push_back(*time, (uint16_t)ch);
-            push_back(*ntime, (uint16_t)ch);
+            push(*time, (uint16_t)ch);
+            push(*ntime, (uint16_t)ch);
             break;
         default: break;
         }
     }
-    for (int i = 0; i < yc; i++) push_back(*ndate, (uint16_t)'y');
+    for (int i = 0; i < yc; i++) push(*ndate, (uint16_t)'y');
     if (mc) {
-        if (mc < 3) push_back(*ndate, (uint16_t)'M');
-        else for (int j = 0; j < mc && j < 5; j++) push_back(*ndate, (uint16_t)'M');
+        if (mc < 3) push(*ndate, (uint16_t)'M');
+        else for (int j = 0; j < mc && j < 5; j++) push(*ndate, (uint16_t)'M');
     }
     if (ec) {
-        if (ec <= 3) push_back(*ndate, (uint16_t)'E');
-        else for (int j = 0; j < ec && j < 5; j++) push_back(*ndate, (uint16_t)'E');
+        if (ec <= 3) push(*ndate, (uint16_t)'E');
+        else for (int j = 0; j < ec && j < 5; j++) push(*ndate, (uint16_t)'E');
     }
-    if (dc) push_back(*ndate, (uint16_t)'d');
-    if (hour) push_back(*ntime, (uint16_t)hour);
-    if (minc) push_back(*ntime, (uint16_t)'m');
-    if (zc) push_back(*ntime, (uint16_t)'z');
-    if (vc) push_back(*ntime, (uint16_t)'v');
+    if (dc) push(*ndate, (uint16_t)'d');
+    if (hour) push(*ntime, (uint16_t)hour);
+    if (minc) push(*ntime, (uint16_t)'m');
+    if (zc) push(*ntime, (uint16_t)'z');
+    if (vc) push(*ntime, (uint16_t)'v');
 }
 
 /* setSeparateDateTimePtn */
@@ -5606,18 +5605,18 @@ static int di_separate(dgen *g, difmt *d, vector<uint16_t> *ndate, vector<uint16
    GyMd's for the era */
 static void di_time_fallbacks(dgen *g, difmt *d, vector<uint16_t> *time) {
     vector<uint16_t> s;
-    push_back(s, (uint16_t)'y');
-    push_back(s, (uint16_t)'M');
-    push_back(s, (uint16_t)'d');
-    for (size_t i = 0; i < len(*time); i++) push_back(s, (*time)[i]);
+    push(s, (uint16_t)'y');
+    push(s, (uint16_t)'M');
+    push(s, (uint16_t)'d');
+    for (size_t i = 0; i < len(*time); i++) push(s, (*time)[i]);
     uint16_t pat[DI_MAX];
     uint32_t pn = di_best_pattern(g, data(s), (uint32_t)len(s), pat, DI_MAX);
     di_info(d, IPI_DATE, 0, 0, pat, pn, d->later_default);
     di_info(d, IPI_MONTH, 0, 0, pat, pn, d->later_default);
     di_info(d, IPI_YEAR, 0, 0, pat, pn, d->later_default);
     vector<uint16_t> s2;
-    push_back(s2, (uint16_t)'G');
-    for (size_t i = 0; i < len(s); i++) push_back(s2, s[i]);
+    push(s2, (uint16_t)'G');
+    for (size_t i = 0; i < len(s); i++) push(s2, s[i]);
     pn = di_best_pattern(g, data(s2), (uint32_t)len(s2), pat, DI_MAX);
     di_info(d, IPI_ERA, 0, 0, pat, pn, d->later_default);
 }
@@ -5655,16 +5654,16 @@ static void di_init(dgen *g, difmt *d, int li, const uint16_t *skel, uint32_t sn
     if (!len(date)) { di_time_fallbacks(g, d, &time); return; }
     /* both: the date's fields' fallbacks, then the date and each time interval */
     vector<uint16_t> s;
-    for (uint32_t i = 0; i < sn; i++) push_back(s, skel[i]);
+    for (uint32_t i = 0; i < sn; i++) push(s, skel[i]);
     static const int fields[] = { IPI_DATE, IPI_MONTH, IPI_YEAR, IPI_ERA };
     for (int k = 0; k < 4; k++) {
         uint32_t letter = (uint32_t)ipi_letters[fields[k]];
         if (units_has_char(data(date), (uint32_t)len(date), letter)) continue;
         vector<uint16_t> s2;
-        push_back(s2, (uint16_t)letter);
-        for (size_t i = 0; i < len(s); i++) push_back(s2, s[i]);
+        push(s2, (uint16_t)letter);
+        for (size_t i = 0; i < len(s); i++) push(s2, s[i]);
         clear(s);
-        for (size_t i = 0; i < len(s2); i++) push_back(s, s2[i]);
+        for (size_t i = 0; i < len(s2); i++) push(s, s2[i]);
         uint16_t pat[DI_MAX];
         uint32_t pn = di_best_pattern(g, data(s), (uint32_t)len(s), pat, DI_MAX);
         di_info(d, fields[k], 0, 0, pat, pn, d->later_default);
@@ -5677,9 +5676,9 @@ static void di_init(dgen *g, difmt *d, int li, const uint16_t *skel, uint32_t sn
         dipart *pp = &d->ip[tf[k]];
         if (!pp->nf) continue;
         vector<uint16_t> tip, dp, comb;
-        for (uint32_t i = 0; i < pp->nf; i++) push_back(tip, pp->first[i]);
-        for (uint32_t i = 0; i < pp->ns; i++) push_back(tip, pp->second[i]);
-        for (uint32_t i = 0; i < dn; i++) push_back(dp, dpat[i]);
+        for (uint32_t i = 0; i < pp->nf; i++) push(tip, pp->first[i]);
+        for (uint32_t i = 0; i < pp->ns; i++) push(tip, pp->second[i]);
+        for (uint32_t i = 0; i < dn; i++) push(dp, dpat[i]);
         simple_format(d->glue, d->nglue, &tip, &dp, 0, &comb);
         di_set(d, tf[k], data(comb), (uint32_t)len(comb), pp->later);
     }
@@ -5693,8 +5692,8 @@ static void di_render(const dctx *c, const uint16_t *pat, uint32_t pn, const dfi
    arguments go (getTextWithNoArguments) */
 static void di_body(const uint16_t *p, uint32_t n, vector<uint16_t> *body, uint32_t *off0, uint32_t *off1) {
     vector<uint16_t> a0, a1;
-    push_back(a0, (uint16_t)0xFFFE);
-    push_back(a1, (uint16_t)0xFFFF);
+    push(a0, (uint16_t)0xFFFE);
+    push(a1, (uint16_t)0xFFFF);
     vector<uint16_t> out;
     simple_format(p, n, &a0, &a1, 0, &out);
     *off0 = 0;
@@ -5702,7 +5701,7 @@ static void di_body(const uint16_t *p, uint32_t n, vector<uint16_t> *body, uint3
     for (size_t i = 0; i < len(out); i++) {
         if (out[i] == 0xFFFE) *off0 = (uint32_t)len(*body);
         else if (out[i] == 0xFFFF) *off1 = (uint32_t)len(*body);
-        else push_back(*body, out[i]);
+        else push(*body, out[i]);
     }
 }
 static void put_span(vector<uint16_t> *body, uint32_t a, uint32_t b, vector<uint16_t> *tx, vector<uint8_t> *ty) {
@@ -5819,7 +5818,6 @@ static jv dtf_format_range(js_vm *vm, uint32_t o, jv x, jv y, int to_parts) {
     if (hc >= 0) hour_char = (uint32_t)hc_letters[hc];
     dgen g;
     memset(&g, 0, sizeof g);
-    defer(g) { vector_dpent_drop(&g.m.e); vector_uint16_t_drop(&g.m.text); }
     dgen_init(&g, c.li, hour_char, c.nsi);
     difmt d;
     di_init(&g, &d, c.li, data(sk), (uint32_t)len(sk));
@@ -5837,9 +5835,9 @@ static jv dtf_format_range(js_vm *vm, uint32_t o, jv x, jv y, int to_parts) {
         size_t j = i + 1;
         while (j < len(tx) && ty[j] == ty[i]) j++;
         if (ty[i] != DP_LITERAL) {
-            push_back(runs, (uint32_t)i);
-            push_back(runs, (uint32_t)j);
-            push_back(runs, (uint32_t)ty[i]);
+            push(runs, (uint32_t)i);
+            push(runs, (uint32_t)j);
+            push(runs, (uint32_t)ty[i]);
         }
         i = j;
     }
@@ -5867,12 +5865,12 @@ static jv dtf_format_range(js_vm *vm, uint32_t o, jv x, jv y, int to_parts) {
         while (k < len(t2)) {
             size_t j = k + 1;
             while (j < len(t2) && y2[j] == y2[k]) j++;
-            push_back(pt, (uint32_t)k);
-            push_back(pt, (uint32_t)j);
-            push_back(pt, (uint32_t)y2[k]);
+            push(pt, (uint32_t)k);
+            push(pt, (uint32_t)j);
+            push(pt, (uint32_t)y2[k]);
             k = j;
         }
-        for (size_t u = 0; u < len(t2); u++) push_back(src, (uint8_t)2);
+        for (size_t u = 0; u < len(t2); u++) push(src, (uint8_t)2);
         return parts_array(vm, &t2, &pt, dp_names, &src);
     }
     if (!to_parts) return jv_str(js_str_new(vm, data(tx), (uint32_t)len(tx)));
@@ -5882,14 +5880,14 @@ static jv dtf_format_range(js_vm *vm, uint32_t o, jv x, jv y, int to_parts) {
     if (first == 1) { start0 = s2a; end0 = s2b; start1 = s1a; end1 = s1b; }
     vector<uint32_t> pt;
     vector<uint8_t> src;
-    for (size_t u = 0; u < len(tx); u++) push_back(src, (uint8_t)2);
+    for (size_t u = 0; u < len(tx); u++) push(src, (uint8_t)2);
     size_t k = 0;
     while (k < len(tx)) {
         size_t j = k + 1;
         while (j < len(tx) && ty[j] == ty[k]) j++;
-        push_back(pt, (uint32_t)k);
-        push_back(pt, (uint32_t)j);
-        push_back(pt, (uint32_t)ty[k]);
+        push(pt, (uint32_t)k);
+        push(pt, (uint32_t)j);
+        push(pt, (uint32_t)ty[k]);
         uint8_t sv = 2;
         if (start0 <= k && j <= end0) sv = 0;
         else if (start1 <= k && j <= end1) sv = 1;
@@ -6176,7 +6174,7 @@ static void lf_apply(const uint16_t *pat, uint32_t pn, vector<uint16_t> *tx, vec
     for (uint32_t i = 0; i < pn; i++) {
         if (pat[i] == '{' && i + 2 < pn && pat[i + 2] == '}' && (pat[i + 1] == '0' || pat[i + 1] == '1')) {
             if (pat[i + 1] == '0') {
-                for (size_t k = 0; k < len(*tx); k++) { push_back(ot, (*tx)[k]); push_back(oy, (*ty)[k]); }
+                for (size_t k = 0; k < len(*tx); k++) { push(ot, (*tx)[k]); push(oy, (*ty)[k]); }
             } else put_u(&ot, &oy, item, in, type);
             i += 2;
             continue;
@@ -6185,13 +6183,13 @@ static void lf_apply(const uint16_t *pat, uint32_t pn, vector<uint16_t> *tx, vec
     }
     clear(*tx);
     clear(*ty);
-    for (size_t k = 0; k < len(ot); k++) { push_back(*tx, ot[k]); push_back(*ty, oy[k]); }
+    for (size_t k = 0; k < len(ot); k++) { push(*tx, ot[k]); push(*ty, oy[k]); }
 }
 /* a string's units into a vector */
 static void str_units(js_vm *vm, uint32_t s, vector<uint16_t> *out) {
     js_str_flatten(vm, s);
     uint32_t n = vm->strs[s].len, off = vm->strs[s].off;
-    for (uint32_t i = 0; i < n; i++) push_back(*out, vm->units[off + i]);
+    for (uint32_t i = 0; i < n; i++) push(*out, vm->units[off + i]);
 }
 static jv lf_format(js_vm *vm, uint32_t o, jv list, int to_parts) {
     uint32_t items = js_array_new(vm, 0);
@@ -6244,9 +6242,9 @@ static jv lf_format(js_vm *vm, uint32_t o, jv list, int to_parts) {
     while (i < len(tx)) {
         size_t j = i + 1;
         while (j < len(tx) && ty[j] == ty[i]) j++;
-        push_back(pt, (uint32_t)i);
-        push_back(pt, (uint32_t)j);
-        push_back(pt, (uint32_t)(ty[i] != 0));
+        push(pt, (uint32_t)i);
+        push(pt, (uint32_t)j);
+        push(pt, (uint32_t)(ty[i] != 0));
         i = j;
     }
     return parts_array(vm, &tx, &pt, names, 0);
@@ -6367,7 +6365,7 @@ static jv rt_format(js_vm *vm, uint32_t o, jv value, jv unitv, int to_parts) {
         append_range(m, fn, strlen(fn));
         append_range(m, "() '", 4);
         js_str_to_utf8(vm, us, &m);
-        push_back(m, '\'');
+        push(m, '\'');
         return js_throw(vm, jv_obj(js_error_new(vm, vm->range_error_proto, js_str_utf8(vm, data(m), len(m)))));
     }
     int li = slot_int(vm, o, RTS_DATALOC), style = slot_int(vm, o, RTS_STYLE);
@@ -6429,7 +6427,7 @@ static jv rt_format(js_vm *vm, uint32_t o, jv value, jv unitv, int to_parts) {
     vector<uint8_t> ty;
     for (uint32_t i = 0; i < pn; i++) {
         if (buf[i] == '{' && i + 2 < pn && buf[i + 1] == '0' && buf[i + 2] == '}') {
-            for (size_t k = 0; k < len(ot); k++) { push_back(tx, ot[k]); push_back(ty, (uint8_t)(oy[k] + 1)); }
+            for (size_t k = 0; k < len(ot); k++) { push(tx, ot[k]); push(ty, (uint8_t)(oy[k] + 1)); }
             i += 2;
             continue;
         }
@@ -6454,7 +6452,7 @@ static jv rt_format(js_vm *vm, uint32_t o, jv value, jv unitv, int to_parts) {
         while (j < len(tx) && ty[j] != 0) j++;
         vector<uint16_t> nt;
         vector<uint8_t> ny;
-        for (size_t k = i; k < j; k++) { push_back(nt, tx[k]); push_back(ny, (uint8_t)(ty[k] - 1)); }
+        for (size_t k = i; k < j; k++) { push(nt, tx[k]); push(ny, (uint8_t)(ty[k] - 1)); }
         vector<uint32_t> pt;
         parts_of(&nt, &ny, 0, &pt);
         for (size_t q = 0; q + 2 < len(pt); q += 3) {
@@ -6589,8 +6587,8 @@ static uint32_t region_name(int li, const char *code, int is_short, uint16_t *bu
         if (!strcmp(code, dep[i])) return name_styled(li, IDK_REGIONN, dep[i + 1], is_short, buf, cap);
     return 0;
 }
-static void put_units(vector<uint16_t> *out, const uint16_t *b, uint32_t n) { for (uint32_t i = 0; i < n; i++) push_back(*out, b[i]); }
-static void put_ascii(vector<uint16_t> *out, const char *s) { for (size_t i = 0; s[i]; i++) push_back(*out, (uint16_t)(uint8_t)s[i]); }
+static void put_units(vector<uint16_t> *out, const uint16_t *b, uint32_t n) { for (uint32_t i = 0; i < n; i++) push(*out, b[i]); }
+static void put_ascii(vector<uint16_t> *out, const char *s) { for (size_t i = 0; s[i]; i++) push(*out, (uint16_t)(uint8_t)s[i]); }
 
 /* LocaleDisplayNamesImpl::localeDisplayName of a canonical language tag: 1, or 0 for a
    name the data lacks without the code's fallback */
@@ -6807,11 +6805,11 @@ static void code_points(js_vm *vm, uint32_t s, vector<uint32_t> *cps, vector<uin
             c = 0x10000 + ((c - 0xD800) << 10) + (vm->units[o + i + 1] - 0xDC00);
             w = 2;
         }
-        push_back(*cps, c);
-        push_back(*offs, i);
+        push(*cps, c);
+        push(*offs, i);
         i += w;
     }
-    push_back(*offs, n);
+    push(*offs, n);
 }
 
 /* UAX #29's extended grapheme clusters: whether there is a break before code point i */
@@ -6839,7 +6837,7 @@ static void grapheme_bounds(vector<uint32_t> *cps, vector<uint8_t> *brk) {
             else if (a == GB_ZWJ && ext && ep == 2) b = 0;
             else if (a == GB_RI && c == GB_RI && (ri & 1)) b = 0;
         }
-        push_back(*brk, (uint8_t)b);
+        push(*brk, (uint8_t)b);
         /* the states through this code point */
         if (ext) ep = 1;
         else if (ep == 1 && c == GB_EXTEND) ep = 1;
@@ -6865,8 +6863,8 @@ static void word_bounds(vector<uint32_t> *cps, vector<uint8_t> *brk, vector<uint
     vector<uint8_t> ep;
     for (size_t i = 0; i < n; i++) {
         uint32_t v = break_class(IDB_WB, IDB_WB_N, (*cps)[i]);
-        push_back(*cls, (uint8_t)(v & 31));
-        push_back(ep, (uint8_t)((v >> 5) & 1));
+        push(*cls, (uint8_t)(v & 31));
+        push(ep, (uint8_t)((v >> 5) & 1));
     }
     int ri = 0;   /* regional indicators in the run before (WB4's ignored skipped) */
     for (size_t i = 0; i < n; i++) {
@@ -6909,7 +6907,7 @@ static void word_bounds(vector<uint32_t> *cps, vector<uint8_t> *brk, vector<uint
             else if (L == WB_ENL && (ahl(c) || c == WB_NUMERIC || c == WB_KATAKANA)) b = 0;
             else if (L == WB_RI && c == WB_RI && (ri & 1)) b = 0;
         }
-        push_back(*brk, (uint8_t)b);
+        push(*brk, (uint8_t)b);
         if (c == WB_RI) ri++;
         else if (!wb_ignored(c)) ri = 0;
     }
@@ -6933,7 +6931,7 @@ static int sb8_lower(vector<uint8_t> *cls, size_t i) {
 static void sentence_bounds(vector<uint32_t> *cps, vector<uint8_t> *brk) {
     size_t n = len(*cps);
     vector<uint8_t> cls;
-    for (size_t i = 0; i < n; i++) push_back(cls, (uint8_t)break_class(IDB_SB, IDB_SB_N, (*cps)[i]));
+    for (size_t i = 0; i < n; i++) push(cls, (uint8_t)break_class(IDB_SB, IDB_SB_N, (*cps)[i]));
     for (size_t i = 0; i < n; i++) {
         uint32_t c = cls[i];
         int b = 1;
@@ -6963,7 +6961,7 @@ static void sentence_bounds(vector<uint32_t> *cps, vector<uint8_t> *brk) {
             else if (term >= 0) b = 1;
             else b = 0;
         }
-        push_back(*brk, (uint8_t)b);
+        push(*brk, (uint8_t)b);
     }
 }
 
@@ -6978,9 +6976,9 @@ static void segment_bounds(js_vm *vm, uint32_t s, int g, vector<uint32_t> *bound
     else sentence_bounds(&cps, &brk);
     size_t n = len(cps);
     vector<uint32_t> starts;
-    for (size_t i = 0; i < n; i++) if (brk[i]) { push_back(*bounds, offs[i]); push_back(starts, (uint32_t)i); }
-    push_back(*bounds, offs[n]);
-    push_back(starts, (uint32_t)n);
+    for (size_t i = 0; i < n; i++) if (brk[i]) { push(*bounds, offs[i]); push(starts, (uint32_t)i); }
+    push(*bounds, offs[n]);
+    push(starts, (uint32_t)n);
     if (g != 1) return;
     /* a word: its letters, numbers, kana or ideographs (ICU's rule statuses 100 to 400) */
     for (size_t k = 0; k + 1 < len(starts); k++) {
@@ -6991,7 +6989,7 @@ static void segment_bounds(js_vm *vm, uint32_t s, int g, vector<uint32_t> *bound
                 (cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0x20000 && cp <= 0x3FFFF)) like = 1;
             if (c == WB_ENL) enl++;
         }
-        push_back(*wordlike, (uint8_t)(like || enl >= 2));
+        push(*wordlike, (uint8_t)(like || enl >= 2));
     }
 }
 
@@ -7025,7 +7023,7 @@ static jv sg_data(js_vm *vm, uint32_t m, uint32_t arr, int g, uint32_t nb, uint3
     uint32_t s = jv_idx(slot_get(vm, m, SGM_STRING));
     js_str_flatten(vm, s);
     vector<uint16_t> seg;
-    for (uint32_t i = a; i < b; i++) push_back(seg, vm->units[vm->strs[s].off + i]);
+    for (uint32_t i = a; i < b; i++) push(seg, vm->units[vm->strs[s].off + i]);
     uint32_t r = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     js_define(vm, r, js_atom_ascii(vm, "segment"), jv_str(js_str_new(vm, data(seg), b - a)), 0);
     js_define(vm, r, js_atom_ascii(vm, "index"), jv_num(a), 0);
@@ -7251,7 +7249,7 @@ static void push_cels(vector<cel> *out, uint32_t off, uint32_t n) {
     for (uint32_t k = 0; k < n; k++) {
         cel e;
         cel_at(off + k, &e);
-        push_back(*out, e);
+        push(*out, e);
     }
 }
 static void push_cel(vector<cel> *out, uint32_t p, uint32_t s, uint32_t t) {
@@ -7260,7 +7258,7 @@ static void push_cel(vector<cel> *out, uint32_t p, uint32_t s, uint32_t t) {
     e.s = s;
     e.t = t;
     e.var = 0;
-    push_back(*out, e);
+    push(*out, e);
 }
 /* a code point the table lacks: UCA's implicit weights (Han's bases first) */
 static void implicit_cels(uint32_t cp, vector<cel> *out) {

@@ -174,10 +174,10 @@ static void url_pct_encoded(vector<char> *out, const char *s, size_t n, int enc,
 
 /* the byte c appended to out, percent-encoded when the set holds it */
 static void url_pct(vector<char> *out, int c, int set) {
-    if (!url_in_set(set, c)) { push_back(out, (char)c); return; }
-    push_back(out, '%');
-    push_back(out, url_hex[(c >> 4) & 15]);
-    push_back(out, url_hex[c & 15]);
+    if (!url_in_set(set, c)) { push(out, (char)c); return; }
+    push(out, '%');
+    push(out, url_hex[(c >> 4) & 15]);
+    push(out, url_hex[c & 15]);
 }
 
 static void url_put(vector<char> *out, const char *s, size_t n) { append_range(out, s, n); }
@@ -379,7 +379,7 @@ static void url_ipv6_text(const uint16_t *a, vector<char> *out) {
         if (j - i > bestlen) { best = i; bestlen = j - i; }
         i = j;
     }
-    push_back(out, '[');
+    push(out, '[');
     int ignore0 = 0;
     for (int i = 0; i < 8; i++) {
         if (ignore0 && a[i] == 0) continue;
@@ -392,9 +392,9 @@ static void url_ipv6_text(const uint16_t *a, vector<char> *out) {
         char t[8];
         int k = snprintf(t, sizeof t, "%x", a[i]);
         url_put(out, t, (size_t)k);
-        if (i != 7) push_back(out, ':');
+        if (i != 7) push(out, ':');
     }
-    push_back(out, ']');
+    push(out, ']');
 }
 
 /* ---- IDNA: UTS #46's ToASCII and ToUnicode, as the URL standard calls them ---- */
@@ -457,11 +457,11 @@ static int idna_status(uint32_t c) {
 static void idna_map(uint32_t c, vector<uint32_t> *out) {
     uint32_t w = idna_map_word[idna_run(idna_map_first, IDNA_MAP_N, c)];
     uint32_t mode = w & 3;
-    if (mode < 2) push_back(out, c);
-    else if (mode == 2) push_back(out, (uint32_t)((int64_t)c + (int64_t)(w >> 2) - ((int64_t)1 << 28)));
+    if (mode < 2) push(out, c);
+    else if (mode == 2) push(out, (uint32_t)((int64_t)c + (int64_t)(w >> 2) - ((int64_t)1 << 28)));
     else {
         uint32_t n = w >> 2 & 31, at = w >> 7;
-        for (uint32_t k = 0; k < n; k++) push_back(out, idna_pool[at + k]);
+        for (uint32_t k = 0; k < n; k++) push(out, idna_pool[at + k]);
     }
 }
 
@@ -469,9 +469,9 @@ static void idna_map(uint32_t c, vector<uint32_t> *out) {
 static void idna_decompose(uint32_t c, vector<uint32_t> *out) {
     if (c - IDNA_SBASE < IDNA_SCOUNT) {
         uint32_t s = c - IDNA_SBASE;
-        push_back(out, IDNA_LBASE + s / IDNA_NCOUNT);
-        push_back(out, IDNA_VBASE + (s % IDNA_NCOUNT) / IDNA_TCOUNT);
-        if (s % IDNA_TCOUNT) push_back(out, IDNA_TBASE + s % IDNA_TCOUNT);
+        push(out, IDNA_LBASE + s / IDNA_NCOUNT);
+        push(out, IDNA_VBASE + (s % IDNA_NCOUNT) / IDNA_TCOUNT);
+        if (s % IDNA_TCOUNT) push(out, IDNA_TBASE + s % IDNA_TCOUNT);
         return;
     }
     if (c >= 0xC0) {
@@ -483,11 +483,11 @@ static void idna_decompose(uint32_t c, vector<uint32_t> *out) {
         }
         if (lo < IDNA_DECOMP_N && idna_decomp[2 * lo] == c) {
             uint32_t w = idna_decomp[2 * lo + 1], n = w >> 24, at = w & 0xFFFFFFu;
-            for (uint32_t k = 0; k < n; k++) push_back(out, idna_dpool[at + k]);
+            for (uint32_t k = 0; k < n; k++) push(out, idna_dpool[at + k]);
             return;
         }
     }
-    push_back(out, c);
+    push(out, c);
 }
 
 /* the primary composite of a then b, 0 for none (Hangul's by their arithmetic) */
@@ -567,7 +567,7 @@ static int url_utf8(const char *s, size_t n, vector<uint32_t> *cps) {
             c = c << 6 | (x & 0x3F);
         }
         if ((more == 2 && c < 0x800) || (more == 3 && (c < 0x10000 || c > 0x10FFFF)) || (c >= 0xD800 && c <= 0xDFFF)) return 0;
-        push_back(cps, c);
+        push(cps, c);
         i += 1 + (size_t)more;
     }
     return 1;
@@ -589,8 +589,8 @@ static int url_punycode(const vector<uint32_t> *cps, size_t a, size_t b, vector<
     const uint32_t *cp = data(*cps);
     size_t n = b - a, basic = 0;
     for (size_t i = a; i < b; i++)
-        if (cp[i] < 0x80) { push_back(out, (char)cp[i]); basic++; }
-    if (basic) push_back(out, '-');
+        if (cp[i] < 0x80) { push(out, (char)cp[i]); basic++; }
+    if (basic) push(out, '-');
     uint32_t next = 0x80, delta = 0, bias = 72;
     size_t h = basic;
     while (h < n) {
@@ -607,10 +607,10 @@ static int url_punycode(const vector<uint32_t> *cps, size_t a, size_t b, vector<
                 uint32_t t = t36 <= bias ? 1 : t36 >= bias + 26 ? 26 : t36 - bias;
                 if (q < t) break;
                 uint32_t d = t + (q - t) % (36 - t);
-                push_back(out, (char)(d < 26 ? 'a' + d : '0' + d - 26));
+                push(out, (char)(d < 26 ? 'a' + d : '0' + d - 26));
                 q = (q - t) / (36 - t);
             }
-            push_back(out, (char)(q < 26 ? 'a' + q : '0' + q - 26));
+            push(out, (char)(q < 26 ? 'a' + q : '0' + q - 26));
             bias = url_puny_adapt(delta, (uint32_t)h + 1, h == basic);
             delta = 0;
             h++;
@@ -627,7 +627,7 @@ static int idna_puny_decode(const uint32_t *s, size_t n, vector<uint32_t> *out) 
     clear(out);
     size_t b = 0, in = 0;
     for (size_t j = 0; j < n; j++) if (s[j] == '-') b = j;
-    for (size_t j = 0; j < b; j++) push_back(out, s[j]);
+    for (size_t j = 0; j < b; j++) push(out, s[j]);
     if (b > 0) in = b + 1;
     uint32_t nn = 0x80, i = 0, bias = 72;
     while (in < n) {
@@ -750,8 +750,8 @@ static int idna_process(const char *s, size_t n, vector<uint32_t> *lab, vector<u
             if (b > a && !idna_valid(data(d) + a, b - a, 0)) ok = 0;
             else append_range(lab, data(d) + a, b - a);
         }
-        push_back(bounds, start);
-        push_back(bounds, (uint32_t)len(*lab));
+        push(bounds, start);
+        push(bounds, (uint32_t)len(*lab));
         a = b + 1;
     }
     if (!ok) return 0;
@@ -776,31 +776,31 @@ static int url_domain_to_ascii(const char *s, size_t n, vector<char> *out) {
         uint32_t x = bounds[k], y = bounds[k + 1];
         int wide = 0;
         for (uint32_t i = x; i < y; i++) if (lab[i] >= 0x80) wide = 1;
-        if (k) push_back(out, '.');
+        if (k) push(out, '.');
         if (wide) {
             url_puts(out, "xn--");
             if (!url_punycode(&lab, x, y, out)) return 0;
         } else
-            for (uint32_t i = x; i < y; i++) push_back(out, (char)lab[i]);
+            for (uint32_t i = x; i < y; i++) push(out, (char)lab[i]);
     }
     return 1;
 }
 
 /* a code point onto out as UTF-8 */
 static void url_put_utf8(vector<char> *out, uint32_t c) {
-    if (c < 0x80) push_back(out, (char)c);
+    if (c < 0x80) push(out, (char)c);
     else if (c < 0x800) {
-        push_back(out, (char)(0xC0 | c >> 6));
-        push_back(out, (char)(0x80 | (c & 0x3F)));
+        push(out, (char)(0xC0 | c >> 6));
+        push(out, (char)(0x80 | (c & 0x3F)));
     } else if (c < 0x10000) {
-        push_back(out, (char)(0xE0 | c >> 12));
-        push_back(out, (char)(0x80 | (c >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (c & 0x3F)));
+        push(out, (char)(0xE0 | c >> 12));
+        push(out, (char)(0x80 | (c >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (c & 0x3F)));
     } else {
-        push_back(out, (char)(0xF0 | c >> 18));
-        push_back(out, (char)(0x80 | (c >> 12 & 0x3F)));
-        push_back(out, (char)(0x80 | (c >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (c & 0x3F)));
+        push(out, (char)(0xF0 | c >> 18));
+        push(out, (char)(0x80 | (c >> 12 & 0x3F)));
+        push(out, (char)(0x80 | (c >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (c & 0x3F)));
     }
 }
 
@@ -811,7 +811,7 @@ static int url_unicode_into(const char *domain, size_t n, vector<char> *u) {
     int ok = idna_process(domain, n, &lab, &bounds);
     if (ok)
         for (size_t k = 0; k + 1 < len(bounds); k += 2) {
-            if (k) push_back(u, '.');
+            if (k) push(u, '.');
             for (uint32_t i = bounds[k]; i < bounds[k + 1]; i++) url_put_utf8(u, lab[i]);
         }
     else append_range(u, domain, n);
@@ -842,7 +842,7 @@ static int url_domain_parse(const char *s, size_t n, vector<char> *out) {
     clear(out);
     int ascii = 1;
     for (size_t i = 0; i < n; i++) if ((uint8_t)s[i] >= 0x80) ascii = 0;
-    if (ascii) for (size_t i = 0; i < n; i++) push_back(out, url_lower(s[i]));
+    if (ascii) for (size_t i = 0; i < n; i++) push(out, url_lower(s[i]));
     else if (!url_domain_to_ascii(s, n, out)) return 0;
     size_t k = len(*out);
     if (k == 0) return 0;
@@ -871,9 +871,9 @@ static int url_host_parse(const char *s, size_t n, int opaque, vector<char> *out
     vector<char> d, ascii;
     for (size_t i = 0; i < n; i++) {
         if (s[i] == '%' && i + 2 < n && url_hexval((uint8_t)s[i + 1]) >= 0 && url_hexval((uint8_t)s[i + 2]) >= 0) {
-            push_back(d, (char)(url_hexval((uint8_t)s[i + 1]) * 16 + url_hexval((uint8_t)s[i + 2])));
+            push(d, (char)(url_hexval((uint8_t)s[i + 1]) * 16 + url_hexval((uint8_t)s[i + 2])));
             i += 2;
-        } else push_back(d, s[i]);
+        } else push(d, s[i]);
     }
     if (!url_domain_parse(data(d), len(d), &ascii)) return 0;
     size_t an = len(ascii);
@@ -914,11 +914,11 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
         int c = p < nn ? (int)(uint8_t)in[p] : URL_EOF;
         int special = r->special;
         if (state == URL_ST_SCHEME_START) {
-            if (url_alpha(c)) { push_back(buf, url_lower((char)c)); state = URL_ST_SCHEME; }
+            if (url_alpha(c)) { push(buf, url_lower((char)c)); state = URL_ST_SCHEME; }
             else if (!override) { state = URL_ST_NO_SCHEME; p--; }
             else return 0;
         } else if (state == URL_ST_SCHEME) {
-            if (url_alpha(c) || url_digit(c) || c == '+' || c == '-' || c == '.') push_back(buf, url_lower((char)c));
+            if (url_alpha(c) || url_digit(c) || c == '+' || c == '-' || c == '.') push(buf, url_lower((char)c));
             else if (c == ':') {
                 int sp = url_special_of(data(buf), len(buf));
                 if (override) {
@@ -1022,7 +1022,7 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
                 p -= (long)len(buf) + 1;
                 clear(buf);
                 state = URL_ST_HOST;
-            } else push_back(buf, (char)c);
+            } else push(buf, (char)c);
         } else if (state == URL_ST_HOST || state == URL_ST_HOSTNAME) {
             if (override && special == 2) { p--; state = URL_ST_FILE_HOST; }
             else if (c == ':' && !brackets) {
@@ -1052,10 +1052,10 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
             } else {
                 if (c == '[') brackets = 1;
                 if (c == ']') brackets = 0;
-                push_back(buf, (char)c);
+                push(buf, (char)c);
             }
         } else if (state == URL_ST_PORT) {
-            if (url_digit(c)) push_back(buf, (char)c);
+            if (url_digit(c)) push(buf, (char)c);
             else if (c == URL_EOF || c == '/' || c == '?' || c == '#' || (special && c == '\\') || override) {
                 if (len(buf)) {
                     long port = 0;
@@ -1108,7 +1108,7 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
                     while (e0 < bp->path_end && bh[e0] != '/') e0++;
                     if (!url_starts_wdl(in + p, (size_t)(nn - p)) && bp->path_end > bp->path_start &&
                         url_wdl_normalized(bh + s0, e0 - s0)) {
-                        push_back(path, '/');
+                        push(path, '/');
                         append_range(path, bh + s0, e0 - s0);
                     }
                 }
@@ -1136,7 +1136,7 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
                     clear(buf);
                     state = URL_ST_PATH_START;
                 }
-            } else push_back(buf, (char)c);
+            } else push(buf, (char)c);
         } else if (state == URL_ST_PATH_START) {
             if (special) {
                 state = URL_ST_PATH;
@@ -1146,19 +1146,19 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
             else if (c != URL_EOF) {
                 state = URL_ST_PATH;
                 if (c != '/') p--;
-            } else if (override && r->host_kind == URL_HOST_NULL) push_back(path, '/');
+            } else if (override && r->host_kind == URL_HOST_NULL) push(path, '/');
         } else if (state == URL_ST_PATH) {
             int slash = c == '/' || (special && c == '\\');
             if (c == URL_EOF || slash || (!override && (c == '?' || c == '#'))) {
                 size_t bn = len(buf);
                 if (url_dot2(data(buf), bn)) {
                     url_shorten(path, special);
-                    if (!slash) push_back(path, '/');
+                    if (!slash) push(path, '/');
                 } else if (url_dot1(data(buf), bn)) {
-                    if (!slash) push_back(path, '/');
+                    if (!slash) push(path, '/');
                 } else {
                     if (special == 2 && len(*path) == 0 && url_wdl(data(buf), bn)) buf[1] = ':';
-                    push_back(path, '/');
+                    push(path, '/');
                     append_range(path, data(buf), bn);
                 }
                 clear(buf);
@@ -1170,7 +1170,7 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
             else if (c == '#') { clear(frag); r->fragment_null = 0; state = URL_ST_FRAGMENT; }
             else if (c == ' ') {
                 if (p + 1 < nn && (in[p + 1] == '?' || in[p + 1] == '#')) url_puts(path, "%20");
-                else push_back(path, ' ');
+                else push(path, ' ');
             } else if (c != URL_EOF) url_pct(path, c, URL_SET_C0);
         } else if (state == URL_ST_QUERY) {
             if ((!override && c == '#') || c == URL_EOF) {
@@ -1183,7 +1183,7 @@ static int url_basic(const char *in, size_t n, const char *bh, const url_parts *
                     for (size_t i = 0; i < len(buf); i++) url_pct(query, (uint8_t)buf[i], set);
                 clear(buf);
                 if (c == '#') { clear(frag); r->fragment_null = 0; state = URL_ST_FRAGMENT; }
-            } else push_back(buf, (char)c);
+            } else push(buf, (char)c);
         } else if (state == URL_ST_FRAGMENT) {
             if (c != URL_EOF) url_pct(frag, c, URL_SET_FRAGMENT);
         }
@@ -1201,7 +1201,7 @@ static void url_serialize(const vector<char> *scheme, const vector<char> *user, 
     memset(p, 0, sizeof *p);
     append_range(o, data(*scheme), len(*scheme));
     p->scheme_end = (uint32_t)len(*o);
-    push_back(o, ':');
+    push(o, ':');
     p->port = -1;
     if (r->host_kind != URL_HOST_NULL) {
         url_puts(o, "//");
@@ -1210,12 +1210,12 @@ static void url_serialize(const vector<char> *scheme, const vector<char> *user, 
             append_range(o, data(*user), len(*user));
             p->user_end = (uint32_t)len(*o);
             if (len(*pass)) {
-                push_back(o, ':');
+                push(o, ':');
                 p->pass_start = (uint32_t)len(*o);
                 append_range(o, data(*pass), len(*pass));
                 p->pass_end = (uint32_t)len(*o);
             }
-            push_back(o, '@');
+            push(o, '@');
         }
         p->host_start = (uint32_t)len(*o);
         append_range(o, data(*host), len(*host));
@@ -1232,14 +1232,14 @@ static void url_serialize(const vector<char> *scheme, const vector<char> *user, 
     p->path_end = (uint32_t)len(*o);
     p->query_start = p->query_end = URL_NONE;
     if (!r->query_null) {
-        push_back(o, '?');
+        push(o, '?');
         p->query_start = (uint32_t)len(*o);
         append_range(o, data(*query), len(*query));
         p->query_end = (uint32_t)len(*o);
     }
     p->fragment_start = URL_NONE;
     if (!r->fragment_null) {
-        push_back(o, '#');
+        push(o, '#');
         p->fragment_start = (uint32_t)len(*o);
         append_range(o, data(*frag), len(*frag));
     }
@@ -1255,7 +1255,7 @@ static void url_clean(const char *s, size_t n, vector<char> *out) {
     size_t a = 0, b = n;
     while (a < n && (uint8_t)s[a] <= 0x20) a++;
     while (b > a && (uint8_t)s[b - 1] <= 0x20) b--;
-    for (size_t i = a; i < b; i++) if (s[i] != '\t' && s[i] != '\n' && s[i] != '\r') push_back(out, s[i]);
+    for (size_t i = a; i < b; i++) if (s[i] != '\t' && s[i] != '\n' && s[i] != '\r') push(out, s[i]);
 }
 
 /* in parsed against an already parsed base (bh 0 for none), its query in the encoding enc (0
@@ -1406,11 +1406,11 @@ int url_set(const char *href, const url_parts *p, int which, const char *value, 
     } else {
         url_record(href, p, &scheme, &user, &pass, &host, &path, &query, &frag, &r);
         /* the value as the parser reads it with a URL given: no tab or newline */
-        for (size_t i = 0; i < vn; i++) if (value[i] != '\t' && value[i] != '\n' && value[i] != '\r') push_back(in, value[i]);
+        for (size_t i = 0; i < vn; i++) if (value[i] != '\t' && value[i] != '\n' && value[i] != '\r') push(in, value[i]);
         /* a URL that can have a username, a password and a port: a host neither null nor empty, not file: */
         int creds = r.host_kind != URL_HOST_NULL && r.host_kind != URL_HOST_EMPTY && r.special != 2;
         if (which == URL_PROTOCOL) {
-            push_back(in, ':');
+            push(in, ':');
             url_basic(data(in), len(in), 0, 0, &scheme, &user, &pass, &host, &path, &query, &frag, &r, URL_ST_SCHEME_START);
         } else if (which == URL_USERNAME && creds) {
             clear(user);
@@ -1459,7 +1459,7 @@ static void url_utf8_lossy(const char *s, size_t n, vector<char> *out) {
         uint32_t b = (uint8_t)s[i];
         if (need == 0) {
             i++;
-            if (b <= 0x7F) push_back(out, (char)b);
+            if (b <= 0x7F) push(out, (char)b);
             else if (b >= 0xC2 && b <= 0xDF) { need = 1; cp = b & 0x1F; }
             else if (b >= 0xE0 && b <= 0xEF) {
                 if (b == 0xE0) lower = 0xA0;
@@ -1516,11 +1516,11 @@ int url_form_next(const char *s, size_t n, size_t *at, size_t *name, size_t *nam
 static void url_form_decode_into(const char *s, size_t n, vector<char> *out) {
     vector<char> bytes;
     for (size_t i = 0; i < n; i++) {
-        if (s[i] == '+') push_back(bytes, ' ');
+        if (s[i] == '+') push(bytes, ' ');
         else if (s[i] == '%' && i + 2 < n && url_hexval((uint8_t)s[i + 1]) >= 0 && url_hexval((uint8_t)s[i + 2]) >= 0) {
-            push_back(bytes, (char)(url_hexval((uint8_t)s[i + 1]) * 16 + url_hexval((uint8_t)s[i + 2])));
+            push(bytes, (char)(url_hexval((uint8_t)s[i + 1]) * 16 + url_hexval((uint8_t)s[i + 2])));
             i += 2;
-        } else push_back(bytes, s[i]);
+        } else push(bytes, s[i]);
     }
     url_utf8_lossy(data(bytes), len(bytes), out);
 }
@@ -1531,7 +1531,7 @@ static void url_form_encode_into(const char *s, size_t n, vector<char> *out) {
     vector<char> u;
     url_utf8_lossy(s, n, &u);
     for (size_t i = 0; i < len(u); i++) {
-        if (u[i] == ' ') push_back(out, '+');
+        if (u[i] == ' ') push(out, '+');
         else url_pct(out, (uint8_t)u[i], URL_SET_FORM);
     }
 }
@@ -1556,9 +1556,9 @@ size_t url_form_reserialize(const char *s, size_t n, char *out, size_t cap) {
         clear(value);
         url_form_decode_into(s + na, nl, &name);
         url_form_decode_into(s + va, vl, &value);
-        if (len(o)) push_back(o, '&');
+        if (len(o)) push(o, '&');
         url_form_encode_into(data(name), len(name), &o);
-        push_back(o, '=');
+        push(o, '=');
         url_form_encode_into(data(value), len(value), &o);
     }
     return url_out(out, cap, data(o), len(o));

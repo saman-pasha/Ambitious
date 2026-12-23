@@ -5,7 +5,7 @@
    or dcz body begins with it. Use-As-Dictionary is a structured field dictionary (RFC 9651),
    read whole: its members' keys, their items (integers, decimals, strings, tokens, byte
    sequences, booleans, dates, display strings) and inner lists, each with its parameters; a
-   field that does not parse is none (measured: match=/d/* as a token keeps no dictionary).
+   field that does not parse is none (measured: match=/d/ and a star as a token keeps no dictionary).
    Of its members, match must be a string, match-dest an inner list of strings, id a string of
    at most 1024 characters, type the token raw (measured: type=other keeps none; an empty id
    sends no Dictionary-ID; match-dest ("") is the empty destination of fetch(), ("empty") none).

@@ -26,7 +26,7 @@ int main(void) {
     dom_document d;
     dom_init(&d, 1);
     vector<dom_node_h> hs;
-    push_back(hs, dom_root(&d));
+    push(hs, dom_root(&d));
     int counts[16];
     memset(counts, 0, sizeof counts);
     int creates = 0, bad_inv = 0, bad_rev = 0, steps = 20000;
@@ -66,13 +66,13 @@ int main(void) {
         }
         if (op == 0) {
             uint32_t k = rnd(8);
-            push_back(hs, dom_create_element(&d, names[k], strlen(names[k])));
+            push(hs, dom_create_element(&d, names[k], strlen(names[k])));
             made = 1;
         } else if (op == 1) {
-            push_back(hs, dom_create_text(&d, "t", 1));
+            push(hs, dom_create_text(&d, "t", 1));
             made = 1;
         } else if (op == 2) {
-            push_back(hs, dom_create_comment(&d, "c", 1));
+            push(hs, dom_create_comment(&d, "c", 1));
             made = 1;
         } else if (op == 3) st = dom_append_child(&d, a, b);
         else if (op == 4) st = dom_remove_child(&d, dom_children_up(&d, b), b);

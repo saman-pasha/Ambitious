@@ -71,14 +71,14 @@ amb_interface(html);
 #define ENC_ERR() do { enc_put(out, 0xFFFD); errors++; } while (0)
 
 static void enc_put(vector<char> *out, uint32_t cp) {
-    if (cp < 0x80) push_back(out, (char)cp);
-    else if (cp < 0x800) { push_back(out, (char)(0xC0 | (cp >> 6))); push_back(out, (char)(0x80 | (cp & 0x3F))); }
+    if (cp < 0x80) push(out, (char)cp);
+    else if (cp < 0x800) { push(out, (char)(0xC0 | (cp >> 6))); push(out, (char)(0x80 | (cp & 0x3F))); }
     else if (cp < 0x10000) {
-        push_back(out, (char)(0xE0 | (cp >> 12))); push_back(out, (char)(0x80 | ((cp >> 6) & 0x3F)));
-        push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xE0 | (cp >> 12))); push(out, (char)(0x80 | ((cp >> 6) & 0x3F)));
+        push(out, (char)(0x80 | (cp & 0x3F)));
     } else {
-        push_back(out, (char)(0xF0 | (cp >> 18))); push_back(out, (char)(0x80 | ((cp >> 12) & 0x3F)));
-        push_back(out, (char)(0x80 | ((cp >> 6) & 0x3F))); push_back(out, (char)(0x80 | (cp & 0x3F)));
+        push(out, (char)(0xF0 | (cp >> 18))); push(out, (char)(0x80 | ((cp >> 12) & 0x3F)));
+        push(out, (char)(0x80 | ((cp >> 6) & 0x3F))); push(out, (char)(0x80 | (cp & 0x3F)));
     }
 }
 
@@ -96,7 +96,7 @@ static size_t enc_utf8(const char *s, size_t n, vector<char> *out) {
             return errors;
         }
         if (need == 0) {
-            if (b < 0x80) push_back(out, (char)b);
+            if (b < 0x80) push(out, (char)b);
             else if (b >= 0xC2 && b <= 0xDF) { need = 1; cp = (uint32_t)b & 0x1F; }
             else if (b >= 0xE0 && b <= 0xEF) {
                 if (b == 0xE0) lo = 0xA0;
@@ -133,7 +133,7 @@ static size_t enc_single(int row, const char *s, size_t n, vector<char> *out) {
     size_t errors = 0;
     for (size_t i = 0; i < n; i++) {
         unsigned b = (unsigned char)s[i];
-        if (b < 0x80) { push_back(out, (char)b); continue; }
+        if (b < 0x80) { push(out, (char)b); continue; }
         uint32_t cp = html_enc_single[row][b - 0x80];
         if (cp) enc_put(out, cp);
         else ENC_ERR();
@@ -198,7 +198,7 @@ static size_t enc_gb18030(const char *s, size_t n, vector<char> *out) {
             ENC_ERR();
             continue;
         }
-        if (b < 0x80) push_back(out, (char)b);
+        if (b < 0x80) push(out, (char)b);
         else if (b == 0x80) enc_put(out, 0x20AC);
         else if (b <= 0xFE) first = (uint32_t)b;
         else ENC_ERR();
@@ -241,7 +241,7 @@ static size_t enc_big5(const char *s, size_t n, vector<char> *out) {
             ENC_ERR();
             continue;
         }
-        if (b < 0x80) push_back(out, (char)b);
+        if (b < 0x80) push(out, (char)b);
         else if (b >= 0x81 && b <= 0xFE) leading = (uint32_t)b;
         else ENC_ERR();
     }
@@ -274,7 +274,7 @@ static size_t enc_euc_jp(const char *s, size_t n, vector<char> *out) {
             ENC_ERR();
             continue;
         }
-        if (b < 0x80) push_back(out, (char)b);
+        if (b < 0x80) push(out, (char)b);
         else if (b == 0x8E || b == 0x8F || (b >= 0xA1 && b <= 0xFE)) leading = (uint32_t)b;
         else ENC_ERR();
     }
@@ -298,7 +298,7 @@ static size_t enc_iso_2022_jp(const char *s, size_t n, vector<char> *out) {
             output = 0;
             if (state == J_ROMAN && b == 0x5C) enc_put(out, 0xA5);
             else if (state == J_ROMAN && b == 0x7E) enc_put(out, 0x203E);
-            else if (b <= 0x7F && b != 0x0E && b != 0x0F) push_back(out, (char)b);
+            else if (b <= 0x7F && b != 0x0E && b != 0x0F) push(out, (char)b);
             else ENC_ERR();
             break;
         case J_KATAKANA:
@@ -408,7 +408,7 @@ static size_t enc_euc_kr(const char *s, size_t n, vector<char> *out) {
             ENC_ERR();
             continue;
         }
-        if (b < 0x80) push_back(out, (char)b);
+        if (b < 0x80) push(out, (char)b);
         else if (b >= 0x81 && b <= 0xFE) leading = (uint32_t)b;
         else ENC_ERR();
     }
@@ -454,7 +454,7 @@ static size_t enc_utf16(int be, const char *s, size_t n, vector<char> *out) {
 static size_t enc_x_user_defined(const char *s, size_t n, vector<char> *out) {
     for (size_t i = 0; i < n; i++) {
         unsigned b = (unsigned char)s[i];
-        if (b < 0x80) push_back(out, (char)b);
+        if (b < 0x80) push(out, (char)b);
         else enc_put(out, 0xF780 + b - 0x80);
     }
     return 0;
@@ -1187,7 +1187,7 @@ static double enc_cjk_score(int enc, const char *src, size_t n) {
     size_t sn = sizeof enc_hanzi_simplified - 1;
     if (enc == HTML_ENC_BIG5) { set = enc_hanzi_traditional; sn = sizeof enc_hanzi_traditional - 1; }
     vector<uint32_t> cps;
-    while (i < tn) push_back(cps, enc_next_cp(data(text), tn, &i));
+    while (i < tn) push(cps, enc_next_cp(data(text), tn, &i));
     size_t cn = len(cps);
     /* Japanese with few kana: its kanji held to the commonest */
     int kana = 0, han = 0;
@@ -1506,7 +1506,7 @@ static int enc_detect(const char *src, size_t n, size_t high) {
         if (b >= 0x40) continue;
         if (has) {
             append_range(&sample, src + run, i - run);
-            push_back(sample, ' ');
+            push(sample, ' ');
         }
         has = 0;
         run = i + 1;

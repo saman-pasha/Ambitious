@@ -311,7 +311,7 @@ static int ta_values_of(js_vm *vm, jv src, vector<jv> *out, const char *what) {
     if (jv_is_obj(src) && vm->objs[jv_idx(src)].kind == JK_TYPEDARRAY) {
         uint32_t s = jv_idx(src);
         if (vw_oob(vm, s)) { ta_detached(vm, what); return 0; }
-        for (uint32_t i = 0; i < vm->objs[s].b; i++) push_back(*out, js_ta_get(vm, s, i));
+        for (uint32_t i = 0; i < vm->objs[s].b; i++) push(*out, js_ta_get(vm, s, i));
         return 1;
     }
     if (jv_is_obj(src)) {
@@ -321,7 +321,7 @@ static int ta_values_of(js_vm *vm, jv src, vector<jv> *out, const char *what) {
             jv it = js_iter_of(vm, src);
             if (vm->throwing) return 0;
             jv x;
-            while (js_iter_step(vm, jv_idx(it), &x)) push_back(*out, x);
+            while (js_iter_step(vm, jv_idx(it), &x)) push(*out, x);
             return !vm->throwing;
         }
     }
@@ -333,7 +333,7 @@ static int ta_values_of(js_vm *vm, jv src, vector<jv> *out, const char *what) {
     for (uint32_t i = 0; i < (uint32_t)n; i++) {
         jv v = js_get_value(vm, src, jv_num(i));
         if (vm->throwing) return 0;
-        push_back(*out, v);
+        push(*out, v);
     }
     return 1;
 }
@@ -474,7 +474,7 @@ static jv incompatible(js_vm *vm, const char *what, jv v) {
     const char *mid = " called on incompatible receiver ";
     append_range(m, mid, strlen(mid));
     recv_text(vm, v, &m);
-    push_back(m, 0);
+    push(m, 0);
     return js_throw_msg(vm, vm->type_error_proto, data(m));
 }
 /* this as an ArrayBuffer: 0 with V8's TypeError thrown */
@@ -496,14 +496,14 @@ static void utf8_of(js_vm *vm, uint32_t s, vector<uint8_t> *out, uint32_t *read_
         } else if (c >= 0xD800 && c <= 0xDFFF) c = 0xFFFD;
         uint32_t need = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
         if (len(*out) + need > max_bytes) break;
-        if (c < 0x80) push_back(*out, (uint8_t)c);
-        else if (c < 0x800) { push_back(*out, (uint8_t)(0xC0 | c >> 6)); push_back(*out, (uint8_t)(0x80 | (c & 63))); }
-        else if (c < 0x10000) { push_back(*out, (uint8_t)(0xE0 | c >> 12)); push_back(*out, (uint8_t)(0x80 | (c >> 6 & 63))); push_back(*out, (uint8_t)(0x80 | (c & 63))); }
+        if (c < 0x80) push(*out, (uint8_t)c);
+        else if (c < 0x800) { push(*out, (uint8_t)(0xC0 | c >> 6)); push(*out, (uint8_t)(0x80 | (c & 63))); }
+        else if (c < 0x10000) { push(*out, (uint8_t)(0xE0 | c >> 12)); push(*out, (uint8_t)(0x80 | (c >> 6 & 63))); push(*out, (uint8_t)(0x80 | (c & 63))); }
         else {
-            push_back(*out, (uint8_t)(0xF0 | c >> 18));
-            push_back(*out, (uint8_t)(0x80 | (c >> 12 & 63)));
-            push_back(*out, (uint8_t)(0x80 | (c >> 6 & 63)));
-            push_back(*out, (uint8_t)(0x80 | (c & 63)));
+            push(*out, (uint8_t)(0xF0 | c >> 18));
+            push(*out, (uint8_t)(0x80 | (c >> 12 & 63)));
+            push(*out, (uint8_t)(0x80 | (c >> 6 & 63)));
+            push(*out, (uint8_t)(0x80 | (c & 63)));
         }
         i += w;
     }
@@ -516,12 +516,12 @@ static int utf8_decode(const char *s, uint32_t n, int fatal, vector<uint16_t> *o
     uint32_t i = 0;
     while (i < n) {
         uint32_t c = (uint8_t)s[i];
-        if (c < 0x80) { push_back(*out, (uint16_t)c); i++; continue; }
+        if (c < 0x80) { push(*out, (uint16_t)c); i++; continue; }
         uint32_t need = 0, cp = 0, lo = 0x80, hi = 0xBF;
         if (c >= 0xC2 && c <= 0xDF) { need = 1; cp = c & 0x1F; }
         else if (c >= 0xE0 && c <= 0xEF) { need = 2; cp = c & 0x0F; if (c == 0xE0) lo = 0xA0; if (c == 0xED) hi = 0x9F; }
         else if (c >= 0xF0 && c <= 0xF4) { need = 3; cp = c & 0x07; if (c == 0xF0) lo = 0x90; if (c == 0xF4) hi = 0x8F; }
-        else { if (fatal) return 0; push_back(*out, (uint16_t)0xFFFD); i++; continue; }
+        else { if (fatal) return 0; push(*out, (uint16_t)0xFFFD); i++; continue; }
         uint32_t k = 1;
         int bad = 0;
         for (; k <= need; k++) {
@@ -532,9 +532,9 @@ static int utf8_decode(const char *s, uint32_t n, int fatal, vector<uint16_t> *o
             hi = 0xBF;
             cp = cp << 6 | (b & 63);
         }
-        if (bad) { if (fatal) return 0; push_back(*out, (uint16_t)0xFFFD); i += k; continue; }
-        if (cp >= 0x10000) { push_back(*out, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10))); push_back(*out, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF))); }
-        else push_back(*out, (uint16_t)cp);
+        if (bad) { if (fatal) return 0; push(*out, (uint16_t)0xFFFD); i += k; continue; }
+        if (cp >= 0x10000) { push(*out, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10))); push(*out, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF))); }
+        else push(*out, (uint16_t)cp);
         i += need + 1;
     }
     return 1;
@@ -727,9 +727,9 @@ static void td_received(js_vm *vm, jv v, vector<char> *m) {
     uint32_t s = jv_is_sym(v) ? js_sym_text(vm, jv_idx(v)) : js_to_string(vm, v);
     vm->throwing = 0;
     if (s) js_str_to_utf8(vm, s, m);
-    if (jv_is_str(v)) push_back(*m, '\'');
-    if (jv_is_big(v)) push_back(*m, 'n');
-    push_back(*m, ')');
+    if (jv_is_str(v)) push(*m, '\'');
+    if (jv_is_big(v)) push(*m, 'n');
+    push(*m, ')');
 }
 /* node's TypeError: "The \"<arg>\" argument must be <what>. Received <v>" */
 static jv td_arg_error(js_vm *vm, const char *arg, const char *what, jv v) {
@@ -743,7 +743,7 @@ static jv td_arg_error(js_vm *vm, const char *arg, const char *what, jv v) {
     const char *c = ". Received ";
     append_range(m, c, strlen(c));
     td_received(vm, v, &m);
-    push_back(m, 0);
+    push(m, 0);
     return js_throw_msg(vm, vm->type_error_proto, data(m));
 }
 
@@ -776,7 +776,7 @@ static jv td_decode(js_vm *vm, uint32_t o, const char *in, uint32_t n, int strea
         if (inject >= 0) append_range(d, esc[inject], 3);
     }
     uint32_t il = (uint32_t)len(d);
-    for (uint32_t k = 0; k < np; k++) push_back(d, (char)(pend >> (8 * k)));
+    for (uint32_t k = 0; k < np; k++) push(d, (char)(pend >> (8 * k)));
     append_range(d, in, n);
     uint32_t total = (uint32_t)len(d), cut = total;
     if (stream) {
@@ -861,7 +861,7 @@ static jv atomics_refused(js_vm *vm, jv v, const char *what) {
     vector<char> m;
     recv_text(vm, v, &m);
     append_range(m, what, strlen(what));
-    push_back(m, 0);
+    push(m, 0);
     return js_throw_msg(vm, vm->type_error_proto, data(m));
 }
 /* the typed array and the index an operation reads (ValidateIntegerTypedArray, ValidateAtomicAccess): 0 with V8's
@@ -1089,7 +1089,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_NATIVE) return js_throw_msg(vm, vm->type_error_proto, "TypedArray.from and of need a typed array's constructor");
         uint32_t t = ctor_type(vm, thisv);
         vector<jv> vals;
-        if (which == JTN_OF) { for (uint32_t i = 0; i < argc; i++) push_back(vals, js_arg(vm, args, argc, i)); }
+        if (which == JTN_OF) { for (uint32_t i = 0; i < argc; i++) push(vals, js_arg(vm, args, argc, i)); }
         else {
             if (jv_is_obj(a0) && vm->objs[jv_idx(a0)].kind == JK_TYPEDARRAY && vw_oob(vm, jv_idx(a0))) return ta_detached(vm, "%TypedArray%.prototype.values");
             if (!ta_values_of(vm, a0, &vals, "%TypedArray%.prototype.values")) return JV_HOLE;
@@ -1210,8 +1210,8 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             jv av[3] = { v, jv_num(i), thisv };
             jv r = js_call(vm, a0, a1, av, 3);
             if (vm->throwing) return JV_HOLE;
-            if (which == JTN_MAP) push_back(vals, r);
-            else if (js_truthy(vm, r)) push_back(vals, v);
+            if (which == JTN_MAP) push(vals, r);
+            else if (js_truthy(vm, r)) push(vals, v);
         }
         if (which == JTN_FILTER) {
             jv sargs[1] = { jv_num((double)len(vals)) };
@@ -1228,7 +1228,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         if (a0 != JV_UNDEF && !js_is_callable(vm, a0)) return js_throw_msg(vm, vm->type_error_proto, "The comparison function must be either a function or undefined");
         uint32_t n = vm->objs[o].b;
         vector<jv> vals;
-        for (uint32_t i = 0; i < n; i++) push_back(vals, js_ta_get(vm, o, i));
+        for (uint32_t i = 0; i < n; i++) push(vals, js_ta_get(vm, o, i));
         /* a merge sort, stable, the comparator's or the numbers' order */
         vector<jv> tmp;
         resize(tmp, len(vals), JV_UNDEF);
@@ -1269,7 +1269,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         uint32_t sz = ta_size[ta_type(vm, o)];
         vector<uint8_t> tmp;
         uint32_t src = ta_at(vm, o, 0);
-        for (uint32_t i = 0; i < n * sz; i++) push_back(tmp, vm->bytes[src + i]);
+        for (uint32_t i = 0; i < n * sz; i++) push(tmp, vm->bytes[src + i]);
         uint32_t d0 = ta_at(vm, dst, 0);
         for (uint32_t i = 0; i < n; i++) for (uint32_t k = 0; k < sz; k++) vm->bytes[d0 + i * sz + k] = tmp[(n - 1 - i) * sz + k];
         return jv_obj(dst);
@@ -1304,7 +1304,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         if (cnt > n - to) cnt = n - to;
         uint32_t sz = ta_size[ta_type(vm, o)], src = ta_at(vm, o, from), dst = ta_at(vm, o, to);
         vector<uint8_t> tmp;
-        for (uint32_t i = 0; i < cnt * sz; i++) push_back(tmp, vm->bytes[src + i]);
+        for (uint32_t i = 0; i < cnt * sz; i++) push(tmp, vm->bytes[src + i]);
         for (uint32_t i = 0; i < cnt * sz; i++) vm->bytes[dst + i] = tmp[i];
         return thisv;
     }
@@ -1316,7 +1316,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_TYPEDARRAY) {
             vector<char> nm;
             js_str_to_utf8(vm, vm->objs[jv_idx(callee)].c, &nm);
-            push_back(nm, 0);
+            push(nm, 0);
             char what[96];
             snprintf(what, sizeof what, "%%TypedArray%%.prototype.%s", data(nm));
             this_ta(vm, thisv, ta_names_receiver(data(nm)) ? what : 0);
@@ -1329,7 +1329,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             uint32_t name = vm->objs[jv_idx(callee)].c;
             if (name == js_atom_ascii(vm, "findLastIndex")) { const char *q = "findIndexLast"; append_range(w, q, strlen(q)); }
             else js_str_to_utf8(vm, name, &w);
-            push_back(w, 0);
+            push(w, 0);
             return ta_detached(vm, data(w));
         }
         if (argc <= 4) {
@@ -1337,7 +1337,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             return js_call(vm, fn, thisv, av, argc);
         }
         vector<jv> av;
-        for (uint32_t i = 0; i < argc; i++) push_back(av, js_arg(vm, args, argc, i));
+        for (uint32_t i = 0; i < argc; i++) push(av, js_arg(vm, args, argc, i));
         return js_call(vm, fn, thisv, data(av), argc);
     }
     /* ---- DataView ---- */
@@ -1382,7 +1382,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             const char *pre = "DataView.prototype.";
             append_range(nm, pre, strlen(pre));
             js_str_to_utf8(vm, vm->objs[jv_idx(callee)].c, &nm);
-            push_back(nm, 0);
+            push(nm, 0);
             return incompatible(vm, data(nm), thisv);
         }
         /* the element type in the callee's x */
@@ -1429,7 +1429,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
             char m[240], nm[40];
             if (enc >= 0) td_name(enc, nm, sizeof nm);
             else {
-                push_back(b, 0);
+                push(b, 0);
                 snprintf(nm, sizeof nm, "%.39s", data(b));
                 if (len(b) > 40) {
                     snprintf(m, sizeof m, "The \"%.200s\" encoding is not supported", data(b));
@@ -1521,7 +1521,7 @@ jv js_typed_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         vector<char> in;
         if (n) {
             const uint8_t *src = data(vm->bytes) + p;
-            for (uint32_t i = 0; i < n; i++) push_back(in, (char)src[i]);
+            for (uint32_t i = 0; i < n; i++) push(in, (char)src[i]);
         }
         return td_decode(vm, jv_idx(thisv), data(in), n, stream);
     }

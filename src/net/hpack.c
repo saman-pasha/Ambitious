@@ -100,12 +100,12 @@ void hpack_huffman_encode(const uint8_t *s, size_t n, vector<uint8_t> *out) {
         bits += k;
         while (bits >= 8) {
             bits -= 8;
-            push_back(out, (uint8_t)(acc >> bits));
+            push(out, (uint8_t)(acc >> bits));
         }
         acc &= ((uint64_t)1 << bits) - 1;
     }
     /* the last byte filled with ones, EOS's first bits */
-    if (bits) push_back(out, (uint8_t)(acc << (8 - bits) | (0xffu >> bits)));
+    if (bits) push(out, (uint8_t)(acc << (8 - bits) | (0xffu >> bits)));
 }
 
 int hpack_huffman_decode(const uint8_t *s, size_t n, vector<uint8_t> *out) {
@@ -118,7 +118,7 @@ int hpack_huffman_decode(const uint8_t *s, size_t n, vector<uint8_t> *out) {
             if (k >= 5 && code >= hp_first[k] && code - hp_first[k] < hp_count[k]) {
                 uint32_t sym = hp_sym[hp_offset[k] + code - hp_first[k]];
                 if (sym == 256) return 0;
-                push_back(out, (uint8_t)sym);
+                push(out, (uint8_t)sym);
                 code = 0;
                 k = 0;
             } else if (k >= 30) return 0;
@@ -130,16 +130,16 @@ int hpack_huffman_decode(const uint8_t *s, size_t n, vector<uint8_t> *out) {
 void hpack_int_encode(uint32_t v, uint32_t bits, uint8_t flags, vector<uint8_t> *out) {
     uint32_t max = (1u << bits) - 1;
     if (v < max) {
-        push_back(out, (uint8_t)(flags | v));
+        push(out, (uint8_t)(flags | v));
         return;
     }
-    push_back(out, (uint8_t)(flags | max));
+    push(out, (uint8_t)(flags | max));
     v -= max;
     while (v >= 128) {
-        push_back(out, (uint8_t)(v % 128 + 128));
+        push(out, (uint8_t)(v % 128 + 128));
         v /= 128;
     }
-    push_back(out, (uint8_t)v);
+    push(out, (uint8_t)v);
 }
 
 int hpack_int_decode(const uint8_t *in, size_t n, size_t *at, uint32_t bits, uint32_t *v) {
@@ -209,7 +209,7 @@ static void hp_insert(hpack_table *t, const uint8_t *name, size_t nlen, const ui
     hpack_entry e = { (uint32_t)len(t->bytes), (uint32_t)nlen, (uint32_t)vlen };
     append_range(t->bytes, name, nlen);
     append_range(t->bytes, value, vlen);
-    push_back(t->ents, e);
+    push(t->ents, e);
     t->size += need;
 }
 
@@ -219,8 +219,8 @@ static void hp_insert(hpack_table *t, const uint8_t *name, size_t nlen, const ui
 static int hp_field_at(const hpack_table *t, uint32_t idx, vector<uint8_t> *name, vector<uint8_t> *value) {
     if (idx == 0) return 0;
     if (idx <= 61) {
-        append_range(name, hp_static_name[idx - 1], strlen(hp_static_name[idx - 1]));
-        if (value) append_range(value, hp_static_value[idx - 1], strlen(hp_static_value[idx - 1]));
+        append_range(name, (const uint8_t *)hp_static_name[idx - 1], strlen(hp_static_name[idx - 1]));
+        if (value) append_range(value, (const uint8_t *)hp_static_value[idx - 1], strlen(hp_static_value[idx - 1]));
         return 1;
     }
     uint32_t d = idx - 62;
@@ -320,7 +320,7 @@ int hpack_decode(hpack_table *t, const uint8_t *in, size_t n, vector<hpack_field
         append_range(bytes, data(name), len(name));
         f.value = (uint32_t)len(*bytes);
         append_range(bytes, data(value), len(value));
-        push_back(fields, f);
+        push(fields, f);
     }
     if (too) {
         snprintf(why, wcap, "the header list passes %zu bytes", max_list);

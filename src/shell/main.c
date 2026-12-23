@@ -566,8 +566,8 @@ static int cmd_snapshot(const char *path) {
 /* a page's stores, declared in the caller's scope, where each is dropped; and its
    scripts' engine, its host pointed at the stores there (src/script/script.h) */
 #define PAGE_STORES dom_document d; html_parser p; css_style st; layout_tree lt; net_loader nt; a11y_tree ax; \
-    script_runtime sr; js_vm vm; struct js_host hs; SCRIPT_HOST(hs, vm, d, nt, sr); defer(vm) { JS_VM_DROP(vm); } \
-    defer(hs) { SCRIPT_HOST_DROP(hs); } FRAME_STORES(fs, vm, hs); hs.fr = &fs.tab
+    script_runtime sr; js_vm vm; struct js_host hs; SCRIPT_HOST(hs, vm, d, nt, sr); \
+    defer(hs) { css_om_reg_clear(hs.d); } FRAME_STORES(fs, vm, hs); hs.fr = &fs.tab
 #define PAGE_ARGS &d, &p, &st, &lt, &nt, &ax, &sr, &vm, &fs
 /* the virtual time a page's timers run for before it is taken to be at rest, ms */
 #define SCRIPT_HORIZON 10000.0
@@ -580,7 +580,7 @@ static void session_prefs(session *s) {
     session_path(s, "profile.out", out, sizeof out);
     vector<char> text;
     if (keep(s, "prefs", 0, 0, 0, out) != 0 || !read_all(out, &text)) return;
-    push_back(text, 0);
+    push(text, 0);
     const char *t = data(text);
     for (size_t i = 0; t[i];) {
         if (amb_prefs_line(&s->prefs, t + i)) s->prefs.from_profile = 1;
@@ -731,12 +731,12 @@ static double page_horizon(void) {
 static void add_action(const char *kind, const char *arg, const char *text) {
     vector<char> all;
     const char *had = getenv("AMB_ACTIONS");
-    if (had && *had) { append_range(all, had, strlen(had)); push_back(all, '\n'); }
+    if (had && *had) { append_range(all, had, strlen(had)); push(all, '\n'); }
     append_range(all, kind, strlen(kind));
-    push_back(all, '\t');
+    push(all, '\t');
     append_range(all, arg, strlen(arg));
-    if (text) { push_back(all, '\t'); append_range(all, text, strlen(text)); }
-    push_back(all, 0);
+    if (text) { push(all, '\t'); append_range(all, text, strlen(text)); }
+    push(all, 0);
     setenv("AMB_ACTIONS", data(all), 1);
 }
 
@@ -820,7 +820,7 @@ static uint32_t load_page(const session *s, const char *page, dom_document *d, h
     if (keep(s, "denied", site, 0, 0, answer) == 0) {
         vector<char> kinds;
         if (read_all(answer, &kinds)) {
-            push_back(kinds, 0);
+            push(kinds, 0);
             if (strstr(data(kinds), "stylesheet")) denied |= 1u << NET_KIND_STYLESHEET;
             if (strstr(data(kinds), "image")) denied |= 1u << NET_KIND_IMAGE;
             if (strstr(data(kinds), "script")) denied |= 1u << NET_KIND_SCRIPT;
@@ -965,7 +965,6 @@ static int cmd_render(const char *page, const char *png) {
     if (!load_page(&s, page, PAGE_ARGS)) return 2;
     amb_frames_paint(&fs, &st);
     amb_canvas c = {0};
-    defer(c) { AMB_CANVAS_DROP(c); }
     page_paint(&lt, &nt, &c, &s.prefs);
     own FILE *f = fopen(png, "wb");
     if (!f) { fprintf(stderr, "ambitious: cannot write %s\n", png); return 2; }
@@ -1060,11 +1059,9 @@ static int cmd_bench(const char *page, int n) {
         a11y_build(&ax, &d, &st);
         double h = now_ms();
         amb_canvas cv = {0};
-        defer(cv) { AMB_CANVAS_DROP(cv); }
         page_paint(&lt, &nt, &cv, &s.prefs);
         double i = now_ms();
         amb_canvas vw = {0};
-        defer(vw) { AMB_CANVAS_DROP(vw); }
         page_paint_view(&lt, &nt, &vw, 0, VIEW_H, &s.prefs);
         double i2 = now_ms();
         own FILE *nul = fopen("/dev/null", "wb");
@@ -1306,7 +1303,7 @@ static void tab_push(vector<entry_rec> *entries, vector<char> *pool, uint32_t id
     x.title_off = (uint32_t)len(*pool);
     x.title_len = (uint32_t)tl;
     append_range(pool, title, tl);
-    push_back(entries, x);
+    push(entries, x);
 }
 
 /* tab id's history cut after its keep-th page (all of it for 0) */
@@ -1315,18 +1312,18 @@ static void tab_cut(vector<entry_rec> *entries, uint32_t id, uint32_t keep) {
     uint32_t k = 0;
     for (size_t e = 0; e < len(*entries); e++) {
         entry_rec x = at(*entries, e);
-        if (x.tab != id || ++k <= keep) push_back(kept, x);
+        if (x.tab != id || ++k <= keep) push(kept, x);
     }
     clear(*entries);
-    for (size_t e = 0; e < len(kept); e++) push_back(entries, at(kept, e));
+    for (size_t e = 0; e < len(kept); e++) push(entries, at(kept, e));
 }
 
 /* the clicks made in tab id's page, forgotten */
 static void tab_unclick(vector<click_rec> *clicks, uint32_t id) {
     vector<click_rec> kept;
-    for (size_t c = 0; c < len(*clicks); c++) if (at(*clicks, c).tab != id) push_back(kept, at(*clicks, c));
+    for (size_t c = 0; c < len(*clicks); c++) if (at(*clicks, c).tab != id) push(kept, at(*clicks, c));
     clear(*clicks);
-    for (size_t c = 0; c < len(kept); c++) push_back(clicks, at(kept, c));
+    for (size_t c = 0; c < len(kept); c++) push(clicks, at(kept, c));
 }
 
 /* a reasoner's slot no tab holds, or -1 */
@@ -1347,7 +1344,7 @@ static uint32_t tab_open(vector<tab_rec> *tabs, vector<entry_rec> *entries, vect
     uint32_t id = 1;
     for (size_t t = 0; t < len(*tabs); t++) if (at(*tabs, t).id >= id) id = at(*tabs, t).id + 1;
     tab_rec r = { id, (uint32_t)sl, 1 };
-    push_back(tabs, r);
+    push(tabs, r);
     tab_push(entries, pool, id, url, ul, title, tl);
     return (uint32_t)len(*tabs);
 }
@@ -1444,7 +1441,7 @@ static void session_restore(session *s, const char *name, vector<tab_rec> *tabs,
         if (amb_lex_word(t, i, &p, "tab") && amb_lex_char(t, i, &p, '(') && amb_lex_int(t, i, &p, &a) && amb_lex_char(t, i, &p, ',') &&
             amb_lex_int(t, i, &p, &b)) {
             int sl = tab_free_slot(tabs);
-            if (sl >= 0) { tab_rec r = { (uint32_t)a, (uint32_t)sl, (uint32_t)b }; push_back(tabs, r); }
+            if (sl >= 0) { tab_rec r = { (uint32_t)a, (uint32_t)sl, (uint32_t)b }; push(tabs, r); }
             done = 1;
         }
         p = start;
@@ -1594,9 +1591,9 @@ static int session_page(session *s, vector<tab_rec> *tabs, vector<entry_rec> *en
             tab_cut(entries, t.id, 0);
             tab_unclick(clicks, t.id);
             vector<tab_rec> kept;
-            for (size_t q = 0; q < len(*tabs); q++) if (q != (size_t)w - 1) push_back(kept, at(*tabs, q));
+            for (size_t q = 0; q < len(*tabs); q++) if (q != (size_t)w - 1) push(kept, at(*tabs, q));
             clear(*tabs);
-            for (size_t q = 0; q < len(kept); q++) push_back(tabs, at(kept, q));
+            for (size_t q = 0; q < len(kept); q++) push(tabs, at(kept, q));
             printf("closed tab %d; %zu left\n", w, len(*tabs));
             if ((uint32_t)w - 1 < *cur) { (*cur)--; continue; }
             if ((uint32_t)w - 1 > *cur) continue;
@@ -1635,7 +1632,7 @@ static int session_page(session *s, vector<tab_rec> *tabs, vector<entry_rec> *en
             script_settle(&vm);
             click_rec c = { tid, (uint32_t)len(*pool), (uint32_t)strlen(arg) };
             append_range(pool, arg, strlen(arg));
-            push_back(clicks, c);
+            push(clicks, c);
             dirty = 1;
             printf("clicked ");
             print_elem(&d, node_handle(&d, x));
@@ -1776,7 +1773,6 @@ static int cmd_js(const char *file) {
     if (!read_all(file, &src)) { fprintf(stderr, "ambitious: cannot read %s\n", file); return 2; }
     js_vm vm;
     js_init(&vm);
-    defer(vm) { JS_VM_DROP(vm); }
     vm.echo = 1;
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);

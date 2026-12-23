@@ -73,8 +73,7 @@ static int run_page(const char *path, uint32_t first, uint32_t n) {
     js_vm vm;
     struct js_host hs;
     SCRIPT_HOST(hs, vm, d, nt, sr);
-    defer(vm) { JS_VM_DROP(vm); }
-    defer(hs) { SCRIPT_HOST_DROP(hs); }
+    defer(hs) { css_om_reg_clear(hs.d); }
     dom_init(&d, 1);
     html_init(&p, 1);
     net_init(&nt, 1);
@@ -113,7 +112,7 @@ static int run_page(const char *path, uint32_t first, uint32_t n) {
         if (!sr.console[c].live) continue;
         amb_span t = sr.console[c].text;
         append_range(got, text_ptr(&sr, t), t.len);
-        push_back(got, '\n');
+        push(got, '\n');
         lines++;
     }
     for (uint32_t e = 1; e < sr.error_len; e++) {
@@ -121,7 +120,7 @@ static int run_page(const char *path, uint32_t first, uint32_t n) {
         amb_span t = sr.error[e].message;
         append_range(got, "error: ", 7);
         append_range(got, text_ptr(&sr, t), t.len);
-        push_back(got, '\n');
+        push(got, '\n');
         lines++;
     }
     /* the page's name: its path's last part (an index: a pointer a function returns, kept, is

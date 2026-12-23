@@ -26,7 +26,7 @@ static uint32_t js_str_push(js_vm *vm, js_str s) {
         vm->strs[i] = s;
         return i;
     }
-    push_back(vm->strs, s);
+    push(vm->strs, s);
     return (uint32_t)(len(vm->strs) - 1);
 }
 
@@ -61,9 +61,9 @@ uint32_t js_str_utf8(js_vm *vm, const char *p, size_t n) {
             if (cp < 0x10000 || cp > 0x10FFFF) cp = 0xFFFD;
         }
         if (cp >= 0x10000) {
-            push_back(vm->units, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10)));
-            push_back(vm->units, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF)));
-        } else push_back(vm->units, (uint16_t)cp);
+            push(vm->units, (uint16_t)(0xD800 + ((cp - 0x10000) >> 10)));
+            push(vm->units, (uint16_t)(0xDC00 + ((cp - 0x10000) & 0x3FF)));
+        } else push(vm->units, (uint16_t)cp);
         i += k;
     }
     s.len = (uint32_t)(len(vm->units) - s.off);
@@ -79,13 +79,13 @@ void js_str_flatten(js_vm *vm, uint32_t s) {
     uint32_t off = (uint32_t)len(vm->units), at = off;
     resize(vm->units, (size_t)off + vm->strs[s].len, 0);
     vector<uint32_t> st;
-    push_back(st, s);
+    push(st, s);
     while (len(st)) {
         uint32_t x = back(st);
-        pop_back(st);
+        pop(st);
         if (vm->strs[x].rope) {
-            push_back(st, vm->strs[x].right);
-            push_back(st, vm->strs[x].left);
+            push(st, vm->strs[x].right);
+            push(st, vm->strs[x].left);
             continue;
         }
         uint32_t o = vm->strs[x].off, n = vm->strs[x].len;
@@ -107,21 +107,21 @@ static uint32_t js_str_rope_piece(js_vm *vm, uint32_t s, uint32_t from, uint32_t
     /* the leaves in order, each subtree wholly before from or after to passed over by its length */
     vector<uint32_t> st;
     vector<uint32_t> base;
-    push_back(st, s);
-    push_back(base, 0);
+    push(st, s);
+    push(base, 0);
     uint32_t w = 0;
     while (len(st) && w < to - from) {
         uint32_t x = back(st), b = back(base);
-        pop_back(st);
-        pop_back(base);
+        pop(st);
+        pop(base);
         uint32_t n = vm->strs[x].len;
         if (b + n <= from || b >= to) continue;
         if (vm->strs[x].rope) {
             uint32_t l = vm->strs[x].left;
-            push_back(st, vm->strs[x].right);
-            push_back(base, b + vm->strs[l].len);
-            push_back(st, l);
-            push_back(base, b);
+            push(st, vm->strs[x].right);
+            push(base, b + vm->strs[l].len);
+            push(st, l);
+            push(base, b);
             continue;
         }
         uint32_t a0 = from > b ? from - b : 0, a1 = to - b < n ? to - b : n, o = vm->strs[x].off;
@@ -234,17 +234,17 @@ void js_str_to_utf8(js_vm *vm, uint32_t s, vector<char> *out) {
             c = 0x10000 + ((c - 0xD800) << 10) + (vm->units[o + i + 1] - 0xDC00u);
             i++;
         } else if (c >= 0xD800 && c <= 0xDFFF) c = 0xFFFD;
-        if (c < 0x80) push_back(out, (char)c);
-        else if (c < 0x800) { push_back(out, (char)(0xC0 | c >> 6)); push_back(out, (char)(0x80 | (c & 0x3F))); }
+        if (c < 0x80) push(out, (char)c);
+        else if (c < 0x800) { push(out, (char)(0xC0 | c >> 6)); push(out, (char)(0x80 | (c & 0x3F))); }
         else if (c < 0x10000) {
-            push_back(out, (char)(0xE0 | c >> 12));
-            push_back(out, (char)(0x80 | (c >> 6 & 0x3F)));
-            push_back(out, (char)(0x80 | (c & 0x3F)));
+            push(out, (char)(0xE0 | c >> 12));
+            push(out, (char)(0x80 | (c >> 6 & 0x3F)));
+            push(out, (char)(0x80 | (c & 0x3F)));
         } else {
-            push_back(out, (char)(0xF0 | c >> 18));
-            push_back(out, (char)(0x80 | (c >> 12 & 0x3F)));
-            push_back(out, (char)(0x80 | (c >> 6 & 0x3F)));
-            push_back(out, (char)(0x80 | (c & 0x3F)));
+            push(out, (char)(0xF0 | c >> 18));
+            push(out, (char)(0x80 | (c >> 12 & 0x3F)));
+            push(out, (char)(0x80 | (c >> 6 & 0x3F)));
+            push(out, (char)(0x80 | (c & 0x3F)));
         }
     }
 }
@@ -311,9 +311,9 @@ int js_atom_index(js_vm *vm, uint32_t atom, uint32_t *index) {
 
 /* same: the newest entry of s's key in its parent's chain (0: none) */
 static uint32_t js_shape_push(js_vm *vm, js_shape s, uint32_t same) {
-    push_back(vm->shapes, s);
-    push_back(vm->shape_tid, 0);
-    push_back(vm->shape_same, same);
+    push(vm->shapes, s);
+    push(vm->shape_tid, 0);
+    push(vm->shape_same, same);
     return (uint32_t)(len(vm->shapes) - 1);
 }
 
@@ -414,10 +414,10 @@ static void js_tab_room(js_vm *vm) {
     if ((size_t)(vm->nstab + 1) * 2 <= len(vm->stab)) return;
     size_t cap = len(vm->stab) ? len(vm->stab) * 2 : 1024;
     vector<js_skey> old;
-    for (size_t i = 0; i < len(vm->stab); i++) if (vm->stab[i].tid) push_back(old, vm->stab[i]);
+    for (size_t i = 0; i < len(vm->stab); i++) if (vm->stab[i].tid) push(old, vm->stab[i]);
     clear(vm->stab);
     js_skey z = { 0, 0, 0 };
-    for (size_t i = 0; i < cap; i++) push_back(vm->stab, z);
+    for (size_t i = 0; i < cap; i++) push(vm->stab, z);
     for (size_t i = 0; i < len(old); i++) {
         js_skey k = old[i];
         size_t j = js_tab_slot(vm, k.tid, k.atom);
@@ -469,7 +469,7 @@ static uint32_t js_tab_of(js_vm *vm, uint32_t sh) {
         t = vm->shape_tid[a];
         vm->shape_tid[a] = 0;
         vm->shape_tid[sh] = t;
-        push_back(vm->tab_shapes, sh);
+        push(vm->tab_shapes, sh);
         for (uint32_t k = n; k > 0; k--) {
             uint32_t x = path[k - 1];
             js_tab_put(vm, t, vm->shapes[x].atom, x, 0);
@@ -478,7 +478,7 @@ static uint32_t js_tab_of(js_vm *vm, uint32_t sh) {
     }
     t = ++vm->ntabs;
     vm->shape_tid[sh] = t;
-    push_back(vm->tab_shapes, sh);
+    push(vm->tab_shapes, sh);
     for (uint32_t x = sh; x && vm->shapes[x].count; x = vm->shapes[x].parent) js_tab_put(vm, t, vm->shapes[x].atom, x, 1);
     return t;
 }
@@ -540,7 +540,7 @@ uint32_t js_obj_new(js_vm *vm, uint32_t kind, uint32_t proto) {
         vm->objs[i] = o;
         return i;
     }
-    push_back(vm->objs, o);
+    push(vm->objs, o);
     return (uint32_t)(len(vm->objs) - 1);
 }
 
@@ -717,7 +717,7 @@ static void js_shape_trim(js_vm *vm, uint32_t o) {
     }
     vm->shape_tid[from] = 0;
     vm->shape_tid[sh] = t;
-    push_back(vm->tab_shapes, sh);
+    push(vm->tab_shapes, sh);
 }
 
 int js_delete(js_vm *vm, uint32_t o, uint32_t atom) {
@@ -889,14 +889,14 @@ void js_value_name(js_vm *vm, jv v, vector<char> *out) {
         js_put(out, " \"");
         js_str_to_utf8(vm, n > 100 ? js_str_sub(vm, s, 0, 100) : s, out);
         if (n > 100) js_put(out, "<...>");
-        push_back(*out, '"');
+        push(*out, '"');
     } else if (v == JV_NULL) js_put(out, " null");
     else if (v == JV_TRUE) js_put(out, " true");
     else if (v == JV_FALSE) js_put(out, " false");
     else if (jv_is_num(v)) {
         char b[64];
         js_num_format(jv_dbl(v), b, sizeof b);
-        push_back(*out, ' ');
+        push(*out, ' ');
         js_put(out, b);
     }
 }
@@ -981,7 +981,7 @@ void js_value_text(js_vm *vm, jv v, vector<char> *out) {
         uint32_t cn = 0;
         if (jv_is_obj(c) && vm->objs[jv_idx(c)].kind == JK_CLOSURE) cn = vm->funcs[vm->objs[jv_idx(c)].a].name;
         else if (jv_is_obj(c) && vm->objs[jv_idx(c)].kind == JK_NATIVE) cn = vm->objs[jv_idx(c)].c;
-        if (cn && vm->strs[cn].len) { js_put(out, "#<"); js_str_to_utf8(vm, cn, out); push_back(*out, '>'); return; }
+        if (cn && vm->strs[cn].len) { js_put(out, "#<"); js_str_to_utf8(vm, cn, out); push(*out, '>'); return; }
     }
     /* else [object its tag], or its kind's class */
     jv tag = k == JK_PROXY ? JV_UNDEF : js_data_prop(vm, o, JS_SYM_KEY | JSYM_TO_STRING_TAG);
@@ -995,7 +995,7 @@ void js_value_text(js_vm *vm, jv v, vector<char> *out) {
                      k == JK_BOOLEAN ? "Boolean" : k == JK_NUMBER ? "Number" : k == JK_STRING ? "String" :
                      k == JK_MAP ? (weak ? "WeakMap" : "Map") : k == JK_SET ? (weak ? "WeakSet" : "Set") : k == JK_ARRAYBUFFER ? "ArrayBuffer" :
                      k == JK_ERROR ? "Error" : "Object");
-    push_back(*out, ']');
+    push(*out, ']');
 }
 
 /* an iterator's next gave no object: "Iterator result 5 is not an object" */
@@ -1175,7 +1175,7 @@ static jv js_destructure_error(js_vm *vm, js_site s, jv v, uint32_t key) {
         js_str_to_utf8(vm, js_key_name(vm, key), &m);
         js_put(&m, "' of ");
     }
-    push_back(m, '\'');
+    push(m, '\'');
     append_range(m, data(name), len(name));
     js_put(&m, v == JV_NULL ? "' as it is null." : "' as it is undefined.");
     return js_throw_chars(vm, vm->type_error_proto, &m);
@@ -1205,7 +1205,7 @@ int js_truthy(js_vm *vm, jv v) {
 
 uint32_t js_sym_new(js_vm *vm, uint32_t desc) {
     js_sym y = { desc, 0 };
-    push_back(vm->syms, y);
+    push(vm->syms, y);
     return (uint32_t)(len(vm->syms) - 1);
 }
 uint32_t js_sym_text(js_vm *vm, uint32_t sym) {
@@ -2062,14 +2062,14 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
     /* the shape's entries, newest first: collected, then reversed. The integer keys come
        first, ascending (index << 32 | atom, sorted), then the names as they were added */
     vector<uint32_t> es;
-    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push_back(es, x);
+    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push(es, x);
     vector<uint64_t> ix;
     for (size_t q = len(es); q > 0; q--) {
         uint32_t e = at(es, q - 1);
         if (vm->slots[vm->objs[o].slots + vm->shapes[e].slot] == JV_HOLE) continue;
         if (enumerable_only && (vm->shapes[e].flags & JS_SHAPE_HIDDEN)) continue;
         uint32_t i;
-        if (js_atom_index(vm, vm->shapes[e].atom, &i)) push_back(ix, (uint64_t)i << 32 | vm->shapes[e].atom);
+        if (js_atom_index(vm, vm->shapes[e].atom, &i)) push(ix, (uint64_t)i << 32 | vm->shapes[e].atom);
     }
     /* the exotic objects' own indices, before the shape's: an array's (an arguments
        object's) dense elements, merged in order with those its shape keeps */
@@ -2078,7 +2078,7 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
     else if (k == JK_STRING) n = vm->strs[jv_idx(vm->objs[o].x)].len;
     else if (k == JK_ARRAY || k == JK_ARGUMENTS) { st = k == JK_ARGUMENTS ? vm->objs[o].a : o; n = vm->objs[st].b; }
     if (len(ix) && n) {
-        for (uint32_t i = 0; i < n; i++) if (!st || vm->slots[vm->objs[st].a + i] != JV_HOLE) push_back(ix, (uint64_t)i << 32);
+        for (uint32_t i = 0; i < n; i++) if (!st || vm->slots[vm->objs[st].a + i] != JV_HOLE) push(ix, (uint64_t)i << 32);
     } else
         for (uint32_t i = 0; i < n; i++) if (!st || vm->slots[vm->objs[st].a + i] != JV_HOLE) js_array_push(vm, arr, jv_str(js_num_to_str(vm, (double)i)));
     js_sort_u64(&ix);
@@ -2118,7 +2118,7 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
 void js_own_symbols(js_vm *vm, uint32_t o, uint32_t arr) {
     if (vm->objs[o].kind == JK_PROXY) { js_proxy_own_keys(vm, o, 0, 1, 0, arr); return; }
     vector<uint32_t> es;
-    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push_back(es, x);
+    for (uint32_t x = vm->objs[o].shape; x && vm->shapes[x].count; x = vm->shapes[x].parent) push(es, x);
     for (size_t q = len(es); q > 0; q--) {
         uint32_t e = at(es, q - 1);
         if (vm->slots[vm->objs[o].slots + vm->shapes[e].slot] == JV_HOLE) continue;
@@ -2366,7 +2366,7 @@ static int js_strset_put(js_vm *vm, vector<uint32_t> *set, size_t *n, uint32_t s
     if ((*n + 1) * 2 > len(*set)) {
         size_t cap = len(*set) ? len(*set) * 2 : 64;
         vector<uint32_t> old;
-        for (size_t i = 0; i < len(*set); i++) if ((*set)[i]) push_back(old, (*set)[i]);
+        for (size_t i = 0; i < len(*set); i++) if ((*set)[i]) push(old, (*set)[i]);
         clear(*set);
         resize(*set, cap, 0);
         for (size_t i = 0; i < len(old); i++) {
@@ -2919,8 +2919,8 @@ static int js_enter(js_vm *vm, uint32_t c, jv thisv, uint32_t argc, jv newt, uin
 static jv js_call_bound(js_vm *vm, uint32_t b, uint32_t args, uint32_t argc, jv newt, int construct) {
     uint32_t n = vm->objs[b].c;
     vector<jv> all;
-    for (uint32_t i = 0; i < n; i++) push_back(all, vm->slots[vm->objs[b].b + i]);
-    for (uint32_t i = 0; i < argc; i++) push_back(all, vm->stack[args + i]);
+    for (uint32_t i = 0; i < n; i++) push(all, vm->slots[vm->objs[b].b + i]);
+    for (uint32_t i = 0; i < argc; i++) push(all, vm->stack[args + i]);
     jv target = jv_obj(vm->objs[b].a);
     if (construct) return js_construct(vm, target, data(all), (uint32_t)len(all), newt == jv_obj(b) ? target : newt);
     return js_call(vm, target, vm->objs[b].x, data(all), (uint32_t)len(all));
@@ -3991,7 +3991,10 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             uint32_t from = RD16(pc);
             pc += 2;
             uint32_t args = frames[fi].args, r = js_array_new(vm, 0); RELOAD();
-            for (uint32_t i = from; args && i < objs[args].b; i++) js_array_push(vm, r, js_array_get(vm, args, i)); RELOAD();
+            /* the count taken once: the borrow checker holds objs dead past a push */
+            uint32_t nargs = args ? objs[args].b : 0;
+            for (uint32_t i = from; i < nargs; i++) js_array_push(vm, r, js_array_get(vm, args, i));
+            RELOAD();
             stack[sp++] = jv_obj(r);
             break;
         }
@@ -4785,10 +4788,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
         }
         case OP_NOP: goto next;
         /* every byte has its case (no default): the switch's jump has no range check */
-        OP_UNUSED8(OP_NOPS) OP_UNUSED8(OP_NOPS + 8) OP_UNUSED8(OP_NOPS + 16) OP_UNUSED8(OP_NOPS + 24)
-        OP_UNUSED8(OP_NOPS + 32) OP_UNUSED8(OP_NOPS + 40) OP_UNUSED8(OP_NOPS + 48) OP_UNUSED8(OP_NOPS + 56)
-        OP_UNUSED8(OP_NOPS + 64) OP_UNUSED8(OP_NOPS + 72) OP_UNUSED8(OP_NOPS + 80) OP_UNUSED8(OP_NOPS + 88)
-        OP_UNUSED8(OP_NOPS + 96) OP_UNUSED8(OP_NOPS + 104) OP_UNUSED8(OP_NOPS + 112) OP_UNUSED8(OP_NOPS + 120) {
+        case OP_NOPS ... 255: {
             SYNC();
             js_throw_msg(vm, vm->syntax_error_proto, "the engine met an opcode it does not know"); RELOAD();
             break;
@@ -4880,7 +4880,7 @@ void js_init(js_vm *vm) {
 void js_setup(js_vm *vm) {
     js_str dummy;
     memset(&dummy, 0, sizeof dummy);
-    push_back(vm->strs, dummy);
+    push(vm->strs, dummy);
     resize(vm->atom_slots, 1024);
     for (uint32_t i = 1; i < A_NATOMS; i++) {
         uint32_t s = js_str_utf8(vm, js_atom_names[i], strlen(js_atom_names[i]));
@@ -4895,26 +4895,26 @@ void js_setup(js_vm *vm) {
         "Symbol.split", "Symbol.toPrimitive", "Symbol.toStringTag", "Symbol.unscopables" };
     for (uint32_t i = 0; i < JSYM_N; i++) {
         js_sym y = { i ? js_str_ascii(vm, wk[i]) : 0, 0 };
-        push_back(vm->syms, y);
+        push(vm->syms, y);
     }
     js_shape s0 = { 0, 0, 0, 0, 0, 0 };
-    push_back(vm->shapes, s0);
-    push_back(vm->shape_tid, 0);
-    push_back(vm->shape_same, 0);
+    push(vm->shapes, s0);
+    push(vm->shape_tid, 0);
+    push(vm->shape_same, 0);
     resize(vm->roots, 64);
     resize(vm->trans, 1024);
     resize(vm->lookup, 3 * 4096);
     js_obj o0;
     memset(&o0, 0, sizeof o0);
-    push_back(vm->objs, o0);
-    push_back(vm->slots, JV_UNDEF);
+    push(vm->objs, o0);
+    push(vm->slots, JV_UNDEF);
     js_ic ic0 = { 0, 0, 0, 0 };
-    push_back(vm->ics, ic0);
+    push(vm->ics, ic0);
     js_func f0;
     memset(&f0, 0, sizeof f0);
-    push_back(vm->funcs, f0);
-    push_back(vm->code, (uint8_t)OP_NOP);
-    push_back(vm->consts, JV_UNDEF);
+    push(vm->funcs, f0);
+    push(vm->code, (uint8_t)OP_NOP);
+    push(vm->consts, JV_UNDEF);
     resize(vm->stack, JS_STACK_START);
     resize(vm->frames, 256);
     resize(vm->handlers, 4096);
@@ -4952,7 +4952,7 @@ jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t h
         }
         if (len(vm->eval_cache) >= JS_EVAL_CACHE_MAX) clear(vm->eval_cache);
         js_evalcache c = { (uint32_t)mode, site, src, func };
-        push_back(vm->eval_cache, c);
+        push(vm->eval_cache, c);
     }
     uint32_t c = js_closure_new(vm, func, env, thisv);
     vm->objs[c].c = home;

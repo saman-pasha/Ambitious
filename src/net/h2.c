@@ -46,18 +46,18 @@ static const uint32_t h2_weights[5] = { 256, 220, 183, 147, 110 };
 
 static uint32_t h2_get32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 static void h2_put32(vector<uint8_t> *o, uint32_t v) {
-    push_back(o, (uint8_t)(v >> 24));
-    push_back(o, (uint8_t)(v >> 16));
-    push_back(o, (uint8_t)(v >> 8));
-    push_back(o, (uint8_t)v);
+    push(o, (uint8_t)(v >> 24));
+    push(o, (uint8_t)(v >> 16));
+    push(o, (uint8_t)(v >> 8));
+    push(o, (uint8_t)v);
 }
 /* a frame's header (4.1) */
 static void h2_head(vector<uint8_t> *o, uint32_t len, uint32_t type, uint32_t flags, uint32_t stream) {
-    push_back(o, (uint8_t)(len >> 16));
-    push_back(o, (uint8_t)(len >> 8));
-    push_back(o, (uint8_t)len);
-    push_back(o, (uint8_t)type);
-    push_back(o, (uint8_t)flags);
+    push(o, (uint8_t)(len >> 16));
+    push(o, (uint8_t)(len >> 8));
+    push(o, (uint8_t)len);
+    push(o, (uint8_t)type);
+    push(o, (uint8_t)flags);
     h2_put32(o, stream & 0x7fffffffu);
 }
 /* an error code's name */
@@ -100,12 +100,12 @@ void h2_start(h2_conn *c, vector<uint8_t> *out) {
     c->goaway_last = 0x7fffffffu;
     c->dead = 0;
     static const char preface[] = "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n";
-    append_range(out, preface, 24);
+    append_range(out, (const uint8_t *)preface, 24);
     static const uint32_t settings[8] = { 1, H2_OUR_TABLE, 2, 0, 4, H2_OUR_WINDOW, 6, H2_OUR_HEADER_LIST };
     h2_head(out, 24, H2_SETTINGS, 0, 0);
     for (int k = 0; k < 8; k += 2) {
-        push_back(out, (uint8_t)(settings[k] >> 8));
-        push_back(out, (uint8_t)settings[k]);
+        push(out, (uint8_t)(settings[k] >> 8));
+        push(out, (uint8_t)settings[k]);
         h2_put32(out, settings[k + 1]);
     }
     h2_head(out, 4, H2_WINDOW_UPDATE, 0, 0);
@@ -128,7 +128,7 @@ uint32_t h2_request(h2_conn *c, const hpack_field *f, size_t nf, const uint8_t *
     uint32_t flags = H2_PRIORITY_FLAG | (end_stream ? H2_END_STREAM : 0) | (first == n ? H2_END_HEADERS : 0);
     h2_head(out, (uint32_t)(5 + first), H2_HEADERS, flags, id);
     h2_put32(out, parent | 0x80000000u);
-    push_back(out, (uint8_t)(h2_weights[priority] - 1));
+    push(out, (uint8_t)(h2_weights[priority] - 1));
     append_range(out, data(block), first);
     for (size_t at = first; at < n;) {
         size_t k = n - at < c->peer_frame ? n - at : c->peer_frame;
@@ -143,7 +143,7 @@ uint32_t h2_request(h2_conn *c, const hpack_field *f, size_t nf, const uint8_t *
     s.sent_end = (uint32_t)(end_stream != 0);
     s.send_window = c->peer_window;
     s.recv_window = H2_OUR_WINDOW;
-    push_back(c->streams, s);
+    push(c->streams, s);
     return id;
 }
 

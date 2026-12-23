@@ -117,8 +117,8 @@ static uint32_t so_par(const vector<uint32_t> *keys, const vector<uint32_t> *val
 }
 static void so_par_set(vector<uint32_t> *keys, vector<uint32_t> *vals, uint32_t x, uint32_t p) {
     for (size_t i = len(*keys); i > 0; i--) if ((*keys)[i - 1] == x) { (*vals)[i - 1] = p; return; }
-    push_back(*keys, x);
-    push_back(*vals, p);
+    push(*keys, x);
+    push(*vals, p);
 }
 /* a removed child given transient registrations: each of its old parent's inclusive
    ancestors' with subtree, the ancestors as they were (DOM 4.2.3, remove) */
@@ -134,7 +134,7 @@ static void so_transient(struct js_host *h, const vector<uint32_t> *keys, const 
             t.gen = d->node[child].gen;
             t.transient = 1;
             t.source = (uint32_t)i + 1;
-            push_back(h->mregs, t);
+            push(h->mregs, t);
             h->mreg_live++;
         }
 }
@@ -153,7 +153,7 @@ static int so_queue(struct js_host *h, const vector<uint32_t> *keys, const vecto
             int want = (g->type == SO_T_ATTR && (r.opts & SO_ATTR_OLD)) || (g->type == SO_T_DATA && (r.opts & SO_DATA_OLD));
             size_t at = len(io);
             for (size_t q = 0; q < len(io); q++) if (io[q] == r.mo) at = q;
-            if (at == len(io)) { push_back(io, r.mo); push_back(iold, (uint32_t)want); }
+            if (at == len(io)) { push(io, r.mo); push(iold, (uint32_t)want); }
             else if (want) iold[at] = 1;
         }
     for (size_t q = 0; q < len(io); q++) {
@@ -175,12 +175,12 @@ static int so_queue(struct js_host *h, const vector<uint32_t> *keys, const vecto
         for (size_t m = 0; m < len(*gn); m += 2) {
             if ((*gn)[m] != gi) continue;
             uint32_t x = (*gn)[m + 1] & 0x7FFFFFFFu;
-            push_back(h->mnodes, (*gn)[m + 1]);
-            push_back(h->mnodes, d->node[x].gen);
+            push(h->mnodes, (*gn)[m + 1]);
+            push(h->mnodes, d->node[x].gen);
         }
         rec.nlen = (uint32_t)len(h->mnodes) - rec.noff;
         rec.live = 1;
-        push_back(h->mrecs, rec);
+        push(h->mrecs, rec);
     }
     return len(io) > 0;
 }
@@ -220,7 +220,7 @@ void script_observe_flush(js_vm *vm) {
                 ng.target = e.target;
                 ng.prev = dt.prev;
                 ng.pgen = dt.prev ? d->node[dt.prev].gen : 0;
-                push_back(gs, ng);
+                push(gs, ng);
                 g = len(gs) - 1;
             }
             gs[g].next = dt.next;
@@ -228,8 +228,8 @@ void script_observe_flush(js_vm *vm) {
             gs[g].order = (uint32_t)i;
             if (rem) gs[g].nrem++;
             else gs[g].nadd++;
-            push_back(gn, (uint32_t)g);
-            push_back(gn, e.other | (rem ? 0x80000000u : 0));
+            push(gn, (uint32_t)g);
+            push(gn, e.other | (rem ? 0x80000000u : 0));
         } else if (op == DOM_OP_SET_ATTRIBUTE || op == DOM_OP_SET_ATTRIBUTE_NS || op == DOM_OP_REMOVE_ATTRIBUTE || op == DOM_OP_SET_DATA) {
             sh_mgroup ng;
             memset(&ng, 0, sizeof ng);
@@ -241,7 +241,7 @@ void script_observe_flush(js_vm *vm) {
             ng.had = dt.had;
             ng.old = dt.old;
             ng.order = (uint32_t)i;
-            push_back(gs, ng);
+            push(gs, ng);
         }
     }
     /* the moved nodes' parents as they were when the call began: the log undone */
@@ -255,7 +255,7 @@ void script_observe_flush(js_vm *vm) {
        to the observers as the tree was at its last change, each removal giving its child
        the transient registrations of the subtree it left */
     vector<uint32_t> order;
-    for (size_t g = 0; g < len(gs); g++) push_back(order, (uint32_t)g);
+    for (size_t g = 0; g < len(gs); g++) push(order, (uint32_t)g);
     for (size_t a = 1; a < len(order); a++)
         for (size_t b = a; b > 0 && gs[order[b - 1]].order > gs[order[b]].order; b--) {
             uint32_t t = order[b];
@@ -408,7 +408,7 @@ static jv so_observe(js_vm *vm, uint32_t mo, jv target, jv opts) {
             vector<char> one;
             if (!sh_utf8(vm, v, &one)) return JV_HOLE;
             append_range(names, data(one), len(one));
-            push_back(names, 0);
+            push(names, 0);
         }
     }
     /* the standard's rules: an old value or a filter asks for attributes, an old value for
@@ -465,7 +465,7 @@ static jv so_observe(js_vm *vm, uint32_t mo, jv target, jv opts) {
         r.foff = foff;
         r.flen = (uint32_t)len(names);
         r.live = 1;
-        push_back(h->mregs, r);
+        push(h->mregs, r);
         h->mreg_live++;
     }
     /* the reasoner's record of it */
@@ -506,7 +506,7 @@ jv script_observe_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
         script_observer_h rh = observer_new(h->rt);
         h->rt->observer[rh.index].run = vm->cur_run;
         mo.rec = rh.index;
-        push_back(h->mos, mo);
+        push(h->mos, mo);
         vm->objs[o].a = (uint32_t)len(h->mos);
         /* the callback kept: the observer object holds it */
         js_define(vm, o, so_atom(vm, "\001callback"), a0, JS_SHAPE_HIDDEN);
@@ -536,10 +536,10 @@ jv script_observe_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
 void script_observe_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
     for (size_t i = 0; i < len(h->mos); i++) {
-        if (h->mos[i].obj) push_back(*out, jv_obj(h->mos[i].obj));
-        if (h->mos[i].fn) push_back(*out, jv_obj(h->mos[i].fn));
+        if (h->mos[i].obj) push(*out, jv_obj(h->mos[i].obj));
+        if (h->mos[i].fn) push(*out, jv_obj(h->mos[i].fn));
     }
-    if (h->mo_fn) push_back(*out, jv_obj(h->mo_fn));
+    if (h->mo_fn) push(*out, jv_obj(h->mo_fn));
 }
 
 void script_observe_setup(js_vm *vm) {

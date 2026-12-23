@@ -203,7 +203,7 @@ static void sc_set_state(struct js_host *h, uint32_t x, uint32_t def, uint32_t s
         memset(&e, 0, sizeof e);
         e.node = x;
         e.gen = d->node[x].gen;
-        push_back(h->cels, e);
+        push(h->cels, e);
         if (x >= len(h->cmap)) resize(h->cmap, (size_t)d->node_len + 64, 0u);
         h->cmap[x] = (uint32_t)len(h->cels);
         k = h->cmap[x];
@@ -255,7 +255,7 @@ static void sc_set_is(struct js_host *h, uint32_t x, const char *s, size_t n) {
         memset(&e, 0, sizeof e);
         e.node = x;
         e.gen = d->node[x].gen;
-        push_back(h->cels, e);
+        push(h->cels, e);
         if (x >= len(h->cmap)) resize(h->cmap, (size_t)d->node_len + 64, 0u);
         h->cmap[x] = (uint32_t)len(h->cels);
         k = h->cmap[x];
@@ -345,7 +345,7 @@ static void sc_ifaces_on(js_vm *vm) {
     h->ifaces_on = 1;
     uint32_t elem = h->protos[HP_ELEMENT], hef = h->hef, g = vm->global;
     clear(h->iface);
-    for (int i = 0; i <= SC_IFACES; i++) push_back(h->iface, js_obj_new(vm, JK_PLAIN, elem));
+    for (int i = 0; i <= SC_IFACES; i++) push(h->iface, js_obj_new(vm, JK_PLAIN, elem));
     uint32_t ia = sc_atom(vm, "\001iface");
     for (int i = 0; i <= SC_IFACES; i++) {
         uint32_t ip = h->iface[(size_t)i], at = sc_atom(vm, i < SC_IFACES ? sc_iface_names[2 * i] : "HTMLUnknownElement");
@@ -354,7 +354,7 @@ static void sc_ifaces_on(js_vm *vm) {
         js_define(vm, f, A_PROTOTYPE, jv_obj(ip), JS_SHAPE_PROTO);
         js_define(vm, ip, A_CONSTRUCTOR, jv_obj(f), JS_SHAPE_HIDDEN);
         js_define(vm, f, ia, jv_num(i), JS_SHAPE_HIDDEN);
-        push_back(h->iface, f);
+        push(h->iface, f);
         /* the global's own, but where a script made one of that name first */
         uint32_t e = js_shape_find(vm, vm->objs[g].shape, at);
         if (!e || vm->slots[vm->objs[g].slots + vm->shapes[e].slot] == JV_HOLE) js_define(vm, g, at, jv_obj(f), JS_SHAPE_HIDDEN);
@@ -464,12 +464,12 @@ static void sc_upgrade(js_vm *vm, uint32_t x, uint32_t def) {
     if (st == SC_CUSTOM || st == SC_FAILED) return;
     sc_set_state(h, x, def, SC_FAILED);
     sh_cdef c = h->cdefs[def - 1];
-    push_back(h->cstack, x);
+    push(h->cstack, x);
     uint32_t saved = vm->cur_run;
     vm->cur_run = c.run;
     jv r = js_construct(vm, jv_obj(c.ctor), 0, 0, jv_obj(c.ctor));
     vm->cur_run = saved;
-    pop_back(h->cstack);
+    pop(h->cstack);
     if (vm->throwing) { sc_report(vm); return; }
     if (r != sh_wrap(vm, x)) {
         js_throw_msg(vm, vm->type_error_proto, "Failed to construct 'CustomElement': The result must implement HTMLElement interface");
@@ -495,7 +495,7 @@ static void sc_upgrade_in(js_vm *vm, uint32_t scope, uint32_t def) {
     vector<uint32_t> xs;
     for (uint32_t x = scope; x; x = sc_next(d, x, scope)) {
         if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML) continue;
-        if (sc_def_for(h, x) == def) push_back(xs, x);
+        if (sc_def_for(h, x) == def) push(xs, x);
     }
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) sc_upgrade(vm, xs[i], def);
 }
@@ -505,7 +505,7 @@ static void sc_inserted(js_vm *vm, uint32_t c) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     vector<uint32_t> xs;
-    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push_back(xs, x);
+    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         uint32_t x = xs[i];
         if (!d->node[x].live) continue;
@@ -520,10 +520,11 @@ static void sc_removed(js_vm *vm, uint32_t c) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     vector<uint32_t> xs;
-    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) push_back(xs, x);
+    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) push(xs, x);
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) sc_disconnected_cb(vm, xs[i]);
 }
 
+static void sc_face_check(js_vm *vm);
 /* the reactions to the DOM's changes since they were last read (the end of a call into the
    host): connected, disconnected, attribute changed; the log read on as callbacks change it */
 void script_custom_flush(js_vm *vm) {
@@ -669,7 +670,7 @@ static jv sc_define(js_vm *vm, jv name, jv ctor, jv opts) {
                 vector<char> one;
                 if (!sh_utf8(vm, js_array_get(vm, jv_idx(oa), i), &one)) return JV_HOLE;
                 append_range(obs, data(one), len(one));
-                push_back(obs, 0);
+                push(obs, 0);
                 nobs++;
             }
         }
@@ -716,7 +717,7 @@ static jv sc_define(js_vm *vm, jv name, jv ctor, jv opts) {
     h->rt->definition[dh.index].attribute_changed = (uint8_t)(c.attr_changed != 0);
     c.rec = dh.index;
     /* the callbacks keep: the constructor's object holds them as the prototype does */
-    push_back(h->cdefs, c);
+    push(h->cdefs, c);
     uint32_t def = (uint32_t)len(h->cdefs);
     /* the DOM's changes read from here, their details kept for the attributes' old values */
     if (def == 1) {
@@ -851,7 +852,7 @@ void script_custom_reset(js_vm *vm, uint32_t form) {
     if (!len(h->cdefs)) return;
     const dom_document *d = h->d;
     vector<uint32_t> xs;
-    for (uint32_t x = 1; x; x = sc_next(d, x, 1)) if (script_custom_face(h, x) && form_owner(d, x) == form) push_back(xs, x);
+    for (uint32_t x = 1; x; x = sc_next(d, x, 1)) if (script_custom_face(h, x) && form_owner(d, x) == form) push(xs, x);
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         sh_cel e;
         if (!sc_face_cel(h, xs[i], &e)) continue;
@@ -934,7 +935,7 @@ static void sc_assigned(const dom_document *d, uint32_t slot, int flatten, int e
     for (uint32_t c = first ? first : flatten ? d->node[slot].first_child : 0; c; c = first ? d->node[c].assigned_next : d->node[c].next_sibling) {
         if (d->node[c].kind != DOM_NODE_KIND_ELEMENT && d->node[c].kind != DOM_NODE_KIND_TEXT) continue;
         if (flatten && sc_tree_slot(d, c)) { sc_assigned(d, c, 1, elements, out, depth + 1); continue; }
-        if (!elements || d->node[c].kind == DOM_NODE_KIND_ELEMENT) push_back(*out, c);
+        if (!elements || d->node[c].kind == DOM_NODE_KIND_ELEMENT) push(*out, c);
     }
 }
 
@@ -950,12 +951,12 @@ static void sc_slots_now(const dom_document *d, vector<uint32_t> *out) {
     clear(*out);
     for (uint32_t x = 1; x < d->node_len; x++) {
         if (!d->node[x].live || !d->node[x].assigned_first) continue;
-        push_back(*out, x);
-        push_back(*out, d->node[x].gen);
+        push(*out, x);
+        push(*out, d->node[x].gen);
         size_t at_count = len(*out);
-        push_back(*out, 0u);
+        push(*out, 0u);
         uint32_t n = 0;
-        for (uint32_t c = d->node[x].assigned_first; c && n < d->node_len; c = d->node[c].assigned_next, n++) push_back(*out, c);
+        for (uint32_t c = d->node[x].assigned_first; c && n < d->node_len; c = d->node[c].assigned_next, n++) push(*out, c);
         (*out)[at_count] = n;
     }
 }
@@ -985,8 +986,8 @@ static void sc_signal(struct js_host *h, const dom_document *d, const vector<uin
     if (!sl || sl >= d->node_len || !d->node[sl].live) return;
     if (!force && sc_slots_same(&h->sl_was, now, sl, d->node[sl].gen)) return;
     for (size_t i = 0; i + 1 < len(h->sl_sig); i += 2) if (h->sl_sig[i] == sl && h->sl_sig[i + 1] == d->node[sl].gen) return;
-    push_back(h->sl_sig, sl);
-    push_back(h->sl_sig, d->node[sl].gen);
+    push(h->sl_sig, sl);
+    push(h->sl_sig, d->node[sl].gen);
 }
 void script_slots_check(js_vm *vm) {
     struct js_host *h = vm->host;
@@ -1001,7 +1002,7 @@ void script_slots_check(js_vm *vm) {
     uint32_t slot_atom = names_find(d, "slot", 4);
     vector<uint32_t> made;
     for (size_t i = h->sl_pos; i < d->mutation_len; i++)
-        if (d->mutation[i].op == DOM_OP_CREATE_ELEMENT || d->mutation[i].op == DOM_OP_CREATE_ELEMENT_NS) push_back(made, d->mutation[i].target);
+        if (d->mutation[i].op == DOM_OP_CREATE_ELEMENT || d->mutation[i].op == DOM_OP_CREATE_ELEMENT_NS) push(made, d->mutation[i].target);
     for (size_t i = h->sl_pos; i < d->mutation_len; i++) {
         dom_mutation e = d->mutation[i];
         uint32_t x = e.target, c = e.other;
@@ -1212,9 +1213,9 @@ jv script_custom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
         }
         uint32_t def = sc_def_of_name(h, data(nm), len(nm));
         if (def) { js_promise_settle(vm, p, 0, jv_obj(h->cdefs[def - 1].ctor)); return jv_obj(p); }
-        push_back(h->cwait, p);
-        push_back(h->cwait, js_atom(vm, js_str_utf8(vm, data(nm), len(nm))));
-        push_back(h->cwait, 0u);
+        push(h->cwait, p);
+        push(h->cwait, js_atom(vm, js_str_utf8(vm, data(nm), len(nm))));
+        push(h->cwait, 0u);
         /* the promise kept: the registry holds it */
         js_define(vm, h->registry, js_atom(vm, js_str_utf8(vm, data(nm), len(nm))), jv_obj(p), JS_SHAPE_HIDDEN);
         return jv_obj(p);
@@ -1223,7 +1224,7 @@ jv script_custom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
         uint32_t root = sh_node(vm, a0, 1);
         if (vm->throwing) return JV_HOLE;
         vector<uint32_t> xs;
-        for (uint32_t x = root; x; x = sc_next(d, x, root)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push_back(xs, x);
+        for (uint32_t x = root; x; x = sc_next(d, x, root)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
         for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
             uint32_t def = sc_def_for(h, xs[i]);
             if (def) sc_upgrade(vm, xs[i], def);
@@ -1339,7 +1340,7 @@ jv script_custom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
                 return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'assign' on 'HTMLSlotElement': The provided value is not of type '(Element or Text)'.");
             int seen = 0;
             for (size_t k = 0; k < len(ns) && !seen; k++) seen = at(ns, k) == n;
-            if (!seen) push_back(ns, n);
+            if (!seen) push(ns, n);
         }
         dom_clear_slot(d, node_handle(d, x));
         for (size_t k = 0; k < len(ns); k++) dom_assign_slot(d, node_handle(d, x), node_handle(d, at(ns, k)));
@@ -1384,12 +1385,12 @@ jv script_custom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
         vector<uint8_t> closed_root, closed_slot;
         for (uint32_t i = 0; i < n; i++) {
             jv it = js_array_get(vm, jv_idx(p), i);
-            push_back(items, it);
+            push(items, it);
             uint32_t x = jv_is_obj(it) && vm->objs[jv_idx(it)].c == HK_NODE ? sh_node(vm, it, 0) : 0;
             uint32_t rs = x ? sc_shadow_of_root(d, x) : 0;
-            push_back(closed_root, (uint8_t)(rs && d->shadow[rs].mode == DOM_SHADOW_MODE_CLOSED));
+            push(closed_root, (uint8_t)(rs && d->shadow[rs].mode == DOM_SHADOW_MODE_CLOSED));
             uint32_t ss = x && sh_named(d, x, "slot") ? sc_shadow_of_root(d, sc_root_of(d, x)) : 0;
-            push_back(closed_slot, (uint8_t)(ss && d->shadow[ss].mode == DOM_SHADOW_MODE_CLOSED));
+            push(closed_slot, (uint8_t)(ss && d->shadow[ss].mode == DOM_SHADOW_MODE_CLOSED));
         }
         if (jv_is_nullish(cur)) return jv_obj(a);
         int ci = 0, hidden = 0;
@@ -1402,7 +1403,7 @@ jv script_custom_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
         int lvl = hidden, mx = hidden;
         for (int i = ci - 1; i >= 0; i--) {
             if (at(closed_root, (size_t)i)) lvl++;
-            if (lvl <= mx) push_back(before, at(items, (size_t)i));
+            if (lvl <= mx) push(before, at(items, (size_t)i));
             if (at(closed_slot, (size_t)i)) { lvl--; if (lvl < mx) mx = lvl; }
         }
         for (size_t i = len(before); i > 0; i--) js_array_push(vm, a, at(before, i - 1));
@@ -1432,13 +1433,13 @@ void script_custom_roots(js_vm *vm, vector<jv> *out) {
         sh_cdef c = h->cdefs[i];
         uint32_t objs[10] = { c.ctor, c.proto, c.connected, c.disconnected, c.adopted, c.attr_changed, c.f_assoc, c.f_reset, c.f_disabled,
                               c.f_restore };
-        for (int k = 0; k < 10; k++) if (objs[k]) push_back(*out, jv_obj(objs[k]));
+        for (int k = 0; k < 10; k++) if (objs[k]) push(*out, jv_obj(objs[k]));
     }
-    for (size_t i = 0; i < len(h->cels); i++) if (h->cels[i].internals) push_back(*out, jv_obj(h->cels[i].internals));
-    for (size_t i = 0; i < len(h->iface); i++) if (h->iface[i]) push_back(*out, jv_obj(h->iface[i]));
-    if (h->hef) push_back(*out, jv_obj(h->hef));
-    for (size_t i = 0; i + 2 < len(h->cwait); i += 3) if (!h->cwait[i + 2] && h->cwait[i]) push_back(*out, jv_obj(h->cwait[i]));
-    if (h->registry) push_back(*out, jv_obj(h->registry));
+    for (size_t i = 0; i < len(h->cels); i++) if (h->cels[i].internals) push(*out, jv_obj(h->cels[i].internals));
+    for (size_t i = 0; i < len(h->iface); i++) if (h->iface[i]) push(*out, jv_obj(h->iface[i]));
+    if (h->hef) push(*out, jv_obj(h->hef));
+    for (size_t i = 0; i + 2 < len(h->cwait); i += 3) if (!h->cwait[i + 2] && h->cwait[i]) push(*out, jv_obj(h->cwait[i]));
+    if (h->registry) push(*out, jv_obj(h->registry));
 }
 
 void script_custom_setup(js_vm *vm) {

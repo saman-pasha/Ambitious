@@ -364,7 +364,7 @@ dom_status dom_flatten(dom_document *d) {
             uint32_t host = d->shadow[s].host, root = d->shadow[s].root;
             if (!host || !root || host >= d->node_len || root >= d->node_len || !d->node[host].live || !d->node[root].live) continue;
             clear(slots);
-            for (uint32_t c = d->node[root].first_child; c; c = dom_next_under(d, c, root)) if (dom_is_slot(d, c)) push_back(slots, c);
+            for (uint32_t c = d->node[root].first_child; c; c = dom_next_under(d, c, root)) if (dom_is_slot(d, c)) push(slots, c);
             if (!len(slots)) continue;
             clear(tails);
             resize(tails, len(slots), 0u);

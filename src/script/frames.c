@@ -114,7 +114,7 @@ static jv fr_str(js_vm *to, js_vm *from, uint32_t s) {
     js_str_flatten(from, s);
     vector<uint16_t> u;
     uint32_t off = from->strs[s].off, n = from->strs[s].len;
-    for (uint32_t i = 0; i < n; i++) push_back(u, at(from->units, (size_t)off + i));
+    for (uint32_t i = 0; i < n; i++) push(u, at(from->units, (size_t)off + i));
     return jv_str(js_str_new(to, data(u), len(u)));
 }
 
@@ -233,10 +233,10 @@ static jv fr_remote(js_vm *vm, uint32_t k, uint32_t obj) {
     vm->objs[p].c = (uint32_t)callable;
     /* a key no script can name: a shape no ordinary object has (as Proxy's own) */
     js_define(vm, p, JS_SYM_KEY, JV_UNDEF, JS_SHAPE_HIDDEN);
-    push_back(vm->host->remotes, k);
-    push_back(vm->host->remotes, obj);
-    push_back(vm->host->remotes, p);
-    push_back(pv->host->exports, obj);
+    push(vm->host->remotes, k);
+    push(vm->host->remotes, obj);
+    push(vm->host->remotes, p);
+    push(pv->host->exports, obj);
     return jv_obj(p);
 }
 
@@ -247,7 +247,7 @@ static jv fr_error(js_vm *to, js_vm *from, uint32_t e) {
     from->throwing = 0;
     vector<char> name;
     if (jv_is_str(n)) js_str_to_utf8(from, jv_idx(n), &name);
-    push_back(name, 0);
+    push(name, 0);
     uint32_t proto = to->error_proto;
     if (strcmp(data(name), "TypeError") == 0) proto = to->type_error_proto;
     else if (strcmp(data(name), "RangeError") == 0) proto = to->range_error_proto;
@@ -323,7 +323,7 @@ static jv fr_dom_error(js_vm *vm, const char *name, const char *msg) {
 static jv fr_blocked(js_vm *vm, uint32_t key, int how) {
     vector<char> name;
     if (!js_key_is_sym(key)) js_str_to_utf8(vm, key, &name);
-    push_back(name, 0);
+    push(name, 0);
     char msg[1024];
     const char *o = vm->host->fr->f[vm->host->frame].origin_text;
     if (how == 0) snprintf(msg, sizeof msg, "Failed to read a named property '%s' from 'Window': Blocked a frame with origin \"%s\" from accessing a cross-origin frame.", data(name), o);
@@ -351,7 +351,7 @@ static jv fr_cross_get(js_vm *vm, uint32_t k, uint32_t key) {
     if (js_key_is_sym(key)) return JV_UNDEF;                    /* @@toStringTag, @@hasInstance ...: undefined */
     vector<char> t;
     js_str_to_utf8(vm, key, &t);
-    push_back(t, 0);
+    push(t, 0);
     const char *n = data(t);
     if (strcmp(n, "window") == 0 || strcmp(n, "self") == 0 || strcmp(n, "frames") == 0) return fr_window(vm, k);
     if (strcmp(n, "parent") == 0) return fr_window(vm, k ? fr->f[k].parent : 0);
@@ -396,7 +396,7 @@ static void fr_args(js_vm *vm, js_vm *pv, jv arr, vector<jv> *out) {
     if (!jv_is_obj(arr)) return;
     uint32_t a = jv_idx(arr);
     uint32_t n = vm->objs[a].kind == JK_ARRAY ? vm->objs[a].b : 0;
-    for (uint32_t i = 0; i < n; i++) push_back(*out, fr_value(pv, vm, vm->host->frame, js_array_get(vm, a, i)));
+    for (uint32_t i = 0; i < n; i++) push(*out, fr_value(pv, vm, vm->host->frame, js_array_get(vm, a, i)));
 }
 
 /* a descriptor object of vm's for a property of pv's (configurable, whatever it is there:
@@ -531,9 +531,9 @@ static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> 
     }
     if (kind == JK_ARRAY) {
         uint32_t a = js_array_new(to, 0);
-        push_back(*memo, ff);
-        push_back(*memo, o);
-        push_back(*memo, a);
+        push(*memo, ff);
+        push(*memo, o);
+        push(*memo, a);
         uint32_t n = from->objs[o].b;
         for (uint32_t i = 0; i < n; i++) {
             jv e;
@@ -551,9 +551,9 @@ static int fr_clone(js_vm *to, js_vm *from, uint32_t ff, jv v, vector<uint32_t> 
         return 0;
     }
     uint32_t c = js_obj_new(to, JK_PLAIN, to->object_proto);
-    push_back(*memo, ff);
-    push_back(*memo, o);
-    push_back(*memo, c);
+    push(*memo, ff);
+    push(*memo, o);
+    push(*memo, c);
     uint32_t keys = js_array_new(from, 0);
     js_own_keys(from, o, 1, keys);
     uint32_t n = from->objs[keys].b;
@@ -579,13 +579,13 @@ static jv fr_post(js_vm *vm, uint32_t k, jv msg, jv to_) {
     if (jv_is_obj(to_)) tov = js_get(vm, to_, js_atom_ascii(vm, "targetOrigin"));
     vector<char> target;
     if (jv_is_str(tov)) js_str_to_utf8(vm, jv_idx(tov), &target);
-    else if (tov == JV_UNDEF) push_back(target, '/');
+    else if (tov == JV_UNDEF) push(target, '/');
     else {
         uint32_t s = js_to_string(vm, tov);
         if (!s) return JV_HOLE;
         js_str_to_utf8(vm, s, &target);
     }
-    push_back(target, 0);
+    push(target, 0);
     const char *want = fr->f[k].origin_text;
     char mismatch[1200];
     mismatch[0] = 0;
@@ -782,10 +782,10 @@ jv script_frames_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args
 void script_frames_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
     if (!h || !h->fr) return;
-    for (size_t i = 0; i < len(h->exports); i++) push_back(*out, jv_obj(h->exports[i]));
-    for (size_t i = 0; i + 2 < len(h->remotes); i += 3) push_back(*out, jv_obj(h->remotes[i + 2]));
-    for (size_t i = 0; i < len(h->xwins); i++) if (h->xwins[i]) push_back(*out, jv_obj(h->xwins[i]));
-    if (h->mhandler) push_back(*out, jv_obj(h->mhandler));
+    for (size_t i = 0; i < len(h->exports); i++) push(*out, jv_obj(h->exports[i]));
+    for (size_t i = 0; i + 2 < len(h->remotes); i += 3) push(*out, jv_obj(h->remotes[i + 2]));
+    for (size_t i = 0; i < len(h->xwins); i++) if (h->xwins[i]) push(*out, jv_obj(h->xwins[i]));
+    if (h->mhandler) push(*out, jv_obj(h->mhandler));
 }
 
 /* ---- the event loop over every frame's VM ---- */

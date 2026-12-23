@@ -186,7 +186,7 @@ static int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase) {
     js_error_text(vm, e, &m);
     if (vm->host) sh_error_rec(vm, run, phase, data(m), len(m));
     else {
-        push_back(m, '\n');
+        push(m, '\n');
         fwrite(data(m), 1, len(m), stderr);
     }
     return 1;
@@ -207,7 +207,7 @@ void js_report_error(js_vm *vm, jv e, uint32_t phase) {
     else {
         const char *pre = phase == JS_PHASE_PROMISE ? "Uncaught (in promise) " : "Uncaught ";
         fwrite(pre, 1, strlen(pre), stderr);
-        push_back(m, '\n');
+        push(m, '\n');
         fwrite(data(m), 1, len(m), stderr);
     }
 }
@@ -227,7 +227,7 @@ void sh_checkpoint(js_vm *vm) {
 
 void js_console(js_vm *vm, uint32_t level, uint32_t text) {
     js_msg m = { level, text };
-    push_back(vm->msgs, m);
+    push(vm->msgs, m);
     vector<char> t;
     if (vm->echo || vm->host) js_str_to_utf8(vm, text, &t);
     if (vm->host && vm->host->rt) {
@@ -243,7 +243,7 @@ void js_console(js_vm *vm, uint32_t level, uint32_t text) {
         }
     }
     if (vm->echo) {
-        push_back(t, '\n');
+        push(t, '\n');
         fwrite(data(t), 1, len(t), level >= 2 ? stderr : stdout);
     }
 }
@@ -496,6 +496,7 @@ static uint32_t sh_import(dom_document *to, const dom_document *from, uint32_t x
 }
 
 static uint32_t sh_inputs(struct js_host *h);
+static void sh_start_all(struct js_host *h, uint32_t x);
 /* html parsed as a fragment and its nodes inserted into parent before before (0: at the
    end): the fragment is the body of a document of its own, in quirks mode when the page
    is (no DOCTYPE), its nodes copied over */
@@ -550,7 +551,7 @@ static void sh_escape(vector<char> *out, const char *s, size_t n, int attr) {
         else if (c == '<' && !attr) append_range(*out, "&lt;", 4);
         else if (c == '>' && !attr) append_range(*out, "&gt;", 4);
         else if (c == '"' && attr) append_range(*out, "&quot;", 6);
-        else push_back(*out, c);
+        else push(*out, c);
     }
 }
 int script_custom_is_given(const struct js_host *h, uint32_t x, vector<char> *out);
@@ -570,23 +571,23 @@ static void sh_html_of(const struct js_host *h, const dom_document *d, uint32_t 
         return;
     }
     if (self && k == DOM_NODE_KIND_ELEMENT) {
-        push_back(*out, '<');
+        push(*out, '<');
         append_range(*out, names_ptr(d, d->node[x].name), names_len(d, d->node[x].name));
         /* an is value createElement or a constructor gave, and no is attribute: written first */
         vector<char> is;
         if (h && script_custom_is_given(h, x, &is) && !sh_attr_z(d, x, "is")) {
             append_range(*out, " is=\"", 5);
             sh_escape(out, data(is), len(is), 1);
-            push_back(*out, '"');
+            push(*out, '"');
         }
         for (uint32_t at = d->node[x].first_attr; at; at = d->attr[at].next) {
-            push_back(*out, ' ');
+            push(*out, ' ');
             append_range(*out, names_ptr(d, d->attr[at].name), names_len(d, d->attr[at].name));
             append_range(*out, "=\"", 2);
             sh_escape(out, text_ptr(d, d->attr[at].value), d->attr[at].value.len, 1);
-            push_back(*out, '"');
+            push(*out, '"');
         }
-        push_back(*out, '>');
+        push(*out, '>');
         if (sh_void(d, x)) return;
     }
     /* a template's markup is its contents' */
@@ -595,7 +596,7 @@ static void sh_html_of(const struct js_host *h, const dom_document *d, uint32_t 
     if (self && k == DOM_NODE_KIND_ELEMENT) {
         append_range(*out, "</", 2);
         append_range(*out, names_ptr(d, d->node[x].name), names_len(d, d->node[x].name));
-        push_back(*out, '>');
+        push(*out, '>');
     }
 }
 
@@ -610,7 +611,7 @@ static void sh_tokens(const char *s, size_t n, vector<uint32_t> *out) {
         while (i < n && sh_ws(s[i])) i++;
         size_t b = i;
         while (i < n && !sh_ws(s[i])) i++;
-        if (i > b) { push_back(*out, (uint32_t)b); push_back(*out, (uint32_t)(i - b)); }
+        if (i > b) { push(*out, (uint32_t)b); push(*out, (uint32_t)(i - b)); }
     }
 }
 /* the class attribute of x, as text into cls */
@@ -638,10 +639,10 @@ static void sh_class_edit(dom_document *d, uint32_t x, const char *t, size_t n, 
         int dup = 0;
         for (size_t j = 0; j < i; j += 2) if (tk[j + 1] == tk[i + 1] && memcmp(data(cls) + tk[j], data(cls) + tk[i], tk[i + 1]) == 0) dup = 1;
         if (dup) continue;
-        if (len(out)) push_back(out, ' ');
+        if (len(out)) push(out, ' ');
         append_range(out, data(cls) + tk[i], tk[i + 1]);
     }
-    if (add && !had) { if (len(out)) push_back(out, ' '); append_range(out, t, n); }
+    if (add && !had) { if (len(out)) push(out, ' '); append_range(out, t, n); }
     dom_set_attribute(d, node_handle(d, x), "class", 5, data(out), len(out));
 }
 /* a token a class list takes: no white space, not empty */
@@ -657,8 +658,8 @@ static void sh_css_name(const vector<char> *js, vector<char> *css) {
     if (len(*js) == 8 && memcmp(data(*js), "cssFloat", 8) == 0) { append_range(*css, "float", 5); return; }
     for (size_t i = 0; i < len(*js); i++) {
         char c = (*js)[i];
-        if (c >= 'A' && c <= 'Z') { push_back(*css, '-'); push_back(*css, (char)(c + 32)); }
-        else push_back(*css, c);
+        if (c >= 'A' && c <= 'Z') { push(*css, '-'); push(*css, (char)(c + 32)); }
+        else push(*css, c);
     }
 }
 int sh_ci_eq(const char *a, const char *b, size_t n) {
@@ -675,8 +676,8 @@ static void sh_data_name(const vector<char> *key, vector<char> *attr) {
     append_range(*attr, "data-", 5);
     for (size_t i = 0; i < len(*key); i++) {
         char c = (*key)[i];
-        if (c >= 'A' && c <= 'Z') { push_back(*attr, '-'); push_back(*attr, (char)(c + 32)); }
-        else push_back(*attr, c);
+        if (c >= 'A' && c <= 'Z') { push(*attr, '-'); push(*attr, (char)(c + 32)); }
+        else push(*attr, c);
     }
 }
 
@@ -724,7 +725,7 @@ jv sh_add_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc) {
     l.live = 1;
     l.run = vm->cur_run;
     l.rec = sh_listener_rec(vm, target, type, capture);
-    push_back(vm->listeners, l);
+    push(vm->listeners, l);
     return JV_UNDEF;
 }
 static void sh_listener_gone(js_vm *vm, size_t i) {
@@ -828,7 +829,7 @@ static int sh_listeners_at(js_vm *vm, uint32_t node, jv ev, uint32_t phase) {
         if (!l.live || l.attr || l.target != node || l.type != type) continue;
         if (phase == 1 && !l.capture) continue;
         if (phase == 3 && l.capture) continue;
-        push_back(now, (uint32_t)i);
+        push(now, (uint32_t)i);
     }
     for (size_t k = 0; k < len(now); k++) {
         js_listener l = vm->listeners[now[k]];
@@ -845,17 +846,17 @@ int sh_dispatch(js_vm *vm, uint32_t target, jv ev) {
     dom_document *d = vm->host->d;
     uint32_t e = jv_idx(ev);
     vector<uint32_t> path;
-    push_back(path, target);
+    push(path, target);
     int shadows = d->shadow_len > 1;
     /* the flat tree's slots, which a slotted node's path goes through (src/dom/dom.h) */
     if (shadows) dom_flatten(d);
     if (target != JS_WINDOW && !(target & SH_OBJECT_TARGET) && !(vm->objs[e].a & EV_NOPATH)) {
         int composed = (vm->objs[e].a & EV_COMPOSED) != 0;
-        if (shadows) for (uint32_t p = script_event_parent(d, target, target, composed); p; p = script_event_parent(d, p, target, composed)) push_back(path, p);
-        else for (uint32_t p = d->node[target].parent; p; p = d->node[p].parent) push_back(path, p);
+        if (shadows) for (uint32_t p = script_event_parent(d, target, target, composed); p; p = script_event_parent(d, p, target, composed)) push(path, p);
+        else for (uint32_t p = d->node[target].parent; p; p = d->node[p].parent) push(path, p);
         /* the window is on the path of an event at a node of the document, load aside */
         uint32_t lt = js_atom_ascii(vm, "load");
-        if (path[len(path) - 1] == 1 && vm->objs[e].b != lt) push_back(path, JS_WINDOW);
+        if (path[len(path) - 1] == 1 && vm->objs[e].b != lt) push(path, JS_WINDOW);
     }
     js_define(vm, e, sh_atom(vm, HA_TARGET), sh_this_of(vm, target), 0);
     if (shadows) {
@@ -1025,7 +1026,7 @@ static void sh_task_value(js_vm *vm, double delay, uint32_t kind, jv arg) {
     t.seq = ++vm->timer_seq;
     t.run = vm->cur_run;
     t.rec = SH_TASK_REC;
-    push_back(vm->timers, t);
+    push(vm->timers, t);
 }
 void sh_task(js_vm *vm, double delay, uint32_t kind, uint32_t arg) { sh_task_value(vm, delay, kind, jv_num(arg)); }
 void sh_task_obj(js_vm *vm, double delay, uint32_t kind, uint32_t o) { sh_task_value(vm, delay, kind, jv_obj(o)); }
@@ -1075,8 +1076,8 @@ uint32_t js_run_timers(js_vm *vm, double until, uint32_t max) {
         } else vm->timers[(size_t)best].live = 0;
         vm->timers[(size_t)best].fired++;
         vector<jv> av;
-        for (uint32_t k = 0; t.args && k < t.nargs; k++) push_back(av, js_array_get(vm, t.args, k));
-        if (t.rec == 0xFFFFFFFEu) push_back(av, jv_num(vm->now));       /* requestAnimationFrame's time */
+        for (uint32_t k = 0; t.args && k < t.nargs; k++) push(av, js_array_get(vm, t.args, k));
+        if (t.rec == 0xFFFFFFFEu) push(av, jv_num(vm->now));       /* requestAnimationFrame's time */
         uint32_t saved = vm->cur_run;
         vm->cur_run = t.run;
         if (vm->host) vm->host->phase = SCRIPT_PHASE_TIMER;
@@ -1443,14 +1444,14 @@ static jv sh_lc_get(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
     jv w = sh_wrap(vm, root);
     if (!jv_is_obj(w)) return JV_NULL;
     vector<char> name;
-    push_back(name, '\001');
-    push_back(name, (char)('@' + kind));
+    push(name, '\001');
+    push(name, (char)('@' + kind));
     append_range(name, key, kn);
     uint32_t atom = js_atom(vm, js_str_utf8(vm, data(name), len(name)));
     jv had;
     uint32_t f;
     if (js_get_own(vm, jv_idx(w), atom, &had, &f) && jv_is_obj(had)) return had;
-    if (!len(h->lists)) { sh_list none; memset(&none, 0, sizeof none); push_back(h->lists, none); }
+    if (!len(h->lists)) { sh_list none; memset(&none, 0, sizeof none); push(h->lists, none); }
     sh_list l;
     memset(&l, 0, sizeof l);
     l.root = root;
@@ -1465,7 +1466,7 @@ static jv sh_lc_get(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
     vm->objs[o].a = id;
     vm->objs[o].c = HK_LIST;
     l.obj = o;
-    push_back(h->lists, l);
+    push(h->lists, l);
     js_define(vm, jv_idx(w), atom, jv_obj(o), JS_SHAPE_HIDDEN);
     return jv_obj(o);
 }
@@ -1656,7 +1657,7 @@ static jv sh_node_get(js_vm *vm, uint32_t x, uint32_t ha, int *handled) {
     case HA_TABINDEX:
         if (el) {
             uint32_t ti = sh_attr_z(d, x, "tabindex");
-            if (ti) { vector<char> t; append_range(t, text_ptr(d, d->attr[ti].value), d->attr[ti].value.len); push_back(t, 0); return jv_num(atoi(data(t))); }
+            if (ti) { vector<char> t; append_range(t, text_ptr(d, d->attr[ti].value), d->attr[ti].value.len); push(t, 0); return jv_num(atoi(data(t))); }
             int f = sh_named(d, x, "button") || sh_named(d, x, "input") || sh_named(d, x, "select") || sh_named(d, x, "textarea") ||
                     ((sh_named(d, x, "a") || sh_named(d, x, "area")) && sh_attr_z(d, x, "href"));
             return jv_num(f ? 0 : -1);
@@ -1854,6 +1855,7 @@ static void sh_clone_state(js_vm *vm, uint32_t from, uint32_t to) {
 }
 
 static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled);
+static void sh_after_call(js_vm *vm);
 /* a property set on a host object: its change to the DOM made records, as a call's */
 int js_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
     struct js_host *h = vm->host;
@@ -1879,7 +1881,7 @@ static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled)
         if (js_key_is_sym(atom) || js_atom_index(vm, atom, &idx) || js_has(vm, vm->objs[o].proto, atom)) return 1;
         vector<char> name;
         js_str_to_utf8(vm, atom, &name);
-        push_back(name, 0);
+        push(name, 0);
         char msg[300];
         snprintf(msg, sizeof msg, "Failed to set the '%s' property on 'CSSStyleDeclaration': These styles are computed, and therefore the '%s' property is read-only.", data(name), data(name));
         *handled = 1;
@@ -1918,7 +1920,7 @@ static int sh_host_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled)
                     l.live = 0;
                     l.run = vm->cur_run;
                     l.rec = sh_listener_rec(vm, x, type, 0);
-                    push_back(vm->listeners, l);
+                    push(vm->listeners, l);
                 }
             }
             return 1;
@@ -2032,7 +2034,7 @@ static void sh_query(js_vm *vm, uint32_t scope, const vector<char> *sel, int fir
     clear(*out);
     for (uint32_t c = sh_next_in(d, scope, scope); c; c = sh_next_in(d, c, scope)) {
         if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) continue;
-        if (css_selector_matches(d, c, data(*sel), len(*sel))) { push_back(*out, c); if (first) return; }
+        if (css_selector_matches(d, c, data(*sel), len(*sel))) { push(*out, c); if (first) return; }
     }
 }
 /* a selector argument: its text, or a SyntaxError for an empty one */
@@ -2059,11 +2061,11 @@ static int sh_arg_nodes(js_vm *vm, uint32_t args, uint32_t argc, vector<uint32_t
         jv a = js_arg(vm, args, argc, i);
         uint32_t x = sh_node(vm, a, 0);
         if (vm->throwing) return 0;
-        if (x) { push_back(*out, x); continue; }
+        if (x) { push(*out, x); continue; }
         vector<char> t;
         if (!sh_utf8(vm, a, &t)) return 0;
         dom_node_h tn = dom_create_text(d, data(t), len(t));
-        push_back(*out, tn.index);
+        push(*out, tn.index);
     }
     return 1;
 }
@@ -2093,6 +2095,7 @@ jv js_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint
     sh_after_call(vm);
     return r;
 }
+static void sh_run_pending(js_vm *vm, uint32_t i);
 static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
     (void)callee;
     *handled = 1;
@@ -2125,7 +2128,7 @@ static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
             while (cut < len(base) && base[cut] != '#') cut++;
             vector<char> full;
             append_range(full, data(base), cut);
-            if (!len(u) || u[0] != '#') push_back(full, '#');
+            if (!len(u) || u[0] != '#') push(full, '#');
             append_range(full, data(u), len(u));
             clear(u);
             append_range(u, data(full), len(full));
@@ -2162,7 +2165,7 @@ static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
         t.seq = ++vm->timer_seq;
         t.run = vm->cur_run;
         t.rec = 0xFFFFFFFEu;
-        push_back(vm->timers, t);
+        push(vm->timers, t);
         return jv_num(t.id);
     }
     if (id == H_CAF) {
@@ -2269,11 +2272,11 @@ static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
             if (is_old || is_new) {
                 if (put) continue;
                 put = 1;
-                if (len(out)) push_back(out, ' ');
+                if (len(out)) push(out, ' ');
                 append_range(out, data(nt), len(nt));
                 continue;
             }
-            if (len(out)) push_back(out, ' ');
+            if (len(out)) push(out, ' ');
             append_range(out, w, wn);
         }
         dom_set_attribute(d, node_handle(d, x), "class", 5, data(out), len(out));
@@ -2287,7 +2290,7 @@ static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
         vector<char> name, v;
         if (!sh_utf8(vm, a0, &name)) return JV_HOLE;
         if (id != H_ST_GET) {
-            push_back(name, 0);
+            push(name, 0);
             char msg[300];
             snprintf(msg, sizeof msg, "Failed to execute '%s' on 'CSSStyleDeclaration': These styles are computed, and therefore the '%s' property is read-only.",
                      id == H_ST_SET ? "setProperty" : "removeProperty", data(name));
@@ -2608,7 +2611,7 @@ static jv sh_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
         vector<char> where, html;
         if (!sh_utf8(vm, a0, &where) || !sh_utf8(vm, a1, &html)) return JV_HOLE;
         for (size_t i = 0; i < len(where); i++) if (where[i] >= 'A' && where[i] <= 'Z') where[i] = (char)(where[i] + 32);
-        push_back(where, 0);
+        push(where, 0);
         uint32_t p = d->node[x].parent;
         if (strcmp(data(where), "beforebegin") == 0 && p) sh_insert_html(vm, p, x, data(html), len(html));
         else if (strcmp(data(where), "afterbegin") == 0) sh_insert_html(vm, x, d->node[x].first_child, data(html), len(html));
@@ -2704,13 +2707,13 @@ void script_cssom_roots(js_vm *vm, vector<jv> *out);
 static void sh_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
     if (!h) return;
-    for (uint32_t i = 0; i < SCRIPT_PROTOS; i++) if (h->protos[i]) push_back(*out, jv_obj(h->protos[i]));
-    for (size_t i = 0; i < len(h->lists); i++) if (h->lists[i].obj) push_back(*out, jv_obj(h->lists[i].obj));
-    if (h->task_fn) push_back(*out, jv_obj(h->task_fn));
-    if (h->location) push_back(*out, jv_obj(h->location));
+    for (uint32_t i = 0; i < SCRIPT_PROTOS; i++) if (h->protos[i]) push(*out, jv_obj(h->protos[i]));
+    for (size_t i = 0; i < len(h->lists); i++) if (h->lists[i].obj) push(*out, jv_obj(h->lists[i].obj));
+    if (h->task_fn) push(*out, jv_obj(h->task_fn));
+    if (h->location) push(*out, jv_obj(h->location));
     for (size_t i = 0; i < len(vm->listeners); i++) {
         uint32_t t = vm->listeners[i].target;
-        if (vm->listeners[i].live && t != JS_WINDOW && (t & SH_OBJECT_TARGET)) push_back(*out, jv_obj(t & ~SH_OBJECT_TARGET));
+        if (vm->listeners[i].live && t != JS_WINDOW && (t & SH_OBJECT_TARGET)) push(*out, jv_obj(t & ~SH_OBJECT_TARGET));
     }
     script_fetch_roots(vm, out);
     script_input_roots(vm, out);
@@ -2900,9 +2903,9 @@ static void sh_ready(js_vm *vm) {
     sh_method(vm, loc, "assign", H_LOC_ASSIGN, 1);
     sh_method(vm, loc, "replace", H_LOC_REPLACE, 1);
     sh_method(vm, loc, "reload", H_LOC_RELOAD, 0);
-    static const char *const nav[] = { "href", "hash" };
+    static const char *const locn[] = { "href", "hash" };
     for (int i = 0; i < 2; i++) {
-        uint32_t a = js_atom_ascii(vm, nav[i]);
+        uint32_t a = js_atom_ascii(vm, locn[i]);
         jv get = jv_obj(js_native_new(vm, i ? H_LOC_HASH_GET : H_LOC_HREF_GET, a, 0));
         jv set = jv_obj(js_native_new(vm, i ? H_LOC_HASH_SET : H_LOC_HREF_SET, a, 1));
         js_define_accessor(vm, loc, a, get, set, 0);
@@ -2976,14 +2979,14 @@ static void sj_ws(const char *s, size_t n, size_t *i) {
 }
 /* a code point as UTF-8 */
 static void sj_utf8(vector<char> *out, uint32_t c) {
-    if (c < 0x80) push_back(out, (char)c);
-    else if (c < 0x800) { push_back(out, (char)(0xC0 | c >> 6)); push_back(out, (char)(0x80 | (c & 0x3F))); }
-    else if (c < 0x10000) { push_back(out, (char)(0xE0 | c >> 12)); push_back(out, (char)(0x80 | (c >> 6 & 0x3F))); push_back(out, (char)(0x80 | (c & 0x3F))); }
+    if (c < 0x80) push(out, (char)c);
+    else if (c < 0x800) { push(out, (char)(0xC0 | c >> 6)); push(out, (char)(0x80 | (c & 0x3F))); }
+    else if (c < 0x10000) { push(out, (char)(0xE0 | c >> 12)); push(out, (char)(0x80 | (c >> 6 & 0x3F))); push(out, (char)(0x80 | (c & 0x3F))); }
     else {
-        push_back(out, (char)(0xF0 | c >> 18));
-        push_back(out, (char)(0x80 | (c >> 12 & 0x3F)));
-        push_back(out, (char)(0x80 | (c >> 6 & 0x3F)));
-        push_back(out, (char)(0x80 | (c & 0x3F)));
+        push(out, (char)(0xF0 | c >> 18));
+        push(out, (char)(0x80 | (c >> 12 & 0x3F)));
+        push(out, (char)(0x80 | (c >> 6 & 0x3F)));
+        push(out, (char)(0x80 | (c & 0x3F)));
     }
 }
 static int sj_hex4(const char *s, size_t n, size_t i, uint32_t *v) {
@@ -3005,16 +3008,16 @@ static int sj_string(const char *s, size_t n, size_t *i, vector<char> *out) {
     while (*i < n && s[*i] != '"') {
         char c = s[*i];
         if ((unsigned char)c < 0x20) return 0;
-        if (c != '\\') { push_back(out, c); (*i)++; continue; }
+        if (c != '\\') { push(out, c); (*i)++; continue; }
         if (*i + 1 >= n) return 0;
         char e = s[*i + 1];
         *i += 2;
-        if (e == 'n') push_back(out, '\n');
-        else if (e == 't') push_back(out, '\t');
-        else if (e == 'r') push_back(out, '\r');
-        else if (e == 'b') push_back(out, '\b');
-        else if (e == 'f') push_back(out, '\f');
-        else if (e == '/' || e == '\\' || e == '"') push_back(out, e);
+        if (e == 'n') push(out, '\n');
+        else if (e == 't') push(out, '\t');
+        else if (e == 'r') push(out, '\r');
+        else if (e == 'b') push(out, '\b');
+        else if (e == 'f') push(out, '\f');
+        else if (e == '/' || e == '\\' || e == '"') push(out, e);
         else if (e == 'u') {
             uint32_t c1 = 0, c2 = 0;
             if (!sj_hex4(s, n, *i, &c1)) return 0;
@@ -3093,7 +3096,7 @@ static void sh_imap_add(struct js_host *h, const char *sc, size_t scn, const cha
     append_range(h->imtext, v, vn);
     e.vlen = (uint32_t)vn;
     e.has = (uint32_t)has;
-    push_back(h->imap, e);
+    push(h->imap, e);
 }
 
 /* an object of specifier keys and addresses at s[*i] read into the map, in scope (HTML
@@ -3345,7 +3348,7 @@ static int sh_mod_get(js_vm *vm, const char *url, uint32_t res, vector<char> *bo
     }
     if (!ok) {
         append_range(h->modfail, url, strlen(url));
-        push_back(h->modfail, '\n');
+        push(h->modfail, '\n');
         return 0;
     }
     clear(body);
@@ -3632,7 +3635,7 @@ static void sh_pend_kind(js_vm *vm, uint32_t x, uint32_t res, script_insertion h
     p.resource = res;
     p.how = how;
     p.spare = kind;
-    push_back(h->pending, p);
+    push(h->pending, p);
     sh_task(vm, delay, SH_TASK_SCRIPT, (uint32_t)len(h->pending) - 1);
 }
 /* an external script to run as a host task, after delay ms */
@@ -3743,7 +3746,7 @@ static void sh_prepare(js_vm *vm, uint32_t x, script_insertion how) {
     if (sa) {
         uint32_t res = sh_fetch_script(vm, x);
         /* a written script waits for its writer to end; an inserted one is async */
-        if (how == SCRIPT_INSERTION_WRITTEN && h->parsing) { push_back(h->wpend, x); push_back(h->wpend, res); }
+        if (how == SCRIPT_INSERTION_WRITTEN && h->parsing) { push(h->wpend, x); push(h->wpend, res); }
         else sh_pend_script(vm, x, res, how, 1);
         return;
     }
@@ -3754,8 +3757,8 @@ static void sh_inserted(js_vm *vm, uint32_t x) {
     dom_document *d = vm->host->d;
     if (!sh_connected(d, x)) return;
     vector<uint32_t> xs;
-    if (sh_script_elem(d, x)) push_back(xs, x);
-    for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) if (sh_script_elem(d, c)) push_back(xs, c);
+    if (sh_script_elem(d, x)) push(xs, x);
+    for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) if (sh_script_elem(d, c)) push(xs, c);
     for (size_t i = 0; i < len(xs); i++) if (d->node[xs[i]].live) sh_prepare(vm, xs[i], SCRIPT_INSERTION_INSERTED);
 }
 /* a node inserted by a script, and the scripts it connected prepared; a script element
@@ -3801,8 +3804,8 @@ static void sh_written_scripts(js_vm *vm, uint32_t k) {
     vector<uint32_t> xs;
     for (size_t i = 0; i < len(h->wnodes); i++) {
         uint32_t x = h->wnodes[i];
-        if (sh_script_elem(d, x)) push_back(xs, x);
-        for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) if (sh_script_elem(d, c)) push_back(xs, c);
+        if (sh_script_elem(d, x)) push(xs, x);
+        for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) if (sh_script_elem(d, c)) push(xs, c);
     }
     for (size_t i = 0; i < len(xs) && i < k; i++) sh_start(h, xs[i]);
     for (size_t i = k; i < len(xs); i++) if (d->node[xs[i]].live) sh_prepare(vm, xs[i], SCRIPT_INSERTION_WRITTEN);
@@ -3818,7 +3821,7 @@ static void sh_written_copy(js_vm *vm, const dom_document *f, uint32_t p, uint32
         if (before) dom_insert_before(d, node_handle(d, parent), node_handle(d, y), node_handle(d, before));
         else dom_append_child(d, node_handle(d, parent), node_handle(d, y));
         if (sh_inputs(h)) form_inserted(d, y);
-        push_back(h->wnodes, y);
+        push(h->wnodes, y);
     }
 }
 /* the text written so far parsed in the place of what the earlier writes made */
@@ -3876,7 +3879,7 @@ static jv sh_write(js_vm *vm, uint32_t args, uint32_t argc, int line) {
         if (!sh_utf8(vm, js_arg(vm, args, argc, i), &t)) return JV_HOLE;
         append_range(text, data(t), len(t));
     }
-    if (line) push_back(text, '\n');
+    if (line) push(text, '\n');
     script_write_when when = SCRIPT_WRITE_WHEN_AFTER_LOAD;
     uint32_t cur = h->cur_script;
     if (h->parsing && cur && !h->opened) when = SCRIPT_WRITE_WHEN_PARSING;
@@ -3902,7 +3905,7 @@ static void sh_run_written(js_vm *vm) {
     while (len(h->wpend) >= 2 && vm->throwing != 2) {
         uint32_t x = h->wpend[0], res = h->wpend[1];
         vector<uint32_t> rest;
-        for (size_t i = 2; i < len(h->wpend); i++) push_back(rest, h->wpend[i]);
+        for (size_t i = 2; i < len(h->wpend); i++) push(rest, h->wpend[i]);
         clear(h->wpend);
         append_range(h->wpend, data(rest), len(rest));
         if (!h->d->node[x].live) continue;
@@ -3949,7 +3952,7 @@ static void sh_attr_handlers(js_vm *vm) {
             vm->cur_run = run;
             l.rec = sh_listener_rec(vm, x, l.type, 0);
             vm->cur_run = 0;
-            push_back(vm->listeners, l);
+            push(vm->listeners, l);
         }
     }
 }
@@ -3985,7 +3988,7 @@ uint32_t script_run_parse(js_vm *vm) {
     /* deferred: each deferred script and its resource, and whether it is a module (dmod);
        amods: the async module scripts and their resources */
     vector<uint32_t> xs, deferred, dmod, amods;
-    for (uint32_t x = sh_next_in(d, 1, 1); x; x = sh_next_in(d, x, 1)) if (sh_script_elem(d, x)) { push_back(xs, x); sh_start(h, x); }
+    for (uint32_t x = sh_next_in(d, 1, 1); x; x = sh_next_in(d, x, 1)) if (sh_script_elem(d, x)) { push(xs, x); sh_start(h, x); }
     uint32_t ran = 0;
     h->parsing = 1;
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
@@ -4014,14 +4017,14 @@ uint32_t script_run_parse(js_vm *vm) {
         if (kind == 2) {
             /* a module script: run once its graph is fetched, after the parse (deferred, in
                order with the deferred scripts), or async as soon as it is */
-            if (sh_attr_z(d, x, "async")) { push_back(amods, x); push_back(amods, res); }
-            else { push_back(deferred, x); push_back(deferred, res); push_back(dmod, 1); }
+            if (sh_attr_z(d, x, "async")) { push(amods, x); push(amods, res); }
+            else { push(deferred, x); push(deferred, res); push(dmod, 1); }
             continue;
         }
         if (sa) {
             /* async: when it comes, before load; defer: after the parse, in order; else now */
             if (sh_attr_z(d, x, "async")) { sh_pend_script(vm, x, res, SCRIPT_INSERTION_PARSED, 1); continue; }
-            if (sh_attr_z(d, x, "defer")) { push_back(deferred, x); push_back(deferred, res); push_back(dmod, 0); continue; }
+            if (sh_attr_z(d, x, "defer")) { push(deferred, x); push(deferred, res); push(dmod, 0); continue; }
             h->cur_script = x;
             sh_run_fetched(vm, x, res, SCRIPT_INSERTION_PARSED);
         } else {
@@ -4066,9 +4069,9 @@ uint32_t script_run_parse(js_vm *vm) {
             append_range(derr, data(err), len(err));
             vm->throwing = 0;
         }
-        push_back(dm, mn);
-        push_back(deoff, (uint32_t)eo);
-        push_back(delen, (uint32_t)(len(derr) - eo));
+        push(dm, mn);
+        push(deoff, (uint32_t)eo);
+        push(delen, (uint32_t)(len(derr) - eo));
     }
     /* the parse over (interactive): the deferred scripts (the module scripts among them, in
        order), then DOMContentLoaded at the document; the waiting scripts, then the

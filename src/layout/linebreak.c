@@ -343,7 +343,7 @@ static void lb_icu_run(const vector<uint8_t> *cls, const vector<uint8_t> *fl, co
 
 void amb_lb_icu(const vector<uint32_t> *cps, int rules, vector<uint8_t> *out) {
     vector<uint32_t> props;
-    for (size_t k = 0; k < len(*cps); k++) push_back(props, amb_lb_props(at(*cps, k)));
+    for (size_t k = 0; k < len(*cps); k++) push(props, amb_lb_props(at(*cps, k)));
     vector<uint8_t> cls, fl, att;
     vector<uint32_t> nx;
     lb_prepare(cps, &props, rules, &cls, &fl, &att, &nx);
@@ -584,7 +584,7 @@ void amb_line_breaks(const vector<uint32_t> *cps, const vector<uint8_t> *sty, co
     int latin = 1;
     for (size_t k = 0; k < n; k++) {
         uint32_t c = at(*cps, k);
-        push_back(props, amb_lb_props(c));
+        push(props, amb_lb_props(c));
         if (c > 0xFF || (k > 0 && c > 0x7F && at(*cps, k - 1) == '-')) latin = 0;
     }
     vector<uint8_t> gb;
@@ -675,6 +675,6 @@ void amb_lb_test_raw(int on) { lb_raw = on; }
 
 void amb_lb_graphemes(const vector<uint32_t> *cps, vector<uint8_t> *out) {
     vector<uint32_t> props;
-    for (size_t k = 0; k < len(*cps); k++) push_back(props, amb_lb_props(at(*cps, k)));
+    for (size_t k = 0; k < len(*cps); k++) push(props, amb_lb_props(at(*cps, k)));
     lb_graphemes(&props, out);
 }

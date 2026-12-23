@@ -1983,7 +1983,7 @@ static int wp_parse(const uint8_t *p, size_t n, wp_file *f, vector<wp_frame> *fr
         fr.has_alpha = fr.lossless && fr.has_alpha;
         f->cw = fr.w;
         f->ch = fr.h;
-        push_back(frames, fr);
+        push(frames, fr);
         return 1;
     }
     uint32_t vsize = wp_le32(p + 16);
@@ -2023,7 +2023,7 @@ static int wp_parse(const uint8_t *p, size_t n, wp_file *f, vector<wp_frame> *fr
                 return 0;
             }
             if (fr.alpha_len && fr.alpha > fr.img) return 0;
-            push_back(frames, fr);
+            push(frames, fr);
             if (!fr.complete) break;
             continue;
         }
@@ -2052,7 +2052,7 @@ static int wp_parse(const uint8_t *p, size_t n, wp_file *f, vector<wp_frame> *fr
             if (bad || end - start > padded - 16) return 0;
             if (f->animated && (fr.w || fr.alpha_len)) {
                 if (!fr.w || (fr.alpha_len && fr.alpha > fr.img)) return 0;
-                push_back(frames, fr);
+                push(frames, fr);
             }
             i = end;
             continue;
@@ -2184,7 +2184,7 @@ int amb_webp_frame(const uint8_t *p, size_t n, uint32_t index, vector<uint8_t> *
     uint32_t count = (uint32_t)len(frames);
     if (index == AMB_IMAGE_AT_REST) {
         vector<uint32_t> ms;
-        for (uint32_t k = 0; k < count; k++) push_back(ms, at(frames, k).duration);
+        for (uint32_t k = 0; k < count; k++) push(ms, at(frames, k).duration);
         index = amb_image_frame_at(data(ms), count, f.animated ? f.loops : 1, AMB_IMAGE_REST_MS);
     }
     if (index >= count) return 0;

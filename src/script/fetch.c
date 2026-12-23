@@ -166,11 +166,11 @@ static void sf_hdr_add(struct js_host *h, uint32_t owner, const char *n, size_t 
     e.owner = owner;
     e.noff = (uint32_t)len(h->ntext);
     e.nlen = (uint32_t)nn;
-    for (size_t i = 0; i < nn; i++) push_back(h->ntext, n[i] >= 'A' && n[i] <= 'Z' ? (char)(n[i] + 32) : n[i]);
+    for (size_t i = 0; i < nn; i++) push(h->ntext, n[i] >= 'A' && n[i] <= 'Z' ? (char)(n[i] + 32) : n[i]);
     e.voff = sf_put(h, v, vn);
     e.vlen = (uint32_t)vn;
     e.live = 1;
-    push_back(h->hdrs, e);
+    push(h->hdrs, e);
 }
 static void sf_hdr_del(struct js_host *h, uint32_t owner, const char *n, size_t nn) {
     for (size_t i = 0; i < len(h->hdrs); i++) {
@@ -280,7 +280,7 @@ static jv sf_hdr_sorted(js_vm *vm, uint32_t owner) {
             sh_hdr f = h->hdrs[names[k]];
             if (f.nlen == e.nlen && memcmp(data(h->ntext) + f.noff, data(h->ntext) + e.noff, e.nlen) == 0) dup = 1;
         }
-        if (!dup) push_back(names, (uint32_t)i);
+        if (!dup) push(names, (uint32_t)i);
     }
     /* by name, a small insertion sort */
     for (size_t i = 1; i < len(names); i++) {
@@ -316,7 +316,7 @@ static jv sf_hdr_sorted(js_vm *vm, uint32_t owner) {
 /* ---- Response (Fetch 5.5) ---- */
 
 static uint32_t sf_resp_push(struct js_host *h, const sh_resp *r) {
-    push_back(h->resps, *r);
+    push(h->resps, *r);
     return (uint32_t)len(h->resps) - 1;
 }
 /* a body's text: its bytes as UTF-8, a byte order mark not its */
@@ -481,14 +481,14 @@ static int sf_body(js_vm *vm, jv v, vector<char> *out, char *ct, size_t cap) {
     if (jv_is_obj(v)) {
         uint32_t o = jv_idx(v), k = vm->objs[o].kind;
         if (k == JK_ARRAYBUFFER) {
-            for (uint32_t i = 0; i < vm->objs[o].b; i++) push_back(*out, (char)vm->bytes[vm->objs[o].a + i]);
+            for (uint32_t i = 0; i < vm->objs[o].b; i++) push(*out, (char)vm->bytes[vm->objs[o].a + i]);
             return 1;
         }
         if (k == JK_HOST && vm->objs[o].c == HK_FORMDATA) { script_formdata_body(vm, vm->objs[o].a, out, ct, cap); return 1; }
         if (k == JK_TYPEDARRAY || k == JK_DATAVIEW) {
             uint32_t buf = vm->objs[o].a, at = vm->objs[o].c;
             uint32_t n = k == JK_DATAVIEW ? vm->objs[o].b : (uint32_t)jv_dbl(js_get(vm, v, js_atom_ascii(vm, "byteLength")));
-            for (uint32_t i = 0; i < n; i++) push_back(*out, (char)vm->bytes[vm->objs[buf].a + at + i]);
+            for (uint32_t i = 0; i < n; i++) push(*out, (char)vm->bytes[vm->objs[buf].a + at + i]);
             return 1;
         }
     }
@@ -569,7 +569,7 @@ static int sf_init(js_vm *vm, sh_req *q, jv input, jv init, const char *iface) {
         if (mv != JV_UNDEF) {
             vector<char> ms;
             if (!sh_utf8(vm, mv, &ms)) return 0;
-            push_back(ms, 0);
+            push(ms, 0);
             if (strcmp(data(ms), "no-cors") == 0) mode = SM_NO_CORS;
             else if (strcmp(data(ms), "same-origin") == 0) mode = SM_SAME_ORIGIN;
             else if (strcmp(data(ms), "cors") == 0 || strcmp(data(ms), "navigate") == 0) mode = SM_CORS;
@@ -592,8 +592,8 @@ static int sf_init(js_vm *vm, sh_req *q, jv input, jv init, const char *iface) {
     return 1;
 }
 static uint32_t sf_req_push(struct js_host *h, const sh_req *q) {
-    if (!len(h->reqs)) { sh_req none; memset(&none, 0, sizeof none); push_back(h->reqs, none); }
-    push_back(h->reqs, *q);
+    if (!len(h->reqs)) { sh_req none; memset(&none, 0, sizeof none); push(h->reqs, none); }
+    push(h->reqs, *q);
     return (uint32_t)len(h->reqs) - 1;
 }
 
@@ -1071,7 +1071,7 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
     case SF_PROGRESS: {
         /* new ProgressEvent(type, { loaded, total, lengthComputable }) */
         if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-        push_back(n, 0);
+        push(n, 0);
         double loaded = 0, total = 0;
         if (jv_is_obj(a1)) {
             loaded = js_to_number(vm, js_get(vm, a1, js_atom_ascii(vm, "loaded")));
@@ -1107,7 +1107,7 @@ jv script_fetch_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled) {
     if (js_key_is_sym(atom)) return JV_UNDEF;
     vector<char> name;
     js_str_to_utf8(vm, atom, &name);
-    push_back(name, 0);
+    push(name, 0);
     const char *nm = data(name);
     if (kind == HK_RESPONSE) {
         sh_resp r = h->resps[rec];
@@ -1189,11 +1189,11 @@ int script_fetch_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
     if (vm->objs[o].c != HK_XHR || js_key_is_sym(atom)) return 1;
     vector<char> name, val;
     js_str_to_utf8(vm, atom, &name);
-    push_back(name, 0);
+    push(name, 0);
     if (strcmp(data(name), "responseType") == 0) {
         *handled = 1;
         if (!sh_utf8(vm, v, &val)) return 0;
-        push_back(val, 0);
+        push(val, 0);
         static const char *const rts[] = { "text", "json", "arraybuffer", "blob", "document" };
         uint32_t rec = vm->objs[o].a;
         if (strcmp(data(val), "") == 0) { h->reqs[rec].rtype = RT_TEXT; return 1; }
@@ -1233,13 +1233,13 @@ void script_fetch_task(js_vm *vm, uint32_t kind, uint32_t id) {
    must keep while the list lives) */
 void script_fetch_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
-    for (size_t i = 0; i < len(h->reqs); i++) if (h->reqs[i].obj) push_back(*out, jv_obj(h->reqs[i].obj));
-    for (size_t i = 0; i < len(h->resps); i++) if (h->resps[i].headers) push_back(*out, jv_obj(h->resps[i].headers));
+    for (size_t i = 0; i < len(h->reqs); i++) if (h->reqs[i].obj) push(*out, jv_obj(h->reqs[i].obj));
+    for (size_t i = 0; i < len(h->resps); i++) if (h->resps[i].headers) push(*out, jv_obj(h->resps[i].headers));
     uint32_t last = 0;
     for (size_t i = 0; i < len(h->hdrs); i++) {
         sh_hdr e = h->hdrs[i];
         if (!e.live || !e.owner || e.owner == last) continue;
-        push_back(*out, jv_obj(e.owner));
+        push(*out, jv_obj(e.owner));
         last = e.owner;
     }
 }

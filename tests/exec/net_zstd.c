@@ -150,10 +150,10 @@ int main(int argc, char **argv) {
         decode_say("words-3 with a bit of its checksum flipped", data(b), wn, 1 << 24);
         b[wn - 1] ^= 0x40;
         decode_say("words-3 cut 5 bytes short", data(b), wn - 5, 1 << 24);
-        push_back(b, (uint8_t)'x');
-        push_back(b, (uint8_t)'y');
-        push_back(b, (uint8_t)'z');
-        push_back(b, (uint8_t)'!');
+        push(b, (uint8_t)'x');
+        push(b, (uint8_t)'y');
+        push(b, (uint8_t)'z');
+        push(b, (uint8_t)'!');
         decode_say("words-3 and four bytes after it", data(b), len(b), 1 << 24);
         b[0] = 0x29;
         decode_say("words-3 with its magic number's first byte changed", data(b), len(b), 1 << 24);

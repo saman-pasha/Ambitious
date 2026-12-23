@@ -43,8 +43,7 @@ static int run_page(const char *path) {
     js_vm vm;
     struct js_host hs;
     SCRIPT_HOST(hs, vm, d, nt, sr);
-    defer(vm) { JS_VM_DROP(vm); }
-    defer(hs) { SCRIPT_HOST_DROP(hs); }
+    defer(hs) { css_om_reg_clear(hs.d); }
     FRAME_STORES(fs, vm, hs);
     hs.fr = &fs.tab;
     dom_init(&d, 1);
@@ -87,7 +86,6 @@ static int run_page(const char *path) {
     amb_frames_record(&fs, &nt);
     amb_frames_paint(&fs, &st);
     amb_canvas c = {0};
-    defer(c) { AMB_CANVAS_DROP(c); }
     amb_paint(&lt, &nt, &c);
     const char *name = strrchr(path, '/') ? strrchr(path, '/') + 1 : path;
     printf("%s: %u frame(s)\n", name, fs.tab.n);

@@ -174,7 +174,7 @@ static void od_rgb_text(double r, double g, double b, double a, vector<char> *ou
     int k = snprintf(buf, sizeof buf, "rgba(%d, %d, %d, ", R, G, B);
     append_range(*out, buf, (size_t)k);
     css_omx_num(av, out);
-    push_back(*out, ')');
+    push(*out, ')');
 }
 static double od_hue2rgb(double m1, double m2, double h) {
     if (h < 0) h += 1;
@@ -251,17 +251,17 @@ static int od_color(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
             /* L a b [/ alpha]: a percentage of lightness its number */
             vector<char> v;
             append_range(v, data(lf), len(lf));
-            push_back(v, '(');
+            push(v, '(');
             int k = 0;
             for (uint32_t i = a + 1; i < t.m; i++) {
                 css_omt q = (*tk)[i];
                 if (q.t == OT_WS) continue;
-                if (k++) push_back(v, ' ');
+                if (k++) push(v, ' ');
                 if (q.t == OT_PCT && k == 1) css_omx_num(q.v, &v);
                 else if (q.t == OT_PCT && od_is(&lf, "lab") && k <= 3) css_omx_num(q.v * 1.25, &v);
                 else css_omx_tokens(p, tk, i, i + 1, 1, &v);
             }
-            push_back(v, ')');
+            push(v, ')');
             append_range(*out, data(v), len(v));
             return 1;
         }
@@ -371,7 +371,7 @@ static void od_add_term(vector<od_term> *s, double v, const char *unit) {
     memset(&t, 0, sizeof t);
     t.v = v;
     snprintf(t.unit, sizeof t.unit, "%s", unit);
-    push_back(*s, t);
+    push(*s, t);
 }
 /* a calc() value [*i, b): a product of factors: a number, a dimension, a percentage, a
    parenthesized sum, a nested calc() (min(), max() and clamp() made one term when theirs agree) */
@@ -386,7 +386,7 @@ static int od_factor(const char *p, const vector<css_omt> *tk, uint32_t *i, uint
         vector<char> u, lu;
         css_omt_unit(p, &t, &u);
         css_omx_lower(data(u), len(u), &lu);
-        push_back(lu, 0);
+        push(lu, 0);
         if (!od_unit_kind(data(lu))) return 0;
         od_add_term(out, t.v, data(lu));
         (*i)++;
@@ -503,8 +503,8 @@ static void od_sum_text(vector<od_term> *s, vector<char> *out) {
         }
     /* zero terms dropped while another remains */
     vector<od_term> kept;
-    for (size_t q = 0; q < len(*s); q++) if ((*s)[q].v != 0) push_back(kept, (*s)[q]);
-    if (!len(kept) && len(*s)) push_back(kept, (*s)[len(*s) - 1]);
+    for (size_t q = 0; q < len(*s); q++) if ((*s)[q].v != 0) push(kept, (*s)[q]);
+    if (!len(kept) && len(*s)) push(kept, (*s)[len(*s) - 1]);
     for (size_t q = 0; q < len(kept); q++) {
         double v = kept[q].v;
         if (q) {
@@ -533,7 +533,7 @@ static int od_calc(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
             css_omx_lower(data(fn), len(fn), &lf);
             vector<char> v;
             append_range(v, data(lf), len(lf));
-            push_back(v, '(');
+            push(v, '(');
             uint32_t q = a + 1;
             int n = 0;
             while (q < t.m) {
@@ -547,13 +547,13 @@ static int od_calc(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
                 if (n++) append_range(v, ", ", 2);
                 if (len(arg) > 1) od_cat(&v, "calc(");
                 od_sum_text(&arg, &v);
-                if (len(arg) > 1) push_back(v, ')');
+                if (len(arg) > 1) push(v, ')');
                 q = css_omt_skip(tk, q, t.m);
                 if (q >= t.m) break;
                 if ((*tk)[q].t != OT_COMMA) return 0;
                 q++;
             }
-            push_back(v, ')');
+            push(v, ')');
             append_range(*out, data(v), len(v));
             return 1;
         }
@@ -565,7 +565,7 @@ static int od_calc(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
     }
     od_cat(out, "calc(");
     od_sum_text(&s, out);
-    push_back(*out, ')');
+    push(*out, ')');
     return 1;
 }
 
@@ -587,14 +587,14 @@ static int od_numeric(const char *p, const vector<css_omt> *tk, uint32_t a, uint
     if (t.t == OT_PCT) {
         if (!(kinds & OD_K_PCT)) return 0;
         css_omx_num(t.v, out);
-        push_back(*out, '%');
+        push(*out, '%');
         return 1;
     }
     if (t.t == OT_DIM) {
         vector<char> u, lu;
         css_omt_unit(p, &t, &u);
         css_omx_lower(data(u), len(u), &lu);
-        push_back(lu, 0);
+        push(lu, 0);
         if (!(od_unit_kind(data(lu)) & kinds)) return 0;
         css_omx_num(t.v, out);
         od_cat(out, data(lu));
@@ -798,7 +798,7 @@ static int od_one(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t
     if (t.t == OT_FUNC && kw && css_omt_is(p, &t, "fit-content") && od_word_in(kw, "fit-content", 11) && t.m + 1 == b) {
         od_cat(out, "fit-content(");
         if (!od_numeric(p, tk, a + 1, t.m, OD_K_LEN | OD_K_PCT, 1, out)) return 0;
-        push_back(*out, ')');
+        push(*out, ')');
         return 1;
     }
     /* anchor positioning's functions where a length is (CSS Anchor Positioning 1), as written */
@@ -870,7 +870,7 @@ static void od_generic_rec(const char *p, const vector<css_omt> *tk, uint32_t a,
         css_omt t = (*tk)[i];
         if (t.t == OT_WS) { space = 1; continue; }
         if (t.t == OT_COMMA) { append_range(*out, ", ", 2); space = 0; continue; }
-        if (space && len(*out) && (*out)[len(*out) - 1] != ' ' && (*out)[len(*out) - 1] != '(' && (*out)[len(*out) - 1] != '[') push_back(*out, ' ');
+        if (space && len(*out) && (*out)[len(*out) - 1] != ' ' && (*out)[len(*out) - 1] != '(' && (*out)[len(*out) - 1] != '[') push(*out, ' ');
         space = 0;
         vector<char> v;
         if (t.t == OT_IDENT) {
@@ -899,20 +899,20 @@ static void od_generic_rec(const char *p, const vector<css_omt> *tk, uint32_t a,
             }
             css_omt_text(p, &t, &v);
             css_omx_lower(data(v), len(v), out);
-            push_back(*out, '(');
+            push(*out, '(');
             uint32_t e = t.m < b ? t.m : b;
             od_generic_rec(p, tk, i + 1, e, out);
             while (len(*out) && (*out)[len(*out) - 1] == ' ') resize(*out, len(*out) - 1);
-            push_back(*out, ')');
+            push(*out, ')');
             i = e;
             continue;
         }
         if (t.t == OT_LPAREN || t.t == OT_LBRACK) {
-            push_back(*out, t.t == OT_LPAREN ? '(' : '[');
+            push(*out, t.t == OT_LPAREN ? '(' : '[');
             uint32_t e = t.m < b ? t.m : b;
             od_generic_rec(p, tk, i + 1, e, out);
             while (len(*out) && (*out)[len(*out) - 1] == ' ') resize(*out, len(*out) - 1);
-            push_back(*out, t.t == OT_LPAREN ? ')' : ']');
+            push(*out, t.t == OT_LPAREN ? ')' : ']');
             i = e;
             continue;
         }
@@ -972,7 +972,7 @@ static int od_family(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
             css_omt_text(p, &w, &v);
             if (words == 0 && i + 1 == e && od_word_in(od_generics, data(v), len(v))) { css_omx_lower(data(v), len(v), out); words = -1; break; }
             if (od_wide(data(v), len(v)) || css_omx_ieq(data(v), len(v), "default")) return 0;
-            if (words++) push_back(name, ' ');
+            if (words++) push(name, ' ');
             append_range(name, data(v), len(v));
         }
         if (words < 0) continue;
@@ -1023,7 +1023,7 @@ static int od_display(const char *p, const vector<css_omt> *tk, uint32_t a, uint
         if (strcmp(in, "flow") && strcmp(in, "flow-root")) return 0;
         if (!strcmp(o, "block") && !strcmp(in, "flow")) { od_cat(out, "list-item"); return 1; }
         od_cat(out, o);
-        push_back(*out, ' ');
+        push(*out, ' ');
         od_cat(out, in);
         od_cat(out, " list-item");
         return 1;
@@ -1043,7 +1043,7 @@ static int od_display(const char *p, const vector<css_omt> *tk, uint32_t a, uint
         return 1;
     }
     od_cat(out, o);
-    push_back(*out, ' ');
+    push(*out, ' ');
     od_cat(out, in);
     return 1;
 }
@@ -1070,13 +1070,13 @@ static int od_shadow(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
             if (lens_done) return 0;
             if (!od_numeric(p, tk, ps[q], pe[q], OD_K_LEN, nl == 2, &l)) return 0;
             if (nl >= (box ? 4 : 3)) return 0;
-            if (nl) push_back(lens, ' ');
+            if (nl) push(lens, ' ');
             append_range(lens, data(l), len(l));
             nl++;
         }
         if (nl < 2) return 0;
         if (k) append_range(*out, ", ", 2);
-        if (len(color)) { append_range(*out, data(color), len(color)); push_back(*out, ' '); }
+        if (len(color)) { append_range(*out, data(color), len(color)); push(*out, ' '); }
         append_range(*out, data(lens), len(lens));
         if (inset) od_cat(out, " inset");
     }
@@ -1121,7 +1121,7 @@ static int od_easing(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
             od_cat(out, "steps(");
             css_omx_num(steps, out);
             if (len(pos) && !od_is(&pos, "end") && !od_is(&pos, "jump-end")) { append_range(*out, ", ", 2); append_range(*out, data(pos), len(pos)); }
-            push_back(*out, ')');
+            push(*out, ')');
             continue;
         }
         if (css_omt_is(p, &t, "cubic-bezier") || css_omt_is(p, &t, "linear")) { od_generic(p, tk, i, e, out); continue; }
@@ -1157,8 +1157,8 @@ static int od_line(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_
     if (!has_int && !has_name) return 0;
     int k = 0;
     if (span) { od_cat(out, "span"); k++; }
-    if (has_int) { if (k++) push_back(*out, ' '); css_omx_num(iv, out); }
-    if (has_name) { if (k++) push_back(*out, ' '); css_omx_ident(data(name), len(name), out); }
+    if (has_int) { if (k++) push(*out, ' '); css_omx_num(iv, out); }
+    if (has_name) { if (k++) push(*out, ' '); css_omx_ident(data(name), len(name), out); }
     return 1;
 }
 /* idents a space or a comma apart (transition-property's a comma, container-name's a space): a
@@ -1172,7 +1172,7 @@ static int od_idents(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
         if (t.t != OT_IDENT) return 0;
         vector<char> v;
         css_omt_text(p, &t, &v);
-        if (n++) push_back(*out, ' ');
+        if (n++) push(*out, ' ');
         if (od_word_in(kw, data(v), len(v)) || od_keyword(data(v), len(v))) css_omx_lower(data(v), len(v), out);
         else css_omx_ident(data(v), len(v), out);
     }
@@ -1195,7 +1195,7 @@ static int od_images(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
             css_omt_text(p, &t, &v);
             od_cat(out, "url(");
             css_omx_string(data(v), len(v), out);
-            push_back(*out, ')');
+            push(*out, ')');
             continue;
         }
         if (t.t == OT_FUNC && t.m + 1 == e) {
@@ -1214,7 +1214,7 @@ static int od_images(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
                 css_omt_text(p, &s, &u);
                 od_cat(out, "url(");
                 css_omx_string(data(u), len(u), out);
-                push_back(*out, ')');
+                push(*out, ')');
                 continue;
             }
             od_generic(p, tk, i, e, out);
@@ -1254,7 +1254,7 @@ static int od_repeat(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
         if (!strcmp(w[0], w[1])) od_cat(out, w[0]);
         else if (!strcmp(w[0], "repeat") && !strcmp(w[1], "no-repeat")) od_cat(out, "repeat-x");
         else if (!strcmp(w[0], "no-repeat") && !strcmp(w[1], "repeat")) od_cat(out, "repeat-y");
-        else { od_cat(out, w[0]); push_back(*out, ' '); od_cat(out, w[1]); }
+        else { od_cat(out, w[0]); push(*out, ' '); od_cat(out, w[1]); }
     }
     return 1;
 }
@@ -1273,7 +1273,7 @@ static int od_bgsize(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
             continue;
         }
         for (int q = 0; q < np; q++) {
-            if (q) push_back(*out, ' ');
+            if (q) push(*out, ' ');
             if (!od_one(p, tk, ps[q], pe[q], OD_K_LEN | OD_K_PCT, 1, "auto", out)) return 0;
         }
     }
@@ -1288,7 +1288,7 @@ static int od_radius(const char *p, const vector<css_omt> *tk, uint32_t a, uint3
     if (!od_numeric(p, tk, ps[0], pe[0], OD_K_LEN | OD_K_PCT, 1, &v0)) return 0;
     if (np == 2 && !od_numeric(p, tk, ps[1], pe[1], OD_K_LEN | OD_K_PCT, 1, &v1)) return 0;
     append_range(*out, data(v0), len(v0));
-    if (np == 2 && !css_omx_eq(data(v0), len(v0), data(v1), len(v1))) { push_back(*out, ' '); append_range(*out, data(v1), len(v1)); }
+    if (np == 2 && !css_omx_eq(data(v0), len(v0), data(v1), len(v1))) { push(*out, ' '); append_range(*out, data(v1), len(v1)); }
     return 1;
 }
 
@@ -1364,7 +1364,7 @@ int css_omv_value(uint32_t prop, const char *p, const vector<css_omt> *tk, uint3
             append_range(r, " / ", 3);
             append_range(r, data(y), len(y));
         }
-        if (has_auto) { od_cat(out, "auto"); if (len(r)) push_back(*out, ' '); }
+        if (has_auto) { od_cat(out, "auto"); if (len(r)) push(*out, ' '); }
         append_range(*out, data(r), len(r));
         return has_auto || len(r);
     }
@@ -1414,7 +1414,7 @@ int css_omv_value(uint32_t prop, const char *p, const vector<css_omt> *tk, uint3
             seen[found] = 1;
         }
         int k = 0;
-        for (int z = 0; z < 4; z++) if (seen[z]) { if (k++) push_back(*out, ' '); od_cat(out, lines[z]); }
+        for (int z = 0; z < 4; z++) if (seen[z]) { if (k++) push(*out, ' '); od_cat(out, lines[z]); }
         return 1;
     }
     default: od_generic(p, tk, a, b, out); return 1;
@@ -1481,13 +1481,13 @@ static int od_src(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t
         if (k) append_range(*out, ", ", 2);
         for (int q = 0; q < np; q++) {
             css_omt t = (*tk)[ps[q]];
-            if (q) push_back(*out, ' ');
+            if (q) push(*out, ' ');
             if (t.t == OT_URL) {
                 vector<char> v;
                 css_omt_text(p, &t, &v);
                 od_cat(out, "url(");
                 css_omx_string(data(v), len(v), out);
-                push_back(*out, ')');
+                push(*out, ')');
                 continue;
             }
             if (t.t == OT_FUNC && (css_omt_is(p, &t, "local") || css_omt_is(p, &t, "format") || css_omt_is(p, &t, "tech") || css_omt_is(p, &t, "url"))) {
@@ -1495,7 +1495,7 @@ static int od_src(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t
                 css_omt_text(p, &t, &fn);
                 css_omx_lower(data(fn), len(fn), &lf);
                 append_range(*out, data(lf), len(lf));
-                push_back(*out, '(');
+                push(*out, '(');
                 if (css_omt_is(p, &t, "tech")) css_omx_tokens(p, tk, ps[q] + 1, t.m, 1, out);
                 else {
                     /* idents (a family's words, a format's name) a string, a string as it is */
@@ -1508,13 +1508,13 @@ static int od_src(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t
                         css_omt_text(p, &w, &v);
                         if (w.t == OT_STR) str = 1;
                         else if (w.t != OT_IDENT) return 0;
-                        if (nw++) push_back(words, ' ');
+                        if (nw++) push(words, ' ');
                         append_range(words, data(v), len(v));
                     }
                     if (!nw || (str && nw > 1)) return 0;
                     css_omx_string(data(words), len(words), out);
                 }
-                push_back(*out, ')');
+                push(*out, ')');
                 continue;
             }
             return 0;
@@ -1611,7 +1611,7 @@ static void od_push(vector<od_lv> *ls, vector<char> *txt, uint32_t prop, uint32_
     x.off = (uint32_t)len(*txt);
     x.n = (uint32_t)n;
     append_range(*txt, v, n);
-    push_back(*ls, x);
+    push(*ls, x);
 }
 static void od_pushz(vector<od_lv> *ls, vector<char> *txt, const char *name, uint32_t flags, const char *v) {
     od_push(ls, txt, od_prop(name), flags, 0, v, strlen(v));
@@ -1766,7 +1766,7 @@ static void od_file(css_om_dl *dl, const vector<od_lv> *ls, const vector<char> *
                 d.nlen = (*names)[2 * i + 1];
                 append_range(dl->t, data(*txt) + (*names)[2 * i], (*names)[2 * i + 1]);
             }
-            push_back(dl->d, d);
+            push(dl->d, d);
         }
     }
 }
@@ -1788,10 +1788,10 @@ void css_om_decls_tokens(css_om_dl *dl, const char *p, const vector<css_omt> *tk
         od_decl(p, tk, i, e, kind, &ls, &txt, &cname);
         for (size_t k = n0; k < len(ls); k++) {
             if (ls[k].prop == CSS_OM_CUSTOM) {
-                push_back(names, (uint32_t)len(txt));
-                push_back(names, (uint32_t)len(cname));
+                push(names, (uint32_t)len(txt));
+                push(names, (uint32_t)len(cname));
                 append_range(txt, data(cname), len(cname));
-            } else { push_back(names, 0u); push_back(names, 0u); }
+            } else { push(names, 0u); push(names, 0u); }
         }
         i = e + 1;
     }
@@ -1824,7 +1824,7 @@ void css_om_block_load(const css_om *m, uint32_t b, css_om_dl *dl) {
         css_om_span(m, d.noff, d.nlen, &dl->t);
         d.voff = vo;
         d.noff = no;
-        push_back(dl->d, d);
+        push(dl->d, d);
     }
 }
 void css_om_block_store(css_om *m, uint32_t b, const css_om_dl *dl) {
@@ -1834,7 +1834,7 @@ void css_om_block_store(css_om *m, uint32_t b, const css_om_dl *dl) {
         css_om_decl d = dl->d[k];
         d.voff = css_om_put(m, data(dl->t) + d.voff, d.vlen);
         d.noff = d.nlen ? css_om_put(m, data(dl->t) + d.noff, d.nlen) : 0;
-        push_back(m->decls, d);
+        push(m->decls, d);
     }
     m->blocks[b].first = first;
     m->blocks[b].n = (uint32_t)len(dl->d);
@@ -1844,13 +1844,13 @@ uint32_t css_om_block_new(css_om *m, uint32_t kind, uint32_t rule, const css_om_
     if (!len(m->blocks)) {
         css_om_block z;
         memset(&z, 0, sizeof z);
-        push_back(m->blocks, z);
+        push(m->blocks, z);
     }
     css_om_block bl;
     memset(&bl, 0, sizeof bl);
     bl.kind = kind;
     bl.rule = rule;
-    push_back(m->blocks, bl);
+    push(m->blocks, bl);
     uint32_t b = (uint32_t)len(m->blocks) - 1;
     css_om_block_store(m, b, dl);
     return b;
@@ -1948,7 +1948,7 @@ int css_om_set(css_om_dl *dl, uint32_t kind, const char *name, size_t n, const c
     vector<char> text;
     reserve(text, n + vn + 2);
     append_range(text, name, n);
-    push_back(text, ':');
+    push(text, ':');
     append_range(text, v, vn);
     vector<css_omt> tk;
     css_omt_tokens(data(text), len(text), &tk);
@@ -1978,7 +1978,7 @@ int css_om_set(css_om_dl *dl, uint32_t kind, const char *name, size_t n, const c
         }
         uint32_t k = od_find(dl, x.prop, data(cname), len(cname));
         if (k) dl->d[k - 1] = d;
-        else push_back(dl->d, d);
+        else push(dl->d, d);
     }
     return 1;
 }
@@ -2016,7 +2016,6 @@ static int od_four(const char *const *names, const char *p, const vector<css_omt
     if (n <= 0 || n > 4) return 0;
     od_ts s;
     memset(&s, 0, sizeof s);
-    defer(s) { vector_char_drop(&s.pool); }
     for (int k = 0; k < n; k++) if (!od_lh_ts(names[0], p, tk, st[k], en[k], &s, k)) return 0;
     static const int side[4][4] = { { 0, 0, 0, 0 }, { 0, 1, 0, 1 }, { 0, 1, 2, 1 }, { 0, 1, 2, 3 } };
     for (int q = 0; q < 4; q++) od_push_ts(ls, txt, names[q], 0, &s, side[n - 1][q]);
@@ -2072,7 +2071,6 @@ static int od_bg_layers(const char *p, const vector<css_omt> *tk, uint32_t a, ui
     if (nl <= 0) return 0;
     od_ts pp;
     memset(&pp, 0, sizeof pp);
-    defer(pp) { vector_char_drop(&pp.pool); }
     for (int layer = 0; layer < nl; layer++) {
         uint32_t ps[24], pe[24];
         int np = od_parts(tk, st[layer], en[layer], ps, pe, 24);
@@ -2121,7 +2119,7 @@ static int od_bg_layers(const char *p, const vector<css_omt> *tk, uint32_t a, ui
                         vector<char> *dst = isy ? &py : &px;
                         if (len(*dst)) return 0;
                         od_ts_out(&pp, i2, dst);
-                        if (i2 + 1 < npp && !kinds[i2 + 1]) { push_back(*dst, ' '); od_ts_out(&pp, i2 + 1, dst); i2 += 2; }
+                        if (i2 + 1 < npp && !kinds[i2 + 1]) { push(*dst, ' '); od_ts_out(&pp, i2 + 1, dst); i2 += 2; }
                         else i2++;
                     }
                     if (!len(px)) od_cat(&px, "center");
@@ -2146,7 +2144,7 @@ static int od_bg_layers(const char *p, const vector<css_omt> *tk, uint32_t a, ui
                             break;
                         }
                         if (!od_one(p, tk, ps[q2], pe[q2], OD_K_LEN | OD_K_PCT, 1, "auto", &sv)) break;
-                        if (len(size)) push_back(size, ' ');
+                        if (len(size)) push(size, ' ');
                         append_range(size, data(sv), len(sv));
                         q2++;
                     }
@@ -2199,7 +2197,6 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
     od_copyz(nm, sizeof nm, css_om_prop_name(sh));
     od_ts s;
     memset(&s, 0, sizeof s);
-    defer(s) { vector_char_drop(&s.pool); }
     static const char *const margin[] = { "margin-top", "margin-right", "margin-bottom", "margin-left" };
     static const char *const padding[] = { "padding-top", "padding-right", "padding-bottom", "padding-left" };
     static const char *const inset[] = { "top", "right", "bottom", "left" };
@@ -2224,7 +2221,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
                 if (k + 1 < np && (*tk)[ps[k + 1]].t == OT_IDENT && od_word_in("stretch repeat round space", p + (*tk)[ps[k + 1]].s, (*tk)[ps[k + 1]].e - (*tk)[ps[k + 1]].s)) {
                     vector<char> r2;
                     css_omx_tokens(p, tk, ps[k + 1], pe[k + 1], 1, &r2);
-                    if (!css_omx_eq(data(r), len(r), data(r2), len(r2))) { push_back(r, ' '); append_range(r, data(r2), len(r2)); }
+                    if (!css_omx_eq(data(r), len(r), data(r2), len(r2))) { push(r, ' '); append_range(r, data(r2), len(r2)); }
                     k++;
                 }
                 od_ts_setv(&s, 4, &r);
@@ -2236,7 +2233,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
                 vector<char> sl;
                 int q = k, nv = 0;
                 while (q < np && ((*tk)[ps[q]].t == OT_NUM || (*tk)[ps[q]].t == OT_PCT || ((*tk)[ps[q]].t == OT_IDENT && css_omt_is(p, &(*tk)[ps[q]], "fill")))) {
-                    if (len(sl)) push_back(sl, ' ');
+                    if (len(sl)) push(sl, ' ');
                     css_omx_tokens(p, tk, ps[q], pe[q], 1, &sl);
                     q++;
                     nv++;
@@ -2253,7 +2250,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
                         css_omt u = (*tk)[ps[q2]];
                         if (u.t == OT_IDENT && css_omt_is(p, &u, "auto")) od_cat(&one, "auto");
                         else if (!od_numeric(p, tk, ps[q2], pe[q2], OD_K_LEN | OD_K_PCT | OD_K_NUM, 1, &one)) break;
-                        if (len(w)) push_back(w, ' ');
+                        if (len(w)) push(w, ' ');
                         append_range(w, data(one), len(one));
                         q2++;
                     }
@@ -2299,7 +2296,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
             for (int q = 0; q < 7 && !placed; q++) {
                 if (!od_word_in(kws[q], p + t.s, t.e - t.s)) continue;
                 vector<char> w;
-                if (s.ln[q]) { od_ts_out(&s, q, &w); push_back(w, ' '); }
+                if (s.ln[q]) { od_ts_out(&s, q, &w); push(w, ' '); }
                 css_omx_tokens(p, tk, ps[k], pe[k], 1, &w);
                 od_ts_setv(&s, q, &w);
                 placed = 1;
@@ -2414,7 +2411,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
             od_ts_out(&s, hx, &one);
             if (nv) {
                 int vx = 4 + side[nv - 1][c];
-                if (!od_ts_eq(&s, hx, vx)) { push_back(one, ' '); od_ts_out(&s, vx, &one); }
+                if (!od_ts_eq(&s, hx, vx)) { push(one, ' '); od_ts_out(&s, vx, &one); }
             }
             od_pushv(ls, txt, corners[c], 0, &one);
         }
@@ -2737,7 +2734,7 @@ static int od_expand(uint32_t sh, const char *p, const vector<css_omt> *tk, uint
         for (int k = 0; k < n; k++) {
             vector<char> c;
             if (!len(color) && od_color(p, tk, st[k], en[k], &c)) { append_range(color, data(c), len(c)); continue; }
-            if (len(style)) push_back(style, ' ');
+            if (len(style)) push(style, ' ');
             css_omx_tokens(p, tk, st[k], en[k], 1, &style);
         }
         if (len(style)) od_pushv(ls, txt, "text-emphasis-style", 0, &style); else od_pushz(ls, txt, "text-emphasis-style", CSS_OM_IMPLICIT, "initial");
@@ -2998,13 +2995,13 @@ static void od_four_text(const od_ts *s, int i, vector<char> *out) {
     int all = tb && rl && od_ts_eq(s, i, i + 1);
     od_ts_out(s, i, out);
     if (all) return;
-    push_back(*out, ' ');
+    push(*out, ' ');
     od_ts_out(s, i + 1, out);
     if (tb && rl) return;
-    push_back(*out, ' ');
+    push(*out, ' ');
     od_ts_out(s, i + 2, out);
     if (rl) return;
-    push_back(*out, ' ');
+    push(*out, ' ');
     od_ts_out(s, i + 3, out);
 }
 /* a list value's comma-separated items: their starts and lengths in its text, at most max */
@@ -3102,7 +3099,6 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
     od_copyz(nm, sizeof nm, css_om_prop_name(sh));
     od_ts s;
     memset(&s, 0, sizeof s);
-    defer(s) { vector_char_drop(&s.pool); }
     if (!strcmp(nm, "border-image")) {
         static const char *const names[] = { "border-image-source", "border-image-slice", "border-image-width", "border-image-outset", "border-image-repeat" };
         static const char *const init[] = { "none", "100%", "1", "0", "stretch" };
@@ -3113,13 +3109,13 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         }
         if (all_init) { od_cat(out, "none"); return 1; }
         od_ts_out(&s, 0, out);
-        push_back(*out, ' ');
+        push(*out, ' ');
         od_ts_out(&s, 1, out);
         append_range(*out, " / ", 3);
         od_ts_out(&s, 2, out);
         append_range(*out, " / ", 3);
         od_ts_out(&s, 3, out);
-        push_back(*out, ' ');
+        push(*out, ' ');
         od_ts_out(&s, 4, out);
         return 1;
     }
@@ -3136,7 +3132,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         }
         for (int q = 0; q < 7; q++) {
             if (od_ts_is(&s, q, "normal")) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_ts_out(&s, q, out);
         }
         if (!n) od_cat(out, "normal");
@@ -3149,7 +3145,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         for (int q = 0; q < 3; q++) {
             od_get(dl, names[q], &s, q);
             if (!od_ts_is(&s, q, "auto")) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_cat(out, words[q]);
         }
         if (!n) od_cat(out, "none");
@@ -3194,7 +3190,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         od_get(dl, pairs[k][1], &s, 0);
         od_get(dl, pairs[k][2], &s, 1);
         od_ts_out(&s, 0, out);
-        if (!od_ts_eq(&s, 0, 1)) { push_back(*out, ' '); od_ts_out(&s, 1, out); }
+        if (!od_ts_eq(&s, 0, 1)) { push(*out, ' '); od_ts_out(&s, 1, out); }
         return 1;
     }
     if (!strcmp(nm, "border-radius")) {
@@ -3233,7 +3229,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         for (int q = 0; q < 3; q++) {
             od_get(dl, sides[k][q + 1], &s, q);
             if (od_ts_is(&s, q, side_init[q]) || ((s.fl[q] & CSS_OM_IMPLICIT) && od_ts_is(&s, q, "initial"))) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_ts_out(&s, q, out);
         }
         return n > 0;
@@ -3244,7 +3240,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         for (int q = 0; q < 3; q++) {
             od_get(dl, names[q], &s, q);
             if (od_ts_is(&s, q, side_init[q])) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_ts_out(&s, q, out);
         }
         if (!n) od_ts_out(&s, 0, out);
@@ -3262,7 +3258,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
             od_get(dl, n2, &s, 3 + q);
             if (!od_ts_eq(&s, q, 3 + q)) return 0;
             if (od_ts_is(&s, q, side_init[q])) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_ts_out(&s, q, out);
         }
         return n > 0;
@@ -3285,7 +3281,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         int n = 0;
         for (int g = 0; g < 3; g++) {
             if (od_ts_is(&s, g * 4, side_init[g])) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_ts_out(&s, g * 4, out);
         }
         return n > 0;
@@ -3297,7 +3293,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
             uint32_t k = od_find(dl, css_om_longhand(sh, q), "", 0);
             css_om_decl d = dl->d[k - 1];
             if (d.flags & CSS_OM_IMPLICIT) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             append_range(*out, data(dl->t) + d.voff, d.vlen);
         }
         return n > 0;
@@ -3309,7 +3305,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         for (int q = 0; q < 4; q++) {
             od_get(dl, names[q], &s, q);
             if ((s.fl[q] & CSS_OM_IMPLICIT) || od_ts_is(&s, q, init[q])) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_ts_out(&s, q, out);
         }
         if (!n) od_cat(out, "none");
@@ -3319,7 +3315,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         od_get(dl, "flex-grow", &s, 0);
         od_get(dl, "flex-shrink", &s, 1);
         od_get(dl, "flex-basis", &s, 2);
-        for (int q = 0; q < 3; q++) { if (q) push_back(*out, ' '); od_ts_out(&s, q, out); }
+        for (int q = 0; q < 3; q++) { if (q) push(*out, ' '); od_ts_out(&s, q, out); }
         return 1;
     }
     if (!strcmp(nm, "flex-flow")) {
@@ -3327,7 +3323,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         od_get(dl, "flex-wrap", &s, 1);
         if (od_ts_is(&s, 1, "nowrap")) od_ts_out(&s, 0, out);
         else if (od_ts_is(&s, 0, "row")) od_ts_out(&s, 1, out);
-        else { od_ts_out(&s, 0, out); push_back(*out, ' '); od_ts_out(&s, 1, out); }
+        else { od_ts_out(&s, 0, out); push(*out, ' '); od_ts_out(&s, 1, out); }
         return 1;
     }
     if (!strcmp(nm, "white-space")) {
@@ -3339,7 +3335,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         for (int q = 0; kw[q][0]; q++) if (od_ts_is(&s, 0, kw[q][1]) && od_ts_is(&s, 1, kw[q][2])) { od_cat(out, kw[q][0]); return 1; }
         int n = 0;
         if (!od_ts_is(&s, 0, "collapse")) { od_ts_out(&s, 0, out); n++; }
-        if (!od_ts_is(&s, 1, "wrap")) { if (n++) push_back(*out, ' '); od_ts_out(&s, 1, out); }
+        if (!od_ts_is(&s, 1, "wrap")) { if (n++) push(*out, ' '); od_ts_out(&s, 1, out); }
         return n > 0;
     }
     if (!strcmp(nm, "container")) {
@@ -3357,7 +3353,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         if (!od_ts_is(&s, 2, "auto") || !od_ts_is(&s, 3, "auto")) return 0;
         int n = 0;
         if (!od_ts_is(&s, 0, "auto")) { od_ts_out(&s, 0, out); n++; }
-        if (!od_ts_is(&s, 1, "auto")) { if (n++) push_back(*out, ' '); od_ts_out(&s, 1, out); }
+        if (!od_ts_is(&s, 1, "auto")) { if (n++) push(*out, ' '); od_ts_out(&s, 1, out); }
         if (!n) od_cat(out, "auto");
         return 1;
     }
@@ -3410,7 +3406,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
             int n = 0;
             if (pos_only) {
                 od_ts_out(&s, layer, out);
-                push_back(*out, ' ');
+                push(*out, ' ');
                 od_ts_out(&s, 15 + layer, out);
                 continue;
             }
@@ -3420,12 +3416,12 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
                 if (q == 1 && implicit && !od_ts_is(&s, 3 * 15 + layer, "initial")) return 0;
                 if (implicit) continue;
                 if (q == 3) { append_range(*out, " / ", 3); od_ts_out(&s, i, out); continue; }
-                if (n++) push_back(*out, ' ');
+                if (n++) push(*out, ' ');
                 od_ts_out(&s, i, out);
             }
             if (layer == layers - 1) {
                 od_get(dl, "background-color", &s, 120);
-                if (!od_ts_is(&s, 120, "initial")) { if (n++) push_back(*out, ' '); od_ts_out(&s, 120, out); }
+                if (!od_ts_is(&s, 120, "initial")) { if (n++) push(*out, ' '); od_ts_out(&s, 120, out); }
             }
             if (!n) return 0;
         }
@@ -3449,13 +3445,13 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         int n = 0;
         for (int q = 0; q < 4; q++) {
             if (od_ts_is(&s, q, "normal")) continue;
-            if (n++) push_back(*out, ' ');
+            if (n++) push(*out, ' ');
             od_ts_out(&s, q, out);
         }
-        if (n++) push_back(*out, ' ');
+        if (n++) push(*out, ' ');
         od_ts_out(&s, 4, out);
         if (!od_ts_is(&s, 5, "normal")) { append_range(*out, " / ", 3); od_ts_out(&s, 5, out); }
-        push_back(*out, ' ');
+        push(*out, ' ');
         od_ts_out(&s, 6, out);
         return 1;
     }
@@ -3469,7 +3465,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
             int n = 0;
             for (int q = 0; q < 5; q++) {
                 if (od_ts_is(&s, q * 25 + item, init[q])) continue;
-                if (n++) push_back(*out, ' ');
+                if (n++) push(*out, ' ');
                 od_ts_out(&s, q * 25 + item, out);
             }
             if (!n) od_cat(out, "all");
@@ -3488,7 +3484,7 @@ static int od_shorthand_text(const css_om_dl *dl, uint32_t sh, vector<char> *out
         for (int item = 0; item < layers; item++) {
             if (item) append_range(*out, ", ", 2);
             for (int q = 0; q < 8; q++) {
-                if (q) push_back(*out, ' ');
+                if (q) push(*out, ' ');
                 od_ts_out(&s, q * 11 + item, out);
             }
         }
@@ -3522,12 +3518,12 @@ static void od_sh_make(void) {
     }
 }
 static void od_decl_text(vector<char> *out, const char *name, const char *v, size_t vn, int important) {
-    if (len(*out)) push_back(*out, ' ');
+    if (len(*out)) push(*out, ' ');
     od_cat(out, name);
     append_range(*out, ": ", 2);
     append_range(*out, v, vn);
     if (important) od_cat(out, " !important");
-    push_back(*out, ';');
+    push(*out, ';');
 }
 /* the properties a list's text has written, and the shorthands it has tried, by the text's turn
    (od_turn): a property is done when its entry is the turn's, so no table is cleared a text */
@@ -3564,7 +3560,7 @@ void css_om_decls_text(const css_om_dl *dl, uint32_t kind, vector<char> *out) {
         if (d.prop == CSS_OM_CUSTOM) {
             vector<char> nm;
             append_range(nm, data(dl->t) + d.noff, d.nlen);
-            push_back(nm, 0);
+            push(nm, 0);
             od_decl_text(&res, data(nm), data(dl->t) + d.voff, d.vlen, imp);
             continue;
         }

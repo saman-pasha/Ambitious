@@ -116,7 +116,8 @@ static int html_in(int t, const int *set, size_t n) {
     for (size_t i = 0; i < n; i++) if (set[i] == t) return 1;
     return 0;
 }
-#define IN(t, ...) html_in((t), (const int[]){ __VA_ARGS__ }, sizeof((const int[]){ __VA_ARGS__ }) / sizeof(int))
+/* t is one of these (__const for const: toolchain/REPORT.md, finding 45) */
+#define IN(t, ...) html_in((t), (__const int[]){ __VA_ARGS__ }, sizeof((__const int[]){ __VA_ARGS__ }) / sizeof(int))
 
 /* the special category's HTML elements (13.2.4.2) */
 static int html_special_tag(int t) {
@@ -251,8 +252,7 @@ enum {
    the DOM, the token it was made for, its namespace and what it is to the algorithm */
 typedef struct html_open { dom_node_h node; uint32_t tag; uint32_t atom; uint32_t token; uint8_t ns; uint8_t flags; } html_open;
 
-/* the tree builder: its scalars and its lists. Its owner drops the lists
-   (HTML_TB_DROP: a struct's vectors are not autodropped) */
+/* the tree builder: its scalars and its lists, dropped with it at its scope's end */
 typedef struct html_tb {
     int mode, orig_mode;
     dom_node_h head, form;
@@ -271,12 +271,11 @@ typedef struct html_tb {
     vector<int> l_tmodes;               /* the stack of template insertion modes */
     vector<uint32_t> l_opts;            /* the options pushed and not yet seen popped: pairs of node and stack index */
 } html_tb;
-#define HTML_TB_DROP(b) vector_html_open_drop(&(b).l_open); vector_html_open_drop(&(b).l_afe); vector_char_drop(&(b).l_pend); \
-    vector_uint32_t_drop(&(b).l_errs); vector_int_drop(&(b).l_tmodes); vector_uint32_t_drop(&(b).l_opts)
 
 /* every routine takes the same context: the document, the token table and the
-   builder, whose lists it names open, afe, pend, errs, tmodes and opts */
-#define CTX dom_document *d, const html_parser *p, html_tb *c
+   builder, whose lists it names open, afe, pend, errs, tmodes and opts
+   (__const for const: toolchain/REPORT.md, finding 45) */
+#define CTX dom_document *d, __const html_parser *p, html_tb *c
 #define ARGS d, p, c
 #define open (&c->l_open)
 #define afe (&c->l_afe)
@@ -285,7 +284,7 @@ typedef struct html_tb {
 #define tmodes (&c->l_tmodes)
 #define opts (&c->l_opts)
 
-static void html_terr(CTX) { push_back(errs, c->tok); }
+static void html_terr(CTX) { push(errs, c->tok); }
 
 /* the document set to quirks mode (13.2.6.4.1): the builder's flag, and the mode kept on
    the document, where CSS and layout read it */
@@ -373,13 +372,13 @@ static int heading_in_scope(const vector<html_open> *s) {
     return 0;
 }
 /* the root (the html element) is never popped */
-static void st_pop(vector<html_open> *s) { if (len(*s) > 1) pop_back(s); }
+static void st_pop(vector<html_open> *s) { if (len(*s) > 1) pop(s); }
 /* pop until an element of tag t has been popped */
 static void st_pop_until(vector<html_open> *s, int t) {
-    while (len(*s) > 1) { int top = (int)back(*s).tag; pop_back(s); if (top == t) break; }
+    while (len(*s) > 1) { int top = (int)back(*s).tag; pop(s); if (top == t) break; }
 }
 static void st_pop_until_heading(vector<html_open> *s) {
-    while (len(*s) > 1) { int top = (int)back(*s).tag; pop_back(s); if (html_heading(top)) break; }
+    while (len(*s) > 1) { int top = (int)back(*s).tag; pop(s); if (html_heading(top)) break; }
 }
 static void st_remove_at(vector<html_open> *s, size_t i) { erase(s, i); }
 
@@ -388,7 +387,7 @@ static void implied_end_tags(vector<html_open> *s, int except) {
     while (len(*s) > 1) {
         int t = (int)back(*s).tag;
         if (t == except || !IN(t, T_DD, T_DT, T_LI, T_OPTGROUP, T_OPTION, T_P, T_RB, T_RP, T_RT, T_RTC)) return;
-        pop_back(s);
+        pop(s);
     }
 }
 static void implied_end_tags_thoroughly(vector<html_open> *s) {
@@ -396,7 +395,7 @@ static void implied_end_tags_thoroughly(vector<html_open> *s) {
         int t = (int)back(*s).tag;
         if (!IN(t, T_CAPTION, T_COLGROUP, T_DD, T_DT, T_LI, T_OPTGROUP, T_OPTION, T_P, T_RB, T_RP, T_RT, T_RTC,
                 T_TBODY, T_TD, T_TFOOT, T_TH, T_THEAD, T_TR)) return;
-        pop_back(s);
+        pop(s);
     }
 }
 
@@ -657,7 +656,7 @@ static void selectedcontent_update(dom_document *d, uint32_t sel, uint32_t opt) 
     if (el_attr(d, sel, "multiple")) return;
     vector<uint32_t> targets;
     for (uint32_t x = d->node[sel].first_child; x;) {
-        if (el_is(d, x, "selectedcontent") && !selectedcontent_disabled(d, x)) push_back(targets, x);
+        if (el_is(d, x, "selectedcontent") && !selectedcontent_disabled(d, x)) push(targets, x);
         if (d->node[x].first_child) { x = d->node[x].first_child; continue; }
         while (x && x != sel && !d->node[x].next_sibling) x = d->node[x].parent;
         x = x && x != sel ? d->node[x].next_sibling : 0;
@@ -708,7 +707,7 @@ static void options_popped(CTX) {
 static void track_options(CTX) {
     c->track_opts = 1;
     for (size_t i = 0; i < st_len(open); i++)
-        if (st_at(open, i).tag == T_OPTION) { push_back(opts, st_at(open, i).node.index); push_back(opts, (uint32_t)i); }
+        if (st_at(open, i).tag == T_OPTION) { push(opts, st_at(open, i).node.index); push(opts, (uint32_t)i); }
 }
 
 /* insert an HTML element for the token, at the appropriate place, and push it */
@@ -720,8 +719,8 @@ static dom_node_h insert_element(CTX, uint32_t t) {
     insert_node_at(ARGS, parent, before, e);
     int tag = c->tok == t ? c->tag : tk_tag(p, t);
     if (!c->track_opts && tag == T_UNKNOWN && tk_name_is(p, t, "selectedcontent")) track_options(ARGS);
-    push_back(open, open_entry(d, e, tag, t));
-    if (c->track_opts && tag == T_OPTION) { push_back(opts, e.index); push_back(opts, (uint32_t)(st_len(open) - 1)); }
+    push(open, open_entry(d, e, tag, t));
+    if (c->track_opts && tag == T_OPTION) { push(opts, e.index); push(opts, (uint32_t)(st_len(open) - 1)); }
     return e;
 }
 
@@ -731,7 +730,7 @@ static dom_node_h insert_foreign(CTX, uint32_t t, int ns) {
     insertion_place(ARGS, current_node(open), &parent, &before);
     dom_node_h e = create_element_ns(ARGS, t, ns);
     insert_node_at(ARGS, parent, before, e);
-    push_back(open, open_entry_foreign(d, p, e, ns, t));
+    push(open, open_entry_foreign(d, p, e, ns, t));
     return e;
 }
 
@@ -741,7 +740,7 @@ static dom_node_h insert_implied(CTX, const char *name, int tag) {
     insertion_place(ARGS, current_node(open), &parent, &before);
     dom_node_h e = dom_create_element(d, name, strlen(name));
     insert_node_at(ARGS, parent, before, e);
-    push_back(open, open_entry(d, e, tag, 0));
+    push(open, open_entry(d, e, tag, 0));
     return e;
 }
 
@@ -749,7 +748,7 @@ static dom_node_h insert_implied(CTX, const char *name, int tag) {
 static void insert_html_root(CTX) {
     dom_node_h e = dom_create_element(d, "html", 4);
     dom_append_child(d, dom_root(d), e);
-    push_back(open, open_entry(d, e, T_HTML, 0));
+    push(open, open_entry(d, e, T_HTML, 0));
 }
 
 /* insert characters: into the text node just before the place, or a new one */
@@ -790,7 +789,7 @@ static void afe_push_marker(vector<html_open> *l) {
     html_open m;
     memset(&m, 0, sizeof m);
     m.tag = T_MARKER;
-    push_back(l, m);
+    push(l, m);
 }
 /* two elements have the same attributes: names, namespaces and values, in any order */
 static int same_attrs(const dom_document *d, dom_node_h a, dom_node_h b) {
@@ -819,14 +818,14 @@ static void afe_push(CTX, html_open e) {
         if (x.tag == e.tag && x.atom == e.atom && same_attrs(d, x.node, e.node)) { alike++; earliest = (int)i; }
     }
     if (alike >= 3) erase(afe, (size_t)earliest);
-    push_back(afe, e);
+    push(afe, e);
 }
 static int afe_index_of_node(const vector<html_open> *l, dom_node_h n) {
     for (size_t i = len(*l); i-- > 0;) if (at(*l, i).tag != T_MARKER && at(*l, i).node.index == n.index) return (int)i;
     return -1;
 }
 static void afe_clear_to_marker(vector<html_open> *l) {
-    while (len(*l)) { int t = (int)back(*l).tag; pop_back(l); if (t == T_MARKER) break; }
+    while (len(*l)) { int t = (int)back(*l).tag; pop(l); if (t == T_MARKER) break; }
 }
 /* reconstruct the active formatting elements */
 static void reconstruct_afe(CTX) {
@@ -1031,7 +1030,7 @@ static int declarative_shadow(CTX, uint32_t t) {
     o.token = t;
     o.ns = DOM_NAMESPACE_HTML;
     o.flags = html_flags(T_TEMPLATE);
-    push_back(open, o);
+    push(open, o);
     return 1;
 }
 
@@ -1053,7 +1052,7 @@ static int in_head(CTX) {
             afe_push_marker(afe);
             c->frameset_ok = 0;
             c->mode = M_IN_TEMPLATE;
-            push_back(tmodes, M_IN_TEMPLATE);
+            push(tmodes, M_IN_TEMPLATE);
             if (!declarative_shadow(ARGS, t)) insert_element(ARGS, t);
             return 0;
         }
@@ -1067,7 +1066,7 @@ static int in_head(CTX) {
             if (cur_tag(open) != T_TEMPLATE) html_terr(ARGS);
             st_pop_until(open, T_TEMPLATE);
             afe_clear_to_marker(afe);
-            if (len(*tmodes)) pop_back(tmodes);
+            if (len(*tmodes)) pop(tmodes);
             reset_insertion_mode(ARGS);
             return 0;
         }
@@ -1089,7 +1088,7 @@ static void characters(CTX, const char *s, size_t n);
 /* characters in body: U+0000 dropped, the rest inserted */
 static int in_body_chars(CTX, const char *s, size_t n) {
     vector<char> keep;
-    for (size_t i = 0; i < n; i++) if (s[i] != 0) push_back(keep, s[i]);
+    for (size_t i = 0; i < n; i++) if (s[i] != 0) push(keep, s[i]);
     if (len(keep) == 0) return 0;
     reconstruct_afe(ARGS);
     insert_text(ARGS, data(keep), len(keep));
@@ -1134,7 +1133,7 @@ static void characters(CTX, const char *s, size_t n) {
                 n = 0;
             }
         } else if (m == M_IN_TABLE_TEXT) {
-            for (size_t i = 0; i < n; i++) if (s[i] != 0) push_back(pend, s[i]);
+            for (size_t i = 0; i < n; i++) if (s[i] != 0) push(pend, s[i]);
             n = 0;
         } else if (m == M_IN_COLUMN_GROUP) {
             if (ws) { insert_text(ARGS, s, ws); s += ws; n -= ws; }
@@ -1152,8 +1151,8 @@ static void foreign_chars(CTX, const char *s, size_t n) {
     vector<char> t;
     int any = 0;
     for (size_t i = 0; i < n; i++) {
-        if (s[i] == 0) { html_terr(ARGS); push_back(t, (char)0xEF); push_back(t, (char)0xBF); push_back(t, (char)0xBD); }
-        else { push_back(t, s[i]); if (!is_ws(s[i])) any = 1; }
+        if (s[i] == 0) { html_terr(ARGS); push(t, (char)0xEF); push(t, (char)0xBF); push(t, (char)0xBD); }
+        else { push(t, s[i]); if (!is_ws(s[i])) any = 1; }
     }
     insert_text(ARGS, data(t), len(t));
     if (any) c->frameset_ok = 0;
@@ -1623,8 +1622,8 @@ static int in_table(CTX) {
 
 /* the in template insertion mode's switch to another, for the rest of the template */
 static int template_switch(CTX, int mode) {
-    if (len(*tmodes)) pop_back(tmodes);
-    push_back(tmodes, mode);
+    if (len(*tmodes)) pop(tmodes);
+    push(tmodes, mode);
     c->mode = mode;
     return 1;
 }
@@ -1727,7 +1726,7 @@ static int process(CTX, int mode) {
         if (start && tag == T_HTML) {
             dom_node_h e = create_element(ARGS, t);
             dom_append_child(d, dom_root(d), e);
-            push_back(open, open_entry(d, e, T_HTML, t));
+            push(open, open_entry(d, e, T_HTML, t));
             c->mode = M_BEFORE_HEAD;
             return 0;
         }
@@ -1765,7 +1764,7 @@ static int process(CTX, int mode) {
         if (start && tag == T_FRAMESET) { insert_element(ARGS, t); c->mode = M_IN_FRAMESET; return 0; }
         if (start && IN(tag, T_BASE, T_BASEFONT, T_BGSOUND, T_LINK, T_META, T_NOFRAMES, T_SCRIPT, T_STYLE, T_TEMPLATE, T_TITLE)) {
             html_terr(ARGS);
-            if (c->head.index) push_back(open, open_entry(d, c->head, T_HEAD, 0));
+            if (c->head.index) push(open, open_entry(d, c->head, T_HEAD, 0));
             int r = process(ARGS, M_IN_HEAD);
             if (c->head.index) { int hi = st_index_of_node(open, c->head); if (hi >= 0) st_remove_at(open, (size_t)hi); }
             return r;
@@ -1898,7 +1897,7 @@ static int process(CTX, int mode) {
             html_terr(ARGS);
             st_pop_until(open, T_TEMPLATE);
             afe_clear_to_marker(afe);
-            if (len(*tmodes)) pop_back(tmodes);
+            if (len(*tmodes)) pop(tmodes);
             reset_insertion_mode(ARGS);
             return 1;
         }
@@ -2106,7 +2105,6 @@ static void build_driven(html_parser *p, dom_document *d, html_tb *c, const char
 html_status html_build(html_parser *p, dom_document *d) {
     html_tb tb;
     init_tb(&tb);
-    defer(tb) { HTML_TB_DROP(tb); }
     run_tokens(d, p, &tb);
     pop_all(d, p, &tb);
     record_errors(p, &tb.l_errs);
@@ -2140,7 +2138,6 @@ html_status html_parse(html_parser *p, dom_document *d, const char *src, size_t 
     int copied = normalized(src, src_len, &norm, &n);
     html_tb tb;
     init_tb(&tb);
-    defer(tb) { HTML_TB_DROP(tb); }
     html_tz z;
     html_tz_start(&z, HTML_TZ_DATA, 1);
     if (copied) build_driven(p, d, &tb, data(norm), n, &z);
@@ -2172,7 +2169,6 @@ html_status html_parse_fragment(html_parser *p, dom_document *d, const char *con
     int copied = normalized(src, src_len, &norm, &n);
     html_tb tb;
     init_tb(&tb);
-    defer(tb) { HTML_TB_DROP(tb); }
     tb.fragment = 1;
     /* in quirks mode when the document is: the context element's document's mode, which
        the caller gives the fragment's document */
@@ -2182,8 +2178,8 @@ html_status html_parse_fragment(html_parser *p, dom_document *d, const char *con
     tb.ctx_flags = ns == DOM_NAMESPACE_HTML ? html_flags(ctx_tag) : foreign_flags(ns, cn, cl, 0);
     /* the root: an html element, its children the fragment's */
     dom_node_h root = dom_create_element(d, "html", 4);
-    push_back(tb.l_open, open_entry(d, root, T_HTML, 0));
-    if (ctx_tag == T_TEMPLATE) push_back(tb.l_tmodes, M_IN_TEMPLATE);
+    push(tb.l_open, open_entry(d, root, T_HTML, 0));
+    if (ctx_tag == T_TEMPLATE) push(tb.l_tmodes, M_IN_TEMPLATE);
     if (ctx_tag == T_FORM) tb.form = root;
     reset_insertion_mode(d, p, &tb);
     html_tz z;

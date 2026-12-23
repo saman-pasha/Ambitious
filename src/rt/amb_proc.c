@@ -59,7 +59,7 @@
 
 /* ---- the sandbox ------------------------------------------------------------ */
 
-/* the constants the sandbox needs, as numbers: <sched.h> and <linux/*.h> name them
+/* the constants the sandbox needs, as numbers: <sched.h> and linux's headers name them
    under feature macros cicilang's reading of the system headers does not set
    (toolchain/REPORT.md, finding 11) */
 #define SB_CLONE_THREAD 0x00010000u
@@ -541,7 +541,7 @@ static uint32_t dl_group_of(vector<dl_group> *gs, vector<uint32_t> *slots, vecto
             if (len(*gs) * 2 >= len(*slots)) return UINT32_MAX;
             dl_group e = { h, sec, (uint32_t)len(*names), n, 0, 0, 0, 0 };
             append_range(names, t + off, n);
-            push_back(gs, e);
+            push(gs, e);
             (*slots)[i] = (uint32_t)len(*gs);
             return (uint32_t)len(*gs) - 1;
         }
@@ -571,9 +571,9 @@ static int dl_index(const char *t, size_t n, vector<dl_line> *lines, vector<dl_s
             uint64_t doc = 0;
             while (d < e && t[d] >= '0' && t[d] <= '9') { doc = doc * 10 + (uint64_t)(t[d] - '0'); d++; }
             dl_sec s = { (uint32_t)len(*lines), (uint32_t)m, (uint32_t)(me - m), doc };
-            push_back(secs, s);
+            push(secs, s);
             dl_line l = { dl_hash(t + i, ln), (uint32_t)i, ln, UINT32_MAX, 0 };
-            push_back(lines, l);
+            push(lines, l);
         } else {
             if (len(*secs) == 0) return -1;
             const char *q = (const char *)memchr(t + i, '(', e - i);
@@ -582,7 +582,7 @@ static int dl_index(const char *t, size_t n, vector<dl_line> *lines, vector<dl_s
             uint32_t g = dl_group_of(gs, slots, names, (uint32_t)len(*secs) - 1, t, (uint32_t)i, (uint32_t)(p - i));
             if (g == UINT32_MAX) return -1;
             dl_line l = { dl_hash(t + i, ln), (uint32_t)i, ln, g, facts++ };
-            push_back(lines, l);
+            push(lines, l);
         }
         i = e + 1;
     }
@@ -609,7 +609,7 @@ static void dl_diff(const char *ot, const vector<dl_line> *ol, const uint32_t *A
     while (p < na && p < nb && dl_same(ot, OL[A[p]], nt, NL[B[p]])) p++;
     uint32_t s = 0;
     while (s < na - p && s < nb - p && dl_same(ot, OL[A[na - 1 - s]], nt, NL[B[nb - 1 - s]])) s++;
-    if (p) { dl_run r = { 0, 0, p }; push_back(runs, r); }
+    if (p) { dl_run r = { 0, 0, p }; push(runs, r); }
     int32_t N = (int32_t)(na - p - s), M = (int32_t)(nb - p - s);
     if (N > 0 && M > 0) {
         /* Myers: V[k] the furthest x on diagonal k, for d = 0, 1, ...; each round's V kept */
@@ -642,11 +642,11 @@ static void dl_diff(const char *ot, const vector<dl_line> *ol, const uint32_t *A
                 int32_t pk = (k == -d || (k != d && Vp[off + k - 1] < Vp[off + k + 1])) ? k + 1 : k - 1;
                 int32_t px = Vp[off + pk], py = px - pk;
                 int32_t mx = pk == k + 1 ? px : px + 1;
-                if (x > mx) { dl_run r = { p + (uint32_t)mx, p + (uint32_t)(mx - k), (uint32_t)(x - mx) }; push_back(runs, r); }
+                if (x > mx) { dl_run r = { p + (uint32_t)mx, p + (uint32_t)(mx - k), (uint32_t)(x - mx) }; push(runs, r); }
                 x = px;
                 y = py;
             }
-            if (x > 0) { dl_run r = { p, p, (uint32_t)x }; push_back(runs, r); }
+            if (x > 0) { dl_run r = { p, p, (uint32_t)x }; push(runs, r); }
             /* the middle's runs were found back to front */
             size_t lo = mark, hi = len(*runs);
             while (hi > lo + 1) {
@@ -658,7 +658,7 @@ static void dl_diff(const char *ot, const vector<dl_line> *ol, const uint32_t *A
             }
         }
     }
-    if (s) { dl_run r = { na - s, nb - s, s }; push_back(runs, r); }
+    if (s) { dl_run r = { na - s, nb - s, s }; push(runs, r); }
 }
 
 static void put_s(vector<char> *o, const char *s) { append_range(o, s, strlen(s)); }
@@ -735,7 +735,7 @@ static int dl_build(vector<char> *o, const char *head, const char *ot, size_t on
     for (size_t sec = 0; sec < len(ns); sec++) {
         dl_line hl = at(nl, at(ns, sec).line);
         append_range(o, nt + hl.off, hl.len);
-        push_back(o, '\n');
+        push(o, '\n');
         for (size_t g = 0; g < G; g++) {
             dl_group gr = at(gs, g);
             if (gr.sec != (uint32_t)sec) continue;
@@ -985,7 +985,7 @@ static int64_t reasoner_held(amb_reasoner *r, const char *head, const char *body
     int st = reasoner_answer(r, &ans, sb);
     r->requests++;
     if (st != 0) return -1;
-    push_back(ans, 0);
+    push(ans, 0);
     long long n = -1;
     if (sscanf(data(ans), "held(%lld)", &n) != 1) return -1;
     return (int64_t)n;
@@ -1042,14 +1042,14 @@ int amb_reasoner_sync(amb_reasoner *r, const char *snap, const amb_sandbox *sb) 
 
 /* a goal as a quoted atom: ' and \ escaped, control characters in hex */
 static void put_qatom(vector<char> *o, const char *s) {
-    push_back(o, '\'');
+    push(o, '\'');
     for (size_t i = 0; s[i]; i++) {
         unsigned char c = (unsigned char)s[i];
-        if (c == '\'' || c == '\\') { push_back(o, '\\'); push_back(o, (char)c); }
+        if (c == '\'' || c == '\\') { push(o, '\\'); push(o, (char)c); }
         else if (c < 0x20 || c == 0x7f) { char h[8]; snprintf(h, sizeof h, "\\x%x\\", (unsigned)c); put_s(o, h); }
-        else push_back(o, (char)c);
+        else push(o, (char)c);
     }
-    push_back(o, '\'');
+    push(o, '\'');
 }
 
 int amb_reasoner_ask(amb_reasoner *r, const char *cmd, const char *goal, const char *out, const amb_sandbox *sb) {
@@ -1059,7 +1059,7 @@ int amb_reasoner_ask(amb_reasoner *r, const char *cmd, const char *goal, const c
     if (r->pid <= 0) return -1;
     vector<char> req;
     put_s(&req, cmd);
-    if (goal) { push_back(req, '('); put_qatom(&req, goal); push_back(req, ')'); }
+    if (goal) { push(req, '('); put_qatom(&req, goal); push(req, ')'); }
     put_s(&req, ".\n");
     if (reasoner_send(r, data(req), len(req)) != 0) { reasoner_lost(r, 0); return -1; }
     vector<char> ans;

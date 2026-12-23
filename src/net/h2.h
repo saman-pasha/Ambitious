@@ -79,9 +79,6 @@ uint32_t h2_open_streams(const h2_conn *c);
 /* a stream's send window, for its body: 0 when it is not open */
 int64_t h2_send_window(const h2_conn *c, uint32_t stream);
 
-/* its vectors dropped, by its owner (toolchain/REPORT.md, finding 10) */
-#define H2_CONN_DROP(c) HPACK_TABLE_DROP((c).enc); HPACK_TABLE_DROP((c).dec); vector_h2_stream_drop(&(c).streams); vector_uint8_t_drop(&(c).block)
-
 /* the connection: its HPACK tables, its open streams, a header block owed its
    CONTINUATIONs (its stream, its END_STREAM, whether it is a stream's own or a closed
    one's, discarded), the next stream's id; the peer's settings, whether its first

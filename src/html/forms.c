@@ -239,7 +239,7 @@ void form_inserted(dom_document *d, uint32_t x) {
        button then is one before it, never one of the subtree's still to come */
     vector<uint32_t> rs;
     for (uint32_t y = x; y; y = fm_next(d, y, x))
-        if (d->node[y].name == in && d->node[y].kind == DOM_NODE_KIND_ELEMENT && form_checked(d, y)) push_back(rs, y);
+        if (d->node[y].name == in && d->node[y].kind == DOM_NODE_KIND_ELEMENT && form_checked(d, y)) push(rs, y);
     for (size_t i = 0; i < len(rs); i++) {
         uint32_t y = rs[i];
         if (!form_checked(d, y)) continue;
@@ -252,7 +252,7 @@ void form_inserted(dom_document *d, uint32_t x) {
             if (z == y || d->node[z].name != in || d->node[z].kind != DOM_NODE_KIND_ELEMENT || !form_checked(d, z)) continue;
             int later = 0;
             for (size_t j = i + 1; j < len(rs) && !later; j++) if (rs[j] == z) later = 1;
-            if (!later && fm_in_group(d, z, na, form, root)) push_back(off, z);
+            if (!later && fm_in_group(d, z, na, form, root)) push(off, z);
         }
         for (size_t j = 0; j < len(off); j++) dom_set_checked(d, node_handle(d, off[j]), DOM_CHECKED_DIRTY);
     }
@@ -275,10 +275,10 @@ void form_parsed(dom_document *d) {
             amb_span p = d->attr[na[j]].value, q = d->attr[a].value;
             if (p.len == q.len && memcmp(text_ptr(d, p), text_ptr(d, q), p.len) == 0) dom_set_checked(d, node_handle(d, z), DOM_CHECKED_DIRTY);
         }
-        push_back(rs, y);
-        push_back(na, a);
-        push_back(fm, form);
-        push_back(rt, root);
+        push(rs, y);
+        push(na, a);
+        push(fm, form);
+        push(rt, root);
     }
 }
 void form_reset_checked(dom_document *d, uint32_t x) {
@@ -312,10 +312,10 @@ void form_radios_missing(const dom_document *d, vector<uint8_t> *miss) {
         uint32_t form = 0, root = 0;
         uint32_t a = fm_group(d, y, &form, &root);
         if (!a) continue;
-        push_back(rs, y);
-        push_back(na, a);
-        push_back(fm, form);
-        push_back(rt, root);
+        push(rs, y);
+        push(na, a);
+        push(fm, form);
+        push(rt, root);
     }
     vector<uint8_t> seen;
     resize(seen, len(rs), 0);
@@ -617,14 +617,14 @@ void form_sanitize(const dom_document *d, uint32_t x, const char *raw, size_t n,
             size_t e = i;
             while (b < e && fm_white(raw[b])) b++;
             while (e > b && fm_white(raw[e - 1])) e--;
-            if (!first) push_back(*out, ',');
+            if (!first) push(*out, ',');
             first = 0;
-            for (size_t q = b; q < e; q++) if (raw[q] != '\n' && raw[q] != '\r') push_back(*out, raw[q]);
+            for (size_t q = b; q < e; q++) if (raw[q] != '\n' && raw[q] != '\r') push(*out, raw[q]);
             i++;
         }
         return;
     }
-    if (form_texty(ty)) { for (size_t i = 0; i < n; i++) if (raw[i] != '\n' && raw[i] != '\r') push_back(*out, raw[i]); }
+    if (form_texty(ty)) { for (size_t i = 0; i < n; i++) if (raw[i] != '\n' && raw[i] != '\r') push(*out, raw[i]); }
     else append_range(*out, raw, n);
     if (ty == FORM_EMAIL || ty == FORM_URL) {
         size_t b = 0, e = len(*out);
@@ -711,9 +711,9 @@ static int fm_url_ok(const char *p, size_t n) {
             if (p[k] == ' ') continue;
             if (p[k] == '%' && k + 2 < he && p[k + 1] == '2' && p[k + 2] == '0') { k += 2; continue; }
         }
-        push_back(ref, p[k]);
+        push(ref, p[k]);
     }
-    push_back(ref, 0);
+    push(ref, 0);
     resize(out, 3 * n + 256);
     return net_url_resolve("about:blank", data(ref), data(out), len(out));
 }
@@ -751,14 +751,14 @@ void form_options(const dom_document *d, uint32_t s, vector<uint32_t> *opts, vec
     clear(*opts);
     clear(*how);
     for (uint32_t c = d->node[s].first_child; c; c = d->node[c].next_sibling) {
-        if (form_is(d, c, "option")) push_back(*opts, c);
+        if (form_is(d, c, "option")) push(*opts, c);
         else if (form_is(d, c, "optgroup"))
-            for (uint32_t o = d->node[c].first_child; o; o = d->node[o].next_sibling) if (form_is(d, o, "option")) push_back(*opts, o);
+            for (uint32_t o = d->node[c].first_child; o; o = d->node[o].next_sibling) if (form_is(d, o, "option")) push(*opts, o);
     }
     int last = -1;
     for (size_t i = 0; i < len(*opts); i++) {
         uint8_t h = fm_attr(d, (*opts)[i], "selected") ? 1 : 0;
-        push_back(*how, h);
+        push(*how, h);
         if (h) last = (int)i;
     }
     if (fm_attr(d, s, "multiple")) return;
