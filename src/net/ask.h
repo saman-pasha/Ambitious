@@ -1,6 +1,6 @@
 /* src/net/ask.h -- how a page asks the loader for a resource: as much of Fetch's request as the
-   loader (src/net/net.c) reads, and the fetch that takes it. Included after the module's
-   interface (amb_interface(net)), whose modes these are.
+   loader (src/net/net.c) reads, and the fetch that takes it. Included after the interfaces of dom
+   and net (amb_interface(net)), whose modes these are.
 
    The mode decides what another origin's answer is to the page: no_cors, an element's without
    crossorigin, one it uses but may not read; cors, one its server must give it leave to read
@@ -30,6 +30,13 @@ typedef struct net_ask {
     net_credentials credentials;
     uint32_t redirect, cache, flags;
 } net_ask;
+
+/* how an element asks (HTML's create a potential-CORS request): one with a crossorigin attribute
+   in cors mode, with its cookies only to its own origin (every one's for use-credentials), and so
+   a module script, with one or without; any other in no_cors mode */
+void net_ask_of(const dom_document *doc, uint32_t x, net_ask *ask);
+/* the loader's page: the resource of the document whose parts it holds, 0 before it is asked for */
+uint32_t net_page_of(const net_loader *l);
 
 /* a URL fetched as ask says for the page whose resource from is (its URL and its origin are the
    request's; 0 for none), by a method, with a body and header lines of its own (each ending in
