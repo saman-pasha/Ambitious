@@ -28,7 +28,9 @@
 #     flag) and a link's (its attribute: no sheet then), as the next rendering's styles show them;
 #   cssom-nesting.html: nested rules (CSS Nesting 1, PLAN.md 12bd): their selectors and blocks
 #     written back, insertRule in style rules, @scope and grouping rules, each refusal's, the
-#     changes a script makes to them as the next styles show them, & and :scope in querySelector.
+#     changes a script makes to them as the next styles show them, & and :scope in querySelector;
+#   media-query.html: 907 media queries (src/css/media.c; PLAN.md 12bt): each one's text as matchMedia's
+#     .media writes it and whether it holds, and whether a sheet's @media of it gave its rule.
 # Then the boxes of a page whose sheets its script changes (cssom-apply.html) are held to
 # Chromium's by tests/integ/boxes.sh (tests/pages/cssom-apply.chromium).
 AMB_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -38,7 +40,7 @@ amb() { sh "$AMB_ROOT/bin/ambitious" "$@" < /dev/null 2>&1 | sed "s|$AMB_ROOT|RO
 pages="$AMB_ROOT/tests/pages"
 # a page's console as Chromium's is written: its messages, then its uncaught errors
 console() { amb script "$1" > "$work/s.txt"; sed -n -e 's/^console [a-z]* *\[[0-9]*\] //p' "$work/s.txt"; sed -n -e 's/^error *[a-z]* *\[[0-9]*\] /error: /p' "$work/s.txt"; }
-for p in cssom-sheets cssom-rules cssom-text cssom-edit cssom-adopt cssom-decl cssom-styletype cssom-nesting; do
+for p in cssom-sheets cssom-rules cssom-text cssom-edit cssom-adopt cssom-decl cssom-styletype cssom-nesting media-query; do
   echo "-- the $p page's console, against Chromium's:"
   console "$pages/$p.html" > "$work/c.txt"
   if cmp -s "$pages/$p.chromium" "$work/c.txt"; then echo "the same $(wc -l < "$work/c.txt" | tr -d ' ') lines"
