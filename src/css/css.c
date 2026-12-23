@@ -994,7 +994,7 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "overflow-x", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
     { "overflow-y", 0, G_KW, 0, "visible hidden clip scroll auto", "visible" },
     { "vertical-align", 0, G_LEN, F_NEG | F_PCT, "baseline sub super text-top text-bottom middle top bottom", "baseline" },
-    { "opacity", 0, G_NUM, F_PCT, 0, "1" },
+    { "opacity", 0, G_NUM, F_PCT | F_NEG, 0, "1" },
     { "visibility", 1, G_KW, 0, "visible hidden collapse", "visible" },
     { "flex-direction", 0, G_KW, 0, "row row-reverse column column-reverse", "row" },
     { "flex-wrap", 0, G_KW, 0, "nowrap wrap wrap-reverse", "nowrap" },
@@ -1158,6 +1158,11 @@ static const css_pdef css_pdefs[CSS_NPROPS] = {
     { "word-break", 1, G_KW, 0, "normal break-all keep-all break-word auto-phrase", "normal" },
     { "line-break", 1, G_KW, 0, "auto loose normal strict anywhere after-white-space", "auto" },
     { "overflow-wrap", 1, G_KW, 0, "normal break-word anywhere", "normal" },
+    /* CSS Sizing 4, 4.1: auto, a ratio, or both (css_ratio_read); CSS Text 3, 6.3 and 4.2: a last line's alignment, a
+       preserved tab's stops (a number of spaces, or a length: no percentage, none negative) */
+    { "aspect-ratio", 0, G_TEXT, 0, "auto", "auto" },
+    { "text-align-last", 1, G_KW, 0, "auto start end left right center justify", "auto" },
+    { "tab-size", 1, G_LEN, F_NUM, 0, "8" },
 };
 
 /* ---- the flow-relative properties (CSS Logical 1), after custom in enum(prop): each read by the grammar of the
@@ -1346,6 +1351,14 @@ static int css_valid(css_prop p, css_val *v) {
         return d->words && css_kw_of(p, v->word);
     }
     if (g == G_COLOR) return u == CSS_UNIT_COLOR;
+    /* a calc() of a property of integers is rounded to one, and one below what the property takes held at 0 (a weight's
+       within 1 and 1000), no error (CSS Values 4, 10.12) */
+    if (v->ck && g == G_NUM && u == CSS_UNIT_NUMBER) {
+        if (f & F_INT) v->num = floor(v->num + 0.5);
+        if (p == CSS_PROP_FONT_WEIGHT) v->num = v->num < 1 ? 1 : v->num > 1000 ? 1000 : v->num;
+        if (p == CSS_PROP_WEBKIT_LINE_CLAMP && v->num < 1) v->num = 1;
+    }
+    if (v->num < 0 && v->ck && (g == G_LEN || g == G_NUM) && !(f & F_NEG)) v->num = 0;
     int neg = v->num < 0;
     if (g == G_LEN) {
         if (u == CSS_UNIT_AUTO) return d->words && css_word_in("auto", d->words);
@@ -1362,7 +1375,7 @@ static int css_valid(css_prop p, css_val *v) {
             if (p == CSS_PROP_WEBKIT_LINE_CLAMP) return v->num >= 1;
             return !neg || (f & F_NEG);
         }
-        if (u == CSS_UNIT_PERCENT) return (f & F_PCT) && !neg;
+        if (u == CSS_UNIT_PERCENT) return (f & F_PCT) && (!neg || (f & F_NEG));
         if (u == CSS_UNIT_CALC) return v->ck == CSS_CK_NUM;
         if (u == CSS_UNIT_AUTO) return d->words && css_word_in("auto", d->words);
         return 0;
@@ -2505,10 +2518,46 @@ static int css_clip_rect(const char *s, size_t n, const css_cenv *e, int quirky,
     return 1;
 }
 
+/* aspect-ratio's value (CSS Sizing 4, 4.1), s[0, n) not auto alone: a number not below 0, or two with a / between them
+   (each may be a calc(), held at 0), and auto before or after them. Its numbers into r (the second 1 where there is
+   none): 1, 2 with auto, or 0 when it is none */
+static int css_ratio_auto(const char *s, size_t n, size_t *i) {
+    size_t a = *i;
+    if (a + 4 > n || !css_eq_ci(s + a, 4, "auto") || (a + 4 < n && !css_ws(s[a + 4]))) return 0;
+    *i = css_skip_ws(s, n, a + 4);
+    return 1;
+}
+static int css_ratio_num(const char *s, size_t n, size_t *i, double *x) {
+    css_cenv e = { 16, 16, -1 };
+    css_lin l;
+    size_t a = *i;
+    if (a >= n || s[a] == '(' || !css_calc_value(s, n, i, &e, 0, &l) || l.kind != CSS_CK_NUM || l.nonlin || l.open) return 0;
+    if ((l.num < 0 && !css_is_alpha(s[a])) || (*i < n && !css_ws(s[*i]) && s[*i] != '/')) return 0;
+    *x = l.num > 0 ? l.num : 0;
+    *i = css_skip_ws(s, n, *i);
+    return 1;
+}
+static int css_ratio_read(const char *s, size_t n, double *r) {
+    size_t i = css_skip_ws(s, n, 0);
+    int with = css_ratio_auto(s, n, &i);
+    r[1] = 1;
+    if (!css_ratio_num(s, n, &i, &r[0])) return 0;
+    if (i < n && s[i] == '/') {
+        i = css_skip_ws(s, n, i + 1);
+        if (!css_ratio_num(s, n, &i, &r[1])) return 0;
+    }
+    if (!with) with = css_ratio_auto(s, n, &i);
+    return i < n ? 0 : 1 + with;
+}
+
 static int css_text_valid(css_prop p, const char *s, size_t n) {
     size_t i = 0, st, ln;
     int parts = 0, k;
     switch (p) {
+    case CSS_PROP_ASPECT_RATIO: {
+        double r[2];
+        return css_ratio_read(s, n, r) != 0;
+    }
     case CSS_PROP_CLIP: {
         css_cenv e = { 16, 16, -1 };
         double v[4];
@@ -7013,7 +7062,7 @@ static int css_calc_computed(css_style *s, css_prop p, css_val *v, double em, do
     css_lin l;
     size_t i = 0;
     if (!css_calc_value(data(src), len(src), &i, &e, 0, &l)) return 0;
-    if (l.kind == CSS_CK_NUM && !l.nonlin) { v->unit = CSS_UNIT_NUMBER; v->num = l.num; if (p != CSS_PROP_LINE_HEIGHT && css_pdefs[p].gram == G_LEN) v->unit = CSS_UNIT_PX; return 1; }
+    if (l.kind == CSS_CK_NUM && !l.nonlin) { v->unit = CSS_UNIT_NUMBER; v->num = l.num; if (p != CSS_PROP_LINE_HEIGHT && p != CSS_PROP_TAB_SIZE && css_pdefs[p].gram == G_LEN) v->unit = CSS_UNIT_PX; return 1; }
     if (l.nonlin) {
         vector<char> out;
         css_absolutize(data(src), len(src), em, rem, cur, 0, &out);
@@ -7298,6 +7347,24 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
         }
         return;
     }
+    if (p == CSS_PROP_ASPECT_RATIO) {
+        /* its two numbers (num and pct, which layout reads; color 1 where auto stands with them) and its text, auto first */
+        if (v->unit != CSS_UNIT_TEXT) return;
+        vector<char> src;
+        append_range(src, text_ptr(s, v->tx), v->tx.len);
+        double r[2];
+        int k = css_ratio_read(data(src), len(src), r);
+        if (!k) return;
+        char buf[80];
+        /* a number under a millionth computes to 0, as Chromium's does */
+        for (int q = 0; q < 2; q++) if (r[q] < 1e-6) r[q] = 0;
+        int bn = snprintf(buf, sizeof buf, "%s%g / %g", k == 2 ? "auto " : "", r[0], r[1]);
+        v->num = r[0];
+        v->pct = r[1];
+        v->color = k == 2;
+        v->tx = text_add(s, buf, bn > 0 ? (size_t)bn : 0);
+        return;
+    }
     if (g == G_FAMILY) {
         if (v->unit != CSS_UNIT_TEXT) return;
         vector<char> t;
@@ -7385,8 +7452,11 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
     }
     if (v->unit == CSS_UNIT_EM) { v->unit = CSS_UNIT_PX; v->num *= fs; }
     else if (v->unit == CSS_UNIT_REM) { v->unit = CSS_UNIT_PX; v->num *= env->rem; }
-    else if (v->unit == CSS_UNIT_NUMBER) v->unit = CSS_UNIT_PX;
-    else if (v->unit == CSS_UNIT_CALC) css_calc_computed(s, p, v, fs, env->rem, -1, color);
+    else if (v->unit == CSS_UNIT_NUMBER) { if (p != CSS_PROP_TAB_SIZE) v->unit = CSS_UNIT_PX; }
+    else if (v->unit == CSS_UNIT_CALC) {
+        css_calc_computed(s, p, v, fs, env->rem, -1, color);
+        if (v->unit == CSS_UNIT_PX && v->num < 0 && !(css_pdefs[p].flags & F_NEG)) v->num = 0;
+    }
 }
 
 /* a declaration's place in the cascade, larger winning: origin and importance with
@@ -9142,6 +9212,18 @@ static const css_hint css_hints[] = {
        0 too) takes its border away: its border-width 0 (Phase 12u) */
     { "iframe", "frameborder", CSS_PROP_BORDER_TOP_WIDTH, CSS_HINT_FRAMEBORDER } };
 
+/* a dimension (HTML 2.4.4.4) at the start of t[0, n), its white space gone: digits, and a fraction after them; what
+   follows it is passed over. Its number into x: how it ends -- 1 a length, 2 a percentage, 3 a relative one (N*) --
+   or 0 when it is none */
+static int css_dimension(const char *t, size_t n, double *x) {
+    size_t e = 0;
+    while (e < n && css_is_digit(t[e])) e++;
+    if (e == 0) return 0;
+    if (e + 1 < n && t[e] == '.' && css_is_digit(t[e + 1])) { e++; while (e < n && css_is_digit(t[e])) e++; }
+    if (css_number(t, e, x) != e) return 0;
+    if (e < n && t[e] == '.') e++;
+    return e < n && t[e] == '%' ? 2 : e < n && t[e] == '*' ? 3 : 1;
+}
 /* an attribute's value read as a hint of its kind */
 static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
     size_t a = css_skip_ws(t, n, 0), b = n;
@@ -9184,15 +9266,22 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
     size_t used = css_number(t, n, &x);
     if (kind == CSS_HINT_SPACING) {
         /* the rules for parsing dimension values: a digit first, a percentage refused, what follows the number passed over */
-        if (!used || t[0] < '0' || t[0] > '9' || (used < n && t[used] == '%')) return 0;
+        if (css_dimension(t, n, &x) != 1) return 0;
         v->num = x;
         v->unit = CSS_UNIT_PX;
         return 1;
     }
-    if (kind == CSS_HINT_LENGTH || kind == CSS_HINT_BORDER) {
+    if (kind == CSS_HINT_LENGTH) {
+        int how = css_dimension(t, n, &x);
+        if (how != 1 && how != 2) return 0;
+        v->num = x;
+        v->unit = how == 2 ? CSS_UNIT_PERCENT : CSS_UNIT_PX;
+        return 1;
+    }
+    if (kind == CSS_HINT_BORDER) {
         if (!used || x < 0 || t[0] == '+' || t[0] == '-') return 0;
         v->num = x;
-        v->unit = kind == CSS_HINT_LENGTH && used < n && t[used] == '%' ? CSS_UNIT_PERCENT : CSS_UNIT_PX;
+        v->unit = CSS_UNIT_PX;
         return 1;
     }
     if (kind == CSS_HINT_FONT_SIZE) {
@@ -9276,6 +9365,39 @@ static uint32_t css_dimension_source(const dom_document *d, const net_loader *ne
     return 0;
 }
 
+/* a width and a height attribute both given make their element's ratio, aspect-ratio's `auto W / H` (HTML 15.4.3, as
+   Chromium maps them): an img's (of the source src where its picture's gives its dimensions), a video's and an image
+   button's as dimensions, no percentage; a canvas's as integers. A declaration in a rule of its own */
+static void css_ratio_hint(css_style *s, const dom_document *d, uint32_t x, uint32_t src, uint32_t *sheet, vector<uint32_t> *matched) {
+    int canvas = css_is_named(d, x, "canvas");
+    if (!canvas && !css_is_named(d, x, "img") && !css_is_named(d, x, "video")) {
+        uint32_t ty = css_is_named(d, x, "input") ? css_attr_of(d, x, "type", 4) : 0;
+        if (!ty || !css_eq_ci(text_ptr(d, d->attr[ty].value), d->attr[ty].value.len, "image")) return;
+    }
+    uint32_t from = src ? src : x, a[2];
+    a[0] = css_attr_of(d, from, "width", 5);
+    a[1] = css_attr_of(d, from, "height", 6);
+    if (!a[0] || !a[1]) return;
+    double r[2];
+    for (int k = 0; k < 2; k++) {
+        const char *t = text_ptr(d, d->attr[a[k]].value);
+        size_t n = d->attr[a[k]].value.len, i = css_skip_ws(t, n, 0);
+        if (canvas && i < n && t[i] == '+') i++;
+        int how = css_dimension(t + i, n - i, &r[k]);
+        if (canvas) { r[k] = (double)(long)r[k]; if (!how || r[k] > 2147483647) return; }
+        else if (how != 1) return;
+    }
+    char text[80];
+    int tn = snprintf(text, sizeof text, "auto %.9g / %.9g", r[0], r[1]);
+    if (tn <= 0) return;
+    uint32_t rule = css_own_rule(s, sheet, CSS_ORIGIN_AUTHOR, "the width and height attributes", 31, 1);
+    css_val v;
+    memset(&v, 0, sizeof v);
+    v.unit = CSS_UNIT_TEXT;
+    css_add_decl(s, rule, CSS_PROP_ASPECT_RATIO, &v, 0, text, (size_t)tn, 0);
+    push(matched, rule);
+}
+
 static void css_element_hints(css_style *s, const dom_document *d, const net_loader *net, uint32_t x, uint32_t *sheet, vector<uint32_t> *matched) {
     if (!d->node[x].first_attr) return;             /* no attribute, no hint */
     if (d->node[x].ns == DOM_NAMESPACE_SVG) { css_svg_hints(s, d, x, sheet, matched); return; }
@@ -9330,6 +9452,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
         }
         push(matched, r);
     }
+    css_ratio_hint(s, d, x, dimsrc, sheet, matched);
     /* dir (HTML 15.3.6), a hint as Chromium maps it: ltr and rtl its direction; and every
        dir but a bdi's, a bdo's and an output's isolates (auto a pre's or a textarea's
        plaintext) */
