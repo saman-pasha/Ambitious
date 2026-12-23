@@ -243,7 +243,7 @@ idl_item(constructor = case(C), Of, _, _, _, _) :- !,
 idl_item(htmlconstructor, Of, Pre, A, _, _) :- !,
     atom_concat(Pre, '_new', C), idl_case(A, C, new, K), area_file(A, AN),
     num(Of, First), num(last(Of), Last),
-    forall(( num(I, N), atom(I), N >= First, N =< Last ), ( assertz(num(ctor(I), AN-K)), assertz(num(html(I), 8)) )).
+    forall(( num(I, N), atom(I), N >= First, N =< Last, \+ memberchk(I, ['HTMLUnknownElement', 'HTMLMediaElement']) ), ( assertz(num(ctor(I), AN-K)), assertz(num(html(I), 8)) )).
 idl_item(handlers, Of, _, A, Ds, _) :- !,
     forall(( nth1(K, Ds, m(N, set, _, Fl)), sub_atom(N, 0, 2, _, on), \+ idl_named(Of, A, N) ),
            ( idl_handler_type(N, Type), idl_add(Of, K, N, set, 0, Fl, handler(Type)) )).

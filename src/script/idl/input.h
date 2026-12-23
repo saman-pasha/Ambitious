@@ -37,8 +37,8 @@ enum {
     MouseEvent_relatedTarget = 327711,   /* a field */
     MouseEvent_offsetX = 32,
     MouseEvent_offsetY = 33,
-    MouseEvent_movementX = 327714,   /* a field */
-    MouseEvent_movementY = 327715,   /* a field */
+    MouseEvent_movementX = 34,
+    MouseEvent_movementY = 35,
     PointerEvent_pointerId = 327716,   /* a field */
     PointerEvent_width = 327717,   /* a field */
     PointerEvent_height = 327718,   /* a field */

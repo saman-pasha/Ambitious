@@ -1673,6 +1673,7 @@ jv script_input_get(js_vm *vm, uint32_t m, uint32_t o) {
     switch (m) {
     case MouseEvent_clientX: case MouseEvent_clientY: case MouseEvent_screenX: case MouseEvent_screenY: case MouseEvent_offsetX: case MouseEvent_offsetY:
         return si_coordinate(vm, m, o);
+    case MouseEvent_movementX: case MouseEvent_movementY: return jv_num(trunc(si_number(vm, o, SI_FIELD(m))));
     case UIEvent_which: return si_which(vm, o);
     case BeforeUnloadEvent_returnValue: return si_rv(vm, jv_obj(o));
     /* the document's encoding, by each of its names; its mode (DOM 4.5) */
@@ -1763,7 +1764,7 @@ jv script_click_copy(js_vm *vm, jv ev) {
     uint32_t f = vm->objs[jv_idx(ev)].a & (EV_TRUSTED | EV_LAZYPOINT);
     jv c = si_event(vm, "click", f | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, 0);
     static const uint32_t fields[] = { UIEvent_detail, SI_FIELD(MouseEvent_clientX), SI_FIELD(MouseEvent_clientY), SI_FIELD(MouseEvent_screenX),
-                                       SI_FIELD(MouseEvent_screenY), MouseEvent_movementX, MouseEvent_movementY, MouseEvent_button, MouseEvent_buttons,
+                                       SI_FIELD(MouseEvent_screenY), SI_FIELD(MouseEvent_movementX), SI_FIELD(MouseEvent_movementY), MouseEvent_button, MouseEvent_buttons,
                                        MouseEvent_relatedTarget, EventModifier_ctrlKey, EventModifier_shiftKey, EventModifier_altKey,
                                        EventModifier_metaKey, PointerEvent_pointerId, PointerEvent_pointerType, PointerEvent_isPrimary,
                                        PointerEvent_width, PointerEvent_height, PointerEvent_pressure, KEPT_point };

@@ -99,12 +99,16 @@ static uint32_t idl_function(js_vm *vm, uint32_t row, uint32_t kind) {
     }
     return js_native_new(vm, js_table_id(row, kind), name, n);
 }
-/* a function of Array.prototype's or the global's own */
+/* a function of Array.prototype's, as it is; of the global's own (setTimeout), below one of the table's, which keeps it:
+   its receiver, its arguments' number and its length are Chromium's */
 static jv idl_engine(js_vm *vm, uint32_t row) {
     jv v = JV_UNDEF;
     uint32_t f = 0, what = idl_atom(vm, IDL_ROWS[row].arg1);
-    js_get_own(vm, IDL_ROWS[row].iface == IDL_Window ? vm->global : vm->array_proto, what, &v, &f);
-    return v;
+    if (IDL_ROWS[row].iface != IDL_Window) { js_get_own(vm, vm->array_proto, what, &v, &f); return v; }
+    js_get_own(vm, vm->global, what, &v, &f);
+    uint32_t t = idl_function(vm, row, JHT_CALL);
+    vm->objs[t].x = v;
+    return jv_obj(t);
 }
 /* a member as its object's slot first holds it: a constant, the engine's function, else its row, unmade */
 static jv idl_unmade(js_vm *vm, uint32_t row) {
@@ -480,24 +484,23 @@ int js_host_write(js_vm *vm, uint32_t row, jv recv, jv v) {
 
 /* ---- a function of the table called ---- */
 
-static jv idl_method(js_vm *vm, uint32_t row, jv thisv, uint32_t args, uint32_t argc) {
+static jv idl_method(js_vm *vm, uint32_t row, jv callee, jv thisv, uint32_t args, uint32_t argc) {
     uint32_t f = IDL_ROWS[row].flags, o = (f & IDL_F_STATIC) ? 0 : idl_this(vm, IDL_ROWS[row].iface, thisv);
-    if (!o && !(f & IDL_F_STATIC)) {
-        if (!idl_foreign(vm, thisv)) return idl_illegal(vm);
-        /* another realm's object: its own method of the name */
-        jv fn = js_get(vm, thisv, idl_atom(vm, IDL_ROWS[row].name));
-        if (vm->throwing) return JV_HOLE;
-        vector<jv> as;
-        for (uint32_t i = 0; i < argc; i++) push(as, js_arg(vm, args, argc, i));
-        return js_call(vm, fn, thisv, data(as), argc);
-    }
-    if (argc < IDL_ROWS[row].len) return idl_few(vm, IDL_ROWS[row].len, argc);
-    return idl_area_call(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, args, argc);
+    int foreign = !o && !(f & IDL_F_STATIC);
+    if (foreign && !idl_foreign(vm, thisv)) return idl_illegal(vm);
+    if (!foreign && argc < IDL_ROWS[row].len) return idl_few(vm, IDL_ROWS[row].len, argc);
+    if (!foreign && IDL_ROWS[row].how != IDL_BY_ENGINE) return idl_area_call(vm, IDL_ROWS[row].area, IDL_ROWS[row].m, o, args, argc);
+    /* another realm's object: its own method of the name; or the engine's function below this one */
+    jv fn = foreign ? js_get(vm, thisv, idl_atom(vm, IDL_ROWS[row].name)) : vm->objs[jv_idx(callee)].x;
+    if (vm->throwing) return JV_HOLE;
+    vector<jv> as;
+    for (uint32_t i = 0; i < argc; i++) push(as, js_arg(vm, args, argc, i));
+    return js_call(vm, fn, thisv, data(as), argc);
 }
 /* new of an interface object (newt: new.target), or a call of it: what has no constructor in Chromium says so either way */
 static jv idl_construct(js_vm *vm, uint32_t i, jv callee, uint32_t args, uint32_t argc, jv newt) {
     idl_iface f = IDL_IFACES[i];
-    if (newt == JV_UNDEF && !(f.flags & 4)) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
+    if (newt == JV_UNDEF && !(f.flags & (4 | 8))) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
     if (newt == JV_UNDEF) return idl_throw(vm, "Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
     if (!f.ctor_m) return idl_throw(vm, "Illegal constructor");
     if (argc < f.ctor_len) return idl_few(vm, f.ctor_len, argc);
@@ -518,7 +521,7 @@ static jv idl_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, u
     h->idl_now = id;
     int watched = idl_before(vm);
     jv v;
-    if (k == JHT_CALL) v = idl_method(vm, n, thisv, args, argc);
+    if (k == JHT_CALL) v = idl_method(vm, n, callee, thisv, args, argc);
     else if (k == JHT_NEW) v = idl_construct(vm, n, callee, args, argc, newt);
     else if (newt == JV_UNDEF) v = idl_throw(vm, "Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
     else v = idl_area_new(vm, IDL_ROWS[n].area, IDL_ROWS[n].m, IDL_ROWS[n].arg1, args, argc, newt);
@@ -629,13 +632,14 @@ void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32
         clear(h->idl_left);
         return;
     }
-    uint32_t all = js_array_new(vm, 0), i = 0;
+    uint32_t all = js_array_new(vm, 0), i = 0, n = 0;
     clear(h->idl_left);
     idl_area_names(vm, p & 255, o, enumerable_only, all);
+    /* the indexed ones, from 0 on, first; the names, also one that reads as a number, in their order at the end */
     for (uint32_t k = 0; k < vm->objs[all].b; k++) {
         jv s = js_array_get(vm, all, k);
         uint32_t a = js_atom(vm, jv_idx(s));
-        if (js_atom_index(vm, a, &i)) js_array_push(vm, arr, s);
+        if (n == k && js_atom_index(vm, a, &i) && i == k) { js_array_push(vm, arr, s); n++; }
         else push(h->idl_left, a);
     }
 }

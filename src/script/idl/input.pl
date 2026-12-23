@@ -8,7 +8,7 @@ interface('MouseEvent', [
     constructor = case('Event_new'), 'EventModifier', screenX = kept(double), screenY = kept(double), clientX = kept(double),
     clientY = kept(double), button = field(short), buttons = field(ushort), relatedTarget = field('EventTarget'),
     pageX = case('MouseEvent_clientX'), pageY = case('MouseEvent_clientY'), x = case('MouseEvent_clientX'),
-    y = case('MouseEvent_clientY'), offsetX, offsetY, movementX = field(double), movementY = field(double)]).
+    y = case('MouseEvent_clientY'), offsetX, offsetY, movementX = kept(double), movementY = kept(double)]).
 interface('PointerEvent', [
     constructor = case('Event_new'), pointerId = field(long), width = field(double, 1), height = field(double, 1),
     pressure = field(float), pointerType = field(string), isPrimary = field(boolean)]).

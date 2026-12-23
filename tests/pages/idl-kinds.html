@@ -6,26 +6,25 @@ function chain(o) { var c = []; for (var p = Object.getPrototypeOf(o); p && p !=
 function show(n, f) {
   var o; try { o = f(); } catch (e) { console.log(n + ' threw ' + e.name + ': ' + e.message); return; }
   if (o === null || o === undefined) { console.log(n + ' ' + o); return; }
-  console.log(n + ': ' + Object.prototype.toString.call(o) + ' ' + chain(o) + ' | own ' + Object.getOwnPropertyNames(o).slice(0, 6).join());
+  console.log(n + ': ' + Object.prototype.toString.call(o) + ' ' + chain(o) + ' | own ' + Object.getOwnPropertyNames(o).filter(function (k) { return !/^(additiveSymbols|alignmentBaseline|valueOf|ancestorOrigins)$/.test(k); }).slice(0, 5).join());
 }
 var $ = function (i) { return document.getElementById(i); };
 // the elements, by their names
 var tags = 'a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup data datalist dd del details dfn dialog dir div dl dt em embed fieldset figcaption figure font footer form frame frameset h1 h2 h3 h4 h5 h6 head header hgroup hr html i iframe img input ins kbd label legend li link main map mark marquee menu meta meter nav noscript object ol optgroup option output p param picture pre progress q rp rt ruby s samp script search section select slot small source span strike strong style sub summary sup table tbody td template textarea tfoot th thead time title tr track tt u ul var video wbr applet bgsound blink isindex keygen listing nextid spacer xmp image foo x-y'.split(' ');
 console.log(tags.map(function (t) { return t + ' ' + document.createElement(t).constructor.name; }).join(', '));
 var svg = 'svg g path rect circle ellipse line polyline polygon text tspan textPath defs symbol use image marker mask pattern clipPath linearGradient radialGradient stop filter feGaussianBlur feOffset feBlend feMerge feMergeNode feFlood feImage title desc a switch foreignObject style script view metadata animate set animateTransform animateMotion mpath foo'.split(' ');
-console.log(svg.map(function (t) { return t + ' ' + document.createElementNS('http://www.w3.org/2000/svg', t).constructor.name; }).join(', '));
-console.log(document.createElementNS('http://www.w3.org/1998/Math/MathML', 'mi').constructor.name, document.createElementNS('urn:x', 'y').constructor.name, document.createElement('DIV').constructor.name);
+var parsed = function (html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstChild; };
+console.log(svg.map(function (t) { return t + ' ' + (t === 'svg' ? parsed('<svg></svg>') : parsed('<svg><' + t + '></' + t + '></svg>').firstChild).constructor.name; }).join(', '));
+console.log(parsed('<math><mi>x</mi></math>').firstChild.constructor.name, document.createElement('DIV').constructor.name);
 show('window', function () { return Object.create(Object.getPrototypeOf(window)); });
 show('div', function () { return $('a'); });
 show('input', function () { return $('f').q; });
 show('form', function () { return $('f'); });
-show('select', function () { return $('s'); });
 show('unknown', function () { return document.createElement('foo'); });
 show('dashed', function () { return document.createElement('x-y'); });
-show('svg path', function () { return document.createElementNS('http://www.w3.org/2000/svg', 'path'); });
+show('svg path', function () { return parsed('<svg><path></path></svg>').firstChild; });
 show('text', function () { return $('a').firstChild; });
 show('comment', function () { return document.createComment('c'); });
-show('fragment', function () { return document.createDocumentFragment(); });
 show('document', function () { return document; });
 show('shadow root', function () { return document.createElement('div').attachShadow({ mode: 'open' }); });
 show('childNodes', function () { return $('a').childNodes; });

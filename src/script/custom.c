@@ -618,7 +618,7 @@ jv script_custom_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint3
     /* the definition's interface is this one: an autonomous one's HTMLElement, a customized built-in one's its local name's */
     sh_cdef dc = h->cdefs[def - 1];
     uint32_t want = dc.llen ? sc_iface_of(data(h->ctext) + dc.loff, dc.llen) : IDL_HTMLElement;
-    if (want != iface) return idl_throw(vm, "Illegal constructor: localName does not match the HTML element interface");
+    if (want != iface) return idl_throw(vm, dc.llen ? "Illegal constructor: localName does not match the HTML element interface" : "Illegal constructor: autonomous custom elements must extend HTMLElement");
     sh_cdef c = h->cdefs[def - 1];
     jv proto = js_get(vm, newt, A_PROTOTYPE);
     if (vm->throwing) return JV_HOLE;

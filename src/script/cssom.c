@@ -825,17 +825,18 @@ static void co_decl_store(js_vm *vm, uint32_t o, const css_om_dl *dl) {
     }
     dom_set_attribute(d, node_handle(d, x), "style", 5, data(t), len(t));
 }
-/* a style's name as CSS writes it: camelCase to kebab-case, webkitX -webkit-x, epubX -epub-x */
+/* a style's name as CSS writes it: camelCase to kebab-case, webkitX and webkit-x to -webkit-x; a name of dashes and
+   capitals both is none (Chromium's ParseCSSPropertyID) */
 static void co_css_name(const vector<char> *js, vector<char> *css) {
     clear(*css);
-    size_t i = 0;
-    if (len(*js) > 6 && memcmp(data(*js), "webkit", 6) == 0 && (*js)[6] >= 'A' && (*js)[6] <= 'Z') push(*css, '-');
-    if (len(*js) > 4 && memcmp(data(*js), "epub", 4) == 0 && (*js)[4] >= 'A' && (*js)[4] <= 'Z') push(*css, '-');
-    for (; i < len(*js); i++) {
+    int dash = 0, upper = 0;
+    if (len(*js) > 6 && memcmp(data(*js), "webkit", 6) == 0 && (((*js)[6] >= 'A' && (*js)[6] <= 'Z') || (*js)[6] == '-')) push(*css, '-');
+    for (size_t i = 0; i < len(*js); i++) {
         char c = (*js)[i];
-        if (c >= 'A' && c <= 'Z') { push(*css, '-'); push(*css, (char)(c + 32)); }
-        else push(*css, c);
+        if (c >= 'A' && c <= 'Z') { upper = 1; push(*css, '-'); push(*css, (char)(c + 32)); }
+        else { dash |= c == '-'; push(*css, c); }
     }
+    if (dash && upper) clear(*css);
 }
 
 /* the property of CSS's a script's name on a style is (color, backgroundColor, background-color, webkitTransform), into

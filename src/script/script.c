@@ -1733,7 +1733,8 @@ int script_nodes_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uin
         uint32_t c = sh_lc_named(vm->host, vm->objs[o].a, data(name), len(name));
         if (!c) return 0;
         *v = sh_wrap(vm, c);
-        *flags = JS_SHAPE_READONLY | JS_SHAPE_HIDDEN;
+        /* the names enumerable in a form's controls and a select's options, not in another collection */
+        *flags = JS_SHAPE_READONLY | (idl_iface_of(vm->objs[o].c) == IDL_HTMLCollection ? JS_SHAPE_HIDDEN : 0);
         return 1;
     }
     uint32_t x = sh_owner(vm, o);
@@ -1775,7 +1776,7 @@ void script_nodes_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
     if (kind != HK_LIST && x) { sh_class_text(d, x, &t); sh_tokens(data(t), len(t), &tk); }
     uint32_t n = kind == HK_LIST ? sh_list_length(vm, o) : (uint32_t)(len(tk) / 2);
     for (uint32_t i = 0; i < n; i++) js_array_push(vm, arr, jv_str(js_num_to_str(vm, (double)i)));
-    if (enumerable || kind != HK_LIST || !sh_is_collection(vm, o)) return;
+    if (kind != HK_LIST || !sh_is_collection(vm, o) || (enumerable && idl_iface_of(vm->objs[o].c) == IDL_HTMLCollection)) return;
     /* the items' ids and names, each once */
     for (uint32_t i = 0; i < n; i++) {
         uint32_t c = sh_list_item(vm, o, i);
