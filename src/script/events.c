@@ -309,6 +309,42 @@ int script_listened(js_vm *vm, uint32_t target) {
     for (size_t g = 1; g < len(h->lgrp); g++) if (h->lgrp[g].first && h->lgrp[g].target == target) return 1;
     return 0;
 }
+/* the listeners and handlers of the node x given to the node y, which has none: each keeps its place, its number and its
+   order (src/script/custom.c: an object whose element became another) */
+void script_listeners_move(js_vm *vm, uint32_t x, uint32_t y) {
+    struct js_host *h = vm->host;
+    for (uint32_t g = 1; g < len(h->lgrp); g++) {
+        if (!h->lgrp[g].first || h->lgrp[g].target != x) continue;
+        size_t b = ev_mix(x, h->lgrp[g].type) & (len(h->ghash) - 1);
+        uint32_t p = h->ghash[b];
+        if (p == g) h->ghash[b] = h->lgrp[g].hnext;
+        else {
+            while (h->lgrp[p].hnext != g) p = h->lgrp[p].hnext;
+            h->lgrp[p].hnext = h->lgrp[g].hnext;
+        }
+        b = ev_mix(y, h->lgrp[g].type) & (len(h->ghash) - 1);
+        h->lgrp[g].target = y;
+        h->lgrp[g].hnext = h->ghash[b];
+        h->ghash[b] = g;
+        for (uint32_t i = h->lgrp[g].first; i; i = h->lsn[i].next) {
+            sh_lsn l = h->lsn[i];
+            if (l.rec && h->rt->listener[l.rec].live) h->rt->listener[l.rec].target = node_handle(h->d, y);
+            if (l.flags & SL_HANDLER) { h->lsn[i].target = y; continue; }
+            b = ev_key(&l) & (len(h->lhash) - 1);
+            p = h->lhash[b];
+            if (p == i) h->lhash[b] = l.hnext;
+            else {
+                while (h->lsn[p].hnext != i) p = h->lsn[p].hnext;
+                h->lsn[p].hnext = l.hnext;
+            }
+            l.target = y;
+            b = ev_key(&l) & (len(h->lhash) - 1);
+            h->lsn[i].target = y;
+            h->lsn[i].hnext = h->lhash[b];
+            h->lhash[b] = i;
+        }
+    }
+}
 
 /* ---- event handlers: on<type> ---- */
 

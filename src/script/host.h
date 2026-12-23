@@ -134,6 +134,8 @@ void script_handler_attr(js_vm *vm, uint32_t target, uint32_t type, uint32_t fn,
 /* whether a node or the window has a listener or a handler for events of a type; a target one for any */
 int script_heard(js_vm *vm, const char *type);
 int script_listened(js_vm *vm, uint32_t target);
+/* the listeners of a node made another's, which has none */
+void script_listeners_move(js_vm *vm, uint32_t x, uint32_t y);
 /* document.open(): the document's and the window's listeners gone (all); else those of the nodes destroyed. What an
    object that died listened with (the collector's hook) */
 void script_events_clear(js_vm *vm, int all);
