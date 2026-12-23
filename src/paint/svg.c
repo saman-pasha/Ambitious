@@ -689,13 +689,23 @@ static uint32_t sv_url(const dom_document *d, uint32_t x, const char *s, size_t 
     return sv_iri(d, x, s + i + 4, j - i - 4);
 }
 
-/* a length an attribute writes, in user units: a number, px or another absolute unit, em
-   and ex of the font size, a percentage of basis; *ok 0 when it is none */
-static double sv_length(const char *s, size_t n, double basis, double fs, int *ok) {
+/* the values the root element has, for the units that are of them (rem, rlh ...): the scene's document's */
+static uint32_t sv_root0(const dom_document *d, const vector<uint32_t> *firsts) {
+    for (uint32_t x = d->node[1].first_child; x; x = d->node[x].next_sibling)
+        if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) return sv_first(firsts, x);
+    return 0;
+}
+/* a length an attribute writes, in user units: a number, any length CSS has, a calc(), a percentage of basis; *ok 0 when
+   it is none. Those of a font, of the root's and of the viewport the cascade reckons, from the values at c0 of the style st
+   and the root's (0: the initial font's) */
+static double sv_length(const css_style *st, uint32_t c0, uint32_t root0, const char *s, size_t n, double basis, double fs, int *ok) {
     size_t i = sv_skip_ws(s, n, 0);
     double v;
+    if (!sv_number(s, n, &i, &v)) {
+        *ok = css_element_length(st, c0, root0, s, n, basis, &v);
+        return *ok ? v : 0;
+    }
     *ok = 0;
-    if (!sv_number(s, n, &i, &v)) return 0;
     size_t u = i;
     while (u < n && !sv_ws(s[u])) u++;
     if (sv_skip_ws(s, n, u) != n) return 0;
@@ -712,18 +722,21 @@ static double sv_length(const char *s, size_t n, double basis, double fs, int *o
         else if (memcmp(q, "pt", 2) == 0) k = 4.0 / 3;
         else if (memcmp(q, "pc", 2) == 0) k = 16;
         else if (memcmp(q, "em", 2) == 0) k = fs;
-        else if (memcmp(q, "ex", 2) == 0) k = fs / 2;
     }
-    if (k == 0) return 0;
+    if (k == 0) {
+        *ok = css_element_length(st, c0, root0, s, n, basis, &v);
+        return *ok ? v : 0;
+    }
     *ok = 1;
     return v * k;
 }
-static double sv_len_attr(const dom_document *d, uint32_t x, const char *name, double basis, double fs, double dflt, int *given) {
+static double sv_len_attr(const dom_document *d, const css_style *st, const vector<uint32_t> *firsts, uint32_t x, const char *name,
+                          double basis, double fs, double dflt, int *given) {
     vector<char> v;
     *given = 0;
     if (!sv_attr_text(d, x, name, &v)) return dflt;
     int ok;
-    double r = sv_length(data(v), len(v), basis, fs, &ok);
+    double r = sv_length(st, sv_first(firsts, x), sv_root0(d, firsts), data(v), len(v), basis, fs, &ok);
     if (!ok) return dflt;
     *given = 1;
     return r;
@@ -742,6 +755,11 @@ static double sv_num_attr(const dom_document *d, uint32_t x, const char *name, d
 static double sv_fs(const css_style *st, const sv_walk *w) {
     double fs = st->cval[w->src[SI_FONT_SIZE]].num;
     return fs > 0 ? fs : 16;
+}
+/* that of the element x itself, whose attribute's lengths a gradient, a marker, a mask or a filter reads; fs where it has no values */
+static double sv_fs_of(const css_style *st, const vector<uint32_t> *firsts, uint32_t x, double fs) {
+    uint32_t c0 = sv_first(firsts, x);
+    return c0 && st->cval[c0 + CSS_PROP_FONT_SIZE].num > 0 ? st->cval[c0 + CSS_PROP_FONT_SIZE].num : fs;
 }
 static double sv_diag(const sv_walk *w) { return sqrt((w->vw * w->vw + w->vh * w->vh) / 2); }
 
@@ -836,11 +854,11 @@ static sv_mat sv_transform_of(const dom_document *d, const css_style *st, const 
             int ok;
             size_t e = i;
             while (e < len(o) && !sv_ws(at(o, e))) e++;
-            ox = sv_length(data(o) + i, e - i, w->vw, 16, &ok);
+            ox = sv_length(st, c0, 0, data(o) + i, e - i, w->vw, 16, &ok);
             i = sv_skip_ws(data(o), len(o), e);
             e = i;
             while (e < len(o) && !sv_ws(at(o, e))) e++;
-            if (e > i) oy = sv_length(data(o) + i, e - i, w->vh, 16, &ok);
+            if (e > i) oy = sv_length(st, c0, 0, data(o) + i, e - i, w->vh, 16, &ok);
             m = sv_mul(sv_make(1, 0, 0, 1, ox, oy), sv_mul(m, sv_make(1, 0, 0, 1, -ox, -oy)));
         }
         return m;
@@ -1008,7 +1026,7 @@ static double sv_geo(const dom_document *d, const css_style *st, const vector<ui
             return *given ? sv_css_len(st, cv, basis) : dflt;
         }
     }
-    return sv_len_attr(d, x, name, basis, fs, dflt, given);
+    return sv_len_attr(d, st, firsts, x, name, basis, fs, dflt, given);
 }
 /* a path's data: the string of its d property's path() when a rule declares it (none: 0), else
    its d attribute's; 0 when it has none */
@@ -1092,8 +1110,8 @@ static int sv_geometry(const dom_document *d, const css_style *st, const vector<
         return 1;
     }
     if (sv_is(d, x, "line")) {
-        double x1 = sv_len_attr(d, x, "x1", w->vw, fs, 0, &g1), y1 = sv_len_attr(d, x, "y1", w->vh, fs, 0, &g1);
-        double x2 = sv_len_attr(d, x, "x2", w->vw, fs, 0, &g1), y2 = sv_len_attr(d, x, "y2", w->vh, fs, 0, &g1);
+        double x1 = sv_len_attr(d, st, firsts, x, "x1", w->vw, fs, 0, &g1), y1 = sv_len_attr(d, st, firsts, x, "y1", w->vh, fs, 0, &g1);
+        double x2 = sv_len_attr(d, st, firsts, x, "x2", w->vw, fs, 0, &g1), y2 = sv_len_attr(d, st, firsts, x, "y2", w->vh, fs, 0, &g1);
         sv_put2(p, SV_M, x1, y1);
         sv_put2(p, SV_L, x2, y2);
         return 1;
@@ -1180,12 +1198,12 @@ static uint32_t sv_chain_attr(const dom_document *d, const uint32_t *chain, int 
 }
 /* a gradient's coordinate: in its bounding box a number (a percentage a fraction), else a
    length of the viewport */
-static double sv_gcoord(const dom_document *d, const uint32_t *chain, int n, const char *name, int bbox, double basis, double fs,
-                        double dflt_frac) {
+static double sv_gcoord(const dom_document *d, const css_style *st, const vector<uint32_t> *firsts, const uint32_t *chain, int n, const char *name,
+                        int bbox, double basis, double fs, double dflt_frac) {
     uint32_t g = sv_chain_attr(d, chain, n, name);
     int given;
     if (!g) return bbox ? dflt_frac : dflt_frac * basis;
-    double v = sv_len_attr(d, g, name, bbox ? 1 : basis, fs, bbox ? dflt_frac : dflt_frac * basis, &given);
+    double v = sv_len_attr(d, st, firsts, g, name, bbox ? 1 : basis, sv_fs_of(st, firsts, g, fs), bbox ? dflt_frac : dflt_frac * basis, &given);
     return v;
 }
 
@@ -1239,8 +1257,8 @@ static int sv_pattern(SB, uint32_t pat, const double *bb, const sv_walk *w, uint
     int ubox = !sv_attr_is(d, sv_chain_attr(d, chain, n, "patternUnits"), "patternUnits", "userSpaceOnUse");
     int cbox = sv_attr_is(d, sv_chain_attr(d, chain, n, "patternContentUnits"), "patternContentUnits", "objectBoundingBox");
     if (ubox && (bw <= 0 || bh <= 0)) return 0;
-    double tx = sv_gcoord(d, chain, n, "x", ubox, w->vw, fs, 0), ty = sv_gcoord(d, chain, n, "y", ubox, w->vh, fs, 0);
-    double tw = sv_gcoord(d, chain, n, "width", ubox, w->vw, fs, 0), th = sv_gcoord(d, chain, n, "height", ubox, w->vh, fs, 0);
+    double tx = sv_gcoord(d, st, firsts, chain, n, "x", ubox, w->vw, fs, 0), ty = sv_gcoord(d, st, firsts, chain, n, "y", ubox, w->vh, fs, 0);
+    double tw = sv_gcoord(d, st, firsts, chain, n, "width", ubox, w->vw, fs, 0), th = sv_gcoord(d, st, firsts, chain, n, "height", ubox, w->vh, fs, 0);
     if (ubox) {
         tx = bb[0] + tx * bw;
         ty = bb[1] + ty * bh;
@@ -1354,18 +1372,18 @@ static int sv_resolve(SB, const sv_paint *p, const double *bb, const sv_walk *w,
     sv_n(out, id);
     sv_m(out, gm);
     if (radial) {
-        double cx = sv_gcoord(d, chain, n, "cx", bbox, w->vw, fs, 0.5), cy = sv_gcoord(d, chain, n, "cy", bbox, w->vh, fs, 0.5);
-        double r = sv_gcoord(d, chain, n, "r", bbox, dg, fs, 0.5);
-        double fx = sv_chain_attr(d, chain, n, "fx") ? sv_gcoord(d, chain, n, "fx", bbox, w->vw, fs, 0.5) : cx;
-        double fy = sv_chain_attr(d, chain, n, "fy") ? sv_gcoord(d, chain, n, "fy", bbox, w->vh, fs, 0.5) : cy;
-        double fr = sv_gcoord(d, chain, n, "fr", bbox, dg, fs, 0);
+        double cx = sv_gcoord(d, st, firsts, chain, n, "cx", bbox, w->vw, fs, 0.5), cy = sv_gcoord(d, st, firsts, chain, n, "cy", bbox, w->vh, fs, 0.5);
+        double r = sv_gcoord(d, st, firsts, chain, n, "r", bbox, dg, fs, 0.5);
+        double fx = sv_chain_attr(d, chain, n, "fx") ? sv_gcoord(d, st, firsts, chain, n, "fx", bbox, w->vw, fs, 0.5) : cx;
+        double fy = sv_chain_attr(d, chain, n, "fy") ? sv_gcoord(d, st, firsts, chain, n, "fy", bbox, w->vh, fs, 0.5) : cy;
+        double fr = sv_gcoord(d, st, firsts, chain, n, "fr", bbox, dg, fs, 0);
         if (r < 0 || fr < 0) return 0;
         sv_n(out, cx); sv_n(out, cy); sv_n(out, r); sv_n(out, fx); sv_n(out, fy); sv_n(out, fr);
     } else {
-        sv_n(out, sv_gcoord(d, chain, n, "x1", bbox, w->vw, fs, 0));
-        sv_n(out, sv_gcoord(d, chain, n, "y1", bbox, w->vh, fs, 0));
-        sv_n(out, sv_gcoord(d, chain, n, "x2", bbox, w->vw, fs, 1));
-        sv_n(out, sv_gcoord(d, chain, n, "y2", bbox, w->vh, fs, 0));
+        sv_n(out, sv_gcoord(d, st, firsts, chain, n, "x1", bbox, w->vw, fs, 0));
+        sv_n(out, sv_gcoord(d, st, firsts, chain, n, "y1", bbox, w->vh, fs, 0));
+        sv_n(out, sv_gcoord(d, st, firsts, chain, n, "x2", bbox, w->vw, fs, 1));
+        sv_n(out, sv_gcoord(d, st, firsts, chain, n, "y2", bbox, w->vh, fs, 0));
     }
     sv_n(out, spread);
     sv_n(out, (double)ns);
@@ -1420,7 +1438,7 @@ static int sv_bounds(SB, uint32_t x, const sv_walk *pw, sv_mat m, double *bb, in
         uint32_t ref = sv_is(d, x, "use") ? sv_href(d, x) : 0;
         if (sv_is(d, x, "use")) {
             int g;
-            double ux = sv_len_attr(d, x, "x", w.vw, sv_fs(st, &w), 0, &g), uy = sv_len_attr(d, x, "y", w.vh, sv_fs(st, &w), 0, &g);
+            double ux = sv_len_attr(d, st, firsts, x, "x", w.vw, sv_fs(st, &w), 0, &g), uy = sv_len_attr(d, st, firsts, x, "y", w.vh, sv_fs(st, &w), 0, &g);
             mm = sv_mul(mm, sv_make(1, 0, 0, 1, ux, uy));
         }
         for (uint32_t c = ref ? ref : d->node[x].first_child; c; c = ref ? 0 : d->node[c].next_sibling) {
@@ -1466,7 +1484,7 @@ static int sv_clip_shapes(SB, uint32_t cp, const double *bb, int hasbb, sv_mat m
             shape = sv_href(d, c);
             if (!shape) continue;
             int g;
-            double ux = sv_len_attr(d, c, "x", w.vw, sv_fs(st, &w), 0, &g), uy = sv_len_attr(d, c, "y", w.vh, sv_fs(st, &w), 0, &g);
+            double ux = sv_len_attr(d, st, firsts, c, "x", w.vw, sv_fs(st, &w), 0, &g), uy = sv_len_attr(d, st, firsts, c, "y", w.vh, sv_fs(st, &w), 0, &g);
             sm = sv_mul(sm, sv_make(1, 0, 0, 1, ux, uy));
             sv_walk uw = w;
             sv_inherit(st, firsts, shape, &uw, &w);
@@ -1501,14 +1519,16 @@ static uint32_t sv_clip_of(const dom_document *d, const css_style *st, uint32_t 
 /* a mask's region (SVG 2's mask element, CSS Masking 1, 7.1): x, y, width and height (-10%,
    -10%, 120%, 120% when not given) of the bounding box bb unless its maskUnits is
    userSpaceOnUse (then lengths of the viewport); 0 when it has no area */
-static int sv_mask_region(const dom_document *d, uint32_t mk, const double *bb, int hb, const sv_walk *w, double fs, double *r) {
+static int sv_mask_region(const dom_document *d, const css_style *st, const vector<uint32_t> *firsts, uint32_t mk, const double *bb, int hb,
+                          const sv_walk *w, double *r) {
     int ubox = !sv_attr_is(d, mk, "maskUnits", "userSpaceOnUse"), g;
     double bw = bb[2] - bb[0], bh = bb[3] - bb[1];
     if (ubox && (!hb || bw <= 0 || bh <= 0)) return 0;
-    r[0] = sv_len_attr(d, mk, "x", ubox ? 1 : w->vw, fs, ubox ? -0.1 : -0.1 * w->vw, &g);
-    r[1] = sv_len_attr(d, mk, "y", ubox ? 1 : w->vh, fs, ubox ? -0.1 : -0.1 * w->vh, &g);
-    r[2] = sv_len_attr(d, mk, "width", ubox ? 1 : w->vw, fs, ubox ? 1.2 : 1.2 * w->vw, &g);
-    r[3] = sv_len_attr(d, mk, "height", ubox ? 1 : w->vh, fs, ubox ? 1.2 : 1.2 * w->vh, &g);
+    double fs = sv_fs_of(st, firsts, mk, sv_fs(st, w));
+    r[0] = sv_len_attr(d, st, firsts, mk, "x", ubox ? 1 : w->vw, fs, ubox ? -0.1 : -0.1 * w->vw, &g);
+    r[1] = sv_len_attr(d, st, firsts, mk, "y", ubox ? 1 : w->vh, fs, ubox ? -0.1 : -0.1 * w->vh, &g);
+    r[2] = sv_len_attr(d, st, firsts, mk, "width", ubox ? 1 : w->vw, fs, ubox ? 1.2 : 1.2 * w->vw, &g);
+    r[3] = sv_len_attr(d, st, firsts, mk, "height", ubox ? 1 : w->vh, fs, ubox ? 1.2 : 1.2 * w->vh, &g);
     if (ubox) {
         r[0] = bb[0] + r[0] * bw;
         r[1] = bb[1] + r[1] * bh;
@@ -1527,7 +1547,7 @@ static int sv_mask_block(SB, uint32_t mk, const double *bb, int hb, const sv_wal
     double r[4];
     if (len(*uses) >= 16) return 0;
     for (size_t k = 0; k < len(*uses); k++) if (at(*uses, k) == mk) return 0;
-    if (!sv_mask_region(d, mk, bb, hb, w, sv_fs(st, w), r)) return 0;
+    if (!sv_mask_region(d, st, firsts, mk, bb, hb, w, r)) return 0;
     sv_mat cm = mm;
     if (sv_attr_is(d, mk, "maskContentUnits", "objectBoundingBox")) {
         if (!hb || bb[2] - bb[0] <= 0 || bb[3] - bb[1] <= 0) return 0;
@@ -1622,13 +1642,13 @@ static uint32_t sv_fe_colour(const css_style *st, uint32_t c0, int cprop, int op
    in the user space -- then E; its region (x0, y0, x1, y1) into reg. 0 when it draws nothing (a region of no area, no
    primitive) */
 static int sv_filter_block(SB, uint32_t flt, const double *bb, int hb, const sv_walk *w, sv_mat mm, double *reg) {
-    double r[4], fs = sv_fs(st, w), bw = bb[2] - bb[0], bh = bb[3] - bb[1];
+    double r[4], fs = sv_fs_of(st, firsts, flt, sv_fs(st, w)), bw = bb[2] - bb[0], bh = bb[3] - bb[1];
     int ubox = !sv_attr_is(d, flt, "filterUnits", "userSpaceOnUse"), pbox = sv_attr_is(d, flt, "primitiveUnits", "objectBoundingBox"), g;
     if ((ubox || pbox) && (!hb || bw <= 0 || bh <= 0)) return 0;
-    r[0] = sv_len_attr(d, flt, "x", ubox ? 1 : w->vw, fs, ubox ? -0.1 : -0.1 * w->vw, &g);
-    r[1] = sv_len_attr(d, flt, "y", ubox ? 1 : w->vh, fs, ubox ? -0.1 : -0.1 * w->vh, &g);
-    r[2] = sv_len_attr(d, flt, "width", ubox ? 1 : w->vw, fs, ubox ? 1.2 : 1.2 * w->vw, &g);
-    r[3] = sv_len_attr(d, flt, "height", ubox ? 1 : w->vh, fs, ubox ? 1.2 : 1.2 * w->vh, &g);
+    r[0] = sv_len_attr(d, st, firsts, flt, "x", ubox ? 1 : w->vw, fs, ubox ? -0.1 : -0.1 * w->vw, &g);
+    r[1] = sv_len_attr(d, st, firsts, flt, "y", ubox ? 1 : w->vh, fs, ubox ? -0.1 : -0.1 * w->vh, &g);
+    r[2] = sv_len_attr(d, st, firsts, flt, "width", ubox ? 1 : w->vw, fs, ubox ? 1.2 : 1.2 * w->vw, &g);
+    r[3] = sv_len_attr(d, st, firsts, flt, "height", ubox ? 1 : w->vh, fs, ubox ? 1.2 : 1.2 * w->vh, &g);
     if (ubox) {
         r[0] = bb[0] + r[0] * bw;
         r[1] = bb[1] + r[1] * bh;
@@ -1669,13 +1689,13 @@ static int sv_filter_block(SB, uint32_t flt, const double *bb, int hb, const sv_
         }
         double sr[4] = { u[0], u[1], u[2] - u[0], u[3] - u[1] };
         int given;
-        double val = sv_len_attr(d, fe, "x", pbox ? 1 : w->vw, fs, 0, &given);
+        double val = sv_len_attr(d, st, firsts, fe, "x", pbox ? 1 : w->vw, fs, 0, &given);
         if (given) sr[0] = pbox ? bb[0] + val * bw : val;
-        val = sv_len_attr(d, fe, "y", pbox ? 1 : w->vh, fs, 0, &given);
+        val = sv_len_attr(d, st, firsts, fe, "y", pbox ? 1 : w->vh, fs, 0, &given);
         if (given) sr[1] = pbox ? bb[1] + val * bh : val;
-        val = sv_len_attr(d, fe, "width", pbox ? 1 : w->vw, fs, 0, &given);
+        val = sv_len_attr(d, st, firsts, fe, "width", pbox ? 1 : w->vw, fs, 0, &given);
         if (given) sr[2] = pbox ? val * bw : val;
-        val = sv_len_attr(d, fe, "height", pbox ? 1 : w->vh, fs, 0, &given);
+        val = sv_len_attr(d, st, firsts, fe, "height", pbox ? 1 : w->vh, fs, 0, &given);
         if (given) sr[3] = pbox ? val * bh : val;
         for (int q = 0; q < 4; q++) push(subs, sr[q]);
         /* (feImage's result its picture's, sRGB, whatever space it is asked in) */
@@ -2307,9 +2327,9 @@ static void sv_shape(SB, uint32_t x, const sv_walk *w, sv_mat m, int depth) {
 static void sv_marker(SB, uint32_t me, int type, double px, double py, double angle, double sw, const sv_walk *w, sv_mat m, int depth) {
     if (len(*uses) >= 16 || depth > 32) return;
     for (size_t k = 0; k < len(*uses); k++) if (at(*uses, k) == me) return;
-    double fs = sv_fs(st, w);
+    double fs = sv_fs_of(st, firsts, me, sv_fs(st, w));
     int g;
-    double mw = sv_len_attr(d, me, "markerWidth", w->vw, fs, 3, &g), mh = sv_len_attr(d, me, "markerHeight", w->vh, fs, 3, &g);
+    double mw = sv_len_attr(d, st, firsts, me, "markerWidth", w->vw, fs, 3, &g), mh = sv_len_attr(d, st, firsts, me, "markerHeight", w->vh, fs, 3, &g);
     if (!(mw > 0 && mh > 0)) return;
     double vb[4], vp[4] = { 0, 0, mw, mh };
     sv_mat vt = sv_id();
@@ -2332,7 +2352,7 @@ static void sv_marker(SB, uint32_t me, int type, double px, double py, double an
         }
     }
     double scale = sv_attr_is(d, me, "markerUnits", "userSpaceOnUse") ? 1 : sw;
-    double rx = sv_len_attr(d, me, "refX", hasvb ? vb[2] : mw, fs, 0, &g), ry = sv_len_attr(d, me, "refY", hasvb ? vb[3] : mh, fs, 0, &g);
+    double rx = sv_len_attr(d, st, firsts, me, "refX", hasvb ? vb[2] : mw, fs, 0, &g), ry = sv_len_attr(d, st, firsts, me, "refY", hasvb ? vb[3] : mh, fs, 0, &g);
     double rmx = sv_ax(vt, rx, ry), rmy = sv_ay(vt, rx, ry);
     double r = turn * M_PI / 180, cr = cos(r), sr = sin(r);
     sv_mat mt = sv_mul(sv_make(cr, sr, -sr, cr, px, py), sv_make(scale, 0, 0, scale, -scale * rmx, -scale * rmy));
@@ -2421,7 +2441,7 @@ static void sv_use(SB, uint32_t x, const sv_walk *w, sv_mat m, int depth) {
     for (uint32_t a = d->node[x].parent; a; a = d->node[a].parent) if (a == ref) return;
     double fs = sv_fs(st, w);
     int g;
-    double ux = sv_len_attr(d, x, "x", w->vw, fs, 0, &g), uy = sv_len_attr(d, x, "y", w->vh, fs, 0, &g);
+    double ux = sv_len_attr(d, st, firsts, x, "x", w->vw, fs, 0, &g), uy = sv_len_attr(d, st, firsts, x, "y", w->vh, fs, 0, &g);
     sv_mat um = sv_mul(m, sv_make(1, 0, 0, 1, ux, uy));
     push(uses, ref);
     if (sv_is(d, ref, "symbol") || sv_is(d, ref, "svg")) {
@@ -2430,9 +2450,9 @@ static void sv_use(SB, uint32_t x, const sv_walk *w, sv_mat m, int depth) {
             sv_walk rw;
             sv_inherit(st, firsts, ref, w, &rw);
             int gw, gh;
-            double vw = sv_len_attr(d, x, "width", w->vw, fs, 0, &gw), vh = sv_len_attr(d, x, "height", w->vh, fs, 0, &gh);
-            if (!gw) vw = sv_is(d, ref, "svg") ? sv_len_attr(d, ref, "width", w->vw, fs, w->vw, &gw) : w->vw;
-            if (!gh) vh = sv_is(d, ref, "svg") ? sv_len_attr(d, ref, "height", w->vh, fs, w->vh, &gh) : w->vh;
+            double vw = sv_len_attr(d, st, firsts, x, "width", w->vw, fs, 0, &gw), vh = sv_len_attr(d, st, firsts, x, "height", w->vh, fs, 0, &gh);
+            if (!gw) vw = sv_is(d, ref, "svg") ? sv_len_attr(d, st, firsts, ref, "width", w->vw, fs, w->vw, &gw) : w->vw;
+            if (!gh) vh = sv_is(d, ref, "svg") ? sv_len_attr(d, st, firsts, ref, "height", w->vh, fs, w->vh, &gh) : w->vh;
             sv_viewport(SA, ref, &rw, um, 0, 0, vw, vh, depth + 1);
         }
     } else sv_node(SA, ref, w, um, depth + 1);
@@ -2578,9 +2598,10 @@ static void sv_node(SB, uint32_t x, const sv_walk *pw, sv_mat m, int depth) {
     } else if (nested) {
         double fs = sv_fs(st, &w);
         int g;
-        double vx = sv_geo(d, st, firsts, x, CSS_PROP_X, "x", pw->vw, fs, 0, &g), vy = sv_geo(d, st, firsts, x, CSS_PROP_Y, "y", pw->vh, fs, 0, &g);
-        double vw = sv_geo(d, st, firsts, x, CSS_PROP_WIDTH, "width", pw->vw, fs, pw->vw, &g);
-        double vh = sv_geo(d, st, firsts, x, CSS_PROP_HEIGHT, "height", pw->vh, fs, pw->vh, &g);
+        /* (an inner svg's place and size are its attributes': no rule's, as Chromium has it) */
+        double vx = sv_len_attr(d, st, firsts, x, "x", pw->vw, fs, 0, &g), vy = sv_len_attr(d, st, firsts, x, "y", pw->vh, fs, 0, &g);
+        double vw = sv_len_attr(d, st, firsts, x, "width", pw->vw, fs, pw->vw, &g);
+        double vh = sv_len_attr(d, st, firsts, x, "height", pw->vh, fs, pw->vh, &g);
         sv_viewport(SA, x, &w, mm, vx, vy, vw, vh, depth);
     } else if (use) sv_use(SA, x, &w, mm, depth);
     else if (image) sv_image(SA, x, &w, mm);
@@ -2628,8 +2649,8 @@ static void sv_text_chars(const dom_document *d, uint32_t x, vector<sv_char> *cs
 
 /* an element's x, y, dx or dy list set on its characters from the first, k (0 x, 1 y, 2 dx,
    3 dy), for those of its own and its descendants' (the descendants' set after) */
-static void sv_text_list(const dom_document *d, uint32_t x, const char *name, int k, uint32_t ei, const vector<uint32_t> *els,
-                         vector<sv_char> *cs, double basis, double fs) {
+static void sv_text_list(const dom_document *d, const css_style *st, const vector<uint32_t> *firsts, uint32_t x, const char *name, int k,
+                         uint32_t ei, const vector<uint32_t> *els, vector<sv_char> *cs, double basis, double fs) {
     vector<char> v;
     if (!sv_attr_text(d, x, name, &v)) return;
     /* the element's characters: those whose element is it or below it */
@@ -2656,7 +2677,7 @@ static void sv_text_list(const dom_document *d, uint32_t x, const char *name, in
             if (k == 4) {
                 size_t j = b;
                 ok = sv_number(data(v), i, &j, &val) && j == i;
-            } else val = sv_length(data(v) + b, i - b, basis, fs, &ok);
+            } else val = sv_length(st, sv_first(firsts, x), sv_root0(d, firsts), data(v) + b, i - b, basis, fs, &ok);
             if (!ok) break;
             got = 1;
         }
@@ -2960,11 +2981,11 @@ static int sv_text_layout(const dom_document *d, const css_style *st, const vect
         uint32_t e = at(els, k);
         sv_walk ew = at(ws, k);
         double fs = sv_fs(st, &ew);
-        sv_text_list(d, e, "x", 0, (uint32_t)k, &els, &cs, w->vw, fs);
-        sv_text_list(d, e, "y", 1, (uint32_t)k, &els, &cs, w->vh, fs);
-        sv_text_list(d, e, "dx", 2, (uint32_t)k, &els, &cs, w->vw, fs);
-        sv_text_list(d, e, "dy", 3, (uint32_t)k, &els, &cs, w->vh, fs);
-        sv_text_list(d, e, "rotate", 4, (uint32_t)k, &els, &cs, 0, fs);
+        sv_text_list(d, st, firsts, e, "x", 0, (uint32_t)k, &els, &cs, w->vw, fs);
+        sv_text_list(d, st, firsts, e, "y", 1, (uint32_t)k, &els, &cs, w->vh, fs);
+        sv_text_list(d, st, firsts, e, "dx", 2, (uint32_t)k, &els, &cs, w->vw, fs);
+        sv_text_list(d, st, firsts, e, "dy", 3, (uint32_t)k, &els, &cs, w->vh, fs);
+        sv_text_list(d, st, firsts, e, "rotate", 4, (uint32_t)k, &els, &cs, 0, fs);
     }
     /* the pen: each character's place and advance */
     size_t n = len(cs);
@@ -3020,7 +3041,7 @@ static int sv_text_layout(const dom_document *d, const css_style *st, const vect
         uint32_t e = at(els, k);
         sv_walk ew = at(ws, k);
         int g;
-        double tl = sv_len_attr(d, e, "textLength", w->vw, sv_fs(st, &ew), 0, &g);
+        double tl = sv_len_attr(d, st, firsts, e, "textLength", w->vw, sv_fs(st, &ew), 0, &g);
         if (!g || tl < 0) continue;
         size_t a = n, b = 0;
         for (size_t i = 0; i < n; i++) {
@@ -3098,7 +3119,7 @@ static int sv_text_layout(const dom_document *d, const css_style *st, const vect
             for (size_t k = 0; k < ne; k++) if (at(els, k) == tp) tpi = k;
             sv_walk tw = at(ws, tpi);
             int g;
-            double so = sv_len_attr(d, tp, "startOffset", plen, sv_fs(st, &tw), 0, &g);
+            double so = sv_len_attr(d, st, firsts, tp, "startOffset", plen, sv_fs(st, &tw), 0, &g);
             vector<char> sov;
             if (pe && ok && sv_attr_text(d, tp, "startOffset", &sov) && len(sov) && at(sov, len(sov) - 1) != '%') so *= sv_path_scale(d, pe, &pp, plen);
             int an = sv_word_is(st, tw.src[SI_ANCHOR], "middle") ? 1 : sv_word_is(st, tw.src[SI_ANCHOR], "end") ? 2 : 0;
@@ -4101,9 +4122,10 @@ static void sv_stop_at(const vector<double> *gr, size_t o, double t, float *rgba
     size_t s0 = sp + 2;
     if (spread == 1) { t = fmod(t, 2); if (t < 0) t += 2; if (t > 1) t = 2 - t; }
     else if (spread == 2) t = t - floor(t);
-    else t = t < 0 ? 0 : t > 1 ? 1 : t;
-    int k = 0;
-    while (k + 1 < ns && at(*gr, s0 + 2 * ((size_t)k + 1)) <= t) k++;
+    /* (before the start the first stop's colour, whatever others are at 0) */
+    int before = spread == 0 && t < 0, k = 0;
+    if (spread == 0) t = t < 0 ? 0 : t > 1 ? 1 : t;
+    while (!before && k + 1 < ns && at(*gr, s0 + 2 * ((size_t)k + 1)) <= t) k++;
     uint32_t c0 = (uint32_t)at(*gr, s0 + 2 * (size_t)k + 1), c1 = c0;
     double f = 0;
     if (k + 1 < ns && t > at(*gr, s0 + 2 * (size_t)k)) {
@@ -6350,11 +6372,11 @@ int amb_svg_size(const uint8_t *bytes, size_t n, double *w, double *h, double *r
     double nw = -1, nh = -1, vb[4];
     int ok;
     if (sv_tag_attr(data(t), name + nl, end, "width", &va, &vl)) {
-        double v = sv_length(data(t) + va, vl, -1, 16, &ok);
+        double v = sv_length(0, 0, 0, data(t) + va, vl, -1, 16, &ok);
         if (ok && v >= 0 && !memchr(data(t) + va, '%', vl)) nw = v;
     }
     if (sv_tag_attr(data(t), name + nl, end, "height", &va, &vl)) {
-        double v = sv_length(data(t) + va, vl, -1, 16, &ok);
+        double v = sv_length(0, 0, 0, data(t) + va, vl, -1, 16, &ok);
         if (ok && v >= 0 && !memchr(data(t) + va, '%', vl)) nh = v;
     }
     if (sv_tag_attr(data(t), name + nl, end, "viewBox", &va, &vl)) {
