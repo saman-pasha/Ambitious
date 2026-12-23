@@ -1,0 +1,763 @@
+diff -ruN a/library/ccl_check.pl b/library/ccl_check.pl
+--- a/library/ccl_check.pl	2026-12-23 05:04:25.393453422 +0000
++++ b/library/ccl_check.pl	2026-12-23 15:52:29.957146533 +0000
+@@ -255,7 +255,7 @@
+ %% type macro's C text is trusted for its elements, and the check does not walk it -- its store of an element into the
+ %% buffer is a move, its read of one by value a move out, its drop drops each element (ccllib_element/3 marks the
+ %% instance trusted(N)). The program's calls of it are checked by its signature, as every call is
+-ck_trusted_fn(Name) :- atom(Name), nb_current('$ccl_instances', Is), member(trusted(N), Is), atom_concat(N, '_', P), sub_atom(Name, 0, _, _, P), !.
++ck_trusted_fn(Name) :- atom(Name), nb_current('$ccl_instances', Is), Is \== [], atom_concat('$ck_tf:', Name, K), ccl_by_instances(K, _, ( member(trusted(N), Is), atom_concat(N, '_', P), sub_atom(Name, 0, _, _, P) )), !.
+ 
+ %% ---- state: frames of Key-State, innermost first; with each frame its defers ----------
+ ck_function(L, Ret, Name, Params0, Body0) :-
+@@ -890,8 +890,7 @@
+ %% twice, and its first value was `owner_overwritten' over the outer object's live field -- `vector<int> v' in a block
+ %% inside the scope of another `v' was refused at its declaration
+ ck_under_states(st(Frs), Base, Ps) :-
+-    atom_concat(Base, '.', P1), atom_concat(Base, '->', P2),
+-    findall(K-S, ( member(fr(Os, _), Frs), member(K-S, Os), atom(K), ( sub_atom(K, 0, _, _, P1) ; sub_atom(K, 0, _, _, P2) ) ), Ps0),
++    findall(K-S, ( member(fr(Os, _), Frs), member(K-S, Os), atom(K), atom_concat(Base, K1, K), ( sub_atom(K1, 0, _, _, '.') -> true ; sub_atom(K1, 0, _, _, '->') ) ), Ps0),
+     ck_innermost(Ps0, [], Ps).
+ ck_innermost([], _, []).
+ ck_innermost([K-S|Ps], Seen, Out) :- ( memberchk(K, Seen) -> Out = Out1 ; S == shadow -> Out = Out1 ; Out = [K-S|Out1] ), ck_innermost(Ps, [K|Seen], Out1).   % a hidden key is no key (0.297, ck_shadow_outer/3)
+@@ -1814,7 +1813,8 @@
+ %% a global's or a parameter's instance handed a borrow of a local is `borrow_stored', and static storage, a string literal's
+ %% among them, may go anywhere. An element read out of it borrows what the instance holds, the source that dangles first
+ %% (ck_borrows_from/3); it leaves its function with what it holds (ck_ret_held/4); its `clear' lets go of what it held
+-ck_ccl_borrowing_fn(F, N) :- atom(F), nb_current('$ccl_instances', Is), member(borrows(N), Is), atom_concat(N, '_', P), sub_atom(F, 0, _, _, P), !.
++ck_ccl_borrowing_fn(F, N) :- atom(F), nb_current('$ccl_instances', Is), Is \== [], ( var(N) -> atom_concat('$ck_bf:', F, K), ccl_by_instances(K, N, ck_ccl_borrowing_fn_(F, N, Is)) ; ck_ccl_borrowing_fn_(F, N, Is) ), !.
++ck_ccl_borrowing_fn_(F, N, Is) :- member(borrows(N), Is), atom_concat(N, '_', P), sub_atom(F, 0, _, _, P), !.
+ ck_ccl_holder(addr(Obj), Obj) :- !.
+ ck_ccl_holder(id(P), deref(id(P))) :- atom(P).
+ ck_ccl_clear(F, [A0|_], St0, St) :- ck_ccl_borrowing_fn(F, _), sub_atom(F, _, _, 0, '_clear'), ck_ccl_holder(A0, Obj), ck_path(Obj, K), atom_concat(K, '.$held', HK), ck_state(St0, HK, _), !, ck_set(St0, HK, none, St).
+@@ -2088,7 +2088,7 @@
+ ck_flow_pointee(deref(_)).
+ ck_flow_pointee(member(E, _)) :- ck_flow_pointee(E).
+ ck_sub_term(T, T).
+-ck_sub_term(X, T) :- compound(T), T =.. [_|As], member(A, As), ck_sub_term(X, A).
++ck_sub_term(X, T) :- compound(T), arg(_, T, A), ck_sub_term(X, A).
+ %% a call of a function with flows: the holder's object takes the stored argument's borrow, as a library member's would
+ ck_flow_store(F, Args, St0, St) :- atom(F), ck_lib_flow(F, J, I), ccl_nth(J, Args, AJ), ccl_nth(I, Args, AI), \+ ck_null(AI), ck_flow_holder(AI, ptr, Obj), !,   % a C library function's out-parameter (1.6.128)
+     (   ck_null(AJ) -> St = St0                                    % `strtok_r(NULL, d, &save)': the pointer keeps the place that it holds
+@@ -2276,7 +2276,7 @@
+ %% plain slot (`borrow_stored', which refused `return (sv){ s, strlen(s) };'), and a local given one is that borrow
+ %% (ck_bind_var/5). Where the view goes, its borrow goes: a return within the result's tie, a store as a borrow's is,
+ %% and a use after its source's end refused
+-ck_view_type(T) :- nb_current('$ccl_instances', Is), memberchk(view(_), Is), catch(ccl_resolve_type(T, R), _, fail), ccl_inst_type_name(R, N),
++ck_view_type(T) :- nb_current('$ccl_instances', Is), Is \== [], ccl_by_instances('$ck_any_view', _, memberchk(view(_), Is)), catch(ccl_resolve_type(T, R), _, fail), ccl_inst_type_name(R, N),
+     member(view(IT), Is), ccl_inst_type_name(IT, N), !.
+ %% a view's value that is an object of a view type -- a local's, a parameter's, a field's -- is a borrow of what that
+ %% view sees, and a parameter's view sees its caller's, which outlives the function: `string_view r = w;' (0.295)
+@@ -3529,7 +3529,7 @@
+ ck_dangle_all(St0, [K|Ks], St) :- ck_dangle(St0, K, St1), ck_dangle_all(St1, Ks, St).
+ ck_dangle(st(Frs), P, st(Frs1)) :- ck_unnote_replaced(P), ck_dangle_frames(Frs, P, Frs1).
+ ck_dangle_frames([], _, []).
+-ck_dangle_frames([fr(Os, D)|T], P, [fr(Os1, D)|T1]) :- ck_dangle_owners(Os, P, Os1), ck_dangle_frames(T, P, T1).
++ck_dangle_frames([fr(Os, D)|T], P, [fr(Os1, D)|T1]) :- ( \+ memberchk(_-borrow(P), Os), \+ memberchk(_-mixed(P), Os) -> Os1 = Os ; ck_dangle_owners(Os, P, Os1) ), ck_dangle_frames(T, P, T1).
+ ck_dangle_owners([], _, []).
+ ck_dangle_owners([N-borrow(P)|T], P, [N-dangling(P)|T1]) :- !, ck_dangle_owners(T, P, T1).
+ ck_dangle_owners([N-mixed(P)|_], P, _) :- !, ck_fail(mixed_end, N, id(N)).   % a mixed pointer whose borrow ends: its new memory is lost on the other road (1.6.139)
+diff -ruN a/library/ccl_cpp_init.pl b/library/ccl_cpp_init.pl
+--- a/library/ccl_cpp_init.pl	2026-12-23 05:04:25.397453422 +0000
++++ b/library/ccl_cpp_init.pl	2026-12-23 15:52:29.957910710 +0000
+@@ -419,7 +419,7 @@
+     ;   cpp_replace_ids(X0, Seen, X1), catch(( cpp_expr(none, X1, X2), cpp_const_value(X2, V0) ), _, fail), ( integer(V0) ; V0 = big(_) ) -> V = V0, X = int(V)
+     ;   nb_getval('$cpp_in_lib', yes) -> V = K, X = X0
+     ;   cpp_refuse(L, enumerator_not_constant(M)) ),
+-    nb_getval('$ccl_enums', T0), nb_setval('$ccl_enums', [M-V|T0]),
++    nb_getval('$ccl_enums', T0), ccl_enums_put([M-V|T0]),
+     ccl_w_add(V, 1, K1), cpp_fold_enumerators(L, Es0, K1, [M-int(V)|Seen], Es).
+ cpp_fold_enumerators(L, [E|Es0], K, Seen, [E|Es]) :- cpp_fold_enumerators(L, Es0, K, Seen, Es).
+ %% A FREE FUNCTION IS DECLARED UNDER ITS RESOLVED RESULT TYPE (0.132), as an `auto' one has been since 0.100: the table
+diff -ruN a/library/ccl_driver.pl b/library/ccl_driver.pl
+--- a/library/ccl_driver.pl	2026-12-23 16:57:27.008056966 +0000
++++ b/library/ccl_driver.pl	2026-12-23 16:56:07.154197449 +0000
+@@ -2759,7 +2759,7 @@
+ %% values, `constexpr int k3 = 3;' (1.6.174: a build that the store served said nothing of `alignas(k3)')
+ dr_file_enums(Ts, Es) :- findall(Body, ( append(_, [tok(kw, enum, _)|R0], Ts), ( R0 = [tok(id, _, _), tok(p, '{', _)|R1] -> true ; R0 = [tok(p, '{', _)|R1] ), dr_brace_body(R1, 0, [], Body) ), Bodies),
+     foldl(dr_enum_body, Bodies, [], Es1),
+-    findall(N-Init, ( append(Pre, [tok(kw, K, _), tok(id, N, _), tok(p, '=', _)|R], Ts), dr_scalar_kw(K), dr_constexpr_decl(Pre), dr_init_toks(R, 0, Init) ), Ps),
++    ( memberchk(tok(_, constexpr, _), Ts) -> findall(N-Init, ( append(Pre, [tok(kw, K, _), tok(id, N, _), tok(p, '=', _)|R], Ts), dr_scalar_kw(K), dr_constexpr_decl(Pre), dr_init_toks(R, 0, Init) ), Ps) ; Ps = [] ),   % each scalar's declaration reversed the file's tokens before it
+     foldl(dr_constexpr_val, Ps, Es1, Es).
+ dr_init_toks([T|_], 0, []) :- T = tok(p, P, _), memberchk(P, [',', ';']), !.
+ dr_init_toks([T|Ts], D, [T|Is]) :- ( T = tok(p, P, _), memberchk(P, ['(', '[', '{']) -> D1 is D + 1 ; T = tok(p, P, _), memberchk(P, [')', ']', '}']) -> D1 is D - 1 ; D1 = D ), dr_init_toks(Ts, D1, Is).
+diff -ruN a/library/ccl_include.pl b/library/ccl_include.pl
+--- a/library/ccl_include.pl	2026-12-23 05:04:25.409453423 +0000
++++ b/library/ccl_include.pl	2026-12-23 15:52:29.963925287 +0000
+@@ -197,7 +197,7 @@
+ 
+ ccl_read_file(File, AST, Rest) :- ccl_ensure_globals, ccl_set_lang(File), ( nb_current('$ccl_reading', []) -> nb_setval('$ccl_src_file', File), ccl_linesegs_drop(File), nb_setval('$ccl_prog_names', []), nb_setval('$ccl_cls_names', []), nb_setval('$ccl_cls_frame', f([])), nb_setval('$ccl_cls_types', none), nb_setval('$ccl_cls_typed', []), nb_setval('$ccl_cls_body', []), nb_setval('$ccl_cls_keys', []), nb_setval('$ccl_cls_late', no), nb_setval('$ccl_prog_nsnames', []), nb_setval('$ccl_prog_using', no), nb_setval('$ccl_ns_depth', 0), nb_setval('$ccl_ns_path', []), nb_setval('$ccl_prog_nsdecl', []), nb_setval('$ccl_tpnames', []), nb_setval('$ccl_path_cfgs', []), nb_setval('$pp_inc_cfgs', []), nb_setval('$ccl_pack_incs', []), nb_setval('$ccl_ctext_fns', []), pp_ftm_find(File), dynamic('$ccl_plainfn'/2), retractall('$ccl_plainfn'(_, _)), retractall('$ccl_item_line'(_, _, _)), ccl_inst_reset, ccl_set_clear('$ccl_btds'), ccl_set_clear('$ccl_cxfns'), ccl_set_clear('$ccl_nxconds') ; true ), ccl_read_file_(File, AST, Rest), ccl_lm_note(File, AST).   % the file as the compiler was given it: a source location's, and C's `__PRETTY_FUNCTION__' reads its text (0.166)
+ %% a unit's type macro instances (0.261): none at its start, each made once in it (ccl_tmacro_instance/5)
+-ccl_inst_reset :- nb_setval('$ccl_instances', []), nb_setval('$ccl_inst_making', []), nb_setval('$ccl_hoist', []).
++ccl_inst_reset :- ccl_instances_put([]), nb_setval('$ccl_inst_making', []), nb_setval('$ccl_hoist', []).
+ %% the language of the file read: C++ by its extension (or forced, cicilang++), C by .c
+ ccl_set_lang(File) :-
+     (   nb_getval('$ccl_lang_forced', F), F \== none -> nb_setval('$ccl_lang', F)
+@@ -451,7 +451,7 @@
+     ccl_global('$ccl_lambda_seq', LS, 0).   % and the count of the lambdas read (0.236)
+ ccl_restore_globals(g(F, E, Far, M, Sc, Gs, Td, Tg, En, Ex, Cn, LS)) :-
+     nb_setval('$ccl_file', F), ccl_env_put(E), nb_setval('$ccl_far', Far), nb_setval('$ccl_macros', M),
+-    nb_setval('$ccl_scope', Sc), ccl_tab_restore('$ccl_gscope', Gs), ccl_tab_restore('$ccl_typedefs', Td), ccl_tab_restore('$ccl_tags', Tg), nb_setval('$ccl_enums', En),
++    nb_setval('$ccl_scope', Sc), ccl_tab_restore('$ccl_gscope', Gs), ccl_tab_restore('$ccl_typedefs', Td), ccl_tab_restore('$ccl_tags', Tg), ccl_enums_put(En),
+     ccl_tables_changed, nb_setval('$ccl_expansions', Ex), nb_setval('$ccl_consts', Cn), nb_setval('$ccl_lambda_seq', LS).
+ %% every global is set once per process (ccl_ensure_globals/0), so reads are
+ %% bare nb_getval/2: a catch/3 costs in proportion to the terms bound inside
+@@ -460,13 +460,13 @@
+ ccl_ensure_globals :-
+     ( nb_current('$ccl_inited', yes) -> true
+     ; nb_setval('$ccl_file', none), ccl_env_put([]), nb_setval('$ccl_far', 0), nb_setval('$ccl_macros', []),
+-      nb_setval('$ccl_scope', []), ccl_tabs_reset, nb_setval('$ccl_enums', []), nb_setval('$ccl_consts', []), ccl_tables_changed,
++      nb_setval('$ccl_scope', []), ccl_tabs_reset, ccl_enums_put([]), nb_setval('$ccl_consts', []), ccl_tables_changed,
+       nb_setval('$ccl_expansions', []), nb_setval('$ccl_incpath', none), nb_setval('$ccl_kb_ready', no), nb_setval('$ccl_reading', []),
+       nb_setval('$ccl_macro_files', []), nb_setval('$ccl_macro_loads', []), nb_setval('$ccl_std_macros', none), nb_setval('$ccl_gensym', 0), nb_setval('$ccl_unit_paths', []), nb_setval('$ccl_read_wrote', []), nb_setval('$ccl_lambda_seq', 0),
+       nb_setval('$ccl_lm_units', []), nb_setval('$ccl_lm_raws', []),   % the prints and the kept trees of the files that #line maps (ccl_lm_note/2, ccl_door_tree/3, 1.6.166)
+       nb_setval('$ccl_lang', c), nb_setval('$ccl_lang_forced', none), ccl_fn_templates_put([]), nb_setval('$ccl_class', []), nb_setval('$ccl_inc_kind', local), nb_setval('$ccl_hash', line), nb_setval('$ccl_lib_unit', no),
+       nb_setval('$ccl_targ', 0), nb_setval('$ccl_tmpl_depth', 0), nb_setval('$ccl_tt_pending', []), nb_setval('$ccl_tt_frames', []), nb_setval('$ccl_vparams', []), nb_setval('$ccl_vhead', []),
+-      nb_setval('$ccl_instances', []), nb_setval('$ccl_inst_making', []), nb_setval('$ccl_inst_count', 0), nb_setval('$ccl_placed', 0), nb_setval('$ccl_hoist', []),
++      ccl_instances_put([]), nb_setval('$ccl_inst_making', []), nb_setval('$ccl_inst_count', 0), nb_setval('$ccl_placed', 0), nb_setval('$ccl_hoist', []),
+       ( nb_current('$ccl_std', _) -> true ; nb_setval('$ccl_std', 17) ),
+       ccl_seed_template_names(Seed), ccl_templates_put(Seed),
+       ( catch(ccl_lex_native('', 1, line, c, _, _), _, fail) -> nb_setval('$ccl_lexer', native) ; nb_setval('$ccl_lexer', dcg) ),
+@@ -856,7 +856,7 @@
+ ccl_read_unit(Path, How, Unit) :-
+     ccl_lang(cpp), ccl_own_header(Path), ccl_global('$ccl_instances', I0, []),
+     (   catch(ccl_pp_own_parse(Path, U, Info), _, fail), Info == whole -> true
+-    ;   nb_setval('$ccl_instances', I0), fail ), !,
++    ;   ccl_instances_put(I0), fail ), !,
+     How = raw, Unit = U.
+ %% ... AND IN C, ONE WHOSE TEXT A RAW READ IS KNOWN NOT TO BE IS READ SO FIRST (0.298): a header with a conditional past
+ %% its guard, or whose own lines name a macro of its includer's in the configuration at its #include
+@@ -866,7 +866,7 @@
+ ccl_read_unit(Path, How, Unit) :-
+     \+ ccl_lang(cpp), ccl_own_header(Path), ccl_pre_not_its_text(Path), ccl_global('$ccl_instances', I0, []),
+     (   catch(ccl_pp_own_parse(Path, U, Info), _, fail), Info == whole -> true
+-    ;   nb_setval('$ccl_instances', I0), fail ), !,
++    ;   ccl_instances_put(I0), fail ), !,
+     How = preprocessed, Unit = U.
+ %% THE RAW ATTEMPT'S INSTANCES GO WITH IT (0.261): a type macro's instance made by a raw read that did not read whole
+ %% stands in no AST, so the preprocessed read starts from the unit's instances before the attempt, and the raw partial
+@@ -885,16 +885,16 @@
+     ( ccl_read_try(ccl_parse_file(Path, U0, Info0)) -> true ; U0 = unit([]), Info0 = stopped(1, near(1)) ),   % A RAW READ THAT THROWS GOES ON TO THE PREPROCESSED READ (0.290; below)
+     ccl_global('$ccl_instances', I1, []),
+     (   Info0 == whole, \+ ccl_raw_cut_inside(U0), \+ ccl_raw_lib_arms(Path, U0), \+ ccl_raw_lib_names(Path, U0)
+-    ->  (   \+ ccl_lang(cpp), ccl_own_header(Path), ( ccl_inst_since(IM) -> true ; nb_current('$ccl_in_place', Path) -> true ; ccl_raw_not_its_text(Path, U0) ), nb_setval('$ccl_instances', I0),   % ... or one read in its includer's scope (1.6.190, ccl_include_in_place/3), whose definitions the lowering takes as they are where a raw read's are the header's read preprocessed alone (ir_hdr_resolve/2)
++    ->  (   \+ ccl_lang(cpp), ccl_own_header(Path), ( ccl_inst_since(IM) -> true ; nb_current('$ccl_in_place', Path) -> true ; ccl_raw_not_its_text(Path, U0) ), ccl_instances_put(I0),   % ... or one read in its includer's scope (1.6.190, ccl_include_in_place/3), whose definitions the lowering takes as they are where a raw read's are the header's read preprocessed alone (ir_hdr_resolve/2)
+             ccl_read_try(ccl_pp_own_parse(Path, U2, Info2)), Info2 == whole
+         ->  How = preprocessed, Unit = U2
+-        ;   nb_setval('$ccl_instances', I1), How = raw, Unit = U0 )
++        ;   ccl_instances_put(I1), How = raw, Unit = U0 )
+     ;   Info0 == whole                                                    % whole, with a header inside that was not read whole (0.290; below), or a library header's with an item in a conditional's arm or one that names a macro (1.6.166, ccl_raw_lib_arms/2, ccl_raw_lib_names/2)
+-    ->  (   nb_setval('$ccl_instances', I0), ccl_read_try(ccl_pp_parse(Path, U1, Info1, Files)), Info1 == whole, \+ ccl_pp_errored
++    ->  (   ccl_instances_put(I0), ccl_read_try(ccl_pp_parse(Path, U1, Info1, Files)), Info1 == whole, \+ ccl_pp_errored
+         ->  How = preprocessed, Unit = U1, ccl_pp_macros(Ms), ccl_kb_remember_macros(Path, Files, Ms)
+-        ;   nb_setval('$ccl_instances', I1), How = raw, Unit = U0 )
+-    ;   nb_setval('$ccl_instances', I0), ccl_pp_parse(Path, U1, Info1, Files) -> How = preprocessed, ccl_partial(U1, Info1, Unit), ccl_pp_macros(Ms), ccl_kb_remember_macros(Path, Files, Ms)
+-    ;   nb_setval('$ccl_instances', I1), How = raw, ccl_partial(U0, Info0, Unit) ).
++        ;   ccl_instances_put(I1), How = raw, Unit = U0 )
++    ;   ccl_instances_put(I0), ccl_pp_parse(Path, U1, Info1, Files) -> How = preprocessed, ccl_partial(U1, Info1, Unit), ccl_pp_macros(Ms), ccl_kb_remember_macros(Path, Files, Ms)
++    ;   ccl_instances_put(I1), How = raw, ccl_partial(U0, Info0, Unit) ).
+ %% A RAW READ THAT IS NOT ITS HEADER'S TEXT (0.298; in C, the program's own header): the raw read runs no directive, so a
+ %% macro that the header defines and its own text names stays unexpanded in it, and it reads both arms of a
+ %% conditional. `#define M 24' and `typedef struct two { int n; size_t a[M]; } two;' were read with the bound `M', which
+@@ -905,9 +905,9 @@
+ ccl_raw_not_its_text(Path, unit(Is)) :- catch(pp_source(Path, Lines), _, fail), ccl_hdr_directives(Lines, Ds),
+     (   ccl_hdr_conditional(Ds) -> true
+     ;   ccl_hdr_embeds(Lines) -> true   % ... or an #embed's bytes, which a raw read passes over (1.6.193)
+-    ;   member(define(N), Ds), \+ ccl_hdr_guard(Ds, N), ccl_items_name(Is, N) -> true
+-    ;   ccl_nested_defines(Path, Ns), member(N, Ns), ccl_items_name(Is, N) -> true   % ... or a macro of an own header that it includes (1.6.190, below)
+-    ;   nb_current('$pp_ftm', F), member(N-user(_, _), F), ccl_items_name(Is, N) ), !.   % ... or a macro of the configuration at its #include: its includer's (0.298, pp_inc_user_macros/4)
++    ;   ( ccl_hdr_guard(Ds, G0) -> true ; G0 = [] ), findall(N, ( member(define(N), Ds), N \== G0 ), Ns1), Ns1 \== [], ccl_items_any(Is, Ns1) -> true
++    ;   ccl_nested_defines(Path, Ns), Ns \== [], ccl_items_any(Is, Ns) -> true   % ... or a macro of an own header that it includes (1.6.190, below)
++    ;   nb_current('$pp_ftm', F), findall(N, member(N-user(_, _), F), Ns2), Ns2 \== [], ccl_items_any(Is, Ns2) ), !.   % ... or a macro of the configuration at its #include: its includer's (0.298, pp_inc_user_macros/4)
+ %% ... OR A MACRO THAT AN OWN HEADER WHICH IT INCLUDES DEFINES, AT ANY DEPTH (1.6.190; C17 6.10.2/3, the included text's
+ %% #define rewrites the includer's later lines): `#include "fm.h"', where fm.h is `#define WORD long', and `WORD ga(void);'
+ %% was read raw, `WORD' a type name that nothing declares, and said `unknown type name 'WORD'' where clang reads the header
+@@ -929,6 +929,14 @@
+ ccl_hdr_guard(Ds, G) :- findall(C, ( member(C, Ds), C = cond(_, _) ), [cond(ifndef, G), cond(endif, _)]), memberchk(define(G), Ds).
+ %% an item of the header's own, no directive, that holds the name, or an item of a header of the program's own that it
+ %% includes, at any depth: `#define K 5' in a header names `int a[K];' of the header that it includes (0.298)
++%% some name of a list in the items, each atom of theirs asked of the list: a walk for each name was the names times the items
++ccl_items_any([I|Is], Ns) :- ( ccl_item_any(I, Ns) -> true ; ccl_items_any(Is, Ns) ).
++ccl_item_any(include(_, _, file(P, _, U)), Ns) :- !, ccl_own_header(P), ( U = unit(Js) ; U = partial(unit(Js), _, _) ), ccl_items_any(Js, Ns).
++ccl_item_any(include(_, _, _), _) :- !, fail.
++ccl_item_any(directive(_, _), _) :- !, fail.
++ccl_item_any(I, Ns) :- ccl_term_any(I, Ns).
++ccl_term_any(T, Ns) :- atom(T), !, memberchk(T, Ns).
++ccl_term_any(T, Ns) :- compound(T), arg(_, T, X), ccl_term_any(X, Ns), !.
+ ccl_items_name(Is, N) :- member(I, Is), ccl_item_name(I, N), !.
+ ccl_item_name(include(_, _, file(P, _, U)), N) :- !, ccl_own_header(P), ( U = unit(Js) ; U = partial(unit(Js), _, _) ), ccl_items_name(Js, N).
+ ccl_item_name(include(_, _, _), _) :- !, fail.
+@@ -1046,7 +1054,7 @@
+     ( nb_current('$pp_own_read', O0) -> true ; O0 = no ), ( nb_current('$ccl_cfgs_of', F0) -> true ; F0 = none ),
+     (   catch(( ccl_pp_outer_run(Path, ( ccl_pp_prescan(Path), nb_setval('$pp_own_read', yes), ccl_pp_top_run(Path, [], Tokens, _), nb_setval('$pp_own_read', O0), \+ memberchk(tok(other, _, _), Tokens),   % ITS RUN UNDER THE CONFIGURATION AT ITS #include (0.298): the macros that its includer defined before it (pp_inc_user_macros/4)
+                 ( nb_current('$pp_spliced', Sp) -> true ; Sp = [] ),   % the files whose text its run put in place (0.310)
+-                nb_setval('$ccl_instances', I0), nb_setval('$ccl_inst_making', M0), nb_setval('$ccl_hoist', H0), nb_setval('$ccl_cfgs_of', Path),
++                ccl_instances_put(I0), nb_setval('$ccl_inst_making', M0), nb_setval('$ccl_hoist', H0), nb_setval('$ccl_cfgs_of', Path),
+                 ccl_with_file(Path, ( ccl_unit(Tokens, U0, Rest), ccl_rest_info(Rest, Info) )), ccl_with_spliced(Sp, U0, unit(Is)) )) ), E, true)   % its prescan and the read of its tokens in its run's depth (1.6.101)
+     ->  R = ok ; R = failed ),
+     nb_setval('$pp_inc_cfgs', C0), nb_setval('$pp_cfg_lib', L0), nb_setval('$pp_own_read', O0), nb_setval('$ccl_cfgs_of', F0), nb_setval('$pp_warnings', W0),
+@@ -1364,7 +1372,7 @@
+     ccl_scope_add(D),
+     ccl_tab_add('$ccl_typedefs', T),
+     ccl_tab_add('$ccl_tags', G), ccl_tables_changed,
+-    nb_getval('$ccl_enums', E0), append(E, E0, E1), nb_setval('$ccl_enums', E1),
++    nb_getval('$ccl_enums', E0), append(E, E0, E1), ccl_enums_put(E1),
+     ccl_note_templates(Tmpls), ccl_add_envs(Names).
+ %% a summary's names into the sets of templates and of the Env, the new ones logged (ccl_env_log/1; until 0.187 a list
+ %% beside each set took them in ONE read and one write: one at a time, every addition had copied the whole list,
+diff -ruN a/library/ccl_infer.pl b/library/ccl_infer.pl
+--- a/library/ccl_infer.pl	2026-12-23 05:04:25.409453423 +0000
++++ b/library/ccl_infer.pl	2026-12-23 15:52:29.956159429 +0000
+@@ -49,20 +49,39 @@
+ %% got the goal's next answer, and the cache kept that one for every later ask -- a struct's layout that skipped members:
+ %% cpp_vprim_inside/1 tests `S =:= 8' after the size of `I : virtual A', 24 bytes, and backtracking laid I out without A, 8.
+ ccl_cached(Cache, Key, Value, Goal) :-
+-    nb_getval(Cache, C),
++    ccl_gen(Cache, G), ccl_term_mark(Key, 3, H, []), atomic_list_concat([Cache|H], K), ( nb_current(K, c(G0, C)), G0 == G -> true ; C = [] ),
+     (   memberchk(Key-V0, C) -> Value = V0
+-    ;   once(Goal), nb_setval(Cache, [Key-Value|C]) ).
++    ;   once(Goal), ccl_gen(Cache, G1), ( nb_current(K, c(G2, C1)), G2 == G1 -> true ; C1 = [] ), nb_setval(K, c(G1, [Key-Value|C1])) ).
++%% THE GENERATION OF A CACHE, whose answers are each in a global of its own (a name's, a type's): the number that its index
++%% holds. An index emptied, `[]' as all that forget it write, takes a new one at its next ask, and what was kept under the
++%% old one answers no more. One list of the pairs, or of the names, was scanned at every ask and copied whole at every new one
++ccl_gen(IK, G) :- nb_getval(IK, G0), ( G0 == [] -> ( nb_current('$ccl_gens', N) -> true ; N = 0 ), G is N + 1, nb_setval('$ccl_gens', G), nb_setval(IK, G) ; G = G0 ).
++%% what a type term is told by in its bucket's name: its shape down to its base's word or tag, and a function's first parameters
++ccl_term_mark(T, _, ['|v'|M], M) :- var(T), !.
++ccl_term_mark(ptr(_, T), D, ['|*'|M], M1) :- !, ccl_term_mark(T, D, M, M1).
++ccl_term_mark(arr(N, T), D, ['|[', N1|M], M1) :- !, ( atomic(N) -> N1 = N ; N1 = x ), ccl_term_mark(T, D, M, M1).
++ccl_term_mark(base(_, S), _, ['|'|M], M1) :- is_list(S), !, ccl_base_mark(S, 3, M, M1).
++ccl_term_mark(fn(R, Ps, _), D, ['|('|M], M1) :- D > 0, is_list(Ps), !, D1 is D - 1, ccl_term_mark(R, D1, M, M2), ccl_params_mark(Ps, 3, D1, M2, M1).
++ccl_term_mark(T, _, ['|', F|M], M) :- ( atomic(T) -> F = T ; functor(T, F, _) ).
++ccl_base_mark([], _, M, M) :- !.
++ccl_base_mark(_, 0, M, M) :- !.
++ccl_base_mark([X|Xs], K, [W|M], M1) :- ( atomic(X) -> W = X ; compound(X), arg(1, X, W0), atomic(W0) -> W = W0 ; W = x ), K1 is K - 1, ccl_base_mark(Xs, K1, M, M1).
++ccl_params_mark([param(T, _)|Ps], K, D, M, M1) :- K > 0, !, ccl_term_mark(T, D, M, M2), K1 is K - 1, ccl_params_mark(Ps, K1, D, M2, M1).
++ccl_params_mark(_, _, _, M, M).
++%% A TABLE BY NAME: the entries of one name, the newest first, under a key of its own; its generation is the number P holds
++ccl_by_name(P, N, Vs) :- ( atom(N), ccl_gen(P, G), atomic_list_concat([P, ':', N], K), nb_current(K, c(G0, Vs0)), G0 == G -> Vs = Vs0 ; Vs = [] ).
++ccl_by_name_put(P, N, Vs) :- ccl_gen(P, G), atomic_list_concat([P, ':', N], K), nb_setval(K, c(G, Vs)).
+ %% the same for a NAME whose value may be large -- a tag's members, a
+ %% typedef's resolution, a function's type: a global per name, so a lookup
+ %% copies that one value and not every value found so far (nb_getval/2
+ %% copies what it answers); the names found are an index of atoms
+ ccl_cached_named(Prefix, Name, Value, Goal) :-
+-    ccl_cache_index(Prefix, IK), nb_getval(IK, Names),
+-    (   memberchk(Name, Names), ccl_cache_key(Prefix, Name, K), nb_getval(K, V0), V0 \== '$ccl_recheck' -> V0 \== '$ccl_miss', Value = V0
++    ccl_cache_index(Prefix, IK), ccl_gen(IK, G), ccl_cache_key(Prefix, Name, K),
++    (   nb_current(K, c(G0, V0)), G0 == G -> V0 \== '$ccl_miss', Value = V0          % '$ccl_recheck', which a declaration writes over it, is no pair and is asked again
+     ;   atom(Name), var(Value), ccl_caches_misses(Prefix)
+-    ->  atom_concat(Prefix, Name, K), ( memberchk(Name, Names) -> Names1 = Names ; Names1 = [Name|Names] ),
+-        ( call(Goal) -> nb_setval(K, Value), nb_setval(IK, Names1) ; nb_setval(K, '$ccl_miss'), nb_setval(IK, Names1), fail )
+-    ;   once(Goal), ccl_cache_key(Prefix, Name, K), nb_setval(K, Value), ( memberchk(Name, Names) -> true ; nb_setval(IK, [Name|Names]) ) ).   % one answer, as a hit gives (0.178)
++    ->  (   call(Goal) -> ccl_gen(IK, G1), nb_setval(K, c(G1, Value))
++        ;   ccl_gen(IK, G1), nb_setval(K, c(G1, '$ccl_miss')), fail )
++    ;   once(Goal), ccl_gen(IK, G1), nb_setval(K, c(G1, Value)) ).   % one answer, as a hit gives (0.178)
+ %% THE KEY OF A NAME THAT IS NO ATOM (0.254) is the prefix and the name's writing, the key cocolog 2.x made of a compound
+ %% given to atom_concat/3 as text; 3.0.0 raises type_error(atomic, T) there, as swipl does -- the check's own-array cache
+ %% (ck_has_own_array/1) is asked of a union whose tag is a template-id, libc++ 18's `__union<_DestructibleTrait, _Index>'
+@@ -72,6 +91,14 @@
+ %% ask of that name wrote its value there and the index over it, and every later ask answered the index, a list of names
+ %% -- a C global `names' (test/c/run/memory.c) took the list as its asm label at 0.194, whose lowering asks the label of
+ %% every global, and a typedef, a tag or a file-scope name `names' asked twice took it as its type since 2026-09-06
++ccl_cache_index('$ccl_r:', '$ccl_cidx$ccl_r:') :- !.
++ccl_cache_index('$ccl_g:', '$ccl_cidx$ccl_g:') :- !.
++ccl_cache_index('$ccl_td:', '$ccl_cidx$ccl_td:') :- !.
++ccl_cache_index('$ccl_tag:', '$ccl_cidx$ccl_tag:') :- !.
++ccl_cache_index('$ccl_ts:', '$ccl_cidx$ccl_ts:') :- !.
++ccl_cache_index('$ck_oa:', '$ccl_cidx$ck_oa:') :- !.
++ccl_cache_index('$ccl_asm:', '$ccl_cidx$ccl_asm:') :- !.
++ccl_cache_index('$ccl_sumload:', '$ccl_cidx$ccl_sumload:') :- !.
+ ccl_cache_index(Prefix, IK) :- atom_concat('$ccl_cidx', Prefix, IK).
+ %% A MISS IS REMEMBERED TOO (0.112), where the table is written only through ccl_tables_changed, which forgets it with
+ %% the answers: a name that is no tag copied the whole tags table at every ask -- `cpp_path_class(std, _)' asks
+@@ -96,7 +123,20 @@
+ ccl_tag(Tag, Ms) :- ccl_cached_named('$ccl_tag:', Tag, Ms, ccl_tab_find('$ccl_tags', Tag, Ms)).
+ 
+ %% ---- constants ---------------------------------------------------------------------
++ccl_enum_value(N, V) :- atom(N), var(V), !, ccl_gen('$ccl_enum_gen', G), atom_concat('$ccl_ev:', N, K),
++    (   nb_current(K, c(G0, V0)), G0 == G -> V0 \== '$ccl_miss', V = V0
++    ;   nb_getval('$ccl_enums', L), ( memberchk(N-V1, L) -> nb_setval(K, c(G, V1)), V = V1 ; nb_setval(K, c(G, '$ccl_miss')), fail ) ).
+ ccl_enum_value(N, V) :- nb_getval('$ccl_enums', L), memberchk(N-V, L).
++ccl_enums_put(L) :- nb_setval('$ccl_enums', L), nb_setval('$ccl_enum_gen', []).
++ccl_instances_put(L) :- nb_setval('$ccl_instances', L), nb_setval('$ccl_inst_gen', []).
++%% an answer that the instances alone decide, kept under the key K until one is made: G gives V, or fails
++ccl_by_instances(K, V, G) :- ccl_gen('$ccl_inst_gen', Gn), ( nb_current(K, c(G0, V0)), G0 == Gn -> V0 \== '$ccl_miss', V = V0 ; once(G) -> nb_setval(K, c(Gn, V)) ; nb_setval(K, c(Gn, '$ccl_miss')), fail ).
++%% ... and one that the instances and the types' tables decide
++ccl_by_types(K, V, G) :- ccl_gen('$ccl_inst_gen', Gn), ccl_gen('$ccl_cidx$ccl_r:', Gr), ( nb_current(K, c(G0, G1, V0)), G0 == Gn, G1 == Gr -> V0 \== '$ccl_miss', V = V0 ; once(G) -> nb_setval(K, c(Gn, Gr, V)) ; nb_setval(K, c(Gn, Gr, '$ccl_miss')), fail ).
++%% ... an enumerator's enum, by its name (ccl_enumerator_tag/3 of the whole list)
++ccl_enum_tag_of(N, Tag) :- atom(N), ccl_gen('$ccl_enum_gen', G), atom_concat('$ccl_et:', N, K),
++    (   nb_current(K, c(G0, T0)), G0 == G -> T0 \== '$ccl_miss', Tag = T0
++    ;   nb_getval('$ccl_enums', L), ( ccl_enumerator_tag(N, L, T1) -> nb_setval(K, c(G, T1)), Tag = T1 ; nb_setval(K, c(G, '$ccl_miss')), fail ) ).
+ %% THE PROGRAM'S NAMED CONSTANTS (0.195), a table of their own beside the enumerators' ('$ccl_consts', Name-Value, newest
+ %% first; ccl_note_own_constants/1): an object is no enumerator to the passes that ask one (`decltype((K))' is a reference,
+ %% an enumerator is a prvalue), and a library header's are not in it, as a summary carries none
+@@ -108,7 +148,7 @@
+ %% save and restore of the table carries the two kinds of entry without a word, and a summary's `enum/2' lines too
+ ccl_enumerator_tag(N, L, Tag) :- atom(N), memberchk('$t'(N)-Tag0, L), !, Tag = Tag0.
+ ccl_scoped_enum(Tag) :- atom(Tag), nb_getval('$ccl_enums', L), memberchk('$s'(Tag)-_, L), !.
+-ccl_scoped_enumerator(N) :- atom(N), nb_getval('$ccl_enums', L), ccl_enumerator_tag(N, L, Tag), ccl_scoped_enum(Tag).   % an enumerator of a scoped enumeration, by its bare name (1.6.84, mended)
++ccl_scoped_enumerator(N) :- atom(N), ccl_enum_tag_of(N, Tag), ccl_scoped_enum(Tag).   % an enumerator of a scoped enumeration, by its bare name (1.6.84, mended)
+ %% an integer constant expression, as C folds it
+ ccl_const_eval(int(big(A)), big(A)) :- !.     % A LITERAL PAST 2^60 (big(Atom), the lexers' term; 0.94) IS ITS OWN VALUE: the 64-bit arithmetic below takes it
+ ccl_const_eval(uint(big(A)), big(A)) :- !.
+@@ -579,6 +619,7 @@
+ %% (asked 12,000 times in the lowering of 170 lines, most for a pointer or a
+ %% plain base type: the functor decides the clause, one try)
+ ccl_resolve_type(base(Q, [S|Ss]), base(Q, [S|Ss])) :- atom(S), !.               % a plain specifier list, the commonest: one call
++ccl_resolve_type(base(Q, [typedef(N)]), T) :- atom(N), atom_concat('$ccl_r:', N, K), nb_current(K, c(G, T1)), nb_getval('$ccl_cidx$ccl_r:', G0), G0 == G, T1 \== '$ccl_miss', !, ccl_add_quals(Q, T1, T).   % kept already (ccl_cached_named/4)
+ ccl_resolve_type(base(Q, S), T) :- !, ccl_resolve_base(S, Q, T).
+ ccl_resolve_type(T, T).
+ ccl_resolve_base([S|Ss], Q, base(Q, [S|Ss])) :- atom(S), !.                      % a plain specifier list, the common case: one try
+@@ -859,10 +900,24 @@
+ ccl_is_bitint(T) :- ccl_resolve_type(T, base(_, S)), memberchk(bitint(_), S), !.
+ ccl_count(_, [], 0).
+ ccl_count(X, [Y|T], N) :- ccl_count(X, T, N0), ( X == Y -> N is N0 + 1 ; N = N0 ).
++ccl_promote(base(Q, [W|Ws]), P) :- ccl_plain_promotes(W, Ws, K), !, ( K == int -> P = base([], [int]) ; P = base(Q, [W|Ws]) ).   % the plain words, the commonest, at one try
+ ccl_promote(T, P) :- ( ccl_resolve_type(T, base(_, S)), memberchk(char32_t, S) -> P = base([], [unsigned, int])   % C++'s char32_t and wchar_t PROMOTE TO THEIR UNDERLYING TYPES ([conv.prom]/8; 0.112): `false ? c32 : u' is an unsigned int, which libc++'s common_reference of `const char32_t &' and `const unsigned &' asks (ranges::less over the grapheme table)
+                      ; ccl_resolve_type(T, base(_, S)), memberchk(wchar_t, S) -> P = base([], [int])
+                      ; ccl_resolve_type(T, base(_, [E])), compound(E), ccl_enum_spec_members(E, Ms) -> ( ccl_enum_cpp_promoted(Ms, P0) -> P = P0 ; ccl_enum_underlying(Ms, U), ccl_promote(U, P) )   % C++'s of an unsigned long whose bits fill it not a long (1.6.111); AN ENUM PROMOTES TO ITS UNDERLYING TYPE, promoted ([conv.prom]/3-4, C23 6.3.1.1; 0.127): it stayed itself, so `c + 1' of a Color was a Color
+                      ; \+ ccl_is_bitint(T), ccl_int_rank(T, R, _), R < 3 -> P = base([], [int]) ; P = T ).   % a _BitInt is never promoted (C23 6.3.1.1/2)
++ccl_plain_promotes(int, [], same).
++ccl_plain_promotes(unsigned, [W], K) :- ccl_plain_unsigned(W, K).
++ccl_plain_promotes(long, [], same).
++ccl_plain_promotes(double, [], same).
++ccl_plain_promotes(float, [], same).
++ccl_plain_promotes(char, [], int).
++ccl_plain_promotes(short, [], int).
++ccl_plain_promotes(signed, [char], int).
++ccl_plain_promotes('_Bool', [], int).
++ccl_plain_unsigned(int, same).
++ccl_plain_unsigned(long, same).
++ccl_plain_unsigned(char, int).
++ccl_plain_unsigned(short, int).
+ %% C++: AN ENUM OF NO FIXED TYPE PROMOTES BY ITS VALUES' BITS (1.6.111; [conv.prom]/3, clang's ActOnEnumBody): with no negative
+ %% value and a bit to spare in its unsigned long, the long -- `enum X { X0, X1 = 0x100000000 }', and `x > -1' is true, as clang
+ %% has it, where it promoted to the unsigned long and was false
+@@ -1135,7 +1190,7 @@
+ ccl_type_of(u16chr(_), base([], [char16_t])) :- !.
+ ccl_type_of(u32chr(_), base([], [char32_t])) :- !.
+ ccl_type_of(global_fn(N), T) :- !, ( ccl_gdeclared(N, T0) -> T = T0 ; T = unknown ).   % the file's function that a qualified call names beside a local of its name (1.6.34, cpp_global_callee/2)
+-ccl_type_of(id(N), T) :- !, ( ccl_declared(N, T0) -> ccl_unref(T0, T1), ( ccl_c_int_enumerator(N, T1) -> T = base([], [int]) ; T = T1 ) ; atom(N), nb_getval('$ccl_enums', L), memberchk(N-_, L) -> ccl_enumerator_type(N, L, T) ; ccl_func_name(N) -> T = ptr([], base([const], [char])) ; atom(N), ccl_cls_member_type(N, T0) -> ccl_unref(T0, T) ; T = unknown ).   % a class's data member in a member's body, for the format macros alone (1.6.73, ccl_cls_member_type/2); AN ENUMERATOR is an int in C, its ENUM in C++ (0.127; ccl_enumerator_type): the parser declares one in scope, the bulk noter keeps its value and its enum in the table of values, so after the passes' rebuild it is found there (0.100: it was `unknown' when the table held only the value -- libc++'s __to_failure_order)
++ccl_type_of(id(N), T) :- !, ( ccl_declared(N, T0) -> ccl_unref(T0, T1), ( ccl_c_int_enumerator(N, T1) -> T = base([], [int]) ; T = T1 ) ; atom(N), ccl_enum_value(N, _) -> ccl_enumerator_type_of(N, T) ; ccl_func_name(N) -> T = ptr([], base([const], [char])) ; atom(N), ccl_cls_member_type(N, T0) -> ccl_unref(T0, T) ; T = unknown ).   % a class's data member in a member's body, for the format macros alone (1.6.73, ccl_cls_member_type/2); AN ENUMERATOR is an int in C, its ENUM in C++ (0.127; ccl_enumerator_type): the parser declares one in scope, the bulk noter keeps its value and its enum in the table of values, so after the passes' rebuild it is found there (0.100: it was `unknown' when the table held only the value -- libc++'s __to_failure_order)
+ ccl_type_of(call(id(B), _), base([], [bool])) :- ( ccl_overflow_builtin(B, _) ; ccl_typed_overflow(B, _, _) ), !.
+ ccl_type_of(call(id(B), [_, _]), base([], [bool])) :- memberchk(B, ['__atomic_always_lock_free', '__atomic_is_lock_free']), !.   % GCC's lock-free questions (0.194)
+ ccl_type_of(call(id(B), _), base([], [void])) :- memberchk(B, ['__atomic_load', '__atomic_store', '__atomic_exchange']), !.   % GCC's generic atomic builtins (0.194): through pointers, no value
+@@ -1382,7 +1437,13 @@
+ ccl_enumerator_type(N, L, T) :- \+ ccl_lang(cpp), ccl_enumerator_tag(N, L, Tag), catch(ccl_tag(Tag, Ms), _, fail), is_list(Ms), \+ memberchk(enum_base(_), Ms), ccl_enum_past_int(Ms), ccl_enum_best(Ms, U), !, T = U.   % C: an enum one of whose values an int holds not types every enumerator by the enum (C23 6.7.2.2, clang in C17 too; 1.6.110)
+ ccl_enumerator_type(N, L, T) :- memberchk(N-V, L), ccl_wide_enum_value(V), !, ( \+ ccl_lang(cpp), ccl_enumerator_tag(N, L, Tag), catch(ccl_tag(Tag, Ms), _, fail), is_list(Ms), ccl_enum_best(Ms, U) -> T = U ; V = big(A) -> ccl_big_type(A, T) ; T = base([], [long]) ).   % C's of its enum's type that holds every value (1.6.109)   % a value no int holds is typed as a literal of it (0.160), as the lowering spells it
+ ccl_enumerator_type(_, _, base([], [int])).
+-ccl_enum_past_int(Ms) :- member(enumerator(N, _), Ms), catch(ccl_enum_value(N, X), _, fail), \+ ( integer(X), X >= -2147483648, X =< 2147483647 ), !.
++ccl_enumerator_type_of(N, T) :- ccl_lang(c), var(T), !, ccl_gen('$ccl_enum_gen', G), ccl_gen('$ccl_cidx$ccl_tag:', Gt), atom_concat('$ccl_ety:', N, K),
++    ( nb_current(K, c(G0, G1, T0)), G0 == G, G1 == Gt -> T = T0 ; nb_getval('$ccl_enums', L), once(ccl_enumerator_type(N, L, T)), nb_setval(K, c(G, Gt, T)) ).   % kept while neither the enumerators nor the tags change
++ccl_enumerator_type_of(N, T) :- nb_getval('$ccl_enums', L), ccl_enumerator_type(N, L, T).
++ccl_enum_past_int(Ms) :- Ms = [enumerator(N, _)|_], atom(N), !, ccl_gen('$ccl_enum_gen', G), atom_concat('$ccl_ep:', N, K),
++    ( nb_current(K, c(G0, Ms0, R)), G0 == G, Ms0 == Ms -> R == yes ; ccl_enum_past_int_(Ms) -> nb_setval(K, c(G, Ms, yes)) ; nb_setval(K, c(G, Ms, no)), fail ).
++ccl_enum_past_int(Ms) :- ccl_enum_past_int_(Ms).
++ccl_enum_past_int_(Ms) :- member(enumerator(N, _), Ms), catch(ccl_enum_value(N, X), _, fail), \+ ( integer(X), X >= -2147483648, X =< 2147483647 ), !.
+ ccl_c_int_enumerator(N, T) :- ccl_lang(c), T = base(_, [enum(_, Es)]), is_list(Es), memberchk(enumerator(N, _), Es), \+ memberchk(enum_base(_), Es), \+ ccl_enum_past_int(Es), !.   % C: the enumerator of an enum whose values fit an int is an int (1.6.110)
+ ccl_wide_enum_value(V) :- ( V = big(_) -> true ; integer(V), ( V > 2147483647 ; V < -2147483648 ) ).
+ %% THE CONDITIONAL OVER TWO ARMS OF ONE ARITHMETIC TYPE HAS THAT TYPE in C++ ([expr.cond]/7.1: the usual arithmetic
+diff -ruN a/library/ccl_ir.pl b/library/ccl_ir.pl
+--- a/library/ccl_ir.pl	2026-12-23 16:57:27.032056967 +0000
++++ b/library/ccl_ir.pl	2026-12-23 15:52:29.966157090 +0000
+@@ -362,8 +362,8 @@
+ %% ---- state -----------------------------------------------------------------------
+ ir_reset :- nb_setval('$ir_fail_file', none), nb_setval('$ir_unit_folds', []), nb_setval('$ir_deps', none), nb_setval('$ir_attr_names', none), nb_setval('$ir_dep_any', none), nb_setval('$ir_dep_case', no), nb_setval('$ir_dep_plain', none),
+     ccl_ensure_globals, ( once(catch(os_env('CCL_IR_TRACE', Tr), _, fail)), Tr \== '' -> nb_setval('$ir_trace', yes) ; nb_setval('$ir_trace', no) ),
+-    nb_setval('$ir_tcache', []), nb_setval('$ir_abicache', []), nb_setval('$ir_reg', 0), nb_setval('$ir_anons', []), nb_setval('$ir_fn', file), nb_setval('$ir_line', 0), nb_setval('$ir_line_seen', 0), nb_setval('$ir_col', 1), nb_setval('$ir_dbg_cur', none), nb_setval('$ir_ret', none), nb_setval('$ir_sret_into', none), nb_setval('$ir_body', []), nb_setval('$ir_allocas', []), nb_setval('$ir_term', no), nb_setval('$ir_env', [[]]), nb_setval('$ir_defers', [[]]), nb_setval('$ir_loops', []), nb_setval('$ir_strings', 0), nb_setval('$ir_structs', []),
+-    nb_setval('$ir_externs', []), nb_setval('$ir_implicit_lib', []), nb_setval('$ir_noproto_defs', []), nb_setval('$ir_seen_fns', []), nb_setval('$ir_defined', []), nb_setval('$ir_aliases', []), nb_setval('$ir_gmap', []), nb_setval('$ir_trap_inits', []), nb_setval('$ir_dead', no), nb_setval('$ir_gdecl', []), nb_setval('$ir_gfmt', []), nb_setval('$ir_gcobj', []), nb_setval('$ir_fdecls', []), nb_setval('$ir_ret_abi', scalar), nb_setval('$ir_inits', []), nb_setval('$ir_cpp_ginit', no),
++    nb_setval('$ir_tcache', []), nb_setval('$ir_abicache', []), nb_setval('$ir_reg', 0), nb_setval('$ir_anons', []), nb_setval('$ir_fn', file), nb_setval('$ir_line', 0), nb_setval('$ir_line_seen', 0), nb_setval('$ir_col', 1), nb_setval('$ir_dbg_cur', none), nb_setval('$ir_ret', none), nb_setval('$ir_sret_into', none), nb_setval('$ir_body', b(0, 0, [])), nb_setval('$ir_allocas', []), nb_setval('$ir_term', no), nb_setval('$ir_env', [[]]), nb_setval('$ir_defers', [[]]), nb_setval('$ir_loops', []), nb_setval('$ir_strings', 0), nb_setval('$ir_structs', []),
++    nb_setval('$ir_externs', []), nb_setval('$ir_extern_n', 0), nb_setval('$ir_implicit_lib', []), nb_setval('$ir_noproto_defs', []), nb_setval('$ir_seen_fns', []), nb_setval('$ir_defined', []), nb_setval('$ir_aliases', []), nb_setval('$ir_gmap', []), nb_setval('$ir_trap_inits', []), nb_setval('$ir_dead', no), nb_setval('$ir_gdecl', []), nb_setval('$ir_gfmt', []), nb_setval('$ir_gcobj', []), nb_setval('$ir_fdecls', []), nb_setval('$ir_ret_abi', scalar), nb_setval('$ir_inits', []), nb_setval('$ir_cpp_ginit', no),
+     nb_setval('$ir_maps', []), nb_setval('$ir_gdrops', []), nb_setval('$ir_packed', []), nb_setval('$ir_statics', 0), nb_setval('$ir_dbg_file', '!3'), nb_setval('$ir_dbg_hfiles', []), cpp_reset('$ir_hfile'/2),
+     nb_setval('$ir_dbg_md', []), nb_setval('$ir_dbg_n', 5), nb_setval('$ir_dbg_sp', none), nb_setval('$ir_dbg_locs', []), nb_setval('$ir_fn_line', 0), nb_setval('$ir_dead_warns', []),
+     nb_setval('$ir_dbg_types', []), nb_setval('$ir_dbg_globals', []), nb_setval('$ir_dbg_retained', []), nb_setval('$ir_dbg_gvars', []), nb_setval('$ir_dbg_args', []), nb_setval('$ir_gline', 0), nb_setval('$ir_dbg_nss', []), nb_setval('$ir_dbg_smembers', []),
+@@ -383,7 +383,15 @@
+ ir_label(L) :- nb_getval('$ir_reg', N), N1 is N + 1, nb_setval('$ir_reg', N1), atomic_list_concat(['L', N1], L).
+ ir_emit(Parts) :-
+     ( ir_get('$ir_trace', yes) -> write('| '), write(Parts), nl ; true ),          % CCL_IR_TRACE=1: every line as it is emitted
+-    atomic_list_concat(Parts, Line), nb_getval('$ir_body', B), nb_setval('$ir_body', [Line|B]).
++    atomic_list_concat(Parts, Line), nb_getval('$ir_body', b(N, K, B)),
++    (   K < 48 -> K1 is K + 1, nb_setval('$ir_body', b(N, K1, [Line|B]))
++    ;   atom_concat('$ir_body:', N, BK), nb_setval(BK, B), N1 is N + 1, nb_setval('$ir_body', b(N1, 1, [Line])) ).
++%% THE LINES OF THE FUNCTION'S BODY, THE LAST ONE FIRST: '$ir_body' holds b(N, K, B), the K lines B since the last put away and the
++%% number N of the lists put away, each under a key of its own ('$ir_body:0' ...). One list of them all was copied whole at each
++%% line (cocolog copies a global at every nb_setval and at the read after it): the square of a function's lines
++ir_body_lines(Ls) :- nb_getval('$ir_body', b(N, _, B)), ir_body_older(N, Rs), append([B|Rs], Ls).
++ir_body_older(0, []) :- !.
++ir_body_older(N, [B|Bs]) :- N1 is N - 1, atom_concat('$ir_body:', N1, BK), nb_getval(BK, B), ir_body_older(N1, Bs).
+ ir_terminated(T) :- nb_getval('$ir_term', T).
+ ir_set_term(T) :- nb_setval('$ir_term', T).
+ %% an instruction: a terminated block gets a fresh (dead) label first
+@@ -1270,7 +1278,12 @@
+ %% definition, its declare line and its address in a constant, asks it
+ ir_gname(N, T, S) :- ( ccl_asm_of(T, N, S0) -> ir_asm_sym(S0, S) ; ccl_asm_label(N, S0) -> ir_asm_sym(S0, S) ; ccl_lang(cpp), atom(N), catch('$cpp_ita_sym'(N, S0), _, fail) -> ir_sym_text(S0, S) ; ir_sym_text(N, S) ).   % ... or another declaration's; a C++ program function's Itanium name (1.6.140, cpp_note_itas/2)
+ ir_in_frames([F|Fs], N, L) :- ( memberchk(N-L0, F) -> L = L0 ; ir_in_frames(Fs, N, L) ).
+-ir_note_extern(N, T) :- nb_getval('$ir_externs', Es), ( memberchk(N-_, Es) -> true ; nb_setval('$ir_externs', [N-T|Es]) ).
++ir_note_extern(N, T) :- ( ir_extern_noted(N) -> true ; ccl_by_name_put('$ir_externs', N, [T]), nb_getval('$ir_extern_n', I), atom_concat('$ir_extern#', I, KI), nb_setval(KI, N-T), I1 is I + 1, nb_setval('$ir_extern_n', I1) ).
++%% each under its name, and under its number for the module's end, the last one first
++ir_extern_noted(N) :- ccl_by_name('$ir_externs', N, [_|_]).
++ir_externs(Es) :- nb_getval('$ir_extern_n', N), ir_externs_(N, Es).
++ir_externs_(0, []) :- !.
++ir_externs_(N, [E|Es]) :- N1 is N - 1, atom_concat('$ir_extern#', N1, K), nb_getval(K, E), ir_externs_(N1, Es).
+ ir_defer_push(Body) :- nb_getval('$ir_defers', [F|D]), nb_setval('$ir_defers', [[Body|F]|D]).
+ %% the place L of a type with a drop D, in the program's own code (1.6.137): no name, or a global's, which the unit's end
+ %% drops (ir_gdrops_note/2)
+@@ -2538,7 +2551,7 @@
+ ir_enum_conv_source(E, RT, const_conv(_, SB, V, V1, Now), const_conv(SA, SB, V, V1, Now)) :- ccl_lang(cpp), ir_enum_of(E, RT, Tag), ir_enum_scoped_text(Tag, SA), !.
+ ir_enum_conv_source(_, _, W, W).
+ ir_enum_of(_, base(_, [X]), Tag) :- compound(X), X = enum(Tag, _), atom(Tag), Tag \== anon, !.
+-ir_enum_of(id(N), _, Tag) :- atom(N), nb_current('$ccl_enums', L), ccl_enumerator_tag(N, L, Tag), atom(Tag), Tag \== anon.
++ir_enum_of(id(N), _, Tag) :- atom(N), ccl_enum_tag_of(N, Tag), atom(Tag), Tag \== anon.
+ ir_enum_scoped_text(Tag, S) :- catch(ck_cpp_member_enum(Tag, S0), _, fail), !, S = S0.
+ ir_enum_scoped_text(Tag, S) :- catch('$cpp_type_ns'(Tag, NP), _, fail), is_list(NP), findall(A, ( member(A, NP), atom(A), A \== global ), As), As \== [], !,
+     atomic_list_concat(Ps, '.', Tag), last(Ps, Bare), append(As, [Bare], Qs), atomic_list_concat(Qs, '::', S).
+@@ -2707,8 +2720,8 @@
+ %% routine link
+ ir_dec_rt(F) :- ir_bidrt_ready, ( ccl_bidrt_text(F, _) -> ir_dec_rt_note([F]) ; ir_fail(decimal_runtime_routine(F)) ).
+ ir_dec_rt_note([]).
+-ir_dec_rt_note([F|Fs]) :- nb_getval('$ir_externs', Es),
+-    ( memberchk(F-_, Es) -> ir_dec_rt_note(Fs) ; ccl_bidrt_text(F, T), ir_note_extern(F, raw(T)), ccl_bidrt_calls(F, Cs), append(Cs, Fs, Fs1), ir_dec_rt_note(Fs1) ).
++ir_dec_rt_note([F|Fs]) :-
++    ( ir_extern_noted(F) -> ir_dec_rt_note(Fs) ; ccl_bidrt_text(F, T), ir_note_extern(F, raw(T)), ccl_bidrt_calls(F, Cs), append(Cs, Fs, Fs1), ir_dec_rt_note(Fs1) ).
+ ir_dec_call(F, Ret, ArgLLs, Vals, V) :- ir_dec_rt(F), ir_dec_args(ArgLLs, Vals, Ps), atomic_list_concat(Ps, ', ', PA), ( var(V) -> ir_fresh(V) ; true ), ir_ins([V, ' = call ', Ret, ' @', F, '(', PA, ')']).   % a name already made (a step's) is taken
+ ir_dec_args([], [], []).
+ ir_dec_args([L|Ls], [V|Vs], [P|Ps]) :- atomic_list_concat([L, ' ', V], P), ir_dec_args(Ls, Vs, Ps).
+@@ -4017,9 +4030,10 @@
+ ir_fp_wider(fp128, double). ir_fp_wider(fp128, float). ir_fp_wider(fp128, half). ir_fp_wider(fp128, x86_fp80).   % GNU's quad beside x86's long double (1.6.96)
+ 
+ %% the label of the block the last instruction went into (for phis)
+-ir_cur_label(L) :- nb_getval('$ir_body', B), ir_last_label(B, L).
++ir_cur_label(L) :- nb_getval('$ir_body', b(N, _, B)), ( ir_last_label(B, L) -> true ; ir_cur_label_older(N, L) ).
++ir_cur_label_older(0, entry) :- !.
++ir_cur_label_older(N, L) :- N1 is N - 1, atom_concat('$ir_body:', N1, BK), nb_getval(BK, B), ( ir_last_label(B, L) -> true ; ir_cur_label_older(N1, L) ).
+ ir_last_label([Line|T], L) :- ( sub_atom(Line, _, 1, 0, ':'), \+ sub_atom(Line, 0, 1, _, ' ') -> sub_atom(Line, 0, _, 1, L) ; ir_last_label(T, L) ).
+-ir_last_label([], entry).
+ %% AN ARM THAT DOES NOT REACH ITS JOIN (1.6.10): a trap or `__builtin_unreachable()' ends the arm's block, which then branches
+ %% nowhere, and the join's phi lists only the blocks that branch to it (ir_arm_join/3 ends an arm by its terminator and answers
+ %% its value and block, or `none'; ir_phi/3): `x ? 5 : (__builtin_trap(), 7)', `(__builtin_trap(), 0) && y' named the dead
+@@ -4094,7 +4108,7 @@
+ %% integer none. It compared with no word
+ ir_enum_cmp_warn(Op, A, B) :- memberchk(Op, ['==', '!=', '<', '>', '<=', '>=']), ir_enum_side(A, KA, SA), ir_enum_side(B, KB, SB), KA \== KB, !, ir_warn(enum_cmp(SA, SB)).
+ ir_enum_cmp_warn(_, _, _).
+-ir_enum_side(id(N), K, S) :- atom(N), nb_current('$ccl_enums', L), ccl_enumerator_tag(N, L, Tag), atom(Tag), Tag \== anon, !, ( ccl_lang(cpp) -> S = Tag ; atom_concat('enum ', Tag, S) ),
++ir_enum_side(id(N), K, S) :- atom(N), ccl_enum_tag_of(N, Tag), atom(Tag), Tag \== anon, !, ( ccl_lang(cpp) -> S = Tag ; atom_concat('enum ', Tag, S) ),
+     ( catch(( ccl_typedef_of(Tag, TT), ccl_resolve_type(TT, base(_, [enum(anon, Ms)])) ), _, fail) -> K = Ms ; K = Tag ).   % a typedef's unnamed enum by its members (1.6.111): `a == A1' of `AT a' compares one enumeration
+ ir_enum_side(id(N), Ms, S) :- atom(N), nb_current('$ccl_enums', L), memberchk('$ta'(N)-TD, L), catch(( ccl_typedef_of(TD, T), ccl_resolve_type(T, base(_, [enum(anon, Ms)])) ), _, fail), !, ir_type_aka(base([], [typedef(TD)]), S).   % C's enumerator of an unnamed enum by the typedef that names it, `'AT'' (1.6.111)
+ ir_enum_side(X, K, S) :- catch(( ccl_type_of(X, T), T \== unknown, ccl_resolve_type(T, base(_, [E])) ), _, fail), compound(E), E = enum(Tag, Ms), !, ( atom(Tag), Tag \== anon -> K = Tag ; K = Ms ), ir_type_aka(T, S).
+@@ -4346,8 +4360,7 @@
+ %% parameter too, which the check took for a const object; it said nothing of them. The literals noted beside the declaration's
+ %% line, a function's locals apart from the file's ('$ir_lfmt', '$ir_gfmt'), a local by its slot, so that a block's object of the
+ %% name hides the outer one in its block alone; `data argument not used by format string' has no note, as clang says it
+-ir_fmt_strs_note('$ir_gdecl', Vs, L) :- !, ( nb_current('$ir_gfmt', F0) -> true ; F0 = [] ),
+-    findall(N-f(T, Cs, L, global), ( member(var(N, T, I), Vs), atom(N), ir_fmt_init_str(I, Cs) ), New), append(New, F0, F1), nb_setval('$ir_gfmt', F1).
++ir_fmt_strs_note('$ir_gdecl', Vs, L) :- !, forall(( member(var(N, T, I), Vs), atom(N), ir_fmt_init_str(I, Cs) ), ( ccl_by_name('$ir_gfmt', N, Fs), ccl_by_name_put('$ir_gfmt', N, [f(T, Cs, L, global)|Fs]) )).
+ ir_fmt_strs_note(_, _, _).
+ ir_fmt_strs_local(Vs, L) :- integer(L), L > 0, findall(N-f(T, Cs, L, A), ( member(var(N, T, I), Vs), atom(N), ir_fmt_init_str(I, Cs), nb_getval('$ir_env', E), ir_in_frames(E, N, loc(A, _)) ), New), New \== [], !,
+     ( nb_current('$ir_lfmt', F0) -> true ; F0 = [] ), append(New, F0, F1), nb_setval('$ir_lfmt', F1).
+@@ -4355,7 +4368,7 @@
+ ir_fmt_init_str(str(Cs), Cs) :- is_list(Cs), !.
+ ir_fmt_init_str(init([str(Cs)]), Cs) :- is_list(Cs), !.
+ ir_fmt_init_str(init([init([str(Cs)])]), Cs) :- is_list(Cs).
+-ir_fmt_const_str(X, Cs, DL) :- ( nb_getval('$ir_env', Env), ir_in_frames(Env, X, loc(A, _)) -> nb_current('$ir_lfmt', Fs), once(( member(X-f(T, Cs, DL, A0), Fs), A0 == A )) ; nb_current('$ir_gfmt', Fs), memberchk(X-f(T, Cs, DL, _), Fs) ),
++ir_fmt_const_str(X, Cs, DL) :- ( nb_getval('$ir_env', Env), ir_in_frames(Env, X, loc(A, _)) -> nb_current('$ir_lfmt', Fs), once(( member(X-f(T, Cs, DL, A0), Fs), A0 == A )) ; ccl_by_name('$ir_gfmt', X, Fs), memberchk(f(T, Cs, DL, _), Fs) ),
+     catch(ccl_resolve_type(T, R), _, fail), ( R = arr(_, E) -> ir_fmt_const_elem(E) ; R = ptr(Q, E) -> memberchk(const, Q), ir_fmt_const_elem(E) ), !.
+ ir_fmt_const_elem(E) :- catch(ccl_resolve_type(E, base(Q, _)), _, fail), memberchk(const, Q).
+ %% ... the warnings that its check said, each at its place in the call and with the note at the declaration's line
+@@ -5863,7 +5876,7 @@
+ %% definitions are noted as they are lowered ('$ir_seen_fns', s(Name, Type, Line, Kind), the newest first): the call
+ %% takes the newest prototype among them, or, where none has one, no prototype -- a K&R definition's count among them;
+ %% a name that the file declares nowhere before the call, a header's, keeps the table's type
+-ir_seen_fn_type(N, _, _, Ps, Var) :- ccl_lang(c), nb_current('$ir_seen_fns', Ss), findall(P-V, member(s(N, fn(_, P, V), _, _), Ss), Es), Es \== [], !,
++ir_seen_fn_type(N, _, _, Ps, Var) :- ccl_lang(c), ccl_by_name('$ir_seen_fns', N, Ss), findall(P-V, member(s(N, fn(_, P, V), _, _), Ss), Es), Es \== [], !,
+     (   member(P1-V1, Es), V1 \== q(false, [noproto]) -> Ps = P1, Var = V1
+     ;   member(P2-_, Es), P2 \== [] -> Ps = P2, Var = q(false, [noproto])
+     ;   Ps = [], Var = q(false, [noproto]) ).
+@@ -5878,7 +5891,7 @@
+ %% zero-parameter prototype in C23, conflicting with a subsequent definition' (`declaration', and `a previous ...' where
+ %% the prototype came first), `conflicting prototype is here'; before a K&R definition with parameters there is no note
+ ir_seen_fn_note(Name, T, FL, Kind) :- atom(Name), ccl_lang(c), integer(FL), FL > 0, \+ ck_library_fn(Name), T = fn(_, Ps, V), !,
+-    ( nb_current('$ir_seen_fns', Ss) -> true ; Ss = [] ),
++    ccl_by_name('$ir_seen_fns', Name, Ss),
+     (   append(_, [s(Name, fn(_, P0, V0), L0, K0)|Older], Ss)
+     ->  (   V \== q(false, [noproto]), Ps \== [], V0 == q(false, [noproto]), K0 == declaration
+         ->  ( member(s(Name, fn(_, PP, VV), _, _), Older), VV \== q(false, [noproto]), PP \== [] -> W = noproto_decl(note(FL)) ; W = noproto_conflict(subsequent, Kind, note(FL)) ),   % a prototype stood before it too: clang's shorter words
+@@ -5887,7 +5900,7 @@
+         ;   V == q(false, [noproto]), Kind == declaration, V0 \== q(false, [noproto]), P0 \== [] -> ir_warn_file(noproto_conflict(previous, K0, note(L0)), Name, FL)
+         ;   true )
+     ;   true ),
+-    ir_lib_redecl(Name, T, FL, Ss), nb_setval('$ir_seen_fns', [s(Name, T, FL, Kind)|Ss]).
++    ir_lib_redecl(Name, T, FL, Ss), ccl_by_name_put('$ir_seen_fns', Name, [s(Name, T, FL, Kind)|Ss]).
+ ir_seen_fn_note(_, _, _, _).
+ %% ... AND THE PROGRAM'S FIRST DECLARATION OF A LIBRARY FUNCTION OF ANOTHER TYPE (1.6.159; clang's -Wincompatible-library-redeclaration,
+ %% C17 6.7.6.3/15's compatible function types): `int printf();', `int malloc(int);', `float sqrtf();' with no header that declares
+@@ -8793,7 +8806,7 @@
+ ir_function(Sto0, Ret, Name, Params, Var, Body, Text) :- ir_cpp_inline_sto(Name, Ret, Sto0, Sto),
+     ( ccl_ctext_fn(Name, Sto) -> nb_setval('$ir_ctext', yes) ; nb_setval('$ir_ctext', no) ),   % a function of a type macro's C text (1.6.137, ir_place_drop/2)
+     nb_setval('$ir_fsig', c(Ret, Name, Params, Var)),   % what C's `__PRETTY_FUNCTION__' says (0.166)
+-    nb_setval('$ir_fn', Name), nb_setval('$ir_fn_sto', Sto), nb_setval('$ir_slocal_n', []), nb_setval('$ir_line', 0), nb_setval('$ir_col', 1), nb_setval('$ir_dbg_cur', none), nb_setval('$ir_body', []), nb_setval('$ir_allocas', []), nb_setval('$ir_term', no),
++    nb_setval('$ir_fn', Name), nb_setval('$ir_fn_sto', Sto), nb_setval('$ir_slocal_n', []), nb_setval('$ir_line', 0), nb_setval('$ir_col', 1), nb_setval('$ir_dbg_cur', none), nb_setval('$ir_body', b(0, 0, [])), nb_setval('$ir_allocas', []), nb_setval('$ir_term', no),
+     ir_incomplete_sig(Ret, Params),   % a parameter or a result of an incomplete type, at the function's line (1.6.61)
+     nb_getval('$ir_fn_line', FL), ir_dbg_begin(Name, FL, Ret, Params, DbgAtt), ir_xbegin(FL),
+     nb_setval('$ir_env', [[]]), nb_setval('$ir_defers', [[]]), nb_setval('$ir_autodrops', []), nb_setval('$ir_loops', []), nb_setval('$ir_bpath', []), nb_setval('$ir_labels', []), nb_setval('$ir_fwd', []), nb_setval('$ir_fwdk', []), nb_setval('$ir_asm_tramps', []), nb_setval('$ir_ret', Ret), nb_setval('$ir_reg', 0),
+@@ -8817,7 +8830,7 @@
+     ccl_scope_pop,
+     ( Sto == static -> Link = 'define internal ' ; Sto == linkonce -> ir_odr_link(Name, Odr), atomic_list_concat(['define ', Odr, ' '], Link) ; Sto == available_externally -> Link = 'define available_externally ' ; ccl_gattr_of(Ret, weak) -> Link = 'define weak ' ; Link = 'define ' ),   % linkonce: a header's class or a template's instance, the same in every unit; GCC's weak (1.6.40)
+     ir_gattr_section(Ret, ' ', Sec),
+-    nb_getval('$ir_allocas', As0), reverse(As0, As), nb_getval('$ir_body', B0), reverse(B0, B),
++    nb_getval('$ir_allocas', As0), reverse(As0, As), ir_body_lines(B0), reverse(B0, B),
+     ( nb_getval('$ir_personality', yes) -> Pers = ' personality ptr @__gxx_personality_v0', ir_note_extern('__gxx_personality_v0', raw('declare i32 @__gxx_personality_v0(...)')) ; Pers = '' ),
+     ( nb_getval('$ir_coro', none) -> Coro = '' ; Coro = ' presplitcoroutine' ),
+     ir_fn_sym(Name, Sym),
+@@ -9528,7 +9541,7 @@
+ %% 8 bytes), is basic_streambuf::seekpos's parameter, declared in every stream's table: `use of undefined type named
+ %% 'struct.fpos.mbstate_t'' failed every C++ program with a stream on the Intel Mac
+ ir_assemble(IR) :-
+-    ir_inits_emit, nb_getval('$ir_externs', Es), nb_getval('$ir_defined', Ds), ir_alias_targets_defined(Ds), ir_declares(Es, Ds, Decls),
++    ir_inits_emit, ir_externs(Es), nb_getval('$ir_defined', Ds), ir_alias_targets_defined(Ds), ir_declares(Es, Ds, Decls),
+     nb_getval('$ir_structs', Ss), ir_struct_defs(Ss, SDefs),
+     nb_getval('$ir_strings', NS), ir_string_defs(0, NS, Strings),
+     nb_getval('$ir_gdefs', Gs0), reverse(Gs0, Gs),
+diff -ruN a/library/ccl_pp.pl b/library/ccl_pp.pl
+--- a/library/ccl_pp.pl	2026-12-23 05:04:25.417453423 +0000
++++ b/library/ccl_pp.pl	2026-12-23 15:52:29.966911566 +0000
+@@ -375,7 +375,7 @@
+     (   pp_ws(Rest, R1), pp_word(R1, W, _), W \== [], atom_codes(N, W)
+     ->  ( nb_current('$pp_cguards', Gs) -> true ; Gs = [] ),
+         (   memberchk(N, Gs) -> nb_getval('$pp_sguard', Ys), ( memberchk(N, Ys) -> true ; nb_setval('$pp_sguard', [N|Ys]) )
+-        ;   nb_getval('$pp_sguard_no', Ns), nb_setval('$pp_sguard_no', [N|Ns]) )
++        ;   nb_getval('$pp_sguard_no', Ns), ( memberchk(N, Ns) -> true ; nb_setval('$pp_sguard_no', [N|Ns]) ) )
+     ;   true ).
+ pp_sguard_names(Gs) :- nb_current('$pp_sguard', Ys), Ys \== [], !, nb_getval('$pp_sguard_no', Ns0), sort(Ns0, Ns), findall(N, ( member(N, Ys), \+ memberchk(N, Ns) ), Gs0), sort(Gs0, Gs).
+ pp_sguard_names([]).
+diff -ruN a/library/ccl_syntax.pl b/library/ccl_syntax.pl
+--- a/library/ccl_syntax.pl	2026-12-23 16:57:27.036409847 +0000
++++ b/library/ccl_syntax.pl	2026-12-23 15:52:29.967825314 +0000
+@@ -842,7 +842,7 @@
+ %% '$ccl_scope' is a list of frames, innermost first, each [Name-Type ...];
+ %% '$ccl_typedefs' is [Name-Type ...]; '$ccl_tags' is [Tag-Members ...].
+ %% Enumerators are declared as int. Filled here, read by library(ccl_infer).
+-ccl_scope_init :- nb_setval('$ccl_tn_enums', []), ccl_tables_changed, nb_setval('$ccl_scope', []), ccl_tabs_reset, nb_setval('$ccl_enums', []), nb_setval('$ccl_consts', []).
++ccl_scope_init :- nb_setval('$ccl_tn_enums', []), ccl_tables_changed, nb_setval('$ccl_scope', []), ccl_tabs_reset, ccl_enums_put([]), nb_setval('$ccl_consts', []).
+ ccl_push_scope --> { ccl_scope_push }.
+ ccl_pop_scope --> { ccl_scope_pop }.
+ ccl_scope_push :- nb_getval('$ccl_scope', S), nb_setval('$ccl_scope', [[]|S]).
+@@ -861,7 +861,7 @@
+     ( Ty = base(_, [int]) -> E = int(V) ; E = cast(Ty, int(V)) ).
+ ccl_block_enum_value(N, int(V)) :- nb_current('$ccl_tn_enums', L), L \== [], ccl_lang(c), atom(N), memberchk(N-V, L), integer(V), nb_getval('$ccl_scope', S), \+ ( member(F, S), memberchk(N-_, F) ), !.   % the file scope's, of a type name (1.6.193)
+ ccl_block_enum_frame([F|Fs], N, F1) :- ( memberchk(N-_, F) -> F1 = F ; ccl_block_enum_frame(Fs, N, F1) ).
+-ccl_drop_block_enums(F) :- forall(member('$en'(N)-_, F), ( nb_getval('$ccl_enums', L0), ccl_drop_first(N, L0, L1), ccl_drop_first('$t'(N), L1, L2), nb_setval('$ccl_enums', L2),
++ccl_drop_block_enums(F) :- forall(member('$en'(N)-_, F), ( nb_getval('$ccl_enums', L0), ccl_drop_first(N, L0, L1), ccl_drop_first('$t'(N), L1, L2), ccl_enums_put(L2),
+     ( nb_current('$ccl_dropped_enums', D0) -> true ; D0 = [] ), nb_setval('$ccl_dropped_enums', [N|D0]) )), ccl_tables_changed.   % the names, whose use after the block is a name that nothing declares (ccl_use_later/2)
+ ccl_drop_first(K, [K0-V|L], L1) :- K0 == K, !, L1 = L, V = V.
+ ccl_drop_first(K, [X|L], [X|L1]) :- !, ccl_drop_first(K, L, L1).
+@@ -956,7 +956,7 @@
+     ccl_tab_add('$ccl_typedefs', T),
+     ccl_tab_add('$ccl_tags', G), ccl_tables_changed,
+     nb_getval('$ccl_blk_enums_acc', Bl), nb_setval('$ccl_blk_enums_acc', []), append(E, Bl, EBl), ( nb_current('$ccl_eretry', ER), memberchk(blk(_), ER) -> findall(N, ( member(N-_, E), atom(N) ), EFs), nb_setval('$ccl_efile', EFs) ; true ),   % a C block's enumerators after the file's (1.6.30)
+-    nb_getval('$ccl_enums', E0), append(EBl, E0, E1), nb_getval('$ccl_scoped_acc', Sc), nb_setval('$ccl_scoped_acc', []), ( Sc == [] -> E2 = E1 ; ccl_scoped_kept(Sc, E1, Sc1), append(E1, Sc1, E2) ), nb_setval('$ccl_enums', E2),   % a scoped enumeration's after all of them (1.6.194, ccl_collect_spec/5)
++    nb_getval('$ccl_enums', E0), append(EBl, E0, E1), nb_getval('$ccl_scoped_acc', Sc), nb_setval('$ccl_scoped_acc', []), ( Sc == [] -> E2 = E1 ; ccl_scoped_kept(Sc, E1, Sc1), append(E1, Sc1, E2) ), ccl_enums_put(E2),   % a scoped enumeration's after all of them (1.6.194, ccl_collect_spec/5)
+     ccl_enum_retries.
+ %% ... A UNIT OF THE PROGRAM, its named constants with it (0.195, ccl_note_own_constants/1): the passes' table (ccl_ir_units,
+ %% the check's own, the desugaring's after a namespace collision), never an included unit's scope, which a library header's is;
+@@ -1078,7 +1078,7 @@
+ ccl_comma_notes(L, E) :- ccl_comma_at(L, E, none).
+ ccl_comma_at(L, E, S) :- ccl_comma_at(L, E, S, all).
+ ccl_comma_at(L, E, S, Mode) :- \+ nb_current('$ccl_lib_unit', yes), integer(L), compound(E), nb_current('$ccl_file', F), atom(F), \+ catch(ir_hdr_lib_path(F), _, fail), !,
+-    findall(N, ( ccl_comma_walk(E, N), \+ ( Mode == lowered, N = alignof(_) ) ), Ns), ( S == none -> P = none ; length(S, P) ), ccl_comma_put(Ns, F, L, P, 0).
++    findall(N, ( ccl_comma_walk(E, N), \+ ( Mode == lowered, N = alignof(_) ) ), Ns), ( Ns == [] -> true ; ( S == none -> P = none ; length(S, P) ), ccl_comma_put(Ns, F, L, P, 0) ).
+ ccl_comma_at(_, _, _, _).
+ ccl_comma_put([], _, _, _, _).
+ ccl_comma_put([N|Ns], F, L, P, I) :- ( P == none -> K = none ; K = F-P-I ), ( nb_getval('$ccl_scope', []) -> Sc = file ; Sc = block ),
+@@ -1216,10 +1216,10 @@
+ ccl_collect_typedef_enum(_, E, E).
+ ccl_typedef_enum(N, base(_, [enum(anon, Es)])) :- ccl_lang(cpp), atom(N), is_list(Es), member(enumerator(X0, _), Es), !, \+ ( ccl_declared(X0, base(_, [typedef(_)])) ),
+     forall(member(enumerator(X, _), Es), ccl_declare(X, base([], [typedef(N)]))),
+-    findall('$t'(X)-N, member(enumerator(X, _), Es), Ts), nb_getval('$ccl_enums', L0), append(Ts, L0, L1), nb_setval('$ccl_enums', L1).
++    findall('$t'(X)-N, member(enumerator(X, _), Es), Ts), nb_getval('$ccl_enums', L0), append(Ts, L0, L1), ccl_enums_put(L1).
+ ccl_typedef_enum(N, base(_, [enum(anon, Es)])) :- ccl_lang(c), atom(N), is_list(Es), member(enumerator(X0, _), Es), !, nb_getval('$ccl_enums', L0),
+     (   memberchk('$ta'(X0)-_, L0) -> true   % NOTED ONCE, AND READ AGAIN (1.6.168): the test failed the item where its enumerators were noted already, `typedef enum { A, B } t;' a second time `could not read this item' -- the text of a library header in a flattened read of the program's own header, under the unit's tables (Apple's `idtype_t' of <stdlib.h>), and the program's own second definition, which the walk of the redefinitions refuses in clang's words
+-    ;   findall('$ta'(X)-N, member(enumerator(X, _), Es), Ts), append(Ts, L0, L1), nb_setval('$ccl_enums', L1) ).
++    ;   findall('$ta'(X)-N, member(enumerator(X, _), Es), Ts), append(Ts, L0, L1), ccl_enums_put(L1) ).
+ ccl_typedef_enum(_, _).
+ ccl_collect_typedef_types([], G, G, E, E).
+ ccl_collect_typedef_types([var(_, Ty, _)|Vs], G0, G, E0, E) :- ccl_collect_type(Ty, G0, G1, E0, E1), ccl_collect_typedef_types(Vs, G1, G, E1, E).
+@@ -1275,9 +1275,9 @@
+ %% ... a block's (C++, 1.6.193), marked blk(Es) (ccl_blk_retry/1): its values go before no enumerator of the file's by the name, `enum {
+ %% B = B + 5 };' in a body under the file's B
+ ccl_enum_retry_each([blk(Es)|Rs]) :- !, ccl_retry_enumerators(Es, 0, yes, [], New0), ( nb_current('$ccl_efile', Fs) -> true ; Fs = [] ),
+-    findall(N-V, ( member(N-V, New0), \+ memberchk(N, Fs) ), New), nb_getval('$ccl_enums', E0), append(New, E0, E1), nb_setval('$ccl_enums', E1), ccl_enum_retry_each(Rs).
++    findall(N-V, ( member(N-V, New0), \+ memberchk(N, Fs) ), New), nb_getval('$ccl_enums', E0), append(New, E0, E1), ccl_enums_put(E1), ccl_enum_retry_each(Rs).
+ ccl_enum_retry_each([Es|Rs]) :- ccl_retry_enumerators(Es, 0, yes, [], New),
+-    nb_getval('$ccl_enums', E0), append(New, E0, E1), nb_setval('$ccl_enums', E1), ccl_enum_retry_each(Rs).
++    nb_getval('$ccl_enums', E0), append(New, E0, E1), ccl_enums_put(E1), ccl_enum_retry_each(Rs).
+ %% THE RETRY KEEPS A VALUE ONLY WHERE IT IS KNOWN: an initializer that folds now, or none after a known value. A placeholder of
+ %% the first pass is never put before the table's entries, which answer a bare name in the order the enums were read: libc++
+ %% 21's `_PartialOrdResult::__less = static_cast<signed char>(_OrdResult::__less)' folds nowhere here (a qualified name), and
+@@ -1396,8 +1396,8 @@
+ ccl_note_spec(union(Tag, Ms)) :- Ms \== none, !, ( Tag == anon -> true ; ccl_union_tag_ms(Ms, Ms1), ccl_note_tag(Tag, Ms1) ), ccl_note_members(Ms).
+ ccl_note_spec(enum(Tag, Es)) :- Es \== none, !, b_setval('$ccl_enum_open', []), ( Tag == anon -> true ; ccl_note_tag(Tag, Es) ), ccl_declare_enumerators(Tag, Es).
+ ccl_note_spec(class(_, Tag, _, Ms)) :- !, ( Tag == anon -> true ; \+ atom(Tag) -> true ; ccl_note_tag(Tag, Ms) ), ccl_note_members(Ms).
+-ccl_note_spec(enum_class(Tag, Es)) :- Es \== none, !, ccl_note_tag(Tag, Es), nb_getval('$ccl_enums', L0), ( atom(Tag) -> nb_setval('$ccl_enums', ['$s'(Tag)-1|L0]) ; true ), ccl_declare_enumerators(Es, 0, none, Tag),   % a scoped enum, marked (0.127)
+-    nb_getval('$ccl_enums', L1), append(New, L0, L1), !, ccl_scoped_kept(New, L0, New1), append(L0, New1, L2), nb_setval('$ccl_enums', L2).   % ... and after the others, as the bulk noter has it (1.6.194)
++ccl_note_spec(enum_class(Tag, Es)) :- Es \== none, !, ccl_note_tag(Tag, Es), nb_getval('$ccl_enums', L0), ( atom(Tag) -> ccl_enums_put(['$s'(Tag)-1|L0]) ; true ), ccl_declare_enumerators(Es, 0, none, Tag),   % a scoped enum, marked (0.127)
++    nb_getval('$ccl_enums', L1), append(New, L0, L1), !, ccl_scoped_kept(New, L0, New1), append(L0, New1, L2), ccl_enums_put(L2).   % ... and after the others, as the bulk noter has it (1.6.194)
+ ccl_note_spec(_).
+ %% A PLAIN UNION'S TAG IS MARKED A UNION IN C++ (0.201), as a union class's is (`union_tag' first, ccl_tag_type/4): its bare name, `P p;',
+ %% names the tag, which told a union from a struct by nothing, and `sizeof(P)' of `union P { int i; char c; }' was a struct's 8. C names a
+@@ -1422,7 +1422,7 @@
+     ( E == none -> V = Next ; ccl_const_eval(E, V0) -> V = V0 ; ccl_lang(cpp) -> V = Next ),
+     ( Ty == none -> true ; ccl_declare(N, Ty) ),   % a scoped enumeration's is no name of the scope (1.6.194): `t' in a block after `enum class E { t = 5 };' is the outer t
+     ( ccl_lang(c), ccl_in_block -> ccl_declare('$cv'(N), V), ccl_declare('$en'(N), V-Ty) ; true ),   % ... and an enumerator of its own (1.6.30, ccl_block_enum_value/2)   % A BLOCK'S ENUMERATOR is its frame's constant (0.257), as its `constexpr' is: the name found its frame, which kept no value, and folded nowhere
+-    nb_getval('$ccl_enums', L), ( K == none -> L1 = [N-V|L] ; L1 = ['$t'(N)-K, N-V|L] ), nb_setval('$ccl_enums', L1),
++    nb_getval('$ccl_enums', L), ( K == none -> L1 = [N-V|L] ; L1 = ['$t'(N)-K, N-V|L] ), ccl_enums_put(L1),
+     ccl_w_add(V, 1, Next1), ccl_declare_enumerators(Es, Next1, Ty, K).
+ 
+ %% ---- macros: the predicates of an included .pl (library(ccl_include)) ---------
+@@ -1477,7 +1477,7 @@
+ %% (ccl_prog_unit/2, library(ccl_include)); a header of the system, of the compiler's own and of ccllib (a `NAME.pl.h')
+ %% is no text of the program's
+ ccl_prog_named(N) :- atom(N),
+-    ( nb_getval('$ccl_scope', Ls), ccl_in_frames(Ls, N, _) -> true ; nb_current('$ccl_prog_names', Ns), memberchk(N, Ns) -> true
++    ( nb_getval('$ccl_scope', Ls), ccl_in_frames(Ls, N, _) -> true ; ccl_prog_has(N) -> true
+     ; nb_current('$ccl_cls_frame', f(Fs)), memberchk(N, Fs) -> true
+     ; nb_current('$ccl_prog_nsnames', Ns2), memberchk(N, Ns2), ( ccl_ns_depth_now(D), D > 0 -> true ; nb_current('$ccl_prog_using', yes) ) ), !.
+ %% A NAME THAT ONLY A NAMESPACE OF THE PROGRAM'S DECLARES (1.6.73; [basic.lookup.unqual]/4, [namespace.udir]/2): the program's in a
+@@ -1500,7 +1500,8 @@
+ ccl_adl_path(A, P) :- catch(ccl_type_of(A, T), _, fail), nonvar(T), ccl_sub_scoped(T, P).
+ ccl_sub_scoped(T, P) :- compound(T), ( T = scoped(P0, _), is_list(P0) -> P = P0 ; T =.. [_|As], member(X, As), ccl_sub_scoped(X, P) ).
+ ccl_prog_using_seen :- ( ccl_prog_text -> nb_setval('$ccl_prog_using', yes) ; true ).
+-ccl_prog_add(N) :- ( nb_current('$ccl_prog_names', Ns) -> true ; Ns = [] ), ( memberchk(N, Ns) -> true ; nb_setval('$ccl_prog_names', [N|Ns]) ).
++ccl_prog_add(N) :- ( ccl_prog_has(N) -> true ; ( nb_current('$ccl_prog_names', _) -> true ; nb_setval('$ccl_prog_names', []) ), ccl_gen('$ccl_prog_names', G), atom_concat('$ccl_pn:', N, K), nb_setval(K, G) ).
++ccl_prog_has(N) :- atom(N), nb_current('$ccl_prog_names', G), G \== [], atom_concat('$ccl_pn:', N, K), nb_current(K, G0), G0 == G.   % the generation of the names, ccl_gen/2
+ ccl_prog_text :- \+ nb_current('$ccl_use_off', o(yes)), nb_current('$ccl_file', F), ccl_prog_file(F).
+ ccl_prog_file(F) :- atom(F), ( nb_current('$ccl_src_file', F) -> true ; ccl_own_header(F), \+ ccl_library_file(F) ).
+ ccl_library_file(F) :- ccl_library_dirs(Ds), member(D, Ds), atom_concat(D, '/', D1), sub_atom(F, 0, _, _, D1), !.
+@@ -1633,8 +1634,8 @@
+ %% does not call before its declaration -- the global macro took the call, and the program's `println' below it was not
+ %% called, with no word; a name that a header of the system declares further on, glibc's `clone' in <sched.h>, is none
+ ccl_use_later(dep, _) :- !, fail.   % a template's dependent call: its instance's (1.6.71)
+-ccl_use_later(macro, N) :- !, nb_current('$ccl_prog_names', Ns), memberchk(N, Ns).
+-ccl_use_later(q([]), N) :- !, nb_current('$ccl_prog_names', Ns), memberchk(N, Ns).   % a qualified name (1.6.172, ccl_use_qual/2): the file scope's
++ccl_use_later(macro, N) :- !, ccl_prog_has(N).
++ccl_use_later(q([]), N) :- !, ccl_prog_has(N).   % a qualified name (1.6.172, ccl_use_qual/2): the file scope's
+ ccl_use_later(q(P), N) :- !, nb_current('$ccl_prog_nsdecl', Ds), memberchk(P-N, Ds).     % ... and the namespace's own
+ ccl_use_later(_, N) :- ccl_tab_find('$ccl_gscope', N, _), !.
+ ccl_use_later(_, N) :- ccl_lang(c), nb_current('$ccl_weak_at', Ws), memberchk(w(N, Tg, _), Ws), ccl_tab_find('$ccl_gscope', Tg, _), !.   % a weak alias's name used before its pragma (1.6.96, ccl_weak_orphans/2)
+@@ -1941,7 +1942,7 @@
+ %% ... AND A STATIC ONE OF THE TEXT (1.6.141), an inner helper of an instance, `deque_int__open', `priority_queue_int__up',
+ %% named after an instance of the unit: its assignments over an element are the text's, which move the elements in the
+ %% buffer; a drop of the old value there freed an element that a local of the text held, over owning elements
+-ccl_inst_fn_name(Name) :- atom(Name), nb_current('$ccl_instances', Is), member(inst(_, _, T, _), Is), ccl_inst_type_name(T, TN), atom_concat(TN, '__', P), sub_atom(Name, 0, _, _, P), !.
++ccl_inst_fn_name(Name) :- atom(Name), nb_current('$ccl_instances', Is), Is \== [], atom_concat('$ccl_ifn:', Name, K), ccl_by_instances(K, _, ( member(inst(_, _, T, _), Is), ccl_inst_type_name(T, TN), atom_concat(TN, '__', P), sub_atom(Name, 0, _, _, P) )), !.
+ %% the macros that the text called, noted with their arguments (ccl_note_expansion/3, the newest first): the stand-ins
+ %% in them replaced, so that a later diagnostic names what the program wrote
+ ccl_ctext_expansions(N0, Stands) :-
+@@ -2981,8 +2982,8 @@
+         nb_setval('$ccl_inst_making', Mk),
+         ccl_inst_unique(N, As, T, L, P),
+         ccl_inst_linkonce(Items0, Items1), ccl_inst_drop(T, Items1, Items, D), ccl_hoist(Items),
+-        ccl_global('$ccl_instances', Is1, []), nb_setval('$ccl_instances', [inst(N, As, T, D)|Is1]),
+-        ( ccl_view_macro(N) -> nb_getval('$ccl_instances', Is2), nb_setval('$ccl_instances', [view(T)|Is2]) ; true ),
++        ccl_global('$ccl_instances', Is1, []), ccl_instances_put([inst(N, As, T, D)|Is1]),
++        ( ccl_view_macro(N) -> nb_getval('$ccl_instances', Is2), ccl_instances_put([view(T)|Is2]) ; true ),
+         ccl_note_expansion(L, N, As) ).
+ %% A VIEW'S TYPE MACRO (0.295): one whose macro file has the fact `view_<N>' beside its `type_<N>/3' -- found as each of
+ %% the file's predicates is, in the unit's macros, a name of each module's own -- makes instances that the safe part
+@@ -3031,26 +3032,28 @@
+ %% (ccl_read_unit/3). A header with no type macro of its own, whose function took an instance's operator, was kept: the
+ %% read that the prescan made of it was served to the parse, and its definition was taken from the header read alone,
+ %% where no instance is (`not_a_pointer')
+-ccl_inst_ensure(F) :- atom(F), nb_current('$ccl_instances', Is), Is = [_|_], \+ nb_current('$ccl_lib_unit', yes), memberchk(fn(F), Is), !,
+-    ccl_inst_touch.
+ ccl_inst_ensure(F) :- atom(F), nb_current('$ccl_instances', Is), Is = [_|_], \+ nb_current('$ccl_lib_unit', yes),
+-    \+ memberchk(nofn(F), Is),
+-    findall(M-As-Name, ( member(inst(M, As, T, _), Is), ccl_inst_type_name(T, TN), atom_concat(TN, '_', Pre), atom_concat(Pre, Name, F), Name \== '' ), Cs), Cs \== [], !,
+-    (   member(M-As-Name, Cs), ccl_fn_macro(M, P), ccl_inst_fn_make(M, P, As, Name, F) -> ccl_inst_touch
+-    ;   nb_getval('$ccl_instances', Is1), nb_setval('$ccl_instances', [nofn(F)|Is1]) ).
++    ccl_gen('$ccl_inst_gen', G), atom_concat('$ccl_ine:', F, K), \+ ( nb_current(K, G0), G0 == G ), !, ccl_inst_ensure_(F, Is, K, G).   % kept: no instance of these has the name
+ ccl_inst_ensure(_).
++ccl_inst_ensure_(F, Is, _, _) :- memberchk(fn(F), Is), !, ccl_inst_touch.
++ccl_inst_ensure_(F, Is, _, _) :- memberchk(nofn(F), Is), !.
++ccl_inst_ensure_(F, Is, K, G) :-
++    findall(M-As-Name, ( member(inst(M, As, T, _), Is), ccl_inst_type_name(T, TN), atom_concat(TN, '_', Pre), atom_concat(Pre, Name, F), Name \== '' ), Cs),
++    (   Cs == [] -> nb_setval(K, G)
++    ;   member(M-As-Name, Cs), ccl_fn_macro(M, P), ccl_inst_fn_make(M, P, As, Name, F) -> ccl_inst_touch
++    ;   nb_getval('$ccl_instances', Is1), ccl_instances_put([nofn(F)|Is1]) ).
+ ccl_fn_macro(M, P) :- atom_concat(fn_, M, C), nb_getval('$ccl_macros', Ms), memberchk(macro(C, P, 3), Ms).
+ %% the macro run as a type macro is (ccl_tmacro_run/6): its error names the call and the macro file; its failure is no
+ %% error, the macro has no function of that name. F is the unit's before its text is read, so its own call of itself
+ %% makes nothing
+ ccl_inst_fn_make(M, P, As, Name, F) :-
+     ccl_here(File, L), ccl_macro_file(P, MF), G =.. [P, Name, As, R0],
+-    nb_getval('$ccl_instances', Is0), nb_setval('$ccl_instances', [fn(F)|Is0]),
++    nb_getval('$ccl_instances', Is0), ccl_instances_put([fn(F)|Is0]),
+     (   catch(G, E, ( ccl_inst_fn_unmake(F), ( ccl_macro_ball(E) -> throw(E) ; throw(error(macro_error(M, As, E), here(File, L, in_macro(P, MF)))) ) ))
+     ->  ( is_list(R0) -> R1 = R0 ; R1 = [R0] ), ccl_add_lines(L, '$splice'(R1), '$splice'(Items0)),
+         ccl_inst_linkonce(Items0, Items), ccl_hoist(Items), ccl_note_expansion(L, M, As)
+     ;   ccl_inst_fn_unmake(F), fail ).
+-ccl_inst_fn_unmake(F) :- nb_getval('$ccl_instances', Is), ( selectchk(fn(F), Is, Is1) -> nb_setval('$ccl_instances', Is1) ; true ).
++ccl_inst_fn_unmake(F) :- nb_getval('$ccl_instances', Is), ( selectchk(fn(F), Is, Is1) -> ccl_instances_put(Is1) ; true ).
+ ccl_inst_made(F) :- nb_current('$ccl_instances', Is), memberchk(fn(F), Is).
+ %% A CALL OF AN INSTANCE'S FUNCTION BY ITS OWN NAME (0.274; CCLLIB.md: a generic call finds its instance by the type of
+ %% its argument): `push_back(v, 1)', where v is an object of an instance's type or a pointer to one and no macro is named
+@@ -3175,7 +3178,7 @@
+ ccl_inst_dying(ptr(Q, base(Q2, S)), ptr(Q, base([dying|Q2], S))) :- !.
+ ccl_inst_dying(T, T).
+ %% some instance of the unit has a drop: else no declaration of the unit is asked for one
+-ccl_inst_any_drop :- nb_current('$ccl_instances', Is), member(inst(_, _, _, D), Is), D \== none, !.
++ccl_inst_any_drop :- nb_current('$ccl_instances', Is), Is \== [], ccl_by_instances('$ccl_any_drop', _, ( member(inst(_, _, _, D), Is), D \== none )), !.
+ %% the drop of a type: an instance's whose struct the type is, through any typedef
+ ccl_autodrop_type(T, D) :- ccl_inst_drop_of(T, D), !.
+ %% A STRUCT OF THE PROGRAM THAT HOLDS INSTANCES DROPS EACH MEMBER THAT HAS A DROP (1.6.137; the owner's decision of
+@@ -3192,7 +3195,8 @@
+ ccl_autodrop_type(T, D) :- ccl_inst_any_drop, \+ ccl_iop_inst_type(T, _), ccl_sdrop_key(T, Key, PT, R), ccl_sdrop(Key, PT, R, D), D \== none, !.
+ ccl_inst_drop_of(T, D) :- ccl_inst_any_drop, nb_getval('$ccl_instances', Is),
+     catch(ccl_resolve_type(T, R), _, fail), R = base(_, [struct(Tag, _)]), atom(Tag),
+-    member(inst(_, _, IT, D), Is), D \== none, catch(ccl_resolve_type(IT, IR), _, fail), IR = base(_, [struct(Tag2, _)]), Tag2 == Tag, !.
++    (   var(D) -> atom_concat('$ccl_itd:', Tag, K), ccl_by_types(K, D, ccl_inst_drop_in(Is, Tag, D)) ; ccl_inst_drop_in(Is, Tag, D) ), !.
++ccl_inst_drop_in(Is, Tag, D) :- member(inst(_, _, IT, D), Is), D \== none, catch(ccl_resolve_type(IT, IR), _, fail), IR = base(_, [struct(Tag2, _)]), Tag2 == Tag, !.
+ %% ... AND THE DESUGARING ASKS FOR A DROP THAT THE READ MADE (ccl_drop_known/2): a class of C++ whose data member holds
+ %% one drops it in its destructor (cpp_member_dtor/4); the read made the member's struct's drop where it read the member
+ %% (ccl_member_drops/1), and nothing is made after the read
+@@ -3215,7 +3219,7 @@
+         ( ccl_lang(cpp) -> Sto = nxif(bool(true), static) ; Sto = static ),
+         ccl_gdeclare([D-fn(base([], [void]), [param(PT, '__ccl_p')], false)]),
+         ccl_hoist([function(L, Sto, base([], [void]), D, [param(PT, '__ccl_p')], false, block(Ss))]) ),
+-    nb_getval('$ccl_instances', Is), nb_setval('$ccl_instances', [sdrop(Key, D)|Is]).
++    nb_getval('$ccl_instances', Is), ccl_instances_put([sdrop(Key, D)|Is]).
+ %% THE DROP'S NAME IS C'S (1.6.145): `__ccl_drop_struct_<tag>', or `__ccl_drop_typedef_<name>' for a struct of no tag that
+ %% a typedef names, reserved names that a type macro's C text can call -- `vector<bag>' drops its elements by it. Until
+ %% 1.6.145 it was `struct.<tag>.drop', which no C text could write. A static function whose name begins with `__' keeps
+@@ -5782,7 +5786,7 @@
+ ccl_iop_pointer(A, W, Op, call(id(F), Args)) :- ccl_iop_inst(A, N), atomic_list_concat([N, '_', W], F), ccl_iop_declared(F, Ps),
+     ccl_iop_args([A], Ps, Op, N, Args).
+ ccl_inst_any_pointer :- nb_current('$ccl_instances', Is), \+ nb_current('$ccl_lib_unit', yes), nb_current('$ccl_macros', Ms),
+-    member(inst(M, _, _, _), Is), atom_concat(pointer_, M, C), memberchk(macro(C, _, 0), Ms), !.
++    Is \== [], ccl_by_instances('$ccl_inst_names', IMs, ( findall(M0, member(inst(M0, _, _, _), Is), IMs0), sort(IMs0, IMs) )), member(M, IMs), atom_concat(pointer_, M, C), memberchk(macro(C, _, 0), Ms), !.   % each macro once, not each instance
+ %% AN ASSIGNMENT OVER AN INSTANCE (0.284). A compound one is the call of its own function, which changes the object in
+ %% its place: `a += b' is `<name>_add_assign(&a, b)', the name with the word of b's type first. `v[i] = x' over an
+ %% instance whose `[]' is a value (its `_item') is `<name>_set_item(&v, i, x)', and a compound assignment the same call
+@@ -5818,8 +5822,9 @@
+     ccl_iop_fail(['the address of an element of ', N, ' is not taken: v[i] is a value there, with no place of its own']).
+ ccl_iop_address(_).
+ %% N names the type of an instance of the unit
+-ccl_iop_inst_named(N) :- nb_current('$ccl_instances', Is), \+ nb_current('$ccl_lib_unit', yes),
+-    member(inst(_, _, IT, _), Is), ccl_inst_type_name(IT, N0), N0 == N, !.
++ccl_iop_inst_named(N) :- nb_current('$ccl_instances', Is), \+ nb_current('$ccl_lib_unit', yes), Is \== [],
++    (   atom(N) -> atom_concat('$ccl_inn:', N, K), ccl_by_instances(K, _, ( member(inst(_, _, IT, _), Is), ccl_inst_type_name(IT, N0), N0 == N ))
++    ;   member(inst(_, _, IT, _), Is), ccl_inst_type_name(IT, N0), N0 == N ), !.
+ %% ... AND AN ELEMENT THAT IS A BIT HAS NO COMPOUND ASSIGNMENT (1.6.135; the bitset's rule of 0.286, which 1.6.132's general
+ %% rule overrode with no gate of ccllib run over it): a type macro whose fact `item_bit_<macro>' names its `[]' a bit's value
+ %% keeps `b[i] |= x' refused by name, as C++'s bitset::reference has no `|=' -- `set(b, i, x)' and `flip(b, i)' are the calls
+@@ -5837,8 +5842,9 @@
+ %% reader declares neither `this' nor the class's members in the body --, and the safe part refused what it was handed
+ ccl_iop_type_of(A, T) :- ( nb_current('$ccl_fmt_cls', F0) -> true ; F0 = no ), nb_setval('$ccl_fmt_cls', yes),
+     ( catch(ccl_type_of(A, T0), _, fail) -> nb_setval('$ccl_fmt_cls', F0), T = T0 ; nb_setval('$ccl_fmt_cls', F0), fail ).
+-ccl_iop_inst_type(T, N) :- catch(ccl_resolve_type(T, R), _, fail), R = base(_, [struct(Tag, _)]), atom(Tag), nb_getval('$ccl_instances', Is),
+-    member(inst(_, _, IT, _), Is), catch(ccl_resolve_type(IT, IR), _, fail), IR = base(_, [struct(Tag2, _)]), Tag2 == Tag, ccl_inst_type_name(IT, N), !.
++ccl_iop_inst_type(T, N) :- catch(ccl_resolve_type(T, R), _, fail), R = base(_, [struct(Tag, _)]), atom(Tag), nb_getval('$ccl_instances', Is), Is \== [],
++    (   var(N) -> atom_concat('$ccl_itn:', Tag, K), ccl_by_types(K, N, ccl_iop_inst_of(Is, Tag, N)) ; ccl_iop_inst_of(Is, Tag, N) ), !.
++ccl_iop_inst_of(Is, Tag, N) :- member(inst(_, _, IT, _), Is), catch(ccl_resolve_type(IT, IR), _, fail), IR = base(_, [struct(Tag2, _)]), Tag2 == Tag, ccl_inst_type_name(IT, N), !.
+ %% an operand by its address where the parameter is a pointer to an instance -- an lvalue of that instance's type; an
+ %% rvalue, or an operand of another type, refused -- else by its value (the left of `<<' and `>>' a pointer as it is)
+ ccl_iop_args([], _, _, _, []).
