@@ -17,7 +17,7 @@ the same 13 lines
 -- and with a collection at every moment between tasks:
 the same 13 lines
 -- the collections that made, one at each script's end, each task's and each timer's, and one at its loops' turns each 256 allocations:
-35
+36
 -- and without the stress, none (the page makes less than the 32 MB a first collection waits for):
 0
 -- the served pages and the interfaces' with the stress, under valgrind where it is installed: each run's exit status:
@@ -35,6 +35,11 @@ idl-names: exit 0
 idl-window: exit 0
 idl-events: exit 0
 idl-custom: exit 0
+idl-pairs: exit 0
+idl-net: exit 0
+idl-fetch: exit 0
+idl-conversions: exit 0
+idl-setters: exit 0
 events-target: exit 0
 events-path: exit 0
 events-exception: exit 0
