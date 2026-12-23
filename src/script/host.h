@@ -99,8 +99,10 @@ uint32_t sh_owner(js_vm *vm, uint32_t o);
 /* the live collections (src/script/script.c): one of a kind under a node, new; a list of the items of an array (its
    interface NodeList's, DOMRectList's), which stays as it is */
 enum { LC_CHILD_NODES = 1, LC_CHILDREN, LC_BY_TAG, LC_BY_CLASS, LC_BY_NAME, LC_FORMS, LC_IMAGES, LC_LINKS, LC_ANCHORS,
-       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES };
+       LC_SCRIPTS, LC_FORM_ELEMENTS, LC_OPTIONS, LC_ROWS, LC_CELLS, LC_TBODIES, LC_ALL, LC_ALL_NAMED };
 jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind);
+/* ... one whose key is a value's text (LC_BY_TAG's, LC_BY_NAME's, LC_ALL_NAMED's): the same object for the same key */
+jv sh_collection_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv key);
 jv sh_fixed_list(js_vm *vm, uint32_t iface, uint32_t arr);
 uint32_t sh_list_item(js_vm *vm, uint32_t list, uint32_t i);
 uint32_t sh_list_length(js_vm *vm, uint32_t list);
@@ -145,6 +147,8 @@ jv sh_remove_listener(js_vm *vm, uint32_t target, uint32_t args, uint32_t argc);
    microtasks at a checkpoint; the page's URL */
 void sh_task(js_vm *vm, double delay, uint32_t kind, uint32_t arg);
 void sh_task_obj(js_vm *vm, double delay, uint32_t kind, uint32_t o);
+/* ... a function called as a task, with one argument (a unit's own native: idl_native) */
+void sh_task_call(js_vm *vm, double delay, jv fn, jv arg);
 void sh_checkpoint(js_vm *vm);
 void sh_page_url(js_vm *vm, char *out, size_t cap);
 /* the document's URL changed (a fragment's navigation, history's): location's parts again */
@@ -246,6 +250,12 @@ void script_storage_save(js_vm *vm);
 jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled);
 /* the input unit's host tasks: hashchange, a form's planned navigation */
 void script_input_task(js_vm *vm, uint32_t kind, uint32_t arg);
+/* ---- view.c's: a computed value looked at ---- */
+enum { SV_DISPLAY, SV_VISIBILITY, SV_OPACITY };
+int script_view_is(struct js_host *h, uint32_t x, uint32_t prop, const char *word);
+/* ---- platform.c's ----
+   whether document.all has the element x under a name: its id, or the name of one of the elements HTML names there */
+int script_all_named(const dom_document *d, uint32_t x, const char *name, size_t n);
 /* ---- frames.c's: a page's frames, their windows and the membrane between their realms ----
    a message's dispatch (SH_TASK_MESSAGE) */
 void script_frames_task(js_vm *vm, uint32_t kind, uint32_t arg);

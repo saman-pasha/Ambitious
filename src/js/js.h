@@ -511,6 +511,10 @@ typedef struct js_vm {
     vector<uint32_t> tab_shapes;
     uint32_t nstab, ntabs;
     uint32_t ic_host;                 /* a cache of a host object's property was filled since the caches were last cleared */
+    /* the one object that typeof, ==, a condition and ! take for undefined (ECMA-262 B.3.6, [[IsHTMLDDA]]: a page's
+       document.all), 0 for none, and the host's native that a call of it runs; the host keeps it among its roots */
+    jv undetect;
+    uint32_t undetect_call;
 } js_vm;
 
 

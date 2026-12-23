@@ -231,6 +231,14 @@ int script_view_rendered(struct js_host *h, uint32_t x) {
     return x && x < len(h->vstyle) && h->vstyle[x];
 }
 
+/* whether x's computed value of a property (host.h's SV_*) is the word; with none, whether x has a style */
+int script_view_is(struct js_host *h, uint32_t x, uint32_t prop, const char *word) {
+    static const uint32_t props[] = { CSS_PROP_DISPLAY, CSS_PROP_VISIBILITY, CSS_PROP_OPACITY };
+    script_view_update(h);
+    uint32_t v = sv_val(h, x, props[prop]);
+    return word ? sv_val_is(h, v, word) : v != ~0u;
+}
+
 /* x's computed visibility is visible (not hidden, not collapse): what takes focus must be,
    as Chromium's IsFocusable has it */
 int script_view_visible(struct js_host *h, uint32_t x) {
