@@ -11,7 +11,7 @@ taken from a README. Moved on 2026-11-12 to cicilang 0.301 and cocolog 3.62.3
 |---|---|---|---|
 | Cicili | `3ba2ca4` | 3.3.0 | SBCL 2.2.9.debian, from the checkout |
 | ZiguratIP | `a535aa9` | 1.0.9 | `make MODE=Release` — 14 libraries, `parsi`, `parsic`, `ziguratip`, the Parsi objects |
-| cocolog | `f395e93` | 4.0.3 | `make`, `make schema`, `make modules` — 17 modules |
+| cocolog | `994a380` | 4.0.4 | `make`, `make schema`, `make modules` — 17 modules |
 | cicilang | `badc788` | 1.6.195 | `module/build.sh`, `module/build-llvm.sh` |
 | LLVM | — | 18.1.3 | Ubuntu's `llvm-18-dev`, embedded through llvm-c |
 | clang | — | 18.1.3 | Ubuntu's, for the neighbours' native builds and the link |
@@ -22,11 +22,11 @@ to them and was GREEN at the end of this run:
 ```text
 ok       cicili     .../cicili at 3ba2ca4
 ok       ziguratip  .../ZiguratIP at a535aa9
-ok       cocolog    .../cocolog at f395e93
+ok       cocolog    .../cocolog at 994a380
 ok       cicilang   .../cicilang at badc788
-ok       cocolog    cocolog 4.0.3
+ok       cocolog    cocolog 4.0.4
 ok       cocolog    answers 42
-ok       cicilang   cicilang 1.6.195 (cocolog 4.0.3; LLVM 18.1.3)
+ok       cicilang   cicilang 1.6.195 (cocolog 4.0.4; LLVM 18.1.3)
 ok       cicilang   builds and runs a ccllib program (--no-kb)
 ok       contracts  the DOM contract validates
 GREEN: the toolchain
@@ -180,6 +180,14 @@ function is refused in clang's words. Open still are 31 (a large struct's
 assignment, minutes in LLVM's `-O2`), 40 (`anon` as a name), 42 (a constant
 table's cost: 100,000 elements took 13.7 s) and the wording of 44. Findings 45
 and 46 are new.
+
+cocolog moved once more the same day, to 4.0.4 (`994a380`, one commit: a
+machine's claim is one conditional write, which `cocolog work` uses and
+Ambitious does not). Built beside the old one, it compiled the whole browser
+from nothing: all 51 objects and the binary are the same as 4.0.3's, byte for
+byte, and all eight stages of `make test` and `toolchain/check.sh` were GREEN
+over it. The checkout then took its outputs by renames, so no build that was
+running met half a tool.
 
 ## Findings
 
