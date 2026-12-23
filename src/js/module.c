@@ -147,9 +147,7 @@ static uint32_t mod_compile(js_vm *vm, uint32_t url, const char *src, size_t n) 
     if (vm->script_line != JS_NO_NAME) js_source_is(vm, data(name), len(name), vm->script_line, vm->script_col);
     vm->script_line = vm->script_col = 0;
     if (!js_compile(vm, src, n, vm->script, JS_CC_MODULE, &func, &err)) {
-        int deep = len(err) > 12 && memcmp(data(err), "RangeError: ", 12) == 0;
-        size_t skip = len(err) > 13 && memcmp(data(err), "SyntaxError: ", 13) == 0 ? 13 : deep ? 12 : 0;
-        mod_throw(vm, deep ? vm->range_error_proto : vm->syntax_error_proto, js_str_utf8(vm, data(err) + skip, len(err) - skip));
+        js_compile_error(vm, &err);
         /* a module that does not compile is no module: its URL may be tried again */
         vm->modules[m].url = js_str_ascii(vm, "");
         return 0;

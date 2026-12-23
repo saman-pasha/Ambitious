@@ -99,6 +99,8 @@ static void defn(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t 
 }
 #define JS_STR_MAX 536870888.0        /* V8's longest string (2^29 - 24) */
 static void defv(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, js_atom_ascii(vm, name), v, JS_SHAPE_HIDDEN); }
+/* a constant: neither written nor deleted */
+static void defc(js_vm *vm, uint32_t o, const char *name, jv v) { js_define(vm, o, js_atom_ascii(vm, name), v, JS_SHAPE_PROTO); }
 
 static uint32_t ctor(js_vm *vm, const char *name, uint32_t id, uint32_t nargs, uint32_t proto) {
     uint32_t atom = js_atom_ascii(vm, name);
@@ -1609,18 +1611,6 @@ static int iterate_into(js_vm *vm, jv v, uint32_t out) {
     jv x;
     while (js_iter_step(vm, jv_idx(it), &x)) js_array_push(vm, out, x);
     return !vm->throwing;
-}
-
-/* whether Array.from takes o's values from an iterator: 0 when it has none (null and undefined are none); V8's error for
-   one that is no function (an accessor's or a proxy's is read, and refused, as the iteration begins) */
-static int has_iterator(js_vm *vm, jv o) {
-    if (!js_has(vm, jv_idx(o), JS_KEY_ITERATOR)) return 0;
-    uint32_t e = js_shape_find(vm, vm->objs[jv_idx(o)].shape, JS_KEY_ITERATOR);
-    if (vm->throwing || !e || (vm->shapes[e].flags & JS_SHAPE_ACCESSOR)) return 1;
-    jv f = vm->slots[vm->objs[jv_idx(o)].slots + vm->shapes[e].slot];
-    if (jv_is_nullish(f)) return 0;
-    if (!js_is_callable(vm, f)) js_throw_msg(vm, vm->type_error_proto, "%Array%.from requires that the property of the first argument, items[Symbol.iterator], when exists, be a function");
-    return 1;
 }
 
 /* ---- promises (ECMA-262 27.2) ----
@@ -3505,22 +3495,10 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
 
     case N_MAP: case N_SET: {
         if (newt == JV_UNDEF || newt == JV_HOLE) return js_throw_msg(vm, vm->type_error_proto, id == N_MAP ? "Constructor Map requires 'new'" : "Constructor Set requires 'new'");
-        uint32_t kind = id == N_MAP ? JK_MAP : JK_SET;
-        uint32_t c = coll_new(vm, kind, kind == JK_MAP ? vm->map_proto : vm->set_proto);
-        if (!jv_is_nullish(a0)) {
-            uint32_t items = js_array_new(vm, 0);
-            if (!iterate_into(vm, a0, items)) return JV_HOLE;
-            uint32_t n = vm->objs[items].b;
-            for (uint32_t i = 0; i < n && !vm->throwing; i++) {
-                jv v = js_array_get(vm, items, i);
-                if (kind == JK_MAP) {
-                    if (!jv_is_obj(v)) return value_error(vm, "Iterator value ", v, " is not an entry object");
-                    jv k = js_get_value(vm, v, jv_num(0)), val = js_get_value(vm, v, jv_num(1));
-                    if (vm->throwing) return JV_HOLE;
-                    js_coll_op(vm, JCOLL_SET, c, k, val);
-                } else js_coll_op(vm, JCOLL_ADD, c, v, JV_UNDEF);
-            }
-        }
+        uint32_t proto = js_new_proto(vm, newt, callee, id == N_MAP ? vm->map_proto : vm->set_proto);
+        if (vm->throwing) return JV_HOLE;
+        uint32_t c = coll_new(vm, id == N_MAP ? JK_MAP : JK_SET, proto);
+        if (!jv_is_nullish(a0) && !js_coll_fill(vm, c, a0, id == N_MAP ? N_MP_SET : N_SETP_ADD)) return JV_HOLE;
         return jv_obj(c);
     }
     /* ---- Object ---- */
@@ -3644,53 +3622,8 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         }
         return vm->throwing ? JV_HOLE : jv_obj(out);
     }
-    case N_OBJ_GROUPBY: case N_MAP_GROUPBY: {
-        /* each value of the iterable under the key its callback gives: a null-prototype object's arrays, or a Map's */
-        if (jv_is_nullish(a0) && id == N_MAP_GROUPBY) return js_throw_msg(vm, vm->type_error_proto, "Map.groupBy called on null or undefined");
-        if (jv_is_nullish(a0)) return js_throw_msg(vm, vm->type_error_proto, "Object.groupBy called on null or undefined");
-        if (!js_is_callable(vm, a1)) return value_error(vm, "", a1, " is not a function");
-        uint32_t items = js_array_new(vm, 0);
-        if (!iterate_into(vm, a0, items)) return JV_HOLE;
-        uint32_t out = id == N_MAP_GROUPBY ? coll_new(vm, JK_MAP, vm->map_proto) : js_obj_new(vm, JK_PLAIN, 0);
-        for (uint32_t i = 0; i < vm->objs[items].b && !vm->throwing; i++) {
-            jv v = js_array_get(vm, items, i);
-            jv av[2] = { v, jv_num(i) };
-            jv k = js_call(vm, a1, JV_UNDEF, av, 2);
-            if (vm->throwing) return JV_HOLE;
-            jv group;
-            if (id == N_MAP_GROUPBY) {
-                group = js_coll_op(vm, JCOLL_GET, out, k, JV_UNDEF);
-                if (group == JV_UNDEF) { group = jv_obj(js_array_new(vm, 0)); js_coll_op(vm, JCOLL_SET, out, k, group); }
-            } else {
-                int kok = 1;
-                uint32_t key = js_prop_key(vm, k, &kok);
-                if (!kok) return JV_HOLE;
-                jv g;
-                uint32_t f;
-                if (js_get_own(vm, out, key, &g, &f)) group = g;
-                else { group = jv_obj(js_array_new(vm, 0)); js_define(vm, out, key, group, 0); }
-            }
-            js_array_push(vm, jv_idx(group), v);
-        }
-        return vm->throwing ? JV_HOLE : jv_obj(out);
-    }
-    case N_OBJ_FROMENTRIES: {
-        /* the iterable's entries, each an object of a key and a value (V8's words else) */
-        uint32_t o = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-        uint32_t items = js_array_new(vm, 0);
-        if (jv_is_nullish(a0)) return js_throw_msg(vm, vm->type_error_proto, "undefined is not iterable");
-        if (!iterate_into(vm, a0, items)) return JV_HOLE;
-        for (uint32_t i = 0; i < vm->objs[items].b && !vm->throwing; i++) {
-            jv e = js_array_get(vm, items, i);
-            if (!jv_is_obj(e)) return value_error(vm, "Iterator value ", e, " is not an entry object");
-            jv k = js_get_value(vm, e, jv_num(0));
-            if (vm->throwing) return JV_HOLE;
-            jv v = js_get_value(vm, e, jv_num(1));
-            if (vm->throwing) return JV_HOLE;
-            js_set_value(vm, jv_obj(o), k, v);
-        }
-        return vm->throwing ? JV_HOLE : jv_obj(o);
-    }
+    case N_OBJ_GROUPBY: case N_MAP_GROUPBY: return js_group_by(vm, a0, a1, id == N_MAP_GROUPBY);
+    case N_OBJ_FROMENTRIES: return js_from_entries(vm, a0);
     case N_OBJ_GETOWNDESC: return js_proxy_native(vm, JPX_OBJ_GETOWNDESC, callee, thisv, args, argc, newt);
     case N_OBJ_IS: {
         if (jv_is_num(a0) && jv_is_num(a1)) {
@@ -3851,55 +3784,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
     }
     /* ---- Array ---- */
     case N_ARR_ISARRAY: return jv_bool(is_array_spec(vm, a0));
-    case N_ARR_FROM: {
-        /* its mapper checked first; nothing is an iteration's error, as V8 words it */
-        if (a1 != JV_UNDEF && !js_is_callable(vm, a1)) return js_not_function(vm, a1);
-        if (jv_is_nullish(a0)) { js_iter_of(vm, a0); return JV_HOLE; }
-        uint32_t out = js_array_new(vm, 0);
-        jv src = a0;
-        if (jv_is_obj(src) && (vm->objs[jv_idx(src)].kind == JK_MAP || vm->objs[jv_idx(src)].kind == JK_SET)) {
-            uint32_t c = jv_idx(src);
-            uint32_t arr = vm->objs[c].a, step = vm->objs[c].kind == JK_MAP ? 2 : 1;
-            for (uint32_t i = 0; i < vm->objs[arr].b; i += step) {
-                jv k = vm->slots[vm->objs[arr].a + i];
-                if (k == JV_HOLE) continue;
-                if (step == 1) js_array_push(vm, out, k);
-                else {
-                    uint32_t pair = js_array_new(vm, 0);
-                    js_array_push(vm, pair, k);
-                    js_array_push(vm, pair, vm->slots[vm->objs[arr].a + i + 1]);
-                    js_array_push(vm, out, jv_obj(pair));
-                }
-            }
-        } else if (jv_is_obj(src) && (vm->objs[jv_idx(src)].kind == JK_ITER || vm->objs[jv_idx(src)].kind == JK_GENERATOR || has_iterator(vm, src))) {
-            if (vm->throwing || !iterate_into(vm, src, out)) return JV_HOLE;
-        } else if (jv_is_str(src)) {
-            uint32_t s = jv_idx(src);
-            for (uint32_t i = 0; i < vm->strs[s].len; i++) {
-                uint16_t c = js_str_at(vm, s, i);
-                uint32_t w = 1;
-                if (c >= 0xD800 && c <= 0xDBFF && i + 1 < vm->strs[s].len) {
-                    uint16_t d = js_str_at(vm, s, i + 1);
-                    if (d >= 0xDC00 && d <= 0xDFFF) w = 2;          /* a pair; a lone surrogate alone */
-                }
-                js_array_push(vm, out, jv_str(js_str_sub(vm, s, i, i + w)));
-                i += w - 1;
-            }
-        } else {
-            uint32_t n = (uint32_t)len_of(vm, src);
-            for (uint32_t i = 0; i < n && !vm->throwing; i++) js_array_push(vm, out, elem_of(vm, src, i));
-        }
-        if (js_is_callable(vm, a1)) {
-            jv ta = arg(vm, args, argc, 2);
-            for (uint32_t i = 0; i < vm->objs[out].b && !vm->throwing; i++) {
-                jv av[2] = { js_array_get(vm, out, i), jv_num(i) };
-                jv r = js_call(vm, a1, ta, av, 2);
-                js_array_set(vm, out, i, r);
-            }
-        }
-        if (vm->throwing) return JV_HOLE;
-        return into_ctor(vm, thisv, out, js_is_callable(vm, js_get(vm, a0, JS_KEY_ITERATOR)) ? 0 : 1);
-    }
+    case N_ARR_FROM: return js_array_from(vm, is_array_ctor_val(vm, thisv) || !js_is_constructor(vm, thisv) ? JV_UNDEF : thisv, a0, a1, arg(vm, args, argc, 2));
     case N_ARR_OF: {
         uint32_t a = js_array_new(vm, 0);
         for (uint32_t i = 0; i < argc; i++) js_array_push(vm, a, arg(vm, args, argc, i));
@@ -5152,6 +5037,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         if (vm->throwing) return JV_HOLE;
         return iter_result(vm, more ? v : JV_UNDEF, !more);
     }
+    case N_NONE: return JV_UNDEF;        /* Function.prototype */
     default: break;
     }
     return js_throw_msg(vm, vm->type_error_proto, "a native function the engine does not have");
@@ -5279,6 +5165,8 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, fp, "bind", N_FP_BIND, 1);
     defn(vm, fp, "call", N_FP_CALL, 1);
     defn(vm, fp, "toString", N_FP_TOSTRING, 0);
+    vm->call_fns[0] = jv_idx(js_get(vm, jv_obj(fp), js_atom_ascii(vm, "call")));
+    vm->call_fns[1] = jv_idx(js_get(vm, jv_obj(fp), js_atom_ascii(vm, "apply")));
     vm->has_instance_fn = js_native_new(vm, N_FP_HASINSTANCE, js_atom_ascii(vm, "[Symbol.hasInstance]"), 1);
     js_define(vm, fp, JS_SYM_KEY | JSYM_HAS_INSTANCE, jv_obj(vm->has_instance_fn), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY | JS_SHAPE_FIXED);
     vm->has_instance = 0;                                 /* (a script's alone: instanceof does what this one does) */
@@ -5331,14 +5219,14 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, nm, "isNaN", N_NUM_ISNAN, 1);
     defn(vm, nm, "parseFloat", N_PARSE_FLOAT, 1);
     defn(vm, nm, "parseInt", N_PARSE_INT, 2);
-    defv(vm, nm, "MAX_SAFE_INTEGER", jv_num(9007199254740991.0));
-    defv(vm, nm, "MIN_SAFE_INTEGER", jv_num(-9007199254740991.0));
-    defv(vm, nm, "EPSILON", jv_num(2.220446049250313e-16));
-    defv(vm, nm, "MAX_VALUE", jv_num(1.7976931348623157e308));
-    defv(vm, nm, "MIN_VALUE", jv_num(5e-324));
-    defv(vm, nm, "POSITIVE_INFINITY", jv_num(INFINITY));
-    defv(vm, nm, "NEGATIVE_INFINITY", jv_num(-INFINITY));
-    defv(vm, nm, "NaN", jv_num(NAN));
+    defc(vm, nm, "MAX_SAFE_INTEGER", jv_num(9007199254740991.0));
+    defc(vm, nm, "MIN_SAFE_INTEGER", jv_num(-9007199254740991.0));
+    defc(vm, nm, "EPSILON", jv_num(2.220446049250313e-16));
+    defc(vm, nm, "MAX_VALUE", jv_num(1.7976931348623157e308));
+    defc(vm, nm, "MIN_VALUE", jv_num(5e-324));
+    defc(vm, nm, "POSITIVE_INFINITY", jv_num(INFINITY));
+    defc(vm, nm, "NEGATIVE_INFINITY", jv_num(-INFINITY));
+    defc(vm, nm, "NaN", jv_num(NAN));
     uint32_t np = vm->number_proto;
     defn(vm, np, "toString", N_NP_TOSTRING, 1);
     defn(vm, np, "toFixed", N_NP_TOFIXED, 1);
@@ -5366,14 +5254,14 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, m, "acosh", N_M_ACOSH, 1);
     defn(vm, m, "asinh", N_M_ASINH, 1);
     defn(vm, m, "atanh", N_M_ATANH, 1);
-    defv(vm, m, "PI", jv_num(3.141592653589793));
-    defv(vm, m, "E", jv_num(2.718281828459045));
-    defv(vm, m, "LN2", jv_num(0.6931471805599453));
-    defv(vm, m, "LN10", jv_num(2.302585092994046));
-    defv(vm, m, "LOG2E", jv_num(1.4426950408889634));
-    defv(vm, m, "LOG10E", jv_num(0.4342944819032518));
-    defv(vm, m, "SQRT2", jv_num(1.4142135623730951));
-    defv(vm, m, "SQRT1_2", jv_num(0.7071067811865476));
+    defc(vm, m, "PI", jv_num(3.141592653589793));
+    defc(vm, m, "E", jv_num(2.718281828459045));
+    defc(vm, m, "LN2", jv_num(0.6931471805599453));
+    defc(vm, m, "LN10", jv_num(2.302585092994046));
+    defc(vm, m, "LOG2E", jv_num(1.4426950408889634));
+    defc(vm, m, "LOG10E", jv_num(0.4342944819032518));
+    defc(vm, m, "SQRT2", jv_num(1.4142135623730951));
+    defc(vm, m, "SQRT1_2", jv_num(0.7071067811865476));
     /* Math's and JSON's tags (ECMA-262 21.3.1.9, 25.5.3): not writable, not enumerable */
     js_define(vm, m, JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(js_str_ascii(vm, "Math")), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
 
@@ -5627,6 +5515,7 @@ void js_builtins_init(js_vm *vm) {
     }
     /* Intl, and the locale-sensitive methods it gives the prototypes made above */
     js_intl_init(vm, N_IN_FIRST);
+    js_ways_init(vm);
     /* the promise protector's record, taken last */
     {
         uint32_t pp2 = vm->promise_proto, pc2 = vm->promise_ctor;

@@ -157,9 +157,11 @@ static void mark_roots(js_vm *vm, gc_state *g) {
         vm->array_iter_proto, vm->map_iter_proto, vm->set_iter_proto, vm->string_iter_proto, vm->regexp_iter_proto,
         vm->helper_proto, vm->wrap_proto, vm->iterator_ctor, vm->stack_acc, vm->stack_prepare, vm->callsite_proto,
         vm->fn_protos[1], vm->fn_protos[2], vm->fn_protos[3],
-        vm->gen_fns[0], vm->gen_fns[1], vm->gen_fns[2] };
+        vm->gen_fns[0], vm->gen_fns[1], vm->gen_fns[2], vm->call_fns[0], vm->call_fns[1] };
     for (size_t i = 0; i < sizeof named / sizeof named[0]; i++) mark_obj(vm, g, named[i]);
     for (uint32_t i = 0; i < JTA_N; i++) mark_obj(vm, g, vm->ta_protos[i]);
+    /* what iterates the built-in collections (src/js/iterate.c) */
+    for (uint32_t i = 0; i < 10; i++) { mark_obj(vm, g, vm->ways[i].proto); mark_val(vm, g, vm->ways[i].fn); }
     /* the regexp protector's values (src/js/regexp.c) */
     for (uint32_t i = 0; i < vm->re_guard_n; i++) { mark_val(vm, g, vm->re_guard_val[i]); mark_val(vm, g, vm->re_guard_get[i]); }
     /* Intl's prototypes, and the formatters toLocaleString keeps for its defaults (src/js/intl.c) */
