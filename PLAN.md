@@ -1883,6 +1883,54 @@ be built side by side and merged without touching each other's.
   ms, then 0.65; the scripted page's scripts 6.9 ms, then 7.1: the interfaces made, 0.58 million
   instructions); inline styles, now checked and written as Chromium writes them, 10,000 writes and
   5,000 reads in 24.6 ms, where the earlier splice took 15.5 (Chromium 8.7).
+- **12be Sizing by ratio, and the floats' and tables' leftovers** (`src/layout/ratio.c` and `ratio.h`, new, the
+  sizes' arithmetic; `src/layout/layout.c`; `aspect-ratio`, `text-align-last` and `tab-size`, and `text-indent`'s
+  keywords, in `contracts/css.pl`, `src/css/css.c`, `src/css/cssom_decl.c` and `prolog/amb/rules/css.pl`), each rule
+  measured in Chromium 159 first, by hand and on random pages (`4,000` to `8,000` boxes or trees of each kind, every
+  box's place and size compared), Blink's LayoutUnits kept (a size taken through a ratio is a 64th of a px rounded
+  down):
+  - `aspect-ratio` (CSS Sizing 4, 4): read, computed and written as Chromium does (`auto || <ratio>`, `W / H`, a ratio
+    of nothing as auto's, calc() held at 0); the `width` and `height` attributes of an img, a video, a canvas and an
+    image input its presentational hint, `auto W / H`, so that a page keeps an image's room before its file is read;
+  - a block, an inline-block and a float: the width of a definite height (at least the min-content width: the automatic
+    minimum), else the height of the width (at least the content's: `min-height: auto`), neither held up where the box
+    scrolls or has a minimum of its own; `min-` and `max-width` and `-height` each holding the other axis through the
+    ratio; the border box's ratio under `box-sizing: border-box`, the content box's beside `auto`; the height it gives
+    definite for percentages, and its last child's margin kept in; the box's own min- and max-content widths, which its
+    container shrinks to, of its height through the ratio;
+  - a positioned box: its offsets make its width definite, or its height where the width is not, and the ratio gives
+    the other;
+  - flex items: the base size of a definite cross size through the ratio, a single line's stretch definite before it;
+    the automatic minimum (Flexbox 1, 4.5) the smaller of the content's and the ratio's; an item laid out again when
+    its line's cross size gives its main one's content another, or a container is given a height after its items were
+    laid out in none; a column's items likewise;
+  - grid items: `normal` stretches an axis alone where the other is of the ratio, both where both are asked; each
+    item's contributions to its tracks through it, the columns sized again from rows that a ratio's items made
+    (Grid 1, 11.1's second pass); a grid container of a ratio measured as if it had none;
+  - replaced elements: the ratio named over the natural one, or the natural one first beside `auto`; an image with no
+    size of its own, an SVG of a viewBox alone, a video and a canvas; CSS 2.1's table (10.4) of limits met both ways;
+  - what the pages measured for these also held: `safe` and `unsafe`, `left` and `right`, `self-start` and `self-end`
+    in flex and grid containers and on positioned boxes (`align-self` and `justify-self` between their offsets), items
+    and lines too large for their container, reversed lines, right to left; a positioned child's static position in a
+    flex or grid container, in a line and in a block of either direction;
+  - `text-align-last` (CSS Text 3, 7.2), under each `text-align` and direction; `text-indent`'s `hanging` and
+    `each-line`, in min- and max-content widths too; `tab-size`, a number of the block's own spaces or a length, its
+    stops from the content box's start, right to left too.
+
+  Gate: `tests/pages/ratio-block.html` (86 boxes of 86), `ratio-abs.html` (49 of 49), `ratio-replaced.html` (89 of
+  89), `ratio-flex.html` (165 of 165), `ratio-grid.html` (152 of 152), `flexalign.html` (397 of 397), `gridalign.html`
+  (410 of 410), `absalign.html` (484 of 484), `textlast.html` (364 of 364) and `tabindent.html` (463 of 463), each box
+  within 1px of Chromium's (`tests/integ/boxes.sh`); `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
+  `tests/integ/paintref.sh`: a page of cards, thumbnails, a grid gallery, a hero and avatars, each by ratio);
+  `aspectvals.html`'s computed values (179 of 179, `tests/integ/cssref.sh`); every other page's boxes, regions and
+  values as they were. Of the random pages, blocks 3,994 of 4,000, replaced boxes 4,000 of 4,000, positioned boxes
+  2,905 of 3,000 (the rest tables, below), flex trees 1,480 of 1,500, grid trees 1,493 of 1,500.
+
+  Cost (`docs/performance.md`; callgrind's instructions, `ambitious render`, against main's build): the large page's
+  layout 533.4M, then 536.5M (+0.6%), its cascade 59.4M, then 59.8M (+0.7%: three values more a style); the layout of
+  news.html, layout.html and text.html 0.1 to 0.2% less, of flex.html 11.28M, then 11.37M (+0.8%); of a page of nested
+  flex and grid containers (60 cards, 1,900 elements, five deep) 68.1M, then 76.1M (+11.7%: each item's limits resolved
+  for its base size, its automatic minimum and its stretch).
 - **12bo Apps drawn in the browser** (what a page of the network, a React app among them, needs before it
   draws), each part measured in Chromium first; what is still to come of it is under "Packages to come":
   - what another origin's server permits, as Fetch has it (`src/net/cors.c`, `src/net/cors.h`: the CORS
@@ -1900,8 +1948,8 @@ be built side by side and merged without touching each other's.
     `Headers`, `Request` and `Response` checked and worded as Chromium's. A URL of any length: a `data:` one
     whole, one past 8,191 bytes refused, never cut;
   - two faults of the collector found on the way, both in every page before: a suspended generator's or async
-    function's frame held its environment by number, unmarked (`src/js/vm.c`; `tests/js/gcframes.js`, 24 lines,
-    where the engine before gave 28 others), and an event could be collected by a microtask between two of its
+    function's frame held its environment by number, unmarked (`src/js/vm.c`; `tests/js/gcframes.js`, 24 lines
+    as node's, which the engine before got wrong), and an event could be collected by a microtask between two of its
     listeners (`src/script/script.c`; `tests/pages/gc-host.html`).
 
   Gate: `tests/integ/script-cors.sh`, two servers of two origins (`tests/net/cors.js`), over HTTP/1.1 and
@@ -1912,7 +1960,6 @@ be built side by side and merged without touching each other's.
   `cors-file.html` 51 and 10; `cors-hostile.html` (heads of a megabyte, a thousand redirects) 24 lines under
   `ulimit -v`; `cors-local.html` (an http: page naming local files every way it can: none opened); again with a
   collection at every chance (`tests/integ/script-gc.sh`).
-
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -1949,7 +1996,7 @@ be built side by side and merged without touching each other's.
   - then 12aw messages and workers, 12ax observers (`IntersectionObserver`, `ResizeObserver`) and Web
     Animations, 12av streams, 12ar Web Crypto, 12az `WebSocket` and `EventSource`, 12ba IndexedDB and caches,
     12bb `FontFace` and `document.fonts`, 12as WebAssembly, 12bc `Temporal`, 12bn the SVG DOM and CSS Typed OM;
-  - of CSS: 12bd nesting and 12be sizing by ratio, tables and floats (being built), 12bk what Chromium 159
+  - of CSS: 12bd nesting and 12be's floats between collapsing margins and tables (being built), 12bk what Chromium 159
     changed since 153, 12bh layout's and interaction's remaining properties, 12bi paint's and text's, 12bj
     anchors, scroll-driven animations and view transitions; of JavaScript: 12bf errors' stacks and deep
     recursion (being built), V8's newer built-ins (`Float16Array`, `DisposableStack`, `SuppressedError`).

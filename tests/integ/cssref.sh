@@ -13,8 +13,7 @@ for ref in "$AMB_ROOT"/tests/pages/*.chromium; do
   name=$(basename "$ref" .chromium)
   set --
   [ -e "$AMB_ROOT/tests/pages/$name.hover" ] && set -- --hover "$(cat "$AMB_ROOT/tests/pages/$name.hover")"
-  sh "$AMB_ROOT/bin/ambitious" "$@" query "$AMB_ROOT/tests/pages/$name.html" "dom_attr(N, id, I), dom_attr(N, 'data-check', _), css_computed(N, P, V, _)" > "$work/$name.amb" 2>&1
-  sh "$AMB_ROOT/bin/ambitious" "$@" query "$AMB_ROOT/tests/pages/$name.html" "dom_attr(N, id, I), dom_attr(N, 'data-check', _), css_custom(N, P, V)" >> "$work/$name.amb" 2>&1
+  sh "$AMB_ROOT/bin/ambitious" "$@" query "$AMB_ROOT/tests/pages/$name.html" "dom_attr(N, id, I), dom_attr(N, 'data-check', _), ( css_computed(N, P, V, _) ; css_custom(N, P, V) )" > "$work/$name.amb" 2>&1
   python3 -I "$AMB_ROOT/tools/cssref.py" "$work/$name.amb" "$ref"
 done
 rm -rf "$work"

@@ -28,7 +28,7 @@ GEN := include/amb.pl include/amb.pl.h prolog/amb/gen_c.pl prolog/amb/contract.p
 
 # the units of the engine: the runtime, then each module's own; the tests link
 # these, and the command adds the shell's own
-UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms css/css css/cssom css/cssom_decl layout/layout layout/linebreak paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/net a11y/a11y \
+UNITS := rt/amb_rt rt/amb_proc dom/dom html/tokenizer html/tree html/encoding html/forms css/css css/cssom css/cssom_decl layout/layout layout/linebreak layout/ratio paint/font paint/shape paint/brotli paint/image paint/webp paint/paint paint/svg net/url net/dict net/zstd net/hpack net/h2 net/cors net/net a11y/a11y \
          js/vm js/compile js/builtins js/regexp js/normalize js/proxy js/typed js/bigint js/intl js/intl_data js/intl_tz js/tz_data js/module js/gc script/script script/view script/cors script/fetch script/input script/observe \
          script/custom script/window script/frames script/cssom shell/frame
 OBJS := $(UNITS:%=build/obj/%.o)
@@ -41,15 +41,17 @@ export AMB_OBJS := $(OBJS:%=$(AMB_ROOT)/%) $(AMB_LIBS)
 all: build/ambitious schema
 
 # what each unit includes, written by the compile that read it: a header's edit rebuilds the units that include it, a
-# contract's every unit (their macros read it through the generator). A unit with no .d yet is built; the object is
-# touched last, so that it is never older than its .d
+# contract's those whose .d names include/amb.pl (its macros read every contract, through the generator). A unit with no
+# .d yet is built; the object is touched last, so that it is never older than its .d
 DEPS := $(OBJS:.o=.d) build/obj/shell/main.d
-build/obj/%.o: src/%.c build/obj/%.d $(GEN) $(wildcard contracts/*.pl)
+build/obj/%.o: src/%.c build/obj/%.d
 	@mkdir -p $(@D)
 	$(AMB_CC) -MMD -MP -MF $(@:.o=.d) -MT $@ -c $< -o $@ < /dev/null
 	@touch $@
 $(DEPS):
 -include $(wildcard $(DEPS))
+MACROED := $(patsubst %.d,%.o,$(shell grep -ls 'include/amb\.pl' $(DEPS)))
+$(MACROED): $(GEN) $(wildcard contracts/*.pl)
 
 build/ambitious: build/obj/shell/main.o $(OBJS)
 	$(AMB_CC) $^ $(AMB_LIBS) -o $@ < /dev/null
