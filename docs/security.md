@@ -1,6 +1,6 @@
 # Security: the boundaries, audited
 
-*Phase 11.* Ambitious puts a process boundary between the engine and anything
+*Phase 11, brought up to date in Phase 12 (2026-12-23).* Ambitious puts a process boundary between the engine and anything
 that reasons, and a contract on each side of it. This audit goes through each
 boundary: what crosses it, what checks it, and the test that shows the check
 holds. The gaps it found are fixed, and listed at the end; the gaps that remain
@@ -72,7 +72,16 @@ reason.
 - **Same-origin, in C:** a page served over `http:` may not read a `file:`
   URL. A site's denied kinds (the profile's permissions) are blocked by the
   loader before any fetch.
-- **Tested:** `tests/integ/net` (blocked, too_many_redirects, http_error),
+- **TLS:** `https:` over TLS 1.2 or later, through the system's OpenSSL. A
+  server's certificate must lead to an authority of the system's store (or of
+  `SSL_CERT_FILE`) and name the host; a load that fails this is
+  `tls_verify_failed`, and there is no way to go on past it.
+- **What a script may read:** nothing of another origin's answer, by `fetch`,
+  `XMLHttpRequest` or a module (`docs/limitations.md` says what that costs: a
+  server's permission is not read either).
+- **Tested:** `tests/integ/net` (blocked, too_many_redirects, http_error, a
+  certificate nobody known signed and one that names another host),
+  `tests/integ/script-net` (the refusals, each with Chromium's console line),
   `tests/integ/net-h2` (a body past 32 MB over HTTP/2, a reset stream, a
   GOAWAY, a stalled stream), `tests/exec/png_decode`, `tests/exec/net_url`,
   and `tests/exec/net_hpack`, `net_h2` and `net_zstd`, each with blocks,
@@ -98,6 +107,13 @@ after a private session and a writing query is refused.
 - **Processes.** The reasoner and the keeper are started with `fork`/`execv`
   and an argument vector, never through a shell. A goal or a URL is one
   argument, whatever it holds. The session's work directory is made `0700`.
+- **The sandbox** (12i, `src/rt/amb_proc.c`). The reasoner and the keeper run
+  with limits (address space, processor time, open files, a file's size, no
+  core), in a network namespace with no device, writing beneath one directory
+  alone (Landlock), under a syscall filter that ends them at a call they have
+  no use for: no socket, no new process, no signal to the engine. `ambitious
+  sandbox` tries each on this machine and says what holds; `AMB_SANDBOX=0`
+  turns it off. **Tested:** `tests/integ/sandbox`.
 
 ## Fixed by this audit
 
@@ -110,11 +126,19 @@ after a private session and a writing query is refused.
 
 ## What is not done
 
-- **No TLS.** `https:` is `unsupported_scheme`, and nothing is fetched over a
-  channel an attacker cannot read.
-- **The reasoner is not sandboxed.** It runs cocolog as the user. The goals
-  the user types to `query` and `why` are trusted, as a shell's are. The
-  engine's own `advise` runs only rules from `prolog/amb/rules/`.
+- **The engine itself is not confined.** It reads what the network sends with
+  the rights of the user who runs it. Safe C's checks (section 5) are the only
+  wall there, where Chromium also puts a site's process in a sandbox.
+- **What a server or a page asks a browser to refuse is not refused**, each
+  measured beside Chromium 159, which does: `Content-Security-Policy`, a
+  frame's `X-Frame-Options`, a script sent as `text/plain` with `nosniff`, a
+  script whose `integrity` does not match, an insecure script of a secure page
+  (the rules' `net_mixed_content/2` names it, nothing stops it).
 - **No private-network rule.** A page may make the engine connect to any host
-  and port, `localhost` included, as a browser without such rules would.
-- **No limits on work for script**, because there is no script (Phase 8).
+  and port, `localhost` included: its images, scripts and frames are fetched
+  from there. Its scripts cannot read the answers.
+- **No limit on a script's work.** A loop that never ends holds the run until
+  it is stopped from outside, so an agent calls Ambitious under `timeout`. A
+  script that keeps all it makes takes all the memory there is or, under
+  `ulimit -v`, all it is given, and then the program aborts with no message.
+  Timers that never end do end: a page's run for ten seconds of its own time.
