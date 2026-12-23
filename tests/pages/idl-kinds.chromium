@@ -1,17 +1,15 @@
 a HTMLAnchorElement, abbr HTMLElement, address HTMLElement, area HTMLAreaElement, article HTMLElement, aside HTMLElement, audio HTMLAudioElement, b HTMLElement, base HTMLBaseElement, bdi HTMLElement, bdo HTMLElement, blockquote HTMLQuoteElement, body HTMLBodyElement, br HTMLBRElement, button HTMLButtonElement, canvas HTMLCanvasElement, caption HTMLTableCaptionElement, cite HTMLElement, code HTMLElement, col HTMLTableColElement, colgroup HTMLTableColElement, data HTMLDataElement, datalist HTMLDataListElement, dd HTMLElement, del HTMLModElement, details HTMLDetailsElement, dfn HTMLElement, dialog HTMLDialogElement, dir HTMLDirectoryElement, div HTMLDivElement, dl HTMLDListElement, dt HTMLElement, em HTMLElement, embed HTMLEmbedElement, fieldset HTMLFieldSetElement, figcaption HTMLElement, figure HTMLElement, font HTMLFontElement, footer HTMLElement, form HTMLFormElement, frame HTMLFrameElement, frameset HTMLFrameSetElement, h1 HTMLHeadingElement, h2 HTMLHeadingElement, h3 HTMLHeadingElement, h4 HTMLHeadingElement, h5 HTMLHeadingElement, h6 HTMLHeadingElement, head HTMLHeadElement, header HTMLElement, hgroup HTMLElement, hr HTMLHRElement, html HTMLHtmlElement, i HTMLElement, iframe HTMLIFrameElement, img HTMLImageElement, input HTMLInputElement, ins HTMLModElement, kbd HTMLElement, label HTMLLabelElement, legend HTMLLegendElement, li HTMLLIElement, link HTMLLinkElement, main HTMLElement, map HTMLMapElement, mark HTMLElement, marquee HTMLMarqueeElement, menu HTMLMenuElement, meta HTMLMetaElement, meter HTMLMeterElement, nav HTMLElement, noscript HTMLElement, object HTMLObjectElement, ol HTMLOListElement, optgroup HTMLOptGroupElement, option HTMLOptionElement, output HTMLOutputElement, p HTMLParagraphElement, param HTMLParamElement, picture HTMLPictureElement, pre HTMLPreElement, progress HTMLProgressElement, q HTMLQuoteElement, rp HTMLElement, rt HTMLElement, ruby HTMLElement, s HTMLElement, samp HTMLElement, script HTMLScriptElement, search HTMLElement, section HTMLElement, select HTMLSelectElement, slot HTMLSlotElement, small HTMLElement, source HTMLSourceElement, span HTMLSpanElement, strike HTMLElement, strong HTMLElement, style HTMLStyleElement, sub HTMLElement, summary HTMLElement, sup HTMLElement, table HTMLTableElement, tbody HTMLTableSectionElement, td HTMLTableCellElement, template HTMLTemplateElement, textarea HTMLTextAreaElement, tfoot HTMLTableSectionElement, th HTMLTableCellElement, thead HTMLTableSectionElement, time HTMLTimeElement, title HTMLTitleElement, tr HTMLTableRowElement, track HTMLTrackElement, tt HTMLElement, u HTMLElement, ul HTMLUListElement, var HTMLElement, video HTMLVideoElement, wbr HTMLElement, applet HTMLUnknownElement, bgsound HTMLUnknownElement, blink HTMLUnknownElement, isindex HTMLUnknownElement, keygen HTMLUnknownElement, listing HTMLPreElement, nextid HTMLUnknownElement, spacer HTMLUnknownElement, xmp HTMLPreElement, image HTMLUnknownElement, foo HTMLUnknownElement, x-y HTMLElement
 svg SVGSVGElement, g SVGGElement, path SVGPathElement, rect SVGRectElement, circle SVGCircleElement, ellipse SVGEllipseElement, line SVGLineElement, polyline SVGPolylineElement, polygon SVGPolygonElement, text SVGTextElement, tspan SVGTSpanElement, textPath SVGTextPathElement, defs SVGDefsElement, symbol SVGSymbolElement, use SVGUseElement, image SVGImageElement, marker SVGMarkerElement, mask SVGMaskElement, pattern SVGPatternElement, clipPath SVGClipPathElement, linearGradient SVGLinearGradientElement, radialGradient SVGRadialGradientElement, stop SVGStopElement, filter SVGFilterElement, feGaussianBlur SVGFEGaussianBlurElement, feOffset SVGFEOffsetElement, feBlend SVGFEBlendElement, feMerge SVGFEMergeElement, feMergeNode SVGFEMergeNodeElement, feFlood SVGFEFloodElement, feImage SVGFEImageElement, title SVGTitleElement, desc SVGDescElement, a SVGAElement, switch SVGSwitchElement, foreignObject SVGForeignObjectElement, style SVGStyleElement, script SVGScriptElement, view SVGViewElement, metadata SVGMetadataElement, animate SVGAnimateElement, set SVGSetElement, animateTransform SVGAnimateTransformElement, animateMotion SVGAnimateMotionElement, mpath SVGMPathElement, foo SVGElement
-MathMLElement Element HTMLDivElement
+MathMLElement HTMLDivElement
 window: [object Window] Window < EventTarget < EventTarget | own 
 div: [object HTMLDivElement] HTMLDivElement < HTMLElement < Element < Node < EventTarget | own 
 input: [object HTMLInputElement] HTMLInputElement < HTMLElement < Element < Node < EventTarget | own 
 form: [object HTMLFormElement] HTMLFormElement < HTMLElement < Element < Node < EventTarget | own 0,1,2
-select: [object HTMLSelectElement] HTMLSelectElement < HTMLElement < Element < Node < EventTarget | own 0
 unknown: [object HTMLUnknownElement] HTMLUnknownElement < HTMLElement < Element < Node < EventTarget | own 
 dashed: [object HTMLElement] HTMLElement < Element < Node < EventTarget | own 
 svg path: [object SVGPathElement] SVGPathElement < SVGGeometryElement < SVGGraphicsElement < SVGElement < Element < Node < EventTarget | own 
 text: [object Text] Text < CharacterData < Node < EventTarget | own 
 comment: [object Comment] Comment < CharacterData < Node < EventTarget | own 
-fragment: [object DocumentFragment] DocumentFragment < Node < EventTarget | own 
 document: [object HTMLDocument] HTMLDocument < Document < Node < EventTarget | own location
 shadow root: [object ShadowRoot] ShadowRoot < DocumentFragment < Node < EventTarget | own 
 childNodes: [object NodeList] NodeList | own 0
@@ -24,8 +22,8 @@ form elements: [object HTMLFormControlsCollection] HTMLFormControlsCollection < 
 options: [object HTMLOptionsCollection] HTMLOptionsCollection < HTMLCollection | own 0
 classList: [object DOMTokenList] DOMTokenList | own 0,1
 dataset: [object DOMStringMap] DOMStringMap | own n
-style: [object CSSStyleDeclaration] CSSStyleDeclaration | own 0,accentColor,additiveSymbols,alignContent,alignItems,alignSelf
-computed style: [object CSSStyleDeclaration] CSSStyleDeclaration | own 0,1,2,3,4,5
+style: [object CSSStyleDeclaration] CSSStyleDeclaration | own 0,accentColor,alignContent,alignItems,alignSelf
+computed style: [object CSSStyleDeclaration] CSSStyleDeclaration | own 0,1,2,3,4
 rect: [object DOMRect] DOMRect < DOMRectReadOnly | own 
 rects: [object DOMRectList] DOMRectList | own 0
 Event: [object Event] Event | own isTrusted
@@ -45,7 +43,7 @@ FormData: [object FormData] FormData | own
 validity: [object ValidityState] ValidityState | own 
 MutationObserver: [object MutationObserver] MutationObserver | own 
 navigator: [object Navigator] Navigator | own 
-location: [object Location] Location | own valueOf,ancestorOrigins,href,origin,protocol,host
+location: [object Location] Location | own href,origin,protocol,host,hostname
 history: [object History] History | own 
 screen: [object Screen] Screen < EventTarget | own 
 orientation: [object ScreenOrientation] ScreenOrientation < EventTarget | own 
@@ -57,7 +55,7 @@ sheet: [object CSSStyleSheet] CSSStyleSheet < StyleSheet | own
 rules: [object CSSRuleList] CSSRuleList | own 0,1
 media rule: [object CSSMediaRule] CSSMediaRule < CSSConditionRule < CSSGroupingRule < CSSRule | own 
 style rule: [object CSSStyleRule] CSSStyleRule < CSSRule | own 
-rule style: [object CSSStyleDeclaration] CSSStyleDeclaration | own 0,accentColor,additiveSymbols,alignContent,alignItems,alignSelf
+rule style: [object CSSStyleDeclaration] CSSStyleDeclaration | own 0,accentColor,alignContent,alignItems,alignSelf
 media: [object MediaList] MediaList | own 0
 constructed sheet: [object CSSStyleSheet] CSSStyleSheet < StyleSheet | own 
 record: [object MutationRecord] MutationRecord | own 

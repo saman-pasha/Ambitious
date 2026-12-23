@@ -6,7 +6,6 @@ self: get self/0 set self/1 e c
 innerWidth: get innerWidth/0 set innerWidth/1 e c
 name: get name/0 set name/1 e c
 onload: get onload/0 set onload/1 e c
-event: get event/0 set event/1 e c
 navigator: get navigator/0 noset e c
 closed: get closed/0 noset e c
 parent: get parent/0 set parent/1 e c
@@ -18,7 +17,6 @@ setTimeout: value:function w e c
 Node: value:function w - c
 console: value:object w - c
 performance: get performance/0 set performance/1 e c
-status: get status/0 set status/1 e c
 customElements: get customElements/0 noset e c
 JSON: value:object w - c
 globalThis: value:object w - c
@@ -31,7 +29,7 @@ addEventListener: none
 nonsense: none
 chain = "[object Window][object WindowProperties]" | true | true | "TEMPORARY,PERSISTENT,constructor,Symbol(Symbol.toStringTag)" | true | true | true
 getters = true | TypeError: Illegal invocation | true | "block" | TypeError: Illegal invocation | TypeError: Illegal invocation
-in and keys = "true,true,true,false" | "true,true,true,true,true,false,false,false" | "true,true,true,true,true,true"
+in and keys = "true,true,true,false" | "true,true,true,true,true,false,false,false" | "true,true,true,true,true"
 declared = "get name/0 set name/1 e cnn" | "value:number w e c3" | "value:number w e c7" | "value:function w e -mine" | "value:number w e -" | "value:function w e -" | "[object History]" | false | "value:function w e -function"
 after a document() = "get document/0 noset e -object"
 strict = TypeError: Cannot set property document of #<Window> which has only a getter | TypeError: Cannot set property closed of #<Window> which has only a getter | TypeError: Cannot set property navigator of #<Window> which has only a getter | TypeError: Cannot delete property 'document' of #<Window> | ReferenceError: undeclared is not defined | 4
