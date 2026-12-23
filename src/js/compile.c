@@ -104,7 +104,8 @@ enum { SC_SCRIPT, SC_FUNC, SC_BLOCK, SC_SELF, SC_EVAL };
    its cells the caller's (the site's bindings); first and last: its declarations' list, in their order (decls'
    next) */
 /* catchp: a catch clause's scope, 1 its parameter a name, 2 a pattern */
-typedef struct jscope { uint32_t parent, fn, kind, has_env, nenv, first, dyn, synth, last, catchp; } jscope;
+/* (dead: a for-in's or a for-of's scope of its names while they are dead, dead_names) */
+typedef struct jscope { uint32_t parent, fn, kind, has_env, nenv, first, dyn, synth, last, catchp, dead; } jscope;
 /* D_EV: a sloppy function's eval vars object; D_WITH: a with's object; D_EVALVAR: a var or
    function a sloppy direct eval's code declares in its caller's function (that object's) */
 enum { D_VAR, D_LET, D_CONST, D_FUNC, D_PARAM, D_CLASS, D_SELF, D_ARGS, D_EV, D_WITH, D_EVALVAR,
@@ -928,7 +929,7 @@ static jlist list_take(js_cc *cc, size_t mark) {
 }
 
 static uint32_t scope_new(js_cc *cc, uint32_t kind) {
-    jscope s = { cc->cur_scope, cc->cur_fn, kind, 0, 0, 0, 0, 0, 0 };
+    jscope s = { cc->cur_scope, cc->cur_fn, kind, 0, 0, 0, 0, 0, 0, 0, 0 };
     push(cc->scopes, s);
     return (uint32_t)(len(cc->scopes) - 1);
 }
@@ -3788,9 +3789,10 @@ static uint32_t p_stmt_in(CC) {
                 size_t r0 = len(cc->refs), n0 = len(cc->nodes), s0 = len(cc->scopes);
                 cc->nodes[n].b = cc->nodes[n].op ? p_assign(CCA, 0) : p_expr(CCA, 0);
                 cc->nodes[n].d = cc->prev.end;
-                /* (its scope of dead names kept in num, 0 none) */
-                int lex = !cc->err && cc->nodes[init].k == N_VAR && cc->nodes[init].op != D_VAR;
-                cc->nodes[n].num = lex ? (double)dead_names(cc, sc, r0, n0, s0) : 0;
+                if (!cc->err && cc->nodes[init].k == N_VAR && cc->nodes[init].op != D_VAR) {
+                    uint32_t dead = dead_names(cc, sc, r0, n0, s0);
+                    cc->scopes[sc].dead = dead;
+                }
                 cc->cur_scope = sc;
                 expect_p(CCA, P_RPAREN, "')'");
                 cc->ssc = SS_LOOP;
@@ -4273,20 +4275,21 @@ static int passes_with(js_cc *cc, uint32_t n) {
     return 0;
 }
 
-/* what the code of a direct eval made at reference re sees declaration d of scope s as (0: not at all): in a function's
+/* what the code of a direct eval made at reference re sees declaration d of scope s as (D_UNSEEN: not at all): in a function's
    parameters not the body's names (a var of a parameter's refused, as V8 does); in its body its own, not the parameter
    of the name, and the parameters set by then */
+#define D_UNSEEN 0xFFFFFFFFu
 static uint32_t site_kind(js_cc *cc, uint32_t s, uint32_t d, uint32_t re) {
     uint32_t pe = params_end(cc, s), k = cc->decls[d].kind;
     if (!pe) return k;
     if (re < cc->fns[cc->scopes[s].fn].pref) {
-        if (d >= pe) return k == D_ARGS || k == D_EV ? k : 0;
+        if (d >= pe && k != D_ARGS && k != D_EV) return D_UNSEEN;
         return k == D_PARAM || k == D_VAR ? D_TDZ : k;
     }
-    if (d < pe && scope_find(cc, s, cc->decls[d].atom) != d) return 0;
+    if (d < pe && scope_find(cc, s, cc->decls[d].atom) != d) return D_UNSEEN;
     if (k == D_ARGS && cc->fns[cc->scopes[s].fn].args_decl == d) {
         uint32_t mine = scope_find(cc, s, cc->decls[d].atom);
-        if (mine && mine != d) return 0;
+        if (mine && mine != d) return D_UNSEEN;
     }
     return k == D_TDZ ? D_PARAM : k;
 }
@@ -4304,7 +4307,7 @@ static uint32_t gen_eval_site(CC, uint32_t site, uint32_t re) {
             jdecl x = cc->decls[d];
             if (!x.captured || x.kind == D_EVALVAR) continue;
             uint32_t kind = site_kind(cc, s, d, re);
-            if (!kind) continue;
+            if (kind == D_UNSEEN) continue;
             js_evalbind b = { x.atom, kind, env_depth(cc, site, x.scope), x.envslot, 0, 0 };
             /* a private name's binding: its kind and its class's name with it */
             if (x.priv) {
@@ -6203,7 +6206,7 @@ static void gen_stmt(CC, uint32_t n) {
         /* for await: each step's result awaited; its iterator closed the async way */
         uint32_t sc = s.s;
         int aw = s.op == 2;
-        uint32_t dead = (uint32_t)s.num;
+        uint32_t dead = cc->scopes[sc].dead;
         if (!dead_read(cc, dead)) dead = 0;
         if (dead) gen_block_enter(CCA, dead);
         if (s.op) iter_open(cc, s.b, aw ? JSS_AWAITED : 0, s.pos, s.d);
