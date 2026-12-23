@@ -73,5 +73,5 @@ served "form, sent" --click '#go' script "http://127.0.0.1:$port/form.html"
 served "form, multipart" --click '#run' script "http://127.0.0.1:$port/form.html?multipart"
 served "form, formdata" --click '#go' script "http://127.0.0.1:$port/form.html?formdata"
 kill $pid
-for p in lookup kinds names window events custom; do served "idl-$p" script "$pages/idl-$p.html"; done
+for p in lookup kinds names window events custom pairs net fetch conversions; do served "idl-$p" script "$pages/idl-$p.html"; done
 rm -rf "$work"

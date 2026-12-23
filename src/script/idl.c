@@ -297,8 +297,8 @@ static void idl_where(js_vm *vm, char *out, size_t cap) {
     out[0] = 0;
     if (!id) return;
     if (id == IDL_READING || (id != IDL_PUTS && k == IDL_READS)) {
-        /* the member that reads the dictionary, then what it reads of it */
-        h->idl_now = h->idl_outer;
+        /* the member that reads the dictionary (itself no dictionary's), then what it reads of it */
+        h->idl_now = (h->idl_outer & 7) <= JHT_NAMED ? h->idl_outer : 0;
         idl_where(vm, out, cap);
         h->idl_now = id;
         size_t n = strlen(out);
