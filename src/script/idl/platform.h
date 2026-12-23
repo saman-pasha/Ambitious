@@ -7,70 +7,57 @@ enum {
     Image_new = 1,
     Option_new = 2,
     KEPT_status = 786435,   /* a field */
-    Document_all = 4,
-    Document_hidden = 786437,   /* a field */
-    Document_visibilityState = 786438,   /* a field */
-    Document_webkitHidden = 786439,   /* a field */
-    Document_webkitVisibilityState = 786440,   /* a field */
-    Document_wasDiscarded = 786441,   /* a field */
-    Document_prerendering = 786442,   /* a field */
-    Element_checkVisibility = 11,
-    Node_getRootNode = 12,
-    window_isSecureContext = 13,
-    window_origin = 14,
-    window_crossOriginIsolated = 786447,   /* a field */
-    window_originAgentCluster = 16,
-    window_credentialless = 786449,   /* a field */
-    window_fence = 786450,   /* a field */
-    window_status = 19,
-    window_external = 20,
-    window_clientInformation = 21,
-    window_offscreenBuffering = 786454,   /* a field */
-    window_locationbar = 23,
-    window_menubar = 24,
-    window_personalbar = 25,
-    window_scrollbars = 26,
-    window_statusbar = 27,
-    window_toolbar = 28,
-    window_visualViewport = 29,
-    window_atob = 30,
-    window_btoa = 31,
-    Navigator_appVersion = 32,
-    Navigator_plugins = 33,
-    Navigator_mimeTypes = 34,
-    Navigator_javaEnabled = 35,
-    HTMLAllCollection_item = 36,
-    HTMLAllCollection_namedItem = 37,
-    BarProp_visible = 786470,   /* a field */
-    External_AddSearchProvider = 39,
-    External_IsSearchProviderInstalled = 40,
-    VisualViewport_offsetLeft = 786473,   /* a field */
-    VisualViewport_offsetTop = 786474,   /* a field */
-    VisualViewport_pageLeft = 43,
-    VisualViewport_pageTop = 44,
-    VisualViewport_width = 45,
-    VisualViewport_height = 46,
-    VisualViewport_scale = 786479,   /* a field */
-    ScreenOrientation_lock = 48,
-    ScreenOrientation_unlock = 49,
-    PluginArray_length = 786482,   /* a field */
-    PluginArray_item = 51,
-    PluginArray_refresh = 52,
-    MimeTypeArray_length = 786485,   /* a field */
+    Document_hidden = 786436,   /* a field */
+    Document_visibilityState = 786437,   /* a field */
+    Document_webkitHidden = 786438,   /* a field */
+    Document_webkitVisibilityState = 786439,   /* a field */
+    Document_wasDiscarded = 786440,   /* a field */
+    Document_prerendering = 786441,   /* a field */
+    Element_checkVisibility = 10,
+    Node_getRootNode = 11,
+    window_isSecureContext = 12,
+    window_origin = 13,
+    window_crossOriginIsolated = 786446,   /* a field */
+    window_originAgentCluster = 15,
+    window_credentialless = 786448,   /* a field */
+    window_fence = 786449,   /* a field */
+    window_status = 18,
+    window_external = 19,
+    window_clientInformation = 20,
+    window_offscreenBuffering = 786453,   /* a field */
+    window_locationbar = 22,
+    window_menubar = 23,
+    window_personalbar = 24,
+    window_scrollbars = 25,
+    window_statusbar = 26,
+    window_toolbar = 27,
+    window_visualViewport = 28,
+    window_atob = 29,
+    window_btoa = 30,
+    Navigator_appVersion = 31,
+    Navigator_plugins = 32,
+    Navigator_mimeTypes = 33,
+    Navigator_javaEnabled = 34,
+    BarProp_visible = 786467,   /* a field */
+    External_AddSearchProvider = 36,
+    External_IsSearchProviderInstalled = 37,
+    VisualViewport_offsetLeft = 786470,   /* a field */
+    VisualViewport_offsetTop = 786471,   /* a field */
+    VisualViewport_pageLeft = 40,
+    VisualViewport_pageTop = 41,
+    VisualViewport_width = 42,
+    VisualViewport_height = 43,
+    VisualViewport_scale = 786476,   /* a field */
+    ScreenOrientation_lock = 45,
+    ScreenOrientation_unlock = 46,
+    PluginArray_length = 786479,   /* a field */
+    PluginArray_item = 48,
+    PluginArray_refresh = 49,
+    MimeTypeArray_length = 786482,   /* a field */
     AREA_platform = 12
-};
-/* its natives (idl_native) */
-enum {
-    NATIVE_all = 536920065,
-    NATIVES_platform = 12
 };
 jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_platform_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
 jv script_platform_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 jv script_platform_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt);
-jv script_platform_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc);
-int script_platform_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags);
-void script_platform_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr);
-int script_platform_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled);
-int script_platform_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i);
 #endif
