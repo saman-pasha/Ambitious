@@ -60,6 +60,7 @@ amb_implementation(html);
 #include "tokenizer.h"
 #include "../dom/dom.h"
 #include "forms.h"
+#include "place.h"
 
 /* the scripting flag (13.2.3.5): the parser of a document whose scripts run */
 void html_set_scripting(int on) { html_scripting_flag = on != 0; }
@@ -486,6 +487,7 @@ static dom_node_h create_element_ns(CTX, uint32_t t, int ns) {
             dom_set_attribute_ns(d, e, ans, "definitionURL", 13, bytes_ptr(p, av), av.len);
         else dom_set_attribute_ns(d, e, ans, bytes_ptr(p, an), an.len, bytes_ptr(p, av), av.len);
     }
+    html_place_note(p, t, e.index, d->node[e.index].gen);
     return e;
 }
 static dom_node_h create_element(CTX, uint32_t t) { return create_element_ns(ARGS, t, DOM_NAMESPACE_HTML); }
@@ -2142,8 +2144,12 @@ html_status html_parse(html_parser *p, dom_document *d, const char *src, size_t 
     init_tb(&tb);
     html_tz z;
     html_tz_start(&z, HTML_TZ_DATA, 1);
+    html_place_start();
     if (copied) build_driven(p, d, &tb, data(norm), n, &z);
     else build_driven(p, d, &tb, src, n, &z);
+    /* where its scripts stand, for their errors (src/html/place.c) */
+    if (copied) html_place_end(p, d, data(norm), n);
+    else html_place_end(p, d, src, n);
     /* the radio button groups as the parser's insertions leave them: each one's last checked radio (src/html/forms.c) */
     form_parsed(d);
     return HTML_OK;

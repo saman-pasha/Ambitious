@@ -1,0 +1,18 @@
+{"p":1,"q":2}
+ReferenceError: Super constructor may only be called once
+{"p":1}
+{"p":1}
+{"p":1}
+{"p":1,"w":1}
+"{\"z\":3}"
+ReferenceError: Super constructor may only be called once
+ReferenceError: Must call super constructor in derived class before accessing 'this' or returning from derived constructor
+{"z":3}
+ReferenceError: Super constructor may only be called once
+["a","b","c","e"]
+["a","b"]
+["a","b"]
+["",""]
+["a","b"]
+["","","c","d","e"]
+["",""]

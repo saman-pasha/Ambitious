@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><title>the stack of a DOMException</title><body>
+<script>
+const say = (n, f) => { try { console.log(n + ':', f()); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const d = (o, k) => { const x = Object.getOwnPropertyDescriptor(o, k); return x ? Object.keys(x).map(k => k + ' ' + (typeof x[k] === 'function' ? 'function ' + x[k].name : typeof x[k] === 'string' ? JSON.stringify(x[k]) : x[k])).join() : 'none'; };
+let e; try { document.querySelector('::('); } catch (x) { e = x; }
+say('thrown', () => d(e, 'stack'));
+say('names', () => Object.getOwnPropertyNames(e).join() + ' ' + Object.keys(e).join());
+say('its text', () => JSON.stringify(e.stack));
+say('made', () => { const m = new DOMException('message', 'AbortError'); return d(m, 'stack') + ' ' + typeof m.stack + ' ' + Object.getOwnPropertyNames(m).join(); });
+say('a reason', () => { const c = new AbortController(); c.abort(); return d(c.signal.reason, 'stack') + ' ' + Object.getOwnPropertyNames(c.signal.reason).join(); });
+say('AbortSignal.abort()', () => d(AbortSignal.abort().reason, 'stack'));
+say('an Error', () => d(new Error('x'), 'stack'));
+say('the same getter', () => { const a = Object.getOwnPropertyDescriptor(e, 'stack'), b = Object.getOwnPropertyDescriptor(new Error('x'), 'stack'); return a.get === b.get; });
+say('written', () => { e.stack = 5; return e.stack + ' ' + d(e, 'stack'); });
+say('captured', () => { const m = new DOMException('message', 'AbortError'); Error.captureStackTrace(m); return d(m, 'stack'); });
+say('a class of it', () => { class X extends DOMException { constructor() { super('m', 'n'); } } const x = new X(); return d(x, 'stack') + ' ' + x.name; });
+say('prepareStackTrace', () => { Error.prepareStackTrace = (er, s) => 'prepared ' + er.name + ' ' + s.length; let r; try { document.querySelector('::('); } catch (x) { r = x.stack; } delete Error.prepareStackTrace; return r; });
+say('stackTraceLimit', () => { const w = Error.stackTraceLimit; Error.stackTraceLimit = 0; let r; try { document.querySelector('::('); } catch (x) { r = JSON.stringify(x.stack); } Error.stackTraceLimit = w; return r; });
+say('deep', () => { function f(n) { return n ? f(n - 1) : document.querySelector('::('); } try { f(3); } catch (x) { return x.stack; } });
+Promise.reject(new DOMException('rejected', 'AbortError')).catch(x => console.log('caught', x));
+console.log('written', e);
+const m = new DOMException('message', 'AbortError'); console.log('made', m);
+const c = new AbortController(); c.abort(); console.log('reason', c.signal.reason);
+c.signal.addEventListener('abort', () => {}); try { c.signal.throwIfAborted(); } catch (x) { console.log('thrown again', x); }
+new Promise((r, j) => { document.querySelector('::('); }).catch(x => console.log('in a promise', x));
+</script>

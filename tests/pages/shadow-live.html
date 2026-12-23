@@ -1,7 +1,7 @@
-<!DOCTYPE html><meta charset=utf-8><title>Focus in shadow trees</title>
-<!-- shadow-focus.html: elements in shadow trees are connected, take the focus, are typed into and come in Tab's order; what
-     the document, each tree and the listeners see of it, each its own side of the tree; no host goes into its own tree.
-     With shadow-focus.actions: the keys. -->
+<!DOCTYPE html><meta charset=utf-8><title>Life in shadow trees</title>
+<!-- shadow-live.html: elements in shadow trees are connected, take the focus, are typed into and come in Tab's order; what
+     the document, each tree and the listeners see of it, each its own side of the tree; the scripts there run as their
+     host comes into the document; no host goes into its own tree. With shadow-live.actions: the keys. -->
 <style>input,button{width:90px}</style>
 <body><x-out id=one></x-out><p id=q tabindex=0>q</p><x-out id=two><b slot=s tabindex=0>slotted</b><i tabindex=0>nowhere</i></x-out><div id=out></div>
 <script>
@@ -30,7 +30,12 @@ log('a form there', [...s.getElementById('f').elements].map((e) => e.name).join(
 log('selectors', I.matches(':focus'), o.matches(':focus-within'), document.querySelector(':focus'));
 I.focus(); log('selectors', I.matches(':focus'), o.matches(':focus-within'), o.matches(':focus'), N(document.querySelector(':focus')), N(s.querySelector(':focus')));
 $('two').querySelector('i').focus(); show('one no slot takes'); $('two').querySelector('b').focus(); show('one a slot takes'); document.activeElement.blur();
-const c = document.createElement('script'); c.textContent = 'log("a script there ran", document.currentScript)'; s.append(c);
+const S = (t) => { const c = document.createElement('script'); c.textContent = t; return c; };
+s.append(S('log("a script there ran", document.currentScript)'));
+const h = document.createElement('div'), p = document.createElement('p'); h.attachShadow({ mode: 'open' }).append(S('log("in its tree", document.currentScript)'), p);
+p.attachShadow({ mode: 'open' }).append(S('log("two deep")')); p.append(S('log("a slotted one")')); h.append(S('log("its child", document.currentScript.localName)'));
+log('nothing ran yet'); $('out').append(h); log('all ran');
+h.remove(); $('out').append(h); log('and not again');
 const T = (n, f) => { try { f(); log(n, 'done'); } catch (e) { log(n, e.name + ': ' + e.message); } };
 T('a host into its tree', () => s.firstChild.append(o));
 T('its parent', () => s.append(document.body));

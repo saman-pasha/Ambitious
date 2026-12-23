@@ -13,7 +13,7 @@
 #   caret-keys.html: text typed at a field's caret and in the place of what is selected (src/script/caret.c),
 #     Backspace and Delete, the arrows, Home and End, with Shift, Control+a, a field Tab comes to, one reset, and
 #     one whose value a library watches with a property of its own, which a user's edit goes past;
-#   shadow-focus.html: focus in shadow trees, what the document, each tree and the listeners see of it, Tab's order
+#   shadow-live.html: focus in shadow trees, what the document, each tree and the listeners see of it, Tab's order
 #     through them, typing into a field there; what no host may be put into;
 #   validity.html: constraint validation (src/html/forms.c): each control's flags,
 #     willValidate and validationMessage, custom validity, checkValidity() and
@@ -71,7 +71,7 @@ same() {
   if cmp -s "$1" "$2"; then echo "the same $(wc -l < "$2" | tr -d ' ') lines"
   else diff "$1" "$2"; fi
 }
-for p in events keys caret-keys shadow-focus validity checked click-point; do
+for p in events keys caret-keys shadow-live validity checked click-point; do
   echo "-- the $p page's console after its actions, against Chromium's:"
   eval "set -- $(cat "$pages/$p.actions")"
   console "$@" script "$pages/$p.html" > "$work/c.txt"

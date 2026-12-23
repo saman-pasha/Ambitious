@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>forced breaks at the ends of inline elements</title>
+<!-- HTML 4.5.27 and CSS 2.1, 9.2.2 and 10.8: a br that an inline element ends in, with or without spaces, empty elements and the ends of others after it, makes no line after its own; the last part, random content (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 10px/12px monospace }
+.p1 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p1 i { font-size:20px;line-height:24px;font-style:normal }
+.p2 .s { display:flow-root;width:60px;margin:0 0 10px }
+.p2 i { font-style:normal }
+.p2 .f { float:left;width:9px;height:9px }
+.p2 .k { display:inline-block;width:8px;height:8px }
+</style></head><body>
+<!-- by hand -->
+<section class="p1">
+<div class="s" id="a1"><b id="b1">y<br>y<br></b></div>
+<div class="s" id="a2">y<br>y<br></div>
+<div class="s" id="a3"><b id="b3">y<br></b></div>
+<div class="s" id="a4"><b id="b4">y<br></b>
+</div>
+<div class="s" id="a5"><b id="b5">y<br></b> x</div>
+<div class="s" id="a6"><b id="b6"><u>y<br></u></b></div>
+<div class="s" id="a7"><b id="b7">y<br> </b></div>
+<div class="s" id="a8"><b style="padding:1px">y<br></b></div>
+<div class="s" id="a9"><b id="b9">y<br><i></i></b></div>
+<div class="s" id="a10"><b><br></b></div>
+</section>
+<!-- random content -->
+<section class="p2">
+<div class="s" id="Ra2" style="white-space:pre-line"><i><br></i></div>
+<div class="s" id="Ra6" style="white-space:pre-line">aa bb<p style="margin:2px 0">p</p><i><br>  </i></div>
+<div class="s" id="Ra7" style="text-align:center"><br></div>
+<div class="s" id="Ra9"><i id="Rb8" style="margin-right:3px"><br>x</i><i></i></div>
+<div class="s" id="Ra10" style="direction:rtl"><br></div>
+<div class="s" id="Ra13"><br><i id="Rb12" style="white-space:pre"> <br></i><i id="Rb13" style="margin-right:3px">yy</i><p style="margin:2px 0">p</p><i id="Rb14" style="border-left:2px solid"></i>aa bbz</div>
+<div class="s" id="Ra14"><br></div>
+<div class="s" id="Ra15"><br><br></div>
+<div class="s" id="Ra17"><i><span class="f"></span><i></i><br></i><br></div>
+<div class="s" id="Ra20" style="direction:rtl"><i style="padding:1px"><br></i></div>
+<div class="s" id="Ra21"><br>aa bb</div>
+<div class="s" id="Ra22" style="text-align:justify"><br>  <br></div>
+<div class="s" id="Ra23" style="white-space:pre-line"><i>  <span class="k"></span><br></i></div>
+<div class="s" id="Ra24"><i style="white-space:pre"><br></i></div>
+<div class="s" id="Ra25" style="white-space:pre-line"><br></div>
+<div class="s" id="Ra29" style="text-align:center">z<p style="margin:2px 0">p</p><i><i style="margin-right:3px"></i><br>  </i></div>
+<div class="s" id="Ra31" style="white-space:pre-line"><i id="Rb23" style="margin-right:3px">z<br></i><span class="k"></span></div>
+<div class="s" id="Ra33" style="white-space:pre-line"><br></div>
+<div class="s" id="Ra34" style="white-space:pre-line"><span class="k"></span><i style="padding:1px"><br>  </i></div>
+<div class="s" id="Ra37">yy<i style="padding:1px"><br></i></div>
+<div class="s" id="Ra38" style="text-align:justify"><i></i><i style="padding:1px"><br></i>  </div>
+<div class="s" id="Ra39"><br><i></i><p style="margin:2px 0">p</p><i style="border-left:2px solid"><br><i style="white-space:pre"><br><br></i></i><i style="padding:1px"><i id="Rb36"><i id="Rb37" style="border-left:2px solid">z<span class="f"></span></i></i>z</i></div>
+<div class="s" id="Ra40" style="text-align:justify"><br></div>
+<div class="s" id="Ra42"><i><i></i><i><br><span class="k"></span></i></i></div>
+<div class="s" id="Ra47" style="text-align:center">aa bb<p style="margin:2px 0">p</p><br>x</div>
+<div class="s" id="Ra49"><p style="margin:2px 0">p</p><br>z</div>
+<div class="s" id="Ra52" style="white-space:pre-line"><i></i><br></div>
+<div class="s" id="Ra53"><br> aa bb</div>
+<div class="s" id="Ra55"><br>  <p style="margin:2px 0">p</p>
+<i id="Rb47" style="margin-right:3px"><br>yy</i></div>
+<div class="s" id="Ra56"><i></i><p style="margin:2px 0">p</p><i style="margin-right:3px"> </i><br></div>
+<div class="s" id="Ra57" style="direction:rtl">x<p style="margin:2px 0">p</p>x<br></div>
+<div class="s" id="Ra60">x<br><i><i style="white-space:pre"><br></i></i></div>
+<div class="s" id="Ra61"><br></div>
+<div class="s" id="Ra63">aa bb<br></div>
+<div class="s" id="Ra67">yy<i id="Rb64">zz<br></i></div>
+<div class="s" id="Ra69"><br>x<span class="k"></span><p style="margin:2px 0">p</p>  </div>
+<div class="s" id="Ra70"> <p style="margin:2px 0">p</p><br></div>
+<div class="s" id="Ra71"><i> </i><br><p style="margin:2px 0">p</p>x<i><br><br></i></div>
+<div class="s" id="Ra72"><br>x<p style="margin:2px 0">p</p></div>
+<div class="s" id="Ra73"><i id="Rb67" style="margin-right:3px"><br>yy</i>
+</div>
+<div class="s" id="Ra75"><br> </div>
+<div class="s" id="Ra77"><br></div>
+<div class="s" id="Ra78" style="text-align:justify"><br>z<p style="margin:2px 0">p</p></div>
+<div class="s" id="Ra79" style="text-align:center">aa bb<br><br></div>
+<div class="s" id="Ra80" style="white-space:pre-line">aa bbx<p style="margin:2px 0">p</p><br></div>
+<div class="s" id="Ra81" style="white-space:pre-line">x<i style="padding:1px"><br></i><i><br><i></i></i><p style="margin:2px 0">p</p> <br></div>
+<div class="s" id="Ra82" style="white-space:pre-line"><i><br> <i style="margin-right:3px"><i>  </i></i></i></div>
+<div class="s" id="Ra84">z  <br></div>
+<div class="s" id="Ra86" style="text-align:center"><br><br><p style="margin:2px 0">p</p>x<br></div>
+<div class="s" id="Ra89" style="text-align:center"><br></div>
+<div class="s" id="Ra92" style="text-align:center"><br></div>
+<div class="s" id="Ra98" style="white-space:pre-line"><br></div>
+<div class="s" id="Ra102" style="direction:rtl">aa bb<br></div>
+<div class="s" id="Ra111">    <br></div>
+<div class="s" id="Ra112">x<br></div>
+<div class="s" id="Ra113"><br></div>
+<div class="s" id="Ra115" style="white-space:pre-line"><br></div>
+<div class="s" id="Ra119" style="direction:rtl">x<i id="Rb83" style="margin-right:3px"><br><i id="Rb84" style="border-left:2px solid"> <br></i></i></div>
+<div class="s" id="Ra125">aa bb<i style="padding:1px">yy<i style="white-space:pre"><br></i></i><br></div>
+<div class="s" id="Ra128"><i style="white-space:pre"><br><br></i><br></div>
+<div class="s" id="Ra129">
+<i><br>z<i style="padding:1px">x<i style="margin-right:3px"><br><br></i></i></i><p style="margin:2px 0">p</p>yy<span class="f"></span></div>
+<div class="s" id="Ra131" style="direction:rtl">z<span class="f"></span><p style="margin:2px 0">p</p><i id="Rb92">z<br></i></div>
+<div class="s" id="Ra140" style="text-align:justify"><br><br><p style="margin:2px 0">p</p><br><span class="f"></span><span class="f"></span></div>
+<div class="s" id="Ra141" style="direction:rtl"><br>    <p style="margin:2px 0">p</p>yy
+</div>
+<div class="s" id="Ra144" style="text-align:justify"><br>yy</div>
+<div class="s" id="Ra145"><br><i><br></i></div>
+<div class="s" id="Ra147" style="direction:rtl"><br></div>
+<div class="s" id="Ra148"><br>aa bb<br></div>
+<div class="s" id="Ra149" style="text-align:justify"><br>x
+</div>
+<div class="s" id="Ra151"><br></div>
+<div class="s" id="Ra154"><i style="white-space:pre"><i style="margin-right:3px"><br><i><br></i><br></i></i><br></div>
+<div class="s" id="Ra159"><p style="margin:2px 0">p</p><br></div>
+<div class="s" id="Ra160">z <br><p style="margin:2px 0">p</p>yy</div>
+<div class="s" id="Ra168" style="direction:rtl"><span class="f"></span>aa bb<i id="Rb117" style="margin-right:3px">aa bbz
+</i><p style="margin:2px 0">p</p><i id="Rb118">aa bb  </i><i style="margin-right:3px"><br><i style="white-space:pre"><br><br></i></i></div>
+<div class="s" id="Ra170" style="text-align:center">aa bbx<p style="margin:2px 0">p</p><i></i><i style="padding:1px">z<br>z</i></div>
+<div class="s" id="Ra171"><br></div>
+<div class="s" id="Ra172" style="text-align:justify"><i id="Rb123" style="white-space:pre"><br>aa bb</i><br></div>
+<div class="s" id="Ra175" style="white-space:pre-line"><br><p style="margin:2px 0">p</p><br></div>
+<div class="s" id="Ra178">z<br><p style="margin:2px 0">p</p></div>
+<div class="s" id="Ra180"><i><br><i id="Rb128" style="margin-right:3px">yy</i><i style="padding:1px"></i></i></div>
+<div class="s" id="Ra181"><i id="Rb134" style="margin-right:3px">  yy</i><i style="padding:1px">x<br></i>x<p style="margin:2px 0">p</p> z</div>
+<div class="s" id="Ra183" style="direction:rtl"><i style="padding:1px">yy<br><i><i style="margin-right:3px"><br><br></i><i style="padding:1px"></i><br></i></i></div>
+<div class="s" id="Ra189"><br>aa bb</div>
+<div class="s" id="Ra191"><i><br><br></i>yy</div>
+<div class="s" id="Ra194" style="direction:rtl"><br><br><span class="k"></span><p style="margin:2px 0">p</p></div>
+<div class="s" id="Ra196" style="text-align:center"><br><br></div>
+<div class="s" id="Ra197" style="text-align:center">yy<br><br></div>
+<div class="s" id="Ra200"><br><i> </i></div>
+<div class="s" id="Ra207">yy<br><p style="margin:2px 0">p</p><br><br></div>
+<div class="s" id="Ra214" style="text-align:center"><i></i><br><br></div>
+<div class="s" id="Ra215"><br><i style="margin-right:3px"><i><br>  </i></i> </div>
+<div class="s" id="Ra216"><i><i style="border-left:2px solid"><br><br></i></i></div>
+<div class="s" id="Ra219"> <i> <br></i></div>
+<div class="s" id="Ra221" style="text-align:center"><br><i>z  </i></div>
+<div class="s" id="Ra222"><br>yy<br></div>
+<div class="s" id="Ra223" style="text-align:center">x<i style="margin-right:3px"><br><i><br><br><i style="margin-right:3px"><br></i></i></i>z</div>
+<div class="s" id="Ra225" style="white-space:pre-line"><br><i><i></i></i></div>
+<div class="s" id="Ra226" style="white-space:pre-line"><br><i><i><br>
+</i><br></i>yy</div>
+<div class="s" id="Ra229"><i id="Rb169"> xyy</i><br></div>
+<div class="s" id="Ra230"><i id="Rb170" style="border-left:2px solid"><br> </i>z</div>
+<div class="s" id="Ra233" style="direction:rtl"><br>   </div>
+<div class="s" id="Ra235"><i><br></i><i style="white-space:pre">
+</i></div>
+<div class="s" id="Ra238"><i style="padding:1px">z</i><i id="Rb174" style="border-left:2px solid"><i style="margin-right:3px"><br></i></i>yy</div>
+<div class="s" id="Ra240" style="text-align:center"><br></div>
+<div class="s" id="Ra242">aa bb<i></i><br></div>
+<div class="s" id="Ra245" style="direction:rtl">z<p style="margin:2px 0">p</p><br><br>z</div>
+<div class="s" id="Ra251"><br><i style="margin-right:3px"><br><i><i style="white-space:pre"><br><span class="f"></span><br></i></i><br></i>
+</div>
+<div class="s" id="Ra255"><br><i style="padding:1px">  z
+</i></div>
+<div class="s" id="Ra258" style="white-space:pre-line"><i id="Rb188" style="border-left:2px solid"></i><br><p style="margin:2px 0">p</p>x<br></div>
+<div class="s" id="Ra262"><span class="k"></span><br></div>
+<div class="s" id="Ra263"><br></div>
+<div class="s" id="Ra265" style="direction:rtl"><i><i><br>  yy</i><i style="padding:1px">yyx<br></i>  </i>z  <p style="margin:2px 0">p</p></div>
+<div class="s" id="Ra266" style="white-space:pre-line"> <br></div>
+<div class="s" id="Ra268"><i id="Rb195" style="white-space:pre">  </i> <p style="margin:2px 0">p</p><i><br></i></div>
+<div class="s" id="Ra269"><br></div>
+<div class="s" id="Ra270"><br></div>
+<div class="s" id="Ra274">z<br></div>
+<div class="s" id="Ra276"><i id="Rb199" style="margin-right:3px"><i id="Rb200" style="border-left:2px solid"><br></i></i></div>
+<div class="s" id="Ra280"><br> </div>
+<div class="s" id="Ra283" style="text-align:center"><br></div>
+</section>
+</body></html>
