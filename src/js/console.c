@@ -477,7 +477,8 @@ jv js_console_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t ar
     case JCON_CREATETASK: {
         /* a task: its function run, which holds the task it is of */
         if (!jv_is_str(a0) || !vm->strs[jv_idx(a0)].len) return js_throw_msg(vm, vm->error_proto, "First argument must be a non-empty string.");
-        uint32_t t = js_obj_new(vm, JK_PLAIN, js_obj_new(vm, JK_PLAIN, vm->object_proto)), run = js_atom_ascii(vm, "run");
+        uint32_t p = js_obj_new(vm, JK_PLAIN, vm->object_proto), t = js_obj_new(vm, JK_PLAIN, p), run = js_atom_ascii(vm, "run");
+        js_define(vm, p, A_CONSTRUCTOR, jv_obj(js_native_new(vm, first + JCON_TASK, A_EMPTY, 0)), JS_SHAPE_HIDDEN);
         uint32_t f = js_native_new(vm, first + JCON_RUN, run, 0);
         vm->objs[f].x = jv_obj(t);
         js_define(vm, t, run, jv_obj(f), 0);
@@ -491,7 +492,7 @@ jv js_console_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t ar
     /* the sizes Chromium tells a page: in steps, and the heap's limit of a machine of 16 GB */
     case JCON_TOTAL: case JCON_USED: return jv_num(10000000);
     case JCON_LIMIT: return jv_num(3760000000.0);
-    default: return JV_UNDEF;           /* profile, profileEnd, timeStamp, memory set: nothing of theirs is shown */
+    default: return JV_UNDEF;           /* profile, profileEnd, timeStamp, memory set, a task's class: nothing of theirs is shown */
     }
 }
 
