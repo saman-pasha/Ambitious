@@ -105,24 +105,6 @@ jv js_iter_with(js_vm *vm, jv v, jv f) {
     return jv_obj(r);
 }
 
-/* an iterator over array arr's values as an interface's entries(), keys() and values() give a script one (Web IDL's default
-   iterator objects): its prototype, one for each name ("Headers Iterator"), has the arrays' next and the name */
-jv js_iter_object(js_vm *vm, uint32_t arr, const char *name) {
-    uint32_t key = js_atom_ascii(vm, name), fl = 0;
-    jv p = JV_UNDEF;
-    if (!vm->iter_protos) vm->iter_protos = js_obj_new(vm, JK_PLAIN, 0);
-    if (!js_get_own(vm, vm->iter_protos, key, &p, &fl)) {
-        p = jv_obj(js_obj_new(vm, JK_PLAIN, vm->iterator_proto));
-        js_define(vm, jv_idx(p), A_NEXT, vm->ways[JW_NEXT].fn, 0);
-        js_define(vm, jv_idx(p), JS_SYM_KEY | JSYM_TO_STRING_TAG, jv_str(key), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
-        js_define(vm, vm->iter_protos, key, p, 0);
-    }
-    uint32_t it = js_iter_new(vm, arr, JI_ARRAY);
-    js_set_proto(vm, it, jv_idx(p));
-    vm->objs[it].x = JV_TRUE;            /* (its results' done before their value) */
-    return jv_obj(it);
-}
-
 /* ---- the built-ins that read an iterable, each value used as it comes ---- */
 
 /* what was thrown while a value was used: the iterator closed, the error kept */

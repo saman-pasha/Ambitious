@@ -994,11 +994,34 @@ static int px_ordinary_set(js_vm *vm, uint32_t o, uint32_t key, jv v, jv receive
     return px_define_desc(vm, r, key, &nd) > 0;
 }
 
+int js_own_turn(js_vm *vm, uint32_t so, uint32_t key, jv *v) {
+    uint32_t k = vm->objs[so].kind, i = 0;
+    if (vm->objs[so].flags & JO_EXOTIC) { *v = js_get(vm, jv_obj(so), key); return vm->throwing ? -1 : 1; }
+    if (k == JK_ARRAY && js_atom_index(vm, key, &i) && i < vm->objs[so].b && vm->slots[vm->objs[so].a + i] != JV_HOLE) {
+        *v = vm->slots[vm->objs[so].a + i];
+        return 1;
+    }
+    if (k == JK_PLAIN) {
+        uint32_t e = js_shape_find(vm, vm->objs[so].shape, key), fl = e ? vm->shapes[e].flags : JS_SHAPE_HIDDEN;
+        if (fl & JS_SHAPE_HIDDEN) return 0;
+        *v = vm->slots[vm->objs[so].slots + vm->shapes[e].slot];
+        if (*v == JV_HOLE) return 0;
+        if (!(fl & JS_SHAPE_ACCESSOR) && !jv_is_lazy(*v)) return 1;
+    } else {
+        px_desc d;
+        int h = px_own(vm, so, key, &d);
+        if (h < 0) return -1;
+        if (!h || !d.enumerable) return 0;
+    }
+    *v = js_get(vm, jv_obj(so), key);
+    return vm->throwing ? -1 : 1;
+}
+
 /* CopyDataProperties (ECMA-262 7.3.25) and Object.assign's loop: so's own enumerable keys, its strings' then its
    symbols' (each in the order it has them), each read and put on target, defined (spread, rest) or set (assign: a
    refusal a TypeError). A proxy's keys are its ownKeys trap's, asked once, each then asked for its descriptor and,
-   enumerable, read, in turn, as V8 asks them */
-int js_copy_own(js_vm *vm, uint32_t target, uint32_t so, int set) {
+   enumerable, read, in turn, as V8 asks them; skip's own (a rest pattern's keys before it) are not asked for */
+int js_copy_own(js_vm *vm, uint32_t target, uint32_t so, int set, uint32_t skip) {
     uint32_t keys = js_array_new(vm, 0);
     int proxy = vm->objs[so].kind == JK_PROXY;
     if (proxy) js_proxy_own_keys(vm, so, 1, 1, 0, keys);
@@ -1017,15 +1040,13 @@ int js_copy_own(js_vm *vm, uint32_t target, uint32_t so, int set) {
     if (vm->throwing) return 0;
     for (uint32_t i = 0; i < vm->objs[keys].b && !vm->throwing; i++) {
         jv k = js_array_get(vm, keys, i);
-        uint32_t key = px_key_of(vm, k);
-        if (proxy) {
-            px_desc d;
-            int h = px_own(vm, so, key, &d);
-            if (h < 0) return 0;
-            if (!h || !d.enumerable) continue;
-        }
-        jv v = js_get(vm, jv_obj(so), key);
-        if (vm->throwing) return 0;
+        uint32_t key = px_key_of(vm, k), fl = 0;
+        int there = 0;
+        if (skip && js_shape_entry(vm, skip, key, &fl, &there) && there) continue;
+        jv v = JV_UNDEF;
+        int h = js_own_turn(vm, so, key, &v);
+        if (h < 0) return 0;
+        if (!h) continue;
         if (set) {
             if (!js_set_throw(vm, jv_obj(target), k, v)) return 0;
         } else js_define(vm, target, key, v, 0);

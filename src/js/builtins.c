@@ -65,7 +65,7 @@ enum {
     N_PR_THUNK_VALUE, N_PR_THUNK_THROW, N_PR_RESOLVE, N_PR_REJECT, N_PR_ALL, N_PR_ALLSETTLED, N_PR_RACE, N_PR_ANY,
     N_PR_ELEM_OK, N_PR_ELEM_ERR, N_AGGREGATE_ERROR, N_SP_ITER, N_SP_MATCHALL,
     N_OBJ_HASOWN, N_OBJ_ISEXT, N_OBJ_ISSEALED, N_OBJ_GETOWNDESCS, N_OBJ_GROUPBY, N_MAP_GROUPBY,
-    N_PR_WITHRESOLVERS, N_PR_CAP_EXEC, N_SPECIES, N_THROW_TE, N_OP_PROTO_GET, N_OP_PROTO_SET,
+    N_PR_WITHRESOLVERS, N_PR_CAP_EXEC, N_SPECIES, N_THROW_TE, N_FN_PROP_GET, N_FN_PROP_SET, N_OP_PROTO_GET, N_OP_PROTO_SET,
     N_MIT_NEXT, N_SIT_NEXT, N_STIT_NEXT, N_RSIT_NEXT, N_SP_VALUEOF,
     N_ENCODE_URI, N_ENCODE_URIC, N_DECODE_URI, N_DECODE_URIC, N_ESCAPE, N_UNESCAPE, N_URI_ERROR,
     N_AP_TOREVERSED, N_AP_TOSORTED, N_AP_TOSPLICED, N_AP_WITH, N_AP_TOLOCALE, N_SP_ISWELLFORMED, N_SP_TOWELLFORMED,
@@ -1577,13 +1577,14 @@ static jv make_error(js_vm *vm, uint32_t proto, uint32_t args, uint32_t argc, jv
 static jv obj_keys_like(js_vm *vm, jv o, int which) {
     jv ov = js_to_object(vm, o);
     if (vm->throwing) return JV_HOLE;
-    uint32_t keys = js_array_new(vm, 0);
-    js_own_keys(vm, jv_idx(ov), 1, keys);
-    if (which == 0) return jv_obj(keys);
+    uint32_t keys = js_array_new(vm, 0), oi = jv_idx(ov);
+    if (which && vm->objs[oi].kind == JK_PROXY) js_proxy_own_keys(vm, oi, 1, 0, 0, keys);      /* (what each is, in its turn) */
+    else js_own_keys(vm, oi, 1, keys);
+    if (which == 0 || vm->throwing) return jv_obj(keys);
     uint32_t out = js_array_new(vm, 0);
     for (uint32_t i = 0; i < vm->objs[keys].b && !vm->throwing; i++) {
-        jv k = js_array_get(vm, keys, i);
-        jv v = js_get(vm, ov, js_atom(vm, jv_idx(k)));
+        jv k = js_array_get(vm, keys, i), v = JV_UNDEF;
+        if (js_own_turn(vm, oi, js_atom(vm, jv_idx(k)), &v) <= 0) continue;
         if (which == 1) js_array_push(vm, out, v);
         else {
             uint32_t pair = js_array_new(vm, 0);
@@ -3068,6 +3069,12 @@ static jv ga_copy_within(js_vm *vm, jv o, uint32_t args, uint32_t argc) {
     return o;
 }
 
+/* what %ThrowTypeError% throws */
+static jv throw_restricted(js_vm *vm) {
+    return js_throw_msg(vm, vm->type_error_proto,
+                        "'caller', 'callee', and 'arguments' properties may not be accessed on strict mode functions or the arguments objects for calls to them");
+}
+
 jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt) {
     jv a0 = arg(vm, args, argc, 0), a1 = arg(vm, args, argc, 1);
     /* (an Array.prototype method's receiver undefined or null: each case's first test,
@@ -3510,7 +3517,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
             jv so = js_to_object(vm, src);
             if (vm->throwing) return JV_HOLE;
             /* Set(to, key, value, true) for each own enumerable key, symbols' too: a refusal a TypeError */
-            if (!js_copy_own(vm, jv_idx(t), jv_idx(so), 1)) return JV_HOLE;
+            if (!js_copy_own(vm, jv_idx(t), jv_idx(so), 1, 0)) return JV_HOLE;
         }
         return vm->throwing ? JV_HOLE : t;
     }
@@ -3539,9 +3546,12 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         return a0;
     }
     /* %ThrowTypeError% */
-    case N_THROW_TE:
-        return js_throw_msg(vm, vm->type_error_proto,
-                            "'caller', 'callee', and 'arguments' properties may not be accessed on strict mode functions or the arguments objects for calls to them");
+    /* a page's Function.prototype.arguments and caller (its x: true), to read and to set, which sets nothing */
+    case N_FN_PROP_GET: case N_FN_PROP_SET: {
+        jv r = js_fn_restricted(vm, thisv, vm->objs[jv_idx(callee)].x == JV_TRUE ? A_CALLER : A_ARGUMENTS);
+        return r == JV_HOLE ? throw_restricted(vm) : id == N_FN_PROP_GET ? r : JV_UNDEF;
+    }
+    case N_THROW_TE: return throw_restricted(vm);
     /* Object.prototype.__proto__ (ECMA-262 B.2.2.1) */
     case N_OP_PROTO_GET: {
         jv o = js_to_object(vm, thisv);
@@ -5031,12 +5041,6 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         jv v = JV_UNDEF;
         int more = js_iter_step(vm, jv_idx(thisv), &v);
         if (vm->throwing) return JV_HOLE;
-        if (fam == 0 && vm->objs[jv_idx(thisv)].x == JV_TRUE) {      /* an interface's iterator (js_iter_object) */
-            uint32_t r = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-            js_define(vm, r, A_DONE, jv_bool(!more), 0);
-            js_define(vm, r, A_VALUE, v, 0);
-            return jv_obj(r);
-        }
         return iter_result(vm, more ? v : JV_UNDEF, !more);
     }
     case N_NONE: return JV_UNDEF;        /* Function.prototype */
@@ -5134,9 +5138,12 @@ void js_builtins_init(js_vm *vm) {
     vm->throw_te = js_native_new(vm, N_THROW_TE, A_EMPTY, 0);
     vm->objs[vm->throw_te].flags &= (uint16_t)~JO_EXTENSIBLE;
     vm->objs[vm->throw_te].flags |= JO_SEALED;   /* its length and name not configurable: it is frozen (ECMA-262 10.2.4.1) */
-    /* Function.prototype's arguments and caller (AddRestrictedFunctionProperties): %ThrowTypeError% to get and set */
-    js_define_accessor(vm, vm->function_proto, A_ARGUMENTS, jv_obj(vm->throw_te), jv_obj(vm->throw_te), JS_SHAPE_HIDDEN);
-    js_define_accessor(vm, vm->function_proto, A_CALLER, jv_obj(vm->throw_te), jv_obj(vm->throw_te), JS_SHAPE_HIDDEN);
+    /* Function.prototype's arguments and caller (AddRestrictedFunctionProperties): %ThrowTypeError% to get and set (a page's
+       below, after its functions) */
+    if (!vm->host) {
+        js_define_accessor(vm, vm->function_proto, A_ARGUMENTS, jv_obj(vm->throw_te), jv_obj(vm->throw_te), JS_SHAPE_HIDDEN);
+        js_define_accessor(vm, vm->function_proto, A_CALLER, jv_obj(vm->throw_te), jv_obj(vm->throw_te), JS_SHAPE_HIDDEN);
+    }
     defn(vm, op, "hasOwnProperty", N_OP_HASOWN, 1);
     defn(vm, op, "toString", N_OP_TOSTRING, 0);
     defn(vm, op, "toLocaleString", N_OP_TOLOCALE, 0);
@@ -5170,6 +5177,11 @@ void js_builtins_init(js_vm *vm) {
     defn(vm, fp, "bind", N_FP_BIND, 1);
     defn(vm, fp, "call", N_FP_CALL, 1);
     defn(vm, fp, "toString", N_FP_TOSTRING, 0);
+    for (int i = 0; vm->host && i < 2; i++) {
+        uint32_t nm = i ? A_CALLER : A_ARGUMENTS, g = js_native_new(vm, N_FN_PROP_GET, nm, 0), s = js_native_new(vm, N_FN_PROP_SET, nm, 1);
+        vm->objs[g].x = vm->objs[s].x = jv_bool(i);
+        js_define_accessor(vm, fp, nm, jv_obj(g), jv_obj(s), JS_SHAPE_HIDDEN);
+    }
     vm->call_fns[0] = jv_idx(js_get(vm, jv_obj(fp), js_atom_ascii(vm, "call")));
     vm->call_fns[1] = jv_idx(js_get(vm, jv_obj(fp), js_atom_ascii(vm, "apply")));
     vm->has_instance_fn = js_native_new(vm, N_FP_HASINSTANCE, js_atom_ascii(vm, "[Symbol.hasInstance]"), 1);

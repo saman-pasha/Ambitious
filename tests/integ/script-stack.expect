@@ -8,5 +8,7 @@ the same 152 lines
 the same 171 lines
 -- the stack-dom page's console, against Chromium's:
 the same 32 lines
+-- the stack-objects page's console, against Chromium's:
+the same 59 lines
 -- the uncaught errors' stacks, as the reasoner has them:
 E = se(1,14,0), R = sr(1,24,0), S = '    at cb (stack-places.html:46:42)\n    at Array.forEach (<anonymous>)\n    at stack-places.html:46:13'
