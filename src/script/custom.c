@@ -128,17 +128,9 @@ static uint32_t sc_iface_of(const char *s, size_t n) {
     return i ? i : sc_valid_name(s, n) ? IDL_HTMLElement : IDL_HTMLUnknownElement;
 }
 /* the shadow root x is the root of (its record's place), 0 when x is none */
-static uint32_t sc_shadow_of_root(const dom_document *d, uint32_t x) {
-    if (!x || d->node[x].kind != DOM_NODE_KIND_FRAGMENT || !d->node[x].host) return 0;
-    for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].root == x) return s;
-    return 0;
-}
+static uint32_t sc_shadow_of_root(const dom_document *d, uint32_t x) { return dom_shadow_of(d, x); }
 /* the shadow root an element hosts (its record's place), 0 for none */
-static uint32_t sc_shadow_of_host(const dom_document *d, uint32_t x) {
-    if (!x || !d->node[x].shadow) return 0;
-    for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].host == x) return s;
-    return 0;
-}
+static uint32_t sc_shadow_of_host(const dom_document *d, uint32_t x) { return x ? dom_shadow_of(d, d->node[x].shadow) : 0; }
 uint32_t script_shadow_host(const dom_document *d, uint32_t x) {
     uint32_t s = sc_shadow_of_root(d, x);
     return s ? d->shadow[s].host : 0;
@@ -1018,120 +1010,49 @@ static void sc_assigned(const dom_document *d, uint32_t slot, int flatten, int e
 }
 
 /* ---- slotchange (DOM 4.2.2.5, signal a slot change) ----
-   The slots' assigned nodes are looked at again at the end of each call into the host that changed the
-   document: each slot whose nodes are not as they were is signalled, in the order the call's changes
-   reach them -- a node's slot attribute changed, its old slot before its new; a node inserted into a host
-   or taken from one, its slot -- the others of a tree in its order; once each until its event is fired,
-   in the observers' microtask (src/script/observe.c), after their callbacks. */
-/* the current assignment of every slot that has nodes assigned: a slot, its generation, the count, the
-   nodes, in out */
-static void sc_slots_now(const dom_document *d, vector<uint32_t> *out) {
-    clear(*out);
-    for (uint32_t x = 1; x < d->node_len; x++) {
-        if (!d->node[x].live || !d->node[x].assigned_first) continue;
-        push(*out, x);
-        push(*out, d->node[x].gen);
-        size_t at_count = len(*out);
-        push(*out, 0u);
-        uint32_t n = 0;
-        for (uint32_t c = d->node[x].assigned_first; c && n < d->node_len; c = d->node[c].assigned_next, n++) push(*out, c);
-        (*out)[at_count] = n;
-    }
-}
-/* the slot's nodes in a record made by sc_slots_now: the place of its count, or ~0 for none */
-static size_t sc_slots_find(const vector<uint32_t> *v, uint32_t slot, uint32_t gen) {
-    for (size_t i = 0; i + 2 < len(*v); i += 3 + at(*v, i + 2))
-        if (at(*v, i) == slot && at(*v, i + 1) == gen) return i + 2;
-    return ~(size_t)0;
-}
-static int sc_slots_same(const vector<uint32_t> *a, const vector<uint32_t> *b, uint32_t slot, uint32_t gen) {
-    size_t ia = sc_slots_find(a, slot, gen), ib = sc_slots_find(b, slot, gen);
-    if (ia == ~(size_t)0 || ib == ~(size_t)0) return ia == ib;
-    uint32_t n = at(*a, ia);
-    if (n != at(*b, ib)) return 0;
-    for (uint32_t k = 1; k <= n; k++) if (at(*a, ia + k) != at(*b, ib + k)) return 0;
-    return 1;
-}
-/* the slot x was assigned to in a record (0 for none) */
-static uint32_t sc_slots_of(const vector<uint32_t> *v, uint32_t x) {
-    for (size_t i = 0; i + 2 < len(*v); i += 3 + at(*v, i + 2))
-        for (uint32_t k = 0; k < at(*v, i + 2); k++) if (at(*v, i + 3 + k) == x) return at(*v, i);
-    return 0;
-}
-/* the slot sl signalled, when its nodes changed (or force: its fallback did, while none is assigned it)
-   and it is not signalled already */
-static void sc_signal(struct js_host *h, const dom_document *d, const vector<uint32_t> *now, uint32_t sl, int force) {
-    if (!sl || sl >= d->node_len || !d->node[sl].live) return;
-    if (!force && sc_slots_same(&h->sl_was, now, sl, d->node[sl].gen)) return;
-    for (size_t i = 0; i + 1 < len(h->sl_sig); i += 2) if (h->sl_sig[i] == sl && h->sl_sig[i + 1] == d->node[sl].gen) return;
-    push(h->sl_sig, sl);
-    push(h->sl_sig, d->node[sl].gen);
-}
+   The DOM keeps each slot's assigned nodes as the document changes, and tells in its log each slot whose nodes, or whose
+   fallback while it has none, changed (signal_slot, src/dom/dom.c). They are taken from there at the end of each call into
+   the host and of each of the parser's steps, each once until its event is fired, in the observers' microtask
+   (src/script/observe.c), after their callbacks. */
 void script_slots_check(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
-    if (!h->sl_on || h->sl_rev == (uint32_t)dom_revision(d)) return;
-    dom_flatten(d);
-    vector<uint32_t> now;
-    sc_slots_now(d, &now);
-    size_t before = len(h->sl_sig);
-    /* the call's changes in their order: the slots each reaches first. The elements the call made (an
-       innerHTML's), which had their children before they were in a tree, are no slots whose fallback changed */
-    uint32_t slot_atom = names_find(d, "slot", 4);
-    vector<uint32_t> made;
-    for (size_t i = h->sl_pos; i < d->mutation_len; i++)
-        if (d->mutation[i].op == DOM_OP_CREATE_ELEMENT || d->mutation[i].op == DOM_OP_CREATE_ELEMENT_NS) push(made, d->mutation[i].target);
-    for (size_t i = h->sl_pos; i < d->mutation_len; i++) {
-        dom_mutation e = d->mutation[i];
-        uint32_t x = e.target, c = e.other;
-        if (x >= d->node_len || !d->node[x].live) continue;
-        if ((e.op == DOM_OP_SET_ATTRIBUTE || e.op == DOM_OP_REMOVE_ATTRIBUTE) && e.detail && e.detail < d->detail_len && d->detail[e.detail].name == slot_atom) {
-            sc_signal(h, d, &now, sc_slots_of(&h->sl_was, x), 0);
-            sc_signal(h, d, &now, d->node[x].slot, 0);
-        } else if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE || e.op == DOM_OP_REMOVE_CHILD) {
-            int added = e.op != DOM_OP_REMOVE_CHILD;
-            if (d->node[x].shadow) sc_signal(h, d, &now, added ? (c < d->node_len && d->node[c].live ? d->node[c].slot : 0) : sc_slots_of(&h->sl_was, c), 0);
-            /* a child in or out of a slot no node is assigned to: its fallback changed (DOM 4.2.3, insert and remove) */
-            int fresh = 0;
-            for (size_t k = 0; k < len(made) && !fresh; k++) fresh = at(made, k) == x;
-            if (!fresh && !d->node[x].assigned_first && sc_tree_slot(d, x)) sc_signal(h, d, &now, x, 1);
-        }
+    if (d->shadow_len <= 1) return;
+    size_t had = len(h->sl_sig);
+    for (; h->sl_pos < d->mutation_len; h->sl_pos++) {
+        uint32_t sl = d->mutation[h->sl_pos].target;
+        if (d->mutation[h->sl_pos].op != DOM_OP_SIGNAL_SLOT || !d->node[sl].live) continue;
+        if (len(h->sl_mark) <= sl) resize(h->sl_mark, d->node_len, 0u);
+        if (h->sl_mark[sl] == d->node[sl].gen + 1) continue;
+        h->sl_mark[sl] = d->node[sl].gen + 1;
+        push(h->sl_sig, sl);
+        push(h->sl_sig, d->node[sl].gen);
     }
-    /* then every other slot whose nodes changed: those that have nodes now, those that had them */
-    for (size_t i = 0; i + 2 < len(now); i += 3 + at(now, i + 2)) sc_signal(h, d, &now, at(now, i), 0);
-    for (size_t i = 0; i + 2 < len(h->sl_was); i += 3 + at(h->sl_was, i + 2))
-        if (at(h->sl_was, i) < d->node_len && d->node[at(h->sl_was, i)].gen == at(h->sl_was, i + 1)) sc_signal(h, d, &now, at(h->sl_was, i), 0);
-    swap(&h->sl_was, &now);
-    h->sl_rev = (uint32_t)dom_revision(d);
-    h->sl_pos = (uint32_t)d->mutation_len;
+    dom_flatten(d);
     /* the observers' microtask, which fires them, queued once */
-    if (len(h->sl_sig) > before && !h->mo_queued && h->mo_fn) {
+    if (len(h->sl_sig) > had && !h->mo_queued && h->mo_fn) {
         h->mo_queued = 1;
         js_job_push(vm, JOB_CALL, 0, jv_obj(h->mo_fn), JV_UNDEF, JV_UNDEF);
     }
 }
+/* ... each fired, when anything on the page has ever listened for one: a change made by then tells a slot again only when
+   its own was fired */
 void script_slots_fire(js_vm *vm) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     vector<uint32_t> sig;
     swap(&sig, &h->sl_sig);
-    for (size_t i = 0; i + 1 < len(sig) && vm->throwing != 2; i += 2) {
+    for (size_t i = 0; i + 1 < len(sig); i += 2) {
         uint32_t sl = at(sig, i);
-        if (sl >= d->node_len || !d->node[sl].live || d->node[sl].gen != at(sig, i + 1)) continue;
+        h->sl_mark[sl] = 0;
+        if (!h->sl_heard || vm->throwing == 2 || !d->node[sl].live || d->node[sl].gen != at(sig, i + 1)) continue;
         sh_fire(vm, sl, "slotchange", EV_BUBBLES);
     }
 }
-/* the baseline: the slots' nodes as the parse left them, no change signalled */
-static void sc_slots_begin(js_vm *vm) {
-    struct js_host *h = vm->host;
-    dom_document *d = h->d;
-    h->sl_on = d->shadow_len > 1;
-    if (!h->sl_on) return;
-    dom_keep_details(d);
-    dom_flatten(d);
-    sc_slots_now(d, &h->sl_was);
-    h->sl_rev = (uint32_t)dom_revision(d);
-    h->sl_pos = (uint32_t)d->mutation_len;
+/* the slots' nodes as the parse left them, up to where the page's scripts begin: their changes are told from now on */
+void script_slots_begin(js_vm *vm) {
+    dom_flatten(vm->host->d);
+    vm->host->sl_pos = (uint32_t)vm->host->d->mutation_len;
 }
 /* an event's next node (DOM 4.2.10, get the parent): a slotted node's slot; a shadow root's
    host, unless the event is not composed and the root is its target's tree's */
@@ -1186,17 +1107,6 @@ static jv sc_attach_internals(js_vm *vm, uint32_t x) {
     k = sc_el(h, x);
     h->cels[k - 1].internals = o;
     return jv_obj(o);
-}
-/* slotchange looked for from now on */
-static void sc_slots_on(struct js_host *h) {
-    dom_document *d = h->d;
-    if (h->sl_on) return;
-    h->sl_on = 1;
-    dom_keep_details(d);
-    dom_flatten(d);
-    sc_slots_now(d, &h->sl_was);
-    h->sl_rev = (uint32_t)dom_revision(d);
-    h->sl_pos = (uint32_t)d->mutation_len;
 }
 /* attachShadow(options) (DOM 4.8): a root its markup declared, of the same mode, is the one given, emptied; the others
    of the options are not looked at then */
@@ -1254,7 +1164,6 @@ static jv sc_attach_shadow(js_vm *vm, uint32_t x, jv a0) {
         uint32_t root = d->shadow[s].root;
         while (d->node[root].first_child) sh_detach(d, d->node[root].first_child);
         dom_root_taken(d, root);
-        sc_slots_on(h);
         return sh_wrap(vm, root);
     }
     if (s) {
@@ -1264,7 +1173,6 @@ static jv sc_attach_shadow(js_vm *vm, uint32_t x, jv a0) {
     dom_node_h r = dom_attach_shadow(d, node_handle(d, x), open ? DOM_SHADOW_MODE_OPEN : DOM_SHADOW_MODE_CLOSED,
                                      manual ? DOM_SLOT_ASSIGNMENT_MANUAL : DOM_SLOT_ASSIGNMENT_NAMED, fv[1], fv[0], fv[2], 0);
     if (!r.index) return sh_status(vm, DOM_WRONG_KIND);
-    sc_slots_on(h);
     return sh_wrap(vm, r.index);
 }
 /* an element's custom states (HTML 4.13.7.5): a Set of its own kept on the CustomStateSet, which its members ask */
@@ -1411,8 +1319,18 @@ static jv sc_slot_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uint32_
         for (size_t k = 0; k < len(ns) && !seen; k++) seen = at(ns, k) == n;
         if (!seen) push(ns, n);
     }
+    /* the slot has them already: nothing. Else the slots that lose one to it are told, then it, each in a shadow tree
+       (Chromium's HTMLSlotElement::AssignInternal), whether the nodes are its host's children or not */
+    size_t k = 0;
+    uint32_t c = d->node[x].manual_first;
+    while (c && k < len(ns) && at(ns, k) == c) { c = d->node[c].manual_next; k++; }
+    if (!c && k == len(ns)) return JV_UNDEF;
+    vector<uint32_t> tell;
+    for (k = 0; k < len(ns); k++) if (d->node[at(ns, k)].manual && d->node[at(ns, k)].manual != x) push(tell, d->node[at(ns, k)].manual);
+    push(tell, x);
     dom_clear_slot(d, node_handle(d, x));
-    for (size_t k = 0; k < len(ns); k++) dom_assign_slot(d, node_handle(d, x), node_handle(d, at(ns, k)));
+    for (k = 0; k < len(ns); k++) dom_assign_slot(d, node_handle(d, x), node_handle(d, at(ns, k)));
+    for (k = 0; k < len(tell); k++) if (sc_tree_slot(d, at(tell, k))) dom_signal_slot(d, node_handle(d, at(tell, k)));
     return JV_UNDEF;
 }
 
@@ -1473,6 +1391,3 @@ void script_custom_roots(js_vm *vm, vector<jv> *out) {
     for (size_t i = 0; i < len(h->cels); i++) if (h->cels[i].internals) push(*out, jv_obj(h->cels[i].internals));
     for (size_t i = 0; i + 2 < len(h->cwait); i += 3) if (!h->cwait[i + 2] && h->cwait[i]) push(*out, jv_obj(h->cwait[i]));
 }
-
-/* the slots' nodes as the parse left them: slotchange from here */
-void script_custom_setup(js_vm *vm) { sc_slots_begin(vm); }

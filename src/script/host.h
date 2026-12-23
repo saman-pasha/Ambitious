@@ -262,7 +262,8 @@ void script_observe_setup(js_vm *vm);
 /* the DOM's log since it was last read made records for the observers it concerns */
 void script_observe_flush(js_vm *vm);
 /* ---- custom.c's: custom elements and shadow trees ---- */
-void script_custom_setup(js_vm *vm);
+/* the slots' assigned nodes found, before the page's first script runs */
+void script_slots_begin(js_vm *vm);
 /* the reactions (upgrades, lifecycle callbacks) to the DOM's changes since they were last read */
 void script_custom_flush(js_vm *vm);
 /* the parser makes the element x of a page whose scripts have defined names, to go under parent: its constructor and its

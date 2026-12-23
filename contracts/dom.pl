@@ -62,8 +62,8 @@ dom_contract(record(node, [
     %% accessibility walk (src/dom/dom.h): a host's shadow root; the slot a node is
     %% assigned to, a slot's assigned nodes in order (found again by flatten when the
     %% document has changed since: flat, the document node's, is the revision they were
-    %% found at, plus one); the slot a script assigned a node to, a slot's manually
-    %% assigned nodes in the order assign() gave them
+    %% found at, plus one; a shadow root's, its record's place); the slot a script assigned
+    %% a node to, a slot's manually assigned nodes in the order assign() gave them
     field(shadow,         ref(node)),
     field(slot,           ref(node)),
     field(assigned_first, ref(node)),
@@ -221,10 +221,10 @@ dom_contract(operation(attach_shadow, [param(host, handle(node)), param(mode, en
                                        param(clonable, bool), param(serializable, bool), param(declarative, bool)], handle(node),
     [pre(live(host), stale_handle), pre(kind_in(host, [element]), wrong_kind), pre(unset(host, shadow), has_shadow)],
     [creates(node)], [mutates])).
-%% the flat tree's assignment found again (DOM 4.2.2.3: each slot's assigned nodes, by
-%% name or as a script assigned them), when the document has changed since it was last
-%% found: what a walk of the flat tree reads (src/dom/dom.h). It changes no node of the
-%% tree, so it logs nothing
+%% the flat tree's assignment found (DOM 4.2.2.3: each slot's assigned nodes, by name or
+%% as a script assigned them): what a walk of the flat tree reads (src/dom/dom.h). It
+%% changes no node of the tree, so it logs nothing. Once found it is kept by the operations
+%% that change it, each at the cost of what it changes, and this finds it as it was left
 dom_contract(operation(flatten, [], status, [], [], [])).
 %% a node appended to a slot's manually assigned nodes, taken from the slot it was
 %% assigned to before (HTMLSlotElement's assign(), DOM 4.2.2.6), and a slot's manually
@@ -234,6 +234,14 @@ dom_contract(operation(assign_slot, [param(slot, handle(node)), param(node, hand
      pre(kind_in(node, [element, text]), wrong_kind)],
     [], [mutates])).
 dom_contract(operation(clear_slot, [param(slot, handle(node))], status,
+    [pre(live(slot), stale_handle), pre(kind_in(slot, [element]), wrong_kind)],
+    [], [mutates])).
+%% a slot told of a change of its assigned nodes, or of its fallback while none is assigned
+%% it (signal a slot change, DOM 4.2.2.5): in the log, where the script module finds it and
+%% fires slotchange. The operations that change a shadow tree, its host's children or their
+%% slot attributes tell the slots themselves, in the order Chromium tells them, once
+%% flatten has found the assignment
+dom_contract(operation(signal_slot, [param(slot, handle(node))], status,
     [pre(live(slot), stale_handle), pre(kind_in(slot, [element]), wrong_kind)],
     [], [mutates])).
 %% the details of each change kept from now on (its log entry's detail), for a reader

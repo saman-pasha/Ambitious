@@ -449,13 +449,12 @@ struct js_host {
     vector<uint32_t> remotes;
     vector<uint32_t> cseq;
     vector<uint32_t> xwins;
-    /* slots (src/script/custom.c): each slot's assigned nodes when they were last looked at (a slot, its
-       generation, their count, the nodes), the slots signalled whose slotchange is to be fired (NODEs, a
-       slot and its generation each); whether the document has a shadow root, the DOM's revision and its
-       log's length at the last look */
-    vector<uint32_t> sl_was;
+    /* slots (src/script/custom.c): those signalled whose slotchange is to be fired (NODEs, a slot and its
+       generation each) and, by node, whether it is one of them (its generation, plus one); how far the
+       DOM's log was looked through for them, and whether a listener for slotchange was ever added */
     vector<uint32_t> sl_sig;
-    uint32_t sl_on, sl_rev, sl_pos, sl_spare;
+    vector<uint32_t> sl_mark;
+    uint32_t sl_pos, sl_heard;
     /* the CSS Object Model (src/script/cssom.c): the page's sheets, rules and declarations as its
        scripts reach them (src/css/cssom.h says each field), their wrappers ROOTs while the page
        lives */

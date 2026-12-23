@@ -124,8 +124,16 @@ static uint32_t dom_detail_add(dom_document *d, uint32_t prev, uint32_t next, ui
     return h.index;
 }
 #define DOM_DETAIL(d, prev, next, name, ns, old, had) ((d)->detail_len > 1 ? dom_detail_add((d), (prev), (next), (name), (ns), (old), (had)) : 0u)
-/* a mutation logged with no more than its target and other node: a node made, a subtree freed */
-static void dom_log(dom_document *d, dom_op op, uint32_t target, uint32_t other) { dom_log_mutation(d, op, target, other, 0); }
+/* a mutation logged. The slots' nodes, found before (dom_flatten), are still what the document gives them: the operations
+   that change them see to it (the flat tree, below) */
+static int dom_flat_now(const dom_document *d) { return d->node_len > 1 && d->node[1].flat == d->revision + 1; }
+static void dom_logged(dom_document *d, dom_op op, uint32_t target, uint32_t other, uint32_t detail) {
+    int now = dom_flat_now(d);
+    dom_log_mutation(d, op, target, other, detail);
+    if (now) d->node[1].flat = d->revision + 1;
+}
+/* ... with no more than its target and other node: a node made, a subtree freed */
+static void dom_log(dom_document *d, dom_op op, uint32_t target, uint32_t other) { dom_logged(d, op, target, other, 0); }
 
 /* the document's mode (DOM 4.5), the HTML parser's from the DOCTYPE: kept on the document
    node; a change logged, none when the mode is already that */
@@ -230,13 +238,22 @@ static int dom_holds_through_template(const dom_document *d, uint32_t child, uin
     return 0;
 }
 
+/* the slots' part in a change of the tree and of an attribute (the flat tree, below), asked for only while their nodes are
+   current and there is a shadow root */
+static int dom_slots_kept(const dom_document *d) { return d->shadow_len > 1 && dom_flat_now(d); }
+static void dom_slots_came(dom_document *d, uint32_t p, uint32_t c);
+static void dom_slots_leave(dom_document *d, uint32_t p, uint32_t c);
+static void dom_slots_left(dom_document *d, uint32_t p, uint32_t c);
+static void dom_slots_attr(dom_document *d, uint32_t x, uint32_t name, amb_span old);
+
 dom_status dom_append_child(dom_document *d, dom_node_h parent, dom_node_h child) {
     dom_status st = dom_check_append_child(d, parent, child);
     if (st != DOM_OK) return st;
     if (dom_holds_through_template(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
     children_append(d, parent.index, child.index);
     amb_span none = { 0, 0 };
-    dom_log_mutation(d, DOM_OP_APPEND_CHILD, parent.index, child.index, DOM_DETAIL(d, d->node[child.index].prev_sibling, 0, 0, 0, none, 0));
+    dom_logged(d, DOM_OP_APPEND_CHILD, parent.index, child.index, DOM_DETAIL(d, d->node[child.index].prev_sibling, 0, 0, 0, none, 0));
+    if (dom_slots_kept(d)) dom_slots_came(d, parent.index, child.index);
     return DOM_OK;
 }
 
@@ -246,18 +263,22 @@ dom_status dom_insert_before(dom_document *d, dom_node_h parent, dom_node_h chil
     if (dom_holds_through_template(d, child.index, parent.index)) return DOM_WOULD_CYCLE;
     children_insert_before(d, parent.index, child.index, before.index);
     amb_span none = { 0, 0 };
-    dom_log_mutation(d, DOM_OP_INSERT_BEFORE, parent.index, child.index,
+    dom_logged(d, DOM_OP_INSERT_BEFORE, parent.index, child.index,
                      DOM_DETAIL(d, d->node[child.index].prev_sibling, d->node[child.index].next_sibling, 0, 0, none, 0));
+    if (dom_slots_kept(d)) dom_slots_came(d, parent.index, child.index);
     return DOM_OK;
 }
 
 dom_status dom_remove_child(dom_document *d, dom_node_h parent, dom_node_h child) {
     dom_status st = dom_check_remove_child(d, parent, child);
     if (st != DOM_OK) return st;
+    int slots = dom_slots_kept(d);
+    if (slots) dom_slots_leave(d, parent.index, child.index);
     uint32_t prev = d->node[child.index].prev_sibling, next = d->node[child.index].next_sibling;
     children_unlink(d, child.index);
     amb_span none = { 0, 0 };
-    dom_log_mutation(d, DOM_OP_REMOVE_CHILD, parent.index, child.index, DOM_DETAIL(d, prev, next, 0, 0, none, 0));
+    dom_logged(d, DOM_OP_REMOVE_CHILD, parent.index, child.index, DOM_DETAIL(d, prev, next, 0, 0, none, 0));
+    if (slots) dom_slots_left(d, parent.index, child.index);
     return DOM_OK;
 }
 
@@ -282,16 +303,11 @@ static void dom_take_contents(dom_document *d, uint32_t x) {
         children_append(d, x, c);
     }
     if (!d->node[x].shadow) return;
+    uint32_t r = d->node[x].shadow, s = dom_shadow_of(d, r);
     d->node[x].shadow = 0;
-    for (uint32_t s = 1; s < d->shadow_len; s++) {
-        if (!d->shadow[s].live || d->shadow[s].host != x) continue;
-        uint32_t r = d->shadow[s].root;
-        shadow_free(d, shadow_handle(d, s));
-        if (r && d->node[r].live) {
-            d->node[r].host = 0;
-            children_append(d, x, r);
-        }
-    }
+    if (s) shadow_free(d, shadow_handle(d, s));
+    d->node[r].host = 0;
+    children_append(d, x, r);
 }
 /* a node about to be freed taken out of the flat tree's lists: the slot it is assigned to
    (by the flat tree or by a script) and the nodes assigned to it, so that no live node's
@@ -314,6 +330,7 @@ dom_node_h dom_attach_shadow(dom_document *d, dom_node_h host, dom_shadow_mode m
     dom_shadow_h s = shadow_new(d);
     d->shadow[s.index].host = host.index;
     d->shadow[s.index].root = r.index;
+    d->node[r.index].flat = s.index;
     d->shadow[s.index].mode = mode;
     d->shadow[s.index].assignment = assignment;
     d->shadow[s.index].delegates_focus = delegates_focus != 0;
@@ -343,71 +360,275 @@ static uint32_t dom_next_under(const dom_document *d, uint32_t y, uint32_t top) 
     while (y != top && !d->node[y].next_sibling) y = d->node[y].parent;
     return y == top || !y ? 0 : d->node[y].next_sibling;
 }
-/* each shadow root's slots given their assigned nodes (assign slottables for a tree, DOM
-   4.2.2.3), when the document changed since they were last found: named, a host's element
-   and text children each to the first slot in its tree, in tree order, of the name its slot
-   attribute gives (none and the text's: the slot of no name, or an empty one); manual, each
-   slot its manually assigned nodes that are its host's children, in the order assign() gave */
+/* a node a slot can be given: an element or a text */
+static int dom_slottable(const dom_document *d, uint32_t x) { return d->node[x].kind == DOM_NODE_KIND_ELEMENT || d->node[x].kind == DOM_NODE_KIND_TEXT; }
+static int dom_same_text(const dom_document *d, amb_span a, amb_span b) { return a.len == b.len && (!a.len || memcmp(text_ptr(d, a), text_ptr(d, b), a.len) == 0); }
+/* the record of the shadow root of x's tree, 0 when that is no shadow tree */
+static uint32_t dom_shadow_about(const dom_document *d, uint32_t x) {
+    while (d->node[x].parent) x = d->node[x].parent;
+    return dom_shadow_of(d, x);
+}
+static void dom_tell_slot(dom_document *d, uint32_t sl) { dom_log(d, DOM_OP_SIGNAL_SLOT, sl, 0); }
+/* a slot's nodes taken from it */
+static void dom_slot_empty(dom_document *d, uint32_t sl) {
+    for (uint32_t c = d->node[sl].assigned_first, next = 0; c; c = next) {
+        next = d->node[c].assigned_next;
+        d->node[c].slot = 0;
+        d->node[c].assigned_next = 0;
+    }
+    d->node[sl].assigned_first = 0;
+}
+
+/* the slots of the shadow root of the record s given their nodes (assign slottables for a tree, DOM 4.2.2.4): named, a
+   host's element and text children each to the first slot in its tree, in tree order, of the name its slot attribute gives
+   (none and the text's: the slot of no name, or an empty one); manual, each slot its manually assigned nodes that are its
+   host's children, in the order assign() gave. again: they had nodes before (1), and each whose nodes are others now is
+   told (2) */
+static void dom_flat_root(dom_document *d, uint32_t s, int again) {
+    uint32_t host = d->shadow[s].host, root = d->shadow[s].root;
+    if (!d->shadow[s].live || !host || !root || host >= d->node_len || root >= d->node_len || !d->node[host].live || !d->node[root].live) return;
+    vector<uint32_t> slots, tails, was;
+    for (uint32_t c = d->node[root].first_child; c; c = dom_next_under(d, c, root)) if (dom_is_slot(d, c)) push(slots, c);
+    if (!len(slots)) return;
+    for (size_t k = 0; again && k < len(slots); k++) {
+        for (uint32_t c = d->node[at(slots, k)].assigned_first; c; c = d->node[c].assigned_next) push(was, c);
+        push(was, 0u);
+        dom_slot_empty(d, at(slots, k));
+    }
+    resize(tails, len(slots), 0u);
+    uint32_t name_atom = names_find(d, "name", 4), slot_atom = names_find(d, "slot", 4);
+    int manual = d->shadow[s].assignment == DOM_SLOT_ASSIGNMENT_MANUAL;
+    for (uint32_t c = manual ? 0 : d->node[host].first_child; c; c = d->node[c].next_sibling) {
+        if (!dom_slottable(d, c)) continue;
+        amb_span want = dom_attr_value(d, c, slot_atom);
+        size_t k = 0;
+        while (k < len(slots) && !dom_same_text(d, dom_attr_value(d, at(slots, k), name_atom), want)) k++;
+        if (k == len(slots)) continue;
+        uint32_t sl = at(slots, k), t = at(tails, k);
+        d->node[c].slot = sl;
+        if (t) d->node[t].assigned_next = c;
+        else d->node[sl].assigned_first = c;
+        tails[k] = c;
+    }
+    for (size_t k = 0; manual && k < len(slots); k++) {
+        uint32_t sl = at(slots, k), t = 0;
+        for (uint32_t m = d->node[sl].manual_first; m; m = d->node[m].manual_next) {
+            if (d->node[m].parent != host || d->node[m].slot) continue;
+            d->node[m].slot = sl;
+            if (t) d->node[t].assigned_next = m;
+            else d->node[sl].assigned_first = m;
+            t = m;
+        }
+    }
+    size_t w = 0;
+    for (size_t k = 0; again == 2 && k < len(slots); k++) {
+        uint32_t c = d->node[at(slots, k)].assigned_first;
+        while (c && at(was, w) == c) { c = d->node[c].assigned_next; w++; }
+        if (c || at(was, w)) dom_tell_slot(d, at(slots, k));
+        while (at(was, w)) w++;
+        w++;
+    }
+}
+/* every shadow root's, when they are not known, or were left as they are by a change of the document since */
 dom_status dom_flatten(dom_document *d) {
     dom_status st = dom_check_flatten(d);
-    if (st != DOM_OK || d->node_len < 2 || d->node[1].flat == d->revision + 1) return st;
+    if (st != DOM_OK || d->node_len < 2 || dom_flat_now(d)) return st;
     if (d->shadow_len > 1) {
         for (uint32_t x = 1; x < d->node_len; x++) {
             d->node[x].slot = 0;
             d->node[x].assigned_first = 0;
             d->node[x].assigned_next = 0;
         }
-        uint32_t name_atom = names_find(d, "name", 4), slot_atom = names_find(d, "slot", 4);
-        vector<uint32_t> slots, tails;
-        for (uint32_t s = 1; s < d->shadow_len; s++) {
-            if (!d->shadow[s].live) continue;
-            uint32_t host = d->shadow[s].host, root = d->shadow[s].root;
-            if (!host || !root || host >= d->node_len || root >= d->node_len || !d->node[host].live || !d->node[root].live) continue;
-            clear(slots);
-            for (uint32_t c = d->node[root].first_child; c; c = dom_next_under(d, c, root)) if (dom_is_slot(d, c)) push(slots, c);
-            if (!len(slots)) continue;
-            clear(tails);
-            resize(tails, len(slots), 0u);
-            int manual = d->shadow[s].assignment == DOM_SLOT_ASSIGNMENT_MANUAL;
-            for (uint32_t c = manual ? 0 : d->node[host].first_child; c; c = d->node[c].next_sibling) {
-                if (d->node[c].kind != DOM_NODE_KIND_ELEMENT && d->node[c].kind != DOM_NODE_KIND_TEXT) continue;
-                amb_span want = dom_attr_value(d, c, slot_atom);
-                size_t k = 0;
-                for (; k < len(slots); k++) {
-                    amb_span nm = dom_attr_value(d, at(slots, k), name_atom);
-                    if (nm.len == want.len && (want.len == 0 || memcmp(text_ptr(d, nm), text_ptr(d, want), want.len) == 0)) break;
-                }
-                if (k == len(slots)) continue;
-                uint32_t sl = at(slots, k), t = at(tails, k);
-                d->node[c].slot = sl;
-                if (t) d->node[t].assigned_next = c;
-                else d->node[sl].assigned_first = c;
-                tails[k] = c;
-            }
-            for (size_t k = 0; manual && k < len(slots); k++) {
-                uint32_t sl = at(slots, k), t = 0;
-                for (uint32_t m = d->node[sl].manual_first; m; m = d->node[m].manual_next) {
-                    if (d->node[m].parent != host || d->node[m].slot) continue;
-                    d->node[m].slot = sl;
-                    if (t) d->node[t].assigned_next = m;
-                    else d->node[sl].assigned_first = m;
-                    t = m;
-                }
-            }
-        }
+        for (uint32_t s = 1; s < d->shadow_len; s++) dom_flat_root(d, s, 0);
     }
     d->node[1].flat = d->revision + 1;
     return DOM_OK;
 }
 
+/* ---- and kept as the document changes (DOM 4.2.3 and 4.9, the steps for slots) ----
+   While the slots' nodes are current each change gives the slots it reaches theirs, and tells them of it, as Chromium does
+   (its SlotAssignment): a host's child its slot; a slot that comes before the one of its name what that had, itself told
+   first; the next of its name what a slot had that goes, or takes another name, the one that goes told first. A move is
+   the two, so its slots are told though they end with what they had. In a tree whose slots scripts assign, a slot is told
+   of a node of its list that comes to the host or leaves it, and when it goes itself with such a list; of the list's own
+   change by assign() (src/script/custom.c). It costs what it changes: the children of a host up to the nearest of the
+   name, a shadow tree for a name's first slot, or for a change in one that scripts assign */
+
+/* the first slot of that name in the tree of root, 0 for none */
+static uint32_t dom_slot_named(const dom_document *d, uint32_t root, amb_span want) {
+    uint32_t name = names_find(d, "name", 4), slot = names_find(d, "slot", 4);
+    for (uint32_t c = d->node[root].first_child; c; c = dom_next_under(d, c, root))
+        if (d->node[c].name == slot && dom_is_slot(d, c) && dom_same_text(d, dom_attr_value(d, c, name), want)) return c;
+    return 0;
+}
+/* a before b in tree order: both are in one tree */
+static int dom_before(const dom_document *d, uint32_t a, uint32_t b) {
+    uint32_t na = 0, nb = 0;
+    for (uint32_t x = a; x; x = d->node[x].parent) na++;
+    for (uint32_t x = b; x; x = d->node[x].parent) nb++;
+    uint32_t x = a, y = b;
+    for (uint32_t k = na; k > nb; k--) x = d->node[x].parent;
+    for (uint32_t k = nb; k > na; k--) y = d->node[y].parent;
+    if (x == y) return na < nb;      /* the one that holds the other comes first */
+    while (d->node[x].parent != d->node[y].parent) { x = d->node[x].parent; y = d->node[y].parent; }
+    /* out from x both ways, so that near ones cost little */
+    for (uint32_t n = d->node[x].next_sibling, p = d->node[x].prev_sibling; n || p;) {
+        if (n == y) return 1;
+        if (p == y) return 0;
+        n = n ? d->node[n].next_sibling : 0;
+        p = p ? d->node[p].prev_sibling : 0;
+    }
+    return 0;
+}
+/* the nodes the slot from has given to the slot to, which has none (0: to none) */
+static void dom_slot_give(dom_document *d, uint32_t from, uint32_t to) {
+    if (!to) { dom_slot_empty(d, from); return; }
+    for (uint32_t c = d->node[from].assigned_first; c; c = d->node[c].assigned_next) d->node[c].slot = to;
+    d->node[to].assigned_first = d->node[from].assigned_first;
+    d->node[from].assigned_first = 0;
+}
+/* c, a child of the host of the record s, which has no slot, given to the slot of its name, which is told */
+static void dom_slot_take(dom_document *d, uint32_t s, uint32_t c) {
+    uint32_t slot_atom = names_find(d, "slot", 4), sl = 0, after = 0;
+    amb_span want = dom_attr_value(d, c, slot_atom);
+    /* the nearest of the host's children of the same name before it, or the first after it, tells which: none has it when
+       that has none */
+    uint32_t k = d->node[c].prev_sibling;
+    while (k && !(dom_slottable(d, k) && dom_same_text(d, dom_attr_value(d, k, slot_atom), want))) k = d->node[k].prev_sibling;
+    if (k) after = k;
+    else {
+        k = d->node[c].next_sibling;
+        while (k && !(dom_slottable(d, k) && dom_same_text(d, dom_attr_value(d, k, slot_atom), want))) k = d->node[k].next_sibling;
+    }
+    sl = k ? d->node[k].slot : dom_slot_named(d, d->shadow[s].root, want);
+    if (!sl) return;
+    d->node[c].slot = sl;
+    d->node[c].assigned_next = after ? d->node[after].assigned_next : d->node[sl].assigned_first;
+    if (after) d->node[after].assigned_next = c;
+    else d->node[sl].assigned_first = c;
+    dom_tell_slot(d, sl);
+}
+/* c, a host's child, taken from its slot, which is told */
+static void dom_slot_drop(dom_document *d, uint32_t c) {
+    uint32_t sl = d->node[c].slot, k = d->node[c].prev_sibling;
+    if (d->node[sl].assigned_first == c) d->node[sl].assigned_first = d->node[c].assigned_next;
+    else {
+        /* the one before it in the slot's list: named, the nearest child before it there */
+        while (k && d->node[k].slot != sl) k = d->node[k].prev_sibling;
+        if (!k || d->node[k].assigned_next != c)
+            for (k = d->node[sl].assigned_first; k && d->node[k].assigned_next != c;) k = d->node[k].assigned_next;
+        if (k) d->node[k].assigned_next = d->node[c].assigned_next;
+    }
+    d->node[c].slot = 0;
+    d->node[c].assigned_next = 0;
+    dom_tell_slot(d, sl);
+}
+/* the slot sl in the tree of the record s by a name it had not before: come into the tree, or named anew */
+static void dom_slot_added(dom_document *d, uint32_t s, uint32_t sl) {
+    uint32_t slot_atom = names_find(d, "slot", 4), host = d->shadow[s].host;
+    amb_span want = dom_attr_value(d, sl, names_find(d, "name", 4));
+    /* the first of the host's children of the name tells who has them */
+    uint32_t c = d->node[host].first_child, t = 0;
+    while (c && !(dom_slottable(d, c) && dom_same_text(d, dom_attr_value(d, c, slot_atom), want))) c = d->node[c].next_sibling;
+    if (!c) return;
+    uint32_t old = d->node[c].slot;
+    if (old && !dom_before(d, sl, old)) return;
+    if (old) dom_slot_give(d, old, sl);
+    else
+        for (; c; c = d->node[c].next_sibling) {
+            if (!dom_slottable(d, c) || !dom_same_text(d, dom_attr_value(d, c, slot_atom), want)) continue;
+            d->node[c].slot = sl;
+            if (t) d->node[t].assigned_next = c;
+            else d->node[sl].assigned_first = c;
+            t = c;
+        }
+    dom_tell_slot(d, sl);
+    if (old) dom_tell_slot(d, old);
+}
+/* the slot sl no more in the tree of the record s by the name it had there */
+static void dom_slot_gone(dom_document *d, uint32_t s, uint32_t sl, amb_span name) {
+    if (!d->node[sl].assigned_first) return;
+    dom_tell_slot(d, sl);
+    uint32_t to = dom_slot_named(d, d->shadow[s].root, name);
+    dom_slot_give(d, sl, to);
+    if (to) dom_tell_slot(d, to);
+}
+/* a slot p of a shadow tree no node is assigned to, whose own children (its fallback) change by c */
+static void dom_slot_fallback(dom_document *d, uint32_t p, uint32_t c) {
+    if (dom_is_slot(d, p) && !d->node[p].assigned_first && dom_slottable(d, c) && dom_shadow_about(d, p)) dom_tell_slot(d, p);
+}
+/* the child c came to p: it to its slot, when p is a host; then the slots that came with it, in tree order, theirs */
+static void dom_slots_came(dom_document *d, uint32_t p, uint32_t c) {
+    uint32_t s = dom_shadow_of(d, d->node[p].shadow);
+    if (!s) dom_slot_fallback(d, p, c);
+    else if (d->shadow[s].assignment != DOM_SLOT_ASSIGNMENT_MANUAL) { if (dom_slottable(d, c)) dom_slot_take(d, s, c); }
+    else if (d->node[c].manual) {
+        dom_flat_root(d, s, 1);
+        if (d->node[c].slot) dom_tell_slot(d, d->node[c].slot);
+    }
+    if (!d->node[c].first_child && !dom_is_slot(d, c)) return;
+    s = dom_shadow_about(d, p);
+    if (!s) return;
+    uint32_t slot = names_find(d, "slot", 4), manual = 0;
+    for (uint32_t x = c; x; x = dom_next_under(d, x, c)) {
+        if (d->node[x].name != slot || !dom_is_slot(d, x)) continue;
+        if (d->shadow[s].assignment != DOM_SLOT_ASSIGNMENT_MANUAL) dom_slot_added(d, s, x);
+        else if (d->node[x].manual_first) manual = 1;
+    }
+    if (manual) dom_flat_root(d, s, 1);
+}
+/* the child c is about to leave p, a host: its slot is told */
+static void dom_slots_leave(dom_document *d, uint32_t p, uint32_t c) {
+    if (!d->node[p].shadow) dom_slot_fallback(d, p, c);
+    else if (d->node[c].slot) dom_slot_drop(d, c);
+}
+/* ... and has left it: the slots that went with it, in tree order */
+static void dom_slots_left(dom_document *d, uint32_t p, uint32_t c) {
+    if (!d->node[c].first_child && !dom_is_slot(d, c)) return;
+    uint32_t slot = names_find(d, "slot", 4), s = dom_shadow_about(d, p);
+    /* (one of a shadow tree whose host is in the subtree is not reached here: that tree is as it was) */
+    for (uint32_t x = s ? c : 0; x; x = dom_next_under(d, x, c)) {
+        if (d->node[x].name != slot || !dom_is_slot(d, x)) continue;
+        if (d->shadow[s].assignment != DOM_SLOT_ASSIGNMENT_MANUAL) dom_slot_gone(d, s, x, dom_attr_value(d, x, names_find(d, "name", 4)));
+        else if (d->node[x].manual_first) { dom_slot_empty(d, x); dom_tell_slot(d, x); }
+    }
+}
+/* the attribute of that name changed (in no namespace; its value was old's text): a host's child's slot, a slot's name */
+static void dom_slots_attr(dom_document *d, uint32_t x, uint32_t name, amb_span old) {
+    uint32_t p = d->node[x].parent, s = p ? dom_shadow_of(d, d->node[p].shadow) : 0;
+    if (s && d->shadow[s].assignment != DOM_SLOT_ASSIGNMENT_MANUAL && dom_name_is(d, name, "slot")) {
+        if (d->node[x].slot) dom_slot_drop(d, x);
+        dom_slot_take(d, s, x);
+    }
+    if (!dom_name_is(d, name, "name") || !dom_is_slot(d, x)) return;
+    s = dom_shadow_about(d, x);
+    if (!s || d->shadow[s].assignment == DOM_SLOT_ASSIGNMENT_MANUAL) return;
+    if (dom_same_text(d, dom_attr_value(d, x, name), old)) { if (d->node[x].assigned_first) dom_tell_slot(d, x); return; }
+    dom_slot_gone(d, s, x, old);
+    dom_slot_added(d, s, x);
+}
+dom_status dom_signal_slot(dom_document *d, dom_node_h slot) {
+    dom_status st = dom_check_signal_slot(d, slot);
+    if (st == DOM_OK) dom_tell_slot(d, slot.index);
+    return st;
+}
+
+/* the slot's list changed: the nodes of its tree's slots again, when these are assigned by such lists */
+static void dom_slots_listed(dom_document *d, uint32_t sl) {
+    uint32_t s = dom_slots_kept(d) ? dom_shadow_about(d, sl) : 0;
+    if (s && d->shadow[s].assignment == DOM_SLOT_ASSIGNMENT_MANUAL) dom_flat_root(d, s, 1);
+}
 /* assign() (HTMLSlotElement, DOM 4.2.2.6): the node appended to the slot's manually
    assigned nodes, taken from those of the slot it had; clear_slot empties a slot's */
 dom_status dom_assign_slot(dom_document *d, dom_node_h slot, dom_node_h node) {
     dom_status st = dom_check_assign_slot(d, slot, node);
     if (st != DOM_OK) return st;
-    if (d->node[node.index].manual) manual_unlink(d, node.index);
+    uint32_t from = d->node[node.index].manual;
+    if (from) manual_unlink(d, node.index);
     manual_append(d, slot.index, node.index);
     dom_log(d, DOM_OP_ASSIGN_SLOT, slot.index, node.index);
+    if (from && from != slot.index) dom_slots_listed(d, from);
+    dom_slots_listed(d, slot.index);
     return DOM_OK;
 }
 dom_status dom_clear_slot(dom_document *d, dom_node_h slot) {
@@ -415,6 +636,7 @@ dom_status dom_clear_slot(dom_document *d, dom_node_h slot) {
     if (st != DOM_OK) return st;
     while (d->node[slot.index].manual_first) manual_unlink(d, d->node[slot.index].manual_first);
     dom_log(d, DOM_OP_CLEAR_SLOT, slot.index, 0);
+    dom_slots_listed(d, slot.index);
     return DOM_OK;
 }
 
@@ -452,7 +674,8 @@ dom_status dom_set_attribute(dom_document *d, dom_node_h element, const char *na
         if (d->attr[x].name == a) {
             amb_span old = d->attr[x].value;
             d->attr[x].value = v;
-            dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE, element.index, x, DOM_DETAIL(d, 0, 0, a, (uint32_t)d->attr[x].ns, old, 1));
+            dom_logged(d, DOM_OP_SET_ATTRIBUTE, element.index, x, DOM_DETAIL(d, 0, 0, a, (uint32_t)d->attr[x].ns, old, 1));
+            if (dom_slots_kept(d) && d->attr[x].ns == DOM_ATTR_NAMESPACE_NULL && !dom_same_text(d, old, v)) dom_slots_attr(d, element.index, a, old);
             return DOM_OK;
         }
     }
@@ -461,7 +684,8 @@ dom_status dom_set_attribute(dom_document *d, dom_node_h element, const char *na
     d->attr[h.index].value = v;
     attributes_append(d, element.index, h.index);
     amb_span none = { 0, 0 };
-    dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE, element.index, h.index, DOM_DETAIL(d, 0, 0, a, 0, none, 0));
+    dom_logged(d, DOM_OP_SET_ATTRIBUTE, element.index, h.index, DOM_DETAIL(d, 0, 0, a, 0, none, 0));
+    if (dom_slots_kept(d)) dom_slots_attr(d, element.index, a, none);
     return DOM_OK;
 }
 
@@ -476,7 +700,8 @@ dom_status dom_set_attribute_ns(dom_document *d, dom_node_h element, dom_attr_na
         if (d->attr[x].name == a && d->attr[x].ns == ns) {
             amb_span old = d->attr[x].value;
             d->attr[x].value = v;
-            dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE_NS, element.index, x, DOM_DETAIL(d, 0, 0, a, (uint32_t)ns, old, 1));
+            dom_logged(d, DOM_OP_SET_ATTRIBUTE_NS, element.index, x, DOM_DETAIL(d, 0, 0, a, (uint32_t)ns, old, 1));
+            if (dom_slots_kept(d) && ns == DOM_ATTR_NAMESPACE_NULL && !dom_same_text(d, old, v)) dom_slots_attr(d, element.index, a, old);
             return DOM_OK;
         }
     }
@@ -486,7 +711,8 @@ dom_status dom_set_attribute_ns(dom_document *d, dom_node_h element, dom_attr_na
     d->attr[h.index].value = v;
     attributes_append(d, element.index, h.index);
     amb_span none = { 0, 0 };
-    dom_log_mutation(d, DOM_OP_SET_ATTRIBUTE_NS, element.index, h.index, DOM_DETAIL(d, 0, 0, a, (uint32_t)ns, none, 0));
+    dom_logged(d, DOM_OP_SET_ATTRIBUTE_NS, element.index, h.index, DOM_DETAIL(d, 0, 0, a, (uint32_t)ns, none, 0));
+    if (dom_slots_kept(d) && ns == DOM_ATTR_NAMESPACE_NULL) dom_slots_attr(d, element.index, a, none);
     return DOM_OK;
 }
 
@@ -501,7 +727,8 @@ dom_status dom_remove_attribute(dom_document *d, dom_node_h element, const char 
             uint32_t ns = (uint32_t)d->attr[x].ns;
             attributes_unlink(d, x);
             attr_free(d, attr_handle(d, x));
-            dom_log_mutation(d, DOM_OP_REMOVE_ATTRIBUTE, element.index, x, DOM_DETAIL(d, 0, 0, a, ns, old, 1));
+            dom_logged(d, DOM_OP_REMOVE_ATTRIBUTE, element.index, x, DOM_DETAIL(d, 0, 0, a, ns, old, 1));
+            if (dom_slots_kept(d) && ns == (uint32_t)DOM_ATTR_NAMESPACE_NULL) dom_slots_attr(d, element.index, a, old);
             return DOM_OK;
         }
     }
@@ -535,9 +762,9 @@ void dom_give_attributes(dom_document *d, uint32_t x, uint32_t first) {
 }
 /* the shadow root x hosts, hosted by y, which has none */
 void dom_move_shadow(dom_document *d, uint32_t x, uint32_t y) {
-    uint32_t r = d->node[x].shadow;
+    uint32_t r = d->node[x].shadow, s = dom_shadow_of(d, r);
     if (!r || d->node[y].shadow) return;
-    for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].host == x) d->shadow[s].host = y;
+    if (s) d->shadow[s].host = y;
     d->node[r].host = y;
     d->node[y].shadow = r;
     d->node[x].shadow = 0;
@@ -546,9 +773,8 @@ void dom_move_shadow(dom_document *d, uint32_t x, uint32_t y) {
 /* A shadow root its markup declares, while the page's scripts run up to where the parser comes to it (src/script/parse.c):
    its host has none, the record waits (its place the answer, 0 for none) */
 uint32_t dom_hide_root(dom_document *d, uint32_t root) {
-    uint32_t s = d->shadow_len;
-    while (s-- > 1) if (d->shadow[s].live && d->shadow[s].root == root) break;
-    if (!s || s >= d->shadow_len) return 0;
+    uint32_t s = dom_shadow_of(d, root);
+    if (!s) return 0;
     d->node[d->shadow[s].host].shadow = 0;
     d->node[root].host = 0;
     d->shadow[s].live = 0;
@@ -563,6 +789,7 @@ void dom_show_root(dom_document *d, uint32_t s, uint32_t host) {
     d->node[host].shadow = root;
     d->node[root].host = host;
     dom_log(d, DOM_OP_ATTACH_SHADOW, host, root);
+    if (dom_slots_kept(d)) dom_flat_root(d, s, 2);
 }
 /* or, its host having one of its own by then, the contents of the element of its template: the record is no more */
 void dom_root_contents(dom_document *d, uint32_t s, uint32_t template_) {
@@ -578,7 +805,8 @@ void dom_root_contents(dom_document *d, uint32_t s, uint32_t template_) {
 }
 /* a declared root a script's attachShadow took: declared no more */
 void dom_root_taken(dom_document *d, uint32_t root) {
-    for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].root == root) d->shadow[s].declarative = 0;
+    uint32_t s = dom_shadow_of(d, root);
+    if (s) d->shadow[s].declarative = 0;
     dom_log(d, DOM_OP_ATTACH_SHADOW, d->node[root].host, root);
 }
 
@@ -588,7 +816,7 @@ dom_status dom_set_data(dom_document *d, dom_node_h node, const char *data, size
     amb_span sp = text_add(d, data, data_len);
     amb_span old = d->node[node.index].data;
     d->node[node.index].data = sp;
-    dom_log_mutation(d, DOM_OP_SET_DATA, node.index, 0, DOM_DETAIL(d, 0, 0, 0, 0, old, 1));
+    dom_logged(d, DOM_OP_SET_DATA, node.index, 0, DOM_DETAIL(d, 0, 0, 0, 0, old, 1));
     return DOM_OK;
 }
 
