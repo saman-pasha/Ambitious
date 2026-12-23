@@ -1156,6 +1156,7 @@ static void js_call_fail(js_vm *vm, uint32_t op, uint32_t fi, jv callee) {
     js_call_error(vm, op == OP_CALL_ARR || op == OP_NEW_ARR ? pc - 1 : pc - 3, callee, op == OP_NEW || op == OP_NEW_ARR);
 }
 
+static jv js_destructure_error(js_vm *vm, js_site s, jv v, uint32_t key);
 /* a value its site iterates that is not iterable (pc 0: a native's): V8's words for each
    way to iterate one */
 static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc, int async) {
@@ -1177,12 +1178,16 @@ static jv js_not_iterable(js_vm *vm, jv v, uint32_t pc, int async) {
         js_put(&m, "yield* (intermediate value) is not iterable");
         return js_throw_chars(vm, vm->type_error_proto, &m);
     }
+    /* an array pattern that is a property's value in a pattern V8 names: undefined and null as a property's read */
+    if (k == JSS_DESTRUCT_ARR && (s.kind & (JSS_NOSYM | JSS_CALLED)) == JSS_NOSYM && jv_is_nullish(v))
+        return js_destructure_error(vm, s, v, JS_KEY_ITERATOR);
     if (have && !(s.kind & JSS_PLAIN)) {
         size_t n0 = len(m);
-        js_site_name(vm, s, have, v, (s.kind & JSS_CALLED) && !async, &m);
+        int nosym = (s.kind & JSS_NOSYM) != 0;
+        js_site_name(vm, s, have, v, (s.kind & JSS_CALLED) && !async && !nosym, &m);
         if (len(m) > n0) {
-            if (s.kind & JSS_CALLED) js_put(&m, async ? " is not a function or its return value is not async iterable" : " is not a function or its return value is not iterable");
-            else if (s.kind & JSS_NOSYM) js_put(&m, " is not iterable (cannot read property Symbol(Symbol.iterator))");
+            if (nosym) js_put(&m, " is not iterable (cannot read property Symbol(Symbol.iterator))");
+            else if (s.kind & JSS_CALLED) js_put(&m, async ? " is not a function or its return value is not async iterable" : " is not a function or its return value is not iterable");
             else js_put(&m, async ? " is not async iterable" : " is not iterable");
             return js_throw_chars(vm, vm->type_error_proto, &m);
         }
@@ -1397,9 +1402,6 @@ uint32_t js_num_to_str(js_vm *vm, double d) {
 
 jv js_to_primitive(js_vm *vm, jv v, int hint_string) {
     if (!jv_is_obj(v)) return v;
-    uint32_t o = jv_idx(v);
-    uint32_t k = vm->objs[o].kind;
-    if (k == JK_NUMBER || k == JK_BOOLEAN || k == JK_STRING || k == JK_SYMBOL || k == JK_BIGINT) return vm->objs[o].x;
     /* the object's Symbol.toPrimitive, given the hint (a Date's: "default" read as "string") */
     {
         jv ex = js_get(vm, v, JS_SYM_KEY | JSYM_TO_PRIMITIVE);
@@ -2406,7 +2408,7 @@ static double js_pow(double a, double b) {
 
 /* ---- iteration ---- */
 
-static uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode) {
+uint32_t js_iter_new(js_vm *vm, uint32_t source, uint32_t mode) {
     uint32_t it = js_obj_new(vm, JK_ITER, 0);
     vm->objs[it].a = source;
     vm->objs[it].b = 0;
@@ -5237,7 +5239,6 @@ jv js_eval_code(js_vm *vm, jv code, int mode, uint32_t env, jv thisv, uint32_t h
         js_str_to_utf8(vm, src, &text);
         vector<char> err;
         js_source_eval(vm);
-        if (mode == JS_CC_FUNCTION) vm->script_next.col = 1;        /* (V8 counts a character before its text) */
         if (!js_compile(vm, data(text), len(text), vm->script, mode, &func, &err)) return js_compile_error(vm, &err);
         js_evalcache c = { (uint32_t)mode, site, src, func, (uint32_t)found };
         if (found) vm->eval_cache[kept] = c;
