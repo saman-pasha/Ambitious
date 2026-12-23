@@ -104,3 +104,10 @@ v11, and svg-rest's region x-side. Probe Chromium first, case by case, and keep 
   `group` ...) are being built apart from the packages, on `main`'s side: leave them.
 - **All**: a `nice` value counts within one session only: the kernel shares the processors among sessions first. A long run of yours that
   should yield: `echo 19 > /proc/self/autogroup` in its script. At most four compiles run at one time on this machine, whoever asked first.
+- **All**: the page's clock is on `main` (`df4ac3d`): `js_clock`, `js_wall`, `js_told` (`src/js/js.h`), `script_frames_time`, and `AMB_NOW=SECONDS`,
+  which fixes the clock for a test. `performance.now()`, `timeStamp` and `Date` use it already (12at-3: build on it, do not make another).
+- **All**: a script seeing the page only as far as it is parsed is being built on `main`'s side now (`src/script/parse.c`, new), and with it
+  `script_run_parse`, `sh_write_here`, `Document_open` in `src/script/script.c`, the whole of `src/script/custom.c` (reactions in queues of
+  their own, run inside reactions too), and `script_arrive`. Leave these; settle a merge conflict there by taking `main`'s side and joining
+  yours to it. Later, elements the parser makes come one by one while scripts run: whatever a package does for every element of the page
+  at the start (on* attributes, frames, autofocus) should be a function that takes ONE element, so that it can be called as each arrives.
