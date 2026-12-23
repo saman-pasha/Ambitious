@@ -21,10 +21,12 @@ typedef struct css_part { uint32_t start, len; char comb; } css_part;
    it. pe: the rule's subject compound is matched with its pseudo-element cut (no :hover quirk for it) */
 /* tree: the shadow root of the tree the rule being matched is in (0: the document's), host its host, which
    is featureless to the rule's compounds (CSS Scoping 1, 3.1): only :host, :host() and :host-context()
-   match it, and it is the top of the tree, the parent of the root's elements, to the combinators.
+   match it, and it is the top of the tree, the parent of the root's elements, to the combinators. Above the
+   rule's own tree (CSS_ALL_TREES, no host) every tree's host is that to them, an element as any other is.
    has: in a :has(), where another, an &'s, holds of no element (Selectors 4, 14.1, as Chromium). light: the
    :has() asked of the host is of its own tree's elements, not of those of the tree it hosts */
 #define CSS_NO_SCOPE 0xffffffffu
+#define CSS_ALL_TREES 0xffffffffu
 typedef struct css_mstate { uint32_t hover, focus, focus_visible, active, target, scope, pe, tree, host, has, light; } css_mstate;
 
 /* ---- what is kept of a heavy match (src/css/match.c says when) ---- */

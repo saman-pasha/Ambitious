@@ -108,7 +108,7 @@ static vector<css_mlist> memo_lists;        /* from 1 */
 static vector<css_malt> memo_alts;
 static vector<css_part> memo_parts;
 
-static css_mtab scope_known;                /* an @scope, an element, its state's tree: a list of roots */
+static css_mtab scope_known;                /* an @scope, an element, its state's tree and :scope: a list of roots */
 /* a scoping root of a list: the next, one further up, and the furthest of them */
 typedef struct css_mroot { uint32_t root, next, far; } css_mroot;
 static vector<css_mroot> scope_list;        /* from 1 */
@@ -317,7 +317,7 @@ void css_memo_had(uint32_t x, const css_mstate *ms, const char *s, size_t n, int
    the host of the rule's tree too, up through the trees around it, whose elements the state m, x's, is then for: as Chromium
    walks them, so that a root may be outside the tree, where :scope is none of the tree's elements (measured) */
 static uint32_t scope_up(const dom_document *d, uint32_t x, css_mstate *m) {
-    if (m->host && x == m->host) m->tree = m->host = 0;
+    if (m->host && x == m->host) { m->tree = CSS_ALL_TREES; m->host = 0; }
     uint32_t p = d->node[x].parent;
     return p && d->node[p].kind == DOM_NODE_KIND_ELEMENT ? p : p ? dom_shadow_root_host(d, p) : 0;
 }
@@ -395,7 +395,7 @@ static uint32_t scope_at(const css_style *s, const dom_document *d, const css_mw
     return got;
 }
 uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, uint32_t sc, const css_mstate *ms, int *budget) {
-    int64_t got = mt_get(&scope_known, sc, x, ms->tree, 0);
+    int64_t got = mt_get(&scope_known, sc, x, ms->tree, ms->scope);
     if (got >= 0) return (uint32_t)got;
     if (scope_known.n > MEMO_MOST / 2 || len(scope_list) > MEMO_MOST) {
         scope_known = (css_mtab){0};
@@ -408,7 +408,7 @@ uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, 
     for (uint32_t e = x; e; e = scope_up(d, e, &m)) {
         css_mway w = { e, m.tree, m.host };
         push(way, w);
-        if (e != x && mt_get(&scope_known, sc, e, m.tree, 0) >= 0) break;
+        if (e != x && mt_get(&scope_known, sc, e, m.tree, m.scope) >= 0) break;
     }
     for (size_t k = len(in); k-- > 0;) {
         uint32_t c = at(in, k);
@@ -416,12 +416,12 @@ uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, 
         for (size_t i = len(way); i-- > 0;) {
             css_mway w = at(way, i);
             uint32_t above = (uint32_t)got;
-            got = mt_get(&scope_known, c, w.node, w.tree, 0);
+            got = mt_get(&scope_known, c, w.node, w.tree, ms->scope);
             if (got >= 0) continue;
-            int64_t outer = k + 1 < len(in) ? mt_get(&scope_known, at(in, k + 1), w.node, w.tree, 0) : 0;
+            int64_t outer = k + 1 < len(in) ? mt_get(&scope_known, at(in, k + 1), w.node, w.tree, ms->scope) : 0;
             got = scope_at(s, d, &w, c, above, outer > 0 ? (uint32_t)outer : 0, ms, budget);
             if (*budget < 0) return 0;
-            mt_put(&scope_known, c, w.node, w.tree, 0, (uint32_t)got);
+            mt_put(&scope_known, c, w.node, w.tree, ms->scope, (uint32_t)got);
         }
     }
     return (uint32_t)got;
