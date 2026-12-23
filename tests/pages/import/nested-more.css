@@ -1,0 +1,7 @@
+/* imported by nested.css into the layer more */
+.box {
+  &.box { top: 12px; .in { top: 13px; right: 14px } }
+  .in, & + & { left: 15px }
+  @scope { .in { left: 16px } color: red }
+  color: red;
+}

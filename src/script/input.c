@@ -93,6 +93,9 @@ amb_interface(script);
 #include "../html/forms.h"
 #include "host.h"
 #include "script.h"
+#include "idl.h"
+#include "idl/nodes.h"
+#include "idl/input.h"
 HTML_DECODE_DECL;
 /* HTML's form controls (src/html/forms.c), the helpers that take vectors */
 void form_sanitize(const dom_document *d, uint32_t x, const char *raw, size_t n, vector<char> *out);
@@ -115,12 +118,6 @@ uint32_t script_view_rects_of(struct js_host *h, dom_document *d, uint32_t x, do
 net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len, net_kind kind, const char *method, const char *sent,
                                  size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from);
 
-enum {
-    SI_UIEVENT = SH_INPUT_FIRST, SI_MOUSEEVENT, SI_POINTEREVENT, SI_KEYBOARDEVENT, SI_FOCUSEVENT, SI_INPUTEVENT, SI_SUBMITEVENT,
-    SI_FORMDATAEVENT, SI_POPSTATEEVENT, SI_HASHCHANGEEVENT, SI_ILLEGAL, SI_CHARSET, SI_MODIFIER, SI_FORMDATA, SI_FD_APPEND, SI_FD_SET, SI_FD_GET, SI_FD_GETALL, SI_FD_HAS, SI_FD_DELETE, SI_FD_ENTRIES,
-    SI_FD_KEYS, SI_FD_VALUES, SI_FD_FOREACH, SI_SUBMIT, SI_REQUEST_SUBMIT, SI_RESET, SI_CHECK_VALIDITY, SI_REPORT_VALIDITY,
-    SI_HAS_FOCUS, SI_COMPAT_MODE, SI_SET_CUSTOM, SI_VS_FIRST, SI_VS_LAST = SI_VS_FIRST + 10, SI_RV_GET, SI_RV_SET, SI_N
-};
 /* the modifier keys held, as bits */
 #define SI_SHIFT 1u
 #define SI_CTRL 2u
@@ -128,7 +125,9 @@ enum {
 #define SI_META 8u
 
 static uint32_t si_atom(js_vm *vm, const char *s) { return js_atom_ascii(vm, s); }
-static void si_def(js_vm *vm, jv ev, const char *name, jv v) { js_define(vm, jv_idx(ev), si_atom(vm, name), v, 0); }
+/* a field of an event: its place in the facts (src/script/idl/input.pl), one read by this unit's C by its case */
+static void si_set(js_vm *vm, jv ev, uint32_t field, jv v) { idl_set_field(vm, jv_idx(ev), field, v); }
+#define SI_FIELD(m) IDL_KEPT(AREA_input, m)
 static int si_is(const dom_document *d, uint32_t x, const char *name) { return sh_named(d, x, name); }
 /* an attribute's value, as text into out: 0 when x has none of that name */
 static int si_attr(const dom_document *d, uint32_t x, const char *name, vector<char> *out) {
@@ -186,26 +185,16 @@ int script_listed(const dom_document *d, uint32_t x) {
     for (size_t i = 0; i < sizeof listed / sizeof listed[0]; i++) if (si_is(d, x, listed[i])) return 1;
     return 0;
 }
-/* a listed element's interface, as Chromium's messages name it */
-static const char *si_interface_name(const dom_document *d, uint32_t x) {
-    static const char *const tags[] = { "button", "fieldset", "input", "object", "output", "select", "textarea" };
-    static const char *const names[] = { "HTMLButtonElement", "HTMLFieldSetElement", "HTMLInputElement", "HTMLObjectElement",
-                                         "HTMLOutputElement", "HTMLSelectElement", "HTMLTextAreaElement" };
-    for (size_t i = 0; i < sizeof tags / sizeof tags[0]; i++) if (si_is(d, x, tags[i])) return names[i];
-    return "HTMLElement";
-}
-/* a wrapper's hidden property of the host's state: 1 and its value */
-static int si_state(js_vm *vm, uint32_t x, const char *name, jv *out) {
-    if (x >= len(vm->wrappers) || !vm->wrappers[x]) return 0;
-    uint32_t f;
-    return js_get_own(vm, vm->wrappers[x], si_atom(vm, name), out, &f);
+/* a value the host keeps on x's wrapper (JV_HOLE for none, or no wrapper) */
+static jv si_state(js_vm *vm, uint32_t x, uint32_t field) {
+    return x < len(vm->wrappers) && vm->wrappers[x] ? idl_field(vm, vm->wrappers[x], field) : JV_HOLE;
 }
 /* a field's own value, as typed or set (its wrapper's, not sanitized): 1 and its text in out;
    0 when it has none, its default holding */
 int script_field_raw(js_vm *vm, uint32_t x, vector<char> *out) {
     clear(*out);
-    jv cur;
-    if (!si_state(vm, x, "\001value", &cur) || !jv_is_str(cur)) return 0;
+    jv cur = si_state(vm, x, KEPT_value);
+    if (cur == JV_HOLE || !jv_is_str(cur)) return 0;
     js_str_to_utf8(vm, jv_idx(cur), out);
     return 1;
 }
@@ -213,13 +202,13 @@ int script_field_raw(js_vm *vm, uint32_t x, vector<char> *out) {
    user's, which too long and too short wait for (a script's set clears it) */
 static void si_edited(js_vm *vm, uint32_t x) {
     jv w = sh_wrap(vm, x);
-    if (jv_is_obj(w)) js_define(vm, jv_idx(w), si_atom(vm, "\001edited"), JV_TRUE, JS_SHAPE_HIDDEN);
+    if (jv_is_obj(w)) idl_set_field(vm, jv_idx(w), KEPT_edited, JV_TRUE);
 }
 /* x's custom validity message (setCustomValidity's): 1 when one is set (not empty), its text in out */
 static int si_custom(js_vm *vm, uint32_t x, vector<char> *out) {
     clear(*out);
-    jv cur;
-    if (!si_state(vm, x, "\001custom", &cur) || !jv_is_str(cur)) return 0;
+    jv cur = si_state(vm, x, KEPT_custom);
+    if (cur == JV_HOLE || !jv_is_str(cur)) return 0;
     js_str_to_utf8(vm, jv_idx(cur), out);
     return len(*out) > 0;
 }
@@ -243,8 +232,7 @@ static uint32_t si_flags(js_vm *vm, uint32_t x) {
     if (si_custom(vm, x, &c)) how |= FORM_HOW_CUSTOM;
     if (si_is(vm->host->d, x, "input") || si_is(vm->host->d, x, "textarea")) {
         si_value(vm, x, &v);
-        jv ed;
-        if (si_state(vm, x, "\001edited", &ed) && ed == JV_TRUE) {
+        if (si_state(vm, x, KEPT_edited) == JV_TRUE) {
             how |= FORM_HOW_EDITED;
             if (si_is(vm->host->d, x, "input") && form_input_type(vm->host->d, x) == FORM_NUMBER && script_field_raw(vm, x, &raw) &&
                 len(raw) && !len(v))
@@ -253,16 +241,10 @@ static uint32_t si_flags(js_vm *vm, uint32_t x) {
     }
     return form_validity(vm->host->d, x, data(v), len(v), how);
 }
+/* x's ValidityState, the same one each time (a form-associated custom element's, its ElementInternals') */
 jv script_validity_object(js_vm *vm, uint32_t x) {
-    jv cur;
-    if (si_state(vm, x, "\001validity", &cur) && jv_is_obj(cur)) return cur;
-    uint32_t o = js_obj_new(vm, JK_HOST, vm->host->protos[HP_VALIDITYSTATE]);
-    vm->objs[o].a = x;
-    vm->objs[o].b = vm->host->d->node[x].gen;
-    vm->objs[o].c = HK_VALIDITY;
     jv w = sh_wrap(vm, x);
-    if (jv_is_obj(w)) js_define(vm, jv_idx(w), si_atom(vm, "\001validity"), jv_obj(o), JS_SHAPE_HIDDEN);
-    return jv_obj(o);
+    return jv_is_obj(w) ? idl_same(vm, jv_idx(w), AREA_input, Validity_validity) : JV_NULL;
 }
 jv script_validation_message(js_vm *vm, uint32_t x) {
     vector<char> v, msg;
@@ -357,72 +339,67 @@ void script_charset(js_vm *vm, const char *name, size_t n) {
 
 /* ---- events ---- */
 
-/* an event of an interface's prototype, with its flags; a UI event's detail and view */
-static jv si_event(js_vm *vm, const char *type, uint32_t flags, uint32_t proto, double detail) {
-    jv ev = sh_event_new(vm, si_atom(vm, type), flags);
-    js_set_proto(vm, jv_idx(ev), vm->host->protos[proto]);
-    /* a UI event's detail and view */
-    if (proto >= HP_UIEVENT && proto <= HP_INPUTEVENT) {
-        vm->objs[jv_idx(ev)].x = jv_num(detail);
-        si_def(vm, ev, "view", jv_obj(vm->global));
+/* an event of an interface, with its flags; a UI event's detail and view */
+static jv si_event(js_vm *vm, const char *type, uint32_t flags, uint32_t iface, double detail) {
+    jv ev = sh_event_of(vm, iface, si_atom(vm, type), flags);
+    if (iface >= IDL_UIEvent && iface <= IDL_IFACES[IDL_UIEvent].last) {
+        si_set(vm, ev, UIEvent_view, jv_obj(vm->global));
+        if (detail > 0) si_set(vm, ev, UIEvent_detail, jv_num(detail));
     }
     return ev;
 }
 static void si_modifiers(js_vm *vm, jv ev, uint32_t mods) {
-    si_def(vm, ev, "ctrlKey", jv_bool(mods & SI_CTRL));
-    si_def(vm, ev, "shiftKey", jv_bool(mods & SI_SHIFT));
-    si_def(vm, ev, "altKey", jv_bool(mods & SI_ALT));
-    si_def(vm, ev, "metaKey", jv_bool(mods & SI_META));
+    if (mods & SI_CTRL) si_set(vm, ev, EventModifier_ctrlKey, JV_TRUE);
+    if (mods & SI_SHIFT) si_set(vm, ev, EventModifier_shiftKey, JV_TRUE);
+    if (mods & SI_ALT) si_set(vm, ev, EventModifier_altKey, JV_TRUE);
+    if (mods & SI_META) si_set(vm, ev, EventModifier_metaKey, JV_TRUE);
 }
-/* a mouse event's or a pointer event's fields: where, which button, which held */
-/* the coordinates of a point (the first eight), and the offsets from a target's padding box */
-static const char *const si_coords[] = { "clientX", "clientY", "x", "y", "pageX", "pageY", "screenX", "screenY", "offsetX", "offsetY" };
+/* a mouse event's point, in the page (which is the screen, here) */
 static void si_point_fields(js_vm *vm, jv ev, double x, double y) {
-    double v[8] = { x, y, x, y, x, y, x, y };
-    for (int i = 0; i < 8; i++) si_def(vm, ev, si_coords[i], jv_num(v[i]));
+    si_set(vm, ev, SI_FIELD(MouseEvent_clientX), jv_num(x));
+    si_set(vm, ev, SI_FIELD(MouseEvent_clientY), jv_num(y));
+    si_set(vm, ev, SI_FIELD(MouseEvent_screenX), jv_num(x));
+    si_set(vm, ev, SI_FIELD(MouseEvent_screenY), jv_num(y));
 }
-/* its offsets: its point's from its target's padding box, as the layout has it now */
-static void si_offset_fields(js_vm *vm, jv ev) {
+static double si_number(js_vm *vm, uint32_t ev, uint32_t field) {
+    jv v = idl_field(vm, ev, field);
+    return v != JV_HOLE && jv_is_num(v) ? jv_dbl(v) : 0;
+}
+/* its offsets: its point's from its target's padding box, as the layout has it now; found when first read */
+static void si_offset_fields(js_vm *vm, uint32_t ev) {
     struct js_host *h = vm->host;
-    jv cx = js_get(vm, ev, si_atom(vm, "clientX")), cy = js_get(vm, ev, si_atom(vm, "clientY")), t = js_get(vm, ev, si_atom(vm, "target"));
-    uint32_t target = jv_is_obj(t) ? sh_node(vm, t, 0) : 0;
+    jv t = idl_field(vm, ev, Event_target);
+    uint32_t target = t != JV_HOLE && jv_is_obj(t) ? sh_node(vm, t, 0) : 0;
     vm->throwing = 0;
-    double x = jv_is_num(cx) ? jv_dbl(cx) : 0, y = jv_is_num(cy) ? jv_dbl(cy) : 0, r[4], b[4], ox = x, oy = y;
+    double x = si_number(vm, ev, SI_FIELD(MouseEvent_clientX)), y = si_number(vm, ev, SI_FIELD(MouseEvent_clientY)), r[4], b[4], ox = x, oy = y;
+    if (target && !sh_connected(h->d, target)) target = 0;
     if (target) sh_view(vm);
     if (target && script_view_border_box(h, target, r) && script_view_borders(h, target, b)) { ox = x - r[0] - b[3]; oy = y - r[1] - b[0]; }
-    si_def(vm, ev, si_coords[8], jv_num(ox));
-    si_def(vm, ev, si_coords[9], jv_num(oy));
+    si_set(vm, jv_obj(ev), SI_FIELD(MouseEvent_offsetX), jv_num(ox));
+    si_set(vm, jv_obj(ev), SI_FIELD(MouseEvent_offsetY), jv_num(oy));
 }
+/* a mouse event's or a pointer event's fields: where, which button, which held */
 static void si_mouse_fields(js_vm *vm, jv ev, uint32_t target, double x, double y, int button, int buttons, uint32_t related, int pointer) {
     struct js_host *h = vm->host;
     /* a user's click whose point no one has asked for yet: its element and its click's
-       number kept, the point found when a listener reads it (script_event_point); a user's
-       event's offsets found when first read. A script's click() (no target here) has no
-       position: its point and its offsets 0 */
+       number kept, the point found when a listener reads it (si_find_point). A script's click()
+       (no target here) has no position: its point and its offsets 0 */
     if (h->pt_lazy && target) {
-        vm->objs[jv_idx(ev)].a |= EV_LAZYPOINT | EV_LAZYOFFSET;
-        js_define(vm, jv_idx(ev), si_atom(vm, "\001pt"), jv_num((double)h->pt_click * 4294967296.0 + (double)h->pt_lazy), JS_SHAPE_HIDDEN);
-    } else {
-        si_point_fields(vm, ev, x, y);
-        if (target) vm->objs[jv_idx(ev)].a |= EV_LAZYOFFSET;
-        else {
-            si_def(vm, ev, si_coords[8], jv_num(x));
-            si_def(vm, ev, si_coords[9], jv_num(y));
-        }
+        vm->objs[jv_idx(ev)].a |= EV_LAZYPOINT;
+        si_set(vm, ev, KEPT_point, jv_num((double)h->pt_click * 4294967296.0 + (double)h->pt_lazy));
+    } else si_point_fields(vm, ev, x, y);
+    if (!target) {
+        si_set(vm, ev, SI_FIELD(MouseEvent_offsetX), jv_num(x));
+        si_set(vm, ev, SI_FIELD(MouseEvent_offsetY), jv_num(y));
     }
-    si_def(vm, ev, "movementX", jv_num(0));
-    si_def(vm, ev, "movementY", jv_num(0));
-    si_def(vm, ev, "button", jv_num(button));
-    si_def(vm, ev, "buttons", jv_num(buttons));
-    si_def(vm, ev, "relatedTarget", related ? sh_wrap(vm, related) : JV_NULL);
-    si_modifiers(vm, ev, 0);
+    if (button) si_set(vm, ev, MouseEvent_button, jv_num(button));
+    if (buttons) si_set(vm, ev, MouseEvent_buttons, jv_num(buttons));
+    if (related) si_set(vm, ev, MouseEvent_relatedTarget, sh_wrap(vm, related));
     if (pointer) {
-        si_def(vm, ev, "pointerId", jv_num(1));
-        si_def(vm, ev, "pointerType", sh_cstr(vm, "mouse"));
-        si_def(vm, ev, "isPrimary", JV_TRUE);
-        si_def(vm, ev, "width", jv_num(1));
-        si_def(vm, ev, "height", jv_num(1));
-        si_def(vm, ev, "pressure", jv_num(buttons ? 0.5 : 0));
+        si_set(vm, ev, PointerEvent_pointerId, jv_num(1));
+        si_set(vm, ev, PointerEvent_pointerType, sh_cstr(vm, "mouse"));
+        si_set(vm, ev, PointerEvent_isPrimary, JV_TRUE);
+        if (buttons) si_set(vm, ev, PointerEvent_pressure, jv_num(0.5));
     }
 }
 /* a mouse or pointer event dispatched: enter and leave reach their target alone, and
@@ -431,7 +408,7 @@ static int si_mouse(js_vm *vm, uint32_t target, const char *type, double x, doub
     int pointer = strncmp(type, "pointer", 7) == 0;
     int boundary = strstr(type, "enter") != 0 || strstr(type, "leave") != 0;
     uint32_t flags = EV_TRUSTED | (boundary ? EV_NOPATH : EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED);
-    jv ev = si_event(vm, type, flags, pointer ? HP_POINTEREVENT : HP_MOUSEEVENT, pointer ? 0 : detail);
+    jv ev = si_event(vm, type, flags, pointer ? IDL_PointerEvent : IDL_MouseEvent, pointer ? 0 : detail);
     si_mouse_fields(vm, ev, target, x, y, button, buttons, related, pointer);
     return sh_dispatch(vm, target, ev);
 }
@@ -597,8 +574,8 @@ uint32_t script_active(js_vm *vm) {
 }
 static void si_focus_event(js_vm *vm, uint32_t target, const char *type, uint32_t related) {
     int bubbles = strcmp(type, "focusin") == 0 || strcmp(type, "focusout") == 0;
-    jv ev = si_event(vm, type, EV_TRUSTED | EV_COMPOSED | (bubbles ? EV_BUBBLES : 0), HP_FOCUSEVENT, 0);
-    si_def(vm, ev, "relatedTarget", related ? sh_wrap(vm, related) : JV_NULL);
+    jv ev = si_event(vm, type, EV_TRUSTED | EV_COMPOSED | (bubbles ? EV_BUBBLES : 0), IDL_FocusEvent, 0);
+    if (related) si_set(vm, ev, FocusEvent_relatedTarget, sh_wrap(vm, related));
     sh_dispatch(vm, target, ev);
 }
 /* a field that leaves focus with its value changed since it took it: its change event */
@@ -739,8 +716,7 @@ static void si_fd_add(struct js_host *h, uint32_t owner, const char *n, size_t n
 static void si_entries(js_vm *vm, uint32_t form, uint32_t submitter, uint32_t owner);
 /* a FormData of its own, empty */
 static uint32_t si_fd_new(js_vm *vm) {
-    uint32_t o = js_obj_new(vm, JK_HOST, vm->host->protos[HP_FORMDATA]);
-    vm->objs[o].c = HK_FORMDATA;
+    uint32_t o = idl_new(vm, IDL_FormData, HK_FORMDATA);
     vm->objs[o].a = o;
     return o;
 }
@@ -754,8 +730,8 @@ static uint32_t si_form_list(js_vm *vm, uint32_t form, uint32_t submitter) {
     si_entries(vm, form, submitter, o);
     uint32_t was = h->building;
     h->building = form;
-    jv ev = si_event(vm, "formdata", EV_TRUSTED | EV_BUBBLES, HP_FORMDATAEVENT, 0);
-    si_def(vm, ev, "formData", jv_obj(o));
+    jv ev = si_event(vm, "formdata", EV_TRUSTED | EV_BUBBLES, IDL_FormDataEvent, 0);
+    si_set(vm, ev, FormDataEvent_formData, jv_obj(o));
     sh_dispatch(vm, form, ev);
     h->building = was;
     return o;
@@ -912,10 +888,8 @@ static void si_text_plain(struct js_host *h, uint32_t owner, int enc, vector<cha
 /* a BeforeUnloadEvent's returnValue (a DOMString: what is set is its string), kept on the
    event */
 static jv si_rv(js_vm *vm, jv ev) {
-    jv cur;
-    uint32_t f;
-    if (jv_is_obj(ev) && js_get_own(vm, jv_idx(ev), si_atom(vm, "\001rv"), &cur, &f) && jv_is_str(cur)) return cur;
-    return jv_str(A_EMPTY);
+    jv cur = idl_field(vm, jv_idx(ev), SI_FIELD(BeforeUnloadEvent_returnValue));
+    return cur != JV_HOLE && jv_is_str(cur) ? cur : jv_str(A_EMPTY);
 }
 void script_unload_returned(js_vm *vm, jv ev, jv r) {
     if (r == JV_UNDEF || r == JV_NULL) return;
@@ -923,7 +897,7 @@ void script_unload_returned(js_vm *vm, jv ev, jv r) {
     if (!js_str_eq(vm, jv_idx(si_rv(vm, ev)), A_EMPTY)) return;
     uint32_t t = jv_is_str(r) ? jv_idx(r) : js_to_string(vm, r);
     if (!t) { vm->throwing = 0; return; }
-    js_define(vm, jv_idx(ev), si_atom(vm, "\001rv"), jv_str(t), JS_SHAPE_HIDDEN);
+    si_set(vm, ev, SI_FIELD(BeforeUnloadEvent_returnValue), jv_str(t));
 }
 /* the window's beforeunload, as a navigation n is made (HTML 7.4.2.4, prompt to unload):
    cancelable, its returnValue empty. The page asks to stay when a listener cancelled it
@@ -934,7 +908,7 @@ void script_unload_returned(js_vm *vm, jv ev, jv r) {
 static void si_unload(js_vm *vm, uint32_t n) {
     struct js_host *h = vm->host;
     h->unloading = 1;
-    jv ev = si_event(vm, "beforeunload", EV_TRUSTED | EV_CANCELABLE, HP_BEFOREUNLOADEVENT, 0);
+    jv ev = si_event(vm, "beforeunload", EV_TRUSTED | EV_CANCELABLE, IDL_BeforeUnloadEvent, 0);
     sh_dispatch(vm, JS_WINDOW, ev);
     h->unloading = 0;
     int asked = (vm->objs[jv_idx(ev)].a & EV_PREVENTED) || !js_str_eq(vm, jv_idx(si_rv(vm, ev)), A_EMPTY);
@@ -1091,8 +1065,8 @@ static void si_submit(js_vm *vm, uint32_t form, uint32_t submitter, int via_subm
     if (h->navigated || !sh_connected(d, form)) return;
     if (!via_submit) {
         if (!(submitter && sh_attr_z(d, submitter, "formnovalidate")) && !sh_attr_z(d, form, "novalidate") && !si_form_valid(vm, form, 1)) return;
-        jv ev = si_event(vm, "submit", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE, HP_SUBMITEVENT, 0);
-        si_def(vm, ev, "submitter", submitter ? sh_wrap(vm, submitter) : JV_NULL);
+        jv ev = si_event(vm, "submit", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE, IDL_SubmitEvent, 0);
+        if (submitter) si_set(vm, ev, SubmitEvent_submitter, sh_wrap(vm, submitter));
         if (!sh_dispatch(vm, form, ev)) return;
         if (h->navigated || !sh_connected(d, form)) return;
     }
@@ -1163,8 +1137,8 @@ static void si_reset(js_vm *vm, uint32_t form) {
     for (uint32_t c = sh_next_in(h->d, 1, 1); c; c = sh_next_in(h->d, c, 1)) {
         if (!sh_is_elem(h->d, c) || si_form_of(h->d, c) != form || (!si_is(h->d, c, "input") && !si_is(h->d, c, "textarea"))) continue;
         jv w = sh_wrap(vm, c);
-        js_delete(vm, jv_idx(w), si_atom(vm, "\001value"));
-        js_delete(vm, jv_idx(w), si_atom(vm, "\001edited"));
+        if (idl_field(vm, jv_idx(w), KEPT_value) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_value, JV_HOLE);
+        if (idl_field(vm, jv_idx(w), KEPT_edited) != JV_HOLE) idl_set_field(vm, jv_idx(w), KEPT_edited, JV_HOLE);
         if (si_is(h->d, c, "input")) form_reset_checked(h->d, c);
     }
     script_custom_reset(vm, form);
@@ -1209,10 +1183,7 @@ static void si_hash_task(js_vm *vm, const char *old, const char *now) {
     uint32_t a = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     js_define(vm, a, si_atom(vm, "old"), sh_cstr(vm, old), 0);
     js_define(vm, a, si_atom(vm, "now"), sh_cstr(vm, now), 0);
-    jv ev = si_event(vm, "popstate", EV_TRUSTED, HP_POPSTATEEVENT, 0);
-    si_def(vm, ev, "state", JV_NULL);
-    si_def(vm, ev, "hasUAVisualTransition", JV_FALSE);
-    sh_dispatch(vm, JS_WINDOW, ev);
+    sh_dispatch(vm, JS_WINDOW, si_event(vm, "popstate", EV_TRUSTED, IDL_PopStateEvent, 0));
     /* the URLs' object the task's own argument, which keeps it until the task runs */
     sh_task_obj(vm, 0, SH_TASK_HASH, a);
 }
@@ -1232,9 +1203,19 @@ void script_input_task(js_vm *vm, uint32_t kind, uint32_t arg) {
     }
     if (kind != SH_TASK_HASH) return;
     jv old = js_get(vm, jv_obj(arg), si_atom(vm, "old")), now = js_get(vm, jv_obj(arg), si_atom(vm, "now"));
-    jv ev = si_event(vm, "hashchange", EV_TRUSTED, HP_HASHCHANGEEVENT, 0);
-    si_def(vm, ev, "oldURL", old);
-    si_def(vm, ev, "newURL", now);
+    script_hash_event(vm, old, now);
+}
+/* hashchange at the window, for the URLs before and after (a fragment's navigation, history's) */
+void script_hash_event(js_vm *vm, jv old, jv now) {
+    jv ev = si_event(vm, "hashchange", EV_TRUSTED, IDL_HashChangeEvent, 0);
+    si_set(vm, ev, HashChangeEvent_oldURL, old);
+    si_set(vm, ev, HashChangeEvent_newURL, now);
+    sh_dispatch(vm, JS_WINDOW, ev);
+}
+/* popstate at the window, a history entry's state */
+void script_state_event(js_vm *vm, jv state) {
+    jv ev = si_event(vm, "popstate", EV_TRUSTED, IDL_PopStateEvent, 0);
+    si_set(vm, ev, PopStateEvent_state, state);
     sh_dispatch(vm, JS_WINDOW, ev);
 }
 
@@ -1296,26 +1277,21 @@ static int si_key_event(js_vm *vm, const char *type, const si_key *k, uint32_t m
     uint32_t target = script_active(vm);
     if (!target) return 1;
     int press = strcmp(type, "keypress") == 0;
-    jv ev = si_event(vm, type, EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, HP_KEYBOARDEVENT, 0);
-    si_def(vm, ev, "key", sh_cstr(vm, k->key));
-    si_def(vm, ev, "code", sh_cstr(vm, k->code));
-    uint32_t kc = press ? k->ch : k->keycode;
-    si_def(vm, ev, "keyCode", jv_num(kc));
-    si_def(vm, ev, "which", jv_num(kc));
-    si_def(vm, ev, "charCode", jv_num(press ? k->ch : 0));
-    si_def(vm, ev, "location", jv_num(k->mod ? 1 : 0));
-    si_def(vm, ev, "repeat", JV_FALSE);
-    si_def(vm, ev, "isComposing", JV_FALSE);
+    jv ev = si_event(vm, type, EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_KeyboardEvent, 0);
+    si_set(vm, ev, KeyboardEvent_key, sh_cstr(vm, k->key));
+    si_set(vm, ev, KeyboardEvent_code, sh_cstr(vm, k->code));
+    si_set(vm, ev, KeyboardEvent_keyCode, jv_num(press ? k->ch : k->keycode));
+    if (press) si_set(vm, ev, KeyboardEvent_charCode, jv_num(k->ch));
+    if (k->mod) si_set(vm, ev, KeyboardEvent_location, jv_num(1));
     si_modifiers(vm, ev, mods);
     return sh_dispatch(vm, target, ev);
 }
 /* an input event (beforeinput: cancelable, before the change) at a field */
 static int si_input_event(js_vm *vm, uint32_t x, const char *type, const char *data_p, size_t dn, int has_data, const char *kind) {
     int before = strcmp(type, "beforeinput") == 0;
-    jv ev = si_event(vm, type, EV_TRUSTED | EV_BUBBLES | EV_COMPOSED | (before ? EV_CANCELABLE : 0), HP_INPUTEVENT, 0);
-    si_def(vm, ev, "data", has_data ? sh_str(vm, data_p, dn) : JV_NULL);
-    si_def(vm, ev, "inputType", sh_cstr(vm, kind));
-    si_def(vm, ev, "isComposing", JV_FALSE);
+    jv ev = si_event(vm, type, EV_TRUSTED | EV_BUBBLES | EV_COMPOSED | (before ? EV_CANCELABLE : 0), IDL_InputEvent, 0);
+    if (has_data) si_set(vm, ev, InputEvent_data, sh_str(vm, data_p, dn));
+    si_set(vm, ev, InputEvent_inputType, sh_cstr(vm, kind));
     return sh_dispatch(vm, x, ev);
 }
 /* text put in at a field's end, as typing does: beforeinput, the value, input. What the
@@ -1487,7 +1463,7 @@ static int si_click(js_vm *vm, uint32_t x, int count) {
             si_mouse(vm, u, "mouseup", 0, 0, 0, 0, k, 0);
             at = si_common(h->d, t, u);
             if (!at) continue;
-            jv ev = si_event(vm, "click", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, HP_POINTEREVENT, k);
+            jv ev = si_event(vm, "click", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, k);
             si_mouse_fields(vm, ev, at, 0, 0, 0, 0, 0, 1);
             h->click_ev = ev;
             sh_click_at(vm, at, EV_TRUSTED);
@@ -1532,7 +1508,7 @@ static int si_click(js_vm *vm, uint32_t x, int count) {
         at = si_common(h->d, t, u);
         if (!at) continue;
         /* the click, a mouse event of its own, through the click's behaviour and default */
-        jv ev = si_event(vm, "click", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, HP_POINTEREVENT, k);
+        jv ev = si_event(vm, "click", EV_TRUSTED | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, k);
         si_mouse_fields(vm, ev, at, cx, cy, 0, 0, 0, 1);
         h->click_ev = ev;
         sh_click_at(vm, at, EV_TRUSTED);
@@ -1568,13 +1544,6 @@ int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t
 
 /* ---- FormData (XHR 5) ---- */
 
-static uint32_t si_this_fd(js_vm *vm, jv thisv) {
-    if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST || vm->objs[jv_idx(thisv)].c != HK_FORMDATA) {
-        js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        return 0;
-    }
-    return jv_idx(thisv);
-}
 
 /* ---- a form's named properties (HTML 4.10.3: [LegacyOverrideBuiltIns]) ---- */
 
@@ -1605,254 +1574,175 @@ jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled) {
     return JV_UNDEF;
 }
 
-/* ---- the unit's natives ---- */
+/* ---- the members (src/script/idl/input.pl) ---- */
 
-jv script_input_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, int *handled) {
-    (void)callee;
+/* what a form's members and a control's do with a FormData's entries: the name's, or all */
+static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
     struct js_host *h = vm->host;
-    const dom_document *d = h->d;
-    *handled = 1;
-    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
     vector<char> n, v;
-    if (id == SI_ILLEGAL) return js_throw_msg(vm, vm->type_error_proto, "Illegal constructor");
-    if (id == SI_CHARSET) {
-        int enc = h->charset - 1;
-        return sh_cstr(vm, enc >= 0 ? html_enc_name(enc) : "UTF-8");
-    }
-    /* document.compatMode (DOM 4.5): BackCompat in quirks mode, else CSS1Compat */
-    if (id == SI_COMPAT_MODE) return sh_cstr(vm, d->node[1].mode == DOM_DOCUMENT_MODE_QUIRKS ? "BackCompat" : "CSS1Compat");
-    if (id >= SI_UIEVENT && id <= SI_HASHCHANGEEVENT) {
-        /* an event a script makes: its type, bubbles and cancelable, and its interface's fields */
-        static const uint32_t protos[] = { HP_UIEVENT, HP_MOUSEEVENT, HP_POINTEREVENT, HP_KEYBOARDEVENT, HP_FOCUSEVENT, HP_INPUTEVENT, HP_SUBMITEVENT,
-                                           HP_FORMDATAEVENT, HP_POPSTATEEVENT, HP_HASHCHANGEEVENT };
-        jv form_data = JV_UNDEF;
-        if (id == SI_FORMDATAEVENT) {
-            form_data = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, "formData")) : JV_UNDEF;
-            if (!jv_is_obj(form_data) || vm->objs[jv_idx(form_data)].kind != JK_HOST || vm->objs[jv_idx(form_data)].c != HK_FORMDATA)
-                return js_throw_msg(vm, vm->type_error_proto,
-                                    "Failed to construct 'FormDataEvent': Failed to read the 'formData' property from 'FormDataEventInit': Required member is undefined.");
-        }
-        if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-        push(n, 0);
-        uint32_t flags = 0;
-        double detail = 0;
-        if (jv_is_obj(a1)) {
-            if (js_truthy(vm, js_get(vm, a1, si_atom(vm, "bubbles")))) flags |= EV_BUBBLES;
-            if (js_truthy(vm, js_get(vm, a1, si_atom(vm, "cancelable")))) flags |= EV_CANCELABLE;
-            if (js_truthy(vm, js_get(vm, a1, si_atom(vm, "composed")))) flags |= EV_COMPOSED;
-            jv dt = js_get(vm, a1, si_atom(vm, "detail"));
-            if (jv_is_num(dt)) detail = jv_dbl(dt);
-        }
-        jv ev = si_event(vm, data(n), flags, protos[id - SI_UIEVENT], detail);
-        static const char *const nums[] = { "clientX", "clientY", "screenX", "screenY", "button", "buttons", "keyCode", "charCode", "which",
-                                            "location", "pointerId", "width", "height", "pressure" };
-        static const char *const strs[] = { "key", "code", "pointerType", "data", "inputType" };
-        static const char *const bools[] = { "ctrlKey", "shiftKey", "altKey", "metaKey", "repeat", "isComposing", "isPrimary" };
-        int mouse = id == SI_MOUSEEVENT || id == SI_POINTEREVENT, key = id == SI_KEYBOARDEVENT;
-        for (size_t i = 0; i < sizeof nums / sizeof nums[0] && (mouse || key); i++) {
-            int keyf = i >= 6 && i <= 9, ptr = i >= 10;
-            if ((keyf && !key) || ((!keyf && !ptr) && !mouse) || (ptr && id != SI_POINTEREVENT)) continue;
-            jv x = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, nums[i])) : JV_UNDEF;
-            si_def(vm, ev, nums[i], jv_is_num(x) ? x : jv_num(0));
-        }
-        for (size_t i = 0; i < sizeof strs / sizeof strs[0]; i++) {
-            int keyf = i <= 1, ptr = i == 2, inp = i >= 3;
-            if ((keyf && !key) || (ptr && id != SI_POINTEREVENT) || (inp && id != SI_INPUTEVENT)) continue;
-            jv x = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, strs[i])) : JV_UNDEF;
-            si_def(vm, ev, strs[i], jv_is_str(x) ? x : (inp && i == 3 ? JV_NULL : jv_str(A_EMPTY)));
-        }
-        for (size_t i = 0; i < sizeof bools / sizeof bools[0]; i++) {
-            int mod = i <= 3, keyf = i == 4 || i == 5, ptr = i == 6;
-            if ((mod && !mouse && !key) || (keyf && !key && !(i == 5 && id == SI_INPUTEVENT)) || (ptr && id != SI_POINTEREVENT)) continue;
-            jv x = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, bools[i])) : JV_UNDEF;
-            si_def(vm, ev, bools[i], jv_bool(js_truthy(vm, x)));
-        }
-        if (mouse || id == SI_FOCUSEVENT) {
-            jv rt = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, "relatedTarget")) : JV_UNDEF;
-            si_def(vm, ev, "relatedTarget", jv_is_obj(rt) ? rt : JV_NULL);
-        }
-        if (id == SI_SUBMITEVENT) {
-            jv sb = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, "submitter")) : JV_UNDEF;
-            si_def(vm, ev, "submitter", jv_is_obj(sb) ? sb : JV_NULL);
-        }
-        if (id == SI_FORMDATAEVENT) si_def(vm, ev, "formData", form_data);
-        if (id == SI_POPSTATEEVENT) {
-            jv st = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, "state")) : JV_UNDEF;
-            si_def(vm, ev, "state", st == JV_UNDEF ? JV_NULL : st);
-            si_def(vm, ev, "hasUAVisualTransition", JV_FALSE);
-        }
-        if (id == SI_HASHCHANGEEVENT) {
-            static const char *const urls[] = { "oldURL", "newURL" };
-            for (int i = 0; i < 2; i++) {
-                jv u = jv_is_obj(a1) ? js_get(vm, a1, si_atom(vm, urls[i])) : JV_UNDEF;
-                uint32_t us = u == JV_UNDEF ? A_EMPTY : js_to_string(vm, u);
-                if (vm->throwing) return JV_HOLE;
-                si_def(vm, ev, urls[i], jv_str(us));
+    if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
+    if (m == FormData_append || m == FormData_set) {
+        if (!sh_utf8(vm, a1, &v)) return JV_HOLE;
+        if (m == FormData_set) {
+            /* the first of the name takes the value, the others go */
+            int put = 0;
+            for (size_t i = 0; i < len(h->fds); i++) {
+                sh_fd e = h->fds[i];
+                if (!e.live || e.owner != o || e.nlen != len(n) || memcmp(data(h->ntext) + e.noff, data(n), len(n)) != 0) continue;
+                if (!put) {
+                    h->fds[i].voff = (uint32_t)len(h->ntext);
+                    h->fds[i].vlen = (uint32_t)len(v);
+                    append_range(h->ntext, data(v), len(v));
+                    put = 1;
+                } else h->fds[i].live = 0;
             }
+            if (put) return JV_UNDEF;
         }
-        return ev;
-    }
-    if (id == SI_RV_GET || id == SI_RV_SET) {
-        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST || vm->objs[jv_idx(thisv)].c != HK_EVENT)
-            return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        if (id == SI_RV_GET) return si_rv(vm, thisv);
-        uint32_t t = jv_is_str(a0) ? jv_idx(a0) : js_to_string(vm, a0);
-        if (!t) return JV_HOLE;
-        js_define(vm, jv_idx(thisv), si_atom(vm, "\001rv"), jv_str(t), JS_SHAPE_HIDDEN);
+        si_fd_add(h, o, data(n), len(n), data(v), len(v), 0);
         return JV_UNDEF;
     }
-    if (id >= SI_VS_FIRST && id <= SI_VS_LAST) {
-        /* a ValidityState's flag, read live from its element (src/html/forms.c) */
-        if (!jv_is_obj(thisv) || vm->objs[jv_idx(thisv)].kind != JK_HOST || vm->objs[jv_idx(thisv)].c != HK_VALIDITY)
-            return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        uint32_t o = jv_idx(thisv), x = vm->objs[o].a;
-        if (x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) return JV_FALSE;
-        static const uint32_t bits[10] = { FORM_V_MISSING, FORM_V_TYPE, FORM_V_PATTERN, FORM_V_LONG, FORM_V_SHORT, FORM_V_UNDER,
-                                           FORM_V_OVER, FORM_V_STEP, FORM_V_BAD, FORM_V_CUSTOM };
-        uint32_t f = si_flags(vm, x);
-        if (id == SI_VS_LAST) return jv_bool(f == 0);
-        return jv_bool((f & bits[id - SI_VS_FIRST]) != 0);
+    uint32_t all = m == FormData_getAll ? js_array_new(vm, 0) : 0;
+    for (size_t i = 0; i < len(h->fds); i++) {
+        sh_fd e = h->fds[i];
+        if (!e.live || e.owner != o || e.nlen != len(n) || memcmp(data(h->ntext) + e.noff, data(n), len(n)) != 0) continue;
+        if (m == FormData_delete) { h->fds[i].live = 0; continue; }
+        if (m == FormData_has) return JV_TRUE;
+        jv s = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
+        if (m == FormData_get) return s;
+        js_array_push(vm, all, s);
     }
-    switch (id) {
-    case SI_MODIFIER: {
-        if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-        push(n, 0);
-        static const char *const keys[] = { "Shift", "Control", "Alt", "Meta" };
-        static const char *const fields[] = { "shiftKey", "ctrlKey", "altKey", "metaKey" };
-        for (int i = 0; i < 4; i++)
-            if (strcmp(data(n), keys[i]) == 0) return jv_bool(js_truthy(vm, js_get(vm, thisv, si_atom(vm, fields[i]))));
-        return JV_FALSE;
-    }
-    case SI_HAS_FOCUS: return JV_TRUE;
-    case SI_FORMDATA: {
-        if (argc && !jv_is_nullish(a0)) {
-            uint32_t form = sh_node(vm, a0, 0);
+    return m == FormData_getAll ? jv_obj(all) : m == FormData_has ? JV_FALSE : m == FormData_get ? JV_NULL : JV_UNDEF;
+}
+static jv si_fd_all(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
+    struct js_host *h = vm->host;
+    if (m == FormData_forEach && !js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
+    uint32_t out = js_array_new(vm, 0);
+    for (size_t i = 0; i < len(h->fds); i++) {
+        sh_fd e = h->fds[i];
+        if (!e.live || e.owner != o) continue;
+        jv k = sh_str(vm, data(h->ntext) + e.noff, e.nlen);
+        jv val = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
+        if (m == FormData_keys) { js_array_push(vm, out, k); continue; }
+        if (m == FormData_values) { js_array_push(vm, out, val); continue; }
+        if (m == FormData_forEach) {
+            jv cargs[3] = { val, k, jv_obj(o) };
+            js_call(vm, a0, a1, cargs, 3);
             if (vm->throwing) return JV_HOLE;
-            if (!form || !si_is(d, form, "form"))
-                return js_throw_msg(vm, vm->type_error_proto, "Failed to construct 'FormData': parameter 1 is not of type 'HTMLFormElement'.");
-            uint32_t submitter = argc > 1 && !jv_is_nullish(a1) ? sh_node(vm, a1, 0) : 0;
-            uint32_t o = si_form_list(vm, form, submitter);
-            if (vm->throwing) return JV_HOLE;
-            if (!o) return sh_dom_error(vm, "InvalidStateError", "Failed to construct 'FormData': The form is constructing entry list.");
-            return jv_obj(o);
+            continue;
         }
-        return jv_obj(si_fd_new(vm));
+        uint32_t pair = js_array_new(vm, 0);
+        js_array_push(vm, pair, k);
+        js_array_push(vm, pair, val);
+        js_array_push(vm, out, jv_obj(pair));
     }
-    case SI_FD_APPEND: case SI_FD_SET: case SI_FD_GET: case SI_FD_GETALL: case SI_FD_HAS: case SI_FD_DELETE: {
-        uint32_t o = si_this_fd(vm, thisv);
-        if (!o) return JV_HOLE;
-        if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
-        if (id == SI_FD_APPEND || id == SI_FD_SET) {
-            if (!sh_utf8(vm, a1, &v)) return JV_HOLE;
-            if (id == SI_FD_SET) {
-                /* the first of the name takes the value, the others go */
-                int put = 0;
-                for (size_t i = 0; i < len(h->fds); i++) {
-                    sh_fd e = h->fds[i];
-                    if (!e.live || e.owner != o || e.nlen != len(n) || memcmp(data(h->ntext) + e.noff, data(n), len(n)) != 0) continue;
-                    if (!put) {
-                        h->fds[i].voff = (uint32_t)len(h->ntext);
-                        h->fds[i].vlen = (uint32_t)len(v);
-                        append_range(h->ntext, data(v), len(v));
-                        put = 1;
-                    } else h->fds[i].live = 0;
-                }
-                if (put) return JV_UNDEF;
-            }
-            si_fd_add(h, o, data(n), len(n), data(v), len(v), 0);
-            return JV_UNDEF;
-        }
-        uint32_t all = id == SI_FD_GETALL ? js_array_new(vm, 0) : 0;
-        for (size_t i = 0; i < len(h->fds); i++) {
-            sh_fd e = h->fds[i];
-            if (!e.live || e.owner != o || e.nlen != len(n) || memcmp(data(h->ntext) + e.noff, data(n), len(n)) != 0) continue;
-            if (id == SI_FD_DELETE) { h->fds[i].live = 0; continue; }
-            if (id == SI_FD_HAS) return JV_TRUE;
-            jv s = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
-            if (id == SI_FD_GET) return s;
-            js_array_push(vm, all, s);
-        }
-        if (id == SI_FD_GETALL) return jv_obj(all);
-        if (id == SI_FD_HAS) return JV_FALSE;
-        if (id == SI_FD_GET) return JV_NULL;
-        return JV_UNDEF;
-    }
-    case SI_FD_ENTRIES: case SI_FD_KEYS: case SI_FD_VALUES: case SI_FD_FOREACH: {
-        uint32_t o = si_this_fd(vm, thisv);
-        if (!o) return JV_HOLE;
-        uint32_t out = js_array_new(vm, 0);
-        for (size_t i = 0; i < len(h->fds); i++) {
-            sh_fd e = h->fds[i];
-            if (!e.live || e.owner != o) continue;
-            jv k = sh_str(vm, data(h->ntext) + e.noff, e.nlen);
-            jv val = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
-            if (id == SI_FD_KEYS) { js_array_push(vm, out, k); continue; }
-            if (id == SI_FD_VALUES) { js_array_push(vm, out, val); continue; }
-            if (id == SI_FD_FOREACH) {
-                if (!js_is_callable(vm, a0)) return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'forEach' on 'FormData': The callback provided as parameter 1 is not a function.");
-                jv cargs[3] = { val, k, thisv };
-                js_call(vm, a0, a1, cargs, 3);
-                if (vm->throwing) return JV_HOLE;
-                continue;
-            }
-            uint32_t pair = js_array_new(vm, 0);
-            js_array_push(vm, pair, k);
-            js_array_push(vm, pair, val);
-            js_array_push(vm, out, jv_obj(pair));
-        }
-        if (id == SI_FD_FOREACH) return JV_UNDEF;
-        return js_iter_of(vm, jv_obj(out));
-    }
-    case SI_SET_CUSTOM: {
-        uint32_t x = sh_node(vm, thisv, 0);
-        if (vm->throwing) return JV_HOLE;
-        if (!x || !script_listed(d, x)) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        if (!argc) {
-            char msg[200];
-            snprintf(msg, sizeof msg, "Failed to execute 'setCustomValidity' on '%s': 1 argument required, but only 0 present.", si_interface_name(d, x));
-            return js_throw_msg(vm, vm->type_error_proto, msg);
-        }
-        uint32_t m = jv_is_str(a0) ? jv_idx(a0) : js_to_string(vm, a0);
-        if (!m) return JV_HOLE;
-        jv w = sh_wrap(vm, x);
-        if (jv_is_obj(w)) js_define(vm, jv_idx(w), si_atom(vm, "\001custom"), jv_str(m), JS_SHAPE_HIDDEN);
-        return JV_UNDEF;
-    }
-    case SI_SUBMIT: case SI_REQUEST_SUBMIT: case SI_RESET: case SI_CHECK_VALIDITY: case SI_REPORT_VALIDITY: {
-        uint32_t form = sh_node(vm, thisv, 0);
-        if (vm->throwing) return JV_HOLE;
-        /* a control's own check (HTML 4.10.20.3): a candidate that suffers from something fires
-           its invalid event; reported, the control focused when no listener cancelled it */
-        if ((id == SI_CHECK_VALIDITY || id == SI_REPORT_VALIDITY) && form && script_listed(d, form))
-            return script_control_validity(vm, form, id == SI_REPORT_VALIDITY);
-        if (!form || !si_is(d, form, "form")) return js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
-        if (id == SI_SUBMIT) { si_submit(vm, form, 0, 1); return JV_UNDEF; }
-        if (id == SI_RESET) { si_reset(vm, form); return JV_UNDEF; }
-        if (id == SI_CHECK_VALIDITY || id == SI_REPORT_VALIDITY) return jv_bool(si_form_valid(vm, form, id == SI_REPORT_VALIDITY));
-        uint32_t submitter = 0;
-        if (argc && !jv_is_nullish(a0)) {
-            submitter = sh_node(vm, a0, 0);
-            if (vm->throwing) return JV_HOLE;
-            if (!submitter || !si_submit_button(d, submitter))
-                return js_throw_msg(vm, vm->type_error_proto, "Failed to execute 'requestSubmit' on 'HTMLFormElement': The specified element is not a submit button.");
-            if (si_form_of(d, submitter) != form)
-                return sh_dom_error(vm, "NotFoundError", "Failed to execute 'requestSubmit' on 'HTMLFormElement': The specified element is not owned by this form element.");
-        }
-        si_submit(vm, form, submitter, 0);
-        return JV_UNDEF;
-    }
-    default: break;
-    }
-    *handled = 0;
-    return JV_UNDEF;
+    return m == FormData_forEach ? JV_UNDEF : js_iter_of(vm, jv_obj(out));
+}
+jv script_input_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
+    (void)m;
+    (void)iface;
+    (void)newt;
+    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
+    if (a0 == JV_UNDEF) return jv_obj(si_fd_new(vm));
+    if (!idl_is(vm, a0, IDL_HTMLFormElement)) return idl_throw(vm, "parameter 1 is not of type 'HTMLFormElement'.");
+    uint32_t form = sh_node(vm, a0, 0), submitter = jv_is_nullish(a1) ? 0 : sh_node(vm, a1, 0);
+    if (vm->throwing) return JV_HOLE;
+    uint32_t o = si_form_list(vm, form, submitter);
+    if (vm->throwing) return JV_HOLE;
+    return o ? jv_obj(o) : idl_throw_dom(vm, "InvalidStateError", "The form is constructing entry list.");
 }
 
-jv script_input_get(js_vm *vm, uint32_t o, uint32_t atom, int *handled) {
-    (void)vm;
-    (void)o;
-    (void)atom;
-    *handled = 0;
+/* a ValidityState's flag, read live from its element (src/html/forms.c) */
+static jv si_validity_flag(js_vm *vm, uint32_t m, uint32_t o) {
+    const dom_document *d = vm->host->d;
+    uint32_t x = vm->objs[o].a;
+    if (x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) return JV_FALSE;
+    static const uint32_t of[10] = { ValidityState_valueMissing, ValidityState_typeMismatch, ValidityState_patternMismatch, ValidityState_tooLong,
+                                     ValidityState_tooShort, ValidityState_rangeUnderflow, ValidityState_rangeOverflow, ValidityState_stepMismatch,
+                                     ValidityState_badInput, ValidityState_customError };
+    static const uint32_t bits[10] = { FORM_V_MISSING, FORM_V_TYPE, FORM_V_PATTERN, FORM_V_LONG, FORM_V_SHORT, FORM_V_UNDER,
+                                       FORM_V_OVER, FORM_V_STEP, FORM_V_BAD, FORM_V_CUSTOM };
+    uint32_t f = si_flags(vm, x);
+    for (int i = 0; i < 10; i++) if (of[i] == m) return jv_bool((f & bits[i]) != 0);
+    return jv_bool(f == 0);
+}
+static jv si_coordinate(js_vm *vm, uint32_t m, uint32_t ev);
+static jv si_which(js_vm *vm, uint32_t ev);
+jv script_input_get(js_vm *vm, uint32_t m, uint32_t o) {
+    const dom_document *d = vm->host->d;
+    uint32_t x = idl_kind(vm->objs[o].c) == HK_NODE ? vm->objs[o].a : 0;
+    switch (m) {
+    case MouseEvent_clientX: case MouseEvent_clientY: case MouseEvent_screenX: case MouseEvent_screenY: case MouseEvent_offsetX: case MouseEvent_offsetY:
+        return si_coordinate(vm, m, o);
+    case MouseEvent_movementX: case MouseEvent_movementY: return jv_num(trunc(si_number(vm, o, SI_FIELD(m))));
+    case UIEvent_which: return si_which(vm, o);
+    case BeforeUnloadEvent_returnValue: return si_rv(vm, jv_obj(o));
+    /* the document's encoding, by each of its names; its mode (DOM 4.5) */
+    case Document_characterSet: return sh_cstr(vm, vm->host->charset > 0 ? html_enc_name(vm->host->charset - 1) : "UTF-8");
+    case Document_compatMode: return sh_cstr(vm, d->node[1].mode == DOM_DOCUMENT_MODE_QUIRKS ? "BackCompat" : "CSS1Compat");
+    case Validity_willValidate:
+        return jv_bool(script_custom_face(vm->host, x) ? script_custom_will_validate(vm, x) : form_will_validate(d, x));
+    case Validity_validationMessage: return script_validation_message(vm, x);
+    case Validity_validity: {
+        uint32_t v = idl_new(vm, IDL_ValidityState, HK_VALIDITY);
+        vm->objs[v].a = x;
+        vm->objs[v].b = d->node[x].gen;
+        return jv_obj(v);
+    }
+    default: return si_validity_flag(vm, m, o);
+    }
+}
+void script_input_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
+    (void)m;
+    uint32_t t = js_to_string(vm, v);
+    if (t) si_set(vm, jv_obj(o), SI_FIELD(BeforeUnloadEvent_returnValue), jv_str(t));
+}
+
+/* a modifier key's state in an event, by its name */
+static jv si_modifier(js_vm *vm, uint32_t o, jv a0) {
+    vector<char> n;
+    if (!sh_utf8(vm, a0, &n)) return JV_HOLE;
+    static const char *const keys[] = { "Shift", "Control", "Alt", "Meta" };
+    static const uint32_t fields[] = { EventModifier_shiftKey, EventModifier_ctrlKey, EventModifier_altKey, EventModifier_metaKey };
+    for (int i = 0; i < 4; i++)
+        if (len(n) == strlen(keys[i]) && memcmp(data(n), keys[i], len(n)) == 0) return jv_bool(idl_field(vm, o, fields[i]) == JV_TRUE);
+    return JV_FALSE;
+}
+static jv si_request_submit(js_vm *vm, uint32_t form, jv a0) {
+    const dom_document *d = vm->host->d;
+    uint32_t submitter = 0;
+    if (!jv_is_nullish(a0)) {
+        if (!idl_is(vm, a0, IDL_HTMLElement)) return idl_throw(vm, "parameter 1 is not of type 'HTMLElement'.");
+        submitter = sh_node(vm, a0, 0);
+        if (vm->throwing) return JV_HOLE;
+        if (!submitter || !si_submit_button(d, submitter)) return idl_throw(vm, "The specified element is not a submit button.");
+        if (si_form_of(d, submitter) != form) return idl_throw_dom(vm, "NotFoundError", "The specified element is not owned by this form element.");
+    }
+    si_submit(vm, form, submitter, 0);
     return JV_UNDEF;
+}
+jv script_input_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
+    jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
+    uint32_t x = idl_kind(vm->objs[o].c) == HK_NODE ? vm->objs[o].a : 0;
+    switch (m) {
+    case EventModifier_getModifierState: return si_modifier(vm, o, a0);
+    case Document_hasFocus: return JV_TRUE;
+    case FormData_append: case FormData_set: case FormData_get: case FormData_getAll: case FormData_has: case FormData_delete:
+        return si_fd_one(vm, m, o, a0, a1);
+    case FormData_entries: case FormData_keys: case FormData_values: case FormData_forEach: return si_fd_all(vm, m, o, a0, a1);
+    /* a control's own check (HTML 4.10.20.3): a candidate that suffers from something fires its invalid event; reported,
+       the control focused when no listener cancelled it */
+    case Validity_checkValidity: case Validity_reportValidity: return script_control_validity(vm, x, m == Validity_reportValidity);
+    case Validity_setCustomValidity: {
+        uint32_t t = js_to_string(vm, a0);
+        if (!t) return JV_HOLE;
+        idl_set_field(vm, o, KEPT_custom, jv_str(t));
+        return JV_UNDEF;
+    }
+    case HTMLFormElement_submit: si_submit(vm, x, 0, 1); return JV_UNDEF;
+    case HTMLFormElement_reset: si_reset(vm, x); return JV_UNDEF;
+    case HTMLFormElement_requestSubmit: return si_request_submit(vm, x, a0);
+    default: return jv_bool(si_form_valid(vm, x, m == HTMLFormElement_reportValidity));
+    }
 }
 
 jv script_control_validity(js_vm *vm, uint32_t x, int report) {
@@ -1863,99 +1753,27 @@ jv script_control_validity(js_vm *vm, uint32_t x, int report) {
     return JV_FALSE;
 }
 
-/* ---- the globals ---- */
-
-void script_input_setup(js_vm *vm) {
-    struct js_host *h = vm->host;
-    uint32_t ev = h->protos[HP_EVENT];
-    uint32_t ui = js_obj_new(vm, JK_PLAIN, ev);
-    uint32_t mouse = js_obj_new(vm, JK_PLAIN, ui);
-    uint32_t pointer = js_obj_new(vm, JK_PLAIN, mouse);
-    uint32_t key = js_obj_new(vm, JK_PLAIN, ui);
-    uint32_t focus = js_obj_new(vm, JK_PLAIN, ui);
-    uint32_t input = js_obj_new(vm, JK_PLAIN, ui);
-    uint32_t submit = js_obj_new(vm, JK_PLAIN, ev);
-    uint32_t formdata = js_obj_new(vm, JK_PLAIN, ev);
-    uint32_t popstate = js_obj_new(vm, JK_PLAIN, ev), hashchange = js_obj_new(vm, JK_PLAIN, ev), unload = js_obj_new(vm, JK_PLAIN, ev);
-    h->protos[HP_UIEVENT] = ui;
-    h->protos[HP_MOUSEEVENT] = mouse;
-    h->protos[HP_POINTEREVENT] = pointer;
-    h->protos[HP_KEYBOARDEVENT] = key;
-    h->protos[HP_FOCUSEVENT] = focus;
-    h->protos[HP_INPUTEVENT] = input;
-    h->protos[HP_SUBMITEVENT] = submit;
-    h->protos[HP_FORMDATAEVENT] = formdata;
-    h->protos[HP_POPSTATEEVENT] = popstate;
-    h->protos[HP_HASHCHANGEEVENT] = hashchange;
-    h->protos[HP_BEFOREUNLOADEVENT] = unload;
-    sh_method(vm, mouse, "getModifierState", SI_MODIFIER, 1);
-    sh_method(vm, key, "getModifierState", SI_MODIFIER, 1);
-    static const char *const names[] = { "UIEvent", "MouseEvent", "PointerEvent", "KeyboardEvent", "FocusEvent", "InputEvent", "SubmitEvent",
-                                         "FormDataEvent", "PopStateEvent", "HashChangeEvent" };
-    uint32_t protos[] = { ui, mouse, pointer, key, focus, input, submit, formdata, popstate, hashchange };
-    for (uint32_t i = 0; i < 10; i++) sh_interface(vm, names[i], SI_UIEVENT + i, protos[i]);
-    sh_interface(vm, "BeforeUnloadEvent", SI_ILLEGAL, unload);
-    uint32_t rva = si_atom(vm, "returnValue");
-    js_define_accessor(vm, unload, rva, jv_obj(js_native_new(vm, SI_RV_GET, rva, 0)), jv_obj(js_native_new(vm, SI_RV_SET, rva, 1)), 0);
-    /* the document's encoding, by each of its names */
-    static const char *const cs[] = { "characterSet", "charset", "inputEncoding" };
-    for (int i = 0; i < 3; i++) {
-        uint32_t a = si_atom(vm, cs[i]);
-        js_define_accessor(vm, h->protos[HP_DOCUMENT], a, jv_obj(js_native_new(vm, SI_CHARSET, a, 0)), JV_UNDEF, 0);
-    }
-    uint32_t cma = si_atom(vm, "compatMode");
-    js_define_accessor(vm, h->protos[HP_DOCUMENT], cma, jv_obj(js_native_new(vm, SI_COMPAT_MODE, cma, 0)), JV_UNDEF, 0);
-    uint32_t fd = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_FORMDATA] = fd;
-    static const char *const fm[] = { "append", "set", "get", "getAll", "has", "delete", "entries", "keys", "values", "forEach" };
-    for (uint32_t i = 0; i < 10; i++) sh_method(vm, fd, fm[i], SI_FD_APPEND + i, i < 2 ? 2 : i < 6 ? 1 : 0);
-    js_define(vm, fd, JS_KEY_ITERATOR, js_get(vm, jv_obj(fd), si_atom(vm, "entries")), JS_SHAPE_HIDDEN);
-    sh_interface(vm, "FormData", SI_FORMDATA, fd);
-    uint32_t elem = h->protos[HP_ELEMENT];
-    sh_method(vm, elem, "submit", SI_SUBMIT, 0);
-    sh_method(vm, elem, "requestSubmit", SI_REQUEST_SUBMIT, 0);
-    sh_method(vm, elem, "reset", SI_RESET, 0);
-    sh_method(vm, elem, "checkValidity", SI_CHECK_VALIDITY, 0);
-    sh_method(vm, elem, "reportValidity", SI_REPORT_VALIDITY, 0);
-    sh_method(vm, elem, "setCustomValidity", SI_SET_CUSTOM, 1);
-    /* ValidityState: its flags read live, each an accessor of its prototype, in Chromium's order */
-    uint32_t vs = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    h->protos[HP_VALIDITYSTATE] = vs;
-    static const char *const vflags[11] = { "valueMissing", "typeMismatch", "patternMismatch", "tooLong", "tooShort", "rangeUnderflow",
-                                            "rangeOverflow", "stepMismatch", "badInput", "customError", "valid" };
-    for (uint32_t i = 0; i < 11; i++) {
-        uint32_t a = si_atom(vm, vflags[i]);
-        js_define_accessor(vm, vs, a, jv_obj(js_native_new(vm, SI_VS_FIRST + i, a, 0)), JV_UNDEF, 0);
-    }
-    js_define(vm, vs, JS_SYM_KEY | JSYM_TO_STRING_TAG, sh_cstr(vm, "ValidityState"), JS_SHAPE_HIDDEN);
-    sh_interface(vm, "ValidityState", SI_ILLEGAL, vs);
-    sh_method(vm, h->protos[HP_DOCUMENT], "hasFocus", SI_HAS_FOCUS, 0);
-}
-
 jv script_click_event(js_vm *vm, uint32_t trusted) {
-    jv ev = si_event(vm, "click", (trusted ? EV_TRUSTED : 0) | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, HP_POINTEREVENT, 0);
-    si_mouse_fields(vm, ev, 0, 0, 0, 0, 0, 0, 1);
-    si_def(vm, ev, "pointerId", jv_num(-1));
-    si_def(vm, ev, "pointerType", jv_str(A_EMPTY));
-    si_def(vm, ev, "isPrimary", JV_FALSE);
+    jv ev = si_event(vm, "click", (trusted ? EV_TRUSTED : 0) | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, 0);
+    si_mouse_fields(vm, ev, 0, 0, 0, 0, 0, 0, 0);
+    si_set(vm, ev, PointerEvent_pointerId, jv_num(-1));
     return ev;
 }
 
 jv script_click_copy(js_vm *vm, jv ev) {
     uint32_t f = vm->objs[jv_idx(ev)].a & (EV_TRUSTED | EV_LAZYPOINT);
-    jv x = vm->objs[jv_idx(ev)].x;
-    jv c = si_event(vm, "click", f | EV_LAZYOFFSET | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, HP_POINTEREVENT, jv_is_num(x) ? jv_dbl(x) : 0);
-    static const char *const fields[] = { "clientX", "clientY", "x", "y", "pageX", "pageY", "screenX", "screenY", "offsetX", "offsetY",
-                                          "movementX", "movementY", "button", "buttons", "relatedTarget", "ctrlKey", "shiftKey", "altKey",
-                                          "metaKey", "pointerId", "pointerType", "isPrimary", "width", "height", "pressure", "\001pt" };
-    /* a lazy click's point stays to be found, its coordinates not read here; the copy's
-       offsets are its own target's, found when read */
-    for (size_t i = (f & EV_LAZYPOINT) ? 10 : 0; i < sizeof fields / sizeof fields[0]; i++) {
-        if (i == 8 || i == 9) continue;
-        jv v = js_get(vm, ev, si_atom(vm, fields[i]));
-        if (v != JV_UNDEF) js_define(vm, jv_idx(c), si_atom(vm, fields[i]), v, i == 25 ? JS_SHAPE_HIDDEN : 0);
+    jv c = si_event(vm, "click", f | EV_BUBBLES | EV_CANCELABLE | EV_COMPOSED, IDL_PointerEvent, 0);
+    static const uint32_t fields[] = { UIEvent_detail, SI_FIELD(MouseEvent_clientX), SI_FIELD(MouseEvent_clientY), SI_FIELD(MouseEvent_screenX),
+                                       SI_FIELD(MouseEvent_screenY), SI_FIELD(MouseEvent_movementX), SI_FIELD(MouseEvent_movementY), MouseEvent_button, MouseEvent_buttons,
+                                       MouseEvent_relatedTarget, EventModifier_ctrlKey, EventModifier_shiftKey, EventModifier_altKey,
+                                       EventModifier_metaKey, PointerEvent_pointerId, PointerEvent_pointerType, PointerEvent_isPrimary,
+                                       PointerEvent_width, PointerEvent_height, PointerEvent_pressure, KEPT_point };
+    /* a lazy click's point stays to be found (its number and its element copied, KEPT_point); the copy's offsets are its
+       own target's, found when read */
+    for (size_t i = 0; i < sizeof fields / sizeof fields[0]; i++) {
+        jv v = idl_field(vm, jv_idx(ev), fields[i]);
+        if (v != JV_HOLE) si_set(vm, c, fields[i], v);
     }
-    vm->throwing = 0;
     return c;
 }
 
@@ -2009,27 +1827,37 @@ static uint32_t si_lazy_hit(js_vm *vm, uint32_t x) {
     si_click_point(vm, x, h->pt_click, &cx, &cy);
     return si_hit(vm, cx, cy);
 }
-jv script_event_point(js_vm *vm, uint32_t ev, uint32_t atom, int *handled) {
-    int which = -1;
-    for (int i = 0; i < 10 && which < 0; i++) if (atom == si_atom(vm, si_coords[i])) which = i;
-    if (which < 0) return JV_UNDEF;
-    uint32_t f = vm->objs[ev].a;
-    if (which < 8 ? !(f & EV_LAZYPOINT) : !(f & EV_LAZYOFFSET)) return JV_UNDEF;
-    if (f & EV_LAZYPOINT) {
-        /* its point, its click's (the element and the click's number kept) */
-        jv at = js_get(vm, jv_obj(ev), si_atom(vm, "\001pt"));
-        double u = jv_is_num(at) ? jv_dbl(at) : 0, cx = 0, cy = 0;
-        uint32_t click = (uint32_t)(u / 4294967296.0), x = (uint32_t)(u - (double)click * 4294967296.0);
-        vm->objs[ev].a &= ~EV_LAZYPOINT;
-        si_click_point(vm, x, click, &cx, &cy);
-        si_point_fields(vm, jv_obj(ev), cx, cy);
+/* a mouse event's point, its click's when it was left to be found (the element and the click's number kept) */
+static void si_find_point(js_vm *vm, uint32_t ev) {
+    if (!(vm->objs[ev].a & EV_LAZYPOINT)) return;
+    double u = si_number(vm, ev, KEPT_point), cx = 0, cy = 0;
+    uint32_t click = (uint32_t)(u / 4294967296.0), x = (uint32_t)(u - (double)click * 4294967296.0);
+    vm->objs[ev].a &= ~EV_LAZYPOINT;
+    si_click_point(vm, x, click, &cx, &cy);
+    si_point_fields(vm, jv_obj(ev), cx, cy);
+}
+/* a coordinate of a mouse event: whole pixels, but for a pointer event's that is no click (Pointer Events 4.2) */
+static jv si_coordinate(js_vm *vm, uint32_t m, uint32_t ev) {
+    si_find_point(vm, ev);
+    int offset = m == MouseEvent_offsetX || m == MouseEvent_offsetY;
+    if (offset && idl_field(vm, ev, SI_FIELD(m)) == JV_HOLE) si_offset_fields(vm, ev);
+    double v = si_number(vm, ev, SI_FIELD(m));
+    uint32_t t = vm->objs[ev].b;
+    if (idl_iface_of(vm->objs[ev].c) == IDL_PointerEvent && t != si_atom(vm, "click") && t != si_atom(vm, "auxclick") && t != si_atom(vm, "contextmenu"))
+        return jv_num(v);
+    return jv_num(offset ? floor(v + 0.5) : floor(v));
+}
+/* UIEvent's which: a key's code, a mouse button's number from 1 (0 for a move of the pointer that holds none) */
+static jv si_which(js_vm *vm, uint32_t ev) {
+    uint32_t i = idl_iface_of(vm->objs[ev].c);
+    if (i == IDL_KeyboardEvent) return jv_num(si_number(vm, ev, KeyboardEvent_keyCode));
+    if (i < IDL_MouseEvent || i > IDL_IFACES[IDL_MouseEvent].last) return jv_num(0);
+    double b = si_number(vm, ev, MouseEvent_button) + 1;
+    if ((vm->objs[ev].a & EV_TRUSTED) && si_number(vm, ev, MouseEvent_buttons) == 0) {
+        static const char *const moves[] = { "mousemove", "mouseover", "mouseout", "mouseenter", "mouseleave" };
+        for (int k = 0; k < 5; k++) if (vm->objs[ev].b == si_atom(vm, moves[k])) b = 0;
     }
-    if (which >= 8) {
-        vm->objs[ev].a &= ~EV_LAZYOFFSET;
-        si_offset_fields(vm, jv_obj(ev));
-    }
-    *handled = 1;
-    return js_get(vm, jv_obj(ev), atom);
+    return jv_num(b > 0 ? b : 0);
 }
 
 /* a FormData's entries as a request's body: multipart/form-data, and its content type */

@@ -2,6 +2,7 @@
 script: as its .expect
 script-cssom: as its .expect
 script-custom: as its .expect
+script-idl: as its .expect
 script-input: as its .expect
 script-modules: as its .expect
 script-net: as its .expect
@@ -17,7 +18,7 @@ the same 10 lines
 14
 -- and without the stress, none (the page makes less than the 32 MB a first collection waits for):
 0
--- the served pages with the stress, under valgrind where it is installed: each run's exit status:
+-- the served pages and the interfaces' with the stress, under valgrind where it is installed: each run's exit status:
 fetch: exit 0
 window: exit 0
 modules: exit 0
@@ -25,3 +26,9 @@ modules-cross: exit 0
 form, sent: exit 0
 form, multipart: exit 0
 form, formdata: exit 0
+idl-lookup: exit 0
+idl-kinds: exit 0
+idl-names: exit 0
+idl-window: exit 0
+idl-events: exit 0
+idl-custom: exit 0

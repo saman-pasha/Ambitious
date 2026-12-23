@@ -635,13 +635,13 @@ static int lay_has_url(const css_style *st, uint32_t c) {
 /* a list-style-type's marker (its value c): 0 none; a predefined symbol marker Chromium draws as a shape, or a
    counter style extending one (1 disc, 2 circle, 3 square, 9 disclosure-closed, 10 disclosure-open); else 4, a
    marker of text: a counter style's representation with its prefix and suffix, or a string */
-static int lay_list_kind(const css_style *st, uint32_t c) {
+static int lay_list_kind(const css_style *st, const dom_document *d, uint32_t c) {
     vector<char> tmp;
     if (st->cval[c].unit == CSS_UNIT_TEXT) {
         amb_span sp = st->cval[c].text;
         const char *t = text_ptr(st, sp);
         if (sp.len && t[0] == '"') return 4;
-        int k = css_counter_text(st, t, sp.len, 1, 1, &tmp);
+        int k = css_counter_text(st, d, (uint32_t)st->cval[c].num, t, sp.len, 1, 1, &tmp);
         return k ? k : 4;
     }
     if (st->cval[c].unit != CSS_UNIT_KEYWORD) return 1;
@@ -654,7 +654,7 @@ static int lay_list_kind(const css_style *st, uint32_t c) {
     if (names_is(st, w, "disclosure-closed", 17)) return 9;
     if (names_is(st, w, "disclosure-open", 15)) return 10;
     if (names_is(st, w, "decimal", 7)) return 4;
-    int k = css_counter_text(st, names_ptr(st, w), names_len(st, w), 1, 1, &tmp);
+    int k = css_counter_text(st, d, (uint32_t)st->cval[c].num, names_ptr(st, w), names_len(st, w), 1, 1, &tmp);
     return k ? k : 4;
 }
 
@@ -699,7 +699,7 @@ static int lay_wm_at(const css_style *st, uint32_t c0) {
            names_is(st, w, "sideways-rl", 11) ? CSS_WM_SRL : names_is(st, w, "sideways-lr", 11) ? CSS_WM_SLR : CSS_WM_HTB;
 }
 
-static void lay_style_make(const css_style *st, const amb_fonts *f, const vector<int32_t> *webface, uint32_t c0, int fwm, lay_style *s) {
+static void lay_style_make(const css_style *st, const dom_document *d, const amb_fonts *f, const vector<int32_t> *webface, uint32_t c0, int fwm, lay_style *s) {
     memset(s, 0, sizeof *s);
     s->color = 0x000000ff;
     s->fill = 0x000000ff;
@@ -781,7 +781,7 @@ static void lay_style_make(const css_style *st, const amb_fonts *f, const vector
     lay_word_of(st, cv[CSS_PROP_TEXT_DECORATION], w);
     s->deco = lay_w(w, "underline") ? 1 : lay_w(w, "overline") ? 2 : lay_w(w, "line-through") ? 4 : 0;
     s->lcv = cv[CSS_PROP_LIST_STYLE_TYPE];
-    s->list = lay_list_kind(st, s->lcv);
+    s->list = lay_list_kind(st, d, s->lcv);
     lay_word_of(st, cv[CSS_PROP_LIST_STYLE_POSITION], w);
     s->list_inside = lay_w(w, "inside");
     for (int k = 0; k < 4; k++) {
@@ -7293,7 +7293,7 @@ static void lay_marker_text(LCTX, uint32_t el, const lay_style *ls, vector<char>
     for (uint32_t ch = d->node[parent].first_child; ch && ch != el; ch = d->node[ch].next_sibling)
         if (lay_display_of(LARGS, ch) == D_LIST_ITEM) ord++;
     ord = lay_attr_int(d, el, "value", ord);
-    css_counter_text(st, data(name), len(name), ord, 1, out);
+    css_counter_text(st, d, (uint32_t)st->cval[c].num, data(name), len(name), ord, 1, out);
 }
 /* the room a marker inside its list item's first line takes before the content, as Chromium gives it: a disc's,
    circle's or square's its font size and a third of its ascent, one more; a disclosure triangle's its square of
@@ -10359,10 +10359,11 @@ static void lay_unquote(const char *s, size_t n, vector<char> *out) {
         }
     }
 }
-/* v as the counter style named s[0, n) writes it (the page's @counter-style rules and the predefined styles: src/css;
-   decimal for a name none defines, nothing for none), into out */
-static void lay_counter_style(const css_style *st, long v, const char *s, size_t n, vector<char> *out) {
-    css_counter_text(st, s, n, v, 0, out);
+/* v as the counter style named s[0, n) writes it (the @counter-style rules of the tree the content value cc was declared
+   in, or of those about it, and the predefined styles: src/css; decimal for a name none defines, nothing for none), into
+   out */
+static void lay_counter_style(const css_style *st, const dom_document *d, uint32_t cc, long v, const char *s, size_t n, vector<char> *out) {
+    css_counter_text(st, d, (uint32_t)st->cval[cc].num, s, n, v, 0, out);
 }
 /* the quote of the quotes property's value qc at depth (an open one, or a close one) into
    out: auto's are English's, none's none */
@@ -10498,14 +10499,14 @@ static void lay_content(const dom_document *d, const css_style *st, uint32_t el,
                 if (at(*ctr, q).name != name) continue;
                 if (!many) continue;
                 if (any) lay_unquote(p + fa + sa, sn, out);
-                lay_counter_style(st, at(*ctr, q).v, data(sty), len(sty), out);
+                lay_counter_style(st, d, cc, at(*ctr, q).v, data(sty), len(sty), out);
                 any = 1;
             }
             if (!many) {
                 long v = 0;
                 for (size_t q = len(*ctr); q > 0; q--) if (at(*ctr, q - 1).name == name) { v = at(*ctr, q - 1).v; break; }
-                lay_counter_style(st, v, data(sty), len(sty), out);
-            } else if (!any) lay_counter_style(st, 0, data(sty), len(sty), out);
+                lay_counter_style(st, d, cc, v, data(sty), len(sty), out);
+            } else if (!any) lay_counter_style(st, d, cc, 0, data(sty), len(sty), out);
             continue;
         }
     }
@@ -10620,7 +10621,7 @@ static void lay_cq_style(LCTX, uint32_t sid, uint32_t c0) {
     if (sid >= len(*sc)) resize(sc, (size_t)sid + 1);
     if (sid >= len(*xc)) resize(xc, (size_t)sid + 1);
     lay_style ls;
-    lay_style_make(st, f, &lay_cq_wf, c0, -1, &ls);
+    lay_style_make(st, d, f, &lay_cq_wf, c0, -1, &ls);
     (*sc)[sid] = ls;
     lay_ext le;
     lay_ext_make(st, c0, -1, &le);
@@ -13495,7 +13496,7 @@ layout_status layout_run(layout_tree *t, dom_document *doc, css_style *style, ne
     resize(exts, len(style_first));
     for (size_t k = 0; k < len(style_first); k++) {
         lay_style ls;
-        lay_style_make(style, &fonts, &webface, at(style_first, k), -1, &ls);
+        lay_style_make(style, doc, &fonts, &webface, at(style_first, k), -1, &ls);
         styles[k] = ls;
         lay_ext le;
         lay_ext_make(style, at(style_first, k), -1, &le);
@@ -13559,7 +13560,7 @@ layout_status layout_run(layout_tree *t, dom_document *doc, css_style *style, ne
         rwm = ws < len(styles) ? at(styles, ws).wm : 0;
         if (rs < len(styles) && rwm != at(styles, rs).wm) {
             lay_style ls;
-            lay_style_make(style, &fonts, &webface, at(style_first, rs), rwm, &ls);
+            lay_style_make(style, doc, &fonts, &webface, at(style_first, rs), rwm, &ls);
             styles[rs] = ls;
             lay_ext le;
             lay_ext_make(style, at(style_first, rs), rwm, &le);
