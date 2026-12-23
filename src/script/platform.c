@@ -1,12 +1,6 @@
 /* src/script/platform.c -- the small interfaces pages ask for first (Phase 12at, item 3): each a few lines over what the
    units around it know (src/script/idl/platform.pl lists them).
 
-   DOCUMENT.ALL is a live collection of the document's elements (script.c's LC_ALL) that typeof, ==, a condition and !
-   take for undefined, so that a page that asks for it, to see an old Internet Explorer, takes its other way: the
-   engine knows the one object that is so (js_vm's undetect) and calls it as the function it also is. It gives an
-   element by its number, its id, or the name of one of the elements HTML names there; several of one name are a live
-   collection of theirs.
-
    BASE64 (Infra's forgiving decode): white space left out, the padding asked for only where it is written, the bits
    past the last byte let go. A string's characters are its bytes both ways.
 
@@ -135,91 +129,6 @@ static jv pf_option(js_vm *vm, uint32_t args, uint32_t argc) {
     return sh_wrap(vm, x.index);
 }
 
-/* ---- document.all ---- */
-
-int script_all_named(const dom_document *d, uint32_t x, const char *name, size_t n) {
-    static const char *const kinds[] = { "a", "button", "embed", "form", "frame", "frameset", "iframe", "img", "input", "map", "meta",
-                                         "object", "select", "textarea" };
-    uint32_t at = sh_attr_z(d, x, "id");
-    if (at && d->attr[at].value.len == n && memcmp(text_ptr(d, d->attr[at].value), name, n) == 0) return 1;
-    at = sh_attr_z(d, x, "name");
-    if (!at || d->attr[at].value.len != n || memcmp(text_ptr(d, d->attr[at].value), name, n) != 0) return 0;
-    for (size_t i = 0; i < sizeof kinds / sizeof kinds[0]; i++) if (sh_named(d, x, kinds[i])) return 1;
-    return 0;
-}
-/* what a name gives: the element of it, the collection of them when they are more, JV_UNDEF for none */
-static jv pf_all_of(js_vm *vm, uint32_t name) {
-    const dom_document *d = vm->host->d;
-    vector<char> t;
-    uint32_t first = 0;
-    js_str_to_utf8(vm, name, &t);
-    if (!len(t)) return JV_UNDEF;
-    for (uint32_t c = sh_next_in(d, 1, 1); c; c = sh_next_in(d, c, 1)) {
-        if (d->node[c].kind != DOM_NODE_KIND_ELEMENT || !script_all_named(d, c, data(t), len(t))) continue;
-        if (first) return sh_collection_keyed(vm, 1, LC_ALL_NAMED, jv_str(name));
-        first = c;
-    }
-    return first ? sh_wrap(vm, first) : JV_UNDEF;
-}
-/* item(what) and a call: a number, or a string that is one, by the place, any other by the name; null for none */
-static jv pf_all_item(js_vm *vm, uint32_t o, jv what, int by_place) {
-    uint32_t i = 0, s;
-    if (what == JV_UNDEF && by_place) return JV_NULL;
-    if (by_place && jv_is_num(what) && jv_dbl(what) >= 0 && jv_dbl(what) < 4294967295.0 && jv_dbl(what) == (double)(uint32_t)jv_dbl(what))
-        return sh_wrap(vm, sh_list_item(vm, o, (uint32_t)jv_dbl(what)));
-    s = js_to_string(vm, what);
-    if (!s) return JV_HOLE;
-    if (by_place && js_atom_index(vm, js_atom(vm, s), &i)) return sh_wrap(vm, sh_list_item(vm, o, i));
-    jv v = pf_all_of(vm, s);
-    return v == JV_UNDEF ? JV_NULL : v;
-}
-int script_platform_own(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv *v, uint32_t *flags) {
-    if (idl_iface_of(vm->objs[o].c) != IDL_HTMLAllCollection) return 0;          /* the plug-ins, the types: none */
-    *flags = JS_SHAPE_READONLY | (i == IDL_NAME ? JS_SHAPE_HIDDEN : 0);
-    if (i == IDL_NAME) *v = pf_all_of(vm, key);
-    else {
-        uint32_t c = sh_list_item(vm, o, i);
-        *v = c ? sh_wrap(vm, c) : JV_UNDEF;
-    }
-    return *v != JV_UNDEF;
-}
-/* the places, then the ids and the names of the elements, each once */
-void script_platform_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
-    if (idl_iface_of(vm->objs[o].c) != IDL_HTMLAllCollection) return;
-    const dom_document *d = vm->host->d;
-    uint32_t n = sh_list_length(vm, o), f;
-    for (uint32_t i = 0; i < n; i++) js_array_push(vm, arr, jv_str(js_num_to_str(vm, (double)i)));
-    if (enumerable) return;
-    uint32_t seen = js_obj_new(vm, JK_PLAIN, 0);
-    for (uint32_t i = 0; i < n; i++) {
-        uint32_t c = sh_list_item(vm, o, i);
-        for (int k = 0; k < 2 && c; k++) {
-            uint32_t at = sh_attr_z(d, c, k ? "name" : "id");
-            jv was;
-            if (!at || !d->attr[at].value.len) continue;
-            vector<char> t;
-            append_range(t, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
-            if (k && !script_all_named(d, c, data(t), len(t))) continue;
-            uint32_t a = js_atom(vm, js_str_utf8(vm, data(t), len(t)));
-            if (js_get_own(vm, seen, a, &was, &f)) continue;
-            js_define(vm, seen, a, JV_TRUE, 0);
-            js_array_push(vm, arr, jv_str(a));
-        }
-    }
-}
-int script_platform_put(js_vm *vm, uint32_t o, uint32_t key, uint32_t i, jv v, int *handled) {
-    jv cur;
-    uint32_t f;
-    (void)v;
-    *handled = i != IDL_NAME || script_platform_own(vm, o, key, i, &cur, &f);
-    return *handled ? 2 : 1;
-}
-int script_platform_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
-    jv cur;
-    uint32_t f;
-    return script_platform_own(vm, o, key, i, &cur, &f) ? 0 : i != IDL_NAME ? 1 : -1;
-}
-
 /* ---- base64 ---- */
 
 static jv pf_btoa(js_vm *vm, jv v) {
@@ -316,12 +225,6 @@ jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o) {
     struct js_host *h = vm->host;
     char t[512];
     switch (m) {
-    case Document_all: {
-        jv all = sh_collection(vm, 1, LC_ALL);          /* (the host keeps its collections: a root) */
-        vm->undetect = all;
-        vm->undetect_call = NATIVE_all;
-        return all;
-    }
     case window_isSecureContext: return jv_bool(pf_secure(vm));
     case window_origin: pf_origin(vm, t, sizeof t); return sh_cstr(vm, t);
     case window_originAgentCluster: pf_origin(vm, t, sizeof t); return jv_bool(strncmp(t, "http", 4) == 0);
@@ -354,7 +257,7 @@ jv script_platform_get(js_vm *vm, uint32_t m, uint32_t o) {
     default: return JV_UNDEF;
     }
 }
-/* window.status, a string; document.all set is let be */
+/* window.status, a string */
 void script_platform_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     if (m != window_status) return;
     uint32_t s = js_to_string(vm, v);
@@ -377,8 +280,6 @@ jv script_platform_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32
     switch (m) {
     case Node_getRootNode: return pf_root(vm, o, a0);
     case Element_checkVisibility: return pf_visible(vm, o, a0);
-    case HTMLAllCollection_item: return pf_all_item(vm, o, a0, 1);
-    case HTMLAllCollection_namedItem: return pf_all_item(vm, o, a0, 0);
     case window_atob: return pf_atob(vm, a0);
     case window_btoa: return pf_btoa(vm, a0);
     case ScreenOrientation_lock: return pf_lock(vm, a0);
@@ -390,8 +291,4 @@ jv script_platform_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32
 jv script_platform_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
     (void)iface; (void)newt;
     return m == Image_new ? pf_image(vm, args, argc) : pf_option(vm, args, argc);
-}
-jv script_platform_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc) {
-    (void)id; (void)thisv;
-    return pf_all_item(vm, jv_idx(callee), js_arg(vm, args, argc, 0), 1);
 }

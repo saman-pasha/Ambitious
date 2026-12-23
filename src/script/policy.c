@@ -6,7 +6,8 @@
    that a feature works.
 
    A DOCUMENT'S POLICY is its response's Permissions-Policy header (a structured dictionary: a feature, then *, self or a
-   list of origins; the last of two for one feature counts, and one that is no dictionary counts for nothing), over what it
+   list of origins; the last of two for one feature counts, and one that is no dictionary counts for nothing; what is wrong
+   with it the page's console is told), over what it
    inherits: a frame has a feature only when its parent document has it, the parent's header does not keep the frame's
    origin from it, and its iframe's allow attribute gives it, or, unnamed there, its default does. An iframe's own object
    says the same of the document its src would load. */
@@ -55,14 +56,16 @@ static int pc_find(const char *s, size_t n) {
    the origins it names (a line each) */
 typedef struct pc_rule { int given, all, self, src; vector<char> origins; } pc_rule;
 
-static void pc_rule_origin(pc_rule *r, const char *s, size_t n) {
+/* an origin it names: 0 for a text that is none */
+static int pc_rule_origin(pc_rule *r, const char *s, size_t n) {
     vector<char> u;
     char og[PC_ORIGIN];
     append_range(u, s, n);
     push(u, 0);
-    if (!net_url_origin(data(u), og, sizeof og) || strcmp(og, "null") == 0) return;
+    if (!net_url_origin(data(u), og, sizeof og) || strcmp(og, "null") == 0) return 0;
     append_range(r->origins, og, strlen(og));
     push(r->origins, '\n');
+    return 1;
 }
 static int pc_rule_has(const pc_rule *r, const char *origin) {
     size_t n = strlen(origin), i = 0;
@@ -75,83 +78,174 @@ static int pc_rule_has(const pc_rule *r, const char *origin) {
     return 0;
 }
 
-/* ---- the header: a structured dictionary (RFC 9651), as far as Permissions-Policy writes one ---- */
+/* ---- the header: a structured dictionary (RFC 9651) ---- */
 
-static int pc_word(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strchr("!#$%&'*+-.^_`|~:/", c) != 0; }
+static int pc_lower(char c) { return c >= 'a' && c <= 'z'; }
+static int pc_digit(char c) { return c >= '0' && c <= '9'; }
+static int pc_word(char c) { return pc_lower(c) || (c >= 'A' && c <= 'Z') || pc_digit(c) || (c && strchr("!#$%&'*+-.^_`|~:/", c) != 0); }
 static size_t pc_blank(const char *s, size_t n, size_t i) {
     while (i < n && (s[i] == ' ' || s[i] == '\t')) i++;
     return i;
 }
-/* one item past i, a token or a string, into the rule when there is one: the place past it, 0 for a fault */
-static size_t pc_item(const char *s, size_t n, size_t i, pc_rule *r) {
+/* a name past i (a member's, a parameter's): the place past it, 0 for none */
+static size_t pc_key(const char *s, size_t n, size_t i) {
+    if (i >= n || (!pc_lower(s[i]) && s[i] != '*')) return 0;
+    while (i < n && (pc_lower(s[i]) || pc_digit(s[i]) || s[i] == '_' || s[i] == '-' || s[i] == '.' || s[i] == '*')) i++;
+    return i;
+}
+/* one item past i: a token, a string (its text without its quotes) or another kind; the place past it, 0 for a fault */
+enum { PC_OTHER, PC_TOKEN, PC_STRING };
+static size_t pc_item(const char *s, size_t n, size_t i, int *kind, vector<char> *text) {
     size_t b = i;
-    if (i < n && s[i] == '"') {
-        vector<char> t;
+    *kind = PC_OTHER;
+    clear(*text);
+    if (i >= n) return 0;
+    if (s[i] == '"') {
         for (i++; i < n && s[i] != '"'; i++) {
-            if (s[i] == '\\' && ++i >= n) return 0;
-            push(t, s[i]);
+            if (s[i] == '\\' && (++i >= n || (s[i] != '"' && s[i] != '\\'))) return 0;
+            push(*text, s[i]);
         }
-        if (i >= n) return 0;
-        if (r) pc_rule_origin(r, data(t), len(t));
-        return i + 1;
+        *kind = PC_STRING;
+        return i < n ? i + 1 : 0;
     }
-    while (i < n && s[i] && pc_word(s[i])) i++;
-    if (i == b) return 0;
-    if (r && i - b == 1 && s[b] == '*') r->all = 1;
-    else if (r && i - b == 4 && memcmp(s + b, "self", 4) == 0) r->self = 1;
+    if (s[i] == '*' || pc_lower(s[i]) || (s[i] >= 'A' && s[i] <= 'Z')) {
+        while (i < n && pc_word(s[i])) i++;
+        append_range(*text, s + b, i - b);
+        *kind = PC_TOKEN;
+        return i;
+    }
+    if (s[i] == '?') return i + 1 < n && (s[i + 1] == '0' || s[i + 1] == '1') ? i + 2 : 0;
+    if (s[i] == ':') { for (i++; i < n && s[i] != ':'; i++) {} return i < n ? i + 1 : 0; }
+    if (s[i] == '-') i++;
+    if (i >= n || !pc_digit(s[i])) return 0;
+    while (i < n && (pc_digit(s[i]) || s[i] == '.')) i++;
     return i;
 }
-/* parameters (;name, ;name=value) passed over: the place past them, 0 for a fault */
+/* parameters (;name, ;name=item) passed over: the place past them, 0 for a fault */
 static size_t pc_params(const char *s, size_t n, size_t i) {
-    while (i < n && s[i] == ';') {
-        i = pc_blank(s, n, i + 1);
-        size_t b = i;
-        while (i < n && s[i] && s[i] != '=' && pc_word(s[i])) i++;
-        if (i == b) return 0;
-        if (i < n && s[i] == '=' && !(i = pc_item(s, n, i + 1, 0))) return 0;
+    vector<char> t;
+    int k;
+    while (i && i < n && s[i] == ';') {
+        i = pc_key(s, n, pc_blank(s, n, i + 1));
+        if (i && i < n && s[i] == '=') i = pc_item(s, n, i + 1, &k, &t);
     }
     return i;
 }
-/* the member of a feature's name in the dictionary s: its rule; a dictionary with a fault gives none */
-static void pc_dictionary(const char *s, size_t n, const char *name, pc_rule *out) {
-    size_t i = pc_blank(s, n, 0), want = strlen(name);
-    while (i < n) {
-        pc_rule r = { 0 };
-        size_t b = i;
-        while (i < n && s[i] && s[i] != '=' && s[i] != ':' && s[i] != '/' && pc_word(s[i])) i++;
-        size_t e = i;
-        if (e == b) { *out = (pc_rule){ 0 }; return; }
-        r.given = 1;
-        if (i < n && s[i] == '=') {
-            i++;
-            if (i < n && s[i] == '(') {
-                for (i = pc_blank(s, n, i + 1); i && i < n && s[i] != ')'; i = i ? pc_blank(s, n, i) : 0)
-                    if ((i = pc_item(s, n, i, &r))) i = pc_params(s, n, i);
-                i = i && i < n ? i + 1 : 0;
-            } else i = pc_item(s, n, i, &r);
+/* a member of the dictionary: its name, and its value when it has one */
+typedef struct pc_member { size_t name, name_end, value, value_end; } pc_member;
+/* the one at *i, *i past it: 1; 0 past the last; -1 for a fault */
+static int pc_next(const char *s, size_t n, size_t *i, pc_member *m) {
+    vector<char> t;
+    int k;
+    size_t p = pc_blank(s, n, *i);
+    if (p >= n) return 0;
+    m->name = p;
+    m->name_end = m->value = m->value_end = p = pc_key(s, n, p);
+    if (!p) return -1;
+    if (p < n && s[p] == '=') {
+        m->value = ++p;
+        if (p < n && s[p] == '(') {
+            for (p = pc_blank(s, n, p + 1); p && p < n && s[p] != ')';) {
+                p = pc_item(s, n, p, &k, &t);
+                if (p) p = pc_params(s, n, p);
+                if (p && p < n && s[p] != ' ' && s[p] != ')') return -1;
+                if (p) p = pc_blank(s, n, p);
+            }
+            p = p && p < n ? p + 1 : 0;
+        } else p = pc_item(s, n, p, &k, &t);
+        m->value_end = p;
+    }
+    if (p) p = pc_params(s, n, p);
+    if (!p) return -1;
+    p = pc_blank(s, n, p);
+    if (p < n && (s[p] != ',' || pc_blank(s, n, p + 1) >= n)) return -1;
+    *i = p < n ? p + 1 : p;
+    return 1;
+}
+/* what a member's value says of its feature; its items that no allowlist holds, and the strings that are no origin, each
+   given to a page's console (told: 1 the first, 2 the second; 0 neither) */
+static void pc_note(js_vm *vm, uint32_t level, const char *what, const char *name, size_t n, const char *rest) {
+    vector<char> m;
+    append_range(m, "Error with Permissions-Policy header: ", 38);
+    append_range(m, what, strlen(what));
+    append_range(m, name, n > 300 ? 300 : n);
+    append_range(m, rest, strlen(rest));
+    push(m, 0);
+    script_console_note(vm, level, data(m));
+}
+static void pc_value(js_vm *vm, const char *s, const pc_member *m, int told, pc_rule *r) {
+    vector<char> t, bad;
+    int k;
+    size_t e = m->value_end, i = m->value, list = i < e && s[i] == '(';
+    if (list) { i = pc_blank(s, e, i + 1); e--; }
+    r->given = 1;
+    if (m->value == m->value_end) { i = 0; e = 1; }
+    while (i < e) {
+        k = PC_OTHER;
+        size_t p = m->value == m->value_end ? e : pc_item(s, e, i, &k, &t);
+        if (p && p < e) p = pc_blank(s, e, pc_params(s, e, p));
+        i = p ? p : e;
+        if ((k == PC_TOKEN || k == PC_STRING) && len(t) == 1 && t[0] == '*') r->all = 1;
+        else if (k == PC_TOKEN && len(t) == 4 && memcmp(data(t), "self", 4) == 0) r->self = 1;
+        else if (k == PC_STRING) { if (!pc_rule_origin(r, data(t), len(t)) && told == 2) pc_note(vm, 2, "Unrecognized origin: '", data(t), len(t), "'."); }
+        else if (told == 1) {
+            clear(bad);
+            if (k == PC_TOKEN) { push(bad, '('); append_range(bad, data(t), len(t)); push(bad, ')'); }
+            append_range(bad, " for feature ", 13);
+            append_range(bad, s + m->name, m->name_end - m->name);
+            pc_note(vm, 2, "Invalid allowlist item", data(bad), len(bad), k == PC_TOKEN ? ". Allowlist item must be *, self or quoted url." : ". Allowlist item must be *, self, or quoted url.");
         }
-        if (i) i = pc_params(s, n, i);
-        if (i) i = pc_blank(s, n, i);
-        if (!i || (i < n && s[i] != ',')) { *out = (pc_rule){ 0 }; return; }
-        if (e - b == want && memcmp(s + b, name, want) == 0) *out = r;
-        if (i < n) i = pc_blank(s, n, i + 1);
     }
 }
-/* the document's header's rule for a feature */
-static void pc_header(js_vm *vm, int f, pc_rule *out) {
+/* the document's header, its lines one after another */
+static void pc_header_text(js_vm *vm, vector<char> *all) {
     struct js_host *h = vm->host;
     size_t at = 0, a, an, v, vn;
-    vector<char> head, all;
-    if (!h->page || h->page >= h->nt->resource_len) return;
+    vector<char> head;
+    if (!h->nt || !h->page || h->page >= h->nt->resource_len) return;
     amb_span sp = h->nt->resource[h->page].head;
     if (!sp.len) return;
     append_range(head, text_ptr(h->nt, sp), sp.len);
     while (script_line_next(data(head), len(head), &at, &a, &an, &v, &vn)) {
         if (an != 18 || !sh_ci_eq(data(head) + a, "permissions-policy", 18)) continue;
-        if (len(all)) push(all, ',');
-        append_range(all, data(head) + v, vn);
+        if (len(*all)) push(*all, ',');
+        append_range(*all, data(head) + v, vn);
     }
-    if (len(all)) pc_dictionary(data(all), len(all), pc_name(f), out);
+}
+/* its rule for a feature: the last member of the name; a header with a fault says nothing */
+static void pc_header(js_vm *vm, int f, pc_rule *out) {
+    vector<char> all;
+    size_t i = 0, want = strlen(pc_name(f));
+    pc_member m = { 0 }, mine = { 0 };
+    int k;
+    pc_header_text(vm, &all);
+    while ((k = pc_next(data(all), len(all), &i, &m)) == 1) if (m.name_end - m.name == want && memcmp(data(all) + m.name, pc_name(f), want) == 0) mine = m;
+    if (k == 0 && mine.name_end) pc_value(vm, data(all), &mine, 0, out);
+}
+/* the page's header read as its scripts begin: what is wrong with it told on the console, as Chromium tells it */
+void script_policy_setup(js_vm *vm) {
+    vector<char> all;
+    vector<pc_member> ms;
+    pc_member m = { 0 };
+    size_t i = 0;
+    int k;
+    pc_header_text(vm, &all);
+    if (!len(all)) return;
+    while ((k = pc_next(data(all), len(all), &i, &m)) == 1) {
+        /* a name given again: its last value, at its first place */
+        size_t w = 0, n = m.name_end - m.name;
+        while (w < len(ms) && (ms[w].name_end - ms[w].name != n || memcmp(data(all) + ms[w].name, data(all) + m.name, n) != 0)) w++;
+        if (w < len(ms)) ms[w] = m;
+        else if (len(ms) < 1000) push(ms, m);
+    }
+    if (k < 0) { pc_note(vm, 3, "Parse of permissions policy failed because of errors reported by structured header parser.", "", 0, ""); return; }
+    for (int told = 1; told < 3; told++)
+        for (size_t w = 0; w < len(ms); w++) {
+            pc_rule r = { 0 };
+            pc_member x = ms[w];
+            if (told == 2 && pc_find(data(all) + x.name, x.name_end - x.name) < 0) pc_note(vm, 2, "Unrecognized feature: '", data(all) + x.name, x.name_end - x.name, "'.");
+            else pc_value(vm, data(all), &x, told, &r);
+        }
 }
 
 /* ---- an iframe's allow attribute: features, each with its origins, a ; or a , between them ---- */

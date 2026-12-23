@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><title>document.fonts of a page with no @font-face rule, and of one that gets it by script</title>
+<body><p>x</p><script>
+var F = document.fonts;
+console.log(F.size, F.status, F.check('12px x'), [...F].length);
+F.ready.then(v => console.log('ready', document.readyState, v === F));
+document.addEventListener('DOMContentLoaded', () => { console.log('dcl'); F.ready.then(() => console.log('ready in dcl')); });
+addEventListener('load', () => console.log('load'));
+var s = document.createElement('style'); s.textContent = '@font-face { font-family: L; src: url(fonts/serif-gpos.ttf); }'; document.head.appendChild(s);
+console.log(F.size, [...F][0].family, F.check('12px L'));
+var f = [...F][0]; s.sheet.insertRule('@font-face { font-family: M; src: url(fonts/sans-cff.woff2); }', 0); console.log([...F].map(x => x.family).join(), [...F][1] === f);
+s.sheet.deleteRule(1); console.log([...F].map(x => x.family).join(), F.has(f)); s.remove(); console.log(F.size);
+</script>

@@ -1,0 +1,164 @@
+root of b: true
+root of detached: true
+own root: true
+in shadow: true
+in shadow composed: true
+shadow root: true
+shadow root composed: true
+composed 0: true
+light child: true
+document: true
+text: true
+null: true
+undefined: true
+5: "TypeError: Failed to execute 'getRootNode' on 'Node': The provided value is not of type 'GetRootNodeOptions'."
+string: "TypeError: Failed to execute 'getRootNode' on 'Node': The provided value is not of type 'GetRootNodeOptions'."
+function: true
+getter: "Error: g"
+length: 0
+read composed
+wms: true
+wms 2: false
+wms none: "TypeError: Failed to execute 'webkitMatchesSelector' on 'Element': 1 argument required, but only 0 present."
+wms bad: "SyntaxError: Failed to execute 'webkitMatchesSelector' on 'Element': '[' is not a valid selector. code 12"
+wms fn: false
+Image: "<img>"
+Image 1: "<img width=\"10\">"
+Image 2: "<img width=\"10\" height=\"20\">"
+Image s: "<img width=\"30\" height=\"4\">"
+Image u: "<img width=\"0\" height=\"5\">"
+Image uu: "<img>"
+Image null: "<img width=\"0\" height=\"5\">"
+Image neg: "<img width=\"0\" height=\"0\">"
+Image big: "<img width=\"7\" height=\"1661992960\">"
+Image nan: "<img width=\"0\" height=\"0\">"
+Image obj: "<img width=\"8\">"
+Image throws: "TypeError: v"
+Image call: "TypeError: Failed to construct 'Image': Please use the 'new' operator, this DOM object constructor cannot be called as a function."
+Image proto: true
+Image inst: true
+Image name: "Image0"
+Image ctor: "HTMLImageElement"
+Image doc: true
+Image parent: null
+Image keys: "length,name,prototype"
+Image class: "1<img width=\"3\">true"
+Option: "<option></option> |||false|false|0|0"
+Option 1: "<option>a</option> a|a|a|false|false|0|1"
+Option 2: "<option value=\"b\">a</option> a|b|a|false|false|0|1"
+Option 3: "<option value=\"b\" selected=\"\">a</option> a|b|a|false|true|0|1"
+Option 4: "<option value=\"b\">a</option> a|b|a|true|false|0|1"
+Option 5: "<option value=\"b\" selected=\"\">a</option> a|b|a|true|true|0|1"
+Option 6: "<option value=\"b\" selected=\"\">a</option> a|b|a|false|true|0|1"
+Option e: "<option></option> |||false|false|0|0"
+Option u: "<option></option> |||false|false|0|0"
+Option n: "<option value=\"null\">null</option> null|null|null|false|false|0|1"
+Option e2: "<option value=\"\"></option> |||false|false|0|0"
+Option lt: "<option value=\"&quot;\">&lt;b&gt;</option> <b>|\"|<b>|false|false|0|1"
+Option call: "TypeError: Failed to construct 'Option': Please use the 'new' operator, this DOM object constructor cannot be called as a function."
+Option proto: true
+Option name: "Option0"
+Option ws: "<option>  a  b </option> a b|a b|a b|false|false|0|1"
+select add: "21<select><option value=\"1\">x</option><option value=\"2\">y</option></select>"
+visibilityState: "visible"
+hidden: false
+prerendering: false
+wasDiscarded: false
+webkitVisibilityState: "visible"
+webkitHidden: false
+inner doc: "hidden,true,false,false"
+isSecureContext: true
+origin: "null"
+crossOriginIsolated: false
+originAgentCluster: false
+self: true
+closed: false
+status: "\"\"string5"
+external: "[object External]"
+external m: "undefinedundefined"
+clientInformation: true
+offscreenBuffering: true
+locationbar: "[object BarProp]truetrue"
+menubar: "[object BarProp]truetrue"
+personalbar: "[object BarProp]truetrue"
+scrollbars: "[object BarProp]truetrue"
+statusbar: "[object BarProp]truetrue"
+toolbar: "[object BarProp]truetrue"
+bar set: 5
+credentialless: false
+fence: null
+btoa: "SGVsbG8="
+btoa none: "TypeError: Failed to execute 'btoa' on 'Window': 1 argument required, but only 0 present."
+btoa null: "bnVsbA=="
+btoa undefined: "dW5kZWZpbmVk"
+btoa ff: "//4A"
+btoa 100: "InvalidCharacterError: Failed to execute 'btoa' on 'Window': The string to be encoded contains characters outside of the Latin1 range. code 5"
+btoa empty: ""
+btoa obj: "W29iamVjdCBPYmplY3Rd"
+btoa sym: "TypeError: Failed to execute 'btoa' on 'Window': Cannot convert a Symbol value to a string"
+atob: "Hello"
+atob none: "TypeError: Failed to execute 'atob' on 'Window': 1 argument required, but only 0 present."
+atob null: "\"ée\""
+atob ws: "Hello"
+atob vt: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob nopad: "Hello"
+atob badpad1: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob badpad2: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob badpad3: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob one: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob five: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob =: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob ====: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob empty: "\"\""
+atob ws only: "\"\""
+atob mid: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob url: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob +/: "\"ûÿ¿\""
+atob trail bits: "\"Hello\""
+atob trail bits 2: "\"I\""
+atob uni: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded contains characters outside of the Latin1 range. code 5"
+atob nbsp: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob nul: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob undefined: "InvalidCharacterError: Failed to execute 'atob' on 'Window': The string to be decoded is not correctly encoded. code 5"
+atob 12: "\"×\""
+atob 1234: "\"×mø\""
+atob len: "2atob"
+qm none: "TypeError: Failed to execute 'queueMicrotask' on 'Window': 1 argument required, but only 0 present."
+qm 5: "TypeError: Failed to execute 'queueMicrotask' on 'Window': parameter 1 is not of type 'Function'."
+qm null: "TypeError: Failed to execute 'queueMicrotask' on 'Window': parameter 1 is not of type 'Function'."
+qm obj: "TypeError: Failed to execute 'queueMicrotask' on 'Window': parameter 1 is not of type 'Function'."
+qm: undefined
+qm strict: undefined
+plugins: "[object PluginArray]0"
+mimeTypes: "[object MimeTypeArray]0"
+plugins list: ""
+mimeTypes list: ""
+javaEnabled: false
+pdfViewerEnabled: false
+plugins same: true
+plugins item: "nullnullundefined"
+plugins item none: "TypeError: Failed to execute 'item' on 'PluginArray': 1 argument required, but only 0 present."
+plugins namedItem: "nullnull"
+plugins named: "undefinedundefined"
+plugins refresh: undefined
+plugins in: "false,false,false"
+plugins names: "//"
+plugins forin: "length,item,namedItem,refresh"
+plugin same: true
+mime named: "undefinednullundefined"
+mime names: ""
+plugins proto: "length,item,namedItem,refresh,constructor|name,filename,description,length,item,namedItem,constructor|length,item,namedItem,constructor|type,suffixes,description,enabledPlugin,constructor"
+appVersion: true
+vv: "[object VisualViewport],true,0,0,0,0,800,600,1,,,,true"
+vv scrolled: "0,0,0,100,800,600,800,600,800"
+vv wide: "800,600,800,600,800,600"
+orientation: "[object ScreenOrientation],true,landscape-primary,0,,true,function,function"
+unlock: undefined
+lock none: undefined
+lock bad: undefined
+screen: "800,600,800,600,24,24,false,"
+micro true 0
+micro strict true undefined false
+lock none TypeError Failed to execute 'lock' on 'ScreenOrientation': 1 argument required, but only 0 present.
+lock bad TypeError Failed to execute 'lock' on 'ScreenOrientation': The provided value 'zz' is not a valid enum value of type OrientationLockType.
+locked undefined

@@ -1284,7 +1284,7 @@ static jv sh_node_array(js_vm *vm, const vector<uint32_t> *xs) {
 static int sh_lc_shallow(uint32_t k) { return k == LC_CHILD_NODES || k == LC_CHILDREN || k == LC_CELLS || k == LC_TBODIES; }
 /* those whose items an attribute decides */
 static int sh_lc_by_attr(uint32_t k) {
-    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS || k == LC_ALL_NAMED;
+    return k == LC_BY_CLASS || k == LC_BY_NAME || k == LC_LINKS || k == LC_ANCHORS || k == LC_FORM_ELEMENTS;
 }
 
 /* the DOM's versions brought up to its mutation log */
@@ -1339,8 +1339,7 @@ static int sh_lc_holds(const struct js_host *h, const sh_list *l, uint32_t c) {
     if (d->node[c].kind != DOM_NODE_KIND_ELEMENT) return l->kind == LC_CHILD_NODES;
     const char *key = data(h->keys) + l->koff;
     switch (l->kind) {
-    case LC_CHILD_NODES: case LC_CHILDREN: case LC_ALL: return 1;
-    case LC_ALL_NAMED: return script_all_named(d, c, key, l->klen);
+    case LC_CHILD_NODES: case LC_CHILDREN: return 1;
     case LC_BY_TAG:
         if (l->klen == 1 && key[0] == '*') return 1;
         /* an HTML element by its name lower-cased, a foreign one by the name as given */
@@ -1510,7 +1509,7 @@ static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
     l.n = ~0u;
     uint32_t id = (uint32_t)len(h->lists);
     uint32_t i = kind == LC_CHILD_NODES || kind == LC_BY_NAME ? IDL_NodeList : kind == LC_FORM_ELEMENTS && sh_named(d, root, "form") ? IDL_HTMLFormControlsCollection :
-                 kind == LC_OPTIONS && sh_named(d, root, "select") ? IDL_HTMLOptionsCollection : kind == LC_ALL ? IDL_HTMLAllCollection : IDL_HTMLCollection;
+                 kind == LC_OPTIONS && sh_named(d, root, "select") ? IDL_HTMLOptionsCollection : IDL_HTMLCollection;
     uint32_t o = idl_new(vm, i, HK_LIST);
     vm->objs[o].a = id;
     l.obj = o;
@@ -1520,7 +1519,7 @@ static jv sh_lc_new(js_vm *vm, uint32_t root, uint32_t kind, const char *key, si
 jv sh_collection(js_vm *vm, uint32_t root, uint32_t kind) { return sh_lc_new(vm, root, kind, "", 0); }
 /* a collection whose key is a script's value, its text: the one made before for the kind and the key under root (kept on
    its wrapper, in an object by the two), or a new one */
-jv sh_collection_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
+static jv sh_lc_keyed(js_vm *vm, uint32_t root, uint32_t kind, jv arg) {
     vector<char> key, name;
     if (!sh_utf8(vm, arg, &key)) return JV_HOLE;
     jv w = sh_wrap(vm, root);
@@ -2320,7 +2319,7 @@ static jv sh_document_call(js_vm *vm, uint32_t m, uint32_t x, uint32_t args, uin
         dom_node_h h = m == Document_createTextNode ? dom_create_text(d, data(t), len(t)) : dom_create_comment(d, data(t), len(t));
         return sh_wrap(vm, h.index);
     }
-    case Document_getElementsByName: return sh_collection_keyed(vm, x, LC_BY_NAME, a0);
+    case Document_getElementsByName: return sh_lc_keyed(vm, x, LC_BY_NAME, a0);
     case Document_write: case Document_writeln: return sh_write(vm, args, argc, m == Document_writeln);
     case Document_open: sh_open(vm); return sh_wrap(vm, x);
     case Document_close:
@@ -2474,8 +2473,8 @@ jv script_nodes_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
         if (m == ParentNode_querySelectorAll) return sh_node_array(vm, &xs);
         return len(xs) ? sh_wrap(vm, xs[0]) : JV_NULL;
     }
-    case GetElements_getElementsByTagName: return sh_collection_keyed(vm, x, LC_BY_TAG, a0);
-    case GetElements_getElementsByClassName: return sh_collection_keyed(vm, x, LC_BY_CLASS, a0);
+    case GetElements_getElementsByTagName: return sh_lc_keyed(vm, x, LC_BY_TAG, a0);
+    case GetElements_getElementsByClassName: return sh_lc_keyed(vm, x, LC_BY_CLASS, a0);
     case Element_closest: case Element_getAttribute: case Element_getAttributeNS: case Element_getAttributeNames: case Element_getBoundingClientRect:
     case Element_getClientRects: case Element_hasAttribute: case Element_insertAdjacentHTML: case Element_matches: case Element_removeAttribute:
     case Element_setAttribute: case Element_setAttributeNS: case Element_toggleAttribute: return sh_element_call(vm, m, x, args, argc);
@@ -2720,6 +2719,7 @@ static void sh_ready(js_vm *vm) {
     script_observe_setup(vm);
     script_custom_setup(vm);
     script_window_setup(vm);
+    script_policy_setup(vm);
 }
 
 /* ---- the page's scripts ---- */

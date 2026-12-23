@@ -1,0 +1,80 @@
+<!doctype html><meta charset=utf-8><title>document.fonts</title>
+<!-- the faces of the page's rules, their descriptors; check() and load() by family, weight, stretch, style and the text's
+     characters; iteration; what loads, what fails; the order of the events among load, timers and promises -->
+<style>
+@font-face { font-family: "One"; src: url(data:font/woff2;base64,AAAA) format("woff2"); }
+@font-face { font-family: Two; src: url(fonts/serif-bold.woff2); font-weight: 700; font-style: italic; font-display: swap; unicode-range: U+41-5A, U+61; }
+@font-face { font-family: Three; src: url(fonts/serif-gpos.ttf); font-weight: 100 400; font-stretch: 50% 100%; }
+@font-face { font-family: Three; src: url(fonts/serif-bold.woff2); font-weight: 700; }
+@font-face { font-family: NoSrc; }
+@font-face { src: url(fonts/serif-gpos.ttf); }
+@media print { @font-face { font-family: InPrint; src: url(fonts/serif-gpos.ttf); } }
+@media screen { @supports (color: red) { @font-face { font-family: InScreen; src: url(fonts/sans-cff.woff2); font-feature-settings: "liga" 0; ascent-override: 90%; size-adjust: 110%; } } }
+@font-face { font-family: Gone; src: url(fonts/gone.ttf); }
+@layer base { @font-face { font-family: Layered; src: url(fonts/gone-too.ttf); } }
+</style>
+<body><p style="font-family:Three">x</p><p style="font-family:Gone">y</p><script>
+function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message + (e.code !== undefined ? ' code ' + e.code : ''); } }
+function log(n, f) { var v = t(f); console.log(n + ': ' + (typeof v === 'string' ? JSON.stringify(v) : String(v))); }
+var F = document.fonts, all = [...F];
+log('fonts', () => [F, F === document.fonts, F.size, F.ready, F.ready === F.ready, F.onloading, F instanceof EventTarget].join());
+log('faces', () => all.map(f => [f, f.family, f.style, f.weight, f.stretch, f.width, f.unicodeRange, f.variant, f.featureSettings, f.variationSettings, f.display, f.ascentOverride, f.descentOverride, f.lineGapOverride, f.sizeAdjust].join('|')).join('\n'));
+log('the same objects', () => [...F].every((f, i) => f === all[i]));
+log('has', () => F.has(all[0]) + '' + F.has(all[4]));
+log('has 5', () => F.has(5));
+log('has {}', () => F.has({}));
+log('has none', () => F.has());
+log('forEach', () => { var s = []; F.forEach(function (v, k, o) { s.push(v === k, o === F, this); }, 7); return s.join(); });
+log('forEach none', () => F.forEach());
+log('forEach 5', () => F.forEach(5));
+log('entries', () => { var e = F.entries().next(); return e.done + '' + (e.value[0] === e.value[1]) + e.value.length + F.entries()[Symbol.toStringTag] + F.values()[Symbol.toStringTag] + (F.keys === F.values) + (F.values === F[Symbol.iterator]); });
+log('iterator', () => { var it = F.entries(), p = Object.getPrototypeOf(it), i = Object.getPrototypeOf(new Set().values()); return [String(it), Reflect.ownKeys(p).map(String).join(), JSON.stringify(Object.getOwnPropertyDescriptor(p, 'next')), JSON.stringify(Object.getOwnPropertyDescriptor(p, Symbol.toStringTag)), p.next.length, p.next.name, Object.getPrototypeOf(p) === i, p === Object.getPrototypeOf(F.keys()), Reflect.ownKeys(it).length, it[Symbol.iterator]() === it].join(' '); });
+log('next.call({})', () => F.entries().next.call({}));
+log('entries.call({})', () => FontFaceSet.prototype.entries.call({}));
+log('result', () => { var it = F.keys(), r, n = 0; while (!(r = it.next()).done) n++; return Object.keys(r).join() + n + String(r.value) + JSON.stringify(it.next()); });
+log('check One', () => F.check('12px One'));
+log('check Two', () => F.check('12px Two') + '' + F.check('italic bold 12px Two') + F.check('italic bold 12px Two', 'z') + F.check('italic bold 12px Two', 'A'));
+log('check none', () => F.check('12px serif') + '' + F.check('12px NoSuch') + F.check('12px NoSuch', 'x'));
+log('check generic first', () => F.check('12px serif, One') + '' + F.check('12px NoSuch, One'));
+log('check bad', () => F.check('zz'));
+log('check bad2', () => F.check('12px'));
+log('check empty', () => F.check(''));
+log('check inherit', () => F.check('inherit'));
+log('check none given', () => F.check());
+log('check var', () => F.check('12px var(--x)'));
+log('load none', () => { F.load().then(null, e => console.log('load none', e.name, e.message)); });
+log('load bad', () => { F.load('zz').then(null, e => console.log('load bad', e.name, e.message, e.code)); });
+log('delete', () => F.delete(all[0]));
+log('delete 5', () => F.delete(5));
+log('add', () => F.add(all[0]) === F);
+log('add none', () => F.add());
+log('add 5', () => F.add(5));
+log('clear', () => F.clear());
+log('size', () => F.size);
+log('FontFaceSetLoadEvent', () => { var e = new FontFaceSetLoadEvent('x'); return [e.type, e.fontfaces.length, Object.isFrozen(e.fontfaces), e.isTrusted].join(); });
+log('FontFaceSetLoadEvent faces', () => { var e = new FontFaceSetLoadEvent('x', { fontfaces: [all[0]] }); return e.fontfaces[0] === all[0]; });
+log('no constructor', () => new FontFaceSet());
+</script>
+<script>
+F.load('12px NoSuch').then(v => console.log('loaded NoSuch', v.length));
+F.load('italic bold 12px Two', 'z').then(v => console.log('loaded Two z', v.length));
+F.ready.then(v => console.log('ready', v === F, F.status, all.map(f => f.status).join()));
+addEventListener('load', () => { console.log('load', all[3].status, all[4].status); setTimeout(more, 100); });
+async function more() {
+  console.log('later', F.status, all.map(f => f.status).join());
+  F.onloading = e => console.log('loading', Object.prototype.toString.call(e), e.fontfaces.length, F.status, e.isTrusted);
+  F.onloadingdone = e => console.log('loadingdone', e.fontfaces.map(f => f.family).join(), F.status);
+  F.onloadingerror = e => console.log('loadingerror', e.fontfaces.map(f => f.family).join());
+  var p = F.load('bold 12px Three');
+  console.log('asked', all[3].status, F.status, F.check('bold 12px Three'), F.check('12px Three'));
+  F.ready.then(() => console.log('ready again', F.status));
+  await p.then(v => console.log('loaded Three', Array.isArray(v), v.length, v[0] === all[3], v[0].status));
+  await new Promise(r => setTimeout(r, 50));
+  await F.load('12px One').then(v => console.log('loaded One', v.length), e => console.log('One', e.name, e.message, e.code, all[0].status));
+  await new Promise(r => setTimeout(r, 50));
+  var l = all[1].load(); console.log(all[1].status, l === all[1].loaded, String(l));
+  await l.then(v => console.log('Two', v === all[1], v.status), e => console.log('Two', e.name));
+  await new Promise(r => setTimeout(r, 50));
+  console.log(F.status, all.map(f => f.status).join(), F.check('italic bold 12px Two', 'A'));
+}
+</script>

@@ -1,0 +1,178 @@
+<!doctype html><meta charset=utf-8><title>The small interfaces pages use most</title>
+<!-- getRootNode, webkitMatchesSelector, Image and Option, the page's visibility, its origin and security, the window's
+     bars, base64, queueMicrotask, the navigator's lists, the visual viewport, the screen's orientation -->
+<body><div id=host><b id=b>x</b></div><script>
+function t(f) { try { return f(); } catch (e) { return e.name + ': ' + e.message + (e.code !== undefined ? ' code ' + e.code : ''); } }
+function log(n, f) { var v = t(f); console.log(n + ': ' + (typeof v === 'string' ? JSON.stringify(v) : String(v))); }
+// getRootNode
+log('root of b', () => document.getElementById('b').getRootNode() === document);
+var d = document.createElement('div'); d.innerHTML = '<p><i>1</i></p>';
+log('root of detached', () => d.querySelector('i').getRootNode() === d);
+log('own root', () => d.getRootNode() === d);
+var sr = document.getElementById('host').attachShadow({ mode: 'open' }); sr.innerHTML = '<u><s>q</s></u>';
+log('in shadow', () => sr.querySelector('s').getRootNode() === sr);
+log('in shadow composed', () => sr.querySelector('s').getRootNode({ composed: true }) === document);
+log('shadow root', () => sr.getRootNode() === sr);
+log('shadow root composed', () => sr.getRootNode({ composed: 1 }) === document);
+log('composed 0', () => sr.querySelector('s').getRootNode({ composed: 0 }) === sr);
+log('light child', () => document.getElementById('b').getRootNode() === document);
+log('document', () => document.getRootNode() === document);
+log('text', () => d.querySelector('i').firstChild.getRootNode() === d);
+log('null', () => sr.querySelector('s').getRootNode(null) === sr);
+log('undefined', () => sr.querySelector('s').getRootNode(undefined) === sr);
+log('5', () => sr.getRootNode(5));
+log('string', () => sr.getRootNode('x'));
+log('function', () => sr.getRootNode(function () {}) === sr);
+log('getter', () => sr.getRootNode({ get composed() { throw new Error('g'); } }));
+log('length', () => Node.prototype.getRootNode.length);
+var order = []; sr.getRootNode(new Proxy({}, { get(t, k) { order.push(String(k)); } })); console.log('read ' + order);
+// webkitMatchesSelector
+log('wms', () => document.body.webkitMatchesSelector('body'));
+log('wms 2', () => document.body.webkitMatchesSelector('div'));
+log('wms none', () => document.body.webkitMatchesSelector());
+log('wms bad', () => document.body.webkitMatchesSelector('['));
+log('wms fn', () => document.body.webkitMatchesSelector === document.body.matches);
+// Image
+log('Image', () => new Image().outerHTML);
+log('Image 1', () => new Image(10).outerHTML);
+log('Image 2', () => new Image(10, 20).outerHTML);
+log('Image s', () => new Image('30', '4.7').outerHTML);
+log('Image u', () => new Image(undefined, 5).outerHTML);
+log('Image uu', () => new Image(undefined, undefined).outerHTML);
+log('Image null', () => new Image(null, 5).outerHTML);
+log('Image neg', () => new Image(-1, -1).outerHTML);
+log('Image big', () => new Image(4294967296 + 7, 1e20).outerHTML);
+log('Image nan', () => new Image(NaN, 'x').outerHTML);
+log('Image obj', () => new Image({ valueOf() { return 8; } }).outerHTML);
+log('Image throws', () => new Image({ valueOf() { throw new TypeError('v'); } }).outerHTML);
+log('Image call', () => Image());
+log('Image proto', () => Image.prototype === HTMLImageElement.prototype);
+log('Image inst', () => new Image() instanceof Image && new Image() instanceof HTMLImageElement);
+log('Image name', () => Image.name + Image.length);
+log('Image ctor', () => new Image().constructor.name);
+log('Image doc', () => new Image().ownerDocument === document);
+log('Image parent', () => new Image().parentNode);
+log('Image keys', () => Object.getOwnPropertyNames(Image).join());
+log('Image class', () => { class I extends Image { get z() { return 1; } } var i = new I(3); return i.z + i.outerHTML + (i instanceof I); });
+// Option
+function o(x) { return x.outerHTML + ' ' + [x.text, x.value, x.label, x.selected, x.defaultSelected, x.index, x.childNodes.length].join('|'); }
+log('Option', () => o(new Option()));
+log('Option 1', () => o(new Option('a')));
+log('Option 2', () => o(new Option('a', 'b')));
+log('Option 3', () => o(new Option('a', 'b', true)));
+log('Option 4', () => o(new Option('a', 'b', false, true)));
+log('Option 5', () => o(new Option('a', 'b', true, true)));
+log('Option 6', () => o(new Option('a', 'b', true, false)));
+log('Option e', () => o(new Option('')));
+log('Option u', () => o(new Option(undefined, undefined)));
+log('Option n', () => o(new Option(null, null)));
+log('Option e2', () => o(new Option('', '')));
+log('Option lt', () => o(new Option('<b>', '"')));
+log('Option call', () => Option());
+log('Option proto', () => Option.prototype === HTMLOptionElement.prototype);
+log('Option name', () => Option.name + Option.length);
+log('Option ws', () => o(new Option('  a  b ')));
+log('select add', () => { var s = document.createElement('select'); s.appendChild(new Option('x', '1')); s.appendChild(new Option('y', '2', false, true)); return s.value + s.selectedIndex + s.outerHTML; });
+log('visibilityState', () => document.visibilityState);
+log('hidden', () => document.hidden);
+log('prerendering', () => document.prerendering);
+log('wasDiscarded', () => document.wasDiscarded);
+log('webkitVisibilityState', () => document.webkitVisibilityState);
+log('webkitHidden', () => document.webkitHidden);
+log('inner doc', () => { var d = document.implementation.createHTMLDocument('x'); return [d.visibilityState, d.hidden, d.prerendering, d.wasDiscarded].join(); });
+// the window
+log('isSecureContext', () => isSecureContext);
+log('origin', () => origin);
+log('crossOriginIsolated', () => crossOriginIsolated);
+log('originAgentCluster', () => originAgentCluster);
+log('self', () => self === window);
+log('closed', () => closed);
+log('status', () => { var s = status; status = 5; return JSON.stringify(s) + typeof status + status; });
+log('external', () => Object.prototype.toString.call(external));
+log('external m', () => external.AddSearchProvider() + '' + external.IsSearchProviderInstalled());
+log('clientInformation', () => clientInformation === navigator);
+log('offscreenBuffering', () => offscreenBuffering);
+['locationbar', 'menubar', 'personalbar', 'scrollbars', 'statusbar', 'toolbar'].forEach(n => log(n, () => Object.prototype.toString.call(window[n]) + window[n].visible + (window[n] === window[n])));
+log('bar set', () => { menubar = 5; return menubar; });
+log('credentialless', () => credentialless);
+log('fence', () => fence);
+// atob btoa
+log('btoa', () => btoa('Hello'));
+log('btoa none', () => btoa());
+log('btoa null', () => btoa(null));
+log('btoa undefined', () => btoa(undefined));
+log('btoa ff', () => btoa('\xff\xfe\x00'));
+log('btoa 100', () => btoa('\u0100'));
+log('btoa empty', () => btoa(''));
+log('btoa obj', () => btoa({}));
+log('btoa sym', () => btoa(Symbol('x')));
+log('atob', () => atob('SGVsbG8='));
+log('atob none', () => atob());
+log('atob null', () => JSON.stringify(atob(null)));
+log('atob ws', () => atob(' S G\tV\ns\rb\fG8= '));
+log('atob vt', () => atob('SGVs\vbG8='));
+log('atob nopad', () => atob('SGVsbG8'));
+log('atob badpad1', () => atob('SGVsbG8=='));
+log('atob badpad2', () => atob('SGVsbA='));
+log('atob badpad3', () => atob('SGVsbA==='));
+log('atob one', () => atob('S'));
+log('atob five', () => atob('SGVsb'));
+log('atob =', () => atob('='));
+log('atob ====', () => atob('===='));
+log('atob empty', () => JSON.stringify(atob('')));
+log('atob ws only', () => JSON.stringify(atob('  \n')));
+log('atob mid', () => atob('SG=Vs'));
+log('atob url', () => atob('-_-_'));
+log('atob +/', () => JSON.stringify(atob('+/+/')));
+log('atob trail bits', () => JSON.stringify(atob('SGVsbG9=')));
+log('atob trail bits 2', () => JSON.stringify(atob('SR==')));
+log('atob uni', () => atob('SGVs\u0100'));
+log('atob nbsp', () => atob('SGVs\xa0'));
+log('atob nul', () => atob('SGVs\0'));
+log('atob undefined', () => JSON.stringify(atob(undefined)));
+log('atob 12', () => JSON.stringify(atob(12)));
+log('atob 1234', () => JSON.stringify(atob(1234)));
+log('atob len', () => atob.length + btoa.length + atob.name);
+// queueMicrotask
+log('qm none', () => queueMicrotask());
+log('qm 5', () => queueMicrotask(5));
+log('qm null', () => queueMicrotask(null));
+log('qm obj', () => queueMicrotask({}));
+log('qm', () => queueMicrotask(function () { console.log('micro', this === window, arguments.length); }));
+log('qm strict', () => queueMicrotask(function () { 'use strict'; console.log('micro strict', this === undefined, typeof this, this === window); }));
+log('plugins', () => Object.prototype.toString.call(navigator.plugins) + navigator.plugins.length);
+log('mimeTypes', () => Object.prototype.toString.call(navigator.mimeTypes) + navigator.mimeTypes.length);
+log('plugins list', () => [...navigator.plugins].map(p => [p.name, p.filename, p.description, p.length, [...p].map(m => m.type).join('/')].join('|')).join('\n'));
+log('mimeTypes list', () => [...navigator.mimeTypes].map(p => [p.type, p.suffixes, p.description, p.enabledPlugin && p.enabledPlugin.name].join('|')).join('\n'));
+log('javaEnabled', () => navigator.javaEnabled());
+log('pdfViewerEnabled', () => navigator.pdfViewerEnabled);
+log('plugins same', () => navigator.plugins === navigator.plugins);
+log('plugins item', () => String(navigator.plugins.item(0)) + navigator.plugins.item(9) + navigator.plugins[9]);
+log('plugins item none', () => navigator.plugins.item());
+log('plugins namedItem', () => String(navigator.plugins.namedItem('PDF Viewer')) + navigator.plugins.namedItem('x'));
+log('plugins named', () => String(navigator.plugins['PDF Viewer']) + navigator.plugins.x);
+log('plugins refresh', () => navigator.plugins.refresh());
+log('plugins in', () => ['PDF Viewer' in navigator.plugins, 0 in navigator.plugins, 5 in navigator.plugins].join());
+log('plugins names', () => Object.getOwnPropertyNames(navigator.plugins).join() + '//' + Object.keys(navigator.plugins).join());
+log('plugins forin', () => { var s = []; for (var k in navigator.plugins) s.push(k); return s.join(); });
+log('plugin same', () => navigator.plugins[0] === navigator.plugins[0]);
+log('mime named', () => String(navigator.mimeTypes['application/pdf']) + String(navigator.mimeTypes.namedItem('text/pdf')) + navigator.mimeTypes['application/x']);
+log('mime names', () => Object.getOwnPropertyNames(navigator.mimeTypes).join());
+log('plugins proto', () => Object.getOwnPropertyNames(PluginArray.prototype).join() + '|' + Object.getOwnPropertyNames(Plugin.prototype).join() + '|' + Object.getOwnPropertyNames(MimeTypeArray.prototype).join() + '|' + Object.getOwnPropertyNames(MimeType.prototype).join());
+log('appVersion', () => navigator.userAgent.endsWith('/' + navigator.appVersion));
+// visualViewport
+var V = visualViewport;
+log('vv', () => [V, V === visualViewport, V.offsetLeft, V.offsetTop, V.pageLeft, V.pageTop, V.width, V.height, V.scale, V.onresize, V.onscroll, V.onscrollend, V instanceof EventTarget].join());
+document.body.style.height = '3000px'; scrollTo(0, 100);
+log('vv scrolled', () => [V.offsetLeft, V.offsetTop, V.pageLeft, V.pageTop, V.width, V.height, innerWidth, innerHeight, document.documentElement.clientWidth].join());
+document.body.style.width = '3000px';
+log('vv wide', () => [V.width, V.height, innerWidth, innerHeight, document.documentElement.clientWidth, document.documentElement.clientHeight].join());
+// orientation
+var O = screen.orientation;
+log('orientation', () => [O, O === screen.orientation, O.type, O.angle, O.onchange, O instanceof EventTarget, typeof O.lock, typeof O.unlock].join());
+log('unlock', () => O.unlock());
+O.lock('portrait').then(v => console.log('locked', v), e => console.log('lock', e.name, e.message, e.code));
+log('lock none', () => { O.lock().then(null, e => console.log('lock none', e.name, e.message)); });
+log('lock bad', () => { O.lock('zz').then(null, e => console.log('lock bad', e.name, e.message)); });
+log('screen', () => [screen.width, screen.height, screen.availWidth, screen.availHeight, screen.colorDepth, screen.pixelDepth, screen.isExtended, screen.onchange].join());
+</script>

@@ -1,8 +1,8 @@
 /* src/script/iterate.c -- the iterators of Web IDL's iterable and setlike interfaces (Web IDL 3.7.9; Phase 12at, item 3):
    entries(), keys(), values() and forEach() over an object's pairs, live: next() asks the object for its pair of a number,
    so that a pair added while it is iterated comes, and one taken out before it moves those after it up (as Chromium's do).
-   Each interface's iterators have a prototype of their own, named after it ("FontFaceSet Iterator"), below the engine's
-   %IteratorPrototype%, with a next() that takes this interface's iterators alone. */
+   Each interface's iterators have a prototype of their own, named after it ("Headers Iterator"), below the engine's
+   %IteratorPrototype% (a setlike one's below %SetIteratorPrototype%), its next() for these iterators alone. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -27,7 +27,8 @@ static uint32_t it_proto(js_vm *vm, uint32_t iface) {
     jv kept = idl_field(vm, ip, KEPT_iterate_proto);
     char name[80];
     if (jv_is_obj(kept)) return jv_idx(kept);
-    uint32_t p = js_obj_new(vm, JK_PLAIN, vm->iterator_proto);
+    /* a setlike interface's are a Set's too */
+    uint32_t p = js_obj_new(vm, JK_PLAIN, iface == IDL_FontFaceSet ? vm->set_iter_proto : vm->iterator_proto);
     snprintf(name, sizeof name, "%s Iterator", IDL_NAMES + IDL_NAME_AT[IDL_IFACES[iface].name]);
     js_define(vm, p, js_atom_ascii(vm, "next"), jv_obj(js_native_new(vm, NATIVE_iterate_next, js_atom_ascii(vm, "next"), 0)), 0);
     js_define(vm, p, JS_SYM_KEY | JSYM_TO_STRING_TAG, sh_cstr(vm, name), JS_SHAPE_HIDDEN | JS_SHAPE_READONLY);
