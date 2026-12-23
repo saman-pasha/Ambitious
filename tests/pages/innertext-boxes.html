@@ -54,7 +54,7 @@ c &#8203;d</div>
 function T(n, e) { try { console.log(n + ': ' + JSON.stringify(e.innerText)); } catch (x) { console.log(n + ' threw ' + x); } }
 onload = () => setTimeout(() => {
   for (var e of document.body.querySelectorAll('[id]')) T(e.id, e);
-  T('option', s1.options[0]);
+  T('option', document.getElementById('s1').options[0]);
   console.log(JSON.stringify(document.body.innerText.slice(-40)));
 }, 200);
 </script>

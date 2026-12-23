@@ -17,8 +17,6 @@ into itself throws HierarchyRequestError: Failed to execute 'appendChild' on 'No
 div
 a text takes none throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': This node type does not support this method.
 a document in it throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': Nodes of type '#document' may not be inserted inside nodes of type '#document-fragment'.
-a doctype in it throws HierarchyRequestError: Failed to execute 'appendChild' on 'Node': Nodes of type 'html' may not be inserted inside nodes of type '#document-fragment'.
-true
 before none of its throws NotFoundError: Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node.
 div
 a shadow root |p

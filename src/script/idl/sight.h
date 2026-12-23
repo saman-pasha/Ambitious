@@ -4,41 +4,41 @@
 #ifndef AMB_IDL_SIGHT_H
 #define AMB_IDL_SIGHT_H
 enum {
-    KEPT_sight_callback = 983041,   /* a field */
-    KEPT_sight_levels = 983042,   /* a field */
-    KEPT_sight_margins = 983043,   /* a field */
-    KEPT_sight_rects = 983044,   /* a field */
+    KEPT_sight_callback = 1245185,   /* a field */
+    KEPT_sight_levels = 1245186,   /* a field */
+    KEPT_sight_margins = 1245187,   /* a field */
+    KEPT_sight_rects = 1245188,   /* a field */
     IntersectionObserver_new = 5,
-    IntersectionObserver_root = 983046,   /* a field */
-    IntersectionObserver_rootMargin = 983047,   /* a field */
-    IntersectionObserver_scrollMargin = 983048,   /* a field */
+    IntersectionObserver_root = 1245190,   /* a field */
+    IntersectionObserver_rootMargin = 1245191,   /* a field */
+    IntersectionObserver_scrollMargin = 1245192,   /* a field */
     IntersectionObserver_thresholds = 9,
-    IntersectionObserver_delay = 983050,   /* a field */
-    IntersectionObserver_trackVisibility = 983051,   /* a field */
+    IntersectionObserver_delay = 1245194,   /* a field */
+    IntersectionObserver_trackVisibility = 1245195,   /* a field */
     IntersectionObserver_disconnect = 12,
     IntersectionObserver_observe = 13,
     IntersectionObserver_takeRecords = 14,
     IntersectionObserver_unobserve = 15,
-    IntersectionObserverEntry_time = 983056,   /* a field */
+    IntersectionObserverEntry_time = 1245200,   /* a field */
     IntersectionObserverEntry_rootBounds = 17,
     IntersectionObserverEntry_boundingClientRect = 18,
     IntersectionObserverEntry_intersectionRect = 19,
-    IntersectionObserverEntry_isIntersecting = 983060,   /* a field */
-    IntersectionObserverEntry_isVisible = 983061,   /* a field */
-    IntersectionObserverEntry_intersectionRatio = 983062,   /* a field */
-    IntersectionObserverEntry_target = 983063,   /* a field */
+    IntersectionObserverEntry_isIntersecting = 1245204,   /* a field */
+    IntersectionObserverEntry_isVisible = 1245205,   /* a field */
+    IntersectionObserverEntry_intersectionRatio = 1245206,   /* a field */
+    IntersectionObserverEntry_target = 1245207,   /* a field */
     ResizeObserver_new = 24,
     ResizeObserver_disconnect = 25,
     ResizeObserver_observe = 26,
     ResizeObserver_unobserve = 27,
-    ResizeObserverEntry_target = 983068,   /* a field */
-    ResizeObserverEntry_contentRect = 983069,   /* a field */
-    ResizeObserverEntry_contentBoxSize = 983070,   /* a field */
-    ResizeObserverEntry_borderBoxSize = 983071,   /* a field */
-    ResizeObserverEntry_devicePixelContentBoxSize = 983072,   /* a field */
-    ResizeObserverSize_inlineSize = 983073,   /* a field */
-    ResizeObserverSize_blockSize = 983074,   /* a field */
-    AREA_sight = 15
+    ResizeObserverEntry_target = 1245212,   /* a field */
+    ResizeObserverEntry_contentRect = 1245213,   /* a field */
+    ResizeObserverEntry_contentBoxSize = 1245214,   /* a field */
+    ResizeObserverEntry_borderBoxSize = 1245215,   /* a field */
+    ResizeObserverEntry_devicePixelContentBoxSize = 1245216,   /* a field */
+    ResizeObserverSize_inlineSize = 1245217,   /* a field */
+    ResizeObserverSize_blockSize = 1245218,   /* a field */
+    AREA_sight = 19
 };
 jv script_sight_get(js_vm *vm, uint32_t m, uint32_t o);
 jv script_sight_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);

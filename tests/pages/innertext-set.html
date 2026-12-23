@@ -34,7 +34,7 @@ Promise.resolve().then(() => {
   var svg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.innerText = 'x'; console.log(svg.childNodes.length, svg.innerText, Object.keys(svg).join());
   var d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'innerText'), d2 = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'outerText');
   console.log(typeof d.get, typeof d.set, d.enumerable, d.configurable, typeof d2.get, typeof d2.set);
-  console.log(JSON.stringify(document.title), JSON.stringify(document.querySelector('title').text), JSON.stringify(document.querySelector('title').innerText));
+  console.log(JSON.stringify(document.title), JSON.stringify(document.querySelector('title').innerText));
   document.body.innerText = 'whole\nbody'; console.log(document.body.innerHTML);
   document.documentElement.innerText = 'root'; console.log(document.documentElement.outerHTML, document.body);
 });

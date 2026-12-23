@@ -10,6 +10,8 @@ file PORT is replaced by the server's port. Besides the files, for any method:
   /status/NNN        that status, HTTP's reason phrase for it, a short body
   /redirect/PATH     302 to /PATH
   /cross/PATH        302 to /PATH at http://localhost:PORT
+  /slow/MS           200, text/plain: slow text, after MS ms
+  /drip/N/MS         200, text/plain: N parts of four letters, MS ms apart (chunked)
 --log appends a line a request: its method, its path, and its body when it has one, its
 CR and LF written \r and \n."""
 import argparse
@@ -18,6 +20,7 @@ import os
 import socketserver
 import sys
 import threading
+import time
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--log")
@@ -51,6 +54,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def drip(self, n, ms):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        try:
+            for i in range(n):
+                self.wfile.write(b"4\r\nabc%d\r\n" % (i % 10))
+                self.wfile.flush()
+                time.sleep(ms / 1000.0)
+            self.wfile.write(b"0\r\n\r\n")
+        except (BrokenPipeError, ConnectionResetError):
+            self.close_connection = True      # the page went away, as an aborted request's does
+
     def handle_any(self):
         sent = self.body()
         if args.log:
@@ -69,6 +86,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply(302, "text/plain", b"moved", [("Location", "/" + path[10:])])
         if path.startswith("/cross/"):
             return self.reply(302, "text/plain", b"moved", [("Location", "http://localhost:%d/%s" % (port, path[7:]))])
+        if path.startswith("/slow/"):
+            time.sleep(int(path[6:]) / 1000.0)
+            try:
+                return self.reply(200, "text/plain", b"slow text")
+            except (BrokenPipeError, ConnectionResetError):
+                self.close_connection = True
+                return None
+        if path.startswith("/drip/"):
+            n, ms = path[6:].split("/")
+            return self.drip(int(n), int(ms))
         rel = path.split("?")[0].lstrip("/") or "index.html"
         for root in ROOTS:
             full = os.path.normpath(os.path.join(root, rel))

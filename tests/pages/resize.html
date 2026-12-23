@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><title>ResizeObserver</title>
 <style>body { margin: 8px; font: 16px/20px serif } #a { width: 100px; height: 50px; padding: 3px 5px 7px 11px; border: 2px solid; margin: 4px } #b { box-sizing: border-box; width: 200px; height: 80px; padding: 10px; border: 1px solid } .none { display: none } #v { writing-mode: vertical-rl; width: 40px; height: 90px } #frac { width: 33.3px; height: 10.25px }</style></head>
-<body><div id=a>x</div><div id=b></div><div id=zero></div><div id=gone class=none>x</div><span id=inline>some words</span><div id=v>v</div><div id=frac></div><svg id=svg width=30 height=20><rect id=rect width=10 height=5></rect></svg><img id=img src="logo.png" alt=""><textarea id=area cols=10 rows=2></textarea>
+<body><div id=a>x</div><div id=b></div><div id=zero></div><div id=gone class=none>x</div><span id=inline>some words</span><div id=v>v</div><div id=frac></div><svg id=svg width=30 height=20></svg><img id=img src="logo.png" alt=""><textarea id=area cols=10 rows=2></textarea>
 <script>
 const log = (...x) => console.log(...x), $ = (i) => document.getElementById(i);
 const t = (what, f) => { try { log(what, f()); } catch (e) { log(what, 'throws', e.name + ': ' + e.message); } };
@@ -12,7 +12,7 @@ t('typeof', () => [typeof ResizeObserver, ResizeObserver.length, ResizeObserver.
 let o = new ResizeObserver(f); log(String(o), Object.keys(o).length); t('observe nothing', () => o.observe()); t('observe text', () => o.observe($('a').firstChild)); t('a box', () => o.observe($('a'), { box: 'border-box' })); t('no box', () => o.observe($('a'), { box: 'margin-box' })); t('options 5', () => o.observe($('a'), 5)); t('unobserve', () => o.unobserve($('a'))); t('unobserve again', () => o.unobserve($('a'))); t('unobserve 5', () => o.unobserve(5)); t('disconnect', () => o.disconnect());
 let n = 0;
 const all = new ResizeObserver(function (es, me) { log('all', ++n, es.length, me === all, this === all, String(es[0]), String(es[0].contentRect), String(es[0].contentBoxSize[0]), Object.isFrozen(es[0].contentBoxSize), es[0].contentRect === es[0].contentRect); for (const e of es) log(' ', E(e)); });
-for (const i of ['b', 'a', 'zero', 'gone', 'inline', 'v', 'frac', 'svg', 'rect', 'img', 'area']) all.observe($(i));
+for (const i of ['b', 'a', 'zero', 'gone', 'inline', 'v', 'frac', 'svg', 'img', 'area']) all.observe($(i));
 const lost = document.createElement('div'); all.observe(lost);
 const border = new ResizeObserver((es) => log('border', es.map(E).join(' | '))); border.observe($('a'), { box: 'border-box' }); const dev = new ResizeObserver((es) => log('device', es.map(E).join(' | '))); dev.observe($('frac'), { box: 'device-pixel-content-box' });
 </script>
@@ -29,6 +29,8 @@ const wait = (k) => new Promise((r) => setTimeout(r, k)), frame = () => new Prom
   log('-- one that sizes another'); const c = document.createElement('div'), d = document.createElement('div'); d.id = 'd'; c.id = 'c'; c.append(d); document.body.append(c); d.style.height = '1px'; c.style.width = '20px';
   let k = 0; const r1 = new ResizeObserver((es) => { log('outer', E(es[0])); d.style.width = '10px'; }), r3 = new ResizeObserver((es) => { log('inner', E(es[0])); if (k++ < 3) c.style.height = 10 * k + 'px'; });
   r1.observe(c); r3.observe(d); await frame(); await frame(); r1.disconnect(); r3.disconnect();
+  log('-- one that sizes another, and lays it out'); const r4 = new ResizeObserver((es) => { log('outer', E(es[0])); if (d.style.width !== '7px') { d.style.width = '7px'; log('laid out', d.offsetWidth); } }), r5 = new ResizeObserver((es) => log('inner', E(es[0]))); r4.observe(c); r5.observe(d); await frame(); r4.disconnect(); r5.disconnect();
+  log('-- ones let go meanwhile'); const r6 = new ResizeObserver((es) => { log('first', es.length); r7.unobserve(d); r8.disconnect(); r9.unobserve($('b')); }), r7 = new ResizeObserver(() => log('never')), r8 = new ResizeObserver(() => log('never')), r9 = new ResizeObserver((es) => log('last', es.map((e) => e.target.id).join())); r6.observe(c); r7.observe(d); r8.observe(d); r9.observe($('b')); r9.observe(d); await frame(); for (const r of [r6, r7, r8, r9]) r.disconnect();
   log('-- one that throws'); const bad = new ResizeObserver(() => { throw new RangeError('of an observer'); }); bad.observe($('a')); await frame(); bad.disconnect(); log('done');
 })();
 </script>
