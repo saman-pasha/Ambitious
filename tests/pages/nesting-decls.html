@@ -96,7 +96,22 @@ body { margin: 0; color: black }
 <style>.u16 { color: red } ) .u16 { color: green } .u16 { color: green } ] .u17 { color: red } .u17 { color: green }</style>
 <style>@media (min-width: 1px { .u18 { color: red } } .u18 { color: red }</style>
 <style>.u19 { background: url( "x" { ) color: red } .u19 { color: red } } ) ; color: green } .u20 { color: green }</style>
+<style>@scope (.u24) to(.zz) { p { color: red } } @scope (.u24) to (.zz) { p { color: green } }</style>
 <style>.u21 { color: green; .y { color: red; .z { color: red } } .u22 { color: green } } } .u23 { color: red } .u23 { color: green</style>
+<!-- values that are none though they are taken as written, a custom property's and one with var(): a string its line's end
+     breaks, a bad url(), a closing bracket without its opening one, a ! of its own -->
+<style>
+.w1 { --a: 1; --a: 2 ); --b: 1; --b: (;!) ; --c: 1; --c: 2 ! 3 ; --d: 1; --d: 2 !important ; --e: 1; --e: 2]; --f: 1; --f: [;] ; --g: 1; --g: {;} ; --h: 1; --h: (!) }
+.w2 { --a: 1; --a: "x
+; --b: 1; --b: "x\
+y"; --c: 1; --c: url(it's); --d: 1; --d: url( x ) ; --e: 1; --e: url(a b); --f: 1; --f: <!-- ! }
+.w3 { order: 2; order: var(--no, 4) ); font-size: 21px; font-size: var(--no, 22px) ! x; letter-spacing: 1px; letter-spacing: var(--no, 2px) "x
+; word-spacing: 4px; word-spacing: var(--no, 5px)!important }
+.w4 { --a: 1; --b: <!--; order: 3; order: var(--b, 4); color: green; color: var(--no, green) ] }
+</style>
+<style>.w5 { color: green; --a: 1; --a: ( } .w5 { color: red } ) ; font-size: 23px }</style>
+<style>.w6 { color: green; --a: 1; --a: ( } .w6 { color: red } </style>
+<style>.w7 { color: red; --a: 1; --a: ([)]; } .w7 { color: red } ) ; color: green } .w8 { color: green }</style>
 </head>
 <body>
 <p class=o1 id=o1 data-check="color">x</p>
@@ -176,5 +191,15 @@ body { margin: 0; color: black }
 <p class=u20 id=u20 data-check="color">x</p>
 <div class=u21 id=u21 data-check="color"><p class=u22 id=u22 data-check="color">x</p></div>
 <p class=u23 id=u23 data-check="color">x</p>
+<div class=u24><p id=u24 data-check="color">x</p></div>
+
+<p class=w1 id=w1 data-check="--a --b --c --d --e --f --g --h">x</p>
+<p class=w2 id=w2 data-check="--a --c --e --f">x</p>
+<p class=w3 id=w3 data-check="order font-size letter-spacing word-spacing">x</p>
+<p class=w4 id=w4 data-check="order color">x</p>
+<p class=w5 id=w5 data-check="color font-size --a">x</p>
+<p class=w6 id=w6 data-check="color --a">x</p>
+<p class=w7 id=w7 data-check="color --a">x</p>
+<p class=w8 id=w8 data-check="color">x</p>
 </body>
 </html>

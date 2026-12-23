@@ -10655,6 +10655,11 @@ static size_t css_top_pseudo(const char *c, size_t n, const char *w, int element
     }
     return n;
 }
+/* the sheet an @import'ed one is in at last: an importing sheet's rules and its imports' are one set */
+static uint32_t css_top_sheet(const css_style *s, uint32_t sh) {
+    while (s->sheet[sh].parent) sh = s->sheet[sh].parent;
+    return sh;
+}
 static int css_shadow_kind(const char *c, size_t n) {
     if (!memchr(c, ':', n)) return CSS_SH_NONE;
     if (css_top_pseudo(c, n, "slotted", 1, 1) < n) return CSS_SH_SLOTTED;
@@ -10688,24 +10693,102 @@ static int css_shadow_cut(const css_style *s, uint32_t r, const vector<css_part>
     *np = k;
     return 1;
 }
-/* the compound c is an :is() or a :where() of one selector that has a :host pseudo-class: as that one is */
-static int css_lone_host(const char *c, size_t n) {
-    size_t w = css_is_fn(c, n, ":is") ? 4 : css_is_fn(c, n, ":where") ? 7 : 0;
-    if (!w || css_block_end(c, n, w - 1, '(', ')') != n - 1 || css_comma(c, n - 1, w) < n - 1) return 0;
-    return css_shadow_kind(c + w, n - 1 - w) == CSS_SH_HOST || css_lone_host(c + w, n - 1 - w);
+/* where the simple selector that the compound c begins with ends (a * before others is none) */
+static size_t css_first_end(const char *c, size_t n) {
+    size_t i = css_star(c, n);
+    char open = '(';
+    if (i < n && c[i] == '[') open = '[';
+    else {
+        if (i < n && (c[i] == '&' || c[i] == '*')) return i + 1;
+        while (i < n && (c[i] == '#' || c[i] == '.' || c[i] == ':')) i++;
+        i = css_name_end(c, n, i);
+        if (i >= n || c[i] != '(') return i;
+    }
+    i = css_block_end(c, n, i, open, open == '[' ? ']' : ')');
+    return i < n ? i + 1 : n;
 }
-/* the compound c names a host somewhere, in a function's argument or not: a :host pseudo-class, or :scope or & (an @scope's
-   root may be the host). Of the others that may be asked of one (:has(p), :not(:has(z))) Chromium asks a host those of a
-   sheet that has one which names it, not by a :host pseudo-class of its own nor as css_lone_host has it (measured) */
-static int css_names_host(const char *c, size_t n) {
-    for (size_t i = 0; i < n; i++) {
-        if (c[i] == '&') return 1;
-        if (c[i] == '"' || c[i] == '\'') { i = css_string_end(c, n, i); continue; }
-        if (c[i] == '\\') { i++; continue; }
-        if (c[i] != ':') continue;
-        size_t e = i + 1;
-        while (e < n && css_namechar(c[e])) e++;
-        if (css_eq_ci(c + i + 1, e - i - 1, "host") || css_eq_ci(c + i + 1, e - i - 1, "host-context") || css_eq_ci(c + i + 1, e - i - 1, "scope")) return 1;
+/* the subject compound of a list s[0, n) of one selector: its length, and *a its place; 0 for a list of more, or of none */
+static size_t css_lone(const char *s, size_t n, size_t *a) {
+    css_part ps[CSS_MAXPARTS];
+    size_t k = css_comma(s, n, 0) < n ? 0 : css_split(s, n, ps, CSS_MAXPARTS);
+    if (!k) return 0;
+    *a = ps[k - 1].start;
+    return ps[k - 1].len;
+}
+/* what files a rule in Chromium's rule sets, by its subject compound c: a key (an id, a class, an attribute, a type, a
+   pseudo-class with a set of its own), a :host pseudo-class, or nothing. The one selector of an :is() or a :where() files it as
+   the simple selector its subject begins with does, and so the one scoping root of its @scope (scope) for a :scope (measured) */
+enum { CSS_FILED_ANY, CSS_FILED_KEY, CSS_FILED_HOST };
+static int css_filed(const css_style *s, uint32_t scope, const char *c, size_t n, int depth) {
+    static const char *const sets[] = { "focus", "focus-visible", "link", "any-link", "visited", "root" };
+    css_key k[1];
+    if (depth > CSS_MAX_NESTING) return CSS_FILED_ANY;
+    if (depth) n = css_first_end(c, n);
+    if (css_compound_keys(c, n, k, 1)) return CSS_FILED_KEY;
+    for (size_t i = 0; i < n;) {
+        if (c[i] != ':') { i++; continue; }
+        size_t b = ++i, a = 0, m = 0, e = 0;
+        while (i < n && css_namechar(c[i])) i++;
+        const char *w = c + b;
+        size_t wn = i - b;
+        int fn = i < n && c[i] == '(', got = CSS_FILED_ANY;
+        if (fn && (e = css_block_end(c, n, i, '(', ')')) >= n) return CSS_FILED_ANY;
+        if (css_eq_ci(w, wn, "host") || css_eq_ci(w, wn, "host-context")) return CSS_FILED_HOST;
+        if (fn && (css_eq_ci(w, wn, "is") || css_eq_ci(w, wn, "where")) && (m = css_lone(c + i + 1, e - i - 1, &a)))
+            got = css_filed(s, scope, c + i + 1 + a, m, depth + 1);
+        else if (!fn && scope && css_eq_ci(w, wn, "scope")) {
+            const char *t = text_ptr(s, s->cscope[scope].start);
+            if ((m = css_lone(t, s->cscope[scope].start.len, &a))) got = css_filed(s, s->cscope[scope].parent, t + a, m, depth + 1);
+        } else if (!fn) for (size_t j = 0; j < sizeof sets / sizeof sets[0]; j++) if (css_eq_ci(w, wn, sets[j])) return CSS_FILED_KEY;
+        if (got != CSS_FILED_ANY) return got;
+        if (fn) i = e + 1;
+    }
+    return CSS_FILED_ANY;
+}
+/* the subject compound c names a host with the simple selector it begins with (measured: with no other): a & or a :scope (the
+   root of an @scope may be the host); an :is() (or its like), :not() or :has() with a & or a :scope anywhere in it; a function with a
+   selector whose own subject begins with a :host pseudo-class or with such a function. in: c is in a function's argument, where
+   that alone is asked */
+static int css_names_host(const char *c, size_t n, int in) {
+    size_t i = css_star(c, n), b = i + 1, e = b;
+    if (in > CSS_MAX_NESTING || i >= n) return 0;
+    if (c[i] == '&') return !in;
+    if (c[i] != ':') return 0;
+    while (e < n && css_namechar(c[e])) e++;
+    const char *w = c + b;
+    size_t wn = e - b;
+    if (css_eq_ci(w, wn, "host") || css_eq_ci(w, wn, "host-context")) return in > 0;
+    if (e >= n || c[e] != '(') return !in && css_eq_ci(w, wn, "scope");
+    size_t z = css_block_end(c, n, e, '(', ')');
+    if (!in && (css_eq_ci(w, wn, "is") || css_eq_ci(w, wn, "where") || css_eq_ci(w, wn, "-webkit-any") || css_eq_ci(w, wn, "not") || css_eq_ci(w, wn, "has")))
+        for (size_t j = e + 1; j < z; j++) {
+            if (c[j] == '&') return 1;
+            if (c[j] == '"' || c[j] == '\'') j = css_string_end(c, z, j);
+            else if (c[j] == '\\') j++;
+            else if (c[j] == ':' && z - j > 5 && css_eq_ci(c + j + 1, 5, "scope") && !css_namechar(c[j + 6])) return 1;
+        }
+    for (size_t a = e + 1; a < z;) {
+        size_t q = css_comma(c, z, a), p = 0;
+        while (a < q && (css_ws(c[a]) || c[a] == '>' || c[a] == '+' || c[a] == '~')) a++;
+        size_t m = css_lone(c + a, q - a, &p);
+        if (m && css_names_host(c + a + p, m, in + 1)) return 1;
+        a = q + 1;
+    }
+    return 0;
+}
+/* the rule r of a shadow tree, filed under nothing, its subject compound c, has its tree's host asked the rules of its sheet
+   that are: it names a host, as it is written (a nested rule's & among it) */
+static int css_opens_host(const css_style *s, uint32_t r, const char *c, size_t n) {
+    uint32_t nest = s->rule[r].nest;
+    if (n == 14 && !memcmp(c, ":where(:scope)", 14)) return s->rule[r].first_decl != 0;       /* an @scope's own declarations */
+    if (!nest) return css_names_host(c, n, 0);
+    const char *t = text_ptr(s, s->cnest[nest].text);
+    for (size_t tn = s->cnest[nest].text.len, a = 0; a < tn;) {
+        size_t q = css_comma(t, tn, a), p = 0;
+        while (a < q && (css_ws(t[a]) || t[a] == '>' || t[a] == '+' || t[a] == '~')) a++;
+        size_t m = css_lone(t + a, q - a, &p);
+        if (m && css_names_host(t + a + p, m, 0)) return 1;
+        a = q + 1;
     }
     return 0;
 }
@@ -11090,11 +11173,11 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
     uint32_t univ = css_bucket_find(&bk, &slots, CSS_KEY_UNIVERSAL, 0, css_key_hash(CSS_KEY_UNIVERSAL, "", 0));
     /* each author rule's tree (its shadow root; 0 the document's), and the rules that reach out of their trees,
        by kind (css_shadow_kind): matched apart, not in the walk's buckets */
-    vector<uint32_t> rtree, xhost, xbare, xslot, xpart;
-    vector<uint8_t> rkind, asks;                        /* asks: the sheets whose xbare a host is asked too (css_names_host) */
+    vector<uint32_t> rtree, xhost, xany, xslot, xpart;
+    vector<uint8_t> rkind, opens;       /* opens: the sheets whose rules filed under nothing (xany) a host is asked (css_opens_host) */
     resize(rtree, (size_t)shared);
     resize(rkind, (size_t)shared);
-    resize(asks, (size_t)s->sheet_len);
+    resize(opens, (size_t)s->sheet_len);
     for (uint32_t r = ua_end; r < shared; r++) {
         uint32_t sh = s->rule[r].sheet;
         rtree[r] = sh && sh < s->sheet_len ? s->sheet[sh].tree.index : 0;
@@ -11107,14 +11190,14 @@ css_status css_cascade(css_style *s, dom_document *doc, net_loader *net) {
         rkind[r] = (uint8_t)kd;
         if (kd == CSS_SH_SLOTTED && rtree[r]) push(xslot, r);
         else if (kd == CSS_SH_PART) push(xpart, r);
-        else if (rtree[r] && css_host_allows(sc, sp.len, 0)) {
-            if (!css_names_host(sc, sp.len)) { push(xbare, r); continue; }
-            push(xhost, r);
-            uint32_t in = s->rule[r].scope;
-            if (kd != CSS_SH_HOST && !css_lone_host(sc, sp.len) && !(in && s->cscope[in].start.len)) asks[sh] = 1;
+        else if (rtree[r]) {
+            int f = css_filed(s, s->rule[r].scope, sc, sp.len, 0);
+            if (f == CSS_FILED_KEY) continue;
+            if (css_host_allows(sc, sp.len, 0)) { if (f == CSS_FILED_HOST) push(xhost, r); else push(xany, r); }
+            if (f == CSS_FILED_ANY && css_opens_host(s, r, sc, sp.len)) opens[css_top_sheet(s, sh)] = 1;
         }
     }
-    for (size_t q = 0; q < len(xbare); q++) if (asks[s->rule[at(xbare, q)].sheet]) push(xhost, at(xbare, q));
+    for (size_t q = 0; q < len(xany); q++) if (opens[css_top_sheet(s, s->rule[at(xany, q)].sheet)]) push(xhost, at(xany, q));
     uint64_t allkeys[4] = { ~0ull, ~0ull, ~0ull, ~0ull };
     /* a document with no shadow root has none of this to do: every rule of its own tree, none reaching out */
     int scoped = doc->shadow_len > 1;

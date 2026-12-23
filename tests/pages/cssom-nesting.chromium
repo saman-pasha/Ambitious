@@ -102,6 +102,64 @@ color: red; color: blue; .b { } color: red !important => .a { color: blue; & .b 
 @media all { color: red; .b { } } => @media all { }
 & { color: red } => & { color: red; }
 & .b, :is(&, .c) { } => & .b, :is(&, .c) { }
+-- :has() where there is none, and a * before others
+:host(:has(.a)) => SyntaxError
+:host-context(:has(.a)) => SyntaxError
+:host(:is(:has(.a))) => :host(:is()) { }
+:host(:where(:has(.a), .b)) => :host(:where(.b)) { }
+::slotted(:has(.a)) => SyntaxError
+::slotted(:is(:has(.a))) => ::slotted(:is()) { }
+:-webkit-any(:has(.a), .b) => SyntaxError
+:nth-child(1 of :has(.a)) => :nth-child(1 of :has(.a)) { }
+:host(:nth-child(1 of :has(.a))) => SyntaxError
+:has(:has(.a)) => SyntaxError
+:has(:is(:has(.a))) => :has(:is()) { }
+:is(:host(:has(.a)), .b) => :is(.b) { }
+:is(:host(:is(:has(.a), .c)), .b) => :is(:host(:is(.c)), .b) { }
+:host:has(.a) => :host:has(.a) { }
+:has(> :host(.a)) => :has(> :host(.a)) { }
+*:host => *:host { }
+*|*:host => *:host { }
+*:host(.a) => *:host(.a) { }
+*:host-context(.a) => *:host-context(.a) { }
+:is(*:host) => :is(*:host) { }
+*:is(:host) => :is(:host) { }
+*:has(.a) => :has(.a) { }
+*:scope => :scope { }
+*& => & { }
+*|*& => & { }
+*.a => .a { }
+*|*.a => .a { }
+:is(*|*.a) => :is(.a) { }
+*:nth-child(1 of *.a) => :nth-child(1 of .a) { }
+*::before => ::before { }
+-- brackets left open, or closed that none opened; strings and url()s a line's end or a character breaks
+.a { ( { order: 1 } } 1 { } order: 2 } .c { } => .a { }
+.a { ( { order: 1 } ) { } order: 2 } .c { } => .a { order: 2; } || .c { }
+.a { .b { } ( { order: 1 } } order: 2; .d { } } .c { } => .a { & .b { } }
+.a ( { } .c { } => none
+.a { x: ( } .c { } ) } .d { } => .a { } || .d { }
+.a { x: { ( } } ) } ; order: 2 } .d { } => .a { order: 2; } || .d { }
+@media all { .b ( { } .c { } } .d { } => @media all { }
+@media all { ( } .c { } ) { } .d { } } .e { } => @media all { .d { } } || .e { }
+.a { .b { } ( } .c { } ) ; .d { } } .e { } => .a { & .b { } & .d { } } || .e { }
+.a { .b { } ) { } .d { } } .e { } => .a { & .b { } & .d { } } || .e { }
+.a { @x ( { } .c { } ) { } .d { } } .e { } => .a { & .d { } } || .e { }
+.a { @x ( { } .c { } ; .d { } } .e { } => .a { }
+.a { content: "x\n; order: 2; .b { } } .c { } => .a { order: 2; & .b { } } || .c { }
+.a { content: url(x y; .b { } } .c { ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { content: url(it's; .b { } } .c { ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { .b[title="x\n"] { } .d { } } .c { } => .a { }
+.a[title="x\n"] { } .d { } => none
+.a { --x: ( } .c { } ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: ) ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: "x\n; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: { ( } } ) } ; order: 2 } .d { } => .a { order: 2; } || .d { }
+.a { --x: (!) ; --y: a ! b; --z: [;]; order: 2 } => .a { --x: (!); --z: [;]; order: 2; }
+.a { --x: url(a b); --y: url(a"b); --z: url( a ); order: 2 } => .a { --z: url( a ); order: 2; }
+@scope (.x) to(.y) { } => none
+@scope (.x) to (.y) { } => @scope (.x) to (.y) { }
+@scope (.x)to (.y) { } => @scope (.x) to (.y) { }
 -- insertRule
 sheet < .b { } -> 0 .b { } || .a { }
 sheet < > .b { } threw SyntaxError: Failed to execute 'insertRule' on 'CSSStyleSheet': Failed to parse the rule '> .b { }'.

@@ -38,6 +38,27 @@ p('-- blocks');
  '@scope (.x) to (> .y) { }', '@scope (.x) { @scope (> .y) { .b { } } }', '@media all { & .b { } > .c { } }', '@media all { color: red; .b { } }', '& { color: red }', '& .b, :is(&, .c) { }'
 ].forEach(function (x) { p(x + ' => ' + read(x)); });
 
+p('-- :has() where there is none, and a * before others');
+[':host(:has(.a))', ':host-context(:has(.a))', ':host(:is(:has(.a)))', ':host(:where(:has(.a), .b))', '::slotted(:has(.a))', '::slotted(:is(:has(.a)))', ':-webkit-any(:has(.a), .b)',
+ ':nth-child(1 of :has(.a))', ':host(:nth-child(1 of :has(.a)))', ':has(:has(.a))', ':has(:is(:has(.a)))', ':is(:host(:has(.a)), .b)', ':is(:host(:is(:has(.a), .c)), .b)', ':host:has(.a)', ':has(> :host(.a))',
+ '*:host', '*|*:host', '*:host(.a)', '*:host-context(.a)', ':is(*:host)', '*:is(:host)', '*:has(.a)', '*:scope', '*&', '*|*&', '*.a', '*|*.a', ':is(*|*.a)', '*:nth-child(1 of *.a)', '*::before'
+].forEach(function (x) { p(x + ' => ' + read(x + ' { }')); });
+
+p('-- brackets left open, or closed that none opened; strings and url()s a line\'s end or a character breaks');
+['.a { ( { order: 1 } } 1 { } order: 2 } .c { }', '.a { ( { order: 1 } ) { } order: 2 } .c { }', '.a { .b { } ( { order: 1 } } order: 2; .d { } } .c { }', '.a ( { } .c { }', '.a { x: ( } .c { } ) } .d { }',
+ '.a { x: { ( } } ) } ; order: 2 } .d { }', '@media all { .b ( { } .c { } } .d { }', '@media all { ( } .c { } ) { } .d { } } .e { }', '.a { .b { } ( } .c { } ) ; .d { } } .e { }', '.a { .b { } ) { } .d { } } .e { }',
+ '.a { @x ( { } .c { } ) { } .d { } } .e { }', '.a { @x ( { } .c { } ; .d { } } .e { }', '.a { content: "x\n; order: 2; .b { } } .c { }', '.a { content: url(x y; .b { } } .c { ) ; order: 2 } .d { }',
+ '.a { content: url(it\'s; .b { } } .c { ) ; order: 2 } .d { }', '.a { .b[title="x\n"] { } .d { } } .c { }', '.a[title="x\n"] { } .d { }', '.a { --x: ( } .c { } ) ; order: 2 } .d { }', '.a { --x: ) ; order: 2 } .d { }',
+ '.a { --x: "x\n; order: 2 } .d { }', '.a { --x: { ( } } ) } ; order: 2 } .d { }', '.a { --x: (!) ; --y: a ! b; --z: [;]; order: 2 }', '.a { --x: url(a b); --y: url(a"b); --z: url( a ); order: 2 }',
+ '@scope (.x) to(.y) { }', '@scope (.x) to (.y) { }', '@scope (.x)to (.y) { }'
+].forEach(function (x) {
+  var e = document.createElement('style');
+  e.textContent = x;
+  document.head.appendChild(e);
+  p(x.replace(/\n/g, '\\n') + ' => ' + text(e.sheet));
+  e.remove();
+});
+
 p('-- insertRule');
 var into = { sheet: ['.a { }', []], style: ['.a { .k { } }', [0]], 'style media': ['.a { @media all { .k { } } }', [0, 0]], media: ['@media all { .k { } }', [0]],
   scope: ['@scope (.x) { .k { } }', [0]], 'style scope': ['.a { @scope (.x) { .k { } } }', [0, 0]], layer: ['@layer z { .k { } }', [0]], 'style style': ['.a { .k { } }', [0, 0]] };

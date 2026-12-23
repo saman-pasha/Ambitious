@@ -6,8 +6,10 @@
 <!-- PLAN.md 12bd: nested rules in shadow trees' sheets and across them (:host { }, ::slotted() { }, ::part()); the
      featureless host under :is(), :where(), :not() and :has() (Selectors 4, 3.2.1), an argument it cannot be asked being
      as if it were not there; an @scope without roots at a shadow tree's top, rooted at the host, one of (:host), limits
-     and the nearest root; a tree's cascade layers its own; the names a tree's sheets give: @keyframes of the tree that
-     names them, @property of the document alone. Each element with an id and a data-check, the open shadow trees' too,
+     and the nearest root; the host's :has(), of the tree beside a :host pseudo-class and of its own children beside none,
+     and which rules without one a host is asked at all; ::slotted() below a root of the element it is about; a tree's
+     cascade layers its own; the names a tree's sheets give: @keyframes of the tree that names them, @property of the
+     document alone. Each element with an id and a data-check, the open shadow trees' too,
      held to Chromium's computed values (tests/pages/nesting-shadow.chromium: tools/bench/cssref.js -shadow). A rule that
      should match nothing makes its element red -->
 <style>
@@ -101,6 +103,58 @@ div { ::slotted(b) { color: green } }
 @scope (:host) to (& > .g) { p { font-size: 25px } }
 @scope { @scope (& > .h) { :scope { color: green } } @scope (:is(&)) { .i { color: green } } }
 </style><p id="s4a" class="a" data-check="color font-size">x</p><p id="s4b" class="b" data-check="color">x</p><p id="s4c" class="c" data-check="color">x</p><p id="s4d" class="d" data-check="color">x</p><p id="s4e" class="e" data-check="color">x</p><p id="s4f" class="f" data-check="color">x</p><p id="s4g" class="g" data-check="color font-size">x</p><p id="s4h" class="h" data-check="color">x</p><p id="s4i" class="i" data-check="color">x</p></template></x-s4>
+
+<!-- :has() of a host: of the tree's elements beside a :host pseudo-class, of its own children and what comes after it beside
+     none; there is none in a :host() or a ::slotted(). A * says nothing but before a :host pseudo-class -->
+<x-h1 id="h1" class="k" data-check="color font-size font-weight order"><template shadowrootmode="open"><style>
+:host:has(.a) { color: green }
+:host:has(.ch) { color: red }
+:host(:has(.ch)) { color: red }
+:is(:host(:has(.ch)), :host) { font-size: 24px }
+:host { &:has(.ch) { order: 3 } &:has(.a) { order: 4 } }
+:host { &:not(:has(.a)) { font-weight: 700 } }
+*:host { color: red }
+:has(.ch) > .a { color: green }
+:has(.a) > .b { color: red }
+:not(:has(.ch)) > .c { color: red }
+:has(+ .aft) .d { color: green }
+:is(:has(.ch)) > .e { color: green }
+*:is(:host) > .f { color: green }
+*:host > .g { color: red }
+* { &:has(.ch) > .h { color: red } }
+@scope (:has(.ch)) { .i { color: green } }
+::slotted(:has(.gch)) { color: red }
+</style><p id="h1a" class="a" data-check="color">x</p><p id="h1b" class="b" data-check="color">x</p><p id="h1c" class="c" data-check="color">x</p><div><p id="h1d" class="d" data-check="color">x</p></div><p id="h1e" class="e" data-check="color">x</p><p id="h1f" class="f" data-check="color">x</p><p id="h1g" class="g" data-check="color">x</p><p id="h1h" class="h" data-check="color">x</p><p id="h1i" class="i" data-check="color">x</p><slot></slot></template><b id="h1s" class="ch" data-check="color"><i class="gch">x</i></b></x-h1><p class="aft"></p>
+<!-- a rule that names no host is asked of one when a rule of its sheet does, one of no set of its own (an & does, a :host does not) -->
+<x-h2 id="h2" data-check="color font-size"><template shadowrootmode="open"><style>
+:has(.ch) { color: red }
+:host { font-size: 24px }
+:host > * { & { } }
+:is(&, .z).q { }
+</style><p>x</p></template><b class="ch"></b></x-h2>
+<x-h3 id="h3" data-check="color font-size order"><template shadowrootmode="open"><style>
+:has(.ch) { color: green }
+:not(:has(.zz)) { font-size: 24px }
+:has(.zz) { order: 5 }
+:is(.a &, .z) { }
+</style><style>:has(.ch) { color: red; order: 6 }</style><p>x</p></template><b class="ch"></b></x-h3>
+<x-h4 id="h4" data-check="color"><template shadowrootmode="open"><style>
+:has(.ch) { color: green }
+* { & { } }
+</style><p>x</p></template><b class="ch"></b></x-h4>
+
+<!-- ::slotted() in an @scope: the roots are of the assigned element's own tree, the host among them -->
+<div class="lw"><x-t1 id="t1" class="k"><template shadowrootmode="open"><style>
+@scope (.k) { ::slotted(.a) { color: green } :scope ::slotted(.b) { color: green } & ::slotted(.c) { color: red } }
+@scope (.g) { ::slotted(.d) { color: red } }
+@scope { ::slotted(.e) { color: green } .g > ::slotted(.f) { color: green } > ::slotted(.g) { color: red } }
+@scope (.h) { ::slotted(.h) { color: green } }
+@scope to (.i) { ::slotted(.i) { color: red } ::slotted(.j) { color: green } }
+@scope (:host) { ::slotted(.l) { color: red } }
+@scope (.lw) { ::slotted(.m) { color: green } }
+@scope (.m) { ::slotted(.m) { font-size: 24px } }
+@scope (.lw) { ::slotted(.m) { font-size: 20px } }
+</style><div class="g"><slot></slot></div></template><b id="t1a" class="a" data-check="color">x</b><b id="t1b" class="b" data-check="color">x</b><b id="t1c" class="c" data-check="color">x</b><b id="t1d" class="d" data-check="color">x</b><b id="t1e" class="e" data-check="color">x</b><b id="t1f" class="f" data-check="color">x</b><b id="t1g" class="g" data-check="color">x</b><b id="t1h" class="h" data-check="color">x</b><b id="t1i" class="i" data-check="color">x</b><b id="t1j" class="j" data-check="color">x</b><b id="t1l" class="l" data-check="color">x</b><b id="t1m" class="m" data-check="color font-size">x</b></x-t1></div>
 
 <!-- layers, a set a tree -->
 <x-l1 id="l1"><template shadowrootmode="open"><style>

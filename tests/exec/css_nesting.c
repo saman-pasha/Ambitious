@@ -7,7 +7,8 @@
                              pseudo-element the values the sheet's own text gives
      written out flat        each nested rule written as a rule of its own, its & as :is() of its parent's selectors, its
                              declarations in their place, must give them too (sheets with no @scope, whose roots an & is
-                             not written out to)
+                             not written out to). Not so where an & brings a :has() into another, which written out is
+                             dropped and its specificity with it, in Chromium too: some 3 sheets of 1,000, none of these
 
    in a page's own sheet and in a shadow tree's (:host, ::slotted() and ::part() among its selectors), and checks the CSS
    module's invariants after each cascade. Deterministic (a fixed seed), and run under valgrind by the exec gate. By hand:
