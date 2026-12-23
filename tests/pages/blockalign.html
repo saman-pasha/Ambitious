@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>blocks moved in their container by align, -webkit-center and justify-self</title>
+<!-- HTML 15.3.3 and CSS Align 3, 6.1: a center element, an align attribute and a text-align of -webkit-left, -webkit-center or -webkit-right move the block-level boxes in them within the room they leave; justify-self and justify-items shrink a block to its content and place it; with margins, right to left, beside floats, in inline elements, tables, images, orthogonal boxes (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 10px/12px monospace }
+.p1 b { font-weight:400 }
+.p1 h1 { font:inherit;margin:0 }
+.p1 .case { position:absolute }
+.p2 b { font-weight:400 }
+.p2 .case { position:absolute }
+.p3 td { padding:0 }
+.p3 table { border-spacing:0 }
+.p3 .w { width:200px }
+.p3 .s { display:flow-root;width:300px;margin:0 0 10px 300px }
+</style></head><body>
+<!-- center elements and align attributes -->
+<section class="p1">
+<div class="case" id="k1" style="left:25px;top:0px;width:200px"><center id="f1"><div id="x1" style="width:60px">ab</div></center></div>
+<div class="case" id="k2" style="left:285px;top:0px;width:200px"><div id="f2" align=right><div id="x2" style="width:60px">ab</div></div></div>
+<div class="case" id="k3" style="left:545px;top:0px;width:200px;direction:rtl"><div id="f3" align=center><div id="x3" style="width:60px">ab</div></div></div>
+<div class="case" id="k4" style="left:805px;top:0px;width:200px;direction:rtl"><div id="f4" align=left><div id="x4" style="width:60px">ab</div></div></div>
+<div class="case" id="k5" style="left:25px;top:90px;width:200px"><center id="f5"><div id="x5" style="width:60px;margin:0 5px 0 15px">ab</div></center></div>
+<div class="case" id="k6" style="left:285px;top:90px;width:200px"><div id="f6" align=right><div id="x6" style="width:60px;margin:0 5px 0 15px">ab</div></div></div>
+<div class="case" id="k7" style="left:545px;top:90px;width:200px;direction:rtl"><div id="f7" align=center><div id="x7" style="width:60px;margin:0 5px 0 15px">ab</div></div></div>
+<div class="case" id="k8" style="left:805px;top:90px;width:200px;direction:rtl"><div id="f8" align=left><div id="x8" style="width:60px;margin:0 5px 0 15px">ab</div></div></div>
+<div class="case" id="k9" style="left:25px;top:180px;width:200px"><center id="f9"><div id="x9" style="width:60px;margin-left:auto">ab</div></center></div>
+<div class="case" id="k10" style="left:285px;top:180px;width:200px"><div id="f10" align=right><div id="x10" style="width:60px;margin-left:auto">ab</div></div></div>
+<div class="case" id="k11" style="left:545px;top:180px;width:200px;direction:rtl"><div id="f11" align=center><div id="x11" style="width:60px;margin-left:auto">ab</div></div></div>
+<div class="case" id="k12" style="left:805px;top:180px;width:200px;direction:rtl"><div id="f12" align=left><div id="x12" style="width:60px;margin-left:auto">ab</div></div></div>
+<div class="case" id="k13" style="left:25px;top:270px;width:200px"><center id="f13"><div id="x13" style="width:60px;margin-right:auto">ab</div></center></div>
+<div class="case" id="k14" style="left:285px;top:270px;width:200px"><div id="f14" align=right><div id="x14" style="width:60px;margin-right:auto">ab</div></div></div>
+<div class="case" id="k15" style="left:545px;top:270px;width:200px;direction:rtl"><div id="f15" align=center><div id="x15" style="width:60px;margin-right:auto">ab</div></div></div>
+<div class="case" id="k16" style="left:805px;top:270px;width:200px;direction:rtl"><div id="f16" align=left><div id="x16" style="width:60px;margin-right:auto">ab</div></div></div>
+<div class="case" id="k17" style="left:25px;top:360px;width:200px"><center id="f17"><div id="x17" style="width:260px">ab</div></center></div>
+<div class="case" id="k18" style="left:285px;top:360px;width:200px"><div id="f18" align=right><div id="x18" style="width:260px">ab</div></div></div>
+<div class="case" id="k19" style="left:545px;top:360px;width:200px;direction:rtl"><div id="f19" align=center><div id="x19" style="width:260px">ab</div></div></div>
+<div class="case" id="k20" style="left:805px;top:360px;width:200px;direction:rtl"><div id="f20" align=left><div id="x20" style="width:260px">ab</div></div></div>
+<div class="case" id="k21" style="left:25px;top:450px;width:200px"><center id="f21"><div id="x21" style="max-width:70px">ab</div></center></div>
+<div class="case" id="k22" style="left:285px;top:450px;width:200px"><div id="f22" align=right><div id="x22" style="max-width:70px">ab</div></div></div>
+<div class="case" id="k23" style="left:545px;top:450px;width:200px;direction:rtl"><div id="f23" align=center><div id="x23" style="max-width:70px">ab</div></div></div>
+<div class="case" id="k24" style="left:805px;top:450px;width:200px;direction:rtl"><div id="f24" align=left><div id="x24" style="max-width:70px">ab</div></div></div>
+<div class="case" id="k25" style="left:25px;top:540px;width:200px"><center id="f25"><table id="x25"><tr><td id="c25">ab<br>c</td></tr></table></center></div>
+<div class="case" id="k26" style="left:285px;top:540px;width:200px"><div id="f26" align=right><table id="x26"><tr><td id="c26">ab<br>c</td></tr></table></div></div>
+<div class="case" id="k27" style="left:545px;top:540px;width:200px;direction:rtl"><div id="f27" align=center><table id="x27"><tr><td id="c27">ab<br>c</td></tr></table></div></div>
+<div class="case" id="k28" style="left:805px;top:540px;width:200px;direction:rtl"><div id="f28" align=left><table id="x28"><tr><td id="c28">ab<br>c</td></tr></table></div></div>
+<div class="case" id="k29" style="left:25px;top:630px;width:200px"><center id="f29"><table id="x29" width=80><tr><td id="c29">ab<br>c<div id="d29" style="width:20px">d</div></td></tr></table></center></div>
+<div class="case" id="k30" style="left:285px;top:630px;width:200px"><div id="f30" align=right><table id="x30" width=80><tr><td id="c30">ab<br>c<div id="d30" style="width:20px">d</div></td></tr></table></div></div>
+<div class="case" id="k31" style="left:545px;top:630px;width:200px;direction:rtl"><div id="f31" align=center><table id="x31" width=80><tr><td id="c31">ab<br>c<div id="d31" style="width:20px">d</div></td></tr></table></div></div>
+<div class="case" id="k32" style="left:805px;top:630px;width:200px;direction:rtl"><div id="f32" align=left><table id="x32" width=80><tr><td id="c32">ab<br>c<div id="d32" style="width:20px">d</div></td></tr></table></div></div>
+<div class="case" id="k33" style="left:25px;top:720px;width:200px"><center id="f33"><table id="x33" width=240><tr><td id="c33">ab<br>c</td></tr></table></center></div>
+<div class="case" id="k34" style="left:285px;top:720px;width:200px"><div id="f34" align=right><table id="x34" width=240><tr><td id="c34">ab<br>c</td></tr></table></div></div>
+<div class="case" id="k35" style="left:545px;top:720px;width:200px;direction:rtl"><div id="f35" align=center><table id="x35" width=240><tr><td id="c35">ab<br>c</td></tr></table></div></div>
+<div class="case" id="k36" style="left:805px;top:720px;width:200px;direction:rtl"><div id="f36" align=left><table id="x36" width=240><tr><td id="c36">ab<br>c</td></tr></table></div></div>
+<div class="case" id="k37" style="left:25px;top:810px;width:200px"><center id="f37"><table id="x37" width=80><caption id="c37"><div id="d37" style="width:20px">d</div></caption><tr><td>ab</td></tr></table></center></div>
+<div class="case" id="k38" style="left:285px;top:810px;width:200px"><div id="f38" align=right><table id="x38" width=80><caption id="c38"><div id="d38" style="width:20px">d</div></caption><tr><td>ab</td></tr></table></div></div>
+<div class="case" id="k39" style="left:545px;top:810px;width:200px;direction:rtl"><div id="f39" align=center><table id="x39" width=80><caption id="c39"><div id="d39" style="width:20px">d</div></caption><tr><td>ab</td></tr></table></div></div>
+<div class="case" id="k40" style="left:805px;top:810px;width:200px;direction:rtl"><div id="f40" align=left><table id="x40" width=80><caption id="c40"><div id="d40" style="width:20px">d</div></caption><tr><td>ab</td></tr></table></div></div>
+<div class="case" id="k41" style="left:25px;top:900px;width:200px"><center id="f41"><img id="x41" style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></center></div>
+<div class="case" id="k42" style="left:285px;top:900px;width:200px"><div id="f42" align=right><img id="x42" style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<div class="case" id="k43" style="left:545px;top:900px;width:200px;direction:rtl"><div id="f43" align=center><img id="x43" style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<div class="case" id="k44" style="left:805px;top:900px;width:200px;direction:rtl"><div id="f44" align=left><img id="x44" style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<div class="case" id="k45" style="left:25px;top:990px;width:200px"><center id="f45"><div id="x45" style="display:flex;width:70px"><b id="c45">f</b></div></center></div>
+<div class="case" id="k46" style="left:285px;top:990px;width:200px"><div id="f46" align=right><div id="x46" style="display:flex;width:70px"><b id="c46">f</b></div></div></div>
+<div class="case" id="k47" style="left:545px;top:990px;width:200px;direction:rtl"><div id="f47" align=center><div id="x47" style="display:flex;width:70px"><b id="c47">f</b></div></div></div>
+<div class="case" id="k48" style="left:805px;top:990px;width:200px;direction:rtl"><div id="f48" align=left><div id="x48" style="display:flex;width:70px"><b id="c48">f</b></div></div></div>
+<div class="case" id="k49" style="left:25px;top:1080px;width:200px"><center id="f49"><div id="x49" style="display:grid;width:70px"><b id="c49">f</b></div></center></div>
+<div class="case" id="k50" style="left:285px;top:1080px;width:200px"><div id="f50" align=right><div id="x50" style="display:grid;width:70px"><b id="c50">f</b></div></div></div>
+<div class="case" id="k51" style="left:545px;top:1080px;width:200px;direction:rtl"><div id="f51" align=center><div id="x51" style="display:grid;width:70px"><b id="c51">f</b></div></div></div>
+<div class="case" id="k52" style="left:805px;top:1080px;width:200px;direction:rtl"><div id="f52" align=left><div id="x52" style="display:grid;width:70px"><b id="c52">f</b></div></div></div>
+<div class="case" id="k53" style="left:25px;top:1170px;width:200px"><center id="f53"><div id="x53" style="overflow:hidden;width:70px">f<div id="c53" style="width:20px">g</div></div></center></div>
+<div class="case" id="k54" style="left:285px;top:1170px;width:200px"><div id="f54" align=right><div id="x54" style="overflow:hidden;width:70px">f<div id="c54" style="width:20px">g</div></div></div></div>
+<div class="case" id="k55" style="left:545px;top:1170px;width:200px;direction:rtl"><div id="f55" align=center><div id="x55" style="overflow:hidden;width:70px">f<div id="c55" style="width:20px">g</div></div></div></div>
+<div class="case" id="k56" style="left:805px;top:1170px;width:200px;direction:rtl"><div id="f56" align=left><div id="x56" style="overflow:hidden;width:70px">f<div id="c56" style="width:20px">g</div></div></div></div>
+<div class="case" id="k57" style="left:25px;top:1260px;width:200px"><center id="f57"><div id="x57" style="float:left;width:70px">f</div></center></div>
+<div class="case" id="k58" style="left:285px;top:1260px;width:200px"><div id="f58" align=right><div id="x58" style="float:left;width:70px">f</div></div></div>
+<div class="case" id="k59" style="left:545px;top:1260px;width:200px;direction:rtl"><div id="f59" align=center><div id="x59" style="float:left;width:70px">f</div></div></div>
+<div class="case" id="k60" style="left:805px;top:1260px;width:200px;direction:rtl"><div id="f60" align=left><div id="x60" style="float:left;width:70px">f</div></div></div>
+<div class="case" id="k61" style="left:25px;top:1350px;width:200px"><center id="f61"><div id="x61" style="position:absolute;width:70px">f</div></center></div>
+<div class="case" id="k62" style="left:285px;top:1350px;width:200px"><div id="f62" align=right><div id="x62" style="position:absolute;width:70px">f</div></div></div>
+<div class="case" id="k63" style="left:545px;top:1350px;width:200px;direction:rtl"><div id="f63" align=center><div id="x63" style="position:absolute;width:70px">f</div></div></div>
+<div class="case" id="k64" style="left:805px;top:1350px;width:200px;direction:rtl"><div id="f64" align=left><div id="x64" style="position:absolute;width:70px">f</div></div></div>
+<div class="case" id="k65" style="left:25px;top:1440px;width:200px"><center id="f65"><div id="x65" style="position:relative;left:5px;width:70px">f</div></center></div>
+<div class="case" id="k66" style="left:285px;top:1440px;width:200px"><div id="f66" align=right><div id="x66" style="position:relative;left:5px;width:70px">f</div></div></div>
+<div class="case" id="k67" style="left:545px;top:1440px;width:200px;direction:rtl"><div id="f67" align=center><div id="x67" style="position:relative;left:5px;width:70px">f</div></div></div>
+<div class="case" id="k68" style="left:805px;top:1440px;width:200px;direction:rtl"><div id="f68" align=left><div id="x68" style="position:relative;left:5px;width:70px">f</div></div></div>
+<div class="case" id="k69" style="left:25px;top:1530px;width:200px"><center id="f69"><div style="float:left;width:50px;height:20px"></div><div id="x69" style="overflow:hidden;width:70px">f</div></center></div>
+<div class="case" id="k70" style="left:285px;top:1530px;width:200px"><div id="f70" align=right><div style="float:left;width:50px;height:20px"></div><div id="x70" style="overflow:hidden;width:70px">f</div></div></div>
+<div class="case" id="k71" style="left:545px;top:1530px;width:200px;direction:rtl"><div id="f71" align=center><div style="float:left;width:50px;height:20px"></div><div id="x71" style="overflow:hidden;width:70px">f</div></div></div>
+<div class="case" id="k72" style="left:805px;top:1530px;width:200px;direction:rtl"><div id="f72" align=left><div style="float:left;width:50px;height:20px"></div><div id="x72" style="overflow:hidden;width:70px">f</div></div></div>
+<div class="case" id="k73" style="left:25px;top:1620px;width:200px"><center id="f73"><div style="float:left;width:50px;height:20px"></div><table id="x73" width=70><tr><td>f</td></tr></table></center></div>
+<div class="case" id="k74" style="left:285px;top:1620px;width:200px"><div id="f74" align=right><div style="float:left;width:50px;height:20px"></div><table id="x74" width=70><tr><td>f</td></tr></table></div></div>
+<div class="case" id="k75" style="left:545px;top:1620px;width:200px;direction:rtl"><div id="f75" align=center><div style="float:left;width:50px;height:20px"></div><table id="x75" width=70><tr><td>f</td></tr></table></div></div>
+<div class="case" id="k76" style="left:805px;top:1620px;width:200px;direction:rtl"><div id="f76" align=left><div style="float:left;width:50px;height:20px"></div><table id="x76" width=70><tr><td>f</td></tr></table></div></div>
+<div class="case" id="k77" style="left:25px;top:1710px;width:200px"><center id="f77"><div style="float:left;width:50px;height:20px"></div><div id="x77" style="width:70px">f</div></center></div>
+<div class="case" id="k78" style="left:285px;top:1710px;width:200px"><div id="f78" align=right><div style="float:left;width:50px;height:20px"></div><div id="x78" style="width:70px">f</div></div></div>
+<div class="case" id="k79" style="left:545px;top:1710px;width:200px;direction:rtl"><div id="f79" align=center><div style="float:left;width:50px;height:20px"></div><div id="x79" style="width:70px">f</div></div></div>
+<div class="case" id="k80" style="left:805px;top:1710px;width:200px;direction:rtl"><div id="f80" align=left><div style="float:left;width:50px;height:20px"></div><div id="x80" style="width:70px">f</div></div></div>
+<div class="case" id="k81" style="left:25px;top:1800px;width:200px"><center id="f81"><div id="x81" style="width:fit-content">fit</div></center></div>
+<div class="case" id="k82" style="left:285px;top:1800px;width:200px"><div id="f82" align=right><div id="x82" style="width:fit-content">fit</div></div></div>
+<div class="case" id="k83" style="left:545px;top:1800px;width:200px;direction:rtl"><div id="f83" align=center><div id="x83" style="width:fit-content">fit</div></div></div>
+<div class="case" id="k84" style="left:805px;top:1800px;width:200px;direction:rtl"><div id="f84" align=left><div id="x84" style="width:fit-content">fit</div></div></div>
+<div class="case" id="k85" style="left:25px;top:1890px;width:200px"><center id="f85"><ul id="u85" style="margin:0;padding:0 0 0 20px"><li id="x85" style="width:50px">li</li></ul></center></div>
+<div class="case" id="k86" style="left:285px;top:1890px;width:200px"><div id="f86" align=right><ul id="u86" style="margin:0;padding:0 0 0 20px"><li id="x86" style="width:50px">li</li></ul></div></div>
+<div class="case" id="k87" style="left:545px;top:1890px;width:200px;direction:rtl"><div id="f87" align=center><ul id="u87" style="margin:0;padding:0 0 0 20px"><li id="x87" style="width:50px">li</li></ul></div></div>
+<div class="case" id="k88" style="left:805px;top:1890px;width:200px;direction:rtl"><div id="f88" align=left><ul id="u88" style="margin:0;padding:0 0 0 20px"><li id="x88" style="width:50px">li</li></ul></div></div>
+<div class="case" id="k89" style="left:25px;top:1980px;width:200px"><center id="f89"><hr id="x89" width=50><hr id="c89" align=left width=50><hr id="d89" align=right width=50></center></div>
+<div class="case" id="k90" style="left:285px;top:1980px;width:200px"><div id="f90" align=right><hr id="x90" width=50><hr id="c90" align=left width=50><hr id="d90" align=right width=50></div></div>
+<div class="case" id="k91" style="left:545px;top:1980px;width:200px;direction:rtl"><div id="f91" align=center><hr id="x91" width=50><hr id="c91" align=left width=50><hr id="d91" align=right width=50></div></div>
+<div class="case" id="k92" style="left:805px;top:1980px;width:200px;direction:rtl"><div id="f92" align=left><hr id="x92" width=50><hr id="c92" align=left width=50><hr id="d92" align=right width=50></div></div>
+<div class="case" id="k93" style="left:25px;top:2070px;width:200px"><center id="f93"><fieldset id="x93" style="width:80px"><legend id="c93">l</legend><div id="d93" style="width:20px">d</div></fieldset></center></div>
+<div class="case" id="k94" style="left:285px;top:2070px;width:200px"><div id="f94" align=right><fieldset id="x94" style="width:80px"><legend id="c94">l</legend><div id="d94" style="width:20px">d</div></fieldset></div></div>
+<div class="case" id="k95" style="left:545px;top:2070px;width:200px;direction:rtl"><div id="f95" align=center><fieldset id="x95" style="width:80px"><legend id="c95">l</legend><div id="d95" style="width:20px">d</div></fieldset></div></div>
+<div class="case" id="k96" style="left:805px;top:2070px;width:200px;direction:rtl"><div id="f96" align=left><fieldset id="x96" style="width:80px"><legend id="c96">l</legend><div id="d96" style="width:20px">d</div></fieldset></div></div>
+<div class="case" id="k97" style="left:25px;top:2160px;width:200px"><center id="f97"><input id="x97" style="display:block;width:50px"><button id="c97" style="display:block">b<div id="d97" style="width:5px">d</div></button></center></div>
+<div class="case" id="k98" style="left:285px;top:2160px;width:200px"><div id="f98" align=right><input id="x98" style="display:block;width:50px"><button id="c98" style="display:block">b<div id="d98" style="width:5px">d</div></button></div></div>
+<div class="case" id="k99" style="left:545px;top:2160px;width:200px;direction:rtl"><div id="f99" align=center><input id="x99" style="display:block;width:50px"><button id="c99" style="display:block">b<div id="d99" style="width:5px">d</div></button></div></div>
+<div class="case" id="k100" style="left:805px;top:2160px;width:200px;direction:rtl"><div id="f100" align=left><input id="x100" style="display:block;width:50px"><button id="c100" style="display:block">b<div id="d100" style="width:5px">d</div></button></div></div>
+<div class="case" id="k101" style="left:25px;top:2250px;width:200px"><center id="f101"><i id="x101" style="display:inline-block;width:80px"><div id="c101" style="width:20px">d</div></i></center></div>
+<div class="case" id="k102" style="left:285px;top:2250px;width:200px"><div id="f102" align=right><i id="x102" style="display:inline-block;width:80px"><div id="c102" style="width:20px">d</div></i></div></div>
+<div class="case" id="k103" style="left:545px;top:2250px;width:200px;direction:rtl"><div id="f103" align=center><i id="x103" style="display:inline-block;width:80px"><div id="c103" style="width:20px">d</div></i></div></div>
+<div class="case" id="k104" style="left:805px;top:2250px;width:200px;direction:rtl"><div id="f104" align=left><i id="x104" style="display:inline-block;width:80px"><div id="c104" style="width:20px">d</div></i></div></div>
+<div class="case" id="k105" style="left:25px;top:2340px;width:200px"><center id="f105"><table id="x105" style="display:inline-table;width:80px"><tr><td id="c105">d</td></tr></table></center></div>
+<div class="case" id="k106" style="left:285px;top:2340px;width:200px"><div id="f106" align=right><table id="x106" style="display:inline-table;width:80px"><tr><td id="c106">d</td></tr></table></div></div>
+<div class="case" id="k107" style="left:545px;top:2340px;width:200px;direction:rtl"><div id="f107" align=center><table id="x107" style="display:inline-table;width:80px"><tr><td id="c107">d</td></tr></table></div></div>
+<div class="case" id="k108" style="left:805px;top:2340px;width:200px;direction:rtl"><div id="f108" align=left><table id="x108" style="display:inline-table;width:80px"><tr><td id="c108">d</td></tr></table></div></div>
+<div class="case" id="k109" style="left:25px;top:2430px;width:200px"><center id="f109"><div id="x109" style="width:100px"><div id="c109" style="width:50px"><div id="d109" style="width:20px">d</div></div></div></center></div>
+<div class="case" id="k110" style="left:285px;top:2430px;width:200px"><div id="f110" align=right><div id="x110" style="width:100px"><div id="c110" style="width:50px"><div id="d110" style="width:20px">d</div></div></div></div></div>
+<div class="case" id="k111" style="left:545px;top:2430px;width:200px;direction:rtl"><div id="f111" align=center><div id="x111" style="width:100px"><div id="c111" style="width:50px"><div id="d111" style="width:20px">d</div></div></div></div></div>
+<div class="case" id="k112" style="left:805px;top:2430px;width:200px;direction:rtl"><div id="f112" align=left><div id="x112" style="width:100px"><div id="c112" style="width:50px"><div id="d112" style="width:20px">d</div></div></div></div></div>
+<div class="case" id="k113" style="left:25px;top:2520px;width:200px"><center id="f113"><div id="x113" style="width:100px;text-align:left"><div id="c113" style="width:50px"><div id="d113" style="width:20px">d</div></div></div></center></div>
+<div class="case" id="k114" style="left:285px;top:2520px;width:200px"><div id="f114" align=right><div id="x114" style="width:100px;text-align:left"><div id="c114" style="width:50px"><div id="d114" style="width:20px">d</div></div></div></div></div>
+<div class="case" id="k115" style="left:545px;top:2520px;width:200px;direction:rtl"><div id="f115" align=center><div id="x115" style="width:100px;text-align:left"><div id="c115" style="width:50px"><div id="d115" style="width:20px">d</div></div></div></div></div>
+<div class="case" id="k116" style="left:805px;top:2520px;width:200px;direction:rtl"><div id="f116" align=left><div id="x116" style="width:100px;text-align:left"><div id="c116" style="width:50px"><div id="d116" style="width:20px">d</div></div></div></div></div>
+<div class="case" id="k117" style="left:25px;top:2610px;width:200px"><center id="f117"><div id="x117" style="writing-mode:vertical-rl;height:30px;width:40px">a</div></center></div>
+<div class="case" id="k118" style="left:285px;top:2610px;width:200px"><div id="f118" align=right><div id="x118" style="writing-mode:vertical-rl;height:30px;width:40px">a</div></div></div>
+<div class="case" id="k119" style="left:545px;top:2610px;width:200px;direction:rtl"><div id="f119" align=center><div id="x119" style="writing-mode:vertical-rl;height:30px;width:40px">a</div></div></div>
+<div class="case" id="k120" style="left:805px;top:2610px;width:200px;direction:rtl"><div id="f120" align=left><div id="x120" style="writing-mode:vertical-rl;height:30px;width:40px">a</div></div></div>
+<div class="case" id="k121" style="left:25px;top:2700px;width:200px"><center id="f121"><div id="x121" style="width:60px;justify-self:end">ab</div></center></div>
+<div class="case" id="k122" style="left:285px;top:2700px;width:200px"><div id="f122" align=right><div id="x122" style="width:60px;justify-self:end">ab</div></div></div>
+<div class="case" id="k123" style="left:545px;top:2700px;width:200px;direction:rtl"><div id="f123" align=center><div id="x123" style="width:60px;justify-self:end">ab</div></div></div>
+<div class="case" id="k124" style="left:805px;top:2700px;width:200px;direction:rtl"><div id="f124" align=left><div id="x124" style="width:60px;justify-self:end">ab</div></div></div>
+<div class="case" id="k125" style="left:25px;top:2790px;width:200px"><center id="f125"><div id="x125" style="writing-mode:vertical-rl;height:60px"><div id="c125" style="height:20px">a</div></div></center></div>
+<div class="case" id="k126" style="left:285px;top:2790px;width:200px"><div id="f126" align=right><div id="x126" style="writing-mode:vertical-rl;height:60px"><div id="c126" style="height:20px">a</div></div></div></div>
+<div class="case" id="k127" style="left:545px;top:2790px;width:200px;direction:rtl"><div id="f127" align=center><div id="x127" style="writing-mode:vertical-rl;height:60px"><div id="c127" style="height:20px">a</div></div></div></div>
+<div class="case" id="k128" style="left:805px;top:2790px;width:200px;direction:rtl"><div id="f128" align=left><div id="x128" style="writing-mode:vertical-rl;height:60px"><div id="c128" style="height:20px">a</div></div></div></div>
+<div class="case" id="k129" style="left:25px;top:2880px;width:200px"><table id="f129" width=200><tr><td id="d129" align=center><table id="x129" width=50><tr><td id="c129">a</td></tr></table></td></tr></table></div>
+<div class="case" id="k130" style="left:285px;top:2880px;width:200px"><table id="f130" width=200><tr align=right><td id="d130"><div id="x130" style="width:50px">a</div></td></tr></table></div>
+<div class="case" id="k131" style="left:545px;top:2880px;width:200px"><table id="f131" width=200><tbody align=right><tr><td id="d131"><div id="x131" style="width:50px">a</div></td></tr></table></div>
+<div class="case" id="k132" style="left:805px;top:2880px;width:200px"><table id="f132" width=200><tr><td id="d132" align=left><div id="x132" style="width:50px">a</div></td></tr></table></div>
+<div class="case" id="k133" style="left:25px;top:2970px;width:200px"><h1 id="f133" align=center><div id="x133" style="width:50px">a</div></h1></div>
+<div class="case" id="k134" style="left:285px;top:2970px;width:200px"><div id="f134" style="text-align:center"><div id="x134" style="width:50px">a</div></div></div>
+<div class="case" id="k135" style="left:545px;top:2970px;width:200px"><div id="f135" style="text-align:-webkit-center"><div id="x135" style="width:50px">a</div></div></div>
+<div class="case" id="k136" style="left:805px;top:2970px;width:200px"><div id="f136" style="text-align:-webkit-right"><div id="x136" style="width:50px">a</div></div></div>
+<div class="case" id="k137" style="left:25px;top:3060px;width:200px"><div id="f137" align=justify><div id="x137" style="width:50px">a</div></div></div>
+<div class="case" id="k138" style="left:285px;top:3060px;width:200px"><div id="f138" align=middle><div id="x138" style="width:50px">a</div></div></div>
+<div class="case" id="k139" style="left:545px;top:3060px;width:200px"><center id="f139"><span><div id="c139" style="width:50px">a</div></span></center></div>
+<div class="case" id="k140" style="left:805px;top:3060px;width:200px"><center id="f140"><p id="x140" style="width:50px">a</p></center></div>
+<div class="case" id="k141" style="left:25px;top:3150px;width:200px"><center id="f141"><b id="x141" style="display:table-cell">a</b></center></div>
+<div class="case" id="k142" style="left:285px;top:3150px;width:200px"><center id="f142" style="display:flex;flex-direction:column"><div id="x142" style="width:50px">a</div></center></div>
+<div class="case" id="k143" style="left:545px;top:3150px;width:200px"><center id="f143" style="display:grid"><div id="x143" style="width:50px">a</div></center></div>
+<div class="case" id="k144" style="left:805px;top:3150px;width:200px"><center id="f144" style="text-align:left"><div id="x144" style="width:50px">a</div></center></div>
+<div class="case" id="k145" style="left:25px;top:3240px;width:200px"><table id="f145" width=200><caption id="d145"><div id="x145" style="width:50px">a</div></caption></table></div>
+<div class="case" id="k146" style="left:285px;top:3240px;width:200px"><table id="f146" width=200><tr><th id="d146"><div id="x146" style="width:50px">a</div></th></tr></table></div>
+<div class="case" id="k147" style="left:545px;top:3240px;width:200px"><center><table id="f147" width=200><tr><td id="d147"><div id="x147" style="width:50px">a</div></td></tr></table></center></div>
+<div class="case" id="k148" style="left:805px;top:3240px;width:200px"><center><table id="f148" width=200><tr><th id="d148"><div id="x148" style="width:50px">a</div></th></tr></table></center></div>
+<div class="case" style="left:0;top:3440px;width:1px;height:1px"></div>
+</section>
+<!-- justify-self and justify-items -->
+<section class="p2">
+<div class="case" id="Bk1" style="left:85px;top:0px;width:200px"><div id="Bf1"><div id="Bx1" style="width:60px;justify-self:auto">ab</div></div></div>
+<div class="case" id="Bk2" style="left:405px;top:0px;width:200px"><div id="Bf2"><div id="Bx2" style="justify-self:auto">ab</div></div></div>
+<div class="case" id="Bk3" style="left:725px;top:0px;width:200px"><div id="Bf3"><div id="Bx3" style="width:240px;justify-self:auto">ab</div></div></div>
+<div class="case" id="Bk4" style="left:1045px;top:0px;width:200px"><div id="Bf4" style="justify-items:auto"><div id="Bx4" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk5" style="left:85px;top:60px;width:200px;direction:rtl"><div id="Bf5"><div id="Bx5" style="width:60px;justify-self:auto">ab</div></div></div>
+<div class="case" id="Bk6" style="left:405px;top:60px;width:200px;direction:rtl"><div id="Bf6"><div id="Bx6" style="justify-self:auto">ab</div></div></div>
+<div class="case" id="Bk7" style="left:725px;top:60px;width:200px;direction:rtl"><div id="Bf7"><div id="Bx7" style="width:240px;justify-self:auto">ab</div></div></div>
+<div class="case" id="Bk8" style="left:1045px;top:60px;width:200px;direction:rtl"><div id="Bf8" style="justify-items:auto"><div id="Bx8" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk9" style="left:85px;top:120px;width:200px"><div id="Bf9"><div id="Bx9" style="width:60px;justify-self:normal">ab</div></div></div>
+<div class="case" id="Bk10" style="left:405px;top:120px;width:200px"><div id="Bf10"><div id="Bx10" style="justify-self:normal">ab</div></div></div>
+<div class="case" id="Bk11" style="left:725px;top:120px;width:200px"><div id="Bf11"><div id="Bx11" style="width:240px;justify-self:normal">ab</div></div></div>
+<div class="case" id="Bk12" style="left:1045px;top:120px;width:200px"><div id="Bf12" style="justify-items:normal"><div id="Bx12" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk13" style="left:85px;top:180px;width:200px;direction:rtl"><div id="Bf13"><div id="Bx13" style="width:60px;justify-self:normal">ab</div></div></div>
+<div class="case" id="Bk14" style="left:405px;top:180px;width:200px;direction:rtl"><div id="Bf14"><div id="Bx14" style="justify-self:normal">ab</div></div></div>
+<div class="case" id="Bk15" style="left:725px;top:180px;width:200px;direction:rtl"><div id="Bf15"><div id="Bx15" style="width:240px;justify-self:normal">ab</div></div></div>
+<div class="case" id="Bk16" style="left:1045px;top:180px;width:200px;direction:rtl"><div id="Bf16" style="justify-items:normal"><div id="Bx16" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk17" style="left:85px;top:240px;width:200px"><div id="Bf17"><div id="Bx17" style="width:60px;justify-self:stretch">ab</div></div></div>
+<div class="case" id="Bk18" style="left:405px;top:240px;width:200px"><div id="Bf18"><div id="Bx18" style="justify-self:stretch">ab</div></div></div>
+<div class="case" id="Bk19" style="left:725px;top:240px;width:200px"><div id="Bf19"><div id="Bx19" style="width:240px;justify-self:stretch">ab</div></div></div>
+<div class="case" id="Bk20" style="left:1045px;top:240px;width:200px"><div id="Bf20" style="justify-items:stretch"><div id="Bx20" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk21" style="left:85px;top:300px;width:200px;direction:rtl"><div id="Bf21"><div id="Bx21" style="width:60px;justify-self:stretch">ab</div></div></div>
+<div class="case" id="Bk22" style="left:405px;top:300px;width:200px;direction:rtl"><div id="Bf22"><div id="Bx22" style="justify-self:stretch">ab</div></div></div>
+<div class="case" id="Bk23" style="left:725px;top:300px;width:200px;direction:rtl"><div id="Bf23"><div id="Bx23" style="width:240px;justify-self:stretch">ab</div></div></div>
+<div class="case" id="Bk24" style="left:1045px;top:300px;width:200px;direction:rtl"><div id="Bf24" style="justify-items:stretch"><div id="Bx24" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk25" style="left:85px;top:360px;width:200px"><div id="Bf25"><div id="Bx25" style="width:60px;justify-self:start">ab</div></div></div>
+<div class="case" id="Bk26" style="left:405px;top:360px;width:200px"><div id="Bf26"><div id="Bx26" style="justify-self:start">ab</div></div></div>
+<div class="case" id="Bk27" style="left:725px;top:360px;width:200px"><div id="Bf27"><div id="Bx27" style="width:240px;justify-self:start">ab</div></div></div>
+<div class="case" id="Bk28" style="left:1045px;top:360px;width:200px"><div id="Bf28" style="justify-items:start"><div id="Bx28" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk29" style="left:85px;top:420px;width:200px;direction:rtl"><div id="Bf29"><div id="Bx29" style="width:60px;justify-self:start">ab</div></div></div>
+<div class="case" id="Bk30" style="left:405px;top:420px;width:200px;direction:rtl"><div id="Bf30"><div id="Bx30" style="justify-self:start">ab</div></div></div>
+<div class="case" id="Bk31" style="left:725px;top:420px;width:200px;direction:rtl"><div id="Bf31"><div id="Bx31" style="width:240px;justify-self:start">ab</div></div></div>
+<div class="case" id="Bk32" style="left:1045px;top:420px;width:200px;direction:rtl"><div id="Bf32" style="justify-items:start"><div id="Bx32" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk33" style="left:85px;top:480px;width:200px"><div id="Bf33"><div id="Bx33" style="width:60px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk34" style="left:405px;top:480px;width:200px"><div id="Bf34"><div id="Bx34" style="justify-self:end">ab</div></div></div>
+<div class="case" id="Bk35" style="left:725px;top:480px;width:200px"><div id="Bf35"><div id="Bx35" style="width:240px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk36" style="left:1045px;top:480px;width:200px"><div id="Bf36" style="justify-items:end"><div id="Bx36" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk37" style="left:85px;top:540px;width:200px;direction:rtl"><div id="Bf37"><div id="Bx37" style="width:60px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk38" style="left:405px;top:540px;width:200px;direction:rtl"><div id="Bf38"><div id="Bx38" style="justify-self:end">ab</div></div></div>
+<div class="case" id="Bk39" style="left:725px;top:540px;width:200px;direction:rtl"><div id="Bf39"><div id="Bx39" style="width:240px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk40" style="left:1045px;top:540px;width:200px;direction:rtl"><div id="Bf40" style="justify-items:end"><div id="Bx40" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk41" style="left:85px;top:600px;width:200px"><div id="Bf41"><div id="Bx41" style="width:60px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk42" style="left:405px;top:600px;width:200px"><div id="Bf42"><div id="Bx42" style="justify-self:center">ab</div></div></div>
+<div class="case" id="Bk43" style="left:725px;top:600px;width:200px"><div id="Bf43"><div id="Bx43" style="width:240px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk44" style="left:1045px;top:600px;width:200px"><div id="Bf44" style="justify-items:center"><div id="Bx44" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk45" style="left:85px;top:660px;width:200px;direction:rtl"><div id="Bf45"><div id="Bx45" style="width:60px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk46" style="left:405px;top:660px;width:200px;direction:rtl"><div id="Bf46"><div id="Bx46" style="justify-self:center">ab</div></div></div>
+<div class="case" id="Bk47" style="left:725px;top:660px;width:200px;direction:rtl"><div id="Bf47"><div id="Bx47" style="width:240px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk48" style="left:1045px;top:660px;width:200px;direction:rtl"><div id="Bf48" style="justify-items:center"><div id="Bx48" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk49" style="left:85px;top:720px;width:200px"><div id="Bf49"><div id="Bx49" style="width:60px;justify-self:left">ab</div></div></div>
+<div class="case" id="Bk50" style="left:405px;top:720px;width:200px"><div id="Bf50"><div id="Bx50" style="justify-self:left">ab</div></div></div>
+<div class="case" id="Bk51" style="left:725px;top:720px;width:200px"><div id="Bf51"><div id="Bx51" style="width:240px;justify-self:left">ab</div></div></div>
+<div class="case" id="Bk52" style="left:1045px;top:720px;width:200px"><div id="Bf52" style="justify-items:left"><div id="Bx52" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk53" style="left:85px;top:780px;width:200px;direction:rtl"><div id="Bf53"><div id="Bx53" style="width:60px;justify-self:left">ab</div></div></div>
+<div class="case" id="Bk54" style="left:405px;top:780px;width:200px;direction:rtl"><div id="Bf54"><div id="Bx54" style="justify-self:left">ab</div></div></div>
+<div class="case" id="Bk55" style="left:725px;top:780px;width:200px;direction:rtl"><div id="Bf55"><div id="Bx55" style="width:240px;justify-self:left">ab</div></div></div>
+<div class="case" id="Bk56" style="left:1045px;top:780px;width:200px;direction:rtl"><div id="Bf56" style="justify-items:left"><div id="Bx56" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk57" style="left:85px;top:840px;width:200px"><div id="Bf57"><div id="Bx57" style="width:60px;justify-self:right">ab</div></div></div>
+<div class="case" id="Bk58" style="left:405px;top:840px;width:200px"><div id="Bf58"><div id="Bx58" style="justify-self:right">ab</div></div></div>
+<div class="case" id="Bk59" style="left:725px;top:840px;width:200px"><div id="Bf59"><div id="Bx59" style="width:240px;justify-self:right">ab</div></div></div>
+<div class="case" id="Bk60" style="left:1045px;top:840px;width:200px"><div id="Bf60" style="justify-items:right"><div id="Bx60" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk61" style="left:85px;top:900px;width:200px;direction:rtl"><div id="Bf61"><div id="Bx61" style="width:60px;justify-self:right">ab</div></div></div>
+<div class="case" id="Bk62" style="left:405px;top:900px;width:200px;direction:rtl"><div id="Bf62"><div id="Bx62" style="justify-self:right">ab</div></div></div>
+<div class="case" id="Bk63" style="left:725px;top:900px;width:200px;direction:rtl"><div id="Bf63"><div id="Bx63" style="width:240px;justify-self:right">ab</div></div></div>
+<div class="case" id="Bk64" style="left:1045px;top:900px;width:200px;direction:rtl"><div id="Bf64" style="justify-items:right"><div id="Bx64" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk65" style="left:85px;top:960px;width:200px"><div id="Bf65"><div id="Bx65" style="width:60px;justify-self:self-start">ab</div></div></div>
+<div class="case" id="Bk66" style="left:405px;top:960px;width:200px"><div id="Bf66"><div id="Bx66" style="justify-self:self-start">ab</div></div></div>
+<div class="case" id="Bk67" style="left:725px;top:960px;width:200px"><div id="Bf67"><div id="Bx67" style="width:240px;justify-self:self-start">ab</div></div></div>
+<div class="case" id="Bk68" style="left:1045px;top:960px;width:200px"><div id="Bf68" style="justify-items:self-start"><div id="Bx68" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk69" style="left:85px;top:1020px;width:200px;direction:rtl"><div id="Bf69"><div id="Bx69" style="width:60px;justify-self:self-start">ab</div></div></div>
+<div class="case" id="Bk70" style="left:405px;top:1020px;width:200px;direction:rtl"><div id="Bf70"><div id="Bx70" style="justify-self:self-start">ab</div></div></div>
+<div class="case" id="Bk71" style="left:725px;top:1020px;width:200px;direction:rtl"><div id="Bf71"><div id="Bx71" style="width:240px;justify-self:self-start">ab</div></div></div>
+<div class="case" id="Bk72" style="left:1045px;top:1020px;width:200px;direction:rtl"><div id="Bf72" style="justify-items:self-start"><div id="Bx72" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk73" style="left:85px;top:1080px;width:200px"><div id="Bf73"><div id="Bx73" style="width:60px;justify-self:self-end">ab</div></div></div>
+<div class="case" id="Bk74" style="left:405px;top:1080px;width:200px"><div id="Bf74"><div id="Bx74" style="justify-self:self-end">ab</div></div></div>
+<div class="case" id="Bk75" style="left:725px;top:1080px;width:200px"><div id="Bf75"><div id="Bx75" style="width:240px;justify-self:self-end">ab</div></div></div>
+<div class="case" id="Bk76" style="left:1045px;top:1080px;width:200px"><div id="Bf76" style="justify-items:self-end"><div id="Bx76" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk77" style="left:85px;top:1140px;width:200px;direction:rtl"><div id="Bf77"><div id="Bx77" style="width:60px;justify-self:self-end">ab</div></div></div>
+<div class="case" id="Bk78" style="left:405px;top:1140px;width:200px;direction:rtl"><div id="Bf78"><div id="Bx78" style="justify-self:self-end">ab</div></div></div>
+<div class="case" id="Bk79" style="left:725px;top:1140px;width:200px;direction:rtl"><div id="Bf79"><div id="Bx79" style="width:240px;justify-self:self-end">ab</div></div></div>
+<div class="case" id="Bk80" style="left:1045px;top:1140px;width:200px;direction:rtl"><div id="Bf80" style="justify-items:self-end"><div id="Bx80" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk81" style="left:85px;top:1200px;width:200px"><div id="Bf81"><div id="Bx81" style="width:60px;justify-self:flex-end">ab</div></div></div>
+<div class="case" id="Bk82" style="left:405px;top:1200px;width:200px"><div id="Bf82"><div id="Bx82" style="justify-self:flex-end">ab</div></div></div>
+<div class="case" id="Bk83" style="left:725px;top:1200px;width:200px"><div id="Bf83"><div id="Bx83" style="width:240px;justify-self:flex-end">ab</div></div></div>
+<div class="case" id="Bk84" style="left:1045px;top:1200px;width:200px"><div id="Bf84" style="justify-items:flex-end"><div id="Bx84" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk85" style="left:85px;top:1260px;width:200px;direction:rtl"><div id="Bf85"><div id="Bx85" style="width:60px;justify-self:flex-end">ab</div></div></div>
+<div class="case" id="Bk86" style="left:405px;top:1260px;width:200px;direction:rtl"><div id="Bf86"><div id="Bx86" style="justify-self:flex-end">ab</div></div></div>
+<div class="case" id="Bk87" style="left:725px;top:1260px;width:200px;direction:rtl"><div id="Bf87"><div id="Bx87" style="width:240px;justify-self:flex-end">ab</div></div></div>
+<div class="case" id="Bk88" style="left:1045px;top:1260px;width:200px;direction:rtl"><div id="Bf88" style="justify-items:flex-end"><div id="Bx88" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk89" style="left:85px;top:1320px;width:200px"><div id="Bf89"><div id="Bx89" style="width:60px;justify-self:baseline">ab</div></div></div>
+<div class="case" id="Bk90" style="left:405px;top:1320px;width:200px"><div id="Bf90"><div id="Bx90" style="justify-self:baseline">ab</div></div></div>
+<div class="case" id="Bk91" style="left:725px;top:1320px;width:200px"><div id="Bf91"><div id="Bx91" style="width:240px;justify-self:baseline">ab</div></div></div>
+<div class="case" id="Bk92" style="left:1045px;top:1320px;width:200px"><div id="Bf92" style="justify-items:baseline"><div id="Bx92" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk93" style="left:85px;top:1380px;width:200px;direction:rtl"><div id="Bf93"><div id="Bx93" style="width:60px;justify-self:baseline">ab</div></div></div>
+<div class="case" id="Bk94" style="left:405px;top:1380px;width:200px;direction:rtl"><div id="Bf94"><div id="Bx94" style="justify-self:baseline">ab</div></div></div>
+<div class="case" id="Bk95" style="left:725px;top:1380px;width:200px;direction:rtl"><div id="Bf95"><div id="Bx95" style="width:240px;justify-self:baseline">ab</div></div></div>
+<div class="case" id="Bk96" style="left:1045px;top:1380px;width:200px;direction:rtl"><div id="Bf96" style="justify-items:baseline"><div id="Bx96" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk97" style="left:85px;top:1440px;width:200px"><div id="Bf97"><div id="Bx97" style="width:60px;justify-self:last baseline">ab</div></div></div>
+<div class="case" id="Bk98" style="left:405px;top:1440px;width:200px"><div id="Bf98"><div id="Bx98" style="justify-self:last baseline">ab</div></div></div>
+<div class="case" id="Bk99" style="left:725px;top:1440px;width:200px"><div id="Bf99"><div id="Bx99" style="width:240px;justify-self:last baseline">ab</div></div></div>
+<div class="case" id="Bk100" style="left:1045px;top:1440px;width:200px"><div id="Bf100" style="justify-items:last baseline"><div id="Bx100" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk101" style="left:85px;top:1500px;width:200px;direction:rtl"><div id="Bf101"><div id="Bx101" style="width:60px;justify-self:last baseline">ab</div></div></div>
+<div class="case" id="Bk102" style="left:405px;top:1500px;width:200px;direction:rtl"><div id="Bf102"><div id="Bx102" style="justify-self:last baseline">ab</div></div></div>
+<div class="case" id="Bk103" style="left:725px;top:1500px;width:200px;direction:rtl"><div id="Bf103"><div id="Bx103" style="width:240px;justify-self:last baseline">ab</div></div></div>
+<div class="case" id="Bk104" style="left:1045px;top:1500px;width:200px;direction:rtl"><div id="Bf104" style="justify-items:last baseline"><div id="Bx104" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk105" style="left:85px;top:1560px;width:200px"><div id="Bf105"><div id="Bx105" style="width:60px;justify-self:safe center">ab</div></div></div>
+<div class="case" id="Bk106" style="left:405px;top:1560px;width:200px"><div id="Bf106"><div id="Bx106" style="justify-self:safe center">ab</div></div></div>
+<div class="case" id="Bk107" style="left:725px;top:1560px;width:200px"><div id="Bf107"><div id="Bx107" style="width:240px;justify-self:safe center">ab</div></div></div>
+<div class="case" id="Bk108" style="left:1045px;top:1560px;width:200px"><div id="Bf108" style="justify-items:safe center"><div id="Bx108" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk109" style="left:85px;top:1620px;width:200px;direction:rtl"><div id="Bf109"><div id="Bx109" style="width:60px;justify-self:safe center">ab</div></div></div>
+<div class="case" id="Bk110" style="left:405px;top:1620px;width:200px;direction:rtl"><div id="Bf110"><div id="Bx110" style="justify-self:safe center">ab</div></div></div>
+<div class="case" id="Bk111" style="left:725px;top:1620px;width:200px;direction:rtl"><div id="Bf111"><div id="Bx111" style="width:240px;justify-self:safe center">ab</div></div></div>
+<div class="case" id="Bk112" style="left:1045px;top:1620px;width:200px;direction:rtl"><div id="Bf112" style="justify-items:safe center"><div id="Bx112" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk113" style="left:85px;top:1680px;width:200px"><div id="Bf113"><div id="Bx113" style="width:60px;justify-self:unsafe center">ab</div></div></div>
+<div class="case" id="Bk114" style="left:405px;top:1680px;width:200px"><div id="Bf114"><div id="Bx114" style="justify-self:unsafe center">ab</div></div></div>
+<div class="case" id="Bk115" style="left:725px;top:1680px;width:200px"><div id="Bf115"><div id="Bx115" style="width:240px;justify-self:unsafe center">ab</div></div></div>
+<div class="case" id="Bk116" style="left:1045px;top:1680px;width:200px"><div id="Bf116" style="justify-items:unsafe center"><div id="Bx116" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk117" style="left:85px;top:1740px;width:200px;direction:rtl"><div id="Bf117"><div id="Bx117" style="width:60px;justify-self:unsafe center">ab</div></div></div>
+<div class="case" id="Bk118" style="left:405px;top:1740px;width:200px;direction:rtl"><div id="Bf118"><div id="Bx118" style="justify-self:unsafe center">ab</div></div></div>
+<div class="case" id="Bk119" style="left:725px;top:1740px;width:200px;direction:rtl"><div id="Bf119"><div id="Bx119" style="width:240px;justify-self:unsafe center">ab</div></div></div>
+<div class="case" id="Bk120" style="left:1045px;top:1740px;width:200px;direction:rtl"><div id="Bf120" style="justify-items:unsafe center"><div id="Bx120" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk121" style="left:85px;top:1800px;width:200px"><div id="Bf121"><div id="Bx121" style="width:60px;justify-self:safe end">ab</div></div></div>
+<div class="case" id="Bk122" style="left:405px;top:1800px;width:200px"><div id="Bf122"><div id="Bx122" style="justify-self:safe end">ab</div></div></div>
+<div class="case" id="Bk123" style="left:725px;top:1800px;width:200px"><div id="Bf123"><div id="Bx123" style="width:240px;justify-self:safe end">ab</div></div></div>
+<div class="case" id="Bk124" style="left:1045px;top:1800px;width:200px"><div id="Bf124" style="justify-items:safe end"><div id="Bx124" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk125" style="left:85px;top:1860px;width:200px;direction:rtl"><div id="Bf125"><div id="Bx125" style="width:60px;justify-self:safe end">ab</div></div></div>
+<div class="case" id="Bk126" style="left:405px;top:1860px;width:200px;direction:rtl"><div id="Bf126"><div id="Bx126" style="justify-self:safe end">ab</div></div></div>
+<div class="case" id="Bk127" style="left:725px;top:1860px;width:200px;direction:rtl"><div id="Bf127"><div id="Bx127" style="width:240px;justify-self:safe end">ab</div></div></div>
+<div class="case" id="Bk128" style="left:1045px;top:1860px;width:200px;direction:rtl"><div id="Bf128" style="justify-items:safe end"><div id="Bx128" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk129" style="left:85px;top:1920px;width:200px"><div id="Bf129"><div id="Bx129" style="width:60px;justify-self:anchor-center">ab</div></div></div>
+<div class="case" id="Bk130" style="left:405px;top:1920px;width:200px"><div id="Bf130"><div id="Bx130" style="justify-self:anchor-center">ab</div></div></div>
+<div class="case" id="Bk131" style="left:725px;top:1920px;width:200px"><div id="Bf131"><div id="Bx131" style="width:240px;justify-self:anchor-center">ab</div></div></div>
+<div class="case" id="Bk132" style="left:1045px;top:1920px;width:200px"><div id="Bf132" style="justify-items:anchor-center"><div id="Bx132" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk133" style="left:85px;top:1980px;width:200px;direction:rtl"><div id="Bf133"><div id="Bx133" style="width:60px;justify-self:anchor-center">ab</div></div></div>
+<div class="case" id="Bk134" style="left:405px;top:1980px;width:200px;direction:rtl"><div id="Bf134"><div id="Bx134" style="justify-self:anchor-center">ab</div></div></div>
+<div class="case" id="Bk135" style="left:725px;top:1980px;width:200px;direction:rtl"><div id="Bf135"><div id="Bx135" style="width:240px;justify-self:anchor-center">ab</div></div></div>
+<div class="case" id="Bk136" style="left:1045px;top:1980px;width:200px;direction:rtl"><div id="Bf136" style="justify-items:anchor-center"><div id="Bx136" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk137" style="left:85px;top:2040px;width:200px"><div id="Bf137"><div id="Bx137" style="width:60px;justify-self:space-between">ab</div></div></div>
+<div class="case" id="Bk138" style="left:405px;top:2040px;width:200px"><div id="Bf138"><div id="Bx138" style="justify-self:space-between">ab</div></div></div>
+<div class="case" id="Bk139" style="left:725px;top:2040px;width:200px"><div id="Bf139"><div id="Bx139" style="width:240px;justify-self:space-between">ab</div></div></div>
+<div class="case" id="Bk140" style="left:1045px;top:2040px;width:200px"><div id="Bf140" style="justify-items:space-between"><div id="Bx140" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk141" style="left:85px;top:2100px;width:200px;direction:rtl"><div id="Bf141"><div id="Bx141" style="width:60px;justify-self:space-between">ab</div></div></div>
+<div class="case" id="Bk142" style="left:405px;top:2100px;width:200px;direction:rtl"><div id="Bf142"><div id="Bx142" style="justify-self:space-between">ab</div></div></div>
+<div class="case" id="Bk143" style="left:725px;top:2100px;width:200px;direction:rtl"><div id="Bf143"><div id="Bx143" style="width:240px;justify-self:space-between">ab</div></div></div>
+<div class="case" id="Bk144" style="left:1045px;top:2100px;width:200px;direction:rtl"><div id="Bf144" style="justify-items:space-between"><div id="Bx144" style="width:60px">ab</div></div></div>
+<div class="case" id="Bk145" style="left:85px;top:2160px;width:200px"><div id="Bf145"><div id="Bx145" style="width:60px;margin:0 5px 0 15px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk146" style="left:405px;top:2160px;width:200px;direction:rtl"><div id="Bf146"><div id="Bx146" style="width:60px;margin:0 5px 0 15px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk147" style="left:725px;top:2160px;width:200px"><div id="Bf147"><div id="Bx147" style="width:60px;margin:0 5px 0 15px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk148" style="left:1045px;top:2160px;width:200px;direction:rtl"><div id="Bf148"><div id="Bx148" style="width:60px;margin:0 5px 0 15px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk149" style="left:85px;top:2220px;width:200px"><div id="Bf149"><div id="Bx149" style="width:60px;margin-left:auto;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk150" style="left:405px;top:2220px;width:200px;direction:rtl"><div id="Bf150"><div id="Bx150" style="width:60px;margin-left:auto;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk151" style="left:725px;top:2220px;width:200px"><div id="Bf151"><div id="Bx151" style="width:60px;margin-left:auto;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk152" style="left:1045px;top:2220px;width:200px;direction:rtl"><div id="Bf152"><div id="Bx152" style="width:60px;margin-left:auto;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk153" style="left:85px;top:2280px;width:200px"><div id="Bf153"><div id="Bx153" style="margin:0 5px 0 15px;justify-self:center">ab cd ef</div></div></div>
+<div class="case" id="Bk154" style="left:405px;top:2280px;width:200px;direction:rtl"><div id="Bf154"><div id="Bx154" style="margin:0 5px 0 15px;justify-self:center">ab cd ef</div></div></div>
+<div class="case" id="Bk155" style="left:725px;top:2280px;width:200px"><div id="Bf155"><div id="Bx155" style="margin:0 5px 0 15px;justify-self:end">ab cd ef</div></div></div>
+<div class="case" id="Bk156" style="left:1045px;top:2280px;width:200px;direction:rtl"><div id="Bf156"><div id="Bx156" style="margin:0 5px 0 15px;justify-self:end">ab cd ef</div></div></div>
+<div class="case" id="Bk157" style="left:85px;top:2340px;width:200px"><div id="Bf157"><div id="Bx157" style="max-width:70px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk158" style="left:405px;top:2340px;width:200px;direction:rtl"><div id="Bf158"><div id="Bx158" style="max-width:70px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk159" style="left:725px;top:2340px;width:200px"><div id="Bf159"><div id="Bx159" style="max-width:70px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk160" style="left:1045px;top:2340px;width:200px;direction:rtl"><div id="Bf160"><div id="Bx160" style="max-width:70px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk161" style="left:85px;top:2400px;width:200px"><div id="Bf161"><div id="Bx161" style="min-width:70px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk162" style="left:405px;top:2400px;width:200px;direction:rtl"><div id="Bf162"><div id="Bx162" style="min-width:70px;justify-self:center">ab</div></div></div>
+<div class="case" id="Bk163" style="left:725px;top:2400px;width:200px"><div id="Bf163"><div id="Bx163" style="min-width:70px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk164" style="left:1045px;top:2400px;width:200px;direction:rtl"><div id="Bf164"><div id="Bx164" style="min-width:70px;justify-self:end">ab</div></div></div>
+<div class="case" id="Bk165" style="left:85px;top:2460px;width:200px"><div id="Bf165"><table id="Bx165" style="justify-self:center"><tr><td id="Bc165">ab<br>c</td></tr></table></div></div>
+<div class="case" id="Bk166" style="left:405px;top:2460px;width:200px;direction:rtl"><div id="Bf166"><table id="Bx166" style="justify-self:center"><tr><td id="Bc166">ab<br>c</td></tr></table></div></div>
+<div class="case" id="Bk167" style="left:725px;top:2460px;width:200px"><div id="Bf167"><table id="Bx167" style="justify-self:end"><tr><td id="Bc167">ab<br>c</td></tr></table></div></div>
+<div class="case" id="Bk168" style="left:1045px;top:2460px;width:200px;direction:rtl"><div id="Bf168"><table id="Bx168" style="justify-self:end"><tr><td id="Bc168">ab<br>c</td></tr></table></div></div>
+<div class="case" id="Bk169" style="left:85px;top:2520px;width:200px"><div id="Bf169"><img id="Bx169" style="display:block;justify-self:center" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<div class="case" id="Bk170" style="left:405px;top:2520px;width:200px;direction:rtl"><div id="Bf170"><img id="Bx170" style="display:block;justify-self:center" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<div class="case" id="Bk171" style="left:725px;top:2520px;width:200px"><div id="Bf171"><img id="Bx171" style="display:block;justify-self:end" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<div class="case" id="Bk172" style="left:1045px;top:2520px;width:200px;direction:rtl"><div id="Bf172"><img id="Bx172" style="display:block;justify-self:end" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
+<div class="case" id="Bk173" style="left:85px;top:2580px;width:200px"><div id="Bf173"><div id="Bx173" style="display:flex;justify-self:center"><b id="Bc173">f</b></div></div></div>
+<div class="case" id="Bk174" style="left:405px;top:2580px;width:200px;direction:rtl"><div id="Bf174"><div id="Bx174" style="display:flex;justify-self:center"><b id="Bc174">f</b></div></div></div>
+<div class="case" id="Bk175" style="left:725px;top:2580px;width:200px"><div id="Bf175"><div id="Bx175" style="display:flex;justify-self:end"><b id="Bc175">f</b></div></div></div>
+<div class="case" id="Bk176" style="left:1045px;top:2580px;width:200px;direction:rtl"><div id="Bf176"><div id="Bx176" style="display:flex;justify-self:end"><b id="Bc176">f</b></div></div></div>
+<div class="case" id="Bk177" style="left:85px;top:2640px;width:200px"><div id="Bf177"><div id="Bx177" style="display:grid;justify-self:center"><b id="Bc177">f</b></div></div></div>
+<div class="case" id="Bk178" style="left:405px;top:2640px;width:200px;direction:rtl"><div id="Bf178"><div id="Bx178" style="display:grid;justify-self:center"><b id="Bc178">f</b></div></div></div>
+<div class="case" id="Bk179" style="left:725px;top:2640px;width:200px"><div id="Bf179"><div id="Bx179" style="display:grid;justify-self:end"><b id="Bc179">f</b></div></div></div>
+<div class="case" id="Bk180" style="left:1045px;top:2640px;width:200px;direction:rtl"><div id="Bf180"><div id="Bx180" style="display:grid;justify-self:end"><b id="Bc180">f</b></div></div></div>
+<div class="case" id="Bk181" style="left:85px;top:2700px;width:200px"><div id="Bf181"><div id="Bx181" style="overflow:hidden;justify-self:center">f</div></div></div>
+<div class="case" id="Bk182" style="left:405px;top:2700px;width:200px;direction:rtl"><div id="Bf182"><div id="Bx182" style="overflow:hidden;justify-self:center">f</div></div></div>
+<div class="case" id="Bk183" style="left:725px;top:2700px;width:200px"><div id="Bf183"><div id="Bx183" style="overflow:hidden;justify-self:end">f</div></div></div>
+<div class="case" id="Bk184" style="left:1045px;top:2700px;width:200px;direction:rtl"><div id="Bf184"><div id="Bx184" style="overflow:hidden;justify-self:end">f</div></div></div>
+<div class="case" id="Bk185" style="left:85px;top:2760px;width:200px"><div id="Bf185"><div id="Bx185" style="float:left;justify-self:center">f</div></div></div>
+<div class="case" id="Bk186" style="left:405px;top:2760px;width:200px;direction:rtl"><div id="Bf186"><div id="Bx186" style="float:left;justify-self:center">f</div></div></div>
+<div class="case" id="Bk187" style="left:725px;top:2760px;width:200px"><div id="Bf187"><div id="Bx187" style="float:left;justify-self:end">f</div></div></div>
+<div class="case" id="Bk188" style="left:1045px;top:2760px;width:200px;direction:rtl"><div id="Bf188"><div id="Bx188" style="float:left;justify-self:end">f</div></div></div>
+<div class="case" id="Bk189" style="left:85px;top:2820px;width:200px"><div id="Bf189"><div style="float:left;width:50px;height:20px"></div><div id="Bx189" style="overflow:hidden;width:70px;justify-self:center">f</div></div></div>
+<div class="case" id="Bk190" style="left:405px;top:2820px;width:200px;direction:rtl"><div id="Bf190"><div style="float:left;width:50px;height:20px"></div><div id="Bx190" style="overflow:hidden;width:70px;justify-self:center">f</div></div></div>
+<div class="case" id="Bk191" style="left:725px;top:2820px;width:200px"><div id="Bf191"><div style="float:left;width:50px;height:20px"></div><div id="Bx191" style="overflow:hidden;width:70px;justify-self:end">f</div></div></div>
+<div class="case" id="Bk192" style="left:1045px;top:2820px;width:200px;direction:rtl"><div id="Bf192"><div style="float:left;width:50px;height:20px"></div><div id="Bx192" style="overflow:hidden;width:70px;justify-self:end">f</div></div></div>
+<div class="case" id="Bk193" style="left:85px;top:2880px;width:200px"><div id="Bf193"><div style="float:left;width:50px;height:20px"></div><div id="Bx193" style="width:70px;justify-self:center">f</div></div></div>
+<div class="case" id="Bk194" style="left:405px;top:2880px;width:200px;direction:rtl"><div id="Bf194"><div style="float:left;width:50px;height:20px"></div><div id="Bx194" style="width:70px;justify-self:center">f</div></div></div>
+<div class="case" id="Bk195" style="left:725px;top:2880px;width:200px"><div id="Bf195"><div style="float:left;width:50px;height:20px"></div><div id="Bx195" style="width:70px;justify-self:end">f</div></div></div>
+<div class="case" id="Bk196" style="left:1045px;top:2880px;width:200px;direction:rtl"><div id="Bf196"><div style="float:left;width:50px;height:20px"></div><div id="Bx196" style="width:70px;justify-self:end">f</div></div></div>
+<div class="case" id="Bk197" style="left:85px;top:2940px;width:200px"><div id="Bf197"><div style="float:left;width:50px;height:20px"></div><div id="Bx197" style="justify-self:center">f</div></div></div>
+<div class="case" id="Bk198" style="left:405px;top:2940px;width:200px;direction:rtl"><div id="Bf198"><div style="float:left;width:50px;height:20px"></div><div id="Bx198" style="justify-self:center">f</div></div></div>
+<div class="case" id="Bk199" style="left:725px;top:2940px;width:200px"><div id="Bf199"><div style="float:left;width:50px;height:20px"></div><div id="Bx199" style="justify-self:end">f</div></div></div>
+<div class="case" id="Bk200" style="left:1045px;top:2940px;width:200px;direction:rtl"><div id="Bf200"><div style="float:left;width:50px;height:20px"></div><div id="Bx200" style="justify-self:end">f</div></div></div>
+<div class="case" id="Bk201" style="left:85px;top:3000px;width:200px"><div id="Bf201"><div style="float:left;width:50px;height:20px"></div><div id="Bx201" style="overflow:hidden;justify-self:center">f</div></div></div>
+<div class="case" id="Bk202" style="left:405px;top:3000px;width:200px;direction:rtl"><div id="Bf202"><div style="float:left;width:50px;height:20px"></div><div id="Bx202" style="overflow:hidden;justify-self:center">f</div></div></div>
+<div class="case" id="Bk203" style="left:725px;top:3000px;width:200px"><div id="Bf203"><div style="float:left;width:50px;height:20px"></div><div id="Bx203" style="overflow:hidden;justify-self:end">f</div></div></div>
+<div class="case" id="Bk204" style="left:1045px;top:3000px;width:200px;direction:rtl"><div id="Bf204"><div style="float:left;width:50px;height:20px"></div><div id="Bx204" style="overflow:hidden;justify-self:end">f</div></div></div>
+<div class="case" id="Bk205" style="left:85px;top:3060px;width:200px"><div id="Bf205"><div style="justify-items:center"><div id="Bc205"><div id="Bx205" style="width:50px">a</div></div></div></div></div>
+<div class="case" id="Bk206" style="left:405px;top:3060px;width:200px;direction:rtl"><div id="Bf206"><div style="justify-items:center"><div id="Bc206"><div id="Bx206" style="width:50px">a</div></div></div></div></div>
+<div class="case" id="Bk207" style="left:725px;top:3060px;width:200px"><div id="Bf207"><div style="justify-items:end"><div id="Bc207"><div id="Bx207" style="width:50px">a</div></div></div></div></div>
+<div class="case" id="Bk208" style="left:1045px;top:3060px;width:200px;direction:rtl"><div id="Bf208"><div style="justify-items:end"><div id="Bc208"><div id="Bx208" style="width:50px">a</div></div></div></div></div>
+<div class="case" id="Bk211" style="left:725px;top:3120px;width:200px"><div id="Bf211"><div style="justify-items:legacy end"><div id="Bc211"><div id="Bx211" style="width:50px">a</div></div></div></div></div>
+<div class="case" id="Bk212" style="left:1045px;top:3120px;width:200px;direction:rtl"><div id="Bf212"><div style="justify-items:legacy end"><div id="Bc212"><div id="Bx212" style="width:50px">a</div></div></div></div></div>
+<div class="case" id="Bk213" style="left:85px;top:3180px;width:200px"><div id="Bf213"><ul style="margin:0;padding:0"><li id="Bx213" style="justify-self:center">li</li></ul></div></div>
+<div class="case" id="Bk214" style="left:405px;top:3180px;width:200px;direction:rtl"><div id="Bf214"><ul style="margin:0;padding:0"><li id="Bx214" style="justify-self:center">li</li></ul></div></div>
+<div class="case" id="Bk215" style="left:725px;top:3180px;width:200px"><div id="Bf215"><ul style="margin:0;padding:0"><li id="Bx215" style="justify-self:end">li</li></ul></div></div>
+<div class="case" id="Bk216" style="left:1045px;top:3180px;width:200px;direction:rtl"><div id="Bf216"><ul style="margin:0;padding:0"><li id="Bx216" style="justify-self:end">li</li></ul></div></div>
+<div class="case" id="Bk217" style="left:85px;top:3240px;width:200px"><div id="Bf217"><div id="Bx217" style="aspect-ratio:2/1;height:20px;justify-self:center">a</div></div></div>
+<div class="case" id="Bk218" style="left:405px;top:3240px;width:200px;direction:rtl"><div id="Bf218"><div id="Bx218" style="aspect-ratio:2/1;height:20px;justify-self:center">a</div></div></div>
+<div class="case" id="Bk219" style="left:725px;top:3240px;width:200px"><div id="Bf219"><div id="Bx219" style="aspect-ratio:2/1;height:20px;justify-self:end">a</div></div></div>
+<div class="case" id="Bk220" style="left:1045px;top:3240px;width:200px;direction:rtl"><div id="Bf220"><div id="Bx220" style="aspect-ratio:2/1;height:20px;justify-self:end">a</div></div></div>
+<div class="case" id="Bk221" style="left:85px;top:3300px;width:200px"><div id="Bf221"><div id="Bx221" style="aspect-ratio:8/1;justify-self:center">a</div></div></div>
+<div class="case" id="Bk222" style="left:405px;top:3300px;width:200px;direction:rtl"><div id="Bf222"><div id="Bx222" style="aspect-ratio:8/1;justify-self:center">a</div></div></div>
+<div class="case" id="Bk223" style="left:725px;top:3300px;width:200px"><div id="Bf223"><div id="Bx223" style="aspect-ratio:8/1;justify-self:end">a</div></div></div>
+<div class="case" id="Bk224" style="left:1045px;top:3300px;width:200px;direction:rtl"><div id="Bf224"><div id="Bx224" style="aspect-ratio:8/1;justify-self:end">a</div></div></div>
+<div class="case" id="Bk225" style="left:85px;top:3360px;width:200px"><div id="Bf225"><fieldset id="Bx225" style="justify-self:center">a</fieldset></div></div>
+<div class="case" id="Bk226" style="left:405px;top:3360px;width:200px;direction:rtl"><div id="Bf226"><fieldset id="Bx226" style="justify-self:center">a</fieldset></div></div>
+<div class="case" id="Bk227" style="left:725px;top:3360px;width:200px"><div id="Bf227"><fieldset id="Bx227" style="justify-self:end">a</fieldset></div></div>
+<div class="case" id="Bk228" style="left:1045px;top:3360px;width:200px;direction:rtl"><div id="Bf228"><fieldset id="Bx228" style="justify-self:end">a</fieldset></div></div>
+<div class="case" id="Bk229" style="left:85px;top:3420px;width:200px"><div id="Bf229"><input id="Bx229" style="display:block;width:50px;justify-self:center"></div></div>
+<div class="case" id="Bk230" style="left:405px;top:3420px;width:200px;direction:rtl"><div id="Bf230"><input id="Bx230" style="display:block;width:50px;justify-self:center"></div></div>
+<div class="case" id="Bk231" style="left:725px;top:3420px;width:200px"><div id="Bf231"><input id="Bx231" style="display:block;width:50px;justify-self:end"></div></div>
+<div class="case" id="Bk232" style="left:1045px;top:3420px;width:200px;direction:rtl"><div id="Bf232"><input id="Bx232" style="display:block;width:50px;justify-self:end"></div></div>
+<div class="case" id="Bk233" style="left:85px;top:3480px;width:200px"><div id="Bf233"><button id="Bx233" style="display:block;justify-self:center">b</button></div></div>
+<div class="case" id="Bk234" style="left:405px;top:3480px;width:200px;direction:rtl"><div id="Bf234"><button id="Bx234" style="display:block;justify-self:center">b</button></div></div>
+<div class="case" id="Bk235" style="left:725px;top:3480px;width:200px"><div id="Bf235"><button id="Bx235" style="display:block;justify-self:end">b</button></div></div>
+<div class="case" id="Bk236" style="left:1045px;top:3480px;width:200px;direction:rtl"><div id="Bf236"><button id="Bx236" style="display:block;justify-self:end">b</button></div></div>
+<div class="case" id="Bk237" style="left:85px;top:3540px;width:200px"><div id="Bf237"><div id="Bx237" style="position:relative;left:3px;width:50px;justify-self:center">b</div></div></div>
+<div class="case" id="Bk238" style="left:405px;top:3540px;width:200px;direction:rtl"><div id="Bf238"><div id="Bx238" style="position:relative;left:3px;width:50px;justify-self:center">b</div></div></div>
+<div class="case" id="Bk239" style="left:725px;top:3540px;width:200px"><div id="Bf239"><div id="Bx239" style="position:relative;left:3px;width:50px;justify-self:end">b</div></div></div>
+<div class="case" id="Bk240" style="left:1045px;top:3540px;width:200px;direction:rtl"><div id="Bf240"><div id="Bx240" style="position:relative;left:3px;width:50px;justify-self:end">b</div></div></div>
+<div class="case" id="Bk241" style="left:85px;top:3600px;width:200px"><div id="Bf241"><div style="justify-content:center"><div id="Bx241" style="width:50px">b</div></div></div></div>
+<div class="case" id="Bk242" style="left:405px;top:3600px;width:200px;direction:rtl"><div id="Bf242"><div style="justify-content:center"><div id="Bx242" style="width:50px">b</div></div></div></div>
+<div class="case" id="Bk243" style="left:725px;top:3600px;width:200px"><div id="Bf243"><div style="justify-content:end"><div id="Bx243" style="width:50px">b</div></div></div></div>
+<div class="case" id="Bk244" style="left:1045px;top:3600px;width:200px;direction:rtl"><div id="Bf244"><div style="justify-content:end"><div id="Bx244" style="width:50px">b</div></div></div></div>
+<div class="case" id="Bk245" style="left:85px;top:3660px;width:200px"><div id="Bf245"><div id="Bx245" style="writing-mode:vertical-rl;justify-self:center">b</div></div></div>
+<div class="case" id="Bk246" style="left:405px;top:3660px;width:200px;direction:rtl"><div id="Bf246"><div id="Bx246" style="writing-mode:vertical-rl;justify-self:center">b</div></div></div>
+<div class="case" id="Bk247" style="left:725px;top:3660px;width:200px"><div id="Bf247"><div id="Bx247" style="writing-mode:vertical-rl;justify-self:end">b</div></div></div>
+<div class="case" id="Bk248" style="left:1045px;top:3660px;width:200px;direction:rtl"><div id="Bf248"><div id="Bx248" style="writing-mode:vertical-rl;justify-self:end">b</div></div></div>
+<div class="case" id="Bk249" style="left:85px;top:3720px;width:200px"><div id="Bf249"><center><div id="Bx249" style="justify-self:center;width:50px">b</div></center></div></div>
+<div class="case" id="Bk250" style="left:405px;top:3720px;width:200px;direction:rtl"><div id="Bf250"><center><div id="Bx250" style="justify-self:center;width:50px">b</div></center></div></div>
+<div class="case" id="Bk251" style="left:725px;top:3720px;width:200px"><div id="Bf251"><center><div id="Bx251" style="justify-self:end;width:50px">b</div></center></div></div>
+<div class="case" id="Bk252" style="left:1045px;top:3720px;width:200px;direction:rtl"><div id="Bf252"><center><div id="Bx252" style="justify-self:end;width:50px">b</div></center></div></div>
+<div class="case" id="Bk253" style="left:85px;top:3780px;width:200px"><div id="Bf253"><div id="Bx253" style="justify-self:center"><div id="Bc253" style="float:left;width:30px;height:5px"></div><div id="Bd253" style="float:left;width:30px;height:5px"></div></div></div></div>
+<div class="case" id="Bk254" style="left:405px;top:3780px;width:200px;direction:rtl"><div id="Bf254"><div id="Bx254" style="justify-self:center"><div id="Bc254" style="float:left;width:30px;height:5px"></div><div id="Bd254" style="float:left;width:30px;height:5px"></div></div></div></div>
+<div class="case" id="Bk255" style="left:725px;top:3780px;width:200px"><div id="Bf255"><div id="Bx255" style="justify-self:end"><div id="Bc255" style="float:left;width:30px;height:5px"></div><div id="Bd255" style="float:left;width:30px;height:5px"></div></div></div></div>
+<div class="case" id="Bk256" style="left:1045px;top:3780px;width:200px;direction:rtl"><div id="Bf256"><div id="Bx256" style="justify-self:end"><div id="Bc256" style="float:left;width:30px;height:5px"></div><div id="Bd256" style="float:left;width:30px;height:5px"></div></div></div></div>
+<div class="case" id="Bk257" style="left:85px;top:3840px;width:200px"><div id="Bf257"><div id="Bx257" style="width:50%;justify-self:center">b</div></div></div>
+<div class="case" id="Bk258" style="left:405px;top:3840px;width:200px;direction:rtl"><div id="Bf258"><div id="Bx258" style="width:50%;justify-self:center">b</div></div></div>
+<div class="case" id="Bk259" style="left:725px;top:3840px;width:200px"><div id="Bf259"><div id="Bx259" style="width:50%;justify-self:end">b</div></div></div>
+<div class="case" id="Bk260" style="left:1045px;top:3840px;width:200px;direction:rtl"><div id="Bf260"><div id="Bx260" style="width:50%;justify-self:end">b</div></div></div>
+</section>
+<!-- both, with auto margins, in inline elements and display: contents, legacy -->
+<section class="p3">
+<!-- auto width, margin-left auto, js center -->
+<div class="s" id="Ck1"><div id="Cf1" class=w><div id="Cx1" style="margin-left:auto;justify-self:center">ab</div></div></div>
+<!-- auto width, margin auto, js center -->
+<div class="s" id="Ck2"><div id="Cf2" class=w><div id="Cx2" style="margin:0 auto;justify-self:center">ab</div></div></div>
+<!-- auto width, margin-right auto, js center -->
+<div class="s" id="Ck3"><div id="Cf3" class=w><div id="Cx3" style="margin-right:auto;justify-self:center">ab</div></div></div>
+<!-- block in inline, js center -->
+<div class="s" id="Ck4"><div id="Cf4" class=w>a<span><div id="Cx4" style="justify-self:center">ab</div></span></div></div>
+<!-- block in inline, ji of the span center -->
+<div class="s" id="Ck5"><div id="Cf5" class=w>a<span style="justify-items:center"><div id="Cx5">ab</div></span></div></div>
+<!-- block in inline, ji of the block center -->
+<div class="s" id="Ck6"><div id="Cf6" class=w style="justify-items:center">a<span><div id="Cx6">ab</div></span></div></div>
+<!-- contents, ji of the contents center -->
+<div class="s" id="Ck7"><div id="Cf7" class=w><div style="display:contents;justify-items:center"><div id="Cx7">ab</div></div></div></div>
+<!-- contents, ji of the block center -->
+<div class="s" id="Ck8"><div id="Cf8" class=w style="justify-items:center"><div style="display:contents"><div id="Cx8">ab</div></div></div></div>
+<!-- cell center -->
+<div class="s" id="Ck9"><table><tr><td id="Cf9" style="width:200px;justify-items:center"><div id="Cx9">ab</div></td></tr></table></div>
+<!-- inline-block center -->
+<div class="s" id="Ck10"><div id="Cf10" style="display:inline-block;width:200px;justify-items:center"><div id="Cx10">ab</div></div></div>
+<!-- flex item center -->
+<div class="s" id="Ck11"><div style="display:flex"><div id="Cf11" style="width:200px;justify-items:center"><div id="Cx11">ab</div></div></div></div>
+<!-- fieldset center -->
+<div class="s" id="Ck12"><fieldset id="Cf12" class=w style="justify-items:center;padding:0;margin:0"><legend id="Cl12">L</legend><div id="Cx12">ab</div></fieldset></div>
+<!-- abspos center -->
+<div class="s" id="Ck13"><div style="position:relative;height:12px"><div id="Cf13" style="position:absolute;width:200px;justify-items:center"><div id="Cx13">ab</div></div></div></div>
+<!-- caption center -->
+<div class="s" id="Ck14"><table><caption id="Cf14" style="justify-items:center"><div id="Cx14">ab</div></caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- caption itself center -->
+<div class="s" id="Ck15"><table><caption id="Cx15" style="justify-self:center;width:40px">ab</caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- columns center -->
+<div class="s" id="Ck16"><div id="Cf16" class=w style="justify-items:center"><div id="Cs16"><div id="Cx16">ab</div></div></div></div>
+<!-- block with floats in it center -->
+<div class="s" id="Ck17"><div id="Cf17" class=w><div id="Cx17" style="width:100px;justify-self:center"><i id="Cy17" style="float:left;width:10px;height:10px"></i><i id="Cz17" style="float:right;width:10px;height:10px"></i>ab</div></div></div>
+<!-- text run and block center -->
+<div class="s" id="Ck18"><div id="Cf18" class=w style="justify-items:center">text<div id="Cx18">ab</div>text</div></div>
+<!-- max-width center -->
+<div class="s" id="Ck19"><div id="Cf19" class=w><div id="Cx19" style="max-width:50px;justify-self:center">ab cd ef gh ij kl</div></div></div>
+<!-- percent padding center -->
+<div class="s" id="Ck20"><div id="Cf20" class=w><div id="Cx20" style="padding:0 10%;justify-self:center">ab cd</div></div></div>
+<!-- table center -->
+<div class="s" id="Ck21"><div id="Cf21" class=w><table id="Cx21" style="width:100px;justify-self:center"><tr><td>x</table></div></div>
+<!-- table 100%% center -->
+<div class="s" id="Ck22"><div id="Cf22" class=w><table id="Cx22" style="width:100%;margin:0 5px;justify-self:center"><tr><td>x</table></div></div>
+<!-- min-content center -->
+<div class="s" id="Ck23"><div id="Cf23" class=w><div id="Cx23" style="width:min-content;justify-self:center">ab cdef</div></div></div>
+<!-- auto width, margin-left auto, js end -->
+<div class="s" id="Ck24"><div id="Cf24" class=w><div id="Cx24" style="margin-left:auto;justify-self:end">ab</div></div></div>
+<!-- auto width, margin auto, js end -->
+<div class="s" id="Ck25"><div id="Cf25" class=w><div id="Cx25" style="margin:0 auto;justify-self:end">ab</div></div></div>
+<!-- auto width, margin-right auto, js end -->
+<div class="s" id="Ck26"><div id="Cf26" class=w><div id="Cx26" style="margin-right:auto;justify-self:end">ab</div></div></div>
+<!-- block in inline, js end -->
+<div class="s" id="Ck27"><div id="Cf27" class=w>a<span><div id="Cx27" style="justify-self:end">ab</div></span></div></div>
+<!-- block in inline, ji of the span end -->
+<div class="s" id="Ck28"><div id="Cf28" class=w>a<span style="justify-items:end"><div id="Cx28">ab</div></span></div></div>
+<!-- block in inline, ji of the block end -->
+<div class="s" id="Ck29"><div id="Cf29" class=w style="justify-items:end">a<span><div id="Cx29">ab</div></span></div></div>
+<!-- contents, ji of the contents end -->
+<div class="s" id="Ck30"><div id="Cf30" class=w><div style="display:contents;justify-items:end"><div id="Cx30">ab</div></div></div></div>
+<!-- contents, ji of the block end -->
+<div class="s" id="Ck31"><div id="Cf31" class=w style="justify-items:end"><div style="display:contents"><div id="Cx31">ab</div></div></div></div>
+<!-- cell end -->
+<div class="s" id="Ck32"><table><tr><td id="Cf32" style="width:200px;justify-items:end"><div id="Cx32">ab</div></td></tr></table></div>
+<!-- inline-block end -->
+<div class="s" id="Ck33"><div id="Cf33" style="display:inline-block;width:200px;justify-items:end"><div id="Cx33">ab</div></div></div>
+<!-- flex item end -->
+<div class="s" id="Ck34"><div style="display:flex"><div id="Cf34" style="width:200px;justify-items:end"><div id="Cx34">ab</div></div></div></div>
+<!-- fieldset end -->
+<div class="s" id="Ck35"><fieldset id="Cf35" class=w style="justify-items:end;padding:0;margin:0"><legend id="Cl35">L</legend><div id="Cx35">ab</div></fieldset></div>
+<!-- abspos end -->
+<div class="s" id="Ck36"><div style="position:relative;height:12px"><div id="Cf36" style="position:absolute;width:200px;justify-items:end"><div id="Cx36">ab</div></div></div></div>
+<!-- caption end -->
+<div class="s" id="Ck37"><table><caption id="Cf37" style="justify-items:end"><div id="Cx37">ab</div></caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- caption itself end -->
+<div class="s" id="Ck38"><table><caption id="Cx38" style="justify-self:end;width:40px">ab</caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- columns end -->
+<div class="s" id="Ck39"><div id="Cf39" class=w style="justify-items:end"><div id="Cs39"><div id="Cx39">ab</div></div></div></div>
+<!-- block with floats in it end -->
+<div class="s" id="Ck40"><div id="Cf40" class=w><div id="Cx40" style="width:100px;justify-self:end"><i id="Cy40" style="float:left;width:10px;height:10px"></i><i id="Cz40" style="float:right;width:10px;height:10px"></i>ab</div></div></div>
+<!-- text run and block end -->
+<div class="s" id="Ck41"><div id="Cf41" class=w style="justify-items:end">text<div id="Cx41">ab</div>text</div></div>
+<!-- max-width end -->
+<div class="s" id="Ck42"><div id="Cf42" class=w><div id="Cx42" style="max-width:50px;justify-self:end">ab cd ef gh ij kl</div></div></div>
+<!-- percent padding end -->
+<div class="s" id="Ck43"><div id="Cf43" class=w><div id="Cx43" style="padding:0 10%;justify-self:end">ab cd</div></div></div>
+<!-- table end -->
+<div class="s" id="Ck44"><div id="Cf44" class=w><table id="Cx44" style="width:100px;justify-self:end"><tr><td>x</table></div></div>
+<!-- table 100%% end -->
+<div class="s" id="Ck45"><div id="Cf45" class=w><table id="Cx45" style="width:100%;margin:0 5px;justify-self:end"><tr><td>x</table></div></div>
+<!-- min-content end -->
+<div class="s" id="Ck46"><div id="Cf46" class=w><div id="Cx46" style="width:min-content;justify-self:end">ab cdef</div></div></div>
+<!-- auto width, margin-left auto, js start -->
+<div class="s" id="Ck47"><div id="Cf47" class=w><div id="Cx47" style="margin-left:auto;justify-self:start">ab</div></div></div>
+<!-- auto width, margin auto, js start -->
+<div class="s" id="Ck48"><div id="Cf48" class=w><div id="Cx48" style="margin:0 auto;justify-self:start">ab</div></div></div>
+<!-- auto width, margin-right auto, js start -->
+<div class="s" id="Ck49"><div id="Cf49" class=w><div id="Cx49" style="margin-right:auto;justify-self:start">ab</div></div></div>
+<!-- block in inline, js start -->
+<div class="s" id="Ck50"><div id="Cf50" class=w>a<span><div id="Cx50" style="justify-self:start">ab</div></span></div></div>
+<!-- block in inline, ji of the span start -->
+<div class="s" id="Ck51"><div id="Cf51" class=w>a<span style="justify-items:start"><div id="Cx51">ab</div></span></div></div>
+<!-- block in inline, ji of the block start -->
+<div class="s" id="Ck52"><div id="Cf52" class=w style="justify-items:start">a<span><div id="Cx52">ab</div></span></div></div>
+<!-- contents, ji of the contents start -->
+<div class="s" id="Ck53"><div id="Cf53" class=w><div style="display:contents;justify-items:start"><div id="Cx53">ab</div></div></div></div>
+<!-- contents, ji of the block start -->
+<div class="s" id="Ck54"><div id="Cf54" class=w style="justify-items:start"><div style="display:contents"><div id="Cx54">ab</div></div></div></div>
+<!-- cell start -->
+<div class="s" id="Ck55"><table><tr><td id="Cf55" style="width:200px;justify-items:start"><div id="Cx55">ab</div></td></tr></table></div>
+<!-- inline-block start -->
+<div class="s" id="Ck56"><div id="Cf56" style="display:inline-block;width:200px;justify-items:start"><div id="Cx56">ab</div></div></div>
+<!-- flex item start -->
+<div class="s" id="Ck57"><div style="display:flex"><div id="Cf57" style="width:200px;justify-items:start"><div id="Cx57">ab</div></div></div></div>
+<!-- fieldset start -->
+<div class="s" id="Ck58"><fieldset id="Cf58" class=w style="justify-items:start;padding:0;margin:0"><legend id="Cl58">L</legend><div id="Cx58">ab</div></fieldset></div>
+<!-- abspos start -->
+<div class="s" id="Ck59"><div style="position:relative;height:12px"><div id="Cf59" style="position:absolute;width:200px;justify-items:start"><div id="Cx59">ab</div></div></div></div>
+<!-- caption start -->
+<div class="s" id="Ck60"><table><caption id="Cf60" style="justify-items:start"><div id="Cx60">ab</div></caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- caption itself start -->
+<div class="s" id="Ck61"><table><caption id="Cx61" style="justify-self:start;width:40px">ab</caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- columns start -->
+<div class="s" id="Ck62"><div id="Cf62" class=w style="justify-items:start"><div id="Cs62"><div id="Cx62">ab</div></div></div></div>
+<!-- block with floats in it start -->
+<div class="s" id="Ck63"><div id="Cf63" class=w><div id="Cx63" style="width:100px;justify-self:start"><i id="Cy63" style="float:left;width:10px;height:10px"></i><i id="Cz63" style="float:right;width:10px;height:10px"></i>ab</div></div></div>
+<!-- text run and block start -->
+<div class="s" id="Ck64"><div id="Cf64" class=w style="justify-items:start">text<div id="Cx64">ab</div>text</div></div>
+<!-- max-width start -->
+<div class="s" id="Ck65"><div id="Cf65" class=w><div id="Cx65" style="max-width:50px;justify-self:start">ab cd ef gh ij kl</div></div></div>
+<!-- percent padding start -->
+<div class="s" id="Ck66"><div id="Cf66" class=w><div id="Cx66" style="padding:0 10%;justify-self:start">ab cd</div></div></div>
+<!-- table start -->
+<div class="s" id="Ck67"><div id="Cf67" class=w><table id="Cx67" style="width:100px;justify-self:start"><tr><td>x</table></div></div>
+<!-- table 100%% start -->
+<div class="s" id="Ck68"><div id="Cf68" class=w><table id="Cx68" style="width:100%;margin:0 5px;justify-self:start"><tr><td>x</table></div></div>
+<!-- min-content start -->
+<div class="s" id="Ck69"><div id="Cf69" class=w><div id="Cx69" style="width:min-content;justify-self:start">ab cdef</div></div></div>
+<!-- auto width, margin-left auto, js stretch -->
+<div class="s" id="Ck70"><div id="Cf70" class=w><div id="Cx70" style="margin-left:auto;justify-self:stretch">ab</div></div></div>
+<!-- auto width, margin auto, js stretch -->
+<div class="s" id="Ck71"><div id="Cf71" class=w><div id="Cx71" style="margin:0 auto;justify-self:stretch">ab</div></div></div>
+<!-- auto width, margin-right auto, js stretch -->
+<div class="s" id="Ck72"><div id="Cf72" class=w><div id="Cx72" style="margin-right:auto;justify-self:stretch">ab</div></div></div>
+<!-- block in inline, js stretch -->
+<div class="s" id="Ck73"><div id="Cf73" class=w>a<span><div id="Cx73" style="justify-self:stretch">ab</div></span></div></div>
+<!-- block in inline, ji of the span stretch -->
+<div class="s" id="Ck74"><div id="Cf74" class=w>a<span style="justify-items:stretch"><div id="Cx74">ab</div></span></div></div>
+<!-- block in inline, ji of the block stretch -->
+<div class="s" id="Ck75"><div id="Cf75" class=w style="justify-items:stretch">a<span><div id="Cx75">ab</div></span></div></div>
+<!-- contents, ji of the contents stretch -->
+<div class="s" id="Ck76"><div id="Cf76" class=w><div style="display:contents;justify-items:stretch"><div id="Cx76">ab</div></div></div></div>
+<!-- contents, ji of the block stretch -->
+<div class="s" id="Ck77"><div id="Cf77" class=w style="justify-items:stretch"><div style="display:contents"><div id="Cx77">ab</div></div></div></div>
+<!-- cell stretch -->
+<div class="s" id="Ck78"><table><tr><td id="Cf78" style="width:200px;justify-items:stretch"><div id="Cx78">ab</div></td></tr></table></div>
+<!-- inline-block stretch -->
+<div class="s" id="Ck79"><div id="Cf79" style="display:inline-block;width:200px;justify-items:stretch"><div id="Cx79">ab</div></div></div>
+<!-- flex item stretch -->
+<div class="s" id="Ck80"><div style="display:flex"><div id="Cf80" style="width:200px;justify-items:stretch"><div id="Cx80">ab</div></div></div></div>
+<!-- fieldset stretch -->
+<div class="s" id="Ck81"><fieldset id="Cf81" class=w style="justify-items:stretch;padding:0;margin:0"><legend id="Cl81">L</legend><div id="Cx81">ab</div></fieldset></div>
+<!-- abspos stretch -->
+<div class="s" id="Ck82"><div style="position:relative;height:12px"><div id="Cf82" style="position:absolute;width:200px;justify-items:stretch"><div id="Cx82">ab</div></div></div></div>
+<!-- caption stretch -->
+<div class="s" id="Ck83"><table><caption id="Cf83" style="justify-items:stretch"><div id="Cx83">ab</div></caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- caption itself stretch -->
+<div class="s" id="Ck84"><table><caption id="Cx84" style="justify-self:stretch;width:40px">ab</caption><tr><td style="width:200px">x</td></tr></table></div>
+<!-- columns stretch -->
+<div class="s" id="Ck85"><div id="Cf85" class=w style="justify-items:stretch"><div id="Cs85"><div id="Cx85">ab</div></div></div></div>
+<!-- block with floats in it stretch -->
+<div class="s" id="Ck86"><div id="Cf86" class=w><div id="Cx86" style="width:100px;justify-self:stretch"><i id="Cy86" style="float:left;width:10px;height:10px"></i><i id="Cz86" style="float:right;width:10px;height:10px"></i>ab</div></div></div>
+<!-- text run and block stretch -->
+<div class="s" id="Ck87"><div id="Cf87" class=w style="justify-items:stretch">text<div id="Cx87">ab</div>text</div></div>
+<!-- max-width stretch -->
+<div class="s" id="Ck88"><div id="Cf88" class=w><div id="Cx88" style="max-width:50px;justify-self:stretch">ab cd ef gh ij kl</div></div></div>
+<!-- percent padding stretch -->
+<div class="s" id="Ck89"><div id="Cf89" class=w><div id="Cx89" style="padding:0 10%;justify-self:stretch">ab cd</div></div></div>
+<!-- table stretch -->
+<div class="s" id="Ck90"><div id="Cf90" class=w><table id="Cx90" style="width:100px;justify-self:stretch"><tr><td>x</table></div></div>
+<!-- table 100%% stretch -->
+<div class="s" id="Ck91"><div id="Cf91" class=w><table id="Cx91" style="width:100%;margin:0 5px;justify-self:stretch"><tr><td>x</table></div></div>
+<!-- min-content stretch -->
+<div class="s" id="Ck92"><div id="Cf92" class=w><div id="Cx92" style="width:min-content;justify-self:stretch">ab cdef</div></div></div>
+<!-- self-start in ltr, child ltr -->
+<div class="s" id="Ck93"><div id="Cf93" class=w dir=ltr><div id="Cx93" dir=ltr style="width:50px;justify-self:self-start">ab</div></div></div>
+<!-- self-start in ltr, child rtl -->
+<div class="s" id="Ck94"><div id="Cf94" class=w dir=ltr><div id="Cx94" dir=rtl style="width:50px;justify-self:self-start">ab</div></div></div>
+<!-- self-start in rtl, child ltr -->
+<div class="s" id="Ck95"><div id="Cf95" class=w dir=rtl><div id="Cx95" dir=ltr style="width:50px;justify-self:self-start">ab</div></div></div>
+<!-- self-start in rtl, child rtl -->
+<div class="s" id="Ck96"><div id="Cf96" class=w dir=rtl><div id="Cx96" dir=rtl style="width:50px;justify-self:self-start">ab</div></div></div>
+<!-- self-end in ltr, child ltr -->
+<div class="s" id="Ck97"><div id="Cf97" class=w dir=ltr><div id="Cx97" dir=ltr style="width:50px;justify-self:self-end">ab</div></div></div>
+<!-- self-end in ltr, child rtl -->
+<div class="s" id="Ck98"><div id="Cf98" class=w dir=ltr><div id="Cx98" dir=rtl style="width:50px;justify-self:self-end">ab</div></div></div>
+<!-- self-end in rtl, child ltr -->
+<div class="s" id="Ck99"><div id="Cf99" class=w dir=rtl><div id="Cx99" dir=ltr style="width:50px;justify-self:self-end">ab</div></div></div>
+<!-- self-end in rtl, child rtl -->
+<div class="s" id="Ck100"><div id="Cf100" class=w dir=rtl><div id="Cx100" dir=rtl style="width:50px;justify-self:self-end">ab</div></div></div>
+<!-- start in ltr, child ltr -->
+<div class="s" id="Ck101"><div id="Cf101" class=w dir=ltr><div id="Cx101" dir=ltr style="width:50px;justify-self:start">ab</div></div></div>
+<!-- start in ltr, child rtl -->
+<div class="s" id="Ck102"><div id="Cf102" class=w dir=ltr><div id="Cx102" dir=rtl style="width:50px;justify-self:start">ab</div></div></div>
+<!-- start in rtl, child ltr -->
+<div class="s" id="Ck103"><div id="Cf103" class=w dir=rtl><div id="Cx103" dir=ltr style="width:50px;justify-self:start">ab</div></div></div>
+<!-- start in rtl, child rtl -->
+<div class="s" id="Ck104"><div id="Cf104" class=w dir=rtl><div id="Cx104" dir=rtl style="width:50px;justify-self:start">ab</div></div></div>
+<!-- end in ltr, child ltr -->
+<div class="s" id="Ck105"><div id="Cf105" class=w dir=ltr><div id="Cx105" dir=ltr style="width:50px;justify-self:end">ab</div></div></div>
+<!-- end in ltr, child rtl -->
+<div class="s" id="Ck106"><div id="Cf106" class=w dir=ltr><div id="Cx106" dir=rtl style="width:50px;justify-self:end">ab</div></div></div>
+<!-- end in rtl, child ltr -->
+<div class="s" id="Ck107"><div id="Cf107" class=w dir=rtl><div id="Cx107" dir=ltr style="width:50px;justify-self:end">ab</div></div></div>
+<!-- end in rtl, child rtl -->
+<div class="s" id="Ck108"><div id="Cf108" class=w dir=rtl><div id="Cx108" dir=rtl style="width:50px;justify-self:end">ab</div></div></div>
+<!-- center in ltr, child ltr -->
+<div class="s" id="Ck109"><div id="Cf109" class=w dir=ltr><div id="Cx109" dir=ltr style="width:50px;justify-self:center">ab</div></div></div>
+<!-- center in ltr, child rtl -->
+<div class="s" id="Ck110"><div id="Cf110" class=w dir=ltr><div id="Cx110" dir=rtl style="width:50px;justify-self:center">ab</div></div></div>
+<!-- center in rtl, child ltr -->
+<div class="s" id="Ck111"><div id="Cf111" class=w dir=rtl><div id="Cx111" dir=ltr style="width:50px;justify-self:center">ab</div></div></div>
+<!-- center in rtl, child rtl -->
+<div class="s" id="Ck112"><div id="Cf112" class=w dir=rtl><div id="Cx112" dir=rtl style="width:50px;justify-self:center">ab</div></div></div>
+<!-- block in inline -webkit-center -->
+<div class="s" id="Ck113"><div id="Cf113" class=w style="text-align:-webkit-center">a<span><div id="Cx113" style="width:50px">ab</div></span></div></div>
+<!-- block in inline of its own -webkit-center -->
+<div class="s" id="Ck114"><div id="Cf114" class=w>a<span style="text-align:-webkit-center"><div id="Cx114" style="width:50px">ab</div></span></div></div>
+<!-- contents of its own -webkit-center -->
+<div class="s" id="Ck115"><div id="Cf115" class=w><div style="display:contents;text-align:-webkit-center"><div id="Cx115" style="width:50px">ab</div></div></div></div>
+<!-- fieldset -webkit-center -->
+<div class="s" id="Ck116"><fieldset id="Cf116" class=w style="text-align:-webkit-center;padding:0;margin:0"><legend id="Cl116">L</legend><div id="Cx116" style="width:50px">ab</div></fieldset></div>
+<!-- floats in it -webkit-center -->
+<div class="s" id="Ck117"><div id="Cf117" class=w style="text-align:-webkit-center"><div id="Cx117" style="width:100px"><i id="Cy117" style="float:left;width:10px;height:10px"></i><i id="Cz117" style="float:right;width:10px;height:10px"></i>ab</div></div></div>
+<!-- nested floats -webkit-center -->
+<div class="s" id="Ck118"><div id="Cf118" class=w style="text-align:-webkit-center"><div id="Cx118" style="width:100px"><div id="Cu118" style="width:50px"><i id="Cy118" style="float:left;width:10px;height:10px"></i>b</div></div></div></div>
+<!-- js wins -webkit-center -->
+<div class="s" id="Ck119"><div id="Cf119" class=w style="text-align:-webkit-center"><div id="Cx119" style="width:50px;justify-self:end">b</div></div></div>
+<!-- js stretch -webkit-center -->
+<div class="s" id="Ck120"><div id="Cf120" class=w style="text-align:-webkit-center"><div id="Cx120" style="width:50px;justify-self:stretch">b</div></div></div>
+<!-- js normal -webkit-center -->
+<div class="s" id="Ck121"><div id="Cf121" class=w style="text-align:-webkit-center"><div id="Cx121" style="width:50px;justify-self:normal">b</div></div></div>
+<!-- js in overflow -webkit-center -->
+<div class="s" id="Ck122"><div id="Cf122" class=w style="text-align:-webkit-center"><div id="Cx122" style="width:250px;margin:0 3px">b</div></div></div>
+<!-- marker -webkit-center -->
+<div class="s" id="Ck123"><ul id="Cf123" class=w style="text-align:-webkit-center;margin:0;padding:0"><li id="Cx123" style="width:50px">b</li></ul></div>
+<!-- block in inline -webkit-right -->
+<div class="s" id="Ck124"><div id="Cf124" class=w style="text-align:-webkit-right">a<span><div id="Cx124" style="width:50px">ab</div></span></div></div>
+<!-- block in inline of its own -webkit-right -->
+<div class="s" id="Ck125"><div id="Cf125" class=w>a<span style="text-align:-webkit-right"><div id="Cx125" style="width:50px">ab</div></span></div></div>
+<!-- contents of its own -webkit-right -->
+<div class="s" id="Ck126"><div id="Cf126" class=w><div style="display:contents;text-align:-webkit-right"><div id="Cx126" style="width:50px">ab</div></div></div></div>
+<!-- fieldset -webkit-right -->
+<div class="s" id="Ck127"><fieldset id="Cf127" class=w style="text-align:-webkit-right;padding:0;margin:0"><legend id="Cl127">L</legend><div id="Cx127" style="width:50px">ab</div></fieldset></div>
+<!-- floats in it -webkit-right -->
+<div class="s" id="Ck128"><div id="Cf128" class=w style="text-align:-webkit-right"><div id="Cx128" style="width:100px"><i id="Cy128" style="float:left;width:10px;height:10px"></i><i id="Cz128" style="float:right;width:10px;height:10px"></i>ab</div></div></div>
+<!-- nested floats -webkit-right -->
+<div class="s" id="Ck129"><div id="Cf129" class=w style="text-align:-webkit-right"><div id="Cx129" style="width:100px"><div id="Cu129" style="width:50px"><i id="Cy129" style="float:left;width:10px;height:10px"></i>b</div></div></div></div>
+<!-- js wins -webkit-right -->
+<div class="s" id="Ck130"><div id="Cf130" class=w style="text-align:-webkit-right"><div id="Cx130" style="width:50px;justify-self:end">b</div></div></div>
+<!-- js stretch -webkit-right -->
+<div class="s" id="Ck131"><div id="Cf131" class=w style="text-align:-webkit-right"><div id="Cx131" style="width:50px;justify-self:stretch">b</div></div></div>
+<!-- js normal -webkit-right -->
+<div class="s" id="Ck132"><div id="Cf132" class=w style="text-align:-webkit-right"><div id="Cx132" style="width:50px;justify-self:normal">b</div></div></div>
+<!-- js in overflow -webkit-right -->
+<div class="s" id="Ck133"><div id="Cf133" class=w style="text-align:-webkit-right"><div id="Cx133" style="width:250px;margin:0 3px">b</div></div></div>
+<!-- marker -webkit-right -->
+<div class="s" id="Ck134"><ul id="Cf134" class=w style="text-align:-webkit-right;margin:0;padding:0"><li id="Cx134" style="width:50px">b</li></ul></div>
+<!-- block in inline -webkit-left -->
+<div class="s" id="Ck135"><div id="Cf135" class=w style="text-align:-webkit-left">a<span><div id="Cx135" style="width:50px">ab</div></span></div></div>
+<!-- block in inline of its own -webkit-left -->
+<div class="s" id="Ck136"><div id="Cf136" class=w>a<span style="text-align:-webkit-left"><div id="Cx136" style="width:50px">ab</div></span></div></div>
+<!-- contents of its own -webkit-left -->
+<div class="s" id="Ck137"><div id="Cf137" class=w><div style="display:contents;text-align:-webkit-left"><div id="Cx137" style="width:50px">ab</div></div></div></div>
+<!-- fieldset -webkit-left -->
+<div class="s" id="Ck138"><fieldset id="Cf138" class=w style="text-align:-webkit-left;padding:0;margin:0"><legend id="Cl138">L</legend><div id="Cx138" style="width:50px">ab</div></fieldset></div>
+<!-- floats in it -webkit-left -->
+<div class="s" id="Ck139"><div id="Cf139" class=w style="text-align:-webkit-left"><div id="Cx139" style="width:100px"><i id="Cy139" style="float:left;width:10px;height:10px"></i><i id="Cz139" style="float:right;width:10px;height:10px"></i>ab</div></div></div>
+<!-- nested floats -webkit-left -->
+<div class="s" id="Ck140"><div id="Cf140" class=w style="text-align:-webkit-left"><div id="Cx140" style="width:100px"><div id="Cu140" style="width:50px"><i id="Cy140" style="float:left;width:10px;height:10px"></i>b</div></div></div></div>
+<!-- js wins -webkit-left -->
+<div class="s" id="Ck141"><div id="Cf141" class=w style="text-align:-webkit-left"><div id="Cx141" style="width:50px;justify-self:end">b</div></div></div>
+<!-- js stretch -webkit-left -->
+<div class="s" id="Ck142"><div id="Cf142" class=w style="text-align:-webkit-left"><div id="Cx142" style="width:50px;justify-self:stretch">b</div></div></div>
+<!-- js normal -webkit-left -->
+<div class="s" id="Ck143"><div id="Cf143" class=w style="text-align:-webkit-left"><div id="Cx143" style="width:50px;justify-self:normal">b</div></div></div>
+<!-- js in overflow -webkit-left -->
+<div class="s" id="Ck144"><div id="Cf144" class=w style="text-align:-webkit-left"><div id="Cx144" style="width:250px;margin:0 3px">b</div></div></div>
+<!-- marker -webkit-left -->
+<div class="s" id="Ck145"><ul id="Cf145" class=w style="text-align:-webkit-left;margin:0;padding:0"><li id="Cx145" style="width:50px">b</li></ul></div>
+<!-- ji legacy, a child -->
+<div class="s" id="Ck162"><div id="Cf162" class=w style="justify-items:legacy"><div id="Cx162" style="width:100px"><div id="Cy162" style="width:50px">b</div></div></div></div>
+<!-- ji legacy, a grid child -->
+<div class="s" id="Ck163"><div id="Cf163" class=w style="justify-items:legacy"><div id="Cx163" style="width:100px;display:grid"><div id="Cy163">b</div></div></div></div>
+<!-- ji legacy, a child of ji legacy -->
+<div class="s" id="Ck164"><div id="Cf164" class=w style="justify-items:legacy"><div id="Cx164" style="width:100px;justify-items:legacy"><div id="Cy164" style="width:50px">b</div></div></div></div>
+<!-- ji legacy, a child of ji inherit -->
+<div class="s" id="Ck165"><div id="Cf165" class=w style="justify-items:legacy"><div id="Cx165" style="width:100px;justify-items:inherit"><div id="Cy165" style="width:50px">b</div></div></div></div>
+</section>
+</body></html>

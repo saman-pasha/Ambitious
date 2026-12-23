@@ -60,7 +60,8 @@ css_computed(N, P, V, How) :-
 
 css_rules_default(N, P, V, How) :-
     (   css_rules_inherited(P), dom_flat_parent(N, Par), css_style_of(Par, _)
-    ->  css_computed(Par, P, V, _), How = inherited
+    ->  css_computed(Par, P, V0, _), How = inherited,
+        (   P == text_align, css_rules_moves_blocks(V0), dom_element(N, table) -> V = start ; V = V0 )
     ;   css_rules_currentcolor(P)
     ->  css_computed(N, color, V, _), How = initial
     ;   css_rules_border_style(P, S), css_computed(N, S, Style, _), ( Style == none ; Style == hidden )
@@ -69,6 +70,11 @@ css_rules_default(N, P, V, How) :-
     ->  css_initial(P, V0), css_rules_items(V0, K, V), How = initial
     ;   css_initial(P, V), How = initial
     ).
+
+%% the text-aligns that move the blocks in a box too: a table inherits none of them (src/css/css.c, css_align_own)
+css_rules_moves_blocks('-webkit-left').
+css_rules_moves_blocks('-webkit-center').
+css_rules_moves_blocks('-webkit-right').
 
 css_rgba(N, P, C) :-
     css_declared_rgba(N, P, C).

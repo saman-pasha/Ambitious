@@ -10296,17 +10296,21 @@ static uint32_t css_own_rule(css_style *s, uint32_t *sheet, css_origin origin, c
 /* the presentational hints (HTML 15.3) the module reads: which elements, which attribute, which property */
 typedef struct css_hint { const char *elements; const char *attr; css_prop prop; int kind; } css_hint;
 enum { CSS_HINT_COLOR, CSS_HINT_LENGTH, CSS_HINT_ALIGN, CSS_HINT_FONT_SIZE, CSS_HINT_NOWRAP, CSS_HINT_FLOAT, CSS_HINT_CENTER,
-       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING, CSS_HINT_VALIGN, CSS_HINT_SIDE, CSS_HINT_ALIGN_BLOCKS, CSS_HINT_ALIGN_PART };
+       CSS_HINT_FRAMEBORDER, CSS_HINT_SPACING, CSS_HINT_VALIGN, CSS_HINT_SIDE, CSS_HINT_ALIGN_BLOCKS, CSS_HINT_ALIGN_PART,
+       CSS_HINT_NONZERO };
 static const css_hint css_hints[] = {
     { "body table tr td th thead tbody tfoot col colgroup", "bgcolor", CSS_PROP_BACKGROUND_COLOR, CSS_HINT_COLOR },
     { "body", "text", CSS_PROP_COLOR, CSS_HINT_COLOR },
     { "font", "color", CSS_PROP_COLOR, CSS_HINT_COLOR },
     { "font", "size", CSS_PROP_FONT_SIZE, CSS_HINT_FONT_SIZE },
-    { "table td th col colgroup img hr iframe embed object video", "width", CSS_PROP_WIDTH, CSS_HINT_LENGTH },
+    /* a table's width and a cell's width and height are no 0 (Blink's kDontAllowZeroValues) */
+    { "table td th", "width", CSS_PROP_WIDTH, CSS_HINT_NONZERO },
+    { "td th", "height", CSS_PROP_HEIGHT, CSS_HINT_NONZERO },
+    { "col colgroup img hr iframe embed object video", "width", CSS_PROP_WIDTH, CSS_HINT_LENGTH },
     /* a table's cellspacing: its two border-spacing lengths, a dimension's digits (no percentage; Blink's
        AddHTMLLengthToStyle) */
     { "table", "cellspacing", CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING, CSS_HINT_SPACING },
-    { "table thead tbody tfoot tr td th img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
+    { "table thead tbody tfoot tr img iframe embed object video", "height", CSS_PROP_HEIGHT, CSS_HINT_LENGTH },
     /* the align of a div, a p and a table's parts moves the blocks in them too (-webkit-center and its kind); that of every
        other element ("!": but these) is text-align's own word, as Blink maps them */
     { "div p", "align", CSS_PROP_TEXT_ALIGN, CSS_HINT_ALIGN_BLOCKS },
@@ -10390,9 +10394,9 @@ static int css_hint_value(int kind, const char *t, size_t n, css_val *v) {
         v->unit = CSS_UNIT_PX;
         return 1;
     }
-    if (kind == CSS_HINT_LENGTH) {
+    if (kind == CSS_HINT_LENGTH || kind == CSS_HINT_NONZERO) {
         int how = css_dimension(t, n, &x);
-        if (how != 1 && how != 2) return 0;
+        if ((how != 1 && how != 2) || (kind == CSS_HINT_NONZERO && x == 0)) return 0;
         v->num = x;
         v->unit = how == 2 ? CSS_UNIT_PERCENT : CSS_UNIT_PX;
         return 1;
@@ -10567,7 +10571,7 @@ static void css_element_hints(css_style *s, const dom_document *d, const net_loa
     uint32_t dimsrc = css_dimension_source(d, net, x);
     for (size_t h = 0; h < sizeof css_hints / sizeof css_hints[0]; h++) {
         uint32_t at = css_attr_of(d, x, css_hints[h].attr, strlen(css_hints[h].attr));
-        int dim = dimsrc && (css_hints[h].prop == CSS_PROP_WIDTH || css_hints[h].prop == CSS_PROP_HEIGHT);
+        int dim = dimsrc && css_hints[h].kind == CSS_HINT_LENGTH;
         if (dim) {
             uint32_t sa = css_attr_of(d, dimsrc, css_hints[h].attr, strlen(css_hints[h].attr));
             css_val sv;

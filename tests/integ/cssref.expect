@@ -1,3 +1,4 @@
+alignvals: 271 of 271 values agree with Chromium's
 animations: 62 of 62 values agree with Chromium's
 aspectvals: 179 of 179 values agree with Chromium's
 bgposvals: 32 of 32 values agree with Chromium's
@@ -19,6 +20,7 @@ nesting-lists: 78 of 78 values agree with Chromium's
 nesting-shadow: 146 of 146 values agree with Chromium's
 nesting: 88 of 88 values agree with Chromium's
 objfitvals: 49 of 49 values agree with Chromium's
+oldattrs: 2340 of 2340 values agree with Chromium's
 property: 27 of 27 values agree with Chromium's
 quirks-bgposvals: 16 of 16 values agree with Chromium's
 quirks-clipvals: 9 of 9 values agree with Chromium's
