@@ -1111,7 +1111,8 @@ uint32_t js_run_timers(js_vm *vm, double until, uint32_t max) {
         uint32_t saved = vm->cur_run;
         vm->cur_run = t.run;
         if (vm->host) vm->host->phase = SCRIPT_PHASE_TIMER;
-        js_call(vm, t.fn, JV_UNDEF, data(av), (uint32_t)len(av));
+        if (jv_is_str(t.fn)) js_eval_code(vm, t.fn, JS_CC_SCRIPT, 0, jv_obj(vm->global), 0);
+        else js_call(vm, t.fn, JV_UNDEF, data(av), (uint32_t)len(av));
         vm->cur_run = saved;
         ran++;
         if (vm->throwing == 2) break;
@@ -1562,6 +1563,25 @@ static uint32_t sh_title(const dom_document *d) {
     for (uint32_t y = 1; y < d->node_len; y++) if (d->node[y].live && sh_named(d, y, "title") && sh_connected(d, y)) return y;
     return 0;
 }
+/* ... its text, white space at its ends off and each run of it one space */
+static jv sh_title_text(js_vm *vm, uint32_t t) {
+    vector<char> s, out;
+    int gap = 0;
+    if (t) sh_text_of(vm->host->d, t, &s);
+    for (size_t i = 0; i < len(s); i++) {
+        if (sh_ws(s[i])) { gap = 1; continue; }
+        if (gap && len(out)) push(out, ' ');
+        gap = 0;
+        push(out, s[i]);
+    }
+    return sh_str(vm, data(out), len(out));
+}
+/* the document's body: the root's first child that is a body or a frameset */
+static uint32_t sh_doc_body(const dom_document *d) {
+    uint32_t html = sh_elem_child(d, 1, 0);
+    for (uint32_t c = html ? d->node[html].first_child : 0; c; c = d->node[c].next_sibling) if (sh_named(d, c, "body") || sh_named(d, c, "frameset")) return c;
+    return 0;
+}
 /* scrollWidth (which 2) and scrollHeight (3): the viewport does not scroll, so the root's is the page's, at least the
    viewport's; an element's its padding box's */
 static double sh_scroll_size(js_vm *vm, uint32_t x, uint32_t which) {
@@ -1603,9 +1623,9 @@ static jv sh_document_get(js_vm *vm, uint32_t m, uint32_t x) {
     const dom_document *d = h->d;
     switch (m) {
     case Document_documentElement: return sh_wrap(vm, sh_elem_child(d, 1, 0));
-    case Document_body: return sh_wrap(vm, sh_doc_child(d, "body"));
+    case Document_body: return sh_wrap(vm, sh_doc_body(d));
     case Document_head: return sh_wrap(vm, sh_doc_child(d, "head"));
-    case Document_title: { uint32_t t = sh_title(d); return t ? sh_text_get(vm, t) : jv_str(A_EMPTY); }
+    case Document_title: return sh_title_text(vm, sh_title(d));
     case Document_readyState: return sh_cstr(vm, h->ready >= 3 ? "complete" : h->ready == 2 ? "interactive" : "loading");
     case Document_forms: return sh_collection(vm, x, LC_FORMS);
     case Document_images: return sh_collection(vm, x, LC_IMAGES);
@@ -1871,14 +1891,33 @@ void sh_text_put(js_vm *vm, uint32_t x, jv v, int same) {
     sh_script_changed(vm, x);
 }
 static void sh_location_put(js_vm *vm, uint32_t m, jv v);
+static jv sh_replace_child(js_vm *vm, uint32_t x, jv a0, jv a1);
+/* document.body = el (HTML 3.1.3): a body or a frameset, in the place of the one there is, else the root's last child */
+static void sh_body_put(js_vm *vm, jv v) {
+    const dom_document *d = vm->host->d;
+    if (jv_is_nullish(v)) { idl_throw_dom(vm, "HierarchyRequestError", "The 1st argument provided is either null, or an invalid HTMLElement object."); return; }
+    if (!idl_is(vm, v, IDL_HTMLElement)) { idl_throw(vm, "Failed to convert value to 'HTMLElement'."); return; }
+    uint32_t x = sh_node(vm, v, 1), root = sh_elem_child(d, 1, 0), old = sh_doc_body(d);
+    if (!x) return;
+    if (!root) { idl_throw_dom(vm, "HierarchyRequestError", "No document element exists."); return; }
+    if (!sh_named(d, x, "body") && !sh_named(d, x, "frameset")) {
+        vector<char> tag;
+        char m[200];
+        if (!sh_utf8(vm, sh_tag_name(vm, d, x), &tag)) return;
+        snprintf(m, sizeof m, "The new body element is of type '%.*s'. It must be either a 'BODY' or 'FRAMESET' element.", (int)len(tag) < 80 ? (int)len(tag) : 80, data(tag));
+        idl_throw_dom(vm, "HierarchyRequestError", m);
+        return;
+    }
+    if (old) sh_replace_child(vm, root, v, sh_wrap(vm, old));
+    else sh_insert_vm(vm, root, x, 0);
+}
 void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     dom_document *d = vm->host->d;
     if (idl_kind(vm->objs[o].c) != HK_NODE) {
         if (m == DOMTokenList_value) {
             uint32_t e = sh_owner(vm, o);
             if (e) sh_set_attr_v(vm, e, "class", v);
-        } else if (m == window_location) sh_location_put(vm, Location_href, v);
-        else if (o != vm->global && idl_iface_of(vm->objs[o].c) == IDL_Location) sh_location_put(vm, m, v);
+        } else if (idl_iface_of(vm->objs[o].c) == IDL_Location) sh_location_put(vm, m, v);
         return;
     }
     uint32_t x = sh_node(vm, jv_obj(o), 1);
@@ -1886,7 +1925,10 @@ void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     dom_node_kind k = d->node[x].kind;
     switch (m) {
     case Node_textContent: if (k != DOM_NODE_KIND_DOCUMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 1); return;
-    case Node_nodeValue: if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 0); return;
+    case Node_nodeValue:
+        if (k == DOM_NODE_KIND_TEXT || k == DOM_NODE_KIND_COMMENT) sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 0);
+        else if (!jv_is_nullish(v)) js_to_string(vm, v);
+        return;
     case CharacterData_data: sh_text_put(vm, x, v, 0); return;
     case Element_innerHTML: {
         vector<char> t;
@@ -1904,14 +1946,17 @@ void script_nodes_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
         dom_remove_child(d, node_handle(d, p), node_handle(d, x));
         return;
     }
-    case Element_classList: sh_set_attr_v(vm, x, "class", v); return;
     case Element_scrollTop: case Element_scrollLeft: js_to_number(vm, v); return;
-    case Document_location: sh_location_put(vm, Location_href, v); return;
+    case Document_body: sh_body_put(vm, v); return;
     case Document_title: {
-        /* its title element's text */
-        uint32_t t = sh_title(d);
+        /* its title element's text; one made in the head when there is none */
+        uint32_t t = sh_title(d), hd = sh_doc_child(d, "head");
         vector<char> s;
         if (!sh_utf8(vm, v, &s)) return;
+        if (!t && hd) {
+            t = dom_create_element(d, "title", 5).index;
+            if (sh_insert_vm(vm, hd, t, 0) != DOM_OK) return;
+        }
         if (t) sh_set_text(d, t, data(s), len(s));
         return;
     }
@@ -2396,6 +2441,16 @@ static jv sh_window_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) {
         push(vm->timers, t);
         return jv_num(t.id);
     }
+    case window_setTimeout: case window_setInterval: return js_add_timer(vm, args, argc, m == window_setInterval);
+    case window_clearTimeout: case window_clearInterval: {
+        uint32_t id = (uint32_t)js_to_int32(js_to_number(vm, a0));
+        for (size_t i = 0; i < len(vm->timers) && !vm->throwing; i++) if (id && vm->timers[i].id == id) vm->timers[i].live = 0;
+        return JV_UNDEF;
+    }
+    case window_queueMicrotask:
+        if (!js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
+        js_job_push(vm, JOB_CALL, 0, a0, JV_UNDEF, JV_UNDEF);
+        return JV_UNDEF;
     case window_cancelAnimationFrame: {
         double tid = js_to_number(vm, a0);
         for (size_t i = 0; i < len(vm->timers); i++) if (vm->timers[i].id == (uint32_t)tid) vm->timers[i].live = 0;

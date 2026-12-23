@@ -67,13 +67,13 @@ static jv se_hidden(js_vm *vm, const dom_document *d, uint32_t x) {
     if (at && d->attr[at].value.len == 11 && sh_ci_eq(text_ptr(d, d->attr[at].value), "until-found", 11)) return sh_cstr(vm, "until-found");
     return jv_bool(at != 0);
 }
+/* given null, undefined, a boolean, a number, or a string of anything else: until-found, or hidden unless it is empty */
 static void se_set_hidden(js_vm *vm, uint32_t x, jv v) {
-    if (jv_is_str(v)) {
-        vector<char> t;
-        sh_utf8(vm, v, &t);
-        if (len(t) == 11 && sh_ci_eq(data(t), "until-found", 11)) { sh_set_attr_v(vm, x, "hidden", sh_cstr(vm, "until-found")); return; }
-    }
-    sh_set_flag(vm, x, "hidden", v);
+    if (jv_is_nullish(v) || jv_is_num(v) || v == JV_TRUE || v == JV_FALSE) { sh_set_flag(vm, x, "hidden", v); return; }
+    vector<char> t;
+    if (!sh_utf8(vm, v, &t)) return;
+    if (len(t) == 11 && sh_ci_eq(data(t), "until-found", 11)) sh_set_attr_v(vm, x, "hidden", sh_cstr(vm, "until-found"));
+    else sh_set_flag(vm, x, "hidden", jv_bool(len(t) != 0));
 }
 /* a URL attribute resolved against the page's URL: the page's itself when it is absent or empty (a form's action, a
    base's href) */
@@ -219,7 +219,6 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     if (!x) return;
     dom_document *d = vm->host->d;
     switch (m) {
-    case HTMLOrForeign_style: js_set(vm, idl_same(vm, o, AREA_elements, HTMLOrForeign_style), js_atom_ascii(vm, "cssText"), v); return;
     case HTMLOrForeign_tabIndex: {
         double n = js_to_number(vm, v);
         if (!vm->throwing) sh_set_attr_v(vm, x, "tabindex", jv_num(js_to_int32(n)));
@@ -235,10 +234,10 @@ void script_elements_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     case HTMLInputElement_value: se_set_value(vm, o, v); return;
     case HTMLOptionElement_value: sh_set_attr_v(vm, x, "value", v); return;
     case HTMLSelectElement_value: se_set_select(vm, x, v); return;
-    case HTMLOutputElement_value: sh_text_put(vm, x, v, 0); return;
+    case HTMLOutputElement_value: { uint32_t s = js_to_string(vm, v); if (s) sh_text_put(vm, x, jv_str(s), 0); return; }
     case HTMLScriptElement_async: sh_set_flag(vm, x, "async", v); return;
     case HTMLScriptElement_src: if (sh_set_attr_v(vm, x, "src", v)) sh_script_changed(vm, x); return;
-    case HTMLScriptElement_textContent: sh_text_put(vm, x, v, 1); return;
+    case HTMLScriptElement_textContent: sh_text_put(vm, x, v == JV_UNDEF ? JV_NULL : v, 1); return;
     case HTMLStyleElement_disabled: script_cssom_sheet_disabled(vm, x, js_truthy(vm, v) ? 1 : 0); return;
     default: return;
     }

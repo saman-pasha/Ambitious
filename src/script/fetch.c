@@ -1395,6 +1395,7 @@ jv script_fetch_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
     case XMLHttpRequest_getResponseHeader: case XMLHttpRequest_getAllResponseHeaders: return sf_xhr_headers(vm, m, rec, args, argc);
     case XMLHttpRequest_abort: sf_xhr_abort(vm, rec); return JV_UNDEF;
     case XMLHttpRequest_overrideMimeType:
+        if (!js_to_string(vm, js_arg(vm, args, argc, 0))) return JV_HOLE;
         if (vm->host->reqs[rec].state >= 3) return idl_throw_dom(vm, "InvalidStateError", "MimeType cannot be overridden when the state is LOADING or DONE.");
         return JV_UNDEF;
     default: return JV_UNDEF;

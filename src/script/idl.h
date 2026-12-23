@@ -16,7 +16,9 @@
    A member several interfaces share is a mixin's: mixin('ChildNode', [remove]), then 'ChildNode' in each one's list;
    its case is ChildNode_remove.
    What a member's line can say more (tools/gen-idl.pl's head says all of it):
-     NAME = same              its value is made once an object and kept (el.classList)
+     NAME = same              its value is made once an object and kept (el.dataset)
+     NAME = forwards(ATTR)    an object, whose ATTR a value written to NAME is written to (el.style: its cssText);
+                              forwards(ATTR, same) the object kept as well
      NAME = field(TYPE)       no C: the object holds it (idl_set_field(vm, o, Interface_NAME, v)); field(TYPE, DEFAULT),
                               the value until it is given (field(any) null, field(any, undefined))
      NAME = reflect(TYPE)     no C: a content attribute read and written (src/script/reflect.c)
@@ -83,7 +85,8 @@ typedef struct idl_iface {
 } idl_iface;
 typedef struct idl_tag { uint32_t name, iface; } idl_tag;
 enum { IDL_F_ENUMERABLE = 1, IDL_F_CONFIGURABLE = 2, IDL_F_WRITABLE = 4, IDL_F_ATTRIBUTE = 8, IDL_F_SETTABLE = 16, IDL_F_METHOD = 32,
-       IDL_F_CONSTANT = 64, IDL_F_REPLACEABLE = 128, IDL_F_PROMISE = 256, IDL_F_SAME = 512, IDL_F_OWN = 1024, IDL_F_STATIC = 2048 };
+       IDL_F_CONSTANT = 64, IDL_F_REPLACEABLE = 128, IDL_F_PROMISE = 256, IDL_F_SAME = 512, IDL_F_OWN = 1024, IDL_F_STATIC = 2048,
+       IDL_F_LENIENT = 4096, IDL_F_FORWARDS = 8192 };
 enum { IDL_BY_CASE, IDL_BY_FIELD, IDL_BY_REFLECT, IDL_BY_ENGINE, IDL_BY_HANDLER, IDL_BY_CONSTANT, IDL_BY_INTERFACE, IDL_BY_NAMED,
        IDL_BY_PAIRS };
 extern const idl_row IDL_ROWS[];
