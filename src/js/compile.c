@@ -3371,7 +3371,7 @@ static uint32_t p_var(CC, uint32_t kind, int no_in, int need_init) {
             cc->nodes[d].pos = tok_start(cc);
             cc->nodes[d].b = p_assign(CCA, no_in);
             cc->nodes[d].d = cc->prev.end;
-            inf_value(vm, cc, cc->nodes[d].b);
+            if (cc->nodes[cc->nodes[d].a].k == N_IDENT) inf_value(vm, cc, cc->nodes[d].b);       /* (a pattern names nothing here) */
         }
         else if ((need_init || !(is_kw(cc, K_OF) || is_kw(cc, K_IN))) && (kind == D_CONST || cc->nodes[cc->nodes[d].a].k != N_IDENT))
             cc_error_at(cc, cc->tok.line, cc->prev.start, cc->nodes[cc->nodes[d].a].k != N_IDENT ? "Missing initializer in destructuring declaration" :
