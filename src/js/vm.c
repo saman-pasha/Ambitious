@@ -3405,6 +3405,10 @@ static uint32_t js_rd32(const uint8_t *c, uint32_t p) { uint32_t v; memcpy(&v, c
 #define RELOAD() (code = data(vm->code), stack = data(vm->stack), objs = data(vm->objs), funcs = data(vm->funcs), frames = data(vm->frames), slots = data(vm->slots))
 /* before a call of C that may throw, call or collect: the stack's top and the instruction left where it finds them */
 #define SYNC() (vm->sp = sp, frames[fi].pc = pc)
+/* whether frame FI is an arrow function's or an eval's that has its call's this, new.target and function with it */
+#define HAS_CTX(FI) (jv_is_obj(frames[FI].newt) && objs[jv_idx(frames[FI].newt)].kind == JK_RECORD)
+/* super() done in frame FI: R its this from here on */
+#define SUPER_DONE(FI, R) { if (!HAS_CTX(FI) && frames[FI].thisv == JV_HOLE) frames[FI].thisv = R; else { js_super_done(vm, FI, R); RELOAD(); } }
 
 static jv js_ref_error(js_vm *vm, uint32_t atom, const char *what) {
     uint32_t m = js_str_concat(vm, atom, js_str_ascii(vm, what));
@@ -4304,13 +4308,14 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             jv callee, thisv, newt = JV_UNDEF;
             if (super) {
                 /* super(...): the parent class's constructor, constructing this class's new.target */
-                uint32_t me = jv_idx(js_ctx_get(vm, fi, JCX_FN)); RELOAD();
+                uint32_t me = frames[fi].callee;
+                newt = frames[fi].newt;
+                if (HAS_CTX(fi)) { me = jv_idx(js_ctx_get(vm, fi, JCX_FN)); newt = js_ctx_get(vm, fi, JCX_NEWT); RELOAD(); }
                 callee = objs[me].proto ? jv_obj(objs[me].proto) : JV_NULL;
                 for (uint32_t i = 0; i < argc; i++) stack[sp - i] = stack[sp - i - 1];
                 stack[sp - argc] = callee;
                 sp++;
                 sp0 = sp - argc - 1;
-                newt = js_ctx_get(vm, fi, JCX_NEWT); RELOAD();
                 thisv = JV_HOLE;
             } else if (construct) { callee = stack[sp0]; thisv = JV_HOLE; newt = callee; }
             else { callee = stack[sp0 + 1]; thisv = stack[sp0]; }
@@ -4350,7 +4355,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             jv r = js_call_other(vm, callee, thisv, at + 1, argc, newt); RELOAD();
             sp = sp0;
             if (vm->throwing) break;
-            if (super) { js_super_done(vm, fi, r); RELOAD(); }
+            if (super) SUPER_DONE(fi, r)
             stack[sp++] = r;
             break;
         }
@@ -4395,7 +4400,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
                         pc = frames[fi].pc;
                         base = frames[fi].base;
                         SYNC();
-                        js_super_done(vm, fi, r); RELOAD();
+                        SUPER_DONE(fi, r)
                         stack[sp++] = r;
                         break;
                     }
@@ -4717,7 +4722,8 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             break;
         }
         case OP_INIT_FIELDS: {
-            uint32_t me = jv_idx(js_ctx_get(vm, fi, JCX_FN)); RELOAD();
+            uint32_t me = frames[fi].callee;
+            if (HAS_CTX(fi)) { me = jv_idx(js_ctx_get(vm, fi, JCX_FN)); RELOAD(); }
             jv fn = objs[me].x;
             if (CALLABLE(fn)) {
                 frames[fi].pc = pc;

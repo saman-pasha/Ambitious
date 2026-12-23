@@ -5136,7 +5136,7 @@ static jv dtf_resolved(js_vm *vm, uint32_t o) {
 /* a time value for formatting: undefined now, else ToNumber, TimeClip; NaN a RangeError */
 static int dtf_time(js_vm *vm, jv v, double *t) {
     double x;
-    if (v == JV_UNDEF) x = floor(vm->now);
+    if (v == JV_UNDEF) x = js_wall(vm);
     else {
         x = js_to_number(vm, v);
         if (vm->throwing) return 0;
