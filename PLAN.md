@@ -1975,7 +1975,7 @@ be built side by side and merged without touching each other's.
   Gates: `tests/integ/idl.sh`, what a page sees of every interface against what was stored (`tests/ambitious.idl`)
   and against Chromium's: nothing beyond, of another kind, length, value, flag or order, but for a short list with a
   reason each; the counts; the generated tables current. `tests/integ/script-idl.sh`, seven pages' consoles against
-  Chromium's line for line (206 lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
+  Chromium's line for line (215 lines: `idl-shadow`, `idl-lookup`, `idl-kinds`, `idl-names`, `idl-window`,
   `idl-events`, `idl-custom`), again with a collection at every chance (`tests/integ/script-gc.sh`);
   `tests/js/lookup.js` against V8. Counted by `tools/bench/idl.js -d`: of 939 interfaces and aliases 789 were not
   there, now 702; of the others' members 1,860 lacked, now 1,342; 157 were beyond Chromium's, now 3, and 99 of another
