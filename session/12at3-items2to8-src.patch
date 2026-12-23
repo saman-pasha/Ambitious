@@ -484,6 +484,50 @@ index 093ff84..f76d967 100644
 +    vw_link(vm, o, w->buf, d, 0);
 +    return o;
 +}
+diff --git a/src/layout/layout.c b/src/layout/layout.c
+index 5fbf6c5..f0061ba 100644
+--- a/src/layout/layout.c
++++ b/src/layout/layout.c
+@@ -13488,13 +13488,14 @@ static int lay_holds(const layout_tree *t, uint32_t b, uint32_t vp) {
+     return (t->box[b].filter.len || t->box[b].backdrop.len) && t->box[b].parent != vp;
+ }
+ /* the inline element whose fragments make the containing block of el (CSS 2.1, 10.1, 4):
+-   its nearest positioned ancestor, when that is an inline element; 0 when it is not */
+-static uint32_t lay_inline_cb(LCTX, uint32_t el) {
++   its nearest positioned ancestor, or, for a fixed one too, a filtered one (Filter Effects 1, 5;
++   a transform does nothing to an inline), when that is an inline element; 0 when it is not */
++static uint32_t lay_inline_cb(LCTX, uint32_t el, int fixed) {
+     uint32_t x = lay_parent_of(d, gx, el);
+     for (int depth = 0; depth < 1024 && x > 1; depth++) {
+         if (!(x & LAY_GEN) && d->node[x].kind != DOM_NODE_KIND_ELEMENT) return 0;
+-        if (LAY_X(x).pos != POS_STATIC) return lay_display_of(LARGS, x) == D_INLINE ? x : 0;
+-        if ((LAY_X(x).xform || LAY_X(x).translate || LAY_X(x).rotate || LAY_X(x).scale || LAY_X(x).persp || LAY_X(x).p3d || LAY_X(x).filter || LAY_X(x).backdrop) &&
++        if ((!fixed && LAY_X(x).pos != POS_STATIC) || LAY_X(x).filter || LAY_X(x).backdrop) return lay_display_of(LARGS, x) == D_INLINE ? x : 0;
++        if ((LAY_X(x).xform || LAY_X(x).translate || LAY_X(x).rotate || LAY_X(x).scale || LAY_X(x).persp || LAY_X(x).p3d) &&
+             lay_display_of(LARGS, x) != D_INLINE) return 0;
+         x = lay_parent_of(d, gx, x);
+     }
+@@ -13600,14 +13601,12 @@ static void lay_positioned(LCTX, uint32_t vp, double vw, double vh) {
+         uint32_t cb = vp, icb = 0, f0 = 0, f1 = 0;
+         for (uint32_t x = a.box; x && x != vp; x = t->box[x].parent)
+             if ((!fixed && t->box[x].position != LAYOUT_POSITION_STATIC) || lay_holds(t, x, vp)) { cb = x; break; }
+-        if (!fixed) {
+-            icb = lay_inline_cb(LARGS, el);
+-            if (icb) {
+-                /* its first and last fragments */
+-                uint32_t want = lay_dom(gx, icb);
+-                for (uint32_t fr = 1; fr < t->frag_len; fr++)
+-                    if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].node.index == want) { if (!f0) f0 = fr; f1 = fr; }
+-            }
++        icb = lay_inline_cb(LARGS, el, fixed);
++        if (icb) {
++            /* its first and last fragments */
++            uint32_t want = lay_dom(gx, icb);
++            for (uint32_t fr = 1; fr < t->frag_len; fr++)
++                if (t->frag[fr].live && t->frag[fr].kind == LAYOUT_FRAG_KIND_INLINE && t->frag[fr].node.index == want) { if (!f0) f0 = fr; f1 = fr; }
+         }
+         /* the static position in cb's content box, and cb's padding box in it */
+         double sx0 = a.x, sy0 = a.y, px0 = 0, py0 = 0, cbw = vw, cbh = vh;
 diff --git a/src/net/net.c b/src/net/net.c
 index 45d6ea2..e4affb3 100644
 --- a/src/net/net.c
@@ -1611,6 +1655,28 @@ index 9a9a930..a8ca3e6 100644
  }
  
  /* the window's frames, by their place in the document and by their names */
+diff --git a/src/script/hit.c b/src/script/hit.c
+index aaf3ff3..08dfee8 100644
+--- a/src/script/hit.c
++++ b/src/script/hit.c
+@@ -596,7 +596,8 @@ static int ht_unclipped(const struct js_host *h, uint32_t c, double x, double y)
+     }
+     return 1;
+ }
+-/* what the point (x, y) of the viewport meets, from the top: the first alone, or each (NODEs; a text's entry its text) */
++/* what the point (x, y) of the page meets, from the top: the first alone, or each (NODEs; a text's entry its text). A user's
++   click may be past the viewport, for no page is scrolled; the scripts' questions are kept to it (script_hit_call) */
+ static void ht_find(struct js_host *h, double x, double y, int all, vector<uint32_t> *out) {
+     vector<uint8_t> seen;
+     uint32_t mat = ~0u;
+@@ -604,7 +605,6 @@ static void ht_find(struct js_host *h, double x, double y, int all, vector<uint3
+     int there = 0;
+     if (!h->hit_on) { h->hit_on = 1; h->view_ok = 0; }
+     script_view_update(h);
+-    if (!(round(x) >= 0 && round(x) < h->view_w && round(y) >= 0 && round(y) < h->view_h)) return;
+     if (all) resize(&seen, (size_t)h->d->node_len, (uint8_t)0);
+     for (size_t i = len(h->hits); i > 0; i--) {
+         sh_hit e = h->hits[i - 1];
 diff --git a/src/script/host.h b/src/script/host.h
 index 6036dbe..2909623 100644
 --- a/src/script/host.h
@@ -1682,19 +1748,21 @@ index 6036dbe..2909623 100644
  jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled);
  /* the input unit's host tasks: hashchange, a form's planned navigation */
 diff --git a/src/script/idl.c b/src/script/idl.c
-index e54b48c..0bcaa8b 100644
+index e54b48c..a449035 100644
 --- a/src/script/idl.c
 +++ b/src/script/idl.c
-@@ -315,9 +315,6 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
+@@ -315,11 +315,6 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
      push(t, 0);
      return sh_dom_error(vm, name, data(t));
  }
 -uint32_t idl_string(js_vm *vm, jv v) {
 -    if (jv_is_str(v)) return jv_idx(v);
 -    if (jv_is_sym(v)) { idl_throw(vm, "Cannot convert a Symbol value to a string"); return 0; }
-     return js_to_string(vm, v);
- }
+-    return js_to_string(vm, v);
+-}
  /* a receiver of another interface: the bare words, but where they reject a promise */
+ static jv idl_illegal(js_vm *vm, uint32_t row) {
+     return (IDL_ROWS[row].flags & IDL_F_PROMISE) ? idl_throw(vm, "Illegal invocation") : js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");
 diff --git a/src/script/idl.h b/src/script/idl.h
 index 13cb615..15a629c 100644
 --- a/src/script/idl.h

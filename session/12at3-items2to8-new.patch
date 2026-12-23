@@ -3320,7 +3320,7 @@ index 0000000..199522a
 +hidden([reader_turn, input_files, blob_record]).
 diff --git a/src/script/idl/browser.pl b/src/script/idl/browser.pl
 new file mode 100644
-index 0000000..4d4cc1e
+index 0000000..850d54e
 --- /dev/null
 +++ b/src/script/idl/browser.pl
 @@ -0,0 +1,14 @@
@@ -3331,7 +3331,7 @@ index 0000000..4d4cc1e
 +own('Window', [blur, focus, close, print, confirm, prompt, captureEvents, releaseEvents, moveTo, moveBy, resizeTo, resizeBy]).
 +interface('Document', [captureEvents = case(window_captureEvents), releaseEvents = case(window_captureEvents), clear = case(window_captureEvents)]).
 +interface('Navigator', [vibrate, geolocation = same]).
-+interface('Geolocation', [getCurrentPosition, watchPosition = case('Geolocation_getCurrentPosition'), clearWatch]).
++interface('Geolocation', [getCurrentPosition, watchPosition, clearWatch]).
 +interface('GeolocationPositionError', [code = field(1), message = field('')]).
 +
 +%% a page printed, once it is loaded; a place refused

@@ -1,3 +1,29 @@
+diff --git a/PLAN.md b/PLAN.md
+index af3b330..a3d33ad 100644
+--- a/PLAN.md
++++ b/PLAN.md
+@@ -2292,7 +2292,7 @@ be built side by side and merged without touching each other's.
+   Gates: `tests/integ/script-platform.sh`, eight pages' consoles against Chromium's line for line (586 lines), two of
+   them served with headers of their own; 50 MB through `atob()` and back within 3 GB of address space; again with a
+   collection at every chance and under valgrind (`tests/integ/script-gc.sh`); `containing-blocks.html` and
+-  `containing-blocks-root.html`, 60 boxes as Chromium's (`boxes.sh`). Of the 132 script features pages use most
++  `containing-blocks-root.html`, 66 boxes as Chromium's (`boxes.sh`). Of the 132 script features pages use most
+   (`tools/bench/used.html`) 54 and 11 of 30 more (50.9% of the use counted) were here, now 68 and 17 (59.6%).
+ 
+   Cost (callgrind's instructions of `ambitious render` against main's build): news.html 187.0M before and
+diff --git a/tests/integ/boxes.expect b/tests/integ/boxes.expect
+index 7569487..06b8704 100644
+--- a/tests/integ/boxes.expect
++++ b/tests/integ/boxes.expect
+@@ -13,7 +13,7 @@ clippath: 24 of 24 boxes within 1px of Chromium's
+ clone: 25 of 25 boxes within 1px of Chromium's
+ container: 49 of 49 boxes within 1px of Chromium's
+ containing-blocks-root: 6 of 6 boxes within 1px of Chromium's
+-containing-blocks: 54 of 54 boxes within 1px of Chromium's
++containing-blocks: 60 of 60 boxes within 1px of Chromium's
+ controls: 38 of 38 boxes within 1px of Chromium's
+ counter-styles: 126 of 126 boxes within 1px of Chromium's
+ coverage: 17 of 17 boxes within 1px of Chromium's
 diff --git a/tests/integ/platform-gc.sh b/tests/integ/platform-gc.sh
 new file mode 100644
 index 0000000..1ddee8c
@@ -205,6 +231,31 @@ index 6cb8f3d..c7d9b01 100644
 +echo "-- a million objects cloned, a million marks, long conditions, 100 MB of a blob, ten thousand tasks, 3 GB of address space:"
 +(ulimit -v 3000000; timeout 300 sh "$AMB_ROOT/bin/ambitious" script "$pages/platform-heavy.html" < /dev/null 2>&1) | sed -n -e 's/^console [a-z]* *\[[0-9.]*\] //p' -e 's/^error *[a-z]* *\[[0-9.]*\] /error: /p'
  rm -rf "$work"
+diff --git a/tests/pages/containing-blocks.chromium b/tests/pages/containing-blocks.chromium
+index a2e8833..0ed12b8 100644
+--- a/tests/pages/containing-blocks.chromium
++++ b/tests/pages/containing-blocks.chromium
+@@ -53,3 +53,9 @@ t20 div 415 395 70 50
+ r20 div 420 400 30 20
+ f20 i 421 427 33 12
+ a20 div 427.5 405 19.5 10
++t21 span 604.891 385 167.172 19
++f21 i 604.891 385 167.172 19
++t22 span 19.891 480 117.438 19
++a22 b 19.891 480 117.438 19
++t23 span 214.891 480 157.172 19
++f23 i 600 584 400 12
+diff --git a/tests/pages/containing-blocks.html b/tests/pages/containing-blocks.html
+index f431183..8df35c6 100644
+--- a/tests/pages/containing-blocks.html
++++ b/tests/pages/containing-blocks.html
+@@ -27,3 +27,6 @@ body { margin: 0; font: 16px/20px "DejaVu Sans", sans-serif }
+ <div class="c"><table id="t18" style="border-spacing:4px"><tr><td id="d18" style="padding:4px;width:50px;height:40px;transform:scale(1)"><div class="a" id="a18"></div></table></div>
+ <div class="c"><span class="m" id="t19" style="display:inline-block;transform:scale(1)"><b class="a" id="a19" style="inset:auto 0 0 auto;width:30px;height:20px"></b></span></div>
+ <div class="c"><div class="m" id="t20" style="filter:blur(0)"><div id="r20" style="position:relative;width:30px;height:20px"><i class="f" id="f20"></i><div class="a" id="a20"></div></div></div></div>
++<div class="c">a <span id="t21" style="filter:contrast(1)">fixed in an inline one <i class="f" id="f21" style="inset:0;width:auto;height:auto"></i></span></div>
++<div class="c">a <span id="t22" style="backdrop-filter:blur(1px)">and in another <b class="a" id="a22" style="inset:0"></b></span></div>
++<div class="c">a <span id="t23" style="position:relative">one only positioned <i class="f" id="f23" style="left:600px"></i></span></div>
 diff --git a/tests/pages/platform-agent.chromium b/tests/pages/platform-agent.chromium
 new file mode 100644
 index 0000000..df16b37
