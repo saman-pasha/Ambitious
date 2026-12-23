@@ -693,6 +693,8 @@ void js_promise_resolve_with(js_vm *vm, uint32_t p, jv v);
 uint32_t js_promise_of(js_vm *vm, jv v);
 void js_promise_react(js_vm *vm, uint32_t p, jv on_ok, jv on_err, jv target, int resume);
 void js_job_push(js_vm *vm, uint32_t kind, uint32_t mode, jv fn, jv arg, jv target);
+/* setTimeout's (setInterval's: repeat) timer, made from its arguments: its number, JV_HOLE when it threw */
+jv js_add_timer(js_vm *vm, uint32_t args, uint32_t argc, int repeat);
 void js_run_jobs(js_vm *vm);
 /* the phase an error a microtask threw is reported in (the script module's promise phase) */
 #define JS_PHASE_PROMISE 3u
@@ -1058,6 +1060,9 @@ int js_host_delete(js_vm *vm, uint32_t o, uint32_t key);
 void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, int named, uint32_t arr);
 int js_host_refused(js_vm *vm, uint32_t o, uint32_t key, int del);
 int js_host_prevent(js_vm *vm, uint32_t o, int how);
+/* a value no conversion takes, given to a member of the host's: the TypeError what thrown in the member's words (1), or 0
+   where a script converts it */
+int js_host_unconverted(js_vm *vm, const char *what);
 /* the prototype the page's global is given (src/script/idl.c: Window.prototype) */
 uint32_t js_host_global_proto(js_vm *vm);
 
