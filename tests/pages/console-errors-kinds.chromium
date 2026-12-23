@@ -1,0 +1,99 @@
+case 1: nothing
+A1: A1 gotten
+    at console-errors-kinds.html:5:3
+log ran: A1 message
+case 2: A1 message
+A2: two
+    at console-errors-kinds.html:6:3
+log ran: A2 name
+case 3: A2 name
+A3
+    at console-errors-kinds.html:7:3
+log ran: A3 message
+case 4: A3 message
+Error: four
+    at console-errors-kinds.html:8:17
+log ran: nothing
+case 5: nothing
+Error
+    at console-errors-kinds.html:9:17
+log ran: nothing
+case 6: nothing
+Error: six
+log ran: nothing
+case 7: nothing
+Error: seven
+    at console-errors-kinds.html:11:17
+log ran: nothing
+case 8: nothing
+Error
+    at console-errors-kinds.html:12:17
+log ran: nothing
+case 9: nothing
+RangeError: nine
+    at console-errors-kinds.html:13:17
+log ran: nothing
+case 10: nothing
+Ten: ten
+    at console-errors-kinds.html:14:3
+log ran: nothing
+case 11: nothing
+Eleven: eleven
+    at console-errors-kinds.html:15:3
+log ran: nothing
+case 12: nothing
+Error
+log ran: nothing
+case 13: nothing
+AbortError: thirteen
+log ran: nothing
+case 14: nothing
+AggregateError: fourteen
+    at console-errors-kinds.html:18:3
+log ran: nothing
+case 15: nothing
+Error: fifteen
+    at console-errors-kinds.html:19:3
+log ran: nothing
+case 16: nothing
+Error: six
+teen
+    at console-errors-kinds.html:20:17
+log ran: nothing
+case 17: nothing
+Error: seventeen
+    at console-errors-kinds.html:21:17
+log ran: nothing
+end: nothing
+error: A1: A1 gotten
+    at console-errors-kinds.html:5:3
+error: A2: two
+    at console-errors-kinds.html:6:3
+error: A3
+    at console-errors-kinds.html:7:3
+error: Error: four
+    at console-errors-kinds.html:8:17
+error: Error
+    at console-errors-kinds.html:9:17
+error: Error: six
+error: Error: seven
+    at console-errors-kinds.html:11:17
+error: Error
+    at console-errors-kinds.html:12:17
+error: RangeError: nine
+    at console-errors-kinds.html:13:17
+error: Ten: ten
+    at console-errors-kinds.html:14:3
+error: Eleven: eleven
+    at console-errors-kinds.html:15:3
+error: Error
+error: AbortError: thirteen
+error: AggregateError: fourteen
+    at console-errors-kinds.html:18:3
+error: Error: fifteen
+    at console-errors-kinds.html:19:3
+error: Error: six
+teen
+    at console-errors-kinds.html:20:17
+error: Error: seventeen
+    at console-errors-kinds.html:21:17

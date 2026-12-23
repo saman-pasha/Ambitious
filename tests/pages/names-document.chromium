@@ -1,0 +1,54 @@
+document["login"]: form#loginid[login]
+document["loginid"]: undefined undefined
+document["pic"]: img#picid[pic]
+document["picid"]: img#picid[pic]
+document["onlyid"]: undefined undefined
+document["emptyname"]: undefined undefined
+document["emb"]: embed#embid[emb]
+document["embid"]: undefined undefined
+document["obj"]: object#objid[obj]
+document["objid"]: object#objid[obj]
+document["objonly"]: object#objonly
+document["frid"]: undefined undefined
+document["para"]: undefined undefined
+document["anchor"]: undefined undefined
+document["field"]: undefined undefined
+document["formid"]: undefined undefined
+document["app"]: undefined undefined
+document["two"]: HTMLCollection form[two] img[two]
+document["mine"]: form[mine]
+document["body"]: form[body]
+document["getElementById"]: img[getElementById]
+document["toString"]: form[toString]
+document["5"]: form[5]
+document["constructor"]: form[constructor]
+document["querySelector"]: form[querySelector]
+document["location"]: [object Location]
+document["outer"]: object[outer]
+document["inner"]: object[inner]
+document["ininner"]: img[ininner]
+document["fallback"]: object[fallback]
+document["outer2"]: object[outer2]
+document["inemb"]: embed[inemb]
+document[""]: undefined undefined
+document["nothere"]: undefined undefined
+a frame: TypeError: document.querySelector is not a function
+in: true,false,true,true,false
+descriptor: form#loginid[login],true,true,true,
+names: ["5","location","mine","login","picid","pic","emb","objid","obj","objonly","fr","two","body","getElementById","toString","constructor","querySelector","outer","inner","ininner","fallback","outer2","inemb"]
+keys: ["5","location","mine","login","picid","pic","emb","objid","obj","objonly","fr","two","body","getElementById","toString","constructor","querySelector","outer","inner","ininner","fallback","outer2","inemb"]
+for in: mine,login,pic,objid,two,body
+by the prototype: body p#para
+set: form#loginid[login] ["login"]
+strict set: img#picid[pic]
+define: img#picid[pic]
+delete: true undefined undefined
+strict delete: true undefined undefined
+two live: TypeError: document.querySelector is not a function
+added: undefined undefined,form[late],undefined undefined,form[later],undefined undefined
+image: a name then an id: undefined undefined,img#imgid[imgname],img#imgid[imgname],undefined undefined,undefined undefined
+in a shadow tree: TypeError: document.querySelector is not a function
+form after the page's own: form[zed],form[zed],undefined undefined
+in a handler's scope: TypeError: document.querySelector is not a function
+forms: form#loginid[login] form#formid undefined undefined true login
+images: img#picid[pic] img[getElementById]

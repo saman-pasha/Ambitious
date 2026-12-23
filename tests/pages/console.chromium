@@ -1,0 +1,40 @@
+keys debug,error,info,log,warn,dir,dirxml,table,trace,group,groupCollapsed,groupEnd,clear,count,countReset,assert,profile,profileEnd,time,timeLog,timeEnd,timeStamp,context,createTask,memory
+names debug,error,info,log,warn,dir,dirxml,table,trace,group,groupCollapsed,groupEnd,clear,count,countReset,assert,profile,profileEnd,time,timeLog,timeEnd,timeStamp,context,createTask,memory
+symbols Symbol(Symbol.toStringTag)
+tag value=console writable=false enumerable=false configurable=true
+memory get=function /0 set=function /1 enumerable=true configurable=true
+log value=function log/0 writable=true enumerable=true configurable=true
+context value=function context/1 writable=true enumerable=true configurable=true
+createTask value=function createTask/0 writable=true enumerable=true configurable=true
+proto no names,true,[object Object],true
+memory proto totalJSHeapSize,usedJSHeapSize,jsHeapSizeLimit ; [object MemoryInfo] ; get=function get usedJSHeapSize/0 set=undefined enumerable=true configurable=true ; value=MemoryInfo writable=false enumerable=false configurable=true ; undefined ; false ; number ; true
+memory set object
+window.console value=[object console] writable=true enumerable=false configurable=true
+ctx keys dir,dirxml,table,groupEnd,clear,count,countReset,profile,profileEnd,debug,error,info,log,warn,trace,group,groupCollapsed,time,timeLog,timeEnd,timeStamp,assert
+ctx tag [object Object]
+ctx proto false
+ctx log value=function log/1 writable=true enumerable=true configurable=true same=false
+ctx none object
+ctx symbol threw TypeError: Cannot convert a Symbol value to a string
+toString run
+ctx object object
+new log threw TypeError: console.log is not a constructor
+log proto false
+log text function log() { [native code] }
+log name log/0
+task tag [object Object]
+task keys run own run
+task proto constructor false true
+run value=function run/0 writable=true enumerable=true configurable=true
+run f object,0
+run strict undefined,0
+run none threw Error: First argument must be a function.
+run 5 threw Error: First argument must be a function.
+run other threw TypeError: Illegal invocation
+run undefined threw TypeError: Illegal invocation
+run throws threw RangeError: x
+task number threw Error: First argument must be a non-empty string.
+task object threw Error: First argument must be a non-empty string.
+task String threw Error: First argument must be a non-empty string.
+ctx name true
+ctx toString [object Object]

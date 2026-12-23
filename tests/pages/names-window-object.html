@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset=utf-8><title>What the object of the window's names refuses</title>
+<p id=para></p><p id=toString></p><p id=7></p><p id=fr></p><p id=dup></p><p id=dup></p>
+<script>
+const say = (n, f) => { try { console.log(n + ':', f()); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const what = v => v === null ? 'null' : typeof v === 'function' ? 'function ' + v.name : typeof v !== 'object' ? typeof v + ' ' + String(v) : v instanceof Element ? v.localName + (v.id ? '#' + v.id : '')
+  : v instanceof HTMLCollection ? 'HTMLCollection ' + [...v].map(what).join(' ') : v === window ? 'window' : Object.prototype.toString.call(v);
+const WP = Object.getPrototypeOf(Window.prototype);
+say('delete a name not there', () => delete WP.nothere);
+say('strictly', () => { 'use strict'; return delete WP.nothere; });
+say('delete toString', () => delete WP.toString);
+say('strictly', () => { 'use strict'; return delete WP.toString; });
+say('delete an index', () => delete WP[7]);
+say('delete an index not there', () => delete WP[8]);
+say('strictly', () => { 'use strict'; return delete WP[8]; });
+say('delete a symbol', () => delete WP[Symbol.iterator]);
+say('delete its tag', () => delete WP[Symbol.toStringTag]);
+say('set toString', () => { WP.toString = 5; return what(WP.toString) + ' ' + WP.hasOwnProperty('toString'); });
+say('strictly', () => { 'use strict'; WP.toString = 5; return what(WP.toString); });
+say('set an index', () => { WP[7] = 5; return what(WP[7]) + ' ' + what(WP[8]); });
+say('strictly', () => { 'use strict'; WP[7] = 5; return what(WP[7]); });
+say('strictly, one not there', () => { 'use strict'; WP[8] = 5; return what(WP[8]); });
+say('set a symbol', () => { WP[Symbol.iterator] = 5; return what(WP[Symbol.iterator]) + ' ' + WP.hasOwnProperty(Symbol.iterator); });
+say('define an index', () => { Object.defineProperty(WP, '7', { value: 1 }); return what(WP[7]); });
+say('define an accessor', () => { Object.defineProperty(WP, 'acc', { get() { return 1; } }); return what(WP.acc); });
+say('Reflect.defineProperty', () => Reflect.defineProperty(WP, 'x', { value: 1 }));
+say('Reflect.set', () => Reflect.set(WP, 'x', 1) + ' ' + Reflect.set(WP, 'x', 1, {}) + ' ' + Reflect.set(WP, 'para', 1, {}));
+say('Reflect.deleteProperty', () => Reflect.deleteProperty(WP, 'x') + ' ' + Reflect.deleteProperty(WP, 'para'));
+say('descriptors', () => [Object.getOwnPropertyDescriptor(WP, 'toString'), Object.getOwnPropertyDescriptor(WP, 'fr'), Object.getOwnPropertyDescriptor(WP, '7'), Object.getOwnPropertyDescriptor(WP, '0')].map(d => d ? [what(d.value), d.writable, d.enumerable, d.configurable].join() : 'none').join(' | '));
+say('freeze', () => Object.freeze(WP));
+say('seal', () => Object.seal(WP));
+say('preventExtensions', () => Object.preventExtensions(WP));
+say('window extensible', () => Object.isExtensible(window) + ' ' + Reflect.preventExtensions(window));
+say('the list', () => { const l = window.dup; return [Object.prototype.toString.call(l), l.length, l === window.dup, l.dup === l[0], l.namedItem('dup') === l[0], Object.getOwnPropertyNames(l)].join(); });
+say('by in and for', () => { let n = 0; for (const k in window) if (k === 'para' || k === 'dup') n++; return n + ' ' + ('para' in window) + ' ' + ('para' in WP); });
+say('the name of an object read by a prototype chain', () => { const o = { __proto__: WP }; return what(o.para) + ' ' + Object.keys(o).length; });
+say('as a receiver', () => what(Reflect.get(WP, 'para', {})));
+say('a primitive', () => { try { return what(WP.para.nope); } catch (e) { return e.message; } });
+</script>

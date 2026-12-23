@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset=utf-8><title>Elements as names of the document</title>
+<script>
+const say = (n, f) => { try { console.log(n + ':', f()); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const what = v => v === null ? 'null' : typeof v === 'function' ? 'function ' + v.name : typeof v !== 'object' ? typeof v + ' ' + String(v) : v instanceof Element ? v.localName + (v.id ? '#' + v.id : '') + (v.getAttribute('name') ? '[' + v.getAttribute('name') + ']' : '')
+  : v instanceof HTMLCollection ? 'HTMLCollection ' + [...v].map(what).join(' ') : v === window ? 'window' : v === document ? 'document' : Object.prototype.toString.call(v);
+document.mine = 'mine';
+</script>
+<form name=login id=loginid></form><img name=pic id=picid alt=""><img id=onlyid alt=""><img name="" id=emptyname alt=""><embed name=emb id=embid><object name=obj id=objid></object><object id=objonly></object>
+<iframe name=fr id=frid></iframe><p id=para></p><a name=anchor href=x></a><input name=field><form id=formid></form><applet name=app></applet>
+<form name=two></form><img name=two alt=""><form name=mine></form><form name=body></form><img name=getElementById alt=""><form name=toString></form><form name=5></form><form name=constructor></form><form name=querySelector></form><form name=location></form>
+<object name=outer><object name=inner></object><img name=ininner alt=""></object><object name=fallback>text</object><object name=outer2><embed name=inemb></object>
+<div id=host></div>
+<script>
+for (const n of ['login', 'loginid', 'pic', 'picid', 'onlyid', 'emptyname', 'emb', 'embid', 'obj', 'objid', 'objonly', 'frid', 'para', 'anchor', 'field', 'formid', 'app', 'two', 'mine', 'body', 'getElementById', 'toString', '5', 'constructor', 'querySelector', 'location', 'outer', 'inner', 'ininner', 'fallback', 'outer2', 'inemb', '', 'nothere'])
+  say('document[' + JSON.stringify(n) + ']', () => what(document[n]));
+say('a frame', () => typeof document.fr + ' ' + (document.fr === frames[0]) + ' ' + (document.fr === document.querySelector('iframe').contentWindow));
+say('in', () => ['login' in document, 'nothere' in document, document.hasOwnProperty('login'), Object.hasOwn(document, 'body'), Object.hasOwn(document, 'nothere')].join());
+say('descriptor', () => { const d = Object.getOwnPropertyDescriptor(document, 'login'); return d ? [what(d.value), d.writable, d.enumerable, d.configurable, d.get].join() : d; });
+say('names', () => JSON.stringify(Object.getOwnPropertyNames(document)));
+say('keys', () => JSON.stringify(Object.keys(document)));
+say('for in', () => { let r = []; for (const k in document) if (/^(login|pic|two|mine|body|objid)$/.test(k)) r.push(k); return r.join() || 'none'; });
+say('by the prototype', () => what(Object.getOwnPropertyDescriptor(Document.prototype, 'body').get.call(document)) + ' ' + what(Document.prototype.getElementById.call(document, 'para')));
+say('set', () => { document.login = 5; return what(document.login) + ' ' + JSON.stringify(Object.getOwnPropertyNames(document).filter(k => k === 'login')); });
+say('strict set', () => { 'use strict'; document.pic = 5; return what(document.pic); });
+say('define', () => { Object.defineProperty(document, 'pic', { value: 6, configurable: true }); return what(document.pic); });
+say('delete', () => (delete document.pic) + ' ' + what(document.pic));
+say('strict delete', () => { 'use strict'; return (delete document.pic) + ' ' + what(document.pic); });
+say('two live', () => { const l = document.two, a = [l.length, l === document.two]; document.querySelector('img[name=two]').remove(); a.push(l.length, what(document.two)); return a.join(); });
+say('added', () => { const e = document.createElement('form'); e.name = 'late'; const a = [what(document.late)]; document.body2 = 1; document.documentElement.append(e); a.push(what(document.late)); e.name = 'later'; a.push(what(document.late), what(document.later)); e.remove(); a.push(what(document.later)); return a.join(); });
+say('image: a name then an id', () => { const e = document.createElement('img'); e.id = 'imgid'; document.documentElement.append(e); const a = [what(document.imgid)]; e.name = 'imgname'; a.push(what(document.imgid), what(document.imgname)); e.removeAttribute('name'); a.push(what(document.imgid), what(document.imgname)); e.remove(); return a.join(); });
+say('in a shadow tree', () => { const r = document.querySelector('#host').attachShadow({ mode: 'open' }); r.innerHTML = '<form name=shadowform></form><img name=shadowimg>'; return what(document.shadowform) + ' ' + what(document.shadowimg); });
+say('form after the page\'s own', () => { document.zed = 1; const e = document.createElement('form'); e.name = 'zed'; document.documentElement.append(e); const a = [what(document.zed)]; document.zed = 2; a.push(what(document.zed)); e.remove(); a.push(what(document.zed)); return a.join(); });
+say('in a handler\'s scope', () => { const p = document.querySelector('#para'); p.setAttribute('onclick', 'console.log("handler:", what(login), what(pic), typeof para)'); p.click(); return 'done'; });
+say('forms', () => what(document.forms.login) + ' ' + what(document.forms['formid']) + ' ' + what(document.forms.nothere) + ' ' + ('login' in document.forms) + ' ' + document.forms[0].name);
+say('images', () => what(document.images.picid) + ' ' + what(document.images['getElementById']));
+</script>

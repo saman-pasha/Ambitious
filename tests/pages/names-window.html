@@ -1,0 +1,75 @@
+<!doctype html>
+<meta charset=utf-8><title>Elements as names of the window</title>
+<script>
+const say = (n, f) => { try { console.log(n + ':', f()); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const what = v => v === null ? 'null' : typeof v !== 'object' && typeof v !== 'function' ? typeof v + ' ' + String(v) : v instanceof Element ? v.localName + (v.id ? '#' + v.id : '') + (v.getAttribute('name') ? '[' + v.getAttribute('name') + ']' : '')
+  : v instanceof HTMLCollection ? 'HTMLCollection ' + [...v].map(what).join(' ') : v === window ? 'window' : Object.prototype.toString.call(v);
+say('before the element', () => typeof para);
+var declared; function func() {} let lexical = 1; const constant = 2; class Class {}
+</script>
+<p id=para>one</p><p id=dup>a</p><b id=dup>b</b><p id=declared></p><p id=func></p><p id=lexical></p><p id=constant></p><p id=Class></p>
+<form name=login id=loginform></form><img name=pic id=picid alt=""><embed name=emb><object name=obj></object>
+<a name=anchor></a><input name=field><map name=mapname></map><meta name=metaname content=x><button name=btn></button><select name=sel></select>
+<form name=both></form><p id=both></p><img name=same id=same alt="">
+<p id="has-dash"></p><p id="with space"></p><p id="5"></p><p id="0"></p><p id=></p><p id=ünï></p>
+<p id=name></p><p id=status></p><p id=top></p><p id=location></p><p id=history></p><p id=toString></p><p id=addEventListener></p><p id=constructor></p><p id=hasOwnProperty></p><p id=Array></p><p id=undefined></p><p id=event></p><p id=length></p><p id=self></p><p id=onload></p><p id=__proto__></p><p id=NaN></p><p id=alert></p><p id=closed></p><p id=frames></p><p id=HTMLElement></p><p id=Symbol></p><p id=foo></p>
+<svg id=svgroot><g id=svgg /></svg><math id=mathroot></math><my-elem id=custom></my-elem><template id=tpl><p id=intemplate></p></template>
+<div id=host></div><x-y id=undefinedtag></x-y><form name=""></form><img name="" alt="">
+<script>
+for (const n of ['para', 'dup', 'declared', 'func', 'loginform', 'login', 'picid', 'pic', 'emb', 'obj', 'anchor', 'field', 'mapname', 'metaname', 'btn', 'sel', 'both', 'same', 'has-dash', 'with space', '5', '0', '', 'ünï',
+  'name', 'status', 'top', 'location', 'history', 'toString', 'addEventListener', 'constructor', 'hasOwnProperty', 'Array', 'undefined', 'event', 'length', 'self', 'onload', '__proto__', 'NaN', 'alert', 'closed', 'frames', 'HTMLElement', 'Symbol',
+  'svgroot', 'svgg', 'mathroot', 'custom', 'intemplate', 'undefinedtag', 'nothere', 'Para', 'PARA'])
+  say('window[' + JSON.stringify(n) + ']', () => { const v = window[n]; return typeof v === 'function' ? 'function ' + v.name : what(v); });
+say('lexical', () => lexical + ' ' + constant + ' ' + typeof Class + ' ' + what(window.lexical) + ' ' + what(window.Class));
+say('bare', () => what(para) + ' ' + typeof para + ' ' + (para === document.getElementById('para')) + ' ' + (window.para === self.para) + ' ' + (globalThis.para === frames.para));
+say('not there', () => nothere);
+say('typeof not there', () => typeof nothere);
+say('in', () => ['para' in window, 'nothere' in window, window.hasOwnProperty('para'), Object.hasOwn(window, 'para'), Reflect.has(window, 'para')].join());
+const WP = Object.getPrototypeOf(Window.prototype);
+say('its place', () => Object.prototype.toString.call(WP) + ' ' + (Object.getPrototypeOf(WP) === EventTarget.prototype));
+say('own of it', () => ['para' in WP, WP.hasOwnProperty('para'), what(WP.para), WP.hasOwnProperty('nothere')].join());
+say('descriptor', () => { const d = Object.getOwnPropertyDescriptor(WP, 'para'); return d ? [what(d.value), d.writable, d.enumerable, d.configurable, d.get].join() : d; });
+say('window descriptor', () => Object.getOwnPropertyDescriptor(window, 'para'));
+say('names', () => JSON.stringify([Object.getOwnPropertyNames(WP), Object.keys(WP), Reflect.ownKeys(WP).map(String)]));
+say('for in', () => { let r = []; for (const k in window) if (/^(para|login|dup|pic)$/.test(k)) r.push(k); return r.join() || 'none'; });
+say('keys', () => Object.keys(window).filter(k => /^(para|login|dup|pic|declared|func)$/.test(k)).join());
+say('live list', () => { const l = dup, a = [l.length, l === window.dup, l.item(1).localName, what(l.namedItem('dup'))]; document.querySelector('b#dup').remove(); a.push(l.length, what(window.dup)); return a.join(); });
+</script>
+<script>
+say('delete', () => [delete window.para, typeof para, delete WP.para, typeof para].join());
+say('strict delete', () => { 'use strict'; return delete WP.para; });
+say('set on it', () => { WP.para = 7; return what(window.para) + ' ' + what(WP.para); });
+say('strict set on it', () => { 'use strict'; WP.para = 7; return what(window.para); });
+say('define on it', () => { Object.defineProperty(WP, 'para', { value: 1, configurable: true }); return what(window.para); });
+say('define another on it', () => { Object.defineProperty(WP, 'other', { value: 1, configurable: true }); return what(window.other); });
+say('set another on it', () => { WP.other2 = 7; return what(window.other2) + ' ' + WP.hasOwnProperty('other2'); });
+say('prevent', () => Object.isExtensible(WP) + ' ' + Reflect.preventExtensions(WP));
+say('assign', () => { foo = 5; return what(foo) + ' ' + what(window.foo) + ' ' + JSON.stringify(Object.getOwnPropertyDescriptor(window, 'foo')); });
+say('delete the own', () => { const r = delete window.foo; return r + ' ' + what(window.foo); });
+say('strict assign', () => { 'use strict'; foo = 6; const r = what(foo); delete window.foo; return r; });
+say('window.x = ', () => { window.para = 'p'; const r = what(para); delete window.para; return r + ' ' + what(para); });
+say('+=', () => { foo += '!'; const r = what(foo); delete window.foo; return r; });
+say('var over it', () => { (0, eval)('var foo'); return typeof foo + ' ' + what(foo); });
+say('let over it', () => { try { (0, eval)('let para = 3; globalThis.seen = para'); } catch (e) { return e.message; } return seen + ' ' + what(para); });
+say('function over it', () => { (0, eval)('function picid() {}'); return typeof picid; });
+</script>
+<script>let dup = 'mine';</script>
+<script>
+say('a let of the page', () => dup + ' ' + what(window.dup));
+say('added', () => { const e = document.createElement('i'); e.id = 'late'; const a = [typeof late]; document.body.append(e); a.push(what(late)); e.id = 'later'; a.push(typeof late, what(later)); e.remove(); a.push(typeof later); return a.join(); });
+say('named form added', () => { const e = document.createElement('form'); e.name = 'lateform'; const a = [typeof lateform]; document.body.append(e); a.push(what(lateform)); e.setAttribute('name', 'other'); a.push(typeof lateform, what(window.other)); e.removeAttribute('name'); a.push(typeof window.other); e.remove(); return a.join(); });
+say('in a shadow tree', () => { const r = document.getElementById('host').attachShadow({ mode: 'open' }); r.innerHTML = '<p id=inshadow></p><form name=shadowform></form>'; return typeof inshadow + ' ' + typeof shadowform; });
+say('innerHTML', () => { const d = document.createElement('div'); d.innerHTML = '<p id=inhtml></p>'; const a = [typeof inhtml]; document.body.append(d); a.push(what(inhtml)); return a.join(); });
+say('with', () => Function('with (window) { return what(para) }')());
+say('Function', () => Function('return what(para)')());
+say('indirect eval', () => (0, eval)('what(para)'));
+say('call', () => { document.getElementById('para').hello = () => 'hello'; return para.hello(); });
+say('this', () => what(this.para));
+say('in a function', () => { function f() { return what(this.para); } return f(); });
+say('Object.create(window)', () => { const o = Object.create(window); return what(o.para) + ' ' + ('para' in o); });
+say('getter of the prototype', () => { Object.defineProperty(EventTarget.prototype, 'late2', { get() { return 'proto'; }, configurable: true }); const p = document.createElement('p'); p.id = 'late2'; document.body.append(p); const r = what(window.late2); delete EventTarget.prototype.late2; return r + ' ' + what(window.late2); });
+say('of Window.prototype', () => { Window.prototype.late3 = 'wp'; const p = document.createElement('p'); p.id = 'late3'; document.body.append(p); const r = what(window.late3); delete Window.prototype.late3; return r + ' ' + what(window.late3); });
+say('of Object.prototype', () => { Object.prototype.late4 = 'op'; const p = document.createElement('p'); p.id = 'late4'; document.body.append(p); const r = what(window.late4); delete Object.prototype.late4; return r + ' ' + what(window.late4); });
+</script>
+<p id=clicked onclick="console.log('handler:', what(para), what(this), typeof login)">x</p><script>document.getElementById('clicked').click();</script>
+<script type=module>console.log('module:', what(para), typeof nothere, typeof dup);</script>

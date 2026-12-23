@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset=utf-8><title>As far as it is parsed</title>
+<style>#one { color: red }</style>
+<script>
+const say = (n, f) => { try { console.log(n + ':', f()); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const tree = (e = document) => { let s = ''; for (let c = e.firstChild; c; c = c.nextSibling) s += c.nodeType === 1 ? '<' + c.localName + (c.id ? '#' + c.id : '') + '>' + (/^(script|style|title|meta)$/.test(c.localName) ? '' : tree(c)) + '</>' : c.nodeType === 3 ? (c.data.trim() ? '"' + c.data.trim() + '"' : '') : c.nodeType === 8 ? '!--' + c.data + '--' : '!'; return s; };
+say('head', () => [document.body, document.head.lastElementChild === document.currentScript, document.scripts.length, document.styleSheets.length, document.readyState].join());
+say('tree', () => tree());
+window.app = window.app || 'mine'; say('app', () => typeof window.app);
+</script>
+<style id=late>#one { color: blue }</style><link rel=stylesheet href="data:text/css,%23one%7Bbackground:lime%7D">
+<script>say('second', () => [document.scripts.length, document.scripts[document.scripts.length - 1] === document.currentScript, document.styleSheets.length].join());</script>
+</head><body onload="console.log('load', typeof last)"><!-- a comment --><p id=one>one</p>
+<script id=s3>
+say('body', () => tree(document.body));
+say('styles', () => getComputedStyle(one).color + ' ' + getComputedStyle(one).backgroundColor);
+say('heights', () => document.body.lastElementChild.id + ' ' + (document.body.offsetHeight < 60));
+const added = document.createElement('div'); added.id = 'added'; document.body.appendChild(added);
+document.body.insertBefore(document.createElement('hr'), document.currentScript);
+</script>
+<p id=two>two <b>bold <script>say('inside', () => tree(document.body)); document.currentScript.parentNode.append('appended ');</script>after <i>i</i></b> end</p>
+<table id=t><tr id=r1><td>1<script>say('in a cell', () => tree(t) + ' ' + t.rows.length);</script></td><td id=c2>2</td></tr><tr id=r2><td>3</td></tr>
+<div id=fostered>f</div><script>say('foster', () => tree(document.body).replace(/.*two/, '') );</script><tr id=r3></tr></table>
+<ul id=list><li>1<li>2<script>say('list', () => list.children.length + ' ' + tree(list)); list.firstChild.remove(); list.id = 'renamed';</script><li>3<li>4</ul>
+<div id=gone><p id=ing>x</p><script>document.getElementById('gone').remove(); say('gone', () => typeof gone + ' ' + typeof ing);</script><p id=after>y</p><script>console.log('must not run');</script></div>
+<div id=emptied><p>x</p><script>document.getElementById('emptied').textContent = ''; say('emptied', () => tree(emptied));</script><p id=afterwards>y</p></div>
+<script>say('then', () => typeof after + ' ' + typeof afterwards + ' ' + tree(document.getElementById('emptied')) + ' ' + tree(document.getElementById('renamed')));</script>
+<form id=f><input name=a><script>say('form', () => f.elements.length + ' ' + document.forms.length);</script><input name=b></form>
+<script>Promise.resolve().then(() => say('microtask', () => document.body.lastElementChild === document.scripts[document.scripts.length - 1]));</script>
+<script defer src="data:text/javascript,say('defer',()=>typeof last+document.readyState)"></script><script type=module>say('module', () => typeof last + document.readyState);</script>
+<script>say('selector', () => [document.querySelector('body > :last-child') === document.currentScript, document.querySelectorAll('p').length, document.getElementsByTagName('script').length, document.getElementById('last')].join());</script>
+<p id=last>last</p>
+<script>say('end', () => tree(document.body).slice(-60)); document.addEventListener('DOMContentLoaded', () => say('loaded', () => tree(document.body)));</script></body></html><!-- after all --><p id=reallylast>

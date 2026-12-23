@@ -276,7 +276,7 @@ typedef struct sh_frames {
 typedef struct sh_nment { uint32_t hash, node, gen, next; } sh_nment;
 /* an element that may name the document: a NODE and its generation (a free place: the next free one), the names it gives
    it now, ATOMs (0 for none) */
-typedef struct sh_nmel { uint32_t node, gen, name, id; } sh_nmel;
+typedef struct sh_nmel { uint32_t node, gen, name, id, read; } sh_nmel;
 
 struct js_host {
     dom_document *d;
@@ -313,7 +313,7 @@ struct js_host {
     uint32_t nm_free, nm_n, nm_pos, nm_seen, nm_atom[7];
     vector<sh_nmel> nmels;
     vector<uint32_t> nm_of;
-    uint32_t nmel_free, nmel_n, nm_dpos, nm_on;
+    uint32_t nmel_free, nmel_n, nm_dpos, nm_on, nm_read;
     /* event targets (src/script/events.c): their listeners and the listeners' groups (each store's first nobody's), the
        hashes' chains, how many there are of each, the free places, the last listener's number; the listeners a step is
        about to call (pairs: its place, its number), the dispatches under way, the innermost last, and their paths; the

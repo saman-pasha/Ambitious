@@ -1,0 +1,30 @@
+document setPrototypeOf null: false
+document the same: true
+document Reflect: true false
+Document.prototype setPrototypeOf null: false
+Document.prototype the same: true
+Document.prototype Reflect: true false
+forms setPrototypeOf null: false
+forms the same: true
+forms Reflect: true false
+define index there: TypeError: Failed to set an indexed property [0] on 'HTMLCollection': Index property setter is not supported.
+define index not there: TypeError: Failed to set an indexed property [9] on 'HTMLCollection': Index property setter is not supported.
+define name there: TypeError: Failed to set a named property 'f1' on 'HTMLCollection': Named property setter is not supported.
+define name not there: 1
+Reflect define index: true [object HTMLFormElement]
+Reflect define name: true [object HTMLFormElement]
+Reflect.set index: true [object HTMLFormElement]
+Reflect.set index far: true undefined
+Reflect.set name: true [object HTMLFormElement]
+set index: [object HTMLFormElement]
+strict set index: TypeError: Failed to set an indexed property [0] on 'HTMLCollection': Indexed property setter is not supported.
+strict set index far: TypeError: Failed to set an indexed property [7] on 'HTMLCollection': Indexed property setter is not supported.
+strict set name: TypeError: Failed to set a named property 'f1' on 'HTMLCollection': Named property setter is not supported.
+strict delete index: TypeError: Failed to delete an indexed property [0] from 'HTMLCollection': Index property deleter is not supported.
+strict delete index far: true
+strict delete name: TypeError: Failed to delete a named property 'f1' from 'HTMLCollection': Named property deleter is not supported.
+nodelist define: TypeError: Failed to set an indexed property [0] on 'NodeList': Index property setter is not supported.
+nodelist Reflect.set: true
+nodelist strict: TypeError: Failed to set an indexed property [0] on 'NodeList': Indexed property setter is not supported.
+forms.length: false
+strict forms.length: TypeError: Cannot set property length of #<HTMLCollection> which has only a getter

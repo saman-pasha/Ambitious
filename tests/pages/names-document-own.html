@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset=utf-8><title>The document's own properties and its names</title>
+<script>
+const say = (n, f) => { try { console.log(n + ':', f()); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const what = v => v === null ? 'null' : typeof v === 'function' ? 'function ' + v.name : typeof v !== 'object' ? typeof v + ' ' + String(v) : v instanceof Element ? v.localName + (v.id ? '#' + v.id : '') + (v.getAttribute('name') ? '[' + v.getAttribute('name') + ']' : '')
+  : v instanceof HTMLCollection ? 'HTMLCollection ' + [...v].map(what).join(' ') : v === window ? 'window' : v === document ? 'document' : Object.prototype.toString.call(v);
+const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstChild; };
+</script>
+<body><p id=para></p><iframe name=fr id=frid></iframe><div id=host></div><form name=one id=oneid></form><img name=pic id=picid alt="">
+<script>
+const B = document.body;
+say('extensible', () => Object.isExtensible(document) + ' ' + Object.isFrozen(document) + ' ' + Object.isSealed(document));
+say('a loop reading a member while a form takes its name', () => { const r = []; for (let i = 0; i < 4; i++) { r.push(what(document.body)); if (i === 1) { const f = $('<form name=body></form>'); B.append(f); } } B.lastChild.remove(); r.push(what(document.body)); return r.join(); });
+say('a method too', () => { const r = []; for (let i = 0; i < 4; i++) { r.push(what(document.querySelector)); if (i === 1) B.append($('<img name=querySelector>')); } B.lastChild.remove(); r.push(what(document.querySelector)); return r.join(); });
+say('by setAttribute, by the property', () => { const f = document.createElement('form'); B.append(f); const r = [what(document.title)]; f.setAttribute('name', 'title'); r.push(what(document.title)); f.name = 'x'; r.push(what(document.title)); f.name = 'title'; r.push(what(document.title)); f.remove(); r.push(what(document.title)); return r.join(); });
+say('named apart, inserted later', () => { const f = document.createElement('form'); f.name = 'URL'; const r = [what(document.URL) === what(location.href)]; B.append(f); r.push(what(document.URL)); f.remove(); r.push(typeof document.URL); return r.join(); });
+say('an own property made while it is apart', () => { const f = document.createElement('form'); f.name = 'mine'; const r = []; const read = () => what(document.mine); r.push(read()); document.mine = 1; r.push(read(), read()); B.append(f); r.push(read()); f.remove(); r.push(read()); return r.join(); });
+say('a prototype\'s property made while it is apart', () => { const f = document.createElement('form'); f.name = 'pr'; const read = () => what(document.pr); const r = []; Document.prototype.pr = 'p'; r.push(read(), read()); B.append(f); r.push(read()); f.remove(); r.push(read()); delete Document.prototype.pr; return r.join(); });
+say('made on the prototype after', () => { const r = []; Document.prototype.one = 'p'; r.push(what(document.one)); delete Document.prototype.one; r.push(what(document.one)); return r.join(); });
+say('object by both', () => { const o = $('<object name=oa id=ob></object>'); B.append(o); const r = [what(document.oa), what(document.ob)]; o.id = 'oc'; r.push(what(document.ob), what(document.oc)); o.remove(); return r.join(); });
+say('one name, two kinds', () => { const o = $('<object id=both></object>'), f = $('<form name=both></form>'); B.append(o); const r = [what(document.both)]; B.append(f); r.push(what(document.both)); const l = document.both; o.remove(); r.push(l.length, what(document.both)); f.remove(); r.push(l.length, what(document.both)); return r.join(); });
+say('an image without a name', () => { const i = $('<img id=imi>'); B.append(i); const r = [what(document.imi)]; i.setAttribute('name', ''); r.push(what(document.imi)); i.setAttribute('name', 'n'); r.push(what(document.imi)); i.remove(); return r.join(); });
+say('deleted, then once more', () => { const f = $('<form name=dl></form>'); B.append(f); const r = [what(document.dl), delete document.dl, what(document.dl), 'dl' in document, what(document.dl)]; const g = $('<form name=dl></form>'); B.append(g); r.push(what(document.dl)); f.remove(); r.push(what(document.dl)); g.remove(); B.append(g); r.push(what(document.dl)); g.remove(); return r.join(); });
+say('deleted under an own property', () => { document.own = 1; const f = $('<form name=own></form>'); B.append(f); const r = [what(document.own), delete document.own, what(document.own)]; f.remove(); r.push(what(document.own)); return r.join(); });
+say('assigned', () => { document.one = 5; const r = [what(document.one)]; (() => { 'use strict'; document.one = 6; })(); r.push(what(document.one), Object.hasOwn(document, 'one')); document.oneid = 7; r.push(what(document.oneid)); delete document.oneid; r.push(what(document.oneid)); return r.join(); });
+say('Reflect.set', () => Reflect.set(document, 'one', 5) + ' ' + Reflect.set(document, 'new', 5) + ' ' + document.new);
+say('defineProperty', () => { const r = [Reflect.defineProperty(document, 'one', { value: 3 })]; r.push(what(document.one)); r.push(Reflect.defineProperty(document, 'one', { get() { return 'getter'; }, configurable: true })); r.push(what(document.one)); return r.join(); });
+say('after it', () => { const d = Object.getOwnPropertyDescriptor(document, 'one'); return JSON.stringify(Object.keys(d)) + ' ' + d.configurable; });
+say('removed after it', () => { const f = document.getElementById('oneid'); f.remove(); const r = [what(document.one)]; B.append(f); r.push(what(document.one)); return r.join(); });
+say('Object.assign', () => { const o = Object.assign({}, document); return ['pic', 'picid', 'one', 'location'].map(k => k + ' ' + what(o[k])).join(); });
+say('spread', () => 'pic' in { ...document });
+say('destructured', () => { const { pic, body } = document; return what(pic) + ' ' + what(body); });
+say('optional', () => what(document?.pic) + ' ' + what(document['p' + 'ic']) + ' ' + what(Reflect.get(document, 'pic')));
+say('Object.create(document)', () => { const o = Object.create(document); return what(o.pic) + ' ' + ('pic' in o) + ' ' + o.hasOwnProperty('pic'); });
+say('with', () => Function('with (document) { return [typeof pic, typeof picid, typeof para, typeof fr].join() }')());
+say('names again', () => JSON.stringify(Object.getOwnPropertyNames(document)));
+say('moved, order', () => { B.prepend($('<form name=first></form>')); B.append($('<form name=second></form>')); return JSON.stringify(Object.getOwnPropertyNames(document)); });
+say('freeze', () => { Object.preventExtensions(document); return Object.isExtensible(document); });
+say('then a name', () => { const f = $('<form name=late></form>'); B.append(f); return what(document.late); });
+say('then an expando', () => { document.exp = 1; return what(document.exp); });
+</script>

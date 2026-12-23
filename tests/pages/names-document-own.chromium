@@ -1,0 +1,29 @@
+extensible: true false false
+a loop reading a member while a form takes its name: body,body,form[body],form[body],body
+a method too: function querySelector,function querySelector,img[querySelector],img[querySelector],function querySelector
+by setAttribute, by the property: string The document's own properties and its names,form[title],string The document's own properties and its names,form[title],string The document's own properties and its names
+named apart, inserted later: true,form[URL],string
+an own property made while it is apart: undefined undefined,number 1,number 1,form[mine],undefined undefined
+a prototype's property made while it is apart: string p,string p,form[pr],string p
+made on the prototype after: form#oneid[one],form#oneid[one]
+object by both: object#ob[oa],object#ob[oa],undefined undefined,object#oc[oa]
+one name, two kinds: object#both,HTMLCollection object#both form[both],1,form[both],0,undefined undefined
+an image without a name: undefined undefined,undefined undefined,img#imi[n]
+deleted, then once more: form[dl],true,undefined undefined,false,undefined undefined,HTMLCollection form[dl] form[dl],form[dl],form[dl]
+deleted under an own property: form[own],true,undefined undefined,undefined undefined
+assigned: form#oneid[one],form#oneid[one],true,number 7,undefined undefined
+Reflect.set: true true 5
+defineProperty: true,form#oneid[one],true,string getter
+after it: ["get","set","enumerable","configurable"] true
+removed after it: undefined undefined,form#oneid[one]
+Object.assign: pic img#picid[pic],picid img#picid[pic],one form#oneid[one],location [object Location]
+spread: true
+destructured: img#picid[pic] body
+optional: img#picid[pic] img#picid[pic] img#picid[pic]
+Object.create(document): img#picid[pic] true false
+with: object,object,object,object
+names again: ["location","fr","picid","pic","new","one"]
+moved, order: ["location","fr","picid","pic","new","one","first","second"]
+freeze: false
+then a name: undefined undefined
+then an expando: undefined undefined
