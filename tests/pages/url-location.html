@@ -27,7 +27,7 @@ const o = location.ancestorOrigins; t('ancestorOrigins', () => o.length + ' ' + 
 t('Location()', () => Location()); t('new Location()', () => new Location()); t('typeof', () => typeof Location + Location.length + Location.name + (location instanceof Location) + Object.prototype.toString.call(Location.prototype)); t('its prototype', () => Object.getPrototypeOf(location) === Location.prototype);
 t('another prototype', () => { Object.setPrototypeOf(location, null); }); t('the same prototype', () => Object.setPrototypeOf(location, Location.prototype) === location);
 for (const h of ['', '#', 'a b"<>`\u00e9', '##x', '#', '']) t('hash ' + JSON.stringify(h), () => { location.hash = h; return location.href + ' [' + location.hash + ']'; });
-let n = 0; addEventListener('hashchange', (e) => { log('hashchange', ++n, e.oldURL, e.newURL, location.hash); }); addEventListener('popstate', (e) => { log('popstate', location.hash, e.state); });
+let n = 0; const told = []; addEventListener('hashchange', (e) => { told.push(['hashchange', ++n, e.oldURL, e.newURL, location.hash]); }); addEventListener('popstate', (e) => { log('popstate', location.hash, e.state); });
 t('the same hash', () => { location.hash = 'q'; location.hash = 'q'; location.hash = '#q'; return location.href; }); t('the same href', () => { location.href = '#q'; location.assign('#q'); return location.href + history.length; });
 document.location = '#two'; log(location.href); window.location = '#three'; log(location.hash); location = '#four'; log(document.location.hash); location.replace('#five'); log(location.hash, history.length);
 history.pushState({ s: 1 }, '', '?pushed'); log(location.search, location.hash, document.URL === location.href); history.replaceState(null, '', new URL('#six', location)); log(location.href); history.pushState(0, '', '//[/x') === 0;
@@ -36,4 +36,4 @@ history.pushState({ s: 1 }, '', '?pushed'); log(location.search, location.hash, 
 document.querySelector('script').location = 5; log(document.querySelector('script').location, location.hash);
 </script>
 <iframe srcdoc="<script>parent.framed = ['in a frame', location.ancestorOrigins.length, location.ancestorOrigins[0], location.origin, location.host + '|', location.protocol, location.pathname, document.location === location, location.href, JSON.stringify(location.ancestorOrigins)]</script>"></iframe>
-<script>setTimeout(() => { log(...framed); log('at the end', location.href, n); log('done'); }, 60);</script>
+<script>setTimeout(() => { log(...framed); for (const x of told) log(...x); log('at the end', location.href, n); log('done'); }, 60);</script>

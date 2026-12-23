@@ -1,0 +1,124 @@
+false true [object Selection] [] true 0 TypeError: Failed to construct 'Selection': Illegal constructor
+null 0 null 0 true 0 None none null 0
+IndexSizeError: Failed to execute 'getRangeAt' on 'Selection': 0 is not a valid index. TypeError: Failed to execute 'getRangeAt' on 'Selection': 1 argument required, but only 0 present. InvalidStateError: Failed to execute 'collapseToEnd' on 'Selection': there is no selection. InvalidStateError: Failed to execute 'collapseToStart' on 'Selection': there is no selection. undefined undefined false TypeError: Failed to execute 'containsNode' on 'Selection': parameter 1 is not of type 'Node'. undefined
+at first i [0,0,"forward"]
+at first e [0,0,"forward"]
+at first t [0,0,"forward"]
+at first n [null,null,null]
+at first p [0,0,"forward"]
+at first m [null,null,null]
+at first c [null,null,null]
+at first h [null,null,null]
+at first d [null,null,null]
+at first ro [0,0,"forward"]
+at first ds [0,0,"forward"]
+range i [1,3,"forward"]
+start i [2,3,"forward"]
+end i [1,1,"forward"]
+direction i [1,1,"backward"]
+null i [0,1,"backward"]
+select i [null,0,11,"forward"]
+range t [1,3,"forward"]
+start t [2,3,"forward"]
+end t [1,1,"forward"]
+direction t [1,1,"backward"]
+null t [0,1,"backward"]
+select t [null,0,7,"forward"]
+range n throws InvalidStateError: Failed to execute 'setSelectionRange' on 'HTMLInputElement': The input element's type ('number') does not support selection.
+start n throws InvalidStateError: Failed to set the 'selectionStart' property on 'HTMLInputElement': The input element's type ('number') does not support selection.
+end n throws InvalidStateError: Failed to set the 'selectionEnd' property on 'HTMLInputElement': The input element's type ('number') does not support selection.
+direction n throws InvalidStateError: Failed to set the 'selectionDirection' property on 'HTMLInputElement': The input element's type ('number') does not support selection.
+null n throws InvalidStateError: Failed to set the 'selectionStart' property on 'HTMLInputElement': The input element's type ('number') does not support selection.
+select n [null,null,null,null]
+range c throws InvalidStateError: Failed to execute 'setSelectionRange' on 'HTMLInputElement': The input element's type ('checkbox') does not support selection.
+start c throws InvalidStateError: Failed to set the 'selectionStart' property on 'HTMLInputElement': The input element's type ('checkbox') does not support selection.
+end c throws InvalidStateError: Failed to set the 'selectionEnd' property on 'HTMLInputElement': The input element's type ('checkbox') does not support selection.
+direction c throws InvalidStateError: Failed to set the 'selectionDirection' property on 'HTMLInputElement': The input element's type ('checkbox') does not support selection.
+null c throws InvalidStateError: Failed to set the 'selectionStart' property on 'HTMLInputElement': The input element's type ('checkbox') does not support selection.
+select c [null,null,null,null]
+range ro [1,3,"forward"]
+start ro [2,3,"forward"]
+end ro [1,1,"forward"]
+direction ro [1,1,"backward"]
+null ro [0,1,"backward"]
+select ro [null,0,5,"forward"]
+range ds [1,3,"forward"]
+start ds [2,3,"forward"]
+end ds [1,1,"forward"]
+direction ds [1,1,"backward"]
+null ds [0,1,"backward"]
+select ds [null,0,5,"forward"]
+i [] throws TypeError: Failed to execute 'setSelectionRange' on 'HTMLInputElement': 2 arguments required, but only 0 present.
+i [3] throws TypeError: Failed to execute 'setSelectionRange' on 'HTMLInputElement': 2 arguments required, but only 1 present.
+i [3,2] [2,2,"forward"]
+i [-1,2] [2,2,"forward"]
+i [4,100] [4,11,"forward"]
+i [100,200] [11,11,"forward"]
+i [2,5,"forward"] [2,5,"forward"]
+i [2,5,"backward"] [2,5,"backward"]
+i [2,5,"x"] [2,5,"forward"]
+i [2,5,"none"] [2,5,"forward"]
+i [3,3,"backward"] [3,3,"backward"]
+i [null,null] [0,0,"forward"]
+i [null,4] [0,4,"forward"]
+i [2,null] [0,0,"forward"]
+i ["2","6"] [2,6,"forward"]
+i [null,3] [0,3,"forward"]
+i [1.9,3.9] [1,3,"forward"]
+i [4294967297,5] [1,5,"forward"]
+start past end [8,8,"forward"]
+end before start [2,2,"backward"]
+end null [0,0,"forward"]
+value set the same [2,4,"backward"]
+value set another [11,11,"forward"]
+value set shorter [2,2,"forward"]
+value empty [0,0,"forward"]
+the attribute set [[0,0,"forward"],[0,0,"forward"]]
+defaultValue of a textarea [[0,0,"forward"],[0,0,"forward"]]
+type changed [null,null,null]
+setRangeText [] throws TypeError: Failed to execute 'setRangeText' on 'HTMLInputElement': 1 argument required, but only 0 present.
+setRangeText ["X"] ["heXorld",2,3,"forward"]
+setRangeText ["",1,3] ["hlo world",1,5,"forward"]
+setRangeText ["XYZ",1] throws TypeError: Failed to execute 'setRangeText' on 'HTMLInputElement': Overload resolution failed.
+setRangeText ["XYZ",0,1] ["XYZello world",4,9,"forward"]
+setRangeText ["XYZ",0,1,"select"] ["XYZello world",0,3,"forward"]
+setRangeText ["XYZ",0,1,"start"] ["XYZello world",0,0,"forward"]
+setRangeText ["XYZ",0,1,"end"] ["XYZello world",3,3,"forward"]
+setRangeText ["XYZ",0,1,"preserve"] ["XYZello world",4,9,"forward"]
+setRangeText ["XYZ",0,1,"q"] throws TypeError: Failed to execute 'setRangeText' on 'HTMLInputElement': The provided value 'q' is not a valid enum value of type SelectionMode.
+setRangeText ["XYZ",5,3] throws IndexSizeError: Failed to execute 'setRangeText' on 'HTMLInputElement': The provided start value (5) is larger than the provided end value (3).
+setRangeText ["XYZ",8,100] ["hello woXYZ",2,7,"forward"]
+setRangeText ["XYZ",100,200] ["hello worldXYZ",2,7,"forward"]
+setRangeText ["XYZ",3,5,"preserve"] ["helXYZ world",2,8,"forward"]
+setRangeText ["X",1,9,"preserve"] ["hXld",1,2,"forward"]
+setRangeText ["LONGER",1,9,"preserve"] ["hLONGERld",1,7,"forward"]
+setRangeText number throws InvalidStateError: Failed to execute 'setRangeText' on 'HTMLInputElement': The input element's type ('number') does not support selection.
+of a textarea ["one\n\nZ",4,6,"forward"]
+a pair [1,2,"forward"]
+true true 2 1 0
+a value with lines ["a\nb\nc\n",6,6,"forward","abc",3,3,"forward"]
+setRangeText with lines ["ax\ny\nc",1,6,"forward","axyc",4,4,"forward"]
+a copy [0,0,"forward"]
+reset [5,5,"forward",1,2,"forward"]
+select() ro at once 0
+  select ro true false true Event, selectionchange ro true false true Event
+select() again ro at once 0
+  
+a range ro at once 0
+  select ro true false true Event, selectionchange ro true false true Event
+the same range ro at once 0
+  
+a range, focused t at once 1
+  focus t false false true FocusEvent, select t true false true Event, selectionchange t true false true Event
+value t at once 0
+  selectionchange t true false true Event
+[3,3,"forward"]
+the same value t at once 0
+  
+select() of a checkbox c at once 1
+  focus c false false true FocusEvent
+setRangeText c at once 0
+  select i true false true Event, selectionchange i true false true Event
+two at once c at once 0
+  select i true false true Event, selectionchange i true false true Event
+done

@@ -1,0 +1,10 @@
+-- the events-target page's console, against Chromium's:
+the same 44 lines
+-- the events-path page's console, against Chromium's:
+the same 16 lines
+-- the events-exception page's console, against Chromium's:
+the same 32 lines
+-- the events-abort page's console, against Chromium's:
+the same 17 lines
+-- the events-net page's console, against Chromium's:
+the same 47 lines
