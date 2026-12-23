@@ -1576,7 +1576,7 @@ jv script_form_named(js_vm *vm, uint32_t form, uint32_t atom, int *handled) {
 
 /* ---- the members (src/script/idl/input.pl) ---- */
 
-/* what a form's members and a control's do with a FormData's entries: the name's, or all */
+/* a FormData's members, of the entries of a name */
 static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
     struct js_host *h = vm->host;
     vector<char> n, v;
@@ -1594,7 +1594,7 @@ static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
                     h->fds[i].vlen = (uint32_t)len(v);
                     append_range(h->ntext, data(v), len(v));
                     put = 1;
-                } else h->fds[i].live = 0;
+                } else { h->fds[i].live = 0; h->fd_walk_o = 0; }
             }
             if (put) return JV_UNDEF;
         }
@@ -1605,7 +1605,7 @@ static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
     for (size_t i = 0; i < len(h->fds); i++) {
         sh_fd e = h->fds[i];
         if (!e.live || e.owner != o || e.nlen != len(n) || memcmp(data(h->ntext) + e.noff, data(n), len(n)) != 0) continue;
-        if (m == FormData_delete) { h->fds[i].live = 0; continue; }
+        if (m == FormData_delete) { h->fds[i].live = 0; h->fd_walk_o = 0; continue; }
         if (m == FormData_has) return JV_TRUE;
         jv s = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
         if (m == FormData_get) return s;
@@ -1613,29 +1613,22 @@ static jv si_fd_one(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
     }
     return m == FormData_getAll ? jv_obj(all) : m == FormData_has ? JV_FALSE : m == FormData_get ? JV_NULL : JV_UNDEF;
 }
-static jv si_fd_all(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
+/* a FormData's i-th entry: the last one asked for is where a walk goes on from, unless an entry was taken out since */
+int script_input_pair(js_vm *vm, uint32_t o, uint32_t i, jv *k, jv *v) {
     struct js_host *h = vm->host;
-    if (m == FormData_forEach && !js_is_callable(vm, a0)) return idl_throw(vm, "parameter 1 is not of type 'Function'.");
-    uint32_t out = js_array_new(vm, 0);
-    for (size_t i = 0; i < len(h->fds); i++) {
-        sh_fd e = h->fds[i];
-        if (!e.live || e.owner != o) continue;
-        jv k = sh_str(vm, data(h->ntext) + e.noff, e.nlen);
-        jv val = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
-        if (m == FormData_keys) { js_array_push(vm, out, k); continue; }
-        if (m == FormData_values) { js_array_push(vm, out, val); continue; }
-        if (m == FormData_forEach) {
-            jv cargs[3] = { val, k, jv_obj(o) };
-            js_call(vm, a0, a1, cargs, 3);
-            if (vm->throwing) return JV_HOLE;
-            continue;
-        }
-        uint32_t pair = js_array_new(vm, 0);
-        js_array_push(vm, pair, k);
-        js_array_push(vm, pair, val);
-        js_array_push(vm, out, jv_obj(pair));
+    int on = h->fd_walk_o == o && h->fd_walk_i <= i;
+    uint32_t n = on ? h->fd_walk_i : 0;
+    for (size_t at = on ? h->fd_walk_at : 0; at < len(h->fds); at++) {
+        sh_fd e = h->fds[at];
+        if (!e.live || e.owner != o || n++ < i) continue;
+        h->fd_walk_o = o;
+        h->fd_walk_i = i;
+        h->fd_walk_at = (uint32_t)at;
+        *k = sh_str(vm, data(h->ntext) + e.noff, e.nlen);
+        *v = sh_str(vm, data(h->ntext) + e.voff, e.vlen);
+        return 1;
     }
-    return m == FormData_forEach ? JV_UNDEF : js_iter_of(vm, jv_obj(out));
+    return 0;
 }
 jv script_input_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
     (void)m;
@@ -1728,7 +1721,6 @@ jv script_input_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t 
     case Document_hasFocus: return JV_TRUE;
     case FormData_append: case FormData_set: case FormData_get: case FormData_getAll: case FormData_has: case FormData_delete:
         return si_fd_one(vm, m, o, a0, a1);
-    case FormData_entries: case FormData_keys: case FormData_values: case FormData_forEach: return si_fd_all(vm, m, o, a0, a1);
     /* a control's own check (HTML 4.10.20.3): a candidate that suffers from something fires its invalid event; reported,
        the control focused when no listener cancelled it */
     case Validity_checkValidity: case Validity_reportValidity: return script_control_validity(vm, x, m == Validity_reportValidity);

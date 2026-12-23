@@ -1959,27 +1959,6 @@ int script_nodes_delete(js_vm *vm, uint32_t o, uint32_t key, uint32_t i) {
     return 1;
 }
 
-/* ---- the objects of the units whose members are not in the table yet ---- */
-
-/* a property the unit answers of one of its objects, before the object's own: 1 and *v */
-int script_unlisted_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v) {
-    struct js_host *h = vm->host;
-    if (!h->ready) return 0;
-    uint32_t kind = idl_kind(vm->objs[o].c);
-    int handled = 0;
-    jv r = JV_UNDEF;
-    if (kind >= HK_RESPONSE && kind <= HK_XHR) r = script_fetch_get(vm, o, atom, &handled);
-    *v = r;
-    return handled && !vm->throwing;
-}
-int script_unlisted_put(js_vm *vm, uint32_t o, uint32_t atom, jv v, int *handled) {
-    uint32_t kind = idl_kind(vm->objs[o].c);
-    *handled = 0;
-    if (!vm->host->ready) return 1;
-    if (kind >= HK_RESPONSE && kind <= HK_XHR) return script_fetch_set(vm, o, atom, v, handled);
-    return 1;
-}
-
 /* the nodes in tree order under scope (scope itself not) that match: the first only
    when first is set */
 static void sh_query(js_vm *vm, uint32_t scope, const vector<char> *sel, int first, vector<uint32_t> *out) {
@@ -2514,36 +2493,6 @@ jv script_nodes_native(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t arg
     return JV_UNDEF;
 }
 
-/* ---- the natives of the units whose members are not in the table yet ---- */
-
-jv script_host_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, uint32_t argc, jv newt, int *handled) {
-    *handled = 1;
-    if (!vm->host->ready) { *handled = 0; return JV_UNDEF; }
-    if (id >= SH_FETCH_FIRST && id < SH_FETCH_END) return script_fetch_call(vm, id, callee, thisv, args, argc, newt, handled);
-    *handled = 0;
-    return JV_UNDEF;
-}
-
-/* the page's methods and interfaces made by hand, by those units */
-
-void sh_method(js_vm *vm, uint32_t o, const char *name, uint32_t id, uint32_t nargs) {
-    uint32_t a = js_atom_ascii(vm, name);
-    uint32_t f = js_native_new(vm, id, a, nargs);
-    js_define(vm, o, a, jv_obj(f), JS_SHAPE_HIDDEN);
-}
-/* a constructor of the page's interfaces (Node, Element ...): its prototype p */
-uint32_t sh_interface(js_vm *vm, const char *name, uint32_t id, uint32_t p) {
-    uint32_t a = js_atom_ascii(vm, name);
-    uint32_t f = js_native_new(vm, id, a, 0);
-    js_define(vm, f, A_PROTOTYPE, jv_obj(p), JS_SHAPE_PROTO);
-    js_define(vm, p, A_CONSTRUCTOR, jv_obj(f), JS_SHAPE_HIDDEN);
-    js_define(vm, vm->global, a, jv_obj(f), JS_SHAPE_HIDDEN);
-    /* an event interface's prototype names it to Object.prototype.toString, as WebIDL's do */
-    size_t n = strlen(name);
-    if (n >= 5 && strcmp(name + n - 5, "Event") == 0) js_define(vm, p, JS_SYM_KEY | JSYM_TO_STRING_TAG, sh_cstr(vm, name), JS_SHAPE_HIDDEN);
-    return f;
-}
-
 /* ---- location (HTML 7.2.4): the page's URL, its parts read when they are asked for ---- */
 
 /* its object, one a document (the window's and the document's member, both) */
@@ -2654,11 +2603,11 @@ void script_cssom_roots(js_vm *vm, vector<jv> *out);
 static void sh_roots(js_vm *vm, vector<jv> *out) {
     struct js_host *h = vm->host;
     if (!h) return;
-    for (uint32_t i = 0; i < SCRIPT_PROTOS; i++) if (h->protos[i]) push(*out, jv_obj(h->protos[i]));
     for (size_t i = 0; i < len(h->lists); i++) if (h->lists[i].obj) push(*out, jv_obj(h->lists[i].obj));
     for (size_t i = 0; i < len(h->idl_protos); i++) if (h->idl_protos[i]) push(*out, jv_obj(h->idl_protos[i]));
     for (size_t i = 0; i < len(h->idl_ctors); i++) if (h->idl_ctors[i]) push(*out, jv_obj(h->idl_ctors[i]));
     for (size_t i = 0; i < len(h->idl_pairs); i++) push(*out, jv_obj(h->idl_pairs[i]));
+    for (size_t i = 1; i < len(h->idl_walks); i += 2) push(*out, jv_obj(h->idl_walks[i]));
     if (h->task_fn) push(*out, jv_obj(h->task_fn));
     if (h->location) push(*out, jv_obj(h->location));
     for (size_t i = 0; i < len(vm->listeners); i++) {
@@ -2691,10 +2640,6 @@ static void sh_ready(js_vm *vm) {
        the host's calls (a script's run, a listener's, a timer's, an observer's, a microtask's, an upgrade's) passes
        what it made as arguments, or holds it among its roots */
     vm->gc_live_depth = 1;
-    /* the prototypes the units whose members are not in the table yet add theirs to */
-    static const uint32_t hp[] = { HP_NODE, HP_ELEMENT, HP_CHARDATA, HP_DOCUMENT, HP_SHADOWROOT, HP_EVENT, HP_NODELIST };
-    static const uint32_t ip[] = { IDL_Node, IDL_Element, IDL_CharacterData, IDL_Document, IDL_ShadowRoot, IDL_Event, IDL_NodeList };
-    for (size_t i = 0; i < sizeof hp / sizeof hp[0]; i++) h->protos[hp[i]] = idl_proto(vm, ip[i]);
     /* the window: the global object, the table's members put on it; the engine's performance its performance member's
        value, the viewport's size its innerWidth and innerHeight */
     uint32_t g = vm->global, pa = js_atom_ascii(vm, "performance"), pf = 0;
@@ -2708,7 +2653,6 @@ static void sh_ready(js_vm *vm) {
     sh_wrap(vm, 1);
     /* the host's task runner, and the units' own parts */
     h->task_fn = idl_native(vm, NATIVE_task, JV_UNDEF);
-    script_fetch_setup(vm);
     script_observe_setup(vm);
     script_custom_setup(vm);
     script_window_setup(vm);
