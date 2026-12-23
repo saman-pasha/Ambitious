@@ -1,0 +1,27 @@
+made: ,false,false,0,
+attribute: kind,,k,false
+connected: a,k,0,body,none
+its microtask: a 0
+made: ,false,false,0,
+connected: b,,0,x-e#a,none
+its microtask: b 0
+records so far: childList html +body - after head | childList body +x-e#a - after none | childList x-e#a +b - after none | childList b +"in a" - after none | childList x-e#a +" text " - after b | childList x-e#a +x-e#b - after " text " | childList body +script - after "\n" | childList script +"say('records so far', told);" - after none
+records: childList body +"\ntext " - after script | childList body +i - after "\ntext " | childList i +"i" - after none | childList body +" more\n" - after i | childList body +script - after " more\n" | childList script +"say('records', told); document.querySelector('i').remove(); document.currentScript.previousSibling.data = 'changed';" - after none
+in a table: childList body + -i after "\ntext " | characterData "changed" + - after none | childList body +"after\n" - after script | childList body +table#t - after "after\n" | childList table#t +tbody - after none | childList tbody +tr - after none | childList tr +td - after none | childList td +"1" - after none | childList body +b - after "after\n" | childList b +"bold" - after none | childList body +" stray2" - after b | childList tbody +script - after tr | childList script +"say('in a table', told); document.querySelector('#t').before('mine '); " - after none
+after the table: childList body +"mine " - after " stray2" | characterData "mine  stray3" + - after none | childList body +script - after "\n" | childList script +"say('after the table', told);" - after none
+made: c,true,true,0,[object HTMLScriptElement]
+attribute: kind,,written,true
+connected: c,written,0,div#open,none
+emptied: x-e#c
+its microtask: c 0
+made: ,false,false,0,
+connected: d,,0,div#open,none
+its microtask: d 0
+made: ,false,false,0,
+connected: e,,0,body,none
+its microtask: e 0
+disconnected: e
+made: ,false,false,0,
+formatting: <p id="p"><b>one</b></p> <p><b>two</b>three<script>say('formatting', () => document.querySelector('#p').outerHTML + ' ' + document.querySelector('#p').nextSibling.outerHTML);</script></p>
+done: 23
+d: open 2

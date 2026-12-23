@@ -1,0 +1,123 @@
+RangeError: mine
+TypeError: Failed to construct 'HTMLElement': Illegal constructor
+x-attr attribute k null 1 null false
+x-sees false 0 false null
+x-sees microtask false
+x-sees attribute k null in null false
+x-sees attribute l null  null false
+x-sees in <x-sees id="s1" k="in" l=""></x-sees> 0
+x-sees its microtask 0
+x-shadow attribute k null 2 null false
+x-shadow in <x-shadow id="h1" k="2"></x-shadow> 0
+x-shadow its microtask 0
+item made false false
+item attribute is null x-item null
+item attribute k null v null
+item in <li id="i1" is="x-item" k="v"></li>
+a1 <x-attr id="a1" l="2">a</x-attr> true false
+c1 <x-child id="c1" k="1">b</x-child> true false
+p1 <x-parent id="p1">c</x-parent> true false
+t1 <x-throw id="t1" k="1"><b>kept</b></x-throw> true false
+o1 <x-other id="o1">o</x-other> true false
+q1 <x-plain id="q1"></x-plain> true false
+s1 <x-sees id="s1" k="in" l=""><i>x</i></x-sees> false true
+h1 <x-shadow id="h1" k="2">light</x-shadow> false true
+i1 <li id="i1" is="x-item" k="v">1</li> false true
+x-up2 attribute k null in null true
+x-up2 in <x-up2 k="in"></x-up2> 0
+x-up1 attribute k null 1 null true
+x-up1 attribute l null 2 null true
+x-up1 in <x-up1 k="changed by the constructor" xlink:href="3" own="1"><x-up2 k="in"></x-up2></x-up1> 1
+x-up1 attribute k changed by the constructor 2 null true
+x-up1 attribute k 2 2 null true
+x-up1 attribute k 2 null null true
+x-up1 attribute l null  null true
+-- moved
+x-up1 out
+x-up1 in <x-up1 xlink:href="3" own="1" l=""><x-up2 k="in"></x-up2></x-up1> 1
+x-up2 out
+x-up2 in <x-up2 k="in"></x-up2> 0
+-- removed
+x-up1 out
+x-up2 out
+x-up1 attribute k null out null false
+x-up1 in <x-up1 xlink:href="3" own="1" l="" k="out"><x-up2 k="in"></x-up2></x-up1> 1
+x-up2 in <x-up2 k="in"></x-up2> 0
+-- replaced
+x-up1 out
+x-up2 out
+-- innerHTML
+x-up1 attribute k null a null true
+x-up1 in <x-up1 k="changed by the constructor" own="1"><x-up2 k="b"></x-up2></x-up1> 1
+x-up2 attribute k null b null true
+x-up2 in <x-up2 k="b"></x-up2> 0
+<x-throw k="1">t</x-throw> false
+x-up1 out
+x-up2 out
+-- upgrade
+undefined
+x-late attribute k null 1 null false
+function
+x-up2 its microtask 0
+x-up1 its microtask 1
+x-up1 its microtask 1
+x-up2 its microtask 0
+x-up1 its microtask 1
+x-up2 its microtask 0
+x-up1 its microtask 1
+x-up2 its microtask 0
+a in
+b made
+b v null 0
+b in 1
+child function hi 1 0
+b v 0 5
+after set 5
+a out
+b out 1
+after remove
+b made
+b in 2
+-- 1
+b made
+b v null s
+in the constructor function
+-- 2
+c in hi undefined s
+b in 3
+-- 3
+b out 2
+b out 3
+-- 4
+b made
+b v null s
+in the constructor function
+b made
+c in hi undefined s
+b in 3
+b in 
+-- 5
+b out 3
+b in 3
+b out 
+c in hi 1 s
+-- 6
+b out 3
+b in 3
+c in hi 1 s
+-- 7
+b made
+b v null s
+in the constructor function
+c in hi undefined s
+b in 3
+-- 8
+b v s null
+-- 9
+error: NotSupportedError: The result must not have attributes
+error: NotSupportedError: The result must not have children
+error: NotSupportedError: The result must not have a parent
+error: RangeError: mine
+error: NotSupportedError: The result must have the same localName
+error: TypeError: The result must implement HTMLElement interface
+error: RangeError: mine

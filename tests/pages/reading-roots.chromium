@@ -1,0 +1,74 @@
+rec HTML  BODY
+rec BODY  #text
+rec BODY  DIV#h1
+rec DIV h1 #text
+rec DIV h1 B#b1
+rec B b1 #text
+rec BODY  #text
+rec BODY  SCRIPT
+rec SCRIPT  #text
+h1 true P SLOT#s1 2
+rec BODY  #text
+rec BODY  DIV#h2
+in the root null 2 0
+rec DIV h2 B#b2
+rec B b2 #text
+rec DIV h2 SCRIPT
+rec SCRIPT  #text
+in the light h2 3
+rec BODY  #text
+A made  false 0 false
+A in a1 false 
+rec BODY  X-A#a1
+rec X-A a1 U#u1
+rec BODY  #text
+A made  false 0 false
+A in b1x true 
+rec BODY  X-B#b1x
+A second declarative shadow root cannot be created on a host.
+rec X-B b1x TEMPLATE#t1
+own slotchange 1
+rec X-B b1x U#u2
+rec BODY  #text
+rec BODY  SCRIPT
+rec SCRIPT  #text
+own slotchange 2
+a1 <slot id="sa"></slot> | <u id="u1"></u>
+b1x <slot id="own"></slot> | <template shadowrootmode="open" class="t" id="t1" shadowrootclonable=""><slot id="sb"></slot><script>say('never')</script><x-a id="inner"></x-a></template><u id="u2"></u>
+NotSupportedError: Failed to execute 'attachShadow' on 'Element': The requested mode does not match the existing declarative shadow root's mode
+attached true [] open,0,named,false
+NotSupportedError: Failed to execute 'attachShadow' on 'Element': Shadow root cannot be created on a host which already hosts a shadow tree.
+s1 slotchange 0
+microtask
+A second declarative shadow root cannot be created on a host.
+This element does not support attachShadow
+h1 [] | text <b id="b1">light</b>
+h2 [<slot id="s2">fallback</slot><script>say('in the root', document.currentScript, $('h2').shadowRoot.childNodes.length, $('h2').childNodes.length)</script><i id="after"></i>] | <b id="b2">light</b><script>say('in the light', document.currentScript.parentNode.id, $('h2').shadowRoot.childNodes.length)</script>
+h3 [<slot id="s3"></slot>] | 
+h4 [one] | <template shadowrootmode="open" id="two">two</template>
+h5 none | <template shadowrootmode="open" id="ta">none</template>
+inline true 3 1
+external in a declared root true
+inner made false
+inner in i1 0
+two deep 1
+light true 578 3
+clicked p click
+[<p id="p" onclick="say('clicked', this.id, event.type)">p</p> <script>say('inline', document.currentScript === null, $('d').shadowRoot.childNodes.length, $('d').childNodes.length); document.write('<i>written</i>');</script><i>written</i> <script src="data:text/javascript,say('external in a declared root', document.currentScript === null)"></script><script defer="" src="data:text/javascript,say('deferred there', document.currentScript === null)"></script><script type="module">say('module', document.currentScript);</script> <x-inner id="i1">i</x-inner><section></section> ]
+put in by a script true
+in a root true true
+-- before [declared <b>u</b>]
+up made v1 [declared <b>u</b>] declared <b>u</b> open
+the same true 0
+up in [new]
+up made v2 none closed closed
+the same true 0
+up in none
+up made v3 none null null
+the same false 0
+up in [new]
+A made a1 false 1 false
+-- a clone none <x-a id="a1"><u id="u1"></u></x-a>
+deferred there true
+module null
+load

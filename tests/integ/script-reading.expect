@@ -1,0 +1,12 @@
+-- the reading page's console, against Chromium's:
+the same 22 lines
+-- the reading-steps page's console, against Chromium's:
+the same 27 lines
+-- the reading-roots page's console, against Chromium's:
+the same 74 lines
+-- the reading-elements page's console, against Chromium's:
+the same 123 lines
+-- the page's facts at rest: what came into the element a script emptied, the one a script took out, the list it renamed:
+E = n(1,82,0), Cs = [n(1,87,0)], C = n(1,87,0), I = afterwards
+no
+E = n(1,60,0), Cs = [n(1,63,0),n(1,67,0),n(1,69,0)], N = 3

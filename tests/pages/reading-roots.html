@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset=utf-8><title>Shadow roots the markup declares, as the parser comes to them</title>
+<script>
+const say = (...a) => console.log(...a);
+const $ = (id) => document.getElementById(id);
+const names = (el) => [...el.childNodes].map(n => n.nodeName + (n.id ? '#' + n.id : '')).join(' ');
+const root = (e) => e.shadowRoot ? '[' + e.shadowRoot.innerHTML.replace(/\s+/g, ' ') + ']' : 'none';
+const attach = (e, o) => { try { const had = e.shadowRoot, r = e.attachShadow(o); return 'attached ' + (had === r) + ' [' + r.innerHTML + '] ' + [r.mode, r.childNodes.length, r.slotAssignment, r.clonable]; } catch (x) { return x.name + ': ' + x.message; } };
+addEventListener('slotchange', e => say('window slotchange', e.target.id, e.target.assignedNodes().length), true);
+class A extends HTMLElement {
+  constructor() { super(); say('A made', this.id, !!this.shadowRoot, this.childNodes.length, this.isConnected);
+    if (this.constructor.own) { const r = this.attachShadow({ mode: 'open' }); r.innerHTML = '<slot id=own></slot>'; r.firstChild.addEventListener('slotchange', e => say('own slotchange', e.target.assignedNodes().length)); } }
+  connectedCallback() { say('A in', this.id, !!this.shadowRoot, names(this)); } }
+class B extends A { static own = true; }
+class Inner extends HTMLElement { constructor() { super(); say('inner made', this.isConnected); } connectedCallback() { say('inner in', this.id, this.childNodes.length); } }
+customElements.define('x-a', A); customElements.define('x-b', B); customElements.define('x-inner', Inner);
+const mo = new MutationObserver(l => { for (const r of l) say('rec', r.target.nodeName, r.target.id, [...r.addedNodes].map(n => n.nodeName + (n.id ? '#' + n.id : '')).join(' ')); }); mo.observe(document, { childList: true, subtree: true });
+</script></head><body>
+<div id=h1><template shadowrootmode=open><p>in</p><slot id=s1></slot></template>text <b id=b1>light</b></div>
+<script>
+{ const r = $('h1').shadowRoot; say('h1', !!r, r && names(r), r && r.getElementById('s1').assignedNodes().length);
+  r.getElementById('s1').addEventListener('slotchange', e => say('s1 slotchange', e.target.assignedNodes().length)); }
+</script>
+<div id=h2><template shadowrootmode=open><slot id=s2>fallback</slot><script>say('in the root', document.currentScript, $('h2').shadowRoot.childNodes.length, $('h2').childNodes.length)</script><i id=after></i></template><b id=b2>light</b><script>say('in the light', document.currentScript.parentNode.id, $('h2').shadowRoot.childNodes.length)</script></div>
+<x-a id=a1><template shadowrootmode=open><slot id=sa></slot></template><u id=u1></u></x-a>
+<x-b id=b1x class=k><template shadowrootmode=open class=t id=t1 shadowrootclonable><slot id=sb></slot><script>say('never')</script><x-a id=inner></x-a></template><u id=u2></u></x-b>
+<script>
+for (const id of ['a1', 'b1x']) { const e = $(id); say(id, e.shadowRoot && e.shadowRoot.innerHTML, '|', e.innerHTML); }
+say(attach($('h1'), { mode: 'closed' })); say(attach($('h1'), { mode: 'open', slotAssignment: 'manual', clonable: true })); say(attach($('h1'), { mode: 'open' }));
+queueMicrotask(() => say('microtask'));
+mo.takeRecords(); mo.disconnect();
+</script>
+<div id=h3><template shadowrootmode=open><slot id=s3></slot></template></div>
+<div id=h4><template shadowrootmode=open>one</template><template shadowrootmode=open id=two>two</template></div>
+<a id=h5><template shadowrootmode=open id=ta>none</template></a>
+<script>for (const id of ['h1', 'h2', 'h3', 'h4', 'h5']) { const e = $(id); say(id, root(e), '|', e.innerHTML); }</script>
+<div id=d><b>light first</b><template shadowrootmode=open><p id=p onclick="say('clicked', this.id, event.type)">p</p>
+<script>say('inline', document.currentScript === null, $('d').shadowRoot.childNodes.length, $('d').childNodes.length); document.write('<i>written</i>');</script>
+<script src="data:text/javascript,say('external in a declared root', document.currentScript === null)"></script><script defer src="data:text/javascript,say('deferred there', document.currentScript === null)"></script><script type=module>say('module', document.currentScript);</script>
+<x-inner id=i1>i</x-inner><section><template shadowrootmode=open><script>say('two deep', $('d').shadowRoot.querySelector('section').shadowRoot.childNodes.length);</script>in</template></section>
+</template>then light<script>say('light', document.currentScript !== null, root($('d')).length, $('d').childNodes.length);</script></div>
+<template><script>say('never');</script><div><template shadowrootmode=open><script>say('never either');</script></template></div></template>
+<script>{ const r = $('d').shadowRoot; r.querySelector('#p').click(); say(root($('d'))); const s = document.createElement('script'); s.textContent = "say('put in by a script', document.currentScript === null)"; r.append(s);
+const o = document.createElement('div'); document.body.append(o); const q = o.attachShadow({ mode: 'open' }); const t = document.createElement('script'); t.textContent = "say('in a root', document.currentScript === null, !document.querySelector('#p'))"; q.append(t); }</script>
+<x-up id=v1 k=1><template shadowrootmode=open>declared <b>u</b></template>light</x-up><x-up id=v2><template shadowrootmode=closed>closed</template>light</x-up><x-up id=v3>none</x-up>
+<script>
+say('-- before', root($('v1')));
+class Up extends HTMLElement { constructor() { super(); const i = this.attachInternals(); say('up made', this.id, root(this), i.shadowRoot && i.shadowRoot.innerHTML, i.shadowRoot && i.shadowRoot.mode); const r = i.shadowRoot; try { const s = this.attachShadow({ mode: this.id === 'v2' ? 'closed' : 'open' }); say('the same', r === s, s.childNodes.length); s.innerHTML = 'new'; } catch (e) { say(e.name, e.message); } } connectedCallback() { say('up in', root(this)); } }
+customElements.define('x-up', Up);
+const c = $('a1').cloneNode(true); say('-- a clone', root(c), c.outerHTML);
+addEventListener('load', () => say('load'));
+</script></body></html>

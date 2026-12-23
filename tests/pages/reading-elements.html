@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset=utf-8><title>Custom elements the parser makes: results, failures, reactions</title>
+<script>
+const say = (...a) => console.log(...a);
+const attempt = (f) => { try { f(); } catch (e) { say(e.name + ': ' + e.message); } };
+const def = (n, f, o = {}) => { const C = class extends HTMLElement { constructor() { super(); const r = f && f.call(this, C); if (r) return r; } }; Object.assign(C.prototype, o); if (o.attributeChangedCallback) C.observedAttributes = ['k', 'l', 'href', 'own']; customElements.define(n, C); return C; };
+const told = (n) => ({ connectedCallback() { say(n, 'in', this.outerHTML, this.childNodes.length); Promise.resolve().then(() => say(n, 'its microtask', this.childNodes.length)); }, disconnectedCallback() { say(n, 'out'); }, attributeChangedCallback(...a) { say(n, 'attribute', ...a, this.isConnected); } });
+const of = (e) => e.outerHTML + ' ' + (e instanceof HTMLUnknownElement) + ' ' + (Object.getPrototypeOf(e) === (customElements.get(e.getAttribute('is') || e.localName) || 0).prototype);
+def('x-attr', function () { this.setAttribute('k', 1); }, told('x-attr'));
+def('x-child', function () { this.append('c'); });
+def('x-parent', function () { document.createElement('div').append(this); });
+def('x-throw', function () { throw new RangeError('mine'); });
+def('x-other', function () { return document.createElement('div'); });
+def('x-plain', function () { return {}; });
+def('x-sees', function () { say('x-sees', this.hasAttribute('k'), this.childNodes.length, this.isConnected, document.currentScript); queueMicrotask(() => say('x-sees microtask', this.isConnected)); }, told('x-sees'));
+def('x-shadow', function () { this.attachShadow({ mode: 'open' }).innerHTML = '<slot></slot>!'; }, told('x-shadow'));
+class Item extends HTMLLIElement { constructor() { super(); say('item made', this.isConnected, this.hasAttribute('k')); } connectedCallback() { say('item in', this.outerHTML); } attributeChangedCallback(...a) { say('item attribute', ...a); } static observedAttributes = ['k', 'is']; }
+customElements.define('x-item', Item, { extends: 'li' });
+attempt(() => new (customElements.get('x-throw'))()); attempt(() => new HTMLElement());
+</script></head><body>
+<x-attr id=a1 l=2>a</x-attr><x-child id=c1 k=1>b</x-child><x-parent id=p1>c</x-parent><x-throw id=t1 k=1><b>kept</b></x-throw><x-other id=o1>o</x-other><x-plain id=q1></x-plain>
+<x-sees id=s1 k=in l><i>x</i></x-sees><x-shadow id=h1 k=2>light</x-shadow>
+<ul><li id=i1 is=x-item k=v>1</li><li is=x-none>2</li></ul><svg><x-sees k=no></x-sees></svg>
+<script>for (const id of ['a1', 'c1', 'p1', 't1', 'o1', 'q1', 's1', 'h1', 'i1']) say(id, of(document.getElementById(id)));</script>
+<x-up1 k=1 l=2 xlink:href=3><x-up2 k=in></x-up2></x-up1>
+<script>
+def('x-up2', null, told('x-up2'));
+def('x-up1', function () { this.setAttribute('k', 'changed by the constructor'); this.setAttribute('own', 1); this.removeAttribute('l'); }, told('x-up1'));
+const u = document.querySelector('x-up1'); u.setAttribute('k', 2); u.setAttribute('k', 2); u.removeAttribute('k'); u.toggleAttribute('l');
+say('-- moved'); const w = document.createElement('div'); document.body.append(w); w.append(u); say('-- removed'); u.remove(); u.setAttribute('k', 'out'); document.body.append(u);
+say('-- replaced'); u.replaceWith('gone'); say('-- innerHTML'); w.innerHTML = '<x-up1 k=a><x-up2 k=b></x-up2></x-up1><x-throw k=1>t</x-throw>'; const t = w.lastChild; say(t.outerHTML, t instanceof HTMLUnknownElement); w.innerHTML = '';
+say('-- upgrade'); const d = document.createElement('div'); d.innerHTML = '<x-late k=1></x-late>'; def('x-late', null, told('x-late')); say(typeof d.firstChild.connectedCallback); customElements.upgrade(d); say(typeof d.firstChild.connectedCallback);
+</script>
+<script>
+customElements.define('x-b', class extends HTMLElement {
+  static get observedAttributes() { return ['v']; }
+  constructor() { super(); this.items = []; say('b made'); }
+  connectedCallback() { say('b in', this.id); this.set = 1; }
+  disconnectedCallback() { say('b out', this.id); }
+  attributeChangedCallback(n, a, b) { say('b', n, a, b); this.v = b; }
+  hi() { return 'hi ' + this.set + ' ' + this.v; } });
+customElements.define('x-a', class extends HTMLElement {
+  connectedCallback() {
+    say('a in'); this.innerHTML = '<x-b id=1 v=0></x-b>'; const b = this.firstChild; say('child', typeof b.hi, b.hi && b.hi());
+    b.setAttribute('v', 5); say('after set', b.v); this.remove(); say('after remove'); }
+  disconnectedCallback() { say('a out'); } });
+document.addEventListener('DOMContentLoaded', () => {
+  const d = document.createElement('div'); document.body.append(d);
+  d.innerHTML = '<x-a></x-a><x-b id=2></x-b>'; say('-- 1');
+  class C extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<x-b id=3 v=s></x-b>'; say('in the constructor', typeof this.shadowRoot.firstChild.hi); } connectedCallback() { say('c in', this.shadowRoot.firstChild.hi()); } }
+  customElements.define('x-c', C); const c = document.createElement('x-c'); say('-- 2'); d.append(c); say('-- 3'); d.textContent = ''; say('-- 4');
+  const e = new C(); d.append(e, 'text', document.createElement('x-b')); say('-- 5'); d.replaceChildren(e); say('-- 6');
+  d.append(e); say('-- 7'); d.prepend(e.cloneNode(true)); say('-- 8');
+  const p = d.lastChild; p.setAttribute('v', 1); p.shadowRoot.firstChild.toggleAttribute('v'); p.shadowRoot.firstChild.v = 1; say('-- 9');
+});
+</script></body></html>

@@ -2255,6 +2255,35 @@ be built side by side and merged without touching each other's.
   not parse the 1,384 node refuses, and its 3,962 that must all parse; every kind of recursion to its RangeError and
   chains of 200,000 proxies, prototypes, bound functions and nested arrays, under stack limits from 1 MB up, with no
   crash. The cost: `docs/performance.md`.
+- **12bw A script sees the page as far as the parser has read it** (`src/script/parse.c`, new; `src/script/custom.c`,
+  whose reactions are new). 67% of page loads have a script the parser stops for, 31% one in the page's own text. Until
+  now every one of them found the whole page: an element below the script, a `document.body` in the head, a last child
+  that was not the script, a `MutationObserver` that never saw the page come. How it is done:
+
+  - the page is parsed whole first, as before, for a page without such a script (and the loader) loses nothing by it.
+    The DOM's log says what the parser did from the first `<script>` on; before that script runs, the parser's later
+    steps are taken back, last first (`script_rewind`), and each is made again when its time comes (`script_arrive`):
+    an element comes with the attributes it had, text grows as it grew, a misnested element is moved when the parser
+    moved it, what is fostered out of a table goes before it. What scripts did meanwhile stands: a parent taken out
+    of the page still gets its children, an emptied one goes on being filled, a place that is gone is the parent's end;
+  - microtasks and observers run between two scripts as in Chromium, `DOMContentLoaded`, deferred and module scripts
+    after the last step; `document.write` puts its markup where the parser stands; the styles and boxes a script asks
+    for are those of what is there;
+  - **the elements a class makes** (`customElements.define` 21%): one the parser comes to is made there, its constructor
+    first, with no attributes, no children and no parent, then its attributes told, then its insertion, its children
+    after that. Each element has a queue of its own, run at the end of the operation that owes the reaction, inside a
+    reaction too; an attribute is told as it was when it changed; a constructor that throws, returns another object or
+    leaves attributes or children leaves an unknown element and its error, each in Chromium's words;
+  - **shadow roots the markup declares** are there when the parser comes to their `<template>`: scripts in them run,
+    with no `document.currentScript`, handlers and modules too; `attachShadow` on one gives it back emptied, in an
+    element's constructor too; a second one, or one on an element that takes none, stays a template and the console
+    says so.
+
+  Gate: `tests/integ/script-reading.sh`, 246 lines of four pages' consoles, each Chromium's. Cost: a page of 160,000
+  nodes with one script at its top 0.45 s before and 0.48 s, with 300 scripts 0.44 s and 0.48 s, and 34 MB more for
+  the steps. A script that asks for a box now has the page it stands in laid out, where the whole page was laid out
+  once for all of them: 100 scripts that each ask, in a page that grows to 40,000 nodes, 0.30 s before and 6.0 s
+  (Chromium 0.6 s): laying out what changed alone is to come. What is left: `docs/limitations.md`, and **12bx**, below.
 - **Where unfinished work is.** A finished item goes to `main` at once. What is still being built is copied to
   the branch `claude/lucid-keller-u34ns3` every ten minutes while work goes on, each package's commits and what
   is not committed yet, with the packages' briefs: its `README.md` lists them and says how to take one up again.
@@ -2273,12 +2302,9 @@ be built side by side and merged without touching each other's.
   12at's first item (how: the head of `src/script/idl.h`).
 
   What scripts use, in this order:
-  - **12bw a script sees the page as far as the parser has read it** (being built): 67% of page loads have a script
-    the parser stops for, 31% one in the page's own text. Today every script finds the whole page there (an element
-    below the script, `document.body` in the head, a `MutationObserver` that never sees the page come). With it the
-    custom elements the parser makes (`customElements.define` 21%): their constructors run before the element has
-    attributes, children or a parent, and every reaction waits in its element's own queue. Then **12bx**: what
-    `document.write` writes goes through the page's own parser, a written external script holds it back;
+  - **12bx what a script writes** (next after 12bw, above): what `document.write` writes goes through the page's own
+    parser, so that an element it leaves open holds what comes after it, and a written external script holds the page
+    back until it has run;
   - **12bv names** (next, on the same branch): elements as names of the window (`<div id=menu>`: `menu`, 10.4%) and of
     the document (3.8%), `getElementById` by an index, the console's nineteen missing methods (each call throws now);
   - **12bo apps drawn in the browser, and a page's text** (being built, for an agent

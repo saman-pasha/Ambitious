@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset=utf-8><title>The parser's steps, seen by observers and custom elements</title>
+<script>
+const say = (n, f) => { try { console.log(n + ':', f()); } catch (e) { console.log(n + ':', e.name + ': ' + e.message); } };
+const nm = (n) => n ? n.nodeType === 1 ? n.localName + (n.id ? '#' + n.id : '') : n.nodeType === 3 ? JSON.stringify(n.data) : n.nodeName : 'none';
+const seen = [];
+const mo = new MutationObserver((rs) => { for (const r of rs) if (!/^"\\n+"$/.test([...r.addedNodes].map(nm).join())) seen.push(r.type + ' ' + nm(r.target) + ' +' + [...r.addedNodes].map(nm) + ' -' + [...r.removedNodes].map(nm) + ' after ' + nm(r.previousSibling)); });
+mo.observe(document, { childList: true, subtree: true, characterData: true, characterDataOldValue: true });
+const told = () => seen.splice(0).join(' | ');
+class E extends HTMLElement {
+  constructor() { super(); say('made', () => [this.id, this.hasAttribute('kind'), this.isConnected, this.childNodes.length, document.currentScript].join()); }
+  connectedCallback() { say('connected', () => [this.id, this.getAttribute('kind'), this.childNodes.length, nm(this.parentNode), nm(this.nextSibling)].join()); Promise.resolve().then(() => say('its microtask', () => this.id + ' ' + this.childNodes.length)); }
+  disconnectedCallback() { say('disconnected', () => this.id); }
+  static get observedAttributes() { return ['kind']; }
+  attributeChangedCallback(n, o, v) { say('attribute', () => [n, o, v, this.isConnected].join()); }
+}
+customElements.define('x-e', E);
+</script>
+</head><body><x-e id=a kind=k><b>in a</b> text <x-e id=b></x-e></x-e>
+<script>say('records so far', told);</script>
+text <i>i</i> more
+<script>say('records', told); document.querySelector('i').remove(); document.currentScript.previousSibling.data = 'changed';</script>after
+<table id=t><tr><td>1</td></tr><b>bold</b> stray2<script>say('in a table', told); document.querySelector('#t').before('mine '); </script> stray3</table>
+<script>say('after the table', told);</script>
+<div id=open><script>document.querySelector('#open').innerHTML = '<x-e id=c kind=written></x-e>'; say('emptied', () => nm(document.querySelector('#open').lastChild));</script><x-e id=d></x-e></div>
+<x-e id=e>1<script>document.querySelector('#e').remove();</script><x-e id=f></x-e></x-e>
+<p id=p><b>one<p>two</b>three<script>say('formatting', () => document.querySelector('#p').outerHTML + ' ' + document.querySelector('#p').nextSibling.outerHTML);</script>four
+<script>mo.takeRecords(); mo.disconnect(); say('done', () => seen.length);</script>
+<script>say('d', () => document.querySelector('#d').parentNode.id + ' ' + document.querySelector('#open').childNodes.length);</script>
+</body></html>

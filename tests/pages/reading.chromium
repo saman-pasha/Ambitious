@@ -1,0 +1,22 @@
+head: ,true,1,1,loading
+tree: !<html><head><meta></><title></><style></><script></></></>
+second: 2,true,3
+body: !-- a comment --<p#one>"one"</><script#s3></>
+styles: rgb(0, 0, 255) rgb(0, 255, 0)
+heights: s3 true
+inside: !-- a comment --<p#one>"one"</><hr></><script#s3></><div#added></><p#two>"two"<b>"bold"<script></></></>
+in a cell: <tbody><tr#r1><td>"1"<script></></></></> 1
+foster: "<b>"bold"<script></>"appended after"<i>"i"</></>"end"</><div#fostered>"f"</><table#t><tbody><tr#r1><td>"1"<script></></><td#c2>"2"</></><tr#r2><td>"3"</></><script></></></>
+list: 2 <li>"1"</><li>"2"<script></></>
+gone: null null
+emptied: 
+then: null true <p#afterwards>"y"</> <li>"2"<script></></><li>"3"</><li>"4"</>
+select: 2
+form: 1 1
+microtask: true
+selector: true,3,14,
+end: script></><script></><script></><p#last>"last"</><script></>
+defer: trueinteractive
+module: trueinteractive
+loaded: !-- a comment --<p#one>"one"</><hr></><script#s3></><div#added></><p#two>"two"<b>"bold"<script></>"appended after"<i>"i"</></>"end"</><div#fostered>"f"</><table#t><tbody><tr#r1><td>"1"<script></></><td#c2>"2"</></><tr#r2><td>"3"</></><script></><tr#r3></></></><ul#renamed><li>"2"<script></></><li>"3"</><li>"4"</></><div#emptied><p#afterwards>"y"</></><script></><select#sel><option>"1"</><option>"2"</></><script></><form#f><input></><script></><input></></><script></><script></><script></><script></><p#last>"last"</><script></><p#reallylast></> 2 2
+load true

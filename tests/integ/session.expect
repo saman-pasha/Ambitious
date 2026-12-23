@@ -9,14 +9,14 @@ L = n(1,23,0), T = cherry
 amb_diag(unused_rule, ru(1,214,0), 'the rule li.sale matches no element (at rest: no hover, focus or other state)').
 amb_diag(click_not_focusable, n(1,34,0), 'the <div> \'Clear\' has a click listener but takes no focus: a keyboard cannot use it (a button, or tabindex and a key listener)').
 > click #more
-clicked <button id="more" type="button">; the document is at revision 102
+clicked <button id="more" type="button">; the document is at revision 108
 > query dom_element(L, li), dom_text_content(L, T)
 L = n(1,21,0), T = banana
 L = n(1,23,0), T = cherry
 L = n(1,40,0), T = 'sale 1'
 L = n(1,42,0), T = 'first 1'
 > click #more
-clicked <button id="more" type="button">; the document is at revision 118
+clicked <button id="more" type="button">; the document is at revision 124
 > echo -- after the clicks
 -- after the clicks
 > query dom_element(L, li), dom_text_content(L, T)
@@ -89,7 +89,7 @@ dom_text(n(1,45,0),'first 2')   [fact]
 > advise
 amb_diag(click_not_focusable, n(1,34,0), 'the <div> \'Clear\' has a click listener but takes no focus: a keyboard cannot use it (a button, or tabindex and a key listener)').
 > check
-ok: dom snapshot of document 1 at revision 118
+ok: dom snapshot of document 1 at revision 124
 ok: html snapshot of document 1 at revision 0
 ok: css snapshot of document 1 at revision 3
 ok: layout snapshot of document 1 at revision 1
