@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>the bevelled borders of tables</title>
+<!-- CSS Backgrounds 3, 4.2 and CSS 2.1, 17.6: inset, outset, groove and ridge on tables and their parts take their two shades of the border's own colour, on every other box of light gray where the colour is the text's (currentcolor); in collapsed borders inset is drawn as ridge, outset as groove; the attributes' borders (src/css/tableattr.h; PLAN.md 12be) -->
+<style>
+body { margin: 6px; font: 10px/12px monospace; background: #fff }
+.s { float: left; width: 90px; height: 66px }
+table { margin: 0 } .c { border-collapse: collapse } td, th { padding: 6px 12px } b { display: block; width: 40px; height: 14px }
+caption { height: 12px }
+</style></head><body>
+<!-- the table's own borders, by its attributes -->
+<div class="s" id="a1"><table border="8"><tr><td></td></tr></table></div>
+<div class="s" id="a2"><table border="8" style="color: red"><tr><td></td></tr></table></div>
+<div class="s" id="a3"><table border="8" style="border-color: black"><tr><td></td></tr></table></div>
+<div class="s" id="a4"><table border="8" bordercolor="blue"><tr><td></td></tr></table></div>
+<div class="s" id="a5"><table border="4" rules="all"><tr><td></td><td></td></tr><tr><td></td><td></td></tr></table></div>
+<div class="s" id="a6"><table border="4" rules="groups"><tr><td></td><td></td></tr><tbody><tr><td></td><td></td></tr></table></div>
+<div class="s" id="a7"><table border="5" frame="hsides"><tr><td></td><td></td></tr></table></div>
+<div class="s" id="a8"><table frame="box" cellpadding="9"><tr><td></td><td></td></tr></table></div>
+<!-- each part by its style -->
+<div class="s" id="b1"><table style="border: 8px outset"><tr><td style="border: 8px inset"></td></tr></table></div>
+<div class="s" id="b2"><table><tr><td style="border: 8px groove"></td></tr></table></div>
+<div class="s" id="b3"><table style="border: 8px ridge #111"><tr><td></td></tr></table></div>
+<div class="s" id="b4"><table><caption style="border: 8px inset"></caption><tr><td style="border: 6px outset; color: green"></td></tr></table></div>
+<div class="s" id="b5"><div style="display: table; border: 8px outset"><b></b></div></div>
+<div class="s" id="b6"><div style="display: inline-table; border: 8px outset"><b></b></div></div>
+<div class="s" id="b7"><table style="display: block; border: 8px outset; width: 60px"><tr><td></td></tr></table></div>
+<div class="s" id="b8"><table><tr><td style="display: block; border: 8px outset"></td></tr></table></div>
+<!-- the boxes that are none -->
+<div class="s" id="c1"><b style="border: 8px outset"></b></div>
+<div class="s" id="c2"><b style="border: 8px inset"></b></div>
+<div class="s" id="c3"><b style="border: 8px outset black"></b></div>
+<div class="s" id="c4"><b style="border: 8px outset; color: red"></b></div>
+<div class="s" id="c5"><b style="border: 8px groove"></b></div>
+<div class="s" id="c6"><b style="border: 8px ridge black"></b></div>
+<div class="s" id="c7"><iframe width="40" height="14" style="display: block"></iframe></div>
+<div class="s" id="c8"><b style="border: 8px outset gray"></b></div>
+<!-- collapsed -->
+<div class="s" id="d1"><table class="c"><tr style="border: 8px inset"><td></td><td></td></tr></table></div>
+<div class="s" id="d2"><table class="c"><tbody style="border: 8px outset"><tr><td></td></tr></tbody></table></div>
+<div class="s" id="d3"><table class="c"><col style="border: 8px inset"><tr><td></td></tr></table></div>
+<div class="s" id="d4"><table class="c"><tr style="border: 8px inset; color: red"><td></td></tr></table></div>
+<div class="s" id="d5"><table class="c" style="border: 8px outset"><tr><td></td></tr></table></div>
+<div class="s" id="d6"><table class="c"><tr><td style="border: 8px outset"></td></tr></table></div>
+<div class="s" id="d7"><table class="c" border="8"><tr><td></td></tr></table></div>
+<div class="s" id="d8"><table class="c"><colgroup style="border: 8px ridge"><col></colgroup><tr><td></td></tr></table></div>
+</body></html>
