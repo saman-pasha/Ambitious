@@ -46,6 +46,13 @@
 --- bound
 --- long
 --- multi
+--- el
+--- node
+--- doc
+--- list
+--- coll
+--- tok
+--- rects
 error: undefined
 error: null
 error: a text
@@ -97,6 +104,13 @@ error: function () { [native code] }
 error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 error: one
 two
+error: b#i.x.y
+error: #text
+error: #document
+error: NodeList(1)
+error: HTMLCollection(0)
+error: DOMTokenList(2)
+error: DOMRectList
 error: undefined
 error: null
 error: a text
@@ -148,3 +162,10 @@ error: function () { [native code] }
 error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 error: one
 two
+error: b#i.x.y
+error: #text
+error: #document
+error: NodeList(1)
+error: HTMLCollection(0)
+error: DOMTokenList(2)
+error: DOMRectList
