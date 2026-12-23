@@ -1,7 +1,7 @@
 -- the interfaces, against those stored (tests/ambitious.idl):
 the same
 -- against Chromium's (tests/chromium.idl): what is beyond it, of another kind, or in another place:
-nothing, but for 46 kept so
--- of Chromium's: 236 interfaces of 928, 1987 members of 10421
+nothing, but for 42 kept so
+-- of Chromium's: 239 interfaces of 928, 2069 members of 10421
 -- the tables generated from the facts (src/script/idl), against the ones committed:
 current
