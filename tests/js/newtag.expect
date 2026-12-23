@@ -1,0 +1,29 @@
+new tag: [true,"u","a|b"]
+new tag and arguments: [true,5,"c"]
+new member tag: [true,6]
+new tag twice: [true,7]
+new tag then member: [true,8]
+new tag then bracket: [true,9]
+new with arguments, then a template: i!
+new new: [true,"u"]
+new of what is none: TypeError: (intermediate value)(...) is not a constructor
+new of what is none, called: TypeError: q(...) is not a constructor
+new of null: TypeError: q is not a function
+new of an optional chain: SyntaxError: Invalid optional chain from new expression
+for-in, initializer: [1,-1]
+for-in, initializer seen by the object: [3,"k"]
+for-in, once: [1,["i","p","q"],"q"]
+for-in, a function named: fn
+for-in, null: 4
+for-in, it throws: Error: i
+for-in, strict: SyntaxError: for-in loop variable declaration may not have an initializer.
+for-in, let: SyntaxError: for-in loop variable declaration may not have an initializer.
+for-in, a pattern: SyntaxError: for-in loop variable declaration may not have an initializer.
+for-of: SyntaxError: for-of loop variable declaration may not have an initializer.
+for-in, in a generator: [{"value":1,"done":false},{"value":"z","done":false},{"value":"u","done":true}]
+for-in, eval value: 3
+rest: [1,{"b":2,"c":3},["get a","keys","gopd b","get b","gopd c","get c","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+rest, computed: [2,4,{"a":1,"c":3},["get b","get Symbol(Symbol.iterator)","keys","gopd a","get a","gopd c","get c"]]
+rest, assigned: [3,{"a":1,"b":2},["get c","keys","gopd a","get a","gopd b","get b","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+rest, a parameter: [{},["get a","get b","get c","keys","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]
+spread: [{"a":1,"b":2,"c":3},["keys","gopd a","get a","gopd b","get b","gopd c","get c","gopd Symbol(Symbol.iterator)","get Symbol(Symbol.iterator)"]]

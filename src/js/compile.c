@@ -2375,6 +2375,23 @@ static uint32_t word_node(js_cc *cc, uint32_t line, uint32_t start, uint32_t op)
     return n;
 }
 
+/* a tagged template: the tag, which starts at start, called with the strings (op 1: one frozen array for this place in
+   the source, its raw strings beside) and the substitutions */
+static uint32_t p_tagged(CC, uint32_t tag, uint32_t start) {
+    uint32_t line = cc->tok.line, tend = cc->prev.end, tpos = cc->tok.start - 1;
+    uint32_t t = p_template(CCA);
+    cc->nodes[t].op = 1;
+    uint32_t n = node(cc, N_CALL, line);
+    v8_at(cc, n, tpos);
+    cc->nodes[n].a = tag;
+    cc->nodes[n].pos = start;
+    cc->nodes[n].d = tend;
+    size_t mark = len(cc->tmp);
+    push(cc->tmp, t);
+    for (uint32_t i = 1; i < cc->nodes[t].b; i += 2) push(cc->tmp, cc->lists[cc->nodes[t].a + i]);
+    { jlist tl_ = list_take(cc, mark); cc->nodes[n].b = tl_.off; cc->nodes[n].c = tl_.count; }
+    return n;
+}
 static uint32_t p_primary(CC) {
     uint32_t line = cc->tok.line, start = cc->tok.start;
     jtok t = cc->tok;
@@ -2563,7 +2580,7 @@ static uint32_t p_primary(CC) {
                     cc->tok = t0; cc->prev = p0; cc->pos = pos0; cc->line = line0;
                     if (call) { cc_error(cc, line, "Cannot use new with import"); return n; }
                 }
-                /* the callee: a member expression with no call, its source pos to d */
+                /* the callee: a member expression, a tagged template its only call, its source pos to d */
                 uint32_t cstart = tok_start(cc);
                 if (!nest_in(vm, cc)) return n;
                 uint32_t callee = p_primary(CCA);
@@ -2592,7 +2609,8 @@ static uint32_t p_primary(CC) {
                     } else if (is_p(cc, P_OPTCHAIN)) {
                         cc_error(cc, cc->tok.line, "Invalid optional chain from new expression");
                         break;
-                    } else break;
+                    } else if (cc->tok.type == T_TEMPLATE) callee = p_tagged(CCA, callee, cstart);
+                    else break;
                 }
                 cc->nodes[n].a = callee;
                 cc->nodes[n].pos = cstart;
@@ -2724,23 +2742,9 @@ static uint32_t p_call(CC) {
             e = p_args(CCA, n);
             inf_drop(cc);
         } else if (cc->tok.type == T_TEMPLATE) {
-            /* a tagged template: the tag called with the strings (op 1: one frozen array
-               for this place in the source, its raw strings beside) and the substitutions;
-               none in an optional chain (V8's early error) */
+            /* (none in an optional chain: V8's early error) */
             if (chain) { cc_error(cc, line, "Invalid tagged template on optional chain"); break; }
-            uint32_t tend = cc->prev.end, tpos = cc->tok.start - 1;
-            uint32_t t = p_template(CCA);
-            cc->nodes[t].op = 1;
-            uint32_t n = node(cc, N_CALL, line);
-            v8_at(cc, n, tpos);
-            cc->nodes[n].a = e;
-            cc->nodes[n].pos = start;
-            cc->nodes[n].d = tend;
-            size_t mark = len(cc->tmp);
-            push(cc->tmp, t);
-            for (uint32_t i = 1; i < cc->nodes[t].b; i += 2) push(cc->tmp, cc->lists[cc->nodes[t].a + i]);
-            { jlist tl_ = list_take(cc, mark); cc->nodes[n].b = tl_.off; cc->nodes[n].c = tl_.count; }
-            e = n;
+            e = p_tagged(CCA, e, start);
         } else break;
     }
     if (chain) {
@@ -5110,7 +5114,7 @@ static void gen_args_call(CC, uint32_t off, uint32_t n, uint32_t op, uint32_t op
     uint32_t held = cc->held;
     if (has_spread(cc, off, n) || n > 64 || held + n > JS_HELD_MAX) {
         gen_list_array(CCA, off, n, JSS_SPREAD_CALL, cpos);
-        if (skind != JSS_NONE) site_put(vm, cc, skind, pos, end, cpos);
+        if (skind != JSS_NONE) site_put(vm, cc, skind | (n > 1 && has_spread(cc, off, n - 1) ? JSS_APPLIED : 0), pos, end, cpos);
         pos_e(vm, cpos);
         emit_op(vm, op_arr);
         return;
@@ -5510,29 +5514,29 @@ static void gen_pat_src(js_vm *vm, uint32_t vs) {
     emit_op(vm, OP_GET_LOC);
     emit16(vm, vs - 1);
 }
-/* an object pattern's rest: its value's copy, rid of the keys read before it (the i-th element; the computed ones in
-   their slots, cc->tmp from kmark) */
+/* an object pattern's rest: what its value has but the keys read before it (the i-th element; the computed ones in their
+   slots, cc->tmp from kmark), which the value is not asked for again: an object holds them for the copying to see */
 static void gen_pat_rest(CC, jnode t, uint32_t i, uint32_t vs, size_t kmark, jpname nm) {
     gen_pat_src(vm, vs);
     if (!i && !vm->host) gen_pat_check(CCA, nm, nm.okind != JSS_NONE && vm->pos_cur == v8_pos(cc, cc->nodes[cc->lists[t.a]].a));
     emit_op(vm, OP_OBJECT);
-    emit_op(vm, OP_SWAP);
-    emit_op(vm, OP_COPY_PROPS);
     size_t ck = kmark;
     for (uint32_t j = 0; j < i; j++) {
         jnode prev = cc->nodes[cc->lists[t.a + j]];
-        emit_op(vm, OP_DUP);
         if (prev.op & NF_COMPUTED) {
             emit_op(vm, OP_GET_LOC);
             emit16(vm, at(cc->tmp, ck));
             ck++;
-            emit_op(vm, OP_DEL_ELEM);
+            emit_op(vm, OP_TRUE);
+            emit_op(vm, OP_DEF_ELEM);
         } else {
-            emit_op(vm, OP_DEL_PROP);
+            emit_op(vm, OP_TRUE);
+            emit_op(vm, OP_DEF_PROP);
             emit32(vm, cc->nodes[prev.c].s);
         }
-        emit_op(vm, OP_POP);
     }
+    emit_op(vm, OP_SWAP);
+    emit_op(vm, i ? OP_COPY_REST : OP_COPY_PROPS);
 }
 /* an object pattern, its value on top taken: each element's computed key, its target's place, the target made ready,
    the value read, its default, and the value put (V8's order) */
@@ -5555,7 +5559,7 @@ static void gen_pattern_obj(CC, uint32_t p, int init) {
     uint32_t vs = 0;
     if (member) { vs = new_slot(cc) + 1; emit_op(vm, OP_PUT_LOC); emit16(vm, vs - 1); }
     /* with a rest (or a member target), a computed key kept in a slot of its own (cc->tmp from kmark): the rest's copy
-       is rid of it as of the named keys (CopyDataProperties' excluded names) */
+       passes over it as over the named keys (CopyDataProperties' excluded names) */
     size_t kmark = len(cc->tmp);
     for (uint32_t i = 0; i < t.b; i++) {
         jnode el = cc->nodes[cc->lists[t.a + i]];
@@ -6502,6 +6506,8 @@ static void gen_stmt(CC, uint32_t n) {
         int aw = s.op == 2;
         uint32_t dead = cc->scopes[sc].dead;
         if (!dead_read(cc, dead)) dead = 0;
+        /* sloppy code's for (var a = 1 in o): a's first value, before o is read (Annex B.3.5) */
+        if (!s.op && cc->nodes[s.a].k == N_VAR && cc->nodes[cc->lists[cc->nodes[s.a].a]].b) gen_var(CCA, s.a);
         if (dead) gen_block_enter(CCA, dead);
         if (s.op) iter_open(cc, s.b, aw ? JSS_AWAITED : 0, s.pos, s.d);
         pos_s(vm, v8_pos(cc, s.b));
@@ -7355,13 +7361,21 @@ static void pr_visit(js_vm *vm, js_cc *cc, uint32_t n, vector<char> *out, uint32
         pr_put(out, np, "}");
         return;
     case N_FUNC: {
-        /* each statement of its body an intermediate value (a concise arrow's one) */
+        /* each statement of its body an intermediate value (a concise arrow's one), and before them what reads parameters
+           that are not simple and a generator's first yield; an async function's body is one statement in node's V8 */
         jfn f = cc->fns[e.a];
-        uint32_t k = 0;
-        if (f.flags & FN_EXPR) k = 1;
-        else if (f.body) {
-            jnode b = cc->nodes[f.body];
-            for (uint32_t i = 0; i < b.b; i++) if (cc->nodes[cc->lists[b.a + i]].k != N_FUNCDECL) k++;
+        uint32_t k = f.flags & JF_NONSIMPLE ? 1 : 0;
+        if ((f.flags & JF_ASYNC) && !vm->host) k++;
+        else {
+            if (f.flags & JF_GENERATOR) k++;
+            if (f.flags & FN_EXPR) k++;
+            else if (f.body) {
+                jnode b = cc->nodes[f.body];
+                for (uint32_t i = 0; i < b.b; i++) {
+                    uint32_t bk = cc->nodes[cc->lists[b.a + i]].k;
+                    if (bk != N_FUNCDECL && bk != N_EMPTY) k++;
+                }
+            }
         }
         for (uint32_t i = 0; i < k; i++) pr_put(out, np, "(intermediate value)");
         return;

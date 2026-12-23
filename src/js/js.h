@@ -267,6 +267,7 @@ enum {
 #define JSS_GENERATOR 0x10000u   /* the code's function a generator: yield an operator when the text is read again */
 #define JSS_ASYNC 0x20000u       /* ... async: await one */
 #define JSS_ITERATED 0x40000u    /* the site is a value being iterated, which stands at the error's place: named in the iteration's words */
+#define JSS_APPLIED 0x80000u     /* a call with an argument after its spread, which V8 makes as Reflect.apply (or construct) does: its callee named by its value */
 #define JSS_FOLLOW 20
 
 typedef struct js_frame {
@@ -585,7 +586,6 @@ typedef struct js_vm {
     vector<uint32_t> tab_shapes;
     uint32_t nstab, ntabs;
     uint32_t ic_host;                 /* a cache of a host object's property was filled since the caches were last cleared */
-    uint32_t iter_protos;             /* the prototypes of the host's iterators, by their names (js_iter_object) */
 } js_vm;
 
 
@@ -664,7 +664,6 @@ int js_iter_plain(js_vm *vm, jv v);
 jv js_iter_by_kind(js_vm *vm, jv v);
 jv js_iter_with(js_vm *vm, jv v, jv f);
 void js_spread(js_vm *vm, uint32_t arr, jv v, uint32_t pc);
-jv js_iter_object(js_vm *vm, uint32_t arr, const char *name);
 void js_ways_init(js_vm *vm);
 /* Array.from (c: the constructor it is called on, undefined for Array's), Object.fromEntries, Object.groupBy and
    Map.groupBy; a new collection filled from an iterable through its adder (0: it threw) */
@@ -728,8 +727,12 @@ int js_pattern_test(const char *p, size_t pn, const char *v, size_t vn);
 jv js_proxy_get(js_vm *vm, uint32_t p, uint32_t key, jv receiver);
 int js_proxy_set(js_vm *vm, uint32_t p, uint32_t key, jv v, jv receiver);
 /* CopyDataProperties (spread, rest) and Object.assign's loop (set: [[Set]], a refusal a TypeError; else defined):
-   so's own enumerable keys, strings then symbols, each read and put on target; 0 when it threw */
-int js_copy_own(js_vm *vm, uint32_t target, uint32_t so, int set);
+   so's own enumerable keys, strings then symbols, each read and put on target, but those of object skip (0: none);
+   0 when it threw */
+int js_copy_own(js_vm *vm, uint32_t target, uint32_t so, int set, uint32_t skip);
+/* so's own enumerable property, one of those listed before, asked for again as its turn comes: 1 with its value, 0 when it
+   is gone or no longer enumerable, -1 when that threw */
+int js_own_turn(js_vm *vm, uint32_t so, uint32_t key, jv *v);
 /* super's [[Set]]: o's (the home object's prototype's), the receiver this; a failure in strict code V8's TypeError */
 int js_super_set(js_vm *vm, uint32_t o, uint32_t key, jv v, jv receiver, int strict);
 /* strict code's assignment refused: V8's TypeError naming the property (vm->refused the reason, when it is known) */
@@ -896,6 +899,8 @@ int js_has(js_vm *vm, uint32_t o, uint32_t atom);                    /* through 
    caller, a prototype not yet made): 1 when atom is one; its value (the prototype then made, in the shape) */
 int js_fn_virtual(js_vm *vm, uint32_t o, uint32_t atom);
 int js_fn_lazy(js_vm *vm, uint32_t o, uint32_t atom, jv *out);
+/* what Function.prototype's accessors in a page give for f.arguments and f.caller: a sloppy function's, JV_HOLE for others */
+jv js_fn_restricted(js_vm *vm, jv f, uint32_t atom);
 int js_get_own(js_vm *vm, uint32_t o, uint32_t atom, jv *v, uint32_t *flags);
 /* o's shape's entry for a key: 1 when it has one, its flags in *flags and in *live whether
    it holds a value (a deleted property's entry holds none) */
@@ -1009,6 +1014,14 @@ jv js_not_constructor(js_vm *vm, jv v);
 /* a native that calls its receiver (Function.prototype.call, apply) given no function: V8
    names the script's call of the native ("f.call is not a function"), else the value */
 jv js_caller_not_function(js_vm *vm, jv v);
+/* what is no function called through Function.prototype's which ("apply", "call"), Reflect.apply or a call that V8 makes so:
+   "Function.prototype.apply was called on 5, which is a number and not a function" */
+jv js_not_applied(js_vm *vm, const char *which, jv v);
+/* src/js/math.c: Math's round and cbrt; its max, min or hypot (which) of the arguments, JV_HOLE when a conversion threw */
+double js_math_round(double x);
+double js_math_cbrt(double x);
+enum { JMM_MAX, JMM_MIN, JMM_HYPOT };
+jv js_math_many(js_vm *vm, int which, uint32_t args, uint32_t argc);
 /* why an array's write was refused (vm->refused), for strict code's TypeError; JSR_PROXY: a
    proxy's set trap returned falsish */
 enum { JSR_NONE, JSR_READONLY, JSR_GETTER, JSR_NOT_EXTENSIBLE, JSR_LENGTH, JSR_DELETE, JSR_PROXY };
@@ -1249,6 +1262,7 @@ enum {
     OP_DELETE_SUPER,                              /* -> V8's ReferenceError: delete super.x */
     OP_NOP,
     OP_DEF_FIELD,                                 /* u32 atom, u32 cache: obj v -> obj, or with atom 0 obj key v -> obj: a class's field */
+    OP_COPY_REST,                                 /* keys src -> obj: src's own properties but those keys has, a pattern's rest */
     OP_NOPS
 };
 

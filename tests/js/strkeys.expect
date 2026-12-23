@@ -1,0 +1,57 @@
+assign to a text: TypeError: Cannot assign to read only property '0' of object '[object String]'
+assign to an object: TypeError: Cannot assign to read only property '1' of object '[object String]'
+assign past it: x
+assign a length: TypeError: Cannot assign to read only property 'length' of object '[object String]'
+assign the same: TypeError: Cannot assign to read only property '1' of object '[object String]'
+strict, an index: TypeError: Cannot assign to read only property '0' of object '[object String]'
+sloppy, an index: "ab"
+strict, past it: x
+strict, its length: TypeError: Cannot assign to read only property 'length' of object '[object String]'
+sloppy, its length: 2
+strict, a text: TypeError: Cannot assign to read only property '0' of string 'ab'
+strict, a text, past it: TypeError: Cannot create property '5' on string 'ab'
+strict, a text's length: TypeError: Cannot assign to read only property 'length' of string 'ab'
+strict, other names: ["0","1","x","01","-1","1.0"]
+strict delete, an index: TypeError: Cannot delete property '0' of [object String]
+strict delete, past it: true
+strict delete, its length: TypeError: Cannot delete property 'length' of [object String]
+sloppy delete: [false,true,false,true]
+strict delete, a text: TypeError: Cannot delete property '0' of [object String]
+strict delete, a text, past it: true
+strict delete, a text's length: TypeError: Cannot delete property 'length' of [object String]
+sloppy delete, a text: [false,true,false,true]
+in a with: [false,2]
+Reflect.set: [false,true,false,true,false,false]
+Reflect.deleteProperty: [false,true,false]
+strict, inherited: TypeError: Cannot assign to read only property '0' of object '[object Object]'
+sloppy, inherited: [["2"],2]
+strict, a class: TypeError: Cannot assign to read only property '1' of object '[object String]'
+strict, a class, a field: TypeError: Cannot redefine property: 0
+a pattern: TypeError: Cannot assign to read only property '0' of object '[object String]'
+an update: TypeError: Cannot assign to read only property '0' of object '[object String]'
+a loop: TypeError: Cannot assign to read only property '1' of object '[object String]'
+or assigned, unread: "ab"
+and assigned: TypeError: Cannot assign to read only property '0' of object '[object String]'
+push: TypeError: Cannot assign to read only property 'length' of object '[object String]'
+fill: TypeError: Cannot assign to read only property '0' of object '[object String]'
+sort: TypeError: Cannot assign to read only property '0' of object '[object String]'
+reverse: TypeError: Cannot assign to read only property '0' of object '[object String]'
+pop: TypeError: Cannot delete property '1' of [object String]
+shift: TypeError: Cannot assign to read only property '0' of object '[object String]'
+splice: TypeError: Cannot assign to read only property '0' of object '[object String]'
+unshift: TypeError: Cannot assign to read only property '1' of object '[object String]'
+copyWithin: TypeError: Cannot assign to read only property '0' of object '[object String]'
+concat: 2
+reverse of one: "a"
+pop of none: TypeError: Cannot assign to read only property 'length' of object '[object String]'
+a surrogate pair: TypeError: Cannot assign to read only property '1' of object '[object String]'
+the empty text: 1
+frozen ones: TypeError: Cannot assign to read only property '0' of object '[object Array]'
+a frozen object: TypeError: Cannot assign to read only property 'a' of object '#<Object>'
+a frozen object, a new name: TypeError: Cannot add property b, object is not extensible
+a function's name: TypeError: Cannot assign to read only property 'name' of function '() => 1'
+a typed array: 5
+an array, shorter: [1]
+an array, no length: RangeError: Invalid array length
+a regexp's place: 4
+a getter only: TypeError: Cannot set property a of #<Object> which has only a getter

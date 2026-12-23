@@ -1,0 +1,19 @@
+// V8's words for calls and constructions with a spread among their arguments, of what is no function
+const t = (n, f) => { let r; try { r = f(); r = typeof r === 'string' ? r : JSON.stringify(r); } catch (e) { r = e.constructor.name + ': ' + e.message; } console.log(n + ': ' + r); };
+const o = { a: [1], n: null, f: { }, g() { return arguments.length; } }, u = undefined, z = null, num = 5, s = 'str', arr = [1, 2], q = () => 1, sy = Symbol('d'), big = 5n, re = /x/, d = new Date(0), er = new Error('m');
+class K { static m = 1; }
+const v = { u, z, num, s, arr, q, sy, big, re, d, er, o, nan: NaN, t: true, neg: -1.5, K, m: new Map(), p: new Proxy({ }, { }), nul: Object.create(null), args: (function () { return arguments; })(1), g: function* () { }, as: async () => { }, inst: new K(), math: Math, sm: K.prototype, empty: '' };
+for (const k in v) {
+  const x = v[k];
+  t(k + '(...)', () => typeof x(...arr)); t('new ' + k + '(...)', () => typeof new x(...arr)); t(k + '.m(...)', () => typeof v[k].nomethod(...arr));
+  t(k + '(... last)', () => typeof x(1, ...arr)); t(k + '(... first)', () => typeof x(...arr, 1)); t('new ' + k + '(... first)', () => typeof new x(...arr, 1)); t('new ' + k + '(... twice)', () => typeof new x(...arr, ...arr));
+}
+t('member', () => o.a(...arr)); t('member, computed', () => o['a'](...arr)); t('member of null', () => o.n.x(...arr)); t('chain', () => o.zz.y(...arr)); t('optional', () => o?.a(...arr)); t('optional call', () => o.zz?.(...arr)); t('optional call of one', () => o.a?.(...arr));
+t('literal', () => (5)(...arr)); t('object literal', () => ({ })(...arr)); t('call', () => q()(...arr)); t('call, first', () => q()(...arr, 2)); t('new member', () => new o.a(...arr)); t('new member, first', () => new o.a(...arr, 1)); t('new call', () => new (q())(...arr));
+t('spread of what is not iterable', () => q(...5)); t('spread of undefined', () => q(...undefined)); t('spread of null, first', () => q(...null, 1)); t('spread of an object', () => q(...{ })); t('new, spread of an object', () => new K(...{ })); t('of what is no function, spread of none', () => o.a(...5)); t('new of none, spread of none', () => new o.a(...5));
+t('member, spread first', () => o.a(...arr, 1)); t('member, spread twice', () => o.a(...arr, ...arr)); t('member null, first', () => o.n(...arr, 1)); t('undefined, first', () => u(...arr, 1)); t('undefined', () => u(...arr)); t('undefined member', () => o.zz(...arr)); t('undefined member, first', () => o.zz(...arr, 1));
+t('super', () => { class A extends Object { m() { super.zz(...arr); } } new A().m(); }); t('super, first', () => { class A extends Object { m() { super.zz(...arr, 1); } } new A().m(); });
+t('super()', () => { class A extends K { constructor() { super(...5); } } new A(); }); t('super(), its parent none', () => { class A extends K { constructor() { super(...arr); } } Object.setPrototypeOf(A, q); new A(); }); t('super(), its parent none, first', () => { class A extends K { constructor() { super(...arr, 1); } } Object.setPrototypeOf(A, q); new A(); });
+t('super(), its parent null', () => { class A extends K { constructor() { super(...arr); } } Object.setPrototypeOf(A, null); new A(); }); t('super(), its parent null, first', () => { class A extends K { constructor() { super(...arr, 1); } } Object.setPrototypeOf(A, null); new A(); });
+t('class', () => K(...arr)); t('class, first', () => K(...arr, 1)); t('Map', () => Map(...arr)); t('Promise', () => new Promise(...arr)); t('Symbol', () => new Symbol(...arr)); t('Symbol, first', () => new Symbol(...arr, 1)); t('a method', () => new o.g(...arr)); t('a method, first', () => new o.g(...arr, 1));
+t('with', () => Function('v', 'arr', 'with (v) return arr2(...arr)')({ arr2: 5 }, arr)); t('a private one', () => { class P { #p = 1; m() { return this.#p(...arr); } } return new P().m(); }); t('a private one, first', () => { class P { #p = 1; m() { return this.#p(...arr, 1); } } return new P().m(); });

@@ -1,0 +1,228 @@
+u(...): TypeError: x is not a function
+new u(...): TypeError: x is not a constructor
+u.m(...): TypeError: Cannot read properties of undefined (reading 'nomethod')
+u(... last): TypeError: x is not a function
+u(... first): TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+new u(... first): TypeError: undefined is not a constructor
+new u(... twice): TypeError: undefined is not a constructor
+z(...): TypeError: x is not a function
+new z(...): TypeError: x is not a constructor
+z.m(...): TypeError: Cannot read properties of null (reading 'nomethod')
+z(... last): TypeError: x is not a function
+z(... first): TypeError: Function.prototype.apply was called on null, which is null and not a function
+new z(... first): TypeError: null is not a constructor
+new z(... twice): TypeError: null is not a constructor
+num(...): TypeError: x is not a function
+new num(...): TypeError: x is not a constructor
+num.m(...): TypeError: v[k].nomethod is not a function
+num(... last): TypeError: x is not a function
+num(... first): TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+new num(... first): TypeError: 5 is not a constructor
+new num(... twice): TypeError: 5 is not a constructor
+s(...): TypeError: x is not a function
+new s(...): TypeError: x is not a constructor
+s.m(...): TypeError: v[k].nomethod is not a function
+s(... last): TypeError: x is not a function
+s(... first): TypeError: Function.prototype.apply was called on str, which is a string and not a function
+new s(... first): TypeError: str is not a constructor
+new s(... twice): TypeError: str is not a constructor
+arr(...): TypeError: x is not a function
+new arr(...): TypeError: x is not a constructor
+arr.m(...): TypeError: v[k].nomethod is not a function
+arr(... last): TypeError: x is not a function
+arr(... first): TypeError: Function.prototype.apply was called on [object Array], which is an object and not a function
+new arr(... first): TypeError: [object Array] is not a constructor
+new arr(... twice): TypeError: [object Array] is not a constructor
+q(...): number
+new q(...): TypeError: x is not a constructor
+q.m(...): TypeError: v[k].nomethod is not a function
+q(... last): number
+q(... first): number
+new q(... first): TypeError: () => 1 is not a constructor
+new q(... twice): TypeError: () => 1 is not a constructor
+sy(...): TypeError: x is not a function
+new sy(...): TypeError: x is not a constructor
+sy.m(...): TypeError: v[k].nomethod is not a function
+sy(... last): TypeError: x is not a function
+sy(... first): TypeError: Function.prototype.apply was called on Symbol(d), which is a symbol and not a function
+new sy(... first): TypeError: Symbol(d) is not a constructor
+new sy(... twice): TypeError: Symbol(d) is not a constructor
+big(...): TypeError: x is not a function
+new big(...): TypeError: x is not a constructor
+big.m(...): TypeError: v[k].nomethod is not a function
+big(... last): TypeError: x is not a function
+big(... first): TypeError: Function.prototype.apply was called on 5, which is a bigint and not a function
+new big(... first): TypeError: 5 is not a constructor
+new big(... twice): TypeError: 5 is not a constructor
+re(...): TypeError: x is not a function
+new re(...): TypeError: x is not a constructor
+re.m(...): TypeError: v[k].nomethod is not a function
+re(... last): TypeError: x is not a function
+re(... first): TypeError: Function.prototype.apply was called on [object RegExp], which is an object and not a function
+new re(... first): TypeError: [object RegExp] is not a constructor
+new re(... twice): TypeError: [object RegExp] is not a constructor
+d(...): TypeError: x is not a function
+new d(...): TypeError: x is not a constructor
+d.m(...): TypeError: v[k].nomethod is not a function
+d(... last): TypeError: x is not a function
+d(... first): TypeError: Function.prototype.apply was called on [object Date], which is an object and not a function
+new d(... first): TypeError: [object Date] is not a constructor
+new d(... twice): TypeError: [object Date] is not a constructor
+er(...): TypeError: x is not a function
+new er(...): TypeError: x is not a constructor
+er.m(...): TypeError: v[k].nomethod is not a function
+er(... last): TypeError: x is not a function
+er(... first): TypeError: Function.prototype.apply was called on Error: m, which is an object and not a function
+new er(... first): TypeError: Error: m is not a constructor
+new er(... twice): TypeError: Error: m is not a constructor
+o(...): TypeError: x is not a function
+new o(...): TypeError: x is not a constructor
+o.m(...): TypeError: v[k].nomethod is not a function
+o(... last): TypeError: x is not a function
+o(... first): TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+new o(... first): TypeError: #<Object> is not a constructor
+new o(... twice): TypeError: #<Object> is not a constructor
+nan(...): TypeError: x is not a function
+new nan(...): TypeError: x is not a constructor
+nan.m(...): TypeError: v[k].nomethod is not a function
+nan(... last): TypeError: x is not a function
+nan(... first): TypeError: Function.prototype.apply was called on NaN, which is a number and not a function
+new nan(... first): TypeError: NaN is not a constructor
+new nan(... twice): TypeError: NaN is not a constructor
+t(...): TypeError: x is not a function
+new t(...): TypeError: x is not a constructor
+t.m(...): TypeError: v[k].nomethod is not a function
+t(... last): TypeError: x is not a function
+t(... first): TypeError: Function.prototype.apply was called on true, which is a boolean and not a function
+new t(... first): TypeError: true is not a constructor
+new t(... twice): TypeError: true is not a constructor
+neg(...): TypeError: x is not a function
+new neg(...): TypeError: x is not a constructor
+neg.m(...): TypeError: v[k].nomethod is not a function
+neg(... last): TypeError: x is not a function
+neg(... first): TypeError: Function.prototype.apply was called on -1.5, which is a number and not a function
+new neg(... first): TypeError: -1.5 is not a constructor
+new neg(... twice): TypeError: -1.5 is not a constructor
+K(...): TypeError: Class constructor K cannot be invoked without 'new'
+new K(...): object
+K.m(...): TypeError: v[k].nomethod is not a function
+K(... last): TypeError: Class constructor K cannot be invoked without 'new'
+K(... first): TypeError: Class constructor K cannot be invoked without 'new'
+new K(... first): object
+new K(... twice): object
+m(...): TypeError: x is not a function
+new m(...): TypeError: x is not a constructor
+m.m(...): TypeError: v[k].nomethod is not a function
+m(... last): TypeError: x is not a function
+m(... first): TypeError: Function.prototype.apply was called on #<Map>, which is an object and not a function
+new m(... first): TypeError: #<Map> is not a constructor
+new m(... twice): TypeError: #<Map> is not a constructor
+p(...): TypeError: x is not a function
+new p(...): TypeError: x is not a constructor
+p.m(...): TypeError: v[k].nomethod is not a function
+p(... last): TypeError: x is not a function
+p(... first): TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+new p(... first): TypeError: #<Object> is not a constructor
+new p(... twice): TypeError: #<Object> is not a constructor
+nul(...): TypeError: x is not a function
+new nul(...): TypeError: x is not a constructor
+nul.m(...): TypeError: v[k].nomethod is not a function
+nul(... last): TypeError: x is not a function
+nul(... first): TypeError: Function.prototype.apply was called on [object Object], which is an object and not a function
+new nul(... first): TypeError: [object Object] is not a constructor
+new nul(... twice): TypeError: [object Object] is not a constructor
+args(...): TypeError: x is not a function
+new args(...): TypeError: x is not a constructor
+args.m(...): TypeError: v[k].nomethod is not a function
+args(... last): TypeError: x is not a function
+args(... first): TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+new args(... first): TypeError: #<Object> is not a constructor
+new args(... twice): TypeError: #<Object> is not a constructor
+g(...): object
+new g(...): TypeError: x is not a constructor
+g.m(...): TypeError: v[k].nomethod is not a function
+g(... last): object
+g(... first): object
+new g(... first): TypeError: function* () { } is not a constructor
+new g(... twice): TypeError: function* () { } is not a constructor
+as(...): object
+new as(...): TypeError: x is not a constructor
+as.m(...): TypeError: v[k].nomethod is not a function
+as(... last): object
+as(... first): object
+new as(... first): TypeError: async () => { } is not a constructor
+new as(... twice): TypeError: async () => { } is not a constructor
+inst(...): TypeError: x is not a function
+new inst(...): TypeError: x is not a constructor
+inst.m(...): TypeError: v[k].nomethod is not a function
+inst(... last): TypeError: x is not a function
+inst(... first): TypeError: Function.prototype.apply was called on #<K>, which is an object and not a function
+new inst(... first): TypeError: #<K> is not a constructor
+new inst(... twice): TypeError: #<K> is not a constructor
+math(...): TypeError: x is not a function
+new math(...): TypeError: x is not a constructor
+math.m(...): TypeError: v[k].nomethod is not a function
+math(... last): TypeError: x is not a function
+math(... first): TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+new math(... first): TypeError: #<Object> is not a constructor
+new math(... twice): TypeError: #<Object> is not a constructor
+sm(...): TypeError: x is not a function
+new sm(...): TypeError: x is not a constructor
+sm.m(...): TypeError: v[k].nomethod is not a function
+sm(... last): TypeError: x is not a function
+sm(... first): TypeError: Function.prototype.apply was called on #<K>, which is an object and not a function
+new sm(... first): TypeError: #<K> is not a constructor
+new sm(... twice): TypeError: #<K> is not a constructor
+empty(...): TypeError: x is not a function
+new empty(...): TypeError: x is not a constructor
+empty.m(...): TypeError: v[k].nomethod is not a function
+empty(... last): TypeError: x is not a function
+empty(... first): TypeError: Function.prototype.apply was called on , which is a string and not a function
+new empty(... first): TypeError:  is not a constructor
+new empty(... twice): TypeError:  is not a constructor
+member: TypeError: o.a is not a function
+member, computed: TypeError: o.a is not a function
+member of null: TypeError: Cannot read properties of null (reading 'x')
+chain: TypeError: Cannot read properties of undefined (reading 'y')
+optional: TypeError: o?.a is not a function
+optional call: undefined
+optional call of one: TypeError: o.a is not a function
+literal: TypeError: 5 is not a function
+object literal: TypeError: {} is not a function
+call: TypeError: q(...) is not a function
+call, first: TypeError: Function.prototype.apply was called on 1, which is a number and not a function
+new member: TypeError: o.a is not a constructor
+new member, first: TypeError: [object Array] is not a constructor
+new call: TypeError: q(...) is not a constructor
+spread of what is not iterable: TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function
+spread of undefined: TypeError: undefined is not iterable (cannot read property undefined)
+spread of null, first: TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator))
+spread of an object: TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function
+new, spread of an object: TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function
+of what is no function, spread of none: TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function
+new of none, spread of none: TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function
+member, spread first: TypeError: Function.prototype.apply was called on [object Array], which is an object and not a function
+member, spread twice: TypeError: Function.prototype.apply was called on [object Array], which is an object and not a function
+member null, first: TypeError: Function.prototype.apply was called on null, which is null and not a function
+undefined, first: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+undefined: TypeError: u is not a function
+undefined member: TypeError: o.zz is not a function
+undefined member, first: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+super: TypeError: (intermediate value).zz is not a function
+super, first: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+super(): undefined
+super(), its parent none: TypeError: Super constructor q of A is not a constructor
+super(), its parent none, first: TypeError: Super constructor q of A is not a constructor
+super(), its parent null: TypeError: Super constructor null of A is not a constructor
+super(), its parent null, first: TypeError: Super constructor null of A is not a constructor
+class: TypeError: Class constructor K cannot be invoked without 'new'
+class, first: TypeError: Class constructor K cannot be invoked without 'new'
+Map: TypeError: Constructor Map requires 'new'
+Promise: TypeError: Promise resolver 1 is not a function
+Symbol: TypeError: Symbol is not a constructor
+Symbol, first: TypeError: Symbol is not a constructor
+a method: TypeError: o.g is not a constructor
+a method, first: TypeError: g() { return arguments.length; } is not a constructor
+with: TypeError: arr2 is not a function
+a private one: TypeError: this[#p] is not a function
+a private one, first: TypeError: Function.prototype.apply was called on 1, which is a number and not a function

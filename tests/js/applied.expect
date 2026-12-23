@@ -1,0 +1,150 @@
+call on undefined: TypeError: call.call is not a function
+apply on undefined: TypeError: apply.call is not a function
+apply on undefined, of a list: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply applied on undefined: TypeError: apply.apply is not a function
+bind on undefined: TypeError: Bind must be called on a function
+Reflect.apply of undefined: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply.call spread, undefined: TypeError: apply.call is not a function
+apply through map, undefined: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of undefined: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+call as a callback of undefined: TypeError: undefined is not a function
+call on null: TypeError: call.call is not a function
+apply on null: TypeError: apply.call is not a function
+apply on null, of a list: TypeError: Function.prototype.apply was called on null, which is null and not a function
+apply applied on null: TypeError: apply.apply is not a function
+bind on null: TypeError: Bind must be called on a function
+Reflect.apply of null: TypeError: Function.prototype.apply was called on null, which is null and not a function
+apply.call spread, null: TypeError: apply.call is not a function
+apply through map, null: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of null: TypeError: Function.prototype.apply was called on null, which is null and not a function
+call as a callback of null: TypeError: object null is not a function
+call on 5: TypeError: call.call is not a function
+apply on 5: TypeError: apply.call is not a function
+apply on 5, of a list: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+apply applied on 5: TypeError: apply.apply is not a function
+bind on 5: TypeError: Bind must be called on a function
+Reflect.apply of 5: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+apply.call spread, 5: TypeError: apply.call is not a function
+apply through map, 5: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of 5: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+call as a callback of 5: TypeError: number 5 is not a function
+call on 's': TypeError: call.call is not a function
+apply on 's': TypeError: apply.call is not a function
+apply on 's', of a list: TypeError: Function.prototype.apply was called on s, which is a string and not a function
+apply applied on 's': TypeError: apply.apply is not a function
+bind on 's': TypeError: Bind must be called on a function
+Reflect.apply of 's': TypeError: Function.prototype.apply was called on s, which is a string and not a function
+apply.call spread, 's': TypeError: apply.call is not a function
+apply through map, 's': TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of 's': TypeError: Function.prototype.apply was called on s, which is a string and not a function
+call as a callback of 's': TypeError: string "s" is not a function
+call on true: TypeError: call.call is not a function
+apply on true: TypeError: apply.call is not a function
+apply on true, of a list: TypeError: Function.prototype.apply was called on true, which is a boolean and not a function
+apply applied on true: TypeError: apply.apply is not a function
+bind on true: TypeError: Bind must be called on a function
+Reflect.apply of true: TypeError: Function.prototype.apply was called on true, which is a boolean and not a function
+apply.call spread, true: TypeError: apply.call is not a function
+apply through map, true: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of true: TypeError: Function.prototype.apply was called on true, which is a boolean and not a function
+call as a callback of true: TypeError: boolean true is not a function
+call on 5n: TypeError: call.call is not a function
+apply on 5n: TypeError: apply.call is not a function
+apply on 5n, of a list: TypeError: Function.prototype.apply was called on 5, which is a bigint and not a function
+apply applied on 5n: TypeError: apply.apply is not a function
+bind on 5n: TypeError: Bind must be called on a function
+Reflect.apply of 5n: TypeError: Function.prototype.apply was called on 5, which is a bigint and not a function
+apply.call spread, 5n: TypeError: apply.call is not a function
+apply through map, 5n: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of 5n: TypeError: Function.prototype.apply was called on 5, which is a bigint and not a function
+call as a callback of 5n: TypeError: bigint is not a function
+call on a symbol: TypeError: call.call is not a function
+apply on a symbol: TypeError: apply.call is not a function
+apply on a symbol, of a list: TypeError: Function.prototype.apply was called on Symbol(d), which is a symbol and not a function
+apply applied on a symbol: TypeError: apply.apply is not a function
+bind on a symbol: TypeError: Bind must be called on a function
+Reflect.apply of a symbol: TypeError: Function.prototype.apply was called on Symbol(d), which is a symbol and not a function
+apply.call spread, a symbol: TypeError: apply.call is not a function
+apply through map, a symbol: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of a symbol: TypeError: Function.prototype.apply was called on Symbol(d), which is a symbol and not a function
+call as a callback of a symbol: TypeError: symbol is not a function
+call on an object: TypeError: call.call is not a function
+apply on an object: TypeError: apply.call is not a function
+apply on an object, of a list: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+apply applied on an object: TypeError: apply.apply is not a function
+bind on an object: TypeError: Bind must be called on a function
+Reflect.apply of an object: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+apply.call spread, an object: TypeError: apply.call is not a function
+apply through map, an object: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of an object: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+call as a callback of an object: TypeError: object is not a function
+call on an array: TypeError: call.call is not a function
+apply on an array: TypeError: apply.call is not a function
+apply on an array, of a list: TypeError: Function.prototype.apply was called on [object Array], which is an object and not a function
+apply applied on an array: TypeError: apply.apply is not a function
+bind on an array: TypeError: Bind must be called on a function
+Reflect.apply of an array: TypeError: Function.prototype.apply was called on [object Array], which is an object and not a function
+apply.call spread, an array: TypeError: apply.call is not a function
+apply through map, an array: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of an array: TypeError: Function.prototype.apply was called on [object Array], which is an object and not a function
+call as a callback of an array: TypeError: object is not a function
+call on a regexp: TypeError: call.call is not a function
+apply on a regexp: TypeError: apply.call is not a function
+apply on a regexp, of a list: TypeError: Function.prototype.apply was called on [object RegExp], which is an object and not a function
+apply applied on a regexp: TypeError: apply.apply is not a function
+bind on a regexp: TypeError: Bind must be called on a function
+Reflect.apply of a regexp: TypeError: Function.prototype.apply was called on [object RegExp], which is an object and not a function
+apply.call spread, a regexp: TypeError: apply.call is not a function
+apply through map, a regexp: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of a regexp: TypeError: Function.prototype.apply was called on [object RegExp], which is an object and not a function
+call as a callback of a regexp: TypeError: object is not a function
+call on Math: TypeError: call.call is not a function
+apply on Math: TypeError: apply.call is not a function
+apply on Math, of a list: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+apply applied on Math: TypeError: apply.apply is not a function
+bind on Math: TypeError: Bind must be called on a function
+Reflect.apply of Math: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+apply.call spread, Math: TypeError: apply.call is not a function
+apply through map, Math: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of Math: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+call as a callback of Math: TypeError: object is not a function
+call on a proxy: TypeError: call.call is not a function
+apply on a proxy: TypeError: apply.call is not a function
+apply on a proxy, of a list: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+apply applied on a proxy: TypeError: apply.apply is not a function
+bind on a proxy: TypeError: Bind must be called on a function
+Reflect.apply of a proxy: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+apply.call spread, a proxy: TypeError: apply.call is not a function
+apply through map, a proxy: TypeError: Function.prototype.apply was called on undefined, which is a undefined and not a function
+apply as a callback of a proxy: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+call as a callback of a proxy: TypeError: object is not a function
+o.apply: TypeError: o.apply is not a function
+o.call: TypeError: o.call is not a function
+o.bind: TypeError: Bind must be called on a function
+o.f.apply: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+o.f.call: TypeError: o.f.call is not a function
+A(): TypeError: A is not a function
+C(): TypeError: C is not a function
+(0, A)(): TypeError: (0 , A) is not a function
+new apply: TypeError: apply is not a constructor
+new call: TypeError: call is not a constructor
+an own apply: TypeError: Function.prototype.apply was called on #<Object>, which is an object and not a function
+u.apply: TypeError: Cannot read properties of undefined (reading 'apply')
+f().apply: TypeError: (intermediate value)(...).apply is not a function
+a bad list: TypeError: CreateListFromArrayLike called on non-object
+Reflect.apply, a bad list: TypeError: CreateListFromArrayLike called on non-object
+Reflect.construct, a bad list: TypeError: CreateListFromArrayLike called on non-object
+Reflect.construct of none: TypeError: #<Object> is not a constructor
+Reflect.construct, new.target none: TypeError: #<Object> is not a constructor
+none, and a bad list: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+none, and a bad list, applied: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+none, and a list that throws: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+none, construct, a bad list: TypeError: 5 is not a constructor
+none, an empty list: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+none, undefined: TypeError: apply.call is not a function
+none, null: TypeError: apply.call is not a function
+none, 0: TypeError: Function.prototype.apply was called on 5, which is a number and not a function
+list of ten: 7
+list of a string: TypeError: CreateListFromArrayLike called on non-object
+list of a function: 2
+a list too long: RangeError: Invalid array length

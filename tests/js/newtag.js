@@ -1,0 +1,34 @@
+// new before a tagged template, the initializer of a for-in's var, the traps a rest pattern asks
+const t = (n, f) => { let r; try { r = f(); r = typeof r === 'string' ? r : JSON.stringify(r, (k, v) => v === undefined ? 'u' : v); } catch (e) { r = e.constructor.name + ': ' + e.message; } console.log(n + ': ' + r); };
+function C(x) { this.x = x; }
+const tag = s => { tag.raw = s.raw.join('|'); return C; };
+t('new tag', () => { const o = new tag`a${1}b`; return [o instanceof C, o.x, tag.raw]; });
+t('new tag and arguments', () => { const o = new tag`c`(5); return [o instanceof C, o.x, tag.raw]; });
+t('new member tag', () => { const m = { tag }; const o = new m.tag`d`(6); return [o instanceof C, o.x]; });
+t('new tag twice', () => { const f = () => s => C; const o = new f`e``f`(7); return [o instanceof C, o.x]; });
+t('new tag then member', () => { const g = () => ({ C }); const o = new g`h`.C(8); return [o instanceof C, o.x]; });
+t('new tag then bracket', () => { const g = () => [C]; const o = new g`h`[0](9); return [o instanceof C, o.x]; });
+t('new with arguments, then a template', () => { function T() { return s => s[0] + '!'; } return new T()`i`; });
+t('new new', () => { const h = s => function () { return C; }; const o = new new h`j`(10); return [o instanceof C, o.x]; });
+t('new of what is none', () => new (() => 5)`k`);
+t('new of what is none, called', () => { const q = () => 5; return new q`k`(1, 2); });
+t('new of null', () => { const q = null; return new q`k`; });
+t('new of an optional chain', () => eval('new C?.d`x`'));
+t('for-in, initializer', () => { var n = 0; for (var a = (++n, -1) in {}); return [n, a]; });
+t('for-in, initializer seen by the object', () => { var s; for (var a = 3 in s = a, { k: 1 }); return [s, a]; });
+t('for-in, once', () => { var n = 0, r = []; for (var a = (++n, 'i') in r.push(a), { p: 1, q: 2 }) r.push(a); return [n, r, a]; });
+t('for-in, a function named', () => { for (var fn = function () { } in {}); return fn.name; });
+t('for-in, null', () => { for (var a = 4 in null); return a; });
+t('for-in, it throws', () => { for (var a = (() => { throw new Error('i'); })() in {}); });
+t('for-in, strict', () => eval('"use strict"; for (var a = 1 in {}); 1'));
+t('for-in, let', () => eval('for (let a = 1 in {}); 1'));
+t('for-in, a pattern', () => eval('for (var [a] = [1] in {}); 1'));
+t('for-of', () => eval('for (var a = 1 of []); 1'));
+t('for-in, in a generator', () => { function* g() { for (var a = yield 1 in { z: 1 }) yield a; } const i = g(); return [i.next(), i.next('v'), i.next()]; });
+t('for-in, eval value', () => eval('var z; for (z = 0, z; z < 1; z++) 3; for (var w = 9 in { a: 1 }) w + "!"'));
+const logged = () => { const log = []; const p = new Proxy({ a: 1, b: 2, c: 3, [Symbol.iterator]: 4 }, { get(o, k) { log.push('get ' + String(k)); return o[k]; }, ownKeys(o) { log.push('keys'); return Reflect.ownKeys(o); }, getOwnPropertyDescriptor(o, k) { log.push('gopd ' + String(k)); return Reflect.getOwnPropertyDescriptor(o, k); }, has(o, k) { log.push('has ' + String(k)); return k in o; } }); return [p, log]; };
+t('rest', () => { const [p, log] = logged(); const { a, ...r } = p; return [a, r, log]; });
+t('rest, computed', () => { const [p, log] = logged(); const { ['b']: b, [Symbol.iterator]: i, ...r } = p; return [b, i, r, log]; });
+t('rest, assigned', () => { const [p, log] = logged(); let a, r; ({ c: a, ...r } = p); return [a, r, log]; });
+t('rest, a parameter', () => { const [p, log] = logged(); return [(({ a, b, c, ...r }) => r)(p), log]; });
+t('spread', () => { const [p, log] = logged(); return [{ ...p }, log]; });

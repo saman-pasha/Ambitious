@@ -14,6 +14,7 @@
    caller, and there each instruction of the interpreter pays for the registers it takes (10% with these two) */
 uint32_t js_stand_in(js_vm *vm, uint32_t at, uint32_t argc, jv *newt);
 void js_def_field(js_vm *vm, uint32_t atom, uint32_t ic);
+void js_copy_rest(js_vm *vm);
 
 jv js_arg(js_vm *vm, uint32_t args, uint32_t argc, uint32_t i) {
     if (i >= argc) return JV_UNDEF;
@@ -822,11 +823,19 @@ static void js_shape_trim(js_vm *vm, uint32_t o) {
     push(vm->tab_shapes, sh);
 }
 
+/* a string's (a String object's) own key: its length, or an index in it -- neither written nor deleted */
+static int js_str_own(js_vm *vm, jv v, uint32_t atom) {
+    uint32_t i;
+    if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_STRING) v = vm->objs[jv_idx(v)].x;
+    return jv_is_str(v) && (atom == A_LENGTH || (js_atom_index(vm, atom, &i) && i < vm->strs[jv_idx(v)].len));
+}
+
 int js_delete(js_vm *vm, uint32_t o, uint32_t atom) {
     if (vm->objs[o].kind == JK_PROXY) return js_proxy_delete(vm, o, atom);
     uint32_t k = vm->objs[o].kind, i;
     if ((k == JK_ARRAY || k == JK_ARGUMENTS) && js_atom_index(vm, atom, &i)) return js_elem_delete(vm, o, i, atom);
     if (k == JK_ARRAY && atom == A_LENGTH) return 0;
+    if (k == JK_STRING && js_str_own(vm, jv_obj(o), atom)) return 0;
     if (vm->objs[o].flags & JO_EXOTIC) {
         int hr = js_host_delete(vm, o, atom);
         if (hr >= 0) return hr;
@@ -1172,6 +1181,9 @@ static void js_put_hint(int hint, const char *plain, vector<char> *m) {
 /* a call's (or new's) callee that is no function: "f.reset is not a function" */
 static jv js_call_error(js_vm *vm, uint32_t pc, jv callee, int construct) {
     if (vm->throwing) return JV_HOLE;
+    js_site cs = { 0, 0, 0, 0 };
+    if (pc && js_site_at(vm, pc, &cs) && (cs.kind & JSS_APPLIED))
+        return construct ? js_value_error(vm, "", callee, " is not a constructor") : js_not_applied(vm, "apply", callee);
     vector<char> m;
     int hint = js_hinted(vm, pc, callee, &m);
     if (construct) js_put(&m, " is not a constructor");
@@ -1179,9 +1191,24 @@ static jv js_call_error(js_vm *vm, uint32_t pc, jv callee, int construct) {
     return js_throw_chars(vm, vm->type_error_proto, &m);
 }
 
+jv js_not_applied(js_vm *vm, const char *which, jv v) {
+    if (vm->throwing) return JV_HOLE;
+    vector<char> m;
+    js_put(&m, "Function.prototype.");
+    js_put(&m, which);
+    js_put(&m, " was called on ");
+    js_value_text(vm, v, &m);
+    js_put(&m, v == JV_NULL ? ", which is null" : jv_is_obj(v) ? ", which is an object" : v == JV_UNDEF && vm->host ? ", which is " : ", which is a ");
+    if (v != JV_NULL && !jv_is_obj(v)) js_str_to_utf8(vm, js_typeof(vm, v), &m);
+    js_put(&m, " and not a function");
+    return js_throw_chars(vm, vm->type_error_proto, &m);
+}
+
 jv js_caller_not_function(js_vm *vm, jv v) {
     if (vm->throwing) return JV_HOLE;
-    if (vm->nframes) {
+    size_t nc = len(vm->ncalls);
+    int by_script = !nc || (vm->ncalls[nc - 1].frames & ~JS_PC_NATIVE) != vm->nframes;      /* (else a native's callback: no call of a script's names it) */
+    if (vm->nframes && by_script) {
         /* the script's frame, its pc past the call that reached the native */
         uint32_t pc = vm->frames[vm->nframes - 1].pc & ~JS_PC_NATIVE, at = 0;
         if (pc >= 3 && (vm->code[pc - 3] == OP_CALL || vm->code[pc - 3] == OP_CALL0)) at = pc - 3;
@@ -1668,7 +1695,7 @@ int js_fn_virtual(js_vm *vm, uint32_t o, uint32_t atom) {
     uint32_t k = vm->objs[o].kind;
     if (k != JK_CLOSURE && k != JK_NATIVE) return 0;
     uint32_t ff = k == JK_CLOSURE ? vm->funcs[vm->objs[o].a].flags : 0;
-    if (atom == A_ARGUMENTS || atom == A_CALLER) return k == JK_CLOSURE && js_fn_sloppy(ff);
+    if (atom == A_ARGUMENTS || atom == A_CALLER) return k == JK_CLOSURE && !vm->host && js_fn_sloppy(ff);    /* (a page's: js_fn_restricted) */
     if (js_shape_live(vm, o, atom)) return 0;
     if (atom == A_LENGTH) return !(vm->objs[o].flags & JO_FN_NOLENGTH);
     if (atom == A_NAME) return !(vm->objs[o].flags & JO_FN_NONAME);
@@ -1706,6 +1733,11 @@ static jv js_fn_frame_prop(js_vm *vm, uint32_t o, uint32_t atom) {
         return JV_NULL;
     }
     return JV_NULL;
+}
+
+jv js_fn_restricted(js_vm *vm, jv f, uint32_t atom) {
+    if (!jv_is_obj(f) || vm->objs[jv_idx(f)].kind != JK_CLOSURE || !js_fn_sloppy(vm->funcs[vm->objs[jv_idx(f)].a].flags)) return JV_HOLE;
+    return js_fn_frame_prop(vm, jv_idx(f), atom);
 }
 
 int js_fn_lazy(js_vm *vm, uint32_t o, uint32_t atom, jv *out) {
@@ -1935,6 +1967,7 @@ static int js_call_setter(js_vm *vm, jv acc, jv receiver, jv v) {
 static int js_proto_set(js_vm *vm, uint32_t o, uint32_t atom, jv v, jv objv, uint32_t *holder, uint32_t *where) {
     for (uint32_t p = vm->objs[o].proto, depth = 0; p && depth < JS_PROTO_MAX; p = vm->objs[p].proto, depth++) {
         if (vm->objs[p].kind == JK_PROXY) return js_proxy_set(vm, p, atom, v, objv);
+        if (vm->objs[p].kind == JK_STRING && js_str_own(vm, jv_obj(p), atom)) return js_refuse(vm, JSR_READONLY, atom);
         if ((vm->objs[p].kind == JK_CLOSURE || vm->objs[p].kind == JK_NATIVE) && js_fn_virtual(vm, p, atom))
             return atom == A_PROTOTYPE && !(vm->objs[p].flags & JO_FROZEN) ? -1 : js_refuse(vm, JSR_READONLY, atom);
         uint32_t pe = js_shape_find(vm, vm->objs[p].shape, atom);
@@ -2032,7 +2065,7 @@ int js_set_ic(js_vm *vm, jv objv, uint32_t atom, jv v, uint32_t ic) {
         if (atom != A_PROTOTYPE) return js_refuse(vm, JSR_READONLY, atom);
         jv pv;
         js_func_lazy(vm, o, atom, &pv);
-    }
+    } else if (k == JK_STRING && js_str_own(vm, objv, atom)) return js_refuse(vm, JSR_READONLY, atom);
     uint32_t sh = vm->objs[o].shape;
     uint32_t e = js_shape_find(vm, sh, atom);
     if (e) {
@@ -2133,6 +2166,7 @@ void js_set_refused(js_vm *vm, jv obj, uint32_t key) {
 
 /* strict code's delete the object refused (a property not configurable): V8's TypeError */
 static void js_delete_refused(js_vm *vm, jv obj, uint32_t key) {
+    obj = js_to_object(vm, obj);
     if ((vm->objs[jv_idx(obj)].flags & JO_EXOTIC) && js_host_refused(vm, jv_idx(obj), key, 1)) return;
     uint32_t name = js_key_name(vm, key);
     vector<char> t;
@@ -2157,8 +2191,7 @@ int js_delete_throw(js_vm *vm, jv obj, jv key) {
     int ok = 1;
     uint32_t ka = js_prop_key(vm, key, &ok);
     if (!ok) return 0;
-    if (!jv_is_obj(obj)) return 1;
-    int r = js_delete(vm, jv_idx(obj), ka);
+    int r = jv_is_obj(obj) ? js_delete(vm, jv_idx(obj), ka) : !js_str_own(vm, obj, ka);
     if (vm->throwing) return 0;
     if (!r) { js_delete_refused(vm, obj, ka); return 0; }
     return 1;
@@ -2328,31 +2361,33 @@ void js_own_keys(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr) {
     /* an array's or a String's length, not enumerable, the first of its names */
     if (!enumerable_only && (k == JK_ARRAY || k == JK_STRING)) js_array_push(vm, arr, jv_str(A_LENGTH));
     /* a function's length, name, a sloppy one's arguments and caller and its prototype, first and in that order (V8's),
-       whether the engine keeps them or its shape does; a length or a name deleted and defined again is a new key,
-       listed where its shape has it */
-    int fnk = k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND;
-    uint32_t fn_moved = 0;
-    if (fnk) {
-        static const uint32_t fn_names[] = { A_LENGTH, A_NAME, A_ARGUMENTS, A_CALLER, A_PROTOTYPE };
-        fn_moved = vm->objs[o].flags & (JO_FN_NOLENGTH | JO_FN_NONAME);
+       whether the engine keeps them or its shape does; one it was not made with (an arrow function's prototype), or a
+       length or a name deleted and defined again, stands where its shape has it. first: those listed here */
+    static const uint32_t fn_names[] = { A_LENGTH, A_NAME, A_ARGUMENTS, A_CALLER, A_PROTOTYPE };
+    uint32_t first = 0;
+    if (k == JK_CLOSURE || k == JK_NATIVE || k == JK_BOUND) {
+        uint32_t ff = k == JK_CLOSURE ? vm->funcs[vm->objs[o].a].flags : 0;
+        if (!(vm->objs[o].flags & JO_FN_NOLENGTH)) first = 1;
+        if (!(vm->objs[o].flags & JO_FN_NONAME)) first |= 2;
+        if (k == JK_CLOSURE && !vm->host && js_fn_sloppy(ff)) first |= 12;
+        if (k == JK_CLOSURE ? js_fn_constructs(ff) : k == JK_NATIVE) first |= 16;
         for (uint32_t q = 0; q < 5; q++) {
-            uint32_t a = fn_names[q];
-            if ((a == A_LENGTH && (fn_moved & JO_FN_NOLENGTH)) || (a == A_NAME && (fn_moved & JO_FN_NONAME))) continue;
-            uint32_t e = js_shape_find(vm, vm->objs[o].shape, a);
+            if (!(first >> q & 1)) continue;
+            uint32_t a = fn_names[q], e = js_shape_find(vm, vm->objs[o].shape, a);
             if (e && vm->slots[vm->objs[o].slots + vm->shapes[e].slot] == JV_HOLE) e = 0;
-            if (enumerable_only ? e && !(vm->shapes[e].flags & JS_SHAPE_HIDDEN) : e || js_fn_virtual(vm, o, a)) js_array_push(vm, arr, jv_str(a));
+            int shown = e && !(vm->shapes[e].flags & JS_SHAPE_HIDDEN);
+            if (q == 4 && k == JK_NATIVE && shown) first &= 3;       /* (a script's: a constructor's own is not enumerable) */
+            else if (enumerable_only ? shown : e || js_fn_virtual(vm, o, a)) js_array_push(vm, arr, jv_str(a));
         }
     }
     for (size_t q = len(es); q > 0; q--) {
         uint32_t e = at(es, q - 1);
         if (vm->slots[vm->objs[o].slots + vm->shapes[e].slot] == JV_HOLE) continue;
         if (enumerable_only && (vm->shapes[e].flags & JS_SHAPE_HIDDEN)) continue;
-        uint32_t i, a = vm->shapes[e].atom;
+        uint32_t i, a = vm->shapes[e].atom, listed = 0;
         if (js_key_is_sym(a) || js_atom_index(vm, a, &i)) continue;
-        if (fnk && (a == A_ARGUMENTS || a == A_CALLER || a == A_PROTOTYPE)) continue;
-        if (fnk && a == A_LENGTH && !(fn_moved & JO_FN_NOLENGTH)) continue;
-        if (fnk && a == A_NAME && !(fn_moved & JO_FN_NONAME)) continue;
-        js_array_push(vm, arr, jv_str(a));
+        for (uint32_t w = 0; first && w < 5; w++) if ((first >> w & 1) && a == fn_names[w]) listed = 1;
+        if (!listed) js_array_push(vm, arr, jv_str(a));
     }
     if (vm->objs[o].flags & JO_EXOTIC) js_host_names(vm, o, enumerable_only, 1, arr);
 }
@@ -3327,6 +3362,14 @@ static jv js_new_fail(js_vm *vm, jv fn) {
     return JV_HOLE;
 }
 
+/* a pattern's rest, OP_COPY_REST's: a new object with what the stack's top has but the keys of the object below, in its place */
+void js_copy_rest(js_vm *vm) {
+    uint32_t sp = vm->sp, o = js_obj_new(vm, JK_PLAIN, vm->object_proto);
+    jv src = vm->stack[sp - 1], keys = vm->stack[sp - 2], so = js_to_object(vm, src);
+    if (!vm->throwing) js_copy_own(vm, o, jv_idx(so), 0, jv_idx(keys));
+    vm->stack[sp - 2] = jv_obj(o);
+}
+
 /* a class's field defined (CreateDataPropertyOrThrow) on what the constructor made or gave back, or the class: its value on
    the stack's top, the object below that, or below its key (atom 0) */
 void js_def_field(js_vm *vm, uint32_t atom, uint32_t ic) {
@@ -4102,7 +4145,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             if (jv_is_obj(src) || jv_is_str(src)) {
                 SYNC();
                 jv so = js_to_object(vm, src); RELOAD();
-                if (!vm->throwing) js_copy_own(vm, o, jv_idx(so), 0);
+                if (!vm->throwing) js_copy_own(vm, o, jv_idx(so), 0, 0);
                 RELOAD();
             }
             break;
@@ -4259,7 +4302,7 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             }
             jv ov = stack[sp - 1];
             if (jv_is_nullish(ov)) { js_throw_msg(vm, vm->type_error_proto, "Cannot convert undefined or null to object"); RELOAD(); break; }
-            int dr = jv_is_obj(ov) ? js_delete(vm, jv_idx(ov), atom) : 1;
+            int dr = jv_is_obj(ov) ? js_delete(vm, jv_idx(ov), atom) : !js_str_own(vm, ov, atom);
             RELOAD();
             if (vm->throwing) break;
             if (!dr && (funcs[frames[fi].func].flags & JF_STRICT)) { js_delete_refused(vm, ov, atom); RELOAD(); break; }
@@ -5441,6 +5484,12 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             if (vm->throwing) break;
             sp -= atom ? 1 : 2;
             goto next;
+        }
+        case OP_COPY_REST: {
+            SYNC();
+            js_copy_rest(vm); RELOAD();
+            sp--;
+            break;
         }
         case OP_NOP: goto next;
         /* every byte has its case (no default): the switch's jump has no range check */

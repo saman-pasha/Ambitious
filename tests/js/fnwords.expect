@@ -1,0 +1,199 @@
+plain: TypeError: (intermediate value).zz is not a function
+two: TypeError: (intermediate value).zz is not a function
+an array pattern: TypeError: (intermediate value)(intermediate value).zz is not a function
+an empty one: TypeError: (intermediate value)(intermediate value).zz is not a function
+two of them: TypeError: (intermediate value)(intermediate value).zz is not a function
+an object pattern: TypeError: (intermediate value)(intermediate value).zz is not a function
+of two: TypeError: (intermediate value)(intermediate value).zz is not a function
+its rest: TypeError: (intermediate value)(intermediate value).zz is not a function
+empty object pattern: TypeError: (intermediate value)(intermediate value).zz is not a function
+default: TypeError: (intermediate value)(intermediate value).zz is not a function
+default of a name: TypeError: (intermediate value)(intermediate value).zz is not a function
+default of a call: TypeError: (intermediate value)(intermediate value).zz is not a function
+default object: TypeError: (intermediate value)(intermediate value).zz is not a function
+a pattern with a default: TypeError: (intermediate value)(intermediate value).zz is not a function
+defaults in it: TypeError: (intermediate value)(intermediate value).zz is not a function
+object, defaults in it: TypeError: (intermediate value)(intermediate value).zz is not a function
+rest: TypeError: (intermediate value)(intermediate value).zz is not a function
+rest pattern: TypeError: (intermediate value)(intermediate value).zz is not a function
+after a plain one: TypeError: (intermediate value)(intermediate value).zz is not a function
+nested: TypeError: (intermediate value)(intermediate value).zz is not a function
+nested object: TypeError: (intermediate value)(intermediate value).zz is not a function
+function: TypeError: (intermediate value).zz is not a function
+function, two: TypeError: (intermediate value).zz is not a function
+generator: TypeError: (intermediate value)(intermediate value).zz is not a function
+async: TypeError: (intermediate value)(intermediate value).zz is not a function
+async function: TypeError: (intermediate value)(intermediate value).zz is not a function
+plain function: TypeError: (intermediate value).zz is not a function
+empty function: TypeError: (intermediate value).zz is not a function
+body of a call: TypeError: (intermediate value).zz is not a function
+body of two: TypeError: (intermediate value)(intermediate value).zz is not a function
+body, a return of a call: TypeError: (intermediate value).zz is not a function
+body, const pattern: TypeError: (intermediate value).zz is not a function
+body, const object pattern: TypeError: (intermediate value).zz is not a function
+body, let: TypeError: (intermediate value).zz is not a function
+body, for-of: TypeError: (intermediate value).zz is not a function
+body, for-of pattern: TypeError: (intermediate value).zz is not a function
+body, for: TypeError: (intermediate value).zz is not a function
+body, for-in: TypeError: (intermediate value).zz is not a function
+body, if: TypeError: (intermediate value).zz is not a function
+body, try: TypeError: (intermediate value).zz is not a function
+body, switch: TypeError: (intermediate value).zz is not a function
+body, class: TypeError: (intermediate value).zz is not a function
+body, function: TypeError: (intermediate value).zz is not a function
+body, yield: TypeError: (intermediate value)(intermediate value).zz is not a function
+body, yield*: TypeError: (intermediate value)(intermediate value).zz is not a function
+body, await: TypeError: (intermediate value).zz is not a function
+body, spread: TypeError: (intermediate value).zz is not a function
+body, spread call: TypeError: (intermediate value).zz is not a function
+body, an array pattern put: TypeError: (intermediate value).zz is not a function
+body, throw: TypeError: (intermediate value).zz is not a function
+body, delete: TypeError: (intermediate value).zz is not a function
+body, template: TypeError: (intermediate value).zz is not a function
+body, for await: TypeError: (intermediate value).zz is not a function
+class: TypeError: (intermediate value).zz is not a function
+class, a method: TypeError: (intermediate value).zz is not a function
+class, extends: TypeError: (intermediate value).zz is not a function
+class, a field: TypeError: (intermediate value).zz is not a function
+class, static: TypeError: (intermediate value).zz is not a function
+class, a constructor: TypeError: (intermediate value).zz is not a function
+class, a pattern: TypeError: (intermediate value).zz is not a function
+class, a method with a pattern: TypeError: (intermediate value).zz is not a function
+class, computed: TypeError: (intermediate value).zz is not a function
+class, extends call: TypeError: (intermediate value).zz is not a function
+called: TypeError: (intermediate value)(intermediate value)(...).zz is not a function
+in an array: TypeError: [(intermediate value)(intermediate value)].zz is not a function
+in an object: TypeError: {(intermediate value)}.zz is not a function
+conditional: TypeError: (intermediate value)(intermediate value)(intermediate value).zz is not a function
+argument: TypeError: a is not a function
+argument of a call called: TypeError: a is not a function
+member of a call: TypeError: b.k is not a function
+new: TypeError: b is not a constructor
+binary: TypeError: (a + (intermediate value)(intermediate value)).zz is not a function
+comma: TypeError: (a , (intermediate value)(intermediate value)).zz is not a function
+or: TypeError: (d || (intermediate value)(intermediate value)).zz is not a function
+assigned: TypeError: q.zz is not a function
+undefined, a list: TypeError: Cannot read properties of undefined (reading 'k')
+undefined, a spread: TypeError: Cannot read properties of undefined (reading 'k')
+undefined, a spread first: TypeError: Cannot read properties of undefined (reading 'k')
+undefined, a spread first, computed: TypeError: Cannot read properties of undefined (reading 'k')
+undefined[...], a spread first: TypeError: Cannot read properties of undefined (reading '1')
+undefined.x, a spread first: TypeError: Cannot read properties of undefined (reading 'k')
+undefined, spread twice, an effect: ["Cannot read properties of undefined (reading 'k')",[]]
+(([p]) => { a(); })  =>  ##.zz is not a function
+(([p]) => { a(); b(); })  =>  ###.zz is not a function
+(([p]) => { })  =>  #.zz is not a function
+(([p], q) => { return 1; })  =>  ##.zz is not a function
+((p, [q] = [], ...r) => { a(); })  =>  ##.zz is not a function
+((p = 1, q = 2) => { a(); })  =>  ##.zz is not a function
+((p = 1, q = 2, r = 3) => 1)  =>  ##.zz is not a function
+(([[p, q], s]) => { a(); })  =>  ##.zz is not a function
+(async ([p]) => { await 1; })  =>  ##.zz is not a function
+(async ([p], [q]) => { await 1; await 2; })  =>  ##.zz is not a function
+(async (p) => { await 1; })  =>  #.zz is not a function
+(async () => 1)  =>  #.zz is not a function
+(function* () { })  =>  #.zz is not a function
+(function* () { yield 1; })  =>  ##.zz is not a function
+(function* () { yield 1; yield 2; })  =>  ###.zz is not a function
+(function* () { a(); yield 1; b(); })  =>  ####.zz is not a function
+(function* () { yield; })  =>  ##.zz is not a function
+(function* () { yield a(); })  =>  ##.zz is not a function
+(function* () { const x = yield 1; })  =>  ##.zz is not a function
+(function* () { return yield 1; })  =>  ##.zz is not a function
+(function* () { for (;;) yield 1; })  =>  ##.zz is not a function
+(function* () { yield* b; })  =>  ##.zz is not a function
+(function* ([p]) { })  =>  ##.zz is not a function
+(function* ([p]) { yield 1; })  =>  ###.zz is not a function
+(function* (p) { a(); })  =>  ##.zz is not a function
+(function* (p = 1) { a(); })  =>  ###.zz is not a function
+(async function* () { yield 1; })  =>  #.zz is not a function
+(async function* () { })  =>  #.zz is not a function
+(async function* ([p]) { })  =>  ##.zz is not a function
+(async function () { await 1; })  =>  #.zz is not a function
+(async function (p = 1) { })  =>  ##.zz is not a function
+(async function ([p]) { await 1; await 2; })  =>  ##.zz is not a function
+(async function* ([p]) { yield 1; await 2; })  =>  ##.zz is not a function
+(function ([p]) { a(); })  =>  ##.zz is not a function
+(function (p = 1) { a(); })  =>  ##.zz is not a function
+({ m([p]) { } })  =>  {#}.zz is not a function
+({ *m() { yield 1; } })  =>  {#}.zz is not a function
+({ *m([p]) { yield 1; } })  =>  {#}.zz is not a function
+({ async m([p]) { } })  =>  {#}.zz is not a function
+({ get x() { return 1; } })  =>  {#}.zz is not a function
+({ x: function* () { yield 1; } })  =>  {#}.zz is not a function
+[function* () { yield 1; }]  =>  [#].zz is not a function
+[([p]) => 1, ([q]) => 1]  =>  [##,##].zz is not a function
+(([p]) => ([q]) => 1)  =>  ##.zz is not a function
+(([p]) => { return ([q]) => { }; })  =>  ##.zz is not a function
+(() => ([q]) => 1)  =>  #.zz is not a function
+(() => { ([q]) => 1; })  =>  #.zz is not a function
+(() => { function* g() { yield 1; } })  =>  #.zz is not a function
+(function () { ([q]) => 1; })  =>  #.zz is not a function
+(function* () { ([q]) => 1; })  =>  ##.zz is not a function
+(class { *m() { yield 1; } })  =>  #.zz is not a function
+(class { m = ([p]) => 1; })  =>  #.zz is not a function
+(class extends (([p]) => 1) { })  =>  Class extends value ([p]) => 1 is not a constructor or null
+(class { [([p]) => 1]() { } })  =>  #.zz is not a function
+(class { static { ([p]) => 1; } })  =>  #.zz is not a function
+((p) => (function* () { yield 1; }))  =>  #.zz is not a function
+(a ? ([p]) => 1 : function* () { yield 1; })  =>  ###.zz is not a function
+(([p]) => 1, function* () { yield 1; })  =>  (## , #).zz is not a function
+`${([p]) => 1}`  =>  ##.zz is not a function
+(([p]) => 1)([1])  =>  ##(...).zz is not a function
+a(([p]) => 1)  =>  a is not a function
+b.c(([p]) => 1)  =>  b.c is not a function
+(!(([p]) => 1))  =>  (!##).zz is not a function
+(typeof (([p]) => 1))  =>  (typeof ##).zz is not a function
+(([p]) => 1).x  =>  Cannot read properties of undefined (reading 'zz')
+(([p]) => 1)[a]  =>  Cannot read properties of undefined (reading 'zz')
+new (([p]) => 1)()  =>  ## is not a constructor
+(([p = [1, 2]]) => 1)  =>  ##.zz is not a function
+(([p = ([q]) => 1]) => 1)  =>  ##.zz is not a function
+((p = ([q]) => 1) => 1)  =>  ##.zz is not a function
+((p = function* () { yield 1; }) => 1)  =>  ##.zz is not a function
+(({ [a]: q }) => 1)  =>  ##.zz is not a function
+(({ [a()]: q }) => 1)  =>  ##.zz is not a function
+(([a.b]) => 1)  =>  Illegal property in declaration context
+((...[p]) => 1)  =>  ##.zz is not a function
+((p, ...r) => 1)  =>  ##.zz is not a function
+((p, ...r) => { a(); })  =>  ##.zz is not a function
+(() => { ; ; })  =>  #.zz is not a function
+(() => { ; a(); })  =>  #.zz is not a function
+(() => { var q; })  =>  #.zz is not a function
+(() => { "use strict"; })  =>  #.zz is not a function
+(() => { "use strict"; a(); })  =>  ##.zz is not a function
+(() => { function q() { } a(); })  =>  #.zz is not a function
+(() => { class Q { } })  =>  #.zz is not a function
+(() => { let q; })  =>  #.zz is not a function
+(() => { var q, r = 1; })  =>  #.zz is not a function
+(() => { { } })  =>  #.zz is not a function
+(() => { if (a); })  =>  #.zz is not a function
+(() => { debugger; })  =>  #.zz is not a function
+(() => { l: a(); })  =>  #.zz is not a function
+(() => { l: ; })  =>  #.zz is not a function
+(() => { return; })  =>  #.zz is not a function
+(function () { "x"; "y"; })  =>  ##.zz is not a function
+(() => { function* q() { } })  =>  #.zz is not a function
+(() => { async function q() { } })  =>  #.zz is not a function
+(() => { l: function q() { } })  =>  #.zz is not a function
+(() => { a(); ; b(); })  =>  ##.zz is not a function
+(() => { let { x } = b; })  =>  #.zz is not a function
+(() => { const [x] = b, [y] = b; })  =>  #.zz is not a function
+(() => { for (;;) ; })  =>  #.zz is not a function
+(() => { do ; while (0) })  =>  #.zz is not a function
+(() => { a; b; d; })  =>  ###.zz is not a function
+(({ m() { a(); b(); } }), 1)  =>  ({#} , 1).zz is not a function
+(async () => { ; })  =>  #.zz is not a function
+(async function () { ; })  =>  #.zz is not a function
+(async function () { a(); b(); })  =>  #.zz is not a function
+(async (p) => p)  =>  #.zz is not a function
+(async ([p]) => p)  =>  ##.zz is not a function
+(function () { "use strict"; var arguments1; })  =>  ##.zz is not a function
+(function q() { a(); })  =>  #.zz is not a function
+(function q() { })  =>  #.zz is not a function
+(function* q() { })  =>  #.zz is not a function
+(function* q(p) { ; })  =>  #.zz is not a function
+(async function* () { yield 1; yield 2; })  =>  #.zz is not a function
+((p = 1) => { ; })  =>  #.zz is not a function
+((p = 1) => p)  =>  ##.zz is not a function
+(({ x: { y } }) => { a(); ; b(); })  =>  ###.zz is not a function

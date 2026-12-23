@@ -1,0 +1,25 @@
+// the names a function's own keys come in, enumerable or not
+const t = (n, f) => { let r; try { r = f(); r = typeof r === 'string' ? r : JSON.stringify(r); } catch (e) { r = e.constructor.name + ': ' + e.message; } console.log(n + ': ' + r); };
+const names = o => Object.getOwnPropertyNames(o).join() + ' | ' + Object.keys(o) + ' | ' + (() => { const r = []; for (const k in o) r.push(k); return r; })();
+t('class statics', () => names(class { static a = 1; static arguments = 2; static caller = 3; static name = 'n'; static length = 9; static b = 4; }));
+t('class static methods', () => names(class { static a() { } static name() { } static length() { } static caller() { } static b() { } }));
+t('class static accessors', () => names(class { static get a() { return 1; } static get name() { return 1; } static set length(v) { } }));
+t('sloppy', () => { const f = function () { }; f.z = 1; return names(f); });
+t('sloppy, made enumerable', () => { const f = function () { }; f.z = 1; Object.defineProperty(f, 'name', { enumerable: true }); Object.defineProperty(f, 'length', { enumerable: true, value: 7 }); Object.defineProperty(f, 'prototype', { enumerable: true }); return names(f); });
+t('sloppy, deleted and put back', () => { const f = function () { }; f.z = 1; delete f.name; delete f.length; Object.defineProperty(f, 'name', { value: 'q', enumerable: true }); f.y = 2; Object.defineProperty(f, 'length', { value: 1, enumerable: true }); return names(f); });
+t('strict', () => { const f = (() => { 'use strict'; return function () { }; })(); f.z = 1; Object.defineProperty(f, 'arguments', { value: 1, enumerable: true }); Object.defineProperty(f, 'caller', { value: 1 }); return names(f); });
+t('arrow', () => { const f = () => { }; f.z = 1; f.prototype = 2; f.y = 3; Object.defineProperty(f, 'arguments', { value: 1, enumerable: true }); return names(f); });
+t('method', () => { const f = { m() { } }.m; f.z = 1; f.prototype = 2; f.y = 3; return names(f); });
+t('getter', () => { const f = Object.getOwnPropertyDescriptor({ get g() { return 1; } }, 'g').get; f.z = 1; return names(f); });
+t('generator', () => { const f = function* () { }; f.z = 1; f.prototype = 5; return names(f); });
+t('async', () => { const f = async function () { }; f.z = 1; f.prototype = 5; return names(f); });
+t('async generator', () => { const f = async function* () { }; f.z = 1; return names(f); });
+t('native', () => { const f = [].map; const r = names(f); f.z = 1; f.prototype = 5; const s = names(f); delete f.z; delete f.prototype; return r + ' ; ' + s; });
+t('native constructor', () => names(Map) + ' ; ' + names(Array).slice(0, 40));
+t('bound', () => { const f = (function q() { }).bind(null); f.z = 1; f.prototype = 5; return names(f); });
+t('proxy', () => names(new Proxy(function () { }, {})));
+t('Function', () => names(new Function('a', 'return a')));
+t('copied', () => { const f = function () { }; f.a = 1; Object.defineProperty(f, 'name', { enumerable: true, value: 'nn' }); return [Object.assign({}, f), { ...f }, Object.entries(f), JSON.stringify(Object.getOwnPropertyDescriptors(f))]; });
+t('assigned statics', () => { class A { static x = 1; } class B extends A { static y = 2; static name = 'BB'; } return names(B) + ' ; ' + (() => { const r = []; for (const k in B) r.push(k); return r; })(); });
+t('numbers first', () => { const f = function () { }; f.z = 1; f[2] = 1; f[1] = 1; return names(f); });
+t('symbols', () => { const f = function () { }; f[Symbol.iterator] = 1; f.a = 1; return Reflect.ownKeys(f).map(String).join(); });
