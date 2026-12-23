@@ -311,10 +311,11 @@ static int ta_values_of(js_vm *vm, jv src, vector<jv> *out, const char *what, co
     if (jv_is_obj(src) && vm->objs[jv_idx(src)].kind == JK_TYPEDARRAY) {
         uint32_t s = jv_idx(src);
         if (vw_oob(vm, s)) { ta_detached(vm, what); return 0; }
-        for (uint32_t i = 0; i < vm->objs[s].b; i++) push(*out, js_ta_get(vm, s, i));
-        return 1;
+        /* (a constructor's: its elements, whatever its iterator is) */
+        for (uint32_t i = 0; what[0] != '%' && i < vm->objs[s].b; i++) push(*out, js_ta_get(vm, s, i));
+        if (what[0] != '%') return 1;
     }
-    if (jv_is_obj(src) && iter[0]) {
+    if ((jv_is_obj(src) || jv_is_str(src)) && iter[0]) {
         jv f = js_get(vm, src, JS_SYM_KEY | JSYM_ITERATOR);
         if (vm->throwing) return 0;
         if (!jv_is_nullish(f) && !js_is_callable(vm, f)) {
@@ -326,7 +327,7 @@ static int ta_values_of(js_vm *vm, jv src, vector<jv> *out, const char *what, co
             return 0;
         }
         if (js_is_callable(vm, f)) {
-            jv it = js_iter_of(vm, src);
+            jv it = js_iter_with(vm, src, f);
             if (vm->throwing) return 0;
             jv x;
             while (js_iter_step(vm, jv_idx(it), &x)) push(*out, x);

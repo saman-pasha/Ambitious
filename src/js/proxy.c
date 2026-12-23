@@ -806,69 +806,71 @@ int js_proxy_get_own(js_vm *vm, uint32_t p, uint32_t key, jv *v, uint32_t *flags
     return 1;
 }
 
-/* the proxy's own keys onto arr ([[OwnPropertyKeys]], checked against its target): its
-   strings (strings), its symbols (symbols), only the enumerable ones when asked */
+/* the keys the proxy's ownKeys trap t gives, checked against its target ([[OwnPropertyKeys]]): an array; 0 when that threw */
+static uint32_t px_trap_keys(js_vm *vm, uint32_t p, jv t) {
+    uint32_t target = vm->objs[p].a;
+    jv r = px_call3(vm, t, p, JV_UNDEF, JV_UNDEF, JV_UNDEF, 0);
+    if (vm->throwing) return 0;
+    if (!jv_is_obj(r)) { js_throw_msg(vm, vm->type_error_proto, "CreateListFromArrayLike called on non-object"); return 0; }
+    jv lv = js_get(vm, r, A_LENGTH);
+    if (vm->throwing) return 0;
+    double n = js_to_number(vm, lv);
+    if (vm->throwing) return 0;
+    if (n != n || n < 0) n = 0;
+    uint32_t keys = js_array_new(vm, 0);
+    for (uint32_t i = 0; i < (uint32_t)n; i++) {
+        jv k = js_get_value(vm, r, jv_num(i));
+        if (vm->throwing) return 0;
+        if (!jv_is_str(k) && !jv_is_sym(k)) { px_error(vm, "", 0, 0, "", k, 1, " is not a valid property name"); return 0; }
+        for (uint32_t j = 0; j < vm->objs[keys].b; j++)
+            if (px_same(vm, js_array_get(vm, keys, j), k)) { js_throw_msg(vm, vm->type_error_proto, "'ownKeys' on proxy: trap returned duplicate entries"); return 0; }
+        js_array_push(vm, keys, k);
+    }
+    /* the target's keys: the non-configurable ones must be there, and with a target
+       that cannot be extended every one of them, and no other */
+    int ext = px_is_extensible(vm, target);
+    if (ext < 0) return 0;
+    uint32_t tk = px_own_keys_all(vm, target);
+    if (vm->throwing) return 0;
+    uint32_t nt = vm->objs[tk].b;
+    vector<uint32_t> fixed;
+    resize(fixed, nt, 0);
+    int any_fixed = 0;
+    for (uint32_t i = 0; i < nt; i++) {
+        px_desc td;
+        int th = px_own(vm, target, px_key_of(vm, js_array_get(vm, tk, i)), &td);
+        if (th < 0) return 0;
+        if (th && !td.configurable) { fixed[i] = 1; any_fixed = 1; }
+    }
+    if (!ext || any_fixed) {
+        uint32_t nk = vm->objs[keys].b;
+        vector<uint32_t> used;
+        resize(used, nk, 0);
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 1 && ext) break;
+            for (uint32_t i = 0; i < nt; i++) {
+                if ((uint32_t)fixed[i] != (uint32_t)(pass == 0)) continue;
+                jv want = js_array_get(vm, tk, i);
+                int found = 0;
+                for (uint32_t j = 0; j < nk && !found; j++)
+                    if (!used[j] && px_same(vm, js_array_get(vm, keys, j), want)) { used[j] = 1; found = 1; }
+                if (!found) { px_error(vm, "'ownKeys' on proxy: trap result did not include '", px_key_of(vm, want), 1, "'", 0, 0, ""); return 0; }
+            }
+        }
+        if (!ext) {
+            for (uint32_t j = 0; j < nk; j++)
+                if (!used[j]) { js_throw_msg(vm, vm->type_error_proto, "'ownKeys' on proxy: trap returned extra keys but proxy target is non-extensible"); return 0; }
+        }
+    }
+    return keys;
+}
+
+/* the proxy's own keys onto arr: its strings (strings), its symbols (symbols), only the enumerable ones when asked */
 void js_proxy_own_keys(js_vm *vm, uint32_t p, int strings, int symbols, int enumerable_only, uint32_t arr) {
     jv t = px_trap(vm, p, "ownKeys");
     if (t == JV_HOLE) return;
-    uint32_t target = vm->objs[p].a;
-    uint32_t keys = 0;
-    if (t == JV_UNDEF) keys = px_own_keys_all(vm, target);
-    else {
-        jv r = px_call3(vm, t, p, JV_UNDEF, JV_UNDEF, JV_UNDEF, 0);
-        if (vm->throwing) return;
-        if (!jv_is_obj(r)) { js_throw_msg(vm, vm->type_error_proto, "CreateListFromArrayLike called on non-object"); return; }
-        jv lv = js_get(vm, r, A_LENGTH);
-        if (vm->throwing) return;
-        double n = js_to_number(vm, lv);
-        if (vm->throwing) return;
-        if (n != n || n < 0) n = 0;
-        keys = js_array_new(vm, 0);
-        for (uint32_t i = 0; i < (uint32_t)n; i++) {
-            jv k = js_get_value(vm, r, jv_num(i));
-            if (vm->throwing) return;
-            if (!jv_is_str(k) && !jv_is_sym(k)) { px_error(vm, "", 0, 0, "", k, 1, " is not a valid property name"); return; }
-            for (uint32_t j = 0; j < vm->objs[keys].b; j++)
-                if (px_same(vm, js_array_get(vm, keys, j), k)) { js_throw_msg(vm, vm->type_error_proto, "'ownKeys' on proxy: trap returned duplicate entries"); return; }
-            js_array_push(vm, keys, k);
-        }
-        /* the target's keys: the non-configurable ones must be there, and with a target
-           that cannot be extended every one of them, and no other */
-        int ext = px_is_extensible(vm, target);
-        if (ext < 0) return;
-        uint32_t tk = px_own_keys_all(vm, target);
-        if (vm->throwing) return;
-        uint32_t nt = vm->objs[tk].b;
-        vector<uint32_t> fixed;
-        resize(fixed, nt, 0);
-        int any_fixed = 0;
-        for (uint32_t i = 0; i < nt; i++) {
-            px_desc td;
-            int th = px_own(vm, target, px_key_of(vm, js_array_get(vm, tk, i)), &td);
-            if (th < 0) return;
-            if (th && !td.configurable) { fixed[i] = 1; any_fixed = 1; }
-        }
-        if (!ext || any_fixed) {
-            uint32_t nk = vm->objs[keys].b;
-            vector<uint32_t> used;
-            resize(used, nk, 0);
-            for (int pass = 0; pass < 2; pass++) {
-                if (pass == 1 && ext) break;
-                for (uint32_t i = 0; i < nt; i++) {
-                    if ((uint32_t)fixed[i] != (uint32_t)(pass == 0)) continue;
-                    jv want = js_array_get(vm, tk, i);
-                    int found = 0;
-                    for (uint32_t j = 0; j < nk && !found; j++)
-                        if (!used[j] && px_same(vm, js_array_get(vm, keys, j), want)) { used[j] = 1; found = 1; }
-                    if (!found) { px_error(vm, "'ownKeys' on proxy: trap result did not include '", px_key_of(vm, want), 1, "'", 0, 0, ""); return; }
-                }
-            }
-            if (!ext) {
-                for (uint32_t j = 0; j < nk; j++)
-                    if (!used[j]) { js_throw_msg(vm, vm->type_error_proto, "'ownKeys' on proxy: trap returned extra keys but proxy target is non-extensible"); return; }
-            }
-        }
-    }
+    uint32_t keys = t == JV_UNDEF ? px_own_keys_all(vm, vm->objs[p].a) : px_trap_keys(vm, p, t);
+    if (vm->throwing) return;
     for (uint32_t i = 0; i < vm->objs[keys].b && !vm->throwing; i++) {
         jv k = js_array_get(vm, keys, i);
         if (jv_is_str(k) ? !strings : !symbols) continue;
@@ -880,6 +882,24 @@ void js_proxy_own_keys(js_vm *vm, uint32_t p, int strings, int symbols, int enum
         }
         js_array_push(vm, arr, k);
     }
+}
+
+/* a proxy's string keys for for-in, which asks for each one's descriptor when its turn comes: what its trap gives; with
+   none its target's, the enumerable ones of an object, a proxy's as here */
+void js_proxy_forin_keys(js_vm *vm, uint32_t p, uint32_t arr) {
+    while (vm->objs[p].kind == JK_PROXY) {
+        jv t = px_trap(vm, p, "ownKeys");
+        if (t == JV_HOLE) return;
+        if (t == JV_UNDEF) { p = vm->objs[p].a; continue; }
+        uint32_t keys = px_trap_keys(vm, p, t);
+        if (vm->throwing) return;
+        for (uint32_t i = 0; i < vm->objs[keys].b; i++) {
+            jv k = js_array_get(vm, keys, i);
+            if (jv_is_str(k)) js_array_push(vm, arr, k);
+        }
+        return;
+    }
+    js_own_keys(vm, p, 1, arr);
 }
 
 /* the proxy's prototype: an object, or JV_NULL */
@@ -1247,9 +1267,9 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
         return js_call(vm, a0, a1, data(av), (uint32_t)len(av));
     }
     case JPX_R_CONSTRUCT: {
-        if (!js_is_callable(vm, a0)) return js_not_constructor(vm, a0);
+        if (!js_is_constructor(vm, a0)) return js_not_constructor(vm, a0);
         jv nt = argc > 2 ? a2 : a0;
-        if (!js_is_callable(vm, nt)) return js_not_constructor(vm, nt);
+        if (!js_is_constructor(vm, nt)) return js_not_constructor(vm, nt);
         vector<jv> av;
         if (!px_list(vm, a1, &av)) return JV_HOLE;
         return js_construct(vm, a0, data(av), (uint32_t)len(av), nt);
@@ -1408,28 +1428,11 @@ jv js_proxy_native(js_vm *vm, uint32_t which, jv callee, jv thisv, uint32_t args
     /* ---- the weak collections ---- */
     case JPX_WEAKMAP: case JPX_WEAKSET: {
         if (newt == JV_UNDEF || newt == JV_HOLE) return js_throw_msg(vm, vm->type_error_proto, which == JPX_WEAKMAP ? "Constructor WeakMap requires 'new'" : "Constructor WeakSet requires 'new'");
-        uint32_t m = js_coll_new(vm, which == JPX_WEAKMAP ? JK_MAP : JK_SET, which == JPX_WEAKMAP ? vm->weakmap_proto : vm->weakset_proto);
+        uint32_t proto = js_new_proto(vm, newt, callee, which == JPX_WEAKMAP ? vm->weakmap_proto : vm->weakset_proto);
+        if (vm->throwing) return JV_HOLE;
+        uint32_t m = js_coll_new(vm, which == JPX_WEAKMAP ? JK_MAP : JK_SET, proto);
         vm->objs[m].flags |= JO_WEAK;
-        jv mv = jv_obj(m);
-        if (!jv_is_nullish(a0)) {
-            /* the entries (or values) of the iterable, each added */
-            jv it = js_iter_of(vm, a0);
-            if (vm->throwing) return JV_HOLE;
-            jv x;
-            while (js_iter_step(vm, jv_idx(it), &x)) {
-                jv k = x, v = JV_UNDEF;
-                if (which == JPX_WEAKMAP) {
-                    if (!jv_is_obj(x)) { js_iter_close(vm, jv_idx(it)); return js_value_error(vm, "Iterator value ", x, " is not an entry object"); }
-                    k = js_get_value(vm, x, jv_num(0));
-                    v = js_get_value(vm, x, jv_num(1));
-                    if (vm->throwing) return JV_HOLE;
-                }
-                if (!px_weak_key(vm, k)) { js_iter_close(vm, jv_idx(it)); return js_throw_msg(vm, vm->type_error_proto, which == JPX_WEAKMAP ? "Invalid value used as weak map key" : "Invalid value used in weak set"); }
-                js_coll_op(vm, which == JPX_WEAKMAP ? JCOLL_SET : JCOLL_ADD, m, k, v);
-            }
-            if (vm->throwing) return JV_HOLE;
-        }
-        return mv;
+        return jv_is_nullish(a0) || js_coll_fill(vm, m, a0, 0) ? jv_obj(m) : JV_HOLE;
     }
     case JPX_WM_GET: case JPX_WM_SET: case JPX_WM_HAS: case JPX_WM_DELETE: case JPX_WS_ADD: case JPX_WS_HAS: case JPX_WS_DELETE: {
         uint32_t want = which >= JPX_WS_ADD ? JK_SET : JK_MAP;

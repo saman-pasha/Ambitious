@@ -82,10 +82,18 @@ static uint32_t st_script(js_vm *vm, uint32_t at) {
     return (uint32_t)lo;
 }
 
+/* whether the eight bytes at p are all ASCII from U+000E on: neither a line's end nor a part of a longer character */
+static int st_plain8(const char *p) {
+    uint64_t w;
+    memcpy(&w, p, 8);
+    return !((w | (w - 0x0E0E0E0E0E0E0E0EULL)) & 0x8080808080808080ULL);
+}
 /* where the line after the one a text of n bytes has at i starts (V8's line ends: LF, CR, CR LF, U+2028, U+2029), past n
    when it is the last; *wide set by a character beyond ASCII */
 static uint32_t st_line_end(const char *t, uint32_t i, uint32_t n, uint32_t *wide) {
     for (; i < n; i++) {
+        while (i + 8 <= n && st_plain8(t + i)) i += 8;
+        if (i >= n) break;
         uint8_t c = (uint8_t)t[i];
         if (c > '\r' && c < 0x80) continue;
         if (c == '\n') return i + 1;
@@ -100,6 +108,8 @@ static uint32_t st_line_end(const char *t, uint32_t i, uint32_t n, uint32_t *wid
 static uint32_t st_text_units(const char *t, uint32_t n) {
     uint32_t u = 0;
     for (uint32_t i = 0; i < n; i++) {
+        while (i + 8 <= n && st_plain8(t + i)) { i += 8; u += 8; }
+        if (i >= n) break;
         uint8_t c = (uint8_t)t[i];
         u += (c & 0xC0) == 0x80 ? 0 : c >= 0xF0 ? 2 : 1;
     }
