@@ -1,0 +1,46 @@
+<!DOCTYPE html><title>What is thrown, as its event words it</title>
+<body><p id=p class="a b"></p>
+<script>
+addEventListener('error', function (e) { console.log(JSON.stringify(e.message), e.lineno, e.colno, typeof e.error); });
+function E(p) { var e = new Error('m'); for (var k in p) e[k] = p[k]; throw e; }
+class P extends Error { } P.prototype.name = 'P';
+class Q extends Error { get message() { return 'qq'; } }
+class R extends TypeError { static name = 'RR'; }
+var list = [
+  // no errors: what their toString() gives, a proxy and a symbol as V8 names them
+  function () { throw Object.create(null); }, function () { throw { toString: function () { throw 1; } }; },
+  function () { throw function f() { return 1; }; }, function () { throw [1, 2]; },
+  function () { throw new Proxy({}, {}); }, function () { throw new Proxy(function () { }, {}); }, function () { throw new Proxy(new Error('m'), {}); },
+  function () { throw Symbol('s'); }, function () { throw Symbol(); },
+  function () { throw { toString: function () { return 'mine'; } }; }, function () { throw { toString: function () { return {}; }, valueOf: function () { return 5; } }; },
+  function () { throw { [Symbol.toPrimitive]: function () { return 'prim'; } }; },
+  function () { throw new Date(0); }, function () { throw /x/g; }, function () { throw document; }, function () { throw document.getElementById('p'); },
+  function () { throw window; }, function () { throw new Event('t'); }, function () { throw new Map(); },
+  function () { throw 10n; }, function () { throw -0; }, function () { throw ''; }, function () { throw null; }, function () { throw undefined; },
+  function () { throw Object.create(Error.prototype); }, function () { throw Object.create(new Error('proto')); }, function () { throw Error.prototype; }, function () { throw TypeError.prototype; },
+  function () { throw Object(Symbol('w')); }, function () { throw Object('str'); }, function () { throw Object(5); }, function () { throw Promise.resolve(1); },
+  function () { throw (function () { return arguments; })(1); }, function () { throw Math; }, function () { throw JSON; }, function () { throw Object.assign(function () { }, { toString: null }); },
+  // errors: their name and their message, each when it is a string
+  function () { var e = new Error('m'); e.toString = function () { return 'own'; }; throw e; }, function () { throw new Error(''); },
+  function () { class My extends Error { } throw new My('z'); }, function () { class My extends Error { get name() { return 'G'; } } throw new My('z'); },
+  function () { E({ name: 'N' }); }, function () { E({ name: 5 }); }, function () { E({ name: null }); }, function () { E({ name: '' }); }, function () { E({ name: undefined }); },
+  function () { E({ message: 5 }); }, function () { E({ message: null }); }, function () { E({ message: '' }); }, function () { E({ message: undefined }); },
+  function () { E({ name: '', message: '' }); }, function () { E({ name: 5, message: 6 }); },
+  function () { throw new P('x'); }, function () { throw new Q('x'); }, function () { throw new R('x'); },
+  function () { var e = new Error('m'); delete e.message; throw e; }, function () { var e = new Error('m'); Object.setPrototypeOf(e, null); throw e; },
+  function () { var e = new Error('m'); Object.setPrototypeOf(e, { name: 'N2' }); throw e; },
+  function () { E({ name: { toString: function () { return 'o'; } } }); }, function () { E({ name: Symbol('s') }); }, function () { E({ message: Symbol('s') }); },
+  function () { E({ message: ['a', 'b'] }); }, function () { E({ message: new Error('in') }); }, function () { E({ message: true }); }, function () { E({ name: new String('S') }); },
+  function () { throw new AggregateError([1], 'ag'); },
+  // a DOMException is an object with a toString()
+  function () { throw new DOMException('m', 'n'); }, function () { throw new DOMException(''); }, function () { throw new DOMException('m', ''); },
+  function () { var e = new DOMException('m', 'n'); Object.defineProperty(e, 'message', { value: 'own' }); throw e; },
+  function () { var e = new DOMException('m', 'n'); Object.defineProperty(e, 'name', { value: 5 }); throw e; },
+  function () { var e = new DOMException('m', 'n'); e.toString = function () { return 'mine'; }; throw e; },
+  function () { document.body.appendChild(5); }, function () { document.createEvent('nope'); },
+  function () { try { document.createEvent('nope'); } catch (e) { e.toString = function () { return 'mine'; }; throw e; } },
+  function () { class D extends DOMException { } throw new D('m', 'n'); }, function () { class D extends DOMException { get message() { return 'got'; } } throw new D('m', 'n'); },
+  function () { throw new QuotaExceededError('q'); }, function () { throw Object.create(DOMException.prototype); }, function () { throw DOMException.prototype; },
+];
+list.forEach(function (f, i) { setTimeout(f, 10 * i); });
+</script>

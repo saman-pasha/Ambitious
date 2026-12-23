@@ -21,7 +21,7 @@ at(12, function () { try { null.x; } catch (e) { throw e; } });
 at(13, function () { try { throw 13; } catch (e) {
   throw e; } });
 at(14, function () { try { throw 14; } finally { n = 14; } });
-at(15, function () { document.querySelector('<'); });
+at(15, function () { document.createEvent('nope'); });
 at(16, function () { document.body.appendChild(document); });
 at(17, function () { var c = new AbortController(); c.abort('primitive'); c.signal.throwIfAborted(); });
 at(18, function () { var c = new AbortController(); c.abort(); c.signal.throwIfAborted(); });

@@ -19,7 +19,7 @@ for p in lists geometry thrash inserted inserted-order write-async observer obse
   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
 for p in target path exception abort create init made given angles types enums \
-  inits handlers scope names inert broken errors rejected places texts inserted modules \
+  inits handlers scope names inert broken errors thrown rejected places texts inserted modules \
   stacks click acts disabled loads message; do
   p=events-$p
   node "$AMB_ROOT/tools/bench/console.js" --stacks "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"

@@ -1023,7 +1023,8 @@ void js_uncaught_text(js_vm *vm, jv e, vector<char> *out) {
         push(*out, ')');
         return;
     }
-    if (!o || k == JK_REGEXP || k == JK_DATE || js_is_callable(vm, e)) { js_error_text(vm, e, out); return; }
+    if (js_is_callable(vm, e)) { js_value_text(vm, e, out); return; }
+    if (!o || k == JK_REGEXP || k == JK_DATE) { js_error_text(vm, e, out); return; }
     js_str_to_utf8(vm, js_constructor_name(vm, e), out);
     if (!(vm->objs[o].flags & JO_WEAK) && st_counted(vm, o, &n)) { snprintf(b, sizeof b, "(%u)", n); append_range(*out, b, strlen(b)); }
 }

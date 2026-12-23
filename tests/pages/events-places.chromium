@@ -30,7 +30,7 @@ external Script error. | :0:0
 12 Uncaught TypeError: Cannot read properties of null (reading 'x') | events-places.html:20:33
 13 Uncaught 13 | events-places.html:22:3
 14 Uncaught 14 | events-places.html:23:28
-15 Uncaught SyntaxError: Failed to execute 'querySelector' on 'Document': '<' is not a valid selector. | events-places.html:24:31
+15 Uncaught NotSupportedError: Failed to execute 'createEvent' on 'Document': The provided event type ('nope') is invalid. | events-places.html:24:31
 16 Uncaught HierarchyRequestError: Failed to execute 'appendChild' on 'Node': The new child element contains the parent. | events-places.html:25:36
 17 Uncaught primitive | events-places.html:26:84
 18 Uncaught AbortError: signal is aborted without reason | events-places.html:27:55
