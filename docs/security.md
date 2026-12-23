@@ -136,7 +136,10 @@ after a private session and a writing query is refused.
   (the rules' `net_mixed_content/2` names it, nothing stops it).
 - **No private-network rule.** A page may make the engine connect to any host
   and port, `localhost` included: its images, scripts and frames are fetched
-  from there. Its scripts cannot read the answers.
+  from there, and its scripts can send a `POST` there, though they cannot read
+  the answers. A server of this machine that acts on a request must ask for a
+  token: in `no-cors` mode even `Content-Type: application/json` goes out, a
+  header Chromium holds back (12bo).
 - **No limit on a script's work.** A loop that never ends holds the run until
   it is stopped from outside, so an agent calls Ambitious under `timeout`. A
   script that keeps all it makes takes all the memory there is or, under
