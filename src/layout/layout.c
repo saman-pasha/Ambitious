@@ -3,8 +3,8 @@
 
    Boxes, over the flat tree (src/dom/dom.h): a shadow host's children are its shadow
    root's, a slot's its assigned nodes or else its fallback, and a slot is display: contents
-   (the user agent's sheet); a table's rows and cells and a list item's ordinal are read from
-   the DOM's children. The root element's box is the viewport box's child. An element whose
+   (the user agent's sheet); a list item's ordinal is read from the DOM's children. The root
+   element's box is the viewport box's child. An element whose
    display is block, list-item, table, flex, grid or flow-root makes a
    block-level box. An inline element makes no box: its text and
    its inline children are laid out in its block container's lines, its margins,
@@ -48,8 +48,9 @@
    one axis alone) and its contributions to its tracks go through it, the container
    laying an item out again when its size in one axis comes of the other's. A replaced
    element takes the ratio named, or its natural one beside auto; an img of width and
-   height attributes has theirs until it has its own. Not done: a table's box, whose
-   ratio (and min- and max-height) are not read.
+   height attributes has theirs until it has its own. A table's grid takes its height
+   of its width by it. Not done: a table in a column flex container that wraps, whose
+   width is its height's by its ratio in Blink.
 
    Fieldsets (HTML 15.3.13). The rendered legend is shrunk to fit and set on the
    top border, its auto margins aligning it (right to left, from the right); a
@@ -238,9 +239,19 @@
    width above or below its border box (caption-side); a cell empty-cells: hide leaves
    empty without its background and borders (cell_hidden: its row's, row group's and
    columns' backgrounds are drawn in it); a cell's content where its vertical-align puts
-   it (its row's or row group's when it has none, the middle when none has). Not done:
-   right to left (columns from the left), visibility: collapse, baseline alignment in
-   rows, percentage heights of rows and row groups.
+   it (its row's or row group's when it has none, the middle when none has): at the top, in
+   the middle, at the bottom, or on its row's baseline, the cells aligned so making the row
+   as tall as they need together (lay_trow's base and desc). A percentage height of a row,
+   a group or a cell is of the table's, taken as that is shared out (tablerows.h); what a cell
+   holds takes percentages of the cell's height where it has one of its own, or where the
+   table has one that made the cell taller than its content did, and is then laid out again.
+   What visibility: collapse takes out -- rows, row groups, columns -- counts in all of
+   this and then takes no room, nor the spacing before it. A right-to-left table's columns
+   are placed from its right. What stands where only a table's part may, or a part outside a
+   table, is in anonymous parts (17.2.1: lay_display_of and what follows it); an inline-table
+   is laid out in its line as an inline-block is, its baseline its first row's. The
+   attributes border, frame, rules, cellpadding, align and valign are the cascade's
+   (src/css/tableattr.h).
 
    Quirks mode (the document's mode, which the HTML parser keeps on the document; the Quirks
    Mode Standard as Blink has it, measured): the line height quirk (in limited-quirks mode
@@ -3503,7 +3514,6 @@ static void lay_close_early(vector<lay_piece> *ps) {
     for (size_t q = n - 1; q >= k; q--) (*ps)[q] = at(*ps, q - 1);
     (*ps)[k - 1] = c;
 }
-
 
 static void lay_child_intrinsic(LCTX, uint32_t el, uint32_t c, double cw, double *mn, double *mx);
 static double lay_table_wide(LCTX, uint32_t el, const lay_style *s, double cw, double ch);
