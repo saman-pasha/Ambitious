@@ -31,6 +31,9 @@ int css_nest_selectors(int where, const css_nest *p, const char *s, size_t n, ve
    between its selectors: the roots' as a rule's there, the limits' as a rule's in the scope itself */
 int css_nest_scope(int where, const css_nest *p, int limits, const char *s, size_t n, vector<char> *out);
 
+/* the selector text s[0, n) names the scoping root: an & in it, or a :scope */
+int css_nest_names(const char *s, size_t n);
+
 /* an item of a block that holds declarations and rules (CSS Syntax 3, 5.4.5, as Chromium reads one): a
    declaration (or what is none, up to its ;), a style rule, an at-rule. Its text s[a, b): the
    declaration, or the rule's prelude; an at-rule's name s[na, nb); block: it has one, s[ba, bb) */

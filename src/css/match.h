@@ -17,13 +17,14 @@ typedef struct css_part { uint32_t start, len; char comb; } css_part;
 
 /* the page's state the pseudo-classes of state read: the element hovered, focused (and
    whether visibly), active, and the URL's target; 0 for none. scope: the scoping root a
-   scoped rule is matched under (:scope), 0 for none (the root element then). pe: the rule's
-   subject compound is matched with its pseudo-element cut (no :hover quirk for it) */
+   scoped rule is matched under (:scope), 0 for none (the root element then), CSS_NO_SCOPE where no element is
+   it. pe: the rule's subject compound is matched with its pseudo-element cut (no :hover quirk for it) */
 /* tree: the shadow root of the tree the rule being matched is in (0: the document's), host its host, which
    is featureless to the rule's compounds (CSS Scoping 1, 3.1): only :host, :host() and :host-context()
    match it, and it is the top of the tree, the parent of the root's elements, to the combinators.
    has: in a :has(), where another, an &'s, holds of no element (Selectors 4, 14.1, as Chromium). light: the
    :has() asked of the host is of its own tree's elements, not of those of the tree it hosts */
+#define CSS_NO_SCOPE 0xffffffffu
 typedef struct css_mstate { uint32_t hover, focus, focus_visible, active, target, scope, pe, tree, host, has, light; } css_mstate;
 
 /* ---- what is kept of a heavy match (src/css/match.c says when) ---- */
@@ -55,11 +56,10 @@ size_t css_memo_close(const char *s, size_t n, size_t i);
 /* ---- @scope (Cascade 6, 2.5) ---- */
 
 /* the scoping roots of the @scope sc that x is in the scope of, the nearest first: a list (0: none), of which
-   css_scope_next gives the first root and what follows it. ms: the state of x's tree as the rule sees it; slot: the
-   state of a ::slotted() rule's own tree, whose host is a root its limits see as that tree does (0: another rule's).
-   What was found of the elements before x is kept for the cascade, so that each is asked once; nothing when the tests
-   run out */
-uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, uint32_t sc, const css_mstate *ms, const css_mstate *slot, int *budget);
+   css_scope_next gives the first root and what follows it. ms: the state x and what is above it is asked in, up to its
+   host. What was found of the elements before x is kept for the cascade, so that each is asked once; nothing when the
+   tests run out */
+uint32_t css_scope_roots(const css_style *s, const dom_document *d, uint32_t x, uint32_t sc, const css_mstate *ms, int *budget);
 uint32_t css_scope_next(uint32_t list, uint32_t *root);
 /* the generations from x up to its scoping root, plus one; no more than 255 */
 uint32_t css_scope_far(const dom_document *d, uint32_t x, uint32_t root, const css_mstate *ms);
