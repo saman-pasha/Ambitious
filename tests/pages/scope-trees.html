@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<title>Scopes and shadow trees</title>
+<!-- the scope of a ::slotted() rule is the slotted element's: the elements above it in its own tree, the slot's host as any other among
+     them; no element is the :scope of the @scope that is in none -->
+<div class=o><div class="d w"><template shadowrootmode="open"><style>
+@scope (.d) { ::slotted(i) { order: 1 } }
+@scope (:host) { ::slotted(i) { z-index: 2 } }
+@scope { ::slotted(i) { flex-grow: 3 } }
+@scope (:scope) { @scope { ::slotted(i) { flex-shrink: 4 } } }
+@scope (html) { @scope { ::slotted(i) { top: 5px } } }
+@scope (& *) { ::slotted(i) { left: 6px } }
+@scope (:not(& *)) { ::slotted(i) { right: 7px } }
+@scope (.o) to (.d) { ::slotted(i) { bottom: 8px } }
+@scope (.o) to (.w .d) { ::slotted(i) { text-indent: 9px } }
+@scope (.d) to (.d) { ::slotted(i) { column-gap: 10px } }
+@scope (.d) to (&) { ::slotted(i) { row-gap: 11px } }
+@scope (.d) to (.d:scope) { ::slotted(i) { padding-top: 12px } }
+@scope to (:host) { ::slotted(i) { padding-left: 13px } }
+@scope (:host) { @scope { ::slotted(i) { padding-right: 14px } } }
+</style><p><slot></slot></p></template><i id=a data-check="order z-index flex-grow flex-shrink top left right bottom text-indent column-gap row-gap padding-top padding-left padding-right">1</i></div></div>
+<!-- one whose argument names the root has it, and the limits, as the slot's tree sees them; the argument is compounds alone -->
+<div class=o><div class="d w"><template shadowrootmode="open"><style>
+@scope (:host) { ::slotted(:not(&)) { order: 1 } }
+@scope (.d) { ::slotted(:not(&)) { z-index: 2 } }
+@scope { ::slotted(:not(:scope)) { flex-grow: 3 } }
+@scope { ::slotted(&) { flex-shrink: 4 } }
+@scope { i { ::slotted(&) { top: 5px } } }
+:scope i { ::slotted(&) { left: 6px } }
+i { ::slotted(&) { right: 7px } }
+.d i { ::slotted(&) { bottom: 8px } }
+::slotted(:is(.d *)) { text-indent: 9px }
+::slotted(:not(.d *)) { column-gap: 10px }
+::slotted(:is(.d *, i)) { row-gap: 11px }
+@scope (:host) to (.d) { ::slotted(:not(&)) { padding-top: 12px } }
+@scope (:host) to (:host) { ::slotted(:not(&)) { padding-left: 13px } }
+</style><p><slot></slot></p></template><i id=b data-check="order z-index flex-grow flex-shrink top left right bottom text-indent column-gap row-gap padding-top padding-left">2</i></div></div>
+<!-- the way up to a root, and to a limit, goes on from a tree's top to its host, and a combinator's in the selectors of an element
+     above the rule's own tree with it -->
+<div class=k><div class=b><template shadowrootmode="open"><div class=c><template shadowrootmode="open"><div class=e><template shadowrootmode="open"><style>
+@scope (.b .c) { @scope { p { order: 1 } } }
+@scope (.k > .b) { @scope { p { z-index: 2 } } }
+@scope (.b > .c) { @scope { p { flex-grow: 3 } } }
+@scope (html .c) { @scope { p { flex-shrink: 4 } } }
+@scope (.c .e) { @scope { p { top: 5px } } }
+@scope (html) { @scope (.c) { @scope { p { left: 6px } } } }
+@scope (.k) to (.c) { @scope { p { right: 7px } } }
+@scope (.k) to (.b + .c) { @scope { p { bottom: 8px } } }
+@scope (.k) to (.b .c) { @scope { p { text-indent: 9px } } }
+@scope (.k) to (.e) { @scope { p { column-gap: 10px } } }
+@scope (.k) to (:host) { @scope { p { row-gap: 11px } } }
+@scope (.c) { p { padding-top: 12px } }
+.k .c { @scope (&) { @scope { p { padding-left: 13px } } } }
+.b { @scope (.c) { @scope { p { padding-right: 14px } } } }
+@scope (.b .c) { @scope { ::slotted(i) { order: 1 } } }
+@scope (html) { @scope (.c) { @scope { ::slotted(i) { z-index: 2 } } } }
+@scope (.k) to (.c) { @scope { ::slotted(i) { flex-grow: 3 } } }
+@scope (.k) to (.c .e) { ::slotted(i) { flex-shrink: 4 } }
+</style><p id=c data-check="order z-index flex-grow flex-shrink top left right bottom text-indent column-gap row-gap padding-top padding-left padding-right">3</p><slot></slot></template><i id=d data-check="order z-index flex-grow flex-shrink">4</i></div></template></div></template></div></div>
+<!-- the nearer root's declaration of a custom property, and a scoped rule's before a later one's in none; a flow-relative one's place
+     when the element has a writing mode of its own: of the outer tree, or the nearer root's -->
+<style>
+@scope (.r) { u { --v: 1; --w: 1; order: var(--v); margin-inline-start: 1px } }
+@scope (.s) { u { --v: 2; margin-top: 2px } }
+u { --w: 3; z-index: var(--w); writing-mode: vertical-rl }
+#g { margin-top: 1px; --v: 1; order: var(--v) }
+</style>
+<div class=s><div class=r><u id=e data-check="order z-index margin-top margin-left">5</u></div></div>
+<div class=r><div class=s><u id=f data-check="order z-index margin-top margin-left">6</u></div></div>
+<div id=g data-check="order margin-top margin-left"><template shadowrootmode="open"><style>:host(#g#g) { writing-mode: vertical-rl; margin-inline-start: 2px; --v: 2 }</style></template></div>

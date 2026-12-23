@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<title>Escapes at the ends of nested rules' selectors</title>
+<style>
+/* a hexadecimal escape at a parent's end: the white space that ends it is no combinator, so the rule nested in it needs its own */
+.\31 { .b { color: green } }
+.\31 { & > .c { color: green } }
+#\32 { .b { color: green } }
+.\33, .x { .b { color: green } }
+.q\34 { .b { color: green } }
+.x1 { .\32 { .b { color: green } } }
+.x2 { .\33  { .b { color: green } } }
+.\34 .y { .b { color: green } }
+.y .\35 { .b { color: green } }
+:is(.\36 ) { .b { color: green } }
+.\37 , .zz { .b { color: green } }
+div.\38 { .b { color: green } }
+.\39 :hover, .\39 { .b { color: green } }
+.e\31 { &.\32 .b { color: green } }
+.f\31 { .g\32 & .b { color: green } }
+.h\31 { > .i\31 { > .b { color: green } } }
+.j\31 { .k\31 , .l\31 { .b { color: green } } }
+[data-q=\31 ] { .b { color: green } }
+[data-q="\31"] { .b { font-size: 20px } }
+.m\0000311 { .b { color: green } }
+.n\a9 { .b { color: green } }
+\64iv.o { .b { color: green } }
+.s\31 { &:is(p) { color: green } }
+.s\32 { &&, i { font-size: 20px } }
+/* and at the end of a scope's root */
+@scope (.\31 0) { .b { color: green } }
+@scope (.\61) { .b { color: green } }
+@scope (.\62\31) { .c\31 .b { color: green } }
+@scope (.t) to (.\31) { .b { font-size: 20px } }
+/* of a type */
+p\2e q { .b { color: red } }
+.r\  { .b { color: green } }
+</style>
+<div class=1><p class=b id=a1 data-check=color>x</p><p class=c id=a2 data-check=color>x</p></div>
+<div id=2><p class=b id=a3 data-check=color>x</p></div>
+<div class=3><p class=b id=a4 data-check=color>x</p></div>
+<div class=q4><p class=b id=a5 data-check=color>x</p></div>
+<div class=x1><div class=2><p class=b id=a6 data-check=color>x</p></div></div>
+<div class=x2><div class=3><p class=b id=a7 data-check=color>x</p></div></div>
+<div class=4><div class=y><p class=b id=a8 data-check=color>x</p></div></div>
+<div class=y><div class=5><p class=b id=a9 data-check=color>x</p></div></div>
+<div class=6><p class=b id=a10 data-check=color>x</p></div>
+<div class=7><p class=b id=a11 data-check=color>x</p></div>
+<div class=8><p class=b id=a12 data-check=color>x</p></div>
+<div class=9><p class=b id=a13 data-check=color>x</p></div>
+<div class="e1 2"><p class=b id=a14 data-check=color>x</p></div>
+<div class=g2><div class=f1><p class=b id=a15 data-check=color>x</p></div></div>
+<div class=h1><div class=i1><p class=b id=a16 data-check=color>x</p></div></div>
+<div class=j1><div class=k1><p class=b id=a17 data-check=color>x</p></div></div>
+<div class=j1><div class=l1><p class=b id=a18 data-check=color>x</p></div></div>
+<div data-q=1><p class=b id=a19 data-check="color font-size">x</p></div>
+<div class=m11><p class=b id=a20 data-check=color>x</p></div>
+<div class="n&copy;"><p class=b id=a21 data-check=color>x</p></div>
+<div class=o><p class=b id=a22 data-check=color>x</p></div>
+<p class=s1 id=a23 data-check=color>x</p>
+<p class=s2 id=a24 data-check="font-size">x</p>
+<div class=10><p class=b id=b1 data-check=color>x</p></div>
+<div class=a><p class=b id=b2 data-check=color>x</p></div>
+<div class=b1><div class=c1><p class=b id=b3 data-check=color>x</p></div></div>
+<div class=t><p class=b id=b4 data-check="font-size">x</p><div class=1><p class=b id=b5 data-check="color font-size">x</p></div></div>
+<p class=q><b class=b id=b6 data-check=color>x</b></p>
+<div class="r "><p class=b id=b7 data-check=color>x</p></div>

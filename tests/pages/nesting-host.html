@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<title>Nested rules, scopes and hosts</title>
+<!-- in a shadow tree the root of an @scope with no root of its own is the tree's host, which has no features but :host, :scope and &:
+     what is nested in a rule of the host's is of the host as well -->
+<div id=h data-check="order z-index flex-grow flex-shrink top left right bottom text-indent column-gap row-gap padding-top padding-left"><template shadowrootmode="open"><style>
+@scope { & { > p { order: 1 } p { z-index: 2 } & > p { flex-grow: 3 } } }
+@scope { :scope { > p { flex-shrink: 4 } } }
+@scope { & > p { top: 5px } }
+@scope (:host) { & { > p { left: 6px } } }
+@scope (:host) { & { p { right: 7px } } }
+@scope (:host) { & { .q, p { bottom: 8px } } }
+@scope { &, .q { > p { text-indent: 9px } } }
+@scope { & { @media all { > p { column-gap: 10px } } } }
+@scope { & { p { & { row-gap: 11px } } } }
+@scope (p) { & { > b { order: 12 } b { z-index: 13 } } }
+@scope (p) { & { & { padding-top: 14px } } }
+@scope { & { &:has(p) { padding-left: 15px } } }
+@scope { && { > p { padding-right: 16px } } *& { > p { padding-bottom: 17px } } }
+@scope { & { &.q, & { margin-top: 18px } ::slotted(i) { order: 19 } > ::slotted(i) { z-index: 20 } } }
+@scope { & { :is(&, .q) > p { margin-left: 21px } } }
+</style><p id=a data-check="order z-index flex-grow flex-shrink top left right bottom text-indent column-gap row-gap padding-top padding-left padding-right padding-bottom margin-top margin-left"><b id=b data-check="order z-index">x</b></p><slot></slot></template><i id=c data-check="order z-index">y</i></div>
+<!-- a ::part() rule of the tree the part is in: the compound before it has to be the host's by its name -->
+<div id=k class=k><template shadowrootmode="open"><style>
+:host::part(r) { order: 1 }
+:is(:host)::part(r) { z-index: 2 }
+:where(:host)::part(r) { flex-grow: 3 }
+&::part(r) { flex-shrink: 4 }
+:host { &::part(r) { top: 5px } }
+:host, .x { &::part(r) { left: 6px } }
+:host(.k)::part(r) { right: 7px }
+:host(.k) { &::part(r) { bottom: 8px } }
+:is(:host, .x)::part(r) { text-indent: 9px }
+:where(:host, &)::part(r) { column-gap: 10px }
+:not(.x)::part(r) { row-gap: 11px }
+:is(&)::part(r) { padding-top: 12px }
+::part(r) { padding-left: 13px }
+*::part(r) { padding-right: 14px }
+:scope::part(r) { padding-bottom: 15px }
+:is(:host(.k))::part(r) { margin-top: 16px }
+:host:host::part(r) { margin-left: 17px }
+:host-context(body)::part(r) { margin-right: 18px }
+:not(&)::part(s) { order: 1 }
+:not(:scope)::part(s) { z-index: 2 }
+:not(:host)::part(s) { flex-grow: 3 }
+:host:not(.z)::part(s) { flex-shrink: 4 }
+:not(:not(:host))::part(s) { top: 5px }
+:not(&), ::part(s) { &::part(s) { left: 6px } }
+:not(&) { &::part(s) { right: 7px } }
+:not(.x, &)::part(s) { bottom: 8px }
+:not(:host(.z))::part(s) { text-indent: 9px }
+:host:not(:host(.z))::part(s) { column-gap: 10px }
+:host:is(.k)::part(s) { row-gap: 11px }
+:is(:host:not(.z))::part(s) { padding-top: 12px }
+:is(:is(:host))::part(s) { padding-left: 13px }
+:is(:host, :host)::part(s) { padding-right: 14px }
+:is(:host, :foo)::part(s) { padding-bottom: 15px }
+:is(:host) ::part(s) { margin-top: 16px }
+:host > ::part(s) { margin-left: 17px }
+:host { ::part(s) { margin-right: 18px } }
+:has(*)::part(s) { letter-spacing: 19px }
+@scope { :scope { &::part(s) { outline-offset: 20px } } }
+</style><div part=r id=d data-check="order z-index flex-grow flex-shrink top left right bottom text-indent column-gap row-gap padding-top padding-left padding-right padding-bottom margin-top margin-left margin-right"></div>
+<div part=s id=e data-check="order z-index flex-grow flex-shrink top left right bottom text-indent column-gap row-gap padding-top padding-left padding-right padding-bottom margin-top margin-left margin-right letter-spacing outline-offset"></div></template></div>
+<!-- the names of ::part() with their escapes read, and escapes in the names of a tree's own parts -->
+<div id=t><template shadowrootmode="open"><style>:host::part(\31 a) { left: 3px } :host { &::part(\62\:c) { right: 4px } }</style><p part="1a b:c" id=r data-check="order z-index top left right bottom">x</p></template></div>
+<style>#t::part(\31 a) { order: 1 } #t { &::part(b\:c) { z-index: 2 } } #t::part(b\3a c \31  a) { top: 5px } #t::part(\31 a b\:c) { bottom: 6px }</style>
+<!-- a host in a slot: the rules of the slot's tree win over those of its own, and lose when they are important, whichever tree is deeper -->
+<div id=l><template shadowrootmode="open"><style>::slotted(*) { order: 1; z-index: 1 !important; top: 1px } .w ::slotted(span) { left: 1px }</style><p class=w><slot></slot></p></template><span id=f data-check="order z-index top left right"><template shadowrootmode="open"><style>:host { order: 2; z-index: 2 !important; top: 2px; left: 2px } :host(#f) { right: 2px }</style></template></span></div>
+<div id=o><template shadowrootmode="open"><style>span { order: 5; right: 5px !important } ::slotted(i) { order: 5 }</style><span id=g data-check="order z-index top left right"><template shadowrootmode="open"><style>:host { order: 6; right: 6px !important }</style></template></span><div id=j><template shadowrootmode="open"><style>::slotted(*) { order: 7; z-index: 7 !important }</style><slot></slot></template><span id=m data-check="order z-index top left right"><template shadowrootmode="open"><style>:host { order: 8; z-index: 8 !important }</style></template></span></div></template></div>
+<div id=n><template shadowrootmode="open"><style>::slotted(*) { order: 1; z-index: 1 !important; top: 1px } </style><slot></slot></template><slot id=q data-check="order z-index top left"></slot></div>

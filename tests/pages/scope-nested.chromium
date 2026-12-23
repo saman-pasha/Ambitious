@@ -1,0 +1,15 @@
+# tests/pages/scope-nested.html in Chromium (tools/bench/cssref.js): id, property, value
+a color rgb(0,0,0)
+b color rgb(0,0,0)
+b font-size 16px
+c color rgb(0,0,0)
+d color rgb(0,0,0)
+e color rgb(0,0,0)
+f color rgb(0,128,0)
+g color rgb(0,128,0)
+h color rgb(0,0,0)
+i color rgb(0,0,0)
+i font-size 20px
+j color rgb(0,128,0)
+k color rgb(0,0,0)
+l color rgb(0,128,0)
