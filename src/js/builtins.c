@@ -140,10 +140,13 @@ void js_set_proto(js_vm *vm, uint32_t o, uint32_t p) {
         js_shape e = vm->shapes[es[q - 1]];
         jv v = vm->slots[vm->objs[o].slots + e.slot];
         if (v == JV_HOLE) continue;
+        /* a function of the host's not yet made (js_redefine's rule) */
+        if (jv_is_lazy(v) && !(e.flags & JS_SHAPE_ACCESSOR)) v = js_host_make(vm, o, es[q - 1]);
         push(keys, e.atom);
         push(flags, e.flags);
         push(vals, v);
     }
+    if (vm->objs[o].flags & JO_WATCHED) js_touch(vm);
     vm->objs[o].proto = p;
     vm->objs[o].shape = js_shape_of(vm, p);
     vm->objs[o].cap = 0;
@@ -3593,6 +3596,7 @@ jv js_native_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args, ui
         }
         if (jv_is_obj(a0)) {
             /* a mapped arguments object frozen: its elements no longer its parameters (each made not writable) */
+            if (vm->host && !js_host_prevent(vm, jv_idx(a0), id == N_OBJ_FREEZE)) return JV_HOLE;
             if (id == N_OBJ_FREEZE) js_args_unmap_all(vm, jv_idx(a0));
             vm->objs[jv_idx(a0)].flags &= (uint16_t)~JO_EXTENSIBLE;
             if (id == N_OBJ_FREEZE) vm->objs[jv_idx(a0)].flags |= JO_FROZEN;
@@ -5150,15 +5154,8 @@ void js_builtins_init(js_vm *vm) {
     vm->async_iterator_proto = js_obj_new(vm, JK_PLAIN, vm->object_proto);
     vm->async_generator_proto = js_obj_new(vm, JK_PLAIN, vm->async_iterator_proto);
     vm->promise_proto = js_obj_new(vm, JK_PLAIN, vm->object_proto);
-    /* the global object; a host's above an object of the host's (a JK_HOST of kind 0),
-       whose properties the host answers (src/script/custom.c: the window's HTML element
-       interfaces, made when a script first names one) */
-    uint32_t gp = vm->object_proto;
-    if (vm->host) {
-        gp = js_obj_new(vm, JK_HOST, vm->object_proto);
-        vm->objs[gp].c = 0;
-    }
-    vm->global = js_obj_new(vm, JK_PLAIN, gp);
+    /* the global object, a page's below its Window.prototype (src/script/idl.c) */
+    vm->global = js_obj_new(vm, JK_PLAIN, vm->host ? js_host_global_proto(vm) : vm->object_proto);
     vm->global_lex = js_obj_new(vm, JK_PLAIN, 0);
     uint32_t g = vm->global;
     defv(vm, g, "globalThis", jv_obj(g));

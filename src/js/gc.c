@@ -507,6 +507,7 @@ void js_gc(js_vm *vm) {
     compact_limbs(vm);
     /* the caches that name objects or hold compiled code's sources */
     for (size_t i = 0; i < len(vm->ics); i++) { js_ic z = { 0, 0, 0, 0 }; vm->ics[i] = z; }
+    vm->ic_host = 0;
     clear(vm->eval_cache);
     /* the large shapes' indexes, made again where looked in: none outlives the objects that used it */
     js_shapes_untable(vm);
