@@ -29,9 +29,12 @@
 %%   NAME = promise            a method that returns a promise: a wrong receiver or too few arguments reject it
 %%   NAME = field(DEFAULT)     a value the object holds (idl_set_field), DEFAULT until it is given
 %%   NAME = reflect(TYPE), reflect(TYPE, ATTRIBUTE), reflect(TYPE, ATTRIBUTE, DEFAULT)
-%%                             a content attribute read and written, no C (src/script/reflect.c): string, nullable,
-%%                             boolean, url, long, ulong, positive, double, enum([KEYWORD ...]) (its DEFAULT is
-%%                             MISSING/INVALID, or one for both; ~ is null); ATTRIBUTE '' is NAME in lower case
+%%                             a content attribute read and written, no C (src/script/reflect.c); ATTRIBUTE '' is NAME
+%%                             in lower case. TYPE, in HTML's words (2.6.1): string, legacy (a string whose null is ''),
+%%                             nullable, boolean, url, long, limited (a long, only non-negative numbers), ulong, positive
+%%                             (only positive numbers), fallback (... with fallback), clamped(MIN, MAX), double, amount (a
+%%                             double, only positive), enum([KEYWORD ...]) (its DEFAULT is MISSING/INVALID, or one for
+%%                             both; ~ is null)
 %%   NAME = engine(WHAT)       a function of the engine's (values, forEach ...: Array.prototype's)
 %%   static(NAME)              a function of the interface object
 %%   constructor               new Interface(...), the case Interface_new
@@ -412,7 +415,8 @@ idl_window_row(S, IN, N, Len, H, A, M, Arg) :-
 
 %% flags (idl.h): 1 enumerable, 2 configurable, 4 writable; 8 attribute, 16 settable, 32 method, 64 constant,
 %% 128 replaceable, 256 promise, 512 same, 1024 an instance's own, 2048 the interface object's
-idl_write_row(S, Of, IN, N, Kind, V, Fl, How) :-
+idl_write_row(S, Of, IN, N, Kind, V, Fl, How0) :-
+    ( How0 = reflect(T, '', D) -> downcase_atom(N, L), How = reflect(T, L, D) ; How = How0 ),   % the member's own name's
     idl_flags(Kind, Fl, F0),
     ( Of = own(W) -> ( f_replaceable(W, N) -> F1 is F0 \/ 1152 ; F1 is F0 \/ 1024 ) ; Of = static(_) -> F1 is F0 \/ 2048 ; F1 = F0 ),
     idl_row_how(How, Kind, V, F1, F, H, A, M, Arg1, Arg2),
@@ -448,10 +452,13 @@ idl_default(A, 5, At) :- idl_name(A, At).
 %% the reflected types (reflect.c): their numbers, and what their default is
 idl_reflected(string, 1, text). idl_reflected(boolean, 2, none). idl_reflected(long, 3, number). idl_reflected(ulong, 4, number).
 idl_reflected(url, 5, none). idl_reflected(nullable, 6, none). idl_reflected(double, 7, number).
-idl_reflected(positive, 8, number). idl_reflected(enum(Ks), 9, enum(Ks)).
+idl_reflected(positive, 8, number). idl_reflected(enum(Ks), 9, enum(Ks)). idl_reflected(limited, 10, number).
+idl_reflected(fallback, 11, number). idl_reflected(clamped(A, B), 12, range(A, B)). idl_reflected(legacy, 13, none).
+idl_reflected(amount, 14, number).
 
 idl_reflect_default(_, none, 0) :- !.
-idl_reflect_default(number, D, D) :- integer(D), !.
+idl_reflect_default(number, D, N) :- integer(D), !, N is D /\ 0xFFFFFFFF.
+idl_reflect_default(range(A, B), D, At) :- format(atom(T), '~w,~w,~w', [D, A, B]), idl_name(T, At).
 idl_reflect_default(text, D, At) :- idl_name(D, At).
 idl_reflect_default(enum(Ks), D, At) :- ( D = M/J -> true ; M = D, J = D ), atomic_list_concat(Ks, ',', K), format(atom(T), '~w;~w;~w', [K, M, J]), idl_name(T, At).
 

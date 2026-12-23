@@ -4,12 +4,12 @@ area(nodes).
 interface('EventTarget', [addEventListener, removeEventListener, dispatchEvent]).
 
 interface('Node', [
-    nodeType, nodeName, isConnected, ownerDocument, parentNode, parentElement, childNodes, firstChild, lastChild,
+    nodeType, nodeName, isConnected, ownerDocument, parentNode, parentElement, childNodes = same, firstChild, lastChild,
     previousSibling, nextSibling, nodeValue, textContent, appendChild, cloneNode, contains, hasChildNodes, insertBefore,
     removeChild, replaceChild]).
 
 mixin('ParentNode', [
-    children, firstElementChild, lastElementChild, childElementCount, append, prepend, replaceChildren, querySelector,
+    children = same, firstElementChild, lastElementChild, childElementCount, append, prepend, replaceChildren, querySelector,
     querySelectorAll]).
 mixin('ChildNode', [remove, before, after, replaceWith]).
 mixin('NonDocumentTypeChildNode', [previousElementSibling, nextElementSibling]).
@@ -23,7 +23,8 @@ interface('DocumentFragment', ['ParentNode', getElementById = case('Document_get
 
 interface('Document', [
     'ParentNode', 'GetElements', handlers,
-    documentElement, readyState, title, body, head, images, links, forms, scripts, anchors, currentScript, defaultView,
+    documentElement, readyState, title, body, head, images = same, links = same, forms = same, scripts = same, anchors = same,
+    currentScript, defaultView,
     activeElement, close, createComment, createElement, createTextNode, getElementById, getElementsByName, open, write, writeln]).
 own('Document', [location]).
 interface('HTMLDocument', []).
@@ -97,3 +98,9 @@ own('Location', [href, origin, protocol, host, hostname, port, pathname, search,
 interface('Navigator', [
     userAgent, language, languages = same, platform, vendor, vendorSub, product, productSub, appName, appCodeName, cookieEnabled,
     onLine, pdfViewerEnabled, maxTouchPoints, hardwareConcurrency, doNotTrack]).
+
+%% the page's tasks, run from the timers' queue
+natives([task]).
+%% an event's path while it is dispatched; the collections of a node asked for by a name; a field's value as typed or set,
+%% and whether the user edited it
+hidden([path, lists, value, edited]).

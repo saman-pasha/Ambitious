@@ -890,6 +890,7 @@ uint32_t js_host_field(js_vm *vm, uint32_t row);
    written (handled: it was the host's to write; 1, 2 refused, 0 thrown); deleted (1, 0 refused; -1 not the host's); their
    names pushed onto arr; and whether o may be frozen, sealed or made not extensible (0: a TypeError thrown) */
 int js_host_own(js_vm *vm, uint32_t o, uint32_t key, jv *v, uint32_t *flags);
+int js_host_item(js_vm *vm, uint32_t o, uint32_t i, jv *v);   /* the property of index i, no atom made of it */
 int js_host_put(js_vm *vm, uint32_t o, uint32_t key, jv v, int *handled);
 int js_host_delete(js_vm *vm, uint32_t o, uint32_t key);
 void js_host_names(js_vm *vm, uint32_t o, int enumerable_only, uint32_t arr);
@@ -1082,7 +1083,7 @@ int js_room(js_vm *vm, uint32_t sp, uint32_t n);
 #define JS_HOST_NATIVES 1000
 /* a function of the host's table of interfaces: this, its row, its kind (src/script/idl.c) */
 #define JS_HOST_TABLE 0x40000000u
-enum { JHT_CALL, JHT_GET, JHT_SET, JHT_NEW };
+enum { JHT_CALL, JHT_GET, JHT_SET, JHT_NEW, JHT_NAMED };
 #define js_table_id(row, kind) (JS_HOST_TABLE | (uint32_t)(row) << 3 | (uint32_t)(kind))
 
 #endif
