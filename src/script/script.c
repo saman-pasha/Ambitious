@@ -3558,7 +3558,7 @@ static void sh_sheet_failed(const struct js_host *h, uint32_t x, uint32_t before
 static void sh_sheets_tell(js_vm *vm, const vector<uint32_t> *bad, size_t *at, uint32_t i) {
     for (; *at + 1 < len(*bad) && (*bad)[*at + 1] <= i; *at += 2) script_net_lines(vm, (*bad)[*at], "CSS stylesheet", NL_BOTH);
 }
-void script_rewind(struct js_host *h, vector<uint32_t> *xs, vector<uint32_t> *kinds, vector<uint32_t> *rest, vector<uint32_t> *par);
+void script_rewind(js_vm *vm, vector<uint32_t> *xs, vector<uint32_t> *kinds, vector<uint32_t> *rest, vector<uint32_t> *par);
 uint32_t script_run_parse(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
@@ -3574,7 +3574,7 @@ uint32_t script_run_parse(js_vm *vm) {
         if (sh_script_elem(d, x)) { push(xs, x); push(kinds, (uint32_t)sh_script_kind(d, x)); }
         else if (sh_named(d, x, "link")) sh_sheet_failed(h, x, (uint32_t)len(xs), &bad);
     }
-    script_rewind(h, &xs, &kinds, &rest, &par);
+    script_rewind(vm, &xs, &kinds, &rest, &par);
     uint32_t ran = 0;
     h->parsing = 1;
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {

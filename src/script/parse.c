@@ -20,7 +20,7 @@
    what it holds its contents.
 
    What is taken back is the tree alone: a node still to come is a live record in no tree, that no walk of the page
-   meets. The checkedness of a radio button is there from the start, as the whole page leaves its group. */
+   meets. A radio button that comes checked takes its group then, whatever a script made of it meanwhile. */
 #include <stdio.h>
 #include <string.h>
 #include <vector.pl>
@@ -29,6 +29,7 @@ amb_interface(dom);
 amb_interface(net);
 amb_interface(script);
 #include "../js/js.h"
+#include "../html/forms.h"
 #include "host.h"
 #include "script.h"
 
@@ -79,6 +80,7 @@ static void sp_undo(struct js_host *h, size_t i, vector<uint8_t> *later) {
         (*later)[x] = 1;
         return;
     }
+    if (e.op == DOM_OP_SET_CHECKED) { dom_set_checked(d, node_handle(d, x), 0); return; }     /* (form_parsed's) */
     int node = e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE || e.op == DOM_OP_REMOVE_CHILD;
     if (node && (c >= d->node_len || !d->node[c].live || (*later)[c])) return;
     if (e.op == DOM_OP_APPEND_CHILD || e.op == DOM_OP_INSERT_BEFORE) {
@@ -129,10 +131,13 @@ static int sp_stops(const dom_document *d, uint32_t x, int kind) {
     return kind == 1 && !(sh_attr_z(d, x, "src") && (sh_attr_z(d, x, "async") || sh_attr_z(d, x, "defer")));
 }
 
+static void sp_refused(js_vm *vm, uint32_t p, uint32_t t);
+
 /* The page taken back to the end tag of the first of its scripts that the parser stops at. xs: the scripts' elements,
    put into the order the parser ended them in; kinds: what each is; rest: how many steps are to come when each one
    runs; par: the element the parser had open at each one, which it goes on in. */
-void script_rewind(struct js_host *h, vector<uint32_t> *xs, vector<uint32_t> *kinds, vector<uint32_t> *rest, vector<uint32_t> *par) {
+void script_rewind(js_vm *vm, vector<uint32_t> *xs, vector<uint32_t> *kinds, vector<uint32_t> *rest, vector<uint32_t> *par) {
+    struct js_host *h = vm->host;
     dom_document *d = h->d;
     size_t m = len(*xs), n = d->mutation_len;
     clear(h->psteps);
@@ -171,6 +176,10 @@ void script_rewind(struct js_host *h, vector<uint32_t> *xs, vector<uint32_t> *ki
         sp_undo(h, i - 1, &later);
     }
     for (; k > 0; k--) (*rest)[k - 1] = (uint32_t)len(h->psteps);
+    if (len(h->psteps)) form_parsed(d);
+    /* what the parser said of the templates it has read by then */
+    if (names_find(d, "shadowrootmode", 14))
+        for (uint32_t t = script_next_deep(d, 1, 1); t; t = script_next_deep(d, t, 1)) if (d->node[t].kind == DOM_NODE_KIND_ELEMENT) sp_refused(vm, d->node[t].parent, t);
 }
 
 /* ---- made again ---- */
@@ -195,12 +204,13 @@ static void sp_text(dom_document *d, uint32_t p, uint32_t before, uint32_t c, co
 static void sp_refused(js_vm *vm, uint32_t p, uint32_t t) {
     const dom_document *d = vm->host->d;
     uint32_t mode = sh_named(d, t, "template") ? sh_attr_z(d, t, "shadowrootmode") : 0;
-    if (!mode || d->node[p].kind != DOM_NODE_KIND_ELEMENT || d->node[d->node[p].parent].kind == DOM_NODE_KIND_DOCUMENT) return;
-    vector<char> v;
-    append_range(v, text_ptr(d, d->attr[mode].value), d->attr[mode].value.len);
-    for (size_t i = 0; i < len(v); i++) if (v[i] >= 'A' && v[i] <= 'Z') v[i] = (char)(v[i] + 32);
-    if (!(len(v) == 4 && memcmp(data(v), "open", 4) == 0) && !(len(v) == 6 && memcmp(data(v), "closed", 6) == 0)) return;
-    const char *w = d->node[p].shadow ? "A second declarative shadow root cannot be created on a host." : "This element does not support attachShadow";
+    if (!mode) return;
+    const char *w = "Invalid declarative shadowrootmode attribute value. Valid values are \"open\" and \"closed\".";
+    amb_span v = d->attr[mode].value;
+    if ((v.len == 4 && sh_ci_eq(text_ptr(d, v), "open", 4)) || (v.len == 6 && sh_ci_eq(text_ptr(d, v), "closed", 6))) {
+        if (d->node[p].kind != DOM_NODE_KIND_ELEMENT || d->node[d->node[p].parent].kind == DOM_NODE_KIND_DOCUMENT) return;
+        w = d->node[p].shadow ? "A second declarative shadow root cannot be created on a host." : "This element does not support attachShadow";
+    }
     script_console_error(vm, w, strlen(w));
 }
 /* a root declared: its host's, unless that has one of its own by now */
@@ -253,6 +263,7 @@ static void sp_redo(js_vm *vm, sh_pstep s) {
     }
     if (b) dom_insert_before(d, node_handle(d, p), node_handle(d, c), node_handle(d, b));
     else dom_append_child(d, node_handle(d, p), node_handle(d, c));
+    if (sh_named(d, c, "input")) form_inserted(d, c);
     sp_refused(vm, p, c);
 }
 
