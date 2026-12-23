@@ -1,0 +1,59 @@
+(function () { let r = [typeof f]; { r.push(typeof f); function f() {} } r.push(typeof f); return r })() -> undefined,function,function
+(function () { let r = [typeof f]; { r.push(typeof f); f = 1; r.push(typeof f); function f() {} r.push(typeof f) } r.push(typeof f); return r })() -> undefined,function,number,number,number
+(function () { let r = [typeof f]; { function f() {} f = 1; r.push(typeof f) } r.push(typeof f); return r })() -> undefined,number,function
+(function () { let r = [typeof f]; if (1) function f() {} r.push(typeof f); return r })() -> undefined,function
+(function () { let r = [typeof f]; if (0) function f() {} r.push(typeof f); return r })() -> undefined,undefined
+(function () { let r = [typeof f]; if (0) ; else function f() {} r.push(typeof f); return r })() -> undefined,function
+(function () { let r = [typeof f]; if (0) function f() { return 1 } else function f() { return 2 } r.push(f()); return r })() -> undefined,2
+(function () { let f = 5; if (1) function f() {} return f })() -> 5
+(function () { let f = 5; { function f() {} } return f })() -> 5
+(function (f) { if (1) function f() {} return typeof f })(5) -> number
+(function (f) { { function f() {} } return typeof f })(5) -> number
+(function () { var f = 5; if (1) function f() {} return typeof f })() -> function
+(function () { var f = 5; { function f() {} } return typeof f })() -> function
+(function () { function f() { return 1 } if (1) function f() { return 2 } return f() })() -> 2
+(function () { function f() { return 1 } { function f() { return 2 } } return f() })() -> 2
+(function () { { function f() { return 1 } function f() { return 2 } } return f() })() -> 2
+(function () { { let f = 1; { function f() {} } } return typeof f })() -> undefined
+(function () { try { throw 1 } catch (f) { { function f() {} } return typeof f } })() -> number
+(function () { try { throw 1 } catch (f) { if (1) function f() {} return typeof f } })() -> number
+(function () { try { throw 1 } catch (f) { { function f() {} } } return typeof f })() -> function
+(function () { try { throw 1 } catch ({ f }) { { function f() {} } } return typeof f })() -> undefined
+(function () { for (let f of [1]) { { function f() {} } } return typeof f })() -> undefined
+(function () { for (let f; ;) { { function f() {} } break } return typeof f })() -> undefined
+(function () { switch (1) { case 0: function f() {} } return typeof f })() -> undefined
+(function () { switch (1) { case 1: function f() {} } return typeof f })() -> function
+(function () { switch (1) { case 1: f(); case 0: function f() { return 1 } } return typeof f })() -> function
+(function () { "use strict"; { function f() {} } return typeof f })() -> undefined
+(function () { { function* f() {} } return typeof f })() -> undefined
+(function () { { async function f() {} } return typeof f })() -> undefined
+(function () { l: function f() {} return typeof f })() -> function
+(function () { { l: function f() {} } return typeof f })() -> function
+(function () { let r = []; for (let i = 0; i < 2; i++) { { function f() { return i } } r.push(f()) } r.push(f()); return r })() -> 0,1,1
+(function () { let r = []; { function f() { return 1 } { r.push(f()); function f() { return 2 } } r.push(f()) } r.push(f()); return r })() -> 2,1,2
+(function (arguments) { { function arguments() {} } return typeof arguments })(1) -> number
+(function () { { function arguments() {} } return typeof arguments })(1) -> function
+(function (a = 1) { { function a() {} } return typeof a })() -> number
+(function (a = 1, b = () => a) { { function a() {} } return [typeof a, typeof b()] })() -> number,number
+(function f() { { function f() { return 1 } } return f() })() -> 1
+(function f() { if (1) function f() { return 1 } return f() })() -> 1
+(function () { with ({ f: 1 }) { function f() {} } return typeof f })() -> function
+(function () { var o = { f: 1 }; with (o) { function f() {} f = 2 } return [typeof f, o.f] })() -> function,1
+(() => { if (1) function f() {} return typeof f })() -> function
+var r = typeof gf1; { function gf1() {} } [r, typeof gf1] -> undefined,function
+var r = typeof gf2; if (1) function gf2() {} [r, typeof gf2] -> undefined,function
+let gl3 = 1; if (1) function gl3() {} typeof gl3 -> number
+let gl4 = 1; { function gl4() {} } typeof gl4 -> number
+var d = Object.getOwnPropertyDescriptor(globalThis, "gf5"); { function gf5() {} } JSON.stringify([d, Object.getOwnPropertyDescriptor(globalThis, "gf5")]) -> [{"writable":true,"enumerable":true,"configurable":true},{"writable":true,"enumerable":true,"configurable":true}]
+(function () { eval("{ function f() {} }"); return typeof f })() -> function
+(function () { eval("if (1) function f() {}"); return typeof f })() -> function
+(function () { let f = 1; eval("{ function f() {} }"); return typeof f })() -> number
+(function () { let f = 1; { eval("{ function f() {} }") } return typeof f })() -> number
+(function () { "use strict"; eval("{ function f() {} }"); return typeof f })() -> undefined
+(function () { { function f() {} var g = f; f = 2 } return [typeof f, g === f] })() -> function,true
+(function () { if (1) function f() { return typeof f } return f() })() -> function
+(function () { if (1) function f() { f = 1; return typeof f } let g = f; g(); return [g(), typeof f] })() -> number,function
+(function () { var h = f; if (1) function f() {} return h })() -> undefined
+(function () { if (1) function f() {} delete f; return typeof f })() -> function
+(function () { do { if (1) function f() {} break } while (1); return typeof f })() -> function
+(function () { a: { if (1) function f() {} break a } return typeof f })() -> function

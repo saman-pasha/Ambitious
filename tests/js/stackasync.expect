@@ -1,0 +1,44 @@
+thrower: at thrower (stackasync.js:7:34) | at stackasync.js:19:28 | at t (stackasync.js:18:43) | at stackasync.js:19:9 | at stackasync.js:63:3
+late: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:20:3
+late2: at late2 (stackasync.js:9:46) | at async t (stackasync.js:18:37) | at async stackasync.js:21:3
+outer thrower: at thrower (stackasync.js:7:34) | at outer (stackasync.js:10:33) | at stackasync.js:22:34 | at t (stackasync.js:18:43) | at stackasync.js:22:9
+outer late: at late (stackasync.js:8:43) | at async outer (stackasync.js:10:27) | at async t (stackasync.js:18:37) | at async stackasync.js:23:3
+outer late2: at late2 (stackasync.js:9:46) | at async outer (stackasync.js:10:27) | at async t (stackasync.js:18:37) | at async stackasync.js:24:3
+outer2 late: at late (stackasync.js:8:43) | at async outer2 (stackasync.js:11:35) | at async t (stackasync.js:18:37) | at async stackasync.js:25:3
+noawait late: at late (stackasync.js:8:43)
+nested: at late (stackasync.js:8:43) | at async outer (stackasync.js:10:27) | at async outer (stackasync.js:10:27) | at async outer (stackasync.js:10:27) | at async t (stackasync.js:18:37) | at async stackasync.js:27:3
+o.m: at late (stackasync.js:8:43) | at async Object.m (stackasync.js:13:26) | at async t (stackasync.js:18:37) | at async stackasync.js:28:3
+o.a: at late (stackasync.js:8:43) | at async Object.a (stackasync.js:13:58) | at async t (stackasync.js:18:37) | at async stackasync.js:29:3
+A.m: at late (stackasync.js:8:43) | at async A.m (stackasync.js:14:24) | at async t (stackasync.js:18:37) | at async stackasync.js:30:3
+A.s: at late (stackasync.js:8:43) | at async A.s (stackasync.js:14:57) | at async t (stackasync.js:18:37) | at async stackasync.js:31:3
+Promise.all: at late (stackasync.js:8:43) | at async Promise.all (index 1) | at async t (stackasync.js:18:37) | at async stackasync.js:32:3
+Promise.all in outer: at late (stackasync.js:8:43) | at async Promise.all (index 2) | at async outer (stackasync.js:10:27) | at async t (stackasync.js:18:37) | at async stackasync.js:33:3
+Promise.allSettled: at late (stackasync.js:8:43) | at async Promise.allSettled (index 1) | at async t (stackasync.js:18:37) | at async stackasync.js:34:3
+Promise.any: 
+Promise.any inner: at late (stackasync.js:8:43) | at async Promise.any (index 0) | at async t (stackasync.js:18:37) | at async stackasync.js:36:3
+Promise.race: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:37:3
+then: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:38:3
+then then: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:39:3
+catch rethrow: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:40:3
+finally: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:41:3
+then cb: at stackasync.js:42:65 | at async t (stackasync.js:18:37) | at async stackasync.js:42:3
+then cb named: at cbn (stackasync.js:43:80) | at async t (stackasync.js:18:37) | at async stackasync.js:43:3
+then cb nested: at late (stackasync.js:8:43) | at async outer (stackasync.js:10:27)
+async gen: at late (stackasync.js:8:43) | at async ag (stackasync.js:15:25) | at async stackasync.js:45:55 | at async t (stackasync.js:18:37) | at async stackasync.js:45:3
+async gen direct: at late (stackasync.js:8:43) | at async ag (stackasync.js:15:25) | at async stackasync.js:46:45 | at async t (stackasync.js:18:37) | at async stackasync.js:46:3
+async gen yield*: at late (stackasync.js:8:43) | at async ag (stackasync.js:15:25) | at async ag2 (stackasync.js:16:26) | at async stackasync.js:47:62 | at async t (stackasync.js:18:37) | at async stackasync.js:47:3
+new Promise: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:48:3
+new Promise ctor throw: at stackasync.js:49:69 | at new Promise (<anonymous>) | at stackasync.js:49:43 | at t (stackasync.js:18:43) | at stackasync.js:49:9
+microtask: at stackasync.js:50:75 | at AsyncResource.runInAsyncScope (node:async_hooks:214:14)
+thenable: at Object.then (stackasync.js:51:47)
+await thenable: at Object.then (stackasync.js:52:66)
+arrow anon: at late (stackasync.js:8:43) | at async stackasync.js:53:39 | at async t (stackasync.js:18:37) | at async stackasync.js:53:3
+after await: at late (stackasync.js:8:43) | at async stackasync.js:54:52 | at async t (stackasync.js:18:37) | at async stackasync.js:54:3
+resolve: at late (stackasync.js:8:43) | at async t (stackasync.js:18:37) | at async stackasync.js:55:3
+for await array: at late (stackasync.js:8:43) | at async stackasync.js:56:61 | at async t (stackasync.js:18:37) | at async stackasync.js:56:3
+await in args: at late (stackasync.js:8:43) | at async stackasync.js:57:49 | at async t (stackasync.js:18:37) | at async stackasync.js:57:3
+sync inside async: at inner (stackasync.js:58:84) | at stackasync.js:58:102 | at async t (stackasync.js:18:37) | at async stackasync.js:58:3
+sync inside outer: at cb (stackasync.js:59:111) | at Array.map (<anonymous>) | at named (stackasync.js:59:85) | at async outer (stackasync.js:10:27) | at async t (stackasync.js:18:37) | at async stackasync.js:59:3
+iife async: at late (stackasync.js:8:43) | at async stackasync.js:60:46 | at async t (stackasync.js:18:37) | at async stackasync.js:60:3
+deep 15: at late (stackasync.js:8:43) | at async deep (stackasync.js:61:89) | at async deep (stackasync.js:61:108) | at async deep (stackasync.js:61:108) | at async deep (stackasync.js:61:108) | at async deep (stackasync.js:61:108) | at async deep (stackasync.js:61:108) | at async deep (stackasync.js:61:108) | at async deep (stackasync.js:61:108) | at async deep (stackasync.js:61:108)
+deep limit 3: at late (stackasync.js:8:43) | at async deep (stackasync.js:62:121) | at async deep (stackasync.js:62:140)

@@ -1,0 +1,154 @@
+desc function true false true fromAsync 1 false
+keys length,name,prototype,isArray,from,of,fromAsync
+new TypeError: Array.fromAsync is not a constructor
+array -> [1,2,3]
+array of promises -> [1,2,3]
+set -> [a,b]
+string -> [a,😀,b]
+string object -> [x,y]
+number -> []
+boolean -> []
+symbol -> []
+bigint -> []
+undefined -> rejected TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)')
+null -> rejected TypeError: Cannot read properties of null (reading 'Symbol(Symbol.asyncIterator)')
+none -> rejected TypeError: Cannot read properties of undefined (reading 'Symbol(Symbol.asyncIterator)')
+array-like -> [x,undefined,z]
+array-like with promise length -> []
+array-like length string -> [x,y]
+array-like length negative -> []
+array-like length NaN -> []
+array-like thenable itself -> [x]
+empty object -> []
+function -> [undefined,undefined]
+holes -> [1,undefined,3]
+async gen -> [1,2,3]
+gen -> [1,2]
+map fn -> [10,21,32]
+map fn async -> [[1,0],[2,1],[3,2]]
+map fn args -> [[2,true,object]]
+map fn this -> [K]
+map fn on promises -> [number,number]
+map fn on async gen of promises -> [number]
+map fn on array-like -> [number0,number1]
+map fn returns thenable -> [T]
+map fn null -> rejected TypeError: null is not a function
+map fn undefined -> [1]
+map fn number -> rejected TypeError: 5 is not a function
+map fn object -> rejected TypeError: #<Object> is not a function
+map fn string -> rejected TypeError: f is not a function
+map fn throws -> rejected RangeError: in map 1
+map fn rejects -> rejected RangeError: rejected 1
+element rejects -> rejected Error: el
+thenable elements -> rejected B
+iterator not callable -> rejected TypeError: Array.fromAsync requires that the property of the first argument, items[Symbol.iterator], when exists, be a function
+asyncIterator not callable -> rejected TypeError: Array.fromAsync requires that the property of the first argument, items[Symbol.asyncIterator], when exists, be a function
+asyncIterator null -> [sync]
+both iterators -> [async]
+iterator null, array-like -> [al]
+iterator returns a number -> rejected TypeError: Result of the Symbol.iterator method is not an object
+asyncIterator returns a number -> rejected TypeError: Result of the Symbol.iterator method is not an object
+next not callable -> rejected TypeError: number 5 is not a function
+next result no object -> rejected TypeError: Iterator result Array.fromAsync is not an object
+sync next result no object -> rejected TypeError: Iterator result 5 is not an object
+getter throws -> rejected Error: ag
+getter throws 2 -> rejected Error: ig
+length throws -> rejected Error: lg
+length huge -> rejected RangeError: Invalid array length
+length 2**32 -> rejected RangeError: Invalid array length
+  next 0
+  next 0
+  next 0
+async it calls -> [0,1]
+  next 0
+  next 0
+  next 0
+sync it calls -> [0,1]
+  next 0
+  return 0
+async it closed by map -> rejected Error: mx
+  next 0
+  return 0
+sync it closed by map -> rejected Error: mx
+  next 0
+  return 0
+async it closed by rejecting map -> rejected Error: mr
+  next 0
+async it return throws -> PENDING
+  closed
+sync it of rejection -> rejected Error: vr
+  closed
+done getter throws -> rejected Error: dg
+  closed
+value getter throws -> rejected Error: vg
+  Sub 0 undefined
+subclass iterable -> [Sub,2,2]
+  Sub 1 2
+subclass array-like -> [Sub,2,b]
+  F 0 undefined true
+receiver a plain function -> [F,2,{"0":1,"1":2,"length":2}]
+receiver undefined -> [1]
+receiver an object -> [1]
+receiver an arrow -> [1]
+receiver throws -> rejected Error: ct
+receiver frozen -> rejected TypeError: Cannot define property 0, object is not extensible
+receiver frozen empty -> [object Object]{}
+receiver length read-only -> rejected TypeError: Cannot assign to read only property 'length' of object '#<Object>'
+receiver setter on index -> {"0":1,"length":1}
+  get Symbol(Symbol.asyncIterator)
+  get Symbol(Symbol.iterator)
+  get length
+  get 0
+  get length
+  get 1
+  get length
+proxy source -> [1,2]
+  get Symbol(Symbol.asyncIterator)
+  get Symbol(Symbol.iterator)
+  get length
+  get 0
+  get 1
+proxy array-like -> [1,2]
+typed array -> [3,4]
+map -> [[1,2]]
+   true true
+returns a promise -> [1]
+patched Promise.resolve -> [0,[1,2]]
+patched then -> [306,[1,2]]
+source changes -> [1,2,3,4]
+ticks empty 3 []
+ticks one 5 [1]
+ticks two 7 [1,2]
+ticks three 9 [1,2,3]
+ticks one promise 5 [1]
+ticks one mapped 6 [1]
+ticks two mapped 9 [1,2]
+ticks one mapped to a promise 6 [1]
+ticks array-like empty 2 []
+ticks array-like one 2 [1]
+ticks array-like two 3 [1,2]
+ticks array-like one mapped 3 [1]
+ticks async gen empty 2 []
+ticks async gen one 4 [1]
+ticks async gen two 6 [1,2]
+ticks async gen one mapped 5 [1]
+ticks null source 2 TypeError: Cannot read properties of null (reading 'Symbol(Symbol.asyncIterator)')
+ticks bad map 2 TypeError: 5 is not a function
+ticks rejecting 4 1
+ticks map throws 4 1
+  next 0
+  return 0
+ticks async it map throws 3 1
+  next 0
+  return 0
+ticks sync it map throws 5 1
+order sync t0 m1 t1 t2 t3 m2 t4 t5 t6 t7 done t8 t9 t10 t11
+order array-like g0 sync m1 t0 g1 t1 m2 t2 t3 done t4 t5 t6 t7 t8 t9 t10 t11
+frames sync iterable at mf fromasync.js:150:77
+frames array-like at mf fromasync.js:151:84
+frames in gen at ag fromasync.js:152:73 | at ag.next (<anonymous>) | at Function.fromAsync (<anonymous>) | at fromasync.js:152:15
+frames async gen at mf fromasync.js:152:149
+frames length at get length fromasync.js:153:66 | at Function.fromAsync (<anonymous>) | at fromasync.js:153:15
+frames awaited at mf fromasync.js:154:92
+frames null at Function.fromAsync (<anonymous>) | at fromasync.js:156:21
+frames bad map at Function.fromAsync (<anonymous>) | at fromasync.js:157:21

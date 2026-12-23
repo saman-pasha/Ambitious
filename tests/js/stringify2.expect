@@ -1,0 +1,204 @@
+{"a":2,"b":[2,3]}
+string::object: string:a:number:a/b string:b:object:a/b string:0:number:0/1 string:1:object:0/1 string:c:number:c
+undefined
+{"b":2}
+[null,2]
+{"c":3,"a":1}
+{"a":{"b":2},"b":2}
+{"2":"y","1":"x"}
+{"2":"y","1":"x"}
+[{"a":1}]
+{}
+{"a":1}
+{"a":1,"b":2}
+{"a":1}
+{"a":1}
+{
+	"a": 1,
+	"b": [
+		1,
+		2
+	],
+	"c": {},
+	"d": []
+}
+{
+  "a": 1,
+  "b": [
+    1,
+    {
+      "x": 2
+    }
+  ]
+}
+{
+--"a": [
+----1
+--]
+}
+{
+0123456789"a": [
+012345678901234567891
+0123456789]
+}
+{
+          "a": [
+                    1
+          ]
+}
+{
+"a": [
+1
+]
+}
+{
+ "a": [
+  1
+ ]
+}
+{"a":[1]}
+{"a":[1]}
+{
+          "a": [
+                    1
+          ]
+}
+{
+   "a": [
+      1
+   ]
+}
+{
+ab"a": [
+abab1
+ab]
+}
+{"a":[1]}
+{"a":[1]}
+{"a":[1]}
+{"a":[1]}
+1:string: 1:string:q 1:string:1
+{"toJSON":5,"a":1}
+{"p":1}
+{"b":1}
+[null]
+{"a":"biginta","b":"objectb"}
+TypeError: Do not know how to serialize a BigInt
+TypeError: Do not know how to serialize a BigInt
+TypeError: Do not know how to serialize a BigInt
+{"a":"1"}
+[1,"no"]
+3
+7
+"zz"
+false
+{}
+{}
+[null,null,null]
+{"y":2}
+undefined
+undefined
+undefined
+null
+"a\"\\\n \ud800😀\u0001"
+null
+0
+[0,null]
+1e+21
+"1970-01-01T00:00:00.000Z"
+null
+{}
+{}
+{}
+{"0":0,"1":0,"2":0}
+{}
+{"q":2}
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    --- property 'a' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    |     property 'b' -> object with constructor 'Object'
+    |     property 'c' -> object with constructor 'Object'
+    --- property 'd' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    |     property 'b' -> object with constructor 'Object'
+    |     property 'c' -> object with constructor 'Object'
+    |     ...
+    |     property 'e' -> object with constructor 'Object'
+    --- property 'f' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    |     property 'c' -> object with constructor 'Object'
+    |     property 'd' -> object with constructor 'Object'
+    |     property 'e' -> object with constructor 'Object'
+    --- property 'f' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Array'
+    --- index 0 closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Array'
+    |     index 1 -> object with constructor 'Array'
+    |     index 1 -> object with constructor 'Object'
+    --- property 'y' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'K'
+    --- <anonymous> closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    --- property 'x' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Map'
+    --- property 'x' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    --- property 'x' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    --- property 'p' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    --- property 'x' closes the circle
+{"a":{},"b":{},"c":[{},{}]}
+RangeError: g
+{"a":1,"b":2}
+{"a":1}
+{"a":1}
+[1,null,null]
+[1,null,3]
+[1,2]
+[null,null,null]
+[1,2]
+{"b":2,"a":1}
+undefined
+{"a":{"x":"got x"}}
+"x"
+[]
+{}
+{}
+[
+  []
+]
+[
+  {}
+]
+false
+"abc"
+{"a":"abc","b":[5,true]}
+{"0":1,"1":"b"}
+3stringify
+undefined
+{"":1}
+{"a":"éé￿"}
+{"__proto__":1}
+{
+ "a": {
+  "r": 1
+ }
+}
+{"a":1}
+{"a":{"b":1}}
+{"y":{"x":1}}
+18002
+RangeError: Maximum call stack size exceeded

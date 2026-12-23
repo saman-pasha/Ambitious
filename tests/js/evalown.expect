@@ -1,0 +1,24 @@
+1
+7
+4
+5
+6
+{"p":1,"q":2}
+ReferenceError: Super constructor may only be called once
+<anonymous_script>:1
+class C3 extends P { constructor() { var a = () => super(); a(); this.z = 3; } } JSON.stringify(new C3())
+                 ^
+
+ReferenceError: P is not defined
+    at eval (eval at <anonymous> (/home/user/Ambitious/.claude/worktrees/wf_fa78e159-54e-3/tests/js/evalown.js:12:22), <anonymous>:1:18)
+    at eval (<anonymous>)
+    at Object.<anonymous> (/home/user/Ambitious/.claude/worktrees/wf_fa78e159-54e-3/tests/js/evalown.js:12:22)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+
+Node.js v22.24.0
