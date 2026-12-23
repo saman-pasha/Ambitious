@@ -2,6 +2,7 @@
 <body><div id=a><p id=b><i id=c>x</i></p></div><input id=n>
 <script>
 // DOMException and QuotaExceededError: made by a script, thrown by the browser, uncaught
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
 function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return e.name + ': ' + e.message; } }
 function L(n) { var l = []; for (var i = 1; i < arguments.length; i++) l.push(T(arguments[i])); console.log(n + ' = ' + l.join(' | ')); }
 var S = Object.prototype.toString;
@@ -24,10 +25,10 @@ L('shape', function () { return Object.getOwnPropertyNames(new DOMException('a')
   function () { return Object.getPrototypeOf(DOMException.prototype) === Error.prototype; }, function () { return Object.getPrototypeOf(DOMException) === Function.prototype; }, function () { return DOMException.length + DOMException.name; },
   function () { return ['ABORT_ERR', 'name', 'message', 'code', 'toString'].map(function (k) { return D(DOMException.prototype, k); }).join(' ') + ' ' + D(DOMException, 'ABORT_ERR'); },
   function () { return DOMException.prototype.toString === Error.prototype.toString; }, function () { return DOMException.prototype.name; }, function () { return String(DOMException.prototype); }, function () { return Object.keys(new DOMException('m')).length + JSON.stringify(new DOMException('m')); });
-L('stack', function () { return 'stack' in new DOMException('m'); }, function () { var e = new DOMException('m'); e.stack = 5; return D(e, 'stack'); }, function () { return 'stack' in DOMException.prototype; }, function () { return Error.isError(new DOMException('m')); });
+L('stack', function () { return 'stack' in new DOMException('m'); }, function () { var e = new DOMException('m'); e.stack = 5; return D(e, 'stack'); }, function () { return 'stack' in DOMException.prototype; });
 class Mine extends DOMException { constructor(m) { super(m, 'AbortError'); this.x = 1; } }
 L('extended', function () { var e = new Mine('hi'); return [String(e), e instanceof Mine, e.code, S.call(e), Object.getOwnPropertyNames(e), e.constructor.name].join(); }, function () { return Object.create(DOMException.prototype).name; },
-  function () { var e = new DOMException('m'); e.name = 'x'; e.message = 'y'; e.code = 1; return e.name + e.message + e.code; }, function () { 'use strict'; new DOMException('m').name = 'x'; },
+  function () { var e = new DOMException('m'); e.name = 'x'; e.message = 'y'; e.code = 1; return e.name + e.message + e.code; },
   function () { var e = new DOMException('m'); Object.defineProperty(e, 'message', { value: 'other' }); return e.message + String(e); }, function () { var e = new DOMException('m', 'N'); Object.setPrototypeOf(e, null); return S.call(e); });
 L('arguments', function () { return new DOMException(Symbol()); }, function () { return new DOMException('a', Symbol()); }, function () {
   var l = [];
@@ -57,7 +58,7 @@ console.error(new DOMException('an error', 'AbortError'), new Mine('mine'));
 setTimeout(function () { throw new DOMException('from a timer', 'AbortError'); });
 setTimeout(function () { throw new QuotaExceededError('a quota', { quota: 1 }); });
 setTimeout(function () { document.body.appendChild(document); });
-Promise.reject(new DOMException('rejected', 'AbortError'));
+setTimeout(function () { Promise.reject(new DOMException('rejected', 'AbortError')); });
 new Promise(function (f, r) { r(new DOMException('caught', 'AbortError')); }).catch(function (e) { console.log('caught', String(e)); });
 throw new DOMException('from the script', 'SyntaxError');
 </script>

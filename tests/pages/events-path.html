@@ -2,6 +2,7 @@
 <body><div id=a><p id=b><i id=c>x</i></p></div><div id=host></div><div id=host2></div>
 <script>
 // an event's members before, while and after it is dispatched; its path through the document and through shadow trees
+[].forEach.call(document.querySelectorAll('[id]'), function (x) { window[x.id] = x; });
 function T(f) { try { var v = f(); return typeof v == 'string' ? JSON.stringify(v) : String(v); } catch (e) { return (e && e.name) + ': ' + (e && e.message); } }
 function L(n) { var l = []; for (var i = 1; i < arguments.length; i++) l.push(T(arguments[i])); console.log(n + ' = ' + l.join(' | ')); }
 var A = document.getElementById('a'), B = document.getElementById('b'), C = document.getElementById('c'), S = Object.prototype.toString;
