@@ -243,6 +243,8 @@ jv script_validation_message(js_vm *vm, uint32_t x);
 void script_observe_setup(js_vm *vm);
 /* the DOM's log since it was last read made records for the observers it concerns */
 void script_observe_flush(js_vm *vm);
+/* the next change of a node's children begins a record of its own (observe.c) */
+void script_observe_cut(js_vm *vm);
 /* ---- custom.c's: custom elements and shadow trees ---- */
 void script_custom_setup(js_vm *vm);
 /* the reactions (lifecycle callbacks) to the DOM's changes since they were last read */
@@ -307,7 +309,6 @@ uint32_t script_document_part(const dom_document *d, uint32_t doc, int body);
 jv script_document_title(js_vm *vm, uint32_t doc);
 void script_document_set_title(js_vm *vm, uint32_t doc, jv v);
 void script_document_set_body(js_vm *vm, uint32_t doc, jv v);
-int script_document_takes(js_vm *vm, uint32_t doc, uint32_t nw, uint32_t before, uint32_t old);
 uint32_t script_document_copy(js_vm *vm, uint32_t x, int deep);
 int script_document_get(js_vm *vm, uint32_t row, uint32_t o, jv *v);
 int script_document_set(js_vm *vm, uint32_t row, uint32_t o, jv v);
@@ -324,6 +325,8 @@ jv script_attr_node_get(js_vm *vm, uint32_t m, uint32_t o);
 void script_attr_node_set(js_vm *vm, uint32_t m, uint32_t o, jv v);
 jv script_attr_node_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc);
 int script_attr_equal(js_vm *vm, uint32_t o, jv v);
+/* the element an Attr is of (0: nobody's), and its place among that one's attributes */
+uint32_t script_attr_of(js_vm *vm, uint32_t o, uint32_t *place);
 /* ---- parts.c's: the parts a page's elements ask for while it lives, and their load and error events ----
    the parse's scripts about to run; after a checkpoint, what the DOM's changes since the last look ask for,
    fetched; one of their events (SH_TASK_PART); those the window's load waits for */

@@ -330,6 +330,10 @@ struct js_host {
     vector<uint32_t> mnodes;
     vector<char> mfilter;
     uint32_t mreg_live, mo_pos, mo_queued, mo_fn;
+    /* when the page's file was written, ms since 1970 (0: it is no file's) */
+    double file_time;
+    /* where in the DOM's log a record of children begins though the change before could be told with it */
+    vector<uint32_t> mcuts;
     /* what is observed of the layout (src/script/sight.c), in the order it was asked for, and how many live; the observers
        (ROOTs) with entries to be called with, the observers made so far; whether a frame is asked for, something is
        observed anew, a frame is at work, the timer that runs is a frame's callback; the DOM's revision at the last look */

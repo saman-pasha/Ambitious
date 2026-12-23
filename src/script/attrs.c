@@ -127,11 +127,21 @@ static jv sa_wrap(js_vm *vm, uint32_t x, uint32_t at) { return at ? jv_obj(sa_no
 
 /* ---- one node: its names, its value ---- */
 
+static uint32_t sa_at(js_vm *vm, uint32_t o);
+
 /* the element it is of, 0 when it is nobody's */
 static uint32_t sa_elem(js_vm *vm, uint32_t o) {
     const dom_document *d = vm->host->d;
     sh_attr_node r = vm->host->at_nodes[vm->objs[o].a];
     return r.elem && r.elem < d->node_len && d->node[r.elem].live && d->node[r.elem].gen == r.gen ? r.elem : 0;
+}
+uint32_t script_attr_of(js_vm *vm, uint32_t o, uint32_t *place) {
+    const dom_document *d = vm->host->d;
+    sa_sync(vm);
+    uint32_t x = sa_elem(vm, o), at = x ? sa_at(vm, o) : 0;
+    *place = 0;
+    for (uint32_t a = x ? d->node[x].first_attr : 0; a && a != at; a = d->attr[a].next) (*place)++;
+    return x;
 }
 /* its name copied out, and where its local name begins */
 static size_t sa_name(js_vm *vm, uint32_t o, vector<char> *out) {
@@ -419,7 +429,7 @@ jv script_attr_node_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint3
     jv a0 = js_arg(vm, args, argc, 0);
     sa_sync(vm);
     if (m == Node_hasChildNodes) return JV_FALSE;
-    if (m == Node_contains) return jv_bool(a0 == jv_obj(o));
+    if (m == Node_contains) return a0 == JV_NULL || a0 == JV_UNDEF || idl_is(vm, a0, IDL_Node) ? jv_bool(a0 == jv_obj(o)) : idl_throw(vm, "parameter 1 is not of type 'Node'.");
     if (m == Node_cloneNode) {
         sh_attr_node r = vm->host->at_nodes[vm->objs[o].a];
         jv v = sa_value(vm, o);
@@ -428,5 +438,5 @@ jv script_attr_node_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint3
         return jv_obj(c);
     }
     return idl_throw_dom(vm, m == Node_removeChild ? "NotFoundError" : "HierarchyRequestError",
-                         m == Node_removeChild ? "The node to be removed is not a child of this node." : "This node type does not support this method.");
+                         "This node type does not support this method.");
 }

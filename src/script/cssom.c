@@ -885,9 +885,14 @@ static int co_decl_value(js_vm *vm, uint32_t o, const vector<char> *prop, vector
     css_om_get(&dl, kind, data(*prop), len(*prop), out);
     return 1;
 }
+/* whether a computed style's element is in the page: another's has no property at all */
+static int co_in_page(js_vm *vm, uint32_t o) {
+    uint32_t x = sh_owner(vm, o);
+    return x && script_root_document(vm->host->d, x) == 1;
+}
 /* how many properties a style has; the name of the i-th in CSS's writing (a computed style's all the cascade computes) */
 static uint32_t co_decl_length(js_vm *vm, uint32_t o) {
-    if (idl_kind(vm->objs[o].c) == HK_COMPUTED) return script_view_props();
+    if (idl_kind(vm->objs[o].c) == HK_COMPUTED) return co_in_page(vm, o) ? script_view_props() : 0;
     css_om_dl dl;
     memset(&dl, 0, sizeof dl);
     uint32_t kind;
@@ -895,7 +900,7 @@ static uint32_t co_decl_length(js_vm *vm, uint32_t o) {
 }
 static jv co_decl_item(js_vm *vm, uint32_t o, uint32_t i) {
     vector<char> name;
-    if (idl_kind(vm->objs[o].c) == HK_COMPUTED) return script_view_prop_name(i, &name) ? co_str(vm, &name) : JV_UNDEF;
+    if (idl_kind(vm->objs[o].c) == HK_COMPUTED) return co_in_page(vm, o) && script_view_prop_name(i, &name) ? co_str(vm, &name) : JV_UNDEF;
     css_om_dl dl;
     memset(&dl, 0, sizeof dl);
     uint32_t kind;

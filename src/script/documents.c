@@ -134,10 +134,9 @@ void script_document_set_body(js_vm *vm, uint32_t doc, jv v) {
 /* ---- what a document takes (DOM 4.2.3, in Chromium's order and words) ---- */
 
 static int sd_no(js_vm *vm, const char *what) { idl_throw_dom(vm, "HierarchyRequestError", what); return 0; }
-int script_document_takes(js_vm *vm, uint32_t doc, uint32_t nw, uint32_t before, uint32_t old) {
+int script_document_takes(js_vm *vm, uint32_t doc, const vector<uint32_t> *ns, uint32_t before, uint32_t old) {
     const dom_document *d = vm->host->d;
-    dom_node_kind k = d->node[nw].kind;
-    if (old && d->node[old].kind == k) return 1;
+    if (old && len(*ns) == 1 && d->node[old].kind == d->node[(*ns)[0]].kind) return 1;
     /* what is there already, without the one that goes: an element before the place, a doctype at it or after it */
     uint32_t place = old ? old : before;
     int elems = 0, types = 0, above = 0, below = 0, past = 0;
@@ -147,9 +146,8 @@ int script_document_takes(js_vm *vm, uint32_t doc, uint32_t nw, uint32_t before,
         if (d->node[c].kind == DOM_NODE_KIND_ELEMENT) { elems++; if (!past) above = 1; }
         if (d->node[c].kind == DOM_NODE_KIND_DOCTYPE) { types++; if (past) below = 1; }
     }
-    int many = k == DOM_NODE_KIND_FRAGMENT;
-    for (uint32_t c = many ? d->node[nw].first_child : nw; c; c = many ? d->node[c].next_sibling : 0) {
-        dom_node_kind ck = d->node[c].kind;
+    for (size_t i = 0; i < len(*ns); i++) {
+        dom_node_kind ck = d->node[(*ns)[i]].kind;
         if (ck == DOM_NODE_KIND_TEXT) return sd_no(vm, "Nodes of type '#text' may not be inserted inside nodes of type '#document'.");
         if (ck == DOM_NODE_KIND_DOCUMENT) return sd_no(vm, "Nodes of type '#document' may not be inserted inside nodes of type '#document'.");
         if (ck == DOM_NODE_KIND_DOCTYPE) {
@@ -533,9 +531,16 @@ void script_documents_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     }
 }
 jv script_documents_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
-    (void)iface; (void)args; (void)argc; (void)newt;
-    const dom_document *d = vm->host->d;
+    (void)iface; (void)newt;
+    dom_document *d = vm->host->d;
     if (m == DOMParser_new) return jv_obj(idl_new(vm, IDL_DOMParser, 0));
+    if (m == Text_new || m == Comment_new) {
+        vector<char> t;
+        if (js_arg(vm, args, argc, 0) != JV_UNDEF && !sh_utf8(vm, js_arg(vm, args, argc, 0), &t)) return JV_HOLE;
+        const char *s = len(t) ? data(t) : "";
+        dom_node_h n = m == Text_new ? dom_create_text(d, s, len(t)) : dom_create_comment(d, s, len(t));
+        return sh_wrap(vm, n.index);
+    }
     /* new Document(): of XML, and of no kind of its own: its wrapper is made here, as the store does not tell it from createDocument's */
     uint32_t x = sd_new(vm, "application/xml", DOM_DOCUMENT_MODE_NO_QUIRKS, "about:blank", 11), o = idl_new(vm, IDL_Document, HK_NODE);
     vm->objs[o].a = x;

@@ -195,13 +195,29 @@ static jv fg_bring(js_vm *vm, uint32_t m, uint32_t doc, jv v, jv deep) {
     script_own(d, doc, x);
     return v;
 }
+/* the bits compareDocumentPosition gives of b as seen from a, one of them an Attr at least: it stands in its element
+   before what is in it, one attribute after another in their list's order */
+static uint32_t fg_place_attr(js_vm *vm, jv a, jv b) {
+    enum { DISCONNECTED = 1, PRECEDING = 2, FOLLOWING = 4, CONTAINS = 8, CONTAINED_BY = 16, SPECIFIC = 32 };
+    uint32_t i = 0, j = 0, p = idl_is(vm, a, IDL_Attr), q = idl_is(vm, b, IDL_Attr);
+    if (a == b) return 0;
+    uint32_t x = p ? script_attr_of(vm, p, &i) : sh_node(vm, a, 0), y = q ? script_attr_of(vm, q, &j) : sh_node(vm, b, 0);
+    if (!x || !y) return DISCONNECTED | SPECIFIC | (jv_idx(b) < jv_idx(a) ? PRECEDING : FOLLOWING);
+    if (x == y) return p && q ? SPECIFIC | (j < i ? PRECEDING : FOLLOWING) : p ? CONTAINS | PRECEDING : CONTAINED_BY | FOLLOWING;
+    uint32_t at = fg_place(vm->host->d, x, y);
+    /* what is in the one's element is not in its attribute, nor in what the other's is of */
+    if (p && (at & CONTAINED_BY)) return FOLLOWING;
+    return q && (at & CONTAINS) ? PRECEDING : at;
+}
 /* an Attr's (src/script/attrs.c): a node with no tree */
 static jv fg_attr_call(js_vm *vm, uint32_t m, uint32_t o, jv a0) {
     if (m == Node_getRootNode) return jv_obj(o);
     if (m == Node_normalize) return JV_UNDEF;
+    if (m != Node_compareDocumentPosition && jv_is_nullish(a0)) return JV_FALSE;
+    if (!idl_is(vm, a0, IDL_Node)) return idl_throw(vm, "parameter 1 is not of type 'Node'.");
     if (m == Node_isSameNode) return jv_bool(a0 == jv_obj(o));
     if (m == Node_isEqualNode) return jv_bool(script_attr_equal(vm, o, a0));
-    return jv_num(a0 == jv_obj(o) ? 0 : 37);
+    return jv_num(fg_place_attr(vm, jv_obj(o), a0));
 }
 jv script_fragments_get(js_vm *vm, uint32_t m, uint32_t o) {
     (void)m;
@@ -231,6 +247,7 @@ jv script_fragments_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint3
     default: break;
     }
     if (m != Node_compareDocumentPosition && jv_is_nullish(a0)) return JV_FALSE;
+    if (idl_is(vm, a0, IDL_Attr)) return m == Node_compareDocumentPosition ? jv_num(fg_place_attr(vm, jv_obj(o), a0)) : JV_FALSE;
     y = fg_arg(vm, a0, "parameter 1 is not of type 'Node'.");
     if (!y) return JV_HOLE;
     if (m == Node_isSameNode) return jv_bool(x == y);
