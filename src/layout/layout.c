@@ -403,6 +403,8 @@ typedef struct lay_ext {
     uint8_t jck, aik, ask, ack, jik, jsk;   /* how those six name their side (LAY_AL_...) */
     uint8_t inl;                        /* its display was inline-level before it was positioned or floated */
     uint8_t alast;                      /* text-align-last: 0 auto, else AL_... and one */
+    uint8_t tabpx;                      /* tab-size: a length (px), else that many spaces */
+    float tab;
     uint8_t ubidi, astart;              /* unicode-bidi (UB_); text-align start 1, end 2, other 0 */
     int32_t z, order;
     lay_len off[4];                     /* top, right, bottom, left: its frame's (lay_frame), turned as its edges are
@@ -462,8 +464,8 @@ typedef struct lay_inh { double shift, rx, ry; int va; } lay_inh;
    context, its containing block's definite height (-1 when it has none), a border-box width
    and height it is given (-1 for none: a flex or grid item's, a positioned box's), and whether an
    auto width shrinks to fit; fhi: the height given is not definite for its content's percentages
-   (Flexbox 1, 9.8); qs: its top margin collapses at a quirky container's start, which leaves out
-   quirky margins (quirks mode) */
+   (Flexbox 1, 9.8), nor, with none given, its own is for its content at all (what that takes is asked: a column's
+   item's); qs: its top margin collapses at a quirky container's start, which leaves out quirky margins (quirks mode) */
 typedef struct lay_bk { double ox, oy, ch, fw, fh; int shrink, item, qs, fhi; } lay_bk;
 /* a block's of no size given, its containing block's definite height ch */
 static void lay_bk_of(lay_bk *k, double ch, int shrink) {
@@ -934,6 +936,8 @@ static void lay_ext_make(const css_style *st, uint32_t c0, int fwm, lay_ext *e) 
     int fwd = !e->rtl;
     e->alast = (uint8_t)(lay_w(w, "auto") ? 0 : 1 + (lay_w(w, "center") ? AL_CENTER : lay_w(w, "justify") ? AL_JUSTIFY :
                lay_w(w, "left") || (lay_w(w, "start") && fwd) || (lay_w(w, "end") && !fwd) ? AL_LEFT : AL_RIGHT));
+    e->tab = (float)st->cval[c0 + CSS_PROP_TAB_SIZE].num;
+    e->tabpx = st->cval[c0 + CSS_PROP_TAB_SIZE].unit != CSS_UNIT_NUMBER;
     lay_word_of(st, c0 + CSS_PROP_TEXT_OVERFLOW, w);
     e->ellipsis = (uint8_t)lay_w(w, "ellipsis");
     lay_word_of(st, c0 + CSS_PROP_APPEARANCE, w);
@@ -1268,7 +1272,8 @@ static void lay_collect(LCTX, uint32_t parent, vector<lay_seg> *segs, vector<uin
 
 enum { P_WORD, P_SPACE, P_BREAK, P_ATOMIC, P_OPEN, P_CLOSE, P_ABS, P_FLOAT };
 typedef struct lay_piece {
-    uint8_t kind, face, italic, deco, brk, keep;   /* brk: a space a line may break at; keep: a kept (pre) space */
+    uint8_t kind, face, italic, deco, brk, keep;   /* brk: a space a line may break at; keep: a kept (pre) space, 2 one with
+                                                      a tab in it */
     uint8_t tt;                                    /* text-transform */
     uint8_t va;                                    /* VA_TOP, VA_BOTTOM: aligned with the line box; an atomic's own */
     uint8_t hy;                                    /* a word broken by a hyphen: the hyphen after it (1 Liang's, shaped with the word; 2 a soft hyphen's, shaped apart: lay_frag_glyphs) */
@@ -1891,7 +1896,7 @@ static void lay_date_picker(const dom_document *d, uint32_t el, const lay_style 
     *ow = *oh + (clock ? 8 : 0);
 }
 
-static double lay_fit_w(LCTX, uint32_t el, const lay_style *s, double cw, double avail, double ch, const lay_sizes *z, int shrink, int positioned);
+static double lay_fit_w(LCTX, uint32_t el, const lay_style *s, double cw, double avail, double ch, const lay_sizes *z, int shrink, int of);
 static void lay_intrinsic_at(LCTX, uint32_t el, double cw, double ch, double fh, double *mn, double *mx, int own_width);
 static int lay_clip_of(LCTX, uint32_t el);
 /* a form control's natural content size, dw x dh (0 where it has none): Chromium's */
@@ -2047,22 +2052,23 @@ static int lay_atomic_size(LCTX, uint32_t el, const lay_style *s, double cw, dou
 /* the border box's inline size of el, a box that is not replaced whose width is auto or its content's, in a containing
    block cw wide and of a definite height ch (-1: none): what is left of it (of avail, its margins off), or (shrink) what
    its content takes of it; by its ratio where its height is definite, not narrower than its content unless it scrolls;
-   within its limits, and what its ratio makes of its height's (src/layout/ratio.h). positioned: 0, or a box positioned
-   absolutely, whose overflow must be visible for that minimum: 1 of a height of its own, 2 of the one its offsets leave
-   it, which holds the minimum of an auto width to its limits too (measured) */
-static double lay_fit_w(LCTX, uint32_t el, const lay_style *s, double cw, double avail, double ch, const lay_sizes *z, int shrink, int positioned) {
+   within its limits, and what its ratio makes of its height's (src/layout/ratio.h). of: whose height that is: 0 its own; 1 a
+   box's positioned absolutely, whose overflow must be visible for that minimum; 2 what such a one's offsets leave it, 3
+   what a grid item is stretched to, which hold the minimum of an auto width to its limits too; 4 what a column made of a
+   flex item with none of its own, which has no such minimum (measured) */
+static double lay_fit_w(LCTX, uint32_t el, const lay_style *s, double cw, double avail, double ch, const lay_sizes *z, int shrink, int of) {
     int wk = s->width.unit == LAY_AUTO && shrink ? LAY_FITC : s->width.unit, clip = lay_clip_of(LARGS, el);
     double lo = 0, hi = 0, amin = -1;
     double mg = (s->m[1].unit == LAY_AUTO ? 0 : lay_res(st, s->m[1], cw)) + (s->m[3].unit == LAY_AUTO ? 0 : lay_res(st, s->m[3], cw));
     int by = z->rw > 0 && z->h >= 0;
-    if (by ? z->mina && (positioned ? !clip : clip != 1) : wk != LAY_AUTO) {
+    if (by ? z->mina && of != 4 && (of == 1 || of == 2 ? !clip : clip != 1) : wk != LAY_AUTO) {
         lay_intrinsic_at(LARGS, el, cw, ch, z->h >= 0 ? lay_hold_h(z, z->h) : -1, &lo, &hi, 0);
         lo -= mg;
         hi -= mg;
         if (by) {
             double l0, l1;
             lay_ratio_limits(z, &l0, &l1);
-            amin = positioned == 2 && s->width.unit == LAY_AUTO && lo > l1 ? l1 : lo;
+            amin = of >= 2 && s->width.unit == LAY_AUTO && lo > l1 ? l1 : lo;
         } else if (wk == LAY_MINC) hi = lo;
         else if (wk == LAY_MAXC) lo = hi;
     }
@@ -2321,14 +2327,16 @@ static void lay_chars(LCTX, const lay_style *s, uint32_t node, uint32_t pe, cons
             continue;
         }
         if (white) {
-            /* kept spaces (pre, pre-wrap): a run of them, a tab to the next stop of eight */
+            /* kept spaces (pre, pre-wrap): a run of them; one with a tab in it is as wide as its place on its line has it
+               (lay_tab_w) */
             size_t j = i;
             double w = 0;
-            while (j < n && (tx[j] == ' ' || tx[j] == '\t' || tx[j] == '\r' || tx[j] == '\f')) { w += tx[j] == '\t' ? 8 * space : space; j++; }
+            int tab = 0;
+            while (j < n && (tx[j] == ' ' || tx[j] == '\t' || tx[j] == '\r' || tx[j] == '\f')) { if (tx[j] == '\t') tab = 1; w += space; j++; }
             p.kind = P_SPACE;
             p.w = w;
             p.brk = (uint8_t)(s->ws == WS_PRE_WRAP);
-            p.keep = 1;
+            p.keep = tab ? 2 : 1;
             p.off = (uint32_t)i;
             p.len = (uint32_t)(j - i);
             push(ps, p);
@@ -2394,6 +2402,7 @@ static void lay_text_pieces(LCTX, uint32_t node, int deco, vector<lay_piece> *ps
 static void lay_piece_text(const layout_tree *t, const dom_document *d, const vector<lay_gen> *gx, const vector<lay_piece> *ps, size_t a, size_t b,
                            vector<char> *out);
 static int lay_bidi_class(uint32_t cp);
+static void lay_src_bytes(LCTX, uint32_t node, uint32_t off, uint32_t n, vector<char> *out);
 static void lay_pack_glyphs(LCTX, const lay_piece *pp, const vector<char> *tx, size_t txo, const vector<amb_shaped> *gl, size_t gb, size_t gn,
                             uint32_t b0, uint32_t b1, double *px, vector<char> *out);
 static void lay_put_glyphs(layout_tree *t, vector<char> *out, uint32_t fr);
@@ -2412,12 +2421,24 @@ static int lay_edge_open(LCTX, lay_piece p) {
 }
 
 /* a kept run of spaces with a tab in it (laid out by its tab stop, not shaped) */
-static int lay_tabbed(LCTX, lay_piece p) {
-    if (p.kind != P_SPACE || !p.keep || (p.node & LAY_GEN)) return 0;
-    amb_span sp = d->node[p.node].data;
-    const char *tx = text_ptr(d, sp);
-    for (uint32_t i = p.off; i < p.off + p.len && i < sp.len; i++) if (tx[i] == '\t') return 1;
-    return 0;
+static int lay_tabbed(lay_piece p) { return p.kind == P_SPACE && p.keep == 2; }
+/* its width at pos from the start edge its line's tab stops are counted from, its block's content's: each tab reaches the next
+   of its element's (tab-size: px, or so many spaces with their letter- and word-spacing), or the one after where that is
+   less than half a space away; stops of no width stand letter-spacing apart (CSS Text 3, 4.2, as Blink has it) */
+static double lay_tab_w(LCTX, const lay_piece *p, double pos) {
+    double adv = amb_advance(f, p->face, ' ', p->size), space = adv + p->ls + p->wsp, w = 0;
+    double stop = LAY_X(p->elem).tab * (LAY_X(p->elem).tabpx ? 1 : space);
+    if (stop <= 0) stop = p->ls;
+    vector<char> tx;
+    lay_src_bytes(LARGS, p->node, p->off, p->len, &tx);
+    for (size_t k = 0; k < len(tx); k++) {
+        if (tx[k] != '\t') { w += space; continue; }
+        if (stop <= 0) continue;
+        double to = stop - fmod(pos + w, stop);
+        if (to < adv / 2) to += stop;
+        w += to;
+    }
+    return w;
 }
 
 /* a text piece's bytes as they are laid out and shaped (a collapsed space one; text-transform's
@@ -2468,7 +2489,7 @@ static size_t lay_run_end(LCTX, const vector<lay_piece> *ps, size_t k, size_t en
             e++;
             continue;
         }
-        if ((q.kind != P_WORD && q.kind != P_SPACE) || !lay_same_font(p0, q) || lay_tabbed(LARGS, q)) break;
+        if ((q.kind != P_WORD && q.kind != P_SPACE) || !lay_same_font(p0, q) || lay_tabbed(q)) break;
         if (p0.sdir || q.sdir) {
             /* the bidi levels' directions: a word of both shaped alone */
             if (q.sdir != p0.sdir || p0.sdir == 3) break;
@@ -2763,7 +2784,7 @@ static void lay_shape_pieces(LCTX, vector<lay_piece> *ps, size_t start) {
         uint8_t kind = (*ps)[k].kind;
         if (kind != P_WORD && kind != P_SPACE) { k++; continue; }
         lay_piece p = at(*ps, k);
-        if (lay_tabbed(LARGS, p)) { k++; continue; }
+        if (lay_tabbed(p)) { k++; continue; }
         int rtl;
         size_t b = lay_run_end(LARGS, ps, k, np, &rtl);
         for (size_t j = k; j < b; j++) {
@@ -3358,7 +3379,6 @@ static amb_lbstyle lay_lb_style(const lay_ext *x, int ws, int lang) {
     return s;
 }
 
-static void lay_src_bytes(LCTX, uint32_t node, uint32_t off, uint32_t n, vector<char> *out);
 /* the bytes of word piece p as line breaking reads them: text-transform's letters (each the length it was), soft
    hyphens kept */
 static void lay_lb_bytes(LCTX, lay_piece p, vector<char> *out) {
@@ -3611,6 +3631,7 @@ static void lay_run_intrinsic(LCTX, const vector<lay_piece> *ps, double *mn, dou
             continue;
         }
         if (p.kind == P_SPACE) {
+            if (lay_tabbed(p)) p.w = lay_tab_w(LARGS, &p, line + pend);
             if (p.brk) { if (chunk > *mn) *mn = chunk; chunk = 0; }     /* no wrap at a nowrap space */
             if (p.brk) { if (!start) pend += p.w; }
             else { chunk += p.w; line += pend + p.w; pend = 0; }
@@ -5708,9 +5729,8 @@ static void lay_bidi_frags(LCTX, uint32_t b, uint32_t ln, const vector<lay_piece
 static double lay_ceil64(double w) { return ceil(w * 64 - 1e-5) / 64; }
 
 /* two text pieces of one item (a text node's, on a line; a kept tab is an item of its own) */
-static int lay_one_item(LCTX, lay_piece p, lay_piece q) {
-    return (p.kind == P_WORD || p.kind == P_SPACE) && (q.kind == P_WORD || q.kind == P_SPACE) && p.node == q.node && !lay_tabbed(LARGS, p) &&
-           !lay_tabbed(LARGS, q);
+static int lay_one_item(lay_piece p, lay_piece q) {
+    return (p.kind == P_WORD || p.kind == P_SPACE) && (q.kind == P_WORD || q.kind == P_SPACE) && p.node == q.node && !lay_tabbed(p) && !lay_tabbed(q);
 }
 
 /* where a line stands (AL_...): as its block's text-align has it, the last one's and one's before a forced break (last) as
@@ -5741,7 +5761,7 @@ static double lay_bidi_finish(LCTX, uint32_t b, const lay_style *bs, const vecto
         double tot = r.w;
         while (q1 < len(ord)) {
             lay_vr s = at(vr, at(ord, q1));
-            if (s.lvl != r.lvl || !lay_one_item(LARGS, p, at(*ps, s.k))) break;
+            if (s.lvl != r.lvl || !lay_one_item(p, at(*ps, s.k))) break;
             tot += s.w;
             q1++;
         }
@@ -5939,10 +5959,10 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
                 if (mh - base + p.shift > max_below) max_below = mh - base + p.shift;
             }
         }
-        if (k == a || !lay_one_item(LARGS, at(*ps, k - 1), p)) istart = x;
+        if (k == a || !lay_one_item(at(*ps, k - 1), p)) istart = x;
         x += p.w;
         /* a text item's end: what follows starts at its width rounded up (lay_ceil64) */
-        if ((p.kind == P_WORD || p.kind == P_SPACE) && (k + 1 >= end || !lay_one_item(LARGS, p, at(*ps, k + 1)))) x = istart + lay_ceil64(x - istart);
+        if ((p.kind == P_WORD || p.kind == P_SPACE) && (k + 1 >= end || !lay_one_item(p, at(*ps, k + 1)))) x = istart + lay_ceil64(x - istart);
     }
     if (lay_lhq && root_text) {
         if (strut_above > max_above) max_above = strut_above;
@@ -6724,7 +6744,6 @@ static void lay_first_line_pieces(LCTX, vector<lay_piece> *ps, const lay_style *
         if (p.color == bs->color) p.color = fls->color;
         if (p.fill == bs->fill) p.fill = fls->fill;
         if (p.face != bs->face || p.font != bs->font || p.size != bs->fs || p.ls != bs->ls || p.wsp != bs->wsp) { (*ps)[k] = p; continue; }
-        double old_space = amb_advance(f, p.face, ' ', p.size) + p.ls + p.wsp;
         p.face = (uint8_t)fls->face;
         p.font = fls->font;
         p.italic = (uint8_t)fls->italic;
@@ -6736,8 +6755,6 @@ static void lay_first_line_pieces(LCTX, vector<lay_piece> *ps, const lay_style *
         p.ls = fls->ls;
         p.wsp = fls->wsp;
         if (fls->tt && p.kind == P_WORD) p.tt = (uint8_t)fls->tt;
-        double space = amb_advance(f, p.face, ' ', p.size) + p.ls + p.wsp;
-        if (p.kind == P_SPACE && lay_tabbed(LARGS, p)) p.w = old_space > 0 ? p.w * space / old_space : space;
         (*ps)[k] = p;
     }
     lay_shape_pieces(LARGS, ps, 0);
@@ -6871,7 +6888,16 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
             size_t k = j;
             double sw = 0;
             int breakable = 0;
-            while (k < np && at(ps, k).kind == P_SPACE) { sw += at(ps, k).w; if (at(ps, k).brk) breakable = 1; k++; }
+            while (k < np && at(ps, k).kind == P_SPACE) {
+                if (at(ps, k).keep == 2) {
+                    /* its tabs' stops, from the block's start edge */
+                    lay_piece tp = at(ps, k);
+                    ps[k].w = lay_tab_w(LARGS, &tp, (bs.rtl ? w - lx - lw : lx) + x + sw);
+                }
+                sw += at(ps, k).w;
+                if (at(ps, k).brk) breakable = 1;
+                k++;
+            }
             if (k >= np || at(ps, k).kind == P_BREAK) { end = k; j = k; continue; }
             size_t c = k;
             double cw = 0;
@@ -9642,11 +9668,11 @@ static void lay_block_replaced(LCTX, uint32_t b, uint32_t el, lay_style *s, doub
     t->box[b].avail = cw;
     lay_placeholder(LARGS, b, el, s);
 }
-/* a block's width by its ratio, its own auto or its content's (z its sizes; lay_fit_w): as a declared one, its limits
-   taken, so that its margins follow */
-static void lay_ratio_width(LCTX, uint32_t b, uint32_t el, lay_style *s, double cw, const lay_bk *k, const lay_sizes *z, int rtl) {
+/* a block's width by its ratio, its own auto or its content's (z its sizes; tall: it has a height of its own; lay_fit_w): as
+   a declared one, its limits taken, so that its margins follow */
+static void lay_ratio_width(LCTX, uint32_t b, uint32_t el, lay_style *s, double cw, const lay_bk *k, const lay_sizes *z, int tall, int rtl) {
     int pos = LAY_X(el).pos, fits = k->shrink || lay_is_named(d, el, "button"), shrinks = fits || lay_content_sized(s->width);
-    double v = lay_fit_w(LARGS, el, s, cw, cw, k->ch, z, fits, pos == POS_ABSOLUTE || pos == POS_FIXED);
+    double v = lay_fit_w(LARGS, el, s, cw, cw, k->ch, z, fits, pos == POS_ABSOLUTE || pos == POS_FIXED ? 1 : k->fh >= 0 && !tall ? 4 : 0);
     s->width.unit = LAY_PX;
     s->width.v = s->border_box ? v : v - z->ie;
     s->maxw.unit = LAY_AUTO;
@@ -9724,10 +9750,11 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
     }
     /* its sizes resolved together, where its height bears on its width (a ratio) or its limits on its lines and tracks
        (a flex or grid container) */
-    int ratio = at(*xc, si).ark != 0, button = lay_is_named(d, el, "button");
+    int ratio = at(*xc, si).ark != 0, button = lay_is_named(d, el, "button"), tall = 0;
     lay_sizes z;
     if (ratio || lx != LX_FLOW) {
         lay_sizes_of(LARGS, el, &s, cw, cw, k->ch, 0, k->fw, &z);
+        tall = z.h >= 0;
         if (k->fh >= 0) { z.h = k->fh > z.be ? k->fh : z.be; z.minh = z.be; z.maxh = LAY_NOMAX; }
         /* its ratio's automatic minimum: none where it scrolls, or of a percentage of nothing definite (measured) */
         if (lay_clip_of(LARGS, el) == 1 || (z.h < 0 && lay_has_pct(at(*xc, si).hraw))) z.minha = 0;
@@ -9736,7 +9763,7 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
         /* a width it is given (a flex item's, a grid item's, a positioned box's): its border box's */
         t->box[b].w = k->fw - edges_h > 0 ? k->fw - edges_h : 0;
         t->box[b].how = LAYOUT_WIDTH_HOW_FLEX;
-    } else if (ratio && z.w < 0) lay_ratio_width(LARGS, b, el, &s, cw, k, &z, cbrtl);
+    } else if (ratio && z.w < 0) lay_ratio_width(LARGS, b, el, &s, cw, k, &z, tall, cbrtl);
     else {
         if ((k->shrink || button) && s.width.unit == LAY_AUTO) s.width.unit = LAY_FITC;
         int content_sized = lay_content_sized(s.width);
@@ -9813,6 +9840,9 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
             if (pch < minh) pch = minh;
         } else if (lx == LX_FLOW && pos != POS_ABSOLUTE && pos != POS_FIXED && s.display != D_CELL) pch = k->ch;
     }
+    /* its content's own height asked: none is definite for it */
+    int open = !given && k->fhi;
+    if (open) pch = -1;
     /* a query container sized: its subtree's styles made again for its content box (src/css/css.h), before what it
        holds is laid out */
     if (cqk && !(el & LAY_GEN)) lay_cq_restyle(LARGS, el, t->box[b].w, defh);
@@ -9852,7 +9882,7 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
     if (lx != LX_FLOW) {
         /* a flex or grid container that fills takes the fill for its definite height */
         lay_con cn;
-        cn.h = given ? gh : defh >= 0 ? defh : rh >= 0 ? rh : fill >= 0 ? pch : -1;
+        cn.h = open ? -1 : given ? gh : defh >= 0 ? defh : rh >= 0 ? rh : fill >= 0 ? pch : -1;
         cn.pch = pch;
         cn.z = &z;
         cn.kept = 0;
@@ -10335,13 +10365,13 @@ typedef struct lay_fi {
     double target, pad;                 /* the size its line flexed it to, before its limits; its edges along the main axis */
     double tall;                        /* the height its line of a definite height gives it, -1: none */
     int frozen, auto_m0, auto_m1, auto_c0, auto_c1, align, justify, cross_auto;
-    int hard, safe, jsafe;              /* stretched by the keyword stretch, not by normal; a safe alignment, across a grid's columns */
+    int safe, jsafe;                    /* a safe alignment, across a grid's columns */
     int content, turns;                 /* its base size is its content's; its sizes turn on its container's height */
     /* its box as it is (lay_item_lay): the width and the height it was laid out of (-1: its own) and its container's
        definite height then, whether its own was definite for its content; its natural size and its content's height; what
        its layout turns on (LAY_DEP_...); what is kept of it, a container's (lay_kcs); the positioned boxes met in it */
     double fw, fh, ch, natw, nath, inner;
-    int def, dep;
+    int def, dep, open;                 /* open: laid out as of no definite height, though it has one of its own */
     uint32_t kept, ab0, ab1;
 } lay_fi;
 static void lay_fi_get(const vector<lay_fi> *its, size_t q, lay_fi *it) { memcpy(it, data(*its) + q, sizeof *it); }
@@ -10525,7 +10555,7 @@ static void lay_item_abs(vector<lay_abs> *ab, vector<lay_fi> *its, size_t q, siz
         for (size_t r = q + 1; r < len(*its); r++)
             if (at(*its, r).box) { (*its)[r].ab0 += e - (uint32_t)a1; (*its)[r].ab1 += e - (uint32_t)a1; }
 }
-/* item q's box of a width fw (-1: its own) and a height fh (-1: its own; fhi: not definite for its content), cw its
+/* item q's box of a width fw (-1: its own) and a height fh (-1: its own; fhi: not definite for its content: lay_bk), cw its
    containing block's width and ch its definite height: the box it has when it was laid out so, its height alone changed
    where its layout does not turn on it, its lines or tracks laid out again in it where it is a container; else laid out,
    in its old one's place */
@@ -10538,11 +10568,13 @@ static void lay_item_lay(LCTX, uint32_t b, uint32_t el, vector<lay_fi> *its, siz
         double was = lay_border_height(t, it.box);
         int moved = fabs(was - fh) > 0.001, seen = (it.dep & LAY_DEP_PCT) && (fhi ? it.def && moved : moved || !it.def);
         if ((it.dep & LAY_DEP_RATIO) && (moved || it.fh < 0)) seen = 1;
+        if (it.open && it.el && LAY_X(it.el).lx != LX_FLOW) seen = 1;
         if (fh >= 0 && (it.kept || !(seen || (moved && (it.dep & LAY_DEP_WHOLE))))) {
             if (it.kept && (moved || seen)) lay_again(LARGS, it.box, it.el, it.kept, it.ab0, fh, fhi);
             else if (moved) { double ve = lay_ve(t, it.box); t->box[it.box].h = fh > ve ? fh - ve : 0; }
             it.fh = fh;
             it.def = !fhi;
+            it.open = 0;
             lay_fi_put(its, q, &it);
             return;
         }
@@ -10566,6 +10598,7 @@ static void lay_item_lay(LCTX, uint32_t b, uint32_t el, vector<lay_fi> *its, siz
     it.dep = lay_last.dep;
     it.kept = lay_last.kept;
     it.inner = lay_last.inner;
+    it.open = fh < 0 && fhi;
     if (fh < 0) { it.natw = lay_bw(t, nb); it.nath = lay_border_height(t, nb); }
     else if (lay_last.loose) { double ve = lay_ve(t, nb); if (fh - ve > t->box[nb].h || it.el == 0) t->box[nb].h = fh > ve ? fh - ve : 0; }
     lay_fi_put(its, q, &it);
@@ -10678,36 +10711,42 @@ static void lay_item_widths(LCTX, const lay_fx *fx, const lay_fi *it, const lay_
         *hi = fmax(fmin(*hi, l1), l0);
     }
 }
-/* the limits a column stretches an item's width within: its own; an align-items: normal's, what its ratio makes of its
-   height's too */
-static double lay_flex_wide(const lay_fi *it, const lay_sizes *z, double v) {
-    double mn = z->minw, mx = z->maxw;
-    if (!it->hard) lay_ratio_limits(z, &mn, &mx);
-    return fmax(fmax(fmin(v, mx), mn), z->ie);
-}
+/* the width a column stretches an item to in v, within its own limits (what its ratio makes of its height's passed over:
+   measured) */
+static double lay_flex_wide(const lay_sizes *z, double v) { return fmax(lay_hold_w(z, v), z->ie); }
 /* a column's item (its q-th) laid out at the width its column gives it, its height its content's: *hi that height, *low
-   the least it may be flexed to; a ratio's height of that width for them */
+   the least it may be flexed to; a ratio's height of that width for them. Where they are used (asked) a height of its own
+   is none for its content's percentages, its lines or its tracks (measured) */
 static void lay_item_heights(LCTX, const lay_fx *fx, vector<lay_fi> *its, size_t q, const lay_style *is, const lay_sizes *z, const vector<uint32_t> *items,
-                             double *hi, double *low) {
+                             int asked, double *hi, double *low) {
     lay_fi it;
     lay_fi_get(its, q, &it);
     int stretch = it.align == AJ_STRETCH && it.cross_auto && !it.auto_c0 && !it.auto_c1 && !fx->wrap;
     double fw = -1;
     if (z->w >= 0) fw = lay_hold_w(z, z->w);
-    else if (stretch) fw = lay_flex_wide(&it, z, fx->W - it.cm0 - it.cm1);
-    lay_item_lay(LARGS, fx->b, fx->el, its, q, items, fx->W, fw, fx->pch, -1, 0);
+    else if (stretch) fw = lay_flex_wide(z, fx->W - it.cm0 - it.cm1);
+    lay_item_lay(LARGS, fx->b, fx->el, its, q, items, fx->W, fw, fx->pch, -1, asked && z->h >= 0);
     lay_fi_get(its, q, &it);
     *hi = *low = it.inner;
-    if (it.el && lay_replaced(d, it.el)) *hi = *low = lay_item_natural(LARGS, fx, it.el, is, z, fw);
-    else if (z->rw > 0) {
-        *hi = lay_ratio_h(z, it.natw);
-        if (*low < *hi) *low = *hi;
+    if (it.el && lay_replaced(d, it.el)) { *hi = *low = lay_item_natural(LARGS, fx, it.el, is, z, fw); return; }
+    if (z->rw <= 0) return;
+    /* its content held to what the ratio makes of its width's limits (a width of its own height's: its content's width
+       its minimum), and its ratio's height of its width at least, but of a width that is its own height's; a height that
+       is a percentage of nothing definite has no minimum of its content's (measured) */
+    *hi = lay_ratio_h(z, it.natw);
+    if (z->h < 0 && lay_has_pct(LAY_X(it.el).hraw)) { *low = *hi; return; }
+    double mn = z->minw, l0, l1;
+    if (fw < 0 && z->h >= 0 && z->mina && lay_clip_of(LARGS, it.el) != 1) {
+        lay_intrinsic_at(LARGS, it.el, fx->W, fx->pch, -1, &l0, &l1, 0);
+        mn = fmax(mn, fmin(l0 - it.cm0 - it.cm1, z->maxw));
     }
+    if (z->maxw < LAY_NOMAX) *low = fmin(*low, lay_ratio_h(z, z->maxw));
+    *low = fmax(*low, lay_ratio_h(z, mn));
+    if ((fw >= 0 || z->h < 0) && *low < *hi) *low = *hi;
 }
 /* item q's margins and its alignment (its container's e where it has none of its own), from its style is and its record
    ie: along the main axis from the end its items run from, across it from the container's start (a right-to-left column's
-   from the right); start and end as they lie on that axis; stretch as written, not normal, passes over what a ratio makes
-   of its height's limits (measured) */
+   from the right); start and end as they lie on that axis */
 static void lay_item_edges(LCTX, const lay_fx *fx, const lay_ext *e, lay_fi *it, const lay_style *is, const lay_ext *ie) {
     int row = fx->row, rev = fx->rev, m0 = row ? (rev ? 1 : 3) : rev ? 2 : 0, m1 = row ? 4 - m0 : 2 - m0;
     int c0 = row ? 0 : fx->rtl ? 1 : 3, c1 = row ? 2 : 4 - c0;
@@ -10721,7 +10760,6 @@ static void lay_item_edges(LCTX, const lay_fx *fx, const lay_ext *e, lay_fi *it,
     it->cm1 = it->auto_c1 ? 0 : lay_res(st, is->m[c1], fx->W);
     int al = ie->as, how = ie->ask;
     if (al == AJ_AUTO) { al = e->ai; how = e->aik; }
-    it->hard = al == AJ_STRETCH;
     it->safe = (how & LAY_AL_SAFE) != 0;
     it->align = al == AJ_NORMAL ? AJ_STRETCH : lay_aligned(al, how, fx->xrev, 0, !row && is->rtl != fx->rtl, 0);
 }
@@ -10767,7 +10805,7 @@ static void lay_flex_item(LCTX, const lay_fx *fx, const lay_ext *e, vector<lay_f
     int least = (row ? z.mina : z.minha) && ie.clip != 1;
     if (!row) {
         lay_fi_put(its, q, &it);
-        lay_item_heights(LARGS, fx, its, q, &is, &z, items, &hi, &low);
+        lay_item_heights(LARGS, fx, its, q, &is, &z, items, it.content || least, &hi, &low);
         lay_fi_get(its, q, &it);
         lo = hi;
     } else if (it.content || least) {
@@ -10904,7 +10942,7 @@ static void lay_flex_stretch(LCTX, const lay_fx *fx, vector<lay_fi> *its, size_t
         if (v < z.be) v = z.be;
         lay_item_lay(LARGS, fx->b, fx->el, its, q, items, fx->W, it.size, fx->pch, v, 0);
     } else {
-        v = lay_flex_wide(&it, &z, v);
+        v = lay_flex_wide(&z, v);
         /* one as wide already keeps its box */
         lay_item_lay(LARGS, fx->b, fx->el, its, q, items, fx->W, fabs(v - lay_bw(t, it.box)) < 0.001 ? it.fw : v, fx->pch, it.size, fhi);
     }
@@ -11065,7 +11103,8 @@ static uint32_t lay_flex(LCTX, uint32_t b, uint32_t el, const lay_con *cn) {
     vector<uint32_t> lstart;
     double most = lay_flex_lines(&fx, &its, main >= 0 ? main : lay_held_h(cn->z, fx.W, LAY_NOMAX), &lstart);
     size_t nl = len(lstart) - 1;
-    if (main < 0) main = lay_held_h(cn->z, fx.W, most);
+    /* one of a ratio's height is no shorter than its items where it does not scroll */
+    if (main < 0 || (!row && cn->grows)) main = lay_held_h(cn->z, fx.W, most);
     for (size_t l = 0; l < nl; l++) lay_flex_lengths(&its, at(lstart, l), at(lstart, l + 1), main, fx.gm);
     /* the items laid out at their main sizes; the lines' cross sizes: a single line's its container's, else its items' */
     for (size_t q = 0; q < ni; q++) lay_flex_layout(LARGS, &fx, &its, q, &items);
@@ -11930,8 +11969,9 @@ static int lay_control(const dom_document *d, uint32_t el) {
 /* a grid item's box's sizes in its area, aw wide and ah high (-1 while its rows are not sized): *fw and *fh its border
    box's width and height as its style, its area and its ratio have them (-1 where its content gives them, or its ratio
    does as it is laid out: lay_block). js and as its alignments across and down: stretch fills its area, any ratio passed
-   over; normal does with a box that is not a picture -- but on one axis alone where it has a ratio: across, or down where
-   it is not stretched across, or stretch asks for that (Grid 2, 6.2; measured). el 0: an anonymous item's */
+   over; normal does with a box that is not a picture -- but where it has a ratio on one axis alone, and not where it has a
+   size of its own on the other: across, or, where stretch asks for that or it is not stretched across, down, its width
+   the ratio's then, and its height that width's (Grid 2, 6.2; measured). el 0: an anonymous item's */
 static void lay_grid_item_size(LCTX, uint32_t el, double aw, double ah, int js, int as, double *fw, double *fh) {
     *fw = *fh = -1;
     if (!el) {
@@ -11951,11 +11991,14 @@ static void lay_grid_item_size(LCTX, uint32_t el, double aw, double ah, int js, 
     int across = is.width.unit != LAY_AUTO || mwa ? 0 : js == AJ_STRETCH ? 2 : js == AJ_NORMAL && soft;
     int down = LAY_X(el).hraw.unit != LAY_AUTO || mha ? 0 : as == AJ_STRETCH ? 2 : as == AJ_NORMAL && soft;
     if (z.rw > 0) {
-        if (across == 1 && down == 2) across = 0;
-        else if (across && down == 1) down = 0;
+        if (across == 1 && (z.h >= 0 || (down == 2 && ah >= 0))) across = 0;
+        if (down == 1 && (across || is.width.unit != LAY_AUTO)) down = 0;
     }
     double sw = aw - mw > z.ie ? aw - mw : z.ie, sh = ah - mh > z.be ? ah - mh : z.be;
-    if (down && ah >= 0) { z.h = sh; *fh = lay_hold_h(&z, sh); }
+    if (down && ah >= 0) {
+        z.h = sh;
+        if (z.rw <= 0 || down == 2 || ctl) *fh = lay_hold_h(&z, sh);
+    }
     if (repl && !ctl) {
         if (across) z.w = sw;
         lay_replaced_of(LARGS, el, &is, aw, &z, sw, fw, fh);
@@ -11967,7 +12010,7 @@ static void lay_grid_item_size(LCTX, uint32_t el, double aw, double ah, int js, 
         if (across == 1) lay_ratio_limits(&z, &mn, &mx);
         *fw = sw > mx ? mx : sw;
         if (*fw < mn) *fw = mn;
-    } else if (!ctl && is.display != D_TABLE) *fw = lay_fit_w(LARGS, el, &is, aw, aw, ah, &z, 1, 0);
+    } else if (!ctl && is.display != D_TABLE) *fw = lay_fit_w(LARGS, el, &is, aw, aw, ah, &z, 1, down && ah >= 0 ? 3 : 0);
 }
 
 /* a grid container as it is laid out: its box and element, its inner width, its gaps, its direction right to left (its
