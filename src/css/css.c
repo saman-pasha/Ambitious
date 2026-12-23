@@ -859,12 +859,16 @@ static double css_uf_px(int u, double em, double rem) {
     default: return m.line;
     }
 }
+static int css_u_px(int k, double em, double rem, double *px);
 /* the unit u[0, un): 1 with the px of one in *px, 2 for one that stays open, 0 for no unit of length. em and rem are the
    font sizes, under 0 while a sheet is read */
 static int css_unit_px(const char *u, size_t un, double em, double rem, double *px) {
     *px = 1;
     if (un == 2 && css_lower(u[0]) == 'p' && css_lower(u[1]) == 'x') return 1;
-    int k = css_mu_of(u, un);
+    return css_u_px(css_mu_of(u, un), em, rem, px);
+}
+/* the same of the unit k (css_mu_of's) */
+static int css_u_px(int k, double em, double rem, double *px) {
     if (k <= 0 || css_mu_kind(k) != CSS_K_LEN) return 0;
     double c = css_mu_scale(k);
     if (c > 0) { *px = c; return 1; }
@@ -887,78 +891,79 @@ static int css_unit_px(const char *u, size_t un, double em, double rem, double *
     return 1;
 }
 
-static int css_calc_sum(const char *s, size_t n, size_t *i, const css_cenv *e, int depth, css_lin *out);
+/* ---- math functions (CSS Values 4, 10; src/css/cssmath.c) ---- */
 
-static void css_lin_scale(css_lin *l, double k) { l->px *= k; l->pct *= k; l->num *= k; }
-
-/* min() (which 0), max() (1) or clamp() (2) over the arguments s[a, close) */
-static int css_calc_minmax(const char *s, size_t a, size_t close, const css_cenv *e, int depth, int which, css_lin *out) {
-    css_lin args[16];
-    int k = 0;
-    size_t p = a;
-    while (p < close) {
-        size_t end = css_comma(s, close, p);
-        if (k == 16) return 0;
-        size_t q = p;
-        if (!css_calc_sum(s, end, &q, e, depth, &args[k]) || css_skip_ws(s, end, q) != end) return 0;
-        k++;
-        p = end + 1;
+/* the tokens and the tree of the one read last */
+static vector<css_omt> css_mtk;
+static css_math css_mm;
+/* the px of one of the unit k for the tree (css_mctx's), under 0 for one that stays open */
+static double css_math_px(int k, double em, double rem) {
+    double px;
+    return css_u_px(k, em, rem, &px) == 1 ? px : -1;
+}
+/* the function t[0, n) read against an environment: its tree's root in css_mm, 0 when it is none, or of no one kind */
+static uint32_t css_math_at(const char *t, size_t n, const css_cenv *e) {
+    css_mctx c = { css_math_px, e->em, e->rem, e->basis };
+    css_omt_tokens(t, n, &css_mtk);
+    return css_math_read_at(&css_mm, t, &css_mtk, 0, (uint32_t)len(css_mtk) - 1, 0, &c);
+}
+/* a value no property has more of: a length within what Chromium's layout holds, a number within a float, NaN 0 (CSS Values 4,
+   10.12; measured) */
+static double css_math_held(double v, int kind) {
+    double most = kind & (CSS_K_LEN | CSS_K_PCT) ? 33554429 : 3.4028234663852886e38;
+    return isnan(v) ? 0 : v > most ? most : v < -most ? -most : v;
+}
+/* the one number the tree's root is, once nothing in it is open: 1, in its kind's own unit (*u) */
+static int css_math_one(uint32_t x, double *v, int *u) {
+    static const double none[CSS_U_N];
+    if (css_math_plain(&css_mm, x, v, u)) { *v = css_math_held(*v, css_mu_kind(*u)); return css_mu_kind(*u) != CSS_K_LEN || css_mu_scale(*u) != 0; }
+    int kind = css_math_kind(&css_mm, x), ok = 1;
+    if ((kind & CSS_K_PCT) || css_math_units(&css_mm)) return 0;
+    *v = css_math_held(css_math_value(&css_mm, x, none, 0, 0, &ok), kind);
+    *u = kind == CSS_K_NUM ? CSS_U_NUM : kind == CSS_K_LEN ? CSS_U_PX : kind == CSS_K_ANGLE ? CSS_U_DEG : kind == CSS_K_TIME ? CSS_U_S :
+         kind == CSS_K_FREQ ? CSS_U_HZ : CSS_U_DPPX;
+    return ok;
+}
+/* what the tree's root is as a length, a percentage or a number: so many px and per cent, or open (of a unit not known yet), or
+   none such a sum (nonlin); 0 when it is of another kind */
+static int css_math_lin(uint32_t x, css_lin *l) {
+    int kind = css_math_kind(&css_mm, x), u;
+    double v;
+    memset(l, 0, sizeof *l);
+    if (kind > (CSS_K_NUM | CSS_K_LEN | CSS_K_PCT)) return 0;
+    l->kind = (uint32_t)kind;
+    if (css_math_one(x, &v, &u)) {
+        if (u == CSS_U_NUM) l->num = v;
+        else if (u == CSS_U_PCT) l->pct = v;
+        else l->px = v;
+        return 1;
     }
-    if (k == 0 || (which == 2 && k != 3)) return 0;
-    int num = args[0].kind == CSS_CK_NUM, pct = 0, open = 0, nonlin = 0;
-    uint32_t kind = 0;
-    for (int j = 0; j < k; j++) {
-        if ((args[j].kind == CSS_CK_NUM) != num) return 0;
-        if (args[j].pct != 0 || (args[j].kind & CSS_CK_PCT)) pct = 1;
-        open |= args[j].open;
-        nonlin |= args[j].nonlin;
-        kind |= args[j].kind;
+    if (css_math_sum(&css_mm, x, &l->px, &l->pct)) {
+        l->px = css_math_held(l->px, CSS_K_LEN);
+        l->pct = css_math_held(l->pct, CSS_K_PCT);
+        return 1;
     }
-    *out = args[0];
-    out->kind = kind;
-    if (pct || open || nonlin) { out->open = open; out->nonlin = pct || nonlin; return 1; }
-    double v[16];
-    for (int j = 0; j < k; j++) v[j] = num ? args[j].num : args[j].px;
-    double r = v[0];
-    if (which == 2) { r = v[1] < v[2] ? v[1] : v[2]; if (v[0] > r) r = v[0]; }
-    else for (int j = 1; j < k; j++) if (which == 0 ? v[j] < r : v[j] > r) r = v[j];
-    memset(out, 0, sizeof *out);
-    out->kind = kind;
-    if (num) out->num = r; else out->px = r;
+    l->px = l->pct = 0;
+    if (css_math_units(&css_mm)) l->open = 1;
+    else l->nonlin = 1;
     return 1;
 }
 
-/* a value of an expression: a number, a dimension, a percentage, a parenthesis, a function */
+/* a length, a percentage or a number at *i, or a math function that is one */
 static int css_calc_value(const char *s, size_t n, size_t *i, const css_cenv *e, int depth, css_lin *out) {
     memset(out, 0, sizeof *out);
     size_t p = css_skip_ws(s, n, *i);
     if (p >= n || depth > 32) return 0;
-    if (s[p] == '(') {
-        size_t q = p + 1;
-        if (!css_calc_sum(s, n, &q, e, depth + 1, out)) return 0;
-        q = css_skip_ws(s, n, q);
-        if (q >= n || s[q] != ')') return 0;
-        *i = q + 1;
-        return 1;
-    }
-    if (css_is_alpha(s[p])) {
+    if (css_is_alpha(s[p]) || (s[p] == '-' && p + 1 < n && css_is_alpha(s[p + 1]))) {
         size_t q = p;
         while (q < n && css_namechar(s[q])) q++;
-        if (q >= n || s[q] != '(') return 0;
+        if (q >= n || s[q] != '(' || !css_math_is(s + p, q - p)) return 0;
         size_t close = css_block_end(s, n, q, '(', ')');
         if (close >= n) return 0;
-        const char *f = s + p;
-        size_t fn = q - p;
-        int ok;
-        if (css_eq_ci(f, fn, "calc")) {
-            size_t r = q + 1;
-            ok = css_calc_sum(s, close, &r, e, depth + 1, out) && css_skip_ws(s, close, r) == close;
-        } else if (css_eq_ci(f, fn, "min")) ok = css_calc_minmax(s, q + 1, close, e, depth + 1, 0, out);
-        else if (css_eq_ci(f, fn, "max")) ok = css_calc_minmax(s, q + 1, close, e, depth + 1, 1, out);
-        else if (css_eq_ci(f, fn, "clamp")) ok = css_calc_minmax(s, q + 1, close, e, depth + 1, 2, out);
-        else return 0;
+        uint32_t x = css_math_at(s + p, close + 1 - p, e);
+        if (!x || !css_math_lin(x, out)) return 0;
         *i = close + 1;
-        return ok;
+        return 1;
     }
     double x;
     size_t used = css_number(s + p, n - p, &x);
@@ -984,54 +989,72 @@ static int css_calc_value(const char *s, size_t n, size_t *i, const css_cenv *e,
     return 1;
 }
 
-static int css_calc_product(const char *s, size_t n, size_t *i, const css_cenv *e, int depth, css_lin *out) {
-    if (!css_calc_value(s, n, i, e, depth, out)) return 0;
-    for (;;) {
-        size_t p = css_skip_ws(s, n, *i);
-        if (p >= n || (s[p] != '*' && s[p] != '/')) return 1;
-        char op = s[p];
-        p++;
-        css_lin b;
-        if (!css_calc_value(s, n, &p, e, depth, &b)) return 0;
-        if (op == '*') {
-            if (b.kind == CSS_CK_NUM && !b.nonlin) css_lin_scale(out, b.num);
-            else if (out->kind == CSS_CK_NUM && !out->nonlin) { double k = out->num; *out = b; css_lin_scale(out, k); }
-            else return 0;
-        } else {
-            if (b.kind != CSS_CK_NUM || b.nonlin || b.num == 0) return 0;
-            css_lin_scale(out, 1 / b.num);
+/* the value t[0, n) with each math function in it (the outermost ones; none in a string or a url()) as its value, where it is one
+   number of a unit, else as it is, or (simple) simplified as Blink writes it; how: CSS_MF_FRAC its numbers rounded, CSS_MF_NEG
+   what is below 0 held there. What was met: some, a number that is no integer, a value below 0, one of no kind (bad) */
+enum { CSS_MF_SOME = 1, CSS_MF_FRAC = 2, CSS_MF_NEG = 4, CSS_MF_BAD = 8 };
+static int css_math_put(const char *t, size_t n, const css_cenv *e, int how, int simple, vector<char> *out) {
+    uint32_t x = css_math_at(t, n, e);
+    double v;
+    int u, met = CSS_MF_SOME;
+    if (!x) { append_range(*out, t, n); return CSS_MF_BAD; }
+    if (!css_math_one(x, &v, &u)) {
+        if (simple) css_math_text_exact(&css_mm, x, out);
+        else append_range(*out, t, n);
+        return met;
+    }
+    if (v < 0) met |= CSS_MF_NEG;
+    if (u == CSS_U_NUM && v != floor(v)) met |= CSS_MF_FRAC;
+    if (u == CSS_U_NUM && (how & CSS_MF_FRAC)) v = floor(v + 0.5);
+    if (v < 0 && (how & CSS_MF_NEG)) v = 0;
+    css_math_num_exact(v == 0 ? 0 : v, out);
+    append_range(*out, css_mu_name(u), strlen(css_mu_name(u)));
+    return met;
+}
+static int css_math_fold(const char *t, size_t n, const css_cenv *e, int how, vector<char> *out) {
+    int met = 0;
+    size_t i = 0;
+    while (i < n) {
+        char c = t[i];
+        size_t stop = i + 1;
+        if (c == '"' || c == '\'') {
+            stop = css_string_end(t, n, i);
+            stop = stop < n ? stop + 1 : n;
+        } else if (css_namechar(c)) {
+            while (stop < n && css_namechar(t[stop])) stop++;
+            if (stop < n && t[stop] == '(') {
+                int url = css_eq_ci(t + i, stop - i, "url");
+                size_t close = url || css_math_is(t + i, stop - i) ? css_block_end(t, n, stop, '(', ')') : n;
+                if (close < n && !url) {
+                    met |= css_math_put(t + i, close + 1 - i, e, how, 0, out);
+                    i = close + 1;
+                    continue;
+                }
+                if (close < n) stop = close + 1;
+            }
         }
-        out->open |= b.open;
-        *i = p;
+        append_range(*out, t + i, stop - i);
+        i = stop;
     }
+    return met;
+}
+/* the value holds a math function */
+static int css_has_math(const char *t, size_t n) {
+    for (size_t i = 1; i < n; i++) {
+        if (t[i] != '(') continue;
+        size_t b = i;
+        while (b && css_namechar(t[b - 1])) b--;
+        if (css_math_is(t + b, i - b)) return 1;
+    }
+    return 0;
 }
 
-static int css_calc_sum(const char *s, size_t n, size_t *i, const css_cenv *e, int depth, css_lin *out) {
-    if (!css_calc_product(s, n, i, e, depth, out)) return 0;
-    for (;;) {
-        size_t p = css_skip_ws(s, n, *i);
-        if (p >= n || (s[p] != '+' && s[p] != '-')) return 1;
-        double k = s[p] == '-' ? -1 : 1;
-        p++;
-        css_lin b;
-        if (!css_calc_product(s, n, &p, e, depth, &b)) return 0;
-        if ((out->kind == CSS_CK_NUM) != (b.kind == CSS_CK_NUM)) return 0;
-        out->px += k * b.px;
-        out->pct += k * b.pct;
-        out->num += k * b.num;
-        out->kind |= b.kind;
-        out->open |= b.open;
-        out->nonlin |= b.nonlin;
-        *i = p;
-    }
-}
-
-/* s is one calc(), min(), max() or clamp() */
+/* s is one math function */
 static int css_calc_fn(const char *s, size_t n) {
     size_t f = 0;
     while (f < n && css_namechar(s[f])) f++;
-    if (f >= n || s[f] != '(' || s[n - 1] != ')' || css_block_end(s, n, f, '(', ')') != n - 1) return 0;
-    return css_eq_ci(s, f, "calc") || css_eq_ci(s, f, "min") || css_eq_ci(s, f, "max") || css_eq_ci(s, f, "clamp");
+    if (f >= n || s[f] != '(' || s[n - 1] != ')' || !css_math_is(s, f)) return 0;
+    return css_block_end(s, n, f, '(', ')') == n - 1;
 }
 
 int css_calc_eval(const char *s, size_t n, double basis, double *out) {
@@ -4229,6 +4252,24 @@ static int css_value_broken(const char *v, size_t n, size_t end) {
     }
     return 0;
 }
+/* a value expanded as css_expand does it, 1; or, when the property does not take it as it stands, each math function in it its value
+   (CSS Values 4, 10.12: what one gives is brought within what its place takes), 2, the text that it then is in fold: its numbers
+   as they are, else rounded, else held at 0; 0 when it is none all the same */
+static int css_expand_math(const char *name, size_t nn, const char *val, size_t vn, css_items *it, vector<char> *fold) {
+    if (css_expand(name, nn, val, vn, it)) return 1;
+    if (!css_has_math(val, vn)) return 0;
+    css_cenv e = { -1, -1, -1 };
+    int met = css_math_fold(val, vn, &e, 0, fold);
+    if (met & CSS_MF_BAD) return 0;
+    if (css_expand(name, nn, data(*fold), len(*fold), it)) return 2;
+    for (int how = CSS_MF_FRAC; how <= (CSS_MF_FRAC | CSS_MF_NEG); how += CSS_MF_FRAC) {
+        if (how & ~met) continue;
+        clear(*fold);
+        css_math_fold(val, vn, &e, how, fold);
+        if (css_expand(name, nn, data(*fold), len(*fold), it)) return 2;
+    }
+    return 0;
+}
 /* a declaration: its name and value, its shorthand expanded */
 static void css_declaration(css_style *s, uint32_t rule, const char *name, size_t nn, const char *val, size_t vn) {
     int important = 0;
@@ -4277,11 +4318,16 @@ static void css_declaration(css_style *s, uint32_t rule, const char *name, size_
         return;
     }
     css_items it;
-    if (!css_expand(name, nn, val, vn, &it)) return;
+    vector<char> fold;
+    int how = css_expand_math(name, nn, val, vn, &it, &fold);
+    if (!how) return;
     for (int k = 0; k < it.n; k++) {
         css_item x = it.it[k];
+        int kept = x.v.unit == CSS_UNIT_TEXT || x.v.unit == CSS_UNIT_CALC;      /* the cascade reads its text */
         if (x.mine) css_add_decl(s, rule, x.prop, &x.v, important, it.buf + x.ts, x.tn, 0);
-        else css_add_decl(s, rule, x.prop, &x.v, important, val + x.ts, x.tn, 0);
+        else if (how == 1) css_add_decl(s, rule, x.prop, &x.v, important, val + x.ts, x.tn, 0);
+        else if (!kept && x.tn == len(fold)) css_add_decl(s, rule, x.prop, &x.v, important, val, vn, 0);
+        else css_add_decl(s, rule, x.prop, &x.v, important, data(fold) + x.ts, x.tn, 0);
     }
 }
 
@@ -4666,7 +4712,8 @@ static int css_supports_test(const char *in, size_t inn, int depth) {
             if (vb == va) return 0;
             if (css_has_var(in + va, vb - va)) return css_short_of(in + a, b - a) >= 0 || css_prop_of(in + a, b - a) >= 0;
             css_items it;
-            return css_expand(in + a, b - a, in + va, vb - va, &it);
+            vector<char> fold;
+            return css_expand_math(in + a, b - a, in + va, vb - va, &it, &fold) != 0;
         }
         return css_supports(in, inn, depth + 1);
     }
@@ -7808,9 +7855,12 @@ static double css_size_keyword(const char *w, double parent, int mono) {
 /* the text t with every font- and viewport-relative length made px, currentcolor made the
    colour cur, and the system colours and light-dark() made colours in the dark scheme or
    the light, into out (strings and url()s as they are): what a value kept as text
-   computes to. 1 when it changed anything */
+   computes to, each math function in it its value, or simplified. 1 when it changed anything (0 only when it changed
+   nothing), and what its math functions met (CSS_MF_FRAC, CSS_MF_NEG); css_abs_how: css_math_fold's how */
+static int css_abs_how;
 static int css_absolutize(const char *t, size_t n, double em, double rem, uint32_t cur, int dark, vector<char> *out) {
     int changed = 0;
+    css_cenv env = { em, rem, -1 };
     size_t i = 0;
     while (i < n) {
         char c = t[i];
@@ -7832,6 +7882,14 @@ static int css_absolutize(const char *t, size_t n, double em, double rem, uint32
         if (word_start && css_is_alpha(c)) {
             size_t e = i;
             while (e < n && css_namechar(t[e])) e++;
+            if (e < n && t[e] == '(' && css_math_is(t + i, e - i)) {
+                size_t close = css_block_end(t, n, e, '(', ')');
+                if (close < n) {
+                    changed |= css_math_put(t + i, close + 1 - i, &env, css_abs_how, 1, out);
+                    i = close + 1;
+                    continue;
+                }
+            }
             uint32_t sc = cur;
             int is_cur = css_eq_ci(t + i, e - i, "currentcolor"), is_sys = !is_cur && css_system_color(t + i, e - i, dark, &sc);
             if (!is_cur && !is_sys && e < n && t[e] == '(' && css_eq_ci(t + i, e - i, "light-dark")) {
@@ -7981,10 +8039,21 @@ static void css_anim_computed(css_style *s, css_val *v) {
 }
 
 /* a value kept as text made computed: its span, or a new one when it changed */
-static void css_text_computed(css_style *s, css_val *v, double em, double rem, uint32_t cur, int dark) {
+static void css_text_computed(css_style *s, css_prop p, css_val *v, double em, double rem, uint32_t cur, int dark) {
     vector<char> src, out;
     append_range(src, text_ptr(s, v->tx), v->tx.len);
-    if (css_absolutize(data(src), len(src), em, rem, cur, dark, &out)) v->tx = text_add(s, data(out), len(out));
+    int met = css_absolutize(data(src), len(src), em, rem, cur, dark, &out);
+    if (!met) return;
+    /* what its math gave brought within what the property takes, as css_expand_math does it */
+    for (int how = CSS_MF_FRAC; how <= (CSS_MF_FRAC | CSS_MF_NEG) && (met & (CSS_MF_FRAC | CSS_MF_NEG)); how += CSS_MF_FRAC) {
+        if (css_text_valid(p, data(out), len(out))) break;
+        if (how & ~met) continue;
+        clear(out);
+        css_abs_how = how;
+        css_absolutize(data(src), len(src), em, rem, cur, dark, &out);
+        css_abs_how = 0;
+    }
+    v->tx = text_add(s, data(out), len(out));
 }
 
 /* a calc() made computed: px, a percentage, px and a percentage, a number, or (over
@@ -7999,7 +8068,7 @@ static int css_calc_computed(css_style *s, css_prop p, css_val *v, double em, do
     if (l.kind == CSS_CK_NUM && !l.nonlin) { v->unit = CSS_UNIT_NUMBER; v->num = l.num; if (p != CSS_PROP_LINE_HEIGHT && p != CSS_PROP_TAB_SIZE && css_pdefs[p].gram == G_LEN) v->unit = CSS_UNIT_PX; return 1; }
     if (l.nonlin) {
         vector<char> out;
-        css_absolutize(data(src), len(src), em, rem, cur, 0, &out);
+        css_absolutize(data(src), len(src), em, rem, cur, 0, &out);     /* (one math function, simplified, its lengths px) */
         v->unit = CSS_UNIT_EXPR;
         v->tx = text_add(s, data(out), len(out));
         return 1;
@@ -8380,7 +8449,7 @@ static void css_compute(css_style *s, const css_env *env, css_prop p, css_val *v
     if (g == G_TEXT || g == G_RADIUS) {
         if (v->unit == CSS_UNIT_TEXT) {
             if (p == CSS_PROP_FILTER || p == CSS_PROP_BACKDROP_FILTER) css_filter_colours(s, v);
-            css_text_computed(s, v, fs, env->rem, color, cur[CSS_PROP_COLOR_SCHEME].color == CSS_CANVAS_DARK);
+            css_text_computed(s, p, v, fs, env->rem, color, cur[CSS_PROP_COLOR_SCHEME].color == CSS_CANVAS_DARK);
             if (p == CSS_PROP_ANIMATION_DURATION || p == CSS_PROP_ANIMATION_DELAY || p == CSS_PROP_TRANSITION_DURATION ||
                 p == CSS_PROP_TRANSITION_DELAY || p == CSS_PROP_ANIMATION_TIMING_FUNCTION || p == CSS_PROP_TRANSITION_TIMING_FUNCTION)
                 css_anim_computed(s, v);
@@ -8618,13 +8687,16 @@ static int css_var_value(css_style *s, uint32_t dc, css_prop p, vector<css_cust>
     if (w) snprintf(name, sizeof name, "%.*s", (int)names_len(s, w), names_ptr(s, w));
     else snprintf(name, sizeof name, "%s", css_pname(dp));
     css_items it;
-    if (b == a || !css_expand(name, strlen(name), data(out) + a, b - a, &it)) return 0;
+    vector<char> fold;
+    int how = b == a ? 0 : css_expand_math(name, strlen(name), data(out) + a, b - a, &it, &fold);
+    if (!how) return 0;
     for (int k = 0; k < it.n; k++) {
         css_item x = it.it[k];
         if (x.prop != p && x.prop != dp) continue;
         *v = x.v;
         if (v->unit == CSS_UNIT_TEXT || v->unit == CSS_UNIT_CALC) {
             if (x.mine) v->tx = text_add(s, it.buf + x.ts, x.tn);
+            else if (how == 2) v->tx = text_add(s, data(fold) + x.ts, x.tn);
             else v->tx = text_add(s, data(out) + a + x.ts, x.tn);
         }
         return 1;
@@ -9556,6 +9628,13 @@ static int css_syntax_type(const char *ty, size_t tn, const char *p, size_t pn, 
     double x;
     char buf[96];
     int bn = 0;
+    vector<char> held;
+    if (!css_eq_ci(ty, tn, "length") && !css_eq_ci(ty, tn, "length-percentage") && css_has_math(p, pn)) {
+        css_cenv ce = { e ? e->em : 16, e ? e->rem : 16, -1 };
+        if (css_math_fold(p, pn, &ce, css_eq_ci(ty, tn, "integer") ? CSS_MF_FRAC : 0, &held) & CSS_MF_BAD) return 0;
+        p = data(held);
+        pn = len(held);
+    }
     if (css_eq_ci(ty, tn, "length") || css_eq_ci(ty, tn, "length-percentage")) {
         int lp = tn > 6;
         if (!css_parse_val(p, pn, &v)) return 0;

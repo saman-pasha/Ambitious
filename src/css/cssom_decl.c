@@ -31,6 +31,7 @@
 #include <vector.pl>
 #include "cssom.h"
 #include "cssom_int.h"
+#include "cssmath.h"
 #include "cssom_props.h"
 
 static char od_low(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
@@ -336,236 +337,18 @@ static int od_color(const char *p, const vector<css_omt> *tk, uint32_t a, uint32
 
 /* ---- lengths, numbers and calc() ---- */
 
-static const char *const od_len_units = " px em rem ex rex ch rch ic ric cap rcap lh rlh vw vh vi vb vmin vmax svw svh svi svb svmin svmax lvw lvh "
-                                         "lvi lvb lvmin lvmax dvw dvh dvi dvb dvmin dvmax cqw cqh cqi cqb cqmin cqmax cm mm q in pt pc ";
-static int od_unit_in(const char *units, const vector<char> *u) {
-    char buf[32];
-    if (!len(*u) || len(*u) + 2 >= sizeof buf) return 0;
-    buf[0] = ' ';
-    for (size_t i = 0; i < len(*u); i++) buf[i + 1] = od_low((*u)[i]);
-    buf[len(*u) + 1] = ' ';
-    buf[len(*u) + 2] = 0;
-    return strstr(units, buf) != 0;
-}
-/* a calc term: a coefficient of a unit (an empty unit a number's, % a percentage's) */
-typedef struct od_term { double v; char unit[12]; } od_term;
-/* the units' kinds a sum may hold: what a value takes (OD_K_*) */
-enum { OD_K_LEN = 1, OD_K_PCT = 2, OD_K_NUM = 4, OD_K_TIME = 8, OD_K_ANGLE = 16, OD_K_RES = 32 };
+/* the kinds a value takes: css_math_kind's */
+enum { OD_K_LEN = CSS_K_LEN, OD_K_PCT = CSS_K_PCT, OD_K_NUM = CSS_K_NUM, OD_K_TIME = CSS_K_TIME, OD_K_ANGLE = CSS_K_ANGLE, OD_K_RES = CSS_K_RES };
 static int od_unit_kind(const char *u) {
-    if (!u[0]) return OD_K_NUM;
-    if (!strcmp(u, "%")) return OD_K_PCT;
-    char buf[16];
-    snprintf(buf, sizeof buf, " %s ", u);
-    if (strstr(od_len_units, buf)) return OD_K_LEN;
-    if (!strcmp(u, "s") || !strcmp(u, "ms")) return OD_K_TIME;
-    if (!strcmp(u, "deg") || !strcmp(u, "rad") || !strcmp(u, "grad") || !strcmp(u, "turn")) return OD_K_ANGLE;
-    if (!strcmp(u, "dpi") || !strcmp(u, "dpcm") || !strcmp(u, "dppx") || !strcmp(u, "x")) return OD_K_RES;
-    return 0;
+    int k = css_mu_of(u, strlen(u));
+    return k < 0 ? 0 : css_mu_kind(k);
 }
-static int od_sum(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth);
-/* a sum's terms combined: like units added, zero ones kept only as needed */
-static void od_add_term(vector<od_term> *s, double v, const char *unit) {
-    for (size_t k = 0; k < len(*s); k++)
-        if (!strcmp((*s)[k].unit, unit)) { (*s)[k].v += v; return; }
-    od_term t;
-    memset(&t, 0, sizeof t);
-    t.v = v;
-    snprintf(t.unit, sizeof t.unit, "%s", unit);
-    push(*s, t);
-}
-/* a calc() value [*i, b): a product of factors: a number, a dimension, a percentage, a
-   parenthesized sum, a nested calc() (min(), max() and clamp() made one term when theirs agree) */
-static int od_factor(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth) {
-    *i = css_omt_skip(tk, *i, b);
-    if (*i >= b || depth > 32) return 0;
-    css_omt t = (*tk)[*i];
-    clear(*out);
-    if (t.t == OT_NUM) { od_add_term(out, t.v, ""); (*i)++; return 1; }
-    if (t.t == OT_PCT) { od_add_term(out, t.v, "%"); (*i)++; return 1; }
-    if (t.t == OT_DIM) {
-        vector<char> u, lu;
-        css_omt_unit(p, &t, &u);
-        css_omx_lower(data(u), len(u), &lu);
-        push(lu, 0);
-        if (!od_unit_kind(data(lu))) return 0;
-        od_add_term(out, t.v, data(lu));
-        (*i)++;
-        return 1;
-    }
-    if (t.t == OT_LPAREN || (t.t == OT_FUNC && css_omt_is(p, &t, "calc"))) {
-        uint32_t e = t.m;
-        if (e >= b) return 0;
-        uint32_t k = *i + 1;
-        if (!od_sum(p, tk, &k, e, out, depth + 1)) return 0;
-        if (css_omt_skip(tk, k, e) != e) return 0;
-        *i = e + 1;
-        return 1;
-    }
-    if (t.t == OT_FUNC && (css_omt_is(p, &t, "min") || css_omt_is(p, &t, "max") || css_omt_is(p, &t, "clamp"))) {
-        uint32_t e = t.m;
-        if (e >= b) return 0;
-        /* each argument one term of one unit, all of the same: resolved; else not reduced here */
-        int is_min = css_omt_is(p, &t, "min"), is_clamp = css_omt_is(p, &t, "clamp");
-        vector<od_term> arg;
-        double vals[16];
-        int na = 0;
-        char unit[12];
-        unit[0] = 0;
-        uint32_t k = *i + 1;
-        for (;;) {
-            if (!od_sum(p, tk, &k, e, &arg, depth + 1)) return 0;
-            if (len(arg) != 1 || na >= 16) return 0;
-            if (na == 0) snprintf(unit, sizeof unit, "%s", arg[0].unit);
-            else if (strcmp(unit, arg[0].unit)) return 0;
-            vals[na++] = arg[0].v;
-            k = css_omt_skip(tk, k, e);
-            if (k >= e) break;
-            if ((*tk)[k].t != OT_COMMA) return 0;
-            k++;
-        }
-        double r;
-        if (is_clamp) {
-            if (na != 3) return 0;
-            r = vals[1] < vals[0] ? vals[0] : vals[1];
-            if (r > vals[2]) r = vals[2];
-            if (vals[0] > vals[2]) r = vals[0];
-        } else {
-            r = vals[0];
-            for (int q = 1; q < na; q++) r = is_min ? (vals[q] < r ? vals[q] : r) : (vals[q] > r ? vals[q] : r);
-        }
-        od_add_term(out, r, unit);
-        *i = e + 1;
-        return 1;
-    }
-    return 0;
-}
-static int od_product(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth) {
-    if (!od_factor(p, tk, i, b, out, depth)) return 0;
-    for (;;) {
-        uint32_t k = css_omt_skip(tk, *i, b);
-        if (k >= b || (*tk)[k].t != OT_DELIM || (p[(*tk)[k].s] != '*' && p[(*tk)[k].s] != '/')) return 1;
-        char op = p[(*tk)[k].s];
-        k++;
-        vector<od_term> f;
-        if (!od_factor(p, tk, &k, b, &f, depth)) return 0;
-        *i = k;
-        /* one side a number */
-        int fn = len(f) == 1 && !f[0].unit[0], on = len(*out) == 1 && !(*out)[0].unit[0];
-        if (op == '/') {
-            if (!fn || f[0].v == 0) return 0;
-            for (size_t q = 0; q < len(*out); q++) (*out)[q].v /= f[0].v;
-            continue;
-        }
-        if (fn) { for (size_t q = 0; q < len(*out); q++) (*out)[q].v *= f[0].v; continue; }
-        if (on) {
-            double c = (*out)[0].v;
-            clear(*out);
-            for (size_t q = 0; q < len(f); q++) od_add_term(out, f[q].v * c, f[q].unit);
-            continue;
-        }
-        return 0;
-    }
-}
-static int od_sum(const char *p, const vector<css_omt> *tk, uint32_t *i, uint32_t b, vector<od_term> *out, int depth) {
-    clear(*out);
-    vector<od_term> t;
-    if (!od_product(p, tk, i, b, &t, depth)) return 0;
-    for (size_t q = 0; q < len(t); q++) od_add_term(out, t[q].v, t[q].unit);
-    for (;;) {
-        /* + and - need white space about them (CSS Values 4, 10.1) */
-        uint32_t k = *i;
-        if (k >= b || (*tk)[k].t != OT_WS) return 1;
-        k = css_omt_skip(tk, k, b);
-        if (k >= b) { *i = k; return 1; }
-        css_omt o = (*tk)[k];
-        if (o.t != OT_DELIM || (p[o.s] != '+' && p[o.s] != '-')) return 1;
-        if (k + 1 >= b || (*tk)[k + 1].t != OT_WS) return 0;
-        double sign = p[o.s] == '-' ? -1 : 1;
-        k++;
-        vector<od_term> r;
-        if (!od_product(p, tk, &k, b, &r, depth)) return 0;
-        for (size_t q = 0; q < len(r); q++) od_add_term(out, sign * r[q].v, r[q].unit);
-        *i = k;
-    }
-}
-/* a sum's text as Chromium writes calc()'s: a number first, then a percentage, then the
-   dimensions in their units' order; "calc(" before it when it is to be one */
-static void od_sum_text(vector<od_term> *s, vector<char> *out) {
-    /* sorted: number, %, then units by name */
-    for (size_t a = 1; a < len(*s); a++)
-        for (size_t z = a; z > 0; z--) {
-            od_term x = (*s)[z - 1], y = (*s)[z];
-            int kx = !x.unit[0] ? 0 : !strcmp(x.unit, "%") ? 1 : 2, ky = !y.unit[0] ? 0 : !strcmp(y.unit, "%") ? 1 : 2;
-            int swap_them = kx > ky || (kx == ky && kx == 2 && strcmp(x.unit, y.unit) > 0);
-            if (!swap_them) break;
-            (*s)[z - 1] = y;
-            (*s)[z] = x;
-        }
-    /* zero terms dropped while another remains */
-    vector<od_term> kept;
-    for (size_t q = 0; q < len(*s); q++) if ((*s)[q].v != 0) push(kept, (*s)[q]);
-    if (!len(kept) && len(*s)) push(kept, (*s)[len(*s) - 1]);
-    for (size_t q = 0; q < len(kept); q++) {
-        double v = kept[q].v;
-        if (q) {
-            if (v < 0) { append_range(*out, " - ", 3); v = -v; }
-            else append_range(*out, " + ", 3);
-        }
-        css_omx_num(v, out);
-        od_cat(out, kept[q].unit);
-    }
-}
-/* a calc(), min(), max() or clamp() [a, b) whose terms are of the kinds allowed: 1 and its text */
+/* a math function [a, b) of the kinds allowed: 1 and its text, simplified as Blink writes it (src/css/cssmath.c) */
+static css_math od_math;
 static int od_calc(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, int kinds, vector<char> *out) {
-    css_omt t = (*tk)[a];
-    if (t.t != OT_FUNC || t.m + 1 != b) return 0;
-    vector<od_term> s;
-    uint32_t i = a;
-    if (css_omt_is(p, &t, "calc")) {
-        i = a + 1;
-        if (!od_sum(p, tk, &i, t.m, &s, 0) || css_omt_skip(tk, i, t.m) != t.m) return 0;
-    } else if (css_omt_is(p, &t, "min") || css_omt_is(p, &t, "max") || css_omt_is(p, &t, "clamp")) {
-        uint32_t k = a;
-        if (!od_factor(p, tk, &k, b, &s, 0)) {
-            /* arguments that do not reduce: each written as a sum of its own */
-            vector<char> fn, lf;
-            css_omt_text(p, &t, &fn);
-            css_omx_lower(data(fn), len(fn), &lf);
-            vector<char> v;
-            append_range(v, data(lf), len(lf));
-            push(v, '(');
-            uint32_t q = a + 1;
-            int n = 0;
-            while (q < t.m) {
-                vector<od_term> arg;
-                if (!od_sum(p, tk, &q, t.m, &arg, 0)) return 0;
-                for (size_t z = 0; z < len(arg); z++) {
-                    char u[16];
-                    snprintf(u, sizeof u, "%s", arg[z].unit);
-                    if (!(od_unit_kind(u) & kinds)) return 0;
-                }
-                if (n++) append_range(v, ", ", 2);
-                if (len(arg) > 1) od_cat(&v, "calc(");
-                od_sum_text(&arg, &v);
-                if (len(arg) > 1) push(v, ')');
-                q = css_omt_skip(tk, q, t.m);
-                if (q >= t.m) break;
-                if ((*tk)[q].t != OT_COMMA) return 0;
-                q++;
-            }
-            push(v, ')');
-            append_range(*out, data(v), len(v));
-            return 1;
-        }
-    } else return 0;
-    for (size_t z = 0; z < len(s); z++) {
-        char u[16];
-        snprintf(u, sizeof u, "%s", s[z].unit);
-        if (!(od_unit_kind(u) & kinds)) return 0;
-    }
-    od_cat(out, "calc(");
-    od_sum_text(&s, out);
-    push(*out, ')');
+    uint32_t x = css_math_read(&od_math, p, tk, a, b, CSS_MATH_ELEMENT);
+    if (!x || (css_math_kind(&od_math, x) & ~kinds)) return 0;
+    css_math_text(&od_math, x, out);
     return 1;
 }
 

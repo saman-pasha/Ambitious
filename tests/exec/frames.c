@@ -22,6 +22,7 @@ amb_interface(a11y);
 amb_interface(script);
 #include "../../src/paint/paint.h"
 #include "../../src/css/css.h"
+#include "../../src/css/pseudo.h"
 #include "../../src/js/js.h"
 #include "../../src/script/script.h"
 #include "../../src/html/encoding.h"
@@ -43,7 +44,7 @@ static int run_page(const char *path) {
     js_vm vm;
     struct js_host hs;
     SCRIPT_HOST(hs, vm, d, nt, sr);
-    defer(hs) { css_om_reg_clear(hs.d); }
+    defer(hs) { css_om_reg_clear(hs.d); css_live_clear(hs.d); }
     FRAME_STORES(fs, vm, hs);
     hs.fr = &fs.tab;
     dom_init(&d, 1);
