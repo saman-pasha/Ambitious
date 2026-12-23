@@ -1,0 +1,38 @@
+proxy: [2,a] | p.ownKeys p.getPrototypeOf p.getOwnPropertyDescriptor 2 p.getOwnPropertyDescriptor a
+proxy over a prototype: [a,b1,b2] | p.ownKeys p.getPrototypeOf p.getOwnPropertyDescriptor a p.getOwnPropertyDescriptor b1 p.getPrototypeOf p.getOwnPropertyDescriptor b2 p.getPrototypeOf
+proxy over a prototype with hidden names: [m,b2] | p.ownKeys p.getPrototypeOf p.getOwnPropertyDescriptor m p.getOwnPropertyDescriptor hid p.getOwnPropertyDescriptor b1 p.getOwnPropertyDescriptor b2 p.getPrototypeOf
+a prototype that is a proxy: [a,x,y] | p.ownKeys p.getPrototypeOf p.getOwnPropertyDescriptor y
+a prototype that is a proxy over a prototype: [a,m] | p.ownKeys p.getPrototypeOf p.getOwnPropertyDescriptor m p.getOwnPropertyDescriptor hid p.getOwnPropertyDescriptor b1
+proxy of a proxy: [m,b2] | out.ownKeys in.ownKeys in.isExtensible in.ownKeys in.getOwnPropertyDescriptor m in.getOwnPropertyDescriptor hid in.getOwnPropertyDescriptor b1 out.getPrototypeOf in.getPrototypeOf in.isExtensible out.getOwnPropertyDescriptor m in.getOwnPropertyDescriptor m in.getOwnPropertyDescriptor m in.isExtensible out.getOwnPropertyDescriptor hid in.getOwnPropertyDescriptor hid in.getOwnPropertyDescriptor hid in.isExtensible out.getOwnPropertyDescriptor b1 in.getOwnPropertyDescriptor b1 in.getOwnPropertyDescriptor b1 in.isExtensible out.getOwnPropertyDescriptor b2 in.getOwnPropertyDescriptor b2 in.getOwnPropertyDescriptor b2 out.getPrototypeOf in.getPrototypeOf in.isExtensible
+ownKeys trap: [b,a] | p.getPrototypeOf p.getOwnPropertyDescriptor b p.getOwnPropertyDescriptor a p.getOwnPropertyDescriptor z p.getPrototypeOf
+descriptor trap: [b] | p.ownKeys p.getPrototypeOf p.getPrototypeOf
+getPrototypeOf trap: [a,g] | p.ownKeys p.getOwnPropertyDescriptor a p.getOwnPropertyDescriptor g
+getPrototypeOf trap null: [a] | p.ownKeys p.getOwnPropertyDescriptor a
+ownKeys throws: [] threw RangeError: no | 
+getPrototypeOf throws: [] threw RangeError: no | 
+no traps: [a,m,b2] | 
+array: [0,1] | 
+hidden own over a prototype: [w] | 
+revoked: [] threw TypeError: Cannot perform 'ownKeys' on a proxy that has been revoked | 
+deleted meanwhile: a,c | p.ownKeys p.getPrototypeOf p.getOwnPropertyDescriptor a p.getOwnPropertyDescriptor b p.getPrototypeOf p.getOwnPropertyDescriptor c
+deleted up the prototypes: a,u
+an instance: kp
+a function: 0
+later key deleted: a,c
+own key deleted: a,b,c
+index deleted: 0,2
+length cut: 0,1
+added: a
+a prototype key deleted: a,x
+deleted and added again: a,b,c
+made not enumerable: a,b,c
+own hides after: a,x,y
+string object: 0,1,2,p
+typed array: 0,1,2,p
+array props: 0,1,p
+null proto: a
+prototype replaced: a,x
+arguments: 0,2
+dictionary: k0,k1,k2,k1998
+getter: a
+while in a function: a,d

@@ -39,34 +39,52 @@ static int fi_past(js_vm *vm, uint32_t *x, uint32_t *np) {
     return 1;
 }
 
+/* whether ordinary object x has no enumerable key, said by its shape: a prototype, nearly always */
+static int fi_none(js_vm *vm, uint32_t x) {
+    uint32_t k = vm->objs[x].kind;
+    if ((vm->objs[x].flags & JO_EXOTIC) || (k != JK_PLAIN && (k != JK_ARRAY || vm->objs[x].b))) return 0;
+    for (uint32_t e = vm->objs[x].shape; vm->shapes[e].count; e = vm->shapes[e].parent)
+        if (!(vm->shapes[e].flags & JS_SHAPE_HIDDEN)) return 0;
+    return 1;
+}
+/* the keys of array arr from i on put in the set */
+static void fi_put(js_vm *vm, uint32_t arr, uint32_t i, vector<uint32_t> *seen, size_t *n) {
+    for (; i < vm->objs[arr].b; i++) js_strset_put(vm, seen, n, jv_idx(js_array_get(vm, arr, i)));
+}
+
 /* the iterator over v's keys, its array the object they are of and then the keys (none for undefined, null, a number);
-   a hole when a proxy's trap threw */
+   a hole when a proxy's trap threw. The first object's keys are taken as they are; a set of the names passed is made when
+   a prototype has some too (below: the first object whose names are not all in it yet) */
 jv js_forin(js_vm *vm, jv v) {
     uint32_t keys = js_array_new(vm, 0), it = js_iter_new(vm, keys, JI_KEYS);
     js_array_push(vm, keys, JV_UNDEF);
     vm->objs[it].b = 1;
     if (!jv_is_obj(v) && !jv_is_str(v)) return jv_obj(it);
-    uint32_t o = jv_idx(js_to_object(vm, v)), all = js_array_new(vm, 0), hidden = js_array_new(vm, 0), np = 0;
+    uint32_t o = jv_idx(js_to_object(vm, v)), all = keys, below = 0, np = 0;
     int from_proxy = vm->objs[o].kind == JK_PROXY;
-    vector<uint32_t> seen, path;        /* the keys so far; the objects passed (no proxies: their traps would be asked again) */
-    size_t nseen = 0, below = 0;        /* path's objects from below on: their keys not enumerable are not yet in seen */
+    vector<uint32_t> seen;
+    size_t nseen = 0;
     vm->slots[vm->objs[keys].a] = jv_obj(o);
     for (uint32_t x = o; x;) {
-        uint32_t from = vm->objs[all].b;
         int px = vm->objs[x].kind == JK_PROXY;
+        if (!px && x != o && fi_none(vm, x)) { if (!below) below = x; x = vm->objs[x].proto; continue; }
+        if (x != o && all == keys) { all = js_array_new(vm, 0); fi_put(vm, keys, 1, &seen, &nseen); }
+        uint32_t from = vm->objs[all].b;
         if (px) js_proxy_forin_keys(vm, x, all);
         else js_own_keys(vm, x, 1, all);
         if (vm->throwing) return JV_HOLE;
-        if (below < len(path) && vm->objs[all].b > from) {
-            uint32_t h0 = vm->objs[hidden].b;
-            for (; below < len(path); below++) js_own_keys(vm, path[below], 0, hidden);
-            for (uint32_t i = h0; i < vm->objs[hidden].b; i++) js_strset_put(vm, &seen, &nseen, jv_idx(js_array_get(vm, hidden, i)));
+        /* (a proxy is no way through to the objects before it: their names are taken before it is passed) */
+        if (below && (vm->objs[all].b > from || px)) {
+            uint32_t hidden = js_array_new(vm, 0);
+            for (; below != x; below = vm->objs[below].proto) js_own_keys(vm, below, 0, hidden);
+            fi_put(vm, hidden, 0, &seen, &nseen);
+            below = 0;
         }
-        for (uint32_t i = from; i < vm->objs[all].b; i++) {
+        for (uint32_t i = from; all != keys && i < vm->objs[all].b; i++) {
             jv k = js_array_get(vm, all, i);
             if (!js_strset_put(vm, &seen, &nseen, jv_idx(k))) js_array_push(vm, keys, k);
         }
-        if (!px) { push(path, x); x = vm->objs[x].proto; }
+        if (!px) { if (!below) below = x; x = vm->objs[x].proto; }
         else if (!fi_past(vm, &x, &np)) return JV_HOLE;
         else if (!from_proxy) break;
     }

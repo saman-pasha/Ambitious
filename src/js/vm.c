@@ -10,6 +10,11 @@
 #include <sys/resource.h>
 #include "js.h"
 
+/* js_run's helpers for what is rare, not static on purpose: a static function called from one place the compiler puts into its
+   caller, and there each instruction of the interpreter pays for the registers it takes (10% with these two) */
+uint32_t js_stand_in(js_vm *vm, uint32_t at, uint32_t argc, jv *newt);
+void js_def_field(js_vm *vm, uint32_t atom, uint32_t ic);
+
 jv js_arg(js_vm *vm, uint32_t args, uint32_t argc, uint32_t i) {
     if (i >= argc) return JV_UNDEF;
     jv v = vm->stack[args + i];
@@ -623,6 +628,13 @@ void js_touch(js_vm *vm) {
     vm->ic_host = 0;
 }
 
+/* a key o does not have, added */
+static void js_add(js_vm *vm, uint32_t o, uint32_t atom, jv v, uint32_t flags) {
+    uint32_t ns = js_shape_add(vm, vm->objs[o].shape, atom, flags), slot = vm->shapes[ns].slot;
+    js_obj_room(vm, o, slot);
+    vm->objs[o].shape = ns;
+    vm->slots[vm->objs[o].slots + slot] = v;
+}
 void js_define(js_vm *vm, uint32_t o, uint32_t atom, jv v, uint32_t flags) {
     uint32_t sh = vm->objs[o].shape;
     uint32_t e = js_shape_find(vm, sh, atom);
@@ -638,11 +650,7 @@ void js_define(js_vm *vm, uint32_t o, uint32_t atom, jv v, uint32_t flags) {
         vm->slots[vm->objs[o].slots + vm->shapes[e].slot] = v;
         return;
     }
-    uint32_t ns = js_shape_add(vm, sh, atom, flags);
-    uint32_t slot = vm->shapes[ns].slot;
-    js_obj_room(vm, o, slot);
-    vm->objs[o].shape = ns;
-    vm->slots[vm->objs[o].slots + slot] = v;
+    js_add(vm, o, atom, v, flags);
 }
 
 /* the property's flags and value (an accessor pair when the flags say so), the others' places kept: the shape is made
@@ -2624,8 +2632,8 @@ static jv js_iter_of_at(js_vm *vm, jv v, uint32_t pc) {
 }
 /* an array iterated by its kind, no script in the way (src/js/iterate.c's first way, and its iterators' next) */
 #define WAY_STANDS(w) (slots[objs[vm->ways[w].proto].slots + vm->ways[w].slot] == vm->ways[w].fn)
-#define PLAIN_ARRAY(v) (jv_is_obj(v) && objs[jv_idx(v)].kind == JK_ARRAY && !objs[jv_idx(v)].shape && objs[jv_idx(v)].proto == vm->ways[0].proto && \
-                        WAY_STANDS(0) && WAY_STANDS(5))
+#define PLAIN_ARRAY(v) (jv_is_obj(v) && objs[jv_idx(v)].kind == JK_ARRAY && objs[jv_idx(v)].proto == vm->ways[0].proto && \
+                        !vm->shapes[objs[jv_idx(v)].shape].count && WAY_STANDS(0) && WAY_STANDS(5))
 
 /* the iterator's next value into *out: 0 when it is done */
 int js_iter_step(js_vm *vm, uint32_t it, jv *out) {
@@ -2673,13 +2681,12 @@ int js_iter_step(js_vm *vm, uint32_t it, jv *out) {
         if (mode == JI_ARRAY_KEYS) { *out = jv_num((double)i); vm->objs[it].b = i + 1; return 1; }
         jv x;
         if (vm->objs[src].kind == JK_ARRAY) {
-            /* a hole read as Get reads it: an element with attributes of its own, a getter's */
+            /* a hole read as Get reads it: an element with attributes of its own, a getter's, a prototype's */
             x = vm->slots[vm->objs[src].a + i];
-            if (x == JV_HOLE && (vm->objs[src].flags & JO_ELEMPROPS)) {
+            if (x == JV_HOLE) {
                 x = js_get_value(vm, jv_obj(src), jv_num((double)i));
                 if (vm->throwing) return 0;
             }
-            if (x == JV_HOLE) x = JV_UNDEF;
         } else if (vm->objs[src].kind == JK_TYPEDARRAY) x = js_ta_get(vm, src, i);
         else {
             x = js_get_value(vm, jv_obj(src), jv_num((double)i));
@@ -2748,6 +2755,37 @@ static jv js_pat_rest(js_vm *vm, uint32_t slot, uint32_t i) {
         if (jv_is_obj(vm->stack[slot])) js_array_push(vm, arr, x);
     }
     return jv_obj(arr);
+}
+
+/* the values of iterable v appended to array arr (a spread's, its site at pc, or Array.from's): a plain array's and a Set's
+   copied, no iterator made */
+void js_spread(js_vm *vm, uint32_t arr, jv v, uint32_t pc) {
+    jv x;
+    uint32_t kind = jv_is_obj(v) ? vm->objs[jv_idx(v)].kind : JK_PLAIN;
+    if ((kind != JK_ARRAY && kind != JK_SET) || !js_iter_plain(vm, v)) {
+        jv it = js_iter_of_at(vm, v, pc);
+        while (!vm->throwing && js_iter_step(vm, jv_idx(it), &x)) js_array_push(vm, arr, x);
+        return;
+    }
+    if (kind == JK_SET) {
+        uint32_t held = vm->objs[jv_idx(v)].a, m = vm->objs[held].b, to = vm->objs[arr].b;
+        js_array_room(vm, arr, to + m);
+        uint64_t *ss = data(vm->slots);
+        uint32_t from = vm->objs[held].a, at0 = vm->objs[arr].a;
+        for (uint32_t i = 0; i < m; i++) if (ss[from + i] != JV_HOLE) ss[at0 + to++] = ss[from + i];
+        vm->objs[arr].b = to;
+        return;
+    }
+    uint32_t src = jv_idx(v), n = vm->objs[src].b, k = vm->objs[arr].b, i = 0;
+    js_array_room(vm, arr, k + n);
+    uint32_t from = vm->objs[src].a, to = vm->objs[arr].a + k;
+    uint64_t *slots = data(vm->slots);
+    for (; i < n && slots[from + i] != JV_HOLE; i++) slots[to + i] = slots[from + i];
+    vm->objs[arr].b = k + i;
+    for (; i < vm->objs[src].b && !vm->throwing; i++) {
+        x = js_get_value(vm, v, jv_num(i));
+        if (!vm->throwing) js_array_push(vm, arr, x);
+    }
 }
 
 /* an iterator left before its end (a for-of's break, return or throw): a generator
@@ -2988,7 +3026,8 @@ jv js_gen_resume(js_vm *vm, uint32_t g, jv value, int mode, int *done) {
 jv js_gen_send(js_vm *vm, uint32_t g, jv value, int mode, int *done) {
     uint32_t sp0 = vm->sp;
     *done = 1;
-    if (!js_room(vm, sp0 + 2 + JS_STACK_MARGIN, vm->nframes + 2)) return js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
+    /* (its room for more is js_gen_resume's to ask for) */
+    if (sp0 + 2 > len(vm->stack) && !js_room(vm, sp0 + 2, vm->nframes)) return js_throw_msg(vm, vm->range_error_proto, "Maximum call stack size exceeded");
     vm->stack[sp0] = jv_obj(g);
     vm->stack[sp0 + 1] = jv_obj(vm->gen_fns[mode]);
     vm->sp = sp0 + 2;
@@ -3043,7 +3082,7 @@ static void js_yield_star(js_vm *vm, jv it, jv recv, int mode, jv *out, int *fin
 
 /* an iterable's iterator object (yield*'s): what Symbol.iterator gives; a generator itself */
 static jv js_iterator_object(js_vm *vm, jv v, uint32_t pc) {
-    if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_GENERATOR && !vm->objs[jv_idx(v)].shape) return v;
+    if (jv_is_obj(v) && vm->objs[jv_idx(v)].kind == JK_GENERATOR && !vm->shapes[vm->objs[jv_idx(v)].shape].count) return v;
     if (jv_is_nullish(v)) return js_not_iterable(vm, v, pc);
     jv f = js_get(vm, v, JS_KEY_ITERATOR);
     if (vm->throwing) return JV_HOLE;
@@ -3232,7 +3271,7 @@ static uint32_t js_apply_list(js_vm *vm, jv list, uint32_t sp) {
 /* what is called or constructed (newt) at `at` on the stack: a bound function, or Function.prototype.call or apply given
    a function: the one it stands for put in its place with its this and its arguments, how many it returns. ~0u when it
    is none of them (or refuses its call itself), or threw */
-static uint32_t js_stand_in(js_vm *vm, uint32_t at, uint32_t argc, jv *newt) {
+uint32_t js_stand_in(js_vm *vm, uint32_t at, uint32_t argc, jv *newt) {
     uint32_t o = jv_idx(vm->stack[at]);
     if (vm->objs[o].kind == JK_BOUND) {
         if (newt && !js_is_constructor(vm, jv_obj(o))) return ~0u;
@@ -3283,16 +3322,29 @@ static jv js_new_fail(js_vm *vm, jv fn) {
 
 /* a class's field defined (CreateDataPropertyOrThrow) on what the constructor made or gave back, or the class: its value on
    the stack's top, the object below that, or below its key (atom 0) */
-static void js_def_field(js_vm *vm, uint32_t atom) {
+void js_def_field(js_vm *vm, uint32_t atom, uint32_t ic) {
     uint32_t sp = vm->sp, key = atom;
     jv v = vm->stack[sp - 1], obj = vm->stack[sp - (atom ? 2 : 3)], k = atom ? jv_str(atom) : vm->stack[sp - 2];
-    uint32_t o = jv_idx(obj);
-    int ok = 1;
+    uint32_t o = jv_idx(obj), sh = vm->objs[o].shape, kind = vm->objs[o].kind, fl = vm->objs[o].flags;
+    int ok = 1, simple = (kind == JK_PLAIN || kind == JK_ERROR) && (fl & (JO_EXTENSIBLE | JO_EXOTIC)) == JO_EXTENSIBLE;
+    js_ic c = vm->ics[ic];
+    /* the key added before to an object of this shape: the shape it gives is known */
+    if (simple && c.shape && c.shape == sh && !(fl & JO_WATCHED)) {
+        js_obj_room(vm, o, c.slot);
+        vm->objs[o].shape = c.hshape;
+        vm->slots[vm->objs[o].slots + c.slot] = v;
+        return;
+    }
     if (!atom) key = js_prop_key(vm, k, &ok);
     if (!ok) return;
-    uint32_t kind = vm->objs[o].kind, fl = vm->objs[o].flags;
-    if ((kind == JK_PLAIN || kind == JK_ERROR) && (fl & (JO_EXTENSIBLE | JO_EXOTIC)) == JO_EXTENSIBLE) {
-        uint32_t e = js_shape_find(vm, vm->objs[o].shape, key);
+    if (simple) {
+        uint32_t e = js_shape_find(vm, sh, key);
+        if (!e && !(fl & JO_WATCHED)) {
+            js_add(vm, o, key, v, 0);
+            js_ic n = { sh, 0, vm->objs[o].shape, vm->shapes[vm->objs[o].shape].slot };
+            if (atom) vm->ics[ic] = n;
+            return;
+        }
         if (!e || !vm->shapes[e].flags || vm->slots[vm->objs[o].slots + vm->shapes[e].slot] == JV_HOLE) { js_define(vm, o, key, v, 0); return; }
     }
     if (key == A_PROTOTYPE && (fl & JO_CLASS_CTOR)) js_throw_msg(vm, vm->type_error_proto, "Classes may not have a static property named 'prototype'");
@@ -3956,12 +4008,10 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
         case OP_APPEND: js_array_push(vm, jv_idx(stack[sp - 2]), stack[sp - 1]); RELOAD(); sp--; break;
         case OP_APPEND_HOLE: js_array_push(vm, jv_idx(stack[sp - 1]), JV_HOLE); RELOAD(); break;
         case OP_SPREAD: {
-            SYNC();
-            jv it = js_iter_of_at(vm, stack[sp - 1], pc - 1); RELOAD();
-            if (vm->throwing) break;
+            jv v = stack[sp - 1];
             uint32_t arr = jv_idx(stack[sp - 2]);
-            jv v;
-            while (js_iter_step(vm, jv_idx(it), &v)) js_array_push(vm, arr, v); RELOAD();
+            SYNC();
+            js_spread(vm, arr, v, pc - 1); RELOAD();
             sp--;
             break;
         }
@@ -5377,10 +5427,10 @@ jv js_run(js_vm *vm, uint32_t entry_frame) {
             goto next;
         }
         case OP_DEF_FIELD: {
-            uint32_t atom = RD32(pc);
-            pc += 4;
+            uint32_t atom = RD32(pc), ic = RD32(pc + 4);
+            pc += 8;
             SYNC();
-            js_def_field(vm, atom); RELOAD();
+            js_def_field(vm, atom, ic); RELOAD();
             if (vm->throwing) break;
             sp -= atom ? 1 : 2;
             goto next;
@@ -5468,7 +5518,7 @@ static const char *const js_atom_names[A_NATOMS] = {
     "object", "function", "number", "string", "boolean", "symbol", "", "default", "done", "next",
     "then", "toJSON", "index", "input", "arguments", "cause", "lastIndex", "size",
     "return", "throw", "description", "status", "reason", "fulfilled", "rejected", "errors", "bigint", "caller",
-    "stackTraceLimit", "prepareStackTrace" };
+    "stackTraceLimit", "prepareStackTrace", "add" };
 
 /* the C stack's floor for the interpreter's calls from C: its limit less what C code may use past the last of them (the
    parser's and the page's own recursions, a deep value written) and what the process had at its start (its arguments

@@ -1,0 +1,161 @@
+"class C { static { await; } }" => SyntaxError: Unexpected reserved word
+"class C { static { var await; } }" => SyntaxError: Unexpected reserved word
+"class C { static { let await; } }" => SyntaxError: Unexpected reserved word
+"class C { static { const await = 1; } }" => SyntaxError: Unexpected reserved word
+"class C { static { class await { } } }" => SyntaxError: Unexpected reserved word
+"class C { static { (class await { }); } }" => SyntaxError: Unexpected reserved word
+"class C { static { function await() { } } }" => SyntaxError: Unexpected reserved word
+"class C { static { (function await() { }); } }" => fine
+"class C { static { (function await(await) { }); } }" => fine
+"class C { static { (function (await) { }); } }" => fine
+"class C { static { (function () { await; }); } }" => fine
+"class C { static { (function () { var await; }); } }" => fine
+"class C { static { (await) => 1; } }" => SyntaxError: Unexpected reserved word
+"class C { static { await => 1; } }" => SyntaxError: Unexpected reserved word
+"class C { static { (x = await) => 1; } }" => SyntaxError: Unexpected reserved word
+"class C { static { x => await; } }" => fine
+"class C { static { () => { await; } } }" => fine
+"class C { static { () => { var await; } } }" => fine
+"class C { static { ({ await }); } }" => SyntaxError: Unexpected reserved word
+"class C { static { ({ await: 1 }); } }" => fine
+"class C { static { ({ await() { } }); } }" => fine
+"class C { static { ({ await } = {}); } }" => SyntaxError: Unexpected reserved word
+"class C { static { ({ x: await } = {}); } }" => SyntaxError: Unexpected reserved word
+"class C { static { var { await } = {}; } }" => SyntaxError: Unexpected reserved word
+"class C { static { var { x: await } = {}; } }" => SyntaxError: Unexpected reserved word
+"class C { static { var [await] = []; } }" => SyntaxError: Unexpected reserved word
+"class C { static { [await] = []; } }" => SyntaxError: Unexpected reserved word
+"class C { static { try { } catch (await) { } } }" => SyntaxError: Unexpected reserved word
+"class C { static { await: 1; } }" => SyntaxError: Unexpected reserved word
+"class C { static { break await; } }" => SyntaxError: Unexpected reserved word
+"class C { static { for (await of []); } }" => SyntaxError: Unexpected reserved word
+"class C { static { for (var await of []); } }" => SyntaxError: Unexpected reserved word
+"class C { static { async function f() { await 1; } } }" => fine
+"class C { static { (async () => { await 1; }); } }" => fine
+"class C { static { (async () => { await; }); } }" => SyntaxError: Unexpected token ';'
+"class C { static { await 1; } }" => SyntaxError: Unexpected reserved word
+"class C { static { class D { [await]; } } }" => SyntaxError: Unexpected reserved word
+"class C { static { class D { x = await; } } }" => fine
+"class C { static { class D { static { await; } } } }" => SyntaxError: Unexpected reserved word
+"class C { static { class D { [await] = 1 } } }" => SyntaxError: Unexpected reserved word
+"class C { static { class D extends await { } } }" => SyntaxError: Unexpected reserved word
+"class C { static { (class { await() { } }); } }" => fine
+"class C { static { (class { x = await }); } }" => fine
+"class C { static { (function* () { await; }); } }" => fine
+"class C { static { (function* await() { }); } }" => fine
+"class C { static { await.x; } }" => SyntaxError: Unexpected reserved word
+"class C { static { x.await; } }" => ReferenceError: x is not defined
+"class C { static { arguments; } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { () => arguments; } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { (function () { arguments; }); } }" => fine
+"class C { static { var arguments; } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { ({ arguments }); } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { yield; } }" => SyntaxError: Unexpected strict mode reserved word
+"class C { static { return; } }" => SyntaxError: Illegal return statement
+"(async function await() { })" => SyntaxError: Unexpected reserved word
+"async function await() { }" => fine
+"(async function* await() { })" => SyntaxError: Unexpected reserved word
+"async function* await() { }" => fine
+"(async function eval() { \"use strict\"; })" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; (async function eval() { })" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; (async function arguments() { })" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; (async function* eval() { })" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; (async function* arguments() { })" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; (function* eval() { })" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; (function eval() { })" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; async function eval() { }" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; async function* arguments() { }" => SyntaxError: Unexpected eval or arguments in strict mode
+"\"use strict\"; (async function* yield() { })" => SyntaxError: Unexpected strict mode reserved word
+"(async function* yield() { })" => SyntaxError: Unexpected identifier 'yield'
+"(function* yield() { })" => SyntaxError: Unexpected identifier 'yield'
+"async function* yield() { }" => fine
+"(async function yield() { })" => fine
+"\"use strict\"; (async function yield() { })" => SyntaxError: Unexpected strict mode reserved word
+"(function await() { })" => fine
+"(function* await() { })" => fine
+"class C { m(...r) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { m({ a }) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { m(a = 1) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { m(a) { \"use strict\"; } }" => fine
+"class C { static m([a]) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { *m(...r) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { async m(...r) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { async *m(...r) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { constructor(...r) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"class C { set m({ a }) { \"use strict\"; } }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"\"use strict\"; function f(...r) { \"use strict\"; }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"\"use strict\"; (...r) => { \"use strict\"; }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"\"use strict\"; ({ m(a = 1) { \"use strict\"; } })" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"\"use strict\"; function f(a) { \"use strict\"; }" => fine
+"function f() { \"use strict\"; return (a = 1) => { \"use strict\"; }; }" => SyntaxError: Illegal 'use strict' directive in function with non-simple parameter list
+"function f() { eval(\"super.x\"); }" => fine
+"n\\u0065w Date" => SyntaxError: Keyword must not contain escaped characters
+"({ g\\u0065t x() { } })" => SyntaxError: Keyword must not contain escaped characters
+"({ \\u0061sync m() { } })" => SyntaxError: Keyword must not contain escaped characters
+"class C { st\\u0061tic m() { } }" => SyntaxError: Unexpected identifier 'm'
+"class C { st\\u0061tic { } }" => SyntaxError: Unexpected token '{'
+"(\\u0061sync () => 1)" => SyntaxError: Malformed arrow function parameter list
+"\\u0061sync function f() { }" => SyntaxError: Keyword must not contain escaped characters
+"for (x \\u006ff []);" => SyntaxError: Unexpected token 'of'
+"new.t\\u0061rget" => SyntaxError: 'new.target' must not contain escaped characters
+"(function () { new.t\\u0061rget })" => SyntaxError: 'new.target' must not contain escaped characters
+"l\\u0065t x = 1;" => SyntaxError: Unexpected identifier 'x'
+"l\\u0065t\nx = 1;" => ReferenceError: let is not defined
+"\"use strict\"; l\\u0065t x = 1;" => SyntaxError: Keyword must not contain escaped characters
+"v\\u0061r x" => SyntaxError: Keyword must not contain escaped characters
+"({ v\\u0061r: 1 })" => fine
+"x.v\\u0061r" => ReferenceError: x is not defined
+"function* g() { yi\\u0065ld 1; }" => SyntaxError: Keyword must not contain escaped characters
+"async function f() { aw\\u0061it 1; }" => SyntaxError: Keyword must not contain escaped characters
+"tru\\u0065" => SyntaxError: Keyword must not contain escaped characters
+"typ\\u0065of 1" => SyntaxError: Keyword must not contain escaped characters
+"1 \\u0069n {}" => SyntaxError: Keyword must not contain escaped characters
+"1 inst\\u0061nceof Object" => SyntaxError: Keyword must not contain escaped characters
+"eval(\"super()\")" => SyntaxError: 'super' keyword unexpected here
+"super in evals" => fine
+eval super() in a derived constructor: 1
+eval super() in its arrow: 1
+eval of eval of super(): 1
+eval of arrow of super(): 1
+eval super() in a base constructor: SyntaxError: 'super' keyword unexpected here
+eval super() in a method: SyntaxError: 'super' keyword unexpected here
+eval super() in a function: SyntaxError: 'super' keyword unexpected here
+eval super() in a function in a constructor: SyntaxError: 'super' keyword unexpected here
+eval super() in a field: SyntaxError: 'super' keyword unexpected here
+eval super() in a field's arrow: SyntaxError: 'super' keyword unexpected here
+eval super() in a static block: SyntaxError: 'super' keyword unexpected here
+indirect eval super(): SyntaxError: 'super' keyword unexpected here
+eval super.x in a method: B.g
+eval super.x in its arrow: B.g
+eval super.x in a static: B.s
+eval super.x in a field: B.g
+eval super.x in a static field: B.s
+eval super.x in a static block: B.s
+eval super.x in an object's method: toString
+eval super.x in a getter: toString
+eval super.x in an object's function: SyntaxError: 'super' keyword unexpected here
+eval super.x in a function: SyntaxError: 'super' keyword unexpected here
+eval super.x in a function in a method: SyntaxError: 'super' keyword unexpected here
+eval super.x nowhere: SyntaxError: 'super' keyword unexpected here
+eval super.x in an arrow of a script: SyntaxError: 'super' keyword unexpected here
+eval new.target in a function: undefined
+eval new.target constructed: true
+eval new.target in an arrow of a script: SyntaxError: new.target expression is not allowed here
+eval new.target in an arrow of a function: undefined
+eval new.target nowhere: SyntaxError: new.target expression is not allowed here
+eval new.target in a field: undefined
+Function new.target: undefined
+Function super.x: SyntaxError: 'super' keyword unexpected here
+eval arguments in a field: SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+eval arguments in a field's arrow: SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+eval arguments in a field's function: 2
+eval arguments in a static block: SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+eval a function with arguments in a field: 1
+eval an arrow with arguments in a field: SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+eval of eval of arguments in a field: SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+eval typeof arguments in a field: SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+eval arguments in a computed name: k
+indirect eval arguments in a field: undefined
+eval var arguments in a field: SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+await in an eval in a static block: 1
+await in an indirect eval in a static block: 1

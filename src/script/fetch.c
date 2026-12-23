@@ -1563,7 +1563,7 @@ jv script_fetch_call(js_vm *vm, uint32_t id, jv callee, jv thisv, uint32_t args,
             if (id == SF_H_ENTRIES) js_array_push(vm, out, pair);
             else js_array_push(vm, out, js_array_get(vm, jv_idx(pair), id == SF_H_KEYS ? 0 : 1));
         }
-        return js_iter_of(vm, jv_obj(out));
+        return js_iter_object(vm, out, "Headers Iterator");
     }
     case SF_REQUEST: {
         sh_req q;

@@ -6889,7 +6889,7 @@ static void gen_function(CC, uint32_t f) {
                 else emit_op(vm, OP_UNDEF);
                 if (pr.d & NF_COMPUTED) gen_key_name(vm, cc, pr.b, 0);
                 if (pr.d & NF_PRIVATE) emit_priv(CCA, OP_PRIV_DEFINE, cc->privs[pr.c - 1]);
-                else { emit_op(vm, OP_DEF_FIELD); emit32(vm, pr.d & NF_COMPUTED ? 0 : cc->nodes[pr.a].s); }
+                else emit_atom_ic(vm, OP_DEF_FIELD, pr.d & NF_COMPUTED ? 0 : cc->nodes[pr.a].s);
                 emit_op(vm, OP_POP);
             }
             emit_op(vm, OP_RETURN_UNDEF);

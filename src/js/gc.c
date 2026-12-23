@@ -154,7 +154,7 @@ static void mark_roots(js_vm *vm, gc_state *g) {
         vm->weakset_proto, vm->weakref_proto, vm->finreg_proto, vm->arraybuffer_proto, vm->typedarray_proto,
         vm->dataview_proto, vm->textenc_proto, vm->textdec_proto, vm->bigint_proto, vm->error_ctor, vm->type_error_ctor,
         vm->range_error_ctor, vm->syntax_error_ctor, vm->reference_error_ctor, vm->eval_error_proto, vm->root_proto, vm->throw_te, vm->uri_error_proto, vm->array_values, vm->pr_species_acc, vm->pr_species_get, vm->regexp_ctor, vm->kept,
-        vm->array_iter_proto, vm->map_iter_proto, vm->set_iter_proto, vm->string_iter_proto, vm->regexp_iter_proto,
+        vm->array_iter_proto, vm->map_iter_proto, vm->set_iter_proto, vm->string_iter_proto, vm->regexp_iter_proto, vm->iter_protos,
         vm->helper_proto, vm->wrap_proto, vm->iterator_ctor, vm->stack_acc, vm->stack_prepare, vm->callsite_proto,
         vm->fn_protos[1], vm->fn_protos[2], vm->fn_protos[3],
         vm->gen_fns[0], vm->gen_fns[1], vm->gen_fns[2], vm->call_fns[0], vm->call_fns[1] };

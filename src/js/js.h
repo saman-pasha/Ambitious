@@ -585,6 +585,7 @@ typedef struct js_vm {
     vector<uint32_t> tab_shapes;
     uint32_t nstab, ntabs;
     uint32_t ic_host;                 /* a cache of a host object's property was filled since the caches were last cleared */
+    uint32_t iter_protos;             /* the prototypes of the host's iterators, by their names (js_iter_object) */
 } js_vm;
 
 
@@ -595,7 +596,7 @@ enum {
     A_OBJECT, A_FUNCTION, A_NUMBER, A_STRING, A_BOOLEAN, A_SYMBOL, A_EMPTY, A_DEFAULT, A_DONE, A_NEXT,
     A_THEN, A_TOJSON, A_INDEX, A_INPUT, A_ARGUMENTS, A_CAUSE, A_LASTINDEX, A_SIZE,
     A_RETURN, A_THROW, A_DESCRIPTION, A_STATUS, A_REASON, A_FULFILLED, A_REJECTED, A_ERRORS, A_BIGINT, A_CALLER,
-    A_STACKTRACELIMIT, A_PREPARESTACKTRACE,
+    A_STACKTRACELIMIT, A_PREPARESTACKTRACE, A_ADD,
     A_NATOMS
 };
 
@@ -662,6 +663,8 @@ int js_iter_step(js_vm *vm, uint32_t it, jv *out);
 int js_iter_plain(js_vm *vm, jv v);
 jv js_iter_by_kind(js_vm *vm, jv v);
 jv js_iter_with(js_vm *vm, jv v, jv f);
+void js_spread(js_vm *vm, uint32_t arr, jv v, uint32_t pc);
+jv js_iter_object(js_vm *vm, uint32_t arr, const char *name);
 void js_ways_init(js_vm *vm);
 /* Array.from (c: the constructor it is called on, undefined for Array's), Object.fromEntries, Object.groupBy and
    Map.groupBy; a new collection filled from an iterable through its adder (0: it threw) */
@@ -1240,7 +1243,7 @@ enum {
     OP_PUT_SUPER_ELEM,                            /* k v -> v (k converted after v was evaluated, V8's order) */
     OP_DELETE_SUPER,                              /* -> V8's ReferenceError: delete super.x */
     OP_NOP,
-    OP_DEF_FIELD,                                 /* u32 atom: obj v -> obj, or with atom 0 obj key v -> obj: a class's field */
+    OP_DEF_FIELD,                                 /* u32 atom, u32 cache: obj v -> obj, or with atom 0 obj key v -> obj: a class's field */
     OP_NOPS
 };
 

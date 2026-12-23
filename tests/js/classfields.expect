@@ -1,0 +1,32 @@
+static name: x wec name
+static length: 7 wec length
+static [name]: x wec
+static method then field: 1 wec m
+static field then block: TypeError: Cannot redefine property: n
+static getter then field: 2 wec
+static name method: functionw-c
+static name getter: got accessor --c
+over a hidden one: 1 wec 2 wec
+over a fixed one: TypeError: Cannot redefine property: x
+over a fixed computed one: TypeError: Cannot redefine property: y
+over a fixed writable one: TypeError: Cannot redefine property: x
+over a getter: 1 wec
+over a fixed getter: TypeError: Cannot redefine property: x
+over a deleted one: z,x,y
+literal twice: 3 wec2 weca,b
+literal getter last: accessor -ecb,a
+array length field: TypeError: Cannot redefine property: length
+array element field: ["z",2,3,null,null,"five"]
+typed element field: [44,0]
+typed element field out: TypeError: Cannot redefine property: 9
+string wrapper field: TypeError: Cannot redefine property: 0
+string wrapper length: TypeError: Cannot redefine property: length
+function name field: zz wec
+function prototype field: TypeError: Cannot redefine property: prototype
+class prototype computed static: TypeError: Classes may not have a static property named 'prototype'
+private twice: TypeError: Cannot initialize #p twice on the same object
+private method twice: TypeError: Cannot initialize private methods of class G twice on the same object
+private on a proxy: 1
+private on a frozen one: 1
+regexp lastIndex field: TypeError: Cannot redefine property: lastIndex
+arguments field: z9

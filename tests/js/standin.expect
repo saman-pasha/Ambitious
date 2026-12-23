@@ -1,0 +1,103 @@
+call none: u,undefined,undefined,undefined,undefined,undefined,0
+call this: 1,undefined,undefined,undefined,undefined,undefined,0
+call args: t,1,2,3,undefined,undefined,3
+call more: t,1,2,3,4,5,7
+apply none: u,undefined,undefined,undefined,undefined,undefined,0
+apply this: null,undefined,undefined,undefined,undefined,undefined,0
+apply undefined: 2,undefined,undefined,undefined,undefined,undefined,0
+apply null: 2,undefined,undefined,undefined,undefined,undefined,0
+apply array: 2,1,2,3,undefined,undefined,3
+apply holes: 2,1,undefined,3,undefined,undefined,3
+apply like: 2,a,undefined,c,undefined,undefined,3
+apply like of a string length: 2,a,b,undefined,undefined,undefined,2
+apply negative length: 2,undefined,undefined,undefined,undefined,undefined,0
+apply NaN length: 2,undefined,undefined,undefined,undefined,undefined,0
+apply fraction: 2,a,b,undefined,undefined,undefined,2
+apply a string: throws TypeError: CreateListFromArrayLike called on non-object
+apply a String: 2,a,b,undefined,undefined,undefined,2
+apply a number: throws TypeError: CreateListFromArrayLike called on non-object
+apply a boolean: throws TypeError: CreateListFromArrayLike called on non-object
+apply a symbol: throws TypeError: CreateListFromArrayLike called on non-object
+apply a function: 2,undefined,undefined,undefined,undefined,undefined,2
+apply typed: 2,7,8,undefined,undefined,undefined,2
+apply arguments: x,1,2,3,undefined,undefined,3
+apply sloppy arguments: x,function show5,8,undefined,4,undefined,4
+apply getters: 0,p,q,undefined,undefined,undefined,2 length,0,1
+apply a getter that throws: throws zero
+apply a length that throws: throws length
+apply a length no number: throws TypeError: Cannot convert a Symbol value to a number
+apply a length by valueOf: 0,v,undefined,undefined,undefined,undefined,1
+apply an array whose element grows it: 0,g,2,undefined,undefined,undefined,2
+apply an array whose element cuts it: 0,g,undefined,undefined,undefined,undefined,3
+apply a hole from the prototype: 0,1,proto,3,undefined,undefined,3
+apply 100000: 100000
+apply too many: throws RangeError: Maximum call stack size exceeded
+apply a length past all: throws RangeError: Invalid array length
+apply Infinity: throws RangeError: Invalid array length
+call of call: a,1,2,undefined,undefined,undefined,2
+call of call of call: a,1,undefined,undefined,undefined,undefined,1
+apply of call: a,1,2,undefined,undefined,undefined,2
+call of apply: a,1,2,undefined,undefined,undefined,2
+apply of apply: a,1,2,undefined,undefined,undefined,2
+call of a number: throws TypeError: Function.prototype.call.call is not a function
+apply of nothing: throws TypeError: Function.prototype.apply.call is not a function
+bound call: a,1,undefined,undefined,undefined,undefined,1
+bound apply: a,1,2,undefined,undefined,undefined,2
+uncurried: [2,3]
+uncurried in map: a|b
+a native: 12
+hasOwnProperty: true
+a class: throws TypeError: Class constructor C cannot be invoked without 'new'
+a bound class: throws TypeError: Class constructor C cannot be invoked without 'new'
+an arrow: 3
+a method: 6
+a generator: g,3
+a proxy: trap p2
+bound: b,1,undefined,undefined,undefined,undefined,1
+bound with arguments: b,1,2,3,4,undefined,4
+bound twice: b,1,2,3,undefined,undefined,3
+bound thrice: b,1,2,3,4,5,5
+bound by call: b,1,2,undefined,undefined,undefined,2
+bound by apply: b,1,2,3,undefined,undefined,3
+bound native: 3
+bound proxy: q,1,2,undefined,undefined,undefined,2
+bound arrow constructed: throws TypeError: (intermediate value).bind(...) is not a constructor
+bound method constructed: throws TypeError: {(intermediate value)}.m.bind(...) is not a constructor
+bound constructed: {"a":1,"b":2,"t":true}
+bound twice constructed: {"a":1,"b":2,"t":true}
+instance of bound: true
+Reflect.construct of bound: {"a":7,"b":8,"t":true}
+Reflect.construct for another: true
+extends bound: throws TypeError: Class extends value does not have valid prototype property undefined
+extends bound with no prototype: throws TypeError: Class extends value does not have valid prototype property undefined
+new bound native: 3
+new bound Array: 1,2,3
+spread through call: s,1,2,undefined,undefined,undefined,2
+spread through bound: s,1,2,3,4,undefined,4
+super by call: A1z
+a tail in a getter: why,1,undefined,undefined,undefined,undefined,1
+stack of call: at boom (standin.js:88:25) | at standin.js:90:39 | at t (standin.js:6:48) | at standin.js:90:1
+stack of apply: at Object.boom (standin.js:88:25) | at standin.js:91:42 | at t (standin.js:6:48) | at standin.js:91:1
+stack of bound: at boom (standin.js:88:25) | at standin.js:92:50 | at t (standin.js:6:48) | at standin.js:92:1
+stack of bound constructed: at new boom (standin.js:88:25) | at standin.js:93:47 | at t (standin.js:6:48) | at standin.js:93:1
+stack in a list's getter: at get 0 (standin.js:94:92) | at standin.js:94:51 | at t (standin.js:6:48) | at standin.js:94:1
+stack of a native by call: at boom (standin.js:88:25) | at Array.map (<anonymous>) | at standin.js:95:66 | at t (standin.js:6:48) | at standin.js:95:1
+stack of a native by apply: at boom (standin.js:88:25) | at Array.map (<anonymous>) | at standin.js:96:67 | at t (standin.js:6:48) | at standin.js:96:1
+stack of a native bound: at boom (standin.js:88:25) | at Array.map (<anonymous>) | at standin.js:97:79 | at t (standin.js:6:48) | at standin.js:97:1
+stack of a native that throws: number 5 is not a function at Array.map (<anonymous>) | at standin.js:98:70 | at t (standin.js:6:48) | at standin.js:98:1
+stack of call in call: at Number.boom (standin.js:88:25) | at standin.js:99:52 | at t (standin.js:6:48) | at standin.js:99:1
+caller: null
+sloppy caller: true
+sloppy caller by bound: true
+sloppy this: object,object,object,object,object
+f.arguments: 3:3 3:6 3:9
+deep by call: Maximum call stack size exceeded true
+deep by apply: Maximum call stack size exceeded true
+deep by bound: Maximum call stack size exceeded true
+a chain of binds: t0,1,undefined,undefined,undefined,undefined,1
+a chain of binds with arguments: 1001 0 999 last
+eval by call: undefined
+Function by call: 5
+call deleted: undefined
+call replaced: mine
+own call: own

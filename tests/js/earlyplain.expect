@@ -1,0 +1,66 @@
+"l\\u0061b: 1" => fine 1
+"l\\u0061b: for (;;) { break lab }" => fine undefined
+"(\\u0061b) => ab" => fine (\u0061b) => ab
+"((\\u0061b) => ab)(4)" => fine 4
+"(function (\\u0061b) { return ab })(5)" => fine 5
+"((\\u0061b = 2, [\\u0061c] = [3]) => ab + ac)()" => fine 5
+"function f(\\u0061b) { } f.length" => fine 1
+"(\\u0061b => ab)(6)" => fine 6
+"var \\u0061b = 7; ab" => fine 7
+"({ \\u0061b: 1 }).ab" => fine 1
+"({ \\u0061b() { return 8 } }).ab()" => fine 8
+"class C\\u0061b { }; new C\\u0061b().constructor.name" => fine Cab
+"(async \\u0061b => ab).toString()" => fine async \u0061b => ab
+"try { throw 9 } catch (\\u0061b) { ab }" => fine 9
+"for (var \\u0061b of [10]); ab" => fine 10
+"for (let \\u0061b of [10]) ab" => fine 10
+"function \\u0061bc() { return 11 } abc()" => fine 11
+"(function \\u0061bd() { return typeof abd })()" => fine function
+"(function* \\u0061be() { }).name" => fine abe
+"(async function \\u0061be() { }).name" => fine abe
+"l\\u0061b: l\\u0061b2: 1" => fine 1
+"l\\u0061b: function f() { }" => fine undefined
+"l\\u0061b: { break l\\u0061b; }" => fine undefined
+"l\\u0061b: lab: 1" => SyntaxError: Label 'lab' has already been declared
+"x: while (false) { continue\nx }" => fine undefined
+"break l\\u0061b" => SyntaxError: Undefined label 'lab'
+"let \\u0061bq = 12; abq" => fine 12
+"\"use strict\"; l\\u0061b: function f() { }" => SyntaxError: In strict mode code, functions can only be declared at top level or inside a block.
+"if (1) l\\u0061b: function f() { }" => SyntaxError: In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement.
+"class C { static { arguments => 1 } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { (arguments) => 1 } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { ({ arguments }) => 1 } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { (x = arguments) => 1 } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = arguments }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = () => arguments }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = (arguments) => 1 }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = arguments => 1 }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = function (arguments) { } }" => SyntaxError: Unexpected eval or arguments in strict mode
+"class C { x = function () { arguments } }" => fine undefined
+"class C { x = { arguments } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = { arguments: 1 } }" => fine undefined
+"class C { x = { m() { arguments } } }" => fine undefined
+"class C { [arguments] = 1 }" => ReferenceError: arguments is not defined
+"class C { x = typeof arguments }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static x = arguments }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = class { y = arguments } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = class { [arguments] = 1 } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = class { m() { arguments } } }" => fine undefined
+"class C { x = class arguments { } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = function arguments() { } }" => SyntaxError: Unexpected eval or arguments in strict mode
+"class C { static { let arguments } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { var { arguments } = {} } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { var { x: arguments } = {} } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { try { } catch (arguments) { } } }" => SyntaxError: Unexpected eval or arguments in strict mode
+"class C { static { arguments = 1 } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { [arguments] = [] } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { arguments++ } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { delete arguments } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { static { arguments: 1 } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = arguments; } @" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = arguments.length + super.y }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = `${arguments}` }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { m() { class D { x = arguments } } }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = eval; y = () => { eval(\"arguments\") } } new C().y()" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = async () => arguments }" => SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
+"class C { x = async function () { arguments } }" => fine undefined

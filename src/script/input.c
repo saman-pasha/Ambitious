@@ -1621,7 +1621,7 @@ static jv si_fd_all(js_vm *vm, uint32_t m, uint32_t o, jv a0, jv a1) {
         js_array_push(vm, pair, val);
         js_array_push(vm, out, jv_obj(pair));
     }
-    return m == FormData_forEach ? JV_UNDEF : js_iter_of(vm, jv_obj(out));
+    return m == FormData_forEach ? JV_UNDEF : js_iter_object(vm, out, "FormData Iterator");
 }
 jv script_input_new(js_vm *vm, uint32_t m, uint32_t iface, uint32_t args, uint32_t argc, jv newt) {
     (void)m;

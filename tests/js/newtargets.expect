@@ -1,0 +1,139 @@
+Reflect.construct target Fcall: throws TypeError: function call() { [native code] } is not a constructor
+Reflect.construct newTarget Fcall: throws TypeError: function call() { [native code] } is not a constructor
+new Fcall: throws TypeError: fns[k] is not a constructor
+extends Fcall: throws TypeError: Class extends value function call() { [native code] } is not a constructor or null
+Reflect.construct target max: throws TypeError: function max() { [native code] } is not a constructor
+Reflect.construct newTarget max: throws TypeError: function max() { [native code] } is not a constructor
+new max: throws TypeError: fns[k] is not a constructor
+extends max: throws TypeError: Class extends value function max() { [native code] } is not a constructor or null
+Reflect.construct target arrow: throws TypeError: () => 1 is not a constructor
+Reflect.construct newTarget arrow: throws TypeError: () => 1 is not a constructor
+new arrow: throws TypeError: fns[k] is not a constructor
+extends arrow: throws TypeError: Class extends value () => 1 is not a constructor or null
+Reflect.construct target method: throws TypeError: m() { } is not a constructor
+Reflect.construct newTarget method: throws TypeError: m() { } is not a constructor
+new method: throws TypeError: fns[k] is not a constructor
+extends method: throws TypeError: Class extends value m() { } is not a constructor or null
+Reflect.construct target getter: throws TypeError: get x() { return 1; } is not a constructor
+Reflect.construct newTarget getter: throws TypeError: get x() { return 1; } is not a constructor
+new getter: throws TypeError: fns[k] is not a constructor
+extends getter: throws TypeError: Class extends value get x() { return 1; } is not a constructor or null
+Reflect.construct target async: throws TypeError: async function a() { } is not a constructor
+Reflect.construct newTarget async: throws TypeError: async function a() { } is not a constructor
+new async: throws TypeError: fns[k] is not a constructor
+extends async: throws TypeError: Class extends value async function a() { } is not a constructor or null
+Reflect.construct target gen: throws TypeError: function* g() { } is not a constructor
+Reflect.construct newTarget gen: throws TypeError: function* g() { } is not a constructor
+new gen: throws TypeError: fns[k] is not a constructor
+extends gen: throws TypeError: Class extends value function* g() { } is not a constructor or null
+Reflect.construct target asyncgen: throws TypeError: async function* ag() { } is not a constructor
+Reflect.construct newTarget asyncgen: throws TypeError: async function* ag() { } is not a constructor
+new asyncgen: throws TypeError: fns[k] is not a constructor
+extends asyncgen: throws TypeError: Class extends value async function* ag() { } is not a constructor or null
+Reflect.construct target asyncarrow: throws TypeError: async () => 1 is not a constructor
+Reflect.construct newTarget asyncarrow: throws TypeError: async () => 1 is not a constructor
+new asyncarrow: throws TypeError: fns[k] is not a constructor
+extends asyncarrow: throws TypeError: Class extends value async () => 1 is not a constructor or null
+Reflect.construct target cls: made
+Reflect.construct newTarget cls: made
+new cls: made
+extends cls: made
+Reflect.construct target derived: made
+Reflect.construct newTarget derived: made
+new derived: made
+extends derived: made
+Reflect.construct target fn: made
+Reflect.construct newTarget fn: made
+new fn: made
+extends fn: made
+Reflect.construct target bound: made
+Reflect.construct newTarget bound: made
+new bound: made
+extends bound: throws TypeError: Class extends value does not have valid prototype property undefined
+Reflect.construct target boundarrow: throws TypeError: function () { [native code] } is not a constructor
+Reflect.construct newTarget boundarrow: throws TypeError: function () { [native code] } is not a constructor
+new boundarrow: throws TypeError: fns[k] is not a constructor
+extends boundarrow: throws TypeError: Class extends value function () { [native code] } is not a constructor or null
+Reflect.construct target proxy: made
+Reflect.construct newTarget proxy: made
+new proxy: made
+extends proxy: made
+Reflect.construct target proxyarrow: throws TypeError: () => 1 is not a constructor
+Reflect.construct newTarget proxyarrow: throws TypeError: () => 1 is not a constructor
+new proxyarrow: throws TypeError: fns[k] is not a constructor
+extends proxyarrow: throws TypeError: Class extends value () => 1 is not a constructor or null
+Reflect.construct target Fproto: throws TypeError: function () { [native code] } is not a constructor
+Reflect.construct newTarget Fproto: throws TypeError: function () { [native code] } is not a constructor
+new Fproto: throws TypeError: fns[k] is not a constructor
+extends Fproto: throws TypeError: Class extends value function () { [native code] } is not a constructor or null
+Reflect.construct target num: throws TypeError: 5 is not a constructor
+Reflect.construct newTarget num: throws TypeError: 5 is not a constructor
+new num: throws TypeError: fns[k] is not a constructor
+extends num: throws TypeError: Class extends value 5 is not a constructor or null
+Reflect.construct target undef: throws TypeError: undefined is not a constructor
+Reflect.construct newTarget undef: throws TypeError: undefined is not a constructor
+new undef: throws TypeError: fns[k] is not a constructor
+extends undef: throws TypeError: Class extends value undefined is not a constructor or null
+Reflect.construct target nul: throws TypeError: null is not a constructor
+Reflect.construct newTarget nul: throws TypeError: null is not a constructor
+new nul: throws TypeError: fns[k] is not a constructor
+extends nul: made
+Reflect.construct target obj: throws TypeError: #<Object> is not a constructor
+Reflect.construct newTarget obj: throws TypeError: #<Object> is not a constructor
+new obj: throws TypeError: fns[k] is not a constructor
+extends obj: throws TypeError: Class extends value #<Object> is not a constructor or null
+Reflect.construct target str: throws TypeError: abc is not a constructor
+Reflect.construct newTarget str: throws TypeError: abc is not a constructor
+new str: throws TypeError: fns[k] is not a constructor
+extends str: throws TypeError: Class extends value abc is not a constructor or null
+Reflect.construct target sym: throws TypeError: Symbol(q) is not a constructor
+Reflect.construct newTarget sym: throws TypeError: Symbol(q) is not a constructor
+new sym: throws TypeError: fns[k] is not a constructor
+extends sym: throws TypeError: Class extends value Symbol(q) is not a constructor or null
+Reflect.construct target arr: throws TypeError: [object Array] is not a constructor
+Reflect.construct newTarget arr: throws TypeError: [object Array] is not a constructor
+new arr: throws TypeError: fns[k] is not a constructor
+extends arr: throws TypeError: Class extends value [object Array] is not a constructor or null
+Reflect.construct target Symbol: throws TypeError: Symbol is not a constructor
+Reflect.construct newTarget Symbol: made
+new Symbol: throws TypeError: Symbol is not a constructor
+extends Symbol: made
+Reflect.construct target BigInt: throws TypeError: BigInt is not a constructor
+Reflect.construct newTarget BigInt: made
+new BigInt: throws TypeError: BigInt is not a constructor
+extends BigInt: made
+Reflect.construct target Proxy: throws TypeError: Cannot create proxy with a non-object as target or handler
+Reflect.construct newTarget Proxy: made
+new Proxy: throws TypeError: Cannot create proxy with a non-object as target or handler
+extends Proxy: throws TypeError: Class extends value does not have valid prototype property undefined
+Reflect.construct target Math: throws TypeError: #<Object> is not a constructor
+Reflect.construct newTarget Math: throws TypeError: #<Object> is not a constructor
+new Math: throws TypeError: fns[k] is not a constructor
+extends Math: throws TypeError: Class extends value #<Object> is not a constructor or null
+Reflect.construct target parseInt: throws TypeError: function parseInt() { [native code] } is not a constructor
+Reflect.construct newTarget parseInt: throws TypeError: function parseInt() { [native code] } is not a constructor
+new parseInt: throws TypeError: fns[k] is not a constructor
+extends parseInt: throws TypeError: Class extends value function parseInt() { [native code] } is not a constructor or null
+Reflect.construct target Date: made
+Reflect.construct newTarget Date: made
+new Date: made
+extends Date: made
+Reflect.construct target Promise: throws TypeError: Promise resolver undefined is not a function
+Reflect.construct newTarget Promise: made
+new Promise: throws TypeError: Promise resolver undefined is not a function
+extends Promise: made
+Reflect.construct target evl: throws TypeError: function eval() { [native code] } is not a constructor
+Reflect.construct newTarget evl: throws TypeError: function eval() { [native code] } is not a constructor
+new evl: throws TypeError: fns[k] is not a constructor
+extends evl: throws TypeError: Class extends value function eval() { [native code] } is not a constructor or null
+Reflect.construct nothing: throws TypeError: undefined is not a constructor
+Reflect.construct one: throws TypeError: CreateListFromArrayLike called on non-object
+Reflect.construct no list: throws TypeError: CreateListFromArrayLike called on non-object
+Reflect.construct newTarget undefined given: throws TypeError: undefined is not a constructor
+Reflect.construct order: function max() { [native code] } is not a constructor
+Function.prototype(): undefined
+Function.prototype(1, 2): undefined
+Function.prototype.call(1): undefined
+new Function.prototype: throws TypeError: Function.prototype is not a constructor
+Function.prototype name length: ["",0,"function","function () { [native code] }"]
+own keys: length,name,arguments,caller,constructor,apply,bind,call,toString,Symbol(Symbol.hasInstance)

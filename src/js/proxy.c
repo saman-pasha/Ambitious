@@ -1621,6 +1621,7 @@ int js_create_data_throw(js_vm *vm, jv obj, jv key, jv v) {
     d.writable = d.enumerable = d.configurable = 1;
     int r = px_define_desc(vm, jv_idx(obj), k, &d);
     if (r < 0) return 0;
-    if (!r) { px_define_refused(vm, jv_idx(obj), k); return 0; }
-    return 1;
+    if (!r && px_bad_index(vm, jv_idx(obj), k)) px_error(vm, "Cannot redefine property: ", k, 1, "", 0, 0, "");
+    else if (!r) px_define_refused(vm, jv_idx(obj), k);
+    return r != 0;
 }
