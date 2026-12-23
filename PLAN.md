@@ -1925,13 +1925,15 @@ be built side by side and merged without touching each other's.
     its own formatting context after no margin of its container's; a block that makes its own formatting context goes
     beside the floats where it fits, its margins the floats' room, or below them, each line-high opportunity tried in
     turn, its margin above parted from its container's where it is pushed down; right to left too; a line breaks at
-    the space before a float; `getComputedStyle`'s margins of a box beside floats, what is left there.
+    the space before a float; `getComputedStyle`'s margins of a box beside floats, what is left there;
+  - a `::before` or an `::after` of `display: table`, the clearfix of a great many pages: a box as wide as its text. It
+    ended the engine with a segmentation fault (its rows were looked for in the DOM by the generated box's number).
 
   Gate: `tests/pages/ratio-block.html` (86 boxes of 86), `ratio-abs.html` (49 of 49), `ratio-replaced.html` (89 of
   89), `ratio-flex.html` (165 of 165), `ratio-grid.html` (152 of 152), `flexalign.html` (397 of 397), `gridalign.html`
   (410 of 410), `absalign.html` (484 of 484), `textlast.html` (364 of 364) and `tabindent.html` (463 of 463), each box
-  within 1px of Chromium's (`tests/integ/boxes.sh`), with `floatmargins.html` (890 of 890: 189 cases and 60 random trees)
-  and `floatbeside.html` (684 of 684); `usedmargins.html`'s console (168 lines, `tests/integ/script-view.sh`);
+  within 1px of Chromium's (`tests/integ/boxes.sh`), with `floatmargins.html` (890 of 890: 189 cases and 60 random trees),
+  `floatbeside.html` (684 of 684) and `gentables.html` (52 of 52); `usedmargins.html`'s console (168 lines, `tests/integ/script-view.sh`);
   `ratio-cards.html` drawn as Chromium draws it (27 regions of 27,
   `tests/integ/paintref.sh`: a page of cards, thumbnails, a grid gallery, a hero and avatars, each by ratio);
   `aspectvals.html`'s computed values (179 of 179, `tests/integ/cssref.sh`); every other page's boxes, regions and
