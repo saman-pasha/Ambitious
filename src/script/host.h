@@ -155,20 +155,23 @@ void script_handlers_parsed(js_vm *vm, uint32_t upto);
 void script_handlers_sync(js_vm *vm);
 uint32_t script_handler_compile(js_vm *vm, uint32_t target, uint32_t attr, uint32_t run);
 /* ---- errors.c's ---- an exception told to the window's error listeners (reported: reportError()'s): 1 when one keeps it
-   off the console; its place; the rejections kept told (quiet: to the console alone) */
+   off the console; the rejections kept told (quiet: to the console alone); a script (the element x, 0 for a handler's text)
+   that does not compile told to them and to the console: the compiler's text of it (js_compile's) */
 #define ER_LATE 0x80000000u
 int script_error_event(js_vm *vm, jv e, uint32_t run, int reported);
-void script_error_place(js_vm *vm, jv e, uint32_t run, char *url, size_t cap, uint32_t *line, uint32_t *col);
 typedef enum script_tell { SCRIPT_TELL_ALL, SCRIPT_TELL_ONE, SCRIPT_TELL_QUIET } script_tell;
 void script_rejections_tell(js_vm *vm, script_tell how);
 jv script_report_error(js_vm *vm, jv e);
-jv script_syntax_error(js_vm *vm, const char *text, size_t n);      /* the compiler's text of one, as its object */
+void script_syntax_report(js_vm *vm, uint32_t run, const char *text, size_t n);
 /* ---- loads.c's ---- load or error at the parser's sheets before node upto (0: all), and at its images */
 void script_sheets_loaded(js_vm *vm, uint32_t upto);
 void script_images_loaded(js_vm *vm);
 /* script.c's: an error on the console; a run of an on* attribute's (one whose text does not compile); a script element's
    kind (0 none, 1 classic, 2 a module, 3 an import map) */
 void script_error_record(js_vm *vm, jv e, uint32_t run, uint32_t phase);
+void script_error_text(js_vm *vm, uint32_t run, const char *text, size_t n);     /* its text as it is, a script's */
+/* where the parser's element x begins its text in the document, or (end) ends, or for x 0 the document does: 0 for none */
+int script_place_of(js_vm *vm, uint32_t x, int end, uint32_t *line, uint32_t *col);
 uint32_t script_run_attribute(js_vm *vm, uint32_t x);
 void script_run_broken(js_vm *vm, uint32_t run);
 int sh_script_kind(const dom_document *d, uint32_t x);

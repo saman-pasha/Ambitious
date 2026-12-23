@@ -1,0 +1,284 @@
+"({ g: this.x } = O)" -> Error: g @ 1:12
+"({ g: O.a.x } = O)" -> Error: g @ 1:9
+"({ g: O[nope] } = O)" -> ReferenceError: nope is not defined @ 1:9
+"({ g: O[\"x\"] } = O)" -> Error: g @ 1:7
+"({ g: O[1] } = O)" -> Error: g @ 1:7
+"({ g: F0().x } = O)" -> Error: g @ 1:7
+"({ g: F0()[T] } = O)" -> Error: g @ 1:12
+"({ a: q9, g: O.x } = O)" -> Error: g @ 1:14
+"({ g: O.a.b.c.d } = O)" -> Error: g @ 1:13
+"({ g: O.n.d } = O)" -> Error: g @ 1:9
+"({ g: nope.d } = O)" -> ReferenceError: nope is not defined @ 1:7
+"({ a: O.n.d } = O)" -> TypeError: Cannot set properties of null (setting 'd') @ 1:9
+"({ a: O.s } = O)" -> Error: s @ 1:7
+"({ a: O.a[\"x\"].y } = O)" -> TypeError: Cannot set properties of undefined (setting 'y') @ 1:10
+"({ [\"g\"]: O.x } = O)" -> Error: g @ 1:11
+"({ [T]: O.x } = O)" -> Error: s @ 1:5
+"({ [nope]: O.x } = O)" -> ReferenceError: nope is not defined @ 1:5
+"({ g: O.x = 1 } = O)" -> Error: g @ 1:7
+"({ u: O.x = nope } = O)" -> ReferenceError: nope is not defined @ 1:13
+"({ u: O.s = 1 } = O)" -> Error: s @ 1:7
+"({ ...O.x } = PX)" -> Error: po @ 1:7
+"({ ...O.s } = O.a)" -> Error: s @ 1:7
+"({ a: { b: O.s } } = O)" -> Error: s @ 1:12
+"({ n: { b: O.s } } = O)" -> TypeError: Cannot read properties of null (reading 'b') @ 1:12
+"({ n: { } } = O)" -> TypeError: Cannot destructure property 'n' of 'O' as it is null. @ 1:7
+"({ n: [O.s] } = O)" -> TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'O' as it is null. @ 1:7
+"({ f: [O.s] } = O)" -> TypeError: O is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:7
+"({ g } = O)" -> Error: g @ 1:4
+"({ g = 1 } = O)" -> Error: g @ 1:4
+"({ u = nope } = O)" -> ReferenceError: nope is not defined @ 1:8
+"var { u = nope } = O" -> ReferenceError: nope is not defined @ 1:11
+"var { u: q8 = nope } = O" -> ReferenceError: nope is not defined @ 1:15
+"var { g: [q7] } = O" -> Error: g @ 1:10
+"var { n: [q7] } = O" -> TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'O' as it is null. @ 1:10
+"var { f: [q7] } = O" -> TypeError: O is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:10
+"[O.x] = IN" -> Error: n @ 1:2
+"[this.x] = IN" -> Error: n @ 1:7
+"[O.a.x] = IN" -> Error: n @ 1:4
+"[O.s] = [1]" -> Error: s @ 1:2
+"[O[\"s\"]] = [1]" -> Error: s @ 1:2
+"[O[T]] = [1]" -> Error: s @ 1:4
+"[O.n.s] = [1]" -> TypeError: Cannot set properties of null (setting 's') @ 1:4
+"[, O.s] = [1]" -> Error: s @ 1:4
+"[O.x, O.s] = [1]" -> Error: s @ 1:7
+"[...O.s] = [1]" -> Error: s @ 1:5
+"[...O.x] = IN" -> Error: n @ 1:5
+"[q6, O.x] = IN" -> Error: n @ 1:2
+"[q6, q5] = IN" -> Error: n @ 1:2
+"[q6 = nope] = []" -> ReferenceError: nope is not defined @ 1:7
+"[O.x = nope] = []" -> ReferenceError: nope is not defined @ 1:8
+"[O.s = 5] = []" -> Error: s @ 1:2
+"[[q6]] = [5]" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:2
+"[[O.x]] = [IN]" -> Error: n @ 1:3
+"[{ q6 }] = [null]" -> TypeError: Cannot read properties of null (reading 'q6') @ 1:4
+"[{ q6: O.x }] = [null]" -> TypeError: Cannot read properties of null (reading 'q6') @ 1:8
+"var [q6] = [], [q5] = IN" -> Error: n @ 1:17
+"var [, q6] = IN" -> Error: n @ 1:14
+"var [, , q6] = IN" -> Error: n @ 1:16
+"var [q6, , q5] = IN" -> Error: n @ 1:6
+"var [] = IN" -> value undefined
+"var [] = IT" -> Error: i @ 1:10
+"[] = IN" -> value [object Object]
+"var [] = IR" -> Error: r @ 1:10
+"[] = IR" -> Error: r @ 1:4
+"[q6] = IR" -> Error: r @ 1:2
+"[O.s] = IR" -> Error: s @ 1:2
+"var [{ g: q6 }] = [O]" -> Error: g @ 1:11
+"var [{ g }] = [O]" -> Error: g @ 1:8
+"var [[q6]] = [IN]" -> Error: n @ 1:7
+"var [q6 = nope] = []" -> ReferenceError: nope is not defined @ 1:11
+"let [z1, z2] = IN" -> Error: n @ 1:6
+"const [z3] = IN" -> Error: n @ 1:8
+"for (O.x of IN);" -> Error: n @ 1:8
+"for (O.s of [1]);" -> Error: s @ 1:6
+"for (O.n.s of [1]);" -> TypeError: Cannot set properties of null (setting 's') @ 1:8
+"for (O[T] of [1]);" -> Error: s @ 1:8
+"for (O.s in { q: 1 });" -> Error: s @ 1:8
+"for (O[T] in { q: 1 });" -> Error: s @ 1:7
+"for (this.zz.y in { q: 1 });" -> TypeError: Cannot set properties of undefined (setting 'y') @ 1:14
+"for (this.zz.y of [1]);" -> TypeError: Cannot set properties of undefined (setting 'y') @ 1:11
+"for ([O.s] of [[1]]);" -> Error: s @ 1:7
+"for ({ g: O.x } of [O]);" -> Error: g @ 1:11
+"for (var [q6] of [IN]);" -> Error: n @ 1:11
+"for (var { g: q6 } of [O]);" -> Error: g @ 1:15
+"for (const { n: { x } } of [O]);" -> TypeError: Cannot read properties of null (reading 'x') @ 1:19
+"for (let [a, b] of [IN]);" -> Error: n @ 1:11
+"(function ({ g }) { })(O)" -> Error: g @ 1:14 1:23
+"(function ({ g: q }) { })(O)" -> Error: g @ 1:17 1:26
+"(function ([q]) { })(IN)" -> Error: n @ 1:13 1:21
+"(function ([q, r]) { })(IN)" -> Error: n @ 1:13 1:24
+"(function ([, r]) { })(IN)" -> Error: n @ 1:11 1:23
+"(function (a, [q]) { })(1, IN)" -> Error: n @ 1:16 1:24
+"(function ({ a: { zz: { c } } }) { })(O)" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:25 1:38
+"(function (a, b = nope) { })(1)" -> ReferenceError: nope is not defined @ 1:19 1:29
+"(function (a, { b } = nope) { })(1)" -> ReferenceError: nope is not defined @ 1:23 1:33
+"(function (a, b = O.g, c) { })(1)" -> Error: g @ 1:21 1:31
+"(({ g }) => 1)(O)" -> Error: g @ 1:5 1:15
+"(([q]) => 1)(IN)" -> Error: n @ 1:4 1:13
+"((a, b = nope) => 1)(1)" -> ReferenceError: nope is not defined @ 1:10 1:21
+"(function (...[q]) { q(); })(1)" -> TypeError: q is not a function @ 1:22 1:29
+"(function (a) { var [b] = a; })(IN)" -> Error: n @ 1:22 1:32
+"(function (a) { let [b, c = a.x.y] = [1]; })(1)" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:33 1:45
+"(function (a) { const { b, c } = a; })()" -> TypeError: Cannot destructure property 'b' of 'a' as it is undefined. @ 1:25 1:39
+"(function (a) { const { b: c } = a.x; })({})" -> TypeError: Cannot destructure property 'b' of 'a.x' as it is undefined. @ 1:28 1:41
+"(function (a) { const { b: { c } } = a; })({})" -> TypeError: Cannot read properties of undefined (reading 'c') @ 1:30 1:43
+"(function (a) { return { b: a.x.y }; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:33 1:40
+"(function (a) { return [a.x.y]; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:29 1:35
+"(function (a) { return [1, a.x.y]; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:32 1:38
+"(function (a) { return [a]; })(nope)" -> ReferenceError: nope is not defined @ 1:32
+"(function (a) { return [[a.x.y]]; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:30 1:37
+"(function (a) { return { b: [a.x.y] }; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:34 1:42
+"(function (a) { return { b: { c: a.x.y } }; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:38 1:47
+"(function (a) { [a.x.y]; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:22 1:28
+"(function (a) { ({ b: a.x.y }); })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:27 1:35
+"(function (a) { return [...a.x]; })({})" -> TypeError: a.x is not iterable @ 1:30 1:36
+"(function (a) { return [...a.x, 1]; })({})" -> TypeError: a.x is not iterable @ 1:30 1:39
+"(function (a) { return [1, ...a.x]; })({})" -> TypeError: a.x is not iterable @ 1:33 1:39
+"(function (a) { return { ...a.x.y }; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:33 1:40
+"(function (a) { return { b: 1, ...a.x.y }; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:39 1:46
+"(function (a) { return { b: 1, ...a }; })(PX)" -> Error: po @ 1:35 1:42
+"(function (a) { return { ...a, ...PX }; })({})" -> Error: po @ 1:35 1:43
+"(function (a) { return a.x.y ? 1 : 2; })({})" -> TypeError: Cannot read properties of undefined (reading 'y') @ 1:28 1:41
+"[nope]" -> ReferenceError: nope is not defined @ 1:2
+"[1, 2, nope]" -> ReferenceError: nope is not defined @ 1:8
+"[TH()]" -> Error: t @ 1:2
+"[[nope]]" -> ReferenceError: nope is not defined @ 1:3
+"[[nope], 1]" -> ReferenceError: nope is not defined @ 1:3
+"[...IN]" -> Error: n @ 1:5
+"[1, ...IN]" -> Error: n @ 1:8
+"[...IN, 1]" -> Error: n @ 1:5
+"({ a: nope, b: 1 })" -> ReferenceError: nope is not defined @ 1:7
+"({ a: 1, b: nope })" -> ReferenceError: nope is not defined @ 1:13
+"({ a: [nope] })" -> ReferenceError: nope is not defined @ 1:8
+"({ a: { b: nope } })" -> ReferenceError: nope is not defined @ 1:12
+"({ [nope]: 1 })" -> ReferenceError: nope is not defined @ 1:5
+"({ a: 1, [nope]: 1 })" -> ReferenceError: nope is not defined @ 1:11
+"({ a: 1, [T]: 1 })" -> Error: s @ 1:11
+"({ a: 1, [T]: nope })" -> Error: s @ 1:11
+"({ [T]: nope })" -> Error: s @ 1:5
+"({ a: 1, ...IN, b: nope })" -> ReferenceError: nope is not defined @ 1:20
+"({ [1 + nope]: 1 })" -> ReferenceError: nope is not defined @ 1:9
+"({ get [nope]() { } })" -> ReferenceError: nope is not defined @ 1:9
+"({ async [T]() { } })" -> Error: s @ 1:11
+"({ [T]: function () { } })" -> Error: s @ 1:5
+"({ __proto__: nope })" -> ReferenceError: nope is not defined @ 1:15
+"({ __proto__: PX, a: nope })" -> ReferenceError: nope is not defined @ 1:22
+"delete O.g.x" -> Error: g @ 1:10
+"delete O.zz.x" -> TypeError: Cannot convert undefined or null to object @ 1:10
+"delete O.zz[nope]" -> ReferenceError: nope is not defined @ 1:13
+"delete O.n[T]" -> TypeError: Cannot convert undefined or null to object @ 1:12
+"delete O[T]" -> Error: s @ 1:10
+"\"use strict\"; delete Object.freeze({ a: 1 }).a" -> TypeError: Cannot delete property 'a' of #<Object> @ 1:29
+"\"use strict\"; delete O.a.b.c.d" -> TypeError: Cannot convert undefined or null to object @ 1:28
+"delete PX.x" -> Error: pd @ 1:1
+"delete PX[\"x\"]" -> Error: pd @ 1:1
+"delete PX[nope]" -> ReferenceError: nope is not defined @ 1:11
+"\"use strict\"; delete Object.prototype.zzz" -> value true
+"null[T]" -> TypeError: Cannot read properties of null @ 1:5
+"undefined[T]" -> TypeError: Cannot read properties of undefined @ 1:10
+"O.n[\"x\"]" -> TypeError: Cannot read properties of null (reading 'x') @ 1:4
+"O.n[1]" -> TypeError: Cannot read properties of null (reading '1') @ 1:4
+"O.n[Symbol.iterator]" -> TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:4
+"O.n[O]" -> TypeError: Cannot read properties of null (reading '#<Object>') @ 1:4
+"O.n[T] = 1" -> TypeError: Cannot set properties of null @ 1:8
+"O.n[\"x\"] = 1" -> TypeError: Cannot set properties of null (setting 'x') @ 1:10
+"O.n[O] = 1" -> TypeError: Cannot set properties of null (setting '#<Object>') @ 1:8
+"O.n[Symbol.iterator] = 1" -> TypeError: Cannot set properties of null (setting 'Symbol(Symbol.iterator)') @ 1:22
+"O.n[T]()" -> TypeError: Cannot read properties of null @ 1:4
+"O.zz[T]" -> TypeError: Cannot read properties of undefined @ 1:5
+"O.zz[[1, 2]]" -> TypeError: Cannot read properties of undefined @ 1:5
+"O.zz[1.5]" -> TypeError: Cannot read properties of undefined (reading '1.5') @ 1:5
+"O.zz[true]" -> TypeError: Cannot read properties of undefined (reading 'true') @ 1:5
+"O.zz[null]" -> TypeError: Cannot read properties of undefined (reading 'null') @ 1:5
+"O.zz[undefined]" -> TypeError: Cannot read properties of undefined (reading 'undefined') @ 1:5
+"\"use strict\"; \"abc\".length = 1" -> TypeError: Cannot assign to read only property 'length' of string 'abc' @ 1:28
+"\"use strict\"; \"abc\"[1] = 1" -> TypeError: Cannot assign to read only property '1' of string 'abc' @ 1:24
+"\"use strict\"; \"abc\"[5] = 1" -> TypeError: Cannot create property '5' on string 'abc' @ 1:24
+"\"use strict\"; (5).x = 1" -> TypeError: Cannot create property 'x' on number '5' @ 1:21
+"\"use strict\"; true.x = 1" -> TypeError: Cannot create property 'x' on boolean 'true' @ 1:22
+"\"use strict\"; Symbol(\"q\").x = 1" -> TypeError: Cannot create property 'x' on symbol 'Symbol(q)' @ 1:29
+"\"use strict\"; 5n.x = 1" -> TypeError: Cannot create property 'x' on bigint '5' @ 1:20
+"\"abc\".repeat(-1)" -> RangeError: Invalid count value: -1 @ 1:7
+"\"abc\".repeat(Infinity)" -> RangeError: Invalid count value: Infinity @ 1:7
+"\"abc\".repeat(2 ** 30)" -> RangeError: Invalid string length @ 1:7
+"\"abc\".padEnd(2 ** 30)" -> RangeError: Invalid string length @ 1:7
+"Math.max(...5)" -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 1:6
+"Math.max(...5, 1)" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:13
+"Math.max(1, ...5)" -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 1:6
+"Math.max(1, ...5, 2)" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:16
+"Math.max(...null)" -> TypeError: null is not iterable (cannot read property null) @ 1:6
+"Math.max(...undefined, 1)" -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:13
+"Math.max(...O)" -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 1:6
+"Math.max(...O, 1)" -> TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:13
+"new Map(...5)" -> TypeError: Spread syntax requires ...iterable[Symbol.iterator] to be a function @ 1:1
+"new Map(...5, 1)" -> TypeError: number 5 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:12
+"[...5]" -> TypeError: 5 is not iterable @ 1:5
+"[...O]" -> TypeError: O is not iterable @ 1:5
+"[...null]" -> TypeError: null is not iterable @ 1:5
+"[...undefined]" -> TypeError: undefined is not iterable @ 1:5
+"[...TH]" -> TypeError: TH is not iterable @ 1:5
+"[...O.a]" -> TypeError: O.a is not iterable @ 1:7
+"[...O.n]" -> TypeError: O.n is not iterable @ 1:7
+"[...F0()]" -> TypeError: F0 is not a function or its return value is not iterable @ 1:5
+"var [a1] = F0()" -> TypeError: F0 is not a function or its return value is not iterable @ 1:12
+"var [a1] = 5" -> TypeError: 5 is not iterable @ 1:12
+"var [a1] = O" -> TypeError: O is not iterable @ 1:12
+"var [a1] = O.a" -> TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:12
+"var [a1] = O.n" -> TypeError: object null is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:12
+"var [a1] = null" -> TypeError: null is not iterable @ 1:12
+"var [a1] = undefined" -> TypeError: undefined is not iterable @ 1:12
+"[a1] = F0()" -> TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:6
+"[a1] = O.a" -> TypeError: object is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:6
+"for (var a1 of F0());" -> TypeError: F0 is not a function or its return value is not iterable @ 1:16
+"for (var a1 of O.a);" -> TypeError: O.a is not iterable @ 1:18
+"for (var a1 of 5);" -> TypeError: 5 is not iterable @ 1:16
+"(function (o) { var [a] = o(); })(() => 1)" -> TypeError: o is not a function or its return value is not iterable @ 1:27 1:34
+"(function (o) { var [a] = o.p(); })({ p() { } })" -> TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:27 1:36
+"(function (o) { let [a] = o(); })(() => 1)" -> TypeError: o is not a function or its return value is not iterable @ 1:27 1:34
+"(function (o) { var a; [a] = o(); })(() => 1)" -> TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:28 1:37
+"(function (o) { for (var [a] of o()); })(() => 1)" -> TypeError: o is not a function or its return value is not iterable @ 1:33 1:41
+"(function (o) { var [[a]] = o(); })(() => [1])" -> TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:22 1:36
+"(function (o) { var { x: [a] } = o(); })(() => 1)" -> TypeError: Cannot destructure property 'Symbol(Symbol.iterator)' of 'o(...)' as it is undefined. @ 1:26 1:41
+"(function (o) { return new Map(o()); })(() => 1)" -> TypeError: number 1 is not iterable (cannot read property Symbol(Symbol.iterator)) @ 1:24 1:40
+"f()++" -> ReferenceError: f is not defined @ 1:1
+"++f()" -> ReferenceError: f is not defined @ 1:1
+"f() = 1" -> ReferenceError: f is not defined @ 1:1
+"f() += 1" -> ReferenceError: f is not defined @ 1:1
+"F0() = nope" -> ReferenceError: Invalid left-hand side in assignment @ 1:1
+"F0()++" -> ReferenceError: Invalid left-hand side expression in postfix operation @ 1:1
+"++F0()" -> ReferenceError: Invalid left-hand side expression in prefix operation @ 1:3
+"F0() += nope" -> ReferenceError: Invalid left-hand side in assignment @ 1:1
+"F0() &&= nope" -> SyntaxError: Invalid left-hand side in assignment @ 
+"TH() = 1" -> Error: t @ 1:1
+"for (F0() in { a: 1 });" -> ReferenceError: Invalid left-hand side in for-loop @ 1:6
+"for (F0() of [1]);" -> ReferenceError: Invalid left-hand side in for-loop @ 1:6
+"\"use strict\"; F0() = 1" -> ReferenceError: Invalid left-hand side in assignment @ 1:15
+"[F0()] = [1]" -> SyntaxError: Invalid destructuring assignment target @ 
+"x1++; let x1" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"++x1; let x1" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"x1--; let x1" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"x1 += 1; let x1" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"x1 = 1; let x1" -> ReferenceError: Cannot access 'x1' before initialization @ 1:4
+"x1 = 1; const x1 = 2" -> ReferenceError: Cannot access 'x1' before initialization @ 1:4
+"typeof x1; let x1" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"x1; class x1 { }" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"new x1; class x1 { }" -> ReferenceError: Cannot access 'x1' before initialization @ 1:1
+"{ x1; let x1; }" -> ReferenceError: Cannot access 'x1' before initialization @ 1:3
+"(function () { x1++; let x1; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:16 1:32
+"(function () { ++x1; let x1; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:16 1:32
+"(function () { x1--; let x1 = 1; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:16 1:36
+"(function () { { x1++; } let x1; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:18 1:36
+"(function () { for (; ; x1++) { break; } let x1; })()" -> value undefined
+"(function () { for (let i = x1; ;) { break; } let x1; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:29 1:57
+"(function () { let x1 = x1; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:25 1:31
+"(function () { let x1 = x1 + 1; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:25 1:35
+"(function () { const x1 = () => x1; x1(); })()" -> value undefined
+"(function () { let { x1 = x1 } = {}; })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:27 1:40
+"(function () { for (let x1 of [x1]) { } })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:32 1:43
+"(function () { for (let x1 of x1) { } })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:31 1:41
+"(function () { for (let x1 in x1) { } })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:31 1:41
+"(function () { switch (1) { case 0: let x1; break; case 1: x1; } })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:60 1:68
+"(function () { switch (1) { case 0: let x1; break; case 1: x1 = 5; } })()" -> ReferenceError: Cannot access 'x1' before initialization @ 1:63 1:72
+"(function (a = b, b) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:16 1:26
+"(function (a = b, b = 1) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:16 1:30
+"(function (a = a) { })()" -> ReferenceError: Cannot access 'a' before initialization @ 1:16 1:23
+"(function (a = () => b, b = a()) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:22 1:29 1:38
+"(function (a, b = c, c = 1) { })()" -> ReferenceError: Cannot access 'c' before initialization @ 1:19 1:33
+"(function ({ a = b, b }) { })({})" -> ReferenceError: Cannot access 'b' before initialization @ 1:18 1:30
+"(function ({ a = b, b } = {}) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:18 1:35
+"(function ([a = b, b]) { })([])" -> ReferenceError: Cannot access 'b' before initialization @ 1:17 1:28
+"(function (a = typeof b, b) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:11 1:33
+"(function (a = b) { let b; })()" -> ReferenceError: b is not defined @ 1:16 1:30
+"(function (a = 1, b = a) { return b; })()" -> value 1
+"((a = b, b) => 1)()" -> ReferenceError: Cannot access 'b' before initialization @ 1:7 1:18
+"(function (a = eval(\"b\"), b) { })()" -> ReferenceError: Cannot access 'b' before initialization @ 1:1 1:16 1:34
+"class B1 extends B1 { }" -> ReferenceError: Cannot access 'B1' before initialization @ 1:18
+"(class B1 extends B1 { })" -> ReferenceError: Cannot access 'B1' before initialization @ 1:19
+"class B2 { [B2.x]() { } }" -> ReferenceError: Cannot access 'B2' before initialization @ 1:16
+"(function () { f1(); let y1 = 1; function f1() { return y1; } })()" -> ReferenceError: Cannot access 'y1' before initialization @ 1:50 1:16 1:65
+"f1(); let y1 = 1; function f1() { return y1; }" -> ReferenceError: Cannot access 'y1' before initialization @ 1:35 1:1
+"f1(); const y1 = 1; function f1() { y1 = 2; }" -> ReferenceError: Cannot access 'y1' before initialization @ 1:40 1:1
+"f1(); class y1 { } function f1() { return new y1; }" -> ReferenceError: Cannot access 'y1' before initialization @ 1:36 1:1
+"{ f1(); let y1 = 1; function f1() { return y1; } }" -> ReferenceError: Cannot access 'y1' before initialization @ 1:37 1:3
+"\"use strict\"; f1(); let y1 = 1; function f1() { return y1; }" -> ReferenceError: Cannot access 'y1' before initialization @ 1:49 1:15

@@ -131,6 +131,9 @@ typedef struct sh_cdef {
    owner a form-associated one was last told of (a NODE, plus one: 0 never told) and the
    disabled state (plus one) */
 typedef struct sh_cel { uint32_t node, gen, def, state, conn, internals, isoff, islen, ftold, dtold; } sh_cel;
+/* where the text of the parser's script x, or its handlers', begins in its document (a NODE and its generation; a line and
+   a column from 1), and where a script's element ends; the document's own end the place of no node. No root */
+typedef struct sh_place { uint32_t node, gen, line, col, end_line, end_col; } sh_place;
 /* a session history entry (src/script/window.c): its URL, TEXT in the host's history text,
    whether it is the page's document's (the blank entry is not), its state, a ROOT */
 typedef struct sh_hent { uint32_t uoff, ulen, doc, spare; jv state; } sh_hent;
@@ -191,6 +194,9 @@ int script_action(js_vm *vm, uint32_t kind, uint32_t x, const char *text, size_t
 /* the encoding the document was decoded with, by its name (the parser's record): its
    forms submit in it, document.characterSet names it. Unset, UTF-8 */
 void script_charset(js_vm *vm, const char *name, size_t n);
+/* the document just parsed: where its scripts and its handlers stand in its text (src/html/place.c), kept for the
+   places in their errors' stacks */
+void script_places(js_vm *vm);
 
 /* ---- a page with frames (Phase 12u: src/script/frames.c; src/shell/frame.c makes them) ----
    Each document of a page has its own VM, its realm and window: the top level's is frame
@@ -297,9 +303,10 @@ struct js_host {
     uint32_t ev_atoms[16];
     /* the handlers that are attributes (src/script/handlers.c): how far the DOM's log was read for them; the NODE the parser's
        have been read up to, and the parser's last (0: not begun); their texts' script number; the event type an attribute
-       is a handler of, by the attribute's number (an ATOM; 0: none) */
+       is a handler of, by the attribute's number (an ATOM; 0: none), and where the parser stood when it was set: 0 at its
+       element, a NODE after that script, HA_AT_END or HA_LOADED */
     uint32_t ha_pos, ha_node, ha_end, ha_script;
-    vector<uint32_t> ha_attr;
+    vector<uint32_t> ha_attr, ha_from;
     /* what nothing caught (src/script/errors.c): an error being told; the rejections to tell (pairs: the promise, a ROOT,
        with ER_LATE's bit when a handler came late, and its run), from the place rej_at on */
     uint32_t telling, rej_at;
@@ -337,6 +344,7 @@ struct js_host {
        NODE); whether the parse's scripts run (an insertion point), how deep external
        scripts run, whether the document is open. No root */
     vector<uint32_t> started;
+    vector<sh_place> places;          /* the parser's scripts' and handlers', by NODE */
     vector<sh_pend> pending;
     vector<uint32_t> wpend;
     vector<char> wtext;
