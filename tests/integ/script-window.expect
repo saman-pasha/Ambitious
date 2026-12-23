@@ -21,3 +21,9 @@ S = ss(1,9,0), A = session, Op = clear, K = ''
 S = ss(1,10,0), A = local, Op = clear, K = ''
 -- what the reasoner says of them:
 amb_diag(storage_credential, ss(1,7,0), 'the script #1 (inline) stored a value that looks like a credential in localStorage under authToken: every script of the origin can read it there (an HttpOnly cookie keeps it from scripts)').
+-- the clock's and the timers' pages, against Chromium's:
+clock: the same 12 lines
+timers: the same 29 lines
+-- the time AMB_NOW says, read before and after some work, twice the same:
+2023-11-14T22:13:20.250Z true
+the same
