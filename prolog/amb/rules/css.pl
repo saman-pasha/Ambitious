@@ -136,6 +136,8 @@ css_rules_inherited(caption_side).
 css_rules_inherited(word_break).
 css_rules_inherited(line_break).
 css_rules_inherited(overflow_wrap).
+css_rules_inherited(text_align_last).
+css_rules_inherited(tab_size).
 css_rules_colour(color).
 css_rules_colour(background_color).
 css_rules_colour(stop_color).
