@@ -1985,21 +1985,27 @@ be built side by side and merged without touching each other's.
     specificity, a bracket left open holding all that follows it, a declaration whose value has a
     broken string or a bracket none opened passed over, an at-rule in a style attribute passed over to
     its block's end, `&` and `:scope` in a script's selectors the element it asks from, insertRule's
-    refusals of what may not be nested.
+    refusals of what may not be nested; the order of a sheet's rules (what may stand before an `@import`
+    and an `@namespace`, where what is no rule changes nothing), an `@import`'s `layer()` and
+    `supports()`, layers' names held to their grammar; the at-rules in an `@starting-style` read, as a
+    layer first named there has its place, though its style rules hold at no time a page is at rest;
+    `:scope` in the argument of `:host()`, which is no element, and an `@scope`'s root above the host of
+    its tree, as Chromium looks for one.
 
-  Gate: computed values (`tests/integ/cssref.sh`): `nesting.html` 88 of 88, `nesting-decls.html` 156 of
-  156, `nesting-linked.html` 27 of 27, `nesting-lists.html` 78 of 78, `nesting-shadow.html` 128 of 128;
+  Gate: computed values (`tests/integ/cssref.sh`): `nesting.html` 88 of 88, `nesting-decls.html` 163 of
+  163, `nesting-linked.html` 27 of 27, `nesting-lists.html` 78 of 78, `nesting-shadow.html` 146 of 146,
+  `sheet-order.html` 76 of 76;
   boxes (`boxes.sh`): `nesting-names.html` 19 of 19 (counters, markers), `nesting-page.html` 29 of 29,
   `nesting-pseudo.html` 26 of 26; `nesting-page.html`'s 29 regions (`paintref.sh`); `cssom-nesting.html`'s
-  362 console lines (`script-cssom.sh`); `tests/integ/nesting.sh`, the reasoner's explanations, losses,
+  365 console lines (`script-cssom.sh`); `tests/integ/nesting.sh`, the reasoner's explanations, losses,
   paths and scopes over a page; `tests/exec/css_nesting`, 160 made sheets of 4,329 rules, nested and
   not, each rule read the same by the cascade and by the CSSOM, 80 of the sheets written out flat too
-  and every element's style the same, valgrind clean. Beside the gate, 1,550 made pages of such sheets
-  (850 with scopes, 600 in shadow trees) against Chromium's answers: 1,547 the same. Measured and not
-  followed: Chromium answers a `:has()` that names `&` or `:scope` once for all scoping roots; two of
-  the three pages differ by a scope's roots, which it keeps from one tree's rules for another's (the
-  third by a layer first named in an `@starting-style`: `docs/limitations.md`); an argument a forgiving
-  list drops counts as a class there when it names `&` or `:scope`.
+  and every element's style the same, valgrind clean. Beside the gate, 1,950 made pages of such sheets
+  (1,250 with scopes, 900 in shadow trees) against Chromium's answers: 1,946 the same. Measured and not
+  followed: Chromium answers a `:has()` that names `&` or `:scope` once for all scoping roots; the four
+  other pages differ by a scope's roots, which it keeps as one rule had them for the scope's others (a
+  `:host()` with an argument asks them of the host as of any element); an argument a forgiving list
+  drops counts as a class there when it names `&` or `:scope`.
 
   Cost (`docs/performance.md`; callgrind's instructions against main's build): a page without nested
   rules costs less than it did, the cascade of news.html 4.18 million (4.66 before), of layout.html

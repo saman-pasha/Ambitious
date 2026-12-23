@@ -102,6 +102,9 @@ color: red; color: blue; .b { } color: red !important => .a { color: blue; & .b 
 @media all { color: red; .b { } } => @media all { }
 & { color: red } => & { color: red; }
 & .b, :is(&, .c) { } => & .b, :is(&, .c) { }
+@layer initial.x { .b { & .c { } } } => @layer initial.x { .b { & .c { } } }
+@layer x.revert, unset; => @layer x.revert, unset;
+@layer x y { .b { } } => SyntaxError
 -- :has() where there is none, and a * before others
 :host(:has(.a)) => SyntaxError
 :host-context(:has(.a)) => SyntaxError
