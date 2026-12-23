@@ -5,6 +5,10 @@
 body { margin: 0; font: 12px/15px monospace }
 .p1 b { font-weight:400 }
 .p1 .case { position:absolute;width:250px }
+.p2 .s { height:90px;width:600px;overflow:hidden;position:relative }
+.p2 button { font:16px/20px serif }
+.p3 .s { height:90px;width:600px;overflow:hidden;position:relative }
+.p3 textarea, .p3 select { font:10px/12px serif;margin:0 }
 </style></head><body>
 <!-- each in a flex row, a grid, a cell, an inline-block, a flex row of last baselines, a line -->
 <section class="p1">
@@ -124,8 +128,6 @@ body { margin: 0; font: 12px/15px monospace }
 <div class="case" id="k57" style="left:525px;top:990px"><div id="p57" style="display:table"><div style="display:table-cell"><b id="a57">aa</b></div><div style="display:table-cell"><input id="x57" type=date style="display:block"></div></div></div>
 <!-- date ib -->
 <div class="case" id="k58" style="left:785px;top:990px"><div id="p58"><b id="a58">aa</b><span style="display:inline-block"><input id="x58" type=date style="display:block"></span></div></div>
-<!-- date flexlast -->
-<div class="case" id="k59" style="left:1045px;top:990px"><div id="p59" style="display:flex;align-items:last baseline"><b id="a59">aa<br>bb</b><input id="x59" type=date></div></div>
 <!-- date plain -->
 <div class="case" id="k60" style="left:1305px;top:990px"><div id="p60"><b id="a60">aa</b><input id="x60" type=date></div></div>
 <!-- file flex -->
@@ -152,18 +154,6 @@ body { margin: 0; font: 12px/15px monospace }
 <div class="case" id="k71" style="left:1045px;top:1210px"><div id="p71" style="display:flex;align-items:last baseline"><b id="a71">aa<br>bb</b><input id="x71" type=submit value="go"></div></div>
 <!-- submit plain -->
 <div class="case" id="k72" style="left:1305px;top:1210px"><div id="p72"><b id="a72">aa</b><input id="x72" type=submit value="go"></div></div>
-<!-- imgin flex -->
-<div class="case" id="k73" style="left:5px;top:1320px"><div id="p73" style="display:flex;align-items:baseline"><b id="a73">aa</b><input id="x73" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
-<!-- imgin grid -->
-<div class="case" id="k74" style="left:265px;top:1320px"><div id="p74" style="display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline"><b id="a74">aa</b><input id="x74" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
-<!-- imgin cell -->
-<div class="case" id="k75" style="left:525px;top:1320px"><div id="p75" style="display:table"><div style="display:table-cell"><b id="a75">aa</b></div><div style="display:table-cell"><input id="x75" type=image style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div></div>
-<!-- imgin ib -->
-<div class="case" id="k76" style="left:785px;top:1320px"><div id="p76"><b id="a76">aa</b><span style="display:inline-block"><input id="x76" type=image style="display:block" width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></span></div></div>
-<!-- imgin flexlast -->
-<div class="case" id="k77" style="left:1045px;top:1320px"><div id="p77" style="display:flex;align-items:last baseline"><b id="a77">aa<br>bb</b><input id="x77" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
-<!-- imgin plain -->
-<div class="case" id="k78" style="left:1305px;top:1320px"><div id="p78"><b id="a78">aa</b><input id="x78" type=image width=20 height=15 src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='15'/%3E"></div></div>
 <!-- button flex -->
 <div class="case" id="k79" style="left:5px;top:1430px"><div id="p79" style="display:flex;align-items:baseline"><b id="a79">aa</b><button id="x79">bt</button></div></div>
 <!-- button grid -->
@@ -410,5 +400,184 @@ cd</textarea></div></div>
 <div class="case" id="k197" style="left:1045px;top:3520px"><div id="p197" style="display:flex;align-items:last baseline"><b id="a197">aa<br>bb</b><details id="x197" style="width:60px"><summary>su</summary>de</details></div></div>
 <!-- details plain -->
 <div class="case" id="k198" style="left:1305px;top:3520px"><div id="p198"><b id="a198">aa</b><details id="x198" style="width:60px"><summary>su</summary>de</details></div></div>
+</section>
+<!-- buttons in a line, by what they hold: a table, a block, a box that scrolls, a float, a flex container, nothing...; of a height, of a padding, of overflow: hidden -->
+<section class="p2">
+<div class="s"><button id="Kb1"><table cellpadding=0 cellspacing=0><tr><td>A</table></button><i id="Ki1">zz</i></div>
+<div class="s"><button id="Kb2"><table></table></button><i id="Ki2">zz</i></div>
+<div class="s"><button id="Kb3"><div style="height:12px"></div></button><i id="Ki3">zz</i></div>
+<div class="s"><button id="Kb4"><div style="overflow:hidden">bb</div></button><i id="Ki4">zz</i></div>
+<div class="s"><button id="Kb5"><div style="overflow:hidden;height:30px"></div></button><i id="Ki5">zz</i></div>
+<div class="s"><button id="Kb6"><i style="float:left;width:10px;height:10px"></i></button><i id="Ki6">zz</i></div>
+<div class="s"><button id="Kb7"><div style="display:flex">bb</div></button><i id="Ki7">zz</i></div>
+<div class="s"><button id="Kb8"><div style="display:grid">bb</div></button><i id="Ki8">zz</i></div>
+<div class="s"><button id="Kb9"><div style="display:flex;height:9px"></div></button><i id="Ki9">zz</i></div>
+<div class="s"><button id="Kb10"><table style="display:inline-table" cellpadding=0><tr><td>A</table></button><i id="Ki10">zz</i></div>
+<div class="s"><button id="Kb11"><div>aa</div><table cellpadding=0><tr><td>A</table></button><i id="Ki11">zz</i></div>
+<div class="s"><button id="Kb12"><table cellpadding=0><tr><td>A</table><div>aa</div></button><i id="Ki12">zz</i></div>
+<div class="s"><button id="Kb13"><img style="display:block;width:20px;height:20px"></button><i id="Ki13">zz</i></div>
+<div class="s"><button id="Kb14"><img style="width:20px;height:20px"></button><i id="Ki14">zz</i></div>
+<div class="s"><button id="Kb15"><ul><li></ul></button><i id="Ki15">zz</i></div>
+<div class="s"><button id="Kb16"><div style="position:absolute">x</div></button><i id="Ki16">zz</i></div>
+<div class="s"><button id="Kb17"><textarea style="display:block;width:30px;height:20px"></textarea></button><i id="Ki17">zz</i></div>
+<div class="s"><button id="Kb18"><input style="display:block;width:30px"></button><i id="Ki18">zz</i></div>
+<div class="s"><button id="Kb19"><div style="display:inline-block;height:14px;width:5px"></div></button><i id="Ki19">zz</i></div>
+<div class="s"><button id="Kb20"><br></button><i id="Ki20">zz</i></div>
+<div class="s"><button id="Kb21"><span></span></button><i id="Ki21">zz</i></div>
+<div class="s"><button id="Kb22"><div><table cellpadding=0><tr><td>A</table></div></button><i id="Ki22">zz</i></div>
+<div class="s"><button id="Kb24"><fieldset>x</fieldset></button><i id="Ki24">zz</i></div>
+<div class="s"><button id="Kb25"><hr></button><i id="Ki25">zz</i></div>
+<div class="s"><button id="Kb26"><div style="display:table">x</div></button><i id="Ki26">zz</i></div>
+<div class="s"><button id="Kb27"><div style="display:table;margin-bottom:5px">x</div></button><i id="Ki27">zz</i></div>
+<div class="s"><button id="Kb28"><div style="height:12px;margin-bottom:7px"></div></button><i id="Ki28">zz</i></div>
+<div class="s"><button id="Kb29" style="height:60px;"><table cellpadding=0 cellspacing=0><tr><td>A</table></button><i id="Ki29">zz</i></div>
+<div class="s"><button id="Kb30" style="height:60px;"><table></table></button><i id="Ki30">zz</i></div>
+<div class="s"><button id="Kb31" style="height:60px;"><div style="height:12px"></div></button><i id="Ki31">zz</i></div>
+<div class="s"><button id="Kb32" style="height:60px;"><div style="overflow:hidden">bb</div></button><i id="Ki32">zz</i></div>
+<div class="s"><button id="Kb33" style="height:60px;"><div style="overflow:hidden;height:30px"></div></button><i id="Ki33">zz</i></div>
+<div class="s"><button id="Kb34" style="height:60px;"><i style="float:left;width:10px;height:10px"></i></button><i id="Ki34">zz</i></div>
+<div class="s"><button id="Kb35" style="height:60px;"><div style="display:flex">bb</div></button><i id="Ki35">zz</i></div>
+<div class="s"><button id="Kb36" style="height:60px;"><div style="display:grid">bb</div></button><i id="Ki36">zz</i></div>
+<div class="s"><button id="Kb37" style="height:60px;"><div style="display:flex;height:9px"></div></button><i id="Ki37">zz</i></div>
+<div class="s"><button id="Kb38" style="height:60px;"><table style="display:inline-table" cellpadding=0><tr><td>A</table></button><i id="Ki38">zz</i></div>
+<div class="s"><button id="Kb39" style="height:60px;"><div>aa</div><table cellpadding=0><tr><td>A</table></button><i id="Ki39">zz</i></div>
+<div class="s"><button id="Kb40" style="height:60px;"><table cellpadding=0><tr><td>A</table><div>aa</div></button><i id="Ki40">zz</i></div>
+<div class="s"><button id="Kb41" style="height:60px;"><img style="display:block;width:20px;height:20px"></button><i id="Ki41">zz</i></div>
+<div class="s"><button id="Kb42" style="height:60px;"><img style="width:20px;height:20px"></button><i id="Ki42">zz</i></div>
+<div class="s"><button id="Kb43" style="height:60px;"><ul><li></ul></button><i id="Ki43">zz</i></div>
+<div class="s"><button id="Kb44" style="height:60px;"><div style="position:absolute">x</div></button><i id="Ki44">zz</i></div>
+<div class="s"><button id="Kb45" style="height:60px;"><textarea style="display:block;width:30px;height:20px"></textarea></button><i id="Ki45">zz</i></div>
+<div class="s"><button id="Kb46" style="height:60px;"><input style="display:block;width:30px"></button><i id="Ki46">zz</i></div>
+<div class="s"><button id="Kb47" style="height:60px;"><div style="display:inline-block;height:14px;width:5px"></div></button><i id="Ki47">zz</i></div>
+<div class="s"><button id="Kb48" style="height:60px;"><br></button><i id="Ki48">zz</i></div>
+<div class="s"><button id="Kb49" style="height:60px;"><span></span></button><i id="Ki49">zz</i></div>
+<div class="s"><button id="Kb50" style="height:60px;"><div><table cellpadding=0><tr><td>A</table></div></button><i id="Ki50">zz</i></div>
+<div class="s"><button id="Kb52" style="height:60px;"><fieldset>x</fieldset></button><i id="Ki52">zz</i></div>
+<div class="s"><button id="Kb53" style="height:60px;"><hr></button><i id="Ki53">zz</i></div>
+<div class="s"><button id="Kb54" style="height:60px;"><div style="display:table">x</div></button><i id="Ki54">zz</i></div>
+<div class="s"><button id="Kb55" style="height:60px;"><div style="display:table;margin-bottom:5px">x</div></button><i id="Ki55">zz</i></div>
+<div class="s"><button id="Kb56" style="height:60px;"><div style="height:12px;margin-bottom:7px"></div></button><i id="Ki56">zz</i></div>
+<div class="s"><button id="Kb57" style="padding:4px 6px 9px;"><table cellpadding=0 cellspacing=0><tr><td>A</table></button><i id="Ki57">zz</i></div>
+<div class="s"><button id="Kb58" style="padding:4px 6px 9px;"><table></table></button><i id="Ki58">zz</i></div>
+<div class="s"><button id="Kb59" style="padding:4px 6px 9px;"><div style="height:12px"></div></button><i id="Ki59">zz</i></div>
+<div class="s"><button id="Kb60" style="padding:4px 6px 9px;"><div style="overflow:hidden">bb</div></button><i id="Ki60">zz</i></div>
+<div class="s"><button id="Kb61" style="padding:4px 6px 9px;"><div style="overflow:hidden;height:30px"></div></button><i id="Ki61">zz</i></div>
+<div class="s"><button id="Kb62" style="padding:4px 6px 9px;"><i style="float:left;width:10px;height:10px"></i></button><i id="Ki62">zz</i></div>
+<div class="s"><button id="Kb63" style="padding:4px 6px 9px;"><div style="display:flex">bb</div></button><i id="Ki63">zz</i></div>
+<div class="s"><button id="Kb64" style="padding:4px 6px 9px;"><div style="display:grid">bb</div></button><i id="Ki64">zz</i></div>
+<div class="s"><button id="Kb65" style="padding:4px 6px 9px;"><div style="display:flex;height:9px"></div></button><i id="Ki65">zz</i></div>
+<div class="s"><button id="Kb66" style="padding:4px 6px 9px;"><table style="display:inline-table" cellpadding=0><tr><td>A</table></button><i id="Ki66">zz</i></div>
+<div class="s"><button id="Kb67" style="padding:4px 6px 9px;"><div>aa</div><table cellpadding=0><tr><td>A</table></button><i id="Ki67">zz</i></div>
+<div class="s"><button id="Kb68" style="padding:4px 6px 9px;"><table cellpadding=0><tr><td>A</table><div>aa</div></button><i id="Ki68">zz</i></div>
+<div class="s"><button id="Kb69" style="padding:4px 6px 9px;"><img style="display:block;width:20px;height:20px"></button><i id="Ki69">zz</i></div>
+<div class="s"><button id="Kb70" style="padding:4px 6px 9px;"><img style="width:20px;height:20px"></button><i id="Ki70">zz</i></div>
+<div class="s"><button id="Kb71" style="padding:4px 6px 9px;"><ul><li></ul></button><i id="Ki71">zz</i></div>
+<div class="s"><button id="Kb72" style="padding:4px 6px 9px;"><div style="position:absolute">x</div></button><i id="Ki72">zz</i></div>
+<div class="s"><button id="Kb73" style="padding:4px 6px 9px;"><textarea style="display:block;width:30px;height:20px"></textarea></button><i id="Ki73">zz</i></div>
+<div class="s"><button id="Kb74" style="padding:4px 6px 9px;"><input style="display:block;width:30px"></button><i id="Ki74">zz</i></div>
+<div class="s"><button id="Kb75" style="padding:4px 6px 9px;"><div style="display:inline-block;height:14px;width:5px"></div></button><i id="Ki75">zz</i></div>
+<div class="s"><button id="Kb76" style="padding:4px 6px 9px;"><br></button><i id="Ki76">zz</i></div>
+<div class="s"><button id="Kb77" style="padding:4px 6px 9px;"><span></span></button><i id="Ki77">zz</i></div>
+<div class="s"><button id="Kb78" style="padding:4px 6px 9px;"><div><table cellpadding=0><tr><td>A</table></div></button><i id="Ki78">zz</i></div>
+<div class="s"><button id="Kb80" style="padding:4px 6px 9px;"><fieldset>x</fieldset></button><i id="Ki80">zz</i></div>
+<div class="s"><button id="Kb81" style="padding:4px 6px 9px;"><hr></button><i id="Ki81">zz</i></div>
+<div class="s"><button id="Kb82" style="padding:4px 6px 9px;"><div style="display:table">x</div></button><i id="Ki82">zz</i></div>
+<div class="s"><button id="Kb83" style="padding:4px 6px 9px;"><div style="display:table;margin-bottom:5px">x</div></button><i id="Ki83">zz</i></div>
+<div class="s"><button id="Kb84" style="padding:4px 6px 9px;"><div style="height:12px;margin-bottom:7px"></div></button><i id="Ki84">zz</i></div>
+<div class="s"><button id="Kb85" style="overflow:hidden;"><table cellpadding=0 cellspacing=0><tr><td>A</table></button><i id="Ki85">zz</i></div>
+<div class="s"><button id="Kb86" style="overflow:hidden;"><table></table></button><i id="Ki86">zz</i></div>
+<div class="s"><button id="Kb87" style="overflow:hidden;"><div style="height:12px"></div></button><i id="Ki87">zz</i></div>
+<div class="s"><button id="Kb88" style="overflow:hidden;"><div style="overflow:hidden">bb</div></button><i id="Ki88">zz</i></div>
+<div class="s"><button id="Kb89" style="overflow:hidden;"><div style="overflow:hidden;height:30px"></div></button><i id="Ki89">zz</i></div>
+<div class="s"><button id="Kb90" style="overflow:hidden;"><i style="float:left;width:10px;height:10px"></i></button><i id="Ki90">zz</i></div>
+<div class="s"><button id="Kb91" style="overflow:hidden;"><div style="display:flex">bb</div></button><i id="Ki91">zz</i></div>
+<div class="s"><button id="Kb92" style="overflow:hidden;"><div style="display:grid">bb</div></button><i id="Ki92">zz</i></div>
+<div class="s"><button id="Kb93" style="overflow:hidden;"><div style="display:flex;height:9px"></div></button><i id="Ki93">zz</i></div>
+<div class="s"><button id="Kb94" style="overflow:hidden;"><table style="display:inline-table" cellpadding=0><tr><td>A</table></button><i id="Ki94">zz</i></div>
+<div class="s"><button id="Kb95" style="overflow:hidden;"><div>aa</div><table cellpadding=0><tr><td>A</table></button><i id="Ki95">zz</i></div>
+<div class="s"><button id="Kb96" style="overflow:hidden;"><table cellpadding=0><tr><td>A</table><div>aa</div></button><i id="Ki96">zz</i></div>
+<div class="s"><button id="Kb97" style="overflow:hidden;"><img style="display:block;width:20px;height:20px"></button><i id="Ki97">zz</i></div>
+<div class="s"><button id="Kb98" style="overflow:hidden;"><img style="width:20px;height:20px"></button><i id="Ki98">zz</i></div>
+<div class="s"><button id="Kb99" style="overflow:hidden;"><ul><li></ul></button><i id="Ki99">zz</i></div>
+<div class="s"><button id="Kb100" style="overflow:hidden;"><div style="position:absolute">x</div></button><i id="Ki100">zz</i></div>
+<div class="s"><button id="Kb101" style="overflow:hidden;"><textarea style="display:block;width:30px;height:20px"></textarea></button><i id="Ki101">zz</i></div>
+<div class="s"><button id="Kb102" style="overflow:hidden;"><input style="display:block;width:30px"></button><i id="Ki102">zz</i></div>
+<div class="s"><button id="Kb103" style="overflow:hidden;"><div style="display:inline-block;height:14px;width:5px"></div></button><i id="Ki103">zz</i></div>
+<div class="s"><button id="Kb104" style="overflow:hidden;"><br></button><i id="Ki104">zz</i></div>
+<div class="s"><button id="Kb105" style="overflow:hidden;"><span></span></button><i id="Ki105">zz</i></div>
+<div class="s"><button id="Kb106" style="overflow:hidden;"><div><table cellpadding=0><tr><td>A</table></div></button><i id="Ki106">zz</i></div>
+<div class="s"><button id="Kb108" style="overflow:hidden;"><fieldset>x</fieldset></button><i id="Ki108">zz</i></div>
+<div class="s"><button id="Kb109" style="overflow:hidden;"><hr></button><i id="Ki109">zz</i></div>
+<div class="s"><button id="Kb110" style="overflow:hidden;"><div style="display:table">x</div></button><i id="Ki110">zz</i></div>
+<div class="s"><button id="Kb111" style="overflow:hidden;"><div style="display:table;margin-bottom:5px">x</div></button><i id="Ki111">zz</i></div>
+<div class="s"><button id="Kb112" style="overflow:hidden;"><div style="height:12px;margin-bottom:7px"></div></button><i id="Ki112">zz</i></div>
+</section>
+<!-- text areas, list boxes and other controls that are blocks, in inline-blocks and in buttons -->
+<section class="p3">
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb1"><textarea style="display:block;width:30px;height:20px"></textarea></div><i id="Li1">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb2"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div><i id="Li2">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb3"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea><div style="height:5px"></div></div><i id="Li3">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb4"><textarea style="display:block;width:60px;height:30px">ab cd</textarea></div><i id="Li4">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb5"><select multiple size=2 style="display:block;margin-bottom:6px"><option>a<option>b</select></div><i id="Li5">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb7"><div>x</div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div><i id="Li7">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb8"><div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div></div><i id="Li8">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb9"><input type=checkbox style="display:block;margin:0 0 6px"></div><i id="Li9">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb10"><input type=range style="display:block;margin:0 0 6px"></div><i id="Li10">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb11"><progress style="display:block;margin:0 0 6px"></progress></div><i id="Li11">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb12"><meter style="display:block;margin:0 0 6px"></meter></div><i id="Li12">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb13"><img style="display:block;width:20px;height:20px;margin-bottom:6px"></div><i id="Li13">zz</i></div>
+<div class="s"><div style="display:inline-block;padding:0 0 8px" id="Lb14"><input type=color style="display:block;margin:0 0 6px"></div><i id="Li14">zz</i></div>
+<div class="s"><button id="Lb15" style="height:80px"><textarea style="display:block;width:30px;height:20px"></textarea></button><i id="Li15">zz</i></div>
+<div class="s"><button id="Lb16" style="height:80px"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></button><i id="Li16">zz</i></div>
+<div class="s"><button id="Lb17" style="height:80px"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea><div style="height:5px"></div></button><i id="Li17">zz</i></div>
+<div class="s"><button id="Lb18" style="height:80px"><textarea style="display:block;width:60px;height:30px">ab cd</textarea></button><i id="Li18">zz</i></div>
+<div class="s"><button id="Lb19" style="height:80px"><select multiple size=2 style="display:block;margin-bottom:6px"><option>a<option>b</select></button><i id="Li19">zz</i></div>
+<div class="s"><button id="Lb21" style="height:80px"><div>x</div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></button><i id="Li21">zz</i></div>
+<div class="s"><button id="Lb22" style="height:80px"><div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div></button><i id="Li22">zz</i></div>
+<div class="s"><button id="Lb23" style="height:80px"><input type=checkbox style="display:block;margin:0 0 6px"></button><i id="Li23">zz</i></div>
+<div class="s"><button id="Lb24" style="height:80px"><input type=range style="display:block;margin:0 0 6px"></button><i id="Li24">zz</i></div>
+<div class="s"><button id="Lb25" style="height:80px"><progress style="display:block;margin:0 0 6px"></progress></button><i id="Li25">zz</i></div>
+<div class="s"><button id="Lb26" style="height:80px"><meter style="display:block;margin:0 0 6px"></meter></button><i id="Li26">zz</i></div>
+<div class="s"><button id="Lb27" style="height:80px"><img style="display:block;width:20px;height:20px;margin-bottom:6px"></button><i id="Li27">zz</i></div>
+<div class="s"><button id="Lb28" style="height:80px"><input type=color style="display:block;margin:0 0 6px"></button><i id="Li28">zz</i></div>
+<div class="s"><button id="Lb29"><textarea style="display:block;width:30px;height:20px"></textarea></button><i id="Li29">zz</i></div>
+<div class="s"><button id="Lb30"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></button><i id="Li30">zz</i></div>
+<div class="s"><button id="Lb31"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea><div style="height:5px"></div></button><i id="Li31">zz</i></div>
+<div class="s"><button id="Lb32"><textarea style="display:block;width:60px;height:30px">ab cd</textarea></button><i id="Li32">zz</i></div>
+<div class="s"><button id="Lb33"><select multiple size=2 style="display:block;margin-bottom:6px"><option>a<option>b</select></button><i id="Li33">zz</i></div>
+<div class="s"><button id="Lb35"><div>x</div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></button><i id="Li35">zz</i></div>
+<div class="s"><button id="Lb36"><div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div></button><i id="Li36">zz</i></div>
+<div class="s"><button id="Lb37"><input type=checkbox style="display:block;margin:0 0 6px"></button><i id="Li37">zz</i></div>
+<div class="s"><button id="Lb38"><input type=range style="display:block;margin:0 0 6px"></button><i id="Li38">zz</i></div>
+<div class="s"><button id="Lb39"><progress style="display:block;margin:0 0 6px"></progress></button><i id="Li39">zz</i></div>
+<div class="s"><button id="Lb40"><meter style="display:block;margin:0 0 6px"></meter></button><i id="Li40">zz</i></div>
+<div class="s"><button id="Lb41"><img style="display:block;width:20px;height:20px;margin-bottom:6px"></button><i id="Li41">zz</i></div>
+<div class="s"><button id="Lb42"><input type=color style="display:block;margin:0 0 6px"></button><i id="Li42">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb43"><textarea style="display:block;width:30px;height:20px"></textarea></div><i id="Li43">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb44"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div><i id="Li44">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb45"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea><div style="height:5px"></div></div><i id="Li45">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb46"><textarea style="display:block;width:60px;height:30px">ab cd</textarea></div><i id="Li46">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb47"><select multiple size=2 style="display:block;margin-bottom:6px"><option>a<option>b</select></div><i id="Li47">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb49"><div>x</div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div><i id="Li49">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb50"><div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div></div><i id="Li50">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb51"><input type=checkbox style="display:block;margin:0 0 6px"></div><i id="Li51">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb52"><input type=range style="display:block;margin:0 0 6px"></div><i id="Li52">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb53"><progress style="display:block;margin:0 0 6px"></progress></div><i id="Li53">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb54"><meter style="display:block;margin:0 0 6px"></meter></div><i id="Li54">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb55"><img style="display:block;width:20px;height:20px;margin-bottom:6px"></div><i id="Li55">zz</i></div>
+<div class="s"><div style="display:inline-block;overflow:hidden;padding:0 0 8px" id="Lb56"><input type=color style="display:block;margin:0 0 6px"></div><i id="Li56">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb57"><textarea style="display:block;width:30px;height:20px"></textarea></div><i id="Li57">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb58"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div><i id="Li58">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb59"><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea><div style="height:5px"></div></div><i id="Li59">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb60"><textarea style="display:block;width:60px;height:30px">ab cd</textarea></div><i id="Li60">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb61"><select multiple size=2 style="display:block;margin-bottom:6px"><option>a<option>b</select></div><i id="Li61">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb63"><div>x</div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div><i id="Li63">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb64"><div><textarea style="display:block;width:30px;height:20px;margin-bottom:6px"></textarea></div></div><i id="Li64">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb65"><input type=checkbox style="display:block;margin:0 0 6px"></div><i id="Li65">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb66"><input type=range style="display:block;margin:0 0 6px"></div><i id="Li66">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb67"><progress style="display:block;margin:0 0 6px"></progress></div><i id="Li67">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb68"><meter style="display:block;margin:0 0 6px"></meter></div><i id="Li68">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb69"><img style="display:block;width:20px;height:20px;margin-bottom:6px"></div><i id="Li69">zz</i></div>
+<div class="s"><div style="display:inline-block;height:60px" id="Lb70"><input type=color style="display:block;margin:0 0 6px"></div><i id="Li70">zz</i></div>
 </section>
 </body></html>
