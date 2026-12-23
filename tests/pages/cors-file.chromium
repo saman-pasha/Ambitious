@@ -1,0 +1,62 @@
+Access to fetch at 'http://127.0.0.1:PORTB/r/none' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+Failed to load resource: net::ERR_FAILED
+none: TypeError: Failed to fetch
+star: cors 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTB/r/star?h=Access-Control-Allow-Origin%3A%20* [content-type=text/plain] "body of /r/star"
+null: cors 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTB/r/null?h=Access-Control-Allow-Origin%3A%20null&h=Access-Control-Allow-Credentials%3A%20true [content-type=text/plain] "body of /r/null"
+PUT: cors 200 "OK" ok=true redirected=false url=http://127.0.0.1:PORTB/r/put?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20null&ph=Access-Control-Allow-Methods%3A%20PUT [content-type=text/plain] "body of /r/put"
+Fetch API cannot load file://DIR/cors-lib.js. URL scheme "file" is not supported.
+file: TypeError: Failed to fetch
+Failed to load resource: net::ERR_UNSAFE_REDIRECT
+redirect to file: TypeError: Failed to fetch
+Fetch API cannot load http://127.0.0.1:PORTB/r/so?h=Access-Control-Allow-Origin%3A%20*. Request mode is "same-origin" but the URL's origin is not same as the request origin null.
+same-origin: TypeError: Failed to fetch
+no-cors: opaque 0 "" ok=false redirected=false url= [] ""
+Fetch API cannot load file://DIR/cors-lib.js. URL scheme "file" is not supported.
+no-cors file: TypeError: Failed to fetch
+Fetch API cannot load file://DIR/cors-lib.js. Request mode is "same-origin" but the URL's origin is not same as the request origin null.
+same-origin file: TypeError: Failed to fetch
+data: basic 200 "OK" ok=true redirected=false url=data:text/plain,hi%20there [content-type=text/plain] "hi there"
+data base64: basic 200 "OK" ok=true redirected=false url=data:text/html;charset=utf-8;base64,aGk= [content-type=text/html;charset=utf-8] "hi"
+Fetch API cannot load blob:nothing. URL scheme "blob" is not supported.
+blob: TypeError: Failed to fetch
+Fetch API cannot load about:blank. URL scheme "about" is not supported.
+about: TypeError: Failed to fetch
+Fetch API cannot load ftp://127.0.0.1/x. URL scheme "ftp" is not supported.
+ftp: TypeError: Failed to fetch
+Failed to load resource: net::ERR_UNSAFE_PORT
+unsafe port: TypeError: Failed to fetch
+Access to XMLHttpRequest at 'http://127.0.0.1:PORTB/r/none' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+none: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+star: loadstart,progress,load,loadend status=200 "OK" url=http://127.0.0.1:PORTB/r/star?h=Access-Control-Allow-Origin%3A%20* "body of /r/star" [content-type: text/plain; ]
+Access to XMLHttpRequest at 'file://DIR/cors-lib.js' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+file: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+Access to XMLHttpRequest at 'foo:bar' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+foo: loadstart,error,loadend status=0 "" url= "" []
+Failed to load resource: net::ERR_FAILED
+post data: loadstart,progress,load,loadend status=200 "OK" url=data:text/plain,hi "hi" [content-type: text/plain; ]
+Access to XMLHttpRequest at 'file://DIR/cors-lib.js' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+Failed to load resource: net::ERR_FAILED
+sync threw NetworkError: Failed to execute 'send' on 'XMLHttpRequest': Failed to load 'HERE/cors-lib.js'.
+ran true
+script {"type":"module","src":"http://127.0.0.1:PORTB/r/m1?t=text%2Fjavascript&b=console.log(%22ran%22%2C%20import.meta.url.length%20%3E%209)&h=Access-Control-Allow-Origin%3A%20*"} load
+a file ran
+script {"src":"HERE/cors-file.js"} load
+Access to script at 'file://DIR/cors-file.js' from origin 'null' has been blocked by CORS policy: Cross origin requests are only supported for protocol schemes: chrome, chrome-untrusted, data, http, https.
+Failed to load resource: net::ERR_FAILED
+script {"src":"HERE/cors-file.js","crossorigin":""} error
+Failed to load resource: net::ERR_FILE_NOT_FOUND
+script {"src":"HERE/none.js"} error
+done
+-- requests
+B GET /r/m1?t=text%2Fjavascript&b=console.log(%22ran%22%2C%20import.meta.url.length%20%3E%209)&h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: null | sec-fetch-dest: script | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B GET /r/nc | accept: */* | sec-fetch-dest: empty | sec-fetch-mode: no-cors | sec-fetch-site: cross-site
+B GET /r/none | accept: */* | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B GET /r/none | accept: */* | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B GET /r/null?h=Access-Control-Allow-Origin%3A%20null&h=Access-Control-Allow-Credentials%3A%20true | accept: */* | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B GET /r/rf?s=302&h=Access-Control-Allow-Origin%3A%20*&to=file%3A%2F%2F%2Fetc%2Fhostname | accept: */* | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B GET /r/star?h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B GET /r/star?h=Access-Control-Allow-Origin%3A%20* | accept: */* | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B OPTIONS /r/put?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20null&ph=Access-Control-Allow-Methods%3A%20PUT | accept: */* | access-control-request-method: PUT | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site
+B PUT /r/put?h=Access-Control-Allow-Origin%3A%20*&ph=Access-Control-Allow-Origin%3A%20null&ph=Access-Control-Allow-Methods%3A%20PUT | accept: */* | origin: null | sec-fetch-dest: empty | sec-fetch-mode: cors | sec-fetch-site: cross-site

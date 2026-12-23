@@ -59,7 +59,21 @@
    `*', a domain with its subdomains (a leading `.' or `*.' changes nothing), an
    address or a CIDR block for an address, each with an optional port. A proxy
    that will not open a tunnel is proxy_refused, with its status line. Every fetch
-   that fails has its reason in words.
+   that fails has its reason in words. A port Chromium asks nothing of (the mail's, the
+   name servers') is unsafe_port; a response's head past 256 KB is headers_too_large.
+
+   Another origin's resources (Fetch's main fetch, as Chromium's network service has it): a
+   request has its mode, its credentials mode, its redirect and its cache mode (ask.h). One
+   in CORS mode to another origin than its page's sends its Origin, and its server must give
+   the page leave (src/net/cors.c) at every hop, or the resource is cors_refused with the
+   reason in Chromium's words; one whose method or headers no form could send is asked about
+   first, by an OPTIONS request of the loader's own (a preflight), at each hop that needs it.
+   A hop from another origin to a third makes the request's origin null. Cookies go, and are
+   taken, as the credentials mode says: with same_origin while no hop has left the page's
+   origin. A redirect goes to an http: or https: URL alone, never to a file: or a data: one,
+   and in CORS mode to no other origin's URL with a name or a password in it; to another
+   origin a request's Authorization is dropped, and turned into a GET its body's headers. The
+   Referer once cut to the origin stays cut, and Sec-Fetch-Site is the farthest hop's.
 
    What a page asks for: <link rel=stylesheet href>, <img src>, <script src>
    (fetched, never run), an SVG <image href> (or xlink:href), each URL fetched once,
@@ -127,6 +141,8 @@
 
 amb_interface(dom);
 amb_implementation(net);
+#include "ask.h"
+#include "cors.h"
 
 /* glibc's struct addrinfo: <netdb.h> declares it only under a feature macro that
    cicilang's reading of the system headers does not set (toolchain/REPORT.md,
@@ -222,6 +238,8 @@ void SSL_set_shutdown(SSL *ssl, int mode);
 #define NET_SSL_ERROR_ZERO_RETURN 6
 
 #define NET_MAX_BODY (32u << 20)
+/* a response's head, as Chromium caps it (its kMaxHeaderBufSize) */
+#define NET_MAX_HEAD (256u << 10)
 #define NET_MAX_REDIRECTS 5
 /* the system's store of certificate authorities, when SSL_CERT_FILE names none */
 #define NET_CA_FILE "/etc/ssl/certs/ca-certificates.crt"
@@ -243,6 +261,7 @@ typedef struct net_url {
 } net_url;
 
 static char net_lower(char c) { return c >= 'A' && c <= 'Z' ? (char)(c + 32) : c; }
+static int net_wsp(char c) { return c == ' ' || c == '\t'; }
 static int net_default_port(const char *s) {
     if (strcmp(s, "http") == 0 || strcmp(s, "ws") == 0) return 80;
     if (strcmp(s, "https") == 0 || strcmp(s, "wss") == 0) return 443;
@@ -336,6 +355,45 @@ int net_url_resolve_enc(const char *base, const char *ref, int enc, char *out, s
     net_url b, u;
     if (!net_parse_abs(base, &b) || !net_resolve_enc(&b, ref, enc, &u)) return 0;
     net_url_text(&u, out, cap);
+    return 1;
+}
+
+/* a data: URL serialized without its fragment, into out with a NUL at its end: megabytes of it
+   are carried whole, where any other URL past a net_url's 8,191 bytes is refused; 0 when the text
+   is no data: URL */
+static int net_data_text(const char *in, vector<char> *out) {
+    clear(*out);
+    while (*in && (unsigned char)*in <= ' ') in++;
+    if (strncasecmp(in, "data:", 5) != 0) return 0;
+    size_t n = strlen(in);
+    url_parts p;
+    resize(out, 3 * n + 16);
+    if (!url_parse(in, n, 0, 0, data(*out), len(*out), &p)) { clear(out); return 0; }
+    size_t end = p.fragment_start != URL_NONE ? p.fragment_start - 1 : p.len;
+    resize(out, end);
+    push(*out, 0);
+    return 1;
+}
+
+/* a reference of any length resolved against a base, serialized without its fragment and its
+   credentials: a data: URL's megabytes whole, and one too long for a fetch whole too, for the
+   loader to refuse. 0 when it is no URL (declared by the units that call it) */
+int net_url_whole(const char *base, const char *ref, size_t n, int enc, vector<char> *out);
+int net_url_whole(const char *base, const char *ref, size_t n, int enc, vector<char> *out) {
+    vector<char> t;
+    url_parts p;
+    size_t bn = strlen(base);
+    clear(*out);
+    resize(t, 3 * n + bn + 64);
+    int ok = bn ? url_parse_enc(ref, n, base, bn, enc, data(t), len(t), &p) : url_parse_enc(ref, n, 0, 0, enc, data(t), len(t), &p);
+    if (!ok) return 0;
+    size_t end = p.fragment_start != URL_NONE ? p.fragment_start - 1 : p.len, from = 0;
+    if (p.host_kind != URL_HOST_NULL) {
+        append_range(out, data(t), p.scheme_end);
+        append_range(out, "://", 3);
+        from = p.host_start;
+    }
+    append_range(out, data(t) + from, end - from);
     return 1;
 }
 
@@ -733,17 +791,16 @@ static net_outcome net_get_file(const net_url *u, vector<char> *body, char *type
 }
 
 /* a data: URL's body (Fetch's data: URL processor): the URL serialized without its
-   fragment, past "data:" -- its path and its query */
-static net_outcome net_get_data(const net_url *u, vector<char> *body, char *type, size_t tcap, char *why, size_t wcap) {
-    uint32_t end = u->p.fragment_start != URL_NONE ? u->p.fragment_start - 1 : u->p.len;
-    const char *s = u->href + u->p.scheme_end + 1;
-    size_t n = end - u->p.scheme_end - 1, comma = 0;
+   fragment (net_data_text), un bytes of it, past "data:" -- its path and its query */
+static net_outcome net_get_data(const char *url, size_t un, vector<char> *body, char *type, size_t tcap, char *why, size_t wcap) {
+    const char *s = url + 5;
+    size_t n = un - 5, comma = 0;
     while (comma < n && s[comma] != ',') comma++;
     if (comma >= n) { snprintf(why, wcap, "a data: URL without its comma"); return NET_OUTCOME_MALFORMED; }
     int b64 = comma >= 7 && strncmp(s + comma - 7, ";base64", 7) == 0;
     size_t tn = b64 ? comma - 7 : comma;
-    if (tn == 0) snprintf(type, tcap, "text/plain");
-    else snprintf(type, tcap, "%.*s", (int)tn, s);
+    if (tn == 0) snprintf(type, tcap, "text/plain;charset=US-ASCII");
+    else snprintf(type, tcap, "%s%.*s", s[0] == ';' ? "text/plain" : "", (int)tn, s);
     vector<char> raw;
     net_percent_decode(s + comma + 1, n - comma - 1, &raw);
     if (b64) net_base64_decode(data(raw), len(raw), body);
@@ -818,6 +875,20 @@ static int net_status_of(const char *p, size_t n) {
     if (n < 12 || memcmp(p, "HTTP/1.", 7) != 0 || p[8] != ' ') return -1;
     for (int i = 9; i < 12; i++) if (p[i] < '0' || p[i] > '9') return -1;
     return (p[9] - '0') * 100 + (p[10] - '0') * 10 + (p[11] - '0');
+}
+
+/* the status of a kept head, its first line of any version ("HTTP/2 200"), or -1 */
+static int net_status_kept(const char *p, size_t n) {
+    size_t i = 5;
+    if (n < 10 || memcmp(p, "HTTP/", 5) != 0) return -1;
+    while (i < n && p[i] != ' ' && p[i] != '\n') i++;
+    if (i + 4 > n || p[i] != ' ') return -1;
+    int st = 0;
+    for (size_t k = i + 1; k < i + 4; k++) {
+        if (p[k] < '0' || p[k] > '9') return -1;
+        st = st * 10 + (p[k] - '0');
+    }
+    return st;
 }
 
 /* a header's value, its name matched without case, from the response head */
@@ -931,7 +1002,19 @@ static net_outcome net_parse_response(const char *p, size_t n, int *status, vect
     int st = net_status_of(p + a, end - a);
     if (st < 0) { snprintf(why, cap, "the response has no HTTP/1.x status line"); return NET_OUTCOME_MALFORMED; }
     *status = st;
-    append_range(head, p + a, end - a);
+    /* a line that begins with white space goes on with the one before (RFC 9112 5.2), joined to
+       it by a space */
+    for (size_t i = a, q; i < end; i = q) {
+        q = i;
+        while (q < end && p[q] != '\n') q++;
+        if (q < end) q++;
+        if (i > a && net_wsp(p[i])) {
+            while (len(*head) && ((*head)[len(*head) - 1] == '\n' || (*head)[len(*head) - 1] == '\r')) resize(head, len(*head) - 1);
+            push(head, ' ');
+            while (i < q && net_wsp(p[i])) i++;
+        }
+        append_range(head, p + i, q - i);
+    }
     size_t le = a + 12;
     while (le < end && p[le] != '\r' && p[le] != '\n') le++;
     size_t ra = a + 12;
@@ -1139,8 +1222,6 @@ static int net_ci_prefix(const char *s, size_t n, const char *p) {
     return 1;
 }
 static int net_ci_is(const char *s, size_t n, const char *w) { return strlen(w) == n && net_ci_prefix(s, n, w); }
-
-static int net_wsp(char c) { return c == ' ' || c == '\t'; }
 
 /* the cookie's text field as a C string */
 static void net_span_text(const net_loader *l, amb_span sp, char *out, size_t cap) {
@@ -1522,9 +1603,6 @@ net_status net_keep(net_loader *l, const char *jar, size_t jar_len, const char *
 
 /* ---- the HTTP cache (RFC 9111): an entry a file in the cache's directory ---- */
 
-/* the fields an entry keeps of its response's head, and that a 304 updates */
-static const char *const net_cache_fields[] = { "content-type", "cache-control", "expires", "date", "last-modified", "etag", "age" };
-
 /* every value a head has for a field, joined by ", " as a list's are */
 static int net_header_all(const char *head, size_t hn, const char *name, char *out, size_t cap) {
     size_t nl = strlen(name), i = 0, k = 0;
@@ -1640,7 +1718,53 @@ static int net_cache_path(const net_loader *l, const char *url, char *out, size_
     return 1;
 }
 
-/* an entry read: its status, when it was got, its head (a field a line) and its
+/* the header lines an entry does not keep, as Chromium's cache does not: the connection's own,
+   cookies, an authentication's challenge, a range's, HSTS's; and those a 304 does not change of
+   the response it revalidates */
+static int net_has_line(const char *s, size_t n, const char *name);
+static int net_named_in(const char *s, size_t n, const char *const *names, int count) {
+    for (int k = 0; k < count; k++) if (net_ci_is(s, n, names[k])) return 1;
+    return 0;
+}
+static const char *const net_cache_drops[13] = { "connection", "proxy-connection", "keep-alive", "trailer", "transfer-encoding", "upgrade", "set-cookie",
+                                                 "set-cookie2", "www-authenticate", "proxy-authenticate", "accept-ranges", "content-range",
+                                                 "strict-transport-security" };
+static const char *const net_cache_stays[11] = { "te", "proxy-authorization", "content-location", "content-md5", "etag", "content-encoding",
+                                                 "content-type", "content-length", "x-frame-options", "x-xss-protection", "x-content-type-options" };
+
+/* the head an entry keeps, a status line and header lines each ending in CRLF, and a blank line:
+   the response's; or a stored one's (under) with a 304's (head) over it, each field the 304 has
+   and may change in place of the stored one's */
+static void net_head_keep(const char *head, size_t hn, const char *under, size_t un, vector<char> *out) {
+    const char *first = un ? under : head;
+    size_t fn = un ? un : hn, e = 0, at = 0, a, an, v, vn;
+    while (e < fn && first[e] != '\n' && first[e] != '\r') e++;
+    append_range(out, first, e);
+    append_range(out, "\r\n", 2);
+    while (cors_line_next(head, hn, &at, &a, &an, &v, &vn)) {
+        if (net_named_in(head + a, an, net_cache_drops, 13) || (un && net_named_in(head + a, an, net_cache_stays, 11))) continue;
+        append_range(out, head + a, an);
+        append_range(out, ": ", 2);
+        append_range(out, head + v, vn);
+        append_range(out, "\r\n", 2);
+    }
+    at = 0;
+    while (un && cors_line_next(under, un, &at, &a, &an, &v, &vn)) {
+        char name[64];
+        if (net_named_in(under + a, an, net_cache_drops, 13)) continue;
+        size_t k = 0;
+        for (; k < an && k < 63; k++) name[k] = net_lower(under[a + k]);
+        name[k] = 0;
+        if (an < 64 && !net_named_in(under + a, an, net_cache_stays, 11) && net_has_line(head, hn, name)) continue;
+        append_range(out, under + a, an);
+        append_range(out, ": ", 2);
+        append_range(out, under + v, vn);
+        append_range(out, "\r\n", 2);
+    }
+    append_range(out, "\r\n", 2);
+}
+
+/* an entry read: its status, when it was got, its response's head (net_head_keep's) and its
    body; 0 when there is none for the URL */
 static int net_cache_read(const char *path, const char *url, int *status, int64_t *rtime, vector<char> *head, vector<char> *body) {
     vector<char> all;
@@ -1652,28 +1776,26 @@ static int net_cache_read(const char *path, const char *url, int *status, int64_
         size_t k;
         while ((k = fread(buf, 1, sizeof buf, f)) > 0) {
             append_range(all, buf, k);
-            if (len(all) > NET_MAX_BODY + 65536) return 0;
+            if (len(all) > NET_MAX_BODY + NET_MAX_HEAD + 65536) return 0;
         }
     }
     size_t n = len(all);
     const char *p = data(all);
-    size_t end = net_head_end(p, n, 0);
-    if (!end || n < 18 || memcmp(p, "AMBITIOUS-CACHE 1\n", 18) != 0) return 0;
+    size_t mid = net_head_end(p, n, 0), end = mid ? net_head_end(p, n, mid) : 0;
+    if (!end || n < 18 || memcmp(p, "AMBITIOUS-CACHE 2\n", 18) != 0) return 0;
     char u[8192], v[64];
-    if (!net_header(p, end, "url", u, sizeof u) || strcmp(u, url) != 0) return 0;
-    if (!net_header(p, end, "status", v, sizeof v)) return 0;
-    *status = atoi(v);
-    if (!net_header(p, end, "response-time", v, sizeof v)) return 0;
+    if (!net_header(p, mid, "url", u, sizeof u) || strcmp(u, url) != 0) return 0;
+    if (!net_header(p, mid, "response-time", v, sizeof v)) return 0;
     *rtime = atoll(v);
-    append_range(head, p, end);
+    *status = net_status_kept(p + mid, end - mid);
+    if (*status < 0) return 0;
+    append_range(head, p + mid, end - mid);
     append_range(body, p + end, n - end);
     return 1;
 }
 
-/* an entry written, through a new file renamed over the old: the kept fields of
-   the head first, else of the head under it (a 304's over the stored response's) */
-static void net_cache_write(const char *path, const char *url, int status, int64_t rtime, const char *head, size_t hn, const char *under,
-                            size_t un, const char *body, size_t bn) {
+/* an entry written, through a new file renamed over the old: the head net_head_keep made, the body */
+static void net_cache_write(const char *path, const char *url, int64_t rtime, const char *head, size_t hn, const char *body, size_t bn) {
     char tmp[1300], dir[1200];
     snprintf(tmp, sizeof tmp, "%s.new", path);
     snprintf(dir, sizeof dir, "%s", path);
@@ -1693,13 +1815,8 @@ static void net_cache_write(const char *path, const char *url, int status, int64
         umask(mask);
         if (!f) return;
         defer(f) { fclose(f); }
-        fprintf(f, "AMBITIOUS-CACHE 1\nurl: %s\nstatus: %d\nresponse-time: %lld\n", url, status, (long long)rtime);
-        for (size_t k = 0; k < sizeof net_cache_fields / sizeof net_cache_fields[0]; k++) {
-            char v[2048];
-            if (net_header_all(head, hn, net_cache_fields[k], v, sizeof v) || net_header_all(under, un, net_cache_fields[k], v, sizeof v))
-                fprintf(f, "%s: %s\n", net_cache_fields[k], v);
-        }
-        fputc('\n', f);
+        fprintf(f, "AMBITIOUS-CACHE 2\nurl: %s\nresponse-time: %lld\n\n", url, (long long)rtime);
+        fwrite(head, 1, hn, f);
         if (bn) fwrite(body, 1, bn, f);
     }
     rename(tmp, path);
@@ -2330,6 +2447,8 @@ static int net_has_line(const char *s, size_t n, const char *name) {
 /* a fetch's state, from its record made to its record filled: J_HOP, its next URL to be
    asked for; J_NET, an exchange of it on the way; J_DONE */
 enum { J_HOP, J_NET, J_DONE };
+/* a hop's preflight: none, or none yet; its answer awaited; passed */
+enum { PF_NONE, PF_SENT, PF_PASSED };
 /* an exchange's: waiting for a connection, carried by one, answered (or failed) */
 enum { X_WAIT, X_ON, X_DONE };
 
@@ -2342,7 +2461,8 @@ typedef struct net_job {
     int nav;                       /* a navigation: a document asked for at the top */
     int state, hop;
     net_url u;                     /* where it is now */
-    char meth[16];
+    size_t whole, whole_n;         /* a data: URL's text, in the arena: u is `data:,' then */
+    char meth[64];
     size_t sent, sent_n;           /* the request's body, in the arena */
     size_t hdrs, hdrs_n;           /* the caller's header lines, in the arena */
     uint32_t priority, incremental;   /* Chromium's priority for it: 0 (highest) to 4; RFC 9218's i */
@@ -2385,9 +2505,30 @@ typedef struct net_job {
     struct sockaddr_storage x_addr[8];
     socklen_t x_alen[8];
     int x_pooled, x_nopool, x_421;
-    /* asked in CORS mode (a crossorigin element); the dictionary it offered (Available-
-       Dictionary's value, its id, its SHA-256), and whether its response was kept as one */
-    int cors, dict, dict_kept;
+    /* how it is asked for (ask.h), and by whom: its page's origin, serialized; the URL its
+       Referer is made from, in the arena, when that is not its page's */
+    net_ask ask;
+    char origin[600];
+    size_t refers, refers_n;
+    /* what its hops made of it: what it is to its page; whether one left an origin that is not
+       its page's (a CORS request's Origin is null then), or any (another's is); the farthest of
+       them from its page, as Sec-Fetch-Site says it; what is left of its Referer; the hop its
+       first Origin went with, or -1; whether cookies go with the present one */
+    net_tainting tainting;
+    int tainted, moved, site, cut, origin_at, creds;
+    /* its preflight: the present hop's sent, or passed; whether any was sent; and while one is on
+       its way the request's own method and body's length, and the names that wanted it */
+    int pf, preflighted;
+    char pf_meth[64];
+    size_t pf_sent_n, pf_names, pf_names_n;
+    /* what CORS said of it, whether of a preflight's answer, and what a refusal names, in the
+       arena; the response's head its record keeps, in the arena */
+    net_cors cors;
+    int cors_pre;
+    size_t cors_at, cors_n, head, head_n;
+    /* the dictionary it offered (Available-Dictionary's value, its id, its SHA-256), and whether
+       its response was kept as one */
+    int dict, dict_kept;
     char dict_sf[64], dict_id[1040], kept_sf[64], kept_match[2048], kept_id[1040];
     uint8_t dict_hash[32];
 } net_job;
@@ -3041,6 +3182,13 @@ static void net_h1_step(int i, vector<net_job> *jobs, vector<char> *arena, vecto
     }
     net_job *j = &(*jobs)[k];
     if (len(c->in)) j->x_got = 1;
+    size_t he = 0, ha = net_final_head((const char *)data(c->in), len(c->in), &he);
+    if ((ha ? he - (ha - 1) : len(c->in)) > NET_MAX_HEAD && (ha || !closed)) {
+        net_job_fail(j, NET_OUTCOME_HEADERS_TOO_LARGE, "the response's head passed 256 KB");
+        c->busy = -1;
+        net_conn_close(i);
+        return;
+    }
     int keep = 0;
     size_t end = net_h1_end((const char *)data(c->in), len(c->in), j->x_head_only, &keep);
     if (!end && !closed) {
@@ -3708,6 +3856,107 @@ static const char *const net_accepts[5] = { "text/html,application/xhtml+xml,app
                                             "text/css,*/*;q=0.1", "image/webp,image/apng,image/*,*/*;q=0.8", "*/*", "*/*" };
 static const char *const net_dests[5] = { "document", "style", "image", "script", "empty" };
 
+/* a request's line, its Host and its Connection (Proxy-Connection to an HTTP proxy), the
+   target its method and, through an HTTP proxy for an http: URL, its whole URL: into req, the
+   path's place in it and the target's end */
+static void net_request_begin(const net_job *j, vector<char> *req, size_t *path, size_t *target_end) {
+    const net_url *u = &j->u;
+    append_range(req, j->meth, strlen(j->meth));
+    push(req, ' ');
+    if (j->x_via && !j->x_https) {
+        char whole[340];
+        snprintf(whole, sizeof whole, "%s://%s", u->scheme, j->x_authority);
+        append_range(req, whole, strlen(whole));
+    }
+    *path = len(*req);
+    append_range(req, u->path, strlen(u->path));
+    if (u->has_query) {
+        push(req, '?');
+        append_range(req, u->query, strlen(u->query));
+    }
+    *target_end = len(*req);
+    append_range(req, " HTTP/1.1\r\n", 11);
+    net_line(req, "Host", j->x_authority);
+    if (j->x_via && !j->x_https) net_line(req, "Proxy-Connection", "keep-alive");
+    else net_line(req, "Connection", "keep-alive");
+}
+/* its end: a proxy's credentials, the blank line, the body; then the whole into the arena, its
+   places in the job (the whole; the lines after Connection's, HTTP/2's fields; the target, its
+   :path) */
+static void net_request_end(net_job *j, vector<char> *req, size_t lines, size_t path, size_t target_end, vector<char> *arena) {
+    if (j->x_via && !j->x_https && j->x_px.auth[0]) {
+        char pa[800];
+        snprintf(pa, sizeof pa, "Basic %s", j->x_px.auth);
+        net_line(req, "Proxy-Authorization", pa);
+    }
+    size_t lines_end = len(*req);
+    append_range(req, "\r\n", 2);
+    /* the body after the head, copied out of the arena first: appending grows it */
+    append_range(req, data(*arena) + j->sent, j->sent_n);
+    size_t base = len(*arena);
+    append_range(arena, data(*req), len(*req));
+    j->x_req = base;
+    j->x_req_n = len(*req);
+    j->x_lines = base + lines;
+    j->x_lines_n = lines_end - lines;
+    j->x_target = base + path;
+    j->x_target_n = target_end - path;
+}
+
+/* the Origin the job's request sends now, into out: 1, or 0 for none. One in CORS mode to
+   another origin sends it, and an element's or a module's to any (ASK_ORIGIN): null once a hop
+   left an origin that is not its page's. Another sends it when its method is not GET or HEAD:
+   null once a hop left any origin, and from a page over TLS to an http: URL (measured) */
+static int net_job_origin(const net_job *j, const net_url *page, char *out, size_t cap) {
+    int post = strcmp(j->meth, "GET") != 0 && strcmp(j->meth, "HEAD") != 0;
+    int cors = j->tainting == NET_TAINTING_CORS || (j->ask.mode == NET_MODE_CORS && (j->ask.flags & ASK_ORIGIN));
+    if (!cors && !post) return 0;
+    int hidden = cors ? j->tainted : j->moved || (page && strcmp(page->scheme, "https") == 0 && strcmp(j->u.scheme, "https") != 0);
+    if (hidden) snprintf(out, cap, "null");
+    else snprintf(out, cap, "%s", j->origin);
+    return 1;
+}
+
+/* the Referer of the job's request now (net_referrer's, of its page or of the URL it was given
+   for one), what an earlier hop cut from it cut still: to another origin all but the origin, to
+   an http: URL from a page over TLS all */
+enum { CUT_NONE, CUT_ORIGIN, CUT_ALL };
+static void net_job_referrer(net_job *j, const net_url *page, const vector<char> *arena, char *out, size_t cap) {
+    char a[600], b[600], text[8192];
+    net_url named;
+    out[0] = 0;
+    int given = 0;
+    if (j->refers_n) {
+        snprintf(text, sizeof text, "%.*s", (int)j->refers_n, data(*arena) + j->refers);
+        given = net_parse_abs(text, &named);
+    }
+    if (j->cut == CUT_ALL || (!given && !page)) return;
+    const net_url *from = page;
+    if (given) from = &named;
+    net_referrer(&j->u, from, out, cap);
+    if (!out[0]) {
+        j->cut = CUT_ALL;
+        return;
+    }
+    net_origin_text(&j->u, a, sizeof a);
+    net_origin_text(from, b, sizeof b);
+    if (strcmp(a, b) != 0) j->cut = CUT_ORIGIN;
+    else if (j->cut == CUT_ORIGIN) snprintf(out, cap, "%s/", b);
+}
+
+/* the fetch metadata a potentially trustworthy URL is sent, a request's or (its mode first, and
+   for no destination of its own) a preflight's */
+static const char *const net_modes[4] = { "navigate", "no-cors", "cors", "same-origin" };
+static void net_request_metadata(const net_job *j, vector<char> *req, int preflight) {
+    int kind = (int)j->kind > 4 ? 4 : (int)j->kind;
+    if (preflight) net_line(req, "Sec-Fetch-Mode", "cors");
+    net_line(req, "Sec-Fetch-Site", net_sites[j->site]);
+    if (!preflight) net_line(req, "Sec-Fetch-Mode", net_modes[(int)j->ask.mode]);
+    if (j->ask.flags & ASK_FONT) net_line(req, "Sec-Fetch-Dest", "font");
+    else if (preflight) net_line(req, "Sec-Fetch-Dest", "empty");
+    else net_line(req, "Sec-Fetch-Dest", net_dests[kind]);
+}
+
 /* the job's request, as Chromium writes one over HTTP/1.1 (its fields' order and case,
    measured against a server that logs them: tests/net/h2.chromium): Host and Connection
    (Proxy-Connection to an HTTP proxy), then the fields of a navigation (a GET, or a form's
@@ -3715,47 +3964,35 @@ static const char *const net_dests[5] = { "document", "style", "image", "script"
    request (its own fields after Connection, its Content-Type where Chromium puts it), the
    client hints and fetch metadata to a potentially trustworthy URL alone, the Referer the
    default policy gives, Accept-Encoding (br and zstd to a potentially trustworthy URL
-   alone), the Cookie, then the body. Into the arena, its places in the job: the whole, the
-   lines after Connection's (HTTP/2's fields), the target (its :path) */
+   alone), the Cookie, then the body. Its Origin goes first for an element, after Accept for a
+   script's request, after the fetch metadata when a redirect brought it (measured); no-cache
+   to a server asked past its caches, max-age=0 to one asked whether a copy holds */
 static void net_request_build(net_job *j, const net_url *page, const char *cookie, size_t cookie_n, const char *valid, size_t valid_n,
-                              vector<char> *arena) {
-    const net_url *u = &j->u;
-    int trust = net_trustworthy(u), site = net_fetch_site(u, page), kind = (int)j->kind;
+                              int own_condition, vector<char> *arena) {
+    int trust = net_trustworthy(&j->u), kind = (int)j->kind > 4 ? 4 : (int)j->kind;
     int post = strcmp(j->meth, "GET") != 0 && strcmp(j->meth, "HEAD") != 0;
-    if (kind > 4) kind = 4;
     vector<char> ex, req;
     append_range(ex, data(*arena) + j->hdrs, j->hdrs_n);
-    char referrer[8400], plat[80], origin[512], v[64];
-    net_referrer(u, page, referrer, sizeof referrer);
-    char platform[64];
+    char referrer[8400], plat[80], origin[600], v[64], platform[64];
+    net_job_referrer(j, page, arena, referrer, sizeof referrer);
     net_platform(platform, sizeof platform);
     snprintf(plat, sizeof plat, "\"%s\"", platform);
-    snprintf(origin, sizeof origin, "null");
-    if (page) net_origin_text(page, origin, sizeof origin);
-    /* the request line: through an HTTP proxy, an http: request names its whole URL */
-    char whole[340];
-    whole[0] = 0;
-    if (j->x_via && !j->x_https) snprintf(whole, sizeof whole, "%s://%s", u->scheme, j->x_authority);
-    append_range(req, j->meth, strlen(j->meth));
-    push(req, ' ');
-    size_t target = len(req);
-    append_range(req, whole, strlen(whole));
-    size_t path = len(req);
-    append_range(req, u->path, strlen(u->path));
-    if (u->has_query) {
-        push(req, '?');
-        append_range(req, u->query, strlen(u->query));
-    }
-    size_t target_end = len(req);
-    append_range(req, " HTTP/1.1\r\n", 11);
-    net_line(&req, "Host", j->x_authority);
-    if (j->x_via && !j->x_https) net_line(&req, "Proxy-Connection", "keep-alive");
-    else net_line(&req, "Connection", "keep-alive");
+    int has_origin = net_job_origin(j, page, origin, sizeof origin);
+    if (has_origin && j->origin_at < 0) j->origin_at = j->hop;
+    int first = has_origin && (j->ask.flags & ASK_ORIGIN), last = has_origin && !first && j->origin_at > 0;
+    size_t path, target_end;
+    net_request_begin(j, &req, &path, &target_end);
     size_t lines = len(req);
     int accept = !net_has_line(data(ex), len(ex), "accept");
     if (j->sent_n || post) {
         snprintf(v, sizeof v, "%zu", j->sent_n);
         net_line(&req, "Content-Length", v);
+    }
+    int past = j->ask.cache == ASK_NO_STORE || j->ask.cache == ASK_RELOAD;
+    if (past && !net_has_line(data(ex), len(ex), "pragma")) net_line(&req, "Pragma", "no-cache");
+    if ((past || j->ask.cache == ASK_NO_CACHE || own_condition) && !net_has_line(data(ex), len(ex), "cache-control")) {
+        if (past) net_line(&req, "Cache-Control", "no-cache");
+        else net_line(&req, "Cache-Control", "max-age=0");
     }
     if (j->nav) {
         if (post) net_line(&req, "Cache-Control", "max-age=0");
@@ -3767,16 +4004,17 @@ static void net_request_build(net_job *j, const net_url *page, const char *cooki
         net_line(&req, "Upgrade-Insecure-Requests", "1");
         net_lines_named(&req, data(ex), len(ex), "content-type", 1);
         net_line(&req, "User-Agent", "Ambitious/0.1");
-        if (post) net_line(&req, "Origin", origin);
+        if (has_origin) net_line(&req, "Origin", origin);
         if (accept) net_line(&req, "Accept", net_accepts[0]);
         append_range(req, valid, valid_n);
         if (trust) {
-            net_line(&req, "Sec-Fetch-Site", net_sites[site]);
+            net_line(&req, "Sec-Fetch-Site", net_sites[j->site]);
             net_line(&req, "Sec-Fetch-Mode", "navigate");
             if (!page) net_line(&req, "Sec-Fetch-User", "?1");
             net_line(&req, "Sec-Fetch-Dest", "document");
         }
     } else {
+        if (first) net_line(&req, "Origin", origin);
         net_lines_named(&req, data(ex), len(ex), "content-type", 0);
         if (trust) net_line(&req, "sec-ch-ua-platform", plat);
         net_line(&req, "User-Agent", "Ambitious/0.1");
@@ -3785,12 +4023,9 @@ static void net_request_build(net_job *j, const net_url *page, const char *cooki
         if (trust) net_line(&req, "sec-ch-ua-mobile", "?0");
         if (accept) net_line(&req, "Accept", net_accepts[kind]);
         append_range(req, valid, valid_n);
-        if (post) net_line(&req, "Origin", origin);
-        if (trust) {
-            net_line(&req, "Sec-Fetch-Site", net_sites[site]);
-            net_line(&req, "Sec-Fetch-Mode", j->kind == NET_KIND_OTHER ? "cors" : "no-cors");
-            net_line(&req, "Sec-Fetch-Dest", net_dests[kind]);
-        }
+        if (has_origin && !first && !last) net_line(&req, "Origin", origin);
+        if (trust) net_request_metadata(j, &req, 0);
+        if (last) net_line(&req, "Origin", origin);
     }
     if (referrer[0]) net_line(&req, "Referer", referrer);
     /* with a dictionary offered, dcb and dcz too, and the dictionary's name and id after the
@@ -3814,119 +4049,179 @@ static void net_request_build(net_job *j, const net_url *page, const char *cooki
         }
     }
     if (j->nav) net_lines_named(&req, data(ex), len(ex), "content-type", 0);
-    if (j->x_via && !j->x_https && j->x_px.auth[0]) {
-        char pa[800];
-        snprintf(pa, sizeof pa, "Basic %s", j->x_px.auth);
-        net_line(&req, "Proxy-Authorization", pa);
+    net_request_end(j, &req, lines, path, target_end, arena);
+}
+
+/* the preflight of the job's request, as Chromium's network service writes one (measured): an
+   OPTIONS of its URL with the method and the names of the headers asked about, its Origin, no
+   cookie, no client hint. The job's own method and body stand aside till it is answered */
+static void net_preflight_build(net_job *j, const net_url *page, vector<char> *arena) {
+    vector<char> req;
+    char referrer[8400], origin[600];
+    int trust = net_trustworthy(&j->u);
+    snprintf(j->pf_meth, sizeof j->pf_meth, "%s", j->meth);
+    j->pf_sent_n = j->sent_n;
+    int cut = j->cut;
+    net_job_referrer(j, page, arena, referrer, sizeof referrer);
+    j->cut = cut;
+    net_job_origin(j, page, origin, sizeof origin);
+    snprintf(j->meth, sizeof j->meth, "OPTIONS");
+    j->sent_n = 0;
+    size_t path, target_end;
+    net_request_begin(j, &req, &path, &target_end);
+    size_t lines = len(req);
+    net_line(&req, "Accept", "*/*");
+    net_line(&req, "Access-Control-Request-Method", j->pf_meth);
+    if (j->pf_names_n) {
+        append_range(req, "Access-Control-Request-Headers: ", 32);
+        append_range(req, data(*arena) + j->pf_names, j->pf_names_n);
+        append_range(req, "\r\n", 2);
     }
-    size_t lines_end = len(req);
-    append_range(req, "\r\n", 2);
-    /* the body after the head, copied out of the arena first: appending grows it */
-    append_range(req, data(*arena) + j->sent, j->sent_n);
-    size_t base = len(*arena);
-    append_range(arena, data(req), len(req));
-    j->x_req = base;
-    j->x_req_n = len(req);
-    j->x_lines = base + lines;
-    j->x_lines_n = lines_end - lines;
-    j->x_target = base + path;
-    j->x_target_n = target_end - path;
-    (void)target;
+    net_line(&req, "Origin", origin);
+    net_line(&req, "User-Agent", "Ambitious/0.1");
+    if (trust) net_request_metadata(j, &req, 1);
+    if (referrer[0]) net_line(&req, "Referer", referrer);
+    net_line(&req, "Accept-Encoding", trust ? "gzip, deflate, br, zstd" : "gzip, deflate");
+    net_request_end(j, &req, lines, path, target_end, arena);
+    j->pf = PF_SENT;
+    j->preflighted = 1;
 }
 
 /* ---- a fetch's hops ---- */
 
-/* its next hop begun: a file: URL a page served over the network may not read refused; a
-   file: or data: URL read; a scheme not fetched here refused; a fresh copy in the cache
-   taken, no request made -- each the fetch's end. Else its request made (its Cookie, a
-   stale copy's validators) for its exchange: 1 */
-static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vector<char> *arena) {
-    memset(&j->rt, 0, sizeof j->rt);
-    j->body_n = 0;
+/* a job ended before its request, or by its answer's rules: its outcome and its words */
+static void net_job_end(net_job *j, net_outcome o, const char *why) {
     j->state = J_DONE;
-    j->x_number = 0;
-    j->x_stream = 0;
-    j->x_reused = 0;
-    j->x_h2 = 0;
+    j->out = o;
+    j->status = 0;
+    j->body_n = 0;
+    snprintf(j->rt.reason, sizeof j->rt.reason, "%s", why);
+}
+/* a job ended by CORS: what the refusal names kept in the arena, its reason in Chromium's words */
+static void net_job_refuse(net_job *j, net_cors c, const char *value, size_t vn, int preflight, vector<char> *arena) {
+    vector<char> why;
+    cors_words(c, value, vn, preflight, 0, &why);
+    push(why, 0);
+    net_job_end(j, NET_OUTCOME_CORS_REFUSED, data(why));
+    j->cors = c;
+    j->cors_pre = preflight;
+    j->cors_at = len(*arena);
+    j->cors_n = vn;
+    append_range(arena, value, vn);
+}
+
+/* the rules of a hop, before the network is asked: a redirect goes to an http: or https: URL
+   alone (Chromium's IsSafeRedirectTarget names those that end otherwise); a file: URL is read for
+   a page read from a file alone; a request in CORS mode goes to those and to data: URLs; no request
+   goes to a port that is not a web server's. And what another origin's answer will be to its page
+   (Fetch's response tainting: once cors or opaque, it stays so). 1 to go on */
+static int net_job_rules(net_job *j, const net_url *page, vector<char> *arena) {
     const net_url *u = &j->u;
-    if (page && strcmp(u->scheme, "file") == 0 && strcmp(page->scheme, "file") != 0 && !page->opaque) {
-        j->out = NET_OUTCOME_BLOCKED;
-        j->status = 0;
-        snprintf(j->rt.reason, sizeof j->rt.reason, "a page served over %s: may not read a file: URL", page->scheme);
+    char why[200], o[600];
+    int http = strcmp(u->scheme, "http") == 0 || strcmp(u->scheme, "https") == 0;
+    int file = strcmp(u->scheme, "file") == 0, inline_data = strcmp(u->scheme, "data") == 0, blob = strcmp(u->scheme, "blob") == 0;
+    if (j->hop && !http && (file || inline_data || blob || strcmp(u->scheme, "about") == 0 || strcmp(u->scheme, "filesystem") == 0)) {
+        snprintf(why, sizeof why, "a redirect to a URL of the scheme %s, where no server may send a browser", u->scheme);
+        net_job_end(j, NET_OUTCOME_UNSAFE_REDIRECT, why);
         return 0;
     }
-    if (strcmp(u->scheme, "file") == 0 || strcmp(u->scheme, "data") == 0) {
-        vector<char> body;
-        int file = strcmp(u->scheme, "file") == 0;
-        if (file) j->out = net_get_file(u, &body, j->type, sizeof j->type, j->rt.reason, sizeof j->rt.reason);
-        else j->out = net_get_data(u, &body, j->type, sizeof j->type, j->rt.reason, sizeof j->rt.reason);
-        if (file) j->status = j->out == NET_OUTCOME_OK ? 200 : 404;
-        else j->status = j->out == NET_OUTCOME_OK ? 200 : 0;
-        j->body = len(*arena);
-        j->body_n = len(body);
-        append_range(arena, data(body), len(body));
+    if (page && file && strcmp(page->scheme, "file") != 0) {
+        if (page->opaque) snprintf(why, sizeof why, "a page of a %s: URL may not read a file: URL", page->scheme);
+        else snprintf(why, sizeof why, "a page served over %s: may not read a file: URL", page->scheme);
+        net_job_end(j, NET_OUTCOME_BLOCKED, why);
         return 0;
     }
-    if (strcmp(u->scheme, "http") != 0 && strcmp(u->scheme, "https") != 0) {
-        j->out = NET_OUTCOME_UNSUPPORTED_SCHEME;
-        j->status = 0;
-        snprintf(j->rt.reason, sizeof j->rt.reason, "%s: is not a scheme fetched here", u->scheme);
+    if (j->ask.mode == NET_MODE_CORS && !http && !inline_data && !blob) {
+        net_job_refuse(j, NET_CORS_SCHEME, "", 0, 0, arena);
         return 0;
     }
-    /* the cache: a fresh copy answers, and no request is made; a stale one with a
-       validator asks the server whether it still holds */
-    net_url_text(u, j->here, sizeof j->here);
-    j->now = net_now();
-    vector<char> c_head, c_body;
-    j->caching = strcmp(j->meth, "GET") == 0 && net_cache_path(l, j->here, j->cpath, sizeof j->cpath);
-    j->cached = j->caching && net_cache_read(j->cpath, j->here, &j->c_status, &j->c_rtime, &c_head, &c_body);
-    if (j->cached) {
-        j->c_head = len(*arena);
-        j->c_head_n = len(c_head);
-        append_range(arena, data(c_head), len(c_head));
-        j->c_body = len(*arena);
-        j->c_body_n = len(c_body);
-        append_range(arena, data(c_body), len(c_body));
-        j->c_age = net_initial_age(data(c_head), len(c_head), j->c_rtime) + (j->now > j->c_rtime ? j->now - j->c_rtime : 0);
-        j->c_life = net_lifetime(data(c_head), len(c_head), j->c_rtime);
-        if (j->c_life > j->c_age) {
-            j->body = j->c_body;
-            j->body_n = j->c_body_n;
-            j->status = j->c_status;
-            j->out = NET_OUTCOME_OK;
-            net_type_of_head(data(c_head), len(c_head), j->type, sizeof j->type, j->charset, sizeof j->charset);
-            j->cache = NET_CACHE_USE_FRESH;
-            j->cache_age = j->c_age;
-            j->cache_life = j->c_life;
-            return 0;
-        }
+    if (http && net_port_unsafe(u->port)) {
+        snprintf(why, sizeof why, "port %d is not a web server's: no request goes there", u->port);
+        net_job_end(j, NET_OUTCOME_UNSAFE_PORT, why);
+        return 0;
     }
-    /* a navigation is same-site with itself; a page's part is when its site is the page's */
-    j->same = !page || net_is_same_site(u, page);
-    /* the compression dictionary it offers, if one is kept for it */
-    j->dict = 0;
-    j->dict_kept = 0;
-    int dk = net_dict_offer(l, u, page, j->cors, j->kind, j->now);
-    if (dk >= 0) {
-        j->dict = 1;
-        memcpy(j->dict_hash, net_dicts[dk].hash, 32);
-        snprintf(j->dict_sf, sizeof j->dict_sf, "%s", net_dicts[dk].sf);
-        snprintf(j->dict_id, sizeof j->dict_id, "%s", net_dicts[dk].f.id);
+    net_origin_text(u, o, sizeof o);
+    int cross = strcmp(o, "null") == 0 || strcmp(o, j->origin) != 0;
+    if (j->ask.mode == NET_MODE_SAME_ORIGIN && cross && !inline_data) {
+        net_job_refuse(j, NET_CORS_SAME_ORIGIN_MODE, "", 0, 0, arena);
+        return 0;
     }
-    vector<char> cookie, valid;
-    net_cookie_header(l, u, j->same, j->r, &cookie);
-    if (j->cached) {
-        char vv[1024], line[1100];
-        if (net_header(data(c_head), len(c_head), "etag", vv, sizeof vv)) {
-            int n = snprintf(line, sizeof line, "If-None-Match: %s\r\n", vv);
-            if (n > 0 && (size_t)n < sizeof line) append_range(valid, line, (size_t)n);
-        }
-        if (net_header(data(c_head), len(c_head), "last-modified", vv, sizeof vv)) {
-            int n = snprintf(line, sizeof line, "If-Modified-Since: %s\r\n", vv);
-            if (n > 0 && (size_t)n < sizeof line) append_range(valid, line, (size_t)n);
-        }
-    }
-    /* where it goes: its host and port, through the proxy the environment names */
+    if (j->ask.mode != NET_MODE_NAVIGATE && cross && !inline_data && j->tainting == NET_TAINTING_BASIC)
+        j->tainting = j->ask.mode == NET_MODE_CORS ? NET_TAINTING_CORS : NET_TAINTING_OPAQUE;
+    int site = net_fetch_site(u, page);
+    if (page && strcmp(j->origin, "null") == 0) site = 3;
+    if (site > j->site) j->site = site;
+    j->creds = j->ask.credentials == NET_CREDENTIALS_INCLUDE || (j->ask.credentials == NET_CREDENTIALS_SAME_ORIGIN && j->tainting == NET_TAINTING_BASIC);
+    return 1;
+}
+
+/* whether the hop's request wants a preflight that no answer kept spares it (cors.h): the names
+   it asks about into the arena then */
+static int net_job_wants_preflight(net_job *j, vector<char> *arena) {
+    if (j->tainting != NET_TAINTING_CORS || j->pf == PF_PASSED) return 0;
+    vector<char> lines, names;
+    append_range(lines, data(*arena) + j->hdrs, j->hdrs_n);
+    if (!cors_unsafe_names(data(lines), len(lines), &names) && cors_safe_method(j->meth) && !(j->ask.flags & ASK_PREFLIGHT)) return 0;
+    char origin[600];
+    snprintf(origin, sizeof origin, "null");
+    if (!j->tainted) snprintf(origin, sizeof origin, "%s", j->origin);
+    if (cors_preflight_kept(origin, j->here, j->ask.credentials == NET_CREDENTIALS_INCLUDE, j->meth, data(names), len(names), net_ms())) return 0;
+    j->pf_names = len(*arena);
+    j->pf_names_n = len(names);
+    append_range(arena, data(names), len(names));
+    return 1;
+}
+
+/* an answer of another origin's to a request in CORS mode held to the CORS check: 1 when it
+   passes, or is not one */
+static int net_job_checked(net_job *j, const vector<char> *head, vector<char> *arena) {
+    if (j->tainting != NET_TAINTING_CORS) return 1;
+    vector<char> value;
+    char origin[600];
+    snprintf(origin, sizeof origin, "null");
+    if (!j->tainted) snprintf(origin, sizeof origin, "%s", j->origin);
+    j->cors = cors_check(data(*head), len(*head), origin, j->ask.credentials == NET_CREDENTIALS_INCLUDE, &value);
+    if (j->cors == NET_CORS_ALLOWED) return 1;
+    net_job_refuse(j, j->cors, data(value), len(value), 0, arena);
+    return 0;
+}
+
+/* the cache asked, when the request may be answered by it: a script's own condition (or range)
+   asks the server alone, as Fetch has it. The entry in the job; 1 when its copy is the answer: a
+   fresh one, or any in the modes that take it however stale */
+static int net_job_cached(net_loader *l, net_job *j, int asked, vector<char> *arena) {
+    vector<char> head, body;
+    uint32_t mode = j->ask.cache;
+    j->caching = strcmp(j->meth, "GET") == 0 && !asked && mode != ASK_NO_STORE && net_cache_path(l, j->here, j->cpath, sizeof j->cpath);
+    j->cached = j->caching && mode != ASK_RELOAD && net_cache_read(j->cpath, j->here, &j->c_status, &j->c_rtime, &head, &body);
+    if (!j->cached) return 0;
+    j->c_head = len(*arena);
+    j->c_head_n = len(head);
+    append_range(arena, data(head), len(head));
+    j->c_body = len(*arena);
+    j->c_body_n = len(body);
+    append_range(arena, data(body), len(body));
+    j->c_age = net_initial_age(data(head), len(head), j->c_rtime) + (j->now > j->c_rtime ? j->now - j->c_rtime : 0);
+    j->c_life = net_lifetime(data(head), len(head), j->c_rtime);
+    if (mode == ASK_NO_CACHE || (mode == ASK_DEFAULT && j->c_life <= j->c_age)) return 0;
+    if (!net_job_checked(j, &head, arena)) return 1;
+    j->body = j->c_body;
+    j->body_n = j->c_body_n;
+    j->head = j->c_head;
+    j->head_n = j->c_head_n;
+    j->status = j->c_status;
+    j->out = NET_OUTCOME_OK;
+    net_type_of_head(data(head), len(head), j->type, sizeof j->type, j->charset, sizeof j->charset);
+    j->cache = NET_CACHE_USE_FRESH;
+    j->cache_age = j->c_age;
+    j->cache_life = j->c_life;
+    return 1;
+}
+
+/* where the hop's exchange goes: its host and port, through the proxy the environment names; 0
+   when that proxy is of a kind not spoken, the job ended */
+static int net_job_route(net_job *j) {
+    const net_url *u = &j->u;
     j->x_https = strcmp(u->scheme, "https") == 0;
     net_bare_host(u->host, j->x_host, sizeof j->x_host);
     j->x_port = u->port >= 0 ? u->port : j->x_https ? 443 : 80;
@@ -3947,8 +4242,77 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
         j->rt.proxied = 1;
         snprintf(j->rt.proxy, sizeof j->rt.proxy, "%s", j->x_px.origin);
     }
+    return 1;
+}
+
+/* its next hop begun: its rules held (net_job_rules); a file: or data: URL read; a scheme not
+   fetched here refused; its preflight, when it wants one; else the cache's copy taken, no
+   request made -- each the fetch's end but the preflight. Else its request made (its Cookie, a
+   stale copy's validators) for its exchange: 1 */
+static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vector<char> *arena) {
+    memset(&j->rt, 0, sizeof j->rt);
+    j->body_n = 0;
+    j->head_n = 0;
+    j->state = J_DONE;
+    j->x_number = 0;
+    j->x_stream = 0;
+    j->x_reused = 0;
+    j->x_h2 = 0;
+    const net_url *u = &j->u;
+    if (!net_job_rules(j, page, arena)) return 0;
+    if (strcmp(u->scheme, "file") == 0 || strcmp(u->scheme, "data") == 0) {
+        vector<char> body;
+        int file = strcmp(u->scheme, "file") == 0;
+        if (file) j->out = net_get_file(u, &body, j->type, sizeof j->type, j->rt.reason, sizeof j->rt.reason);
+        else j->out = net_get_data(data(*arena) + j->whole, j->whole_n, &body, j->type, sizeof j->type, j->rt.reason, sizeof j->rt.reason);
+        if (file) j->status = j->out == NET_OUTCOME_OK ? 200 : 404;
+        else j->status = j->out == NET_OUTCOME_OK ? 200 : 0;
+        j->body = len(*arena);
+        j->body_n = len(body);
+        append_range(arena, data(body), len(body));
+        return 0;
+    }
+    if (strcmp(u->scheme, "http") != 0 && strcmp(u->scheme, "https") != 0) {
+        char why[200];
+        int blob = strcmp(u->scheme, "blob") == 0;
+        snprintf(why, sizeof why, blob ? "no such blob" : "%s: is not a scheme fetched here", u->scheme);
+        net_job_end(j, blob ? NET_OUTCOME_NO_SUCH_FILE : NET_OUTCOME_UNSUPPORTED_SCHEME, why);
+        return 0;
+    }
+    net_url_text(u, j->here, sizeof j->here);
+    j->now = net_now();
+    static const char *const conditions[6] = { "if-none-match", "if-modified-since", "if-match", "if-unmodified-since", "if-range", "range" };
+    int asked = 0;
+    for (int k = 0; k < 6; k++) if (net_has_line(data(*arena) + j->hdrs, j->hdrs_n, conditions[k])) asked |= k < 5 ? 1 : 2;
+    int preflight = net_job_wants_preflight(j, arena);
+    vector<char> cookie, valid;
+    if (!preflight) {
+        if (net_job_cached(l, j, asked, arena)) return 0;
+        if (j->ask.cache == ASK_ONLY_IF_CACHED) {
+            net_job_end(j, NET_OUTCOME_CACHE_MISS, "only the cache was asked, and it has no copy");
+            return 0;
+        }
+        /* a navigation is same-site with itself; a page's part is when its site is the page's */
+        j->same = !page || net_is_same_site(u, page);
+        /* the compression dictionary it offers, if one is kept for it */
+        j->dict = 0;
+        j->dict_kept = 0;
+        int dk = net_dict_offer(l, u, page, j->ask.mode == NET_MODE_CORS, j->kind, j->now);
+        if (dk >= 0) {
+            j->dict = 1;
+            memcpy(j->dict_hash, net_dicts[dk].hash, 32);
+            snprintf(j->dict_sf, sizeof j->dict_sf, "%s", net_dicts[dk].sf);
+            snprintf(j->dict_id, sizeof j->dict_id, "%s", net_dicts[dk].f.id);
+        }
+        if (j->creds) net_cookie_header(l, u, j->same, j->r, &cookie);
+        char vv[1024];
+        if (j->cached && net_header(data(*arena) + j->c_head, j->c_head_n, "etag", vv, sizeof vv)) net_line(&valid, "If-None-Match", vv);
+        if (j->cached && net_header(data(*arena) + j->c_head, j->c_head_n, "last-modified", vv, sizeof vv)) net_line(&valid, "If-Modified-Since", vv);
+    }
+    if (!net_job_route(j)) return 0;
+    if (preflight) net_preflight_build(j, page, arena);
+    else net_request_build(j, page, data(cookie), len(cookie), data(valid), len(valid), asked & 1, arena);
     j->x_head_only = strcmp(j->meth, "HEAD") == 0;
-    net_request_build(j, page, data(cookie), len(cookie), data(valid), len(valid), arena);
     j->x_state = X_WAIT;
     j->x_conn = -1;
     j->x_resolved = 0;
@@ -3971,81 +4335,151 @@ static int net_job_prepare(net_loader *l, net_job *j, const net_url *page, vecto
     return 1;
 }
 
-/* its exchange answered: the cookies its response set; a 304 that revalidates the stale
-   copy; a redirect (Fetch 4.4: a 303, or a 301 or 302 of a POST, followed by a GET without
-   the body), the next hop; else its body out of its content codings, an HTTP error over 400,
-   and kept by the cache when it may be and a lifetime or a validator makes it of use */
-static void net_job_answer(net_loader *l, net_job *j, const net_url *page, vector<char> *arena, const vector<net_piece> *pieces) {
-    j->state = J_DONE;
-    j->out = j->x_out;
-    j->status = j->x_status;
-    if (j->out != NET_OUTCOME_OK) {
+static int net_redirects(int st) { return st == 301 || st == 302 || st == 303 || st == 307 || st == 308; }
+
+/* the job's own header lines but those of some names, kept anew in the arena */
+static void net_job_drop(net_job *j, const char *const *names, int count, vector<char> *arena) {
+    vector<char> old, kept;
+    append_range(old, data(*arena) + j->hdrs, j->hdrs_n);
+    size_t at = 0, a, an, v, vn;
+    while (cors_line_next(data(old), len(old), &at, &a, &an, &v, &vn)) {
+        if (net_named_in(data(old) + a, an, names, count)) continue;
+        append_range(kept, data(old) + a, an);
+        append_range(kept, ": ", 2);
+        append_range(kept, data(old) + v, vn);
+        append_range(kept, "\r\n", 2);
+    }
+    j->hdrs = len(*arena);
+    j->hdrs_n = len(kept);
+    append_range(arena, data(kept), len(kept));
+}
+
+/* its preflight answered: a redirect is none; else read (cors_preflight), and kept when it
+   allows the request, which goes next. The job's method and body are its own again */
+static void net_job_preflighted(net_job *j, const vector<char> *head, vector<char> *arena) {
+    snprintf(j->meth, sizeof j->meth, "%s", j->pf_meth);
+    j->sent_n = j->pf_sent_n;
+    j->pf = PF_NONE;
+    if (j->x_out != NET_OUTCOME_OK) {
+        j->out = j->x_out;
         j->status = 0;
         return;
     }
-    vector<char> head, body;
-    append_range(head, data(*arena) + j->x_head, j->x_head_n);
-    for (int32_t p = j->x_first; p >= 0; p = (*pieces)[p].next) append_range(body, data(*arena) + (*pieces)[p].off, (*pieces)[p].len);
-    net_cookies_from(l, &j->u, data(head), len(head), j->same, j->r);
-    if (j->status == 304 && j->cached) {
-        vector<char> ch, cb;
-        append_range(ch, data(*arena) + j->c_head, j->c_head_n);
-        append_range(cb, data(*arena) + j->c_body, j->c_body_n);
-        net_cache_write(j->cpath, j->here, j->c_status, j->now, data(head), len(head), data(ch), len(ch), data(cb), len(cb));
-        j->body = j->c_body;
-        j->body_n = j->c_body_n;
-        net_type_of_head(data(ch), len(ch), j->type, sizeof j->type, j->charset, sizeof j->charset);
-        j->cache = NET_CACHE_USE_REVALIDATED;
-        j->cache_age = j->c_age;
-        j->cache_life = j->c_life;
+    char loc[16], origin[600];
+    if (net_redirects(j->x_status) && net_header(data(*head), len(*head), "location", loc, sizeof loc) && loc[0]) {
+        net_job_refuse(j, NET_CORS_PREFLIGHT_REDIRECT, "", 0, 1, arena);
         return;
     }
-    net_type_of_head(data(head), len(head), j->type, sizeof j->type, j->charset, sizeof j->charset);
-    char loc[4096];
-    int st = j->status;
-    if ((st == 301 || st == 302 || st == 303 || st == 307 || st == 308) && net_header(data(head), len(head), "location", loc, sizeof loc)) {
-        if (j->hop >= NET_MAX_REDIRECTS) {
-            j->out = NET_OUTCOME_TOO_MANY_REDIRECTS;
-            snprintf(j->rt.reason, sizeof j->rt.reason, "more than %d redirects", NET_MAX_REDIRECTS);
-            return;
-        }
-        net_url next;
-        if (!net_resolve(&j->u, loc, &next)) {
-            j->out = NET_OUTCOME_BAD_URL;
-            snprintf(j->rt.reason, sizeof j->rt.reason, "a redirect to what is not a URL");
-            return;
-        }
-        char text[8192];
-        net_url_text(&next, text, sizeof text);
-        net_hop_h hp = hop_new(l);
-        l->hop[hp.index].resource = j->r;
-        l->hop[hp.index].url = net_text(l, text);
-        l->hop[hp.index].status = (uint32_t)st;
-        memcpy(&j->u, &next, sizeof next);   /* not j->u = next: toolchain/REPORT.md, finding 31 */
-        if (st == 303 || ((st == 301 || st == 302) && strcmp(j->meth, "POST") == 0)) {
-            snprintf(j->meth, sizeof j->meth, "GET");
-            j->sent_n = 0;
-        }
-        j->hop++;
-        j->state = J_HOP;
+    vector<char> value, names;
+    append_range(names, data(*arena) + j->pf_names, j->pf_names_n);
+    snprintf(origin, sizeof origin, "null");
+    if (!j->tainted) snprintf(origin, sizeof origin, "%s", j->origin);
+    net_cors c = cors_preflight(j->x_status, data(*head), len(*head), origin, j->here, j->ask.credentials == NET_CREDENTIALS_INCLUDE, j->meth,
+                                data(names), len(names), net_ms(), &value);
+    if (c != NET_CORS_ALLOWED) {
+        net_job_refuse(j, c, data(value), len(value), 1, arena);
         return;
     }
-    if (len(body)) {
-        size_t came = len(body);
+    j->pf = PF_PASSED;
+    j->state = J_HOP;
+}
+
+/* a redirect to loc (Fetch 4.4), its status st: a failure when it is no URL, when CORS refuses
+   the redirect itself, when the request takes none, past the limit, and when its URL holds a name
+   or a password (from another origin in CORS mode a refusal of CORS). Else the next hop: a GET
+   without its body after a 303 (a HEAD stays one), or a 301 or 302 of a POST; its Authorization
+   gone when it leaves the origin. 0 when the redirect is itself the answer (ASK_MANUAL) */
+static int net_job_redirect(net_loader *l, net_job *j, int st, const char *loc, const vector<char> *head, vector<char> *arena) {
+    net_url next;
+    if (!net_resolve(&j->u, loc, &next)) {
+        net_job_end(j, NET_OUTCOME_INVALID_REDIRECT, "a redirect to what is not a URL");
+        return 1;
+    }
+    if (!net_job_checked(j, head, arena)) return 1;
+    if (j->ask.redirect == ASK_MANUAL) return 0;
+    if (j->ask.redirect == ASK_ERROR) {
+        net_job_end(j, NET_OUTCOME_REDIRECT_REFUSED, "a redirect, which the request does not take");
+        return 1;
+    }
+    if (j->hop >= NET_MAX_REDIRECTS) {
+        char many[64];
+        snprintf(many, sizeof many, "more than %d redirects", NET_MAX_REDIRECTS);
+        net_job_end(j, NET_OUTCOME_TOO_MANY_REDIRECTS, many);
+        j->status = st;
+        return 1;
+    }
+    char here[600], there[600], text[8192];
+    net_origin_text(&j->u, here, sizeof here);
+    net_origin_text(&next, there, sizeof there);
+    if (!j->nav && (next.p.user_end > next.p.user_start || next.p.pass_end > next.p.pass_start)) {
+        if (j->ask.mode == NET_MODE_CORS && (j->tainted || strcmp(there, j->origin) != 0)) net_job_refuse(j, NET_CORS_REDIRECT_CREDENTIALS, "", 0, 0, arena);
+        else net_job_end(j, NET_OUTCOME_BLOCKED, "a redirect to a URL with a name or a password in it, which no part of a page has");
+        return 1;
+    }
+    net_url_text(&next, text, sizeof text);
+    net_hop_h hp = hop_new(l);
+    l->hop[hp.index].resource = j->r;
+    l->hop[hp.index].url = net_text(l, text);
+    l->hop[hp.index].status = (uint32_t)st;
+    if (strcmp(here, there) != 0) {
+        static const char *const secret[1] = { "authorization" };
+        if (strcmp(here, j->origin) != 0) j->tainted = 1;
+        j->moved = 1;
+        net_job_drop(j, secret, 1, arena);
+    }
+    memcpy(&j->u, &next, sizeof next);   /* not j->u = next: toolchain/REPORT.md, finding 31 */
+    if ((st == 303 && strcmp(j->meth, "HEAD") != 0) || ((st == 301 || st == 302) && strcmp(j->meth, "POST") == 0)) {
+        static const char *const of_body[4] = { "content-encoding", "content-language", "content-location", "content-type" };
+        if (strcmp(j->meth, "GET") != 0) net_job_drop(j, of_body, 4, arena);
+        snprintf(j->meth, sizeof j->meth, "GET");
+        j->sent_n = 0;
+    }
+    j->hop++;
+    j->pf = PF_NONE;
+    j->state = J_HOP;
+    return 1;
+}
+
+/* a stale copy a 304 says still holds: its head brought up to the 304's, kept, and the answer */
+static void net_job_revalidated(net_job *j, const vector<char> *head, vector<char> *arena) {
+    vector<char> old, body, now;
+    append_range(old, data(*arena) + j->c_head, j->c_head_n);
+    append_range(body, data(*arena) + j->c_body, j->c_body_n);
+    net_head_keep(data(*head), len(*head), data(old), len(old), &now);
+    if (!net_job_checked(j, &now, arena)) return;
+    net_cache_write(j->cpath, j->here, j->now, data(now), len(now), data(body), len(body));
+    j->status = j->c_status;
+    j->body = j->c_body;
+    j->body_n = j->c_body_n;
+    j->head = len(*arena);
+    j->head_n = len(now);
+    append_range(arena, data(now), len(now));
+    net_type_of_head(data(now), len(now), j->type, sizeof j->type, j->charset, sizeof j->charset);
+    j->cache = NET_CACHE_USE_REVALIDATED;
+    j->cache_age = j->c_age;
+    j->cache_life = j->c_life;
+}
+
+/* a whole answer's body out of its content codings; kept as a compression dictionary when it may
+   be; an HTTP error over 400; and kept by the cache when it may be and a lifetime or a validator
+   makes it of use (or the request takes a copy however stale) */
+static void net_job_body(net_loader *l, net_job *j, const net_url *page, const vector<char> *head, vector<char> *body, vector<char> *arena) {
+    if (len(*body)) {
+        size_t came = len(*body);
         /* dcb or dcz alone, to a request that offered a dictionary: decoded over it */
         char ce[256];
-        int dcx = j->dict && net_header_all(data(head), len(head), "content-encoding", ce, sizeof ce) && (net_ci_is(ce, strlen(ce), "dcb") || net_ci_is(ce, strlen(ce), "dcz"));
+        int dcx = j->dict && net_header_all(data(*head), len(*head), "content-encoding", ce, sizeof ce) && (net_ci_is(ce, strlen(ce), "dcb") || net_ci_is(ce, strlen(ce), "dcz"));
         if (dcx) {
             snprintf(j->coding, sizeof j->coding, "%s", net_lower(ce[2]) == 'b' ? "dcb" : "dcz");
-            j->out = net_dict_decode(j->coding, j->dict_hash, &body, j->rt.reason, sizeof j->rt.reason);
-        } else j->out = net_decode_body(data(head), len(head), &body, j->coding, sizeof j->coding, j->rt.reason, sizeof j->rt.reason);
+            j->out = net_dict_decode(j->coding, j->dict_hash, body, j->rt.reason, sizeof j->rt.reason);
+        } else j->out = net_decode_body(data(*head), len(*head), body, j->coding, sizeof j->coding, j->rt.reason, sizeof j->rt.reason);
         if (j->out == NET_OUTCOME_OK && j->coding[0]) {
             j->coded = 1;
             j->encoded = (uint32_t)came;
         }
     }
-    /* kept as a compression dictionary, when it may be */
-    int kept = j->out == NET_OUTCOME_OK ? net_dict_keep(l, &j->u, page, j->cors, data(head), len(head), data(body), len(body), j->now) : -1;
+    int kept = j->out == NET_OUTCOME_OK
+                   ? net_dict_keep(l, &j->u, page, j->ask.mode == NET_MODE_CORS, data(*head), len(*head), data(*body), len(*body), j->now) : -1;
     if (kept >= 0) {
         j->dict_kept = 1;
         snprintf(j->kept_sf, sizeof j->kept_sf, "%s", net_dicts[kept].sf);
@@ -4053,24 +4487,59 @@ static void net_job_answer(net_loader *l, net_job *j, const net_url *page, vecto
         snprintf(j->kept_id, sizeof j->kept_id, "%s", net_dicts[kept].f.id);
     }
     j->body = len(*arena);
-    j->body_n = len(body);
-    append_range(arena, data(body), len(body));
+    j->body_n = len(*body);
+    append_range(arena, data(*body), len(*body));
     if (j->out != NET_OUTCOME_OK) return;
     if (j->status >= 400) j->out = NET_OUTCOME_HTTP_ERROR;
-    if (j->caching) {
-        int64_t life = net_lifetime(data(head), len(head), j->now);
-        char vv[1024];
-        int validator = net_header(data(head), len(head), "etag", vv, sizeof vv) || net_header(data(head), len(head), "last-modified", vv, sizeof vv);
-        if (net_storable(j->status, data(head), len(head)) && (life > 0 || validator)) {
-            net_cache_write(j->cpath, j->here, j->status, j->now, data(head), len(head), "", 0, data(body), len(body));
-            j->cache = NET_CACHE_USE_STORED;
-            j->cache_age = net_initial_age(data(head), len(head), j->now);
-            j->cache_life = life;
-        } else {
-            if (j->cached) unlink(j->cpath);
-            j->cache = NET_CACHE_USE_NOT_STORED;
-        }
+    if (!j->caching) return;
+    int64_t life = net_lifetime(data(*head), len(*head), j->now);
+    char vv[1024];
+    int validator = net_header(data(*head), len(*head), "etag", vv, sizeof vv) || net_header(data(*head), len(*head), "last-modified", vv, sizeof vv);
+    if (net_storable(j->status, data(*head), len(*head)) && (life > 0 || validator || j->ask.cache == ASK_FORCE_CACHE)) {
+        vector<char> keep;
+        net_head_keep(data(*head), len(*head), "", 0, &keep);
+        net_cache_write(j->cpath, j->here, j->now, data(keep), len(keep), data(*body), len(*body));
+        j->cache = NET_CACHE_USE_STORED;
+        j->cache_age = net_initial_age(data(*head), len(*head), j->now);
+        j->cache_life = life;
+    } else {
+        if (j->cached) unlink(j->cpath);
+        j->cache = NET_CACHE_USE_NOT_STORED;
     }
+}
+
+/* its exchange answered: a preflight's read; the cookies its response set taken, when its
+   cookies go; a 304 that revalidates the stale copy; a redirect, the next hop; an answer CORS
+   keeps from its page; else the answer, its head and its body */
+static void net_job_answer(net_loader *l, net_job *j, const net_url *page, vector<char> *arena, const vector<net_piece> *pieces) {
+    j->state = J_DONE;
+    j->out = j->x_out;
+    j->status = j->x_status;
+    vector<char> head, body;
+    append_range(head, data(*arena) + j->x_head, j->x_head_n);
+    if (j->pf == PF_SENT) {
+        net_job_preflighted(j, &head, arena);
+        return;
+    }
+    if (j->out != NET_OUTCOME_OK) {
+        j->status = 0;
+        return;
+    }
+    for (int32_t p = j->x_first; p >= 0; p = (*pieces)[p].next) append_range(body, data(*arena) + (*pieces)[p].off, (*pieces)[p].len);
+    if (j->creds) net_cookies_from(l, &j->u, data(head), len(head), j->same, j->r);
+    if (j->status == 304 && j->cached) {
+        net_job_revalidated(j, &head, arena);
+        return;
+    }
+    net_type_of_head(data(head), len(head), j->type, sizeof j->type, j->charset, sizeof j->charset);
+    char loc[8192];
+    if (net_redirects(j->status) && net_header(data(head), len(head), "location", loc, sizeof loc) && loc[0]) {
+        if (net_job_redirect(l, j, j->status, loc, &head, arena)) return;
+        clear(body);
+    } else if (!net_job_checked(j, &head, arena)) return;
+    j->head = j->x_head;
+    j->head_n = j->x_head_n;
+    net_job_body(l, j, page, &head, &body, arena);
 }
 
 /* its record filled from where it ended */
@@ -4078,7 +4547,7 @@ static void net_job_record(net_loader *l, net_job *j, const net_url *page, const
     uint32_t r = j->r;
     char text[8192], origin[512];
     net_url_text(&j->u, text, sizeof text);
-    l->resource[r].final_url = net_text(l, text);
+    l->resource[r].final_url = j->whole_n ? text_add(l, data(*arena) + j->whole, j->whole_n) : net_text(l, text);
     net_origin_text(&j->u, origin, sizeof origin);
     l->resource[r].origin = net_text(l, origin);
     l->resource[r].outcome = j->out;
@@ -4123,6 +4592,12 @@ static void net_job_record(net_loader *l, net_job *j, const net_url *page, const
         l->resource[r].dict_id = net_text(l, j->kept_id);
     }
     if (j->out == NET_OUTCOME_OK || j->out == NET_OUTCOME_HTTP_ERROR) l->resource[r].body = bytes_add(l, data(*arena) + j->body, j->body_n);
+    l->resource[r].tainting = j->tainting;
+    l->resource[r].cors = j->cors;
+    l->resource[r].cors_value = text_add(l, data(*arena) + j->cors_at, j->cors_n);
+    l->resource[r].cors_preflight = (uint8_t)j->cors_pre;
+    l->resource[r].preflighted = (uint8_t)j->preflighted;
+    l->resource[r].head = text_add(l, data(*arena) + j->head, j->head_n);
     if (j->kind == NET_KIND_IMAGE && j->out == NET_OUTCOME_OK) {
         uint32_t w = 0, hh = 0;
         if (j->body_n) net_image_size_of((const uint8_t *)data(*arena) + j->body, j->body_n, &w, &hh);
@@ -4132,12 +4607,13 @@ static void net_job_record(net_loader *l, net_job *j, const net_url *page, const
 }
 
 /* a fetch begun, its record made: its URL parsed (one that is not a URL recorded so at
-   once), the caller's body and header lines kept in the arena, its priority Chromium's for
-   its kind (a part's priority may be set after). The job is made in its place, zeroed by
+   once), how it is asked for and its page's origin (null for none), the caller's body and header
+   lines kept in the arena, its priority Chromium's for its kind (a part's priority may be set
+   after). The job is made in its place, zeroed by
    resize: a net_job passed by value (push) is a copy of 45 KB that the optimizer
    takes minutes and gigabytes over (toolchain/REPORT.md, finding 31) */
-static void net_job_new(net_loader *l, vector<net_job> *jobs, vector<char> *arena, const char *url, net_kind kind, uint32_t from, dom_node_h elem,
-                        const char *method, const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n, int nav) {
+static void net_job_new(net_loader *l, vector<net_job> *jobs, vector<char> *arena, const char *url, net_kind kind, const net_ask *ask, uint32_t from,
+                        dom_node_h elem, const char *method, const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n, int nav) {
     size_t k = len(*jobs);
     resize(jobs, k + 1);
     net_job *j = &(*jobs)[k];
@@ -4148,8 +4624,19 @@ static void net_job_new(net_loader *l, vector<net_job> *jobs, vector<char> *aren
     l->resource[j->r].elem = elem;
     l->resource[j->r].url = net_text(l, url);
     l->resource[j->r].final_url = l->resource[j->r].url;
+    l->resource[j->r].mode = ask->mode;
+    l->resource[j->r].credentials = ask->credentials;
     j->kind = kind;
     j->nav = nav;
+    j->ask.mode = ask->mode;
+    j->ask.credentials = ask->credentials;
+    j->ask.redirect = ask->redirect;
+    j->ask.cache = ask->cache;
+    j->ask.flags = ask->flags;
+    j->origin_at = -1;
+    snprintf(j->origin, sizeof j->origin, "null");
+    if (from && from < l->resource_len && l->resource[from].origin.len)
+        snprintf(j->origin, sizeof j->origin, "%.*s", (int)l->resource[from].origin.len, text_ptr(l, l->resource[from].origin));
     snprintf(j->meth, sizeof j->meth, "%s", method);
     j->sent = len(*arena);
     j->sent_n = sent_n;
@@ -4165,10 +4652,17 @@ static void net_job_new(net_loader *l, vector<net_job> *jobs, vector<char> *aren
     j->priority = urgency[kk];
     j->incremental = incr[kk];
     j->state = J_HOP;
+    vector<char> whole;
+    if (net_data_text(url, &whole)) {
+        j->whole = len(*arena);
+        j->whole_n = len(whole) - 1;
+        append_range(arena, data(whole), len(whole));
+        url = "data:,";
+    }
     if (!net_parse_abs(url, &j->u)) {
         l->resource[j->r].outcome = NET_OUTCOME_BAD_URL;
         l->resource[j->r].origin = net_text(l, "null");
-        l->resource[j->r].reason = net_text(l, "not a URL");
+        l->resource[j->r].reason = net_text(l, strlen(url) < sizeof j->u.href ? "not a URL" : "not a URL, or one longer than the 8191 bytes read here");
         j->state = J_DONE;
         j->recorded = 1;
     }
@@ -4200,26 +4694,28 @@ static void net_batch(net_loader *l, vector<net_job> *jobs, const net_url *page,
     sigaction(SIGPIPE, &old, 0);
 }
 
-/* one fetch, by a method of its own (a script's request, a form's submission): its body
-   and header lines (each ending in CRLF) sent with it. A request other than a GET is never
-   answered from the cache nor kept in it */
-static uint32_t net_get_by(net_loader *l, const char *url, net_kind kind, uint32_t from, dom_node_h elem, const net_url *page, net_tls *t,
-                           const char *method, const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n) {
+/* one fetch, as asked for, by a method of its own (a script's request, a form's submission): its
+   body and header lines (each ending in CRLF) sent with it, the URL its Referer is made from. A
+   request other than a GET is never answered from the cache nor kept in it */
+static uint32_t net_get_by(net_loader *l, const char *url, net_kind kind, const net_ask *ask, uint32_t from, dom_node_h elem, const net_url *page,
+                           net_tls *t, const char *method, const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n, const char *referrer) {
     vector<net_job> jobs;
     vector<char> arena;
-    net_job_new(l, &jobs, &arena, url, kind, from, elem, method, sent, sent_n, hdrs, hdrs_n, kind == NET_KIND_DOCUMENT);
+    net_job_new(l, &jobs, &arena, url, kind, ask, from, elem, method, sent, sent_n, hdrs, hdrs_n, kind == NET_KIND_DOCUMENT);
+    size_t rn = strlen(referrer);
+    jobs[0].refers = len(arena);
+    jobs[0].refers_n = rn;
+    append_range(arena, referrer, rn);
     net_batch(l, &jobs, page, t, &arena);
     return jobs[0].r;
 }
 
-static uint32_t net_get(net_loader *l, const char *url, net_kind kind, uint32_t from, dom_node_h elem, const net_url *page, net_tls *t) {
-    return net_get_by(l, url, kind, from, elem, page, t, "GET", "", 0, "", 0);
-}
-
-net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len, net_kind kind, const char *method, const char *sent,
-                                 size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from) {
-    char u[8192], pu[8192];
-    snprintf(u, sizeof u, "%.*s", (int)url_len, url);
+net_resource_h net_fetch_as(net_loader *l, const char *url, size_t url_len, net_kind kind, const net_ask *ask, const char *method,
+                            const char *sent, size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from, const char *referrer) {
+    char pu[8192];
+    vector<char> u;
+    append_range(u, url, url_len);
+    push(u, 0);
     dom_node_h none = { 0, 0, 0 };
     /* the page that asked: its URL for the same-site rules and for what it may read */
     net_url page;
@@ -4229,20 +4725,37 @@ net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len,
         snprintf(pu, sizeof pu, "%.*s", (int)fu.len, text_ptr(l, fu));
         has_page = net_parse_abs(pu, &page);
     }
-    uint32_t r = net_get_by(l, u, kind, has_page ? from : 0, none, has_page ? &page : 0, &net_tls_proc, method, sent, sent_n, hdrs, hdrs_n);
+    const net_url *asker = 0;
+    if (has_page) asker = &page;
+    uint32_t r = net_get_by(l, data(u), kind, ask, has_page ? from : 0, none, asker, &net_tls_proc, method, sent, sent_n, hdrs, hdrs_n, referrer);
     net_jar_write(l);
     l->revision++;
     return resource_handle(l, r);
 }
 
+/* a document is navigated to; any other kind asked for as an element without crossorigin asks */
+static void net_ask_plain(net_ask *ask, net_kind kind) {
+    memset(ask, 0, sizeof *ask);
+    ask->mode = kind == NET_KIND_DOCUMENT ? NET_MODE_NAVIGATE : NET_MODE_NO_CORS;
+}
+
+net_resource_h net_fetch_request(net_loader *l, const char *url, size_t url_len, net_kind kind, const char *method, const char *sent,
+                                 size_t sent_n, const char *hdrs, size_t hdrs_n, uint32_t from) {
+    net_ask ask;
+    net_ask_plain(&ask, kind);
+    return net_fetch_as(l, url, url_len, kind, &ask, method, sent, sent_n, hdrs, hdrs_n, from, "");
+}
+
+uint32_t net_page_of(const net_loader *l) {
+    for (uint32_t r = 1; r < l->resource_len; r++) if (l->resource[r].live && l->resource[r].kind == NET_KIND_DOCUMENT) return r;
+    return 0;
+}
+
+/* a document is asked for by no page; what a page's styles name (their images), by it */
 net_resource_h net_fetch(net_loader *l, const char *url, size_t url_len, net_kind kind) {
-    char u[8192];
-    snprintf(u, sizeof u, "%.*s", (int)url_len, url);
-    dom_node_h none = { 0, 0, 0 };
-    uint32_t r = net_get(l, u, kind, 0, none, 0, &net_tls_proc);
-    net_jar_write(l);
-    l->revision++;
-    return resource_handle(l, r);
+    net_ask ask;
+    net_ask_plain(&ask, kind);
+    return net_fetch_as(l, url, url_len, kind, &ask, "GET", "", 0, "", 0, kind == NET_KIND_DOCUMENT ? 0 : net_page_of(l), "");
 }
 
 /* ---- srcset and sizes: the image source an img takes (HTML 4.8.4.3) ---- */
@@ -4721,15 +5234,15 @@ static double net_sizes(const char *s, size_t n) {
    source size of sizes), its src a 1x one when no candidate is 1x and none has a
    width; sorted by density, the first of equal ones kept; then as Blink picks at
    the environment's device pixel ratio (net_set_env).
-   The URL into url; 0 when the img has no srcset, or no candidate in it */
+   The URL into url, a NUL at its end; 0 when the img has no srcset, or no candidate in it */
 typedef struct net_pick { double density, source_size; int candidates; char desc[32]; } net_pick;
 
-static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset, uint32_t src, char *url, size_t cap, net_pick *pk) {
-    char text[8192], sizes[2048];
-    amb_span v = d->attr[srcset].value;
-    snprintf(text, sizeof text, "%.*s", (int)v.len, text_ptr(d, v));
+static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset, uint32_t src, vector<char> *url, net_pick *pk) {
+    char sizes[2048];
+    amb_span v = d->attr[srcset].value, one = { 0, 0 };
+    const char *text = text_ptr(d, v);
     net_candidate c[64];
-    int k = net_srcset_parse(text, strlen(text), c, 63);
+    int k = net_srcset_parse(text, v.len, c, 63);
     if (k == 0) return 0;
     uint32_t sz = net_attr(d, x, "sizes");
     double source = net_view_w;
@@ -4746,11 +5259,8 @@ static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset,
         if (density[i] == 1) any_1x = 1;
     }
     int with_src = 0;
-    char srcurl[4096];
-    srcurl[0] = 0;
     if (src && d->attr[src].value.len && !any_1x && !any_w) {
-        amb_span sv = d->attr[src].value;
-        snprintf(srcurl, sizeof srcurl, "%.*s", (int)sv.len, text_ptr(d, sv));
+        one = d->attr[src].value;
         density[k] = 1;
         memset(&c[k], 0, sizeof c[k]);
         with_src = 1;
@@ -4777,8 +5287,10 @@ static int net_srcset_choose(const dom_document *d, uint32_t x, uint32_t srcset,
             break;
         }
     int pick = uniq[w];
-    if (pick == k) snprintf(url, cap, "%s", srcurl);
-    else snprintf(url, cap, "%.*s", (int)c[pick].url_len, text + c[pick].url);
+    clear(*url);
+    if (pick == k) append_range(url, text_ptr(d, one), one.len);
+    else append_range(url, text + c[pick].url, c[pick].url_len);
+    push(*url, 0);
     pk->density = density[pick];
     pk->source_size = source;
     pk->candidates = total;
@@ -4812,7 +5324,7 @@ static int net_image_type(const char *s, size_t n) {
    (in the environment net_set_env sets) or none; its candidate as net_srcset_choose picks
    one, by the source's own sizes. That source, or 0 when none is taken and the img's
    own srcset and src give its image */
-static uint32_t net_picture_choose(const dom_document *d, uint32_t picture, uint32_t img, char *url, size_t cap, net_pick *pk) {
+static uint32_t net_picture_choose(const dom_document *d, uint32_t picture, uint32_t img, vector<char> *url, net_pick *pk) {
     char text[2048];
     for (uint32_t c = d->node[picture].first_child; c && c != img; c = d->node[c].next_sibling) {
         if (!net_is(d, c, "source")) continue;
@@ -4830,7 +5342,7 @@ static uint32_t net_picture_choose(const dom_document *d, uint32_t picture, uint
             snprintf(text, sizeof text, "%.*s", (int)v.len, text_ptr(d, v));
             if (!net_media_list(text, strlen(text))) continue;
         }
-        if (net_srcset_choose(d, c, ss, 0, url, cap, pk)) return c;
+        if (net_srcset_choose(d, c, ss, 0, url, pk)) return c;
     }
     return 0;
 }
@@ -4912,6 +5424,19 @@ static uint32_t net_next_part(const dom_document *d, uint32_t x) {
     return 0;
 }
 
+/* how an element asks for what it names: with crossorigin in CORS mode, with the page's own
+   origin's cookies, or every one's for use-credentials; a module script in CORS mode always */
+void net_ask_of(const dom_document *doc, uint32_t x, net_ask *ask) {
+    memset(ask, 0, sizeof *ask);
+    ask->mode = NET_MODE_NO_CORS;
+    uint32_t c = net_attr(doc, x, "crossorigin"), t = net_is(doc, x, "script") ? net_attr(doc, x, "type") : 0;
+    if (!c && !(t && net_ci_is(text_ptr(doc, doc->attr[t].value), doc->attr[t].value.len, "module"))) return;
+    ask->mode = NET_MODE_CORS;
+    ask->flags = ASK_ORIGIN;
+    ask->credentials = NET_CREDENTIALS_SAME_ORIGIN;
+    if (c && net_ci_is(text_ptr(doc, doc->attr[c].value), doc->attr[c].value.len, "use-credentials")) ask->credentials = NET_CREDENTIALS_INCLUDE;
+}
+
 net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource_h page, uint32_t denied) {
     uint32_t pg = page.index;
     char base_text[8192];
@@ -4923,14 +5448,14 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
        batch, a part the profile denies, an img whose src is empty, or a URL asked for twice
        (its record filled from the first's after) */
     vector<net_job> jobs;
-    vector<char> arena;
+    vector<char> arena, ref, url;
     vector<net_part> parts;
     uint32_t images = 0;
     uint32_t x = doc->node_len > 1 ? doc->node[1].first_child : 0;
     while (x) {
         net_kind kind = NET_KIND_OTHER;
         uint32_t a = 0;
-        char ref[8192], abs[8192];
+        char abs[8192];
         net_part pt;
         memset(&pt, 0, sizeof pt);
         uint32_t srcset = 0;
@@ -4943,13 +5468,13 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                outside a picture, an img with a srcset the candidate chosen for the viewport */
             uint32_t pa = doc->node[x].parent;
             if (pa && net_is(doc, pa, "picture")) {
-                pt.source = net_picture_choose(doc, pa, x, ref, sizeof ref, &pt.pk);
+                pt.source = net_picture_choose(doc, pa, x, &ref, &pt.pk);
                 in_picture = 1;
             }
             pt.picked = pt.source != 0;
             uint32_t ss = net_attr(doc, x, "srcset");
             srcset = ss;
-            if (!pt.picked && ss && doc->attr[ss].value.len) pt.picked = net_srcset_choose(doc, x, ss, a, ref, sizeof ref, &pt.pk);
+            if (!pt.picked && ss && doc->attr[ss].value.len) pt.picked = net_srcset_choose(doc, x, ss, a, &ref, &pt.pk);
         } else if (net_is(doc, x, "script")) { kind = NET_KIND_SCRIPT; a = net_attr(doc, x, "src"); }
         else if (doc->node[x].kind == DOM_NODE_KIND_ELEMENT && doc->node[x].ns == DOM_NAMESPACE_SVG &&
                  (names_is(doc, doc->node[x].name, "image", 5) || names_is(doc, doc->node[x].name, "feImage", 7))) {
@@ -4965,9 +5490,21 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
         if (pt.picked || (a && doc->attr[a].value.len > 0)) {
             if (!pt.picked) {
                 amb_span v = doc->attr[a].value;
-                snprintf(ref, sizeof ref, "%.*s", (int)v.len, text_ptr(doc, v));
+                clear(ref);
+                append_range(ref, text_ptr(doc, v), v.len);
+                push(ref, 0);
             }
+            /* its URL as the loader keeps one: a data: one's text whole */
             net_url u;
+            int is_url = net_data_text(data(ref), &url);
+            if (!is_url && net_resolve_enc(&base, data(ref), net_doc_enc, &u)) {
+                net_url_text(&u, abs, sizeof abs);
+                append_range(url, abs, strlen(abs) + 1);
+                is_url = 1;
+            }
+            if (!is_url) append_range(url, data(ref), len(ref));
+            net_ask ask;
+            net_ask_of(doc, x, &ask);
             dom_node_h eh = node_handle(doc, x);
             pt.kind = kind;
             pt.elem = eh;
@@ -4978,9 +5515,7 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                 l->resource[r].kind = kind;
                 l->resource[r].from = pg;
                 l->resource[r].elem = eh;
-                if (net_resolve_enc(&base, ref, net_doc_enc, &u)) net_url_text(&u, abs, sizeof abs);
-                else snprintf(abs, sizeof abs, "%s", ref);
-                l->resource[r].url = net_text(l, abs);
+                l->resource[r].url = net_text(l, data(url));
                 l->resource[r].final_url = l->resource[r].url;
                 l->resource[r].outcome = NET_OUTCOME_BLOCKED;
                 l->resource[r].origin = net_text(l, "null");
@@ -4989,31 +5524,30 @@ net_status net_fetch_subresources(net_loader *l, dom_document *doc, net_resource
                 snprintf(why, sizeof why, "the profile denies the site's %ss", net_kind_name(kind));
                 l->resource[r].reason = net_text(l, why);
                 pt.r = r;
-            } else if (!net_resolve_enc(&base, ref, net_doc_enc, &u)) {
-                net_job_new(l, &jobs, &arena, ref, kind, pg, eh, "GET", "", 0, "", 0, 0);
+            } else if (!is_url) {
+                net_job_new(l, &jobs, &arena, data(url), kind, &ask, pg, eh, "GET", "", 0, "", 0, 0);
                 pt.r = jobs[len(jobs) - 1].r;
             } else {
-                net_url_text(&u, abs, sizeof abs);
-                /* each URL fetched once: a second element asking for it shares the first's body */
+                /* each URL fetched once: a second element asking for it, in the same mode with the same
+                   cookies, shares the first's body */
                 uint32_t same = 0;
+                size_t un = len(url) - 1;
                 for (uint32_t r = 1; r < l->resource_len && !same; r++)
-                    if (l->resource[r].live && r != pg && l->resource[r].from == pg && l->resource[r].url.len == strlen(abs) &&
-                        memcmp(text_ptr(l, l->resource[r].url), abs, strlen(abs)) == 0) same = r;
+                    if (l->resource[r].live && r != pg && l->resource[r].from == pg && l->resource[r].url.len == un &&
+                        l->resource[r].mode == ask.mode && l->resource[r].credentials == ask.credentials &&
+                        memcmp(text_ptr(l, l->resource[r].url), data(url), un) == 0) same = r;
                 if (same) {
                     net_resource_h h = resource_new(l);
                     pt.r = h.index;
                     pt.dup = same;
                 } else {
-                    net_job_new(l, &jobs, &arena, abs, kind, pg, eh, "GET", "", 0, "", 0, 0);
+                    net_job_new(l, &jobs, &arena, data(url), kind, &ask, pg, eh, "GET", "", 0, "", 0, 0);
                     pt.r = jobs[len(jobs) - 1].r;
                     /* Chromium's priorities: the first five images LOW, later ones LOWEST,
                        both incremental; a script async or deferred LOWEST, else MEDIUM, or
                        LOW after an image (Blink's ComputeLoadPriority: its preload scanner
                        meets a script after an image fetch as one at the bottom of the page) */
                     size_t jl = len(jobs) - 1;
-                    /* a crossorigin element asks in CORS mode (its response readable, a
-                       dictionary of another origin then offered and kept) */
-                    jobs[jl].cors = net_attr(doc, x, "crossorigin") != 0;
                     if (kind == NET_KIND_IMAGE) jobs[jl].priority = ++images <= 5 ? 2 : 3;
                     if (kind == NET_KIND_SCRIPT) {
                         if (net_attr(doc, x, "async") || net_attr(doc, x, "defer")) jobs[jl].priority = 3;

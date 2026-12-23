@@ -1,0 +1,68 @@
+cors: the same 90 lines, 58 requests
+cors.h2: the same 90 lines, 58 requests
+cors-credentials: the same 65 lines, 59 requests
+cors-preflight: the same 231 lines, 153 requests
+cors-preflight.h2: the same 227 lines, 153 requests
+cors-xhr: the same 109 lines, 44 requests
+cors-xhr.h2: the same 109 lines, 44 requests
+cors-redirects: the same 78 lines, 61 requests
+cors-elements: the same 74 lines, 34 requests
+fetch-objects: the same 115 lines, 13 requests
+fetch-cache: the same 47 lines, 24 requests
+cors-file: the same 51 lines, 10 requests
+cors-hostile: the same 24 lines, 0 requests
+-- what the reasoner has of the requests CORS and their modes refused (cors-credentials.html):
+'No \'Access-Control-Allow-Origin\' header is present on the requested resource.'
+'The value of the \'Access-Control-Allow-Credentials\' header in the response is \'True\' which must be \'true\' when the request\'s credentials mode is \'include\'.'
+'The value of the \'Access-Control-Allow-Credentials\' header in the response is \'\' which must be \'true\' when the request\'s credentials mode is \'include\'.'
+'The value of the \'Access-Control-Allow-Credentials\' header in the response is \'false\' which must be \'true\' when the request\'s credentials mode is \'include\'.'
+'The value of the \'Access-Control-Allow-Credentials\' header in the response is \'true, true\' which must be \'true\' when the request\'s credentials mode is \'include\'.'
+'The value of the \'Access-Control-Allow-Origin\' header in the response must not be the wildcard \'*\' when the request\'s credentials mode is \'include\'.'
+amb_diag(request_blocked, sq(1,9,0), 'the script #2 (inline) asked for http://127.0.0.1:PORTB/r/i1?h=Access-Control-Allow-Origin%3A%20*, and CORS kept the answer from it: The value of the \'Access-Control-Allow-Origin\' header in the response must not be the wildcard \'*\' when the request\'s credentials mode is \'include\'.').
+amb_diag(request_blocked, sq(1,10,0), 'the script #2 (inline) asked for http://127.0.0.1:PORTB/r/i2?h=Access-Control-Allow-Origin%3A%20*&h=Access-Control-Allow-Credentials%3A%20true, and CORS kept the answer from it: The value of the \'Access-Control-Allow-Origin\' header in the response must not be the wildcard \'*\' when the request\'s credentials mode is \'include\'.').
+amb_diag(request_blocked, sq(1,11,0), 'the script #2 (inline) asked for http://127.0.0.1:PORTB/r/i3?h=Access-Control-Allow-Origin%3A%20ORIGIN, and CORS kept the answer from it: The value of the \'Access-Control-Allow-Credentials\' header in the response is \'\' which must be \'true\' when the request\'s credentials mode is \'include\'.').
+-- a page served over http: that names local files (cors-local.html): none is read
+document ok http://127.0.0.1:PORTA/cors-local.html
+stylesheet blocked file://ROOT/cors-file.css
+image blocked file://ROOT/logo.png
+script blocked file://ROOT/cors-file.js
+script blocked file://ROOT/cors-file.js
+script blocked file://ROOT/cors-file.js
+other blocked file://ROOT/cors-file.js
+document ok data:text/html,<script
+8 resources 
+Not allowed to load local resource: file://ROOT/cors-file.css
+Not allowed to load local resource: file://ROOT/cors-file.js
+Not allowed to load local resource: file://ROOT/cors-file.js
+import(): TypeError
+Not allowed to load local resource: file://ROOT/cors-file.js
+inserted: error
+Not allowed to load local resource: file://ROOT/cors-file.html
+Fetch API cannot load file://ROOT/cors-file.js. URL scheme "file" is not supported.
+fetch: TypeError: Failed to fetch
+Fetch API cannot load file://ROOT/cors-file.js. URL scheme "file" is not supported.
+fetch no-cors: TypeError: Failed to fetch
+Not allowed to load local resource: file://ROOT/cors-file.js
+xhr: error
+amb_diag(frame_blocked, fm(1,3,0), 'the frame of <iframe> did not load file://ROOT/cors-file.html: a page that is no file of this machine may not show one; it shows about:blank').
+-- URLs longer than the loader reads (cors-long.html), and what the server was asked:
+8000: 200
+8000, by XMLHttpRequest: 200
+8000, as a script: load
+Failed to load resource: net::ERR_INVALID_URL
+9000: Failed to fetch
+9000, by XMLHttpRequest: 0
+Failed to load resource: net::ERR_INVALID_URL
+Failed to load resource: net::ERR_INVALID_URL
+9000, as a script: error
+Failed to load resource: net::ERR_INVALID_URL
+10485760: Failed to fetch
+10485760, by XMLHttpRequest: 0
+Failed to load resource: net::ERR_INVALID_URL
+Failed to load resource: net::ERR_INVALID_URL
+10485760, as a script: error
+done
+error: SyntaxError: Unexpected token 'of' (line 1)
+GET 8042
+GET 8042
+GET 8042
