@@ -92,7 +92,8 @@ enum { PK_INIT, PK_GET, PK_SET, PK_METHOD, PK_SPREAD, PK_FIELD, PK_COVER, PK_BLO
 /* pos and, where a node keeps it there, d: the source of an expression an error names
    (src/js/js.h's js_site): a call's callee, new's, a spread's operand (N_SPREAD), a
    for-of's value (N_FORIN), a declaration's initializer (N_DECL), an assignment's value
-   (N_ASSIGN), from pos to d */
+   (N_ASSIGN), from pos to d. num: where V8's errors place the node (v8_pos), but a number's, whose value it is and
+   which has its place in pos */
 typedef struct jnode { uint16_t k, op; uint32_t a, b, c, d, line, s, pos; double num; } jnode;
 
 /* SC_EVAL: an eval's top-level lexical scope, its var and function declarations hoisted
@@ -125,6 +126,9 @@ typedef struct jref { uint32_t scope, atom, decl, fn; } jref;
 typedef struct jfn {
     uint32_t params, nparams, body, scope, flags, name, line, src_start, src_end, parent, id, nslots, cls, args_decl, nformal;
     uint32_t dup;
+    uint32_t begin;                   /* where V8 has it begin: its parameters' parenthesis, an arrow's first token */
+    uint32_t infer;                   /* the name V8 infers for it: its place in vm->infer, plus one (0: none) */
+    uint32_t pos;                     /* its positions' table in vm->pos, plus one (0: none) */
 } jfn;
 /* a class: its name, heritage, constructor, members; its fields' function and its static initializer (0: none); its
    declaration's outer binding; its own scope, whose inner binding of its name is immutable */
@@ -198,6 +202,7 @@ typedef struct js_cc {
        node), whose own error V8 words as the iteration's (iter_kind: JSS_ flags) */
     uint32_t iter_call, iter_kind;
     uint32_t kw[KW_N];
+    uint32_t kw_hi;                   /* the last of them: a name past it is no keyword */
     uint32_t depth;                   /* the parser's nesting, bounded (JS_NEST_MAX) */
     uint32_t lex_oct;                 /* the escapes a string literal had (JL_*): the worst so far */
     uint32_t pn_scope;                /* the scope whose declarations go to pnames, plus one (0: none) */
@@ -207,6 +212,12 @@ typedef struct js_cc {
     uint32_t no_pow;                  /* the unary operand being read leaves ** to its operator (V8's early error) */
     uint32_t tpl_bad;                 /* a template part's escape no cooked string has (TB_*: 0 none) */
     uint32_t annexb_if;               /* the function declare reads next is sloppy code's if branch (Annex B.3.4) */
+    /* V8's inference of nameless functions' names (inf_open): the names the expressions open now have passed (an atom
+       twice, plus one for a variable's), the functions waiting for one, the open expressions' count, where the
+       function being read began its own (the first name, the first function), that function (plus one: none), and the
+       token a function begun at which V8 compiles with the code around it */
+    vector<uint32_t> inf_names, inf_fns;
+    uint32_t inf_depth, inf_nbase, inf_fbase, inf_in, likely;
     int err;
     uint32_t err_line;
     char errmsg[240];
@@ -774,8 +785,79 @@ static uint32_t node(js_cc *cc, uint32_t k, uint32_t line) {
     memset(&n, 0, sizeof n);
     n.k = (uint16_t)k;
     n.line = line;
+    n.num = cc->tok.start;
     push(cc->nodes, n);
     return (uint32_t)(len(cc->nodes) - 1);
+}
+/* where V8's errors place a node: at the current token when it was made, unless it says otherwise */
+static void v8_at(js_cc *cc, uint32_t n, uint32_t pos) {
+    if (cc->nodes[n].k == N_NUM) cc->nodes[n].pos = pos;
+    else cc->nodes[n].num = pos;
+}
+static uint32_t v8_pos(js_cc *cc, uint32_t n) {
+    return cc->nodes[n].k == N_NUM ? cc->nodes[n].pos : (uint32_t)cc->nodes[n].num;
+}
+
+/* ---- the names V8 infers for functions that have none (its FuncNameInferrer) ----
+   An assignment expression, a declarator, a literal's property and a class's element each open a state; the names read
+   in it are kept until it closes, and the functions read meanwhile wait: at an assignment's = (a declarator's, a
+   property's end) each takes the names joined by dots. A function compiled when it is first called has a state of its
+   own, which begins with its name when that is a constructor's (a capital first). */
+static uint32_t inf_open(js_cc *cc) {
+    cc->inf_depth++;
+    return (uint32_t)len(cc->inf_names);
+}
+static void inf_close(js_cc *cc, uint32_t top) {
+    resize(cc->inf_names, top);
+    if (--cc->inf_depth == 0) resize(cc->inf_fns, cc->inf_fbase);
+}
+static void inf_push(js_cc *cc, uint32_t atom, uint32_t var) {
+    if (cc->inf_depth) push(cc->inf_names, atom * 2 + var);
+}
+static void inf_member(js_cc *cc, uint32_t atom) { if (atom != A_PROTOTYPE) inf_push(cc, atom, 0); }
+static void inf_add(js_cc *cc, uint32_t fi) { if (cc->inf_depth) push(cc->inf_fns, fi); }
+static void inf_drop(js_cc *cc) { if (cc->inf_depth && len(cc->inf_fns) > cc->inf_fbase) resize(cc->inf_fns, len(cc->inf_fns) - 1); }
+/* the waiting functions named: a count, the function whose name may come first (0: none), then the names (of variables'
+   names one after the other, the last) */
+static void inf_infer(js_vm *vm, js_cc *cc) {
+    if (len(cc->inf_fns) <= cc->inf_fbase) return;
+    if (cc->mode == JS_CC_SITE) { resize(cc->inf_fns, cc->inf_fbase); return; }
+    uint32_t place = (uint32_t)len(vm->infer) + 1, n = 0;
+    push(vm->infer, 0);
+    push(vm->infer, cc->inf_in ? (uint32_t)len(vm->funcs) + cc->inf_in - 1 : 0);
+    for (size_t i = cc->inf_nbase; i < len(cc->inf_names); i++) {
+        uint32_t x = cc->inf_names[i];
+        if ((x & 1) && i + 1 < len(cc->inf_names) && (cc->inf_names[i + 1] & 1)) continue;
+        push(vm->infer, x >> 1);
+        n++;
+    }
+    vm->infer[place - 1] = n;
+    for (size_t i = cc->inf_fbase; i < len(cc->inf_fns); i++) {
+        uint32_t fi = cc->inf_fns[i];
+        cc->fns[fi].infer = place;
+    }
+    resize(cc->inf_fns, cc->inf_fbase);
+}
+/* a function's body begun with a state of its own (unless V8 compiles it with the code around it), and left */
+typedef struct jinf { uint32_t on, depth, nbase, fbase, in; } jinf;
+static jinf inf_enter(js_cc *cc, uint32_t fi) {
+    jinf s = { 0, cc->inf_depth, cc->inf_nbase, cc->inf_fbase, cc->inf_in };
+    if (cc->fns[fi].src_start == cc->likely) return s;
+    s.on = 1;
+    cc->inf_depth = 0;
+    cc->inf_nbase = (uint32_t)len(cc->inf_names);
+    cc->inf_fbase = (uint32_t)len(cc->inf_fns);
+    cc->inf_in = fi + 1;
+    return s;
+}
+static void inf_leave(js_cc *cc, jinf s) {
+    if (!s.on) return;
+    resize(cc->inf_names, cc->inf_nbase);
+    resize(cc->inf_fns, cc->inf_fbase);
+    cc->inf_depth = s.depth;
+    cc->inf_nbase = s.nbase;
+    cc->inf_fbase = s.fbase;
+    cc->inf_in = s.in;
 }
 
 /* a list built on the scratch stack from mark: into the lists, (offset, count) */
@@ -984,6 +1066,7 @@ static uint32_t ident_node(CC, uint32_t atom, uint32_t line) {
     uint32_t n = node(cc, N_IDENT, line);
     cc->nodes[n].s = atom;
     cc->nodes[n].a = ref_new(cc, atom);
+    cc->nodes[n].num = cc->prev.start;      /* the name is the token just read */
     return n;
 }
 
@@ -1326,6 +1409,7 @@ static uint32_t fn_new(js_cc *cc, uint32_t name, uint32_t flags, uint32_t line, 
     if (cc->fns[cc->cur_fn].flags & JF_STRICT) f.flags |= JF_STRICT;
     f.line = line;
     f.src_start = start;
+    f.begin = start;
     f.parent = cc->cur_fn;
     push(cc->fns, f);
     return (uint32_t)(len(cc->fns) - 1);
@@ -1336,6 +1420,8 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
     (void)is_decl;
     uint32_t fi = fn_new(cc, name, flags, line, start);
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
+    cc->fns[fi].begin = cc->tok.start;
+    jinf inf = inf_enter(cc, fi);
     /* a named function expression sees its own name, beneath its parameters */
     if (name && !is_decl && !(flags & (JF_ARROW | JF_METHOD))) {
         cc->cur_fn = fi;
@@ -1358,13 +1444,16 @@ static uint32_t p_function(CC, uint32_t name, uint32_t flags, int is_decl, uint3
     cc->fns[fi].body = b;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
+    inf_leave(cc, inf);
+    if (!name) inf_add(cc, fi);
     uint32_t n = node(cc, N_FUNC, line);
     cc->nodes[n].a = fi;
+    v8_at(cc, n, start);
     return n;
 }
 
 /* an arrow function, its parameters already a list on the scratch stack or a single name */
-static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line) {
+static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line, jinf inf) {
     uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
     cc->cur_fn = fi;
     cc->cur_scope = cc->fns[fi].scope;
@@ -1384,8 +1473,11 @@ static uint32_t p_arrow_body(CC, uint32_t fi, uint32_t line) {
     }
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
+    inf_leave(cc, inf);
+    inf_add(cc, fi);
     uint32_t n = node(cc, N_FUNC, line);
     cc->nodes[n].a = fi;
+    v8_at(cc, n, cc->fns[fi].src_start);
     /* an assignment expression whole: no member, call or operator after it takes it (V8: () => {}() is refused) */
     cc->arrow_end = n;
     return n;
@@ -1404,11 +1496,12 @@ static uint32_t p_paren_arrow(CC, uint32_t flags, uint32_t line, uint32_t start)
     cc->cur_scope = fs;
     cc->fns[fi].scope = fs;
     cc->fns[fi].flags |= inh;
+    jinf inf = inf_enter(cc, fi);
     p_params(CCA, fi);
     cc->fns[fi].flags &= ~inh;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
-    return p_arrow_body(CCA, fi, line);
+    return p_arrow_body(CCA, fi, line, inf);
 }
 /* an arrow of one parameter, its name a (the current token the '=>') */
 static uint32_t p_name_arrow(CC, uint32_t a, uint32_t flags, uint32_t line, uint32_t start) {
@@ -1429,7 +1522,7 @@ static uint32_t p_name_arrow(CC, uint32_t a, uint32_t flags, uint32_t line, uint
     cc->fns[fi].nformal = 1;
     cc->cur_fn = saved_fn;
     cc->cur_scope = saved_scope;
-    return p_arrow_body(CCA, fi, line);
+    return p_arrow_body(CCA, fi, line, inf_enter(cc, fi));
 }
 
 /* does the parenthesis at the current token close before an arrow? (read ahead, then
@@ -1488,6 +1581,7 @@ static uint32_t raw_part(CC, jtok t) {
 static uint32_t p_template(CC) {
     uint32_t line = cc->tok.line;
     uint32_t n = node(cc, N_TEMPLATE, line);
+    v8_at(cc, n, cc->tok.start - 1);
     size_t mark = len(cc->tmp);
     for (;;) {
         uint32_t s = node(cc, N_STR, cc->tok.line);
@@ -1536,7 +1630,7 @@ static uint32_t p_object(CC) {
     size_t mark = len(cc->tmp);
     while (!is_p(cc, P_RBRACE) && !cc->err) {
         uint32_t line = cc->tok.line, start = cc->tok.start;
-        uint32_t p = node(cc, N_PROP, line);
+        uint32_t p = node(cc, N_PROP, line), it = inf_open(cc);
         if (is_p(cc, P_ELLIPSIS)) {
             lx(CCA);
             cc->nodes[p].op = PK_SPREAD;
@@ -1571,6 +1665,7 @@ static uint32_t p_object(CC) {
             uint32_t key = p_prop_key(CCA, &computed);
             cc->nodes[p].a = key;
             cc->nodes[p].d = computed ? NF_COMPUTED : 0;
+            if (!computed) inf_member(cc, cc->nodes[key].s);
             if (kind == PK_GET || kind == PK_SET) {
                 cc->nodes[p].op = (uint16_t)kind;
                 cc->nodes[p].b = p_function(CCA, computed ? 0 : accessor_name(vm, kind, cc->nodes[key].s), JF_METHOD | (kind == PK_GET ? JF_GETTER : 0), 0, line, start);
@@ -1589,10 +1684,12 @@ static uint32_t p_object(CC) {
                 cc->nodes[p].op = PK_INIT;
                 cc->nodes[p].d |= NF_SHORT;
                 uint32_t id = ident_node(CCA, atom_tok, line);
+                inf_push(cc, atom_tok, 1);
                 if (is_p(cc, P_ASSIGN)) {
                     /* {a = 1}: only a pattern's */
                     lx(CCA);
                     uint32_t as = node(cc, N_ASSIGN, line);
+                    v8_at(cc, as, cc->prev.start);
                     cc->nodes[as].op = P_ASSIGN;
                     cc->nodes[as].a = id;
                     cc->nodes[as].b = p_assign(CCA, 0);
@@ -1601,6 +1698,8 @@ static uint32_t p_object(CC) {
                 } else cc->nodes[p].b = id;
             } else { unexpected(CCA); break; }
         }
+        inf_infer(vm, cc);
+        inf_close(cc, it);
         push(cc->tmp, p);
         if (!is_p(cc, P_RBRACE)) {
             expect_p(CCA, P_COMMA, "',' between properties");
@@ -1634,18 +1733,21 @@ static uint32_t to_pattern(CC, uint32_t e) {
     if (k == N_IDENT || k == N_MEMBER || k == N_SUPER_MEMBER) return e;
     if (k == N_ASSIGN && cc->nodes[e].op == P_ASSIGN) {
         uint32_t pe = node(cc, N_PELEM, cc->nodes[e].line);
+        v8_at(cc, pe, v8_pos(cc, e));
         cc->nodes[pe].a = to_pattern_el(CCA, cc->nodes[e].a);
         cc->nodes[pe].b = cc->nodes[e].b;
         return pe;
     }
     if (k == N_ARRAY) {
         uint32_t p = node(cc, N_PATTERN_ARR, cc->nodes[e].line);
+        v8_at(cc, p, v8_pos(cc, e));
         size_t mark = len(cc->tmp);
         uint32_t off = cc->nodes[e].a, n = cc->nodes[e].b;
         uint32_t trail = cc->nodes[e].d & NF_TRAIL;
         for (uint32_t i = 0; i < n; i++) {
             uint32_t el = cc->lists[off + i];
             uint32_t pe = node(cc, N_PELEM, cc->nodes[el].line);
+            v8_at(cc, pe, v8_pos(cc, el));
             if (cc->nodes[el].k == N_HOLE) cc->nodes[pe].a = 0;
             else if (cc->nodes[el].k == N_SPREAD) {
                 /* a rest element: the last, with no comma after it, and no default */
@@ -1667,12 +1769,14 @@ static uint32_t to_pattern(CC, uint32_t e) {
     }
     if (k == N_OBJECT) {
         uint32_t p = node(cc, N_PATTERN_OBJ, cc->nodes[e].line);
+        v8_at(cc, p, v8_pos(cc, e));
         size_t mark = len(cc->tmp);
         uint32_t off = cc->nodes[e].a, n = cc->nodes[e].b;
         uint32_t trail = cc->nodes[e].d & NF_TRAIL;
         for (uint32_t i = 0; i < n; i++) {
             uint32_t pr = cc->lists[off + i];
             uint32_t pe = node(cc, N_PELEM, cc->nodes[pr].line);
+            v8_at(cc, pe, v8_pos(cc, pr));
             if (cc->nodes[pr].op == PK_SPREAD) {
                 /* a rest property: the last, with no comma after it, its target a name or a member */
                 if (i + 1 < n || trail) { cc_error(cc, cc->nodes[pr].line, "Rest element must be last element"); break; }
@@ -1725,6 +1829,7 @@ static uint32_t p_binding(CC, uint32_t kind) {
         if (atom == cc->kw[K_LET] && (kind == D_LET || kind == D_CONST)) cc_error(cc, line, "let is disallowed as a lexically bound name");
         lx(CCA);
         declare(CCA, atom, kind, line);
+        inf_push(cc, atom, 1);
         return ident_node(CCA, atom, line);
     }
     if (is_p(cc, P_LBRACK)) {
@@ -1736,10 +1841,12 @@ static uint32_t p_binding(CC, uint32_t kind) {
             if (is_p(cc, P_COMMA)) { lx(CCA); push(cc->tmp, pe); continue; }
             int rest = is_p(cc, P_ELLIPSIS);
             if (rest) { lx(CCA); cc->nodes[pe].op = NF_REST; }
+            uint32_t it = inf_open(cc);
             cc->nodes[pe].a = p_binding(CCA, kind);
             if (rest && is_p(cc, P_ASSIGN)) { cc_error(cc, cc->tok.line, "Invalid destructuring assignment target"); break; }
             if (rest && !is_p(cc, P_RBRACK) && !cc->err) { cc_error(cc, cc->tok.line, "Rest element must be last element"); break; }
-            if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); }
+            if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); inf_infer(vm, cc); }
+            inf_close(cc, it);
             push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACK)) expect_p(CCA, P_COMMA, "',' in an array pattern");
         }
@@ -1764,17 +1871,21 @@ static uint32_t p_binding(CC, uint32_t kind) {
                 int shorthand = cc->tok.type == T_NAME;
                 uint32_t atom = cc->tok.str, kline = cc->tok.line;
                 jtok ktok = cc->tok;
+                uint32_t it = inf_open(cc);
                 uint32_t key = p_prop_key(CCA, &computed);
                 cc->nodes[pe].c = key;
                 cc->nodes[pe].op = computed ? NF_COMPUTED : 0;
+                if (!computed) inf_member(cc, cc->nodes[key].s);
                 if (is_p(cc, P_COLON)) { lx(CCA); cc->nodes[pe].a = p_binding(CCA, kind); }
                 else if (shorthand && !computed) {
                     if (name_refused(CCA, ktok, 0)) { unexpected_tok(CCA, ktok); break; }
                     if (strict_eval_name(CCA, atom, 0, kline)) break;
                     declare(CCA, atom, kind, kline);
+                    inf_push(cc, atom, 1);
                     cc->nodes[pe].a = ident_node(CCA, atom, kline);
                 } else unexpected(CCA);
-                if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); }
+                if (is_p(cc, P_ASSIGN)) { lx(CCA); cc->nodes[pe].b = p_assign(CCA, 0); inf_infer(vm, cc); }
+                inf_close(cc, it);
             }
             push(cc->tmp, pe);
             if (!is_p(cc, P_RBRACE)) expect_p(CCA, P_COMMA, "',' in an object pattern");
@@ -1820,6 +1931,42 @@ static void strict_literal(CC, jtok t) {
                          "\\8 and \\9 are not allowed in strict mode.");
 }
 
+/* does a call written after a token take its place in V8's errors (Token::IsCallable)? A name's, super's and a word's that
+   can be a name; not a reserved word's, nor a private name's: the parenthesis has the call then */
+static int tok_callable(__const char *src, js_cc *cc, jtok t) {
+    if (t.type != T_NAME || src[t.start] == '#') return 0;
+    if (t.str > cc->kw_hi) return 1;
+    for (uint32_t i = 0; i < sizeof js_kw_reserved; i++)
+        if (t.str == cc->kw[js_kw_reserved[i]]) return js_kw_reserved[i] == K_SUPER;
+    return 1;
+}
+/* ... and is it a plain name's (Token::IDENTIFIER), a tagged template's place? */
+static int tok_plain(__const char *src, js_cc *cc, jtok t) {
+    if (!tok_callable(src, cc, t)) return 0;
+    static const uint8_t words[] = { K_SUPER, K_GET, K_SET, K_OF, K_ASYNC, K_AWAIT, K_YIELD, K_LET, K_STATIC };
+    if (t.str > cc->kw_hi) return 1;
+    for (uint32_t i = 0; i < sizeof words; i++) if (t.str == cc->kw[words[i]]) return 0;
+    return 1;
+}
+/* a computed member's name in V8's inference: a string's that is no index, else "<computed>" */
+static void inf_key(js_vm *vm, js_cc *cc, uint32_t n) {
+    if (!cc->inf_depth) return;
+    uint32_t ix;
+    if (cc->nodes[n].k == N_STR) {
+        uint32_t a = js_atom(vm, cc->nodes[n].s);
+        if (!js_atom_index(vm, a, &ix)) { inf_member(cc, a); return; }
+    }
+    inf_push(cc, js_atom_ascii(vm, "<computed>"), 0);
+}
+/* null, true or false (op 1, 2, 3), its word at start */
+static uint32_t word_node(js_cc *cc, uint32_t line, uint32_t start, uint32_t op) {
+    uint32_t n = node(cc, N_NUM, line);
+    cc->nodes[n].num = 0;
+    cc->nodes[n].op = (uint16_t)op;
+    cc->nodes[n].pos = start;
+    return n;
+}
+
 static uint32_t p_primary(CC) {
     uint32_t line = cc->tok.line, start = cc->tok.start;
     jtok t = cc->tok;
@@ -1827,6 +1974,7 @@ static uint32_t p_primary(CC) {
     if (t.type == T_NUM) {
         uint32_t n = node(cc, N_NUM, line);
         cc->nodes[n].num = t.num;
+        cc->nodes[n].pos = start;
         if (t.aux == 1) { cc->nodes[n].op = 4; cc->nodes[n].s = t.str; }     /* a BigInt: its record */
         lx(CCA);
         return n;
@@ -1844,6 +1992,7 @@ static uint32_t p_primary(CC) {
     if (t.type == T_PUNCT && (t.op == P_SLASH || t.op == P_DIV_ASSIGN)) {
         lx_regex(CCA, t.start);
         uint32_t n = node(cc, N_REGEX, line);
+        v8_at(cc, n, start);
         cc->nodes[n].s = cc->tok.str;
         cc->nodes[n].a = cc->tok.aux;
         {
@@ -1862,6 +2011,7 @@ static uint32_t p_primary(CC) {
     if (t.type == T_PUNCT && t.op == P_LPAREN) {
         if (p_is_arrow(CCA)) return p_paren_arrow(CCA, 0, line, start);
         lx(CCA);
+        cc->likely = cc->tok.start;           /* a function here is called next, V8 thinks: compiled at once */
         uint32_t e = p_expr(CCA, 0);
         expect_p(CCA, P_RPAREN, "')'");
         paren_mark(cc, e);
@@ -1873,9 +2023,9 @@ static uint32_t p_primary(CC) {
     if (t.type == T_NAME) {
         uint32_t a = t.str;
         if (!t.aux) {
-            if (a == cc->kw[K_THIS]) { lx(CCA); return node(cc, N_THIS, line); }
-            if (a == cc->kw[K_NULL]) { lx(CCA); uint32_t n = node(cc, N_NUM, line); cc->nodes[n].op = 1; return n; }
-            if (a == cc->kw[K_TRUE] || a == cc->kw[K_FALSE]) { lx(CCA); uint32_t n = node(cc, N_NUM, line); cc->nodes[n].op = a == cc->kw[K_TRUE] ? 2 : 3; return n; }
+            if (a == cc->kw[K_THIS]) { uint32_t n = node(cc, N_THIS, line); lx(CCA); return n; }
+            if (a == cc->kw[K_NULL]) { lx(CCA); return word_node(cc, line, start, 1); }
+            if (a == cc->kw[K_TRUE] || a == cc->kw[K_FALSE]) { lx(CCA); return word_node(cc, line, start, a == cc->kw[K_TRUE] ? 2 : 3); }
             if (a == cc->kw[K_FUNCTION]) {
                 lx(CCA);
                 uint32_t fl = 0;
@@ -1930,19 +2080,23 @@ static uint32_t p_primary(CC) {
                 }
                 if (call) {
                     uint32_t n = node(cc, N_SUPER_CALL, line);
+                    v8_at(cc, n, start);
                     return p_args(CCA, n);
                 }
-                uint32_t n = node(cc, N_SUPER_MEMBER, line);
+                uint32_t n = node(cc, N_SUPER_MEMBER, line);     /* (V8's place: the name, or the bracket) */
                 if (is_p(cc, P_DOT)) {
                     lx(CCA);
+                    v8_at(cc, n, cc->tok.start);
                     if (cc->tok.type != T_NAME) unexpected(CCA);
                     else if (atom_priv(vm, cc->tok.str)) cc_error(cc, line, "Unexpected private field");
                     cc->nodes[n].s = cc->tok.str;
+                    inf_member(cc, cc->tok.str);
                     lx(CCA);
                 } else {
                     lx(CCA);
                     cc->nodes[n].b = p_expr(CCA, 0);
                     cc->nodes[n].op = NF_COMPUTED;
+                    inf_key(vm, cc, cc->nodes[n].b);
                     expect_p(CCA, P_RBRACK, "']'");
                 }
                 return n;
@@ -1965,6 +2119,7 @@ static uint32_t p_primary(CC) {
                     return node(cc, N_NEW_TARGET, line);
                 }
                 uint32_t n = node(cc, N_NEW, line);
+                v8_at(cc, n, start);
                 if (is_kw(cc, K_SUPER)) {
                     jtok t0 = cc->tok, p0 = cc->prev;
                     uint32_t pos0 = cc->pos, line0 = cc->line;
@@ -1984,14 +2139,17 @@ static uint32_t p_primary(CC) {
                         cc->nodes[m].s = cc->tok.str;
                         if (cc->tok.type != T_NAME) unexpected(CCA);
                         else if (atom_priv(vm, cc->tok.str)) { cc->nodes[m].op = NF_COMPUTED | NF_PRIVATE; cc->nodes[m].b = priv_ident(CCA, cc->tok.str, cc->tok.line); }
+                        inf_member(cc, cc->tok.str);
                         lx(CCA);
                         callee = m;
                     } else if (is_p(cc, P_LBRACK)) {
                         lx(CCA);
                         uint32_t m = node(cc, N_MEMBER, cc->tok.line);
+                        v8_at(cc, m, cc->prev.start);
                         cc->nodes[m].a = callee;
                         cc->nodes[m].b = p_expr(CCA, 0);
                         cc->nodes[m].op = NF_COMPUTED;
+                        inf_key(vm, cc, cc->nodes[m].b);
                         expect_p(CCA, P_RBRACK, "']'");
                         callee = m;
                     } else if (is_p(cc, P_OPTCHAIN)) {
@@ -2020,6 +2178,7 @@ static uint32_t p_primary(CC) {
                     return node(cc, N_IMPORT_META, line);
                 }
                 uint32_t n = node(cc, N_IMPORT_CALL, line);
+                v8_at(cc, n, start);
                 expect_p(CCA, P_LPAREN, "'(' after import");
                 if (is_p(cc, P_RPAREN)) { cc_error(cc, line, "import() requires a specifier"); return n; }
                 cc->nodes[n].a = p_assign(CCA, 0);
@@ -2045,6 +2204,7 @@ static uint32_t p_primary(CC) {
         }
         lx(CCA);
         if (is_p(cc, P_ARROW) && !cc->tok.nl) return p_name_arrow(CCA, a, 0, line, start);
+        inf_push(cc, a, 1);
         return ident_node(CCA, a, line);
     }
     unexpected_tok(CCA, t);
@@ -2058,14 +2218,15 @@ static uint32_t p_call(CC) {
     uint32_t start = tok_start(cc);
     uint32_t e = p_primary(CCA);
     if (e && e == cc->arrow_end) return e;
-    int chain = 0;
+    /* called: past a call or a ?. a member's place in V8's errors is its dot, not its name */
+    int chain = 0, called = 0;
     while (!cc->err) {
         uint32_t line = cc->tok.line;
         if (is_p(cc, P_DOT) || is_p(cc, P_OPTCHAIN)) {
             int opt = is_p(cc, P_OPTCHAIN);
-            uint32_t cend = cc->prev.end;
+            uint32_t cend = cc->prev.end, dot = cc->tok.start;
             lx(CCA);
-            if (opt) chain = 1;
+            if (opt) { chain = 1; called = 1; }
             if (opt && is_p(cc, P_LPAREN)) {
                 uint32_t n = node(cc, N_CALL, line);
                 cc->nodes[n].a = e;
@@ -2073,14 +2234,17 @@ static uint32_t p_call(CC) {
                 cc->nodes[n].pos = start;
                 cc->nodes[n].d = cend;
                 e = p_args(CCA, n);
+                inf_drop(cc);
                 continue;
             }
             if (opt && is_p(cc, P_LBRACK)) {
                 lx(CCA);
                 uint32_t m = node(cc, N_MEMBER, line);
+                v8_at(cc, m, cc->prev.start);
                 cc->nodes[m].a = e;
                 cc->nodes[m].b = p_expr(CCA, 0);
                 cc->nodes[m].op = NF_COMPUTED | NF_OPTIONAL;
+                inf_key(vm, cc, cc->nodes[m].b);
                 expect_p(CCA, P_RBRACK, "']'");
                 e = m;
                 continue;
@@ -2088,8 +2252,10 @@ static uint32_t p_call(CC) {
             if (cc->tok.type == T_TEMPLATE && opt) { cc_error(cc, line, "Invalid tagged template on optional chain"); break; }
             if (cc->tok.type != T_NAME) { unexpected(CCA); break; }
             uint32_t m = node(cc, N_MEMBER, line);
+            if (called) v8_at(cc, m, dot);
             cc->nodes[m].a = e;
             cc->nodes[m].s = cc->tok.str;
+            inf_member(cc, cc->tok.str);
             cc->nodes[m].op = opt ? NF_OPTIONAL : 0;
             if (atom_priv(vm, cc->tok.str)) { cc->nodes[m].op |= NF_COMPUTED | NF_PRIVATE; cc->nodes[m].b = priv_ident(CCA, cc->tok.str, line); }
             lx(CCA);
@@ -2097,13 +2263,17 @@ static uint32_t p_call(CC) {
         } else if (is_p(cc, P_LBRACK)) {
             lx(CCA);
             uint32_t m = node(cc, N_MEMBER, line);
+            v8_at(cc, m, cc->prev.start);
             cc->nodes[m].a = e;
             cc->nodes[m].b = p_expr(CCA, 0);
             cc->nodes[m].op = NF_COMPUTED;
+            inf_key(vm, cc, cc->nodes[m].b);
             expect_p(CCA, P_RBRACK, "']'");
             e = m;
         } else if (is_p(cc, P_LPAREN)) {
             uint32_t n = node(cc, N_CALL, line);
+            if (tok_callable(src, cc, cc->prev)) v8_at(cc, n, cc->prev.start);
+            called = 1;
             cc->nodes[n].a = e;
             cc->nodes[n].pos = start;
             cc->nodes[n].d = cc->prev.end;
@@ -2112,15 +2282,17 @@ static uint32_t p_call(CC) {
                 cc->nodes[n].s = cc->cur_scope;
             }
             e = p_args(CCA, n);
+            inf_drop(cc);
         } else if (cc->tok.type == T_TEMPLATE) {
             /* a tagged template: the tag called with the strings (op 1: one frozen array
                for this place in the source, its raw strings beside) and the substitutions;
                none in an optional chain (V8's early error) */
             if (chain) { cc_error(cc, line, "Invalid tagged template on optional chain"); break; }
-            uint32_t tend = cc->prev.end;
+            uint32_t tend = cc->prev.end, tpos = tok_plain(src, cc, cc->prev) ? cc->prev.start : cc->tok.start - 1;
             uint32_t t = p_template(CCA);
             cc->nodes[t].op = 1;
             uint32_t n = node(cc, N_CALL, line);
+            v8_at(cc, n, tpos);
             cc->nodes[n].a = e;
             cc->nodes[n].pos = start;
             cc->nodes[n].d = tend;
@@ -2133,6 +2305,7 @@ static uint32_t p_call(CC) {
     }
     if (chain) {
         uint32_t c = node(cc, N_CHAIN, cc->nodes[e].line);
+        v8_at(cc, c, 0);                      /* (V8 gives an optional chain's own node none: the source's start) */
         cc->nodes[c].a = e;
         e = c;
     }
@@ -2173,6 +2346,7 @@ static uint32_t p_unary_in(CC) {
             cc->nodes[n].op = (uint16_t)op;
             cc->nodes[n].d = NF_PREFIX;
             cc->nodes[n].a = p_unary(CCA);
+            v8_at(cc, n, cc->prev.start);         /* (V8's place: the operand's last token) */
             if (!simple_target(cc, cc->nodes[n].a)) cc_error(cc, line, "Invalid left-hand side expression in prefix operation");
             else if (cc->nodes[cc->nodes[n].a].k == N_IDENT) strict_eval_name(CCA, cc->nodes[cc->nodes[n].a].s, 0, line);
             return n;
@@ -2180,6 +2354,8 @@ static uint32_t p_unary_in(CC) {
         if (op == P_PLUS || op == P_MINUS || op == P_BANG || op == P_TILDE) {
             lx(CCA);
             uint32_t n = node(cc, N_UNARY, line);
+            v8_at(cc, n, cc->prev.start);
+            if (op == P_BANG) cc->likely = cc->tok.start;      /* !function () {}(): compiled at once */
             cc->nodes[n].op = (uint16_t)op;
             cc->no_pow = 1;
             cc->nodes[n].a = p_unary(CCA);
@@ -2191,6 +2367,7 @@ static uint32_t p_unary_in(CC) {
         uint32_t which = is_kw(cc, K_TYPEOF) ? 1000 : is_kw(cc, K_VOID) ? 1001 : 1002;
         lx(CCA);
         uint32_t n = node(cc, N_UNARY, line);
+        v8_at(cc, n, cc->prev.start);
         cc->nodes[n].op = (uint16_t)which;
         cc->no_pow = 1;
         cc->nodes[n].a = p_unary(CCA);
@@ -2206,6 +2383,7 @@ static uint32_t p_unary_in(CC) {
         if (in_async(cc) == 2) { cc_error(cc, line, "Illegal await-expression in formal parameters of async function"); return node(cc, N_HOLE, line); }
         lx(CCA);
         uint32_t n = node(cc, N_AWAIT, line);
+        v8_at(cc, n, cc->prev.start);
         if (cc->cur_fn == 0) cc->tla = 1;
         cc->nodes[n].a = p_unary(CCA);
         return n;
@@ -2214,6 +2392,8 @@ static uint32_t p_unary_in(CC) {
     if (is_p(cc, P_POW) && !no_pow) {
         lx(CCA);
         uint32_t n = node(cc, N_BINARY, line);
+        v8_at(cc, n, cc->prev.start);
+        cc->nodes[n].pos = cc->prev.start;
         cc->nodes[n].op = P_POW;
         cc->nodes[n].a = e;
         cc->nodes[n].b = p_unary(CCA);
@@ -2254,6 +2434,15 @@ static int nullish_mix(js_cc *cc, uint32_t n, uint32_t op) {
     return op == P_NULLISH ? e.op != P_NULLISH : e.op == P_NULLISH;
 }
 
+/* a binary node's own place: its operator's, but of a chain of one operator (a + b + c, a && b && c: V8's nary
+   operation, parentheses or not) its first operand's */
+static uint32_t nary_pos(js_cc *cc, uint32_t left, uint32_t op, uint32_t at_op) {
+    jnode l = cc->nodes[left];
+    if ((l.k != N_BINARY && l.k != N_LOGICAL) || l.op != op) return at_op;
+    if (op == P_POW || op == P_IN || op == P_INSTANCEOF || (op >= P_LT && op <= P_SNE)) return at_op;
+    return (uint32_t)l.num != l.pos ? (uint32_t)l.num : v8_pos(cc, l.a);
+}
+
 static uint32_t p_binary(CC, int min_prec, int no_in) {
     uint32_t left;
     if (min_prec <= 8 && cc->tok.type == T_NAME && atom_priv(vm, cc->tok.str)) {
@@ -2274,7 +2463,7 @@ static uint32_t p_binary(CC, int min_prec, int no_in) {
         if (left && left == cc->arrow_end) break;
         int prec = binop_prec(cc, no_in, &op);
         if (!prec || prec < min_prec || cc->err) break;
-        uint32_t line = cc->tok.line;
+        uint32_t line = cc->tok.line, opos = cc->tok.start;
         /* ?? beside || or && unparenthesized: V8 names the operator that joins them */
         if (nullish_mix(cc, left, op)) { unexpected(CCA); break; }
         lx(CCA);
@@ -2285,6 +2474,8 @@ static uint32_t p_binary(CC, int min_prec, int no_in) {
             break;
         }
         uint32_t n = node(cc, op == P_AND || op == P_OR || op == P_NULLISH ? N_LOGICAL : N_BINARY, line);
+        v8_at(cc, n, nary_pos(cc, left, op, opos));
+        cc->nodes[n].pos = opos;
         cc->nodes[n].op = (uint16_t)op;
         cc->nodes[n].a = left;
         cc->nodes[n].b = right;
@@ -2329,9 +2520,17 @@ static int nest_in(js_cc *cc) {
 }
 static uint32_t p_assign(CC, int no_in) {
     if (!nest_in(cc)) return 0;
+    uint32_t it = inf_open(cc);
     uint32_t r = p_assign_in(CCA, no_in);
+    inf_close(cc, it);
     cc->depth--;
     return r;
+}
+/* the functions waiting for a name at an assignment's (a declarator's) value: named, but when the value is a call (it is
+   not the value then) */
+static void inf_value(js_vm *vm, js_cc *cc, uint32_t v) {
+    if (cc->nodes[v].k == N_CALL || cc->nodes[v].k == N_NEW) inf_drop(cc);
+    else inf_infer(vm, cc);
 }
 static uint32_t p_unary(CC) {
     if (!nest_in(cc)) return 0;
@@ -2341,7 +2540,10 @@ static uint32_t p_unary(CC) {
 }
 static uint32_t p_stmt(CC) {
     if (!nest_in(cc)) return 0;
+    uint32_t start = cc->tok.start;
     uint32_t r = p_stmt_in(CCA);
+    uint32_t k = cc->nodes[r].k;
+    if ((k >= N_IF && k <= N_SWITCH) || k == N_WITH) v8_at(cc, r, start);      /* its keyword's place */
     cc->depth--;
     return r;
 }
@@ -2361,6 +2563,7 @@ static uint32_t p_assign_in(CC, int no_in) {
         if (in_generator(cc) == 2) { cc_error(cc, line, "Yield expression not allowed in formal parameter"); return node(cc, N_HOLE, line); }
         lx(CCA);
         uint32_t n = node(cc, N_YIELD, line);
+        v8_at(cc, n, cc->prev.start);
         if (!cc->tok.nl && is_p(cc, P_STAR)) { lx(CCA); cc->nodes[n].op = 1; cc->nodes[n].a = p_assign(CCA, no_in); }
         else if (!yield_bare(cc)) cc->nodes[n].a = p_assign(CCA, no_in);
         return n;
@@ -2371,6 +2574,7 @@ static uint32_t p_assign_in(CC, int no_in) {
         uint32_t op = cc->tok.op, line = cc->tok.line;
         lx(CCA);
         uint32_t n = node(cc, N_ASSIGN, line);
+        v8_at(cc, n, cc->prev.start);
         cc->nodes[n].op = (uint16_t)op;
         uint32_t lk = cc->nodes[left].k;
         if ((lk == N_ARRAY || lk == N_OBJECT) && paren_is(cc, left)) cc_error(cc, line, "Invalid left-hand side in assignment");
@@ -2381,18 +2585,22 @@ static uint32_t p_assign_in(CC, int no_in) {
         cc->nodes[n].pos = tok_start(cc);
         cc->nodes[n].b = p_assign(CCA, no_in);
         cc->nodes[n].d = cc->prev.end;
+        if (op == P_ASSIGN || op == P_LAND_ASSIGN || op == P_LOR_ASSIGN || op == P_NULLISH_ASSIGN) inf_value(vm, cc, cc->nodes[n].b);
+        else inf_drop(cc);
         return n;
     }
     return left;
 }
 
 static uint32_t p_expr(CC, int no_in) {
-    uint32_t e = p_assign(CCA, no_in);
+    uint32_t e = p_assign(CCA, no_in), first = e, k = 0;
     while (is_p(cc, P_COMMA) && !cc->err) {
         uint32_t n = node(cc, N_SEQ, cc->tok.line);
         lx(CCA);
         cc->nodes[n].a = e;
         cc->nodes[n].b = p_assign(CCA, no_in);
+        /* V8's place: two expressions' the second's, more the first's */
+        v8_at(cc, n, v8_pos(cc, k++ ? first : cc->nodes[n].b));
         e = n;
     }
     return e;
@@ -2491,7 +2699,7 @@ static uint32_t p_class(CC, int is_decl) {
                 continue;
             }
         }
-        uint32_t kind = PK_METHOD;
+        uint32_t kind = PK_METHOD, it = inf_open(cc);
         if (is_kw(cc, K_GET) || is_kw(cc, K_SET)) {
             uint32_t which = is_kw(cc, K_GET) ? PK_GET : PK_SET;
             jtok t0 = cc->tok, p0 = cc->prev;
@@ -2516,6 +2724,7 @@ static uint32_t p_class(CC, int is_decl) {
         uint32_t key = p_prop_key(CCA, &computed);
         cc->nodes[p].a = key;
         cc->nodes[p].d = flags | (computed ? NF_COMPUTED : 0);
+        if (!computed) inf_member(cc, cc->nodes[key].s);
         if ((mfl || kind == PK_GET || kind == PK_SET) && !is_p(cc, P_LPAREN)) { unexpected(CCA); break; }
         /* V8's early errors for a class's element names */
         uint32_t kname = computed ? 0 : cc->nodes[key].s;
@@ -2539,7 +2748,13 @@ static uint32_t p_class(CC, int is_decl) {
             uint32_t fname = computed ? 0 : kind == PK_GET || kind == PK_SET ? accessor_name(vm, kind, cc->nodes[key].s) : cc->nodes[key].s;
             uint32_t f = p_function(CCA, fname, ff, 0, mline, mstart);
             if (kind == PK_GET || kind == PK_SET) accessor_params(CCA, cc->nodes[f].a, kind, mline);
-            if (ctor) { cc->classes[ci].ctor = cc->nodes[f].a; cc->fns[cc->nodes[f].a].name = name; cc->fns[cc->nodes[f].a].cls = ci + 1; continue; }
+            if (ctor) {
+                cc->classes[ci].ctor = cc->nodes[f].a;
+                cc->fns[cc->nodes[f].a].name = name;
+                cc->fns[cc->nodes[f].a].cls = ci + 1;
+                inf_close(cc, it);
+                continue;
+            }
             cc->nodes[p].op = (uint16_t)kind;
             cc->nodes[p].b = f;
             if (priv) {
@@ -2590,6 +2805,8 @@ static uint32_t p_class(CC, int is_decl) {
             cc->cur_scope = saved_scope;
             semi(CCA);
         }
+        inf_infer(vm, cc);
+        inf_close(cc, it);
         push(cc->tmp, p);
     }
     uint32_t cend = cc->tok.end;
@@ -2622,7 +2839,7 @@ static uint32_t p_class(CC, int is_decl) {
     }
     if (!cc->classes[ci].ctor) {
         /* the constructor not written: an empty one, or super(...args) */
-        uint32_t f = fn_new(cc, name, JF_CLASS_CTOR | JF_STRICT | FN_DEFAULT_CTOR | (cc->classes[ci].extends ? JF_DERIVED | JF_HAS_REST : 0), line, 0);
+        uint32_t f = fn_new(cc, name, JF_CLASS_CTOR | JF_STRICT | FN_DEFAULT_CTOR | (cc->classes[ci].extends ? JF_DERIVED | JF_HAS_REST : 0), line, cstart);
         uint32_t saved_fn = cc->cur_fn, saved_scope = cc->cur_scope;
         cc->cur_fn = f;
         cc->fns[f].scope = scope_new(cc, SC_FUNC);
@@ -2634,8 +2851,10 @@ static uint32_t p_class(CC, int is_decl) {
     /* the constructor's text is the class's own, as toString gives it */
     cc->fns[cc->classes[ci].ctor].src_start = cstart;
     cc->fns[cc->classes[ci].ctor].src_end = cend;
+    inf_add(cc, cc->classes[ci].ctor);
     cc->cur_scope = outer_scope;
     uint32_t n = node(cc, is_decl ? N_CLASSDECL : N_CLASS, line);
+    v8_at(cc, n, cstart);
     cc->nodes[n].a = ci;
     return n;
 }
@@ -2648,17 +2867,20 @@ static uint32_t p_var(CC, uint32_t kind, int no_in, int need_init) {
     lx(CCA);
     size_t mark = len(cc->tmp);
     for (;;) {
-        uint32_t d = node(cc, N_DECL, cc->tok.line);
+        uint32_t d = node(cc, N_DECL, cc->tok.line), it = inf_open(cc);
         cc->nodes[d].a = p_binding(CCA, kind);
+        v8_at(cc, n, cc->prev.start);          /* a for-in's or a for-of's declaration: its last token */
         if (is_p(cc, P_ASSIGN)) {
             lx(CCA);
             cc->nodes[d].pos = tok_start(cc);
             cc->nodes[d].b = p_assign(CCA, no_in);
             cc->nodes[d].d = cc->prev.end;
+            inf_value(vm, cc, cc->nodes[d].b);
         }
         else if (need_init && (kind == D_CONST || cc->nodes[cc->nodes[d].a].k != N_IDENT))
             cc_error(cc, cc->tok.line, cc->nodes[cc->nodes[d].a].k != N_IDENT ? "Missing initializer in destructuring declaration" :
                                                                                "Missing initializer in const declaration");
+        inf_close(cc, it);
         push(cc->tmp, d);
         if (!is_p(cc, P_COMMA) || cc->err) break;
         lx(CCA);
@@ -3052,7 +3274,7 @@ static uint32_t p_stmt_in(CC) {
             uint32_t saved = cc->cur_scope;
             uint32_t sc = scope_new(cc, SC_BLOCK);
             cc->cur_scope = sc;
-            uint32_t init = 0;
+            uint32_t init = 0, ipos = cc->tok.start;
             int let_start = 0, async_start = 0;
             if (is_decl_start(CCA)) {
                 uint32_t kind = is_kw(cc, K_VAR) ? D_VAR : is_kw(cc, K_CONST) ? D_CONST : D_LET;
@@ -3108,6 +3330,7 @@ static uint32_t p_stmt_in(CC) {
             }
             uint32_t n = node(cc, N_FOR, line);
             cc->nodes[n].a = init;
+            cc->nodes[n].pos = ipos;              /* its initialization's first token: a statement's place in V8's errors */
             expect_p(CCA, P_SEMI, "';' in a for");
             if (!is_p(cc, P_SEMI)) cc->nodes[n].b = p_expr(CCA, 0);
             expect_p(CCA, P_SEMI, "';' in a for");
@@ -3382,6 +3605,52 @@ static void emit(js_vm *vm, uint32_t b) { push(vm->code, (uint8_t)b); }
 static void emit16(js_vm *vm, uint32_t v) { emit(vm, v & 255); emit(vm, v >> 8 & 255); }
 static void emit32(js_vm *vm, uint32_t v) { emit(vm, v & 255); emit(vm, v >> 8 & 255); emit(vm, v >> 16 & 255); emit(vm, v >> 24 & 255); }
 static uint32_t here(js_vm *vm) { return (uint32_t)len(vm->code); }
+
+/* ---- where V8's errors place each instruction (src/js/stack.c reads the tables) ----
+   V8 gives its bytecodes places as it writes them: a statement's is always taken; an expression's, unless a
+   statement's still waits for its instruction. An instruction that can throw, call or suspend puts the place then
+   current in its function's table, when it is not the last one there: the distance from the last entry's instruction
+   (plus one, a varint), then from its place (a zigzag varint). */
+static void pos_num(js_vm *vm, uint32_t v) {
+    while (v >= 128) { push(vm->pos, (uint8_t)(v | 128)); v >>= 7; }
+    push(vm->pos, (uint8_t)v);
+}
+static void pos_put(js_vm *vm) {
+    int32_t d = (int32_t)(vm->pos_cur - vm->pos_last);
+    pos_num(vm, here(vm) - vm->pos_pc + 1);
+    pos_num(vm, (uint32_t)d << 1 ^ (uint32_t)(d >> 31));
+    vm->pos_pc = here(vm);
+    vm->pos_last = vm->pos_cur;
+}
+static void pos_s(js_vm *vm, uint32_t p) { vm->pos_cur = p; vm->pos_stmt = 1; }
+static void pos_e(js_vm *vm, uint32_t p) { if (!vm->pos_stmt) vm->pos_cur = p; }
+/* an operator's place, its operands (which V8 loads first) one instruction with it; JS_NOPOS: V8 gives it none */
+#define JS_NOPOS 0xFFFFFFFFu
+static void pos_fused(js_vm *vm, uint32_t p) {
+    vm->pos_stmt = 0;
+    if (p != JS_NOPOS) vm->pos_cur = p;
+}
+/* the instructions that can do none of it */
+static int op_quiet(uint32_t op) {
+    switch (op) {
+    case OP_UNDEF: case OP_NULL: case OP_TRUE: case OP_FALSE: case OP_HOLE: case OP_CONST: case OP_INT: case OP_STR:
+    case OP_DUP: case OP_DUP2: case OP_POP: case OP_SWAP: case OP_ROT3: case OP_ROT4:
+    case OP_GET_LOC: case OP_PUT_LOC: case OP_SET_LOC: case OP_GET_ENV: case OP_PUT_ENV: case OP_SET_ENV:
+    case OP_JMP: case OP_JF: case OP_JT: case OP_JF_KEEP: case OP_JT_KEEP: case OP_JNN_KEEP: case OP_JNULLISH: case OP_JNULLISH2:
+    case OP_JSEQ: case OP_JSNE: case OP_SEQ: case OP_SNE: case OP_TYPEOF: case OP_NOT: case OP_TRY: case OP_END_TRY:
+    case OP_RETURN_LOC: case OP_CLOSURE: case OP_OBJECT: case OP_ARRAY: case OP_APPEND: case OP_APPEND_HOLE:
+    case OP_THIS: case OP_NEW_TARGET: case OP_CALLEE: case OP_ARGUMENTS: case OP_ARGUMENTS_MAPPED: case OP_REST:
+    case OP_DEF_PROP: case OP_DEF_GET: case OP_DEF_SET: case OP_ENTER_ENV: case OP_LEAVE_ENV: case OP_COPY_ENV:
+    case OP_GEN_RESUME: case OP_RETURN_UNDEF: case OP_HOME: case OP_DEF_METHOD:
+        return 1;
+    }
+    return 0;
+}
+static void emit_op(js_vm *vm, uint32_t op) {
+    vm->pos_stmt = 0;
+    if (vm->pos_cur != vm->pos_last && !op_quiet(op)) pos_put(vm);
+    push(vm->code, (uint8_t)op);
+}
 static uint32_t rd32c(js_vm *vm, uint32_t at) {
     return (uint32_t)vm->code[at] | (uint32_t)vm->code[at + 1] << 8 | (uint32_t)vm->code[at + 2] << 16 | (uint32_t)vm->code[at + 3] << 24;
 }
@@ -3392,19 +3661,19 @@ static void wr32c(js_vm *vm, uint32_t at, uint32_t v) {
     vm->code[at + 3] = (uint8_t)(v >> 24 & 255);
 }
 static void patch_to(js_vm *vm, uint32_t at, uint32_t target) { wr32c(vm, at, (uint32_t)((int32_t)target - (int32_t)(at + 4))); }
-static uint32_t jump_fwd(js_vm *vm, uint32_t op) { emit(vm, op); uint32_t at = here(vm); emit32(vm, 0); return at; }
-static void jump_to(js_vm *vm, uint32_t op, uint32_t target) { emit(vm, op); uint32_t at = here(vm); emit32(vm, 0); patch_to(vm, at, target); }
+static uint32_t jump_fwd(js_vm *vm, uint32_t op) { emit_op(vm, op); uint32_t at = here(vm); emit32(vm, 0); return at; }
+static void jump_to(js_vm *vm, uint32_t op, uint32_t target) { emit_op(vm, op); uint32_t at = here(vm); emit32(vm, 0); patch_to(vm, at, target); }
 /* a chain of jumps to a place not yet known: each operand holds the chain's next */
-static uint32_t chain_add(js_vm *vm, uint32_t op, uint32_t head) { emit(vm, op); uint32_t at = here(vm); emit32(vm, head); return at; }
+static uint32_t chain_add(js_vm *vm, uint32_t op, uint32_t head) { emit_op(vm, op); uint32_t at = here(vm); emit32(vm, head); return at; }
 static void chain_end(js_vm *vm, uint32_t head, uint32_t target) {
     while (head) { uint32_t next = rd32c(vm, head); patch_to(vm, head, target); head = next; }
 }
 static uint32_t new_ic(js_vm *vm) { js_ic c = { 0, 0, 0, 0 }; push(vm->ics, c); return (uint32_t)(len(vm->ics) - 1); }
-static void emit_atom_ic(js_vm *vm, uint32_t op, uint32_t atom) { emit(vm, op); emit32(vm, atom); emit32(vm, new_ic(vm)); }
+static void emit_atom_ic(js_vm *vm, uint32_t op, uint32_t atom) { emit_op(vm, op); emit32(vm, atom); emit32(vm, new_ic(vm)); }
 static void emit_num(js_vm *vm, double d) {
-    if (d >= -2147483648.0 && d <= 2147483647.0 && d == (double)(int32_t)d && !(d == 0 && signbit(d))) { emit(vm, OP_INT); emit32(vm, (uint32_t)(int32_t)d); return; }
+    if (d >= -2147483648.0 && d <= 2147483647.0 && d == (double)(int32_t)d && !(d == 0 && signbit(d))) { emit_op(vm, OP_INT); emit32(vm, (uint32_t)(int32_t)d); return; }
     push(vm->consts, jv_num(d));
-    emit(vm, OP_CONST);
+    emit_op(vm, OP_CONST);
     emit32(vm, (uint32_t)(len(vm->consts) - 1));
 }
 static uint32_t new_slot(js_cc *cc) { return cc->nslots++; }
@@ -3424,6 +3693,7 @@ static void site_at(js_vm *vm, js_cc *cc, uint32_t kind, uint32_t pos, uint32_t 
 }
 
 static void gen_expr(CC, uint32_t n);
+static void gen_this(CC);
 static void gen_stmt(CC, uint32_t n);
 static void gen_pattern(CC, uint32_t p, int init);
 
@@ -3459,7 +3729,7 @@ static uint32_t gen_dyn(js_vm *vm, js_cc *cc, uint32_t op, uint32_t atom, uint32
     uint32_t chain = 0;
     for (uint32_t i = 0; i < nd; i++) {
         jdecl y = cc->decls[dyn[i]];
-        emit(vm, op);
+        emit_op(vm, op);
         emit(vm, env_depth(cc, scope, y.scope));
         emit16(vm, y.envslot);
         emit32(vm, atom);
@@ -3529,17 +3799,17 @@ static uint32_t gen_eval_site(CC, uint32_t site) {
 static void gen_get_static(CC, uint32_t atom, uint32_t d, uint32_t scope) {
     if (!d || is_script_decl(cc, d)) { emit_atom_ic(vm, OP_GET_GLOBAL, atom); return; }
     jdecl x = cc->decls[d];
-    if (x.kind == D_IMPORT) { emit(vm, OP_GET_IMPORT); emit32(vm, x.param); emit32(vm, atom); return; }
-    if (x.kind == D_SELF && !x.captured) { emit(vm, OP_CALLEE); return; }
+    if (x.kind == D_IMPORT) { emit_op(vm, OP_GET_IMPORT); emit32(vm, x.param); emit32(vm, atom); return; }
+    if (x.kind == D_SELF && !x.captured) { emit_op(vm, OP_CALLEE); return; }
     if (x.captured) {
-        emit(vm, is_lexical(x.kind) ? OP_GET_ENV_CHK : OP_GET_ENV);
+        emit_op(vm, is_lexical(x.kind) ? OP_GET_ENV_CHK : OP_GET_ENV);
         emit(vm, env_depth(cc, scope, x.scope));
         emit16(vm, x.envslot);
         if (is_lexical(x.kind)) emit32(vm, atom);
         return;
     }
-    if (is_lexical(x.kind)) { emit(vm, OP_GET_LOC_CHK); emit16(vm, x.slot); emit32(vm, atom); return; }
-    emit(vm, OP_GET_LOC);
+    if (is_lexical(x.kind)) { emit_op(vm, OP_GET_LOC_CHK); emit16(vm, x.slot); emit32(vm, atom); return; }
+    emit_op(vm, OP_GET_LOC);
     emit16(vm, x.slot);
 }
 
@@ -3562,16 +3832,16 @@ static void gen_put(CC, uint32_t atom, uint32_t d, uint32_t scope, int keep, int
 static void gen_put_static(CC, uint32_t atom, uint32_t d, uint32_t scope, int keep, int init) {
     if (!d || is_script_decl(cc, d)) {
         if (d && init && is_lexical(cc->decls[d].kind)) {
-            if (keep) emit(vm, OP_DUP);
-            emit(vm, OP_INIT_LEX);
+            if (keep) emit_op(vm, OP_DUP);
+            emit_op(vm, OP_INIT_LEX);
             emit32(vm, atom);
             return;
         }
         if (d && !init && cc->decls[d].kind == D_CONST) {
             /* a const's dead zone read first: a ReferenceError before its declaration, the TypeError after */
             gen_get_static(CCA, atom, d, scope);
-            emit(vm, OP_POP);
-            emit(vm, OP_THROW_CONST);
+            emit_op(vm, OP_POP);
+            emit_op(vm, OP_THROW_CONST);
             emit32(vm, atom);
             return;
         }
@@ -3579,30 +3849,30 @@ static void gen_put_static(CC, uint32_t atom, uint32_t d, uint32_t scope, int ke
         return;
     }
     jdecl x = cc->decls[d];
-    if (x.kind == D_IMPORT) { emit(vm, OP_THROW_CONST); emit32(vm, atom); return; }
+    if (x.kind == D_IMPORT) { emit_op(vm, OP_THROW_CONST); emit32(vm, atom); return; }
     if (!init && x.kind == D_CONST) {
         gen_get_static(CCA, atom, d, scope);
-        emit(vm, OP_POP);
-        emit(vm, OP_THROW_CONST);
+        emit_op(vm, OP_POP);
+        emit_op(vm, OP_THROW_CONST);
         emit32(vm, atom);
         return;
     }
     if (x.kind == D_SELF) {
         /* a function expression's own name is immutable: strict code's assignment throws, sloppy code's does nothing */
-        if (cc->fns[cc->gen_fn].flags & JF_STRICT) { emit(vm, OP_THROW_CONST); emit32(vm, atom); return; }
-        if (!keep) emit(vm, OP_POP);
+        if (cc->fns[cc->gen_fn].flags & JF_STRICT) { emit_op(vm, OP_THROW_CONST); emit32(vm, atom); return; }
+        if (!keep) emit_op(vm, OP_POP);
         return;
     }
     /* a let's or a class's assignment (not its declaration's) checks its dead zone */
     int chk = !init && is_lexical(x.kind);
     if (x.captured) {
-        emit(vm, chk ? (keep ? OP_SET_ENV_CHK : OP_PUT_ENV_CHK) : (keep ? OP_SET_ENV : OP_PUT_ENV));
+        emit_op(vm, chk ? (keep ? OP_SET_ENV_CHK : OP_PUT_ENV_CHK) : (keep ? OP_SET_ENV : OP_PUT_ENV));
         emit(vm, env_depth(cc, scope, x.scope));
         emit16(vm, x.envslot);
         if (chk) emit32(vm, atom);
         return;
     }
-    emit(vm, chk ? (keep ? OP_SET_LOC_CHK : OP_PUT_LOC_CHK) : (keep ? OP_SET_LOC : OP_PUT_LOC));
+    emit_op(vm, chk ? (keep ? OP_SET_LOC_CHK : OP_PUT_LOC_CHK) : (keep ? OP_SET_LOC : OP_PUT_LOC));
     emit16(vm, x.slot);
     if (chk) emit32(vm, atom);
 }
@@ -3621,9 +3891,9 @@ static void gen_scope_decls(CC, uint32_t sc) {
     for (uint32_t d = cc->scopes[sc].first; d; d = cc->decls[d].next) {
         jdecl x = cc->decls[d];
         if (x.fn != cc->gen_fn && cc->scopes[sc].kind != SC_SCRIPT) continue;
-        if (is_lexical(x.kind) && !x.captured) { emit(vm, OP_HOLE); emit(vm, OP_PUT_LOC); emit16(vm, x.slot); }
+        if (is_lexical(x.kind) && !x.captured) { emit_op(vm, OP_HOLE); emit_op(vm, OP_PUT_LOC); emit16(vm, x.slot); }
         if (x.kind == D_FUNC && x.init) {
-            emit(vm, OP_CLOSURE);
+            emit_op(vm, OP_CLOSURE);
             emit32(vm, cc->fns[x.init - 1].id);
             gen_put(CCA, x.atom, d, sc, 0, 1);
         }
@@ -3641,7 +3911,7 @@ static void ctx_push(js_cc *cc, uint32_t kind, uint32_t nd, uint32_t label) {
 
 static void gen_block_enter(CC, uint32_t sc) {
     if (cc->scopes[sc].has_env) {
-        emit(vm, OP_ENTER_ENV);
+        emit_op(vm, OP_ENTER_ENV);
         emit16(vm, cc->scopes[sc].nenv);
         ctx_push(cc, CX_ENV, 0, 0);
     }
@@ -3649,7 +3919,7 @@ static void gen_block_enter(CC, uint32_t sc) {
 }
 static void gen_block_leave(CC, uint32_t sc) {
     if (cc->scopes[sc].has_env) {
-        emit(vm, OP_LEAVE_ENV);
+        emit_op(vm, OP_LEAVE_ENV);
         pop(cc->ctx);
     }
 }
@@ -3667,16 +3937,16 @@ static int ctx_below(js_cc *cc, size_t i, uint32_t kind) {
 static void unwind_to(CC, size_t depth, int for_return) {
     for (size_t i = len(cc->ctx); i > depth; i--) {
         jctx c = cc->ctx[i - 1];
-        if (c.kind == CX_ENV && (!for_return || ctx_below(cc, i - 1, CX_FINALLY))) emit(vm, OP_LEAVE_ENV);
-        else if (c.kind == CX_LOOP && c.label == 1 && (!for_return || ctx_below(cc, i - 1, CX_ITER))) emit(vm, OP_POP);
+        if (c.kind == CX_ENV && (!for_return || ctx_below(cc, i - 1, CX_FINALLY))) emit_op(vm, OP_LEAVE_ENV);
+        else if (c.kind == CX_LOOP && c.label == 1 && (!for_return || ctx_below(cc, i - 1, CX_ITER))) emit_op(vm, OP_POP);
         else if (c.kind == CX_ITER) {
-            emit(vm, OP_END_TRY);
+            emit_op(vm, OP_END_TRY);
             if (c.label) gen_aclose(vm, 0);
-            else { emit(vm, OP_ITER_CLOSE); emit(vm, 0); }
+            else { emit_op(vm, OP_ITER_CLOSE); emit(vm, 0); }
         }
-        else if (c.kind == CX_TRY) emit(vm, OP_END_TRY);
+        else if (c.kind == CX_TRY) emit_op(vm, OP_END_TRY);
         else if (c.kind == CX_FINALLY) {
-            emit(vm, OP_END_TRY);
+            emit_op(vm, OP_END_TRY);
             /* the finally block run here, the contexts above it put aside */
             vector<jctx> saved;
             for (size_t j = i - 1; j < len(cc->ctx); j++) push(saved, cc->ctx[j]);
@@ -3704,8 +3974,8 @@ static uint32_t stack_iters(js_cc *cc) {
 /* the value on top awaited: the frame suspended until it settles, then its value (its
    rejection thrown here) */
 static void gen_await(js_vm *vm) {
-    emit(vm, OP_AWAIT);
-    emit(vm, OP_GEN_RESUME);
+    emit_op(vm, OP_AWAIT);
+    emit_op(vm, OP_GEN_RESUME);
     emit32(vm, 0);
     emit16(vm, 0);
 }
@@ -3714,17 +3984,17 @@ static void gen_await(js_vm *vm) {
    result awaited (a TypeError unless an object); quiet on an exception's way out,
    where what the closing throws or rejects with is lost */
 static void gen_aclose(js_vm *vm, int quiet) {
-    emit(vm, OP_ITER_ACLOSE);
+    emit_op(vm, OP_ITER_ACLOSE);
     emit(vm, (uint32_t)quiet);
     uint32_t skip = here(vm);
     emit32(vm, 0);
-    emit(vm, OP_AWAIT);
-    if (quiet) { emit(vm, OP_POP); emit(vm, OP_POP); }
+    emit_op(vm, OP_AWAIT);
+    if (quiet) { emit_op(vm, OP_POP); emit_op(vm, OP_POP); }
     else {
-        emit(vm, OP_GEN_RESUME);
+        emit_op(vm, OP_GEN_RESUME);
         emit32(vm, 0);
         emit16(vm, 0);
-        emit(vm, OP_ITER_ACHECK);
+        emit_op(vm, OP_ITER_ACHECK);
     }
     patch_to(vm, skip, here(vm));
 }
@@ -3736,26 +4006,36 @@ static int gen_is_async_gen(js_cc *cc) {
 }
 
 /* the value on top returned, at a statement's stack: the way out run first */
+/* the return itself: a derived constructor's, whose value or this may be none V8 takes, placed at its closing brace;
+   an async function's may run code (its value's then); any other's does nothing an error can name */
+static void gen_return_op(CC) {
+    uint32_t fl = cc->fns[cc->gen_fn].flags;
+    if (fl & JF_DERIVED) pos_s(vm, cc->fns[cc->gen_fn].src_end - 1);
+    if (fl & (JF_DERIVED | JF_ASYNC | JF_GENERATOR)) { emit_op(vm, OP_RETURN); return; }
+    vm->pos_stmt = 0;
+    emit(vm, OP_RETURN);
+}
 static void gen_return_top(CC) {
     if (has_finally(cc)) {
         uint32_t tmp = new_slot(cc);
-        emit(vm, OP_PUT_LOC);
+        emit_op(vm, OP_PUT_LOC);
         emit16(vm, tmp);
         unwind_to(CCA, 0, 1);
-        emit(vm, OP_GET_LOC);
+        emit_op(vm, OP_GET_LOC);
         emit16(vm, tmp);
     }
-    emit(vm, OP_RETURN);
+    gen_return_op(CCA);
 }
 
 /* an async generator's yield: its value awaited, then the first request answered;
    resumed by a request, its value (next), an exception at the yield (throw), or a
    return, whose value is awaited before the way out is run */
-static void gen_ayield(CC, uint32_t a) {
+static void gen_ayield(CC, uint32_t a, uint32_t ypos) {
     if (a) gen_expr(CCA, a);
-    else emit(vm, OP_UNDEF);
+    else emit_op(vm, OP_UNDEF);
+    pos_e(vm, ypos);
     gen_await(vm);
-    emit(vm, OP_AYIELD);
+    emit_op(vm, OP_AYIELD);
     uint32_t r = jump_fwd(vm, OP_GEN_RESUME);
     emit16(vm, stack_iters(cc));
     uint32_t after = jump_fwd(vm, OP_JMP);
@@ -3770,36 +4050,37 @@ static void gen_ayield(CC, uint32_t a) {
    a return's value awaited before it goes in; an inner without throw closed, then a
    TypeError; a return with no inner return to take it: its value awaited, the way out
    run; one the inner finished: its value as it is (V8's, one await fewer) */
-static void gen_ayield_star(CC, uint32_t a) {
+static void gen_ayield_star(CC, uint32_t a, uint32_t ypos) {
     uint32_t nit = stack_iters(cc);
     gen_expr(CCA, a);
     /* its error site: V8 calls the operand's method that is no function (js_aiter_of_at) */
     site_at(vm, cc, JSS_YIELD_STAR | JSS_PLAIN, 0, 0);
-    emit(vm, OP_ITER_ASYNC);
-    emit(vm, OP_UNDEF);
+    emit_op(vm, OP_ITER_ASYNC);
+    emit_op(vm, OP_UNDEF);
     emit_num(vm, 0);
     uint32_t loop = here(vm);
-    emit(vm, OP_AYS_STEP);
+    emit_op(vm, OP_AYS_STEP);
     uint32_t at_noret = here(vm);
     emit32(vm, 0);
     uint32_t at_nothrow = here(vm);
     emit32(vm, 0);
     emit16(vm, nit);
+    pos_e(vm, ypos);
     gen_await(vm);
-    emit(vm, OP_AYS_RESULT);
+    emit_op(vm, OP_AYS_RESULT);
     uint32_t at_done = here(vm);
     emit32(vm, 0);
     uint32_t at_ret = here(vm);
     emit32(vm, 0);
     emit16(vm, nit);
-    emit(vm, OP_AYIELD);
+    emit_op(vm, OP_AYIELD);
     jump_to(vm, OP_AYS_UNWRAP, loop);
-    emit(vm, OP_AWAIT);
-    emit(vm, OP_AYS_RETMODE);
+    emit_op(vm, OP_AWAIT);
+    emit_op(vm, OP_AYS_RETMODE);
     jump_to(vm, OP_JMP, loop);
     patch_to(vm, at_nothrow, here(vm));
     gen_aclose(vm, 0);
-    emit(vm, OP_AYS_NOTHROW);
+    emit_op(vm, OP_AYS_NOTHROW);
     patch_to(vm, at_noret, here(vm));
     gen_await(vm);
     patch_to(vm, at_ret, here(vm));
@@ -3855,36 +4136,40 @@ static int int_literal(js_cc *cc, uint32_t n, int32_t *k) {
 
 /* the right operand and its operator: an integer literal folded into the operator
    (ADD_I SUB_I MUL_I MOD_I: one instruction, the number its operand) */
-static void gen_rhs_op(CC, uint32_t op, uint32_t rhs) {
+static void gen_rhs_op(CC, uint32_t op, uint32_t rhs, uint32_t opos) {
     int32_t k = 0;
     if ((op == OP_ADD || op == OP_SUB || op == OP_MUL || op == OP_MOD) && int_literal(cc, rhs, &k)) {
-        emit(vm, op == OP_ADD ? OP_ADD_I : op == OP_SUB ? OP_SUB_I : op == OP_MUL ? OP_MUL_I : OP_MOD_I);
+        pos_fused(vm, opos);
+        emit_op(vm, op == OP_ADD ? OP_ADD_I : op == OP_SUB ? OP_SUB_I : op == OP_MUL ? OP_MUL_I : OP_MOD_I);
         emit32(vm, (uint32_t)k);
         return;
     }
     gen_expr(CCA, rhs);
-    emit(vm, op);
+    pos_fused(vm, opos);
+    emit_op(vm, op);
 }
-/* a binary operator's operands and itself: a local with an integer or another local
+/* a binary operator's operands and itself (its place opos): a local with an integer or another local
    one instruction */
-static void gen_binary(CC, uint32_t op, uint32_t lhs, uint32_t rhs) {
+static void gen_binary(CC, uint32_t op, uint32_t lhs, uint32_t rhs, uint32_t opos) {
     uint32_t l = local_slot1(cc, lhs);
     int32_t k = 0;
     if (l && (op == OP_ADD || op == OP_SUB || op == OP_MUL || op == OP_MOD) && int_literal(cc, rhs, &k)) {
-        emit(vm, op == OP_ADD ? OP_ADD_LI : op == OP_SUB ? OP_SUB_LI : op == OP_MUL ? OP_MUL_LI : OP_MOD_LI);
+        pos_fused(vm, opos);
+        emit_op(vm, op == OP_ADD ? OP_ADD_LI : op == OP_SUB ? OP_SUB_LI : op == OP_MUL ? OP_MUL_LI : OP_MOD_LI);
         emit16(vm, l - 1);
         emit32(vm, (uint32_t)k);
         return;
     }
     uint32_t r = l ? local_slot1(cc, rhs) : 0;
     if (r && (op == OP_ADD || op == OP_SUB || op == OP_MUL)) {
-        emit(vm, op == OP_ADD ? OP_ADD_LL : op == OP_SUB ? OP_SUB_LL : OP_MUL_LL);
+        pos_fused(vm, opos);
+        emit_op(vm, op == OP_ADD ? OP_ADD_LL : op == OP_SUB ? OP_SUB_LL : OP_MUL_LL);
         emit16(vm, l - 1);
         emit16(vm, r - 1);
         return;
     }
     gen_expr(CCA, lhs);
-    gen_rhs_op(CCA, op, rhs);
+    gen_rhs_op(CCA, op, rhs, opos);
 }
 
 /* an anonymous function or class given the name it is bound to: its record's too, which
@@ -3903,11 +4188,11 @@ static void name_fn(js_vm *vm, js_cc *cc, uint32_t value, uint32_t atom) {
 /* the value on top, if undefined, replaced by the default */
 static void gen_default(CC, uint32_t def) {
     if (!def) return;
-    emit(vm, OP_DUP);
-    emit(vm, OP_UNDEF);
-    emit(vm, OP_SEQ);
+    emit_op(vm, OP_DUP);
+    emit_op(vm, OP_UNDEF);
+    emit_op(vm, OP_SEQ);
     uint32_t skip = jump_fwd(vm, OP_JF);
-    emit(vm, OP_POP);
+    emit_op(vm, OP_POP);
     gen_expr(CCA, def);
     patch_to(vm, skip, here(vm));
 }
@@ -3929,35 +4214,42 @@ static void iter_subject(js_cc *cc, uint32_t n, uint32_t kind) {
 }
 
 /* the values of a list into an array, its spreads iterated: an array literal's (skind
-   JSS_ITER) or a call's arguments (JSS_SPREAD_CALL), each spread an error site */
-static void gen_list_array(CC, uint32_t off, uint32_t n, uint32_t skind) {
-    emit(vm, OP_ARRAY);
+   JSS_ITER) or a call's arguments (JSS_SPREAD_CALL), each spread an error site. A spread's errors are placed at its
+   operand, but a call's one spread that is its last argument at the call (cpos), which V8 iterates */
+static void gen_list_array(CC, uint32_t off, uint32_t n, uint32_t skind, uint32_t cpos) {
+    emit_op(vm, OP_ARRAY);
     emit32(vm, 0);
+    int at_call = skind == JSS_SPREAD_CALL && !(n > 1 && has_spread(cc, off, n - 1));
     for (uint32_t i = 0; i < n; i++) {
         uint32_t e = cc->lists[off + i];
         if (cc->nodes[e].k == N_SPREAD) {
             jnode sp = cc->nodes[e];
             if (skind == JSS_ITER) iter_subject(cc, sp.a, JSS_CALLED);
+            uint32_t opos = v8_pos(cc, sp.a);
+            if (!at_call) pos_s(vm, opos);
             gen_expr(CCA, sp.a);
+            pos_e(vm, at_call ? cpos : opos);
             site_at(vm, cc, skind | (skind == JSS_ITER && is_call(cc, sp.a) ? JSS_CALLED : 0), sp.pos, sp.d);
-            emit(vm, OP_SPREAD);
-        } else if (cc->nodes[e].k == N_HOLE) emit(vm, OP_APPEND_HOLE);
-        else { gen_expr(CCA, e); emit(vm, OP_APPEND); }
+            emit_op(vm, OP_SPREAD);
+        } else if (cc->nodes[e].k == N_HOLE) emit_op(vm, OP_APPEND_HOLE);
+        else { gen_expr(CCA, e); emit_op(vm, OP_APPEND); }
     }
 }
-/* a call's arguments, then the call, an error site of skind (JSS_NONE: none) naming the
+/* a call's arguments, then the call (its place cpos), an error site of skind (JSS_NONE: none) naming the
    source from pos to end */
-static void gen_args_call(CC, uint32_t off, uint32_t n, uint32_t op, uint32_t op_arr, uint32_t skind, uint32_t pos, uint32_t end) {
+static void gen_args_call(CC, uint32_t off, uint32_t n, uint32_t op, uint32_t op_arr, uint32_t skind, uint32_t pos, uint32_t end, uint32_t cpos) {
     /* spread, or more than 64 values (JS_STACK_MARGIN): the arguments an array */
     if (has_spread(cc, off, n) || n > 64) {
-        gen_list_array(CCA, off, n, JSS_SPREAD_CALL);
+        gen_list_array(CCA, off, n, JSS_SPREAD_CALL, cpos);
         if (skind != JSS_NONE) site_at(vm, cc, skind, pos, end);
-        emit(vm, op_arr);
+        pos_e(vm, cpos);
+        emit_op(vm, op_arr);
         return;
     }
     for (uint32_t i = 0; i < n; i++) gen_expr(CCA, cc->lists[off + i]);
     if (skind != JSS_NONE) site_at(vm, cc, skind, pos, end);
-    emit(vm, op);
+    pos_e(vm, cpos);
+    emit_op(vm, op);
     emit16(vm, n);
 }
 
@@ -3970,7 +4262,7 @@ static uint32_t priv_of(CC, uint32_t id, uint32_t name, uint32_t line) {
     return 0;
 }
 static void emit_priv(CC, uint32_t op, jpriv q) {
-    emit(vm, op);
+    emit_op(vm, op);
     emit(vm, q.kind);
     emit32(vm, q.name);
     emit32(vm, cc->classes[q.cls - 1].name);
@@ -3986,93 +4278,117 @@ static uint32_t gen_mkey(CC, uint32_t n) {
 }
 static void emit_mget(CC, uint32_t n, uint32_t q, int keep_obj) {
     if (cc->nodes[n].op & NF_PRIVATE) { if (q) emit_priv(CCA, keep_obj ? OP_PRIV_GET2 : OP_PRIV_GET, cc->privs[q - 1]); }
-    else emit(vm, keep_obj ? OP_GET_ELEM2 : OP_GET_ELEM);
+    else emit_op(vm, keep_obj ? OP_GET_ELEM2 : OP_GET_ELEM);
 }
 static void emit_mput(CC, uint32_t n, uint32_t q) {
     if (cc->nodes[n].op & NF_PRIVATE) { if (q) emit_priv(CCA, OP_PRIV_PUT, cc->privs[q - 1]); }
-    else emit(vm, OP_PUT_ELEM);
+    else emit_op(vm, OP_PUT_ELEM);
 }
 
+/* this: in a derived class's constructor, and an arrow's or an eval's in one, its read can throw */
+static void gen_this(CC) {
+    uint32_t fl = cc->fns[cc->gen_fn].flags;
+    if (((fl & (JF_DERIVED | JF_ARROW)) || cc->mode == JS_CC_DIRECT) && vm->pos_cur != vm->pos_last) pos_put(vm);
+    emit_op(vm, OP_THIS);
+}
 static void gen_member(CC, uint32_t n, int keep_obj) {
     jnode m = cc->nodes[n];
     gen_expr(CCA, m.a);
     if (m.op & NF_OPTIONAL) cc->chain = chain_add(vm, OP_JNULLISH, cc->chain);
-    if (m.op & NF_COMPUTED) { uint32_t q = gen_mkey(CCA, n); emit_mget(CCA, n, q, keep_obj); }
-    else emit_atom_ic(vm, keep_obj ? OP_GET_PROP2 : OP_GET_PROP, m.s);
+    if (m.op & NF_COMPUTED) { uint32_t q = gen_mkey(CCA, n); pos_e(vm, (uint32_t)m.num); emit_mget(CCA, n, q, keep_obj); }
+    else { pos_e(vm, (uint32_t)m.num); emit_atom_ic(vm, keep_obj ? OP_GET_PROP2 : OP_GET_PROP, m.s); }
+}
+/* a plain call's callee: a global name's load takes no place of its own (V8's GLOBAL_CALL) */
+static void gen_callee(CC, uint32_t n) {
+    if (cc->nodes[n].k == N_IDENT) {
+        uint32_t d = cc->refs[cc->nodes[n].a].decl;
+        if (!d || is_script_decl(cc, d)) { gen_ident_get(CCA, n); return; }
+    }
+    gen_expr(CCA, n);
 }
 
 static void gen_call(CC, uint32_t n) {
     jnode c = cc->nodes[n];
-    uint32_t callee = c.a;
+    uint32_t callee = c.a, cpos = (uint32_t)c.num;
     uint32_t ck = cc->nodes[callee].k;
     /* a call an iteration takes its value from: its error the iteration's (iter_subject) */
     uint32_t kcall = JSS_CALL;
     if (n == cc->iter_call) { kcall |= cc->iter_kind; cc->iter_call = 0; }
     if ((c.op & NF_EVAL) && !has_spread(cc, c.b, c.c) && c.c <= 64) {
         /* eval(...): a direct eval when the name holds eval itself, its site's scopes the code's */
-        gen_expr(CCA, callee);
+        gen_callee(CCA, callee);
         for (uint32_t i = 0; i < c.c; i++) gen_expr(CCA, cc->lists[c.b + i]);
         site_at(vm, cc, kcall, c.pos, c.d);
-        emit(vm, OP_CALL_EVAL);
+        pos_e(vm, cpos);
+        emit_op(vm, OP_CALL_EVAL);
         emit16(vm, c.c);
         emit32(vm, gen_eval_site(CCA, c.s));
         return;
     }
     if (passes_with(cc, callee)) {
         /* a name a with's object may hold: the call's this that object when it does */
-        emit(vm, OP_UNDEF);
+        emit_op(vm, OP_UNDEF);
         uint32_t r = cc->nodes[callee].a;
         gen_get_flags(CCA, cc->nodes[callee].s, cc->refs[r].decl, cc->refs[r].scope, 2);
         if (c.op & NF_OPTIONAL) cc->chain = chain_add(vm, OP_JNULLISH2, cc->chain);
-        gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, kcall, c.pos, c.d);
+        gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, kcall, c.pos, c.d, cpos);
         return;
     }
     if (ck == N_MEMBER) gen_member(CCA, callee, 1);
     else if (ck == N_SUPER_MEMBER) {
-        emit(vm, OP_THIS);
-        if (cc->nodes[callee].op & NF_COMPUTED) { gen_expr(CCA, cc->nodes[callee].b); emit(vm, OP_GET_SUPER_ELEM); }
-        else { emit(vm, OP_GET_SUPER); emit32(vm, cc->nodes[callee].s); }
+        gen_this(CCA);
+        uint32_t spos = v8_pos(cc, callee);
+        if (cc->nodes[callee].op & NF_COMPUTED) { gen_expr(CCA, cc->nodes[callee].b); pos_e(vm, spos); emit_op(vm, OP_GET_SUPER_ELEM); }
+        else { pos_e(vm, spos); emit_op(vm, OP_GET_SUPER); emit32(vm, cc->nodes[callee].s); }
     } else if (!(c.op & NF_OPTIONAL) && !has_spread(cc, c.b, c.c) && c.c <= 64) {
         /* a plain call: no this pushed, the callee's own */
-        gen_expr(CCA, callee);
-        gen_args_call(CCA, c.b, c.c, OP_CALL0, OP_CALL_ARR, kcall, c.pos, c.d);
+        gen_callee(CCA, callee);
+        gen_args_call(CCA, c.b, c.c, OP_CALL0, OP_CALL_ARR, kcall, c.pos, c.d, cpos);
         return;
     } else {
-        emit(vm, OP_UNDEF);
-        gen_expr(CCA, callee);
+        emit(vm, OP_UNDEF);                /* (this, which V8 writes no instruction for) */
+        gen_callee(CCA, callee);
     }
     if (c.op & NF_OPTIONAL) cc->chain = chain_add(vm, OP_JNULLISH2, cc->chain);
-    gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, kcall, c.pos, c.d);
+    gen_args_call(CCA, c.b, c.c, OP_CALL, OP_CALL_ARR, kcall, c.pos, c.d, cpos);
 }
 
 static void gen_object(CC, uint32_t n) {
-    emit(vm, OP_OBJECT);
+    emit_op(vm, OP_OBJECT);
     uint32_t off = cc->nodes[n].a, cnt = cc->nodes[n].b;
-    int protos = 0;
+    int protos = 0, dynamic = 0;
     for (uint32_t i = 0; i < cnt; i++) {
         uint32_t p = cc->lists[off + i];
         jnode pr = cc->nodes[p];
         int computed = pr.d & NF_COMPUTED;
-        if (pr.op == PK_SPREAD) { gen_expr(CCA, pr.b); emit(vm, OP_COPY_PROPS); continue; }
+        if (computed) dynamic = 1;
+        /* a value's place, taken before it: not a constant's (before the first computed key), nor a leading spread's */
+        uint32_t vk = pr.b ? cc->nodes[pr.b].k : N_NONE;
+        int placed = pr.op == PK_SPREAD ? i > 0 : dynamic || (vk != N_NUM && vk != N_STR);
+        if (pr.op == PK_SPREAD) { if (placed) pos_e(vm, v8_pos(cc, pr.b)); gen_expr(CCA, pr.b); emit_op(vm, OP_COPY_PROPS); continue; }
         if (pr.op == PK_COVER) { cc_error(cc, pr.line, "Invalid shorthand property initializer"); return; }
         if (pr.op == PK_INIT && (pr.d & NF_PROTO)) {
             /* __proto__: v sets the prototype (its value no function's name), once a literal */
             if (++protos > 1) { cc_error(cc, pr.line, "Duplicate __proto__ fields are not allowed in object literals"); return; }
+            if (placed) pos_e(vm, v8_pos(cc, pr.b));
             gen_expr(CCA, pr.b);
-            emit(vm, OP_SET_PROTO_LIT);
+            emit_op(vm, OP_SET_PROTO_LIT);
             continue;
         }
         if (!computed) name_fn(vm, cc, pr.b, cc->nodes[pr.a].s);
         if (pr.op == PK_GET || pr.op == PK_SET) {
             if (computed) gen_expr(CCA, pr.a);
             gen_expr(CCA, pr.b);
-            emit(vm, computed ? (pr.op == PK_GET ? OP_DEF_GET_ELEM : OP_DEF_SET_ELEM) : (pr.op == PK_GET ? OP_DEF_GET : OP_DEF_SET));
+            emit_op(vm, computed ? (pr.op == PK_GET ? OP_DEF_GET_ELEM : OP_DEF_SET_ELEM) : (pr.op == PK_GET ? OP_DEF_GET : OP_DEF_SET));
             emit(vm, 0);                                /* an object literal's accessor: enumerable */
             if (!computed) emit32(vm, cc->nodes[pr.a].s);
             continue;
         }
-        if (computed) { gen_expr(CCA, pr.a); gen_expr(CCA, pr.b); emit(vm, OP_DEF_ELEM); }
-        else { gen_expr(CCA, pr.b); emit(vm, OP_DEF_PROP); emit32(vm, cc->nodes[pr.a].s); }
+        if (computed) gen_expr(CCA, pr.a);
+        if (placed) pos_e(vm, v8_pos(cc, pr.b));
+        gen_expr(CCA, pr.b);
+        if (computed) emit_op(vm, OP_DEF_ELEM);
+        else { emit_op(vm, OP_DEF_PROP); emit32(vm, cc->nodes[pr.a].s); }
     }
 }
 
@@ -4085,13 +4401,13 @@ static void gen_class(CC, uint32_t ci) {
     /* its private names, new ones each time the class is made */
     for (uint32_t pi = k.pfirst; pi; pi = cc->privs[pi - 1].pnext) {
         jpriv q = cc->privs[pi - 1];
-        emit(vm, OP_PRIV_NEW);
+        emit_op(vm, OP_PRIV_NEW);
         emit32(vm, q.name);
         gen_put(CCA, q.hidden, q.decl, k.scope, 0, 1);
     }
     if (k.extends) gen_expr(CCA, k.extends);
-    else emit(vm, OP_HOLE);
-    emit(vm, OP_CLASS);
+    else emit_op(vm, OP_HOLE);
+    emit_op(vm, OP_CLASS);
     emit32(vm, cc->fns[k.ctor].id);
     emit32(vm, k.name);
     for (uint32_t i = 0; i < k.nmembers; i++) {
@@ -4101,8 +4417,9 @@ static void gen_class(CC, uint32_t ci) {
         if (pr.op == PK_BLOCK) continue;
         if (pr.op == PK_FIELD) {
             if (computed) {
+                pos_s(vm, v8_pos(cc, pr.a));
                 gen_expr(CCA, pr.a);
-                emit(vm, OP_TO_PROPKEY);
+                emit_op(vm, OP_TO_PROPKEY);
                 gen_ident_put(CCA, pr.c, 0, 1);
             }
             continue;
@@ -4110,29 +4427,29 @@ static void gen_class(CC, uint32_t ci) {
         if (pr.d & NF_PRIVATE) {
             /* a private method's or accessor's function, its home the prototype (the class, a static one's), kept */
             jpriv q = cc->privs[pr.c - 1];
-            if (is_static) emit(vm, OP_SWAP);
+            if (is_static) emit_op(vm, OP_SWAP);
             gen_expr(CCA, pr.b);
-            emit(vm, OP_HOME);
+            emit_op(vm, OP_HOME);
             uint32_t d = pr.op == PK_GET ? q.get_decl : pr.op == PK_SET ? q.set_decl : q.fn_decl;
             gen_put(CCA, cc->decls[d].atom, d, k.scope, 0, 1);
-            if (is_static) emit(vm, OP_SWAP);
+            if (is_static) emit_op(vm, OP_SWAP);
             continue;
         }
-        if (is_static) emit(vm, OP_SWAP);
+        if (is_static) emit_op(vm, OP_SWAP);
         {
-            if (computed) gen_expr(CCA, pr.a);
+            if (computed) { pos_s(vm, v8_pos(cc, pr.a)); gen_expr(CCA, pr.a); }
             gen_expr(CCA, pr.b);
             uint32_t op;
             if (pr.op == PK_GET) op = computed ? OP_DEF_GET_ELEM : OP_DEF_GET;
             else if (pr.op == PK_SET) op = computed ? OP_DEF_SET_ELEM : OP_DEF_SET;
             else op = computed ? OP_DEF_METHOD_ELEM : OP_DEF_METHOD;
-            emit(vm, op);
+            emit_op(vm, op);
             if (pr.op == PK_GET || pr.op == PK_SET) emit(vm, 1);   /* a class's accessor: not enumerable */
             if (!computed) emit32(vm, cc->nodes[pr.a].s);
         }
-        if (is_static) emit(vm, OP_SWAP);
+        if (is_static) emit_op(vm, OP_SWAP);
     }
-    emit(vm, OP_POP);
+    emit_op(vm, OP_POP);
     /* the static private methods and accessors added to the class */
     for (uint32_t pi = k.pfirst; pi; pi = cc->privs[pi - 1].pnext) {
         jpriv q = cc->privs[pi - 1];
@@ -4143,25 +4460,25 @@ static void gen_class(CC, uint32_t ci) {
             emit_priv(CCA, OP_PRIV_DEFINE, q);
         } else {
             if (q.get_decl) gen_get(CCA, cc->decls[q.get_decl].atom, q.get_decl, k.scope);
-            else emit(vm, OP_UNDEF);
+            else emit_op(vm, OP_UNDEF);
             if (q.set_decl) gen_get(CCA, cc->decls[q.set_decl].atom, q.set_decl, k.scope);
-            else emit(vm, OP_UNDEF);
+            else emit_op(vm, OP_UNDEF);
             emit_priv(CCA, OP_PRIV_ACCESSOR, q);
         }
     }
     if (k.inner) {
-        emit(vm, OP_DUP);
+        emit_op(vm, OP_DUP);
         gen_put(CCA, k.name, k.inner, k.scope, 0, 1);
     }
     if (k.fields_fn) {
-        emit(vm, OP_CLOSURE);
+        emit_op(vm, OP_CLOSURE);
         emit32(vm, cc->fns[k.fields_fn].id);
-        emit(vm, OP_SET_FIELDS);
+        emit_op(vm, OP_SET_FIELDS);
     }
     if (k.static_fn) {
-        emit(vm, OP_CLOSURE);
+        emit_op(vm, OP_CLOSURE);
         emit32(vm, cc->fns[k.static_fn].id);
-        emit(vm, OP_RUN_STATIC);
+        emit_op(vm, OP_RUN_STATIC);
     }
     gen_block_leave(CCA, k.scope);
 }
@@ -4192,14 +4509,15 @@ static void gen_pattern(CC, uint32_t p, int init) {
     uint32_t okind = cc->pat_okind, akind = cc->pat_akind, ps = cc->pat_start, pe = cc->pat_end;
     pat_name(cc, JSS_NONE, JSS_PLAIN, 0, 0);
     if (t.k == N_IDENT) { gen_ident_put(CCA, p, 0, init); return; }
+    if (t.k == N_SUPER_MEMBER || t.k == N_MEMBER) pos_s(vm, (uint32_t)t.num);
     if (t.k == N_SUPER_MEMBER) {
         /* v -> (k v) -> v -> nothing */
         if (t.op & NF_COMPUTED) {
             gen_expr(CCA, t.b);
-            emit(vm, OP_SWAP);
-            emit(vm, OP_PUT_SUPER_ELEM);
-        } else { emit(vm, OP_PUT_SUPER); emit32(vm, t.s); }
-        emit(vm, OP_POP);
+            emit_op(vm, OP_SWAP);
+            emit_op(vm, OP_PUT_SUPER_ELEM);
+        } else { emit_op(vm, OP_PUT_SUPER); emit32(vm, t.s); }
+        emit_op(vm, OP_POP);
         return;
     }
     if (t.k == N_MEMBER) {
@@ -4207,14 +4525,14 @@ static void gen_pattern(CC, uint32_t p, int init) {
         gen_expr(CCA, t.a);
         if (t.op & NF_COMPUTED) {
             uint32_t q = gen_mkey(CCA, p);
-            emit(vm, OP_ROT3);
-            emit(vm, OP_ROT3);
+            emit_op(vm, OP_ROT3);
+            emit_op(vm, OP_ROT3);
             emit_mput(CCA, p, q);
         } else {
-            emit(vm, OP_SWAP);
+            emit_op(vm, OP_SWAP);
             emit_atom_ic(vm, OP_PUT_PROP, t.s);
         }
-        emit(vm, OP_POP);
+        emit_op(vm, OP_POP);
         return;
     }
     if (t.k == N_PELEM) {
@@ -4228,10 +4546,14 @@ static void gen_pattern(CC, uint32_t p, int init) {
            or, the first key computed, a rest or none, at a check of its own */
         int first_named = t.b && !(cc->nodes[cc->lists[t.a]].op & (NF_REST | NF_COMPUTED));
         if (!first_named) {
-            emit(vm, OP_DUP);
+            /* (placed at the pattern; before V8 13, a rest's check at its name: node's) */
+            jnode e0 = cc->nodes[t.b ? cc->lists[t.a] : p];
+            if (t.b && (e0.op & NF_REST) && !vm->host) pos_s(vm, v8_pos(cc, e0.a));
+            else pos_e(vm, (uint32_t)t.num);
+            emit_op(vm, OP_DUP);
             site_at(vm, cc, JSS_DESTRUCT_OBJ | (okind == JSS_NONE ? JSS_PLAIN : okind), ps, pe);
-            emit(vm, OP_TO_OBJECT);
-            emit(vm, OP_POP);
+            emit_op(vm, OP_TO_OBJECT);
+            emit_op(vm, OP_POP);
         }
         /* with a rest, each computed key converted once and kept in a slot of its own (cc->tmp from kmark), so that
            the rest's copy is rid of it as of the named keys (CopyDataProperties' excluded names) */
@@ -4242,40 +4564,45 @@ static void gen_pattern(CC, uint32_t p, int init) {
             uint32_t e = cc->lists[t.a + i];
             jnode el = cc->nodes[e];
             if (el.op & NF_REST) {
-                emit(vm, OP_DUP);
-                emit(vm, OP_OBJECT);
-                emit(vm, OP_SWAP);
-                emit(vm, OP_COPY_PROPS);
+                emit_op(vm, OP_DUP);
+                emit_op(vm, OP_OBJECT);
+                emit_op(vm, OP_SWAP);
+                emit_op(vm, OP_COPY_PROPS);
                 size_t ck = kmark;
                 for (uint32_t j = 0; j < i; j++) {
                     jnode prev = cc->nodes[cc->lists[t.a + j]];
-                    emit(vm, OP_DUP);
+                    emit_op(vm, OP_DUP);
                     if (prev.op & NF_COMPUTED) {
-                        emit(vm, OP_GET_LOC);
+                        emit_op(vm, OP_GET_LOC);
                         emit16(vm, at(cc->tmp, ck));
                         ck++;
-                        emit(vm, OP_DEL_ELEM);
+                        emit_op(vm, OP_DEL_ELEM);
                     } else {
-                        emit(vm, OP_DEL_PROP);
+                        emit_op(vm, OP_DEL_PROP);
                         emit32(vm, cc->nodes[prev.c].s);
                     }
-                    emit(vm, OP_POP);
+                    emit_op(vm, OP_POP);
                 }
                 resize(cc->tmp, kmark);
+                pos_s(vm, v8_pos(cc, el.a));
                 gen_pattern(CCA, el.a, init);
                 continue;
             }
             emit(vm, OP_DUP);
+            uint32_t ek = cc->nodes[el.a].k;
+            int placed = ek != N_PATTERN_ARR && ek != N_PATTERN_OBJ;      /* the target's place, but a pattern's */
+            if (placed && !(el.op & NF_COMPUTED)) pos_s(vm, v8_pos(cc, el.a));
             if (el.op & NF_COMPUTED) {
                 gen_expr(CCA, el.c);
+                if (placed) pos_s(vm, v8_pos(cc, el.a));
                 if (has_rest) {
-                    emit(vm, OP_TO_PROPKEY);
+                    emit_op(vm, OP_TO_PROPKEY);
                     uint32_t ks = new_slot(cc);
-                    emit(vm, OP_SET_LOC);
+                    emit_op(vm, OP_SET_LOC);
                     emit16(vm, ks);
                     push(cc->tmp, ks);
                 }
-                emit(vm, OP_GET_ELEM);
+                emit_op(vm, OP_GET_ELEM);
             }
             else {
                 if (i == 0 && okind != JSS_NONE) site_at(vm, cc, JSS_DESTRUCT_OBJ | okind, ps, pe);
@@ -4286,7 +4613,7 @@ static void gen_pattern(CC, uint32_t p, int init) {
             if (okind == 0 && cc->nodes[el.a].k == N_PATTERN_ARR) pat_name(cc, JSS_NONE, JSS_NOSYM, ps, pe);
             gen_pattern(CCA, el.a, init);
         }
-        emit(vm, OP_POP);
+        emit_op(vm, OP_POP);
         return;
     }
     if (t.k == N_PATTERN_ARR) {
@@ -4294,26 +4621,27 @@ static void gen_pattern(CC, uint32_t p, int init) {
         int rest = 0;
         for (uint32_t i = 0; i < t.b; i++) if (cc->nodes[cc->lists[t.a + i]].op & NF_REST) rest = 1;
         site_at(vm, cc, JSS_DESTRUCT_ARR | akind, ps, pe);
-        emit(vm, OP_DESTRUCT_ARR);
+        emit_op(vm, OP_DESTRUCT_ARR);
         emit16(vm, rest || t.b >= 0xFFFF ? 0xFFFF : t.b);
         for (uint32_t i = 0; i < t.b; i++) {
             uint32_t e = cc->lists[t.a + i];
             jnode el = cc->nodes[e];
             if (!el.a) continue;
-            emit(vm, OP_DUP);
+            pos_s(vm, (el.op & NF_REST) ? (uint32_t)el.num : v8_pos(cc, el.a));
+            emit_op(vm, OP_DUP);
             if (el.op & NF_REST) {
                 emit_atom_ic(vm, OP_GET_PROP2, cc->kw[K_SLICE]);
                 emit_num(vm, (double)i);
-                emit(vm, OP_CALL);
+                emit_op(vm, OP_CALL);
                 emit16(vm, 1);
             } else {
                 emit_num(vm, (double)i);
-                emit(vm, OP_GET_ELEM);
+                emit_op(vm, OP_GET_ELEM);
                 gen_default(CCA, el.b);
             }
             gen_pattern(CCA, el.a, init);
         }
-        emit(vm, OP_POP);
+        emit_op(vm, OP_POP);
         return;
     }
     cc_error(cc, t.line, "Invalid destructuring assignment target");
@@ -4321,26 +4649,27 @@ static void gen_pattern(CC, uint32_t p, int init) {
 
 static void gen_assign(CC, uint32_t n) {
     jnode as = cc->nodes[n];
-    uint32_t op = as.op, t = as.a;
+    uint32_t op = as.op, t = as.a, apos = (uint32_t)as.num;
     jnode tg = cc->nodes[t];
     if (op == P_ASSIGN) {
         if (tg.k == N_PATTERN_OBJ || tg.k == N_PATTERN_ARR) {
             gen_expr(CCA, as.b);
             emit(vm, OP_DUP);
+            pos_e(vm, apos);
             /* V8 names an object pattern's value by its text, an array pattern's by itself */
             pat_name(cc, 0, JSS_PLAIN, as.pos, as.d);
             gen_pattern(CCA, t, 0);
             return;
         }
-        if (tg.k == N_IDENT) { name_fn(vm, cc, as.b, tg.s); gen_expr(CCA, as.b); gen_ident_put(CCA, t, 1, 0); return; }
+        if (tg.k == N_IDENT) { name_fn(vm, cc, as.b, tg.s); gen_expr(CCA, as.b); pos_e(vm, apos); gen_ident_put(CCA, t, 1, 0); return; }
         if (tg.k == N_SUPER_MEMBER) {
-            if (tg.op & NF_COMPUTED) { gen_expr(CCA, tg.b); gen_expr(CCA, as.b); emit(vm, OP_PUT_SUPER_ELEM); }
-            else { gen_expr(CCA, as.b); emit(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
+            if (tg.op & NF_COMPUTED) { gen_expr(CCA, tg.b); gen_expr(CCA, as.b); pos_e(vm, apos); emit_op(vm, OP_PUT_SUPER_ELEM); }
+            else { gen_expr(CCA, as.b); pos_e(vm, apos); emit_op(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
             return;
         }
         gen_expr(CCA, tg.a);
-        if (tg.op & NF_COMPUTED) { uint32_t q = gen_mkey(CCA, t); gen_expr(CCA, as.b); emit_mput(CCA, t, q); }
-        else { gen_expr(CCA, as.b); emit_atom_ic(vm, OP_PUT_PROP, tg.s); }
+        if (tg.op & NF_COMPUTED) { uint32_t q = gen_mkey(CCA, t); gen_expr(CCA, as.b); pos_e(vm, apos); emit_mput(CCA, t, q); }
+        else { gen_expr(CCA, as.b); pos_e(vm, apos); emit_atom_ic(vm, OP_PUT_PROP, tg.s); }
         return;
     }
     int logical = op == P_LAND_ASSIGN || op == P_LOR_ASSIGN || op == P_NULLISH_ASSIGN;
@@ -4350,107 +4679,117 @@ static void gen_assign(CC, uint32_t n) {
         if (logical) {
             uint32_t end = jump_fwd(vm, jop);
             gen_expr(CCA, as.b);
+            pos_e(vm, apos);
             gen_ident_put(CCA, t, 1, 0);
             patch_to(vm, end, here(vm));
             return;
         }
-        gen_rhs_op(CCA, binop_of(op), as.b);
+        gen_rhs_op(CCA, binop_of(op), as.b, JS_NOPOS);
+        pos_e(vm, apos);
         gen_ident_put(CCA, t, 1, 0);
         return;
     }
     if (tg.k == N_SUPER_MEMBER) {
         /* super's: read from the home object's prototype, set there with this the receiver */
         int sc = tg.op & NF_COMPUTED;
-        if (sc) { gen_expr(CCA, tg.b); emit(vm, OP_DUP); emit(vm, OP_GET_SUPER_ELEM); }
-        else { emit(vm, OP_GET_SUPER); emit32(vm, tg.s); }
+        if (sc) { gen_expr(CCA, tg.b); emit_op(vm, OP_DUP); emit_op(vm, OP_GET_SUPER_ELEM); }
+        else { emit_op(vm, OP_GET_SUPER); emit32(vm, tg.s); }
         if (logical) {
             uint32_t keep = jump_fwd(vm, jop);
             gen_expr(CCA, as.b);
-            if (sc) emit(vm, OP_PUT_SUPER_ELEM);
-            else { emit(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
+            pos_e(vm, apos);
+            if (sc) emit_op(vm, OP_PUT_SUPER_ELEM);
+            else { emit_op(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
             uint32_t end = jump_fwd(vm, OP_JMP);
             patch_to(vm, keep, here(vm));
-            if (sc) { emit(vm, OP_SWAP); emit(vm, OP_POP); }
+            if (sc) { emit_op(vm, OP_SWAP); emit_op(vm, OP_POP); }
             patch_to(vm, end, here(vm));
             return;
         }
-        gen_rhs_op(CCA, binop_of(op), as.b);
-        if (sc) emit(vm, OP_PUT_SUPER_ELEM);
-        else { emit(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
+        gen_rhs_op(CCA, binop_of(op), as.b, JS_NOPOS);
+        pos_e(vm, apos);
+        if (sc) emit_op(vm, OP_PUT_SUPER_ELEM);
+        else { emit_op(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
         return;
     }
     if (tg.k != N_MEMBER) { cc_error(cc, as.line, "Invalid left-hand side in assignment"); return; }
     int computed = tg.op & NF_COMPUTED;
     uint32_t q = 0;
     gen_expr(CCA, tg.a);
-    if (computed) { q = gen_mkey(CCA, t); emit(vm, OP_DUP2); emit_mget(CCA, t, q, 0); }
-    else { emit(vm, OP_DUP); emit_atom_ic(vm, OP_GET_PROP, tg.s); }
+    if (computed) { q = gen_mkey(CCA, t); emit_op(vm, OP_DUP2); emit_mget(CCA, t, q, 0); }
+    else { emit_op(vm, OP_DUP); emit_atom_ic(vm, OP_GET_PROP, tg.s); }
     if (logical) {
         uint32_t keep = jump_fwd(vm, jop);
         gen_expr(CCA, as.b);
+        pos_e(vm, apos);
         if (computed) emit_mput(CCA, t, q);
         else emit_atom_ic(vm, OP_PUT_PROP, tg.s);
         uint32_t end = jump_fwd(vm, OP_JMP);
         patch_to(vm, keep, here(vm));
-        if (computed) { emit(vm, OP_ROT3); emit(vm, OP_POP); emit(vm, OP_POP); }
-        else { emit(vm, OP_SWAP); emit(vm, OP_POP); }
+        if (computed) { emit_op(vm, OP_ROT3); emit_op(vm, OP_POP); emit_op(vm, OP_POP); }
+        else { emit_op(vm, OP_SWAP); emit_op(vm, OP_POP); }
         patch_to(vm, end, here(vm));
         return;
     }
-    gen_rhs_op(CCA, binop_of(op), as.b);
+    gen_rhs_op(CCA, binop_of(op), as.b, JS_NOPOS);
+    pos_e(vm, apos);
     if (computed) emit_mput(CCA, t, q);
     else emit_atom_ic(vm, OP_PUT_PROP, tg.s);
 }
 
 static void gen_update(CC, uint32_t n, int force_prefix) {
     jnode u = cc->nodes[n];
-    uint32_t t = u.a, step = u.op == P_INC ? OP_INC : OP_DEC;
+    uint32_t t = u.a, step = u.op == P_INC ? OP_INC : OP_DEC, upos = (uint32_t)u.num;
     int prefix = (u.d & NF_PREFIX) || force_prefix;
     jnode tg = cc->nodes[t];
     if (tg.k == N_IDENT) {
         gen_ident_get(CCA, t);
-        if (prefix) { emit(vm, step); gen_ident_put(CCA, t, 1, 0); return; }
-        emit(vm, OP_TONUM);
-        emit(vm, OP_DUP);
-        emit(vm, step);
+        if (prefix) { emit_op(vm, step); pos_e(vm, upos); gen_ident_put(CCA, t, 1, 0); return; }
+        emit_op(vm, OP_TONUM);
+        emit_op(vm, OP_DUP);
+        emit_op(vm, step);
+        pos_e(vm, upos);
         gen_ident_put(CCA, t, 0, 0);
         return;
     }
     if (tg.k == N_SUPER_MEMBER) {
         int sc = tg.op & NF_COMPUTED;
-        if (sc) { gen_expr(CCA, tg.b); emit(vm, OP_DUP); emit(vm, OP_GET_SUPER_ELEM); }
-        else { emit(vm, OP_GET_SUPER); emit32(vm, tg.s); }
+        if (sc) { gen_expr(CCA, tg.b); emit_op(vm, OP_DUP); emit_op(vm, OP_GET_SUPER_ELEM); }
+        else { emit_op(vm, OP_GET_SUPER); emit32(vm, tg.s); }
         if (!prefix) {
             /* the old value, a number, kept below */
-            emit(vm, OP_TONUM);
-            emit(vm, OP_DUP);
-            if (sc) emit(vm, OP_ROT3);
+            emit_op(vm, OP_TONUM);
+            emit_op(vm, OP_DUP);
+            if (sc) emit_op(vm, OP_ROT3);
         }
-        emit(vm, step);
-        if (sc) emit(vm, OP_PUT_SUPER_ELEM);
-        else { emit(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
-        if (!prefix) emit(vm, OP_POP);
+        emit_op(vm, step);
+        pos_e(vm, upos);
+        if (sc) emit_op(vm, OP_PUT_SUPER_ELEM);
+        else { emit_op(vm, OP_PUT_SUPER); emit32(vm, tg.s); }
+        if (!prefix) emit_op(vm, OP_POP);
         return;
     }
     if (tg.k != N_MEMBER) { cc_error(cc, u.line, (u.d & NF_PREFIX) ? "Invalid left-hand side expression in prefix operation" : "Invalid left-hand side expression in postfix operation"); return; }
     int computed = tg.op & NF_COMPUTED;
     uint32_t q = 0;
     gen_expr(CCA, tg.a);
-    if (computed) { q = gen_mkey(CCA, t); emit(vm, OP_DUP2); emit_mget(CCA, t, q, 0); }
-    else { emit(vm, OP_DUP); emit_atom_ic(vm, OP_GET_PROP, tg.s); }
+    if (computed) { q = gen_mkey(CCA, t); emit_op(vm, OP_DUP2); emit_mget(CCA, t, q, 0); }
+    else { emit_op(vm, OP_DUP); emit_atom_ic(vm, OP_GET_PROP, tg.s); }
     if (prefix) {
-        emit(vm, step);
+        emit_op(vm, step);
+        pos_e(vm, upos);
         if (computed) emit_mput(CCA, t, q);
         else emit_atom_ic(vm, OP_PUT_PROP, tg.s);
         return;
     }
-    emit(vm, OP_TONUM);
-    emit(vm, OP_DUP);
-    emit(vm, computed ? OP_ROT4 : OP_ROT3);
-    emit(vm, step);
+    emit_op(vm, OP_TONUM);
+    emit_op(vm, OP_DUP);
+    emit_op(vm, computed ? OP_ROT4 : OP_ROT3);
+    emit_op(vm, step);
+    pos_e(vm, upos);
     if (computed) emit_mput(CCA, t, q);
     else emit_atom_ic(vm, OP_PUT_PROP, tg.s);
-    emit(vm, OP_POP);
+    emit_op(vm, OP_POP);
 }
 
 static void gen_expr(CC, uint32_t n) {
@@ -4458,17 +4797,17 @@ static void gen_expr(CC, uint32_t n) {
     jnode e = cc->nodes[n];
     switch (e.k) {
     case N_NUM:
-        if (e.op == 1) emit(vm, OP_NULL);
-        else if (e.op == 2) emit(vm, OP_TRUE);
-        else if (e.op == 3) emit(vm, OP_FALSE);
+        if (e.op == 1) emit_op(vm, OP_NULL);
+        else if (e.op == 2) emit_op(vm, OP_TRUE);
+        else if (e.op == 3) emit_op(vm, OP_FALSE);
         else if (e.op == 4) {
             push(vm->consts, jv_big(e.s));
-            emit(vm, OP_CONST);
+            emit_op(vm, OP_CONST);
             emit32(vm, (uint32_t)(len(vm->consts) - 1));
         } else emit_num(vm, e.num);
         return;
     /* a literal's string an atom: the code names it by its index, so it lives as long as the code */
-    case N_STR: emit(vm, OP_STR); emit32(vm, js_atom(vm, e.s)); return;
+    case N_STR: emit_op(vm, OP_STR); emit32(vm, js_atom(vm, e.s)); return;
     case N_TEMPLATE: {
         if (e.op == 1) {
             /* a tag's strings: made once, here, and the same array each time */
@@ -4482,32 +4821,35 @@ static void gen_expr(CC, uint32_t n) {
             vm->objs[raw].flags = (uint16_t)((vm->objs[raw].flags | JO_FROZEN) & ~JO_EXTENSIBLE);
             vm->objs[cooked].flags = (uint16_t)((vm->objs[cooked].flags | JO_FROZEN) & ~JO_EXTENSIBLE);
             push(vm->consts, jv_obj(cooked));
-            emit(vm, OP_CONST);
+            emit_op(vm, OP_CONST);
             emit32(vm, (uint32_t)(len(vm->consts) - 1));
             return;
         }
+        pos_e(vm, (uint32_t)e.num);
         for (uint32_t i = 0; i < e.b; i++) {
             uint32_t part = cc->lists[e.a + i];
             if (cc->nodes[part].k == N_STR) {
-                if (i > 0 && vm->strs[cc->nodes[part].s].len == 0) continue;
-                emit(vm, OP_STR);
+                int empty = vm->strs[cc->nodes[part].s].len == 0;
+                if (i > 0 && empty) continue;
+                if (empty) emit(vm, OP_STR);         /* (V8 writes none for it) */
+                else emit_op(vm, OP_STR);
                 emit32(vm, js_atom(vm, cc->nodes[part].s));
-            } else { gen_expr(CCA, part); emit(vm, OP_TOSTR); }
-            if (i > 0) emit(vm, OP_ADD);
+            } else { gen_expr(CCA, part); emit_op(vm, OP_TOSTR); }
+            if (i > 0) emit_op(vm, OP_ADD);
         }
         return;
     }
-    case N_REGEX: emit(vm, OP_REGEXP); emit32(vm, e.b); return;
-    case N_IDENT: gen_ident_get(CCA, n); return;
-    case N_THIS: emit(vm, OP_THIS); return;
-    case N_NEW_TARGET: emit(vm, OP_NEW_TARGET); return;
+    case N_REGEX: emit_op(vm, OP_REGEXP); emit32(vm, e.b); return;
+    case N_IDENT: pos_e(vm, (uint32_t)e.num); gen_ident_get(CCA, n); return;
+    case N_THIS: gen_this(CCA); return;
+    case N_NEW_TARGET: emit_op(vm, OP_NEW_TARGET); return;
     case N_SUPER_MEMBER:
-        if (e.op & NF_COMPUTED) { gen_expr(CCA, e.b); emit(vm, OP_GET_SUPER_ELEM); }
-        else { emit(vm, OP_GET_SUPER); emit32(vm, e.s); }
+        if (e.op & NF_COMPUTED) { gen_expr(CCA, e.b); pos_e(vm, (uint32_t)e.num); emit_op(vm, OP_GET_SUPER_ELEM); }
+        else { pos_e(vm, (uint32_t)e.num); emit_op(vm, OP_GET_SUPER); emit32(vm, e.s); }
         return;
     case N_SUPER_CALL:
-        gen_args_call(CCA, e.b, e.c, OP_SUPER_CALL, OP_SUPER_CALL_ARR, JSS_NONE, 0, 0);
-        emit(vm, OP_INIT_FIELDS);
+        gen_args_call(CCA, e.b, e.c, OP_SUPER_CALL, OP_SUPER_CALL_ARR, JSS_NONE, 0, 0, (uint32_t)e.num);
+        emit_op(vm, OP_INIT_FIELDS);
         return;
     case N_ARRAY: {
         int simple = 1;
@@ -4517,13 +4859,13 @@ static void gen_expr(CC, uint32_t n) {
         }
         if (simple && e.b < 64) {
             for (uint32_t i = 0; i < e.b; i++) gen_expr(CCA, cc->lists[e.a + i]);
-            emit(vm, OP_ARRAY);
+            emit_op(vm, OP_ARRAY);
             emit32(vm, e.b);
-        } else gen_list_array(CCA, e.a, e.b, JSS_ITER);
+        } else gen_list_array(CCA, e.a, e.b, JSS_ITER, 0);
         return;
     }
     case N_OBJECT: gen_object(CCA, n); return;
-    case N_FUNC: emit(vm, OP_CLOSURE); emit32(vm, cc->fns[e.a].id); return;
+    case N_FUNC: emit_op(vm, OP_CLOSURE); emit32(vm, cc->fns[e.a].id); return;
     case N_CLASS: gen_class(CCA, e.a); return;
     case N_UNARY: {
         if (e.op == 1000) {
@@ -4535,41 +4877,43 @@ static void gen_expr(CC, uint32_t n) {
                 uint32_t dyn[JS_DYN_MAX], nd = dyn_path(cc, sc, d, dyn);
                 if (nd) {
                     uint32_t chain = gen_dyn(vm, cc, OP_DYN_GET, a.s, sc, dyn, nd, 0);
-                    if (!d || is_script_decl(cc, d)) { emit(vm, OP_TYPEOF_GLOBAL); emit32(vm, a.s); }
-                    else { gen_get_static(CCA, a.s, d, sc); emit(vm, OP_TYPEOF); }
+                    if (!d || is_script_decl(cc, d)) { emit_op(vm, OP_TYPEOF_GLOBAL); emit32(vm, a.s); }
+                    else { gen_get_static(CCA, a.s, d, sc); emit_op(vm, OP_TYPEOF); }
                     uint32_t end = jump_fwd(vm, OP_JMP);
                     chain_end(vm, chain, here(vm));
-                    emit(vm, OP_TYPEOF);
+                    emit_op(vm, OP_TYPEOF);
                     patch_to(vm, end, here(vm));
                     return;
                 }
             }
-            if (a.k == N_IDENT && (!cc->refs[a.a].decl || is_script_decl(cc, cc->refs[a.a].decl))) { emit(vm, OP_TYPEOF_GLOBAL); emit32(vm, a.s); return; }
-            gen_expr(CCA, e.a);
-            emit(vm, OP_TYPEOF);
+            if (a.k == N_IDENT && (!cc->refs[a.a].decl || is_script_decl(cc, cc->refs[a.a].decl))) { emit_op(vm, OP_TYPEOF_GLOBAL); emit32(vm, a.s); return; }
+            if (a.k == N_IDENT) gen_ident_get(CCA, e.a);         /* (V8 gives a name under typeof no place) */
+            else gen_expr(CCA, e.a);
+            emit_op(vm, OP_TYPEOF);
             return;
         }
-        if (e.op == 1001) { gen_expr(CCA, e.a); emit(vm, OP_POP); emit(vm, OP_UNDEF); return; }
+        if (e.op == 1001) { gen_expr(CCA, e.a); emit_op(vm, OP_POP); emit_op(vm, OP_UNDEF); return; }
         if (e.op == 1002) {
             jnode a = cc->nodes[e.a];
             if (a.k == N_MEMBER) {
                 gen_expr(CCA, a.a);
-                if (a.op & NF_COMPUTED) { gen_expr(CCA, a.b); emit(vm, OP_DEL_ELEM); }
-                else { emit(vm, OP_DEL_PROP); emit32(vm, a.s); }
+                if (a.op & NF_COMPUTED) { gen_expr(CCA, a.b); emit_op(vm, OP_DEL_ELEM); }
+                else { emit_op(vm, OP_DEL_PROP); emit32(vm, a.s); }
                 return;
             }
             if (a.k == N_SUPER_MEMBER) {
-                if (a.op & NF_COMPUTED) { gen_expr(CCA, a.b); emit(vm, OP_POP); }
-                emit(vm, OP_DELETE_SUPER);
-                emit(vm, OP_TRUE);
+                if (a.op & NF_COMPUTED) { gen_expr(CCA, a.b); emit_op(vm, OP_POP); }
+                emit_op(vm, OP_DELETE_SUPER);
+                emit_op(vm, OP_TRUE);
                 return;
             }
-            if (a.k != N_IDENT) { gen_expr(CCA, e.a); emit(vm, OP_POP); }
-            emit(vm, a.k == N_IDENT ? OP_FALSE : OP_TRUE);
+            if (a.k != N_IDENT) { gen_expr(CCA, e.a); emit_op(vm, OP_POP); }
+            emit_op(vm, a.k == N_IDENT ? OP_FALSE : OP_TRUE);
             return;
         }
         gen_expr(CCA, e.a);
-        emit(vm, e.op == P_MINUS ? OP_NEG : e.op == P_PLUS ? OP_PLUS : e.op == P_BANG ? OP_NOT : OP_BNOT);
+        if (e.op != P_BANG) pos_fused(vm, (uint32_t)e.num);
+        emit_op(vm, e.op == P_MINUS ? OP_NEG : e.op == P_PLUS ? OP_PLUS : e.op == P_BANG ? OP_NOT : OP_BNOT);
         return;
     }
     case N_UPDATE: gen_update(CCA, n, 0); return;
@@ -4580,11 +4924,12 @@ static void gen_expr(CC, uint32_t n) {
             gen_expr(CCA, e.b);
             if (!priv_of(CCA, pn.a, pn.s, pn.line)) return;
             gen_ident_get(CCA, pn.a);
-            emit(vm, OP_PRIV_IN);
+            pos_e(vm, e.pos);
+            emit_op(vm, OP_PRIV_IN);
             emit32(vm, pn.s);
             return;
         }
-        gen_binary(CCA, binop_of(e.op), e.a, e.b);
+        gen_binary(CCA, binop_of(e.op), e.a, e.b, e.pos);
         return;
     case N_PRIV_NAME: priv_error(CCA, e.line, "Unexpected identifier '", e.s, "'"); return;
     case N_LOGICAL: {
@@ -4604,12 +4949,12 @@ static void gen_expr(CC, uint32_t n) {
         return;
     }
     case N_ASSIGN: gen_assign(CCA, n); return;
-    case N_SEQ: gen_expr(CCA, e.a); emit(vm, OP_POP); gen_expr(CCA, e.b); return;
+    case N_SEQ: gen_expr(CCA, e.a); emit_op(vm, OP_POP); pos_s(vm, v8_pos(cc, e.b)); gen_expr(CCA, e.b); return;
     case N_MEMBER: gen_member(CCA, n, 0); return;
     case N_CALL: gen_call(CCA, n); return;
     case N_NEW:
         gen_expr(CCA, e.a);
-        gen_args_call(CCA, e.b, e.c, OP_NEW, OP_NEW_ARR, JSS_NEW, e.pos, e.d);
+        gen_args_call(CCA, e.b, e.c, OP_NEW, OP_NEW_ARR, JSS_NEW, e.pos, e.d, (uint32_t)e.num);
         return;
     case N_CHAIN: {
         uint32_t saved = cc->chain;
@@ -4622,9 +4967,11 @@ static void gen_expr(CC, uint32_t n) {
     case N_YIELD: {
         /* resumed: its value (next), an exception at it (throw), or a return from it
            (return), the stack cut to its statement's and the way out run */
+        uint32_t ypos = (uint32_t)e.num;
+        pos_e(vm, ypos);
         if (gen_is_async_gen(cc)) {
-            if (e.op == 1) gen_ayield_star(CCA, e.a);
-            else gen_ayield(CCA, e.a);
+            if (e.op == 1) gen_ayield_star(CCA, e.a, ypos);
+            else gen_ayield(CCA, e.a, ypos);
             return;
         }
         if (e.op == 1) {
@@ -4634,17 +4981,18 @@ static void gen_expr(CC, uint32_t n) {
             gen_expr(CCA, e.a);
             uint32_t ok = cc->nodes[e.a].k;
             site_at(vm, cc, JSS_YIELD_STAR | (ok == N_MEMBER || ok == N_CALL ? JSS_INTERMEDIATE : JSS_PLAIN), 0, 0);
-            emit(vm, OP_GET_ITER);
-            emit(vm, OP_UNDEF);
+            emit_op(vm, OP_GET_ITER);
+            emit_op(vm, OP_UNDEF);
             emit_num(vm, 0);
             uint32_t loop = here(vm);
-            emit(vm, OP_YIELD_STAR);
+            emit_op(vm, OP_YIELD_STAR);
             uint32_t at_done = here(vm);
             emit32(vm, 0);
             uint32_t at_ret = here(vm);
             emit32(vm, 0);
             emit16(vm, stack_iters(cc));
-            emit(vm, OP_YIELD);
+            pos_e(vm, ypos);
+            emit_op(vm, OP_YIELD);
             jump_to(vm, OP_JMP, loop);
             patch_to(vm, at_ret, here(vm));
             gen_return_top(CCA);
@@ -4652,8 +5000,9 @@ static void gen_expr(CC, uint32_t n) {
             return;
         }
         if (e.a) gen_expr(CCA, e.a);
-        else emit(vm, OP_UNDEF);
-        emit(vm, OP_YIELD);
+        else emit_op(vm, OP_UNDEF);
+        pos_e(vm, ypos);
+        emit_op(vm, OP_YIELD);
         uint32_t r = jump_fwd(vm, OP_GEN_RESUME);
         emit16(vm, stack_iters(cc));
         uint32_t after = jump_fwd(vm, OP_JMP);
@@ -4663,18 +5012,20 @@ static void gen_expr(CC, uint32_t n) {
         return;
     }
     case N_AWAIT:
+        pos_e(vm, (uint32_t)e.num);
         gen_expr(CCA, e.a);
+        pos_e(vm, (uint32_t)e.num);
         gen_await(vm);
         return;
-    case N_IMPORT_META: emit(vm, OP_IMPORT_META); return;
+    case N_IMPORT_META: emit_op(vm, OP_IMPORT_META); return;
     case N_IMPORT_CALL:
         gen_expr(CCA, e.a);
         if (e.b) gen_expr(CCA, e.b);
-        else emit(vm, OP_UNDEF);
-        emit(vm, OP_IMPORT_DYN);
+        else emit_op(vm, OP_UNDEF);
+        emit_op(vm, OP_IMPORT_DYN);
         return;
     case N_SPREAD: cc_error(cc, e.line, "Unexpected token '...'"); return;
-    case N_HOLE: emit(vm, OP_UNDEF); return;
+    case N_HOLE: emit_op(vm, OP_UNDEF); return;
     case N_PATTERN_OBJ: case N_PATTERN_ARR: cc_error(cc, e.line, "a destructuring pattern where a value should be"); return;
     default: cc_error(cc, e.line, "an expression the compiler does not know"); return;
     }
@@ -4691,31 +5042,33 @@ static void gen_void(CC, uint32_t n) {
             uint32_t d = cc->refs[tg.a].decl;
             if (d && !is_script_decl(cc, d) && !cc->decls[d].captured && cc->decls[d].kind != D_CONST && cc->decls[d].kind != D_SELF &&
                 cc->decls[d].kind != D_CLASS) {
-                emit(vm, e.op == P_INC ? OP_INC_LOC : OP_DEC_LOC);
+                emit_op(vm, e.op == P_INC ? OP_INC_LOC : OP_DEC_LOC);
                 emit16(vm, cc->decls[d].slot);
                 return;
             }
         }
         gen_update(CCA, n, 1);
-        emit(vm, OP_POP);
+        emit_op(vm, OP_POP);
         return;
     }
     if (e.k == N_ASSIGN && e.op == P_ASSIGN && cc->nodes[e.a].k == N_IDENT) {
         name_fn(vm, cc, e.b, cc->nodes[e.a].s);
         gen_expr(CCA, e.b);
+        pos_e(vm, (uint32_t)e.num);
         gen_ident_put(CCA, e.a, 0, 0);
         return;
     }
     if (e.k == N_ASSIGN && cc->nodes[e.a].k == N_IDENT && binop_of(e.op) != OP_NOP && e.op != P_LAND_ASSIGN && e.op != P_LOR_ASSIGN &&
         e.op != P_NULLISH_ASSIGN) {
         gen_ident_get(CCA, e.a);
-        gen_rhs_op(CCA, binop_of(e.op), e.b);
+        gen_rhs_op(CCA, binop_of(e.op), e.b, JS_NOPOS);
+        pos_e(vm, (uint32_t)e.num);
         gen_ident_put(CCA, e.a, 0, 0);
         return;
     }
-    if (e.k == N_SEQ) { gen_void(CCA, e.a); gen_void(CCA, e.b); return; }
+    if (e.k == N_SEQ) { gen_void(CCA, e.a); pos_s(vm, v8_pos(cc, e.b)); gen_void(CCA, e.b); return; }
     gen_expr(CCA, n);
-    emit(vm, OP_POP);
+    emit_op(vm, OP_POP);
 }
 
 /* a comparison's jump, by LT LE GT GE SEQ SNE EQ NE: the relations jump when they
@@ -4735,7 +5088,8 @@ static uint32_t gen_test_jump(CC, uint32_t n, int when) {
             int32_t k = 0;
             if (l && int_literal(cc, e.b, &k)) {
                 /* a local and an integer: their comparison and its jump one instruction */
-                emit(vm, (uint32_t)(when ? cmp_when_true[cmp] : cmp_when_false[cmp]) - OP_JLT + OP_JLT_LI);
+                pos_fused(vm, e.pos);
+                emit_op(vm, (uint32_t)(when ? cmp_when_true[cmp] : cmp_when_false[cmp]) - OP_JLT + OP_JLT_LI);
                 emit16(vm, l - 1);
                 emit32(vm, (uint32_t)k);
                 uint32_t at = here(vm);
@@ -4744,6 +5098,7 @@ static uint32_t gen_test_jump(CC, uint32_t n, int when) {
             }
             gen_expr(CCA, e.a);
             gen_expr(CCA, e.b);
+            pos_fused(vm, e.pos);
             return jump_fwd(vm, when ? cmp_when_true[cmp] : cmp_when_false[cmp]);
         }
     }
@@ -4783,9 +5138,9 @@ static void gen_jump(CC, uint32_t n, int is_break) {
     unwind_to(CCA, t, 0);
     jctx c = cc->ctx[t - 1];
     if (is_break) {
-        if (c.kind == CX_LOOP && c.label == 1) emit(vm, OP_POP);
-        else if (c.kind == CX_LOOP && c.label == 2) { emit(vm, OP_END_TRY); emit(vm, OP_ITER_CLOSE); emit(vm, 0); }
-        else if (c.kind == CX_LOOP && c.label == 3) { emit(vm, OP_END_TRY); gen_aclose(vm, 0); }
+        if (c.kind == CX_LOOP && c.label == 1) emit_op(vm, OP_POP);
+        else if (c.kind == CX_LOOP && c.label == 2) { emit_op(vm, OP_END_TRY); emit_op(vm, OP_ITER_CLOSE); emit(vm, 0); }
+        else if (c.kind == CX_LOOP && c.label == 3) { emit_op(vm, OP_END_TRY); gen_aclose(vm, 0); }
         cc->ctx[t - 1].brk = chain_add(vm, OP_JMP, cc->ctx[t - 1].brk);
     } else if (c.has_cont) jump_to(vm, OP_JMP, c.cont_pc);
     else cc->ctx[t - 1].cont = chain_add(vm, OP_JMP, cc->ctx[t - 1].cont);
@@ -4802,12 +5157,14 @@ static void gen_var(CC, uint32_t n) {
         if (d.b) {
             if (cc->nodes[d.a].k == N_IDENT) name_fn(vm, cc, d.b, cc->nodes[d.a].s);
             if (cc->nodes[d.a].k == N_PATTERN_ARR) iter_subject(cc, d.b, JSS_CALLED);
+            pos_s(vm, d.pos);
             gen_expr(CCA, d.b);
+            pos_e(vm, d.pos);
             /* V8 names the initializer by its text, an array pattern's only when it begins it */
             pat_name(cc, 0, named_init(cc, d.b) ? 0 : JSS_PLAIN, d.pos, d.d);
             gen_pattern(CCA, d.a, 1);
         } else if (v.op != D_VAR) {
-            emit(vm, OP_UNDEF);
+            emit_op(vm, OP_UNDEF);
             gen_pattern(CCA, d.a, 1);
         }
     }
@@ -4820,12 +5177,12 @@ static void gen_try(CC, uint32_t n) {
         ctx_push(cc, CX_TRY, 0, 0);
         gen_stmt(CCA, t.a);
         pop(cc->ctx);
-        emit(vm, OP_END_TRY);
+        emit_op(vm, OP_END_TRY);
         uint32_t end = jump_fwd(vm, OP_JMP);
         patch_to(vm, h, here(vm));
         gen_block_enter(CCA, t.s);
         if (t.b) { pat_name(cc, JSS_DOTCATCH, JSS_PLAIN, 0, 0); gen_pattern(CCA, t.b, 1); }
-        else emit(vm, OP_POP);
+        else emit_op(vm, OP_POP);
         gen_stmt(CCA, t.c);
         gen_block_leave(CCA, t.s);
         patch_to(vm, end, here(vm));
@@ -4836,7 +5193,7 @@ static void gen_try(CC, uint32_t n) {
     ctx_push(cc, CX_FINALLY, t.d, 0);
     gen_stmt(CCA, t.a);
     pop(cc->ctx);
-    emit(vm, OP_END_TRY);
+    emit_op(vm, OP_END_TRY);
     uint32_t fin = jump_fwd(vm, OP_JMP);
     uint32_t h2 = 0;
     patch_to(vm, h1, here(vm));
@@ -4845,31 +5202,31 @@ static void gen_try(CC, uint32_t n) {
         ctx_push(cc, CX_FINALLY, t.d, 0);
         gen_block_enter(CCA, t.s);
         if (t.b) { pat_name(cc, JSS_DOTCATCH, JSS_PLAIN, 0, 0); gen_pattern(CCA, t.b, 1); }
-        else emit(vm, OP_POP);
+        else emit_op(vm, OP_POP);
         gen_stmt(CCA, t.c);
         gen_block_leave(CCA, t.s);
         pop(cc->ctx);
-        emit(vm, OP_END_TRY);
+        emit_op(vm, OP_END_TRY);
         patch_to(vm, fin, here(vm));
         gen_stmt(CCA, t.d);
         uint32_t end = jump_fwd(vm, OP_JMP);
         patch_to(vm, h2, here(vm));
-        emit(vm, OP_PUT_LOC);
+        emit_op(vm, OP_PUT_LOC);
         emit16(vm, tmp);
         gen_stmt(CCA, t.d);
-        emit(vm, OP_GET_LOC);
+        emit_op(vm, OP_GET_LOC);
         emit16(vm, tmp);
-        emit(vm, OP_THROW);
+        emit_op(vm, OP_THROW);
         patch_to(vm, end, here(vm));
         return;
     }
     /* try / finally: the exception kept while the finally block runs, then thrown again */
-    emit(vm, OP_PUT_LOC);
+    emit_op(vm, OP_PUT_LOC);
     emit16(vm, tmp);
     gen_stmt(CCA, t.d);
-    emit(vm, OP_GET_LOC);
+    emit_op(vm, OP_GET_LOC);
     emit16(vm, tmp);
-    emit(vm, OP_THROW);
+    emit_op(vm, OP_THROW);
     patch_to(vm, fin, here(vm));
     gen_stmt(CCA, t.d);
 }
@@ -4895,9 +5252,9 @@ static void gen_return_value(CC, uint32_t v) {
         return;
     }
     uint32_t l = local_slot1(cc, v);
-    if (l) { emit(vm, OP_RETURN_LOC); emit16(vm, l - 1); return; }
+    if (l) { emit_op(vm, OP_RETURN_LOC); emit16(vm, l - 1); return; }
     gen_expr(CCA, v);
-    emit(vm, OP_RETURN);
+    gen_return_op(CCA);
 }
 
 static void gen_stmt(CC, uint32_t n) {
@@ -4906,13 +5263,16 @@ static void gen_stmt(CC, uint32_t n) {
     if (cc->completion && cc->gen_fn == 0) {
         /* an eval's completion value: each expression statement's; an if's, a loop's,
            a switch's, a try's and a with's undefined unless their statements give one */
-        if (s.k == N_EXPR) { gen_expr(CCA, s.a); emit(vm, OP_PUT_LOC); emit16(vm, cc->completion - 1); return; }
+        if (s.k == N_EXPR) { pos_s(vm, (uint32_t)s.num); gen_expr(CCA, s.a); emit_op(vm, OP_PUT_LOC); emit16(vm, cc->completion - 1); return; }
         if (s.k == N_IF || s.k == N_FOR || s.k == N_FORIN || s.k == N_WHILE || s.k == N_DO || s.k == N_SWITCH || s.k == N_TRY || s.k == N_WITH) {
-            emit(vm, OP_UNDEF);
-            emit(vm, OP_PUT_LOC);
+            emit_op(vm, OP_UNDEF);
+            emit_op(vm, OP_PUT_LOC);
             emit16(vm, cc->completion - 1);
         }
     }
+    /* V8 places a statement at its first token: an expression's, a return's, a throw's, a jump's, a condition's */
+    if (s.k == N_EXPR || s.k == N_IF || s.k == N_RETURN || s.k == N_THROW || s.k == N_SWITCH || s.k == N_WITH || s.k == N_BREAK || s.k == N_CONTINUE)
+        pos_s(vm, (uint32_t)s.num);
     switch (s.k) {
     case N_EMPTY: case N_FUNCDECL: return;
     case N_EXPR: gen_void(CCA, s.a); return;
@@ -4921,7 +5281,7 @@ static void gen_stmt(CC, uint32_t n) {
         jclass k = cc->classes[s.a];
         gen_class(CCA, s.a);
         if (k.decl) gen_put(CCA, k.name, k.decl, cc->decls[k.decl].scope, 0, 1);
-        else emit(vm, OP_POP);
+        else emit_op(vm, OP_POP);
         return;
     }
     case N_BLOCK: gen_block_enter(CCA, s.c); gen_statements(CCA, s.a, s.b); gen_block_leave(CCA, s.c); return;
@@ -4948,6 +5308,7 @@ static void gen_stmt(CC, uint32_t n) {
         if (forever) jump_to(vm, OP_JMP, top);
         else {
             patch_to(vm, to_test, here(vm));
+            pos_s(vm, v8_pos(cc, s.a));
             patch_to(vm, gen_test_jump(CCA, s.a, 1), top);
         }
         chain_end(vm, cc->ctx[me].brk, here(vm));
@@ -4960,6 +5321,7 @@ static void gen_stmt(CC, uint32_t n) {
         size_t me = len(cc->ctx) - 1;
         gen_stmt(CCA, s.a);
         chain_end(vm, cc->ctx[me].cont, here(vm));
+        pos_s(vm, v8_pos(cc, s.b));
         uint32_t back = gen_test_jump(CCA, s.b, 1);
         patch_to(vm, back, top);
         chain_end(vm, cc->ctx[me].brk, here(vm));
@@ -4971,7 +5333,7 @@ static void gen_stmt(CC, uint32_t n) {
         gen_block_enter(CCA, sc);
         if (s.a) {
             if (cc->nodes[s.a].k == N_VAR) gen_var(CCA, s.a);
-            else gen_void(CCA, s.a);
+            else { pos_s(vm, s.pos); gen_void(CCA, s.a); }
         }
         /* the test after the body and the update, entered by a jump */
         uint32_t to_test = s.b ? jump_fwd(vm, OP_JMP) : 0;
@@ -4981,10 +5343,11 @@ static void gen_stmt(CC, uint32_t n) {
         gen_stmt(CCA, s.d);
         chain_end(vm, cc->ctx[me].cont, here(vm));
         /* a closure of the body keeps its own iteration's bindings */
-        if (cc->scopes[sc].has_env) emit(vm, OP_COPY_ENV);
-        if (s.c) gen_void(CCA, s.c);
+        if (cc->scopes[sc].has_env) emit_op(vm, OP_COPY_ENV);
+        if (s.c) { pos_s(vm, v8_pos(cc, s.c)); gen_void(CCA, s.c); }
         if (s.b) {
             patch_to(vm, to_test, here(vm));
+            pos_s(vm, v8_pos(cc, s.b));
             patch_to(vm, gen_test_jump(CCA, s.b, 1), top);
         } else jump_to(vm, OP_JMP, top);
         chain_end(vm, cc->ctx[me].brk, here(vm));
@@ -5000,17 +5363,19 @@ static void gen_stmt(CC, uint32_t n) {
         uint32_t sc = s.s;
         int aw = s.op == 2;
         if (s.op) iter_subject(cc, s.b, aw ? JSS_CALLED | JSS_AWAITED : JSS_CALLED);
+        pos_s(vm, v8_pos(cc, s.b));
         gen_expr(CCA, s.b);
         if (s.op) site_at(vm, cc, (aw ? JSS_AITER : JSS_ITER) | (is_call(cc, s.b) ? JSS_CALLED : 0), s.pos, s.d);
-        emit(vm, aw ? OP_ITER_ASYNC : s.op ? OP_ITER_OF : OP_ITER_IN);
+        emit_op(vm, aw ? OP_ITER_ASYNC : s.op ? OP_ITER_OF : OP_ITER_IN);
         uint32_t h = 0;
         if (s.op) { h = jump_fwd(vm, OP_TRY); ctx_push(cc, CX_ITER, 0, (uint32_t)aw); }
         uint32_t top = here(vm);
         gen_loop_ctx(cc, aw ? 3 : s.op ? 2 : 1, top, 1);
         size_t me = len(cc->ctx) - 1;
         uint32_t done;
+        pos_s(vm, v8_pos(cc, s.a));
         if (aw) {
-            emit(vm, OP_ITER_ANEXT);
+            emit_op(vm, OP_ITER_ANEXT);
             gen_await(vm);
             done = jump_fwd(vm, OP_ITER_ARESULT);
         } else done = jump_fwd(vm, OP_ITER_NEXT);
@@ -5024,17 +5389,17 @@ static void gen_stmt(CC, uint32_t n) {
         gen_block_leave(CCA, sc);
         jump_to(vm, OP_JMP, top);
         patch_to(vm, done, here(vm));
-        if (s.op) emit(vm, OP_END_TRY);
+        if (s.op) emit_op(vm, OP_END_TRY);
         chain_end(vm, cc->ctx[me].brk, here(vm));
         pop(cc->ctx);
         if (s.op) {
             pop(cc->ctx);
             uint32_t end = jump_fwd(vm, OP_JMP);
             patch_to(vm, h, here(vm));
-            emit(vm, OP_SWAP);
+            emit_op(vm, OP_SWAP);
             if (aw) gen_aclose(vm, 1);
-            else { emit(vm, OP_ITER_CLOSE); emit(vm, 1); }
-            emit(vm, OP_THROW);
+            else { emit_op(vm, OP_ITER_CLOSE); emit(vm, 1); }
+            emit_op(vm, OP_THROW);
             patch_to(vm, end, here(vm));
         }
         return;
@@ -5042,11 +5407,12 @@ static void gen_stmt(CC, uint32_t n) {
     case N_RETURN: {
         /* an async generator's return awaits its value */
         int ag = gen_is_async_gen(cc);
-        if (s.a && !ag && !has_finally(cc) && (cc->nodes[s.a].k == N_COND || local_slot1(cc, s.a))) { gen_return_value(CCA, s.a); return; }
+        int derived = (cc->fns[cc->gen_fn].flags & JF_DERIVED) != 0;
+        if (s.a && !ag && !derived && !has_finally(cc) && (cc->nodes[s.a].k == N_COND || local_slot1(cc, s.a))) { gen_return_value(CCA, s.a); return; }
         if (s.a) {
             gen_expr(CCA, s.a);
             if (ag) gen_await(vm);
-        } else emit(vm, OP_UNDEF);
+        } else emit_op(vm, OP_UNDEF);
         gen_return_top(CCA);
         return;
     }
@@ -5061,16 +5427,16 @@ static void gen_stmt(CC, uint32_t n) {
     case N_WITH: {
         /* the object in its cell, in the body's environment */
         gen_expr(CCA, s.a);
-        emit(vm, OP_TO_OBJECT);
+        emit_op(vm, OP_TO_OBJECT);
         gen_block_enter(CCA, s.s);
-        emit(vm, OP_PUT_ENV);
+        emit_op(vm, OP_PUT_ENV);
         emit(vm, 0);
         emit16(vm, cc->decls[cc->scopes[s.s].dyn].envslot);
         gen_stmt(CCA, s.b);
         gen_block_leave(CCA, s.s);
         return;
     }
-    case N_THROW: gen_expr(CCA, s.a); emit(vm, OP_THROW); return;
+    case N_THROW: gen_expr(CCA, s.a); pos_e(vm, (uint32_t)s.num); emit_op(vm, OP_THROW); return;
     case N_TRY: gen_try(CCA, n); return;
     case N_LABEL: {
         ctx_push(cc, CX_LABEL, 0, s.s);
@@ -5087,7 +5453,7 @@ static void gen_stmt(CC, uint32_t n) {
     case N_SWITCH: {
         uint32_t tmp = new_slot(cc);
         gen_expr(CCA, s.a);
-        emit(vm, OP_PUT_LOC);
+        emit_op(vm, OP_PUT_LOC);
         emit16(vm, tmp);
         gen_block_enter(CCA, s.s);
         ctx_push(cc, CX_SWITCH, 0, 0);
@@ -5097,10 +5463,10 @@ static void gen_stmt(CC, uint32_t n) {
         for (uint32_t i = 0; i < s.c; i++) {
             jnode cs = cc->nodes[cc->lists[s.b + i]];
             if (cs.d) { deflt = i + 1; push(cc->tmp, 0); continue; }
-            emit(vm, OP_GET_LOC);
+            emit_op(vm, OP_GET_LOC);
             emit16(vm, tmp);
             gen_expr(CCA, cs.a);
-            emit(vm, OP_SEQ);
+            emit_op(vm, OP_SEQ);
             push(cc->tmp, jump_fwd(vm, OP_JT));
         }
         uint32_t to_default = jump_fwd(vm, OP_JMP);
@@ -5166,11 +5532,11 @@ static void gen_eval_body(CC, jnode b) {
         uint32_t fs = cc->fns[0].scope;
         for (uint32_t d = cc->scopes[0].first; d; d = cc->decls[d].next) {
             jdecl x = cc->decls[d];
-            if (x.kind == D_VAR) { emit(vm, OP_DEF_VAR); emit32(vm, x.atom); }
+            if (x.kind == D_VAR) { emit_op(vm, OP_DEF_VAR); emit32(vm, x.atom); }
             else if (x.kind == D_FUNC && x.init) {
-                emit(vm, OP_CLOSURE);
+                emit_op(vm, OP_CLOSURE);
                 emit32(vm, cc->fns[x.init - 1].id);
-                emit(vm, OP_DEF_FUNC);
+                emit_op(vm, OP_DEF_FUNC);
                 emit32(vm, x.atom);
             }
         }
@@ -5179,17 +5545,17 @@ static void gen_eval_body(CC, jnode b) {
                 jdecl x = cc->decls[d];
                 if (x.kind == D_EVALVAR && cc->scopes[ls].dyn) {
                     jdecl ev = cc->decls[cc->scopes[ls].dyn];
-                    if (x.init) { emit(vm, OP_CLOSURE); emit32(vm, cc->fns[x.init - 1].id); }
-                    else emit(vm, OP_UNDEF);
-                    emit(vm, OP_EVALVAR_DEF);
+                    if (x.init) { emit_op(vm, OP_CLOSURE); emit32(vm, cc->fns[x.init - 1].id); }
+                    else emit_op(vm, OP_UNDEF);
+                    emit_op(vm, OP_EVALVAR_DEF);
                     emit(vm, env_depth(cc, fs, ls));
                     emit16(vm, ev.envslot);
                     emit32(vm, x.atom);
                     emit(vm, x.init ? 1 : 0);
                 } else if (x.init && x.kind != D_EVALVAR) {
-                    emit(vm, OP_CLOSURE);
+                    emit_op(vm, OP_CLOSURE);
                     emit32(vm, cc->fns[x.init - 1].id);
-                    emit(vm, OP_PUT_ENV);
+                    emit_op(vm, OP_PUT_ENV);
                     emit(vm, env_depth(cc, fs, ls));
                     emit16(vm, x.envslot);
                 }
@@ -5199,15 +5565,19 @@ static void gen_eval_body(CC, jnode b) {
     gen_block_enter(CCA, b.c);
     gen_statements(CCA, b.a, b.b);
     gen_block_leave(CCA, b.c);
-    emit(vm, OP_GET_LOC);
+    emit_op(vm, OP_GET_LOC);
     emit16(vm, cc->completion - 1);
-    emit(vm, OP_RETURN);
+    emit_op(vm, OP_RETURN);
 }
 
 static void gen_function(CC, uint32_t f) {
     jfn F = cc->fns[f];
     uint32_t id = F.id;
+    size_t places = len(vm->pos);
     vm->funcs[id].code = here(vm);
+    vm->pos_pc = here(vm);
+    vm->pos_cur = vm->pos_last = F.begin;
+    vm->pos_stmt = 0;
     cc->gen_fn = f;
     clear(cc->ctx);
     assign_slots(cc, f);
@@ -5216,23 +5586,23 @@ static void gen_function(CC, uint32_t f) {
     if (f == 0 && cc->mode >= JS_CC_EVAL && cc->mode != JS_CC_MODULE) {
         /* an eval's program: its completion value kept in a slot of its own */
         cc->completion = new_slot(cc) + 1;
-        emit(vm, OP_UNDEF);
-        emit(vm, OP_PUT_LOC);
+        emit_op(vm, OP_UNDEF);
+        emit_op(vm, OP_PUT_LOC);
         emit16(vm, cc->completion - 1);
     }
     if (cc->scopes[fs].kind == SC_SCRIPT) {
         /* a script: its top-level names are the page's globals */
         for (uint32_t d = cc->scopes[fs].first; d; d = cc->decls[d].next) {
             jdecl x = cc->decls[d];
-            if (x.kind == D_VAR) { emit(vm, OP_DEF_VAR); emit32(vm, x.atom); }
-            else if (is_lexical(x.kind)) { emit(vm, OP_DEF_LEX); emit32(vm, x.atom); }
+            if (x.kind == D_VAR) { emit_op(vm, OP_DEF_VAR); emit32(vm, x.atom); }
+            else if (is_lexical(x.kind)) { emit_op(vm, OP_DEF_LEX); emit32(vm, x.atom); }
         }
         for (uint32_t d = cc->scopes[fs].first; d; d = cc->decls[d].next) {
             jdecl x = cc->decls[d];
             if (x.kind == D_FUNC && x.init) {
-                emit(vm, OP_CLOSURE);
+                emit_op(vm, OP_CLOSURE);
                 emit32(vm, cc->fns[x.init - 1].id);
-                emit(vm, OP_DEF_FUNC);
+                emit_op(vm, OP_DEF_FUNC);
                 emit32(vm, x.atom);
             }
         }
@@ -5240,36 +5610,36 @@ static void gen_function(CC, uint32_t f) {
         if (cc->completion) gen_eval_body(CCA, b);
         else {
             gen_statements(CCA, b.a, b.b);
-            emit(vm, OP_RETURN_UNDEF);
+            emit_op(vm, OP_RETURN_UNDEF);
         }
     } else if (f == 0 && cc->mode == JS_CC_MODULE) {
         /* a module's code: its cells made when it was linked (its environment the closure's),
            its functions made then; a top-level await's makes it an async function */
-        if (F.flags & JF_ASYNC) emit(vm, OP_ASYNC_START);
+        if (F.flags & JF_ASYNC) emit_op(vm, OP_ASYNC_START);
         jnode b = cc->nodes[F.body];
         gen_statements(CCA, b.a, b.b);
-        emit(vm, OP_RETURN_UNDEF);
+        emit_op(vm, OP_RETURN_UNDEF);
     } else {
         /* an async function's promise is made before its parameters are (their errors reject it) */
-        if ((F.flags & JF_ASYNC) && !(F.flags & JF_GENERATOR)) emit(vm, OP_ASYNC_START);
-        if (cc->scopes[fs].has_env) { emit(vm, OP_ENTER_ENV); emit16(vm, cc->scopes[fs].nenv); }
+        if ((F.flags & JF_ASYNC) && !(F.flags & JF_GENERATOR)) emit_op(vm, OP_ASYNC_START);
+        if (cc->scopes[fs].has_env) { emit_op(vm, OP_ENTER_ENV); emit16(vm, cc->scopes[fs].nenv); }
         for (uint32_t d = cc->scopes[fs].first; d; d = cc->decls[d].next) {
             jdecl x = cc->decls[d];
             if (x.kind == D_PARAM && x.captured && x.param) {
-                emit(vm, OP_GET_LOC);
+                emit_op(vm, OP_GET_LOC);
                 emit16(vm, x.param - 1);
-                emit(vm, OP_PUT_ENV);
+                emit_op(vm, OP_PUT_ENV);
                 emit(vm, 0);
                 emit16(vm, x.envslot);
             } else if (x.kind == D_VAR && x.captured) {
-                emit(vm, OP_UNDEF);
-                emit(vm, OP_PUT_ENV);
+                emit_op(vm, OP_UNDEF);
+                emit_op(vm, OP_PUT_ENV);
                 emit(vm, 0);
                 emit16(vm, x.envslot);
             } else if (x.kind == D_ARGS) {
                 if (fn_maps_args(cc, f)) {
                     /* each parameter's cell, the last of a name the one it maps (sloppy duplicates) */
-                    emit(vm, OP_ARGUMENTS_MAPPED);
+                    emit_op(vm, OP_ARGUMENTS_MAPPED);
                     emit16(vm, F.nparams);
                     size_t mark = len(cc->tmp);
                     for (uint32_t i = 0; i < F.nparams; i++) push(cc->tmp, 0xFFFF);
@@ -5279,14 +5649,14 @@ static void gen_function(CC, uint32_t f) {
                     }
                     for (uint32_t i = 0; i < F.nparams; i++) emit16(vm, at(cc->tmp, mark + i));
                     resize(cc->tmp, mark);
-                } else emit(vm, OP_ARGUMENTS);
+                } else emit_op(vm, OP_ARGUMENTS);
                 gen_put(CCA, x.atom, d, fs, 0, 1);
             }
         }
         for (uint32_t d = cc->fn_decl[f]; d; d = cc->decl_next[d])
             if (cc->decls[d].kind == D_SELF && cc->decls[d].captured) {
-                emit(vm, OP_CALLEE);
-                emit(vm, OP_PUT_ENV);
+                emit_op(vm, OP_CALLEE);
+                emit_op(vm, OP_PUT_ENV);
                 emit(vm, 0);
                 emit16(vm, cc->decls[d].envslot);
             }
@@ -5294,10 +5664,10 @@ static void gen_function(CC, uint32_t f) {
         for (uint32_t i = 0; i < F.nparams; i++) {
             jnode p = cc->nodes[cc->lists[F.params + i]];
             jnode t = cc->nodes[p.a];
-            if (p.op & NF_REST) { emit(vm, OP_REST); emit16(vm, i); gen_pattern(CCA, p.a, 1); continue; }
+            if (p.op & NF_REST) { emit_op(vm, OP_REST); emit16(vm, i); gen_pattern(CCA, p.a, 1); continue; }
             int simple = t.k == N_IDENT && !p.b;
             if (simple) continue;
-            emit(vm, OP_GET_LOC);
+            emit_op(vm, OP_GET_LOC);
             emit16(vm, i);
             gen_default(CCA, p.b);
             /* V8 names a parameter's value by itself, or, with a default, by three
@@ -5307,9 +5677,9 @@ static void gen_function(CC, uint32_t f) {
         }
         gen_scope_decls(CCA, fs);
         /* a generator's call ends here, its object returned: the body runs at next() */
-        if (F.flags & JF_GENERATOR) emit(vm, OP_GEN_START);
-        if ((F.flags & JF_CLASS_CTOR) && !(F.flags & JF_DERIVED)) emit(vm, OP_INIT_FIELDS);
-        if (F.flags & FN_EXPR) { gen_expr(CCA, F.body); emit(vm, OP_RETURN); }
+        if (F.flags & JF_GENERATOR) emit_op(vm, OP_GEN_START);
+        if ((F.flags & JF_CLASS_CTOR) && !(F.flags & JF_DERIVED)) emit_op(vm, OP_INIT_FIELDS);
+        if (F.flags & FN_EXPR) { gen_expr(CCA, F.body); emit_op(vm, OP_RETURN); }
         else if (F.flags & (FN_FIELDS | FN_STATIC)) {
             /* the instances' fields (FN_FIELDS) or the static fields and blocks (FN_STATIC), in order, each defined on
                this: a computed key the one the class read, an anonymous function named by a written key */
@@ -5319,58 +5689,65 @@ static void gen_function(CC, uint32_t f) {
                 for (uint32_t pi = k.pfirst; pi; pi = cc->privs[pi - 1].pnext) {
                     jpriv q = cc->privs[pi - 1];
                     if ((q.kind & (PV_FIELD | PV_STATIC)) || !q.isym) continue;
-                    emit(vm, OP_THIS);
+                    emit_op(vm, OP_THIS);
                     gen_ident_get(CCA, q.isym);
                     if (q.kind & PV_METHOD) { gen_ident_get(CCA, q.ifn); emit_priv(CCA, OP_PRIV_DEFINE, q); }
                     else {
                         if (q.iget) gen_ident_get(CCA, q.iget);
-                        else emit(vm, OP_UNDEF);
+                        else emit_op(vm, OP_UNDEF);
                         if (q.iset) gen_ident_get(CCA, q.iset);
-                        else emit(vm, OP_UNDEF);
+                        else emit_op(vm, OP_UNDEF);
                         emit_priv(CCA, OP_PRIV_ACCESSOR, q);
                     }
-                    emit(vm, OP_POP);
+                    emit_op(vm, OP_POP);
                 }
             for (uint32_t i = 0; i < k.nmembers; i++) {
                 jnode pr = cc->nodes[cc->lists[k.members + i]];
                 if ((pr.op != PK_FIELD && pr.op != PK_BLOCK) || ((pr.d & NF_STATIC) != 0) != want_static) continue;
+                if (pr.b && pr.op != PK_BLOCK) pos_s(vm, v8_pos(cc, pr.b));
                 if (pr.op == PK_BLOCK) {
-                    emit(vm, OP_THIS);
-                    emit(vm, OP_CLOSURE);
+                    emit_op(vm, OP_THIS);
+                    emit_op(vm, OP_CLOSURE);
                     emit32(vm, cc->fns[pr.b].id);
-                    emit(vm, OP_RUN_STATIC);
-                    emit(vm, OP_POP);
+                    emit_op(vm, OP_RUN_STATIC);
+                    emit_op(vm, OP_POP);
                     continue;
                 }
-                emit(vm, OP_THIS);
+                emit_op(vm, OP_THIS);
                 if (pr.d & (NF_COMPUTED | NF_PRIVATE)) gen_ident_get(CCA, pr.s);
                 if (!(pr.d & NF_COMPUTED) && pr.b) name_fn(vm, cc, pr.b, cc->nodes[pr.a].s);
                 if (pr.b) gen_expr(CCA, pr.b);
-                else emit(vm, OP_UNDEF);
+                else emit_op(vm, OP_UNDEF);
                 if (pr.d & NF_PRIVATE) emit_priv(CCA, OP_PRIV_DEFINE, cc->privs[pr.c - 1]);
-                else if (pr.d & NF_COMPUTED) emit(vm, OP_DEF_ELEM);
-                else { emit(vm, OP_DEF_PROP); emit32(vm, cc->nodes[pr.a].s); }
-                emit(vm, OP_POP);
+                else if (pr.d & NF_COMPUTED) emit_op(vm, OP_DEF_ELEM);
+                else { emit_op(vm, OP_DEF_PROP); emit32(vm, cc->nodes[pr.a].s); }
+                emit_op(vm, OP_POP);
             }
-            emit(vm, OP_RETURN_UNDEF);
+            emit_op(vm, OP_RETURN_UNDEF);
         } else if (F.flags & FN_DEFAULT_CTOR) {
             if (F.flags & JF_DERIVED) {
-                emit(vm, OP_REST);
+                emit_op(vm, OP_REST);
                 emit16(vm, 0);
-                emit(vm, OP_SUPER_CALL_ARR);
-                emit(vm, OP_INIT_FIELDS);
-                emit(vm, OP_POP);
+                emit_op(vm, OP_SUPER_CALL_ARR);
+                emit_op(vm, OP_INIT_FIELDS);
+                emit_op(vm, OP_POP);
             }
-            emit(vm, OP_RETURN_UNDEF);
+            emit_op(vm, OP_RETURN_UNDEF);
         } else if (cc->completion) gen_eval_body(CCA, cc->nodes[F.body]);
         else {
             jnode b = cc->nodes[F.body];
             gen_statements(CCA, b.a, b.b);
-            emit(vm, OP_RETURN_UNDEF);
+            /* (a derived constructor's this read at the end of its body, where the last place is) */
+            if ((F.flags & JF_DERIVED) && vm->pos_cur != vm->pos_last) pos_put(vm);
+            emit_op(vm, OP_RETURN_UNDEF);
         }
     }
     vm->funcs[id].nslots = cc->nslots;
     vm->funcs[id].code_len = here(vm) - vm->funcs[id].code;
+    vm->funcs[id].start = cc->src_base + F.begin;
+    vm->funcs[id].infer = F.infer;
+    vm->funcs[id].pos = 0;
+    if (len(vm->pos) > places) { push(vm->pos, 0); vm->funcs[id].pos = (uint32_t)places + 1; }
 }
 
 /* an eval's code that begins with a 'use strict' directive (its first token, as written) */
@@ -5462,6 +5839,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
     js_cc ccs;
     memset(&ccs, 0, sizeof ccs);
     js_cc *cc = &ccs;
+    cc->likely = 0xFFFFFFFFu;
     uint32_t srcn = (uint32_t)n;
     jnode n0;
     memset(&n0, 0, sizeof n0);
@@ -5472,7 +5850,10 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
     push(cc->decls, d0);
     jref r0 = { 0, 0, 0, 0 };
     push(cc->refs, r0);
-    for (int k = 0; k < KW_N; k++) cc->kw[k] = js_atom_ascii(vm, js_kw_names[k]);
+    for (int k = 0; k < KW_N; k++) {
+        cc->kw[k] = js_atom_ascii(vm, js_kw_names[k]);
+        if (cc->kw[k] > cc->kw_hi) cc->kw_hi = cc->kw[k];
+    }
     cc->ev_atom = js_atom_ascii(vm, " ev");
     cc->with_atom = js_atom_ascii(vm, " with");
     cc->default_atom = js_atom_ascii(vm, " default");
@@ -5630,7 +6011,8 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
             jfn F = cc->fns[f];
             jf.nparams = F.nparams;
             jf.name = F.name;
-            jf.flags = F.flags & 0xFFFF;
+            jf.flags = (F.flags & 0xFFFF) | ((F.flags & FN_FIELDS) ? JF_FIELDS : 0) | ((F.flags & FN_STATIC) ? JF_STATICS : 0) |
+                       ((F.flags & FN_BLOCK) ? JF_BLOCK : 0);
             jf.line = F.line;
             jf.script = script;
             jf.src_len = F.src_end > F.src_start ? F.src_end - F.src_start : 0;
@@ -5653,6 +6035,7 @@ int js_compile(js_vm *vm, const char *src, size_t n, uint32_t script, int mode, 
         return 0;
     }
     append_range(vm->src, src, n);
+    js_source_add(vm, cc->src_base, srcn);
     *func = cc->fns[0].id;
     if (getenv("AMB_JS_DUMP")) {
         /* the functions and their code, for the engine's own debugging */
@@ -5950,6 +6333,7 @@ int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
     js_cc ccs;
     memset(&ccs, 0, sizeof ccs);
     js_cc *cc = &ccs;
+    cc->likely = 0xFFFFFFFFu;
     cc->mode = JS_CC_SITE;
     const char *src = data(text);
     uint32_t srcn = (uint32_t)len(text);
@@ -5963,7 +6347,10 @@ int js_site_text(js_vm *vm, js_site s, int callee_only, vector<char> *out) {
     push(cc->decls, d0);
     jref r0 = { 0, 0, 0, 0 };
     push(cc->refs, r0);
-    for (int k = 0; k < KW_N; k++) cc->kw[k] = js_atom_ascii(vm, js_kw_names[k]);
+    for (int k = 0; k < KW_N; k++) {
+        cc->kw[k] = js_atom_ascii(vm, js_kw_names[k]);
+        if (cc->kw[k] > cc->kw_hi) cc->kw_hi = cc->kw[k];
+    }
     jscope s0 = { 0, 0, SC_FUNC, 0, 0, 0, 0, 0, 0 };
     push(cc->scopes, s0);
     jfn f0;
