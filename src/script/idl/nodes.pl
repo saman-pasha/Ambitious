@@ -89,7 +89,7 @@ own('Window', [
     innerWidth = field(0), innerHeight = field(0), scrollX = field(0), scrollY = field(0), pageXOffset = field(0), pageYOffset = field(0),
     devicePixelRatio = field(1), requestAnimationFrame, cancelAnimationFrame, getComputedStyle, alert,
     setTimeout = engine(setTimeout), setInterval = engine(setInterval), clearTimeout = engine(clearTimeout),
-    clearInterval = engine(clearInterval), queueMicrotask = engine(queueMicrotask)]).
+    clearInterval = engine(clearInterval)]).
 replaceable('Window', [self, performance, innerWidth, innerHeight, scrollX, scrollY, pageXOffset, pageYOffset, devicePixelRatio]).
 
 interface('Location', []).

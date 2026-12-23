@@ -323,6 +323,11 @@ jv idl_throw_dom(js_vm *vm, const char *name, const char *what) {
     push(t, 0);
     return sh_dom_error(vm, name, data(t));
 }
+uint32_t idl_string(js_vm *vm, jv v) {
+    if (jv_is_str(v)) return jv_idx(v);
+    if (jv_is_sym(v)) { idl_throw(vm, "Cannot convert a Symbol value to a string"); return 0; }
+    return js_to_string(vm, v);
+}
 /* a receiver of another interface: the bare words, but where they reject a promise */
 static jv idl_illegal(js_vm *vm, uint32_t row) {
     return (IDL_ROWS[row].flags & IDL_F_PROMISE) ? idl_throw(vm, "Illegal invocation") : js_throw_msg(vm, vm->type_error_proto, "Illegal invocation");

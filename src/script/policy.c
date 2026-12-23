@@ -281,20 +281,11 @@ static void pc_allow(const dom_document *d, uint32_t x, int f, pc_rule *out) {
 
 /* ---- a policy asked ---- */
 
-/* the document's own origin: "null" for an opaque one */
-static void pc_origin(js_vm *vm, char *out) {
-    struct js_host *h = vm->host;
-    vector<char> u;
-    if (h->fr) { snprintf(out, PC_ORIGIN, "%s", h->fr->f[h->frame].origin_text); return; }
-    sh_page_url_v(vm, &u);
-    push(u, 0);
-    if (!net_url_origin(data(u), out, PC_ORIGIN)) snprintf(out, PC_ORIGIN, "null");
-}
 /* every origin, for a feature no rule names; a page of the network's has unload no more (Chromium's deprecation) */
 static int pc_open(js_vm *vm, int f) {
     char og[PC_ORIGIN];
     if (strcmp(pc_name(f), "unload") != 0) return pc_features[f][0] == '*';
-    pc_origin(vm, og);
+    sh_origin(vm, og, PC_ORIGIN);
     return strncmp(og, "http", 4) != 0;
 }
 static int pc_inherited(js_vm *vm, int f);
@@ -303,7 +294,7 @@ static int pc_allows(js_vm *vm, int f, const char *origin, int same) {
     char self[PC_ORIGIN];
     pc_rule r = { 0 };
     if (!pc_inherited(vm, f)) return 0;
-    pc_origin(vm, self);
+    sh_origin(vm, self, PC_ORIGIN);
     if (strcmp(origin, "null") != 0 && strcmp(origin, self) == 0) same = 1;
     pc_header(vm, f, &r);
     if (r.given) return r.all || (r.self && same) || pc_rule_has(&r, origin);
@@ -313,7 +304,7 @@ static int pc_allows(js_vm *vm, int f, const char *origin, int same) {
 static int pc_framed(js_vm *vm, uint32_t x, int f, const char *origin, int same) {
     char self[PC_ORIGIN];
     pc_rule r = { 0 }, a = { 0 };
-    pc_origin(vm, self);
+    sh_origin(vm, self, PC_ORIGIN);
     if (!pc_allows(vm, f, self, 1)) return 0;
     pc_header(vm, f, &r);
     if (r.given && !(r.all || (r.self && same) || pc_rule_has(&r, origin))) return 0;
@@ -345,7 +336,7 @@ static void pc_src_origin(js_vm *vm, uint32_t x, char *out, int *same) {
         push(t, 0);
         if (!strstr(data(t), "allow-same-origin")) return;
     }
-    pc_origin(vm, self);
+    sh_origin(vm, self, PC_ORIGIN);
     *same = 1;
     snprintf(out, PC_ORIGIN, "%s", self);
     if (!src || sh_attr_z(d, x, "srcdoc")) return;
@@ -365,7 +356,7 @@ static void pc_scope_of(js_vm *vm, uint32_t o, pc_scope *s) {
     s->x = jv_is_obj(w) ? sh_node(vm, w, 0) : 0;
     s->same = 1;
     if (s->x) pc_src_origin(vm, s->x, s->origin, &s->same);
-    else pc_origin(vm, s->origin);
+    else sh_origin(vm, s->origin, PC_ORIGIN);
 }
 /* the feature for an origin (0: the policy's own) */
 static int pc_ask(js_vm *vm, const pc_scope *s, int f, const char *origin) {

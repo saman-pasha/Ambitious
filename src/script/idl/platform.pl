@@ -7,6 +7,7 @@ interface('Node', [getRootNode]).
 interface('Element', [checkVisibility, webkitMatchesSelector = case('Element_matches')]).
 named('Image', 'HTMLImageElement').
 named('Option', 'HTMLOptionElement').
+interface('HTMLOptionElement', [text, label, defaultSelected = reflect(boolean, selected), index]).
 
 %% a page here is always the one being looked at, as Chromium's headless one is
 interface('Document', [
@@ -17,7 +18,7 @@ own('Window', [
     isSecureContext, origin, crossOriginIsolated = field(false), originAgentCluster, credentialless = field(false), fence = field(null),
     status, external = same, clientInformation, offscreenBuffering = field(true),
     locationbar = same, menubar = same, personalbar = same, scrollbars = same, statusbar = same, toolbar = same,
-    visualViewport = same, atob, btoa]).
+    visualViewport = same, atob, btoa, queueMicrotask]).
 replaceable('Window', [
     origin, external, clientInformation, offscreenBuffering, locationbar, menubar, personalbar, scrollbars, statusbar, toolbar,
     visualViewport]).
@@ -33,7 +34,8 @@ interface('ScreenOrientation', [handlers, lock = promise, unlock]).
 interface('Navigator', [appVersion, plugins = same, mimeTypes = same, javaEnabled]).
 interface('PluginArray', [length = field(0), item, namedItem = case('PluginArray_item'), refresh, iterator]).
 interface('MimeTypeArray', [length = field(0), item = case('PluginArray_item'), namedItem = case('PluginArray_item'), iterator]).
-interface('Plugin', []).
-interface('MimeType', []).
+interface('Plugin', [name = field(''), filename = field(''), description = field(''), length = field(0), item = case('PluginArray_item'),
+    namedItem = case('PluginArray_item'), iterator]).
+interface('MimeType', [type = field(''), suffixes = field(''), description = field(''), enabledPlugin = field(null)]).
 
 hidden([status]).

@@ -8,11 +8,12 @@ enum {
     KEPT_idle_first = 458754,   /* a field */
     KEPT_idle_id = 458755,   /* a field */
     KEPT_idle_on = 458756,   /* a field */
-    KEPT_idle_end = 458757,   /* a field */
-    IdleDeadline_didTimeout = 458758,   /* a field */
-    IdleDeadline_timeRemaining = 7,
-    window_requestIdleCallback = 8,
-    window_cancelIdleCallback = 9,
+    KEPT_idle_due = 458757,   /* a field */
+    KEPT_idle_end = 458758,   /* a field */
+    IdleDeadline_didTimeout = 458759,   /* a field */
+    IdleDeadline_timeRemaining = 8,
+    window_requestIdleCallback = 9,
+    window_cancelIdleCallback = 10,
     AREA_idle = 7
 };
 /* its natives (idl_native) */

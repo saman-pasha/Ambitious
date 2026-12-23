@@ -12,7 +12,7 @@ amb_interface(script);
 /* a member: its name, its interface, its flags, its length, who answers it */
 const idl_row IDL_ROWS[] = {
     { 0, 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 1, 1, 11, 0, 1, 12, 35, 515, 0 }, /* BarProp visible */
+    { 1, 1, 11, 0, 1, 12, 39, 515, 0 }, /* BarProp visible */
     { 2, 2, 11, 0, 0, 1, 26, 0, 0 }, /* CSSRule type */
     { 3, 2, 27, 0, 0, 1, 27, 0, 0 }, /* CSSRule cssText */
     { 4, 2, 11, 0, 0, 1, 28, 0, 0 }, /* CSSRule parentRule */
@@ -191,7 +191,7 @@ const idl_row IDL_ROWS[] = {
     { 115, 37, 2113, 0, 5, 0, 0, 3, 0 }, /* static(Event) BUBBLING_PHASE */
     { 121, 38, 27, 0, 0, 8, 59, 0, 0 }, /* BeforeUnloadEvent returnValue */
     { 122, 39, 11, 0, 1, 10, 132, 257, 0 }, /* CustomEvent detail */
-    { 123, 40, 11, 0, 1, 4, 23, 257, 0 }, /* FontFaceSetLoadEvent fontfaces */
+    { 123, 40, 11, 0, 1, 4, 25, 257, 0 }, /* FontFaceSetLoadEvent fontfaces */
     { 124, 41, 11, 0, 1, 8, 54, 59142, 0 }, /* FormDataEvent formData */
     { 125, 42, 11, 0, 1, 8, 57, 773, 0 }, /* HashChangeEvent oldURL */
     { 126, 42, 11, 0, 1, 8, 58, 773, 0 }, /* HashChangeEvent newURL */
@@ -267,19 +267,19 @@ const idl_row IDL_ROWS[] = {
     { 179, 54, 27, 0, 4, 0, 1, 178, 0 }, /* FontFaceSet onloading */
     { 181, 54, 27, 0, 4, 0, 2, 180, 0 }, /* FontFaceSet onloadingdone */
     { 183, 54, 27, 0, 4, 0, 3, 182, 0 }, /* FontFaceSet onloadingerror */
-    { 184, 54, 11, 0, 0, 4, 10, 0, 0 }, /* FontFaceSet ready */
-    { 185, 54, 11, 0, 0, 4, 11, 0, 0 }, /* FontFaceSet status */
-    { 69, 54, 11, 0, 0, 4, 12, 0, 0 }, /* FontFaceSet size */
-    { 186, 54, 39, 1, 0, 4, 13, 0, 0 }, /* FontFaceSet check */
-    { 187, 54, 295, 1, 0, 4, 14, 0, 0 }, /* FontFaceSet load */
-    { 70, 54, 39, 1, 0, 4, 15, 0, 0 }, /* FontFaceSet add */
-    { 71, 54, 39, 0, 0, 4, 16, 0, 0 }, /* FontFaceSet clear */
-    { 72, 54, 39, 1, 0, 4, 17, 0, 0 }, /* FontFaceSet delete */
-    { 73, 54, 39, 0, 0, 4, 18, 0, 0 }, /* FontFaceSet entries */
-    { 74, 54, 39, 1, 0, 4, 19, 0, 0 }, /* FontFaceSet forEach */
-    { 75, 54, 39, 1, 0, 4, 20, 0, 0 }, /* FontFaceSet has */
-    { 76, 54, 39, 0, 0, 4, 21, 0, 0 }, /* FontFaceSet keys */
-    { 77, 54, 39, 0, 0, 4, 22, 0, 0 }, /* FontFaceSet values */
+    { 184, 54, 11, 0, 0, 4, 11, 0, 0 }, /* FontFaceSet ready */
+    { 185, 54, 11, 0, 0, 4, 12, 0, 0 }, /* FontFaceSet status */
+    { 69, 54, 11, 0, 0, 4, 13, 0, 0 }, /* FontFaceSet size */
+    { 186, 54, 39, 1, 0, 4, 14, 0, 0 }, /* FontFaceSet check */
+    { 187, 54, 295, 1, 0, 4, 15, 0, 0 }, /* FontFaceSet load */
+    { 70, 54, 39, 1, 0, 4, 16, 0, 0 }, /* FontFaceSet add */
+    { 71, 54, 39, 0, 0, 4, 17, 0, 0 }, /* FontFaceSet clear */
+    { 72, 54, 39, 1, 0, 4, 18, 0, 0 }, /* FontFaceSet delete */
+    { 73, 54, 39, 0, 0, 4, 19, 0, 0 }, /* FontFaceSet entries */
+    { 74, 54, 39, 1, 0, 4, 20, 0, 0 }, /* FontFaceSet forEach */
+    { 75, 54, 39, 1, 0, 4, 21, 0, 0 }, /* FontFaceSet has */
+    { 76, 54, 39, 0, 0, 4, 22, 0, 0 }, /* FontFaceSet keys */
+    { 77, 54, 39, 0, 0, 4, 23, 0, 0 }, /* FontFaceSet values */
     { 40, 55, 11, 0, 1, 14, 45, 773, 0 }, /* MediaQueryList media */
     { 188, 55, 11, 0, 0, 14, 46, 0, 0 }, /* MediaQueryList matches */
     { 190, 55, 27, 0, 4, 0, 4, 189, 0 }, /* MediaQueryList onchange */
@@ -319,7 +319,7 @@ const idl_row IDL_ROWS[] = {
     { 224, 56, 39, 1, 0, 10, 102, 0, 0 }, /* Node appendChild */
     { 225, 56, 39, 0, 0, 10, 103, 0, 0 }, /* Node cloneNode */
     { 88, 56, 39, 1, 0, 10, 104, 0, 0 }, /* Node contains */
-    { 226, 56, 39, 0, 0, 12, 11, 0, 0 }, /* Node getRootNode */
+    { 226, 56, 39, 0, 0, 12, 14, 0, 0 }, /* Node getRootNode */
     { 227, 56, 39, 0, 0, 10, 105, 0, 0 }, /* Node hasChildNodes */
     { 228, 56, 39, 2, 0, 10, 106, 0, 0 }, /* Node insertBefore */
     { 229, 56, 39, 1, 0, 10, 107, 0, 0 }, /* Node removeChild */
@@ -497,7 +497,7 @@ const idl_row IDL_ROWS[] = {
     { 490, 60, 11, 0, 0, 10, 29, 0, 0 }, /* Document activeElement */
     { 491, 60, 523, 0, 0, 1, 1, 0, 0 }, /* Document styleSheets */
     { 492, 60, 27, 0, 0, 1, 2, 0, 0 }, /* Document adoptedStyleSheets */
-    { 493, 60, 523, 0, 0, 4, 9, 0, 0 }, /* Document fonts */
+    { 493, 60, 523, 0, 0, 4, 10, 0, 0 }, /* Document fonts */
     { 494, 60, 39, 0, 0, 10, 10, 0, 0 }, /* Document append */
     { 310, 60, 39, 0, 0, 10, 30, 0, 0 }, /* Document close */
     { 495, 60, 39, 1, 0, 10, 31, 0, 0 }, /* Document createComment */
@@ -946,8 +946,12 @@ const idl_row IDL_ROWS[] = {
     { 698, 108, 39, 1, 0, 8, 11, 0, 0 }, /* HTMLObjectElement setCustomValidity */
     { 696, 109, 27, 0, 2, 0, 2, 696, 0 }, /* HTMLOptGroupElement disabled */
     { 696, 110, 27, 0, 2, 0, 2, 696, 0 }, /* HTMLOptionElement disabled */
-    { 733, 110, 27, 0, 2, 0, 2, 733, 0 }, /* HTMLOptionElement selected */
+    { 733, 110, 27, 0, 0, 12, 12, 0, 0 }, /* HTMLOptionElement label */
+    { 735, 110, 27, 0, 2, 0, 2, 734, 0 }, /* HTMLOptionElement defaultSelected */
+    { 734, 110, 27, 0, 2, 0, 2, 734, 0 }, /* HTMLOptionElement selected */
     { 87, 110, 27, 0, 0, 3, 25, 0, 0 }, /* HTMLOptionElement value */
+    { 736, 110, 27, 0, 0, 12, 11, 0, 0 }, /* HTMLOptionElement text */
+    { 737, 110, 11, 0, 0, 12, 13, 0, 0 }, /* HTMLOptionElement index */
     { 722, 111, 27, 0, 2, 0, 1, 721, 0 }, /* HTMLOutputElement htmlFor */
     { 19, 111, 27, 0, 2, 0, 1, 19, 0 }, /* HTMLOutputElement name */
     { 2, 111, 11, 0, 0, 3, 26, 0, 0 }, /* HTMLOutputElement type */
@@ -963,12 +967,12 @@ const idl_row IDL_ROWS[] = {
     { 87, 113, 27, 0, 2, 0, 1, 87, 0 }, /* HTMLParamElement value */
     { 2, 113, 27, 0, 2, 0, 1, 2, 0 }, /* HTMLParamElement type */
     { 87, 116, 27, 0, 2, 0, 7, 87, 0 }, /* HTMLProgressElement value */
-    { 734, 116, 27, 0, 2, 0, 14, 734, 1 }, /* HTMLProgressElement max */
+    { 738, 116, 27, 0, 2, 0, 14, 738, 1 }, /* HTMLProgressElement max */
     { 701, 118, 27, 0, 0, 3, 29, 0, 0 }, /* HTMLScriptElement src */
     { 2, 118, 27, 0, 2, 0, 1, 2, 0 }, /* HTMLScriptElement type */
-    { 735, 118, 27, 0, 0, 3, 28, 0, 0 }, /* HTMLScriptElement async */
-    { 736, 118, 27, 0, 2, 0, 2, 736, 0 }, /* HTMLScriptElement defer */
-    { 737, 118, 27, 0, 0, 3, 30, 0, 0 }, /* HTMLScriptElement text */
+    { 739, 118, 27, 0, 0, 3, 28, 0, 0 }, /* HTMLScriptElement async */
+    { 740, 118, 27, 0, 2, 0, 2, 740, 0 }, /* HTMLScriptElement defer */
+    { 736, 118, 27, 0, 0, 3, 30, 0, 0 }, /* HTMLScriptElement text */
     { 722, 118, 27, 0, 2, 0, 1, 721, 0 }, /* HTMLScriptElement htmlFor */
     { 205, 118, 27, 0, 0, 3, 30, 0, 0 }, /* HTMLScriptElement textContent */
     { 654, 118, 27, 0, 0, 3, 30, 0, 0 }, /* HTMLScriptElement innerText */
@@ -985,9 +989,9 @@ const idl_row IDL_ROWS[] = {
     { 100, 119, 39, 0, 0, 8, 10, 0, 0 }, /* HTMLSelectElement reportValidity */
     { 698, 119, 39, 1, 0, 8, 11, 0, 0 }, /* HTMLSelectElement setCustomValidity */
     { 19, 120, 27, 0, 2, 0, 1, 19, 0 }, /* HTMLSlotElement name */
-    { 738, 120, 39, 0, 0, 2, 18, 0, 0 }, /* HTMLSlotElement assign */
-    { 739, 120, 39, 0, 0, 2, 17, 0, 0 }, /* HTMLSlotElement assignedElements */
-    { 740, 120, 39, 0, 0, 2, 16, 0, 0 }, /* HTMLSlotElement assignedNodes */
+    { 741, 120, 39, 0, 0, 2, 18, 0, 0 }, /* HTMLSlotElement assign */
+    { 742, 120, 39, 0, 0, 2, 17, 0, 0 }, /* HTMLSlotElement assignedElements */
+    { 743, 120, 39, 0, 0, 2, 16, 0, 0 }, /* HTMLSlotElement assignedNodes */
     { 701, 121, 27, 0, 2, 0, 5, 701, 0 }, /* HTMLSourceElement src */
     { 2, 121, 27, 0, 2, 0, 1, 2, 0 }, /* HTMLSourceElement type */
     { 40, 121, 27, 0, 2, 0, 1, 40, 0 }, /* HTMLSourceElement media */
@@ -996,20 +1000,20 @@ const idl_row IDL_ROWS[] = {
     { 2, 123, 27, 0, 2, 0, 1, 2, 0 }, /* HTMLStyleElement type */
     { 723, 123, 11, 0, 0, 1, 3, 0, 0 }, /* HTMLStyleElement sheet */
     { 700, 124, 27, 0, 2, 0, 1, 700, 0 }, /* HTMLTableCaptionElement align */
-    { 743, 125, 27, 0, 2, 0, 12, 741, 742 }, /* HTMLTableCellElement colSpan */
-    { 746, 125, 27, 0, 2, 0, 12, 744, 745 }, /* HTMLTableCellElement rowSpan */
+    { 746, 125, 27, 0, 2, 0, 12, 744, 745 }, /* HTMLTableCellElement colSpan */
+    { 749, 125, 27, 0, 2, 0, 12, 747, 748 }, /* HTMLTableCellElement rowSpan */
     { 700, 125, 27, 0, 2, 0, 1, 700, 0 }, /* HTMLTableCellElement align */
-    { 748, 125, 27, 0, 2, 0, 13, 747, 0 }, /* HTMLTableCellElement bgColor */
+    { 751, 125, 27, 0, 2, 0, 13, 750, 0 }, /* HTMLTableCellElement bgColor */
     { 700, 126, 27, 0, 2, 0, 1, 700, 0 }, /* HTMLTableColElement align */
-    { 749, 127, 523, 0, 0, 3, 35, 0, 0 }, /* HTMLTableElement tBodies */
+    { 752, 127, 523, 0, 0, 3, 35, 0, 0 }, /* HTMLTableElement tBodies */
     { 707, 127, 523, 0, 0, 3, 34, 0, 0 }, /* HTMLTableElement rows */
     { 700, 127, 27, 0, 2, 0, 1, 700, 0 }, /* HTMLTableElement align */
-    { 750, 128, 523, 0, 0, 3, 36, 0, 0 }, /* HTMLTableRowElement cells */
+    { 753, 128, 523, 0, 0, 3, 36, 0, 0 }, /* HTMLTableRowElement cells */
     { 700, 128, 27, 0, 2, 0, 1, 700, 0 }, /* HTMLTableRowElement align */
     { 707, 129, 523, 0, 0, 3, 37, 0, 0 }, /* HTMLTableSectionElement rows */
     { 700, 129, 27, 0, 2, 0, 1, 700, 0 }, /* HTMLTableSectionElement align */
     { 722, 130, 27, 0, 2, 0, 1, 721, 0 }, /* HTMLTemplateElement htmlFor */
-    { 751, 131, 27, 0, 2, 0, 11, 751, 20 }, /* HTMLTextAreaElement cols */
+    { 754, 131, 27, 0, 2, 0, 11, 754, 20 }, /* HTMLTextAreaElement cols */
     { 696, 131, 27, 0, 2, 0, 2, 696, 0 }, /* HTMLTextAreaElement disabled */
     { 713, 131, 27, 0, 2, 0, 10, 712, 4294967295 }, /* HTMLTextAreaElement maxLength */
     { 715, 131, 27, 0, 2, 0, 10, 714, 4294967295 }, /* HTMLTextAreaElement minLength */
@@ -1028,13 +1032,13 @@ const idl_row IDL_ROWS[] = {
     { 698, 131, 39, 1, 0, 8, 11, 0, 0 }, /* HTMLTextAreaElement setCustomValidity */
     { 701, 134, 27, 0, 2, 0, 5, 701, 0 }, /* HTMLTrackElement src */
     { 112, 134, 65, 0, 5, 0, 0, 0, 0 }, /* HTMLTrackElement NONE */
-    { 752, 134, 65, 0, 5, 0, 0, 1, 0 }, /* HTMLTrackElement LOADING */
-    { 753, 134, 65, 0, 5, 0, 0, 2, 0 }, /* HTMLTrackElement LOADED */
-    { 754, 134, 65, 0, 5, 0, 0, 3, 0 }, /* HTMLTrackElement ERROR */
+    { 755, 134, 65, 0, 5, 0, 0, 1, 0 }, /* HTMLTrackElement LOADING */
+    { 756, 134, 65, 0, 5, 0, 0, 2, 0 }, /* HTMLTrackElement LOADED */
+    { 757, 134, 65, 0, 5, 0, 0, 3, 0 }, /* HTMLTrackElement ERROR */
     { 112, 134, 2113, 0, 5, 0, 0, 0, 0 }, /* static(HTMLTrackElement) NONE */
-    { 752, 134, 2113, 0, 5, 0, 0, 1, 0 }, /* static(HTMLTrackElement) LOADING */
-    { 753, 134, 2113, 0, 5, 0, 0, 2, 0 }, /* static(HTMLTrackElement) LOADED */
-    { 754, 134, 2113, 0, 5, 0, 0, 3, 0 }, /* static(HTMLTrackElement) ERROR */
+    { 755, 134, 2113, 0, 5, 0, 0, 1, 0 }, /* static(HTMLTrackElement) LOADING */
+    { 756, 134, 2113, 0, 5, 0, 0, 2, 0 }, /* static(HTMLTrackElement) LOADED */
+    { 757, 134, 2113, 0, 5, 0, 0, 3, 0 }, /* static(HTMLTrackElement) ERROR */
     { 2, 135, 27, 0, 2, 0, 1, 2, 0 }, /* HTMLUListElement type */
     { 293, 137, 27, 0, 4, 0, 20, 292, 0 }, /* MathMLElement onabort */
     { 295, 137, 27, 0, 4, 0, 21, 294, 0 }, /* MathMLElement onbeforeinput */
@@ -1252,487 +1256,487 @@ const idl_row IDL_ROWS[] = {
     { 517, 138, 27, 0, 4, 0, 120, 516, 0 }, /* SVGElement onscrollsnapchange */
     { 519, 138, 27, 0, 4, 0, 121, 518, 0 }, /* SVGElement onscrollsnapchanging */
     { 513, 138, 27, 0, 4, 0, 118, 512, 0 }, /* SVGElement onpointerrawupdate */
-    { 755, 145, 65, 0, 5, 0, 0, 0, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN */
-    { 756, 145, 65, 0, 5, 0, 0, 1, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY */
-    { 757, 145, 65, 0, 5, 0, 0, 2, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_TABLE */
-    { 758, 145, 65, 0, 5, 0, 0, 3, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE */
-    { 759, 145, 65, 0, 5, 0, 0, 4, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_LINEAR */
-    { 760, 145, 65, 0, 5, 0, 0, 5, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_GAMMA */
-    { 755, 145, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN */
-    { 756, 145, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY */
-    { 757, 145, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_TABLE */
-    { 758, 145, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE */
-    { 759, 145, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_LINEAR */
-    { 760, 145, 2113, 0, 5, 0, 0, 5, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_GAMMA */
-    { 761, 151, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_UNKNOWN */
-    { 762, 151, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_NORMAL */
-    { 763, 151, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_MULTIPLY */
-    { 764, 151, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_SCREEN */
-    { 765, 151, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_DARKEN */
-    { 766, 151, 65, 0, 5, 0, 0, 5, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_LIGHTEN */
-    { 767, 151, 65, 0, 5, 0, 0, 6, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_OVERLAY */
-    { 768, 151, 65, 0, 5, 0, 0, 7, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_COLOR_DODGE */
-    { 769, 151, 65, 0, 5, 0, 0, 8, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_COLOR_BURN */
-    { 770, 151, 65, 0, 5, 0, 0, 9, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_HARD_LIGHT */
-    { 771, 151, 65, 0, 5, 0, 0, 10, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_SOFT_LIGHT */
-    { 772, 151, 65, 0, 5, 0, 0, 11, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_DIFFERENCE */
-    { 773, 151, 65, 0, 5, 0, 0, 12, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_EXCLUSION */
-    { 774, 151, 65, 0, 5, 0, 0, 13, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_HUE */
-    { 775, 151, 65, 0, 5, 0, 0, 14, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_SATURATION */
-    { 776, 151, 65, 0, 5, 0, 0, 15, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_COLOR */
-    { 777, 151, 65, 0, 5, 0, 0, 16, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_LUMINOSITY */
-    { 761, 151, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_UNKNOWN */
-    { 762, 151, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_NORMAL */
-    { 763, 151, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_MULTIPLY */
-    { 764, 151, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_SCREEN */
-    { 765, 151, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_DARKEN */
-    { 766, 151, 2113, 0, 5, 0, 0, 5, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_LIGHTEN */
-    { 767, 151, 2113, 0, 5, 0, 0, 6, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_OVERLAY */
-    { 768, 151, 2113, 0, 5, 0, 0, 7, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_COLOR_DODGE */
-    { 769, 151, 2113, 0, 5, 0, 0, 8, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_COLOR_BURN */
-    { 770, 151, 2113, 0, 5, 0, 0, 9, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_HARD_LIGHT */
-    { 771, 151, 2113, 0, 5, 0, 0, 10, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_SOFT_LIGHT */
-    { 772, 151, 2113, 0, 5, 0, 0, 11, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_DIFFERENCE */
-    { 773, 151, 2113, 0, 5, 0, 0, 12, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_EXCLUSION */
-    { 774, 151, 2113, 0, 5, 0, 0, 13, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_HUE */
-    { 775, 151, 2113, 0, 5, 0, 0, 14, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_SATURATION */
-    { 776, 151, 2113, 0, 5, 0, 0, 15, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_COLOR */
-    { 777, 151, 2113, 0, 5, 0, 0, 16, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_LUMINOSITY */
-    { 778, 152, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_UNKNOWN */
-    { 779, 152, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_MATRIX */
-    { 780, 152, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_SATURATE */
-    { 781, 152, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_HUEROTATE */
-    { 782, 152, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA */
-    { 778, 152, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_UNKNOWN */
-    { 779, 152, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_MATRIX */
-    { 780, 152, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_SATURATE */
-    { 781, 152, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_HUEROTATE */
-    { 782, 152, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA */
-    { 783, 154, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_UNKNOWN */
-    { 784, 154, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_OVER */
-    { 785, 154, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_IN */
-    { 786, 154, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_OUT */
-    { 787, 154, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_ATOP */
-    { 788, 154, 65, 0, 5, 0, 0, 5, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_XOR */
-    { 789, 154, 65, 0, 5, 0, 0, 6, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_ARITHMETIC */
-    { 783, 154, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_UNKNOWN */
-    { 784, 154, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_OVER */
-    { 785, 154, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_IN */
-    { 786, 154, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_OUT */
-    { 787, 154, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_ATOP */
-    { 788, 154, 2113, 0, 5, 0, 0, 5, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_XOR */
-    { 789, 154, 2113, 0, 5, 0, 0, 6, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_ARITHMETIC */
-    { 790, 155, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_UNKNOWN */
-    { 791, 155, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_DUPLICATE */
-    { 792, 155, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_WRAP */
-    { 793, 155, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_NONE */
-    { 790, 155, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_UNKNOWN */
-    { 791, 155, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_DUPLICATE */
-    { 792, 155, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_WRAP */
-    { 793, 155, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_NONE */
-    { 794, 157, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_UNKNOWN */
-    { 795, 157, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_R */
-    { 796, 157, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_G */
-    { 797, 157, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_B */
-    { 798, 157, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_A */
-    { 794, 157, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_UNKNOWN */
-    { 795, 157, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_R */
-    { 796, 157, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_G */
-    { 797, 157, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_B */
-    { 798, 157, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_A */
-    { 799, 165, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEMorphologyElement SVG_MORPHOLOGY_OPERATOR_UNKNOWN */
-    { 800, 165, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEMorphologyElement SVG_MORPHOLOGY_OPERATOR_ERODE */
-    { 801, 165, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEMorphologyElement SVG_MORPHOLOGY_OPERATOR_DILATE */
-    { 799, 165, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEMorphologyElement) SVG_MORPHOLOGY_OPERATOR_UNKNOWN */
-    { 800, 165, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEMorphologyElement) SVG_MORPHOLOGY_OPERATOR_ERODE */
-    { 801, 165, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEMorphologyElement) SVG_MORPHOLOGY_OPERATOR_DILATE */
-    { 802, 171, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFETurbulenceElement SVG_TURBULENCE_TYPE_UNKNOWN */
-    { 803, 171, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFETurbulenceElement SVG_TURBULENCE_TYPE_FRACTALNOISE */
-    { 804, 171, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFETurbulenceElement SVG_TURBULENCE_TYPE_TURBULENCE */
-    { 805, 171, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFETurbulenceElement SVG_STITCHTYPE_UNKNOWN */
-    { 806, 171, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFETurbulenceElement SVG_STITCHTYPE_STITCH */
-    { 807, 171, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFETurbulenceElement SVG_STITCHTYPE_NOSTITCH */
-    { 802, 171, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFETurbulenceElement) SVG_TURBULENCE_TYPE_UNKNOWN */
-    { 803, 171, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFETurbulenceElement) SVG_TURBULENCE_TYPE_FRACTALNOISE */
-    { 804, 171, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFETurbulenceElement) SVG_TURBULENCE_TYPE_TURBULENCE */
-    { 805, 171, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFETurbulenceElement) SVG_STITCHTYPE_UNKNOWN */
-    { 806, 171, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFETurbulenceElement) SVG_STITCHTYPE_STITCH */
-    { 807, 171, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFETurbulenceElement) SVG_STITCHTYPE_NOSTITCH */
-    { 808, 173, 65, 0, 5, 0, 0, 0, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_UNKNOWN */
-    { 809, 173, 65, 0, 5, 0, 0, 1, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_PAD */
-    { 810, 173, 65, 0, 5, 0, 0, 2, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_REFLECT */
-    { 811, 173, 65, 0, 5, 0, 0, 3, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_REPEAT */
-    { 808, 173, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_UNKNOWN */
-    { 809, 173, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_PAD */
-    { 810, 173, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_REFLECT */
-    { 811, 173, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_REPEAT */
-    { 812, 190, 65, 0, 5, 0, 0, 0, 0 }, /* SVGSVGElement SVG_ZOOMANDPAN_UNKNOWN */
-    { 813, 190, 65, 0, 5, 0, 0, 1, 0 }, /* SVGSVGElement SVG_ZOOMANDPAN_DISABLE */
-    { 814, 190, 65, 0, 5, 0, 0, 2, 0 }, /* SVGSVGElement SVG_ZOOMANDPAN_MAGNIFY */
-    { 812, 190, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGSVGElement) SVG_ZOOMANDPAN_UNKNOWN */
-    { 813, 190, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGSVGElement) SVG_ZOOMANDPAN_DISABLE */
-    { 814, 190, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGSVGElement) SVG_ZOOMANDPAN_MAGNIFY */
-    { 815, 193, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextContentElement LENGTHADJUST_UNKNOWN */
-    { 816, 193, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextContentElement LENGTHADJUST_SPACING */
-    { 817, 193, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextContentElement LENGTHADJUST_SPACINGANDGLYPHS */
-    { 815, 193, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextContentElement) LENGTHADJUST_UNKNOWN */
-    { 816, 193, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextContentElement) LENGTHADJUST_SPACING */
-    { 817, 193, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextContentElement) LENGTHADJUST_SPACINGANDGLYPHS */
-    { 818, 194, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextPathElement TEXTPATH_METHODTYPE_UNKNOWN */
-    { 819, 194, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextPathElement TEXTPATH_METHODTYPE_ALIGN */
-    { 820, 194, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextPathElement TEXTPATH_METHODTYPE_STRETCH */
-    { 821, 194, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextPathElement TEXTPATH_SPACINGTYPE_UNKNOWN */
-    { 822, 194, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextPathElement TEXTPATH_SPACINGTYPE_AUTO */
-    { 823, 194, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextPathElement TEXTPATH_SPACINGTYPE_EXACT */
-    { 824, 194, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextPathElement TEXTPATH_SIDETYPE_UNKNOWN */
-    { 825, 194, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextPathElement TEXTPATH_SIDETYPE_LEFT */
-    { 826, 194, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextPathElement TEXTPATH_SIDETYPE_RIGHT */
-    { 818, 194, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextPathElement) TEXTPATH_METHODTYPE_UNKNOWN */
-    { 819, 194, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextPathElement) TEXTPATH_METHODTYPE_ALIGN */
-    { 820, 194, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextPathElement) TEXTPATH_METHODTYPE_STRETCH */
-    { 821, 194, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextPathElement) TEXTPATH_SPACINGTYPE_UNKNOWN */
-    { 822, 194, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextPathElement) TEXTPATH_SPACINGTYPE_AUTO */
-    { 823, 194, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextPathElement) TEXTPATH_SPACINGTYPE_EXACT */
-    { 824, 194, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextPathElement) TEXTPATH_SIDETYPE_UNKNOWN */
-    { 825, 194, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextPathElement) TEXTPATH_SIDETYPE_LEFT */
-    { 826, 194, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextPathElement) TEXTPATH_SIDETYPE_RIGHT */
-    { 827, 200, 65, 0, 5, 0, 0, 0, 0 }, /* SVGMarkerElement SVG_MARKERUNITS_UNKNOWN */
-    { 828, 200, 65, 0, 5, 0, 0, 1, 0 }, /* SVGMarkerElement SVG_MARKERUNITS_USERSPACEONUSE */
-    { 829, 200, 65, 0, 5, 0, 0, 2, 0 }, /* SVGMarkerElement SVG_MARKERUNITS_STROKEWIDTH */
-    { 830, 200, 65, 0, 5, 0, 0, 0, 0 }, /* SVGMarkerElement SVG_MARKER_ORIENT_UNKNOWN */
-    { 831, 200, 65, 0, 5, 0, 0, 1, 0 }, /* SVGMarkerElement SVG_MARKER_ORIENT_AUTO */
-    { 832, 200, 65, 0, 5, 0, 0, 2, 0 }, /* SVGMarkerElement SVG_MARKER_ORIENT_ANGLE */
-    { 827, 200, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGMarkerElement) SVG_MARKERUNITS_UNKNOWN */
-    { 828, 200, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGMarkerElement) SVG_MARKERUNITS_USERSPACEONUSE */
-    { 829, 200, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGMarkerElement) SVG_MARKERUNITS_STROKEWIDTH */
-    { 830, 200, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGMarkerElement) SVG_MARKER_ORIENT_UNKNOWN */
-    { 831, 200, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGMarkerElement) SVG_MARKER_ORIENT_AUTO */
-    { 832, 200, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGMarkerElement) SVG_MARKER_ORIENT_ANGLE */
+    { 758, 145, 65, 0, 5, 0, 0, 0, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN */
+    { 759, 145, 65, 0, 5, 0, 0, 1, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY */
+    { 760, 145, 65, 0, 5, 0, 0, 2, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_TABLE */
+    { 761, 145, 65, 0, 5, 0, 0, 3, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE */
+    { 762, 145, 65, 0, 5, 0, 0, 4, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_LINEAR */
+    { 763, 145, 65, 0, 5, 0, 0, 5, 0 }, /* SVGComponentTransferFunctionElement SVG_FECOMPONENTTRANSFER_TYPE_GAMMA */
+    { 758, 145, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_UNKNOWN */
+    { 759, 145, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_IDENTITY */
+    { 760, 145, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_TABLE */
+    { 761, 145, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_DISCRETE */
+    { 762, 145, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_LINEAR */
+    { 763, 145, 2113, 0, 5, 0, 0, 5, 0 }, /* static(SVGComponentTransferFunctionElement) SVG_FECOMPONENTTRANSFER_TYPE_GAMMA */
+    { 764, 151, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_UNKNOWN */
+    { 765, 151, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_NORMAL */
+    { 766, 151, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_MULTIPLY */
+    { 767, 151, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_SCREEN */
+    { 768, 151, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_DARKEN */
+    { 769, 151, 65, 0, 5, 0, 0, 5, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_LIGHTEN */
+    { 770, 151, 65, 0, 5, 0, 0, 6, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_OVERLAY */
+    { 771, 151, 65, 0, 5, 0, 0, 7, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_COLOR_DODGE */
+    { 772, 151, 65, 0, 5, 0, 0, 8, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_COLOR_BURN */
+    { 773, 151, 65, 0, 5, 0, 0, 9, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_HARD_LIGHT */
+    { 774, 151, 65, 0, 5, 0, 0, 10, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_SOFT_LIGHT */
+    { 775, 151, 65, 0, 5, 0, 0, 11, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_DIFFERENCE */
+    { 776, 151, 65, 0, 5, 0, 0, 12, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_EXCLUSION */
+    { 777, 151, 65, 0, 5, 0, 0, 13, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_HUE */
+    { 778, 151, 65, 0, 5, 0, 0, 14, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_SATURATION */
+    { 779, 151, 65, 0, 5, 0, 0, 15, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_COLOR */
+    { 780, 151, 65, 0, 5, 0, 0, 16, 0 }, /* SVGFEBlendElement SVG_FEBLEND_MODE_LUMINOSITY */
+    { 764, 151, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_UNKNOWN */
+    { 765, 151, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_NORMAL */
+    { 766, 151, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_MULTIPLY */
+    { 767, 151, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_SCREEN */
+    { 768, 151, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_DARKEN */
+    { 769, 151, 2113, 0, 5, 0, 0, 5, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_LIGHTEN */
+    { 770, 151, 2113, 0, 5, 0, 0, 6, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_OVERLAY */
+    { 771, 151, 2113, 0, 5, 0, 0, 7, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_COLOR_DODGE */
+    { 772, 151, 2113, 0, 5, 0, 0, 8, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_COLOR_BURN */
+    { 773, 151, 2113, 0, 5, 0, 0, 9, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_HARD_LIGHT */
+    { 774, 151, 2113, 0, 5, 0, 0, 10, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_SOFT_LIGHT */
+    { 775, 151, 2113, 0, 5, 0, 0, 11, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_DIFFERENCE */
+    { 776, 151, 2113, 0, 5, 0, 0, 12, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_EXCLUSION */
+    { 777, 151, 2113, 0, 5, 0, 0, 13, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_HUE */
+    { 778, 151, 2113, 0, 5, 0, 0, 14, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_SATURATION */
+    { 779, 151, 2113, 0, 5, 0, 0, 15, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_COLOR */
+    { 780, 151, 2113, 0, 5, 0, 0, 16, 0 }, /* static(SVGFEBlendElement) SVG_FEBLEND_MODE_LUMINOSITY */
+    { 781, 152, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_UNKNOWN */
+    { 782, 152, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_MATRIX */
+    { 783, 152, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_SATURATE */
+    { 784, 152, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_HUEROTATE */
+    { 785, 152, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFEColorMatrixElement SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA */
+    { 781, 152, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_UNKNOWN */
+    { 782, 152, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_MATRIX */
+    { 783, 152, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_SATURATE */
+    { 784, 152, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_HUEROTATE */
+    { 785, 152, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFEColorMatrixElement) SVG_FECOLORMATRIX_TYPE_LUMINANCETOALPHA */
+    { 786, 154, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_UNKNOWN */
+    { 787, 154, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_OVER */
+    { 788, 154, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_IN */
+    { 789, 154, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_OUT */
+    { 790, 154, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_ATOP */
+    { 791, 154, 65, 0, 5, 0, 0, 5, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_XOR */
+    { 792, 154, 65, 0, 5, 0, 0, 6, 0 }, /* SVGFECompositeElement SVG_FECOMPOSITE_OPERATOR_ARITHMETIC */
+    { 786, 154, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_UNKNOWN */
+    { 787, 154, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_OVER */
+    { 788, 154, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_IN */
+    { 789, 154, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_OUT */
+    { 790, 154, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_ATOP */
+    { 791, 154, 2113, 0, 5, 0, 0, 5, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_XOR */
+    { 792, 154, 2113, 0, 5, 0, 0, 6, 0 }, /* static(SVGFECompositeElement) SVG_FECOMPOSITE_OPERATOR_ARITHMETIC */
+    { 793, 155, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_UNKNOWN */
+    { 794, 155, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_DUPLICATE */
+    { 795, 155, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_WRAP */
+    { 796, 155, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEConvolveMatrixElement SVG_EDGEMODE_NONE */
+    { 793, 155, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_UNKNOWN */
+    { 794, 155, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_DUPLICATE */
+    { 795, 155, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_WRAP */
+    { 796, 155, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEConvolveMatrixElement) SVG_EDGEMODE_NONE */
+    { 797, 157, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_UNKNOWN */
+    { 798, 157, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_R */
+    { 799, 157, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_G */
+    { 800, 157, 65, 0, 5, 0, 0, 3, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_B */
+    { 801, 157, 65, 0, 5, 0, 0, 4, 0 }, /* SVGFEDisplacementMapElement SVG_CHANNEL_A */
+    { 797, 157, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_UNKNOWN */
+    { 798, 157, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_R */
+    { 799, 157, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_G */
+    { 800, 157, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_B */
+    { 801, 157, 2113, 0, 5, 0, 0, 4, 0 }, /* static(SVGFEDisplacementMapElement) SVG_CHANNEL_A */
+    { 802, 165, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFEMorphologyElement SVG_MORPHOLOGY_OPERATOR_UNKNOWN */
+    { 803, 165, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFEMorphologyElement SVG_MORPHOLOGY_OPERATOR_ERODE */
+    { 804, 165, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFEMorphologyElement SVG_MORPHOLOGY_OPERATOR_DILATE */
+    { 802, 165, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFEMorphologyElement) SVG_MORPHOLOGY_OPERATOR_UNKNOWN */
+    { 803, 165, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFEMorphologyElement) SVG_MORPHOLOGY_OPERATOR_ERODE */
+    { 804, 165, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFEMorphologyElement) SVG_MORPHOLOGY_OPERATOR_DILATE */
+    { 805, 171, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFETurbulenceElement SVG_TURBULENCE_TYPE_UNKNOWN */
+    { 806, 171, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFETurbulenceElement SVG_TURBULENCE_TYPE_FRACTALNOISE */
+    { 807, 171, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFETurbulenceElement SVG_TURBULENCE_TYPE_TURBULENCE */
+    { 808, 171, 65, 0, 5, 0, 0, 0, 0 }, /* SVGFETurbulenceElement SVG_STITCHTYPE_UNKNOWN */
+    { 809, 171, 65, 0, 5, 0, 0, 1, 0 }, /* SVGFETurbulenceElement SVG_STITCHTYPE_STITCH */
+    { 810, 171, 65, 0, 5, 0, 0, 2, 0 }, /* SVGFETurbulenceElement SVG_STITCHTYPE_NOSTITCH */
+    { 805, 171, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFETurbulenceElement) SVG_TURBULENCE_TYPE_UNKNOWN */
+    { 806, 171, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFETurbulenceElement) SVG_TURBULENCE_TYPE_FRACTALNOISE */
+    { 807, 171, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFETurbulenceElement) SVG_TURBULENCE_TYPE_TURBULENCE */
+    { 808, 171, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGFETurbulenceElement) SVG_STITCHTYPE_UNKNOWN */
+    { 809, 171, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGFETurbulenceElement) SVG_STITCHTYPE_STITCH */
+    { 810, 171, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGFETurbulenceElement) SVG_STITCHTYPE_NOSTITCH */
+    { 811, 173, 65, 0, 5, 0, 0, 0, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_UNKNOWN */
+    { 812, 173, 65, 0, 5, 0, 0, 1, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_PAD */
+    { 813, 173, 65, 0, 5, 0, 0, 2, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_REFLECT */
+    { 814, 173, 65, 0, 5, 0, 0, 3, 0 }, /* SVGGradientElement SVG_SPREADMETHOD_REPEAT */
+    { 811, 173, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_UNKNOWN */
+    { 812, 173, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_PAD */
+    { 813, 173, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_REFLECT */
+    { 814, 173, 2113, 0, 5, 0, 0, 3, 0 }, /* static(SVGGradientElement) SVG_SPREADMETHOD_REPEAT */
+    { 815, 190, 65, 0, 5, 0, 0, 0, 0 }, /* SVGSVGElement SVG_ZOOMANDPAN_UNKNOWN */
+    { 816, 190, 65, 0, 5, 0, 0, 1, 0 }, /* SVGSVGElement SVG_ZOOMANDPAN_DISABLE */
+    { 817, 190, 65, 0, 5, 0, 0, 2, 0 }, /* SVGSVGElement SVG_ZOOMANDPAN_MAGNIFY */
+    { 815, 190, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGSVGElement) SVG_ZOOMANDPAN_UNKNOWN */
+    { 816, 190, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGSVGElement) SVG_ZOOMANDPAN_DISABLE */
+    { 817, 190, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGSVGElement) SVG_ZOOMANDPAN_MAGNIFY */
+    { 818, 193, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextContentElement LENGTHADJUST_UNKNOWN */
+    { 819, 193, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextContentElement LENGTHADJUST_SPACING */
+    { 820, 193, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextContentElement LENGTHADJUST_SPACINGANDGLYPHS */
+    { 818, 193, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextContentElement) LENGTHADJUST_UNKNOWN */
+    { 819, 193, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextContentElement) LENGTHADJUST_SPACING */
+    { 820, 193, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextContentElement) LENGTHADJUST_SPACINGANDGLYPHS */
+    { 821, 194, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextPathElement TEXTPATH_METHODTYPE_UNKNOWN */
+    { 822, 194, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextPathElement TEXTPATH_METHODTYPE_ALIGN */
+    { 823, 194, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextPathElement TEXTPATH_METHODTYPE_STRETCH */
+    { 824, 194, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextPathElement TEXTPATH_SPACINGTYPE_UNKNOWN */
+    { 825, 194, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextPathElement TEXTPATH_SPACINGTYPE_AUTO */
+    { 826, 194, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextPathElement TEXTPATH_SPACINGTYPE_EXACT */
+    { 827, 194, 65, 0, 5, 0, 0, 0, 0 }, /* SVGTextPathElement TEXTPATH_SIDETYPE_UNKNOWN */
+    { 828, 194, 65, 0, 5, 0, 0, 1, 0 }, /* SVGTextPathElement TEXTPATH_SIDETYPE_LEFT */
+    { 829, 194, 65, 0, 5, 0, 0, 2, 0 }, /* SVGTextPathElement TEXTPATH_SIDETYPE_RIGHT */
+    { 821, 194, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextPathElement) TEXTPATH_METHODTYPE_UNKNOWN */
+    { 822, 194, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextPathElement) TEXTPATH_METHODTYPE_ALIGN */
+    { 823, 194, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextPathElement) TEXTPATH_METHODTYPE_STRETCH */
+    { 824, 194, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextPathElement) TEXTPATH_SPACINGTYPE_UNKNOWN */
+    { 825, 194, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextPathElement) TEXTPATH_SPACINGTYPE_AUTO */
+    { 826, 194, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextPathElement) TEXTPATH_SPACINGTYPE_EXACT */
+    { 827, 194, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGTextPathElement) TEXTPATH_SIDETYPE_UNKNOWN */
+    { 828, 194, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGTextPathElement) TEXTPATH_SIDETYPE_LEFT */
+    { 829, 194, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGTextPathElement) TEXTPATH_SIDETYPE_RIGHT */
+    { 830, 200, 65, 0, 5, 0, 0, 0, 0 }, /* SVGMarkerElement SVG_MARKERUNITS_UNKNOWN */
+    { 831, 200, 65, 0, 5, 0, 0, 1, 0 }, /* SVGMarkerElement SVG_MARKERUNITS_USERSPACEONUSE */
+    { 832, 200, 65, 0, 5, 0, 0, 2, 0 }, /* SVGMarkerElement SVG_MARKERUNITS_STROKEWIDTH */
+    { 833, 200, 65, 0, 5, 0, 0, 0, 0 }, /* SVGMarkerElement SVG_MARKER_ORIENT_UNKNOWN */
+    { 834, 200, 65, 0, 5, 0, 0, 1, 0 }, /* SVGMarkerElement SVG_MARKER_ORIENT_AUTO */
+    { 835, 200, 65, 0, 5, 0, 0, 2, 0 }, /* SVGMarkerElement SVG_MARKER_ORIENT_ANGLE */
+    { 830, 200, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGMarkerElement) SVG_MARKERUNITS_UNKNOWN */
+    { 831, 200, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGMarkerElement) SVG_MARKERUNITS_USERSPACEONUSE */
+    { 832, 200, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGMarkerElement) SVG_MARKERUNITS_STROKEWIDTH */
+    { 833, 200, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGMarkerElement) SVG_MARKER_ORIENT_UNKNOWN */
+    { 834, 200, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGMarkerElement) SVG_MARKER_ORIENT_AUTO */
+    { 835, 200, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGMarkerElement) SVG_MARKER_ORIENT_ANGLE */
     { 2, 204, 27, 0, 2, 0, 1, 2, 0 }, /* SVGScriptElement type */
-    { 735, 204, 27, 0, 2, 0, 2, 735, 0 }, /* SVGScriptElement async */
+    { 739, 204, 27, 0, 2, 0, 2, 739, 0 }, /* SVGScriptElement async */
     { 2, 206, 27, 0, 2, 0, 1, 2, 0 }, /* SVGStyleElement type */
     { 40, 206, 27, 0, 2, 0, 1, 40, 0 }, /* SVGStyleElement media */
     { 245, 206, 27, 0, 2, 0, 1, 245, 0 }, /* SVGStyleElement title */
     { 723, 206, 11, 0, 0, 1, 3, 0, 0 }, /* SVGStyleElement sheet */
     { 696, 206, 27, 0, 0, 3, 1, 0, 0 }, /* SVGStyleElement disabled */
-    { 812, 208, 65, 0, 5, 0, 0, 0, 0 }, /* SVGViewElement SVG_ZOOMANDPAN_UNKNOWN */
-    { 813, 208, 65, 0, 5, 0, 0, 1, 0 }, /* SVGViewElement SVG_ZOOMANDPAN_DISABLE */
-    { 814, 208, 65, 0, 5, 0, 0, 2, 0 }, /* SVGViewElement SVG_ZOOMANDPAN_MAGNIFY */
-    { 812, 208, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGViewElement) SVG_ZOOMANDPAN_UNKNOWN */
-    { 813, 208, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGViewElement) SVG_ZOOMANDPAN_DISABLE */
-    { 814, 208, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGViewElement) SVG_ZOOMANDPAN_MAGNIFY */
-    { 833, 209, 11, 0, 1, 14, 14, 1284, 0 }, /* Screen availWidth */
-    { 834, 209, 11, 0, 1, 14, 15, 1284, 0 }, /* Screen availHeight */
+    { 815, 208, 65, 0, 5, 0, 0, 0, 0 }, /* SVGViewElement SVG_ZOOMANDPAN_UNKNOWN */
+    { 816, 208, 65, 0, 5, 0, 0, 1, 0 }, /* SVGViewElement SVG_ZOOMANDPAN_DISABLE */
+    { 817, 208, 65, 0, 5, 0, 0, 2, 0 }, /* SVGViewElement SVG_ZOOMANDPAN_MAGNIFY */
+    { 815, 208, 2113, 0, 5, 0, 0, 0, 0 }, /* static(SVGViewElement) SVG_ZOOMANDPAN_UNKNOWN */
+    { 816, 208, 2113, 0, 5, 0, 0, 1, 0 }, /* static(SVGViewElement) SVG_ZOOMANDPAN_DISABLE */
+    { 817, 208, 2113, 0, 5, 0, 0, 2, 0 }, /* static(SVGViewElement) SVG_ZOOMANDPAN_MAGNIFY */
+    { 836, 209, 11, 0, 1, 14, 14, 1284, 0 }, /* Screen availWidth */
+    { 837, 209, 11, 0, 1, 14, 15, 1284, 0 }, /* Screen availHeight */
     { 80, 209, 11, 0, 1, 14, 16, 1284, 0 }, /* Screen width */
     { 81, 209, 11, 0, 1, 14, 17, 1284, 0 }, /* Screen height */
-    { 835, 209, 11, 0, 1, 14, 18, 1284, 24 }, /* Screen colorDepth */
-    { 836, 209, 11, 0, 1, 14, 19, 1284, 24 }, /* Screen pixelDepth */
-    { 837, 209, 11, 0, 1, 14, 20, 1284, 0 }, /* Screen availLeft */
-    { 838, 209, 11, 0, 1, 14, 21, 1284, 0 }, /* Screen availTop */
-    { 839, 209, 523, 0, 0, 14, 22, 0, 0 }, /* Screen orientation */
+    { 838, 209, 11, 0, 1, 14, 18, 1284, 24 }, /* Screen colorDepth */
+    { 839, 209, 11, 0, 1, 14, 19, 1284, 24 }, /* Screen pixelDepth */
+    { 840, 209, 11, 0, 1, 14, 20, 1284, 0 }, /* Screen availLeft */
+    { 841, 209, 11, 0, 1, 14, 21, 1284, 0 }, /* Screen availTop */
+    { 842, 209, 523, 0, 0, 14, 22, 0, 0 }, /* Screen orientation */
     { 190, 209, 27, 0, 4, 0, 4, 189, 0 }, /* Screen onchange */
-    { 840, 209, 11, 0, 1, 14, 23, 514, 0 }, /* Screen isExtended */
-    { 841, 210, 11, 0, 1, 14, 24, 1284, 0 }, /* ScreenOrientation angle */
-    { 2, 210, 11, 0, 1, 14, 25, 773, 842 }, /* ScreenOrientation type */
+    { 843, 209, 11, 0, 1, 14, 23, 514, 0 }, /* Screen isExtended */
+    { 844, 210, 11, 0, 1, 14, 24, 1284, 0 }, /* ScreenOrientation angle */
+    { 2, 210, 11, 0, 1, 14, 25, 773, 845 }, /* ScreenOrientation type */
     { 190, 210, 27, 0, 4, 0, 4, 189, 0 }, /* ScreenOrientation onchange */
-    { 843, 210, 295, 1, 0, 12, 45, 0, 0 }, /* ScreenOrientation lock */
-    { 844, 210, 39, 0, 0, 12, 46, 0, 0 }, /* ScreenOrientation unlock */
-    { 651, 211, 11, 0, 1, 12, 38, 1284, 0 }, /* VisualViewport offsetLeft */
-    { 650, 211, 11, 0, 1, 12, 39, 1284, 0 }, /* VisualViewport offsetTop */
-    { 845, 211, 11, 0, 0, 12, 40, 0, 0 }, /* VisualViewport pageLeft */
-    { 846, 211, 11, 0, 0, 12, 41, 0, 0 }, /* VisualViewport pageTop */
-    { 80, 211, 11, 0, 0, 12, 42, 0, 0 }, /* VisualViewport width */
-    { 81, 211, 11, 0, 0, 12, 43, 0, 0 }, /* VisualViewport height */
-    { 847, 211, 11, 0, 1, 12, 44, 1284, 1 }, /* VisualViewport scale */
+    { 846, 210, 295, 1, 0, 12, 49, 0, 0 }, /* ScreenOrientation lock */
+    { 847, 210, 39, 0, 0, 12, 50, 0, 0 }, /* ScreenOrientation unlock */
+    { 651, 211, 11, 0, 1, 12, 42, 1284, 0 }, /* VisualViewport offsetLeft */
+    { 650, 211, 11, 0, 1, 12, 43, 1284, 0 }, /* VisualViewport offsetTop */
+    { 848, 211, 11, 0, 0, 12, 44, 0, 0 }, /* VisualViewport pageLeft */
+    { 849, 211, 11, 0, 0, 12, 45, 0, 0 }, /* VisualViewport pageTop */
+    { 80, 211, 11, 0, 0, 12, 46, 0, 0 }, /* VisualViewport width */
+    { 81, 211, 11, 0, 0, 12, 47, 0, 0 }, /* VisualViewport height */
+    { 850, 211, 11, 0, 1, 12, 48, 1284, 1 }, /* VisualViewport scale */
     { 398, 211, 27, 0, 4, 0, 73, 397, 0 }, /* VisualViewport onresize */
     { 400, 211, 27, 0, 4, 0, 74, 399, 0 }, /* VisualViewport onscroll */
     { 402, 211, 27, 0, 4, 0, 75, 401, 0 }, /* VisualViewport onscrollend */
-    { 848, 212, 65, 0, 5, 0, 0, 0, 0 }, /* Window TEMPORARY */
-    { 849, 212, 65, 0, 5, 0, 0, 1, 0 }, /* Window PERSISTENT */
-    { 850, 212, 1030, 0, 7, 12, 2, 110, 0 }, /* window Option */
-    { 851, 212, 1030, 0, 7, 12, 1, 92, 0 }, /* window Image */
-    { 852, 212, 1030, 0, 6, 0, 0, 225, 0 }, /* window WebKitMutationObserver */
-    { 853, 212, 1030, 0, 6, 0, 0, 229, 0 }, /* window FeaturePolicy */
-    { 854, 212, 1030, 0, 6, 0, 0, 212, 0 }, /* window Window */
-    { 855, 212, 1030, 0, 6, 0, 0, 211, 0 }, /* window VisualViewport */
-    { 856, 212, 1030, 0, 6, 0, 0, 236, 0 }, /* window ValidityState */
-    { 857, 212, 1030, 0, 6, 0, 0, 47, 0 }, /* window UIEvent */
-    { 858, 212, 1030, 0, 6, 0, 0, 59, 0 }, /* window Text */
-    { 859, 212, 1030, 0, 6, 0, 0, 46, 0 }, /* window SubmitEvent */
-    { 860, 212, 1030, 0, 6, 0, 0, 235, 0 }, /* window StyleSheetList */
-    { 861, 212, 1030, 0, 6, 0, 0, 233, 0 }, /* window StyleSheet */
-    { 862, 212, 1030, 0, 6, 0, 0, 45, 0 }, /* window StorageEvent */
-    { 863, 212, 1030, 0, 6, 0, 0, 232, 0 }, /* window Storage */
-    { 864, 212, 1030, 0, 6, 0, 0, 63, 0 }, /* window ShadowRoot */
-    { 865, 212, 1030, 0, 6, 0, 0, 210, 0 }, /* window ScreenOrientation */
-    { 866, 212, 1030, 0, 6, 0, 0, 209, 0 }, /* window Screen */
-    { 867, 212, 1030, 0, 6, 0, 0, 208, 0 }, /* window SVGViewElement */
-    { 868, 212, 1030, 0, 6, 0, 0, 198, 0 }, /* window SVGUseElement */
-    { 869, 212, 1030, 0, 6, 0, 0, 207, 0 }, /* window SVGTitleElement */
-    { 870, 212, 1030, 0, 6, 0, 0, 195, 0 }, /* window SVGTextPositioningElement */
-    { 871, 212, 1030, 0, 6, 0, 0, 194, 0 }, /* window SVGTextPathElement */
-    { 872, 212, 1030, 0, 6, 0, 0, 197, 0 }, /* window SVGTextElement */
-    { 873, 212, 1030, 0, 6, 0, 0, 193, 0 }, /* window SVGTextContentElement */
-    { 874, 212, 1030, 0, 6, 0, 0, 196, 0 }, /* window SVGTSpanElement */
-    { 875, 212, 1030, 0, 6, 0, 0, 192, 0 }, /* window SVGSymbolElement */
-    { 876, 212, 1030, 0, 6, 0, 0, 191, 0 }, /* window SVGSwitchElement */
-    { 877, 212, 1030, 0, 6, 0, 0, 206, 0 }, /* window SVGStyleElement */
-    { 878, 212, 1030, 0, 6, 0, 0, 205, 0 }, /* window SVGStopElement */
-    { 879, 212, 1030, 0, 6, 0, 0, 143, 0 }, /* window SVGSetElement */
-    { 880, 212, 1030, 0, 6, 0, 0, 204, 0 }, /* window SVGScriptElement */
-    { 881, 212, 1030, 0, 6, 0, 0, 190, 0 }, /* window SVGSVGElement */
-    { 882, 212, 1030, 0, 6, 0, 0, 188, 0 }, /* window SVGRectElement */
-    { 883, 212, 1030, 0, 6, 0, 0, 175, 0 }, /* window SVGRadialGradientElement */
-    { 884, 212, 1030, 0, 6, 0, 0, 187, 0 }, /* window SVGPolylineElement */
-    { 885, 212, 1030, 0, 6, 0, 0, 186, 0 }, /* window SVGPolygonElement */
-    { 886, 212, 1030, 0, 6, 0, 0, 203, 0 }, /* window SVGPatternElement */
-    { 887, 212, 1030, 0, 6, 0, 0, 185, 0 }, /* window SVGPathElement */
-    { 888, 212, 1030, 0, 6, 0, 0, 202, 0 }, /* window SVGMetadataElement */
-    { 889, 212, 1030, 0, 6, 0, 0, 201, 0 }, /* window SVGMaskElement */
-    { 890, 212, 1030, 0, 6, 0, 0, 200, 0 }, /* window SVGMarkerElement */
-    { 891, 212, 1030, 0, 6, 0, 0, 199, 0 }, /* window SVGMPathElement */
-    { 892, 212, 1030, 0, 6, 0, 0, 174, 0 }, /* window SVGLinearGradientElement */
-    { 893, 212, 1030, 0, 6, 0, 0, 184, 0 }, /* window SVGLineElement */
-    { 894, 212, 1030, 0, 6, 0, 0, 189, 0 }, /* window SVGImageElement */
-    { 895, 212, 1030, 0, 6, 0, 0, 176, 0 }, /* window SVGGraphicsElement */
-    { 896, 212, 1030, 0, 6, 0, 0, 173, 0 }, /* window SVGGradientElement */
-    { 897, 212, 1030, 0, 6, 0, 0, 181, 0 }, /* window SVGGeometryElement */
-    { 898, 212, 1030, 0, 6, 0, 0, 180, 0 }, /* window SVGGElement */
-    { 899, 212, 1030, 0, 6, 0, 0, 179, 0 }, /* window SVGForeignObjectElement */
-    { 900, 212, 1030, 0, 6, 0, 0, 172, 0 }, /* window SVGFilterElement */
-    { 901, 212, 1030, 0, 6, 0, 0, 171, 0 }, /* window SVGFETurbulenceElement */
-    { 902, 212, 1030, 0, 6, 0, 0, 170, 0 }, /* window SVGFETileElement */
-    { 903, 212, 1030, 0, 6, 0, 0, 169, 0 }, /* window SVGFESpotLightElement */
-    { 904, 212, 1030, 0, 6, 0, 0, 168, 0 }, /* window SVGFESpecularLightingElement */
-    { 905, 212, 1030, 0, 6, 0, 0, 167, 0 }, /* window SVGFEPointLightElement */
-    { 906, 212, 1030, 0, 6, 0, 0, 166, 0 }, /* window SVGFEOffsetElement */
-    { 907, 212, 1030, 0, 6, 0, 0, 165, 0 }, /* window SVGFEMorphologyElement */
-    { 908, 212, 1030, 0, 6, 0, 0, 164, 0 }, /* window SVGFEMergeNodeElement */
-    { 909, 212, 1030, 0, 6, 0, 0, 163, 0 }, /* window SVGFEMergeElement */
-    { 910, 212, 1030, 0, 6, 0, 0, 162, 0 }, /* window SVGFEImageElement */
-    { 911, 212, 1030, 0, 6, 0, 0, 161, 0 }, /* window SVGFEGaussianBlurElement */
-    { 912, 212, 1030, 0, 6, 0, 0, 149, 0 }, /* window SVGFEFuncRElement */
-    { 913, 212, 1030, 0, 6, 0, 0, 148, 0 }, /* window SVGFEFuncGElement */
-    { 914, 212, 1030, 0, 6, 0, 0, 147, 0 }, /* window SVGFEFuncBElement */
-    { 915, 212, 1030, 0, 6, 0, 0, 146, 0 }, /* window SVGFEFuncAElement */
-    { 916, 212, 1030, 0, 6, 0, 0, 160, 0 }, /* window SVGFEFloodElement */
-    { 917, 212, 1030, 0, 6, 0, 0, 159, 0 }, /* window SVGFEDropShadowElement */
-    { 918, 212, 1030, 0, 6, 0, 0, 158, 0 }, /* window SVGFEDistantLightElement */
-    { 919, 212, 1030, 0, 6, 0, 0, 157, 0 }, /* window SVGFEDisplacementMapElement */
-    { 920, 212, 1030, 0, 6, 0, 0, 156, 0 }, /* window SVGFEDiffuseLightingElement */
-    { 921, 212, 1030, 0, 6, 0, 0, 155, 0 }, /* window SVGFEConvolveMatrixElement */
-    { 922, 212, 1030, 0, 6, 0, 0, 154, 0 }, /* window SVGFECompositeElement */
-    { 923, 212, 1030, 0, 6, 0, 0, 153, 0 }, /* window SVGFEComponentTransferElement */
-    { 924, 212, 1030, 0, 6, 0, 0, 152, 0 }, /* window SVGFEColorMatrixElement */
-    { 925, 212, 1030, 0, 6, 0, 0, 151, 0 }, /* window SVGFEBlendElement */
-    { 926, 212, 1030, 0, 6, 0, 0, 183, 0 }, /* window SVGEllipseElement */
-    { 927, 212, 1030, 0, 6, 0, 0, 138, 0 }, /* window SVGElement */
-    { 928, 212, 1030, 0, 6, 0, 0, 150, 0 }, /* window SVGDescElement */
-    { 929, 212, 1030, 0, 6, 0, 0, 178, 0 }, /* window SVGDefsElement */
-    { 930, 212, 1030, 0, 6, 0, 0, 145, 0 }, /* window SVGComponentTransferFunctionElement */
-    { 931, 212, 1030, 0, 6, 0, 0, 144, 0 }, /* window SVGClipPathElement */
-    { 932, 212, 1030, 0, 6, 0, 0, 182, 0 }, /* window SVGCircleElement */
-    { 933, 212, 1030, 0, 6, 0, 0, 139, 0 }, /* window SVGAnimationElement */
-    { 934, 212, 1030, 0, 6, 0, 0, 142, 0 }, /* window SVGAnimateTransformElement */
-    { 935, 212, 1030, 0, 6, 0, 0, 141, 0 }, /* window SVGAnimateMotionElement */
-    { 936, 212, 1030, 0, 6, 0, 0, 140, 0 }, /* window SVGAnimateElement */
-    { 937, 212, 1030, 0, 6, 0, 0, 177, 0 }, /* window SVGAElement */
-    { 938, 212, 1030, 0, 6, 0, 0, 44, 0 }, /* window PopStateEvent */
-    { 939, 212, 1030, 0, 6, 0, 0, 52, 0 }, /* window PointerEvent */
-    { 940, 212, 1030, 0, 6, 0, 0, 231, 0 }, /* window PluginArray */
-    { 941, 212, 1030, 0, 6, 0, 0, 230, 0 }, /* window Plugin */
-    { 942, 212, 1030, 0, 6, 0, 0, 229, 0 }, /* window PermissionsPolicy */
-    { 943, 212, 1030, 0, 6, 0, 0, 228, 0 }, /* window NodeList */
-    { 944, 212, 1030, 0, 6, 0, 0, 56, 0 }, /* window Node */
-    { 945, 212, 1030, 0, 6, 0, 0, 227, 0 }, /* window Navigator */
-    { 946, 212, 1030, 0, 6, 0, 0, 226, 0 }, /* window MutationRecord */
-    { 947, 212, 1030, 0, 6, 0, 0, 225, 0 }, /* window MutationObserver */
-    { 948, 212, 1030, 0, 6, 0, 0, 51, 0 }, /* window MouseEvent */
-    { 949, 212, 1030, 0, 6, 0, 0, 224, 0 }, /* window MimeTypeArray */
-    { 950, 212, 1030, 0, 6, 0, 0, 223, 0 }, /* window MimeType */
-    { 951, 212, 1030, 0, 6, 0, 0, 43, 0 }, /* window MessageEvent */
-    { 952, 212, 1030, 0, 6, 0, 0, 55, 0 }, /* window MediaQueryList */
-    { 953, 212, 1030, 0, 6, 0, 0, 222, 0 }, /* window MediaList */
-    { 954, 212, 1030, 0, 6, 0, 0, 137, 0 }, /* window MathMLElement */
-    { 955, 212, 1030, 0, 6, 0, 0, 221, 0 }, /* window Location */
-    { 956, 212, 1030, 0, 6, 0, 0, 50, 0 }, /* window KeyboardEvent */
-    { 957, 212, 1030, 0, 6, 0, 0, 49, 0 }, /* window InputEvent */
-    { 958, 212, 1030, 0, 6, 0, 0, 220, 0 }, /* window IdleDeadline */
-    { 959, 212, 1030, 0, 6, 0, 0, 219, 0 }, /* window History */
-    { 960, 212, 1030, 0, 6, 0, 0, 42, 0 }, /* window HashChangeEvent */
-    { 961, 212, 1030, 0, 6, 0, 0, 102, 0 }, /* window HTMLVideoElement */
-    { 962, 212, 1030, 0, 6, 0, 0, 136, 0 }, /* window HTMLUnknownElement */
-    { 963, 212, 1030, 0, 6, 0, 0, 135, 0 }, /* window HTMLUListElement */
-    { 964, 212, 1030, 0, 6, 0, 0, 134, 0 }, /* window HTMLTrackElement */
-    { 965, 212, 1030, 0, 6, 0, 0, 133, 0 }, /* window HTMLTitleElement */
-    { 966, 212, 1030, 0, 6, 0, 0, 132, 0 }, /* window HTMLTimeElement */
-    { 967, 212, 1030, 0, 6, 0, 0, 131, 0 }, /* window HTMLTextAreaElement */
-    { 968, 212, 1030, 0, 6, 0, 0, 130, 0 }, /* window HTMLTemplateElement */
-    { 969, 212, 1030, 0, 6, 0, 0, 129, 0 }, /* window HTMLTableSectionElement */
-    { 970, 212, 1030, 0, 6, 0, 0, 128, 0 }, /* window HTMLTableRowElement */
-    { 971, 212, 1030, 0, 6, 0, 0, 127, 0 }, /* window HTMLTableElement */
-    { 972, 212, 1030, 0, 6, 0, 0, 126, 0 }, /* window HTMLTableColElement */
-    { 973, 212, 1030, 0, 6, 0, 0, 125, 0 }, /* window HTMLTableCellElement */
-    { 974, 212, 1030, 0, 6, 0, 0, 124, 0 }, /* window HTMLTableCaptionElement */
-    { 975, 212, 1030, 0, 6, 0, 0, 123, 0 }, /* window HTMLStyleElement */
-    { 976, 212, 1030, 0, 6, 0, 0, 122, 0 }, /* window HTMLSpanElement */
-    { 977, 212, 1030, 0, 6, 0, 0, 121, 0 }, /* window HTMLSourceElement */
-    { 978, 212, 1030, 0, 6, 0, 0, 120, 0 }, /* window HTMLSlotElement */
-    { 979, 212, 1030, 0, 6, 0, 0, 119, 0 }, /* window HTMLSelectElement */
-    { 980, 212, 1030, 0, 6, 0, 0, 118, 0 }, /* window HTMLScriptElement */
-    { 981, 212, 1030, 0, 6, 0, 0, 117, 0 }, /* window HTMLQuoteElement */
-    { 982, 212, 1030, 0, 6, 0, 0, 116, 0 }, /* window HTMLProgressElement */
-    { 983, 212, 1030, 0, 6, 0, 0, 115, 0 }, /* window HTMLPreElement */
-    { 984, 212, 1030, 0, 6, 0, 0, 114, 0 }, /* window HTMLPictureElement */
-    { 985, 212, 1030, 0, 6, 0, 0, 113, 0 }, /* window HTMLParamElement */
-    { 986, 212, 1030, 0, 6, 0, 0, 112, 0 }, /* window HTMLParagraphElement */
-    { 987, 212, 1030, 0, 6, 0, 0, 111, 0 }, /* window HTMLOutputElement */
-    { 988, 212, 1030, 0, 6, 0, 0, 218, 0 }, /* window HTMLOptionsCollection */
-    { 989, 212, 1030, 0, 6, 0, 0, 110, 0 }, /* window HTMLOptionElement */
-    { 990, 212, 1030, 0, 6, 0, 0, 109, 0 }, /* window HTMLOptGroupElement */
-    { 991, 212, 1030, 0, 6, 0, 0, 108, 0 }, /* window HTMLObjectElement */
-    { 992, 212, 1030, 0, 6, 0, 0, 107, 0 }, /* window HTMLOListElement */
-    { 993, 212, 1030, 0, 6, 0, 0, 106, 0 }, /* window HTMLModElement */
-    { 994, 212, 1030, 0, 6, 0, 0, 105, 0 }, /* window HTMLMeterElement */
-    { 995, 212, 1030, 0, 6, 0, 0, 104, 0 }, /* window HTMLMetaElement */
-    { 996, 212, 1030, 0, 6, 0, 0, 103, 0 }, /* window HTMLMenuElement */
-    { 997, 212, 1030, 0, 6, 0, 0, 100, 0 }, /* window HTMLMediaElement */
-    { 998, 212, 1030, 0, 6, 0, 0, 99, 0 }, /* window HTMLMarqueeElement */
-    { 999, 212, 1030, 0, 6, 0, 0, 98, 0 }, /* window HTMLMapElement */
-    { 1000, 212, 1030, 0, 6, 0, 0, 97, 0 }, /* window HTMLLinkElement */
-    { 1001, 212, 1030, 0, 6, 0, 0, 96, 0 }, /* window HTMLLegendElement */
-    { 1002, 212, 1030, 0, 6, 0, 0, 95, 0 }, /* window HTMLLabelElement */
-    { 1003, 212, 1030, 0, 6, 0, 0, 94, 0 }, /* window HTMLLIElement */
-    { 1004, 212, 1030, 0, 6, 0, 0, 93, 0 }, /* window HTMLInputElement */
-    { 1005, 212, 1030, 0, 6, 0, 0, 92, 0 }, /* window HTMLImageElement */
-    { 1006, 212, 1030, 0, 6, 0, 0, 91, 0 }, /* window HTMLIFrameElement */
-    { 1007, 212, 1030, 0, 6, 0, 0, 90, 0 }, /* window HTMLHtmlElement */
-    { 1008, 212, 1030, 0, 6, 0, 0, 89, 0 }, /* window HTMLHeadingElement */
-    { 1009, 212, 1030, 0, 6, 0, 0, 88, 0 }, /* window HTMLHeadElement */
-    { 1010, 212, 1030, 0, 6, 0, 0, 87, 0 }, /* window HTMLHRElement */
-    { 1011, 212, 1030, 0, 6, 0, 0, 86, 0 }, /* window HTMLFrameSetElement */
-    { 1012, 212, 1030, 0, 6, 0, 0, 85, 0 }, /* window HTMLFrameElement */
-    { 1013, 212, 1030, 0, 6, 0, 0, 84, 0 }, /* window HTMLFormElement */
-    { 1014, 212, 1030, 0, 6, 0, 0, 217, 0 }, /* window HTMLFormControlsCollection */
-    { 1015, 212, 1030, 0, 6, 0, 0, 83, 0 }, /* window HTMLFontElement */
-    { 1016, 212, 1030, 0, 6, 0, 0, 82, 0 }, /* window HTMLFieldSetElement */
-    { 1017, 212, 1030, 0, 6, 0, 0, 81, 0 }, /* window HTMLEmbedElement */
-    { 1018, 212, 1030, 0, 6, 0, 0, 66, 0 }, /* window HTMLElement */
-    { 1019, 212, 1030, 0, 6, 0, 0, 61, 0 }, /* window HTMLDocument */
-    { 1020, 212, 1030, 0, 6, 0, 0, 80, 0 }, /* window HTMLDivElement */
-    { 1021, 212, 1030, 0, 6, 0, 0, 79, 0 }, /* window HTMLDirectoryElement */
-    { 1022, 212, 1030, 0, 6, 0, 0, 78, 0 }, /* window HTMLDialogElement */
-    { 1023, 212, 1030, 0, 6, 0, 0, 77, 0 }, /* window HTMLDetailsElement */
-    { 1024, 212, 1030, 0, 6, 0, 0, 76, 0 }, /* window HTMLDataListElement */
-    { 1025, 212, 1030, 0, 6, 0, 0, 75, 0 }, /* window HTMLDataElement */
-    { 1026, 212, 1030, 0, 6, 0, 0, 74, 0 }, /* window HTMLDListElement */
-    { 1027, 212, 1030, 0, 6, 0, 0, 216, 0 }, /* window HTMLCollection */
-    { 1028, 212, 1030, 0, 6, 0, 0, 73, 0 }, /* window HTMLCanvasElement */
-    { 1029, 212, 1030, 0, 6, 0, 0, 72, 0 }, /* window HTMLButtonElement */
-    { 1030, 212, 1030, 0, 6, 0, 0, 71, 0 }, /* window HTMLBodyElement */
-    { 1031, 212, 1030, 0, 6, 0, 0, 70, 0 }, /* window HTMLBaseElement */
-    { 1032, 212, 1030, 0, 6, 0, 0, 69, 0 }, /* window HTMLBRElement */
-    { 1033, 212, 1030, 0, 6, 0, 0, 101, 0 }, /* window HTMLAudioElement */
-    { 1034, 212, 1030, 0, 6, 0, 0, 68, 0 }, /* window HTMLAreaElement */
-    { 1035, 212, 1030, 0, 6, 0, 0, 67, 0 }, /* window HTMLAnchorElement */
-    { 1036, 212, 1030, 0, 6, 0, 0, 41, 0 }, /* window FormDataEvent */
-    { 1037, 212, 1030, 0, 6, 0, 0, 215, 0 }, /* window FormData */
-    { 1038, 212, 1030, 0, 6, 0, 0, 40, 0 }, /* window FontFaceSetLoadEvent */
-    { 1039, 212, 1030, 0, 6, 0, 0, 54, 0 }, /* window FontFaceSet */
-    { 1040, 212, 1030, 0, 6, 0, 0, 48, 0 }, /* window FocusEvent */
-    { 1041, 212, 1030, 0, 6, 0, 0, 213, 0 }, /* window External */
-    { 1042, 212, 1030, 0, 6, 0, 0, 53, 0 }, /* window EventTarget */
-    { 1043, 212, 1030, 0, 6, 0, 0, 37, 0 }, /* window Event */
-    { 1044, 212, 1030, 0, 6, 0, 0, 36, 0 }, /* window ElementInternals */
-    { 1045, 212, 1030, 0, 6, 0, 0, 65, 0 }, /* window Element */
-    { 1046, 212, 1030, 0, 6, 0, 0, 64, 0 }, /* window DocumentType */
-    { 1047, 212, 1030, 0, 6, 0, 0, 62, 0 }, /* window DocumentFragment */
-    { 1048, 212, 1030, 0, 6, 0, 0, 60, 0 }, /* window Document */
-    { 1049, 212, 1030, 0, 6, 0, 0, 35, 0 }, /* window DOMTokenList */
-    { 1050, 212, 1030, 0, 6, 0, 0, 34, 0 }, /* window DOMStringMap */
-    { 1051, 212, 1030, 0, 6, 0, 0, 32, 0 }, /* window DOMRectReadOnly */
-    { 1052, 212, 1030, 0, 6, 0, 0, 31, 0 }, /* window DOMRectList */
-    { 1053, 212, 1030, 0, 6, 0, 0, 33, 0 }, /* window DOMRect */
-    { 1054, 212, 1030, 0, 6, 0, 0, 30, 0 }, /* window CustomStateSet */
-    { 1055, 212, 1030, 0, 6, 0, 0, 39, 0 }, /* window CustomEvent */
-    { 1056, 212, 1030, 0, 6, 0, 0, 29, 0 }, /* window CustomElementRegistry */
-    { 1057, 212, 1030, 0, 6, 0, 0, 58, 0 }, /* window Comment */
-    { 1058, 212, 1030, 0, 6, 0, 0, 57, 0 }, /* window CharacterData */
-    { 1059, 212, 1030, 0, 6, 0, 0, 26, 0 }, /* window CSSViewTransitionRule */
-    { 1060, 212, 1030, 0, 6, 0, 0, 11, 0 }, /* window CSSSupportsRule */
-    { 1061, 212, 1030, 0, 6, 0, 0, 234, 0 }, /* window CSSStyleSheet */
-    { 1062, 212, 1030, 0, 6, 0, 0, 25, 0 }, /* window CSSStyleRule */
-    { 1063, 212, 1030, 0, 6, 0, 0, 28, 0 }, /* window CSSStyleDeclaration */
-    { 1064, 212, 1030, 0, 6, 0, 0, 15, 0 }, /* window CSSStartingStyleRule */
-    { 1065, 212, 1030, 0, 6, 0, 0, 14, 0 }, /* window CSSScopeRule */
-    { 1066, 212, 1030, 0, 6, 0, 0, 27, 0 }, /* window CSSRuleList */
-    { 1067, 212, 1030, 0, 6, 0, 0, 2, 0 }, /* window CSSRule */
-    { 1068, 212, 1030, 0, 6, 0, 0, 24, 0 }, /* window CSSPropertyRule */
-    { 1069, 212, 1030, 0, 6, 0, 0, 23, 0 }, /* window CSSPositionTryRule */
-    { 1070, 212, 1030, 0, 6, 0, 0, 13, 0 }, /* window CSSPageRule */
-    { 1071, 212, 1030, 0, 6, 0, 0, 22, 0 }, /* window CSSNestedDeclarations */
-    { 1072, 212, 1030, 0, 6, 0, 0, 21, 0 }, /* window CSSNamespaceRule */
-    { 1073, 212, 1030, 0, 6, 0, 0, 10, 0 }, /* window CSSMediaRule */
-    { 1074, 212, 1030, 0, 6, 0, 0, 20, 0 }, /* window CSSMarginRule */
-    { 1075, 212, 1030, 0, 6, 0, 0, 19, 0 }, /* window CSSLayerStatementRule */
-    { 1076, 212, 1030, 0, 6, 0, 0, 12, 0 }, /* window CSSLayerBlockRule */
-    { 1077, 212, 1030, 0, 6, 0, 0, 18, 0 }, /* window CSSKeyframesRule */
-    { 1078, 212, 1030, 0, 6, 0, 0, 17, 0 }, /* window CSSKeyframeRule */
-    { 1079, 212, 1030, 0, 6, 0, 0, 16, 0 }, /* window CSSImportRule */
-    { 1080, 212, 1030, 0, 6, 0, 0, 7, 0 }, /* window CSSGroupingRule */
-    { 1081, 212, 1030, 0, 6, 0, 0, 6, 0 }, /* window CSSFontPaletteValuesRule */
-    { 1082, 212, 1030, 0, 6, 0, 0, 5, 0 }, /* window CSSFontFeatureValuesRule */
-    { 1083, 212, 1030, 0, 6, 0, 0, 4, 0 }, /* window CSSFontFaceRule */
-    { 1084, 212, 1030, 0, 6, 0, 0, 3, 0 }, /* window CSSCounterStyleRule */
-    { 1085, 212, 1030, 0, 6, 0, 0, 9, 0 }, /* window CSSContainerRule */
-    { 1086, 212, 1030, 0, 6, 0, 0, 8, 0 }, /* window CSSConditionRule */
-    { 1087, 212, 1030, 0, 6, 0, 0, 38, 0 }, /* window BeforeUnloadEvent */
-    { 1088, 212, 1030, 0, 6, 0, 0, 1, 0 }, /* window BarProp */
-    { 1089, 212, 1545, 0, 0, 10, 133, 0, 0 }, /* own(Window) window */
-    { 1090, 212, 1691, 0, 0, 10, 134, 0, 0 }, /* own(Window) self */
-    { 1091, 212, 1545, 0, 0, 10, 135, 0, 0 }, /* own(Window) document */
+    { 851, 212, 65, 0, 5, 0, 0, 0, 0 }, /* Window TEMPORARY */
+    { 852, 212, 65, 0, 5, 0, 0, 1, 0 }, /* Window PERSISTENT */
+    { 853, 212, 1030, 0, 7, 12, 2, 110, 0 }, /* window Option */
+    { 854, 212, 1030, 0, 7, 12, 1, 92, 0 }, /* window Image */
+    { 855, 212, 1030, 0, 6, 0, 0, 225, 0 }, /* window WebKitMutationObserver */
+    { 856, 212, 1030, 0, 6, 0, 0, 229, 0 }, /* window FeaturePolicy */
+    { 857, 212, 1030, 0, 6, 0, 0, 212, 0 }, /* window Window */
+    { 858, 212, 1030, 0, 6, 0, 0, 211, 0 }, /* window VisualViewport */
+    { 859, 212, 1030, 0, 6, 0, 0, 236, 0 }, /* window ValidityState */
+    { 860, 212, 1030, 0, 6, 0, 0, 47, 0 }, /* window UIEvent */
+    { 861, 212, 1030, 0, 6, 0, 0, 59, 0 }, /* window Text */
+    { 862, 212, 1030, 0, 6, 0, 0, 46, 0 }, /* window SubmitEvent */
+    { 863, 212, 1030, 0, 6, 0, 0, 235, 0 }, /* window StyleSheetList */
+    { 864, 212, 1030, 0, 6, 0, 0, 233, 0 }, /* window StyleSheet */
+    { 865, 212, 1030, 0, 6, 0, 0, 45, 0 }, /* window StorageEvent */
+    { 866, 212, 1030, 0, 6, 0, 0, 232, 0 }, /* window Storage */
+    { 867, 212, 1030, 0, 6, 0, 0, 63, 0 }, /* window ShadowRoot */
+    { 868, 212, 1030, 0, 6, 0, 0, 210, 0 }, /* window ScreenOrientation */
+    { 869, 212, 1030, 0, 6, 0, 0, 209, 0 }, /* window Screen */
+    { 870, 212, 1030, 0, 6, 0, 0, 208, 0 }, /* window SVGViewElement */
+    { 871, 212, 1030, 0, 6, 0, 0, 198, 0 }, /* window SVGUseElement */
+    { 872, 212, 1030, 0, 6, 0, 0, 207, 0 }, /* window SVGTitleElement */
+    { 873, 212, 1030, 0, 6, 0, 0, 195, 0 }, /* window SVGTextPositioningElement */
+    { 874, 212, 1030, 0, 6, 0, 0, 194, 0 }, /* window SVGTextPathElement */
+    { 875, 212, 1030, 0, 6, 0, 0, 197, 0 }, /* window SVGTextElement */
+    { 876, 212, 1030, 0, 6, 0, 0, 193, 0 }, /* window SVGTextContentElement */
+    { 877, 212, 1030, 0, 6, 0, 0, 196, 0 }, /* window SVGTSpanElement */
+    { 878, 212, 1030, 0, 6, 0, 0, 192, 0 }, /* window SVGSymbolElement */
+    { 879, 212, 1030, 0, 6, 0, 0, 191, 0 }, /* window SVGSwitchElement */
+    { 880, 212, 1030, 0, 6, 0, 0, 206, 0 }, /* window SVGStyleElement */
+    { 881, 212, 1030, 0, 6, 0, 0, 205, 0 }, /* window SVGStopElement */
+    { 882, 212, 1030, 0, 6, 0, 0, 143, 0 }, /* window SVGSetElement */
+    { 883, 212, 1030, 0, 6, 0, 0, 204, 0 }, /* window SVGScriptElement */
+    { 884, 212, 1030, 0, 6, 0, 0, 190, 0 }, /* window SVGSVGElement */
+    { 885, 212, 1030, 0, 6, 0, 0, 188, 0 }, /* window SVGRectElement */
+    { 886, 212, 1030, 0, 6, 0, 0, 175, 0 }, /* window SVGRadialGradientElement */
+    { 887, 212, 1030, 0, 6, 0, 0, 187, 0 }, /* window SVGPolylineElement */
+    { 888, 212, 1030, 0, 6, 0, 0, 186, 0 }, /* window SVGPolygonElement */
+    { 889, 212, 1030, 0, 6, 0, 0, 203, 0 }, /* window SVGPatternElement */
+    { 890, 212, 1030, 0, 6, 0, 0, 185, 0 }, /* window SVGPathElement */
+    { 891, 212, 1030, 0, 6, 0, 0, 202, 0 }, /* window SVGMetadataElement */
+    { 892, 212, 1030, 0, 6, 0, 0, 201, 0 }, /* window SVGMaskElement */
+    { 893, 212, 1030, 0, 6, 0, 0, 200, 0 }, /* window SVGMarkerElement */
+    { 894, 212, 1030, 0, 6, 0, 0, 199, 0 }, /* window SVGMPathElement */
+    { 895, 212, 1030, 0, 6, 0, 0, 174, 0 }, /* window SVGLinearGradientElement */
+    { 896, 212, 1030, 0, 6, 0, 0, 184, 0 }, /* window SVGLineElement */
+    { 897, 212, 1030, 0, 6, 0, 0, 189, 0 }, /* window SVGImageElement */
+    { 898, 212, 1030, 0, 6, 0, 0, 176, 0 }, /* window SVGGraphicsElement */
+    { 899, 212, 1030, 0, 6, 0, 0, 173, 0 }, /* window SVGGradientElement */
+    { 900, 212, 1030, 0, 6, 0, 0, 181, 0 }, /* window SVGGeometryElement */
+    { 901, 212, 1030, 0, 6, 0, 0, 180, 0 }, /* window SVGGElement */
+    { 902, 212, 1030, 0, 6, 0, 0, 179, 0 }, /* window SVGForeignObjectElement */
+    { 903, 212, 1030, 0, 6, 0, 0, 172, 0 }, /* window SVGFilterElement */
+    { 904, 212, 1030, 0, 6, 0, 0, 171, 0 }, /* window SVGFETurbulenceElement */
+    { 905, 212, 1030, 0, 6, 0, 0, 170, 0 }, /* window SVGFETileElement */
+    { 906, 212, 1030, 0, 6, 0, 0, 169, 0 }, /* window SVGFESpotLightElement */
+    { 907, 212, 1030, 0, 6, 0, 0, 168, 0 }, /* window SVGFESpecularLightingElement */
+    { 908, 212, 1030, 0, 6, 0, 0, 167, 0 }, /* window SVGFEPointLightElement */
+    { 909, 212, 1030, 0, 6, 0, 0, 166, 0 }, /* window SVGFEOffsetElement */
+    { 910, 212, 1030, 0, 6, 0, 0, 165, 0 }, /* window SVGFEMorphologyElement */
+    { 911, 212, 1030, 0, 6, 0, 0, 164, 0 }, /* window SVGFEMergeNodeElement */
+    { 912, 212, 1030, 0, 6, 0, 0, 163, 0 }, /* window SVGFEMergeElement */
+    { 913, 212, 1030, 0, 6, 0, 0, 162, 0 }, /* window SVGFEImageElement */
+    { 914, 212, 1030, 0, 6, 0, 0, 161, 0 }, /* window SVGFEGaussianBlurElement */
+    { 915, 212, 1030, 0, 6, 0, 0, 149, 0 }, /* window SVGFEFuncRElement */
+    { 916, 212, 1030, 0, 6, 0, 0, 148, 0 }, /* window SVGFEFuncGElement */
+    { 917, 212, 1030, 0, 6, 0, 0, 147, 0 }, /* window SVGFEFuncBElement */
+    { 918, 212, 1030, 0, 6, 0, 0, 146, 0 }, /* window SVGFEFuncAElement */
+    { 919, 212, 1030, 0, 6, 0, 0, 160, 0 }, /* window SVGFEFloodElement */
+    { 920, 212, 1030, 0, 6, 0, 0, 159, 0 }, /* window SVGFEDropShadowElement */
+    { 921, 212, 1030, 0, 6, 0, 0, 158, 0 }, /* window SVGFEDistantLightElement */
+    { 922, 212, 1030, 0, 6, 0, 0, 157, 0 }, /* window SVGFEDisplacementMapElement */
+    { 923, 212, 1030, 0, 6, 0, 0, 156, 0 }, /* window SVGFEDiffuseLightingElement */
+    { 924, 212, 1030, 0, 6, 0, 0, 155, 0 }, /* window SVGFEConvolveMatrixElement */
+    { 925, 212, 1030, 0, 6, 0, 0, 154, 0 }, /* window SVGFECompositeElement */
+    { 926, 212, 1030, 0, 6, 0, 0, 153, 0 }, /* window SVGFEComponentTransferElement */
+    { 927, 212, 1030, 0, 6, 0, 0, 152, 0 }, /* window SVGFEColorMatrixElement */
+    { 928, 212, 1030, 0, 6, 0, 0, 151, 0 }, /* window SVGFEBlendElement */
+    { 929, 212, 1030, 0, 6, 0, 0, 183, 0 }, /* window SVGEllipseElement */
+    { 930, 212, 1030, 0, 6, 0, 0, 138, 0 }, /* window SVGElement */
+    { 931, 212, 1030, 0, 6, 0, 0, 150, 0 }, /* window SVGDescElement */
+    { 932, 212, 1030, 0, 6, 0, 0, 178, 0 }, /* window SVGDefsElement */
+    { 933, 212, 1030, 0, 6, 0, 0, 145, 0 }, /* window SVGComponentTransferFunctionElement */
+    { 934, 212, 1030, 0, 6, 0, 0, 144, 0 }, /* window SVGClipPathElement */
+    { 935, 212, 1030, 0, 6, 0, 0, 182, 0 }, /* window SVGCircleElement */
+    { 936, 212, 1030, 0, 6, 0, 0, 139, 0 }, /* window SVGAnimationElement */
+    { 937, 212, 1030, 0, 6, 0, 0, 142, 0 }, /* window SVGAnimateTransformElement */
+    { 938, 212, 1030, 0, 6, 0, 0, 141, 0 }, /* window SVGAnimateMotionElement */
+    { 939, 212, 1030, 0, 6, 0, 0, 140, 0 }, /* window SVGAnimateElement */
+    { 940, 212, 1030, 0, 6, 0, 0, 177, 0 }, /* window SVGAElement */
+    { 941, 212, 1030, 0, 6, 0, 0, 44, 0 }, /* window PopStateEvent */
+    { 942, 212, 1030, 0, 6, 0, 0, 52, 0 }, /* window PointerEvent */
+    { 943, 212, 1030, 0, 6, 0, 0, 231, 0 }, /* window PluginArray */
+    { 944, 212, 1030, 0, 6, 0, 0, 230, 0 }, /* window Plugin */
+    { 945, 212, 1030, 0, 6, 0, 0, 229, 0 }, /* window PermissionsPolicy */
+    { 946, 212, 1030, 0, 6, 0, 0, 228, 0 }, /* window NodeList */
+    { 947, 212, 1030, 0, 6, 0, 0, 56, 0 }, /* window Node */
+    { 948, 212, 1030, 0, 6, 0, 0, 227, 0 }, /* window Navigator */
+    { 949, 212, 1030, 0, 6, 0, 0, 226, 0 }, /* window MutationRecord */
+    { 950, 212, 1030, 0, 6, 0, 0, 225, 0 }, /* window MutationObserver */
+    { 951, 212, 1030, 0, 6, 0, 0, 51, 0 }, /* window MouseEvent */
+    { 952, 212, 1030, 0, 6, 0, 0, 224, 0 }, /* window MimeTypeArray */
+    { 953, 212, 1030, 0, 6, 0, 0, 223, 0 }, /* window MimeType */
+    { 954, 212, 1030, 0, 6, 0, 0, 43, 0 }, /* window MessageEvent */
+    { 955, 212, 1030, 0, 6, 0, 0, 55, 0 }, /* window MediaQueryList */
+    { 956, 212, 1030, 0, 6, 0, 0, 222, 0 }, /* window MediaList */
+    { 957, 212, 1030, 0, 6, 0, 0, 137, 0 }, /* window MathMLElement */
+    { 958, 212, 1030, 0, 6, 0, 0, 221, 0 }, /* window Location */
+    { 959, 212, 1030, 0, 6, 0, 0, 50, 0 }, /* window KeyboardEvent */
+    { 960, 212, 1030, 0, 6, 0, 0, 49, 0 }, /* window InputEvent */
+    { 961, 212, 1030, 0, 6, 0, 0, 220, 0 }, /* window IdleDeadline */
+    { 962, 212, 1030, 0, 6, 0, 0, 219, 0 }, /* window History */
+    { 963, 212, 1030, 0, 6, 0, 0, 42, 0 }, /* window HashChangeEvent */
+    { 964, 212, 1030, 0, 6, 0, 0, 102, 0 }, /* window HTMLVideoElement */
+    { 965, 212, 1030, 0, 6, 0, 0, 136, 0 }, /* window HTMLUnknownElement */
+    { 966, 212, 1030, 0, 6, 0, 0, 135, 0 }, /* window HTMLUListElement */
+    { 967, 212, 1030, 0, 6, 0, 0, 134, 0 }, /* window HTMLTrackElement */
+    { 968, 212, 1030, 0, 6, 0, 0, 133, 0 }, /* window HTMLTitleElement */
+    { 969, 212, 1030, 0, 6, 0, 0, 132, 0 }, /* window HTMLTimeElement */
+    { 970, 212, 1030, 0, 6, 0, 0, 131, 0 }, /* window HTMLTextAreaElement */
+    { 971, 212, 1030, 0, 6, 0, 0, 130, 0 }, /* window HTMLTemplateElement */
+    { 972, 212, 1030, 0, 6, 0, 0, 129, 0 }, /* window HTMLTableSectionElement */
+    { 973, 212, 1030, 0, 6, 0, 0, 128, 0 }, /* window HTMLTableRowElement */
+    { 974, 212, 1030, 0, 6, 0, 0, 127, 0 }, /* window HTMLTableElement */
+    { 975, 212, 1030, 0, 6, 0, 0, 126, 0 }, /* window HTMLTableColElement */
+    { 976, 212, 1030, 0, 6, 0, 0, 125, 0 }, /* window HTMLTableCellElement */
+    { 977, 212, 1030, 0, 6, 0, 0, 124, 0 }, /* window HTMLTableCaptionElement */
+    { 978, 212, 1030, 0, 6, 0, 0, 123, 0 }, /* window HTMLStyleElement */
+    { 979, 212, 1030, 0, 6, 0, 0, 122, 0 }, /* window HTMLSpanElement */
+    { 980, 212, 1030, 0, 6, 0, 0, 121, 0 }, /* window HTMLSourceElement */
+    { 981, 212, 1030, 0, 6, 0, 0, 120, 0 }, /* window HTMLSlotElement */
+    { 982, 212, 1030, 0, 6, 0, 0, 119, 0 }, /* window HTMLSelectElement */
+    { 983, 212, 1030, 0, 6, 0, 0, 118, 0 }, /* window HTMLScriptElement */
+    { 984, 212, 1030, 0, 6, 0, 0, 117, 0 }, /* window HTMLQuoteElement */
+    { 985, 212, 1030, 0, 6, 0, 0, 116, 0 }, /* window HTMLProgressElement */
+    { 986, 212, 1030, 0, 6, 0, 0, 115, 0 }, /* window HTMLPreElement */
+    { 987, 212, 1030, 0, 6, 0, 0, 114, 0 }, /* window HTMLPictureElement */
+    { 988, 212, 1030, 0, 6, 0, 0, 113, 0 }, /* window HTMLParamElement */
+    { 989, 212, 1030, 0, 6, 0, 0, 112, 0 }, /* window HTMLParagraphElement */
+    { 990, 212, 1030, 0, 6, 0, 0, 111, 0 }, /* window HTMLOutputElement */
+    { 991, 212, 1030, 0, 6, 0, 0, 218, 0 }, /* window HTMLOptionsCollection */
+    { 992, 212, 1030, 0, 6, 0, 0, 110, 0 }, /* window HTMLOptionElement */
+    { 993, 212, 1030, 0, 6, 0, 0, 109, 0 }, /* window HTMLOptGroupElement */
+    { 994, 212, 1030, 0, 6, 0, 0, 108, 0 }, /* window HTMLObjectElement */
+    { 995, 212, 1030, 0, 6, 0, 0, 107, 0 }, /* window HTMLOListElement */
+    { 996, 212, 1030, 0, 6, 0, 0, 106, 0 }, /* window HTMLModElement */
+    { 997, 212, 1030, 0, 6, 0, 0, 105, 0 }, /* window HTMLMeterElement */
+    { 998, 212, 1030, 0, 6, 0, 0, 104, 0 }, /* window HTMLMetaElement */
+    { 999, 212, 1030, 0, 6, 0, 0, 103, 0 }, /* window HTMLMenuElement */
+    { 1000, 212, 1030, 0, 6, 0, 0, 100, 0 }, /* window HTMLMediaElement */
+    { 1001, 212, 1030, 0, 6, 0, 0, 99, 0 }, /* window HTMLMarqueeElement */
+    { 1002, 212, 1030, 0, 6, 0, 0, 98, 0 }, /* window HTMLMapElement */
+    { 1003, 212, 1030, 0, 6, 0, 0, 97, 0 }, /* window HTMLLinkElement */
+    { 1004, 212, 1030, 0, 6, 0, 0, 96, 0 }, /* window HTMLLegendElement */
+    { 1005, 212, 1030, 0, 6, 0, 0, 95, 0 }, /* window HTMLLabelElement */
+    { 1006, 212, 1030, 0, 6, 0, 0, 94, 0 }, /* window HTMLLIElement */
+    { 1007, 212, 1030, 0, 6, 0, 0, 93, 0 }, /* window HTMLInputElement */
+    { 1008, 212, 1030, 0, 6, 0, 0, 92, 0 }, /* window HTMLImageElement */
+    { 1009, 212, 1030, 0, 6, 0, 0, 91, 0 }, /* window HTMLIFrameElement */
+    { 1010, 212, 1030, 0, 6, 0, 0, 90, 0 }, /* window HTMLHtmlElement */
+    { 1011, 212, 1030, 0, 6, 0, 0, 89, 0 }, /* window HTMLHeadingElement */
+    { 1012, 212, 1030, 0, 6, 0, 0, 88, 0 }, /* window HTMLHeadElement */
+    { 1013, 212, 1030, 0, 6, 0, 0, 87, 0 }, /* window HTMLHRElement */
+    { 1014, 212, 1030, 0, 6, 0, 0, 86, 0 }, /* window HTMLFrameSetElement */
+    { 1015, 212, 1030, 0, 6, 0, 0, 85, 0 }, /* window HTMLFrameElement */
+    { 1016, 212, 1030, 0, 6, 0, 0, 84, 0 }, /* window HTMLFormElement */
+    { 1017, 212, 1030, 0, 6, 0, 0, 217, 0 }, /* window HTMLFormControlsCollection */
+    { 1018, 212, 1030, 0, 6, 0, 0, 83, 0 }, /* window HTMLFontElement */
+    { 1019, 212, 1030, 0, 6, 0, 0, 82, 0 }, /* window HTMLFieldSetElement */
+    { 1020, 212, 1030, 0, 6, 0, 0, 81, 0 }, /* window HTMLEmbedElement */
+    { 1021, 212, 1030, 0, 6, 0, 0, 66, 0 }, /* window HTMLElement */
+    { 1022, 212, 1030, 0, 6, 0, 0, 61, 0 }, /* window HTMLDocument */
+    { 1023, 212, 1030, 0, 6, 0, 0, 80, 0 }, /* window HTMLDivElement */
+    { 1024, 212, 1030, 0, 6, 0, 0, 79, 0 }, /* window HTMLDirectoryElement */
+    { 1025, 212, 1030, 0, 6, 0, 0, 78, 0 }, /* window HTMLDialogElement */
+    { 1026, 212, 1030, 0, 6, 0, 0, 77, 0 }, /* window HTMLDetailsElement */
+    { 1027, 212, 1030, 0, 6, 0, 0, 76, 0 }, /* window HTMLDataListElement */
+    { 1028, 212, 1030, 0, 6, 0, 0, 75, 0 }, /* window HTMLDataElement */
+    { 1029, 212, 1030, 0, 6, 0, 0, 74, 0 }, /* window HTMLDListElement */
+    { 1030, 212, 1030, 0, 6, 0, 0, 216, 0 }, /* window HTMLCollection */
+    { 1031, 212, 1030, 0, 6, 0, 0, 73, 0 }, /* window HTMLCanvasElement */
+    { 1032, 212, 1030, 0, 6, 0, 0, 72, 0 }, /* window HTMLButtonElement */
+    { 1033, 212, 1030, 0, 6, 0, 0, 71, 0 }, /* window HTMLBodyElement */
+    { 1034, 212, 1030, 0, 6, 0, 0, 70, 0 }, /* window HTMLBaseElement */
+    { 1035, 212, 1030, 0, 6, 0, 0, 69, 0 }, /* window HTMLBRElement */
+    { 1036, 212, 1030, 0, 6, 0, 0, 101, 0 }, /* window HTMLAudioElement */
+    { 1037, 212, 1030, 0, 6, 0, 0, 68, 0 }, /* window HTMLAreaElement */
+    { 1038, 212, 1030, 0, 6, 0, 0, 67, 0 }, /* window HTMLAnchorElement */
+    { 1039, 212, 1030, 0, 6, 0, 0, 41, 0 }, /* window FormDataEvent */
+    { 1040, 212, 1030, 0, 6, 0, 0, 215, 0 }, /* window FormData */
+    { 1041, 212, 1030, 0, 6, 0, 0, 40, 0 }, /* window FontFaceSetLoadEvent */
+    { 1042, 212, 1030, 0, 6, 0, 0, 54, 0 }, /* window FontFaceSet */
+    { 1043, 212, 1030, 0, 6, 0, 0, 48, 0 }, /* window FocusEvent */
+    { 1044, 212, 1030, 0, 6, 0, 0, 213, 0 }, /* window External */
+    { 1045, 212, 1030, 0, 6, 0, 0, 53, 0 }, /* window EventTarget */
+    { 1046, 212, 1030, 0, 6, 0, 0, 37, 0 }, /* window Event */
+    { 1047, 212, 1030, 0, 6, 0, 0, 36, 0 }, /* window ElementInternals */
+    { 1048, 212, 1030, 0, 6, 0, 0, 65, 0 }, /* window Element */
+    { 1049, 212, 1030, 0, 6, 0, 0, 64, 0 }, /* window DocumentType */
+    { 1050, 212, 1030, 0, 6, 0, 0, 62, 0 }, /* window DocumentFragment */
+    { 1051, 212, 1030, 0, 6, 0, 0, 60, 0 }, /* window Document */
+    { 1052, 212, 1030, 0, 6, 0, 0, 35, 0 }, /* window DOMTokenList */
+    { 1053, 212, 1030, 0, 6, 0, 0, 34, 0 }, /* window DOMStringMap */
+    { 1054, 212, 1030, 0, 6, 0, 0, 32, 0 }, /* window DOMRectReadOnly */
+    { 1055, 212, 1030, 0, 6, 0, 0, 31, 0 }, /* window DOMRectList */
+    { 1056, 212, 1030, 0, 6, 0, 0, 33, 0 }, /* window DOMRect */
+    { 1057, 212, 1030, 0, 6, 0, 0, 30, 0 }, /* window CustomStateSet */
+    { 1058, 212, 1030, 0, 6, 0, 0, 39, 0 }, /* window CustomEvent */
+    { 1059, 212, 1030, 0, 6, 0, 0, 29, 0 }, /* window CustomElementRegistry */
+    { 1060, 212, 1030, 0, 6, 0, 0, 58, 0 }, /* window Comment */
+    { 1061, 212, 1030, 0, 6, 0, 0, 57, 0 }, /* window CharacterData */
+    { 1062, 212, 1030, 0, 6, 0, 0, 26, 0 }, /* window CSSViewTransitionRule */
+    { 1063, 212, 1030, 0, 6, 0, 0, 11, 0 }, /* window CSSSupportsRule */
+    { 1064, 212, 1030, 0, 6, 0, 0, 234, 0 }, /* window CSSStyleSheet */
+    { 1065, 212, 1030, 0, 6, 0, 0, 25, 0 }, /* window CSSStyleRule */
+    { 1066, 212, 1030, 0, 6, 0, 0, 28, 0 }, /* window CSSStyleDeclaration */
+    { 1067, 212, 1030, 0, 6, 0, 0, 15, 0 }, /* window CSSStartingStyleRule */
+    { 1068, 212, 1030, 0, 6, 0, 0, 14, 0 }, /* window CSSScopeRule */
+    { 1069, 212, 1030, 0, 6, 0, 0, 27, 0 }, /* window CSSRuleList */
+    { 1070, 212, 1030, 0, 6, 0, 0, 2, 0 }, /* window CSSRule */
+    { 1071, 212, 1030, 0, 6, 0, 0, 24, 0 }, /* window CSSPropertyRule */
+    { 1072, 212, 1030, 0, 6, 0, 0, 23, 0 }, /* window CSSPositionTryRule */
+    { 1073, 212, 1030, 0, 6, 0, 0, 13, 0 }, /* window CSSPageRule */
+    { 1074, 212, 1030, 0, 6, 0, 0, 22, 0 }, /* window CSSNestedDeclarations */
+    { 1075, 212, 1030, 0, 6, 0, 0, 21, 0 }, /* window CSSNamespaceRule */
+    { 1076, 212, 1030, 0, 6, 0, 0, 10, 0 }, /* window CSSMediaRule */
+    { 1077, 212, 1030, 0, 6, 0, 0, 20, 0 }, /* window CSSMarginRule */
+    { 1078, 212, 1030, 0, 6, 0, 0, 19, 0 }, /* window CSSLayerStatementRule */
+    { 1079, 212, 1030, 0, 6, 0, 0, 12, 0 }, /* window CSSLayerBlockRule */
+    { 1080, 212, 1030, 0, 6, 0, 0, 18, 0 }, /* window CSSKeyframesRule */
+    { 1081, 212, 1030, 0, 6, 0, 0, 17, 0 }, /* window CSSKeyframeRule */
+    { 1082, 212, 1030, 0, 6, 0, 0, 16, 0 }, /* window CSSImportRule */
+    { 1083, 212, 1030, 0, 6, 0, 0, 7, 0 }, /* window CSSGroupingRule */
+    { 1084, 212, 1030, 0, 6, 0, 0, 6, 0 }, /* window CSSFontPaletteValuesRule */
+    { 1085, 212, 1030, 0, 6, 0, 0, 5, 0 }, /* window CSSFontFeatureValuesRule */
+    { 1086, 212, 1030, 0, 6, 0, 0, 4, 0 }, /* window CSSFontFaceRule */
+    { 1087, 212, 1030, 0, 6, 0, 0, 3, 0 }, /* window CSSCounterStyleRule */
+    { 1088, 212, 1030, 0, 6, 0, 0, 9, 0 }, /* window CSSContainerRule */
+    { 1089, 212, 1030, 0, 6, 0, 0, 8, 0 }, /* window CSSConditionRule */
+    { 1090, 212, 1030, 0, 6, 0, 0, 38, 0 }, /* window BeforeUnloadEvent */
+    { 1091, 212, 1030, 0, 6, 0, 0, 1, 0 }, /* window BarProp */
+    { 1092, 212, 1545, 0, 0, 10, 133, 0, 0 }, /* own(Window) window */
+    { 1093, 212, 1691, 0, 0, 10, 134, 0, 0 }, /* own(Window) self */
+    { 1094, 212, 1545, 0, 0, 10, 135, 0, 0 }, /* own(Window) document */
     { 19, 212, 1051, 0, 0, 5, 16, 0, 0 }, /* own(Window) name */
     { 146, 212, 1561, 0, 0, 10, 136, 0, 0 }, /* own(Window) location */
-    { 1092, 212, 1547, 0, 0, 2, 43, 0, 0 }, /* own(Window) customElements */
-    { 1093, 212, 1547, 0, 0, 14, 3, 0, 0 }, /* own(Window) history */
-    { 1094, 212, 1691, 0, 0, 12, 22, 0, 0 }, /* own(Window) locationbar */
-    { 1095, 212, 1691, 0, 0, 12, 23, 0, 0 }, /* own(Window) menubar */
-    { 1096, 212, 1691, 0, 0, 12, 24, 0, 0 }, /* own(Window) personalbar */
-    { 1097, 212, 1691, 0, 0, 12, 25, 0, 0 }, /* own(Window) scrollbars */
-    { 1098, 212, 1691, 0, 0, 12, 26, 0, 0 }, /* own(Window) statusbar */
-    { 1099, 212, 1691, 0, 0, 12, 27, 0, 0 }, /* own(Window) toolbar */
-    { 185, 212, 1051, 0, 0, 12, 18, 0, 0 }, /* own(Window) status */
-    { 1100, 212, 1035, 0, 0, 5, 17, 0, 0 }, /* own(Window) closed */
-    { 1101, 212, 1691, 0, 0, 5, 14, 0, 0 }, /* own(Window) frames */
+    { 1095, 212, 1547, 0, 0, 2, 43, 0, 0 }, /* own(Window) customElements */
+    { 1096, 212, 1547, 0, 0, 14, 3, 0, 0 }, /* own(Window) history */
+    { 1097, 212, 1691, 0, 0, 12, 25, 0, 0 }, /* own(Window) locationbar */
+    { 1098, 212, 1691, 0, 0, 12, 26, 0, 0 }, /* own(Window) menubar */
+    { 1099, 212, 1691, 0, 0, 12, 27, 0, 0 }, /* own(Window) personalbar */
+    { 1100, 212, 1691, 0, 0, 12, 28, 0, 0 }, /* own(Window) scrollbars */
+    { 1101, 212, 1691, 0, 0, 12, 29, 0, 0 }, /* own(Window) statusbar */
+    { 1102, 212, 1691, 0, 0, 12, 30, 0, 0 }, /* own(Window) toolbar */
+    { 185, 212, 1051, 0, 0, 12, 21, 0, 0 }, /* own(Window) status */
+    { 1103, 212, 1035, 0, 0, 5, 17, 0, 0 }, /* own(Window) closed */
+    { 1104, 212, 1691, 0, 0, 5, 14, 0, 0 }, /* own(Window) frames */
     { 49, 212, 1179, 0, 0, 5, 12, 0, 0 }, /* own(Window) length */
     { 82, 212, 1033, 0, 0, 5, 11, 0, 0 }, /* own(Window) top */
-    { 1102, 212, 1179, 0, 0, 5, 15, 0, 0 }, /* own(Window) opener */
-    { 1103, 212, 1179, 0, 0, 5, 10, 0, 0 }, /* own(Window) parent */
-    { 1104, 212, 1035, 0, 0, 5, 13, 0, 0 }, /* own(Window) frameElement */
-    { 1105, 212, 1547, 0, 0, 10, 137, 0, 0 }, /* own(Window) navigator */
-    { 128, 212, 1179, 0, 0, 12, 13, 0, 0 }, /* own(Window) origin */
-    { 1106, 212, 1691, 0, 0, 12, 19, 0, 0 }, /* own(Window) external */
-    { 1107, 212, 1691, 0, 0, 14, 6, 0, 0 }, /* own(Window) screen */
-    { 1108, 212, 1179, 0, 1, 10, 139, 1284, 0 }, /* own(Window) innerWidth */
-    { 1109, 212, 1179, 0, 1, 10, 140, 1284, 0 }, /* own(Window) innerHeight */
-    { 1110, 212, 1179, 0, 1, 10, 141, 1284, 0 }, /* own(Window) scrollX */
-    { 1111, 212, 1179, 0, 1, 10, 143, 1284, 0 }, /* own(Window) pageXOffset */
-    { 1112, 212, 1179, 0, 1, 10, 142, 1284, 0 }, /* own(Window) scrollY */
-    { 1113, 212, 1179, 0, 1, 10, 144, 1284, 0 }, /* own(Window) pageYOffset */
-    { 1114, 212, 1691, 0, 0, 12, 28, 0, 0 }, /* own(Window) visualViewport */
+    { 1105, 212, 1179, 0, 0, 5, 15, 0, 0 }, /* own(Window) opener */
+    { 1106, 212, 1179, 0, 0, 5, 10, 0, 0 }, /* own(Window) parent */
+    { 1107, 212, 1035, 0, 0, 5, 13, 0, 0 }, /* own(Window) frameElement */
+    { 1108, 212, 1547, 0, 0, 10, 137, 0, 0 }, /* own(Window) navigator */
+    { 128, 212, 1179, 0, 0, 12, 16, 0, 0 }, /* own(Window) origin */
+    { 1109, 212, 1691, 0, 0, 12, 22, 0, 0 }, /* own(Window) external */
+    { 1110, 212, 1691, 0, 0, 14, 6, 0, 0 }, /* own(Window) screen */
+    { 1111, 212, 1179, 0, 1, 10, 139, 1284, 0 }, /* own(Window) innerWidth */
+    { 1112, 212, 1179, 0, 1, 10, 140, 1284, 0 }, /* own(Window) innerHeight */
+    { 1113, 212, 1179, 0, 1, 10, 141, 1284, 0 }, /* own(Window) scrollX */
+    { 1114, 212, 1179, 0, 1, 10, 143, 1284, 0 }, /* own(Window) pageXOffset */
+    { 1115, 212, 1179, 0, 1, 10, 142, 1284, 0 }, /* own(Window) scrollY */
+    { 1116, 212, 1179, 0, 1, 10, 144, 1284, 0 }, /* own(Window) pageYOffset */
+    { 1117, 212, 1691, 0, 0, 12, 31, 0, 0 }, /* own(Window) visualViewport */
     { 159, 212, 1179, 0, 1, 14, 10, 1284, 0 }, /* own(Window) screenX */
     { 160, 212, 1179, 0, 1, 14, 11, 1284, 0 }, /* own(Window) screenY */
-    { 1115, 212, 1179, 0, 1, 14, 8, 1284, 0 }, /* own(Window) outerWidth */
-    { 1116, 212, 1179, 0, 1, 14, 9, 1284, 0 }, /* own(Window) outerHeight */
-    { 1117, 212, 1179, 0, 1, 10, 145, 1284, 1 }, /* own(Window) devicePixelRatio */
-    { 1119, 212, 1051, 0, 4, 0, 140, 1118, 0 }, /* own(Window) onpagereveal */
-    { 1120, 212, 1179, 0, 0, 12, 20, 0, 0 }, /* own(Window) clientInformation */
-    { 1121, 212, 1178, 0, 1, 12, 21, 515, 0 }, /* own(Window) offscreenBuffering */
-    { 1122, 212, 1179, 0, 1, 14, 12, 1284, 0 }, /* own(Window) screenLeft */
-    { 1123, 212, 1179, 0, 1, 14, 13, 1284, 0 }, /* own(Window) screenTop */
+    { 1118, 212, 1179, 0, 1, 14, 8, 1284, 0 }, /* own(Window) outerWidth */
+    { 1119, 212, 1179, 0, 1, 14, 9, 1284, 0 }, /* own(Window) outerHeight */
+    { 1120, 212, 1179, 0, 1, 10, 145, 1284, 1 }, /* own(Window) devicePixelRatio */
+    { 1122, 212, 1051, 0, 4, 0, 140, 1121, 0 }, /* own(Window) onpagereveal */
+    { 1123, 212, 1179, 0, 0, 12, 23, 0, 0 }, /* own(Window) clientInformation */
+    { 1124, 212, 1178, 0, 1, 12, 24, 515, 0 }, /* own(Window) offscreenBuffering */
+    { 1125, 212, 1179, 0, 1, 14, 12, 1284, 0 }, /* own(Window) screenLeft */
+    { 1126, 212, 1179, 0, 1, 14, 13, 1284, 0 }, /* own(Window) screenTop */
     { 281, 212, 1051, 0, 4, 0, 14, 280, 0 }, /* own(Window) onsearch */
-    { 1125, 212, 1051, 0, 4, 0, 141, 1124, 0 }, /* own(Window) onappinstalled */
-    { 1127, 212, 1051, 0, 4, 0, 142, 1126, 0 }, /* own(Window) onbeforeinstallprompt */
+    { 1128, 212, 1051, 0, 4, 0, 141, 1127, 0 }, /* own(Window) onappinstalled */
+    { 1130, 212, 1051, 0, 4, 0, 142, 1129, 0 }, /* own(Window) onbeforeinstallprompt */
     { 293, 212, 1051, 0, 4, 0, 20, 292, 0 }, /* own(Window) onabort */
     { 295, 212, 1051, 0, 4, 0, 21, 294, 0 }, /* own(Window) onbeforeinput */
     { 297, 212, 1051, 0, 4, 0, 22, 296, 0 }, /* own(Window) onbeforematch */
@@ -1845,190 +1849,200 @@ const idl_row IDL_ROWS[] = {
     { 687, 212, 1051, 0, 4, 0, 135, 686, 0 }, /* own(Window) onstorage */
     { 689, 212, 1051, 0, 4, 0, 136, 688, 0 }, /* own(Window) onunhandledrejection */
     { 691, 212, 1051, 0, 4, 0, 137, 690, 0 }, /* own(Window) onunload */
-    { 1128, 212, 1035, 0, 0, 12, 12, 0, 0 }, /* own(Window) isSecureContext */
-    { 1129, 212, 1035, 0, 1, 12, 14, 514, 0 }, /* own(Window) crossOriginIsolated */
-    { 1130, 212, 1691, 0, 0, 10, 138, 0, 0 }, /* own(Window) performance */
-    { 1131, 212, 1547, 0, 0, 14, 4, 0, 0 }, /* own(Window) localStorage */
-    { 1132, 212, 1547, 0, 0, 14, 5, 0, 0 }, /* own(Window) sessionStorage */
-    { 1133, 212, 1063, 0, 0, 10, 149, 0, 0 }, /* own(Window) alert */
-    { 1134, 212, 1063, 1, 0, 12, 29, 0, 0 }, /* own(Window) atob */
-    { 1135, 212, 1063, 1, 0, 12, 30, 0, 0 }, /* own(Window) btoa */
-    { 1136, 212, 1063, 1, 0, 10, 147, 0, 0 }, /* own(Window) cancelAnimationFrame */
-    { 1137, 212, 1063, 1, 0, 7, 9, 0, 0 }, /* own(Window) cancelIdleCallback */
-    { 1138, 212, 1063, 0, 3, 0, 0, 1138, 0 }, /* own(Window) clearInterval */
-    { 1139, 212, 1063, 0, 3, 0, 0, 1139, 0 }, /* own(Window) clearTimeout */
-    { 1140, 212, 1063, 1, 0, 10, 148, 0, 0 }, /* own(Window) getComputedStyle */
-    { 1141, 212, 1063, 1, 0, 14, 7, 0, 0 }, /* own(Window) matchMedia */
-    { 1142, 212, 1063, 1, 0, 5, 18, 0, 0 }, /* own(Window) postMessage */
-    { 1143, 212, 1063, 1, 3, 0, 0, 1143, 0 }, /* own(Window) queueMicrotask */
-    { 1144, 212, 1063, 1, 0, 10, 146, 0, 0 }, /* own(Window) requestAnimationFrame */
-    { 1145, 212, 1063, 1, 0, 7, 8, 0, 0 }, /* own(Window) requestIdleCallback */
-    { 1146, 212, 1063, 1, 3, 0, 0, 1146, 0 }, /* own(Window) setInterval */
-    { 1147, 212, 1063, 1, 3, 0, 0, 1147, 0 }, /* own(Window) setTimeout */
-    { 1149, 212, 1051, 0, 4, 0, 143, 1148, 0 }, /* own(Window) ondevicemotion */
-    { 1151, 212, 1051, 0, 4, 0, 144, 1150, 0 }, /* own(Window) ondeviceorientation */
-    { 1153, 212, 1051, 0, 4, 0, 145, 1152, 0 }, /* own(Window) ondeviceorientationabsolute */
+    { 1131, 212, 1035, 0, 0, 12, 15, 0, 0 }, /* own(Window) isSecureContext */
+    { 1132, 212, 1035, 0, 1, 12, 17, 514, 0 }, /* own(Window) crossOriginIsolated */
+    { 1133, 212, 1691, 0, 0, 10, 138, 0, 0 }, /* own(Window) performance */
+    { 1134, 212, 1547, 0, 0, 14, 4, 0, 0 }, /* own(Window) localStorage */
+    { 1135, 212, 1547, 0, 0, 14, 5, 0, 0 }, /* own(Window) sessionStorage */
+    { 1136, 212, 1063, 0, 0, 10, 149, 0, 0 }, /* own(Window) alert */
+    { 1137, 212, 1063, 1, 0, 12, 32, 0, 0 }, /* own(Window) atob */
+    { 1138, 212, 1063, 1, 0, 12, 33, 0, 0 }, /* own(Window) btoa */
+    { 1139, 212, 1063, 1, 0, 10, 147, 0, 0 }, /* own(Window) cancelAnimationFrame */
+    { 1140, 212, 1063, 1, 0, 7, 10, 0, 0 }, /* own(Window) cancelIdleCallback */
+    { 1141, 212, 1063, 0, 3, 0, 0, 1141, 0 }, /* own(Window) clearInterval */
+    { 1142, 212, 1063, 0, 3, 0, 0, 1142, 0 }, /* own(Window) clearTimeout */
+    { 1143, 212, 1063, 1, 0, 10, 148, 0, 0 }, /* own(Window) getComputedStyle */
+    { 1144, 212, 1063, 1, 0, 14, 7, 0, 0 }, /* own(Window) matchMedia */
+    { 1145, 212, 1063, 1, 0, 5, 18, 0, 0 }, /* own(Window) postMessage */
+    { 1146, 212, 1063, 1, 0, 12, 34, 0, 0 }, /* own(Window) queueMicrotask */
+    { 1147, 212, 1063, 1, 0, 10, 146, 0, 0 }, /* own(Window) requestAnimationFrame */
+    { 1148, 212, 1063, 1, 0, 7, 9, 0, 0 }, /* own(Window) requestIdleCallback */
+    { 1149, 212, 1063, 1, 3, 0, 0, 1149, 0 }, /* own(Window) setInterval */
+    { 1150, 212, 1063, 1, 3, 0, 0, 1150, 0 }, /* own(Window) setTimeout */
+    { 1152, 212, 1051, 0, 4, 0, 143, 1151, 0 }, /* own(Window) ondevicemotion */
+    { 1154, 212, 1051, 0, 4, 0, 144, 1153, 0 }, /* own(Window) ondeviceorientation */
+    { 1156, 212, 1051, 0, 4, 0, 145, 1155, 0 }, /* own(Window) ondeviceorientationabsolute */
     { 513, 212, 1051, 0, 4, 0, 118, 512, 0 }, /* own(Window) onpointerrawupdate */
-    { 1154, 212, 1035, 0, 0, 12, 15, 0, 0 }, /* own(Window) originAgentCluster */
-    { 1156, 212, 1051, 0, 4, 0, 146, 1155, 0 }, /* own(Window) onpageswap */
-    { 1157, 212, 1035, 0, 1, 12, 16, 514, 0 }, /* own(Window) credentialless */
-    { 1158, 212, 1035, 0, 1, 12, 17, 257, 0 }, /* own(Window) fence */
+    { 1157, 212, 1035, 0, 0, 12, 18, 0, 0 }, /* own(Window) originAgentCluster */
+    { 1159, 212, 1051, 0, 4, 0, 146, 1158, 0 }, /* own(Window) onpageswap */
+    { 1160, 212, 1035, 0, 1, 12, 19, 514, 0 }, /* own(Window) credentialless */
+    { 1161, 212, 1035, 0, 1, 12, 20, 257, 0 }, /* own(Window) fence */
     { 515, 212, 1051, 0, 4, 0, 119, 514, 0 }, /* own(Window) oninstallresult */
     { 517, 212, 1051, 0, 4, 0, 120, 516, 0 }, /* own(Window) onscrollsnapchange */
     { 519, 212, 1051, 0, 4, 0, 121, 518, 0 }, /* own(Window) onscrollsnapchanging */
     { 693, 212, 1051, 0, 4, 0, 138, 692, 0 }, /* own(Window) ongamepadconnected */
     { 695, 212, 1051, 0, 4, 0, 139, 694, 0 }, /* own(Window) ongamepaddisconnected */
-    { 848, 212, 2113, 0, 5, 0, 0, 0, 0 }, /* static(Window) TEMPORARY */
-    { 849, 212, 2113, 0, 5, 0, 0, 1, 0 }, /* static(Window) PERSISTENT */
-    { 1159, 213, 39, 0, 0, 12, 36, 0, 0 }, /* External AddSearchProvider */
-    { 1160, 213, 39, 0, 0, 12, 37, 0, 0 }, /* External IsSearchProviderInstalled */
-    { 1161, 214, 27, 0, 0, 4, 24, 0, 0 }, /* FontFace family */
-    { 30, 214, 27, 0, 0, 4, 25, 0, 0 }, /* FontFace style */
-    { 1162, 214, 27, 0, 0, 4, 26, 0, 0 }, /* FontFace weight */
-    { 80, 214, 27, 0, 0, 4, 27, 0, 0 }, /* FontFace width */
-    { 1163, 214, 27, 0, 0, 4, 27, 0, 0 }, /* FontFace stretch */
-    { 1164, 214, 27, 0, 0, 4, 28, 0, 0 }, /* FontFace unicodeRange */
-    { 1165, 214, 27, 0, 0, 4, 29, 0, 0 }, /* FontFace variant */
-    { 1166, 214, 27, 0, 0, 4, 30, 0, 0 }, /* FontFace featureSettings */
-    { 1167, 214, 27, 0, 0, 4, 32, 0, 0 }, /* FontFace display */
-    { 1168, 214, 27, 0, 0, 4, 33, 0, 0 }, /* FontFace ascentOverride */
-    { 1169, 214, 27, 0, 0, 4, 34, 0, 0 }, /* FontFace descentOverride */
-    { 1170, 214, 27, 0, 0, 4, 35, 0, 0 }, /* FontFace lineGapOverride */
-    { 1171, 214, 27, 0, 0, 4, 36, 0, 0 }, /* FontFace sizeAdjust */
-    { 185, 214, 11, 0, 0, 4, 37, 0, 0 }, /* FontFace status */
-    { 1172, 214, 523, 0, 0, 4, 38, 0, 0 }, /* FontFace loaded */
-    { 187, 214, 295, 0, 0, 4, 39, 0, 0 }, /* FontFace load */
-    { 1173, 214, 27, 0, 0, 4, 31, 0, 0 }, /* FontFace variationSettings */
+    { 851, 212, 2113, 0, 5, 0, 0, 0, 0 }, /* static(Window) TEMPORARY */
+    { 852, 212, 2113, 0, 5, 0, 0, 1, 0 }, /* static(Window) PERSISTENT */
+    { 1162, 213, 39, 0, 0, 12, 40, 0, 0 }, /* External AddSearchProvider */
+    { 1163, 213, 39, 0, 0, 12, 41, 0, 0 }, /* External IsSearchProviderInstalled */
+    { 1164, 214, 27, 0, 0, 4, 26, 0, 0 }, /* FontFace family */
+    { 30, 214, 27, 0, 0, 4, 27, 0, 0 }, /* FontFace style */
+    { 1165, 214, 27, 0, 0, 4, 28, 0, 0 }, /* FontFace weight */
+    { 80, 214, 27, 0, 0, 4, 29, 0, 0 }, /* FontFace width */
+    { 1166, 214, 27, 0, 0, 4, 29, 0, 0 }, /* FontFace stretch */
+    { 1167, 214, 27, 0, 0, 4, 30, 0, 0 }, /* FontFace unicodeRange */
+    { 1168, 214, 27, 0, 0, 4, 31, 0, 0 }, /* FontFace variant */
+    { 1169, 214, 27, 0, 0, 4, 32, 0, 0 }, /* FontFace featureSettings */
+    { 1170, 214, 27, 0, 0, 4, 34, 0, 0 }, /* FontFace display */
+    { 1171, 214, 27, 0, 0, 4, 35, 0, 0 }, /* FontFace ascentOverride */
+    { 1172, 214, 27, 0, 0, 4, 36, 0, 0 }, /* FontFace descentOverride */
+    { 1173, 214, 27, 0, 0, 4, 37, 0, 0 }, /* FontFace lineGapOverride */
+    { 1174, 214, 27, 0, 0, 4, 38, 0, 0 }, /* FontFace sizeAdjust */
+    { 185, 214, 11, 0, 0, 4, 39, 0, 0 }, /* FontFace status */
+    { 1175, 214, 523, 0, 0, 4, 40, 0, 0 }, /* FontFace loaded */
+    { 187, 214, 295, 0, 0, 4, 41, 0, 0 }, /* FontFace load */
+    { 1176, 214, 27, 0, 0, 4, 33, 0, 0 }, /* FontFace variationSettings */
     { 494, 215, 39, 2, 0, 8, 72, 0, 0 }, /* FormData append */
     { 72, 215, 39, 1, 0, 8, 77, 0, 0 }, /* FormData delete */
     { 66, 215, 39, 1, 0, 8, 74, 0, 0 }, /* FormData get */
-    { 1174, 215, 39, 1, 0, 8, 75, 0, 0 }, /* FormData getAll */
+    { 1177, 215, 39, 1, 0, 8, 75, 0, 0 }, /* FormData getAll */
     { 75, 215, 39, 1, 0, 8, 76, 0, 0 }, /* FormData has */
-    { 1175, 215, 39, 2, 0, 8, 73, 0, 0 }, /* FormData set */
+    { 1178, 215, 39, 2, 0, 8, 73, 0, 0 }, /* FormData set */
     { 73, 215, 39, 0, 0, 8, 78, 0, 0 }, /* FormData entries */
     { 74, 215, 39, 1, 0, 8, 81, 0, 0 }, /* FormData forEach */
     { 76, 215, 39, 0, 0, 8, 79, 0, 0 }, /* FormData keys */
     { 77, 215, 39, 0, 0, 8, 80, 0, 0 }, /* FormData values */
     { 49, 216, 11, 0, 0, 10, 111, 0, 0 }, /* HTMLCollection length */
     { 59, 216, 39, 1, 0, 10, 112, 0, 0 }, /* HTMLCollection item */
-    { 1176, 216, 39, 1, 0, 10, 113, 0, 0 }, /* HTMLCollection namedItem */
-    { 1176, 217, 39, 1, 0, 10, 113, 0, 0 }, /* HTMLFormControlsCollection namedItem */
+    { 1179, 216, 39, 1, 0, 10, 113, 0, 0 }, /* HTMLCollection namedItem */
+    { 1179, 217, 39, 1, 0, 10, 113, 0, 0 }, /* HTMLFormControlsCollection namedItem */
     { 49, 218, 27, 0, 0, 10, 111, 0, 0 }, /* HTMLOptionsCollection length */
     { 49, 219, 11, 0, 0, 14, 26, 0, 0 }, /* History length */
-    { 1177, 219, 27, 0, 0, 14, 27, 0, 0 }, /* History scrollRestoration */
+    { 1180, 219, 27, 0, 0, 14, 27, 0, 0 }, /* History scrollRestoration */
     { 132, 219, 11, 0, 0, 14, 28, 0, 0 }, /* History state */
-    { 1178, 219, 39, 0, 0, 14, 29, 0, 0 }, /* History back */
-    { 1179, 219, 39, 0, 0, 14, 30, 0, 0 }, /* History forward */
-    { 1180, 219, 39, 0, 0, 14, 31, 0, 0 }, /* History go */
-    { 1181, 219, 39, 2, 0, 14, 32, 0, 0 }, /* History pushState */
-    { 1182, 219, 39, 2, 0, 14, 33, 0, 0 }, /* History replaceState */
-    { 1183, 220, 11, 0, 1, 7, 6, 514, 0 }, /* IdleDeadline didTimeout */
-    { 1184, 220, 39, 0, 0, 7, 7, 0, 0 }, /* IdleDeadline timeRemaining */
+    { 1181, 219, 39, 0, 0, 14, 29, 0, 0 }, /* History back */
+    { 1182, 219, 39, 0, 0, 14, 30, 0, 0 }, /* History forward */
+    { 1183, 219, 39, 0, 0, 14, 31, 0, 0 }, /* History go */
+    { 1184, 219, 39, 2, 0, 14, 32, 0, 0 }, /* History pushState */
+    { 1185, 219, 39, 2, 0, 14, 33, 0, 0 }, /* History replaceState */
+    { 1186, 220, 11, 0, 1, 7, 7, 514, 0 }, /* IdleDeadline didTimeout */
+    { 1187, 220, 39, 0, 0, 7, 8, 0, 0 }, /* IdleDeadline timeRemaining */
     { 44, 221, 1049, 0, 0, 10, 150, 0, 0 }, /* own(Location) href */
     { 128, 221, 1033, 0, 0, 10, 151, 0, 0 }, /* own(Location) origin */
-    { 1185, 221, 1049, 0, 0, 10, 152, 0, 0 }, /* own(Location) protocol */
+    { 1188, 221, 1049, 0, 0, 10, 152, 0, 0 }, /* own(Location) protocol */
     { 521, 221, 1049, 0, 0, 10, 153, 0, 0 }, /* own(Location) host */
-    { 1186, 221, 1049, 0, 0, 10, 154, 0, 0 }, /* own(Location) hostname */
-    { 1187, 221, 1049, 0, 0, 10, 155, 0, 0 }, /* own(Location) port */
-    { 1188, 221, 1049, 0, 0, 10, 156, 0, 0 }, /* own(Location) pathname */
+    { 1189, 221, 1049, 0, 0, 10, 154, 0, 0 }, /* own(Location) hostname */
+    { 1190, 221, 1049, 0, 0, 10, 155, 0, 0 }, /* own(Location) port */
+    { 1191, 221, 1049, 0, 0, 10, 156, 0, 0 }, /* own(Location) pathname */
     { 280, 221, 1049, 0, 0, 10, 157, 0, 0 }, /* own(Location) search */
-    { 1189, 221, 1049, 0, 0, 10, 158, 0, 0 }, /* own(Location) hash */
-    { 738, 221, 1057, 1, 0, 10, 159, 0, 0 }, /* own(Location) assign */
-    { 1190, 221, 1057, 0, 0, 10, 160, 0, 0 }, /* own(Location) reload */
+    { 1192, 221, 1049, 0, 0, 10, 158, 0, 0 }, /* own(Location) hash */
+    { 741, 221, 1057, 1, 0, 10, 159, 0, 0 }, /* own(Location) assign */
+    { 1193, 221, 1057, 0, 0, 10, 160, 0, 0 }, /* own(Location) reload */
     { 90, 221, 1057, 1, 0, 10, 161, 0, 0 }, /* own(Location) replace */
     { 92, 221, 1057, 0, 0, 10, 162, 0, 0 }, /* own(Location) toString */
     { 49, 222, 11, 0, 0, 1, 20, 0, 0 }, /* MediaList length */
-    { 1191, 222, 27, 0, 0, 1, 22, 0, 0 }, /* MediaList mediaText */
-    { 1192, 222, 39, 1, 0, 1, 23, 0, 0 }, /* MediaList appendMedium */
-    { 1193, 222, 39, 1, 0, 1, 24, 0, 0 }, /* MediaList deleteMedium */
+    { 1194, 222, 27, 0, 0, 1, 22, 0, 0 }, /* MediaList mediaText */
+    { 1195, 222, 39, 1, 0, 1, 23, 0, 0 }, /* MediaList appendMedium */
+    { 1196, 222, 39, 1, 0, 1, 24, 0, 0 }, /* MediaList deleteMedium */
     { 59, 222, 39, 1, 0, 1, 21, 0, 0 }, /* MediaList item */
     { 92, 222, 39, 0, 0, 1, 25, 0, 0 }, /* MediaList toString */
-    { 49, 224, 11, 0, 1, 12, 50, 1284, 0 }, /* MimeTypeArray length */
-    { 59, 224, 39, 1, 0, 12, 48, 0, 0 }, /* MimeTypeArray item */
-    { 1176, 224, 39, 1, 0, 12, 48, 0, 0 }, /* MimeTypeArray namedItem */
-    { 1194, 225, 39, 0, 0, 11, 4, 0, 0 }, /* MutationObserver disconnect */
-    { 1195, 225, 39, 1, 0, 11, 3, 0, 0 }, /* MutationObserver observe */
-    { 1196, 225, 39, 0, 0, 11, 5, 0, 0 }, /* MutationObserver takeRecords */
+    { 2, 223, 11, 0, 1, 12, 59, 773, 0 }, /* MimeType type */
+    { 1197, 223, 11, 0, 1, 12, 60, 773, 0 }, /* MimeType suffixes */
+    { 1198, 223, 11, 0, 1, 12, 61, 773, 0 }, /* MimeType description */
+    { 1199, 223, 11, 0, 1, 12, 62, 257, 0 }, /* MimeType enabledPlugin */
+    { 49, 224, 11, 0, 1, 12, 54, 1284, 0 }, /* MimeTypeArray length */
+    { 59, 224, 39, 1, 0, 12, 52, 0, 0 }, /* MimeTypeArray item */
+    { 1179, 224, 39, 1, 0, 12, 52, 0, 0 }, /* MimeTypeArray namedItem */
+    { 1200, 225, 39, 0, 0, 11, 4, 0, 0 }, /* MutationObserver disconnect */
+    { 1201, 225, 39, 1, 0, 11, 3, 0, 0 }, /* MutationObserver observe */
+    { 1202, 225, 39, 0, 0, 11, 5, 0, 0 }, /* MutationObserver takeRecords */
     { 2, 226, 11, 0, 1, 11, 6, 773, 0 }, /* MutationRecord type */
     { 103, 226, 11, 0, 1, 11, 7, 18433, 0 }, /* MutationRecord target */
-    { 1197, 226, 11, 0, 1, 11, 8, 62465, 0 }, /* MutationRecord addedNodes */
-    { 1198, 226, 11, 0, 1, 11, 9, 62465, 0 }, /* MutationRecord removedNodes */
+    { 1203, 226, 11, 0, 1, 11, 8, 62465, 0 }, /* MutationRecord addedNodes */
+    { 1204, 226, 11, 0, 1, 11, 9, 62465, 0 }, /* MutationRecord removedNodes */
     { 202, 226, 11, 0, 1, 11, 10, 18433, 0 }, /* MutationRecord previousSibling */
     { 203, 226, 11, 0, 1, 11, 11, 18433, 0 }, /* MutationRecord nextSibling */
-    { 1199, 226, 11, 0, 1, 11, 12, 1025, 0 }, /* MutationRecord attributeName */
-    { 1200, 226, 11, 0, 1, 11, 13, 1025, 0 }, /* MutationRecord attributeNamespace */
+    { 1205, 226, 11, 0, 1, 11, 12, 1025, 0 }, /* MutationRecord attributeName */
+    { 1206, 226, 11, 0, 1, 11, 13, 1025, 0 }, /* MutationRecord attributeNamespace */
     { 135, 226, 11, 0, 1, 11, 14, 1025, 0 }, /* MutationRecord oldValue */
-    { 1201, 227, 11, 0, 0, 10, 176, 0, 0 }, /* Navigator maxTouchPoints */
-    { 1202, 227, 11, 0, 0, 10, 178, 0, 0 }, /* Navigator doNotTrack */
-    { 1203, 227, 11, 0, 0, 10, 177, 0, 0 }, /* Navigator hardwareConcurrency */
-    { 1204, 227, 11, 0, 0, 10, 173, 0, 0 }, /* Navigator cookieEnabled */
-    { 1205, 227, 11, 0, 0, 10, 172, 0, 0 }, /* Navigator appCodeName */
-    { 1206, 227, 11, 0, 0, 10, 171, 0, 0 }, /* Navigator appName */
-    { 1207, 227, 11, 0, 0, 12, 31, 0, 0 }, /* Navigator appVersion */
-    { 1208, 227, 11, 0, 0, 10, 166, 0, 0 }, /* Navigator platform */
-    { 1209, 227, 11, 0, 0, 10, 169, 0, 0 }, /* Navigator product */
-    { 1210, 227, 11, 0, 0, 10, 170, 0, 0 }, /* Navigator productSub */
-    { 1211, 227, 11, 0, 0, 10, 163, 0, 0 }, /* Navigator userAgent */
-    { 1212, 227, 11, 0, 0, 10, 167, 0, 0 }, /* Navigator vendor */
-    { 1213, 227, 11, 0, 0, 10, 168, 0, 0 }, /* Navigator vendorSub */
-    { 1214, 227, 11, 0, 0, 10, 164, 0, 0 }, /* Navigator language */
-    { 1215, 227, 523, 0, 0, 10, 165, 0, 0 }, /* Navigator languages */
-    { 1216, 227, 11, 0, 0, 10, 174, 0, 0 }, /* Navigator onLine */
-    { 1217, 227, 523, 0, 0, 12, 32, 0, 0 }, /* Navigator plugins */
-    { 1218, 227, 523, 0, 0, 12, 33, 0, 0 }, /* Navigator mimeTypes */
-    { 1219, 227, 11, 0, 0, 10, 175, 0, 0 }, /* Navigator pdfViewerEnabled */
-    { 1220, 227, 39, 0, 0, 12, 34, 0, 0 }, /* Navigator javaEnabled */
+    { 1207, 227, 11, 0, 0, 10, 176, 0, 0 }, /* Navigator maxTouchPoints */
+    { 1208, 227, 11, 0, 0, 10, 178, 0, 0 }, /* Navigator doNotTrack */
+    { 1209, 227, 11, 0, 0, 10, 177, 0, 0 }, /* Navigator hardwareConcurrency */
+    { 1210, 227, 11, 0, 0, 10, 173, 0, 0 }, /* Navigator cookieEnabled */
+    { 1211, 227, 11, 0, 0, 10, 172, 0, 0 }, /* Navigator appCodeName */
+    { 1212, 227, 11, 0, 0, 10, 171, 0, 0 }, /* Navigator appName */
+    { 1213, 227, 11, 0, 0, 12, 35, 0, 0 }, /* Navigator appVersion */
+    { 1214, 227, 11, 0, 0, 10, 166, 0, 0 }, /* Navigator platform */
+    { 1215, 227, 11, 0, 0, 10, 169, 0, 0 }, /* Navigator product */
+    { 1216, 227, 11, 0, 0, 10, 170, 0, 0 }, /* Navigator productSub */
+    { 1217, 227, 11, 0, 0, 10, 163, 0, 0 }, /* Navigator userAgent */
+    { 1218, 227, 11, 0, 0, 10, 167, 0, 0 }, /* Navigator vendor */
+    { 1219, 227, 11, 0, 0, 10, 168, 0, 0 }, /* Navigator vendorSub */
+    { 1220, 227, 11, 0, 0, 10, 164, 0, 0 }, /* Navigator language */
+    { 1221, 227, 523, 0, 0, 10, 165, 0, 0 }, /* Navigator languages */
+    { 1222, 227, 11, 0, 0, 10, 174, 0, 0 }, /* Navigator onLine */
+    { 1223, 227, 523, 0, 0, 12, 36, 0, 0 }, /* Navigator plugins */
+    { 1224, 227, 523, 0, 0, 12, 37, 0, 0 }, /* Navigator mimeTypes */
+    { 1225, 227, 11, 0, 0, 10, 175, 0, 0 }, /* Navigator pdfViewerEnabled */
+    { 1226, 227, 39, 0, 0, 12, 38, 0, 0 }, /* Navigator javaEnabled */
     { 73, 228, 39, 0, 3, 0, 0, 73, 0 }, /* NodeList entries */
     { 76, 228, 39, 0, 3, 0, 0, 76, 0 }, /* NodeList keys */
     { 77, 228, 39, 0, 3, 0, 0, 77, 0 }, /* NodeList values */
     { 74, 228, 39, 1, 3, 0, 0, 74, 0 }, /* NodeList forEach */
     { 49, 228, 11, 0, 0, 10, 111, 0, 0 }, /* NodeList length */
     { 59, 228, 39, 1, 0, 10, 112, 0, 0 }, /* NodeList item */
-    { 1221, 229, 39, 0, 0, 13, 4, 0, 0 }, /* PermissionsPolicy allowedFeatures */
-    { 1222, 229, 39, 1, 0, 13, 5, 0, 0 }, /* PermissionsPolicy allowsFeature */
-    { 1223, 229, 39, 0, 0, 13, 6, 0, 0 }, /* PermissionsPolicy features */
-    { 1224, 229, 39, 1, 0, 13, 7, 0, 0 }, /* PermissionsPolicy getAllowlistForFeature */
-    { 49, 231, 11, 0, 1, 12, 47, 1284, 0 }, /* PluginArray length */
-    { 59, 231, 39, 1, 0, 12, 48, 0, 0 }, /* PluginArray item */
-    { 1176, 231, 39, 1, 0, 12, 48, 0, 0 }, /* PluginArray namedItem */
-    { 1225, 231, 39, 0, 0, 12, 49, 0, 0 }, /* PluginArray refresh */
+    { 1227, 229, 39, 0, 0, 13, 4, 0, 0 }, /* PermissionsPolicy allowedFeatures */
+    { 1228, 229, 39, 1, 0, 13, 5, 0, 0 }, /* PermissionsPolicy allowsFeature */
+    { 1229, 229, 39, 0, 0, 13, 6, 0, 0 }, /* PermissionsPolicy features */
+    { 1230, 229, 39, 1, 0, 13, 7, 0, 0 }, /* PermissionsPolicy getAllowlistForFeature */
+    { 19, 230, 11, 0, 1, 12, 55, 773, 0 }, /* Plugin name */
+    { 1231, 230, 11, 0, 1, 12, 56, 773, 0 }, /* Plugin filename */
+    { 1198, 230, 11, 0, 1, 12, 57, 773, 0 }, /* Plugin description */
+    { 49, 230, 11, 0, 1, 12, 58, 1284, 0 }, /* Plugin length */
+    { 59, 230, 39, 1, 0, 12, 52, 0, 0 }, /* Plugin item */
+    { 1179, 230, 39, 1, 0, 12, 52, 0, 0 }, /* Plugin namedItem */
+    { 49, 231, 11, 0, 1, 12, 51, 1284, 0 }, /* PluginArray length */
+    { 59, 231, 39, 1, 0, 12, 52, 0, 0 }, /* PluginArray item */
+    { 1179, 231, 39, 1, 0, 12, 52, 0, 0 }, /* PluginArray namedItem */
+    { 1232, 231, 39, 0, 0, 12, 53, 0, 0 }, /* PluginArray refresh */
     { 49, 232, 11, 0, 0, 14, 34, 0, 0 }, /* Storage length */
     { 71, 232, 39, 0, 0, 14, 39, 0, 0 }, /* Storage clear */
-    { 1226, 232, 39, 1, 0, 14, 36, 0, 0 }, /* Storage getItem */
+    { 1233, 232, 39, 1, 0, 14, 36, 0, 0 }, /* Storage getItem */
     { 134, 232, 39, 1, 0, 14, 35, 0, 0 }, /* Storage key */
-    { 1227, 232, 39, 1, 0, 14, 38, 0, 0 }, /* Storage removeItem */
-    { 1228, 232, 39, 2, 0, 14, 37, 0, 0 }, /* Storage setItem */
+    { 1234, 232, 39, 1, 0, 14, 38, 0, 0 }, /* Storage removeItem */
+    { 1235, 232, 39, 2, 0, 14, 37, 0, 0 }, /* Storage setItem */
     { 2, 233, 11, 0, 0, 1, 4, 0, 0 }, /* StyleSheet type */
     { 44, 233, 11, 0, 0, 1, 5, 0, 0 }, /* StyleSheet href */
-    { 1229, 233, 11, 0, 0, 1, 6, 0, 0 }, /* StyleSheet ownerNode */
+    { 1236, 233, 11, 0, 0, 1, 6, 0, 0 }, /* StyleSheet ownerNode */
     { 5, 233, 11, 0, 0, 1, 7, 0, 0 }, /* StyleSheet parentStyleSheet */
     { 245, 233, 11, 0, 0, 1, 8, 0, 0 }, /* StyleSheet title */
     { 40, 233, 27, 0, 0, 1, 9, 0, 0 }, /* StyleSheet media */
     { 696, 233, 27, 0, 0, 1, 10, 0, 0 }, /* StyleSheet disabled */
-    { 1230, 234, 11, 0, 0, 1, 12, 0, 0 }, /* CSSStyleSheet ownerRule */
+    { 1237, 234, 11, 0, 0, 1, 12, 0, 0 }, /* CSSStyleSheet ownerRule */
     { 34, 234, 11, 0, 0, 1, 13, 0, 0 }, /* CSSStyleSheet cssRules */
-    { 1231, 234, 11, 0, 0, 1, 13, 0, 0 }, /* CSSStyleSheet rules */
-    { 1232, 234, 39, 0, 0, 1, 16, 0, 0 }, /* CSSStyleSheet addRule */
+    { 1238, 234, 11, 0, 0, 1, 13, 0, 0 }, /* CSSStyleSheet rules */
+    { 1239, 234, 39, 0, 0, 1, 16, 0, 0 }, /* CSSStyleSheet addRule */
     { 35, 234, 39, 1, 0, 1, 15, 0, 0 }, /* CSSStyleSheet deleteRule */
     { 36, 234, 39, 1, 0, 1, 14, 0, 0 }, /* CSSStyleSheet insertRule */
-    { 1233, 234, 39, 0, 0, 1, 17, 0, 0 }, /* CSSStyleSheet removeRule */
+    { 1240, 234, 39, 0, 0, 1, 17, 0, 0 }, /* CSSStyleSheet removeRule */
     { 90, 234, 295, 1, 0, 1, 18, 0, 0 }, /* CSSStyleSheet replace */
-    { 1234, 234, 39, 1, 0, 1, 19, 0, 0 }, /* CSSStyleSheet replaceSync */
+    { 1241, 234, 39, 1, 0, 1, 19, 0, 0 }, /* CSSStyleSheet replaceSync */
     { 49, 235, 11, 0, 0, 1, 20, 0, 0 }, /* StyleSheetList length */
     { 59, 235, 39, 1, 0, 1, 21, 0, 0 }, /* StyleSheetList item */
-    { 1235, 236, 11, 0, 0, 8, 60, 0, 0 }, /* ValidityState valueMissing */
-    { 1236, 236, 11, 0, 0, 8, 61, 0, 0 }, /* ValidityState typeMismatch */
-    { 1237, 236, 11, 0, 0, 8, 62, 0, 0 }, /* ValidityState patternMismatch */
-    { 1238, 236, 11, 0, 0, 8, 63, 0, 0 }, /* ValidityState tooLong */
-    { 1239, 236, 11, 0, 0, 8, 64, 0, 0 }, /* ValidityState tooShort */
-    { 1240, 236, 11, 0, 0, 8, 65, 0, 0 }, /* ValidityState rangeUnderflow */
-    { 1241, 236, 11, 0, 0, 8, 66, 0, 0 }, /* ValidityState rangeOverflow */
-    { 1242, 236, 11, 0, 0, 8, 67, 0, 0 }, /* ValidityState stepMismatch */
-    { 1243, 236, 11, 0, 0, 8, 68, 0, 0 }, /* ValidityState badInput */
-    { 1244, 236, 11, 0, 0, 8, 69, 0, 0 }, /* ValidityState customError */
-    { 1245, 236, 11, 0, 0, 8, 70, 0, 0 }, /* ValidityState valid */
+    { 1242, 236, 11, 0, 0, 8, 60, 0, 0 }, /* ValidityState valueMissing */
+    { 1243, 236, 11, 0, 0, 8, 61, 0, 0 }, /* ValidityState typeMismatch */
+    { 1244, 236, 11, 0, 0, 8, 62, 0, 0 }, /* ValidityState patternMismatch */
+    { 1245, 236, 11, 0, 0, 8, 63, 0, 0 }, /* ValidityState tooLong */
+    { 1246, 236, 11, 0, 0, 8, 64, 0, 0 }, /* ValidityState tooShort */
+    { 1247, 236, 11, 0, 0, 8, 65, 0, 0 }, /* ValidityState rangeUnderflow */
+    { 1248, 236, 11, 0, 0, 8, 66, 0, 0 }, /* ValidityState rangeOverflow */
+    { 1249, 236, 11, 0, 0, 8, 67, 0, 0 }, /* ValidityState stepMismatch */
+    { 1250, 236, 11, 0, 0, 8, 68, 0, 0 }, /* ValidityState badInput */
+    { 1251, 236, 11, 0, 0, 8, 69, 0, 0 }, /* ValidityState customError */
+    { 1252, 236, 11, 0, 0, 8, 70, 0, 0 }, /* ValidityState valid */
 };
-const uint32_t IDL_NROWS = 2016;
+const uint32_t IDL_NROWS = 2030;
 /* the rows an init dictionary gives, each interface's in the order Web IDL reads them */
 const uint16_t IDL_INITS[] = {
     1,
@@ -2051,460 +2065,462 @@ const uint16_t IDL_INITS[] = {
     246, 249, 244, 248, 247, 245,
     269,
     361, 364, 362, 363, 367, 366,
-    1411, 1416, 1417, 1410, 1414, 1413, 1420, 1415, 1412,
-    1421, 1422,
-    1426, 1427, 1432,
-    1911,
-    1932,
-    1940, 1944, 1945, 1943, 1946, 1942, 1941, 1939, 1938,
-    1977, 0
+    1415, 1420, 1421, 1414, 1418, 1417, 1424, 1419, 1416,
+    1425, 1426,
+    1430, 1431, 1436,
+    1915,
+    1938, 1939, 1937, 1936,
+    1940,
+    1948, 1952, 1953, 1951, 1954, 1950, 1949, 1947, 1946,
+    1987, 1986, 1988, 1985,
+    1991, 0
 };
 /* an interface: its name, the one above, the last below, its members' rows (its prototype's, its instances'
    own, its interface object's: the first, how many), its constructor's length, unit and case, its tag, its
    unscopables, its iterator, its flags, the unit of its objects' properties, its dictionary's rows */
 const idl_iface IDL_IFACES[237] = {
     { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
-    { 1088, 0, 1, 1, 1, 0, 0, 2, 0, 0, 0, 0, 1088, 0, 0, 0, 0, 0, 1 }, /* 1: BarProp */
-    { 1067, 0, 26, 2, 17, 0, 0, 19, 13, 0, 0, 0, 1067, 0, 0, 0, 0, 1, 0 }, /* 2: CSSRule */
-    { 1084, 2, 3, 32, 11, 0, 0, 43, 0, 0, 0, 0, 1084, 0, 0, 0, 0, 1, 0 }, /* 3: CSSCounterStyleRule */
-    { 1083, 2, 4, 43, 1, 0, 0, 44, 0, 0, 0, 0, 1083, 0, 0, 0, 0, 1, 0 }, /* 4: CSSFontFaceRule */
-    { 1082, 2, 5, 44, 1, 0, 0, 45, 0, 0, 0, 0, 1082, 0, 0, 0, 0, 1, 0 }, /* 5: CSSFontFeatureValuesRule */
-    { 1081, 2, 6, 45, 4, 0, 0, 49, 0, 0, 0, 0, 1081, 0, 0, 0, 0, 1, 0 }, /* 6: CSSFontPaletteValuesRule */
-    { 1080, 2, 15, 49, 3, 0, 0, 52, 0, 0, 0, 0, 1080, 0, 0, 0, 0, 1, 0 }, /* 7: CSSGroupingRule */
-    { 1086, 7, 11, 52, 1, 0, 0, 53, 0, 0, 0, 0, 1086, 0, 0, 0, 0, 1, 0 }, /* 8: CSSConditionRule */
-    { 1085, 8, 9, 53, 2, 0, 0, 55, 0, 0, 0, 0, 1085, 0, 0, 0, 0, 1, 0 }, /* 9: CSSContainerRule */
-    { 1073, 8, 10, 55, 1, 0, 0, 56, 0, 0, 0, 0, 1073, 0, 0, 0, 0, 1, 0 }, /* 10: CSSMediaRule */
-    { 1060, 8, 11, 56, 0, 0, 0, 56, 0, 0, 0, 0, 1060, 0, 0, 0, 0, 1, 0 }, /* 11: CSSSupportsRule */
-    { 1076, 7, 12, 56, 1, 0, 0, 57, 0, 0, 0, 0, 1076, 0, 0, 0, 0, 1, 0 }, /* 12: CSSLayerBlockRule */
-    { 1070, 7, 13, 57, 2, 0, 0, 59, 0, 0, 0, 0, 1070, 0, 0, 0, 0, 1, 0 }, /* 13: CSSPageRule */
-    { 1065, 7, 14, 59, 2, 0, 0, 61, 0, 0, 0, 0, 1065, 0, 0, 0, 0, 1, 0 }, /* 14: CSSScopeRule */
-    { 1064, 7, 15, 61, 0, 0, 0, 61, 0, 0, 0, 0, 1064, 0, 0, 0, 0, 1, 0 }, /* 15: CSSStartingStyleRule */
-    { 1079, 2, 16, 61, 5, 0, 0, 66, 0, 0, 0, 0, 1079, 0, 0, 0, 0, 1, 0 }, /* 16: CSSImportRule */
-    { 1078, 2, 17, 66, 2, 0, 0, 68, 0, 0, 0, 0, 1078, 0, 0, 0, 0, 1, 0 }, /* 17: CSSKeyframeRule */
-    { 1077, 2, 18, 68, 6, 0, 0, 74, 0, 0, 0, 0, 1077, 0, 65535, 0, 1, 1, 0 }, /* 18: CSSKeyframesRule */
-    { 1075, 2, 19, 74, 1, 0, 0, 75, 0, 0, 0, 0, 1075, 0, 0, 0, 0, 1, 0 }, /* 19: CSSLayerStatementRule */
-    { 1074, 2, 20, 75, 2, 0, 0, 77, 0, 0, 0, 0, 1074, 0, 0, 0, 0, 1, 0 }, /* 20: CSSMarginRule */
-    { 1072, 2, 21, 77, 2, 0, 0, 79, 0, 0, 0, 0, 1072, 0, 0, 0, 0, 1, 0 }, /* 21: CSSNamespaceRule */
-    { 1071, 2, 22, 79, 1, 0, 0, 80, 0, 0, 0, 0, 1071, 0, 0, 0, 0, 1, 0 }, /* 22: CSSNestedDeclarations */
-    { 1069, 2, 23, 80, 2, 0, 0, 82, 0, 0, 0, 0, 1069, 0, 0, 0, 0, 1, 0 }, /* 23: CSSPositionTryRule */
-    { 1068, 2, 24, 82, 4, 0, 0, 86, 0, 0, 0, 0, 1068, 0, 0, 0, 0, 1, 0 }, /* 24: CSSPropertyRule */
-    { 1062, 2, 25, 86, 5, 0, 0, 91, 0, 0, 0, 0, 1062, 0, 0, 0, 0, 1, 0 }, /* 25: CSSStyleRule */
-    { 1059, 2, 26, 91, 2, 0, 0, 93, 0, 0, 0, 0, 1059, 0, 0, 0, 0, 1, 0 }, /* 26: CSSViewTransitionRule */
-    { 1066, 0, 27, 93, 2, 0, 0, 95, 0, 0, 0, 0, 1066, 0, 65535, 0, 1, 1, 0 }, /* 27: CSSRuleList */
-    { 1063, 0, 28, 95, 9, 0, 0, 104, 0, 0, 0, 0, 1063, 0, 65535, 0, 1, 1, 0 }, /* 28: CSSStyleDeclaration */
-    { 1056, 0, 29, 104, 4, 0, 0, 108, 0, 0, 0, 0, 1056, 0, 0, 4, 0, 1, 0 }, /* 29: CustomElementRegistry */
-    { 1054, 0, 30, 108, 9, 0, 0, 117, 0, 0, 0, 0, 1054, 0, 116, 0, 0, 1, 0 }, /* 30: CustomStateSet */
-    { 1052, 0, 31, 117, 2, 0, 0, 119, 0, 0, 0, 0, 1052, 0, 65535, 0, 10, 1, 0 }, /* 31: DOMRectList */
-    { 1051, 0, 33, 119, 9, 0, 0, 128, 0, 0, 0, 0, 1051, 0, 0, 4, 0, 1, 4 }, /* 32: DOMRectReadOnly */
-    { 1053, 32, 33, 128, 4, 0, 0, 132, 0, 0, 0, 0, 1053, 0, 0, 4, 0, 5, 4 }, /* 33: DOMRect */
-    { 1050, 0, 34, 132, 0, 0, 0, 132, 0, 0, 0, 0, 1050, 0, 0, 0, 266, 9, 0 }, /* 34: DOMStringMap */
-    { 1049, 0, 35, 132, 13, 0, 0, 145, 0, 0, 0, 0, 1049, 0, 65535, 0, 10, 9, 0 }, /* 35: DOMTokenList */
-    { 1044, 0, 36, 145, 10, 0, 0, 155, 0, 0, 0, 0, 1044, 0, 0, 0, 0, 9, 0 }, /* 36: ElementInternals */
-    { 1043, 0, 52, 155, 18, 173, 1, 174, 4, 1, 10, 73, 1043, 0, 0, 4, 0, 9, 6 }, /* 37: Event */
-    { 1087, 37, 38, 178, 1, 173, 1, 179, 0, 0, 0, 0, 1087, 0, 0, 0, 0, 15, 0 }, /* 38: BeforeUnloadEvent */
-    { 1055, 37, 39, 179, 1, 173, 1, 180, 0, 1, 10, 73, 1055, 0, 0, 4, 0, 15, 1 }, /* 39: CustomEvent */
-    { 1038, 37, 40, 180, 1, 173, 1, 181, 0, 1, 0, 0, 1038, 0, 0, 4, 0, 16, 1 }, /* 40: FontFaceSetLoadEvent */
-    { 1036, 37, 41, 181, 1, 173, 1, 182, 0, 2, 10, 73, 1036, 0, 0, 4, 0, 17, 1 }, /* 41: FormDataEvent */
-    { 960, 37, 42, 182, 2, 173, 1, 184, 0, 1, 10, 73, 960, 0, 0, 4, 0, 18, 2 }, /* 42: HashChangeEvent */
-    { 951, 37, 43, 184, 5, 173, 1, 189, 0, 1, 10, 73, 951, 0, 0, 4, 0, 20, 4 }, /* 43: MessageEvent */
-    { 938, 37, 44, 189, 2, 173, 1, 191, 0, 1, 10, 73, 938, 0, 0, 4, 0, 24, 2 }, /* 44: PopStateEvent */
-    { 862, 37, 45, 191, 5, 173, 1, 196, 0, 1, 10, 73, 862, 0, 0, 4, 0, 26, 5 }, /* 45: StorageEvent */
-    { 859, 37, 46, 196, 1, 173, 1, 197, 0, 1, 10, 73, 859, 0, 0, 4, 0, 31, 1 }, /* 46: SubmitEvent */
-    { 857, 37, 52, 197, 3, 173, 1, 200, 0, 1, 10, 73, 857, 0, 0, 4, 0, 32, 2 }, /* 47: UIEvent */
-    { 1040, 47, 48, 200, 1, 173, 1, 201, 0, 1, 10, 73, 1040, 0, 0, 4, 0, 34, 1 }, /* 48: FocusEvent */
-    { 957, 47, 49, 201, 3, 173, 1, 204, 0, 1, 10, 73, 957, 0, 0, 4, 0, 35, 3 }, /* 49: InputEvent */
-    { 956, 47, 50, 204, 16, 173, 1, 220, 4, 1, 10, 73, 956, 0, 0, 4, 0, 38, 11 }, /* 50: KeyboardEvent */
-    { 948, 47, 52, 224, 20, 173, 1, 244, 0, 1, 10, 73, 948, 0, 0, 4, 0, 49, 13 }, /* 51: MouseEvent */
-    { 939, 51, 52, 244, 6, 173, 1, 250, 0, 1, 10, 73, 939, 0, 0, 4, 0, 62, 6 }, /* 52: PointerEvent */
-    { 1042, 0, 212, 250, 3, 0, 0, 253, 0, 0, 0, 0, 1042, 0, 0, 4, 0, 68, 0 }, /* 53: EventTarget */
-    { 1039, 53, 54, 253, 16, 0, 0, 269, 0, 0, 0, 0, 1039, 0, 268, 0, 0, 68, 0 }, /* 54: FontFaceSet */
-    { 952, 53, 55, 269, 5, 0, 0, 274, 0, 0, 0, 0, 952, 0, 0, 0, 0, 68, 1 }, /* 55: MediaQueryList */
-    { 944, 53, 208, 274, 39, 0, 0, 313, 18, 0, 0, 0, 944, 0, 0, 0, 0, 69, 0 }, /* 56: Node */
-    { 1058, 56, 59, 331, 8, 0, 0, 339, 0, 0, 0, 0, 1058, 1246, 0, 0, 0, 69, 0 }, /* 57: CharacterData */
-    { 1057, 57, 58, 339, 0, 0, 0, 339, 0, 0, 0, 0, 1057, 0, 0, 4, 0, 69, 0 }, /* 58: Comment */
-    { 858, 57, 59, 339, 1, 0, 0, 340, 0, 0, 0, 0, 858, 0, 0, 4, 0, 69, 0 }, /* 59: Text */
-    { 1048, 56, 61, 340, 170, 510, 1, 511, 0, 0, 0, 0, 1048, 1247, 0, 4, 0, 69, 6 }, /* 60: Document */
-    { 1019, 60, 61, 511, 0, 510, 1, 511, 0, 0, 0, 0, 1019, 0, 0, 0, 0, 75, 0 }, /* 61: HTMLDocument */
-    { 1047, 56, 63, 511, 10, 0, 0, 521, 0, 0, 0, 0, 1047, 1247, 0, 4, 0, 75, 0 }, /* 62: DocumentFragment */
-    { 864, 62, 63, 521, 12, 0, 0, 533, 0, 0, 0, 0, 864, 0, 0, 0, 0, 75, 0 }, /* 63: ShadowRoot */
-    { 1046, 56, 64, 533, 0, 0, 0, 533, 0, 0, 0, 0, 1046, 0, 0, 0, 0, 75, 0 }, /* 64: DocumentType */
-    { 1045, 56, 208, 533, 104, 0, 0, 637, 0, 0, 0, 0, 1045, 1248, 0, 0, 0, 75, 0 }, /* 65: Element */
-    { 1018, 65, 136, 637, 121, 0, 0, 758, 0, 0, 2, 11, 1018, 0, 0, 8, 0, 75, 0 }, /* 66: HTMLElement */
-    { 1035, 66, 67, 758, 4, 0, 0, 762, 0, 0, 2, 11, 1035, 0, 0, 8, 0, 75, 0 }, /* 67: HTMLAnchorElement */
-    { 1034, 66, 68, 762, 3, 0, 0, 765, 0, 0, 2, 11, 1034, 0, 0, 8, 0, 75, 0 }, /* 68: HTMLAreaElement */
-    { 1032, 66, 69, 765, 0, 0, 0, 765, 0, 0, 2, 11, 1032, 0, 0, 8, 0, 75, 0 }, /* 69: HTMLBRElement */
-    { 1031, 66, 70, 765, 1, 0, 0, 766, 0, 0, 2, 11, 1031, 0, 0, 8, 0, 75, 0 }, /* 70: HTMLBaseElement */
-    { 1030, 66, 71, 766, 24, 0, 0, 790, 0, 0, 2, 11, 1030, 0, 0, 8, 0, 75, 0 }, /* 71: HTMLBodyElement */
-    { 1029, 66, 72, 790, 10, 0, 0, 800, 0, 0, 2, 11, 1029, 0, 0, 8, 0, 75, 0 }, /* 72: HTMLButtonElement */
-    { 1028, 66, 73, 800, 0, 0, 0, 800, 0, 0, 2, 11, 1028, 0, 0, 8, 0, 75, 0 }, /* 73: HTMLCanvasElement */
-    { 1026, 66, 74, 800, 0, 0, 0, 800, 0, 0, 2, 11, 1026, 0, 0, 8, 0, 75, 0 }, /* 74: HTMLDListElement */
-    { 1025, 66, 75, 800, 1, 0, 0, 801, 0, 0, 2, 11, 1025, 0, 0, 8, 0, 75, 0 }, /* 75: HTMLDataElement */
-    { 1024, 66, 76, 801, 1, 0, 0, 802, 0, 0, 2, 11, 1024, 0, 0, 8, 0, 75, 0 }, /* 76: HTMLDataListElement */
-    { 1023, 66, 77, 802, 1, 0, 0, 803, 0, 0, 2, 11, 1023, 0, 0, 8, 0, 75, 0 }, /* 77: HTMLDetailsElement */
-    { 1022, 66, 78, 803, 0, 0, 0, 803, 0, 0, 2, 11, 1022, 0, 0, 8, 0, 75, 0 }, /* 78: HTMLDialogElement */
-    { 1021, 66, 79, 803, 0, 0, 0, 803, 0, 0, 2, 11, 1021, 0, 0, 8, 0, 75, 0 }, /* 79: HTMLDirectoryElement */
-    { 1020, 66, 80, 803, 1, 0, 0, 804, 0, 0, 2, 11, 1020, 0, 0, 8, 0, 75, 0 }, /* 80: HTMLDivElement */
-    { 1017, 66, 81, 804, 4, 0, 0, 808, 0, 0, 2, 11, 1017, 0, 0, 8, 0, 75, 0 }, /* 81: HTMLEmbedElement */
-    { 1016, 66, 82, 808, 10, 0, 0, 818, 0, 0, 2, 11, 1016, 0, 0, 8, 0, 75, 0 }, /* 82: HTMLFieldSetElement */
-    { 1015, 66, 83, 818, 0, 0, 0, 818, 0, 0, 2, 11, 1015, 0, 0, 8, 0, 75, 0 }, /* 83: HTMLFontElement */
-    { 1013, 66, 84, 818, 11, 0, 0, 829, 0, 0, 2, 11, 1013, 0, 65535, 8, 259, 75, 0 }, /* 84: HTMLFormElement */
-    { 1012, 66, 85, 829, 2, 0, 0, 831, 0, 0, 2, 11, 1012, 0, 0, 8, 0, 75, 0 }, /* 85: HTMLFrameElement */
-    { 1011, 66, 86, 831, 25, 0, 0, 856, 0, 0, 2, 11, 1011, 0, 0, 8, 0, 75, 0 }, /* 86: HTMLFrameSetElement */
-    { 1010, 66, 87, 856, 1, 0, 0, 857, 0, 0, 2, 11, 1010, 0, 0, 8, 0, 75, 0 }, /* 87: HTMLHRElement */
-    { 1009, 66, 88, 857, 0, 0, 0, 857, 0, 0, 2, 11, 1009, 0, 0, 8, 0, 75, 0 }, /* 88: HTMLHeadElement */
-    { 1008, 66, 89, 857, 1, 0, 0, 858, 0, 0, 2, 11, 1008, 0, 0, 8, 0, 75, 0 }, /* 89: HTMLHeadingElement */
-    { 1007, 66, 90, 858, 0, 0, 0, 858, 0, 0, 2, 11, 1007, 0, 0, 8, 0, 75, 0 }, /* 90: HTMLHtmlElement */
-    { 1006, 66, 91, 858, 6, 0, 0, 864, 0, 0, 2, 11, 1006, 0, 0, 8, 0, 75, 0 }, /* 91: HTMLIFrameElement */
-    { 1005, 66, 92, 864, 4, 0, 0, 868, 0, 0, 2, 11, 1005, 0, 0, 8, 0, 75, 0 }, /* 92: HTMLImageElement */
-    { 1004, 66, 93, 868, 21, 0, 0, 889, 0, 0, 2, 11, 1004, 0, 0, 8, 0, 75, 0 }, /* 93: HTMLInputElement */
-    { 1003, 66, 94, 889, 2, 0, 0, 891, 0, 0, 2, 11, 1003, 0, 0, 8, 0, 75, 0 }, /* 94: HTMLLIElement */
-    { 1002, 66, 95, 891, 1, 0, 0, 892, 0, 0, 2, 11, 1002, 0, 0, 8, 0, 75, 0 }, /* 95: HTMLLabelElement */
-    { 1001, 66, 96, 892, 1, 0, 0, 893, 0, 0, 2, 11, 1001, 0, 0, 8, 0, 75, 0 }, /* 96: HTMLLegendElement */
-    { 1000, 66, 97, 893, 6, 0, 0, 899, 0, 0, 2, 11, 1000, 0, 0, 8, 0, 75, 0 }, /* 97: HTMLLinkElement */
-    { 999, 66, 98, 899, 1, 0, 0, 900, 0, 0, 2, 11, 999, 0, 0, 8, 0, 75, 0 }, /* 98: HTMLMapElement */
-    { 998, 66, 99, 900, 0, 0, 0, 900, 0, 0, 2, 11, 998, 0, 0, 8, 0, 75, 0 }, /* 99: HTMLMarqueeElement */
-    { 997, 66, 102, 900, 10, 0, 0, 910, 9, 0, 0, 0, 997, 0, 0, 0, 0, 75, 0 }, /* 100: HTMLMediaElement */
-    { 1033, 100, 101, 919, 0, 0, 0, 919, 0, 0, 2, 11, 1033, 0, 0, 8, 0, 75, 0 }, /* 101: HTMLAudioElement */
-    { 961, 100, 102, 919, 0, 0, 0, 919, 0, 0, 2, 11, 961, 0, 0, 8, 0, 75, 0 }, /* 102: HTMLVideoElement */
-    { 996, 66, 103, 919, 0, 0, 0, 919, 0, 0, 2, 11, 996, 0, 0, 8, 0, 75, 0 }, /* 103: HTMLMenuElement */
-    { 995, 66, 104, 919, 2, 0, 0, 921, 0, 0, 2, 11, 995, 0, 0, 8, 0, 75, 0 }, /* 104: HTMLMetaElement */
-    { 994, 66, 105, 921, 1, 0, 0, 922, 0, 0, 2, 11, 994, 0, 0, 8, 0, 75, 0 }, /* 105: HTMLMeterElement */
-    { 993, 66, 106, 922, 0, 0, 0, 922, 0, 0, 2, 11, 993, 0, 0, 8, 0, 75, 0 }, /* 106: HTMLModElement */
-    { 992, 66, 107, 922, 2, 0, 0, 924, 0, 0, 2, 11, 992, 0, 0, 8, 0, 75, 0 }, /* 107: HTMLOListElement */
-    { 991, 66, 108, 924, 9, 0, 0, 933, 0, 0, 2, 11, 991, 0, 0, 8, 0, 75, 0 }, /* 108: HTMLObjectElement */
-    { 990, 66, 109, 933, 1, 0, 0, 934, 0, 0, 2, 11, 990, 0, 0, 8, 0, 75, 0 }, /* 109: HTMLOptGroupElement */
-    { 989, 66, 110, 934, 3, 0, 0, 937, 0, 0, 2, 11, 989, 0, 0, 8, 0, 75, 0 }, /* 110: HTMLOptionElement */
-    { 987, 66, 111, 937, 10, 0, 0, 947, 0, 0, 2, 11, 987, 0, 0, 8, 0, 75, 0 }, /* 111: HTMLOutputElement */
-    { 986, 66, 112, 947, 1, 0, 0, 948, 0, 0, 2, 11, 986, 0, 0, 8, 0, 75, 0 }, /* 112: HTMLParagraphElement */
-    { 985, 66, 113, 948, 3, 0, 0, 951, 0, 0, 2, 11, 985, 0, 0, 8, 0, 75, 0 }, /* 113: HTMLParamElement */
-    { 984, 66, 114, 951, 0, 0, 0, 951, 0, 0, 2, 11, 984, 0, 0, 8, 0, 75, 0 }, /* 114: HTMLPictureElement */
-    { 983, 66, 115, 951, 0, 0, 0, 951, 0, 0, 2, 11, 983, 0, 0, 8, 0, 75, 0 }, /* 115: HTMLPreElement */
-    { 982, 66, 116, 951, 2, 0, 0, 953, 0, 0, 2, 11, 982, 0, 0, 8, 0, 75, 0 }, /* 116: HTMLProgressElement */
-    { 981, 66, 117, 953, 0, 0, 0, 953, 0, 0, 2, 11, 981, 0, 0, 8, 0, 75, 0 }, /* 117: HTMLQuoteElement */
-    { 980, 66, 118, 953, 8, 0, 0, 961, 0, 0, 2, 11, 980, 0, 0, 8, 0, 75, 0 }, /* 118: HTMLScriptElement */
-    { 979, 66, 119, 961, 12, 0, 0, 973, 0, 0, 2, 11, 979, 0, 0, 8, 0, 75, 0 }, /* 119: HTMLSelectElement */
-    { 978, 66, 120, 973, 4, 0, 0, 977, 0, 0, 2, 11, 978, 0, 0, 8, 0, 75, 0 }, /* 120: HTMLSlotElement */
-    { 977, 66, 121, 977, 3, 0, 0, 980, 0, 0, 2, 11, 977, 0, 0, 8, 0, 75, 0 }, /* 121: HTMLSourceElement */
-    { 976, 66, 122, 980, 0, 0, 0, 980, 0, 0, 2, 11, 976, 0, 0, 8, 0, 75, 0 }, /* 122: HTMLSpanElement */
-    { 975, 66, 123, 980, 4, 0, 0, 984, 0, 0, 2, 11, 975, 0, 0, 8, 0, 75, 0 }, /* 123: HTMLStyleElement */
-    { 974, 66, 124, 984, 1, 0, 0, 985, 0, 0, 2, 11, 974, 0, 0, 8, 0, 75, 0 }, /* 124: HTMLTableCaptionElement */
-    { 973, 66, 125, 985, 4, 0, 0, 989, 0, 0, 2, 11, 973, 0, 0, 8, 0, 75, 0 }, /* 125: HTMLTableCellElement */
-    { 972, 66, 126, 989, 1, 0, 0, 990, 0, 0, 2, 11, 972, 0, 0, 8, 0, 75, 0 }, /* 126: HTMLTableColElement */
-    { 971, 66, 127, 990, 3, 0, 0, 993, 0, 0, 2, 11, 971, 0, 0, 8, 0, 75, 0 }, /* 127: HTMLTableElement */
-    { 970, 66, 128, 993, 2, 0, 0, 995, 0, 0, 2, 11, 970, 0, 0, 8, 0, 75, 0 }, /* 128: HTMLTableRowElement */
-    { 969, 66, 129, 995, 2, 0, 0, 997, 0, 0, 2, 11, 969, 0, 0, 8, 0, 75, 0 }, /* 129: HTMLTableSectionElement */
-    { 968, 66, 130, 997, 1, 0, 0, 998, 0, 0, 2, 11, 968, 0, 0, 8, 0, 75, 0 }, /* 130: HTMLTemplateElement */
-    { 967, 66, 131, 998, 17, 0, 0, 1015, 0, 0, 2, 11, 967, 0, 0, 8, 0, 75, 0 }, /* 131: HTMLTextAreaElement */
-    { 966, 66, 132, 1015, 0, 0, 0, 1015, 0, 0, 2, 11, 966, 0, 0, 8, 0, 75, 0 }, /* 132: HTMLTimeElement */
-    { 965, 66, 133, 1015, 0, 0, 0, 1015, 0, 0, 2, 11, 965, 0, 0, 8, 0, 75, 0 }, /* 133: HTMLTitleElement */
-    { 964, 66, 134, 1015, 5, 0, 0, 1020, 4, 0, 2, 11, 964, 0, 0, 8, 0, 75, 0 }, /* 134: HTMLTrackElement */
-    { 963, 66, 135, 1024, 1, 0, 0, 1025, 0, 0, 2, 11, 963, 0, 0, 8, 0, 75, 0 }, /* 135: HTMLUListElement */
-    { 962, 66, 136, 1025, 0, 0, 0, 1025, 0, 0, 0, 0, 962, 0, 0, 0, 0, 75, 0 }, /* 136: HTMLUnknownElement */
-    { 954, 65, 137, 1025, 108, 0, 0, 1133, 0, 0, 0, 0, 954, 0, 0, 0, 0, 75, 0 }, /* 137: MathMLElement */
-    { 927, 65, 208, 1133, 108, 0, 0, 1241, 0, 0, 0, 0, 927, 0, 0, 0, 0, 75, 0 }, /* 138: SVGElement */
-    { 933, 138, 143, 1241, 0, 0, 0, 1241, 0, 0, 0, 0, 933, 0, 0, 0, 0, 75, 0 }, /* 139: SVGAnimationElement */
-    { 936, 139, 140, 1241, 0, 0, 0, 1241, 0, 0, 0, 0, 936, 0, 0, 0, 0, 75, 0 }, /* 140: SVGAnimateElement */
-    { 935, 139, 141, 1241, 0, 0, 0, 1241, 0, 0, 0, 0, 935, 0, 0, 0, 0, 75, 0 }, /* 141: SVGAnimateMotionElement */
-    { 934, 139, 142, 1241, 0, 0, 0, 1241, 0, 0, 0, 0, 934, 0, 0, 0, 0, 75, 0 }, /* 142: SVGAnimateTransformElement */
-    { 879, 139, 143, 1241, 0, 0, 0, 1241, 0, 0, 0, 0, 879, 0, 0, 0, 0, 75, 0 }, /* 143: SVGSetElement */
-    { 931, 138, 144, 1241, 0, 0, 0, 1241, 0, 0, 0, 0, 931, 0, 0, 0, 0, 75, 0 }, /* 144: SVGClipPathElement */
-    { 930, 138, 149, 1241, 6, 0, 0, 1247, 6, 0, 0, 0, 930, 0, 0, 0, 0, 75, 0 }, /* 145: SVGComponentTransferFunctionElement */
-    { 915, 145, 146, 1253, 0, 0, 0, 1253, 0, 0, 0, 0, 915, 0, 0, 0, 0, 75, 0 }, /* 146: SVGFEFuncAElement */
-    { 914, 145, 147, 1253, 0, 0, 0, 1253, 0, 0, 0, 0, 914, 0, 0, 0, 0, 75, 0 }, /* 147: SVGFEFuncBElement */
-    { 913, 145, 148, 1253, 0, 0, 0, 1253, 0, 0, 0, 0, 913, 0, 0, 0, 0, 75, 0 }, /* 148: SVGFEFuncGElement */
-    { 912, 145, 149, 1253, 0, 0, 0, 1253, 0, 0, 0, 0, 912, 0, 0, 0, 0, 75, 0 }, /* 149: SVGFEFuncRElement */
-    { 928, 138, 150, 1253, 0, 0, 0, 1253, 0, 0, 0, 0, 928, 0, 0, 0, 0, 75, 0 }, /* 150: SVGDescElement */
-    { 925, 138, 151, 1253, 17, 0, 0, 1270, 17, 0, 0, 0, 925, 0, 0, 0, 0, 75, 0 }, /* 151: SVGFEBlendElement */
-    { 924, 138, 152, 1287, 5, 0, 0, 1292, 5, 0, 0, 0, 924, 0, 0, 0, 0, 75, 0 }, /* 152: SVGFEColorMatrixElement */
-    { 923, 138, 153, 1297, 0, 0, 0, 1297, 0, 0, 0, 0, 923, 0, 0, 0, 0, 75, 0 }, /* 153: SVGFEComponentTransferElement */
-    { 922, 138, 154, 1297, 7, 0, 0, 1304, 7, 0, 0, 0, 922, 0, 0, 0, 0, 75, 0 }, /* 154: SVGFECompositeElement */
-    { 921, 138, 155, 1311, 4, 0, 0, 1315, 4, 0, 0, 0, 921, 0, 0, 0, 0, 75, 0 }, /* 155: SVGFEConvolveMatrixElement */
-    { 920, 138, 156, 1319, 0, 0, 0, 1319, 0, 0, 0, 0, 920, 0, 0, 0, 0, 75, 0 }, /* 156: SVGFEDiffuseLightingElement */
-    { 919, 138, 157, 1319, 5, 0, 0, 1324, 5, 0, 0, 0, 919, 0, 0, 0, 0, 75, 0 }, /* 157: SVGFEDisplacementMapElement */
-    { 918, 138, 158, 1329, 0, 0, 0, 1329, 0, 0, 0, 0, 918, 0, 0, 0, 0, 75, 0 }, /* 158: SVGFEDistantLightElement */
-    { 917, 138, 159, 1329, 0, 0, 0, 1329, 0, 0, 0, 0, 917, 0, 0, 0, 0, 75, 0 }, /* 159: SVGFEDropShadowElement */
-    { 916, 138, 160, 1329, 0, 0, 0, 1329, 0, 0, 0, 0, 916, 0, 0, 0, 0, 75, 0 }, /* 160: SVGFEFloodElement */
-    { 911, 138, 161, 1329, 0, 0, 0, 1329, 0, 0, 0, 0, 911, 0, 0, 0, 0, 75, 0 }, /* 161: SVGFEGaussianBlurElement */
-    { 910, 138, 162, 1329, 0, 0, 0, 1329, 0, 0, 0, 0, 910, 0, 0, 0, 0, 75, 0 }, /* 162: SVGFEImageElement */
-    { 909, 138, 163, 1329, 0, 0, 0, 1329, 0, 0, 0, 0, 909, 0, 0, 0, 0, 75, 0 }, /* 163: SVGFEMergeElement */
-    { 908, 138, 164, 1329, 0, 0, 0, 1329, 0, 0, 0, 0, 908, 0, 0, 0, 0, 75, 0 }, /* 164: SVGFEMergeNodeElement */
-    { 907, 138, 165, 1329, 3, 0, 0, 1332, 3, 0, 0, 0, 907, 0, 0, 0, 0, 75, 0 }, /* 165: SVGFEMorphologyElement */
-    { 906, 138, 166, 1335, 0, 0, 0, 1335, 0, 0, 0, 0, 906, 0, 0, 0, 0, 75, 0 }, /* 166: SVGFEOffsetElement */
-    { 905, 138, 167, 1335, 0, 0, 0, 1335, 0, 0, 0, 0, 905, 0, 0, 0, 0, 75, 0 }, /* 167: SVGFEPointLightElement */
-    { 904, 138, 168, 1335, 0, 0, 0, 1335, 0, 0, 0, 0, 904, 0, 0, 0, 0, 75, 0 }, /* 168: SVGFESpecularLightingElement */
-    { 903, 138, 169, 1335, 0, 0, 0, 1335, 0, 0, 0, 0, 903, 0, 0, 0, 0, 75, 0 }, /* 169: SVGFESpotLightElement */
-    { 902, 138, 170, 1335, 0, 0, 0, 1335, 0, 0, 0, 0, 902, 0, 0, 0, 0, 75, 0 }, /* 170: SVGFETileElement */
-    { 901, 138, 171, 1335, 6, 0, 0, 1341, 6, 0, 0, 0, 901, 0, 0, 0, 0, 75, 0 }, /* 171: SVGFETurbulenceElement */
-    { 900, 138, 172, 1347, 0, 0, 0, 1347, 0, 0, 0, 0, 900, 0, 0, 0, 0, 75, 0 }, /* 172: SVGFilterElement */
-    { 896, 138, 175, 1347, 4, 0, 0, 1351, 4, 0, 0, 0, 896, 0, 0, 0, 0, 75, 0 }, /* 173: SVGGradientElement */
-    { 892, 173, 174, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 892, 0, 0, 0, 0, 75, 0 }, /* 174: SVGLinearGradientElement */
-    { 883, 173, 175, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 883, 0, 0, 0, 0, 75, 0 }, /* 175: SVGRadialGradientElement */
-    { 895, 138, 198, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 895, 0, 0, 0, 0, 75, 0 }, /* 176: SVGGraphicsElement */
-    { 937, 176, 177, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 937, 0, 0, 0, 0, 75, 0 }, /* 177: SVGAElement */
-    { 929, 176, 178, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 929, 0, 0, 0, 0, 75, 0 }, /* 178: SVGDefsElement */
-    { 899, 176, 179, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 899, 0, 0, 0, 0, 75, 0 }, /* 179: SVGForeignObjectElement */
-    { 898, 176, 180, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 898, 0, 0, 0, 0, 75, 0 }, /* 180: SVGGElement */
-    { 897, 176, 188, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 897, 0, 0, 0, 0, 75, 0 }, /* 181: SVGGeometryElement */
-    { 932, 181, 182, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 932, 0, 0, 0, 0, 75, 0 }, /* 182: SVGCircleElement */
-    { 926, 181, 183, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 926, 0, 0, 0, 0, 75, 0 }, /* 183: SVGEllipseElement */
-    { 893, 181, 184, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 893, 0, 0, 0, 0, 75, 0 }, /* 184: SVGLineElement */
-    { 887, 181, 185, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 887, 0, 0, 0, 0, 75, 0 }, /* 185: SVGPathElement */
-    { 885, 181, 186, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 885, 0, 0, 0, 0, 75, 0 }, /* 186: SVGPolygonElement */
-    { 884, 181, 187, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 884, 0, 0, 0, 0, 75, 0 }, /* 187: SVGPolylineElement */
-    { 882, 181, 188, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 882, 0, 0, 0, 0, 75, 0 }, /* 188: SVGRectElement */
-    { 894, 176, 189, 1355, 0, 0, 0, 1355, 0, 0, 0, 0, 894, 0, 0, 0, 0, 75, 0 }, /* 189: SVGImageElement */
-    { 881, 176, 190, 1355, 3, 0, 0, 1358, 3, 0, 0, 0, 881, 0, 0, 0, 0, 75, 0 }, /* 190: SVGSVGElement */
-    { 876, 176, 191, 1361, 0, 0, 0, 1361, 0, 0, 0, 0, 876, 0, 0, 0, 0, 75, 0 }, /* 191: SVGSwitchElement */
-    { 875, 176, 192, 1361, 0, 0, 0, 1361, 0, 0, 0, 0, 875, 0, 0, 0, 0, 75, 0 }, /* 192: SVGSymbolElement */
-    { 873, 176, 197, 1361, 3, 0, 0, 1364, 3, 0, 0, 0, 873, 0, 0, 0, 0, 75, 0 }, /* 193: SVGTextContentElement */
-    { 871, 193, 194, 1367, 9, 0, 0, 1376, 9, 0, 0, 0, 871, 0, 0, 0, 0, 75, 0 }, /* 194: SVGTextPathElement */
-    { 870, 193, 197, 1385, 0, 0, 0, 1385, 0, 0, 0, 0, 870, 0, 0, 0, 0, 75, 0 }, /* 195: SVGTextPositioningElement */
-    { 874, 195, 196, 1385, 0, 0, 0, 1385, 0, 0, 0, 0, 874, 0, 0, 0, 0, 75, 0 }, /* 196: SVGTSpanElement */
-    { 872, 195, 197, 1385, 0, 0, 0, 1385, 0, 0, 0, 0, 872, 0, 0, 0, 0, 75, 0 }, /* 197: SVGTextElement */
-    { 868, 176, 198, 1385, 0, 0, 0, 1385, 0, 0, 0, 0, 868, 0, 0, 0, 0, 75, 0 }, /* 198: SVGUseElement */
-    { 891, 138, 199, 1385, 0, 0, 0, 1385, 0, 0, 0, 0, 891, 0, 0, 0, 0, 75, 0 }, /* 199: SVGMPathElement */
-    { 890, 138, 200, 1385, 6, 0, 0, 1391, 6, 0, 0, 0, 890, 0, 0, 0, 0, 75, 0 }, /* 200: SVGMarkerElement */
-    { 889, 138, 201, 1397, 0, 0, 0, 1397, 0, 0, 0, 0, 889, 0, 0, 0, 0, 75, 0 }, /* 201: SVGMaskElement */
-    { 888, 138, 202, 1397, 0, 0, 0, 1397, 0, 0, 0, 0, 888, 0, 0, 0, 0, 75, 0 }, /* 202: SVGMetadataElement */
-    { 886, 138, 203, 1397, 0, 0, 0, 1397, 0, 0, 0, 0, 886, 0, 0, 0, 0, 75, 0 }, /* 203: SVGPatternElement */
-    { 880, 138, 204, 1397, 2, 0, 0, 1399, 0, 0, 0, 0, 880, 0, 0, 0, 0, 75, 0 }, /* 204: SVGScriptElement */
-    { 878, 138, 205, 1399, 0, 0, 0, 1399, 0, 0, 0, 0, 878, 0, 0, 0, 0, 75, 0 }, /* 205: SVGStopElement */
-    { 877, 138, 206, 1399, 5, 0, 0, 1404, 0, 0, 0, 0, 877, 0, 0, 0, 0, 75, 0 }, /* 206: SVGStyleElement */
-    { 869, 138, 207, 1404, 0, 0, 0, 1404, 0, 0, 0, 0, 869, 0, 0, 0, 0, 75, 0 }, /* 207: SVGTitleElement */
-    { 867, 138, 208, 1404, 3, 0, 0, 1407, 3, 0, 0, 0, 867, 0, 0, 0, 0, 75, 0 }, /* 208: SVGViewElement */
-    { 866, 53, 209, 1410, 11, 0, 0, 1421, 0, 0, 0, 0, 866, 0, 0, 0, 0, 75, 9 }, /* 209: Screen */
-    { 865, 53, 210, 1421, 5, 0, 0, 1426, 0, 0, 0, 0, 865, 0, 0, 0, 0, 84, 2 }, /* 210: ScreenOrientation */
-    { 855, 53, 211, 1426, 10, 0, 0, 1436, 0, 0, 0, 0, 855, 0, 0, 0, 0, 86, 3 }, /* 211: VisualViewport */
-    { 854, 53, 212, 1436, 2, 1438, 429, 1867, 2, 0, 0, 0, 854, 0, 0, 0, 5, 89, 0 }, /* 212: Window */
-    { 1041, 0, 213, 1869, 2, 0, 0, 1871, 0, 0, 0, 0, 1041, 0, 0, 0, 0, 89, 0 }, /* 213: External */
-    { 1249, 0, 214, 1871, 17, 0, 0, 1888, 0, 2, 0, 0, 1249, 0, 0, 4, 0, 89, 0 }, /* 214: FontFace */
-    { 1037, 0, 215, 1888, 10, 0, 0, 1898, 0, 0, 8, 71, 1037, 0, 1894, 4, 0, 89, 0 }, /* 215: FormData */
-    { 1027, 0, 218, 1898, 3, 0, 0, 1901, 0, 0, 0, 0, 1027, 0, 65535, 0, 10, 89, 0 }, /* 216: HTMLCollection */
-    { 1014, 216, 217, 1901, 1, 0, 0, 1902, 0, 0, 0, 0, 1014, 0, 65535, 0, 10, 89, 0 }, /* 217: HTMLFormControlsCollection */
-    { 988, 216, 218, 1902, 1, 0, 0, 1903, 0, 0, 0, 0, 988, 0, 65535, 0, 10, 89, 0 }, /* 218: HTMLOptionsCollection */
-    { 959, 0, 219, 1903, 8, 0, 0, 1911, 0, 0, 0, 0, 959, 0, 0, 0, 0, 89, 0 }, /* 219: History */
-    { 958, 0, 220, 1911, 2, 0, 0, 1913, 0, 0, 0, 0, 958, 0, 0, 0, 0, 89, 1 }, /* 220: IdleDeadline */
-    { 955, 0, 221, 1913, 0, 1913, 13, 1926, 0, 0, 0, 0, 955, 0, 0, 0, 0, 90, 0 }, /* 221: Location */
-    { 953, 0, 222, 1926, 6, 0, 0, 1932, 0, 0, 0, 0, 953, 0, 65535, 0, 1, 90, 0 }, /* 222: MediaList */
-    { 950, 0, 223, 1932, 0, 0, 0, 1932, 0, 0, 0, 0, 950, 0, 0, 0, 0, 90, 0 }, /* 223: MimeType */
-    { 949, 0, 224, 1932, 3, 0, 0, 1935, 0, 0, 0, 0, 949, 0, 65535, 0, 0, 90, 1 }, /* 224: MimeTypeArray */
-    { 947, 0, 225, 1935, 3, 0, 0, 1938, 0, 1, 11, 2, 947, 0, 0, 4, 0, 91, 0 }, /* 225: MutationObserver */
-    { 946, 0, 226, 1938, 9, 0, 0, 1947, 0, 0, 0, 0, 946, 0, 0, 0, 0, 91, 9 }, /* 226: MutationRecord */
-    { 945, 0, 227, 1947, 20, 0, 0, 1967, 0, 0, 0, 0, 945, 0, 0, 0, 0, 100, 0 }, /* 227: Navigator */
-    { 943, 0, 228, 1967, 6, 0, 0, 1973, 0, 0, 0, 0, 943, 0, 65535, 0, 10, 100, 0 }, /* 228: NodeList */
-    { 942, 0, 229, 1973, 4, 0, 0, 1977, 0, 0, 0, 0, 942, 0, 0, 0, 0, 100, 0 }, /* 229: PermissionsPolicy */
-    { 941, 0, 230, 1977, 0, 0, 0, 1977, 0, 0, 0, 0, 941, 0, 0, 0, 0, 100, 0 }, /* 230: Plugin */
-    { 940, 0, 231, 1977, 4, 0, 0, 1981, 0, 0, 0, 0, 940, 0, 65535, 0, 0, 100, 1 }, /* 231: PluginArray */
-    { 863, 0, 232, 1981, 6, 0, 0, 1987, 0, 0, 0, 0, 863, 0, 0, 0, 14, 101, 0 }, /* 232: Storage */
-    { 861, 0, 234, 1987, 7, 0, 0, 1994, 0, 0, 0, 0, 861, 0, 0, 0, 0, 101, 0 }, /* 233: StyleSheet */
-    { 1061, 233, 234, 1994, 9, 0, 0, 2003, 0, 0, 1, 11, 1061, 0, 0, 4, 0, 101, 0 }, /* 234: CSSStyleSheet */
-    { 860, 0, 235, 2003, 2, 0, 0, 2005, 0, 0, 0, 0, 860, 0, 65535, 0, 1, 101, 0 }, /* 235: StyleSheetList */
-    { 856, 0, 236, 2005, 11, 0, 0, 2016, 0, 0, 0, 0, 856, 0, 0, 0, 0, 101, 0 }, /* 236: ValidityState */
+    { 1091, 0, 1, 1, 1, 0, 0, 2, 0, 0, 0, 0, 1091, 0, 0, 0, 0, 0, 1 }, /* 1: BarProp */
+    { 1070, 0, 26, 2, 17, 0, 0, 19, 13, 0, 0, 0, 1070, 0, 0, 0, 0, 1, 0 }, /* 2: CSSRule */
+    { 1087, 2, 3, 32, 11, 0, 0, 43, 0, 0, 0, 0, 1087, 0, 0, 0, 0, 1, 0 }, /* 3: CSSCounterStyleRule */
+    { 1086, 2, 4, 43, 1, 0, 0, 44, 0, 0, 0, 0, 1086, 0, 0, 0, 0, 1, 0 }, /* 4: CSSFontFaceRule */
+    { 1085, 2, 5, 44, 1, 0, 0, 45, 0, 0, 0, 0, 1085, 0, 0, 0, 0, 1, 0 }, /* 5: CSSFontFeatureValuesRule */
+    { 1084, 2, 6, 45, 4, 0, 0, 49, 0, 0, 0, 0, 1084, 0, 0, 0, 0, 1, 0 }, /* 6: CSSFontPaletteValuesRule */
+    { 1083, 2, 15, 49, 3, 0, 0, 52, 0, 0, 0, 0, 1083, 0, 0, 0, 0, 1, 0 }, /* 7: CSSGroupingRule */
+    { 1089, 7, 11, 52, 1, 0, 0, 53, 0, 0, 0, 0, 1089, 0, 0, 0, 0, 1, 0 }, /* 8: CSSConditionRule */
+    { 1088, 8, 9, 53, 2, 0, 0, 55, 0, 0, 0, 0, 1088, 0, 0, 0, 0, 1, 0 }, /* 9: CSSContainerRule */
+    { 1076, 8, 10, 55, 1, 0, 0, 56, 0, 0, 0, 0, 1076, 0, 0, 0, 0, 1, 0 }, /* 10: CSSMediaRule */
+    { 1063, 8, 11, 56, 0, 0, 0, 56, 0, 0, 0, 0, 1063, 0, 0, 0, 0, 1, 0 }, /* 11: CSSSupportsRule */
+    { 1079, 7, 12, 56, 1, 0, 0, 57, 0, 0, 0, 0, 1079, 0, 0, 0, 0, 1, 0 }, /* 12: CSSLayerBlockRule */
+    { 1073, 7, 13, 57, 2, 0, 0, 59, 0, 0, 0, 0, 1073, 0, 0, 0, 0, 1, 0 }, /* 13: CSSPageRule */
+    { 1068, 7, 14, 59, 2, 0, 0, 61, 0, 0, 0, 0, 1068, 0, 0, 0, 0, 1, 0 }, /* 14: CSSScopeRule */
+    { 1067, 7, 15, 61, 0, 0, 0, 61, 0, 0, 0, 0, 1067, 0, 0, 0, 0, 1, 0 }, /* 15: CSSStartingStyleRule */
+    { 1082, 2, 16, 61, 5, 0, 0, 66, 0, 0, 0, 0, 1082, 0, 0, 0, 0, 1, 0 }, /* 16: CSSImportRule */
+    { 1081, 2, 17, 66, 2, 0, 0, 68, 0, 0, 0, 0, 1081, 0, 0, 0, 0, 1, 0 }, /* 17: CSSKeyframeRule */
+    { 1080, 2, 18, 68, 6, 0, 0, 74, 0, 0, 0, 0, 1080, 0, 65535, 0, 1, 1, 0 }, /* 18: CSSKeyframesRule */
+    { 1078, 2, 19, 74, 1, 0, 0, 75, 0, 0, 0, 0, 1078, 0, 0, 0, 0, 1, 0 }, /* 19: CSSLayerStatementRule */
+    { 1077, 2, 20, 75, 2, 0, 0, 77, 0, 0, 0, 0, 1077, 0, 0, 0, 0, 1, 0 }, /* 20: CSSMarginRule */
+    { 1075, 2, 21, 77, 2, 0, 0, 79, 0, 0, 0, 0, 1075, 0, 0, 0, 0, 1, 0 }, /* 21: CSSNamespaceRule */
+    { 1074, 2, 22, 79, 1, 0, 0, 80, 0, 0, 0, 0, 1074, 0, 0, 0, 0, 1, 0 }, /* 22: CSSNestedDeclarations */
+    { 1072, 2, 23, 80, 2, 0, 0, 82, 0, 0, 0, 0, 1072, 0, 0, 0, 0, 1, 0 }, /* 23: CSSPositionTryRule */
+    { 1071, 2, 24, 82, 4, 0, 0, 86, 0, 0, 0, 0, 1071, 0, 0, 0, 0, 1, 0 }, /* 24: CSSPropertyRule */
+    { 1065, 2, 25, 86, 5, 0, 0, 91, 0, 0, 0, 0, 1065, 0, 0, 0, 0, 1, 0 }, /* 25: CSSStyleRule */
+    { 1062, 2, 26, 91, 2, 0, 0, 93, 0, 0, 0, 0, 1062, 0, 0, 0, 0, 1, 0 }, /* 26: CSSViewTransitionRule */
+    { 1069, 0, 27, 93, 2, 0, 0, 95, 0, 0, 0, 0, 1069, 0, 65535, 0, 1, 1, 0 }, /* 27: CSSRuleList */
+    { 1066, 0, 28, 95, 9, 0, 0, 104, 0, 0, 0, 0, 1066, 0, 65535, 0, 1, 1, 0 }, /* 28: CSSStyleDeclaration */
+    { 1059, 0, 29, 104, 4, 0, 0, 108, 0, 0, 0, 0, 1059, 0, 0, 4, 0, 1, 0 }, /* 29: CustomElementRegistry */
+    { 1057, 0, 30, 108, 9, 0, 0, 117, 0, 0, 0, 0, 1057, 0, 116, 0, 0, 1, 0 }, /* 30: CustomStateSet */
+    { 1055, 0, 31, 117, 2, 0, 0, 119, 0, 0, 0, 0, 1055, 0, 65535, 0, 10, 1, 0 }, /* 31: DOMRectList */
+    { 1054, 0, 33, 119, 9, 0, 0, 128, 0, 0, 0, 0, 1054, 0, 0, 4, 0, 1, 4 }, /* 32: DOMRectReadOnly */
+    { 1056, 32, 33, 128, 4, 0, 0, 132, 0, 0, 0, 0, 1056, 0, 0, 4, 0, 5, 4 }, /* 33: DOMRect */
+    { 1053, 0, 34, 132, 0, 0, 0, 132, 0, 0, 0, 0, 1053, 0, 0, 0, 266, 9, 0 }, /* 34: DOMStringMap */
+    { 1052, 0, 35, 132, 13, 0, 0, 145, 0, 0, 0, 0, 1052, 0, 65535, 0, 10, 9, 0 }, /* 35: DOMTokenList */
+    { 1047, 0, 36, 145, 10, 0, 0, 155, 0, 0, 0, 0, 1047, 0, 0, 0, 0, 9, 0 }, /* 36: ElementInternals */
+    { 1046, 0, 52, 155, 18, 173, 1, 174, 4, 1, 10, 73, 1046, 0, 0, 4, 0, 9, 6 }, /* 37: Event */
+    { 1090, 37, 38, 178, 1, 173, 1, 179, 0, 0, 0, 0, 1090, 0, 0, 0, 0, 15, 0 }, /* 38: BeforeUnloadEvent */
+    { 1058, 37, 39, 179, 1, 173, 1, 180, 0, 1, 10, 73, 1058, 0, 0, 4, 0, 15, 1 }, /* 39: CustomEvent */
+    { 1041, 37, 40, 180, 1, 173, 1, 181, 0, 1, 4, 24, 1041, 0, 0, 4, 0, 16, 1 }, /* 40: FontFaceSetLoadEvent */
+    { 1039, 37, 41, 181, 1, 173, 1, 182, 0, 2, 10, 73, 1039, 0, 0, 4, 0, 17, 1 }, /* 41: FormDataEvent */
+    { 963, 37, 42, 182, 2, 173, 1, 184, 0, 1, 10, 73, 963, 0, 0, 4, 0, 18, 2 }, /* 42: HashChangeEvent */
+    { 954, 37, 43, 184, 5, 173, 1, 189, 0, 1, 10, 73, 954, 0, 0, 4, 0, 20, 4 }, /* 43: MessageEvent */
+    { 941, 37, 44, 189, 2, 173, 1, 191, 0, 1, 10, 73, 941, 0, 0, 4, 0, 24, 2 }, /* 44: PopStateEvent */
+    { 865, 37, 45, 191, 5, 173, 1, 196, 0, 1, 10, 73, 865, 0, 0, 4, 0, 26, 5 }, /* 45: StorageEvent */
+    { 862, 37, 46, 196, 1, 173, 1, 197, 0, 1, 10, 73, 862, 0, 0, 4, 0, 31, 1 }, /* 46: SubmitEvent */
+    { 860, 37, 52, 197, 3, 173, 1, 200, 0, 1, 10, 73, 860, 0, 0, 4, 0, 32, 2 }, /* 47: UIEvent */
+    { 1043, 47, 48, 200, 1, 173, 1, 201, 0, 1, 10, 73, 1043, 0, 0, 4, 0, 34, 1 }, /* 48: FocusEvent */
+    { 960, 47, 49, 201, 3, 173, 1, 204, 0, 1, 10, 73, 960, 0, 0, 4, 0, 35, 3 }, /* 49: InputEvent */
+    { 959, 47, 50, 204, 16, 173, 1, 220, 4, 1, 10, 73, 959, 0, 0, 4, 0, 38, 11 }, /* 50: KeyboardEvent */
+    { 951, 47, 52, 224, 20, 173, 1, 244, 0, 1, 10, 73, 951, 0, 0, 4, 0, 49, 13 }, /* 51: MouseEvent */
+    { 942, 51, 52, 244, 6, 173, 1, 250, 0, 1, 10, 73, 942, 0, 0, 4, 0, 62, 6 }, /* 52: PointerEvent */
+    { 1045, 0, 212, 250, 3, 0, 0, 253, 0, 0, 0, 0, 1045, 0, 0, 4, 0, 68, 0 }, /* 53: EventTarget */
+    { 1042, 53, 54, 253, 16, 0, 0, 269, 0, 0, 0, 0, 1042, 0, 268, 0, 0, 68, 0 }, /* 54: FontFaceSet */
+    { 955, 53, 55, 269, 5, 0, 0, 274, 0, 0, 0, 0, 955, 0, 0, 0, 0, 68, 1 }, /* 55: MediaQueryList */
+    { 947, 53, 208, 274, 39, 0, 0, 313, 18, 0, 0, 0, 947, 0, 0, 0, 0, 69, 0 }, /* 56: Node */
+    { 1061, 56, 59, 331, 8, 0, 0, 339, 0, 0, 0, 0, 1061, 1253, 0, 0, 0, 69, 0 }, /* 57: CharacterData */
+    { 1060, 57, 58, 339, 0, 0, 0, 339, 0, 0, 0, 0, 1060, 0, 0, 4, 0, 69, 0 }, /* 58: Comment */
+    { 861, 57, 59, 339, 1, 0, 0, 340, 0, 0, 0, 0, 861, 0, 0, 4, 0, 69, 0 }, /* 59: Text */
+    { 1051, 56, 61, 340, 170, 510, 1, 511, 0, 0, 0, 0, 1051, 1254, 0, 4, 0, 69, 6 }, /* 60: Document */
+    { 1022, 60, 61, 511, 0, 510, 1, 511, 0, 0, 0, 0, 1022, 0, 0, 0, 0, 75, 0 }, /* 61: HTMLDocument */
+    { 1050, 56, 63, 511, 10, 0, 0, 521, 0, 0, 0, 0, 1050, 1254, 0, 4, 0, 75, 0 }, /* 62: DocumentFragment */
+    { 867, 62, 63, 521, 12, 0, 0, 533, 0, 0, 0, 0, 867, 0, 0, 0, 0, 75, 0 }, /* 63: ShadowRoot */
+    { 1049, 56, 64, 533, 0, 0, 0, 533, 0, 0, 0, 0, 1049, 0, 0, 0, 0, 75, 0 }, /* 64: DocumentType */
+    { 1048, 56, 208, 533, 104, 0, 0, 637, 0, 0, 0, 0, 1048, 1255, 0, 0, 0, 75, 0 }, /* 65: Element */
+    { 1021, 65, 136, 637, 121, 0, 0, 758, 0, 0, 2, 11, 1021, 0, 0, 8, 0, 75, 0 }, /* 66: HTMLElement */
+    { 1038, 66, 67, 758, 4, 0, 0, 762, 0, 0, 2, 11, 1038, 0, 0, 8, 0, 75, 0 }, /* 67: HTMLAnchorElement */
+    { 1037, 66, 68, 762, 3, 0, 0, 765, 0, 0, 2, 11, 1037, 0, 0, 8, 0, 75, 0 }, /* 68: HTMLAreaElement */
+    { 1035, 66, 69, 765, 0, 0, 0, 765, 0, 0, 2, 11, 1035, 0, 0, 8, 0, 75, 0 }, /* 69: HTMLBRElement */
+    { 1034, 66, 70, 765, 1, 0, 0, 766, 0, 0, 2, 11, 1034, 0, 0, 8, 0, 75, 0 }, /* 70: HTMLBaseElement */
+    { 1033, 66, 71, 766, 24, 0, 0, 790, 0, 0, 2, 11, 1033, 0, 0, 8, 0, 75, 0 }, /* 71: HTMLBodyElement */
+    { 1032, 66, 72, 790, 10, 0, 0, 800, 0, 0, 2, 11, 1032, 0, 0, 8, 0, 75, 0 }, /* 72: HTMLButtonElement */
+    { 1031, 66, 73, 800, 0, 0, 0, 800, 0, 0, 2, 11, 1031, 0, 0, 8, 0, 75, 0 }, /* 73: HTMLCanvasElement */
+    { 1029, 66, 74, 800, 0, 0, 0, 800, 0, 0, 2, 11, 1029, 0, 0, 8, 0, 75, 0 }, /* 74: HTMLDListElement */
+    { 1028, 66, 75, 800, 1, 0, 0, 801, 0, 0, 2, 11, 1028, 0, 0, 8, 0, 75, 0 }, /* 75: HTMLDataElement */
+    { 1027, 66, 76, 801, 1, 0, 0, 802, 0, 0, 2, 11, 1027, 0, 0, 8, 0, 75, 0 }, /* 76: HTMLDataListElement */
+    { 1026, 66, 77, 802, 1, 0, 0, 803, 0, 0, 2, 11, 1026, 0, 0, 8, 0, 75, 0 }, /* 77: HTMLDetailsElement */
+    { 1025, 66, 78, 803, 0, 0, 0, 803, 0, 0, 2, 11, 1025, 0, 0, 8, 0, 75, 0 }, /* 78: HTMLDialogElement */
+    { 1024, 66, 79, 803, 0, 0, 0, 803, 0, 0, 2, 11, 1024, 0, 0, 8, 0, 75, 0 }, /* 79: HTMLDirectoryElement */
+    { 1023, 66, 80, 803, 1, 0, 0, 804, 0, 0, 2, 11, 1023, 0, 0, 8, 0, 75, 0 }, /* 80: HTMLDivElement */
+    { 1020, 66, 81, 804, 4, 0, 0, 808, 0, 0, 2, 11, 1020, 0, 0, 8, 0, 75, 0 }, /* 81: HTMLEmbedElement */
+    { 1019, 66, 82, 808, 10, 0, 0, 818, 0, 0, 2, 11, 1019, 0, 0, 8, 0, 75, 0 }, /* 82: HTMLFieldSetElement */
+    { 1018, 66, 83, 818, 0, 0, 0, 818, 0, 0, 2, 11, 1018, 0, 0, 8, 0, 75, 0 }, /* 83: HTMLFontElement */
+    { 1016, 66, 84, 818, 11, 0, 0, 829, 0, 0, 2, 11, 1016, 0, 65535, 8, 259, 75, 0 }, /* 84: HTMLFormElement */
+    { 1015, 66, 85, 829, 2, 0, 0, 831, 0, 0, 2, 11, 1015, 0, 0, 8, 0, 75, 0 }, /* 85: HTMLFrameElement */
+    { 1014, 66, 86, 831, 25, 0, 0, 856, 0, 0, 2, 11, 1014, 0, 0, 8, 0, 75, 0 }, /* 86: HTMLFrameSetElement */
+    { 1013, 66, 87, 856, 1, 0, 0, 857, 0, 0, 2, 11, 1013, 0, 0, 8, 0, 75, 0 }, /* 87: HTMLHRElement */
+    { 1012, 66, 88, 857, 0, 0, 0, 857, 0, 0, 2, 11, 1012, 0, 0, 8, 0, 75, 0 }, /* 88: HTMLHeadElement */
+    { 1011, 66, 89, 857, 1, 0, 0, 858, 0, 0, 2, 11, 1011, 0, 0, 8, 0, 75, 0 }, /* 89: HTMLHeadingElement */
+    { 1010, 66, 90, 858, 0, 0, 0, 858, 0, 0, 2, 11, 1010, 0, 0, 8, 0, 75, 0 }, /* 90: HTMLHtmlElement */
+    { 1009, 66, 91, 858, 6, 0, 0, 864, 0, 0, 2, 11, 1009, 0, 0, 8, 0, 75, 0 }, /* 91: HTMLIFrameElement */
+    { 1008, 66, 92, 864, 4, 0, 0, 868, 0, 0, 2, 11, 1008, 0, 0, 8, 0, 75, 0 }, /* 92: HTMLImageElement */
+    { 1007, 66, 93, 868, 21, 0, 0, 889, 0, 0, 2, 11, 1007, 0, 0, 8, 0, 75, 0 }, /* 93: HTMLInputElement */
+    { 1006, 66, 94, 889, 2, 0, 0, 891, 0, 0, 2, 11, 1006, 0, 0, 8, 0, 75, 0 }, /* 94: HTMLLIElement */
+    { 1005, 66, 95, 891, 1, 0, 0, 892, 0, 0, 2, 11, 1005, 0, 0, 8, 0, 75, 0 }, /* 95: HTMLLabelElement */
+    { 1004, 66, 96, 892, 1, 0, 0, 893, 0, 0, 2, 11, 1004, 0, 0, 8, 0, 75, 0 }, /* 96: HTMLLegendElement */
+    { 1003, 66, 97, 893, 6, 0, 0, 899, 0, 0, 2, 11, 1003, 0, 0, 8, 0, 75, 0 }, /* 97: HTMLLinkElement */
+    { 1002, 66, 98, 899, 1, 0, 0, 900, 0, 0, 2, 11, 1002, 0, 0, 8, 0, 75, 0 }, /* 98: HTMLMapElement */
+    { 1001, 66, 99, 900, 0, 0, 0, 900, 0, 0, 2, 11, 1001, 0, 0, 8, 0, 75, 0 }, /* 99: HTMLMarqueeElement */
+    { 1000, 66, 102, 900, 10, 0, 0, 910, 9, 0, 0, 0, 1000, 0, 0, 0, 0, 75, 0 }, /* 100: HTMLMediaElement */
+    { 1036, 100, 101, 919, 0, 0, 0, 919, 0, 0, 2, 11, 1036, 0, 0, 8, 0, 75, 0 }, /* 101: HTMLAudioElement */
+    { 964, 100, 102, 919, 0, 0, 0, 919, 0, 0, 2, 11, 964, 0, 0, 8, 0, 75, 0 }, /* 102: HTMLVideoElement */
+    { 999, 66, 103, 919, 0, 0, 0, 919, 0, 0, 2, 11, 999, 0, 0, 8, 0, 75, 0 }, /* 103: HTMLMenuElement */
+    { 998, 66, 104, 919, 2, 0, 0, 921, 0, 0, 2, 11, 998, 0, 0, 8, 0, 75, 0 }, /* 104: HTMLMetaElement */
+    { 997, 66, 105, 921, 1, 0, 0, 922, 0, 0, 2, 11, 997, 0, 0, 8, 0, 75, 0 }, /* 105: HTMLMeterElement */
+    { 996, 66, 106, 922, 0, 0, 0, 922, 0, 0, 2, 11, 996, 0, 0, 8, 0, 75, 0 }, /* 106: HTMLModElement */
+    { 995, 66, 107, 922, 2, 0, 0, 924, 0, 0, 2, 11, 995, 0, 0, 8, 0, 75, 0 }, /* 107: HTMLOListElement */
+    { 994, 66, 108, 924, 9, 0, 0, 933, 0, 0, 2, 11, 994, 0, 0, 8, 0, 75, 0 }, /* 108: HTMLObjectElement */
+    { 993, 66, 109, 933, 1, 0, 0, 934, 0, 0, 2, 11, 993, 0, 0, 8, 0, 75, 0 }, /* 109: HTMLOptGroupElement */
+    { 992, 66, 110, 934, 7, 0, 0, 941, 0, 0, 2, 11, 992, 0, 0, 8, 0, 75, 0 }, /* 110: HTMLOptionElement */
+    { 990, 66, 111, 941, 10, 0, 0, 951, 0, 0, 2, 11, 990, 0, 0, 8, 0, 75, 0 }, /* 111: HTMLOutputElement */
+    { 989, 66, 112, 951, 1, 0, 0, 952, 0, 0, 2, 11, 989, 0, 0, 8, 0, 75, 0 }, /* 112: HTMLParagraphElement */
+    { 988, 66, 113, 952, 3, 0, 0, 955, 0, 0, 2, 11, 988, 0, 0, 8, 0, 75, 0 }, /* 113: HTMLParamElement */
+    { 987, 66, 114, 955, 0, 0, 0, 955, 0, 0, 2, 11, 987, 0, 0, 8, 0, 75, 0 }, /* 114: HTMLPictureElement */
+    { 986, 66, 115, 955, 0, 0, 0, 955, 0, 0, 2, 11, 986, 0, 0, 8, 0, 75, 0 }, /* 115: HTMLPreElement */
+    { 985, 66, 116, 955, 2, 0, 0, 957, 0, 0, 2, 11, 985, 0, 0, 8, 0, 75, 0 }, /* 116: HTMLProgressElement */
+    { 984, 66, 117, 957, 0, 0, 0, 957, 0, 0, 2, 11, 984, 0, 0, 8, 0, 75, 0 }, /* 117: HTMLQuoteElement */
+    { 983, 66, 118, 957, 8, 0, 0, 965, 0, 0, 2, 11, 983, 0, 0, 8, 0, 75, 0 }, /* 118: HTMLScriptElement */
+    { 982, 66, 119, 965, 12, 0, 0, 977, 0, 0, 2, 11, 982, 0, 0, 8, 0, 75, 0 }, /* 119: HTMLSelectElement */
+    { 981, 66, 120, 977, 4, 0, 0, 981, 0, 0, 2, 11, 981, 0, 0, 8, 0, 75, 0 }, /* 120: HTMLSlotElement */
+    { 980, 66, 121, 981, 3, 0, 0, 984, 0, 0, 2, 11, 980, 0, 0, 8, 0, 75, 0 }, /* 121: HTMLSourceElement */
+    { 979, 66, 122, 984, 0, 0, 0, 984, 0, 0, 2, 11, 979, 0, 0, 8, 0, 75, 0 }, /* 122: HTMLSpanElement */
+    { 978, 66, 123, 984, 4, 0, 0, 988, 0, 0, 2, 11, 978, 0, 0, 8, 0, 75, 0 }, /* 123: HTMLStyleElement */
+    { 977, 66, 124, 988, 1, 0, 0, 989, 0, 0, 2, 11, 977, 0, 0, 8, 0, 75, 0 }, /* 124: HTMLTableCaptionElement */
+    { 976, 66, 125, 989, 4, 0, 0, 993, 0, 0, 2, 11, 976, 0, 0, 8, 0, 75, 0 }, /* 125: HTMLTableCellElement */
+    { 975, 66, 126, 993, 1, 0, 0, 994, 0, 0, 2, 11, 975, 0, 0, 8, 0, 75, 0 }, /* 126: HTMLTableColElement */
+    { 974, 66, 127, 994, 3, 0, 0, 997, 0, 0, 2, 11, 974, 0, 0, 8, 0, 75, 0 }, /* 127: HTMLTableElement */
+    { 973, 66, 128, 997, 2, 0, 0, 999, 0, 0, 2, 11, 973, 0, 0, 8, 0, 75, 0 }, /* 128: HTMLTableRowElement */
+    { 972, 66, 129, 999, 2, 0, 0, 1001, 0, 0, 2, 11, 972, 0, 0, 8, 0, 75, 0 }, /* 129: HTMLTableSectionElement */
+    { 971, 66, 130, 1001, 1, 0, 0, 1002, 0, 0, 2, 11, 971, 0, 0, 8, 0, 75, 0 }, /* 130: HTMLTemplateElement */
+    { 970, 66, 131, 1002, 17, 0, 0, 1019, 0, 0, 2, 11, 970, 0, 0, 8, 0, 75, 0 }, /* 131: HTMLTextAreaElement */
+    { 969, 66, 132, 1019, 0, 0, 0, 1019, 0, 0, 2, 11, 969, 0, 0, 8, 0, 75, 0 }, /* 132: HTMLTimeElement */
+    { 968, 66, 133, 1019, 0, 0, 0, 1019, 0, 0, 2, 11, 968, 0, 0, 8, 0, 75, 0 }, /* 133: HTMLTitleElement */
+    { 967, 66, 134, 1019, 5, 0, 0, 1024, 4, 0, 2, 11, 967, 0, 0, 8, 0, 75, 0 }, /* 134: HTMLTrackElement */
+    { 966, 66, 135, 1028, 1, 0, 0, 1029, 0, 0, 2, 11, 966, 0, 0, 8, 0, 75, 0 }, /* 135: HTMLUListElement */
+    { 965, 66, 136, 1029, 0, 0, 0, 1029, 0, 0, 0, 0, 965, 0, 0, 0, 0, 75, 0 }, /* 136: HTMLUnknownElement */
+    { 957, 65, 137, 1029, 108, 0, 0, 1137, 0, 0, 0, 0, 957, 0, 0, 0, 0, 75, 0 }, /* 137: MathMLElement */
+    { 930, 65, 208, 1137, 108, 0, 0, 1245, 0, 0, 0, 0, 930, 0, 0, 0, 0, 75, 0 }, /* 138: SVGElement */
+    { 936, 138, 143, 1245, 0, 0, 0, 1245, 0, 0, 0, 0, 936, 0, 0, 0, 0, 75, 0 }, /* 139: SVGAnimationElement */
+    { 939, 139, 140, 1245, 0, 0, 0, 1245, 0, 0, 0, 0, 939, 0, 0, 0, 0, 75, 0 }, /* 140: SVGAnimateElement */
+    { 938, 139, 141, 1245, 0, 0, 0, 1245, 0, 0, 0, 0, 938, 0, 0, 0, 0, 75, 0 }, /* 141: SVGAnimateMotionElement */
+    { 937, 139, 142, 1245, 0, 0, 0, 1245, 0, 0, 0, 0, 937, 0, 0, 0, 0, 75, 0 }, /* 142: SVGAnimateTransformElement */
+    { 882, 139, 143, 1245, 0, 0, 0, 1245, 0, 0, 0, 0, 882, 0, 0, 0, 0, 75, 0 }, /* 143: SVGSetElement */
+    { 934, 138, 144, 1245, 0, 0, 0, 1245, 0, 0, 0, 0, 934, 0, 0, 0, 0, 75, 0 }, /* 144: SVGClipPathElement */
+    { 933, 138, 149, 1245, 6, 0, 0, 1251, 6, 0, 0, 0, 933, 0, 0, 0, 0, 75, 0 }, /* 145: SVGComponentTransferFunctionElement */
+    { 918, 145, 146, 1257, 0, 0, 0, 1257, 0, 0, 0, 0, 918, 0, 0, 0, 0, 75, 0 }, /* 146: SVGFEFuncAElement */
+    { 917, 145, 147, 1257, 0, 0, 0, 1257, 0, 0, 0, 0, 917, 0, 0, 0, 0, 75, 0 }, /* 147: SVGFEFuncBElement */
+    { 916, 145, 148, 1257, 0, 0, 0, 1257, 0, 0, 0, 0, 916, 0, 0, 0, 0, 75, 0 }, /* 148: SVGFEFuncGElement */
+    { 915, 145, 149, 1257, 0, 0, 0, 1257, 0, 0, 0, 0, 915, 0, 0, 0, 0, 75, 0 }, /* 149: SVGFEFuncRElement */
+    { 931, 138, 150, 1257, 0, 0, 0, 1257, 0, 0, 0, 0, 931, 0, 0, 0, 0, 75, 0 }, /* 150: SVGDescElement */
+    { 928, 138, 151, 1257, 17, 0, 0, 1274, 17, 0, 0, 0, 928, 0, 0, 0, 0, 75, 0 }, /* 151: SVGFEBlendElement */
+    { 927, 138, 152, 1291, 5, 0, 0, 1296, 5, 0, 0, 0, 927, 0, 0, 0, 0, 75, 0 }, /* 152: SVGFEColorMatrixElement */
+    { 926, 138, 153, 1301, 0, 0, 0, 1301, 0, 0, 0, 0, 926, 0, 0, 0, 0, 75, 0 }, /* 153: SVGFEComponentTransferElement */
+    { 925, 138, 154, 1301, 7, 0, 0, 1308, 7, 0, 0, 0, 925, 0, 0, 0, 0, 75, 0 }, /* 154: SVGFECompositeElement */
+    { 924, 138, 155, 1315, 4, 0, 0, 1319, 4, 0, 0, 0, 924, 0, 0, 0, 0, 75, 0 }, /* 155: SVGFEConvolveMatrixElement */
+    { 923, 138, 156, 1323, 0, 0, 0, 1323, 0, 0, 0, 0, 923, 0, 0, 0, 0, 75, 0 }, /* 156: SVGFEDiffuseLightingElement */
+    { 922, 138, 157, 1323, 5, 0, 0, 1328, 5, 0, 0, 0, 922, 0, 0, 0, 0, 75, 0 }, /* 157: SVGFEDisplacementMapElement */
+    { 921, 138, 158, 1333, 0, 0, 0, 1333, 0, 0, 0, 0, 921, 0, 0, 0, 0, 75, 0 }, /* 158: SVGFEDistantLightElement */
+    { 920, 138, 159, 1333, 0, 0, 0, 1333, 0, 0, 0, 0, 920, 0, 0, 0, 0, 75, 0 }, /* 159: SVGFEDropShadowElement */
+    { 919, 138, 160, 1333, 0, 0, 0, 1333, 0, 0, 0, 0, 919, 0, 0, 0, 0, 75, 0 }, /* 160: SVGFEFloodElement */
+    { 914, 138, 161, 1333, 0, 0, 0, 1333, 0, 0, 0, 0, 914, 0, 0, 0, 0, 75, 0 }, /* 161: SVGFEGaussianBlurElement */
+    { 913, 138, 162, 1333, 0, 0, 0, 1333, 0, 0, 0, 0, 913, 0, 0, 0, 0, 75, 0 }, /* 162: SVGFEImageElement */
+    { 912, 138, 163, 1333, 0, 0, 0, 1333, 0, 0, 0, 0, 912, 0, 0, 0, 0, 75, 0 }, /* 163: SVGFEMergeElement */
+    { 911, 138, 164, 1333, 0, 0, 0, 1333, 0, 0, 0, 0, 911, 0, 0, 0, 0, 75, 0 }, /* 164: SVGFEMergeNodeElement */
+    { 910, 138, 165, 1333, 3, 0, 0, 1336, 3, 0, 0, 0, 910, 0, 0, 0, 0, 75, 0 }, /* 165: SVGFEMorphologyElement */
+    { 909, 138, 166, 1339, 0, 0, 0, 1339, 0, 0, 0, 0, 909, 0, 0, 0, 0, 75, 0 }, /* 166: SVGFEOffsetElement */
+    { 908, 138, 167, 1339, 0, 0, 0, 1339, 0, 0, 0, 0, 908, 0, 0, 0, 0, 75, 0 }, /* 167: SVGFEPointLightElement */
+    { 907, 138, 168, 1339, 0, 0, 0, 1339, 0, 0, 0, 0, 907, 0, 0, 0, 0, 75, 0 }, /* 168: SVGFESpecularLightingElement */
+    { 906, 138, 169, 1339, 0, 0, 0, 1339, 0, 0, 0, 0, 906, 0, 0, 0, 0, 75, 0 }, /* 169: SVGFESpotLightElement */
+    { 905, 138, 170, 1339, 0, 0, 0, 1339, 0, 0, 0, 0, 905, 0, 0, 0, 0, 75, 0 }, /* 170: SVGFETileElement */
+    { 904, 138, 171, 1339, 6, 0, 0, 1345, 6, 0, 0, 0, 904, 0, 0, 0, 0, 75, 0 }, /* 171: SVGFETurbulenceElement */
+    { 903, 138, 172, 1351, 0, 0, 0, 1351, 0, 0, 0, 0, 903, 0, 0, 0, 0, 75, 0 }, /* 172: SVGFilterElement */
+    { 899, 138, 175, 1351, 4, 0, 0, 1355, 4, 0, 0, 0, 899, 0, 0, 0, 0, 75, 0 }, /* 173: SVGGradientElement */
+    { 895, 173, 174, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 895, 0, 0, 0, 0, 75, 0 }, /* 174: SVGLinearGradientElement */
+    { 886, 173, 175, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 886, 0, 0, 0, 0, 75, 0 }, /* 175: SVGRadialGradientElement */
+    { 898, 138, 198, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 898, 0, 0, 0, 0, 75, 0 }, /* 176: SVGGraphicsElement */
+    { 940, 176, 177, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 940, 0, 0, 0, 0, 75, 0 }, /* 177: SVGAElement */
+    { 932, 176, 178, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 932, 0, 0, 0, 0, 75, 0 }, /* 178: SVGDefsElement */
+    { 902, 176, 179, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 902, 0, 0, 0, 0, 75, 0 }, /* 179: SVGForeignObjectElement */
+    { 901, 176, 180, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 901, 0, 0, 0, 0, 75, 0 }, /* 180: SVGGElement */
+    { 900, 176, 188, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 900, 0, 0, 0, 0, 75, 0 }, /* 181: SVGGeometryElement */
+    { 935, 181, 182, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 935, 0, 0, 0, 0, 75, 0 }, /* 182: SVGCircleElement */
+    { 929, 181, 183, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 929, 0, 0, 0, 0, 75, 0 }, /* 183: SVGEllipseElement */
+    { 896, 181, 184, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 896, 0, 0, 0, 0, 75, 0 }, /* 184: SVGLineElement */
+    { 890, 181, 185, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 890, 0, 0, 0, 0, 75, 0 }, /* 185: SVGPathElement */
+    { 888, 181, 186, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 888, 0, 0, 0, 0, 75, 0 }, /* 186: SVGPolygonElement */
+    { 887, 181, 187, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 887, 0, 0, 0, 0, 75, 0 }, /* 187: SVGPolylineElement */
+    { 885, 181, 188, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 885, 0, 0, 0, 0, 75, 0 }, /* 188: SVGRectElement */
+    { 897, 176, 189, 1359, 0, 0, 0, 1359, 0, 0, 0, 0, 897, 0, 0, 0, 0, 75, 0 }, /* 189: SVGImageElement */
+    { 884, 176, 190, 1359, 3, 0, 0, 1362, 3, 0, 0, 0, 884, 0, 0, 0, 0, 75, 0 }, /* 190: SVGSVGElement */
+    { 879, 176, 191, 1365, 0, 0, 0, 1365, 0, 0, 0, 0, 879, 0, 0, 0, 0, 75, 0 }, /* 191: SVGSwitchElement */
+    { 878, 176, 192, 1365, 0, 0, 0, 1365, 0, 0, 0, 0, 878, 0, 0, 0, 0, 75, 0 }, /* 192: SVGSymbolElement */
+    { 876, 176, 197, 1365, 3, 0, 0, 1368, 3, 0, 0, 0, 876, 0, 0, 0, 0, 75, 0 }, /* 193: SVGTextContentElement */
+    { 874, 193, 194, 1371, 9, 0, 0, 1380, 9, 0, 0, 0, 874, 0, 0, 0, 0, 75, 0 }, /* 194: SVGTextPathElement */
+    { 873, 193, 197, 1389, 0, 0, 0, 1389, 0, 0, 0, 0, 873, 0, 0, 0, 0, 75, 0 }, /* 195: SVGTextPositioningElement */
+    { 877, 195, 196, 1389, 0, 0, 0, 1389, 0, 0, 0, 0, 877, 0, 0, 0, 0, 75, 0 }, /* 196: SVGTSpanElement */
+    { 875, 195, 197, 1389, 0, 0, 0, 1389, 0, 0, 0, 0, 875, 0, 0, 0, 0, 75, 0 }, /* 197: SVGTextElement */
+    { 871, 176, 198, 1389, 0, 0, 0, 1389, 0, 0, 0, 0, 871, 0, 0, 0, 0, 75, 0 }, /* 198: SVGUseElement */
+    { 894, 138, 199, 1389, 0, 0, 0, 1389, 0, 0, 0, 0, 894, 0, 0, 0, 0, 75, 0 }, /* 199: SVGMPathElement */
+    { 893, 138, 200, 1389, 6, 0, 0, 1395, 6, 0, 0, 0, 893, 0, 0, 0, 0, 75, 0 }, /* 200: SVGMarkerElement */
+    { 892, 138, 201, 1401, 0, 0, 0, 1401, 0, 0, 0, 0, 892, 0, 0, 0, 0, 75, 0 }, /* 201: SVGMaskElement */
+    { 891, 138, 202, 1401, 0, 0, 0, 1401, 0, 0, 0, 0, 891, 0, 0, 0, 0, 75, 0 }, /* 202: SVGMetadataElement */
+    { 889, 138, 203, 1401, 0, 0, 0, 1401, 0, 0, 0, 0, 889, 0, 0, 0, 0, 75, 0 }, /* 203: SVGPatternElement */
+    { 883, 138, 204, 1401, 2, 0, 0, 1403, 0, 0, 0, 0, 883, 0, 0, 0, 0, 75, 0 }, /* 204: SVGScriptElement */
+    { 881, 138, 205, 1403, 0, 0, 0, 1403, 0, 0, 0, 0, 881, 0, 0, 0, 0, 75, 0 }, /* 205: SVGStopElement */
+    { 880, 138, 206, 1403, 5, 0, 0, 1408, 0, 0, 0, 0, 880, 0, 0, 0, 0, 75, 0 }, /* 206: SVGStyleElement */
+    { 872, 138, 207, 1408, 0, 0, 0, 1408, 0, 0, 0, 0, 872, 0, 0, 0, 0, 75, 0 }, /* 207: SVGTitleElement */
+    { 870, 138, 208, 1408, 3, 0, 0, 1411, 3, 0, 0, 0, 870, 0, 0, 0, 0, 75, 0 }, /* 208: SVGViewElement */
+    { 869, 53, 209, 1414, 11, 0, 0, 1425, 0, 0, 0, 0, 869, 0, 0, 0, 0, 75, 9 }, /* 209: Screen */
+    { 868, 53, 210, 1425, 5, 0, 0, 1430, 0, 0, 0, 0, 868, 0, 0, 0, 0, 84, 2 }, /* 210: ScreenOrientation */
+    { 858, 53, 211, 1430, 10, 0, 0, 1440, 0, 0, 0, 0, 858, 0, 0, 0, 0, 86, 3 }, /* 211: VisualViewport */
+    { 857, 53, 212, 1440, 2, 1442, 429, 1871, 2, 0, 0, 0, 857, 0, 0, 0, 5, 89, 0 }, /* 212: Window */
+    { 1044, 0, 213, 1873, 2, 0, 0, 1875, 0, 0, 0, 0, 1044, 0, 0, 0, 0, 89, 0 }, /* 213: External */
+    { 1256, 0, 214, 1875, 17, 0, 0, 1892, 0, 2, 0, 0, 1256, 0, 0, 4, 0, 89, 0 }, /* 214: FontFace */
+    { 1040, 0, 215, 1892, 10, 0, 0, 1902, 0, 0, 8, 71, 1040, 0, 1898, 4, 0, 89, 0 }, /* 215: FormData */
+    { 1030, 0, 218, 1902, 3, 0, 0, 1905, 0, 0, 0, 0, 1030, 0, 65535, 0, 10, 89, 0 }, /* 216: HTMLCollection */
+    { 1017, 216, 217, 1905, 1, 0, 0, 1906, 0, 0, 0, 0, 1017, 0, 65535, 0, 10, 89, 0 }, /* 217: HTMLFormControlsCollection */
+    { 991, 216, 218, 1906, 1, 0, 0, 1907, 0, 0, 0, 0, 991, 0, 65535, 0, 10, 89, 0 }, /* 218: HTMLOptionsCollection */
+    { 962, 0, 219, 1907, 8, 0, 0, 1915, 0, 0, 0, 0, 962, 0, 0, 0, 0, 89, 0 }, /* 219: History */
+    { 961, 0, 220, 1915, 2, 0, 0, 1917, 0, 0, 0, 0, 961, 0, 0, 0, 0, 89, 1 }, /* 220: IdleDeadline */
+    { 958, 0, 221, 1917, 0, 1917, 13, 1930, 0, 0, 0, 0, 958, 0, 0, 0, 0, 90, 0 }, /* 221: Location */
+    { 956, 0, 222, 1930, 6, 0, 0, 1936, 0, 0, 0, 0, 956, 0, 65535, 0, 1, 90, 0 }, /* 222: MediaList */
+    { 953, 0, 223, 1936, 4, 0, 0, 1940, 0, 0, 0, 0, 953, 0, 0, 0, 0, 90, 4 }, /* 223: MimeType */
+    { 952, 0, 224, 1940, 3, 0, 0, 1943, 0, 0, 0, 0, 952, 0, 65535, 0, 0, 94, 1 }, /* 224: MimeTypeArray */
+    { 950, 0, 225, 1943, 3, 0, 0, 1946, 0, 1, 11, 2, 950, 0, 0, 4, 0, 95, 0 }, /* 225: MutationObserver */
+    { 949, 0, 226, 1946, 9, 0, 0, 1955, 0, 0, 0, 0, 949, 0, 0, 0, 0, 95, 9 }, /* 226: MutationRecord */
+    { 948, 0, 227, 1955, 20, 0, 0, 1975, 0, 0, 0, 0, 948, 0, 0, 0, 0, 104, 0 }, /* 227: Navigator */
+    { 946, 0, 228, 1975, 6, 0, 0, 1981, 0, 0, 0, 0, 946, 0, 65535, 0, 10, 104, 0 }, /* 228: NodeList */
+    { 945, 0, 229, 1981, 4, 0, 0, 1985, 0, 0, 0, 0, 945, 0, 0, 0, 0, 104, 0 }, /* 229: PermissionsPolicy */
+    { 944, 0, 230, 1985, 6, 0, 0, 1991, 0, 0, 0, 0, 944, 0, 65535, 0, 0, 104, 4 }, /* 230: Plugin */
+    { 943, 0, 231, 1991, 4, 0, 0, 1995, 0, 0, 0, 0, 943, 0, 65535, 0, 0, 108, 1 }, /* 231: PluginArray */
+    { 866, 0, 232, 1995, 6, 0, 0, 2001, 0, 0, 0, 0, 866, 0, 0, 0, 14, 109, 0 }, /* 232: Storage */
+    { 864, 0, 234, 2001, 7, 0, 0, 2008, 0, 0, 0, 0, 864, 0, 0, 0, 0, 109, 0 }, /* 233: StyleSheet */
+    { 1064, 233, 234, 2008, 9, 0, 0, 2017, 0, 0, 1, 11, 1064, 0, 0, 4, 0, 109, 0 }, /* 234: CSSStyleSheet */
+    { 863, 0, 235, 2017, 2, 0, 0, 2019, 0, 0, 0, 0, 863, 0, 65535, 0, 1, 109, 0 }, /* 235: StyleSheetList */
+    { 859, 0, 236, 2019, 11, 0, 0, 2030, 0, 0, 0, 0, 859, 0, 0, 0, 0, 109, 0 }, /* 236: ValidityState */
 };
 const idl_tag IDL_HTML_TAGS[] = {
-    { 1250, 67 }, /* a HTMLAnchorElement */
-    { 1251, 66 }, /* abbr HTMLElement */
-    { 1252, 66 }, /* acronym HTMLElement */
-    { 1253, 66 }, /* address HTMLElement */
-    { 1254, 68 }, /* area HTMLAreaElement */
-    { 1255, 66 }, /* article HTMLElement */
-    { 1256, 66 }, /* aside HTMLElement */
-    { 1257, 101 }, /* audio HTMLAudioElement */
-    { 1258, 66 }, /* b HTMLElement */
-    { 1259, 70 }, /* base HTMLBaseElement */
-    { 1260, 66 }, /* basefont HTMLElement */
-    { 1261, 66 }, /* bdi HTMLElement */
-    { 1262, 66 }, /* bdo HTMLElement */
-    { 1263, 66 }, /* big HTMLElement */
-    { 1264, 117 }, /* blockquote HTMLQuoteElement */
+    { 1257, 67 }, /* a HTMLAnchorElement */
+    { 1258, 66 }, /* abbr HTMLElement */
+    { 1259, 66 }, /* acronym HTMLElement */
+    { 1260, 66 }, /* address HTMLElement */
+    { 1261, 68 }, /* area HTMLAreaElement */
+    { 1262, 66 }, /* article HTMLElement */
+    { 1263, 66 }, /* aside HTMLElement */
+    { 1264, 101 }, /* audio HTMLAudioElement */
+    { 1265, 66 }, /* b HTMLElement */
+    { 1266, 70 }, /* base HTMLBaseElement */
+    { 1267, 66 }, /* basefont HTMLElement */
+    { 1268, 66 }, /* bdi HTMLElement */
+    { 1269, 66 }, /* bdo HTMLElement */
+    { 1270, 66 }, /* big HTMLElement */
+    { 1271, 117 }, /* blockquote HTMLQuoteElement */
     { 246, 71 }, /* body HTMLBodyElement */
-    { 1265, 69 }, /* br HTMLBRElement */
+    { 1272, 69 }, /* br HTMLBRElement */
     { 163, 72 }, /* button HTMLButtonElement */
-    { 1266, 73 }, /* canvas HTMLCanvasElement */
-    { 1267, 124 }, /* caption HTMLTableCaptionElement */
-    { 1268, 66 }, /* center HTMLElement */
-    { 1269, 66 }, /* cite HTMLElement */
+    { 1273, 73 }, /* canvas HTMLCanvasElement */
+    { 1274, 124 }, /* caption HTMLTableCaptionElement */
+    { 1275, 66 }, /* center HTMLElement */
+    { 1276, 66 }, /* cite HTMLElement */
     { 145, 66 }, /* code HTMLElement */
-    { 1270, 126 }, /* col HTMLTableColElement */
-    { 1271, 126 }, /* colgroup HTMLTableColElement */
+    { 1277, 126 }, /* col HTMLTableColElement */
+    { 1278, 126 }, /* colgroup HTMLTableColElement */
     { 127, 75 }, /* data HTMLDataElement */
-    { 1272, 76 }, /* datalist HTMLDataListElement */
-    { 1273, 66 }, /* dd HTMLElement */
-    { 1274, 106 }, /* del HTMLModElement */
-    { 1275, 77 }, /* details HTMLDetailsElement */
-    { 1276, 66 }, /* dfn HTMLElement */
-    { 1277, 78 }, /* dialog HTMLDialogElement */
+    { 1279, 76 }, /* datalist HTMLDataListElement */
+    { 1280, 66 }, /* dd HTMLElement */
+    { 1281, 106 }, /* del HTMLModElement */
+    { 1282, 77 }, /* details HTMLDetailsElement */
+    { 1283, 66 }, /* dfn HTMLElement */
+    { 1284, 78 }, /* dialog HTMLDialogElement */
     { 647, 79 }, /* dir HTMLDirectoryElement */
-    { 1278, 80 }, /* div HTMLDivElement */
-    { 1279, 74 }, /* dl HTMLDListElement */
-    { 1280, 66 }, /* dt HTMLElement */
-    { 1281, 66 }, /* em HTMLElement */
-    { 1282, 81 }, /* embed HTMLEmbedElement */
-    { 1283, 82 }, /* fieldset HTMLFieldSetElement */
-    { 1284, 66 }, /* figcaption HTMLElement */
-    { 1285, 66 }, /* figure HTMLElement */
-    { 1286, 83 }, /* font HTMLFontElement */
-    { 1287, 66 }, /* footer HTMLElement */
+    { 1285, 80 }, /* div HTMLDivElement */
+    { 1286, 74 }, /* dl HTMLDListElement */
+    { 1287, 66 }, /* dt HTMLElement */
+    { 1288, 66 }, /* em HTMLElement */
+    { 1289, 81 }, /* embed HTMLEmbedElement */
+    { 1290, 82 }, /* fieldset HTMLFieldSetElement */
+    { 1291, 66 }, /* figcaption HTMLElement */
+    { 1292, 66 }, /* figure HTMLElement */
+    { 1293, 83 }, /* font HTMLFontElement */
+    { 1294, 66 }, /* footer HTMLElement */
     { 93, 84 }, /* form HTMLFormElement */
-    { 1288, 85 }, /* frame HTMLFrameElement */
-    { 1289, 86 }, /* frameset HTMLFrameSetElement */
-    { 1290, 89 }, /* h1 HTMLHeadingElement */
-    { 1291, 89 }, /* h2 HTMLHeadingElement */
-    { 1292, 89 }, /* h3 HTMLHeadingElement */
-    { 1293, 89 }, /* h4 HTMLHeadingElement */
-    { 1294, 89 }, /* h5 HTMLHeadingElement */
-    { 1295, 89 }, /* h6 HTMLHeadingElement */
+    { 1295, 85 }, /* frame HTMLFrameElement */
+    { 1296, 86 }, /* frameset HTMLFrameSetElement */
+    { 1297, 89 }, /* h1 HTMLHeadingElement */
+    { 1298, 89 }, /* h2 HTMLHeadingElement */
+    { 1299, 89 }, /* h3 HTMLHeadingElement */
+    { 1300, 89 }, /* h4 HTMLHeadingElement */
+    { 1301, 89 }, /* h5 HTMLHeadingElement */
+    { 1302, 89 }, /* h6 HTMLHeadingElement */
     { 247, 88 }, /* head HTMLHeadElement */
-    { 1296, 66 }, /* header HTMLElement */
-    { 1297, 66 }, /* hgroup HTMLElement */
-    { 1298, 87 }, /* hr HTMLHRElement */
-    { 1299, 90 }, /* html HTMLHtmlElement */
-    { 1300, 66 }, /* i HTMLElement */
-    { 1301, 91 }, /* iframe HTMLIFrameElement */
-    { 1302, 92 }, /* img HTMLImageElement */
+    { 1303, 66 }, /* header HTMLElement */
+    { 1304, 66 }, /* hgroup HTMLElement */
+    { 1305, 87 }, /* hr HTMLHRElement */
+    { 1306, 90 }, /* html HTMLHtmlElement */
+    { 1307, 66 }, /* i HTMLElement */
+    { 1308, 91 }, /* iframe HTMLIFrameElement */
+    { 1309, 92 }, /* img HTMLImageElement */
     { 352, 93 }, /* input HTMLInputElement */
-    { 1303, 106 }, /* ins HTMLModElement */
-    { 1304, 66 }, /* kbd HTMLElement */
-    { 1305, 95 }, /* label HTMLLabelElement */
-    { 1306, 96 }, /* legend HTMLLegendElement */
-    { 1307, 94 }, /* li HTMLLIElement */
-    { 1308, 97 }, /* link HTMLLinkElement */
-    { 1309, 115 }, /* listing HTMLPreElement */
-    { 1310, 66 }, /* main HTMLElement */
-    { 1311, 98 }, /* map HTMLMapElement */
-    { 1312, 66 }, /* mark HTMLElement */
-    { 1313, 99 }, /* marquee HTMLMarqueeElement */
-    { 1314, 103 }, /* menu HTMLMenuElement */
-    { 1315, 104 }, /* meta HTMLMetaElement */
-    { 1316, 105 }, /* meter HTMLMeterElement */
-    { 1317, 66 }, /* nav HTMLElement */
-    { 1318, 66 }, /* nobr HTMLElement */
-    { 1319, 66 }, /* noembed HTMLElement */
-    { 1320, 66 }, /* noframes HTMLElement */
-    { 1321, 66 }, /* noscript HTMLElement */
-    { 1322, 108 }, /* object HTMLObjectElement */
-    { 1323, 107 }, /* ol HTMLOListElement */
-    { 1324, 109 }, /* optgroup HTMLOptGroupElement */
-    { 1325, 110 }, /* option HTMLOptionElement */
-    { 1326, 111 }, /* output HTMLOutputElement */
-    { 1327, 112 }, /* p HTMLParagraphElement */
-    { 1328, 113 }, /* param HTMLParamElement */
-    { 1329, 114 }, /* picture HTMLPictureElement */
-    { 1330, 66 }, /* plaintext HTMLElement */
-    { 1331, 115 }, /* pre HTMLPreElement */
+    { 1310, 106 }, /* ins HTMLModElement */
+    { 1311, 66 }, /* kbd HTMLElement */
+    { 733, 95 }, /* label HTMLLabelElement */
+    { 1312, 96 }, /* legend HTMLLegendElement */
+    { 1313, 94 }, /* li HTMLLIElement */
+    { 1314, 97 }, /* link HTMLLinkElement */
+    { 1315, 115 }, /* listing HTMLPreElement */
+    { 1316, 66 }, /* main HTMLElement */
+    { 1317, 98 }, /* map HTMLMapElement */
+    { 1318, 66 }, /* mark HTMLElement */
+    { 1319, 99 }, /* marquee HTMLMarqueeElement */
+    { 1320, 103 }, /* menu HTMLMenuElement */
+    { 1321, 104 }, /* meta HTMLMetaElement */
+    { 1322, 105 }, /* meter HTMLMeterElement */
+    { 1323, 66 }, /* nav HTMLElement */
+    { 1324, 66 }, /* nobr HTMLElement */
+    { 1325, 66 }, /* noembed HTMLElement */
+    { 1326, 66 }, /* noframes HTMLElement */
+    { 1327, 66 }, /* noscript HTMLElement */
+    { 1328, 108 }, /* object HTMLObjectElement */
+    { 1329, 107 }, /* ol HTMLOListElement */
+    { 1330, 109 }, /* optgroup HTMLOptGroupElement */
+    { 1331, 110 }, /* option HTMLOptionElement */
+    { 1332, 111 }, /* output HTMLOutputElement */
+    { 1333, 112 }, /* p HTMLParagraphElement */
+    { 1334, 113 }, /* param HTMLParamElement */
+    { 1335, 114 }, /* picture HTMLPictureElement */
+    { 1336, 66 }, /* plaintext HTMLElement */
+    { 1337, 115 }, /* pre HTMLPreElement */
     { 391, 116 }, /* progress HTMLProgressElement */
-    { 1332, 117 }, /* q HTMLQuoteElement */
-    { 1333, 66 }, /* rb HTMLElement */
-    { 1334, 66 }, /* rp HTMLElement */
-    { 1335, 66 }, /* rt HTMLElement */
-    { 1336, 66 }, /* rtc HTMLElement */
-    { 1337, 66 }, /* ruby HTMLElement */
-    { 1338, 66 }, /* s HTMLElement */
-    { 1339, 66 }, /* samp HTMLElement */
-    { 1340, 118 }, /* script HTMLScriptElement */
+    { 1338, 117 }, /* q HTMLQuoteElement */
+    { 1339, 66 }, /* rb HTMLElement */
+    { 1340, 66 }, /* rp HTMLElement */
+    { 1341, 66 }, /* rt HTMLElement */
+    { 1342, 66 }, /* rtc HTMLElement */
+    { 1343, 66 }, /* ruby HTMLElement */
+    { 1344, 66 }, /* s HTMLElement */
+    { 1345, 66 }, /* samp HTMLElement */
+    { 1346, 118 }, /* script HTMLScriptElement */
     { 280, 66 }, /* search HTMLElement */
-    { 1341, 66 }, /* section HTMLElement */
+    { 1347, 66 }, /* section HTMLElement */
     { 409, 119 }, /* select HTMLSelectElement */
     { 533, 120 }, /* slot HTMLSlotElement */
-    { 1342, 66 }, /* small HTMLElement */
+    { 1348, 66 }, /* small HTMLElement */
     { 130, 121 }, /* source HTMLSourceElement */
-    { 1343, 122 }, /* span HTMLSpanElement */
-    { 1344, 66 }, /* strike HTMLElement */
-    { 1345, 66 }, /* strong HTMLElement */
+    { 1349, 122 }, /* span HTMLSpanElement */
+    { 1350, 66 }, /* strike HTMLElement */
+    { 1351, 66 }, /* strong HTMLElement */
     { 30, 123 }, /* style HTMLStyleElement */
-    { 1346, 66 }, /* sub HTMLElement */
-    { 1347, 66 }, /* summary HTMLElement */
-    { 1348, 66 }, /* sup HTMLElement */
-    { 1349, 127 }, /* table HTMLTableElement */
-    { 1350, 129 }, /* tbody HTMLTableSectionElement */
-    { 1351, 125 }, /* td HTMLTableCellElement */
-    { 1352, 130 }, /* template HTMLTemplateElement */
-    { 1353, 131 }, /* textarea HTMLTextAreaElement */
-    { 1354, 129 }, /* tfoot HTMLTableSectionElement */
-    { 1355, 125 }, /* th HTMLTableCellElement */
-    { 1356, 129 }, /* thead HTMLTableSectionElement */
-    { 1357, 132 }, /* time HTMLTimeElement */
+    { 1352, 66 }, /* sub HTMLElement */
+    { 1353, 66 }, /* summary HTMLElement */
+    { 1354, 66 }, /* sup HTMLElement */
+    { 1355, 127 }, /* table HTMLTableElement */
+    { 1356, 129 }, /* tbody HTMLTableSectionElement */
+    { 1357, 125 }, /* td HTMLTableCellElement */
+    { 1358, 130 }, /* template HTMLTemplateElement */
+    { 1359, 131 }, /* textarea HTMLTextAreaElement */
+    { 1360, 129 }, /* tfoot HTMLTableSectionElement */
+    { 1361, 125 }, /* th HTMLTableCellElement */
+    { 1362, 129 }, /* thead HTMLTableSectionElement */
+    { 1363, 132 }, /* time HTMLTimeElement */
     { 245, 133 }, /* title HTMLTitleElement */
-    { 1358, 128 }, /* tr HTMLTableRowElement */
-    { 1359, 134 }, /* track HTMLTrackElement */
-    { 1360, 66 }, /* tt HTMLElement */
-    { 1361, 66 }, /* u HTMLElement */
-    { 1362, 135 }, /* ul HTMLUListElement */
-    { 1363, 66 }, /* var HTMLElement */
-    { 1364, 102 }, /* video HTMLVideoElement */
-    { 1365, 66 }, /* wbr HTMLElement */
-    { 1366, 115 }, /* xmp HTMLPreElement */
+    { 1364, 128 }, /* tr HTMLTableRowElement */
+    { 1365, 134 }, /* track HTMLTrackElement */
+    { 1366, 66 }, /* tt HTMLElement */
+    { 1367, 66 }, /* u HTMLElement */
+    { 1368, 135 }, /* ul HTMLUListElement */
+    { 1369, 66 }, /* var HTMLElement */
+    { 1370, 102 }, /* video HTMLVideoElement */
+    { 1371, 66 }, /* wbr HTMLElement */
+    { 1372, 115 }, /* xmp HTMLPreElement */
     { 0, 0 }
 };
 const uint32_t IDL_HTML_TAGS_N = 132;
 const idl_tag IDL_SVG_TAGS[] = {
-    { 1250, 177 }, /* a SVGAElement */
-    { 1367, 140 }, /* animate SVGAnimateElement */
-    { 1368, 141 }, /* animateMotion SVGAnimateMotionElement */
-    { 1369, 142 }, /* animateTransform SVGAnimateTransformElement */
-    { 1370, 182 }, /* circle SVGCircleElement */
-    { 1371, 144 }, /* clipPath SVGClipPathElement */
-    { 1372, 178 }, /* defs SVGDefsElement */
-    { 1373, 150 }, /* desc SVGDescElement */
-    { 1374, 183 }, /* ellipse SVGEllipseElement */
-    { 1375, 151 }, /* feBlend SVGFEBlendElement */
-    { 1376, 152 }, /* feColorMatrix SVGFEColorMatrixElement */
-    { 1377, 153 }, /* feComponentTransfer SVGFEComponentTransferElement */
-    { 1378, 154 }, /* feComposite SVGFECompositeElement */
-    { 1379, 155 }, /* feConvolveMatrix SVGFEConvolveMatrixElement */
-    { 1380, 156 }, /* feDiffuseLighting SVGFEDiffuseLightingElement */
-    { 1381, 157 }, /* feDisplacementMap SVGFEDisplacementMapElement */
-    { 1382, 158 }, /* feDistantLight SVGFEDistantLightElement */
-    { 1383, 159 }, /* feDropShadow SVGFEDropShadowElement */
-    { 1384, 160 }, /* feFlood SVGFEFloodElement */
-    { 1385, 146 }, /* feFuncA SVGFEFuncAElement */
-    { 1386, 147 }, /* feFuncB SVGFEFuncBElement */
-    { 1387, 148 }, /* feFuncG SVGFEFuncGElement */
-    { 1388, 149 }, /* feFuncR SVGFEFuncRElement */
-    { 1389, 161 }, /* feGaussianBlur SVGFEGaussianBlurElement */
-    { 1390, 162 }, /* feImage SVGFEImageElement */
-    { 1391, 163 }, /* feMerge SVGFEMergeElement */
-    { 1392, 164 }, /* feMergeNode SVGFEMergeNodeElement */
-    { 1393, 165 }, /* feMorphology SVGFEMorphologyElement */
-    { 1394, 166 }, /* feOffset SVGFEOffsetElement */
-    { 1395, 167 }, /* fePointLight SVGFEPointLightElement */
-    { 1396, 168 }, /* feSpecularLighting SVGFESpecularLightingElement */
-    { 1397, 169 }, /* feSpotLight SVGFESpotLightElement */
-    { 1398, 170 }, /* feTile SVGFETileElement */
-    { 1399, 171 }, /* feTurbulence SVGFETurbulenceElement */
-    { 1400, 172 }, /* filter SVGFilterElement */
-    { 1401, 179 }, /* foreignObject SVGForeignObjectElement */
-    { 1402, 180 }, /* g SVGGElement */
-    { 1403, 189 }, /* image SVGImageElement */
-    { 1404, 184 }, /* line SVGLineElement */
-    { 1405, 174 }, /* linearGradient SVGLinearGradientElement */
-    { 1406, 200 }, /* marker SVGMarkerElement */
-    { 1407, 201 }, /* mask SVGMaskElement */
-    { 1408, 202 }, /* metadata SVGMetadataElement */
-    { 1409, 199 }, /* mpath SVGMPathElement */
-    { 1410, 185 }, /* path SVGPathElement */
-    { 1411, 203 }, /* pattern SVGPatternElement */
-    { 1412, 186 }, /* polygon SVGPolygonElement */
-    { 1413, 187 }, /* polyline SVGPolylineElement */
-    { 1414, 175 }, /* radialGradient SVGRadialGradientElement */
-    { 1415, 188 }, /* rect SVGRectElement */
-    { 1340, 204 }, /* script SVGScriptElement */
-    { 1175, 143 }, /* set SVGSetElement */
-    { 1416, 205 }, /* stop SVGStopElement */
+    { 1257, 177 }, /* a SVGAElement */
+    { 1373, 140 }, /* animate SVGAnimateElement */
+    { 1374, 141 }, /* animateMotion SVGAnimateMotionElement */
+    { 1375, 142 }, /* animateTransform SVGAnimateTransformElement */
+    { 1376, 182 }, /* circle SVGCircleElement */
+    { 1377, 144 }, /* clipPath SVGClipPathElement */
+    { 1378, 178 }, /* defs SVGDefsElement */
+    { 1379, 150 }, /* desc SVGDescElement */
+    { 1380, 183 }, /* ellipse SVGEllipseElement */
+    { 1381, 151 }, /* feBlend SVGFEBlendElement */
+    { 1382, 152 }, /* feColorMatrix SVGFEColorMatrixElement */
+    { 1383, 153 }, /* feComponentTransfer SVGFEComponentTransferElement */
+    { 1384, 154 }, /* feComposite SVGFECompositeElement */
+    { 1385, 155 }, /* feConvolveMatrix SVGFEConvolveMatrixElement */
+    { 1386, 156 }, /* feDiffuseLighting SVGFEDiffuseLightingElement */
+    { 1387, 157 }, /* feDisplacementMap SVGFEDisplacementMapElement */
+    { 1388, 158 }, /* feDistantLight SVGFEDistantLightElement */
+    { 1389, 159 }, /* feDropShadow SVGFEDropShadowElement */
+    { 1390, 160 }, /* feFlood SVGFEFloodElement */
+    { 1391, 146 }, /* feFuncA SVGFEFuncAElement */
+    { 1392, 147 }, /* feFuncB SVGFEFuncBElement */
+    { 1393, 148 }, /* feFuncG SVGFEFuncGElement */
+    { 1394, 149 }, /* feFuncR SVGFEFuncRElement */
+    { 1395, 161 }, /* feGaussianBlur SVGFEGaussianBlurElement */
+    { 1396, 162 }, /* feImage SVGFEImageElement */
+    { 1397, 163 }, /* feMerge SVGFEMergeElement */
+    { 1398, 164 }, /* feMergeNode SVGFEMergeNodeElement */
+    { 1399, 165 }, /* feMorphology SVGFEMorphologyElement */
+    { 1400, 166 }, /* feOffset SVGFEOffsetElement */
+    { 1401, 167 }, /* fePointLight SVGFEPointLightElement */
+    { 1402, 168 }, /* feSpecularLighting SVGFESpecularLightingElement */
+    { 1403, 169 }, /* feSpotLight SVGFESpotLightElement */
+    { 1404, 170 }, /* feTile SVGFETileElement */
+    { 1405, 171 }, /* feTurbulence SVGFETurbulenceElement */
+    { 1406, 172 }, /* filter SVGFilterElement */
+    { 1407, 179 }, /* foreignObject SVGForeignObjectElement */
+    { 1408, 180 }, /* g SVGGElement */
+    { 1409, 189 }, /* image SVGImageElement */
+    { 1410, 184 }, /* line SVGLineElement */
+    { 1411, 174 }, /* linearGradient SVGLinearGradientElement */
+    { 1412, 200 }, /* marker SVGMarkerElement */
+    { 1413, 201 }, /* mask SVGMaskElement */
+    { 1414, 202 }, /* metadata SVGMetadataElement */
+    { 1415, 199 }, /* mpath SVGMPathElement */
+    { 1416, 185 }, /* path SVGPathElement */
+    { 1417, 203 }, /* pattern SVGPatternElement */
+    { 1418, 186 }, /* polygon SVGPolygonElement */
+    { 1419, 187 }, /* polyline SVGPolylineElement */
+    { 1420, 175 }, /* radialGradient SVGRadialGradientElement */
+    { 1421, 188 }, /* rect SVGRectElement */
+    { 1346, 204 }, /* script SVGScriptElement */
+    { 1178, 143 }, /* set SVGSetElement */
+    { 1422, 205 }, /* stop SVGStopElement */
     { 30, 206 }, /* style SVGStyleElement */
-    { 1417, 190 }, /* svg SVGSVGElement */
-    { 1418, 191 }, /* switch SVGSwitchElement */
-    { 1419, 192 }, /* symbol SVGSymbolElement */
-    { 737, 197 }, /* text SVGTextElement */
-    { 1420, 194 }, /* textPath SVGTextPathElement */
+    { 1423, 190 }, /* svg SVGSVGElement */
+    { 1424, 191 }, /* switch SVGSwitchElement */
+    { 1425, 192 }, /* symbol SVGSymbolElement */
+    { 736, 197 }, /* text SVGTextElement */
+    { 1426, 194 }, /* textPath SVGTextPathElement */
     { 245, 207 }, /* title SVGTitleElement */
-    { 1421, 196 }, /* tspan SVGTSpanElement */
-    { 1422, 198 }, /* use SVGUseElement */
+    { 1427, 196 }, /* tspan SVGTSpanElement */
+    { 1428, 198 }, /* use SVGUseElement */
     { 140, 208 }, /* view SVGViewElement */
     { 0, 0 }
 };
 const uint32_t IDL_SVG_TAGS_N = 63;
-const char IDL_NAMES[18627] =
+const char IDL_NAMES[18693] =
     "\0"
     "visible\0"
     "type\0"
@@ -3238,11 +3254,14 @@ const char IDL_NAMES[18627] =
     "HAVE_CURRENT_DATA\0"
     "HAVE_FUTURE_DATA\0"
     "HAVE_ENOUGH_DATA\0"
+    "label\0"
     "selected\0"
+    "defaultSelected\0"
+    "text\0"
+    "index\0"
     "max\0"
     "async\0"
     "defer\0"
-    "text\0"
     "assign\0"
     "assignedElements\0"
     "assignedNodes\0"
@@ -3699,6 +3718,9 @@ const char IDL_NAMES[18627] =
     "mediaText\0"
     "appendMedium\0"
     "deleteMedium\0"
+    "suffixes\0"
+    "description\0"
+    "enabledPlugin\0"
     "disconnect\0"
     "observe\0"
     "takeRecords\0"
@@ -3730,6 +3752,7 @@ const char IDL_NAMES[18627] =
     "allowsFeature\0"
     "features\0"
     "getAllowlistForFeature\0"
+    "filename\0"
     "refresh\0"
     "getItem\0"
     "removeItem\0"
@@ -3810,7 +3833,6 @@ const char IDL_NAMES[18627] =
     "img\0"
     "ins\0"
     "kbd\0"
-    "label\0"
     "legend\0"
     "li\0"
     "link\0"
@@ -3929,7 +3951,7 @@ const char IDL_NAMES[18627] =
     "tspan\0"
     "use\0"
     ;
-const uint32_t IDL_NAME_AT[1423] = {
+const uint32_t IDL_NAME_AT[1429] = {
     0, 1, 9, 14, 22, 33, 50, 61, 74, 86, 97, 112, 122, 134, 149, 164,
     178, 197, 222, 236, 241, 248, 256, 272, 281, 288, 295, 301, 305, 313, 322, 328,
     339, 351, 366, 375, 386, 397, 411, 425, 440, 446, 459, 465, 469, 474, 485, 495,
@@ -3975,56 +3997,57 @@ const uint32_t IDL_NAME_AT[1423] = {
     8152, 8165, 8180, 8188, 8198, 8205, 8214, 8223, 8234, 8243, 8254, 8263, 8274, 8291, 8310, 8318,
     8328, 8347, 8368, 8375, 8384, 8401, 8420, 8440, 8462, 8471, 8505, 8523, 8531, 8537, 8541, 8550,
     8557, 8564, 8588, 8602, 8607, 8623, 8637, 8645, 8660, 8670, 8680, 8690, 8700, 8712, 8721, 8730,
-    8739, 8892, 8896, 8904, 8910, 8924, 8937, 8953, 8971, 8984, 8998, 9016, 9033, 9050, 9059, 9063,
-    9069, 9075, 9080, 9087, 9104, 9118, 9126, 9135, 9143, 9151, 9161, 9169, 9177, 9185, 9193, 9199,
-    9204, 9212, 9219, 9225, 9262, 9300, 9335, 9373, 9409, 9444, 9469, 9493, 9519, 9543, 9567, 9592,
-    9617, 9646, 9674, 9702, 9730, 9758, 9785, 9806, 9834, 9857, 9885, 9916, 9946, 9978, 10011, 10051,
-    10084, 10114, 10142, 10171, 10201, 10230, 10266, 10287, 10310, 10328, 10346, 10366, 10380, 10394, 10408, 10422,
-    10454, 10484, 10515, 10543, 10576, 10607, 10630, 10652, 10676, 10701, 10722, 10747, 10771, 10794, 10817, 10840,
-    10861, 10882, 10912, 10940, 10966, 10994, 11023, 11049, 11076, 11102, 11125, 11149, 11173, 11204, 11232, 11258,
-    11281, 11305, 11316, 11328, 11339, 11350, 11360, 11369, 11381, 11392, 11398, 11416, 11421, 11428, 11437, 11445,
-    11451, 11461, 11472, 11479, 11485, 11508, 11522, 11529, 11544, 11558, 11566, 11571, 11583, 11598, 11609, 11622,
-    11630, 11641, 11659, 11666, 11681, 11695, 11711, 11737, 11756, 11771, 11793, 11809, 11826, 11843, 11859, 11874,
-    11888, 11905, 11919, 11934, 11959, 11978, 11996, 12014, 12029, 12048, 12063, 12080, 12096, 12121, 12136, 12152,
-    12171, 12190, 12209, 12221, 12245, 12262, 12285, 12302, 12324, 12353, 12376, 12395, 12418, 12440, 12458, 12476,
-    12501, 12519, 12537, 12555, 12573, 12591, 12614, 12639, 12667, 12695, 12722, 12744, 12774, 12798, 12816, 12834,
-    12845, 12860, 12875, 12911, 12930, 12947, 12967, 12994, 13018, 13036, 13048, 13062, 13075, 13087, 13094, 13112,
-    13121, 13126, 13136, 13151, 13168, 13179, 13193, 13202, 13215, 13230, 13240, 13254, 13263, 13277, 13288, 13301,
-    13309, 13325, 13342, 13361, 13378, 13395, 13412, 13428, 13448, 13468, 13492, 13512, 13529, 13549, 13570, 13594,
-    13611, 13627, 13645, 13661, 13679, 13697, 13714, 13734, 13749, 13768, 13785, 13806, 13824, 13846, 13864, 13884,
-    13902, 13919, 13934, 13951, 13967, 13983, 14000, 14019, 14034, 14050, 14068, 14085, 14099, 14116, 14133, 14151,
-    14167, 14186, 14202, 14216, 14236, 14253, 14269, 14296, 14312, 14332, 14349, 14361, 14374, 14389, 14410, 14428,
-    14447, 14467, 14483, 14500, 14515, 14533, 14551, 14567, 14583, 14597, 14614, 14630, 14648, 14662, 14671, 14692,
-    14704, 14715, 14724, 14736, 14742, 14759, 14767, 14780, 14797, 14806, 14819, 14832, 14848, 14860, 14868, 14883,
-    14895, 14917, 14925, 14939, 14961, 14977, 14991, 15004, 15024, 15045, 15058, 15070, 15078, 15094, 15113, 15125,
-    15147, 15164, 15177, 15191, 15213, 15231, 15248, 15264, 15278, 15294, 15319, 15344, 15360, 15380, 15397, 15414,
-    15432, 15440, 15447, 15452, 15461, 15476, 15484, 15496, 15504, 15516, 15527, 15537, 15545, 15552, 15559, 15566,
-    15573, 15586, 15596, 15605, 15612, 15623, 15635, 15643, 15655, 15663, 15675, 15690, 15701, 15713, 15730, 15741,
-    15754, 15772, 15791, 15802, 15812, 15825, 15840, 15860, 15882, 15898, 15918, 15930, 15943, 15958, 15964, 15969,
-    15974, 15995, 16014, 16028, 16041, 16058, 16069, 16081, 16096, 16118, 16138, 16150, 16161, 16174, 16189, 16207,
-    16227, 16253, 16281, 16300, 16309, 16320, 16335, 16341, 16359, 16385, 16392, 16399, 16407, 16420, 16428, 16444,
-    16452, 16467, 16483, 16499, 16510, 16517, 16535, 16542, 16546, 16556, 16574, 16579, 16587, 16590, 16600, 16613,
-    16624, 16638, 16647, 16656, 16661, 16670, 16675, 16682, 16692, 16705, 16718, 16729, 16737, 16749, 16760, 16773,
-    16787, 16806, 16821, 16832, 16852, 16866, 16878, 16886, 16897, 16906, 16914, 16925, 16935, 16942, 16952, 16961,
-    16971, 16978, 16986, 16996, 17013, 17025, 17041, 17055, 17064, 17087, 17095, 17103, 17114, 17122, 17132, 17142,
-    17148, 17156, 17167, 17179, 17192, 17205, 17221, 17229, 17238, 17253, 17267, 17280, 17289, 17301, 17307, 17339,
-    17370, 17438, 17447, 17449, 17454, 17462, 17470, 17475, 17483, 17489, 17495, 17497, 17502, 17511, 17515, 17519,
-    17523, 17534, 17537, 17544, 17552, 17559, 17564, 17568, 17577, 17586, 17589, 17593, 17601, 17605, 17612, 17616,
-    17619, 17622, 17625, 17631, 17640, 17651, 17658, 17663, 17670, 17676, 17685, 17688, 17691, 17694, 17697, 17700,
-    17703, 17710, 17717, 17720, 17725, 17727, 17734, 17738, 17742, 17746, 17752, 17759, 17762, 17767, 17775, 17780,
-    17784, 17789, 17797, 17802, 17807, 17813, 17817, 17822, 17830, 17839, 17848, 17855, 17858, 17867, 17874, 17881,
-    17883, 17889, 17897, 17907, 17911, 17913, 17916, 17919, 17922, 17926, 17931, 17933, 17938, 17945, 17953, 17959,
-    17964, 17971, 17978, 17982, 17990, 17994, 18000, 18006, 18009, 18018, 18027, 18033, 18036, 18042, 18047, 18050,
-    18056, 18059, 18061, 18064, 18068, 18074, 18078, 18082, 18090, 18104, 18121, 18128, 18137, 18142, 18147, 18155,
-    18163, 18177, 18197, 18209, 18226, 18244, 18262, 18277, 18290, 18298, 18306, 18314, 18322, 18330, 18345, 18353,
-    18361, 18373, 18386, 18395, 18408, 18427, 18439, 18446, 18459, 18466, 18480, 18482, 18488, 18493, 18508, 18515,
-    18520, 18529, 18535, 18540, 18548, 18556, 18565, 18580, 18585, 18590, 18594, 18601, 18608, 18617, 18623,
+    8739, 8892, 8896, 8904, 8910, 8924, 8937, 8953, 8971, 8984, 8998, 9016, 9033, 9050, 9056, 9065,
+    9081, 9086, 9092, 9096, 9102, 9108, 9115, 9132, 9146, 9154, 9163, 9171, 9179, 9189, 9197, 9205,
+    9213, 9221, 9227, 9232, 9240, 9247, 9253, 9290, 9328, 9363, 9401, 9437, 9472, 9497, 9521, 9547,
+    9571, 9595, 9620, 9645, 9674, 9702, 9730, 9758, 9786, 9813, 9834, 9862, 9885, 9913, 9944, 9974,
+    10006, 10039, 10079, 10112, 10142, 10170, 10199, 10229, 10258, 10294, 10315, 10338, 10356, 10374, 10394, 10408,
+    10422, 10436, 10450, 10482, 10512, 10543, 10571, 10604, 10635, 10658, 10680, 10704, 10729, 10750, 10775, 10799,
+    10822, 10845, 10868, 10889, 10910, 10940, 10968, 10994, 11022, 11051, 11077, 11104, 11130, 11153, 11177, 11201,
+    11232, 11260, 11286, 11309, 11333, 11344, 11356, 11367, 11378, 11388, 11397, 11409, 11420, 11426, 11444, 11449,
+    11456, 11465, 11473, 11479, 11489, 11500, 11507, 11513, 11536, 11550, 11557, 11572, 11586, 11594, 11599, 11611,
+    11626, 11637, 11650, 11658, 11669, 11687, 11694, 11709, 11723, 11739, 11765, 11784, 11799, 11821, 11837, 11854,
+    11871, 11887, 11902, 11916, 11933, 11947, 11962, 11987, 12006, 12024, 12042, 12057, 12076, 12091, 12108, 12124,
+    12149, 12164, 12180, 12199, 12218, 12237, 12249, 12273, 12290, 12313, 12330, 12352, 12381, 12404, 12423, 12446,
+    12468, 12486, 12504, 12529, 12547, 12565, 12583, 12601, 12619, 12642, 12667, 12695, 12723, 12750, 12772, 12802,
+    12826, 12844, 12862, 12873, 12888, 12903, 12939, 12958, 12975, 12995, 13022, 13046, 13064, 13076, 13090, 13103,
+    13115, 13122, 13140, 13149, 13154, 13164, 13179, 13196, 13207, 13221, 13230, 13243, 13258, 13268, 13282, 13291,
+    13305, 13316, 13329, 13337, 13353, 13370, 13389, 13406, 13423, 13440, 13456, 13476, 13496, 13520, 13540, 13557,
+    13577, 13598, 13622, 13639, 13655, 13673, 13689, 13707, 13725, 13742, 13762, 13777, 13796, 13813, 13834, 13852,
+    13874, 13892, 13912, 13930, 13947, 13962, 13979, 13995, 14011, 14028, 14047, 14062, 14078, 14096, 14113, 14127,
+    14144, 14161, 14179, 14195, 14214, 14230, 14244, 14264, 14281, 14297, 14324, 14340, 14360, 14377, 14389, 14402,
+    14417, 14438, 14456, 14475, 14495, 14511, 14528, 14543, 14561, 14579, 14595, 14611, 14625, 14642, 14658, 14676,
+    14690, 14699, 14720, 14732, 14743, 14752, 14764, 14770, 14787, 14795, 14808, 14825, 14834, 14847, 14860, 14876,
+    14888, 14896, 14911, 14923, 14945, 14953, 14967, 14989, 15005, 15019, 15032, 15052, 15073, 15086, 15098, 15106,
+    15122, 15141, 15153, 15175, 15192, 15205, 15219, 15241, 15259, 15276, 15292, 15306, 15322, 15347, 15372, 15388,
+    15408, 15425, 15442, 15460, 15468, 15475, 15480, 15489, 15504, 15512, 15524, 15532, 15544, 15555, 15565, 15573,
+    15580, 15587, 15594, 15601, 15614, 15624, 15633, 15640, 15651, 15663, 15671, 15683, 15691, 15703, 15718, 15729,
+    15741, 15758, 15769, 15782, 15800, 15819, 15830, 15840, 15853, 15868, 15888, 15910, 15926, 15946, 15958, 15971,
+    15986, 15992, 15997, 16002, 16023, 16042, 16056, 16069, 16086, 16097, 16109, 16124, 16146, 16166, 16178, 16189,
+    16202, 16217, 16235, 16255, 16281, 16309, 16328, 16337, 16348, 16363, 16369, 16387, 16413, 16420, 16427, 16435,
+    16448, 16456, 16472, 16480, 16495, 16511, 16527, 16538, 16545, 16563, 16570, 16574, 16584, 16602, 16607, 16615,
+    16618, 16628, 16641, 16652, 16666, 16675, 16684, 16689, 16698, 16703, 16710, 16720, 16733, 16746, 16755, 16767,
+    16781, 16792, 16800, 16812, 16823, 16836, 16850, 16869, 16884, 16895, 16915, 16929, 16941, 16949, 16960, 16969,
+    16977, 16988, 16998, 17005, 17015, 17024, 17034, 17041, 17049, 17059, 17076, 17088, 17104, 17118, 17127, 17150,
+    17159, 17167, 17175, 17186, 17194, 17204, 17214, 17220, 17228, 17239, 17251, 17264, 17277, 17293, 17301, 17310,
+    17325, 17339, 17352, 17361, 17373, 17379, 17411, 17442, 17510, 17519, 17521, 17526, 17534, 17542, 17547, 17555,
+    17561, 17567, 17569, 17574, 17583, 17587, 17591, 17595, 17606, 17609, 17616, 17624, 17631, 17636, 17640, 17649,
+    17658, 17661, 17665, 17673, 17677, 17684, 17688, 17691, 17694, 17697, 17703, 17712, 17723, 17730, 17735, 17742,
+    17748, 17757, 17760, 17763, 17766, 17769, 17772, 17775, 17782, 17789, 17792, 17797, 17799, 17806, 17810, 17814,
+    17818, 17825, 17828, 17833, 17841, 17846, 17850, 17855, 17863, 17868, 17873, 17879, 17883, 17888, 17896, 17905,
+    17914, 17921, 17924, 17933, 17940, 17947, 17949, 17955, 17963, 17973, 17977, 17979, 17982, 17985, 17988, 17992,
+    17997, 17999, 18004, 18011, 18019, 18025, 18030, 18037, 18044, 18048, 18056, 18060, 18066, 18072, 18075, 18084,
+    18093, 18099, 18102, 18108, 18113, 18116, 18122, 18125, 18127, 18130, 18134, 18140, 18144, 18148, 18156, 18170,
+    18187, 18194, 18203, 18208, 18213, 18221, 18229, 18243, 18263, 18275, 18292, 18310, 18328, 18343, 18356, 18364,
+    18372, 18380, 18388, 18396, 18411, 18419, 18427, 18439, 18452, 18461, 18474, 18493, 18505, 18512, 18525, 18532,
+    18546, 18548, 18554, 18559, 18574, 18581, 18586, 18595, 18601, 18606, 18614, 18622, 18631, 18646, 18651, 18656,
+    18660, 18667, 18674, 18683, 18689,
 };
-const uint32_t IDL_NNAMES = 1423;
-const uint32_t IDL_AREA_AT[] = { 0, 0, 80, 123, 161, 200, 218, 222, 231, 312, 317, 495, 509, 559, 566, 0 };
-const uint32_t IDL_HANDLER_AT = 614, IDL_NKEYS = 761;
+const uint32_t IDL_NNAMES = 1429;
+const uint32_t IDL_AREA_AT[] = { 0, 0, 80, 123, 161, 202, 220, 224, 234, 315, 320, 498, 512, 574, 581, 0 };
+const uint32_t IDL_HANDLER_AT = 629, IDL_NKEYS = 776;
 /* the event handler attributes' types, each at its number */
-const uint32_t IDL_HANDLERS[147] = { 0, 178, 180, 182, 189, 254, 257, 259, 268, 270, 272, 274, 276, 278, 280, 282, 284, 286, 288, 290, 292, 294, 296, 298, 300, 302, 304, 306, 308, 310, 312, 314, 316, 318, 320, 322, 324, 326, 328, 330, 332, 334, 336, 338, 340, 342, 344, 346, 348, 350, 352, 354, 356, 358, 360, 187, 363, 365, 367, 369, 371, 373, 375, 377, 379, 381, 383, 385, 387, 389, 391, 393, 395, 397, 399, 401, 403, 405, 407, 409, 411, 413, 415, 417, 419, 91, 422, 424, 426, 428, 430, 432, 434, 436, 438, 440, 442, 444, 446, 448, 450, 452, 454, 456, 458, 460, 462, 464, 466, 468, 470, 472, 474, 476, 478, 480, 482, 484, 512, 514, 516, 518, 660, 662, 664, 666, 668, 670, 672, 674, 676, 678, 680, 682, 684, 686, 688, 690, 692, 694, 1118, 1124, 1126, 1148, 1150, 1152, 1155, };
+const uint32_t IDL_HANDLERS[147] = { 0, 178, 180, 182, 189, 254, 257, 259, 268, 270, 272, 274, 276, 278, 280, 282, 284, 286, 288, 290, 292, 294, 296, 298, 300, 302, 304, 306, 308, 310, 312, 314, 316, 318, 320, 322, 324, 326, 328, 330, 332, 334, 336, 338, 340, 342, 344, 346, 348, 350, 352, 354, 356, 358, 360, 187, 363, 365, 367, 369, 371, 373, 375, 377, 379, 381, 383, 385, 387, 389, 391, 393, 395, 397, 399, 401, 403, 405, 407, 409, 411, 413, 415, 417, 419, 91, 422, 424, 426, 428, 430, 432, 434, 436, 438, 440, 442, 444, 446, 448, 450, 452, 454, 456, 458, 460, 462, 464, 466, 468, 470, 472, 474, 476, 478, 480, 482, 484, 512, 514, 516, 518, 660, 662, 664, 666, 668, 670, 672, 674, 676, 678, 680, 682, 684, 686, 688, 690, 692, 694, 1121, 1127, 1129, 1151, 1153, 1155, 1158, };
 const uint32_t IDL_NHANDLERS = 146;
 #include "idl/cssom.h"
 #include "idl/custom.h"
@@ -4093,6 +4116,7 @@ jv idl_area_new(js_vm *vm, uint32_t area, uint32_t m, uint32_t iface, uint32_t a
     switch (area) {
     case 1: return script_cssom_new(vm, m, iface, args, argc, newt);
     case 2: return script_custom_new(vm, m, iface, args, argc, newt);
+    case 4: return script_fonts_new(vm, m, iface, args, argc, newt);
     case 8: return script_input_new(vm, m, iface, args, argc, newt);
     case 10: return script_nodes_new(vm, m, iface, args, argc, newt);
     case 11: return script_observe_new(vm, m, iface, args, argc, newt);
