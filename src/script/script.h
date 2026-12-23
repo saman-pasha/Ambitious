@@ -55,8 +55,8 @@ typedef struct sh_vval { uint32_t prop, unit, how, spare; double num; uint32_t o
    the host may use it (fetch's promise and a read's until the task that settles it, then
    0; the XMLHttpRequest, which its events are fired at; 0 for a Request, whose object
    holds the request's place), the loader's RECORD of it, XHR's readyState; the response's
-   status, the request's mode and whether it waits (a synchronous XHR), its flags (a
-   read's: what the body is read as); its method, URL, header lines and body, TEXT in
+   status, the request's mode (a read's: what the body is read as), whether it waits (a
+   synchronous XHR), its flags; its method, URL, header lines and body, TEXT in
    the host's network text; XHR's responseType, its Response (a RECORD of resps), its
    RECORD in the runtime, how it ended; its credentials, redirect and cache modes; the
    AbortSignal that ends it (a ROOT while it waits), an XMLHttpRequest's timeout (ms); when
