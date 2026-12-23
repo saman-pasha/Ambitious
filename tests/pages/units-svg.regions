@@ -1,0 +1,15 @@
+# tests/pages/units-svg.html in Chromium (tools/bench/shot.js): id, x0, y0, x1, y1 of each element with an id
+a 0 0 380 90
+b 400 0 780 90
+c 0 100 380 190
+d 400 100 780 190
+e 0 200 380 290
+f 400 200 780 290
+g 0 300 380 390
+g1 0 0 0 0
+p1 0 0 0 0
+h 400 300 780 390
+c1 0 0 0 0
+m1 0 0 0 0
+i 0 400 380 490
+j 400 400 780 490

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>heights of tables: what is shared among row groups</title>
+<!-- CSS Tables 3 and CSS 2.1, 17: a given height shared among row groups: what cells spanning rows add counts in no share of a group (the table is so much taller than its height), empty groups, groups of their own height (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 10px/12px monospace }
+.p1 td { padding:0 }
+.p1 table { border-spacing:0 }
+.p1 i { display:inline-block;vertical-align:top }
+.p2 td { padding:0 }
+.p2 table { border-spacing:0 5px }
+.p2 i { display:inline-block;vertical-align:top }
+</style></head><body>
+<!-- cells spanning rows that grow them, in groups of heights and percentages -->
+<section class="p1">
+<!-- h 20px, body 12, foot 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t0" style="height:20px"><tbody id="g0"><tr id="a0"><td>x</td></tr></tbody><tfoot id="f0"><tr id="r0"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s0"><td>ab</td></tr></tfoot></table></div>
+<!-- h 26px, body 12, foot 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t1" style="height:26px"><tbody id="g1"><tr id="a1"><td>x</td></tr></tbody><tfoot id="f1"><tr id="r1"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s1"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body 12, foot 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t2" style="height:30px"><tbody id="g2"><tr id="a2"><td>x</td></tr></tbody><tfoot id="f2"><tr id="r2"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s2"><td>ab</td></tr></tfoot></table></div>
+<!-- h 33px, body 12, foot 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t3" style="height:33px"><tbody id="g3"><tr id="a3"><td>x</td></tr></tbody><tfoot id="f3"><tr id="r3"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s3"><td>ab</td></tr></tfoot></table></div>
+<!-- h 36px, body 12, foot 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t4" style="height:36px"><tbody id="g4"><tr id="a4"><td>x</td></tr></tbody><tfoot id="f4"><tr id="r4"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s4"><td>ab</td></tr></tfoot></table></div>
+<!-- h 60px, body 12, foot 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t5" style="height:60px"><tbody id="g5"><tr id="a5"><td>x</td></tr></tbody><tfoot id="f5"><tr id="r5"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s5"><td>ab</td></tr></tfoot></table></div>
+<!-- h 100px, body 12, foot 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t6" style="height:100px"><tbody id="g6"><tr id="a6"><td>x</td></tr></tbody><tfoot id="f6"><tr id="r6"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s6"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body 12, foot(15px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t7" style="height:30px"><tbody id="g7"><tr id="a7"><td>x</td></tr></tbody><tfoot id="f7" style="height:15px"><tr id="r7"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s7"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body(15px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t8" style="height:30px"><tbody id="g8" style="height:15px"><tr id="r8"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s8"><td>ab</td></tr></tbody><tbody id="f8"><tr id="a8"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 12, foot(20px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t9" style="height:30px"><tbody id="g9"><tr id="a9"><td>x</td></tr></tbody><tfoot id="f9" style="height:20px"><tr id="r9"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s9"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body(20px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t10" style="height:30px"><tbody id="g10" style="height:20px"><tr id="r10"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s10"><td>ab</td></tr></tbody><tbody id="f10"><tr id="a10"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 12, foot(25px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t11" style="height:30px"><tbody id="g11"><tr id="a11"><td>x</td></tr></tbody><tfoot id="f11" style="height:25px"><tr id="r11"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s11"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body(25px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t12" style="height:30px"><tbody id="g12" style="height:25px"><tr id="r12"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s12"><td>ab</td></tr></tbody><tbody id="f12"><tr id="a12"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 12, foot(50%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t13" style="height:30px"><tbody id="g13"><tr id="a13"><td>x</td></tr></tbody><tfoot id="f13" style="height:50%"><tr id="r13"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s13"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body(50%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t14" style="height:30px"><tbody id="g14" style="height:50%"><tr id="r14"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s14"><td>ab</td></tr></tbody><tbody id="f14"><tr id="a14"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 12, foot(20%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t15" style="height:30px"><tbody id="g15"><tr id="a15"><td>x</td></tr></tbody><tfoot id="f15" style="height:20%"><tr id="r15"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s15"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body(20%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t16" style="height:30px"><tbody id="g16" style="height:20%"><tr id="r16"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s16"><td>ab</td></tr></tbody><tbody id="f16"><tr id="a16"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 12, foot(10%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t17" style="height:30px"><tbody id="g17"><tr id="a17"><td>x</td></tr></tbody><tfoot id="f17" style="height:10%"><tr id="r17"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s17"><td>ab</td></tr></tfoot></table></div>
+<!-- h 30px, body(10%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t18" style="height:30px"><tbody id="g18" style="height:10%"><tr id="r18"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s18"><td>ab</td></tr></tbody><tbody id="f18"><tr id="a18"><td>x</td></tr></tbody></table></div>
+<!-- h 60px, body 12, foot(15px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t19" style="height:60px"><tbody id="g19"><tr id="a19"><td>x</td></tr></tbody><tfoot id="f19" style="height:15px"><tr id="r19"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s19"><td>ab</td></tr></tfoot></table></div>
+<!-- h 60px, body(15px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t20" style="height:60px"><tbody id="g20" style="height:15px"><tr id="r20"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s20"><td>ab</td></tr></tbody><tbody id="f20"><tr id="a20"><td>x</td></tr></tbody></table></div>
+<!-- h 60px, body 12, foot(20px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t21" style="height:60px"><tbody id="g21"><tr id="a21"><td>x</td></tr></tbody><tfoot id="f21" style="height:20px"><tr id="r21"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s21"><td>ab</td></tr></tfoot></table></div>
+<!-- h 60px, body(20px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t22" style="height:60px"><tbody id="g22" style="height:20px"><tr id="r22"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s22"><td>ab</td></tr></tbody><tbody id="f22"><tr id="a22"><td>x</td></tr></tbody></table></div>
+<!-- h 60px, body 12, foot(25px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t23" style="height:60px"><tbody id="g23"><tr id="a23"><td>x</td></tr></tbody><tfoot id="f23" style="height:25px"><tr id="r23"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s23"><td>ab</td></tr></tfoot></table></div>
+<!-- h 60px, body(25px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t24" style="height:60px"><tbody id="g24" style="height:25px"><tr id="r24"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s24"><td>ab</td></tr></tbody><tbody id="f24"><tr id="a24"><td>x</td></tr></tbody></table></div>
+<!-- h 60px, body 12, foot(50%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t25" style="height:60px"><tbody id="g25"><tr id="a25"><td>x</td></tr></tbody><tfoot id="f25" style="height:50%"><tr id="r25"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s25"><td>ab</td></tr></tfoot></table></div>
+<!-- h 60px, body(50%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t26" style="height:60px"><tbody id="g26" style="height:50%"><tr id="r26"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s26"><td>ab</td></tr></tbody><tbody id="f26"><tr id="a26"><td>x</td></tr></tbody></table></div>
+<!-- h 60px, body 12, foot(20%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t27" style="height:60px"><tbody id="g27"><tr id="a27"><td>x</td></tr></tbody><tfoot id="f27" style="height:20%"><tr id="r27"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s27"><td>ab</td></tr></tfoot></table></div>
+<!-- h 60px, body(20%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t28" style="height:60px"><tbody id="g28" style="height:20%"><tr id="r28"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s28"><td>ab</td></tr></tbody><tbody id="f28"><tr id="a28"><td>x</td></tr></tbody></table></div>
+<!-- h 60px, body 12, foot(10%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t29" style="height:60px"><tbody id="g29"><tr id="a29"><td>x</td></tr></tbody><tfoot id="f29" style="height:10%"><tr id="r29"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s29"><td>ab</td></tr></tfoot></table></div>
+<!-- h 60px, body(10%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t30" style="height:60px"><tbody id="g30" style="height:10%"><tr id="r30"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s30"><td>ab</td></tr></tbody><tbody id="f30"><tr id="a30"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 12, foot(15px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t31" style="height:100px"><tbody id="g31"><tr id="a31"><td>x</td></tr></tbody><tfoot id="f31" style="height:15px"><tr id="r31"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s31"><td>ab</td></tr></tfoot></table></div>
+<!-- h 100px, body(15px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t32" style="height:100px"><tbody id="g32" style="height:15px"><tr id="r32"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s32"><td>ab</td></tr></tbody><tbody id="f32"><tr id="a32"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 12, foot(20px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t33" style="height:100px"><tbody id="g33"><tr id="a33"><td>x</td></tr></tbody><tfoot id="f33" style="height:20px"><tr id="r33"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s33"><td>ab</td></tr></tfoot></table></div>
+<!-- h 100px, body(20px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t34" style="height:100px"><tbody id="g34" style="height:20px"><tr id="r34"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s34"><td>ab</td></tr></tbody><tbody id="f34"><tr id="a34"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 12, foot(25px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t35" style="height:100px"><tbody id="g35"><tr id="a35"><td>x</td></tr></tbody><tfoot id="f35" style="height:25px"><tr id="r35"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s35"><td>ab</td></tr></tfoot></table></div>
+<!-- h 100px, body(25px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t36" style="height:100px"><tbody id="g36" style="height:25px"><tr id="r36"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s36"><td>ab</td></tr></tbody><tbody id="f36"><tr id="a36"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 12, foot(50%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t37" style="height:100px"><tbody id="g37"><tr id="a37"><td>x</td></tr></tbody><tfoot id="f37" style="height:50%"><tr id="r37"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s37"><td>ab</td></tr></tfoot></table></div>
+<!-- h 100px, body(50%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t38" style="height:100px"><tbody id="g38" style="height:50%"><tr id="r38"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s38"><td>ab</td></tr></tbody><tbody id="f38"><tr id="a38"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 12, foot(20%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t39" style="height:100px"><tbody id="g39"><tr id="a39"><td>x</td></tr></tbody><tfoot id="f39" style="height:20%"><tr id="r39"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s39"><td>ab</td></tr></tfoot></table></div>
+<!-- h 100px, body(20%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t40" style="height:100px"><tbody id="g40" style="height:20%"><tr id="r40"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s40"><td>ab</td></tr></tbody><tbody id="f40"><tr id="a40"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 12, foot(10%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t41" style="height:100px"><tbody id="g41"><tr id="a41"><td>x</td></tr></tbody><tfoot id="f41" style="height:10%"><tr id="r41"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s41"><td>ab</td></tr></tfoot></table></div>
+<!-- h 100px, body(10%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t42" style="height:100px"><tbody id="g42" style="height:10%"><tr id="r42"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s42"><td>ab</td></tr></tbody><tbody id="f42"><tr id="a42"><td>x</td></tr></tbody></table></div>
+<!-- h auto, body 12, foot(15px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t43" style="height:auto"><tbody id="g43"><tr id="a43"><td>x</td></tr></tbody><tfoot id="f43" style="height:15px"><tr id="r43"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s43"><td>ab</td></tr></tfoot></table></div>
+<!-- h auto, body(15px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t44" style="height:auto"><tbody id="g44" style="height:15px"><tr id="r44"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s44"><td>ab</td></tr></tbody><tbody id="f44"><tr id="a44"><td>x</td></tr></tbody></table></div>
+<!-- h auto, body 12, foot(20px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t45" style="height:auto"><tbody id="g45"><tr id="a45"><td>x</td></tr></tbody><tfoot id="f45" style="height:20px"><tr id="r45"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s45"><td>ab</td></tr></tfoot></table></div>
+<!-- h auto, body(20px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t46" style="height:auto"><tbody id="g46" style="height:20px"><tr id="r46"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s46"><td>ab</td></tr></tbody><tbody id="f46"><tr id="a46"><td>x</td></tr></tbody></table></div>
+<!-- h auto, body 12, foot(25px) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t47" style="height:auto"><tbody id="g47"><tr id="a47"><td>x</td></tr></tbody><tfoot id="f47" style="height:25px"><tr id="r47"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s47"><td>ab</td></tr></tfoot></table></div>
+<!-- h auto, body(25px) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t48" style="height:auto"><tbody id="g48" style="height:25px"><tr id="r48"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s48"><td>ab</td></tr></tbody><tbody id="f48"><tr id="a48"><td>x</td></tr></tbody></table></div>
+<!-- h auto, body 12, foot(50%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t49" style="height:auto"><tbody id="g49"><tr id="a49"><td>x</td></tr></tbody><tfoot id="f49" style="height:50%"><tr id="r49"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s49"><td>ab</td></tr></tfoot></table></div>
+<!-- h auto, body(50%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t50" style="height:auto"><tbody id="g50" style="height:50%"><tr id="r50"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s50"><td>ab</td></tr></tbody><tbody id="f50"><tr id="a50"><td>x</td></tr></tbody></table></div>
+<!-- h auto, body 12, foot(20%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t51" style="height:auto"><tbody id="g51"><tr id="a51"><td>x</td></tr></tbody><tfoot id="f51" style="height:20%"><tr id="r51"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s51"><td>ab</td></tr></tfoot></table></div>
+<!-- h auto, body(20%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t52" style="height:auto"><tbody id="g52" style="height:20%"><tr id="r52"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s52"><td>ab</td></tr></tbody><tbody id="f52"><tr id="a52"><td>x</td></tr></tbody></table></div>
+<!-- h auto, body 12, foot(10%) 12->21 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t53" style="height:auto"><tbody id="g53"><tr id="a53"><td>x</td></tr></tbody><tfoot id="f53" style="height:10%"><tr id="r53"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s53"><td>ab</td></tr></tfoot></table></div>
+<!-- h auto, body(10%) 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t54" style="height:auto"><tbody id="g54" style="height:10%"><tr id="r54"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s54"><td>ab</td></tr></tbody><tbody id="f54"><tr id="a54"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t55" style="height:30px"><tbody id="g55"><tr id="r55"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s55"><td>ab</td></tr></tbody><tbody id="f55"><tr id="a55"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 24->41, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t56" style="height:30px"><tbody id="g56"><tr id="r56"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s56"><td>ab</td></tr></tbody><tbody id="f56"><tr id="a56"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, body 24->41 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t57" style="height:30px"><tbody id="g57"><tr id="r57"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s57"><td>ab</td></tr></tbody></table></div>
+<!-- h 30px, spacing, body 24->41, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t58" style="border-spacing:0 5px;height:30px"><tbody id="g58"><tr id="r58"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s58"><td>ab</td></tr></tbody><tbody id="f58"><tr id="a58"><td>x</td></tr></tbody></table></div>
+<!-- h 30px, spacing, body 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t59" style="border-spacing:0 5px;height:30px"><tbody id="g59"><tr id="r59"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s59"><td>ab</td></tr></tbody><tbody id="f59"><tr id="a59"><td>x</td></tr></tbody></table></div>
+<!-- min 30px, body 24->41, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t60" style="min-height:30px"><tbody id="g60"><tr id="r60"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s60"><td>ab</td></tr></tbody><tbody id="f60"><tr id="a60"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t61" style="height:100px"><tbody id="g61"><tr id="r61"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s61"><td>ab</td></tr></tbody><tbody id="f61"><tr id="a61"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 24->41, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t62" style="height:100px"><tbody id="g62"><tr id="r62"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s62"><td>ab</td></tr></tbody><tbody id="f62"><tr id="a62"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, body 24->41 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t63" style="height:100px"><tbody id="g63"><tr id="r63"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s63"><td>ab</td></tr></tbody></table></div>
+<!-- h 100px, spacing, body 24->41, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t64" style="border-spacing:0 5px;height:100px"><tbody id="g64"><tr id="r64"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s64"><td>ab</td></tr></tbody><tbody id="f64"><tr id="a64"><td>x</td></tr></tbody></table></div>
+<!-- h 100px, spacing, body 12->21, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t65" style="border-spacing:0 5px;height:100px"><tbody id="g65"><tr id="r65"><td rowspan=2><i style="width:5px;height:21px"></i></td></tr><tr id="s65"><td>ab</td></tr></tbody><tbody id="f65"><tr id="a65"><td>x</td></tr></tbody></table></div>
+<!-- min 100px, body 24->41, body 12 -->
+<div style="margin-bottom:10px;display:flow-root"><table id="t66" style="min-height:100px"><tbody id="g66"><tr id="r66"><td>x<td rowspan=2><i style="width:5px;height:41px"></i></td></tr><tr id="s66"><td>ab</td></tr></tbody><tbody id="f66"><tr id="a66"><td>x</td></tr></tbody></table></div>
+</section>
+<!-- groups of no rows, and of rows of no cells -->
+<section class="p2">
+<!-- h auto e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt0" style="height:auto"><tbody id="Zg0"></tbody></table></div>
+<!-- h auto E -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt1" style="height:auto"><tbody id="Zg1" style="height:30px"></tbody></table></div>
+<!-- h auto P -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt2" style="height:auto"><tbody id="Zg2" style="height:50%"></tbody></table></div>
+<!-- h auto ee -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt3" style="height:auto"><tbody id="Zg3"></tbody><tbody id="Za3"></tbody></table></div>
+<!-- h auto ex -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt4" style="height:auto"><tbody id="Zg4"></tbody><tbody id="Za4"><tr><td>x</td></tr></tbody></table></div>
+<!-- h auto xe -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt5" style="height:auto"><tbody id="Zg5"><tr><td>x</td></tr></tbody><tbody id="Za5"></tbody></table></div>
+<!-- h auto xex -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt6" style="height:auto"><tbody id="Zg6"><tr><td>x</td></tr></tbody><tbody id="Za6"></tbody><tbody id="Zf6"><tr><td>x</td></tr></tbody></table></div>
+<!-- h auto Ex -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt7" style="height:auto"><tbody id="Zg7" style="height:30px"></tbody><tbody id="Za7"><tr><td>x</td></tr></tbody></table></div>
+<!-- h auto xE -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt8" style="height:auto"><tbody id="Zg8"><tr><td>x</td></tr></tbody><tbody id="Za8" style="height:30px"></tbody></table></div>
+<!-- h auto Px -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt9" style="height:auto"><tbody id="Zg9" style="height:50%"></tbody><tbody id="Za9"><tr><td>x</td></tr></tbody></table></div>
+<!-- h auto h -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt10" style="height:auto"><thead id="Zg10"></thead></table></div>
+<!-- h auto f -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt11" style="height:auto"><tfoot id="Zg11"></tfoot></table></div>
+<!-- h auto he -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt12" style="height:auto"><thead id="Zg12"></thead><tbody id="Za12"></tbody></table></div>
+<!-- h auto hx -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt13" style="height:auto"><thead id="Zg13"></thead><tbody id="Za13"><tr><td>x</td></tr></tbody></table></div>
+<!-- h auto xf -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt14" style="height:auto"><tbody id="Zg14"><tr><td>x</td></tr></tbody><tfoot id="Za14"></tfoot></table></div>
+<!-- h auto hxf -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt15" style="height:auto"><thead id="Zg15"></thead><tbody id="Za15"><tr><td>x</td></tr></tbody><tfoot id="Zf15"></tfoot></table></div>
+<!-- h auto He -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt16" style="height:auto"><thead id="Zg16"><tr><td>x</td></tr></thead><tbody id="Za16"></tbody></table></div>
+<!-- h auto eF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt17" style="height:auto"><tbody id="Zg17"></tbody><tfoot id="Za17"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h auto HeF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt18" style="height:auto"><thead id="Zg18"><tr><td>x</td></tr></thead><tbody id="Za18"></tbody><tfoot id="Zf18"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h auto HEF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt19" style="height:auto"><thead id="Zg19"><tr><td>x</td></tr></thead><tbody id="Za19" style="height:30px"></tbody><tfoot id="Zf19"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h auto r -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt20" style="height:auto"><tbody id="Zg20"><tr></tr></tbody></table></div>
+<!-- h auto rx -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt21" style="height:auto"><tbody id="Zg21"><tr></tr></tbody><tbody id="Za21"><tr><td>x</td></tr></tbody></table></div>
+<!-- h auto re -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt22" style="height:auto"><tbody id="Zg22"><tr></tr></tbody><tbody id="Za22"></tbody></table></div>
+<!-- h auto er -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt23" style="height:auto"><tbody id="Zg23"></tbody><tbody id="Za23"><tr></tr></tbody></table></div>
+<!-- h auto hf -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt24" style="height:auto"><thead id="Zg24"></thead><tfoot id="Za24"></tfoot></table></div>
+<!-- h auto EE -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt25" style="height:auto"><tbody id="Zg25" style="height:30px"></tbody><tbody id="Za25" style="height:30px"></tbody></table></div>
+<!-- h auto PP -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt26" style="height:auto"><tbody id="Zg26" style="height:50%"></tbody><tbody id="Za26" style="height:50%"></tbody></table></div>
+<!-- h auto Hh -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt27" style="height:auto"><thead id="Zg27"><tr><td>x</td></tr></thead><thead id="Za27"></thead></table></div>
+<!-- h auto hF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt28" style="height:auto"><thead id="Zg28"></thead><tfoot id="Za28"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h auto none -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt29" style="height:auto"></table></div>
+<!-- h auto caption -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt30" style="height:auto"><caption id="Zg30">c</caption></table></div>
+<!-- h auto caption e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt31" style="height:auto"><caption id="Zg31">c</caption><tbody id="Za31"></tbody></table></div>
+<!-- h auto collapse e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt32" style="border-collapse:collapse;border:2px solid;height:auto"><tbody id="Zg32"></tbody></table></div>
+<!-- h auto collapse x e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt33" style="border-collapse:collapse;border:2px solid;height:auto"><tbody id="Zg33"><tr><td>x</table></div>
+<!-- h 100px e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt34" style="height:100px"><tbody id="Zg34"></tbody></table></div>
+<!-- h 100px E -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt35" style="height:100px"><tbody id="Zg35" style="height:30px"></tbody></table></div>
+<!-- h 100px P -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt36" style="height:100px"><tbody id="Zg36" style="height:50%"></tbody></table></div>
+<!-- h 100px ee -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt37" style="height:100px"><tbody id="Zg37"></tbody><tbody id="Za37"></tbody></table></div>
+<!-- h 100px ex -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt38" style="height:100px"><tbody id="Zg38"></tbody><tbody id="Za38"><tr><td>x</td></tr></tbody></table></div>
+<!-- h 100px xe -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt39" style="height:100px"><tbody id="Zg39"><tr><td>x</td></tr></tbody><tbody id="Za39"></tbody></table></div>
+<!-- h 100px xex -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt40" style="height:100px"><tbody id="Zg40"><tr><td>x</td></tr></tbody><tbody id="Za40"></tbody><tbody id="Zf40"><tr><td>x</td></tr></tbody></table></div>
+<!-- h 100px Ex -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt41" style="height:100px"><tbody id="Zg41" style="height:30px"></tbody><tbody id="Za41"><tr><td>x</td></tr></tbody></table></div>
+<!-- h 100px xE -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt42" style="height:100px"><tbody id="Zg42"><tr><td>x</td></tr></tbody><tbody id="Za42" style="height:30px"></tbody></table></div>
+<!-- h 100px Px -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt43" style="height:100px"><tbody id="Zg43" style="height:50%"></tbody><tbody id="Za43"><tr><td>x</td></tr></tbody></table></div>
+<!-- h 100px h -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt44" style="height:100px"><thead id="Zg44"></thead></table></div>
+<!-- h 100px f -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt45" style="height:100px"><tfoot id="Zg45"></tfoot></table></div>
+<!-- h 100px he -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt46" style="height:100px"><thead id="Zg46"></thead><tbody id="Za46"></tbody></table></div>
+<!-- h 100px hx -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt47" style="height:100px"><thead id="Zg47"></thead><tbody id="Za47"><tr><td>x</td></tr></tbody></table></div>
+<!-- h 100px xf -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt48" style="height:100px"><tbody id="Zg48"><tr><td>x</td></tr></tbody><tfoot id="Za48"></tfoot></table></div>
+<!-- h 100px hxf -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt49" style="height:100px"><thead id="Zg49"></thead><tbody id="Za49"><tr><td>x</td></tr></tbody><tfoot id="Zf49"></tfoot></table></div>
+<!-- h 100px He -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt50" style="height:100px"><thead id="Zg50"><tr><td>x</td></tr></thead><tbody id="Za50"></tbody></table></div>
+<!-- h 100px eF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt51" style="height:100px"><tbody id="Zg51"></tbody><tfoot id="Za51"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h 100px HeF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt52" style="height:100px"><thead id="Zg52"><tr><td>x</td></tr></thead><tbody id="Za52"></tbody><tfoot id="Zf52"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h 100px HEF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt53" style="height:100px"><thead id="Zg53"><tr><td>x</td></tr></thead><tbody id="Za53" style="height:30px"></tbody><tfoot id="Zf53"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h 100px r -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt54" style="height:100px"><tbody id="Zg54"><tr></tr></tbody></table></div>
+<!-- h 100px rx -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt55" style="height:100px"><tbody id="Zg55"><tr></tr></tbody><tbody id="Za55"><tr><td>x</td></tr></tbody></table></div>
+<!-- h 100px re -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt56" style="height:100px"><tbody id="Zg56"><tr></tr></tbody><tbody id="Za56"></tbody></table></div>
+<!-- h 100px er -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt57" style="height:100px"><tbody id="Zg57"></tbody><tbody id="Za57"><tr></tr></tbody></table></div>
+<!-- h 100px hf -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt58" style="height:100px"><thead id="Zg58"></thead><tfoot id="Za58"></tfoot></table></div>
+<!-- h 100px EE -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt59" style="height:100px"><tbody id="Zg59" style="height:30px"></tbody><tbody id="Za59" style="height:30px"></tbody></table></div>
+<!-- h 100px PP -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt60" style="height:100px"><tbody id="Zg60" style="height:50%"></tbody><tbody id="Za60" style="height:50%"></tbody></table></div>
+<!-- h 100px Hh -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt61" style="height:100px"><thead id="Zg61"><tr><td>x</td></tr></thead><thead id="Za61"></thead></table></div>
+<!-- h 100px hF -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt62" style="height:100px"><thead id="Zg62"></thead><tfoot id="Za62"><tr><td>x</td></tr></tfoot></table></div>
+<!-- h 100px none -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt63" style="height:100px"></table></div>
+<!-- h 100px caption -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt64" style="height:100px"><caption id="Zg64">c</caption></table></div>
+<!-- h 100px caption e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt65" style="height:100px"><caption id="Zg65">c</caption><tbody id="Za65"></tbody></table></div>
+<!-- h 100px collapse e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt66" style="border-collapse:collapse;border:2px solid;height:100px"><tbody id="Zg66"></tbody></table></div>
+<!-- h 100px collapse x e -->
+<div style="margin-bottom:10px;display:flow-root"><table id="Zt67" style="border-collapse:collapse;border:2px solid;height:100px"><tbody id="Zg67"><tr><td>x</table></div>
+</section>
+</body></html>

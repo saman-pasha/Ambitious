@@ -3,8 +3,8 @@
 
    Boxes, over the flat tree (src/dom/dom.h): a shadow host's children are its shadow
    root's, a slot's its assigned nodes or else its fallback, and a slot is display: contents
-   (the user agent's sheet); a table's rows and cells and a list item's ordinal are read from
-   the DOM's children. The root element's box is the viewport box's child. An element whose
+   (the user agent's sheet); a list item's ordinal is read from the DOM's children. The root
+   element's box is the viewport box's child. An element whose
    display is block, list-item, table, flex, grid or flow-root makes a
    block-level box. An inline element makes no box: its text and
    its inline children are laid out in its block container's lines, its margins,
@@ -48,8 +48,9 @@
    one axis alone) and its contributions to its tracks go through it, the container
    laying an item out again when its size in one axis comes of the other's. A replaced
    element takes the ratio named, or its natural one beside auto; an img of width and
-   height attributes has theirs until it has its own. Not done: a table's box, whose
-   ratio (and min- and max-height) are not read.
+   height attributes has theirs until it has its own. A table's grid takes its height
+   of its width by it. Not done: a table in a column flex container that wraps, whose
+   width is its height's by its ratio in Blink.
 
    Fieldsets (HTML 15.3.13). The rendered legend is shrunk to fit and set on the
    top border, its auto margins aligning it (right to left, from the right); a
@@ -238,9 +239,19 @@
    width above or below its border box (caption-side); a cell empty-cells: hide leaves
    empty without its background and borders (cell_hidden: its row's, row group's and
    columns' backgrounds are drawn in it); a cell's content where its vertical-align puts
-   it (its row's or row group's when it has none, the middle when none has). Not done:
-   right to left (columns from the left), visibility: collapse, baseline alignment in
-   rows, percentage heights of rows and row groups.
+   it (its row's or row group's when it has none, the middle when none has): at the top, in
+   the middle, at the bottom, or on its row's baseline, the cells aligned so making the row
+   as tall as they need together (lay_trow's base and desc). A percentage height of a row,
+   a group or a cell is of the table's, taken as that is shared out (tablerows.h); what a cell
+   holds takes percentages of the cell's height where it has one of its own, or where the
+   table has one that made the cell taller than its content did, and is then laid out again.
+   What visibility: collapse takes out -- rows, row groups, columns -- counts in all of
+   this and then takes no room, nor the spacing before it. A right-to-left table's columns
+   are placed from its right. What stands where only a table's part may, or a part outside a
+   table, is in anonymous parts (17.2.1: lay_display_of and what follows it); an inline-table
+   is laid out in its line as an inline-block is, its baseline its first row's. The
+   attributes border, frame, rules, cellpadding, align and valign are the cascade's
+   (src/css/tableattr.h).
 
    Quirks mode (the document's mode, which the HTML parser keeps on the document; the Quirks
    Mode Standard as Blink has it, measured): the line height quirk (in limited-quirks mode
@@ -291,6 +302,8 @@ amb_implementation(layout);
 #include "linebreak.h"
 #include "ratio.h"
 #include "floats.h"
+#include "measure.h"
+#include "tablerows.h"
 #include "../net/url.h"
 #include "../net/ask.h"
 #include "../net/base.h"
@@ -336,7 +349,8 @@ static int lay_iasks, lay_measures;
 enum { LAY_PX, LAY_PCT, LAY_AUTO, LAY_CALC, LAY_EXPR, LAY_MINC, LAY_MAXC, LAY_FITC };
 typedef struct lay_len { int unit; double v, pct; uint32_t cv; } lay_len;
 
-enum { D_NONE, D_INLINE, D_BLOCK, D_LIST_ITEM, D_INLINE_BLOCK, D_TABLE, D_ROW_GROUP, D_ROW, D_CELL, D_CAPTION, D_CONTENTS };
+enum { D_NONE, D_INLINE, D_BLOCK, D_LIST_ITEM, D_INLINE_BLOCK, D_TABLE, D_ROW_GROUP, D_ROW, D_CELL, D_CAPTION, D_CONTENTS,
+       D_ITABLE };
 enum { WS_NORMAL, WS_PRE, WS_NOWRAP, WS_PRE_WRAP, WS_PRE_LINE };
 enum { AL_LEFT, AL_RIGHT, AL_CENTER, AL_JUSTIFY };
 
@@ -375,7 +389,7 @@ typedef struct lay_style {
 
 /* a pseudo-element of an element (its css_pseudo: ::before 1, ::after 2, ::first-line,
    ::first-letter, ::marker, ::placeholder), its style, and a ::before's or an ::after's
-   content as text, in the tree's pool */
+   content as text, in the tree's pool; or, past those, a table or a cell of no element (lay_an_of) */
 typedef struct lay_gen { uint32_t el, pseudo, style; amb_span text; } lay_gen;
 
 /* an item of a run that is no node: a ::before or an ::after (LAY_GEN and its lay_gen's
@@ -390,16 +404,20 @@ typedef struct lay_gen { uint32_t el, pseudo, style; amb_span text; } lay_gen;
 #define LAY_HAS_OTHER 0x20000000u
 #define LAY_SMASK 0x1fffffffu
 
+/* the pseudo-elements in gx, and the styles in sc as the run began: past them are the tables' and cells' of no element, and
+   the styles made since */
+static size_t lay_pseudos;
+static uint32_t lay_sc0;
 /* the index in gx (sorted by element, then pseudo-element) of el's pseudo-element pk, or -1 */
 static int64_t lay_gen_find(const vector<lay_gen> *gx, uint32_t el, uint32_t pk) {
-    size_t lo = 0, hi = len(*gx);
+    size_t lo = 0, n = lay_pseudos < len(*gx) ? lay_pseudos : len(*gx), hi = n;
     while (lo < hi) {
         size_t mid = (lo + hi) / 2;
         lay_gen g = at(*gx, mid);
         if (g.el < el || (g.el == el && g.pseudo < pk)) lo = mid + 1;
         else hi = mid;
     }
-    if (lo < len(*gx) && at(*gx, lo).el == el && at(*gx, lo).pseudo == pk) return (int64_t)lo;
+    if (lo < n && at(*gx, lo).el == el && at(*gx, lo).pseudo == pk) return (int64_t)lo;
     return -1;
 }
 /* the element a run's item stands for: a pseudo-element's, or the node itself */
@@ -415,7 +433,7 @@ enum { POS_STATIC, POS_RELATIVE, POS_ABSOLUTE, POS_FIXED, POS_STICKY };
 /* a float's side: left, right (the line's: a vertical line's top and bottom), or inline-start, inline-end (its containing
    block's direction's, CSS Logical 1, 2.1: lay_float_side) */
 enum { FL_NONE, FL_LEFT, FL_RIGHT, FL_ISTART, FL_IEND };
-enum { VA_BASELINE, VA_SUB, VA_SUPER, VA_TEXT_TOP, VA_TEXT_BOTTOM, VA_MIDDLE, VA_TOP, VA_BOTTOM, VA_LEN };
+enum { VA_BASELINE, VA_SUB, VA_SUPER, VA_TEXT_TOP, VA_TEXT_BOTTOM, VA_MIDDLE, VA_TOP, VA_BOTTOM, VA_LEN, VA_BMIDDLE };
 enum { LX_FLOW, LX_FLEX, LX_GRID };
 /* the alignment keywords: justify-content, align-items, align-self, align-content, justify-items,
    justify-self (AJ_BASELINE first baseline, AJ_LBASE last baseline) */
@@ -446,7 +464,8 @@ typedef struct lay_ext {
     uint32_t ocolor, shadows, bgimg, bgpos, bgsize, bgrepeat, xform, xorigin, tshadow, bgres, bgclip, bgorigin, filter, backdrop;
     uint32_t persp, porigin, translate, rotate, scale;
     uint8_t p3d, backface;
-    uint8_t hidden;                     /* visibility: hidden or collapse (the box's hidden) */
+    uint8_t hidden;                     /* visibility: 1 hidden, 2 collapse (the box's hidden) */
+    uint8_t scrolls;                    /* overflow: auto or scroll in either axis */
     int paints;                         /* any of these other than its initial value */
     int32_t clamp;                      /* -webkit-line-clamp's lines on a vertical -webkit-box; 0 none */
     uint8_t ellipsis;                   /* text-overflow: ellipsis */
@@ -584,28 +603,9 @@ static int lay_border_style(const char *w) {
    f (-1 when it was not read). 0 when the family has none; else its face, its resource */
 static int lay_web_face(const css_style *st, const vector<int32_t> *webface, const char *fam, double weight, int italic, int *face,
                         uint32_t *res) {
-    int best = 0;
-    double bscore = 1e9;
-    for (uint32_t fi = 1; fi < st->face_len && fi < len(*webface); fi++) {
-        if (at(*webface, fi) < 0) continue;
-        amb_span sp = st->face[fi].family;
-        const char *t = text_ptr(st, sp);
-        size_t k = 0, i = 0;
-        int same = 1;
-        for (; i < sp.len && same; i++) {
-            char c = t[i];
-            if (c == ' ' || c == '\t') continue;
-            if (c >= 'A' && c <= 'Z') c = (char)(c + 32);
-            if (fam[k] != c) same = 0;
-            else k++;
-        }
-        if (!same || fam[k]) continue;
-        double score = (st->face[fi].italic != (uint8_t)italic) * 10000.0 + (weight > st->face[fi].weight ? weight - st->face[fi].weight :
-                       st->face[fi].weight - weight);
-        if (score < bscore) { bscore = score; best = (int)fi; }
-    }
+    uint32_t best = lay_web_record(st, webface, fam, weight, italic);
     if (!best) return 0;
-    *face = at(*webface, (uint32_t)best);
+    *face = at(*webface, best);
     *res = st->face[best].font.index;
     return 1;
 }
@@ -719,9 +719,9 @@ static void lay_style_make(const css_style *st, const dom_document *d, const amb
     if (lay_w(w, "none") || lay_w(w, "table-column") || lay_w(w, "table-column-group")) s->display = D_NONE;
     else if (lay_w(w, "inline")) s->display = D_INLINE;
     else if (lay_w(w, "list-item")) s->display = D_LIST_ITEM;
-    else if (lay_w(w, "inline-block") || lay_w(w, "inline-flex") || lay_w(w, "inline-grid") || lay_w(w, "inline-table") ||
-             lay_w(w, "-webkit-inline-box"))
+    else if (lay_w(w, "inline-block") || lay_w(w, "inline-flex") || lay_w(w, "inline-grid") || lay_w(w, "-webkit-inline-box"))
         s->display = D_INLINE_BLOCK;
+    else if (lay_w(w, "inline-table")) s->display = D_ITABLE;
     else if (lay_w(w, "table")) s->display = D_TABLE;
     else if (lay_w(w, "table-row-group") || lay_w(w, "table-header-group") || lay_w(w, "table-footer-group"))
         s->display = D_ROW_GROUP;
@@ -795,8 +795,9 @@ static void lay_style_make(const css_style *st, const dom_document *d, const amb
         s->bs[k] = (uint8_t)lay_border_style(w);
         /* an inset, outset, groove or ridge side whose colour is currentcolor (declared so, or
            never declared: an iframe's border, the user agent's 2px inset) is drawn from #eeeeee
-           whatever the colour, as Blink draws it (measured in Chromium, Phase 12u) */
-        if ((s->bs[k] == LAY_BS_INSET || s->bs[k] == LAY_BS_OUTSET || s->bs[k] == LAY_BS_GROOVE || s->bs[k] == LAY_BS_RIDGE) &&
+           whatever the colour, as Blink draws it (measured in Chromium, Phase 12u); a table's and a table part's from the
+           colour itself (D_NONE: a column's) */
+        if (s->display < D_TABLE && s->display != D_NONE && (s->bs[k] == LAY_BS_INSET || s->bs[k] == LAY_BS_OUTSET || s->bs[k] == LAY_BS_GROOVE || s->bs[k] == LAY_BS_RIDGE) &&
             lay_currentcolor(st, cv[CSS_PROP_BORDER_TOP_COLOR + k])) s->bc[k] = 0xeeeeeeffu;
     }
     s->wm = (uint8_t)(fwm >= 0 ? fwm : lay_wm_at(st, c0));
@@ -922,7 +923,8 @@ static void lay_ext_make(const css_style *st, uint32_t c0, int fwm, lay_ext *e) 
     if (st->cval[c].unit == CSS_UNIT_NUMBER) { e->z = (int32_t)st->cval[c].num; e->zauto = 0; }
     for (int k = 0; k < 2; k++) {
         lay_word_of(st, c0 + CSS_PROP_OVERFLOW_X + k, w);
-        if (lay_w(w, "hidden") || lay_w(w, "scroll") || lay_w(w, "auto")) e->clip = 1;
+        if (lay_w(w, "scroll") || lay_w(w, "auto")) e->clip = e->scrolls = 1;
+        else if (lay_w(w, "hidden")) e->clip = 1;
         else if (lay_w(w, "clip") && !e->clip) e->clip = 2;
     }
     c = c0 + CSS_PROP_VERTICAL_ALIGN;
@@ -930,7 +932,7 @@ static void lay_ext_make(const css_style *st, uint32_t c0, int fwm, lay_ext *e) 
     if (st->cval[c].unit == CSS_UNIT_KEYWORD)
         e->va = lay_w(w, "sub") ? VA_SUB : lay_w(w, "super") ? VA_SUPER : lay_w(w, "text-top") ? VA_TEXT_TOP :
                 lay_w(w, "text-bottom") ? VA_TEXT_BOTTOM : lay_w(w, "middle") ? VA_MIDDLE : lay_w(w, "top") ? VA_TOP :
-                lay_w(w, "bottom") ? VA_BOTTOM : VA_BASELINE;
+                lay_w(w, "bottom") ? VA_BOTTOM : lay_w(w, "-webkit-baseline-middle") ? VA_BMIDDLE : VA_BASELINE;
     else { e->va = VA_LEN; e->valen = lay_len_at(st, c); }
     lay_word_of(st, c0 + CSS_PROP_DIRECTION, w);
     e->rtl = lay_w(w, "rtl");
@@ -961,6 +963,7 @@ static void lay_ext_make(const css_style *st, uint32_t c0, int fwm, lay_ext *e) 
     e->capb = (uint8_t)lay_w(w, "bottom");
     e->hs = st->cval[c0 + CSS_PROP_WEBKIT_BORDER_HORIZONTAL_SPACING].num;
     e->vs = st->cval[c0 + CSS_PROP_WEBKIT_BORDER_VERTICAL_SPACING].num;
+    lay_word_of(st, c0 + CSS_PROP_DISPLAY, w);
     int wkbox = lay_w(w, "-webkit-box") || lay_w(w, "-webkit-inline-box");
     lay_word_of(st, c0 + CSS_PROP_WEBKIT_BOX_ORIENT, w);
     int wkvert = lay_w(w, "vertical");
@@ -1109,7 +1112,7 @@ static void lay_ext_make(const css_style *st, uint32_t c0, int fwm, lay_ext *e) 
     lay_word_of(st, c0 + CSS_PROP_BACKFACE_VISIBILITY, w);
     e->backface = lay_w(w, "hidden");
     lay_word_of(st, c0 + CSS_PROP_VISIBILITY, w);
-    e->hidden = (uint8_t)(lay_w(w, "hidden") || lay_w(w, "collapse"));
+    e->hidden = lay_w(w, "hidden") ? 1 : lay_w(w, "collapse") ? 2 : 0;
     if (e->shadows || e->bgimg || e->xform || e->tshadow || e->bgclip || e->bgorigin || e->filter || e->backdrop || e->persp || e->translate ||
         e->rotate || e->scale || e->p3d || e->backface) e->paints = 1;
 }
@@ -1190,6 +1193,10 @@ static long lay_attr_int(const dom_document *d, uint32_t x, const char *name, lo
     return any ? n : dflt;
 }
 
+static uint32_t lay_parent_of(const dom_document *d, const vector<lay_gen> *gx, uint32_t x);
+static int lay_blank_text(const dom_document *d, uint32_t x);
+/* how x is laid out: its display's, but a replaced element's, or a fieldset's, of a table's or a table part's a block's or
+   an inline block's (Blink makes neither a table of them), and none where a replaced element's or a break's is contents */
 static int lay_display_of(LCTX, uint32_t x) {
     if (x & LAY_GTEXT) return D_INLINE;
     if (x & LAY_GEN) {
@@ -1200,6 +1207,12 @@ static int lay_display_of(LCTX, uint32_t x) {
     if (d->node[x].kind != DOM_NODE_KIND_ELEMENT) return D_NONE;
     int dsp = at(*sc, x < len(*sx) ? at(*sx, x) & LAY_SMASK : 0).display;
     if (dsp == D_INLINE && lay_replaced(d, x)) return D_INLINE_BLOCK;
+    if (dsp >= D_TABLE || (dsp == D_NONE && LAY_X(x).tcol)) {
+        int repl = lay_replaced(d, x);
+        if (dsp == D_CONTENTS) { if (repl || lay_is_named(d, x, "br") || lay_is_named(d, x, "wbr")) return D_NONE; }
+        else if (lay_is_named(d, x, "br")) return D_INLINE;
+        else if (repl || lay_is_named(d, x, "fieldset")) return dsp == D_ITABLE ? D_INLINE_BLOCK : D_BLOCK;
+    }
     if (lay_is_named(d, x, "input")) {
         uint32_t a = lay_attr(d, x, "type");
         if (a && d->attr[a].value.len == 6 && memcmp(text_ptr(d, d->attr[a].value), "hidden", 6) == 0) return D_NONE;
@@ -1209,14 +1222,200 @@ static int lay_display_of(LCTX, uint32_t x) {
 static int lay_block_level(int dsp) {
     return dsp == D_BLOCK || dsp == D_LIST_ITEM || dsp == D_TABLE || dsp == D_ROW_GROUP || dsp == D_ROW || dsp == D_CELL || dsp == D_CAPTION;
 }
+/* ---- anonymous table objects (CSS 2.1, 17.2.1), as Blink makes them ----
+   What stands in a table, a row group or a row and is none of its parts is in a cell of no element, with what follows it
+   there (and that in a row of none, in a row group of none: lay_table_parts); table parts outside a table, one after
+   another with nothing but white space between them, are in a table of no element, an inline-level one in an inline element.
+   Such a cell or table is an entry of gx past the pseudo-elements: its kind where a pseudo-element has its own, its
+   children, in lay_akid, where one has its text; its style what its parent's passes on, the rest initial */
+enum { LAY_AN_CELL = 64, LAY_AN_TABLE, LAY_AN_ITABLE };
+static vector<uint32_t> lay_akid;
+/* which entry is of the children that begin with one (its key: the kind, that one), and which style a kind has in a box of a
+   style (the kind and 256, the style's index), so that a container gone through again finds the same ones; and the run's
+   index of a style of the cascade's made since the run began (512, the cascade's): a table of open addressing */
+typedef struct lay_aent { uint64_t key; uint32_t v; } lay_aent;
+static vector<lay_aent> lay_amap;
+static size_t lay_amap_n;
+
+static size_t lay_an_slot(uint64_t key) {
+    size_t n = len(lay_amap), s = (size_t)((key * 11400714819323198485ull) >> 40) & (n - 1);
+    while (at(lay_amap, s).key && at(lay_amap, s).key != key) s = (s + 1) & (n - 1);
+    return s;
+}
+/* the entry of a key, made where there is none */
+static size_t lay_an_at(uint64_t key) {
+    if (2 * (lay_amap_n + 1) > len(lay_amap)) {
+        vector<lay_aent> was;
+        swap(&was, &lay_amap);
+        resize(&lay_amap, len(was) ? 2 * len(was) : 64);
+        for (size_t k = 0; k < len(was); k++) if (at(was, k).key) lay_amap[lay_an_slot(at(was, k).key)] = at(was, k);
+    }
+    size_t s = lay_an_slot(key);
+    if (!at(lay_amap, s).key) { lay_amap[s].key = key; lay_amap_n++; }
+    return s;
+}
+/* the styles made from the style si, which is another now, forgotten */
+static void lay_an_forget(uint32_t si) {
+    if (!len(lay_amap)) return;
+    for (uint64_t k = LAY_AN_CELL; k <= LAY_AN_ITABLE; k++) {
+        uint64_t key = (k | 256) << 32 | si;
+        size_t s = lay_an_slot(key);
+        if (at(lay_amap, s).key == key) lay_amap[s].v = 0;
+    }
+}
+static void lay_an_clear(void) {
+    clear(lay_akid);
+    clear(lay_amap);
+    lay_amap_n = 0;
+}
+/* the kind of anonymous object x is, 0 for any other item */
+static uint32_t lay_an_kind(const vector<lay_gen> *gx, uint32_t x) {
+    if (!(x & LAY_GEN) || (x & LAY_GTEXT)) return 0;
+    uint32_t k = at(*gx, x & LAY_GIDX).pseudo;
+    return k >= LAY_AN_CELL ? k : 0;
+}
+/* the style (an index of sc and xc) an anonymous object of the kind has in a box of the style si */
+static uint32_t lay_an_style(LCTX, uint32_t kind, uint32_t si) {
+    size_t m = lay_an_at((uint64_t)(kind | 256) << 32 | si);
+    if (at(lay_amap, m).v) return at(lay_amap, m).v;
+    lay_style s;
+    memcpy(&s, data(*sc) + si, sizeof s);
+    s.display = kind == LAY_AN_CELL ? D_CELL : kind == LAY_AN_TABLE ? D_TABLE : D_ITABLE;
+    s.bfc = 0;
+    s.bg = 0;
+    s.border_box = 0;
+    memset(s.bs, 0, sizeof s.bs);
+    memset(s.b, 0, sizeof s.b);
+    memset(s.m, 0, sizeof s.m);
+    memset(s.p, 0, sizeof s.p);
+    s.width.unit = s.height.unit = s.maxw.unit = LAY_AUTO;
+    lay_ext e, pe;
+    lay_ext_make(st, 0, -1, &e);
+    memcpy(&pe, data(*xc) + si, sizeof pe);
+    e.rtl = pe.rtl;
+    e.alast = pe.alast;
+    e.tab = pe.tab;
+    e.tabpx = pe.tabpx;
+    e.indk = pe.indk;
+    e.astart = pe.astart;
+    e.hidden = pe.hidden;
+    e.hyph = pe.hyph;
+    e.wbrk = pe.wbrk;
+    e.lbrk = pe.lbrk;
+    e.owrap = pe.owrap;
+    e.collapse = pe.collapse;
+    e.ehide = pe.ehide;
+    e.capb = pe.capb;
+    e.hs = pe.hs;
+    e.vs = pe.vs;
+    uint32_t id = (uint32_t)len(*sc);
+    push(sc, s);
+    push(xc, e);
+    lay_amap[m].v = id;
+    return id;
+}
+/* the anonymous object of the kind in the box of box, its children lay_akid's from k0 on: the one it was before, where these
+   were its children (taken off lay_akid again) */
+static uint32_t lay_an_of(LCTX, uint32_t kind, uint32_t box, size_t k0) {
+    uint32_t n = (uint32_t)(len(lay_akid) - k0), si = lay_an_style(LARGS, kind, lay_si(sx, gx, box));
+    size_t m = lay_an_at((uint64_t)kind << 32 | at(lay_akid, k0));
+    uint32_t v = at(lay_amap, m).v;
+    lay_gen g;
+    memset(&g, 0, sizeof g);
+    if (!v) {
+        push(gx, g);
+        v = (uint32_t)len(*gx);
+        lay_amap[m].v = v;
+    }
+    g = at(*gx, v - 1);
+    int same = g.text.len == n;
+    for (uint32_t q = 0; same && q < n; q++) same = at(lay_akid, (size_t)g.text.off + q) == at(lay_akid, k0 + q);
+    if (same) resize(&lay_akid, k0);
+    else { g.text.off = (uint32_t)k0; g.text.len = n; }
+    g.pseudo = kind;
+    g.style = si;
+    g.el = lay_dom(gx, box);
+    (*gx)[v - 1] = g;
+    return LAY_GEN | (v - 1);
+}
+/* el is a child of the cell c, or among those of an anonymous one */
+static int lay_cell_holds(LCTX, uint32_t c, uint32_t el) {
+    if (!lay_an_kind(gx, c)) return lay_parent_of(d, gx, el) == c;
+    amb_span ks = at(*gx, c & LAY_GIDX).text;
+    for (uint32_t q = 0; q < ks.len; q++) if (at(lay_akid, (size_t)ks.off + q) == el) return 1;
+    return 0;
+}
+/* a line break: it breaks its line whatever its display, float or position (Blink's HTMLBRElement; none and contents apart) */
+static int lay_is_break(const dom_document *d, uint32_t x) {
+    return !(x & LAY_GEN) && lay_is_named(d, x, "br");
+}
+/* a display that is a table part's */
+static int lay_part_display(int dsp) { return dsp == D_ROW_GROUP || dsp == D_ROW || dsp == D_CELL || dsp == D_CAPTION; }
+/* x is a part of a table: by its display, or (none) a col or a colgroup */
+static int lay_is_part(LCTX, uint32_t x) {
+    int dsp = lay_display_of(LARGS, x);
+    return lay_part_display(dsp) || (dsp == D_NONE && LAY_X(x).tcol);
+}
+/* x is laid out as a table: not a replaced element, a button or a fieldset whose display says so */
+static int lay_is_table(LCTX, uint32_t x) {
+    int dsp = lay_display_of(LARGS, x);
+    return dsp == D_TABLE || dsp == D_ITABLE;
+}
+/* the text x makes no box after a table part (Blink's CanHaveWhitespaceChildren): white space alone, no line break of it
+   kept */
+static int lay_white(LCTX, uint32_t x) {
+    if (!lay_blank_text(d, x)) return 0;
+    int ws = at(*sc, lay_si(sx, gx, lay_parent_of(d, gx, x))).ws;
+    return ws == WS_NORMAL || ws == WS_NOWRAP;
+}
+/* the child of an element x after its child c (0: the first one): its ::before, its children in the flat tree, its ::after;
+   0 none */
+static uint32_t lay_kid_next(LCTX, uint32_t x, uint32_t c) {
+    uint32_t fl0 = x < len(*sx) ? at(*sx, x) : 0;
+    if (!c && (fl0 & LAY_HAS_BEFORE)) {
+        int64_t g = lay_gen_find(gx, x, 1);
+        if (g >= 0) return LAY_GEN | (uint32_t)g;
+    }
+    if ((c & LAY_GEN) && at(*gx, c & LAY_GIDX).pseudo != 1) return 0;
+    uint32_t n = c && !(c & LAY_GEN) ? dom_flat_next(d, c) : dom_flat_first(d, x);
+    if (!n && (fl0 & LAY_HAS_AFTER)) {
+        int64_t g = lay_gen_find(gx, x, 2);
+        if (g >= 0) return LAY_GEN | (uint32_t)g;
+    }
+    return n;
+}
+/* the same of an inline element x, a child of display: contents giving its children in its place */
+static uint32_t lay_kid_after(LCTX, uint32_t x, uint32_t c) {
+    uint32_t p = c ? lay_parent_of(d, gx, c) : x, n = lay_kid_next(LARGS, p, c);
+    for (;;) {
+        if (n && lay_display_of(LARGS, n) == D_CONTENTS) { p = n; n = lay_kid_next(LARGS, p, 0); }
+        else if (n || p == x || !p) return n;
+        else { c = p; p = lay_parent_of(d, gx, c); n = lay_kid_next(LARGS, p, c); }
+    }
+}
+/* the table parts from c on in the inline element box: an anonymous inline-level table of those that follow each other, c
+   the last node passed over for it */
+static uint32_t lay_inline_parts(LCTX, uint32_t box, uint32_t *c) {
+    size_t k0 = len(lay_akid);
+    for (uint32_t x = *c; x; x = lay_kid_after(LARGS, box, x)) {
+        int kind = x & LAY_GEN ? DOM_NODE_KIND_ELEMENT : (int)d->node[x].kind;
+        if (kind == DOM_NODE_KIND_TEXT) { if (!lay_white(LARGS, x)) break; }
+        else if (kind == DOM_NODE_KIND_ELEMENT) {
+            if (lay_is_part(LARGS, x)) push(&lay_akid, x);
+            else if (lay_display_of(LARGS, x) != D_NONE) break;
+        }
+        *c = x;
+    }
+    return lay_an_of(LARGS, LAY_AN_ITABLE, box, k0);
+}
 /* an inline element with a block-level box inside it, in its flow (an absolutely positioned
-   or floated child, which the cascade made a block, holds no place there) */
+   or floated child, which the cascade made a block, holds no place there; a table's part is in an inline-level table) */
 static int lay_holds_block(LCTX, uint32_t x) {
     if (x & LAY_GEN) return 0;                  /* a pseudo-element holds its text alone */
     for (uint32_t c = dom_flat_first(d, x); c; c = dom_flat_next(d, c)) {
         int dsp = lay_display_of(LARGS, c);
-        if (dsp == D_NONE) continue;
-        if (lay_block_level(dsp)) {
+        if (dsp == D_NONE || lay_part_display(dsp)) continue;
+        if (lay_block_level(dsp) && !lay_is_break(d, c)) {
             lay_ext ce = LAY_X(c);
             if (ce.pos == POS_ABSOLUTE || ce.pos == POS_FIXED || ce.flt) continue;
             return 1;
@@ -1251,6 +1450,41 @@ static void lay_collect(LCTX, uint32_t parent, vector<lay_seg> *segs, vector<uin
 /* whether the children being collected are a flex or grid container's: items, which do not float, and among which a
    positioned one parts the text before it from the text after it */
 static int lay_to_items;
+/* the box whose children are being collected, whether it is an inline element (one that holds a block); and the anonymous
+   table open there: its first part's place in lay_akid, and the segment, or in an inline element the item, that stands for
+   it */
+static uint32_t lay_cbox;
+static int lay_cinl, lay_parts_on, lay_parts_item;
+static size_t lay_parts_k0, lay_parts_at;
+/* it is closed: made, of the parts it holds */
+static void lay_parts_end(LCTX, vector<lay_seg> *segs, vector<uint32_t> *items) {
+    if (!lay_parts_on) return;
+    lay_parts_on = 0;
+    uint32_t id = lay_an_of(LARGS, lay_parts_item ? LAY_AN_ITABLE : LAY_AN_TABLE, lay_cbox, lay_parts_k0);
+    if (lay_parts_item) (*items)[lay_parts_at] = id;
+    else (*segs)[lay_parts_at].node = id;
+}
+/* a table's part c in a box that is no table, row group or row: in the open table, or in one it opens */
+static void lay_part_in(LCTX, uint32_t c, vector<lay_seg> *segs, vector<uint32_t> *items) {
+    if (!lay_parts_on) {
+        lay_parts_on = 1;
+        lay_parts_item = lay_cinl;
+        lay_parts_k0 = len(lay_akid);
+        if (lay_cinl) {
+            lay_item(segs, items, c);
+            lay_parts_at = len(*items) - 1;
+        } else {
+            lay_seg s;
+            s.node = c;
+            s.first = 0;
+            s.n = 0;
+            s.block = SEG_BLOCK;
+            push(segs, s);
+            lay_parts_at = len(*segs) - 1;
+        }
+    }
+    push(&lay_akid, c);
+}
 
 /* a fieldset's rendered legend (HTML 15.3.13): its first legend child that is drawn, not floated and not positioned
    absolutely; 0 for none, and for what is no fieldset. Laid out by its fieldset on its top border, not in its flow */
@@ -1271,9 +1505,13 @@ static uint32_t lay_rendered_legend(LCTX, uint32_t x) {
    in its place (display: contents, or an inline element that holds a block), or an item */
 static void lay_collect_el(LCTX, uint32_t c, vector<lay_seg> *segs, vector<uint32_t> *items) {
     int dsp = lay_display_of(LARGS, c);
-    if (dsp == D_NONE) return;
+    if (dsp == D_NONE && !LAY_X(c).tcol) return;
     uint32_t si = lay_si(sx, gx, c);
     int pos = at(*xc, si).pos, flt = at(*xc, si).flt && !lay_to_items, oof = pos == POS_ABSOLUTE || pos == POS_FIXED;
+    if ((dsp != D_INLINE || flt || oof) && dsp != D_NONE && lay_is_break(d, c)) { lay_parts_end(LARGS, segs, items); lay_item(segs, items, c); return; }
+    if (dsp == D_NONE || lay_part_display(dsp)) { lay_part_in(LARGS, c, segs, items); return; }
+    if (dsp == D_CONTENTS) { lay_collect(LARGS, c, segs, items); return; }
+    lay_parts_end(LARGS, segs, items);
     if (oof || flt) {
         /* out of the flow, or floated: in a run of inline content, a piece of it (its static position, or where the float
            is placed from), an inline-level one before it too; else a segment of its own */
@@ -1286,7 +1524,7 @@ static void lay_collect_el(LCTX, uint32_t c, vector<lay_seg> *segs, vector<uint3
         push(segs, s);
         return;
     }
-    if (dsp == D_CONTENTS || (dsp == D_INLINE && lay_holds_block(LARGS, c))) { lay_collect(LARGS, c, segs, items); return; }
+    if (dsp == D_INLINE && lay_holds_block(LARGS, c)) { lay_collect(LARGS, c, segs, items); return; }
     if (lay_block_level(dsp)) {
         lay_seg s;
         s.node = c;
@@ -1298,29 +1536,55 @@ static void lay_collect_el(LCTX, uint32_t c, vector<lay_seg> *segs, vector<uint3
     }
     lay_item(segs, items, c);
 }
-/* a container's children: its ::before first, its ::after last; a pseudo-element's, its text */
+/* a container's children: its ::before first, its ::after last; a pseudo-element's, its text; those of a cell of no
+   element. White space alone after a table's part makes nothing */
 static void lay_collect(LCTX, uint32_t parent, vector<lay_seg> *segs, vector<uint32_t> *items) {
-    if (parent & LAY_GEN) { lay_item(segs, items, parent | LAY_GTEXT); return; }
-    int was = lay_to_items;
-    if (lay_display_of(LARGS, parent) != D_CONTENTS) lay_to_items = LAY_X(parent).lx != LX_FLOW;
-    uint32_t fl0 = parent < len(*sx) ? at(*sx, parent) : 0;
-    if (fl0 & LAY_HAS_BEFORE) {
-        int64_t g = lay_gen_find(gx, parent, 1);
-        if (g >= 0) lay_collect_el(LARGS, LAY_GEN | (uint32_t)g, segs, items);
+    uint32_t box = lay_cbox;
+    int was = lay_to_items, inl = lay_cinl, pd = lay_display_of(LARGS, parent);
+    if (pd != D_CONTENTS) {
+        lay_to_items = LAY_X(parent).lx != LX_FLOW;
+        lay_cinl = pd == D_INLINE;
+        lay_cbox = parent;
+        lay_parts_on = 0;
     }
-    int closed = lay_closed_details(d, parent);
-    uint32_t legend = lay_rendered_legend(LARGS, parent);
-    for (uint32_t c = dom_flat_first(d, parent); c; c = dom_flat_next(d, c)) {
-        int kind = d->node[c].kind;
-        if (kind == DOM_NODE_KIND_TEXT) { if (!closed) lay_item(segs, items, c); continue; }
-        if (kind != DOM_NODE_KIND_ELEMENT || c == legend) continue;
-        lay_collect_el(LARGS, c, segs, items);
+    if (parent & LAY_GEN) {
+        if (!lay_an_kind(gx, parent)) lay_item(segs, items, parent | LAY_GTEXT);
+        else {
+            amb_span ks = at(*gx, parent & LAY_GIDX).text;
+            for (uint32_t q = 0; q < ks.len; q++) {
+                uint32_t c = at(lay_akid, (size_t)ks.off + q);
+                if ((c & LAY_GTEXT) || (!(c & LAY_GEN) && d->node[c].kind == DOM_NODE_KIND_TEXT)) { lay_parts_end(LARGS, segs, items); lay_item(segs, items, c); }
+                else lay_collect_el(LARGS, c, segs, items);
+            }
+        }
+    } else {
+        uint32_t fl0 = parent < len(*sx) ? at(*sx, parent) : 0;
+        if (fl0 & LAY_HAS_BEFORE) {
+            int64_t g = lay_gen_find(gx, parent, 1);
+            if (g >= 0) lay_collect_el(LARGS, LAY_GEN | (uint32_t)g, segs, items);
+        }
+        int closed = lay_closed_details(d, parent);
+        uint32_t legend = lay_rendered_legend(LARGS, parent);
+        for (uint32_t c = dom_flat_first(d, parent); c; c = dom_flat_next(d, c)) {
+            int kind = d->node[c].kind;
+            if (kind == DOM_NODE_KIND_TEXT) {
+                if (closed || (lay_parts_on && lay_white(LARGS, c))) continue;
+                lay_parts_end(LARGS, segs, items);
+                lay_item(segs, items, c);
+                continue;
+            }
+            if (kind != DOM_NODE_KIND_ELEMENT || c == legend) continue;
+            lay_collect_el(LARGS, c, segs, items);
+        }
+        if (fl0 & LAY_HAS_AFTER) {
+            int64_t g = lay_gen_find(gx, parent, 2);
+            if (g >= 0) lay_collect_el(LARGS, LAY_GEN | (uint32_t)g, segs, items);
+        }
     }
-    if (fl0 & LAY_HAS_AFTER) {
-        int64_t g = lay_gen_find(gx, parent, 2);
-        if (g >= 0) lay_collect_el(LARGS, LAY_GEN | (uint32_t)g, segs, items);
-    }
+    if (pd != D_CONTENTS) lay_parts_end(LARGS, segs, items);
     lay_to_items = was;
+    lay_cinl = inl;
+    lay_cbox = box;
 }
 
 /* ---- pieces: an inline run as words, spaces, breaks, atomic boxes and inline edges ---- */
@@ -1501,6 +1765,9 @@ static int lay_asks(const lay_ext *e) {
 /* set where a box laid out asked for such a percentage: whether the box about it is laid out again when it is given a
    height (lay_block, LAY_DEP_PCT) */
 static int lay_asked;
+/* the cell whose content is being measured, where percentages of its height are to be resolved once that is known, or
+   where it has one: a box in it that scrolls and has such a height is measured as having none (measured) */
+static uint32_t lay_tscroll;
 static lay_len lay_minw_px(LCTX, uint32_t el, const lay_style *s, double cw, double ch, lay_len l);
 /* el's sizes as its style gives them, resolved into its border box's (src/layout/ratio.h): its edges against its
    containing block's width cw; its inline sizes against wb and its block sizes against ch (below 0: nothing definite,
@@ -1510,6 +1777,7 @@ static void lay_sizes_of(LCTX, uint32_t el, const lay_style *s, double cw, doubl
     if (lay_asks(data(*xc) + lay_si(sx, gx, el))) lay_asked = 1;
     z->ie = s->b[1] + s->b[3] + lay_res(st, s->p[1], cw) + lay_res(st, s->p[3], cw);
     z->be = s->b[0] + s->b[2] + lay_res(st, s->p[0], cw) + lay_res(st, s->p[2], cw);
+    z->leg = 0;
     int bb = s->border_box;
     lay_len h = LAY_X(el).hraw, mnw = LAY_X(el).minw, mnh = LAY_X(el).minh, mxh = LAY_X(el).maxh;
     if (lay_content_sized(mnw) && !repl && fw < 0) mnw = lay_minw_px(LARGS, el, s, cw, ch, mnw);
@@ -3183,6 +3451,7 @@ static void lay_inline_shift(LCTX, uint32_t el, const lay_style *es, double cw, 
         else if (va == VA_TEXT_TOP) sh = es->asc - ps.asc;
         else if (va == VA_TEXT_BOTTOM) sh = ps.desc - es->desc;
         else if (va == VA_MIDDLE) sh = (es->asc - es->desc) / 2 - lay_xh(&ps) / 2;
+        else if (va == VA_BMIDDLE) sh = (es->asc - es->desc) / 2;
         else if (va == VA_LEN) sh = -lay_res(st, LAY_X(el).valen, es->lh);
         else in->va = va;
         in->shift += sh;
@@ -3220,8 +3489,19 @@ static uint32_t lay_wm_atomic(LCTX, uint32_t node, int pf, int cf, double cw) {
     lay_wm_boxes[sl] = b;
     return b;
 }
+/* the last piece, an inline element's end, put before the forced break it comes right after, a collapsed space at most
+   between them: it is on the break's line (Blink's LineBreaker) */
+static void lay_close_early(vector<lay_piece> *ps) {
+    size_t n = len(*ps), k = n - 1;
+    while (k > 0 && at(*ps, k - 1).kind == P_SPACE && !at(*ps, k - 1).keep) k--;
+    if (k == 0 || at(*ps, k - 1).kind != P_BREAK) return;
+    lay_piece c = at(*ps, n - 1);
+    for (size_t q = n - 1; q >= k; q--) (*ps)[q] = at(*ps, q - 1);
+    (*ps)[k - 1] = c;
+}
 
 static void lay_child_intrinsic(LCTX, uint32_t el, uint32_t c, double cw, double *mn, double *mx);
+static double lay_table_wide(LCTX, uint32_t el, const lay_style *s, double cw, double ch);
 /* a node's pieces, on to ps. Made for their widths alone (lay_measures), an atomic box's and a float's are their
    max-content contributions (w) and their min-content ones (wsp) */
 static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay_piece> *ps, int *sp, const lay_inh *ih) {
@@ -3244,7 +3524,7 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
     p.ry = (float)ih->ry;
     p.va = (uint8_t)ih->va;
     int pos = LAY_X(node).pos;
-    if (pos == POS_ABSOLUTE || pos == POS_FIXED || LAY_X(node).flt) {
+    if ((pos == POS_ABSOLUTE || pos == POS_FIXED || LAY_X(node).flt) && !lay_is_break(d, node)) {
         /* out of the flow: its static position, or the float placed where the line is */
         p.kind = (pos == POS_ABSOLUTE || pos == POS_FIXED) ? P_ABS : P_FLOAT;
         if (lay_measures && p.kind == P_FLOAT) lay_child_intrinsic(LARGS, lay_parent_of(d, gx, node), node, cw, &p.wsp, &p.w);
@@ -3258,7 +3538,7 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
         *sp = 1;
         return;
     }
-    if (dsp == D_INLINE_BLOCK || lay_block_level(dsp)) {
+    if (dsp == D_INLINE_BLOCK || dsp == D_ITABLE || lay_block_level(dsp)) {
         double w, h;
         uint32_t par = lay_parent_of(d, gx, node);
         int pf = par ? lay_frame(data(*sc)[lay_si(sx, gx, par)].wm) : 0, cf = lay_frame(s.wm);
@@ -3285,7 +3565,12 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
             return;
         }
         /* a percentage height against the line's block's definite height (an image's then sized by it) */
-        lay_atomic_size(LARGS, node, &s, cw, cw, lay_line_pch, -1, -1, &w, &h);
+        if (dsp != D_ITABLE) lay_atomic_size(LARGS, node, &s, cw, cw, lay_line_pch, -1, -1, &w, &h);
+        else {
+            /* an inline table's width as it is laid out, the edges it is laid out with in it */
+            w = lay_table_wide(LARGS, node, &s, cw, lay_line_pch) - s.b[1] - s.b[3] - lay_res(st, s.p[1], cw) - lay_res(st, s.p[3], cw);
+            h = -1;
+        }
         p.kind = P_ATOMIC;
         p.img = (uint8_t)lay_is_named(d, node, "img");
         p.aw = (float)w;
@@ -3320,23 +3605,18 @@ static void lay_node_pieces(LCTX, uint32_t node, int deco, double cw, vector<lay
     if (lay_is_named(d, node, "wbr")) lay_lb_marks++;
     if (node & LAY_GEN) lay_node_pieces(LARGS, node | LAY_GTEXT, inner, cw, ps, sp, &in);
     else {
-        /* its children, after its ::before and before its ::after */
-        uint32_t fl0 = node < len(*sx) ? at(*sx, node) : 0;
-        if (fl0 & LAY_HAS_BEFORE) {
-            int64_t g = lay_gen_find(gx, node, 1);
-            if (g >= 0) lay_node_pieces(LARGS, LAY_GEN | (uint32_t)g, inner, cw, ps, sp, &in);
-        }
         int closed = lay_closed_details(d, node);
-        for (uint32_t c = dom_flat_first(d, node); c; c = dom_flat_next(d, c))
-            if (!closed || d->node[c].kind != DOM_NODE_KIND_TEXT) lay_node_pieces(LARGS, c, inner, cw, ps, sp, &in);
-        if (fl0 & LAY_HAS_AFTER) {
-            int64_t g = lay_gen_find(gx, node, 2);
-            if (g >= 0) lay_node_pieces(LARGS, LAY_GEN | (uint32_t)g, inner, cw, ps, sp, &in);
+        for (uint32_t c = lay_kid_after(LARGS, node, 0); c; c = lay_kid_after(LARGS, node, c)) {
+            if (closed && !(c & LAY_GEN) && d->node[c].kind == DOM_NODE_KIND_TEXT) continue;
+            /* the parts of a table among them: in an inline-level one */
+            uint32_t k = lay_is_part(LARGS, c) ? lay_inline_parts(LARGS, node, &c) : c;
+            lay_node_pieces(LARGS, k, inner, cw, ps, sp, &in);
         }
     }
     p.kind = P_CLOSE;
     p.w = lay_res(st, s.p[1], ew) + s.b[1] + lay_res(st, s.m[1], ew);
     push(ps, p);
+    lay_close_early(ps);
 }
 /* ---- line breaking: the break opportunities in a run's words (src/layout/linebreak.h) ---- */
 
@@ -3602,16 +3882,17 @@ static void lay_run_pieces(LCTX, uint32_t container, const vector<uint32_t> *ite
     if (lay_lb_marks != marks) lay_break_pieces(LARGS, ps, from);
     lay_shape_pieces(LARGS, ps, from);
 }
-/* a run shows something: a word, a kept space, an atomic box, a break, or an inline
+/* the pieces from i on show something: a word, a kept space, an atomic box, a break, or an inline
    element's non-zero edge */
-static int lay_run_shows(const vector<lay_piece> *ps) {
-    for (size_t k = 0; k < len(*ps); k++) {
+static int lay_shows_from(const vector<lay_piece> *ps, size_t i) {
+    for (size_t k = i; k < len(*ps); k++) {
         lay_piece p = at(*ps, k);
         if (p.kind == P_WORD || p.kind == P_ATOMIC || p.kind == P_BREAK || (p.kind == P_SPACE && p.keep)) return 1;
         if ((p.kind == P_OPEN || p.kind == P_CLOSE) && p.w > 0) return 1;
     }
     return 0;
 }
+static int lay_run_shows(const vector<lay_piece> *ps) { return lay_shows_from(ps, 0); }
 
 /* ---- intrinsic widths: an element's margin box at its min- and max-content ---- */
 
@@ -3736,7 +4017,7 @@ static double lay_edges_px(const css_style *st, const lay_style *s, double cw) {
            s->b[1] + s->b[3] + lay_res(st, s->p[1], cw) + lay_res(st, s->p[3], cw);
 }
 
-static void lay_table_intrinsic(LCTX, uint32_t el, double cw, double *mn, double *mx);
+static void lay_table_range(LCTX, uint32_t el, const lay_style *s, double cw, double ch, double fh, int own_width, double *mn, double *mx);
 
 static double lay_wm_extent(LCTX, uint32_t el, double cw, int pf, int cf);
 /* el's content's min- and max-content widths, its edges' and margins' sum edges about them (s its style, not replaced; fh
@@ -3786,7 +4067,8 @@ static void lay_intrinsic_in(LCTX, uint32_t el, double cw, double *mn, double *m
         *mn = *mx = w + edges;
         return;
     }
-    if (!own_width || s.display == D_TABLE || s.display == D_CELL) {
+    if (lay_is_table(LARGS, el)) { lay_table_range(LARGS, el, &s, pw, ch, fh, own_width, mn, mx); return; }
+    if (!own_width || s.display == D_CELL) {
         if (s.width.unit == LAY_PX && own_width) *mn = *mx = s.width.v + edges - (s.border_box ? s.b[1] + s.b[3] + lay_res(st, s.p[1], pw) + lay_res(st, s.p[3], pw) : 0);
         else lay_content_range(LARGS, el, &s, pw, edges, fh, mn, mx);
         return;
@@ -3833,7 +4115,13 @@ static void lay_intrinsic_at(LCTX, uint32_t el, double cw, double ch, double fh,
    it is given (fh, its border box's), its own, one its ratio makes of a width in px; -1 for none, -2 for one not known yet.
    In quirks mode a flow's of an auto height is its containing block's, ch (lay_block_in) */
 static double lay_known_h(LCTX, uint32_t el, const lay_style *s, double cw, double ch, double fh) {
-    if (s->display == D_TABLE || s->display == D_CELL) return -1;
+    if (s->display == D_CELL) {
+        /* a cell's is its own length's, whatever its row makes of it (measured) */
+        lay_len own_h = LAY_X(el).hraw;
+        double edges = s->b[0] + s->b[2] + lay_res(st, s->p[0], cw) + lay_res(st, s->p[2], cw);
+        if (own_h.unit != LAY_PX) return -1;
+        return !s->border_box && !lay_quirks ? own_h.v : own_h.v > edges ? own_h.v - edges : 0;
+    }
     if (fh < -1) return -2;
     if (fh < 0 && LAY_X(el).hraw.unit == LAY_AUTO && !LAY_X(el).ark) {
         int pos = LAY_X(el).pos;
@@ -3920,23 +4208,26 @@ static double lay_measured_tall(LCTX, uint32_t el, uint32_t c) {
     if (LAY_X(el).fwrap || (al != AJ_NORMAL && al != AJ_STRETCH)) return -1;
     return lay_tall_in(LARGS, c, lay_ich, lay_frame(data(*sc)[lay_si(sx, gx, el)].wm));
 }
+/* the min- and max-content widths of el's content with its rendered legend, set on its top border above it: that one's
+   count as a child's do (Chromium's fieldset takes them) */
+static void lay_legend_widths(LCTX, uint32_t el, double cw, double *mn, double *mx) {
+    uint32_t lg = lay_rendered_legend(LARGS, el);
+    if (!lg) return;
+    double a, b;
+    lay_intrinsic(LARGS, lg, cw, &a, &b);
+    if (a > *mn) *mn = a;
+    if (b > *mx) *mx = b;
+}
 static void lay_content_in(LCTX, uint32_t el, const lay_style *sp, double cw, double edges, double *mn, double *mx) {
     lay_style s = *sp;
     *mn = 0;
     *mx = 0;
     /* a query container's content counts for nothing in its inline size (size and inline-size containment: CSS
        Contain 2, 3.2; a table's cells have no containment) */
-    if (LAY_X(el).cq && s.display != D_TABLE && s.display != D_CELL && s.display != D_INLINE) { *mn = *mx = edges; return; }
-    if (s.display == D_TABLE && !(el & LAY_GEN)) {
-        /* a table's border box's widths (its borders a collapsing table's halves of its edges), its margins about them */
-        double mg = (s.m[1].unit == LAY_AUTO ? 0 : lay_res(st, s.m[1], cw)) + (s.m[3].unit == LAY_AUTO ? 0 : lay_res(st, s.m[3], cw));
-        lay_table_intrinsic(LARGS, el, cw, mn, mx);
-        *mn += mg;
-        *mx += mg;
-        return;
-    }
+    if (LAY_X(el).cq && s.display != D_CELL && s.display != D_INLINE) { *mn = *mx = edges; return; }
     if (LAY_X(el).lx == LX_GRID) {
         lay_grid_intrinsic(LARGS, el, cw, mn, mx);
+        lay_legend_widths(LARGS, el, cw, mn, mx);
         *mn += edges;
         *mx += edges;
         return;
@@ -3977,15 +4268,7 @@ static void lay_content_in(LCTX, uint32_t el, const lay_style *sp, double cw, do
         if (b > *mx) *mx = b;
     }
     if (*mx < *mn) *mx = *mn;
-    /* a fieldset's rendered legend, set on its top border above its content: its widths count as a child's do (Chromium's
-       fieldset takes its legend's min- and max-content widths) */
-    uint32_t lg = lay_rendered_legend(LARGS, el);
-    if (lg) {
-        double a, b;
-        lay_intrinsic(LARGS, lg, cw, &a, &b);
-        if (a > *mn) *mn = a;
-        if (b > *mx) *mx = b;
-    }
+    lay_legend_widths(LARGS, el, cw, mn, mx);
     *mn += edges;
     *mx += edges;
 }
@@ -4043,6 +4326,7 @@ static uint32_t lay_new_box(LCTX, uint32_t parent, uint32_t el, layout_box_kind 
     t->box[h.index].opacity = 1;
     /* the writing mode its content is laid out in: its style's, an anonymous box's its parent's */
     t->box[h.index].wm = el ? data(*sc)[lay_si(sx, gx, el)].wm : parent ? t->box[parent].wm : 0;
+    if (lay_an_kind(gx, el)) { if (parent) children_append(t, parent, h.index); return h.index; }
     if (el & LAY_GEN) {
         /* a pseudo-element's box: its element's, and which pseudo-element */
         lay_gen g = at(*gx, el & LAY_GIDX);
@@ -4180,7 +4464,7 @@ static int lay_quirky_margin(LCTX, uint32_t el, int side) {
 /* el is a quirky container (quirks mode): the body element or a table cell, whose start and
    end leave out quirky margins */
 static int lay_quirky_container(LCTX, uint32_t el, int display) {
-    return lay_quirks && (display == D_CELL || lay_is_named(d, el, "body"));
+    return lay_quirks && (display == D_CELL || (!(el & LAY_GEN) && lay_is_named(d, el, "body")));
 }
 /* el fills the viewport (quirks mode; the Quirks Mode Standard 3.6 and 3.7): the root html
    element, or the document's body element (the root's first body child) neither positioned
@@ -4225,6 +4509,7 @@ static uint32_t lay_block(LCTX, uint32_t parent, uint32_t el, double cw, const v
 static void lay_flow_root(LCTX, uint32_t b, uint32_t el, double ch);
 static double lay_bw(const layout_tree *t, uint32_t b);
 static void lay_free_subtree(layout_tree *t, uint32_t b, int depth);
+static void lay_free_line(layout_tree *t, uint32_t ln);
 static void lay_box_style(LCTX, uint32_t b, uint32_t el, double cw, double ch);
 static void lay_cq_restyle(LCTX, uint32_t el, double w, double h);
 static int lay_decorated(LCTX, uint32_t el, const lay_style *es);
@@ -4394,7 +4679,7 @@ static void lay_placeholder(LCTX, uint32_t b, uint32_t el, const lay_style *es) 
        box's 3px above it; a textarea's its margin box's bottom */
     {
         double ch = t->box[b].h, bottom = ch + t->box[b].pb + t->box[b].bb, above = 0, below = 0;
-        int k = input ? lay_input_kind(d, el) : LI_TEXT;
+        int k = input ? lay_input_kind(d, el) : LI_TEXT, lines = textarea;
         double widest = 0;
         long rows = 1;
         string unused;
@@ -4403,9 +4688,18 @@ static void lay_placeholder(LCTX, uint32_t b, uint32_t el, const lay_style *es) 
         if (textarea) t->box[b].baseline = bottom + t->box[b].mb;
         else if (input && (k == LI_CHECK || k == LI_RADIO || k == LI_RANGE)) t->box[b].baseline = bottom;
         else if (input && k == LI_COLOR) t->box[b].baseline = bottom - 6;
-        else if (select && lay_select(LARGS, el, es, &widest, &unused, &rows)) t->box[b].baseline = bottom - 3;
-        else if (select) t->box[b].baseline = (ch - (es->asc + es->desc)) / 2 + es->asc;
+        else if (select && lay_select(LARGS, el, es, &widest, &unused, &rows)) { t->box[b].baseline = bottom - 3; lines = 1; }
+        else if (select) {
+            /* a drop-down's text in the middle of it, no higher than the 1px its theme has above it */
+            double mid = (ch - (es->asc + es->desc)) / 2, top = LAY_X(el).app_none ? 0 : 1;
+            t->box[b].baseline = (mid > top ? mid : top) + es->asc;
+        }
         else t->box[b].baseline = (ch - es->lh) / 2 + above;
+        /* a block-level one's, for what takes its content's baselines (a flex row, a grid, a cell, an inline-block): its
+           text's, as in a line; its first and last lines' of a textarea or a list box, none of theirs an inline-block's;
+           none of a check box, a radio button or a range (measured) */
+        t->box[b].has_lbaseline = lines ? 2 : input && (k == LI_CHECK || k == LI_RADIO || k == LI_RANGE) ? 0 : 1;
+        t->box[b].lbaseline = lines ? above : t->box[b].baseline;
     }
     lay_style ps = *es;
     string txt;
@@ -4708,7 +5002,7 @@ static void lay_theme(LCTX, uint32_t b, uint32_t el) {
 static void lay_control_line(LCTX, uint32_t b, uint32_t el, const lay_style *ps, const char *s, size_t n, double x, double y, int center) {
     double tw = amb_text_width(f, ps->face, ps->fs, s, n) + ps->ls * (double)lay_cps(s, n);
     double lh = y < 0 ? t->box[b].h : ps->lh, base = 0, below = 0;
-    if (y < 0) { base = (lh - (ps->asc + ps->desc)) / 2 + ps->asc; y = 0; }
+    if (y < 0) { base = lay_is_named(d, el, "select") ? t->box[b].baseline : (lh - (ps->asc + ps->desc)) / 2 + ps->asc; y = 0; }
     else lay_leading(lh, ps->asc, ps->desc, &base, &below);
     layout_line_h lnh = line_new(t);
     uint32_t ln = lnh.index;
@@ -4742,23 +5036,32 @@ static void lay_control_line(LCTX, uint32_t b, uint32_t el, const lay_style *ps,
     frags_append(t, ln, fr);
 }
 
+static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth, int ib);
+static double lay_base_held(const layout_tree *t, uint32_t b, double y);
 /* a button's box laid out (its content inner high with its edges; -1: a flex or grid container's, left where it is): its
-   theme, and its content in the middle of a box made taller than it, as Chromium's button centres its anonymous box; an
-   empty one's baseline its content box's bottom (Blink's synthesized baseline) */
+   theme, and its content in the middle of a box made taller than it, as Chromium's button centres its anonymous box; its
+   baseline in a line its content's, held to its box where it clips, and its content box's bottom where that has none (Blink's
+   button is a flex container of that one item) */
 static void lay_button_box(LCTX, uint32_t b, uint32_t el, double inner) {
     lay_theme(LARGS, b, el);
-    if (inner < 0) return;
+    if (inner < 0) {
+        if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX && !t->box[b].has_baseline) { t->box[b].has_baseline = 1; t->box[b].baseline = t->box[b].h; }
+        return;
+    }
     double dy = (lay_border_height(t, b) - inner) / 2;
     if (dy > 0) {
         for (uint32_t ln = t->box[b].first_line; ln; ln = t->line[ln].next) t->line[ln].y += dy;
         for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) t->box[c].y += dy;
     }
-    if (!t->box[b].first_line && !t->box[b].first_child) {
-        t->box[b].has_baseline = 1;
-        t->box[b].baseline = t->box[b].h;
-    }
+    double y = t->box[b].h;
+    int has = lay_last_baseline_of(t, b, &y, 0, 1);
+    if (has && t->box[b].clip != 1) return;
+    t->box[b].has_baseline = 1;
+    t->box[b].baseline = has ? lay_base_held(t, b, y) : t->box[b].h;
 }
 
+static uint32_t lay_table_atomic(LCTX, uint32_t parent, uint32_t el, const lay_style *s, double cw);
+static uint32_t lay_legend_in(LCTX, uint32_t b, uint32_t el, int rtl, lay_sizes *z, double *y);
 /* an atomic inline's box, laid out: a replaced element's content, or an inline-block's
    children as a new formatting context */
 static uint32_t lay_atomic(LCTX, uint32_t parent, const lay_piece *p, double cw) {
@@ -4771,6 +5074,7 @@ static uint32_t lay_atomic(LCTX, uint32_t parent, const lay_piece *p, double cw)
     lay_style s;
     lay_style_of(LARGS, el, &s);
     int replaced = lay_replaced(d, el), alx = LAY_X(el).lx;
+    if (s.display == D_ITABLE && !replaced) return lay_table_atomic(LARGS, parent, el, &s, cw);
     uint32_t b = lay_new_box(LARGS, parent, el, replaced ? LAYOUT_BOX_KIND_REPLACED : alx == LX_FLEX ? LAYOUT_BOX_KIND_FLEX :
                                                 alx == LX_GRID ? LAYOUT_BOX_KIND_GRID : LAYOUT_BOX_KIND_INLINE_BLOCK);
     lay_edges(t, st, b, &s, cw);
@@ -4789,9 +5093,10 @@ static uint32_t lay_atomic(LCTX, uint32_t parent, const lay_piece *p, double cw)
     }
     /* its height: as declared, a percentage of its line's block's definite height (lay_line_pch), min-height and
        max-height holding it; its children's percentages take it, or in quirks mode an auto one's that basis */
-    double pb = lay_line_pch;
+    double pb = lay_line_pch, lg_y = 0;
     lay_sizes z;
     lay_sizes_of(LARGS, el, &s, cw, cw, pb, 0, -1, &z);
+    uint32_t lgb = lay_legend_in(LARGS, b, el, s.rtl, &z, &lg_y);
     double defh = z.h >= 0 ? lay_hold_h(&z, z.h) - z.be : -1;
     /* or its ratio's height of its width, which its content may make taller (lay_auto_h) */
     double rh = defh < 0 && z.rw > 0 ? lay_auto_h(&z, t->box[b].w + z.ie, -1) - z.be : -1;
@@ -4814,6 +5119,7 @@ static uint32_t lay_atomic(LCTX, uint32_t parent, const lay_piece *p, double cw)
         t->box[b].h = lay_hold_h(&z, t->box[b].h + z.be) - z.be;
         if (LAY_X(el).clamp > 0) lay_clamp(LARGS, b, el, &s);
     }
+    if (lgb) lay_place(t, lgb, t->box[lgb].ml, lg_y - t->box[b].bt - t->box[b].pt);
     if (lay_is_named(d, el, "button")) lay_button_box(LARGS, b, el, lx == LX_FLOW ? inner : -1);
     return b;
 }
@@ -4822,44 +5128,97 @@ static int lay_out_of_flow(const layout_tree *t, uint32_t c) {
     return t->box[c].position == LAYOUT_POSITION_ABSOLUTE || t->box[c].position == LAYOUT_POSITION_FIXED ||
            t->box[c].float_side != LAYOUT_FLOAT_SIDE_UNFLOATED;
 }
+/* a child box of b's whose baseline is not b's: one out of the flow, a fieldset's legend */
+static int lay_no_base(const layout_tree *t, uint32_t b, uint32_t c) { return lay_out_of_flow(t, c) || c == t->box[b].legend; }
+/* the baseline of a table's box b, from its content box's top: its first row's (last: its last one's) that is not taken
+   out; no caption's */
+static int lay_table_baseline(const layout_tree *t, uint32_t b, double *y, int last) {
+    int found = 0;
+    for (uint32_t g = t->box[b].first_child; g; g = t->box[g].next) {
+        if (t->box[g].kind != LAYOUT_BOX_KIND_ROW_GROUP) continue;
+        for (uint32_t r = t->box[g].first_child; r; r = t->box[r].next) {
+            if (!t->box[r].has_baseline) continue;
+            *y = t->box[g].y + t->box[r].y + t->box[r].baseline;
+            found = 1;
+            if (!last) return 1;
+        }
+    }
+    return found;
+}
 /* the first baseline in b's box subtree, from b's content box's top: a flex or grid container's (its
-   items give it, Flexbox 1, 8.5; Grid 1, 10.1), its first line's, or its first in-flow child's that has one */
-static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int depth) {
-    if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX || t->box[b].kind == LAYOUT_BOX_KIND_GRID) { *y = t->box[b].baseline; return t->box[b].has_baseline; }
+   items give it, Flexbox 1, 8.5; Grid 1, 10.1), a table's first row's, its first line's, or its first in-flow child's that
+   has one */
+static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int depth);
+/* a baseline of b's (y, from its content box's top) held to its border box, where it scrolls (Blink's; measured) */
+static double lay_base_held(const layout_tree *t, uint32_t b, double y) {
+    if (t->box[b].clip != 1) return y;
+    double lo = -t->box[b].bt - t->box[b].pt, hi = t->box[b].h + t->box[b].pb + t->box[b].bb;
+    return y > hi ? hi : y < lo ? lo : y;
+}
+static int lay_first_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth) {
+    if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX || t->box[b].kind == LAYOUT_BOX_KIND_GRID || t->box[b].kind == LAYOUT_BOX_KIND_ROW) {
+        *y = t->box[b].baseline;
+        return t->box[b].has_baseline;
+    }
+    if (t->box[b].kind == LAYOUT_BOX_KIND_TABLE) return lay_table_baseline(t, b, y, 0);
+    if (t->box[b].kind == LAYOUT_BOX_KIND_REPLACED && (t->box[b].has_lbaseline == 1 || (t->box[b].has_lbaseline && !t->box[b].first_line))) {
+        *y = t->box[b].lbaseline;     /* a form control's (lay_placeholder) */
+        return 1;
+    }
     if (t->box[b].first_line) { *y = t->line[t->box[b].first_line].y + t->line[t->box[b].first_line].baseline; return 1; }
     if (depth > 32) return 0;
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) {
         double cy;
-        if (lay_out_of_flow(t, c)) continue;
+        if (lay_no_base(t, b, c)) continue;
         if (lay_first_baseline(t, c, &cy, depth + 1)) { *y = t->box[c].y + cy; return 1; }
     }
     return 0;
 }
+static int lay_first_baseline(const layout_tree *t, uint32_t b, double *y, int depth) {
+    if (!lay_first_baseline_of(t, b, y, depth)) return 0;
+    *y = lay_base_held(t, b, *y);
+    return 1;
+}
 /* the last baseline in b's box subtree, from b's content box's top: a flex or grid container's (its
-   items give it), its last line's, or its last in-flow child's that has one; ib: an inline-block's
+   items give it), a table's last row's, its last line's, or its last in-flow child's that has one; ib: an inline-block's
    baseline, which takes a flex or grid container's first baseline unless its last one is its items'
-   aligned on their last baselines (Chromium, measured) */
+   aligned on their last baselines, no table's, and of a block that scrolls (a text area and a list box too) its bottom
+   margin edge (Chromium, measured) */
 static int lay_last_baseline_of(const layout_tree *t, uint32_t b, double *y, int depth, int ib) {
     if (t->box[b].kind == LAYOUT_BOX_KIND_FLEX || t->box[b].kind == LAYOUT_BOX_KIND_GRID) {
         if (ib && t->box[b].has_lbaseline != 2) { *y = t->box[b].baseline; return t->box[b].has_baseline; }
         *y = t->box[b].lbaseline;
         return t->box[b].has_lbaseline != 0;
     }
+    if (t->box[b].kind == LAYOUT_BOX_KIND_TABLE) return !ib && lay_table_baseline(t, b, y, 1);
     uint32_t ln = t->box[b].last_line;
+    if (t->box[b].kind == LAYOUT_BOX_KIND_REPLACED && t->box[b].has_lbaseline) {
+        if (ib && t->box[b].has_lbaseline == 2) return 0;
+        if (t->box[b].has_lbaseline == 1 || !ln) { *y = t->box[b].lbaseline; return 1; }
+    }
     if (ln) { *y = t->line[ln].y + t->line[ln].baseline; return 1; }
     if (depth > 32) return 0;
     int found = 0;
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) {
         double cy;
-        if (lay_out_of_flow(t, c)) continue;
-        if (lay_last_baseline_of(t, c, &cy, depth + 1, ib)) { *y = t->box[c].y + cy; found = 1; }
+        if (lay_no_base(t, b, c)) continue;
+        int kind = t->box[c].kind;
+        if (ib && ((t->box[c].clip == 1 && (kind == LAYOUT_BOX_KIND_BLOCK || kind == LAYOUT_BOX_KIND_LIST_ITEM)) ||
+                   (kind == LAYOUT_BOX_KIND_REPLACED && t->box[c].has_lbaseline == 2))) {
+            *y = t->box[c].y + t->box[c].h + t->box[c].pb + t->box[c].bb + t->box[c].mb;
+            found = 1;
+        } else if (lay_last_baseline_of(t, c, &cy, depth + 1, ib)) { *y = t->box[c].y + lay_base_held(t, c, cy); found = 1; }
     }
     return found;
 }
-static int lay_last_baseline(const layout_tree *t, uint32_t b, double *y, int depth) { return lay_last_baseline_of(t, b, y, depth, 0); }
+static int lay_last_baseline(const layout_tree *t, uint32_t b, double *y, int depth) {
+    if (!lay_last_baseline_of(t, b, y, depth, 0)) return 0;
+    *y = lay_base_held(t, b, *y);
+    return 1;
+}
 
 /* an atomic box's baseline, from its margin box's top (CSS 2.1, 10.8.1): a flex or grid
-   container's first one (its items'); a replaced element's placeholder's line's; an
+   container's first one (its items'); an inline table's first row's; a replaced element's placeholder's line's; an
    inline-block's last line's in its flow, however deep (a flex or grid container in it its
    first baseline) -- its bottom margin edge when it has none, or when its overflow is not
    visible */
@@ -4875,6 +5234,7 @@ static double lay_atomic_baseline(const layout_tree *t, uint32_t b) {
         return pw == CSS_WM_VRL || pw == CSS_WM_VLR ? mh / 2 : mh;
     }
     if (kind == LAYOUT_BOX_KIND_FLEX || kind == LAYOUT_BOX_KIND_GRID) { if (lay_first_baseline(t, b, &y, 0)) return top + y; }
+    else if (kind == LAYOUT_BOX_KIND_TABLE) { if (lay_first_baseline(t, b, &y, 0)) return t->box[b].cap_top + top + y; }
     else if (kind == LAYOUT_BOX_KIND_REPLACED) {
         if (t->box[b].has_baseline) return top + t->box[b].baseline;     /* a form control's (lay_placeholder) */
         uint32_t ln = t->box[b].last_line;
@@ -6025,7 +6385,8 @@ static double lay_line(LCTX, uint32_t b, const lay_style *bs, const vector<lay_p
             push(atoms, ab0);
             double mh = t->box[ab0].mt + lay_border_height(t, ab0) + t->box[ab0].mb;
             double base = lay_atomic_baseline(t, ab0);
-            if (p.va == VA_MIDDLE || p.va == VA_TEXT_TOP || p.va == VA_TEXT_BOTTOM) {
+            if (p.va == VA_BMIDDLE) base = mh / 2;
+            else if (p.va == VA_MIDDLE || p.va == VA_TEXT_TOP || p.va == VA_TEXT_BOTTOM) {
                 /* against its parent's font */
                 lay_style pst;
                 lay_style_of(LARGS, lay_parent_of(d, gx, p.node), &pst);
@@ -6374,10 +6735,10 @@ static void lay_float_place(LCTX, uint32_t fb, uint32_t el, double cw, double ox
     lay_place(t, fb, fx + t->box[fb].ml, fy - oy + t->box[fb].mt);
 }
 
-/* the out-of-flow pieces of a run of el's that shows nothing, where it is (y in b's content box): the positioned
-   elements' static positions, on an empty line beside the floats there; the floats placed */
-static void lay_run_oof(LCTX, uint32_t b, uint32_t el, const vector<lay_piece> *ps, double w, double ox, double oy, double y) {
-    for (size_t k = 0; k < len(*ps); k++) {
+/* the out-of-flow pieces of a run of el's, or of the part of one from i on, that shows nothing, where it is (y in b's
+   content box): the positioned elements' static positions, on an empty line beside the floats there; the floats placed */
+static void lay_run_oof(LCTX, uint32_t b, uint32_t el, const vector<lay_piece> *ps, size_t i, double w, double ox, double oy, double y) {
+    for (size_t k = i; k < len(*ps); k++) {
         lay_piece p = at(*ps, k);
         if (p.kind == P_ABS) {
             lay_style bs;
@@ -6851,7 +7212,7 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
     vector<lay_piece> ps;
     lay_run_pieces(LARGS, container, items, first, n, w, &ps);
     if (!lay_run_shows(&ps)) {
-        lay_run_oof(LARGS, b, container, &ps, w, ox, oy, 0);
+        lay_run_oof(LARGS, b, container, &ps, 0, w, ox, oy, 0);
         return 0;
     }
     lay_style bs;
@@ -6916,10 +7277,12 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
                 lay_marker_strut(LARGS, container, &bs, has_fl ? &bs1 : &bs, &ma, &mb);
     /* a list item's own lines (not an anonymous block's in it): the line height quirk counts its line
        height on each (measured) */
-    int marker = bs.display == D_LIST_ITEM && !(container & LAY_GEN) && t->box[b].node.index == container;
+    int marker = bs.display == D_LIST_ITEM && !(container & LAY_GEN) && t->box[b].node.index == container, broke = 0;
     while (i < np) {
         while (i < np && at(ps, i).kind == P_SPACE && !at(ps, i).keep) i++;
         if (i >= np) break;
+        /* what follows the last forced break and shows nothing makes no line (broke: the line before ended in one) */
+        if (broke && !lay_shows_from(&ps, i)) { lay_run_oof(LARGS, b, container, &ps, i, w, ox, oy, y); break; }
         /* the floats before the line's content, placed first: the line goes where they let it (Blink's leading floats) */
         for (size_t q = i; q < np; q++) {
             lay_piece p = at(ps, q);
@@ -7105,6 +7468,7 @@ static double lay_lines(LCTX, uint32_t b, uint32_t container, const vector<uint3
         } else if (has_fl) y += lay_line(LARGS, b, &bs1, &ps, start, end, lx, lw, y, last, indent, &open, &bu, para, container, marker);
         else y += lay_line(LARGS, b, &bs, &ps, start, end, lx, lw, y, last, indent, &open, &bu, para, container, marker);
         indent = lay_indented(ind, LAY_X(container).indk, 0, forced);
+        broke = forced;
         i = j;
         /* the floats that waited for the line's end */
         for (size_t q = 0; q + 1 < len(later); q += 2) lay_float_place(LARGS, at(later, q), at(later, q + 1), w, ox, oy, y);
@@ -7488,13 +7852,10 @@ static void lay_marker(LCTX, uint32_t b, uint32_t el, const lay_style *ls) {
    table_borders.cc), its LayoutUnits mirrored: sizes in 64ths of a px, a float's LayoutUnit truncated, MulDiv's quotient
    truncated, a remainder left to the last of what shares it. */
 
-typedef int64_t lay_lu;
-static lay_lu lay_lu_f(float v) { return (lay_lu)(v * 64.0f); }
-static lay_lu lay_lu_d(double v) { return (lay_lu)(v * 64.0); }
 static lay_lu lay_lu_ceil(double v) { return (lay_lu)ceil(v * 64.0 - 1e-6); }
+/* to the nearest 64th */
+static lay_lu lay_lu_round(double v) { return (lay_lu)floor(v * 64.0 + 0.5); }
 static double lay_lu_px(lay_lu u) { return (double)u / 64.0; }
-static float lay_lu_fl(lay_lu u) { return (float)u / 64.0f; }
-static lay_lu lay_lu_muldiv(lay_lu a, lay_lu b, lay_lu c) { return c ? a * b / c : 0; }
 static lay_lu lay_lu_max(lay_lu a, lay_lu b) { return a > b ? a : b; }
 static lay_lu lay_lu_min(lay_lu a, lay_lu b) { return a < b ? a : b; }
 /* the largest inline size a table takes, Blink's kTableMaxInlineSize */
@@ -7502,21 +7863,24 @@ static lay_lu lay_lu_min(lay_lu a, lay_lu b) { return a < b ? a : b; }
 
 /* a column's constraints, or a cell's (Blink's TableTypes::Column and CellInlineConstraint): its min and max inline sizes
    (has_mn, has_mx: given), its percentage (has_pct) and the border and padding a fixed table adds to it, a fixed length
-   sizing it (constrained), whether it may merge (no cell begins in it, no width of its own), its table's layout fixed */
-typedef struct lay_tcon { lay_lu mn, mx, pbp; float pct; uint8_t has_mn, has_mx, has_pct, constrained, mergeable, fixed; } lay_tcon;
+   sizing it (constrained), whether it may merge (no cell begins in it, no width of its own), its table's layout fixed,
+   whether visibility: collapse takes it out (gone) */
+typedef struct lay_tcon { lay_lu mn, mx, pbp; float pct; uint8_t has_mn, has_mx, has_pct, constrained, mergeable, fixed, gone; } lay_tcon;
 /* a cell spanning columns: its constraint, its first column and its span */
 typedef struct lay_tspan { lay_tcon c; uint32_t col, span; } lay_tspan;
 /* a table's cell: its element, its row group (an index of the groups), its row and column, its spans (its rowspan held to
-   its group's rows, its colspan to the table's columns), its box, its border box's height laid out, its borders (top,
-   right, bottom, left: a collapsing table's halves of the edges about it, else its own) */
-typedef struct lay_cell { uint32_t el, sec, row, col, span, rspan, box; lay_lu h; lay_lu b[4]; } lay_cell;
-/* a row group: its element (0: rows directly in the table, an anonymous group of them), its first row and its rows'
-   count, its box, whether it is a body (no head or foot) and whether a height of its own constrains it, its offset in
-   the table's content box and its height */
-typedef struct lay_tsec { uint32_t el, row0, nrows, box; uint8_t body, constrained; lay_lu y, h; } lay_tsec;
-/* a row: its element, its group, its box, its height, its offset in its group, whether a fixed height or a cell's
-   constrains it, whether a cell spanning rows begins in it */
-typedef struct lay_trow { uint32_t el, sec, box; lay_lu h, y; uint8_t constrained, rspan_start; } lay_trow;
+   its group's rows, its colspan to the table's columns), its box, the positioned boxes met in it (a0 .. a1 of the list);
+   the height of its content as it was measured, its edges with it (h), its baseline from its border box's top (base;
+   negative: none, or its content does not stand on it), its border box's final width and height (fw, fh), its borders (top,
+   right, bottom, left: a collapsing table's halves of the edges about it, else its own); how its content is aligned (va:
+   VA_BASELINE, VA_TOP, VA_MIDDLE or VA_BOTTOM), whether it takes percentages of its height (asks: 1 where it is higher in the
+   end than it was measured, 2 always, its own height a length), it is of the other axis (ortho), it is laid out again at its
+   final size (again) */
+typedef struct lay_cell {
+    uint32_t el, sec, row, col, span, rspan, box, a0, a1;
+    lay_lu h, base, fw, fh, b[4];
+    uint8_t va, asks, ortho, again;
+} lay_cell;
 /* a col or colgroup element, in the table's order: its element, its first column and its span (not held to the table's
    columns), its colgroup's index among them (-1: none), a colgroup (1; 2 one with col children), its box */
 typedef struct lay_tcol { uint32_t el, col0, span, box; int32_t group; uint8_t is_group; } lay_tcol;
@@ -7524,10 +7888,12 @@ typedef struct lay_tcol { uint32_t el, col0, span, box; int32_t group; uint8_t i
    0 none, 1 hidden, 2 inset, 3 groove, 4 outset, 5 ridge, 6 dotted, 7 dashed, 8 solid, 9 double) and colour, the order
    of the box it came from; set: a border is on it; nofill: inside a spanning cell, where none may be */
 typedef struct lay_tedge { lay_lu w; uint32_t color, order; uint8_t st, set, nofill; } lay_tedge;
-/* what a table's layout keeps beside its lists: its rows and columns, its edges a row of them (two a column, two more),
-   whether it collapses its borders and is laid out fixed, its spacing, its borders and paddings (top, right, bottom,
-   left) */
-typedef struct lay_tinfo { uint32_t nrows, ncols, epr; int collapse, fixed; lay_lu hs, vs; lay_lu tb[4], tp[4]; } lay_tinfo;
+/* what a table's layout keeps beside its lists: its rows and columns, its edges a row of them (two a column, two more) and
+   how many of those Blink's rows of edges hold (reach: lay_tmerge), whether it collapses its borders, is laid out fixed,
+   runs from the right, has a height of its own whatever it comes to (sized), its spacing (vg: the one between rows its
+   height is shared out by, which a table of no columns, placed with none, keeps), its borders and paddings (top, right,
+   bottom, left) */
+typedef struct lay_tinfo { uint32_t nrows, ncols, epr, reach; int collapse, fixed, rtl, sized; lay_lu hs, vs, vg; lay_lu tb[4], tp[4]; } lay_tinfo;
 
 /* the parts of a table's layout, as parameters */
 #define LTM vector<uint32_t> *caps, vector<lay_tcol> *tcols, vector<lay_tsec> *secs, vector<lay_trow> *rows, vector<lay_cell> *cells, \
@@ -7551,139 +7917,208 @@ static uint32_t lay_attr_clamped(const dom_document *d, uint32_t x, const char *
     return n < lo ? lo : n > hi ? hi : (uint32_t)n;
 }
 
-/* the table's parts, grouped as Blink's TableGroupedChildren has them: its captions; its col and colgroup elements;
-   its row groups -- the first head, the bodies (row groups, other heads and feet, the rows directly in it as anonymous
-   ones) in order, the first foot --, their rows, and the rows' cells, each in its row and column (a cell spanning rows
-   holding its columns in the rows below, within its group). The columns' count: the col elements' that may not merge,
-   and in the automatic layout each cell's first column, in the fixed layout every column it spans (Blink's
-   ComputeMaxColumn) */
-static void lay_table_parts(LCTX, uint32_t table, LTM) {
-    ti->nrows = 0;
-    ti->ncols = 0;
-    /* the row groups in the table's order: an element, or a run of rows (its first row, an anonymous group) */
-    vector<uint32_t> groups;
-    vector<uint8_t> runs;            /* each group: a run of rows (an anonymous group), 1 */
-    uint32_t head = 0, foot = 0;
-    int in_run = 0;
-    for (uint32_t c = d->node[table].first_child; c; c = d->node[c].next_sibling) {
-        int dsp = lay_display_of(LARGS, c);
-        if (dsp == D_CAPTION) { push(caps, c); in_run = 0; continue; }
-        if (dsp == D_NONE && d->node[c].kind == DOM_NODE_KIND_ELEMENT && LAY_X(c).tcol) {
-            /* a column group with its col children, or a col */
-            int is_group = LAY_X(c).tcol == 2;
-            lay_tcol tc;
-            memset(&tc, 0, sizeof tc);
-            tc.el = c;
-            tc.group = -1;
-            tc.is_group = (uint8_t)is_group;
-            int32_t gi = (int32_t)len(*tcols);
-            push(tcols, tc);
-            if (is_group)
-                for (uint32_t k = d->node[c].first_child; k; k = d->node[k].next_sibling) {
-                    if (d->node[k].kind != DOM_NODE_KIND_ELEMENT || lay_display_of(LARGS, k) != D_NONE || LAY_X(k).tcol != 1) continue;
-                    lay_tcol kc;
-                    memset(&kc, 0, sizeof kc);
-                    kc.el = k;
-                    kc.group = gi;
-                    push(tcols, kc);
-                    (*tcols)[(size_t)gi].is_group = 2;
-                }
-            in_run = 0;
-            continue;
-        }
-        if (dsp == D_ROW_GROUP) {
-            int g = LAY_X(c).tgroup;
-            if (g == 1 && !head) head = c;
-            else if (g == 2 && !foot) foot = c;
-            else { push(groups, c); push(runs, 0); }
-            in_run = 0;
-            continue;
-        }
-        if (dsp == D_ROW) {
-            if (!in_run) { push(groups, c); push(runs, 1); }
-            in_run = 1;
-            continue;
-        }
+/* ---- a table's parts ---- */
+
+/* the children of a table, a row group or a row x that make a box, in order: those of its elements of display: contents in
+   their place, its ::before first and its ::after last. White space alone makes none there (Blink's
+   CanHaveWhitespaceChildren), but a pseudo-element's own text does, blank or empty */
+static void lay_table_kids(LCTX, uint32_t x, vector<uint32_t> *out);
+static void lay_table_kid(LCTX, uint32_t c, vector<uint32_t> *out) {
+    int dsp = lay_display_of(LARGS, c);
+    if (dsp == D_CONTENTS) lay_table_kids(LARGS, c, out);
+    else if (dsp != D_NONE || LAY_X(c).tcol) push(out, c);
+}
+static void lay_table_kids(LCTX, uint32_t x, vector<uint32_t> *out) {
+    if (x & LAY_GEN) {
+        if (!lay_an_kind(gx, x)) { push(out, x | LAY_GTEXT); return; }
+        amb_span ks = at(*gx, x & LAY_GIDX).text;
+        for (uint32_t q = 0; q < ks.len; q++) push(out, at(lay_akid, (size_t)ks.off + q));
+        return;
     }
-    /* each group's rows and their cells */
-    for (int pass = 0; pass < 3; pass++) {
-        size_t ng = pass == 1 ? len(groups) : 1;
-        for (size_t gk = 0; gk < ng; gk++) {
-            uint32_t g = pass == 0 ? head : pass == 2 ? foot : at(groups, gk);
-            if (!g) continue;
-            int an = pass == 1 && at(runs, gk);
-            lay_tsec sg;
-            memset(&sg, 0, sizeof sg);
-            sg.el = an ? 0 : g;
-            sg.row0 = (uint32_t)len(*rows);
-            sg.body = (uint8_t)(pass == 1);
-            uint32_t si = (uint32_t)len(*secs);
-            /* the group's rows: an element's row children; an anonymous group's run of rows, to the next group or caption */
-            vector<uint32_t> grow;
-            for (uint32_t r = an ? g : d->node[g].first_child; r; r = d->node[r].next_sibling) {
-                int rd = lay_display_of(LARGS, r);
-                if (an && (rd == D_ROW_GROUP || rd == D_CAPTION || (rd == D_NONE && d->node[r].kind == DOM_NODE_KIND_ELEMENT && LAY_X(r).tcol))) break;
-                if (rd == D_ROW) push(grow, r);
-            }
-            sg.nrows = (uint32_t)len(grow);
-            push(secs, sg);
-            vector<uint32_t> busy;            /* each column: the rows a cell spanning rows above still holds it for */
-            for (size_t rk = 0; rk < len(grow); rk++) {
-                uint32_t r = at(grow, rk);
-                lay_trow tr;
-                memset(&tr, 0, sizeof tr);
-                tr.el = r;
-                tr.sec = si;
-                uint32_t ri = (uint32_t)len(*rows);
-                push(rows, tr);
-                uint32_t col = 0;
-                for (uint32_t cell = d->node[r].first_child; cell; cell = d->node[cell].next_sibling) {
-                    if (lay_display_of(LARGS, cell) != D_CELL) continue;
-                    while (col < len(busy) && at(busy, col) > 0) col++;
-                    lay_cell lc;
-                    memset(&lc, 0, sizeof lc);
-                    lc.el = cell;
-                    lc.sec = si;
-                    lc.row = ri;
-                    lc.col = col;
-                    lc.span = lay_attr_clamped(d, cell, "colspan", 1, 1000, 1);
-                    /* rowspan: 0 to the group's end (Blink's kMaxRowSpan), held to the group's rows */
-                    uint32_t rs = lay_attr_clamped(d, cell, "rowspan", 0, 65534, 1);
-                    if (rs == 0) rs = 65534;
-                    uint32_t left = (uint32_t)(len(grow) - rk);
-                    lc.rspan = rs < left ? rs : left;
-                    if (lc.rspan > 1) {
-                        if (len(busy) < col + lc.span) resize(&busy, col + lc.span);
-                        for (uint32_t q = col; q < col + lc.span; q++) if (at(busy, q) < lc.rspan) busy[q] = lc.rspan;
-                        (*rows)[ri].rspan_start = 1;
-                    }
-                    uint32_t maxc = ti->fixed ? col + lc.span : col + 1;
-                    if (maxc > ti->ncols) ti->ncols = maxc;
-                    col += lc.span;
-                    push(cells, lc);
-                }
-                for (size_t q = 0; q < len(busy); q++) if (at(busy, q) > 0) busy[q] = at(busy, q) - 1;
-            }
-        }
+    uint32_t fl0 = x < len(*sx) ? at(*sx, x) : 0;
+    int closed = lay_closed_details(d, x);
+    if (fl0 & LAY_HAS_BEFORE) {
+        int64_t g = lay_gen_find(gx, x, 1);
+        if (g >= 0) lay_table_kid(LARGS, LAY_GEN | (uint32_t)g, out);
     }
-    ti->nrows = (uint32_t)len(*rows);
-    /* the col elements' columns: each col's span, a colgroup's its cols' or (with none) its own */
+    for (uint32_t c = dom_flat_first(d, x); c; c = dom_flat_next(d, c)) {
+        int kind = d->node[c].kind;
+        if (kind == DOM_NODE_KIND_TEXT) { if (!closed && !lay_blank_text(d, c)) push(out, c); }
+        else if (kind == DOM_NODE_KIND_ELEMENT) lay_table_kid(LARGS, c, out);
+    }
+    if (fl0 & LAY_HAS_AFTER) {
+        int64_t g = lay_gen_find(gx, x, 2);
+        if (g >= 0) lay_table_kid(LARGS, LAY_GEN | (uint32_t)g, out);
+    }
+}
+/* a colgroup with its cols, or a col */
+static void lay_table_col(LCTX, uint32_t c, vector<lay_tcol> *tcols) {
+    lay_tcol tc;
+    memset(&tc, 0, sizeof tc);
+    tc.el = c;
+    tc.group = -1;
+    tc.is_group = LAY_X(c).tcol == 2;
+    int32_t gi = (int32_t)len(*tcols);
+    push(tcols, tc);
+    if (!tc.is_group || (c & LAY_GEN)) return;
+    vector<uint32_t> ks;
+    lay_table_kids(LARGS, c, &ks);
+    for (size_t q = 0; q < len(ks); q++) {
+        uint32_t k = at(ks, q);
+        if ((k & LAY_GTEXT) || lay_display_of(LARGS, k) != D_NONE || LAY_X(k).tcol != 1) continue;
+        lay_tcol kc;
+        memset(&kc, 0, sizeof kc);
+        kc.el = k;
+        kc.group = gi;
+        push(tcols, kc);
+        (*tcols)[(size_t)gi].is_group = 2;
+    }
+}
+/* a row group or a row as the children of what holds it have it: its element, or, of none (el 0), those it holds, a .. e
+   of the list */
+typedef struct lay_tpart { uint32_t el, a, e; } lay_tpart;
+/* the cells among a row's children, a .. e of ks: what is no cell in one of no element, with what follows it (box: the box
+   whose style such a cell's is made from) */
+static void lay_row_cells(LCTX, uint32_t box, const vector<uint32_t> *ks, size_t a, size_t e, vector<uint32_t> *out) {
+    clear(*out);
+    for (size_t k = a; k < e;) {
+        uint32_t x = at(*ks, k);
+        if (lay_display_of(LARGS, x) == D_CELL) { push(out, x); k++; continue; }
+        size_t k0 = len(lay_akid);
+        while (k < e && lay_display_of(LARGS, at(*ks, k)) != D_CELL) { push(&lay_akid, at(*ks, k)); k++; }
+        push(out, lay_an_of(LARGS, LAY_AN_CELL, box, k0));
+    }
+}
+/* a td's or a th's colspan or rowspan: no other element's (Blink's HTMLTableCellElement) */
+static uint32_t lay_cell_attr(const dom_document *d, uint32_t x, const char *name, uint32_t lo, uint32_t hi) {
+    return lay_is_named(d, x, "td") || lay_is_named(d, x, "th") ? lay_attr_clamped(d, x, name, lo, hi, 1) : 1;
+}
+/* the cells cs of the row ri, one of the group si, in their columns: past those that a cell above still holds (busy: each
+   column, for how many rows); left: the group's rows from it on, which hold a rowspan (0: to the group's end, Blink's
+   kMaxRowSpan) */
+static void lay_row_place(LCTX, uint32_t ri, uint32_t si, uint32_t left, const vector<uint32_t> *cs, vector<uint32_t> *busy,
+                          vector<lay_trow> *rows, vector<lay_cell> *cells, lay_tinfo *ti) {
+    uint32_t col = 0;
+    for (size_t k = 0; k < len(*cs); k++) {
+        while (col < len(*busy) && at(*busy, col) > 0) col++;
+        lay_cell lc;
+        memset(&lc, 0, sizeof lc);
+        lc.el = at(*cs, k);
+        lc.sec = si;
+        lc.row = ri;
+        lc.col = col;
+        lc.span = lay_cell_attr(d, lc.el, "colspan", 1, 1000);
+        uint32_t rs = lay_cell_attr(d, lc.el, "rowspan", 0, 65534);
+        if (rs == 0) rs = 65534;
+        lc.rspan = rs < left ? rs : left;
+        if (lc.rspan > 1) {
+            if (len(*busy) < col + lc.span) resize(busy, col + lc.span);
+            for (uint32_t q = col; q < col + lc.span; q++) if (at(*busy, q) < lc.rspan) (*busy)[q] = lc.rspan;
+            (*rows)[ri].rspan_start = 1;
+        }
+        uint32_t maxc = ti->fixed ? col + lc.span : col + 1;
+        if (maxc > ti->ncols) ti->ncols = maxc;
+        col += lc.span;
+        push(cells, lc);
+    }
+    for (size_t q = 0; q < len(*busy); q++) if (at(*busy, q) > 0) (*busy)[q] = at(*busy, q) - 1;
+}
+/* a row group of the table: its element el, or the run a .. e of the table's own children ks that are its rows (el 0); its
+   rows, and rows of no element of what in it is none, each with its cells. body: neither the first head nor the first foot */
+static void lay_table_sec(LCTX, uint32_t table, uint32_t el, const vector<uint32_t> *tks, size_t ta, size_t te, int body,
+                          vector<lay_tsec> *secs, vector<lay_trow> *rows, vector<lay_cell> *cells, lay_tinfo *ti) {
+    vector<uint32_t> ks, rk, cs, busy;
+    vector<lay_tpart> rs;
+    uint32_t box = el ? el : table, si = (uint32_t)len(*secs);
+    if (el) lay_table_kids(LARGS, el, &ks);
+    else for (size_t k = ta; k < te; k++) push(ks, at(*tks, k));
+    int run = 0;
+    for (size_t k = 0; k < len(ks); k++) {
+        lay_tpart p;
+        p.el = lay_display_of(LARGS, at(ks, k)) == D_ROW ? at(ks, k) : 0;
+        p.a = (uint32_t)k;
+        p.e = (uint32_t)k + 1;
+        if (!p.el && run) { rs[len(rs) - 1].e = p.e; continue; }
+        run = !p.el;
+        push(rs, p);
+    }
+    lay_tsec sg;
+    memset(&sg, 0, sizeof sg);
+    sg.el = el;
+    sg.gone = LAY_X(box).hidden == 2;
+    sg.pct = -1;
+    sg.row0 = (uint32_t)len(*rows);
+    sg.nrows = (uint32_t)len(rs);
+    sg.body = (uint8_t)body;
+    push(secs, sg);
+    for (size_t k = 0; k < len(rs); k++) {
+        lay_tpart p = at(rs, k);
+        lay_trow tr;
+        memset(&tr, 0, sizeof tr);
+        tr.el = p.el;
+        tr.sec = si;
+        tr.gone = sg.gone || (p.el && LAY_X(p.el).hidden == 2);
+        tr.pct = -1;
+        tr.base = tr.low = -1;
+        push(rows, tr);
+        if (p.el) {
+            clear(rk);
+            lay_table_kids(LARGS, p.el, &rk);
+            lay_row_cells(LARGS, p.el, &rk, 0, len(rk), &cs);
+        } else lay_row_cells(LARGS, box, &ks, p.a, p.e, &cs);
+        lay_row_place(LARGS, sg.row0 + (uint32_t)k, si, (uint32_t)(len(rs) - k), &cs, &busy, rows, cells, ti);
+    }
+}
+/* the col elements' columns: each col's span, a colgroup's its cols' or (with none) its own; what is shown as one and is
+   no such element spans one column */
+static void lay_table_spans(const dom_document *d, vector<lay_tcol> *tcols) {
     uint32_t next = 0;
     for (size_t k = 0; k < len(*tcols); k++) {
         lay_tcol tc = at(*tcols, k);
         if (tc.is_group == 2) { (*tcols)[k].col0 = next; continue; }
-        uint32_t span = lay_attr_clamped(d, tc.el, "span", 1, 1000, 1);
-        if (tc.is_group == 0 && tc.group >= 0) {
-            /* a col of a colgroup: the group's span grows by it */
-            (*tcols)[k].col0 = next;
-            (*tcols)[k].span = span;
-            (*tcols)[(size_t)tc.group].span += span;
-        } else {
-            (*tcols)[k].col0 = next;
-            (*tcols)[k].span = span;
-        }
+        uint32_t span = lay_is_named(d, tc.el, "col") || lay_is_named(d, tc.el, "colgroup") ? lay_attr_clamped(d, tc.el, "span", 1, 1000, 1) : 1;
+        (*tcols)[k].col0 = next;
+        (*tcols)[k].span = span;
+        /* a col of a colgroup: the group's span grows by it */
+        if (tc.is_group == 0 && tc.group >= 0) (*tcols)[(size_t)tc.group].span += span;
         next += span;
     }
+}
+/* the table's parts, grouped as Blink's TableGroupedChildren has them: its captions; its col and colgroup elements;
+   its row groups -- the first head, the bodies (row groups, other heads and feet, and what stands in the table itself, from
+   one of these to the next, as groups of no element) in order, the first foot --, their rows, and the rows' cells, each in
+   its row and column (a cell spanning rows holding its columns in the rows below, within its group). The columns' count:
+   the col elements' that may not merge, and in the automatic layout each cell's first column, in the fixed layout every
+   column it spans (Blink's ComputeMaxColumn) */
+static void lay_table_parts(LCTX, uint32_t table, LTM) {
+    vector<uint32_t> ks;
+    vector<lay_tpart> groups;
+    uint32_t head = 0, foot = 0;
+    int run = 0;
+    ti->nrows = 0;
+    ti->ncols = 0;
+    lay_table_kids(LARGS, table, &ks);
+    for (size_t k = 0; k < len(ks); k++) {
+        uint32_t c = at(ks, k);
+        int dsp = lay_display_of(LARGS, c);
+        if (dsp == D_CAPTION) { push(caps, c); run = 0; continue; }
+        if (dsp == D_NONE) { lay_table_col(LARGS, c, tcols); run = 0; continue; }
+        lay_tpart p;
+        p.el = dsp == D_ROW_GROUP ? c : 0;
+        p.a = (uint32_t)k;
+        p.e = (uint32_t)k + 1;
+        if (!p.el && run) { groups[len(groups) - 1].e = p.e; continue; }
+        run = !p.el;
+        int g = p.el ? LAY_X(c).tgroup : 0;
+        if (g == 1 && !head) head = c;
+        else if (g == 2 && !foot) foot = c;
+        else push(groups, p);
+    }
+    if (head) lay_table_sec(LARGS, table, head, &ks, 0, 0, 0, secs, rows, cells, ti);
+    for (size_t k = 0; k < len(groups); k++) lay_table_sec(LARGS, table, at(groups, k).el, &ks, at(groups, k).a, at(groups, k).e, 1, secs, rows, cells, ti);
+    if (foot) lay_table_sec(LARGS, table, foot, &ks, 0, 0, 0, secs, rows, cells, ti);
+    ti->nrows = (uint32_t)len(*rows);
+    lay_table_spans(d, tcols);
 }
 
 /* ---- a table's borders ---- */
@@ -7720,9 +8155,10 @@ static void lay_tedge_put(vector<lay_tedge> *edges, size_t i, uint8_t st, lay_lu
     (*edges)[i] = e;
 }
 /* a box's borders merged into the edges about rows r .. r + rspan and columns c .. c + span (Blink's MergeBorders): its
-   top and bottom along the row axis, its left and right along the column axis; a cell spanning more than one row or
-   column leaves no edge inside it to be filled */
-static void lay_tmerge(vector<lay_tedge> *edges, const lay_tinfo *ti, const lay_style *s, uint32_t r, uint32_t c, uint32_t rspan, uint32_t span,
+   top and bottom along the row axis, its left and right along the column axis (the columns run from the right in a
+   right-to-left table); a cell spanning more than one row or column leaves no edge inside it to be filled. Blink's rows
+   of edges are as long as the last column a border was met at asks (reach: its EnsureCellColumnFits): lay_tcell_borders */
+static void lay_tmerge(vector<lay_tedge> *edges, lay_tinfo *ti, const lay_style *s, uint32_t r, uint32_t c, uint32_t rspan, uint32_t span,
                        int is_cell, uint32_t order) {
     if (!rspan || !span || c >= ti->ncols) return;
     if (span > ti->ncols - c) span = ti->ncols - c;
@@ -7733,6 +8169,11 @@ static void lay_tmerge(vector<lay_tedge> *edges, const lay_tinfo *ti, const lay_
         cs[k] = lay_cstyle(s->bs[k]);
         w[k] = cs[k] <= 1 ? 0 : lay_lu_d(s->b[k]);
     }
+    int start = ti->rtl ? 1 : 3, spans = is_cell && (rspan > 1 || span > 1);
+    if (spans || cs[0] || cs[1] || cs[2] || cs[3]) {
+        uint32_t last = spans || cs[0] || cs[2] || cs[4 - start] ? c + span - 1 : c;
+        if (2 * (last + 2) > ti->reach) ti->reach = 2 * (last + 2);
+    }
     for (int k = 0; k < 4; k += 2) {
         if (!cs[k]) continue;
         uint32_t row = k == 0 ? r : r + rspan;
@@ -7740,10 +8181,10 @@ static void lay_tmerge(vector<lay_tedge> *edges, const lay_tinfo *ti, const lay_
     }
     for (int k = 1; k < 4; k += 2) {
         if (!cs[k]) continue;
-        uint32_t col = k == 3 ? c : c + span;
+        uint32_t col = k == start ? c : c + span;
         for (uint32_t q = r; q < r + rspan; q++) lay_tedge_put(edges, (size_t)q * epr + 2 * col, cs[k], w[k], s->bc[k], order);
     }
-    if (!is_cell || (rspan < 2 && span < 2)) return;
+    if (!spans) return;
     /* MarkInnerBordersAsDoNotFill: the column edges inside, then the row edges inside */
     for (uint32_t q = r; q < r + rspan; q++)
         for (uint32_t cc = c + 1; cc < c + span; cc++) {
@@ -7768,21 +8209,24 @@ static lay_lu lay_tedge_w(const vector<lay_tedge> *edges, int64_t i) {
     return e.set ? e.w : 0;
 }
 /* the borders of the cell at rows r .. r + rspan, columns c .. c + span of a collapsing table (Blink's GetCellBorders): on
-   each side the widest edge drawn there, halved */
+   each side the widest edge drawn there, halved. Its end edge read in rows of edges as long as Blink's (reach), which may
+   stop before the last columns: past a row's end is the next one's start (measured) */
 static void lay_tcell_borders(const vector<lay_tedge> *edges, const lay_tinfo *ti, uint32_t r, uint32_t c, uint32_t rspan, uint32_t span, lay_lu *b) {
     for (int k = 0; k < 4; k++) b[k] = 0;
-    uint32_t epr = ti->epr;
-    if (!epr || c * 2 >= epr || r > ti->nrows) return;
+    uint32_t epr = ti->epr, reach = ti->reach;
+    if (!epr || !reach || c * 2 >= reach || r > ti->nrows) return;
     if (span > ti->ncols - c) span = ti->ncols - c;
+    uint32_t end = 2 * (c + span);
+    int start = ti->rtl ? 1 : 3;
     for (uint32_t i = 0; i < rspan; i++) {
-        int64_t s0 = (int64_t)(r + i) * epr + 2 * c, s1 = s0 + 2 * span;
-        if (lay_tedge_paints(edges, s0)) b[3] = lay_lu_max(b[3], lay_tedge_w(edges, s0));
+        int64_t s0 = (int64_t)(r + i) * epr + 2 * c, s1 = (int64_t)(r + i + end / reach) * epr + end % reach;
+        if (lay_tedge_paints(edges, s0)) b[start] = lay_lu_max(b[start], lay_tedge_w(edges, s0));
         if ((size_t)s0 >= len(*edges)) break;
-        if (lay_tedge_paints(edges, s1)) b[1] = lay_lu_max(b[1], lay_tedge_w(edges, s1));
+        if (lay_tedge_paints(edges, s1)) b[4 - start] = lay_lu_max(b[4 - start], lay_tedge_w(edges, s1));
     }
     for (uint32_t i = 0; i < span; i++) {
         uint32_t ci = 2 * (c + i) + 1;
-        if (ci >= epr) break;
+        if (ci >= reach) break;
         int64_t s0 = (int64_t)r * epr + ci, s1 = s0 + (int64_t)rspan * epr;
         if (lay_tedge_paints(edges, s0)) b[0] = lay_lu_max(b[0], lay_tedge_w(edges, s0));
         if (lay_tedge_paints(edges, s1)) b[2] = lay_lu_max(b[2], lay_tedge_w(edges, s1));
@@ -7815,6 +8259,7 @@ static void lay_table_borders(LCTX, const lay_style *ts, double cw, LTM) {
         lay_tmerge(edges, ti, &cs, c.row, c.col, c.rspan, c.span, 1, ++order);
     }
     for (size_t k = 0; k < len(*rows); k++) {
+        if (!at(*rows, k).el) { ++order; continue; }
         lay_style rs;
         lay_style_of(LARGS, at(*rows, k).el, &rs);
         lay_tmerge(edges, ti, &rs, (uint32_t)k, 0, 1, ti->ncols, 0, ++order);
@@ -7869,6 +8314,7 @@ static lay_tcon lay_tcol_con(LCTX, uint32_t el, int has_def, lay_lu def, int fix
     c.constrained = (uint8_t)has_w;
     if (c.has_pct && c.pct == 0.0f) c.has_pct = 0;
     c.fixed = (uint8_t)fixed;
+    c.gone = LAY_X(el).hidden == 2;
     c.mergeable = (uint8_t)(!fixed && (has_w ? w : 0) == 0 && (c.has_pct ? c.pct : 0.0f) == 0.0f);
     c.has_mn = 1;
     c.mn = mn;
@@ -8407,169 +8853,91 @@ static void lay_table_model(LCTX, uint32_t el, const lay_style *s, double cw, LT
     memset(ti, 0, sizeof *ti);
     lay_ext te = LAY_X(el);
     ti->collapse = te.collapse;
+    ti->rtl = s->rtl;
+    ti->sized = te.hraw.unit != LAY_AUTO;
     ti->fixed = te.tfixed && s->width.unit != LAY_AUTO && !lay_content_sized(s->width);
     ti->hs = ti->collapse ? 0 : lay_lu_d(te.hs);
-    ti->vs = ti->collapse ? 0 : lay_lu_d(te.vs);
+    ti->vs = ti->vg = ti->collapse ? 0 : lay_lu_d(te.vs);
     lay_table_parts(LARGS, el, LTA);
     lay_tcol_cons(LARGS, LTA);
     lay_table_borders(LARGS, s, cw, LTA);
     lay_table_columns(LARGS, cw, LTA);
 }
 
+/* a table's style us with the borders and paddings it is laid out with: a collapsing table's halves of its outer edges, and
+   no padding */
+static void lay_table_style(const lay_style *s, const lay_tinfo *ti, lay_style *us) {
+    memcpy(us, s, sizeof *us);
+    for (int k = 0; k < 4; k++) {
+        us->b[k] = lay_lu_px(ti->tb[k]);
+        us->p[k].unit = LAY_PX;
+        us->p[k].v = lay_lu_px(ti->tp[k]);
+    }
+}
 /* a table's border-box min- and max-content widths (Blink's TableLayoutAlgorithm::ComputeMinMaxSizes): its grid's, at
-   least its captions'; a fixed table of a percentage width's maximum the largest a table takes */
-static void lay_table_intrinsic(LCTX, uint32_t el, double cw, double *mn, double *mx) {
-    lay_style s;
-    lay_style_of(LARGS, el, &s);
-    vector<uint32_t> caps_v;
-    vector<lay_tcol> tcols_v;
-    vector<lay_tsec> secs_v;
-    vector<lay_trow> rows_v;
-    vector<lay_cell> cells_v;
-    vector<lay_tcon> con_v;
-    vector<lay_tedge> edges_v;
-    lay_tinfo info;
-    lay_table_model(LARGS, el, &s, cw, &caps_v, &tcols_v, &secs_v, &rows_v, &cells_v, &con_v, &edges_v, &info);
+   least its captions'; a fixed table of a percentage width's maximum the largest a table takes. us: its style with the
+   edges it is laid out with */
+static void lay_table_intrinsic(LCTX, uint32_t el, const lay_style *s, double cw, lay_style *us, double *mn, double *mx) {
+    vector<uint32_t> caps;
+    vector<lay_tcol> tcols;
+    vector<lay_tsec> secs;
+    vector<lay_trow> rows;
+    vector<lay_cell> cells;
+    vector<lay_tcon> con;
+    vector<lay_tedge> edges;
+    lay_tinfo ti;
+    lay_table_model(LARGS, el, s, cw, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    lay_table_style(s, &ti, us);
     /* percentages count in a table's own widths, but not inside a cell, a flex or a grid container (Blink's
        AllowColumnPercentages) */
     int allow = 1;
-    for (uint32_t p = d->node[el].parent; p > 1 && allow; p = d->node[p].parent) {
+    uint32_t in = el;
+    for (uint32_t p = lay_parent_of(d, gx, el); p > 1 && allow; p = lay_parent_of(d, gx, p)) {
         if (d->node[p].kind != DOM_NODE_KIND_ELEMENT) continue;
-        if (lay_display_of(LARGS, p) == D_CELL || LAY_X(p).lx != LX_FLOW) allow = 0;
+        int dsp = lay_display_of(LARGS, p);
+        if (dsp == D_CONTENTS) continue;
+        if (dsp == D_CELL || LAY_X(p).lx != LX_FLOW) allow = 0;
+        /* (what is none of a table's parts is in a cell of no element there) */
+        if ((dsp == D_TABLE || dsp == D_ITABLE || dsp == D_ROW_GROUP || dsp == D_ROW) && !lay_is_part(LARGS, in)) allow = 0;
+        in = p;
     }
     lay_lu a, b;
-    lay_tgrid_minmax(&con_v, lay_tundist(&con_v, &info), info.fixed, allow, &a, &b);
-    lay_lu cap = lay_tcaps_min(LARGS, &caps_v, cw);
+    lay_tgrid_minmax(&con, lay_tundist(&con, &ti), ti.fixed, allow, &a, &b);
+    lay_lu cap = lay_tcaps_min(LARGS, &caps, cw);
     a = lay_lu_max(a, cap);
     b = lay_lu_max(b, cap);
-    if (info.fixed && s.width.unit == LAY_PCT) b = LAY_TMAX;
+    if (ti.fixed && s->width.unit == LAY_PCT) b = LAY_TMAX;
     *mn = lay_lu_px(a);
     *mx = lay_lu_px(b);
 }
-
-/* ---- a table's rows ---- */
-
-/* what rows r0 .. r0 + n lack of size shared out to them (Blink's DistributeExcessBlockSizeToRows): to the rows a cell
-   spanning rows begins in (a rowspan's share, but its first row), else to the rows of a size their cells give them in
-   proportion to it, else to the empty ones (all of them empty, or the others constrained; a rowspan's to the last
-   empty one), else to all in proportion */
-static void lay_trows_grow(vector<lay_trow> *rows, uint32_t r0, uint32_t n, lay_lu want, int rowspan, lay_lu vs) {
-    if (!n) return;
-    lay_lu total = 0, unc_total = 0;
-    uint32_t nconstrained = 0;
-    vector<uint32_t> spans, unc, empty, nonempty, unc_empty;
-    for (uint32_t i = r0; i < r0 + n; i++) {
-        lay_trow r = at(*rows, i);
-        total += r.h;
-        if (rowspan && i != r0 && r.rspan_start) push(spans, i);
-        if (r.h == 0) { push(empty, i); if (!r.constrained) push(unc_empty, i); }
-        else {
-            push(nonempty, i);
-            if (r.constrained) nconstrained++;
-            else { push(unc, i); unc_total += r.h; }
-        }
+/* a table's margin box at its min- and max-content widths (own_width 0), or what it contributes to its container's: its
+   declared width's, its ratio's of a definite height (ch its container's; fh one it is given, below 0 none), its content's
+   as min-content and max-content name it, within its limits, never under its grid's min-content width */
+static void lay_table_range(LCTX, uint32_t el, const lay_style *s, double cw, double ch, double fh, int own_width, double *mn, double *mx) {
+    double ich = lay_ich, pch = lay_line_pch, lo, hi, l0, l1;
+    double mg = (s->m[1].unit == LAY_AUTO ? 0 : lay_res(st, s->m[1], cw)) + (s->m[3].unit == LAY_AUTO ? 0 : lay_res(st, s->m[3], cw));
+    lay_style us;
+    lay_ich = lay_line_pch = -1;
+    lay_table_intrinsic(LARGS, el, s, cw, &us, &lo, &hi);
+    lay_ich = ich;
+    lay_line_pch = pch;
+    if (own_width) {
+        double least = lo;
+        lay_sizes z;
+        lay_sizes_of(LARGS, el, &us, cw, -1, ch, 0, -1, &z);
+        if (fh >= 0) { z.h = fh > z.be ? fh : z.be; z.minh = z.be; z.maxh = LAY_NOMAX; }
+        if (z.w >= 0) { lo = hi = z.w; z.rw = 0; }
+        else if (z.rw > 0 && z.h >= 0) lo = hi = lay_ratio_w(&z, lay_hold_h(&z, z.h));
+        else if (s->width.unit == LAY_MINC) hi = lo;
+        else if (s->width.unit == LAY_MAXC) lo = hi;
+        lay_ratio_limits(&z, &l0, &l1);
+        if (l0 < least) l0 = least;
+        lo = fmax(fmin(lo, l1), l0);
+        hi = fmax(fmin(hi, l1), l0);
     }
-    lay_lu dist = (want - vs * (lay_lu)(n - 1)) - total;
-    if (dist <= 0) return;
-    lay_lu rest = dist;
-    if (len(spans)) {
-        for (size_t k = 0; k < len(spans); k++) {
-            lay_lu delta = dist / (lay_lu)len(spans);
-            (*rows)[at(spans, k)].h = at(*rows, at(spans, k)).h + delta;
-            rest -= delta;
-        }
-        uint32_t last = at(spans, len(spans) - 1);
-        (*rows)[last].h = lay_lu_max(at(*rows, last).h + rest, 0);
-        return;
-    }
-    if (len(unc)) {
-        for (size_t k = 0; k < len(unc); k++) {
-            lay_lu delta = lay_lu_muldiv(dist, at(*rows, at(unc, k)).h, unc_total);
-            (*rows)[at(unc, k)].h = at(*rows, at(unc, k)).h + delta;
-            rest -= delta;
-        }
-        uint32_t last = at(unc, len(unc) - 1);
-        (*rows)[last].h = at(*rows, last).h + rest;
-        return;
-    }
-    if (len(empty)) {
-        int only_empty = len(empty) == n;
-        if (rowspan) {
-            if (only_empty) {
-                uint32_t last = at(empty, len(empty) - 1);
-                (*rows)[last].h = at(*rows, last).h + dist;
-                return;
-            }
-        } else if (only_empty || len(empty) + nconstrained == n) {
-            int use_unc = len(unc_empty) > 0;
-            size_t ng = use_unc ? len(unc_empty) : len(empty);
-            for (size_t k = 0; k < ng; k++) {
-                uint32_t i = use_unc ? at(unc_empty, k) : at(empty, k);
-                lay_lu delta = dist / (lay_lu)ng;
-                (*rows)[i].h = delta;
-                rest -= delta;
-            }
-            uint32_t last = use_unc ? at(unc_empty, ng - 1) : at(empty, ng - 1);
-            (*rows)[last].h = at(*rows, last).h + rest;
-            return;
-        }
-    }
-    if (len(nonempty)) {
-        for (size_t k = 0; k < len(nonempty); k++) {
-            lay_lu delta = lay_lu_muldiv(dist, at(*rows, at(nonempty, k)).h, total);
-            (*rows)[at(nonempty, k)].h = at(*rows, at(nonempty, k)).h + delta;
-            rest -= delta;
-        }
-        uint32_t last = at(nonempty, len(nonempty) - 1);
-        (*rows)[last].h = at(*rows, last).h + rest;
-    }
+    *mn = lo + mg;
+    *mx = hi + mg;
 }
-
-/* a table's height shared among its row groups (Blink's DistributeTableBlockSizeToSections): what is left after the
-   spacing about them, the bodies first (else the head and foot), the automatic ones (else the fixed, else the
-   percentage ones; percentages are not read here) in proportion to their heights, each one's share then its rows' */
-static void lay_tsecs_grow(vector<lay_tsec> *secs, vector<lay_trow> *rows, lay_lu height, lay_lu vs) {
-    size_t n = len(*secs);
-    if (!n) return;
-    lay_lu avail = height - (lay_lu)(n + 1) * vs;
-    if (avail < 0) avail = 0;
-    lay_lu minsum = 0;
-    int bodies = 0;
-    for (size_t k = 0; k < n; k++) { minsum += at(*secs, k).h; if (at(*secs, k).body) bodies = 1; }
-    if (avail <= minsum) return;
-    /* the sections that grow: the bodies (when there are any) of an automatic height, else those of a height of their own */
-    vector<uint32_t> grow;
-    lay_lu gsum = 0;
-    for (int pass = 0; pass < 2 && !len(grow); pass++)
-        for (size_t k = 0; k < n; k++) {
-            lay_tsec sg = at(*secs, k);
-            if ((bodies && !sg.body) || (pass == 0 && sg.constrained)) continue;
-            push(grow, (uint32_t)k);
-            gsum += sg.h;
-        }
-    lay_lu dist = avail - minsum, rest = dist;
-    vector<uint8_t> grew;
-    resize(&grew, n);
-    for (size_t q = 0; q < len(grow); q++) {
-        uint32_t k = at(grow, q);
-        lay_lu delta = gsum > 0 ? lay_lu_muldiv(dist, at(*secs, k).h, gsum) : dist / (lay_lu)len(grow);
-        (*secs)[k].h = at(*secs, k).h + delta;
-        rest -= delta;
-        grew[k] = 1;
-    }
-    if (len(grow)) {
-        uint32_t last = at(grow, len(grow) - 1);
-        (*secs)[last].h = at(*secs, last).h + rest;
-    }
-    for (size_t k = 0; k < n; k++) {
-        if (!at(grew, k)) continue;
-        lay_tsec sg = at(*secs, k);
-        lay_trows_grow(rows, sg.row0, sg.nrows, sg.h, 0, vs);
-    }
-}
-
-/* a box's height as a LayoutUnit (to the nearest 64th) */
-static lay_lu lay_lu_round(double v) { return (lay_lu)floor(v * 64.0 + 0.5); }
 
 /* ---- a collapsing table's edges, drawn as Blink's TablePainter::PaintCollapsedBorders draws them ---- */
 
@@ -8616,13 +8984,17 @@ static void lay_tjoints(const vector<lay_tedge> *edges, int64_t e, int64_t epr, 
 }
 /* the edges' rectangles, in the order Blink draws them (its row groups in turn, each its rows' edges, a row's column
    edge and row edge by column; an edge between two groups the first's), each from the table's border box's top left
-   (cx: the columns' lines from the content box's left; the content box at bl, bt in it), its side, style and colour:
-   the table box's cborders */
-static void lay_table_cborders(LCTX, uint32_t b, const vector<lay_tedge> *edges, const lay_tinfo *ti, const vector<lay_tsec> *secs,
-                               const vector<lay_trow> *rows, const vector<lay_lu> *cx) {
+   (the content box, cbw wide, at bl, bt in it; the columns at coff, of the sizes csz, from its start), its side, style
+   and colour: the table box's cborders */
+static void lay_table_cborders(LCTX, uint32_t b, double cbw, const vector<lay_tedge> *edges, const lay_tinfo *ti, const vector<lay_tsec> *secs,
+                               const vector<lay_trow> *rows, const vector<lay_lu> *coff, const vector<lay_lu> *csz) {
     vector<char> out;
+    vector<lay_lu> cx;                /* the columns' lines */
+    size_t nc = len(*coff);
     int64_t epr = ti->epr, ne = (int64_t)len(*edges);
-    if (!epr || !ne) return;
+    if (!epr || !ne || !nc) return;
+    for (size_t i = 0; i < nc; i++) push(cx, at(*coff, i));
+    push(cx, at(*coff, nc - 1) + at(*csz, nc - 1));
     int64_t painted = -1;
     for (size_t k = 0; k < len(*secs); k++) {
         lay_tsec sg = at(*secs, k);
@@ -8640,10 +9012,10 @@ static void lay_table_cborders(LCTX, uint32_t b, const vector<lay_tedge> *edges,
             lay_lu x0, y0, w0, h0, sj[2], ej[2];
             int sw, ew;
             if (inl) {
-                if (tcol + 1 >= (int64_t)len(*cx)) continue;
+                if (tcol + 1 >= (int64_t)len(cx)) continue;
                 if (painted >= 0 && painted == trow) continue;
-                x0 = at(*cx, (size_t)tcol);
-                w0 = at(*cx, (size_t)tcol + 1) - x0;
+                x0 = at(cx, (size_t)tcol);
+                w0 = at(cx, (size_t)tcol + 1) - x0;
                 y0 = at(ro, (size_t)frow) - ed.w / 2;
                 h0 = ed.w;
                 lay_tjoints(edges, e, epr, 1, sj, ej, &sw, &ew);
@@ -8655,7 +9027,7 @@ static void lay_table_cborders(LCTX, uint32_t b, const vector<lay_tedge> *edges,
                 if (frow + 1 >= (int64_t)len(ro)) continue;
                 y0 = at(ro, (size_t)frow);
                 h0 = at(ro, (size_t)frow + 1) - y0;
-                x0 = at(*cx, (size_t)tcol) - ed.w / 2;
+                x0 = at(cx, (size_t)tcol) - ed.w / 2;
                 w0 = ed.w;
                 lay_tjoints(edges, e, epr, 0, sj, ej, &sw, &ew);
                 if (sw) { y0 -= sj[1] / 2; h0 += sj[1] / 2; }
@@ -8663,8 +9035,8 @@ static void lay_table_cborders(LCTX, uint32_t b, const vector<lay_tedge> *edges,
                 if (ew) h0 += ej[1] / 2;
                 else h0 -= ej[1] / 2;
             }
-            /* from the border box: the group at the content box's left, its offset down it */
-            double px = lay_lu_px(x0 + ti->tb[3]), py = lay_lu_px(y0 + sg.y + ti->tb[0]);
+            /* from the border box: the group at the content box's start, its offset down it */
+            double px = ti->rtl ? cbw - lay_lu_px(x0 + w0 - ti->tb[3]) : lay_lu_px(x0 + ti->tb[3]), py = lay_lu_px(y0 + sg.y + ti->tb[0]);
             char line[160];
             int ln = snprintf(line, sizeof line, "%.10gpx %.10gpx %.10gpx %.10gpx %d %d #%08x\n", px, py, lay_lu_px(w0), lay_lu_px(h0),
                               inl ? 0 : 3, (int)lay_cstyle_bs(ed.st), ed.color);
@@ -8674,122 +9046,159 @@ static void lay_table_cborders(LCTX, uint32_t b, const vector<lay_tedge> *edges,
     if (len(out)) t->box[b].cborders = text_add(t, data(out), len(out));
 }
 
-/* ---- a table laid out ---- */
-
 /* shift a laid-out box's content down by dy: its lines and child boxes */
 static void lay_shift_content(layout_tree *t, uint32_t b, double dy) {
     for (uint32_t ln = t->box[b].first_line; ln; ln = t->line[ln].next) t->line[ln].y += dy;
     for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) t->box[c].y += dy;
 }
+/* a laid-out box's content dropped, to be laid out again: its lines and the boxes in it, the inline-blocks its layout kept
+   forgotten */
+static void lay_drop_content(layout_tree *t, uint32_t b) {
+    for (uint32_t c = t->box[b].first_child; c;) {
+        uint32_t nx = t->box[c].next;
+        children_unlink(t, c);
+        lay_free_subtree(t, c, 0);
+        c = nx;
+    }
+    for (uint32_t ln = t->box[b].first_line; ln;) {
+        uint32_t nx = t->line[ln].next;
+        lines_unlink(t, ln);
+        lay_free_line(t, ln);
+        ln = nx;
+    }
+    for (size_t k = 0; k < len(lay_wm_boxes); k++) if (at(lay_wm_boxes, k) && !t->box[at(lay_wm_boxes, k)].live) lay_wm_boxes[k] = 0;
+}
+/* nothing of the box b, or of what is in it, is drawn: a cell of a row or a column taken out (Blink's IsHiddenForPaint) */
+static void lay_hide_tree(layout_tree *t, uint32_t b, int depth) {
+    if (!b || depth > 200) return;
+    t->box[b].hidden = 1;
+    for (uint32_t ln = t->box[b].first_line; ln; ln = t->line[ln].next)
+        for (uint32_t fr = t->line[ln].first_frag; fr; fr = t->frag[fr].next) {
+            t->frag[fr].hidden = 1;
+            if (t->frag[fr].piece) t->box[t->frag[fr].piece].hidden = 1;
+        }
+    for (uint32_t c = t->box[b].first_child; c; c = t->box[c].next) lay_hide_tree(t, c, depth + 1);
+}
 
-/* the table's parts' boxes laid out: its width (Blink's ComputeAssignableTableInlineSize: its own, else fit-content
-   between its grid's min- and max-content widths, held by min-width and max-width, at least its captions' and its
-   grid's min-content) shared among its columns and the spacing; its captions laid out at its border box's width, the
-   top ones above it and the bottom ones below; its cols' and colgroups' boxes over the row groups; each row group's,
-   row's and cell's box, a cell at its columns' width (its borders a collapsing table's halves of its edges) and its
-   rows as tall as their cells and their own heights ask, a cell spanning rows sharing out what they lack, the table's
-   height its groups' bodies'; a cell's content where its vertical-align puts it; a collapsing table's edges for paint */
-static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double cw, double av) {
-    vector<uint32_t> caps_v;
-    vector<lay_tcol> tcols_v;
-    vector<lay_tsec> secs_v;
-    vector<lay_trow> rows_v;
-    vector<lay_cell> cells_v;
-    vector<lay_tcon> con_v;
-    vector<lay_tedge> edges_v;
-    lay_tinfo info;
-    lay_table_model(LARGS, el, s, cw, &caps_v, &tcols_v, &secs_v, &rows_v, &cells_v, &con_v, &edges_v, &info);
-    if (info.collapse) {
-        /* its borders the halves of its outer edges, none drawn (paint draws the edges); no padding */
-        t->box[b].bt = lay_lu_px(info.tb[0]);
-        t->box[b].br = lay_lu_px(info.tb[1]);
-        t->box[b].bb = lay_lu_px(info.tb[2]);
-        t->box[b].bl = lay_lu_px(info.tb[3]);
-        t->box[b].pt = t->box[b].pr = t->box[b].pb = t->box[b].pl = 0;
-        t->box[b].bst = t->box[b].bsr = t->box[b].bsb = t->box[b].bsl = LAY_BS_NONE;
-        t->box[b].bct = t->box[b].bcr = t->box[b].bcb = t->box[b].bcl = 0;
-    }
-    lay_lu bpi = info.tb[1] + info.tb[3] + info.tp[1] + info.tp[3];
-    lay_lu undist = lay_tundist(&con_v, &info), gmin, gmax;
-    lay_tgrid_minmax(&con_v, undist, info.fixed, s->width.unit != LAY_MAXC, &gmin, &gmax);
-    lay_lu capmin = lay_tcaps_min(LARGS, &caps_v, cw);
-    /* the table's used border-box width */
-    double ml = s->m[3].unit == LAY_AUTO ? 0 : t->box[b].ml, mr = s->m[1].unit == LAY_AUTO ? 0 : t->box[b].mr;
-    lay_lu used;
-    int specified = s->width.unit != LAY_AUTO && !lay_content_sized(s->width);
-    if (specified) {
-        double wv = lay_res(st, s->width, cw) + (s->border_box ? 0 : lay_lu_px(bpi));
-        used = lay_lu_d(wv);
-        t->box[b].how = s->width.unit != LAY_PX ? LAYOUT_WIDTH_HOW_PERCENT : LAYOUT_WIDTH_HOW_DECLARED;
-    } else {
-        lay_lu avail = lay_lu_d(av - ml - mr);
-        used = s->width.unit == LAY_MINC ? gmin : s->width.unit == LAY_MAXC ? gmax : lay_lu_min(lay_lu_max(avail, gmin), gmax);
-        t->box[b].how = LAYOUT_WIDTH_HOW_SHRINK_TO_FIT;
-    }
-    if (s->maxw.unit == LAY_PX || s->maxw.unit == LAY_PCT || s->maxw.unit == LAY_CALC) {
-        lay_lu mw = lay_lu_d(lay_res(st, s->maxw, cw) + (s->border_box ? 0 : lay_lu_px(bpi)));
-        if (used > mw) { used = mw; t->box[b].how = LAYOUT_WIDTH_HOW_MAX_WIDTH; }
-    }
-    lay_len mnl = LAY_X(el).minw;
-    if (mnl.unit == LAY_PX || mnl.unit == LAY_PCT || mnl.unit == LAY_CALC) {
-        lay_lu mw = lay_lu_d(lay_res(st, mnl, cw) + (s->border_box ? 0 : lay_lu_px(bpi)));
-        if (used < mw) { used = mw; t->box[b].how = LAYOUT_WIDTH_HOW_MIN_WIDTH; }
-    }
-    used = lay_lu_max(used, gmin);
-    used = lay_lu_max(used, capmin);
-    lay_lu assignable = used - undist > 0 ? used - undist : 0;
-    /* the columns' sizes and places (Blink's ComputeLocationsFromColumns: an empty column that may merge takes no spacing) */
-    vector<lay_lu> sizes, coff, csz;
-    size_t nc = len(con_v);
-    if (nc) {
-        if (info.fixed) lay_tsync_fixed(assignable, &con_v, &sizes);
-        else lay_tdist_auto(assignable, &con_v, 0, nc, 1, &sizes);
-    }
-    lay_lu off = info.hs;
+/* ---- a table laid out ---- */
+
+/* a cell's width of its columns' places (coff) and sizes (csz) */
+static lay_lu lay_tcell_w(const lay_cell *c, const vector<lay_lu> *coff, const vector<lay_lu> *csz) {
+    size_t nc = len(*coff), e = (size_t)c->col + c->span - 1;
+    if (c->col >= nc) return 0;
+    if (e >= nc) e = nc - 1;
+    return at(*coff, e) + at(*csz, e) - at(*coff, c->col);
+}
+/* the columns of their sizes placed from the inline start of the table's content box (Blink's ComputeLocationsFromColumns):
+   an empty one that may merge takes no spacing, nor, where they are taken out (out), one visibility: collapse takes out,
+   which has no size then. Where the last ends */
+static lay_lu lay_tcols_place(const vector<lay_tcon> *con, const vector<lay_lu> *sizes, lay_lu hs, int out, vector<lay_lu> *coff, vector<lay_lu> *csz) {
+    lay_lu off = hs;
     int first = 1;
-    for (size_t i = 0; i < nc; i++) {
-        lay_lu sz = at(sizes, i);
-        if (at(con_v, i).mergeable && sz == 0) { push(coff, off); push(csz, 0); continue; }
-        if (!first) off += info.hs;
+    clear(*coff);
+    clear(*csz);
+    for (size_t i = 0; i < len(*con); i++) {
+        lay_tcon c = at(*con, i);
+        lay_lu sz = at(*sizes, i);
+        if ((c.mergeable && sz == 0) || (out && c.gone)) { push(coff, off); push(csz, 0); continue; }
+        if (!first) off += hs;
         first = 0;
         push(coff, off);
         push(csz, sz);
         off += sz;
     }
-    lay_lu tw;
-    if (nc) tw = lay_lu_max(off + bpi + info.hs, capmin);
-    else if (specified || mnl.unit != LAY_AUTO) tw = assignable + undist;
-    else if (capmin) tw = lay_lu_max(capmin, bpi);
-    else tw = info.collapse ? 0 : assignable + bpi;
-    /* a grid with no columns has no spacing */
-    lay_lu hs = nc ? info.hs : 0, vs = nc ? info.vs : 0;
-    double bw = lay_lu_px(tw);
-    t->box[b].w = bw - lay_lu_px(bpi) > 0 ? bw - lay_lu_px(bpi) : 0;
-    double rest = cw - bw;
-    if (s->m[3].unit == LAY_AUTO && s->m[1].unit == LAY_AUTO && rest > 0) { ml = rest / 2; mr = rest / 2; }
-    else if (s->m[3].unit == LAY_AUTO) ml = rest - mr;
-    else mr = rest - ml;
+    return off;
+}
+/* a column of the table is taken out */
+static int lay_tcols_gone(const vector<lay_tcon> *con) {
+    for (size_t k = 0; k < len(*con); k++) if (at(*con, k).gone) return 1;
+    return 0;
+}
+/* the table's used border-box width and its columns' sizes (sizes) and places (coff, csz: those taken out of no size):
+   one it is given, its own, its ratio's of a definite height, or fit-content between its grid's min- and max-content
+   widths (Blink's ComputeAssignableTableInlineSize), its limits holding any but the given one; never under its grid's
+   min-content width or its captions'. avail: what its container has for it, its margins off; why: how the width was found
+   (layout_width_how) */
+static lay_lu lay_table_width(LCTX, uint32_t el, const lay_style *s, double avail, const lay_bk *k, const lay_sizes *z, double cw, int *why,
+                              vector<lay_lu> *sizes, vector<lay_lu> *coff, vector<lay_lu> *csz, LTM) {
+    lay_lu bpi = ti->tb[1] + ti->tb[3] + ti->tp[1] + ti->tp[3], undist = lay_tundist(con, ti), gmin, gmax;
+    lay_tgrid_minmax(con, undist, ti->fixed, s->width.unit != LAY_MAXC, &gmin, &gmax);
+    lay_lu capmin = lay_tcaps_min(LARGS, caps, cw), used;
+    double w, mn = z->minw, mx = z->maxw, h = k->fh >= 0 ? k->fh : z->h >= 0 ? lay_hold_h(z, z->h) : -1;
+    int how, specified = 1;
+    if (k->fw >= 0) {
+        w = k->fw;
+        mn = 0;
+        mx = LAY_NOMAX;
+        how = LAYOUT_WIDTH_HOW_FLEX;
+    } else if (z->w >= 0) {
+        w = z->w;
+        how = s->width.unit != LAY_PX ? LAYOUT_WIDTH_HOW_PERCENT : LAYOUT_WIDTH_HOW_DECLARED;
+    } else {
+        lay_ratio_limits(z, &mn, &mx);
+        if (z->rw > 0 && h >= 0) { w = lay_ratio_w(z, h); how = LAYOUT_WIDTH_HOW_INTRINSIC; }
+        else {
+            w = lay_lu_px(s->width.unit == LAY_MINC ? gmin : s->width.unit == LAY_MAXC ? gmax : lay_lu_min(lay_lu_max(lay_lu_d(avail), gmin), gmax));
+            how = LAYOUT_WIDTH_HOW_SHRINK_TO_FIT;
+            specified = LAY_X(el).minw.unit != LAY_AUTO;
+        }
+    }
+    if (w > mx) { w = mx; how = LAYOUT_WIDTH_HOW_MAX_WIDTH; }
+    if (w < mn) { w = mn; how = LAYOUT_WIDTH_HOW_MIN_WIDTH; }
+    *why = how;
+    used = lay_lu_max(lay_lu_max(lay_lu_d(w), gmin), capmin);
+    lay_lu assignable = used - undist > 0 ? used - undist : 0;
+    if (!len(*con)) {
+        /* a grid of no columns has no spacing */
+        ti->hs = ti->vs = 0;
+        return specified ? assignable + undist : capmin ? lay_lu_max(capmin, bpi) : ti->collapse ? 0 : assignable + bpi;
+    }
+    if (ti->fixed) lay_tsync_fixed(assignable, con, sizes);
+    else lay_tdist_auto(assignable, con, 0, len(*con), 1, sizes);
+    lay_lu tw = lay_lu_max(lay_tcols_place(con, sizes, ti->hs, 1, coff, csz) + bpi + ti->hs, capmin);
+    /* a row's item of a flex container keeps the width it is given, whatever columns are taken out */
+    uint32_t up = k->item && k->fw >= 0 ? lay_parent_of(d, gx, el) : 0;
+    return up && LAY_X(up).lx == LX_FLEX && LAY_X(up).frow ? lay_lu_max(tw, used) : tw;
+}
+/* its margins about its width bw in its container (CSS 2.1, 10.3.3, as Blink's ResolveInlineAutoMargins has them): auto
+   ones share what is left there, none where nothing is; rtl the container's direction, whose end margin takes the rest */
+static void lay_table_margins(layout_tree *t, uint32_t b, const lay_style *s, double cw, double bw, int rtl) {
+    int la = s->m[3].unit == LAY_AUTO, ra = s->m[1].unit == LAY_AUTO;
+    double ml = la ? 0 : t->box[b].ml, mr = ra ? 0 : t->box[b].mr, rest = cw - bw - ml - mr;
+    if (rest > 0 && la && ra) { ml = rest / 2; mr = rest / 2; }
+    else if (rest > 0 && la) ml = rest;
+    else if (rest > 0 && ra) mr = rest;
+    else if (rtl) ml = cw - bw - mr;
+    else mr = cw - bw - ml;
     t->box[b].ml = ml;
     t->box[b].mr = mr;
-    double cbw = t->box[b].w;                      /* the content box's width: what the cells' percentages take */
-    /* the captions: the top ones now, above the border box */
-    double top = 0;
-    vector<uint32_t> capb;                         /* each caption's box */
-    for (size_t k = 0; k < len(caps_v); k++) {
-        uint32_t cap = at(caps_v, k);
-        if (LAY_X(cap).capb) { push(capb, 0u); continue; }
-        lay_bk bk;
-        lay_bk_of(&bk, -1, 0);
-        uint32_t cb = lay_block(LARGS, b, cap, bw, 0, 0, 0, 0, &bk);
-        push(capb, cb);
-        top += t->box[cb].mt + lay_border_height(t, cb) + t->box[cb].mb;
+}
+/* its captions' boxes, laid out at its border box's width bw, in capb: the heights of those above it and below it (cap_top,
+   cap_bottom). They are placed when its own height is known */
+static void lay_table_captions(LCTX, uint32_t b, double bw, const vector<uint32_t> *caps, vector<uint32_t> *capb) {
+    resize(capb, len(*caps));
+    for (int below = 0; below < 2; below++) {
+        double h = 0;
+        for (size_t k = 0; k < len(*caps); k++) {
+            uint32_t cap = at(*caps, k);
+            if ((LAY_X(cap).capb != 0) != below) continue;
+            lay_bk bk;
+            lay_bk_of(&bk, -1, 0);
+            uint32_t cb = lay_block(LARGS, b, cap, bw, 0, 0, 0, 0, &bk);
+            (*capb)[k] = cb;
+            h += t->box[cb].mt + lay_border_height(t, cb) + t->box[cb].mb;
+        }
+        if (below) t->box[b].cap_bottom = h;
+        else t->box[b].cap_top = h;
     }
-    t->box[b].cap_top = top;
-    /* the cols' and colgroups' boxes (their places once the groups have theirs) */
-    for (size_t k = 0; k < len(tcols_v); k++) {
-        lay_tcol tc = at(tcols_v, k);
-        if (tc.col0 >= nc) continue;
-        uint32_t parent = tc.group >= 0 ? at(tcols_v, (size_t)tc.group).box : b;
+}
+/* the boxes of its cols and colgroups, its row groups and its rows (cbw its content box's width), each row and row group
+   with the height its style gives it */
+static void lay_table_boxes(LCTX, uint32_t b, double cbw, LTM) {
+    for (size_t k = 0; k < len(*tcols); k++) {
+        lay_tcol tc = at(*tcols, k);
+        if (len(*con) && tc.col0 >= len(*con)) continue;
+        uint32_t parent = tc.group >= 0 ? at(*tcols, (size_t)tc.group).box : b;
         if (!parent) continue;
         lay_style ks;
         lay_style_of(LARGS, tc.el, &ks);
@@ -8797,279 +9206,462 @@ static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double 
         t->box[kb].background = ks.bg;
         lay_box_style(LARGS, kb, tc.el, cbw, -1);
         t->box[kb].how = LAYOUT_WIDTH_HOW_COLUMN;
-        tcols_v[k].box = kb;
+        (*tcols)[k].box = kb;
     }
-    /* the row groups', rows' and cells' boxes; each cell laid out in its columns, its height measured */
-    for (size_t k = 0; k < len(secs_v); k++) {
-        lay_tsec sg = at(secs_v, k);
-        uint32_t gb = lay_new_box(LARGS, b, sg.el, LAYOUT_BOX_KIND_ROW_GROUP);
+    for (size_t k = 0; k < len(*secs); k++) {
+        lay_tsec sg = at(*secs, k);
+        sg.box = lay_new_box(LARGS, b, sg.el, LAYOUT_BOX_KIND_ROW_GROUP);
         if (sg.el) {
             lay_style gs;
             lay_style_of(LARGS, sg.el, &gs);
-            t->box[gb].background = gs.bg;
-            lay_box_style(LARGS, gb, sg.el, cbw, -1);
+            t->box[sg.box].background = gs.bg;
+            lay_box_style(LARGS, sg.box, sg.el, cbw, -1);
             lay_len gh = LAY_X(sg.el).hraw;
-            secs_v[k].constrained = (uint8_t)(gh.unit == LAY_PX || gh.unit == LAY_PCT);
+            sg.constrained = gh.unit == LAY_PX || gh.unit == LAY_PCT;
+            if (gh.unit == LAY_PCT) sg.pct = (float)gh.v;
         }
-        t->box[gb].how = LAYOUT_WIDTH_HOW_FILL;
-        secs_v[k].box = gb;
+        t->box[sg.box].how = LAYOUT_WIDTH_HOW_FILL;
+        (*secs)[k] = sg;
         for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) {
-            uint32_t row_el = at(rows_v, r).el;
-            uint32_t rb = lay_new_box(LARGS, gb, row_el, LAYOUT_BOX_KIND_ROW);
+            lay_trow tr = at(*rows, r);
+            tr.box = lay_new_box(LARGS, sg.box, tr.el, LAYOUT_BOX_KIND_ROW);
+            t->box[tr.box].how = LAYOUT_WIDTH_HOW_FILL;
+            (*rows)[r].box = tr.box;
+            if (!tr.el) continue;
             lay_style rs;
-            lay_style_of(LARGS, row_el, &rs);
-            t->box[rb].background = rs.bg;
-            lay_box_style(LARGS, rb, row_el, cbw, -1);
-            t->box[rb].how = LAYOUT_WIDTH_HOW_FILL;
-            rows_v[r].box = rb;
-            /* a row's own fixed height (a percentage's is not read) */
-            lay_len rh = LAY_X(row_el).hraw;
-            if (rh.unit == LAY_PX) { rows_v[r].h = lay_lu_d(rh.v); rows_v[r].constrained = 1; }
-            else if (rh.unit == LAY_PCT) rows_v[r].constrained = 1;
+            lay_style_of(LARGS, tr.el, &rs);
+            t->box[tr.box].background = rs.bg;
+            lay_box_style(LARGS, tr.box, tr.el, cbw, -1);
+            lay_len rh = LAY_X(tr.el).hraw;
+            tr.constrained = rh.unit == LAY_PX || rh.unit == LAY_PCT;
+            if (rh.unit == LAY_PX) tr.h = lay_lu_d(rh.v);
+            if (rh.unit == LAY_PCT) tr.pct = (float)rh.v;
+            (*rows)[r] = tr;
         }
     }
-    /* each rowspan cell: its first row, its rows, the least height it asks */
-    vector<uint32_t> spanned;
-    vector<lay_lu> span_min;
-    for (size_t ci = 0; ci < len(cells_v); ci++) {
-        lay_cell c = at(cells_v, ci);
-        size_t endc = c.col + c.span - 1 < nc ? c.col + c.span - 1 : (nc ? nc - 1 : 0);
-        lay_lu span_w = nc ? at(coff, endc) + at(csz, endc) - at(coff, c.col) : 0;
-        lay_style cs;
-        lay_style_of(LARGS, c.el, &cs);
-        uint32_t cb = lay_new_box(LARGS, at(rows_v, c.row).box, c.el, LAYOUT_BOX_KIND_CELL);
-        lay_edges(t, st, cb, &cs, cbw);
-        lay_box_style(LARGS, cb, c.el, cbw, -1);
-        t->box[cb].mt = t->box[cb].mr = t->box[cb].mb = t->box[cb].ml = 0;
-        t->box[cb].bt = lay_lu_px(c.b[0]);
-        t->box[cb].br = lay_lu_px(c.b[1]);
-        t->box[cb].bb = lay_lu_px(c.b[2]);
-        t->box[cb].bl = lay_lu_px(c.b[3]);
-        if (info.collapse) {
-            t->box[cb].bst = t->box[cb].bsr = t->box[cb].bsb = t->box[cb].bsl = LAY_BS_NONE;
-            t->box[cb].bct = t->box[cb].bcr = t->box[cb].bcb = t->box[cb].bcl = 0;
-        }
-        double sw = lay_lu_px(span_w);
-        t->box[cb].w = sw - t->box[cb].bl - t->box[cb].br - t->box[cb].pl - t->box[cb].pr;
-        if (t->box[cb].w < 0) t->box[cb].w = 0;
-        t->box[cb].how = LAYOUT_WIDTH_HOW_COLUMN;
-        t->box[cb].avail = sw;
-        int cf = lay_frame(cs.wm), tf = lay_frame(t->box[b].wm);
-        if ((cf == 0) != (tf == 0)) {
-            /* a cell of the other axis (CSS Writing Modes 4, 7.3): laid out in its own frame, its inline size its
-               content's fitted in the viewport's, its block size its column's width; its edges turned into the table's */
-            double mn, mx, ie = t->box[cb].bl + t->box[cb].br + t->box[cb].pl + t->box[cb].pr;
-            lay_intrinsic(LARGS, c.el, cf ? lay_icb_h : lay_icb_w, &mn, &mx);
-            double avail = (cf ? lay_icb_h : lay_icb_w) - ie, iw = mx - ie;
-            if (iw > avail) iw = avail > mn - ie ? avail : mn - ie;
-            t->box[cb].w = iw > 0 ? iw : 0;
-            lay_flow_root(LARGS, cb, c.el, -1);
-            double bs = sw - t->box[cb].bt - t->box[cb].pt - t->box[cb].pb - t->box[cb].bb;
-            t->box[cb].h = bs > 0 ? bs : 0;
-            lay_turn_edges(t, cb, cf, tf);
-            t->box[cb].how = LAYOUT_WIDTH_HOW_COLUMN;
-        } else lay_flow_root(LARGS, cb, c.el, -1);
-        /* empty-cells: hide, separated borders, nothing in its flow (no line, no box, no element but one of display none
-           or out of the flow: an empty inline element counts, as it makes Blink a line): its own decorations not drawn
-           (Blink's HideTableCellIfEmpty) */
-        int hide = !info.collapse && LAY_X(c.el).ehide && !t->box[cb].first_line && !t->box[cb].first_child;
-        for (uint32_t k = dom_flat_first(d, c.el); k && hide; k = dom_flat_next(d, k)) {
-            if (d->node[k].kind != DOM_NODE_KIND_ELEMENT || lay_display_of(LARGS, k) == D_NONE) continue;
-            int kp = LAY_X(k).pos;
-            if (kp != POS_ABSOLUTE && kp != POS_FIXED) hide = 0;
-        }
-        t->box[cb].cell_hidden = (uint8_t)hide;
-        cells_v[ci].box = cb;
-        lay_lu vbp = lay_lu_d(t->box[cb].bt + t->box[cb].bb + t->box[cb].pt + t->box[cb].pb);
-        lay_lu cell_h = lay_lu_round(t->box[cb].h) + vbp;
-        /* its own height: a length's border box (its border box's in quirks mode, the table cell height box sizing quirk,
-           the Quirks Mode Standard 3.13) */
-        lay_len chl = LAY_X(c.el).hraw;
-        lay_lu css_h = 0;
-        int css_fixed = chl.unit == LAY_PX, css_pct = chl.unit == LAY_PCT;
-        if (css_fixed) {
-            lay_lu hv = lay_lu_d(chl.v);
-            css_h = lay_quirks || cs.border_box ? lay_lu_max(vbp, hv) : vbp + hv;
-        }
-        lay_lu need = lay_lu_max(cell_h, css_h);
-        cells_v[ci].h = need;
-        if (c.rspan == 1) {
-            if (css_fixed || css_pct) rows_v[c.row].constrained = 1;
-            if (need > at(rows_v, c.row).h) rows_v[c.row].h = need;
-        } else {
-            push(spanned, (uint32_t)ci);
-            push(span_min, need);
-        }
+}
+/* how a cell's content stands in it (Blink's ComputeContentAlignmentForTableCell): by its align-content where that is
+   not normal, else by its vertical-align, every value but top, middle and bottom its baseline's */
+static int lay_tcell_va(LCTX, uint32_t el) {
+    int ac = LAY_X(el).ac, va = LAY_X(el).va;
+    if (ac == AJ_BASELINE) return VA_BASELINE;
+    if (ac != AJ_NORMAL && ac != AJ_LBASE) return lay_al_part(ac) == 0 ? VA_TOP : lay_al_part(ac) == 1 ? VA_BOTTOM : VA_MIDDLE;
+    return va == VA_TOP || va == VA_MIDDLE || va == VA_BOTTOM ? va : va == VA_BMIDDLE ? VA_TOP : VA_BASELINE;
+}
+/* a cell's baseline from its border box's top, its content at its top: its content's first, or, where nothing in it has
+   one, its content's bottom; none (-1) with nothing in it */
+static lay_lu lay_tcell_base(const layout_tree *t, uint32_t cb) {
+    double y;
+    if (!lay_first_baseline(t, cb, &y, 0)) {
+        if (!t->box[cb].first_child) return -1;
+        y = t->box[cb].h;
     }
-    /* the cells spanning rows, in Blink's order (a cell inside another's rows first; else the lower), each sharing out what
-       its rows lack */
-    for (size_t k = 1; k < len(spanned); k++) {
-        uint32_t x = at(spanned, k);
-        lay_lu xm = at(span_min, k);
-        size_t q = k;
-        while (q > 0) {
-            lay_cell a = at(cells_v, at(spanned, q - 1)), c = at(cells_v, x);
-            int before;   /* c sorts before a */
-            if (a.row == c.row && a.rspan == c.rspan) before = xm > at(span_min, q - 1);
-            else if (c.row >= a.row && c.row + c.rspan <= a.row + a.rspan) before = 1;
-            else if (a.row >= c.row && a.row + a.rspan <= c.row + c.rspan) before = 0;
-            else before = c.row < a.row;
-            if (!before) break;
-            spanned[q] = at(spanned, q - 1);
-            span_min[q] = at(span_min, q - 1);
-            q--;
-        }
-        spanned[q] = x;
-        span_min[q] = xm;
+    return lay_lu_round(t->box[cb].bt + t->box[cb].pt + y);
+}
+/* a cell of the other axis than its table's (CSS Writing Modes 4, 7.3) laid out in its own frame, its inline size its
+   content's fitted in the viewport's, its block size the width sw of its columns; its edges turned into the table's */
+static void lay_tcell_ortho(LCTX, uint32_t cb, uint32_t el, double sw, int cf, int tf) {
+    double mn, mx, ie = t->box[cb].bl + t->box[cb].br + t->box[cb].pl + t->box[cb].pr;
+    lay_intrinsic(LARGS, el, cf ? lay_icb_h : lay_icb_w, &mn, &mx);
+    double avail = (cf ? lay_icb_h : lay_icb_w) - ie, iw = mx - ie;
+    if (iw > avail) iw = avail > mn - ie ? avail : mn - ie;
+    t->box[cb].w = iw > 0 ? iw : 0;
+    lay_flow_root(LARGS, cb, el, -1);
+    double bs = sw - t->box[cb].bt - t->box[cb].pt - t->box[cb].pb - t->box[cb].bb;
+    t->box[cb].h = bs > 0 ? bs : 0;
+    lay_turn_edges(t, cb, cf, tf);
+    t->box[cb].how = LAYOUT_WIDTH_HOW_COLUMN;
+}
+/* empty-cells: hide, separated borders, nothing in the cell's flow (no line, no box, no element but one of display none or
+   out of the flow: an empty inline element counts, as it makes Blink a line): its own decorations are not drawn (Blink's
+   HideTableCellIfEmpty) */
+static int lay_tcell_hides(LCTX, uint32_t cb, uint32_t el, int collapse) {
+    if (collapse || (el & LAY_GEN) || !LAY_X(el).ehide || t->box[cb].first_line || t->box[cb].first_child) return 0;
+    for (uint32_t k = dom_flat_first(d, el); k; k = dom_flat_next(d, k)) {
+        if (d->node[k].kind != DOM_NODE_KIND_ELEMENT || lay_display_of(LARGS, k) == D_NONE) continue;
+        int kp = LAY_X(k).pos;
+        if (kp != POS_ABSOLUTE && kp != POS_FIXED) return 0;
     }
-    for (size_t k = 0; k < len(spanned); k++) {
-        lay_cell c = at(cells_v, at(spanned, k));
-        lay_trows_grow(&rows_v, c.row, c.rspan, at(span_min, k), 1, vs);
+    return 1;
+}
+/* the cell ci's box, its content laid out in the width of its columns, none taken out (coff, csz), and measured, no
+   percentage of its height resolved; what it asks of its row, or, spanning rows, of those (spans) */
+static void lay_tcell_box(LCTX, uint32_t b, size_t ci, double cbw, const vector<lay_lu> *coff, const vector<lay_lu> *csz, vector<lay_trspan> *spans,
+                          LTM) {
+    lay_cell c = at(*cells, ci);
+    lay_style cs;
+    lay_style_of(LARGS, c.el, &cs);
+    uint32_t cb = lay_new_box(LARGS, at(*rows, c.row).box, c.el, LAYOUT_BOX_KIND_CELL);
+    c.box = cb;
+    lay_edges(t, st, cb, &cs, cbw);
+    lay_box_style(LARGS, cb, c.el, cbw, -1);
+    t->box[cb].mt = t->box[cb].mr = t->box[cb].mb = t->box[cb].ml = 0;
+    t->box[cb].bt = lay_lu_px(c.b[0]);
+    t->box[cb].br = lay_lu_px(c.b[1]);
+    t->box[cb].bb = lay_lu_px(c.b[2]);
+    t->box[cb].bl = lay_lu_px(c.b[3]);
+    if (ti->collapse) {
+        t->box[cb].bst = t->box[cb].bsr = t->box[cb].bsb = t->box[cb].bsl = LAY_BS_NONE;
+        t->box[cb].bct = t->box[cb].bcr = t->box[cb].bcb = t->box[cb].bcl = 0;
     }
-    /* each group's height: its rows' and the spacing between them; a fixed height of its own shared to them */
-    lay_lu min_total = 0;
-    for (size_t k = 0; k < len(secs_v); k++) {
-        lay_tsec sg = at(secs_v, k);
+    double sw = lay_lu_px(lay_tcell_w(&c, coff, csz)), w = sw - t->box[cb].bl - t->box[cb].br - t->box[cb].pl - t->box[cb].pr;
+    t->box[cb].w = w > 0 ? w : 0;
+    t->box[cb].how = LAYOUT_WIDTH_HOW_COLUMN;
+    t->box[cb].avail = sw;
+    int cf = lay_frame(cs.wm), tf = lay_frame(t->box[b].wm), asked = lay_asked;
+    uint32_t scrolls = lay_tscroll;
+    lay_len h = LAY_X(c.el).hraw;
+    c.ortho = (cf == 0) != (tf == 0);
+    c.va = (uint8_t)lay_tcell_va(LARGS, c.el);
+    c.a0 = (uint32_t)len(*ab);
+    lay_asked = 0;
+    lay_tscroll = ti->sized || h.unit == LAY_PX ? c.el : 0;
+    if (c.ortho) lay_tcell_ortho(LARGS, cb, c.el, sw, cf, tf);
+    else lay_flow_root(LARGS, cb, c.el, -1);
+    c.asks = (uint8_t)(!lay_asked ? 0 : h.unit == LAY_PX ? 2 : ti->sized != 0);
+    lay_asked = asked;
+    lay_tscroll = scrolls;
+    c.a1 = (uint32_t)len(*ab);
+    t->box[cb].cell_hidden = (uint8_t)lay_tcell_hides(LARGS, cb, c.el, ti->collapse);
+    lay_lu low = lay_lu_d(t->box[cb].bb + t->box[cb].pb), edges_v = lay_lu_d(t->box[cb].bt + t->box[cb].bb + t->box[cb].pt + t->box[cb].pb);
+    c.h = lay_lu_round(t->box[cb].h) + edges_v;
+    c.base = c.va == VA_BASELINE && !c.ortho ? lay_tcell_base(t, cb) : -1;
+    (*cells)[ci] = c;
+    /* its own height: a length's border box (its border box's in quirks mode, the table cell height box sizing quirk, the
+       Quirks Mode Standard 3.13) */
+    lay_lu need = c.h;
+    if (h.unit == LAY_PX) {
+        lay_lu hv = lay_lu_d(h.v);
+        need = lay_lu_max(need, lay_quirks || cs.border_box ? lay_lu_max(edges_v, hv) : edges_v + hv);
+    }
+    lay_trow r = at(*rows, c.row);
+    if (c.base >= 0) {
+        if (c.base > r.base) r.base = c.base;
+        if (c.rspan == 1 && c.h - c.base > r.desc) r.desc = c.h - c.base;
+    }
+    if (c.rspan == 1) {
+        if (r.low < 0 || low < r.low) r.low = low;
+        if (h.unit == LAY_PX || h.unit == LAY_PCT) r.constrained = 1;
+        if (h.unit == LAY_PCT && (float)h.v > r.pct) r.pct = (float)h.v;
+        if (need > r.h) r.h = need;
+    } else {
+        lay_trspan sp;
+        sp.row = c.row;
+        sp.n = c.rspan;
+        sp.min = need;
+        push(spans, sp);
+    }
+    (*rows)[c.row] = r;
+}
+/* the heights of its rows and row groups, their cells measured: what each asks, the cells spanning rows, the row groups'
+   own heights (what they come to with the spacing in *least), then the table's (want: its content box's, 0 for none);
+   each placed in the order they come. Its content box's height */
+static lay_lu lay_table_heights(LCTX, lay_lu want, double *least, vector<lay_trspan> *spans, vector<lay_tsec> *secs, vector<lay_trow> *rows,
+                                const lay_tinfo *ti) {
+    int gone = 0;
+    for (size_t r = 0; r < len(*rows); r++) {
+        lay_trow tr = at(*rows, r);
+        if (tr.gone) gone = 1;
+        if (tr.base >= 0 && tr.base + tr.desc > tr.h) (*rows)[r].h = tr.base + tr.desc;
+    }
+    lay_tsecs_sum(data(*secs), len(*secs), data(*rows), ti->vg);
+    lay_trspans_grow(data(*spans), len(*spans), data(*rows), ti->vg);
+    for (size_t k = 0; k < len(*secs); k++) {
+        lay_tsec sg = at(*secs, k);
         lay_lu h = 0;
-        for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) h += at(rows_v, r).h;
-        if (sg.nrows > 1) h += vs * (lay_lu)(sg.nrows - 1);
-        lay_len gh;
-        gh.unit = LAY_AUTO;
-        if (sg.el) gh = LAY_X(sg.el).hraw;
-        if (gh.unit == LAY_PX && lay_lu_d(gh.v) > h) {
-            lay_trows_grow(&rows_v, sg.row0, sg.nrows, lay_lu_d(gh.v), 0, vs);
-            h = lay_lu_d(gh.v);
-        }
-        secs_v[k].h = h;
-        min_total += h;
+        if (sg.el && LAY_X(sg.el).hraw.unit == LAY_PX) h = lay_lu_d(LAY_X(sg.el).hraw.v);
+        lay_tsec_size(&sg, data(*rows), h, ti->vg);
+        (*secs)[k] = sg;
     }
-    /* the table's own height: its border box's, shared to its groups (quirks mode: a table of no row groups takes none) */
-    lay_lu bpb = info.tb[0] + info.tb[2] + info.tp[0] + info.tp[2], minimal = 0;
-    lay_len thl = LAY_X(el).hraw;
-    int no_groups = len(secs_v) == 0;
-    if (thl.unit == LAY_PX && !(lay_quirks && no_groups)) {
-        lay_lu hv = lay_lu_d(thl.v);
-        minimal = s->border_box ? lay_lu_max(hv, bpb) : hv + bpb;
-        lay_lu dist = minimal - bpb > 0 ? minimal - bpb : 0;
-        if (dist > min_total) {
-            lay_tsecs_grow(&secs_v, &rows_v, dist, vs);
-            for (size_t k = 0; k < len(secs_v); k++) {
-                lay_tsec sg = at(secs_v, k);
-                lay_lu h = 0;
-                for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) h += at(rows_v, r).h;
-                if (sg.nrows > 1) h += vs * (lay_lu)(sg.nrows - 1);
-                if (h > sg.h) secs_v[k].h = h;
-            }
-        }
+    *least = lay_lu_px(lay_tsecs_total(data(*secs), len(*secs), data(*rows), ti->vs));
+    if (want > 0) lay_tsecs_grow(data(*secs), len(*secs), data(*rows), want, ti->vg);
+    lay_lu grid = lay_tsecs_place(data(*secs), len(*secs), data(*rows), ti->vs);
+    /* a row taken out takes its height with it, the table's own not asked again */
+    return gone ? grid : lay_lu_max(grid, want);
+}
+/* a cell's content laid out again: at its final width, its percentages of its final height */
+static void lay_tcell_again(LCTX, lay_cell *c) {
+    uint32_t cb = c->box;
+    double w = lay_lu_px(c->fw) - t->box[cb].bl - t->box[cb].br - t->box[cb].pl - t->box[cb].pr;
+    double h = lay_lu_px(c->fh) - t->box[cb].bt - t->box[cb].bb - t->box[cb].pt - t->box[cb].pb;
+    int asked = lay_asked;
+    lay_drop_content(t, cb);
+    t->box[cb].w = w > 0 ? w : 0;
+    lay_flow_root(LARGS, cb, c->el, c->asks ? (h > 0 ? h : 0) : -1);
+    lay_asked = asked;
+    if (c->va == VA_BASELINE) c->base = lay_tcell_base(t, cb);
+}
+/* the cells' final sizes, of their columns and rows as they are placed; those laid out again whose percentages their height
+   turns on, or whose width a column taken out changed, the positioned boxes met in them kept in the cells' order, their
+   rows' baselines theirs then (Blink's TableRowLayoutAlgorithm) */
+static void lay_tcells_fit(LCTX, const vector<lay_lu> *coff, const vector<lay_lu> *csz, vector<lay_trow> *rows, vector<lay_cell> *cells, lay_lu vs) {
+    size_t n = len(*cells), again = 0;
+    vector<uint8_t> redo;
+    for (size_t k = 0; k < n; k++) {
+        lay_cell c = at(*cells, k);
+        c.fw = lay_tcell_w(&c, coff, csz);
+        c.fh = lay_tcell_h(data(*rows), c.row, c.rspan, vs);
+        if (c.asks == 1 && c.fh <= c.h) c.asks = 0;
+        c.again = !c.ortho && (c.asks || lay_lu_px(c.fw) != t->box[c.box].avail);
+        t->box[c.box].avail = lay_lu_px(c.fw);
+        if (c.again) again++;
+        (*cells)[k] = c;
     }
-    /* the groups placed down the content box, the spacing before each that holds rows (an empty one where the last
-       ended) and after the last; the rows down their group */
-    lay_lu y = 0, after = 0;
-    for (size_t k = 0; k < len(secs_v); k++) {
-        lay_tsec sg = at(secs_v, k);
-        lay_lu at_y = y;
-        if (sg.nrows) { y += vs; at_y = y; }
-        after = vs;
-        secs_v[k].y = at_y;
-        lay_lu ry = 0;
+    if (!again) return;
+    resize(&redo, len(*rows));
+    vector<lay_abs> was;
+    size_t a0 = at(*cells, 0).a0;
+    for (size_t k = a0; k < len(*ab); k++) push(was, at(*ab, k));
+    resize(ab, a0);
+    for (size_t k = 0; k < n; k++) {
+        lay_cell c = at(*cells, k);
+        uint32_t n0 = (uint32_t)len(*ab);
+        if (c.again) lay_tcell_again(LARGS, &c);
+        else for (size_t q = c.a0; q < c.a1; q++) push(ab, at(was, q - a0));
+        c.a0 = n0;
+        c.a1 = (uint32_t)len(*ab);
+        (*cells)[k] = c;
+        if (c.again && c.va == VA_BASELINE) { redo[c.row] = 1; (*rows)[c.row].base = -1; }
+    }
+    for (size_t k = 0; k < n; k++) {
+        lay_cell c = at(*cells, k);
+        if (at(redo, c.row) && c.base > at(*rows, c.row).base) (*rows)[c.row].base = c.base;
+    }
+}
+/* a part a of the edges of a box that has *over too much of them, as much of it taken off */
+static double lay_edge_less(double a, double *over) {
+    double v = a < *over ? a : *over;
+    *over -= v;
+    return a - v;
+}
+/* the cell cb's edges held to its border box's width w, which a column of a fixed layout, or one taken out, may have less
+   than, and to its height h, which rows taken out may have: those at the right and the bottom give way first, and what the
+   borders at the left and the top give way goes to the padding there (the end's then less than none), so that its content
+   stays where it was laid out (measured) */
+static void lay_tcell_squeeze(layout_tree *t, uint32_t cb, double w, double h) {
+    double over = lay_bw(t, cb) - w, s0 = t->box[cb].bl + t->box[cb].pl, s1 = t->box[cb].bt + t->box[cb].pt;
+    if (over >= 0.001) {
+        double pr = lay_edge_less(t->box[cb].pr, &over);
+        t->box[cb].br = lay_edge_less(t->box[cb].br, &over);
+        double pl = lay_edge_less(t->box[cb].pl, &over);
+        t->box[cb].bl = lay_edge_less(t->box[cb].bl, &over);
+        t->box[cb].pl = s0 - t->box[cb].bl;
+        t->box[cb].pr = pr + pl - t->box[cb].pl;
+    }
+    over = s1 + t->box[cb].h + t->box[cb].pb + t->box[cb].bb - h;
+    if (over < 0.001) return;
+    double pb = lay_edge_less(t->box[cb].pb, &over);
+    t->box[cb].bb = lay_edge_less(t->box[cb].bb, &over);
+    double pt = lay_edge_less(t->box[cb].pt, &over);
+    t->box[cb].bt = lay_edge_less(t->box[cb].bt, &over);
+    t->box[cb].pt = s1 - t->box[cb].bt;
+    t->box[cb].pb = pb + pt - t->box[cb].pt;
+}
+/* the groups, rows and cells in their places in the content box, cbw wide: a group at the spacing's inset, its rows across it,
+   each cell at its column (from the right in a right-to-left table), its content where it is aligned in it */
+static void lay_table_place(LCTX, double cbw, const vector<lay_lu> *coff, LTM) {
+    double hs = lay_lu_px(ti->hs), gw = cbw - 2 * hs > 0 ? cbw - 2 * hs : 0;
+    for (size_t k = 0; k < len(*secs); k++) {
+        lay_tsec sg = at(*secs, k);
+        t->box[sg.box].w = gw;
+        t->box[sg.box].avail = cbw;
+        t->box[sg.box].h = lay_lu_px(sg.h);
+        lay_place(t, sg.box, hs, lay_lu_px(sg.y));
         for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) {
-            rows_v[r].y = ry;
-            ry += at(rows_v, r).h + vs;
-        }
-        y = at_y + (sg.nrows ? sg.h : 0);
-    }
-    lay_lu grid = y + after;
-    if (len(secs_v) == 0) grid = 0;
-    /* the grid's height: at least the table's own */
-    lay_lu content_h = grid;
-    if (minimal - bpb > content_h) content_h = minimal - bpb;
-    t->box[b].h = lay_lu_px(content_h);
-    /* the boxes in their places: a group at the spacing's inset, its rows across it, each cell at its column */
-    double gw = cbw - 2 * lay_lu_px(hs) > 0 ? cbw - 2 * lay_lu_px(hs) : 0;
-    for (size_t k = 0; k < len(secs_v); k++) {
-        lay_tsec sg = at(secs_v, k);
-        uint32_t gb = sg.box;
-        t->box[gb].w = gw;
-        t->box[gb].avail = cbw;
-        t->box[gb].h = sg.nrows ? lay_lu_px(sg.h) : 0;
-        lay_place(t, gb, lay_lu_px(hs), lay_lu_px(sg.y));
-        for (uint32_t r = sg.row0; r < sg.row0 + sg.nrows; r++) {
-            uint32_t rb = at(rows_v, r).box;
-            t->box[rb].w = gw;
-            t->box[rb].avail = gw;
-            t->box[rb].h = lay_lu_px(at(rows_v, r).h);
-            lay_place(t, rb, 0, lay_lu_px(at(rows_v, r).y));
+            lay_trow tr = at(*rows, r);
+            t->box[tr.box].w = gw;
+            t->box[tr.box].avail = gw;
+            t->box[tr.box].h = lay_lu_px(tr.h);
+            /* its baseline: its cells', else the lowest content edge of theirs, else its top; none of one taken out */
+            lay_lu base = tr.base >= 0 ? tr.base : tr.low >= 0 && tr.h > tr.low ? tr.h - tr.low : 0;
+            t->box[tr.box].baseline = lay_lu_px(base);
+            t->box[tr.box].has_baseline = !tr.gone;
+            lay_place(t, tr.box, 0, lay_lu_px(tr.y));
         }
     }
-    for (size_t ci = 0; ci < len(cells_v); ci++) {
-        lay_cell c = at(cells_v, ci);
+    for (size_t k = 0; k < len(*cells); k++) {
+        lay_cell c = at(*cells, k);
         uint32_t cb = c.box;
-        lay_lu full = 0;
-        for (uint32_t r = c.row; r < c.row + c.rspan; r++) { full += at(rows_v, r).h; if (r != c.row) full += vs; }
-        double inner = lay_lu_px(full) - t->box[cb].bt - t->box[cb].pt - t->box[cb].pb - t->box[cb].bb;
-        /* its content where its vertical-align puts it: its own, else its row's, else its row group's (as the user agent's
-           sheet has them inherit), else the middle; the top for baseline */
-        int va = LAY_X(c.el).va;
-        uint32_t row_el = at(rows_v, c.row).el;
-        if (va == VA_BASELINE) va = LAY_X(row_el).va;
-        if (va == VA_BASELINE && lay_display_of(LARGS, d->node[row_el].parent) == D_ROW_GROUP) va = LAY_X(d->node[row_el].parent).va;
-        if (va == VA_BASELINE) va = VA_MIDDLE;
-        double dy = va == VA_BOTTOM ? inner - t->box[cb].h : va == VA_TOP ? 0 : (inner - t->box[cb].h) / 2;
+        lay_trow tr = at(*rows, c.row);
+        double inner = lay_lu_px(c.fh) - t->box[cb].bt - t->box[cb].pt - t->box[cb].pb - t->box[cb].bb;
+        lay_lu space = lay_lu_round(inner) - lay_lu_round(t->box[cb].h), dy = 0;
+        if (c.va == VA_BASELINE) dy = c.base >= 0 ? tr.base - c.base : 0;
+        else if (c.va != VA_TOP) dy = c.va == VA_BOTTOM ? space : space / 2;
+        if (dy < 0 && LAY_X(c.el).ack != LAY_AL_UNSAFE) dy = 0;
         /* (a cell of the other axis keeps its content at its start: its children are in its own frame) */
-        int ortho = (lay_frame(t->box[cb].wm) == 0) != (lay_frame(t->box[b].wm) == 0);
-        if (dy > 0 && !ortho) lay_shift_content(t, cb, dy);
+        if (dy && !c.ortho) {
+            lay_shift_content(t, cb, lay_lu_px(dy));
+            for (size_t q = c.a0; q < c.a1; q++) if (at(*ab, q).box == cb) (*ab)[q].y += lay_lu_px(dy);
+        }
         t->box[cb].h = inner > 0 ? inner : 0;
-        lay_place(t, cb, lay_lu_px(at(coff, c.col) - hs), 0);
+        double w = lay_lu_px(c.fw), x = c.col < len(*coff) ? lay_lu_px(at(*coff, c.col)) - hs : 0;
+        lay_tcell_squeeze(t, cb, w, lay_lu_px(c.fh));
+        lay_place(t, cb, ti->rtl ? gw - x - w : x, 0);
+        /* one of a row or of columns taken out is not drawn, whatever its content's visibility */
+        if (tr.gone || (c.fw == 0 && c.col < len(*con) && at(*con, c.col).gone)) lay_hide_tree(t, cb, 0);
     }
-    /* the cols' and colgroups' places: their columns across the groups that hold rows */
-    lay_lu gy0 = -1, gy1 = 0;
-    for (size_t k = 0; k < len(secs_v); k++) {
-        lay_tsec sg = at(secs_v, k);
-        if (!sg.nrows || !sg.h) continue;
-        if (gy0 < 0) gy0 = sg.y;
-        gy1 = sg.y + sg.h;
+}
+/* the cols' and colgroups' places: their columns, across the row groups of any height; one taken out of no size, and at the
+   table's top (its captions with it) a colgroup whose columns all are, with its cols, and the cols of a table of no cells
+   (measured) */
+static void lay_tcols_boxes(LCTX, uint32_t b, double cbw, const vector<lay_lu> *coff, const vector<lay_lu> *csz, LTM) {
+    lay_lu y0 = -1, y1 = 0;
+    size_t nc = len(*coff);
+    for (size_t k = 0; k < len(*secs); k++) {
+        lay_tsec sg = at(*secs, k);
+        if (!sg.h) continue;
+        if (y0 < 0) y0 = sg.y;
+        y1 = sg.y + sg.h;
     }
-    if (gy0 < 0) gy0 = gy1 = 0;
-    for (size_t k = 0; k < len(tcols_v); k++) {
-        lay_tcol tc = at(tcols_v, k);
+    if (y0 < 0) y0 = y1 = 0;
+    double top = -t->box[b].bt - t->box[b].pt - t->box[b].cap_top;
+    vector<uint8_t> off;
+    vector<double> xs, ys;
+    for (size_t k = 0; k < len(*tcols); k++) {
+        lay_tcol tc = at(*tcols, k);
+        push(xs, 0.0);
+        push(ys, 0.0);
+        push(off, (uint8_t)0);
         if (!tc.box) continue;
+        if (!nc) {
+            if (tc.group < 0) lay_place(t, tc.box, -t->box[b].bl - t->box[b].pl, top);
+            continue;
+        }
         size_t c0 = tc.col0, c1 = tc.col0 + (tc.span ? tc.span : 1) - 1;
         if (c1 >= nc) c1 = nc - 1;
-        double x = lay_lu_px(at(coff, c0)), w = lay_lu_px(at(coff, c1) + at(csz, c1) - at(coff, c0));
-        uint32_t kb = tc.box;
-        t->box[kb].w = w;
-        t->box[kb].avail = cbw;
-        t->box[kb].h = lay_lu_px(gy1 - gy0);
-        if (tc.group >= 0) lay_place(t, kb, x - lay_lu_px(at(coff, at(tcols_v, (size_t)tc.group).col0)), 0);
-        else lay_place(t, kb, x, lay_lu_px(gy0));
+        int gone = 1;
+        for (size_t c = c0; c <= c1; c++) if (!at(*con, c).gone) gone = 0;
+        off[k] = (uint8_t)(gone && (tc.is_group || (tc.group >= 0 && at(off, (size_t)tc.group))));
+        double x = lay_lu_px(at(*coff, c0)), w = gone ? 0 : lay_lu_px(at(*coff, c1) + at(*csz, c1) - at(*coff, c0)), y = at(off, k) ? top : lay_lu_px(y0);
+        if (ti->rtl) x = cbw - x - w;
+        xs[k] = x;
+        ys[k] = y;
+        t->box[tc.box].w = w;
+        t->box[tc.box].avail = cbw;
+        t->box[tc.box].h = gone ? 0 : lay_lu_px(y1 - y0);
+        if (tc.group >= 0) lay_place(t, tc.box, x - at(xs, (size_t)tc.group), y - at(ys, (size_t)tc.group));
+        else lay_place(t, tc.box, x, y);
     }
-    /* the captions: the bottom ones now, below the border box; then each in its place */
-    double below = 0, gbot = t->box[b].h + t->box[b].pb + t->box[b].bb;
-    for (size_t k = 0; k < len(caps_v); k++) {
-        uint32_t cap = at(caps_v, k);
-        if (!LAY_X(cap).capb) continue;
-        lay_bk bk;
-        lay_bk_of(&bk, -1, 0);
-        uint32_t cb = lay_block(LARGS, b, cap, bw, 0, 0, 0, 0, &bk);
-        capb[k] = cb;
-        lay_place(t, cb, t->box[cb].ml - t->box[b].bl - t->box[b].pl, gbot + below + t->box[cb].mt);
-        below += t->box[cb].mt + lay_border_height(t, cb) + t->box[cb].mb;
+}
+/* the captions in their places, above and below the border box (gbot: its bottom, from the content box's top); those below
+   it after its other boxes */
+static void lay_table_capped(LCTX, uint32_t b, const vector<uint32_t> *caps, const vector<uint32_t> *capb) {
+    double y = -t->box[b].cap_top - t->box[b].bt - t->box[b].pt, below = t->box[b].h + t->box[b].pb + t->box[b].bb;
+    for (size_t k = 0; k < len(*caps); k++) {
+        uint32_t cb = at(*capb, k);
+        double x = t->box[cb].ml - t->box[b].bl - t->box[b].pl, h = lay_border_height(t, cb) + t->box[cb].mb;
+        if (LAY_X(at(*caps, k)).capb) {
+            children_unlink(t, cb);
+            children_append(t, b, cb);
+            lay_place(t, cb, x, below + t->box[cb].mt);
+            below += t->box[cb].mt + h;
+        } else {
+            lay_place(t, cb, x, y + t->box[cb].mt);
+            y += t->box[cb].mt + h;
+        }
     }
-    t->box[b].cap_bottom = below;
-    double yt = 0;
-    for (size_t k = 0; k < len(caps_v); k++) {
-        uint32_t cb = at(capb, k);
-        if (!cb || LAY_X(at(caps_v, k)).capb) continue;
-        lay_place(t, cb, t->box[cb].ml - t->box[b].bl - t->box[b].pl, yt + t->box[cb].mt - top - t->box[b].bt - t->box[b].pt);
-        yt += t->box[cb].mt + lay_border_height(t, cb) + t->box[cb].mb;
+}
+/* the height the last table laid out takes of its rows and captions alone, no height of its own or given it counted: what a
+   column flex container takes for its content's */
+static double lay_tleast;
+/* the table el laid out in its box b, of its style s, in a container cw wide (av of it beside floats, rtl its direction) as k
+   gives it: its width shared among its columns and the spacing, its captions at its border box's width, its rows as tall
+   as their cells and their own heights ask, a cell spanning rows and the table's height sharing out what they lack, its
+   cells laid out again where that height is what percentages in them are of; its boxes placed. A height it is given holds
+   its captions too, its own, its limits and its ratio's its border box alone (measured) */
+static void lay_table(LCTX, uint32_t b, uint32_t el, const lay_style *s, double cw, double av, const lay_bk *k, int rtl) {
+    vector<uint32_t> caps, capb;
+    vector<lay_tcol> tcols;
+    vector<lay_tsec> secs;
+    vector<lay_trow> rows;
+    vector<lay_cell> cells;
+    vector<lay_tcon> con;
+    vector<lay_tedge> edges;
+    vector<lay_lu> sizes, coff, csz, coff0, csz0;
+    vector<lay_trspan> spans;
+    lay_tinfo ti;
+    lay_style us;
+    lay_sizes z;
+    lay_table_model(LARGS, el, s, cw, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    lay_table_style(s, &ti, &us);
+    if (ti.collapse) {
+        /* its borders the halves of its outer edges, none drawn (paint draws the edges); no padding */
+        t->box[b].bt = us.b[0];
+        t->box[b].br = us.b[1];
+        t->box[b].bb = us.b[2];
+        t->box[b].bl = us.b[3];
+        t->box[b].pt = t->box[b].pr = t->box[b].pb = t->box[b].pl = 0;
+        t->box[b].bst = t->box[b].bsr = t->box[b].bsb = t->box[b].bsl = LAY_BS_NONE;
+        t->box[b].bct = t->box[b].bcr = t->box[b].bcb = t->box[b].bcl = 0;
     }
-    /* a collapsing table's edges, from its columns' lines and its groups' rows */
-    if (info.collapse && info.epr) {
-        vector<lay_lu> cx;
-        for (size_t i = 0; i < nc; i++) push(cx, at(coff, i));
-        if (nc) push(cx, at(coff, nc - 1) + at(csz, nc - 1));
-        lay_table_cborders(LARGS, b, &edges_v, &info, &secs_v, &rows_v, &cx);
+    lay_sizes_of(LARGS, el, &us, cw, cw, k->ch, 0, -1, &z);
+    double avail = av - (s->m[3].unit == LAY_AUTO ? 0 : t->box[b].ml) - (s->m[1].unit == LAY_AUTO ? 0 : t->box[b].mr);
+    int why;
+    double bw = lay_lu_px(lay_table_width(LARGS, el, s, avail, k, &z, cw, &why, &sizes, &coff, &csz, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti));
+    t->box[b].how = (layout_width_how)why;
+    double cbw = bw > z.ie ? bw - z.ie : 0;
+    t->box[b].w = cbw;
+    lay_table_margins(t, b, s, cw, bw, rtl);
+    lay_table_captions(LARGS, b, bw, &caps, &capb);
+    lay_table_boxes(LARGS, b, cbw, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    double rw = bw - z.ie;    /* what its ratio's height is of: its grid's width, no column taken out (measured) */
+    if (len(con)) {
+        lay_lu full = lay_tcols_place(&con, &sizes, ti.hs, 0, &coff0, &csz0) + ti.hs;
+        if (lay_tcols_gone(&con)) rw = lay_lu_px(full);
     }
+    for (size_t ci = 0; ci < len(cells); ci++)
+        lay_tcell_box(LARGS, b, ci, cbw, &coff0, &csz0, &spans, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    /* the height its content box is to have (quirks mode: a table of no row groups takes none) */
+    double h = k->fh >= 0 ? k->fh - t->box[b].cap_top - t->box[b].cap_bottom : lay_hold_h(&z, z.h >= 0 ? z.h : z.rw > 0 ? lay_ratio_h(&z, rw) : 0);
+    lay_lu want = lay_lu_d(h) - lay_lu_d(z.be);
+    if (want < 0 || (lay_quirks && !len(secs))) want = 0;
+    double least;
+    t->box[b].h = lay_lu_px(lay_table_heights(LARGS, want, &least, &spans, &secs, &rows, &ti));
+    lay_tcells_fit(LARGS, &coff, &csz, &rows, &cells, ti.vs);
+    lay_table_place(LARGS, cbw, &coff, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    lay_tcols_boxes(LARGS, b, cbw, &coff, &csz, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    lay_table_capped(LARGS, b, &caps, &capb);
+    if (ti.collapse && ti.epr) lay_table_cborders(LARGS, b, cbw, &edges, &ti, &secs, &rows, &coff, &csz);
+    lay_tleast = least + z.be + t->box[b].cap_top + t->box[b].cap_bottom;
+}
+/* an inline table's border-box width in a line cw wide, as lay_table finds it (ch: the line's block's definite height, below
+   0 none) */
+static double lay_table_wide(LCTX, uint32_t el, const lay_style *s, double cw, double ch) {
+    vector<uint32_t> caps;
+    vector<lay_tcol> tcols;
+    vector<lay_tsec> secs;
+    vector<lay_trow> rows;
+    vector<lay_cell> cells;
+    vector<lay_tcon> con;
+    vector<lay_tedge> edges;
+    vector<lay_lu> sizes, coff, csz;
+    lay_tinfo ti;
+    lay_style us;
+    lay_sizes z;
+    lay_bk k;
+    int why;
+    lay_table_model(LARGS, el, s, cw, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti);
+    lay_table_style(s, &ti, &us);
+    lay_bk_of(&k, ch, 1);
+    lay_sizes_of(LARGS, el, &us, cw, cw, ch, 0, -1, &z);
+    double avail = cw - (s->m[3].unit == LAY_AUTO ? 0 : lay_res(st, s->m[3], cw)) - (s->m[1].unit == LAY_AUTO ? 0 : lay_res(st, s->m[1], cw));
+    return lay_lu_px(lay_table_width(LARGS, el, s, avail, &k, &z, cw, &why, &sizes, &coff, &csz, &caps, &tcols, &secs, &rows, &cells, &con, &edges, &ti));
+}
+/* an inline table's box, in a line cw wide of the box parent */
+static uint32_t lay_table_atomic(LCTX, uint32_t parent, uint32_t el, const lay_style *s, double cw) {
+    uint32_t b = lay_new_box(LARGS, parent, el, LAYOUT_BOX_KIND_TABLE);
+    int asked = lay_asked;
+    lay_bk k;
+    lay_edges(t, st, b, s, cw);
+    lay_box_style(LARGS, b, el, cw, -1);
+    if (s->m[0].unit == LAY_AUTO) t->box[b].mt = 0;
+    if (s->m[2].unit == LAY_AUTO) t->box[b].mb = 0;
+    lay_bk_of(&k, lay_line_pch, 1);
+    lay_table(LARGS, b, el, s, cw, cw, &k, 0);
+    t->box[b].ml = s->m[3].unit == LAY_AUTO ? 0 : lay_res(st, s->m[3], cw);
+    t->box[b].mr = s->m[1].unit == LAY_AUTO ? 0 : lay_res(st, s->m[1], cw);
+    lay_asked = asked;
+    return b;
 }
 /* ---- block layout ---- */
 
@@ -9164,7 +9756,7 @@ static void lay_fw_of(LCTX, uint32_t b, uint32_t el, const lay_sp *sp, double ox
     }
     /* quirks mode (Blink's quirky margins): a quirky container (the body, a table cell) leaves out the quirky margins at its
        start -- its children's, and theirs that collapse with them, up to what holds one of them in its place -- and at its end */
-    q->quirky = el && !(el & LAY_GEN) && lay_quirky_container(LARGS, el, at(*sc, lay_si(sx, gx, el)).display);
+    q->quirky = el && lay_quirky_container(LARGS, el, at(*sc, lay_si(sx, gx, el)).display);
     if (q->quirky) q->mc.start = 1;
 }
 /* what its parent's flow is told of it */
@@ -9218,7 +9810,7 @@ static int lay_fw_run(LCTX, lay_fw *q, const vector<uint32_t> *items, uint32_t f
     lay_run_pieces(LARGS, q->el, items, first, n, q->w, &ps);
     if (!lay_run_shows(&ps)) {
         size_t f0 = len(*fl), a0 = len(*ab);
-        lay_run_oof(LARGS, q->b, q->el, &ps, q->w, q->ox, q->oy, lay_fw_at(q));
+        lay_run_oof(LARGS, q->b, q->el, &ps, 0, q->w, q->ox, q->oy, lay_fw_at(q));
         lay_fw_hung(ab, fl, q, f0, a0);
         return 2;
     }
@@ -9879,6 +10471,18 @@ static uint32_t lay_wm_root(LCTX, uint32_t parent, uint32_t el, double cw, const
     return b;
 }
 
+/* a line freed: its fragments and the boxes they drew from */
+static void lay_free_line(layout_tree *t, uint32_t ln) {
+    for (uint32_t fr = t->line[ln].first_frag; fr;) {
+        uint32_t nf = t->frag[fr].next;
+        uint32_t pc = t->frag[fr].piece, cb = t->frag[fr].clip;
+        if (pc && pc < t->box_len && t->box[pc].live) box_free(t, box_handle(t, pc));
+        if (cb && cb < t->box_len && t->box[cb].live && !t->box[cb].parent) box_free(t, box_handle(t, cb));
+        frag_free(t, frag_handle(t, fr));
+        fr = nf;
+    }
+    line_free(t, line_handle(t, ln));
+}
 /* a box laid out to be measured, freed: its lines and fragments, the boxes its fragments drew from, its children */
 static void lay_free_subtree(layout_tree *t, uint32_t b, int depth) {
     if (!b || b >= t->box_len || !t->box[b].live || depth > 200) return;
@@ -9889,15 +10493,7 @@ static void lay_free_subtree(layout_tree *t, uint32_t b, int depth) {
     }
     for (uint32_t ln = t->box[b].first_line; ln;) {
         uint32_t nl = t->line[ln].next;
-        for (uint32_t fr = t->line[ln].first_frag; fr;) {
-            uint32_t nf = t->frag[fr].next;
-            uint32_t pc = t->frag[fr].piece, cb = t->frag[fr].clip;
-            if (pc && pc < t->box_len && t->box[pc].live) box_free(t, box_handle(t, pc));
-            if (cb && cb < t->box_len && t->box[cb].live && !t->box[cb].parent) box_free(t, box_handle(t, cb));
-            frag_free(t, frag_handle(t, fr));
-            fr = nf;
-        }
-        line_free(t, line_handle(t, ln));
+        lay_free_line(t, ln);
         ln = nl;
     }
     if (t->box[b].legend && t->box[b].legend < t->box_len && t->box[b].legend != b) lay_free_subtree(t, t->box[b].legend, depth + 1);
@@ -9969,8 +10565,9 @@ static void lay_ratio_width(LCTX, uint32_t b, uint32_t el, lay_style *s, double 
     t->box[b].how = z->h >= 0 ? LAYOUT_WIDTH_HOW_INTRINSIC : shrinks ? LAYOUT_WIDTH_HOW_SHRINK_TO_FIT : LAYOUT_WIDTH_HOW_FILL;
 }
 /* a fieldset's rendered legend lg (HTML 15.3.13): laid out in the fieldset's box b, shrunk to fit, its auto margins
-   aligning it, set on the top border -- its margin box from the border box's top, or centred on a border taller than it --;
-   the content begins below the taller of the two. Its box; y its border box's top, from the fieldset's */
+   aligning it, set on the top border -- its border box from the fieldset's top, or centred on a border taller than it, its
+   margin above nothing --; the content begins below the taller of the two, its margin below counted. Its box; y its border
+   box's top, from the fieldset's */
 static uint32_t lay_legend_box(LCTX, uint32_t b, uint32_t lg, int rtl, double *y) {
     lay_bk lk;
     lay_bk_of(&lk, -1, 1);
@@ -9988,11 +10585,32 @@ static uint32_t lay_legend_box(LCTX, uint32_t b, uint32_t lg, int rtl, double *y
         t->box[lgb].ml = t->box[b].w - lbw - from;
     } else if (rest > 0 && mla && mra) { t->box[lgb].ml = rest / 2; t->box[lgb].mr = rest / 2; }
     else if (rest > 0 && mla) t->box[lgb].ml = rest;
-    double lmh = t->box[lgb].mt + lay_border_height(t, lgb) + t->box[lgb].mb, bt0 = t->box[b].bt;
-    double extra = lmh > bt0 ? lmh - bt0 : 0;
-    *y = (lmh > bt0 ? 0 : (bt0 - lmh) / 2) + t->box[lgb].mt;
-    t->box[b].pt += extra;
+    /* of no automatic margins, it goes where its text-align says, center, left or right (not start's, end's or another's), in
+       what it leaves of the content box, at the line's end less that side's margin (Blink's fieldset, measured) */
+    int to = mla || mra || LAY_X(lg).astart ? 0 : ls.align == AL_CENTER ? 1 : ls.align == (rtl ? AL_LEFT : AL_RIGHT) ? 2 : 0;
+    double room = t->box[b].w - lbw;
+    if (to && room > 0) {
+        double by = to == 1 ? floor(room * 32) / 64 : room - (rtl ? lay_res(st, ls.m[3], t->box[b].w) : lay_res(st, ls.m[1], t->box[b].w));
+        t->box[lgb].ml += rtl ? -by : by;
+        t->box[lgb].mr += rtl ? by : -by;
+    }
+    double lh = lay_border_height(t, lgb), bt0 = t->box[b].bt;
+    *y = lh > bt0 ? 0 : (bt0 - lh) / 2;
+    if (*y + lh + t->box[lgb].mb > bt0) t->box[b].pt += *y + lh + t->box[lgb].mb - bt0;
     t->box[b].legend = lgb;
+    return lgb;
+}
+/* the rendered legend of the fieldset el, laid out in its box b (0: it has none; y its border box's top, from b's): the room
+   it takes past the top border is one of the box's edges, in its sizes z: no less than them its border box, and its content
+   what is left of a height it is given (Blink's fieldset) */
+static uint32_t lay_legend_in(LCTX, uint32_t b, uint32_t el, int rtl, lay_sizes *z, double *y) {
+    uint32_t lg = lay_rendered_legend(LARGS, el);
+    if (!lg) return 0;
+    double pt = t->box[b].pt;
+    uint32_t lgb = lay_legend_box(LARGS, b, lg, rtl, y);
+    z->leg = t->box[b].pt - pt;
+    z->be += z->leg;
+    if (z->minh < z->be) z->minh = z->be;
     return lgb;
 }
 /* a query container's kind (lay_ext's cq): 2 its size's, 1 its inline size's, 0 none, which a cell and a caption are */
@@ -10015,6 +10633,7 @@ static void lay_block_heights(LCTX, uint32_t b, uint32_t el, const lay_style *s,
     lay_len hraw = at(*xc, si).hraw;
     if (h->def < 0 && !h->given && hraw.unit != LAY_AUTO && !lay_content_sized(hraw) && k->ch >= 0)
         h->def = fmax(lay_res(st, hraw, k->ch) - (s->border_box ? ve : 0), 0);
+    if (h->def < 0 && !h->given && lay_tscroll && at(*xc, si).scrolls && lay_has_pct(hraw) && lay_cell_holds(LARGS, lay_tscroll, el)) h->def = 0;
     /* a size container's auto height is its content's as if it had none (size containment), min- and max-height
        holding it */
     if (h->def < 0 && lay_cq_of(LARGS, el, s) == 2 && !ratio && !h->given) h->def = 0;
@@ -10064,6 +10683,18 @@ static void lay_block_heights(LCTX, uint32_t b, uint32_t el, const lay_style *s,
 static double lay_fill_margins(LCTX, uint32_t b, uint32_t el, const lay_fw *q) {
     if (q->sp && !q->known) return lay_mc_v(q->mc) + t->box[b].mb;
     return (q->sp ? q->top - q->sp->y : t->box[b].mt) + lay_mc_v(lay_mc_add(q->mc, lay_mc_q(t->box[b].mb, lay_quirky_margin(LARGS, el, 2))));
+}
+static double lay_less(double v, double by) { return v < 0 ? v : v > by ? v - by : 0; }
+/* its heights h with `more` px of its box more an edge of it, above its content (a legend's room) */
+static void lay_heights_less(lay_bh *h, double more) {
+    h->ve += more;
+    h->gh = lay_less(h->gh, more);
+    h->def = lay_less(h->def, more);
+    h->mn = lay_less(h->mn, more);
+    h->mx = lay_less(h->mx, more);
+    h->rh = lay_less(h->rh, more);
+    h->fill = lay_less(h->fill, more);
+    h->pch = lay_less(h->pch, more);
 }
 /* box b's height, its content laid out (its content's height in it, the margins at its end q's): one it is given, its own,
    its ratio's, or its content's, within its limits. The margins at its end stay in it where that is not its content's
@@ -10158,8 +10789,8 @@ static void lay_block_leaf(LCTX, uint32_t b, uint32_t el, lay_style *s, double c
     int own_pct = lay_asks(data(*xc) + lay_si(sx, gx, el)) ? LAY_DEP_OWN : 0;
     if (replaced) lay_block_replaced(LARGS, b, el, s, cw, av, k, rtl);
     else {
-        lay_table(LARGS, b, el, s, cw, av);
-        if (k->shrink || k->item || LAY_X(el).flt) {
+        lay_table(LARGS, b, el, s, cw, av, k, rtl);
+        if (k->shrink || k->item || k->fw >= 0 || LAY_X(el).flt) {
             /* a float's, a positioned box's, an item's: its margins as they are, auto ones 0 (not the containing block's
                rest, a block-level table's) */
             t->box[b].ml = s->m[3].unit == LAY_AUTO ? 0 : lay_res(st, s->m[3], cw);
@@ -10171,8 +10802,7 @@ static void lay_block_leaf(LCTX, uint32_t b, uint32_t el, lay_style *s, double c
         lay_fw_of(LARGS, b, el, k->sp, 0, -1, &q);
         lay_fw_tell(&q, lay_border_height(t, b) > 0 && !lay_fw_put(&q, lay_fw_edge(&q), 1));
     }
-    if (replaced) lay_tell(lay_border_height(t, b), 0, LAY_DEP_WHOLE | own_pct, 0, 0);
-    else lay_tell(lay_border_height(t, b), 0, own_pct, 1, 0);
+    lay_tell(replaced ? lay_border_height(t, b) : lay_tleast, 0, LAY_DEP_WHOLE | own_pct, 0, 0);
 }
 /* a list item's marker that no line of its content holds: a line of its own at the content box's top, the list item
    at least as tall (Chromium's marker without line boxes). 0: the box is to be laid out again (lay_fw_put) */
@@ -10203,18 +10833,10 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
     if (!el) return lay_anon(LARGS, parent, cw, items, first, n, style_el, k);
     lay_style s;
     lay_style_of(LARGS, el, &s);
-    lay_bk kt;
-    if (s.display == D_TABLE && (el & LAY_GEN)) {
-        /* a generated box's table (the clearfix's ::before) holds its text alone, no part: a box as wide as that */
-        s.display = D_BLOCK;
-        memcpy(&kt, k, sizeof kt);
-        kt.shrink = 1;
-        k = &kt;
-    }
     uint32_t si = lay_si(sx, gx, el);
-    int lx = at(*xc, si).lx, replaced = lay_replaced(d, el);
+    int lx = at(*xc, si).lx, replaced = lay_replaced(d, el), table = lay_is_table(LARGS, el);
     layout_box_kind kind = replaced ? LAYOUT_BOX_KIND_REPLACED : s.display == D_LIST_ITEM ? LAYOUT_BOX_KIND_LIST_ITEM :
-                           s.display == D_TABLE ? LAYOUT_BOX_KIND_TABLE : lx == LX_FLEX ? LAYOUT_BOX_KIND_FLEX :
+                           table ? LAYOUT_BOX_KIND_TABLE : lx == LX_FLEX ? LAYOUT_BOX_KIND_FLEX :
                            lx == LX_GRID ? LAYOUT_BOX_KIND_GRID : LAYOUT_BOX_KIND_BLOCK;
     uint32_t b = lay_new_box(LARGS, parent, el, kind);
     lay_edges(t, st, b, &s, cw);
@@ -10224,17 +10846,19 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
     /* its containing block's direction (the root's: its own, which the initial one's follows) */
     uint32_t cbel = lay_parent_of(d, gx, el);
     int cbrtl = cbel > 1 ? data(*sc)[lay_si(sx, gx, cbel)].rtl : s.rtl;
-    if (s.display == D_TABLE || replaced) { lay_block_leaf(LARGS, b, el, &s, cw, k, s.display != D_TABLE, cbrtl); return b; }
+    if (table || replaced) { lay_block_leaf(LARGS, b, el, &s, cw, k, replaced, cbrtl); return b; }
     /* its sizes resolved together, where its height bears on its width (a ratio) or its limits on its lines and tracks
        (a flex or grid container) */
     int ratio = at(*xc, si).ark != 0, button = lay_is_named(d, el, "button"), tall = 0;
     lay_sizes z;
+    z.be = z.minh = z.leg = 0;
     if (ratio || lx != LX_FLOW) {
         lay_sizes_of(LARGS, el, &s, cw, cw, k->ch, 0, k->fw, &z);
         tall = z.h >= 0;
         if (k->fh >= 0) { z.h = k->fh > z.be ? k->fh : z.be; z.minh = z.be; z.maxh = LAY_NOMAX; }
-        /* its ratio's automatic minimum: none where it scrolls, or of a percentage of nothing definite (measured) */
-        if (lay_clip_of(LARGS, el) == 1 || (z.h < 0 && lay_has_pct(at(*xc, si).hraw))) z.minha = 0;
+        /* its ratio's automatic minimum: none where it scrolls, or of a percentage of nothing definite, nor a fieldset's
+           (measured) */
+        if (lay_clip_of(LARGS, el) == 1 || (z.h < 0 && lay_has_pct(at(*xc, si).hraw)) || lay_is_named(d, el, "fieldset")) z.minha = 0;
     }
     lay_block_across(LARGS, b, el, &s, cw, k->av >= 0 ? k->av : cw, k, &z, tall, cbrtl);
     lay_bh h;
@@ -10242,9 +10866,10 @@ static uint32_t lay_block_in(LCTX, uint32_t parent, uint32_t el, double cw, cons
     /* a query container sized: its subtree's styles made again for its content box (src/css/css.h), before what it
        holds is laid out */
     if (lay_cq_of(LARGS, el, &s) && !(el & LAY_GEN)) lay_cq_restyle(LARGS, el, t->box[b].w, h.def);
-    uint32_t lg = lay_rendered_legend(LARGS, el), lgb = 0, kept = 0;
-    double lg_y = 0;
-    if (lg) lgb = lay_legend_box(LARGS, b, lg, s.rtl, &lg_y);
+    uint32_t kept = 0;
+    double lg_y = 0, pt0 = t->box[b].pt;
+    uint32_t lgb = lay_legend_in(LARGS, b, el, s.rtl, &z, &lg_y);
+    if (lgb && t->box[b].pt > pt0) lay_heights_less(&h, t->box[b].pt - pt0);
     /* its content: in its container's formatting context (its space k->sp), or in one of its own */
     vector<lay_flt> bfl;
     lay_fw q;
@@ -10619,6 +11244,14 @@ static void lay_gen_walk(layout_tree *t, const dom_document *d, const css_style 
 /* the style sid (its first value c0) as layout reads it, made for a restyle: its background's image the one the loader
    has (layout_run fetched those @container rules name) */
 static uint32_t lay_image_known(const css_style *st, const net_loader *nt, uint32_t c);
+/* where the run has the cascade's style sid: at its own number, or, one made since the run began, where the map put it,
+   n the next place (those of no element stand among them) */
+static uint32_t lay_cq_index(uint32_t sid, size_t n) {
+    if (sid < lay_sc0) return sid;
+    size_t m = lay_an_at((uint64_t)512 << 32 | sid);
+    if (!at(lay_amap, m).v) lay_amap[m].v = (uint32_t)n;
+    return at(lay_amap, m).v;
+}
 static void lay_cq_style(LCTX, uint32_t sid, uint32_t c0) {
     if (sid >= len(*sc)) resize(sc, (size_t)sid + 1);
     if (sid >= len(*xc)) resize(xc, (size_t)sid + 1);
@@ -10646,10 +11279,14 @@ static void lay_cq_gen(LCTX, uint32_t el) {
    each pseudo-element's (generated or not), the styles new to the run -- then its generated content again */
 static void lay_cq_restyle(LCTX, uint32_t el, double w, double h) {
     vector<css_restyled> ch;
-    if (!css_container_restyle(st, d, el, w, h, &ch) || !len(ch)) return;
+    if (!css_container_restyle(st, nt, d, el, w, h, &ch) || !len(ch)) return;
     for (size_t k = 0; k < len(ch); k++) {
         css_restyled r = at(ch, k);
-        if (r.first && (r.style >= len(*xc) || at(*xc, r.style).c0 != r.first)) lay_cq_style(LARGS, r.style, r.first);
+        r.style = r.first || r.style < lay_sc0 ? lay_cq_index(r.style, len(*sc)) : 0;
+        if (r.first && (r.style >= len(*xc) || at(*xc, r.style).c0 != r.first)) {
+            lay_an_forget(r.style);
+            lay_cq_style(LARGS, r.style, r.first);
+        }
         if (r.node >= len(*sx)) continue;
         if (!r.pseudo) { (*sx)[r.node] = (at(*sx, r.node) & ~LAY_SMASK) | (r.style & LAY_SMASK); continue; }
         int64_t g = lay_gen_find(gx, r.node, r.pseudo);
@@ -10975,7 +11612,7 @@ static void lay_item_sizes(LCTX, const lay_fx *fx, uint32_t el, const lay_style 
     lay_sizes o;
     lay_sizes_of(LARGS, el, is, fx->W, fx->pch, fx->W, lay_replaced(d, el), -1, &o);
     z->rbb = o.rbb;
-    z->ie = o.be; z->be = o.ie;
+    z->ie = o.be; z->be = o.ie; z->leg = 0;
     z->w = o.h; z->h = o.w;
     z->minw = o.minh; z->minh = o.minw;
     z->maxw = o.maxh; z->maxh = o.maxw;
@@ -11128,6 +11765,12 @@ static void lay_flex_item(LCTX, const lay_fx *fx, const lay_ext *e, vector<lay_f
         lay_item_heights(LARGS, fx, its, q, &is, &z, items, it.content || least, &hi, &low);
         lay_fi_get(its, q, &it);
         lo = hi;
+        if (it.el && (spec >= 0 || base >= 0) && lay_is_table(LARGS, it.el)) {
+            /* a table's own height is its grid's, and so is a flex-basis, its captions beside it (measured) */
+            double caps = t->box[it.box].cap_top + t->box[it.box].cap_bottom;
+            if (spec >= 0) spec += caps;
+            if (base >= 0) base += caps;
+        }
     } else if (it.content || least) {
         lay_iasks = 0;
         lay_item_widths(LARGS, fx, &it, &is, &z, items, &lo, &hi, &low);
@@ -11230,7 +11873,7 @@ static void lay_flex_cross(LCTX, const lay_fx *fx, vector<lay_fi> *its, const ve
             if ((it.align != AJ_BASELINE && it.align != AJ_LBASE) || it.auto_c0 || it.auto_c1) { if (o > n.cross) n.cross = o; continue; }
             int last = it.align == AJ_LBASE;
             if (fx->row) {
-                if (last ? lay_last_baseline(t, it.box, &yb, 0) : lay_first_baseline(t, it.box, &yb, 0)) rise += t->box[it.box].bt + t->box[it.box].pt + yb;
+                if (last ? lay_last_baseline(t, it.box, &yb, 0) : lay_first_baseline(t, it.box, &yb, 0)) rise += t->box[it.box].cap_top + t->box[it.box].bt + t->box[it.box].pt + yb;
                 else rise += it.cross;
             } else if (fx->rtl) rise += it.cross;
             (*its)[q].above = rise;
@@ -12487,7 +13130,7 @@ static void lay_grid_bases(LCTX, vector<lay_fi> *its, const vector<lay_gp> *gp, 
         uint32_t ib = at(*its, q).box;
         double yb, above, cross = at(*its, q).cross;
         if (al == AJ_BASELINE ? lay_first_baseline(t, ib, &yb, 0) : lay_last_baseline(t, ib, &yb, 0))
-            above = t->box[ib].mt + t->box[ib].bt + t->box[ib].pt + yb;
+            above = t->box[ib].mt + t->box[ib].cap_top + t->box[ib].bt + t->box[ib].pt + yb;
         else above = t->box[ib].mt + lay_border_height(t, ib);
         (*its)[q].above = above;
         lay_gp g = at(*gp, q);
@@ -12924,6 +13567,15 @@ static double lay_abs_align(double a, double z, double whole, double size, int a
     if (free >= 0 || (how & (LAY_AL_SAFE | LAY_AL_UNSAFE))) return p;
     return flip ? fmin(fmax(p, 0), whole - size) : fmax(fmin(p, whole - size), 0);
 }
+/* the border box a table is stretched to between its offsets, w and h what they leave it along each axis (below 0: it is
+   not), where its own size is auto, within its limits */
+static void lay_abs_table(LCTX, uint32_t el, const lay_style *s, double cw, double ch, double w, double h, double *fw, double *fh) {
+    lay_sizes z;
+    if (w < 0 && h < 0) return;
+    lay_sizes_of(LARGS, el, s, cw, cw, ch, 0, -1, &z);
+    if (w >= 0 && s->width.unit == LAY_AUTO) *fw = lay_hold_w(&z, w);
+    if (h >= 0 && LAY_X(el).hraw.unit == LAY_AUTO) *fh = lay_hold_h(&z, h);
+}
 /* each element the flow met out of it, laid out in its containing block -- the nearest
    positioned ancestor's padding box, the viewport's for fixed or for none; when that
    ancestor is an inline element, the box from its first fragment's padding box's start
@@ -13011,7 +13663,7 @@ static void lay_positioned(LCTX, uint32_t vp, double vw, double vh) {
         double fw = -1, fh = -1;
         int wdecl = s.width.unit != LAY_AUTO && !lay_content_sized(s.width), both_w = !la && !ra, both_h = !ta && !ba, flow_x = la && ra;
         int repl = lay_replaced(d, el);   /* a replaced box keeps its own size (CSS 2.1, 10.3.8 and 10.6.5) */
-        int plain = !repl && !turned && s.display != D_TABLE, how = 0;
+        int table = !turned && lay_is_table(LARGS, el), plain = !repl && !turned && !table, how = 0;
         /* its own alignments: between two offsets, normal and stretch size it; in its static position they stand by the
            flow's point -- or, a flex or grid container's child, the container's do (lay_static_align) */
         int js = at(*xc, si).js, jk = at(*xc, si).jsk, as = at(*xc, si).as, ak = at(*xc, si).ask;
@@ -13032,7 +13684,11 @@ static void lay_positioned(LCTX, uint32_t vp, double vw, double vh) {
            both sides (Chromium's) */
         if (flow_x) { avail = pfx == 0 ? cbw - sxp : pfx == 1 ? sxp : 2 * fmin(sxp, cbw - sxp); if (avail < 0) avail = 0; }
         if (plain) fw = lay_abs_width(LARGS, el, &s, cbw, cbh, avail, both_w && fill_w, both_h && fill_h ? cbh - T - B : -1, as == AJ_STRETCH, &fh, &how);
-        else if (wdecl && !repl) fw = lay_res(st, s.width, cbw) + (s.border_box ? 0 : eh);
+        else if (table) {
+            double mv = (s.m[0].unit == LAY_AUTO ? 0 : lay_res(st, s.m[0], cbw)) + (s.m[2].unit == LAY_AUTO ? 0 : lay_res(st, s.m[2], cbw));
+            lay_abs_table(LARGS, el, &s, cbw, cbh, both_w && js == AJ_STRETCH ? fmax(avail - ml - mr, 0) : -1,
+                          both_h && as == AJ_STRETCH ? fmax(cbh - T - B - mv, 0) : -1, &fw, &fh);
+        } else if (wdecl && !repl) fw = lay_res(st, s.width, cbw) + (s.border_box ? 0 : eh);
         else if (both_w && js == AJ_STRETCH && s.width.unit == LAY_AUTO && !turned) fw = fmax(avail - ml - mr, eh);
         if (repl && both_h && as == AJ_STRETCH && s.height.unit == LAY_AUTO && at(*xc, si).hraw.unit == LAY_AUTO && !turned)
             fh = fmax(cbh - T - B - (s.m[0].unit == LAY_AUTO ? 0 : lay_res(st, s.m[0], cbw)) - (s.m[2].unit == LAY_AUTO ? 0 : lay_res(st, s.m[2], cbw)), 0);
@@ -13040,16 +13696,17 @@ static void lay_positioned(LCTX, uint32_t vp, double vw, double vh) {
         lay_bk_of(&bk, cbh, fw < 0);
         bk.fw = fw;
         bk.fh = fh;
-        uint32_t bx = lay_block(LARGS, cb, el, fw >= 0 || repl ? cbw : avail, 0, 0, 0, 0, &bk);
+        if (table) bk.av = avail;
+        uint32_t bx = lay_block(LARGS, cb, el, fw >= 0 || repl || table ? cbw : avail, 0, 0, 0, 0, &bk);
         if (plain) t->box[bx].how = (layout_width_how)how;
-        else if (wdecl) t->box[bx].how = s.width.unit == LAY_PX ? LAYOUT_WIDTH_HOW_DECLARED : LAYOUT_WIDTH_HOW_PERCENT;
+        else if (wdecl && !table) t->box[bx].how = s.width.unit == LAY_PX ? LAYOUT_WIDTH_HOW_DECLARED : LAYOUT_WIDTH_HOW_PERCENT;
         t->box[bx].cb = cb == vp ? vp : cb;
         if (f0) {
             t->box[bx].cb_inline = 1;
             t->box[bx].cb_node = node_handle(d, lay_dom(gx, icb));
         }
         t->box[bx].avail = cbw;
-        double bw = t->box[bx].w + eh;
+        double bw = table ? lay_bw(t, bx) : t->box[bx].w + eh;
         int cbrtl = icb ? LAY_X(icb).rtl : cb != vp && t->box[cb].node.index ? LAY_X(t->box[cb].node.index).rtl : 0;
         if (flow_x) L = sxp - pfx * (ml + bw + mr);
         else if (la) L = cbw - R - ml - mr - bw;
@@ -13527,6 +14184,9 @@ layout_status layout_run(layout_tree *t, dom_document *doc, css_style *style, ne
     lay_asked = 0;
     clear(lay_wm_boxes);
     lay_kept_clear();
+    lay_an_clear();
+    lay_pseudos = len(gens);
+    lay_sc0 = (uint32_t)len(styles);
     dom_document_mode mode = doc->node_len > 1 ? doc->node[1].mode : DOM_DOCUMENT_MODE_NO_QUIRKS;
     lay_quirks = mode == DOM_DOCUMENT_MODE_QUIRKS;
     lay_lhq = mode != DOM_DOCUMENT_MODE_NO_QUIRKS;
