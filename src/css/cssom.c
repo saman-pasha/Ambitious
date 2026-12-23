@@ -1733,7 +1733,7 @@ static void om_set_d(css_om *m, om_ps *ps, uint32_t r, const vector<char> *t) {
     m->rules[r].dlen = n;
 }
 
-/* a layer's name: idents a dot apart, no white space in it; into out */
+/* a layer's name: idents a dot apart, no white space in it (a CSS-wide keyword is one, as Chromium has it); into out */
 static int om_layer_name(const char *p, const vector<css_omt> *tk, uint32_t a, uint32_t b, vector<char> *out) {
     uint32_t i = css_omt_skip(tk, a, b);
     while (b > i && (*tk)[b - 1].t == OT_WS) b--;
@@ -1745,9 +1745,6 @@ static int om_layer_name(const char *p, const vector<css_omt> *tk, uint32_t a, u
             if (t.t != OT_IDENT) return 0;
             vector<char> v;
             css_omt_text(p, &t, &v);
-            if (css_omx_ieq(data(v), len(v), "initial") || css_omx_ieq(data(v), len(v), "inherit") || css_omx_ieq(data(v), len(v), "unset") ||
-                css_omx_ieq(data(v), len(v), "revert") || css_omx_ieq(data(v), len(v), "revert-layer"))
-                return 0;
             css_omx_ident(data(v), len(v), out);
             want = 0;
             continue;
