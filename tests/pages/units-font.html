@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lengths of the font, the line and the viewport</title>
+<!-- Boxes in the units of a font's own metrics (ex, ch, cap, ic), of the line (lh), of the root's (rex, rch, rcap,
+     ric, rlh) and of the viewport's axes (vi, vb, sv*, lv*, dv*), in each kind of property layout reads, under queries
+     in ranges (tests/pages/units-font.chromium). -->
+<style>
+html { font: 20px/1.5 "Liberation Sans", Arial, sans-serif }
+body { margin: 0; font: 16px serif }
+div { height: 2px }
+.sans { font-family: sans-serif } .mono { font-family: monospace; font-size: 16px } .dv { font-family: "DejaVu Sans" } .dvs { font-family: "DejaVu Serif" } .cour { font-family: "Courier New" }
+.b { font-weight: bold } .i { font-style: italic } .big { font-size: 40px } .frac { font-size: 17.3px }
+.ch { width: 10ch } .ex { width: 10ex } .cap { width: 10cap } .ic { width: 10ic } .lh { width: 10lh }
+.rch { width: 10rch } .rex { width: 10rex } .rcap { width: 10rcap } .ric { width: 10ric } .rlh { width: 10rlh }
+#m1 { max-width: 65ch } #m2 { max-width: 65ch; font-family: sans-serif } #m3 { width: min(65ch, 100%); font-family: sans-serif }
+#m4 { width: calc(10ch + 2ex - 1cap) } #m5 { width: clamp(10ch, 50%, 30ch) } #m6 { width: max(5lh, 5rlh) }
+#f1 { font-size: 3ex; width: 10em } #f2 { font-size: 3ch; width: 10em } #f3 { font-size: 2cap; width: 10em } #f4 { font-size: 2ic; width: 10em } #f5 { font-size: 1lh; width: 10em } #f6 { font-size: 1rlh; width: 10em } #f7 { font-size: calc(1ch + 1rex); width: 10em }
+#fp { font: 30px/50px sans-serif } #fp div { height: 3px }
+#l1 { line-height: 40px } #l1 div { height: 1lh } #l2 { line-height: 2 } #l2 div { height: 1lh } #l3 { line-height: 150% } #l3 div { height: 1lh }
+#h1 { line-height: 2lh; height: 1lh } #h2 { line-height: 3ch; height: 1lh } #h3 { line-height: 4ex; height: 1lh } #h4 { line-height: calc(1lh + 1ch); height: 1lh } #h5 { line-height: 1.5; font-size: 30px; height: 1lh } #h6 { line-height: normal; height: 1lh } #h7 { line-height: 1rlh; height: 1lh }
+#p1 { padding-left: 2ch; margin-left: 3ch; border-left: 1ex solid; width: 4ch } #p2 { position: relative; left: 2ch; top: 1lh; width: 3ch } #p3 { position: absolute; left: 50ch; top: 2lh; width: 4ch; height: 1cap } #p4 { min-width: 12ch; width: 0 } #p5 { text-indent: 2ch; height: auto } #p5 span { background: red }
+.g { display: grid; height: auto; grid-template-columns: 10ch minmax(5ch, 1fr) 8lh; column-gap: 1ch; row-gap: 1ex; grid-auto-rows: 1lh } .g div { height: auto }
+.fl { display: flex; height: auto; gap: 2ch } .fl div { flex: 0 0 12ch } #x3 { flex-basis: 3lh }
+.vp div { height: 3px } #v1 { width: 10vi } #v2 { width: 10vb } #v3 { width: 10svw } #v4 { width: 10svh } #v5 { width: 10svi } #v6 { width: 10svb } #v7 { width: 10svmin } #v8 { width: 10svmax } #v9 { width: 10lvw } #v10 { width: 10lvh } #v11 { width: 10lvi } #v12 { width: 10lvb } #v13 { width: 10lvmin } #v14 { width: 10lvmax } #v15 { width: 10dvw } #v16 { width: 10dvh } #v17 { width: 10dvi } #v18 { width: 10dvb } #v19 { width: 10dvmin } #v20 { width: 10dvmax }
+.vert { writing-mode: vertical-rl; height: auto; width: 400px } .vert div { width: 2px } #w1 { height: 10ch } #w2 { height: 10ch; text-orientation: upright } #w3 { height: 10ic; text-orientation: upright } #w4 { height: 10vi } #w5 { height: 10vb } #w6 { height: 10ch; text-orientation: sideways } #w7 { height: 10svi } #w8 { height: 10ex; text-orientation: upright } #w9 { height: 10lh }
+.box { container-type: inline-size; width: 300px; height: auto; font: 20px sans-serif } @container (width > 26ch) { #q1 { width: 11px } } @container (width > 28ch) { #q2 { width: 11px } } @container (min-width: 13lh) { #q3 { width: 11px } } @container (min-width: 14lh) { #q4 { width: 11px } }
+.r div { width: 5px } @media (width >= 50rem) { #r1 { width: 15px } } @media (width > 50rem) { #r2 { width: 15px } } @media (40rem <= width < 60rem) { #r3 { width: 15px } } @media (width >= 100ch) { #r4 { width: 15px } } @media (width > 100ch) { #r5 { width: 15px } } @media (height <= 34lh) { #r6 { width: 15px } } @media (height <= 33lh) { #r7 { width: 15px } } @media (min-width: 40rem) and (hover: hover) { #r8 { width: 15px } } @media not all and (max-width: 639.98px) { #r9 { width: 15px } } @media (pointer: fine) or (width < 1px) { #r10 { width: 15px } }
+</style></head><body>
+<div id="a1" class="ch"></div><div id="a2" class="ex"></div><div id="a3" class="cap"></div><div id="a4" class="ic"></div><div id="a5" class="lh"></div>
+<div id="a6" class="rch"></div><div id="a7" class="rex"></div><div id="a8" class="rcap"></div><div id="a9" class="ric"></div><div id="a10" class="rlh"></div>
+<div class="sans"><div id="b1" class="ch"></div><div id="b2" class="ex"></div><div id="b3" class="cap"></div><div id="b4" class="ic"></div><div id="b5" class="lh"></div></div>
+<div class="mono"><div id="c1" class="ch"></div><div id="c2" class="ex"></div><div id="c3" class="cap"></div><div id="c4" class="ic"></div><div id="c5" class="lh"></div></div>
+<div class="dv"><div id="d1" class="ch"></div><div id="d2" class="ex"></div><div id="d3" class="cap"></div><div id="d4" class="ic"></div><div id="d5" class="lh"></div></div>
+<div class="dvs b"><div id="e1" class="ch"></div><div id="e2" class="ex"></div><div id="e3" class="cap"></div><div id="e4" class="ic"></div><div id="e5" class="lh"></div></div>
+<div class="cour i"><div id="g1" class="ch"></div><div id="g2" class="ex"></div><div id="g3" class="cap"></div><div id="g4" class="ic"></div><div id="g5" class="lh"></div></div>
+<div class="sans b big"><div id="i1" class="ch"></div><div id="i2" class="ex"></div><div id="i3" class="cap"></div><div id="i4" class="ic"></div><div id="i5" class="lh"></div></div>
+<div class="i frac"><div id="j1" class="ch"></div><div id="j2" class="ex"></div><div id="j3" class="cap"></div><div id="j4" class="ic"></div><div id="j5" class="lh"></div></div>
+<div id="m1"></div><div id="m2"></div><div id="m3"></div><div id="m4"></div><div id="m5"></div><div id="m6"></div>
+<div id="fp"><div id="f1"></div><div id="f2"></div><div id="f3"></div><div id="f4"></div><div id="f5"></div><div id="f6"></div><div id="f7"></div></div>
+<div id="l1"><div id="k1"></div></div><div style="height: 40px"></div><div id="l2"><div id="k2"></div></div><div style="height: 40px"></div><div id="l3"><div id="k3"></div></div><div style="height: 40px"></div>
+<div id="h1"></div><div id="h2"></div><div id="h3"></div><div id="h4"></div><div id="h5"></div><div id="h6"></div><div id="h7"></div>
+<div id="p1"></div><div id="p2"></div><div id="p3"></div><div id="p4"></div><div id="p5"><span id="p6">Text</span></div>
+<div class="g" id="gr"><div id="t1">a</div><div id="t2">b</div><div id="t3">c</div><div id="t4">d</div></div>
+<div class="fl" id="fx"><div id="x1">a</div><div id="x2">b</div><div id="x3">c</div></div>
+<div class="vp" id="vp" style="height: auto"><div id="v1"></div><div id="v2"></div><div id="v3"></div><div id="v4"></div><div id="v5"></div><div id="v6"></div><div id="v7"></div><div id="v8"></div><div id="v9"></div><div id="v10"></div><div id="v11"></div><div id="v12"></div><div id="v13"></div><div id="v14"></div><div id="v15"></div><div id="v16"></div><div id="v17"></div><div id="v18"></div><div id="v19"></div><div id="v20"></div></div>
+<div class="vert" id="ve"><div id="w1"></div><div id="w2"></div><div id="w3"></div><div id="w4"></div><div id="w5"></div><div id="w6"></div><div id="w7"></div><div id="w8"></div><div id="w9"></div></div>
+<div class="box" id="bx"><div id="q1"></div><div id="q2"></div><div id="q3"></div><div id="q4"></div></div>
+<div class="r" id="rr" style="height: auto"><div id="r1"></div><div id="r2"></div><div id="r3"></div><div id="r4"></div><div id="r5"></div><div id="r6"></div><div id="r7"></div><div id="r8"></div><div id="r9"></div><div id="r10"></div></div>
+</body></html>

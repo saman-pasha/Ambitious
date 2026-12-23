@@ -2146,6 +2146,15 @@ be built side by side and merged without touching each other's.
     deciding theirs; lengths in every unit (`rem` and `em` of the initial font, never the root's), ratios as numbers,
     resolutions, `calc()`, `min()`, `round()`, `sin()` and the rest of CSS Values 4's math, read and simplified as
     Blink does it, for the text of a query is what Chromium writes of it;
+  - the units of a font, of a line and of the page's box (CSS Values 4, 6): `ch`, `ex`, `cap` and `ic` as the element's
+    own face measures them, a web font's too (`amb_face_measures` in `src/paint/font.c`; `src/layout/measure.c`, new, finds
+    the face, and the cascade asks it through `src/css/measure.h` only where such a unit stands); `lh`, and the root's
+    `rlh`, `rex`, `rch`, `rcap`, `ric`; `vi`, `vb`, `cqi` and `cqb` by the element's writing mode; `sv*`, `lv*` and `dv*`
+    in all six directions; in vertical text set upright, `ch` down the line. They hold wherever a length is read: in
+    declarations and `calc()`, in `font-size` (of the parent's font, as `line-height`'s `lh` is of its lines), in shapes,
+    gradients, transforms, tracks, registered properties and container queries, in SVG's geometry and its attributes.
+    Before it `ch` and `ex` were half an em, and a declaration with one of the others was dropped: a text with
+    `max-width: 65ch` in a sans font of 16 px was 520 px wide, and is 578, as in Chromium;
   - on the way: a frame's `<picture>` and `sizes` chosen in the frame's own viewport, a sandboxed frame without
     scripts shows its `<noscript>`.
 
