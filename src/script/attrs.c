@@ -72,6 +72,12 @@ static uint32_t sa_new(js_vm *vm, uint32_t ns, uint32_t url, uint32_t name) {
     push(h->at_nodes, r);
     return o;
 }
+/* o, no element's, is the document doc's: the page's when nothing is kept */
+static void sa_of(js_vm *vm, uint32_t o, uint32_t doc) {
+    if (doc == 1 && idl_field(vm, o, KEPT_maker) == JV_HOLE) return;
+    jv w = sh_wrap(vm, doc);
+    idl_set_field(vm, o, KEPT_maker, w);
+}
 /* o is x's from now on */
 static void sa_join(js_vm *vm, uint32_t o, uint32_t x) {
     sh_attr_node *r = data(vm->host->at_nodes) + vm->objs[o].a;
@@ -90,6 +96,7 @@ static void sa_leave(js_vm *vm, uint32_t o, jv value) {
         if (v != jv_obj(o)) js_array_set(vm, l, k++, v);
     }
     if (l) js_array_set_length(vm, l, k);
+    sa_of(vm, o, dom_document_of(vm->host->d, vm->host->at_nodes[i].elem));
     vm->host->at_nodes[i].elem = 0;
     vm->objs[o].x = value;
     idl_set_field(vm, o, KEPT_owner, JV_NULL);
@@ -286,25 +293,33 @@ void script_attrs_set(js_vm *vm, uint32_t m, uint32_t o, jv v) {
     sa_sync(vm);
     sa_set_value(vm, o, v);
 }
-static jv sa_create(js_vm *vm, uint32_t m, jv a0, jv a1) {
+static jv sa_create(js_vm *vm, uint32_t m, uint32_t doc, jv a0, jv a1) {
     struct js_host *h = vm->host;
+    uint32_t o;
     vector<char> url, q;
     if (m == Document_createAttribute) {
         if (!sh_utf8(vm, a0, &q) || !script_attr_local_ok(vm, &q)) return JV_HOLE;
-        for (size_t i = 0; i < len(q); i++) if (q[i] >= 'A' && q[i] <= 'Z') q[i] = (char)(q[i] + 32);
+        for (size_t i = 0; i < len(q) && !dom_xml(h->d, doc); i++) if (q[i] >= 'A' && q[i] <= 'Z') q[i] = (char)(q[i] + 32);
         uint32_t name = names_intern(h->d, data(q), len(q));
-        return jv_obj(sa_new(vm, DOM_ATTR_NAMESPACE_NULL, 0, name));
+        o = sa_new(vm, DOM_ATTR_NAMESPACE_NULL, 0, name);
+        sa_of(vm, o, doc);
+        return jv_obj(o);
     }
     size_t local;
     if (!script_ns_arg(vm, a0, &url) || !sh_utf8(vm, a1, &q) || !script_ns_extract(vm, &url, &q, 1, 0, &local)) return JV_HOLE;
     uint32_t ns = script_ns_of_attr(&url), name = names_intern(h->d, data(q), len(q));
     uint32_t u = ns == DOM_ATTR_NAMESPACE_OTHER ? names_intern(h->d, data(url), len(url)) : 0;
-    return jv_obj(sa_new(vm, ns, u, name));
+    o = sa_new(vm, ns, u, name);
+    sa_of(vm, o, doc);
+    return jv_obj(o);
 }
 jv script_attrs_call(js_vm *vm, uint32_t m, uint32_t o, uint32_t args, uint32_t argc) {
     const dom_document *d = vm->host->d;
     jv a0 = js_arg(vm, args, argc, 0), a1 = js_arg(vm, args, argc, 1);
-    if (m == Document_createAttribute || m == Document_createAttributeNS) return sa_create(vm, m, a0, a1);
+    if (m == Document_createAttribute || m == Document_createAttributeNS) {
+        uint32_t doc = sh_node(vm, jv_obj(o), 1);
+        return doc ? sa_create(vm, m, doc, a0, a1) : JV_HOLE;
+    }
     uint32_t x = sa_map(vm, o), at;
     vector<char> url, nm;
     if (!x) return JV_HOLE;
@@ -360,7 +375,7 @@ void script_attrs_names(js_vm *vm, uint32_t o, int enumerable, uint32_t arr) {
         uint32_t name = d->attr[at].name, y = d->node[x].first_attr;
         while (y != at && d->attr[y].name != name) y = d->attr[y].next;
         int no = y != at;
-        for (size_t k = 0; !no && d->node[x].ns == DOM_NAMESPACE_HTML && k < names_len(d, name); k++) no = names_ptr(d, name)[k] >= 'A' && names_ptr(d, name)[k] <= 'Z';
+        for (size_t k = 0; !no && d->node[x].ns == DOM_NAMESPACE_HTML && !dom_xml(d, x) && k < names_len(d, name); k++) no = names_ptr(d, name)[k] >= 'A' && names_ptr(d, name)[k] <= 'Z';
         if (!no) { jv s = sh_name(vm, d, name); js_array_push(vm, arr, s); }
     }
 }
@@ -384,7 +399,11 @@ jv script_attr_node_get(js_vm *vm, uint32_t m, uint32_t o) {
     if (m == Node_nodeType) return jv_num(2);
     if (m == Node_nodeValue || m == Node_textContent) return sa_value(vm, o);
     if (m == Node_isConnected) return JV_FALSE;
-    if (m == Node_ownerDocument) return sh_wrap(vm, 1);
+    if (m == Node_ownerDocument) {
+        uint32_t x = sa_elem(vm, o);
+        jv w = x ? sh_wrap(vm, dom_document_of(vm->host->d, x)) : idl_field(vm, o, KEPT_maker);
+        return w == JV_HOLE ? sh_wrap(vm, 1) : w;
+    }
     if (m == Node_childNodes) return sh_fixed_list(vm, IDL_NodeList, js_array_new(vm, 0));
     if (m != Node_nodeName) return JV_NULL;
     vector<char> nm;
