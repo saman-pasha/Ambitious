@@ -61,6 +61,7 @@ amb_implementation(script);
 #include "../net/ask.h"
 #include "../dom/dom.h"
 #include "../html/forms.h"
+#include "../html/place.h"
 #include "host.h"
 #include "script.h"
 #include "idl.h"
@@ -119,13 +120,59 @@ static uint32_t sh_run_new(js_vm *vm, uint32_t elem, script_source src, const ch
     h->rt->run[r.index].outcome = SCRIPT_OUTCOME_RAN;
     return r.index;
 }
+/* an error's text as the console has it (js_uncaught_text): its message, then the lines of its stack from the first call's */
 static void sh_error_rec(js_vm *vm, uint32_t run, uint32_t phase, const char *m, size_t n) {
     struct js_host *h = vm->host;
-    amb_span t = text_add(h->rt, m, n);
+    size_t k = 0;
+    while (k + 8 <= n && memcmp(m + k, "\n    at ", 8) != 0) k++;
+    if (k + 8 > n) k = n;
+    amb_span t = text_add(h->rt, m, k), st = { 0, 0 };
+    if (k < n) st = text_add(h->rt, m + k + 1, n - k - 1);
     script_error_h e = error_new(h->rt);
     h->rt->error[e.index].run = run;
     h->rt->error[e.index].phase = (script_phase)phase;
     h->rt->error[e.index].message = t;
+    h->rt->error[e.index].stack = st;
+}
+static void sh_tokens(const char *s, size_t n, vector<uint32_t> *out);
+static void sh_class_text(const dom_document *d, uint32_t x, vector<char> *cls);
+/* what the console says of a value nothing caught, as Chromium's inspector describes it: an element its tag's name with its
+   id and its classes ("p#a.b.c"), another node its name, a list its class and its length; the rest js_uncaught_text's */
+static void sh_describe(js_vm *vm, jv e, vector<char> *out) {
+    uint32_t o = jv_is_obj(e) ? jv_idx(e) : 0;
+    uint32_t c = o && vm->host && vm->objs[o].kind == JK_HOST ? vm->objs[o].c : 0;
+    if (c == HK_LIST || c == HK_CLASSLIST) {
+        js_uncaught_text(vm, e, out);
+        jv n = js_get(vm, e, A_LENGTH);
+        if (vm->throwing) return;
+        char b[24];
+        snprintf(b, sizeof b, "(%u)", (uint32_t)js_to_number(vm, n));
+        append_range(*out, b, strlen(b));
+        return;
+    }
+    const dom_document *d = vm->host ? vm->host->d : 0;
+    uint32_t x = c == HK_NODE ? vm->objs[o].a : 0;
+    if (!x || x >= d->node_len || !d->node[x].live || d->node[x].gen != vm->objs[o].b) { js_uncaught_text(vm, e, out); return; }
+    if (!sh_is_elem(d, x)) {
+        dom_node_kind k = d->node[x].kind;
+        if (k == DOM_NODE_KIND_TEXT) append_range(*out, "#text", 5);
+        else if (k == DOM_NODE_KIND_COMMENT) append_range(*out, "#comment", 8);
+        else if (k == DOM_NODE_KIND_FRAGMENT) append_range(*out, "#document-fragment", 18);
+        else if (k == DOM_NODE_KIND_DOCTYPE) append_range(*out, "<!DOCTYPE html>", 15);
+        else append_range(*out, "#document", 9);
+        return;
+    }
+    append_range(*out, names_ptr(d, d->node[x].name), names_len(d, d->node[x].name));
+    uint32_t id = sh_attr_z(d, x, "id");
+    if (id && d->attr[id].value.len) {
+        push(*out, '#');
+        append_range(*out, text_ptr(d, d->attr[id].value), d->attr[id].value.len);
+    }
+    vector<char> cls;
+    vector<uint32_t> tk;
+    sh_class_text(d, x, &cls);
+    sh_tokens(data(cls), len(cls), &tk);
+    for (size_t i = 0; i + 1 < len(tk); i += 2) { push(*out, '.'); append_range(*out, data(cls) + tk[i], tk[i + 1]); }
 }
 /* the exception in flight, recorded as uncaught and cleared: 1; the budget past: 2 */
 int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase) {
@@ -134,7 +181,8 @@ int sh_uncaught(js_vm *vm, uint32_t run, uint32_t phase) {
     vm->throwing = 0;
     vm->exception = JV_UNDEF;
     vector<char> m;
-    js_error_text(vm, e, &m);
+    sh_describe(vm, e, &m);
+    if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }   /* a getter it read threw */
     if (vm->host) sh_error_rec(vm, run, phase, data(m), len(m));
     else {
         push(m, '\n');
@@ -151,7 +199,7 @@ void js_report_error(js_vm *vm, jv e, uint32_t phase) {
     jv saved = vm->exception;
     vm->throwing = 0;
     vector<char> m;
-    js_error_text(vm, e, &m);
+    sh_describe(vm, e, &m);
     if (vm->throwing == 1) { vm->throwing = 0; vm->exception = JV_UNDEF; }   /* its text's getter threw: the text so far */
     if (vm->throwing == 0 && was) { vm->throwing = was; vm->exception = saved; }
     if (vm->host && vm->host->rt) sh_error_rec(vm, vm->cur_run, phase, data(m), len(m));
@@ -883,17 +931,15 @@ uint32_t js_run_timers(js_vm *vm, double until, uint32_t max) {
         vector<jv> av;
         for (uint32_t k = 0; t.args && k < t.nargs; k++) push(av, js_array_get(vm, t.args, k));
         if (t.rec == 0xFFFFFFFEu) push(av, jv_num(js_told(vm, vm->now)));       /* requestAnimationFrame's time */
-        uint32_t saved = vm->cur_run, script = vm->script;
+        uint32_t saved = vm->cur_run;
         vm->cur_run = t.run;
-        /* (a text is a script of its own, whose base is the document's by now) */
-        vm->script = vm->eval_fn && t.fn == jv_obj(vm->eval_fn) ? JS_SCRIPT_LATER : t.run;
         if (vm->host) {
             vm->host->phase = SCRIPT_PHASE_TIMER;
             vm->host->in_frame = t.rec == 0xFFFFFFFEu;
         }
-        js_call(vm, t.fn, JV_UNDEF, data(av), (uint32_t)len(av));
+        if (jv_is_str(t.fn)) js_run_text(vm, jv_idx(t.fn));
+        else js_call(vm, t.fn, JV_UNDEF, data(av), (uint32_t)len(av));
         vm->cur_run = saved;
-        vm->script = script;
         ran++;
         if (vm->throwing == 2) break;
         if (vm->throwing) sh_uncaught(vm, t.run, SCRIPT_PHASE_TIMER);
@@ -1424,7 +1470,8 @@ static jv sh_document_get(js_vm *vm, uint32_t m, uint32_t x) {
     case Document_links: return sh_collection(vm, x, LC_LINKS);
     case Document_anchors: return sh_collection(vm, x, LC_ANCHORS);
     case Document_scripts: return sh_collection(vm, x, LC_SCRIPTS);
-    case Document_currentScript: return sh_wrap(vm, h->cur_script);
+    /* (none for one in a shadow tree) */
+    case Document_currentScript: return sh_wrap(vm, h->cur_script && !dom_is_shadow_root(d, dom_tree_root(d, h->cur_script)) ? h->cur_script : 0);
     case Document_defaultView: return jv_obj(vm->global);
     case Document_activeElement: return sh_wrap(vm, script_retarget(d, script_active(vm), 1));
     default: return JV_UNDEF;
@@ -2831,8 +2878,11 @@ static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t 
     vector<char> sp, rf;
     js_str_to_utf8(vm, spec, &sp);
     char base[8400], abs[8400];
+    int said = referrer != 0;
     if (referrer) {
         js_str_to_utf8(vm, referrer, &rf);
+        /* (a base that is no referrer: script_import_base) */
+        if (len(rf) && back(rf) == ' ') { pop(rf); said = 0; }
         snprintf(base, sizeof base, "%.*s", (int)len(rf), data(rf));
     } else sh_base_url(vm, base, sizeof base);
     if (!sh_mod_resolve(vm, data(sp), len(sp), base, abs, sizeof abs)) {
@@ -2845,7 +2895,7 @@ static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t 
     if (vm->mod_resolve_only) { *source = js_str_ascii(vm, ""); return 1; }
     /* its referrer the module that imports it; its cookies as its script element has them */
     vector<char> body, final;
-    if (!sh_mod_get(vm, abs, 0, referrer ? base : "", h->mod_cred ? NET_CREDENTIALS_INCLUDE : NET_CREDENTIALS_SAME_ORIGIN, &body, &final)) {
+    if (!sh_mod_get(vm, abs, 0, said ? base : "", h->mod_cred ? NET_CREDENTIALS_INCLUDE : NET_CREDENTIALS_SAME_ORIGIN, &body, &final)) {
         char msg[9000];
         snprintf(msg, sizeof msg, "%s%s", SH_MOD_FAILED, abs);
         *source = js_str_utf8(vm, msg, strlen(msg));
@@ -2856,11 +2906,42 @@ static int sh_load_module(js_vm *vm, uint32_t spec, uint32_t referrer, uint32_t 
     return 1;
 }
 
+/* where the parse left the document's scripts and handlers (src/html/place.c), in the order of their elements' NODEs */
+static int sh_place_cmp(const void *a, const void *b) {
+    uint32_t x = ((const sh_place *)a)->node, y = ((const sh_place *)b)->node;
+    return x < y ? -1 : x > y;
+}
+void script_places(js_vm *vm) {
+    struct js_host *h = vm->host;
+    html_place p;
+    clear(h->places);
+    for (size_t i = 0; html_place_at(h->d, i, &p); i++) {
+        sh_place o = { p.node, p.gen, p.line, p.col };
+        push(h->places, o);
+    }
+    if (len(h->places) > 1) qsort(data(h->places), len(h->places), sizeof(sh_place), sh_place_cmp);
+}
+/* the source compiled next the parser's, at x's place in the document (1); one a script put in the page has no place
+   there, nor a name (0) */
+static int sh_place_of(js_vm *vm, uint32_t x) {
+    struct js_host *h = vm->host;
+    size_t lo = 0, hi = len(h->places);
+    while (lo < hi) {
+        size_t mid = (lo + hi) / 2;
+        if (h->places[mid].node < x) lo = mid + 1;
+        else hi = mid;
+    }
+    if (lo >= len(h->places) || h->places[lo].node != x || h->places[lo].gen != h->d->node[x].gen) return 0;
+    vm->script_line = h->places[lo].line - 1;
+    vm->script_col = h->places[lo].col - 1;
+    return 1;
+}
+
 /* a module script's graph fetched (HTML 8.1.5.2): an inline one's text a module of the
    document's base URL, an external one's source as the loader got it (res), and what they
-   import. Its module's number; 0 when it failed, the error its running reports in err
+   import (parsed: the parser's own element). Its module's number; 0 when it failed, the error its running reports in err
    (empty when its fetch failed: its console lines written, its error event to come) */
-static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char> *err) {
+static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, int parsed, vector<char> *err) {
     struct js_host *h = vm->host;
     clear(err);
     uint32_t sa = sh_attr_z(h->d, x, "src"), m = 0;
@@ -2880,8 +2961,11 @@ static uint32_t sh_module_fetch(js_vm *vm, uint32_t x, uint32_t res, vector<char
     } else {
         vector<char> src;
         sh_text_of(h->d, x, &src);
-        char base[8400];
+        char page[8400], base[8400];
+        sh_page_url(vm, page, sizeof page);
         sh_base_url(vm, base, sizeof base);
+        if (!parsed || !sh_place_of(vm, x)) vm->script_line = JS_NO_NAME;
+        vm->script_name = js_str_utf8(vm, page, strlen(page));
         m = js_module_fetch(vm, js_str_utf8(vm, base, strlen(base)), data(src), len(src), 1);
     }
     h->mod_cred = 0;
@@ -2933,7 +3017,7 @@ static void sh_module_run(js_vm *vm, uint32_t x, uint32_t res, uint32_t m, const
         sh_checkpoint(vm);
         if (vm->objs[cap].a == JP_REJECTED) {
             vector<char> t;
-            js_error_text(vm, vm->objs[cap].x, &t);
+            sh_describe(vm, vm->objs[cap].x, &t);
             h->rt->run[run].outcome = SCRIPT_OUTCOME_THREW;
             sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(t), len(t));
         }
@@ -2970,18 +3054,25 @@ static void sh_module_tasks(js_vm *vm) {
     }
 }
 
-/* a script's source run, its record's outcome and its errors set */
-static void sh_run_source(js_vm *vm, uint32_t run, const char *src, size_t n) {
+/* a script's source run, its record's outcome and its errors set; its name in its errors' stacks its URL, the document's
+   for the parser's inline script x (its places counted there too), none for one a script put in the page */
+static void sh_run_source(js_vm *vm, uint32_t run, uint32_t x, const char *src, size_t n, const char *url, size_t un) {
     struct js_host *h = vm->host;
     vm->cur_run = run;
     h->phase = SCRIPT_PHASE_SCRIPT;
     h->nscripts++;
-    int rc = js_eval(vm, src, n, "page", h->nscripts);
+    char name[8400];
+    int named = 1;
+    if (un) snprintf(name, sizeof name, "%.*s", (int)un, url);
+    else if (h->rt->run[run].insert == SCRIPT_INSERTION_PARSED && sh_place_of(vm, x)) sh_page_url(vm, name, sizeof name);
+    else named = 0;
+    int rc = js_eval(vm, src, n, named ? name : 0, h->nscripts);
     script_outcome oc = rc == 0 ? SCRIPT_OUTCOME_RAN : rc == -1 ? SCRIPT_OUTCOME_SYNTAX_ERROR : rc == -3 ? SCRIPT_OUTCOME_STOPPED : SCRIPT_OUTCOME_THREW;
     h->rt->run[run].outcome = oc;
     if (rc == -1 || rc == -2) {
         vector<char> msg;   /* the message copied first: sh_error_rec may write to vm->out */
-        append_range(msg, data(vm->out), len(vm->out));
+        if (len(vm->trace)) append_range(msg, data(vm->trace), len(vm->trace));
+        else append_range(msg, data(vm->out), len(vm->out));
         sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(msg), len(msg));
     }
     if (rc != -3) sh_checkpoint(vm);
@@ -3032,7 +3123,7 @@ static uint32_t sh_run_elem(js_vm *vm, uint32_t x, script_insertion how, const c
     h->cur_script = x;
     if (un) h->ext_run++;
     else script_base_keep(vm, h->nscripts + 1, "", 0);
-    sh_run_source(vm, run, src, n);
+    sh_run_source(vm, run, x, src, n, url, un);
     if (un) h->ext_run--;
     h->cur_script = saved_cur;
     vm->cur_run = saved_run;
@@ -3118,7 +3209,7 @@ static void sh_run_pending(js_vm *vm, uint32_t i) {
         /* its graph fetched, then run; an external one's load event after it ran (its evaluation's
            error, if any, its own), its error event when the fetch failed (sh_module_run's) */
         vector<char> err;
-        uint32_t m = sh_module_fetch(vm, p.node, p.resource, &err);
+        uint32_t m = sh_module_fetch(vm, p.node, p.resource, 0, &err);
         vm->throwing = 0;
         sh_module_run(vm, p.node, p.resource, m, data(err), len(err), (script_insertion)p.how);
         vm->throwing = 0;
@@ -3198,7 +3289,7 @@ static void sh_inserted(js_vm *vm, uint32_t x) {
     if (!sh_connected(d, x)) return;
     vector<uint32_t> xs;
     if (sh_script_elem(d, x)) push(xs, x);
-    for (uint32_t c = sh_next_in(d, x, x); c; c = sh_next_in(d, c, x)) if (sh_script_elem(d, c)) push(xs, c);
+    for (uint32_t c = script_next_inside(d, x, x); c; c = script_next_inside(d, c, x)) if (sh_script_elem(d, c)) push(xs, c);
     for (size_t i = 0; i < len(xs); i++) if (d->node[xs[i]].live) sh_prepare(vm, xs[i], SCRIPT_INSERTION_INSERTED);
 }
 /* a node inserted by a script, and the scripts it connected prepared; a script element
@@ -3375,6 +3466,8 @@ static void sh_run_written(js_vm *vm) {
 static void sh_attr_handlers(js_vm *vm) {
     struct js_host *h = vm->host;
     dom_document *d = h->d;
+    char page[8400];
+    sh_page_url(vm, page, sizeof page);
     for (uint32_t x = 1; x < d->node_len; x++) {
         if (!d->node[x].live || d->node[x].kind != DOM_NODE_KIND_ELEMENT) continue;
         int body_ = sh_named(d, x, "body") || sh_named(d, x, "frameset");
@@ -3385,18 +3478,24 @@ static void sh_attr_handlers(js_vm *vm) {
             if (!sh_connected(d, x)) break;     /* a template's contents are inert */
             /* a body's onload, onresize, onhashchange ... are the window's */
             uint32_t target = body_ && idl_window_handler(names_ptr(d, na), nl) ? JS_WINDOW : x;
-            vector<char> type, body;
+            vector<char> hname, type, body;
+            append_range(hname, names_ptr(d, na), nl);
             append_range(type, names_ptr(d, na) + 2, nl - 2);
             append_range(body, text_ptr(d, d->attr[at].value), d->attr[at].value.len);
             uint32_t run = sh_run_new(vm, x, SCRIPT_SOURCE_ATTRIBUTE, "", 0);
             uint32_t func = 0;
             vector<char> err;
             h->nscripts++;
+            /* (its places from its element's start tag's end, as Chromium counts them; its function named as its attribute) */
+            if (sh_place_of(vm, x)) js_source_is(vm, page, strlen(page), vm->script_line, vm->script_col);
+            vm->script_line = vm->script_col = 0;
             if (!js_compile(vm, data(body), len(body), h->nscripts, 1, &func, &err)) {
                 h->rt->run[run].outcome = SCRIPT_OUTCOME_SYNTAX_ERROR;
                 sh_error_rec(vm, run, SCRIPT_PHASE_SCRIPT, data(err), len(err));
                 continue;
             }
+            uint32_t fnm = js_atom(vm, js_str_utf8(vm, data(hname), len(hname)));
+            vm->funcs[func].name = fnm;
             uint32_t c = js_closure_new(vm, func, 0, JV_UNDEF);
             script_handler_attr(vm, target, js_atom(vm, js_str_utf8(vm, data(type), len(type))), c, run);
         }
@@ -3526,7 +3625,7 @@ uint32_t script_run_parse(js_vm *vm) {
     for (size_t i = 0; i + 1 < len(amods) && vm->throwing != 2; i += 2) {
         if (!d->node[amods[i]].live) continue;
         vector<char> err;
-        uint32_t m = sh_module_fetch(vm, amods[i], amods[i + 1], &err);
+        uint32_t m = sh_module_fetch(vm, amods[i], amods[i + 1], 1, &err);
         sh_module_run(vm, amods[i], amods[i + 1], m, data(err), len(err), SCRIPT_INSERTION_PARSED);
         vm->throwing = 0;
         ran++;
@@ -3539,7 +3638,7 @@ uint32_t script_run_parse(js_vm *vm) {
         size_t eo = len(derr);
         if (dmod[k] && d->node[deferred[i]].live && vm->throwing != 2) {
             vector<char> err;
-            mn = sh_module_fetch(vm, deferred[i], deferred[i + 1], &err);
+            mn = sh_module_fetch(vm, deferred[i], deferred[i + 1], 1, &err);
             append_range(derr, data(err), len(err));
             vm->throwing = 0;
         }

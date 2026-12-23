@@ -100,7 +100,6 @@ at once true 96 32 24 32
 markup 96
 -- a copy
 -- decode
-c load true 96 32 96 32
 decoded true 96 32 96 32
 -- decode, there already
 d load true 96 32 96 32
@@ -109,12 +108,21 @@ decoded
 -- decode of one that is not there
 Failed to load resource: the server responded with a status of 404 (Not Found)
 EncodingError: The source image cannot be decoded.
-e error true 0 0 0 0
 -- decode of none
 EncodingError: The source image cannot be decoded.
 -- decode, then another address
 EncodingError: The source image cannot be decoded.
 f load true 96 32 96 32
+-- in a shadow tree
+at once false   13
+-- its host put in
+s load true 1 s.css 13
+-- an image there
+there load true 96 32 96 32
+-- its host taken out
+at once false   13
+-- and back
+s load true 1 s.css 13
 -- a listener at the document
 captured link
 z load true 1 z.css 14
@@ -136,10 +144,12 @@ A GET /at/p.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/p
 A GET /at/p.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /at/p.txt | accept: */* | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: empty | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /at/print.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /at/s.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /at/z.css | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /logo.png | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /logo.png | accept: text/css,*/*;q=0.1 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: style | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /logo.png?1 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
+A GET /logo.png?10 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /logo.png?3 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin
 A GET /logo.png?4 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | origin: http://127.0.0.1:PORTA | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: cors | sec-fetch-site: same-origin
 A GET /logo.png?4 | accept: image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8 | referer: http://127.0.0.1:PORTA/parts.html | sec-fetch-dest: image | sec-fetch-mode: no-cors | sec-fetch-site: same-origin

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>the baselines of boxes that scroll</title>
+<!-- CSS Align 3, 9.1 and CSS 2.1, 10.8.1: the baselines boxes of an overflow other than visible or clip give flex rows, grids, table cells and lines -- their content's, held to their border boxes --, and what an inline-block takes of a block in it that scrolls (its bottom margin edge); the old boxes of display: -webkit-box (PLAN.md 12be) -->
+<style>
+body { margin: 0; font: 10px/12px monospace }
+.p1 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p1 td { padding:0 }
+.p1 table { border-spacing:3px 2px }
+.p2 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p2 td { padding:0;vertical-align:baseline }
+.p2 table { border-spacing:3px 2px }
+.p3 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p3 td { padding:0;vertical-align:baseline }
+.p3 table { border-spacing:3px 2px }
+.p3 .f { display:flex;align-items:baseline }
+.p3 .l { align-items:last baseline }
+.p3 .g { display:grid;grid-auto-flow:column;justify-content:start;align-items:baseline }
+.p3 i { font-size:20px;line-height:24px;font-style:normal }
+.p4 .s { display:flow-root;width:400px;margin:0 0 10px }
+.p4 i { font-size:20px;line-height:24px;font-style:normal }
+</style></head><body>
+<!-- in cells of rows and tables of a height -->
+<section class="p1">
+<div class="s"><table id="t1" style="height:100px"><tr id="r1"><td id="c1"><div id="i1" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x</div></td><td id="d1"><b id="j1">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</b></td></tr></table></div>
+<div class="s"><table id="t2" style="height:100px"><tr id="r2"><td id="c2"><div id="i2" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x</div></td><td id="d2"><b id="j2">y<br>y</b></td></tr></table></div>
+<div class="s"><table id="t3" style="height:100px"><tr id="r3"><td id="c3"><div id="i3" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x</div></td></tr></table></div>
+<div class="s"><table id="t4" style="height:100px"><tr id="r4" valign="top"><td id="c4"><div id="i4" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x</div></td><td id="d4"><b id="j4">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</b></td></tr></table></div>
+<div class="s"><table id="t5" style="height:100px"><tr id="r5" style="vertical-align:baseline"><td id="c5"><div id="i5" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x</div></td><td id="d5"><b id="j5">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</b></td></tr></table></div>
+<div class="s"><table id="t6" style="height:100px"><tr id="r6" style="vertical-align:baseline"><td id="c6"><div id="i6" style="overflow:auto;height:50%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x</div></td><td id="d6"><b id="j6">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</b></td></tr></table></div>
+<div class="s"><table id="t7" style="height:100px"><tr id="r7" style="vertical-align:baseline"><td id="c7"><div id="i7" style="overflow:auto;height:100%">x<br>x</div></td><td id="d7" style="font-size:30px;line-height:40px"><b id="j7">y<br>y<br>y</b></td></tr></table></div>
+</section>
+<!-- in rows of baselines -->
+<section class="p2">
+<div class="s"><table id="Bt1" style="height:100px"><tr id="Br1"><td id="Bc1"><div id="Bi1" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td id="Bd1"><b id="Bj1">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br></b></td></tr></table></div>
+<div class="s"><table id="Bt2" style="height:100px"><tr id="Br2"><td id="Bc2"><div id="Bi2" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br></div></td><td id="Bd2"><b id="Bj2">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</b></td></tr></table></div>
+<div class="s"><table id="Bt3" style="height:100px"><tr id="Br3"><td id="Bc3"><div id="Bi3" style="overflow:auto;height:100%">x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x<br>x</div></td><td id="Bd3">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</td></tr></table></div>
+<div class="s"><table id="Bt4" style="height:100px"><tr id="Br4"><td id="Bc4"><div id="Bi4" style="overflow:auto;height:100%">x</div></td><td id="Bd4">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</td></tr></table></div>
+<div class="s"><table id="Bt5" style="height:100px"><tr id="Br5"><td id="Bc5"><div id="Bi5" style="overflow:auto;height:100px">x</div></td><td id="Bd5">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</td></tr></table></div>
+<div class="s"><table id="Bt6" style="height:100px"><tr id="Br6"><td id="Bc6"><div id="Bi6" style="overflow:auto;height:0px">x</div></td><td id="Bd6">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</td></tr></table></div>
+<div class="s"><table id="Bt7" style="height:100px"><tr id="Br7"><td id="Bc7"><div id="Bi7" style="overflow:auto;height:100%;padding-top:4px">x</div></td><td id="Bd7">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</td></tr></table></div>
+<div class="s"><table id="Bt8" style="height:100px"><tr id="Br8"><td id="Bc8"><div id="Bi8" style="overflow:auto;height:100%;padding-top:14px">x</div></td><td id="Bd8">y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y<br>y</td></tr></table></div>
+</section>
+<!-- in flex rows, grids, cells and inline-blocks -->
+<section class="p3">
+<div class="s" id="Ca1"><b id="Cb1">y<br>y<br></b></div>
+<div class="s"><table id="Ca2"><tr id="Cr2"><td id="Cc2"><b id="Cb2">y<br>y<br></b></td></tr></table></div>
+<div class="s"><table id="Ca3"><tr id="Cr3"><td id="Cc3"><b id="Cb3">y<br>y<br></b></td><td id="Cd3">x</td></tr></table></div>
+<div class="s f" id="Ca4"><div id="Cx4" style="overflow:hidden;height:5px">x</div><div id="Cy4">y</div></div>
+<div class="s f" id="Ca5"><div id="Cx5" style="overflow:hidden;height:5px;padding-top:3px">x</div><i id="Cy5">y</i></div>
+<div class="s f" id="Ca6"><div id="Cx6" style="overflow:clip;height:5px">x</div><i id="Cy6">y</i></div>
+<div class="s f" id="Ca7"><div id="Cx7"><div id="Cz7" style="overflow:hidden;height:5px">x</div></div><i id="Cy7">y</i></div>
+<div class="s f" id="Ca8"><div id="Cx8"><div id="Cz8" style="overflow:auto;height:5px;margin-top:4px">x</div></div><i id="Cy8">y</i></div>
+<div class="s f l" id="Ca9"><div id="Cx9" style="overflow:hidden;height:15px">x<br>x</div><i id="Cy9">y</i></div>
+<div class="s f l" id="Ca10"><div id="Cx10" style="overflow:hidden;height:35px;border-bottom:4px solid">x<br>x</div><i id="Cy10">y</i></div>
+<div class="s f l" id="Ca11"><div id="Cx11"><div id="Cz11" style="overflow:hidden;height:15px">x<br>x</div></div><i id="Cy11">y</i></div>
+<div class="s g" id="Ca12"><div id="Cx12" style="overflow:hidden;height:5px">x</div><i id="Cy12">y</i></div>
+<div class="s" id="Ca13"><div id="Cx13" style="display:inline-block;overflow:hidden;height:5px">x</div><i id="Cy13">y</i></div>
+<div class="s" id="Ca14"><div id="Cx14" style="display:inline-block"><div id="Cz14" style="overflow:hidden;height:5px">x</div></div><i id="Cy14">y</i></div>
+<div class="s" id="Ca15"><div id="Cx15" style="display:inline-block"><div id="Cz15" style="overflow:hidden;height:35px">x</div></div><i id="Cy15">y</i></div>
+<div class="s" id="Ca16"><div id="Cx16" style="display:inline-flex;overflow:hidden;height:5px"><b id="Cz16">x</b></div><i id="Cy16">y</i></div>
+<div class="s" id="Ca17"><div id="Cx17" style="display:inline-flex"><b id="Cz17" style="overflow:hidden;height:5px">x</b></div><i id="Cy17">y</i></div>
+<div class="s" id="Ca18"><div id="Cx18" style="display:inline-grid"><b id="Cz18" style="overflow:hidden;height:5px">x</b></div><i id="Cy18">y</i></div>
+<div class="s f" id="Ca19"><div id="Cx19" style="overflow:hidden;height:5px"><div id="Cz19" style="margin-top:20px">x</div></div><i id="Cy19">y</i></div>
+<div class="s f" id="Ca20"><div id="Cx20" style="height:5px"><div id="Cz20">x</div></div><i id="Cy20">y</i></div>
+<div class="s f" id="Ca21"><div id="Cx21" style="overflow:hidden;height:5px"></div><i id="Cy21">y</i></div>
+<div class="s"><table id="Ca22"><tr id="Cr22"><td id="Cc22"><div id="Cz22" style="overflow:hidden;height:5px">x</div></td><td id="Cd22"><i id="Cy22">y</i></td></tr></table></div>
+<div class="s"><table id="Ca23"><tr id="Cr23"><td id="Cc23"><div id="Cz23" style="display:flex;overflow:hidden;height:5px">x</div></td><td id="Cd23"><i id="Cy23">y</i></td></tr></table></div>
+<div class="s f" id="Ca24"><div id="Cx24" style="overflow:hidden;height:5px;margin-top:-4px"><div id="Cz24" style="margin-top:-20px">x</div></div><i id="Cy24">y</i></div>
+
+</section>
+<!-- inline-blocks of blocks that scroll -->
+<section class="p4">
+<div class="s" id="Da11"><div id="Dx11" style="display:inline-flex;overflow:hidden;height:35px"><b>x</b></div><i id="Dy11">y</i></div>
+<div class="s" id="Da12"><div id="Dx12" style="display:inline-block"><div id="Dz12" style="display:flex;overflow:hidden;height:35px">x</div></div><i id="Dy12">y</i></div>
+<div class="s" id="Da13"><div id="Dx13" style="display:inline-block"><div id="Dz13" style="overflow:hidden;height:35px;margin-bottom:7px">x</div></div><i id="Dy13">y</i></div>
+<div class="s" id="Da14"><div id="Dx14" style="display:inline-block"><div id="Dz14" style="overflow:hidden;height:35px;margin-bottom:7px">x</div>text</div><i id="Dy14">y</i></div>
+<div class="s" id="Da15"><div id="Dx15" style="display:inline-block">text<div id="Dz15" style="overflow:hidden;height:35px"></div></div><i id="Dy15">y</i></div>
+<div class="s" id="Da16"><div id="Dx16" style="display:inline-block">text<div id="Dz16" style="overflow:clip;height:35px">x</div></div><i id="Dy16">y</i></div>
+<div class="s" id="Da17"><div id="Dx17" style="display:inline-grid;overflow:hidden;height:35px"><b>x</b></div><i id="Dy17">y</i></div>
+<div class="s" id="Da18"><div id="Dx18" style="display:inline-block"><div><div id="Dz18" style="overflow:hidden;height:35px;margin-bottom:7px">x</div></div></div><i id="Dy18">y</i></div>
+<div class="s" id="Da19"><div id="Dx19" style="display:inline-block"><div style="display:flex"><div id="Dz19" style="overflow:hidden;height:35px;margin-bottom:7px">x</div></div></div><i id="Dy19">y</i></div>
+</section>
+<!-- old boxes, along a row and along a column -->
+<div id="Wa1" style="display:-webkit-box"><div id="Wb1">aa</div><div id="Wc1">bb</div></div>
+<div id="Wa2" style="display:-webkit-inline-box"><div id="Wb2">aa</div><div id="Wc2">bb</div></div>
+<div id="Wa3" style="display:-webkit-box;-webkit-box-orient:vertical"><div id="Wb3">aa</div><div id="Wc3">bb</div></div>
+</body></html>

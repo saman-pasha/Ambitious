@@ -128,10 +128,7 @@ static uint32_t sc_shadow_of_host(const dom_document *d, uint32_t x) {
     for (uint32_t s = 1; s < d->shadow_len; s++) if (d->shadow[s].live && d->shadow[s].host == x) return s;
     return 0;
 }
-uint32_t script_shadow_host(const dom_document *d, uint32_t x) {
-    uint32_t s = sc_shadow_of_root(d, x);
-    return s ? d->shadow[s].host : 0;
-}
+uint32_t script_shadow_host(const dom_document *d, uint32_t x) { return dom_shadow_root_host(d, x); }
 int script_closed_root(const dom_document *d, uint32_t x) {
     uint32_t s = sc_shadow_of_root(d, x);
     return s && d->shadow[s].mode == DOM_SHADOW_MODE_CLOSED;
@@ -143,9 +140,8 @@ static uint32_t sc_up(const dom_document *d, uint32_t x) {
 }
 /* the next node in shadow-including tree order within scope: a host's shadow tree right
    after it, before its children */
-static uint32_t sc_next(const dom_document *d, uint32_t c, uint32_t scope) {
-    uint32_t s = d->node[c].kind == DOM_NODE_KIND_ELEMENT ? sc_shadow_of_host(d, c) : 0;
-    if (s) return d->shadow[s].root;
+uint32_t script_next_inside(const dom_document *d, uint32_t c, uint32_t scope) {
+    if (d->node[c].shadow) return d->node[c].shadow;
     if (d->node[c].first_child) return d->node[c].first_child;
     for (uint32_t y = c; y && y != scope;) {
         if (d->node[y].next_sibling) return d->node[y].next_sibling;
@@ -153,7 +149,7 @@ static uint32_t sc_next(const dom_document *d, uint32_t c, uint32_t scope) {
         if (!p) {
             /* a shadow root's end: on to its host's children */
             uint32_t h = script_shadow_host(d, y);
-            if (!h || h == scope) return 0;
+            if (!h) return 0;
             if (d->node[h].first_child) return d->node[h].first_child;
             y = h;
             continue;
@@ -360,7 +356,7 @@ static void sc_upgrade_in(js_vm *vm, uint32_t scope, uint32_t def) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     vector<uint32_t> xs;
-    for (uint32_t x = scope; x; x = sc_next(d, x, scope)) {
+    for (uint32_t x = scope; x; x = script_next_inside(d, x, scope)) {
         if (d->node[x].kind != DOM_NODE_KIND_ELEMENT || d->node[x].ns != DOM_NAMESPACE_HTML) continue;
         if (sc_def_for(h, x) == def) push(xs, x);
     }
@@ -372,7 +368,7 @@ static void sc_inserted(js_vm *vm, uint32_t c) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     vector<uint32_t> xs;
-    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
+    for (uint32_t x = c; x; x = script_next_inside(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         uint32_t x = xs[i];
         if (!d->node[x].live) continue;
@@ -387,7 +383,7 @@ static void sc_removed(js_vm *vm, uint32_t c) {
     struct js_host *h = vm->host;
     const dom_document *d = h->d;
     vector<uint32_t> xs;
-    for (uint32_t x = c; x; x = sc_next(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) push(xs, x);
+    for (uint32_t x = c; x; x = script_next_inside(d, x, c)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT && sc_state(h, x) == SC_CUSTOM) push(xs, x);
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) sc_disconnected_cb(vm, xs[i]);
 }
 
@@ -716,7 +712,7 @@ void script_custom_reset(js_vm *vm, uint32_t form) {
     if (!len(h->cdefs)) return;
     const dom_document *d = h->d;
     vector<uint32_t> xs;
-    for (uint32_t x = 1; x; x = sc_next(d, x, 1)) if (script_custom_face(h, x) && form_owner(d, x) == form) push(xs, x);
+    for (uint32_t x = 1; x; x = script_next_inside(d, x, 1)) if (script_custom_face(h, x) && form_owner(d, x) == form) push(xs, x);
     for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
         sh_cel e;
         if (!sc_face_cel(h, xs[i], &e)) continue;
@@ -1133,7 +1129,7 @@ static jv sc_registry_call(js_vm *vm, uint32_t m, uint32_t args, uint32_t argc) 
         if (vm->throwing) return JV_HOLE;
         if (!root) return idl_throw(vm, "parameter 1 is not of type 'Node'.");
         vector<uint32_t> xs;
-        for (uint32_t x = root; x; x = sc_next(d, x, root)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
+        for (uint32_t x = root; x; x = script_next_inside(d, x, root)) if (d->node[x].kind == DOM_NODE_KIND_ELEMENT) push(xs, x);
         for (size_t i = 0; i < len(xs) && vm->throwing != 2; i++) {
             uint32_t def = sc_def_for(h, xs[i]);
             if (def) sc_upgrade(vm, xs[i], def);

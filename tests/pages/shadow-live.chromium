@@ -61,6 +61,13 @@ one no slot takes x-out#one input#i null true
 one a slot takes b null null true
   doc focusout  b null 8
 a script there ran null
+nothing ran yet
+in its tree null
+two deep
+a slotted one
+its child script
+all ran
+and not again
 a host into its tree HierarchyRequestError: Failed to execute 'append' on 'Element': The new child element contains the parent.
 its parent HierarchyRequestError: Failed to execute 'append' on 'DocumentFragment': The new child element contains the parent.
 the document element HierarchyRequestError: Failed to execute 'replaceChildren' on 'DocumentFragment': The new child element contains the parent.

@@ -480,6 +480,7 @@ static void fr_load(amb_frames *fs, FR_CX, uint32_t k, uint32_t pk, dom_document
         if (srcdoc) html_parse_bytes(&fs->p[i], &fs->d[i], data(body), len(body), type, strlen(type), is_file);
         else if (saved || amb_document_make(&fs->p[i], &fs->d[i], len(body) ? data(body) : "", len(body), type, final, W, H, found, sizeof found) == AMB_DOC_NONE)
             fr_blank(&fs->d[i]);        /* what a browser saves: the frame stays empty */
+        script_places(&fs->vm[i]);
         html_set_srcdoc(0);
         html_set_scripting(1);
         if (fs->p[i].encoding_len > 1 && scripts) {

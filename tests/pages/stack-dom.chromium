@@ -1,0 +1,32 @@
+thrown: get function ,set function ,enumerable false,configurable true
+names: stack 
+its text: "SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.\n    at stack-dom.html:5:23"
+made: none undefined 
+a reason: get function ,set function ,enumerable false,configurable true stack
+AbortSignal.abort(): get function ,set function ,enumerable false,configurable true
+an Error: get function ,set function ,enumerable false,configurable true
+the same getter: true
+written: 5 get function ,set function ,enumerable false,configurable true
+captured: get function ,set function ,enumerable false,configurable true
+a class of it: none n
+prepareStackTrace: prepared SyntaxError 3
+stackTraceLimit: "SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector."
+deep: SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
+    at f (stack-dom.html:19:68)
+    at f (stack-dom.html:19:48)
+    at f (stack-dom.html:19:48)
+    at f (stack-dom.html:19:48)
+    at stack-dom.html:19:98
+    at say (stack-dom.html:3:52)
+    at stack-dom.html:19:1
+written SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
+made AbortError: message
+reason AbortError: signal is aborted without reason
+    at stack-dom.html:23:36
+thrown again AbortError: signal is aborted without reason
+    at stack-dom.html:23:36
+caught AbortError: rejected
+in a promise SyntaxError: Failed to execute 'querySelector' on 'Document': '::(' is not a valid selector.
+    at stack-dom.html:25:34
+    at new Promise (<anonymous>)
+    at stack-dom.html:25:1

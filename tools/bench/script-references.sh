@@ -21,6 +21,11 @@ done
 for p in events-target events-path events-exception events-abort; do
   node "$AMB_ROOT/tools/bench/console.js" "$pages/$p.html" | sed "s|$AMB_ROOT|ROOT|g" > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done
+# errors' stacks: each message whole, each error nothing caught worded as the console words
+# it, its stack after it (tools/bench/console.js --stacks)
+for p in stack-places stack-hosts stack-console stack-thrown; do
+  node "$AMB_ROOT/tools/bench/console.js" --stacks "$pages/$p.html" > "$pages/$p.chromium" && echo "wrote $p.chromium"
+done
 # the module page read from its file: every module's fetch refused (a file's origin is
 # opaque), in the order the network's timing sets: the order most of nine runs give
 for i in 1 2 3 4 5 6 7 8 9; do
@@ -31,7 +36,7 @@ cp "$work/mf.$most" "$pages/modules-file.chromium" && echo "wrote modules-file.c
 for p in write-dom; do
   node "$AMB_ROOT/tools/bench/serialize.js" "$pages/$p.html" > "$pages/$p.serialized" && echo "wrote $p.serialized"
 done
-for p in events keys caret-keys shadow-focus validity checked click-point; do
+for p in events keys caret-keys shadow-live validity checked click-point; do
   eval "set -- $(cat "$pages/$p.actions")"
   node "$AMB_ROOT/tools/bench/console-actions.js" "$pages/$p.html" "$@" < /dev/null > "$pages/$p.chromium" && echo "wrote $p.chromium"
 done

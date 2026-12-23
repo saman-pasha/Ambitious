@@ -1,0 +1,8 @@
+// V8's words for a parenthesis before an arrow
+const T = (s) => { try { (0, eval)(s); console.log(JSON.stringify(s), 'ok'); } catch (e) { console.log(JSON.stringify(s), e.name + ': ' + e.message); } };
+for (const s of ['(a b) => 1', '(a.b) => 1', '((a)) => 1', '((a, b)) => 1', '(function(){}) => 1', '(a?.b) => 1', '(a => 1) => 2', '(a\n.b) => 1', '(a.b)\n=> 1', '((a))\n=> 1',
+  '(async x => x) => 1', '(async (x) => x)', '(async () => 1)()', '(a) => 1', '(a, b) => 1', '(a = 1) => a', '(a = 1, b) => a', '(a, b.c) => 1', '(a + b) => 1', '(a++) => 1', '(a`x`) => 1', '(a[0]) => 1',
+  '(yield) => 1', '(let) => 1', '(this) => 1', '(this.a) => 1', '(new a) => 1', '(new a.b) => 1', '(class {}) => 1', '(a, ) => 1', '(a, , b) => 1', '(, a) => 1', '() => 1', '()', '(a', '(a,', '(a b', '(a b)', '((a b))',
+  '((a) => a)(1)', '((a, b) => a)(1)', '(((a) => a))(1)', '(((a)))', '(a) \n + 1', '(function f(){ return f })()', '(function*(){})', '(function(){ ( })', '(function(){ ( }) => 1', '((a) b) => 1', '(a "x', '(a /b/ c)', '(a /b)', '(a => a / 2)(4)', '(a => /x/)(4)',
+  '(a = b => c)', '(a = (b) => c)', '(await) => 1', '(of) => 1', '(async) => 1', '(async, b) => 1', '(async(x)) => 1', '(async(x) => 1)', '(async(x) => 1) => 2', '(get) => 1', '({}) => 1', '({a}) => 1', '([a]) => 1', '([a.b]) => 1', '({a: b.c}) => 1', '(...a) => 1', '(...a, b) => 1', '(a, ...b) => 1',
+  '(1) => 1', '("a") => 1', '(-a) => 1', '(!a) => 1', '(a ? b : c) => 1', '(a || b) => 1', '(a, (b)) => 1', '(a, (b, c)) => 1', '((a), b) => 1', '(function(){ "use strict"; with (a) {} }) => 1', '(a => { let a; let a; }) => 1']) T('var a = {}, b = {}, c = {}; ' + s);
