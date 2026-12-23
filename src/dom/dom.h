@@ -22,6 +22,10 @@ static inline int dom_is_shadow_root(const dom_document *d, uint32_t x) {
     uint32_t h = d->node[x].host;
     return h && d->node[x].kind == DOM_NODE_KIND_FRAGMENT && h < d->node_len && d->node[h].shadow == x;
 }
+/* the record of the shadow root x (0: x is none): its host, mode and options are d->shadow[]'s */
+static inline uint32_t dom_shadow_of(const dom_document *d, uint32_t x) {
+    return x && x < d->node_len && dom_is_shadow_root(d, x) ? (uint32_t)d->node[x].flat : 0;
+}
 /* x's first child in the flat tree, its next sibling there, and its parent there (0 for none:
    the document, a node in no flat tree, a shadow root) */
 static inline uint32_t dom_flat_first(const dom_document *d, uint32_t x) {

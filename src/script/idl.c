@@ -449,7 +449,7 @@ uint32_t js_host_field(js_vm *vm, uint32_t row) {
 static int idl_before(js_vm *vm) {
     struct js_host *h = vm->host;
     if (h->pt_armed) script_click_keep(vm);
-    if (!h->mreg_live && !len(h->cdefs) && !h->sl_on) return 0;
+    if (!h->mreg_live && !len(h->cdefs) && h->d->shadow_len <= 1) return 0;
     if (h->mreg_live) script_observe_flush(vm);
     return 1;
 }

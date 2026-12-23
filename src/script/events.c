@@ -48,9 +48,9 @@ amb_interface(script);
 #define SP_CLOSED_SLOT 8u
 
 /* the atoms this unit asks for at each listener or dispatch */
-enum { EA_CAPTURE, EA_ONCE, EA_PASSIVE, EA_SIGNAL, EA_HANDLE, EA_LOAD, EA_BEFOREUNLOAD, EA_TOUCHSTART, EA_TOUCHMOVE, EA_WHEEL, EA_MOUSEWHEEL, EA_N };
+enum { EA_CAPTURE, EA_ONCE, EA_PASSIVE, EA_SIGNAL, EA_HANDLE, EA_LOAD, EA_BEFOREUNLOAD, EA_TOUCHSTART, EA_TOUCHMOVE, EA_WHEEL, EA_MOUSEWHEEL, EA_SLOTCHANGE, EA_N };
 static const char *const ev_names[EA_N] = { "capture", "once", "passive", "signal", "handleEvent", "load", "beforeunload", "touchstart",
-                                            "touchmove", "wheel", "mousewheel" };
+                                            "touchmove", "wheel", "mousewheel", "slotchange" };
 static uint32_t ev_atom(js_vm *vm, uint32_t k) {
     uint32_t a = vm->host->ev_atoms[k];
     if (a) return a;
@@ -199,6 +199,7 @@ static uint32_t ev_find(const struct js_host *h, uint32_t target, uint32_t type,
    node's, and none */
 static uint32_t ev_record(js_vm *vm, uint32_t target, uint32_t type, int capture) {
     struct js_host *h = vm->host;
+    if (type == ev_atom(vm, EA_SLOTCHANGE)) h->sl_heard = 1;
     if (target != JS_WINDOW && (target & SH_OBJECT_TARGET)) return 0;
     if (h->ev_type != type) {
         vector<char> t;

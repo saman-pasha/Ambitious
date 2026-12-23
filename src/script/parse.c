@@ -289,6 +289,6 @@ void script_arrive(js_vm *vm, uint32_t rest) {
         }
     }
     if (vm->throwing) return;
-    if (h->sl_on) script_slots_check(vm);
+    script_slots_check(vm);
     if (h->mreg_live || len(h->cdefs)) sh_checkpoint(vm);
 }
